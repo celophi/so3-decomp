@@ -133,6 +133,62 @@ static inline void vu0_particle_step_with_force(const void* next)
 }
 
 /**
+ * @brief Step a particle that has no color fade by the time step: move it, age it and count down its velocity's w.
+ * @param next Address to prefetch (0x40 past it).
+ * @see func_0049B820 in Lib.
+ */
+static inline void vu0_particle_step(const void* next)
+{
+    asm __volatile__(
+        "pref       0, 0x40(%0)\n"
+        "vadda.xyz  $ACC, $vf0, $vf1\n"
+        "vmaddx.xyz $vf1, $vf2, $vf5x\n"
+        "vadda.xyz  $ACC, $vf0, $vf4\n"
+        "vmaddx.xyz $vf4, $vf2, $vf5x\n"
+        "vadda.xyz  $ACC, $vf0, $vf2\n"
+        "vmaddx.xyz $vf2, $vf3, $vf5x\n"
+        "vsubx.w    $vf2, $vf2, $vf5x\n"
+        "vaddx.w    $vf4, $vf4, $vf5x\n"
+        :
+        : "r"(next)
+        : "memory");
+}
+
+/**
+ * @brief Step a particle by the time step with no force: move it, age it, fade and clamp its color, grow the grid
+ *        bounds around it and store its position and color into a draw record.
+ * @param next Address to prefetch (0x40 past it).
+ * @param output Aligned draw record.
+ * @see func_0049BD70 and func_0049C3E0 in Lib.
+ */
+static inline void vu0_particle_step_color(const void* next, void* output)
+{
+    asm __volatile__(
+        "pref       0, 0x40(%0)\n"
+        "vadda.xyz  $ACC, $vf0, $vf1\n"
+        "vmaddx.xyz $vf1, $vf2, $vf5x\n"
+        "vadda.xyzw $ACC, $vf30, $vf6\n"
+        "vmaddx.xyzw $vf6, $vf7, $vf5x\n"
+        "vadda.xyz  $ACC, $vf0, $vf4\n"
+        "vmaddx.xyz $vf4, $vf2, $vf5x\n"
+        "vadda.xyz  $ACC, $vf0, $vf2\n"
+        "vmaddx.xyz $vf2, $vf3, $vf5x\n"
+        "vsubx.w    $vf2, $vf2, $vf5x\n"
+        "vmaxx.xyzw $vf6, $vf6, $vf0x\n"
+        "vaddx.w    $vf4, $vf4, $vf5x\n"
+        "vmulaw.xyzw $ACC, $vf7, $vf0w\n"
+        "vmaddx.xyzw $vf7, $vf8, $vf5x\n"
+        "vmini.xyz  $vf26, $vf26, $vf1\n"
+        "vminix.xyzw $vf6, $vf6, $vf29x\n"
+        "vmax.xyz   $vf27, $vf27, $vf1\n"
+        "sqc2       $vf1, 0x0(%1)\n"
+        "sqc2       $vf6, 0x10(%1)\n"
+        :
+        : "r"(next), "r"(output)
+        : "memory");
+}
+
+/**
  * @brief Store the stepped position (vf1).
  * @param output Aligned destination.
  * @see func_0049DB40 and func_0049E440 in Lib.
@@ -223,6 +279,120 @@ static inline void vu0_particle_store_state_travel_length(void* travel, void* po
         "pref       0, 0x40(%0)\n"
         :
         : "r"(travel), "r"(position), "r"(velocity), "r"(acceleration), "r"(color), "r"(color_velocity)
+        : "memory");
+}
+
+/**
+ * @brief Store a stepped particle that has no color fade back into its cell.
+ * @param travel Aligned travel destination.
+ * @param position Aligned position destination.
+ * @param velocity Aligned velocity destination.
+ * @see func_0049B820 in Lib.
+ */
+static inline void vu0_particle_store_motion(void* travel, void* position, void* velocity)
+{
+    asm __volatile__(
+        "sqc2       $vf4, 0x0(%0)\n"
+        "sqc2       $vf1, 0x0(%1)\n"
+        "sqc2       $vf2, 0x0(%2)\n"
+        :
+        : "r"(travel), "r"(position), "r"(velocity)
+        : "memory");
+}
+
+/**
+ * @brief Store a stepped particle that has no color fade back into its cell and leave its squared travel distance
+ *        in vf4.x.
+ * @param travel Aligned travel destination; also prefetched 0x40 past it.
+ * @param position Aligned position destination.
+ * @param velocity Aligned velocity destination.
+ * @see func_0049B820 in Lib.
+ */
+static inline void vu0_particle_store_motion_travel_length(void* travel, void* position, void* velocity)
+{
+    asm __volatile__(
+        "vaddw.xyz  $vf31, $vf0, $vf0w\n"
+        "sqc2       $vf4, 0x0(%0)\n"
+        "vmul.xyz   $vf4, $vf4, $vf4\n"
+        "sqc2       $vf1, 0x0(%1)\n"
+        "sqc2       $vf2, 0x0(%2)\n"
+        "vadday.x   $ACC, $vf4, $vf4y\n"
+        "vmaddz.x   $vf4, $vf31, $vf4z\n"
+        "pref       0, 0x40(%0)\n"
+        :
+        : "r"(travel), "r"(position), "r"(velocity)
+        : "memory");
+}
+
+/**
+ * @brief Store a stepped particle that has no color fade back into its cell, and the local position left in vf18.
+ * @param travel Aligned travel destination.
+ * @param position Aligned position destination.
+ * @param velocity Aligned velocity destination.
+ * @param local Aligned destination of the local position.
+ * @see func_0049B820 in Lib.
+ */
+static inline void vu0_particle_store_motion_local(void* travel, void* position, void* velocity, void* local)
+{
+    asm __volatile__(
+        "sqc2       $vf4, 0x0(%0)\n"
+        "sqc2       $vf1, 0x0(%1)\n"
+        "sqc2       $vf2, 0x0(%2)\n"
+        "sqc2       $vf18, 0x0(%3)\n"
+        :
+        : "r"(travel), "r"(position), "r"(velocity), "r"(local)
+        : "memory");
+}
+
+/**
+ * @brief Store a stepped particle whose acceleration doesn't change back into its cell.
+ * @param travel Aligned travel destination.
+ * @param position Aligned position destination.
+ * @param velocity Aligned velocity destination.
+ * @param color Aligned color destination.
+ * @param color_velocity Aligned color velocity destination.
+ * @see func_0049BD70 and func_0049C3E0 in Lib.
+ */
+static inline void vu0_particle_store_color_state(void* travel, void* position, void* velocity, void* color,
+                                                  void* color_velocity)
+{
+    asm __volatile__(
+        "sqc2       $vf4, 0x0(%0)\n"
+        "sqc2       $vf1, 0x0(%1)\n"
+        "sqc2       $vf2, 0x0(%2)\n"
+        "sqc2       $vf6, 0x0(%3)\n"
+        "sqc2       $vf7, 0x0(%4)\n"
+        :
+        : "r"(travel), "r"(position), "r"(velocity), "r"(color), "r"(color_velocity)
+        : "memory");
+}
+
+/**
+ * @brief Store a stepped particle whose acceleration doesn't change back into its cell and leave its squared
+ *        travel distance in vf4.x.
+ * @param travel Aligned travel destination; also prefetched 0x40 past it.
+ * @param position Aligned position destination.
+ * @param velocity Aligned velocity destination.
+ * @param color Aligned color destination.
+ * @param color_velocity Aligned color velocity destination.
+ * @see func_0049BD70 and func_0049C3E0 in Lib.
+ */
+static inline void vu0_particle_store_color_state_travel_length(void* travel, void* position, void* velocity,
+                                                                void* color, void* color_velocity)
+{
+    asm __volatile__(
+        "vaddw.xyz  $vf31, $vf0, $vf0w\n"
+        "sqc2       $vf4, 0x0(%0)\n"
+        "vmul.xyz   $vf4, $vf4, $vf4\n"
+        "sqc2       $vf1, 0x0(%1)\n"
+        "sqc2       $vf2, 0x0(%2)\n"
+        "sqc2       $vf6, 0x0(%3)\n"
+        "sqc2       $vf7, 0x0(%4)\n"
+        "vadday.x   $ACC, $vf4, $vf4y\n"
+        "vmaddz.x   $vf4, $vf31, $vf4z\n"
+        "pref       0, 0x40(%0)\n"
+        :
+        : "r"(travel), "r"(position), "r"(velocity), "r"(color), "r"(color_velocity)
         : "memory");
 }
 
@@ -595,6 +765,108 @@ static inline void vu0_particle_swirl_accelerate()
         "vmaddx.xyz $vf13, $vf14, $vf5x\n"
         :
         :
+        : "memory");
+}
+
+/**
+ * @brief Step a swirling particle by the time step with no force: move it by its velocity and the swirl's change
+ *        in position (vf15), age it, fade and clamp its color, grow the grid bounds around it and step the swirl
+ *        velocities by their accelerations.
+ * @param next Address to prefetch (0x40 past it).
+ * @see func_0049CA60 and func_0049D260 in Lib.
+ */
+static inline void vu0_particle_step_swirl(const void* next)
+{
+    asm __volatile__(
+        "pref       0, 0x40(%0)\n"
+        "vadda.xyz  $ACC, $vf0, $vf1\n"
+        "vmaddaw.xyz $ACC, $vf15, $vf0w\n"
+        "vmaddx.xyz $vf1, $vf2, $vf5x\n"
+        "vadda.xyzw $ACC, $vf30, $vf6\n"
+        "vmaddx.xyzw $vf6, $vf7, $vf5x\n"
+        "vadda.xyz  $ACC, $vf0, $vf4\n"
+        "vmaddaw.xyz $ACC, $vf15, $vf0w\n"
+        "vmaddx.xyz $vf4, $vf2, $vf5x\n"
+        "vadda.xyz  $ACC, $vf0, $vf2\n"
+        "vmaddx.xyz $vf2, $vf3, $vf5x\n"
+        "vsubx.w    $vf2, $vf2, $vf5x\n"
+        "vmaxx.xyzw $vf6, $vf6, $vf0x\n"
+        "vaddx.w    $vf4, $vf4, $vf5x\n"
+        "vmulaw.xyzw $ACC, $vf7, $vf0w\n"
+        "vmaddx.xyzw $vf7, $vf8, $vf5x\n"
+        "vmini.xyz  $vf26, $vf26, $vf1\n"
+        "vminix.xyzw $vf6, $vf6, $vf29x\n"
+        "vmax.xyz   $vf27, $vf27, $vf1\n"
+        "vadda.xyz  $ACC, $vf0, $vf11\n"
+        "vmaddx.xyz $vf11, $vf12, $vf5x\n"
+        "vadda.xyz  $ACC, $vf0, $vf13\n"
+        "vmaddx.xyz $vf13, $vf14, $vf5x\n"
+        :
+        : "r"(next)
+        : "memory");
+}
+
+/**
+ * @brief Store a stepped swirling particle back into its cell.
+ * @param travel Aligned travel destination.
+ * @param position Aligned position destination.
+ * @param velocity Aligned velocity destination.
+ * @param color Aligned color destination.
+ * @param color_velocity Aligned color velocity destination.
+ * @param radius_velocity Aligned radius velocity destination.
+ * @param angle_velocity Aligned angle velocity destination.
+ * @see func_0049CA60 and func_0049D260 in Lib.
+ */
+static inline void vu0_particle_store_swirl_state(void* travel, void* position, void* velocity, void* color,
+                                                  void* color_velocity, void* radius_velocity, void* angle_velocity)
+{
+    asm __volatile__(
+        "sqc2       $vf4, 0x0(%0)\n"
+        "sqc2       $vf1, 0x0(%1)\n"
+        "sqc2       $vf2, 0x0(%2)\n"
+        "sqc2       $vf6, 0x0(%3)\n"
+        "sqc2       $vf7, 0x0(%4)\n"
+        "sqc2       $vf11, 0x0(%5)\n"
+        "sqc2       $vf13, 0x0(%6)\n"
+        :
+        : "r"(travel), "r"(position), "r"(velocity), "r"(color), "r"(color_velocity), "r"(radius_velocity),
+          "r"(angle_velocity)
+        : "memory");
+}
+
+/**
+ * @brief Store a stepped swirling particle back into its cell and leave its squared travel distance in vf4.x.
+ * @param travel Aligned travel destination.
+ * @param position Aligned position destination.
+ * @param velocity Aligned velocity destination.
+ * @param color Aligned color destination.
+ * @param color_velocity Aligned color velocity destination.
+ * @param radius_velocity Aligned radius velocity destination.
+ * @param angle_velocity Aligned angle velocity destination.
+ * @param next Address to prefetch (0x40 past it).
+ * @see func_0049CA60 and func_0049D260 in Lib.
+ */
+static inline void vu0_particle_store_swirl_state_travel_length(void* travel, void* position, void* velocity,
+                                                                void* color, void* color_velocity,
+                                                                void* radius_velocity, void* angle_velocity,
+                                                                const void* next)
+{
+    asm __volatile__(
+        "vaddw.xyz  $vf31, $vf0, $vf0w\n"
+        "sqc2       $vf4, 0x0(%0)\n"
+        "vmul.xyz   $vf4, $vf4, $vf4\n"
+        "sqc2       $vf1, 0x0(%1)\n"
+        "sqc2       $vf2, 0x0(%2)\n"
+        "sqc2       $vf6, 0x0(%3)\n"
+        "sqc2       $vf7, 0x0(%4)\n"
+        "sqc2       $vf11, 0x0(%5)\n"
+        "sqc2       $vf13, 0x0(%6)\n"
+        "vadday.x   $ACC, $vf4, $vf4y\n"
+        "vmaddz.x   $vf4, $vf31, $vf4z\n"
+        "pref       0, 0x40(%7)\n"
+        :
+        : "r"(travel), "r"(position), "r"(velocity), "r"(color), "r"(color_velocity), "r"(radius_velocity),
+          "r"(angle_velocity), "r"(next)
         : "memory");
 }
 

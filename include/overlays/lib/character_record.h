@@ -949,7 +949,8 @@ static inline s32 set_equipment_item_id(LibCharacterEquipment* equipment, s32 sl
  * @param slot Slot index, from zero through the slot limit.
  * @return Item ID, or zero for an invalid checksum or slot.
  */
-static inline s16 equipment_item_id(const LibCharacterEquipment* equipment, s32 slot)
+// The record isn't const here: with a const record the compiler swaps the operands of the index add.
+static inline s16 equipment_item_id(LibCharacterEquipment* equipment, s32 slot)
 {
     if (equipment->equipment_checksum
         != (equipment->checksum_salt ^ ((equipment->encoded_equipment_ids[1] + equipment->encoded_equipment_ids[2]) ^ (equipment->encoded_equipment_ids[3] + equipment->encoded_equipment_ids[0]))))

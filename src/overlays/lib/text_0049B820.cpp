@@ -1,4 +1,5 @@
 #include "overlays/lib/palette_blend_channel.h"
+#include "overlays/lib/skin_vu0.h"
 #include "overlays/lib/texture_scroll_channel.h"
 #include "include_asm.h"
 #include "overlays/lib/vector_inlines.h"
@@ -124,15 +125,1110 @@ typedef struct FourQuadwordCopySourceOwnertext_0049B820
     unsigned __int128 values150[4];
 } FourQuadwordCopySourceOwnertext_0049B820;
 
-INCLUDE_ASM("build/overlays/lib/asm/nonmatchings/text_0049B820", func_0049B820);
+/** Particle cell of the 0x80-byte grids; travel holds the distance moved in xyz and the age in w. */
+struct LibGridCell80View
+{
+    u8 unk00[0x10];
+    LibGridVector4 position;
+    LibGridVector4 color;
+    LibGridVector4 velocity;
+    LibGridVector4 acceleration;
+    LibGridVector4 travel;
+    LibGridVector4 color_velocity;
+    LibGridVector4 color_acceleration;
+};
 
-INCLUDE_ASM("build/overlays/lib/asm/nonmatchings/text_0049B820", func_0049BD70);
+/** Particle cell of the 0xB0-byte grids; travel holds the distance moved in xyz and the age in w. */
+struct LibGridCellB0View
+{
+    u8 unk00[0x10];
+    LibGridVector4 position;
+    LibGridVector4 color;
+    LibGridVector4 velocity;
+    LibGridVector4 acceleration;
+    LibGridVector4 travel;
+    LibGridVector4 color_velocity;
+    LibGridVector4 color_acceleration;
+    u8 unk80[0x30];
+};
 
-INCLUDE_ASM("build/overlays/lib/asm/nonmatchings/text_0049B820", func_0049C3E0);
+/** Particle cell of the 0x90-byte grids; travel holds the distance moved in xyz and the age in w. */
+struct LibGridCell90View
+{
+    u8 unk00[0x10];
+    LibGridVector4 position;
+    LibGridVector4 color;
+    LibGridVector4 velocity;
+    LibGridVector4 acceleration;
+    LibGridVector4 travel;
+    u8 unk60[0x30];
+};
 
-INCLUDE_ASM("build/overlays/lib/asm/nonmatchings/text_0049B820", func_0049CA60);
+// TODO: Only here for the collide call's colour argument. Written as &cell->color the argument moves are
+// issued in the wrong order.
+/**
+ * @brief Get a 0x80-byte cell's colour vector.
+ * @param cell Particle cell.
+ * @return The particle's colour.
+ */
+static inline LibGridVector4* lib_grid_cell_color(LibGridCell80View* cell)
+{
+    return &cell->color;
+}
 
-INCLUDE_ASM("build/overlays/lib/asm/nonmatchings/text_0049B820", func_0049D260);
+/**
+ * @brief Get a 0xB0-byte cell's colour vector.
+ * @param cell Particle cell.
+ * @return The particle's colour.
+ */
+static inline LibGridVector4* lib_grid_cell_color(LibGridCellB0View* cell)
+{
+    return &cell->color;
+}
+
+extern "C" void func_004A1320(LibGridEmitter* grid, const LibVector4* position, const LibVector4* first_offset,
+                              const LibVector4* second_offset, const LibVector4* color_scale);
+
+extern "C" void func_004A14A0(LibGridEmitter* grid, const LibVector4* position, LibVector4* first_offset,
+                              const LibVector4* second_offset, const LibVector4* color_scale);
+
+extern "C" void func_004A1670(LibGridEmitter* grid, const LibVector4* position, const LibVector4* first_offset,
+                              const LibVector4* second_offset, const LibVector4* color_scale);
+
+extern "C" void func_004A17F0(LibGridEmitter* grid, const LibVector4* position, LibVector4* first_offset,
+                              const LibVector4* second_offset, const LibVector4* color_scale);
+
+extern "C" void func_004A19C0(LibGridEmitter* grid, const LibVector4* position, const LibVector4* first_offset,
+                              const LibVector4* second_offset, const LibVector4* color_scale);
+
+extern "C" void func_004A1B40(LibGridEmitter* grid, const LibVector4* position, LibVector4* first_offset,
+                              const LibVector4* second_offset, const LibVector4* color_scale);
+
+/**
+ * @brief Step the live particles of a grid with 0x90-byte cells (colliders, trails, no color fade) into draw
+ *        records.
+ * @param object Grid.
+ * @param capacity Draw records available.
+ * @param output Draw records; each live particle fills one row of the grid's columns.
+ * @return Draw records used.
+ */
+extern "C" s32 func_0049B820(LibGridEmitter* object, s32 capacity, LibGridParticleOutput20* output)
+{
+    s32 consumed = 0;
+    s32 index = object->index;
+    s32 columns = object->columns;
+    u64* words = object->active->bits;
+    u64 mask = (u64)1 << (index & 63);
+    s32 word_index = index / 64;
+    u64 active_word;
+    s32 cells = object->cell_count;
+    active_word = words[word_index++];
+    float limit = object->unk30;
+    vu0_set_emission_delta(g_frame_seconds);
+    bool trail = object->unk38 != 1.0f ? true : false;
+
+    while (consumed < capacity && index < cells)
+    {
+        u64 active = active_word & mask;
+        mask <<= 1;
+
+        if (mask == 0)
+        {
+            mask = 1;
+            active_word = words[word_index++];
+        }
+
+        if (active == 0)
+        {
+            index++;
+            continue;
+        }
+
+        LibGridCell90View* cell = &static_cast<LibGridCell90View*>(object->cells)[index];
+        void* position = &cell->position;
+        vu0_particle_load_position(position);
+        void* velocity = &cell->velocity;
+        vu0_particle_load_velocity(velocity);
+        void* travel = &cell->travel;
+        vu0_particle_load_travel(travel);
+        void* acceleration = &cell->acceleration;
+        vu0_particle_load_acceleration(acceleration);
+        vu0_particle_step(travel);
+        LibGridVector4* color = &cell->color;
+        output->color.packed = color->packed;
+        vu0_extend_bounds_vf1();
+        vu0_particle_store_position(output);
+        output += columns;
+        consumed += columns;
+
+        switch (object->unk4C)
+        {
+            case 1:
+                vu0_particle_store_motion(travel, position, velocity);
+
+                if (limit <= reinterpret_cast<float*>(travel)[3])
+                {
+                    object->active->clear_bit(index);
+
+                    if (object->primary_emitter)
+                    {
+                        func_004A19C0(object, (LibVector4*)position, (LibVector4*)velocity, (LibVector4*)acceleration, 0);
+                    }
+                }
+
+                break;
+            case 2:
+            {
+                LibVector4 length;
+
+                vu0_particle_store_motion_travel_length(travel, position, velocity);
+                vu0_particle_store_travel_length(&length);
+
+                if (!(length.x < limit))
+                {
+                    object->active->clear_bit(index);
+
+                    if (object->primary_emitter)
+                    {
+                        func_004A19C0(object, (LibVector4*)position, (LibVector4*)velocity, (LibVector4*)acceleration, 0);
+                    }
+                }
+
+                break;
+            }
+            case 5:
+            {
+                LibVector4 local;
+
+                vu0_particle_to_local(&object->unk60);
+                vu0_particle_store_motion_local(travel, position, velocity, &local);
+
+                if (limit <= local.y)
+                {
+                    object->active->clear_bit(index);
+
+                    if (object->primary_emitter)
+                    {
+                        func_004A19C0(object, (LibVector4*)position, (LibVector4*)velocity, (LibVector4*)acceleration, 0);
+                    }
+                }
+
+                break;
+            }
+            case 6:
+                vu0_particle_store_motion(travel, position, velocity);
+
+                if (D_001B6540 && D_001B6540->collide(reinterpret_cast<const LibVector4*>(&object->unk60), position, color, travel, limit))
+                {
+                    object->active->clear_bit(index);
+
+                    if (object->primary_emitter)
+                    {
+                        func_004A19C0(object, (LibVector4*)position, (LibVector4*)velocity, (LibVector4*)acceleration, 0);
+                    }
+                }
+
+                break;
+            default:
+                vu0_particle_store_motion(travel, position, velocity);
+                break;
+        }
+
+        if (trail)
+        {
+            LibGridParticleOutput20* first = output - columns;
+
+            vu0_particle_load_position(first);
+            vu0_particle_trail_start(object->unk38);
+
+            for (s32 i = 1; i < columns; i++)
+            {
+                vu0_particle_trail_step(&first[i]);
+            }
+        }
+
+        if (object->secondary_emitter && reinterpret_cast<float*>(velocity)[3] <= 0.0f)
+        {
+            func_004A1B40(object, (LibVector4*)position, (LibVector4*)velocity, (LibVector4*)acceleration, 0);
+        }
+
+        index++;
+    }
+
+    object->index = index;
+    return consumed;
+}
+
+/**
+ * @brief Step the live particles of a grid with 0x80-byte cells (color fade, colliders, trails) into draw
+ *        records.
+ * @param object Grid.
+ * @param capacity Draw records available.
+ * @param output Draw records; each live particle fills one row of the grid's columns.
+ * @return Draw records used.
+ */
+extern "C" s32 func_0049BD70(LibGridEmitter* object, s32 capacity, LibGridParticleOutput20* output)
+{
+    s32 consumed = 0;
+    s32 index = object->index;
+    s32 columns = object->columns;
+    u64* words = object->active->bits;
+    u64 mask = (u64)1 << (index & 63);
+    s32 word_index = index / 64;
+    u64 active_word;
+    s32 cells = object->cell_count;
+    active_word = words[word_index++];
+    float limit = object->unk30;
+    vu0_set_emission_delta(g_frame_seconds);
+    LibVector4 ceiling;
+    ceiling.x = 255.0f;
+    ceiling.y = 255.0f;
+    ceiling.z = 255.0f;
+    ceiling.w = 255.0f;
+    vu0_clear_grid_vf30();
+    vu0_load_grid_color_limit(&ceiling);
+    bool trail = object->unk38 != 1.0f ? true : false;
+
+    while (consumed < capacity && index < cells)
+    {
+        u64 active = active_word & mask;
+        mask <<= 1;
+
+        if (mask == 0)
+        {
+            mask = 1;
+            active_word = words[word_index++];
+        }
+
+        if (active == 0)
+        {
+            index++;
+            continue;
+        }
+
+        LibGridCell80View* cell = &static_cast<LibGridCell80View*>(object->cells)[index];
+        void* position = &cell->position;
+        vu0_particle_load_position(position);
+        void* velocity = &cell->velocity;
+        vu0_particle_load_velocity(velocity);
+        void* travel = &cell->travel;
+        vu0_particle_load_travel(travel);
+        void* acceleration = &cell->acceleration;
+        vu0_particle_load_acceleration(acceleration);
+        void* color = &cell->color;
+        vu0_particle_load_color(color);
+        void* color_velocity = &cell->color_velocity;
+        vu0_particle_load_color_velocity(color_velocity);
+        void* color_acceleration = &cell->color_acceleration;
+        vu0_particle_load_color_acceleration(color_acceleration);
+        vu0_particle_step_color(color_acceleration, output);
+        output += columns;
+        consumed += columns;
+
+        switch (object->unk4C)
+        {
+            case 1:
+                vu0_particle_store_color_state(travel, position, velocity, color, color_velocity);
+
+                if (limit <= reinterpret_cast<float*>(travel)[3])
+                {
+                    object->active->clear_bit(index);
+
+                    if (object->primary_emitter)
+                    {
+                        func_004A1670(object, (LibVector4*)position, (LibVector4*)velocity, (LibVector4*)acceleration, (LibVector4*)color);
+                    }
+                }
+
+                break;
+            case 3:
+                vu0_particle_store_color_state(travel, position, velocity, color, color_velocity);
+
+                if (reinterpret_cast<float*>(color)[3] < 1.0f)
+                {
+                    object->active->clear_bit(index);
+
+                    if (object->primary_emitter)
+                    {
+                        func_004A1670(object, (LibVector4*)position, (LibVector4*)velocity, (LibVector4*)acceleration, (LibVector4*)color);
+                    }
+                }
+
+                break;
+            case 2:
+            {
+                LibVector4 length;
+
+                vu0_particle_store_color_state_travel_length(travel, position, velocity, color, color_velocity);
+                vu0_particle_store_travel_length(&length);
+
+                if (!(length.x < limit))
+                {
+                    object->active->clear_bit(index);
+
+                    if (object->primary_emitter)
+                    {
+                        func_004A1670(object, (LibVector4*)position, (LibVector4*)velocity, (LibVector4*)acceleration, (LibVector4*)color);
+                    }
+                }
+
+                break;
+            }
+            case 5:
+            {
+                LibVector4 local;
+
+                vu0_particle_to_local(&object->unk60);
+                vu0_particle_store_color_state(travel, position, velocity, color, color_velocity);
+                vu0_particle_store_local(&local);
+
+                if (limit <= local.y)
+                {
+                    object->active->clear_bit(index);
+
+                    if (object->primary_emitter)
+                    {
+                        func_004A1670(object, (LibVector4*)position, (LibVector4*)velocity, (LibVector4*)acceleration, (LibVector4*)color);
+                    }
+                }
+
+                break;
+            }
+            case 6:
+                vu0_particle_store_color_state(travel, position, velocity, color, color_velocity);
+
+                if (D_001B6540 && D_001B6540->collide(reinterpret_cast<const LibVector4*>(&object->unk60), position, lib_grid_cell_color(cell), travel, limit))
+                {
+                    object->active->clear_bit(index);
+
+                    if (object->primary_emitter)
+                    {
+                        func_004A1670(object, (LibVector4*)position, (LibVector4*)velocity, (LibVector4*)acceleration, (LibVector4*)color);
+                    }
+                }
+
+                break;
+            default:
+                vu0_particle_store_color_state(travel, position, velocity, color, color_velocity);
+                break;
+        }
+
+        if (trail)
+        {
+            LibGridParticleOutput20* first = output - columns;
+
+            vu0_particle_load_position(first);
+            vu0_particle_trail_start(object->unk38);
+
+            for (s32 i = 1; i < columns; i++)
+            {
+                vu0_particle_trail_step(&first[i]);
+            }
+        }
+
+        if (object->secondary_emitter && reinterpret_cast<float*>(velocity)[3] <= 0.0f)
+        {
+            func_004A17F0(object, (LibVector4*)position, (LibVector4*)velocity, (LibVector4*)acceleration, 0);
+        }
+
+        index++;
+    }
+
+    object->index = index;
+    return consumed;
+}
+
+/**
+ * @brief Step the live particles of a grid with 0xB0-byte cells (color fade, colliders, trails) into draw
+ *        records.
+ * @param object Grid.
+ * @param capacity Draw records available.
+ * @param output Draw records; each live particle fills one row of the grid's columns.
+ * @return Draw records used.
+ */
+extern "C" s32 func_0049C3E0(LibGridEmitter* object, s32 capacity, LibGridParticleOutput20* output)
+{
+    s32 consumed = 0;
+    s32 index = object->index;
+    s32 columns = object->columns;
+    u64* words = object->active->bits;
+    u64 mask = (u64)1 << (index & 63);
+    s32 word_index = index / 64;
+    u64 active_word;
+    s32 cells = object->cell_count;
+    active_word = words[word_index++];
+    float limit = object->unk30;
+    vu0_set_emission_delta(g_frame_seconds);
+    LibVector4 ceiling;
+    ceiling.x = 255.0f;
+    ceiling.y = 255.0f;
+    ceiling.z = 255.0f;
+    ceiling.w = 255.0f;
+    vu0_clear_grid_vf30();
+    vu0_load_grid_color_limit(&ceiling);
+    bool trail = object->unk38 != 1.0f ? true : false;
+
+    while (consumed < capacity && index < cells)
+    {
+        u64 active = active_word & mask;
+        mask <<= 1;
+
+        if (mask == 0)
+        {
+            mask = 1;
+            active_word = words[word_index++];
+        }
+
+        if (active == 0)
+        {
+            index++;
+            continue;
+        }
+
+        LibGridCellB0View* cell = &static_cast<LibGridCellB0View*>(object->cells)[index];
+        void* position = &cell->position;
+        vu0_particle_load_position(position);
+        void* velocity = &cell->velocity;
+        vu0_particle_load_velocity(velocity);
+        void* travel = &cell->travel;
+        vu0_particle_load_travel(travel);
+        void* acceleration = &cell->acceleration;
+        vu0_particle_load_acceleration(acceleration);
+        void* color = &cell->color;
+        vu0_particle_load_color(color);
+        void* color_velocity = &cell->color_velocity;
+        vu0_particle_load_color_velocity(color_velocity);
+        void* color_acceleration = &cell->color_acceleration;
+        vu0_particle_load_color_acceleration(color_acceleration);
+        vu0_particle_step_color(color_acceleration, output);
+        output += columns;
+        consumed += columns;
+
+        switch (object->unk4C)
+        {
+            case 1:
+                vu0_particle_store_color_state(travel, position, velocity, color, color_velocity);
+
+                if (limit <= reinterpret_cast<float*>(travel)[3])
+                {
+                    object->active->clear_bit(index);
+
+                    if (object->primary_emitter)
+                    {
+                        func_004A1320(object, (LibVector4*)position, (LibVector4*)velocity, (LibVector4*)acceleration, (LibVector4*)color);
+                    }
+                }
+
+                break;
+            case 3:
+                vu0_particle_store_color_state(travel, position, velocity, color, color_velocity);
+
+                if (reinterpret_cast<float*>(color)[3] < 1.0f)
+                {
+                    object->active->clear_bit(index);
+
+                    if (object->primary_emitter)
+                    {
+                        func_004A1320(object, (LibVector4*)position, (LibVector4*)velocity, (LibVector4*)acceleration, (LibVector4*)color);
+                    }
+                }
+
+                break;
+            case 2:
+            {
+                LibVector4 length;
+
+                vu0_particle_store_color_state_travel_length(travel, position, velocity, color, color_velocity);
+                vu0_particle_store_travel_length(&length);
+
+                if (!(length.x < limit))
+                {
+                    object->active->clear_bit(index);
+
+                    if (object->primary_emitter)
+                    {
+                        func_004A1320(object, (LibVector4*)position, (LibVector4*)velocity, (LibVector4*)acceleration, (LibVector4*)color);
+                    }
+                }
+
+                break;
+            }
+            case 5:
+            {
+                LibVector4 local;
+
+                vu0_particle_to_local(&object->unk60);
+                vu0_particle_store_color_state(travel, position, velocity, color, color_velocity);
+                vu0_particle_store_local(&local);
+
+                if (limit <= local.y)
+                {
+                    object->active->clear_bit(index);
+
+                    if (object->primary_emitter)
+                    {
+                        func_004A1320(object, (LibVector4*)position, (LibVector4*)velocity, (LibVector4*)acceleration, (LibVector4*)color);
+                    }
+                }
+
+                break;
+            }
+            case 6:
+                vu0_particle_store_color_state(travel, position, velocity, color, color_velocity);
+
+                if (D_001B6540 && D_001B6540->collide(reinterpret_cast<const LibVector4*>(&object->unk60), position, lib_grid_cell_color(cell), travel, limit))
+                {
+                    object->active->clear_bit(index);
+
+                    if (object->primary_emitter)
+                    {
+                        func_004A1320(object, (LibVector4*)position, (LibVector4*)velocity, (LibVector4*)acceleration, (LibVector4*)color);
+                    }
+                }
+
+                break;
+            default:
+                vu0_particle_store_color_state(travel, position, velocity, color, color_velocity);
+                break;
+        }
+
+        if (trail)
+        {
+            LibGridParticleOutput20* first = output - columns;
+
+            vu0_particle_load_position(first);
+            vu0_particle_trail_start(object->unk38);
+
+            for (s32 i = 1; i < columns; i++)
+            {
+                vu0_particle_trail_step(&first[i]);
+            }
+        }
+
+        if (object->secondary_emitter && reinterpret_cast<float*>(velocity)[3] <= 0.0f)
+        {
+            func_004A14A0(object, (LibVector4*)position, (LibVector4*)velocity, (LibVector4*)acceleration, 0);
+        }
+
+        index++;
+    }
+
+    object->index = index;
+    return consumed;
+}
+
+/** Swirling particle cell of the 0xF0-byte grids; travel holds the distance moved in xyz and the age in w. */
+struct LibGridCellF0View
+{
+    u8 unk00[0x10];
+    LibGridVector4 position;
+    LibGridVector4 color;
+    LibGridVector4 velocity;
+    LibGridVector4 acceleration;
+    LibGridVector4 travel;
+    LibGridVector4 color_velocity;
+    LibGridVector4 color_acceleration;
+    LibGridVector4 angle;
+    LibGridVector4 angle_velocity;
+    LibGridVector4 angle_acceleration;
+    LibGridVector4 radius;
+    LibGridVector4 radius_velocity;
+    LibGridVector4 radius_acceleration;
+    LibGridVector4 swirl;
+};
+
+/** Swirling particle cell of the 0x120-byte grids; travel holds the distance moved in xyz and the age in w. */
+struct LibGridCell120View
+{
+    u8 unk00[0x10];
+    LibGridVector4 position;
+    LibGridVector4 color;
+    LibGridVector4 velocity;
+    LibGridVector4 acceleration;
+    LibGridVector4 travel;
+    LibGridVector4 color_velocity;
+    LibGridVector4 color_acceleration;
+    LibGridVector4 angle;
+    LibGridVector4 angle_velocity;
+    LibGridVector4 angle_acceleration;
+    LibGridVector4 radius;
+    LibGridVector4 radius_velocity;
+    LibGridVector4 radius_acceleration;
+    LibGridVector4 swirl;
+    u8 unkf0[0x30];
+};
+
+/**
+ * @brief Get a 0xF0-byte cell's colour vector.
+ * @param cell Particle cell.
+ * @return The particle's colour.
+ */
+static inline LibGridVector4* lib_grid_cell_color(LibGridCellF0View* cell)
+{
+    return &cell->color;
+}
+
+/**
+ * @brief Get a 0x120-byte cell's colour vector.
+ * @param cell Particle cell.
+ * @return The particle's colour.
+ */
+static inline LibGridVector4* lib_grid_cell_color(LibGridCell120View* cell)
+{
+    return &cell->color;
+}
+
+extern "C" void func_004A0FD0(LibGridEmitter* grid, const LibVector4* position, const LibVector4* first_offset,
+                              const LibVector4* second_offset, const LibVector4* color_scale);
+
+extern "C" void func_004A1150(LibGridEmitter* grid, const LibVector4* position, LibVector4* first_offset,
+                              const LibVector4* second_offset, const LibVector4* color_scale);
+
+extern "C" void func_004A0C80(LibGridEmitter* grid, const LibVector4* position, const LibVector4* first_offset,
+                              const LibVector4* second_offset, const LibVector4* color_scale);
+
+extern "C" void func_004A0E00(LibGridEmitter* grid, const LibVector4* position, LibVector4* first_offset,
+                              const LibVector4* second_offset, const LibVector4* color_scale);
+
+/**
+ * @brief Step the live particles of a grid with 0xF0-byte cells (swirl, color fade, colliders, trails) into
+ *        draw records.
+ * @param object Grid.
+ * @param capacity Draw records available.
+ * @param output Draw records; each live particle fills one row of the grid's columns.
+ * @return Draw records used.
+ */
+extern "C" s32 func_0049CA60(LibGridEmitter* object, s32 capacity, LibGridParticleOutput20* output)
+{
+    s32 consumed = 0;
+    s32 index = object->index;
+    s32 columns = object->columns;
+    u64* words = object->active->bits;
+    u64 mask = (u64)1 << (index & 63);
+    s32 word_index = index / 64;
+    u64 active_word;
+    s32 cells;
+    active_word = words[word_index++];
+    cells = object->cell_count;
+    float limit = object->unk30;
+    vu0_set_emission_delta(g_frame_seconds);
+    LibVector4 ceiling;
+    ceiling.x = 255.0f;
+    ceiling.y = 255.0f;
+    ceiling.z = 255.0f;
+    ceiling.w = 255.0f;
+    vu0_clear_grid_vf30();
+    vu0_load_grid_color_limit(&ceiling);
+    bool trail = object->unk38 != 1.0f ? true : false;
+
+    while (consumed < capacity && index < cells)
+    {
+        u64 active = active_word & mask;
+        mask <<= 1;
+
+        if (mask == 0)
+        {
+            mask = 1;
+            active_word = words[word_index++];
+        }
+
+        if (active == 0)
+        {
+            index++;
+            continue;
+        }
+
+        LibGridCellF0View* cell = &static_cast<LibGridCellF0View*>(object->cells)[index];
+        void* position = &cell->position;
+        vu0_particle_load_position(position);
+        LibGridVector4* angle = &cell->angle;
+        LibGridVector4* radius = &cell->radius;
+        vu0_particle_load_radius(radius);
+        vu0_particle_load_angle(angle);
+        void* radius_velocity = &cell->radius_velocity;
+        vu0_particle_load_radius_velocity(radius_velocity);
+        void* angle_velocity = &cell->angle_velocity;
+        vu0_particle_load_angle_velocity(angle_velocity);
+        void* velocity = &cell->velocity;
+        LibGridVector4* swirl = &cell->swirl;
+        vu0_particle_swirl_advance(velocity);
+        vu0_particle_store_radius(radius);
+        vu0_particle_store_angle(angle);
+        LibVector4 second;
+        LibVector4 first;
+        LibVector4 delta;
+        lib_compute_sine_cosine_pair(angle->floats[0], &first);
+        lib_compute_sine_cosine_pair(angle->floats[1], &second);
+        float x = first.z * (radius->floats[0] * second.z);
+        delta.x = x - swirl->floats[0];
+        swirl->floats[0] = x;
+        float y = radius->floats[1] * first.w;
+        delta.y = y - swirl->floats[1];
+        swirl->floats[1] = y;
+        float z = first.z * (radius->floats[2] * second.w);
+        delta.z = z - swirl->floats[2];
+        swirl->floats[2] = z;
+        vu0_particle_load_velocity(velocity);
+        void* travel = &cell->travel;
+        vu0_particle_load_travel(travel);
+        void* acceleration = &cell->acceleration;
+        vu0_particle_load_acceleration(acceleration);
+        void* color = &cell->color;
+        vu0_particle_load_color(color);
+        void* color_velocity = &cell->color_velocity;
+        vu0_particle_load_color_velocity(color_velocity);
+        vu0_particle_load_color_acceleration(&cell->color_acceleration);
+        vu0_particle_load_swirl_delta(&delta);
+        vu0_particle_load_radius_acceleration(&cell->radius_acceleration);
+        void* angle_acceleration = &cell->angle_acceleration;
+        vu0_particle_load_angle_acceleration(angle_acceleration);
+        vu0_particle_load_radius_velocity(radius_velocity);
+        vu0_particle_load_angle_velocity(angle_velocity);
+        vu0_particle_step_swirl(angle_acceleration);
+        vu0_particle_store_position(output);
+        vu0_particle_store_output_color(output);
+        output += columns;
+        consumed += columns;
+
+        switch (object->unk4C)
+        {
+            case 1:
+                vu0_particle_store_swirl_state(travel, position, velocity, color, color_velocity, radius_velocity,
+                                               angle_velocity);
+
+                if (limit <= reinterpret_cast<float*>(travel)[3])
+                {
+                    object->active->clear_bit(index);
+
+                    if (object->primary_emitter)
+                    {
+                        func_004A0FD0(object, (LibVector4*)position, (LibVector4*)velocity, (LibVector4*)acceleration, (LibVector4*)color);
+                    }
+                }
+
+                break;
+            case 3:
+                vu0_particle_store_swirl_state(travel, position, velocity, color, color_velocity, radius_velocity,
+                                               angle_velocity);
+
+                if (reinterpret_cast<float*>(color)[3] < 1.0f)
+                {
+                    object->active->clear_bit(index);
+
+                    if (object->primary_emitter)
+                    {
+                        func_004A0FD0(object, (LibVector4*)position, (LibVector4*)velocity, (LibVector4*)acceleration, (LibVector4*)color);
+                    }
+                }
+
+                break;
+            case 2:
+            {
+                LibVector4 length;
+
+                vu0_particle_store_swirl_state_travel_length(travel, position, velocity, color, color_velocity,
+                                                             radius_velocity, angle_velocity, angle_acceleration);
+                vu0_particle_store_travel_length(&length);
+
+                if (!(length.x < limit))
+                {
+                    object->active->clear_bit(index);
+
+                    if (object->primary_emitter)
+                    {
+                        func_004A0FD0(object, (LibVector4*)position, (LibVector4*)velocity, (LibVector4*)acceleration, (LibVector4*)color);
+                    }
+                }
+
+                break;
+            }
+            case 5:
+            {
+                LibVector4 local;
+
+                vu0_particle_store_radius_velocity(radius_velocity);
+                vu0_particle_store_angle_velocity(angle_velocity);
+                vu0_particle_to_local(&object->unk60);
+                vu0_particle_store_color_state(travel, position, velocity, color, color_velocity);
+                vu0_particle_store_local(&local);
+
+                if (limit <= local.y)
+                {
+                    object->active->clear_bit(index);
+
+                    if (object->primary_emitter)
+                    {
+                        func_004A0FD0(object, (LibVector4*)position, (LibVector4*)velocity, (LibVector4*)acceleration, (LibVector4*)color);
+                    }
+                }
+
+                break;
+            }
+            case 6:
+                vu0_particle_store_swirl_state(travel, position, velocity, color, color_velocity, radius_velocity,
+                                               angle_velocity);
+
+                if (D_001B6540 && D_001B6540->collide(reinterpret_cast<const LibVector4*>(&object->unk60), position, lib_grid_cell_color(cell), travel, limit))
+                {
+                    object->active->clear_bit(index);
+
+                    if (object->primary_emitter)
+                    {
+                        func_004A0FD0(object, (LibVector4*)position, (LibVector4*)velocity, (LibVector4*)acceleration, (LibVector4*)color);
+                    }
+                }
+
+                break;
+            default:
+                vu0_particle_store_swirl_state(travel, position, velocity, color, color_velocity, radius_velocity,
+                                               angle_velocity);
+                break;
+        }
+
+        if (trail)
+        {
+            LibGridParticleOutput20* first_point = output - columns;
+
+            vu0_particle_load_position(first_point);
+            vu0_particle_trail_start(object->unk38);
+
+            for (s32 i = 1; i < columns; i++)
+            {
+                vu0_particle_trail_step(&first_point[i]);
+            }
+        }
+
+        if (object->secondary_emitter && reinterpret_cast<float*>(velocity)[3] <= 0.0f)
+        {
+            func_004A1150(object, (LibVector4*)position, (LibVector4*)velocity, (LibVector4*)acceleration, 0);
+        }
+
+        index++;
+    }
+
+    object->index = index;
+    return consumed;
+}
+
+/**
+ * @brief Step the live particles of a grid with 0x120-byte cells (swirl, color fade, colliders, trails) into
+ *        draw records.
+ * @param object Grid.
+ * @param capacity Draw records available.
+ * @param output Draw records; each live particle fills one row of the grid's columns.
+ * @return Draw records used.
+ */
+extern "C" s32 func_0049D260(LibGridEmitter* object, s32 capacity, LibGridParticleOutput20* output)
+{
+    s32 consumed = 0;
+    s32 index = object->index;
+    s32 columns = object->columns;
+    u64* words = object->active->bits;
+    u64 mask = (u64)1 << (index & 63);
+    s32 word_index = index / 64;
+    u64 active_word;
+    s32 cells;
+    active_word = words[word_index++];
+    cells = object->cell_count;
+    float limit = object->unk30;
+    vu0_set_emission_delta(g_frame_seconds);
+    LibVector4 ceiling;
+    ceiling.x = 255.0f;
+    ceiling.y = 255.0f;
+    ceiling.z = 255.0f;
+    ceiling.w = 255.0f;
+    vu0_clear_grid_vf30();
+    vu0_load_grid_color_limit(&ceiling);
+    bool trail = object->unk38 != 1.0f ? true : false;
+
+    while (consumed < capacity && index < cells)
+    {
+        u64 active = active_word & mask;
+        mask <<= 1;
+
+        if (mask == 0)
+        {
+            mask = 1;
+            active_word = words[word_index++];
+        }
+
+        if (active == 0)
+        {
+            index++;
+            continue;
+        }
+
+        LibGridCell120View* cell = &static_cast<LibGridCell120View*>(object->cells)[index];
+        void* position = &cell->position;
+        vu0_particle_load_position(position);
+        LibGridVector4* angle = &cell->angle;
+        LibGridVector4* radius = &cell->radius;
+        vu0_particle_load_radius(radius);
+        vu0_particle_load_angle(angle);
+        void* radius_velocity = &cell->radius_velocity;
+        vu0_particle_load_radius_velocity(radius_velocity);
+        void* angle_velocity = &cell->angle_velocity;
+        vu0_particle_load_angle_velocity(angle_velocity);
+        void* velocity = &cell->velocity;
+        LibGridVector4* swirl = &cell->swirl;
+        vu0_particle_swirl_advance(velocity);
+        vu0_particle_store_radius(radius);
+        vu0_particle_store_angle(angle);
+        LibVector4 second;
+        LibVector4 first;
+        LibVector4 delta;
+        lib_compute_sine_cosine_pair(angle->floats[0], &first);
+        lib_compute_sine_cosine_pair(angle->floats[1], &second);
+        float x = first.z * (radius->floats[0] * second.z);
+        delta.x = x - swirl->floats[0];
+        swirl->floats[0] = x;
+        float y = radius->floats[1] * first.w;
+        delta.y = y - swirl->floats[1];
+        swirl->floats[1] = y;
+        float z = first.z * (radius->floats[2] * second.w);
+        delta.z = z - swirl->floats[2];
+        swirl->floats[2] = z;
+        vu0_particle_load_velocity(velocity);
+        void* travel = &cell->travel;
+        vu0_particle_load_travel(travel);
+        void* acceleration = &cell->acceleration;
+        vu0_particle_load_acceleration(acceleration);
+        void* color = &cell->color;
+        vu0_particle_load_color(color);
+        void* color_velocity = &cell->color_velocity;
+        vu0_particle_load_color_velocity(color_velocity);
+        vu0_particle_load_color_acceleration(&cell->color_acceleration);
+        vu0_particle_load_swirl_delta(&delta);
+        vu0_particle_load_radius_acceleration(&cell->radius_acceleration);
+        void* angle_acceleration = &cell->angle_acceleration;
+        vu0_particle_load_angle_acceleration(angle_acceleration);
+        vu0_particle_load_radius_velocity(radius_velocity);
+        vu0_particle_load_angle_velocity(angle_velocity);
+        vu0_particle_step_swirl(angle_acceleration);
+        vu0_particle_store_position(output);
+        vu0_particle_store_output_color(output);
+        output += columns;
+        consumed += columns;
+
+        switch (object->unk4C)
+        {
+            case 1:
+                vu0_particle_store_swirl_state(travel, position, velocity, color, color_velocity, radius_velocity,
+                                               angle_velocity);
+
+                if (limit <= reinterpret_cast<float*>(travel)[3])
+                {
+                    object->active->clear_bit(index);
+
+                    if (object->primary_emitter)
+                    {
+                        func_004A0C80(object, (LibVector4*)position, (LibVector4*)velocity, (LibVector4*)acceleration, (LibVector4*)color);
+                    }
+                }
+
+                break;
+            case 3:
+                vu0_particle_store_swirl_state(travel, position, velocity, color, color_velocity, radius_velocity,
+                                               angle_velocity);
+
+                if (reinterpret_cast<float*>(color)[3] < 1.0f)
+                {
+                    object->active->clear_bit(index);
+
+                    if (object->primary_emitter)
+                    {
+                        func_004A0C80(object, (LibVector4*)position, (LibVector4*)velocity, (LibVector4*)acceleration, (LibVector4*)color);
+                    }
+                }
+
+                break;
+            case 2:
+            {
+                LibVector4 length;
+
+                vu0_particle_store_swirl_state_travel_length(travel, position, velocity, color, color_velocity,
+                                                             radius_velocity, angle_velocity, angle_acceleration);
+                vu0_particle_store_travel_length(&length);
+
+                if (!(length.x < limit))
+                {
+                    object->active->clear_bit(index);
+
+                    if (object->primary_emitter)
+                    {
+                        func_004A0C80(object, (LibVector4*)position, (LibVector4*)velocity, (LibVector4*)acceleration, (LibVector4*)color);
+                    }
+                }
+
+                break;
+            }
+            case 5:
+            {
+                LibVector4 local;
+
+                vu0_particle_store_radius_velocity(radius_velocity);
+                vu0_particle_store_angle_velocity(angle_velocity);
+                vu0_particle_to_local(&object->unk60);
+                vu0_particle_store_color_state(travel, position, velocity, color, color_velocity);
+                vu0_particle_store_local(&local);
+
+                if (limit <= local.y)
+                {
+                    object->active->clear_bit(index);
+
+                    if (object->primary_emitter)
+                    {
+                        func_004A0C80(object, (LibVector4*)position, (LibVector4*)velocity, (LibVector4*)acceleration, (LibVector4*)color);
+                    }
+                }
+
+                break;
+            }
+            case 6:
+                vu0_particle_store_swirl_state(travel, position, velocity, color, color_velocity, radius_velocity,
+                                               angle_velocity);
+
+                if (D_001B6540 && D_001B6540->collide(reinterpret_cast<const LibVector4*>(&object->unk60), position, lib_grid_cell_color(cell), travel, limit))
+                {
+                    object->active->clear_bit(index);
+
+                    if (object->primary_emitter)
+                    {
+                        func_004A0C80(object, (LibVector4*)position, (LibVector4*)velocity, (LibVector4*)acceleration, (LibVector4*)color);
+                    }
+                }
+
+                break;
+            default:
+                vu0_particle_store_swirl_state(travel, position, velocity, color, color_velocity, radius_velocity,
+                                               angle_velocity);
+                break;
+        }
+
+        if (trail)
+        {
+            LibGridParticleOutput20* first_point = output - columns;
+
+            vu0_particle_load_position(first_point);
+            vu0_particle_trail_start(object->unk38);
+
+            for (s32 i = 1; i < columns; i++)
+            {
+                vu0_particle_trail_step(&first_point[i]);
+            }
+        }
+
+        if (object->secondary_emitter && reinterpret_cast<float*>(velocity)[3] <= 0.0f)
+        {
+            func_004A0E00(object, (LibVector4*)position, (LibVector4*)velocity, (LibVector4*)acceleration, 0);
+        }
+
+        index++;
+    }
+
+    object->index = index;
+    return consumed;
+}
 
 /**
  * @brief Copy another grid's size, emission settings, frame data and the two words at 0xB0: the settings copy of
@@ -164,33 +1260,6 @@ extern "C" void func_0049DA60(LibGridEmitterB0* object, const LibGridEmitterB0* 
     object->unkb4 = other->unkb4;
 }
 
-/** Particle cell of the 0x80-byte grids; travel holds the distance moved in xyz and the age in w. */
-struct LibGridCell80View
-{
-    u8 unk00[0x10];
-    LibGridVector4 position;
-    LibGridVector4 color;
-    LibGridVector4 velocity;
-    LibGridVector4 acceleration;
-    LibGridVector4 travel;
-    LibGridVector4 color_velocity;
-    LibGridVector4 color_acceleration;
-};
-
-/** Particle cell of the 0xB0-byte grids; travel holds the distance moved in xyz and the age in w. */
-struct LibGridCellB0View
-{
-    u8 unk00[0x10];
-    LibGridVector4 position;
-    LibGridVector4 color;
-    LibGridVector4 velocity;
-    LibGridVector4 acceleration;
-    LibGridVector4 travel;
-    LibGridVector4 color_velocity;
-    LibGridVector4 color_acceleration;
-    u8 unk80[0x30];
-};
-
 /**
  * @brief Add up the force a grid's force field gives at a point.
  * @param force Force field.
@@ -199,18 +1268,6 @@ struct LibGridCellB0View
  * @param result Receives the force.
  */
 extern "C" void func_004348E0(void* force, const LibVector4* point, const LibVector4* velocity, LibVector4* result);
-
-extern "C" void func_004A1320(LibGridEmitter* grid, const LibVector4* position, const LibVector4* first_offset,
-                              const LibVector4* second_offset, const LibVector4* color_scale);
-
-extern "C" void func_004A14A0(LibGridEmitter* grid, const LibVector4* position, LibVector4* first_offset,
-                              const LibVector4* second_offset, const LibVector4* color_scale);
-
-extern "C" void func_004A1670(LibGridEmitter* grid, const LibVector4* position, const LibVector4* first_offset,
-                              const LibVector4* second_offset, const LibVector4* color_scale);
-
-extern "C" void func_004A17F0(LibGridEmitter* grid, const LibVector4* position, LibVector4* first_offset,
-                              const LibVector4* second_offset, const LibVector4* color_scale);
 
 /**
  * @brief Step the live particles of a grid with 0x80-byte cells (force field, colliders, trails) into draw records.
@@ -5645,7 +6702,166 @@ void LibClass177A20::submit_dma(u32 channel)
 {
 }
 
-INCLUDE_ASM("build/overlays/lib/asm/nonmatchings/text_0049B820", func_004A9240);
+/** Skinning record of a LibClass177A80 output: per-vertex kinds, then the bone and weight arrays at offsets. */
+struct LibSkinRecord
+{
+    u8 unk00[6];
+    u8 single_bone;
+    u8 unk07;
+    u32 bone_offset;
+    u32 weight_offset;
+    u8 kinds[1];
+};
+
+/**
+ * @brief Skin the output's vertices on VU0, each by one to four weighted bones.
+ *
+ * The microprogram for each vertex runs while the next one loads, and the previous vertex's result is stored then.
+ * @param output Output whose positions and values change.
+ * @param index Record index.
+ */
+void LibClass177A80::func_slot10(LibEntryOutput* output, s32 index)
+{
+    LibSkinRecord* record;
+    u8* kinds;
+    u8* bones;
+    LibVector4* vectors;
+    u32* weights;
+    LibClass173490Entry* values;
+    s32 count;
+
+    record = static_cast<LibSkinRecord*>(output->records[index]);
+    vectors = output->vectors;
+    values = output->values;
+    count = output->count;
+    weights = reinterpret_cast<u32*>(reinterpret_cast<u8*>(record) + record->weight_offset);
+    kinds = record->kinds;
+    bones = reinterpret_cast<u8*>(record) + record->bone_offset;
+
+    if (record->single_bone)
+    {
+        u32 bone = *bones++;
+        vu0_skin_vertex_load_position(vectors);
+        vu0_skin_vertex_load_value(values);
+        vu0_skin_vertex_set_bone(bone);
+        vu0_skin_vertex_run_one_after_two_nops();
+        // TODO: The game reads the first kind here although nothing uses it.
+        u8 kind = *kinds++;
+        bone = *bones++;
+
+        s32 i = 1;
+        unsigned __int128 value;
+
+        while (i < count)
+        {
+            vu0_skin_vertex_wait_set_bone(bone);
+            vu0_skin_vertex_load_next_value(values);
+            vu0_skin_vertex_load_next_position(vectors);
+            value = vu0_skin_vertex_read_value();
+            vu0_skin_vertex_store_position(vectors);
+            i++;
+            vu0_skin_vertex_run_one();
+            *reinterpret_cast<unsigned __int128*>(values) = value;
+            vectors++;
+            bone = *bones++;
+            values++;
+        }
+
+        value = vu0_skin_vertex_read_value();
+        vu0_skin_vertex_store_position(vectors);
+        *reinterpret_cast<unsigned __int128*>(values) = value;
+        return;
+    }
+
+    u32 kind = *kinds++;
+    u32 bone = *bones++;
+
+    switch (kind)
+    {
+        default:
+            vu0_skin_vertex_start_four(vectors, values, weights, bone, bones);
+            weights += 4;
+            bones += 3;
+            break;
+        case 2:
+            vu0_skin_vertex_start_three(vectors, values, weights, bone, bones);
+            weights += 3;
+            bones += 2;
+            break;
+        case 1:
+            vu0_skin_vertex_start_two(vectors, values, weights, bone, bones);
+            weights += 2;
+            bones += 1;
+            break;
+        case 0:
+            vu0_skin_vertex_load_position(vectors);
+            vu0_skin_vertex_load_value(values);
+            vu0_skin_vertex_set_bone(bone);
+            weights++;
+            vu0_skin_vertex_run_one_after_nop();
+            break;
+    }
+
+    kind = *kinds++;
+    bone = *bones++;
+
+    s32 i = 1;
+    unsigned __int128 value;
+
+    while (i < count)
+    {
+        switch (kind)
+        {
+            default:
+                value = vu0_skin_vertex_restart_four(bone, vectors, values, weights, bones);
+                *reinterpret_cast<unsigned __int128*>(values) = value;
+                vectors++;
+                values++;
+                weights += 4;
+                i++;
+                bones += 3;
+                break;
+            case 2:
+                value = vu0_skin_vertex_restart_three(bone, vectors, values, weights, bones);
+                *reinterpret_cast<unsigned __int128*>(values) = value;
+                vectors++;
+                values++;
+                weights += 3;
+                i++;
+                bones += 2;
+                break;
+            case 1:
+                value = vu0_skin_vertex_restart_two(bone, vectors, values, weights, bones);
+                *reinterpret_cast<unsigned __int128*>(values) = value;
+                vectors++;
+                values++;
+                weights += 2;
+                i++;
+                bones += 1;
+                break;
+            case 0:
+                vu0_skin_vertex_wait_set_bone(bone);
+                vu0_skin_vertex_load_next_value(values);
+                weights++;
+                vu0_skin_vertex_load_next_position(vectors);
+                i++;
+                value = vu0_skin_vertex_read_value();
+                vu0_skin_vertex_store_position(vectors);
+                vu0_skin_vertex_run_one_after_nop();
+                *reinterpret_cast<unsigned __int128*>(values) = value;
+                vectors++;
+                values++;
+                break;
+        }
+
+        kind = *kinds++;
+        bone = *bones++;
+    }
+
+    value = vu0_skin_vertex_read_value();
+    vu0_skin_vertex_store_position(vectors);
+    *reinterpret_cast<unsigned __int128*>(values) = value;
+}
 
 /** One vertex change of a morph record: two deltas, the second's w holding the vertex index. */
 struct LibMorphRecordEntry
@@ -5745,7 +6961,371 @@ s32 LibModelBase::has_packet()
     return 0;
 }
 
-INCLUDE_ASM("build/overlays/lib/asm/nonmatchings/text_0049B820", func_004AA420);
+/** Part record of a model resource's second record list: vertex count and the offsets of its five streams. */
+struct LibPayloadPartRecord
+{
+    u8 unk00[0x16];
+    s16 vertex_count;
+    u16 first_offset;
+    u16 second_offset;
+    u16 third_offset;
+    u16 fourth_offset;
+    u16 fifth_offset;
+    s16 fifth_size;
+};
+
+/** One batch of a payload set's DMA chain. */
+struct LibPayloadBatch
+{
+    s32 count;
+    u32 tags;
+    u32 address;
+    u32 children;
+};
+
+/** Per-part payload layout: the vertex count, the five stream addresses and each child's stream. */
+struct LibPayloadEntry
+{
+    s32 count;
+    u32 streams[5];
+    s32 children[16];
+};
+
+/** DMA tag pair in a quadword; only the low word is written. */
+struct LibPayloadReference
+{
+    u64 tag;
+    u64 unk08;
+};
+
+/**
+ * @brief Test whether a child list is listed and has data to contribute.
+ * @param child Child list.
+ * @return True when it does.
+ */
+static inline bool lib_payload_child_active(LibClass1779F0* child)
+{
+    return child->listed && child->unk18;
+}
+
+/**
+ * @brief Build a payload set's DMA chain from the model's parts: per part, CNT/REF tag pairs for each enabled vertex
+ *        stream and the children's streams, split into batches that fit the scratchpad ring.
+ * @param list List whose current payload set to build.
+ * @param count Child slots per part.
+ */
+extern "C" void func_004AA420(LibClass177A20* list, s32 count)
+{
+    u32 length;
+    void* records[16];
+    s32 sizes[16];
+    LibPayloadReference references[64];
+    LibResourceBuffer* resource = list->model->resource;
+    s32 parts = reinterpret_cast<LibMeshHeader*>(lib_resource_payload(resource))->part_count;
+    u32 flags = reinterpret_cast<u32>(list->unk58);
+    func_004D5BB0(resource);
+    func_004D5C10(resource);
+
+    if (!list->payload_set)
+    {
+        list->unk8c &= ~1;
+    }
+    else
+    {
+        list->unk8c &= ~2;
+    }
+
+    if (list->unk8d_0)
+    {
+        list->unk8c = 0;
+    }
+
+    s32 batch_count = 0;
+    list->unk84 = -1;
+    s32 first = 0;
+    LibPayloadReference* reference;
+    s32 ring;
+    u32 address;
+    u64* tags = reinterpret_cast<u64*>((reinterpret_cast<u32>((&list->unk5c)[list->payload_set]) + 0x40) | 0x30000000);
+    reference = references;
+    ring = 0;
+    address = 0x70000180;
+    s32 used = 0x4000;
+    u8* data;
+    LibPayloadPartRecord* part;
+    s32 vertex_count;
+    s32 fifth_count;
+    s32 size;
+
+    for (s32 i = 0; i <= parts; i++)
+    {
+        if (!list->unk8d_2 && i < parts && !((list->unk40.words[(u32)i >> 5] >> (i & 31)) & 1))
+        {
+            static_cast<LibPayloadEntry*>(list->unk70)[i].count = 0;
+            batch_count++;
+            func_004D5A90(resource);
+            func_004D5AC0(resource);
+
+            if (flags & 0x20)
+            {
+                for (s32 k = 0; k < count; k++)
+                {
+                    static_cast<LibPayloadEntry*>(list->unk70)[i].children[k] = 0;
+                }
+            }
+
+            continue;
+        }
+
+        if (i < parts)
+        {
+            part = static_cast<LibPayloadPartRecord*>(func_004D5A90(resource));
+            data = static_cast<u8*>(func_004D5AC0(resource));
+            vertex_count = part->vertex_count;
+            size = 0;
+
+            if (flags & 1)
+            {
+                size += (vertex_count + 1) * 16;
+            }
+
+            if (flags & 2)
+            {
+                size += (vertex_count + 1) * 16;
+            }
+
+            if (flags & 8)
+            {
+                size += ((vertex_count * 4 + 15) & ~15) + 16;
+            }
+
+            if (flags & 4)
+            {
+                size += ((vertex_count * 4 + 15) & ~15) + 16;
+            }
+
+            if (flags & 0x10)
+            {
+                fifth_count = (part->fifth_size + 15) / 16;
+                size += fifth_count * 16 + 16;
+            }
+
+            if (flags & 0x20)
+            {
+                LibClass1779F0* child = static_cast<LibClass1779F0*>(list->sentinel.next);
+                s32 k = 0;
+
+                for (; !at_list_end(&list->sentinel, child); child = static_cast<LibClass1779F0*>(child->next))
+                {
+                    if (lib_payload_child_active(child))
+                    {
+                        if (child->func_slot14() & 0x20)
+                        {
+                            length = part->vertex_count;
+                            void* record = child->read_record(i, &length);
+                            records[k] = record;
+
+                            if (record)
+                            {
+                                length = (length + 15) & ~15;
+                                size += length;
+                                sizes[k] = length;
+                            }
+                        }
+                        else
+                        {
+                            records[k] = 0;
+                        }
+
+                        k++;
+                    }
+                }
+            }
+        }
+
+        if (!(!(used + size >= 0x14C0) && !(i == parts)))
+        {
+            u32 next = address + 16;
+
+            if (list->unk84 >= 0)
+            {
+                tags[0] = 0x10000001;
+                tags[2] = 0x70000000;
+                tags += 4;
+
+                if (flags & 0x20)
+                {
+                    static_cast<LibPayloadBatch*>((&list->unk68)[list->payload_set])[list->unk84].children = next;
+
+                    for (LibPayloadReference* copy = references; reference != copy; copy++)
+                    {
+                        *reinterpret_cast<unsigned __int128*>(tags) = *reinterpret_cast<unsigned __int128*>(copy);
+                        tags += 2;
+                    }
+
+                    *tags = 0x70000000;
+                    tags += 2;
+                }
+                else
+                {
+                    static_cast<LibPayloadBatch*>((&list->unk68)[list->payload_set])[list->unk84].children = 0;
+                    *tags = 0x70000000;
+                    tags += 2;
+                }
+
+                static_cast<LibPayloadBatch*>((&list->unk68)[list->payload_set])[list->unk84].count = batch_count;
+            }
+
+            reference = references;
+
+            if (list->unk84 >= 0)
+            {
+                batch_count = 0;
+            }
+
+            list->unk84++;
+            address = ring * 0x14D0 + 0x70000180;
+
+            if (++ring > 2)
+            {
+                ring = 0;
+            }
+
+            static_cast<LibPayloadBatch*>((&list->unk68)[list->payload_set])[list->unk84].tags =
+                reinterpret_cast<u32>(tags) & 0x0FFFFFFF;
+            used = 0;
+            static_cast<LibPayloadBatch*>((&list->unk68)[list->payload_set])[list->unk84].address = address;
+
+            for (; first < i; first++)
+            {
+                for (s32 k = 0; k < count; k++)
+                {
+                    s32 qwords = static_cast<LibPayloadEntry*>(list->unk70)[first].children[k];
+
+                    if (qwords)
+                    {
+                        static_cast<LibPayloadEntry*>(list->unk70)[first].children[k] = next;
+                        next += qwords * 16;
+                    }
+                }
+            }
+
+            first = i;
+        }
+
+        if (i == parts)
+        {
+            break;
+        }
+
+        used += size;
+        batch_count++;
+        static_cast<LibPayloadEntry*>(list->unk70)[i].count = part->vertex_count;
+
+        if (flags & 1)
+        {
+            u32 offset = part->first_offset;
+            tags[0] = 0x10000001;
+            tags[2] = (s64)vertex_count | 0x10000000 | (u64)(u32)(data + offset) << 32;
+            address += 16;
+            static_cast<LibPayloadEntry*>(list->unk70)[i].streams[0] = address;
+            tags[4] = (s64)vertex_count | 0x30000000 | (u64)(u32)(reinterpret_cast<u8*>(part) + offset) << 32;
+            tags += 6;
+            address += vertex_count * 16;
+        }
+        else
+        {
+            static_cast<LibPayloadEntry*>(list->unk70)[i].streams[0] = 0;
+        }
+
+        if (flags & 2)
+        {
+            u32 offset = part->second_offset;
+            tags[0] = 0x10000001;
+            tags[2] = (s64)vertex_count | 0x10000000 | (u64)(u32)(data + offset) << 32;
+            address += 16;
+            static_cast<LibPayloadEntry*>(list->unk70)[i].streams[1] = address;
+            tags[4] = (s64)vertex_count | 0x30000000 | (u64)(u32)(reinterpret_cast<u8*>(part) + offset) << 32;
+            tags += 6;
+            address += vertex_count * 16;
+        }
+        else
+        {
+            static_cast<LibPayloadEntry*>(list->unk70)[i].streams[1] = 0;
+        }
+
+        if (flags & 8)
+        {
+            u32 offset = part->third_offset;
+            tags[0] = 0x10000001;
+            s32 qwords = (vertex_count + 3) / 4;
+            tags[2] = (s64)qwords | 0x10000000 | (u64)(u32)(data + offset) << 32;
+            address += 16;
+            static_cast<LibPayloadEntry*>(list->unk70)[i].streams[2] = address;
+            tags[4] = (s64)qwords | 0x30000000 | (u64)(u32)(reinterpret_cast<u8*>(part) + offset) << 32;
+            tags += 6;
+            address += qwords * 16;
+        }
+        else
+        {
+            static_cast<LibPayloadEntry*>(list->unk70)[i].streams[2] = 0;
+        }
+
+        if (flags & 4)
+        {
+            u32 offset = part->fourth_offset;
+            tags[0] = 0x10000001;
+            s32 qwords = (vertex_count + 3) / 4;
+            tags[2] = (s64)qwords | 0x10000000 | (u64)(u32)(data + offset) << 32;
+            address += 16;
+            static_cast<LibPayloadEntry*>(list->unk70)[i].streams[3] = address;
+            tags[4] = (s64)qwords | 0x30000000 | (u64)(u32)(reinterpret_cast<u8*>(part) + offset) << 32;
+            tags += 6;
+            address += qwords * 16;
+        }
+        else
+        {
+            static_cast<LibPayloadEntry*>(list->unk70)[i].streams[3] = 0;
+        }
+
+        if (flags & 0x10)
+        {
+            u32 offset = part->fifth_offset;
+            tags[0] = 0x10000001;
+            tags[2] = (s64)fifth_count | 0x10000000 | (u64)(u32)(data + offset) << 32;
+            address += 16;
+            static_cast<LibPayloadEntry*>(list->unk70)[i].streams[4] = address;
+            tags[4] = (s64)fifth_count | 0x30000000 | (u64)(u32)(reinterpret_cast<u8*>(part) + offset) << 32;
+            tags += 6;
+            address += fifth_count * 16;
+        }
+        else
+        {
+            static_cast<LibPayloadEntry*>(list->unk70)[i].streams[4] = 0;
+        }
+
+        if (flags & 0x20)
+        {
+            for (s32 k = 0; k < count; k++)
+            {
+                void* record = records[k];
+
+                if (record)
+                {
+                    s32 qwords = sizes[k] / 16;
+                    reference->tag = (s64)qwords | 0x30000000 | (u64)(u32)record << 32;
+                    reference++;
+                    static_cast<LibPayloadEntry*>(list->unk70)[i].children[k] = qwords;
+                }
+                else
+                {
+                    static_cast<LibPayloadEntry*>(list->unk70)[i].children[k] = 0;
+                }
+            }
+        }
+    }
+}
+
 
 /**
  * @brief Build a packet set's payload in its buffer: align the buffer to 128 bytes, copy the model's resource payload

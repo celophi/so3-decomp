@@ -1,6 +1,8 @@
 #include "overlays/lib/dma_callbacks_inlines.h"
 #include "overlays/lib/ripple_vu0.h"
 #include "overlays/lib/env_map_vu0.h"
+#include "overlays/lib/link_vu0.h"
+#include "overlays/lib/uv_scroll_vu0.h"
 #include "include_asm.h"
 #include "overlays/lib/text_0045AD10.h"
 #include "angle.h"
@@ -4068,7 +4070,59 @@ s32 LibClass174D10::func_slot14()
     return 40;
 }
 
-INCLUDE_ASM("build/overlays/lib/asm/nonmatchings/text_0044ABE0", func_slot10__14LibClass174D10FP14LibEntryOutputi);
+/** Record of a UV scroll output: vertex count, then the vertex UV indices. */
+struct LibUvScrollRecord
+{
+    s32 count;
+    u8 unk04[0xC];
+    u8 indices[1];
+};
+
+extern "C" u32 D_0050CAE0[];
+extern "C" u32 D_0050CAE4[];
+
+/**
+ * @brief Scroll the output's texture coordinates by the entry's offset on VU0.
+ * @param output Output whose UVs to scroll.
+ * @param index Record index.
+ */
+void LibClass174D10::func_slot10(LibEntryOutput* output, s32 index)
+{
+    u32* uvs;
+    LibUvScrollRecord* record;
+    u32 value;
+    u8* indices;
+    u32* uv;
+    u32* previous;
+    u32* high;
+    u32* low;
+    s32 i;
+
+    record = static_cast<LibUvScrollRecord*>(output->records[index]);
+    uvs = output->uvs;
+    indices = record->indices;
+    vu0_load_vf2(&offset_u);
+    uv = &uvs[indices[0]];
+    value = *uv;
+    vu0_start_uv_scroll(value);
+    previous = uv;
+    high = D_0050CAE4;
+    low = D_0050CAE0;
+
+    for (i = 1; i < record->count; i++)
+    {
+        uv = &uvs[indices[i]];
+        value = *uv;
+        vu0_restart_uv_scroll(value, low);
+        u32 h = *high;
+        *previous = ee_join_halfwords(h, *low);
+        previous = uv;
+    }
+
+    vu0_wait_store_vf1(D_0050CAE0);
+    u32 h = *high;
+    *previous = ee_join_halfwords_over_high(h, *low);
+}
 
 /**
  * @brief Return the record at the cursor and move past it, when the entry is complete or has bit `index`.

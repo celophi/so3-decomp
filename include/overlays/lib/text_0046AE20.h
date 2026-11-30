@@ -461,9 +461,6 @@ void func_00479FB0(void* object);
 
 void func_0047A840(void* object);
 
-/** Return the first pointer argument unchanged. */
-void* func_0046C080(void* value);
-
 #ifdef __cplusplus
 /** Store a byte source and word, then set state 0x57 from the source byte. */
 void func_0047A790(void* object, const u8* source, u32 value);

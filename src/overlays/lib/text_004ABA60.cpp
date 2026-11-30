@@ -1297,9 +1297,293 @@ void LibPooledFloatQuaternionTrack::append_key_record(const void* record)
     }
 }
 
-INCLUDE_ASM("build/overlays/lib/asm/nonmatchings/text_004ABA60", sample_once__24LibPooledQuaternionTrackFf);
+/**
+ * @brief Scale a quaternion's four components.
+ * @param scale Scale.
+ * @param vector Quaternion.
+ * @return Scaled quaternion.
+ */
+static inline FieldVec4B lib_quaternion_scaled(float scale, const FieldVec4B& vector)
+{
+    FieldVec4B value;
+    value.x = vector.x * scale;
+    value.y = vector.y * scale;
+    value.z = vector.z * scale;
+    value.w = vector.w * scale;
+    return value;
+}
 
-INCLUDE_ASM("build/overlays/lib/asm/nonmatchings/text_004ABA60", pooled_quaternion_track_sample);
+// TODO: The game keeps the output pointer in a stack slot, reloads it for every store and reads it once more
+// through the slot's address after each copy. A volatile read through its address is the only thing I've
+// found that does all three.
+/**
+ * @brief Read an output pointer back through its address.
+ * @param out Output pointer.
+ */
+static inline void lib_reread_output(FieldVec4A*& out)
+{
+    FieldVec4A* volatile* slot = &out;
+    (void)*slot;
+}
+
+/**
+ * @brief Decode one packed quaternion key into an output.
+ * @param out Receives the rotation.
+ * @param entry Packed key.
+ */
+static inline void lib_decode_quaternion_key(FieldVec4A* out, const LibQuaternionTrackKey* entry)
+{
+    FieldVec4A value;
+    vu0_decode_short_quaternion(entry);
+    vu0_store_decoded_quaternion(&value);
+    *out = value;
+    lib_reread_output(out);
+}
+
+/**
+ * @brief lib_decode_quaternion_key working on the caller's own output pointer.
+ * @param out Receives the rotation.
+ * @param entry Packed key.
+ */
+static inline void lib_decode_quaternion_key_in_place(FieldVec4A*& out, const LibQuaternionTrackKey* entry)
+{
+    FieldVec4A value;
+    vu0_decode_short_quaternion(entry);
+    vu0_store_decoded_quaternion(&value);
+    *out = value;
+    lib_reread_output(out);
+}
+
+// TODO: This is LibPooledQuaternionTrack::sample_once, which callers use as a member returning FieldVec4A. It
+// only matches written against the result pointer like this (see lib_reread_output), so it's defined under
+// the member's symbol name.
+/**
+ * @brief LibPooledQuaternionTrack's sample_once: evaluate the track at a key without wrapping or extrapolating.
+ *
+ * At or past the last key it gives the last key's rotation and sets the cycle count to one.
+ * @param out Receives the rotation.
+ * @param track Track to sample.
+ * @param key Evaluation key.
+ */
+extern "C" void sample_once__24LibPooledQuaternionTrackFf(FieldVec4A* out, LibPooledQuaternionTrack* track, float key)
+{
+    FieldVec4B result;
+    FieldVec4B lower_value;
+    FieldVec4B upper_value;
+
+    if (!track->key_array)
+    {
+        out->x = 0.0f;
+        out->y = 0.0f;
+        out->z = 0.0f;
+        out->w = 0.0f;
+        return;
+    }
+
+    if (track->state.key_count == 1)
+    {
+        lib_decode_quaternion_key_in_place(out, track->key_array);
+        return;
+    }
+
+    if (!(key < track->key_array[track->state.key_count - 1].get_key()))
+    {
+        track->state.cycle_count = 1;
+        track->state.search_index = 0;
+        lib_decode_quaternion_key(out, &track->key_array[track->state.key_count - 1]);
+        return;
+    }
+
+    track->state.cycle_count = 0;
+
+    while (track->state.search_index > 0 && key < track->key_array[track->state.search_index].get_key())
+    {
+        track->state.search_index--;
+    }
+
+    if (track->state.search_index < 0)
+    {
+        track->state.search_index = 0;
+    }
+
+    while (track->state.search_index + 1 < track->state.key_count && !(key < track->key_array[track->state.search_index + 1].get_key()))
+    {
+        track->state.search_index++;
+    }
+
+    if (track->state.search_index >= track->state.key_count - 1)
+    {
+        track->state.search_index = track->state.key_count - 2;
+    }
+
+    if (track->state.segment_lower != track->state.search_index)
+    {
+        track->state.segment_lower = track->state.search_index;
+        track->lower_key = &track->key_array[track->state.search_index];
+        track->upper_key = &track->key_array[track->state.search_index + 1];
+    }
+
+    float first_key = track->lower_key->get_key();
+    // TODO: The game works t out here and again after the decode.
+    float t = (key - first_key) / (track->upper_key->get_key() - first_key);
+    vu0_decode_short_quaternion_pair(track->lower_key, track->upper_key);
+    float lower = track->lower_key->get_key();
+    vu0_store_decoded_quaternion_first(&lower_value);
+    float offset = key - lower;
+    float span = track->upper_key->get_key() - lower;
+    vu0_finish_decoded_quaternion_second();
+    t = offset / span;
+    vu0_store_decoded_quaternion_second(&upper_value);
+    lib_quaternion_slerp_async(&result, &lower_value, &upper_value, t);
+    *out = *reinterpret_cast<FieldVec4A*>(&result);
+}
+
+/**
+ * @brief LibPooledQuaternionTrack's sample: wrap or extrapolate a key and slerp the decoded keys around it.
+ * @param out Receives the rotation.
+ * @param track Track to sample.
+ * @param key Evaluation key.
+ */
+extern "C" void pooled_quaternion_track_sample(FieldVec4A* out, LibPooledQuaternionTrack* track, float key)
+{
+    s32 lower;
+    s32 upper;
+    float wrapped_key;
+    float first_key;
+    u8 extrapolate;
+    FieldVec4B result;
+
+    if (!track->key_array || !track->state.key_count)
+    {
+        out->x = 0.0f;
+        out->y = 0.0f;
+        out->z = 0.0f;
+        out->w = 0.0f;
+        return;
+    }
+
+    if (track->state.search_index >= track->state.key_capacity)
+    {
+        track->state.search_index = 0;
+    }
+
+    if (track->state.key_count == 1 && (!(key < (float)track->key_array[0].key) || track->state.before_mode != LIB_TRACK_END_USE_PRE_START_KEY))
+    {
+        lib_decode_quaternion_key_in_place(out, track->key_array);
+        return;
+    }
+
+    first_key = track->key_array[0].key;
+    extrapolate = 0;
+
+    if (key < first_key && track->state.before_mode == LIB_TRACK_END_USE_PRE_START_KEY)
+    {
+        upper = 0;
+        wrapped_key = key;
+        lower = -1;
+    }
+    else
+    {
+        wrapped_key = track->update_cycle_count(key);
+
+        if (track->state.cycle_count != 0)
+        {
+            if (track->state.before_mode == LIB_TRACK_END_HOLD && track->state.cycle_count < 0)
+            {
+                lib_decode_quaternion_key(out, track->key_array);
+                return;
+            }
+
+            if (track->state.after_mode == LIB_TRACK_END_HOLD && track->state.cycle_count > 0)
+            {
+                lib_decode_quaternion_key(out, &track->key_array[track->state.key_count - 1]);
+                return;
+            }
+        }
+
+        extrapolate = track->find_surrounding_keys(wrapped_key, &lower, &upper);
+
+        if (extrapolate)
+        {
+            wrapped_key = key;
+        }
+    }
+
+    if (!extrapolate)
+    {
+        LibQuaternionTrackKey* first;
+        LibQuaternionTrackKey* second;
+        FieldVec4B lower_value;
+        FieldVec4B upper_value;
+
+        if (lower >= 0)
+        {
+            first = track->key_array + lower;
+        }
+        else
+        {
+            first = &track->single_key;
+        }
+
+        if (upper == track->state.key_count - 1 && ((!(key < first_key) && track->state.after_mode == LIB_TRACK_END_CYCLE_TO_FIRST) ||
+            (key < first_key && track->state.before_mode == LIB_TRACK_END_CYCLE_TO_FIRST)))
+        {
+            second = track->key_array;
+        }
+        else if (lower < upper)
+        {
+            second = track->key_array + upper;
+        }
+        else
+        {
+            second = track->key_array + (track->state.key_count - 1);
+        }
+
+        vu0_decode_short_quaternion_pair(first, second);
+        float lower_key = first->key;
+        vu0_store_decoded_quaternion_pair(&lower_value, &upper_value);
+        float elapsed = wrapped_key - lower_key;
+        lib_quaternion_slerp_async(&result, &lower_value, &upper_value, elapsed / (second->key - lower_key));
+
+        if (track->state.cycle_count != 0 && ((track->state.before_mode == LIB_TRACK_END_OFFSET_CYCLE && track->state.cycle_count < 0) ||
+                                              (track->state.after_mode == LIB_TRACK_END_OFFSET_CYCLE && track->state.cycle_count > 0)))
+        {
+            FieldVec4B delta;
+
+            vu0_decode_short_quaternion_pair(&track->key_array[track->state.key_count - 1], track->key_array);
+            // TODO: The game converts this key again here and never uses it.
+            float last_key = first->key;
+            vu0_store_decoded_quaternion_difference(&delta);
+            lib_quaternion_add_assign(result, lib_quaternion_scaled((float)track->state.cycle_count, delta));
+        }
+    }
+    else if (wrapped_key < key)
+    {
+        FieldVec4B lower_value;
+        FieldVec4B upper_value;
+
+        LibQuaternionTrackKey* first = &track->key_array[track->state.key_count - 2];
+        LibQuaternionTrackKey* second = &track->key_array[track->state.key_count - 1];
+        vu0_decode_short_quaternion_pair(first, second);
+        float lower_key = track->key_array[track->state.key_count - 2].get_key();
+        vu0_store_decoded_quaternion_pair_padded(&lower_value, &upper_value);
+        lib_quaternion_slerp_async(&result, &lower_value, &upper_value,
+                                   (wrapped_key - lower_key) / (track->key_array[track->state.key_count - 1].get_key() - lower_key));
+    }
+    else
+    {
+        FieldVec4B lower_value;
+        FieldVec4B upper_value;
+
+        LibQuaternionTrackKey* first = &track->key_array[track->state.key_count];
+        LibQuaternionTrackKey* second = &track->key_array[1];
+        vu0_decode_short_quaternion_pair(first, second);
+        vu0_store_decoded_quaternion_pair_padded(&lower_value, &upper_value);
+        lib_quaternion_slerp_async(&result, &lower_value, &upper_value, (wrapped_key - first_key) / (track->key_array[1].get_key() - first_key));
+    }
+
+    *out = *reinterpret_cast<FieldVec4A*>(&result);
+}
 
 /**
  * @brief Evaluate the track at a key without wrapping or extrapolating, and cache the rotation and its change per frame.

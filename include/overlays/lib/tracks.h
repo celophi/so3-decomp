@@ -2167,7 +2167,8 @@ public:
      */
     virtual s32 insert_rotation(s32 index, float key, const FieldVec4A* value);
 
-    u8 unk24[8];
+    LibQuaternionTrackKey* lower_key;
+    LibQuaternionTrackKey* upper_key;
 };
 
 /**

@@ -6,6 +6,8 @@
 #include "ee.h"
 #include "overlays/lib/grid_frame.h"
 #include "overlays/lib/grid_frame_vu0.h"
+#include "overlays/lib/emission_vu0.h"
+#include "overlays/lib/particle_step_vu0.h"
 #include "main/resident_data.h"
 
 /**
@@ -9555,4 +9557,174 @@ extern "C" s32 func_0049B200(LibHistoryReceiver43EA10* object, s32 capacity, Lib
     return processed;
 }
 
-INCLUDE_ASM("build/overlays/lib/asm/nonmatchings/text_0048B300", func_0049B2D0);
+/** Particle cell of the 0x60-byte grids; travel holds the distance moved in xyz and the age in w. */
+struct LibGridCell60View
+{
+    u8 unk00[0x10];
+    LibGridVector4 position;
+    LibGridVector4 color;
+    LibGridVector4 velocity;
+    LibGridVector4 acceleration;
+    LibGridVector4 travel;
+};
+
+extern "C" void func_004A1D10(LibGridEmitter* grid, const LibVector4* position, const LibVector4* first_offset,
+                              const LibVector4* second_offset, const LibVector4* color_scale);
+
+extern "C" void func_004A1E90(LibGridEmitter* grid, const LibVector4* position, LibVector4* first_offset,
+                              const LibVector4* second_offset, const LibVector4* color_scale);
+
+/**
+ * @brief Step the live particles of a grid with 0x60-byte cells (colliders, trails, no color fade) into draw
+ *        records.
+ * @param object Grid.
+ * @param capacity Draw records available.
+ * @param output Draw records; each live particle fills one row of the grid's columns.
+ * @return Draw records used.
+ */
+extern "C" s32 func_0049B2D0(LibGridEmitter* object, s32 capacity, LibGridParticleOutput20* output)
+{
+    s32 consumed = 0;
+    s32 index = object->index;
+    s32 columns = object->columns;
+    u64* words = object->active->bits;
+    u64 mask = (u64)1 << (index & 63);
+    s32 word_index = index / 64;
+    u64 active_word;
+    s32 cells = object->cell_count;
+    active_word = words[word_index++];
+    float limit = object->unk30;
+    vu0_set_emission_delta(g_frame_seconds);
+    bool trail = object->unk38 != 1.0f ? true : false;
+
+    while (consumed < capacity && index < cells)
+    {
+        u64 active = active_word & mask;
+        mask <<= 1;
+
+        if (mask == 0)
+        {
+            mask = 1;
+            active_word = words[word_index++];
+        }
+
+        if (active == 0)
+        {
+            index++;
+            continue;
+        }
+
+        LibGridCell60View* cell = &static_cast<LibGridCell60View*>(object->cells)[index];
+        void* position = &cell->position;
+        vu0_particle_load_position(position);
+        void* velocity = &cell->velocity;
+        vu0_particle_load_velocity(velocity);
+        void* travel = &cell->travel;
+        vu0_particle_load_travel(travel);
+        void* acceleration = &cell->acceleration;
+        vu0_particle_load_acceleration(acceleration);
+        vu0_particle_step(travel);
+        LibGridVector4* color = &cell->color;
+        output->color.packed = color->packed;
+        vu0_extend_bounds_vf1();
+        vu0_particle_store_position(output);
+        output += columns;
+        consumed += columns;
+
+        switch (object->unk4C)
+        {
+            case 1:
+                vu0_particle_store_motion(travel, position, velocity);
+
+                if (limit <= reinterpret_cast<float*>(travel)[3])
+                {
+                    object->active->clear_bit(index);
+
+                    if (object->primary_emitter)
+                    {
+                        func_004A1D10(object, (LibVector4*)position, (LibVector4*)velocity, (LibVector4*)acceleration, 0);
+                    }
+                }
+
+                break;
+            case 2:
+            {
+                LibVector4 length;
+
+                vu0_particle_store_motion_travel_length(travel, position, velocity);
+                vu0_particle_store_travel_length(&length);
+
+                if (!(length.x < limit))
+                {
+                    object->active->clear_bit(index);
+
+                    if (object->primary_emitter)
+                    {
+                        func_004A1D10(object, (LibVector4*)position, (LibVector4*)velocity, (LibVector4*)acceleration, 0);
+                    }
+                }
+
+                break;
+            }
+            case 5:
+            {
+                LibVector4 local;
+
+                vu0_particle_to_local(&object->unk60);
+                vu0_particle_store_motion_local(travel, position, velocity, &local);
+
+                if (limit <= local.y)
+                {
+                    object->active->clear_bit(index);
+
+                    if (object->primary_emitter)
+                    {
+                        func_004A1D10(object, (LibVector4*)position, (LibVector4*)velocity, (LibVector4*)acceleration, 0);
+                    }
+                }
+
+                break;
+            }
+            case 6:
+                vu0_particle_store_motion(travel, position, velocity);
+
+                if (D_001B6540 && D_001B6540->collide(reinterpret_cast<const LibVector4*>(&object->unk60), position, color, travel, limit))
+                {
+                    object->active->clear_bit(index);
+
+                    if (object->primary_emitter)
+                    {
+                        func_004A1D10(object, (LibVector4*)position, (LibVector4*)velocity, (LibVector4*)acceleration, 0);
+                    }
+                }
+
+                break;
+            default:
+                vu0_particle_store_motion(travel, position, velocity);
+                break;
+        }
+
+        if (trail)
+        {
+            LibGridParticleOutput20* first = output - columns;
+
+            vu0_particle_load_position(first);
+            vu0_particle_trail_start(object->unk38);
+
+            for (s32 i = 1; i < columns; i++)
+            {
+                vu0_particle_trail_step(&first[i]);
+            }
+        }
+
+        if (object->secondary_emitter && reinterpret_cast<float*>(velocity)[3] <= 0.0f)
+        {
+            func_004A1E90(object, (LibVector4*)position, (LibVector4*)velocity, (LibVector4*)acceleration, 0);
+        }
+
+        index++;
+    }
+
+    object->index = index;
+    return consumed;
+}

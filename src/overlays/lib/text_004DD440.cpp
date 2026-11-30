@@ -3924,7 +3924,375 @@ void LibLightList::assign_spot_lights(LibRenderer* renderer)
     }
 }
 
-INCLUDE_ASM("build/overlays/lib/asm/nonmatchings/text_004DD440", func_004E7AA0);
+/**
+ * @brief Work out how strongly a local light reaches a model: its range over the distance from the light to the
+ *        surface of the model's bounding sphere.
+ * @param light Light.
+ * @param sphere Model's bounding sphere.
+ * @param position Light position.
+ * @return Attenuation; the distance is at least 0.01.
+ */
+static inline float lib_local_light_attenuation(LibLight* light, LibVector4* sphere, LibVector4* position)
+{
+    float range = light->unk268;
+    float radius = sphere->w;
+    LibVector4 squared;
+    vu0_light_load_offset(sphere, position);
+    vu0_light_store_offset_squared(&squared);
+    return range / ee_max(ee_sqrt(squared.x + squared.y + squared.z) - radius, 0.01f);
+}
+
+/**
+ * @brief Keep the position of the brightest shadow-casting local light.
+ * @param lights Light list.
+ * @param light Light.
+ * @param position Light position.
+ */
+static inline void lib_light_list_track_brightest(LibLightList* lights, LibLight* light, const FieldVec4A* position)
+{
+    if (light->unk290)
+    {
+        float level = light->packed_intensity;
+
+        if (lights->unk374 < level)
+        {
+            lights->unk374 = level;
+            lights->unk350 = *reinterpret_cast<const unsigned __int128*>(position);
+            lights->unk380 = 1;
+            lights->unk381 = 1;
+        }
+    }
+}
+
+/**
+ * @brief Keep the position of the brightest shadow-casting local light, read from the light.
+ * @param lights Light list.
+ * @param light Light.
+ */
+static inline void lib_light_list_track_brightest(LibLightList* lights, LibLight* light)
+{
+    const FieldVec4A* position = reinterpret_cast<const FieldVec4A*>(&light->position);
+    lib_light_list_track_brightest(lights, light, position);
+}
+
+/**
+ * @brief Append a light to a model's shadow light list, which holds four.
+ * @param shadow Shadow light list, or null.
+ * @param light Light.
+ */
+static inline void lib_shadow_light_add(LibShadowLightList* shadow, LibLight* light)
+{
+    if (shadow != 0 && shadow->count < 4)
+    {
+        shadow->lights[shadow->count] = light;
+        reinterpret_cast<float*>(shadow->unk18)[shadow->count] = light->packed_intensity;
+        float scale = light->unk284;
+        shadow->weights[shadow->count] = light->packed_intensity * scale;
+        shadow->unk04[shadow->count] = light->unk28c;
+        shadow->count++;
+    }
+}
+
+/**
+ * @brief Light a model with the list's local lights.
+ * @param lights Light list.
+ * @param sphere Model's bounding sphere.
+ * @param color Model colour, lit in place.
+ * @param position Model position.
+ * @param mask Model's light mask.
+ * @param shadow_lights Model's shadow light list to fill, or null.
+ */
+extern "C" void func_004E7AA0(LibLightList* lights, LibVector4* sphere, LibVector4* color, FieldVec4B* position,
+                              u32 mask, LibShadowLightList* shadow_lights)
+{
+    lights->unk37d = 0;
+    lights->unk37c = 0;
+    func_004CFF80(&lights->unk240);
+    LibLight* points[3];
+    LibLight* spots[3];
+    float point_levels[3];
+    LibLight* cones[2];
+    LibLight* directionals[2];
+    float cone_levels[2];
+    points[0] = 0;
+    points[1] = 0;
+    points[2] = 0;
+    point_levels[0] = 0.0f;
+    point_levels[1] = 0.0f;
+    point_levels[2] = 0.0f;
+    cones[0] = 0;
+    cones[1] = 0;
+    cone_levels[0] = 0.0f;
+    cone_levels[1] = 0.0f;
+    LibListSentinel* node = &lights->sentinel;
+    s32 spot_count = 0;
+    s32 directional_count = 0;
+
+    for (;;)
+    {
+        node = node->next;
+
+        if (at_list_end(&lights->sentinel, node))
+        {
+            break;
+        }
+
+        LibLight* light = static_cast<LibLight*>(node);
+
+        if (!light->enabled)
+        {
+            continue;
+        }
+
+        u32 groups = light->mask;
+
+        if (!(mask & groups))
+        {
+            continue;
+        }
+
+        groups &= ~0xFF;
+
+        if (groups != 0 && !(groups & mask))
+        {
+            continue;
+        }
+
+        if (!(light->kind & 4) || ((mask & 1) && light->unk28e))
+        {
+            continue;
+        }
+
+        if (light->unk28a)
+        {
+            if ((light->kind & 3) == 2)
+            {
+                if (directional_count < 2)
+                {
+                    directionals[directional_count++] = light;
+
+                    if (spot_count == 3 && directional_count == 2)
+                    {
+                        break;
+                    }
+                }
+            }
+            else if ((light->kind & 3) == 1 && spot_count < 3)
+            {
+                spots[spot_count++] = light;
+
+                if (spot_count == 3 && directional_count == 2)
+                {
+                    break;
+                }
+            }
+
+            continue;
+        }
+
+        float level;
+        float intensity = light->color.w;
+
+        if ((light->kind & 3) == 2)
+        {
+            LibVector4* where = reinterpret_cast<LibVector4*>(&light->position);
+            FieldVec4B axis;
+            axis.x = light->transform.m[0][1];
+            axis.y = light->transform.m[1][1];
+            axis.z = light->transform.m[2][1];
+            axis.w = 1.0f;
+
+            if (sphere->w + lib_dot_point_offset(sphere, reinterpret_cast<LibVector4*>(&axis), where) < 0.0f)
+            {
+                continue;
+            }
+
+            float attenuation = lib_local_light_attenuation(light, sphere, where);
+            level = intensity * attenuation;
+            light->packed_intensity = level;
+
+            if (light->unk28d && !(light->unk280 < attenuation))
+            {
+                continue;
+            }
+
+            level = ee_abs(level);
+
+            if (!(cone_levels[1] < level) || level < light->unk274)
+            {
+                continue;
+            }
+
+            for (s32 i = 0; i < 2; i++)
+            {
+                if (cone_levels[i] < level)
+                {
+                    if (i == 0)
+                    {
+                        cone_levels[1] = cone_levels[0];
+                        cones[1] = cones[0];
+                    }
+
+                    cone_levels[i] = level;
+                    cones[i] = light;
+                    break;
+                }
+            }
+        }
+        else
+        {
+            float attenuation = lib_local_light_attenuation(light, sphere, reinterpret_cast<LibVector4*>(&light->position));
+            level = intensity * attenuation;
+
+            if (light->unk28d && !(light->unk280 < attenuation))
+            {
+                continue;
+            }
+
+            light->packed_intensity = level;
+            level = ee_abs(level);
+
+            if (!(point_levels[2] < level) || level < light->unk274)
+            {
+                continue;
+            }
+
+            for (s32 i = 0; i < 3; i++)
+            {
+                if (point_levels[i] < level)
+                {
+                    for (s32 j = 2; j > i; j--)
+                    {
+                        point_levels[j] = point_levels[j - 1];
+                        points[j] = points[j - 1];
+                    }
+
+                    point_levels[i] = level;
+                    points[i] = light;
+                    break;
+                }
+            }
+        }
+    }
+
+    lights->unk37c = 0;
+    s32 slot;
+
+    for (slot = 0; slot < spot_count; slot++)
+    {
+        LibLight* light = spots[slot];
+        lib_shadow_light_add(shadow_lights, light);
+        FieldVec4A* where = reinterpret_cast<FieldVec4A*>(&light->position);
+        // TODO: The game also stores the position to the stack and never reads it; a copy built from the
+        // assignment is the only thing I've found that does that.
+        FieldVec4A copy(*reinterpret_cast<FieldVec4A*>(&lights->unk210[slot]) = *where);
+        float intensity = light->color.w;
+        float* reds = lights->unk240.m[0];
+        float* greens = lights->unk240.m[1];
+        float* blues = lights->unk240.m[2];
+        reds[slot] = light->tinted_color.x * intensity;
+        greens[slot] = light->tinted_color.y * intensity;
+        blues[slot] = light->tinted_color.z * intensity;
+        lights->unk37c++;
+
+        lib_light_list_track_brightest(lights, light, where);
+
+        reinterpret_cast<float*>(&lights->unk280)[slot] = light->unk268;
+    }
+
+    s32 i;
+
+    for (i = 0; slot < 3; slot++)
+    {
+        LibLight* light = points[i++];
+
+        if (light != 0)
+        {
+            lib_shadow_light_add(shadow_lights, light);
+            FieldVec4A* where = reinterpret_cast<FieldVec4A*>(&light->position);
+            FieldVec4A copy(*reinterpret_cast<FieldVec4A*>(&lights->unk210[slot]) = *where);
+            float intensity = light->color.w;
+            float* reds = lights->unk240.m[0];
+            float* greens = lights->unk240.m[1];
+            float* blues = lights->unk240.m[2];
+            reds[slot] = light->tinted_color.x * intensity;
+            greens[slot] = light->tinted_color.y * intensity;
+            blues[slot] = light->tinted_color.z * intensity;
+            reinterpret_cast<float*>(&lights->unk280)[slot] = light->unk268;
+
+            lib_light_list_track_brightest(lights, light, where);
+
+            lights->unk37c++;
+        }
+    }
+
+    lights->unk37d = 0;
+
+    for (slot = 0; slot < directional_count; slot++)
+    {
+        LibLight* light = directionals[slot];
+        lib_shadow_light_add(shadow_lights, light);
+        *reinterpret_cast<FieldVec4B*>(&lights->unk2b0[slot]) = *reinterpret_cast<FieldVec4A*>(&light->position);
+        float* direction = reinterpret_cast<float*>(&lights->unk290[slot]);
+        direction[0] = light->transform.m[0][1];
+        direction[1] = light->transform.m[1][1];
+        direction[2] = light->transform.m[2][1];
+        direction[3] = 1.0f;
+        direction[0] = -direction[0];
+        direction[1] = -direction[1];
+        direction[2] = -direction[2];
+        float intensity = light->color.w;
+        float* scaled = reinterpret_cast<float*>(&lights->unk2d0[slot]);
+        scaled[0] = color->x * (light->tinted_color.x * intensity);
+        scaled[1] = color->y * (light->tinted_color.y * intensity);
+        scaled[2] = color->z * (light->tinted_color.z * intensity);
+        float* range = reinterpret_cast<float*>(&lights->unk2f0[slot]);
+        range[0] = light->unk26c;
+        range[1] = light->unk270;
+        range[2] = light->unk268;
+
+        lib_light_list_track_brightest(lights, light);
+
+        lights->unk37d++;
+    }
+
+    for (i = 0; slot < 2; slot++)
+    {
+        LibLight* light = cones[i++];
+
+        if (light != 0)
+        {
+            lib_shadow_light_add(shadow_lights, light);
+            *reinterpret_cast<FieldVec4B*>(&lights->unk2b0[slot]) = *reinterpret_cast<FieldVec4A*>(&light->position);
+            float* direction = reinterpret_cast<float*>(&lights->unk290[slot]);
+            direction[0] = light->transform.m[0][1];
+            direction[1] = light->transform.m[1][1];
+            direction[2] = light->transform.m[2][1];
+            direction[3] = 1.0f;
+            direction[0] = -direction[0];
+            direction[1] = -direction[1];
+            direction[2] = -direction[2];
+            float intensity = light->color.w;
+            float* scaled = reinterpret_cast<float*>(&lights->unk2d0[slot]);
+            scaled[0] = color->x * (light->tinted_color.x * intensity);
+            scaled[1] = color->y * (light->tinted_color.y * intensity);
+            scaled[2] = color->z * (light->tinted_color.z * intensity);
+            float* range = reinterpret_cast<float*>(&lights->unk2f0[slot]);
+            range[0] = light->unk26c;
+            range[1] = light->unk270;
+            range[2] = light->unk268;
+
+            lib_light_list_track_brightest(lights, light);
+
+            lights->unk37d++;
+        }
+    }
+
+    if (lights->unk37c)
+    {
+        vu0_scale_matrix_rows(color, &lights->unk240, &lights->unk240);
+    }
+}
 
 /**
  * @brief Return how far a light is from a point along an axis: (light position - point) . axis.

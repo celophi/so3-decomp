@@ -389,6 +389,20 @@ static inline u32 ee_join_halfwords(u32 high, u32 low)
 }
 
 /**
+ * @brief ee_join_halfwords with the result written over the high word's register.
+ * @param high Word whose low halfword becomes the upper half.
+ * @param low Word whose low halfword becomes the lower half.
+ * @return The joined word.
+ * @see ee_join_halfwords; LibClass174D10::func_slot10 in Lib joins its last pair this way.
+ */
+static inline u32 ee_join_halfwords_over_high(u32 high, u32 low)
+{
+    // TODO: The same PINTEH as ee_join_halfwords, but Lib's last join keeps the result in high's register.
+    asm __volatile__("pinteh %0, %0, %1" : "+r"(high) : "r"(low));
+    return high;
+}
+
+/**
  * @brief Pack the low halfword of each word of two quadwords into one quadword with the EE's PPACH instruction.
  * @param high Quadword whose halfwords fill the upper half of the result.
  * @param low Quadword whose halfwords fill the lower half of the result.

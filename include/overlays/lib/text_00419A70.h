@@ -538,7 +538,9 @@ public:
     {
     }
 
-    virtual ~LibClass172FC0();
+    virtual ~LibClass172FC0()
+    {
+    }
 
     /** @brief Update the matrix and move the local point and axis into world space. */
     virtual void func_00425280();

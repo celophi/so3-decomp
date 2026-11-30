@@ -2163,11 +2163,257 @@ void lib_animation_register_binding(LibAnimationBindingOwner* owner, void* anima
     }
 }
 
-INCLUDE_ASM("build/overlays/lib/asm/nonmatchings/text_0046AE20", func_0046BAC0);
-
-void* func_0046C080(void* value)
+/** Link-system resource header; the node, link and shape records follow at 0x18. */
+typedef struct LibLinkSystemRecord
 {
-    return value;
+    float unk00;
+    float unk04;
+    float unk08;
+    float unk0c;
+    s16 node_count;
+    s16 link_count;
+    s16 shape_count;
+    u8 unk16;
+    u8 has_unk30;
+    u32 entries[1];
+} LibLinkSystemRecord;
+
+extern "C" void func_0046BAC0(LibScene* scene, LibClass173050* owner, LibLinkSystemRecord* record);
+
+/** One node of a link-system resource. */
+typedef struct LibLinkNodeRecord
+{
+    u32 transform;
+    u32 shape;
+    float weight;
+    float unk0c;
+    float unk10;
+    float damping;
+    float unk18;
+    u8 fixed;
+    u8 flag01;
+    u8 flag02;
+    u8 flag04;
+    u8 flag10;
+    u8 link_count;
+    u8 flag20;
+    u8 flag40;
+} LibLinkNodeRecord;
+
+/** One link of a link-system resource; extended links add two vectors. */
+typedef struct LibLinkRecord
+{
+    s32 node;
+    s32 target;
+    float stiffness;
+    float unk0c;
+    float unk10;
+    float unk14;
+    u8 blocked;
+    u8 flag01;
+    u8 extended;
+    u8 flag04 : 1;
+    u8 flag08 : 7;
+    float unk1c[3];
+    float unk28[3];
+} LibLinkRecord;
+
+/** Short link record: LibLinkRecord without the two vectors. */
+typedef struct LibShortLinkRecord
+{
+    s32 node;
+    s32 target;
+    float stiffness;
+    float unk0c;
+    float unk10;
+    float unk14;
+    u8 blocked;
+    u8 flag01;
+    u8 extended;
+    u8 unk1b;
+} LibShortLinkRecord;
+
+/**
+ * @brief Build a link system's nodes, links and collision shapes from its resource record, then set the links up.
+ * @param scene Scene whose entries the record's indices name.
+ * @param owner Link system.
+ * @param record Resource record.
+ */
+extern "C" void func_0046BAC0(LibScene* scene, LibClass173050* owner, LibLinkSystemRecord* record)
+{
+    LibLinkNodeRecord* source = (LibLinkNodeRecord*)record->entries;
+
+    if (record->has_unk30)
+    {
+        u32* entry = (u32*)source;
+
+        if (*entry)
+        {
+            owner->unk30 = scene->entries[*entry].handle;
+        }
+
+        source = (LibLinkNodeRecord*)(entry + 1);
+    }
+
+    for (s32 i = 0; i < record->node_count; i++)
+    {
+        s32 count;
+        LibClass173070* node = &owner->unk24[i];
+        u8 flags;
+
+        node->transform = (LibTransform*)scene->entries[source->transform].handle;
+        node->fixed = source->fixed != 0;
+        flags = source->flag01 != 0;
+        flags |= (u8)(source->flag02 ? 2 : 0);
+        flags |= (u8)(source->flag04 ? 4 : 0);
+        flags |= (u8)(source->flag10 ? 0x10 : 0);
+        flags |= (u8)(source->shape ? 8 : 0);
+        flags |= (u8)(source->flag20 ? 0x20 : 0);
+        flags |= (u8)(source->flag40 ? 0x40 : 0);
+        node->flags = flags;
+        node->unk10 = source->unk18;
+        node->unk20 = source->unk10;
+        node->unk18 = source->unk0c;
+        node->weight = source->weight;
+        node->damping = source->damping;
+
+        if (source->shape)
+        {
+            node->unk08 = (LibClass172A20*)scene->entries[source->shape].handle;
+            ((LibClass172AB0*)scene->entries[source->shape].handle)->unk210 = 1;
+        }
+
+        if (source->link_count)
+        {
+            count = source->link_count;
+
+            if (node->links)
+            {
+                ::operator delete[](reinterpret_cast<u8*>(node->links) - 0x10);
+            }
+
+            node->links = new (0) LibClass173070Link[count];
+            node->link_count = count;
+        }
+
+        source++;
+    }
+
+    u32* shapes;
+    LibLinkRecord* links = (LibLinkRecord*)source;
+
+    if (!links->extended)
+    {
+        LibShortLinkRecord* short_links = (LibShortLinkRecord*)links;
+
+        for (s32 i = 0; i < record->node_count; i++)
+        {
+            LibClass173070* node = &owner->unk24[i];
+            s32 k = 0;
+
+            for (s32 j = 0; j < record->link_count; j++)
+            {
+                LibShortLinkRecord* source = &short_links[j];
+
+                if (i == source->node)
+                {
+                    LibClass173070Link* link = &node->links[(u32)k++];
+
+                    link->target = &owner->unk24[source->target];
+                    link->stiffness = source->stiffness;
+                    link->blocked = source->blocked != 0;
+                    link->unk24 = source->unk0c;
+                    link->flags = source->flag01 != 0;
+
+                    if (source->unk10 != 0.0f || source->unk14 != 0.0f)
+                    {
+                        link->flags |= 2;
+                    }
+
+                    link->unk30 = source->unk10;
+                    link->unk34 = source->unk14;
+                    clear_vector(&link->unk00);
+                    clear_vector(&link->unk10);
+                }
+            }
+        }
+
+        shapes = (u32*)&short_links[record->link_count];
+    }
+    else
+    {
+        for (s32 i = 0; i < record->node_count; i++)
+        {
+            LibClass173070* node = &owner->unk24[i];
+            s32 k = 0;
+
+            for (s32 j = 0; j < record->link_count; j++)
+            {
+                LibLinkRecord* source = &links[j];
+
+                if (i == source->node)
+                {
+                    LibClass173070Link* link = &node->links[(u32)k++];
+
+                    link->target = &owner->unk24[source->target];
+                    link->stiffness = source->stiffness;
+                    link->blocked = source->blocked != 0;
+                    link->unk24 = source->unk0c;
+                    link->flags = source->flag01 != 0;
+
+                    if (source->unk10 != 0.0f || source->unk14 != 0.0f)
+                    {
+                        link->flags |= 2;
+                    }
+
+                    link->unk30 = source->unk10;
+                    link->unk34 = source->unk14;
+
+                    if (source->flag04)
+                    {
+                        link->flags |= 4;
+                    }
+
+                    if (source->flag08)
+                    {
+                        link->flags |= 8;
+                    }
+
+                    link->unk00.x = source->unk1c[0];
+                    link->unk00.y = source->unk1c[1];
+                    link->unk00.z = source->unk1c[2];
+                    link->unk10.x = source->unk28[0];
+                    link->unk10.y = source->unk28[1];
+                    link->unk10.z = source->unk28[2];
+                }
+            }
+        }
+
+        shapes = (u32*)&links[record->link_count];
+    }
+
+    if (record->shape_count)
+    {
+        s32 count = record->shape_count;
+
+        delete[] owner->unk28;
+        owner->unk28 = new (0) LibClass172AB0*[count];
+        owner->unk16 = count;
+
+        for (s32 i = 0; i < record->shape_count; i++)
+        {
+            owner->unk28[i] = (LibClass172AB0*)scene->entries[*shapes].handle;
+            LibClass172AB0* shape = (LibClass172AB0*)scene->entries[*shapes++].handle;
+            shape->unk210 = 1;
+        }
+    }
+
+    if (record->unk16)
+    {
+        owner->unk1a = 1;
+    }
+
+    func_00428670(owner);
 }
 
 /**
@@ -3594,23 +3840,6 @@ void* LibScene::func_0046DE90(void* unk1, void* unk2, void* record)
     static_cast<LibUpdateList*>(unk2)->append_node(emitter, LibUpdateList::DEFAULT_NODE_KIND);
     return emitter;
 }
-
-/** Link-system resource header; the node, link and shape records follow at 0x18. */
-typedef struct LibLinkSystemRecord
-{
-    float unk00;
-    float unk04;
-    float unk08;
-    float unk0c;
-    s16 node_count;
-    s16 link_count;
-    s16 shape_count;
-    u8 unk16;
-    u8 has_unk30;
-    u32 entries[1];
-} LibLinkSystemRecord;
-
-extern "C" void func_0046BAC0(LibScene* scene, LibClass173050* owner, LibLinkSystemRecord* record);
 
 extern LibResidentUpdateList* D_001B6660;
 

@@ -18,6 +18,7 @@
 #include "overlays/lib/emission_vu0.h"
 #include "overlays/lib/shape_vu0.h"
 #include "overlays/lib/link_vu0.h"
+#include "overlays/lib/link_system_vu0.h"
 #include "overlays/lib/light_random.h"
 #include "overlays/lib/quaternion_vu0.h"
 #include "overlays/lib/direction_vu0.h"
@@ -1346,7 +1347,85 @@ void func_00420D20(ItemCreationClass172870* object, u32 color)
     state->redraw = 1;
 }
 
-INCLUDE_ASM("build/overlays/lib/asm/nonmatchings/text_00419A70", draw__23ItemCreationClass172870Fv);
+/**
+ * @brief Get a container's transform part.
+ * @param container Container.
+ * @return The container as a transform.
+ */
+static inline LibCallbackTransform& lib_container_transform(LibContainer& container)
+{
+    return container;
+}
+
+/**
+ * @brief Pack a screen position for a GS XYZ register.
+ * @param x Horizontal position, in 1/16 pixels.
+ * @param y Vertical position, in 1/16 pixels.
+ * @param z Depth.
+ * @return Register value.
+ */
+static inline u64 lib_pack_xyz(s32 x, s32 y, s32 z)
+{
+    return (u64)z << 32 | ((u64)x | (u64)y << 16);
+}
+
+/** @brief Draw the marker: a rectangle in its color over a shadow rectangle offset by the runtime's shift. */
+void ItemCreationClass172870::draw()
+{
+    if (unk3b)
+    {
+        return;
+    }
+
+    LibContainer* owner = container;
+    float left = owner->translation.x + unk18.unk00;
+    float top = owner->translation.y + unk18.unk04;
+    float alpha = (draw_alpha * lib_widget_container_alpha(owner)) / 128.0f;
+    // TODO: The registers only come out right with these declared before a const runtime; with a plain
+    // FieldRuntime* declared first the runtime and the transform swap registers.
+    s32 x0;
+    s32 y0;
+    s32 x1;
+    s32 y1;
+    u32 shade;
+    u32 color;
+    const FieldRuntime* runtime = g_field_runtime;
+    x0 = (s32)(runtime->screen_offset_x + left * runtime->screen_scale_x);
+    y0 = (s32)(runtime->screen_offset_y + top * runtime->screen_scale_y);
+    x1 = (s32)(runtime->screen_offset_x + runtime->screen_scale_x * (left + unk18.unk08));
+    y1 = (s32)(runtime->screen_offset_y + runtime->screen_scale_y * (top + unk18.unk0c));
+    LibCallbackTransform& transform = lib_container_transform(*owner);
+    shade = (u32)alpha << 24;
+    color = unk50;
+    u32 shadow;
+
+    if (0 == color)
+    {
+        shadow = 0;
+    }
+    else
+    {
+        shadow = shade | unk54;
+    }
+
+    s32 depth = transform.unka4;
+    s32 shift = runtime->unk544;
+    u64* cursor = reinterpret_cast<u64*>(unk40.dma_address);
+    packet = packet_tag = cursor;
+    cursor[2] = GIF_TAG_NREG(8) | GIF_TAG_FLG_REGLIST | GIF_TAG_EOP | 1;
+    cursor[3] = 0xF5515510;
+    cursor[4] = 0x246;
+    cursor[5] = shadow;
+    cursor[6] = lib_pack_xyz(x0 + shift, y0 + shift, depth + 4);
+    cursor[7] = lib_pack_xyz(x1 + shift, y1 + shift, depth + 4);
+    cursor[8] = color | shade;
+    cursor[9] = lib_pack_xyz(x0, y0, depth + 5);
+    cursor[10] = lib_pack_xyz(x1, y1, depth + 5);
+    cursor[11] = 0;
+    cursor += 12;
+    *packet_tag = DMA_TAG((reinterpret_cast<u32>(cursor) - reinterpret_cast<u32>(packet_tag) - 16) / 16, DMA_TAG_ID_END, 0);
+    unk3b = 1;
+}
 
 /**
  * @brief Allocate marker drawing storage and initialize its rectangle and colors.
@@ -3526,11 +3605,657 @@ extern "C" void func_00426650(LibClass173050* owner, float rate)
     }
 }
 
-INCLUDE_ASM("build/overlays/lib/asm/nonmatchings/text_00419A70", update__14LibClass173050Fv);
-
-/** @brief Destroy the transform. */
-LibClass172FC0::~LibClass172FC0()
+/** Ground the link system tests free nodes against; first virtual is the test. */
+class LibLinkGround
 {
+public:
+    /**
+     * @brief Test a point against the ground.
+     * @param point Point to test.
+     * @param height Receives the ground height.
+     * @param depth Receives the push depth.
+     * @return Nonzero when the point is below the ground.
+     */
+    virtual s32 test(const LibVector4* point, float* height, float* depth);
+};
+
+extern "C" LibLinkGround* D_001B61B4;
+extern "C" u8 D_001B6518;
+
+// TODO: The accessors below are only here for instruction order. The game forms the segment's address
+// before loading the value it copies there, and the transposed matrix's address before the moved flag is set.
+/**
+ * @brief Get a capsule's segment: its point followed by its axis.
+ * @param capsule Capsule.
+ * @return The two vectors.
+ */
+static inline LibVector4* lib_capsule_segment(LibClass172FC0* capsule)
+{
+    return &capsule->local_point;
+}
+
+/**
+ * @brief Copy a vector into one half of a capsule's segment.
+ * @param segment Segment from lib_capsule_segment.
+ * @param index Zero for the point, one for the axis.
+ * @param value Vector to copy.
+ */
+static inline void lib_capsule_set_segment(LibVector4* segment, s32 index, const LibVector4* value)
+{
+    copy_vector(&segment[index], value);
+}
+
+/**
+ * @brief Get a transform's transposed matrix.
+ * @param transform Transform.
+ * @return The transposed matrix.
+ */
+static inline const LibMatrix44Value* lib_transform_transposed(LibTransform* transform)
+{
+    return &transform->transposed_transform;
+}
+
+/**
+ * @brief Test whether a transform's transposed matrix holds its base matrix.
+ * @param transform Transform.
+ * @return Nonzero when it does.
+ */
+static inline s32 lib_base_transpose_is_current(const LibTransform* transform)
+{
+    return transform->unk20e_2;
+}
+
+/**
+ * @brief Note a collision: half the shape's bounce goes to each end of the link, and both groups are marked moved.
+ * @param owner Link system.
+ * @param node First node.
+ * @param link Link to the second node.
+ * @param shape Shape that was hit.
+ */
+static inline void lib_link_note_hit(LibClass173050* owner, LibClass173070* node, LibClass173070Link* link,
+                                     LibClass172AB0* shape)
+{
+    float radius = shape->unk214;
+    float half = 0.5f * radius;
+    node->unk1c += half;
+    link->target->unk1c += half;
+
+    if (node->group < 0xFF)
+    {
+        owner->unk2c[node->group] = 1;
+    }
+
+    if (link->target->group < 0xFF)
+    {
+        owner->unk2c[link->target->group] = 1;
+    }
+}
+
+/** @brief Step the link system: integrate the nodes, apply force fields and links, collide, then aim the transforms. */
+void LibClass173050::update()
+{
+    float step = g_frame_seconds;
+    s32 count = node_count;
+    LibClass173070* nodes = unk24;
+
+    if (step == 0.0f)
+    {
+        return;
+    }
+
+    float inverse_step = 1.0f / step;
+
+    if (unk30 && (static_cast<LibTransformOwner*>(unk30)->draw_flags & 0x59))
+    {
+        for (s32 i = 0; i < count; i++)
+        {
+            LibClass173070* node = &unk24[i];
+            LibTransform* transform = node->transform;
+            transform->transform_dirty = 1;
+            transform->matrix_ready = 0;
+            transform->unk51 = 0;
+            transform->update_transform_matrix();
+            node->position.x = transform->base_transform.m[0][3];
+            node->position.y = transform->base_transform.m[1][3];
+            node->position.z = transform->base_transform.m[2][3];
+            node->position.w = 1.0f;
+            transform->transform_dirty = 1;
+            transform->matrix_ready = 0;
+            transform->unk51 = 0;
+            copy_vector(&node->orientation, &node->transform->orientation);
+        }
+
+        return;
+    }
+
+    if (!(unk20 < 0.9999f) || (unk30 && (static_cast<LibTransformOwner*>(unk30)->draw_flags & 0x59)))
+    {
+        for (s32 i = 0; i < count; i++)
+        {
+            LibClass173070* node = &unk24[i];
+            LibTransform* transform = node->transform;
+            transform->transform_dirty = 1;
+            transform->matrix_ready = 0;
+            transform->unk51 = 0;
+            transform->update_transform_matrix();
+            node->position.x = transform->base_transform.m[0][3];
+            node->position.y = transform->base_transform.m[1][3];
+            node->position.z = transform->base_transform.m[2][3];
+            node->position.w = 1.0f;
+            transform->transform_dirty = 1;
+            transform->matrix_ready = 0;
+            transform->unk51 = 0;
+            node->velocity.x = inverse_step * (node->position.x - node->previous_position.x);
+            node->velocity.y = inverse_step * (node->position.y - node->previous_position.y);
+            node->velocity.z = inverse_step * (node->position.z - node->previous_position.z);
+            copy_vector(&node->orientation, &node->transform->orientation);
+        }
+
+        return;
+    }
+
+    s32 substeps;
+
+    if (D_001B6518)
+    {
+        substeps = g_frame_ticks;
+
+        if (substeps <= 0)
+        {
+            substeps = 1;
+        }
+
+        step /= substeps;
+        inverse_step = 1.0f / step;
+    }
+    else
+    {
+        substeps = 1;
+    }
+
+    for (s32 substep = 0; substep < substeps; substep++)
+    {
+        if (!(unk20 <= 0.0f))
+        {
+            for (s32 i = 0; i < count; i++)
+            {
+                LibClass173070* node = &nodes[i];
+
+                if (node->unk20 <= 1e-6f)
+                {
+                    continue;
+                }
+
+                LibTransform* transform = node->transform;
+                const LibVector4* orientation = &transform->orientation;
+
+                if (orientation->w != node->orientation.w || orientation->y != node->orientation.y ||
+                    orientation->z != node->orientation.z || orientation->x != node->orientation.x)
+                {
+                    copy_vector(reinterpret_cast<LibVector4*>(&node->unk70[0x10]), orientation);
+                }
+            }
+        }
+
+        if (at_list_end(&D_507C40.sentinel, D_507C40.sentinel.next))
+        {
+            for (s32 i = 0; i < count; i++)
+            {
+                LibClass173070* node = &nodes[i];
+                node->unk03 = 0;
+                func_004264F0(node, reinterpret_cast<LibVector4*>(&unk40), step);
+            }
+        }
+        else
+        {
+            for (s32 i = 0; i < count; i++)
+            {
+                LibClass173070* node = &nodes[i];
+                node->unk03 = 0;
+                func_004264F0(node, reinterpret_cast<LibVector4*>(&unk40), step);
+
+                for (LibListSentinel* field = D_507C40.sentinel.next; !at_list_end(&D_507C40.sentinel, field); field = field->next)
+                {
+                    LibVector4 push;
+                    static_cast<LibClass172BD0*>(field)->func_00428500(&node->position, &node->velocity, &push, this);
+
+                    if (!(node->weight <= 0.0f))
+                    {
+                        float scale = step / node->weight;
+                        node->position.x += push.x * scale;
+                        node->position.y += push.y * scale;
+                        node->position.z += push.z * scale;
+                    }
+                    else
+                    {
+                        node->position.x += push.x * step;
+                        node->position.y += push.y * step;
+                        node->position.z += push.z * step;
+                    }
+                }
+            }
+        }
+
+        for (s32 i = 0; i < count; i++)
+        {
+            LibClass173070* node = &nodes[i];
+            s32 links = node->link_count;
+
+            for (s32 j = 0; j < links; j++)
+            {
+                LibClass173070Link* link = &node->links[j];
+                link->target->unk03 = 1;
+
+                switch (link->blocked)
+                {
+                case 0:
+                    func_00426370(node, link, link->target, step);
+                    break;
+                case 1:
+                    func_004261E0(node, link, link->target, step);
+                    break;
+                }
+            }
+        }
+
+        u8 moved;
+
+        if (!unk1a)
+        {
+            func_00426650(this, step);
+            s32 groups = group_count;
+            moved = 0;
+
+            for (s32 i = 0; i < groups; i++)
+            {
+                unk2c[i] = 0;
+            }
+        }
+        else
+        {
+            moved = 1;
+        }
+
+        s32 shape_count;
+
+        if (unk1b)
+        {
+            shape_count = unk16 + D_001B650C;
+        }
+        else
+        {
+            shape_count = unk16;
+        }
+
+        if (shape_count)
+        {
+            LibClass172FC0 capsule;
+            LibVector4* segment = &capsule.local_point;
+            LibVector4 axis;
+            LibVector4 direction;
+            float first;
+            float second;
+            axis.w = 1.0f;
+
+            for (s32 i = 0; i < count; i++)
+            {
+                LibClass173070* node = &nodes[i];
+                s32 links = node->link_count;
+
+                for (s32 j = 0; j < links; j++)
+                {
+                    LibClass173070Link* link = &node->links[j];
+
+                    if (!(link->flags & 1))
+                    {
+                        continue;
+                    }
+
+                    capsule.unk220 = link->unk24;
+
+                    if (link->flags & 8)
+                    {
+                        LibTransform* transform = node->transform;
+
+                        if (!lib_base_transpose_is_current(transform))
+                        {
+                            transform->unk20e_1 = 1;
+                            transform->unk20e_0 = 0;
+                            ee_transpose_matrix(&transform->transposed_transform, &transform->base_transform);
+                            func_004D9E70(node->transform);
+                        }
+
+                        for (s32 k = 0; k < shape_count; k++)
+                        {
+                            LibClass172AB0* shape;
+
+                            if (k >= unk16)
+                            {
+                                shape = static_cast<LibClass172AB0*>(D_00507CD0[k - unk16]);
+                            }
+                            else
+                            {
+                                shape = unk28[k];
+                            }
+
+                            vu0_load_vf1(&link->target->position);
+                            vu0_link_point_through_inverse(&node->transform->transposed_transform,
+                                                           &node->transform->inverse_transform);
+
+                            if (link->flags & 4)
+                            {
+                                vu0_link_add_offset_vf1(&link->unk00);
+                                vu0_store_vf6(&capsule.local_point);
+                            }
+                            else
+                            {
+                                vu0_store_vf0(&capsule.local_point);
+                            }
+
+                            vu0_store_vf1(&axis);
+                            lib_capsule_set_segment(lib_capsule_segment(&capsule), 1, &axis);
+
+                            if (link->flags & 2)
+                            {
+                                float trim = 1.0f - (link->unk30 + link->unk34);
+                                vu0_link_set_vf4_vf3(link->unk30, trim);
+                                vu0_link_split_vf1(&capsule.local_point, &capsule.local_axis);
+
+                                if (shape->func_004284F0(&capsule, &link->unk10, &direction, &first, &second))
+                                {
+                                    moved = 1;
+                                    first = link->unk30 + first * (1.0f - trim);
+                                    vu0_link_load_direction(&direction, &node->transform->transposed_transform);
+                                    vu0_link_rotate_direction(&direction);
+                                    func_00425B40(node, link, &direction, first, second);
+                                    lib_link_note_hit(this, node, link, shape);
+                                }
+                            }
+                            else
+                            {
+
+                                if (shape->func_004284F0(&capsule, &link->unk10, &direction, &first, &second))
+                                {
+                                    moved = 1;
+                                    vu0_link_load_direction(&direction, lib_transform_transposed(node->transform));
+                                    vu0_link_rotate_direction(&direction);
+                                    func_00425B40(node, link, &direction, first, second);
+                                    lib_link_note_hit(this, node, link, shape);
+                                }
+                            }
+                        }
+                    }
+                    else
+                    {
+                        if ((link->flags & 4) && !transpose_is_current(node->transform))
+                        {
+                            LibTransform* transform = node->transform;
+                            transform->unk20e_1 = 1;
+                            transform->unk20e_0 = 0;
+                            ee_transpose_matrix(&transform->transposed_transform, &transform->base_transform);
+                        }
+
+                        for (s32 k = 0; k < shape_count; k++)
+                        {
+                            LibClass172AB0* shape;
+
+                            if (k >= unk16)
+                            {
+                                shape = static_cast<LibClass172AB0*>(D_00507CD0[k - unk16]);
+                            }
+                            else
+                            {
+                                shape = unk28[k];
+                            }
+
+                            vu0_link_load_segment(&link->target->position, &node->position);
+
+                            if (link->flags & 4)
+                            {
+                                vu0_link_rotated_offset(&link->unk00, &node->transform->transposed_transform);
+                            }
+
+                            vu0_store_vf2(&capsule.local_point);
+                            vu0_link_subtract_start();
+                            vu0_store_vf1(&axis);
+                            lib_capsule_set_segment(lib_capsule_segment(&capsule), 1, &axis);
+
+                            if (link->flags & 2)
+                            {
+                                float trim = link->unk30 + link->unk34;
+                                LibVector4 start;
+                                LibVector4 trimmed;
+                                vu0_link_load_trim(&axis, link->unk30, trim);
+                                vu0_link_trim_segment(&start, &trimmed);
+                                lib_capsule_set_segment(lib_capsule_segment(&capsule), 0, &start);
+                                lib_capsule_set_segment(lib_capsule_segment(&capsule), 1, &trimmed);
+
+                                if (shape->func_004284E0(&capsule, &direction, &first, &second))
+                                {
+                                    moved = 1;
+                                    first = link->unk30 + first * (1.0f - trim);
+                                    func_00425B40(node, link, &direction, first, second);
+                                    lib_link_note_hit(this, node, link, shape);
+                                }
+                            }
+                            else
+                            {
+
+                                if (shape->func_004284E0(&capsule, &direction, &first, &second))
+                                {
+                                    moved = 1;
+                                    func_00425B40(node, link, &direction, first, second);
+                                    lib_link_note_hit(this, node, link, shape);
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        for (s32 i = 0; i < count; i++)
+        {
+            LibClass173070* node = &nodes[i];
+            LibVector4 pushed;
+
+            if (node->flags & 8)
+            {
+                LibClass172A20* obstacle = node->unk08;
+
+                if (obstacle && !node->fixed)
+                {
+                    if (obstacle->func_00425870(&node->position, &pushed, node->unk18))
+                    {
+                        copy_vector(&node->position, &pushed);
+                        node->unk1c += node->unk08->unk214;
+                        moved = 1;
+
+                        if (node->group < 0xFF)
+                        {
+                            unk2c[node->group] = 1;
+                        }
+                    }
+                }
+            }
+
+            if (unk1b && !node->fixed)
+            {
+                s32 retained = D_001B6514;
+
+                for (s32 k = 0; k < retained; k++)
+                {
+                    if (static_cast<LibClass172A20*>(D_00507E50[k])->func_00425870(&node->position, &pushed, node->unk18))
+                    {
+                        copy_vector(&node->position, &pushed);
+                        node->unk1c += static_cast<LibClass172A20*>(D_00507E50[k])->unk214;
+                        moved = 1;
+
+                        if (node->group < 0xFF)
+                        {
+                            unk2c[node->group] = 1;
+                        }
+                    }
+                }
+            }
+
+            if ((node->flags & 0x10) && D_001B61B4 && !node->fixed)
+            {
+                LibVector4 point;
+                float height;
+                float depth;
+                set_vector(&point, node->position.x, node->position.y + node->unk18, node->position.z, 1.0f);
+
+                if (D_001B61B4->test(&point, &height, &depth))
+                {
+                    node->position.y = height - node->unk18;
+                    node->unk1c += depth;
+                    moved = 1;
+
+                    if (node->group < 0xFF)
+                    {
+                        unk2c[node->group] = 1;
+                    }
+                }
+            }
+        }
+
+        if (unk1a)
+        {
+            func_00426650(this, step);
+        }
+        else if (moved)
+        {
+            LibVector4 position;
+            LibMatrix44Value inverse;
+            LibVector4 dot;
+            FieldVec4B rotation;
+            vu0_set_vf29_word(0x3F000000);
+
+            for (s32 i = 0; i < count; i++)
+            {
+                LibClass173070* node = &nodes[i];
+                s32 links = node->link_count;
+
+                for (s32 j = 0; j < links; j++)
+                {
+                    LibClass173070Link* link = &node->links[j];
+                    LibClass173070* other = link->target;
+                    LibTransform* parent;
+                    LibTransform* child = other->transform;
+                    parent = node->transform;
+
+                    if (link->blocked)
+                    {
+                        continue;
+                    }
+
+                    if (!unk2c[node->group] && !unk2c[other->group])
+                    {
+                        continue;
+                    }
+
+                    if (parent != child->parent_transform)
+                    {
+                        continue;
+                    }
+
+                    child->transform_dirty = 1;
+                    child->matrix_ready = 0;
+                    child->unk51 = 0;
+                    parent->transform_dirty = 1;
+                    parent->matrix_ready = 0;
+                    parent->unk51 = 0;
+                    child->update_transform_matrix();
+                    func_004CEFD0(lib_get_parent_matrix(child), &inverse);
+                    position.x = matrix_row(&child->base_transform, 0)->w;
+                    position.y = matrix_row(&child->base_transform, 1)->w;
+                    position.z = matrix_row(&child->base_transform, 2)->w;
+                    position.w = 1.0f;
+                    ee_transpose_matrix(&inverse, &inverse);
+                    vu0_direction_pair_begin(&inverse, &position, &link->target->position);
+                    float limit = 0.99999988f;
+                    vu0_direction_pair_dot_cross_half();
+                    vu0_direction_pair_store_dot_half(&dot);
+
+                    if (dot.x < limit)
+                    {
+                        vu0_direction_pair_start_half_angle();
+                        vu0_direction_pair_store_rotation(&rotation);
+                        vu0_quaternion_premultiply_assign(&rotation, (const FieldVec4B*)&parent->orientation);
+                        parent->copy_orientation((const LibVector4*)&rotation);
+                    }
+
+                    child->transform_dirty = 1;
+                    child->matrix_ready = 0;
+                    child->unk51 = 0;
+                    parent->transform_dirty = 1;
+                    parent->matrix_ready = 0;
+                    parent->unk51 = 0;
+                }
+            }
+
+            for (s32 i = 0; i < count; i++)
+            {
+                LibClass173070* node = &nodes[i];
+
+                if (node->unk03 || node->fixed)
+                {
+                    continue;
+                }
+
+                if (node->transform->parent_transform)
+                {
+                    LibMatrix44Value world_inverse;
+                    LibVector4 local;
+                    func_004CEFD0(node->transform->parent_transform->get_transform_matrix(), &world_inverse);
+                    vu0_dot_matrix_rows(&world_inverse, &node->position, &local);
+                    node->transform->set_translation_vector(&local);
+                }
+                else
+                {
+                    node->transform->set_translation_vector(&node->position);
+                }
+            }
+
+            for (s32 i = 0; i < count; i++)
+            {
+                LibClass173070* node = &nodes[i];
+
+                if (node->fixed)
+                {
+                    continue;
+                }
+
+                LibTransform* transform = node->transform;
+                transform->update_transform_matrix();
+                node->position.x = transform->base_transform.m[0][3];
+                node->position.y = transform->base_transform.m[1][3];
+                node->position.z = transform->base_transform.m[2][3];
+                node->position.w = 1.0f;
+            }
+        }
+
+        vu0_link_velocity_start(inverse_step);
+        // TODO: The game numbers these three constants before everything else in the loop, which only locals do.
+        float zero = 0.0f;
+        float one = 1.0f;
+        float limit = 1.9f;
+
+        for (s32 i = 0; i < count; i++)
+        {
+            LibClass173070* node = &nodes[i];
+            vu0_link_velocity(&node->position, &node->previous_position);
+
+            if (!(node->unk1c <= zero))
+            {
+                vu0_link_scale_velocity(one - ee_min(limit, node->unk1c));
+            }
+
+            vu0_store_vf2(&node->velocity);
+            copy_vector(&node->orientation, &node->transform->orientation);
+        }
+    }
 }
 
 struct SmallConditionalInput04

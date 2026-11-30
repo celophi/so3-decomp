@@ -7,6 +7,7 @@
 #include "overlays/lib/text_003F90C0.h"
 #include "overlays/lib/character_record.h"
 #include "overlays/lib/text_0044ABE0.h"
+#include "overlays/lib/item_allocation.h"
 #include "main/system.h"
 #include "main/utility.h"
 
@@ -253,7 +254,6 @@ extern "C" void func_003F9860(void* object, s32 index, s32 first, s32 second)
     }
 }
 
-INCLUDE_ASM("build/overlays/lib/asm/nonmatchings/text_003F90C0", lib_character_recalculate_stats);
 
 /**
  * @brief Store luck, limited to zero through 255 and the effective luck.
@@ -1526,7 +1526,8 @@ static inline void raise_effective_stamina(LibCharacterEquipment* equipment, s32
 {
     if (equipment->stamina_checksum == (equipment->checksum_salt ^ (equipment->encoded_stamina ^ (equipment->encoded_base_stamina + equipment->encoded_effective_stamina))))
     {
-        equipment->encoded_effective_stamina = lib_equipment_limit_stamina(equipment, value) ^ 0x7E93;
+        value = lib_equipment_limit_stamina(equipment, value);
+        equipment->encoded_effective_stamina = value ^ 0x7E93;
 
         if (func_003FF0C0(equipment) > (equipment->encoded_effective_stamina ^ 0x7E93))
         {
@@ -1841,7 +1842,460 @@ LibExperienceTable::LibExperienceTable()
     encoded_offset = offset ^ 0x400013B;
 }
 
-INCLUDE_ASM("build/overlays/lib/asm/nonmatchings/text_003F90C0", func_00402B30);
+extern "C" s32 func_00404CC0(LibCharacterEquipment* equipment, s32 value);
+
+extern "C" s32 func_00404CD0(LibCharacterEquipment* equipment, s32 strategy);
+
+extern "C" s32 func_00404CE0(LibCharacterEquipment* equipment, s32 strategy);
+
+extern "C" u32 func_00405440(void* object, const u8* data, s32 count);
+
+extern "C" u32 func_00405530(void* object, const s16* data, s32 size);
+
+extern "C" float func_00406AB0(LibCharacterRecord* record, float value);
+
+extern "C" s32 func_00406C60(LibCharacterRecord* record, s32 base_mp);
+
+extern "C" s32 func_00407050(LibCharacterRecord* record, s32 base_hp);
+
+extern "C" s32 func_00407640(LibCharacterRecord* record, s32 flags);
+
+extern "C" s16 func_004076B0(LibCharacterRecord* record, s16 type);
+
+extern "C" s16 func_004076C0(LibCharacterRecord* record, s16 id);
+
+extern "C" s32 lib_character_set_agility(LibCharacterRecord* record, s32 agility);
+
+extern "C" s32 lib_character_set_base_agility(LibCharacterRecord* record, s32 agility);
+
+extern "C" s32 lib_character_set_base_attack(LibCharacterRecord* record, s32 attack);
+
+extern "C" s32 lib_character_set_base_critical_rate(LibCharacterRecord* record, s32 rate);
+
+extern "C" s32 lib_character_set_base_defense(LibCharacterRecord* record, s32 defense);
+
+extern "C" s32 lib_character_set_base_hit(LibCharacterRecord* record, s32 hit);
+
+extern "C" s32 lib_character_set_base_intelligence(LibCharacterRecord* record, s32 intelligence);
+
+extern "C" s32 lib_character_set_base_knockback_power(LibCharacterRecord* record, s32 power);
+
+extern "C" s32 lib_character_set_base_knockback_resistance(LibCharacterRecord* record, s32 resistance);
+
+extern "C" s32 lib_character_set_base_level(LibCharacterRecord* record, s32 level);
+
+extern "C" s32 lib_character_set_base_mp(LibCharacterRecord* record, s32 base_mp);
+
+extern "C" s32 lib_character_set_effective_attack(LibCharacterRecord* record, s32 attack);
+
+extern "C" s32 lib_character_set_effective_critical_rate(LibCharacterRecord* record, s32 rate);
+
+extern "C" s32 lib_character_set_effective_defense(LibCharacterRecord* record, s32 defense);
+
+extern "C" s32 lib_character_set_effective_hit(LibCharacterRecord* record, s32 hit);
+
+extern "C" s32 lib_character_set_effective_intelligence(LibCharacterRecord* record, s32 intelligence);
+
+extern "C" s32 lib_character_set_effective_knockback_power(LibCharacterRecord* record, s32 power);
+
+extern "C" s32 lib_character_set_effective_knockback_resistance(LibCharacterRecord* record, s32 resistance);
+
+extern "C" s32 lib_character_set_experience(LibCharacterRecord* record, s32 experience);
+
+extern "C" float lib_character_set_fury(LibCharacterRecord* record, float fury);
+
+extern "C" s32 lib_character_set_level(LibCharacterRecord* record, s32 level);
+
+extern "C" float lib_character_set_max_fury(LibCharacterRecord* record, float max_fury);
+
+extern "C" s32 lib_character_set_max_hp(LibCharacterRecord* record, s32 max_hp);
+
+extern "C" s32 lib_character_set_max_mp(LibCharacterRecord* record, s32 max_mp);
+
+extern "C" void lib_equipment_clear_battle_skill_index(LibCharacterEquipment* equipment, s32 index);
+
+extern "C" s32 lib_equipment_set_base_luck(LibCharacterEquipment* equipment, s32 luck);
+
+extern "C" s32 lib_equipment_set_base_stamina(LibCharacterEquipment* equipment, s32 stamina);
+
+extern "C" s32 lib_equipment_set_battle_skill_mastery(LibCharacterEquipment* equipment, s32 index, s32 mastery);
+
+extern "C" void lib_equipment_set_cp(LibCharacterEquipment* equipment, s32 cp);
+
+extern "C" s32 lib_equipment_set_effective_luck(LibCharacterEquipment* equipment, s32 luck);
+
+extern "C" s32 lib_equipment_set_effective_stamina(LibCharacterEquipment* equipment, s32 stamina);
+
+extern "C" void lib_equipment_set_elemental_response(LibCharacterEquipment* equipment, s32 element, u8 response);
+
+extern "C" s32 lib_equipment_set_equipment_id(LibCharacterEquipment* equipment, s32 slot, s32 item_id);
+
+extern "C" s32 lib_equipment_set_slot_count(LibCharacterEquipment* equipment, s32 count);
+
+extern "C" s32 lib_equipment_set_slot_limit(LibCharacterEquipment* equipment, s32 limit);
+
+extern "C" s32 lib_equipment_set_sp(LibCharacterEquipment* equipment, s32 sp);
+
+extern "C" s32 lib_equipment_set_status_skill_level(LibCharacterEquipment* equipment, s32 index, s32 level);
+
+extern "C" s32 lib_equipment_set_symbology_mastery(LibCharacterEquipment* equipment, s32 index, s32 mastery);
+
+extern "C" s32 lib_equipment_set_tactical_skill_state(LibCharacterEquipment* equipment, s32 index, s32 state);
+
+extern "C" u8 D_001B64A8;
+extern "C" u8* D_001B64D8;
+
+/**
+ * @brief Store the base critical rate, limited to zero through 255, when the record's checksum holds.
+ * @param record Character record.
+ * @param rate Base critical rate.
+ */
+static inline void store_base_critical_rate(LibCharacterRecord* record, s32 rate)
+{
+    if (record->critical_rate_checksum == (record->checksum_salt ^ (record->encoded_critical_rate ^ (record->encoded_base_critical_rate + record->encoded_effective_critical_rate))))
+    {
+        rate = limit_value(rate, 0, 255);
+        record->encoded_base_critical_rate = rate ^ 0x7E93;
+        record->critical_rate_checksum = critical_rate_checksum(record);
+    }
+}
+
+/**
+ * @brief Store the base luck, limited to zero through 255, when the record's checksum holds.
+ * @param equipment Equipment record.
+ * @param luck Base luck.
+ */
+static inline void store_base_luck(LibCharacterEquipment* equipment, s32 luck)
+{
+    if (equipment->luck_checksum == (equipment->checksum_salt ^ (equipment->encoded_luck ^ (equipment->encoded_base_luck + equipment->encoded_effective_luck))))
+    {
+        luck = limit_value(luck, 0, 255);
+        equipment->encoded_base_luck = luck ^ 0x7E93;
+        equipment->luck_checksum = luck_checksum(equipment);
+    }
+}
+
+/**
+ * @brief Store a status skill level, limited to zero through ten, when the levels' checksum holds.
+ * @param equipment Equipment record.
+ * @param index Skill index, below 5.
+ * @param level Skill level.
+ */
+static inline void store_status_skill_level(LibCharacterEquipment* equipment, s32 index, s32 level)
+{
+    if (equipment->status_skill_levels_checksum != status_skill_levels_checksum(equipment->encoded_status_skill_levels))
+    {
+        return;
+    }
+
+    if (index < 0)
+    {
+        return;
+    }
+
+    if ((u32)index >= 5)
+    {
+        return;
+    }
+
+    level = limit_value(level, 0, 10);
+    equipment->encoded_status_skill_levels[index] = level ^ 0x77;
+    equipment->status_skill_levels_checksum = status_skill_levels_checksum(equipment->encoded_status_skill_levels);
+}
+
+/**
+ * @brief Store the equipment slot count, limited to one through four.
+ * @param equipment Equipment record.
+ * @param count Slot count.
+ * @return The stored count.
+ */
+static inline s32 set_equipment_slot_count(LibCharacterEquipment* equipment, s32 count)
+{
+    if (count <= 0)
+    {
+        count = 1;
+    }
+
+    if (count > 4)
+    {
+        count = 4;
+    }
+
+    equipment->encoded_equipment_slot_count = count ^ 0x7E93;
+    return equipment->encoded_equipment_slot_count ^ 0x7E93;
+}
+
+/**
+ * @brief Zero both records with a fresh checksum salt, then reset every stat through its setter.
+ * @param record Character record.
+ * @param equipment Equipment record.
+ */
+static inline void clear_character_records(LibCharacterRecord* record, LibCharacterEquipment* equipment)
+{
+    s32 i;
+
+    memset_guess(record, 0, sizeof(LibCharacterRecord));
+    record->checksum_salt = resident_next_random_word();
+    record->level_checksum = level_checksum(record);
+    record->flags_experience_checksum = flags_experience_checksum(record);
+    record->hp_checksum = record->checksum_salt ^ (record->encoded_hp ^ (record->encoded_base_hp + record->encoded_max_hp));
+    record->mp_checksum = record->checksum_salt ^ (record->encoded_mp ^ (record->encoded_base_mp + record->encoded_max_mp));
+    record->attack_checksum = attack_checksum(record);
+    record->defense_checksum = defense_checksum(record);
+    record->agility_checksum = agility_checksum(record);
+    record->hit_checksum = hit_checksum(record);
+    record->knockback_power_checksum = knockback_power_checksum(record);
+    record->knockback_resistance_checksum = knockback_resistance_checksum(record);
+    record->critical_rate_checksum = critical_rate_checksum(record);
+    func_004076C0(record, 0);
+    func_004076B0(record, 0);
+    func_00407640(record, 0);
+    lib_character_set_level(record, 0);
+    lib_character_set_base_level(record, 0);
+    lib_character_set_experience(record, 0);
+    lib_character_set_hp(record, 0);
+    lib_character_set_max_hp(record, 0);
+    func_00407050(record, 0);
+    lib_character_set_mp(record, 0);
+    lib_character_set_max_mp(record, 0);
+    func_00406C60(record, 0);
+    lib_character_set_fury(record, 0.0f);
+    lib_character_set_max_fury(record, 0.0f);
+    func_00406AB0(record, 0.0f);
+    lib_character_set_attack(record, 0);
+    lib_character_set_effective_attack(record, 0);
+    lib_character_set_base_attack(record, 0);
+    lib_character_set_defense(record, 0);
+    lib_character_set_base_defense(record, 0);
+    lib_character_set_effective_defense(record, 0);
+    lib_character_set_agility(record, 0);
+    lib_character_set_base_agility(record, 0);
+    lib_character_set_effective_agility(record, 0);
+    lib_character_set_hit(record, 0);
+    lib_character_set_base_hit(record, 0);
+    lib_character_set_effective_hit(record, 0);
+    lib_character_set_intelligence(record, 0);
+    lib_character_set_base_intelligence(record, 0);
+    lib_character_set_effective_intelligence(record, 0);
+    lib_character_set_knockback_power(record, 0);
+    lib_character_set_base_knockback_power(record, 0);
+    lib_character_set_effective_knockback_power(record, 0);
+    lib_character_set_knockback_resistance(record, 0);
+    lib_character_set_base_knockback_resistance(record, 0);
+    lib_character_set_effective_knockback_resistance(record, 0);
+    lib_character_set_critical_rate(record, 0);
+    lib_character_set_effective_critical_rate(record, 0);
+    lib_character_set_base_critical_rate(record, 0);
+
+    memset_guess(equipment, 0, sizeof(LibCharacterEquipment));
+    equipment->checksum_salt = resident_next_random_word();
+    equipment->luck_checksum = luck_checksum(equipment);
+    equipment->stamina_checksum = stamina_checksum(equipment);
+    equipment->equipment_checksum =
+        equipment->checksum_salt ^ ((equipment->encoded_equipment_ids[1] + equipment->encoded_equipment_ids[2]) ^ (equipment->encoded_equipment_ids[3] + equipment->encoded_equipment_ids[0]));
+    equipment->sp_cp_checksum = sp_cp_checksum(equipment);
+    equipment->symbology_mastery_checksum = func_00405530(equipment, equipment->encoded_symbology_mastery, sizeof(equipment->encoded_symbology_mastery));
+    equipment->battle_skill_mastery_checksum = func_00405530(equipment, equipment->encoded_battle_skill_mastery, sizeof(equipment->encoded_battle_skill_mastery));
+    equipment->tactical_skill_states_checksum = func_00405440(equipment, equipment->encoded_tactical_skill_states, sizeof(equipment->encoded_tactical_skill_states));
+    equipment->battle_skill_indices_checksum = func_00405440(equipment, equipment->encoded_battle_skill_indices, sizeof(equipment->encoded_battle_skill_indices));
+    equipment->status_skill_levels_checksum = func_00405440(equipment, equipment->encoded_status_skill_levels, sizeof(equipment->encoded_status_skill_levels));
+    lib_equipment_set_base_luck(equipment, 0);
+    lib_equipment_set_effective_luck(equipment, 0);
+    lib_equipment_set_luck(equipment, 0);
+    lib_equipment_set_base_stamina(equipment, 0);
+    lib_equipment_set_effective_stamina(equipment, 0);
+    lib_equipment_set_stamina(equipment, 0);
+    lib_equipment_set_slot_count(equipment, 4);
+    lib_equipment_set_slot_limit(equipment, 4);
+
+    for (i = 0; i < 4; i++)
+    {
+        lib_equipment_set_equipment_id(equipment, i, 0);
+    }
+
+    lib_equipment_set_sp(equipment, 0);
+    lib_equipment_set_cp(equipment, 0);
+    lib_character_set_base_mp(reinterpret_cast<LibCharacterRecord*>(equipment), 0);
+
+    for (s32 j = 0; j < 24; j++)
+    {
+        equipment->character_name[j] = 0;
+    }
+
+    func_00404CE0(equipment, 0);
+    func_00404CD0(equipment, 0);
+    func_00404CC0(equipment, 0);
+    func_00404CA0(equipment, 0);
+
+    for (i = 0; i < 5; i++)
+    {
+        lib_equipment_set_status_skill_level(equipment, i, 0);
+    }
+
+    for (i = 0; i < 6; i++)
+    {
+        lib_equipment_clear_battle_skill_index(equipment, i);
+    }
+
+    for (i = 0; i < 7; i++)
+    {
+        lib_equipment_set_tactical_skill_state(equipment, i, 0);
+    }
+
+    for (i = 0; i < 32; i++)
+    {
+        lib_equipment_set_symbology_mastery(equipment, i, 0);
+    }
+
+    for (i = 0; i < 42; i++)
+    {
+        lib_equipment_set_battle_skill_mastery(equipment, i, 0);
+    }
+
+    for (i = 0; i < 4; i++)
+    {
+        lib_equipment_set_elemental_response(equipment, i, 0);
+    }
+
+    func_00404560(equipment, 0);
+}
+
+
+
+/**
+ * @brief Set up a character's base stats from the class table: level, critical rate, HP and MP, the attack through
+ *        intelligence stats, stamina and luck, knockback, SP and CP; a table entry whose checksum doesn't match
+ *        clears both records instead.
+ * @param record Character record.
+ * @param equipment The character's equipment record.
+ */
+extern "C" void func_00402B30(LibCharacterRecord* record, LibCharacterEquipment* equipment)
+{
+    s32 seed;
+    u8* data;
+    s32 id = record->character_id;
+
+    if (D_001B64A8)
+    {
+        seed = (id + 13) * 24;
+        data = D_001B64D8 + (id + 9) * 36;
+    }
+    else
+    {
+        seed = (id + 3) * 24;
+        data = D_001B64D8 + (id - 1) * 36;
+    }
+
+    u16 expected = *(u16*)data;
+    data += 2;
+    u8 level = *data++;
+    store_character_base_level(record, level);
+    store_character_level(record, level);
+    seed += level * 147;
+    s32 points;
+    s32 sum = 0;
+    u8 rate = *data++;
+    store_base_critical_rate(record, rate);
+    sum += rate;
+    points = *(s32*)data;
+    data += 4;
+    raise_base_hp(record, points);
+    raise_max_hp(record, points);
+    lower_hp(record, points);
+    sum += points;
+    points = *(s32*)data;
+    data += 4;
+    raise_base_mp(record, points);
+    raise_max_mp(record, points);
+    lower_mp(record, points);
+    sum += points;
+    u16 value = *(u16*)data;
+    data += 2;
+    raise_base_attack(record, value);
+    sum += value;
+    value = *(u16*)data;
+    data += 2;
+    raise_base_defense(record, value);
+    sum += value;
+    value = *(u16*)data;
+    data += 2;
+    raise_base_agility(record, value);
+    sum += value;
+    value = *(u16*)data;
+    data += 2;
+    raise_base_hit(record, value);
+    sum += value;
+    value = *(u16*)data;
+    data += 2;
+    raise_base_intelligence(record, value);
+    sum += value;
+    value = *(u16*)data;
+    data += 2;
+    raise_base_stamina(equipment, value);
+    sum += value;
+    value = *(u16*)data;
+    data += 2;
+    store_base_luck(equipment, value);
+    sum += value;
+    u8 power = *data++;
+    store_base_knockback_power(record, power);
+    sum += power;
+    u8 resistance = *data++;
+    store_base_knockback_resistance(record, resistance);
+    sum += resistance;
+    u8 sp = *data++;
+    store_equipment_sp(equipment, sp);
+    sum += sp;
+    store_aura_mask(equipment, *data++);
+    func_00409A10(equipment);
+    u8 cp = *data;
+    store_equipment_cp(equipment, cp);
+    sum += cp;
+
+    for (s32 i = 0; i < 4; i++)
+    {
+        store_status_skill_level(equipment, i, 1);
+    }
+
+    store_character_flags(record, 0);
+    store_character_unk28(record, 100.0f);
+    store_character_max_fury(record, 100.0f);
+    set_character_fury(record, 100.0f);
+
+    sum = (sum + 1381) * 15;
+    seed += sum;
+
+    if ((u16)seed != expected)
+    {
+        clear_character_records(record, equipment);
+    }
+
+    set_equipment_slot_limit(equipment, 4);
+    set_equipment_slot_count(equipment, 4);
+    LibExperienceTable* table = new (0) LibExperienceTable;
+
+    if (table != 0)
+    {
+        set_character_experience(record, func_004028C0(table, lib_character_base_level(record), record, 0));
+
+        if (!D_001B64A8)
+        {
+            while (func_004005C0(table, record, equipment))
+            {
+            }
+
+            while (func_00400350(table, record, equipment))
+            {
+            }
+
+            while (func_003FFF10(table, record, equipment))
+            {
+            }
+        }
+
+        delete table;
+    }
+}
 
 /**
  * @brief Store the attack element mask.
@@ -2990,8 +3444,6 @@ extern "C" s16 func_004076C0(LibCharacterRecord* record, s16 id)
     return record->character_id;
 }
 
-extern "C" void func_00402B30(LibCharacterRecord* record, LibCharacterEquipment* equipment);
-
 extern "C" const char D_00501CF0[];
 extern "C" const char D_00501CE8[];
 extern "C" const char D_00501CE0[];
@@ -4007,3 +4459,843 @@ resolved:
 done:
     return sign;
 }
+
+extern "C" ResidentObject1B64F8* D_001B64F8;
+
+/**
+ * @brief Decode the base critical rate after validating its checksum.
+ * @param record Character record.
+ * @return Base critical rate, or zero for an invalid checksum.
+ */
+static inline s32 character_base_critical_rate(const LibCharacterRecord* record)
+{
+    if (record->critical_rate_checksum != (record->checksum_salt ^ (record->encoded_critical_rate ^ (record->encoded_base_critical_rate + record->encoded_effective_critical_rate))))
+    {
+        return 0;
+    }
+
+    return record->encoded_base_critical_rate ^ 0x7E93;
+}
+
+/**
+ * @brief Store the effective critical rate through the out-of-line helpers, lowering the current value to it.
+ * @param record Character record.
+ * @param value Effective critical rate.
+ */
+static inline void raise_effective_critical_rate(LibCharacterRecord* record, s32 value)
+{
+    if (record->critical_rate_checksum == (record->checksum_salt ^ (record->encoded_critical_rate ^ (record->encoded_base_critical_rate + record->encoded_effective_critical_rate))))
+    {
+        value = lib_character_limit_critical_rate(record, value);
+        record->encoded_effective_critical_rate = value ^ 0x7E93;
+        record->critical_rate_checksum = (record->checksum_salt ^ (record->encoded_critical_rate ^ (record->encoded_base_critical_rate + record->encoded_effective_critical_rate)));
+
+        if (value < func_003FF500(record))
+        {
+            lib_character_set_critical_rate(record, value);
+        }
+    }
+}
+
+/**
+ * @brief Decode the base knockback power after validating its checksum.
+ * @param record Character record.
+ * @return Base knockback power, or zero for an invalid checksum.
+ */
+static inline s32 character_base_knockback_power(const LibCharacterRecord* record)
+{
+    if (record->knockback_power_checksum != (record->checksum_salt ^ (record->encoded_knockback_power ^ (record->encoded_base_knockback_power + record->encoded_effective_knockback_power))))
+    {
+        return 0;
+    }
+
+    return record->encoded_base_knockback_power ^ 0x7E93;
+}
+
+/**
+ * @brief Store the effective knockback power through the out-of-line helpers, lowering the current value to it.
+ * @param record Character record.
+ * @param value Effective knockback power.
+ */
+static inline void raise_effective_knockback_power(LibCharacterRecord* record, s32 value)
+{
+    if (record->knockback_power_checksum == (record->checksum_salt ^ (record->encoded_knockback_power ^ (record->encoded_base_knockback_power + record->encoded_effective_knockback_power))))
+    {
+        value = lib_character_limit_knockback_power(record, value);
+        record->encoded_effective_knockback_power = value ^ 0x7E93;
+        record->knockback_power_checksum = (record->checksum_salt ^ (record->encoded_knockback_power ^ (record->encoded_base_knockback_power + record->encoded_effective_knockback_power)));
+
+        if (value < func_003FF3A0(record))
+        {
+            lib_character_set_knockback_power(record, value);
+        }
+    }
+}
+
+/**
+ * @brief Decode the base knockback resistance after validating its checksum.
+ * @param record Character record.
+ * @return Base knockback resistance, or zero for an invalid checksum.
+ */
+static inline s32 character_base_knockback_resistance(const LibCharacterRecord* record)
+{
+    if (record->knockback_resistance_checksum != (record->checksum_salt ^ (record->encoded_knockback_resistance ^ (record->encoded_base_knockback_resistance + record->encoded_effective_knockback_resistance))))
+    {
+        return 0;
+    }
+
+    return record->encoded_base_knockback_resistance ^ 0x7E93;
+}
+
+/**
+ * @brief Store the effective knockback resistance through the out-of-line helpers, lowering the current value to
+ *        it.
+ * @param record Character record.
+ * @param value Effective knockback resistance.
+ */
+static inline void raise_effective_knockback_resistance(LibCharacterRecord* record, s32 value)
+{
+    if (record->knockback_resistance_checksum == (record->checksum_salt ^ (record->encoded_knockback_resistance ^ (record->encoded_base_knockback_resistance + record->encoded_effective_knockback_resistance))))
+    {
+        value = lib_character_limit_knockback_resistance(record, value);
+        record->encoded_effective_knockback_resistance = value ^ 0x7E93;
+        record->knockback_resistance_checksum = (record->checksum_salt ^ (record->encoded_knockback_resistance ^ (record->encoded_base_knockback_resistance + record->encoded_effective_knockback_resistance)));
+
+        if (value < func_003FF210(record))
+        {
+            lib_character_set_knockback_resistance(record, value);
+        }
+    }
+}
+
+/**
+ * @brief Decode the base luck after validating its checksum.
+ * @param equipment Character equipment record.
+ * @return Base luck, or zero for an invalid checksum.
+ */
+static inline s32 equipment_base_luck(const LibCharacterEquipment* equipment)
+{
+    if (equipment->luck_checksum != (equipment->checksum_salt ^ (equipment->encoded_luck ^ (equipment->encoded_base_luck + equipment->encoded_effective_luck))))
+    {
+        return 0;
+    }
+
+    return equipment->encoded_base_luck ^ 0x7E93;
+}
+
+/**
+ * @brief Decode the effective luck after validating its checksum.
+ * @param equipment Character equipment record.
+ * @return Effective luck, or zero for an invalid checksum.
+ */
+static inline s32 equipment_effective_luck(const LibCharacterEquipment* equipment)
+{
+    if (equipment->luck_checksum != (equipment->checksum_salt ^ (equipment->encoded_luck ^ (equipment->encoded_base_luck + equipment->encoded_effective_luck))))
+    {
+        return 0;
+    }
+
+    return equipment->encoded_effective_luck ^ 0x7E93;
+}
+
+/**
+ * @brief Store the effective luck through the out-of-line helpers, lowering the luck to it.
+ * @param equipment Character equipment record.
+ * @param value Effective luck.
+ */
+static inline void raise_effective_luck(LibCharacterEquipment* equipment, s32 value)
+{
+    if (equipment->luck_checksum == (equipment->checksum_salt ^ (equipment->encoded_luck ^ (equipment->encoded_base_luck + equipment->encoded_effective_luck))))
+    {
+        value = lib_equipment_limit_luck(equipment, value);
+        equipment->encoded_effective_luck = value ^ 0x7E93;
+        equipment->luck_checksum = (equipment->checksum_salt ^ (equipment->encoded_luck ^ (equipment->encoded_base_luck + equipment->encoded_effective_luck)));
+
+        if (value < func_003FEFA0(equipment))
+        {
+            lib_equipment_set_luck(equipment, value);
+        }
+    }
+}
+
+/**
+ * @brief Decode the effective knockback power after validating its checksum.
+ * @param record Character record.
+ * @return Effective knockback power, or zero for an invalid checksum.
+ */
+static inline s32 character_effective_knockback_power(const LibCharacterRecord* record)
+{
+    if (record->knockback_power_checksum != (record->checksum_salt ^ (record->encoded_knockback_power ^ (record->encoded_base_knockback_power + record->encoded_effective_knockback_power))))
+    {
+        return 0;
+    }
+
+    return record->encoded_effective_knockback_power ^ 0x7E93;
+}
+
+/**
+ * @brief Decode the effective knockback resistance after validating its checksum.
+ * @param record Character record.
+ * @return Effective knockback resistance, or zero for an invalid checksum.
+ */
+static inline s32 character_effective_knockback_resistance(const LibCharacterRecord* record)
+{
+    if (record->knockback_resistance_checksum != (record->checksum_salt ^ (record->encoded_knockback_resistance ^ (record->encoded_base_knockback_resistance + record->encoded_effective_knockback_resistance))))
+    {
+        return 0;
+    }
+
+    return record->encoded_effective_knockback_resistance ^ 0x7E93;
+}
+
+/**
+ * @brief Store the agility after validating its checksum, limited by the character type and the effective agility.
+ * @param record Character record.
+ * @param agility Agility.
+ * @return Stored agility, or zero for an invalid checksum.
+ */
+static inline s32 set_character_agility(LibCharacterRecord* record, s32 agility)
+{
+    if (record->agility_checksum != (record->checksum_salt ^ (record->encoded_agility ^ (record->encoded_base_agility + record->encoded_effective_agility))))
+    {
+        return 0;
+    }
+
+    agility = limit_by_type(record, agility, 9999, 9999);
+
+    if (agility > (record->encoded_effective_agility ^ 0x7DE3F7E3))
+    {
+        agility = record->encoded_effective_agility ^ 0x7DE3F7E3;
+    }
+
+    record->encoded_agility = agility ^ 0x7DE3F7E3;
+    record->agility_checksum = agility_checksum(record);
+    return agility;
+}
+
+/**
+ * @brief Store how the character responds to damage of one element.
+ * @param equipment Character equipment record.
+ * @param element Element, from zero through three; others are ignored.
+ * @param response Response.
+ */
+static inline void set_elemental_response(LibCharacterEquipment* equipment, s32 element, u8 response)
+{
+    if (element >= 0 && element < 4)
+    {
+        equipment->elemental_damage_responses[element] = response;
+    }
+}
+
+/**
+ * @brief Store an elemental damage response unless a lower nonzero one is already there.
+ * @param equipment Character equipment record.
+ * @param element Element, from zero through three.
+ * @param response Response.
+ */
+static inline void lower_elemental_response(LibCharacterEquipment* equipment, s32 element, u8 response)
+{
+    if (equipment->elemental_damage_responses[element])
+    {
+        if (equipment->elemental_damage_responses[element] > response)
+        {
+            equipment->elemental_damage_responses[element] = response;
+        }
+    }
+    else
+    {
+        equipment->elemental_damage_responses[element] = response;
+    }
+}
+
+/**
+ * @brief Test whether an ID names one of the item allocations.
+ * @param id Allocation ID, counted from one.
+ * @return Nonzero for a valid ID.
+ */
+static inline s32 lib_allocation_id_valid(s32 id)
+{
+    bool valid = false;
+
+    if (id > 0 && id <= LIB_ALLOCATION_COUNT)
+    {
+        valid = true;
+    }
+
+    return valid;
+}
+
+/**
+ * @brief Read the catalog definition index of an item allocation.
+ * @param item Item allocation.
+ * @return Definition index, or zero when the allocation fails its checksum.
+ */
+static inline u16 item_definition_index(ItemCreationAllocationRecord* item)
+{
+    u16 stored = item->checksum;
+
+    if (stored != item->calculate_checksum())
+    {
+        return 0;
+    }
+
+    return item->definition_factors.bits.definition_index;
+}
+
+/**
+ * @brief Recalculate a character's effective stats from the base stats, the equipped items and their factors,
+ *        the status skills and the battle skills, then scale HP and MP and restore the current values.
+ * @param record Character record.
+ * @param equipment Character equipment record.
+ * @param candidate Item allocation to count in place of one equipped item, or null.
+ * @param candidate_slot Equipment slot the candidate replaces.
+ * @return One, or zero when either record is null.
+ */
+extern "C" s32 lib_character_recalculate_stats(LibCharacterRecord* record, LibCharacterEquipment* equipment,
+                                               ItemCreationAllocationRecord* candidate, s32 candidate_slot)
+{
+    if (!record || !equipment)
+    {
+        return 0;
+    }
+
+    s32 hp = character_hp(record);
+    s32 mp = character_mp(record);
+    raise_max_hp(record, character_base_hp(record));
+    raise_max_mp(record, character_base_mp(record));
+    raise_effective_attack(record, character_base_attack(record));
+    raise_effective_intelligence(record, character_base_intelligence(record));
+    raise_effective_defense(record, character_base_defense(record));
+    raise_effective_hit(record, character_base_hit(record));
+    raise_effective_agility(record, character_base_agility(record));
+    raise_effective_critical_rate(record, character_base_critical_rate(record));
+    raise_effective_knockback_power(record, character_base_knockback_power(record));
+    raise_effective_knockback_resistance(record, character_base_knockback_resistance(record));
+    raise_effective_stamina(equipment, equipment_base_stamina(equipment));
+    raise_effective_luck(equipment, equipment_base_luck(equipment));
+    equipment->attack_element_mask = 0;
+
+    for (s32 i = 0; i < 4; i++)
+    {
+        set_elemental_response(equipment, i, 0);
+    }
+
+    equipment->encoded_anti_attack_aura_mask = ((equipment->encoded_anti_attack_aura_mask ^ 0x77) & 0xBF) ^ 0x77;
+    s32 hp_rate = 100;
+    s32 attack_rate = 100;
+    s32 defense_rate = 100;
+    s32 intelligence_rate = 100;
+    s32 agility_rate = 100;
+    s32 mp_rate = 100;
+    s32 hit_rate = 100;
+    s32 luck_rate = 100;
+    s32 stamina_rate = 100;
+    float attack_scale = 1.0f;
+    float defense_scale = 1.0f;
+
+    for (s32 slot = 0; slot < (equipment->encoded_slot_limit ^ 0x7E93); slot++)
+    {
+        ItemCreationAllocationRecord* item;
+
+        if (candidate && candidate_slot == slot)
+        {
+            item = candidate;
+        }
+        else
+        {
+            s16 item_id = equipment_item_id(equipment, slot);
+
+            if (item_id == 0)
+            {
+                continue;
+            }
+
+            LibGameState* state = reinterpret_cast<LibGameState*>(D_001B64F8);
+
+            if (lib_allocation_id_valid(item_id))
+            {
+                item = reinterpret_cast<ItemCreationAllocationRecord*>(&state->allocations[item_id - 1]);
+            }
+            else
+            {
+                item = 0;
+            }
+        }
+
+        if (!item)
+        {
+            set_equipment_item_id(equipment, slot, 0);
+            continue;
+        }
+
+        {
+            s32 bonus = D_001B64F0[item_definition_index(item)].attack;
+            s32 effective = character_effective_attack(record);
+            raise_effective_attack(record, effective + bonus);
+        }
+
+        {
+            s32 bonus = D_001B64F0[item_definition_index(item)].defense;
+            s32 effective = character_effective_defense(record);
+            raise_effective_defense(record, effective + bonus);
+        }
+
+        {
+            s32 bonus = D_001B64F0[item_definition_index(item)].hit;
+            s32 effective = character_effective_hit(record);
+            raise_effective_hit(record, effective + bonus);
+        }
+
+        {
+            s32 bonus = D_001B64F0[item_definition_index(item)].agility;
+            s32 effective = character_effective_agility(record);
+            raise_effective_agility(record, effective + bonus);
+        }
+
+        {
+            s32 bonus = D_001B64F0[item_definition_index(item)].intelligence;
+            s32 effective = character_effective_intelligence(record);
+            raise_effective_intelligence(record, effective + bonus);
+        }
+
+        {
+            u8 bonus = D_001B64F0[item_definition_index(item)].luck;
+            s32 effective = equipment_effective_luck(equipment);
+            raise_effective_luck(equipment, effective + bonus);
+        }
+
+        {
+            u8 bonus = D_001B64F0[item_definition_index(item)].stamina;
+            s32 effective = equipment_effective_stamina(equipment);
+            raise_effective_stamina(equipment, effective + bonus);
+        }
+
+        for (s32 factor = 0; factor < 8; factor++)
+        {
+            switch (func_0040D930(item, factor))
+            {
+            case 0x194:
+                raise_effective_attack(record, character_effective_attack(record) + 5);
+                break;
+            case 0x195:
+                raise_effective_attack(record, character_effective_attack(record) + 10);
+                break;
+            case 0x196:
+                raise_effective_attack(record, character_effective_attack(record) + 20);
+                break;
+            case 0x197:
+                raise_effective_attack(record, character_effective_attack(record) + 50);
+                break;
+            case 0x198:
+                raise_effective_attack(record, character_effective_attack(record) + 100);
+                break;
+            case 0x199:
+                raise_effective_attack(record, character_effective_attack(record) + 200);
+                break;
+            case 0x19A:
+                raise_effective_attack(record, character_effective_attack(record) + 500);
+                break;
+            case 0x19B:
+                raise_effective_attack(record, character_effective_attack(record) + 1000);
+                break;
+            case 0x19C:
+                raise_effective_defense(record, character_effective_defense(record) + 5);
+                break;
+            case 0x19D:
+                raise_effective_defense(record, character_effective_defense(record) + 10);
+                break;
+            case 0x19E:
+                raise_effective_defense(record, character_effective_defense(record) + 20);
+                break;
+            case 0x19F:
+                raise_effective_defense(record, character_effective_defense(record) + 50);
+                break;
+            case 0x1A0:
+                raise_effective_defense(record, character_effective_defense(record) + 100);
+                break;
+            case 0x1A1:
+                raise_effective_defense(record, character_effective_defense(record) + 500);
+                break;
+            case 0x1A2:
+                raise_effective_defense(record, character_effective_defense(record) + 1000);
+                break;
+            case 0x1A3:
+                raise_effective_hit(record, character_effective_hit(record) + 10);
+                break;
+            case 0x1A4:
+                raise_effective_hit(record, character_effective_hit(record) + 20);
+                break;
+            case 0x1A5:
+                raise_effective_hit(record, character_effective_hit(record) + 30);
+                break;
+            case 0x1A6:
+                raise_effective_hit(record, character_effective_hit(record) + 40);
+                break;
+            case 0x1A7:
+                raise_effective_hit(record, character_effective_hit(record) + 50);
+                break;
+            case 0x16A:
+                raise_effective_attack(record, character_effective_attack(record) - 10);
+                raise_effective_defense(record, character_effective_defense(record) - 10);
+                raise_effective_hit(record, character_effective_hit(record) - 10);
+                raise_effective_intelligence(record, character_effective_intelligence(record) - 10);
+                raise_effective_agility(record, character_effective_agility(record) - 10);
+                break;
+            case 0x16B:
+                raise_effective_attack(record, character_effective_attack(record) - 20);
+                raise_effective_defense(record, character_effective_defense(record) - 20);
+                raise_effective_hit(record, character_effective_hit(record) - 20);
+                raise_effective_intelligence(record, character_effective_intelligence(record) - 20);
+                raise_effective_agility(record, character_effective_agility(record) - 20);
+                break;
+            case 0x9E:
+                attack_rate += 5;
+                defense_rate += 5;
+                break;
+            case 0x9F:
+                attack_rate += 10;
+                defense_rate += 10;
+                break;
+            case 0xA0:
+                attack_rate += 30;
+                defense_rate += 30;
+                break;
+            case 0xB1:
+            case 0x268:
+            case 0x269:
+                hp_rate += 10;
+                break;
+            case 0xB2:
+                hp_rate += 20;
+                break;
+            case 0xB3:
+                hp_rate += 30;
+                break;
+            case 0xB4:
+            case 0x26A:
+            case 0x26B:
+                mp_rate += 10;
+                break;
+            case 0xB5:
+                mp_rate += 20;
+                break;
+            case 0xB6:
+                mp_rate += 30;
+                break;
+            case 0x190:
+                mp_rate -= 20;
+                break;
+            case 0x191:
+                hp_rate -= 20;
+                break;
+            case 0xD6:
+            case 0x26C:
+            case 0x26D:
+                attack_rate += 10;
+                hit_rate += 10;
+                break;
+            case 0x8D:
+                agility_rate += 10;
+                break;
+            case 0xD7:
+            case 0x26E:
+            case 0x26F:
+                intelligence_rate += 10;
+                agility_rate += 10;
+                break;
+            case 0xD8:
+            case 0x7D:
+            case 0x256:
+            case 0x257:
+                attack_rate += 10;
+                break;
+            case 0xD9:
+                hit_rate += 10;
+                break;
+            case 0xDA:
+                agility_rate += 10;
+                break;
+            case 0xDB:
+                defense_rate += 10;
+                break;
+            case 0xDC:
+            case 0x80:
+            case 0x25A:
+            case 0x25B:
+                intelligence_rate += 10;
+                break;
+            case 0xDD:
+                attack_rate += 20;
+                break;
+            case 0xDE:
+                hit_rate += 20;
+                break;
+            case 0xDF:
+                agility_rate += 20;
+                break;
+            case 0xE0:
+                defense_rate += 20;
+                break;
+            case 0xE1:
+                intelligence_rate += 20;
+                break;
+            case 0xE2:
+            case 0x7E:
+            case 0x258:
+            case 0x259:
+                attack_rate += 30;
+                break;
+            case 0xE3:
+                hit_rate += 30;
+                break;
+            case 0xE4:
+                agility_rate += 30;
+                break;
+            case 0xE5:
+                defense_rate += 30;
+                break;
+            case 0x25C:
+            case 0x25D:
+                intelligence_rate += 20;
+                break;
+            case 0xE6:
+            case 0x81:
+                intelligence_rate += 30;
+                break;
+            case 0x134:
+                hp_rate -= 30;
+                break;
+            case 0x7F:
+                attack_rate += 50;
+                break;
+            case 0x82:
+                intelligence_rate += 50;
+                break;
+            case 0x270:
+            case 0x271:
+                attack_rate += 5;
+                break;
+            case 0x272:
+            case 0x273:
+                hit_rate += 5;
+                break;
+            case 0x274:
+            case 0x275:
+                agility_rate += 5;
+                break;
+            case 0x276:
+            case 0x277:
+                defense_rate += 5;
+                break;
+            case 0x278:
+            case 0x279:
+                intelligence_rate += 5;
+                break;
+            case 0x1B4:
+                equipment->attack_element_mask |= 1;
+                break;
+            case 0x1B5:
+                equipment->attack_element_mask |= 2;
+                break;
+            case 0x1B6:
+                equipment->attack_element_mask |= 4;
+                break;
+            case 0x1B7:
+                equipment->attack_element_mask |= 8;
+                break;
+            case 0x1E7:
+            case 0x1E8:
+                lower_elemental_response(equipment, 0, 1);
+                break;
+            case 0x1E9:
+            case 0x1EA:
+                lower_elemental_response(equipment, 0, 2);
+                break;
+            case 0x1EB:
+            case 0x1EC:
+                lower_elemental_response(equipment, 0, 3);
+                break;
+            case 0x1ED:
+            case 0x1EE:
+                lower_elemental_response(equipment, 0, 4);
+                break;
+            case 0x1EF:
+            case 0x1F0:
+                lower_elemental_response(equipment, 0, 5);
+                break;
+            case 0x1F1:
+            case 0x1F2:
+                lower_elemental_response(equipment, 1, 1);
+                break;
+            case 0x1F3:
+            case 0x1F4:
+                lower_elemental_response(equipment, 1, 2);
+                break;
+            case 0x1F5:
+            case 0x1F6:
+                lower_elemental_response(equipment, 1, 3);
+                break;
+            case 0x1F7:
+            case 0x1F8:
+                lower_elemental_response(equipment, 1, 4);
+                break;
+            case 0x1F9:
+            case 0x1FA:
+                lower_elemental_response(equipment, 1, 5);
+                break;
+            case 0x1FB:
+            case 0x1FC:
+                lower_elemental_response(equipment, 2, 1);
+                break;
+            case 0x1FD:
+            case 0x1FE:
+                lower_elemental_response(equipment, 2, 2);
+                break;
+            case 0x1FF:
+            case 0x200:
+                lower_elemental_response(equipment, 2, 3);
+                break;
+            case 0x201:
+            case 0x202:
+                lower_elemental_response(equipment, 2, 4);
+                break;
+            case 0x203:
+            case 0x204:
+                lower_elemental_response(equipment, 2, 5);
+                break;
+            case 0x205:
+            case 0x206:
+                lower_elemental_response(equipment, 3, 1);
+                break;
+            case 0x207:
+            case 0x208:
+                lower_elemental_response(equipment, 3, 2);
+                break;
+            case 0x209:
+            case 0x20A:
+                lower_elemental_response(equipment, 3, 3);
+                break;
+            case 0x20B:
+            case 0x20C:
+                lower_elemental_response(equipment, 3, 4);
+                break;
+            case 0x20D:
+            case 0x20E:
+                lower_elemental_response(equipment, 3, 5);
+                break;
+            case 0x18E:
+                defense_scale /= 2.0f;
+                break;
+            case 0x18F:
+                attack_scale /= 2.0f;
+                break;
+            case 0x6A:
+                attack_scale *= 2.0f;
+                break;
+            case 0x6B:
+                attack_scale *= 3.0f;
+                break;
+            case 0x6C:
+                attack_scale *= 4.0f;
+                break;
+            case 0x178:
+                equipment->encoded_anti_attack_aura_mask = ((equipment->encoded_anti_attack_aura_mask ^ 0x77) | 0x40) ^ 0x77;
+                break;
+            case 0x186:
+                raise_effective_intelligence(record, character_effective_intelligence(record) + 5);
+                break;
+            case 0x187:
+                raise_effective_intelligence(record, character_effective_intelligence(record) + 10);
+                break;
+            case 0x188:
+                raise_effective_intelligence(record, character_effective_intelligence(record) + 20);
+                break;
+            case 0x189:
+                raise_effective_intelligence(record, character_effective_intelligence(record) + 50);
+                break;
+            case 0x18A:
+                raise_effective_intelligence(record, character_effective_intelligence(record) + 100);
+                break;
+            case 0x18B:
+                raise_effective_intelligence(record, character_effective_intelligence(record) + 200);
+                break;
+            case 0x18C:
+                raise_effective_intelligence(record, character_effective_intelligence(record) + 500);
+                break;
+            case 0x18D:
+                raise_effective_intelligence(record, character_effective_intelligence(record) + 1000);
+                break;
+            case 0:
+                break;
+            }
+        }
+    }
+
+    s32 id = record->character_id;
+
+    if (id == 2 || id == 9)
+    {
+        s32 skill;
+
+        if (id == 2)
+        {
+            skill = func_0040AE00(2, 0x94);
+        }
+        else
+        {
+            skill = func_0040AE00(9, 0x94);
+        }
+
+        s32 first = lib_battle_skill_index(equipment, 4);
+        s32 second = lib_battle_skill_index(equipment, 5);
+
+        if (skill == first - 1 || skill == second - 1)
+        {
+            mp_rate += 40;
+        }
+    }
+
+    if (!(attack_scale <= 4.0f))
+    {
+        attack_scale = 4.0f;
+    }
+
+    if (!(defense_scale <= 4.0f))
+    {
+        defense_scale = 4.0f;
+    }
+
+    attack_rate = attack_rate * attack_scale;
+    defense_rate = defense_rate * defense_scale;
+    s32 max_hp = hp_rate * character_max_hp(record) / 100;
+    s32 max_mp = mp_rate * character_max_mp(record) / 100;
+
+    max_hp = max_hp <= 0 ? 1 : max_hp;
+
+    raise_max_hp(record, max_hp);
+    lower_hp(record, hp);
+
+    max_mp = max_mp <= 0 ? 1 : max_mp;
+
+    raise_max_mp(record, max_mp);
+    lower_mp(record, mp);
+    raise_effective_attack(record, attack_rate * character_effective_attack(record) / 100);
+    set_character_attack(record, character_effective_attack(record));
+    raise_effective_intelligence(record, intelligence_rate * character_effective_intelligence(record) / 100);
+    set_character_intelligence(record, character_effective_intelligence(record));
+    raise_effective_defense(record, defense_rate * character_effective_defense(record) / 100);
+    lower_defense(record, character_effective_defense(record));
+    raise_effective_hit(record, hit_rate * character_effective_hit(record) / 100);
+    set_character_hit(record, character_effective_hit(record));
+    raise_effective_agility(record, agility_rate * character_effective_agility(record) / 100);
+    set_character_agility(record, character_effective_agility(record));
+    lower_knockback_power(record, character_effective_knockback_power(record));
+    lower_knockback_resistance(record, character_effective_knockback_resistance(record));
+    raise_effective_stamina(equipment, stamina_rate * equipment_effective_stamina(equipment) / 100);
+    set_equipment_stamina(equipment, equipment_effective_stamina(equipment));
+    raise_effective_luck(equipment, luck_rate * equipment_effective_luck(equipment) / 100);
+    set_equipment_luck(equipment, equipment_effective_luck(equipment));
+    func_00409A10(equipment);
+    return 1;
+}
+
