@@ -20,7 +20,10 @@ references before the linker discards their sections.
 
 Some kept copies are outside every image we have (1070-00 was linked against
 an older resident program). Those are listed by name as external copies and
-always discarded, without inventing an address.
+always discarded, without inventing an address. The same list takes a
+function the original linker removed because nothing referenced it: the
+compiler still emitted it, so it has to be in the source when compiling it
+changes the functions after it, but the game has no copy anywhere.
 """
 
 from dataclasses import dataclass, field
@@ -148,7 +151,8 @@ def order_text_sections(data, addresses, thunks=None, keep=None, reorder=True, e
     thunks maps compiler thunk names to the original address of their kept copy;
     keep is the unit's (start, end) VRAM range, outside which thunk copies are
     discarded. external names inline-function copies whose kept copy is
-    outside every available image; they are always discarded. With
+    outside every available image, and functions the original linker removed
+    as unreferenced; they are always discarded. With
     reorder=False only copy selection and resident vtable references are
     processed. If report (a CopyReport) is given, the copies that were moved
     or dropped are added to it.
@@ -187,14 +191,14 @@ def order_text_sections(data, addresses, thunks=None, keep=None, reorder=True, e
         symbol = symbol_strings[label:].split(b'\0', 1)[0].decode()
         function_names[index] = symbol
         match = ADDRESS_NAME.fullmatch(symbol)
+        if symbol in external:
+            copies.add(index)
+            dropped.add(index)
+            dropped_copies.append(DroppedCopy(symbol, None))
+            continue
         if symbol.startswith('@') or info >> 4 >= STB_MULTIDEF:
             # Thunks and out-of-line copies of inline functions are emitted in
             # every unit that needs them; keep the copy the original linker kept.
-            if symbol in external:
-                copies.add(index)
-                dropped.add(index)
-                dropped_copies.append(DroppedCopy(symbol, None))
-                continue
             address = thunks.get(symbol) if symbol.startswith('@') else (
                 int(match.group(1), 16) if match else addresses.get(symbol))
             if address is None:

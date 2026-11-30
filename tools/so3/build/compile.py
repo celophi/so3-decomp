@@ -112,7 +112,11 @@ def thunk_map(unit):
 
 
 def external_copies(unit):
-    """Inline-function copies whose kept copy isn't in any image we have (one name per line, // comments)."""
+    """Functions the unit's object has that are dropped without an address (one name per line, // comments).
+
+    They are inline-function copies whose kept copy isn't in any image we have, and functions the original linker
+    removed as unreferenced.
+    """
     path = external_copies_path(module_of(unit))
     if not path.is_file():
         return set()

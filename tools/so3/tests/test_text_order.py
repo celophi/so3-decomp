@@ -157,6 +157,12 @@ class TextOrderTests(unittest.TestCase):
         self.assertEqual(section_names(data), ['.text', '.discarded'])
         self.assertEqual(text_payloads(data), [b'AAAA'])
 
+    def test_external_function_that_is_not_a_copy_is_discarded(self):
+        data = order_text_sections(object_fixture(), {'first': 0x180}, {}, keep=(0x100, 0x200),
+                                   external={'second'})
+        self.assertEqual(section_names(data), ['.text', '.discarded'])
+        self.assertEqual(text_payloads(data), [b'AAAA'])
+
     def test_external_copy_with_an_address_is_rejected(self):
         with self.assertRaisesRegex(ValueError, 'external copies also have a symbol map address: second'):
             order_text_sections(multidef_fixture(), {'second': 0x180}, {}, keep=(0x100, 0x200),

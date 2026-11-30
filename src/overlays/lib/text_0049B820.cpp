@@ -6950,7 +6950,423 @@ void LibClass1789C0::func_slot10(LibEntryOutput* output, s32 index)
     cursor += ((LibMorphRecord*)cursor)->size;
 }
 
-INCLUDE_ASM("build/overlays/lib/asm/nonmatchings/text_0049B820", update__14LibClass177A20Fv);
+/**
+ * @brief Build a payload set's DMA chain from the model's parts.
+ * @param list List whose current payload set to build.
+ * @param count Child slots per part.
+ */
+extern "C" void func_004AA420(LibClass177A20* list, s32 count);
+
+/**
+ * @brief Build the bone matrices into the next of the two uncached matrix buffers.
+ * @param object Skin entry.
+ * @param root Model transform the bones are relative to.
+ */
+extern "C" void func_004ABAC0(LibClass177A80* object, LibTransform* root);
+
+extern "C" u8 D_001B65A4;
+extern "C" ResidentDmaQueue* D_001B660C;
+
+// TODO: D_001B664C is the LibClass1791E0 defined in text_004DD440.cpp; this is the part of it read here.
+struct LibFrameParityView
+{
+    u8 unk00[0x14];
+    s32 parity;
+};
+
+extern "C" LibFrameParityView* D_001B664C;
+
+/**
+ * @brief Test whether a child list is listed and has data to contribute.
+ * @param child Child list.
+ * @return True when it does.
+ */
+static inline bool lib_payload_child_active(LibClass1779F0* child)
+{
+    return child->listed && child->unk18;
+}
+
+/**
+ * @brief Allocate a packet set's payload buffer for the model's payload, then build the payload in it.
+ * @param list List to allocate for.
+ * @param set Packet set; set one is skipped when the list has a single payload.
+ */
+static inline void lib_payload_list_allocate(LibClass177A20* list, s32 set)
+{
+    // TODO: LibClass177A20::update inlines allocate_payload, which is defined after it; this is the same body.
+    if (list->unk8d_0 && set == 1)
+    {
+        return;
+    }
+
+    if (D_001B65A8 != 0)
+    {
+        if (list->payload_buffers[set] != 0)
+        {
+            resident_heap_release(list->payload_buffers[set]);
+        }
+
+        list->payload_buffers[set] = resident_heap_allocate(D_001B65A8, func_004D5F50(list->model) + LIB_PAYLOAD_BUFFER_EXTRA);
+    }
+    else
+    {
+        free_guess(list->payload_buffers[set]);
+        list->payload_buffers[set] = malloc_guess(func_004D5F50(list->model) + LIB_PAYLOAD_BUFFER_EXTRA);
+    }
+
+    if (list->payload_buffers[set] != 0)
+    {
+        FlushCache(0);
+        func_004AAFF0(list, set);
+    }
+}
+
+/**
+ * @brief Clear every word of a bitset.
+ * @param bits Bitset to clear.
+ */
+static inline void lib_bitset_clear(LibResourceBitset* bits)
+{
+    s32 words = bits->word_count;
+
+    for (s32 i = 0; i < words; i++)
+    {
+        bits->words[i] = 0;
+    }
+}
+
+/**
+ * @brief Copy a bitset's words over another's.
+ * @param bits Bitset to overwrite.
+ * @param other Bitset to copy.
+ */
+static inline void lib_bitset_copy(LibResourceBitset* bits, const LibResourceBitset* other)
+{
+    s32 words = bits->word_count;
+
+    for (s32 i = 0; i < words; i++)
+    {
+        bits->words[i] = other->words[i];
+    }
+}
+
+/**
+ * @brief Compare two bitsets.
+ * @param bits First bitset.
+ * @param other Second bitset.
+ * @return Whether their sizes or any word differ.
+ */
+static inline bool lib_bitset_differs(const LibResourceBitset* bits, const LibResourceBitset* other)
+{
+    s32 words = bits->word_count;
+
+    if (words != other->word_count)
+    {
+        return true;
+    }
+
+    s32 count = other->word_count;
+    words = words < count ? words : count;
+
+    for (s32 i = 0; i < words; i++)
+    {
+        if (bits->words[i] != other->words[i])
+        {
+            return true;
+        }
+    }
+
+    return false;
+}
+
+/** @brief Wait for the VIF0 channel object, queue it on channel 0 again and wait once more. */
+static inline void lib_payload_list_finish(void)
+{
+    func_004D99B0(D_001B65FC);
+    func_004D9AB0(D_001B65FC, 0);
+    func_004D99B0(D_001B65FC);
+}
+
+/**
+ * @brief Run the list's entries on the model's vertices: collect the active entries and the vertex-stream bits they
+ *        touch, rebuild the payload's DMA chain when those changed, then send the chain batch by batch through the
+ *        scratchpad ring (channel 9 in, channel 8 out) while the entries fill each batch.
+ */
+void LibClass177A20::update()
+{
+    // TODO: plain locals stay in registers; the target keeps the next record's address and tag in memory.
+    volatile u32 address;
+    volatile u32 tag;
+    LibClass1779F0* entries[16];
+    LibClass177A80* skin = reinterpret_cast<LibClass177A80*>(model->unk638);
+
+    if (skin != 0 && !lib_payload_child_active(skin))
+    {
+        if (!(model->draw_flags & 0x59) || unk88 == 2)
+        {
+            func_004ABAC0(skin, model);
+        }
+    }
+
+    if (!model->has_packet())
+    {
+        return;
+    }
+
+    if (unk88 == 1)
+    {
+        return;
+    }
+
+    if (D_001B65A4)
+    {
+        return;
+    }
+
+    if (unk88 != 2 && (model->draw_flags & 0x59))
+    {
+        unk8d_3 = 1;
+        return;
+    }
+
+    if (unk5c == 0)
+    {
+        return;
+    }
+
+    u32 changed = 0;
+    LibListSentinel* node = sentinel.next;
+    s32 count = 0;
+    bool merged = false;
+
+    lib_bitset_clear(&unk40);
+
+    D_001B660C->wait_idle();
+
+    while (!at_list_end(&sentinel, node))
+    {
+        entries[count] = static_cast<LibClass1779F0*>(node);
+        LibClass1779F0* entry = static_cast<LibClass1779F0*>(node);
+        node = node->next;
+
+        if (!lib_payload_child_active(entry))
+        {
+            continue;
+        }
+
+        changed |= entry->func_slot14();
+
+        if (!entry->func_slot1C(model))
+        {
+            continue;
+        }
+
+        u8 all = entry->unk19;
+        merged = merged | all;
+
+        if (!all && !merged)
+        {
+            LibResourceBitset* source = &entry->bits;
+            s32 words = unk40.word_count;
+
+            for (s32 i = 0; i < words; i++)
+            {
+                unk40.set_word_bits(i, source->get_word(i));
+            }
+        }
+
+        count++;
+
+        if (count >= 16)
+        {
+            return;
+        }
+    }
+
+    if (!changed)
+    {
+        unk8d_3 = 0;
+        return;
+    }
+
+    func_004D9AB0(D_001B65FC, 1);
+
+    if (unk8d_0)
+    {
+        // TODO: the target re-reads the flag through a kept pointer on every pass.
+        volatile u8* pending = &model->unk63;
+
+        while (*pending && !model->unk62)
+        {
+        }
+    }
+
+    if (payload_buffers[payload_set] == 0)
+    {
+        lib_payload_list_allocate(this, payload_set);
+
+        if (payload_buffers[payload_set] == 0)
+        {
+            lib_payload_list_finish();
+            return;
+        }
+    }
+    else if (unk89)
+    {
+        s32 parity = D_001B664C->parity;
+
+        if (parity == 1)
+        {
+            switch (unk89)
+            {
+            case 1:
+            {
+                u32 other = payload_set ^ 1;
+                model->select_payload(payloads[other], other);
+                lib_payload_list_finish();
+                return;
+            }
+            case 2:
+                model->select_payload(payloads[payload_set], payload_set);
+                break;
+            }
+        }
+        else
+        {
+            model->unk5a1 = 1;
+        }
+
+        if (unk89 - 1 != parity)
+        {
+            lib_payload_list_finish();
+            return;
+        }
+    }
+    else
+    {
+        model->select_payload(payloads[payload_set], payload_set);
+    }
+
+    if (reinterpret_cast<u32>(unk58) != changed || unk8d_1 || (merged && !unk8d_2) ||
+        (!merged && lib_bitset_differs(&unk2c, &unk40)))
+    {
+        unk8c = 3;
+        unk58 = reinterpret_cast<void*>(changed);
+        unk8d_1 = 0;
+        unk8d_2 = merged;
+
+        lib_bitset_copy(&unk2c, &unk40);
+    }
+
+    if (unk8c)
+    {
+        func_004AA420(this, count);
+    }
+
+    if (unk84 > 0)
+    {
+        unk86 = 0;
+        D_001B6604->stop();
+        D_001B6608->wait_idle();
+        func_004D99B0(D_001B65FC);
+        D_001B6608->stop();
+        *D9_SADR = reinterpret_cast<u32*>((&unk68)[payload_set])[2];
+        *D9_QWC = 0;
+        *D8_QWC = 0;
+        *D9_TADR = reinterpret_cast<u32*>((&unk68)[payload_set])[1];
+        *D_STAT = D_STAT_CIS9;
+        *D9_CHCR = DMA_CHCR_START | DMA_CHCR_MODE_CHAIN | DMA_CHCR_DIR_FROM_MEMORY;
+        s32 record = 0;
+        s32 buffer = 0;
+        resident_dma_queue_wait(D_001B660C, 0);
+        s32 batches = unk84;
+
+        for (s32 batch = 0; batch < batches; batch++)
+        {
+            u32* table = reinterpret_cast<u32*>((&unk68)[payload_set]);
+            s32 records = reinterpret_cast<s32*>(table)[batch * 4];
+            unk86++;
+
+            if (batch + 1 < unk84)
+            {
+                u32* next = &reinterpret_cast<u32*>((&unk68)[payload_set])[unk86 * 4];
+                address = next[2];
+                tag = next[1];
+
+                while (!(*D_STAT & D_STAT_CIS9))
+                {
+                }
+
+                *D9_SADR = address;
+                *D9_TADR = tag;
+                *D_STAT = D_STAT_CIS9;
+                *D9_CHCR = DMA_CHCR_START | DMA_CHCR_MODE_CHAIN | DMA_CHCR_DIR_FROM_MEMORY;
+            }
+            else
+            {
+                while (!(*D_STAT & D_STAT_CIS9))
+                {
+                }
+            }
+
+            for (s32 i = 0; i < count; i++)
+            {
+                LibClass1779F0* entry = entries[i];
+                u8 all = entry->unk19;
+
+                for (s32 j = 0; j < records; j++)
+                {
+                    s32 index = record + j;
+                    LibEntryOutput* output = reinterpret_cast<LibEntryOutput*>(reinterpret_cast<u8*>(unk70) + index * 0x58);
+
+                    if (output->count == 0)
+                    {
+                        continue;
+                    }
+
+                    if (!all && !((entry->bits.words[(u32)index >> 5] >> (index & 0x1F)) & 1))
+                    {
+                        continue;
+                    }
+
+                    entry->func_slot10(output, i);
+                }
+            }
+
+            u32 scratch = buffer * 0x14D0 + 0x70000180;
+
+            if (batch > 0)
+            {
+                while (!(*D_STAT & D_STAT_CIS8))
+                {
+                }
+            }
+
+            *D8_SADR = scratch;
+            record += records;
+            *D_STAT = D_STAT_CIS8;
+            *D8_CHCR = DMA_CHCR_START | DMA_CHCR_MODE_CHAIN | DMA_CHCR_DIR_FROM_MEMORY;
+            buffer++;
+
+            if (buffer > 2)
+            {
+                buffer = 0;
+            }
+        }
+    }
+
+    func_004D9AB0(D_001B65FC, 0);
+
+    if (!unk8d_0)
+    {
+        payload_set ^= 1;
+    }
+
+    unk8d_3 = 0;
+    EnableDmac(D_001B6608->channel);
+    EnableDmac(D_001B6604->channel);
+    func_004D99B0(D_001B65FC);
+}
 
 /**
  * @brief Test whether the model's draw packet has been built; the base has none.
@@ -6997,16 +7413,6 @@ struct LibPayloadReference
     u64 tag;
     u64 unk08;
 };
-
-/**
- * @brief Test whether a child list is listed and has data to contribute.
- * @param child Child list.
- * @return True when it does.
- */
-static inline bool lib_payload_child_active(LibClass1779F0* child)
-{
-    return child->listed && child->unk18;
-}
 
 /**
  * @brief Build a payload set's DMA chain from the model's parts: per part, CNT/REF tag pairs for each enabled vertex

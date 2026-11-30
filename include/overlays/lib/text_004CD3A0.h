@@ -503,6 +503,18 @@ public:
     }
 
     /**
+     * @brief Release the storage unless it is the scratchpad.
+     * @param object Storage to release.
+     */
+    static void operator delete(void* object)
+    {
+        if (object != (void*)EE_SCRATCHPAD)
+        {
+            ::operator delete(object);
+        }
+    }
+
+    /**
      * @brief Look up a cached texture, loading it on a miss.
      * @param request Texture to load on a miss, or null to only look.
      * @param tag Request tag.

@@ -219,6 +219,26 @@ public:
         words_are_borrowed = 1;
     }
 
+    /**
+     * @brief Read one word.
+     * @param index Word index.
+     * @return The word.
+     */
+    u32 get_word(s32 index) const
+    {
+        return words[index];
+    }
+
+    /**
+     * @brief Set the bits of one word that are set in a value.
+     * @param index Word index.
+     * @param value Bits to set.
+     */
+    void set_word_bits(s32 index, u32 value)
+    {
+        words[index] |= value;
+    }
+
     /** @brief Release the word buffer when it is owned by this object. */
     virtual ~LibResourceBitset()
     {

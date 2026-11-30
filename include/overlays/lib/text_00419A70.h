@@ -682,7 +682,7 @@ public:
     LibPacketBuffer* packet;
     u32 packet_quadwords;
     float unka0;
-    u32 unka4;
+    float unka4;
     u32 color;
     u8 unkac;
     u8 unkad;

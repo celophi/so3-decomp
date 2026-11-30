@@ -18,6 +18,7 @@
 #include "main/utility.h"
 #include "main/input.h"
 #include "overlays/lib/light_random.h"
+#include "sdk/main/libm_guess_0013F3E0.h"
 #include "ee.h"
 #include "sdk/main/libdma_0012B2C8.h"
 #include "sdk/main/libc_guess_0013A4C0.h"
@@ -495,6 +496,21 @@ void func_003EF8A0(void)
 class LibClass171F40 : public LibClass172000, public LibDmaCallbacks
 {
 public:
+    LibClass171F40()
+    {
+        type_id = 0x4202;
+        draw_flags = 0x400;
+        packet = new (0) LibPacketBuffer(0x40);
+
+        for (s32 i = 0; i < 16; i++)
+        {
+            children[i] = 0;
+        }
+
+        sent = 0;
+        remove_requested = 0;
+    }
+
     /** @brief Delete the packet buffer. */
     virtual ~LibClass171F40();
 
@@ -1143,8 +1159,9 @@ public:
     void* unk9c;
     LibClass172120Entry* unka0;
     LibListObject* held;
-    u8 unka8[8];
-    u32 unkb0;
+    LibClass171F40* capture;
+    u8 unkac[4];
+    float unkb0;
     float unkb4;
     float unkb8;
     float unkbc;
@@ -1157,7 +1174,7 @@ public:
     float unkd8;
     float unkdc;
     u32 unke0;
-    u8 unke4[4];
+    s32 unke4;
     float unke8;
     u32* unkec;
     u32* unkf0;
@@ -1603,9 +1620,582 @@ void LibClass172120::render()
     resident_dma_queue_push(g_vif1_dma_queue, this);
 }
 
-INCLUDE_ASM("build/overlays/lib/asm/nonmatchings/text_003E68C0", build_packet__14LibClass172120FPCvPv);
+/**
+ * @brief Rebuild the packet while the transition runs: a fading alpha from the elapsed share of the fade time, the
+ *        capture texture looked up in the cache (releasing, then resetting it when there is no room), then the
+ *        2 * unk100 + 1 grid points of the swirl, each turned by unkb0 and scaled by unkb8 around the display
+ *        centre, and the DMA chain closed over the packet.
+ * @param matrix View matrix; unused.
+ * @param context Packet building context; unused.
+ */
+void LibClass172120::build_packet(const void* matrix, void* context)
+{
+    unk63 = 0;
+    dma_pending = 0;
 
-INCLUDE_ASM("build/overlays/lib/asm/nonmatchings/text_003E68C0", update__14LibClass172120Fv);
+    if (unkf8 < 2 || unkf8 == 3)
+    {
+        return;
+    }
+
+    if (!packet || !unk9c)
+    {
+        return;
+    }
+
+    u32 color = 0x808080;
+
+    if (!(unkc8 <= 0.0f) && !unkfa)
+    {
+        float elapsed = unkc8 > unkd0 ? unkd0 : unkc8;
+
+        color |= (u32)(128.0f * (1.0f - elapsed / unkd0)) << 24;
+    }
+    else
+    {
+        color |= 0x80000000;
+    }
+
+    resident_packet_rewind(packet);
+    u64* cursor = reinterpret_cast<u64*>(resident_packet_reserve(packet, 0));
+    packet_start = cursor;
+    unkf0 = reinterpret_cast<u32*>(cursor);
+    *cursor = 0;
+    cursor++;
+    *unkf0 = 0x11000000;
+    *cursor = 0;
+    *reinterpret_cast<u32*>(cursor) = 0x06008000;
+    unkec = reinterpret_cast<u32*>(cursor) + 1;
+    cursor++;
+    resident_packet_align_cursor(packet, reinterpret_cast<u8*>(cursor));
+    LibPacketBuffer* buffer = packet;
+    buffer->unk15 = 1;
+    u64 alpha = D_004ED330[0];
+    resident_packet_set_alpha_2(packet, alpha);
+    cursor = reinterpret_cast<u64*>(resident_packet_reserve(packet, 5));
+
+    if (!cursor)
+    {
+        return;
+    }
+
+    *cursor++ = GIF_TAG_NREG(1) | GIF_TAG_EOP | 4;
+    reinterpret_cast<GsGifTag*>(cursor - 1)->fields.register0 = GIF_REGISTER_AD;
+    cursor++;
+    *cursor++ = 0x15;
+    *cursor++ = 0x15;
+    *cursor++ = 0x354;
+    *cursor++ = GS_REGISTER_PRIM;
+    *cursor++ = color;
+    *cursor++ = GS_REGISTER_RGBAQ;
+    *cursor++ = 0x30000;
+    *cursor++ = 0x48;
+    resident_packet_align_cursor(packet, reinterpret_cast<u8*>(cursor));
+    LibTextureRequest* request = reinterpret_cast<LibTextureRequest*>((reinterpret_cast<u32>(unk9c) + 0x7F) & ~0x7F);
+    LibTextureCache* cache = g_texture_cache;
+    cache->stamp = 1;
+    u32 texture = g_texture_cache->find_texture(request, 0x4A6F686E, 0x3F, 0x3F, 0, 1, 0);
+
+    if (texture < 2)
+    {
+        g_texture_cache->release_unstamped();
+        texture = g_texture_cache->find_texture(request, 0x4A6F686E, 0x3F, 0x3F, 0, 1, 0);
+
+        if (texture < 2)
+        {
+            g_texture_cache->reset();
+            texture = g_texture_cache->find_texture(request, 0x4A6F686E, 0x3F, 0x3F, 0, 1, 0);
+        }
+    }
+
+    g_texture_cache->stamp = 0;
+
+    if (texture > 1)
+    {
+        unk104 = texture;
+    }
+    else
+    {
+        return;
+    }
+
+    chain_cursor = reinterpret_cast<DmaSourceTag*>(reinterpret_cast<u32>(chain) | UNCACHED_SEGMENT);
+    LibCameraContext* screen = g_display;
+    s32 bounds[4];
+    bounds[0] = 0x800 - screen->display_area.width / 2;
+    bounds[1] = 0x800 - screen->display_area.height / 2;
+    bounds[2] = screen->display_area.width / 2 + 0x800;
+    bounds[3] = screen->display_area.height / 2 + 0x800;
+    bounds[0] = (bounds[2] + bounds[0]) / 2;
+    bounds[1] = (bounds[3] + bounds[1]) / 2;
+    s32 width = 0x200;
+    s16 height = 0x1A0;
+    float x = -width / 2;
+    float y = -height / 2 + unkc4;
+
+    for (s32 i = 0; i < unk100 * 2 + 1; i++)
+    {
+        float distance = x * x + y * y;
+        distance = ee_sqrt_in_place(distance);
+        distance *= unkb8;
+        float heading = func_00142148(y, x);
+        float angle = heading + unkb0;
+        float px = distance * lib_cosine(angle);
+        float py = distance * lib_sine(angle);
+        unka0[i * 2].x = 16.0f * (px + bounds[0]);
+        unka0[i * 2].y = 16.0f * (py + bounds[1]);
+        heading = func_00142148(-y, x);
+        float mirrored = heading + unkb0;
+
+        if (angle < 0.0f && !(mirrored <= 0.0f))
+        {
+            mirrored -= 6.2831855f;
+        }
+
+        if (!(angle <= 0.0f) && mirrored < 0.0f)
+        {
+            mirrored += 6.2831855f;
+        }
+
+        px = distance * lib_cosine(mirrored);
+        py = distance * lib_sine(mirrored);
+        unka0[i * 2 + 1].x = 16.0f * (px + bounds[0]);
+        unka0[i * 2 + 1].y = 16.0f * (py + bounds[1]);
+        x += 32.0f;
+    }
+
+    func_003F1330(this, 0);
+    func_003F1250(reinterpret_cast<LibClipRegion*>(this));
+    cursor = reinterpret_cast<u64*>(resident_packet_reserve(packet, 0));
+    *cursor++ = GIF_TAG_EOP;
+    *cursor++ = 0;
+    *cursor++ = 0;
+    reinterpret_cast<u32*>(cursor)[0] = 0x11000000;
+    reinterpret_cast<u32*>(cursor)[1] = 0x06000000;
+    cursor++;
+    resident_packet_align_cursor(packet, reinterpret_cast<u8*>(cursor));
+    u32 quadwords = ((reinterpret_cast<u32>(cursor) & 0x0FFFFFFF) - (reinterpret_cast<u32>(packet_start) & 0x0FFFFFFF)) >> 4;
+    *unkec = VIF_DIRECTHL(quadwords - 2);
+    (chain_cursor++)->control = (s64)(s32)quadwords | ((u64)(reinterpret_cast<u32>(packet_start) & 0x0FFFFFFF) << 32);
+
+    if (unk104)
+    {
+        unke4 = ((reinterpret_cast<u32>(chain_cursor) & 0x0FFFFFFF) - reinterpret_cast<u32>(chain)) >> 4;
+
+        if (unke4)
+        {
+            unk63 = 1;
+        }
+    }
+}
+
+
+extern LibListObject* g_scene_camera;
+extern LibUpdateList* g_update_list;
+extern void* g_display_callbacks;
+
+/**
+ * @brief Rebuild the clear packets of a screen's two draw buffers in a colour.
+ * @param display Display that owns the screen.
+ * @param index Screen index.
+ * @param red Red component.
+ * @param green Green component.
+ * @param blue Blue component.
+ * @param alpha Alpha component.
+ */
+extern "C" void func_004DD310(LibCameraContext* display, s32 index, u8 red, u8 green, u8 blue, u8 alpha);
+
+/**
+ * @brief Make the renderer, its passes and the global display pointers draw on a display.
+ * @param renderer Renderer.
+ * @param display Display to draw on.
+ */
+extern "C" void func_003F3EA0(LibRenderer* renderer, LibCameraContext* display);
+
+/**
+ * @brief Halve a value in double precision.
+ * @param value Value.
+ * @return Half of it.
+ */
+static float lib_transition_unused_scale(float value)
+{
+    // TODO: LibClass172120::update only gets its registers when an earlier function in this file has called a
+    // two-argument double helper (MWCC keeps the helper's argument registers marked for the next fptodp call).
+    // Nothing before update in the game does, so the original had one the linker removed; this stands in for it.
+    return (float)(0.5 * value);
+}
+
+
+/**
+ * @brief Run the transition: on the first frame play its sound and capture the screen into texture strips, then
+ *        switch to the transition's own display and textures once the capture is sent, and afterwards animate the
+ *        sweep until the fades finish, when a remover object is queued.
+ */
+void LibClass172120::update()
+{
+    switch (unkf8)
+    {
+    case 0:
+    {
+        unkf8 = 1;
+
+        switch (unkf9)
+        {
+        case 0:
+            resident_sound_play(g_sound, 0x1B1, 0, 0, 0x7F, 0x40, 0);
+            break;
+        case 1:
+            resident_sound_play(g_sound, 0x1B2, 0, 0, 0x7F, 0x40, 0);
+            break;
+        }
+
+        capture = new (0) LibClass171F40;
+
+        if (!capture)
+        {
+            break;
+        }
+
+        static_cast<LibRenderer*>(g_renderer)->append_node(capture, -1);
+        float scale_x;
+        float scale_y;
+        g_display->get_area_scale(&scale_x, &scale_y);
+        u8* buffer = reinterpret_cast<u8*>((reinterpret_cast<u32>(unk9c) + 0x7F & ~0x7F) | 0x20000000);
+        u32 image_size = (unkfc - 0x90) >> 4;
+
+        for (s32 i = 0; i < unk100; i++)
+        {
+            LibTextureRequest* request = reinterpret_cast<LibTextureRequest*>(buffer);
+            u64* packet = reinterpret_cast<u64*>(buffer + 0x10);
+            request->width = 0x40;
+            request->height = 0x1A0;
+            request->psm = 2;
+            request->size = unkfc - 0x90;
+            request->width_log2 = 6;
+            request->height_log2 = 9;
+            memset_guess(packet, 0, 0x80);
+            reinterpret_cast<u32*>(packet)[0] = 0x11000000;
+            reinterpret_cast<u32*>(packet)[2] = 0x06008000;
+            reinterpret_cast<u32*>(packet)[3] = VIF_DIRECTHL(((u32)(request->size + 0x80) >> 4) - 1);
+            packet[2] = GIF_TAG_NREG(1) | 4;
+            reinterpret_cast<GsGifTag*>(packet + 2)->fields.register0 = GIF_REGISTER_AD;
+            packet[4] = 0x2010000ULL << 32;
+            packet[5] = GS_REGISTER_BITBLTBUF;
+            packet[6] = 0;
+            packet[7] = GS_REGISTER_TRXPOS;
+            packet[8] = 0x40 | 0x1A0ULL << 32;
+            packet[9] = GS_REGISTER_TRXREG;
+            packet[10] = 0;
+            packet[11] = 0x53;
+            packet[14] = (s64)(s32)image_size | (0x8000 | 0x18000000ULL << 32);
+            LibImageCapture* strip = new (0) LibImageCapture;
+            strip->default_draw_bucket = 10;
+            strip->unk65 = 1;
+            lib_image_capture_store(strip, reinterpret_cast<void*>(reinterpret_cast<u32>(packet + 16) & 0x0FFFFFFF),
+                                    (u32)(g_display->vram_free_page << 13) >> 8, 8, 2, i * 0x40, 0, request->width, request->height);
+            static_cast<LibRenderer*>(g_renderer)->append_node(strip, -1);
+            capture->children[i] = strip;
+            buffer += unkfc & ~0xF;
+        }
+
+        break;
+    }
+    case 1:
+    {
+        if (!capture->sent)
+        {
+            break;
+        }
+
+        capture->remove_requested = 1;
+        capture = 0;
+        func_004DBEE0(g_packet_queue, 0);
+        FlushCache(0);
+        LibCameraContext* screen = display;
+        func_003F3F00(screen, 0);
+        screen->set_scale(1, 0.8f, 1.8571428f, -1);
+        screen->configure_screen(0, 1, 0, 0, 1, 0, 1, 1, 0x280, 0xE0);
+        screen->configure_screen(1, 1, 0, 0, 1, 1, 0, 1, 0x280, 0xE0);
+        screen->configure_screen(2, 0, 0, 0, 0, 0, 0, 0, 0x280, 0xE0);
+        screen->configure_screen(3, 0, 0, 0, 0, 0, 0, 0, 0x280, 0xE0);
+        func_004DD310(screen, 0, 0, 0, 0, 0x80);
+        func_004DD310(screen, 1, 0, 0, 0, 0x80);
+        screen->configure_buffers(0, 0x280, 0xE0, 2, 0x31);
+        screen->configure_display(1, 0x280, 0xE0);
+        screen->set_clear_color(0, 0, 0, 0x7F);
+        LibDisplayArea* area = static_cast<LibDisplayArea*>(func_003F3EF0(screen));
+        screen->set_screen_view(0, 0, 0, area->width, area->height);
+        screen->set_screen_view(1, 0, 0, area->width, area->height);
+        func_004DBEE0(g_packet_queue, 0);
+        lib_begin_frame_packet();
+        g_display->wait_for_field(0);
+        g_display = screen;
+        func_003F3EA0(static_cast<LibRenderer*>(g_renderer), screen);
+        func_003F3E90(g_display_manager, (u32)screen);
+        func_003F3E80(g_display_callbacks, (u32)screen);
+        resident_input_attach_display(g_input_system, screen, 1);
+        lib_vram_reset(g_vram_allocator, func_003F3E70(screen));
+        func_003F3E60(g_vram_allocator, 0xFF700);
+        display->refresh_scaled_packets();
+        g_display->flip(0, g_packet_queue);
+        func_004DBEE0(g_packet_queue, 0);
+        delete g_texture_cache;
+        g_texture_cache = new (0) LibTextureCache(0x39000, 0x20);
+
+        if (!g_texture_cache)
+        {
+            g_texture_cache = new (0) LibTextureCache(0x39000, 0x20);
+        }
+
+        s32 half_height = display->display_area.height / 2;
+        s32 half_width = display->display_area.width / 2;
+        LibCamera* camera = static_cast<LibCamera*>(g_scene_camera);
+        camera->screen_min.x = 0x800 - half_width;
+        camera->screen_min.y = 0x800 - half_height;
+        camera->screen_min.z = 100.0f;
+        camera->screen_min.w = 1.0f;
+        camera->screen_max.x = half_width + 0x800;
+        camera->screen_max.y = half_height + 0x800;
+        camera->screen_max.z = 1800.0f;
+        camera->screen_max.w = 1.0f;
+        static_cast<LibCamera*>(g_scene_camera)->pixel_aspect = 1.3333334f * (1.0714285f * display->display_area.height) / display->display_area.width;
+        static_cast<LibCamera*>(g_scene_camera)->update_projection();
+        resident_packet_rewind(packet);
+        packet->unk15 = 1;
+        resident_packet_set_alpha_2(packet, D_004ED320[0]);
+        u64* cursor = reinterpret_cast<u64*>(resident_packet_reserve(packet, 5));
+
+        if (!cursor)
+        {
+            break;
+        }
+
+        cursor[0] = GIF_TAG_NREG(1) | GIF_TAG_EOP | 4;
+        reinterpret_cast<GsGifTag*>(cursor)->fields.register0 = GIF_REGISTER_AD;
+        cursor[2] = 0x15;
+        cursor[3] = 0x15;
+        cursor[4] = 0x356;
+        cursor[5] = GS_REGISTER_PRIM;
+        cursor[6] = 0x8080ULL << 16 | 0x8080;
+        cursor[7] = GS_REGISTER_RGBAQ;
+        cursor[8] = 0x30000;
+        cursor[9] = GS_REGISTER_TEST_2;
+        resident_packet_align_cursor(packet, reinterpret_cast<u8*>(cursor + 10));
+
+        if (unk9c)
+        {
+            u32 address = g_texture_cache->find_texture(
+                reinterpret_cast<LibTextureRequest*>(reinterpret_cast<u32>(unk9c) + 0x7F & ~0x7F),
+                0x4A6F686E, 0x3F, 0x3F, 0, 0, 0);
+
+            if (address < 2)
+            {
+                g_texture_cache->release_unstamped();
+                address = g_texture_cache->find_texture(
+                    reinterpret_cast<LibTextureRequest*>(reinterpret_cast<u32>(unk9c) + 0x7F & ~0x7F),
+                    0x4A6F686E, 0x3F, 0x3F, 0, 0, 0);
+
+            }
+
+            if (address > 1)
+            {
+                unk104 = address;
+            }
+            else
+            {
+                return;
+            }
+        }
+
+        FlushCache(0);
+        chain_cursor = reinterpret_cast<DmaSourceTag*>(reinterpret_cast<u32>(chain) | 0x20000000);
+        cursor = reinterpret_cast<u64*>(resident_packet_reserve(packet, 4));
+
+        if (!cursor)
+        {
+            break;
+        }
+
+        cursor[0] = GIF_TAG_NREG(1) | GIF_TAG_EOP | 3;
+        cursor[1] = 0;
+        reinterpret_cast<GsGifTag*>(cursor)->fields.register0 = GIF_REGISTER_AD;
+
+        u64 frame;
+        u64 scissor;
+
+        if (resident_get_system()->progressive)
+        {
+            frame = (*reinterpret_cast<const u64*>(&g_display->display_environments[0].framebuffer) & 0x3FF) | 0x010A0000;
+            scissor = 0x027F0000 | 0x01BF0000ULL << 32;
+        }
+        else
+        {
+            frame = (*reinterpret_cast<const u64*>(&g_display->screens[0].display_environment.framebuffer) & 0x3FF) | 0x010A0000;
+            scissor = 0x027F0000 | 0xDF0000ULL << 32;
+        }
+
+        cursor[2] = frame;
+        cursor[3] = GS_REGISTER_FRAME_2;
+        cursor[4] = scissor;
+        cursor[5] = 0x41;
+        cursor[6] = g_display->get_depth_buffer(0) | 1ULL << 32;
+        cursor[7] = GS_REGISTER_ZBUF_2;
+        resident_packet_align_cursor(packet, reinterpret_cast<u8*>(cursor + 8));
+        func_003F1330(this, 1);
+
+        if (resident_get_system()->progressive)
+        {
+            GS_DISPFB2 = *reinterpret_cast<const u64*>(&g_display->display_environments[0].framebuffer);
+        }
+        else
+        {
+            GS_DISPFB2 = *reinterpret_cast<const u64*>(&g_display->screens[0].display_environment.framebuffer);
+        }
+
+        cursor = reinterpret_cast<u64*>(resident_packet_reserve(packet, 3));
+
+        if (!cursor)
+        {
+            break;
+        }
+
+        cursor[0] = GIF_TAG_NREG(1) | GIF_TAG_EOP | 2;
+        cursor[1] = 0;
+        reinterpret_cast<GsGifTag*>(cursor)->fields.register0 = GIF_REGISTER_AD;
+        cursor[2] = *reinterpret_cast<const u64*>(&g_display->buffers[0].environment.context1.frame);
+        cursor[3] = GS_REGISTER_FRAME_2;
+        cursor[4] = 0x01FF0000 | 0x019F0000ULL << 32;
+        cursor[5] = 0x41;
+        resident_packet_align_cursor(packet, reinterpret_cast<u8*>(cursor + 6));
+        resident_packet_send(packet);
+        sceGsSyncPath(0, 0);
+        unkf8 = 2;
+
+        if (unkf9 == 1 && held)
+        {
+            static_cast<LibRenderer*>(g_renderer)->append_node(held, -1);
+        }
+
+        break;
+    }
+    case 2:
+        if (unkf9 == 0)
+        {
+            unkb0 += unkb4 * unke8;
+
+            if (unkb0 > 6.2831855f)
+            {
+                unkb0 -= 6.2831855f;
+            }
+
+            if (unkb4 < 0.1f)
+            {
+                unkb4 += 0.0005f * unke8;
+            }
+
+            if (unkb8 < 25.0f)
+            {
+                unkb8 += unkbc * unke8;
+                unkbc += 0.006f * unke8;
+            }
+
+            if (unkfa == 1 && unkc8 > 0.0f)
+            {
+                unkc4 += unkdc * unke8;
+
+                if (unkc4 > 208.0f)
+                {
+                    unkc4 = 208.0f;
+                }
+            }
+            else
+            {
+                unkc4 = 208.0f - 332.80002f / unkb8;
+
+                if (unkc4 < 0.0f)
+                {
+                    unkc4 = 0.0f;
+                }
+
+                if (unkc4 > 200.0f)
+                {
+                    unkc4 = 200.0f;
+                }
+            }
+
+            if (unkcc <= 0.0f && unkc0 < 1.24f)
+            {
+                unkc0 += (float)(0.09 * unke8);
+            }
+        }
+        else
+        {
+            if (unkb8 < 10.0f)
+            {
+                unkb8 += 0.001f * unke8;
+            }
+
+            if (unkcc <= 0.0f && unkc0 < 1.0f)
+            {
+                unkc0 += 0.005f * unke8;
+            }
+        }
+
+        if (unkcc > 0.0f && !(unkd4 <= unkcc))
+        {
+            unkc0 += unkd8 * unke8;
+            unkcc += unke8;
+
+            if (unkd4 <= unkcc)
+            {
+                unkc0 = 0.0f;
+            }
+
+            if (unkc0 < 0.0f)
+            {
+                unkc0 = 0.0f;
+            }
+        }
+
+        if (unkc8 > 0.0f && !(unkd0 <= unkc8))
+        {
+            unkc8 += unke8;
+        }
+
+        if (unkc8 > 0.0f && unkcc > 0.0f && unkd4 <= unkcc)
+        {
+            u8 finished = 0;
+
+            switch (unkfa)
+            {
+            case 0:
+                if (unkd0 <= unkc8)
+                {
+                    finished = 1;
+                }
+
+                break;
+            case 1:
+                if (unkc4 >= 208.0f)
+                {
+                    finished = 1;
+                }
+
+                break;
+            }
+
+            if (finished)
+            {
+                LibClass171FD0* remover = new (0) LibClass171FD0;
+                remover->held = this;
+                g_update_list->append_node(remover, -1);
+                unkf8 = 3;
+            }
+        }
+
+        break;
+    }
+}
 
 extern "C" void func_003F3E60(void* object, u32 value)
 {

@@ -1,0 +1,6 @@
+// Functions the original linker removed from Lib because nothing referenced
+// them. Compiling them still changes the functions after them in the same
+// unit, so they stay in the source and are dropped from the object here.
+// lib_transition_unused_scale stands in for whatever used the double helpers
+// before LibClass172120::update (see the TODO on it in text_003E68C0.cpp).
+lib_transition_unused_scale__Ff

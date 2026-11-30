@@ -5255,14 +5255,15 @@ extern "C" void func_004588E0(LibSystemSettings* settings)
 
 #pragma pop
 
-// TODO: This only matches with tree transformation, constant folding, lifetime splitting and loop rotation
-// off: the inlined checksum keeps unfolded loop bounds and one accumulator register. I haven't found the
-// build setting behind it.
+// TODO: These only match with tree transformation, constant folding, lifetime splitting, loop rotation and
+// control flow optimization off: the inlined checksum keeps unfolded loop bounds and one accumulator register.
+// I haven't found the build setting behind it.
 #pragma push
 #pragma opt_treetransformation off
 #pragma opt_foldconstants off
 #pragma opt_lifetimes off
 #pragma opt_rotateloops off
+#pragma opt_optimizecontrolflow off
 
 /**
  * @brief Encode a saved record and seal it with a fresh checksum; a damaged record is wiped instead.
@@ -5314,15 +5315,82 @@ extern "C" void lib_seal_record(LibSealedRecord* record)
     }
 }
 
+// TODO: The setters below get the settings from unk188 on, so this repeats that part of LibSystemSettings.
+/** System settings from unk188 on, as the extra block's setters receive them. */
+struct LibSettingsExtraView
+{
+    u8 unk00[0x18];
+    u8 extra_checksum_start;
+    u8 universe_unlocked;
+    u8 fourth_dimension_unlocked;
+    u8 color_unlock_level;
+    u16 extra_checksum;
+    u16 extra_key;
+};
+
+/**
+ * @brief Store a byte of the extra protected block when its checksum is valid, and reseal the block.
+ * @param extra System settings from unk188 on.
+ * @param field Byte to store.
+ * @param value Value to store.
+ */
+static inline void settings_extra_set_byte(LibSettingsExtraView* extra, u8* field, u8 value)
+{
+    // TODO: The size only matches as a difference of integer addresses. As a pointer difference, like the other
+    // checksum calls, the compiler doesn't keep the two addresses in registers.
+    if (extra->extra_checksum == lib_inline_checksum(extra->extra_key, &extra->extra_checksum_start, (s32)&extra->extra_checksum - (s32)&extra->extra_checksum_start))
+    {
+        *field = value;
+        extra->extra_key = resident_next_random_word();
+        extra->extra_checksum = lib_inline_checksum(extra->extra_key, &extra->extra_checksum_start, (s32)&extra->extra_checksum - (s32)&extra->extra_checksum_start);
+    }
+}
+
+/**
+ * @brief Set the colour unlock level when the extra block's checksum is valid, and reseal it.
+ * @param options Settings block from unk188 on.
+ * @param value New value.
+ */
+extern "C" void lib_options_set_color_unlock_level(void* options, u8 value)
+{
+    LibSettingsExtraView* extra = static_cast<LibSettingsExtraView*>(options);
+    settings_extra_set_byte(extra, &extra->color_unlock_level, value);
+}
+
+/**
+ * @brief Set whether the 4D difficulty is unlocked when the extra block's checksum is valid, and reseal it.
+ * @param options Settings block from unk188 on.
+ * @param value New value.
+ */
+extern "C" void lib_options_set_fourth_dimension_unlocked(void* options, u8 value)
+{
+    LibSettingsExtraView* extra = static_cast<LibSettingsExtraView*>(options);
+    settings_extra_set_byte(extra, &extra->fourth_dimension_unlocked, value);
+}
+
+/**
+ * @brief Set whether the Universe difficulty is unlocked when the extra block's checksum is valid, and reseal it.
+ * @param options Settings block from unk188 on.
+ * @param value New value.
+ */
+extern "C" void lib_options_set_universe_unlocked(void* options, u8 value)
+{
+    LibSettingsExtraView* extra = static_cast<LibSettingsExtraView*>(options);
+    settings_extra_set_byte(extra, &extra->universe_unlocked, value);
+}
+
+/**
+ * @brief Set the extra block's first byte when its checksum is valid, and reseal it.
+ * @param options Settings block from unk188 on.
+ * @param value New value.
+ */
+extern "C" void lib_options_set_unk18(void* options, u8 value)
+{
+    LibSettingsExtraView* extra = static_cast<LibSettingsExtraView*>(options);
+    settings_extra_set_byte(extra, &extra->extra_checksum_start, value);
+}
+
 #pragma pop
-
-INCLUDE_ASM("build/overlays/lib/asm/nonmatchings/text_0044ABE0", lib_options_set_color_unlock_level);
-
-INCLUDE_ASM("build/overlays/lib/asm/nonmatchings/text_0044ABE0", lib_options_set_fourth_dimension_unlocked);
-
-INCLUDE_ASM("build/overlays/lib/asm/nonmatchings/text_0044ABE0", lib_options_set_universe_unlocked);
-
-INCLUDE_ASM("build/overlays/lib/asm/nonmatchings/text_0044ABE0", lib_options_set_unk18);
 
 
 

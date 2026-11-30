@@ -314,6 +314,16 @@ public:
      */
     u32 wait_for_field(s32 frame);
 
+    /**
+     * @brief Read the low word of a display buffer's ZBUF_1 value.
+     * @param index Display buffer.
+     * @return Depth buffer base pointer and format.
+     */
+    u32 get_depth_buffer(s32 index) const
+    {
+        return *reinterpret_cast<const u32*>(&buffers[index].environment.context1.depth_buffer);
+    }
+
     GsDisplayEnvironment display_environments[LIB_DISPLAY_BUFFER_COUNT];
     LibDisplayRegisters circuit1_registers[LIB_DISPLAY_BUFFER_COUNT];
     GsDisplayEnvironment blend_environments[LIB_DISPLAY_BUFFER_COUNT];
