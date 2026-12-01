@@ -5004,4 +5004,191 @@ s32 func_0044A5E0(void* object)
     return 14;
 }
 
-INCLUDE_ASM("build/overlays/lib/asm/nonmatchings/text_00441C40", update__14LibClass1745F0Fv);
+/**
+ * @brief Read back an 8 by 8 depth block at each capture position, then ease the camera's focus depth towards the
+ *        nearest-to-far depth found, through the inverse projection.
+ */
+void LibClass1745F0::update()
+{
+    LibDisplayArea* area = &display->display_area;
+    s32 width = display->display_area.width;
+
+    for (s32 i = 0; i < capture_count; i++)
+    {
+        if (captures[i])
+        {
+            s32 x = (s32)((float)(area->width / 2) + positions[i].x - 4.0f);
+            float center_y = (float)(area->height / 2) + positions[i].y;
+            u32 zbuf = *reinterpret_cast<const u32*>(&display->buffers[0].environment.context1.depth_buffer);
+            s32 y = (s32)(center_y - 4.0f);
+            lib_image_capture_store(captures[i], strips[i], (zbuf & 0x1FF) << 5, width / 64, area->depth_format, x, y, 8, 8);
+        }
+    }
+
+    if (recreated)
+    {
+        recreated = 0;
+        return;
+    }
+
+    LibCamera* camera = static_cast<LibCamera*>(static_cast<LibDisplayManager*>(unk78)->current_display);
+
+    if (camera == 0)
+    {
+        return;
+    }
+
+    LibMatrix44Value inverse = camera->projection_matrix;
+    func_004CF1C0(&inverse, &inverse);
+    vu0_start_microprogram_1f0_vf5_vf8(&inverse);
+    u32 farthest = 0;
+
+    switch (area->depth_format)
+    {
+    case GS_PSMZ32:
+        for (s32 i = 0; i < capture_count; i++)
+        {
+            u32* words = strips[i];
+
+            for (s32 j = 0; j < LIB_CLASS_1745F0_STRIP_WORDS; j++)
+            {
+                if (farthest < words[j])
+                {
+                    farthest = words[j];
+                }
+            }
+        }
+
+        break;
+
+    case GS_PSMZ24:
+        for (s32 i = 0; i < capture_count; i++)
+        {
+            u8* bytes = reinterpret_cast<u8*>(strips[i]);
+
+            for (s32 j = 0; j < LIB_CLASS_1745F0_STRIP_WORDS; j++)
+            {
+                u32 value = bytes[0] | bytes[1] << 8 | bytes[2] << 16;
+                bytes += 3;
+
+                if (farthest < value)
+                {
+                    farthest = value;
+                }
+            }
+        }
+
+        break;
+
+    case GS_PSMZ16:
+    case GS_PSMZ16S:
+        for (s32 i = 0; i < capture_count; i++)
+        {
+            u16* halves = reinterpret_cast<u16*>(strips[i]);
+
+            for (s32 j = 0; j < LIB_CLASS_1745F0_STRIP_WORDS; j++)
+            {
+                if (farthest < halves[j])
+                {
+                    farthest = halves[j];
+                }
+            }
+        }
+
+        break;
+    }
+
+    LibVector4 point;
+    point.x = 0.0f;
+    point.y = 0.0f;
+    point.z = farthest;
+    point.w = 1.0f;
+    vu0_start_microprogram_vf5(&point);
+    vu0_wait_microprogram();
+    vu0_read_vf6(&point);
+
+    if (!(point.z <= 50000.0f))
+    {
+        point.z = 500000.0f;
+    }
+
+    if (point.z < 0.0f)
+    {
+        point.z = 0.0f;
+    }
+
+    if (unk88)
+    {
+        unk88 = 0;
+
+        if (point.z < 0.0f)
+        {
+            point.z = 0.0f;
+        }
+
+        focus = point.z;
+        focus_velocity = 0.0f;
+    }
+    else
+    {
+        float difference;
+        float distance;
+        float speed;
+        float velocity;
+
+        velocity = focus_velocity;
+        speed = ee_abs(velocity);
+        difference = focus - point.z;
+        distance = ee_abs(difference);
+
+        if (distance < 2.0f * speed)
+        {
+            if (!(speed <= velocity))
+            {
+                if (!(velocity <= 0.0f))
+                {
+                    focus_velocity = velocity - focus_acceleration;
+                }
+                else
+                {
+                    focus_velocity = velocity + focus_acceleration;
+                }
+            }
+        }
+        else if (speed < 5000.0f)
+        {
+            if (!(focus <= point.z))
+            {
+                focus_velocity = velocity - focus_acceleration;
+            }
+            else if (focus < point.z)
+            {
+                focus_velocity = velocity + focus_acceleration;
+            }
+        }
+
+        if (!(focus <= point.z))
+        {
+            focus = focus + 60.0f * (focus_velocity * g_frame_seconds);
+
+            if (focus <= point.z)
+            {
+                focus = point.z;
+                focus_velocity = 0.0f;
+            }
+        }
+        else
+        {
+            focus = focus + 60.0f * (focus_velocity * g_frame_seconds);
+
+            if (!(focus < point.z))
+            {
+                focus = point.z;
+                focus_velocity = 0.0f;
+            }
+        }
+    }
+
+    camera->unk3d3 = 0;
+    camera->unk244 = focus;
+}
