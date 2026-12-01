@@ -163,6 +163,12 @@ class TextOrderTests(unittest.TestCase):
         self.assertEqual(section_names(data), ['.text', '.discarded'])
         self.assertEqual(text_payloads(data), [b'AAAA'])
 
+    def test_external_static_function_is_left_defined_nowhere_in_the_image(self):
+        data = order_text_sections(static_fixture(), {'first': 0x180}, {}, keep=(0x100, 0x200),
+                                   external={'second'})
+        self.assertEqual(section_names(data), ['.text', '.discarded'])
+        self.assertEqual(symbol_record(data, 2)[1:], (0, 0, 0x02, 0, 0xFFF1))
+
     def test_external_copy_with_an_address_is_rejected(self):
         with self.assertRaisesRegex(ValueError, 'external copies also have a symbol map address: second'):
             order_text_sections(multidef_fixture(), {'second': 0x180}, {}, keep=(0x100, 0x200),
@@ -257,6 +263,15 @@ def multidef_fixture():
     symtab = struct.unpack_from('<10I', data, shoff + 4 * 40)
     info = symtab[4] + 2 * 16 + 12
     data[info] = (13 << 4) | 2
+    return bytes(data)
+
+
+def static_fixture():
+    """first (AAAA) and a static function named second (BBBB)."""
+    data = bytearray(object_fixture())
+    shoff = struct.unpack_from('<I', data, 32)[0]
+    symtab = struct.unpack_from('<10I', data, shoff + 4 * 40)
+    data[symtab[4] + 2 * 16 + 12] = 2
     return bytes(data)
 
 
