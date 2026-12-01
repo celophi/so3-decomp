@@ -4980,7 +4980,92 @@ extern "C" void func_00463C00(LibDrawWidget* widget, s32 id, u8 variant)
     }
 }
 
-INCLUDE_ASM("build/overlays/lib/asm/nonmatchings/text_0045AD10", func_00463C90);
+/**
+ * @brief Check a one-based text ID against the size of its bank.
+ * @param id One-based text ID.
+ * @param limit One past the last ID.
+ * @return True when the ID is in the bank.
+ */
+static inline bool text_id_valid(u16 id, s32 limit)
+{
+    bool valid = false;
+
+    if (id > 0 && id < limit)
+    {
+        valid = true;
+    }
+
+    return valid;
+}
+
+/**
+ * @brief Check for the zero byte that ends a bank text.
+ * @param text Position in the text.
+ * @return True at the end of the text.
+ */
+static inline bool text_at_end(const u8* text)
+{
+    return *text == 0;
+}
+
+/**
+ * @brief Convert the second text bank's text for an ID to glyph codes, with the item's count box appended on request.
+ * @param widget Widget whose resource slot must be the bank's.
+ * @param codes Receives the codes and a terminating zero.
+ * @param id One-based text ID, below 0x2C0.
+ * @param variant Whether to append the count box when func_0040B2F0 gives a count for the ID.
+ * @return Number of codes written before the terminator, or zero.
+ */
+extern "C" s32 func_00463C90(LibDrawWidget* widget, u16* codes, s32 id, u8 variant)
+{
+    s32 count = 0;
+    u16 index = id;
+
+    if (text_id_valid(index, 0x2C0))
+    {
+        FieldRuntime* runtime = g_field_runtime;
+        LibManagedResourceSlot* slot = widget->resource_slot;
+        // TODO: The game copies the runtime for the lookup here, as if through a 64-bit integer; this cast is my guess.
+        FieldRuntime* owner = reinterpret_cast<FieldRuntime*>(static_cast<s64>(reinterpret_cast<s32>(runtime)));
+
+        if (slot == &runtime->resource_slots[runtime->text_banks[1].resource_slot])
+        {
+            u8* text = static_cast<u8*>(func_00465340(owner, slot->identifier, index + runtime->text_banks[1].base_key - 1));
+
+            while (!text_at_end(text))
+            {
+                u16 code = *text++;
+
+                if (code & 0x80)
+                {
+                    code = (code & 0x7F) | (*text++ << 7);
+                }
+
+                *codes++ = code;
+                count++;
+            }
+
+            if (variant)
+            {
+                s32 items = func_0040B2F0(id);
+
+                if (items > 0)
+                {
+                    codes[0] = 0xE8;
+                    codes[1] = 0x107;
+                    codes[2] = items + 1;
+                    codes[3] = 0xF4;
+                    codes += 4;
+                    count += 4;
+                }
+            }
+
+            *codes = 0;
+        }
+    }
+
+    return count;
+}
 
 /**
  * @brief Lay out the text for a 16-bit ID glyph by glyph.
@@ -5004,7 +5089,65 @@ extern "C" void func_00463DD0(LibDrawWidget* widget, u16 id, s32 variant)
     }
 }
 
-INCLUDE_ASM("build/overlays/lib/asm/nonmatchings/text_0045AD10", func_00463E60);
+/**
+ * @brief Convert the first text bank's text for an ID to glyph codes, with a number appended when one is given.
+ * @param widget Widget whose resource slot must be the bank's.
+ * @param codes Receives the codes and a terminating zero.
+ * @param id One-based text ID, below 0x2EF.
+ * @param variant Number to append after a separator, or zero for none.
+ * @return Number of codes written before the terminator, or zero.
+ */
+extern "C" s32 func_00463E60(LibDrawWidget* widget, u16* codes, u16 id, s32 variant)
+{
+    s32 count = 0;
+
+    if (text_id_valid(id, 0x2EF))
+    {
+        FieldRuntime* runtime = g_field_runtime;
+        LibManagedResourceSlot* slot = widget->resource_slot;
+        // TODO: The game copies the runtime for the lookup here, as if through a 64-bit integer; this cast is my guess.
+        FieldRuntime* owner = reinterpret_cast<FieldRuntime*>(static_cast<s64>(reinterpret_cast<s32>(runtime)));
+
+        if (slot == &runtime->resource_slots[runtime->text_banks[0].resource_slot])
+        {
+            u8* text = static_cast<u8*>(func_00465340(owner, slot->identifier, id - 1 + runtime->text_banks[0].base_key));
+
+            while (!text_at_end(text))
+            {
+                u16 code = *text++;
+
+                if (code & 0x80)
+                {
+                    code = (code & 0x7F) | (*text++ << 7);
+                }
+
+                *codes++ = code;
+                count++;
+            }
+
+            if ((u8)variant > 0)
+            {
+                char number[16];
+                codes[0] = 0xB;
+                codes[1] = 0x1F;
+                count += 2;
+                codes += 2;
+                sprintf_guess(number, D_00505CF8, (u8)variant);
+
+                for (char* cursor = number; *cursor; cursor++)
+                {
+                    u16 character = *cursor;
+                    *codes++ = character - 0x2F;
+                    count++;
+                }
+            }
+
+            *codes = 0;
+        }
+    }
+
+    return count;
+}
 
 extern "C" s32 func_00464040(LibDrawWidget* widget, u16* codes, const char* text);
 

@@ -1215,13 +1215,14 @@ u32 func_0040B250()
  * @param id One-based record ID, below 0x2C0.
  * @return The field, or zero for an invalid ID.
  */
-s32 func_0040B2F0(u16 id)
+s32 func_0040B2F0(s32 id)
 {
     s32 value = 0;
+    u16 index = id;
 
-    if (id > 0 && id < 0x2C0)
+    if (index > 0 && index < 0x2C0)
     {
-        value = D_00504AA0[id - 1].unk14;
+        value = D_00504AA0[index - 1].unk14;
     }
 
     return value;

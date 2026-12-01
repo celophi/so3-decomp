@@ -489,7 +489,7 @@ s32 func_0040AF10(s32 id, s32 code);
  * @param id One-based record ID, below 0x2C0.
  * @return The field, or zero for an invalid ID.
  */
-s32 func_0040B2F0(u16 id);
+s32 func_0040B2F0(s32 id);
 
 /**
  * @brief Look up one of the eleven codes at D_00505620 by its one-based position.
