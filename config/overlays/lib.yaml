@@ -112,7 +112,14 @@ segments:
         rodata_anchors:
           - {function: func_0040D930, offset: 0x0, size: 0x20}
         linker_section_order: .rodata
-      - [0x11EE40, rodatabin, rodata_005056C0]
+      - start: 0x11EE40
+        type: .rodata
+        name: text_004095C0
+        linker_section: .rodata.005056C0
+        rodata_anchors:
+          - {function: func_0040DD20, offset: 0x0, size: 0x20}
+        linker_section_order: .rodata
+      - [0x11EE60, rodatabin, rodata_005056E0]
       - start: 0x11EE90
         type: .rodata
         name: text_004095C0

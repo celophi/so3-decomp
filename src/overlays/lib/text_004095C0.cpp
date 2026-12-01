@@ -2317,7 +2317,7 @@ void func_0040D260(void* object, const ItemCreationAllocationRecord* record)
 static inline u16 allocation_halfword_checksum(ItemCreationAllocationRecord* record)
 {
     return (0x83CF << record->checksum_shift)
-         ^ ((((const u16*)record)[4] + (record->definition_factors.halves[0] + ((const u16*)record)[2])) ^ (((const u16*)record)[1] + (((const u16*)record)[3] + ((const u16*)record)[5])));
+         ^ ((((u16*)record)[4] + (record->definition_factors.halves[0] + ((u16*)record)[2])) ^ (((u16*)record)[1] + (((u16*)record)[3] + ((u16*)record)[5])));
 }
 
 /**
@@ -2582,7 +2582,84 @@ extern "C" u16 func_0040D930(const ItemCreationAllocationRecord* record, u32 ind
 }
 #pragma pop
 
-INCLUDE_ASM("build/overlays/lib/asm/nonmatchings/text_004095C0", func_0040DD20);
+/**
+ * @brief Store one of an allocation's eight factor codes after validating its checksum.
+ * @param record Allocation record.
+ * @param slot Factor slot, 0 to 7; other slots change nothing.
+ * @param factor Factor code.
+ */
+extern "C" void func_0040DD20(ItemCreationAllocationRecord* record, u32 slot, s32 factor)
+{
+    LibAllocationFactorWord* words = reinterpret_cast<LibAllocationFactorWord*>(record);
+
+    switch (slot)
+    {
+        case 0:
+            if (record->checksum == allocation_halfword_checksum(record))
+            {
+                words[0].middle = factor;
+                record->checksum = allocation_halfword_checksum(record);
+            }
+
+            break;
+        case 1:
+            if (record->checksum == allocation_halfword_checksum(record))
+            {
+                record->definition_factors.bits.factor1 = factor;
+                record->checksum = allocation_halfword_checksum(record);
+            }
+
+            break;
+        case 2:
+            if (record->checksum == allocation_halfword_checksum(record))
+            {
+                record->factors_234.bits.factor2 = factor;
+                record->checksum = allocation_halfword_checksum(record);
+            }
+
+            break;
+        case 3:
+            if (record->checksum == allocation_halfword_checksum(record))
+            {
+                words[1].middle = factor;
+                record->checksum = allocation_halfword_checksum(record);
+            }
+
+            break;
+        case 4:
+            if (record->checksum == allocation_halfword_checksum(record))
+            {
+                record->factors_234.bits.factor4 = factor;
+                record->checksum = allocation_halfword_checksum(record);
+            }
+
+            break;
+        case 5:
+            if (record->checksum == allocation_halfword_checksum(record))
+            {
+                record->factors_567.bits.factor5 = factor;
+                record->checksum = allocation_halfword_checksum(record);
+            }
+
+            break;
+        case 6:
+            if (record->checksum == allocation_halfword_checksum(record))
+            {
+                words[2].middle = factor;
+                record->checksum = allocation_halfword_checksum(record);
+            }
+
+            break;
+        case 7:
+            if (record->checksum == allocation_halfword_checksum(record))
+            {
+                record->factors_567.bits.factor7 = factor;
+                record->checksum = allocation_halfword_checksum(record);
+            }
+
+            break;
+    }
+}
 
 /**
  * @brief Report the list kind.
