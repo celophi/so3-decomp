@@ -7164,7 +7164,134 @@ extern "C" void func_00416BC0(LibMovieRing* ring, LibMovieTimeStamp* stamp)
     }
 }
 
-INCLUDE_ASM("build/overlays/lib/asm/nonmatchings/text_004095C0", func_00416D60);
+/**
+ * @brief Restart the IPU's DMA from the state func_00417460 saved, while holding the semaphore. Channel 4 is wound
+ * back by what was left in the IPU's input FIFO; before the first sector it wraps to the end of the ring and restarts
+ * the tag chain, otherwise the chain is re-anchored when the sector changed. Channel 3 is restarted when it had work.
+ * @param ring Ring that keeps the saved registers.
+ */
+extern "C" void func_00416D60(LibMovieRing* ring)
+{
+    u32 fp;
+    u32 bp;
+    u32 bit;
+    u32 saved_madr;
+
+    bp = ring->saved_ipu_bp;
+    bit = bp & 0x7F;
+    saved_madr = ring->saved_d4_madr;
+    fp = (bp >> 16) & 3;
+    s32 fifo = fp + ((bp >> 8) & 0xF);
+    u32 madr = saved_madr - fifo * 16;
+    u32 qwc = ring->saved_d4_qwc + fifo;
+    u32 tadr = ring->saved_d4_tadr;
+    u32 chcr = ring->saved_d4_chcr | DMA_CHCR_START;
+    LibSemaphoreLock lock(&ring->semaphore);
+
+    if (madr < reinterpret_cast<u32>(ring->sectors))
+    {
+        qwc = (reinterpret_cast<u32>(ring->sectors) - madr) / 16;
+        madr += ring->ring_sectors * LIB_MOVIE_SECTOR_SIZE;
+        tadr = reinterpret_cast<u32>(ring->tags);
+        bool edge = true;
+
+        if (ring->saved_d4_madr != reinterpret_cast<u32>(ring->sectors) && ring->saved_d4_madr != reinterpret_cast<u32>(ring->sectors) + ring->ring_sectors * LIB_MOVIE_SECTOR_SIZE)
+        {
+            edge = false;
+        }
+
+        chcr = (ring->saved_d4_chcr & 0x0FFFFFFF) | ((edge ? 0 : 3) << 28) | DMA_CHCR_START;
+
+        if (0 > (ring->ring_sectors - ring->unkC9994) % ring->ring_sectors ||
+            !((ring->ring_sectors - ring->unkC9994) % ring->ring_sectors < ring->unkC9998))
+        {
+            ring->unkC9994 = ring->ring_sectors - 1;
+            ring->unkC9998++;
+        }
+    }
+    else
+    {
+        s32 saved;
+        s32 current;
+
+        if (ring->saved_d4_madr == reinterpret_cast<u32>(ring->tags[ring->ring_sectors + 1]))
+        {
+            saved = 0;
+        }
+        else
+        {
+            saved = (ring->saved_d4_madr - reinterpret_cast<u32>(ring->sectors)) / LIB_MOVIE_SECTOR_SIZE;
+        }
+
+        if (madr == reinterpret_cast<u32>(ring->tags[ring->ring_sectors + 1]))
+        {
+            current = 0;
+        }
+        else
+        {
+            current = (madr - reinterpret_cast<u32>(ring->sectors)) / LIB_MOVIE_SECTOR_SIZE;
+        }
+
+        if (saved != current)
+        {
+            tadr = reinterpret_cast<u32>(ring->tags[saved]);
+            u32 base = reinterpret_cast<u32>(ring->sectors);
+            qwc = (base + saved * LIB_MOVIE_SECTOR_SIZE - madr) / 16;
+            u32 position = base + (ring->saved_d4_madr - base) % (u32)(ring->ring_sectors * LIB_MOVIE_SECTOR_SIZE);
+            u32 end = base + (ring->unkC9994 + ring->unkC9998) % ring->ring_sectors * LIB_MOVIE_SECTOR_SIZE;
+            chcr = (ring->saved_d4_chcr & 0x0FFFFFFF) | ((position == end ? 0 : 3) << 28) | DMA_CHCR_START;
+
+            if (0 > (current + ring->ring_sectors - ring->unkC9994) % ring->ring_sectors ||
+                !((current + ring->ring_sectors - ring->unkC9994) % ring->ring_sectors < ring->unkC9998))
+            {
+                ring->unkC9994 = current;
+                ring->unkC9998++;
+            }
+        }
+    }
+
+    // TODO: Only a const view for this test makes the stores below reload the two fields like the game does.
+    const LibMovieRing* state = ring;
+
+    if (state->saved_d3_madr && state->saved_d3_qwc)
+    {
+        *D3_MADR = ring->saved_d3_madr;
+        *D3_QWC = ring->saved_d3_qwc;
+        u32 d3 = ring->saved_d3_chcr | DMA_CHCR_START;
+        LibInterruptLock interrupts;
+        *D_ENABLEW = *D_ENABLER | D_ENABLE_SUSPEND;
+        *D3_CHCR = d3;
+        *D_ENABLEW = *D_ENABLER & ~D_ENABLE_SUSPEND;
+    }
+
+    if (ring->unkC9998)
+    {
+        while ((s32)*IPU_CTRL < 0)
+        {
+        }
+
+        *IPU_CMD = bit;
+
+        while ((s32)*IPU_CTRL < 0)
+        {
+        }
+    }
+
+    *D4_MADR = madr;
+    *D4_TADR = tadr;
+    *D4_QWC = qwc;
+
+    if (ring->unkC9998)
+    {
+        LibInterruptLock interrupts;
+        *D_ENABLEW = *D_ENABLER | D_ENABLE_SUSPEND;
+        *D4_CHCR = chcr;
+        *D_ENABLEW = *D_ENABLER & ~D_ENABLE_SUSPEND;
+    }
+
+    *IPU_CTRL = ring->saved_ipu_ctrl;
+    ring->unkC99D0 = 1;
+}
 
 /**
  * @brief Stop the IPU's DMA channels and save their registers and the IPU's state while holding the semaphore.
@@ -7426,7 +7553,254 @@ extern "C" void func_004184D0(LibMovieState* state)
     }
 }
 
-INCLUDE_ASM("build/overlays/lib/asm/nonmatchings/text_004095C0", func_00418540);
+/** Forty weights the movie strips are spread by on a wide screen. */
+struct LibMovieStripWeights
+{
+    float values[40];
+};
+
+extern "C" const LibMovieStripWeights D_004EC530;
+
+/**
+ * @brief Upload the shown movie frame in 16-pixel strips and draw each strip as a sprite, when a frame is ready.
+ * @param state Movie state.
+ * @return The packet's address, or zero when nothing was written.
+ */
+extern "C" s32 func_00418540(LibMovieState* state)
+{
+    if (!state->ready_count)
+    {
+        return 0;
+    }
+
+    state->unk80BC -= (s32)g_frame_ticks;
+
+    if (state->unk80BC <= 0)
+    {
+        s32 next;
+        s32 current = state->unk80A8;
+        next = (current + 1) % 2;
+
+        if (state->frame_states[next] == 2)
+        {
+            state->frame_states[current] = 1;
+            state->unk80A8 = next;
+
+            if (state->unk80BC < 0)
+            {
+                state->unk80BC = state->unk80B8 - 1;
+            }
+            else
+            {
+                state->unk80BC = state->unk80B8;
+            }
+
+            state->current_frame++;
+        }
+    }
+
+    if (state->frame_states[state->unk80A8] != 2)
+    {
+        return 0;
+    }
+
+    if (state->unk80D0 > 0)
+    {
+        state->unk80D0--;
+        return 0;
+    }
+
+    s32 strips = state->width / 16;
+    u64* packet = reinterpret_cast<u64*>(reinterpret_cast<u32>(state->unk50) | 0x20000000);
+    LibTextureRequest request;
+    request.width = 0x40;
+    request.height = state->height;
+    request.size = ((state->height + 63) & ~63) << 8;
+    request.width_log2 = 6;
+    request.height_log2 = 10;
+    request.psm = 0;
+    u32 address = g_texture_cache->find_texture(&request, 0x4D704567, 1, 0, 0, 1, 0);
+
+    if (!address)
+    {
+        return 0;
+    }
+
+    u32 frame = reinterpret_cast<u32>(state->frames[state->unk80A8]);
+    float scale_x = state->unk80C4;
+    float scale_y = state->unk80C8;
+
+    switch (state->widescreen)
+    {
+    case 0:
+        break;
+    case 1:
+        scale_x *= 0.8909101f;
+        scale_y *= 1.1462001f;
+        state->unk80CC = 8.0f;
+        break;
+    }
+
+    float left = state->unk80AC - 0.5f * (scale_x * state->width);
+    float top = state->unk80CC + (state->unk80B0 - 0.5f * (scale_y * state->height));
+    float step = 16.0f * scale_x;
+    packet[0] = DMA_TAG(1, DMA_TAG_ID_CNT, 0);
+    *(unsigned __int128*)(packet + 2) = 0;
+    reinterpret_cast<u32*>(packet)[7] = 0x06008000;
+    packet += 4;
+    s32 x;
+    s32 slot;
+    s32 i;
+    u64 buffer;
+    u64 transfer_size;
+    const float* weight;
+    LibMovieStripWeights weights = D_004EC530;
+
+    for (s32 i = 20; i < 40; i++)
+    {
+        weights.values[i] = weights.values[39 - i];
+    }
+
+    weight = weights.values;
+    float sum = 0.0f;
+
+    for (s32 i = 0; i < 40; i++)
+    {
+        sum += weight[i];
+    }
+
+    float shift = 0.5f + (320.0f * (sum - 40.0f)) / 40.0f;
+
+    if (!state->widescreen)
+    {
+        shift = 0.0f;
+    }
+
+    x = (s32)(16.0f * (left - shift));
+    slot = 0;
+
+    for (i = 0; i < strips; i++)
+    {
+        transfer_size = (u64)state->height << 32 | 16;
+        buffer = (u64)(address >> 6) << 32 | (u64)1 << 48;
+
+        if (i == 0)
+        {
+            packet[0] = DMA_TAG(7, DMA_TAG_ID_CNT, 0);
+            *(unsigned __int128*)(packet + 2) = 0;
+            reinterpret_cast<u32*>(packet)[7] = VIF_DIRECTHL(state->height * 64 / 16 + 6);
+            GsGifTag* gif = reinterpret_cast<GsGifTag*>(packet + 4);
+            gif->tag = GIF_TAG_NREG(1) | 4;
+            gif->registers = 0;
+            gif->fields.register0 = GIF_REGISTER_AD;
+            packet[6] = buffer;
+            packet[7] = GS_REGISTER_BITBLTBUF;
+            packet[8] = (u64)((s64)slot << 4) << 32 | 1;
+            packet[9] = GS_REGISTER_TRXPOS;
+            packet[10] = transfer_size;
+            packet[11] = GS_REGISTER_TRXREG;
+            packet[12] = 0;
+            packet[13] = GS_REGISTER_TRXDIR;
+            packet[14] = (s64)(state->height * 64 / 16) | GIF_TAG_NREG(1) | GIF_TAG_FLG_IMAGE;
+            packet[16] = DMA_TAG(state->height * 64 / 16, DMA_TAG_ID_REF, frame);
+            packet += 18;
+        }
+
+        if (i < strips - 1)
+        {
+            packet[0] = DMA_TAG(7, DMA_TAG_ID_CNT, 0);
+            *(unsigned __int128*)(packet + 2) = 0;
+            reinterpret_cast<u32*>(packet)[7] = VIF_DIRECTHL(state->height * 64 / 16 + 6);
+            GsGifTag* gif = reinterpret_cast<GsGifTag*>(packet + 4);
+            gif->tag = GIF_TAG_NREG(1) | 4;
+            gif->registers = 0;
+            gif->fields.register0 = GIF_REGISTER_AD;
+            packet[6] = buffer;
+            packet[7] = GS_REGISTER_BITBLTBUF;
+            packet[8] = (u64)(s32)((slot * 16 + 16) & 0x3F) << 32 | 1;
+            packet[9] = GS_REGISTER_TRXPOS;
+            packet[10] = transfer_size;
+            packet[11] = GS_REGISTER_TRXREG;
+            packet[12] = 0;
+            packet[13] = GS_REGISTER_TRXDIR;
+            packet[14] = (s64)(state->height * 64 / 16) | GIF_TAG_NREG(1) | GIF_TAG_FLG_IMAGE;
+            packet[16] = DMA_TAG(state->height * 64 / 16, DMA_TAG_ID_REF, frame + state->height * 64 / 8 * 8);
+            packet += 18;
+        }
+
+        packet[0] = DMA_TAG(10, DMA_TAG_ID_CNT, 0);
+        *(unsigned __int128*)(packet + 2) = 0;
+        reinterpret_cast<u32*>(packet)[7] = VIF_DIRECTHL(9);
+        GsGifTag* gif = reinterpret_cast<GsGifTag*>(packet + 4);
+        gif->tag = GIF_TAG_NREG(1) | GIF_TAG_EOP | 5;
+        gif->registers = 0;
+        gif->fields.register0 = GIF_REGISTER_AD;
+        packet[6] = 0;
+        packet[7] = GS_REGISTER_TEXFLUSH;
+
+        if (i < strips - 1)
+        {
+            packet[8] = 0xFFFFFFFFF0ULL;
+            packet[9] = GS_REGISTER_CLAMP_1;
+            packet += 10;
+        }
+        else
+        {
+            packet[8] = 0xFFFFFFFFF5ULL;
+            packet[9] = GS_REGISTER_CLAMP_1;
+            packet += 10;
+        }
+
+        packet[0] = (u64)(address >> 6) | 0x98004000 | (u64)2 << 32;
+        packet[1] = GS_REGISTER_TEX0_1;
+        packet[2] = 0x116;
+        packet[3] = GS_REGISTER_PRIM;
+        packet[4] = 0x80808080;
+        packet[5] = GS_REGISTER_RGBAQ;
+        GsGifTag* sprite = reinterpret_cast<GsGifTag*>(packet + 6);
+        sprite->tag = GIF_TAG_NREG(4) | GIF_TAG_FLG_REGLIST | GIF_TAG_EOP | 1;
+        sprite->registers = 0;
+        sprite->fields.register0 = GIF_REGISTER_UV;
+        sprite->fields.register1 = GIF_REGISTER_XYZ2;
+        sprite->fields.register2 = GIF_REGISTER_UV;
+        sprite->fields.register3 = GIF_REGISTER_XYZ2;
+
+        if (state->widescreen)
+        {
+            shift -= 16.0f * (*weight - 1.0f);
+        }
+
+        s32 right = (s32)(16.0f * ((left + (1.0f + i) * step) - shift));
+        packet[8] = (s32)(((slot << 8) + 8) | 0x80000);
+        packet[9] = (u64)state->unk80B4 << 32 | ((s64)x | (s64)(s32)(16.0f * top) << 16);
+
+        if (i < strips - 1)
+        {
+            packet[10] = (s32)(((state->height * 16 + 8) << 16) | ((slot * 16 + 16) * 16 + 8));
+            packet += 11;
+        }
+        else
+        {
+            packet[10] = (s32)(((state->height * 16 + 8) << 16) | ((slot * 16 + 15) * 16 + 8));
+            packet += 11;
+        }
+
+        packet[0] = (u64)state->unk80B4 << 32 | ((s64)right | (s64)(s32)(16.0f * (top + state->height * scale_y)) << 16);
+        packet += 1;
+        x = right;
+        frame += state->height * 64 / 8 * 8;
+        slot = (slot + 1) & 3;
+        weight++;
+    }
+
+    packet[0] = DMA_TAG(2, DMA_TAG_ID_CNT, 0);
+    *(unsigned __int128*)(packet + 2) = 0;
+    reinterpret_cast<u32*>(packet)[7] = 0x11000000;
+    *(unsigned __int128*)(packet + 4) = 0;
+    reinterpret_cast<u32*>(packet)[11] = 0x06000000;
+    packet[6] = DMA_TAG_ID_END;
+    return reinterpret_cast<s32>(state->unk50);
+}
 
 /**
  * @brief Find the frame buffer to decode into next.
