@@ -113,3 +113,5 @@ rom:0x120B7C reloc:MIPS_LO16 symbol:__vt__14LibClass173080 addend:0x38
 // LibClass173050::update inlines func_00428C80, whose D_00507CD0[count - 1] folds the -4 into the address.
 rom:0x4129C reloc:MIPS_HI16 symbol:D_00507CD0 addend:-0x4
 rom:0x412A4 reloc:MIPS_LO16 symbol:D_00507CD0 addend:-0x4
+rom:0x44974 reloc:MIPS_HI16 symbol:D_6E0 addend:0x10
+rom:0x4497C reloc:MIPS_LO16 symbol:D_6E0 addend:0x10
