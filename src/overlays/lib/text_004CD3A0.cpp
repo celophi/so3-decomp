@@ -4838,7 +4838,124 @@ void* LibTextureScrollChannel::append_packets(void* packet)
     return cursor;
 }
 
-INCLUDE_ASM("build/overlays/lib/asm/nonmatchings/text_004CD3A0", prepare_packets__23LibTextureScrollChannelFP12LibTransformUi);
+/**
+ * @brief Work out the scroll offsets (in mode 2 from the reflection of the camera direction off the owner's up axis)
+ * and fill the texture transfers that copy the scrolled source into the destination, split at the wrap point.
+ * @param owner Transform that owns the channel.
+ * @param program_address VU program address for the transfers' MSCALF.
+ */
+void LibTextureScrollChannel::prepare_packets(LibTransform* owner, u32 program_address)
+{
+    if (mode == 2)
+    {
+        LibVector4 normal;
+        LibVector4 view;
+        LibVector4 reflection;
+        const LibMatrix44Value* matrix = owner->get_transform_matrix();
+        normal.x = matrix->m[0][1];
+        normal.y = -matrix->m[1][1];
+        normal.z = matrix->m[2][1];
+        lib_normalize_vector3(&normal.x);
+
+        LibTransform* camera = static_cast<LibTransform*>(g_display_manager->current_display);
+
+        if (camera != 0)
+        {
+            view.x = camera->transform.m[0][3];
+            view.y = camera->transform.m[1][3];
+            view.z = camera->transform.m[2][3];
+            view.w = 1.0f;
+        }
+
+        view.x -= matrix->m[0][3];
+        view.y -= matrix->m[1][3];
+        view.z -= matrix->m[2][3];
+        lib_normalize_vector3(&view.x);
+        float scale_dot = 2.0f * (normal.x * view.x + normal.y * view.y + normal.z * view.z);
+        reflection.x = scale_dot * normal.x - view.x;
+        reflection.y = scale_dot * normal.y - view.y;
+        reflection.z = scale_dot * normal.z - view.z;
+        float u = 0.5f - 0.1591554433f * func_00142148(ee_abs(reflection.z), reflection.x);
+        float v = 0.5f - 0.1591554433f * func_00142148(reflection.y, reflection.z);
+        x_offset = scale * (u * (s32)(unk14 - unk0c));
+        y_offset = scale * (v * (s32)(unk18 - unk10));
+    }
+
+    // TODO: The const view is the only way I found to stop the x wrap reusing the left load.
+    const LibRenderChannel* rect = this;
+    s64 left = (s32)rect->unk0c;
+    s64 top = (s32)rect->unk10;
+
+    if (x_offset < 0)
+    {
+        s32 range = unk14 - unk0c;
+        s32 count = -x_offset / range + 1;
+        x_offset += count * range;
+    }
+
+    if (y_offset < 0)
+    {
+        s32 range = unk18 - unk10;
+        s32 count = -y_offset / range + 1;
+        y_offset += count * range;
+    }
+
+    s64 x = x_offset % (s32)unk14;
+    s64 y = y_offset % (s32)unk18;
+    s64 destination_x = (s32)unk1c;
+    s64 destination_y = (s32)unk20;
+    LibTextureTransferPacket* packets = reinterpret_cast<LibTextureTransferPacket*>(reinterpret_cast<u32>(transfers) | EE_UNCACHED_ACCELERATED);
+
+    if (mode == 1)
+    {
+        s64 width = (s32)unk14;
+        s64 height = (s32)unk18;
+        transfer_enabled[0] = 1;
+        packets[0].position = (left + x) | (top + y) << 16 | (u64)destination_x << 32 | (u64)destination_y << 48;
+        packets[0].region_size = width | height << 32;
+
+        for (s32 i = 1; i < TRANSFER_COUNT; i++)
+        {
+            transfer_enabled[i] = 0;
+        }
+    }
+    else
+    {
+        s64 source_x = left + x;
+        s64 source_y = top + y;
+        s64 width = (s32)unk14 - x;
+        s64 height = (s32)unk18 - y;
+        // TODO: The flags only match as ternaries; !(w == 0 || h == 0) and the other spellings compile differently.
+        transfer_enabled[0] = (width == 0 || height == 0) ? false : true;
+        packets[0].position = source_x | source_y << 16 | (u64)destination_x << 32 | (u64)destination_y << 48;
+        packets[0].region_size = width | height << 32;
+        transfer_enabled[1] = (x == 0 || y == 0) ? false : true;
+        packets[1].position = left | top << 16 | (u64)(destination_x + width) << 32 | (u64)(destination_y + height) << 48;
+        packets[1].region_size = x | y << 32;
+        transfer_enabled[2] = (width == 0 || y == 0) ? false : true;
+        packets[2].position = source_x | top << 16 | (u64)destination_x << 32 | (u64)(destination_y + height) << 48;
+        packets[2].region_size = width | y << 32;
+        transfer_enabled[3] = (x == 0 || height == 0) ? false : true;
+        packets[3].position = left | source_y << 16 | (u64)(destination_x + width) << 32 | (u64)destination_y << 48;
+        packets[3].region_size = x | height << 32;
+    }
+
+    for (s32 i = 0; i < TRANSFER_COUNT; i++)
+    {
+        if (transfer_enabled[i])
+        {
+            u64 source_base = source_tex0 & 0x3FFF;
+            u64 source_width = (source_tex0 >> 14) & 0x3F;
+            u64 source_format = (source_tex0 >> 20) & 0x3F;
+            u64 destination_base = destination_tex0 & 0x3FFF;
+            u64 destination_width = (destination_tex0 >> 14) & 0x3F;
+            u64 destination_format = (destination_tex0 >> 20) & 0x3F;
+            packets[i].buffer = source_base | source_width << 16 | source_format << 24 | destination_base << 32 |
+                destination_width << 48 | destination_format << 56;
+            packets[i].vif_call = program_address | 0x15000000;
+        }
+    }
+}
 
 /** @brief Initialize four inactive texture-transfer templates. */
 LibTextureScrollChannel::LibTextureScrollChannel()

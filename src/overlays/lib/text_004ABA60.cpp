@@ -1900,8 +1900,7 @@ static inline float& lib_tangent_component(FieldVec4B& vector, s32 index)
     return (&vector.x)[index];
 }
 
-// TODO: The game walks the key reads and the tangent writes with separate axis counters. Taking the index as
-// const here is the only thing I've found that keeps MWCC from sharing one.
+// TODO: The const index is the only way I found to keep separate axis counters for the keys and tangents.
 /**
  * @brief Find one component of a key's value.
  * @param vector Key value.
@@ -1982,8 +1981,7 @@ static inline void lib_fit_invert(LibMatrix34* result, const LibMatrix34& matrix
     func_004AEFF0(result, &inverse);
 }
 
-// TODO: The game loads the key before it computes 2*a. The cast doesn't change the value, but it's the only
-// thing I've found that gets that order.
+// TODO: This cast does nothing, but it's the only way I found to get the key loaded before 2*a.
 /**
  * @brief Find the slope of a quadratic a*t*t + b*t + c.
  * @param coefficients a, b and c in the first three components.
