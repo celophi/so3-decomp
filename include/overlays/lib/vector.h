@@ -40,6 +40,19 @@ public:
     }
 
     /**
+     * @brief Set the first three components, leaving the fourth unset.
+     * @param px First component.
+     * @param py Second component.
+     * @param pz Third component.
+     */
+    FieldVec4A(float px, float py, float pz)
+    {
+        x = px;
+        y = py;
+        z = pz;
+    }
+
+    /**
      * @brief Copy all four components.
      * @param other Vector to copy.
      * @return This vector.

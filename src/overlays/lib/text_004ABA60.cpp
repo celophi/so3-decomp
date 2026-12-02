@@ -1889,7 +1889,191 @@ LibMatrix34* func_004AEFF0(LibMatrix34* destination, const LibMatrix34* source)
     return destination;
 }
 
-INCLUDE_ASM("build/overlays/lib/asm/nonmatchings/text_004ABA60", compute_tangents__23LibVectorCurveTrackBaseFv);
+/**
+ * @brief Find one component of a vector.
+ * @param vector Vector.
+ * @param index Component, 0 to 3.
+ * @return The component.
+ */
+static inline float& lib_tangent_component(FieldVec4B& vector, s32 index)
+{
+    return (&vector.x)[index];
+}
+
+// TODO: The game walks the key reads and the tangent writes with separate axis counters. Taking the index as
+// const here is the only thing I've found that keeps MWCC from sharing one.
+/**
+ * @brief Find one component of a key's value.
+ * @param vector Key value.
+ * @param index Component, 0 to 3.
+ * @return The component.
+ */
+static inline float& lib_key_component(FieldVec4B& vector, const s32 index)
+{
+    return (&vector.x)[index];
+}
+
+/**
+ * @brief Multiply a vector by the first three columns of a 3x4 system.
+ * @param matrix System.
+ * @param vector Vector; its fourth component is ignored.
+ * @return The product, with its fourth component unset.
+ */
+static inline FieldVec4A lib_fit_product(const LibMatrix34& matrix, const FieldVec4B& vector)
+{
+    return FieldVec4A(matrix.rows[0].value[0] * vector.x + matrix.rows[0].value[1] * vector.y + matrix.rows[0].value[2] * vector.z,
+                      matrix.rows[1].value[0] * vector.x + matrix.rows[1].value[1] * vector.y + matrix.rows[1].value[2] * vector.z,
+                      matrix.rows[2].value[0] * vector.x + matrix.rows[2].value[1] * vector.y + matrix.rows[2].value[2] * vector.z);
+}
+
+/**
+ * @brief Invert the first three columns of a 3x4 system by Gauss-Jordan elimination, clamping tiny pivots away
+ * from zero.
+ * @param result Inverse.
+ * @param matrix System.
+ */
+static inline void lib_fit_invert(LibMatrix34* result, const LibMatrix34& matrix)
+{
+    LibMatrix34 inverse;
+    func_004AEFF0(&inverse, &matrix);
+
+    for (s32 j = 0; j < 3; j++)
+    {
+        float pivot = func_004AEFE0(inverse.rows, j)->value[j];
+
+        if (pivot >= 0.0f && pivot < 0.00001f)
+        {
+            pivot = 0.00001f;
+        }
+
+        if (pivot < 0.0f && pivot > -0.00001f)
+        {
+            pivot = -0.00001f;
+        }
+
+        for (s32 k = 0; k < 3; k++)
+        {
+            func_004AEFE0(inverse.rows, j)->value[k] /= pivot;
+        }
+
+        func_004AEFE0(inverse.rows, j)->value[j] = 1.0f / pivot;
+
+        for (s32 r = 0; r < 3; r++)
+        {
+            if (r != j)
+            {
+                float factor = func_004AEFE0(inverse.rows, r)->value[j];
+
+                for (s32 c = 0; c < 3; c++)
+                {
+                    if (c != j)
+                    {
+                        func_004AEFE0(inverse.rows, r)->value[c] -= factor * func_004AEFE0(inverse.rows, j)->value[c];
+                    }
+                    else
+                    {
+                        func_004AEFE0(inverse.rows, r)->value[c] = -factor / pivot;
+                    }
+                }
+            }
+        }
+    }
+
+    func_004AEFF0(result, &inverse);
+}
+
+// TODO: The game loads the key before it computes 2*a. The cast doesn't change the value, but it's the only
+// thing I've found that gets that order.
+/**
+ * @brief Find the slope of a quadratic a*t*t + b*t + c.
+ * @param coefficients a, b and c in the first three components.
+ * @param key t.
+ * @return 2*a*t + b.
+ */
+static inline float lib_quadratic_slope(const FieldVec4B& coefficients, float key)
+{
+    return coefficients.y + 2.0f * coefficients.x * static_cast<float>(key);
+}
+
+/**
+ * @brief Set every key's tangents from a quadratic through it and its two neighbours (the first and last keys
+ * use the three keys at their end, and get a zero outer tangent).
+ */
+void LibVectorCurveTrackBase::compute_tangents()
+{
+    for (s32 i = 0; i < state.key_count; i++)
+    {
+        s32 previous = 0;
+        s32 current;
+        s32 next;
+
+        if (i == 0)
+        {
+            current = 1;
+            next = 2;
+        }
+        else if (i == state.key_count - 1)
+        {
+            previous = state.key_count - 3;
+            current = state.key_count - 2;
+            next = state.key_count - 1;
+        }
+        else
+        {
+            previous = i - 1;
+            current = i;
+            next = i + 1;
+        }
+
+        LibMatrix34 system;
+        float key = key_at(previous);
+        ((float*)&system.rows[0])[0] = key * key;
+        ((float*)&system.rows[0])[1] = key_at(previous);
+        ((float*)&system.rows[0])[2] = 1.0f;
+        key = key_at(current);
+        ((float*)&system.rows[1])[0] = key * key;
+        ((float*)&system.rows[1])[1] = key_at(current);
+        ((float*)&system.rows[1])[2] = 1.0f;
+        key = key_at(next);
+        ((float*)&system.rows[2])[0] = key * key;
+        ((float*)&system.rows[2])[1] = key_at(next);
+        ((float*)&system.rows[2])[2] = 1.0f;
+
+        LibMatrix34 fit;
+        lib_fit_invert(&fit, system);
+
+        for (s32 axis = 0; axis < 3; axis++)
+        {
+            FieldVec4B curve;
+            curve.x = lib_key_component(key_array[previous].value, axis);
+            curve.y = lib_key_component(key_array[current].value, axis);
+            curve.z = lib_key_component(key_array[next].value, axis);
+            curve = FieldVec4B(lib_fit_product(fit, curve));
+
+            if (i == 0)
+            {
+                float start = key_at(previous);
+                float end = key_at(current);
+                float delta = end - start;
+                lib_tangent_component(key_array[0].in_tangent, axis) = 0.0f;
+                lib_tangent_component(key_array[0].out_tangent, axis) = delta * lib_quadratic_slope(curve, key_at(0));
+            }
+            else if (i == state.key_count - 1)
+            {
+                float span = key_at(next) - key_at(current);
+                lib_tangent_component(key_array[state.key_count - 1].in_tangent, axis) = span * lib_quadratic_slope(curve, key_at(state.key_count - 1));
+                lib_tangent_component(key_array[state.key_count - 1].out_tangent, axis) = 0.0f;
+            }
+            else
+            {
+                float span = key_at(next) - key_at(current);
+                float tangent = span * lib_quadratic_slope(curve, key_at(i));
+                lib_tangent_component(key_array[i].in_tangent, axis) = tangent;
+                lib_tangent_component(key_array[i].out_tangent, axis) = tangent;
+            }
+        }
+    }
+}
 
 /**
  * @brief Store the single keyframe and its tangents from plain floats.
