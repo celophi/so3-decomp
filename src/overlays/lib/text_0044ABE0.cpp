@@ -1933,7 +1933,292 @@ LibClass174AC0::LibClass174AC0()
     samples = 0;
 }
 
-INCLUDE_ASM("build/overlays/lib/asm/nonmatchings/text_0044ABE0", build_packet__14LibClass174B70FPCvPv);
+extern "C" u32 D_0050C250[];
+
+/**
+ * @brief Build a waving disc: rows of rings from the inner to the outer radius, shaded between the two colours; each
+ *        ring's offsets swell with a sine wave and, when twisted, turn by the row's twist angle.
+ * @param matrix View matrix, passed to the base builder.
+ * @param context Packet building context, passed to the base builder.
+ */
+void LibClass174B70::build_packet(const void* matrix, void* context)
+{
+    LibVector4 pair;
+
+    if (!packet || !samples)
+    {
+        unk63 = 0;
+        return;
+    }
+
+    LibClass1748D0::build_packet(matrix, context);
+    u8 blend = 0;
+
+    if (alpha)
+    {
+        resident_packet_set_alpha_1(packet, alpha);
+        blend = 1;
+    }
+
+    s32 row_count = rows;
+    s32 column_count = columns;
+    u8 closed = 1;
+    float step = (unk288 - unk284) / (row_count - 1);
+    float radius = unk284;
+
+    if (step > 1.0e-6)
+    {
+        closed = 0;
+    }
+
+    float next_radius = radius + step;
+    float red = first_color & 0xFF;
+    float green = (first_color & 0xFF00) >> 8;
+    float blue = (first_color & 0xFF0000) >> 16;
+    float alpha_value = (first_color & 0xFF000000) >> 24;
+    float outer_red = second_color & 0xFF;
+    float outer_green = (second_color & 0xFF00) >> 8;
+    float outer_blue = (second_color & 0xFF0000) >> 16;
+    float outer_alpha = (second_color & 0xFF000000) >> 24;
+    float row_step = 1.0f / row_count;
+    float* table = static_cast<float*>(samples);
+    float row_step2 = 1.0f / (row_count - 1.0f);
+    float column_step = 1.0f / (column_count - 1.0f);
+
+    for (s32 row = 0; row < row_count; row++)
+    {
+        LibVector4* positions = D_00508250;
+        LibVector4* offsets = D_0050A250;
+        u32* colors = D_0050C250;
+        // TODO: twist is declared before t only for the target's register order; a guessed shape.
+        float twist;
+        float t = row + 1;
+        twist = row_step * (unk274 * t);
+        float swell = row_step * (unk278 * t);
+        u32 color = (s32)(red + row_step * (t * (outer_red - red))) |
+                    (s32)(green + row_step * (t * (outer_green - green))) << 8 |
+                    (s32)(blue + row_step * (t * (outer_blue - blue))) << 16 |
+                    (s32)(alpha_value + row_step * (t * (outer_alpha - alpha_value))) << 24;
+        float offset_radius = swell + (next_radius + (unk268 + row_step2 * (unk27c * row)) *
+                                                        lib_sine(unk270 + row_step * (6.2831855f * unk26c * t)));
+
+        if (twist == 0.0f)
+        {
+            switch (row)
+            {
+            case 0:
+                if (closed)
+                {
+                    LibVector4* fan_positions = &D_00508250[column_count - 1];
+                    LibVector4* fan_offsets = &D_0050A250[column_count - 1];
+                    u32* fan_colors = &D_0050C250[column_count - 1];
+                    *reinterpret_cast<unsigned __int128*>(fan_positions) = 0;
+                    *reinterpret_cast<unsigned __int128*>(fan_offsets) = 0;
+                    *fan_colors = first_color;
+
+                    positions = fan_positions + 1;
+                    offsets = fan_offsets + 1;
+                    colors = fan_colors + 1;
+
+                    for (s32 i = 0; i < column_count; i++)
+                    {
+                        positions->x = next_radius * table[i * 2];
+                        positions->y = next_radius * table[i * 2 + 1];
+                        positions->z = 0.0f;
+                        positions++;
+                        offsets->x = offset_radius * table[i * 2];
+                        offsets->y = offset_radius * table[i * 2 + 1];
+                        offsets->z = 0.0f;
+                        offsets++;
+                        *colors++ = color;
+                    }
+
+                    func_0044D1D0(this, column_count + 1, fan_positions, fan_offsets, fan_colors, blend, 1);
+                }
+                else
+                {
+                    for (s32 i = 0; i < column_count; i++)
+                    {
+                        positions[0].x = radius * table[i * 2];
+                        positions[0].y = radius * table[i * 2 + 1];
+                        positions[0].z = 0.0f;
+                        offsets[0].x = (offset_radius - step) * table[i * 2];
+                        offsets[0].y = (offset_radius - step) * table[i * 2 + 1];
+                        offsets[0].z = 0.0f;
+                        colors[0] = first_color;
+                        positions[1].x = next_radius * table[i * 2];
+                        positions[1].y = next_radius * table[i * 2 + 1];
+                        positions[1].z = 0.0f;
+                        offsets[1].x = offset_radius * table[i * 2];
+                        offsets[1].y = offset_radius * table[i * 2 + 1];
+                        offsets[1].z = 0.0f;
+                        colors[1] = color;
+                        positions += 2;
+                        offsets += 2;
+                        colors += 2;
+                    }
+
+                    func_0044D1D0(this, column_count * 2, D_00508250, D_0050A250, D_0050C250, blend, 0);
+                }
+
+                break;
+            case 1:
+                if (closed)
+                {
+                    for (s32 i = 0; i < column_count; i++)
+                    {
+                        copy_vector(&D_00508250[i * 2], &D_00508250[i + column_count]);
+                        copy_vector(&D_0050A250[i * 2], &D_0050A250[i + column_count]);
+                        D_0050C250[i * 2] = D_0050C250[i + column_count];
+                    }
+
+                    goto strip;
+                }
+
+            default:
+                for (s32 i = 0; i < column_count; i++)
+                {
+                    copy_vector(&D_00508250[i * 2], &D_00508250[i * 2 + 1]);
+                    copy_vector(&D_0050A250[i * 2], &D_0050A250[i * 2 + 1]);
+                    D_0050C250[i * 2] = D_0050C250[i * 2 + 1];
+                }
+
+            strip:
+                positions++;
+                colors++;
+                offsets++;
+
+                for (s32 i = 0; i < column_count; i++)
+                {
+                    positions->x = next_radius * table[i * 2];
+                    positions->y = next_radius * table[i * 2 + 1];
+                    offsets->x = offset_radius * table[i * 2];
+                    offsets->y = offset_radius * table[i * 2 + 1];
+                    *colors = color;
+                    positions += 2;
+                    offsets += 2;
+                    colors += 2;
+                }
+
+                func_0044D1D0(this, column_count * 2, D_00508250, D_0050A250, D_0050C250, blend, 0);
+                break;
+            }
+        }
+        else
+        {
+            switch (row)
+            {
+            case 0:
+                if (closed)
+                {
+                    LibVector4* fan_positions = &D_00508250[column_count - 1];
+                    LibVector4* fan_offsets = &D_0050A250[column_count - 1];
+                    u32* fan_colors = &D_0050C250[column_count - 1];
+                    *reinterpret_cast<unsigned __int128*>(fan_positions) = 0;
+                    *reinterpret_cast<unsigned __int128*>(fan_offsets) = 0;
+                    *fan_colors = first_color;
+
+                    positions = fan_positions + 1;
+                    offsets = fan_offsets + 1;
+                    colors = fan_colors + 1;
+
+                    for (s32 i = 0; i < column_count; i++)
+                    {
+                        positions->x = next_radius * table[i * 2];
+                        positions->y = next_radius * table[i * 2 + 1];
+                        positions->z = 0.0f;
+                        positions++;
+                        lib_compute_sine_cosine_pair(twist + 6.2831855f * i * column_step, &pair);
+                        offsets->x = pair.z * offset_radius;
+                        offsets->y = pair.w * offset_radius;
+                        offsets->z = 0.0f;
+                        offsets++;
+                        *colors++ = color;
+                    }
+
+                    func_0044D1D0(this, column_count + 1, fan_positions, fan_offsets, fan_colors, blend, 1);
+                }
+                else
+                {
+                    for (s32 i = 0; i < column_count; i++)
+                    {
+                        float angle = 6.2831855f * i * column_step;
+
+                        lib_compute_sine_cosine_pair(angle, &pair);
+                        positions[0].x = radius * table[i * 2];
+                        positions[0].y = radius * table[i * 2 + 1];
+                        positions[0].z = 0.0f;
+                        offsets[0].x = pair.z * (offset_radius - step);
+                        offsets[0].y = pair.w * (offset_radius - step);
+                        offsets[0].z = 0.0f;
+                        colors[0] = first_color;
+                        lib_compute_sine_cosine_pair(twist + angle, &pair);
+                        positions[1].x = next_radius * table[i * 2];
+                        positions[1].y = next_radius * table[i * 2 + 1];
+                        positions[1].z = 0.0f;
+                        positions += 2;
+                        offsets[1].x = pair.z * offset_radius;
+                        offsets[1].y = pair.w * offset_radius;
+                        offsets[1].z = 0.0f;
+                        colors[1] = color;
+                        offsets += 2;
+                        colors += 2;
+                    }
+
+                    func_0044D1D0(this, column_count * 2, D_00508250, D_0050A250, D_0050C250, blend, 0);
+                }
+
+                break;
+            case 1:
+                if (closed)
+                {
+                    for (s32 i = 0; i < column_count; i++)
+                    {
+                        copy_vector(&D_00508250[i * 2], &D_00508250[i + column_count]);
+                        copy_vector(&D_0050A250[i * 2], &D_0050A250[i + column_count]);
+                        D_0050C250[i * 2] = D_0050C250[i + column_count];
+                    }
+
+                    goto twisted_strip;
+                }
+
+            default:
+                for (s32 i = 0; i < column_count; i++)
+                {
+                    copy_vector(&D_00508250[i * 2], &D_00508250[i * 2 + 1]);
+                    copy_vector(&D_0050A250[i * 2], &D_0050A250[i * 2 + 1]);
+                    D_0050C250[i * 2] = D_0050C250[i * 2 + 1];
+                }
+
+            twisted_strip:
+                positions++;
+                colors++;
+                offsets++;
+
+                for (s32 i = 0; i < column_count; i++)
+                {
+                    positions->x = next_radius * table[i * 2];
+                    positions->y = next_radius * table[i * 2 + 1];
+                    positions += 2;
+                    lib_compute_sine_cosine_pair(twist + 6.2831855f * i * column_step, &pair);
+                    offsets->x = pair.z * offset_radius;
+                    offsets->y = pair.w * offset_radius;
+                    *colors = color;
+                    offsets += 2;
+                    colors += 2;
+                }
+
+                func_0044D1D0(this, column_count * 2, D_00508250, D_0050A250, D_0050C250, blend, 0);
+                break;
+            }
+        }
+
+        next_radius += step;
+    }
+
+    func_0044E080(this);
+    unk63 = 1;
+}
 
 /** @brief Free the sample buffer. */
 LibClass174B70::~LibClass174B70()

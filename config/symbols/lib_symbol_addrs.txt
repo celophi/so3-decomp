@@ -283,6 +283,8 @@ resident_heap_allocate = 0x00113710; // type:func absolute:True allow_duplicated
 
 resident_sound_play = 0x00112400; // type:func absolute:True allow_duplicated:True
 
+_dpfgt = 0x001143E0; // type:func absolute:True allow_duplicated:True
+
 __nw__FUii = 0x00100AC0; // type:func
 __ct__16FieldClass15BA90Fv = 0x002F9BB0; // type:func
 

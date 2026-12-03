@@ -4877,7 +4877,131 @@ void LibDrawWidget::func_00462C70(LibDrawRecord* record)
     unke4++;
 }
 
-INCLUDE_ASM("build/overlays/lib/asm/nonmatchings/text_0045AD10", func_00462FC0__13LibDrawWidgetFP13LibDrawRecord);
+/**
+ * @brief Draw an icon record: each icon from the 21-column icon sheet, spread over the record's width, over a shadow
+ *        2 pixels down and to the right; while the text is still appearing, only the share of icons it has reached.
+ * @param record Record to draw; unk10 holds the icons, one-based.
+ */
+void LibDrawWidget::func_00462FC0(LibDrawRecord* record)
+{
+    s32 count;
+
+    if (unk74 >= reinterpret_cast<u8*>(record->unk14.end))
+    {
+        count = record->glyph;
+    }
+    else
+    {
+        u32 first = reinterpret_cast<u32>(record + 1);
+        count = (float)record->glyph * ((float)(reinterpret_cast<u32>(unk74) - first) / (float)(reinterpret_cast<u32>(record->unk14.end) - first));
+    }
+
+    if (count > 0)
+    {
+        s32 glyphs = record->glyph;
+        float pad;
+        // TODO: size, top and bottom are declared before their values for the target's register order; a guessed shape.
+        float size;
+        float top;
+        float gap;
+        float span = record->right - record->left;
+        float width = (float)(glyphs * 12);
+
+        if (width < span)
+        {
+            if (glyphs == 1)
+            {
+                pad = (span - 12.0f) / 2.0f;
+                gap = 0.0f;
+            }
+            else
+            {
+                gap = (span - width) / (float)(glyphs + 1);
+
+                if (gap <= 12.0f)
+                {
+                    pad = gap;
+                }
+                else
+                {
+                    pad = (span - (width + 12.0f * (float)(glyphs - 1))) / 2.0f;
+                    gap = 12.0f;
+                }
+            }
+        }
+        else
+        {
+            pad = 0.0f;
+            gap = 0.0f;
+        }
+
+        LibContainer* owner = container;
+        FieldRuntime* runtime = g_field_runtime;
+        float alpha = (draw_alpha * lib_widget_container_alpha(owner)) / 128.0f;
+        float scale_x = runtime->screen_scale_x;
+        float world_x = owner->translation.x + unk18.unk00 - unk78;
+        float x = runtime->screen_offset_x + scale_x * (pad + (world_x + record->left));
+        float step = (12.0f + gap) * scale_x;
+        float scale_y = runtime->screen_scale_y;
+        float world_y = owner->translation.y + unk18.unk04 - unk7c;
+        top = world_y + record->top;
+        float offset_y = runtime->screen_offset_y;
+        s32 top_y = (s32)(offset_y + scale_y * (top - 12.0f));
+        s32 bottom;
+        u32 color = record->color;
+        bottom = (s32)(offset_y + scale_y * top);
+        size = 12.0f * scale_x;
+        u32 alpha_bits = (s32)alpha << 24;
+        LibCallbackTransform& transform = *owner;
+        bool no_shadow = color == 0 || !unkf9;
+        u32 shadow;
+
+        if (no_shadow)
+        {
+            shadow = 0;
+        }
+        else
+        {
+            shadow = alpha_bits | draw_color;
+        }
+
+        color |= alpha_bits;
+        s32 depth = transform.unka4;
+        s32 shadow_depth = depth + 4;
+        s32 glyph_depth = depth + 5;
+        u64* packet = reinterpret_cast<u64*>(unk68);
+        packet[0] = (s64)count | (GIF_TAG_NREG(10) | GIF_TAG_FLG_REGLIST | GIF_TAG_EOP);
+        packet[1] = 0x0000005353153531;
+        u8* icons = static_cast<u8*>(record->unk10);
+        packet += 2;
+
+        for (s32 i = 0; i < count; i++)
+        {
+            s32 icon = *icons++ - 1;
+            s32 u = (icon % 21) * 192;
+            s32 v = (icon / 21) * 192;
+            s32 left_x = (s32)x;
+            s32 right = (s32)(x + size);
+            x += step;
+            u32 uv_top = lib_glyph_uv(u + 8, v + 8);
+            u32 uv_bottom = lib_glyph_uv(u + 0xB8, v + 0xB8);
+            packet[0] = shadow;
+            packet[1] = uv_top;
+            packet[2] = lib_glyph_xyz(left_x + 32, top_y + 32, shadow_depth);
+            packet[3] = uv_bottom;
+            packet[4] = lib_glyph_xyz(right + 32, bottom + 32, shadow_depth);
+            packet[5] = color;
+            packet[6] = uv_top;
+            packet[7] = lib_glyph_xyz(left_x, top_y, glyph_depth);
+            packet[8] = uv_bottom;
+            packet[9] = lib_glyph_xyz(right, bottom, glyph_depth);
+            packet += 10;
+        }
+
+        unk68 = reinterpret_cast<u8*>(packet);
+        unke4++;
+    }
+}
 
 /**
  * @brief Start the drawing packet: reset the block counts, open the main packet with its fixed GS setup, and open
