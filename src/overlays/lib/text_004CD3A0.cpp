@@ -1024,9 +1024,92 @@ extern "C" FieldVec4A func_004CF830(const FieldVec4B& value, const LibMatrix44Va
     return result;
 }
 
-INCLUDE_ASM("build/overlays/lib/asm/nonmatchings/text_004CD3A0", func_004CF930);
+/**
+ * @brief Build a matrix from a camera's screen bounds.
+ * @param output Destination matrix.
+ * @param min Screen minimum corner.
+ * @param max Screen maximum corner.
+ * @param distance Projection distance.
+ * @param aspect Aspect factor.
+ */
+extern "C" void func_004CF930(LibMatrix44Value* output, const FieldVec4A* min, const FieldVec4A* max, float distance, float aspect)
+{
+    float far = max->z;
+    float near = min->z;
+    float two = 2.0f;
+    float centre_x;
+    float centre_y;
+    float width;
+    // TODO: limit holds min->y and then 4090 because that's the only way I've found to match the target's order.
+    float limit;
+    width = max->x;
+    centre_x = min->x;
+    width -= centre_x;
+    width /= two;
+    limit = min->y;
+    centre_y = limit + (max->y - limit) / two;
+    centre_x += width;
+    ((unsigned __int128*)output)[0] = 0;
+    ((unsigned __int128*)output)[1] = 0;
+    ((unsigned __int128*)output)[2] = 0;
+    ((unsigned __int128*)output)[3] = 0;
+    limit = 4090.0f;
+    float x = ee_abs(centre_x);
+    x = limit - (x - 2048.0f);
+    float y = ee_abs(centre_y);
+    y = 4090.0f - (y - 2048.0f);
+    output->m[0][0] = (2.0f * distance) / x;
+    output->m[1][1] = (2.0f * distance * aspect) / y;
+    output->m[2][2] = (far + near) / (far - near);
+    output->m[2][3] = (-2.0f * (far * near)) / (far - near);
+    output->m[3][2] = 1.0f;
+}
 
-INCLUDE_ASM("build/overlays/lib/asm/nonmatchings/text_004CD3A0", func_004CFA30);
+/**
+ * @brief Build a clip matrix from a camera's screen bounds and depth range.
+ * @param output Destination matrix.
+ * @param min Screen minimum corner.
+ * @param max Screen maximum corner.
+ * @param distance Projection distance.
+ * @param aspect Aspect factor.
+ * @param x_offset Horizontal projection offset.
+ * @param y_offset Vertical projection offset.
+ * @param first_depth First depth-range coefficient.
+ * @param second_depth Second depth-range coefficient.
+ */
+extern "C" void func_004CFA30(LibMatrix44Value* output, const FieldVec4A* min, const FieldVec4A* max, float distance, float aspect, float x_offset,
+                              float y_offset, float first_depth, float second_depth)
+{
+    float two = 2.0f;
+    float centre_x;
+    float centre_y;
+    float width;
+    // TODO: As in func_004CF930, limit holds min->y and then 4090 because that's the only way I've found to match.
+    float limit;
+    width = max->x;
+    centre_x = min->x;
+    width -= centre_x;
+    width /= two;
+    limit = min->y;
+    centre_y = limit + (max->y - limit) / two;
+    centre_x += width;
+    ((unsigned __int128*)output)[0] = 0;
+    ((unsigned __int128*)output)[1] = 0;
+    ((unsigned __int128*)output)[2] = 0;
+    ((unsigned __int128*)output)[3] = 0;
+    limit = 4090.0f;
+    float x = ee_abs(centre_x);
+    x = limit - (x - 2048.0f);
+    float y = ee_abs(centre_y);
+    y = 4090.0f - (y - 2048.0f);
+    output->m[0][0] = x / 2.0f;
+    output->m[1][1] = y / 2.0f;
+    output->m[2][2] = (first_depth - second_depth) / 2.0f;
+    output->m[2][3] = (first_depth + second_depth) / 2.0f;
+    output->m[0][3] = x_offset;
+    output->m[1][3] = y_offset;
+    output->m[3][3] = 1.0f;
+}
 
 /**
  * @brief Compose a projection that exchanges depth and homogeneous coordinates with an inverse transform.
