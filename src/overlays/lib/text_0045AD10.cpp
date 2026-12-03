@@ -4803,7 +4803,79 @@ void LibDrawWidget::func_004624E0(LibDrawRecord* record)
     }
 }
 
-INCLUDE_ASM("build/overlays/lib/asm/nonmatchings/text_0045AD10", func_00462C70__13LibDrawWidgetFP13LibDrawRecord);
+/**
+ * @brief Get a container's transform.
+ * @param container Container.
+ * @return The container's transform.
+ */
+static inline const LibCallbackTransform& lib_container_transform(const LibContainer* container)
+{
+    return *container;
+}
+
+/**
+ * @brief Draw a number record: a shadow sprite 2 px down and right, then the glyph, for each digit.
+ * @param record Record to draw; unk10 holds its digits, one-based.
+ */
+void LibDrawWidget::func_00462C70(LibDrawRecord* record)
+{
+    const LibVector4& position = lib_container_transform(container).translation;
+    FieldRuntime* runtime = g_field_runtime;
+    // TODO: x is declared ahead of its value for the target's register order; a guessed shape.
+    float x;
+    float left = record->left;
+    float scale_x = runtime->screen_scale_x;
+    float world_x = position.x + unk18.unk00 - unk78;
+    x = runtime->screen_offset_x + scale_x * (world_x + left);
+    float step = (record->right - left) / (9.0f * (u32)record->glyph);
+    float world_y = position.y + unk18.unk04 - unk7c;
+    float top = world_y + record->top;
+    float alpha = (draw_alpha * lib_widget_container_alpha(container)) / 128.0f;
+    u32 color = record->color;
+    float width = 12.0f * step * scale_x;
+    float advance = 9.0f * step * scale_x;
+    float scale_y = runtime->screen_scale_y;
+    float offset_y = runtime->screen_offset_y;
+    s32 top_y = (s32)(offset_y + scale_y * top);
+    s32 bottom = (s32)(offset_y + scale_y * (12.0f * record->unk14.scale + top));
+    u32 alpha_bits = (s32)alpha << 24;
+    u32 shadow = (color == 0 || !unkf9) ? 0 : alpha_bits | draw_color;
+
+    u32 count = record->glyph;
+    s32 depth = lib_container_transform(container).unka4;
+    u32 fill = color | alpha_bits;
+    s32 shadow_depth = depth + 4;
+    s32 glyph_depth = depth + 5;
+    u64* packet = reinterpret_cast<u64*>(unk68);
+    packet[0] = (u64)(count & 0xFFFF) | (GIF_TAG_NREG(10) | GIF_TAG_FLG_REGLIST | GIF_TAG_EOP);
+    packet[1] = 0x0000005353153531;
+    u8* digits = static_cast<u8*>(record->unk10);
+    packet += 2;
+
+    for (s32 i = 0; i < record->glyph; i++)
+    {
+        s32 glyph = (*digits++ - 1) * 192;
+        s32 left_x = (s32)x;
+        s32 right = (s32)(x + width);
+        u32 uv_top = lib_glyph_uv(glyph + 8, 0xF48);
+        u32 uv_bottom = lib_glyph_uv(glyph + 0xB8, 0xFF8);
+        packet[0] = shadow;
+        packet[1] = uv_top;
+        packet[2] = lib_glyph_xyz(left_x + 32, top_y + 32, shadow_depth);
+        packet[3] = uv_bottom;
+        packet[4] = lib_glyph_xyz(right + 32, bottom + 32, shadow_depth);
+        packet[5] = fill;
+        packet[6] = uv_top;
+        packet[7] = lib_glyph_xyz(left_x, top_y, glyph_depth);
+        packet[8] = uv_bottom;
+        packet[9] = lib_glyph_xyz(right, bottom, glyph_depth);
+        x += advance;
+        packet += 10;
+    }
+
+    unk68 = reinterpret_cast<u8*>(packet);
+    unke4++;
+}
 
 INCLUDE_ASM("build/overlays/lib/asm/nonmatchings/text_0045AD10", func_00462FC0__13LibDrawWidgetFP13LibDrawRecord);
 
