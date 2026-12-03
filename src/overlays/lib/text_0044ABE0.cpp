@@ -3,6 +3,7 @@
 #include "overlays/lib/env_map_vu0.h"
 #include "overlays/lib/link_vu0.h"
 #include "overlays/lib/uv_scroll_vu0.h"
+#include "overlays/lib/color_tint_vu0.h"
 #include "include_asm.h"
 #include "overlays/lib/text_0045AD10.h"
 #include "angle.h"
@@ -4275,7 +4276,64 @@ s32 LibClass174D50::func_slot14()
     return 36;
 }
 
-INCLUDE_ASM("build/overlays/lib/asm/nonmatchings/text_0044ABE0", func_slot10__14LibClass174D50FP14LibEntryOutputi);
+/** Record of a color output: vertex count, then the vertex color indices. */
+struct LibColorRecord
+{
+    s32 count;
+    u8 unk04[0xC];
+    u8 indices[1];
+};
+
+/**
+ * @brief Tint the record's vertex colors by the entry's color on VU0.
+ *
+ * Each color is widened and handed to the microprogram while the previous one is read back and packed.
+ * @param output Output whose colors change.
+ * @param index Bit index, which picks the record of color indices.
+ */
+void LibClass174D50::func_slot10(LibEntryOutput* output, s32 index)
+{
+    u32* colors;
+    LibColorRecord* record;
+    u8* indices;
+    u32 entry;
+    u32* previous;
+    u32 value;
+    unsigned __int128 tinted;
+    unsigned __int128 wide;
+    u32 result;
+    s32 count;
+    s32 i;
+    u32* slot;
+
+    colors = output->colors;
+    record = static_cast<LibColorRecord*>(output->records[index]);
+    indices = record->indices;
+    vu0_load_vf2(&color);
+    entry = indices[0];
+    value = colors[entry];
+    wide = vu0_widen_color(value);
+    vu0_start_color_tint(wide);
+    count = record->count;
+    previous = &colors[entry];
+
+    for (i = 1; i < count; i++)
+    {
+        entry = indices[i];
+        slot = &colors[entry];
+        value = *slot;
+        wide = vu0_widen_color(value);
+        tinted = vu0_read_color_tint();
+        vu0_start_color_tint(wide);
+        result = vu0_pack_color(tinted);
+        *previous = result;
+        previous = slot;
+    }
+
+    tinted = vu0_read_color_tint();
+    result = vu0_pack_color(tinted);
+    *previous = result;
+}
 
 /**
  * @brief Return the record at the cursor and move past it, when the entry is complete or has bit `index`.

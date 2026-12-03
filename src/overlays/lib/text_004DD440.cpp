@@ -3809,7 +3809,130 @@ void LibVectorCurveTrackBase::set_single_key(const void* value, const void* in_t
     on_set_single_key(static_cast<const FieldVec4A*>(value), static_cast<const FieldVec4A*>(in_tangent), static_cast<const FieldVec4A*>(out_tangent), key);
 }
 
-INCLUDE_ASM("build/overlays/lib/asm/nonmatchings/text_004DD440", func_004E7250);
+/**
+ * @brief Sample the grid's height under a world position, filling holes from neighbouring corners.
+ * @param object Grid transform.
+ * @param position World position.
+ * @return World height at the position, or the transform's height when the position is off the grid or on a hole.
+ */
+extern "C" float func_004E7250(LibClass175530* object, const LibVector4* position)
+{
+    s32 column;
+    s32 row;
+    LibVector4 local;
+    LibVector4 translation;
+    LibVector4 scales;
+
+    object->out_of_range = 0;
+
+    if (!object->matrix_ready)
+    {
+        object->update_transform_matrix();
+        object->world_to_local = func_004CF0B0(*object->get_transform_matrix());
+    }
+
+    vu0_dot_matrix_rows(&object->world_to_local, position, &local);
+    float min_x = object->grid->min_x;
+    float min_z = object->grid->min_z;
+    float max_x = object->grid->max_x;
+    float max_z = object->grid->max_z;
+
+    if (local.x < min_x || !(local.x < max_x) || local.z < min_z || !(local.z < max_z))
+    {
+        object->out_of_range = 1;
+        return 0.0f;
+    }
+
+    const float* row0 = object->transform.m[0];
+    const float* row1 = object->transform.m[1];
+    const float* row2 = object->transform.m[2];
+    translation.x = row0[3];
+    translation.y = row1[3];
+    translation.z = row2[3];
+    translation.w = 1.0f;
+    vu0_start_microprogram_7f0_rows(&object->transform);
+    vu0_wait_microprogram();
+    vu0_read_vf6(&scales);
+
+    float cell_width = object->grid->cell_width;
+    float cell_depth = object->grid->cell_depth;
+    column = (local.x - min_x) / cell_width;
+    row = (local.z - min_z) / cell_depth;
+    s32 left = min_x + (float)(column * object->grid->cell_width);
+    s32 top = min_z + (float)(row * object->grid->cell_depth);
+    float dx = local.x - left;
+    float dz = local.z - top;
+    s16* heights = object->grid->heights;
+    s16 near_left = heights[column + row * object->grid->stride];
+    s16 near_right = heights[(column + 1) + row * object->grid->stride];
+    s16 far_left = heights[column + (row + 1) * object->grid->stride];
+    s16 far_right = heights[(column + 1) + (row + 1) * object->grid->stride];
+
+    if (near_left == LIB_HEIGHT_GRID_HOLE)
+    {
+        if (near_right < LIB_HEIGHT_GRID_HOLE)
+        {
+            near_left = near_right;
+        }
+        else if (far_left < LIB_HEIGHT_GRID_HOLE)
+        {
+            near_left = far_left;
+        }
+    }
+
+    if (near_right == LIB_HEIGHT_GRID_HOLE)
+    {
+        if (near_left < LIB_HEIGHT_GRID_HOLE)
+        {
+            near_right = near_left;
+        }
+        else if (far_right < LIB_HEIGHT_GRID_HOLE)
+        {
+            near_right = far_right;
+        }
+    }
+
+    if (far_left == LIB_HEIGHT_GRID_HOLE)
+    {
+        if (near_left < LIB_HEIGHT_GRID_HOLE)
+        {
+            far_left = near_left;
+        }
+        else if (far_right < LIB_HEIGHT_GRID_HOLE)
+        {
+            far_left = far_right;
+        }
+    }
+
+    if (far_right == LIB_HEIGHT_GRID_HOLE)
+    {
+        if (near_right < LIB_HEIGHT_GRID_HOLE)
+        {
+            far_right = near_right;
+        }
+        else if (far_left < LIB_HEIGHT_GRID_HOLE)
+        {
+            far_right = far_left;
+        }
+    }
+
+    if (near_left == LIB_HEIGHT_GRID_HOLE || near_right == LIB_HEIGHT_GRID_HOLE || far_left == LIB_HEIGHT_GRID_HOLE ||
+        far_right == LIB_HEIGHT_GRID_HOLE)
+    {
+        object->out_of_range = 1;
+        return translation.y;
+    }
+
+    float near_left_height = near_left;
+    float near_right_height = near_right;
+    float far_left_height = far_left;
+    float far_right_height = far_right;
+    float height = (near_right_height * (dx * (cell_depth - dz)) +
+                    near_left_height * ((cell_width - dx) * (cell_depth - dz)) + far_left_height * (dz * (cell_width - dx)) +
+                    far_right_height * (dx * dz)) /
+                   (cell_width * cell_depth);
+    return translation.y + height * scales.y;
+}
 
 LibLightList::~LibLightList()
 {
