@@ -1862,7 +1862,198 @@ LibClass174970::LibClass174970()
     packet = 0;
 }
 
-INCLUDE_ASM("build/overlays/lib/asm/nonmatchings/text_0044ABE0", build_packet__14LibClass174AC0FPCvPv);
+extern "C" u32 D_0050C250[];
+
+/**
+ * @brief Build a waving disc: rows of rings from the inner to the outer radius, each ring turned by its own sine
+ *        wave and shaded between the inner and outer colours; a fan for the first ring when the rings don't spread.
+ * @param matrix View matrix, passed to the base builder.
+ * @param context Packet building context, passed to the base builder.
+ */
+void LibClass174AC0::build_packet(const void* matrix, void* context)
+{
+    LibVector4 pair;
+    // TODO: These are all declared up front, in this order, only for the target's float registers; a guessed shape.
+    float outer_red;
+    float angle;
+    float outer_green;
+    float row_step;
+    float row_step2;
+    float column_step;
+    float first_offset;
+    float offset;
+    float step;
+    float radius;
+    float next_radius;
+    float red;
+    float green;
+    float blue;
+
+    if (!packet || !samples)
+    {
+        unk63 = 0;
+        return;
+    }
+
+    LibClass1748D0::build_packet(matrix, context);
+    u8 blend = 0;
+
+    if (alpha)
+    {
+        resident_packet_set_alpha_1(packet, alpha);
+        blend = 1;
+    }
+
+    s32 row_count = rows;
+    s32 column_count = columns;
+    u8 closed = 1;
+    step = (unk288 - unk284) / (row_count - 1);
+    radius = unk284;
+
+    if (step > 1.0e-6)
+    {
+        closed = 0;
+    }
+
+    next_radius = step + radius;
+    red = first_color & 0xFF;
+    green = (first_color & 0xFF00) >> 8;
+    blue = (first_color & 0xFF0000) >> 16;
+    float alpha_value = (first_color & 0xFF000000) >> 24;
+    outer_red = second_color & 0xFF;
+    outer_green = (second_color & 0xFF00) >> 8;
+    float outer_blue = (second_color & 0xFF0000) >> 16;
+    float outer_alpha = (second_color & 0xFF000000) >> 24;
+    row_step = 1.0f / row_count;
+    float* table = static_cast<float*>(samples);
+    column_step = 1.0f / (column_count - 1.0f);
+    row_step2 = 1.0f / (row_count - 1.0f);
+    first_offset = unk268 * lib_sine(unk270);
+
+    for (s32 row = 0; row < row_count; row++)
+    {
+        float t = row + 1;
+        LibVector4* positions = D_00508250;
+        LibVector4* offsets = D_0050A250;
+        u32* colors = D_0050C250;
+        u32 color = (s32)(red + row_step * (t * (outer_red - red))) |
+                    (s32)(green + row_step * (t * (outer_green - green))) << 8 |
+                    (s32)(blue + row_step * (t * (outer_blue - blue))) << 16 |
+                    (s32)(alpha_value + row_step * (t * (outer_alpha - alpha_value))) << 24;
+        offset = (unk268 + row_step2 * (unk27c * row)) * lib_sine(unk270 + row_step * (6.2831855f * unk26c * t)) +
+                 row_step * (unk274 * (row + 1));
+
+        switch (row)
+        {
+        case 0:
+            if (closed)
+            {
+                LibVector4* fan_positions = &D_00508250[column_count - 1];
+                LibVector4* fan_offsets = &D_0050A250[column_count - 1];
+                u32* fan_colors = &D_0050C250[column_count - 1];
+                *reinterpret_cast<unsigned __int128*>(fan_positions) = 0;
+                *reinterpret_cast<unsigned __int128*>(fan_offsets) = 0;
+                *fan_colors = first_color;
+
+                positions = fan_positions + 1;
+                offsets = fan_offsets + 1;
+                colors = fan_colors + 1;
+
+                for (s32 i = 0; i < column_count; i++)
+                {
+                    positions->x = next_radius * table[i * 2];
+                    positions->y = next_radius * table[i * 2 + 1];
+                    positions->z = 0.0f;
+                    positions++;
+                    lib_compute_sine_cosine_pair(offset + 6.2831855f * i * column_step, &pair);
+                    offsets->x = pair.z * next_radius;
+                    offsets->y = pair.w * next_radius;
+                    offsets->z = 0.0f;
+                    offsets++;
+                    *colors++ = color;
+                }
+
+                func_0044D1D0(this, column_count + 1, fan_positions, fan_offsets, fan_colors, blend, 1);
+            }
+            else
+            {
+                for (s32 i = 0; i < column_count; i++)
+                {
+                    positions[0].x = radius * table[i * 2];
+                    positions[0].y = radius * table[i * 2 + 1];
+                    positions[0].z = 0.0f;
+                    angle = 6.2831855f * i * column_step;
+                    lib_compute_sine_cosine_pair(first_offset + angle, &pair);
+                    offsets[0].x = pair.z * radius;
+                    offsets[0].y = pair.w * radius;
+                    offsets[0].z = 0.0f;
+                    colors[0] = first_color;
+                    positions[1].x = next_radius * table[i * 2];
+                    positions[1].y = next_radius * table[i * 2 + 1];
+                    positions[1].z = 0.0f;
+                    positions += 2;
+                    lib_compute_sine_cosine_pair(offset + angle, &pair);
+                    offsets[1].x = pair.z * next_radius;
+                    offsets[1].y = pair.w * next_radius;
+                    offsets[1].z = 0.0f;
+                    colors[1] = color;
+                    offsets += 2;
+                    colors += 2;
+                }
+
+                func_0044D1D0(this, column_count * 2, D_00508250, D_0050A250, D_0050C250, blend, 0);
+            }
+
+            break;
+        case 1:
+            if (closed)
+            {
+                for (s32 i = 0; i < column_count; i++)
+                {
+                    copy_vector(&D_00508250[i * 2], &D_00508250[i + column_count]);
+                    copy_vector(&D_0050A250[i * 2], &D_0050A250[i + column_count]);
+                    D_0050C250[i * 2] = D_0050C250[i + column_count];
+                }
+
+                goto strip;
+            }
+
+        default:
+            for (s32 i = 0; i < column_count; i++)
+            {
+                copy_vector(&D_00508250[i * 2], &D_00508250[i * 2 + 1]);
+                copy_vector(&D_0050A250[i * 2], &D_0050A250[i * 2 + 1]);
+                D_0050C250[i * 2] = D_0050C250[i * 2 + 1];
+            }
+
+        strip:
+            positions++;
+            colors++;
+            offsets++;
+
+            for (s32 i = 0; i < column_count; i++)
+            {
+                positions->x = next_radius * table[i * 2];
+                positions->y = next_radius * table[i * 2 + 1];
+                positions += 2;
+                lib_compute_sine_cosine_pair(offset + 6.2831855f * i * column_step, &pair);
+                offsets->x = pair.z * next_radius;
+                offsets->y = pair.w * next_radius;
+                *colors = color;
+                offsets += 2;
+                colors += 2;
+            }
+
+            func_0044D1D0(this, column_count * 2, D_00508250, D_0050A250, D_0050C250, blend, 0);
+            break;
+        }
+
+        next_radius += step;
+    }
+
+    func_0044E080(this);
+    unk63 = 1;
+}
 
 /** @brief Free the sample buffer. */
 LibClass174AC0::~LibClass174AC0()
@@ -1932,8 +2123,6 @@ LibClass174AC0::LibClass174AC0()
     packet = 0;
     samples = 0;
 }
-
-extern "C" u32 D_0050C250[];
 
 /**
  * @brief Build a waving disc: rows of rings from the inner to the outer radius, shaded between the two colours; each
@@ -2411,7 +2600,83 @@ s32 LibClass174C20::func_slot14()
     return 35;
 }
 
-INCLUDE_ASM("build/overlays/lib/asm/nonmatchings/text_0044ABE0", func_00451E30);
+/**
+ * @brief Scale a copy of a vector.
+ * @param vector Vector to scale.
+ * @param scale Factor to multiply by.
+ * @return The scaled copy.
+ */
+static inline FieldVec4B lib_grid_scaled(const FieldVec4B& vector, const float& scale)
+{
+    FieldVec4B result = vector;
+    return result *= scale;
+}
+
+/**
+ * @brief Read a float through a reference into a local copy.
+ * @param value Value to read.
+ * @return The copy.
+ */
+static inline float lib_grid_copy(const float& value)
+{
+    float result = value;
+    return result;
+}
+
+/**
+ * @brief Interpolate a cell array bilinearly over the four cells around a point.
+ * @param cells Cell array.
+ * @param cell Top-left cell index.
+ * @param stride Cells per row.
+ * @param x Position across the cell, from 0 to 1.
+ * @param y Position down the cell, from 0 to 1.
+ * @return The interpolated value.
+ */
+static inline float lib_grid_bilinear(const float* cells, s32 cell, s32 stride, float x, float y)
+{
+    float result = (1.0f - y) * ((1.0f - x) * cells[cell]);
+    result += (1.0f - y) * (x * cells[cell + 1]);
+    result += y * ((1.0f - x) * cells[cell + stride]);
+    result += y * (x * cells[cell + stride + 1]);
+    return result;
+}
+
+/**
+ * @brief Sample the grid at a position: both depth arrays and the cell values, each interpolated bilinearly over
+ *        the four cells around it.
+ * @param entry Grid entry.
+ * @param position Position to sample.
+ * @param depth Receives the second array's value, or zero off the grid.
+ * @param value Receives the interpolated cell value; unchanged off the grid.
+ * @return The first array's value, or zero off the grid.
+ */
+extern "C" float func_00451E30(LibClass174C20* entry, const LibVector4* position, float* depth, FieldVec4B* value)
+{
+    s32 stride = entry->header->columns + 2;
+    s32 cell;
+    float x;
+    float y;
+
+    if (!func_00452390(entry, position, &cell, &x, &y))
+    {
+        *depth = 0.0f;
+        return 0.0f;
+    }
+
+    float result = lib_grid_bilinear(entry->unk40, cell, stride, x, y);
+    *depth = lib_grid_bilinear(entry->unk44, cell, stride, x, y);
+    FieldVec4B* values = reinterpret_cast<FieldVec4B*>(entry->unk4c);
+    // TODO: The reference, the second 1 - x and the late corner_x copy only give the original's float register order;
+    // I haven't found a plainer source for them.
+    const float& inverse_x = 1.0f - x;
+    FieldVec4B sum = lib_grid_scaled(lib_grid_scaled(values[cell], inverse_x), 1.0f - y);
+    sum += lib_grid_scaled(lib_grid_scaled(values[cell + 1], x), 1.0f - y);
+    sum += lib_grid_scaled(lib_grid_scaled(values[cell + stride], 1.0f - x), y);
+    const float corner_x = lib_grid_copy(x);
+    sum += lib_grid_scaled(lib_grid_scaled(values[cell + stride + 1], corner_x), y);
+    value->set(sum);
+    return result;
+}
 
 /**
  * @brief Add an amount at a position, spread bilinearly over the four cells around it.

@@ -861,7 +861,206 @@ extern "C" void func_004DE500(LibCameraContext* display)
     FlushCache(0);
 }
 
-INCLUDE_ASM("build/overlays/lib/asm/nonmatchings/text_004DD440", func_004DEA70);
+/**
+ * @brief Pack a sprite corner for the XYZ2 register.
+ * @param x Horizontal position, in 1/16 pixels.
+ * @param y Vertical position, in 1/16 pixels.
+ * @param z Depth.
+ * @return Register value.
+ */
+static inline u64 lib_copy_rect_xyz(s32 x, s32 y, u32 z)
+{
+    return (s64)x | (s64)y << 16 | (u64)z << 32;
+}
+
+/** Packet head of func_004DEA70: context 2's texture, blend and depth setup. */
+struct LibCopyRectHead
+{
+    GsGifTag setup_tag;
+    GsRegisterValue frame_alpha;
+    GsRegisterValue texture1;
+    GsRegisterValue clamp;
+    GsRegisterValue alpha;
+    GsRegisterValue depth_buffer;
+    GsRegisterValue test;
+};
+
+/**
+ * @brief Build a packet that draws a rectangle of one of the display's buffers back into it as 32-pixel textured
+ * sprite strips, scaled from the buffer size to the draw size, optionally offset and alpha blended.
+ * @param display Display.
+ * @param packet Packet to fill.
+ * @param field Interlaced field the packet draws.
+ * @param frame_base Frame buffer page.
+ * @param pixel_format Frame buffer pixel format.
+ * @param width Width drawn.
+ * @param height Height drawn.
+ * @param base_width Width of the buffer drawn from.
+ * @param base_height Height of the buffer drawn from.
+ * @param depth_mask Depth the sprites are drawn at.
+ * @param blend Nonzero to blend with the texture's alpha.
+ * @param alpha Blend alpha, 0x80 for one.
+ * @param unk12 Horizontal offset in 1/16 pixels.
+ * @param unk13 Vertical offset in 1/16 pixels, halved.
+ * @param unk14 Alpha test reference, or zero for no alpha test.
+ * @param unk15 Nonzero to end the packet with an EOP tag.
+ * @param x Rectangle left edge.
+ * @param y Rectangle top edge.
+ * @param rect_width Rectangle width, or -1 for the draw width.
+ * @param rect_height Rectangle height, or -1 for the draw height.
+ * @return Packet size in quadwords.
+ */
+extern "C" u32 func_004DEA70(LibCameraContext* display, u8* packet, u8 field, u32 frame_base, s16 pixel_format, s16 width,
+                             s16 height, s16 base_width, s16 base_height, u32 depth_mask, u8 blend, s32 alpha, s32 unk12,
+                             s32 unk13, s32 unk14, u8 unk15, s32 x, s32 y, s32 rect_width, s32 rect_height)
+{
+    u64* cursor = reinterpret_cast<u64*>(packet);
+
+    if (rect_width == -1)
+    {
+        rect_width = width;
+    }
+
+    if (rect_height == -1)
+    {
+        rect_height = height;
+    }
+
+    s32 strips = (rect_width + 31) / 32;
+    float strip_width = 512.0f * base_width / width;
+    u32 texture_base = frame_base * GS_VRAM_PAGE_BYTES / 256;
+    s32 scaled_height = rect_height * (base_height * 16) / height;
+    s32 scaled_x = base_width * (x * 16) / width;
+    s32 scaled_y = base_height * (y * 16) / height;
+    s32 format = pixel_format;
+    LibCopyRectHead* head = reinterpret_cast<LibCopyRectHead*>(packet);
+    head->setup_tag.tag = GIF_TAG_NREG(1) | 10;
+    head->setup_tag.registers = 0;
+    head->setup_tag.fields.register0 = GIF_REGISTER_AD;
+    head->frame_alpha.data = 0;
+    head->frame_alpha.address = GS_REGISTER_FBA_2;
+    head->texture1.data = display->display_area.unk17 ? (u64)0x61 : (u64)1;
+    head->texture1.address = GS_REGISTER_TEX1_2;
+    head->clamp.data = 5;
+    head->clamp.address = GS_REGISTER_CLAMP_2;
+    head->alpha.data = GS_ALPHA_NORMAL;
+    head->alpha.address = GS_REGISTER_ALPHA_2;
+    head->depth_buffer.data = *reinterpret_cast<const u32*>(&display->buffers[0].environment.context1.depth_buffer) | ((u64)1 << 32);
+    head->depth_buffer.address = GS_REGISTER_ZBUF_2;
+
+    if (unk14 != 0)
+    {
+        head->test.data = (s32)(unk14 << 4 | 0x5000B);
+        head->test.address = GS_REGISTER_TEST_2;
+        cursor += sizeof(LibCopyRectHead) / sizeof(u64);
+    }
+    else
+    {
+        head->test.data = 0x50000;
+        head->test.address = GS_REGISTER_TEST_2;
+        cursor += sizeof(LibCopyRectHead) / sizeof(u64);
+    }
+
+    *cursor++ = (s32)((blend ? 0x40 : 0) | 0x316);
+    *cursor++ = GS_REGISTER_PRIM;
+
+    if (blend && unk14 == 0)
+    {
+        *cursor++ = (s32)(format << 20 | (texture_base | (width / 64) << 14) | 10 << 26) | GS_TEX0_TH(10);
+    }
+    else
+    {
+        *cursor++ = (s32)(format << 20 | (texture_base | (width / 64) << 14) | 10 << 26) | GS_TEX0_TH(10) | GS_TEX0_TCC;
+    }
+
+    *cursor++ = GS_REGISTER_TEX0_2;
+    *cursor++ = (u64)0x80 << 32 | 0x8080;
+    *cursor++ = GS_REGISTER_TEXA;
+    *cursor++ = (u32)(alpha << 24 | 0x808080);
+    *cursor++ = GS_REGISTER_RGBAQ;
+    s32 field_offset = field * 8 * height / base_height;
+    s32 left = GS_COORDINATE_CENTRE - (base_width >> 1);
+    float position = (left << 4) + unk12;
+    s32 top = GS_COORDINATE_CENTRE - (base_height >> 1);
+    top = (top << 4) + unk13 / 2;
+    GsGifTag* tag = reinterpret_cast<GsGifTag*>(cursor);
+    tag->tag = strips | GIF_TAG_NREG(4) | GIF_TAG_FLG_REGLIST;
+    tag->registers = 0;
+    tag->fields.register0 = GIF_REGISTER_UV;
+    tag->fields.register1 = GIF_REGISTER_XYZ2;
+    tag->fields.register2 = GIF_REGISTER_UV;
+    tag->fields.register3 = GIF_REGISTER_XYZ2;
+    cursor += 2;
+
+    if (unk12 != 0 || unk13 != 0)
+    {
+        for (s32 i = 0; i < strips; i++)
+        {
+            s32 offset = i * 32;
+            s32 u = x + i * 32;
+
+            if (rect_width < (i + 1) * 32)
+            {
+                s32 w = rect_width - offset;
+                *cursor++ = (s32)(((field_offset + y * 16) << 16) | u * 16);
+                *cursor++ = lib_copy_rect_xyz(position + scaled_x, top + scaled_y, depth_mask);
+                *cursor++ = (s32)(((x + (w + offset)) * 16 - 8) | ((field_offset + height * 16 - 8 + y * 16) << 16));
+                *cursor++ = lib_copy_rect_xyz(16.0f * w * base_width / width + (position + scaled_x), scaled_height + (top + scaled_y), depth_mask);
+            }
+            else
+            {
+                *cursor++ = (s32)(((field_offset + y * 16) << 16) | u * 16);
+                *cursor++ = lib_copy_rect_xyz(position + scaled_x, top + scaled_y, depth_mask);
+                *cursor++ = (s32)(((x + (i + 1) * 32) * 16 - 8) | ((field_offset + height * 16 - 8 + y * 16) << 16));
+                *cursor++ = lib_copy_rect_xyz(strip_width + (position + scaled_x), scaled_height + (top + scaled_y), depth_mask);
+            }
+
+            position += strip_width;
+        }
+    }
+    else
+    {
+        for (s32 i = 0; i < strips; i++)
+        {
+            s32 offset = i * 32;
+            s32 u = x + i * 32;
+
+            if (rect_width < (i + 1) * 32)
+            {
+                s32 w = rect_width - offset;
+                *cursor++ = (s32)(((field_offset + y * 16) << 16) | u * 16);
+                *cursor++ = lib_copy_rect_xyz(position + scaled_x, top + scaled_y, depth_mask);
+                *cursor++ = (s32)((x + (w + offset)) * 16 | ((field_offset + (y + rect_height) * 16) << 16));
+                *cursor++ = lib_copy_rect_xyz(16.0f * w * base_width / width + (position + scaled_x), scaled_y + (top + scaled_height), depth_mask);
+            }
+            else
+            {
+                *cursor++ = (s32)(((field_offset + y * 16) << 16) | u * 16);
+                *cursor++ = lib_copy_rect_xyz(position + scaled_x, top + scaled_y, depth_mask);
+                *cursor++ = (s32)((x + (i + 1) * 32) * 16 | ((field_offset + (y + rect_height) * 16) << 16));
+                *cursor++ = lib_copy_rect_xyz(scaled_x + (position + strip_width), scaled_y + (top + scaled_height), depth_mask);
+            }
+
+            position += strip_width;
+        }
+    }
+
+    tag = reinterpret_cast<GsGifTag*>(cursor);
+    tag->tag = GIF_TAG_NREG(1) | 1;
+    tag->registers = 0;
+    tag->fields.register0 = GIF_REGISTER_AD;
+    cursor += 2;
+    *cursor++ = 0x5000B;
+    *cursor++ = GS_REGISTER_TEST_2;
+
+    if (unk15)
+    {
+        *cursor++ = GIF_TAG_EOP;
+        *cursor++ = 0;
+    }
+
+    return (u32)((u8*)cursor - packet) >> 4;
+}
 
 /**
  * @brief Build a packet that writes an alpha value into the frame buffer wherever the depth test against a depth

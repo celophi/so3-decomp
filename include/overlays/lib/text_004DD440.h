@@ -479,7 +479,8 @@ extern "C" void func_004DE500(LibCameraContext* display);
 extern "C" void func_004E22B0(class LibCamera* camera, s32 step, LibMatrix44Value* projection, LibMatrix44Value* clip);
 
 /**
- * @brief Build a packet that draws a rectangle into one of the display's buffers.
+ * @brief Build a packet that draws a rectangle of one of the display's buffers back into it as 32-pixel textured
+ * sprite strips, scaled from the buffer size to the draw size, optionally offset and alpha blended.
  * @param display Display.
  * @param packet Packet to fill.
  * @param field Interlaced field the packet draws.
@@ -489,18 +490,18 @@ extern "C" void func_004E22B0(class LibCamera* camera, s32 step, LibMatrix44Valu
  * @param height Height drawn.
  * @param base_width Width of the buffer drawn from.
  * @param base_height Height of the buffer drawn from.
- * @param depth_mask Mask for the depth buffer's pixel format.
- * @param blend Blend the packet with the alpha.
+ * @param depth_mask Depth the sprites are drawn at.
+ * @param blend Nonzero to blend with the texture's alpha.
  * @param alpha Blend alpha, 0x80 for one.
- * @param unk12 Unknown.
- * @param unk13 Unknown.
- * @param unk14 Unknown.
- * @param unk15 Unknown.
+ * @param unk12 Horizontal offset in 1/16 pixels.
+ * @param unk13 Vertical offset in 1/16 pixels, halved.
+ * @param unk14 Alpha test reference, or zero for no alpha test.
+ * @param unk15 Nonzero to end the packet with an EOP tag.
  * @param x Rectangle left edge.
  * @param y Rectangle top edge.
- * @param rect_width Rectangle width.
- * @param rect_height Rectangle height.
- * @return Packet size.
+ * @param rect_width Rectangle width, or -1 for the draw width.
+ * @param rect_height Rectangle height, or -1 for the draw height.
+ * @return Packet size in quadwords.
  */
 extern "C" u32 func_004DEA70(LibCameraContext* display, u8* packet, u8 field, u32 frame_base, s16 pixel_format, s16 width,
                              s16 height, s16 base_width, s16 base_height, u32 depth_mask, u8 blend, s32 alpha,

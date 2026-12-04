@@ -1627,7 +1627,146 @@ LibSpritePacket::LibSpritePacket()
     FlushCache(0);
 }
 
-INCLUDE_ASM("build/overlays/lib/asm/nonmatchings/text_004CD3A0", func_004D0B10);
+/**
+ * @brief Give a layer its colour and depth blocks in the texture cache and point the layer's draw environment and
+ *        clear sprites at them.
+ * @param renderer Renderer.
+ * @param layer Layer number, from 1.
+ * @return 1 when both blocks were found, 0 when the cache had no room.
+ */
+extern "C" s32 func_004D0B10(LibRenderer* renderer, u32 layer)
+{
+    s32 size = renderer->layers[layer - 1].size;
+    s32 bits;
+
+    for (bits = 0; (size >> bits) != 0; bits++)
+    {
+    }
+
+    LibTextureRequest request;
+    request.size = size * size * 2;
+    request.width_log2 = bits - 1;
+    request.height_log2 = bits - 1;
+    request.width = size;
+    request.height = size;
+    request.psm = 2;
+    g_texture_cache->stamp = 2;
+    u8 released = 0;
+    u32 address = g_texture_cache->find_texture(&request, LIB_TEXTURE_TAG_MLPS, layer, 0x40, 0, 1, 0);
+
+    if (address == 1)
+    {
+        released = 1;
+        g_texture_cache->release_unstamped();
+        address = g_texture_cache->find_texture(&request, LIB_TEXTURE_TAG_MLPS, layer, 0x40, 0, 1, 0);
+
+        if (address < 2)
+        {
+            return 0;
+        }
+    }
+
+    u32 depth_id = layer + 0x100;
+    u32 depth = g_texture_cache->find_texture(&request, LIB_TEXTURE_TAG_MLPS, depth_id, 0x41, 0, 1, 0);
+
+    if (depth == 1)
+    {
+        if (released)
+        {
+            return 0;
+        }
+
+        g_texture_cache->expire_texture(depth_id);
+        g_texture_cache->release_unstamped();
+        address = g_texture_cache->find_texture(&request, LIB_TEXTURE_TAG_MLPS, layer, 0x40, 0, 1, 0);
+
+        if (address < 2)
+        {
+            return 0;
+        }
+
+        depth = g_texture_cache->find_texture(&request, LIB_TEXTURE_TAG_MLPS, depth_id, 0x41, 0, 1, 0);
+
+        if (depth < 2)
+        {
+            return 0;
+        }
+    }
+
+    g_texture_cache->stamp = 0;
+    LibDrawEnvPacket* environment =
+        reinterpret_cast<LibDrawEnvPacket*>(reinterpret_cast<u32>(&renderer->draw_envs[0][layer - 1]) | EE_UNCACHED_ACCELERATED);
+    environment->frame.data = (u32)((address >> 11) | ((size / 64) << 16) | 0x2000000);
+    s32 half = size >> 1;
+    environment->zbuf.data = (u32)((depth >> 11) | 0x32000000);
+    environment->xyoffset.data = ((2048 - half) << 4) | ((u64)(2048 - (s64)half) << 36);
+    environment->scissor.data = ((size - 1) << 16) | ((u64)((s64)size - 1) << 48);
+    LibSpritePacket* sprites =
+        reinterpret_cast<LibSpritePacket*>(reinterpret_cast<u32>(&renderer->sprite_packets[layer - 1]) | UNCACHED_SEGMENT);
+    sprites->scissor.data = (s64)(((size - 2) << 16) | 1) | ((u64)1 << 32) | ((u64)((s64)size - 2) << 48);
+    sprites->rgbaq.data = 0;
+    s32 bottom = (half + 2048) << 4;
+    s32 x = 2048 - half;
+    s32 top = x << 4;
+    s32 i = 0;
+    s32 quarter = size / 4;
+    s32 x_coordinate = x << 4;
+    GsRegisterValue* first;
+    GsRegisterValue* second;
+    // TODO: The empty strips loop, the const width copy and the guarded divisions only make the compiler
+    // recompute size / 4 inside the loop as the original does; I haven't found a plainer source for them.
+    s32 strips;
+
+    for (strips = 0; strips < 4; strips++)
+    {
+    }
+
+    s32 step = quarter << 4;
+    const s32 width = size;
+
+    for (; i < 4; i++)
+    {
+        switch (i)
+        {
+        case 0:
+            first = &sprites->xyz[0];
+            second = &sprites->xyz[1];
+            break;
+        case 1:
+            first = &sprites->xyz[2];
+            second = &sprites->xyz[3];
+            break;
+        case 2:
+            first = &sprites->xyz[4];
+            second = &sprites->xyz[5];
+            break;
+        default:
+            first = &sprites->xyz[6];
+            second = &sprites->xyz[7];
+            break;
+        }
+
+        first->data = (s64)x_coordinate | ((s64)top << 16);
+        s32 right = (x + (strips != 0 ? width / strips : 0)) << 4;
+        second->data = (s64)right | ((s64)bottom << 16);
+        x_coordinate += step;
+        x += strips != 0 ? width / strips : 0;
+    }
+
+    sprites->restore_test.data = func_004DBCA0(renderer->display, 4);
+    LibCamera* camera = static_cast<LibCamera*>(renderer->layers[layer - 1].display_manager->current_display);
+
+    if (camera != 0)
+    {
+        u32 zbuf = *reinterpret_cast<u32*>(&environment->zbuf.data);
+        LibCameraPacket5C0* packet =
+            reinterpret_cast<LibCameraPacket5C0*>(reinterpret_cast<u32>(&camera->unk5c0) | EE_UNCACHED_ACCELERATED);
+        packet->unk120 = zbuf;
+        packet->unk130 = zbuf;
+    }
+
+    return 1;
+}
 
 /**
  * @brief Bring the renderer in line with the active layer mask: (re)allocate or free the per-layer buffers when the
