@@ -28,6 +28,7 @@
 #include "overlays/1067-00/field_list.h"
 #include "overlays/1067-00/text_0022DC70.h"
 #include "main/main.h"
+#include "main/resident_data.h"
 
 /** Partial object linked into a circular list, with flag and state words. */
 typedef struct FieldFlaggedListObject
@@ -207,6 +208,11 @@ public:
 
     FieldClass14FE30();
 
+    // TODO: guessed. An inline first virtual makes every unit that needs the
+    // vtable emit it, and the game keeps text_001DED80's thunk copies.
+    /** @brief Detach the FieldListObject base and queue it on the resident object queue. */
+    virtual void func_001DD7B0();
+
     /** @brief Detach the member at offset 0xA0, then destroy the object. */
     virtual ~FieldClass14FE30();
 
@@ -218,9 +224,6 @@ public:
     {
         func_004DB570(object);
     }
-
-    /** @brief Detach the FieldListObject base and queue it on the resident object queue. */
-    virtual void func_001DD7B0();
 
     /**
      * @brief Call func_00227130 for each listed object whose flag bit 1 is set.
@@ -260,6 +263,14 @@ public:
     u64 unk98;
     LibTransform unkA0;
 };
+
+/** @brief Detach the FieldListObject base and queue it on the resident object queue. */
+inline void FieldClass14FE30::func_001DD7B0()
+{
+    FieldListObject& base = *this;
+    lib_object_detach_owner(&base);
+    resident_enqueue_object(g_resident_release_queues, static_cast<FieldListObject*>(this));
+}
 
 /**
  * @brief Shared lifecycle for resource loaders registered with the field context.

@@ -86,13 +86,6 @@ void FieldListObject::func_001DD410()
 {
 }
 
-void FieldClass14FE30::func_001DD7B0()
-{
-    FieldListObject& base = *this;
-    lib_object_detach_owner(&base);
-    resident_enqueue_object(g_resident_release_queues, static_cast<FieldListObject*>(this));
-}
-
 /**
  * @brief Report this object's default list kind.
  * @return Always 4.

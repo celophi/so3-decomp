@@ -1,4 +1,5 @@
 #include "include_asm.h"
+#include "clamp.h"
 #include "main/resident_data.h"
 #include "sdk/main/libkernl_00121940.h"
 #include "sdk/main/libc_guess_00137290.h"
@@ -161,8 +162,11 @@ void FieldClass150090::func_001DF220()
 {
 }
 
-// Virtual call; needs recovered classes.
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_001DED80", func_001DF230__16FieldClass150090Fv);
+/** @brief Delete the object through its virtual destructor. */
+void FieldClass150090::func_001DF230()
+{
+    delete this;
+}
 
 
 s32 func_001DF2B0(const void* object)
@@ -1167,7 +1171,68 @@ float func_001E1230(FieldEntryArrayObject* object, float key)
     return key;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_001DED80", func_001E1310);
+/**
+ * @brief Find the segment containing a key, or select endpoint extrapolation.
+ * @param object Keyframe track.
+ * @param key Sort value.
+ * @param lower Receives the lower entry index.
+ * @param upper Receives the upper entry index.
+ * @return Nonzero when the key requires endpoint extrapolation.
+ */
+u8 func_001E1310(FieldEntryArrayObject* object, float key, s32* lower, s32* upper)
+{
+    s32 index;
+    s32 count;
+    s32 next;
+
+    if (object->unk2b_0)
+    {
+        if (object->unk2a_0_3 == 4 && object->unk18 < 0)
+        {
+            *lower = 0;
+            *upper = 1;
+            object->unk24 = 0;
+            return 1;
+        }
+
+        if (object->unk2a_4_7 == 4 && object->unk18 > 0)
+        {
+            *lower = object->unk20 - 2;
+            *upper = object->unk20 - 1;
+            object->unk24 = object->unk20 - 2;
+            return 1;
+        }
+    }
+
+    index = object->unk24;
+    count = object->unk20;
+
+    while (index > 0 && key < object->unk04[index].unk00)
+    {
+        index--;
+    }
+
+    index = clamp_low(index, 0);
+
+    while ((next = index + 1) < count && !(key < object->unk04[next].unk00))
+    {
+        index++;
+    }
+
+    if (index >= count - 1)
+    {
+        *lower = count - 2;
+        *upper = count - 1;
+    }
+    else
+    {
+        *lower = index;
+        *upper = index + 1;
+    }
+
+    object->unk24 = index;
+    return 0;
+}
 
 s32 FieldClass150090::func_001E1470(const float* x, const float* y, const float* z, float key)
 {
@@ -1188,19 +1253,3 @@ void FieldClass150090::func_001E1500(const float* x, const float* y, const float
 {
     func_001DFD30(x, y, z, key);
 }
-
-
-/** @brief Forward the node update from the field-list secondary base. */
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_001DED80", func_001E1540);
-
-// Compiler-generated this-adjustment thunk; needs recovered classes.
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_001DED80", func_001E1550);
-
-/** @brief Forward the default-kind query from the field-node subobject. */
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_001DED80", func_001E1560);
-
-// Compiler-generated this-adjustment thunk; needs recovered classes.
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_001DED80", func_001E1570);
-
-// Compiler-generated this-adjustment thunk; needs recovered classes.
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_001DED80", func_001E1580);
