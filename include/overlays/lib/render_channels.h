@@ -11,17 +11,6 @@
 #include "main/system.h"
 #include "main/utility.h"
 #include "sdk/main/libdma_0012B2C8.h"
-#include "include_asm.h"
-#include "main/resident_data.h"
-#include "clamp.h"
-#include "vu0.h"
-#include "sdk/main/libkernl_00121940.h"
-#include "sdk/main/libc_guess_00137290.h"
-#include "main/object_list.h"
-#include "sdk/main/libc_guess_0013A4C0.h"
-#include "main/heap.h"
-#include "main/stream_thread.h"
-#include "sdk/main/libm_guess_0013F3E0.h"
 #include "overlays/lib/model.h"
 #include "overlays/lib/render_channel.h"
 
@@ -82,6 +71,15 @@ extern "C" {
  * @param y Top line in screen pixels.
  */
 void func_4D76C0(void* object, u16 x, u16 y);
+
+/**
+ * @brief Compare two strings for equality up to a signed character limit.
+ * @param first First string.
+ * @param second Second string.
+ * @param count Maximum characters to compare; nonpositive limits compare none.
+ * @return Zero when the compared characters match, otherwise one.
+ */
+s32 lib_compare_bounded_strings(const char* first, const char* second, s32 count);
 
 /**
  * @brief Upload an image to a VRAM slot.

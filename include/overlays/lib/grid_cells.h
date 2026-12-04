@@ -3,11 +3,6 @@
 
 #include "types.h"
 #include "vu0.h"
-#include "include_asm.h"
-#include "sdk/main/libc_guess_0013A4C0.h"
-#include "clamp.h"
-#include "ee.h"
-#include "main/resident_data.h"
 #include "overlays/lib/grid_bitset.h"
 #include "overlays/lib/grid_emitter.h"
 

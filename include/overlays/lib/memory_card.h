@@ -36,120 +36,6 @@ enum LibCardSlotMask
     LIB_CARD_SLOT_2 = 0x2
 };
 
-extern "C" {
-    /**
-     * @brief Read the result of a slot's last operation.
-     * @param card Memory card object.
-     * @param slot Slot index.
-     * @param result Receives the result when one is ready; cleared first. May be null.
-     * @return 1 with a result, 0 while the slot is busy or its status has no result, -1 when the card library isn't
-     *         set up or the slot doesn't exist.
-     */
-    s32 lib_memory_card_get_result(LibMemoryCard* card, s32 slot, s32* result);
-
-    /**
-     * @brief Start looking for a file on the card in a slot.
-     * @param card Memory card object.
-     * @param slot Slot index.
-     * @param name File to look for.
-     * @param unk7C Stored in the slot at 0x7C.
-     * @param unk78 Stored in the slot at 0x78.
-     * @param buffer Buffer the probe reads into; it is aligned to 64 bytes first.
-     * @return 0 once started, -1 when the slot can't start an operation.
-     */
-    s32 lib_memory_card_probe_file(LibMemoryCard* card, u32 slot, const char* name, s32 unk7C, s32 unk78, u8* buffer);
-
-    /**
-     * @brief Start a file transfer on the card in a slot.
-     * @param card Memory card object.
-     * @param slot Slot index.
-     * @param request Files to transfer; the slot keeps the pointer until it finishes.
-     * @return 0 once started, -1 when the slot can't start an operation.
-     */
-    s32 lib_memory_card_start_transfer(LibMemoryCard* card, u32 slot, LibCardFileRequest* request);
-
-    /**
-     * @brief Open a slot that isn't running anything: clear its record and mark it open.
-     * @param card Memory card object.
-     * @param slot Slot index.
-     * @param enabled Low bit goes to bit 4 of the slot's config.
-     * @param flags Low two bits go to bits 0-1 of the slot's config.
-     */
-    void lib_memory_card_open_slot(LibMemoryCard* card, s32 slot, u32 enabled, u32 flags);
-
-    /**
-     * @brief Set up the card library and the slot records, then add the card to an update list.
-     * @param card Memory card object.
-     * @param list List to add the card to, or null.
-     * @return 1 once set up, 0 when it already was or the card library failed to start.
-     */
-    s32 lib_memory_card_init(LibMemoryCard* card, LibUpdateList* list);
-
-    /**
-     * @brief Set unk54 and every unk2c entry to -1.
-     * @param card Memory card object.
-     */
-    void func_00431730(LibMemoryCard* card);
-
-    /**
-     * @brief Read an unk2c entry.
-     * @param card Memory card object.
-     * @param index Entry index; the check lets 10 through, which reads unk54.
-     * @return The entry, or -1 when the index is out of range.
-     */
-    s32 func_00431770(LibMemoryCard* card, s32 index);
-
-    /**
-     * @brief Store a value from 0 to 10 in unk54.
-     * @param card Memory card object.
-     * @param value Value to store.
-     * @return 1 once stored, 0 when the value is out of range.
-     */
-    s32 func_004317B0(LibMemoryCard* card, s32 value);
-
-    /**
-     * @brief Start operation 0xC0 on the card in a slot for a named file.
-     * @param card Memory card object.
-     * @param slot Slot index.
-     * @param name File name, copied into the slot.
-     * @param unk78 Stored in the slot at 0x78.
-     * @param buffer Stored as the slot's buffer, without aligning it.
-     * @return 0 once started, -1 when the slot can't start an operation.
-     */
-    s32 func_004323E0(LibMemoryCard* card, u32 slot, const char* name, s32 unk78, u8* buffer);
-
-    /**
-     * @brief Start operation 0x40 on the card in a slot for a file request.
-     * @param card Memory card object.
-     * @param slot Slot index.
-     * @param request Files to work on; the slot keeps the pointer until it finishes.
-     * @return 0 once started, -1 when the slot can't start an operation.
-     */
-    s32 func_004324D0(LibMemoryCard* card, u32 slot, LibCardFileRequest* request);
-
-    /**
-     * @brief Start operation 0x20 on the card in a slot.
-     * @param card Memory card object.
-     * @param slot Slot index.
-     * @return 0 once started, -1 when the slot can't start an operation.
-     */
-    s32 func_004325A0(LibMemoryCard* card, u32 slot);
-}
-
-#ifdef __cplusplus
-extern "C" {
-#endif
-
-/**
- * @brief Set the card's word at 0x24.
- * @param card Memory card.
- * @param value New value.
- */
-void func_00432710(LibMemoryCard* card, u32 value);
-#ifdef __cplusplus
-}
-#endif
-
 /** Partial 0x100-byte record the memory card object keeps per slot. */
 struct LibMemoryCardSlot
 {
@@ -193,6 +79,103 @@ class LibMemoryCard : public LibListObject
          * @return Always four.
          */
         virtual s32 func_slot1C();
+
+        /**
+         * @brief Read the result of a slot's last operation.
+         * @param slot Slot index.
+         * @param result Receives the result when one is ready; cleared first. May be null.
+         * @return 1 with a result, 0 while the slot is busy or its status has no result, -1 when the card library isn't
+         *         set up or the slot doesn't exist.
+         */
+        s32 get_result(s32 slot, s32* result);
+
+        /**
+         * @brief Start looking for a file on the card in a slot.
+         * @param slot Slot index.
+         * @param name File to look for.
+         * @param unk7C Stored in the slot at 0x7C.
+         * @param unk78 Stored in the slot at 0x78.
+         * @param buffer Buffer the probe reads into; it is aligned to 64 bytes first.
+         * @return 0 once started, -1 when the slot can't start an operation.
+         */
+        s32 probe_file(u32 slot, const char* name, s32 unk7C, s32 unk78, u8* buffer);
+
+        /**
+         * @brief Start a file transfer on the card in a slot.
+         * @param slot Slot index.
+         * @param request Files to transfer; the slot keeps the pointer until it finishes.
+         * @return 0 once started, -1 when the slot can't start an operation.
+         */
+        s32 start_transfer(u32 slot, LibCardFileRequest* request);
+
+        /**
+         * @brief Open a slot that isn't running anything: clear its record and mark it open.
+         * @param slot Slot index.
+         * @param enabled Low bit goes to bit 4 of the slot's config.
+         * @param flags Low two bits go to bits 0-1 of the slot's config.
+         */
+        void open_slot(s32 slot, u32 enabled, u32 flags);
+
+        /**
+         * @brief Set up the card library and the slot records, then add the card to an update list.
+         * @param list List to add the card to, or null.
+         * @return 1 once set up, 0 when it already was or the card library failed to start.
+         */
+        s32 init(LibUpdateList* list);
+
+        /** @brief Set unk54 and every unk2c entry to -1. */
+        void func_00431730();
+
+        /**
+         * @brief Read an unk2c entry.
+         * @param index Entry index; the check lets 10 through, which reads unk54.
+         * @return The entry, or -1 when the index is out of range.
+         */
+        s32 func_00431770(s32 index);
+
+        /**
+         * @brief Store a value from 0 to 10 in unk54.
+         * @param value Value to store.
+         * @return 1 once stored, 0 when the value is out of range.
+         */
+        s32 func_004317B0(s32 value);
+
+        /**
+         * @brief Advance a slot's card check: start reading the card info, wait for it, or wait for the running command.
+         * @param record Slot record to advance.
+         */
+        void func_00432090(LibMemoryCardSlot* record);
+
+        /**
+         * @brief Start operation 0xC0 on the card in a slot for a named file.
+         * @param slot Slot index.
+         * @param name File name, copied into the slot.
+         * @param unk78 Stored in the slot at 0x78.
+         * @param buffer Stored as the slot's buffer, without aligning it.
+         * @return 0 once started, -1 when the slot can't start an operation.
+         */
+        s32 func_004323E0(u32 slot, const char* name, s32 unk78, u8* buffer);
+
+        /**
+         * @brief Start operation 0x40 on the card in a slot for a file request.
+         * @param slot Slot index.
+         * @param request Files to work on; the slot keeps the pointer until it finishes.
+         * @return 0 once started, -1 when the slot can't start an operation.
+         */
+        s32 func_004324D0(u32 slot, LibCardFileRequest* request);
+
+        /**
+         * @brief Start operation 0x20 on the card in a slot.
+         * @param slot Slot index.
+         * @return 0 once started, -1 when the slot can't start an operation.
+         */
+        s32 func_004325A0(u32 slot);
+
+        /**
+         * @brief Set the card's word at 0x24.
+         * @param value New value.
+         */
+        void func_00432710(u32 value);
 
         LibMemoryCardSlot* slots;
         u8* slot_storage;

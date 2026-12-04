@@ -14,24 +14,6 @@
 #include "main/system.h"
 #include "main/utility.h"
 #include "sdk/main/libdma_0012B2C8.h"
-#include "include_asm.h"
-#include "vu0.h"
-#include "main/resident_data.h"
-#include "sdk/main/libkernl_00121940.h"
-#include "sdk/main/libc_guess_0013A4C0.h"
-#include "sdk/main/libm_guess_0013F3E0.h"
-#include "main/sound.h"
-#include "main/sound_stream.h"
-#include "main/stream_thread.h"
-#include "sdk/main/libc_guess_00137290.h"
-#include "sdk/main/libc_guess_0013C948.h"
-#include "sdk/main/libc_0013C6D0.h"
-#include "sdk/main/libc_0013CA60.h"
-#include "clamp.h"
-#include "main/input.h"
-#include "angle.h"
-#include "main/debug.h"
-#include "main/object_list.h"
 #include "overlays/lib/character.h"
 #include "overlays/lib/clip_region.h"
 
@@ -191,21 +173,10 @@ extern "C" u64 D_004ED330[];
 extern "C" void lib_begin_frame_packet(void);
 #endif
 
-extern LibUpdateList* g_update_list;
-
 /** Buffer func_0040B760 allocates for the item catalog at D_001B64F0. */
 extern "C" u8* D_001B64EC;
 
 extern "C" ItemCreationCategoryDefinition* D_001B64F4;
-
-extern LibListObject* g_scene_camera;
-
-extern "C" {
-extern void* g_display_callbacks;
-}
-
-/** Bounding sphere objects without bounds report: centred on the origin, radius 1000000. */
-extern "C" LibVector4 g_default_bounding_sphere;
 #ifdef __cplusplus
 /** List object with vtable D_171FD0 in main data; only its destructor is known. */
 class LibClass171FD0 : public LibListObject

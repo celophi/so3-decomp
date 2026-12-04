@@ -5,12 +5,12 @@
 #include "overlays/lib/scratchpad_texture_cache.h"
 #include "overlays/lib/segment_vu0.h"
 #include "overlays/lib/box_cull_vu0.h"
+#include "overlays/lib/model_base.h"
+#include "overlays/lib/ui_object.h"
+#include "overlays/lib/image_animation.h"
 #include "overlays/lib/image_model.h"
-#include "overlays/lib/panel.h"
-#include "overlays/lib/lib.h"
 #include "overlays/lib/light_glare.h"
-#include "overlays/lib/text_widget.h"
-#include "overlays/lib/quaternion_curve_track.h"
+#include "overlays/lib/tracks.h"
 #include "overlays/lib/quaternion_vu0.h"
 #include "overlays/lib/quaternion_inlines.h"
 #include "overlays/lib/vector.h"
@@ -33,6 +33,10 @@
 #include "main/system.h"
 #include "main/utility.h"
 #include "overlays/lib/item_allocation.h"
+#include "overlays/lib/counted_list_inlines.h"
+#include "overlays/lib/label_widgets_inlines.h"
+#include "overlays/lib/text_widget_inlines.h"
+#include "overlays/lib/look_at_transform_inlines.h"
 
 /**
  * @brief Subtract the first three components of one vector from another.
@@ -1514,6 +1518,15 @@ struct LibChannelRange
     u32 start;
     u32 end;
 };
+
+extern LibTrackPool<LibPooledFloatTrack>* g_float_track_pool;
+extern LibTrackPool<LibPooledVectorTrack>* g_vector_track_pool;
+extern LibTrackPool<LibPooledSlerpQuaternionTrack>* g_slerp_quaternion_track_pool;
+extern LibTrackPool<LibPooledFloatCurveTrack>* g_float_curve_track_pool;
+extern LibTrackPool<LibPooledVectorCurveTrack>* g_vector_curve_track_pool;
+extern LibTrackPool<LibPooledFloatQuaternionTrack>* g_float_quaternion_track_pool;
+extern LibTrackPool<LibPooledQuaternionCurveTrack>* g_quaternion_curve_track_pool;
+extern LibTrackPool<LibPooledQuaternionTrack>* g_quaternion_track_pool;
 
 /**
  * @brief Take a free track from a pool.
@@ -4823,32 +4836,4 @@ float LibWordTrackBase::update_cycle_count(float key)
     }
 
     return key;
-}
-
-/** @brief Destroy the list receiver and its sentinel. */
-inline LibListReceiver::~LibListReceiver()
-{
-}
-
-// TODO: The container's destructor inlines LibCallbackTransform's, which text_0044ABE0 keeps out of line, so the base
-// destructor is only inline in this unit.
-inline LibCallbackTransform::~LibCallbackTransform()
-{
-}
-
-/** @brief Delete the attached list object, then destroy the drawing widget. */
-inline LibTextWidget::~LibTextWidget()
-{
-    if (unkfc != 0)
-    {
-        delete unkfc;
-        unkfc = 0;
-    }
-}
-
-// TODO: The light's destructor inlines its base's, which text_0046AE20 keeps out of line, so the base destructor is
-// only inline in this unit.
-/** @brief Destroy the look-at transform. */
-inline LibLookAtTransform::~LibLookAtTransform()
-{
 }

@@ -27,6 +27,7 @@
 #include "main/object_list.h"
 #include "overlays/lib/link_vu0.h"
 #include "overlays/lib/particle_step_vu0.h"
+#include "overlays/lib/counted_list_inlines.h"
 
 /**
  * @brief Add three components to a copied vector, preserving the fourth.
@@ -48,11 +49,6 @@ static inline FieldVec4B lib_lod_add_position_offset(const FieldVec4B& value, co
 static inline void lib_lod_set_position(LibLodController* object, const FieldVec4B& position)
 {
     object->copy_translation(reinterpret_cast<const LibVector4*>(&position));
-}
-
-/** @brief Destroy the list receiver and its sentinel. */
-inline LibListReceiver::~LibListReceiver()
-{
 }
 
 /** @brief Destroy the object. */

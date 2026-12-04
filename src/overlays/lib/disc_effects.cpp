@@ -37,10 +37,11 @@
 
 class LibCameraContext;
 
-/** Hardware address register of DMA channel 1 (VIF1). Proposed for ee.h next to D1_QWC. */
-#define D1_MADR ((volatile u32*)0x10009010)
+extern "C" u64 D_001B6560;
 
 #pragma inline_depth(7)
+
+extern "C" float D_001B6554;
 
 /** @brief Update the transform and mark the renderer's first pass ready. */
 void LibClass1748D0::update()
@@ -410,6 +411,9 @@ extern "C" void func_0044E080(LibClass1748D0* object)
     state->registers[2].address = GS_REGISTER_CLAMP_1;
     resident_packet_align_cursor(object->packet, reinterpret_cast<u8*>(state + 1));
 }
+
+/** TEX0_1 value LibClass1748D0 draws with. */
+extern "C" u64 D_001B6560;
 
 /**
  * @brief Read the renderer's ZBUF_1 value.

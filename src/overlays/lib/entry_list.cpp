@@ -25,6 +25,7 @@
 #include "main/object_list.h"
 #include "overlays/lib/link_vu0.h"
 #include "overlays/lib/particle_step_vu0.h"
+#include "overlays/lib/counted_list_inlines.h"
 
 #define LIB_PAYLOAD_BUFFER_EXTRA 0x80
 
@@ -54,11 +55,6 @@ extern "C" u32 func_004D5F50(LibModel* model);
  * @param set Packet set.
  */
 extern "C" void func_004AAFF0(LibClass177A20* list, s32 set);
-
-/** @brief Destroy the list receiver and its sentinel. */
-inline LibListReceiver::~LibListReceiver()
-{
-}
 
 /**
  * @brief Return the entry's type code.

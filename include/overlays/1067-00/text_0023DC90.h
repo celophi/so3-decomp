@@ -169,7 +169,6 @@ s32 func_00249280(FieldObject1533E0* object);
 #include "overlays/lib/field_runtime.h"
 #include "overlays/lib/game_state.h"
 #include "overlays/lib/heap_probe.h"
-#include "overlays/lib/image_model.h"
 #include "overlays/lib/indicators.h"
 #include "overlays/lib/item_allocation.h"
 #include "overlays/lib/lib.h"
@@ -179,6 +178,7 @@ s32 func_00249280(FieldObject1533E0* object);
 #include "overlays/lib/moving_widget.h"
 #include "overlays/lib/object_registry.h"
 #include "overlays/lib/save_data.h"
+#include "overlays/lib/tracks.h"
 
 /** Transform list used by the field context. */
 class FieldClass1534B0 : public LibClass178FC0

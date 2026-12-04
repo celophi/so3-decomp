@@ -26,6 +26,7 @@
 #include "main/object_list.h"
 #include "overlays/lib/link_vu0.h"
 #include "overlays/lib/particle_step_vu0.h"
+#include "overlays/lib/counted_list_inlines.h"
 
 /** ABE as it sits in the upper word of a GIF tag's first doubleword. */
 #define GIF_TAG_HIGH_PRIM_ABE ((u32)(GIF_TAG_PRIM(GS_PRIM_ABE) >> 32))
@@ -1027,6 +1028,8 @@ s32 LibModel::get_box_cull_center(void* output)
     copy_vector(&box->center, &extent);
     return 1;
 }
+
+extern "C" LibVector4 g_default_bounding_sphere;
 
 /**
  * @brief Return the mesh's bounding sphere moved by the transform, its radius scaled by the transform's x row
@@ -3416,11 +3419,6 @@ failed:
     before_packet = 0;
     delete after_packet;
     after_packet = 0;
-}
-
-/** @brief Destroy the list receiver and its sentinel. */
-inline LibListReceiver::~LibListReceiver()
-{
 }
 
 /** @brief Release the channels and packets, then destroy the model. */

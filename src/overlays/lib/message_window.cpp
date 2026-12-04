@@ -15,15 +15,28 @@
 #include "overlays/lib/widget_aggregate.h"
 #include "overlays/lib/message_window.h"
 #include "overlays/lib/item_allocation.h"
+#include "overlays/lib/widget_aggregate_inlines.h"
+#include "overlays/lib/label_widgets_inlines.h"
+#include "overlays/lib/string_label_inlines.h"
+#include "overlays/lib/moving_widget_inlines.h"
+#include "overlays/lib/indicators_inlines.h"
+#include "overlays/lib/marker_inlines.h"
 #include "sdk/main/libm_guess_0013F3E0.h"
 
 void func_0045F600(void* object);
+
 void func_0045F610(void* object);
+
 void func_0045F620(void* object);
+
 void func_0045F630(void* object);
+
 void func_0045F640(void* object);
+
 void func_0045F650(void* object);
+
 extern "C" void lib_multiline_text_set_resource(LibObject174D90* object, u32 source, s32 key, u32 mode, u32 flag);
+
 extern "C" s32 lib_multiline_text_init_resource_rectangle(LibObject174D90* object, float x, float y, float width, float height, s32 slot, s32 key, u32 mode, u32 flag);
 
 /** @brief Hook run when the text restarts; the base window does nothing. */
@@ -79,21 +92,6 @@ void LibMessageWindow::func_004619D0(u32 value)
 
 /** @brief Hook for a text control code; the base window does nothing. */
 void LibMessageWindow::func_004619E0()
-{
-}
-
-/** @brief Destroy the panel. */
-inline LibClass1722E0::~LibClass1722E0()
-{
-}
-
-/** @brief Release the widget storage and destroy its base. */
-inline ItemCreationClass1746A0::~ItemCreationClass1746A0()
-{
-}
-
-/** @brief Destroy the widget. */
-inline LibClass175170::~LibClass175170()
 {
 }
 
@@ -443,25 +441,4 @@ void LibMessageWindowText::func_0045F610()
 void LibMessageWindowText::func_0045F600()
 {
     owner->unk105c = 1;
-}
-
-/** @brief Release the widget storage and destroy its bases. */
-inline ItemCreationClass175030::~ItemCreationClass175030()
-{
-}
-
-/** @brief Release the widget storage and destroy its base. */
-inline ItemCreationClass172600::~ItemCreationClass172600()
-{
-}
-
-/** @brief Release the widget storage and destroy its base. */
-inline ItemCreationClass172870::~ItemCreationClass172870()
-{
-}
-
-// TODO: The cursor's destructor inlines LibCallbackTransform's (which text_0044ABE0 keeps out of line) but not
-// LibClass172000's, so the base destructor is only inline in this unit and the inline depth is one here.
-inline LibCallbackTransform::~LibCallbackTransform()
-{
 }

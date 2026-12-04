@@ -18,6 +18,8 @@
 #include "sdk/main/libc_guess_0013A4C0.h"
 #include "sdk/main/libc_guess_0013C948.h"
 
+extern "C" ResidentObject1B64F8* D_001B64F8;
+
 /** Per-level rows of six learned codes, picked by a slot's row index. */
 extern "C" const u8* D_004EC22C[];
 

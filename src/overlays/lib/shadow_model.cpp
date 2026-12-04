@@ -6,10 +6,10 @@
 #include "overlays/lib/segment_vu0.h"
 #include "overlays/lib/box_cull_vu0.h"
 #include "overlays/lib/animation.h"
+#include "overlays/lib/ui_object.h"
+#include "overlays/lib/image_animation.h"
 #include "overlays/lib/image_model.h"
-#include "overlays/lib/panel.h"
 #include "overlays/lib/light_glare.h"
-#include "overlays/lib/text_widget.h"
 #include "overlays/lib/quaternion_vu0.h"
 #include "overlays/lib/quaternion_inlines.h"
 #include "overlays/lib/vector.h"
@@ -32,33 +32,16 @@
 #include "main/system.h"
 #include "main/utility.h"
 #include "overlays/lib/item_allocation.h"
+#include "overlays/lib/counted_list_inlines.h"
+#include "overlays/lib/label_widgets_inlines.h"
+#include "overlays/lib/text_widget_inlines.h"
+#include "overlays/lib/look_at_transform_inlines.h"
 
 struct LibVectorField850View
 {
     u8 pad00[0x850];
     LibVector4 value850;
 };
-
-/** @brief Destroy the list receiver and its sentinel. */
-inline LibListReceiver::~LibListReceiver()
-{
-}
-
-// TODO: The container's destructor inlines LibCallbackTransform's, which text_0044ABE0 keeps out of line, so the base
-// destructor is only inline in this unit.
-inline LibCallbackTransform::~LibCallbackTransform()
-{
-}
-
-/** @brief Delete the attached list object, then destroy the drawing widget. */
-inline LibTextWidget::~LibTextWidget()
-{
-    if (unkfc != 0)
-    {
-        delete unkfc;
-        unkfc = 0;
-    }
-}
 
 /** Extra shadow model a LibClass1788B0 keeps for each light past its first (vtables D_1787A0 and D_178854). */
 class LibClass1787A0 : public LibClass1788B0
@@ -811,12 +794,8 @@ LibClass1788B0::LibClass1788B0()
     }
 }
 
-// TODO: The light's destructor inlines its base's, which text_0046AE20 keeps out of line, so the base destructor is
-// only inline in this unit.
-/** @brief Destroy the look-at transform. */
-inline LibLookAtTransform::~LibLookAtTransform()
-{
-}
 extern "C" void func_004CC7A0(float* plane, const float* origin, const float* first, const float* second);
+
 extern "C" void lib_build_directional_shadow_matrix(LibMatrix44Value* output, const FieldVec4A* direction, const FieldVec4A* plane);
+
 extern "C" void lib_build_projective_shadow_matrix(LibMatrix44Value* output, const FieldVec4A* light, const FieldVec4A* plane);

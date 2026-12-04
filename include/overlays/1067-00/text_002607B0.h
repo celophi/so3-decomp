@@ -18,7 +18,6 @@ typedef struct FieldObject153E00 FieldObject153E00;
 #include "overlays/lib/disc_effects.h"
 #include "overlays/lib/field_runtime.h"
 #include "overlays/lib/heap_probe.h"
-#include "overlays/lib/image_model.h"
 #include "overlays/lib/indicators.h"
 #include "overlays/lib/item_allocation.h"
 #include "overlays/lib/light_glare.h"

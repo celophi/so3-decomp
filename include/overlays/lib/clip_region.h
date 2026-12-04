@@ -10,18 +10,6 @@
 #include "ee.h"
 #include "main/microcode_loader.h"
 #include "sdk/main/libgraph_0012EAC8.h"
-#include "include_asm.h"
-#include "angle.h"
-#include "vu0.h"
-#include "clamp.h"
-#include "sdk/main/libc_guess_0013A4C0.h"
-#include "sdk/main/libm_guess_0013F3E0.h"
-#include "sdk/main/libc_guess_00137290.h"
-#include "sdk/main/libdma_0012B2C8.h"
-#include "sdk/main/libkernl_00121940.h"
-#include "main/resident_data.h"
-#include "main/system.h"
-#include "main/utility.h"
 #include "overlays/lib/quaternion.h"
 #include "overlays/lib/update_list.h"
 
@@ -45,6 +33,8 @@ typedef struct LibStorageBlock0C LibStorageBlock0C;
 typedef struct LibTransformOwner LibTransformOwner;
 #endif
 
+/** Hardware address register of DMA channel 1 (VIF1). Proposed for ee.h next to D1_QWC. */
+#define D1_MADR ((volatile u32*)0x10009010)
 #ifndef __cplusplus
 typedef struct LibTransformOwner LibTransformOwner;
 #endif

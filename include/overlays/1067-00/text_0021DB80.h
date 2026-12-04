@@ -11,7 +11,6 @@
 #include "overlays/lib/emission_vu0.h"
 #include "overlays/lib/field_runtime.h"
 #include "overlays/lib/game_state.h"
-#include "overlays/lib/particle_grid.h"
 #include "overlays/lib/heap_probe.h"
 #include "overlays/lib/panel.h"
 #include "overlays/lib/item_allocation.h"
@@ -20,6 +19,7 @@
 #include "overlays/lib/text_widget.h"
 #include "overlays/lib/object_registry.h"
 #include "overlays/lib/save_data.h"
+#include "overlays/lib/tracks.h"
 
 /** 0x94-byte field list with its secondary list base at offset 0x14. */
 class FieldClass1522C0 : public FieldListObject, public FieldClass1502A0

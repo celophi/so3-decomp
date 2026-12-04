@@ -27,7 +27,6 @@ struct FieldClass150C10;
 #include "overlays/lib/field_runtime.h"
 #include "overlays/lib/game_state.h"
 #include "overlays/lib/heap_probe.h"
-#include "overlays/lib/image_model.h"
 #include "overlays/lib/indicators.h"
 #include "overlays/lib/item_allocation.h"
 #include "overlays/lib/lib.h"
@@ -38,6 +37,7 @@ struct FieldClass150C10;
 #include "overlays/lib/model_entries.h"
 #include "overlays/lib/object_registry.h"
 #include "overlays/lib/save_data.h"
+#include "overlays/lib/tracks.h"
 
 /** Retained field list whose native allocation is 0x7C bytes. */
 class FieldClass159010 : public FieldClass1502A0

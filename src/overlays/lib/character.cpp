@@ -20,6 +20,11 @@
 #include "sdk/main/libc_0013CA60.h"
 #include "sdk/main/libkernl_00121940.h"
 #include "overlays/lib/memory_card.h"
+#include "overlays/lib/widget_aggregate_inlines.h"
+#include "overlays/lib/label_widgets_inlines.h"
+#include "overlays/lib/indicators_inlines.h"
+#include "overlays/lib/moving_widget_inlines.h"
+#include "overlays/lib/marker_inlines.h"
 #include "main/input.h"
 
 /** One 6-byte character table entry: four values and their checksum. */
@@ -415,6 +420,8 @@ extern "C" s32 lib_equipment_limit_luck(const LibCharacterEquipment* equipment, 
  * @return Stored luck, or zero for an invalid checksum.
  */
 extern "C" s32 lib_equipment_set_luck(LibCharacterEquipment* equipment, s32 luck);
+
+extern "C" ResidentObject1B64F8* D_001B64F8;
 
 /**
  * @brief Decode the base attack after validating its checksum.
@@ -5443,6 +5450,8 @@ extern "C" u8 D_001B6198[3];
 /** Three codes checked by func_0040A970. */
 extern "C" u8 D_001B619C[3];
 
+extern "C" LibProtectedStatEntry* D_001B64B8;
+
 /**
  * @brief Read a code's record from the table at D_001B64B8, replacing it with random values when its checksum fails,
  * and scale two of its values by the character's maximum MP and HP (as percentages, at least the record's minimums).
@@ -5966,47 +5975,6 @@ void func_0040AF80(void)
 {
     free_guess(D_001B64AC);
 }
-
-/** @brief Destroy the panel. */
-inline LibClass1722E0::~LibClass1722E0()
-{
-}
-
-/** @brief Release the widget storage and destroy its base. */
-inline ItemCreationClass1746A0::~ItemCreationClass1746A0()
-{
-}
-
-/** @brief Destroy the indicator. */
-inline LibListIndicator::~LibListIndicator()
-{
-}
-
-/** @brief Release the widget storage and destroy its bases. */
-inline ItemCreationClass175030::~ItemCreationClass175030()
-{
-}
-
-/** @brief Release the widget storage and destroy its base. */
-inline ItemCreationClass172600::~ItemCreationClass172600()
-{
-}
-
-/** @brief Release the widget storage and destroy its base. */
-inline ItemCreationClass172870::~ItemCreationClass172870()
-{
-}
-
-// TODO: the list's destructor inlines LibClass172320's but calls LibClass1723F0's, and LibClass172320's own copy
-// inlines LibClass1723F0's but calls the widgets', so I've scoped the inline depth to one around these two.
-#pragma push
-#pragma inline_depth(1)
-
-/** @brief Destroy the aggregate and the container. */
-inline LibClass172320::~LibClass172320()
-{
-}
-#pragma pop
 
 // TODO: the compiler emits its out-of-line copies of inline destructors with whatever inline depth is set here at
 // the end of the file. The list aggregate's copies (LibClass172320, LibClass1723F0) only match at depth one.

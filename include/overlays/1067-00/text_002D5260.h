@@ -14,7 +14,6 @@
 #include "overlays/lib/field_runtime.h"
 #include "overlays/lib/game_state.h"
 #include "overlays/lib/heap_probe.h"
-#include "overlays/lib/image_model.h"
 #include "overlays/lib/indicators.h"
 #include "overlays/lib/light_glare.h"
 #include "overlays/lib/marker.h"

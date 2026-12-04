@@ -2,13 +2,6 @@
 #define SO3_OVERLAYS_LIB_GRID_SETTINGS_H
 
 #include "types.h"
-#include "include_asm.h"
-#include "main/resident_data.h"
-#include "sdk/main/libc_guess_0013A4C0.h"
-#include "sdk/main/libc_guess_0013CD50.h"
-#include "main/object_list.h"
-#include "ee.h"
-#include "vu0.h"
 #include "overlays/lib/grid_types.h"
 #include "overlays/lib/particle_step.h"
 
@@ -1073,7 +1066,6 @@ public:
         unk04 = 1;
     }
 
-    /** @brief Destroy the grid. */
     virtual ~LibClass175DE0()
     {
     }
@@ -1189,7 +1181,6 @@ public:
         unkb4 = 0;
     }
 
-    /** @brief Destroy the grid. */
     virtual ~LibClass175760()
     {
     }
@@ -1209,7 +1200,6 @@ public:
     {
     }
 
-    /** @brief Destroy the grid. */
     virtual ~LibClass175D10()
     {
     }
@@ -1237,7 +1227,6 @@ public:
         unk04 = 1;
     }
 
-    /** @brief Destroy the grid. */
     virtual ~LibClass176050()
     {
     }
@@ -1353,7 +1342,6 @@ public:
         unkb4 = 0;
     }
 
-    /** @brief Destroy the grid. */
     virtual ~LibClass175900()
     {
     }
@@ -1373,7 +1361,6 @@ public:
     {
     }
 
-    /** @brief Destroy the grid. */
     virtual ~LibClass175F80()
     {
     }
@@ -1401,7 +1388,6 @@ public:
         unk04 = 1;
     }
 
-    /** @brief Destroy the grid. */
     virtual ~LibClass175B70()
     {
     }
@@ -1514,7 +1500,6 @@ public:
     {
     }
 
-    /** @brief Destroy the grid. */
     virtual ~LibClass175AA0()
     {
     }
@@ -1542,7 +1527,6 @@ public:
         unk04 = 1;
     }
 
-    /** @brief Destroy the grid. */
     virtual ~LibClass1762C0()
     {
     }
@@ -1655,7 +1639,6 @@ public:
     {
     }
 
-    /** @brief Destroy the grid. */
     virtual ~LibClass1761F0()
     {
     }
@@ -1683,7 +1666,6 @@ public:
         unk04 = 1;
     }
 
-    /** @brief Destroy the grid. */
     virtual ~LibClass176530()
     {
     }
@@ -1796,7 +1778,6 @@ public:
     {
     }
 
-    /** @brief Destroy the grid. */
     virtual ~LibClass176460()
     {
     }
@@ -1824,7 +1805,6 @@ public:
         unk04 = 1;
     }
 
-    /** @brief Destroy the grid. */
     virtual ~LibClass176940()
     {
     }
@@ -1937,7 +1917,6 @@ public:
     {
     }
 
-    /** @brief Destroy the grid. */
     virtual ~LibClass1766D0()
     {
     }
@@ -1953,7 +1932,6 @@ public:
     {
     }
 
-    /** @brief Destroy the grid. */
     virtual ~LibClass176870()
     {
     }
@@ -1969,7 +1947,6 @@ public:
     {
     }
 
-    /** @brief Destroy the grid. */
     virtual ~LibClass176AE0()
     {
     }
@@ -1985,7 +1962,6 @@ public:
     {
     }
 
-    /** @brief Destroy the grid. */
     virtual ~LibClass176C80()
     {
     }
@@ -2013,7 +1989,6 @@ public:
         unk04 = 1;
     }
 
-    /** @brief Destroy the grid. */
     virtual ~LibClass176EF0()
     {
     }
@@ -2126,7 +2101,6 @@ public:
     {
     }
 
-    /** @brief Destroy the grid. */
     virtual ~LibClass176E20()
     {
     }
@@ -2142,7 +2116,6 @@ public:
     {
     }
 
-    /** @brief Destroy the grid. */
     virtual ~LibClass1755C0();
 
 };
@@ -2155,7 +2128,6 @@ public:
     {
     }
 
-    /** @brief Destroy the grid. */
     virtual ~LibClass175690();
 };
 
@@ -2167,7 +2139,6 @@ public:
     {
     }
 
-    /** @brief Destroy the grid. */
     virtual ~LibClass175830();
 };
 
@@ -2179,7 +2150,6 @@ public:
     {
     }
 
-    /** @brief Destroy the grid. */
     virtual ~LibClass1759D0();
 };
 
@@ -2191,7 +2161,6 @@ public:
     {
     }
 
-    /** @brief Destroy the grid. */
     virtual ~LibClass175C40();
 };
 
@@ -2203,7 +2172,6 @@ public:
     {
     }
 
-    /** @brief Destroy the grid. */
     virtual ~LibClass175EB0();
 };
 
@@ -2215,7 +2183,6 @@ public:
     {
     }
 
-    /** @brief Destroy the grid. */
     virtual ~LibClass176120();
 };
 
@@ -2227,7 +2194,6 @@ public:
     {
     }
 
-    /** @brief Destroy the grid. */
     virtual ~LibClass176390();
 };
 
@@ -2239,7 +2205,6 @@ public:
     {
     }
 
-    /** @brief Destroy the grid. */
     virtual ~LibClass176600();
 };
 
@@ -2251,7 +2216,6 @@ public:
     {
     }
 
-    /** @brief Destroy the grid. */
     virtual ~LibClass1767A0();
 };
 
@@ -2263,7 +2227,6 @@ public:
     {
     }
 
-    /** @brief Destroy the grid. */
     virtual ~LibClass176A10();
 };
 
@@ -2275,7 +2238,6 @@ public:
     {
     }
 
-    /** @brief Destroy the grid. */
     virtual ~LibClass176BB0();
 };
 
@@ -2287,7 +2249,6 @@ public:
     {
     }
 
-    /** @brief Destroy the grid. */
     virtual ~LibClass176D50();
 };
 

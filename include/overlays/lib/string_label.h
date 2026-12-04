@@ -3,12 +3,6 @@
 
 #include "types.h"
 #include "main/main.h"
-#include "include_asm.h"
-#include "vu0.h"
-#include "main/resident_data.h"
-#include "sdk/main/libkernl_00121940.h"
-#include "sdk/main/libc_guess_0013A4C0.h"
-#include "sdk/main/libm_guess_0013F3E0.h"
 #include "overlays/lib/draw_widget.h"
 #include "overlays/lib/image_animation.h"
 

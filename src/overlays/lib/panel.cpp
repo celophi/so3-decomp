@@ -31,6 +31,10 @@
 #include "main/system.h"
 #include "main/utility.h"
 #include "overlays/lib/item_allocation.h"
+#include "overlays/lib/counted_list_inlines.h"
+#include "overlays/lib/label_widgets_inlines.h"
+#include "overlays/lib/text_widget_inlines.h"
+#include "overlays/lib/look_at_transform_inlines.h"
 
 /** Partial widget view with its retained container owner. */
 struct LibWidgetContainerLink
@@ -1049,17 +1053,6 @@ extern "C" s32 lib_container_init(LibContainer* object, s32 code, float x, float
     return 1;
 }
 
-/** @brief Destroy the list receiver and its sentinel. */
-inline LibListReceiver::~LibListReceiver()
-{
-}
-
-// TODO: The container's destructor inlines LibCallbackTransform's, which text_0044ABE0 keeps out of line, so the base
-// destructor is only inline in this unit.
-inline LibCallbackTransform::~LibCallbackTransform()
-{
-}
-
 /** @brief Delete every attached widget, then release the drawing storage. */
 LibContainer::~LibContainer()
 {
@@ -1076,21 +1069,4 @@ LibContainer::~LibContainer()
         child->container = 0;
         delete child;
     }
-}
-
-/** @brief Delete the attached list object, then destroy the drawing widget. */
-inline LibTextWidget::~LibTextWidget()
-{
-    if (unkfc != 0)
-    {
-        delete unkfc;
-        unkfc = 0;
-    }
-}
-
-// TODO: The light's destructor inlines its base's, which text_0046AE20 keeps out of line, so the base destructor is
-// only inline in this unit.
-/** @brief Destroy the look-at transform. */
-inline LibLookAtTransform::~LibLookAtTransform()
-{
 }

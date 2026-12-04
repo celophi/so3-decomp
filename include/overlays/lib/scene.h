@@ -9,12 +9,6 @@
 #include "main/microcode_loader.h"
 #include "main/main.h"
 #include "sdk/main/libgraph_0012EAC8.h"
-#include "include_asm.h"
-#include "main/resident_data.h"
-#include "sdk/main/libc_guess_0013A4C0.h"
-#include "sdk/main/libc_guess_0013CD50.h"
-#include "main/object_list.h"
-#include "vu0.h"
 #include "overlays/lib/link_system.h"
 #include "overlays/lib/lod_controller.h"
 

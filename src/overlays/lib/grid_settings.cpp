@@ -22,6 +22,7 @@
 #include "overlays/lib/particle_history.h"
 #include "overlays/lib/grid_frame.h"
 #include "overlays/lib/grid_frame_vu0.h"
+#include "overlays/lib/counted_list_inlines.h"
 
 typedef struct WordSetterOwnertext_0046AE20
 {
@@ -44,11 +45,6 @@ extern "C" {
     s32 func_00479C90(const ByteSourceStateOwnertext_0046AE20* object);
 
     s32 func_00479D30(const ByteSourceStateOwnertext_0046AE20* object);
-}
-
-/** @brief Destroy the list receiver and its sentinel. */
-inline LibListReceiver::~LibListReceiver()
-{
 }
 
 /** @brief Set the vector to (0, 0, 0, 1). */

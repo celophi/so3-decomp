@@ -28,45 +28,14 @@
 #include "overlays/lib/transform_owner_inlines.h"
 #include "overlays/lib/model_entries.h"
 #include "overlays/lib/scene_objects.h"
+#include "overlays/lib/widget_aggregate_inlines.h"
+#include "overlays/lib/label_widgets_inlines.h"
+#include "overlays/lib/string_label_inlines.h"
+#include "overlays/lib/moving_widget_inlines.h"
+#include "overlays/lib/indicators_inlines.h"
+#include "overlays/lib/marker_inlines.h"
+#include "overlays/lib/counted_list_inlines.h"
 #include "main/object_list.h"
-
-#define LIB_FLOAT_INFINITY (1.0f / 0.0f)
-
-/** @brief Destroy the panel. */
-inline LibClass1722E0::~LibClass1722E0()
-{
-}
-
-/** @brief Release the widget storage and destroy its base. */
-inline ItemCreationClass1746A0::~ItemCreationClass1746A0()
-{
-}
-
-/** @brief Destroy the widget. */
-inline LibClass175170::~LibClass175170()
-{
-}
-
-/** @brief Release the widget storage and destroy its bases. */
-inline ItemCreationClass175030::~ItemCreationClass175030()
-{
-}
-
-/** @brief Release the widget storage and destroy its base. */
-inline ItemCreationClass172600::~ItemCreationClass172600()
-{
-}
-
-/** @brief Release the widget storage and destroy its base. */
-inline ItemCreationClass172870::~ItemCreationClass172870()
-{
-}
-
-// TODO: The cursor's destructor inlines LibCallbackTransform's (which text_0044ABE0 keeps out of line) but not
-// LibClass172000's, so the base destructor is only inline in this unit and the inline depth is one here.
-inline LibCallbackTransform::~LibCallbackTransform()
-{
-}
 
 /**
  * @brief Report the model's list kind.
@@ -1566,11 +1535,6 @@ void LibObject1751A0::clear_image()
     }
 
     record.next_offset = 0;
-}
-
-/** @brief Destroy the list receiver and its sentinel. */
-inline LibListReceiver::~LibListReceiver()
-{
 }
 
 extern "C" LibImageRegistry* g_image_registry;

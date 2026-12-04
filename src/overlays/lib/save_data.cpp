@@ -1,6 +1,9 @@
 #include "include_asm.h"
 #include "overlays/lib/scratchpad_texture_cache.h"
 #include "overlays/lib/save_data.h"
+#include "overlays/lib/display_manager.h"
+#include "overlays/lib/ui_object.h"
+#include "overlays/lib/image_animation.h"
 #include "overlays/lib/widget_aggregate.h"
 #include "main/resident_data.h"
 #include "overlays/lib/item_allocation.h"
@@ -17,6 +20,11 @@
 #include "clamp.h"
 #include "overlays/lib/memory_card.h"
 #include "overlays/lib/character_record.h"
+#include "overlays/lib/widget_aggregate_inlines.h"
+#include "overlays/lib/label_widgets_inlines.h"
+#include "overlays/lib/indicators_inlines.h"
+#include "overlays/lib/moving_widget_inlines.h"
+#include "overlays/lib/marker_inlines.h"
 #include "main/system.h"
 #include "main/input.h"
 
@@ -869,7 +877,7 @@ extern "C" s32 func_0040F4F0(LibClass1721B0* object)
         return 0;
     }
 
-    func_00432710(object->card, 2);
+    object->card->func_00432710(2);
     func_0040F940(object);
     object->files[0].name = object->directory;
     object->files[0].data = object->unk88c;
@@ -927,7 +935,7 @@ extern "C" s32 func_0040F740(LibClass1721B0* object)
         return 0;
     }
 
-    func_00432710(object->card, 0x202);
+    object->card->func_00432710(0x202);
     func_0040F940(object);
 
     if (object->unk798 != 0)
@@ -1098,7 +1106,7 @@ static inline s16 lib_save_transfer(LibClass1721B0* object)
         switch (object->unk1a)
         {
         case 0:
-            status = lib_memory_card_start_transfer(object->card, object->unk1c, &object->request);
+            status = object->card->start_transfer(object->unk1c, &object->request);
 
             if (status == 0)
             {
@@ -1107,7 +1115,7 @@ static inline s16 lib_save_transfer(LibClass1721B0* object)
 
             break;
         case 1:
-            status = lib_memory_card_get_result(object->card, object->unk1c, &object->result);
+            status = object->card->get_result(object->unk1c, &object->result);
 
             if (status != 0 && status == 1)
             {
@@ -1202,7 +1210,7 @@ void LibClass1721B0::update()
                 lib_join_name(directory, sizeof(directory), D_004EC2C0, D_00505708);
             }
 
-            if ((s16)lib_memory_card_probe_file(card, unk1c, directory, 0, 1, reinterpret_cast<u8*>(entry)) != -1)
+            if ((s16)card->probe_file(unk1c, directory, 0, 1, reinterpret_cast<u8*>(entry)) != -1)
             {
                 unk18 = 3;
             }
@@ -1210,7 +1218,7 @@ void LibClass1721B0::update()
             break;
         case 3:
         {
-            s16 status = lib_memory_card_get_result(card, unk1c, &result);
+            s16 status = card->get_result(unk1c, &result);
 
             if (status == 0)
             {
@@ -1252,8 +1260,8 @@ void LibClass1721B0::update()
                         if (!unk880)
                         {
                             func_0040F2E0(this);
-                            func_00431730(card);
-                            func_004317B0(card, 1);
+                            card->func_00431730();
+                            card->func_004317B0(1);
                             unk18 = 0x90;
                             break;
                         }
@@ -1478,7 +1486,7 @@ void LibClass1721B0::update()
                 switch (unk1a)
                 {
                 case 0:
-                    status = func_004325A0(card, unk1c);
+                    status = card->func_004325A0(unk1c);
 
                     if (status == 0)
                     {
@@ -1487,7 +1495,7 @@ void LibClass1721B0::update()
 
                     break;
                 case 1:
-                    status = lib_memory_card_get_result(card, unk1c, &result);
+                    status = card->get_result(unk1c, &result);
 
                     if (status != 0 && status == 1)
                     {
@@ -1586,7 +1594,7 @@ void LibClass1721B0::update()
                 switch (unk1a)
                 {
                 case 0:
-                    status = func_004324D0(card, unk1c, &request);
+                    status = card->func_004324D0(unk1c, &request);
 
                     if (status == 0)
                     {
@@ -1595,7 +1603,7 @@ void LibClass1721B0::update()
 
                     break;
                 case 1:
-                    status = lib_memory_card_get_result(card, unk1c, &result);
+                    status = card->get_result(unk1c, &result);
 
                     if (status != 0 && status == 1)
                     {
@@ -1658,8 +1666,8 @@ void LibClass1721B0::update()
                 failed = true;
             }
 
-            s32 first = func_00431770(card, 1);
-            s32 second = func_00431770(card, 2);
+            s32 first = card->func_00431770(1);
+            s32 second = card->func_00431770(2);
 
             if (first != 0x40)
             {
@@ -1812,7 +1820,7 @@ extern "C" s16 func_004110C0(LibClass1721B0* object)
         switch (object->unk1a)
         {
         case 0:
-            result = lib_memory_card_start_transfer(object->card, object->unk1c, &object->request);
+            result = object->card->start_transfer(object->unk1c, &object->request);
 
             if (result == 0)
             {
@@ -1821,7 +1829,7 @@ extern "C" s16 func_004110C0(LibClass1721B0* object)
 
             break;
         case 1:
-            result = lib_memory_card_get_result(object->card, object->unk1c, &object->result);
+            result = object->card->get_result(object->unk1c, &object->result);
 
             if (result != 0 && result == 1)
             {
@@ -1832,7 +1840,7 @@ extern "C" s16 func_004110C0(LibClass1721B0* object)
                         memset_guess(object->icon_sys, 0, sizeof(LibIconSys));
                     }
 
-                    func_004317B0(object->card, 2);
+                    object->card->func_004317B0(2);
                     object->files[0].name = D_004EC440;
                     object->files[0].data = object->icon_sys;
                     object->files[0].size = sizeof(LibIconSys);
@@ -1841,7 +1849,7 @@ extern "C" s16 func_004110C0(LibClass1721B0* object)
                     object->request.file_count = 1;
                     object->request.unk08 = 0;
                     object->request.files = object->files;
-                    result = lib_memory_card_start_transfer(object->card, object->unk1c, &object->request);
+                    result = object->card->start_transfer(object->unk1c, &object->request);
 
                     if (result == 0)
                     {
@@ -1856,7 +1864,7 @@ extern "C" s16 func_004110C0(LibClass1721B0* object)
 
             break;
         case 2:
-            result = lib_memory_card_get_result(object->card, object->unk1c, &object->result);
+            result = object->card->get_result(object->unk1c, &object->result);
 
             if (result != 0 && result == 1)
             {
@@ -1886,7 +1894,7 @@ extern "C" s16 func_00411250(LibClass1721B0* object)
         switch (object->unk1a)
         {
         case 0:
-            result = func_004324D0(object->card, object->unk1c, &object->request);
+            result = object->card->func_004324D0(object->unk1c, &object->request);
 
             if (result == 0)
             {
@@ -1895,7 +1903,7 @@ extern "C" s16 func_00411250(LibClass1721B0* object)
 
             break;
         case 1:
-            result = lib_memory_card_get_result(object->card, object->unk1c, &object->result);
+            result = object->card->get_result(object->unk1c, &object->result);
 
             if (result != 0 && result == 1 && result >= 0)
             {
@@ -1905,7 +1913,7 @@ extern "C" s16 func_00411250(LibClass1721B0* object)
 
             break;
         case 2:
-            result = lib_memory_card_probe_file(object->card, object->unk1c, object->directory, 0, 1,
+            result = object->card->probe_file(object->unk1c, object->directory, 0, 1,
                                                 reinterpret_cast<u8*>(object->entry));
 
             if (result != -1)
@@ -1915,7 +1923,7 @@ extern "C" s16 func_00411250(LibClass1721B0* object)
 
             break;
         case 3:
-            result = lib_memory_card_get_result(object->card, object->unk1c, &object->result);
+            result = object->card->get_result(object->unk1c, &object->result);
 
             if (result != 0 && result == 1 && result >= 0)
             {
@@ -1926,7 +1934,7 @@ extern "C" s16 func_00411250(LibClass1721B0* object)
             break;
         case 4:
             object->entry->attributes |= 8;
-            result = func_004323E0(object->card, object->unk1c, object->directory, 4,
+            result = object->card->func_004323E0(object->unk1c, object->directory, 4,
                                    reinterpret_cast<u8*>(object->entry));
 
             if (result != -1)
@@ -1936,7 +1944,7 @@ extern "C" s16 func_00411250(LibClass1721B0* object)
 
             break;
         case 5:
-            result = lib_memory_card_get_result(object->card, object->unk1c, &object->result);
+            result = object->card->get_result(object->unk1c, &object->result);
 
             if (result != 0 && result == 1)
             {
@@ -1968,9 +1976,9 @@ extern "C" s32 func_00411420(LibClass1721B0* object, u8 mode)
         return 0;
     }
 
-    lib_memory_card_init(object->card, g_update_list);
-    lib_memory_card_open_slot(object->card, 0, 0, 0);
-    lib_memory_card_open_slot(object->card, 1, 1, 0);
+    object->card->init(g_update_list);
+    object->card->open_slot(0, 0, 0);
+    object->card->open_slot(1, 1, 0);
     object->unk18 = 0;
     object->icon_sys = new (0) LibIconSys;
 
@@ -2265,47 +2273,6 @@ extern "C" void* func_00411DD0(void* object, s32 count)
 
     return node;
 }
-
-/** @brief Destroy the panel. */
-inline LibClass1722E0::~LibClass1722E0()
-{
-}
-
-/** @brief Release the widget storage and destroy its base. */
-inline ItemCreationClass1746A0::~ItemCreationClass1746A0()
-{
-}
-
-/** @brief Destroy the indicator. */
-inline LibListIndicator::~LibListIndicator()
-{
-}
-
-/** @brief Release the widget storage and destroy its bases. */
-inline ItemCreationClass175030::~ItemCreationClass175030()
-{
-}
-
-/** @brief Release the widget storage and destroy its base. */
-inline ItemCreationClass172600::~ItemCreationClass172600()
-{
-}
-
-/** @brief Release the widget storage and destroy its base. */
-inline ItemCreationClass172870::~ItemCreationClass172870()
-{
-}
-
-// TODO: the list's destructor inlines LibClass172320's but calls LibClass1723F0's, and LibClass172320's own copy
-// inlines LibClass1723F0's but calls the widgets', so I've scoped the inline depth to one around these two.
-#pragma push
-#pragma inline_depth(1)
-
-/** @brief Destroy the aggregate and the container. */
-inline LibClass172320::~LibClass172320()
-{
-}
-#pragma pop
 
 // TODO: the compiler emits its out-of-line copies of inline destructors with whatever inline depth is set here at
 // the end of the file. The list aggregate's copies (LibClass172320, LibClass1723F0) only match at depth one.

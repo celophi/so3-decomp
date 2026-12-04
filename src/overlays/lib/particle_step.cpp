@@ -28,6 +28,7 @@
 #include "overlays/lib/matrix_vu0.h"
 #include "main/object_list.h"
 #include "overlays/lib/link_vu0.h"
+#include "overlays/lib/counted_list_inlines.h"
 
 /** Particle cell of the 0x60-byte grids; travel holds the distance moved in xyz and the age in w. */
 struct LibGridCell60View
@@ -2975,9 +2976,4 @@ void LibClass177750::copy_settings(const LibClass173A40* source)
     unk0c = source->unk0c;
     unk10 = source->unk10;
     resize(unk0c, unk10);
-}
-
-/** @brief Destroy the list receiver and its sentinel. */
-inline LibListReceiver::~LibListReceiver()
-{
 }

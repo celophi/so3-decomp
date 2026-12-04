@@ -11,7 +11,7 @@
 #include "main/stream_thread.h"
 #include "overlays/lib/image_capture.h"
 #include "overlays/lib/palette_blend_channel.h"
-#include "overlays/lib/occluder.h"
+#include "overlays/lib/camera.h"
 #include "overlays/lib/scene_objects.h"
 #include "overlays/lib/vector_inlines.h"
 #include "overlays/lib/matrix_vu0.h"
@@ -32,13 +32,8 @@
 #include "overlays/lib/transform_vu0.h"
 #include "overlays/lib/palette_blend_vu0.h"
 #include "overlays/lib/display_manager_inlines.h"
-
-// TODO: The renderer's destructor inlines this member's destructor, so it's inline here; its out-of-line copy still
-// comes from the vtable.
-/** @brief Destroy the list. */
-inline LibClass178B30::~LibClass178B30()
-{
-}
+#include "overlays/lib/occluder_inlines.h"
+#include "overlays/lib/counted_list_inlines.h"
 
 // TODO: The target unrolls the recursion eight calls deep and calls the node count getter's out-of-line copy (kept
 // in text_0046AE20) at the last level, so the getter is inline in this unit and auto inlining runs at depth eight.
@@ -55,11 +50,6 @@ inline u32 LibListReceiver::get_node_count() const
     return node_count;
 }
 #pragma pop
-
-/** @brief Destroy the list receiver and its sentinel. */
-inline LibListReceiver::~LibListReceiver()
-{
-}
 
 /**
  * @brief Return the list kind.
@@ -209,4 +199,5 @@ void LibClass178F30::update()
         func_004DE500(effect_display);
     }
 }
+
 void func_004DCDE0(LibCameraContext* display, bool enabled, bool first_flag, bool second_flag, s32 level, u32 mask, float first_scale, float second_scale);

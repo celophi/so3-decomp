@@ -3,7 +3,6 @@
 
 #include "types.h"
 #include "overlays/lib/render_channels.h"
-#include "overlays/lib/character_record.h"
 #include "overlays/lib/code_widgets.h"
 #include "overlays/lib/disc_effects.h"
 #include "overlays/lib/field_runtime.h"

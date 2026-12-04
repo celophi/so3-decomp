@@ -8,18 +8,6 @@
 #include "ee.h"
 #include "main/microcode_loader.h"
 #include "sdk/main/libgraph_0012EAC8.h"
-#include "include_asm.h"
-#include "angle.h"
-#include "vu0.h"
-#include "clamp.h"
-#include "sdk/main/libc_guess_0013A4C0.h"
-#include "sdk/main/libm_guess_0013F3E0.h"
-#include "sdk/main/libc_guess_00137290.h"
-#include "sdk/main/libdma_0012B2C8.h"
-#include "sdk/main/libkernl_00121940.h"
-#include "main/resident_data.h"
-#include "main/system.h"
-#include "main/utility.h"
 #include "overlays/lib/label_widgets.h"
 
 #ifdef __cplusplus
@@ -67,11 +55,6 @@ extern "C" void func_0044D090(LibTransformOwner* object);
  */
 extern "C" s32 func_0044C110(LibCallbackTransform* object);
 #endif
-
-/** TEX0_1 value LibClass1748D0 draws with. */
-extern "C" u64 D_001B6560;
-
-extern "C" float D_001B6554;
 extern "C" float D_001B6558;
 #ifdef __cplusplus
 

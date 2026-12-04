@@ -2,13 +2,6 @@
 #define SO3_OVERLAYS_LIB_GRID_TYPES_H
 
 #include "types.h"
-#include "include_asm.h"
-#include "main/resident_data.h"
-#include "sdk/main/libc_guess_0013A4C0.h"
-#include "sdk/main/libc_guess_0013CD50.h"
-#include "main/object_list.h"
-#include "ee.h"
-#include "vu0.h"
 #include "overlays/lib/particle_grid.h"
 
 typedef struct WordNonzeroOwnertext_0047AE20

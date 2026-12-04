@@ -4,39 +4,18 @@
 #include "types.h"
 #include "main/item_category.h"
 #include "main/main.h"
-#include "include_asm.h"
-#include "main/resident_data.h"
-#include "main/entry_table.h"
-#include "main/system.h"
-#include "main/utility.h"
-#include "main/input.h"
-#include "sdk/main/libm_guess_0013F3E0.h"
-#include "ee.h"
-#include "sdk/main/libdma_0012B2C8.h"
-#include "sdk/main/libc_guess_0013A4C0.h"
-#include "sdk/main/libc_guess_0013C948.h"
-#include "clamp.h"
-#include "main/sound.h"
-#include "main/sound_stream.h"
-#include "main/stream_thread.h"
-#include "sdk/main/libc_guess_00137290.h"
-#include "sdk/main/libc_0013C6D0.h"
-#include "sdk/main/libc_0013CA60.h"
-#include "sdk/main/libkernl_00121940.h"
 
 #ifdef __cplusplus
 struct FieldRecord;
 struct ItemCreationAllocationRecord;
 struct ItemCreationCategoryDefinition;
 struct LibFactorCounts;
-struct LibProtectedStatEntry;
 struct ResidentObject1B64F8;
 #else
 typedef struct FieldRecord FieldRecord;
 typedef struct ItemCreationAllocationRecord ItemCreationAllocationRecord;
 typedef struct ItemCreationCategoryDefinition ItemCreationCategoryDefinition;
 typedef struct LibFactorCounts LibFactorCounts;
-typedef struct LibProtectedStatEntry LibProtectedStatEntry;
 typedef struct ResidentObject1B64F8 ResidentObject1B64F8;
 #endif
 
@@ -528,8 +507,6 @@ bool lib_factor_counted(LibFactorCounts* list, s32 factor);
 }
 #endif
 
-extern "C" ResidentObject1B64F8* D_001B64F8;
-
 extern "C" u8 D_001B64A8;
 
 /** Each character's tactical skill levels: the level each of the seven skills comes at (0xFF for never), then a check byte. */
@@ -551,8 +528,6 @@ extern "C" u8* D_00507C00[10];
 
 /** Allocation func_0040AFA0 makes and func_0040AF80 frees. */
 extern "C" void* D_001B64AC;
-
-extern "C" LibProtectedStatEntry* D_001B64B8;
 #ifdef __cplusplus
 struct LibResourceRecordC4
 {

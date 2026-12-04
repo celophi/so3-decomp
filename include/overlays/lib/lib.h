@@ -11,15 +11,7 @@
 #include "main/system.h"
 #include "main/utility.h"
 #include "sdk/main/libdma_0012B2C8.h"
-#include "angle.h"
-#include "include_asm.h"
-#include "main/resident_data.h"
-#include "sdk/main/libc_guess_00137290.h"
-#include "sdk/main/libc_guess_0013A4C0.h"
-#include "sdk/main/libkernl_00121940.h"
-#include "sdk/main/libm_guess_0013F3E0.h"
-#include "clamp.h"
-#include "overlays/lib/tracks.h"
+#include "overlays/lib/camera_context.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -73,9 +65,5 @@ public:
     LibCameraContext* display;
 };
 #endif
-extern LibTrackPool<LibPooledVectorTrack>* g_vector_track_pool;
-extern LibTrackPool<LibPooledVectorCurveTrack>* g_vector_curve_track_pool;
-
-extern LibTrackPool<LibPooledQuaternionTrack>* g_quaternion_track_pool;
 
 #endif

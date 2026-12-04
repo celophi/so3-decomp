@@ -13,6 +13,7 @@
 #include "overlays/lib/item_allocation.h"
 #include "overlays/lib/lib.h"
 #include "overlays/lib/save_data.h"
+#include "overlays/lib/tracks.h"
 #include "overlays/1067-00/text_001DED80.h"
 #include "overlays/1067-00/text_0029E9E0.h"
 #include "overlays/lib/emission_vu0.h"

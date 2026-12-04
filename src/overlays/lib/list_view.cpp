@@ -16,6 +16,11 @@
 #include "clamp.h"
 #include "overlays/lib/memory_card.h"
 #include "overlays/lib/character_record.h"
+#include "overlays/lib/widget_aggregate_inlines.h"
+#include "overlays/lib/label_widgets_inlines.h"
+#include "overlays/lib/indicators_inlines.h"
+#include "overlays/lib/moving_widget_inlines.h"
+#include "overlays/lib/marker_inlines.h"
 #include "main/system.h"
 #include "main/input.h"
 
@@ -325,45 +330,10 @@ s32 LibClass1721F0::init(s32 count, s32 flags, float x, float y, float width, fl
     return 1;
 }
 
-/** @brief Destroy the panel. */
-inline LibClass1722E0::~LibClass1722E0()
-{
-}
-
-/** @brief Release the widget storage and destroy its base. */
-inline ItemCreationClass1746A0::~ItemCreationClass1746A0()
-{
-}
-
-/** @brief Destroy the indicator. */
-inline LibListIndicator::~LibListIndicator()
-{
-}
-
-/** @brief Release the widget storage and destroy its bases. */
-inline ItemCreationClass175030::~ItemCreationClass175030()
-{
-}
-
-/** @brief Release the widget storage and destroy its base. */
-inline ItemCreationClass172600::~ItemCreationClass172600()
-{
-}
-
-/** @brief Release the widget storage and destroy its base. */
-inline ItemCreationClass172870::~ItemCreationClass172870()
-{
-}
-
 // TODO: the list's destructor inlines LibClass172320's but calls LibClass1723F0's, and LibClass172320's own copy
 // inlines LibClass1723F0's but calls the widgets', so I've scoped the inline depth to one around these two.
 #pragma push
 #pragma inline_depth(1)
-
-/** @brief Destroy the aggregate and the container. */
-inline LibClass172320::~LibClass172320()
-{
-}
 
 /** @brief Detach the remaining widgets and delete the rows. */
 LibClass1721F0::~LibClass1721F0()
@@ -430,10 +400,15 @@ float LibClass1723F0::func_00412C30()
 void LibContainer::func_00412C40(bool first, bool second, bool third)
 {
 }
+
 extern "C" s32 func_00413460(LibClass1723F0* aggregate);
+
 extern "C" u8 func_004135D0(LibClass1723F0* aggregate);
+
 extern "C" void func_00413750(LibClass1723F0* aggregate);
+
 extern "C" void func_004138E0(LibClass1723F0* aggregate, s32 first, s32 selected, s32 count);
+
 extern "C" void func_00413C00(LibClass1723F0* aggregate, s32 count, s32 per_page, s32 visible, float x, float y, float z);
 
 // TODO: the compiler emits its out-of-line copies of inline destructors with whatever inline depth is set here at

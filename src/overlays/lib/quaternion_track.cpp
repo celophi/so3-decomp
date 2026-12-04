@@ -3,8 +3,6 @@
 #include "sdk/main/libkernl_00121940.h"
 #include "overlays/lib/transform_owner_inlines.h"
 #include "overlays/lib/transform_inlines.h"
-#include "overlays/lib/lib.h"
-#include "overlays/lib/light_glare.h"
 #include "main/resident_data.h"
 #include "ee.h"
 #include "overlays/lib/image_capture.h"
@@ -32,6 +30,8 @@
 #include "overlays/lib/memory_card.h"
 #include "overlays/lib/occluder_vu0.h"
 #include "overlays/lib/ripple_vu0.h"
+#include "overlays/lib/light_glare_inlines.h"
+#include "overlays/lib/counted_list_inlines.h"
 #include "sdk/main/libmc_0012BB10.h"
 #include "sdk/main/libc_guess_00137290.h"
 #include "sdk/main/libc_guess_0013A4C0.h"
@@ -57,21 +57,7 @@ typedef struct PackedModesOwner
     PackedModePair at22;
 } PackedModesOwner;
 
-/** @brief Detach and destroy the image capture, if there is one. */
-inline void LibClass1728A0::release_capture()
-{
-    if (capture)
-    {
-        lib_object_detach_owner(capture);
-        capture->destroy();
-        capture = 0;
-    }
-}
-
-/** @brief Destroy the list receiver and its embedded sentinel. */
-inline LibListReceiver::~LibListReceiver()
-{
-}
+extern LibTrackPool<LibPooledQuaternionTrack>* g_quaternion_track_pool;
 
 /**
  * @brief Decode a packed keyframe rotation, rebuilding w.

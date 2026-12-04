@@ -4,10 +4,10 @@
 #include "overlays/lib/transform_owner_inlines.h"
 #include "overlays/lib/transform_inlines.h"
 #include "overlays/lib/glow.h"
+#include "overlays/lib/render_channels.h"
 #include "overlays/lib/ui_object.h"
 #include "overlays/lib/disc_effects.h"
 #include "overlays/lib/image_animation.h"
-#include "overlays/lib/light_glare.h"
 #include "main/resident_data.h"
 #include "ee.h"
 #include "overlays/lib/image_capture.h"
@@ -24,17 +24,8 @@
 #include "overlays/lib/light_random.h"
 #include "overlays/lib/quaternion_vu0.h"
 #include "overlays/lib/direction_vu0.h"
-
-/** @brief Detach and destroy the image capture, if there is one. */
-inline void LibClass1728A0::release_capture()
-{
-    if (capture)
-    {
-        lib_object_detach_owner(capture);
-        capture->destroy();
-        capture = 0;
-    }
-}
+#include "overlays/lib/light_glare_inlines.h"
+#include "overlays/lib/counted_list_inlines.h"
 
 /** @brief Draw in bucket 7. */
 void LibClass172630::set_default_draw_bucket()
@@ -1201,9 +1192,4 @@ void LibClass172750::destroy()
 {
     owner = 0;
     LibTransformOwner::destroy();
-}
-
-/** @brief Destroy the list receiver and its embedded sentinel. */
-inline LibListReceiver::~LibListReceiver()
-{
 }

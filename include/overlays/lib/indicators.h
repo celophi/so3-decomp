@@ -3,14 +3,6 @@
 
 #include "types.h"
 #include "main/decode.h"
-#include "include_asm.h"
-#include "sdk/main/libkernl_00121940.h"
-#include "main/resident_data.h"
-#include "ee.h"
-#include "vu0.h"
-#include "clamp.h"
-#include "angle.h"
-#include "main/utility.h"
 #include "overlays/lib/panel.h"
 
 #ifdef __cplusplus

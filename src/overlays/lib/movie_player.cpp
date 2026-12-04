@@ -3,9 +3,9 @@
 #include "sdk/main/libkernl_00121940.h"
 #include "overlays/lib/transform_owner_inlines.h"
 #include "overlays/lib/transform_inlines.h"
+#include "overlays/lib/renderer.h"
 #include "overlays/lib/ui_object.h"
 #include "overlays/lib/image_animation.h"
-#include "overlays/lib/light_glare.h"
 #include "main/resident_data.h"
 #include "ee.h"
 #include "overlays/lib/image_capture.h"
@@ -22,21 +22,12 @@
 #include "overlays/lib/light_random.h"
 #include "overlays/lib/quaternion_vu0.h"
 #include "overlays/lib/direction_vu0.h"
+#include "overlays/lib/light_glare_inlines.h"
+#include "overlays/lib/counted_list_inlines.h"
 
 extern "C" s32 func_004159E0(LibMovieDecoder* decoder);
 
 extern "C" s32 func_00418540(LibMovieState* state);
-
-/** @brief Detach and destroy the image capture, if there is one. */
-inline void LibClass1728A0::release_capture()
-{
-    if (capture)
-    {
-        lib_object_detach_owner(capture);
-        capture->destroy();
-        capture = 0;
-    }
-}
 
 /**
  * @brief Stop the movie and its stream.
@@ -310,10 +301,5 @@ void LibMovieLoopListener::handle(u32 data, u32 size, u32 buffer, u32 buffer_siz
 }
 
 void func_0041A530(void* object)
-{
-}
-
-/** @brief Destroy the list receiver and its embedded sentinel. */
-inline LibListReceiver::~LibListReceiver()
 {
 }

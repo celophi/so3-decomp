@@ -5,12 +5,6 @@
 #include "main/object.h"
 #include "main/packet.h"
 #include "main/decode.h"
-#include "main/dma_queue.h"
-#include "gs.h"
-#include "ee.h"
-#include "main/microcode_loader.h"
-#include "main/main.h"
-#include "sdk/main/libgraph_0012EAC8.h"
 #include "overlays/lib/animation_binding.h"
 #include "overlays/lib/quaternion_track.h"
 #include "overlays/lib/shape.h"
@@ -291,6 +285,7 @@ void lib_animation_clear_matching_target(LibAnimation* object, const void* targe
  * @param source Resource header to decode.
  */
 void lib_animation_load_resource(LibAnimation* object, struct ResidentResourceHeader* source);
+
 /**
  * @brief Delete populated channels and unregister their binding-owner links.
  * @param object Animation object.
@@ -322,28 +317,6 @@ void func_004C3AE0(void* object);
 
 void func_004C3AF0(void* object);
 
-}
-#endif
-
-#ifdef __cplusplus
-
-/** Reciprocal of g_frame_ticks, refreshed each frame. */
-extern float g_inverse_frame_ticks;
-#endif
-
-#ifdef __cplusplus
-extern "C" {
-#endif
-
-/**
- * @brief Compare two strings for equality up to a signed character limit.
- * @param first First string.
- * @param second Second string.
- * @param count Maximum characters to compare; nonpositive limits compare none.
- * @return Zero when the compared characters match, otherwise one.
- */
-s32 lib_compare_bounded_strings(const char* first, const char* second, s32 count);
-#ifdef __cplusplus
 }
 #endif
 

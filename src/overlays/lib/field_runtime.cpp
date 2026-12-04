@@ -5,7 +5,6 @@
 #include "overlays/lib/field_runtime.h"
 #include "overlays/lib/render_channels.h"
 #include "overlays/lib/disc_effects.h"
-#include "overlays/lib/string_label.h"
 #include "main/resident_data.h"
 #include "sdk/main/libkernl_00121940.h"
 #include "overlays/lib/vector_inlines.h"
@@ -19,6 +18,12 @@
 #include "overlays/lib/widget_aggregate.h"
 #include "overlays/lib/message_window.h"
 #include "overlays/lib/item_allocation.h"
+#include "overlays/lib/widget_aggregate_inlines.h"
+#include "overlays/lib/label_widgets_inlines.h"
+#include "overlays/lib/string_label_inlines.h"
+#include "overlays/lib/moving_widget_inlines.h"
+#include "overlays/lib/indicators_inlines.h"
+#include "overlays/lib/marker_inlines.h"
 #include "sdk/main/libm_guess_0013F3E0.h"
 
 /** Partial runtime queue links carried by each transform receiver. */
@@ -37,21 +42,6 @@ typedef struct LibRuntimeListState
     LibRuntimeListNode* last;
     s32 count;
 } LibRuntimeListState;
-
-/** @brief Destroy the panel. */
-inline LibClass1722E0::~LibClass1722E0()
-{
-}
-
-/** @brief Release the widget storage and destroy its base. */
-inline ItemCreationClass1746A0::~ItemCreationClass1746A0()
-{
-}
-
-/** @brief Destroy the widget. */
-inline LibClass175170::~LibClass175170()
-{
-}
 
 /**
  * @brief Return the list kind the runtime is queued under.
@@ -900,6 +890,8 @@ FieldRuntime::~FieldRuntime()
     }
 }
 
+extern LibUpdateList* g_update_list;
+
 /**
  * @brief Initialize the runtime for a screen size: its screen scale, resource space, first resource slot and queues.
  * @param width Screen width.
@@ -1012,21 +1004,6 @@ FieldRuntime::FieldRuntime(float width, float height, u16 reserved_width, u16 re
  * @param result Chosen item number, or zero when cancelled.
  */
 void LibClass174F70::func_004662A0(s32 result)
-{
-}
-
-/** @brief Release the widget storage and destroy its bases. */
-inline ItemCreationClass175030::~ItemCreationClass175030()
-{
-}
-
-/** @brief Release the widget storage and destroy its base. */
-inline ItemCreationClass172600::~ItemCreationClass172600()
-{
-}
-
-/** @brief Release the widget storage and destroy its base. */
-inline ItemCreationClass172870::~ItemCreationClass172870()
 {
 }
 
@@ -1444,10 +1421,5 @@ s32 LibClass174F70::init(s32 capacity, u32 flags, u8 text_flag, float x, float y
 
     return 1;
 }
-extern "C" s32 lib_moving_widget_init_position(LibClass175030* object, float x, float y);
 
-// TODO: The cursor's destructor inlines LibCallbackTransform's (which text_0044ABE0 keeps out of line) but not
-// LibClass172000's, so the base destructor is only inline in this unit and the inline depth is one here.
-inline LibCallbackTransform::~LibCallbackTransform()
-{
-}
+extern "C" s32 lib_moving_widget_init_position(LibClass175030* object, float x, float y);

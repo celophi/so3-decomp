@@ -1,6 +1,8 @@
 #include "include_asm.h"
 #include "overlays/lib/scratchpad_texture_cache.h"
 #include "overlays/lib/code_widgets.h"
+#include "overlays/lib/panel.h"
+#include "overlays/lib/text_widget.h"
 #include "overlays/lib/widget_aggregate.h"
 #include "main/resident_data.h"
 #include "overlays/lib/item_allocation.h"
@@ -17,8 +19,15 @@
 #include "clamp.h"
 #include "overlays/lib/memory_card.h"
 #include "overlays/lib/character_record.h"
+#include "overlays/lib/widget_aggregate_inlines.h"
+#include "overlays/lib/label_widgets_inlines.h"
+#include "overlays/lib/indicators_inlines.h"
+#include "overlays/lib/moving_widget_inlines.h"
+#include "overlays/lib/marker_inlines.h"
 #include "main/system.h"
 #include "main/input.h"
+
+extern "C" ResidentObject1B64F8* D_001B64F8;
 
 /** Opaque 0x50-byte runtime resource slot. */
 typedef struct LibCodeResourceSlot
@@ -47,48 +56,17 @@ typedef struct LibCodeWidgetState
     u16 code;
     u8 variation;
 } LibCodeWidgetState;
+
+/**
+ * @brief Return the resident game state.
+ * @return Game state at D_001B64F8.
+ */
+static inline LibGameState* lib_game_state()
+{
+    return reinterpret_cast<LibGameState*>(D_001B64F8);
+}
+
 s32 func_0040B330(s32 id);
-
-/** @brief Destroy the panel. */
-inline LibClass1722E0::~LibClass1722E0()
-{
-}
-
-/** @brief Release the widget storage and destroy its base. */
-inline ItemCreationClass1746A0::~ItemCreationClass1746A0()
-{
-}
-
-/** @brief Destroy the indicator. */
-inline LibListIndicator::~LibListIndicator()
-{
-}
-
-/** @brief Release the widget storage and destroy its bases. */
-inline ItemCreationClass175030::~ItemCreationClass175030()
-{
-}
-
-/** @brief Release the widget storage and destroy its base. */
-inline ItemCreationClass172600::~ItemCreationClass172600()
-{
-}
-
-/** @brief Release the widget storage and destroy its base. */
-inline ItemCreationClass172870::~ItemCreationClass172870()
-{
-}
-
-// TODO: the list's destructor inlines LibClass172320's but calls LibClass1723F0's, and LibClass172320's own copy
-// inlines LibClass1723F0's but calls the widgets', so I've scoped the inline depth to one around these two.
-#pragma push
-#pragma inline_depth(1)
-
-/** @brief Destroy the aggregate and the container. */
-inline LibClass172320::~LibClass172320()
-{
-}
-#pragma pop
 
 /** @brief Destroy the widget. */
 LibObject172410::~LibObject172410()

@@ -18,6 +18,12 @@
 #include "overlays/lib/widget_aggregate.h"
 #include "overlays/lib/message_window.h"
 #include "overlays/lib/item_allocation.h"
+#include "overlays/lib/widget_aggregate_inlines.h"
+#include "overlays/lib/label_widgets_inlines.h"
+#include "overlays/lib/string_label_inlines.h"
+#include "overlays/lib/moving_widget_inlines.h"
+#include "overlays/lib/indicators_inlines.h"
+#include "overlays/lib/marker_inlines.h"
 #include "sdk/main/libm_guess_0013F3E0.h"
 
 /**
@@ -290,8 +296,6 @@ extern "C" LibTransform* D_001B6574;
 
 /** Fractions along the segment where the last segment test found it enters and leaves a record. */
 extern "C" float D_0050CB70[];
-
-#define LIB_FLOAT_INFINITY (1.0f / 0.0f)
 
 /**
  * @brief Test whether a shape transform's transpose of its base matrix is current.
@@ -2347,41 +2351,5 @@ void func_0045F640(void* object)
 }
 
 void func_0045F650(void* object)
-{
-}
-
-/** @brief Destroy the panel. */
-inline LibClass1722E0::~LibClass1722E0()
-{
-}
-
-/** @brief Release the widget storage and destroy its base. */
-inline ItemCreationClass1746A0::~ItemCreationClass1746A0()
-{
-}
-
-/** @brief Destroy the widget. */
-inline LibClass175170::~LibClass175170()
-{
-}
-
-/** @brief Release the widget storage and destroy its bases. */
-inline ItemCreationClass175030::~ItemCreationClass175030()
-{
-}
-
-/** @brief Release the widget storage and destroy its base. */
-inline ItemCreationClass172600::~ItemCreationClass172600()
-{
-}
-
-/** @brief Release the widget storage and destroy its base. */
-inline ItemCreationClass172870::~ItemCreationClass172870()
-{
-}
-
-// TODO: The cursor's destructor inlines LibCallbackTransform's (which text_0044ABE0 keeps out of line) but not
-// LibClass172000's, so the base destructor is only inline in this unit and the inline depth is one here.
-inline LibCallbackTransform::~LibCallbackTransform()
 {
 }

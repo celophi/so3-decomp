@@ -4,7 +4,6 @@
 #include "overlays/lib/transform_owner_inlines.h"
 #include "overlays/lib/transform_inlines.h"
 #include "overlays/lib/indicators.h"
-#include "overlays/lib/light_glare.h"
 #include "overlays/lib/text_widget.h"
 #include "main/resident_data.h"
 #include "ee.h"
@@ -22,6 +21,8 @@
 #include "overlays/lib/light_random.h"
 #include "overlays/lib/quaternion_vu0.h"
 #include "overlays/lib/direction_vu0.h"
+#include "overlays/lib/light_glare_inlines.h"
+#include "overlays/lib/counted_list_inlines.h"
 
 /** Partial list indicator rectangle, drawing storage, flags, and scalar pair. */
 struct LibListIndicatorState
@@ -41,17 +42,6 @@ struct LibListIndicatorState
     float extent;
     float position;
 };
-
-/** @brief Detach and destroy the image capture, if there is one. */
-inline void LibClass1728A0::release_capture()
-{
-    if (capture)
-    {
-        lib_object_detach_owner(capture);
-        capture->destroy();
-        capture = 0;
-    }
-}
 
 /**
  * @brief Draw the scroll bar: a grey thumb at the visible part of the list with bevelled edges, over a half-alpha
@@ -260,9 +250,4 @@ s32 func_0041AD10(ItemCreationClass172600* object, float x, float y, float width
     object->unk34 = 2;
     object->unk39 = 1;
     return 1;
-}
-
-/** @brief Destroy the list receiver and its embedded sentinel. */
-inline LibListReceiver::~LibListReceiver()
-{
 }

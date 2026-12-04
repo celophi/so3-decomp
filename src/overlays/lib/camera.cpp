@@ -3,7 +3,8 @@
 #include "overlays/lib/vector_inlines.h"
 #include "overlays/lib/transform_owner_inlines.h"
 #include "overlays/lib/look_at_transform_inlines.h"
-#include "overlays/lib/camera.h"
+#include "overlays/lib/look_at_transform.h"
+#include "overlays/lib/matrix.h"
 #include "overlays/lib/ui_object.h"
 #include "overlays/lib/image_animation.h"
 #include "overlays/lib/camera_vu0.h"
@@ -15,6 +16,7 @@
 #include "overlays/lib/item_allocation.h"
 #include "overlays/lib/dma_callbacks_inlines.h"
 #include "overlays/lib/display_manager_inlines.h"
+#include "overlays/lib/camera_context_inlines.h"
 #include "main/debug.h"
 #include "sdk/main/libc_guess_0013A4C0.h"
 #include "sdk/main/libgraph_0012EAC8.h"
@@ -38,35 +40,6 @@ static inline float lib_vector_length(const FieldVec4B& vector)
     FieldVec4A result;
     vu0_length_xyz(&result, &vector);
     return result.x;
-}
-
-/** Number of A+D register writes that fill an object after its GIF tag. */
-#define LIB_AD_WRITE_COUNT(type) ((sizeof(type) - sizeof(GsGifTag)) / sizeof(unsigned __int128))
-
-/**
- * @brief Body of set_scale, which initialize also inlines.
- * @param unk3C77 Stored at 0x3C77.
- * @param scale_x Horizontal scale.
- * @param scale_y Vertical scale.
- * @param unk3C70 Stored at 0x3C70.
- */
-inline void LibCameraContext::apply_scale(u8 unk3C77, float scale_x, float scale_y, s16 unk3C70)
-{
-    display_area.scale_x = scale_x;
-    display_area.scale_y = scale_y;
-    display_area.scaled = !(scale_x == 1.0f && scale_y == 1.0f);
-    display_area.unk17 = unk3C77;
-    unk3E65 = 0;
-    unk3E66 = 0;
-    unk3E68 = 0;
-    display_area.unk10 = unk3C70;
-
-    if (display_area.scaled)
-    {
-        lib_start_register_list(&buffers[1].environment.gif_tag, LIB_AD_WRITE_COUNT(LibDrawEnvironment));
-    }
-
-    resize_display_area();
 }
 
 /** @brief Clear the manager camera reference, then detach and queue the transform. */
@@ -520,12 +493,6 @@ float LibCamera::compute_projection_distance() const
 {
     float half_width = (unk254 * width_scale) * (screen_max.x - screen_min.x) / 2.0f;
     return half_width / func_00141EC0(horizontal_fov / 2.0f);
-}
-
-// TODO: The camera's destructor inlines its base's, which text_0046AE20 and other modules keep out of line, so the
-// base destructor is only inline in this unit.
-inline LibLookAtTransform::~LibLookAtTransform()
-{
 }
 
 /** @brief Delete the camera's VIF1 packet, then destroy the transform base. */

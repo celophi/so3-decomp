@@ -3,20 +3,6 @@
 
 #include "types.h"
 #include "main/item_category.h"
-#include "include_asm.h"
-#include "main/resident_data.h"
-#include "main/sound.h"
-#include "main/sound_stream.h"
-#include "main/stream_thread.h"
-#include "sdk/main/libc_guess_00137290.h"
-#include "sdk/main/libc_guess_0013A4C0.h"
-#include "sdk/main/libc_guess_0013C948.h"
-#include "sdk/main/libc_0013C6D0.h"
-#include "sdk/main/libc_0013CA60.h"
-#include "sdk/main/libkernl_00121940.h"
-#include "clamp.h"
-#include "main/system.h"
-#include "main/input.h"
 #include "overlays/lib/draw_widget.h"
 
 #ifdef __cplusplus
@@ -130,14 +116,5 @@ struct LibObject172440 : public LibDrawWidget
     u8 unkff;
 };
 #endif
-
-/**
- * @brief Return the resident game state.
- * @return Game state at D_001B64F8.
- */
-static inline LibGameState* lib_game_state()
-{
-    return reinterpret_cast<LibGameState*>(D_001B64F8);
-}
 
 #endif

@@ -19,49 +19,13 @@
 #include "clamp.h"
 #include "overlays/lib/memory_card.h"
 #include "overlays/lib/character_record.h"
+#include "overlays/lib/widget_aggregate_inlines.h"
+#include "overlays/lib/label_widgets_inlines.h"
+#include "overlays/lib/indicators_inlines.h"
+#include "overlays/lib/moving_widget_inlines.h"
+#include "overlays/lib/marker_inlines.h"
 #include "main/system.h"
 #include "main/input.h"
-
-/** @brief Destroy the panel. */
-inline LibClass1722E0::~LibClass1722E0()
-{
-}
-
-/** @brief Release the widget storage and destroy its base. */
-inline ItemCreationClass1746A0::~ItemCreationClass1746A0()
-{
-}
-
-/** @brief Destroy the indicator. */
-inline LibListIndicator::~LibListIndicator()
-{
-}
-
-/** @brief Release the widget storage and destroy its bases. */
-inline ItemCreationClass175030::~ItemCreationClass175030()
-{
-}
-
-/** @brief Release the widget storage and destroy its base. */
-inline ItemCreationClass172600::~ItemCreationClass172600()
-{
-}
-
-/** @brief Release the widget storage and destroy its base. */
-inline ItemCreationClass172870::~ItemCreationClass172870()
-{
-}
-
-// TODO: the list's destructor inlines LibClass172320's but calls LibClass1723F0's, and LibClass172320's own copy
-// inlines LibClass1723F0's but calls the widgets', so I've scoped the inline depth to one around these two.
-#pragma push
-#pragma inline_depth(1)
-
-/** @brief Destroy the aggregate and the container. */
-inline LibClass172320::~LibClass172320()
-{
-}
-#pragma pop
 
 /** @brief Stop the sound stream, or restore the volume, if the stream started either. */
 void LibMovieStream::stop_sound()

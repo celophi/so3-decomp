@@ -24,6 +24,8 @@
 #include "overlays/lib/light_random.h"
 #include "overlays/lib/quaternion_vu0.h"
 #include "overlays/lib/direction_vu0.h"
+#include "overlays/lib/light_glare_inlines.h"
+#include "overlays/lib/counted_list_inlines.h"
 
 /** Partial receiver with two pointer fields at offsets 0x14 and 0x18. */
 typedef struct LibReceiverPointerPair14
@@ -32,17 +34,6 @@ typedef struct LibReceiverPointerPair14
     void* unk14;
     void* unk18;
 } LibReceiverPointerPair14;
-
-/** @brief Detach and destroy the image capture, if there is one. */
-inline void LibClass1728A0::release_capture()
-{
-    if (capture)
-    {
-        lib_object_detach_owner(capture);
-        capture->destroy();
-        capture = 0;
-    }
-}
 
 /**
  * @brief Report the list kind used when registration requests the default.
@@ -1282,11 +1273,6 @@ void LibClass172960::build_packet(const void* matrix, void* context)
     *direct = VIF_DIRECTHL(packet_quadwords - 2);
     packet_address = resident_packet_get_address(packet);
     unk63 = 1;
-}
-
-/** @brief Destroy the list receiver and its embedded sentinel. */
-inline LibListReceiver::~LibListReceiver()
-{
 }
 
 /** @brief Allocate a packet big enough for every builder in the list, plus 20 quadwords. */

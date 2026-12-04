@@ -24,6 +24,8 @@
 #include "overlays/lib/light_random.h"
 #include "overlays/lib/quaternion_vu0.h"
 #include "overlays/lib/direction_vu0.h"
+#include "overlays/lib/light_glare_inlines.h"
+#include "overlays/lib/counted_list_inlines.h"
 
 // TODO: The retained-set transforms' destructors inline these two ordinary functions, and LibMoviePlayer::destroy
 // inlines lib_movie_stop the same way, so I think the original unit was built with auto-inlining. Until the flags are
@@ -95,22 +97,6 @@ void func_004289B0(LibListObject* object)
     }
 }
 #pragma pop
-
-/** @brief Detach and destroy the image capture, if there is one. */
-inline void LibClass1728A0::release_capture()
-{
-    if (capture)
-    {
-        lib_object_detach_owner(capture);
-        capture->destroy();
-        capture = 0;
-    }
-}
-
-/** @brief Destroy the list receiver and its embedded sentinel. */
-inline LibListReceiver::~LibListReceiver()
-{
-}
 
 /**
  * @brief Report the list kind used when registration requests the default.

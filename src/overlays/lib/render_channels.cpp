@@ -11,7 +11,6 @@
 #include "main/stream_thread.h"
 #include "overlays/lib/image_capture.h"
 #include "overlays/lib/palette_blend_channel.h"
-#include "overlays/lib/animation.h"
 #include "overlays/lib/color_fade.h"
 #include "overlays/lib/disc_effects.h"
 #include "overlays/lib/model_entries.h"
@@ -35,6 +34,8 @@
 #include "overlays/lib/transform_vu0.h"
 #include "overlays/lib/palette_blend_vu0.h"
 #include "overlays/lib/display_manager_inlines.h"
+#include "overlays/lib/occluder_inlines.h"
+#include "overlays/lib/counted_list_inlines.h"
 
 #define TEXTURE_TRANSFER_GIF_TAG 0x1000000000008004ULL
 #define LIB_TEXTURE_TAG_MLPS 0x4D6C5073
@@ -109,14 +110,8 @@ struct LibImageSequenceHeader
 };
 
 extern "C" LibRenderDataRecord* func_00448910(u32 first_key, u32 second_key);
-void lib_normalize_vector3(float* value);
 
-// TODO: The renderer's destructor inlines this member's destructor, so it's inline here; its out-of-line copy still
-// comes from the vtable.
-/** @brief Destroy the list. */
-inline LibClass178B30::~LibClass178B30()
-{
-}
+void lib_normalize_vector3(float* value);
 
 // TODO: The target unrolls the recursion eight calls deep and calls the node count getter's out-of-line copy (kept
 // in text_0046AE20) at the last level, so the getter is inline in this unit and auto inlining runs at depth eight.
@@ -133,11 +128,6 @@ inline u32 LibListReceiver::get_node_count() const
     return node_count;
 }
 #pragma pop
-
-/** @brief Destroy the list receiver and its sentinel. */
-inline LibListReceiver::~LibListReceiver()
-{
-}
 
 /**
  * @brief Set the default colours and cell size for the display's scale, put the cursor at a screen position and
@@ -1303,7 +1293,6 @@ void LibTextureCache::reset()
 #define LIB_TEXTURE_CACHE_MIN_CLUTS 8
 #define LIB_TEXTURE_CACHE_TEXTURE_ALIGNMENT 0x800
 #define LIB_TEXTURE_CACHE_CLUT_BYTES 0x100
-#define LIB_VRAM_NEW_SLOT -1
 
 /** "Too many clut size.\n" */
 extern "C" const char lib_texture_cache_clut_error[];
@@ -1536,6 +1525,9 @@ LibScreenText::~LibScreenText()
 
     delete packet;
 }
+
 u8 func_004DC4F0(LibPacketQueue* queue, u32 operation, u32 flags, const void* packet, u32 value, void* completion);
+
 u64 func_004DC800(LibVramAllocator* vram, s16 slot, s16 entry, s32 mode);
+
 extern "C" s16 func_004DCA70(LibVramAllocator* vram, u32 size, u32 alignment, s16 slot);

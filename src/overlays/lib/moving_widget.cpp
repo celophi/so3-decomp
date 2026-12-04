@@ -2,7 +2,9 @@
 #include "overlays/lib/scratchpad_texture_cache.h"
 #include "vu0.h"
 #include "overlays/lib/shape_vu0.h"
-#include "overlays/lib/string_label.h"
+#include "overlays/lib/moving_widget.h"
+#include "overlays/lib/panel.h"
+#include "overlays/lib/text_widget.h"
 #include "main/resident_data.h"
 #include "sdk/main/libkernl_00121940.h"
 #include "overlays/lib/vector_inlines.h"
@@ -16,39 +18,15 @@
 #include "overlays/lib/widget_aggregate.h"
 #include "overlays/lib/message_window.h"
 #include "overlays/lib/item_allocation.h"
+#include "overlays/lib/widget_aggregate_inlines.h"
+#include "overlays/lib/label_widgets_inlines.h"
+#include "overlays/lib/string_label_inlines.h"
+#include "overlays/lib/moving_widget_inlines.h"
+#include "overlays/lib/indicators_inlines.h"
+#include "overlays/lib/marker_inlines.h"
 #include "sdk/main/libm_guess_0013F3E0.h"
 
 extern "C" s32 lib_allocate_drawing_storage(LibStorageBlock0C* storage, s32 word_count);
-
-/** @brief Destroy the panel. */
-inline LibClass1722E0::~LibClass1722E0()
-{
-}
-
-/** @brief Release the widget storage and destroy its base. */
-inline ItemCreationClass1746A0::~ItemCreationClass1746A0()
-{
-}
-
-/** @brief Destroy the widget. */
-inline LibClass175170::~LibClass175170()
-{
-}
-
-/** @brief Release the widget storage and destroy its bases. */
-inline ItemCreationClass175030::~ItemCreationClass175030()
-{
-}
-
-/** @brief Release the widget storage and destroy its base. */
-inline ItemCreationClass172600::~ItemCreationClass172600()
-{
-}
-
-/** @brief Release the widget storage and destroy its base. */
-inline ItemCreationClass172870::~ItemCreationClass172870()
-{
-}
 
 /**
  * @brief Set the movement target and reset its completion flags.
@@ -278,10 +256,4 @@ extern "C" s32 lib_moving_widget_init_position(LibClass175030* object, float x, 
     state->unk34 = 8;
     state->unk39 = 1;
     return 1;
-}
-
-// TODO: The cursor's destructor inlines LibCallbackTransform's (which text_0044ABE0 keeps out of line) but not
-// LibClass172000's, so the base destructor is only inline in this unit and the inline depth is one here.
-inline LibCallbackTransform::~LibCallbackTransform()
-{
 }

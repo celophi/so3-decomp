@@ -5,7 +5,6 @@
 #include "overlays/lib/transform_inlines.h"
 #include "overlays/lib/marker.h"
 #include "overlays/lib/indicators.h"
-#include "overlays/lib/light_glare.h"
 #include "overlays/lib/text_widget.h"
 #include "main/resident_data.h"
 #include "ee.h"
@@ -23,6 +22,8 @@
 #include "overlays/lib/light_random.h"
 #include "overlays/lib/quaternion_vu0.h"
 #include "overlays/lib/direction_vu0.h"
+#include "overlays/lib/light_glare_inlines.h"
+#include "overlays/lib/counted_list_inlines.h"
 
 /** Partial marker rectangle, drawing storage, flags, and packed colors. */
 struct LibMarkerState
@@ -42,17 +43,6 @@ struct LibMarkerState
     u32 color;
     u32 dark_color;
 };
-
-/** @brief Detach and destroy the image capture, if there is one. */
-inline void LibClass1728A0::release_capture()
-{
-    if (capture)
-    {
-        lib_object_detach_owner(capture);
-        capture->destroy();
-        capture = 0;
-    }
-}
 
 /**
  * @brief Set the marker color to a packed RGB color brightened by 1.8, and mark the marker for redraw.
@@ -188,9 +178,4 @@ s32 lib_marker_init_rectangle(ItemCreationClass172870* object, float x, float y,
     state->dark_color = 0x020202;
     state->active = 1;
     return 1;
-}
-
-/** @brief Destroy the list receiver and its embedded sentinel. */
-inline LibListReceiver::~LibListReceiver()
-{
 }

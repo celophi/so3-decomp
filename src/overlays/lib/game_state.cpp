@@ -21,6 +21,11 @@
 #include "clamp.h"
 #include "overlays/lib/memory_card.h"
 #include "overlays/lib/character_record.h"
+#include "overlays/lib/widget_aggregate_inlines.h"
+#include "overlays/lib/label_widgets_inlines.h"
+#include "overlays/lib/indicators_inlines.h"
+#include "overlays/lib/moving_widget_inlines.h"
+#include "overlays/lib/marker_inlines.h"
 #include "main/system.h"
 #include "main/input.h"
 
@@ -42,6 +47,8 @@ typedef struct WordSetterOwnertext_004095C0
 {
     u32 unk00;
 } WordSetterOwnertext_004095C0;
+
+extern "C" ResidentObject1B64F8* D_001B64F8;
 
 /** Starting halfword and byte of one LibGameStateRecord34. */
 typedef struct LibGameStateInitial34
@@ -89,6 +96,15 @@ extern "C" const u16 D_00505630[];
 
 /** Starting values of the LibGameStateRecord34 entries. */
 extern "C" const LibGameStateInitial34 D_00505670[];
+
+/**
+ * @brief Return the resident game state.
+ * @return Game state at D_001B64F8.
+ */
+static inline LibGameState* lib_game_state()
+{
+    return reinterpret_cast<LibGameState*>(D_001B64F8);
+}
 
 /**
  * @brief Start a game state timer.
@@ -296,6 +312,8 @@ static inline bool timer_active(const LibGameStateTimer* timer)
 
     return false;
 }
+
+extern "C" LibProtectedStatEntry* D_001B64B8;
 
 /** One section of the game table resource: its offset from the start of the decoded resource and its size. */
 struct LibTableSection
@@ -1839,47 +1857,6 @@ extern "C" void func_0040DD20(ItemCreationAllocationRecord* record, u32 slot, s3
             break;
     }
 }
-
-/** @brief Destroy the panel. */
-inline LibClass1722E0::~LibClass1722E0()
-{
-}
-
-/** @brief Release the widget storage and destroy its base. */
-inline ItemCreationClass1746A0::~ItemCreationClass1746A0()
-{
-}
-
-/** @brief Destroy the indicator. */
-inline LibListIndicator::~LibListIndicator()
-{
-}
-
-/** @brief Release the widget storage and destroy its bases. */
-inline ItemCreationClass175030::~ItemCreationClass175030()
-{
-}
-
-/** @brief Release the widget storage and destroy its base. */
-inline ItemCreationClass172600::~ItemCreationClass172600()
-{
-}
-
-/** @brief Release the widget storage and destroy its base. */
-inline ItemCreationClass172870::~ItemCreationClass172870()
-{
-}
-
-// TODO: the list's destructor inlines LibClass172320's but calls LibClass1723F0's, and LibClass172320's own copy
-// inlines LibClass1723F0's but calls the widgets', so I've scoped the inline depth to one around these two.
-#pragma push
-#pragma inline_depth(1)
-
-/** @brief Destroy the aggregate and the container. */
-inline LibClass172320::~LibClass172320()
-{
-}
-#pragma pop
 
 u32 func_00414130(const ItemCreationCategoryRecord* record);
 

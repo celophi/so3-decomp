@@ -7,8 +7,6 @@
 #include "sdk/main/libc_0013CA60.h"
 #include "vu0.h"
 #include "ee.h"
-#include "overlays/lib/render_channels.h"
-#include "overlays/lib/disc_effects.h"
 #include "overlays/lib/memory_card.h"
 #include "overlays/lib/save_data.h"
 #include "overlays/lib/vector_inlines.h"
@@ -181,7 +179,7 @@ s16 BootBattleTrophyCard::advance_transfer()
     {
     case BOOT_TROPHY_TRANSFER_OPEN:
         transfer_open = 1;
-        result = lib_memory_card_start_transfer(card, transfer_slot, &file_request);
+        result = card->start_transfer(transfer_slot, &file_request);
 
         if (result == -1)
         {
@@ -198,7 +196,7 @@ s16 BootBattleTrophyCard::advance_transfer()
 
         break;
     case BOOT_TROPHY_TRANSFER_POLL:
-        result = lib_memory_card_get_result(card, transfer_slot, &transfer_result);
+        result = card->get_result(transfer_slot, &transfer_result);
 
         if (result == 0)
         {
@@ -408,7 +406,7 @@ void BootBattleTrophyCard::update()
                     copy_transfer_name(this, g_card_product_code, g_any_file_suffix);
                 }
 
-                status = lib_memory_card_probe_file(card, slot, filename, 0, 1, save_file_probe_buffer);
+                status = card->probe_file(slot, filename, 0, 1, save_file_probe_buffer);
 
                 if (status == -1)
                 {
@@ -421,7 +419,7 @@ void BootBattleTrophyCard::update()
 
                 break;
             case BOOT_TROPHY_CARD_WAIT_SAVE_PROBE:
-                status = lib_memory_card_get_result(card, slot, &progress);
+                status = card->get_result(slot, &progress);
 
                 if (status != 0 && status == 1)
                 {
@@ -473,7 +471,7 @@ void BootBattleTrophyCard::update()
                     copy_transfer_name(this, g_card_product_code, g_trophy_file_suffix);
                 }
 
-                status = lib_memory_card_probe_file(card, slot, filename, 0, 1, trophy_file_probe_buffer);
+                status = card->probe_file(slot, filename, 0, 1, trophy_file_probe_buffer);
 
                 if (status == -1)
                 {
@@ -486,7 +484,7 @@ void BootBattleTrophyCard::update()
 
                 break;
             case BOOT_TROPHY_CARD_WAIT_TROPHY_PROBE:
-                status = lib_memory_card_get_result(card, slot, &progress);
+                status = card->get_result(slot, &progress);
 
                 if (status != 0 && status == 1)
                 {
@@ -938,9 +936,9 @@ s32 BootBattleTrophyCard::initialize()
         return 0;
     }
 
-    lib_memory_card_init(card, g_update_list);
-    lib_memory_card_open_slot(card, 0, 0, 0);
-    lib_memory_card_open_slot(card, 1, 1, 0);
+    card->init(g_update_list);
+    card->open_slot(0, 0, 0);
+    card->open_slot(1, 1, 0);
     card_step = BOOT_TROPHY_CARD_IDLE;
     reset_slot(0);
     settings = (LibSystemSettings*)resident_find_entry(resident_get_entry_table(resident_get_system()), 1);

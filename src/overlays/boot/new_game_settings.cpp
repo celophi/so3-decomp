@@ -18,7 +18,6 @@
 #include "ee.h"
 #include "overlays/lib/animation_channels.h"
 #include "overlays/lib/color_fade.h"
-#include "overlays/lib/disc_effects.h"
 #include "overlays/lib/field_runtime.h"
 #include "overlays/lib/image_model.h"
 #include "overlays/lib/panel.h"

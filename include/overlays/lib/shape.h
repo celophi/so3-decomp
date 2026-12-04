@@ -22,6 +22,8 @@ typedef struct LibTransformOwner LibTransformOwner;
 #define LIB_SHAPE_KIND_BOX 0
 #define LIB_SHAPE_KIND_SPHERE 1
 
+#define LIB_FLOAT_INFINITY (1.0f / 0.0f)
+
 /** Partial result selected by Lib shape predicates. */
 typedef struct LibShapeTestResult1C
 {

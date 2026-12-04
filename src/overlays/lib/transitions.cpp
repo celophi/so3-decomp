@@ -24,6 +24,9 @@
 #include "sdk/main/libc_guess_0013A4C0.h"
 #include "sdk/main/libc_guess_0013C948.h"
 
+/** Bounding sphere objects without bounds report: centred on the origin, radius 1000000. */
+extern "C" LibVector4 g_default_bounding_sphere;
+
 /** Screen point, zeroed on construction: LibClass172120's warp grid at unka0 and LibClass172080's ring points. */
 struct LibClass172120Entry
 {
@@ -36,6 +39,8 @@ struct LibClass172120Entry
     float x;
     float y;
 };
+
+extern "C" ResidentObject1B64F8* D_001B64F8;
 
 /** @brief Release the resident category storage and clear its counters. */
 void func_003EF860(void)
@@ -1358,6 +1363,10 @@ void LibClass172120::build_packet(const void* matrix, void* context)
         }
     }
 }
+
+extern LibListObject* g_scene_camera;
+extern LibUpdateList* g_update_list;
+extern void* g_display_callbacks;
 
 /**
  * @brief Rebuild the clear packets of a screen's two draw buffers in a colour.

@@ -39,8 +39,7 @@
 
 class LibCameraContext;
 
-/** Hardware address register of DMA channel 1 (VIF1). Proposed for ee.h next to D1_QWC. */
-#define D1_MADR ((volatile u32*)0x10009010)
+extern "C" u64 D_001B6560;
 
 #pragma inline_depth(7)
 
@@ -108,6 +107,8 @@ extern "C" s32 func_0044C110(LibCallbackTransform* object)
     LibDmaCallbacks* submission = static_cast<LibDmaCallbacks*>(object);
     return resident_dma_queue_push(g_vif1_dma_queue, reinterpret_cast<DmaSubmission*>(submission));
 }
+
+extern "C" float D_001B6554;
 
 /**
  * @brief Copy the current frame into a texture: draw it into a reserved area in vertical strips, then restore the
@@ -429,6 +430,9 @@ extern "C" void func_0044D090(LibTransformOwner* object)
     object->owner = 0;
     object->LibTransformOwner::destroy();
 }
+
+/** TEX0_1 value LibClass1748D0 draws with. */
+extern "C" u64 D_001B6560;
 
 // TODO: The resource widget's destructor inlines its base's, which other modules keep out of line, so the base
 // destructor is only inline in this unit.

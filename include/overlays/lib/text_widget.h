@@ -4,19 +4,6 @@
 #include "types.h"
 #include "main/main.h"
 #include "main/decode.h"
-#include "include_asm.h"
-#include "angle.h"
-#include "vu0.h"
-#include "clamp.h"
-#include "sdk/main/libc_guess_0013A4C0.h"
-#include "sdk/main/libm_guess_0013F3E0.h"
-#include "sdk/main/libc_guess_00137290.h"
-#include "sdk/main/libdma_0012B2C8.h"
-#include "sdk/main/libkernl_00121940.h"
-#include "main/resident_data.h"
-#include "main/system.h"
-#include "main/utility.h"
-#include "main/dma_queue.h"
 #include "overlays/lib/draw_widget.h"
 #include "overlays/lib/image_animation.h"
 
@@ -52,6 +39,7 @@ s32 lib_text_init_resource_rectangle(LibTextWidget* object, s32 slot, s32 key, u
  * @param flag Resource state flag.
  */
 void lib_text_set_resource(LibTextWidget* object, s32 slot, u32 key, u8 flag);
+
 void lib_text_init_rectangle(LibTextWidget* object, float x, float y, float width, float height);
 #ifdef __cplusplus
 }

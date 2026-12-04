@@ -13,6 +13,11 @@
 #include "overlays/lib/scene_objects.h"
 #include "overlays/lib/emission.h"
 
+extern LibTrackPool<LibPooledSlerpQuaternionTrack>* g_slerp_quaternion_track_pool;
+extern LibTrackPool<LibPooledFloatTrack>* g_float_track_pool;
+extern LibTrackPool<LibPooledFloatCurveTrack>* g_float_curve_track_pool;
+extern LibTrackPool<LibPooledFloatQuaternionTrack>* g_float_quaternion_track_pool;
+
 /**
  * @brief Mark a track's g_slerp_quaternion_track_pool slot as free.
  * @param pool Pool that owns the track.

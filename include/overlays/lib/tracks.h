@@ -3,18 +3,6 @@
 
 #include "types.h"
 #include "clamp.h"
-#include "angle.h"
-#include "ee.h"
-#include "gs.h"
-#include "include_asm.h"
-#include "main/resident_data.h"
-#include "sdk/main/libgraph_0012EAC8.h"
-#include "sdk/main/libc_guess_00137290.h"
-#include "sdk/main/libc_guess_0013A4C0.h"
-#include "sdk/main/libkernl_00121940.h"
-#include "sdk/main/libm_guess_0013F3E0.h"
-#include "main/system.h"
-#include "main/utility.h"
 #include "overlays/lib/animation.h"
 #include "overlays/lib/grid_bitset.h"
 
@@ -2227,11 +2215,5 @@ void quaternion_track_pool_free(LibTrackPool<LibPooledQuaternionTrack>* pool, Li
  * @param pool Pool to clear.
  */
 void quaternion_track_pool_release(LibTrackPool<LibPooledQuaternionTrack>* pool);
-
-extern LibTrackPool<LibPooledFloatTrack>* g_float_track_pool;
-
-extern LibTrackPool<LibPooledSlerpQuaternionTrack>* g_slerp_quaternion_track_pool;
-extern LibTrackPool<LibPooledFloatCurveTrack>* g_float_curve_track_pool;
-extern LibTrackPool<LibPooledFloatQuaternionTrack>* g_float_quaternion_track_pool;
 
 #endif

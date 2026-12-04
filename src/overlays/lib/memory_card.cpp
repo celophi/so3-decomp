@@ -50,27 +50,23 @@ s32 LibMemoryCard::func_slot1C()
     return 4;
 }
 
-/**
- * @brief Set unk54 and every unk2c entry to -1.
- * @param card Memory card object.
- */
-void func_00431730(LibMemoryCard* card)
+/** @brief Set unk54 and every unk2c entry to -1. */
+void LibMemoryCard::func_00431730()
 {
-    card->unk54 = -1;
+    unk54 = -1;
 
     for (s32 i = 0; i < 10; i++)
     {
-        card->unk2c[i] = -1;
+        unk2c[i] = -1;
     }
 }
 
 /**
  * @brief Read an unk2c entry.
- * @param card Memory card object.
  * @param index Entry index; the check lets 10 through, which reads unk54.
  * @return The entry, or -1 when the index is out of range.
  */
-s32 func_00431770(LibMemoryCard* card, s32 index)
+s32 LibMemoryCard::func_00431770(s32 index)
 {
     if (index < 0)
     {
@@ -82,16 +78,15 @@ s32 func_00431770(LibMemoryCard* card, s32 index)
         return -1;
     }
 
-    return card->unk2c[index];
+    return unk2c[index];
 }
 
 /**
  * @brief Store a value from 0 to 10 in unk54.
- * @param card Memory card object.
  * @param value Value to store.
  * @return 1 once stored, 0 when the value is out of range.
  */
-s32 func_004317B0(LibMemoryCard* card, s32 value)
+s32 LibMemoryCard::func_004317B0(s32 value)
 {
     if (value < 0)
     {
@@ -103,7 +98,7 @@ s32 func_004317B0(LibMemoryCard* card, s32 value)
         return 0;
     }
 
-    card->unk54 = value;
+    unk54 = value;
     return 1;
 }
 
@@ -331,13 +326,6 @@ extern "C" void func_00431AB0(LibMemoryCard* card, LibMemoryCardSlot* record)
  */
 extern "C" void func_004317F0(LibMemoryCard* card, LibMemoryCardSlot* record);
 
-/**
- * @brief Advance a slot's card check.
- * @param card Memory card object.
- * @param record Slot record to advance.
- */
-extern "C" void func_00432090(LibMemoryCard* card, LibMemoryCardSlot* record);
-
 /** @brief Advance the current slot's command; a card command that fails to start sets the slot's status to 0x18. */
 void LibMemoryCard::update()
 {
@@ -347,7 +335,7 @@ void LibMemoryCard::update()
     switch (record->status & ~0xF)
     {
     case 0x10:
-        func_00432090(this, record);
+        func_00432090(record);
         break;
     case 0x20:
         if (sceMcFormat(record->config >> 4, slot) == 0)
@@ -435,7 +423,6 @@ static inline void lib_memory_card_start_operation(LibMemoryCardSlot* record, u8
 
 /**
  * @brief Start looking for a file on the card in a slot.
- * @param card Memory card object.
  * @param slot Slot index.
  * @param name File to look for.
  * @param unk7C Stored in the slot at 0x7C.
@@ -443,9 +430,9 @@ static inline void lib_memory_card_start_operation(LibMemoryCardSlot* record, u8
  * @param buffer Buffer the probe reads into; it is aligned to 64 bytes first.
  * @return 0 once started, -1 when the slot can't start an operation.
  */
-s32 lib_memory_card_probe_file(LibMemoryCard* card, u32 slot, const char* name, s32 unk7C, s32 unk78, u8* buffer)
+s32 LibMemoryCard::probe_file(u32 slot, const char* name, s32 unk7C, s32 unk78, u8* buffer)
 {
-    LibMemoryCardSlot* record = lib_memory_card_idle_slot(card, slot);
+    LibMemoryCardSlot* record = lib_memory_card_idle_slot(this, slot);
 
     if (!record)
     {
@@ -463,10 +450,9 @@ s32 lib_memory_card_probe_file(LibMemoryCard* card, u32 slot, const char* name, 
 
 /**
  * @brief Advance a slot's card check: start reading the card info, wait for it, or wait for the running command.
- * @param card Memory card object.
  * @param record Slot record to advance.
  */
-void func_00432090(LibMemoryCard* card, LibMemoryCardSlot* record)
+void LibMemoryCard::func_00432090(LibMemoryCardSlot* record)
 {
     s32 result = -1;
     s32 config = record->config;
@@ -518,16 +504,16 @@ void func_00432090(LibMemoryCard* card, LibMemoryCardSlot* record)
                     record->busy = 0;
                 }
 
-                if (card->unk1e == 1 && !card->ready)
+                if (unk1e == 1 && !ready)
                 {
-                    card->ready = 1;
+                    ready = 1;
                 }
 
-                card->unk1e++;
+                unk1e++;
 
-                if (card->unk1e >= 2)
+                if (unk1e >= 2)
                 {
-                    card->unk1e = 0;
+                    unk1e = 0;
                 }
             }
 
@@ -546,30 +532,29 @@ void func_00432090(LibMemoryCard* card, LibMemoryCardSlot* record)
 
 /**
  * @brief Read the result of a slot's last operation.
- * @param card Memory card object.
  * @param slot Slot index.
  * @param result Receives the result when one is ready; cleared first. May be null.
  * @return 1 with a result, 0 while the slot is busy or its status has no result, -1 when the card library isn't set
  *         up or the slot doesn't exist.
  */
-s32 lib_memory_card_get_result(LibMemoryCard* card, s32 slot, s32* result)
+s32 LibMemoryCard::get_result(s32 slot, s32* result)
 {
     if (result)
     {
         *result = 0;
     }
 
-    if (!card->initialized || slot >= LIB_MEMORY_CARD_SLOT_COUNT)
+    if (!initialized || slot >= LIB_MEMORY_CARD_SLOT_COUNT)
     {
         return -1;
     }
 
-    if (card->slots[slot].busy)
+    if (slots[slot].busy)
     {
         return 0;
     }
 
-    u8 status = card->slots[slot].status;
+    u8 status = slots[slot].status;
 
     if (status != 0 && (status & LIB_MEMORY_CARD_STATUS_GROUP_MASK) != LIB_MEMORY_CARD_STATUS_DONE)
     {
@@ -578,7 +563,7 @@ s32 lib_memory_card_get_result(LibMemoryCard* card, s32 slot, s32* result)
 
     if (result)
     {
-        *result = card->slots[slot].result;
+        *result = slots[slot].result;
     }
 
     return 1;
@@ -586,14 +571,13 @@ s32 lib_memory_card_get_result(LibMemoryCard* card, s32 slot, s32* result)
 
 /**
  * @brief Start a file transfer on the card in a slot.
- * @param card Memory card object.
  * @param slot Slot index.
  * @param request Files to transfer; the slot keeps the pointer until it finishes.
  * @return 0 once started, -1 when the slot can't start an operation.
  */
-s32 lib_memory_card_start_transfer(LibMemoryCard* card, u32 slot, LibCardFileRequest* request)
+s32 LibMemoryCard::start_transfer(u32 slot, LibCardFileRequest* request)
 {
-    LibMemoryCardSlot* record = lib_memory_card_idle_slot(card, slot);
+    LibMemoryCardSlot* record = lib_memory_card_idle_slot(this, slot);
 
     if (!record)
     {
@@ -609,16 +593,15 @@ s32 lib_memory_card_start_transfer(LibMemoryCard* card, u32 slot, LibCardFileReq
 
 /**
  * @brief Start operation 0xC0 on the card in a slot for a named file.
- * @param card Memory card object.
  * @param slot Slot index.
  * @param name File name, copied into the slot.
  * @param unk78 Stored in the slot at 0x78.
  * @param buffer Stored as the slot's buffer, without aligning it.
  * @return 0 once started, -1 when the slot can't start an operation.
  */
-s32 func_004323E0(LibMemoryCard* card, u32 slot, const char* name, s32 unk78, u8* buffer)
+s32 LibMemoryCard::func_004323E0(u32 slot, const char* name, s32 unk78, u8* buffer)
 {
-    LibMemoryCardSlot* record = lib_memory_card_idle_slot(card, slot);
+    LibMemoryCardSlot* record = lib_memory_card_idle_slot(this, slot);
 
     if (!record)
     {
@@ -635,14 +618,13 @@ s32 func_004323E0(LibMemoryCard* card, u32 slot, const char* name, s32 unk78, u8
 
 /**
  * @brief Start operation 0x40 on the card in a slot for a file request.
- * @param card Memory card object.
  * @param slot Slot index.
  * @param request Files to work on; the slot keeps the pointer until it finishes.
  * @return 0 once started, -1 when the slot can't start an operation.
  */
-s32 func_004324D0(LibMemoryCard* card, u32 slot, LibCardFileRequest* request)
+s32 LibMemoryCard::func_004324D0(u32 slot, LibCardFileRequest* request)
 {
-    LibMemoryCardSlot* record = lib_memory_card_idle_slot(card, slot);
+    LibMemoryCardSlot* record = lib_memory_card_idle_slot(this, slot);
 
     if (!record)
     {
@@ -658,13 +640,12 @@ s32 func_004324D0(LibMemoryCard* card, u32 slot, LibCardFileRequest* request)
 
 /**
  * @brief Start operation 0x20 on the card in a slot.
- * @param card Memory card object.
  * @param slot Slot index.
  * @return 0 once started, -1 when the slot can't start an operation.
  */
-s32 func_004325A0(LibMemoryCard* card, u32 slot)
+s32 LibMemoryCard::func_004325A0(u32 slot)
 {
-    LibMemoryCardSlot* record = lib_memory_card_idle_slot(card, slot);
+    LibMemoryCardSlot* record = lib_memory_card_idle_slot(this, slot);
 
     if (!record)
     {
@@ -678,21 +659,20 @@ s32 func_004325A0(LibMemoryCard* card, u32 slot)
 
 /**
  * @brief Open a slot that isn't running anything: clear its record and mark it open.
- * @param card Memory card object.
  * @param slot Slot index.
  * @param enabled Low bit goes to bit 4 of the slot's config.
  * @param flags Low two bits go to bits 0-1 of the slot's config.
  */
-void lib_memory_card_open_slot(LibMemoryCard* card, s32 slot, u32 enabled, u32 flags)
+void LibMemoryCard::open_slot(s32 slot, u32 enabled, u32 flags)
 {
     LibMemoryCardSlot* record;
 
-    if (!card->initialized || slot < 0 || slot >= LIB_MEMORY_CARD_SLOT_COUNT)
+    if (!initialized || slot < 0 || slot >= LIB_MEMORY_CARD_SLOT_COUNT)
     {
         return;
     }
 
-    record = &card->slots[slot];
+    record = &slots[slot];
 
     if (record->status)
     {
@@ -707,12 +687,11 @@ void lib_memory_card_open_slot(LibMemoryCard* card, s32 slot, u32 enabled, u32 f
 
 /**
  * @brief Set the card's word at 0x24.
- * @param card Memory card.
  * @param value New value.
  */
-void func_00432710(LibMemoryCard* card, u32 value)
+void LibMemoryCard::func_00432710(u32 value)
 {
-    card->unk24 = value;
+    unk24 = value;
 }
 
 /** Static storage the card's slot records are carved from: both records plus room to align them. */
@@ -720,32 +699,31 @@ extern "C" u8 lib_memory_card_slot_storage[];
 
 /**
  * @brief Set up the card library and the slot records, then add the card to an update list.
- * @param card Memory card object.
  * @param list List to add the card to, or null.
  * @return 1 once set up, 0 when it already was or the card library failed to start.
  */
-s32 lib_memory_card_init(LibMemoryCard* card, LibUpdateList* list)
+s32 LibMemoryCard::init(LibUpdateList* list)
 {
-    if (card->initialized || sceMcInit() != 0)
+    if (initialized || sceMcInit() != 0)
     {
         return 0;
     }
 
-    card->slot_storage = lib_memory_card_slot_storage;
+    slot_storage = lib_memory_card_slot_storage;
 
-    if (!card->slot_storage)
+    if (!slot_storage)
     {
         return 0;
     }
 
-    memset_guess(card->slot_storage, 0, LIB_MEMORY_CARD_SLOT_COUNT * sizeof(LibMemoryCardSlot) + 64);
-    card->slots = reinterpret_cast<LibMemoryCardSlot*>((reinterpret_cast<u32>(card->slot_storage) + 63) & ~63);
-    card->initialized = 1;
-    card->unk1e = 0;
+    memset_guess(slot_storage, 0, LIB_MEMORY_CARD_SLOT_COUNT * sizeof(LibMemoryCardSlot) + 64);
+    slots = reinterpret_cast<LibMemoryCardSlot*>((reinterpret_cast<u32>(slot_storage) + 63) & ~63);
+    initialized = 1;
+    unk1e = 0;
 
     if (list)
     {
-        list->append_node(card, -1);
+        list->append_node(this, -1);
     }
 
     return 1;

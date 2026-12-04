@@ -84,6 +84,9 @@ extern "C" s32 func_00430E00(LibClass178B30* list, class LibCamera* camera, cons
  */
 extern "C" s32 func_004D0B10(LibRenderer* renderer, u32 layer);
 
+/** Reciprocal of g_frame_ticks, refreshed each frame. */
+extern float g_inverse_frame_ticks;
+
 extern "C" LibBusyObject* D_001B65FC;
 extern "C" u64 D_001B65C8;
 
@@ -443,6 +446,7 @@ inline void LibRenderer::update_lights()
     func_004D3290(this);
     light_list->assign_spot_lights(this);
 }
+
 /** List object with vtable D_178C90 in main data that runs the renderer's frame passes. */
 class LibClass178C90 : public LibListObject
 {

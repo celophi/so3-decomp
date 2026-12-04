@@ -5,10 +5,6 @@
 #include "overlays/lib/scratchpad_texture_cache.h"
 #include "overlays/lib/segment_vu0.h"
 #include "overlays/lib/box_cull_vu0.h"
-#include "overlays/lib/disc_effects.h"
-#include "overlays/lib/panel.h"
-#include "overlays/lib/tracks.h"
-#include "overlays/lib/text_widget.h"
 #include "overlays/lib/quaternion_vu0.h"
 #include "overlays/lib/quaternion_inlines.h"
 #include "overlays/lib/vector.h"
@@ -31,6 +27,10 @@
 #include "main/system.h"
 #include "main/utility.h"
 #include "overlays/lib/item_allocation.h"
+#include "overlays/lib/counted_list_inlines.h"
+#include "overlays/lib/label_widgets_inlines.h"
+#include "overlays/lib/text_widget_inlines.h"
+#include "overlays/lib/look_at_transform_inlines.h"
 
 /** Packed sine-series coefficients, reduction constants, and shared sign scratch. */
 struct LibTrigTable
@@ -81,34 +81,6 @@ extern "C" LibScalarTrigQuotient D_0050CCF0;
 extern "C" LibScalarTrigQuotient D_0050CCD0;
 extern "C" LibScalarTrigQuotient D_0050CCE0;
 extern "C" LibScalarTrigQuotient D_0050CCC0;
-
-/** @brief Destroy the list receiver and its sentinel. */
-inline LibListReceiver::~LibListReceiver()
-{
-}
-
-// TODO: The container's destructor inlines LibCallbackTransform's, which text_0044ABE0 keeps out of line, so the base
-// destructor is only inline in this unit.
-inline LibCallbackTransform::~LibCallbackTransform()
-{
-}
-
-/** @brief Delete the attached list object, then destroy the drawing widget. */
-inline LibTextWidget::~LibTextWidget()
-{
-    if (unkfc != 0)
-    {
-        delete unkfc;
-        unkfc = 0;
-    }
-}
-
-// TODO: The light's destructor inlines its base's, which text_0046AE20 keeps out of line, so the base destructor is
-// only inline in this unit.
-/** @brief Destroy the look-at transform. */
-inline LibLookAtTransform::~LibLookAtTransform()
-{
-}
 
 #define LIB_FLOAT_BITS_ONE 0x3F800000
 #define LIB_FLOAT_BITS_MINUS_ONE 0xBF800000

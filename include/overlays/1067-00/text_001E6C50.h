@@ -14,13 +14,12 @@
 #include "overlays/lib/disc_effects.h"
 #include "overlays/lib/field_runtime.h"
 #include "overlays/lib/heap_probe.h"
-#include "overlays/lib/image_model.h"
 #include "overlays/lib/indicators.h"
-#include "overlays/lib/tracks.h"
 #include "overlays/lib/light_glare.h"
 #include "overlays/lib/string_label.h"
 #include "overlays/lib/text_widget.h"
 #include "overlays/lib/moving_widget.h"
+#include "overlays/lib/tracks.h"
 #include "overlays/lib/shape.h"
 
 /** Mask selection and angular interval used by shape evaluators. */

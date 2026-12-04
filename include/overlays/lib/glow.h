@@ -2,14 +2,6 @@
 #define SO3_OVERLAYS_LIB_GLOW_H
 
 #include "types.h"
-#include "include_asm.h"
-#include "sdk/main/libkernl_00121940.h"
-#include "main/resident_data.h"
-#include "ee.h"
-#include "vu0.h"
-#include "clamp.h"
-#include "angle.h"
-#include "main/utility.h"
 #include "overlays/lib/camera_context.h"
 
 #ifdef __cplusplus

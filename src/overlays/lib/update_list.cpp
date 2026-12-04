@@ -11,7 +11,7 @@
 #include "main/stream_thread.h"
 #include "overlays/lib/image_capture.h"
 #include "overlays/lib/palette_blend_channel.h"
-#include "overlays/lib/occluder.h"
+#include "overlays/lib/display_manager.h"
 #include "overlays/lib/ui_object.h"
 #include "overlays/lib/image_animation.h"
 #include "overlays/lib/scene_objects.h"
@@ -34,15 +34,10 @@
 #include "overlays/lib/transform_vu0.h"
 #include "overlays/lib/palette_blend_vu0.h"
 #include "overlays/lib/display_manager_inlines.h"
+#include "overlays/lib/occluder_inlines.h"
+#include "overlays/lib/counted_list_inlines.h"
 
 extern "C" void func_004D6C20(LibUpdateList* list, void** items, u32* offsets);
-
-// TODO: The renderer's destructor inlines this member's destructor, so it's inline here; its out-of-line copy still
-// comes from the vtable.
-/** @brief Destroy the list. */
-inline LibClass178B30::~LibClass178B30()
-{
-}
 
 /**
  * @brief Remove the object from its owner and clear the owner pointer.
@@ -520,11 +515,6 @@ void LibUpdateList::append_node(void* object, s32 kind)
             LibListReceiver::append(node);
         }
     }
-}
-
-/** @brief Destroy the list receiver and its sentinel. */
-inline LibListReceiver::~LibListReceiver()
-{
 }
 
 /** @brief Release the owned node buffer and destroy the list base. */

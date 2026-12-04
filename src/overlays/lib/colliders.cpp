@@ -15,6 +15,7 @@
 #include "overlays/lib/light_vu0.h"
 #include "ee.h"
 #include "overlays/lib/model.h"
+#include "overlays/lib/particle_grid_inlines.h"
 #include "main/utility.h"
 
 extern "C" void func_0042D9B0(LibClass173490* entry, const LibVector4* position, const LibVector4* amount);
@@ -129,12 +130,6 @@ void LibClass173B10::func_slot84(const LibMatrix44Value* matrix, const LibMatrix
     unk230 = -1.0f;
     unk234 = 1.0f + unk210;
     unk238 = -unk214;
-}
-
-/** @brief Load vf1-vf31 back. */
-inline LibVu0StateGuard::~LibVu0StateGuard()
-{
-    vu0_restore_registers(registers);
 }
 
 /**

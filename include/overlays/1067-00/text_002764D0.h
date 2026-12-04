@@ -12,7 +12,6 @@
 #include "overlays/lib/emission_vu0.h"
 #include "overlays/lib/field_runtime.h"
 #include "overlays/lib/game_state.h"
-#include "overlays/lib/particle_grid.h"
 #include "overlays/lib/heap_probe.h"
 #include "overlays/lib/indicators.h"
 #include "overlays/lib/lib.h"
@@ -23,6 +22,7 @@
 #include "overlays/lib/model_entries.h"
 #include "overlays/lib/object_registry.h"
 #include "overlays/lib/save_data.h"
+#include "overlays/lib/tracks.h"
 #include "overlays/1067-00/text_001DD3C0.h"
 #include "overlays/1067-00/field_class_1553b0.h"
 

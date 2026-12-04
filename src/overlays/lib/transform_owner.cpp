@@ -35,6 +35,8 @@
 #include "overlays/lib/transform_vu0.h"
 #include "overlays/lib/palette_blend_vu0.h"
 #include "overlays/lib/display_manager_inlines.h"
+#include "overlays/lib/occluder_inlines.h"
+#include "overlays/lib/counted_list_inlines.h"
 
 /**
  * @brief Copy the source transform through its virtual setters, then copy its manager and flags.
@@ -124,12 +126,6 @@ extern "C" void lib_finish_packet(LibTransformOwner* object)
     }
 }
 
-// TODO: The renderer's destructor inlines this member's destructor, so it's inline here; its out-of-line copy still
-// comes from the vtable.
-/** @brief Destroy the list. */
-inline LibClass178B30::~LibClass178B30()
-{
-}
 extern "C" void lib_object_detach_owner(void* object);
 
 // TODO: The target unrolls the recursion eight calls deep and calls the node count getter's out-of-line copy (kept
@@ -148,8 +144,4 @@ inline u32 LibListReceiver::get_node_count() const
 }
 #pragma pop
 
-/** @brief Destroy the list receiver and its sentinel. */
-inline LibListReceiver::~LibListReceiver()
-{
-}
 void func_004DC420(LibPacketQueue* queue, s32 enable);

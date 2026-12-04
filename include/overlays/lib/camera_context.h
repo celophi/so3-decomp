@@ -12,18 +12,6 @@
 #include "main/system.h"
 #include "main/utility.h"
 #include "sdk/main/libdma_0012B2C8.h"
-#include "angle.h"
-#include "include_asm.h"
-#include "main/debug.h"
-#include "sdk/main/libc_guess_0013A4C0.h"
-#include "sdk/main/libkernl_00121940.h"
-#include "sdk/main/libm_guess_0013F3E0.h"
-#include "vu0.h"
-#include "main/resident_data.h"
-#include "sdk/main/libc_guess_00137290.h"
-#include "main/heap.h"
-#include "main/stream_thread.h"
-#include "clamp.h"
 #include "overlays/lib/transitions.h"
 
 #ifdef __cplusplus
@@ -46,6 +34,12 @@ typedef struct LibPacketQueue LibPacketQueue;
 #define LIB_DISPLAY_PACKET_LIST_COUNT (LIB_DISPLAY_PACKET_SET_COUNT * 2)
 
 #define LIB_DISPLAY_SCREEN_COUNT 4
+#endif
+
+/** Number of A+D register writes that fill an object after its GIF tag. */
+#define LIB_AD_WRITE_COUNT(type) ((sizeof(type) - sizeof(GsGifTag)) / sizeof(unsigned __int128))
+#define LIB_VRAM_NEW_SLOT -1
+#ifdef __cplusplus
 
 #define LIB_PACKET_ENTRY_LIVE 0x8000
 

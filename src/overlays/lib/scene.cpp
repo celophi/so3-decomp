@@ -15,6 +15,7 @@
 #include "overlays/lib/vector_inlines.h"
 #include "overlays/lib/model_entries.h"
 #include "overlays/lib/scene_objects.h"
+#include "overlays/lib/counted_list_inlines.h"
 #include "main/object_list.h"
 
 typedef struct LibFlagState59C
@@ -355,11 +356,6 @@ extern "C" {
     LibFloat4* func_004790E0(LibFloat4* vector, float x, float y, float z, float w);
 }
 
-/** @brief Destroy the list receiver and its sentinel. */
-inline LibListReceiver::~LibListReceiver()
-{
-}
-
 /**
  * @brief Find the index of the entry that owns a handle.
  * @param manager Runtime entry table and source resource header.
@@ -426,6 +422,7 @@ static inline void lib_set_translation(LibOrientedTransform* object, float x, fl
     object->translation.z = z;
     object->translation.w = 1.0f;
 }
+
 void func_0046B3F0(LibObject1751A0* object);
 
 /** @brief Destroy the look-at transform and its transform base. */

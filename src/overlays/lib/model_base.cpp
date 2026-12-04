@@ -35,22 +35,20 @@
 #include "overlays/lib/transform_vu0.h"
 #include "overlays/lib/palette_blend_vu0.h"
 #include "overlays/lib/display_manager_inlines.h"
+#include "overlays/lib/occluder_inlines.h"
+#include "overlays/lib/counted_list_inlines.h"
 
 struct LibFieldPointer634
 {
     u8 unk00[0x634];
     void* unk634;
 };
-LibMatrix44Value func_004CF7C0(const LibMatrix44Value& left, const LibMatrix44Value& right);
-void func_004D0260(LibImageRegistry* registry, LibRenderResource* resource);
-s32 func_004D02E0(LibImageRegistry* registry, LibRenderResource* resource);
 
-// TODO: The renderer's destructor inlines this member's destructor, so it's inline here; its out-of-line copy still
-// comes from the vtable.
-/** @brief Destroy the list. */
-inline LibClass178B30::~LibClass178B30()
-{
-}
+LibMatrix44Value func_004CF7C0(const LibMatrix44Value& left, const LibMatrix44Value& right);
+
+void func_004D0260(LibImageRegistry* registry, LibRenderResource* resource);
+
+s32 func_004D02E0(LibImageRegistry* registry, LibRenderResource* resource);
 
 /**
  * @brief Hand the camera's view-projection matrix to the VU0 microprogram at 0x1F0.
@@ -615,8 +613,3 @@ inline u32 LibListReceiver::get_node_count() const
     return node_count;
 }
 #pragma pop
-
-/** @brief Destroy the list receiver and its sentinel. */
-inline LibListReceiver::~LibListReceiver()
-{
-}

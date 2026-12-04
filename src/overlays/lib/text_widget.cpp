@@ -29,6 +29,10 @@
 #include "main/system.h"
 #include "main/utility.h"
 #include "overlays/lib/item_allocation.h"
+#include "overlays/lib/counted_list_inlines.h"
+#include "overlays/lib/label_widgets_inlines.h"
+#include "overlays/lib/text_widget_inlines.h"
+#include "overlays/lib/look_at_transform_inlines.h"
 
 /** Partial text resource fields and the inherited redraw flag. */
 typedef struct LibTextResourceState
@@ -41,17 +45,6 @@ typedef struct LibTextResourceState
     u8 flag;
     u8 pending;
 } LibTextResourceState;
-
-/** @brief Destroy the list receiver and its sentinel. */
-inline LibListReceiver::~LibListReceiver()
-{
-}
-
-// TODO: The container's destructor inlines LibCallbackTransform's, which text_0044ABE0 keeps out of line, so the base
-// destructor is only inline in this unit.
-inline LibCallbackTransform::~LibCallbackTransform()
-{
-}
 
 extern "C" void func_004C74E0(LibTextWidget* object);
 
@@ -165,6 +158,8 @@ extern "C" LibTextExtent* lib_text_measure_bounds(LibTextWidget* object)
     delete[] (u8*)state->drawing;
     return &state->bounds;
 }
+
+extern "C" ResidentObject1B64F8* D_001B64F8;
 
 /**
  * @brief Count the glyphs the widget's text lays out, expanding numbers, names and item names.
@@ -1124,16 +1119,6 @@ extern "C" s32 lib_text_init_resource_rectangle(LibTextWidget* object, s32 slot,
     return func_004C7D40(object, slot, key, 0);
 }
 
-/** @brief Delete the attached list object, then destroy the drawing widget. */
-inline LibTextWidget::~LibTextWidget()
-{
-    if (unkfc != 0)
-    {
-        delete unkfc;
-        unkfc = 0;
-    }
-}
-
 /** @brief Destroy the text widget. */
 LibClass178720::~LibClass178720()
 {
@@ -1147,11 +1132,4 @@ LibClass178780::~LibClass178780()
         delete[] glyphs;
         glyphs = 0;
     }
-}
-
-// TODO: The light's destructor inlines its base's, which text_0046AE20 keeps out of line, so the base destructor is
-// only inline in this unit.
-/** @brief Destroy the look-at transform. */
-inline LibLookAtTransform::~LibLookAtTransform()
-{
 }

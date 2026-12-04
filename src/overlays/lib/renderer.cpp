@@ -11,7 +11,6 @@
 #include "main/stream_thread.h"
 #include "overlays/lib/image_capture.h"
 #include "overlays/lib/palette_blend_channel.h"
-#include "overlays/lib/animation.h"
 #include "overlays/lib/blur.h"
 #include "overlays/lib/disc_effects.h"
 #include "overlays/lib/frame_capture.h"
@@ -36,6 +35,8 @@
 #include "overlays/lib/transform_vu0.h"
 #include "overlays/lib/palette_blend_vu0.h"
 #include "overlays/lib/display_manager_inlines.h"
+#include "overlays/lib/occluder_inlines.h"
+#include "overlays/lib/counted_list_inlines.h"
 
 #define LIB_TEXTURE_TAG_MLPS 0x4D6C5073
 extern "C" void lib_finish_packet(LibTransformOwner* object);
@@ -2014,13 +2015,6 @@ void LibRenderer::begin_frame()
     unk40ca = 0;
 }
 
-// TODO: The renderer's destructor inlines this member's destructor, so it's inline here; its out-of-line copy still
-// comes from the vtable.
-/** @brief Destroy the list. */
-inline LibClass178B30::~LibClass178B30()
-{
-}
-
 /** @brief Destroy the passes, buffers and member objects, then the list. */
 LibRenderer::~LibRenderer()
 {
@@ -2174,12 +2168,12 @@ inline u32 LibListReceiver::get_node_count() const
 }
 #pragma pop
 
-/** @brief Destroy the list receiver and its sentinel. */
-inline LibListReceiver::~LibListReceiver()
-{
-}
 extern "C" void func_004D99B0(LibBusyObject* object);
+
 extern "C" s32 func_004D9A80(LibBusyObject* object, u8 channel);
+
 extern "C" u64 func_004DBCA0(LibCameraContext* display, s32 index);
+
 s32 func_004DBEE0(LibPacketQueue* queue, s32 flag);
+
 void func_004DC420(LibPacketQueue* queue, s32 enable);

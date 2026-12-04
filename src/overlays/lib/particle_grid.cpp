@@ -15,6 +15,7 @@
 #include "overlays/lib/light_vu0.h"
 #include "ee.h"
 #include "overlays/lib/model.h"
+#include "overlays/lib/particle_grid_inlines.h"
 #include "main/utility.h"
 
 extern "C" {
@@ -26,12 +27,6 @@ typedef struct SingleIndexTableAddressOwnertext_0043A920
 } SingleIndexTableAddressOwnertext_0043A920;
 
 extern void func_004447E0(void* object, void* cell, void* row, s32 index, void* extra4, void* extra5, void* extra6, void* extra7, void* extra8);
-
-/** @brief Load vf1-vf31 back. */
-inline LibVu0StateGuard::~LibVu0StateGuard()
-{
-    vu0_restore_registers(registers);
-}
 
 /** @brief Destroy the grid. */
 LibClass173CD0::~LibClass173CD0()
@@ -2954,6 +2949,7 @@ void func_00441BE0(void* object, void* cell, void* row, s32 index, void* extra4,
     state[0x133] = 0;
     func_004447E0(object, cell, row, index, extra4, extra5, extra6, extra7, extra8);
 }
+
 void func_00441C10(LibGridEmitter* object, LibGridElement40* cell, LibGridRow40* row, s32 index, const LibGridVector4* source)
 {
     u8* state = reinterpret_cast<u8*>(cell);

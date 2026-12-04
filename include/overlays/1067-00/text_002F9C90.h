@@ -285,7 +285,6 @@ void func_002FED50(void* object);
 #include "overlays/lib/field_runtime.h"
 #include "overlays/lib/game_state.h"
 #include "overlays/lib/heap_probe.h"
-#include "overlays/lib/image_model.h"
 #include "overlays/lib/indicators.h"
 #include "overlays/lib/lib.h"
 #include "overlays/lib/light_glare.h"
@@ -294,6 +293,7 @@ void func_002FED50(void* object);
 #include "overlays/lib/moving_widget.h"
 #include "overlays/lib/model_entries.h"
 #include "overlays/lib/object_registry.h"
+#include "overlays/lib/tracks.h"
 
 /** Camera transform with queued DMA and field context callbacks. */
 class FieldClass15BBB0 : public LibTransformOwner, public DmaSubmission, public FieldClass1DD400

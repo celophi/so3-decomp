@@ -27,7 +27,6 @@ typedef struct FieldResourceDescriptor
 #include "overlays/lib/field_runtime.h"
 #include "overlays/lib/game_state.h"
 #include "overlays/lib/heap_probe.h"
-#include "overlays/lib/image_model.h"
 #include "overlays/lib/indicators.h"
 #include "overlays/lib/item_allocation.h"
 #include "overlays/lib/lib.h"
@@ -38,6 +37,7 @@ typedef struct FieldResourceDescriptor
 #include "overlays/lib/model_entries.h"
 #include "overlays/lib/object_registry.h"
 #include "overlays/lib/save_data.h"
+#include "overlays/lib/tracks.h"
 
 /** 0x90-byte field list with its secondary list base at offset 0x14. */
 class FieldClass154CC0 : public FieldListObject, public FieldClass1502A0

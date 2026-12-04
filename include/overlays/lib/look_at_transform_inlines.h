@@ -10,6 +10,12 @@ inline LibLookAtTransform::LibLookAtTransform()
     look_at_target = 0;
     roll_angle = 0.0f;
 }
+
+// TODO: The light's destructor inlines its base's, which text_0046AE20 keeps out of line, so the base destructor is
+// only inline in this unit.
+inline LibLookAtTransform::~LibLookAtTransform()
+{
+}
 #endif
 
 #endif
