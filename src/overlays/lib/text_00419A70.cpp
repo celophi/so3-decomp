@@ -2955,7 +2955,213 @@ void* LibClass172900::func_00421650(void* cursor, float x, float y, u32 color, f
     return out;
 }
 
-INCLUDE_ASM("build/overlays/lib/asm/nonmatchings/text_00419A70", func_00421650__14LibClass172920FPvffUifffff);
+/**
+ * @brief Scale an RGB color by a color whose channels were split out beforehand, clamping each channel to 0xFF.
+ * @param color Packed RGB color.
+ * @param scale_red Red channel of the scale color.
+ * @param scale_green Green channel of the scale color.
+ * @param scale_blue Blue channel of the scale color.
+ * @return The scaled color, with no alpha.
+ */
+static inline u32 lib_modulate_split(u32 color, u32 scale_red, u32 scale_green, u32 scale_blue)
+{
+    u32 red = (color & 0xFF) * scale_red / 255;
+    u32 green = ((color >> 8) & 0xFF) * scale_green / 255;
+    u32 blue = ((color >> 16) & 0xFF) * scale_blue / 255;
+
+    if (red > 0xFF)
+    {
+        red = 0xFF;
+    }
+
+    if (green > 0xFF)
+    {
+        green = 0xFF;
+    }
+
+    if (blue > 0xFF)
+    {
+        blue = 0xFF;
+    }
+
+    return (blue << 16) | (red | (green << 8));
+}
+
+// TODO: The game's sine loop and strip loops share one counter register, which I've only got with lifetime
+// splitting off.
+#pragma push
+#pragma opt_lifetimes off
+
+/**
+ * @brief Write a four-band ring: each band is a strip from one radius to the next, shading from one of the ring's
+ *        colors to the next; the centre and the outer edge are transparent. The segment count follows the ring's
+ *        size. Nothing is written when the ring would leave the 4096-pixel drawing area.
+ * @param cursor Where to write.
+ * @param x Centre x, in screen pixels.
+ * @param y Centre y, in screen pixels.
+ * @param color Packed RGB color the ring's colors are modulated by.
+ * @param scale Size scale.
+ * @param angle Rotation in radians.
+ * @param alpha Opacity scale.
+ * @param scale_x Horizontal stretch.
+ * @param scale_y Vertical stretch.
+ * @return The cursor after the data.
+ */
+void* LibClass172920::func_00421650(void* cursor, float x, float y, u32 color, float scale, float angle, float alpha, float scale_x, float scale_y)
+{
+    float cosines[48];
+    float sines[48];
+    s32 i;
+    float outer = scale * (inner_radius + (widths[0] + (widths[1] + (widths[3] + widths[2]))));
+
+    if (x - outer < 0.0f)
+    {
+        return cursor;
+    }
+
+    if (!(x + outer <= 4095.0f))
+    {
+        return cursor;
+    }
+
+    if (y - outer < 0.0f)
+    {
+        return cursor;
+    }
+
+    if (!(y + outer <= 4095.0f))
+    {
+        return cursor;
+    }
+
+    u32 opacity = (u32)(128.0f * (alpha * this->alpha));
+
+    if (opacity > 0x80)
+    {
+        opacity = 0x80;
+    }
+
+    s32 count = (s32)(0.2f * outer) + 9;
+
+    if (count > 0x30)
+    {
+        count = 0x30;
+    }
+
+    if (count <= 0)
+    {
+        return cursor;
+    }
+
+    GsGifTag* tag = reinterpret_cast<GsGifTag*>(cursor);
+    tag->tag = GIF_TAG_NREG(1) | 1;
+    tag->registers = 0;
+    tag->fields.register0 = GIF_REGISTER_AD;
+    static_cast<u64*>(cursor)[2] = 0x4C;
+    static_cast<u64*>(cursor)[3] = GS_REGISTER_PRIM;
+    cursor = static_cast<u64*>(cursor) + 4;
+
+    for (i = 0; i < count; i++)
+    {
+        LibVector4 pair;
+
+        lib_compute_sine_cosine_pair(angle + 6.2831855f * (float)i / (float)(count - 1), &pair);
+        cosines[i] = pair.z * scale_x;
+        sines[i] = pair.w * scale_y;
+    }
+
+    float radius = inner_radius;
+
+    // TODO: The game's register choices cost the band and strip loops as if they weren't loops at all. The only way
+    // I've found is this dead jump into the strip loop: the loop optimizer can't see either loop past it, and the
+    // one-pass loop hides that it's dead until after that, so neither leaves any code.
+    s32 pass;
+
+    for (pass = 0; pass < 1; pass++)
+    {
+    }
+
+    if (pass == 0)
+    {
+        goto strip_point;
+    }
+
+    // TODO: With the loops hidden from the optimizer nothing turns colors[band] and widths[band] into a pointer, and
+    // the game walks both from one, so I step a whole-object pointer one entry per band.
+    const LibClass172920* band_data = this;
+    s32 band = 0;
+    u32 scale_red = color & 0xFF;
+    u32 scale_green = (color >> 8) & 0xFF;
+    u32 scale_blue = (color >> 16) & 0xFF;
+    u32 alpha_bits = opacity << 24;
+
+    do
+    {
+        tag = reinterpret_cast<GsGifTag*>(cursor);
+        tag->tag = GIF_TAG_NREG(1) | 1;
+        tag->registers = 0;
+        tag->fields.register0 = GIF_REGISTER_AD;
+        static_cast<u64*>(cursor)[2] = 0x4C;
+        static_cast<u64*>(cursor)[3] = GS_REGISTER_PRIM;
+
+        if (count <= 0)
+        {
+            count = 1;
+        }
+
+        tag = reinterpret_cast<GsGifTag*>(static_cast<u64*>(cursor) + 4);
+        tag->tag = GIF_TAG_NREG(2) | GIF_TAG_FLG_REGLIST | (count * 2);
+        tag->registers = 0;
+        tag->fields.register0 = GIF_REGISTER_RGBAQ;
+        tag->fields.register1 = GIF_REGISTER_XYZ2;
+        cursor = static_cast<u64*>(cursor) + 6;
+        u32 inner_color;
+        u32 outer_color;
+
+        if (band == 0)
+        {
+            inner_color = lib_modulate_split(band_data->colors[0], scale_red, scale_green, scale_blue);
+        }
+        else
+        {
+            inner_color = alpha_bits | lib_modulate_split(band_data->colors[0], scale_red, scale_green, scale_blue);
+        }
+
+        if (band == 3)
+        {
+            outer_color = lib_modulate_split(band_data->colors[1], scale_red, scale_green, scale_blue);
+        }
+        else
+        {
+            outer_color = alpha_bits | lib_modulate_split(band_data->colors[1], scale_red, scale_green, scale_blue);
+        }
+
+        for (i = 0; i < count; i++)
+        {
+        strip_point:
+            float px = x;
+            px += scale * (radius * cosines[i]);
+            float py = y;
+            py += scale * (radius * sines[i]);
+            static_cast<u64*>(cursor)[0] = inner_color;
+            static_cast<u64*>(cursor)[1] = lib_screen_xy(px, py);
+            float qx = x;
+            qx += scale * (cosines[i] * (radius + band_data->widths[0]));
+            float qy = y;
+            qy += scale * (sines[i] * (radius + band_data->widths[0]));
+            static_cast<u64*>(cursor)[2] = outer_color;
+            static_cast<u64*>(cursor)[3] = lib_screen_xy(qx, qy);
+            cursor = static_cast<u64*>(cursor) + 4;
+        }
+
+        radius += band_data->widths[0];
+        band_data = reinterpret_cast<const LibClass172920*>(reinterpret_cast<const u32*>(band_data) + 1);
+        band++;
+    } while (band < 4);
+
+    return cursor;
+}
+#pragma pop
 
 /**
  * @brief Write a banded ring: a fan filling the inner circle, a solid band out to the middle radius, then a band out
