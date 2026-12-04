@@ -131,7 +131,7 @@ public:
      * @brief Apply the retained records.
      * @return One when complete.
      */
-    virtual s32 func_0022D6C0();
+    virtual s32 execute();
 
     void* unk1c;
     s32 unk20;
@@ -162,7 +162,7 @@ public:
      * @brief Wait for the owning actor's state.
      * @return Zero while waiting, otherwise one.
      */
-    virtual s32 func_0022E170();
+    virtual s32 execute();
 };
 
 
@@ -184,7 +184,7 @@ public:
      * @brief Update the owning actor.
      * @return One when complete, otherwise zero.
      */
-    virtual s32 func_0022E1B0();
+    virtual s32 execute();
 
     float unk1c;
     float unk20;
@@ -210,7 +210,7 @@ public:
      * @brief Remove the owning actor.
      * @return Always one.
      */
-    virtual s32 func_0022E350();
+    virtual s32 execute();
 };
 
 
@@ -234,7 +234,7 @@ public:
      * @brief Set the owning command-list timer.
      * @return Always one.
      */
-    virtual s32 func_0022E380();
+    virtual s32 execute();
 
     float unk1c;
 };

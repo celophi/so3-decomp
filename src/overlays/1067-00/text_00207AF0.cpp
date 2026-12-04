@@ -177,7 +177,7 @@ FieldClass1512C0::~FieldClass1512C0()
  * @brief Build the borrowed curve and begin its float transition.
  * @return Always one.
  */
-s32 FieldClass1512C0::func_00207B90()
+s32 FieldClass1512C0::execute()
 {
     FieldContextMotion* object = (FieldContextMotion*)g_field_context_ref->context->unk14;
     s32 count = unk1c + 2;
@@ -208,7 +208,7 @@ s32 FieldClass1512C0::func_00207B90()
  * @brief Set the motion target and duration, then complete the command.
  * @return One.
  */
-s32 FieldClass1512E0::func_00207CC0()
+s32 FieldClass1512E0::execute()
 {
     FieldContextMotion* state = (FieldContextMotion*)g_field_context_ref->context->unk14;
     func_00209780(&state->motion, unk1c, unk20);
@@ -219,7 +219,7 @@ s32 FieldClass1512E0::func_00207CC0()
  * @brief Set or apply the motion target and complete the command.
  * @return One.
  */
-s32 FieldClass151300::func_00207D00()
+s32 FieldClass151300::execute()
 {
     FieldContextMotion4* state = (FieldContextMotion4*)g_field_context_ref->context->unk14;
     func_00209C90(&state->motion, unk20, unk1c);
@@ -230,7 +230,7 @@ s32 FieldClass151300::func_00207D00()
  * @brief Apply a queued planar movement at the current angle.
  * @return Always one.
  */
-s32 FieldClass151320::func_00207D40()
+s32 FieldClass151320::execute()
 {
     FieldContextMotion2* object = (FieldContextMotion2*)g_field_context_ref->context->unk14;
     FieldMotion2* channel = &object->motion;
@@ -247,7 +247,7 @@ s32 FieldClass151320::func_00207D40()
  * @brief Wait for the command list's owning motion.
  * @return Zero while active, otherwise one.
  */
-s32 FieldClass151340::func_00207DF0()
+s32 FieldClass151340::execute()
 {
     if (reinterpret_cast<FieldCommandOwner80*>(owner)->unk7c->func_00208C80())
     {
@@ -262,7 +262,7 @@ s32 FieldClass151340::func_00207DF0()
  * @brief Begin the queued scalar motion and clear the context state.
  * @return Always one.
  */
-s32 FieldClass151360::func_00207E50()
+s32 FieldClass151360::execute()
 {
     FieldContextMotion2* object = (FieldContextMotion2*)g_field_context_ref->context->unk14;
     func_00209BB0(&object->motion, unk20, unk1c);
@@ -274,7 +274,7 @@ s32 FieldClass151360::func_00207E50()
  * @brief Begin motion through the command list's owner.
  * @return Always one.
  */
-s32 FieldClass151380::func_00207E90()
+s32 FieldClass151380::execute()
 {
     reinterpret_cast<FieldCommandOwner80*>(owner)->unk7c->func_00207EE0(unk20, unk1c);
     ((FieldContextMotion2*)g_field_context_ref->context->unk14)->unk36e = 0;
@@ -289,7 +289,7 @@ extern "C" void func_00207EE0(void* object)
  * @brief Begin the queued angular motion.
  * @return Always one.
  */
-s32 FieldClass1513A0::func_00207EF0()
+s32 FieldClass1513A0::execute()
 {
     FieldContextAngle* object = (FieldContextAngle*)g_field_context_ref->context->unk14;
     func_00209CF0(&object->motion, unk20, unk1c);
@@ -300,7 +300,7 @@ s32 FieldClass1513A0::func_00207EF0()
  * @brief Begin a queued rotation and clear the context state.
  * @return Always one.
  */
-s32 FieldClass1513C0::func_00207F30()
+s32 FieldClass1513C0::execute()
 {
     FieldContextRotation* object = (FieldContextRotation*)g_field_context_ref->context->unk14;
     func_0020A600(&object->motion, unk20, unk1c);
@@ -312,7 +312,7 @@ s32 FieldClass1513C0::func_00207F30()
  * @brief Wait for readiness, then apply the owner timer.
  * @return One when ready, otherwise zero.
  */
-s32 FieldClass1513E0::func_00207F70()
+s32 FieldClass1513E0::execute()
 {
     if (!g_field_context_ref->context->unk38->unk4c8_0)
     {
@@ -327,7 +327,7 @@ s32 FieldClass1513E0::func_00207F70()
  * @brief Wait for readiness, then invoke the owner motion callback.
  * @return One when ready, otherwise zero.
  */
-s32 FieldClass151400::func_00207FE0()
+s32 FieldClass151400::execute()
 {
     if (!g_field_context_ref->context->unk38->unk4c8_0)
     {
@@ -338,13 +338,13 @@ s32 FieldClass151400::func_00207FE0()
     return 1;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00207AF0", func_0022D6C0__16FieldClass151420Fv);
+INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00207AF0", execute__16FieldClass151420Fv);
 
 /**
  * @brief Apply the retained motion vector when resident state is ready.
  * @return Always one.
  */
-s32 FieldClass151440::func_00208230()
+s32 FieldClass151440::execute()
 {
     if (!g_field_context_ref->context->unk38->unk4c8_0)
     {

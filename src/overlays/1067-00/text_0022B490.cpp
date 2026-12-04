@@ -389,13 +389,13 @@ FieldClass1526C0::~FieldClass1526C0()
 {
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0022B490", func_0022B850);
+INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0022B490", execute__16FieldClass1526C0Fv);
 
 /**
  * @brief Pass the command's stored word to its owning actor.
  * @return Always one.
  */
-s32 FieldClass152770::func_0022B8F0()
+s32 FieldClass152770::execute()
 {
     FieldClass152E50* list = static_cast<FieldClass152E50*>(owner);
     func_00204070(list->unk7c, unk1c);
@@ -406,7 +406,7 @@ s32 FieldClass152770::func_0022B8F0()
  * @brief Pass the command's stored float to its owning actor.
  * @return Always one.
  */
-s32 FieldClass152790::func_0022B920()
+s32 FieldClass152790::execute()
 {
     FieldClass152E50* list = static_cast<FieldClass152E50*>(owner);
     func_002040E0(list->unk7c, unk1c);
@@ -450,7 +450,38 @@ INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0022B490", func_0022B9
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0022B490", func_0022BAA0);
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0022B490", func_0022BB20);
+/**
+ * @brief Apply each byte whose mask bit is set and whose target exists.
+ * @return Always one.
+ */
+s32 FieldClass152810::execute()
+{
+    FieldClass152F00* actor = static_cast<FieldClass152F00*>(static_cast<FieldClass152E50*>(owner)->unk7c);
+    FieldState28F8F0* blend = actor->unk584;
+    FieldState5A0* part = actor->unk5a0;
+
+    if ((unk20 & 1) && blend != 0)
+    {
+        blend->unk37 = unk1c;
+    }
+
+    if ((unk20 & 2) && part != 0)
+    {
+        part->unk09 = unk1c >> 8;
+    }
+
+    if ((unk20 & 4) && blend != 0)
+    {
+        func_0028F8F0(blend, 9, 0.0f, (u8)(unk1c >> 16));
+    }
+
+    if ((unk20 & 8) && part != 0)
+    {
+        part->unk0a = unk1c >> 24;
+    }
+
+    return 1;
+}
 
 s32 func_0022BC30(FieldCallback22BC30* object)
 {
@@ -458,7 +489,15 @@ s32 func_0022BC30(FieldCallback22BC30* object)
     return 1;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0022B490", func_0022BC60);
+/**
+ * @brief Restore the selected transform parts.
+ * @return Always one.
+ */
+s32 FieldClass152850::execute()
+{
+    func_00278B70(static_cast<FieldClass152E50*>(owner)->unk7c, unk1c);
+    return 1;
+}
 
 s32 func_0022BC90(FieldCallback22BC90* object)
 {
@@ -491,7 +530,28 @@ s32 func_0022BCE0(FieldCallback22BCE0* object)
     return 1;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0022B490", func_0022BD30);
+/**
+ * @brief Look up the keyed object and attach the actor to it.
+ * @return Always one.
+ */
+s32 FieldClass1528B0::execute()
+{
+    FieldClass152430* actor = static_cast<FieldClass152E50*>(owner)->unk7c;
+    FieldFlaggedListObject* parent;
+
+    if (unk1c == 0xFFFFFFFF)
+    {
+        parent = 0;
+    }
+    else
+    {
+        parent = func_001DEE30(static_cast<FieldFlaggedListObject*>(g_field_context_ref->context->unk04), unk1c & 0x7FFFFFFF, 0xFFFFFFFF);
+    }
+
+    bool keep_offset = (unk1c & 0x80000000) != 0;
+    func_00226CC0(actor, parent, name[0] ? name : 0, 0, keep_offset);
+    return 1;
+}
 
 s32 func_0022BDD0(FieldCallback22BDD0* object)
 {
@@ -511,7 +571,30 @@ s32 func_0022BE10(FieldCallback22B8F0* object)
     return 1;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0022B490", func_0022BE40);
+/**
+ * @brief Wait while the actor's value at 0x1F0 is nonzero, then start its reaction.
+ * @return Zero while waiting or when the reaction does not start, otherwise one.
+ */
+s32 FieldClass152930::execute()
+{
+    FieldClass152E50* list = static_cast<FieldClass152E50*>(owner);
+    FieldClass152430* actor = list->unk7c;
+    s32 busy = (actor->unk1f0 == 0.0f) ? 0 : 1;
+
+    if (busy)
+    {
+        list->unk78 = 1.0f;
+        return 0;
+    }
+
+    if (!func_00232890(static_cast<FieldClass150EB0*>(actor)))
+    {
+        list->unk78 = 1.0f;
+        return 0;
+    }
+
+    return 1;
+}
 
 s32 func_0022BEC0(FieldCallback22BEC0* object)
 {
@@ -725,9 +808,9 @@ s32 func_0022D680(FieldCallback22D680* object)
     return 0;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0022B490", func_0022D6C0__16FieldClass152C70Fv);
+INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0022B490", execute__16FieldClass152C70Fv);
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0022B490", func_0022D800);
+INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0022B490", execute__16FieldClass152C90Fv);
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0022B490", __ct__16FieldClass152C90FUcf);
 

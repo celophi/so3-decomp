@@ -345,7 +345,7 @@ public:
      * @brief Begin the queued motion.
      * @return Always one.
      */
-    virtual s32 func_00207F30();
+    virtual s32 execute();
 
     float unk1c;
     float unk20;
@@ -373,7 +373,7 @@ public:
      * @brief Begin the queued motion.
      * @return Always one.
      */
-    virtual s32 func_00207EF0();
+    virtual s32 execute();
 
     float unk1c;
     float unk20;
@@ -401,7 +401,7 @@ public:
      * @brief Begin the queued motion.
      * @return Always one.
      */
-    virtual s32 func_00207E90();
+    virtual s32 execute();
 
     float unk1c;
     float unk20;
@@ -429,7 +429,7 @@ public:
      * @brief Begin the queued motion.
      * @return Always one.
      */
-    virtual s32 func_00207E50();
+    virtual s32 execute();
 
     float unk1c;
     float unk20;
@@ -464,7 +464,7 @@ public:
      * @brief Wait for readiness, then set the list timer.
      * @return One when ready, otherwise zero.
      */
-    virtual s32 func_00207F70();
+    virtual s32 execute();
 
     u32 unk1c;
 };
@@ -485,7 +485,7 @@ public:
      * @brief Wait for readiness and invoke the owner motion callback.
      * @return One when ready, otherwise zero.
      */
-    virtual s32 func_00207FE0();
+    virtual s32 execute();
 };
 
 /** Command node retaining a motion vector and flags. */
@@ -510,7 +510,7 @@ public:
      * @brief Apply the retained vector when resident state is ready.
      * @return One.
      */
-    virtual s32 func_00208230();
+    virtual s32 execute();
 
     FieldVec4A unk20;
     u8 unk30;
@@ -532,7 +532,7 @@ public:
      * @brief Wait for the owner's motion state.
      * @return Zero while active, otherwise one.
      */
-    virtual s32 func_00207DF0();
+    virtual s32 execute();
 };
 
 /** Command node storing a planar magnitude and duration. */
@@ -557,7 +557,7 @@ public:
      * @brief Apply a queued planar movement at the current angle.
      * @return One.
      */
-    virtual s32 func_00207D40();
+    virtual s32 execute();
 
     float unk1c;
     float unk20;
@@ -609,7 +609,7 @@ public:
      * @brief Apply the retained records and second buffer.
      * @return One when complete.
      */
-    virtual s32 func_0022D6C0();
+    virtual s32 execute();
 
     void* unk24;
     float unk28;
@@ -639,7 +639,7 @@ public:
      * @brief Set or apply the target and complete the command.
      * @return One.
      */
-    virtual s32 func_00207D00();
+    virtual s32 execute();
 
     float unk1c;
     float unk20;
@@ -664,7 +664,7 @@ public:
      * @brief Apply the queued curve command.
      * @return One when complete.
      */
-    virtual s32 func_00207B90();
+    virtual s32 execute();
 
     s32 unk1c;
     float unk20;
@@ -694,7 +694,7 @@ public:
      * @brief Apply the queued float command.
      * @return One when complete.
      */
-    virtual s32 func_00207CC0();
+    virtual s32 execute();
 
     float unk1c;
     float unk20;
@@ -973,7 +973,9 @@ public:
     FieldVec4A unk190;
     u8 unk1a0[0x20];
     FieldVec4A unk1c0;
-    u8 unk1d0[0x34];
+    u8 unk1d0[0x20];
+    float unk1f0;
+    u8 unk1f4[0x10];
     u32 unk204;
     u32 unk208;
 };

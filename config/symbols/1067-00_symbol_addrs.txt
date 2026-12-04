@@ -206,8 +206,8 @@ func_001E9050__16FieldClass150320Fv = 0x001E9050; // type:func
 
 // FieldClass150440 (inline destructor; kept copy in text_001E6C50; operator
 // delete uses the Lib heap) and its subclass FieldClass150420.
-__vt__16FieldClass150440 = 0x00150440; // size:0x1C
-__vt__16FieldClass150420 = 0x00150420; // size:0x1C
+__vt__16FieldClass150440 = 0x00150440; // size:0x20
+__vt__16FieldClass150420 = 0x00150420; // size:0x20
 __dt__16FieldClass150440Fv = 0x001ECE80; // type:func
 __dt__16FieldClass150420Fv = 0x001ECDE0; // type:func
 
@@ -691,19 +691,19 @@ __dt__16FieldClass1512E0Fv = 0x00208300; // type:func
 func_0020DBC0__16FieldClass1515B0FP17FieldShapeOwner18P16FieldShapeData10i = 0x0020DBC0; // type:func
 
 func_001DD7B0__16FieldClass150440Fv = 0x001EE1E0; // type:func
-func_00207B90__16FieldClass1512C0Fv = 0x00207B90; // type:func
-func_00207CC0__16FieldClass1512E0Fv = 0x00207CC0; // type:func
+execute__16FieldClass1512C0Fv = 0x00207B90; // type:func
+execute__16FieldClass1512E0Fv = 0x00207CC0; // type:func
 
 __vt__16FieldClass151590 = 0x00151590; // size:0x20
 __dt__16FieldClass151590Fv = 0x0020E150; // type:func
 
 __vt__16FieldClass151300 = 0x00151300; // size:0x20
 __dt__16FieldClass151300Fv = 0x002083A0; // type:func
-func_00207D00__16FieldClass151300Fv = 0x00207D00; // type:func
+execute__16FieldClass151300Fv = 0x00207D00; // type:func
 
 __vt__16FieldClass151320 = 0x00151320; // size:0x20
 __dt__16FieldClass151320Fv = 0x00208440; // type:func
-func_00207D40__16FieldClass151320Fv = 0x00207D40; // type:func
+execute__16FieldClass151320Fv = 0x00207D40; // type:func
 
 __vt__16FieldClass151600 = 0x00151600; // size:0x20
 __dt__16FieldClass151600Fv = 0x0020E290; // type:func
@@ -711,15 +711,15 @@ func_0020DBC0__16FieldClass151600FP17FieldShapeOwner18P16FieldShapeData10i = 0x0
 
 __vt__16FieldClass151340 = 0x00151340; // size:0x20
 __dt__16FieldClass151340Fv = 0x002084E0; // type:func
-func_00207DF0__16FieldClass151340Fv = 0x00207DF0; // type:func
+execute__16FieldClass151340Fv = 0x00207DF0; // type:func
 
 __vt__16FieldClass151360 = 0x00151360; // size:0x20
 __dt__16FieldClass151360Fv = 0x00208580; // type:func
-func_00207E50__16FieldClass151360Fv = 0x00207E50; // type:func
+execute__16FieldClass151360Fv = 0x00207E50; // type:func
 
 __vt__16FieldClass151380 = 0x00151380; // size:0x20
 __dt__16FieldClass151380Fv = 0x00208620; // type:func
-func_00207E90__16FieldClass151380Fv = 0x00207E90; // type:func
+execute__16FieldClass151380Fv = 0x00207E90; // type:func
 
 __vt__16FieldClass151640 = 0x00151640; // size:0x5C
 __dt__16FieldClass151640Fv = 0x0020E330; // type:func
@@ -746,11 +746,11 @@ __nw__16FieldClass150630FUi = 0x004DB5B0; // type:func allow_duplicated:True
 __dl__16FieldClass150630FPv = 0x004DB570; // type:func allow_duplicated:True
 __vt__16FieldClass1513A0 = 0x001513A0; // size:0x20
 __dt__16FieldClass1513A0Fv = 0x002086C0; // type:func
-func_00207EF0__16FieldClass1513A0Fv = 0x00207EF0; // type:func
+execute__16FieldClass1513A0Fv = 0x00207EF0; // type:func
 
 __vt__16FieldClass1513C0 = 0x001513C0; // size:0x20
 __dt__16FieldClass1513C0Fv = 0x00208760; // type:func
-func_00207F30__16FieldClass1513C0Fv = 0x00207F30; // type:func
+execute__16FieldClass1513C0Fv = 0x00207F30; // type:func
 func_004DAFE0 = 0x004DAFE0; // type:func
 
 __vt__16FieldClass1507A0 = 0x001507A0; // size:0x1C
@@ -767,15 +767,15 @@ strcmp = 0x0013C800; // type:func allow_duplicated:true
 
 __vt__16FieldClass152C70 = 0x00152C70; // size:0x20
 __dt__16FieldClass152C70Fv = 0x001F1C10; // type:func
-func_0022D6C0__16FieldClass152C70Fv = 0x0022D6C0; // type:func
+execute__16FieldClass152C70Fv = 0x0022D6C0; // type:func
 __vt__16FieldClass151420 = 0x00151420; // size:0x20
 __dt__16FieldClass151420Fv = 0x00208940; // type:func
-func_0022D6C0__16FieldClass151420Fv = 0x00208040; // type:func
+execute__16FieldClass151420Fv = 0x00208040; // type:func
 
 __vt__16FieldClass150F50 = 0x00150F50;
 __vt__16FieldClass1513E0 = 0x001513E0; // size:0x20
 __dt__16FieldClass1513E0Fv = 0x00208800; // type:func
-func_00207F70__16FieldClass1513E0Fv = 0x00207F70; // type:func
+execute__16FieldClass1513E0Fv = 0x00207F70; // type:func
 
 __vt__16FieldClass151620 = 0x00151620; // size:0x1C
 __dt__16FieldClass151620Fv = 0x0020CA60; // type:func
@@ -783,15 +783,17 @@ __nw__16FieldClass151620FUi = 0x004DB5B0; // type:func allow_duplicated:True
 __dl__16FieldClass151620FPv = 0x004DB570; // type:func allow_duplicated:True
 
 __vt__16FieldClass1526C0 = 0x001526C0; // size:0x20
+execute__16FieldClass1526C0Fv = 0x0022B850; // type:func size:0xA0
 
 __vt__16FieldClass152DD0 = 0x00152DD0; // size:0x20
 __vt__16FieldClass152DF0 = 0x00152DF0; // size:0x20
+execute__16FieldClass152DF0Fv = 0x0022E1B0; // type:func size:0x11C
 __ct__16FieldClass152DF0FfUif = 0x0022E2D0; // type:func
 __vt__16FieldClass152770 = 0x00152770; // size:0x20
 __dt__16FieldClass152770Fv = 0x0022E6B0; // type:func
 __vt__16FieldClass151400 = 0x00151400; // size:0x20
 __dt__16FieldClass151400Fv = 0x002088A0; // type:func
-func_00207FE0__16FieldClass151400Fv = 0x00207FE0; // type:func
+execute__16FieldClass151400Fv = 0x00207FE0; // type:func
 
 __vt__16FieldClass152E10 = 0x00152E10; // size:0x20
 __vt__16FieldClass152790 = 0x00152790; // size:0x20
@@ -801,7 +803,7 @@ __vt__16FieldClass152E30 = 0x00152E30; // size:0x20
 
 __vt__16FieldClass151440 = 0x00151440; // size:0x20
 __dt__16FieldClass151440Fv = 0x00208A10; // type:func
-func_00208230__16FieldClass151440Fv = 0x00208230; // type:func
+execute__16FieldClass151440Fv = 0x00208230; // type:func
 func_0045BFB0 = 0x0045BFB0; // type:func
 func_00473680 = 0x00473680; // type:func absolute:True allow_duplicated:True
 sprintf_guess = 0x0013C4F0; // type:func
@@ -1160,16 +1162,16 @@ __dt__16FieldClass152C50Fv = 0x0022FE70; // type:func
 __vt__16FieldClass152C50 = 0x00152C50; // size:0x20
 __dt__16FieldClass152C90Fv = 0x0022FF10; // type:func
 __vt__16FieldClass152C90 = 0x00152C90; // size:0x20
-func_0022B8F0 = 0x0022B8F0; // type:func allow_duplicated:True
-func_0022B8F0__16FieldClass152770Fv = 0x0022B8F0; // type:func allow_duplicated:True
-func_0022B920 = 0x0022B920; // type:func allow_duplicated:True
-func_0022B920__16FieldClass152790Fv = 0x0022B920; // type:func allow_duplicated:True
-func_0022E170 = 0x0022E170; // type:func allow_duplicated:True
-func_0022E170__16FieldClass152DD0Fv = 0x0022E170; // type:func allow_duplicated:True
-func_0022E350 = 0x0022E350; // type:func allow_duplicated:True
-func_0022E350__16FieldClass152E10Fv = 0x0022E350; // type:func allow_duplicated:True
-func_0022E380 = 0x0022E380; // type:func allow_duplicated:True
-func_0022E380__16FieldClass152E30Fv = 0x0022E380; // type:func allow_duplicated:True
+execute__16FieldClass152C90Fv = 0x0022D800; // type:func size:0xBC
+execute__16FieldClass152770Fv = 0x0022B8F0; // type:func allow_duplicated:True
+execute__16FieldClass152810Fv = 0x0022BB20; // type:func size:0x108
+execute__16FieldClass152850Fv = 0x0022BC60; // type:func size:0x28
+execute__16FieldClass1528B0Fv = 0x0022BD30; // type:func size:0x94
+execute__16FieldClass152930Fv = 0x0022BE40; // type:func size:0x78
+execute__16FieldClass152790Fv = 0x0022B920; // type:func allow_duplicated:True
+execute__16FieldClass152DD0Fv = 0x0022E170; // type:func allow_duplicated:True
+execute__16FieldClass152E10Fv = 0x0022E350; // type:func allow_duplicated:True
+execute__16FieldClass152E30Fv = 0x0022E380; // type:func allow_duplicated:True
 __dt__16FieldClass152CB0Fv = 0x0022FFB0; // type:func
 __vt__16FieldClass152CB0 = 0x00152CB0; // size:0x20
 __dt__16FieldClass152CD0Fv = 0x00230050; // type:func
@@ -1206,6 +1208,8 @@ __vt__16FieldClass150F70 = 0x00150F70;
 __dt__16FieldClass151C00Fv = 0x00212360; // type:func
 __dt__16FieldClass152320Fv = 0x0021FB80; // type:func
 __vt__16FieldClass152320 = 0x00152320;
+get_default_list_kind__16FieldClass152320Fv = 0x0021FC10; // type:func size:0x8
+update__16FieldClass152320Fv = 0x0021FC20; // type:func size:0xD0
 __dt__16FieldClass1523F0Fv = 0x00224C40; // type:func absolute:True allow_duplicated:True
 __vt__16FieldClass1523F0 = 0x001523F0; // allow_duplicated:True absolute:True
 __dt__16FieldClass1526C0Fv = 0x0022B7B0; // type:func
@@ -1339,6 +1343,9 @@ __vt__16FieldClass15AA70 = 0x0015AA70;
 __dt__16FieldClass15BA50Fv = 0x002F4260; // type:func
 __dt__16FieldClass152FA0Fv = 0x002398B0; // type:func
 __vt__16FieldClass152FA0 = 0x00152FA0;
+update_nodes__16FieldClass152FA0Fv = 0x002397B0; // type:func size:0xC8
+func_00239880__16FieldClass152FA0Fv = 0x00239880; // type:func size:0x30
+func_00239880__16FieldClass152E50Fv = 0x0022E3A0; // type:func size:0x7C
 __dt__16FieldClass155750Fv = 0x00220420; // type:func
 __dt__16FieldClass155780Fv = 0x00220510; // type:func
 __dt__16FieldClass152740Fv = 0x0022C480; // type:func

@@ -73,24 +73,62 @@ extern "C" s32 func_00202310(void* object);
 
 extern "C" void func_4CEE30(float* vector);
 
+extern "C" void func_42AEC0(LibModel* model);
+
+extern "C" void func_42B000(LibModel* model);
+
 /** Partial FieldListObject subclass with vtable D_152320 in main data. */
 class FieldClass152320 : public FieldListObject
 {
 public:
-    /** @brief Destroy the object. */
     virtual ~FieldClass152320();
+
+    /**
+     * @brief Report this object's default list kind.
+     * @return Always 14.
+     */
+    virtual s32 get_default_list_kind();
+
+    /** @brief Reapply the models' draw setup once while the owner allows it, then clear the request. */
+    virtual void update();
+
+    LibModel* models[4];
+    FieldClass150F90* owner;
+    s8 count;
+    u8 pending : 1;
+    u8 four_registers : 1;
+    u8 unk29_2_7 : 6;
+    u8 unk2a[2];
 };
 
 FieldClass152320::~FieldClass152320()
 {
 }
 
-s32 func_0021FC10(FieldObject152320* object)
+s32 FieldClass152320::get_default_list_kind()
 {
     return 14;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0021FB80", func_0021FC20);
+void FieldClass152320::update()
+{
+    if (pending && (owner->unk8c_5 ? false : true))
+    {
+        for (s32 i = 0; i < count; i++)
+        {
+            if (four_registers)
+            {
+                func_42AEC0(models[i]);
+            }
+            else
+            {
+                func_42B000(models[i]);
+            }
+        }
+    }
+
+    pending = 0;
+}
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0021FB80", func_0021FCF0);
 

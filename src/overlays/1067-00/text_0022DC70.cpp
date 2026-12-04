@@ -140,14 +140,6 @@ struct FieldObject239B60
     float unk68c;
 };
 
-struct FieldObject239880
-{
-    u8 unk00[0xC];
-    u32 unk0c;
-    u8 unk10[0x68];
-    float unk78;
-};
-
 struct FieldObject2320D0
 {
     u8 unk00[0x548];
@@ -199,7 +191,7 @@ bool FieldClass1570D0::func_002039C0() const
  * Keep the command-list timer at one while waiting.
  * @return Zero while the bit is set, otherwise one.
  */
-s32 FieldClass152DD0::func_0022E170()
+s32 FieldClass152DD0::execute()
 {
     FieldClass152E50* owner = static_cast<FieldClass152E50*>(this->owner);
     s32 enabled = (owner->unk7c->unk204 & 1) ? 1 : 0;
@@ -213,7 +205,7 @@ s32 FieldClass152DD0::func_0022E170()
     return 1;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0022DC70", func_0022E1B0);
+INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0022DC70", execute__16FieldClass152DF0Fv);
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0022DC70", __ct__16FieldClass152DF0FfUif);
 
@@ -221,7 +213,7 @@ INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0022DC70", __ct__16Fie
  * @brief Detach the command list's actor and invoke its removal handler.
  * @return Always one.
  */
-s32 FieldClass152E10::func_0022E350()
+s32 FieldClass152E10::execute()
 {
     func_001DEDF0(g_field_context_ref->context->unk04, static_cast<FieldClass152E50*>(owner)->unk7c);
     return 1;
@@ -231,13 +223,37 @@ s32 FieldClass152E10::func_0022E350()
  * @brief Store the command's value in the owning list's timer.
  * @return Always one.
  */
-s32 FieldClass152E30::func_0022E380()
+s32 FieldClass152E30::execute()
 {
     static_cast<FieldClass152E50*>(owner)->unk78 = unk1c;
     return 1;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0022DC70", func_0022E3A0);
+/**
+ * @brief Test the timer and remaining nodes, ignoring a lone command 0x100AB.
+ * @return One when the timer is active or a node other than a lone 0x100AB command remains.
+ */
+s32 FieldClass152E50::func_00239880()
+{
+    s32 count = node_count;
+
+    if (1 < count)
+    {
+        return FieldClass152FA0::func_00239880();
+    }
+
+    if (unk78 > 0.0f)
+    {
+        return 1;
+    }
+
+    if (count == 0)
+    {
+        return 0;
+    }
+
+    return static_cast<FieldClass150440*>(reinterpret_cast<FieldClass150060*>(sentinel.next))->unk18 != 0x100AB;
+}
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0022DC70", func_0022E420);
 
@@ -774,16 +790,45 @@ INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0022DC70", func_002395
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0022DC70", func_00239720);
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0022DC70", func_002397B0);
-
-s32 func_00239880(FieldObject239880* object)
+void FieldClass152FA0::update_nodes()
 {
-    if (object->unk78 > 0.0f)
+    FieldClass150060* list = reinterpret_cast<FieldClass150060*>(&sentinel);
+    FieldClass150060* current;
+    FieldClass150060* node = list->unk08;
+
+    for (;;)
+    {
+        if (unk78 > 0.0f)
+        {
+            unk78 -= g_frame_ticks;
+            break;
+        }
+
+        current = node;
+
+        if (!node || list == node)
+        {
+            break;
+        }
+
+        node = node->unk08;
+
+        if (static_cast<FieldClass150440*>(current)->execute())
+        {
+            lib_object_detach_owner(current);
+            static_cast<FieldClass150440*>(current)->func_001DD7B0();
+        }
+    }
+}
+
+s32 FieldClass152FA0::func_00239880()
+{
+    if (unk78 > 0.0f)
     {
         return 1;
     }
 
-    return object->unk0c != 0;
+    return node_count != 0;
 }
 
 FieldClass152FA0::~FieldClass152FA0()

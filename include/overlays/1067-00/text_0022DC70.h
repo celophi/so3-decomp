@@ -8,6 +8,15 @@ struct FieldClass1505B0;
 #ifdef __cplusplus
 #include "overlays/1067-00/field_list.h"
 
+class FieldClass150EB0;
+
+/**
+ * @brief Start the actor's selected reaction when it has one.
+ * @param actor Actor to update.
+ * @return One when the reaction started, otherwise zero.
+ */
+extern "C" s32 func_00232890(FieldClass150EB0* actor);
+
 /** Counted command list with a timer. */
 class FieldClass152FA0 : public FieldClass1502A0
 {
@@ -20,6 +29,9 @@ public:
      * @return One when the timer is active or nodes remain.
      */
     virtual s32 func_00239880();
+
+    /** @brief Wait out the delay, then run the queued commands in order, removing each one that finishes. */
+    virtual void update_nodes();
 
     float unk78;
 };
@@ -225,15 +237,6 @@ typedef struct FieldObject32710Result FieldObject32710Result;
  * @return Attached target pointer, or null when there is no attachment.
  */
 FieldObject32710Result* func_00232710(FieldObject32710* object);
-
-typedef struct FieldObject239880 FieldObject239880;
-
-/**
- * @brief Check the float at 0x78, falling back to the word at 0xC.
- * @param object Receiver holding the float and word.
- * @return 1 when the float passes the comparison or the word is nonzero; otherwise 0.
- */
-s32 func_00239880(FieldObject239880* object);
 
 typedef struct FieldObject239B60 FieldObject239B60;
 

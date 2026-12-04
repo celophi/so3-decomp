@@ -13,9 +13,31 @@ typedef struct FieldState2F0
     u8 unk2F0;
 } FieldState2F0;
 
+/** Actor state at 0x584 whose mode and rates func_0028F8F0 sets. */
+typedef struct FieldState28F8F0
+{
+    u8 unk00[0x24];
+    float unk24;
+    float unk28;
+    float unk2c;
+    float unk30;
+    u8 mode;
+    u8 unk35[2];
+    u8 unk37;
+} FieldState28F8F0;
+
 #ifdef __cplusplus
 extern "C" {
 #endif
+
+/**
+ * @brief Set the state's mode and rates.
+ * @param blend State to update.
+ * @param mode New mode byte.
+ * @param rate Rate, or zero for one.
+ * @param target Target value.
+ */
+void func_0028F8F0(FieldState28F8F0* blend, s32 mode, float rate, float target);
 
 /**
  * @brief Apply a packed mode, flags, and three floats to the receiver.

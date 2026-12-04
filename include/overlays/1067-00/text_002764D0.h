@@ -537,4 +537,15 @@ void func_0027B740(FieldClass1557B0* list);
 }
 #endif
 
+#ifdef __cplusplus
+class FieldClass152430;
+
+/**
+ * @brief Restore the actor's saved transform parts selected by the mask.
+ * @param actor Actor to restore.
+ * @param mask Bits selecting the parts to restore.
+ */
+extern "C" void func_00278B70(FieldClass152430* actor, u8 mask);
+#endif
+
 #endif

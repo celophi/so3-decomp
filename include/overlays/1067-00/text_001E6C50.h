@@ -596,6 +596,12 @@ public:
     }
 
     /**
+     * @brief Run the command for this frame.
+     * @return Nonzero once the command has finished and can be removed.
+     */
+    virtual s32 execute() = 0;
+
+    /**
      * @brief Release the object's storage through the Lib heap.
      * @param object Storage to release.
      */

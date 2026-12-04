@@ -23,7 +23,7 @@ public:
      * @brief Apply the actor setting when ready.
      * @return One on completion, zero while waiting.
      */
-    virtual s32 func_0022D800();
+    virtual s32 execute();
 
     u8 unk1c;
     u8 unk1d[3];
@@ -55,7 +55,7 @@ public:
      * @brief Apply the resource setting.
      * @return Whether the command completed.
      */
-    virtual s32 func_0022B850();
+    virtual s32 execute();
 
     u8 unk1c[16];
     u8 unk2c;
@@ -83,7 +83,7 @@ public:
      * @brief Apply the stored word.
      * @return Always one.
      */
-    virtual s32 func_0022B8F0();
+    virtual s32 execute();
 
     u32 unk1c;
 };
@@ -108,7 +108,7 @@ public:
      * @brief Apply the stored float.
      * @return Always one.
      */
-    virtual s32 func_0022B920();
+    virtual s32 execute();
 
     float unk1c;
 };
@@ -323,11 +323,32 @@ public:
     virtual ~FieldClass1527D0();
 };
 
-/** Partial FieldClass150440 command with vtable D_152810 in main data. */
+/** Queued command storing four packed bytes into the actor's sub-objects, selected by a mask. */
 class FieldClass152810 : public FieldClass150440
 {
 public:
+    /**
+     * @brief Store the packed bytes and the mask that selects them.
+     * @param value Four packed bytes, lowest first.
+     * @param mask Bits selecting which bytes to apply.
+     */
+    FieldClass152810(u32 value, u32 mask)
+    {
+        unk18 = 0x1009F;
+        unk1c = value;
+        unk20 = mask;
+    }
+
     virtual ~FieldClass152810();
+
+    /**
+     * @brief Apply each byte whose mask bit is set and whose target exists.
+     * @return Always one.
+     */
+    virtual s32 execute();
+
+    u32 unk1c;
+    u32 unk20;
 };
 
 /** Partial FieldClass150440 command with vtable D_152830 in main data. */
@@ -337,11 +358,29 @@ public:
     virtual ~FieldClass152830();
 };
 
-/** Partial FieldClass150440 command with vtable D_152850 in main data. */
+/** Queued command restoring the actor's saved transform parts. */
 class FieldClass152850 : public FieldClass150440
 {
 public:
+    /**
+     * @brief Store the restore mask.
+     * @param mask Bits selecting the transform parts to restore.
+     */
+    FieldClass152850(u32 mask)
+    {
+        unk18 = 0x100BF;
+        unk1c = mask;
+    }
+
     virtual ~FieldClass152850();
+
+    /**
+     * @brief Restore the selected transform parts.
+     * @return Always one.
+     */
+    virtual s32 execute();
+
+    u32 unk1c;
 };
 
 /** Partial FieldClass150440 command with vtable D_152870 in main data. */
@@ -358,11 +397,21 @@ public:
     virtual ~FieldClass152890();
 };
 
-/** Partial FieldClass150440 command with vtable D_1528B0 in main data. */
+/** Queued command attaching the actor to a keyed object, optionally by name. */
 class FieldClass1528B0 : public FieldClass150440
 {
 public:
     virtual ~FieldClass1528B0();
+
+    /**
+     * @brief Look up the keyed object and attach the actor to it.
+     * @return Always one.
+     */
+    virtual s32 execute();
+
+    u32 unk1c;
+    char name[0x11];
+    u8 unk31[3];
 };
 
 /** Partial FieldClass150440 command with vtable D_1528D0 in main data. */
@@ -386,11 +435,23 @@ public:
     virtual ~FieldClass152910();
 };
 
-/** Partial FieldClass150440 command with vtable D_152930 in main data. */
+/** Queued command waiting for the actor to stop, then starting its reaction. */
 class FieldClass152930 : public FieldClass150440
 {
 public:
+    /** @brief Set the command kind. */
+    FieldClass152930()
+    {
+        unk18 = 0x100B2;
+    }
+
     virtual ~FieldClass152930();
+
+    /**
+     * @brief Wait while the actor's value at 0x1F0 is nonzero, then start its reaction.
+     * @return Zero while waiting or when the reaction does not start, otherwise one.
+     */
+    virtual s32 execute();
 };
 
 /** Partial FieldClass150440 command with vtable D_152950 in main data. */

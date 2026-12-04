@@ -218,15 +218,6 @@ s32 func_00225790(void* object, const void* source, u32 flags);
  */
 void func_00227610(struct FieldClass151510* actor, float heading, float duration);
 
-typedef struct FieldObject152320 FieldObject152320;
-
-/**
- * @brief Report the fixed category for this object.
- * @param object Receiver.
- * @return Always 14.
- */
-s32 func_0021FC10(FieldObject152320* object);
-
 typedef struct FieldObject152410 FieldObject152410;
 
 /**
@@ -355,6 +346,12 @@ class FieldClass152E50 : public FieldClass152FA0
 {
 public:
     virtual ~FieldClass152E50();
+
+    /**
+     * @brief Test the timer and remaining nodes, ignoring a lone command 0x100AB.
+     * @return One when the timer is active or a node other than a lone 0x100AB command remains.
+     */
+    virtual s32 func_00239880();
 
     FieldClass152430* unk7c;
 };
@@ -540,6 +537,26 @@ public:
 };
 
 class FieldClass1502E0;
+struct FieldState28F8F0;
+
+/**
+ * @brief Attach the actor to a parent object.
+ * @param actor Actor to attach.
+ * @param parent Parent object, or null to detach.
+ * @param name Optional attachment point name.
+ * @param force Nonzero to reattach to the current parent.
+ * @param keep_offset True to keep the actor's current offset.
+ */
+extern "C" s32 func_00226CC0(FieldClass152430* actor, FieldFlaggedListObject* parent, const char* name, s32 force,
+                             bool keep_offset);
+
+/** Actor sub-object at 0x5A0 with two settable bytes. */
+struct FieldState5A0
+{
+    u8 unk00[9];
+    u8 unk09;
+    u8 unk0a;
+};
 
 /**
  * Partial FieldClass152430 with four more virtual slots, with vtable D_150EB0
@@ -633,9 +650,12 @@ public:
     FieldClass1502A0 unk3f0;
     u8 unk468[0xC8];
     FieldVec4B unk530;
-    u8 unk540[0x48];
+    u8 unk540[0x44];
+    FieldState28F8F0* unk584;
     void* unk588;
-    u8 unk58c[0x41];
+    u8 unk58c[0x14];
+    FieldState5A0* unk5a0;
+    u8 unk5a4[0x29];
     u8 unk5cd_0_1 : 2;
     u8 unk5cd_2 : 1;
     u8 unk5cd_3 : 1;
