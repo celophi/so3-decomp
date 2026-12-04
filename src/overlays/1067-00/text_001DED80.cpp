@@ -149,7 +149,12 @@ FieldClass177C70::~FieldClass177C70()
 {
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_001DED80", __ct__16FieldClass14FE30Fv);
+/** @brief Build the bases, flag the list object and register the transform with the update list. */
+FieldClass14FE30::FieldClass14FE30() : unk94(0)
+{
+    unk0f |= 4;
+    g_update_list->append_node(&unkA0, -1);
+}
 
 
 void FieldClass150090::func_001DF220()

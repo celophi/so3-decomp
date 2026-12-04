@@ -72,7 +72,12 @@ INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002607B0", func_00260A
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002607B0", func_00260CE0);
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002607B0", func_00260F30);
+extern "C" void func_00260F30(void* object)
+{
+    u8* bytes = (u8*)object;
+    *(FieldVec4B*)(bytes + 0x8F0) = *(const FieldVec4A*)(bytes + 0x290);
+    *(FieldVec4B*)(bytes + 0x900) = *(const FieldVec4A*)(bytes + 0x2A0);
+}
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002607B0", func_00260F60);
 

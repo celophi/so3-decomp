@@ -325,6 +325,18 @@ typedef struct LibHistoryReceiver4952D0
     u8 policy;
 } LibHistoryReceiver4952D0;
 
+/**
+ * @brief Test a history source's bit.
+ * @param mask Active-source mask.
+ * @param index Source index.
+ * @return The bit.
+ */
+static inline u64 history_source_active(const LibHistoryMask* mask, u32 index)
+{
+    u32 bit = index & 63;
+    return (mask->bits[index >> 6] >> bit) & 1;
+}
+
 #ifdef __cplusplus
 extern "C" {
 #endif

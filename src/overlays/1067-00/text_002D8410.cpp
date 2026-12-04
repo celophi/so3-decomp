@@ -1,33 +1,29 @@
 #include "include_asm.h"
 #include "overlays/1067-00/text_002D8410.h"
 
-
-/**
- * @brief Report this object's type value.
- * @param object Callback receiver.
- * @return Always 4.
- */
-s32 func_002D8410(FieldListObject* object)
+s32 FieldClass15B800::get_default_list_kind()
 {
     return 4;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002D8410", func_002D8420);
+INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002D8410", func_001DDB30__16FieldClass15B800FPv);
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002D8410", func_002D84F0);
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002D8410", func_002D85E0);
+INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002D8410", update__16FieldClass15B800Fv);
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002D8410", func_002D9730);
 
-void func_002D98A0(FieldListObject* object)
+void FieldClass15B800::func_001DD7B0()
 {
-    func_002D9730(object);
-    lib_object_detach_owner(object);
-    delete object;
+    func_002D9730(this);
+    lib_object_detach_owner(this);
+    delete this;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002D8410", func_002D98F0);
+FieldClass15B800::~FieldClass15B800()
+{
+}
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002D8410", func_002D9990);
 
@@ -38,4 +34,3 @@ void func_002D9F80(FieldState2D9F80* object)
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002D8410", __ct__16FieldClass15B800Fv);
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002D8410", func_002DA0C0);

@@ -24,7 +24,6 @@ typedef struct FieldObject24B6B0
 } FieldObject24B6B0;
 typedef struct FieldObject24B4C0 FieldObject24B4C0;
 typedef struct FieldObject24B490 FieldObject24B490;
-typedef struct FieldObject24C380 FieldObject24C380;
 
 /**
  * @brief Process the receiver when it has a target and an active resident entry.
@@ -137,13 +136,6 @@ void func_0024C300(FieldObject24C300* object);
  */
 void func_0024C340(FieldObject24C300* object);
 
-/**
- * @brief Get the address of the receiver field at offset 0x120.
- * @param object Receiver containing the field.
- * @return Address of the field.
- */
-void* func_0024C380(FieldObject24C380* object);
-
 void func_00246960(FieldObject24C300* object);
 
 void func_002468A0(FieldObject24C300* object);
@@ -194,10 +186,16 @@ public:
         func_004E10B0(0x1000);
     }
 
+    /** @brief Remove every object from the list. */
     virtual ~FieldClass1534B0();
 
+    /** @brief Centre the bounding sphere on the context object's position, then update the list. */
     virtual void update();
 
+    /**
+     * @brief Return the list's bounding sphere.
+     * @return The sphere at offset 0x120.
+     */
     virtual const LibVector4* get_bounding_sphere();
 
     LibVector4 unk120;

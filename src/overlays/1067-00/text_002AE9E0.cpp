@@ -5116,7 +5116,20 @@ INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002AE9E0", func_002BB3
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002AE9E0", func_002BB4C0);
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002AE9E0", func_002BB620);
+extern "C" void func_002BB620(LibSlerpQuaternionTrackBase* object)
+{
+    object->key_array = 0;
+    object->state.before_mode = 1;
+    object->state.after_mode = 1;
+    object->state.key_capacity = 0;
+    object->state.key_count = 0;
+    object->state.search_index = -1;
+    object->state.cycle_count = 0;
+    object->state.segment_lower = -1;
+    object->state.segment_upper = -1;
+    object->state.extends_segment = 0;
+    object->state.external_keys = 0;
+}
 
 /**
  * @brief Allocate storage for the requested keyframe count.
@@ -5540,30 +5553,57 @@ FieldTrackKey1598A0::FieldTrackKey1598A0()
 }
 
 /**
- * @brief Report this object's type value.
- * @param object Callback receiver.
- * @return Always 14.
+ * @brief Report the transform kind.
+ * @return Fourteen.
  */
-s32 func_002BC220(FieldListObject* object)
+s32 FieldClass1599E0::get_default_list_kind()
 {
     return 14;
 }
 
-void func_002BC230(void* object)
+/** @brief Leave the default update state unchanged. */
+void FieldClass1599E0::render()
 {
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002AE9E0", func_002BC240);
+/** @brief Queue the receiver for release. */
+void FieldClass1599E0::destroy()
+{
+    resident_enqueue_object(g_resident_release_queues, this);
+}
 
-void func_002BC260(void* object)
+/**
+ * @brief Run the default transform update hook.
+ * @param first First state value.
+ * @param second Second state value.
+ * @param third Third state value.
+ */
+void FieldClass1599E0::func_0044B100(bool first, bool second, bool third)
 {
 }
 
-void func_002BC270(void* object)
+/**
+ * @brief Run the default DMA completion hook.
+ * @param value Notification value.
+ */
+void FieldClass1599E0::on_packet_complete(u32 value)
 {
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002AE9E0", func_002BC280);
+// TODO: This destructor inlines LibCallbackTransform's but not LibClass172000's, and other units keep
+// LibCallbackTransform's out of line, so it's only inline here, with the depth held to one level.
+inline LibCallbackTransform::~LibCallbackTransform()
+{
+}
+
+#pragma push
+#pragma inline_depth(1)
+
+/** @brief Destroy the transform and notification bases. */
+FieldClass1599E0::~FieldClass1599E0()
+{
+}
+#pragma pop
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002AE9E0", func_002BC310);
 
@@ -5598,4 +5638,3 @@ void FieldClass159A70::func_002BC4F0(u32 first, u32 depth, float value)
 {
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002AE9E0", func_002BC500);

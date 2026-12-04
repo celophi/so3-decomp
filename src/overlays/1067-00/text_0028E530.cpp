@@ -119,7 +119,15 @@ s32 func_00291410(FieldObject157160* object)
     return 3;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0028E530", func_00291420);
+/**
+ * @brief Detach the object from its owner and queue it on the resident release queue.
+ * @param object Object to release.
+ */
+extern "C" void func_00291420(void* object)
+{
+    lib_object_detach_owner(object);
+    resident_enqueue_object(g_resident_release_queues, object);
+}
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0028E530", func_00291450);
 

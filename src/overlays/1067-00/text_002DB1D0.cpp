@@ -3,39 +3,34 @@
 #include "overlays/1067-00/text_002DB1D0.h"
 
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002DB1D0", func_002DB1D0);
+FieldClass15B860::~FieldClass15B860()
+{
+}
 
-/**
- * @brief Report this object's type value.
- * @param object Callback receiver.
- * @return Always 5.
- */
-s32 func_002DB270(FieldListObject* object)
+s32 FieldClass15B860::get_default_list_kind()
 {
     return 5;
 }
 
-/**
- * @brief Detach this object and add it to the resident object queue.
- * @param object Object to detach and queue.
- */
-void func_002DB280(FieldListObject* object)
+void FieldClass15B860::func_001DD7B0()
 {
-    lib_object_detach_owner(object);
-    resident_enqueue_object(g_resident_release_queues, object);
+    lib_object_detach_owner(this);
+    resident_enqueue_object(g_resident_release_queues, this);
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002DB1D0", func_002DB2B0);
+INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002DB1D0", update__16FieldClass15B860Fv);
 
-/**
- * @brief Set bit zero of the byte at offset 0x60.
- * @param object Object with the state byte.
- */
-void func_002DBB50(FieldObjectDBB50* object)
+void FieldClass15B860::func_001DDB30(void* arg)
 {
-    object->unk60_0 = 1;
+    stop_requested = 1;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002DB1D0", func_002DBB70);
-
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002DB1D0", func_002DBC40);
+FieldClass15B860::FieldClass15B860(void* source)
+{
+    this->source = source;
+    state = 0;
+    stop_requested = 0;
+    unk54 = 0;
+    g_field_context_ref->context->unkde_1 = 1;
+    g_field_context_ref->context->unk44->unk51_1 = 0;
+}

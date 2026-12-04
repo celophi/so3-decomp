@@ -192,16 +192,15 @@ public:
     }
 };
 
-/** Partial 16-byte, 8-byte-aligned FieldClass1DD400 used as the base at offset 0x90 of FieldClass14FE30 (vtable part D_14FE84). */
-class FieldClass14FE84 : public FieldClass1DD400
+// TODO: guessed. Something keeps the FieldClass1DD400 base at 0x90, and an
+// 8-byte-aligned intermediate base adds a vtable store the constructor doesn't have.
+struct FieldClass14FE30Word8C
 {
-public:
-    u8 unk04[4];
-    u64 unk08;
+    u32 unk8c;
 };
 
 /** Partial class with bases at offsets 0x78 and 0x90 and a Lib member at 0xA0, with vtable D_14FE30 in main data. */
-class FieldClass14FE30 : public LibUpdateList, public FieldListObject, public FieldClass14FE84
+class FieldClass14FE30 : public LibUpdateList, public FieldListObject, public FieldClass14FE30Word8C, public FieldClass1DD400
 {
 public:
     static void* operator new(u32 size);
@@ -257,6 +256,8 @@ public:
      */
     virtual void update();
 
+    u32 unk94;
+    u64 unk98;
     LibTransform unkA0;
 };
 

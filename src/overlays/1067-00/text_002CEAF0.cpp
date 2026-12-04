@@ -1435,12 +1435,12 @@ void FieldMenuManager::update()
 
             if (child != 0)
             {
-                switch (child->unk18)
+                switch (child->state)
                 {
                     case 1:
                         return;
                     case 2:
-                        child->unk18 = 3;
+                        child->state = 3;
                         break;
                 }
             }

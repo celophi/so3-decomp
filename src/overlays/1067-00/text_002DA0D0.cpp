@@ -3,25 +3,22 @@
 #include "overlays/1067-00/text_002DA0D0.h"
 
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002DA0D0", func_002DA0D0);
+FieldClass15B830::~FieldClass15B830()
+{
+}
 
-/**
- * @brief Report this object's type value.
- * @param object Callback receiver.
- * @return Always 9.
- */
-s32 func_002DA170(FieldListObject* object)
+s32 FieldClass15B830::get_default_list_kind()
 {
     return 9;
 }
 
-void func_002DA180(FieldListObject* object)
+void FieldClass15B830::func_001DD7B0()
 {
-    lib_object_detach_owner(object);
-    resident_enqueue_object(g_resident_release_queues, object);
+    lib_object_detach_owner(this);
+    resident_enqueue_object(g_resident_release_queues, this);
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002DA0D0", func_002DA1B0);
+INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002DA0D0", update__16FieldClass15B830Fv);
 
 FieldQuad4DA0D0 func_002DACE0(FieldQuad4DA0D0* destination, const FieldQuad4DA0D0* source)
 {
@@ -49,13 +46,12 @@ FieldCopyRecordDestDA0D0* func_002DAD30(FieldCopyRecordDestDA0D0* destination, c
     return destination;
 }
 
-void func_002DADD0(FieldFlag2DADD0* object)
+void FieldClass15B830::func_001DDB30(void* arg)
 {
-    object->unk2c_0 = 1;
+    stop_requested = 1;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002DA0D0", func_002DADF0);
+INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002DA0D0", __ct__16FieldClass15B830Fv);
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002DA0D0", func_002DB080);
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002DA0D0", func_002DB1C0);

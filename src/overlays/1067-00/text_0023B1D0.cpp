@@ -3,42 +3,26 @@
 #include "overlays/1067-00/text_001DD3C0.h"
 #include "overlays/1067-00/text_0023B1D0.h"
 #include "overlays/1067-00/text_marker.h"
+#include "overlays/lib/movement_widget_inlines.h"
+#include "overlays/lib/moving_widget_inlines.h"
 
 extern "C" {
 void func_44B210(void* object);
 
 extern void* __vt__23ItemCreationClass172870[];
 extern void* D_153170[];
-extern void* D_1531D0[];
-extern void* D_153244[];
-extern void* D_153258[];
 
 FieldObject23B950* func_4C4960(FieldObject23B950* object);
-
-FieldObject23C180* func_0023D0C0(FieldObject23C180* object, s16 flags);
-
-void __dl__FPv(void* object);
 
 void func_466E40(void* point, float x, float y, float scale);
 
 s32 field_play_menu_sound(struct FieldMenuManager* manager, s16 sound);
-
-void func_467570(FieldObject23D020* object, s32 enabled, s32 first, s32 second, float first_float, float second_float, float third_float);
 
 void func_421170(FieldObject23B850* object, FieldTarget23B850* target,
                  float x, float y, float z, float scale);
 
 void func_420D20(FieldObject23B850* object, u32 color);
 }
-
-struct FieldObject23C180
-{
-    void** table;
-    u8 unk04[0x8C];
-    void** secondary_table;
-    u8 unk94[0x54];
-    void** third_table;
-};
 
 struct FieldTarget23B850
 {
@@ -194,9 +178,23 @@ INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0023B1D0", func_0023B3
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0023B1D0", func_0023B530);
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0023B1D0", func_0023B620);
+FieldClass153130::~FieldClass153130()
+{
+}
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0023B1D0", func_0023B6D0);
+FieldClass153130::FieldClass153130()
+{
+    unk7c = 0;
+    unk7d = 0;
+    unk80 = 0;
+    unk84 = 0;
+    unk88 = 0;
+    unk8c = 0;
+    unk90 = 0;
+    unk92 = 0;
+    unk93 = 0;
+    unk94 = 0;
+}
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0023B1D0", func_0023B780);
 
@@ -254,7 +252,20 @@ s32 func_0023BAB0(FieldObject23BAB0* object, float x, float y, float z)
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0023B1D0", func_0023BB20);
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0023B1D0", func_0023BCC0);
+// TODO: This unit keeps its own copy of the cursor's destructor, which inlines its bases' destructors but calls
+// LibClass172000's; the grid's destructor inlines it and calls the bases'. Both only come out with the copy as a
+// real function here, LibCallbackTransform's destructor inline in this unit, and the depth held to one level.
+inline LibCallbackTransform::~LibCallbackTransform()
+{
+}
+
+#pragma push
+#pragma auto_inline on
+#pragma inline_depth(1)
+LibSelectionCursor::~LibSelectionCursor()
+{
+}
+#pragma pop
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0023B1D0", func_0023BD80);
 
@@ -262,37 +273,52 @@ INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0023B1D0", func_0023BE
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0023B1D0", func_0023BE70);
 
-void func_0023BF50(void* object)
+void FieldClass153270::update()
 {
-    func_44B210(object);
-    resident_enqueue_object(g_resident_release_queues, object);
+    LibSelectionCursor* current;
+
+    switch (state)
+    {
+    case 0:
+        break;
+    case 1:
+        current = cursor;
+
+        if (current->arrived)
+        {
+            current->position.x = -128.0f;
+            current->position.y = -128.0f;
+            current->arrived = 1;
+            current->geometry_dirty = 1;
+            cursor->unkad = 0;
+            state = 2;
+        }
+
+        break;
+    case 2:
+        break;
+    case 3:
+        break;
+    case 4:
+        break;
+    }
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0023B1D0", func_0023BF80);
-
-FieldObject23C180* func_0023C180(FieldObject23C180* object, s16 flags)
+s32 FieldClass153270::func_0023C360()
 {
-    if (object != 0)
-    {
-        object->table = D_1531D0;
-        object->secondary_table = D_153244;
-        object->third_table = D_153258;
-        func_0023D0C0(object, 0);
+    cursor = new (0) LibSelectionCursor;
 
-        if (flags > 0)
-        {
-            __dl__FPv(object);
-        }
+    if (cursor == 0)
+    {
+        return 0;
     }
 
-    return object;
+    lib_queue_display_object(g_field_runtime, cursor);
+    cursor->init(1, 0, 0, -128.0f, -128.0f, 0.0f);
+    cursor->unkad = 0;
+    state = 3;
+    return 1;
 }
-
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0023B1D0", func_0023C200);
-
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0023B1D0", func_0023C2F0);
-
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0023B1D0", func_0023C360);
 
 FieldClass153270::~FieldClass153270()
 {
@@ -322,6 +348,10 @@ extern "C" u8 func_0023C830(FieldObject23CEA0* object, s16 direction);
 
 extern "C" u8 func_0023CB50(FieldObject23CEA0* object, s16 direction);
 
+// TODO: FieldClass1531D0 inlines this and the grid's constructor, yet both keep their out-of-line copies; a scoped
+// auto_inline on the definitions is the only way I've found to get both.
+#pragma push
+#pragma auto_inline on
 s16 FieldObject23CEA0::process_direction(s16 direction)
 {
     if (LibMovementState::arrived == 0)
@@ -349,6 +379,7 @@ s16 FieldObject23CEA0::process_direction(s16 direction)
 
     return unkF3[0];
 }
+#pragma pop
 
 
 void func_0023CE60(FieldObject23CE80* object, float first, float second)
@@ -450,12 +481,24 @@ void func_0023D020(FieldObject23D020* object, float first_float, float second_fl
     object->unk124 = 0;
     object->unk12C = 0;
     object->unk128 = 0;
-    func_467570(object, 1, 0, 0, first_float, second_float, 0.0f);
+    reinterpret_cast<LibSelectionCursor*>(object)->init(1, 0, 0, first_float, second_float, 0.0f);
     lib_queue_display_object(g_field_runtime, (LibTransformOwner*)object);
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0023B1D0", func_0023D0C0);
+FieldClass1531D0::~FieldClass1531D0()
+{
+}
 
+#pragma push
+#pragma auto_inline on
+#pragma inline_depth(1)
+FieldObject23CEA0::~FieldObject23CEA0()
+{
+}
+#pragma pop
+
+#pragma push
+#pragma auto_inline on
 FieldObject23CEA0::FieldObject23CEA0()
 {
     unk126 = 0;
@@ -464,6 +507,7 @@ FieldObject23CEA0::FieldObject23CEA0()
     unk128 = 0;
     func_0023D020(reinterpret_cast<FieldObject23D020*>(this), 0.0f, 0.0f);
 }
+#pragma pop
 
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0023B1D0", func_0023D230);
@@ -472,27 +516,16 @@ void func_0023D2A0(void* object)
 {
 }
 
-s32 func_0023D2B0(FieldObject153270* object)
+s32 FieldClass153270::get_default_list_kind()
 {
     return 4;
 }
 
-/** Partial object with an attached Field object at offset 0x14. */
-struct FieldObject23D2C0
+void FieldClass153270::func_001DD7B0()
 {
-    u8 unk00[0x14];
-    FieldListObject* attachment;
-};
-
-/**
- * @brief Delete the attached object, detach this object and release it.
- * @param object Object to release.
- */
-extern "C" void func_0023D2C0(FieldObject23D2C0* object)
-{
-    object->attachment->func_001DD7B0();
-    lib_object_detach_owner(object);
-    resident_enqueue_object(g_resident_release_queues, object);
+    cursor->destroy();
+    lib_object_detach_owner(this);
+    resident_enqueue_object(g_resident_release_queues, this);
 }
 
 FieldNode23D310* func_0023D310(FieldObject23D310* object, s32 count)
@@ -513,10 +546,85 @@ FieldNode23D310* func_0023D310(FieldObject23D310* object, s32 count)
     return node;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0023B1D0", func_0023D350);
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0023B1D0", func_0023D360);
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0023B1D0", func_0023D370);
+void FieldClass1531D0::destroy()
+{
+    func_44B210(this);
+    resident_enqueue_object(g_resident_release_queues, this);
+}
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0023B1D0", func_0023D380);
+s16 FieldClass1531D0::process_direction(s16 direction)
+{
+    s8 current = value;
+    s16 result;
+
+    switch (direction)
+    {
+    case 0:
+        if (current == 0)
+        {
+            return 1;
+        }
+
+        break;
+    case 1:
+        if (limit == current)
+        {
+            return 1;
+        }
+
+        break;
+    }
+
+    result = FieldObject23CEA0::process_direction(direction);
+
+    switch (result)
+    {
+    case 2:
+        if (value > 0)
+        {
+            value -= step;
+        }
+
+        break;
+    case 3:
+        if (value <= limit)
+        {
+            value += step;
+        }
+
+        break;
+    case 0:
+        switch (direction)
+        {
+        case 0:
+            if (value > 0)
+            {
+                value -= step;
+            }
+
+            break;
+        case 1:
+            if (value <= limit)
+            {
+                value += step;
+            }
+
+            break;
+        }
+
+        break;
+    case 1:
+        break;
+    }
+
+    return result;
+}
+
+FieldClass1531D0::FieldClass1531D0()
+{
+    value = 0;
+    limit = 0;
+    step = 0;
+}

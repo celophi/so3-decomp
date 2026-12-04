@@ -2496,7 +2496,6 @@ public:
     /** @brief Initialize the transform receiver and clear its three added words. */
     FieldClass1599E0();
 
-    /** @brief Destroy the transform and notification bases. */
     virtual ~FieldClass1599E0();
 
     /**
@@ -3104,14 +3103,6 @@ s16 func_002BBC40(FieldSequenceState10* object);
  */
 void* func_002BC010(FieldSequenceState10* object);
 
-#ifdef __cplusplus
-/**
- * @brief Report this object's type value.
- * @param object Callback receiver.
- * @return Always 14.
- */
-s32 func_002BC220(FieldListObject* object);
-#endif
 
 /**
  * @brief Return the fixed value 0.
@@ -3302,23 +3293,8 @@ s32 func_002BBCD0(void* object);
  */
 void func_002BBD10(void* object);
 
-/**
- * @brief Perform no work.
- * @param object Receiver or first argument; unused.
- */
-void func_002BC230(void* object);
 
-/**
- * @brief Perform no work.
- * @param object Receiver or first argument; unused.
- */
-void func_002BC260(void* object);
 
-/**
- * @brief Perform no work.
- * @param object Receiver or first argument; unused.
- */
-void func_002BC270(void* object);
 
 /**
  * @brief Initialize the field context and run its update loop.

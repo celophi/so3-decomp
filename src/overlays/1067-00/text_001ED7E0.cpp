@@ -367,13 +367,6 @@ extern "C" void func_002099B0(u8* object);
 
 extern "C" void func_002097F0(u8* object, float first, float second);
 
-struct FieldLateFlag30
-{
-    char unused[0x30];
-    unsigned char unk30_0 : 1;
-    unsigned char unk30_1 : 1;
-};
-
 
 
 extern "C" void func_00222840(void*, void*);

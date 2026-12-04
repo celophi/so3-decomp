@@ -332,31 +332,27 @@ INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002D3BD0", func_002D4A
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002D3BD0", func_002D4B30);
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002D3BD0", func_002D4CA0);
+FieldClass15B1D0::~FieldClass15B1D0()
+{
+}
 
-/**
- * @brief Report this object's type value.
- * @param object Callback receiver.
- * @return Always 9.
- */
-s32 func_002D4D40(FieldListObject* object)
+s32 FieldClass15B1D0::get_default_list_kind()
 {
     return 9;
 }
 
-void func_002D4D50(FieldListObject* object)
+void FieldClass15B1D0::func_001DD7B0()
 {
-    lib_object_detach_owner(object);
-    resident_enqueue_object(g_resident_release_queues, object);
+    lib_object_detach_owner(this);
+    resident_enqueue_object(g_resident_release_queues, this);
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002D3BD0", func_002D4D80);
+INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002D3BD0", update__16FieldClass15B1D0Fv);
 
-void func_002D5060(FieldState2D5060* object)
+void FieldClass15B1D0::func_001DDB30(void* arg)
 {
-    object->unk28 = 1;
+    stop_requested = 1;
 }
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002D3BD0", func_002D5070);
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002D3BD0", func_002D5250);

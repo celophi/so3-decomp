@@ -78,13 +78,6 @@ extern "C" void func_00232450(void*);
 
 extern "C" void func_00232520(void*, s32);
 
-struct FieldLateFlag30
-{
-    char unused[0x30];
-    unsigned char unk30_0 : 1;
-    unsigned char unk30_1 : 1;
-};
-
 extern "C" void func_00222840(void*, void*);
 
 extern "C" void func_00238530(void*, void*);

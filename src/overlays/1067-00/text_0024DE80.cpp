@@ -7,8 +7,11 @@
 #include "overlays/lib/panel.h"
 #include "main/resident_data.h"
 #include "overlays/1067-00/text_0021FB80.h"
+#include "overlays/1067-00/field_packet.h"
+#include "overlays/lib/model_base.h"
+#include "overlays/lib/transitions.h"
 
-/** Partial value pair attached at receiver offset 0x11C. */
+/** Image file the overlay draws from: the texture key sits 0x24 bytes in. */
 typedef struct FieldValues24
 {
     u8 pad[0x24];
@@ -16,15 +19,62 @@ typedef struct FieldValues24
     u32 second;
 } FieldValues24;
 
-struct FieldObject11CValues
+/** Packet batch drawn from one image file, with its completion callback at 0x90 (0x13E0 bytes). */
+class FieldClass153730 : public LibClass172000, public FieldClass1DD400
 {
-    u8 pad[0x11C];
+public:
+    FieldClass153730();
+
+    /** @brief Free the buffer and the packet buffer. */
+    virtual ~FieldClass153730();
+
+    /**
+     * @brief Report this object's default list kind.
+     * @return Always 3.
+     */
+    virtual s32 get_default_list_kind();
+
+    virtual void destroy();
+
+    virtual void update();
+
+    virtual void render();
+
+    /** @brief Draw in bucket 9. */
+    virtual void set_default_draw_bucket();
+
+    virtual void build_packet(const void* matrix, void* context);
+
+    /**
+     * @brief Release the image's texture and finish the packet.
+     * @param argument Unused.
+     */
+    virtual void func_001DDB30(void* argument);
+
+    u8 unk94[0x84];
+    u8* unk118;
     FieldValues24* values;
+    FieldClass1525F0* packet;
+    u8 unk124[0x12BC];
 };
 
-extern "C" void func_4D9250(void* target, u32 first, u32 second);
+/** Completion receiver with vtable D_153720 in main data and a request flag. */
+class FieldClass153720 : public FieldClass1DD400
+{
+public:
+    /** @brief Start with the request flag clear. */
+    FieldClass153720();
 
-extern "C" void func_4D00B0(void* object);
+    /**
+     * @brief Flag the request.
+     * @param argument Unused.
+     */
+    virtual void func_001DDB30(void* argument);
+
+    u8 requested : 1;
+    u8 unk04_1 : 7;
+};
+
 
 extern "C" void func_44B240(void* object, const void* matrix, void* context);
 
@@ -133,23 +183,31 @@ INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0024DE80", func_0024FB
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0024DE80", func_00250600);
 
-void func_002507B0(FieldObject11CValues* object)
+/**
+ * @brief Release the image's texture and finish the packet.
+ * @param argument Unused.
+ */
+void FieldClass153730::func_001DDB30(void* argument)
 {
-    func_4D9250(g_texture_cache, object->values->first, object->values->second);
-    func_4D00B0(object);
+    g_texture_cache->release_texture(values->first, values->second);
+    lib_finish_packet(this);
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0024DE80", func_002507F0);
+INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0024DE80", render__16FieldClass153730Fv);
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0024DE80", func_00250920);
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0024DE80", func_002516D0);
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0024DE80", func_00251800);
+INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0024DE80", build_packet__16FieldClass153730FPCvPv);
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0024DE80", func_00251B50);
+INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0024DE80", update__16FieldClass153730Fv);
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0024DE80", func_00253340);
+/** @brief Start with the request flag clear. */
+FieldClass153720::FieldClass153720()
+{
+    requested = 0;
+}
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0024DE80", func_00253380);
 
@@ -157,28 +215,48 @@ INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0024DE80", func_002535
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0024DE80", func_00253600);
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0024DE80", func_002538A0);
+INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0024DE80", destroy__16FieldClass153730Fv);
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0024DE80", func_002539F0);
+// TODO: The target inlines all seven base destructors, more levels than the default depth allows.
+#pragma push
+#pragma inline_depth(7)
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0024DE80", func_00253B30);
-
-void func_00254180(FieldObject153730* object)
+/** @brief Free the buffer and the packet buffer. */
+FieldClass153730::~FieldClass153730()
 {
-    object->bit0 = 1;
+    delete[] unk118;
+    unk118 = 0;
+    delete packet;
+    packet = 0;
 }
 
-s32 func_002541A0(FieldObject153730* object)
+#pragma pop
+
+INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0024DE80", __ct__16FieldClass153730Fv);
+
+/**
+ * @brief Flag the request.
+ * @param argument Unused.
+ */
+void FieldClass153720::func_001DDB30(void* argument)
+{
+    requested = 1;
+}
+
+/**
+ * @brief Report this object's default list kind.
+ * @return Always 3.
+ */
+s32 FieldClass153730::get_default_list_kind()
 {
     return 3;
 }
 
-void func_002541B0(FieldObject153730* object)
+/** @brief Draw in bucket 9. */
+void FieldClass153730::set_default_draw_bucket()
 {
-    object->unk60 = 9;
+    draw_bucket = 9;
 }
-
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0024DE80", func_002541C0);
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0024DE80", func_002541D0);
 

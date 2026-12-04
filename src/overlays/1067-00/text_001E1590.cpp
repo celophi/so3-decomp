@@ -1300,7 +1300,202 @@ s32 FieldResourceRequestHandler::func_001E4220(FieldResourceLoader* loader)
     return 1;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_001E1590", decode_request_resources__27FieldResourceRequestHandlerFP19FieldResourceLoader);
+/**
+ * @brief Decode the block-chain resource into buffer slot 14 unless the slot is already occupied.
+ * @param handler Request owner whose buffer slots receive the resource.
+ * @param loader Completed record loader, or null.
+ * @return 1 when the slot holds the resource, 0 when the loader or decoding fails.
+ */
+static inline u8 field_load_block_chain(FieldResourceRequestHandler* handler, FieldResourceLoader* loader)
+{
+    if (!loader)
+    {
+        return 0;
+    }
+
+    bool present = field_has_allocation(handler->buffer_slots, 14);
+
+    if (!present)
+    {
+        u8* allocation = resident_allocate_decode_buffer(g_resident_resource_decoder,
+            reinterpret_cast<ResidentResourceHeader*>(loader->requests->buffer_address()), 1, 1);
+
+        if (!field_decode_resource(loader, allocation, 1))
+        {
+            if (allocation)
+            {
+                delete allocation;
+            }
+
+            return 0;
+        }
+
+        u8 attached = field_attach_allocation(handler->buffer_slots, allocation, 14);
+
+        if (!attached)
+        {
+            delete[] allocation;
+        }
+    }
+
+    return 1;
+}
+
+/**
+ * @brief Load the extra resources a request mode needs after its main resource is decoded.
+ * @param handler Request owner.
+ * @param mode Request mode.
+ * @param loader Completed record loader.
+ * @return 1 when the mode's resources are loaded, 0 when a step fails or the mode is unknown.
+ */
+static inline s32 field_load_mode_resources(FieldResourceRequestHandler* handler, u32 mode, FieldResourceLoader* loader)
+{
+    u8 loaded = 1;
+
+    switch (mode)
+    {
+        case 1:
+            if (static_cast<FieldKeyedResourceLoader*>(loader)->file_key != 0x4C)
+            {
+                loaded = handler->func_001E1830(loader);
+            }
+
+            break;
+        case 2:
+            loaded = field_load_block_chain(handler, loader);
+            break;
+        case 3:
+            loaded = handler->func_001E3580(loader);
+            break;
+        case 4:
+        case 9:
+        case 10:
+            break;
+        case 5:
+            loaded = field_load_block_chain(handler, loader);
+            break;
+        case 6:
+            loaded = 1;
+            break;
+        case 7:
+            loaded = handler->func_001E39A0(loader);
+            break;
+        case 8:
+            loaded = handler->func_001E4220(loader);
+            break;
+        case 11:
+            loaded = handler->func_001E1830(loader);
+            break;
+        case 12:
+            loaded = handler->func_001E2E40(loader);
+            break;
+        default:
+            loaded = 0;
+            break;
+    }
+
+    return loaded;
+}
+
+/**
+ * @brief Decode the completed loader's resource for the request mode, reclaiming other loaders' buffers when the
+ *        first allocation fails, then load the mode's extra resources.
+ * @param loader Completed record loader.
+ * @return The decoded buffer, or null when there is no receiver or a step fails.
+ */
+u8* FieldResourceRequestHandler::decode_request_resources(FieldResourceLoader* loader)
+{
+    s32 index;
+    ResidentResourceHeader* source;
+    FieldClass150060* node;
+    u32 mode;
+    u8* allocation;
+
+    if (!D_001B643C)
+    {
+        return 0;
+    }
+
+    receiver = D_001B643C->unk10->unk14;
+
+    if (!unk24 || !receiver)
+    {
+        return 0;
+    }
+
+    mode = unk28;
+
+    if (!mode)
+    {
+        return 0;
+    }
+
+    notification_pending = 0;
+    request_mode = 0;
+    index = 0;
+
+    if (mode == 12 && D_001B643C->unk10->unk1a == 1)
+    {
+        index = 44;
+    }
+
+    source = reinterpret_cast<ResidentResourceHeader*>(loader->requests->buffer_address());
+    allocation = resident_allocate_decode_buffer(g_resident_resource_decoder, source, index, 1);
+
+    if (!allocation)
+    {
+        FieldResourceLoaderList* manager = static_cast<FieldResourceLoaderList*>(g_field_context_ref->context->unk30);
+        node = reinterpret_cast<FieldClass150060*>(&manager->sentinel);
+
+        for (;;)
+        {
+            node = node->unk08;
+
+            if (static_cast<void*>(&manager->sentinel) == node)
+            {
+                break;
+            }
+
+            if (this == node)
+            {
+                continue;
+            }
+
+            FieldResourceLoadTask* task = static_cast<FieldResourceLoadTask*>(node);
+
+            if (task->get_load_kind() == 1 || task->get_load_kind() == 2)
+            {
+                task->poll_request_release();
+            }
+        }
+
+        allocation = resident_allocate_decode_buffer(g_resident_resource_decoder, source, index, 1);
+
+        if (!allocation)
+        {
+            return 0;
+        }
+    }
+
+    if (!field_decode_resource(loader, allocation, index))
+    {
+        if (allocation)
+        {
+            delete allocation;
+        }
+
+        return 0;
+    }
+
+    u8 loaded = field_load_mode_resources(this, mode, loader);
+
+    if (!loaded)
+    {
+        allocation = 0;
+    }
+
+    return allocation;
+}
 
 /**
  * @brief Notify the request receiver when a completed buffer is present.

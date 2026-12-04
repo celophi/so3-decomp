@@ -119,7 +119,6 @@ typedef struct FieldObject22E680
     u8 unk60;
 } FieldObject22E680;
 typedef struct FieldObject155540 FieldObject155540;
-typedef struct FieldObject1557B0 FieldObject1557B0;
 typedef struct FieldFloatState28F00 FieldFloatState28F00;
 typedef struct FieldEntryOwner293F0 FieldEntryOwner293F0;
 typedef struct FieldFlagTable2BB00 FieldFlagTable2BB00;
@@ -346,12 +345,6 @@ void func_0027C0D0(void* context, s32 id, u32 first, u32 mode, u32 second, u32 t
 void func_0027C130(void* context, s32 id, u32 extra);
 
 /**
- * @brief Release and clear the receiver's attached object.
- * @param object Receiver holding the attachment.
- */
-void func_0027B740(ResidentContextObject58* object);
-
-/**
  * @brief Process an indexed operation on the field-context object.
  * @param object Field-context object to update.
  * @param index Operation index.
@@ -372,13 +365,6 @@ FieldLookupNode2BF70* func_0027BF70(FieldLookupList2BF70* object, u32 key);
  * @return Always 4.
  */
 s32 func_00278300(FieldObject155540* object);
-
-/**
- * @brief Report the fixed type value for this receiver.
- * @param object Receiver to inspect.
- * @return Always 2.
- */
-s32 func_0027D320(FieldObject1557B0* object);
 
 /**
  * @brief Return the fixed value 1.
@@ -460,8 +446,11 @@ void func_0027C020(struct ResidentContextObject58* object);
 
 #ifdef __cplusplus
 #include "overlays/1067-00/text_001DD3C0.h"
+#include "overlays/1067-00/text_001E1590.h"
+#include "overlays/1067-00/field_list.h"
+#include "main/sound.h"
 
-/** Retained field object list. */
+/** Retained field object list that also owns the field's music resource loader. */
 class FieldClass1557B0 : public FieldListObject, public FieldClass1502A0
 {
 public:
@@ -475,10 +464,77 @@ public:
 
     FieldClass1557B0();
 
+    /** @brief Delete the listed objects, release the music loader and free the decode buffer. */
     virtual ~FieldClass1557B0();
 
-    u8 unk8c[0x160];
+    /**
+     * @brief Report this object's default list kind.
+     * @return Always 2.
+     */
+    virtual s32 get_default_list_kind();
+
+    /** @brief Delete this object. */
+    virtual void func_001DD7B0();
+
+    virtual void update();
+
+    /**
+     * @brief Give the object the next order after the last listed object with the same key, then append it.
+     * @param object Object to append.
+     * @param kind List kind, or DEFAULT_NODE_KIND to use the node's virtual kind.
+     */
+    virtual void append_node(void* object, s32 kind);
+
+    /** @brief Stop the music if it's playing, then ask the music loader to remove itself and forget it. */
+    void release_music_loader()
+    {
+        if (music_loader)
+        {
+            if (music_playing)
+            {
+                music_playing = 0;
+                music_stopped = 1;
+                resident_sound_stop_music(g_sound, 0, -1);
+            }
+
+            music_loader->request_removal();
+            music_loader = 0;
+        }
+    }
+
+    u8 unk8c[0x13C];
+    FieldResourceLoader* music_loader;
+    u8* unk1cc;
+    u8 unk1d0[0x1A];
+    u8 unk1ea_0 : 1;
+    u8 music_stopped : 1;
+    u8 unk1ea_2 : 1;
+    u8 music_playing : 1;
+    u8 unk1ea_4_7 : 4;
+    u8 unk1eb;
 };
+
+/** Listed object view used to order objects that share a key. */
+struct FieldOrderedNode1557B0
+{
+    u8 unk00[8];
+    FieldOrderedNode1557B0* next;
+    u8 unk0c[0xC];
+    void* key;
+    u8 unk1c[4];
+    float order;
+    s32 unk24;
+};
+
+extern "C" {
+
+/**
+ * @brief Stop the music if it's playing, then ask the music loader to remove itself and forget it.
+ * @param list List holding the loader.
+ */
+void func_0027B740(FieldClass1557B0* list);
+
+}
 #endif
 
 #endif

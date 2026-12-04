@@ -1,6 +1,7 @@
 #include "include_asm.h"
 #include "main/resident_data.h"
 #include "overlays/lib/quaternion.h"
+#include "overlays/lib/image_capture.h"
 #include "overlays/1067-00/text_0021FB80.h"
 #include "overlays/1067-00/text_0022DC70.h"
 #include "overlays/1067-00/field_packet.h"
@@ -71,14 +72,6 @@ typedef struct FieldContext29310
 extern "C" s32 func_00202310(void* object);
 
 extern "C" void func_4CEE30(float* vector);
-
-struct FieldObject2B440
-{
-    u8 unk00[0x60];
-    u8 unk60;
-    u8 unk61[0x33];
-    u8 unk94;
-};
 
 /** Partial FieldListObject subclass with vtable D_152320 in main data. */
 class FieldClass152320 : public FieldListObject
@@ -317,7 +310,14 @@ INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0021FB80", func_002263
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0021FB80", __ct__16FieldClass152410Fv);
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0021FB80", func_00226980);
+/**
+ * @brief Disc power-off callback: wake the power-off thread.
+ * @param argument Power-off thread.
+ */
+extern "C" void func_00226980(void* argument)
+{
+    resident_thread_wakeup(argument);
+}
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0021FB80", func_002269A0);
 
@@ -400,15 +400,14 @@ void func_00229250(FieldObject29250* object)
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0021FB80", func_00229260);
 
-extern "C" void func_4D00B0(void* object);
 
 /**
- * @brief Forward the object to func_4D00B0.
+ * @brief Finish the object's packet.
  * @param object Object to forward.
  */
 extern "C" void func_002292F0(void* object)
 {
-    func_4D00B0(object);
+    lib_finish_packet(static_cast<LibTransformOwner*>(object));
 }
 
 void func_00229310(void* object)
@@ -437,12 +436,12 @@ INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0021FB80", func_0022A0
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0021FB80", func_0022A160);
 
 /**
- * @brief Forward the object to func_4D00B0.
+ * @brief Finish the object's packet.
  * @param object Object to forward.
  */
 extern "C" void func_0022A1C0(void* object)
 {
-    func_4D00B0(object);
+    lib_finish_packet(static_cast<LibTransformOwner*>(object));
 }
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0021FB80", func_0022A1E0);
@@ -522,17 +521,29 @@ INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0021FB80", func_0022B1
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0021FB80", __dt__16FieldClass178A90Fv);
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0021FB80", func_0022B3D0);
-
-void func_0022B440(FieldObject2B440* object)
+/** Image capture with the field heap's operator delete; vtable 0x152560. */
+class FieldClass152560 : public LibImageCapture
 {
-    object->unk60 = object->unk94;
+public:
+    /**
+     * @brief Release storage through the Lib heap.
+     * @param object Storage to release.
+     */
+    static void operator delete(void* object);
+
+    virtual ~FieldClass152560();
+};
+
+FieldClass152560::~FieldClass152560()
+{
+}
+
+// TODO: Field keeps its own copy of this (0x22B440) next to the capture's destructor, so it's inline in this unit.
+inline void LibImageCapture::set_default_draw_bucket()
+{
+    draw_bucket = default_draw_bucket;
 }
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0021FB80", func_0022B450);
-
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0021FB80", func_0022B460);
-
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0021FB80", func_0022B470);
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0021FB80", func_0022B480);

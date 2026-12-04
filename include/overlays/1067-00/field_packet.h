@@ -9,6 +9,17 @@
 class FieldClass1525F0 : public ResidentPacket
 {
 public:
+    /**
+     * @brief Allocate the packet's storage.
+     * @param quadwords Storage size in quadwords.
+     */
+    FieldClass1525F0(s32 quadwords)
+    {
+        unk04 = 0;
+        unk15 = 0;
+        resident_packet_allocate(this, quadwords);
+    }
+
     /** @brief Release the packet storage unless it is borrowed. */
     virtual ~FieldClass1525F0();
 };

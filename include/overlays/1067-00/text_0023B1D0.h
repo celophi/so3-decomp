@@ -29,14 +29,12 @@ typedef struct FieldObject23CEA0 FieldObject23CEA0;
 typedef FieldObject23CEA0 FieldObject23CB30;
 typedef struct FieldObject23BAB0 FieldObject23BAB0;
 typedef struct FieldState23B3A0 FieldState23B3A0;
-typedef struct FieldObject153270 FieldObject153270;
 typedef struct FieldNode23D310 FieldNode23D310;
 typedef struct FieldObject23D310 FieldObject23D310;
 typedef struct FieldObject23D020 FieldObject23D020;
 typedef struct FieldObject23B950 FieldObject23B950;
 typedef struct FieldObject23B850 FieldObject23B850;
 typedef struct FieldTarget23B850 FieldTarget23B850;
-typedef struct FieldObject23C180 FieldObject23C180;
 typedef struct FieldObject23B1D0 FieldObject23B1D0;
 typedef struct FieldObject23B280 FieldObject23B280;
 typedef struct FieldObject23BE00 FieldObject23BE00;
@@ -131,7 +129,6 @@ public:
     /** @brief Initialize the Field selection widget. */
     FieldClass153130();
 
-    /** @brief Destroy the Field selection widget. */
     virtual ~FieldClass153130();
 
     /**
@@ -190,7 +187,6 @@ struct FieldObject23CEA0 : public LibSelectionCursor
     /** @brief Initialize the grid and its field transform bases. */
     FieldObject23CEA0();
 
-    /** @brief Destroy the grid and its transform bases. */
     virtual ~FieldObject23CEA0();
 
     /**
@@ -237,6 +233,30 @@ struct FieldObject23CEA0 : public LibSelectionCursor
     s16 unk126;
     u32 unk128;
     u32 unk12c;
+};
+
+/** Field grid that also steps a signed value up and down within a limit; vtable 0x1531D0. */
+class FieldClass1531D0 : public FieldObject23CEA0
+{
+public:
+    /** @brief Initialize the grid and clear the stepped value. */
+    FieldClass1531D0();
+
+    virtual ~FieldClass1531D0();
+
+    /** @brief Detach the grid and queue it for release. */
+    virtual void destroy();
+
+    /**
+     * @brief Move the grid selection, then step the value when the move is blocked or sideways.
+     * @param direction Signed direction code.
+     * @return Selection handler result, or one when the value is already at its limit.
+     */
+    virtual s16 process_direction(s16 direction);
+
+    s8 value;
+    s8 limit;
+    s8 step;
 };
 #else
 /** Partial field grid flag and selection storage. */
@@ -360,12 +380,6 @@ s32 func_0023BB20(FieldObject23BE00* object, FieldObject23CEB0* target, u32 colo
  */
 FieldObject23BE00* func_0023BE00(FieldObject23BE00* object);
 
-/**
- * @brief Detach an object and add it to the resident queue.
- * @param object Object to detach and queue.
- */
-void func_0023BF50(void* object);
-
 
 /**
  * @brief Position the display using its grid target, signed index, and supplied size.
@@ -375,14 +389,6 @@ void func_0023BF50(void* object);
  * @return One when updated; zero for no target, a nonpositive size, or a negative index.
  */
 s32 func_0023B9B0(FieldObject23BE00* object, s16 index, float size);
-
-/**
- * @brief Restore three table pointers, call base cleanup, and optionally delete the receiver.
- * @param object Receiver to release, or null.
- * @param flags Signed deletion flag.
- * @return The original receiver pointer.
- */
-FieldObject23C180* func_0023C180(FieldObject23C180* object, s16 flags);
 
 /**
  * @brief Clear the receiver state, initialize its resident data, and attach it to the field runtime.
@@ -500,13 +506,6 @@ FieldNode23D310* func_0023D310(FieldObject23D310* object, s32 count);
 u16 func_0023B3A0(FieldState23B3A0* object);
 
 /**
- * @brief Report the fixed category for this object.
- * @param object Receiver.
- * @return Always 4.
- */
-s32 func_0023D2B0(FieldObject153270* object);
-
-/**
  * @brief Perform no work.
  * @param object Receiver or first argument; unused.
  */
@@ -522,11 +521,29 @@ void func_0023D2A0(void* object);
 /** Partial FieldListObject subclass with vtable D_153270 in main data; its byte at 0x18 is a step code. */
 class FieldClass153270 : public FieldListObject
 {
-    public:
-        virtual ~FieldClass153270();
+public:
+    virtual ~FieldClass153270();
 
-        u32 unk14;
-        u8 unk18;
+    /**
+     * @brief Report this object's default list kind.
+     * @return Always 4.
+     */
+    virtual s32 get_default_list_kind();
+
+    /** @brief Destroy the cursor, then detach this object and queue it for release. */
+    virtual void func_001DD7B0();
+
+    /** @brief Park the cursor off screen once it has arrived. */
+    virtual void update();
+
+    /**
+     * @brief Create the selection cursor off screen and queue it for display.
+     * @return One on success, or zero when the cursor can't be allocated.
+     */
+    s32 func_0023C360();
+
+    LibSelectionCursor* cursor;
+    u8 state;
 };
 #endif
 

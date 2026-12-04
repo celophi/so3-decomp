@@ -72,7 +72,14 @@ INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0026EE10", func_0026F3
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0026EE10", func_0026F460);
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0026EE10", func_0026F670);
+/**
+ * @brief Disc power-off callback: wake the power-off thread.
+ * @param argument Power-off thread.
+ */
+extern "C" void func_0026F670(void* argument)
+{
+    resident_thread_wakeup(argument);
+}
 
 /** Keyed context entry linked from the context's entry list. */
 struct FieldKeyedContextEntry

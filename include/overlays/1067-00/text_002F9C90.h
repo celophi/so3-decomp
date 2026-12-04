@@ -10,8 +10,6 @@
 #include "overlays/1067-00/text_002F1B20.h"
 #endif
 
-typedef struct FieldByte60F9C90 FieldByte60F9C90;
-typedef struct FieldByte4F9C90 FieldByte4F9C90;
 
 /** Partial receiver with an enable byte and five floats at offsets 0x5C-0x74. */
 typedef struct FieldFloatState5C
@@ -86,18 +84,6 @@ typedef struct FieldStatus14
 #ifdef __cplusplus
 extern "C" {
 #endif
-
-/**
- * @brief Store nine in the receiver's byte at offset 0x60.
- * @param object Receiver containing the byte.
- */
-void func_002FE880(FieldByte60F9C90* object);
-
-/**
- * @brief Store one in the receiver's byte at offset 4.
- * @param object Receiver containing the byte.
- */
-void func_00301090(FieldByte4F9C90* object);
 
 /**
  * @brief Enable the receiver and store five float values.
@@ -237,15 +223,6 @@ u8 func_002FB510(const FieldStateTargets* object, u8 key);
 void func_002FB8A0(FieldStateTargets* object);
 
 
-#ifdef __cplusplus
-/**
- * @brief Report this object's type value.
- * @param object Callback receiver.
- * @return Always 3.
- */
-s32 func_002FE870(FieldListObject* object);
-#endif
-
 /**
  * @brief Test whether an identifier contains a qualifying nonempty entry.
  * @param identifier Signed item identifier.
@@ -266,9 +243,6 @@ u8 func_002FC730(s16 identifier);
  * @return One when the predicate holds, otherwise zero.
  */
 u8 func_002FC880(s16 identifier);
-
-/** Submit the object's embedded payload at offset 0x90 when the object is present. */
-void func_002FED50(void* object);
 
 #ifdef __cplusplus
 }
@@ -295,21 +269,67 @@ void func_002FED50(void* object);
 #include "overlays/lib/object_registry.h"
 #include "overlays/lib/tracks.h"
 
-/** Camera transform with queued DMA and field context callbacks. */
-class FieldClass15BBB0 : public LibTransformOwner, public DmaSubmission, public FieldClass1DD400
+/** Stop receiver inside FieldClass15BBB0, with vtable D_15BC40 in main data. */
+class FieldClass15BC40 : public FieldClass1DD400
+{
+public:
+    /**
+     * @brief Flag the stop request.
+     * @param argument Unused.
+     */
+    virtual void func_001DDB30(void* argument);
+
+    u8 requested;
+    u8 unk05[3];
+};
+
+/** Camera transform that draws through its own packet buffer on VIF1. */
+class FieldClass15BBB0 : public LibTransformOwner, public DmaSubmission
 {
 public:
     FieldClass15BBB0();
 
+    /** @brief Free the buffers and the packet buffer, and clear the context's camera flag. */
     virtual ~FieldClass15BBB0();
 
-    virtual void submit_dma(u32 channel);
+    /**
+     * @brief Report this object's default list kind.
+     * @return Always 3.
+     */
+    virtual s32 get_default_list_kind();
 
+    /** @brief Detach the object and add it to the resident release queue. */
+    virtual void destroy();
+
+    virtual void update();
+
+    /** @brief Queue the object's DMA submission. */
+    virtual void render();
+
+    /** @brief Draw in bucket 9. */
+    virtual void set_default_draw_bucket();
+
+    virtual void build_packet(const void* matrix, void* context);
+
+    /**
+     * @brief Finish the object's packet.
+     * @param channel DMA channel; unused.
+     */
     virtual void complete_dma(u32 channel);
 
-    virtual void func_001DDB30(void* argument);
+    /**
+     * @brief Start the object's DMA chain on channel 1 (VIF1).
+     * @param channel DMA channel; unused.
+     */
+    virtual void submit_dma(u32 channel);
 
-    u8 unk98[0x928];
+    FieldClass15BC40 receiver;
+    u8 unk9c[0x94];
+    u8 chain[0x850];
+    u8* unk980[6];
+    u8* unk998;
+    ResidentPacketBuffer* packet;
+    u8 unk9a0[0x20];
     s32 unk9c0;
     u8 unk9c4[6];
     u8 unk9ca;

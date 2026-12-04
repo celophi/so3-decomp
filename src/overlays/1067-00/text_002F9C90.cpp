@@ -13,18 +13,8 @@
 extern "C" void* D_001B6610;
 
 /** Partial receiver with a byte at offset 0x60. */
-struct FieldByte60F9C90
-{
-    u8 pad[0x60];
-    u8 value;
-};
 
 /** Partial receiver with a byte at offset 4. */
-struct FieldByte4F9C90
-{
-    u8 pad[4];
-    u8 value;
-};
 
 /** Allocation totals used to enforce the two resident inventory pools. */
 struct TransactionInventoryTotals
@@ -821,28 +811,25 @@ FieldClass15BB90::FieldClass15BB90()
 }
 
 /**
- * @brief Report this object's type value.
- * @param object Callback receiver.
+ * @brief Report this object's default list kind.
  * @return Always 3.
  */
-s32 func_002FE870(FieldListObject* object)
+s32 FieldClass15BBB0::get_default_list_kind()
 {
     return 3;
 }
 
-extern "C" void func_002FE880(FieldByte60F9C90* object)
+/** @brief Draw in bucket 9. */
+void FieldClass15BBB0::set_default_draw_bucket()
 {
-    object->value = 9;
+    draw_bucket = 9;
 }
 
-/**
- * @brief Detach the object and add it to the resident release queue.
- * @param object Object to release.
- */
-extern "C" void func_002FE890(void* object)
+/** @brief Detach the object and add it to the resident release queue. */
+void FieldClass15BBB0::destroy()
 {
-    lib_object_detach_owner(object);
-    resident_enqueue_object(g_resident_release_queues, object);
+    lib_object_detach_owner(this);
+    resident_enqueue_object(g_resident_release_queues, this);
 }
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002F9C90", func_002FE8C0);
@@ -851,44 +838,67 @@ INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002F9C90", func_002FEA
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002F9C90", func_002FEC10);
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002F9C90", func_002FECF0);
-
-extern "C" void func_4D00B0(void* object);
+/**
+ * @brief Start the object's DMA chain on channel 1 (VIF1).
+ * @param channel DMA channel; unused.
+ */
+void FieldClass15BBB0::submit_dma(u32 channel)
+{
+    dma_pending = 1;
+    *D1_QWC = 0;
+    *D1_TADR = reinterpret_cast<u32>(chain) & 0x0FFFFFFF;
+    *D_STAT = D_STAT_CIS1;
+    *D1_CHCR = DMA_CHCR_START | DMA_CHCR_MODE_CHAIN | DMA_CHCR_DIR_FROM_MEMORY;
+}
 
 /**
- * @brief Forward the object to func_4D00B0.
- * @param object Object to forward.
+ * @brief Finish the object's packet.
+ * @param channel DMA channel; unused.
  */
-extern "C" void func_002FED30(void* object)
+void FieldClass15BBB0::complete_dma(u32 channel)
 {
-    func_4D00B0(object);
+    lib_finish_packet(this);
 }
 
-extern "C" void func_002FED50(void* object)
+/** @brief Queue the object's DMA submission. */
+void FieldClass15BBB0::render()
 {
-    u8* submission = static_cast<u8*>(object);
+    resident_dma_queue_push(reinterpret_cast<ResidentDmaQueue*>(D_001B6610), this);
+}
 
-    if (object != 0)
+INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002F9C90", build_packet__16FieldClass15BBB0FPCvPv);
+
+INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002F9C90", update__16FieldClass15BBB0Fv);
+
+// TODO: The target inlines all six Lib base destructors, one more level than the default depth allows.
+#pragma push
+#pragma inline_depth(6)
+
+/** @brief Free the buffers and the packet buffer, and clear the context's camera flag. */
+FieldClass15BBB0::~FieldClass15BBB0()
+{
+    for (s32 i = 0; i < 6; i++)
     {
-        submission += 0x90;
+        delete[] unk980[i];
+        unk980[i] = 0;
     }
 
-    resident_dma_queue_push(reinterpret_cast<ResidentDmaQueue*>(D_001B6610), reinterpret_cast<DmaSubmission*>(submission));
+    delete[] unk998;
+    unk998 = 0;
+    delete packet;
+    packet = 0;
+    g_field_context_ref->context->unkdd.unk5 = 0;
 }
-
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002F9C90", func_002FED80);
-
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002F9C90", func_002FFF50);
-
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002F9C90", func_00300D20);
+#pragma pop
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002F9C90", __ct__16FieldClass15BBB0Fv);
 
-extern "C" void func_00301090(FieldByte4F9C90* object)
+/**
+ * @brief Flag the stop request.
+ * @param argument Unused.
+ */
+void FieldClass15BC40::func_001DDB30(void* argument)
 {
-    object->value = 1;
+    requested = 1;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002F9C90", func_003010A0);
-
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002F9C90", func_003010B0);

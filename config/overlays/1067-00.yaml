@@ -123,7 +123,8 @@ segments:
       # the same order as the code files, so when a file's own rodata is compiled, I
       # give it a .rodata entry and it lands where the game had it.
       - [0x123D80, databin, data]
-      - [0x13D400, rodatabin, rodata_31A780]
+      - [0x13D400, .rodata, text_001E1590]
+      - [0x13D434, pad, request_mode_table_align]
       - [0x13D440, .rodata, text_001E6C50]
       - [0x13D45E, pad, rodata_align]
       - [0x13D460, rodatabin, rodata_31A7E0]

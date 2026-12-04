@@ -53,7 +53,12 @@ typedef struct ResidentContextObject52
     u32 unk38;
     u32 unk3c;
     u32 unk40;
-    u8 unk44[0xE];
+    u8 unk44[0xD];
+    u8 unk51_0 : 1;
+    u8 unk51_1 : 1;
+    u8 unk51_2_5 : 4;
+    u8 unk51_6 : 1;
+    u8 unk51_7 : 1;
     u8 unk52_0 : 1;
     u8 unk52_1_7 : 7;
 } ResidentContextObject52;

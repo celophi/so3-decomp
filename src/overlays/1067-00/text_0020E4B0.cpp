@@ -2,6 +2,7 @@
 #include "main/resident_data.h"
 #include "overlays/1067-00/text_0020E4B0.h"
 #include "overlays/1067-00/text_00200710.h"
+#include "overlays/1067-00/text_0027E520.h"
 
 /** Partial field context with a word at offset 0x50. */
 typedef struct FieldContextE4C0
@@ -71,14 +72,10 @@ INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0020E4B0", func_0020F5
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0020E4B0", func_0020F5D0);
 
-/**
- * @brief Detach the object and add it to the resident release queue.
- * @param object Object to release.
- */
-extern "C" void func_0020F6C0(void* object)
+void FieldClass157040::func_001DD7B0()
 {
-    lib_object_detach_owner(object);
-    resident_enqueue_object(g_resident_release_queues, object);
+    lib_object_detach_owner(this);
+    resident_enqueue_object(g_resident_release_queues, this);
 }
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0020E4B0", func_0020F6F0);

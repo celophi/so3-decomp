@@ -15,15 +15,33 @@ extern "C" {
  */
 void func_002077B0(FieldState2C* object, int value);
 
-/**
- * @brief Return the fixed value four.
- * @param object Receiver of the call.
- * @return Four.
- */
-int func_00207AD0(void* object);
-
 #ifdef __cplusplus
 }
+#endif
+
+#ifdef __cplusplus
+#include "overlays/1067-00/field_list.h"
+#include "overlays/lib/animation.h"
+
+/** Field list object that owns a node list and plays one animation, with vtable D_151260 in main data. */
+class FieldClass151260 : public FieldListObject, public FieldClass1502A0
+{
+public:
+    /** @brief Stop and destroy the animation, then release the listed nodes. */
+    virtual ~FieldClass151260();
+
+    /**
+     * @brief Report this object's default list kind.
+     * @return Always 4.
+     */
+    virtual s32 get_default_list_kind();
+
+    /** @brief Update the listed nodes, then advance the animation frame. */
+    virtual void update();
+
+    LibAnimation* animation;
+    float frame;
+};
 #endif
 
 #endif

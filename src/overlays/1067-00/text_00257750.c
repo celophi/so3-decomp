@@ -1,9 +1,9 @@
 #include "include_asm.h"
 
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00257750", func_00257750);
+INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00257750", __dt__16FieldClass153A80Fv);
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00257750", func_002577B0);
+INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00257750", run__16FieldClass153A80Fv);
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00257750", func_00257A50);
 
@@ -33,7 +33,7 @@ INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00257750", func_002586
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00257750", func_00258750);
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00257750", func_00258810);
+INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00257750", func_001DDB30__16FieldClass153CD0FPv);
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00257750", func_00258860);
 
@@ -53,13 +53,13 @@ INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00257750", func_002590
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00257750", func_00259170);
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00257750", func_00259270);
+INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00257750", func_00259270__16FieldClass153CD0FPC10FieldVec4BP14LibClass172000);
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00257750", func_002595F0);
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00257750", func_00259670);
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00257750", func_00259700);
+INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00257750", func_00259700__16FieldClass153CD0FPvUiUcPv);
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00257750", func_0025A070);
 

@@ -12,10 +12,11 @@ typedef struct FieldContextDC49880
 
 extern "C" void func_00249760(FieldObject24B6B0* object, void* target, const void* value);
 
-struct FieldObject24C380
+/** Partial object at the field context's offset 0x14, with a vector at 0x260. */
+struct FieldContextObject14
 {
-    u8 unk00[0x120];
-    u8 field;
+    u8 unk00[0x260];
+    LibVector4 unk260;
 };
 
 struct FieldObject24B490
@@ -315,15 +316,40 @@ void func_0024C340(FieldObject24C300* object)
     }
 }
 
-void* func_0024C380(FieldObject24C380* object)
+/**
+ * @brief Return the list's bounding sphere.
+ * @return The sphere at offset 0x120.
+ */
+const LibVector4* FieldClass1534B0::get_bounding_sphere()
 {
-    return &object->field;
+    return &unk120;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0023DC90", func_0024C390);
+/** @brief Remove every object from the list. */
+FieldClass1534B0::~FieldClass1534B0()
+{
+    LibListNode* current;
+    LibListNode* node = reinterpret_cast<LibListNode*>(LibUpdateList::sentinel.next);
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0023DC90", func_0024C450);
+    for (;;)
+    {
+        current = node;
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0023DC90", func_0024C490);
+        if (node == 0 || reinterpret_cast<LibListNode*>(&(LibUpdateList::sentinel)) == node)
+        {
+            break;
+        }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0023DC90", func_0024C4A0);
+        node = node->next;
+        remove_node(current);
+    }
+}
+
+/** @brief Centre the bounding sphere on the context object's position, then update the list. */
+void FieldClass1534B0::update()
+{
+    copy_vector(&unk120, &static_cast<FieldContextObject14*>(g_field_context_ref->context->unk14)->unk260);
+    unk120.w = 100000.0f;
+    LibClass178FC0::update();
+}
+

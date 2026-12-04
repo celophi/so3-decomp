@@ -8,15 +8,33 @@
 #include "overlays/lib/disc_effects.h"
 #include "overlays/lib/heap_probe.h"
 #include "sdk/main/libc_guess_00137290.h"
+#include "sdk/main/libkernl_00121940.h"
 
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0025E420", func_0025E420);
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0025E420", func_0025E4D0);
+extern "C" u32 D_001B61B4;
+extern "C" u32 D_001B65AC;
+extern "C" u32 D_001B651C;
+extern "C" u32 D_001B6548;
+extern "C" u32 D_001B654C;
+
+/** @brief Stop the loader, release its buffers and worker thread, and clear the global ground hooks. */
+FieldClass153CD0::~FieldClass153CD0()
+{
+    func_00258860(this, 0, 0);
+    delete[] unk4c;
+    unk4c = 0;
+    delete unk58;
+    unk58 = 0;
+    D_001B61B4 = 0;
+    D_001B65AC = 0;
+    D_001B651C = 0;
+    D_001B6548 = 0;
+    D_001B654C = 0;
+}
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0025E420", __ct__16FieldClass153CD0Fv);
-
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0025E420", func_0025E7D0);
 
 struct SmallConditionalInput04
 {
@@ -67,7 +85,12 @@ s32 FieldClass153CD0::get_default_list_kind()
     return 4;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0025E420", func_0025E930);
+/** @brief Detach this object and add it to the resident release queue. */
+void FieldClass153CD0::func_001DD7B0()
+{
+    lib_object_detach_owner(this);
+    resident_enqueue_object(g_resident_release_queues, this);
+}
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0025E420", func_0025E960);
 
@@ -88,7 +111,18 @@ extern "C" void func_0025ED00(FieldLateNodes* object)
     }
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0025E420", func_0025ED80);
+/**
+ * @brief Flush the cache once and mark the request callback ready.
+ * @param object Loader view containing the callback-ready flag.
+ */
+extern "C" void func_0025ED80(FieldLateFlag30* object)
+{
+    if (!object->unk30_1)
+    {
+        FlushCache(0);
+        object->unk30_1 = 1;
+    }
+}
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0025E420", func_0025EDD0);
 
@@ -109,7 +143,18 @@ extern "C" void func_0025F170(FieldLateNodes* object)
     }
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0025E420", func_0025F1F0);
+/**
+ * @brief Flush the cache once and mark the request callback ready.
+ * @param object Loader view containing the callback-ready flag.
+ */
+extern "C" void func_0025F1F0(FieldLateFlag30* object)
+{
+    if (!object->unk30_1)
+    {
+        FlushCache(0);
+        object->unk30_1 = 1;
+    }
+}
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0025E420", func_0025F240);
 
@@ -202,10 +247,6 @@ extern "C" void* func_00260690(FieldListObject* loader, u32 size, s32 mode)
 
     return 0;
 }
-
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0025E420", func_00260770);
-
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0025E420", func_00260780);
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0025E420", func_00260790);
 

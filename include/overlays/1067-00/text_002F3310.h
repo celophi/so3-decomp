@@ -5,8 +5,11 @@
 #include "overlays/1067-00/text_002F1B20.h"
 
 #include "overlays/1067-00/text_001DD3C0.h"
+#include "overlays/1067-00/field_packet.h"
+#include "overlays/lib/clip_region.h"
+#include "main/dma_queue.h"
 
-typedef struct FieldByte60F3310 FieldByte60F3310;
+typedef struct LibPanel LibPanel;
 
 #ifdef __cplusplus
 /** Partial Field object with vtable D_15BA10 in main data and an owned child at offset 0x14. */
@@ -17,6 +20,8 @@ public:
 
     /** @brief Detach and delete the child, then delete this object. */
     virtual void func_001DD7B0();
+
+    virtual void update();
 
     FieldListObject* unk14;
 };
@@ -34,33 +39,53 @@ public:
     u8 unk14[4];
     FieldListObject* unk18;
 };
-#endif
 
-#ifdef __cplusplus
-extern "C" {
-#endif
+/** A lib panel's transform: draws the panel's packet on VIF1 and destroys itself once the panel lets go. */
+class FieldClass15BA90 : public LibTransformOwner, public DmaSubmission
+{
+public:
+    FieldClass15BA90();
+
+    /** @brief Free the packet buffer. */
+    virtual ~FieldClass15BA90();
+
+    /** @brief Destroy the transform once the panel has let go of it. */
+    virtual void update();
+
+    /** @brief Queue the object's DMA submission. */
+    virtual void render();
+
+    /** @brief Draw in bucket 2. */
+    virtual void set_default_draw_bucket();
+
+    virtual void build_packet(const void* matrix, void* context);
+
+    /**
+     * @brief Finish the object's packet.
+     * @param channel DMA channel; unused.
+     */
+    virtual void complete_dma(u32 channel);
+
+    /**
+     * @brief Send the packet to channel 1 (VIF1) in normal mode.
+     * @param channel DMA channel; unused.
+     */
+    virtual void submit_dma(u32 channel);
+
+    FieldClass1525F0* packet;
+    u32 quadwords;
+    LibPanel* panel;
+    u8 pending;
+    u8 unka1[0xF];
+};
 
 /**
- * @brief Store two in the receiver's byte at offset 0x60.
- * @param object Receiver containing the byte.
+ * @brief Attach the panel and allocate the transform's packet.
+ * @param object Transform to set up.
+ * @param panel Owning panel.
+ * @return 1 when the packet was allocated, else 0.
  */
-void func_002F9760(FieldByte60F3310* object);
-
-/** Submit the object's embedded payload at offset 0x90 when the object is present. */
-void func_002F97E0(void* object);
-
-
-#ifdef __cplusplus
-/**
- * @brief Report this object's type value.
- * @param object Callback receiver.
- * @return Always 9.
- */
-s32 func_002F3860(FieldListObject* object);
-#endif
-
-#ifdef __cplusplus
-}
+extern "C" s32 func_002F99F0(FieldClass15BA90* object, LibPanel* panel);
 #endif
 
 #endif

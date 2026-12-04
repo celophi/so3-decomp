@@ -39,7 +39,26 @@ struct FieldOuter14
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002E1870", func_002E1870);
 
 // Rolling checksum; loop scheduling remains unresolved.
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002E1870", func_002E18E0);
+/**
+ * @brief Checksum a byte array.
+ * @param object Unused receiver.
+ * @param data Bytes to checksum.
+ * @param count Number of bytes.
+ * @return Checksum.
+ */
+extern "C" u32 func_002E18E0(void* object, const u8* data, s32 count)
+{
+    u32 checksum = 0x8D3C43F9;
+    s32 i;
+
+    for (i = 0; i < count; i++)
+    {
+        checksum ^= *data++;
+        checksum = checksum * 2 + 0x31;
+    }
+
+    return checksum;
+}
 
 // Large dispatcher; needs callback and runtime-record interfaces.
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002E1870", func_002E19D0);

@@ -87,7 +87,11 @@ void FieldDuration::set_seconds(u32 value)
     }
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002636B0", func_002637C0);
+/** @brief Free the allocation func_0040AFA0 made. */
+extern "C" void func_002637C0(void)
+{
+    free_guess(D_001B64AC);
+}
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002636B0", func_002637E0);
 

@@ -66,7 +66,7 @@ INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0020F9F0", func_002102
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0020F9F0", func_002102A0);
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0020F9F0", func_00210310);
+INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0020F9F0", __dt__16LibMovementStateFv);
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0020F9F0", func_00210370);
 

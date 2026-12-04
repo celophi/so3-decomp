@@ -160,7 +160,6 @@ void func_00220150(void* object, s32 flag);
 typedef struct FieldObject228E0 FieldObject228E0;
 typedef struct FieldObject224E50 FieldObject224E50;
 typedef struct FieldObject29250 FieldObject29250;
-typedef struct FieldObject2B440 FieldObject2B440;
 
 /**
  * @brief Initialize the receiver and poll it until the helper returns nonzero.
@@ -194,12 +193,6 @@ void func_00229250(FieldObject29250* object);
  * @param object Object to detach from the owner.
  */
 void func_00229310(void* object);
-
-/**
- * @brief Copy the receiver byte at offset 0x94 to offset 0x60.
- * @param object Receiver to update.
- */
-void func_0022B440(FieldObject2B440* object);
 
 /**
  * @brief Detach an object and queue it for removal.

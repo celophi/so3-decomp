@@ -1,4 +1,5 @@
 #include "include_asm.h"
+#include "main/resident_data.h"
 #include "overlays/1067-00/text_00207580.h"
 
 typedef unsigned __int128 FieldLocalQword;
@@ -122,15 +123,36 @@ extern "C" void func_002077B0(FieldState2C* object, int value)
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00207580", func_002077E0);
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00207580", func_002078A0);
+void FieldClass151260::update()
+{
+    LibUpdateList& list = *this;
+    list.update_nodes();
+
+    if (animation)
+    {
+        frame += g_frame_ticks;
+    }
+}
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00207580", func_002078F0);
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00207580", func_002079D0);
+FieldClass151260::~FieldClass151260()
+{
+    if (animation)
+    {
+        animation->stop();
 
-extern "C" int func_00207AD0(void* object)
+        if (animation)
+        {
+            animation->destroy();
+            animation = 0;
+        }
+    }
+
+    func_001DD730();
+}
+
+s32 FieldClass151260::get_default_list_kind()
 {
     return 4;
 }
-
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00207580", func_00207AE0);

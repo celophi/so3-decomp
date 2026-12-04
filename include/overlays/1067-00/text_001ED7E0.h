@@ -476,6 +476,15 @@ struct FieldLateNodes
 };
 #endif
 typedef struct FieldLateFlag30 FieldLateFlag30;
+
+/** Loader view with the request-callback ready flag at bit 1 of offset 0x30. */
+struct FieldLateFlag30
+{
+    char unused[0x30];
+    unsigned char unk30_0 : 1;
+    unsigned char unk30_1 : 1;
+};
+
 typedef struct FieldLateCommandStream FieldLateCommandStream;
 typedef struct FieldLatePointer40 FieldLatePointer40;
 typedef struct FieldLateLarge FieldLateLarge;
