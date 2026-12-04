@@ -3,8 +3,6 @@
 
 #include "types.h"
 #include "gs.h"
-#include "overlays/lib/model.h"
-#include "overlays/lib/emission.h"
 #include "overlays/lib/particle_grid.h"
 #include "main/object_list.h"
 

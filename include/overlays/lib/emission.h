@@ -1,8 +1,14 @@
 #ifndef SO3_OVERLAYS_LIB_EMISSION_H
 #define SO3_OVERLAYS_LIB_EMISSION_H
 
-#include "overlays/lib/text_004CD3A0.h"
+#include "overlays/lib/transform.h"
 #include "main/main.h"
+
+#ifdef __cplusplus
+class LibObject1751A0;
+#else
+typedef struct LibObject1751A0 LibObject1751A0;
+#endif
 
 /** Secondary polymorphic base of the Lib grid emitter. */
 class LibClass173A28 : public LibLink

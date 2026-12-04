@@ -6,9 +6,17 @@
 
 #ifdef __cplusplus
 #include "overlays/citemcreation/item_creation_windows.h"
-#include "overlays/lib/text_004BD360.h"
-#include "overlays/lib/text_0044ABE0.h"
-#include "overlays/lib/text_00419A70.h"
+#include "overlays/lib/render_channels.h"
+#include "overlays/lib/code_widgets.h"
+#include "overlays/lib/disc_effects.h"
+#include "overlays/lib/field_runtime.h"
+#include "overlays/lib/game_state.h"
+#include "overlays/lib/indicators.h"
+#include "overlays/lib/marker.h"
+#include "overlays/lib/text_widget.h"
+#include "overlays/lib/moving_widget.h"
+#include "overlays/lib/model_entries.h"
+#include "overlays/lib/save_data.h"
 #include "overlays/1067-00/text_002D5260.h"
 #endif
 

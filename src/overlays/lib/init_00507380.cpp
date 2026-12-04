@@ -1,4 +1,6 @@
-#include "overlays/lib/text_00419A70.h"
+#include "overlays/lib/scene.h"
+#include "overlays/lib/ui_object.h"
+#include "overlays/lib/image_animation.h"
 
 LibClass1730D8 D_001B6500;
 

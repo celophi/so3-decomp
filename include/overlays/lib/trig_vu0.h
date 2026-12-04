@@ -1,7 +1,7 @@
 #ifndef SO3_OVERLAYS_LIB_TRIG_VU0_H
 #define SO3_OVERLAYS_LIB_TRIG_VU0_H
 
-#include "overlays/lib/text_003E68C0.h"
+#include "overlays/lib/vector.h"
 
 /**
  * @brief Load the shared angle, reduction constants, and sine coefficients.

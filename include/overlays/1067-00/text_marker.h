@@ -1,7 +1,22 @@
 #ifndef SO3_OVERLAYS_1067_00_TEXT_MARKER_H
 #define SO3_OVERLAYS_1067_00_TEXT_MARKER_H
 
-#include "overlays/lib/text_00419A70.h"
+#include "overlays/lib/animation.h"
+#include "overlays/lib/battle_setup.h"
+#include "overlays/lib/code_widgets.h"
+#include "overlays/lib/disc_effects.h"
+#include "overlays/lib/field_runtime.h"
+#include "overlays/lib/game_state.h"
+#include "overlays/lib/heap_probe.h"
+#include "overlays/lib/image_model.h"
+#include "overlays/lib/indicators.h"
+#include "overlays/lib/light_glare.h"
+#include "overlays/lib/marker.h"
+#include "overlays/lib/memory_card.h"
+#include "overlays/lib/multiline_text.h"
+#include "overlays/lib/moving_widget.h"
+#include "overlays/lib/model_entries.h"
+#include "overlays/lib/save_data.h"
 
 #ifdef __cplusplus
 /** Field text marker with primary vtable at 0x153170. */

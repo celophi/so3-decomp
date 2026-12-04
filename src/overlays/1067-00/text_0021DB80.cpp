@@ -1,6 +1,5 @@
 #include "include_asm.h"
 #include "main/resident_data.h"
-#include "overlays/lib/text_004CD3A0.h"
 #include "overlays/1067-00/field_runtime.h"
 #include "overlays/1067-00/text_00212560.h"
 #include "overlays/1067-00/text_0021DB80.h"

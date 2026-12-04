@@ -2,7 +2,18 @@
 #define SO3_OVERLAYS_1067_00_TEXT_002E1870_H
 
 #include "types.h"
-#include "overlays/lib/text_003F90C0.h"
+#include "overlays/lib/render_channels.h"
+#include "overlays/lib/character_record.h"
+#include "overlays/lib/code_widgets.h"
+#include "overlays/lib/disc_effects.h"
+#include "overlays/lib/field_runtime.h"
+#include "overlays/lib/game_state.h"
+#include "overlays/lib/indicators.h"
+#include "overlays/lib/item_allocation.h"
+#include "overlays/lib/marker.h"
+#include "overlays/lib/string_label.h"
+#include "overlays/lib/text_widget.h"
+#include "overlays/lib/moving_widget.h"
 
 /** Partial receiver containing encoded values and their check words. */
 typedef struct FieldCheckedWordsState1870

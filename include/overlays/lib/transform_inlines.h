@@ -1,7 +1,7 @@
 #ifndef SO3_OVERLAYS_LIB_TRANSFORM_INLINES_H
 #define SO3_OVERLAYS_LIB_TRANSFORM_INLINES_H
 
-#include "overlays/lib/text_004CD3A0.h"
+#include "overlays/lib/transform.h"
 #include "ee.h"
 #include "vu0.h"
 

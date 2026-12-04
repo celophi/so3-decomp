@@ -13,8 +13,18 @@ typedef struct FieldObject153E00 FieldObject153E00;
 #ifdef __cplusplus
 #include "overlays/1067-00/text_001DD3C0.h"
 #include "overlays/1067-00/text_001E1590.h"
-#include "overlays/lib/text_004CD3A0.h"
-#include "overlays/lib/text_004DD440.h"
+#include "overlays/lib/animation_channels.h"
+#include "overlays/lib/color_fade.h"
+#include "overlays/lib/disc_effects.h"
+#include "overlays/lib/field_runtime.h"
+#include "overlays/lib/heap_probe.h"
+#include "overlays/lib/image_model.h"
+#include "overlays/lib/indicators.h"
+#include "overlays/lib/item_allocation.h"
+#include "overlays/lib/light_glare.h"
+#include "overlays/lib/text_widget.h"
+#include "overlays/lib/moving_widget.h"
+#include "overlays/lib/model_entries.h"
 
 /** Four aligned floating-point components; C++ copies them as one 128-bit word. */
 typedef FieldVec4A FieldVector2624;

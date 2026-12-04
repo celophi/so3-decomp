@@ -1,7 +1,17 @@
 #ifndef SO3_LIB_UI_OBJECT_H
 #define SO3_LIB_UI_OBJECT_H
+
 #include "types.h"
-#include "overlays/lib/text_003E68C0.h"
+#include "overlays/lib/clip_region.h"
+
+#ifdef __cplusplus
+class LibContainer;
+struct LibWidget;
+#else
+typedef struct LibContainer LibContainer;
+typedef struct LibWidget LibWidget;
+#endif
+
 /** Four ordinary scalar components of a widget rectangle. */
 typedef struct LibUiRect16
 {
@@ -10,9 +20,7 @@ typedef struct LibUiRect16
     float unk08;
     float unk0c;
 } LibUiRect16;
-typedef struct LibWidget LibWidget;
 #ifdef __cplusplus
-struct LibContainer;
 /** Partial 0x40-byte widget base, with MAIN vtable D_178600. */
 struct LibWidget : public LibListObject
 {
@@ -84,5 +92,24 @@ struct LibWidget : public LibListObject
     u8 unk3e;
     u8 visible;
 };
+
+/** Managed three-word DMA storage, initialized by clearing its allocation. */
+class LibStorageBlock0C
+{
+public:
+    /** @brief Clear the owned allocation. */
+    LibStorageBlock0C()
+    {
+        allocation = 0;
+    }
+
+    /** @brief Release the owned allocation. */
+    ~LibStorageBlock0C();
+
+    void* allocation;
+    void* aligned;
+    u32 dma_address;
+};
 #endif
+
 #endif

@@ -1,7 +1,7 @@
 #ifndef SO3_OVERLAYS_LIB_RESOURCE_WIDGET_INLINES_H
 #define SO3_OVERLAYS_LIB_RESOURCE_WIDGET_INLINES_H
 
-#include "overlays/lib/text_0044ABE0.h"
+#include "overlays/lib/label_widgets.h"
 
 #ifdef __cplusplus
 

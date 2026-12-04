@@ -6,7 +6,13 @@
 #include "overlays/boot/title_menu.h"
 #include "overlays/boot/init.h"
 #include "overlays/boot/resident.h"
-#include "overlays/lib/text_0045AD10.h"
+#include "overlays/lib/color_fade.h"
+#include "overlays/lib/disc_effects.h"
+#include "overlays/lib/field_runtime.h"
+#include "overlays/lib/panel.h"
+#include "overlays/lib/text_widget.h"
+#include "overlays/lib/save_data.h"
+#include "overlays/lib/selection_cursor.h"
 #include "vu0.h"
 
 extern LibVector4 g_default_bounding_sphere;

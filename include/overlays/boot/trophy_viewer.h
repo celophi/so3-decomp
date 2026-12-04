@@ -3,7 +3,20 @@
 
 #include "types.h"
 #include "overlays/boot/boot.h"
-#include "overlays/lib/text_00419A70.h"
+#include "overlays/lib/animation_channels.h"
+#include "overlays/lib/color_fade.h"
+#include "overlays/lib/disc_effects.h"
+#include "overlays/lib/field_runtime.h"
+#include "overlays/lib/game_state.h"
+#include "overlays/lib/image_model.h"
+#include "overlays/lib/indicators.h"
+#include "overlays/lib/item_allocation.h"
+#include "overlays/lib/light_glare.h"
+#include "overlays/lib/string_label.h"
+#include "overlays/lib/text_widget.h"
+#include "overlays/lib/movie_player.h"
+#include "overlays/lib/selection_cursor.h"
+#include "overlays/lib/system_settings.h"
 #include "overlays/lib/clip_region.h"
 
 /**

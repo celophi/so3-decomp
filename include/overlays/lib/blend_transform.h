@@ -1,7 +1,7 @@
 #ifndef SO3_OVERLAYS_LIB_BLEND_TRANSFORM_H
 #define SO3_OVERLAYS_LIB_BLEND_TRANSFORM_H
 
-#include "overlays/lib/text_004CD3A0.h"
+#include "overlays/lib/transform.h"
 
 #ifdef __cplusplus
 /** Transform with a stored blend mode. */

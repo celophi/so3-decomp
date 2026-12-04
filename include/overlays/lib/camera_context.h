@@ -1,0 +1,786 @@
+#ifndef SO3_OVERLAYS_LIB_CAMERA_CONTEXT_H
+#define SO3_OVERLAYS_LIB_CAMERA_CONTEXT_H
+
+#include "types.h"
+#include "main/main.h"
+#include "main/decode.h"
+#include "main/dma_queue.h"
+#include "gs.h"
+#include "ee.h"
+#include "main/microcode_loader.h"
+#include "sdk/main/libgraph_0012EAC8.h"
+#include "main/system.h"
+#include "main/utility.h"
+#include "sdk/main/libdma_0012B2C8.h"
+#include "angle.h"
+#include "include_asm.h"
+#include "main/debug.h"
+#include "sdk/main/libc_guess_0013A4C0.h"
+#include "sdk/main/libkernl_00121940.h"
+#include "sdk/main/libm_guess_0013F3E0.h"
+#include "vu0.h"
+#include "main/resident_data.h"
+#include "sdk/main/libc_guess_00137290.h"
+#include "main/heap.h"
+#include "main/stream_thread.h"
+#include "clamp.h"
+#include "overlays/lib/transitions.h"
+
+#ifdef __cplusplus
+class LibCameraContext;
+struct LibPacketQueue;
+#else
+typedef struct LibCameraContext LibCameraContext;
+typedef struct LibPacketQueue LibPacketQueue;
+#endif
+
+#ifdef __cplusplus
+
+#define LIB_SCREEN_CLEAR_STRIP_COUNT 30
+
+#define LIB_DISPLAY_BUFFER_COUNT 3
+#define LIB_DISPLAY_PACKET_COUNT 18
+#define LIB_DISPLAY_PACKET_SET_COUNT 2
+
+/** Number of packet lists a display keeps: one per field in each set. */
+#define LIB_DISPLAY_PACKET_LIST_COUNT (LIB_DISPLAY_PACKET_SET_COUNT * 2)
+
+#define LIB_DISPLAY_SCREEN_COUNT 4
+
+#define LIB_PACKET_ENTRY_LIVE 0x8000
+
+#define LIB_PACKET_LOAD_IMAGE 1
+#endif
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+/** VRAM allocator: hands out texture space after the display's buffers. */
+typedef struct LibVramAllocator
+{
+    u32 base_address;
+    u32* unk04;
+    u32* allocations;
+    s16 unk04_count;
+    s16 allocation_count;
+    s16 unk04_capacity;
+    s16 allocation_capacity;
+    u32 unk14;
+
+#ifdef __cplusplus
+    /**
+     * @brief Allocate the two tables, with the end address at 0x100000 words.
+     * @param first_capacity Entries in unk04.
+     * @param allocation_capacity Entries in allocations.
+     */
+    LibVramAllocator(s16 first_capacity, s16 allocation_capacity);
+
+    /** @brief Free the allocation tables. */
+    virtual ~LibVramAllocator();
+#endif
+} LibVramAllocator;
+#ifdef __cplusplus
+}
+#endif
+
+#ifdef __cplusplus
+
+enum
+{
+    /** Release the queued LibImageUpload record once its operation finishes. */
+    LIB_PACKET_FREE_RECORD = 1,
+
+    /** Release the record's pixels once its operation finishes. */
+    LIB_PACKET_FREE_PIXELS = 2
+};
+#endif
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+/**
+ * @brief Evaluate the degree-nine VU0 cosine approximation.
+ * @param angle Angle in radians.
+ * @return Approximated cosine.
+ */
+float lib_cosine_degree9(float angle);
+
+/**
+ * @brief Evaluate the degree-nine VU0 sine approximation.
+ * @param angle Angle in radians.
+ * @return Approximated sine.
+ */
+float lib_sine_degree9(float angle);
+#ifdef __cplusplus
+}
+#endif
+
+#ifdef __cplusplus
+
+/**
+ * @brief Return the frame buffer page of the draw buffer the display is on.
+ * @param display Display to read.
+ * @return FRAME base pointer of the second drawing context of draw buffer 0 or 1.
+ */
+extern "C" s32 func_004DBC70(LibCameraContext* display);
+
+extern "C" u64 func_004DBCA0(LibCameraContext* display, s32 index);
+#endif
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+/**
+ * @brief Release heap storage, choosing between two resident heap release routines by a resident flag.
+ *
+ * Several Field classes route their operator delete here; the Lib list class's own
+ * deleting destructor uses the global operator delete instead.
+ * @param object Storage to release; null is ignored.
+ */
+void func_004DB570(void* object);
+
+/**
+ * @brief Build the CLUT half of a TEX0 value for a VRAM slot.
+ * @param vram Allocator holding the slot's CLUT address.
+ * @param slot VRAM slot.
+ * @param entry CLUT entry offset (CSA).
+ * @param mode CLUT load mode.
+ * @return CBP, CSA and CLD bits of TEX0.
+ */
+u64 func_004DC800(LibVramAllocator* vram, s16 slot, s16 entry, s32 mode);
+
+/**
+ * @brief Measure how far the allocator's unk14 address is past its base address.
+ * @param vram VRAM allocator.
+ * @return Distance in words.
+ */
+u32 func_004DC7F0(LibVramAllocator* vram);
+
+/**
+ * @brief Allocate an aligned area from the texture side of the VRAM allocator.
+ * @param vram Allocator.
+ * @param size Size in bytes.
+ * @param alignment Alignment in bytes.
+ * @param slot Slot to reuse, or -1 for a new one.
+ * @return Slot of the area, or -1 when VRAM is full.
+ */
+s16 func_004DCA70(LibVramAllocator* vram, u32 size, u32 alignment, s16 slot);
+
+/**
+ * @brief Empty the allocator and make it start allocating at a VRAM page.
+ * @param vram Allocator.
+ * @param page First VRAM page to hand out.
+ */
+void lib_vram_reset(LibVramAllocator* vram, u32 page);
+#ifdef __cplusplus
+}
+#endif
+
+extern "C" s16 func_004DC970(LibVramAllocator* vram, s16 format, s16 size, s32 slot);
+
+extern "C" s16 func_004DCB30(LibVramAllocator* vram, s16 format, s16 width, s16 height, s32 slot);
+
+/**
+ * @brief Allocate an area from the CLUT side of the VRAM allocator.
+ * @param vram Allocator.
+ * @param size Size in bytes.
+ * @param slot Slot to reuse, or LIB_VRAM_NEW_SLOT.
+ * @return Slot of the area, or -1 when VRAM is full.
+ */
+extern "C" s16 func_004DC8B0(LibVramAllocator* vram, u32 size, s16 slot);
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+/**
+ * @brief Clear the display's halfword at 0x3E78 and toggle the one at 0x3E7A.
+ * @param display Display to update.
+ */
+void func_004DBB70(struct LibCameraContext* display);
+
+/** The queue the DMA channel 2 interrupt handler serves; set by the newest queue's constructor. */
+extern LibPacketQueue* g_interrupt_packet_queue;
+
+/**
+ * @brief Finish the packet operation at the queue's head: release an image upload's buffers when asked and tell
+ * the operation's completion object.
+ * @param queue Packet queue.
+ */
+void func_004DBFB0(LibPacketQueue* queue);
+
+/**
+ * @brief DMA channel 2 interrupt handler: finish the current packet operation and start the next.
+ * @param channel DMA channel.
+ * @return One.
+ */
+s32 func_004DC140(s32 channel);
+
+/**
+ * @brief Sync the GS path once the packet queue is full; with a zero flag, wait for that.
+ * @param queue Packet queue.
+ * @param flag Nonzero checks once and syncs with that value; zero waits until the queue is full and syncs with zero.
+ * @return The sync result, or 0x8000 when the queue had room.
+ */
+s32 func_004DBEE0(LibPacketQueue* queue, s32 flag);
+
+/**
+ * @brief Start the next queued packet operation when the queue has work and is enabled.
+ * @param queue Packet queue.
+ * @param value Passed on by the DMA completion path; func_004DC420 passes zero.
+ */
+void func_004DC200(LibPacketQueue* queue, s32 value);
+
+/**
+ * @brief Test whether a live entry holds an operation for a packet.
+ * @param queue Packet queue.
+ * @param operation Operation number.
+ * @param packet Packet or object the operation is for.
+ * @return One when such an entry is queued.
+ */
+s32 func_004DC180(LibPacketQueue* queue, u16 operation, const void* packet);
+
+/**
+ * @brief Let queued packets start, or hold them back.
+ * @param queue Packet queue.
+ * @param enable Nonzero lets packets start.
+ */
+void func_004DC420(LibPacketQueue* queue, s32 enable);
+
+/**
+ * @brief Test whether the packet queue is full.
+ * @param queue Packet queue.
+ * @return Nonzero when no more operations fit.
+ */
+s32 func_004DBD80(LibPacketQueue* queue);
+
+/**
+ * @brief Queue a packet operation, and start the queue if it's idle.
+ * @param queue Packet queue.
+ * @param operation Operation number.
+ * @param flags Operation flags.
+ * @param packet Packet to send, or the object the operation is for.
+ * @param value Operation value, such as a quadword count.
+ * @param completion Object told when the operation finishes, or null.
+ * @return One when queued, zero when the queue is full.
+ */
+u8 func_004DC4F0(LibPacketQueue* queue, u32 operation, u32 flags, const void* packet, u32 value, void* completion);
+#ifdef __cplusplus
+}
+#endif
+
+#ifdef __cplusplus
+
+/**
+ * @brief Set up the display's effect with the scales its level picked.
+ * @param display Display.
+ * @param enabled Turn the effect on.
+ * @param first_flag Effect flag.
+ * @param second_flag Effect flag.
+ * @param level Effect level.
+ * @param mask Effect mask.
+ * @param first_scale First scale.
+ * @param second_scale Second scale.
+ */
+extern "C" void func_004DCDE0(LibCameraContext* display, bool enabled, bool first_flag, bool second_flag, s32 level,
+                              u32 mask, float first_scale, float second_scale);
+
+/**
+ * @brief Apply the display's effect once it's been set up.
+ * @param display Display.
+ */
+extern "C" void func_004DE500(LibCameraContext* display);
+
+/**
+ * @brief Build a packet that draws a rectangle of one of the display's buffers back into it as 32-pixel textured
+ * sprite strips, scaled from the buffer size to the draw size, optionally offset and alpha blended.
+ * @param display Display.
+ * @param packet Packet to fill.
+ * @param field Interlaced field the packet draws.
+ * @param frame_base Frame buffer page.
+ * @param pixel_format Frame buffer pixel format.
+ * @param width Width drawn.
+ * @param height Height drawn.
+ * @param base_width Width of the buffer drawn from.
+ * @param base_height Height of the buffer drawn from.
+ * @param depth_mask Depth the sprites are drawn at.
+ * @param blend Nonzero to blend with the texture's alpha.
+ * @param alpha Blend alpha, 0x80 for one.
+ * @param unk12 Horizontal offset in 1/16 pixels.
+ * @param unk13 Vertical offset in 1/16 pixels, halved.
+ * @param unk14 Alpha test reference, or zero for no alpha test.
+ * @param unk15 Nonzero to end the packet with an EOP tag.
+ * @param x Rectangle left edge.
+ * @param y Rectangle top edge.
+ * @param rect_width Rectangle width, or -1 for the draw width.
+ * @param rect_height Rectangle height, or -1 for the draw height.
+ * @return Packet size in quadwords.
+ */
+extern "C" u32 func_004DEA70(LibCameraContext* display, u8* packet, u8 field, u32 frame_base, s16 pixel_format, s16 width,
+                             s16 height, s16 base_width, s16 base_height, u32 depth_mask, u8 blend, s32 alpha,
+                             s32 unk12, s32 unk13, s32 unk14, u8 unk15, s32 x, s32 y, s32 rect_width, s32 rect_height);
+
+/** Ring of 256 0x80-byte packet slots that are written through the uncached accelerated segment. */
+class LibPacketRing
+{
+public:
+    /** @brief Flush the data cache and start writing at slot one. */
+    LibPacketRing();
+
+    u8 slots[256][0x80];
+    s32 next_slot;
+    u8 unk8004[0x7C];
+};
+
+/**
+ * Area a display draws to (a base size scaled, then rounded up to GS page-friendly sizes) and the formats its draw
+ * buffers use.
+ */
+struct LibDisplayArea
+{
+    float scale_x;
+    float scale_y;
+    s16 base_width;
+    s16 base_height;
+    s16 width;
+    s16 height;
+    s16 unk10;
+    s16 depth_test;
+    s16 depth_format;
+    u8 scaled;
+    u8 unk17;
+};
+
+/** GS drawing environment for one draw buffer: a GIF tag and both contexts' registers in A+D form. */
+struct LibDrawEnvironment
+{
+    GsGifTag gif_tag;
+    GsDrawContext context1;
+    GsDrawContext context2;
+};
+
+/** GS packet that clears a draw buffer in 32-pixel-wide strips. */
+struct LibScreenClear
+{
+    GsRegisterValue test;
+    GsRegisterValue prim;
+    GsRegisterValue color;
+    GsRegisterValue vertices[LIB_SCREEN_CLEAR_STRIP_COUNT * 2];
+    GsRegisterValue restore_test;
+};
+
+/** One of the display's draw buffers: its environment and the packet that clears it. */
+struct LibDisplayBuffer
+{
+    LibDrawEnvironment environment;
+    LibScreenClear clear;
+};
+
+/** DISPFB and DISPLAY values for one read circuit. */
+struct LibDisplayRegisters
+{
+    u64 framebuffer;
+    u64 display;
+};
+
+/** One screen the display can show: its output registers, draw buffers and settings. */
+struct LibDisplayScreen
+{
+    GsDisplayEnvironment display_environment;
+    u8 unk28[8];
+    LibDisplayBuffer buffers[2];
+    u8 enabled;
+    u8 unkA51;
+    u8 field;
+    u8 unkA53;
+    u8 circuit1;
+    u8 circuit2;
+    u8 unkA56;
+    u8 unkA57;
+    s16 pixel_format;
+    s16 width;
+    s16 height;
+    s16 view_x;
+    s16 view_y;
+    s16 view_width;
+    s16 view_height;
+    u8 unkA66[0xA];
+};
+#endif
+
+/**
+ * @brief Start an A+D register list that ends the transfer.
+ * @param tag Tag to fill.
+ * @param count Number of register writes after the tag.
+ */
+static inline void lib_start_register_list(GsGifTag* tag, u32 count)
+{
+    gs_clear_gif_tag(tag);
+    tag->tag = GIF_TAG_NREG(1) | GIF_TAG_EOP | count;
+    tag->fields.register0 = GIF_REGISTER_AD;
+}
+#ifdef __cplusplus
+
+/** A LIB_PACKET_LOAD_IMAGE operation's packet: the GS image transfer and the pixels it sends. */
+struct LibImageUpload
+{
+    GsLoadImage packet;
+    const void* pixels;
+};
+
+/** One queued packet operation, as func_004DC4F0 stores it. */
+struct LibPacketQueueEntry
+{
+    u16 operation;
+    u16 flags;
+    const void* packet;
+    u32 value;
+    LibDmaCallbacks* completion;
+};
+
+/** Partial Lib packet queue; its vtable D_00178F90 comes after its data. */
+struct LibPacketQueue
+{
+    s32 unk00;
+    LibPacketQueueEntry* entries;
+    s16 capacity;
+
+    // TODO: Volatile because the wait loop in func_004DBEE0 reloads both every pass; the DMA side moves them.
+    volatile s16 write_index;
+    volatile s16 read_index;
+    u8 unk0E;
+    u8 unk0F;
+    u8 enabled;
+    u8 unk11;
+
+    /**
+     * @brief Allocate the entries and install the DMA channel 2 interrupt handler.
+     * @param capacity Number of entries.
+     */
+    LibPacketQueue(s16 capacity);
+
+    /** @brief Destroy the queue. */
+    virtual ~LibPacketQueue();
+};
+
+/** Temporary object-node buffer. */
+class LibClass178B10 : public LibListObject
+{
+public:
+    LibClass178B10(s32 count);
+
+    virtual ~LibClass178B10();
+
+    void** objects;
+    s32 count;
+    u32 unk1c;
+    u8 unk20[4];
+};
+
+/** Partial 0x3F10-byte Lib display, with vtable D_178FB0 in main data; its data comes before the vptr. */
+class LibCameraContext
+{
+public:
+    /** @brief Initialize the display. */
+    LibCameraContext();
+
+    /**
+     * @brief Build a clear packet that fills a rectangle with one colour.
+     * @param clear Packet to fill.
+     * @param depth_method Depth test method the packet restores afterwards.
+     * @param x Left edge, in primitive coordinates.
+     * @param y Top edge, in primitive coordinates.
+     * @param width Width in pixels.
+     * @param height Height in pixels.
+     * @param red Red component.
+     * @param green Green component.
+     * @param blue Blue component.
+     * @param alpha Alpha component.
+     * @param depth Depth the cleared pixels get.
+     */
+    void build_clear(LibScreenClear* clear, s16 depth_method, s16 x, s16 y, s16 width, s16 height, u8 red, u8 green,
+                     u8 blue, u8 alpha, u32 depth);
+
+    /**
+     * @brief Build a clear packet like build_clear, for the second drawing context (TEST_2, PRIM context bit).
+     * @param clear Packet to fill.
+     * @param depth_method Depth test restored after the clear; 0 leaves depth testing off.
+     * @param x Left edge in GS coordinates.
+     * @param y Top edge in GS coordinates.
+     * @param width Width in pixels.
+     * @param height Height in pixels.
+     * @param red Red component.
+     * @param green Green component.
+     * @param blue Blue component.
+     * @param alpha Alpha component.
+     * @param depth Depth the cleared pixels get.
+     */
+    void func_004DB600(LibScreenClear* clear, s16 depth_method, s16 x, s16 y, s16 width, s16 height, u8 red, u8 green,
+                       u8 blue, u8 alpha, u32 depth);
+
+    /**
+     * @brief Set the colour every draw buffer is cleared to.
+     * @param red Red component.
+     * @param green Green component.
+     * @param blue Blue component.
+     * @param alpha Alpha component.
+     */
+    void set_clear_color(u8 red, u8 green, u8 blue, u8 alpha);
+
+    /**
+     * @brief Set up the display's GIF tags and default state, size the draw area and allocate its buffers.
+     * @param frame_buffer_count Frame buffers the display cycles through.
+     */
+    void initialize(s32 frame_buffer_count);
+
+    /**
+     * @brief Set the draw area's scale and resize it. A scaled display draws its second buffer's environment on
+     *        its own.
+     * @param unk3C77 Stored at 0x3C77.
+     * @param scale_x Horizontal scale.
+     * @param scale_y Vertical scale.
+     * @param unk3C70 Stored at 0x3C70.
+     */
+    void set_scale(u8 unk3C77, float scale_x, float scale_y, s16 unk3C70);
+
+private:
+    /**
+     * @brief Body of set_scale, which initialize also inlines.
+     * @param unk3C77 Stored at 0x3C77.
+     * @param scale_x Horizontal scale.
+     * @param scale_y Vertical scale.
+     * @param unk3C70 Stored at 0x3C70.
+     */
+    void apply_scale(u8 unk3C77, float scale_x, float scale_y, s16 unk3C70);
+
+    /** @brief Size the draw area from its base size and scale, rounded up to 64 by 32 pixels. */
+    void resize_display_area()
+    {
+        s32 fields;
+
+        fields = 1;
+
+        if (resident_get_system()->progressive)
+        {
+            fields = 2;
+        }
+
+        display_area.width = ((s32)(display_area.base_width * display_area.scale_x) + 63) & ~63;
+        display_area.height = ((s32)(display_area.base_height * display_area.scale_y / fields) + 31) & ~31;
+    }
+
+public:
+    /**
+     * @brief Set up the display environments for a frame size. The three frame buffers follow the depth buffer;
+     *        each gets circuit-1 registers and a copy that blends both circuits.
+     * @param pixel_format Frame buffer pixel format.
+     * @param width Frame width in pixels.
+     * @param height Frame height in pixels.
+     */
+    void configure_display(s16 pixel_format, s16 width, s16 height);
+
+    /**
+     * @brief Set up the draw buffers for a frame size and lay out VRAM: the depth buffer at vram_base_page, then
+     *        the frame buffers. A scaled display also places the draw area and each enabled screen's buffers after
+     *        them.
+     * @param pixel_format Frame buffer pixel format.
+     * @param width Frame width in pixels.
+     * @param height Frame height in pixels (one field when interlaced).
+     * @param depth_test Depth test method; 0 for no depth buffer.
+     * @param depth_format Depth buffer pixel format.
+     */
+    void configure_buffers(s16 pixel_format, s16 width, s16 height, s16 depth_test, s16 depth_format);
+
+    /**
+     * @brief Show the field that's starting: point the read circuits at the screens drawn for it and, when the
+     *        display is scaled and no screen is on circuit 2, send the packets that draw the scaled area.
+     * @param field Interlaced field (0 or 1) from GS CSR.
+     */
+    void vblank(s32 field);
+
+    /**
+     * @brief Finish a render iteration: send its draw packets to the queue and pick the buffers to show.
+     * @param frame Render iteration.
+     * @param queue Packet queue the frame's packets go to.
+     */
+    void flip(s32 frame, LibPacketQueue* queue);
+
+    /**
+     * @brief Send one field's packet list from send_list_set. Entries flagged in unk3E08 are drawn with
+     *        environments[0]; the draw environment is put back when the flagged run ends.
+     * @param field Interlaced field whose list is sent.
+     * @param per_screen Put back the environments of the field's circuit-2 screens instead of buffers[1]'s.
+     */
+    void send_packet_list(s32 field, bool per_screen);
+
+    /** @brief Send the ready packet, once, if there is one and a packet queue to send it to. */
+    void send_ready_packet();
+
+    /**
+     * @brief Configure one of the display's screens. Progressive output has no second read circuit, so a
+     *        circuit-2 screen is left alone there.
+     * @param index Screen index.
+     * @param enabled Nonzero to show the screen.
+     * @param unk3 Stored at 0xA53.
+     * @param circuit1 Show the screen on read circuit 1.
+     * @param circuit2 Show the screen on read circuit 2.
+     * @param unk6 Stored at 0xA56.
+     * @param field Interlaced field the screen is shown in.
+     * @param pixel_format Pixel format of the screen's buffers.
+     * @param width Screen width in pixels.
+     * @param height Screen height in pixels.
+     */
+    void configure_screen(s32 index, u8 enabled, u8 unk3, u8 circuit1, u8 circuit2, u8 unk6, u8 field,
+                          s16 pixel_format, s16 width, s16 height);
+
+    /**
+     * @brief Set the rectangle of a screen that is drawn to.
+     * @param index Screen index.
+     * @param x Left edge.
+     * @param y Top edge.
+     * @param width Width in pixels.
+     * @param height Height in pixels.
+     */
+    void set_screen_view(s32 index, s32 x, s32 y, s32 width, s32 height);
+
+    /**
+     * @brief Turn the display output on or off. Circuit 1 only comes on when the display allows it (0x3E64).
+     * @param enabled Show read circuit 2.
+     * @param circuit1 Also show read circuit 1.
+     */
+    void set_output(bool enabled, bool circuit1);
+
+    /** @brief Rebuild the scaled display's packets, if it's scaled and has a draw area. */
+    void refresh_scaled_packets();
+
+    /** @brief Build the packets that draw the scaled draw area onto each screen. */
+    void build_scaled_packets();
+
+    /**
+     * @brief Get the scale from screen pixels to the draw area. Interlaced output draws one field, so it counts y
+     *        in field lines.
+     * @param x Receives the horizontal scale.
+     * @param y Receives the vertical scale.
+     */
+    void get_area_scale(float* x, float* y);
+
+    /**
+     * @brief Set the depth one level of the first effect is drawn at.
+     * @param index Effect level.
+     * @param depth Screen depth.
+     */
+    void set_effect_first_depth(s32 index, s32 depth)
+    {
+        effect_first_depths[index] = depth;
+    }
+
+    /**
+     * @brief Set the depth one level of the second effect is drawn at.
+     * @param index Effect level.
+     * @param depth Screen depth.
+     */
+    void set_effect_second_depth(s32 index, s32 depth)
+    {
+        effect_second_depths[index] = depth;
+    }
+
+    /**
+     * @brief Wait for the next field and set the draw buffers' half-pixel offsets for it.
+     * @param frame Render iteration, which picks the draw buffer.
+     * @return Field the frame is drawn for (always 0 for progressive output).
+     */
+    u32 wait_for_field(s32 frame);
+
+    /**
+     * @brief Read the low word of a display buffer's ZBUF_1 value.
+     * @param index Display buffer.
+     * @return Depth buffer base pointer and format.
+     */
+    u32 get_depth_buffer(s32 index) const
+    {
+        return *reinterpret_cast<const u32*>(&buffers[index].environment.context1.depth_buffer);
+    }
+
+    GsDisplayEnvironment display_environments[LIB_DISPLAY_BUFFER_COUNT];
+    LibDisplayRegisters circuit1_registers[LIB_DISPLAY_BUFFER_COUNT];
+    GsDisplayEnvironment blend_environments[LIB_DISPLAY_BUFFER_COUNT];
+    LibDisplayRegisters blend_registers[LIB_DISPLAY_BUFFER_COUNT];
+    LibDisplayBuffer buffers[LIB_DISPLAY_BUFFER_COUNT];
+    LibDrawEnvironment environments[2];
+    LibDisplayScreen screens[LIB_DISPLAY_SCREEN_COUNT];
+    LibDisplayArea display_area;
+    u32 vram_free_page;
+    u32 vram_base_page;
+    u32 depth_buffer_pages;
+    LibPacketQueue* packet_queue;
+    u8* effect_buffers[2];
+    u32 unk3C90[2];
+    u8* ready_packets[2];
+    u32 ready_sizes[2];
+    u8* unk3CA8[2];
+    u8 unk3CB0;
+    u8 ready_index;
+    u8 unk3CB2[2];
+    u8* packets[LIB_DISPLAY_PACKET_SET_COUNT][LIB_DISPLAY_PACKET_COUNT];
+    u32 packet_sizes[LIB_DISPLAY_PACKET_SET_COUNT][LIB_DISPLAY_PACKET_COUNT];
+    s32 packet_set;
+    u8* list_buffers[LIB_DISPLAY_PACKET_LIST_COUNT];
+    u8** list_packets[LIB_DISPLAY_PACKET_LIST_COUNT];
+    u32* list_sizes[LIB_DISPLAY_PACKET_LIST_COUNT];
+    u8* unk3E08[LIB_DISPLAY_PACKET_SET_COUNT];
+    s32 unk3E10;
+    s32 unk3E14;
+    s32 unk3E18;
+    u8 unk3E1C[4];
+    u8* unk3E20;
+    u8* unk3E24;
+    s32 send_list_set;
+    s32 send_list_count;
+    u8 unk3E30;
+    u8 unk3E31[3];
+    u8* unk3E34;
+    u64* unk3E38;
+    u32 unk3E3C;
+    s32 unk3E40;
+    u32 unk3E44;
+    u8 unk3E48;
+    u8 unk3E49[3];
+    u32 unk3E4C;
+    u32 unk3E50;
+    u32 shown_buffers[2];
+    s32 frame_buffer_count;
+    u32 blend_field_alpha;
+    u8 unk3E64;
+    u8 unk3E65;
+    u8 unk3E66;
+    u8 unk3E67;
+    u8 unk3E68;
+    u8 unk3E69;
+    u8 unk3E6A;
+    u8 unk3E6B;
+    u8 blend_enabled;
+    u8 current_buffer;
+    u8 unk3E6E[2];
+    float blend_alpha;
+    u32 clear_color;
+    s16 unk3E78;
+    s16 unk3E7A;
+    u8 effect_enabled;
+    u8 effect_first_flag;
+    u8 effect_second_flag;
+    s8 effect_level;
+    float effect_first_scale;
+    float effect_second_scale;
+    u32 effect_mask;
+    u32 effect_first_depths[16];
+    u32 effect_second_depths[16];
+
+    /** @brief Destroy the display. */
+    virtual ~LibCameraContext();
+};
+#endif
+
+#endif

@@ -1,8 +1,8 @@
 #ifndef SO3_OVERLAYS_LIB_PALETTE_BLEND_CHANNEL_H
 #define SO3_OVERLAYS_LIB_PALETTE_BLEND_CHANNEL_H
 
+#include "overlays/lib/model.h"
 #include "overlays/lib/render_channel.h"
-#include "overlays/lib/text_003E68C0.h"
 
 class LibResourceBuffer;
 struct LibImageHeader;

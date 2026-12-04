@@ -3,6 +3,20 @@
 
 #include "types.h"
 #include "main/utility.h"
+#include "include_asm.h"
+#include "main/resident_data.h"
+#include "main/sound.h"
+#include "main/sound_stream.h"
+#include "main/stream_thread.h"
+#include "sdk/main/libc_guess_00137290.h"
+#include "sdk/main/libc_guess_0013A4C0.h"
+#include "sdk/main/libc_guess_0013C948.h"
+#include "sdk/main/libc_0013C6D0.h"
+#include "sdk/main/libc_0013CA60.h"
+#include "sdk/main/libkernl_00121940.h"
+#include "clamp.h"
+#include "main/system.h"
+#include "main/input.h"
 
 /** Packed sixteen-byte item allocation record. */
 struct ItemCreationAllocationRecord
@@ -113,5 +127,15 @@ struct ItemCreationAllocationRecord
         return definition_factors.bits.definition_index;
     }
 };
+
+/**
+ * @brief Test whether an allocation record is in use.
+ * @param record Allocation record.
+ * @return Its allocated flag.
+ */
+static inline bool allocation_in_use(const ItemCreationAllocationRecord* record)
+{
+    return record->allocated;
+}
 
 #endif

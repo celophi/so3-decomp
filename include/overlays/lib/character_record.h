@@ -3,7 +3,7 @@
 
 #include "types.h"
 #include "clamp.h"
-#include "overlays/lib/text_003F90C0.h"
+#include "overlays/lib/character.h"
 
 /**
  * @brief Checksum the encoded battle skill indices.

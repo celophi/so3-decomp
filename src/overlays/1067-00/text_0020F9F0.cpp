@@ -1,8 +1,11 @@
 #include "include_asm.h"
 #include "overlays/1067-00/text_0020F9F0.h"
-#include "overlays/lib/text_00419A70.h"
-#include "overlays/lib/text_0044ABE0.h"
-#include "overlays/lib/text_004DD440.h"
+#include "overlays/lib/render_channels.h"
+#include "overlays/lib/disc_effects.h"
+#include "overlays/lib/indicators.h"
+#include "overlays/lib/marker.h"
+#include "overlays/lib/string_label.h"
+#include "overlays/lib/text_widget.h"
 
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0020F9F0", func_0020F9F0);

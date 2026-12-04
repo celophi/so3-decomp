@@ -1,7 +1,7 @@
 #ifndef SO3_OVERLAYS_LIB_DISPLAY_MANAGER_INLINES_H
 #define SO3_OVERLAYS_LIB_DISPLAY_MANAGER_INLINES_H
 
-#include "overlays/lib/text_004CD3A0.h"
+#include "overlays/lib/display_manager.h"
 
 #ifdef __cplusplus
 

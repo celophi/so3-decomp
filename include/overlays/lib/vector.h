@@ -2,6 +2,20 @@
 #define SO3_OVERLAYS_LIB_VECTOR_H
 
 #include "types.h"
+#include "main/object.h"
+#include "main/packet.h"
+#include "main/dma_queue.h"
+#include "gs.h"
+#include "ee.h"
+#include "main/microcode_loader.h"
+#include "main/main.h"
+#include "sdk/main/libgraph_0012EAC8.h"
+
+#ifdef __cplusplus
+struct LibVector4;
+#else
+typedef struct LibVector4 LibVector4;
+#endif
 
 #ifdef __cplusplus
 /**
@@ -288,6 +302,131 @@ static inline FieldVec4B operator+(const FieldVec4B& left, const FieldVec4B& rig
     result.y += right.y;
     result.z += right.z;
     return result;
+}
+
+/** Four aligned floating-point vector components. */
+struct LibVector4
+{
+    float x;
+    float y;
+    float z;
+    float w;
+} __attribute__((aligned(16)));
+
+/**
+ * @brief Copy a vector as one 128-bit value.
+ *
+ * Plain assignment copies four words; the game uses this for most copies.
+ * @param destination Vector receiving the copy.
+ * @param source Vector to copy.
+ */
+static inline void copy_vector(LibVector4* destination, const LibVector4* source)
+{
+    *(unsigned __int128*)destination = *(const unsigned __int128*)source;
+}
+
+/**
+ * @brief Zero all four components with one 128-bit store.
+ * @param vector Vector to clear.
+ */
+static inline void clear_vector(LibVector4* vector)
+{
+    *(unsigned __int128*)vector = 0;
+}
+
+/**
+ * @brief Set all four components of a vector.
+ * @param vector Vector to set.
+ * @param x First component.
+ * @param y Second component.
+ * @param z Third component.
+ * @param w Fourth component.
+ */
+static inline void set_vector(LibVector4* vector, float x, float y, float z, float w)
+{
+    vector->x = x;
+    vector->y = y;
+    vector->z = z;
+    vector->w = w;
+}
+
+/**
+ * 16-byte vector that Lib keeps its constructors and identity setter out of line for: LibClass173490's grid arrays
+ * and a light's colour, position and direction.
+ */
+struct LibClass173490Entry
+{
+    inline LibClass173490Entry();
+
+    /**
+     * @brief Set all four components to one value.
+     * @param value Value for every component.
+     */
+    inline LibClass173490Entry(float value);
+
+    /**
+     * @brief Set the four components.
+     * @param px First component.
+     * @param py Second component.
+     * @param pz Third component.
+     * @param pw Fourth component.
+     */
+    LibClass173490Entry(float px, float py, float pz, float pw)
+    {
+        x = px;
+        y = py;
+        z = pz;
+        w = pw;
+    }
+
+    /**
+     * @brief Copy all 16 bytes.
+     * @param other Element to copy.
+     * @return This element.
+     */
+    LibClass173490Entry& operator=(const LibClass173490Entry& other)
+    {
+        *(unsigned __int128*)this = *(const unsigned __int128*)&other;
+        return *this;
+    }
+
+    /** @brief Set the vector to (0, 0, 0, 1). */
+    inline void set_identity();
+
+    float x;
+    float y;
+    float z;
+    float w;
+};
+
+/**
+ * @brief Copy a light vector as one 128-bit value, like copy_vector does for LibVector4.
+ * @param destination Vector receiving the copy.
+ * @param source Vector to copy.
+ */
+static inline void copy_vector(LibClass173490Entry* destination, const LibClass173490Entry* source)
+{
+    *(unsigned __int128*)destination = *(const unsigned __int128*)source;
+}
+
+/**
+ * @brief Copy a vector into a light vector as one 128-bit value.
+ * @param destination Vector receiving the copy.
+ * @param source Vector to copy.
+ */
+static inline void copy_vector(LibClass173490Entry* destination, const LibVector4* source)
+{
+    *(unsigned __int128*)destination = *(const unsigned __int128*)source;
+}
+
+/**
+ * @brief Copy a light vector into a vector as one 128-bit value.
+ * @param destination Vector receiving the copy.
+ * @param source Vector to copy.
+ */
+static inline void copy_vector(LibVector4* destination, const LibClass173490Entry* source)
+{
+    *(unsigned __int128*)destination = *(const unsigned __int128*)source;
 }
 #endif
 

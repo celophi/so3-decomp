@@ -2,7 +2,17 @@
 #define SO3_OVERLAYS_1067_00_GRID_MARKER_H
 
 #include "overlays/1067-00/text_0023B1D0.h"
-#include "overlays/lib/text_00419A70.h"
+#include "overlays/lib/render_channels.h"
+#include "overlays/lib/code_widgets.h"
+#include "overlays/lib/disc_effects.h"
+#include "overlays/lib/field_runtime.h"
+#include "overlays/lib/game_state.h"
+#include "overlays/lib/indicators.h"
+#include "overlays/lib/marker.h"
+#include "overlays/lib/multiline_text.h"
+#include "overlays/lib/moving_widget.h"
+#include "overlays/lib/model_entries.h"
+#include "overlays/lib/save_data.h"
 
 #ifdef __cplusplus
 /** Grid selection marker with resident table 0x1531A0. */

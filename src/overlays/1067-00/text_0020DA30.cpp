@@ -4,7 +4,11 @@
 #include "overlays/1067-00/text_0026EE10.h"
 #include "main/resident_data.h"
 #include "sdk/main/libc_guess_0013A4C0.h"
-#include "overlays/lib/text_0046AE20.h"
+#include "overlays/lib/animation.h"
+#include "overlays/lib/ui_object.h"
+#include "overlays/lib/image_animation.h"
+#include "overlays/lib/image_model.h"
+#include "overlays/lib/light_glare.h"
 
 // This overlay only has an untyped view of the Lib entry tables these take.
 

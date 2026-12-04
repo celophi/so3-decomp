@@ -16,11 +16,17 @@
 #include "sdk/main/libc_0013CA60.h"
 #include "vu0.h"
 #include "ee.h"
-#include "overlays/lib/text_0045AD10.h"
-#include "overlays/lib/text_00429B00.h"
-#include "overlays/lib/text_004DD440.h"
+#include "overlays/lib/animation_channels.h"
+#include "overlays/lib/color_fade.h"
+#include "overlays/lib/disc_effects.h"
+#include "overlays/lib/field_runtime.h"
+#include "overlays/lib/image_model.h"
+#include "overlays/lib/panel.h"
+#include "overlays/lib/light_glare.h"
+#include "overlays/lib/text_widget.h"
+#include "overlays/lib/selection_cursor.h"
+#include "overlays/lib/system_settings.h"
 #include "overlays/lib/vector_inlines.h"
-#include "overlays/lib/text_004ABA60.h"
 
 extern BootFloorQuery* g_floor_query;
 extern const struct BootLabelOffsets g_settings_label_offsets;

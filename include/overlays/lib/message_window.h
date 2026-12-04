@@ -2,6 +2,7 @@
 #define SO3_OVERLAYS_LIB_MESSAGE_WINDOW_H
 
 #include "types.h"
+#include "overlays/lib/multiline_text.h"
 #include "overlays/lib/widget_aggregate.h"
 
 class LibMessageWindow;

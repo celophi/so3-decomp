@@ -59,80 +59,340 @@
       "flags": ["-inline", "level=7"]
     },
     {
-      "source": "src/overlays/lib/text_003E68C0.cpp",
+      "source": "src/overlays/lib/clip_region.cpp",
       "flags": ["-O4,p", "-inline", "level=7"]
     },
     {
-      "source": "src/overlays/lib/text_00429B00.cpp",
+      "source": "src/overlays/lib/transitions.cpp",
       "flags": ["-O4,p", "-inline", "level=7"]
     },
     {
-      "source": "src/overlays/lib/text_00419A70.cpp",
+      "source": "src/overlays/lib/battle_setup.cpp",
       "flags": ["-O4,p", "-inline", "level=7"]
     },
     {
-      "source": "src/overlays/lib/text_004DD440.cpp",
+      "source": "src/overlays/lib/character.cpp",
+      "flags": ["-O4,p"]
+    },
+    {
+      "source": "src/overlays/lib/game_state.cpp",
+      "flags": ["-O4,p"]
+    },
+    {
+      "source": "src/overlays/lib/save_data.cpp",
+      "flags": ["-O4,p"]
+    },
+    {
+      "source": "src/overlays/lib/list_view.cpp",
+      "flags": ["-O4,p"]
+    },
+    {
+      "source": "src/overlays/lib/list_selection.cpp",
+      "flags": ["-O4,p"]
+    },
+    {
+      "source": "src/overlays/lib/code_widgets.cpp",
+      "flags": ["-O4,p"]
+    },
+    {
+      "source": "src/overlays/lib/movie.cpp",
+      "flags": ["-O4,p"]
+    },
+    {
+      "source": "src/overlays/lib/movie_player.cpp",
       "flags": ["-O4,p", "-inline", "level=7"]
     },
     {
-      "source": "src/overlays/lib/text_004BD360.cpp",
+      "source": "src/overlays/lib/indicators.cpp",
+      "flags": ["-O4,p", "-inline", "level=7"]
+    },
+    {
+      "source": "src/overlays/lib/glow.cpp",
+      "flags": ["-O4,p", "-inline", "level=7"]
+    },
+    {
+      "source": "src/overlays/lib/blur.cpp",
+      "flags": ["-O4,p", "-inline", "level=7"]
+    },
+    {
+      "source": "src/overlays/lib/marker.cpp",
+      "flags": ["-O4,p", "-inline", "level=7"]
+    },
+    {
+      "source": "src/overlays/lib/light_glare.cpp",
+      "flags": ["-O4,p", "-inline", "level=7"]
+    },
+    {
+      "source": "src/overlays/lib/link_system.cpp",
+      "flags": ["-O4,p", "-inline", "level=7"]
+    },
+    {
+      "source": "src/overlays/lib/quaternion_track.cpp",
+      "flags": ["-O4,p", "-inline", "level=7"]
+    },
+    {
+      "source": "src/overlays/lib/shadow_caster.cpp",
+      "flags": ["-O4,p", "-inline", "level=7"]
+    },
+    {
+      "source": "src/overlays/lib/ripple_grid.cpp",
+      "flags": ["-O4,p", "-inline", "level=7"]
+    },
+    {
+      "source": "src/overlays/lib/sound_effects.cpp",
+      "flags": ["-O4,p", "-inline", "level=7"]
+    },
+    {
+      "source": "src/overlays/lib/occluder.cpp",
+      "flags": ["-O4,p", "-inline", "level=7"]
+    },
+    {
+      "source": "src/overlays/lib/memory_card.cpp",
+      "flags": ["-O4,p", "-inline", "level=7"]
+    },
+    {
+      "source": "src/overlays/lib/image_capture.cpp",
+      "flags": ["-O4,p", "-inline", "level=7"]
+    },
+    {
+      "source": "src/overlays/lib/heap_probe.cpp",
+      "flags": ["-O4,p", "-inline", "level=7"]
+    },
+    {
+      "source": "src/overlays/lib/lights.cpp",
+      "flags": ["-O4,p", "-inline", "level=7"]
+    },
+    {
+      "source": "src/overlays/lib/grid_emitter.cpp",
+      "flags": ["-O4,p", "-inline", "level=7"]
+    },
+    {
+      "source": "src/overlays/lib/colliders.cpp",
+      "flags": ["-O4,p"]
+    },
+    {
+      "source": "src/overlays/lib/particle_grid.cpp",
+      "flags": ["-O4,p"]
+    },
+    {
+      "source": "src/overlays/lib/grid_cells.cpp",
+      "flags": ["-O4,p", "-inline", "level=7"]
+    },
+    {
+      "source": "src/overlays/lib/color_model.cpp",
+      "flags": ["-O4,p", "-inline", "level=7"]
+    },
+    {
+      "source": "src/overlays/lib/quaternion_curve_track.cpp",
+      "flags": ["-O4,p", "-inline", "level=7"]
+    },
+    {
+      "source": "src/overlays/lib/depth_of_field.cpp",
+      "flags": ["-O4,p", "-inline", "level=7"]
+    },
+    {
+      "source": "src/overlays/lib/label_widgets.cpp",
+      "flags": ["-O4,p"]
+    },
+    {
+      "source": "src/overlays/lib/frame_capture.cpp",
+      "flags": ["-O4,p"]
+    },
+    {
+      "source": "src/overlays/lib/disc_effects.cpp",
+      "flags": ["-O4,p"]
+    },
+    {
+      "source": "src/overlays/lib/model_entries.cpp",
+      "flags": ["-O4,p"]
+    },
+    {
+      "source": "src/overlays/lib/system_settings.cpp",
+      "flags": ["-O4,p"]
+    },
+    {
+      "source": "src/overlays/lib/camera_copy.cpp",
+      "flags": ["-O4,p"]
+    },
+    {
+      "source": "src/overlays/lib/shape.cpp",
+      "flags": ["-O4,p"]
+    },
+    {
+      "source": "src/overlays/lib/multiline_text.cpp",
+      "flags": ["-O4,p"]
+    },
+    {
+      "source": "src/overlays/lib/message_window.cpp",
+      "flags": ["-O4,p"]
+    },
+    {
+      "source": "src/overlays/lib/draw_widget.cpp",
+      "flags": ["-O4,p"]
+    },
+    {
+      "source": "src/overlays/lib/field_runtime.cpp",
+      "flags": ["-O4,p"]
+    },
+    {
+      "source": "src/overlays/lib/moving_widget.cpp",
+      "flags": ["-O4,p"]
+    },
+    {
+      "source": "src/overlays/lib/selection_cursor.cpp",
+      "flags": ["-O4,p"]
+    },
+    {
+      "source": "src/overlays/lib/string_label.cpp",
+      "flags": ["-O4,p"]
+    },
+    {
+      "source": "src/overlays/lib/sprite_model.cpp",
+      "flags": ["-O4,p"]
+    },
+    {
+      "source": "src/overlays/lib/scene.cpp",
+      "flags": ["-O4,p"]
+    },
+    {
+      "source": "src/overlays/lib/grid_settings.cpp",
+      "flags": ["-O4,p", "-inline", "level=7"]
+    },
+    {
+      "source": "src/overlays/lib/grid_types.cpp",
+      "flags": ["-O4,p", "-inline", "level=7"]
+    },
+    {
+      "source": "src/overlays/lib/grid_update.cpp",
+      "flags": ["-O4,p", "-inline", "level=7"]
+    },
+    {
+      "source": "src/overlays/lib/particle_step.cpp",
+      "flags": ["-O4,p"]
+    },
+    {
+      "source": "src/overlays/lib/model.cpp",
+      "flags": ["-O4,p"]
+    },
+    {
+      "source": "src/overlays/lib/lod_controller.cpp",
+      "flags": ["-O4,p"]
+    },
+    {
+      "source": "src/overlays/lib/entry_list.cpp",
+      "flags": ["-O4,p"]
+    },
+    {
+      "source": "src/overlays/lib/matrix_entry.cpp",
+      "flags": ["-O4,p"]
+    },
+    {
+      "source": "src/overlays/lib/tracks.cpp",
+      "flags": ["-O4,p"]
+    },
+    {
+      "source": "src/overlays/lib/animation_channels.cpp",
+      "flags": ["-O4,p"]
+    },
+    {
+      "source": "src/overlays/lib/animation.cpp",
       "flags": ["-O4,p", "-inline", "level=7", "-inline", "bottomup"]
     },
     {
-      "source": "src/overlays/lib/text_0047AE20.cpp",
+      "source": "src/overlays/lib/panel.cpp",
+      "flags": ["-O4,p", "-inline", "level=7", "-inline", "bottomup"]
+    },
+    {
+      "source": "src/overlays/lib/text_widget.cpp",
+      "flags": ["-O4,p", "-inline", "level=7", "-inline", "bottomup"]
+    },
+    {
+      "source": "src/overlays/lib/shadow_model.cpp",
+      "flags": ["-O4,p", "-inline", "level=7", "-inline", "bottomup"]
+    },
+    {
+      "source": "src/overlays/lib/morph_entry.cpp",
+      "flags": ["-O4,p", "-inline", "level=7", "-inline", "bottomup"]
+    },
+    {
+      "source": "src/overlays/lib/light.cpp",
+      "flags": ["-O4,p", "-inline", "level=7", "-inline", "bottomup"]
+    },
+    {
+      "source": "src/overlays/lib/list_receiver.cpp",
+      "flags": ["-O4,p", "-inline", "level=7", "-inline", "bottomup"]
+    },
+    {
+      "source": "src/overlays/lib/matrix.cpp",
+      "flags": ["-O4,p", "-inline", "level=7", "-inline", "bottomup"]
+    },
+    {
+      "source": "src/overlays/lib/quaternion.cpp",
+      "flags": ["-O4,p"]
+    },
+    {
+      "source": "src/overlays/lib/transform_owner.cpp",
+      "flags": ["-O4,p"]
+    },
+    {
+      "source": "src/overlays/lib/image_registry.cpp",
+      "flags": ["-O4,p"]
+    },
+    {
+      "source": "src/overlays/lib/renderer.cpp",
+      "flags": ["-O4,p"]
+    },
+    {
+      "source": "src/overlays/lib/model_base.cpp",
+      "flags": ["-O4,p"]
+    },
+    {
+      "source": "src/overlays/lib/update_list.cpp",
+      "flags": ["-O4,p"]
+    },
+    {
+      "source": "src/overlays/lib/render_channels.cpp",
+      "flags": ["-O4,p"]
+    },
+    {
+      "source": "src/overlays/lib/transform.cpp",
+      "flags": ["-O4,p"]
+    },
+    {
+      "source": "src/overlays/lib/display_manager.cpp",
+      "flags": ["-O4,p"]
+    },
+    {
+      "source": "src/overlays/lib/camera_context.cpp",
+      "flags": ["-O4,p"]
+    },
+    {
+      "source": "src/overlays/lib/camera_packet.cpp",
       "flags": ["-O4,p", "-inline", "level=7"]
     },
     {
-      "source": "src/overlays/lib/text_00441C40.cpp",
+      "source": "src/overlays/lib/camera.cpp",
       "flags": ["-O4,p", "-inline", "level=7"]
     },
     {
-      "source": "src/overlays/lib/text_003F90C0.cpp",
-      "flags": ["-O4,p"]
+      "source": "src/overlays/lib/color_fade.cpp",
+      "flags": ["-O4,p", "-inline", "level=7"]
     },
     {
-      "source": "src/overlays/lib/text_004095C0.cpp",
-      "flags": ["-O4,p"]
+      "source": "src/overlays/lib/lib.cpp",
+      "flags": ["-O4,p", "-inline", "level=7"]
     },
     {
-      "source": "src/overlays/lib/text_00441C10.cpp",
-      "flags": ["-O4,p"]
+      "source": "src/overlays/lib/vector_track.cpp",
+      "flags": ["-O4,p", "-inline", "level=7"]
     },
     {
-      "source": "src/overlays/lib/text_0044ABE0.cpp",
-      "flags": ["-O4,p"]
+      "source": "src/overlays/lib/light_list.cpp",
+      "flags": ["-O4,p", "-inline", "level=7"]
     },
     {
-      "source": "src/overlays/lib/text_0045AD10.cpp",
-      "flags": ["-O4,p"]
-    },
-    {
-      "source": "src/overlays/lib/text_0046AE20.cpp",
-      "flags": ["-O4,p"]
-    },
-    {
-      "source": "src/overlays/lib/text_0047A040.cpp",
-      "flags": ["-O4,p"]
-    },
-    {
-      "source": "src/overlays/lib/text_0047A070.cpp",
-      "flags": ["-O4,p"]
-    },
-    {
-      "source": "src/overlays/lib/text_0048B300.cpp",
-      "flags": ["-O4,p"]
-    },
-    {
-      "source": "src/overlays/lib/text_0049B820.cpp",
-      "flags": ["-O4,p"]
-    },
-    {
-      "source": "src/overlays/lib/text_004ABA60.cpp",
-      "flags": ["-O4,p"]
-    },
-    {
-      "source": "src/overlays/lib/text_004CD3A0.cpp",
-      "flags": ["-O4,p"]
+      "source": "src/overlays/lib/equip_tooltip.cpp",
+      "flags": ["-O4,p", "-inline", "level=7"]
     },
     {
       "source": "src/overlays/boot/startup_checks.cpp",

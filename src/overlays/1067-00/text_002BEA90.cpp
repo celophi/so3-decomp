@@ -1,13 +1,11 @@
-#include "overlays/lib/text_0045AD10.h"
+#include "overlays/lib/panel.h"
+#include "overlays/lib/text_widget.h"
 #include "include_asm.h"
 #include "overlays/1067-00/field_class_154D40.h"
 #include "overlays/1067-00/field_class_154EF0.h"
 #include "overlays/1067-00/text_002BEA90.h"
 #include "overlays/1067-00/text_002764D0.h"
 #include "main/resident_data.h"
-#include "overlays/lib/text_004BD360.h"
-#include "overlays/lib/text_00419A70.h"
-#include "overlays/lib/text_0044ABE0.h"
 #include "main/heap.h"
 
 struct FieldTable14

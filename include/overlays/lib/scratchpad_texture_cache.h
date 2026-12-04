@@ -3,7 +3,8 @@
 
 #include "ee.h"
 #include "main/resident_data.h"
-#include "overlays/lib/text_004CD3A0.h"
+#include "overlays/lib/renderer.h"
+#include "overlays/lib/model_entries.h"
 #include "sdk/main/libkernl_00121940.h"
 
 #ifdef __cplusplus

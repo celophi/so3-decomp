@@ -1,7 +1,7 @@
 #ifndef SO3_OVERLAYS_LIB_HEIGHT_GRID_H
 #define SO3_OVERLAYS_LIB_HEIGHT_GRID_H
 
-#include "overlays/lib/text_004CD3A0.h"
+#include "overlays/lib/transform.h"
 
 #define LIB_HEIGHT_GRID_HOLE 0x7FFF
 

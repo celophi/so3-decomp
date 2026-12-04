@@ -3,7 +3,6 @@
 
 #include "types.h"
 #include "overlays/lib/model.h"
-#include "overlays/lib/text_004DD440.h"
 
 #ifdef __cplusplus
 /** Screen-to-texture scale of the captured frame (LibClass174840::build_packet); model packets' texture scrolls start from it. */

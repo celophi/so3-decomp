@@ -7,7 +7,9 @@
 #include "overlays/1067-00/text_00257750.h"
 #include "overlays/1067-00/text_002CEAF0.h"
 #include "overlays/1067-00/text_002D3BD0.h"
-#include "overlays/lib/text_004CD3A0.h"
+#include "overlays/lib/transform.h"
+#include "overlays/lib/ui_object.h"
+#include "overlays/lib/image_animation.h"
 
 extern "C" void func_4D9F40(FieldWordAt210*, const FieldWordAt210*);
 

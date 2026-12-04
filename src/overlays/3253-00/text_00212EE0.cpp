@@ -1,5 +1,4 @@
 #include "include_asm.h"
-#include "overlays/lib/text_003E68C0.h"
 #include "overlays/lib/vector.h"
 #include "overlays/3253-00/text_00212EE0.h"
 

@@ -7,11 +7,11 @@
 #include "sdk/main/libc_0013CA60.h"
 #include "vu0.h"
 #include "ee.h"
-#include "overlays/lib/text_0045AD10.h"
-#include "overlays/lib/text_00429B00.h"
-#include "overlays/lib/text_004DD440.h"
+#include "overlays/lib/render_channels.h"
+#include "overlays/lib/disc_effects.h"
+#include "overlays/lib/memory_card.h"
+#include "overlays/lib/save_data.h"
 #include "overlays/lib/vector_inlines.h"
-#include "overlays/lib/text_004ABA60.h"
 
 static inline void copy_transfer_name(BootBattleTrophyCard* trophy_card, const char* base, const char* suffix);
 

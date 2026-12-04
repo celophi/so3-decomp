@@ -18,7 +18,26 @@ typedef struct FieldResourceDescriptor
 
 #ifdef __cplusplus
 #include "overlays/1067-00/text_00202240.h"
-#include "overlays/lib/text_004BD360.h"
+#include "overlays/lib/animation_channels.h"
+#include "overlays/lib/battle_setup.h"
+#include "overlays/lib/code_widgets.h"
+#include "overlays/lib/color_fade.h"
+#include "overlays/lib/disc_effects.h"
+#include "overlays/lib/emission_vu0.h"
+#include "overlays/lib/field_runtime.h"
+#include "overlays/lib/game_state.h"
+#include "overlays/lib/heap_probe.h"
+#include "overlays/lib/image_model.h"
+#include "overlays/lib/indicators.h"
+#include "overlays/lib/item_allocation.h"
+#include "overlays/lib/lib.h"
+#include "overlays/lib/light_glare.h"
+#include "overlays/lib/marker.h"
+#include "overlays/lib/multiline_text.h"
+#include "overlays/lib/moving_widget.h"
+#include "overlays/lib/model_entries.h"
+#include "overlays/lib/object_registry.h"
+#include "overlays/lib/save_data.h"
 
 /** 0x90-byte field list with its secondary list base at offset 0x14. */
 class FieldClass154CC0 : public FieldListObject, public FieldClass1502A0

@@ -167,7 +167,6 @@ static inline GridFrameMotion* grid_cell_motion_00488110(GridCell00488110* cell)
     return motion;
 }
 
-
 typedef struct GridCell00494BB0
 {
     u8 unk00[0xF0];
@@ -258,7 +257,6 @@ static inline GridFrameMotion* grid_cell_motion_00497DA0(GridCell00497DA0* cell)
 
     return motion;
 }
-
 
 /** The 0xF0-byte cell element func_004918F0 indexes; its motion state is read just past it. */
 typedef struct GridCell004918F0
@@ -353,7 +351,6 @@ static inline GridFrameMotion* grid_cell_motion_0048B3D0(GridCell0048B3D0* cell)
 
     return motion;
 }
-
 
 /** The 0x30-byte cell element func_0043E2F0 indexes; its motion state is read just past it. */
 typedef struct GridCell0043E2F0

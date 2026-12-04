@@ -27,8 +27,6 @@ extern u8 func_002F1E60(FieldClass15B9C0* object);
 
 extern u8 func_002F1B20(FieldClass15B9C0* object);
 
-extern void func_00432710(LibMemoryCard* card, u32 flags);
-
 extern void func_002EEE00(FieldClass15B9C0* object, CmcRowRecord* entry);
 
 extern u8 func_002EEE90(FieldClass15B9C0* object, s16 index);

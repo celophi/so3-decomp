@@ -1,7 +1,32 @@
 #ifndef SO3_OVERLAYS_LIB_SCENE_OBJECTS_H
 #define SO3_OVERLAYS_LIB_SCENE_OBJECTS_H
 
+#include "types.h"
+#include "main/dma_queue.h"
+#include "gs.h"
+#include "ee.h"
+#include "main/microcode_loader.h"
+#include "main/main.h"
+#include "sdk/main/libgraph_0012EAC8.h"
 #include "overlays/lib/model.h"
+
+#ifdef __cplusplus
+class LibClass1734D0;
+#else
+typedef struct LibClass1734D0 LibClass1734D0;
+#endif
+
+#ifdef __cplusplus
+
+/** The renderer's occluders are LibClass1734D0 rectangles. */
+typedef LibClass1734D0 LibOccluder;
+#endif
+
+/**
+ * @brief Work out the four corners of the rectangle from its half extents, in the xz plane at y zero.
+ * @param object Rectangle; the corners' w is left alone.
+ */
+extern "C" void func_00431020(LibClass1734D0* object);
 
 /** LibClass1734B0 entry of type 34 with two element arrays, with vtable D_173490 in main data. */
 class LibClass173490 : public LibClass1734B0
@@ -281,12 +306,6 @@ public:
     u8 unk21d[3];
     LibVector4 corners[4];
 };
-
-/**
- * @brief Work out the four corners of the rectangle from its half extents, in the xz plane at y zero.
- * @param object Rectangle; the corners' w is left alone.
- */
-extern "C" void func_00431020(LibClass1734D0* object);
 
 /** Model with three owned list objects, with vtables D_1788B0 and D_178964 in main data. */
 class LibClass1788B0 : public LibModel

@@ -3,8 +3,11 @@
 #include "overlays/1067-00/text_0023B1D0.h"
 #include "main/resident_data.h"
 #include "overlays/1067-00/text_marker.h"
-#include "overlays/lib/text_004BD360.h"
-#include "overlays/lib/text_0045AD10.h"
+#include "overlays/lib/field_runtime.h"
+#include "overlays/lib/indicators.h"
+#include "overlays/lib/marker.h"
+#include "overlays/lib/text_widget.h"
+#include "overlays/lib/moving_widget.h"
 
 extern "C" void func_420D20(ItemCreationClass172870* object, u32 color);
 

@@ -1,7 +1,50 @@
 #ifndef SO3_OVERLAYS_LIB_MODEL_ENTRIES_H
 #define SO3_OVERLAYS_LIB_MODEL_ENTRIES_H
 
-#include "overlays/lib/model.h"
+#include "types.h"
+#include "vu0.h"
+#include "main/main.h"
+#include "main/dma_queue.h"
+#include "gs.h"
+#include "ee.h"
+#include "main/microcode_loader.h"
+#include "sdk/main/libgraph_0012EAC8.h"
+#include "overlays/lib/string_label.h"
+
+#ifdef __cplusplus
+class ItemCreationClass174C40;
+class LibClass174C20;
+#else
+typedef struct ItemCreationClass174C40 ItemCreationClass174C40;
+typedef struct LibClass174C20 LibClass174C20;
+#endif
+
+#ifdef __cplusplus
+typedef ItemCreationClass174C40 LibClass174C40;
+#endif
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+/**
+ * @brief Select the indexed resource and initialize its drawing position.
+ * @param object Resource widget.
+ * @param x Horizontal position.
+ * @param y Vertical position.
+ * @param index Resource index.
+ * @return Initialization status.
+ */
+s32 lib_indexed_resource_init(ItemCreationClass174C40* object, float x, float y, s32 index);
+#ifdef __cplusplus
+}
+#endif
+
+#ifdef __cplusplus
+
+/** DMA queues of channels 8 and 9 (scratchpad transfers). */
+extern "C" ResidentDmaQueue* D_001B6604;
+#endif
 
 /** LibShortBitTableHeader with a colour after the records offset; the words start at 0x10. */
 struct LibColorBitTableHeader
@@ -348,5 +391,36 @@ public:
     FieldVec4B color;
     s32 blend_mode;
 };
+#ifdef __cplusplus
+
+/** Resident resource widget with its two resource indices at CC and D0. */
+class ItemCreationClass174C40 : public ItemCreationClass175110
+{
+public:
+    ItemCreationClass174C40()
+    {
+    }
+
+    virtual ~ItemCreationClass174C40();
+
+    /** @brief Refresh the indexed resource drawing state. */
+    virtual void func_00413D20();
+
+    s32 unkcc;
+    s32 unkd0;
+
+    /**
+     * @brief Set both drawing scales.
+     * @param x Horizontal scale.
+     * @param y Vertical scale.
+     */
+    void set_scale(float x, float y)
+    {
+        unk50.unk34 = y;
+        unk50.unk30 = x;
+        needs_redraw = 1;
+    }
+};
+#endif
 
 #endif

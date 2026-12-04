@@ -3,10 +3,44 @@
 
 #include "types.h"
 #include "sdk/main/libgraph_0012EAC8.h"
-#include "overlays/lib/text_004CD3A0.h"
 #include "main/dma_queue.h"
 #include "main/thread.h"
+#include "overlays/lib/clip_region.h"
 #include "overlays/lib/semaphore.h"
+
+#ifdef __cplusplus
+class LibClass173580;
+class LibImageCapture;
+#else
+typedef struct LibClass173580 LibClass173580;
+typedef struct LibImageCapture LibImageCapture;
+#endif
+
+extern LibClass173580 D_005081D0;
+
+extern "C" {
+    /**
+     * @brief Queue a copy of a VRAM rectangle into memory, in the next of the capture's two store packets.
+     * @param capture Capture object.
+     * @param destination Memory the pixels are copied to.
+     * @param base_pointer Source buffer address in 64-word blocks.
+     * @param buffer_width Source buffer width in 64-pixel units.
+     * @param pixel_format Source pixel format.
+     * @param x Left edge of the rectangle.
+     * @param y Top edge of the rectangle.
+     * @param width Rectangle width.
+     * @param height Rectangle height.
+     */
+    void lib_image_capture_store(LibImageCapture* capture, void* destination, s16 base_pointer, s16 buffer_width,
+                                 s16 pixel_format, s16 x, s16 y, s16 width, s16 height);
+
+    /**
+     * @brief Packet-queue handler for a capture that render handed over: let queued packets start, then queue the
+     *        capture's DMA.
+     * @param capture Capture object.
+     */
+    void func_004332F0(LibImageCapture* capture);
+}
 
 /**
  * Partial 0x210-byte object that copies a rectangle of VRAM back to main memory, with vtable D_1735A0 in main data.
@@ -87,32 +121,5 @@ public:
     LibSemaphore semaphore;
     u8 wake_failed;
 };
-
-extern LibClass173580 D_005081D0;
-
-extern "C"
-{
-    /**
-     * @brief Queue a copy of a VRAM rectangle into memory, in the next of the capture's two store packets.
-     * @param capture Capture object.
-     * @param destination Memory the pixels are copied to.
-     * @param base_pointer Source buffer address in 64-word blocks.
-     * @param buffer_width Source buffer width in 64-pixel units.
-     * @param pixel_format Source pixel format.
-     * @param x Left edge of the rectangle.
-     * @param y Top edge of the rectangle.
-     * @param width Rectangle width.
-     * @param height Rectangle height.
-     */
-    void lib_image_capture_store(LibImageCapture* capture, void* destination, s16 base_pointer, s16 buffer_width,
-                                 s16 pixel_format, s16 x, s16 y, s16 width, s16 height);
-
-    /**
-     * @brief Packet-queue handler for a capture that render handed over: let queued packets start, then queue the
-     *        capture's DMA.
-     * @param capture Capture object.
-     */
-    void func_004332F0(LibImageCapture* capture);
-}
 
 #endif

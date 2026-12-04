@@ -1,0 +1,264 @@
+#ifndef SO3_OVERLAYS_LIB_PARTICLE_STEP_H
+#define SO3_OVERLAYS_LIB_PARTICLE_STEP_H
+
+#include "types.h"
+#include "overlays/lib/particle_grid.h"
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+/** Return the mapped entry after the indexed 0x140-byte record. */
+void* func_004A08C0(const void* object, s32 index);
+
+/** Return the floating-point value 1.0f. */
+float func_004A2200(void* object);
+
+/** Return the floating-point value 1.0f. */
+float func_004A2210(void* object);
+
+/** Return the floating-point value 1.0f. */
+float func_004A2220(void* object);
+
+/** Return the floating-point value 1.0f. */
+float func_004A2230(void* object);
+
+/** Return the floating-point value 1.0f. */
+float func_004A2240(void* object);
+
+/** Return the floating-point value 1.0f. */
+float func_004A2250(void* object);
+
+/** Return the floating-point value 1.0f. */
+float func_004A2260(void* object);
+
+/** Return the fixed integer value 1. */
+s32 func_004A08B0(void* object);
+
+/** Return the fixed value 0. */
+s32 func_004A0C50(void* object);
+
+/** Return the fixed value 0. */
+s32 func_004A0C70(void* object);
+
+void func_004A08A0(void* object);
+
+void func_004A0C40(void* object);
+
+void func_004A0C60(void* object);
+
+/** Clear the word at receiver offset 0x2C and copy four aligned values from the source. */
+void func_004A06B0(void* object, const void* source);
+#ifdef __cplusplus
+}
+#endif
+
+#ifdef __cplusplus
+
+/** Partial grid with vtable D_177750 in main data. */
+class LibClass177750 : public LibClass173A40
+{
+    public:
+        /** @brief Start with no storage. */
+        LibClass177750();
+
+        /** @brief Release the grid's storage. */
+        virtual ~LibClass177750();
+
+        /**
+         * @brief Copy another grid's size and resize this grid to match.
+         * @param source Grid to copy.
+         */
+        virtual void copy_settings(const LibClass173A40* source);
+
+        /**
+         * @brief Reallocate the cells, the bit set and the secondary elements for a new size.
+         * @param rows Cell count.
+         * @param columns Secondary elements per cell plus one.
+         */
+        virtual void resize(s32 rows, s32 columns);
+
+        virtual void func_slot1C();
+
+        virtual void func_slot24();
+
+        virtual void func_slot30();
+
+        virtual void func_slot34();
+
+        virtual void func_slot38();
+
+        virtual void func_slotC0();
+
+        LibClass1741F8* unk14;
+        LibClass1741F8* unk18;
+        LibGridBitset* unk1c;
+        LibClass173F38* unk20;
+        LibClass173F38* unk24;
+};
+
+/** Partial grid that drives linked emitters, with vtable D_176FC0 in main data. */
+class LibClass176FC0 : public LibClass177750
+{
+    public:
+        /** @brief Start with default emission settings. */
+        LibClass176FC0()
+        {
+            unk38 = 1.0f;
+            unk44 = 0;
+            unk48 = 0;
+            unk4c = 0;
+            unk4d = 0;
+            unk4f = 1;
+            unk50 = 0;
+            unk55 = 1;
+            unk56 = 0;
+            unk57 = 0;
+            unk04 = 1;
+        }
+
+        virtual ~LibClass176FC0()
+        {
+        }
+
+        /**
+         * @brief Copy another grid's size and emission settings.
+         * @param source Grid to copy.
+         */
+        virtual void copy_settings(const LibClass173A40* source);
+
+        virtual void func_slot0C();
+
+        virtual void func_slot20();
+
+        virtual void func_slot28();
+
+        virtual void func_slot2C();
+
+        virtual void func_slot40();
+
+        virtual void func_slot44();
+
+        virtual void func_slot48();
+
+        virtual void func_slot4C(float value);
+
+        virtual void func_slot50();
+
+        virtual void func_slot54();
+
+        virtual void func_slot5C(u8 mode);
+
+        virtual void func_slot60();
+
+        virtual void func_slot64(float value);
+
+        virtual void func_slot68(u8 value);
+
+        virtual void func_slot6C();
+
+        virtual void func_slot70(float value);
+
+        virtual void func_slot74();
+
+        virtual void func_slot78(float value);
+
+        virtual void func_slot7C(u32 value);
+
+        virtual void func_slot80();
+
+        virtual void func_slot84(u8 value);
+
+        virtual void func_slot88(u8 flags);
+
+        virtual void func_slot8C(u32 value);
+
+        virtual void func_slot90();
+
+        virtual void func_slot94(u8 value);
+
+        virtual void func_slot98(float value);
+
+        virtual void func_slot9C(float value);
+
+        virtual void func_slotA0(u8 flags);
+
+        virtual void func_slotA4();
+
+        virtual void func_slotA8();
+
+        virtual void func_slotAC();
+
+        virtual void func_slotB0();
+
+        virtual void func_slotB8();
+
+        virtual void func_slotBC();
+
+        float unk28;
+        u32 unk2c;
+        float unk30;
+        float unk34;
+        float unk38;
+        float unk3c;
+        u8 unk40[4];
+        u32 unk44;
+        LibClass173990* unk48;
+        u8 unk4c;
+        u8 unk4d;
+        u8 unk4e;
+        u8 unk4f;
+        u32 unk50;
+        u8 unk54;
+        u8 unk55;
+        u8 unk56;
+        u8 unk57;
+        u8 unk58[8];
+        LibVector4 unk60[4];
+        u32 unka0;
+        u32 unka4;
+        u8 unka8[8];
+
+        /**
+         * @brief Set how the grid emits and the value that goes with it.
+         * @param kind Emission kind.
+         * @param value Emission value.
+         */
+        void set_emission(u8 kind, float value)
+        {
+            unk4c = kind;
+            unk30 = value;
+        }
+};
+
+/** Partial LibClass176FC0 with vtable D_177090 in main data. */
+class LibClass177090 : public LibClass176FC0
+{
+    public:
+        /** @brief Start with no storage. */
+        LibClass177090();
+
+        /** @brief Free the storage unless it's borrowed, then destroy the grid. */
+        virtual ~LibClass177090();
+
+        /**
+         * @brief Copy another grid's size, emission settings and storage settings.
+         * @param source Grid to copy.
+         */
+        virtual void copy_settings(const LibClass173A40* source);
+
+        virtual void func_slot18();
+
+        u8* unkb0;
+        LibClass173490Entry* unkb4;
+        void* unkb8;
+        void* unkbc;
+        u32 unkc0;
+        u32 unkc4;
+        u8 unkc8;
+        u8 unkc9;
+        u8 unkca[6];
+};
+#endif
+
+#endif

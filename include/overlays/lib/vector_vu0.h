@@ -2,7 +2,7 @@
 #define SO3_OVERLAYS_LIB_VECTOR_VU0_H
 
 #include "vu0.h"
-#include "overlays/lib/text_003E68C0.h"
+#include "overlays/lib/vector.h"
 /**
  * @brief Store the xyz dot product of point minus origin with direction in output.x.
  * @param output Aligned vector receiving the result in x.

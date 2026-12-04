@@ -4,7 +4,9 @@
 #include "overlays/1067-00/text_001ED7E0.h"
 #include "overlays/1067-00/text_001DED80.h"
 #include "overlays/1067-00/text_0022DC70.h"
-#include "overlays/lib/text_00429B00.h"
+#include "overlays/lib/render_channels.h"
+#include "overlays/lib/disc_effects.h"
+#include "overlays/lib/heap_probe.h"
 #include "sdk/main/libc_guess_00137290.h"
 
 

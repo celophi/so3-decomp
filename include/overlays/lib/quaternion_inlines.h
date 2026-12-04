@@ -1,10 +1,7 @@
 #ifndef SO3_OVERLAYS_LIB_QUATERNION_INLINES_H
 #define SO3_OVERLAYS_LIB_QUATERNION_INLINES_H
 
-#include "overlays/lib/vector.h"
-#include "overlays/lib/vector_inlines.h"
-#include "overlays/lib/text_003E68C0.h"
-#include "overlays/lib/text_004BD360.h"
+#include "overlays/lib/matrix.h"
 #include "vu0.h"
 
 /**

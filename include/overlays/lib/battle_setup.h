@@ -1,0 +1,249 @@
+#ifndef SO3_OVERLAYS_LIB_BATTLE_SETUP_H
+#define SO3_OVERLAYS_LIB_BATTLE_SETUP_H
+
+#include "types.h"
+#include "main/object.h"
+#include "main/packet.h"
+#include "overlays/lib/character.h"
+
+#ifdef __cplusplus
+
+#define LIB_PROTECTED_OFFSET_KEY 0x4E92
+#define LIB_PROTECTED_WORD_KEY 0x72EF77
+#define LIB_PROTECTED_CHECK_KEY 0x6319F6
+#define LIB_PROTECTED_SMALL_KEY 0x1233E3
+#define LIB_PROTECTED_SMALL_BIAS 9176
+#define LIB_PROTECTED_SMALL_MAX 999
+#define LIB_PROTECTED_LARGE_KEY_BASE 0x12652C
+#define LIB_PROTECTED_LARGE_BIAS 689
+#define LIB_PROTECTED_LARGE_MAX 6400
+/** Partial owner whose nonvirtual destructor releases its two buffers. */
+class LibBufferOwner
+{
+public:
+    void* first;
+    u8 unk04[4];
+    void* second;
+
+    LibBufferOwner();
+
+    /** @brief Release both owned buffers. */
+    ~LibBufferOwner();
+};
+
+/** Partially known 8-byte buffer entry; the signed value is at offset 6. */
+struct LibClass3F5B80Entry
+{
+    u32 unk00;
+    u8 unk04;
+    u8 unk05;
+    s16 unk06;
+};
+
+/** Encoded copies of three values, at a random place in the owner's storage. */
+struct LibProtectedRecord
+{
+    u32 check;
+    u32 large_key;
+    u32 small_value;
+    u32 large_value;
+    u8 unk10[4];
+    u32 word;
+};
+
+/** Three values kept encoded so that memory editing is caught or useless. */
+class LibProtectedValues
+{
+public:
+    /** @brief Allocate the storage at a random size and offset and store zero in every value. */
+    LibProtectedValues();
+
+    /**
+     * @brief Return the encoded record.
+     * @return The record at the key's offset in the storage.
+     */
+    LibProtectedRecord* record()
+    {
+        return reinterpret_cast<LibProtectedRecord*>(storage + (key ^ LIB_PROTECTED_OFFSET_KEY));
+    }
+
+    /**
+     * @brief Read the checked word.
+     * @return The word, or zero when its two copies disagree.
+     */
+    u32 get_checked_word();
+
+    /**
+     * @brief Store the checked word and its check copy.
+     * @param value Word to store.
+     */
+    void set_checked_word(u32 value);
+
+    /**
+     * @brief Read the small value.
+     * @return The value, 0 to LIB_PROTECTED_SMALL_MAX.
+     */
+    s32 get_small_value();
+
+    /**
+     * @brief Store the small value, clamped to 0 to LIB_PROTECTED_SMALL_MAX.
+     * @param value Value to store.
+     */
+    void set_small_value(s32 value);
+
+    /**
+     * @brief Read the large value.
+     * @return The value, 0 to LIB_PROTECTED_LARGE_MAX.
+     */
+    s32 get_large_value();
+
+    /**
+     * @brief Store the large value, clamped to 0 to LIB_PROTECTED_LARGE_MAX, under a fresh random key.
+     * @param value Value to store.
+     */
+    void set_large_value(s32 value);
+
+    /** @brief Move the record to a new random place in the storage and store zero in all three values. */
+    void reset();
+
+    u8* storage;
+    u32 key;
+    u8* decoy;
+};
+
+/** Partially known 0x680-byte backing buffer for LibClass3F5B80. */
+struct LibClass3F5B80Buffer
+{
+    LibClass3F5B80Entry entries[0x1A];
+    s32 unk0D0;
+    s32 unk0D4;
+    s32 unk0D8;
+    u32 unk0DC;
+    u8 unk0E0[3][0xC4];
+    u8 unk32C[3][0x114];
+    s16 unk668;
+    s16 unk66A;
+    s16 unk66C;
+    u8 unk66E;
+    u8 unk66F;
+    u8 unk670;
+    u8 unk671;
+    u8 unk672;
+    u8 unk673_0 : 1;
+    u8 unk673_1 : 1;
+    u8 unk673_2 : 1;
+    u8 unk673_3 : 1;
+    u8 unk673_4 : 1;
+    u8 unk674;
+    u8 unk675[3];
+    u8 unk678[3];
+    u8 unk67B[5];
+};
+
+/**
+ * Partial 0x794-byte Lib object. Its constructor picks a 16-byte aligned
+ * buffer inside the object (pointer at offset 0x790), clears 0x680 bytes of it
+ * and fills its entry table. No destructor is known.
+ */
+class LibClass3F5B80
+{
+public:
+    /** @brief Initialize the buffer and its entry table. */
+    LibClass3F5B80();
+
+    /**
+     * @brief Set the battle up: store the settings, copy (or, for a preset battle, rebuild) the three party records,
+     *        then fill the entry list: two fixed tracks, the area's track, each member's voice and six battle skill
+     *        sounds, the battle ID's track and an override from D_004EB980.
+     * @param id Battle ID.
+     * @param kind Battle kind.
+     * @param area Area; 0x32 sometimes becomes 0x34.
+     * @param flags Option bits.
+     */
+    void func_003F4EB0(s32 id, s32 kind, s32 area, u8 flags);
+
+    /**
+     * @brief Build a party slot's record at its level and learn the codes of its row.
+     * @param slot Party slot, from zero through two, or -1.
+     * @param output Record func_004076D0 fills.
+     * @param equipment Character equipment record.
+     */
+    void func_003F45F0(s32 slot, struct LibResourceRecordC4* output, struct LibCharacterEquipment* equipment);
+
+    /** @brief Pick a new aligned buffer and reset it as the constructor does. */
+    void func_003F5AC0();
+
+    /**
+     * @brief Store the halfword at 0x66C, using 1000 for values outside 0 to 999.
+     * @param value Value to store.
+     */
+    void func_003F49E0(s32 value);
+
+    /** @brief Put the 26 entries in the order of the table at D_004EC0D0. */
+    void func_003F4BF0();
+
+    /** @brief Copy the buffer's three records into resident entries 2 and 3. */
+    void func_003F4DE0();
+
+    /**
+     * @brief Store a byte in one of three backing-buffer slots.
+     * @param index Slot index.
+     * @param value Byte value.
+     */
+    void func_003F4A10(s32 index, u8 value);
+
+    /**
+     * @brief Store a byte in one of three backing-buffer slots.
+     * @param index Slot index.
+     * @param value Byte value.
+     */
+    void func_003F4A50(s32 index, u8 value);
+
+    /**
+     * @brief Store a byte in one of three backing-buffer slots.
+     * @param index Slot index.
+     * @param value Byte value.
+     */
+    void func_003F4A90(s32 index, u8 value);
+
+    /**
+     * @brief Read an entry's state byte when the index is in range.
+     * @param index Entry index.
+     * @return The state byte, or zero when the index is invalid.
+     */
+    u8 func_003F4AD0(s32 index);
+
+    /**
+     * @brief Read an entry's first word when the index is in range.
+     * @param index Entry index.
+     * @return The word, or zero when the index is invalid.
+     */
+    u32 func_003F4B10(s32 index);
+
+    /**
+     * @brief Read the 16-bit value of a buffer entry.
+     * @param index Entry index, valid below 0x1A.
+     * @return The entry's signed halfword, or -1 for an invalid index.
+     */
+    s32 func_003F4B50(s32 index);
+
+    /**
+     * @brief Store a halfword value in the backing buffer, mapping -1 to 0x37.
+     * @param value Value to store.
+     */
+    void func_003F4B90(s32 value);
+
+    /**
+     * @brief Store two values in an entry when the index is in range.
+     * @param index Entry index.
+     * @param value Word value.
+     * @param state Byte value.
+     */
+    void func_003F4BC0(s32 index, u32 value, u8 state);
+
+    u8 unk00[0x790];
+    LibClass3F5B80Buffer* buffer;
+};
+#endif
+
+#endif

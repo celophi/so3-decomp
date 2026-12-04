@@ -2,8 +2,8 @@
 #define SO3_OVERLAYS_LIB_GRID_EMISSION_H
 
 #include "types.h"
-#include "overlays/lib/particle_grid.h"
 #include "overlays/lib/emission_vu0.h"
+#include "overlays/lib/particle_grid.h"
 #include "main/resident_data.h"
 
 /** Optional vector inputs a grid supplies to its linked emitters. */

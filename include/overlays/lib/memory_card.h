@@ -2,14 +2,23 @@
 #define SO3_OVERLAYS_LIB_MEMORY_CARD_H
 
 #include "types.h"
-#include "overlays/lib/text_003E68C0.h"
-#include "overlays/lib/text_004CD3A0.h"
-#include "overlays/lib/semaphore.h"
 #include "main/thread.h"
+#include "overlays/lib/clip_region.h"
+
+#ifdef __cplusplus
+struct LibCardFileRequest;
+class LibMemoryCard;
+#else
+typedef struct LibCardFileRequest LibCardFileRequest;
+typedef struct LibMemoryCard LibMemoryCard;
+#endif
 
 #define LIB_MEMORY_CARD_SLOT_COUNT 2
 #define LIB_MEMORY_CARD_SLOT_OPEN 0x2
 #define LIB_MEMORY_CARD_STATE_READY 2
+
+#define LIB_MEMORY_CARD_STATUS_GROUP_MASK 0xF8
+#define LIB_MEMORY_CARD_STATUS_DONE 0x10
 
 /** Operation codes written to a slot's status (or busy byte when it's already running one). */
 enum LibMemoryCardOperation
@@ -21,128 +30,13 @@ enum LibMemoryCardOperation
     LIB_MEMORY_CARD_OP_C0 = 0xC0
 };
 
-#define LIB_MEMORY_CARD_STATUS_GROUP_MASK 0xF8
-#define LIB_MEMORY_CARD_STATUS_DONE 0x10
-
-/** Partial 0x100-byte record the memory card object keeps per slot. */
-struct LibMemoryCardSlot
-{
-    u8 unk00[0x40];
-    u16 config;
-    u16 state_flags;
-    u16 unk44;
-    u8 status;
-    u8 busy;
-    s32 card_state;
-    s32 free_space;
-    s32 formatted;
-    s32 result;
-    s32 fd;
-    struct LibCardFileRequest* request;
-    u8 unk60[0x14];
-    u8* buffer;
-    s32 unk78;
-    s32 unk7C;
-    char name[0x40];
-    u8 unkC0[0x40];
-};
-
-/** Partial 0x58-byte memory card object that runs the two transfer modes. */
-class LibMemoryCard : public LibListObject
-{
-    public:
-        /** @brief Initialize the memory card object. */
-        LibMemoryCard();
-
-        virtual ~LibMemoryCard();
-
-        /** @brief Wait for the card command in progress, then detach and queue the object once the library is set up. */
-        virtual void destroy();
-
-        /** @brief Run the transfer state machine. */
-        virtual void update();
-
-        /**
-         * @brief Virtual slot 0x1C, first after LibListObject's.
-         * @return Always four.
-         */
-        virtual s32 func_slot1C();
-
-        LibMemoryCardSlot* slots;
-        u8* slot_storage;
-        u8 initialized : 1;
-        u8 unk1c_bits : 7;
-
-        u8 unk1d;
-        u16 unk1e;
-        u8 ready;
-        u8 unk21[3];
-        u32 unk24;
-        u8 unk28;
-        u8 unk29[3];
-        s32 unk2c[10];
-        s32 unk54;
-};
-
 enum LibCardSlotMask
 {
     LIB_CARD_SLOT_1 = 0x1,
     LIB_CARD_SLOT_2 = 0x2
 };
 
-/** One entry of a memory card directory listing (Sony's sceMcTblGetDir). */
-struct LibCardDirectoryEntry
-{
-    u8 created[8];
-    u8 modified[8];
-    u32 size;
-    u16 attributes;
-    u16 unk16;
-    u32 unk18;
-    u32 application_number;
-    char name[32];
-};
-
-/** Contents of a save's icon.sys file (Sony's sceMcIconSys). */
-struct LibIconSys
-{
-    char magic[4];
-    u16 unk04;
-    u16 title_line_offset;
-    u32 unk08;
-    u32 background_alpha;
-    s32 background_colors[4][4];
-    float light_directions[3][4];
-    float light_colors[3][4];
-    float ambient_color[4];
-    char title[0x44];
-    char list_icon[0x40];
-    char copy_icon[0x40];
-    char delete_icon[0x40];
-    u8 unk1c4[0x200];
-};
-
-/** One file of a memory card request: Lib opens `<directory>/<name>` and transfers size bytes at data. */
-
-struct LibCardFileBuffer
-{
-    char* name;
-    void* data;
-    u32 size;
-    s32 offset;
-};
-
-/** Memory card request for files in one directory; Lib keeps a pointer to it in the slot until it finishes. */
-struct LibCardFileRequest
-{
-    char* directory;
-    s32 file_count;
-    u32 unk08;
-    LibCardFileBuffer* files;
-};
-
-extern "C"
-{
+extern "C" {
     /**
      * @brief Read the result of a slot's last operation.
      * @param card Memory card object.
@@ -241,5 +135,130 @@ extern "C"
      */
     s32 func_004325A0(LibMemoryCard* card, u32 slot);
 }
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+/**
+ * @brief Set the card's word at 0x24.
+ * @param card Memory card.
+ * @param value New value.
+ */
+void func_00432710(LibMemoryCard* card, u32 value);
+#ifdef __cplusplus
+}
+#endif
+
+/** Partial 0x100-byte record the memory card object keeps per slot. */
+struct LibMemoryCardSlot
+{
+    u8 unk00[0x40];
+    u16 config;
+    u16 state_flags;
+    u16 unk44;
+    u8 status;
+    u8 busy;
+    s32 card_state;
+    s32 free_space;
+    s32 formatted;
+    s32 result;
+    s32 fd;
+    struct LibCardFileRequest* request;
+    u8 unk60[0x14];
+    u8* buffer;
+    s32 unk78;
+    s32 unk7C;
+    char name[0x40];
+    u8 unkC0[0x40];
+};
+
+/** Partial 0x58-byte memory card object that runs the two transfer modes. */
+class LibMemoryCard : public LibListObject
+{
+    public:
+        /** @brief Initialize the memory card object. */
+        LibMemoryCard();
+
+        virtual ~LibMemoryCard();
+
+        /** @brief Wait for the card command in progress, then detach and queue the object once the library is set up. */
+        virtual void destroy();
+
+        /** @brief Run the transfer state machine. */
+        virtual void update();
+
+        /**
+         * @brief Virtual slot 0x1C, first after LibListObject's.
+         * @return Always four.
+         */
+        virtual s32 func_slot1C();
+
+        LibMemoryCardSlot* slots;
+        u8* slot_storage;
+        u8 initialized : 1;
+        u8 unk1c_bits : 7;
+
+        u8 unk1d;
+        u16 unk1e;
+        u8 ready;
+        u8 unk21[3];
+        u32 unk24;
+        u8 unk28;
+        u8 unk29[3];
+        s32 unk2c[10];
+        s32 unk54;
+};
+
+/** One entry of a memory card directory listing (Sony's sceMcTblGetDir). */
+struct LibCardDirectoryEntry
+{
+    u8 created[8];
+    u8 modified[8];
+    u32 size;
+    u16 attributes;
+    u16 unk16;
+    u32 unk18;
+    u32 application_number;
+    char name[32];
+};
+
+/** Contents of a save's icon.sys file (Sony's sceMcIconSys). */
+struct LibIconSys
+{
+    char magic[4];
+    u16 unk04;
+    u16 title_line_offset;
+    u32 unk08;
+    u32 background_alpha;
+    s32 background_colors[4][4];
+    float light_directions[3][4];
+    float light_colors[3][4];
+    float ambient_color[4];
+    char title[0x44];
+    char list_icon[0x40];
+    char copy_icon[0x40];
+    char delete_icon[0x40];
+    u8 unk1c4[0x200];
+};
+
+/** One file of a memory card request: Lib opens `<directory>/<name>` and transfers size bytes at data. */
+
+struct LibCardFileBuffer
+{
+    char* name;
+    void* data;
+    u32 size;
+    s32 offset;
+};
+
+/** Memory card request for files in one directory; Lib keeps a pointer to it in the slot until it finishes. */
+struct LibCardFileRequest
+{
+    char* directory;
+    s32 file_count;
+    u32 unk08;
+    LibCardFileBuffer* files;
+};
 
 #endif

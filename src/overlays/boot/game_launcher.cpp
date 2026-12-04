@@ -7,7 +7,8 @@
 #include "overlays/boot/music_player.h"
 #include "overlays/boot/resident.h"
 #include "overlays/lib/render_buffer.h"
-#include "overlays/lib/text_004095C0.h"
+#include "overlays/lib/movie_player.h"
+#include "overlays/lib/system_settings.h"
 
 
 #include "overlays/boot/transform_inlines.h"

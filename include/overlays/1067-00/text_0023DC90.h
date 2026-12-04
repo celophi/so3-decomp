@@ -160,7 +160,25 @@ s32 func_00249280(FieldObject1533E0* object);
 #endif
 
 #ifdef __cplusplus
-#include "overlays/lib/text_004DD440.h"
+#include "overlays/lib/animation_channels.h"
+#include "overlays/lib/battle_setup.h"
+#include "overlays/lib/camera_packet.h"
+#include "overlays/lib/color_fade.h"
+#include "overlays/lib/disc_effects.h"
+#include "overlays/lib/emission_vu0.h"
+#include "overlays/lib/field_runtime.h"
+#include "overlays/lib/game_state.h"
+#include "overlays/lib/heap_probe.h"
+#include "overlays/lib/image_model.h"
+#include "overlays/lib/indicators.h"
+#include "overlays/lib/item_allocation.h"
+#include "overlays/lib/lib.h"
+#include "overlays/lib/light_glare.h"
+#include "overlays/lib/string_label.h"
+#include "overlays/lib/text_widget.h"
+#include "overlays/lib/moving_widget.h"
+#include "overlays/lib/object_registry.h"
+#include "overlays/lib/save_data.h"
 
 /** Transform list used by the field context. */
 class FieldClass1534B0 : public LibClass178FC0

@@ -1,7 +1,7 @@
 #ifndef SO3_OVERLAYS_LIB_OBJECT_REGISTRY_H
 #define SO3_OVERLAYS_LIB_OBJECT_REGISTRY_H
 
-#include "overlays/lib/text_004CD3A0.h"
+#include "overlays/lib/update_list.h"
 
 #ifdef __cplusplus
 /** Base-list view of the native Lib object registry at 0x00507C40. */

@@ -81,7 +81,6 @@ static inline void vu0_quaternion_spherical_positive(const FieldVec4B* first, co
         : "memory");
 }
 
-
 /**
  * @brief Wait for VU0 trigonometry, then combine same-hemisphere quaternions.
  * @param first First quaternion.

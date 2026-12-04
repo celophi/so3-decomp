@@ -2,10 +2,77 @@
 #define SO3_OVERLAYS_LIB_TRACKS_H
 
 #include "types.h"
-#include "overlays/lib/vector.h"
 #include "clamp.h"
-#include "overlays/lib/text_004BD360.h"
+#include "angle.h"
+#include "ee.h"
+#include "gs.h"
+#include "include_asm.h"
+#include "main/resident_data.h"
+#include "sdk/main/libgraph_0012EAC8.h"
+#include "sdk/main/libc_guess_00137290.h"
+#include "sdk/main/libc_guess_0013A4C0.h"
+#include "sdk/main/libkernl_00121940.h"
+#include "sdk/main/libm_guess_0013F3E0.h"
+#include "main/system.h"
+#include "main/utility.h"
+#include "overlays/lib/animation.h"
 #include "overlays/lib/grid_bitset.h"
+
+#ifdef __cplusplus
+struct FieldFloatSpan1C;
+class LibPooledFloatCurveTrack;
+class LibPooledFloatQuaternionTrack;
+class LibPooledFloatTrack;
+class LibPooledQuaternionCurveTrack;
+class LibPooledQuaternionTrack;
+class LibPooledSlerpQuaternionTrack;
+class LibQuaternionTrackBase;
+#else
+typedef struct FieldFloatSpan1C FieldFloatSpan1C;
+typedef struct LibPooledFloatCurveTrack LibPooledFloatCurveTrack;
+typedef struct LibPooledFloatQuaternionTrack LibPooledFloatQuaternionTrack;
+typedef struct LibPooledFloatTrack LibPooledFloatTrack;
+typedef struct LibPooledQuaternionCurveTrack LibPooledQuaternionCurveTrack;
+typedef struct LibPooledQuaternionTrack LibPooledQuaternionTrack;
+typedef struct LibPooledSlerpQuaternionTrack LibPooledSlerpQuaternionTrack;
+typedef struct LibQuaternionTrackBase LibQuaternionTrackBase;
+#endif
+
+/** Basis weights of the last vector segment evaluated, kept where VU0 can load them. */
+extern float g_vector_segment_weights[4];
+
+/**
+ * @brief Interpolate between two rotations along the curve their control rotations shape.
+ * @param output Receives the rotation.
+ * @param from Rotation at the start of the segment.
+ * @param to Rotation at the end of the segment.
+ * @param from_control Control rotation of the start key.
+ * @param to_control Control rotation of the end key.
+ * @param t Position in the segment, zero to one.
+ */
+extern "C" void func_004CCE10(FieldVec4B* output, const FieldVec4B* from, const FieldVec4B* to, const FieldVec4B* from_control, const FieldVec4B* to_control,
+                              float t);
+
+/**
+ * @brief LibQuaternionTrackBase's find_key_value (slot 0x7C): find the keyframe with a key and decode its rotation.
+ * @param out Receives the rotation, or zero when the key is absent.
+ * @param track Track to search.
+ * @param key Key to find.
+ */
+void quaternion_track_find_key_value(FieldVec4A* out, LibQuaternionTrackBase* track, float key);
+#ifdef __cplusplus
+extern "C" {
+
+/**
+ * @brief Evaluate four interpolation coefficients over their cached key range.
+ * @param span Coefficients and segment bounds.
+ * @param key Sort value.
+ * @return Interpolated value.
+ */
+float func_4B16C0(FieldFloatSpan1C* span, float key);
+}
+
+#endif
 
 /** Fixed pool of tracks with a bitmap of used slots; its data comes before the vptr. */
 template <class T> class LibTrackPool
@@ -88,13 +155,6 @@ template <class T> class LibTrackPool
         /** @brief Release the pool's tracks and storage. */
         virtual ~LibTrackPool();
 };
-
-class LibPooledSlerpQuaternionTrack;
-class LibPooledFloatTrack;
-class LibPooledFloatCurveTrack;
-class LibPooledFloatQuaternionTrack;
-class LibPooledQuaternionTrack;
-class LibPooledQuaternionCurveTrack;
 
 /** 32-byte keyframe of LibSlerpQuaternionTrackBase: a key and a rotation quaternion at offset 0x10. */
 struct LibSlerpQuaternionTrackKey
@@ -730,9 +790,6 @@ public:
                                const FieldVec4A* to_tangent);
 };
 
-/** Basis weights of the last vector segment evaluated, kept where VU0 can load them. */
-extern float g_vector_segment_weights[4];
-
 /** 16-byte vector keyframe: a value whose w is the key. */
 struct LibVectorTrackKey
 {
@@ -1081,18 +1138,6 @@ class LibQuaternionCurveTrackBase : public LibClass173180
         LibQuaternionCurveTrackKey single_key;
         LibTrackState state;
 };
-
-/**
- * @brief Interpolate between two rotations along the curve their control rotations shape.
- * @param output Receives the rotation.
- * @param from Rotation at the start of the segment.
- * @param to Rotation at the end of the segment.
- * @param from_control Control rotation of the start key.
- * @param to_control Control rotation of the end key.
- * @param t Position in the segment, zero to one.
- */
-extern "C" void func_004CCE10(FieldVec4B* output, const FieldVec4B* from, const FieldVec4B* to, const FieldVec4B* from_control, const FieldVec4B* to_control,
-                              float t);
 
 /** 0x90-byte rotation curve track allocated from g_quaternion_curve_track_pool, with vtable D_174440 in main data. */
 class LibPooledQuaternionCurveTrack : public LibQuaternionCurveTrackBase
@@ -1940,7 +1985,6 @@ public:
     FieldVec4B cycle_offset;
 };
 
-
 /** 8-byte packed keyframe of LibQuaternionTrackBase: three halfword values and a halfword key. */
 struct LibQuaternionTrackKey
 {
@@ -2184,12 +2228,10 @@ void quaternion_track_pool_free(LibTrackPool<LibPooledQuaternionTrack>* pool, Li
  */
 void quaternion_track_pool_release(LibTrackPool<LibPooledQuaternionTrack>* pool);
 
-/**
- * @brief LibQuaternionTrackBase's find_key_value (slot 0x7C): find the keyframe with a key and decode its rotation.
- * @param out Receives the rotation, or zero when the key is absent.
- * @param track Track to search.
- * @param key Key to find.
- */
-void quaternion_track_find_key_value(FieldVec4A* out, LibQuaternionTrackBase* track, float key);
+extern LibTrackPool<LibPooledFloatTrack>* g_float_track_pool;
+
+extern LibTrackPool<LibPooledSlerpQuaternionTrack>* g_slerp_quaternion_track_pool;
+extern LibTrackPool<LibPooledFloatCurveTrack>* g_float_curve_track_pool;
+extern LibTrackPool<LibPooledFloatQuaternionTrack>* g_float_quaternion_track_pool;
 
 #endif
