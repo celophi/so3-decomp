@@ -1,0 +1,184 @@
+#ifndef SO3_OVERLAYS_LIB_MULTILINE_TEXT_H
+#define SO3_OVERLAYS_LIB_MULTILINE_TEXT_H
+
+#include "types.h"
+#include "main/decode.h"
+#include "overlays/lib/string_label.h"
+#include "overlays/lib/text_widget.h"
+
+#ifdef __cplusplus
+struct LibObject174D90;
+#else
+typedef struct LibObject174D90 LibObject174D90;
+#endif
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+/**
+ * @brief Select the multiline text resource and drawing mode, then request a redraw.
+ * @param object Multiline text widget.
+ * @param source Resource source word.
+ * @param key Text resource key.
+ * @param mode Drawing mode.
+ * @param flag Resource state flag.
+ */
+void lib_multiline_text_set_resource(LibObject174D90* object, u32 source, s32 key, u32 mode, u32 flag);
+
+/**
+ * @brief Reset the multiline widget rectangle, allocation, and scrolling state.
+ * @param object Multiline text widget.
+ * @param x Rectangle origin x.
+ * @param y Rectangle origin y.
+ * @param width Rectangle width.
+ * @param height Rectangle height.
+ */
+void lib_multiline_text_init_rectangle(LibObject174D90* object, float x, float y, float width, float height);
+
+/**
+ * @brief Initialize the multiline text rectangle and load its resource.
+ * @param object Multiline text widget.
+ * @param x Horizontal position.
+ * @param y Vertical position.
+ * @param width Rectangle width.
+ * @param height Rectangle height.
+ * @param slot Resource source word.
+ * @param key Text resource key.
+ * @param mode Drawing mode mask.
+ * @param flag Slot state flag whose low byte is stored.
+ * @return Resource initialization status.
+ */
+s32 lib_multiline_text_init_resource_rectangle(LibObject174D90* object, float x, float y, float width, float height, s32 slot, s32 key, u32 mode, u32 flag);
+
+void func_0045F600(void* object);
+
+void func_0045F610(void* object);
+
+void func_0045F620(void* object);
+
+void func_0045F630(void* object);
+
+void func_0045F640(void* object);
+
+void func_0045F650(void* object);
+#ifdef __cplusplus
+}
+#endif
+
+#ifdef __cplusplus
+
+/** 0x57C-byte multiline text widget with trailing scroll state. */
+struct LibObject174D90 : public LibTextWidget
+{
+    /** @brief Initialize the multiline text widget with an empty rectangle. */
+    LibObject174D90()
+    {
+        unk38 = 12;
+        lib_multiline_text_init_rectangle(this, 0.0f, 0.0f, 0.0f, 0.0f);
+    }
+
+    /** @brief Release the multiline allocation and destroy the text widget. */
+    virtual ~LibObject174D90();
+
+    /** @brief Advance and refresh the multiline text state. */
+    virtual void func_00413D20();
+
+    /** @brief Draw the multiline text widget. */
+    virtual void draw();
+
+    /** @brief Hook run when the text restarts; the base implementation does nothing. */
+    virtual void func_0045F600();
+
+    /** @brief Hook run at the end of the text; the base implementation does nothing. */
+    virtual void func_0045F610();
+
+    /**
+     * @brief Hook for a text control code with three values; the base implementation does nothing.
+     * @param first First value.
+     * @param second Second value.
+     * @param third Third value.
+     */
+    virtual void func_0045F620(s16 first, s16 second, u32 third);
+
+    /**
+     * @brief Hook for a text control code with one value; the base implementation does nothing.
+     * @param value Control value.
+     */
+    virtual void func_0045F630(u32 value);
+
+    /**
+     * @brief Hook for a text control code with one value; the base implementation does nothing.
+     * @param value Control value.
+     */
+    virtual void func_0045F640(u32 value);
+
+    /** @brief Hook for a text control code; the base implementation does nothing. */
+    virtual void func_0045F650();
+
+    /**
+     * @brief Configure the multiline text resource, rectangle, and drawing mode.
+     * @param x Rectangle origin x.
+     * @param y Rectangle origin y.
+     * @param width Rectangle width.
+     * @param height Rectangle height.
+     * @param slot Resource slot index.
+     * @param key Resource key.
+     * @param mode Drawing mode mask.
+     * @param flag Flag whose low byte is stored by the widget.
+     * @return One on successful setup, otherwise zero.
+     */
+    s32 init_multiline_resource_rectangle(float x, float y, float width, float height, s32 slot, s32 key, u32 mode, u32 flag);
+
+    class LibClass175170* unk114;
+    void* unk118;
+    const u8* text_cursor;
+    LibDrawRecord* record_cursor;
+    float line_heights[256];
+    float unk524;
+    float unk528;
+    float unk52c;
+    float wait_time;
+    float scroll_target;
+    float scroll_speed;
+    float line_bottom;
+    u32 mode;
+    u32 resource_mode;
+    s32 unk548;
+    s32 line_count;
+    s32 unk550;
+    s32 unk554;
+    s32 unk558;
+    s32 unk55c;
+    s32 line_index;
+    s32 unk564;
+    s32 unk568;
+    s32 unk56c;
+    float unk570;
+    u8 pad_index;
+    u8 unk575;
+    u8 unk576;
+    u8 unk577;
+    u8 unk578;
+    u8 unk579;
+    u8 unk57a;
+    u8 unk57b;
+
+    /**
+     * @brief Run func_00451B90 on the object at offset 0x564 when the byte at 0x57A is set.
+     * @return The func_00451B90 result, or zero.
+     */
+    s32 func_0045F660();
+
+    /**
+     * @brief Test whether the text has run to its end.
+     * @return One when it has, otherwise zero.
+     */
+    u8 text_finished() const
+    {
+        return unk550 < 0;
+    }
+};
+#endif
+
+#endif

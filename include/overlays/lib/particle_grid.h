@@ -2,10 +2,23 @@
 #define SO3_OVERLAYS_LIB_PARTICLE_GRID_H
 
 #include "types.h"
+#include "vu0.h"
+#include "overlays/lib/grid_cells.h"
 
 #ifdef __cplusplus
-#include "overlays/lib/emission.h"
-#include "overlays/lib/grid_bitset.h"
+class LibClass177168;
+struct LibColliderList;
+class LibGridCell170;
+class LibGridCollider;
+class LibGridEmitter;
+class LibGridGround;
+#else
+typedef struct LibClass177168 LibClass177168;
+typedef struct LibColliderList LibColliderList;
+typedef struct LibGridCell170 LibGridCell170;
+typedef struct LibGridCollider LibGridCollider;
+typedef struct LibGridEmitter LibGridEmitter;
+typedef struct LibGridGround LibGridGround;
 #endif
 
 /** A vector whose fourth word can hold a frame index. */
@@ -84,6 +97,360 @@ typedef struct LibGridRow40
     LibGridVector4 unk20;
     LibGridFrameVector unk30;
 } LibGridRow40;
+#ifndef __cplusplus
+/** Bit set of the grid's active cells. */
+typedef struct LibGridBitset
+{
+    s32 count;
+    s32 words;
+    u64* bits;
+} LibGridBitset;
+#endif
+
+/** Output record containing an updated vector and an optional frame index. */
+typedef struct LibGridOutputRecord
+{
+    u8 unk00[0x20];
+    LibGridFrameVector frame_vector;
+} LibGridOutputRecord;
+
+/** Leading frame count and end behaviour of a grid frame resource. */
+typedef struct LibGridFrameHeader
+{
+    u8 frame_count;
+    u8 unk01[2];
+    u8 loop_mode;
+} LibGridFrameHeader;
+
+/** 0x50-byte frame record with its duration measured in frames. */
+typedef struct LibGridFrameRecord
+{
+    u8 unk00[0xC];
+    float duration_frames;
+    u8 unk10[0x40];
+} LibGridFrameRecord;
+#ifdef __cplusplus
+/** Grid receiver the frame-vector updater at 0x48E550 reads: 0x447500's layout over LibClass177168 cells. */
+typedef struct LibGridReceiver48E550
+{
+    u8 unk00[0xC];
+    s32 cell_count;
+    s32 columns;
+    LibClass177168* cells;
+    u32 unk18;
+    LibGridBitset* active;
+    LibGridRow40* rows;
+    u32 unk24;
+    float unk28;
+    s32 index;
+    float unk30;
+    u8 unk34[0x18];
+    u8 unk4C;
+    u8 unk4D[0xA];
+    u8 skip_frame_playback;
+    u8 unk58[0x48];
+    LibGridFrameHeader* frame_header;
+    LibGridFrameRecord* frame_records;
+} LibGridReceiver48E550;
+/** Grid receiver the frame-vector updater at 0x447500 reads; the same layout as the field's grid emitters. */
+typedef struct LibGridReceiver447500
+{
+    u8 unk00[0xC];
+    s32 cell_count;
+    s32 columns;
+    LibGridCell170* cells;
+    u32 unk18;
+    LibGridBitset* active;
+    LibGridRow40* rows;
+    u32 unk24;
+    float unk28;
+    s32 index;
+    float unk30;
+    u8 unk34[0x18];
+    u8 unk4C;
+    u8 unk4D[0xA];
+    u8 skip_frame_playback;
+    u8 unk58[0x48];
+    LibGridFrameHeader* frame_header;
+    LibGridFrameRecord* frame_records;
+} LibGridReceiver447500;
+#endif
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+/**
+ * @brief Copy another grid's size and settings, reallocating this grid to match.
+ * @param object Grid to update.
+ * @param other Grid to copy.
+ */
+void func_00494AE0(LibGridEmitter* object, const LibGridEmitter* other);
+
+/**
+ * @brief Copy another grid's size and settings, reallocating this grid to match.
+ * @param object Grid to update.
+ * @param other Grid to copy.
+ */
+void func_00491820(LibGridEmitter* object, const LibGridEmitter* other);
+
+/**
+ * @brief Copy another grid's size and settings, reallocating this grid to match.
+ * @param object Grid to update.
+ * @param other Grid to copy.
+ */
+void func_0048E480(LibGridEmitter* object, const LibGridEmitter* other);
+
+/**
+ * @brief Copy another grid's size and settings, reallocating this grid to match.
+ * @param object Grid to update.
+ * @param other Grid to copy.
+ */
+void func_0048B300(LibGridEmitter* object, const LibGridEmitter* other);
+
+/**
+ * @brief Copy another grid's size and settings, reallocating this grid to match.
+ * @param object Grid to update.
+ * @param other Grid to copy.
+ */
+void func_00488040(LibGridEmitter* object, const LibGridEmitter* other);
+
+/**
+ * @brief Copy another grid's size and settings, reallocating this grid to match.
+ * @param object Grid to update.
+ * @param other Grid to copy.
+ */
+void func_00484D80(LibGridEmitter* object, const LibGridEmitter* other);
+
+/**
+ * @brief Copy another grid's size and settings, reallocating this grid to match.
+ * @param object Grid to update.
+ * @param other Grid to copy.
+ */
+void func_00481AC0(LibGridEmitter* object, const LibGridEmitter* other);
+
+/**
+ * @brief Copy another grid's size and settings, reallocating this grid to match.
+ * @param object Grid to update.
+ * @param other Grid to copy.
+ */
+void func_0043E220(LibGridEmitter* object, const LibGridEmitter* other);
+
+/**
+ * @brief Fill a row of secondary elements from a cell, or from an explicit vector.
+ * @param object Grid owning the row.
+ * @param cell Cell whose vectors are copied.
+ * @param row First secondary element of the row.
+ * @param index Unused.
+ * @param source Vector copied to each element, or null to use the cell's position.
+ */
+void func_00444BF0(LibGridEmitter* object, LibGridElement40* cell, LibGridRow40* row, s32 index, const LibGridVector4* source);
+
+/**
+ * @brief Advance active cells' frame vectors and playback state into an output batch.
+ * @param object Grid owning the cells and frame resource.
+ * @param capacity Output-entry budget, counted in steps of the grid column count.
+ * @param output Output records, with each cell written at the start of its row.
+ * @param preserve_row_vector Nonzero to retain the saved xyz components in the first secondary element.
+ */
+void func_00447500(LibGridReceiver447500* object, s32 capacity, LibGridOutputRecord* output, s32 preserve_row_vector);
+#ifdef __cplusplus
+}
+#endif
+
+#ifdef __cplusplus
+
+extern "C" LibGridCollider* D_001B6540;
+
+extern "C" LibGridGround* D_001B654C;
+
+/**
+ * @brief Run a moving point through every collider in a list.
+ * @param list Colliders to test.
+ * @param previous Position before the step.
+ * @param position Position after the step.
+ * @param velocity Velocity over the step.
+ * @param out_velocity Receives the velocity change.
+ * @param out_position Receives the corrected position.
+ * @return Whether any collider was hit.
+ */
+extern "C" bool func_0043CBF0(LibColliderList* list, const LibVector4* previous, const LibVector4* position,
+                              const LibVector4* velocity, LibVector4* out_velocity, LibVector4* out_position);
+#endif
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+void func_00441BE0(void* object, void* cell, void* row, s32 index, void* extra4, void* extra5, void* extra6, void* extra7, void* extra8);
+
+/** Return the mapped array entry after its 0x30-byte prefix, or null. */
+void* func_0043D240(const void* object, s32 index);
+
+/**
+ * @brief Store the value at receiver offset 0x28.
+ * @param object Receiver whose float field is updated.
+ * @param value Value to store.
+ */
+void func_0043D770(void* object, float value);
+
+/**
+ * @brief Store the value at receiver offset 0x30.
+ * @param object Receiver whose float field is updated.
+ * @param value Value to store.
+ */
+void func_0043D780(void* object, float value);
+
+/**
+ * @brief Store the value at receiver offset 0x34.
+ * @param object Receiver whose float field is updated.
+ * @param value Value to store.
+ */
+void func_0043D7C0(void* object, float value);
+
+/**
+ * @brief Store the value at receiver offset 0x44.
+ * @param object Receiver whose float field is updated.
+ * @param value Value to store.
+ */
+void func_0043D7F0(void* object, float value);
+
+/**
+ * @brief Store the value at receiver offset 0x3C.
+ * @param object Receiver whose float field is updated.
+ * @param value Value to store.
+ */
+void func_0043D890(void* object, float value);
+
+/**
+ * @brief Store the value at receiver offset 0x40.
+ * @param object Receiver whose float field is updated.
+ * @param value Value to store.
+ */
+void func_0043D8B0(void* object, float value);
+
+/**
+ * @brief Store the value at receiver offset 0x38.
+ * @param object Receiver whose float field is updated.
+ * @param value Value to store.
+ */
+void func_0043D930(void* object, float value);
+
+/** Return the float member at receiver offset 0x30. */
+float func_0043D790(void* object);
+
+/** Return the float member at receiver offset 0x44. */
+float func_0043D800(void* object);
+
+/** Return the float member at receiver offset 0x28. */
+float func_0043D810(void* object);
+
+/** Return the word at receiver offset 0x48. */
+u32 func_0043D830(const void* object);
+
+/** Return the word at receiver offset 0x50. */
+u32 func_0043D870(const void* object);
+
+/** Return the word at receiver offset 0x1C. */
+u32 func_0043D9C0(const void* object);
+
+/** Return the word at receiver offset 0xC. */
+u32 func_0043D9D0(const void* object);
+
+/** Return the word at receiver offset 0x10. */
+u32 func_0043D9E0(const void* object);
+
+/** Return the word at receiver offset 0xB8. */
+u32 func_00441BB0(const void* object);
+
+/** Return the word at receiver offset 0xBC. */
+u32 func_00441BD0(const void* object);
+
+/** Store the word at receiver offset 0x48. */
+void func_0043D820(void* object, u32 value);
+
+/** Store the word at receiver offset 0x50. */
+void func_0043D860(void* object, u32 value);
+
+/** Store the word at receiver offset 0xB8. */
+void func_00441BA0(void* object, u32 value);
+
+/** Store the word at receiver offset 0xBC. */
+void func_00441BC0(void* object, u32 value);
+
+/** Store the byte at receiver offset 0x4D. */
+void func_0043D7A0(void* object, u8 value);
+
+/** Store the byte at receiver offset 0x56. */
+void func_0043D7D0(void* object, u8 value);
+
+/** Store the byte at receiver offset 0x4F. */
+void func_0043D840(void* object, u8 value);
+
+/** Store the byte at receiver offset 0x4E. */
+void func_0043D850(void* object, u8 value);
+
+/** Store the byte at receiver offset 0x55. */
+void func_0043D880(void* object, u8 value);
+
+/** Store the byte at receiver offset 0x54. */
+void func_0043D8A0(void* object, u8 value);
+
+/** Return the unsigned byte at receiver offset 0x4D. */
+u8 func_0043D7B0(const void* object);
+
+/** Return the unsigned byte at receiver offset 0x56. */
+u8 func_0043D7E0(const void* object);
+
+/** Return whether the receiver's word at offset 0x14 is nonzero. */
+s32 func_0043DA00(void* receiver);
+
+/** Return the floating-point value 1.0f. */
+float func_00441520(void* object);
+
+/** Return the fixed integer value 1. */
+s32 func_0043D230(void* object);
+
+/** Return the fixed integer value 1. */
+s32 func_00441B90(void* object);
+
+/** Return the fixed value 0. */
+s32 func_0043D0B0(void* object);
+
+/** Return the fixed value 0. */
+s32 func_0043D0C0(void* object);
+
+/** Return the fixed value 0. */
+s32 func_0043D950(void* object);
+
+/** Return the fixed value 0. */
+s32 func_0043D970(void* object);
+
+void func_0043D220(void* object);
+
+void func_0043D940(void* object);
+
+void func_0043D960(void* object);
+
+void func_00441B80(void* object);
+
+/** Store the byte source and value, then set state 0x57 from the source byte. */
+void func_0043D8C0(void* object, const u8* source, u32 value);
+
+/** Clear two pointer fields and set the byte at receiver offset 0x57 from enabled. */
+void func_0043D900(void* object, s32 enabled);
+
+/** Clear the word at receiver offset 0x2C and copy four aligned values from the source. */
+void func_0043D1F0(void* object, const void* source);
+
+/** Return the 64-byte table entry at row * (count - 1) + column. */
+void* func_0043D9A0(void* object, s32 row, s32 column);
+
+/** Return the table address at base + index * 48. */
+void* func_0043D980(void* object, s32 index);
+#ifdef __cplusplus
+}
+#endif
 
 #ifdef __cplusplus
 /**
@@ -229,41 +596,6 @@ public:
 
     u8 unk30[0x30];
 };
-#else
-/** Bit set of the grid's active cells. */
-typedef struct LibGridBitset
-{
-    s32 count;
-    s32 words;
-    u64* bits;
-} LibGridBitset;
-#endif
-
-/** Output record containing an updated vector and an optional frame index. */
-typedef struct LibGridOutputRecord
-{
-    u8 unk00[0x20];
-    LibGridFrameVector frame_vector;
-} LibGridOutputRecord;
-
-/** Leading frame count and end behaviour of a grid frame resource. */
-typedef struct LibGridFrameHeader
-{
-    u8 frame_count;
-    u8 unk01[2];
-    u8 loop_mode;
-} LibGridFrameHeader;
-
-/** 0x50-byte frame record with its duration measured in frames. */
-typedef struct LibGridFrameRecord
-{
-    u8 unk00[0xC];
-    float duration_frames;
-    u8 unk10[0x40];
-} LibGridFrameRecord;
-
-
-#ifdef __cplusplus
 /**
  * Root of Lib's particle grids, Lib's copy of the field's grid base. Most slots are filled by the grid classes;
  * only the ones used so far are named.
@@ -274,13 +606,35 @@ class LibGridBase
         /** @brief Destroy the grid. */
         virtual ~LibGridBase();
 
-        virtual void func_slot0c() = 0;
+        /**
+         * @brief Start a pass over the cells for an image model.
+         * @param model Image model the pass builds packets for.
+         */
+        virtual void func_slot0c(void* model) = 0;
 
-        virtual void func_slot10();
+        /**
+         * @brief Write the next batch's first stream into a scratchpad buffer.
+         * @param count Most entries to write.
+         * @param buffer Buffer to fill.
+         * @param flag Pass flag.
+         */
+        virtual void func_slot10(s32 count, void* buffer, u8 flag);
 
-        virtual void func_slot14();
+        /**
+         * @brief Write the next batch's second stream into a scratchpad buffer.
+         * @param count Most entries to write.
+         * @param buffer Buffer to fill.
+         * @param flag Pass flag.
+         */
+        virtual void func_slot14(s32 count, void* buffer, u8 flag);
 
-        virtual void func_slot18() = 0;
+        /**
+         * @brief Finish the next batch in a scratchpad buffer.
+         * @param count Most entries to write.
+         * @param buffer Buffer to fill.
+         * @return Entries written; zero once the cells run out.
+         */
+        virtual s32 func_slot18(s32 count, void* buffer) = 0;
 
         /**
          * @brief Return a cell.
@@ -296,11 +650,15 @@ class LibGridBase
          */
         virtual s32 func_slot20(s32 index) = 0;
 
-        virtual void func_slot24() = 0;
+        virtual u8* func_slot24(s32 index, s32 flag) = 0;
 
         virtual void func_slot28() = 0;
 
-        virtual void func_slot2c() = 0;
+        /**
+         * @brief Report whether the cells changed since the last update.
+         * @return Nonzero when they did.
+         */
+        virtual s32 func_slot2c() = 0;
 
         virtual LibGridBitset* func_slot30() = 0;
 
@@ -318,11 +676,16 @@ class LibGridBase
 
         virtual s32 func_slot3c();
 
-        virtual void func_slot40() = 0;
+        virtual void func_slot40(void* cell, void* records, u8 flag, const LibVector4* velocity, const LibVector4* angles,
+                                 const LibVector4* scale, const LibVector4* angle_velocity, const LibVector4* scale_velocity) = 0;
 
-        virtual void func_slot44() = 0;
+        virtual void func_slot44(void* cell, void* records, u8 flag, const LibVector4* direction) = 0;
 
-        virtual void func_slot48() = 0;
+        /**
+         * @brief Report how far the cells reach past their positions.
+         * @return The extra radius.
+         */
+        virtual float func_slot48() = 0;
 
         virtual void func_slot4c() = 0;
 
@@ -348,7 +711,7 @@ class LibGridBase
 
         virtual void func_slot5c() = 0;
 
-        virtual void func_slot60() = 0;
+        virtual u8 func_slot60() = 0;
 
         virtual void func_slot64() = 0;
 
@@ -362,17 +725,17 @@ class LibGridBase
 
         virtual void func_slot78() = 0;
 
-        virtual void func_slot7c() = 0;
+        virtual void func_slot7c(void* object) = 0;
 
-        virtual void func_slot80() = 0;
+        virtual s32 func_slot80() = 0;
 
         virtual void func_slot84() = 0;
 
         virtual void func_slot88() = 0;
 
-        virtual void func_slot8c() = 0;
+        virtual void func_slot8c(void* object) = 0;
 
-        virtual void func_slot90() = 0;
+        virtual s32 func_slot90() = 0;
 
         virtual void func_slot94() = 0;
 
@@ -380,19 +743,19 @@ class LibGridBase
 
         virtual void func_slot9c() = 0;
 
-        virtual void func_slota0() = 0;
+        virtual void func_slota0(void* value) = 0;
 
-        virtual void func_slota4() = 0;
+        virtual void func_slota4(void* links) = 0;
 
         virtual void func_slota8() = 0;
 
-        virtual void func_slotac() = 0;
+        virtual void func_slotac(void* links) = 0;
 
         virtual void func_slotb0() = 0;
 
         virtual void func_slotb4() = 0;
 
-        virtual void func_slotb8() = 0;
+        virtual void func_slotb8(float value) = 0;
 
         virtual void func_slotbc() = 0;
 
@@ -461,139 +824,316 @@ class LibGridEmitterB0 : public LibGridEmitter
         void* unkb0;
         void* unkb4;
 };
-#endif
-
-#ifdef __cplusplus
-/** Grid receiver the frame-vector updater at 0x48E550 reads: 0x447500's layout over LibClass177168 cells. */
-typedef struct LibGridReceiver48E550
+/** Collider the grids' kind-6 particles test against: the first virtual reports a hit. */
+class LibGridCollider
 {
-    u8 unk00[0xC];
-    s32 cell_count;
-    s32 columns;
-    LibClass177168* cells;
-    u32 unk18;
-    LibGridBitset* active;
-    LibGridRow40* rows;
-    u32 unk24;
-    float unk28;
-    s32 index;
-    float unk30;
-    u8 unk34[0x18];
-    u8 unk4C;
-    u8 unk4D[0xA];
-    u8 skip_frame_playback;
-    u8 unk58[0x48];
-    LibGridFrameHeader* frame_header;
-    LibGridFrameRecord* frame_records;
-} LibGridReceiver48E550;
-#endif
+public:
+    /**
+     * @brief Test a particle.
+     * @param transform Grid's transform.
+     * @param position Particle position.
+     * @param color Particle color.
+     * @param travel Particle travel vector.
+     * @param limit Grid's limit value.
+     * @return Whether the particle hit.
+     */
+    virtual bool collide(const LibVector4* transform, const void* position, const void* color, const void* travel,
+                         float limit) = 0;
+};
 
-#ifdef __cplusplus
-/** Grid receiver the frame-vector updater at 0x447500 reads; the same layout as the field's grid emitters. */
-typedef struct LibGridReceiver447500
+/** Ground the particle scripts measure heights against: the first virtual gives the height under a point. */
+class LibGridGround
 {
-    u8 unk00[0xC];
-    s32 cell_count;
-    s32 columns;
-    LibGridCell170* cells;
-    u32 unk18;
-    LibGridBitset* active;
-    LibGridRow40* rows;
-    u32 unk24;
-    float unk28;
-    s32 index;
-    float unk30;
-    u8 unk34[0x18];
-    u8 unk4C;
-    u8 unk4D[0xA];
-    u8 skip_frame_playback;
-    u8 unk58[0x48];
-    LibGridFrameHeader* frame_header;
-    LibGridFrameRecord* frame_records;
-} LibGridReceiver447500;
-#endif
+public:
+    /**
+     * @brief Measure the ground height under a point.
+     * @param point Point, in the grid's space.
+     * @param unused Always null here.
+     * @return Ground height.
+     */
+    virtual float height(const LibVector4* point, void* unused) = 0;
+};
 
-#ifdef __cplusplus
-extern "C" {
-#endif
+/** Draw record a particle step writes per grid column. */
+struct LibGridParticleOutput20
+{
+    LibGridVector4 position;
+    LibGridVector4 color;
+    LibGridVector4 unk20;
+};
 
-/**
- * @brief Copy another grid's size and settings, reallocating this grid to match.
- * @param object Grid to update.
- * @param other Grid to copy.
- */
-void func_00494AE0(LibGridEmitter* object, const LibGridEmitter* other);
-
-/**
- * @brief Copy another grid's size and settings, reallocating this grid to match.
- * @param object Grid to update.
- * @param other Grid to copy.
- */
-void func_00491820(LibGridEmitter* object, const LibGridEmitter* other);
-
-/**
- * @brief Copy another grid's size and settings, reallocating this grid to match.
- * @param object Grid to update.
- * @param other Grid to copy.
- */
-void func_0048E480(LibGridEmitter* object, const LibGridEmitter* other);
-
-/**
- * @brief Copy another grid's size and settings, reallocating this grid to match.
- * @param object Grid to update.
- * @param other Grid to copy.
- */
-void func_0048B300(LibGridEmitter* object, const LibGridEmitter* other);
+/** A scripted particle: the element part of a grid cell as the particle scripts use it. */
+struct LibGridParticleCell
+{
+    u8 unk00[0x10];
+    LibGridVector4 position;
+    LibGridVector4 color;
+    LibGridVector4 velocity;
+    LibGridVector4 acceleration;
+    LibGridVector4 travel;
+    LibGridVector4 color_velocity;
+    LibGridVector4 color_acceleration;
+    LibGridVector4 angle;
+    LibGridVector4 angle_velocity;
+    LibGridVector4 angle_acceleration;
+    LibGridVector4 radius;
+    LibGridVector4 radius_velocity;
+    LibGridVector4 radius_acceleration;
+    LibGridVector4 swirl;
+    LibGridVector4 unkf0;
+    LibGridVector4 unk100;
+    LibGridVector4 unk110;
+    LibGridVector4 unk120;
+    u8 script_pc;
+    u8 flags;
+    u8 color_mode;
+    u8 wait_mode;
+    float wait_value;
+};
 
 /**
- * @brief Copy another grid's size and settings, reallocating this grid to match.
- * @param object Grid to update.
- * @param other Grid to copy.
+ * @brief Zero a grid vector through a cleared local.
+ * @param output Vector to clear.
  */
-void func_00488040(LibGridEmitter* object, const LibGridEmitter* other);
-
-/**
- * @brief Copy another grid's size and settings, reallocating this grid to match.
- * @param object Grid to update.
- * @param other Grid to copy.
- */
-void func_00484D80(LibGridEmitter* object, const LibGridEmitter* other);
-
-/**
- * @brief Copy another grid's size and settings, reallocating this grid to match.
- * @param object Grid to update.
- * @param other Grid to copy.
- */
-void func_00481AC0(LibGridEmitter* object, const LibGridEmitter* other);
-
-/**
- * @brief Copy another grid's size and settings, reallocating this grid to match.
- * @param object Grid to update.
- * @param other Grid to copy.
- */
-void func_0043E220(LibGridEmitter* object, const LibGridEmitter* other);
-
-/**
- * @brief Fill a row of secondary elements from a cell, or from an explicit vector.
- * @param object Grid owning the row.
- * @param cell Cell whose vectors are copied.
- * @param row First secondary element of the row.
- * @param index Unused.
- * @param source Vector copied to each element, or null to use the cell's position.
- */
-void func_00444BF0(LibGridEmitter* object, LibGridElement40* cell, LibGridRow40* row, s32 index, const LibGridVector4* source);
-
-/**
- * @brief Advance active cells' frame vectors and playback state into an output batch.
- * @param object Grid owning the cells and frame resource.
- * @param capacity Output-entry budget, counted in steps of the grid column count.
- * @param output Output records, with each cell written at the start of its row.
- * @param preserve_row_vector Nonzero to retain the saved xyz components in the first secondary element.
- */
-void func_00447500(LibGridReceiver447500* object, s32 capacity, LibGridOutputRecord* output, s32 preserve_row_vector);
-
-#ifdef __cplusplus
+static inline void lib_grid_clear_vector(LibGridVector4* output)
+{
+    LibVector4 zero;
+    zero.x = 0.0f;
+    zero.y = 0.0f;
+    zero.z = 0.0f;
+    zero.w = 0.0f;
+    const LibVector4* value = &zero;
+    output->packed = *(unsigned __int128*)value;
 }
+
+// TODO: Only here for the collide call's colour argument. Written as &cell->color the argument moves are
+// issued in the wrong order.
+/**
+ * @brief Get a scripted particle's colour vector.
+ * @param cell Particle.
+ * @return The particle's colour.
+ */
+static inline LibGridVector4* lib_grid_particle_color(LibGridParticleCell* cell)
+{
+    return &cell->color;
+}
+
+/** Saves every VU0 register while it lives and loads them back when it goes, with vtable D_173BA0 in main data. */
+class LibVu0StateGuard
+{
+public:
+    unsigned __int128 registers[31];
+
+    /** @brief Save vf1-vf31. */
+    LibVu0StateGuard()
+    {
+        vu0_save_registers(registers);
+    }
+
+    /** @brief Load vf1-vf31 back. */
+    virtual ~LibVu0StateGuard();
+};
+
+/** Partial grid with vtable D_173E70 in main data. */
+class LibClass173E70 : public LibClass173A40
+{
+    public:
+        /** @brief Start with no storage. */
+        LibClass173E70();
+
+        /** @brief Release the cells, the bit set and the secondary elements. */
+        virtual ~LibClass173E70();
+
+        /**
+         * @brief Report a selected cell.
+         * @return One.
+         */
+        virtual s32 func_slot3C();
+
+        /**
+         * @brief Reallocate the cells, the bit set and the secondary elements for a new size.
+         * @param rows Cell count.
+         * @param columns Secondary elements per cell plus one.
+         */
+        virtual void resize(s32 rows, s32 columns);
+
+        /**
+         * @brief Copy another grid's size and resize this grid to match.
+         * @param source Grid to copy.
+         */
+        virtual void copy_settings(const LibClass173A40* source);
+
+        virtual void func_slot1C();
+
+        virtual void func_slot24();
+
+        virtual void func_slot30();
+
+        virtual void func_slot34();
+
+        virtual void func_slot38();
+
+        virtual void func_slotC0();
+
+        LibClass173F48* unk14;
+        LibClass173F48* unk18;
+        LibGridBitset* unk1c;
+        LibClass173F38* unk20;
+        LibClass173F38* unk24;
+};
+
+/** Partial grid with vtable D_173DA0 in main data. */
+class LibClass173DA0 : public LibClass173E70
+{
+    public:
+        /** @brief Start emitting with unit scale, one particle per emission and no emitters. */
+        LibClass173DA0()
+        {
+            unk38 = 1.0f;
+            unk44 = 0;
+            unk48 = 0;
+            unk4c = 0;
+            unk4d = 0;
+            unk4f = 1;
+            unk50 = 0;
+            unk55 = 1;
+            unk56 = 0;
+            unk57 = 0;
+            unk04 = 1;
+        }
+
+        virtual ~LibClass173DA0()
+        {
+        }
+
+        /**
+         * @brief Copy another grid's size and emission settings.
+         * @param source Grid to copy.
+         */
+        virtual void copy_settings(const LibClass173A40* source);
+
+        // TODO: The game's slots 0x10 and 0x14 are func_0043E2F0 and func_0043EA10, which take an output budget, an
+        // output array and a flag; the base declares them without parameters, so they're free functions for now.
+        virtual void func_slot10();
+
+        virtual void func_slot14();
+
+        virtual void func_slot0C();
+
+        virtual void func_slot20();
+
+        virtual void func_slot28();
+
+        virtual void func_slot2C();
+
+        virtual void func_slot40();
+
+        virtual void func_slot44();
+
+        virtual void func_slot48();
+
+        virtual void func_slot4C(float value);
+
+        virtual void func_slot50();
+
+        virtual void func_slot54();
+
+        virtual void func_slot5C(u8 mode);
+
+        virtual void func_slot60();
+
+        virtual void func_slot64(float value);
+
+        virtual void func_slot68(u8 value);
+
+        virtual void func_slot6C();
+
+        virtual void func_slot70(float value);
+
+        virtual void func_slot74();
+
+        virtual void func_slot78(float value);
+
+        virtual void func_slot7C(u32 value);
+
+        virtual void func_slot80();
+
+        virtual void func_slot84(u8 value);
+
+        virtual void func_slot88(u8 flags);
+
+        virtual void func_slot8C(u32 value);
+
+        virtual void func_slot90();
+
+        virtual void func_slot94(u8 value);
+
+        virtual void func_slot98(float value);
+
+        virtual void func_slot9C(float value);
+
+        virtual void func_slotA0(u8 flags);
+
+        virtual void func_slotA4();
+
+        virtual void func_slotA8();
+
+        virtual void func_slotAC();
+
+        virtual void func_slotB0();
+
+        virtual void func_slotB8();
+
+        virtual void func_slotBC();
+
+        float unk28;
+        u32 unk2c;
+        float unk30;
+        float unk34;
+        float unk38;
+        float unk3c;
+        u8 unk40[4];
+        u32 unk44;
+        LibClass173990* unk48;
+        u8 unk4c;
+        u8 unk4d;
+        u8 unk4e;
+        u8 unk4f;
+        u32 unk50;
+        u8 unk54;
+        u8 unk55;
+        u8 unk56;
+        u8 unk57;
+        u8 unk58[8];
+        LibVector4 unk60[4];
+        u32 unka0;
+        u32 unka4;
+        u8 unka8[8];
+};
+
+/** LibClass174120 grid with vtable D_173F80 in main data; only its destructor is in C so far. */
+class LibClass173F80 : public LibClass174120
+{
+    public:
+        LibClass173F80()
+        {
+        }
+
+        virtual ~LibClass173F80();
+};
+
+/** Partial grid with vtable D_173CD0 in main data. */
+class LibClass173CD0 : public LibClass173DA0
+{
+public:
+    LibClass173CD0()
+    {
+    }
+
+    virtual ~LibClass173CD0();
+
+    virtual void func_slot18();
+};
 #endif
 
 #endif

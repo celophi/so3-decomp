@@ -4,7 +4,23 @@
 #include "types.h"
 
 #ifdef __cplusplus
-#include "overlays/lib/text_004BD360.h"
+#include "overlays/lib/animation.h"
+#include "overlays/lib/battle_setup.h"
+#include "overlays/lib/code_widgets.h"
+#include "overlays/lib/disc_effects.h"
+#include "overlays/lib/field_runtime.h"
+#include "overlays/lib/game_state.h"
+#include "overlays/lib/heap_probe.h"
+#include "overlays/lib/image_model.h"
+#include "overlays/lib/indicators.h"
+#include "overlays/lib/light_glare.h"
+#include "overlays/lib/marker.h"
+#include "overlays/lib/memory_card.h"
+#include "overlays/lib/multiline_text.h"
+#include "overlays/lib/model_entries.h"
+#include "overlays/lib/selection_cursor.h"
+#include "overlays/lib/system_settings.h"
+#include "overlays/lib/tooltip_frame.h"
 #endif
 
 typedef struct FieldObject23CE80 FieldObject23CE80;

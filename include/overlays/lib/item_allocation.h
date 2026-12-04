@@ -114,4 +114,14 @@ struct ItemCreationAllocationRecord
     }
 };
 
+/**
+ * @brief Test whether an allocation record is in use.
+ * @param record Allocation record.
+ * @return Its allocated flag.
+ */
+static inline bool allocation_in_use(const ItemCreationAllocationRecord* record)
+{
+    return record->allocated;
+}
+
 #endif

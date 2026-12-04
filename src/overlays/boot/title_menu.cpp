@@ -9,7 +9,17 @@
 #include "overlays/boot/music_player.h"
 #include "overlays/boot/resident.h"
 #include "overlays/lib/render_buffer.h"
-#include "overlays/lib/text_004095C0.h"
+#include "overlays/lib/animation_channels.h"
+#include "overlays/lib/color_fade.h"
+#include "overlays/lib/disc_effects.h"
+#include "overlays/lib/field_runtime.h"
+#include "overlays/lib/game_state.h"
+#include "overlays/lib/image_animation.h"
+#include "overlays/lib/image_model.h"
+#include "overlays/lib/item_allocation.h"
+#include "overlays/lib/light_glare.h"
+#include "overlays/lib/save_data.h"
+#include "overlays/lib/selection_cursor.h"
 
 extern LibDisplayManager* g_scene_display_manager;
 extern const char g_new_game_node_name[];

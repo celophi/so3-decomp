@@ -2,7 +2,8 @@
 #include "main/resident_data.h"
 #include "overlays/1067-00/text_002BC510.h"
 #include "overlays/1067-00/text_002AE9E0.h"
-#include "overlays/lib/text_004DD440.h"
+#include "overlays/lib/render_channels.h"
+#include "overlays/lib/disc_effects.h"
 
 struct FieldGlobal643C
 {

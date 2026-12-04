@@ -2,8 +2,8 @@
 #define SO3_OVERLAYS_LIB_TOOLTIP_FRAME_H
 
 #include "types.h"
-#include "overlays/lib/text_004BD360.h"
-#include "overlays/lib/text_0045AD10.h"
+#include "overlays/lib/panel.h"
+#include "overlays/lib/text_widget.h"
 
 #ifdef __cplusplus
 /** Contextual tooltip widget with its owned DMA storage and resident table, with vtable D_1797B0 in main data. */

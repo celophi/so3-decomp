@@ -4,9 +4,15 @@
 #include "types.h"
 
 #ifdef __cplusplus
-#include "overlays/lib/text_0045AD10.h"
-#include "overlays/lib/text_004BD360.h"
-#include "overlays/lib/text_00419A70.h"
+#include "overlays/lib/animation.h"
+#include "overlays/lib/battle_setup.h"
+#include "overlays/lib/color_fade.h"
+#include "overlays/lib/disc_effects.h"
+#include "overlays/lib/field_runtime.h"
+#include "overlays/lib/heap_probe.h"
+#include "overlays/lib/image_model.h"
+#include "overlays/lib/light_glare.h"
+#include "overlays/lib/string_label.h"
 #include "overlays/1067-00/text_002CD390.h"
 #include "overlays/1067-00/text_0023B1D0.h"
 #include "overlays/1067-00/text_marker.h"

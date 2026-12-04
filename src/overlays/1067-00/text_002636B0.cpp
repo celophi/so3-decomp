@@ -9,8 +9,8 @@ extern "C" void func_00266820(void* object, s32 value);
 #include "overlays/1067-00/text_0026E460.h"
 #include "overlays/1067-00/text_002CD390.h"
 #include "overlays/1067-00/text_001E1590.h"
-#include "overlays/lib/text_00419A70.h"
-#include "overlays/lib/text_0044ABE0.h"
+#include "overlays/lib/panel.h"
+#include "overlays/lib/string_label.h"
 
 extern "C" void func_00264580(FieldCountedList* list);
 

@@ -1,9 +1,36 @@
 #ifndef SO3_OVERLAYS_LIB_COUNTED_LIST_H
 #define SO3_OVERLAYS_LIB_COUNTED_LIST_H
 
-#include "overlays/lib/text_003E68C0.h"
+#include "types.h"
+#include "main/object.h"
+#include "main/packet.h"
 
 #ifdef __cplusplus
+
+/** Virtual intrusive-link root. */
+class LibLink
+{
+public:
+    virtual ~LibLink()
+    {
+    }
+};
+/** Intrusive list sentinel initialized by the resident list constructor. */
+class LibListSentinel : public LibLink
+{
+public:
+    /** @brief Clear the intrusive links before a sentinel owner installs itself. */
+    LibListSentinel() : previous(0), next(0)
+    {
+    }
+
+    virtual ~LibListSentinel()
+    {
+    }
+
+    LibListSentinel* previous;
+    LibListSentinel* next;
+};
 /** 0x14-byte list receiver with the virtual pointer after its sentinel and count. */
 class LibListReceiver
 {
@@ -63,7 +90,6 @@ static inline bool at_list_end(const LibListSentinel* list, const LibListSentine
 
     return false;
 }
-
 #endif
 
 #endif

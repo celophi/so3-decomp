@@ -3,7 +3,7 @@
 #include "sdk/main/libkernl_00121940.h"
 #include "overlays/1067-00/text_002CABC0.h"
 #include "main/resident_data.h"
-#include "overlays/lib/text_004CD3A0.h"
+#include "overlays/lib/battle_setup.h"
 #include "overlays/1067-00/text_0021FB80.h"
 #include "main/sound_set.h"
 #include "main/sound.h"

@@ -2,9 +2,8 @@
 #include "overlays/1067-00/text_001FD860.h"
 #include "overlays/1067-00/text_001ED7E0.h"
 #include "main/resident_data.h"
-#include "overlays/lib/text_004BD360.h"
-#include "overlays/lib/text_00419A70.h"
-#include "overlays/lib/text_0044ABE0.h"
+#include "overlays/lib/panel.h"
+#include "overlays/lib/quad_widget.h"
 
 struct FieldScriptCursorU32
 {

@@ -37,7 +37,12 @@ typedef struct
 
 #ifdef __cplusplus
 #include "overlays/1067-00/text_002CD390.h"
-#include "overlays/lib/text_0045AD10.h"
+#include "overlays/lib/field_runtime.h"
+#include "overlays/lib/indicators.h"
+#include "overlays/lib/string_label.h"
+#include "overlays/lib/text_widget.h"
+#include "overlays/lib/moving_widget.h"
+#include "overlays/lib/system_settings.h"
 
 class ConfigController;
 

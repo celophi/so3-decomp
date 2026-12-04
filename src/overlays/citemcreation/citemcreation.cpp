@@ -1,13 +1,20 @@
-#include "overlays/lib/text_0045AD10.h"
+#include "overlays/lib/render_channels.h"
+#include "overlays/lib/code_widgets.h"
+#include "overlays/lib/disc_effects.h"
+#include "overlays/lib/field_runtime.h"
+#include "overlays/lib/game_state.h"
+#include "overlays/lib/indicators.h"
+#include "overlays/lib/marker.h"
+#include "overlays/lib/text_widget.h"
+#include "overlays/lib/moving_widget.h"
+#include "overlays/lib/model_entries.h"
+#include "overlays/lib/save_data.h"
 #include "overlays/1067-00/field_runtime.h"
 #include "overlays/1067-00/grid_marker.h"
 #include "overlays/1067-00/text_marker.h"
 #include "main/resident_data.h"
 #include "include_asm.h"
 #include "clamp.h"
-#include "overlays/lib/text_004BD360.h"
-#include "overlays/lib/text_0044ABE0.h"
-#include "overlays/lib/text_004095C0.h"
 #include "overlays/citemcreation/citemcreation.h"
 #include "overlays/citemcreation/item_creation_windows.h"
 #include "overlays/citemcreation/item_creation_state.h"
@@ -13824,7 +13831,6 @@ extern "C" void func_00368370(ItemCreationMainMenu* object)
     }
 }
 
-#include "overlays/lib/text_004CD3A0.h"
 
 /**
  * @brief Return the text display bounds.

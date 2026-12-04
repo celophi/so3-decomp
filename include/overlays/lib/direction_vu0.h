@@ -119,6 +119,19 @@ static inline void vu0_set_vf29(float value)
 }
 
 /**
+ * @brief vu0_set_vf29 from the value's bit pattern.
+ *
+ * TODO: With the float helper the compiler shares the constant with the other 0.5f in LibClass173050::update and
+ * moves it through an FPR; the game loads the word directly.
+ * @param word Float bit pattern.
+ * @see vu0_set_vf29.
+ */
+static inline void vu0_set_vf29_word(u32 word)
+{
+    asm __volatile__("qmtc2.ni %0, $vf29\n" : : "r"(word));
+}
+
+/**
  * @brief vu0_direction_pair_dot_cross, also setting vf30.w to two for vu0_direction_pair_store_dot_half.
  * @see vu0_direction_pair_dot_cross; Lib's link solver at 0x426650.
  */

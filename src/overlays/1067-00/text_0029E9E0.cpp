@@ -2,14 +2,13 @@
 #include "overlays/1067-00/field_class_154D40.h"
 #include "overlays/1067-00/text_0029E9E0.h"
 #include "main/resident_data.h"
-#include "overlays/lib/text_004BD360.h"
+#include "overlays/lib/image_model.h"
 #include "overlays/lib/emission_vu0.h"
 #include "overlays/lib/grid_frame_vu0.h"
 #include "ee.h"
 #include "vu0.h"
 #include "overlays/lib/particle_history.h"
 #include "overlays/lib/grid_frame.h"
-#include "overlays/lib/text_004CD3A0.h"
 
 static inline void field_clear_grid_cell_bit(FieldBitset154E80* object, u32 index);
 

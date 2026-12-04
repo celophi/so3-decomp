@@ -4,13 +4,174 @@
 #include "types.h"
 #include "main/decode.h"
 #include "sdk/main/libkernl_00121940.h"
-#include "overlays/lib/vector.h"
 #include "gs.h"
 #include "ee.h"
+#include "main/main.h"
+#include "main/dma_queue.h"
+#include "main/microcode_loader.h"
+#include "sdk/main/libgraph_0012EAC8.h"
+#include "overlays/lib/clip_region.h"
+#include "overlays/lib/character_names.h"
 #include "overlays/lib/image_header.h"
 
 #ifdef __cplusplus
+class FieldRuntime;
+class LibDrawBuffer;
+struct LibDrawSettings;
+struct LibImageResource;
 class LibListSentinel;
+struct LibRenderDataRecord;
+class LibResourceBuffer;
+struct LibResourceChunkHeader;
+#else
+typedef struct FieldRuntime FieldRuntime;
+typedef struct LibDrawBuffer LibDrawBuffer;
+typedef struct LibDrawSettings LibDrawSettings;
+typedef struct LibImageResource LibImageResource;
+typedef struct LibListSentinel LibListSentinel;
+typedef struct LibRenderDataRecord LibRenderDataRecord;
+typedef struct LibResourceBuffer LibResourceBuffer;
+typedef struct LibResourceChunkHeader LibResourceChunkHeader;
+#endif
+
+#ifdef __cplusplus
+
+#define LIB_IMAGE_CHUNK_MAGIC 0x00534946
+
+#define LIB_DRAW_QWORD_SIZE 16
+#define LIB_DRAW_INFO_VU_QWORDS 7
+#define LIB_DRAW_STATE_VU_QWORDS 14
+#define LIB_DRAW_BATCH_HAS_STATE 0x1
+#define LIB_DRAW_BATCH_FLAG_04 0x4
+#define LIB_DRAW_BATCH_FLAG_08 0x8
+#define LIB_DRAW_ALPHA_SUBTRACT 0x42
+#define LIB_DRAW_REGISTER_WRITES 4
+#define LIB_DRAW_AD_REGISTERS 0xEEEEEEEE
+
+/** GIF register list and tag for each primitive's vertices: ST, RGBAQ and XYZF2. */
+#define LIB_DRAW_VERTEX_REGISTERS (GIF_REGISTER_ST | (GIF_REGISTER_RGBAQ << 4) | (GIF_REGISTER_XYZF2 << 8))
+#define LIB_DRAW_PRIMITIVE_TAG (GIF_TAG_NREG(3) | GIF_TAG_PRE | GIF_TAG_EOP)
+
+#define LIB_DRAW_TEXTURE_PACKET_SIZE 48
+
+#define LIB_DRAW_BATCH_VERTEX_COUNT 40
+#define LIB_DRAW_BATCH_PRIMITIVE_COUNT 32
+#define LIB_DRAW_BATCH_STRIDE 0xC00
+
+#define LIB_DRAW_COMMAND_HEADER_WORDS 16
+#define LIB_DRAW_BUFFER_TEXTURE_COUNT 8
+
+/** Values of LibRenderDataRecord::storage_kind. */
+enum
+{
+    RENDER_DATA_INLINE = 0,
+    RENDER_DATA_SHARED = 1,
+    RENDER_DATA_OFFSET = 4,
+    RENDER_DATA_RESOLVED = 5
+};
+
+/**
+ * @brief Return the record at a resource's second cursor and move that cursor to the next one.
+ * @param resource Resource to read.
+ * @return The record, or null at the end.
+ */
+extern "C" void* func_004D5A90(LibResourceBuffer* resource);
+
+/**
+ * @brief Point a resource's second cursor at its first record, 0x70 bytes into its storage.
+ * @param resource Resource to rewind.
+ */
+extern "C" void func_004D5BB0(LibResourceBuffer* resource);
+
+/**
+ * @brief Point a resource's record cursor at its first part record.
+ * @param resource Resource to rewind.
+ */
+extern "C" void func_004D5C10(LibResourceBuffer* resource);
+
+/**
+ * @brief Return the record at a resource's cursor and move the cursor to the next one.
+ * @param resource Resource to read.
+ * @return The record, or null at the end.
+ */
+extern "C" void* func_004D5AC0(LibResourceBuffer* resource);
+
+/**
+ * @brief Return a resource's own payload, after the chunk header.
+ * @param resource Resource to read.
+ * @return Payload pointer, or null without storage.
+ */
+extern "C" u8* func_004D5B50(LibResourceBuffer* resource);
+
+/** ALPHA_1 value for each blend mode. */
+extern "C" const u64 D_004ED320[];
+extern "C" {
+    /**
+     * @brief Start a primitive of some vertices, flushing the buffer first when they wouldn't fit in 40.
+     * @param buffer Draw buffer.
+     * @param count Vertices in the primitive.
+     */
+    void lib_draw_buffer_begin_primitive(LibDrawBuffer* buffer, s32 count);
+
+    /**
+     * @brief Add an image's texture to the draw buffer's next texture slot.
+     * @param buffer Draw buffer.
+     * @param resource Resource whose chunk list holds the image.
+     * @return The slot, or -1 when the resource has no image chunk or every slot is taken.
+     */
+    s32 lib_draw_buffer_add_texture(LibDrawBuffer* buffer, const LibImageResource* resource);
+
+    /**
+     * @brief Start a new packet in the draw buffer's current command buffer, then stop the DMA queue it goes out on.
+     * @param buffer Draw buffer.
+     * @param unk3C Stored in the setup packet at 0x3C.
+     * @param unk3D Stored in the setup packet at 0x3D.
+     */
+    void lib_draw_buffer_begin(LibDrawBuffer* buffer, u8 unk3C, u8 unk3D);
+
+    /**
+     * @brief Copy out any pending vertices, then write the draw state the next primitives use.
+     *
+     * Sets the texture, blend, primitive tags and the settings' other parameters, and marks the state for the next batch.
+     * @param buffer Draw buffer.
+     * @param settings Settings to apply.
+     */
+    void lib_draw_buffer_apply_settings(LibDrawBuffer* buffer, LibDrawSettings* settings);
+
+    /**
+     * @brief Close the scratchpad batch and copy it into the command buffer.
+     *
+     * Writes each block's DMA tag and VIF codes, pads the streams to whole quadwords, then waits for the previous copy
+     * and starts this one. A batch that wouldn't fit in the command buffer is dropped and its vertices stay pending.
+     * @param buffer Draw buffer.
+     */
+    void lib_draw_buffer_flush_batch(LibDrawBuffer* buffer);
+
+    /**
+     * @brief Copy out any pending vertices, then lay out the next scratchpad batch and switch to the other half.
+     * @param buffer Draw buffer.
+     */
+    void lib_draw_buffer_start_batch(LibDrawBuffer* buffer);
+}
+
+#endif
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+/**
+ * @brief Find one of the field runtime's display chunks.
+ * @param runtime Field runtime.
+ * @param index Chunk index.
+ * @return Chunk, or null when the list is shorter.
+ */
+struct LibResourceChunkHeader* func_004650B0(FieldRuntime* runtime, s32 index);
+#ifdef __cplusplus
+}
+#endif
+
+#ifdef __cplusplus
 
 /** Partially known payload header with an offset to its data. */
 struct LibResourcePayloadHeader
@@ -121,39 +282,6 @@ public:
     u8 unk1f;
 };
 
-/**
- * @brief Return the record at a resource's second cursor and move that cursor to the next one.
- * @param resource Resource to read.
- * @return The record, or null at the end.
- */
-extern "C" void* func_004D5A90(LibResourceBuffer* resource);
-
-/**
- * @brief Point a resource's second cursor at its first record, 0x70 bytes into its storage.
- * @param resource Resource to rewind.
- */
-extern "C" void func_004D5BB0(LibResourceBuffer* resource);
-
-/**
- * @brief Point a resource's record cursor at its first part record.
- * @param resource Resource to rewind.
- */
-extern "C" void func_004D5C10(LibResourceBuffer* resource);
-
-/**
- * @brief Return the record at a resource's cursor and move the cursor to the next one.
- * @param resource Resource to read.
- * @return The record, or null at the end.
- */
-extern "C" void* func_004D5AC0(LibResourceBuffer* resource);
-
-/**
- * @brief Return a resource's own payload, after the chunk header.
- * @param resource Resource to read.
- * @return Payload pointer, or null without storage.
- */
-extern "C" u8* func_004D5B50(LibResourceBuffer* resource);
-
 /** Header shared by the linked image and sequence chunks. */
 struct LibResourceChunkHeader
 {
@@ -161,17 +289,6 @@ struct LibResourceChunkHeader
     u32 payload_size;
     u32 previous_offset;
     u32 next_offset;
-};
-
-#define LIB_IMAGE_CHUNK_MAGIC 0x00534946
-
-/** Values of LibRenderDataRecord::storage_kind. */
-enum
-{
-    RENDER_DATA_INLINE = 0,
-    RENDER_DATA_SHARED = 1,
-    RENDER_DATA_OFFSET = 4,
-    RENDER_DATA_RESOLVED = 5
 };
 
 /** Resource record prefix whose data word can hold an offset or resolved pointer. */
@@ -304,22 +421,6 @@ struct LibDrawSetupPacket
     u8 unk57[9];
 };
 
-#define LIB_DRAW_QWORD_SIZE 16
-#define LIB_DRAW_INFO_VU_QWORDS 7
-#define LIB_DRAW_STATE_VU_QWORDS 14
-#define LIB_DRAW_BATCH_HAS_STATE 0x1
-#define LIB_DRAW_BATCH_FLAG_04 0x4
-#define LIB_DRAW_BATCH_FLAG_08 0x8
-#define LIB_DRAW_ALPHA_SUBTRACT 0x42
-#define LIB_DRAW_REGISTER_WRITES 4
-#define LIB_DRAW_AD_REGISTERS 0xEEEEEEEE
-
-/** GIF register list and tag for each primitive's vertices: ST, RGBAQ and XYZF2. */
-#define LIB_DRAW_VERTEX_REGISTERS (GIF_REGISTER_ST | (GIF_REGISTER_RGBAQ << 4) | (GIF_REGISTER_XYZF2 << 8))
-#define LIB_DRAW_PRIMITIVE_TAG (GIF_TAG_NREG(3) | GIF_TAG_PRE | GIF_TAG_EOP)
-
-#define LIB_DRAW_TEXTURE_PACKET_SIZE 48
-
 /** Per-texture record in a draw buffer's packet, staged in the scratchpad and copied out by DMA. */
 struct LibDrawTexturePacket
 {
@@ -334,13 +435,6 @@ struct LibDrawTexturePacket
     const LibImageHeader* texture;
     u8 unk2c[4];
 };
-
-/** ALPHA_1 value for each blend mode. */
-extern "C" const u64 D_004ED320[];
-
-#define LIB_DRAW_BATCH_VERTEX_COUNT 40
-#define LIB_DRAW_BATCH_PRIMITIVE_COUNT 32
-#define LIB_DRAW_BATCH_STRIDE 0xC00
 
 /** Start of each scratchpad block: the DMA tag that copies it out, then the VIF codes that unpack it. */
 struct LibDrawBlockHeader
@@ -482,9 +576,6 @@ struct LibDrawSettings
     u8 unk1C;
 };
 
-#define LIB_DRAW_COMMAND_HEADER_WORDS 16
-#define LIB_DRAW_BUFFER_TEXTURE_COUNT 8
-
 class LibDrawBuffer : public LibResourceBuffer
 {
 public:
@@ -546,61 +637,121 @@ public:
     u8 unkcf;
 };
 
-#endif
-
-#ifdef __cplusplus
-extern "C"
+/** Resource header prefix containing section offsets, counts, and total size. */
+struct LibResourceHeader
 {
+    u8 unk00[0x10];
+    s32 offsets[4];
+    s32 unk20;
+    s32 unk24;
+    s32 unk28;
+    s32 unk2c;
+    s32 unk30;
+    s32 unk34;
+    s32 unk38;
+    s32 unk3c;
+    s32 size;
+};
+
+/** One 0x50-byte resource slot in the runtime table. */
+struct LibManagedResourceSlot
+{
+    void* allocation;
+    LibResourceHeader* data;
+    u8* sections[4];
+    s32 unk18;
+    s32 unk1c;
+    s32 unk20;
+    s32 unk24;
+    s32 unk28;
+    s32 unk2c;
+    s32 unk30;
+    s32 loaded;
+    s32 unit_count;
+    s32 loaded_units;
+    s32 start;
+    s32 end;
+    s32 unk48;
+    u16 identifier;
+    u8 flag;
+    u8 active;
+};
+/**
+ * The display runtime reached through g_field_runtime: sixteen resource slots, the display list and the numbers that
+ * formatted messages print. Resident vtable at 0x174F50.
+ */
+class FieldRuntime : public LibListObject
+{
+public:
     /**
-     * @brief Start a primitive of some vertices, flushing the buffer first when they wouldn't fit in 40.
-     * @param buffer Draw buffer.
-     * @param count Vertices in the primitive.
+     * @brief Initialize the runtime for a screen size.
+     * @param width Screen width.
+     * @param height Screen height.
+     * @param reserved_width Width of an area kept out of the resource space, or zero.
+     * @param reserved_height Height of that area, or zero.
+     * @param scale Scale factor.
      */
-    void lib_draw_buffer_begin_primitive(LibDrawBuffer* buffer, s32 count);
+    FieldRuntime(float width, float height, u16 reserved_width, u16 reserved_height, float scale);
+
+    /** @brief Release the runtime's retained objects and storage. */
+    virtual ~FieldRuntime();
 
     /**
-     * @brief Add an image's texture to the draw buffer's next texture slot.
-     * @param buffer Draw buffer.
-     * @param resource Resource whose chunk list holds the image.
-     * @return The slot, or -1 when the resource has no image chunk or every slot is taken.
+     * @brief Return the list kind the runtime is queued under.
+     * @return Three.
      */
-    s32 lib_draw_buffer_add_texture(LibDrawBuffer* buffer, const LibImageResource* resource);
+    virtual s32 get_default_list_kind();
 
-    /**
-     * @brief Start a new packet in the draw buffer's current command buffer, then stop the DMA queue it goes out on.
-     * @param buffer Draw buffer.
-     * @param unk3C Stored in the setup packet at 0x3C.
-     * @param unk3D Stored in the setup packet at 0x3D.
-     */
-    void lib_draw_buffer_begin(LibDrawBuffer* buffer, u8 unk3C, u8 unk3D);
+    /** @brief Hand the runtime to the release queues once, so it's deleted after the frame. */
+    virtual void destroy();
 
-    /**
-     * @brief Copy out any pending vertices, then write the draw state the next primitives use.
-     *
-     * Sets the texture, blend, primitive tags and the settings' other parameters, and marks the state for the next batch.
-     * @param buffer Draw buffer.
-     * @param settings Settings to apply.
-     */
-    void lib_draw_buffer_apply_settings(LibDrawBuffer* buffer, LibDrawSettings* settings);
+    /** @brief Update the runtime once per frame. */
+    virtual void update();
 
-    /**
-     * @brief Close the scratchpad batch and copy it into the command buffer.
-     *
-     * Writes each block's DMA tag and VIF codes, pads the streams to whole quadwords, then waits for the previous copy
-     * and starts this one. A batch that wouldn't fit in the command buffer is dropped and its vertices stay pending.
-     * @param buffer Draw buffer.
-     */
-    void lib_draw_buffer_flush_batch(LibDrawBuffer* buffer);
+    LibManagedResourceSlot resource_slots[16];
+    struct TextBank
+    {
+        s32 resource_slot;
+        u32 base_key;
+    } text_banks[2];
+    float unk524;
+    float unk528;
+    s32 unk52c;
+    s32 unk530;
+    float screen_scale_x;
+    float screen_scale_y;
+    float screen_offset_x;
+    float screen_offset_y;
 
-    /**
-     * @brief Copy out any pending vertices, then lay out the next scratchpad batch and switch to the other half.
-     * @param buffer Draw buffer.
-     */
-    void lib_draw_buffer_start_batch(LibDrawBuffer* buffer);
-
-    // lib_draw_buffer_end isn't declared here: its definition takes an s32 mode, but the image code in boot and the
-    // field calls it through a u8 prototype, so each side declares its own.
-}
+    s32 unk544;
+    u32 unk548;
+    s32 resource_area_end;
+    s32 unk550;
+    struct ButtonMap
+    {
+        u16 buttons[8];
+    }* button_map;
+    void* display_chunks;
+    void* display_first;
+    void* display_last;
+    s32 display_count;
+    s32 message_arguments[10];
+    u8 unk590[0x58];
+    struct FieldCharacterNames* character_names;
+    float rate;
+    struct Input
+    {
+        u16 unk00;
+        u16 unk02;
+        u16 unk04;
+    } inputs[2];
+    u16 unk5fc;
+    u8 unk5fe;
+    u8 unk5ff;
+    u8 unk600;
+    u8 release_queued;
+    u8 unk602[2];
+};
 #endif
 
 #endif

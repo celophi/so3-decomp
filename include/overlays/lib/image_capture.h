@@ -3,8 +3,44 @@
 
 #include "types.h"
 #include "sdk/main/libgraph_0012EAC8.h"
-#include "overlays/lib/text_004CD3A0.h"
 #include "main/dma_queue.h"
+#include "main/thread.h"
+#include "overlays/lib/clip_region.h"
+#include "overlays/lib/semaphore.h"
+
+#ifdef __cplusplus
+class LibClass173580;
+class LibImageCapture;
+#else
+typedef struct LibClass173580 LibClass173580;
+typedef struct LibImageCapture LibImageCapture;
+#endif
+
+extern LibClass173580 D_005081D0;
+
+extern "C" {
+    /**
+     * @brief Queue a copy of a VRAM rectangle into memory, in the next of the capture's two store packets.
+     * @param capture Capture object.
+     * @param destination Memory the pixels are copied to.
+     * @param base_pointer Source buffer address in 64-word blocks.
+     * @param buffer_width Source buffer width in 64-pixel units.
+     * @param pixel_format Source pixel format.
+     * @param x Left edge of the rectangle.
+     * @param y Top edge of the rectangle.
+     * @param width Rectangle width.
+     * @param height Rectangle height.
+     */
+    void lib_image_capture_store(LibImageCapture* capture, void* destination, s16 base_pointer, s16 buffer_width,
+                                 s16 pixel_format, s16 x, s16 y, s16 width, s16 height);
+
+    /**
+     * @brief Packet-queue handler for a capture that render handed over: let queued packets start, then queue the
+     *        capture's DMA.
+     * @param capture Capture object.
+     */
+    void func_004332F0(LibImageCapture* capture);
+}
 
 /**
  * Partial 0x210-byte object that copies a rectangle of VRAM back to main memory, with vtable D_1735A0 in main data.
@@ -58,43 +94,32 @@ public:
     u8 unk208[8];
 };
 
-/** Lib's VRAM store thread (vtable D_173580 in main data); one is shared by every capture. Partial. */
-struct LibImageStoreThread
+/**
+ * Lib's VRAM store thread, with vtable D_173580 in main data; one is shared by every capture. A capture's DMA
+ * callbacks hand it the packet and wake it, and it reads the rectangle back through VIF1.
+ */
+class LibClass173580 : public ResidentThread
 {
-    u8 unk00[0x10];
+public:
+    /** @brief Create the semaphore the DMA callbacks signal, then create and start the thread. */
+    LibClass173580()
+    {
+        semaphore.create(0, 1);
+        wake_failed = 0;
+        resident_thread_create(this, 0x28, 0x4000);
+        start();
+    }
+
+    virtual ~LibClass173580();
+
+    /** @brief Thread body: store each packet a capture hands over, then finish the capture. */
+    virtual void run();
+
     GsStoreImage* packet;
     void* destination;
     LibImageCapture* capture;
-    s32 semaphore;
-    u8 unk20[4];
+    LibSemaphore semaphore;
     u8 wake_failed;
 };
-
-extern LibImageStoreThread D_005081D0;
-
-extern "C"
-{
-    /**
-     * @brief Queue a copy of a VRAM rectangle into memory, in the next of the capture's two store packets.
-     * @param capture Capture object.
-     * @param destination Memory the pixels are copied to.
-     * @param base_pointer Source buffer address in 64-word blocks.
-     * @param buffer_width Source buffer width in 64-pixel units.
-     * @param pixel_format Source pixel format.
-     * @param x Left edge of the rectangle.
-     * @param y Top edge of the rectangle.
-     * @param width Rectangle width.
-     * @param height Rectangle height.
-     */
-    void lib_image_capture_store(LibImageCapture* capture, void* destination, s16 base_pointer, s16 buffer_width,
-                                 s16 pixel_format, s16 x, s16 y, s16 width, s16 height);
-
-    /**
-     * @brief Packet-queue handler for a capture that render handed over: let queued packets start, then queue the
-     *        capture's DMA.
-     * @param capture Capture object.
-     */
-    void func_004332F0(LibImageCapture* capture);
-}
 
 #endif

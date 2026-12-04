@@ -277,7 +277,23 @@ void func_002FED50(void* object);
 #ifdef __cplusplus
 #include "main/dma_queue.h"
 #include "overlays/1067-00/text_001DD3C0.h"
-#include "overlays/lib/text_004CD3A0.h"
+#include "overlays/lib/animation_channels.h"
+#include "overlays/lib/battle_setup.h"
+#include "overlays/lib/code_widgets.h"
+#include "overlays/lib/disc_effects.h"
+#include "overlays/lib/emission_vu0.h"
+#include "overlays/lib/field_runtime.h"
+#include "overlays/lib/game_state.h"
+#include "overlays/lib/heap_probe.h"
+#include "overlays/lib/indicators.h"
+#include "overlays/lib/lib.h"
+#include "overlays/lib/light_glare.h"
+#include "overlays/lib/marker.h"
+#include "overlays/lib/multiline_text.h"
+#include "overlays/lib/moving_widget.h"
+#include "overlays/lib/model_entries.h"
+#include "overlays/lib/object_registry.h"
+#include "overlays/lib/tracks.h"
 
 /** Camera transform with queued DMA and field context callbacks. */
 class FieldClass15BBB0 : public LibTransformOwner, public DmaSubmission, public FieldClass1DD400

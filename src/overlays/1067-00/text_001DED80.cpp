@@ -2,7 +2,9 @@
 #include "main/resident_data.h"
 #include "sdk/main/libkernl_00121940.h"
 #include "sdk/main/libc_guess_00137290.h"
-#include "overlays/lib/text_00429B00.h"
+#include "overlays/lib/disc_effects.h"
+#include "overlays/lib/heap_probe.h"
+#include "overlays/lib/tracks.h"
 #include "overlays/1067-00/text_001DED80.h"
 #include "overlays/1067-00/text_0022DC70.h"
 #include "overlays/1067-00/text_00202240.h"
@@ -10,7 +12,6 @@
 #include "overlays/1067-00/text_002DBC50.h"
 #include "overlays/1067-00/text_0021FB80.h"
 #include "overlays/1067-00/text_0026EE10.h"
-#include "overlays/lib/text_004ABA60.h"
 
 
 bool FieldClass154C10::func_00204420()

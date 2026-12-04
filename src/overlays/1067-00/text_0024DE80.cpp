@@ -1,8 +1,10 @@
 #include "include_asm.h"
 #include "overlays/1067-00/text_0024DE80.h"
 #include "overlays/1067-00/text_001DD3C0.h"
-#include "overlays/lib/text_0045AD10.h"
-#include "overlays/lib/text_004BD360.h"
+#include "overlays/lib/render_channels.h"
+#include "overlays/lib/disc_effects.h"
+#include "overlays/lib/field_runtime.h"
+#include "overlays/lib/panel.h"
 #include "main/resident_data.h"
 #include "overlays/1067-00/text_0021FB80.h"
 

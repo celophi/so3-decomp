@@ -2,12 +2,80 @@
 #define SO3_OVERLAYS_LIB_WIDGET_AGGREGATE_H
 
 #include "types.h"
-#include "overlays/lib/text_004BD360.h"
-#include "overlays/lib/text_0044ABE0.h"
-#include "overlays/lib/text_0045AD10.h"
-#include "overlays/lib/text_00419A70.h"
+#include "main/item_category.h"
+#include "overlays/lib/indicators.h"
+#include "overlays/lib/marker.h"
+#include "overlays/lib/text_widget.h"
+#include "overlays/lib/moving_widget.h"
 
+#ifdef __cplusplus
 class LibClass1721F0;
+class LibClass1723F0;
+#else
+typedef struct LibClass1721F0 LibClass1721F0;
+typedef struct LibClass1723F0 LibClass1723F0;
+#endif
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+/**
+ * @brief Return the floating-point value 0.
+ * @param object Receiver or first argument; unused.
+ * @return 0.0f.
+ */
+float func_00412C30(void* object);
+
+void func_00412C10(void* object);
+
+void func_00412C20(void* object);
+#ifdef __cplusplus
+}
+#endif
+
+extern "C" {
+/**
+ * @brief Read the result of a running selection.
+ * @param aggregate Widget aggregate.
+ * @return Positive when an entry was chosen, negative when the selection was cancelled, otherwise zero.
+ */
+s32 func_00413460(LibClass1723F0* aggregate);
+
+/**
+ * @brief Test whether the aggregate takes input this frame.
+ * @param aggregate Widget aggregate.
+ * @return Nonzero when it does.
+ */
+u8 func_004135D0(LibClass1723F0* aggregate);
+
+/**
+ * @brief Update the aggregate's indicators.
+ * @param aggregate Widget aggregate.
+ */
+void func_00413750(LibClass1723F0* aggregate);
+
+/**
+ * @brief Start a selection.
+ * @param aggregate Widget aggregate.
+ * @param first First entry index shown.
+ * @param selected Selected row.
+ * @param count Number of entries.
+ */
+void func_004138E0(LibClass1723F0* aggregate, s32 first, s32 selected, s32 count);
+
+/**
+ * @brief Set the aggregate's entry count, grid shape and cell size, and take the widgets' current places as origins.
+ * @param aggregate Widget aggregate.
+ * @param count Number of entries.
+ * @param per_page Cells per row.
+ * @param visible Rows shown at once.
+ * @param x Cell width.
+ * @param y Cell height.
+ * @param z Scroll timing.
+ */
+void func_00413C00(LibClass1723F0* aggregate, s32 count, s32 per_page, s32 visible, float x, float y, float z);
+}
 
 /** One row of a LibClass1721F0 list; each menu supplies its own row class. */
 class LibAggregateRow
@@ -143,49 +211,6 @@ public:
      */
     virtual bool func_00413020();
 };
-
-extern "C" {
-/**
- * @brief Read the result of a running selection.
- * @param aggregate Widget aggregate.
- * @return Positive when an entry was chosen, negative when the selection was cancelled, otherwise zero.
- */
-s32 func_00413460(LibClass1723F0* aggregate);
-
-/**
- * @brief Test whether the aggregate takes input this frame.
- * @param aggregate Widget aggregate.
- * @return Nonzero when it does.
- */
-u8 func_004135D0(LibClass1723F0* aggregate);
-
-/**
- * @brief Update the aggregate's indicators.
- * @param aggregate Widget aggregate.
- */
-void func_00413750(LibClass1723F0* aggregate);
-
-/**
- * @brief Start a selection.
- * @param aggregate Widget aggregate.
- * @param first First entry index shown.
- * @param selected Selected row.
- * @param count Number of entries.
- */
-void func_004138E0(LibClass1723F0* aggregate, s32 first, s32 selected, s32 count);
-
-/**
- * @brief Set the aggregate's entry count, grid shape and cell size, and take the widgets' current places as origins.
- * @param aggregate Widget aggregate.
- * @param count Number of entries.
- * @param per_page Cells per row.
- * @param visible Rows shown at once.
- * @param x Cell width.
- * @param y Cell height.
- * @param z Scroll timing.
- */
-void func_00413C00(LibClass1723F0* aggregate, s32 count, s32 per_page, s32 visible, float x, float y, float z);
-}
 
 /** Widget container with a selection aggregate, with vtable D_172320 in main data. */
 class LibClass172320 : public LibContainer, public LibClass1723F0

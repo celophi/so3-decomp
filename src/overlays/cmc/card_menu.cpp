@@ -5,7 +5,12 @@
 #include "overlays/1067-00/field_duration.h"
 #include "overlays/1067-00/field_runtime.h"
 #include "overlays/1067-00/text_0020E4B0.h"
-#include "overlays/lib/text_004DD440.h"
+#include "overlays/lib/battle_setup.h"
+#include "overlays/lib/color_fade.h"
+#include "overlays/lib/disc_effects.h"
+#include "overlays/lib/field_runtime.h"
+#include "overlays/lib/string_label.h"
+#include "overlays/lib/widget_aggregate.h"
 #include "overlays/1067-00/text_002F9C90.h"
 #include "overlays/lib/model.h"
 

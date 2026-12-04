@@ -6,13 +6,17 @@
 #include "sdk/main/libc_guess_00137290.h"
 #include "sdk/main/libc_guess_0013A4C0.h"
 #include "sdk/main/libc_guess_0013CD50.h"
-#include "overlays/lib/text_00429B00.h"
+#include "overlays/lib/render_channels.h"
+#include "overlays/lib/disc_effects.h"
+#include "overlays/lib/field_runtime.h"
+#include "overlays/lib/heap_probe.h"
+#include "overlays/lib/panel.h"
+#include "overlays/lib/text_widget.h"
 #include "main/resident_data.h"
 #include "overlays/1067-00/text_001ED7E0.h"
 #include "overlays/1067-00/text_0020E4B0.h"
 #include "overlays/1067-00/text_001DED80_callbacks.h"
 #include "overlays/1067-00/text_002CEAF0.h"
-#include "overlays/lib/text_004CD3A0.h"
 #include "overlays/1067-00/text_0022DC70.h"
 #include "overlays/1067-00/text_0021FB80.h"
 #include "overlays/1067-00/text_001FF260.h"
@@ -27,7 +31,6 @@
 #include "overlays/1067-00/text_002CABC0.h"
 #include "vu0.h"
 #include "overlays/1067-00/text_002607B0.h"
-#include "overlays/lib/text_004DD440.h"
 
 extern "C" void func_4D9F40(FieldWordAt210*, const FieldWordAt210*);
 

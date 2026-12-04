@@ -7,7 +7,9 @@
 #include "overlays/1067-00/text_00212560.h"
 #include "overlays/1067-00/text_0021DB80.h"
 #include "overlays/1067-00/text_002764D0.h"
-#include "overlays/lib/text_004CD3A0.h"
+#include "overlays/lib/transform.h"
+#include "overlays/lib/ui_object.h"
+#include "overlays/lib/image_animation.h"
 #include "overlays/1067-00/text_0027D380.h"
 
 extern "C" s32 resident_random_range(s32 lower, s32 upper);

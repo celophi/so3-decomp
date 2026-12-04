@@ -1,11 +1,11 @@
 #include "include_asm.h"
 #include "main/resident_data.h"
-#include "overlays/lib/text_0045AD10.h"
+#include "overlays/lib/indicators.h"
+#include "overlays/lib/string_label.h"
+#include "overlays/lib/text_widget.h"
+#include "overlays/lib/moving_widget.h"
 #include "overlays/1067-00/text_002D5260.h"
 #include "overlays/1067-00/text_001E6C50.h"
-#include "overlays/lib/text_004CD3A0.h"
-#include "overlays/lib/text_00419A70.h"
-#include "overlays/lib/text_0044ABE0.h"
 
 
 /**

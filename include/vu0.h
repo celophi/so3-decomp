@@ -71,6 +71,46 @@ static inline void vu0_multiply_xyzw(void* out, const void* left, const void* ri
 }
 
 /**
+ * @brief Multiply two vectors component by component, with the right factor as the first asm operand.
+ * @param out 16-byte aligned destination.
+ * @param left 16-byte aligned vector.
+ * @param right 16-byte aligned vector.
+ * @see vu0_multiply_xyzw; func_004A59D0 in Lib.
+ */
+static inline void vu0_multiply_xyzw_right_first(void* out, const void* left, const void* right)
+{
+    // TODO: Same as vu0_multiply_xyzw, but the operand order changes which registers the addresses get; check
+    // whether the original had two helpers.
+    asm __volatile__(
+        "lqc2      $vf12, 0(%1)\n"
+        "lqc2      $vf13, 0(%0)\n"
+        "vmul.xyzw $vf12, $vf12, $vf13\n"
+        "sqc2      $vf12, 0(%2)\n"
+        :
+        : "r"(right), "r"(left), "r"(out)
+        : "memory");
+}
+
+/**
+ * @brief Multiply two vectors component by component in vf1 and vf2.
+ * @param out 16-byte aligned destination.
+ * @param left 16-byte aligned vector.
+ * @param right 16-byte aligned vector.
+ * @see vu0_multiply_xyzw; func_004A59D0 in Lib.
+ */
+static inline void vu0_multiply_xyzw_vf1(void* out, const void* left, const void* right)
+{
+    asm __volatile__(
+        "lqc2      $vf1, 0(%0)\n"
+        "lqc2      $vf2, 0(%1)\n"
+        "vmul.xyzw $vf1, $vf1, $vf2\n"
+        "sqc2      $vf1, 0(%2)\n"
+        :
+        : "r"(left), "r"(right), "r"(out)
+        : "memory");
+}
+
+/**
  * @brief Load a 4x4 matrix into vf1-vf4.
  *
  * Callers then run Lib's func_004336E0 once per vector.
@@ -218,6 +258,32 @@ static inline void vu0_apply_matrix(const void* matrix, const void* vector, void
         "sqc2      $vf5, 0x0(%2)\n"
         :
         : "r"(matrix), "r"(vector), "r"(out)
+        : "memory");
+}
+
+/**
+ * @brief vu0_apply_matrix with the vector's address taken first, which the colouring of some callers needs.
+ * @param matrix 16-byte aligned matrix.
+ * @param vector 16-byte aligned vector.
+ * @param out 16-byte aligned destination.
+ * @see sceVu0ApplyMatrix in Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); LibObject1751A0::update
+ *      in Lib.
+ */
+static inline void vu0_apply_matrix_vector_first(const void* matrix, const void* vector, void* out)
+{
+    asm __volatile__(
+        "lqc2      $vf5, 0x0(%0)\n"
+        "lqc2      $vf1, 0x0(%1)\n"
+        "lqc2      $vf2, 0x10(%1)\n"
+        "lqc2      $vf3, 0x20(%1)\n"
+        "lqc2      $vf4, 0x30(%1)\n"
+        "vmulax.xyzw $ACC, $vf1, $vf5x\n"
+        "vmadday.xyzw $ACC, $vf2, $vf5y\n"
+        "vmaddaz.xyzw $ACC, $vf3, $vf5z\n"
+        "vmaddw.xyzw $vf5, $vf4, $vf5w\n"
+        "sqc2      $vf5, 0x0(%2)\n"
+        :
+        : "r"(vector), "r"(matrix), "r"(out)
         : "memory");
 }
 
@@ -428,6 +494,25 @@ static inline void vu0_start_microprogram_b60_vf5(const void* sphere)
 }
 
 /**
+ * @brief Load a vector into vf5 and start the microprogram at 0x188.
+ *
+ * Lib runs it on each mesh part's centre after vu0_start_microprogram_1f0_vf5_vf8
+ * and sorts the parts by the z it leaves in vf6, so I think it's the point
+ * transform for program 0's matrix.
+ * TODO: Work out what else program 0x188 leaves in vf6.
+ * @param vector 16-byte aligned vector.
+ * @see Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf, 5.4.6).
+ * @see func_004A4710 in Lib.
+ */
+static inline void vu0_start_microprogram_188_vf5(const void* vector)
+{
+    asm __volatile__("lqc2 $vf5, 0x0(%0)\n"
+                     "nop\n"
+                     "nop\n"
+                     "vcallms 0x188" : : "r"(vector) : "memory");
+}
+
+/**
  * @brief Read vi2, waiting for the running microprogram first.
  * @return The register's value.
  * @see vu0_start_microprogram_b60_vf5.
@@ -584,6 +669,165 @@ static inline void vu0_store_decoded_quaternion(void* out)
 }
 
 /**
+ * @brief Start decoding two rotations stored as three signed halfwords each.
+ *
+ * vu0_decode_short_quaternion for two keys at once: the first goes to vf1 and the second to vf2, and the square
+ * root for the first w is started.
+ * @param first Three signed halfwords: x, y and z.
+ * @param second Three signed halfwords: x, y and z.
+ * @see vu0_decode_short_quaternion; LibPooledQuaternionTrack's sample in Lib (0x4ADC60).
+ */
+static inline void vu0_decode_short_quaternion_pair(const void* first, const void* second)
+{
+    asm __volatile__(
+        "lh        $8, 0(%0)\n"
+        "ori       $15, $0, 0xffff\n"
+        "lh        $9, 2(%0)\n"
+        "dsll      $15, $15, 16\n"
+        "lh        $10, 4(%0)\n"
+        "ori       $15, $15, 0xffff\n"
+        "lh        $11, 0(%1)\n"
+        "dsll32    $9, $9, 0\n"
+        "lh        $12, 2(%1)\n"
+        "pcpyld    $10, $10, $0\n"
+        "lh        $13, 4(%1)\n"
+        "dsll32    $12, $12, 0\n"
+        "pcpyld    $13, $13, $0\n"
+        "and       $8, $8, $15\n"
+        "and       $11, $11, $15\n"
+        "or        $8, $8, $9\n"
+        "or        $11, $11, $12\n"
+        "daddu     $10, $8, $0\n"
+        "daddu     $13, $11, $0\n"
+        "qmtc2.ni  $10, $vf1\n"
+        "qmtc2.ni  $13, $vf2\n"
+        "vitof15.xyz $vf1, $vf1\n"
+        "vitof15.xyz $vf2, $vf2\n"
+        "vmul.xyz  $vf3, $vf1, $vf1\n"
+        "vmul.xyz  $vf4, $vf2, $vf2\n"
+        "vaddw.xyz $vf31, $vf0, $vf0w\n"
+        "vaddaw.x  $ACC, $vf0, $vf0w\n"
+        "vmsuba.x  $ACC, $vf31, $vf3\n"
+        "vmsubay.x $ACC, $vf31, $vf3y\n"
+        "vmsubz.x  $vf5, $vf31, $vf3z\n"
+        "vaddaw.x  $ACC, $vf0, $vf0w\n"
+        "vmsuba.x  $ACC, $vf31, $vf4\n"
+        "vmsubay.x $ACC, $vf31, $vf4y\n"
+        "vsqrt     $Q, $vf5x\n"
+        "vmsubz.x  $vf6, $vf31, $vf4z\n"
+        :
+        : "r"(first), "r"(second)
+        : "$8", "$9", "$10", "$11", "$12", "$13", "$15");
+}
+
+/**
+ * @brief Finish vu0_decode_short_quaternion_pair and store both rotations.
+ * @param first 16-byte aligned destination of the first rotation.
+ * @param second 16-byte aligned destination of the second rotation.
+ * @see vu0_decode_short_quaternion_pair.
+ */
+static inline void vu0_store_decoded_quaternion_pair(void* first, void* second)
+{
+    asm __volatile__(
+        "vwaitq\n"
+        "vmulq.w   $vf1, $vf0, $Q\n"
+        "vnop\n"
+        "vsqrt     $Q, $vf6x\n"
+        "sqc2      $vf1, 0(%0)\n"
+        "vwaitq\n"
+        "vmulq.w   $vf2, $vf0, $Q\n"
+        "sqc2      $vf2, 0(%1)\n"
+        :
+        : "r"(first), "r"(second)
+        : "memory");
+}
+
+/**
+ * @brief vu0_store_decoded_quaternion_pair with one more vnop before the second square root, as the
+ *        extrapolating branches have it.
+ * @param first 16-byte aligned destination of the first rotation.
+ * @param second 16-byte aligned destination of the second rotation.
+ * @see vu0_decode_short_quaternion_pair.
+ */
+static inline void vu0_store_decoded_quaternion_pair_padded(void* first, void* second)
+{
+    asm __volatile__(
+        "vwaitq\n"
+        "vmulq.w   $vf1, $vf0, $Q\n"
+        "vnop\n"
+        "vnop\n"
+        "vsqrt     $Q, $vf6x\n"
+        "sqc2      $vf1, 0(%0)\n"
+        "vwaitq\n"
+        "vmulq.w   $vf2, $vf0, $Q\n"
+        "sqc2      $vf2, 0(%1)\n"
+        :
+        : "r"(first), "r"(second)
+        : "memory");
+}
+
+/**
+ * @brief Finish vu0_decode_short_quaternion_pair and store the first rotation minus the second.
+ * @param out 16-byte aligned destination.
+ * @see vu0_decode_short_quaternion_pair.
+ */
+static inline void vu0_store_decoded_quaternion_difference(void* out)
+{
+    asm __volatile__(
+        "vwaitq\n"
+        "vmulq.w   $vf1, $vf0, $Q\n"
+        "vnop\n"
+        "vsqrt     $Q, $vf6x\n"
+        "vwaitq\n"
+        "vmulq.w   $vf2, $vf0, $Q\n"
+        "vsub.xyzw $vf1, $vf1, $vf2\n"
+        "sqc2      $vf1, 0(%0)\n"
+        :
+        : "r"(out)
+        : "memory");
+}
+
+/**
+ * @brief Finish the first rotation of vu0_decode_short_quaternion_pair, store it and start the second square root.
+ * @param out 16-byte aligned destination of the first rotation.
+ * @see vu0_decode_short_quaternion_pair; LibPooledQuaternionTrack's sample_once in Lib (0x4AD860).
+ */
+static inline void vu0_store_decoded_quaternion_first(void* out)
+{
+    asm __volatile__(
+        "vwaitq\n"
+        "vmulq.w   $vf1, $vf0, $Q\n"
+        "vnop\n"
+        "vnop\n"
+        "vsqrt     $Q, $vf6x\n"
+        "sqc2      $vf1, 0(%0)\n"
+        :
+        : "r"(out)
+        : "memory");
+}
+
+/**
+ * @brief Finish the second rotation of vu0_decode_short_quaternion_pair, leaving it in vf2.
+ * @see vu0_store_decoded_quaternion_first.
+ */
+static inline void vu0_finish_decoded_quaternion_second()
+{
+    asm __volatile__(
+        "vwaitq\n"
+        "vmulq.w   $vf2, $vf0, $Q\n");
+}
+
+/**
+ * @brief Store the second rotation vu0_finish_decoded_quaternion_second left in vf2.
+ * @param out 16-byte aligned destination.
+ * @see vu0_finish_decoded_quaternion_second.
+ */
+static inline void vu0_store_decoded_quaternion_second(void* out)
+{
+    asm __volatile__("sqc2 $vf2, 0(%0)" : : "r"(out) : "memory");
+}
+
+/**
  * @brief Seed VU0's random number register R from a word.
  * @param seed Seed word, moved into vf31 first.
  * @see VRINIT and VRGET in the EE Core Instruction Set Manual (VU0 macro mode); lib's VIF0 channel constructor
@@ -597,6 +841,22 @@ static inline void vu0_random_seed(u32 seed)
         "vrget.x   $vf31, $R\n"
         :
         : "r"(seed));
+}
+
+/**
+ * @brief Step VU0's random number register R and read it as a float.
+ * @return Random value from 1 up to 2.
+ * @see VRNEXT in the EE Core Instruction Set Manual (VU0 macro mode); Lib's particle scripts (func_00445950,
+ *      func_0049ED80) jitter their vectors with it.
+ */
+static inline float vu0_random_next()
+{
+    float value;
+    asm __volatile__(
+        "vrnext.x  $vf31, $R\n"
+        "qmfc2.i   %0, $vf31\n"
+        : "=r"(value));
+    return value;
 }
 
 /**

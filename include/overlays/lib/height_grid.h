@@ -1,7 +1,7 @@
 #ifndef SO3_OVERLAYS_LIB_HEIGHT_GRID_H
 #define SO3_OVERLAYS_LIB_HEIGHT_GRID_H
 
-#include "overlays/lib/text_004CD3A0.h"
+#include "overlays/lib/transform.h"
 
 #define LIB_HEIGHT_GRID_HOLE 0x7FFF
 
@@ -24,6 +24,14 @@ struct LibHeightGrid
 class LibClass175530 : public LibTransform
 {
 public:
+    /** @brief Start as a type-5 transform without a grid. */
+    LibClass175530()
+    {
+        type_id = 5;
+        grid = 0;
+        grid_is_borrowed = 0;
+    }
+
     /** @brief Free the grid unless it is borrowed, then destroy the transform. */
     virtual ~LibClass175530();
 

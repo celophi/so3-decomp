@@ -5,7 +5,21 @@
 
 #ifdef __cplusplus
 #include "overlays/1067-00/text_001ED7E0.h"
-#include "overlays/lib/text_004BD360.h"
+#include "overlays/lib/animation_channels.h"
+#include "overlays/lib/battle_setup.h"
+#include "overlays/lib/disc_effects.h"
+#include "overlays/lib/emission_vu0.h"
+#include "overlays/lib/field_runtime.h"
+#include "overlays/lib/game_state.h"
+#include "overlays/lib/heap_probe.h"
+#include "overlays/lib/panel.h"
+#include "overlays/lib/item_allocation.h"
+#include "overlays/lib/lib.h"
+#include "overlays/lib/light_glare.h"
+#include "overlays/lib/text_widget.h"
+#include "overlays/lib/object_registry.h"
+#include "overlays/lib/save_data.h"
+#include "overlays/lib/tracks.h"
 
 /** 0x94-byte field list with its secondary list base at offset 0x14. */
 class FieldClass1522C0 : public FieldListObject, public FieldClass1502A0

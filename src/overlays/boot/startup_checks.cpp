@@ -8,11 +8,11 @@
 #include "sdk/main/libc_0013CA60.h"
 #include "vu0.h"
 #include "ee.h"
-#include "overlays/lib/text_0045AD10.h"
-#include "overlays/lib/text_00429B00.h"
-#include "overlays/lib/text_004DD440.h"
+#include "overlays/lib/field_runtime.h"
+#include "overlays/lib/panel.h"
+#include "overlays/lib/text_widget.h"
+#include "overlays/lib/save_data.h"
 #include "overlays/lib/vector_inlines.h"
-#include "overlays/lib/text_004ABA60.h"
 
 /** @brief Destroy the object. */
 BootStartupChecks::~BootStartupChecks()

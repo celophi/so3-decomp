@@ -2,7 +2,22 @@
 #define SO3_OVERLAYS_CSHOP_CSHOP_H
 
 #include "types.h"
-#include "overlays/lib/text_0044ABE0.h"
+#include "overlays/lib/animation.h"
+#include "overlays/lib/code_widgets.h"
+#include "overlays/lib/color_fade.h"
+#include "overlays/lib/disc_effects.h"
+#include "overlays/lib/field_runtime.h"
+#include "overlays/lib/game_state.h"
+#include "overlays/lib/heap_probe.h"
+#include "overlays/lib/image_model.h"
+#include "overlays/lib/indicators.h"
+#include "overlays/lib/item_allocation.h"
+#include "overlays/lib/light_glare.h"
+#include "overlays/lib/marker.h"
+#include "overlays/lib/multiline_text.h"
+#include "overlays/lib/moving_widget.h"
+#include "overlays/lib/model_entries.h"
+#include "overlays/lib/save_data.h"
 #include "overlays/1067-00/text_002CD390.h"
 #include "overlays/1067-00/text_0023B1D0.h"
 

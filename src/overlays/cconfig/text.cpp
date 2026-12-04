@@ -10,16 +10,16 @@
 #include "overlays/1067-00/field_runtime.h"
 #include "overlays/1067-00/text_002CEAF0.h"
 
-#include "overlays/lib/text_004BD360.h"
-#include "overlays/lib/text_0045AD10.h"
-#include "overlays/lib/text_004CD3A0.h"
-#include "overlays/lib/text_00419A70.h"
-#include "overlays/lib/text_0044ABE0.h"
+#include "overlays/lib/field_runtime.h"
+#include "overlays/lib/indicators.h"
+#include "overlays/lib/string_label.h"
+#include "overlays/lib/text_widget.h"
+#include "overlays/lib/moving_widget.h"
+#include "overlays/lib/system_settings.h"
 #include "overlays/lib/list_indicator_inlines.h"
 #include "overlays/lib/scalar_indicator_inlines.h"
 #include "overlays/lib/resource_widget_inlines.h"
 #include "overlays/lib/movement_widget_inlines.h"
-#include "overlays/lib/text_004DD440.h"
 
 /** Partial configuration callback receiver with its resource slot at offset 0x34. */
 struct ConfigControlReceiver : public FieldClass153E30

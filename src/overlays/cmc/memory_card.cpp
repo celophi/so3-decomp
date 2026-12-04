@@ -27,8 +27,6 @@ extern u8 func_002F1E60(FieldClass15B9C0* object);
 
 extern u8 func_002F1B20(FieldClass15B9C0* object);
 
-extern void func_00432710(LibMemoryCard* card, u32 flags);
-
 extern void func_002EEE00(FieldClass15B9C0* object, CmcRowRecord* entry);
 
 extern u8 func_002EEE90(FieldClass15B9C0* object, s16 index);
@@ -142,8 +140,8 @@ void CardTask::func_00359970(s32 skip)
         func_002EEE00(unk18, entry);
     }
 
-    func_00431730(card);
-    func_004317B0(card, 3);
+    card->func_00431730();
+    card->func_004317B0(3);
     unk36++;
 
     if (unk36 == unk18->unk105a)
@@ -173,7 +171,7 @@ void CardTask::func_00359970(s32 skip)
         return;
     }
 
-    if (lib_memory_card_start_transfer(card, selected, func_002EF000(unk18)) == 0)
+    if (card->start_transfer(selected, func_002EF000(unk18)) == 0)
     {
         unk20 = 0;
         unk1e = 4;
@@ -237,7 +235,7 @@ s32 CardTask::func_00359C50()
             return -1;
         }
 
-        result = lib_memory_card_start_transfer(card, selected, func_002EF000(unk18));
+        result = card->start_transfer(selected, func_002EF000(unk18));
 
         if (result == 0)
         {
@@ -248,7 +246,7 @@ s32 CardTask::func_00359C50()
 
         break;
     case 1:
-        if (lib_memory_card_get_result(card, selected, &unk30) != 0)
+        if (card->get_result(selected, &unk30) != 0)
         {
             unk20++;
             result = 1;
@@ -295,12 +293,12 @@ s32 CardTask::func_00359DA0()
         {
             if (unk48 != 0)
             {
-                func_00432710(card, 0x202);
+                card->func_00432710(0x202);
                 unk18->unk1244 = 1;
             }
             else
             {
-                func_00432710(card, 2);
+                card->func_00432710(2);
                 unk18->unk1244 = 0;
             }
 
@@ -313,7 +311,7 @@ s32 CardTask::func_00359DA0()
         }
 
         card->unk28 = 0;
-        result = func_004324D0(card, selected, func_002EF000(unk18));
+        result = card->func_004324D0(selected, func_002EF000(unk18));
 
         if (result == 0)
         {
@@ -322,7 +320,7 @@ s32 CardTask::func_00359DA0()
 
         break;
     case 1:
-        result = lib_memory_card_get_result(card, selected, &unk30);
+        result = card->get_result(selected, &unk30);
 
         if (result != 0 && result == 1)
         {
@@ -332,18 +330,18 @@ s32 CardTask::func_00359DA0()
                 {
                     unk20++;
                     result = 0;
-                    func_00432710(card, 2);
+                    card->func_00432710(2);
                 }
                 else
                 {
                     unk20 += 4;
-                    func_00432710(card, 0x202);
+                    card->func_00432710(0x202);
                 }
             }
             else
             {
                 unk20 += 4;
-                func_00432710(card, 0x202);
+                card->func_00432710(0x202);
             }
         }
 
@@ -356,7 +354,7 @@ s32 CardTask::func_00359DA0()
                 return -1;
             }
 
-            result = func_004324D0(card, selected, func_002EF000(unk18));
+            result = card->func_004324D0(selected, func_002EF000(unk18));
 
             if (result == 0)
             {
@@ -368,12 +366,12 @@ s32 CardTask::func_00359DA0()
     case 3:
         if (unk48 != 0)
         {
-            result = lib_memory_card_get_result(card, selected, &unk30);
+            result = card->get_result(selected, &unk30);
 
             if (result != 0 && result == 1)
             {
                 unk20++;
-                func_00432710(card, 0x202);
+                card->func_00432710(0x202);
             }
         }
 
@@ -475,7 +473,7 @@ void CardTask::update()
     case 2:
         func_002F23E0(unk18, g_cmc_product_code, g_cmc_save_directory_wildcard);
 
-        if (lib_memory_card_probe_file(card, selected, unk18->unk100b, 0, 0x32, unk18->unkF7C) != -1)
+        if (card->probe_file(selected, unk18->unk100b, 0, 0x32, unk18->unkF7C) != -1)
         {
             func_002F2890(unk18);
             unk1e = 3;
@@ -484,7 +482,7 @@ void CardTask::update()
         break;
     case 3:
     {
-        s32 status = lib_memory_card_get_result(card, selected, &result);
+        s32 status = card->get_result(selected, &result);
 
         if (status == 0 || status != 1)
         {
@@ -499,8 +497,8 @@ void CardTask::update()
             unk50 = 0;
             unk69 = 0;
             func_002F2890(unk18);
-            func_00431730(card);
-            func_004317B0(card, 3);
+            card->func_00431730();
+            card->func_004317B0(3);
         }
 
         if (result == 0)
@@ -524,7 +522,7 @@ void CardTask::update()
                 stop(0);
                 unk1e = 0;
             }
-            else if (lib_memory_card_start_transfer(card, selected, func_002EF000(unk18)) == 0)
+            else if (card->start_transfer(selected, func_002EF000(unk18)) == 0)
             {
                 unk20 = 0;
                 unk1e = 4;
@@ -556,7 +554,7 @@ void CardTask::update()
     }
     case 4:
     {
-        s32 status = lib_memory_card_get_result(card, selected, &result);
+        s32 status = card->get_result(selected, &result);
 
         if (status == 0 || status != 1)
         {
@@ -642,7 +640,7 @@ void CardTask::update()
         {
             func_002F23E0(unk18, g_cmc_product_code, g_cmc_trophy_directory_suffix);
 
-            if (lib_memory_card_probe_file(card, selected, unk18->unk100b, 0, 1, unk18->unkF7C) != -1)
+            if (card->probe_file(selected, unk18->unk100b, 0, 1, unk18->unkF7C) != -1)
             {
                 unk1e = 7;
             }
@@ -656,7 +654,7 @@ void CardTask::update()
     case 7:
         if (unk42[selected] != 0x81)
         {
-            s32 status = lib_memory_card_get_result(card, selected, &result);
+            s32 status = card->get_result(selected, &result);
 
             if (status == 0 || status != 1)
             {
@@ -754,7 +752,7 @@ void CardTask::update()
     case 0xA:
         func_002F23E0(unk18, g_cmc_product_code, g_cmc_trophy_directory_suffix);
 
-        if (lib_memory_card_probe_file(card, selected, unk18->unk100b, 0, 1, unk18->unkF7C) != -1)
+        if (card->probe_file(selected, unk18->unk100b, 0, 1, unk18->unkF7C) != -1)
         {
             unk1e = 0xB;
         }
@@ -762,7 +760,7 @@ void CardTask::update()
         break;
     case 0xB:
     {
-        s32 status = lib_memory_card_get_result(card, selected, &result);
+        s32 status = card->get_result(selected, &result);
 
         if (status == 0)
         {
@@ -796,7 +794,7 @@ void CardTask::update()
                     break;
                 }
 
-                if (lib_memory_card_start_transfer(card, selected, func_002EF000(unk18)) == 0)
+                if (card->start_transfer(selected, func_002EF000(unk18)) == 0)
                 {
                     unk1e = 0xC;
                 }
@@ -831,7 +829,7 @@ void CardTask::update()
     }
     case 0xC:
     {
-        s32 status = lib_memory_card_get_result(card, selected, &unk30);
+        s32 status = card->get_result(selected, &unk30);
 
         if (status == 0)
         {
@@ -985,7 +983,7 @@ s32 CardTask::func_0035AE70()
     switch (unk20)
     {
     case 0:
-        if (func_004325A0(card, selected) == -1)
+        if (card->func_004325A0(selected) == -1)
         {
             result = -1;
         }
@@ -996,7 +994,7 @@ s32 CardTask::func_0035AE70()
 
         break;
     case 1:
-        result = lib_memory_card_get_result(card, selected, &failed);
+        result = card->get_result(selected, &failed);
 
         if (result == 0)
         {
@@ -1089,9 +1087,9 @@ u8 CardTask::func_0035AFF0()
         return 0;
     }
 
-    lib_memory_card_init(card, g_update_list);
-    lib_memory_card_open_slot(card, 0, 0, 0);
-    lib_memory_card_open_slot(card, 1, 1, 0);
+    card->init(g_update_list);
+    card->open_slot(0, 0, 0);
+    card->open_slot(1, 1, 0);
     unk18 = new (0) FieldClass15B9C0;
 
     if (unk18 == 0)

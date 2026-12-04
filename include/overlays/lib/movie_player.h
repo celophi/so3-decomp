@@ -2,17 +2,33 @@
 #define SO3_OVERLAYS_LIB_MOVIE_PLAYER_H
 
 #include "types.h"
-#include "overlays/lib/text_003E68C0.h"
-#include "overlays/lib/text_004CD3A0.h"
 #include "main/dma_queue.h"
 #include "main/sound.h"
 #include "main/thread.h"
+#include "overlays/lib/clip_region.h"
 #include "overlays/lib/semaphore.h"
+
+#ifdef __cplusplus
+class LibMoviePlayer;
+class LibMovieThread;
+#else
+typedef struct LibMoviePlayer LibMoviePlayer;
+typedef struct LibMovieThread LibMovieThread;
+#endif
 
 #define LIB_MOVIE_THREAD_PRIORITY 44
 #define LIB_MOVIE_THREAD_STACK_SIZE 0x4000
 
 #define LIB_MOVIE_FRAME_COUNT 2
+
+#define LIB_MOVIE_STREAM_BUFFER_SIZE 0x90000
+#define LIB_MOVIE_STREAM_DATA_SIZE 0xA0000
+#define LIB_MOVIE_STREAM_KIND_1 1
+
+#define LIB_MOVIE_TIMESTAMP_CAPACITY 800
+
+#define LIB_MOVIE_RING_SECTORS 400
+#define LIB_MOVIE_SECTOR_SIZE 0x800
 
 /** Values of LibMovieState::frame_states. */
 enum
@@ -21,6 +37,39 @@ enum
     LIB_MOVIE_FRAME_SHOWN = 1,
     LIB_MOVIE_FRAME_READY = 2
 };
+
+/** The movie player being played, set by its constructor. */
+extern LibMoviePlayer* g_movie_player;
+
+extern "C" {
+    /**
+     * @brief Start playing a movie: select its resource and start streaming it, unless a movie is already playing.
+     * @param player Movie player.
+     * @param movie Resource to play.
+     * @param loop Nonzero to let the archive restart the stream.
+     * @return 1 once started, 0 while a movie plays or the resource queue is busy.
+     */
+    s32 lib_movie_play(LibMoviePlayer* player, s32 movie, s32 loop);
+
+    /**
+     * @brief Stop the movie and its stream.
+     * @param player Movie player.
+     */
+    void lib_movie_stop(LibMoviePlayer* player);
+}
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+/**
+ * @brief Perform no work.
+ * @param object Receiver or first argument; unused.
+ */
+void func_0041A530(void* object);
+#ifdef __cplusplus
+}
+#endif
 
 /**
  * Partial movie decoder state reached through the player, with two 64-byte-aligned frame buffers it decodes into in
@@ -79,7 +128,7 @@ struct LibMovieState
     s32 current_frame;
     float unk80C4;
     float unk80C8;
-    s32 unk80CC;
+    float unk80CC;
     s32 unk80D0;
     s32 unk80D4;
     u8 widescreen;
@@ -90,15 +139,6 @@ struct LibMovieState
     u8 unk80E0[0x20];
 };
 
-#define LIB_MOVIE_STREAM_BUFFER_SIZE 0x90000
-#define LIB_MOVIE_STREAM_DATA_SIZE 0xA0000
-#define LIB_MOVIE_STREAM_KIND_1 1
-
-class LibMoviePlayer;
-class LibMovieThread;
-
-#define LIB_MOVIE_TIMESTAMP_CAPACITY 800
-
 /** Timestamps of a stretch of stream data in the decoder's ring buffer. */
 struct LibMovieTimeStamp
 {
@@ -107,9 +147,6 @@ struct LibMovieTimeStamp
     s32 position;
     s32 length;
 };
-
-#define LIB_MOVIE_RING_SECTORS 400
-#define LIB_MOVIE_SECTOR_SIZE 0x800
 
 /** Byte ring the archive streams the movie file into, ahead of demultiplexing. */
 struct LibMovieStreamBuffer
@@ -210,6 +247,15 @@ public:
      */
     virtual s32 add_timestamp(s64 pts, s64 dts, u8* data, s32 length);
 
+    /**
+     * @brief Read how many pictures the decoder has produced since it was reset.
+     * @return Picture count.
+     */
+    s32 get_picture_count()
+    {
+        return picture_count;
+    }
+
     u8 unkCE4F0[0x10];
     u8 mpeg[0x48];
     u8* mpeg_work;
@@ -223,7 +269,7 @@ public:
     s32 unk15E64C;
     s32 unk15E650;
     u8 unk15E654;
-    s32 unk15E658;
+    s32 picture_count;
     s32 width;
     s32 height;
     LibMovieThread* thread;
@@ -396,26 +442,5 @@ public:
     s32 unk15E7A4;
     u8 unk15E7A8[0x18];
 };
-
-/** The movie player being played, set by its constructor. */
-extern LibMoviePlayer* g_movie_player;
-
-extern "C"
-{
-    /**
-     * @brief Start playing a movie: select its resource and start streaming it, unless a movie is already playing.
-     * @param player Movie player.
-     * @param movie Resource to play.
-     * @param loop Nonzero to let the archive restart the stream.
-     * @return 1 once started, 0 while a movie plays or the resource queue is busy.
-     */
-    s32 lib_movie_play(LibMoviePlayer* player, s32 movie, s32 loop);
-
-    /**
-     * @brief Stop the movie and its stream.
-     * @param player Movie player.
-     */
-    void lib_movie_stop(LibMoviePlayer* player);
-}
 
 #endif

@@ -1,13 +1,12 @@
 #include "include_asm.h"
 #include "main/resident_data.h"
 #include "sdk/main/libc_guess_00137290.h"
-#include "overlays/lib/text_004CD3A0.h"
+#include "overlays/lib/render_channels.h"
+#include "overlays/lib/disc_effects.h"
 #include "overlays/1067-00/text_002F9C90.h"
 #include "overlays/1067-00/field_runtime.h"
-#include "overlays/lib/text_004095C0.h"
 #include "overlays/lib/item_allocation.h"
 #include "overlays/1067-00/text_002607B0.h"
-#include "overlays/lib/text_004DD440.h"
 #include "main/dma_queue.h"
 
 

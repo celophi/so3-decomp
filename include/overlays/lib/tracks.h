@@ -2,10 +2,65 @@
 #define SO3_OVERLAYS_LIB_TRACKS_H
 
 #include "types.h"
-#include "overlays/lib/vector.h"
 #include "clamp.h"
-#include "overlays/lib/text_004BD360.h"
+#include "overlays/lib/animation.h"
 #include "overlays/lib/grid_bitset.h"
+
+#ifdef __cplusplus
+struct FieldFloatSpan1C;
+class LibPooledFloatCurveTrack;
+class LibPooledFloatQuaternionTrack;
+class LibPooledFloatTrack;
+class LibPooledQuaternionCurveTrack;
+class LibPooledQuaternionTrack;
+class LibPooledSlerpQuaternionTrack;
+class LibQuaternionTrackBase;
+#else
+typedef struct FieldFloatSpan1C FieldFloatSpan1C;
+typedef struct LibPooledFloatCurveTrack LibPooledFloatCurveTrack;
+typedef struct LibPooledFloatQuaternionTrack LibPooledFloatQuaternionTrack;
+typedef struct LibPooledFloatTrack LibPooledFloatTrack;
+typedef struct LibPooledQuaternionCurveTrack LibPooledQuaternionCurveTrack;
+typedef struct LibPooledQuaternionTrack LibPooledQuaternionTrack;
+typedef struct LibPooledSlerpQuaternionTrack LibPooledSlerpQuaternionTrack;
+typedef struct LibQuaternionTrackBase LibQuaternionTrackBase;
+#endif
+
+/** Basis weights of the last vector segment evaluated, kept where VU0 can load them. */
+extern float g_vector_segment_weights[4];
+
+/**
+ * @brief Interpolate between two rotations along the curve their control rotations shape.
+ * @param output Receives the rotation.
+ * @param from Rotation at the start of the segment.
+ * @param to Rotation at the end of the segment.
+ * @param from_control Control rotation of the start key.
+ * @param to_control Control rotation of the end key.
+ * @param t Position in the segment, zero to one.
+ */
+extern "C" void func_004CCE10(FieldVec4B* output, const FieldVec4B* from, const FieldVec4B* to, const FieldVec4B* from_control, const FieldVec4B* to_control,
+                              float t);
+
+/**
+ * @brief LibQuaternionTrackBase's find_key_value (slot 0x7C): find the keyframe with a key and decode its rotation.
+ * @param out Receives the rotation, or zero when the key is absent.
+ * @param track Track to search.
+ * @param key Key to find.
+ */
+void quaternion_track_find_key_value(FieldVec4A* out, LibQuaternionTrackBase* track, float key);
+#ifdef __cplusplus
+extern "C" {
+
+/**
+ * @brief Evaluate four interpolation coefficients over their cached key range.
+ * @param span Coefficients and segment bounds.
+ * @param key Sort value.
+ * @return Interpolated value.
+ */
+float func_4B16C0(FieldFloatSpan1C* span, float key);
+}
+
+#endif
 
 /** Fixed pool of tracks with a bitmap of used slots; its data comes before the vptr. */
 template <class T> class LibTrackPool
@@ -88,13 +143,6 @@ template <class T> class LibTrackPool
         /** @brief Release the pool's tracks and storage. */
         virtual ~LibTrackPool();
 };
-
-class LibPooledSlerpQuaternionTrack;
-class LibPooledFloatTrack;
-class LibPooledFloatCurveTrack;
-class LibPooledFloatQuaternionTrack;
-class LibPooledQuaternionTrack;
-class LibPooledQuaternionCurveTrack;
 
 /** 32-byte keyframe of LibSlerpQuaternionTrackBase: a key and a rotation quaternion at offset 0x10. */
 struct LibSlerpQuaternionTrackKey
@@ -254,6 +302,57 @@ public:
     virtual void on_set_single_key(const FieldVec4A* value, float key);
 };
 
+/** Two-sample quaternion history that slerps, with vtable D_1781C0 in main data; its data comes before the vptr. */
+class LibSlerpQuaternionHistory
+{
+public:
+    FieldVec4B unk00;
+    s16 sample_count;
+    s16 next_index;
+    u32 unk14;
+    u32 unk18;
+
+    /** @brief Forget the stored samples. */
+    void reset();
+
+    /**
+     * @brief Find the two stored samples and how far a key lies between them.
+     * @param key Key to place.
+     * @param lower Receives the index of the older sample.
+     * @param upper Receives the index of the newer sample.
+     * @return Blend factor from the older sample to the newer one; zero until both samples are stored.
+     */
+    float find_blend(float key, s32* lower, s32* upper) const;
+
+    /** @brief Slot 8; empty in every copy, so its purpose is unknown. */
+    virtual void func_slot08();
+
+    /**
+     * @brief Slerp the two stored quaternions at a key.
+     * @param key Evaluation key.
+     * @return Interpolated quaternion.
+     */
+    virtual FieldVec4B sample(float key);
+
+    /**
+     * @brief Store a value and key in the two-entry history and count it, up to two.
+     * @param key Key to store.
+     * @param value Value to store.
+     */
+    virtual void push_sample(float key, const FieldVec4A* value);
+
+    /**
+     * @brief Slerp the two stored quaternions at a key and report the blend.
+     * @param key Evaluation key.
+     * @param blend Receives the blend factor when not null.
+     * @return Interpolated quaternion.
+     */
+    virtual FieldVec4B sample_with_blend(float key, float* blend);
+
+    FieldVec4B values[2];
+    float keys[2];
+};
+
 /** 0xC0-byte pooled LibSlerpQuaternionKeyTrack with vtable D_177EE0 in main data, allocated from g_slerp_quaternion_track_pool. */
 class LibPooledSlerpQuaternionTrack : public LibSlerpQuaternionKeyTrack
 {
@@ -272,10 +371,10 @@ public:
 
     virtual void return_to_pool();
 
-    u8 unk50[0x50];
-    u8 unkA0[0x10];
-    u32 unkB0;
-    u32 unkB4;
+    LibSlerpQuaternionHistory sample_history;
+    FieldVec4B cycle_offset;
+    s32 offset_cycle;
+    float last_blend;
     float value_rate;
     u8 unkBC[4];
 };
@@ -536,57 +635,6 @@ public:
     float keys[2];
 };
 
-/** Two-sample quaternion history that slerps, with vtable D_1781C0 in main data; its data comes before the vptr. */
-class LibSlerpQuaternionHistory
-{
-public:
-    FieldVec4B unk00;
-    s16 sample_count;
-    s16 next_index;
-    u32 unk14;
-    u32 unk18;
-
-    /** @brief Forget the stored samples. */
-    void reset();
-
-    /**
-     * @brief Find the two stored samples and how far a key lies between them.
-     * @param key Key to place.
-     * @param lower Receives the index of the older sample.
-     * @param upper Receives the index of the newer sample.
-     * @return Blend factor from the older sample to the newer one; zero until both samples are stored.
-     */
-    float find_blend(float key, s32* lower, s32* upper) const;
-
-    /** @brief Slot 8; empty in every copy, so its purpose is unknown. */
-    virtual void func_slot08();
-
-    /**
-     * @brief Slerp the two stored quaternions at a key.
-     * @param key Evaluation key.
-     * @return Interpolated quaternion.
-     */
-    virtual FieldVec4B sample(float key);
-
-    /**
-     * @brief Store a value and key in the two-entry history and count it, up to two.
-     * @param value Value to store.
-     * @param key Key to store.
-     */
-    virtual void push_sample(const FieldVec4A* value, float key);
-
-    /**
-     * @brief Slerp the two stored quaternions at a key and report the blend.
-     * @param key Evaluation key.
-     * @param blend Receives the blend factor when not null.
-     * @return Interpolated quaternion.
-     */
-    virtual FieldVec4B sample_with_blend(float key, float* blend);
-
-    FieldVec4B values[2];
-    float keys[2];
-};
-
 /** Float track that samples its keys and caches the value and its rate, with vtable D_1780A0 in main data. */
 class LibFloatTrack : public LibFloatKeyTrack
 {
@@ -729,9 +777,6 @@ public:
     virtual void set_endpoints(float from_key, float to_key, const FieldVec4A* from_value, const FieldVec4A* from_tangent, const FieldVec4A* to_value,
                                const FieldVec4A* to_tangent);
 };
-
-/** Basis weights of the last vector segment evaluated, kept where VU0 can load them. */
-extern float g_vector_segment_weights[4];
 
 /** 16-byte vector keyframe: a value whose w is the key. */
 struct LibVectorTrackKey
@@ -1081,18 +1126,6 @@ class LibQuaternionCurveTrackBase : public LibClass173180
         LibQuaternionCurveTrackKey single_key;
         LibTrackState state;
 };
-
-/**
- * @brief Interpolate between two rotations along the curve their control rotations shape.
- * @param output Receives the rotation.
- * @param from Rotation at the start of the segment.
- * @param to Rotation at the end of the segment.
- * @param from_control Control rotation of the start key.
- * @param to_control Control rotation of the end key.
- * @param t Position in the segment, zero to one.
- */
-extern "C" void func_004CCE10(FieldVec4B* output, const FieldVec4B* from, const FieldVec4B* to, const FieldVec4B* from_control, const FieldVec4B* to_control,
-                              float t);
 
 /** 0x90-byte rotation curve track allocated from g_quaternion_curve_track_pool, with vtable D_174440 in main data. */
 class LibPooledQuaternionCurveTrack : public LibQuaternionCurveTrackBase
@@ -1933,12 +1966,12 @@ public:
 
     float last_fraction;
     float value_rate;
-    u32 unk58;
+    s32 offset_cycle;
     LibFloatQuaternionTrackKey* lower_key;
     LibFloatQuaternionTrackKey* upper_key;
-    u8 unk64[0x1C];
+    u8 unk64[0xC];
+    FieldVec4B cycle_offset;
 };
-
 
 /** 8-byte packed keyframe of LibQuaternionTrackBase: three halfword values and a halfword key. */
 struct LibQuaternionTrackKey
@@ -1964,6 +1997,15 @@ struct LibQuaternionTrackKey
     float get_key() const
     {
         return key;
+    }
+
+    /**
+     * @brief Store the key, truncated to a halfword.
+     * @param value Key.
+     */
+    void set_key(float value)
+    {
+        key = value;
     }
 
     s16 packed_rotation[3];
@@ -2157,7 +2199,8 @@ public:
      */
     virtual s32 insert_rotation(s32 index, float key, const FieldVec4A* value);
 
-    u8 unk24[8];
+    LibQuaternionTrackKey* lower_key;
+    LibQuaternionTrackKey* upper_key;
 };
 
 /**
@@ -2172,13 +2215,5 @@ void quaternion_track_pool_free(LibTrackPool<LibPooledQuaternionTrack>* pool, Li
  * @param pool Pool to clear.
  */
 void quaternion_track_pool_release(LibTrackPool<LibPooledQuaternionTrack>* pool);
-
-/**
- * @brief LibQuaternionTrackBase's find_key_value (slot 0x7C): find the keyframe with a key and decode its rotation.
- * @param out Receives the rotation, or zero when the key is absent.
- * @param track Track to search.
- * @param key Key to find.
- */
-void quaternion_track_find_key_value(FieldVec4A* out, LibQuaternionTrackBase* track, float key);
 
 #endif

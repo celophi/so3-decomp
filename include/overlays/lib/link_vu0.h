@@ -1,6 +1,8 @@
 #ifndef SO3_OVERLAYS_LIB_LINK_VU0_H
 #define SO3_OVERLAYS_LIB_LINK_VU0_H
 
+#include "overlays/lib/vector.h"
+
 /**
  * @brief Load vf2.
  * @param vector Aligned source.

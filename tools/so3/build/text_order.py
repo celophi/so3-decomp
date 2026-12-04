@@ -20,7 +20,10 @@ references before the linker discards their sections.
 
 Some kept copies are outside every image we have (1070-00 was linked against
 an older resident program). Those are listed by name as external copies and
-always discarded, without inventing an address.
+always discarded, without inventing an address. The same list takes a
+function the original linker removed because nothing referenced it: the
+compiler still emitted it, so it has to be in the source when compiling it
+changes the functions after it, but the game has no copy anywhere.
 """
 
 from dataclasses import dataclass, field
@@ -33,6 +36,7 @@ from tools.so3.build.subsegments import segment_start, subsegment_parts
 ADDRESS_NAME = re.compile(r'func_([0-9A-F]{8})')
 SYMBOL_LINE = re.compile(r'^(\S+) = (0x[0-9A-Fa-f]+);', re.M)
 SHN_LORESERVE = 0xFF00
+SHN_ABS = 0xFFF1
 STB_MULTIDEF = 13  # MWCC's binding for thunks and inline-function copies
 DISCARDED = b'.discarded'
 # Metrowerks' per-function bookkeeping: a small .mwcats record and an exception
@@ -148,7 +152,8 @@ def order_text_sections(data, addresses, thunks=None, keep=None, reorder=True, e
     thunks maps compiler thunk names to the original address of their kept copy;
     keep is the unit's (start, end) VRAM range, outside which thunk copies are
     discarded. external names inline-function copies whose kept copy is
-    outside every available image; they are always discarded. With
+    outside every available image, and functions the original linker removed
+    as unreferenced; they are always discarded. With
     reorder=False only copy selection and resident vtable references are
     processed. If report (a CopyReport) is given, the copies that were moved
     or dropped are added to it.
@@ -187,14 +192,14 @@ def order_text_sections(data, addresses, thunks=None, keep=None, reorder=True, e
         symbol = symbol_strings[label:].split(b'\0', 1)[0].decode()
         function_names[index] = symbol
         match = ADDRESS_NAME.fullmatch(symbol)
+        if symbol in external:
+            copies.add(index)
+            dropped.add(index)
+            dropped_copies.append(DroppedCopy(symbol, None))
+            continue
         if symbol.startswith('@') or info >> 4 >= STB_MULTIDEF:
             # Thunks and out-of-line copies of inline functions are emitted in
             # every unit that needs them; keep the copy the original linker kept.
-            if symbol in external:
-                copies.add(index)
-                dropped.add(index)
-                dropped_copies.append(DroppedCopy(symbol, None))
-                continue
             address = thunks.get(symbol) if symbol.startswith('@') else (
                 int(match.group(1), 16) if match else addresses.get(symbol))
             if address is None:
@@ -341,7 +346,32 @@ def discard_sections(data, indices):
     for index in indices:
         struct.pack_into('<I', out, shoff + index * size, position)
     out = release_bookkeeping(bytes(out), indices)
-    return undefine_symbols(out, indices)
+    out = undefine_symbols(out, indices)
+    return absolute_locals(out, indices)
+
+
+def absolute_locals(data, indices):
+    """Move local symbols out of discarded sections.
+
+    MWLDPS2 fails on any symbol still defined in a section it doesn't place
+    ("referenced but has not been written"). Public ones become references in
+    undefine_symbols, but a dropped static function's own symbol is local, and
+    nothing else defines it. Making it absolute leaves nothing in the image.
+    """
+    if not indices:
+        return data
+    shoff = struct.unpack_from('<I', data, 32)[0]
+    size, count = struct.unpack_from('<HH', data, 46)
+    out = bytearray(data)
+    for i in range(count):
+        header = struct.unpack_from('<10I', data, shoff + i * size)
+        if header[1] != 2:
+            continue
+        for offset in range(header[4], header[4] + header[5], header[9]):
+            label, value, length, info, other, index = struct.unpack_from('<IIIBBH', data, offset)
+            if index in indices and not info >> 4 and info & 15 != 3:  # local, not the section symbol
+                struct.pack_into('<IIIBBH', out, offset, label, 0, 0, info, other, SHN_ABS)
+    return bytes(out)
 
 
 def release_bookkeeping(data, indices):

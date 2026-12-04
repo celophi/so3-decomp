@@ -1,7 +1,7 @@
 #ifndef SO3_OVERLAYS_LIB_RENDER_CHANNEL_H
 #define SO3_OVERLAYS_LIB_RENDER_CHANNEL_H
 
-#include "overlays/lib/text_003E68C0.h"
+#include "overlays/lib/transform.h"
 
 #ifdef __cplusplus
 class LibTransform;

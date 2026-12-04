@@ -58,40 +58,103 @@ segments:
       # Sony SDK 2.7 libmpeg and libipu, excluded from progress (config/manifests/sdk-functions.json).
       - [0x80, c, sdk/libmpeg_003E6900]
       - [0x7CA0, c, sdk/libipu_003EE520]
-      - [0x82D0, cpp, text_003E68C0]
-      - [0x12840, cpp, text_003F90C0]
-      - [0x22D40, cpp, text_004095C0]
-      - [0x331F0, cpp, text_00419A70]
-      - [0x43280, cpp, text_00429B00]
-      - [0x55480, cpp, text_0043BD00]
-      - [0x5B390, cpp, text_00441C10]
-      - [0x5B3C0, cpp, text_00441C40]
-      - [0x64360, cpp, text_0044ABE0]
-      - [0x74490, cpp, text_0045AD10]
-      - [0x845A0, cpp, text_0046AE20]
-      - [0x937C0, cpp, text_0047A040]
-      - [0x937F0, cpp, text_0047A070]
-      - [0x945A0, cpp, text_0047AE20]
-      - [0xA4A78, pad, text_0047AE20_end_align]
-      - [0xA4A80, cpp, text_0048B300]
-      - [0xB4FA0, cpp, text_0049B820]
-      - [0xC51E0, cpp, text_004ABA60]
-      - [0xD6AE0, cpp, text_004BD360]
+      - [0x82D0, cpp, clip_region]
+      - [0x8FE0, cpp, transitions]
+      - [0xDD70, cpp, battle_setup]
+      - [0x12840, cpp, character]
+      - [0x24720, cpp, game_state]
+      - [0x27B20, cpp, save_data]
+      - [0x2B590, cpp, list_view]
+      - [0x2C7A0, cpp, list_selection]
+      - [0x2D440, cpp, code_widgets]
+      - [0x2DC10, cpp, movie]
+      - [0x331F0, cpp, movie_player]
+      - [0x33CE0, cpp, indicators]
+      - [0x34500, cpp, glow]
+      - [0x389D0, cpp, blur]
+      - [0x3A4A0, cpp, marker]
+      - [0x3A9C0, cpp, light_glare]
+      - [0x3E250, cpp, link_system]
+      - [0x42D70, cpp, quaternion_track]
+      - [0x440A0, cpp, shadow_caster]
+      - [0x47120, cpp, ripple_grid]
+      - [0x482D0, cpp, sound_effects]
+      - [0x4AE00, cpp, occluder]
+      - [0x4AEA0, cpp, memory_card]
+      - [0x4C140, cpp, image_capture]
+      - [0x4CE00, cpp, heap_probe]
+      - [0x4D380, cpp, lights]
+      - [0x4E6B0, cpp, grid_emitter]
+      - [0x55480, cpp, colliders]
+      - [0x567C0, cpp, particle_grid]
+      - [0x5B3C0, cpp, grid_cells]
+      - [0x61550, cpp, color_model]
+      - [0x62310, cpp, quaternion_curve_track]
+      - [0x63B80, cpp, depth_of_field]
+      - [0x64770, cpp, label_widgets]
+      - [0x656E0, cpp, frame_capture]
+      - [0x66850, cpp, disc_effects]
+      - [0x6B2E0, cpp, model_entries]
+      - [0x704E0, cpp, system_settings]
+      - [0x74320, cpp, camera_copy]
+      - [0x74590, cpp, shape]
+      - [0x78DE0, cpp, multiline_text]
+      - [0x7B0E0, cpp, message_window]
+      - [0x7BA90, cpp, draw_widget]
+      - [0x7E5B0, cpp, field_runtime]
+      - [0x805C0, cpp, moving_widget]
+      - [0x80B40, cpp, selection_cursor]
+      - [0x80D80, cpp, string_label]
+      - [0x81AE0, cpp, sprite_model]
+      - [0x84FB0, cpp, scene]
+      - [0x92EE0, cpp, grid_settings]
+      - [0x97570, cpp, grid_types]
+      - [0x9B240, cpp, grid_update]
+      - [0xB4A50, cpp, particle_step]
+      - [0xBBA30, cpp, model]
+      - [0xC1F90, cpp, lod_controller]
+      - [0xC2550, cpp, entry_list]
+      - [0xC51E0, cpp, matrix_entry]
+      - [0xC5B30, cpp, tracks]
+      - [0xCD4E0, cpp, animation_channels]
+      - [0xD6AE0, cpp, animation]
+      - [0xDDFE0, cpp, panel]
+      - [0xDFE90, cpp, text_widget]
+      - [0xE1A00, cpp, shadow_model]
+      - [0xE2DE0, cpp, morph_entry]
+      - [0xE30F0, cpp, light]
+      - [0xE36E0, cpp, list_receiver]
+      - [0xE3810, cpp, matrix]
   - name: text_tail
     type: code
     start: 0xE6B20
     vram: 0x4CD3A0
     subsegments:
-      - [0xE6B20, cpp, text_004CD3A0]
-      - [0xF6BC0, cpp, text_004DD440]
+      - [0xE6B20, cpp, quaternion]
+      - [0xE9720, cpp, transform_owner]
+      - [0xE98E0, cpp, image_registry]
+      - [0xE9BE0, cpp, renderer]
+      - [0xEEFF0, cpp, model_base]
+      - [0xEFD40, cpp, update_list]
+      - [0xF0E40, cpp, render_channels]
+      - [0xF34E0, cpp, transform]
+      - [0xF4750, cpp, display_manager]
+      - [0xF4B90, cpp, camera_context]
+      - [0xFA730, cpp, camera_packet]
+      - [0xFABF0, cpp, camera]
+      - [0xFC660, cpp, color_fade]
+      - [0xFCB30, cpp, lib]
+      - [0xFDC80, cpp, vector_track]
+      - [0x1009D0, cpp, light_list]
+      - [0x102E50, cpp, equip_tooltip]
       # The data starts here. A jump table gets a .rodata entry once the function that uses it is compiled;
       # everything else stays as raw pieces.
-      # text_004DD440 ends with an 8-byte thunk at 0x4E9FE0; the game pads its object to 0x4EA000.
+      # equip_tooltip ends with an 8-byte thunk at 0x4E9FE0; the game pads its object to 0x4EA000.
       - [0x103770, pad, text_tail_pad]
       - [0x103780, databin, data]
       - start: 0x11B410
         type: .rodata
-        name: text_003F90C0
+        name: character
         linker_section: .rodata.00501C90
         rodata_anchors:
           - {function: func_00401780, offset: 0x0, size: 0x18}
@@ -99,15 +162,30 @@ segments:
       - [0x11B428, rodatabin, data_00501CA8]
       - start: 0x11B480
         type: .rodata
-        name: text_003F90C0
+        name: character
         linker_section: .rodata.00501D00
         rodata_anchors:
           - {function: func_004076D0, offset: 0x0, size: 0x2C}
         linker_section_order: .rodata
       - [0x11B4AC, rodatabin, data_00501D2C]
+      - start: 0x11EE20
+        type: .rodata
+        name: game_state
+        linker_section: .rodata.005056A0
+        rodata_anchors:
+          - {function: func_0040D930, offset: 0x0, size: 0x20}
+        linker_section_order: .rodata
+      - start: 0x11EE40
+        type: .rodata
+        name: game_state
+        linker_section: .rodata.005056C0
+        rodata_anchors:
+          - {function: func_0040DD20, offset: 0x0, size: 0x20}
+        linker_section_order: .rodata
+      - [0x11EE60, rodatabin, rodata_005056E0]
       - start: 0x11EE90
         type: .rodata
-        name: text_004095C0
+        name: save_data
         linker_section: .rodata.00505710
         rodata_anchors:
           - {function: func_00411250, offset: 0x0, size: 0x18}
@@ -115,23 +193,55 @@ segments:
       - [0x11EEA8, rodatabin, rodata_00505728]
       - start: 0x11EEB0
         type: .rodata
-        name: text_004095C0
+        name: code_widgets
         linker_section: .rodata.00505730
         rodata_anchors:
           - {function: func_00414130, offset: 0x0, size: 0x20}
         linker_section_order: .rodata
-      - [0x11EED0, rodatabin, rodata_00505750]
+      - start: 0x11EED0
+        type: .rodata
+        name: sound_effects
+        linker_section: .rodata.00505750
+        rodata_anchors:
+          - {function: func_0042F550, table: 8, offset: 0x0, size: 0x2C}
+          - {function: func_0042F550, table: 7, offset: 0x30, size: 0x2C}
+          - {function: func_0042F550, table: 6, offset: 0x60, size: 0x2C}
+          - {function: func_0042F550, table: 5, offset: 0x90, size: 0x2C}
+          - {function: func_0042F550, table: 4, offset: 0xC0, size: 0x34}
+          - {function: func_0042F550, table: 3, offset: 0x100, size: 0x2C}
+          - {function: func_0042F550, table: 2, offset: 0x130, size: 0x2C}
+          - {function: func_0042F550, table: 1, offset: 0x160, size: 0x50}
+          - {function: func_0042F550, table: 0, offset: 0x1B0, size: 0x2C}
+        linker_section_order: .rodata
+      - [0x11F0AC, rodatabin, rodata_0050592C]
       - start: 0x11F0C0
         type: .rodata
-        name: text_00429B00
+        name: memory_card
         linker_section: .rodata.00505940
         rodata_anchors:
           - {function: func_00431AB0, offset: 0x0, size: 0x1C}
         linker_section_order: .rodata
       - [0x11F0DC, rodatabin, rodata_0050595C]
+      - start: 0x11F150
+        type: .rodata
+        name: grid_emitter
+        linker_section: .rodata.005059D0
+        rodata_anchors:
+          - {function: emit_entries__14LibClass173990FiPC10LibVector4PC10LibVector4PC10LibVector4PC10LibVector4PC10LibVector4PC10LibVector4PC10LibVector4PC10LibVector4PC10LibVector4PC10LibVector4, table: 1, offset: 0x0, size: 0x20}
+          - {function: emit_entries__14LibClass173990FiPC10LibVector4PC10LibVector4PC10LibVector4PC10LibVector4PC10LibVector4PC10LibVector4PC10LibVector4PC10LibVector4PC10LibVector4PC10LibVector4, table: 0, offset: 0x20, size: 0x30}
+        linker_section_order: .rodata
+      - start: 0x11F1A0
+        type: .rodata
+        name: grid_cells
+        linker_section: .rodata.00505A20
+        rodata_anchors:
+          - {function: func_00445950, table: 1, offset: 0x0, size: 0x28}
+          - {function: func_00445950, table: 0, offset: 0x30, size: 0xA8}
+        linker_section_order: .rodata
+      - [0x11F278, rodatabin, rodata_00505AF8]
       - start: 0x11F280
         type: .rodata
-        name: text_0044ABE0
+        name: label_widgets
         linker_section: .rodata.00505B00
         rodata_anchors:
           - {function: func_00412C40__14LibClass1746D0Fbbb, offset: 0x0, size: 0x18}
@@ -139,7 +249,7 @@ segments:
       - [0x11F298, rodatabin, rodata_00505B18]
       - start: 0x11F2B0
         type: .rodata
-        name: text_0044ABE0
+        name: system_settings
         linker_section: .rodata.00505B30
         rodata_anchors:
           - {function: func_00458700, offset: 0x0, size: 0x2C}
@@ -147,22 +257,29 @@ segments:
       - [0x11F2DC, rodatabin, rodata_00505B5C]
       - start: 0x11F2E0
         type: .rodata
-        name: text_0045AD10
+        name: multiline_text
         linker_section: .rodata.00505B60
         rodata_anchors:
           - {function: func_004602B0, offset: 0x0, size: 0x44}
         linker_section_order: .rodata
       - [0x11F324, rodatabin, rodata_00505BA4]
+      - start: 0x11F330
+        type: .rodata
+        name: multiline_text
+        linker_section: .rodata.00505BB0
+        rodata_anchors:
+          - {function: func_00460750, offset: 0x0, size: 0x90}
+        linker_section_order: .rodata
       - start: 0x11F3C0
         type: .rodata
-        name: text_0045AD10
+        name: multiline_text
         linker_section: .rodata.00505C40
         rodata_anchors:
           - {function: func_00461230, offset: 0x0, size: 0x90}
         linker_section_order: .rodata
       - start: 0x11F450
         type: .rodata
-        name: text_0045AD10
+        name: message_window
         linker_section: .rodata.00505CD0
         rodata_anchors:
           - {function: func_00412C40__16LibMessageWindowFbbb, offset: 0x0, size: 0x28}
@@ -170,30 +287,112 @@ segments:
       - [0x11F478, rodatabin, rodata_00505CF8]
       - start: 0x11F4A0
         type: .rodata
-        name: text_0045AD10
+        name: field_runtime
         linker_section: .rodata.00505D20
         rodata_anchors:
           - {function: func_00412C40__14LibClass174F70Fbbb, offset: 0x0, size: 0x30}
         linker_section_order: .rodata
       - start: 0x11F4D0
         type: .rodata
-        name: text_0045AD10
+        name: sprite_model
         linker_section: .rodata.00505D50
         rodata_anchors:
           - {function: set_primitive__15LibObject1751A0FiUcif, offset: 0x0, size: 0x1C}
         linker_section_order: .rodata
       - [0x11F4EC, rodatabin, rodata_00505D6C]
+      - start: 0x11F4F0
+        type: .rodata
+        name: sprite_model
+        linker_section: .rodata.00505D70
+        rodata_anchors:
+          - {function: build_dma_chain__15LibObject1751A0Fv, offset: 0x0, size: 0x1C}
+        linker_section_order: .rodata
+      - [0x11F50C, rodatabin, rodata_00505D8C]
+      - start: 0x11F510
+        type: .rodata
+        name: scene
+        linker_section: .rodata.00505D90
+        rodata_anchors:
+          - {function: func_0046C180__8LibSceneFPvPvPv, offset: 0x0, size: 0x18}
+        linker_section_order: .rodata
+      - [0x11F528, rodatabin, rodata_00505DA8]
+      - start: 0x11F530
+        type: .rodata
+        name: scene
+        linker_section: .rodata.00505DB0
+        rodata_anchors:
+          - {function: func_0046C540__8LibSceneFPv, table: 9, offset: 0x0, size: 0x1C}
+          - {function: func_0046C540__8LibSceneFPv, table: 8, offset: 0x20, size: 0x18}
+          - {function: func_0046C540__8LibSceneFPv, table: 7, offset: 0x40, size: 0x1C}
+          - {function: func_0046C540__8LibSceneFPv, table: 6, offset: 0x60, size: 0x18}
+          - {function: func_0046C540__8LibSceneFPv, table: 5, offset: 0x80, size: 0x1C}
+          - {function: func_0046C540__8LibSceneFPv, table: 4, offset: 0xA0, size: 0x18}
+          - {function: func_0046C540__8LibSceneFPv, table: 3, offset: 0xC0, size: 0x1C}
+          - {function: func_0046C540__8LibSceneFPv, table: 2, offset: 0xE0, size: 0x1C}
+          - {function: func_0046C540__8LibSceneFPv, table: 1, offset: 0x100, size: 0x1C}
+          - {function: func_0046C540__8LibSceneFPv, table: 0, offset: 0x120, size: 0x1C}
+        linker_section_order: .rodata
+      - [0x11F66C, rodatabin, rodata_00505EEC]
+      - start: 0x11F670
+        type: .rodata
+        name: scene
+        linker_section: .rodata.00505EF0
+        rodata_anchors:
+          - {function: func_0046DE90__8LibSceneFPvPvPv, table: 1, offset: 0x0, size: 0x20}
+          - {function: func_0046DE90__8LibSceneFPvPvPv, table: 0, offset: 0x20, size: 0x30}
+          - {function: func_0046F910, offset: 0x50, size: 0x2C}
+        linker_section_order: .rodata
+      - [0x11F6EC, rodatabin, rodata_00505F6C]
+      - start: 0x11F6F0
+        type: .rodata
+        name: scene
+        linker_section: .rodata.00505F70
+        rodata_anchors:
+          - {function: func_00471480__8LibSceneFUc, offset: 0x0, size: 0xC4}
+        linker_section_order: .rodata
+      - [0x11F7B4, rodatabin, rodata_00506034]
+      - start: 0x11F7C0
+        type: .rodata
+        name: scene
+        linker_section: .rodata.00506040
+        rodata_anchors:
+          - {function: lib_scene_build_objects, offset: 0x0, size: 0x30}
+        linker_section_order: .rodata
+      - start: 0x11F7F0
+        type: .rodata
+        name: particle_step
+        linker_section: .rodata.00506070
+        rodata_anchors:
+          - {function: func_0049ED80, table: 1, offset: 0x0, size: 0x28}
+          - {function: func_0049ED80, table: 0, offset: 0x30, size: 0xA8}
+        linker_section_order: .rodata
+      - [0x11F8C8, rodatabin, rodata_00506148]
+      - start: 0x11F8D0
+        type: .rodata
+        name: animation_channels
+        linker_section: .rodata.00506150
+        rodata_anchors:
+          - {function: func_004B4840, offset: 0x0, size: 0x530}
+        linker_section_order: .rodata
       - start: 0x11FE00
         type: .rodata
-        name: text_004BD360
+        name: animation
         linker_section: .rodata.00506680
         rodata_anchors:
           - {function: func_004BD4F0, offset: 0x0, size: 0x28}
+          - {function: func_004BDE00, offset: 0x30, size: 0x530}
         linker_section_order: .rodata
-      - [0x11FE28, rodatabin, rodata_005066A8]
+      - start: 0x120360
+        type: .rodata
+        name: animation
+        linker_section: .rodata.00506BE0
+        rodata_anchors:
+          - {function: lib_animation_bind_channels, offset: 0x0, size: 0x530}
+        linker_section_order: .rodata
+      - [0x120890, rodatabin, rodata_00507110]
       - start: 0x120910
         type: .rodata
-        name: text_004BD360
+        name: panel
         linker_section: .rodata.00507190
         rodata_anchors:
           - {function: func_00413D20__8LibPanelFv, offset: 0x0, size: 0x24}
@@ -201,7 +400,7 @@ segments:
       - [0x120934, rodatabin, rodata_005071B4]
       - start: 0x120940
         type: .rodata
-        name: text_004BD360
+        name: text_widget
         linker_section: .rodata.005071C0
         rodata_anchors:
           - {function: func_004C74E0, offset: 0x0, size: 0x90}
@@ -209,7 +408,7 @@ segments:
       - [0x1209D0, rodatabin, rodata_00507250]
       - start: 0x120A70
         type: .rodata
-        name: text_004CD3A0
+        name: camera_context
         linker_section: .rodata.005072F0
         rodata_anchors:
           - {function: func_004DC200, offset: 0x0, size: 0x1C}
@@ -220,6 +419,13 @@ segments:
     start: 0x120b00
     vram: 0x507380
     subsegments:
-      - [0x120b00, c, init]
-  - [0x1210d0, bin, init_table]
+      # Each unit's static initialiser is its __sinit in .init and one word of the table in .ctor. Units with a
+      # C++ global of their own keep their .bss (and .sbss) at the original address: lcf.py places it there.
+      - {start: 0x120b00, type: cpp, name: init_00507380, linker_section: .init, bss_address: 0x507C28,
+         sbss_address: 0x1B6500}
+      - {start: 0x120c20, type: cpp, name: init_005074A0, linker_section: .init, bss_address: 0x5081C0}
+      - [0x120ce0, c, init]
+      - {start: 0x1210d0, type: .data, name: init_00507380, linker_section: .ctor}
+      - {start: 0x1210d4, type: .data, name: init_005074A0, linker_section: .ctor}
+      - [0x1210d8, databin, init_table]
   - [0x121180]

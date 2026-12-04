@@ -421,7 +421,6 @@ typedef struct HistoryMask
     const u64* unk08;
 } HistoryMask;
 
-
 /** Source record of size 0x60 with position and attribute vectors. */
 typedef struct HistorySource60
 {
