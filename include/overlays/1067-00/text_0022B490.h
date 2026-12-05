@@ -480,6 +480,16 @@ class FieldClass1529B0 : public FieldClass150440
 {
 public:
     virtual ~FieldClass1529B0();
+
+    /**
+     * @brief Set the owning actor's blend mode and rates when it has a blend state.
+     * @return Always one.
+     */
+    virtual s32 execute();
+
+    float rate;
+    s32 mode;
+    float target;
 };
 
 /** Partial FieldClass150440 command with vtable D_1529D0 in main data. */

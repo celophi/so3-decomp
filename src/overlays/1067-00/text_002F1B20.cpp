@@ -20,8 +20,47 @@ struct FieldGlobal20
 
 extern "C" FieldGlobal20* D_001B643C;
 
+/** Partial byte-buffer descriptor. */
+struct FieldBufferView10
+{
+    u8* end;
+    u8* start;
+    s32 size;
+    s32 used;
+};
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002F1B20", func_002F1B20);
+/** Partial owner of a 128-byte buffer and the two descriptors that point into it. */
+struct FieldBufferOwner2F1B20
+{
+    u8 unk00[0x80];
+    u8 buffer[0xF08];
+    FieldBufferView10 view;
+    u8 unkf98[0x60];
+    u8* unkff8;
+    s32 unkffc;
+    s32 unk1000;
+    FieldBufferView10* parent;
+    u8 unk1008[3];
+    u8 unk100b;
+};
+
+/**
+ * @brief Point the owner's buffer descriptor at its 128-byte buffer and link the second descriptor to it.
+ * @param owner Buffer owner.
+ * @return Always 1.
+ */
+extern "C" s32 func_002F1B20(FieldBufferOwner2F1B20* owner)
+{
+    owner->view.end = &owner->unk100b;
+    owner->view.start = owner->buffer;
+    owner->view.size = 0x80;
+    owner->view.used = 0;
+    owner->unkff8 = &owner->unk100b;
+    owner->unkffc = 1;
+    owner->unk1000 = 0;
+    owner->parent = &owner->view;
+    return 1;
+}
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002F1B20", func_002F1B60);
 

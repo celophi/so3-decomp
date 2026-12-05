@@ -76,7 +76,6 @@ public:
 };
 
 
-extern "C" void func_44B240(void* object, const void* matrix, void* context);
 
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0024DE80", func_0024DE80);
@@ -119,15 +118,24 @@ INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0024DE80", func_0024E6
 
 extern "C" void func_0024E720(void* object, const void* matrix, void* context)
 {
-    func_44B240((u8*)object + 0x20, matrix, context);
+    ((LibCallbackTransform*)((u8*)object + 0x20))->LibCallbackTransform::build_packet(matrix, context);
 }
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0024DE80", func_0024E740);
 
+/** Partial state object with a flag halfword. */
+struct FieldFlags24E830
+{
+    u8 unk00[0x14];
+    u16 flags;
+};
+
 /** Partial field target with its owned container, child and effect handle. */
 struct FieldOwner24E860
 {
-    u8 unk00[0x12C];
+    u8 unk00[0x11C];
+    FieldFlags24E830* unk11c;
+    u8 unk120[0xC];
     LibContainer* unk12c;
     FieldListObject* child;
     u32 unk134;
@@ -162,7 +170,27 @@ extern "C" void func_0024E7C0(FieldOwner24E860* owner)
     owner->unk1218 = 5;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0024DE80", func_0024E830);
+/**
+ * @brief Test the first flag of the target's state object.
+ * @param owner Target receiver.
+ * @return One when the state object exists and its first flag is set.
+ */
+extern "C" s32 func_0024E830(FieldOwner24E860* owner)
+{
+    FieldFlags24E830* state = owner->unk11c;
+
+    if (state == 0)
+    {
+        return 0;
+    }
+
+    if (state->flags & 1)
+    {
+        return 1;
+    }
+
+    return 0;
+}
 
 void func_0024E860(FieldOwner24E860* owner, u32 value)
 {

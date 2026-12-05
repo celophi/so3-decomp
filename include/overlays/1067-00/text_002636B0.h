@@ -82,8 +82,11 @@ u8 func_0026E3C0(const FieldObject1549D0* object);
 /** @brief Read the object pointer at offset 0x38. */
 void* func_0026E3D0(const FieldObject1549D0* object);
 
-/** Field object callbacks used by secondary-base adjustment thunks. */
-void func_00264CB0(void* object);
+/**
+ * @brief Queue a field message window for release through its callback-transform base.
+ * @param window Window to release, or null.
+ */
+void func_00264CB0(void* window);
 
 void* func_00264D30(void* object, s32 flags);
 
@@ -314,6 +317,21 @@ public:
 
     /** @brief Run the base handler, then delete the listed objects. */
     virtual void func_slot0c();
+
+    /**
+     * @brief Set state 0xFF with flag 0x80.
+     * @return Always 2.
+     */
+    virtual u8 func_slotb4();
+
+    /** @brief Placeholder for vtable slot 0xF4. */
+    virtual void func_slotf4();
+
+    /**
+     * @brief Run the base list handler on every list.
+     * @param flag Flag passed to the handler.
+     */
+    virtual void func_slotf8(u32 flag);
 
     u8 unka8[0x10];
     u8 unkb8[4];

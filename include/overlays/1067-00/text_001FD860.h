@@ -187,6 +187,7 @@ typedef struct FieldMotion2 FieldMotion2;
 typedef struct FieldMotion3 FieldMotion3;
 typedef struct FieldMotion4 FieldMotion4;
 typedef struct FieldScriptCursorU32 FieldScriptCursorU32;
+typedef struct FieldScriptCursorF32 FieldScriptCursorF32;
 
 #ifdef __cplusplus
 extern "C" {
@@ -211,6 +212,35 @@ s32 func_001FDA50(void);
  * @return Zero when the selected object succeeds, otherwise one.
  */
 s32 func_001FE950(u8* object, s32 has_index);
+
+/**
+ * @brief Move the camera to the next two script words, at an optional speed.
+ * @param object Receiver containing the script argument pointer and wait time.
+ * @param count Argument count; a third argument replaces the default speed of 20.
+ * @return Always 1.
+ */
+s32 func_001FE270(FieldScriptCursorU32* object, u32 count);
+
+/**
+ * @brief Set the field time scale from the current script float and reapply the time step.
+ * @param object Receiver containing the current script argument pointer.
+ * @return Always 1.
+ */
+s32 func_001FE320(FieldScriptCursorF32* object);
+
+/**
+ * @brief Set the camera's first flag bit from the current script word.
+ * @param object Receiver containing the current script word pointer.
+ * @return Always 1.
+ */
+s32 func_001FE360(FieldScriptCursorU32* object);
+
+/**
+ * @brief Set the display blend alpha from the current script float.
+ * @param object Receiver containing the current script argument pointer.
+ * @return Always 1.
+ */
+s32 func_001FE2F0(FieldScriptCursorF32* object);
 
 /**
  * @brief Set field-context bit 5 from the current script word.

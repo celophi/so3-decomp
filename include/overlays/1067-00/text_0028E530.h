@@ -33,11 +33,11 @@ extern "C" {
 /**
  * @brief Set the state's mode and rates.
  * @param blend State to update.
- * @param mode New mode byte.
  * @param rate Rate, or zero for one.
  * @param target Target value.
+ * @param mode New mode byte.
  */
-void func_0028F8F0(FieldState28F8F0* blend, s32 mode, float rate, float target);
+void func_0028F8F0(FieldState28F8F0* blend, float rate, float target, s32 mode);
 
 /**
  * @brief Apply a packed mode, flags, and three floats to the receiver.

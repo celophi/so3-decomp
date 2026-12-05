@@ -6,6 +6,7 @@
 #include "overlays/lib/image_animation.h"
 #include "overlays/lib/image_model.h"
 #include "overlays/lib/light_glare.h"
+#include "overlays/lib/model.h"
 #include "vu0.h"
 #include "main/resident_data.h"
 #include "overlays/1067-00/text_00207AF0.h"
@@ -185,22 +186,22 @@ s32 FieldClass1512C0::execute()
     FieldFloatPair8* pair;
     s32 index;
     FieldMotionF0* channel = &object->motion;
-    motion->unk14.unk00 = 0;
-    delete[] motion->unk14.unk04;
-    motion->unk14.unk04 = 0;
-    motion->unk14.unk04 = new (0) FieldVec4B[count];
-    func_00272950(&motion->unk14, 0.0f, 0.0f);
+    motion->FieldClass1514F8::unk00 = 0;
+    delete[] motion->FieldClass1514F8::unk04;
+    motion->FieldClass1514F8::unk04 = 0;
+    motion->FieldClass1514F8::unk04 = new (0) FieldVec4B[count];
+    func_00272950(&motion->curve(), 0.0f, 0.0f);
     pair = unk28;
 
     for (index = 0; index < unk1c; index++)
     {
-        func_00272950(&motion->unk14, pair->unk00, pair->unk04);
+        func_00272950(&motion->curve(), pair->unk00, pair->unk04);
         pair++;
     }
 
-    func_00272950(&motion->unk14, 1.0f, 1.0f);
-    func_002723E0(&motion->unk14);
-    func_002934E0(motion, channel->unkb0, unk20, unk24);
+    func_00272950(&motion->curve(), 1.0f, 1.0f);
+    func_002723E0(&motion->curve());
+    motion->start(channel->unkb0, unk20, unk24);
     return 1;
 }
 
@@ -470,21 +471,36 @@ INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00207AF0", func_002093
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00207AF0", func_00209420);
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00207AF0", func_002094E0);
-
-/** @brief Release the owned vector array. */
-FieldClass1514F8::~FieldClass1514F8()
+/**
+ * @brief Create the motion's eased-value object unless it already has one.
+ * @param motion Motion state.
+ * @return One when the motion has the object, zero when it could not be allocated.
+ */
+s32 func_002094E0(FieldMotionF0* motion)
 {
-    if (unk04)
+    if (!motion->unk90)
     {
-        delete[] unk04;
-        unk04 = 0;
+        motion->unk90 = new (0) FieldObject1573D0;
+
+        if (!motion->unk90)
+        {
+            return 0;
+        }
     }
+
+    return 1;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00207AF0", func_00209640);
-
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00207AF0", func_002096A0);
+/**
+ * @brief Delete the motion's eased-value object and clear its curve flag.
+ * @param motion Motion state.
+ */
+void func_00209640(FieldMotionF0* motion)
+{
+    delete motion->unk90;
+    motion->unk90 = 0;
+    motion->curve_active = 0;
+}
 
 extern "C" void func_00209780(FieldMotionF0* object, float target, float duration)
 {
@@ -826,7 +842,43 @@ extern "C" s32 func_0020C230(FieldClass1515B0* node, FieldShapeOwner18* other)
     return result;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00207AF0", func_0020DBC0__16FieldClass1515E0FP17FieldShapeOwner18P16FieldShapeData10i);
+// TODO: The target's child walk isn't rotated (it jumps to the test first); this only matches with loop
+// rotation off.
+#pragma push
+#pragma opt_rotateloops off
+
+/**
+ * @brief Bind shape data and find the model child of object kind 7.
+ * @param shape Descriptor associated with the node.
+ * @param data Shape data supplying the records.
+ * @param index Starting record index.
+ */
+void FieldClass1515E0::func_0020DBC0(FieldShapeOwner18* shape, FieldShapeData10* data, s32 index)
+{
+    unk14 = data;
+    unk18 = shape;
+    unk1c = index;
+    LibTransformOwner* transform = shape->unk04;
+
+    if (transform->type_id == 0x100)
+    {
+        LibModel* model = static_cast<LibModel*>(transform);
+        LibListSentinel* end = &model->children.sentinel;
+        LibListSentinel* node = model->children.sentinel.next;
+
+        while (end != node)
+        {
+            if (static_cast<LibListObject*>(node)->object_kind == 7)
+            {
+                unk20 = static_cast<LibListObject*>(node);
+                return;
+            }
+
+            node = node->next;
+        }
+    }
+}
+#pragma pop
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00207AF0", func_0020C360);
 

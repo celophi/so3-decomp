@@ -37,7 +37,7 @@ void func_0045F650(void* object);
 
 extern "C" void lib_multiline_text_set_resource(LibObject174D90* object, u32 source, s32 key, u32 mode, u32 flag);
 
-extern "C" s32 lib_multiline_text_init_resource_rectangle(LibObject174D90* object, float x, float y, float width, float height, s32 slot, s32 key, u32 mode, u32 flag);
+extern "C" s32 lib_multiline_text_init_resource_rectangle(LibObject174D90* object, float x, float y, float width, float height, s32 slot, s32 key, u32 mode, bool flag);
 
 /** @brief Hook run when the text restarts; the base window does nothing. */
 void LibMessageWindow::func_00461960()
@@ -146,11 +146,8 @@ s32 LibMessageWindow::func_00461BA0(u32 source, s32 key, u32 mode, u32 flag)
 /**
  * @brief Step the window's open/close sequence: open the frame, show the panel and text, wait for the text to finish,
  *        hide the text, close the frame and finish.
- * @param first Unused.
- * @param second Unused.
- * @param third Unused.
  */
-void LibMessageWindow::func_00412C40(bool first, bool second, bool third)
+void LibMessageWindow::func_00412C40()
 {
     switch (state)
     {
@@ -323,7 +320,7 @@ void LibMessageWindow::func_0044B100(bool first, bool second, bool third)
  * @return One on success, or zero when a widget can't be set up.
  */
 extern "C" s32 func_00461FA0(LibMessageWindow* window, u32 source, s32 key, u32 mode, float x, float y, float width,
-                             float height, u32 flag)
+                             float height, bool flag)
 {
     window->source = source;
     window->key = key;

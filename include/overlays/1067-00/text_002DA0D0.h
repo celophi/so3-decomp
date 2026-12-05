@@ -6,7 +6,27 @@
 #include "overlays/1067-00/text_001DD3C0.h"
 
 #ifdef __cplusplus
-class FieldContextResourceLoader;
+#include "overlays/1067-00/text_0026EE10.h"
+#include "overlays/1067-00/text_0021DB80.h"
+
+/** Context resource loader with vtable D_157240 in main data, created by FieldClass15B830. */
+class FieldClass157240 : public FieldContextResourceLoader
+{
+public:
+    FieldClass157240()
+    {
+    }
+
+    virtual ~FieldClass157240();
+
+    /**
+     * @brief Advance the loader's requests.
+     * @param cancel_request One requests cancellation; zero advances loading.
+     */
+    virtual void update_requests(s32 cancel_request);
+
+    u32 unk4c;
+};
 
 /**
  * @brief Field list object that drives a context resource loader, with vtable D_15B830 in main data.
@@ -47,7 +67,7 @@ public:
     virtual void func_001DDB30(void* arg);
 
     u32 unk18;
-    FieldContextResourceLoader* loader;
+    FieldClass157240* loader;
     s32 unk20;
     u32 unk24;
     u32 unk28;

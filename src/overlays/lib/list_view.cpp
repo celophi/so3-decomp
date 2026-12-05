@@ -63,13 +63,8 @@ static inline void aggregate_set_rows_visible(LibClass1721F0* list, u8 visible)
     list->unk190.unk3d = visible;
 }
 
-/**
- * @brief Run the list's open, select and close states, after applying a pending index.
- * @param first First update flag, unused here.
- * @param second Second update flag, unused here.
- * @param third Third update flag, unused here.
- */
-void LibClass1721F0::func_00412C40(bool first, bool second, bool third)
+/** @brief Run the list's open, select and close states, after applying a pending index. */
+void LibClass1721F0::func_00412C40()
 {
     if (unk318 != 0)
     {
@@ -391,13 +386,8 @@ float LibClass1723F0::func_00412C30()
     return 0.0f;
 }
 
-/**
- * @brief Run the default container state hook; the base does nothing.
- * @param first First update flag.
- * @param second Second update flag.
- * @param third Third update flag.
- */
-void LibContainer::func_00412C40(bool first, bool second, bool third)
+/** @brief Run the default container state hook; the base does nothing. */
+void LibContainer::func_00412C40()
 {
 }
 

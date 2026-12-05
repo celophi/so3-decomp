@@ -248,7 +248,7 @@ struct FieldMotionF0
     u8 pad04[0x6C];
     u32 flags;
     u8 pad74[0x1C];
-    struct FieldObject1573D0* unk90;
+    class FieldObject1573D0* unk90;
     u8 pad94[0x1C];
     float unkb0;
     u8 padb4[0x2C];
@@ -256,6 +256,9 @@ struct FieldMotionF0
     float target;
     float duration;
     float step;
+    u8 padf0[0x120];
+    u8 unk210_0_3 : 4;
+    u8 curve_active : 1;
 };
 
 /** Partial range motion state with an aligned position and target fields. */
@@ -964,7 +967,10 @@ public:
     FieldClass154D20* unkA8;
     void* unkAC;
     void* unkB0;
-    u8 unkB4[0x90];
+    u8 unkB4[0x10];
+    u8 unkc4[0x78];
+    u32 unk13c;
+    u8 unk140[4];
     FieldClass15B950* unk144;
     void* unk148;
     u8 unk14c[0x24];
@@ -975,7 +981,8 @@ public:
     FieldVec4A unk1c0;
     u8 unk1d0[0x20];
     float unk1f0;
-    u8 unk1f4[0x10];
+    u8 unk1f4[0xC];
+    u32 unk200;
     u32 unk204;
     u32 unk208;
 };
@@ -985,8 +992,18 @@ public:
 extern "C" {
 #endif
 
-/** Clear the motion state's owned object and active flag. */
-void func_00209640(void* motion);
+/**
+ * @brief Create the motion's eased-value object unless it already has one.
+ * @param motion Motion state.
+ * @return One when the motion has the object, zero when it could not be allocated.
+ */
+s32 func_002094E0(FieldMotionF0* motion);
+
+/**
+ * @brief Delete the motion's eased-value object and clear its curve flag.
+ * @param motion Motion state.
+ */
+void func_00209640(FieldMotionF0* motion);
 
 #ifdef __cplusplus
 }

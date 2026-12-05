@@ -57,6 +57,8 @@ extern "C" s32 func_00468230(LibClass175170* object, float x, float y);
 class LibClass175170 : public LibWidget
 {
 public:
+    inline LibClass175170();
+
     /** @brief Refresh the widget's drawing state. */
     virtual void func_00413D20();
 

@@ -3,53 +3,59 @@
 
 #include "types.h"
 #include "overlays/1067-00/curve.h"
+#include "overlays/1067-00/text_001DD3C0.h"
 
-typedef struct FieldObject1573D0 FieldObject1573D0;
-
-/** Partial curve owner with transition values and state bits. */
-struct FieldObject1573D0
+/** Listed field object that eases a value along its curve, with vtable D_1573D0 in main data. */
+class FieldObject1573D0 : public FieldListObject, public FieldClass1514F8
 {
-    u8 pad[0x14];
-    FieldClass1514F8 unk14;
-    float unk20;
-    float unk24;
-    float unk28;
-    float unk2c;
-    float unk30;
-    float unk34;
-    u8 unk38_0 : 1;
-    u8 unk38_1 : 1;
-    u8 unk38_2_7 : 6;
+public:
+    /** @brief Start with no transition running. */
+    FieldObject1573D0()
+    {
+        running = 0;
+    }
+
+    virtual ~FieldObject1573D0()
+    {
+    }
+
+    /**
+     * @brief Report the list kind this object goes in.
+     * @return Always 4.
+     */
+    virtual s32 get_default_list_kind();
+
+    /** @brief Delete the object through its virtual destructor. */
+    virtual void func_001DD7B0();
+
+    /** @brief Advance the transition while it runs, easing the value along the curve. */
+    virtual void update();
+
+    /**
+     * @brief Start a transition.
+     * @param start Value at the start of the transition.
+     * @param target Value at the end of the transition.
+     * @param duration Transition length in frame ticks.
+     */
+    void start(float start, float target, float duration);
+
+    /**
+     * @brief Get the curve the transition eases along.
+     * @return The curve base.
+     */
+    FieldClass1514F8& curve()
+    {
+        return *this;
+    }
+
+    float target;
+    float origin;
+    float range;
+    float duration;
+    float elapsed;
+    float value;
+    u8 running : 1;
+    u8 finished : 1;
 };
-
-#ifdef __cplusplus
-extern "C" {
-#endif
-
-/**
- * @brief Report the fixed type value for this receiver.
- * @param object Receiver to inspect.
- * @return Always 4.
- */
-s32 func_002934D0(FieldObject1573D0* object);
-
-/**
- * @brief Initialize the object's float values and two state bits.
- * @param object Object to initialize.
- * @param first_value Value stored at offset 0x24.
- * @param second_value Value stored at offset 0x20.
- * @param third_value Value stored at offset 0x2C.
- */
-void func_002934E0(FieldObject1573D0* object, float first_value, float second_value, float third_value);
-
-/**
- * @brief Advance the object's float transition while its active bit is set.
- * @param object Object with the transition state and embedded curve.
- */
-void func_00293540(FieldObject1573D0* object);
-
-#ifdef __cplusplus
-}
-#endif
 
 #endif

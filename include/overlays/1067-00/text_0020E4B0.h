@@ -97,9 +97,9 @@ public:
 
     virtual ~FieldClass1516A0();
 
-    virtual void resolve_field_object_display_position(float* first, float* second, s32 identifier, float x, float z);
+    virtual void resolve_field_object_display_position(float x, float z, float* first, float* second, s32 identifier);
 
-    virtual void set_field_object_value(s32 event, s32 identifier, float value);
+    virtual void set_field_object_value(u8 event, u32 identifier, float value);
 
     virtual s32 queue_field_request(s32 first, s32 second, s32 third, s32 fourth, s32 identifier, u32 flag);
 
@@ -109,11 +109,11 @@ public:
 
     virtual s32 get_field_request_state(s8 index);
 
-    virtual s32 has_no_pending_field_work();
+    virtual bool has_no_pending_field_work();
 
     virtual void refresh_field_character_state();
 
-    virtual void func_0020E560();
+    virtual void func_0020E560(s32 slot, u32 key);
 
     virtual s32 func_0020E4C0();
 

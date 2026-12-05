@@ -89,6 +89,25 @@ extern "C" {
 void func_00258860(FieldClass153CD0* loader, s32 option_a, s32 option_b);
 
 }
+
+/** Partial listed field object with vtable D_153CB0 in main data. */
+class FieldClass153CB0 : public FieldListObject
+{
+public:
+    virtual ~FieldClass153CB0();
+
+    /**
+     * @brief Report this object's default list kind.
+     * @return Always 16.
+     */
+    virtual s32 get_default_list_kind();
+
+    /** @brief Delete the object through its virtual destructor. */
+    virtual void func_001DD7B0();
+
+    /** @brief Advance the object. */
+    virtual void update();
+};
 #endif
 
 #endif

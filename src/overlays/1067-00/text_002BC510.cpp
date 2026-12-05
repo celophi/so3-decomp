@@ -143,9 +143,25 @@ INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002BC510", func_002BC8
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002BC510", func_002BCE60);
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002BC510", func_002BCFC0);
+/** @brief Delete the display. */
+FieldClass159AA0::~FieldClass159AA0()
+{
+    if (display)
+    {
+        delete display;
+        display = 0;
+    }
+}
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002BC510", func_002BD050);
+/** @brief Start with no display and every state clear. */
+FieldClass159AA0::FieldClass159AA0()
+{
+    display = 0;
+    unk04 = 0;
+    unk08 = 0;
+    unk09 = 0;
+    unk0c = 0;
+}
 
 /**
  * @brief Clip the drawing to a rectangle.
@@ -172,7 +188,16 @@ void FieldClass159AB0::on_packet_complete(u32 value)
     lib_finish_packet(this);
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002BC510", render__16FieldClass159AB0Fv);
+/** @brief Mark the window pending and submit its packet for DMA notification. */
+void FieldClass159AB0::render()
+{
+    dma_pending = 1;
+
+    if (FieldClass159B50::unk08 != 0)
+    {
+        resident_packet_submit(FieldClass159B50::unk08, static_cast<LibDmaCallbacks*>(this));
+    }
+}
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002BC510", func_0044B100__16FieldClass159AB0Fbbb);
 

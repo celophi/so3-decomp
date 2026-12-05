@@ -70,7 +70,51 @@ public:
 };
 
 
-template<class T> struct FieldTrackPool;
+/** Partial fixed pool of tracks with a bitmap of used slots. */
+template <class T>
+struct FieldTrackPool
+{
+    /**
+     * @brief Take a free track, searching round from the slot handed out last.
+     * @return The track with its state reset, or null when every slot is used.
+     */
+    T* allocate()
+    {
+        s32 index = unk04;
+        s32 track_count = count;
+
+        if (index >= track_count)
+        {
+            index = 0;
+        }
+
+        for (s32 i = 0; i < track_count; i++)
+        {
+            if (!((used[(u32)index >> 6] >> (index & 0x3F)) & 1))
+            {
+                unk04 = index;
+                reset_pooled_track(items[index]);
+                used[(u32)index >> 6] |= 1LL << (index & 0x3F);
+                return &items[index];
+            }
+
+            if (++index >= track_count)
+            {
+                index = 0;
+            }
+        }
+
+        return 0;
+    }
+
+    s32 count;
+    s32 unk04;
+    T* items;
+    s32 capacity;
+    s32 words;
+    u64* used;
+    bool external;
+};
 
 class FieldClass157AF0;
 
@@ -82,18 +126,18 @@ class FieldClass158170;
 /** Shared sequence fields with signed counters, halfword indices, and packed modes. */
 typedef struct FieldSequenceTail
 {
-    s32 unk00;
+    s32 cycle_count;
     float span;
-    s16 unk08;
-    s16 unk0a;
-    s16 unk0c;
-    s16 unk0e;
-    s16 unk10;
-    u8 unk12_0_3 : 4;
-    u8 unk12_4_7 : 4;
-    u8 unk13_0 : 1;
-    u8 unk13_1 : 1;
-    u8 unk13_2 : 1;
+    s16 key_count;
+    s16 key_capacity;
+    s16 search_index;
+    s16 segment_lower;
+    s16 segment_upper;
+    u8 before_mode : 4;
+    u8 after_mode : 4;
+    u8 extends_segment : 1;
+    u8 external_keys : 1;
+    u8 pooled : 1;
     u8 unk13_3_7 : 5;
 } FieldSequenceTail;
 
@@ -240,9 +284,9 @@ public:
 class FieldClass159950
 {
 public:
-    u8 unk00[0x10];
-    u16 unk10;
-    u16 unk12;
+    FieldVec4B unk00;
+    s16 sample_count;
+    s16 next_index;
     u32 unk14;
     u32 unk18;
 
@@ -256,13 +300,73 @@ public:
     virtual void func_002BAE60();
 };
 
+/** Two-sample quaternion history with vtable D_1599C0 in main data; how it blends is left to the derived class. */
+class FieldClass1599C0 : public FieldClass159950
+{
+public:
+    /** @brief Construct the history with its state cleared. */
+    FieldClass1599C0();
+
+    /**
+     * @brief Blend the two stored quaternions at a key.
+     * @param key Evaluation key.
+     * @return Blended quaternion.
+     */
+    virtual FieldVec4B func_slot0c(float key) = 0;
+
+    /**
+     * @brief Store a value and key in the two-entry history and count it, up to two.
+     * @param key Key to store.
+     * @param value Value to store.
+     */
+    virtual void func_002BAD60(float key, const FieldVec4A* value);
+
+    FieldVec4B values[2];
+    float keys[2];
+};
+
+/** FieldClass1599C0 that slerps, with vtable D_1781C0 in main data; its methods are lib's. */
+class FieldClass1781C0 : public FieldClass1599C0
+{
+public:
+    /** @brief Construct the history with its state cleared. */
+    FieldClass1781C0()
+    {
+    }
+
+    /** @brief Lib's empty slot 8 handler. */
+    virtual void func_002BAE60();
+
+    /**
+     * @brief Slerp the two stored quaternions at a key.
+     * @param key Evaluation key.
+     * @return Interpolated quaternion.
+     */
+    virtual FieldVec4B func_slot0c(float key);
+
+    /**
+     * @brief Lib's copy of the history store.
+     * @param key Key to store.
+     * @param value Value to store.
+     */
+    virtual void func_002BAD60(float key, const FieldVec4A* value);
+
+    /**
+     * @brief Slerp the two stored quaternions at a key and report the blend.
+     * @param key Evaluation key.
+     * @param blend Receives the blend factor when not null.
+     * @return Interpolated quaternion.
+     */
+    virtual FieldVec4B func_slot14(float key, float* blend);
+};
+
 /** Partial object with vtable D_159940 in main data; its vtable pointer follows its data at offset 0x1C. */
 class FieldClass159940
 {
 public:
-    u8 unk00[0x10];
-    u16 unk10;
-    u16 unk12;
+    FieldVec4B unk00;
+    s16 sample_count;
+    s16 next_index;
     u32 unk14;
     u32 unk18;
 
@@ -276,13 +380,58 @@ public:
     virtual void func_002BAE70();
 };
 
+/** Two-sample vector history with vtable D_1599A0 in main data; how it blends is left to the derived class. */
+class FieldClass1599A0 : public FieldClass159940
+{
+public:
+    /** @brief Construct the history with its state cleared. */
+    FieldClass1599A0();
+
+    /**
+     * @brief Blend the two stored vectors at a key.
+     * @param key Evaluation key.
+     * @return Blended vector.
+     */
+    virtual FieldVec4B func_slot0c(float key) = 0;
+
+    /**
+     * @brief Store a value and key in the two-entry history and count it, up to two.
+     * @param key Key to store.
+     * @param value Value to store.
+     */
+    virtual void func_002B7560(float key, const FieldVec4A* value);
+
+    FieldVec4B values[2];
+    float keys[2];
+};
+
+/** FieldClass1599A0 that blends xyz linearly, with vtable D_1781E0 in main data; its methods are lib's. */
+class FieldClass1781E0 : public FieldClass1599A0
+{
+public:
+    /** @brief Construct the history with its state cleared. */
+    FieldClass1781E0()
+    {
+    }
+
+    /** @brief Lib's empty slot 8 handler. */
+    virtual void func_002BAE70();
+
+    /**
+     * @brief Blend the two stored vectors' xyz linearly at a key.
+     * @param key Evaluation key.
+     * @return Blended vector.
+     */
+    virtual FieldVec4B func_slot0c(float key);
+};
+
 /** Partial object with vtable D_159930 in main data; its vtable pointer follows its data at offset 0x10. */
 class FieldClass159930
 {
 public:
     s32 unk00;
-    u16 unk04;
-    u16 unk06;
+    s16 sample_count;
+    s16 next_index;
     u32 unk08;
     u32 unk0c;
 
@@ -296,29 +445,120 @@ public:
     virtual void func_002BAE80();
 };
 
-/** Partial FieldClass159930 with vtable D_159980 in main data. */
+/** Two-sample scalar history with vtable D_159980 in main data; how it blends is left to the derived class. */
 class FieldClass159980 : public FieldClass159930
 {
 public:
     /** @brief Construct the object and clear the word at offset 0. */
     FieldClass159980();
+
+    /**
+     * @brief Blend the two stored values at a key.
+     * @param key Evaluation key.
+     * @return Blended value.
+     */
+    virtual float func_slot0c(float key) const = 0;
+
+    /**
+     * @brief Store a value and key in the two-entry history and count it, up to two.
+     * @param value Value to store.
+     * @param key Key to store.
+     */
+    virtual void func_002BADE0(const float* value, float key);
+
+    float values[2];
+    float keys[2];
+};
+
+/** FieldClass159980 that blends linearly, with vtable D_178200 in main data; its methods are lib's. */
+class FieldClass178200 : public FieldClass159980
+{
+public:
+    /** @brief Construct the history with its state cleared. */
+    FieldClass178200()
+    {
+    }
+
+    /** @brief Lib's empty slot 8 handler. */
+    virtual void func_002BAE80();
+
+    /**
+     * @brief Blend the two stored values linearly at a key.
+     * @param key Evaluation key.
+     * @return Blended value.
+     */
+    virtual float func_slot0c(float key) const;
+
+    /**
+     * @brief Store a key and value in the history.
+     * @param key Key to store.
+     * @param value Value to store.
+     */
+    virtual void func_slot14(float key, float value);
 };
 
 /**
- * Partial 0x50-byte object with vtable D_159970 in main data. Its vtable
+ * Cubic Hermite segment between two vector keys, with vtable D_159970 in main data. Its vtable
  * pointer follows its data at offset 0x4C; slot 0x0C is pure virtual.
  */
 class FieldClass159970
 {
 public:
-    u8 unk00[0x4C];
+    FieldVec4B start_value;
+    FieldVec4B end_value;
+    FieldVec4B start_tangent;
+    FieldVec4B end_tangent;
+    float start_key;
+    float end_key;
+    float key_span;
 
     FieldClass159970();
 
-    // Slots in vtable order; only their positions are known.
-    virtual void func_00239460();
+    /**
+     * @brief Set the segment from the keys, values and tangents at its two ends.
+     * @param from_key Key the segment starts at.
+     * @param to_key Key the segment ends at.
+     * @param from_value Value at the start key.
+     * @param from_tangent Tangent at the start key.
+     * @param to_value Value at the end key.
+     * @param to_tangent Tangent at the end key.
+     */
+    virtual void func_00239460(float from_key, float to_key, const FieldVec4A* from_value, const FieldVec4A* from_tangent, const FieldVec4A* to_value,
+                               const FieldVec4A* to_tangent);
 
-    virtual void func_slot0c() = 0;
+    /**
+     * @brief Evaluate the segment at a key.
+     * @param key Evaluation key.
+     * @return Evaluated vector.
+     */
+    virtual FieldVec4B func_slot0c(float key) = 0;
+};
+
+extern "C" {
+/**
+ * @brief Lib's Hermite segment evaluation.
+ * @param segment Segment to evaluate.
+ * @param key Evaluation key.
+ * @return Value at the key.
+ */
+FieldVec4B func_4B1640(FieldClass159970* segment, float key);
+}
+
+/** FieldClass159970 with vtable D_159080 in main data that evaluates through lib's segment interpolation. */
+class FieldClass159080 : public FieldClass159970
+{
+public:
+    /** @brief Construct the segment. */
+    FieldClass159080()
+    {
+    }
+
+    /**
+     * @brief Evaluate the segment at a key.
+     * @param key Evaluation key.
+     * @return Evaluated vector.
+     */
+    virtual FieldVec4B func_slot0c(float key);
 };
 
 #endif
@@ -387,6 +627,29 @@ public:
 #endif
 
 #ifdef __cplusplus
+/** 16-byte keyframe of FieldClass159780; the value's fourth component is its key. */
+struct FieldTrackKey159780
+{
+    /** @brief Leave the value uninitialized. */
+    FieldTrackKey159780()
+    {
+    }
+
+    FieldVec4B value;
+};
+
+/** 48-byte vector keyframe of FieldClass1595D0: a FieldClass159780 keyframe and its in and out tangents. */
+struct FieldTrackKey1595D0 : public FieldTrackKey159780
+{
+    /** @brief Leave the vectors uninitialized. */
+    FieldTrackKey1595D0()
+    {
+    }
+
+    FieldVec4B in_tangent;
+    FieldVec4B out_tangent;
+};
+
 /** Partial vector-keyframe base with root table D_1595D0, derived directly from FieldClass14FF50. */
 class FieldClass1595D0 : public FieldClass14FF50
 {
@@ -529,7 +792,7 @@ public:
      * @param key Evaluation key.
      * @param output Receives the evaluated vector.
      */
-    virtual void func_002B8F90(float key, FieldVec4B* output) const;
+    virtual void func_002B8F90(float key, FieldVec4B* output);
 
     /**
      * @brief Return the stored keyframe count.
@@ -582,14 +845,14 @@ public:
      * @param key Key to find.
      * @return Keyframe value, or zero when the key is absent.
      */
-    virtual FieldVec4A func_002B8F20(float key) const;
+    virtual FieldVec4A func_002B8F20(float key);
 
     /**
      * @brief Evaluate the track at a key.
      * @param key Evaluation key.
      * @return Evaluated vector.
      */
-    virtual FieldVec4A func_slot80(float key) const = 0;
+    virtual FieldVec4A func_slot80(float key) = 0;
 
     /**
      * @brief Append a keyframe.
@@ -623,11 +886,25 @@ public:
      */
     virtual s32 func_002B9F50(s32 index, float key, const FieldVec4A* value, const FieldVec4A* first, const FieldVec4A* second) = 0;
 
+    /**
+     * @brief Wrap a key into the key span and record how many spans it was past the first key.
+     * @param key Key to wrap.
+     * @return Wrapped key, reflected on odd cycles in ping-pong mode.
+     */
+    float func_002394C0(float key);
+
+    /**
+     * @brief Find the keys around a key, starting from the cached search index.
+     * @param key Key to place.
+     * @param lower Receives the lower key index.
+     * @param upper Receives the upper key index.
+     * @return One when an end mode extends the first or last segment, otherwise zero.
+     */
+    u8 func_002395B0(float key, s32* lower, s32* upper);
+
     void* unk04;
     u8 unk08[8];
-    FieldVec4B unk10;
-    FieldVec4B unk20;
-    FieldVec4B unk30;
+    FieldTrackKey1595D0 single_key;
     FieldSequenceTail state;
 };
 
@@ -749,7 +1026,7 @@ public:
      * @param key Evaluation key.
      * @return Evaluated vector.
      */
-    virtual FieldVec4A func_slot80(float key) const;
+    virtual FieldVec4A func_slot80(float key);
 
     /**
      * @brief Store a single keyframe in the cached vectors.
@@ -763,7 +1040,7 @@ public:
     /** @brief Return the track to its pool. */
     virtual void func_slot94() = 0;
 
-    u8 unk60[0x50];
+    FieldClass159080 segment;
     FieldVec4B unkB0;
     FieldVec4B unkC0;
 };
@@ -921,7 +1198,7 @@ public:
      * @param key Evaluation key.
      * @param output Receives the evaluated vector.
      */
-    virtual void func_002B86B0(float key, FieldVec4B* output) const;
+    virtual void func_002B86B0(float key, FieldVec4B* output);
 
     /**
      * @brief Return the stored keyframe count.
@@ -974,17 +1251,33 @@ public:
      * @param key Key to find.
      * @return Keyframe value, or zero when the key is absent.
      */
-    virtual FieldVec4A func_002B8650(float key) const;
+    virtual FieldVec4A func_002B8650(float key);
 
     /**
      * @brief Evaluate the track at a key.
      * @param key Evaluation key.
      * @return Evaluated vector.
      */
-    virtual FieldVec4A func_slot80(float key) const = 0;
+    virtual FieldVec4A func_slot80(float key) = 0;
 
     /** @brief Return the track to its pool. */
     virtual void func_slot84() = 0;
+
+    /**
+     * @brief Wrap a key into the key span and record how many spans it was past the first key.
+     * @param key Key to wrap.
+     * @return Wrapped key, reflected on odd cycles in ping-pong mode.
+     */
+    float func_002B8110(float key);
+
+    /**
+     * @brief Find the keys around a key, starting from the cached search index.
+     * @param key Key to place.
+     * @param lower Receives the lower key index.
+     * @param upper Receives the upper key index.
+     * @return One when an end mode extends the first or last segment, otherwise zero.
+     */
+    u8 func_002B81F0(float key, s32* lower, s32* upper);
 
     void* unk04;
     u8 unk08[8];
@@ -1079,11 +1372,11 @@ public:
      * @param key Evaluation key.
      * @return Evaluated vector.
      */
-    virtual FieldVec4A func_slot80(float key) const;
+    virtual FieldVec4A func_slot80(float key);
 
-    u8 unk40[0x50];
+    FieldClass1781E0 history;
     FieldVec4B unk90;
-    FieldVec4A unkA0;
+    FieldVec4B unkA0;
 };
 
 /** Partial FieldClass159300 with vtable D_159390 in main data, allocated from a pool. */
@@ -1291,7 +1584,7 @@ public:
      * @param key Key to find.
      * @return Keyframe value, or zero when the key is absent.
      */
-    virtual FieldVec4A func_002B9AD0(float key) const;
+    virtual FieldVec4A func_002B9AD0(float key);
 
     /**
      * @brief Evaluate the track at a key.
@@ -1564,7 +1857,7 @@ public:
      * @param key Key to find.
      * @return Keyframe value, or zero when the key is absent.
      */
-    virtual FieldVec4A func_002BB270(float key) const;
+    virtual FieldVec4A func_002BB270(float key);
 
     /**
      * @brief Evaluate the track at a key.
@@ -1992,7 +2285,7 @@ public:
      * @param key Key to find.
      * @return Keyframe value, or zero when the key is absent.
      */
-    virtual FieldVec4A func_002BC0B0(float key) const;
+    virtual FieldVec4A func_002BC0B0(float key);
 
     /**
      * @brief Evaluate the track at a key.
@@ -2007,6 +2300,25 @@ public:
     void* unk04;
     u8 unk08[0x28];
     FieldSequenceTail state;
+};
+
+/** 8-byte scalar keyframe of FieldClass1596F0: a key followed by its value. */
+struct FieldTrackKey1596F0
+{
+    /**
+     * @brief Copy the key and value.
+     * @param entry Entry to copy.
+     * @return This entry.
+     */
+    FieldTrackKey1596F0& operator=(const FieldTrackKey1596F0& entry)
+    {
+        key = entry.key;
+        value = entry.value;
+        return *this;
+    }
+
+    float key;
+    float value;
 };
 
 /**
@@ -2141,7 +2453,7 @@ public:
      * @param key Evaluation key.
      * @param output Receives the evaluated value.
      */
-    virtual void func_002B8A90(float key, float* output) const;
+    virtual void func_002B8A90(float key, float* output);
 
     /**
      * @brief Return the stored keyframe count.
@@ -2192,21 +2504,36 @@ public:
      * @param key Key to find.
      * @return Keyframe value, or zero when the key is absent.
      */
-    virtual float func_002B9550(float key) const;
+    virtual float func_002B9550(float key);
 
     /**
      * @brief Evaluate the track at a key.
      * @param key Evaluation key.
      * @return Evaluated value.
      */
-    virtual float func_slot80(float key) const = 0;
+    virtual float func_slot80(float key) = 0;
 
     // Pure virtual slot 0x84; only its position is known.
     virtual void func_slot84() = 0;
 
-    void* unk04;
-    float unk08;
-    float unk0c;
+    /**
+     * @brief Wrap a key into the key span and record how many spans it was past the first key.
+     * @param key Key to wrap.
+     * @return Wrapped key, reflected on odd cycles in ping-pong mode.
+     */
+    float func_002BB3E0(float key);
+
+    /**
+     * @brief Find the keys around a key, starting from the cached search index.
+     * @param key Key to place.
+     * @param lower Receives the lower key index.
+     * @param upper Receives the upper key index.
+     * @return One when an end mode extends the first or last segment, otherwise zero.
+     */
+    u8 func_002BB4C0(float key, s32* lower, s32* upper);
+
+    FieldTrackKey1596F0* unk04;
+    FieldTrackKey1596F0 single_key;
     FieldSequenceTail state;
 };
 
@@ -2297,10 +2624,10 @@ public:
      * @param key Evaluation key.
      * @return Evaluated value.
      */
-    virtual float func_slot80(float key) const;
+    virtual float func_slot80(float key);
 
-    u8 unk24[0x24];
-    s32 unk48;
+    FieldClass178200 history;
+    float unk48;
     float unk4c;
 };
 /** Partial FieldClass1594B0 with vtable D_177F70 in main data; its other slots are Lib functions. */
@@ -2334,7 +2661,8 @@ public:
 
     virtual void func_slot84();
 
-    u8 unk50[0x70];
+    FieldClass1781C0 history;
+    u8 unkA0[0x20];
 };
 
 /** Partial FieldClass1598A0 with vtable D_174440 in main data; its other slots are Lib functions. */
@@ -2552,8 +2880,9 @@ public:
     /**
      * @brief Allocate the packet storage.
      * @param size Packet size in quadwords.
+     * @return One when the packet was allocated, otherwise zero.
      */
-    void func_002BC370(s32 size);
+    s32 func_002BC370(s32 size);
 
     /** @brief Release the packet. */
     virtual ~FieldClass159A70();

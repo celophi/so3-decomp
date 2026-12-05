@@ -51,18 +51,43 @@ class FieldClass153D20 : public FieldListObject
 public:
     /** @brief Destroy the object. */
     virtual ~FieldClass153D20();
+
+    /**
+     * @brief Report this object's default list kind.
+     * @return Always 2.
+     */
+    virtual s32 get_default_list_kind();
+
+    /** @brief Count frames; on the fourth, make the stored display current and queue this object for release. */
+    virtual void update();
+
+    LibListObject* display;
+    u8 frames;
 };
 
 FieldClass153D20::~FieldClass153D20()
 {
 }
 
-s32 func_00260840(FieldObject153D20* object)
+/**
+ * @brief Report this object's default list kind.
+ * @return Always 2.
+ */
+s32 FieldClass153D20::get_default_list_kind()
 {
     return 2;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002607B0", func_00260850);
+/** @brief Count frames; on the fourth, make the stored display current and queue this object for release. */
+void FieldClass153D20::update()
+{
+    if (3 < ++frames)
+    {
+        g_display_manager->current_display = display;
+        lib_object_detach_owner(this);
+        resident_enqueue_object(g_resident_release_queues, this);
+    }
+}
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002607B0", func_002608B0);
 
@@ -247,7 +272,7 @@ FieldClass153E00::~FieldClass153E00()
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002607B0", func_002633C0);
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002607B0", func_00263540);
+INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002607B0", __ct__16FieldClass153E00FiUi);
 
 s32 func_00263610(void* object)
 {

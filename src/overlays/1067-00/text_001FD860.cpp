@@ -1,14 +1,26 @@
 #include "include_asm.h"
 #include "overlays/1067-00/text_001FD860.h"
 #include "overlays/1067-00/text_001ED7E0.h"
+#include "overlays/1067-00/text_002AE9E0.h"
+#include "overlays/1067-00/text_002541F0.h"
+#include "overlays/1067-00/text_00212560.h"
 #include "main/resident_data.h"
 #include "overlays/lib/panel.h"
 #include "overlays/lib/quad_widget.h"
 
 struct FieldScriptCursorU32
 {
-    u8 pad[0x548];
+    u8 unk00[0x14];
+    float unk14;
+    u8 unk18[0x530];
     u32* current;
+};
+
+/** Script cursor whose next argument is a float. */
+struct FieldScriptCursorF32
+{
+    u8 pad[0x548];
+    float* current;
 };
 
 struct FieldContextDE
@@ -217,13 +229,63 @@ s32 func_001FE230(FieldScriptCursorU32* object)
     return 1;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_001FD860", func_001FE270);
+/**
+ * @brief Move the camera to the next two script words, at an optional speed.
+ * @param object Receiver containing the script argument pointer and wait time.
+ * @param count Argument count; a third argument replaces the default speed of 20.
+ * @return Always 1.
+ */
+s32 func_001FE270(FieldScriptCursorU32* object, u32 count)
+{
+    u32 first = *object->current++;
+    u32 second = *object->current++;
+    float speed = 20.0f;
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_001FD860", func_001FE2F0);
+    if (count > 2)
+    {
+        speed = (float)*(s32*)object->current;
+    }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_001FD860", func_001FE320);
+    func_00254230(g_field_context_ref->context->unk44, first, second, speed);
+    object->unk14 = 1.0f;
+    return 1;
+}
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_001FD860", func_001FE360);
+/**
+ * @brief Set the display blend alpha from the current script float.
+ * @param object Receiver containing the current script argument pointer.
+ * @return Always 1.
+ */
+s32 func_001FE2F0(FieldScriptCursorF32* object)
+{
+    field_set_display_blend(g_field_context_ref->context, *object->current);
+    return 1;
+}
+
+/**
+ * @brief Set the field time scale from the current script float and reapply the time step.
+ * @param object Receiver containing the current script argument pointer.
+ * @return Always 1.
+ */
+s32 func_001FE320(FieldScriptCursorF32* object)
+{
+    g_field_context_ref->context->time_scale = *object->current;
+    field_update_time_step(g_field_context_ref->context, 0.0f);
+    return 1;
+}
+
+/**
+ * @brief Set the camera's first flag bit from the current script word.
+ * @param object Receiver containing the current script word pointer.
+ * @return Always 1.
+ */
+s32 func_001FE360(FieldScriptCursorU32* object)
+{
+    ResidentContextObject52* camera = g_field_context_ref->context->unk44;
+    s32 low_bit = (*object->current & 1) != 0;
+    camera->unk51_0 = low_bit ? 1 : 0;
+    return 1;
+}
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_001FD860", func_001FE3A0);
 
@@ -283,9 +345,33 @@ void func_001FED00(u8* object)
     *(u32*)(object + 0x204) &= ~0x40u;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_001FD860", func_001FED20);
+/** Partial update callback holding a display offset and packet word. */
+struct FieldDisplayCallback150C10
+{
+    u8 unk00[8];
+    u32 offset;
+    u32 packet;
+};
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_001FD860", func_001FED60);
+/**
+ * @brief Pass the callback's offset and packet word to the field display.
+ * @param callback Update callback.
+ */
+extern "C" void func_001FED20(FieldDisplayCallback150C10* callback)
+{
+    reinterpret_cast<FieldClass151D40*>(g_field_context_ref->context->unk38)->func_0021DC60(callback->offset, callback->packet);
+}
+
+/**
+ * @brief Move the camera to mode 12 at speed 8.
+ * @param object Script command receiver; unused.
+ * @return Always 1.
+ */
+extern "C" s32 func_001FED60(FieldScriptCursorU32* object)
+{
+    func_00254230(g_field_context_ref->context->unk44, 12, 0, 8.0f);
+    return 1;
+}
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_001FD860", func_001FEDA0);
 
@@ -317,7 +403,21 @@ LibClass174790::~LibClass174790()
 {
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_001FD860", func_001FF0D0);
+/**
+ * @brief Run the base message-window command unless message windows are blocked.
+ * @param script Script receiver.
+ * @param count Number of command operand words.
+ * @return 1 while blocked, otherwise the base command's result.
+ */
+extern "C" s32 func_001FF0D0(FieldClass151D40* script, u32 count)
+{
+    if (g_field_context_ref->context->unkdf_2)
+    {
+        return 1;
+    }
+
+    return script->FieldClass151D40::func_slot394(count);
+}
 
 void func_001FF110(u8* object)
 {

@@ -244,7 +244,7 @@ segments:
         name: label_widgets
         linker_section: .rodata.00505B00
         rodata_anchors:
-          - {function: func_00412C40__14LibClass1746D0Fbbb, offset: 0x0, size: 0x18}
+          - {function: func_00412C40__14LibClass1746D0Fv, offset: 0x0, size: 0x18}
         linker_section_order: .rodata
       - [0x11F298, rodatabin, rodata_00505B18]
       - start: 0x11F2B0
@@ -282,7 +282,7 @@ segments:
         name: message_window
         linker_section: .rodata.00505CD0
         rodata_anchors:
-          - {function: func_00412C40__16LibMessageWindowFbbb, offset: 0x0, size: 0x28}
+          - {function: func_00412C40__16LibMessageWindowFv, offset: 0x0, size: 0x28}
         linker_section_order: .rodata
       - [0x11F478, rodatabin, rodata_00505CF8]
       - start: 0x11F4A0
@@ -290,7 +290,7 @@ segments:
         name: field_runtime
         linker_section: .rodata.00505D20
         rodata_anchors:
-          - {function: func_00412C40__14LibClass174F70Fbbb, offset: 0x0, size: 0x30}
+          - {function: func_00412C40__14LibClass174F70Fv, offset: 0x0, size: 0x30}
         linker_section_order: .rodata
       - start: 0x11F4D0
         type: .rodata

@@ -1040,11 +1040,8 @@ LibTextWidget* LibClass174F70::add_item(s32 slot, u32 key)
 /**
  * @brief Run the list's open, select and close states: open the frame, show the items, fade in, move the cursor with
  *        the pad until an item is confirmed or the list cancelled, then fade out, hide and close.
- * @param first First update flag, unused here.
- * @param second Second update flag, unused here.
- * @param third Third update flag, unused here.
  */
-void LibClass174F70::func_00412C40(bool first, bool second, bool third)
+void LibClass174F70::func_00412C40()
 {
     if (unk13f8 == 0)
     {
@@ -1296,17 +1293,17 @@ void LibClass174F70::func_00412C40(bool first, bool second, bool third)
 
 /**
  * @brief Set the list up for up to 16 items: frame, cursor, markers and item text widgets, attached by the flags.
- * @param capacity Number of items, at most 16.
- * @param flags Bit 0x10000 hides the frame, 0x4 the cursor, 0x8 both markers; 0x2 picks the single marker over the
- *        pair; 0x20 clears unk13f8 and unkab; 0x1, 0x10 and 0x80000000 are kept as flags.
- * @param text_flag Flag passed to each item's text setup.
  * @param x Horizontal position.
  * @param y Vertical position.
  * @param width Frame width.
  * @param height Frame height.
+ * @param capacity Number of items, at most 16.
+ * @param flags Bit 0x10000 hides the frame, 0x4 the cursor, 0x8 both markers; 0x2 picks the single marker over the
+ *        pair; 0x20 clears unk13f8 and unkab; 0x1, 0x10 and 0x80000000 are kept as flags.
+ * @param text_flag Flag passed to each item's text setup.
  * @return 1 on success, 0 when a part can't be set up or the capacity is too large.
  */
-s32 LibClass174F70::init(s32 capacity, u32 flags, u8 text_flag, float x, float y, float width, float height)
+s32 LibClass174F70::init(float x, float y, float width, float height, s32 capacity, u32 flags, u8 text_flag)
 {
     if (capacity > 16)
     {

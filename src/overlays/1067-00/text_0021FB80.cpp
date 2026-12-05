@@ -6,6 +6,7 @@
 #include "overlays/1067-00/text_0022DC70.h"
 #include "overlays/1067-00/field_packet.h"
 #include "overlays/1067-00/text_0026EE10.h"
+#include "overlays/1067-00/text_00212560.h"
 
 
 
@@ -136,7 +137,15 @@ INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0021FB80", func_0021FD
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0021FB80", func_0021FE00);
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0021FB80", func_0021FE90);
+/**
+ * @brief Set the object's unk50 w to one, then run its slot 0x34 handler with no argument.
+ * @param object Field object to reset.
+ */
+extern "C" void func_0021FE90(FieldClass150F90* object)
+{
+    object->unk50.w = 1.0f;
+    object->func_00204EC0(0);
+}
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0021FB80", func_0021FEC0);
 
@@ -367,7 +376,14 @@ INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0021FB80", func_00226C
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0021FB80", func_00226CC0);
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0021FB80", func_00227090);
+/**
+ * @brief Pass the actor's display offset and a packet word built from its key to the field display.
+ * @param actor Actor receiver.
+ */
+extern "C" void func_00227090(FieldClass152430* actor)
+{
+    reinterpret_cast<FieldClass151D40*>(g_field_context_ref->context->unk38)->func_0021DC60(actor->unk200, (actor->unk70 << 16) | 0x204);
+}
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0021FB80", func_002270D0);
 

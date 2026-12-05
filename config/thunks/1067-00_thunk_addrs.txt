@@ -79,3 +79,20 @@
 // FieldClass152560 (LibImageCapture's inherited thunks, kept in text_0021FB80).
 @144@complete_dma__15LibImageCaptureFUi = 0x22B460;
 @144@submit_dma__15LibImageCaptureFUi = 0x22B470;
+// LibContainer's inherited thunks, kept at the end of text_001FD860.
+@32@render__12LibContainerFv = 0x001FF220;
+@176@on_packet_complete__12LibContainerFUi = 0x001FF230;
+@32@func_0044B100__12LibContainerFbbb = 0x001FF240;
+// FieldClass151B40 (vtable D_151B40); kept copies end text_0020F9F0.
+@32@render__16FieldClass151B40Fv = 0x00212530;
+@32@build_packet__16FieldClass151B40FPCvPv = 0x00212540;
+@32@__dt__16FieldClass151B40Fv = 0x00212550;
+// FieldClass151C60 (vtable D_151C60) and LibMessageWindow's shared thunk; kept copies end text_0020F9F0.
+@32@render__16FieldClass151C60Fv = 0x002124F0;
+@32@func_0044B100__16LibMessageWindowFbbb = 0x00212500;
+@32@build_packet__16FieldClass151C60FPCvPv = 0x00212510;
+@32@__dt__16FieldClass151C60Fv = 0x00212520;
+// FieldObject1573D0 (vtable D_1573D0); kept copy ends text_002934A0, its dtor is in text_00207AF0.
+@20@__dt__17FieldObject1573D0Fv = 0x00293600;
+// FieldObject1573A0 (vtable D_1573A0); kept copy ends text_00292D20.
+@20@func_001DDB30__17FieldObject1573A0FPv = 0x00293490;

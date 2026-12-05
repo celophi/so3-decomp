@@ -20,6 +20,12 @@ public:
     virtual ~FieldDuration();
 
     /**
+     * @brief Get the duration in seconds.
+     * @return Hours, minutes and seconds combined.
+     */
+    s32 get_seconds() const;
+
+    /**
      * @brief Split seconds into hours, minutes, and seconds, capped at 999:59:59.
      * @param value Unsigned duration in seconds.
      */

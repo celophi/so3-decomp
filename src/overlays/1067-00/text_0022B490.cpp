@@ -472,7 +472,7 @@ s32 FieldClass152810::execute()
 
     if ((unk20 & 4) && blend != 0)
     {
-        func_0028F8F0(blend, 9, 0.0f, (u8)(unk1c >> 16));
+        func_0028F8F0(blend, 0.0f, (u8)(unk1c >> 16), 9);
     }
 
     if ((unk20 & 8) && part != 0)
@@ -619,7 +619,22 @@ FieldClass152740::~FieldClass152740()
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0022B490", func_0022C590);
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0022B490", func_0022C6F0);
+/**
+ * @brief Set the owning actor's blend mode and rates when it has a blend state.
+ * @return Always one.
+ */
+s32 FieldClass1529B0::execute()
+{
+    FieldClass152F00* actor = static_cast<FieldClass152F00*>(static_cast<FieldClass152E50*>(owner)->unk7c);
+    FieldState28F8F0* blend = actor->unk584;
+
+    if (blend != 0)
+    {
+        func_0028F8F0(blend, rate, target, mode);
+    }
+
+    return 1;
+}
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0022B490", func_0022C730);
 

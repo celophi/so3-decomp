@@ -294,8 +294,17 @@ public:
     /** @brief Copy the vector at offset 0x20 to offset 0x170 and set offset 0x190 to (0, 0, 0, 1). */
     virtual void func_001DE3D0();
 
-    /** @brief Virtual handler slot 22. */
-    virtual void func_002039A0();
+    /**
+     * @brief Default query that reports nothing: clear the result and return zero.
+     * @param first Unused.
+     * @param second Unused.
+     * @param third Unused.
+     * @param fourth Unused.
+     * @param fifth Unused.
+     * @param result Receives zero.
+     * @return Always zero.
+     */
+    virtual s32 func_002039A0(s32 first, s32 second, s32 third, s32 fourth, s32 fifth, s32* result);
 
     /** @brief Virtual handler slot 23. */
     virtual void func_00227CC0();
@@ -378,6 +387,9 @@ public:
 
     virtual ~FieldClass1535B0();
 
+    /** @brief Base handler for virtual slot 0x3C. */
+    virtual void func_001DE3B0();
+
     /**
      * @brief Bind a named resident object and copy its transform.
      * @param name Object name.
@@ -385,10 +397,19 @@ public:
      */
     s32 func_0024D1C0(const char* name);
 
-    u8 unk2f0[0x44];
+    u8 unk2f0[0x20];
+    struct FieldVectorTarget220* unk310;
+    u8 unk314[0x20];
     u8 unk334_0_1 : 2;
     u8 unk334_2 : 1;
     u8 unk334_3_7 : 5;
+};
+
+/** Partial object whose vector at 0x220 an actor at its offset 0x310 copies its own vector into. */
+struct FieldVectorTarget220
+{
+    u8 unk00[0x220];
+    FieldVec4B unk220;
 };
 
 /** 0x3D0-byte actor derived from the native 0x340-byte base. */
@@ -423,6 +444,15 @@ public:
     }
 
     virtual ~FieldClass155580();
+
+    /**
+     * @brief Copy the vector at 0x50 to the target object's vector at 0x220.
+     * @param arg Unused.
+     */
+    virtual void func_00204EC0(void* arg);
+
+    /** @brief Copy the value at 0x340 into the target's vector at 0x220, then run the base handler. */
+    virtual void func_001DE3B0();
 
     float unk340;
     float unk344;

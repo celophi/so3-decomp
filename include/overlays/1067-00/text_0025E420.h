@@ -18,15 +18,6 @@ extern "C" {
 s32 func_0025E840(void* object, const void* value, float* zero_output, float* small_output);
 
 
-typedef struct FieldObject153CB0 FieldObject153CB0;
-
-/**
- * @brief Report the fixed category for this object.
- * @param object Receiver.
- * @return Always 16.
- */
-s32 func_0025E910(FieldObject153CB0* object);
-
 
 #ifdef __cplusplus
 }

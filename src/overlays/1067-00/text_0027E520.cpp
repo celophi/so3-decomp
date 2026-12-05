@@ -218,6 +218,14 @@ public:
      * @return Transformation matrix.
      */
     virtual const LibMatrix44Value* get_transform_matrix();
+
+    /**
+     * @brief Copy the extra vector, then the offset translation, rotation and scale, from another object.
+     * @param source Object to copy from.
+     */
+    virtual void copy_offset_transform_state(const FieldClass155840* source);
+
+    FieldVec4A unk210;
 };
 
 FieldClass155840::~FieldClass155840()
@@ -360,7 +368,15 @@ FieldClass1565A0::~FieldClass1565A0()
     }
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0027E520", func_00280580);
+/**
+ * @brief Copy the extra vector, then the offset translation, rotation and scale, from another object.
+ * @param source Object to copy from.
+ */
+void FieldClass155840::copy_offset_transform_state(const FieldClass155840* source)
+{
+    unk210 = source->unk210;
+    LibTransform::copy_offset_transform_state(source);
+}
 
 FieldClass1558D0::~FieldClass1558D0()
 {

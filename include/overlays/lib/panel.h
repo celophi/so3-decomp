@@ -143,13 +143,8 @@ public:
      */
     virtual void on_packet_complete(u32 value);
 
-    /**
-     * @brief Run the default container state hook.
-     * @param first First update flag.
-     * @param second Second update flag.
-     * @param third Third update flag.
-     */
-    virtual void func_00412C40(bool first, bool second, bool third);
+    /** @brief Run the default container state hook. */
+    virtual void func_00412C40();
 
     LibStorageBlock0C unkD0;
     u8 unkDC[4];

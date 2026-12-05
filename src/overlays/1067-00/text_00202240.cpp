@@ -1,6 +1,8 @@
 #include "include_asm.h"
 #include "main/resident_data.h"
 #include "overlays/lib/vector.h"
+#include "overlays/lib/model.h"
+#include "vu0.h"
 #include "overlays/1067-00/text_00202240.h"
 #include "overlays/1067-00/text_0021FB80.h"
 
@@ -191,7 +193,22 @@ s32 FieldClass152430::func_00203990()
     return 0;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00202240", func_002039A0);
+// TODO: Nothing calls this slot, so only the sixth argument (stored through, in t2) is known; the other types are my guess.
+/**
+ * @brief Default query that reports nothing: clear the result and return zero.
+ * @param first Unused.
+ * @param second Unused.
+ * @param third Unused.
+ * @param fourth Unused.
+ * @param fifth Unused.
+ * @param result Receives zero.
+ * @return Always zero.
+ */
+s32 FieldClass152430::func_002039A0(s32 first, s32 second, s32 third, s32 fourth, s32 fifth, s32* result)
+{
+    *result = 0;
+    return 0;
+}
 
 void FieldClass152430::func_002039B0(u8 setting, float value)
 {
@@ -202,7 +219,14 @@ bool FieldClass152430::func_002039C0() const
     return unk180.x != 0.0f || unk180.y != 0.0f || unk180.z != 0.0f;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00202240", func_00203A30);
+// TODO: The ctor never builds a list at 0xC4, but this calls through a vtable there, so I've left it as raw bytes
+// viewed as a FieldClass1502A0 until I find what fills it in.
+/** @brief Clear the list at offset 0xC4 and the word after it. */
+void FieldClass152430::func_00203A30()
+{
+    reinterpret_cast<FieldClass1502A0*>(unkc4)->func_001DD730();
+    unk13c = 0;
+}
 
 /**
  * @brief Report this object's default list kind.
@@ -362,7 +386,14 @@ INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00202240", func_00204E
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00202240", func_00204EC0__16FieldClass150F90FPv);
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00202240", func_00204F80);
+/**
+ * @brief Combine the base color factor with the color modulation.
+ * @param object Color model to update.
+ */
+extern "C" void func_00204F80(LibColorModel* object)
+{
+    vu0_multiply_xyzw(&object->combined_color_factor, &object->base_color_factor, &object->color_modulation);
+}
 
 extern "C" void func_00204FA0(FieldByteState210* obj, u8 value)
 {
@@ -472,14 +503,33 @@ extern "C" int func_00205810(void* object)
     return 0;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00202240", func_00205820);
+/**
+ * @brief Store the color modulation and recombine the color factor.
+ * @param object Color model to update.
+ * @param key Unused key.
+ * @param modulation New color modulation.
+ */
+extern "C" void func_00205820(LibColorModel* object, s32 key, const LibVector4* modulation)
+{
+    copy_vector(&object->color_modulation, modulation);
+    object->update_combined_color_factor();
+}
 
 extern "C" void* func_00205850(FieldState570* object)
 {
     return &object->unk570;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00202240", func_00205860);
+/**
+ * @brief Copy another transform's blend mode and offset transform state.
+ * @param object Transform to update.
+ * @param source Transform to copy from.
+ */
+extern "C" void func_00205860(LibBlendTransform* object, const LibBlendTransform* source)
+{
+    object->set_blend_mode(source->blend_mode);
+    object->LibTransform::copy_offset_transform_state(source);
+}
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00202240", func_002058B0);
 

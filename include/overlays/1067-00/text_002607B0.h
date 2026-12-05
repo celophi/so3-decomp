@@ -7,7 +7,6 @@ typedef struct FieldObject261810 FieldObject261810;
 typedef struct FieldObject262F70 FieldObject262F70;
 typedef struct FieldObject262E20 FieldObject262E20;
 typedef struct FieldObject262490 FieldObject262490;
-typedef struct FieldObject153D20 FieldObject153D20;
 typedef struct FieldObject153E00 FieldObject153E00;
 
 #ifdef __cplusplus
@@ -28,18 +27,19 @@ typedef struct FieldObject153E00 FieldObject153E00;
 /** Four aligned floating-point components; C++ copies them as one 128-bit word. */
 typedef FieldVec4A FieldVector2624;
 
-/** Partial Field object with vtable D_153E00 in main data; it adds vtable slot 0x1C. */
-/** Partial 0x14-byte object created by func_002BD050; its byte at 0x09 reports readiness. */
-struct FieldObject2BD050
-{
-    u8 unk00[9];
-    u8 unk09;
-    u8 unk0a[0xA];
-};
+class FieldClass159AA0;
 
+/** Partial Field object with vtable D_153E00 in main data; it adds vtable slot 0x1C. */
 class FieldClass153E00 : public FieldListObject
 {
 public:
+    /**
+     * @brief Initialize the menu owner.
+     * @param mode Menu mode; one sets the byte at 0x2D.
+     * @param flags Menu flags.
+     */
+    FieldClass153E00(s32 mode, u32 flags);
+
     virtual ~FieldClass153E00();
 
     /** @brief Delete the attached object at offset 0x4C. */
@@ -57,9 +57,10 @@ public:
     s32 unk30;
     u32 menu_resource_key;
     u8 unk38[4];
-    struct FieldObject2BD050* unk3c;
+    FieldClass159AA0* unk3c;
     u8 unk40[0xC];
     FieldListObject* unk4c;
+    u8 unk50[0x5C];
 };
 
 /**
@@ -121,12 +122,6 @@ void func_002624B0(FieldVector262900* vector);
 
 void func_00262900(FieldVector262900* vector);
 
-/**
- * @brief Report the fixed type value for this receiver.
- * @param object Receiver to inspect.
- * @return Always 2.
- */
-s32 func_00260840(FieldObject153D20* object);
 
 
 

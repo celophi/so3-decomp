@@ -274,17 +274,6 @@ struct FieldSavedChannelEntry
     LibClass173180* channel;
 };
 
-/** Channel pool with a cursor, a fixed entry array and occupancy bits. */
-struct FieldChannelPool
-{
-    s32 unk00;
-    s32 unk04;
-    LibPooledSlerpQuaternionTrack* unk08;
-    u8 unk0c[8];
-    u64* unk14;
-    u8 unk18;
-};
-
 /**
  * Partial class with its vtable pointer at offset 0xC, after its data, with
  * vtable D_150320 in main data. It owns an array of 12-byte entries at offset 4
@@ -987,14 +976,14 @@ extern const s16* const D_301380[];
 extern const char D_31A7D8[];
 
 /** Shared animation channel pool. */
-extern FieldChannelPool* g_slerp_quaternion_track_pool;
+extern LibTrackPool<LibPooledSlerpQuaternionTrack>* g_slerp_quaternion_track_pool;
 
 /**
  * @brief Acquire and reset the next available channel in the pool.
  * @param pool Channel pool.
  * @return Acquired channel, or null when none is available.
  */
-LibPooledSlerpQuaternionTrack* func_001E93E0(FieldChannelPool* pool);
+LibPooledSlerpQuaternionTrack* func_001E93E0(LibTrackPool<LibPooledSlerpQuaternionTrack>* pool);
 
 /**
  * @brief Release a vector channel's owned entry array and clear its array pointer.

@@ -1,4 +1,5 @@
 #include "include_asm.h"
+#include "overlays/1067-00/text_002BC510.h"
 #include "main/resident_data.h"
 #include "overlays/lib/animation.h"
 #include "overlays/lib/color_fade.h"

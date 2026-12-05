@@ -1373,7 +1373,40 @@ extern "C" s32 func_001EF6C0(FieldScriptCursorU32* cursor)
     return 1;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_001ED7E0", func_001EF760);
+/**
+ * @brief Create a conditional rectangular shape and append it to the script shape list.
+ * @param cursor Operand cursor supplying owner, coordinates, dimensions, angles and condition.
+ * @return Always one.
+ */
+extern "C" s32 func_001EF760(FieldScriptCursorU32* cursor)
+{
+    void* owner = (void*)*cursor->current++;
+    u32 word34;
+    u32 mask;
+    u32 word38;
+    u8 flags;
+    FieldVec4A position;
+    position.x = (float)(s32)*cursor->current++;
+    position.y = (float)(s32)*cursor->current++;
+    position.z = (float)(s32)*cursor->current++;
+    position.w = 1.0f;
+    FieldVec4A dimensions;
+    dimensions.x = (float)(s32)*cursor->current++;
+    dimensions.y = (float)(s32)*cursor->current++;
+    dimensions.z = (float)(s32)*cursor->current++;
+    dimensions.w = (6.2831855f * (float)*cursor->current++) / 360.0f;
+    FieldVec4A angles;
+    angles.x = (6.2831855f * (float)*cursor->current++) / 360.0f;
+    angles.y = (6.2831855f * (float)*cursor->current++) / 360.0f;
+    mask = *cursor->current & 0xFFFFFF;
+    flags = *cursor->current++ >> 24;
+    word38 = *cursor->current++;
+    word34 = *cursor->current;
+    FieldClass150590* shape = new FieldClass150590(owner, position, dimensions, angles, word38, word34, mask, flags);
+    LibUpdateList* list = (LibUpdateList*)g_field_context_ref->context->unk3c;
+    list->append_node(shape, -1);
+    return 1;
+}
 
 /**
  * @brief Create a rectangular script shape and append it to the shape list.
@@ -2403,7 +2436,79 @@ extern "C" s32 func_001F2840(FieldScriptCursorU32* cursor, u32 count)
     return 1;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_001ED7E0", func_001F29A0);
+/**
+ * @brief Wait while the selected callback or a matching byte-buffer loader requires suspension.
+ * @param cursor Script key operand.
+ * @return Zero while waiting, otherwise one.
+ */
+extern "C" s32 func_001F29A0(FieldScriptCursorU32* cursor)
+{
+    u32 key = *cursor->current;
+    FieldContextResourceManagers* context = (FieldContextResourceManagers*)g_field_context_ref->context;
+    u8 status = func_0021F960(context->callbacks, key, 0);
+
+    switch (status)
+    {
+    case 0xFE:
+    {
+        FieldResourceLoaderList* manager = static_cast<FieldResourceLoaderList*>(g_field_context_ref->context->unk30);
+        FieldClass150060* node = reinterpret_cast<FieldClass150060*>(&static_cast<LibUpdateList&>(*manager));
+
+        while (true)
+        {
+            node = node->unk08;
+
+            if (reinterpret_cast<FieldClass150060*>(&static_cast<LibUpdateList&>(*manager)) == node)
+            {
+                break;
+            }
+
+            FieldClass152270* loader = static_cast<FieldClass152270*>(node);
+            u8 kind = loader->get_load_kind();
+
+            if (!kind && key == loader->unk38)
+            {
+                cursor->unk14 = 1.0f;
+                return 0;
+            }
+        }
+
+        return 1;
+    }
+    case 5:
+        return 1;
+    case 0xFF:
+    {
+        FieldResourceLoaderList* manager = static_cast<FieldResourceLoaderList*>(g_field_context_ref->context->unk30);
+        FieldClass150060* node = reinterpret_cast<FieldClass150060*>(&static_cast<LibUpdateList&>(*manager));
+
+        while (true)
+        {
+            node = node->unk08;
+
+            if (reinterpret_cast<FieldClass150060*>(&static_cast<LibUpdateList&>(*manager)) == node)
+            {
+                break;
+            }
+
+            FieldClass152270* loader = static_cast<FieldClass152270*>(node);
+            u8 kind = loader->get_load_kind();
+
+            if (!kind && key == loader->unk38)
+            {
+                cursor->unk14 = 1.0f;
+                return 0;
+            }
+        }
+    }
+        break;
+    default:
+        cursor->unk14 = 1.0f;
+        return 0;
+    }
+
+    return 1;
+}
 
 /**
  * @brief Create and register the selected resource loader without advancing the operand.

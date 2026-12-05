@@ -787,13 +787,8 @@ public:
 
     virtual ~CardFileList();
 
-    /**
-     * @brief While a selection runs, finish it with the chosen index or a cancel, otherwise apply a pending index.
-     * @param first First update flag, unused here.
-     * @param second Second update flag, unused here.
-     * @param third Third update flag, unused here.
-     */
-    virtual void func_00412C40(bool first, bool second, bool third);
+    /** @brief While a selection runs, finish it with the chosen index or a cancel, otherwise apply a pending index. */
+    virtual void func_00412C40();
 
     /**
      * @brief Create a save slot row and its panel, texts, name, play-time digits and separators.

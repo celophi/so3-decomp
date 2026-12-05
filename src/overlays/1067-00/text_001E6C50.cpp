@@ -745,7 +745,26 @@ extern "C" void func_001E9390(LibClass173180* channel)
     vector->key_array = 0;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_001E6C50", func_001E93E0);
+// TODO: Like lib's copy, this pool allocator only matches at level 4; it probably came from a level 4 file.
+#pragma push
+#pragma optimization_level 4
+
+/**
+ * @brief Acquire and reset the next available channel in the pool.
+ * @param pool Channel pool; may be null.
+ * @return Acquired channel, or null when there is no pool or none is available.
+ */
+LibPooledSlerpQuaternionTrack* func_001E93E0(LibTrackPool<LibPooledSlerpQuaternionTrack>* pool)
+{
+    if (pool == 0)
+    {
+        return 0;
+    }
+
+    return pool->allocate();
+}
+
+#pragma pop
 
 void func_001E94F0(LibSlerpQuaternionTrackBase* object)
 {
@@ -792,7 +811,95 @@ s32 func_001E95B0(s32 flag)
     return 0;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_001E6C50", func_001E9690__16FieldClass150330FP14ResidentPacketPC10FieldVec4BPC10FieldVec4BUi);
+/**
+ * @brief Append one line segment between two vertices to a packet.
+ *
+ * Both vertices go through VU0 microprogram 0. Nothing is drawn when both
+ * land off the same side of the viewport.
+ * @param packet Packet to append to.
+ * @param from First vertex.
+ * @param to Second vertex.
+ * @param color Packed colour, alpha in the top byte.
+ */
+void FieldClass150330::func_001E9690(ResidentPacket* packet, const FieldVec4B* from, const FieldVec4B* to, u32 color)
+{
+    LibVector4 start;
+    LibVector4 end;
+    s32 bounds[4];
+    vu0_start_microprogram_vf5(from);
+    u64* cursor = reinterpret_cast<u64*>(resident_packet_reserve(packet, 3));
+
+    if (!cursor)
+    {
+        return;
+    }
+
+    vu0_wait_microprogram();
+    vu0_read_vf6(&start);
+    vu0_start_microprogram_vf5(to);
+    LibCameraContext* display = g_display;
+    bounds[0] = GS_COORDINATE_CENTRE - display->display_area.width / 2;
+    bounds[1] = GS_COORDINATE_CENTRE - display->display_area.height / 2;
+    bounds[2] = GS_COORDINATE_CENTRE + display->display_area.width / 2;
+    bounds[3] = GS_COORDINATE_CENTRE + display->display_area.height / 2;
+    vu0_wait_microprogram();
+    vu0_read_vf6(&end);
+
+    if (start.x < bounds[0] && end.x < bounds[0])
+    {
+        return;
+    }
+
+    if (start.x > bounds[2] && end.x > bounds[2])
+    {
+        return;
+    }
+
+    if (start.y < bounds[1] && end.y < bounds[1])
+    {
+        return;
+    }
+
+    if (start.y > bounds[3] && end.y > bounds[3])
+    {
+        return;
+    }
+
+    if (start.x < 0.0f)
+    {
+        start.x = 0.0f;
+    }
+
+    if (end.x > 4098.0f)
+    {
+        end.x = 4098.0f;
+    }
+
+    if (start.y < 0.0f)
+    {
+        start.y = 0.0f;
+    }
+
+    if (end.y > 4098.0f)
+    {
+        end.y = 4098.0f;
+    }
+
+    *cursor++ = GIF_TAG_NREG(4) | GIF_TAG_FLG_REGLIST | GIF_TAG_EOP | 1;
+    GsGifTag* tag = reinterpret_cast<GsGifTag*>(cursor - 1);
+    tag->registers = 0;
+    tag->fields.register0 = GIF_REGISTER_RGBAQ;
+    tag->fields.register1 = GIF_REGISTER_XYZ2;
+    tag->fields.register2 = GIF_REGISTER_XYZ2;
+    tag->fields.register3 = GIF_REGISTER_NOP;
+    cursor++;
+    *reinterpret_cast<u32*>(cursor) = color;
+    cursor++;
+    *cursor++ = (s64)(s32)(16.0f * start.x) | ((s64)(s32)(16.0f * start.y) << 16) | ((s64)(s32)start.z << 32);
+    *cursor++ = (s64)(s32)(16.0f * end.x) | ((s64)(s32)(16.0f * end.y) << 16) | ((s64)(s32)end.z << 32);
+    cursor++;
+    resident_packet_align_cursor(packet, reinterpret_cast<u8*>(cursor));
+}
 
 void FieldClass150330::func_001E9A50()
 {

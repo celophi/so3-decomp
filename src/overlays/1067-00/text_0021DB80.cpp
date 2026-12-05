@@ -182,7 +182,14 @@ INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0021DB80", func_0021EB
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0021DB80", func_0021ED20);
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0021DB80", release_requests__16FieldClass152270Fv);
+extern "C" void func_00201CF0(FieldResourceList14* list, s32 key);
+
+/** @brief Release every request slot, then drop the scene's resource entry for this loader's key. */
+void FieldClass152270::release_requests()
+{
+    field_release_scene_resource_requests(reinterpret_cast<FieldLateNodes*>(this));
+    func_00201CF0(g_field_context_ref->context->unk2c, unk38);
+}
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0021DB80", start_current_read__16FieldClass152270Fv);
 

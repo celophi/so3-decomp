@@ -18,6 +18,57 @@ extern "C" void func_428670(void* object);
 
 extern "C" void func_426C20(void* object);
 
+/** Scale track handed to func_00293840; it starts with its key data. */
+struct FieldScaleTrack293840
+{
+    void* data;
+};
+
+/** Grid fields the scaled emitters pass on to func_00293840. */
+struct FieldGridEmitter293610
+{
+    u8 unk00[0xC];
+    s32 unk0C;
+    s32 unk10;
+    u8 unk14[8];
+    FieldBitset154E80* unk1C;
+    u8 unk20[0xC];
+    s32 unk2C;
+};
+
+/** Grid emitter with its scale track at offset 0xB0. */
+struct FieldScaledEmitterB0 : FieldGridEmitter293610
+{
+    u8 unk30[0x80];
+    FieldScaleTrack293840 scale;
+};
+
+/** Grid emitter with its scale track at offset 0xC0. */
+struct FieldScaledEmitterC0 : FieldGridEmitter293610
+{
+    u8 unk30[0x90];
+    FieldScaleTrack293840 scale;
+};
+
+/** Grid emitter with its scale track at offset 0xD0. */
+struct FieldScaledEmitterD0 : FieldGridEmitter293610
+{
+    u8 unk30[0xA0];
+    FieldScaleTrack293840 scale;
+};
+
+extern "C" void func_00293840(FieldScaleTrack293840* track, void* output, s32 capacity, s32 first, s32 count, s32 stride, u64* used);
+
+extern "C" void func_441660(FieldGridEmitter293610* object, s32 capacity, void* output, s32 preserve_row_vector);
+
+extern "C" void func_002A90B0(FieldGridEmitter293610* object, s32 capacity, void* output, s32 preserve_row_vector);
+
+extern "C" void func_002A98E0(FieldGridEmitter293610* object, s32 capacity, void* output, s32 preserve_row_vector);
+
+extern "C" void func_002A88C0(FieldGridEmitter293610* object, s32 capacity, void* output, s32 preserve_row_vector);
+
+extern "C" void func_002A80D0(FieldGridEmitter293610* object, s32 capacity, void* output, s32 preserve_row_vector);
+
 /**
  * @brief Advance a nonnegative countdown and report whether it has expired.
  * @param delay Countdown to update; negative values remain disabled.
@@ -113,9 +164,9 @@ s32 FieldClass158800::func_slot1C(LibTransform* root)
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00293610", func_00293840);
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00293610", func_00293A40);
+INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00293610", func_0046C540__16FieldClass158820FPv);
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00293610", func_00294C30);
+INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00293610", func_00471480__16FieldClass158820FUc);
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00293610", func_00294F20);
 
@@ -140,7 +191,18 @@ FieldClass157540::~FieldClass157540()
 {
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00293610", func_002952E0);
+/**
+ * @brief Fill the grid output, then apply the scale track to it.
+ * @param object Emitter to read.
+ * @param capacity Output capacity.
+ * @param output Output records.
+ * @param preserve_row_vector Passed on to the grid fill.
+ */
+extern "C" void func_002952E0(FieldScaledEmitterD0* object, s32 capacity, void* output, s32 preserve_row_vector)
+{
+    func_441660(object, capacity, output, preserve_row_vector);
+    func_00293840(&object->scale, output, capacity, object->unk2C, object->unk10, object->unk0C, object->unk1C->unk08);
+}
 
 /**
  * @brief Resize the grid with the default heap selected.
@@ -159,7 +221,18 @@ FieldClass157610::~FieldClass157610()
 {
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00293610", func_00295440);
+/**
+ * @brief Fill the grid output, then apply the scale track to it.
+ * @param object Emitter to read.
+ * @param capacity Output capacity.
+ * @param output Output records.
+ * @param preserve_row_vector Passed on to the grid fill.
+ */
+extern "C" void func_00295440(FieldScaledEmitterC0* object, s32 capacity, void* output, s32 preserve_row_vector)
+{
+    func_002A90B0(object, capacity, output, preserve_row_vector);
+    func_00293840(&object->scale, output, capacity, object->unk2C, object->unk10, object->unk0C, object->unk1C->unk08);
+}
 
 /**
  * @brief Resize the grid with the default heap selected.
@@ -178,7 +251,18 @@ FieldClass157880::~FieldClass157880()
 {
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00293610", func_002955A0);
+/**
+ * @brief Fill the grid output, then apply the scale track to it.
+ * @param object Emitter to read.
+ * @param capacity Output capacity.
+ * @param output Output records.
+ * @param preserve_row_vector Passed on to the grid fill.
+ */
+extern "C" void func_002955A0(FieldScaledEmitterB0* object, s32 capacity, void* output, s32 preserve_row_vector)
+{
+    func_002A98E0(object, capacity, output, preserve_row_vector);
+    func_00293840(&object->scale, output, capacity, object->unk2C, object->unk10, object->unk0C, object->unk1C->unk08);
+}
 
 /**
  * @brief Resize the grid with the default heap selected.
@@ -197,7 +281,18 @@ FieldClass157BC0::~FieldClass157BC0()
 {
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00293610", func_00295700);
+/**
+ * @brief Fill the grid output, then apply the scale track to it.
+ * @param object Emitter to read.
+ * @param capacity Output capacity.
+ * @param output Output records.
+ * @param preserve_row_vector Passed on to the grid fill.
+ */
+extern "C" void func_00295700(FieldScaledEmitterB0* object, s32 capacity, void* output, s32 preserve_row_vector)
+{
+    func_002A90B0(object, capacity, output, preserve_row_vector);
+    func_00293840(&object->scale, output, capacity, object->unk2C, object->unk10, object->unk0C, object->unk1C->unk08);
+}
 
 /**
  * @brief Resize the grid with the default heap selected.
@@ -216,7 +311,18 @@ FieldClass157F00::~FieldClass157F00()
 {
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00293610", func_00295860);
+/**
+ * @brief Fill the grid output, then apply the scale track to it.
+ * @param object Emitter to read.
+ * @param capacity Output capacity.
+ * @param output Output records.
+ * @param preserve_row_vector Passed on to the grid fill.
+ */
+extern "C" void func_00295860(FieldScaledEmitterB0* object, s32 capacity, void* output, s32 preserve_row_vector)
+{
+    func_002A88C0(object, capacity, output, preserve_row_vector);
+    func_00293840(&object->scale, output, capacity, object->unk2C, object->unk10, object->unk0C, object->unk1C->unk08);
+}
 
 /**
  * @brief Resize the grid with the default heap selected.
@@ -235,7 +341,18 @@ FieldClass158240::~FieldClass158240()
 {
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00293610", func_002959C0);
+/**
+ * @brief Fill the grid output, then apply the scale track to it.
+ * @param object Emitter to read.
+ * @param capacity Output capacity.
+ * @param output Output records.
+ * @param preserve_row_vector Passed on to the grid fill.
+ */
+extern "C" void func_002959C0(FieldScaledEmitterB0* object, s32 capacity, void* output, s32 preserve_row_vector)
+{
+    func_002A80D0(object, capacity, output, preserve_row_vector);
+    func_00293840(&object->scale, output, capacity, object->unk2C, object->unk10, object->unk0C, object->unk1C->unk08);
+}
 
 /**
  * @brief Resize the grid with the default heap selected.
@@ -259,7 +376,18 @@ FieldClass1584B0::~FieldClass1584B0()
 {
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00293610", func_00295B40);
+/**
+ * @brief Fill the grid output, then apply the scale track to it.
+ * @param object Emitter to read.
+ * @param capacity Output capacity.
+ * @param output Output records.
+ * @param preserve_row_vector Passed on to the grid fill.
+ */
+extern "C" void func_00295B40(FieldScaledEmitterB0* object, s32 capacity, void* output, s32 preserve_row_vector)
+{
+    func_002A80D0(object, capacity, output, preserve_row_vector);
+    func_00293840(&object->scale, output, capacity, object->unk2C, object->unk10, object->unk0C, object->unk1C->unk08);
+}
 
 /**
  * @brief Resize the grid with the default heap selected.
@@ -293,19 +421,50 @@ s32 FieldClass158800::func_slot14()
     return 35;
 }
 
-/** Partial LibClass175320 with vtable D_158820 in main data. */
-class FieldClass158820 : public LibClass175320
+/** Partial LibScene with vtable D_158820 in main data. */
+class FieldClass158820 : public LibScene
 {
 public:
     /** @brief Destroy the object. */
     virtual ~FieldClass158820();
+
+    /**
+     * @brief Create an object of the given kind.
+     * @param kind Object kind.
+     * @return The new object, or null.
+     */
+    virtual void* func_00471480(u8 kind);
+
+    /**
+     * @brief Create an object from a record.
+     * @param record Source record.
+     * @return The new object, or null.
+     */
+    virtual void* func_0046C540(void* record);
+
+    /**
+     * @brief Create a kind 0x11 object; the shape and data are unused.
+     * @param shape Unused shape.
+     * @param data Unused shape data.
+     * @return The new object, or null.
+     */
+    virtual void* func_0046BA00(u8 shape, void* data);
 };
 
 FieldClass158820::~FieldClass158820()
 {
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00293610", func_00295D00);
+/**
+ * @brief Create a kind 0x11 object; the shape and data are unused.
+ * @param shape Unused shape.
+ * @param data Unused shape data.
+ * @return The new object, or null.
+ */
+void* FieldClass158820::func_0046BA00(u8 shape, void* data)
+{
+    return func_00471480(0x11);
+}
 
 extern "C" void func_00295D30(FieldVectorBuffer293610* object, u8 value, const FieldVector4* vector)
 {

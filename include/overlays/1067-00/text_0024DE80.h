@@ -10,6 +10,13 @@ extern "C" {
 typedef struct FieldOwner24E860 FieldOwner24E860;
 
 /**
+ * @brief Test the first flag of the target's state object.
+ * @param owner Target receiver.
+ * @return One when the state object exists and its first flag is set.
+ */
+s32 func_0024E830(FieldOwner24E860* owner);
+
+/**
  * @brief Delete the target's owned child, then store a word at offset 0x1210.
  * @param owner Target receiver.
  * @param value Word to store.

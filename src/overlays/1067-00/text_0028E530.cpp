@@ -99,7 +99,55 @@ s32 func_00291110(void* object)
     return ((FieldContext38*)g_field_context_ref->context)->state->unk5D4 != 0;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0028E530", func_00291130);
+/** Partial state object with a flag halfword. */
+struct FieldFlags291130
+{
+    u8 unk00[0x14];
+    u16 flags;
+};
+
+/** Partial field target with its state object at offset 0x11C. */
+struct FieldTarget291130
+{
+    u8 unk00[0x11C];
+    FieldFlags291130* state;
+};
+
+/** Partial holder of a field target at offset 0xE0. */
+struct FieldHolder291130
+{
+    u8 unk00[0xE0];
+    FieldTarget291130* target;
+};
+
+/** Partial owner of a target holder at offset 8. */
+struct FieldOwner291130
+{
+    u8 unk00[8];
+    FieldHolder291130* holder;
+};
+
+/**
+ * @brief Test the first flag of the owner's held target.
+ * @param object Receiver whose first word is the owner.
+ * @return One when the target exists and its state's first flag is set.
+ */
+extern "C" s32 func_00291130(FieldOwner291130** object)
+{
+    FieldTarget291130* target = (*object)->holder->target;
+
+    if (target == 0)
+    {
+        return 0;
+    }
+
+    if (target->state->flags & 1)
+    {
+        return 1;
+    }
+
+    return 0;
+}
 
 FieldClass1570D0::~FieldClass1570D0()
 {

@@ -4,7 +4,7 @@
 #include "types.h"
 
 #ifdef __cplusplus
-class FieldVec4B;
+#include "overlays/lib/vector.h"
 
 /** Twelve-byte owner of a counted vector array, with table D_1514F8. */
 class FieldClass1514F8
@@ -21,7 +21,14 @@ public:
     }
 
     /** @brief Release the owned vector array. */
-    virtual ~FieldClass1514F8();
+    virtual ~FieldClass1514F8()
+    {
+        if (unk04)
+        {
+            delete[] unk04;
+            unk04 = 0;
+        }
+    }
 };
 
 #else

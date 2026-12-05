@@ -319,7 +319,7 @@ public:
      * @param mask Bits to test.
      * @return True when any bit in mask is set.
      */
-    bool test_unk70(u32 mask) const
+    bool test_unk70(u32 mask)
     {
         if (unk70 & mask)
         {

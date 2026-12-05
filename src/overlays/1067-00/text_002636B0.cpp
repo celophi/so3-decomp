@@ -52,7 +52,19 @@ typedef struct FieldOuterC000
 } FieldOuterC000;
 
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002636B0", func_002636B0);
+/**
+ * @brief Get the duration in seconds.
+ * @return Hours, minutes and seconds combined.
+ */
+s32 FieldDuration::get_seconds() const
+{
+    s32 total = 0;
+
+    total += hours * 3600;
+    total += minutes * 60;
+    total += seconds;
+    return total;
+}
 
 void func_002636F0(u32* word, u32 value)
 {
@@ -103,9 +115,14 @@ INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002636B0", func_00263A
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002636B0", func_00263AF0);
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002636B0", func_00263BF0);
+FieldDuration::~FieldDuration()
+{
+}
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002636B0", func_00263C40);
+FieldDuration::FieldDuration()
+{
+    unk00 = hours = minutes = seconds = 0;
+}
 
 void func_00263C70(FieldObject153E20* object, void* value)
 {
@@ -238,7 +255,11 @@ INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002636B0", func_002640
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002636B0", func_00264110);
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002636B0", func_001DD7B0__16FieldClass153E30Fv);
+/** @brief Release the callback receiver through its slot 0x5C handler. */
+void FieldClass153E30::func_001DD7B0()
+{
+    func_slot5c();
+}
 
 FieldClass153E30::~FieldClass153E30()
 {
@@ -726,7 +747,15 @@ FieldClass153ED0::~FieldClass153ED0()
 {
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002636B0", func_00264CB0);
+/**
+ * @brief Queue a field message window for release through its callback-transform base.
+ * @param window Window to release, or null.
+ */
+void func_00264CB0(void* window)
+{
+    LibContainer* container = static_cast<LibContainer*>(window);
+    resident_enqueue_object(g_resident_release_queues, static_cast<LibCallbackTransform*>(container));
+}
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002636B0", func_00264CE0);
 
@@ -736,7 +765,25 @@ INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002636B0", func_00264E
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002636B0", func_00264ED0);
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002636B0", func_002650F0);
+/** Partial FieldClass15AE70 window with vtable D_1540B0 in main data. */
+class FieldClass1540B0 : public FieldClass15AE70
+{
+public:
+    /** @brief Destroy the window. */
+    virtual ~FieldClass1540B0();
+
+    /** @brief Check whether this window is the controller's current one; nothing else is done. */
+    virtual void func_slot5c();
+};
+
+/** @brief Check whether this window is the controller's current one; nothing else is done. */
+void FieldClass1540B0::func_slot5c()
+{
+    if (D_001B643C->unk10->unk14->func_00261150() != this)
+    {
+        return;
+    }
+}
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002636B0", func_00265130);
 
@@ -748,14 +795,6 @@ void func_00265490(FieldObject15AD40* object, u8 value)
 }
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002636B0", func_002654A0);
-
-/** Partial FieldClass15AE70 window with vtable D_1540B0 in main data. */
-class FieldClass1540B0 : public FieldClass15AE70
-{
-public:
-    /** @brief Destroy the window. */
-    virtual ~FieldClass1540B0();
-};
 
 FieldClass1540B0::~FieldClass1540B0()
 {
@@ -945,13 +984,28 @@ void func_0026C000(FieldOuterC000* object)
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002636B0", func_0026C030);
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002636B0", func_0026C1B0);
+/**
+ * @brief Set state 0xFF with flag 0x80.
+ * @return Always 2.
+ */
+u8 FieldClass1548D0::func_slotb4()
+{
+    set_state(0xFF, 0x80);
+    return 2;
+}
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002636B0", func_0026C1E0);
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002636B0", func_0026C650);
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002636B0", func_0026CB00);
+/**
+ * @brief Run the base list handler on every list.
+ * @param flag Flag passed to the handler.
+ */
+void FieldClass1548D0::func_slotf8(u32 flag)
+{
+    FieldClass15AE70::func_slot18(flag, 0x7F);
+}
 
 extern "C" void func_0026CB20(void* object)
 {
@@ -1006,7 +1060,12 @@ INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002636B0", func_0026E0
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002636B0", func_0026E0F0);
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002636B0", func_0026E170);
+/** @brief Submit the receiver to the resident object queue. */
+void FieldClass154AD0::func_001DD7B0()
+{
+    FieldClass153E30* entry = this;
+    resident_enqueue_object(g_resident_release_queues, entry);
+}
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002636B0", func_0026E1A0);
 

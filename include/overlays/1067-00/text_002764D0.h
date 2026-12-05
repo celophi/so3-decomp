@@ -304,6 +304,14 @@ void func_0027B3D0(void* object, s32 first, s32 second);
 s32 func_0027B710(ResidentContextObject58* object);
 
 /**
+ * @brief Load the line count and positions of a text from a resource slot.
+ * @param object Field-context object receiving the positions at +0x90 and the count at +0x1B0.
+ * @param slot Resource slot of the text.
+ * @param key Key of the text in the slot.
+ */
+void func_0027B4C0(ResidentContextObject58* object, s32 slot, u32 key);
+
+/**
  * @brief Store a word and mark the receiver ready.
  * @param object Receiver to update.
  * @param value Word to store.
@@ -324,6 +332,14 @@ void func_0027C080(FieldFlagState2B320* object);
  * @return 1 for bit 2, 2 for bit 0, or 0 otherwise.
  */
 s32 func_0027BB00(FieldFlagTable2BB00* object, s8 index);
+
+/**
+ * @brief Return the selected request's progress.
+ * @param object Receiver holding the entry array.
+ * @param index Signed entry index.
+ * @return The request's progress value.
+ */
+s32 func_0027BB50(FieldFlagTable2BB00* object, s8 index);
 
 /**
  * @brief Update the selected entry with four caller values.

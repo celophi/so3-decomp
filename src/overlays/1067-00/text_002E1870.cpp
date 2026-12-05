@@ -5,6 +5,7 @@
 #include "overlays/1067-00/text_002CD390.h"
 #include "overlays/lib/character_record.h"
 #include "main/utility.h"
+#include "sdk/main/libc_guess_0013A4C0.h"
 
 extern "C" {
 
@@ -529,7 +530,21 @@ INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002E1870", func_002EDD
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002E1870", func_002EDEC0);
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002E1870", func_002EDFA0);
+/** Partial owner of a 128-byte work buffer. */
+struct FieldBufferOwner180
+{
+    u8 unk00[0x180];
+    u8* buffer;
+};
+
+/**
+ * @brief Clear the owner's 128-byte work buffer.
+ * @param object Buffer owner.
+ */
+extern "C" void func_002EDFA0(FieldBufferOwner180* object)
+{
+    memset_guess(object->buffer, 0, 0x80);
+}
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002E1870", func_002EDFD0);
 
