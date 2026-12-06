@@ -8,6 +8,45 @@ struct FieldClass1505B0;
 #ifdef __cplusplus
 #include "overlays/1067-00/field_list.h"
 
+class FieldClass150EB0;
+
+/**
+ * @brief Start the actor's selected reaction when it has one.
+ * @param actor Actor to update.
+ * @return One when the reaction started, otherwise zero.
+ */
+extern "C" s32 func_00232890(FieldClass150EB0* actor);
+
+class FieldClass152FE0;
+
+/**
+ * @brief Store three supplied floats and replace the actor's point list.
+ * @param actor Actor receiving the points.
+ * @param first Value for the float at 0x680.
+ * @param second Value for the float at 0x688.
+ * @param third Value for the float at 0x68C.
+ * @param count Number of three-word integer points.
+ * @param points Integer points converted to vectors.
+ */
+extern "C" void func_00239A30(FieldClass152FE0* actor, float first, float second, float third, s32 count,
+                              const u32* points);
+
+/**
+ * @brief Copy the actor's position and store three supplied floats.
+ * @param actor Actor containing the vector and float fields.
+ * @param first Value for the float at 0x680.
+ * @param second Value for the float at 0x688.
+ * @param third Value for the float at 0x68C.
+ */
+extern "C" void func_00239B60(FieldClass152FE0* actor, float first, float second, float third);
+
+/**
+ * @brief Set or clear bit 0 of the actor byte at 0x69F.
+ * @param actor Actor containing the flag byte.
+ * @param enabled Nonzero to set the bit; zero to clear it.
+ */
+extern "C" void func_00239A10(FieldClass152FE0* actor, u32 enabled);
+
 /** Counted command list with a timer. */
 class FieldClass152FA0 : public FieldClass1502A0
 {
@@ -20,6 +59,9 @@ public:
      * @return One when the timer is active or nodes remain.
      */
     virtual s32 func_00239880();
+
+    /** @brief Wait out the delay, then run the queued commands in order, removing each one that finishes. */
+    virtual void update_nodes();
 
     float unk78;
 };
@@ -91,25 +133,10 @@ typedef struct FieldObject22E680 FieldObject22E680;
 typedef struct FieldObject2320D0 FieldObject2320D0;
 
 /**
- * @brief Reset the attached state and point the receiver at its own byte.
- * @param object Receiver to update.
- */
-void func_0022E650(FieldObject22E680* object);
-
-/**
  * @brief Reset the receiver's self-pointer, state bit, and signed state word.
  * @param object Receiver to reset.
  */
 void func_0022E680(FieldObject22E680* object);
-
-typedef struct FieldObject239A10 FieldObject239A10;
-
-/**
- * @brief Set or clear bit 0 of the receiver byte at 0x69F.
- * @param object Receiver containing the flag byte.
- * @param enabled Nonzero to set the bit; zero to clear it.
- */
-void func_00239A10(FieldObject239A10* object, u32 enabled);
 
 typedef struct FieldObject31E30 FieldObject31E30;
 
@@ -226,25 +253,13 @@ typedef struct FieldObject32710Result FieldObject32710Result;
  */
 FieldObject32710Result* func_00232710(FieldObject32710* object);
 
-typedef struct FieldObject239880 FieldObject239880;
-
 /**
- * @brief Check the float at 0x78, falling back to the word at 0xC.
- * @param object Receiver holding the float and word.
- * @return 1 when the float passes the comparison or the word is nonzero; otherwise 0.
+ * @brief Forward an event value to the object.
+ * @param object Receiver.
+ * @param event Event value.
+ * @param value Scalar value.
  */
-s32 func_00239880(FieldObject239880* object);
-
-typedef struct FieldObject239B60 FieldObject239B60;
-
-/**
- * @brief Copy the receiver's aligned vector and store three supplied floats.
- * @param object Receiver containing the vector and float fields.
- * @param first Value for the float at 0x680.
- * @param second Value for the float at 0x688.
- * @param third Value for the float at 0x68C.
- */
-void func_00239B60(FieldObject239B60* object, float first, float second, float third);
+void func_00233710(FieldObject32710* object, u8 event, float value);
 
 /**
  * @brief Run the field update and report whether it succeeds.

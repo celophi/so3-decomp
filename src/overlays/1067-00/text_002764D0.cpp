@@ -310,7 +310,14 @@ INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002764D0", func_00278C
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002764D0", func_00278D90);
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002764D0", func_00278EE0);
+/**
+ * @brief Copy the vector at 0x50 to the target object's vector at 0x220.
+ * @param arg Unused.
+ */
+void FieldClass155580::func_00204EC0(void* arg)
+{
+    unk310->unk220 = unk50;
+}
 
 void func_00278F00(FieldFloatState28F00* object, float target, float duration)
 {
@@ -328,7 +335,16 @@ void func_00278F00(FieldFloatState28F00* object, float target, float duration)
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002764D0", func_00278F40);
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002764D0", func_00279010);
+/** @brief Copy the value at 0x340 into the target's vector at 0x220, then run the base handler. */
+void FieldClass155580::func_001DE3B0()
+{
+    if (unk310)
+    {
+        unk310->unk220.w = unk340;
+    }
+
+    FieldClass1535B0::func_001DE3B0();
+}
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002764D0", func_00279050);
 
@@ -1005,9 +1021,36 @@ extern "C" void func_0027B6D0(FieldList27B350* object)
     }
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002764D0", func_0027B710);
+/**
+ * @brief Test the state byte of the receiver's attached object.
+ * @param object Field-context object to inspect.
+ * @return One when the attachment exists and its byte at +0x15 is 5.
+ */
+s32 func_0027B710(ResidentContextObject58* object)
+{
+    ResidentContextAttachment* attachment = object->unk1c8;
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002764D0", func_0027B740);
+    if (attachment == 0)
+    {
+        return 0;
+    }
+
+    if (attachment->unk15 == 5)
+    {
+        return 1;
+    }
+
+    return 0;
+}
+
+/**
+ * @brief Stop the music if it's playing, then ask the music loader to remove itself and forget it.
+ * @param list List holding the loader.
+ */
+void func_0027B740(FieldClass1557B0* list)
+{
+    list->release_music_loader();
+}
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002764D0", func_0027B7D0);
 
@@ -1085,9 +1128,41 @@ INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002764D0", func_0027C1
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002764D0", func_0027C180);
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002764D0", func_0027C200);
+/**
+ * @brief Give the object the next order after the last listed object with the same key, then append it.
+ * @param object Object to append.
+ * @param kind List kind, or DEFAULT_NODE_KIND to use the node's virtual kind.
+ */
+void FieldClass1557B0::append_node(void* object, s32 kind)
+{
+    FieldOrderedNode1557B0* added = static_cast<FieldOrderedNode1557B0*>(object);
+    float last = -1.0f;
+    FieldOrderedNode1557B0* node = reinterpret_cast<FieldOrderedNode1557B0*>(&sentinel);
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002764D0", func_0027C2A0);
+    for (;;)
+    {
+        node = node->next;
+
+        if (reinterpret_cast<FieldOrderedNode1557B0*>(&sentinel) == node)
+        {
+            break;
+        }
+
+        if (node->key == added->key && node->unk24 <= -1 && !(node->order <= last))
+        {
+            last = node->order;
+        }
+    }
+
+    if (last != -1.0f)
+    {
+        added->order = last + 1.0f;
+    }
+
+    LibUpdateList::append_node(object, kind);
+}
+
+INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002764D0", update__16FieldClass1557B0Fv);
 
 /**
  * @brief Apply the stored context identifier using the supplied transition value.
@@ -1101,7 +1176,18 @@ void func_0027CB20(ResidentContextObject58* object, s32 value)
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002764D0", func_0027CB50);
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002764D0", func_0027CCD0);
+/** @brief Delete the listed objects, release the music loader and free the decode buffer. */
+FieldClass1557B0::~FieldClass1557B0()
+{
+    func_001DD730();
+    release_music_loader();
+
+    if (unk1cc)
+    {
+        delete[] unk1cc;
+        unk1cc = 0;
+    }
+}
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002764D0", __ct__16FieldClass1557B0Fv);
 
@@ -1111,13 +1197,18 @@ INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002764D0", func_0027D0
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002764D0", func_0027D200);
 
-s32 func_0027D320(FieldObject1557B0* object)
+/**
+ * @brief Report this object's default list kind.
+ * @return Always 2.
+ */
+s32 FieldClass1557B0::get_default_list_kind()
 {
     return 2;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002764D0", func_0027D330);
+/** @brief Delete this object. */
+void FieldClass1557B0::func_001DD7B0()
+{
+    delete this;
+}
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002764D0", func_0027D360);
-
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002764D0", func_0027D370);

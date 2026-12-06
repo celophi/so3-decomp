@@ -230,13 +230,8 @@ public:
 
     virtual ~LibClass1721F0();
 
-    /**
-     * @brief Run the container state hook.
-     * @param first First update flag.
-     * @param second Second update flag.
-     * @param third Third update flag.
-     */
-    virtual void func_00412C40(bool first, bool second, bool third);
+    /** @brief Run the container state hook. */
+    virtual void func_00412C40();
 
     /**
      * @brief Create the row for an index.
@@ -310,15 +305,16 @@ public:
 class LibClass174F70 : public LibContainer
 {
 public:
-    virtual ~LibClass174F70();
+    /** @brief Initialize the lines, the frame widgets and the container. */
+    LibClass174F70()
+    {
+        set_type_id(0x6FF3);
+    }
 
-    /**
-     * @brief Run the container state hook.
-     * @param first First update flag.
-     * @param second Second update flag.
-     * @param third Third update flag.
-     */
-    virtual void func_00412C40(bool first, bool second, bool third);
+    /** @brief Run the container state hook. */
+    virtual void func_00412C40();
+
+    virtual ~LibClass174F70();
 
     /**
      * @brief Called by the state hook when the list closes; the base does nothing.
@@ -336,17 +332,17 @@ public:
 
     /**
      * @brief Set the list up for up to 16 items: frame, cursor, markers and item text widgets, attached by the flags.
-     * @param capacity Number of items, at most 16.
-     * @param flags Bit 0x10000 hides the frame, 0x4 the cursor, 0x8 both markers; 0x2 picks the single marker over
-     *        the pair; 0x20 clears unk13f8 and unkab; 0x1, 0x10 and 0x80000000 are kept as flags.
-     * @param text_flag Flag passed to each item's text setup.
      * @param x Horizontal position.
      * @param y Vertical position.
      * @param width Frame width.
      * @param height Frame height.
+     * @param capacity Number of items, at most 16.
+     * @param flags Bit 0x10000 hides the frame, 0x4 the cursor, 0x8 both markers; 0x2 picks the single marker over
+     *        the pair; 0x20 clears unk13f8 and unkab; 0x1, 0x10 and 0x80000000 are kept as flags.
+     * @param text_flag Flag passed to each item's text setup.
      * @return 1 on success, 0 when a part can't be set up or the capacity is too large.
      */
-    s32 init(s32 capacity, u32 flags, u8 text_flag, float x, float y, float width, float height);
+    s32 init(float x, float y, float width, float height, s32 capacity, u32 flags, u8 text_flag);
 
     ItemCreationClass175030 unkf0;
     LibClass1722E0 unk16c;

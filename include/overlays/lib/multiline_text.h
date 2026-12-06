@@ -49,7 +49,7 @@ void lib_multiline_text_init_rectangle(LibObject174D90* object, float x, float y
  * @param flag Slot state flag whose low byte is stored.
  * @return Resource initialization status.
  */
-s32 lib_multiline_text_init_resource_rectangle(LibObject174D90* object, float x, float y, float width, float height, s32 slot, s32 key, u32 mode, u32 flag);
+s32 lib_multiline_text_init_resource_rectangle(LibObject174D90* object, float x, float y, float width, float height, s32 slot, s32 key, u32 mode, bool flag);
 
 void func_0045F600(void* object);
 

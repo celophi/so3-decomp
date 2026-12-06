@@ -135,11 +135,8 @@ extern "C" void lib_factor_tooltip_show(EquipFactorTooltip* object, s16 identifi
 /**
  * @brief Lay the tooltip out on the step after it was shown: size the factor texts to its depth, fit the frame around
  * them and keep it on screen; then fade it in.
- * @param first Unused.
- * @param second Unused.
- * @param third Unused.
  */
-void EquipFactorTooltip::func_00412C40(bool first, bool second, bool third)
+void EquipFactorTooltip::func_00412C40()
 {
     switch (unka0c)
     {

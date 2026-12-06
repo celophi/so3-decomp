@@ -6,16 +6,46 @@
 
 #ifdef __cplusplus
 #include "overlays/1067-00/text_001DD3C0.h"
+#include "overlays/1067-00/text_002CABC0.h"
 #else
 typedef struct FieldListObject FieldListObject;
 #endif
 
-/** Partial state receiver with a byte flag at offset 0x28. */
-typedef struct FieldState2D5060
+#ifdef __cplusplus
+/**
+ * @brief Field list object that loads resource 2 into its own buffer, with vtable D_15B1D0 in main data.
+ *
+ * The 0x2C-byte object's FieldClass1DD400 base at offset 0x14 receives the
+ * stop request; the receiver member at 0x18 is told when the read completes.
+ */
+class FieldClass15B1D0 : public FieldListObject, public FieldClass1DD400
 {
-    u8 unk00[0x28];
-    u8 unk28;
-} FieldState2D5060;
+public:
+    virtual ~FieldClass15B1D0();
+
+    /**
+     * @brief Report this object's default list kind.
+     * @return Always 9.
+     */
+    virtual s32 get_default_list_kind();
+
+    /** @brief Detach the object and add it to the resident release queue. */
+    virtual void func_001DD7B0();
+
+    virtual void update();
+
+    /**
+     * @brief Request a stop.
+     * @param arg Unused.
+     */
+    virtual void func_001DDB30(void* arg);
+
+    FieldClass15AD20 receiver;
+    u8* buffer;
+    s32 unk24;
+    u8 stop_requested;
+};
+#endif
 
 /** Partial list node with a next link and attached Field object. */
 typedef struct FieldLinkedAttached2D4A30
@@ -64,17 +94,6 @@ void func_002D4A30(FieldLinkedAttached2D4A30* list);
  */
 void func_002D47A0(void* object);
 
-/**
- * @brief Detach the object and queue it for disposal.
- * @param object Callback receiver.
- */
-void func_002D4D50(FieldListObject* object);
-
-/**
- * @brief Set the byte flag at offset 0x28.
- * @param object State receiver.
- */
-void func_002D5060(FieldState2D5060* object);
 
 /**
  * @brief Attach an allocation to an empty buffer slot and store its aligned address.
@@ -152,13 +171,6 @@ u8 field_attach_allocation(FieldBufferSlots* object, void* allocation, u8 index)
  * @return Always 14.
  */
 s32 func_002D3BD0(FieldListObject* object);
-
-/**
- * @brief Report this object's type value.
- * @param object Callback receiver.
- * @return Always 9.
- */
-s32 func_002D4D40(FieldListObject* object);
 #endif
 
 /**

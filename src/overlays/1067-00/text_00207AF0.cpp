@@ -6,6 +6,7 @@
 #include "overlays/lib/image_animation.h"
 #include "overlays/lib/image_model.h"
 #include "overlays/lib/light_glare.h"
+#include "overlays/lib/model.h"
 #include "vu0.h"
 #include "main/resident_data.h"
 #include "overlays/1067-00/text_00207AF0.h"
@@ -177,7 +178,7 @@ FieldClass1512C0::~FieldClass1512C0()
  * @brief Build the borrowed curve and begin its float transition.
  * @return Always one.
  */
-s32 FieldClass1512C0::func_00207B90()
+s32 FieldClass1512C0::execute()
 {
     FieldContextMotion* object = (FieldContextMotion*)g_field_context_ref->context->unk14;
     s32 count = unk1c + 2;
@@ -185,22 +186,22 @@ s32 FieldClass1512C0::func_00207B90()
     FieldFloatPair8* pair;
     s32 index;
     FieldMotionF0* channel = &object->motion;
-    motion->unk14.unk00 = 0;
-    delete[] motion->unk14.unk04;
-    motion->unk14.unk04 = 0;
-    motion->unk14.unk04 = new (0) FieldVec4B[count];
-    func_00272950(&motion->unk14, 0.0f, 0.0f);
+    motion->FieldClass1514F8::unk00 = 0;
+    delete[] motion->FieldClass1514F8::unk04;
+    motion->FieldClass1514F8::unk04 = 0;
+    motion->FieldClass1514F8::unk04 = new (0) FieldVec4B[count];
+    func_00272950(&motion->curve(), 0.0f, 0.0f);
     pair = unk28;
 
     for (index = 0; index < unk1c; index++)
     {
-        func_00272950(&motion->unk14, pair->unk00, pair->unk04);
+        func_00272950(&motion->curve(), pair->unk00, pair->unk04);
         pair++;
     }
 
-    func_00272950(&motion->unk14, 1.0f, 1.0f);
-    func_002723E0(&motion->unk14);
-    func_002934E0(motion, channel->unkb0, unk20, unk24);
+    func_00272950(&motion->curve(), 1.0f, 1.0f);
+    func_002723E0(&motion->curve());
+    motion->start(channel->unkb0, unk20, unk24);
     return 1;
 }
 
@@ -208,7 +209,7 @@ s32 FieldClass1512C0::func_00207B90()
  * @brief Set the motion target and duration, then complete the command.
  * @return One.
  */
-s32 FieldClass1512E0::func_00207CC0()
+s32 FieldClass1512E0::execute()
 {
     FieldContextMotion* state = (FieldContextMotion*)g_field_context_ref->context->unk14;
     func_00209780(&state->motion, unk1c, unk20);
@@ -219,7 +220,7 @@ s32 FieldClass1512E0::func_00207CC0()
  * @brief Set or apply the motion target and complete the command.
  * @return One.
  */
-s32 FieldClass151300::func_00207D00()
+s32 FieldClass151300::execute()
 {
     FieldContextMotion4* state = (FieldContextMotion4*)g_field_context_ref->context->unk14;
     func_00209C90(&state->motion, unk20, unk1c);
@@ -230,7 +231,7 @@ s32 FieldClass151300::func_00207D00()
  * @brief Apply a queued planar movement at the current angle.
  * @return Always one.
  */
-s32 FieldClass151320::func_00207D40()
+s32 FieldClass151320::execute()
 {
     FieldContextMotion2* object = (FieldContextMotion2*)g_field_context_ref->context->unk14;
     FieldMotion2* channel = &object->motion;
@@ -247,7 +248,7 @@ s32 FieldClass151320::func_00207D40()
  * @brief Wait for the command list's owning motion.
  * @return Zero while active, otherwise one.
  */
-s32 FieldClass151340::func_00207DF0()
+s32 FieldClass151340::execute()
 {
     if (reinterpret_cast<FieldCommandOwner80*>(owner)->unk7c->func_00208C80())
     {
@@ -262,7 +263,7 @@ s32 FieldClass151340::func_00207DF0()
  * @brief Begin the queued scalar motion and clear the context state.
  * @return Always one.
  */
-s32 FieldClass151360::func_00207E50()
+s32 FieldClass151360::execute()
 {
     FieldContextMotion2* object = (FieldContextMotion2*)g_field_context_ref->context->unk14;
     func_00209BB0(&object->motion, unk20, unk1c);
@@ -274,7 +275,7 @@ s32 FieldClass151360::func_00207E50()
  * @brief Begin motion through the command list's owner.
  * @return Always one.
  */
-s32 FieldClass151380::func_00207E90()
+s32 FieldClass151380::execute()
 {
     reinterpret_cast<FieldCommandOwner80*>(owner)->unk7c->func_00207EE0(unk20, unk1c);
     ((FieldContextMotion2*)g_field_context_ref->context->unk14)->unk36e = 0;
@@ -289,7 +290,7 @@ extern "C" void func_00207EE0(void* object)
  * @brief Begin the queued angular motion.
  * @return Always one.
  */
-s32 FieldClass1513A0::func_00207EF0()
+s32 FieldClass1513A0::execute()
 {
     FieldContextAngle* object = (FieldContextAngle*)g_field_context_ref->context->unk14;
     func_00209CF0(&object->motion, unk20, unk1c);
@@ -300,7 +301,7 @@ s32 FieldClass1513A0::func_00207EF0()
  * @brief Begin a queued rotation and clear the context state.
  * @return Always one.
  */
-s32 FieldClass1513C0::func_00207F30()
+s32 FieldClass1513C0::execute()
 {
     FieldContextRotation* object = (FieldContextRotation*)g_field_context_ref->context->unk14;
     func_0020A600(&object->motion, unk20, unk1c);
@@ -312,7 +313,7 @@ s32 FieldClass1513C0::func_00207F30()
  * @brief Wait for readiness, then apply the owner timer.
  * @return One when ready, otherwise zero.
  */
-s32 FieldClass1513E0::func_00207F70()
+s32 FieldClass1513E0::execute()
 {
     if (!g_field_context_ref->context->unk38->unk4c8_0)
     {
@@ -327,7 +328,7 @@ s32 FieldClass1513E0::func_00207F70()
  * @brief Wait for readiness, then invoke the owner motion callback.
  * @return One when ready, otherwise zero.
  */
-s32 FieldClass151400::func_00207FE0()
+s32 FieldClass151400::execute()
 {
     if (!g_field_context_ref->context->unk38->unk4c8_0)
     {
@@ -338,13 +339,13 @@ s32 FieldClass151400::func_00207FE0()
     return 1;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00207AF0", func_0022D6C0__16FieldClass151420Fv);
+INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00207AF0", execute__16FieldClass151420Fv);
 
 /**
  * @brief Apply the retained motion vector when resident state is ready.
  * @return Always one.
  */
-s32 FieldClass151440::func_00208230()
+s32 FieldClass151440::execute()
 {
     if (!g_field_context_ref->context->unk38->unk4c8_0)
     {
@@ -470,21 +471,36 @@ INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00207AF0", func_002093
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00207AF0", func_00209420);
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00207AF0", func_002094E0);
-
-/** @brief Release the owned vector array. */
-FieldClass1514F8::~FieldClass1514F8()
+/**
+ * @brief Create the motion's eased-value object unless it already has one.
+ * @param motion Motion state.
+ * @return One when the motion has the object, zero when it could not be allocated.
+ */
+s32 func_002094E0(FieldMotionF0* motion)
 {
-    if (unk04)
+    if (!motion->unk90)
     {
-        delete[] unk04;
-        unk04 = 0;
+        motion->unk90 = new (0) FieldObject1573D0;
+
+        if (!motion->unk90)
+        {
+            return 0;
+        }
     }
+
+    return 1;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00207AF0", func_00209640);
-
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00207AF0", func_002096A0);
+/**
+ * @brief Delete the motion's eased-value object and clear its curve flag.
+ * @param motion Motion state.
+ */
+void func_00209640(FieldMotionF0* motion)
+{
+    delete motion->unk90;
+    motion->unk90 = 0;
+    motion->curve_active = 0;
+}
 
 extern "C" void func_00209780(FieldMotionF0* object, float target, float duration)
 {
@@ -689,7 +705,16 @@ void FieldClass154D20::func_0020BD00(FieldClass154D20* other)
 {
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00207AF0", func_00204210__16FieldClass151510Fv);
+/** @brief Re-apply the inherited enable state, then load the channel if the resource is set but has none yet. */
+void FieldClass151510::func_00204210()
+{
+    FieldClass150F90::func_00204210();
+
+    if (unkB0 && !unkA8)
+    {
+        func_0020BE50();
+    }
+}
 
 /** @brief Update the inherited object and optional channel. */
 void FieldClass151510::update()
@@ -733,7 +758,20 @@ void FieldClass151510::func_00204E40()
     unkA8 = 0;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00207AF0", func_0020BE50__16FieldClass151510Fv);
+/** @brief Create the channel and bind it to the actor's context, resource and scene, then take its sizes. */
+void FieldClass151510::func_0020BE50()
+{
+    if (func_0020BF00())
+    {
+        FieldClass153570* channel = static_cast<FieldClass153570*>(unkA8);
+        channel->func_0020BCF0(unk80);
+        func_0045B210(channel, unkB0);
+        func_0045B110(channel, static_cast<LibScene*>(unk7c));
+        func_0024C6E0(channel);
+        unkA4 = 2.0f * channel->unk44;
+        unkA0 = channel->unk5c;
+    }
+}
 
 /**
  * @brief Store the channel context.
@@ -826,7 +864,43 @@ extern "C" s32 func_0020C230(FieldClass1515B0* node, FieldShapeOwner18* other)
     return result;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00207AF0", func_0020DBC0__16FieldClass1515E0FP17FieldShapeOwner18P16FieldShapeData10i);
+// TODO: The target's child walk isn't rotated (it jumps to the test first); this only matches with loop
+// rotation off.
+#pragma push
+#pragma opt_rotateloops off
+
+/**
+ * @brief Bind shape data and find the model child of object kind 7.
+ * @param shape Descriptor associated with the node.
+ * @param data Shape data supplying the records.
+ * @param index Starting record index.
+ */
+void FieldClass1515E0::func_0020DBC0(FieldShapeOwner18* shape, FieldShapeData10* data, s32 index)
+{
+    unk14 = data;
+    unk18 = shape;
+    unk1c = index;
+    LibTransformOwner* transform = shape->unk04;
+
+    if (transform->type_id == 0x100)
+    {
+        LibModel* model = static_cast<LibModel*>(transform);
+        LibListSentinel* end = &model->children.sentinel;
+        LibListSentinel* node = model->children.sentinel.next;
+
+        while (end != node)
+        {
+            if (static_cast<LibListObject*>(node)->object_kind == 7)
+            {
+                unk20 = static_cast<LibListObject*>(node);
+                return;
+            }
+
+            node = node->next;
+        }
+    }
+}
+#pragma pop
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00207AF0", func_0020C360);
 

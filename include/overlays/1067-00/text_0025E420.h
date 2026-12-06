@@ -8,25 +8,12 @@ extern "C" {
 #endif
 
 /**
- * @brief Write the output pair for positive or NaN input.
- * @param object Unused interface argument.
- * @param value Input whose float at offset 4 is tested.
- * @param zero_output Receives zero when the test passes; otherwise unchanged.
- * @param small_output Receives 0.05 when the test passes; otherwise unchanged.
- * @return One for positive or NaN input, otherwise zero.
+ * @brief Find the first record of a kind whose buffer address is nonzero.
+ * @param loader Loader whose records are searched.
+ * @param kind Record kind to find.
+ * @return The record, or null when none qualifies.
  */
-s32 func_0025E840(void* object, const void* value, float* zero_output, float* small_output);
-
-
-typedef struct FieldObject153CB0 FieldObject153CB0;
-
-/**
- * @brief Report the fixed category for this object.
- * @param object Receiver.
- * @return Always 16.
- */
-s32 func_0025E910(FieldObject153CB0* object);
-
+struct FieldSceneResourceRequest* func_0025F240(struct FieldSceneResourceLoader* loader, u8 kind);
 
 #ifdef __cplusplus
 }

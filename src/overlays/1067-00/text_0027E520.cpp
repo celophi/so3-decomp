@@ -218,6 +218,14 @@ public:
      * @return Transformation matrix.
      */
     virtual const LibMatrix44Value* get_transform_matrix();
+
+    /**
+     * @brief Copy the extra vector, then the offset translation, rotation and scale, from another object.
+     * @param source Object to copy from.
+     */
+    virtual void copy_offset_transform_state(const FieldClass155840* source);
+
+    FieldVec4A unk210;
 };
 
 FieldClass155840::~FieldClass155840()
@@ -360,7 +368,15 @@ FieldClass1565A0::~FieldClass1565A0()
     }
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0027E520", func_00280580);
+/**
+ * @brief Copy the extra vector, then the offset translation, rotation and scale, from another object.
+ * @param source Object to copy from.
+ */
+void FieldClass155840::copy_offset_transform_state(const FieldClass155840* source)
+{
+    unk210 = source->unk210;
+    LibTransform::copy_offset_transform_state(source);
+}
 
 FieldClass1558D0::~FieldClass1558D0()
 {
@@ -2586,7 +2602,7 @@ s32 func_00286530(FieldScriptObject151D40* object, u32 count)
  */
 s32 func_00286570(FieldScriptObject151D40* object, u32 count)
 {
-    func_0027B740(g_field_context_ref->context->unk58);
+    func_0027B740(reinterpret_cast<FieldClass1557B0*>(g_field_context_ref->context->unk58));
     return 1;
 }
 
@@ -3254,11 +3270,24 @@ INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0027E520", func_0028D2
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0027E520", func_0028D350);
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0027E520", func_0028D4A0);
+INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0027E520", update__16FieldClass157040Fv);
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0027E520", func_0028DF10);
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0027E520", func_0028DF60);
+FieldClass157040::FieldClass157040()
+{
+    unk28 = 0;
+    unk20 = -1;
+    unk30_1 = 0;
+    unk30_0 = 0;
+    unk30_2 = 1;
+    unk30_4 = 0;
+    unk30_5 = 0;
+    stop_requested = 0;
+    unk30_7 = 0;
+    unk18 = 0;
+    unk1c = 0;
+}
 
 s32 func_0028E090(void* object)
 {
@@ -3282,19 +3311,19 @@ s32 func_0028E130(FieldObject157020* object)
     return 4;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0027E520", func_0028E140);
+FieldClass157040::~FieldClass157040()
+{
+}
 
-s32 func_0028E1E0(FieldObject157040* object)
+s32 FieldClass157040::get_default_list_kind()
 {
     return 2;
 }
 
-void func_0028E1F0(FieldObject157040* object)
+void FieldClass157040::func_001DDB30(void* arg)
 {
-    object->unk30_6 = 1;
+    stop_requested = 1;
 }
-
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0027E520", func_0028E210);
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0027E520", func_0028E220);
 

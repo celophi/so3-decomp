@@ -6248,7 +6248,274 @@ void func_002A8FE0(FieldClass157E30* object, const FieldClass157E30* other)
     object->unkA4 = other->unkA4;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0029E9E0", func_002A90B0);
+/**
+ * @brief Advance active cells' frame vectors and playback state into an output batch.
+ * @param object Grid owning the cells and frame resource.
+ * @param capacity Output-entry budget, counted in steps of the grid column count.
+ * @param output Output records, with each cell written at the start of its row.
+ * @param preserve_row_vector Nonzero to retain the saved xyz components in the first secondary element.
+ */
+extern "C" void func_002A90B0(LibGridReceiver48E550* object, s32 capacity, LibGridOutputRecord* output, s32 preserve_row_vector)
+{
+    s32 columns = object->columns;
+    s32 index = object->index;
+    s32 cells = object->cell_count;
+    u64* words = object->active->bits;
+    u64 mask = (u64)1 << (index & 63);
+    s32 word_index = index / 64;
+    u64 active_word = words[word_index++];
+
+    if (object->skip_frame_playback != 0)
+    {
+        s32 consumed = 0;
+        vu0_set_grid_frame_delta(g_frame_seconds);
+
+        if (columns == 1)
+        {
+            while (consumed < capacity && index < cells)
+            {
+                u64 active = active_word & mask;
+                mask <<= 1;
+
+                if (mask == 0)
+                {
+                    mask = 1;
+                    active_word = words[word_index++];
+                }
+
+                if (active == 0)
+                {
+                    index++;
+                    continue;
+                }
+
+                LibGridFrameMotion* state = &object->cells[index];
+
+                vu0_load_grid_frame_vectors(&state->value, &state->rate);
+                index++;
+                ee_prefetch(&object->cells[index]);
+                vu0_advance_grid_frame_vector();
+                consumed += columns;
+                vu0_store_grid_frame_vector(&output->frame_vector);
+                vu0_store_grid_frame_vector(&state->value);
+                output += columns;
+            }
+        }
+        else
+        {
+            while (consumed < capacity && index < cells)
+            {
+                u64 active = active_word & mask;
+                mask <<= 1;
+
+                if (mask == 0)
+                {
+                    mask = 1;
+                    active_word = words[word_index++];
+                }
+
+                if (active == 0)
+                {
+                    index++;
+                    continue;
+                }
+
+                LibGridFrameMotion* state = &object->cells[index];
+
+                LibGridFrameVector* previous = &object->rows[index * (columns - 1)].unk30;
+
+                if (preserve_row_vector == 0)
+                {
+                    previous->packed = state->value.packed;
+                }
+
+                vu0_load_grid_frame_vectors(&state->value, &state->rate);
+                previous->components.frame_index = 0;
+                index++;
+                ee_prefetch(&object->cells[index]);
+                vu0_advance_grid_frame_vector();
+                consumed += columns;
+                vu0_store_grid_frame_vector(&output->frame_vector);
+                vu0_store_grid_frame_vector(&state->value);
+                output += columns;
+            }
+        }
+    }
+    else
+    {
+        s32 consumed = 0;
+        s32 frame_count = object->frame_header->frame_count;
+        s32 loop_mode = object->frame_header->loop_mode;
+        s32 boundary_limit = (s32)object->unk30;
+        float frame_seconds = 1.0f / 60.0f;
+        vu0_set_grid_frame_delta(g_frame_seconds);
+
+        if (columns == 1)
+        {
+            while (consumed < capacity && index < cells)
+            {
+                u64 active = active_word & mask;
+                mask <<= 1;
+
+                if (mask == 0)
+                {
+                    mask = 1;
+                    active_word = words[word_index++];
+                }
+
+                if (active == 0)
+                {
+                    index++;
+                    continue;
+                }
+
+                LibGridFrameMotion* state = &object->cells[index];
+
+                LibGridFrameState* frame = &state->frame;
+
+                if (object->unk4C == 4 && boundary_limit < frame->boundary_count)
+                {
+                    lib_clear_grid_cell_bit(object->active, index);
+                    index++;
+                    continue;
+                }
+
+                frame->remaining_time -= g_frame_seconds;
+
+                s32 frame_index = frame->frame_index;
+                vu0_load_grid_frame_vectors(&state->value, &state->rate);
+
+                while (frame->remaining_time <= 0.0f)
+                {
+                    frame_index += frame->reverse != 0 ? -1 : 1;
+
+                    if (frame_index >= frame_count)
+                    {
+                        switch (loop_mode)
+                        {
+                        case LIB_GRID_FRAME_WRAP:
+                            frame_index = 0;
+                            break;
+                        case LIB_GRID_FRAME_PING_PONG:
+                            frame->reverse = 1;
+                            frame_index--;
+                            break;
+                        case LIB_GRID_FRAME_HOLD_LAST:
+                            frame_index--;
+                            break;
+                        }
+
+                        frame->boundary_count++;
+                    }
+                    else if (frame_index < 0)
+                    {
+                        frame->reverse = 0;
+                        frame_index = 0;
+                        frame->boundary_count++;
+                    }
+
+                    frame->frame_index = frame_index;
+                    frame->remaining_time += frame_seconds * object->frame_records[frame_index].duration_frames;
+                }
+
+                index++;
+                ee_prefetch(&object->cells[index]);
+                vu0_advance_grid_frame_vector();
+                consumed += columns;
+                vu0_store_grid_frame_vector(&output->frame_vector);
+                output->frame_vector.components.frame_index = frame_index;
+                vu0_store_grid_frame_vector(&state->value);
+                output += columns;
+            }
+        }
+        else
+        {
+            while (consumed < capacity && index < cells)
+            {
+                u64 active = active_word & mask;
+                mask <<= 1;
+
+                if (mask == 0)
+                {
+                    mask = 1;
+                    active_word = words[word_index++];
+                }
+
+                if (active == 0)
+                {
+                    index++;
+                    continue;
+                }
+
+                LibGridFrameMotion* state = &object->cells[index];
+
+                LibGridFrameState* frame = &state->frame;
+
+                if (object->unk4C == 4 && boundary_limit < frame->boundary_count)
+                {
+                    lib_clear_grid_cell_bit(object->active, index);
+                    index++;
+                    continue;
+                }
+
+                frame->remaining_time -= g_frame_seconds;
+
+                s32 frame_index = frame->frame_index;
+                LibGridFrameVector* previous = &object->rows[index * (columns - 1)].unk30;
+
+                if (preserve_row_vector == 0)
+                {
+                    previous->packed = state->value.packed;
+                }
+
+                previous->components.frame_index = frame_index;
+                vu0_load_grid_frame_vectors(&state->value, &state->rate);
+
+                while (frame->remaining_time <= 0.0f)
+                {
+                    frame_index += frame->reverse != 0 ? -1 : 1;
+
+                    if (frame_index >= frame_count)
+                    {
+                        switch (loop_mode)
+                        {
+                        case LIB_GRID_FRAME_WRAP:
+                            frame_index = 0;
+                            break;
+                        case LIB_GRID_FRAME_PING_PONG:
+                            frame->reverse = 1;
+                            frame_index--;
+                            break;
+                        case LIB_GRID_FRAME_HOLD_LAST:
+                            frame_index--;
+                            break;
+                        }
+
+                        frame->boundary_count++;
+                    }
+                    else if (frame_index < 0)
+                    {
+                        frame->reverse = 0;
+                        frame_index = 0;
+                        frame->boundary_count++;
+                    }
+
+                    frame->frame_index = frame_index;
+                    frame->remaining_time += frame_seconds * object->frame_records[frame_index].duration_frames;
+                }
+
+                index++;
+                ee_prefetch(&object->cells[index]);
+                vu0_advance_grid_frame_vector();
+                consumed += columns;
+                vu0_store_grid_frame_vector(&output->frame_vector);
+                output->frame_vector.components.frame_index = frame_index;
+                vu0_store_grid_frame_vector(&state->value);
+                output += columns;
+            }
+        }
+    }
+}
 
 /**
  * @brief Copy another grid's size and settings, reallocating this grid to match.
@@ -6277,11 +6544,347 @@ void func_002A9810(FieldClass157AF0* object, const FieldClass157AF0* other)
     object->unkA4 = other->unkA4;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0029E9E0", func_002A98E0);
+/**
+ * @brief Advance active cells' frame vectors and playback state into an output batch.
+ * @param object Grid owning the cells and frame resource.
+ * @param capacity Output-entry budget, counted in steps of the grid column count.
+ * @param output Output records, with each cell written at the start of its row.
+ * @param preserve_row_vector Nonzero to retain the saved xyz components in the first row element.
+ */
+extern "C" void func_002A98E0(GridOwner00494BB0* object, s32 capacity, GridOutputRecord* output, s32 preserve_row_vector)
+{
+    s32 columns = object->unk10;
+    s32 index = object->unk2C;
+    s32 cells = object->unk0C;
+    u64* words = object->unk1C->unk08;
+    u64 mask = (u64)1 << (index & 63);
+    s32 word_index = index / 64;
+    u64 active_word = words[word_index++];
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0029E9E0", func_002AA000);
+    if (object->skip_frame_playback != 0)
+    {
+        s32 consumed = 0;
+        vu0_set_grid_frame_delta(g_frame_seconds);
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0029E9E0", func_002AA0D0);
+        if (columns == 1)
+        {
+            while (consumed < capacity && index < cells)
+            {
+                u64 active = active_word & mask;
+                GridFrameMotion* state;
+
+                mask <<= 1;
+
+                if (mask == 0)
+                {
+                    mask = 1;
+                    active_word = words[word_index++];
+                }
+
+                if (active == 0)
+                {
+                    index++;
+                    continue;
+                }
+
+                state = grid_cell_motion_00494BB0(&object->unk14[index]);
+                vu0_load_grid_frame_vectors(&state->value, &state->rate);
+                index++;
+                ee_prefetch(&object->unk14[index]);
+                vu0_advance_grid_frame_vector();
+                consumed += columns;
+                vu0_store_grid_frame_vector(&output->frame_vector);
+                vu0_store_grid_frame_vector(&state->value);
+                output += columns;
+            }
+        }
+        else
+        {
+            while (consumed < capacity && index < cells)
+            {
+                u64 active = active_word & mask;
+                GridFrameMotion* state;
+                GridFrameVector* previous;
+
+                mask <<= 1;
+
+                if (mask == 0)
+                {
+                    mask = 1;
+                    active_word = words[word_index++];
+                }
+
+                if (active == 0)
+                {
+                    index++;
+                    continue;
+                }
+
+                state = grid_cell_motion_00494BB0(&object->unk14[index]);
+                previous = &object->unk20[index * (columns - 1)].unk30;
+
+                if (preserve_row_vector == 0)
+                {
+                    previous->packed = state->value.packed;
+                }
+
+                vu0_load_grid_frame_vectors(&state->value, &state->rate);
+                previous->components.frame_index = 0;
+                index++;
+                ee_prefetch(&object->unk14[index]);
+                vu0_advance_grid_frame_vector();
+                consumed += columns;
+                vu0_store_grid_frame_vector(&output->frame_vector);
+                vu0_store_grid_frame_vector(&state->value);
+                output += columns;
+            }
+        }
+    }
+    else
+    {
+        s32 consumed = 0;
+        s32 frame_count = object->frame_header->frame_count;
+        s32 loop_mode = object->frame_header->loop_mode;
+        s32 boundary_limit = (s32)object->unk30;
+        float frame_seconds = 1.0f / 60.0f;
+        vu0_set_grid_frame_delta(g_frame_seconds);
+
+        if (columns == 1)
+        {
+            while (consumed < capacity && index < cells)
+            {
+                u64 active = active_word & mask;
+                GridFrameMotion* state;
+                GridFrameState* frame;
+                s32 frame_index;
+
+                mask <<= 1;
+
+                if (mask == 0)
+                {
+                    mask = 1;
+                    active_word = words[word_index++];
+                }
+
+                if (active == 0)
+                {
+                    index++;
+                    continue;
+                }
+
+                state = grid_cell_motion_00494BB0(&object->unk14[index]);
+                frame = &state->frame;
+
+                if (object->unk4C == 4 && boundary_limit < frame->boundary_count)
+                {
+                    grid_clear_cell_bit(object->unk1C, index);
+                    index++;
+                    continue;
+                }
+
+                frame->remaining_time -= g_frame_seconds;
+                frame_index = frame->frame_index;
+                vu0_load_grid_frame_vectors(&state->value, &state->rate);
+
+                while (frame->remaining_time <= 0.0f)
+                {
+                    frame_index += frame->reverse != 0 ? -1 : 1;
+
+                    if (frame_index >= frame_count)
+                    {
+                        switch (loop_mode)
+                        {
+                            case 0:
+                                frame_index = 0;
+                                break;
+                            case 1:
+                                frame->reverse = 1;
+                                frame_index--;
+                                break;
+                            case 2:
+                                frame_index--;
+                                break;
+                        }
+
+                        frame->boundary_count++;
+                    }
+                    else if (frame_index < 0)
+                    {
+                        frame->reverse = 0;
+                        frame_index = 0;
+                        frame->boundary_count++;
+                    }
+
+                    frame->frame_index = frame_index;
+                    frame->remaining_time += frame_seconds * object->frame_records[frame_index].duration_frames;
+                }
+
+                index++;
+                ee_prefetch(&object->unk14[index]);
+                vu0_advance_grid_frame_vector();
+                consumed += columns;
+                vu0_store_grid_frame_vector(&output->frame_vector);
+                output->frame_vector.components.frame_index = frame_index;
+                vu0_store_grid_frame_vector(&state->value);
+                output += columns;
+            }
+        }
+        else
+        {
+            while (consumed < capacity && index < cells)
+            {
+                u64 active = active_word & mask;
+                GridFrameMotion* state;
+                GridFrameState* frame;
+                GridFrameVector* previous;
+                s32 frame_index;
+
+                mask <<= 1;
+
+                if (mask == 0)
+                {
+                    mask = 1;
+                    active_word = words[word_index++];
+                }
+
+                if (active == 0)
+                {
+                    index++;
+                    continue;
+                }
+
+                state = grid_cell_motion_00494BB0(&object->unk14[index]);
+                frame = &state->frame;
+
+                if (object->unk4C == 4 && boundary_limit < frame->boundary_count)
+                {
+                    grid_clear_cell_bit(object->unk1C, index);
+                    index++;
+                    continue;
+                }
+
+                frame->remaining_time -= g_frame_seconds;
+                frame_index = frame->frame_index;
+                previous = &object->unk20[index * (columns - 1)].unk30;
+
+                if (preserve_row_vector == 0)
+                {
+                    previous->packed = state->value.packed;
+                }
+
+                previous->components.frame_index = frame_index;
+                vu0_load_grid_frame_vectors(&state->value, &state->rate);
+
+                while (frame->remaining_time <= 0.0f)
+                {
+                    frame_index += frame->reverse != 0 ? -1 : 1;
+
+                    if (frame_index >= frame_count)
+                    {
+                        switch (loop_mode)
+                        {
+                            case 0:
+                                frame_index = 0;
+                                break;
+                            case 1:
+                                frame->reverse = 1;
+                                frame_index--;
+                                break;
+                            case 2:
+                                frame_index--;
+                                break;
+                        }
+
+                        frame->boundary_count++;
+                    }
+                    else if (frame_index < 0)
+                    {
+                        frame->reverse = 0;
+                        frame_index = 0;
+                        frame->boundary_count++;
+                    }
+
+                    frame->frame_index = frame_index;
+                    frame->remaining_time += frame_seconds * object->frame_records[frame_index].duration_frames;
+                }
+
+                index++;
+                ee_prefetch(&object->unk14[index]);
+                vu0_advance_grid_frame_vector();
+                consumed += columns;
+                vu0_store_grid_frame_vector(&output->frame_vector);
+                output->frame_vector.components.frame_index = frame_index;
+                vu0_store_grid_frame_vector(&state->value);
+                output += columns;
+            }
+        }
+    }
+}
+
+/**
+ * @brief Copy the active 0x60-byte sources' position and attributes into an output batch, growing the vf26/vf27 bounds.
+ * @param object Receiver; its index moves past every source looked at.
+ * @param capacity Output budget, counted in steps of the receiver's sample count.
+ * @param output Output records, one per sample.
+ * @return Entries used.
+ */
+extern "C" s32 func_002AA000(LibHistoryReceiver43EA10* object, s32 capacity, LibHistoryOutput30* output)
+{
+    s32 processed = 0;
+
+    while (processed < capacity && object->index < object->limit)
+    {
+        if (!history_source_active(object->mask, object->index))
+        {
+            object->index++;
+            continue;
+        }
+
+        LibHistorySource60* source = &((LibHistorySource60*)object->source)[object->index];
+        output->position = source->position;
+        vu0_load_vf1(&output->position);
+        output->attributes.raw = *(const unsigned __int128*)source->attributes.data();
+        vu0_extend_bounds_vf1();
+        object->index++;
+        output += object->samples;
+        processed += object->samples;
+    }
+
+    return processed;
+}
+
+/**
+ * @brief Copy the active 0x60-byte sources' position and attributes, with the receiver's unk28 as the control w, into an output batch.
+ * @param object Receiver; its index moves past every source looked at.
+ * @param capacity Output budget, counted in steps of the receiver's sample count.
+ * @param output Output records, one per sample.
+ * @return Entries used.
+ */
+extern "C" s32 func_002AA0D0(LibHistoryReceiver43EA10* object, s32 capacity, LibHistoryOutput30* output)
+{
+    s32 processed = 0;
+
+    while (processed < capacity && object->index < object->limit)
+    {
+        if (!history_source_active(object->mask, object->index))
+        {
+            object->index++;
+            continue;
+        }
+
+        LibHistorySource60* source = &((LibHistorySource60*)object->source)[object->index];
+        output->position = source->position;
+        vu0_load_vf1(&output->position);
+        output->attributes.raw = *(const unsigned __int128*)source->attributes.data();
+        vu0_extend_bounds_vf1();
+        output->control.value[3] = object->unk28.value;
+        output += object->samples;
+        object->index++;
+        processed += object->samples;
+    }
+
+    return processed;
+}
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0029E9E0", func_002AA1A0);
 
@@ -6289,7 +6892,35 @@ INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0029E9E0", func_002AA6
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0029E9E0", func_002AAD70);
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0029E9E0", func_002AB570);
+/**
+ * @brief Copy another grid's size, emission settings, frame data and the two words at 0xB0: the settings copy of
+ *        LibClass175900 (vtable slot 0xB4, also inherited by LibClass175830).
+ * @param object Grid to update.
+ * @param other Grid to copy.
+ */
+extern "C" void func_002AB570(LibGridEmitterB0* object, const LibGridEmitterB0* other)
+{
+    object->cell_count = other->cell_count;
+    object->columns = other->columns;
+    object->resize(object->cell_count, object->columns);
+    object->unk28 = other->unk28;
+    object->unk30 = other->unk30;
+    object->unk34 = other->unk34;
+    object->unk38 = other->unk38;
+    object->primary_emitter = other->primary_emitter;
+    object->unk4C = other->unk4C;
+    object->unk4D = other->unk4D;
+    object->primary_emission_flags = other->primary_emission_flags;
+    object->primary_emission_count = other->primary_emission_count;
+    object->secondary_emitter = other->secondary_emitter;
+    object->secondary_emission_flags = other->secondary_emission_flags;
+    object->secondary_emission_count = other->secondary_emission_count;
+    object->unk3C = other->unk3C;
+    object->frame_header = other->frame_header;
+    object->frame_records = other->frame_records;
+    object->unkb0 = other->unkb0;
+    object->unkb4 = other->unkb4;
+}
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0029E9E0", func_002AB650);
 

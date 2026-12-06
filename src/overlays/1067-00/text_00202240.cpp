@@ -1,8 +1,13 @@
 #include "include_asm.h"
 #include "main/resident_data.h"
 #include "overlays/lib/vector.h"
+#include "overlays/lib/model.h"
+#include "overlays/lib/scene_objects.h"
+#include "vu0.h"
 #include "overlays/1067-00/text_00202240.h"
 #include "overlays/1067-00/text_0021FB80.h"
+#include "overlays/1067-00/text_0024C4B0.h"
+#include "overlays/1067-00/text_002764D0.h"
 
 typedef unsigned __int128 FieldLocalQword;
 
@@ -26,12 +31,6 @@ extern "C" void func_00228DD0(FieldTransform*);
 
 extern "C" bool func_00227280(FieldState3BA*);
 
-struct FieldState704 { u8 pad[0x704]; u32 unk704; };
-struct FieldState79C { u8 pad[0x79C]; u8 unk79c; };
-struct FieldState794 { u8 pad[0x794]; u8 unk794; };
-struct FieldState570 { u8 pad[0x570]; u8 unk570; };
-struct FieldNested634 { u8 pad[0x634]; u32 unk634; };
-struct FieldOuter870 { u8 pad[0x838]; FieldNested634* unk838; u8 pad83c[0x34]; void* unk870; };
 struct FieldFlagTarget { u8 pad[0x6A]; u16 flags; };
 struct FieldItem10 {
     FieldFlagTarget* target;
@@ -43,19 +42,9 @@ struct FieldItem10 {
 };
 struct FieldListAC { u8 pad[0xA4]; FieldItem10* items; s32 count; };
 struct FieldStateAD { u8 pad[0xA0]; void* unka0; u8 pad_a4[9]; u8 unkad_0 : 1; u8 unkad_rest : 7; };
-struct FieldState820 { u8 pad[0x820]; void* unk820; };
-struct FieldState634 { u8 pad[0x5A0]; u8 unk5a0; u8 pad5a1[0x93]; void* unk634; };
 struct FieldState2C { u8 pad[0x1C]; u32 unk1c; u32 unk20; float unk24; u8 pad28[4]; u8 unk2c_0 : 1; u8 unk2c_rest : 7; };
 
 extern "C" int func_00206280(void*);
-
-extern "C" void func_4C9010(FieldOuter870*, void*, void*);
-
-extern "C" void func_4A5E60(FieldState820*, void*, void*);
-
-extern "C" void func_4D5C90(void*);
-
-extern "C" void func_448250(FieldState634*);
 
 struct FieldState544 { u8 pad[0x544]; float source; };
 struct FieldMotion {
@@ -119,12 +108,31 @@ INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00202240", func_002022
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00202240", func_00202310);
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00202240", func_00202580);
+/** @brief Reset actor state using its selected resource key. */
+void FieldClass150EB0::func_00202580()
+{
+    unk3a4 = 0.0f;
+
+    if (unk3a0)
+    {
+        unk3a0->func_001E8E00(unk3ac | ((unk3bb_2 ? 0x20 : 0) << 16), 4, 0.0f, 0.0f, 0.0f, 1.0f, -1.0f);
+        FieldClass1502E0* list = unk3a0;
+        list->unk94 = -1;
+        list->unk88 = 0;
+        unk3a0->unkb4 |= 0x100;
+    }
+}
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00202240", func_00202620);
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00202240", func_00202840);
+INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00202240", func_00204E40__16FieldClass150EB0Fv);
 
+/**
+ * @brief Copy the list links, kind, flags and owner of a list object.
+ * @param dest Destination record.
+ * @param src Source record.
+ * @return The destination record.
+ */
 extern "C" FieldAssign14* func_00202990(FieldAssign14* dest, const FieldAssign14* src)
 {
     dest->unk04 = src->unk04;
@@ -161,11 +169,51 @@ INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00202240", func_00202C
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00202240", func_00202CF0);
 
-extern "C" void func_00203500(void* object)
+/**
+ * @brief Leave the movement state unchanged; the base actor has no state rules.
+ * @param state Movement state word.
+ */
+void FieldClass150EB0::func_00203500(s32* state)
 {
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00202240", func_00203510);
+/** @brief Advance the actor and its lists, then start the pending animation once its resource is loaded. */
+void FieldClass150EB0::update()
+{
+    FieldClass152430::update();
+
+    if (unk384)
+    {
+        unk384->update_nodes();
+    }
+
+    if (unk3a0)
+    {
+        unk3a0->func_001E84E0();
+    }
+
+    s32 key = unk310.unk54;
+
+    if (key != -1)
+    {
+        void* resource = func_00201EA0(g_field_context_ref->context->unk2c, 0x414E494D, key, 0);
+        u16 flags = unk3b8 & ~0xC;
+        flags |= (u16)((unk310.unk66_0 ? 4 : 0) | (unk310.unk66_4 ? 8 : 0));
+
+        if (resource)
+        {
+            unk310.unk54 = -1;
+            unk3a0->func_001E8E00(key, flags, unk310.unk30, unk310.unk2c, 0.0f, unk310.unk60, unk310.unk34);
+
+            if (!unk310.unk50)
+            {
+                FieldClass1502E0* list = unk3a0;
+                list->unk94 = unk310.unk5c;
+                list->unk88 = 0;
+            }
+        }
+    }
+}
 
 FieldClass150EB0::~FieldClass150EB0()
 {
@@ -191,7 +239,22 @@ s32 FieldClass152430::func_00203990()
     return 0;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00202240", func_002039A0);
+// TODO: Nothing calls this slot, so only the sixth argument (stored through, in t2) is known; the other types are my guess.
+/**
+ * @brief Default query that reports nothing: clear the result and return zero.
+ * @param first Unused.
+ * @param second Unused.
+ * @param third Unused.
+ * @param fourth Unused.
+ * @param fifth Unused.
+ * @param result Receives zero.
+ * @return Always zero.
+ */
+s32 FieldClass152430::func_002039A0(s32 first, s32 second, s32 third, s32 fourth, s32 fifth, s32* result)
+{
+    *result = 0;
+    return 0;
+}
 
 void FieldClass152430::func_002039B0(u8 setting, float value)
 {
@@ -202,7 +265,14 @@ bool FieldClass152430::func_002039C0() const
     return unk180.x != 0.0f || unk180.y != 0.0f || unk180.z != 0.0f;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00202240", func_00203A30);
+// TODO: The ctor never builds a list at 0xC4, but this calls through a vtable there, so I've left it as raw bytes
+// viewed as a FieldClass1502A0 until I find what fills it in.
+/** @brief Clear the list at offset 0xC4 and the word after it. */
+void FieldClass152430::func_00203A30()
+{
+    reinterpret_cast<FieldClass1502A0*>(unkc4)->func_001DD730();
+    unk13c = 0;
+}
 
 /**
  * @brief Report this object's default list kind.
@@ -228,16 +298,94 @@ s32 FieldClass150F50::get_default_list_kind()
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00202240", update__16FieldClass150F50Fv);
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00202240", func_00203CB0);
-
-/**
- * @brief Detach the object and add it to the resident release queue.
- * @param object Object to release.
- */
-extern "C" void func_00203DF0(void* object)
+/** Request that reloads its owner object once the field allows it, with vtable D_150F70 in main data. */
+class FieldClass150F70 : public FieldListObject
 {
-    lib_object_detach_owner(object);
-    resident_enqueue_object(g_resident_release_queues, object);
+public:
+    /** @brief Destroy the request. */
+    virtual ~FieldClass150F70();
+
+    /**
+     * @brief Report this request's list kind.
+     * @return Fourteen.
+     */
+    virtual s32 get_default_list_kind();
+
+    /** @brief Detach the request and queue it for release. */
+    virtual void func_001DD7B0();
+
+    /** @brief Reload the owner when it is still listed and the field allows it, then release the request. */
+    virtual void update();
+
+    FieldClass150F90* unk14;
+};
+
+/** @brief Reload the owner when it is still listed and the field allows it, then release the request. */
+void FieldClass150F70::update()
+{
+    bool found;
+    FieldClass150060* head;
+    ResidentContext* context = g_field_context_ref->context;
+    ResidentContextFlagsDD* flags = &context->unkdd;
+    u8 held = flags->unk4;
+    FieldClass150060* node;
+
+    if (!held)
+    {
+        head = static_cast<FieldClass150060*>(context->unk04);
+        node = head;
+        found = false;
+
+        for (;;)
+        {
+            node = node->unk08;
+
+            if (head == node)
+            {
+                break;
+            }
+
+            if (node == unk14)
+            {
+                found = true;
+                break;
+            }
+        }
+
+        if (found)
+        {
+            if (unk14->unk8c_0)
+            {
+                if (!held && !flags->unk6 && context->unk08->unkf5_5)
+                {
+                    if (!unk14->func_00205140())
+                    {
+                        return;
+                    }
+
+                    resident_drain_release_queues(g_resident_release_queues);
+                }
+                else
+                {
+                    return;
+                }
+            }
+
+            FieldClass150F90* owner = unk14;
+            owner->unk8c_0 = false;
+            owner->unk8c_1 = false;
+        }
+    }
+
+    lib_object_detach_owner(this);
+    func_001DD7B0();
+}
+
+/** @brief Detach the request and queue it for release. */
+void FieldClass150F70::func_001DD7B0()
+{
+    lib_object_detach_owner(this);
+    resident_enqueue_object(g_resident_release_queues, this);
 }
 
 /** Partial item flags with the enable bit word at offset 0x6A. */
@@ -319,21 +467,180 @@ extern "C" void func_00203E20(FieldItemOwner* object, bool enabled)
     }
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00202240", func_00203EB0);
+/**
+ * @brief Store a byte at offset 0x83C of every kind-0x120 renderable entry of the object.
+ * @param object Object owning the renderable entries.
+ * @param value Byte to store.
+ */
+extern "C" void func_00203EB0(FieldClass150F90* object, u8 value)
+{
+    for (LibTransformOwner* entry =
+             static_cast<LibTransformOwner*>(lib_find_renderable_entry(static_cast<LibEntryManager*>(object->unk7c), 0));
+         entry != 0;
+         entry = static_cast<LibTransformOwner*>(
+             lib_find_next_renderable_entry(static_cast<LibEntryManager*>(object->unk7c), entry)))
+    {
+        if (entry->type_id == 0x120)
+        {
+            static_cast<LibClass173380*>(entry)->unk83c = value;
+        }
+    }
+}
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00202240", func_00203F30);
+/**
+ * @brief Store a flag at offset 0x83E of every kind-0x120 renderable entry of the object, and make each rebuild.
+ * @param object Object owning the renderable entries.
+ * @param enabled Flag to store.
+ */
+extern "C" void func_00203F30(FieldClass150F90* object, u8 enabled)
+{
+    if (object->unk7c == 0)
+    {
+        return;
+    }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00202240", func_001DD7B0__16FieldClass150F90Fv);
+    for (LibTransformOwner* entry =
+             static_cast<LibTransformOwner*>(lib_find_renderable_entry(static_cast<LibEntryManager*>(object->unk7c), 0));
+         entry != 0;
+         entry = static_cast<LibTransformOwner*>(
+             lib_find_next_renderable_entry(static_cast<LibEntryManager*>(object->unk7c), entry)))
+    {
+        if (entry->type_id == 0x120)
+        {
+            LibClass173380* model = static_cast<LibClass173380*>(entry);
+            model->unk83e = enabled;
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00202240", func_00204070);
+            if (model->unk793 < 4)
+            {
+                model->unk793++;
+            }
+
+            model->unk795 = 1;
+
+            for (s32 i = 0; i < 0x20; i++)
+            {
+                model->unk728[i] = 0;
+            }
+
+            model->unk797_1 = 1;
+        }
+    }
+}
+
+/** @brief Detach the object and drop its pending requests from the field context. */
+void FieldClass150F90::func_001DD7B0()
+{
+    lib_object_detach_owner(this);
+    func_0027B640(g_field_context_ref->context->unk58, unk70);
+    func_0024CE80(g_field_context_ref->context->unk40, this);
+}
+
+/**
+ * @brief Set the light mask of every renderable entry of the object.
+ * @param object Object owning the renderable entries.
+ * @param value Light mask.
+ */
+extern "C" void func_00204070(FieldClass150F90* object, u32 value)
+{
+    if (object->unk7c == 0)
+    {
+        return;
+    }
+
+    for (LibColorModel* entry =
+             static_cast<LibColorModel*>(lib_find_renderable_entry(static_cast<LibEntryManager*>(object->unk7c), 0));
+         entry != 0;
+         entry = static_cast<LibColorModel*>(
+             lib_find_next_renderable_entry(static_cast<LibEntryManager*>(object->unk7c), entry)))
+    {
+        entry->light_mask = value;
+    }
+}
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00202240", func_002040E0);
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00202240", func_00204210);
+/** @brief Re-apply the enable state stored in bits 5 and 6 at offset 0x8C to a loaded scene. */
+void FieldClass150F90::func_00204210()
+{
+    if (unk7c && unk78 != 0x80)
+    {
+        if (!unk8c_5)
+        {
+            func_00204370(1, 0);
+        }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00202240", func_002042A0__16FieldClass150F90FUc);
+        if (unk8c_6)
+        {
+            func_002042A0(0);
+        }
+    }
+}
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00202240", func_00204370__16FieldClass150F90FUci);
+/** Partial scene entry metadata with its kind byte at offset 0xF. */
+struct LibEntryMetadata
+{
+    u8 unk00[0xF];
+    u8 kind;
+};
+
+/**
+ * @brief Store !enable in bit 6 at offset 0x8C, then show or hide the scene's kind-1 models of type 0x110 or 0x120.
+ * @param enable Nonzero to show.
+ */
+void FieldClass150F90::func_002042A0(u8 enable)
+{
+    unk8c_6 = !enable;
+
+    if (unk7c)
+    {
+        s32 count = static_cast<LibEntryManager*>(unk7c)->header->count;
+
+        for (s32 i = 0; i < count; i++)
+        {
+            LibManagedEntry* entries = static_cast<LibEntryManager*>(unk7c)->entries;
+
+            if (entries[i].metadata->kind == 1)
+            {
+                LibTransformOwner* object = static_cast<LibTransformOwner*>(entries[i].handle);
+
+                if (object->type_id == 0x110 || object->type_id == 0x120)
+                {
+                    if (!enable)
+                    {
+                        object->draw_flags |= 1;
+                    }
+                    else
+                    {
+                        object->draw_flags &= ~1;
+                    }
+                }
+            }
+        }
+    }
+}
+
+/**
+ * @brief Show or hide the scene and, when showing, re-apply bit 6 at offset 0x8C; optionally store the setting in bit 5.
+ * @param enable Nonzero to show.
+ * @param update Nonzero to store !enable in bit 5 at offset 0x8C.
+ */
+void FieldClass150F90::func_00204370(u8 enable, s32 update)
+{
+    if (unk7c)
+    {
+        func_00472A00(static_cast<LibEntryManager*>(unk7c), !enable);
+
+        if (enable)
+        {
+            func_002042A0(!unk8c_6);
+        }
+    }
+
+    if (update)
+    {
+        unk8c_5 = !enable;
+    }
+}
 
 bool FieldClass150F90::func_00204420()
 {
@@ -358,25 +665,150 @@ INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00202240", func_00204A
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00202240", func_00204DC0);
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00202240", func_00204E40__16FieldClass150F90Fv);
-
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00202240", func_00204EC0__16FieldClass150F90FPv);
-
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00202240", func_00204F80);
-
-extern "C" void func_00204FA0(FieldByteState210* obj, u8 value)
+/** @brief Destroy the scene, mark the object as unloaded, clear bit 3 and reset the timer to 3.0. */
+void FieldClass150F90::func_00204E40()
 {
-    obj->unk210 = value;
-    obj->unk59d_3 = 1;
+    if (unk7c)
+    {
+        static_cast<LibEntryManager*>(unk7c)->destroy();
+        unk7c = 0;
+    }
+
+    unk8c_0 = 1;
+    unk8c_3 = false;
+    unk80 = 0;
+    unk90 = 3.0f;
+}
+
+/**
+ * @brief Store the blend mode unless it is -1, then apply the blend mode and color at offset 0x50 to every renderable
+ *        entry of the scene; LibClass1788B0 entries only take the color's w.
+ * @param arg Blend mode, or -1 to keep the stored one.
+ */
+void FieldClass150F90::func_00204EC0(void* arg)
+{
+    if ((s32)arg != -1)
+    {
+        unk88 = (u32)arg;
+    }
+
+    if (unk7c)
+    {
+        for (LibColorModel* model =
+                 static_cast<LibColorModel*>(lib_find_renderable_entry(static_cast<LibEntryManager*>(unk7c), 0));
+             model;
+             model = static_cast<LibColorModel*>(
+                 lib_find_next_renderable_entry(static_cast<LibEntryManager*>(unk7c), model)))
+        {
+            if (model->type_id == 0x110)
+            {
+                static_cast<LibClass1788B0*>(model)->unk834 = unk50.w;
+            }
+            else
+            {
+                model->set_blend_mode(unk88);
+                copy_vector(&model->color_modulation, reinterpret_cast<const LibVector4*>(&unk50));
+                model->update_combined_color_factor();
+            }
+        }
+    }
+}
+
+/** @brief Store the component product of the base color factor and the modulation. */
+void LibColorModel::update_combined_color_factor()
+{
+    vu0_multiply_xyzw(&combined_color_factor, &base_color_factor, &color_modulation);
 }
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00202240", func_00204FC0);
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00202240", func_00205140__16FieldClass150F90Fv);
+/**
+ * @brief Load the object again, from the source object at offset 0x84 when bit 2 at offset 0x8C is set or from its
+ *        resource key otherwise, then re-apply the stored blend mode and visibility settings.
+ * @return One on success, zero when the source is not ready or loading fails.
+ */
+s32 FieldClass150F90::func_00205140()
+{
+    if (unk8c_2)
+    {
+        if (!(unk84->unk90 <= 0.0f))
+        {
+            return 0;
+        }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00202240", update__16FieldClass150F90Fv);
+        if (!func_00204480(unk84))
+        {
+            return 0;
+        }
+    }
+    else if (!func_00204A10(unk74))
+    {
+        return 0;
+    }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00202240", __dt__16FieldClass150F90Fv);
+    func_00204EC0((void*)unk88);
+
+    if (unk8c_5)
+    {
+        func_00204370(0, 0);
+    }
+
+    if (unk8c_6)
+    {
+        func_002042A0(0);
+    }
+
+    if (unk8c_7)
+    {
+        func_002040E0(this, -1.0f);
+    }
+
+    return 1;
+}
+
+/**
+ * @brief Queue a reload request once the object is marked unloaded, then count the timer at offset 0x90 down and run
+ *        slot 5 when it runs out.
+ */
+void FieldClass150F90::update()
+{
+    if (unk8c_0 && !unk8c_1 && !unk8d_1 && !g_field_context_ref->context->unkdd.unk6 &&
+        !g_field_context_ref->context->unkdd.unk5)
+    {
+        unk8c_1 = 1;
+        FieldClass150F70* request = new (0) FieldClass150F70;
+        request->unk14 = this;
+        g_update_list->append_node(request, -1);
+    }
+
+    if (unk8c_3)
+    {
+        if (unk90 > 0.0f)
+        {
+            unk90 -= g_frame_ticks;
+
+            if (unk90 <= 0.0f)
+            {
+                unk90 = 0.0f;
+                func_00204210();
+            }
+        }
+        else
+        {
+            unk90 -= g_frame_ticks;
+        }
+    }
+}
+
+/** @brief Destroy the scene, then the list object. */
+FieldClass150F90::~FieldClass150F90()
+{
+    if (unk7c)
+    {
+        static_cast<LibEntryManager*>(unk7c)->destroy();
+        unk7c = 0;
+    }
+}
 
 FieldClass150F90::FieldClass150F90()
 {
@@ -394,7 +826,7 @@ FieldClass150F90::FieldClass150F90()
     unk8c_2 = 0;
     unk8c_0 = 0;
     unk8c_1 = 0;
-    unk8c_3 = 0;
+    unk8c_3 = false;
     unk8c_4 = 0;
     unk8c_5 = 0;
     unk8c_6 = 0;
@@ -403,91 +835,116 @@ FieldClass150F90::FieldClass150F90()
     unk8d_1 = 0;
 }
 
-/** Partial FieldListObject subclass with vtable D_150F70 in main data. */
-class FieldClass150F70 : public FieldListObject
-{
-public:
-    /** @brief Destroy the object. */
-    virtual ~FieldClass150F70();
-};
-
+/** @brief Destroy the request. */
 FieldClass150F70::~FieldClass150F70()
 {
 }
 
-extern "C" s32 func_00205700(void* object)
+/**
+ * @brief Report this request's list kind.
+ * @return Fourteen.
+ */
+s32 FieldClass150F70::get_default_list_kind()
 {
     return 14;
 }
 
+/**
+ * @brief Copy a vector to offset 0x20.
+ * @param value Vector to copy.
+ */
 void FieldClass150F90::func_00205710(const FieldVec4A* value)
 {
     unk20 = *value;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00202240", func_00205720);
+/** Model drawn only while its source is ready, with vtables D_150FE0 and D_151094 in main data. */
+class FieldClass150FE0 : public LibClass1788B0
+{
+public:
+    /** @brief Destroy the model. */
+    virtual ~FieldClass150FE0();
 
-extern "C" int func_00205790(void* object)
+    /**
+     * @brief Build the model's packet when the shared model has a resource and the source is ready.
+     * @param matrix Camera the model is drawn with.
+     * @param context Draw context.
+     */
+    virtual void build_packet(const void* matrix, void* context);
+
+    /**
+     * @brief Virtual slot 0x100.
+     * @param index Index.
+     * @param matrix Matrix.
+     * @param context Context.
+     * @param scale Scale.
+     */
+    virtual void func_004C8860(s32 index, void* matrix, void* context, float scale);
+
+    void* unk870;
+    u8 unk874[0xC];
+    LibMatrix44Value unk880;
+};
+
+// TODO: The original calls the LibClass1788B0 destructor here instead of inlining it like Lib does.
+#pragma push
+#pragma dont_inline on
+/** @brief Destroy the model. */
+FieldClass150FE0::~FieldClass150FE0()
+{
+}
+#pragma pop
+
+/**
+ * @brief Report no box-culling centre.
+ * @param output Unused.
+ * @return Zero.
+ */
+s32 LibClass1788B0::get_box_cull_center(void* output)
 {
     return 0;
 }
 
-extern "C" int func_002057A0(void* object)
+/**
+ * @brief Return the before packet's size.
+ * @return Eleven.
+ */
+s32 LibClass1788B0::get_before_packet_size()
 {
     return 11;
 }
 
-extern "C" int func_002057B0(void* object)
+/**
+ * @brief Return the after packet's size.
+ * @return One.
+ */
+s32 LibClass1788B0::get_after_packet_size()
 {
     return 1;
 }
 
-extern "C" int func_002057C0(void* object)
+/**
+ * @brief Apply the source blend mode and copy its inherited transform state.
+ * @param source Blend transform to copy.
+ */
+void LibBlendTransform::copy_blend_state(const LibBlendTransform* source)
 {
-    return 0;
+    set_blend_mode(source->blend_mode);
+    LibTransform::copy_offset_transform_state(source);
 }
 
-extern "C" int func_002057D0(void* object)
+INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00202240", func_004C8860__16FieldClass150FE0FiPvPvf);
+
+/**
+ * @brief Build the model's packet when the shared model has a resource and the source is ready.
+ * @param matrix Camera the model is drawn with.
+ * @param context Draw context.
+ */
+void FieldClass150FE0::build_packet(const void* matrix, void* context)
 {
-    return 0;
-}
-
-extern "C" bool func_002057E0(const FieldState704* object)
-{
-    return object->unk704 != 0;
-}
-
-extern "C" void* func_002057F0(FieldState79C* object)
-{
-    return &object->unk79c;
-}
-
-extern "C" unsigned int func_00205800(const FieldState794* object)
-{
-    return object->unk794;
-}
-
-extern "C" int func_00205810(void* object)
-{
-    return 0;
-}
-
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00202240", func_00205820);
-
-extern "C" void* func_00205850(FieldState570* object)
-{
-    return &object->unk570;
-}
-
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00202240", func_00205860);
-
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00202240", func_002058B0);
-
-extern "C" void func_00206020(FieldOuter870* object, void* arg, void* other)
-{
-    if (object->unk838->unk634 && func_00206280(object->unk870))
+    if (unk838->resource && func_00206280(unk870))
     {
-        func_4C9010(object, arg, other);
+        LibClass1788B0::build_packet(matrix, context);
     }
 }
 
@@ -532,44 +989,40 @@ INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00202240", func_002069
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00202240", func_00206C10);
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00202240", func_002072F0);
-
-extern "C" void func_00207360(FieldState820* object, void* arg, void* other)
+/** Model drawn only while its source is ready, with vtables D_1510F0 and D_1511A4 in main data. */
+class FieldClass1510F0 : public LibModel
 {
-    if (func_00206280(object->unk820))
+public:
+    /** @brief Destroy the model. */
+    virtual ~FieldClass1510F0();
+
+    /**
+     * @brief Build the model's packet when the source is ready.
+     * @param matrix Camera the model is drawn with.
+     * @param context Draw context.
+     */
+    virtual void build_packet(const void* matrix, void* context);
+
+    void* unk820;
+    u8 unk824[0xC];
+};
+
+/** @brief Destroy the model. */
+FieldClass1510F0::~FieldClass1510F0()
+{
+}
+
+/**
+ * @brief Build the model's packet when the source is ready.
+ * @param matrix Camera the model is drawn with.
+ * @param context Draw context.
+ */
+void FieldClass1510F0::build_packet(const void* matrix, void* context)
+{
+    if (func_00206280(unk820))
     {
-        func_4A5E60(object, arg, other);
+        LibModel::build_packet(matrix, context);
     }
-}
-
-extern "C" int func_002073C0(void* object)
-{
-    return 0;
-}
-
-extern "C" int func_002073D0(void* object)
-{
-    return 0;
-}
-
-extern "C" void* func_002073E0(void* object, void* value)
-{
-    return value;
-}
-
-extern "C" void* func_002073F0(void* object, void* value)
-{
-    return value;
-}
-
-extern "C" void func_00207400(FieldState634* object)
-{
-    if (object->unk5a0 && object->unk634)
-    {
-        func_4D5C90(object->unk634);
-    }
-
-    func_448250(object);
 }
 
 /** Partial FieldClass150F90 with vtable D_1511F0 in main data. */
@@ -580,12 +1033,10 @@ public:
     virtual ~FieldClass1511F0();
 };
 
+/** @brief Destroy the model. */
 FieldClass1511F0::~FieldClass1511F0()
 {
 }
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00202240", func_002074B0);
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00202240", func_00207560);
-
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00202240", func_00207570);

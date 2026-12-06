@@ -7,26 +7,28 @@
 #include "overlays/lib/panel.h"
 #include "main/resident_data.h"
 #include "overlays/1067-00/text_0021FB80.h"
+#include "overlays/1067-00/field_packet.h"
+#include "overlays/lib/model_base.h"
+#include "overlays/lib/transitions.h"
 
-/** Partial value pair attached at receiver offset 0x11C. */
-typedef struct FieldValues24
+/** Completion receiver with vtable D_153720 in main data and a request flag. */
+class FieldClass153720 : public FieldClass1DD400
 {
-    u8 pad[0x24];
-    u32 first;
-    u32 second;
-} FieldValues24;
+public:
+    /** @brief Start with the request flag clear. */
+    FieldClass153720();
 
-struct FieldObject11CValues
-{
-    u8 pad[0x11C];
-    FieldValues24* values;
+    /**
+     * @brief Flag the request.
+     * @param argument Unused.
+     */
+    virtual void func_001DDB30(void* argument);
+
+    u8 requested : 1;
+    u8 unk04_1 : 7;
 };
 
-extern "C" void func_4D9250(void* target, u32 first, u32 second);
 
-extern "C" void func_4D00B0(void* object);
-
-extern "C" void func_44B240(void* object, const void* matrix, void* context);
 
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0024DE80", func_0024DE80);
@@ -69,15 +71,24 @@ INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0024DE80", func_0024E6
 
 extern "C" void func_0024E720(void* object, const void* matrix, void* context)
 {
-    func_44B240((u8*)object + 0x20, matrix, context);
+    ((LibCallbackTransform*)((u8*)object + 0x20))->LibCallbackTransform::build_packet(matrix, context);
 }
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0024DE80", func_0024E740);
 
+/** Partial state object with a flag halfword. */
+struct FieldFlags24E830
+{
+    u8 unk00[0x14];
+    u16 flags;
+};
+
 /** Partial field target with its owned container, child and effect handle. */
 struct FieldOwner24E860
 {
-    u8 unk00[0x12C];
+    u8 unk00[0x11C];
+    FieldFlags24E830* unk11c;
+    u8 unk120[0xC];
     LibContainer* unk12c;
     FieldListObject* child;
     u32 unk134;
@@ -112,7 +123,27 @@ extern "C" void func_0024E7C0(FieldOwner24E860* owner)
     owner->unk1218 = 5;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0024DE80", func_0024E830);
+/**
+ * @brief Test the first flag of the target's state object.
+ * @param owner Target receiver.
+ * @return One when the state object exists and its first flag is set.
+ */
+extern "C" s32 func_0024E830(FieldOwner24E860* owner)
+{
+    FieldFlags24E830* state = owner->unk11c;
+
+    if (state == 0)
+    {
+        return 0;
+    }
+
+    if (state->flags & 1)
+    {
+        return 1;
+    }
+
+    return 0;
+}
 
 void func_0024E860(FieldOwner24E860* owner, u32 value)
 {
@@ -133,52 +164,88 @@ INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0024DE80", func_0024FB
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0024DE80", func_00250600);
 
-void func_002507B0(FieldObject11CValues* object)
+/**
+ * @brief Release the image's texture and finish the packet.
+ * @param argument Unused.
+ */
+void FieldClass153730::func_001DDB30(void* argument)
 {
-    func_4D9250(g_texture_cache, object->values->first, object->values->second);
-    func_4D00B0(object);
+    g_texture_cache->release_texture(values->first, values->second);
+    lib_finish_packet(this);
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0024DE80", func_002507F0);
+INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0024DE80", render__16FieldClass153730Fv);
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0024DE80", func_00250920);
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0024DE80", func_002516D0);
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0024DE80", func_00251800);
+INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0024DE80", build_packet__16FieldClass153730FPCvPv);
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0024DE80", func_00251B50);
+INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0024DE80", update__16FieldClass153730Fv);
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0024DE80", func_00253340);
+/** @brief Start with the request flag clear. */
+FieldClass153720::FieldClass153720()
+{
+    requested = 0;
+}
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0024DE80", func_00253380);
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0024DE80", func_00253580);
-
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0024DE80", func_00253600);
-
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0024DE80", func_002538A0);
-
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0024DE80", func_002539F0);
-
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0024DE80", func_00253B30);
-
-void func_00254180(FieldObject153730* object)
+/**
+ * @brief Set the packet size and allocate the packet buffer.
+ * @param quadwords Packet size in quadwords.
+ */
+void FieldClass153730::func_00253580(s32 quadwords)
 {
-    object->bit0 = 1;
+    unk138 = quadwords;
+    packet = new (0) FieldClass1525F0(quadwords);
 }
 
-s32 func_002541A0(FieldObject153730* object)
+INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0024DE80", func_00253600__16FieldClass153730FPvUi);
+
+INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0024DE80", destroy__16FieldClass153730Fv);
+
+// TODO: The target inlines all seven base destructors, more levels than the default depth allows.
+#pragma push
+#pragma inline_depth(7)
+
+/** @brief Free the buffer and the packet buffer. */
+FieldClass153730::~FieldClass153730()
+{
+    delete[] unk118;
+    unk118 = 0;
+    delete packet;
+    packet = 0;
+}
+
+#pragma pop
+
+INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0024DE80", __ct__16FieldClass153730Fv);
+
+/**
+ * @brief Flag the request.
+ * @param argument Unused.
+ */
+void FieldClass153720::func_001DDB30(void* argument)
+{
+    requested = 1;
+}
+
+/**
+ * @brief Report this object's default list kind.
+ * @return Always 3.
+ */
+s32 FieldClass153730::get_default_list_kind()
 {
     return 3;
 }
 
-void func_002541B0(FieldObject153730* object)
+/** @brief Draw in bucket 9. */
+void FieldClass153730::set_default_draw_bucket()
 {
-    object->unk60 = 9;
+    draw_bucket = 9;
 }
-
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0024DE80", func_002541C0);
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0024DE80", func_002541D0);
 

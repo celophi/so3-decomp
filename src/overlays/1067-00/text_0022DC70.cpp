@@ -1,5 +1,8 @@
 #include "include_asm.h"
+#include "clamp.h"
 #include "main/resident_data.h"
+#include "overlays/lib/renderer.h"
+#include "overlays/lib/vector_inlines.h"
 #include "overlays/lib/animation_channels.h"
 #include "overlays/1067-00/text_001DED80_callbacks.h"
 #include "overlays/1067-00/text_00202240_callbacks.h"
@@ -12,6 +15,7 @@
 #include "overlays/1067-00/text_002764D0.h"
 #include "overlays/1067-00/text_002607B0.h"
 #include "overlays/1067-00/text_00200710.h"
+#include "overlays/1067-00/text_00212560.h"
 
 // C ABI names of methods that this unit's C-style callers still use; the shared
 // header limits them to C because their C++ declarations are class members.
@@ -92,13 +96,6 @@ struct FieldObject22DD50
     float unk1c;
 };
 
-struct FieldObject239A10
-{
-    u8 unk00[0x69F];
-    u8 unk69f_0 : 1;
-    u8 unk69f_rest : 7;
-};
-
 typedef struct FieldObject31E30Attached
 {
     u8 unk00[0x94];
@@ -127,27 +124,6 @@ struct FieldObject32710
     FieldObject32710Attached* attached;
 };
 
-struct FieldObject239B60
-{
-    u8 unk00[0x20];
-    FieldVec4A unk20;
-    u8 unk30[0x620];
-    FieldVec4A unk650;
-    u8 unk660[0x20];
-    float unk680;
-    u8 unk684[4];
-    float unk688;
-    float unk68c;
-};
-
-struct FieldObject239880
-{
-    u8 unk00[0xC];
-    u32 unk0c;
-    u8 unk10[0x68];
-    float unk78;
-};
-
 struct FieldObject2320D0
 {
     u8 unk00[0x548];
@@ -172,7 +148,32 @@ struct FieldObject233470
     float unk214;
 };
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0022DC70", func_0022DC70);
+/**
+ * @brief Start the turn and clear the actor's vector at offset 0x1A0.
+ * @return Always one.
+ */
+s32 FieldClass152D10::execute()
+{
+    FieldClass152430* actor = static_cast<FieldClass152E50*>(owner)->unk7c;
+
+    if (use_direction)
+    {
+        if (!actor->test_unk204(2))
+        {
+            direction.y = 0.0f;
+        }
+
+        func_00227740(actor, &direction, duration / 60.0f);
+        actor->unk1a0 = FieldVec4A(0.0f, 0.0f, 0.0f, 0.0f);
+    }
+    else
+    {
+        func_00227610(actor, heading, duration / 60.0f);
+        actor->unk1a0 = FieldVec4A(0.0f, 0.0f, 0.0f, 0.0f);
+    }
+
+    return 1;
+}
 
 s32 func_0022DD50(FieldObject22DD50* object)
 {
@@ -180,13 +181,197 @@ s32 func_0022DD50(FieldObject22DD50* object)
     return 1;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0022DC70", func_0022DD80);
+/**
+ * @brief Pass the vector to the actor; FieldClass152F00 actors also get the value 10.
+ * @return Always one.
+ */
+s32 FieldClass152D50::execute()
+{
+    FieldClass152430* actor = static_cast<FieldClass152E50*>(owner)->unk7c;
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0022DC70", func_0022DDF0);
+    actor->func_00205710(&value);
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0022DC70", func_0022DE40);
+    if (actor->unk78 & 8)
+    {
+        func_002040E0(actor, 10.0f);
+        static_cast<FieldClass152F00*>(actor)->unk568 = 10.0f;
+    }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0022DC70", func_0022DF10);
+    return 1;
+}
+
+/**
+ * @brief Pass the script offset and the actor's event word to the field script.
+ * @return Always one.
+ */
+s32 FieldClass152D70::execute()
+{
+    FieldClass152430* actor = static_cast<FieldClass152E50*>(owner)->unk7c;
+
+    reinterpret_cast<FieldClass151D40*>(g_field_context_ref->context->unk38)->func_0021DC60(offset, (actor->unk70 << 16) | 0x201);
+    return 1;
+}
+
+/**
+ * @brief Store the vector and the two floats that movement mode 1 uses.
+ * @param actor Actor to update.
+ * @param target Vector stored at offset 0x4F0.
+ * @param first Float stored at offset 0x48C.
+ * @param second Float stored at offset 0x490.
+ */
+static inline void set_mode1_parameters(FieldClass152F00* actor, const FieldVec4A& target, float first, float second)
+{
+    actor->unk4f0 = target;
+    actor->unk48c = first;
+    actor->unk490 = second;
+}
+
+/**
+ * @brief Store the mode and copy the parameters that mode uses.
+ * @return Always one.
+ */
+s32 FieldClass152D90::execute()
+{
+    FieldClass152F00* actor = static_cast<FieldClass152F00*>(static_cast<FieldClass152E50*>(owner)->unk7c);
+
+    actor->unk5c4 = mode;
+
+    if (actor->unk5c4 == 1)
+    {
+        actor->unk50c = 0;
+    }
+
+    switch (mode)
+    {
+    case 1:
+        set_mode1_parameters(actor, unk20, unk54, unk58);
+        func_00231E30(reinterpret_cast<FieldObject31E30*>(actor), unk44);
+        break;
+    case 2:
+        actor->unk468 = unk48;
+        actor->unk46c = unk4c;
+        actor->unk470 = unk50;
+        func_00231E30(reinterpret_cast<FieldObject31E30*>(actor), unk44);
+        actor->unk3e0 = unk30;
+        break;
+    }
+
+    return 1;
+}
+
+/**
+ * @brief Test the states selected by the flags.
+ * @return Zero while the actor is still busy, otherwise one.
+ */
+s32 FieldClass152DB0::execute()
+{
+    FieldClass152E50* list = static_cast<FieldClass152E50*>(owner);
+    FieldClass152430* actor = list->unk7c;
+
+    if (actor->unk78 & 8)
+    {
+        FieldClass152F00* mover = static_cast<FieldClass152F00*>(actor);
+        u32 busy;
+        u32 wanted;
+
+        if (!unk20_0)
+        {
+            if (mover->test_unk204(0x40))
+            {
+                started_with_0x40 = 1;
+            }
+            else
+            {
+                started_with_0x40 = 0;
+            }
+        }
+
+        if (!started_with_0x40 && mover->test_unk204(0x40))
+        {
+            list->unk78 = 10.0f;
+            return 0;
+        }
+
+        wanted = 0;
+        busy = 0;
+
+        if (flags & 1)
+        {
+            wanted |= 1;
+
+            if (mover->unk5c4 != 0)
+            {
+                busy |= 1;
+            }
+        }
+
+        if (flags & 2)
+        {
+            wanted |= 2;
+
+            if (mover->unk5c4 == 2 && mover->test_unk204(0x8000))
+            {
+                busy |= 2;
+            }
+        }
+
+        if (flags & 4)
+        {
+            wanted |= 4;
+
+            if (!mover->test_unk204(0x20003000))
+            {
+                busy |= 4;
+            }
+        }
+
+        if (flags & 8)
+        {
+            wanted |= 8;
+
+            if (!mover->test_unk204(0x4000))
+            {
+                busy |= 8;
+            }
+        }
+
+        if (flags & 0x10)
+        {
+            wanted |= 0x10;
+
+            const FieldVec4A* motion = &mover->unk180;
+
+            if (motion->x != 0.0f || motion->y != 0.0f || motion->z != 0.0f)
+            {
+                busy |= 0x10;
+            }
+        }
+
+        if (flags & 0x80000000)
+        {
+            if (busy != 0)
+            {
+                list->unk78 = 1.0f;
+                return 0;
+            }
+        }
+        else if (wanted != 0 && busy == wanted)
+        {
+            list->unk78 = 1.0f;
+            return 0;
+        }
+    }
+    else if (actor->unk78 & 0x2000)
+    {
+        if (actor->func_002039C0())
+        {
+            list->unk78 = 1.0f;
+            return 0;
+        }
+    }
+
+    return 1;
+}
 
 bool FieldClass1570D0::func_002039C0() const
 {
@@ -199,7 +384,7 @@ bool FieldClass1570D0::func_002039C0() const
  * Keep the command-list timer at one while waiting.
  * @return Zero while the bit is set, otherwise one.
  */
-s32 FieldClass152DD0::func_0022E170()
+s32 FieldClass152DD0::execute()
 {
     FieldClass152E50* owner = static_cast<FieldClass152E50*>(this->owner);
     s32 enabled = (owner->unk7c->unk204 & 1) ? 1 : 0;
@@ -213,15 +398,68 @@ s32 FieldClass152DD0::func_0022E170()
     return 1;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0022DC70", func_0022E1B0);
+/**
+ * @brief Move the w component of the actor's vector at offset 0x50 towards the target over the duration.
+ * @return One when complete, otherwise zero.
+ */
+s32 FieldClass152DF0::execute()
+{
+    FieldClass152430* actor = static_cast<FieldClass152E50*>(owner)->unk7c;
+    FieldVec4B value(actor->unk50);
+    float w;
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0022DC70", __ct__16FieldClass152DF0FfUif);
+    if (unk2c == 0.0f)
+    {
+        unk20 = value.w;
+    }
+
+    actor->unk204 |= 1;
+    unk2c += g_frame_ticks;
+
+    if (unk28 != 0.0f && !(unk28 <= unk2c))
+    {
+        w = unk20 + (unk2c * (unk1c - unk20)) / unk28;
+    }
+    else
+    {
+        w = unk1c;
+    }
+
+    value.w = w;
+    // TODO: the copy's dead stack store says the vector at 0x50 is a FieldVec4B here, but FieldClass150F90 declares it
+    // FieldVec4A (its constructor's chained assignment needs that).
+    reinterpret_cast<FieldVec4B&>(actor->unk50) = value;
+    actor->func_00204EC0((void*)unk24);
+
+    if (unk28 <= unk2c)
+    {
+        actor->unk204 &= ~1;
+        return 1;
+    }
+
+    return 0;
+}
+
+/**
+ * @brief Initialize the scalar command.
+ * @param value Target value.
+ * @param word Word passed to the actor callback.
+ * @param duration Duration.
+ */
+FieldClass152DF0::FieldClass152DF0(float value, u32 word, float duration)
+{
+    unk18 = 0x10013;
+    unk28 = duration;
+    unk2c = 0.0f;
+    unk24 = word;
+    unk1c = value;
+}
 
 /**
  * @brief Detach the command list's actor and invoke its removal handler.
  * @return Always one.
  */
-s32 FieldClass152E10::func_0022E350()
+s32 FieldClass152E10::execute()
 {
     func_001DEDF0(g_field_context_ref->context->unk04, static_cast<FieldClass152E50*>(owner)->unk7c);
     return 1;
@@ -231,22 +469,52 @@ s32 FieldClass152E10::func_0022E350()
  * @brief Store the command's value in the owning list's timer.
  * @return Always one.
  */
-s32 FieldClass152E30::func_0022E380()
+s32 FieldClass152E30::execute()
 {
     static_cast<FieldClass152E50*>(owner)->unk78 = unk1c;
     return 1;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0022DC70", func_0022E3A0);
-
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0022DC70", func_0022E420);
-
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0022DC70", func_0022E530);
-
-void func_0022E650(FieldObject22E680* object)
+/**
+ * @brief Test the timer and remaining nodes, ignoring a lone command 0x100AB.
+ * @return One when the timer is active or a node other than a lone 0x100AB command remains.
+ */
+s32 FieldClass152E50::func_00239880()
 {
-    func_0027ABF0(object);
-    object->unk50 = &object->unk60;
+    s32 count = node_count;
+
+    if (1 < count)
+    {
+        return FieldClass152FA0::func_00239880();
+    }
+
+    if (unk78 > 0.0f)
+    {
+        return 1;
+    }
+
+    if (count == 0)
+    {
+        return 0;
+    }
+
+    return static_cast<FieldClass150440*>(reinterpret_cast<FieldClass150060*>(sentinel.next))->unk18 != 0x100AB;
+}
+
+inline FieldClass155690::~FieldClass155690()
+{
+}
+
+FieldClass1526E0::~FieldClass1526E0()
+{
+}
+
+inline FieldClass152740::~FieldClass152740()
+{
+}
+
+FieldClass152710::~FieldClass152710()
+{
 }
 
 void func_0022E680(FieldObject22E680* object)
@@ -741,6 +1009,8 @@ void func_00238520(void* object)
 {
 }
 
+extern "C" void func_00238530(void* object, void* other);
+
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0022DC70", func_00238530);
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0022DC70", func_00238700);
@@ -764,26 +1034,361 @@ INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0022DC70", __ct__16Fie
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0022DC70", func_00238C00);
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0022DC70", func_00238CF0);
+/**
+ * @brief Subtract the first three components of one vector from another.
+ * @param left Vector to subtract from.
+ * @param right Vector to subtract.
+ * @return left minus right, keeping left's fourth component.
+ */
+static inline FieldVec4B difference(const FieldVec4B& left, const FieldVec4B& right)
+{
+    FieldVec4B value(left);
+    value.x -= right.x;
+    value.y -= right.y;
+    value.z -= right.z;
+    return value;
+}
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0022DC70", func_00239460);
+/**
+ * @brief Scale all four components of a vector.
+ * @param scale Factor to multiply by.
+ * @param vector Vector to scale.
+ * @return The scaled vector.
+ */
+static inline FieldVec4B scaled(float scale, const FieldVec4B& vector)
+{
+    FieldVec4B value(vector);
+    return value *= scale;
+}
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0022DC70", func_002394C0);
+/**
+ * @brief Add the first three components of two vectors.
+ * @param left First vector.
+ * @param right Vector to add.
+ * @return left plus right, keeping left's fourth component.
+ */
+static inline FieldVec4B sum(const FieldVec4B& left, const FieldVec4B& right)
+{
+    FieldVec4B value(left);
+    value.x += right.x;
+    value.y += right.y;
+    value.z += right.z;
+    return value;
+}
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0022DC70", func_002395B0);
+/**
+ * @brief Return a track's last keyframe.
+ * @param track Track with at least one keyframe.
+ * @return The last keyframe.
+ */
+static inline FieldTrackKey1595D0& last_entry(FieldClass1595D0* track)
+{
+    return static_cast<FieldTrackKey1595D0*>(track->unk04)[track->state.key_count - 1];
+}
+
+/**
+ * @brief Return a keyframe's key.
+ * @param entry Keyframe.
+ * @return The key, stored in the value's fourth component.
+ */
+static inline float key_of(const FieldTrackKey1595D0* entry)
+{
+    return entry->value.w;
+}
+
+/**
+ * @brief Evaluate the track at a key, extrapolating past either end, and cache the value and its change per frame.
+ * @param key Evaluation key.
+ * @return Evaluated vector.
+ */
+FieldVec4A FieldClass159090::func_slot80(float key)
+{
+    s32 lower;
+    s32 upper;
+    float wrapped_key;
+    u8 extrapolate;
+    FieldVec4B result;
+
+    if (!unk04 || !state.key_count)
+    {
+        return FieldVec4A(0.0f, 0.0f, 0.0f, 0.0f);
+    }
+
+    if (state.search_index >= state.key_capacity)
+    {
+        state.search_index = 0;
+    }
+
+    if (state.key_count == 1 && (!(key < static_cast<FieldTrackKey1595D0*>(unk04)[0].value.w) || state.before_mode != 6))
+    {
+        return *reinterpret_cast<FieldVec4A*>(&static_cast<FieldTrackKey1595D0*>(unk04)[0].value);
+    }
+
+    extrapolate = 0;
+
+    if (key < static_cast<FieldTrackKey1595D0*>(unk04)[0].value.w && state.before_mode == 6)
+    {
+        upper = 0;
+        wrapped_key = key;
+        lower = -1;
+    }
+    else
+    {
+        wrapped_key = func_002394C0(key);
+
+        if (state.cycle_count)
+        {
+            if (state.before_mode == 0 && state.cycle_count < 0)
+            {
+                return *reinterpret_cast<FieldVec4A*>(&static_cast<FieldTrackKey1595D0*>(unk04)[0].value);
+            }
+
+            if (state.after_mode == 0 && state.cycle_count > 0)
+            {
+                return *reinterpret_cast<FieldVec4A*>(&static_cast<FieldTrackKey1595D0*>(unk04)[state.key_count - 1].value);
+            }
+        }
+
+        extrapolate = func_002395B0(wrapped_key, &lower, &upper);
+
+        if (extrapolate)
+        {
+            wrapped_key = key;
+        }
+    }
+
+    if (!extrapolate)
+    {
+        if (state.segment_lower != lower || state.segment_upper != upper)
+        {
+            state.segment_lower = lower;
+            state.segment_upper = upper;
+            FieldTrackKey1595D0* first = lower >= 0 ? static_cast<FieldTrackKey1595D0*>(unk04) + lower : &single_key;
+            s32 last = state.key_count - 1;
+
+            if (upper == last && ((!(key < static_cast<FieldTrackKey1595D0*>(unk04)[0].value.w) && state.after_mode == 2) ||
+                                  (key < static_cast<FieldTrackKey1595D0*>(unk04)[0].value.w && state.before_mode == 2)))
+            {
+                FieldTrackKey1595D0* entries = static_cast<FieldTrackKey1595D0*>(unk04);
+                FieldTrackKey1595D0* second = entries + upper;
+                segment.func_00239460(first->value.w, second->value.w, reinterpret_cast<const FieldVec4A*>(&first->value),
+                                      reinterpret_cast<const FieldVec4A*>(&first->out_tangent), reinterpret_cast<const FieldVec4A*>(&entries[0].value),
+                                      reinterpret_cast<const FieldVec4A*>(&entries[0].in_tangent));
+            }
+            else if (lower < upper)
+            {
+                FieldTrackKey1595D0* second = static_cast<FieldTrackKey1595D0*>(unk04) + upper;
+                segment.func_00239460(first->value.w, second->value.w, reinterpret_cast<const FieldVec4A*>(&first->value),
+                                      reinterpret_cast<const FieldVec4A*>(&first->out_tangent), reinterpret_cast<const FieldVec4A*>(&second->value),
+                                      reinterpret_cast<const FieldVec4A*>(&second->in_tangent));
+            }
+            else
+            {
+                FieldTrackKey1595D0* second = static_cast<FieldTrackKey1595D0*>(unk04) + last;
+                segment.func_00239460(first->value.w, second->value.w, reinterpret_cast<const FieldVec4A*>(&first->value),
+                                      reinterpret_cast<const FieldVec4A*>(&first->out_tangent), reinterpret_cast<const FieldVec4A*>(&second->value),
+                                      reinterpret_cast<const FieldVec4A*>(&second->in_tangent));
+            }
+        }
+
+        result = func_4B1640(&segment, wrapped_key);
+
+        if (state.cycle_count && ((state.before_mode == 5 && state.cycle_count < 0) ||
+            (state.after_mode == 5 && state.cycle_count > 0)))
+        {
+            FieldVec4B delta = difference(static_cast<FieldTrackKey1595D0*>(unk04)[state.key_count - 1].value, static_cast<FieldTrackKey1595D0*>(unk04)[0].value);
+            result += scaled((float)state.cycle_count, delta);
+        }
+    }
+    else
+    {
+        FieldVec4B slope;
+
+        if (wrapped_key < key)
+        {
+            slope = scaled(1.0f / (last_entry(this).value.w - key_of(static_cast<FieldTrackKey1595D0*>(unk04) + (state.key_count - 2))), static_cast<FieldTrackKey1595D0*>(unk04)[state.key_count - 1].in_tangent);
+            result = sum(static_cast<FieldTrackKey1595D0*>(unk04)[state.key_count - 1].value, scaled(key - last_entry(this).value.w, slope));
+        }
+        else
+        {
+            slope = scaled(1.0f / (key_of(static_cast<FieldTrackKey1595D0*>(unk04) + 1) - key_of(static_cast<FieldTrackKey1595D0*>(unk04))), static_cast<FieldTrackKey1595D0*>(unk04)[0].out_tangent);
+            result = sum(static_cast<FieldTrackKey1595D0*>(unk04)[0].value, scaled(key - static_cast<FieldTrackKey1595D0*>(unk04)[0].value.w, slope));
+        }
+    }
+
+    unkC0 = scaled(g_inverse_frame_ticks, difference(result, unkB0));
+    unkB0 = result;
+    return *reinterpret_cast<FieldVec4A*>(&result);
+}
+
+/**
+ * @brief Set the segment from the keys, values and tangents at its two ends.
+ * @param from_key Key the segment starts at.
+ * @param to_key Key the segment ends at.
+ * @param from_value Value at the start key.
+ * @param from_tangent Tangent at the start key.
+ * @param to_value Value at the end key.
+ * @param to_tangent Tangent at the end key.
+ */
+void FieldClass159970::func_00239460(float from_key, float to_key, const FieldVec4A* from_value, const FieldVec4A* from_tangent, const FieldVec4A* to_value,
+                                     const FieldVec4A* to_tangent)
+{
+    start_value = *from_value;
+    start_key = from_key;
+    start_tangent = *from_tangent;
+    end_value = *to_value;
+    end_key = to_key;
+    end_tangent = *to_tangent;
+    key_span = to_key - from_key;
+
+    if (key_span == 0.0f)
+    {
+        key_span = 1.0f;
+    }
+}
+
+/**
+ * @brief Wrap a key into the key span and record how many spans it was past the first key.
+ * @param key Key to wrap.
+ * @return Wrapped key, reflected on odd cycles in ping-pong mode.
+ */
+float FieldClass1595D0::func_002394C0(float key)
+{
+    float first = static_cast<FieldTrackKey1595D0*>(unk04)[0].value.w;
+    float quotient = (key - first) / state.span;
+
+    if (key < first)
+    {
+        quotient -= 1.0f;
+    }
+
+    state.cycle_count = quotient;
+
+    if (state.cycle_count)
+    {
+        float result = key - (float)state.cycle_count * state.span;
+
+        if ((state.before_mode == 3 && state.cycle_count < 0) || (state.after_mode == 3 && state.cycle_count > 0))
+        {
+            s32 last_index = state.key_count - 1;
+            FieldTrackKey1595D0* last_entry = static_cast<FieldTrackKey1595D0*>(unk04) + last_index;
+            float last = last_entry->value.w;
+
+            if (state.cycle_count & 1)
+            {
+                result = first + (last - result);
+            }
+        }
+
+        return result;
+    }
+
+    return key;
+}
+
+/**
+ * @brief Find the keys around a key, starting from the cached search index.
+ * @param key Key to place.
+ * @param lower Receives the lower key index.
+ * @param upper Receives the upper key index.
+ * @return One when an end mode extends the first or last segment, otherwise zero.
+ */
+u8 FieldClass1595D0::func_002395B0(float key, s32* lower, s32* upper)
+{
+    s32 index;
+    s32 count;
+    s32 next;
+
+    if (state.extends_segment)
+    {
+        if (state.before_mode == 4 && state.cycle_count < 0)
+        {
+            *lower = 0;
+            *upper = 1;
+            state.search_index = 0;
+            return 1;
+        }
+
+        if (state.after_mode == 4 && state.cycle_count > 0)
+        {
+            *lower = state.key_count - 2;
+            *upper = state.key_count - 1;
+            state.search_index = state.key_count - 2;
+            return 1;
+        }
+    }
+
+    index = state.search_index;
+    count = state.key_count;
+
+    while (index > 0 && key < static_cast<FieldTrackKey1595D0*>(unk04)[index].value.w)
+    {
+        index--;
+    }
+
+    index = clamp_low(index, 0);
+
+    while ((next = index + 1) < count && !(key < static_cast<FieldTrackKey1595D0*>(unk04)[next].value.w))
+    {
+        index++;
+    }
+
+    if (index >= count - 1)
+    {
+        *lower = count - 2;
+        *upper = count - 1;
+    }
+    else
+    {
+        *lower = index;
+        *upper = index + 1;
+    }
+
+    state.search_index = index;
+    return 0;
+}
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0022DC70", func_00239720);
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0022DC70", func_002397B0);
-
-s32 func_00239880(FieldObject239880* object)
+void FieldClass152FA0::update_nodes()
 {
-    if (object->unk78 > 0.0f)
+    FieldClass150060* list = reinterpret_cast<FieldClass150060*>(&sentinel);
+    FieldClass150060* current;
+    FieldClass150060* node = list->unk08;
+
+    for (;;)
+    {
+        if (unk78 > 0.0f)
+        {
+            unk78 -= g_frame_ticks;
+            break;
+        }
+
+        current = node;
+
+        if (!node || list == node)
+        {
+            break;
+        }
+
+        node = node->unk08;
+
+        if (static_cast<FieldClass150440*>(current)->execute())
+        {
+            lib_object_detach_owner(current);
+            static_cast<FieldClass150440*>(current)->func_001DD7B0();
+        }
+    }
+}
+
+s32 FieldClass152FA0::func_00239880()
+{
+    if (unk78 > 0.0f)
     {
         return 1;
     }
 
-    return object->unk0c != 0;
+    return node_count != 0;
 }
 
 FieldClass152FA0::~FieldClass152FA0()
@@ -791,23 +1396,93 @@ FieldClass152FA0::~FieldClass152FA0()
     func_001DD730();
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0022DC70", func_00239940);
+/**
+ * @brief Mark the actor's third flag, then run the base slot 0x24 handler.
+ * @param actor Actor receiver.
+ * @param other Object passed through to the base handler.
+ */
+extern "C" void func_00239940(FieldClass152FE0* actor, void* other)
+{
+    actor->unk69f_2 = 1;
+    func_00238530(actor, other);
+}
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0022DC70", func_00239970);
 
-void func_00239A10(FieldObject239A10* object, u32 enabled)
+/**
+ * @brief Set or clear bit 0 of the actor byte at 0x69F.
+ * @param actor Actor containing the flag byte.
+ * @param enabled Nonzero to set the bit; zero to clear it.
+ */
+void func_00239A10(FieldClass152FE0* actor, u32 enabled)
 {
-    object->unk69f_0 = enabled;
+    actor->unk69f_0 = enabled;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0022DC70", func_00239A30);
-
-void func_00239B60(FieldObject239B60* object, float first, float second, float third)
+/** List node holding one point, with vtable D_153080 in main data. */
+class FieldClass153080 : public FieldListObject
 {
-    object->unk650 = object->unk20;
-    object->unk680 = first;
-    object->unk688 = second;
-    object->unk68c = third;
+public:
+    /**
+     * @brief Allocate the object's storage through the Lib heap.
+     * @param size Allocation size.
+     * @return Allocated storage or null.
+     */
+    static void* operator new(u32 size);
+
+    /**
+     * @brief Release the object's storage through the Lib heap.
+     * @param object Storage to release.
+     */
+    static void operator delete(void* object);
+
+    /** @brief Destroy the object. */
+    virtual ~FieldClass153080();
+
+    u8 unk14[0xC];
+    FieldVec4A point;
+};
+
+/**
+ * @brief Store three supplied floats and replace the actor's point list.
+ * @param actor Actor receiving the points.
+ * @param first Value for the float at 0x680.
+ * @param second Value for the float at 0x688.
+ * @param third Value for the float at 0x68C.
+ * @param count Number of three-word integer points.
+ * @param points Integer points converted to vectors.
+ */
+void func_00239A30(FieldClass152FE0* actor, float first, float second, float third, s32 count, const u32* points)
+{
+    actor->unk5d0.func_001DD730();
+    actor->unk680 = first;
+    actor->unk688 = second;
+    actor->unk68c = third;
+
+    for (s32 i = 0; i < count; i++)
+    {
+        FieldClass153080* node = new FieldClass153080;
+        node->point.x = (s32)points[0];
+        node->point.y = (s32)points[1];
+        node->point.z = (s32)points[2];
+        points += 3;
+        actor->unk5d0.append_node(node, LibUpdateList::DEFAULT_NODE_KIND);
+    }
+}
+
+/**
+ * @brief Copy the actor's position and store three supplied floats.
+ * @param actor Actor containing the vector and float fields.
+ * @param first Value for the float at 0x680.
+ * @param second Value for the float at 0x688.
+ * @param third Value for the float at 0x68C.
+ */
+void func_00239B60(FieldClass152FE0* actor, float first, float second, float third)
+{
+    actor->unk650 = actor->unk20;
+    actor->unk680 = first;
+    actor->unk688 = second;
+    actor->unk68c = third;
 }
 
 s32 func_00239B80(void* object)
@@ -818,20 +1493,6 @@ s32 func_00239B80(void* object)
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0022DC70", func_00239BA0);
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0022DC70", func_0023A4C0);
-
-/** Partial FieldListObject subclass with vtable D_153080 in main data. */
-class FieldClass153080 : public FieldListObject
-{
-public:
-    /** @brief Destroy the object. */
-    virtual ~FieldClass153080();
-
-    /**
-     * @brief Release the object's storage through the Lib heap.
-     * @param object Storage to release.
-     */
-    static void operator delete(void* object);
-};
 
 FieldClass153080::~FieldClass153080()
 {

@@ -28,6 +28,7 @@
 #include "overlays/1067-00/text_002764D0.h"
 #include "overlays/1067-00/field_runtime.h"
 #include "clamp.h"
+#include "vu0.h"
 
 #include "overlays/1067-00/text_0020E4B0.h"
 #include "overlays/1067-00/text_0023DC90.h"
@@ -240,19 +241,6 @@ static inline void field_release_slot_object(T*& object);
 static inline void field_delete_render_buffer(LibDrawBuffer*& buffer);
 
 static inline void field_apply_time_step(ResidentContext* context, float step);
-
-/** Partial fixed pool of tracks with a bitmap of used slots. */
-template <class T>
-struct FieldTrackPool
-{
-    s32 count;
-    s32 unk04;
-    T* items;
-    s32 capacity;
-    s32 words;
-    u64* used;
-    bool external;
-};
 
 /** Prefix of either embedded motion state retained by the context owner. */
 struct FieldContextMotion
@@ -1628,7 +1616,7 @@ extern "C" void field_run_shutdown_stage(ResidentContext* context, s32 stage)
             FieldContextOwner14* owner = static_cast<FieldContextOwner14*>(context->unk14);
             field_release_context_object(owner->unk30c);
             field_release_context_object(owner->unk310);
-            func_00209640(&owner->motion);
+            func_00209640((FieldMotionF0*)&owner->motion);
 
             if (full_release)
             {
@@ -1728,6 +1716,18 @@ extern "C" void field_run_shutdown_stage(ResidentContext* context, s32 stage)
 FieldClass159010::~FieldClass159010()
 {
     func_001DD730();
+}
+
+/** @brief Clear the retained resource selection and reset the loader. */
+inline FieldContextResourceLoader::FieldContextResourceLoader()
+{
+    resource_index = 0;
+
+    unk40 = 0;
+
+    load_kind = 1;
+
+    reset_requests();
 }
 
 /**
@@ -2348,29 +2348,6 @@ extern "C" void field_append_loaded_resource(FieldContextResourceLoader* loader,
 
 #include "overlays/lib/vector_inlines.h"
 
-/** 16-byte keyframe of FieldClass159780; the value's fourth component is its key. */
-struct FieldTrackKey159780
-{
-    /** @brief Leave the value uninitialized. */
-    FieldTrackKey159780()
-    {
-    }
-
-    FieldVec4B value;
-};
-
-/** 48-byte vector keyframe of FieldClass1595D0: a FieldClass159780 keyframe and two auxiliary vectors. */
-struct FieldTrackKey1595D0 : public FieldTrackKey159780
-{
-    /** @brief Leave the vectors uninitialized. */
-    FieldTrackKey1595D0()
-    {
-    }
-
-    FieldVec4B first;
-    FieldVec4B second;
-};
-
 /** 32-byte keyframe of FieldClass159810: a key and a value at offset 0x10. */
 struct FieldTrackKey159810
 {
@@ -2388,7 +2365,9 @@ struct FieldTrackKey1598A0
     FieldTrackKey1598A0();
 
     float key;
-    u8 unk04[0x2C];
+    u8 unk04[0xC];
+    FieldVec4B value;
+    u8 unk20[0x10];
 };
 
 /** Partial 32-byte keyframe of FieldClass159660 with its key first. */
@@ -2398,7 +2377,8 @@ struct FieldTrackKey159660
     FieldTrackKey159660();
 
     float key;
-    u8 unk04[0x1C];
+    u8 unk04[0xC];
+    FieldVec4B value;
 };
 
 /** 8-byte packed keyframe of FieldClass159540: three halfword values and a halfword key. */
@@ -2422,25 +2402,6 @@ struct FieldTrackKey159540
     s16 key;
 };
 
-/** 8-byte scalar keyframe of FieldClass1596F0: a key followed by its value. */
-struct FieldTrackKey1596F0
-{
-    /**
-     * @brief Copy the key and value.
-     * @param entry Entry to copy.
-     * @return This entry.
-     */
-    FieldTrackKey1596F0& operator=(const FieldTrackKey1596F0& entry)
-    {
-        key = entry.key;
-        value = entry.value;
-        return *this;
-    }
-
-    float key;
-    float value;
-};
-
 /**
  * @brief Subtract the first three components.
  * @param left Vector to subtract from.
@@ -2455,6 +2416,33 @@ static inline FieldVec4A sequence_difference(const FieldVec4B& left, const Field
     value.y -= right.y;
     value.z -= right.z;
     return value;
+}
+
+/**
+ * @brief Subtract the first three components of one vector from another.
+ * @param left Vector to subtract from.
+ * @param right Vector to subtract.
+ * @return left minus right, keeping left's fourth component.
+ */
+static inline FieldVec4B track_vector_difference(const FieldVec4B& left, const FieldVec4B& right)
+{
+    FieldVec4B value(left);
+    value.x -= right.x;
+    value.y -= right.y;
+    value.z -= right.z;
+    return value;
+}
+
+/**
+ * @brief Scale all four components of a vector.
+ * @param scale Factor to multiply by.
+ * @param vector Vector to scale.
+ * @return The scaled vector.
+ */
+static inline FieldVec4B track_vector_scaled(float scale, const FieldVec4B& vector)
+{
+    FieldVec4B value(vector);
+    return value *= scale;
 }
 
 /**
@@ -2565,7 +2553,7 @@ extern "C" s32 func_002B41A0(FieldTrackPool<FieldClass177F70>* pool, s32 count)
 
     for (index = 0; index < count; index++)
     {
-        pool->items[index].state.unk13_2 = true;
+        pool->items[index].state.pooled = true;
     }
 
     if (!pool->external)
@@ -2593,7 +2581,10 @@ FieldClass177F70::~FieldClass177F70()
 {
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002AE9E0", __ct__16FieldClass177F70Fv);
+/** @brief Construct the track. */
+FieldClass177F70::FieldClass177F70()
+{
+}
 
 
 
@@ -2608,7 +2599,7 @@ extern "C" void func_002B4620(FieldTrackPool<FieldClass177F70>* pool)
 
     for (index = 0; index < count; index++)
     {
-        pool->items[index].state.unk13_2 = false;
+        pool->items[index].state.pooled = false;
     }
 
     delete[] pool->items;
@@ -2643,7 +2634,7 @@ extern "C" s32 func_002B47C0(FieldTrackPool<FieldClass159390>* pool, s32 count)
 
     for (index = 0; index < count; index++)
     {
-        pool->items[index].state.unk13_2 = true;
+        pool->items[index].state.pooled = true;
     }
 
     if (!pool->external)
@@ -2671,7 +2662,10 @@ FieldClass159390::~FieldClass159390()
 {
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002AE9E0", __ct__16FieldClass159390Fv);
+/** @brief Construct the track. */
+FieldClass159390::FieldClass159390()
+{
+}
 
 
 
@@ -2686,7 +2680,7 @@ extern "C" void func_002B4C50(FieldTrackPool<FieldClass159390>* pool)
 
     for (index = 0; index < count; index++)
     {
-        pool->items[index].state.unk13_2 = false;
+        pool->items[index].state.pooled = false;
     }
 
     delete[] pool->items;
@@ -2721,7 +2715,7 @@ extern "C" s32 func_002B4DF0(FieldTrackPool<FieldClass177EE0>* pool, s32 count)
 
     for (index = 0; index < count; index++)
     {
-        pool->items[index].state.unk13_2 = true;
+        pool->items[index].state.pooled = true;
     }
 
     if (!pool->external)
@@ -2749,7 +2743,10 @@ FieldClass177EE0::~FieldClass177EE0()
 {
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002AE9E0", __ct__16FieldClass177EE0Fv);
+/** @brief Construct the track. */
+FieldClass177EE0::FieldClass177EE0()
+{
+}
 
 
 /**
@@ -2763,7 +2760,7 @@ extern "C" void func_002B51F0(FieldTrackPool<FieldClass177EE0>* pool)
 
     for (index = 0; index < count; index++)
     {
-        pool->items[index].state.unk13_2 = false;
+        pool->items[index].state.pooled = false;
     }
 
     delete[] pool->items;
@@ -2822,7 +2819,10 @@ extern "C" s32 func_002B5390(FieldTrackPool<FieldClass177C70>* pool, s32 count)
     return 1;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002AE9E0", __ct__16FieldClass177C70Fv);
+/** @brief Construct the keyframe object. */
+FieldClass177C70::FieldClass177C70()
+{
+}
 
 /**
  * @brief Release every track in the pool and its storage.
@@ -2870,7 +2870,7 @@ extern "C" s32 func_002B5870(FieldTrackPool<FieldClass159130>* pool, s32 count)
 
     for (index = 0; index < count; index++)
     {
-        pool->items[index].state.unk13_2 = true;
+        pool->items[index].state.pooled = true;
     }
 
     if (!pool->external)
@@ -2898,7 +2898,10 @@ FieldClass159130::~FieldClass159130()
 {
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002AE9E0", __ct__16FieldClass159130Fv);
+/** @brief Construct the track. */
+FieldClass159130::FieldClass159130()
+{
+}
 
 
 /**
@@ -2912,7 +2915,7 @@ extern "C" void func_002B5C80(FieldTrackPool<FieldClass159130>* pool)
 
     for (index = 0; index < count; index++)
     {
-        pool->items[index].state.unk13_2 = false;
+        pool->items[index].state.pooled = false;
     }
 
     delete[] pool->items;
@@ -2947,7 +2950,7 @@ extern "C" s32 func_002B5E20(FieldTrackPool<FieldClass177BE0>* pool, s32 count)
 
     for (index = 0; index < count; index++)
     {
-        pool->items[index].state.unk13_2 = true;
+        pool->items[index].state.pooled = true;
     }
 
     if (!pool->external)
@@ -2979,7 +2982,31 @@ FieldClass177BE0::FieldClass177BE0()
 {
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002AE9E0", func_002B6180);
+/**
+ * @brief Release every track in the pool and its storage.
+ * @param pool Pool to clear.
+ */
+extern "C" void func_002B6180(FieldTrackPool<FieldClass177BE0>* pool)
+{
+    s32 count = pool->count;
+    s32 index;
+
+    for (index = 0; index < count; index++)
+    {
+        pool->items[index].state.pooled = false;
+    }
+
+    delete[] pool->items;
+
+    if (!pool->external)
+    {
+        delete[] pool->used;
+        pool->used = 0;
+    }
+
+    pool->items = 0;
+    pool->count = 0;
+}
 
 /**
  * @brief Allocate the pool's tracks, mark them pooled and clear the used bitmap.
@@ -3001,7 +3028,7 @@ extern "C" s32 func_002B6310(FieldTrackPool<FieldClass174440>* pool, s32 count)
 
     for (index = 0; index < count; index++)
     {
-        pool->items[index].state.unk13_2 = true;
+        pool->items[index].state.pooled = true;
     }
 
     if (!pool->external)
@@ -3044,7 +3071,7 @@ extern "C" void func_002B6680(FieldTrackPool<FieldClass174440>* pool)
 
     for (index = 0; index < count; index++)
     {
-        pool->items[index].state.unk13_2 = false;
+        pool->items[index].state.pooled = false;
     }
 
     delete[] pool->items;
@@ -3079,7 +3106,7 @@ extern "C" s32 func_002B6820(FieldTrackPool<FieldClass1730F0>* pool, s32 count)
 
     for (index = 0; index < count; index++)
     {
-        pool->items[index].state.unk13_2 = true;
+        pool->items[index].state.pooled = true;
     }
 
     if (!pool->external)
@@ -3122,7 +3149,7 @@ extern "C" void func_002B6BA0(FieldTrackPool<FieldClass1730F0>* pool)
 
     for (index = 0; index < count; index++)
     {
-        pool->items[index].state.unk13_2 = false;
+        pool->items[index].state.pooled = false;
     }
 
     delete[] pool->items;
@@ -3137,22 +3164,21 @@ extern "C" void func_002B6BA0(FieldTrackPool<FieldClass1730F0>* pool)
     pool->count = 0;
 }
 
-extern "C" void func_4B1640(void* object);
-
 /**
- * @brief Forward the object to func_4B1640.
- * @param object Object to forward.
+ * @brief Evaluate the segment at a key.
+ * @param key Evaluation key.
+ * @return Evaluated vector.
  */
-extern "C" void func_002B6D40(void* object)
+FieldVec4B FieldClass159080::func_slot0c(float key)
 {
-    func_4B1640(object);
+    return func_4B1640(this, key);
 }
 
 void FieldClass159130::func_001DF230()
 {
     if (this != 0)
     {
-        if (state.unk13_2)
+        if (state.pooled)
         {
             func_slot94();
         }
@@ -3178,7 +3204,7 @@ void FieldClass159390::func_001DF230()
 {
     if (this != 0)
     {
-        if (state.unk13_2)
+        if (state.pooled)
         {
             func_slot84();
         }
@@ -3201,13 +3227,108 @@ void FieldClass159300::func_002B83C0()
     FieldClass159780::func_002B83C0();
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002AE9E0", func_002B6EE0);
+/**
+ * @brief Evaluate the track at a key and cache the value and its change per second.
+ * @param key Evaluation key.
+ * @return Evaluated vector.
+ */
+FieldVec4A FieldClass159300::func_slot80(float key)
+{
+    s32 lower;
+    s32 upper;
+    float wrapped_key;
+    u8 extrapolate;
+
+    if (!unk04 || !state.key_count)
+    {
+        return FieldVec4A(0.0f, 0.0f, 0.0f, 0.0f);
+    }
+
+    if (state.search_index >= state.key_capacity)
+    {
+        state.search_index = 0;
+    }
+
+    if (state.key_count == 1 && (!(key < static_cast<FieldTrackKey159780*>(unk04)[0].value.w) || state.before_mode != 6))
+    {
+        return *reinterpret_cast<FieldVec4A*>(&static_cast<FieldTrackKey159780*>(unk04)[0].value);
+    }
+
+    if (key < static_cast<FieldTrackKey159780*>(unk04)[0].value.w && state.before_mode == 6)
+    {
+        upper = 0;
+        wrapped_key = key;
+        lower = -1;
+    }
+    else
+    {
+        wrapped_key = func_002B8110(key);
+
+        if (state.before_mode == 0 && state.cycle_count < 0)
+        {
+            return *reinterpret_cast<FieldVec4A*>(&static_cast<FieldTrackKey159780*>(unk04)[0].value);
+        }
+
+        if (state.after_mode == 0 && state.cycle_count > 0)
+        {
+            return *reinterpret_cast<FieldVec4A*>(&static_cast<FieldTrackKey159780*>(unk04)[state.key_count - 1].value);
+        }
+
+        extrapolate = func_002B81F0(wrapped_key, &lower, &upper);
+
+        if (extrapolate)
+        {
+            wrapped_key = key;
+        }
+    }
+
+    if (state.segment_lower != lower || state.segment_upper != upper)
+    {
+        state.segment_lower = lower;
+        state.segment_upper = upper;
+        FieldVec4B* first = lower >= 0 ? &static_cast<FieldTrackKey159780*>(unk04)[lower].value : &unk10;
+        history.func_002B7E00();
+        history.func_002B7560(first->w, reinterpret_cast<const FieldVec4A*>(first));
+        s32 last = state.key_count - 1;
+        s32 upper_index = upper;
+
+        if (upper_index == last && ((!(key < static_cast<FieldTrackKey159780*>(unk04)[0].value.w) && state.after_mode == 2) ||
+            (key < static_cast<FieldTrackKey159780*>(unk04)[0].value.w && state.before_mode == 2)))
+        {
+            FieldTrackKey159780* entries = static_cast<FieldTrackKey159780*>(unk04);
+            FieldTrackKey159780* second = entries + upper_index;
+            history.func_002B7560(second->value.w, reinterpret_cast<const FieldVec4A*>(&entries[0].value));
+        }
+        else if (lower < upper_index)
+        {
+            FieldTrackKey159780* second = static_cast<FieldTrackKey159780*>(unk04) + upper_index;
+            history.func_002B7560(second->value.w, reinterpret_cast<const FieldVec4A*>(&second->value));
+        }
+        else
+        {
+            FieldTrackKey159780* second = static_cast<FieldTrackKey159780*>(unk04) + last;
+            history.func_002B7560(second->value.w, reinterpret_cast<const FieldVec4A*>(&static_cast<FieldTrackKey159780*>(unk04)[upper_index].value));
+        }
+    }
+
+    FieldVec4B result = history.func_slot0c(wrapped_key);
+
+    if ((state.before_mode == 5 && state.cycle_count < 0) || (state.after_mode == 5 && state.cycle_count > 0))
+    {
+        FieldVec4B delta = track_vector_difference(static_cast<FieldTrackKey159780*>(unk04)[state.key_count - 1].value, static_cast<FieldTrackKey159780*>(unk04)[0].value);
+        result += track_vector_scaled((float)state.cycle_count, delta);
+    }
+
+    unkA0 = track_vector_scaled(1.0f / g_frame_ticks, track_vector_difference(result, unk90));
+    unk90 = result;
+    return *reinterpret_cast<FieldVec4A*>(&result);
+}
 
 void FieldClass159300::func_002B73D0(FieldVec4B* output) const
 {
     if (unk04 != 0)
     {
-        *output = sequence_difference(static_cast<const FieldTrackKey159780*>(unk04)[state.unk08 - 1].value, static_cast<const FieldTrackKey159780*>(unk04)[0].value);
+        *output = sequence_difference(static_cast<const FieldTrackKey159780*>(unk04)[state.key_count - 1].value, static_cast<const FieldTrackKey159780*>(unk04)[0].value);
     }
 }
 
@@ -3237,11 +3358,36 @@ extern "C" void func_002B74B0(const FieldFloat4CAE9E0* object, float* output)
     *output = object->value;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002AE9E0", func_002B74C0);
+FieldClass1599C0::FieldClass1599C0()
+{
+    unk00 = FieldVec4A(0.0f, 0.0f, 0.0f, 0.0f);
+}
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002AE9E0", func_002B7510);
+FieldClass1599A0::FieldClass1599A0()
+{
+    unk00 = FieldVec4A(0.0f, 0.0f, 0.0f, 0.0f);
+}
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002AE9E0", func_002B7560);
+/**
+ * @brief Store a value and key in the two-entry history and count it, up to two.
+ * @param key Key to store.
+ * @param value Value to store.
+ */
+void FieldClass1599A0::func_002B7560(float key, const FieldVec4A* value)
+{
+    values[next_index] = *value;
+    keys[next_index] = key;
+
+    if (++next_index >= 2)
+    {
+        next_index = 0;
+    }
+
+    if (++sample_count > 2)
+    {
+        sample_count = 2;
+    }
+}
 
 FieldClass159980::FieldClass159980()
 {
@@ -3255,17 +3401,17 @@ s32 FieldClass159270::func_002B9900(const FieldVec4A* value, float key)
         return 0;
     }
 
-    if (state.unk08 >= state.unk0a)
+    if (state.key_count >= state.key_capacity)
     {
         return 0;
     }
 
-    static_cast<FieldTrackKey159780*>(unk04)[state.unk08].value = *value;
-    static_cast<FieldTrackKey159780*>(unk04)[state.unk08].value.w = key;
+    static_cast<FieldTrackKey159780*>(unk04)[state.key_count].value = *value;
+    static_cast<FieldTrackKey159780*>(unk04)[state.key_count].value.w = key;
     state.span = key - static_cast<FieldTrackKey159780*>(unk04)[0].value.w;
-    state.unk0e = -1;
-    state.unk10 = -1;
-    state.unk08++;
+    state.segment_lower = -1;
+    state.segment_upper = -1;
+    state.key_count++;
     return 1;
 }
 
@@ -3276,7 +3422,7 @@ s32 FieldClass159270::func_002B98C0(s32 index, float key, const FieldVec4A* valu
         return 0;
     }
 
-    if (index >= state.unk0a)
+    if (index >= state.key_capacity)
     {
         return 0;
     }
@@ -3284,13 +3430,13 @@ s32 FieldClass159270::func_002B98C0(s32 index, float key, const FieldVec4A* valu
     static_cast<FieldTrackKey159780*>(unk04)[index].value = *value;
     static_cast<FieldTrackKey159780*>(unk04)[index].value.w = key;
 
-    if (index == state.unk08 - 1)
+    if (index == state.key_count - 1)
     {
         state.span = key - static_cast<FieldTrackKey159780*>(unk04)[0].value.w;
     }
 
-    state.unk0e = -1;
-    state.unk10 = -1;
+    state.segment_lower = -1;
+    state.segment_upper = -1;
     return 1;
 }
 
@@ -3301,14 +3447,14 @@ s32 FieldClass159270::func_001DF2E0(s32 index, float* key, FieldVec4B* value, Fi
         return 0;
     }
 
-    if (index >= state.unk0a)
+    if (index >= state.key_capacity)
     {
         return 0;
     }
 
     if (key)
     {
-        *key = static_cast<const FieldTrackKey159780*>(unk04)[index].value.w;
+        *key = static_cast<FieldTrackKey159780*>(unk04)[index].value.w;
     }
 
     if (value)
@@ -3332,17 +3478,17 @@ s32 FieldClass159090::func_002B7810(const FieldVec4A* value, const FieldVec4A* f
         return 0;
     }
 
-    if (state.unk08 >= state.unk0a)
+    if (state.key_count >= state.key_capacity)
     {
         return 0;
     }
 
-    static_cast<FieldTrackKey1595D0*>(unk04)[state.unk08].value = *value;
-    static_cast<FieldTrackKey1595D0*>(unk04)[state.unk08].first = *first;
-    static_cast<FieldTrackKey1595D0*>(unk04)[state.unk08].second = *second;
-    static_cast<FieldTrackKey1595D0*>(unk04)[state.unk08].value.w = key;
+    static_cast<FieldTrackKey1595D0*>(unk04)[state.key_count].value = *value;
+    static_cast<FieldTrackKey1595D0*>(unk04)[state.key_count].in_tangent = *first;
+    static_cast<FieldTrackKey1595D0*>(unk04)[state.key_count].out_tangent = *second;
+    static_cast<FieldTrackKey1595D0*>(unk04)[state.key_count].value.w = key;
     state.span = key - static_cast<FieldTrackKey1595D0*>(unk04)[0].value.w;
-    state.unk08++;
+    state.key_count++;
     return 1;
 }
 
@@ -3382,17 +3528,17 @@ s32 FieldClass159090::func_002B7960(s32 index, float key, const FieldVec4A* valu
         return 0;
     }
 
-    if (index >= state.unk0a)
+    if (index >= state.key_capacity)
     {
         return 0;
     }
 
     static_cast<FieldTrackKey1595D0*>(unk04)[index].value = *value;
-    static_cast<FieldTrackKey1595D0*>(unk04)[index].first = *first;
-    static_cast<FieldTrackKey1595D0*>(unk04)[index].second = *second;
+    static_cast<FieldTrackKey1595D0*>(unk04)[index].in_tangent = *first;
+    static_cast<FieldTrackKey1595D0*>(unk04)[index].out_tangent = *second;
     static_cast<FieldTrackKey1595D0*>(unk04)[index].value.w = key;
 
-    if (index == state.unk08 - 1)
+    if (index == state.key_count - 1)
     {
         state.span = key - static_cast<FieldTrackKey1595D0*>(unk04)[0].value.w;
     }
@@ -3434,7 +3580,7 @@ s32 FieldClass159090::func_001DF2E0(s32 index, float* key, FieldVec4B* value, Fi
         return 0;
     }
 
-    if (index >= state.unk0a)
+    if (index >= state.key_capacity)
     {
         return 0;
     }
@@ -3451,12 +3597,12 @@ s32 FieldClass159090::func_001DF2E0(s32 index, float* key, FieldVec4B* value, Fi
 
     if (first)
     {
-        *first = static_cast<const FieldTrackKey1595D0*>(unk04)[index].first;
+        *first = static_cast<const FieldTrackKey1595D0*>(unk04)[index].in_tangent;
     }
 
     if (second)
     {
-        *second = static_cast<const FieldTrackKey1595D0*>(unk04)[index].second;
+        *second = static_cast<const FieldTrackKey1595D0*>(unk04)[index].out_tangent;
     }
 
     return 1;
@@ -3482,7 +3628,7 @@ extern "C" void func_002B7CA0(const FieldSequenceState40* object, FieldVec4B* ou
 {
     if (object->unk04 != 0)
     {
-        *output = sequence_difference(entry_1595D0(object, object->state.unk08 - 1)->value, entry_1595D0(object, 0)->value);
+        *output = sequence_difference(entry_1595D0(object, object->state.key_count - 1)->value, entry_1595D0(object, 0)->value);
     }
 }
 
@@ -3501,8 +3647,8 @@ FieldClass159950::FieldClass159950()
 
 void FieldClass159950::func_002B7DA0()
 {
-    unk10 = 0;
-    unk12 = 0;
+    sample_count = 0;
+    next_index = 0;
     unk14 = 0;
     unk18 = 0;
 }
@@ -3514,8 +3660,8 @@ FieldClass159940::FieldClass159940()
 
 void FieldClass159940::func_002B7E00()
 {
-    unk10 = 0;
-    unk12 = 0;
+    sample_count = 0;
+    next_index = 0;
     unk14 = 0;
     unk18 = 0;
 }
@@ -3527,8 +3673,8 @@ FieldClass159930::FieldClass159930()
 
 void FieldClass159930::func_002B7E60()
 {
-    unk04 = 0;
-    unk06 = 0;
+    sample_count = 0;
+    next_index = 0;
     unk08 = 0;
     unk0c = 0;
 }
@@ -3546,7 +3692,7 @@ FieldClass1598A0::~FieldClass1598A0()
  */
 extern "C" void func_002B7EF0(FieldClass1598A0* track)
 {
-    if (!track->state.unk13_1)
+    if (!track->state.external_keys)
     {
         delete[] static_cast<FieldTrackKey1598A0*>(track->unk04);
     }
@@ -3554,28 +3700,33 @@ extern "C" void func_002B7EF0(FieldClass1598A0* track)
     track->unk04 = 0;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002AE9E0", __dt__16FieldClass159810Fv);
+/** @brief Release the track storage. */
+FieldClass159810::~FieldClass159810()
+{
+    // TODO: the key release lives in another unit and is typed for Lib's slerp track, which this class mirrors.
+    func_001E9390(reinterpret_cast<LibClass173180*>(this));
+}
 
 void FieldClass159810::func_002B7FB0(s32 mode)
 {
-    state.unk12_0_3 = mode;
-    state.unk13_0 = state.unk12_0_3 == 4 || state.unk12_4_7 == 4;
+    state.before_mode = mode;
+    state.extends_segment = state.before_mode == 4 || state.after_mode == 4;
 }
 
 void FieldClass159810::func_002B8010(s32 mode)
 {
-    state.unk12_4_7 = mode;
-    state.unk13_0 = state.unk12_0_3 == 4 || state.unk12_4_7 == 4;
+    state.after_mode = mode;
+    state.extends_segment = state.before_mode == 4 || state.after_mode == 4;
 }
 
 s32 func_002B8070(FieldSequenceState30* object)
 {
-    return object->state.unk00;
+    return object->state.cycle_count;
 }
 
 s16 func_002B8080(FieldSequenceState30* object)
 {
-    return object->state.unk08;
+    return object->state.key_count;
 }
 
 void func_002B8090(FieldResetWords00* object)
@@ -3601,9 +3752,107 @@ void* func_002B8100(FieldSequenceState30* object)
     return object->unk04;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002AE9E0", func_002B8110);
+/**
+ * @brief Wrap a key into the key span and record how many spans it was past the first key.
+ * @param key Key to wrap.
+ * @return Wrapped key, reflected on odd cycles in ping-pong mode.
+ */
+float FieldClass159780::func_002B8110(float key)
+{
+    FieldTrackKey159780* keys = static_cast<FieldTrackKey159780*>(unk04);
+    float first = keys[0].value.w;
+    float quotient = (key - first) / state.span;
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002AE9E0", func_002B81F0);
+    if (key < first)
+    {
+        quotient -= 1.0f;
+    }
+
+    state.cycle_count = quotient;
+
+    if (state.cycle_count)
+    {
+        float result = key - (float)state.cycle_count * state.span;
+
+        if ((state.before_mode == 3 && state.cycle_count < 0) || (state.after_mode == 3 && state.cycle_count > 0))
+        {
+            s32 last_index = state.key_count - 1;
+            FieldTrackKey159780* last_entry = static_cast<FieldTrackKey159780*>(unk04) + last_index;
+            float last = last_entry->value.w;
+
+            if (state.cycle_count & 1)
+            {
+                result = first + (last - result);
+            }
+        }
+
+        return result;
+    }
+
+    return key;
+}
+
+/**
+ * @brief Find the keys around a key, starting from the cached search index.
+ * @param key Key to place.
+ * @param lower Receives the lower key index.
+ * @param upper Receives the upper key index.
+ * @return One when an end mode extends the first or last segment, otherwise zero.
+ */
+u8 FieldClass159780::func_002B81F0(float key, s32* lower, s32* upper)
+{
+    s32 index;
+    s32 count;
+    s32 next;
+
+    if (state.extends_segment)
+    {
+        if (state.before_mode == 4 && state.cycle_count < 0)
+        {
+            *lower = 0;
+            *upper = 1;
+            state.search_index = 0;
+            return 1;
+        }
+
+        if (state.after_mode == 4 && state.cycle_count > 0)
+        {
+            *lower = state.key_count - 2;
+            *upper = state.key_count - 1;
+            state.search_index = state.key_count - 2;
+            return 1;
+        }
+    }
+
+    index = state.search_index;
+    count = state.key_count;
+
+    while (index > 0 && key < static_cast<FieldTrackKey159780*>(unk04)[index].value.w)
+    {
+        index--;
+    }
+
+    index = clamp_low(index, 0);
+
+    while ((next = index + 1) < count && !(key < static_cast<FieldTrackKey159780*>(unk04)[next].value.w))
+    {
+        index++;
+    }
+
+    if (index >= count - 1)
+    {
+        *lower = count - 2;
+        *upper = count - 1;
+    }
+    else
+    {
+        *lower = index;
+        *upper = index + 1;
+    }
+
+    state.search_index = index;
+    return 0;
+}
 
 extern "C" void func_002B87A0(FieldClass159780* track);
 
@@ -3615,16 +3864,16 @@ FieldClass159780::~FieldClass159780()
 void FieldClass159780::func_002B83C0()
 {
     unk04 = 0;
-    state.unk12_0_3 = 1;
-    state.unk12_4_7 = 1;
-    state.unk0a = 0;
-    state.unk08 = 0;
-    state.unk0c = -1;
-    state.unk00 = 0;
-    state.unk0e = -1;
-    state.unk10 = -1;
-    state.unk13_0 = 0;
-    state.unk13_1 = 0;
+    state.before_mode = 1;
+    state.after_mode = 1;
+    state.key_capacity = 0;
+    state.key_count = 0;
+    state.search_index = -1;
+    state.cycle_count = 0;
+    state.segment_lower = -1;
+    state.segment_upper = -1;
+    state.extends_segment = 0;
+    state.external_keys = 0;
 }
 
 /**
@@ -3635,38 +3884,38 @@ void FieldClass159780::func_002B83C0()
  */
 extern "C" void func_002B8450(FieldSequenceState20* object, s32 count, void* entries)
 {
-    object->state.unk13_1 = 1;
+    object->state.external_keys = 1;
     object->unk04 = entries;
-    object->state.unk0a = count;
-    object->state.unk08 = count;
+    object->state.key_capacity = count;
+    object->state.key_count = count;
     object->state.span = entry_159780(object, count - 1)->value.w - entry_159780(object, 0)->value.w;
 }
 
 void func_002B84A0(FieldSequenceState20* object, u8 mode)
 {
-    object->state.unk12_0_3 = mode;
-    object->state.unk13_0 = object->state.unk12_0_3 == 4 || object->state.unk12_4_7 == 4;
+    object->state.before_mode = mode;
+    object->state.extends_segment = object->state.before_mode == 4 || object->state.after_mode == 4;
 }
 
 void func_002B8500(FieldSequenceState20* object, u8 mode)
 {
-    object->state.unk12_4_7 = mode;
-    object->state.unk13_0 = object->state.unk12_0_3 == 4 || object->state.unk12_4_7 == 4;
+    object->state.after_mode = mode;
+    object->state.extends_segment = object->state.before_mode == 4 || object->state.after_mode == 4;
 }
 
 s32 func_002B8560(FieldSequenceState20* object)
 {
-    return object->state.unk00;
+    return object->state.cycle_count;
 }
 
 s16 func_002B8570(FieldSequenceState20* object)
 {
-    return object->state.unk08;
+    return object->state.key_count;
 }
 
 s16 func_002B8580(FieldSequenceState20* object)
 {
-    return object->state.unk0a;
+    return object->state.key_capacity;
 }
 
 /**
@@ -3677,7 +3926,7 @@ s16 func_002B8580(FieldSequenceState20* object)
  */
 extern "C" s32 func_002B8590(const FieldSequenceState20* object, float key)
 {
-    s16 count = object->state.unk08;
+    s16 count = object->state.key_count;
     s32 index;
 
     for (index = 0; index < count; index++)
@@ -3706,22 +3955,41 @@ void func_002B85E0(FieldResetWords00* object)
  */
 extern "C" float func_002B8600(const FieldSequenceState20* object)
 {
-    if (object->state.unk08 < 2)
+    if (object->state.key_count < 2)
     {
         return 0.0f;
     }
 
-    return entry_159780(object, object->state.unk08 - 1)->value.w - entry_159780(object, 0)->value.w;
+    return entry_159780(object, object->state.key_count - 1)->value.w - entry_159780(object, 0)->value.w;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002AE9E0", func_002B8650);
+/**
+ * @brief Return the value of the first keyframe at exactly a key.
+ * @param key Key to find.
+ * @return Keyframe value, or a zero vector when no key matches.
+ */
+FieldVec4A FieldClass159780::func_002B8650(float key)
+{
+    s32 index;
+
+    for (index = 0; index < state.key_count; index++)
+    {
+        if (key == static_cast<FieldTrackKey159780*>(unk04)[index].value.w)
+        {
+            const FieldTrackKey159780* entry = static_cast<const FieldTrackKey159780*>(unk04) + index;
+            return *reinterpret_cast<const FieldVec4A*>(&entry->value);
+        }
+    }
+
+    return FieldVec4A(0.0f, 0.0f, 0.0f, 0.0f);
+}
 
 /**
  * @brief Evaluate the track at a key.
  * @param key Evaluation key.
  * @param output Receives the evaluated vector.
  */
-void FieldClass159780::func_002B86B0(float key, FieldVec4B* output) const
+void FieldClass159780::func_002B86B0(float key, FieldVec4B* output)
 {
     *output = func_slot80(key);
 }
@@ -3735,7 +4003,7 @@ void FieldClass159780::func_002B86B0(float key, FieldVec4B* output) const
 extern "C" float func_002B8700(const FieldSequenceState20* object, float key)
 {
     float first = entry_159780(object, 0)->value.w;
-    float range = entry_159780(object, object->state.unk08 - 1)->value.w - first;
+    float range = entry_159780(object, object->state.key_count - 1)->value.w - first;
     float position = (key - first) / range;
     s32 spans;
 
@@ -3765,7 +4033,7 @@ void* func_002B8790(FieldSequenceState20* object)
  */
 extern "C" void func_002B87A0(FieldClass159780* track)
 {
-    if (!track->state.unk13_1)
+    if (!track->state.external_keys)
     {
         delete[] static_cast<FieldTrackKey159780*>(track->unk04);
     }
@@ -3783,16 +4051,16 @@ FieldClass1596F0::~FieldClass1596F0()
 void FieldClass1596F0::func_002B8860()
 {
     unk04 = 0;
-    state.unk12_0_3 = 1;
-    state.unk12_4_7 = 1;
-    state.unk0a = 0;
-    state.unk08 = 0;
-    state.unk0c = -1;
-    state.unk00 = 0;
-    state.unk0e = -1;
-    state.unk10 = -1;
-    state.unk13_0 = 0;
-    state.unk13_1 = 0;
+    state.before_mode = 1;
+    state.after_mode = 1;
+    state.key_capacity = 0;
+    state.key_count = 0;
+    state.search_index = -1;
+    state.cycle_count = 0;
+    state.segment_lower = -1;
+    state.segment_upper = -1;
+    state.extends_segment = 0;
+    state.external_keys = 0;
 }
 
 /**
@@ -3802,42 +4070,42 @@ void FieldClass1596F0::func_002B8860()
  */
 extern "C" void func_002B88F0(FieldSequenceState10* object, s32 count)
 {
-    object->state.unk13_1 = 0;
+    object->state.external_keys = 0;
     delete[] static_cast<FieldTrackKey1596F0*>(object->unk04);
     object->unk04 = new (0) FieldTrackKey1596F0[count];
-    object->state.unk0a = count;
+    object->state.key_capacity = count;
 
     if (!object->unk04)
     {
-        object->state.unk0a = 0;
+        object->state.key_capacity = 0;
     }
 }
 
 void func_002B8990(FieldSequenceState10* object, u8 mode)
 {
-    object->state.unk12_0_3 = mode;
-    object->state.unk13_0 = object->state.unk12_0_3 == 4 || object->state.unk12_4_7 == 4;
+    object->state.before_mode = mode;
+    object->state.extends_segment = object->state.before_mode == 4 || object->state.after_mode == 4;
 }
 
 void func_002B89F0(FieldSequenceState10* object, u8 mode)
 {
-    object->state.unk12_4_7 = mode;
-    object->state.unk13_0 = object->state.unk12_0_3 == 4 || object->state.unk12_4_7 == 4;
+    object->state.after_mode = mode;
+    object->state.extends_segment = object->state.before_mode == 4 || object->state.after_mode == 4;
 }
 
 s32 func_002B8A50(FieldSequenceState10* object)
 {
-    return object->state.unk00;
+    return object->state.cycle_count;
 }
 
 s16 func_002B8A60(FieldSequenceState10* object)
 {
-    return object->state.unk08;
+    return object->state.key_count;
 }
 
 s16 func_002B8A70(FieldSequenceState10* object)
 {
-    return object->state.unk0a;
+    return object->state.key_capacity;
 }
 
 extern "C" float func_002B8A80(FieldSequenceState10* object)
@@ -3850,7 +4118,7 @@ extern "C" float func_002B8A80(FieldSequenceState10* object)
  * @param key Evaluation key.
  * @param output Receives the evaluated value.
  */
-void FieldClass1596F0::func_002B8A90(float key, float* output) const
+void FieldClass1596F0::func_002B8A90(float key, float* output)
 {
     *output = func_slot80(key);
 }
@@ -3866,7 +4134,7 @@ void* func_002B8AC0(FieldSequenceState10* object)
  */
 extern "C" void func_002B8AD0(FieldClass1596F0* track)
 {
-    if (!track->state.unk13_1)
+    if (!track->state.external_keys)
     {
         delete[] static_cast<FieldTrackKey1596F0*>(track->unk04);
     }
@@ -3887,7 +4155,7 @@ FieldClass159660::~FieldClass159660()
  */
 extern "C" void func_002B8B90(FieldClass159660* track)
 {
-    if (!track->state.unk13_1)
+    if (!track->state.external_keys)
     {
         delete[] static_cast<FieldTrackKey159660*>(track->unk04);
     }
@@ -3903,16 +4171,16 @@ FieldClass1595D0::~FieldClass1595D0()
 void FieldClass1595D0::func_002B8C50()
 {
     unk04 = 0;
-    state.unk12_0_3 = 1;
-    state.unk12_4_7 = 1;
-    state.unk0a = 0;
-    state.unk08 = 0;
-    state.unk0c = -1;
-    state.unk00 = 0;
-    state.unk0e = -1;
-    state.unk10 = -1;
-    state.unk13_0 = 0;
-    state.unk13_1 = 0;
+    state.before_mode = 1;
+    state.after_mode = 1;
+    state.key_capacity = 0;
+    state.key_count = 0;
+    state.search_index = -1;
+    state.cycle_count = 0;
+    state.segment_lower = -1;
+    state.segment_upper = -1;
+    state.extends_segment = 0;
+    state.external_keys = 0;
 }
 
 /**
@@ -3923,38 +4191,38 @@ void FieldClass1595D0::func_002B8C50()
  */
 extern "C" void func_002B8CE0(FieldSequenceState40* object, s32 count, void* entries)
 {
-    object->state.unk13_1 = 1;
+    object->state.external_keys = 1;
     object->unk04 = entries;
-    object->state.unk0a = count;
-    object->state.unk08 = count;
+    object->state.key_capacity = count;
+    object->state.key_count = count;
     object->state.span = entry_1595D0(object, count - 1)->value.w - entry_1595D0(object, 0)->value.w;
 }
 
 void func_002B8D30(FieldSequenceState40* object, u8 mode)
 {
-    object->state.unk12_0_3 = mode;
-    object->state.unk13_0 = object->state.unk12_0_3 == 4 || object->state.unk12_4_7 == 4;
+    object->state.before_mode = mode;
+    object->state.extends_segment = object->state.before_mode == 4 || object->state.after_mode == 4;
 }
 
 void func_002B8D90(FieldSequenceState40* object, u8 mode)
 {
-    object->state.unk12_4_7 = mode;
-    object->state.unk13_0 = object->state.unk12_0_3 == 4 || object->state.unk12_4_7 == 4;
+    object->state.after_mode = mode;
+    object->state.extends_segment = object->state.before_mode == 4 || object->state.after_mode == 4;
 }
 
 s32 func_002B8DF0(FieldSequenceState40* object)
 {
-    return object->state.unk00;
+    return object->state.cycle_count;
 }
 
 s16 func_002B8E00(FieldSequenceState40* object)
 {
-    return object->state.unk08;
+    return object->state.key_count;
 }
 
 s16 func_002B8E10(FieldSequenceState40* object)
 {
-    return object->state.unk0a;
+    return object->state.key_capacity;
 }
 
 s32 func_002B8E20(void* object)
@@ -3984,7 +4252,7 @@ void func_002B8E50(void* object)
  */
 extern "C" s32 func_002B8E60(const FieldSequenceState40* object, float key)
 {
-    s16 count = object->state.unk08;
+    s16 count = object->state.key_count;
     s32 index;
 
     for (index = 0; index < count; index++)
@@ -4013,22 +4281,41 @@ void func_002B8EB0(FieldResetWords00* object)
  */
 extern "C" float func_002B8ED0(const FieldSequenceState40* object)
 {
-    if (object->state.unk08 < 2)
+    if (object->state.key_count < 2)
     {
         return 0.0f;
     }
 
-    return entry_1595D0(object, object->state.unk08 - 1)->value.w - entry_1595D0(object, 0)->value.w;
+    return entry_1595D0(object, object->state.key_count - 1)->value.w - entry_1595D0(object, 0)->value.w;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002AE9E0", func_002B8F20);
+/**
+ * @brief Return the value of the first keyframe at exactly a key.
+ * @param key Key to find.
+ * @return Keyframe value, or a zero vector when no key matches.
+ */
+FieldVec4A FieldClass1595D0::func_002B8F20(float key)
+{
+    s32 index;
+
+    for (index = 0; index < state.key_count; index++)
+    {
+        if (key == static_cast<const FieldTrackKey1595D0*>(unk04)[index].value.w)
+        {
+            const FieldTrackKey1595D0* entry = static_cast<const FieldTrackKey1595D0*>(unk04) + index;
+            return *reinterpret_cast<const FieldVec4A*>(&entry->value);
+        }
+    }
+
+    return FieldVec4A(0.0f, 0.0f, 0.0f, 0.0f);
+}
 
 /**
  * @brief Evaluate the track at a key.
  * @param key Evaluation key.
  * @param output Receives the evaluated vector.
  */
-void FieldClass1595D0::func_002B8F90(float key, FieldVec4B* output) const
+void FieldClass1595D0::func_002B8F90(float key, FieldVec4B* output)
 {
     *output = func_slot80(key);
 }
@@ -4042,7 +4329,7 @@ void FieldClass1595D0::func_002B8F90(float key, FieldVec4B* output) const
 extern "C" float func_002B8FE0(const FieldSequenceState40* object, float key)
 {
     float first = entry_1595D0(object, 0)->value.w;
-    float range = entry_1595D0(object, object->state.unk08 - 1)->value.w - first;
+    float range = entry_1595D0(object, object->state.key_count - 1)->value.w - first;
     float position = (key - first) / range;
     s32 spans;
 
@@ -4072,7 +4359,7 @@ void* func_002B9080(FieldSequenceState40* object)
  */
 extern "C" void func_002B9090(FieldClass1595D0* track)
 {
-    if (!track->state.unk13_1)
+    if (!track->state.external_keys)
     {
         delete[] static_cast<FieldTrackKey1595D0*>(track->unk04);
     }
@@ -4093,7 +4380,7 @@ FieldClass159540::~FieldClass159540()
  */
 extern "C" void func_002B9150(FieldClass159540* track)
 {
-    if (!track->state.unk13_1)
+    if (!track->state.external_keys)
     {
         delete[] static_cast<FieldTrackKey159540*>(track->unk04);
     }
@@ -4125,11 +4412,16 @@ extern "C" void func_002B91F0(FieldTrackPool<FieldClass159130>* pool, FieldClass
 
 FieldClass159540::FieldClass159540()
 {
-    state.unk13_2 = false;
+    state.pooled = false;
     func_002BBA30();
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002AE9E0", func_002B92B0);
+/** @brief Clear the pooled flag and reset the keyframe state. */
+FieldClass150090::FieldClass150090()
+{
+    unk2b_2 = false;
+    func_001DFAE0();
+}
 
 /**
  * @brief Allocate storage for the requested keyframe count.
@@ -4138,27 +4430,27 @@ INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002AE9E0", func_002B92
  */
 extern "C" void func_002B9320(FieldSequenceState40* object, s32 count)
 {
-    object->state.unk13_1 = 0;
+    object->state.external_keys = 0;
     delete[] static_cast<FieldTrackKey1595D0*>(object->unk04);
     object->unk04 = new (0) FieldTrackKey1595D0[count];
-    object->state.unk0a = count;
+    object->state.key_capacity = count;
 
     if (!object->unk04)
     {
-        object->state.unk0a = 0;
+        object->state.key_capacity = 0;
     }
 }
 
 
 FieldClass1595D0::FieldClass1595D0()
 {
-    state.unk13_2 = false;
+    state.pooled = false;
     func_002B8C50();
 }
 
 FieldClass159660::FieldClass159660()
 {
-    state.unk13_2 = false;
+    state.pooled = false;
     func_002BB620();
 }
 
@@ -4171,7 +4463,7 @@ FieldClass159660::FieldClass159660()
 extern "C" float func_002B94C0(const FieldSequenceState10* object, float key)
 {
     float first = entry_1596F0(object, 0)->key;
-    float range = entry_1596F0(object, object->state.unk08 - 1)->key - first;
+    float range = entry_1596F0(object, object->state.key_count - 1)->key - first;
     float position = (key - first) / range;
     s32 spans;
 
@@ -4190,7 +4482,26 @@ extern "C" float func_002B94C0(const FieldSequenceState10* object, float key)
     return key;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002AE9E0", func_002B9550);
+/**
+ * @brief Return the value of the first keyframe at exactly a key.
+ * @param key Key to find.
+ * @return Keyframe value, or zero when no key matches.
+ */
+float FieldClass1596F0::func_002B9550(float key)
+{
+    s32 index;
+
+    for (index = 0; index < state.key_count; index++)
+    {
+        if (key == unk04[index].key)
+        {
+            FieldTrackKey1596F0* entry = unk04 + index;
+            return entry->value;
+        }
+    }
+
+    return 0.0f;
+}
 
 /**
  * @brief Return the span between the first and last keys.
@@ -4199,12 +4510,12 @@ INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002AE9E0", func_002B95
  */
 extern "C" float func_002B95B0(const FieldSequenceState10* object)
 {
-    if (object->state.unk08 < 2)
+    if (object->state.key_count < 2)
     {
         return 0.0f;
     }
 
-    return entry_1596F0(object, object->state.unk08 - 1)->key - entry_1596F0(object, 0)->key;
+    return entry_1596F0(object, object->state.key_count - 1)->key - entry_1596F0(object, 0)->key;
 }
 
 /**
@@ -4215,7 +4526,7 @@ extern "C" float func_002B95B0(const FieldSequenceState10* object)
  */
 extern "C" s32 func_002B9600(const FieldSequenceState10* object, float key)
 {
-    s16 count = object->state.unk08;
+    s16 count = object->state.key_count;
     s32 index;
 
     for (index = 0; index < count; index++)
@@ -4280,16 +4591,16 @@ s32 func_002B9740(void* object)
  */
 extern "C" void func_002B9750(FieldSequenceState10* object, s32 count, void* entries)
 {
-    object->state.unk13_1 = 1;
+    object->state.external_keys = 1;
     object->unk04 = entries;
-    object->state.unk0a = count;
-    object->state.unk08 = count;
+    object->state.key_capacity = count;
+    object->state.key_count = count;
     object->state.span = entry_1596F0(object, count - 1)->key - entry_1596F0(object, 0)->key;
 }
 
 FieldClass1596F0::FieldClass1596F0()
 {
-    state.unk13_2 = false;
+    state.pooled = false;
     func_002B8860();
 }
 
@@ -4343,21 +4654,21 @@ s32 func_002B9900(void* object)
  */
 extern "C" void func_002B9910(FieldSequenceState20* object, s32 count)
 {
-    object->state.unk13_1 = 0;
+    object->state.external_keys = 0;
     delete[] static_cast<FieldTrackKey159780*>(object->unk04);
     object->unk04 = new (0) FieldTrackKey159780[count];
-    object->state.unk0a = count;
+    object->state.key_capacity = count;
 
     if (!object->unk04)
     {
-        object->state.unk0a = 0;
+        object->state.key_capacity = 0;
     }
 }
 
 
 FieldClass159780::FieldClass159780()
 {
-    state.unk13_2 = false;
+    state.pooled = false;
     func_002B83C0();
 }
 
@@ -4370,7 +4681,7 @@ FieldClass159780::FieldClass159780()
 extern "C" float func_002B9A40(const FieldSequenceState30* object, float key)
 {
     float first = entry_159810(object, 0)->key;
-    float range = entry_159810(object, object->state.unk08 - 1)->key - first;
+    float range = entry_159810(object, object->state.key_count - 1)->key - first;
     float position = (key - first) / range;
     s32 spans;
 
@@ -4389,7 +4700,26 @@ extern "C" float func_002B9A40(const FieldSequenceState30* object, float key)
     return key;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002AE9E0", func_002B9AD0);
+/**
+ * @brief Return the value of the first keyframe at exactly a key.
+ * @param key Key to find.
+ * @return Keyframe value, or a zero vector when no key matches.
+ */
+FieldVec4A FieldClass159810::func_002B9AD0(float key)
+{
+    s32 index;
+
+    for (index = 0; index < state.key_count; index++)
+    {
+        if (key == static_cast<const FieldTrackKey159810*>(unk04)[index].key)
+        {
+            const FieldTrackKey159810* entry = static_cast<const FieldTrackKey159810*>(unk04) + index;
+            return *reinterpret_cast<const FieldVec4A*>(&entry->value);
+        }
+    }
+
+    return FieldVec4A(0.0f, 0.0f, 0.0f, 0.0f);
+}
 
 /**
  * @brief Return the span between the first and last keys.
@@ -4398,12 +4728,12 @@ INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002AE9E0", func_002B9A
  */
 extern "C" float func_002B9B30(const FieldSequenceState30* object)
 {
-    if (object->state.unk08 < 2)
+    if (object->state.key_count < 2)
     {
         return 0.0f;
     }
 
-    return entry_159810(object, object->state.unk08 - 1)->key - entry_159810(object, 0)->key;
+    return entry_159810(object, object->state.key_count - 1)->key - entry_159810(object, 0)->key;
 }
 
 /**
@@ -4414,7 +4744,7 @@ extern "C" float func_002B9B30(const FieldSequenceState30* object)
  */
 extern "C" s32 func_002B9B80(const FieldSequenceState30* object, float key)
 {
-    s16 count = object->state.unk08;
+    s16 count = object->state.key_count;
     s32 index;
 
     for (index = 0; index < count; index++)
@@ -4479,10 +4809,10 @@ s32 func_002B9CC0(void* object)
  */
 extern "C" void func_002B9CD0(FieldSequenceState30* object, s32 count, void* entries)
 {
-    object->state.unk13_1 = 1;
+    object->state.external_keys = 1;
     object->unk04 = entries;
-    object->state.unk0a = count;
-    object->state.unk08 = count;
+    object->state.key_capacity = count;
+    object->state.key_count = count;
     object->state.span = entry_159810(object, count - 1)->key - entry_159810(object, 0)->key;
 }
 
@@ -4493,14 +4823,14 @@ extern "C" void func_002B9CD0(FieldSequenceState30* object, s32 count, void* ent
  */
 extern "C" void func_002B9D20(FieldSequenceState30* object, s32 count)
 {
-    object->state.unk13_1 = 0;
+    object->state.external_keys = 0;
     delete[] static_cast<FieldTrackKey159810*>(object->unk04);
     object->unk04 = new (0) FieldTrackKey159810[count];
-    object->state.unk0a = count;
+    object->state.key_capacity = count;
 
     if (!object->unk04)
     {
-        object->state.unk0a = 0;
+        object->state.key_capacity = 0;
     }
 }
 
@@ -4510,23 +4840,23 @@ FieldTrackKey159810::FieldTrackKey159810()
 
 FieldClass159810::FieldClass159810()
 {
-    state.unk13_2 = false;
+    state.pooled = false;
     func_001E94F0();
 }
 
 FieldClass1598A0::FieldClass1598A0()
 {
-    state.unk13_2 = false;
+    state.pooled = false;
     func_002BAE90();
 }
 
 void FieldClass159090::func_002B9EC0(const FieldVec4A* value, const FieldVec4A* first, const FieldVec4A* second, float key)
 {
     func_002B8D30(6);
-    unk10 = *value;
-    unk20 = *first;
-    unk30 = *second;
-    unk10.w = key;
+    single_key.value = *value;
+    single_key.in_tangent = *first;
+    single_key.out_tangent = *second;
+    single_key.value.w = key;
 }
 
 s32 FieldClass159090::func_002B9F50(s32 index, float key, const FieldVec4A* value, const FieldVec4A* first, const FieldVec4A* second)
@@ -4539,14 +4869,14 @@ s32 FieldClass159090::func_002B9F50(s32 index, float key, const FieldVec4A* valu
         return 0;
     }
 
-    count = state.unk08;
+    count = state.key_count;
 
     if (index >= count)
     {
         return 0;
     }
 
-    if (count >= state.unk0a)
+    if (count >= state.key_capacity)
     {
         return 0;
     }
@@ -4557,24 +4887,24 @@ s32 FieldClass159090::func_002B9F50(s32 index, float key, const FieldVec4A* valu
     }
 
     static_cast<FieldTrackKey1595D0*>(unk04)[index].value = *value;
-    static_cast<FieldTrackKey1595D0*>(unk04)[index].first = *first;
-    static_cast<FieldTrackKey1595D0*>(unk04)[index].second = *second;
+    static_cast<FieldTrackKey1595D0*>(unk04)[index].in_tangent = *first;
+    static_cast<FieldTrackKey1595D0*>(unk04)[index].out_tangent = *second;
     static_cast<FieldTrackKey1595D0*>(unk04)[index].value.w = key;
 
-    if (index == state.unk08 - 1)
+    if (index == state.key_count - 1)
     {
         state.span = key - static_cast<FieldTrackKey1595D0*>(unk04)[0].value.w;
     }
 
-    state.unk08++;
+    state.key_count++;
     return 1;
 }
 
 void FieldClass159420::func_002B9680(const float* value, float key)
 {
     func_002B8990(6);
-    unk0c = *value;
-    unk08 = key;
+    single_key.value = *value;
+    single_key.key = key;
 }
 
 s32 FieldClass159420::func_001DF2E0(s32 index, float* key, float* value, float* first, float* second) const
@@ -4584,19 +4914,19 @@ s32 FieldClass159420::func_001DF2E0(s32 index, float* key, float* value, float* 
         return 0;
     }
 
-    if (index >= state.unk0a)
+    if (index >= state.key_capacity)
     {
         return 0;
     }
 
     if (key)
     {
-        *key = static_cast<const FieldTrackKey1596F0*>(unk04)[index].key;
+        *key = unk04[index].key;
     }
 
     if (value)
     {
-        const FieldTrackKey1596F0* entries = static_cast<const FieldTrackKey1596F0*>(unk04);
+        const FieldTrackKey1596F0* entries = unk04;
         *value = entries[index].value;
     }
 
@@ -4613,35 +4943,35 @@ s32 FieldClass159420::func_002B96C0(s32 index, float key, const float* value)
         return 0;
     }
 
-    count = state.unk08;
+    count = state.key_count;
 
     if (index >= count)
     {
         return 0;
     }
 
-    if (count >= state.unk0a)
+    if (count >= state.key_capacity)
     {
         return 0;
     }
 
     for (i = count; i > index; i--)
     {
-        static_cast<FieldTrackKey1596F0*>(unk04)[i] = static_cast<FieldTrackKey1596F0*>(unk04)[i - 1];
+        unk04[i] = unk04[i - 1];
     }
 
-    FieldTrackKey1596F0* entries = static_cast<FieldTrackKey1596F0*>(unk04);
+    FieldTrackKey1596F0* entries = unk04;
     entries[index].value = *value;
-    static_cast<FieldTrackKey1596F0*>(unk04)[index].key = key;
+    unk04[index].key = key;
 
-    if (index == state.unk08 - 1)
+    if (index == state.key_count - 1)
     {
-        state.span = key - static_cast<FieldTrackKey1596F0*>(unk04)[0].key;
+        state.span = key - unk04[0].key;
     }
 
-    state.unk0e = -1;
-    state.unk10 = -1;
-    state.unk08++;
+    state.segment_lower = -1;
+    state.segment_upper = -1;
+    state.key_count++;
     return 1;
 }
 
@@ -4652,22 +4982,22 @@ s32 FieldClass159420::func_002B9700(s32 index, float key, const float* value)
         return 0;
     }
 
-    if (index >= state.unk0a)
+    if (index >= state.key_capacity)
     {
         return 0;
     }
 
-    FieldTrackKey1596F0* entries = static_cast<FieldTrackKey1596F0*>(unk04);
+    FieldTrackKey1596F0* entries = unk04;
     entries[index].value = *value;
-    static_cast<FieldTrackKey1596F0*>(unk04)[index].key = key;
+    unk04[index].key = key;
 
-    if (index == state.unk08 - 1)
+    if (index == state.key_count - 1)
     {
-        state.span = key - static_cast<FieldTrackKey1596F0*>(unk04)[0].key;
+        state.span = key - unk04[0].key;
     }
 
-    state.unk0e = -1;
-    state.unk10 = -1;
+    state.segment_lower = -1;
+    state.segment_upper = -1;
     return 1;
 }
 
@@ -4678,18 +5008,18 @@ s32 FieldClass159420::func_002B9740(const float* value, float key)
         return 0;
     }
 
-    if (state.unk08 >= state.unk0a)
+    if (state.key_count >= state.key_capacity)
     {
         return 0;
     }
 
-    FieldTrackKey1596F0* entries = static_cast<FieldTrackKey1596F0*>(unk04);
-    entries[state.unk08].value = *value;
-    static_cast<FieldTrackKey1596F0*>(unk04)[state.unk08].key = key;
-    state.span = key - static_cast<FieldTrackKey1596F0*>(unk04)[0].key;
-    state.unk0e = -1;
-    state.unk10 = -1;
-    state.unk08++;
+    FieldTrackKey1596F0* entries = unk04;
+    entries[state.key_count].value = *value;
+    unk04[state.key_count].key = key;
+    state.span = key - unk04[0].key;
+    state.segment_lower = -1;
+    state.segment_upper = -1;
+    state.key_count++;
     return 1;
 }
 
@@ -4710,14 +5040,14 @@ s32 FieldClass159270::func_002B9880(s32 index, float key, const FieldVec4A* valu
         return 0;
     }
 
-    count = state.unk08;
+    count = state.key_count;
 
     if (index >= count)
     {
         return 0;
     }
 
-    if (count >= state.unk0a)
+    if (count >= state.key_capacity)
     {
         return 0;
     }
@@ -4730,14 +5060,14 @@ s32 FieldClass159270::func_002B9880(s32 index, float key, const FieldVec4A* valu
     static_cast<FieldTrackKey159780*>(unk04)[index].value = *value;
     static_cast<FieldTrackKey159780*>(unk04)[index].value.w = key;
 
-    if (index == state.unk08 - 1)
+    if (index == state.key_count - 1)
     {
         state.span = key - static_cast<FieldTrackKey159780*>(unk04)[0].value.w;
     }
 
-    state.unk0e = -1;
-    state.unk10 = -1;
-    state.unk08++;
+    state.segment_lower = -1;
+    state.segment_upper = -1;
+    state.key_count++;
     return 1;
 }
 
@@ -4755,7 +5085,7 @@ s32 FieldClass1591E0::func_001DF2E0(s32 index, float* key, FieldVec4B* value, Fi
         return 0;
     }
 
-    if (index >= state.unk0a)
+    if (index >= state.key_capacity)
     {
         return 0;
     }
@@ -4783,14 +5113,14 @@ s32 FieldClass1591E0::func_002B9C40(s32 index, float key, const FieldVec4A* valu
         return 0;
     }
 
-    count = state.unk08;
+    count = state.key_count;
 
     if (index >= count)
     {
         return 0;
     }
 
-    if (count >= state.unk0a)
+    if (count >= state.key_capacity)
     {
         return 0;
     }
@@ -4803,14 +5133,14 @@ s32 FieldClass1591E0::func_002B9C40(s32 index, float key, const FieldVec4A* valu
     static_cast<FieldTrackKey159810*>(unk04)[index].value = *value;
     static_cast<FieldTrackKey159810*>(unk04)[index].key = key;
 
-    if (index == state.unk08 - 1)
+    if (index == state.key_count - 1)
     {
         state.span = key - static_cast<FieldTrackKey159810*>(unk04)[0].key;
     }
 
-    state.unk0e = -1;
-    state.unk10 = -1;
-    state.unk08++;
+    state.segment_lower = -1;
+    state.segment_upper = -1;
+    state.key_count++;
     return 1;
 }
 
@@ -4821,7 +5151,7 @@ s32 FieldClass1591E0::func_002B9C80(s32 index, float key, const FieldVec4A* valu
         return 0;
     }
 
-    if (index >= state.unk0a)
+    if (index >= state.key_capacity)
     {
         return 0;
     }
@@ -4829,13 +5159,13 @@ s32 FieldClass1591E0::func_002B9C80(s32 index, float key, const FieldVec4A* valu
     static_cast<FieldTrackKey159810*>(unk04)[index].value = *value;
     static_cast<FieldTrackKey159810*>(unk04)[index].key = key;
 
-    if (index == state.unk08 - 1)
+    if (index == state.key_count - 1)
     {
         state.span = key - static_cast<FieldTrackKey159810*>(unk04)[0].key;
     }
 
-    state.unk0e = -1;
-    state.unk10 = -1;
+    state.segment_lower = -1;
+    state.segment_upper = -1;
     return 1;
 }
 
@@ -4846,17 +5176,17 @@ s32 FieldClass1591E0::func_002B9CC0(const FieldVec4A* value, float key)
         return 0;
     }
 
-    if (state.unk08 >= state.unk0a)
+    if (state.key_count >= state.key_capacity)
     {
         return 0;
     }
 
-    static_cast<FieldTrackKey159810*>(unk04)[state.unk08].value = *value;
-    static_cast<FieldTrackKey159810*>(unk04)[state.unk08].key = key;
+    static_cast<FieldTrackKey159810*>(unk04)[state.key_count].value = *value;
+    static_cast<FieldTrackKey159810*>(unk04)[state.key_count].key = key;
     state.span = key - static_cast<FieldTrackKey159810*>(unk04)[0].key;
-    state.unk0e = -1;
-    state.unk10 = -1;
-    state.unk08++;
+    state.segment_lower = -1;
+    state.segment_upper = -1;
+    state.key_count++;
     return 1;
 }
 
@@ -4867,7 +5197,106 @@ void FieldClass1594B0::func_001DF300()
     func_002B8990(1);
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002AE9E0", func_002BA850);
+/**
+ * @brief Evaluate the track at a key and cache the value and its change per second.
+ * @param key Evaluation key.
+ * @return Evaluated value.
+ */
+float FieldClass1594B0::func_slot80(float key)
+{
+    s32 lower;
+    s32 upper;
+    float wrapped_key;
+    float result;
+    u8 extrapolate;
+
+    if (!unk04 || !state.key_count)
+    {
+        return 0.0f;
+    }
+
+    if (state.search_index >= state.key_capacity)
+    {
+        state.search_index = 0;
+    }
+
+    if (state.key_count == 1 && (!(key < unk04[0].key) || state.before_mode != 6))
+    {
+        return unk04[0].value;
+    }
+
+    if (key < unk04[0].key && state.before_mode == 6)
+    {
+        upper = 0;
+        wrapped_key = key;
+        lower = -1;
+    }
+    else
+    {
+        wrapped_key = func_002BB3E0(key);
+
+        if (state.before_mode == 0 && state.cycle_count < 0)
+        {
+            return unk04[0].value;
+        }
+
+        if (state.after_mode == 0 && state.cycle_count > 0)
+        {
+            return unk04[state.key_count - 1].value;
+        }
+
+        extrapolate = func_002BB4C0(wrapped_key, &lower, &upper);
+
+        if (extrapolate)
+        {
+            wrapped_key = key;
+        }
+    }
+
+    if (state.segment_lower != lower || state.segment_upper != upper)
+    {
+        state.segment_lower = lower;
+        state.segment_upper = upper;
+        FieldTrackKey1596F0* first = lower >= 0 ? unk04 + lower : &single_key;
+        history.sample_count = 0;
+        history.next_index = 0;
+        history.unk08 = 0;
+        history.unk0c = 0;
+        history.func_slot14(first->key, first->value);
+        s32 last = state.key_count - 1;
+        // Keep a separate index for the upper key to preserve register allocation.
+        s32 upper_index = upper;
+
+        if (upper_index == last && ((!(key < unk04[0].key) && state.after_mode == 2) ||
+            (key < unk04[0].key && state.before_mode == 2)))
+        {
+            FieldTrackKey1596F0* entries = unk04;
+            history.func_slot14(entries[upper_index].key, entries[0].value);
+        }
+        else if (lower < upper_index)
+        {
+            FieldTrackKey1596F0* second = unk04 + upper_index;
+            history.func_slot14(second->key, second->value);
+        }
+        else
+        {
+            history.func_slot14(unk04[last].key, unk04[upper_index].value);
+        }
+    }
+
+    result = history.func_slot0c(wrapped_key);
+
+    if ((state.before_mode == 5 && state.cycle_count < 0) ||
+        (state.after_mode == 5 && state.cycle_count > 0))
+    {
+        float delta = unk04[state.key_count - 1].value - unk04[0].value;
+        result += delta * state.cycle_count;
+    }
+
+    unk4c = (result - unk48) / g_frame_ticks;
+    unk48 = result;
+    return result;
+}
 
 void FieldClass159300::func_001DF300()
 {
@@ -4878,25 +5307,63 @@ void FieldClass159300::func_001DF300()
 
 void func_002BAC40(FieldSequenceState10* object, u8 mode)
 {
-    object->state.unk12_0_3 = mode;
-    object->state.unk13_0 = object->state.unk12_0_3 == 4 || object->state.unk12_4_7 == 4;
+    object->state.before_mode = mode;
+    object->state.extends_segment = object->state.before_mode == 4 || object->state.after_mode == 4;
 }
 
 void FieldClass159660::func_002BACA0(s32 mode)
 {
-    state.unk12_0_3 = mode;
-    state.unk13_0 = state.unk12_0_3 == 4 || state.unk12_4_7 == 4;
+    state.before_mode = mode;
+    state.extends_segment = state.before_mode == 4 || state.after_mode == 4;
 }
 
 void func_002BAD00(FieldSequenceState40* object, u8 mode)
 {
-    object->state.unk12_0_3 = mode;
-    object->state.unk13_0 = object->state.unk12_0_3 == 4 || object->state.unk12_4_7 == 4;
+    object->state.before_mode = mode;
+    object->state.extends_segment = object->state.before_mode == 4 || object->state.after_mode == 4;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002AE9E0", func_002BAD60);
+/**
+ * @brief Store a value and key in the two-entry history and count it, up to two.
+ * @param key Key to store.
+ * @param value Value to store.
+ */
+void FieldClass1599C0::func_002BAD60(float key, const FieldVec4A* value)
+{
+    values[next_index] = *value;
+    keys[next_index] = key;
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002AE9E0", func_002BADE0);
+    if (++next_index >= 2)
+    {
+        next_index = 0;
+    }
+
+    if (++sample_count > 2)
+    {
+        sample_count = 2;
+    }
+}
+
+/**
+ * @brief Store a value and key in the two-entry history and count it, up to two.
+ * @param value Value to store.
+ * @param key Key to store.
+ */
+void FieldClass159980::func_002BADE0(const float* value, float key)
+{
+    values[next_index] = *value;
+    keys[next_index] = key;
+
+    if (++next_index >= 2)
+    {
+        next_index = 0;
+    }
+
+    if (++sample_count > 2)
+    {
+        sample_count = 2;
+    }
+}
 
 void FieldClass159950::func_002BAE60()
 {
@@ -4913,16 +5380,16 @@ void FieldClass159930::func_002BAE80()
 void func_002BAE90(FieldSequenceState40* object)
 {
     object->unk04 = 0;
-    object->state.unk12_0_3 = 1;
-    object->state.unk12_4_7 = 1;
-    object->state.unk0a = 0;
-    object->state.unk08 = 0;
-    object->state.unk0c = -1;
-    object->state.unk00 = 0;
-    object->state.unk0e = -1;
-    object->state.unk10 = -1;
-    object->state.unk13_0 = 0;
-    object->state.unk13_1 = 0;
+    object->state.before_mode = 1;
+    object->state.after_mode = 1;
+    object->state.key_capacity = 0;
+    object->state.key_count = 0;
+    object->state.search_index = -1;
+    object->state.cycle_count = 0;
+    object->state.segment_lower = -1;
+    object->state.segment_upper = -1;
+    object->state.extends_segment = 0;
+    object->state.external_keys = 0;
 }
 
 /**
@@ -4932,14 +5399,14 @@ void func_002BAE90(FieldSequenceState40* object)
  */
 extern "C" void func_002BAF20(FieldSequenceState40* object, s32 count)
 {
-    object->state.unk13_1 = 0;
+    object->state.external_keys = 0;
     delete[] static_cast<FieldTrackKey1598A0*>(object->unk04);
     object->unk04 = new (0) FieldTrackKey1598A0[count];
-    object->state.unk0a = count;
+    object->state.key_capacity = count;
 
     if (!object->unk04)
     {
-        object->state.unk0a = 0;
+        object->state.key_capacity = 0;
     }
 }
 
@@ -4951,32 +5418,32 @@ extern "C" void func_002BAF20(FieldSequenceState40* object, s32 count)
  */
 extern "C" void func_002BAFD0(FieldSequenceState40* object, s32 count, void* entries)
 {
-    object->state.unk13_1 = 1;
+    object->state.external_keys = 1;
     object->unk04 = entries;
-    object->state.unk0a = count;
-    object->state.unk08 = count;
+    object->state.key_capacity = count;
+    object->state.key_count = count;
     object->state.span = entry_1598A0(object, count - 1)->key - entry_1598A0(object, 0)->key;
 }
 
 void func_002BB020(FieldSequenceState40* object, u8 mode)
 {
-    object->state.unk12_4_7 = mode;
-    object->state.unk13_0 = object->state.unk12_0_3 == 4 || object->state.unk12_4_7 == 4;
+    object->state.after_mode = mode;
+    object->state.extends_segment = object->state.before_mode == 4 || object->state.after_mode == 4;
 }
 
 s32 func_002BB080(FieldSequenceState40* object)
 {
-    return object->state.unk00;
+    return object->state.cycle_count;
 }
 
 s16 func_002BB090(FieldSequenceState40* object)
 {
-    return object->state.unk08;
+    return object->state.key_count;
 }
 
 s16 func_002BB0A0(FieldSequenceState40* object)
 {
-    return object->state.unk0a;
+    return object->state.key_capacity;
 }
 
 s32 func_002BB0B0(void* object)
@@ -5030,7 +5497,7 @@ extern "C" void func_002BB180(FieldClass1598A0* object, const FieldVec4A* value,
  */
 extern "C" s32 func_002BB1B0(const FieldSequenceState40* object, float key)
 {
-    s16 count = object->state.unk08;
+    s16 count = object->state.key_count;
     s32 index;
 
     for (index = 0; index < count; index++)
@@ -5059,15 +5526,34 @@ void func_002BB200(FieldResetWords00* object)
  */
 extern "C" float func_002BB220(const FieldSequenceState40* object)
 {
-    if (object->state.unk08 < 2)
+    if (object->state.key_count < 2)
     {
         return 0.0f;
     }
 
-    return entry_1598A0(object, object->state.unk08 - 1)->key - entry_1598A0(object, 0)->key;
+    return entry_1598A0(object, object->state.key_count - 1)->key - entry_1598A0(object, 0)->key;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002AE9E0", func_002BB270);
+/**
+ * @brief Return the value of the first keyframe at exactly a key.
+ * @param key Key to find.
+ * @return Keyframe value, or a zero vector when no key matches.
+ */
+FieldVec4A FieldClass1598A0::func_002BB270(float key)
+{
+    s32 index;
+
+    for (index = 0; index < state.key_count; index++)
+    {
+        if (key == static_cast<const FieldTrackKey1598A0*>(unk04)[index].key)
+        {
+            const FieldTrackKey1598A0* entry = static_cast<const FieldTrackKey1598A0*>(unk04) + index;
+            return *reinterpret_cast<const FieldVec4A*>(&entry->value);
+        }
+    }
+
+    return FieldVec4A(0.0f, 0.0f, 0.0f, 0.0f);
+}
 
 /**
  * @brief Evaluate the track at a key.
@@ -5088,7 +5574,7 @@ void FieldClass1598A0::func_002BB2E0(float key, FieldVec4B* output) const
 extern "C" float func_002BB330(const FieldSequenceState40* object, float key)
 {
     float first = entry_1598A0(object, 0)->key;
-    float range = entry_1598A0(object, object->state.unk08 - 1)->key - first;
+    float range = entry_1598A0(object, object->state.key_count - 1)->key - first;
     float position = (key - first) / range;
     s32 spans;
 
@@ -5112,11 +5598,121 @@ void* func_002BB3D0(FieldSequenceState40* object)
     return object->unk04;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002AE9E0", func_002BB3E0);
+/**
+ * @brief Wrap a key into the key span and record how many spans it was past the first key.
+ * @param key Key to wrap.
+ * @return Wrapped key, reflected on odd cycles in ping-pong mode.
+ */
+float FieldClass1596F0::func_002BB3E0(float key)
+{
+    float first = unk04[0].key;
+    float quotient = (key - first) / state.span;
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002AE9E0", func_002BB4C0);
+    if (key < first)
+    {
+        quotient -= 1.0f;
+    }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002AE9E0", func_002BB620);
+    state.cycle_count = quotient;
+
+    if (state.cycle_count)
+    {
+        float result = key - (float)state.cycle_count * state.span;
+
+        if ((state.before_mode == 3 && state.cycle_count < 0) || (state.after_mode == 3 && state.cycle_count > 0))
+        {
+            s32 last_index = state.key_count - 1;
+            FieldTrackKey1596F0* last_entry = unk04 + last_index;
+            float last = last_entry->key;
+
+            if (state.cycle_count & 1)
+            {
+                result = first + (last - result);
+            }
+        }
+
+        return result;
+    }
+
+    return key;
+}
+
+/**
+ * @brief Find the keys around a key, starting from the cached search index.
+ * @param key Key to place.
+ * @param lower Receives the lower key index.
+ * @param upper Receives the upper key index.
+ * @return One when an end mode extends the first or last segment, otherwise zero.
+ */
+u8 FieldClass1596F0::func_002BB4C0(float key, s32* lower, s32* upper)
+{
+    s32 index;
+    s32 count;
+    s32 next;
+
+    if (state.extends_segment)
+    {
+        if (state.before_mode == 4 && state.cycle_count < 0)
+        {
+            *lower = 0;
+            *upper = 1;
+            state.search_index = 0;
+            return 1;
+        }
+
+        if (state.after_mode == 4 && state.cycle_count > 0)
+        {
+            *lower = state.key_count - 2;
+            *upper = state.key_count - 1;
+            state.search_index = state.key_count - 2;
+            return 1;
+        }
+    }
+
+    index = state.search_index;
+    count = state.key_count;
+
+    while (index > 0 && key < unk04[index].key)
+    {
+        index--;
+    }
+
+    index = clamp_low(index, 0);
+
+    while ((next = index + 1) < count && !(key < unk04[next].key))
+    {
+        index++;
+    }
+
+    if (index >= count - 1)
+    {
+        *lower = count - 2;
+        *upper = count - 1;
+    }
+    else
+    {
+        *lower = index;
+        *upper = index + 1;
+    }
+
+    state.search_index = index;
+    return 0;
+}
+
+extern "C" void func_002BB620(LibSlerpQuaternionTrackBase* object)
+{
+    object->key_array = 0;
+    object->state.before_mode = 1;
+    object->state.after_mode = 1;
+    object->state.key_capacity = 0;
+    object->state.key_count = 0;
+    object->state.search_index = -1;
+    object->state.cycle_count = 0;
+    object->state.segment_lower = -1;
+    object->state.segment_upper = -1;
+    object->state.extends_segment = 0;
+    object->state.external_keys = 0;
+}
 
 /**
  * @brief Allocate storage for the requested keyframe count.
@@ -5125,36 +5721,36 @@ INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002AE9E0", func_002BB6
  */
 extern "C" void func_002BB6B0(FieldSequenceState30* object, s32 count)
 {
-    object->state.unk13_1 = 0;
+    object->state.external_keys = 0;
     delete[] static_cast<FieldTrackKey159660*>(object->unk04);
     object->unk04 = new (0) FieldTrackKey159660[count];
-    object->state.unk0a = count;
+    object->state.key_capacity = count;
 
     if (!object->unk04)
     {
-        object->state.unk0a = 0;
+        object->state.key_capacity = 0;
     }
 }
 
 void FieldClass159660::func_002BB760(s32 mode)
 {
-    state.unk12_4_7 = mode;
-    state.unk13_0 = state.unk12_0_3 == 4 || state.unk12_4_7 == 4;
+    state.after_mode = mode;
+    state.extends_segment = state.before_mode == 4 || state.after_mode == 4;
 }
 
 s32 func_002BB7C0(FieldSequenceState30* object)
 {
-    return object->state.unk00;
+    return object->state.cycle_count;
 }
 
 s16 func_002BB7D0(FieldSequenceState30* object)
 {
-    return object->state.unk08;
+    return object->state.key_count;
 }
 
 s16 func_002BB7E0(FieldSequenceState30* object)
 {
-    return object->state.unk0a;
+    return object->state.key_capacity;
 }
 
 s32 func_002BB7F0(void* object)
@@ -5250,16 +5846,16 @@ extern "C" void func_002BBA00(FieldClass1595D0* object, const FieldVec4A* value,
 void func_002BBA30(FieldSequenceState10* object)
 {
     object->unk04 = 0;
-    object->state.unk12_0_3 = 1;
-    object->state.unk12_4_7 = 1;
-    object->state.unk0a = 0;
-    object->state.unk08 = 0;
-    object->state.unk0c = -1;
-    object->state.unk00 = 0;
-    object->state.unk0e = -1;
-    object->state.unk10 = -1;
-    object->state.unk13_0 = 0;
-    object->state.unk13_1 = 0;
+    object->state.before_mode = 1;
+    object->state.after_mode = 1;
+    object->state.key_capacity = 0;
+    object->state.key_count = 0;
+    object->state.search_index = -1;
+    object->state.cycle_count = 0;
+    object->state.segment_lower = -1;
+    object->state.segment_upper = -1;
+    object->state.extends_segment = 0;
+    object->state.external_keys = 0;
 }
 
 /**
@@ -5269,14 +5865,14 @@ void func_002BBA30(FieldSequenceState10* object)
  */
 extern "C" void func_002BBAC0(FieldSequenceState10* object, s32 count)
 {
-    object->state.unk13_1 = 0;
+    object->state.external_keys = 0;
     delete[] static_cast<FieldTrackKey159540*>(object->unk04);
     object->unk04 = new (0) FieldTrackKey159540[count];
-    object->state.unk0a = count;
+    object->state.key_capacity = count;
 
     if (!object->unk04)
     {
-        object->state.unk0a = 0;
+        object->state.key_capacity = 0;
     }
 }
 
@@ -5288,32 +5884,32 @@ extern "C" void func_002BBAC0(FieldSequenceState10* object, s32 count)
  */
 extern "C" void func_002BBB60(FieldSequenceState10* object, s32 count, void* entries)
 {
-    object->state.unk13_1 = 1;
+    object->state.external_keys = 1;
     object->unk04 = entries;
-    object->state.unk0a = count;
-    object->state.unk08 = count;
+    object->state.key_capacity = count;
+    object->state.key_count = count;
     object->state.span = key_159540(object, count - 1) - key_159540(object, 0);
 }
 
 void func_002BBBC0(FieldSequenceState10* object, u8 mode)
 {
-    object->state.unk12_4_7 = mode;
-    object->state.unk13_0 = object->state.unk12_0_3 == 4 || object->state.unk12_4_7 == 4;
+    object->state.after_mode = mode;
+    object->state.extends_segment = object->state.before_mode == 4 || object->state.after_mode == 4;
 }
 
 s32 func_002BBC20(FieldSequenceState10* object)
 {
-    return object->state.unk00;
+    return object->state.cycle_count;
 }
 
 s16 func_002BBC30(FieldSequenceState10* object)
 {
-    return object->state.unk08;
+    return object->state.key_count;
 }
 
 s16 func_002BBC40(FieldSequenceState10* object)
 {
-    return object->state.unk0a;
+    return object->state.key_capacity;
 }
 
 s32 func_002BBC50(void* object)
@@ -5367,7 +5963,7 @@ extern "C" void func_002BBD20(FieldClass159540* object, const FieldVec4A* value,
  */
 extern "C" s32 func_002BBD50(const FieldSequenceState10* object, float key)
 {
-    s16 count = object->state.unk08;
+    s16 count = object->state.key_count;
     s32 index;
 
     for (index = 0; index < count; index++)
@@ -5396,15 +5992,57 @@ void func_002BBDB0(FieldResetWords00* object)
  */
 extern "C" float func_002BBDD0(const FieldSequenceState10* object)
 {
-    if (object->state.unk08 < 2)
+    if (object->state.key_count < 2)
     {
         return 0.0f;
     }
 
-    return key_159540(object, object->state.unk08 - 1) - key_159540(object, 0);
+    return key_159540(object, object->state.key_count - 1) - key_159540(object, 0);
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002AE9E0", func_002BBE30);
+/**
+ * @brief Read the result pointer back after the copy, as the game does.
+ * @param out Result pointer.
+ */
+static inline void reread_result(FieldVec4A*& out)
+{
+    // TODO: The game reads the result pointer back through its address after the copy and never uses it. Every
+    // non-volatile form I tried gets optimised away, so I'm not sure yet what the original wrote here.
+    FieldVec4A* volatile* slot = &out;
+    (void)*slot;
+}
+
+/**
+ * @brief FieldClass159540's func_002BBE30 slot: return the value of the keyframe with the supplied key.
+ * @param out Receives the keyframe value, or zero when the key is absent.
+ * @param track Track to search.
+ * @param key Key to find.
+ */
+extern "C" void func_002BBE30(FieldVec4A* out, const FieldClass159540* track, float key)
+{
+    s32 index;
+
+    for (index = 0; index < track->state.key_count; index++)
+    {
+        const FieldTrackKey159540* entry = static_cast<const FieldTrackKey159540*>(track->unk04) + index;
+
+        if (key == entry->key)
+        {
+            FieldVec4A value;
+            vu0_decode_short_quaternion(entry);
+            vu0_store_decoded_quaternion(&value);
+            *out = value;
+            reread_result(out);
+            return;
+        }
+    }
+
+    FieldVec4A* result = out;
+    result->x = 0.0f;
+    result->y = 0.0f;
+    result->z = 0.0f;
+    result->w = 0.0f;
+}
 
 /**
  * @brief Evaluate the track at a key.
@@ -5425,7 +6063,7 @@ void FieldClass159540::func_002BBF20(float key, FieldVec4B* output) const
 extern "C" float func_002BBF70(const FieldSequenceState10* object, float key)
 {
     float first = key_159540(object, 0);
-    float range = key_159540(object, object->state.unk08 - 1) - first;
+    float range = key_159540(object, object->state.key_count - 1) - first;
     float position = (key - first) / range;
     s32 spans;
 
@@ -5458,7 +6096,7 @@ void* func_002BC010(FieldSequenceState10* object)
 extern "C" float func_002BC020(const FieldSequenceState30* object, float key)
 {
     float first = entry_159660(object, 0)->key;
-    float range = entry_159660(object, object->state.unk08 - 1)->key - first;
+    float range = entry_159660(object, object->state.key_count - 1)->key - first;
     float position = (key - first) / range;
     s32 spans;
 
@@ -5477,7 +6115,26 @@ extern "C" float func_002BC020(const FieldSequenceState30* object, float key)
     return key;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002AE9E0", func_002BC0B0);
+/**
+ * @brief Return the value of the first keyframe at exactly a key.
+ * @param key Key to find.
+ * @return Keyframe value, or a zero vector when no key matches.
+ */
+FieldVec4A FieldClass159660::func_002BC0B0(float key)
+{
+    s32 index;
+
+    for (index = 0; index < state.key_count; index++)
+    {
+        if (key == static_cast<const FieldTrackKey159660*>(unk04)[index].key)
+        {
+            const FieldTrackKey159660* entry = static_cast<const FieldTrackKey159660*>(unk04) + index;
+            return *reinterpret_cast<const FieldVec4A*>(&entry->value);
+        }
+    }
+
+    return FieldVec4A(0.0f, 0.0f, 0.0f, 0.0f);
+}
 
 /**
  * @brief Return the span between the first and last keys.
@@ -5486,12 +6143,12 @@ INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002AE9E0", func_002BC0
  */
 extern "C" float func_002BC110(const FieldSequenceState30* object)
 {
-    if (object->state.unk08 < 2)
+    if (object->state.key_count < 2)
     {
         return 0.0f;
     }
 
-    return entry_159660(object, object->state.unk08 - 1)->key - entry_159660(object, 0)->key;
+    return entry_159660(object, object->state.key_count - 1)->key - entry_159660(object, 0)->key;
 }
 
 /**
@@ -5502,7 +6159,7 @@ extern "C" float func_002BC110(const FieldSequenceState30* object)
  */
 extern "C" s32 func_002BC160(const FieldSequenceState30* object, float key)
 {
-    s16 count = object->state.unk08;
+    s16 count = object->state.key_count;
     s32 index;
 
     for (index = 0; index < count; index++)
@@ -5524,10 +6181,10 @@ extern "C" s32 func_002BC160(const FieldSequenceState30* object, float key)
  */
 extern "C" void func_002BC1B0(FieldSequenceState30* object, s32 count, void* entries)
 {
-    object->state.unk13_1 = 1;
+    object->state.external_keys = 1;
     object->unk04 = entries;
-    object->state.unk0a = count;
-    object->state.unk08 = count;
+    object->state.key_capacity = count;
+    object->state.key_count = count;
     object->state.span = entry_159660(object, count - 1)->key - entry_159660(object, 0)->key;
 }
 
@@ -5540,34 +6197,87 @@ FieldTrackKey1598A0::FieldTrackKey1598A0()
 }
 
 /**
- * @brief Report this object's type value.
- * @param object Callback receiver.
- * @return Always 14.
+ * @brief Report the transform kind.
+ * @return Fourteen.
  */
-s32 func_002BC220(FieldListObject* object)
+s32 FieldClass1599E0::get_default_list_kind()
 {
     return 14;
 }
 
-void func_002BC230(void* object)
+/** @brief Leave the default update state unchanged. */
+void FieldClass1599E0::render()
 {
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002AE9E0", func_002BC240);
+/** @brief Queue the receiver for release. */
+void FieldClass1599E0::destroy()
+{
+    resident_enqueue_object(g_resident_release_queues, this);
+}
 
-void func_002BC260(void* object)
+/**
+ * @brief Run the default transform update hook.
+ * @param first First state value.
+ * @param second Second state value.
+ * @param third Third state value.
+ */
+void FieldClass1599E0::func_0044B100(bool first, bool second, bool third)
 {
 }
 
-void func_002BC270(void* object)
+/**
+ * @brief Run the default DMA completion hook.
+ * @param value Notification value.
+ */
+void FieldClass1599E0::on_packet_complete(u32 value)
 {
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002AE9E0", func_002BC280);
+// TODO: This destructor inlines LibCallbackTransform's but not LibClass172000's, and other units keep
+// LibCallbackTransform's out of line, so it's only inline here, with the depth held to one level.
+inline LibCallbackTransform::~LibCallbackTransform()
+{
+}
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002AE9E0", func_002BC310);
+#pragma push
+#pragma inline_depth(1)
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002AE9E0", func_002BC370);
+/** @brief Destroy the transform and notification bases. */
+FieldClass1599E0::~FieldClass1599E0()
+{
+}
+#pragma pop
+
+/** @brief Construct the transform with its words cleared. */
+FieldClass1599E0::FieldClass1599E0()
+{
+    unkb0 = unkb4 = unkb8 = 0;
+    unkb4 = 0;
+    unkb8 = 0;
+}
+
+/**
+ * @brief Allocate the packet storage.
+ * @param size Packet size in quadwords.
+ * @return One when the packet was allocated, otherwise zero.
+ */
+s32 FieldClass159A70::func_002BC370(s32 size)
+{
+    if (size < 0)
+    {
+        return 0;
+    }
+
+    unk08 = new (0) FieldClass1525F0(size);
+
+    if (!unk08)
+    {
+        return 0;
+    }
+
+    return 1;
+}
 
 FieldClass159A70::~FieldClass159A70()
 {
@@ -5598,4 +6308,3 @@ void FieldClass159A70::func_002BC4F0(u32 first, u32 depth, float value)
 {
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002AE9E0", func_002BC500);

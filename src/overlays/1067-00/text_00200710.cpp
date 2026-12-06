@@ -278,14 +278,10 @@ void FieldClass150E10::update()
     list.update_nodes();
 }
 
-/**
- * @brief Detach the object and add it to the resident release queue.
- * @param object Object to release.
- */
-extern "C" void func_002020F0(void* object)
+void FieldClass150E10::func_001DD7B0()
 {
-    lib_object_detach_owner(object);
-    resident_enqueue_object(g_resident_release_queues, object);
+    lib_object_detach_owner(this);
+    resident_enqueue_object(g_resident_release_queues, this);
 }
 
 /**
@@ -297,6 +293,22 @@ s32 FieldClass150E10::get_default_list_kind()
     return 12;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00200710", func_00202130);
+/** @brief Release every node still in the list. */
+FieldClass150E10::~FieldClass150E10()
+{
+    FieldClass150060* current;
+    FieldClass150060* node = reinterpret_cast<FieldClass150060*>(&sentinel)->unk08;
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00200710", func_00202230);
+    for (;;)
+    {
+        current = node;
+
+        if (!node || reinterpret_cast<FieldClass150060*>(&sentinel) == node)
+        {
+            break;
+        }
+
+        node = node->unk08;
+        static_cast<FieldListObject*>(current)->func_001DD7B0();
+    }
+}

@@ -5,15 +5,77 @@
 #include "overlays/1067-00/text_002D8410.h"
 #include "overlays/1067-00/text_001DD3C0.h"
 
-/** Partial view of the object whose bit 0 at offset 0x2C is a state flag. */
-struct FieldFlag2DADD0
+#ifdef __cplusplus
+#include "overlays/1067-00/text_0026EE10.h"
+#include "overlays/1067-00/text_0021DB80.h"
+
+/** Context resource loader with vtable D_157240 in main data, created by FieldClass15B830. */
+class FieldClass157240 : public FieldContextResourceLoader
 {
-    u8 unk00[0x2C];
-    u8 unk2c_0 : 1;
-    u8 unk2c_1_7 : 7;
+public:
+    FieldClass157240()
+    {
+    }
+
+    virtual ~FieldClass157240();
+
+    /**
+     * @brief Advance the loader's requests.
+     * @param cancel_request One requests cancellation; zero advances loading.
+     */
+    virtual void update_requests(s32 cancel_request);
+
+    u32 unk4c;
 };
 
-#ifdef __cplusplus
+/**
+ * @brief Field list object that drives a context resource loader, with vtable D_15B830 in main data.
+ *
+ * The 0x30-byte object comes from the Lib heap. Its FieldClass1DD400 base at
+ * offset 0x14 receives the stop request.
+ */
+class FieldClass15B830 : public FieldListObject, public FieldClass1DD400
+{
+public:
+    static void* operator new(u32 size);
+
+    /**
+     * @brief Release storage through the Lib heap.
+     * @param object Storage to release.
+     */
+    static void operator delete(void* object);
+
+    FieldClass15B830();
+
+    virtual ~FieldClass15B830();
+
+    /**
+     * @brief Report this object's default list kind.
+     * @return Always 9.
+     */
+    virtual s32 get_default_list_kind();
+
+    /** @brief Detach this object and add it to the resident object queue. */
+    virtual void func_001DD7B0();
+
+    virtual void update();
+
+    /**
+     * @brief Request a stop by setting flag bit zero.
+     * @param arg Unused.
+     */
+    virtual void func_001DDB30(void* arg);
+
+    u32 unk18;
+    FieldClass157240* loader;
+    s32 unk20;
+    u32 unk24;
+    u32 unk28;
+    u8 stop_requested : 1;
+    u8 unk2c_1_7 : 7;
+    u8 unk2d[3];
+};
+
 /** Four aligned 16-byte values copied individually. */
 struct FieldQuad4DA0D0
 {
@@ -87,19 +149,6 @@ struct FieldCopyRecordDestDA0D0
 extern "C" {
 
 /**
- * @brief Report this object's type value.
- * @param object Callback receiver.
- * @return Always 9.
- */
-s32 func_002DA170(FieldListObject* object);
-
-/**
- * @brief Detach the object and queue it for removal.
- * @param object Object to remove.
- */
-void func_002DA180(FieldListObject* object);
-
-/**
  * @brief Copy four aligned values to an object and return a copy of them.
  * @param destination Object field to update.
  * @param source Values to copy.
@@ -114,12 +163,6 @@ FieldQuad4DA0D0 func_002DACE0(FieldQuad4DA0D0* destination, const FieldQuad4DA0D
  * @return The destination record.
  */
 FieldCopyRecordDestDA0D0* func_002DAD30(FieldCopyRecordDestDA0D0* destination, const FieldCopyRecordSourceDA0D0* source);
-
-/**
- * @brief Set bit 0 in the state byte at offset 0x2C.
- * @param object Object whose flag is updated.
- */
-void func_002DADD0(FieldFlag2DADD0* object);
 
 }
 #endif

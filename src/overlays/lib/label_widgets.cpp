@@ -84,13 +84,8 @@ public:
     /** @brief Destroy the text, the frame and the container. */
     virtual ~LibClass1746D0();
 
-    /**
-     * @brief Run the show, wait and fade-out steps.
-     * @param first First update flag.
-     * @param second Second update flag.
-     * @param third Third update flag.
-     */
-    virtual void func_00412C40(bool first, bool second, bool third);
+    /** @brief Run the show, wait and fade-out steps. */
+    virtual void func_00412C40();
 
     /**
      * @brief Set up the frame and the text and attach them.
@@ -387,13 +382,8 @@ LibClass1746D0::~LibClass1746D0()
 {
 }
 
-/**
- * @brief Run the show, wait and fade-out steps.
- * @param first First update flag.
- * @param second Second update flag.
- * @param third Third update flag.
- */
-void LibClass1746D0::func_00412C40(bool first, bool second, bool third)
+/** @brief Run the show, wait and fade-out steps. */
+void LibClass1746D0::func_00412C40()
 {
     switch (state)
     {

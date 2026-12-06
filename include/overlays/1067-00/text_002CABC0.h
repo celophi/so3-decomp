@@ -4,22 +4,62 @@
 #include "types.h"
 #include "overlays/1067-00/text_002C04E0.h"
 
-/** Partial callback subobject whose table is D_15AD20. */
-typedef struct FieldCallback15AD20
+#ifdef __cplusplus
+/** Completion receiver that only records that it was called, with vtable D_15AD20 in main data. */
+class FieldClass15AD20 : public FieldClass1DD400
 {
-    u8 unk00[4];
-    u8 unk04_0 : 1;
-    u8 unk04_1_7 : 7;
-} FieldCallback15AD20;
+public:
+    /**
+     * @brief Record the completion.
+     * @param arg Unused.
+     */
+    virtual void func_001DDB30(void* arg);
 
-/** Partial receiver whose callback bases are at offsets 0x14 and 0x18. */
-typedef struct FieldObject15ACF0
+    u8 done : 1;
+    u8 unk04_1_7 : 7;
+};
+
+/**
+ * @brief Field list object with a completion receiver member, with vtable D_15ACF0 in main data.
+ *
+ * Its FieldClass1DD400 base at offset 0x14 receives the stop request, and the
+ * FieldClass15AD20 member at 0x18 is handed to the work it starts.
+ */
+class FieldClass15ACF0 : public FieldListObject, public FieldClass1DD400
 {
-    u8 unk00[0x39];
+public:
+    virtual ~FieldClass15ACF0();
+
+    /**
+     * @brief Report this object's default list kind.
+     * @return Always 9.
+     */
+    virtual s32 get_default_list_kind();
+
+    /** @brief Detach the object and add it to the resident release queue. */
+    virtual void func_001DD7B0();
+
+    virtual void update();
+
+    /**
+     * @brief Request a stop by setting flag bit one.
+     * @param arg Unused.
+     */
+    virtual void func_001DDB30(void* arg);
+
+    FieldClass15AD20 receiver;
+    u32 unk20;
+    void* unk24;
+    void* unk28;
+    void* unk2c;
+    u32 unk30;
+    u32 unk34;
+    u8 unk38;
     u8 unk39_0 : 1;
-    u8 unk39_1 : 1;
+    u8 stop_requested : 1;
     u8 unk39_2_7 : 6;
-} FieldObject15ACF0;
+};
+#endif
 
 /** Partial receiver with state bits at 0x4B5-0x4B6 and a mask at 0x4C0. */
 typedef struct FieldStateCB100
@@ -82,25 +122,6 @@ FieldNameEntry* func_002CB9D0(FieldNameOwner* object, FieldNameGroup** group_ptr
  * @return Combined aligned size.
  */
 u32 func_002CBAE0();
-
-/**
- * @brief Return the fixed value nine.
- * @param object Receiver of the call.
- * @return Nine.
- */
-int func_002CBAA0(void* object);
-
-/**
- * @brief Set the callback subobject's first flag.
- * @param object Callback subobject to update.
- */
-void func_002CCDF0(FieldCallback15AD20* object);
-
-/**
- * @brief Set the receiver's second flag.
- * @param object Receiver to update.
- */
-void func_002CCE10(FieldObject15ACF0* object);
 
 #ifdef __cplusplus
 }

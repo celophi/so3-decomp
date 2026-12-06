@@ -50,7 +50,7 @@ public:
      */
     virtual void func_0020DBC0(FieldShapeOwner18* shape, FieldShapeData10* data, s32 index);
 
-    FieldListObject* unk20;
+    LibListObject* unk20;
 };
 /** Shape node used for descriptors whose kind lies in the range 0x40-0x7E. */
 class FieldClass151590 : public FieldClass1515B0

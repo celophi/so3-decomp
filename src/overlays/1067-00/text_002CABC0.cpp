@@ -346,16 +346,15 @@ FieldNameEntry* func_002CB9D0(FieldNameOwner* object, FieldNameGroup** group_ptr
     return 0;
 }
 
-extern "C" int func_002CBAA0(void* object) { return 9; }
-
-/**
- * @brief Detach the object and add it to the resident release queue.
- * @param object Object to release.
- */
-extern "C" void func_002CBAB0(void* object)
+s32 FieldClass15ACF0::get_default_list_kind()
 {
-    lib_object_detach_owner(object);
-    resident_enqueue_object(g_resident_release_queues, object);
+    return 9;
+}
+
+void FieldClass15ACF0::func_001DD7B0()
+{
+    lib_object_detach_owner(this);
+    resident_enqueue_object(g_resident_release_queues, this);
 }
 
 u32 func_002CBAE0()
@@ -364,29 +363,21 @@ u32 func_002CBAE0()
         + ((resident_get_resource_size(g_resource_archive, 0xD7F) + 0x7FF) & ~0x7FF);
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002CABC0", func_002CBB30);
+INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002CABC0", update__16FieldClass15ACF0Fv);
 
-/**
- * @brief Set the callback subobject's first flag.
- * @param object Callback subobject to update.
- */
-void func_002CCDF0(FieldCallback15AD20* object)
+void FieldClass15AD20::func_001DDB30(void* arg)
 {
-    object->unk04_0 = 1;
+    done = 1;
 }
 
-/**
- * @brief Set the receiver's second flag.
- * @param object Receiver to update.
- */
-void func_002CCE10(FieldObject15ACF0* object)
+void FieldClass15ACF0::func_001DDB30(void* arg)
 {
-    object->unk39_1 = 1;
+    stop_requested = 1;
 }
 
-
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002CABC0", func_002CCE30);
+FieldClass15ACF0::~FieldClass15ACF0()
+{
+}
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002CABC0", func_002CCED0);
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002CABC0", func_002CD380);

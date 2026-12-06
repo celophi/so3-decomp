@@ -203,6 +203,9 @@ public:
 class FieldClass150090 : public FieldClass14FF50
 {
 public:
+    /** @brief Clear the pooled flag and reset the keyframe state. */
+    FieldClass150090();
+
     /** @brief Free the entry array, then destroy the object. */
     virtual ~FieldClass150090();
 
@@ -471,9 +474,6 @@ public:
     u8 unk2b_1 : 1;
     u8 unk2b_2 : 1;
     u8 unk2b_3_7 : 5;
-    FieldClass1591D0 unk2c;
-    float unk4c;
-    float unk50;
 };
 
 /** Partial three-component keyframe class, with vtable D_14FEB0 in main data. */
@@ -601,6 +601,10 @@ public:
      * @return 1 when the entry was inserted, or 0 when the array is null, full or the index is rejected.
      */
     virtual s32 func_001E0100(s32 index, float key, const float* x, const float* y, const float* z);
+
+    FieldClass1591D0 unk2c;
+    float unk4c;
+    float unk50;
 };
 
 /**

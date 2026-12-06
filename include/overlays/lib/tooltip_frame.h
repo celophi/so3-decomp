@@ -37,13 +37,8 @@ class EquipFactorTooltip : public LibContainer
 
         virtual ~EquipFactorTooltip();
 
-        /**
-         * @brief Update the tooltip text animation.
-         * @param first First update flag.
-         * @param second Second update flag.
-         * @param third Third update flag.
-         */
-        virtual void func_00412C40(bool first, bool second, bool third);
+        /** @brief Update the tooltip text animation. */
+        virtual void func_00412C40();
 
         EquipTooltipFrame frame;
         LibTextWidget factor_texts[8];

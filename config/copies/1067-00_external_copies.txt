@@ -2,6 +2,6 @@
 // FieldClass173F80 is a Lib-region class; its vtable's destructor slot points to
 // the Lib copy at 0x441600, so the Field copy is dropped without an address.
 __dt__16FieldClass173F80Fv
-// LibMovementState has an inline destructor; the
-// cursor destructor at 0x23BCC0 inlines it, so 1067-00 keeps no copy of its own.
-__dt__16LibMovementStateFv
+// LibClass1723F0 is a Lib aggregate whose inline destructor is only inlined in 1067-00
+// (LibClass172320 copy at 0x2D72B0); the kept copy is Lib's at 0x412930.
+__dt__14LibClass1723F0Fv

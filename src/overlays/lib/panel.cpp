@@ -910,7 +910,7 @@ void LibContainer::func_0044B100(bool first, bool second, bool third)
 {
     if (first && second)
     {
-        func_00412C40(first, second, third);
+        func_00412C40();
 
         if (unkaf)
         {

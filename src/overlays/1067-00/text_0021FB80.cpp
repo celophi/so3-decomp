@@ -1,10 +1,14 @@
 #include "include_asm.h"
 #include "main/resident_data.h"
 #include "overlays/lib/quaternion.h"
+#include "overlays/lib/image_capture.h"
 #include "overlays/1067-00/text_0021FB80.h"
 #include "overlays/1067-00/text_0022DC70.h"
 #include "overlays/1067-00/field_packet.h"
 #include "overlays/1067-00/text_0026EE10.h"
+#include "overlays/1067-00/text_00212560.h"
+#include "overlays/lib/clip_region.h"
+#include "overlays/lib/transform.h"
 
 
 
@@ -72,42 +76,132 @@ extern "C" s32 func_00202310(void* object);
 
 extern "C" void func_4CEE30(float* vector);
 
-struct FieldObject2B440
-{
-    u8 unk00[0x60];
-    u8 unk60;
-    u8 unk61[0x33];
-    u8 unk94;
-};
+extern "C" void func_42AEC0(LibModel* model);
+
+extern "C" void func_42B000(LibModel* model);
 
 /** Partial FieldListObject subclass with vtable D_152320 in main data. */
 class FieldClass152320 : public FieldListObject
 {
 public:
-    /** @brief Destroy the object. */
     virtual ~FieldClass152320();
+
+    /**
+     * @brief Report this object's default list kind.
+     * @return Always 14.
+     */
+    virtual s32 get_default_list_kind();
+
+    /** @brief Reapply the models' draw setup once while the owner allows it, then clear the request. */
+    virtual void update();
+
+    LibModel* models[4];
+    FieldClass150F90* owner;
+    s8 count;
+    u8 pending : 1;
+    u8 four_registers : 1;
+    u8 unk29_2_7 : 6;
+    u8 unk2a[2];
 };
 
 FieldClass152320::~FieldClass152320()
 {
 }
 
-s32 func_0021FC10(FieldObject152320* object)
+s32 FieldClass152320::get_default_list_kind()
 {
     return 14;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0021FB80", func_0021FC20);
+void FieldClass152320::update()
+{
+    if (pending && (owner->unk8c_5 ? false : true))
+    {
+        for (s32 i = 0; i < count; i++)
+        {
+            if (four_registers)
+            {
+                func_42AEC0(models[i]);
+            }
+            else
+            {
+                func_42B000(models[i]);
+            }
+        }
+    }
+
+    pending = 0;
+}
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0021FB80", func_0021FCF0);
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0021FB80", func_0021FD80);
+/**
+ * @brief Raise the movement state to 2 (from 0) or 3 once the speed reaches 0.3, unless the actor is held.
+ * @param state Movement state word.
+ */
+void FieldClass152350::func_00203500(s32* state)
+{
+    if (unk3bb_2)
+    {
+        return;
+    }
+
+    if (*state == 0)
+    {
+        if (!(unk564 < 0.3f))
+        {
+            *state = 2;
+        }
+    }
+    else if (!(unk564 < 0.3f))
+    {
+        *state = 3;
+    }
+}
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0021FB80", func_0021FE00);
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0021FB80", func_0021FE90);
+/**
+ * @brief Set the object's unk50 w to one, then run its slot 0x34 handler with no argument.
+ * @param object Field object to reset.
+ */
+extern "C" void func_0021FE90(FieldClass150F90* object)
+{
+    object->unk50.w = 1.0f;
+    object->func_00204EC0(0);
+}
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0021FB80", func_0021FEC0);
+/**
+ * @brief Apply the enable state to the scene, re-arming the actor's effect when enabled; the two attached
+ * models stay hidden either way.
+ * @param enable Whether the actor's scene is enabled.
+ */
+void FieldClass152350::func_002042A0(u8 enable)
+{
+    if (!unk7c)
+    {
+        return;
+    }
+
+    if (!enable)
+    {
+        FieldClass152F00::func_002042A0(enable);
+    }
+    else if (!unk6d2_6)
+    {
+        func_00220150(unk6d2_7);
+    }
+
+    LibTransformOwner** models = unk5f0;
+
+    for (s32 i = 0; i < 2; i++)
+    {
+        if (models[i])
+        {
+            models[i]->draw_flags |= LIB_DRAW_HIDDEN;
+        }
+    }
+}
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0021FB80", func_0021FFA0);
 
@@ -317,7 +411,16 @@ INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0021FB80", func_002263
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0021FB80", __ct__16FieldClass152410Fv);
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0021FB80", func_00226980);
+extern "C" void func_0020BC40(void* object);
+
+/**
+ * @brief Forward to the FieldClass151510 handler at 0x20BC40.
+ * @param argument Receiver, passed through unchanged.
+ */
+extern "C" void func_00226980(void* argument)
+{
+    func_0020BC40(argument);
+}
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0021FB80", func_002269A0);
 
@@ -329,9 +432,22 @@ INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0021FB80", func_00226C
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0021FB80", func_00226CC0);
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0021FB80", func_00227090);
+/**
+ * @brief Pass the actor's display offset and a packet word built from its key to the field display.
+ * @param actor Actor receiver.
+ */
+extern "C" void func_00227090(FieldClass152430* actor)
+{
+    reinterpret_cast<FieldClass151D40*>(g_field_context_ref->context->unk38)->func_0021DC60(actor->unk200, (actor->unk70 << 16) | 0x204);
+}
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0021FB80", func_002270D0);
+/** @brief Jump the field script to the actor's script offset with its event packet, then set flag 0x40. */
+void FieldClass152430::func_002270D0()
+{
+    reinterpret_cast<FieldClass151D40*>(g_field_context_ref->context->unk38)
+        ->func_0021DC60(unk1fc, (unk70 << 16) | 0x203);
+    unk204 |= 0x40;
+}
 
 void func_00227130(void* object)
 {
@@ -343,7 +459,7 @@ INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0021FB80", func_002271
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0021FB80", func_00227280);
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0021FB80", func_00227310);
+INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0021FB80", func_00204E40__16FieldClass152430Fv);
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0021FB80", func_002273B0);
 
@@ -372,7 +488,7 @@ INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0021FB80", func_002278
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0021FB80", func_00227CC0);
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0021FB80", func_00228D30);
+INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0021FB80", update__16FieldClass152430Fv);
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0021FB80", func_00228DD0);
 
@@ -400,15 +516,14 @@ void func_00229250(FieldObject29250* object)
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0021FB80", func_00229260);
 
-extern "C" void func_4D00B0(void* object);
 
 /**
- * @brief Forward the object to func_4D00B0.
+ * @brief Finish the object's packet.
  * @param object Object to forward.
  */
 extern "C" void func_002292F0(void* object)
 {
-    func_4D00B0(object);
+    lib_finish_packet(static_cast<LibTransformOwner*>(object));
 }
 
 void func_00229310(void* object)
@@ -437,12 +552,12 @@ INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0021FB80", func_0022A0
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0021FB80", func_0022A160);
 
 /**
- * @brief Forward the object to func_4D00B0.
+ * @brief Finish the object's packet.
  * @param object Object to forward.
  */
 extern "C" void func_0022A1C0(void* object)
 {
-    func_4D00B0(object);
+    lib_finish_packet(static_cast<LibTransformOwner*>(object));
 }
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0021FB80", func_0022A1E0);
@@ -522,17 +637,29 @@ INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0021FB80", func_0022B1
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0021FB80", __dt__16FieldClass178A90Fv);
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0021FB80", func_0022B3D0);
-
-void func_0022B440(FieldObject2B440* object)
+/** Image capture with the field heap's operator delete; vtable 0x152560. */
+class FieldClass152560 : public LibImageCapture
 {
-    object->unk60 = object->unk94;
+public:
+    /**
+     * @brief Release storage through the Lib heap.
+     * @param object Storage to release.
+     */
+    static void operator delete(void* object);
+
+    virtual ~FieldClass152560();
+};
+
+FieldClass152560::~FieldClass152560()
+{
+}
+
+// TODO: Field keeps its own copy of this (0x22B440) next to the capture's destructor, so it's inline in this unit.
+inline void LibImageCapture::set_default_draw_bucket()
+{
+    draw_bucket = default_draw_bucket;
 }
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0021FB80", func_0022B450);
-
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0021FB80", func_0022B460);
-
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0021FB80", func_0022B470);
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0021FB80", func_0022B480);

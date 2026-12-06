@@ -1,4 +1,5 @@
 #include "include_asm.h"
+#include "main/resident_data.h"
 #include "overlays/1067-00/text_00207580.h"
 
 typedef unsigned __int128 FieldLocalQword;
@@ -108,9 +109,53 @@ extern "C" void* func_00204A10(void*);
 
 extern "C" void func_45B0E0(void*, void*, bool);
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00207580", func_00207580);
+/** @brief Destroy the animation. */
+FieldClass151240::~FieldClass151240()
+{
+    if (animation)
+    {
+        animation->destroy();
+        animation = 0;
+    }
+}
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00207580", func_00207630);
+/** @brief Load the animation when it is due, then advance it until it ends. */
+void FieldClass151240::update()
+{
+    if (pending)
+    {
+        LibAnimation* loaded;
+        void* aligned;
+        FieldClass150F90* current;
+
+        current = g_field_context_ref->context->unk08->current_object;
+
+        if (current->unk90 <= 0.0f)
+        {
+            animation = new (0) LibAnimation;
+            aligned = (void*)(((u32)data + 0x7F) & ~0x7F);
+            loaded = animation;
+            loaded->set_resource(aligned);
+            lib_animation_bind_channels(animation, current->unk7c, 0);
+            pending = false;
+        }
+        else
+        {
+            return;
+        }
+    }
+
+    if (playing)
+    {
+        frame += g_frame_ticks;
+        lib_animation_apply_frame(animation, frame, 1);
+
+        if (!(frame < animation->unk64))
+        {
+            playing = false;
+        }
+    }
+}
 
 extern "C" void func_002077B0(FieldState2C* object, int value)
 {
@@ -120,17 +165,67 @@ extern "C" void func_002077B0(FieldState2C* object, int value)
     object->unk2c_0 = 1;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00207580", func_002077E0);
+/**
+ * @brief Start with no animation, waiting to load the given resource.
+ * @param data Animation resource, aligned to 128 bytes when loaded.
+ * @param key Key the owner looks this entry up by.
+ */
+FieldClass151240::FieldClass151240(void* data, u32 key)
+{
+    frame = 0;
+    unk20 = 0;
+    unk24 = 1.0f;
+    animation = 0;
+    playing = false;
+    pending = false;
+    this->key = 0;
+    this->data = 0;
+    this->data = data;
+    this->key = key;
+    pending = true;
+}
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00207580", func_002078A0);
+void FieldClass151260::update()
+{
+    LibUpdateList& list = *this;
+    list.update_nodes();
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00207580", func_002078F0);
+    if (animation)
+    {
+        frame += g_frame_ticks;
+    }
+}
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00207580", func_002079D0);
+/**
+ * @brief Load an animation from a resource, bind it to a scene and start playing it.
+ * @param data Animation resource, aligned to 128 bytes before use.
+ * @param scene Scene the animation channels bind to.
+ */
+void FieldClass151260::func_002078F0(void* data, void* scene)
+{
+    animation = new (0) LibAnimation;
+    animation->set_resource((void*)(((u32)data + 0x7F) & ~0x7F));
+    lib_animation_bind_channels(animation, scene, 0);
+    animation->play(g_update_list, &frame);
+}
 
-extern "C" int func_00207AD0(void* object)
+FieldClass151260::~FieldClass151260()
+{
+    if (animation)
+    {
+        animation->stop();
+
+        if (animation)
+        {
+            animation->destroy();
+            animation = 0;
+        }
+    }
+
+    func_001DD730();
+}
+
+s32 FieldClass151260::get_default_list_kind()
 {
     return 4;
 }
-
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00207580", func_00207AE0);

@@ -11,24 +11,91 @@ struct FieldGlobal643C
     s32 unk04;
 };
 
-struct FieldState2BDF70
-{
-    u8 unk00[0x1C];
-    s32 unk1C;
-    s32 unk20;
-    s32 unk24;
-    s32 unk28;
-    u8 unk2C[0x18];
-    u16 unk44;
-    u8 unk46[2];
-    s32 unk48;
-};
-
 extern "C" FieldGlobal643C* D_001B643C;
 
-extern "C" void func_4D00B0(void* object);
 
 extern "C" void func_44B210(void* object);
+
+/** Partial FieldClass159A70 with vtable D_159B50 in main data. */
+class FieldClass159B50 : public FieldClass159A70
+{
+public:
+    virtual ~FieldClass159B50();
+
+    /**
+     * @brief Rebuild the packet: the contents, clipped to the scissor rectangle when one is set.
+     * @param first Draw flag; unused.
+     * @param depth Draw depth; unused.
+     * @param value Draw value; unused.
+     */
+    virtual void func_002BC4F0(u32 first, u32 depth, float value);
+
+    /**
+     * @brief Clip the drawing to a rectangle.
+     * @param x Left edge.
+     * @param y Top edge.
+     * @param width Rectangle width.
+     * @param height Rectangle height.
+     */
+    void set_scissor(s32 x, s32 y, s32 width, s32 height);
+
+    void func_002BD370();
+
+    /**
+     * @brief Store two float values.
+     * @param first First float.
+     * @param second Second float.
+     */
+    void func_002BDF60(float first, float second);
+
+    /**
+     * @brief Store a value and the display's centred bounds.
+     * @param value Stored halfword; zero leaves the state unchanged.
+     * @return True when the value was accepted.
+     */
+    bool func_002BDF70(u16 value);
+
+    s32 unk30;
+    s32 unk34;
+    float unk38;
+    float unk3c;
+    s32 unk40;
+    u16 unk44;
+    s32 unk48;
+    u8 scissor_enabled;
+    s32 scissor_x;
+    s32 scissor_y;
+    s32 scissor_width;
+    s32 scissor_height;
+};
+
+/** Callback transform that draws through a FieldClass159B50 packet drawer at 0xC0. */
+class FieldClass159AB0 : public FieldClass1599E0, public FieldClass159B50
+{
+public:
+    FieldClass159AB0();
+
+    /** @brief Destroy the packet drawer and the transform. */
+    virtual ~FieldClass159AB0();
+
+    /** @brief Mark the transform closed, then queue it for release. */
+    virtual void destroy();
+
+    virtual void render();
+
+    virtual void func_0044B100(bool first, bool second, bool third);
+
+    /**
+     * @brief Finish the transform's packet.
+     * @param value Notification value; unused.
+     */
+    virtual void on_packet_complete(u32 value);
+
+    virtual bool func_002BD190(s32 code, u32 first, u32 second, float x, float z);
+
+    u8 unk120[4];
+    u8 closed;
+};
 
 
 FieldClass159A80::~FieldClass159A80()
@@ -36,28 +103,25 @@ FieldClass159A80::~FieldClass159A80()
 }
 
 /**
- * @brief Report this object's type value.
- * @param object Callback receiver.
+ * @brief Report this object's default list kind.
  * @return Always 9.
  */
-s32 func_002BC5A0(FieldListObject* object)
+s32 FieldClass159A80::get_default_list_kind()
 {
     return 9;
 }
 
-void func_002BC5B0(FieldListObject* object)
+/** @brief Queue the object for release instead of deleting it. */
+void FieldClass159A80::func_001DD7B0()
 {
-    resident_enqueue_object(g_resident_release_queues, object);
+    resident_enqueue_object(g_resident_release_queues, this);
 }
 
-/**
- * @brief Reset the attached object's mode, then delete this object.
- * @param object Object to release.
- */
-extern "C" void func_002BC5D0(FieldClass159A80* object)
+/** @brief Reset the attached object's mode, then release this object. */
+void FieldClass159A80::update()
 {
-    func_002BC650(object->unk14, object->unk18);
-    object->func_001DD7B0();
+    func_002BC650(unk14, unk18);
+    func_001DD7B0();
 }
 
 bool func_002BC610(void* object, bool enabled)
@@ -79,80 +143,120 @@ INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002BC510", func_002BC8
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002BC510", func_002BCE60);
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002BC510", func_002BCFC0);
-
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002BC510", func_002BD050);
-
-void func_002BD080(FieldState2BC510* object, s32 first, s32 second, s32 third, s32 fourth)
+/** @brief Delete the display. */
+FieldClass159AA0::~FieldClass159AA0()
 {
-    object->unk4C = 1;
-    object->unk50 = first;
-    object->unk54 = second;
-    object->unk58 = third;
-    object->unk5C = fourth;
+    if (display)
+    {
+        delete display;
+        display = 0;
+    }
 }
 
-void func_002BD0A0(void* object)
+/** @brief Start with no display and every state clear. */
+FieldClass159AA0::FieldClass159AA0()
 {
-    func_4D00B0(object);
+    display = 0;
+    unk04 = 0;
+    unk08 = 0;
+    unk09 = 0;
+    unk0c = 0;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002BC510", func_002BD0C0);
-
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002BC510", func_002BD100);
-
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002BC510", func_002BD190);
-
-void func_002BD1F0(FieldState2BD1F0* object)
+/**
+ * @brief Clip the drawing to a rectangle.
+ * @param x Left edge.
+ * @param y Top edge.
+ * @param width Rectangle width.
+ * @param height Rectangle height.
+ */
+void FieldClass159B50::set_scissor(s32 x, s32 y, s32 width, s32 height)
 {
-    object->unk124 = 1;
-    func_44B210(object);
-    resident_enqueue_object(g_resident_release_queues, object);
+    scissor_enabled = 1;
+    scissor_x = x;
+    scissor_y = y;
+    scissor_width = width;
+    scissor_height = height;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002BC510", func_002BD230);
-
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002BC510", func_002BD2D0);
-
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002BC510", func_002BD370);
-
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002BC510", func_002BDD70);
-
-void func_002BDF60(FieldState2BC510* object, float first, float second)
+/**
+ * @brief Finish the transform's packet.
+ * @param value Notification value; unused.
+ */
+void FieldClass159AB0::on_packet_complete(u32 value)
 {
-    object->unk38 = first;
-    object->unk3C = second;
+    lib_finish_packet(this);
 }
 
-bool func_002BDF70(FieldState2BDF70* object, u16 value)
+/** @brief Mark the window pending and submit its packet for DMA notification. */
+void FieldClass159AB0::render()
+{
+    dma_pending = 1;
+
+    if (FieldClass159B50::unk08 != 0)
+    {
+        resident_packet_submit(FieldClass159B50::unk08, static_cast<LibDmaCallbacks*>(this));
+    }
+}
+
+INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002BC510", func_0044B100__16FieldClass159AB0Fbbb);
+
+INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002BC510", func_002BD190__16FieldClass159AB0FiUiUiff);
+
+/** @brief Mark the transform closed, then queue it for release. */
+void FieldClass159AB0::destroy()
+{
+    closed = 1;
+    func_44B210(this);
+    resident_enqueue_object(g_resident_release_queues, this);
+}
+
+// TODO: FieldClass159AB0's destructor inlines this one, yet it still has an out-of-line copy here, so it's only
+// inline in this unit.
+inline FieldClass159B50::~FieldClass159B50()
+{
+}
+
+/** @brief Destroy the packet drawer and the transform. */
+FieldClass159AB0::~FieldClass159AB0()
+{
+}
+
+INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002BC510", __ct__16FieldClass159AB0Fv);
+
+INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002BC510", func_002BD370__16FieldClass159B50Fv);
+
+INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002BC510", func_002BC4F0__16FieldClass159B50FUiUif);
+
+/**
+ * @brief Store two float values.
+ * @param first First float.
+ * @param second Second float.
+ */
+void FieldClass159B50::func_002BDF60(float first, float second)
+{
+    unk38 = first;
+    unk3c = second;
+}
+
+/**
+ * @brief Store a value and the display's centred bounds.
+ * @param value Stored halfword; zero leaves the state unchanged.
+ * @return True when the value was accepted.
+ */
+bool FieldClass159B50::func_002BDF70(u16 value)
 {
     if (value == 0)
     {
         return false;
     }
 
-    object->unk44 = value;
-    object->unk48 = D_001B643C->unk04;
+    unk44 = value;
+    unk48 = D_001B643C->unk04;
     LibCameraContext* display = g_display;
-    object->unk1C = GS_COORDINATE_CENTRE - display->display_area.width / 2;
-    object->unk20 = GS_COORDINATE_CENTRE - display->display_area.height / 2;
-    object->unk24 = GS_COORDINATE_CENTRE + display->display_area.width / 2;
-    object->unk28 = GS_COORDINATE_CENTRE + display->display_area.height / 2;
+    unk1c = GS_COORDINATE_CENTRE - display->display_area.width / 2;
+    unk20 = GS_COORDINATE_CENTRE - display->display_area.height / 2;
+    unk24 = GS_COORDINATE_CENTRE + display->display_area.width / 2;
+    unk28 = GS_COORDINATE_CENTRE + display->display_area.height / 2;
     return true;
 }
-
-/** Partial FieldClass159A70 with vtable D_159B50 in main data. */
-class FieldClass159B50 : public FieldClass159A70
-{
-public:
-    /** @brief Destroy the object. */
-    virtual ~FieldClass159B50();
-};
-
-FieldClass159B50::~FieldClass159B50()
-{
-}
-
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002BC510", func_002BE080);
-
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002BC510", func_002BE090);

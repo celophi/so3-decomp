@@ -248,7 +248,7 @@ struct FieldMotionF0
     u8 pad04[0x6C];
     u32 flags;
     u8 pad74[0x1C];
-    struct FieldObject1573D0* unk90;
+    class FieldObject1573D0* unk90;
     u8 pad94[0x1C];
     float unkb0;
     u8 padb4[0x2C];
@@ -256,6 +256,9 @@ struct FieldMotionF0
     float target;
     float duration;
     float step;
+    u8 padf0[0x120];
+    u8 unk210_0_3 : 4;
+    u8 curve_active : 1;
 };
 
 /** Partial range motion state with an aligned position and target fields. */
@@ -345,7 +348,7 @@ public:
      * @brief Begin the queued motion.
      * @return Always one.
      */
-    virtual s32 func_00207F30();
+    virtual s32 execute();
 
     float unk1c;
     float unk20;
@@ -373,7 +376,7 @@ public:
      * @brief Begin the queued motion.
      * @return Always one.
      */
-    virtual s32 func_00207EF0();
+    virtual s32 execute();
 
     float unk1c;
     float unk20;
@@ -401,7 +404,7 @@ public:
      * @brief Begin the queued motion.
      * @return Always one.
      */
-    virtual s32 func_00207E90();
+    virtual s32 execute();
 
     float unk1c;
     float unk20;
@@ -429,7 +432,7 @@ public:
      * @brief Begin the queued motion.
      * @return Always one.
      */
-    virtual s32 func_00207E50();
+    virtual s32 execute();
 
     float unk1c;
     float unk20;
@@ -464,7 +467,7 @@ public:
      * @brief Wait for readiness, then set the list timer.
      * @return One when ready, otherwise zero.
      */
-    virtual s32 func_00207F70();
+    virtual s32 execute();
 
     u32 unk1c;
 };
@@ -485,7 +488,7 @@ public:
      * @brief Wait for readiness and invoke the owner motion callback.
      * @return One when ready, otherwise zero.
      */
-    virtual s32 func_00207FE0();
+    virtual s32 execute();
 };
 
 /** Command node retaining a motion vector and flags. */
@@ -510,7 +513,7 @@ public:
      * @brief Apply the retained vector when resident state is ready.
      * @return One.
      */
-    virtual s32 func_00208230();
+    virtual s32 execute();
 
     FieldVec4A unk20;
     u8 unk30;
@@ -532,7 +535,7 @@ public:
      * @brief Wait for the owner's motion state.
      * @return Zero while active, otherwise one.
      */
-    virtual s32 func_00207DF0();
+    virtual s32 execute();
 };
 
 /** Command node storing a planar magnitude and duration. */
@@ -557,7 +560,7 @@ public:
      * @brief Apply a queued planar movement at the current angle.
      * @return One.
      */
-    virtual s32 func_00207D40();
+    virtual s32 execute();
 
     float unk1c;
     float unk20;
@@ -609,7 +612,7 @@ public:
      * @brief Apply the retained records and second buffer.
      * @return One when complete.
      */
-    virtual s32 func_0022D6C0();
+    virtual s32 execute();
 
     void* unk24;
     float unk28;
@@ -639,7 +642,7 @@ public:
      * @brief Set or apply the target and complete the command.
      * @return One.
      */
-    virtual s32 func_00207D00();
+    virtual s32 execute();
 
     float unk1c;
     float unk20;
@@ -664,7 +667,7 @@ public:
      * @brief Apply the queued curve command.
      * @return One when complete.
      */
-    virtual s32 func_00207B90();
+    virtual s32 execute();
 
     s32 unk1c;
     float unk20;
@@ -694,7 +697,7 @@ public:
      * @brief Apply the queued float command.
      * @return One when complete.
      */
-    virtual s32 func_00207CC0();
+    virtual s32 execute();
 
     float unk1c;
     float unk20;
@@ -964,16 +967,27 @@ public:
     FieldClass154D20* unkA8;
     void* unkAC;
     void* unkB0;
-    u8 unkB4[0x90];
+    u8 unkB4[0x10];
+    u8 unkc4[0x78];
+    u32 unk13c;
+    u8 unk140[4];
     FieldClass15B950* unk144;
     void* unk148;
     u8 unk14c[0x24];
     FieldVec4A unk170;
     FieldVec4A unk180;
     FieldVec4A unk190;
-    u8 unk1a0[0x20];
+    FieldVec4A unk1a0;
+    u8 unk1b0[0x10];
     FieldVec4A unk1c0;
-    u8 unk1d0[0x34];
+    u8 unk1d0[0x10];
+    u32 unk1e0;
+    u8 unk1e4[0xC];
+    float unk1f0;
+    float unk1f4;
+    u8 unk1f8[4];
+    u32 unk1fc;
+    u32 unk200;
     u32 unk204;
     u32 unk208;
 };
@@ -983,8 +997,18 @@ public:
 extern "C" {
 #endif
 
-/** Clear the motion state's owned object and active flag. */
-void func_00209640(void* motion);
+/**
+ * @brief Create the motion's eased-value object unless it already has one.
+ * @param motion Motion state.
+ * @return One when the motion has the object, zero when it could not be allocated.
+ */
+s32 func_002094E0(FieldMotionF0* motion);
+
+/**
+ * @brief Delete the motion's eased-value object and clear its curve flag.
+ * @param motion Motion state.
+ */
+void func_00209640(FieldMotionF0* motion);
 
 #ifdef __cplusplus
 }

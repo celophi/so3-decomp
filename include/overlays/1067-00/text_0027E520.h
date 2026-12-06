@@ -471,14 +471,6 @@ typedef struct FieldObject156D50 FieldObject156D50;
 /** Callback receiver identified by table D_157020. */
 typedef struct FieldObject157020 FieldObject157020;
 
-/** Partial receiver containing the state bit at offset 0x30. */
-typedef struct FieldObject157040
-{
-    u8 unk00[0x30];
-    u8 unk30_0_5 : 6;
-    u8 unk30_6 : 1;
-    u8 unk30_7 : 1;
-} FieldObject157040;
 
 
 typedef struct FieldScriptObject151D40 FieldScriptObject151D40;
@@ -1644,19 +1636,6 @@ float func_00289EB0(FieldClass156E90* object);
  * @return Always 4.
  */
 s32 func_0028E130(FieldObject157020* object);
-
-/**
- * @brief Report the default signed category.
- * @param object Callback receiver.
- * @return Always 2.
- */
-s32 func_0028E1E0(FieldObject157040* object);
-
-/**
- * @brief Set bit 6 of the receiver state byte.
- * @param object Callback receiver.
- */
-void func_0028E1F0(FieldObject157040* object);
 
 /**
  * @brief Perform no work.
@@ -2843,6 +2822,52 @@ void func_00289730(FieldClass156E90* object, const FieldClass156E90* other);
 
 #ifdef __cplusplus
 #include "overlays/1067-00/text_001DD3C0.h"
+
+/**
+ * @brief Field list object with vtable D_157040 in main data.
+ *
+ * The 0x34-byte object's FieldClass1DD400 base at offset 0x14 receives the stop request.
+ */
+class FieldClass157040 : public FieldListObject, public FieldClass1DD400
+{
+public:
+    /** @brief Clear the links and flags; only flag bit two starts set. */
+    FieldClass157040();
+
+    virtual ~FieldClass157040();
+
+    /**
+     * @brief Report this object's default list kind.
+     * @return Always 2.
+     */
+    virtual s32 get_default_list_kind();
+
+    /** @brief Detach the object and add it to the resident release queue. */
+    virtual void func_001DD7B0();
+
+    virtual void update();
+
+    /**
+     * @brief Request a stop by setting flag bit six.
+     * @param arg Unused.
+     */
+    virtual void func_001DDB30(void* arg);
+
+    void* unk18;
+    void* unk1c;
+    s32 unk20;
+    u32 unk24;
+    u32 unk28;
+    u32 unk2c;
+    u8 unk30_0 : 1;
+    u8 unk30_1 : 1;
+    u8 unk30_2 : 1;
+    u8 unk30_3 : 1;
+    u8 unk30_4 : 1;
+    u8 unk30_5 : 1;
+    u8 stop_requested : 1;
+    u8 unk30_7 : 1;
+};
 
 /** Partial Field object with vtable D_156E60 in main data and an owned child at offset 0x40. */
 class FieldClass156E60 : public FieldListObject

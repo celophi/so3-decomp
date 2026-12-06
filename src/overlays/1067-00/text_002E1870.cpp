@@ -3,12 +3,99 @@
 #include "overlays/1067-00/text_002E1870.h"
 #include "overlays/1067-00/field_runtime.h"
 #include "overlays/1067-00/text_002CD390.h"
+#include "overlays/1067-00/text_002F1B20.h"
 #include "overlays/lib/character_record.h"
 #include "main/utility.h"
+#include "main/entry_table.h"
+#include "main/system.h"
+#include "main/release_queue.h"
+#include "main/resident_data.h"
+#include "main/input.h"
+#include "overlays/1067-00/field_duration.h"
+#include "sdk/main/libc_guess_0013A4C0.h"
+#include "sdk/main/libc_guess_0013C948.h"
+#include "sdk/main/libc_0013C6D0.h"
 
 extern "C" {
 
-extern void func_002F30A0(FieldCountedList* list, void* value);
+extern const char D_30ED00[];
+extern u8 D_30ED80[];
+extern const char D_31B118[];
+extern char D_30ED40[];
+extern const char D_31B588[];
+extern const char D_30EDC0[];
+extern const char D_31B590[];
+extern const char D_31B598[];
+extern const char D_30EF70[][36];
+extern const s32 D_30EEC0[4][4];
+extern const float D_30EF00[3][4];
+extern const float D_30EF30[3][4];
+extern const float D_30EF60[4];
+extern const char D_30EE40[];
+
+/**
+ * @brief Convert ASCII text in place to full-width Shift-JIS.
+ * @param object Unused receiver.
+ * @param text Text to convert.
+ * @return Zero when the work buffer cannot be allocated.
+ */
+s32 func_002EDFD0(FieldClass15B9C0* object, char* text);
+
+/**
+ * @brief Write the save data that follows the header.
+ * @param object Field object to save.
+ * @param data Save data buffer.
+ * @return Byte count written.
+ */
+s32 func_002F11F0(FieldClass15B9C0* object, u8* data);
+s32 func_4339F0();
+
+/**
+ * @brief Record a slot's result and pick the slot to use next.
+ * @param object Card access object.
+ * @param index Slot that reported.
+ * @param value Slot result.
+ */
+void func_002ED8D0(FieldObject15B9A0* object, s32 index, s16 value);
+
+/**
+ * @brief Get an entry of the object's pointer list.
+ * @param object List owner.
+ * @param index Zero-based entry index.
+ * @return The entry, or null when the index is negative or past the count.
+ */
+void* func_002EEDA0(FieldClass15B9C0* object, s16 index);
+
+/**
+ * @brief Set up a one-file request that reads a listed save's 0x80-byte header.
+ * @param object Field object.
+ * @param index Index of the save in the directory list at unkF7C.
+ * @return 1 once set up, 0 when the index is out of range.
+ */
+u8 func_002EEE90(FieldClass15B9C0* object, s16 index);
+
+/**
+ * @brief Check a save header's signature and CRC.
+ * @param object Save state (unused).
+ * @param record Header to check.
+ * @return Whether both hold.
+ */
+bool func_002F0D90(FieldClass15B9C0* object, FieldClass15B9C0Record* record);
+
+/**
+ * @brief Validate the loaded header and its data's CRC, then decode the data.
+ * @param object Save state.
+ * @return Whether the decoder consumed the whole buffer.
+ */
+u8 func_002EF070(FieldClass15B9C0* object);
+
+/**
+ * @brief Append a value to the object's pointer list at 0x104C.
+ * @param object List owner.
+ * @param value Value to append.
+ */
+void func_002EEE00(FieldClass15B9C0* object, void* value);
+extern u8 func_002F2470(FieldClass15B9C0* object, u8 mode);
 
 
 /** Partial attached state with two status words. */
@@ -39,7 +126,26 @@ struct FieldOuter14
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002E1870", func_002E1870);
 
 // Rolling checksum; loop scheduling remains unresolved.
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002E1870", func_002E18E0);
+/**
+ * @brief Checksum a byte array.
+ * @param object Unused receiver.
+ * @param data Bytes to checksum.
+ * @param count Number of bytes.
+ * @return Checksum.
+ */
+extern "C" u32 func_002E18E0(void* object, const u8* data, s32 count)
+{
+    u32 checksum = 0x8D3C43F9;
+    s32 i;
+
+    for (i = 0; i < count; i++)
+    {
+        checksum ^= *data++;
+        checksum = checksum * 2 + 0x31;
+    }
+
+    return checksum;
+}
 
 // Large dispatcher; needs callback and runtime-record interfaces.
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002E1870", func_002E19D0);
@@ -125,6 +231,11 @@ extern "C" s32 lib_character_set_hit(LibCharacterRecord* record, s32 hit)
     return hit;
 }
 
+/**
+ * @brief Decode the value stored in unk60 after validating its check word.
+ * @param object Encoded values and check words.
+ * @return Decoded signed value, or zero if validation fails.
+ */
 s32 func_002E80A0(const FieldCheckedWordsState1870* object)
 {
     u32 check = object->unkA8 ^ (object->unk60 ^ (object->unk58 + object->unk5C));
@@ -173,6 +284,11 @@ extern "C" s32 lib_character_set_defense(LibCharacterRecord* record, s32 defense
     return defense;
 }
 
+/**
+ * @brief Decode the value stored in unk48 after validating its check word.
+ * @param object Encoded values and check words.
+ * @return Decoded signed value, or zero if validation fails.
+ */
 s32 func_002E8270(const FieldCheckedWordsState1870* object)
 {
     u32 check = object->unkA8 ^ (object->unk48 ^ (object->unk40 + object->unk44));
@@ -221,6 +337,11 @@ extern "C" s32 lib_character_set_intelligence(LibCharacterRecord* record, s32 in
     return intelligence;
 }
 
+/**
+ * @brief Decode the value stored in unk6C after validating its check word.
+ * @param object Encoded values and check words.
+ * @return Decoded signed value, or zero if validation fails.
+ */
 s32 func_002E8440(const FieldCheckedWordsState1870* object)
 {
     u32 check = object->unkA8 ^ (object->unk60 ^ (object->unk58 + object->unk5C));
@@ -269,6 +390,11 @@ extern "C" s32 lib_character_set_attack(LibCharacterRecord* record, s32 attack)
     return attack;
 }
 
+/**
+ * @brief Decode the value stored in unk3C after validating its check word.
+ * @param object Encoded values and check words.
+ * @return Decoded signed value, or zero if validation fails.
+ */
 s32 func_002E8600(const FieldCheckedWordsState1870* object)
 {
     u32 check = object->unkA8 ^ (object->unk3C ^ (object->unk34 + object->unk38));
@@ -331,7 +457,36 @@ extern "C" s32 lib_character_set_mp(LibCharacterRecord* record, s32 mp)
 }
 
 // Checked-value getter; failure-path register allocation remains unresolved.
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002E1870", func_002E88F0);
+/**
+ * @brief Decode base MP, flagging the record when its checksum fails.
+ * @param record Character record.
+ * @return Base MP, or zero for an invalid checksum.
+ */
+extern "C" u32 func_002E88F0(LibCharacterRecord* record)
+{
+    u32 first = record->encoded_base_mp;
+    u32 salt = record->encoded_max_mp;
+    u32 key = character_checksum_salt(record);
+    u32 encoded = record->encoded_mp;
+    u32 checksum = record->mp_checksum;
+
+    if (checksum != ((first + salt) ^ encoded ^ key))
+    {
+        u32 flags = record->encoded_flags;
+        s32 flag_salt = record->encoded_experience;
+
+        if (record->flags_experience_checksum == ((flags + key) ^ flag_salt ^ key))
+        {
+            record->encoded_flags = ((flags ^ 0x7DE3F7E3) | 1) ^ 0x7DE3F7E3;
+            s32 current_salt = record->encoded_experience;
+            record->flags_experience_checksum = ((record->encoded_flags + record->checksum_salt) ^ current_salt) ^ record->checksum_salt;
+        }
+
+        return 0;
+    }
+
+    return first ^ 0x7DE3F7E3;
+}
 
 /**
  * @brief Store HP, limited by type and to the maximum HP, and update the down flag.
@@ -371,7 +526,36 @@ extern "C" s32 lib_character_set_hp(LibCharacterRecord* record, s32 hp)
     return hp;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002E1870", func_002E8BC0);
+/**
+ * @brief Decode maximum MP, flagging the record when its checksum fails.
+ * @param record Character record.
+ * @return Maximum MP, or zero for an invalid checksum.
+ */
+extern "C" u32 func_002E8BC0(LibCharacterRecord* record)
+{
+    u32 first = record->encoded_base_mp;
+    u32 salt = record->encoded_max_mp;
+    u32 key = character_checksum_salt(record);
+    u32 encoded = record->encoded_mp;
+    u32 checksum = record->mp_checksum;
+
+    if (checksum != ((first + salt) ^ encoded ^ key))
+    {
+        u32 flags = record->encoded_flags;
+        s32 flag_salt = record->encoded_experience;
+
+        if (record->flags_experience_checksum == ((flags + key) ^ flag_salt ^ key))
+        {
+            record->encoded_flags = ((flags ^ 0x7DE3F7E3) | 1) ^ 0x7DE3F7E3;
+            s32 current_salt = record->encoded_experience;
+            record->flags_experience_checksum = ((record->encoded_flags + record->checksum_salt) ^ current_salt) ^ record->checksum_salt;
+        }
+
+        return 0;
+    }
+
+    return salt ^ 0x7DE3F7E3;
+}
 
 /**
  * @brief Decode current MP, flagging the record when its checksum fails.
@@ -404,9 +588,67 @@ extern "C" u32 lib_character_get_mp(LibCharacterRecord* record)
     return encoded ^ 0x7DE3F7E3;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002E1870", func_002E8D00);
+/**
+ * @brief Decode base HP, flagging the record when its checksum fails.
+ * @param record Character record.
+ * @return Base HP, or zero for an invalid checksum.
+ */
+extern "C" u32 func_002E8D00(LibCharacterRecord* record)
+{
+    u32 first = record->encoded_base_hp;
+    u32 salt = record->encoded_max_hp;
+    u32 key = character_checksum_salt(record);
+    u32 encoded = record->encoded_hp;
+    u32 checksum = record->hp_checksum;
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002E1870", func_002E8DA0);
+    if (checksum != ((first + salt) ^ encoded ^ key))
+    {
+        u32 flags = record->encoded_flags;
+        s32 flag_salt = record->encoded_experience;
+
+        if (record->flags_experience_checksum == ((flags + key) ^ flag_salt ^ key))
+        {
+            record->encoded_flags = ((flags ^ 0x7DE3F7E3) | 1) ^ 0x7DE3F7E3;
+            s32 current_salt = record->encoded_experience;
+            record->flags_experience_checksum = ((record->encoded_flags + record->checksum_salt) ^ current_salt) ^ record->checksum_salt;
+        }
+
+        return 0;
+    }
+
+    return first ^ 0x7DE3F7E3;
+}
+
+/**
+ * @brief Decode maximum HP, flagging the record when its checksum fails.
+ * @param record Character record.
+ * @return Maximum HP, or zero for an invalid checksum.
+ */
+extern "C" u32 func_002E8DA0(LibCharacterRecord* record)
+{
+    u32 first = record->encoded_base_hp;
+    u32 salt = record->encoded_max_hp;
+    u32 key = character_checksum_salt(record);
+    u32 encoded = record->encoded_hp;
+    u32 checksum = record->hp_checksum;
+
+    if (checksum != ((first + salt) ^ encoded ^ key))
+    {
+        u32 flags = record->encoded_flags;
+        s32 flag_salt = record->encoded_experience;
+
+        if (record->flags_experience_checksum == ((flags + key) ^ flag_salt ^ key))
+        {
+            record->encoded_flags = ((flags ^ 0x7DE3F7E3) | 1) ^ 0x7DE3F7E3;
+            s32 current_salt = record->encoded_experience;
+            record->flags_experience_checksum = ((record->encoded_flags + record->checksum_salt) ^ current_salt) ^ record->checksum_salt;
+        }
+
+        return 0;
+    }
+
+    return salt ^ 0x7DE3F7E3;
+}
 
 /**
  * @brief Decode current HP, flagging the record when its checksum fails.
@@ -441,21 +683,41 @@ extern "C" u32 lib_character_get_hp(LibCharacterRecord* record)
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002E1870", func_002E8EE0);
 
-s32 func_002ECF70(FieldObject15B9A0* object)
+/**
+ * @brief Report the list kind this object goes in.
+ * @return Always 4.
+ */
+s32 FieldObject15B9A0::get_default_list_kind()
 {
     return 4;
 }
 
+/**
+ * @brief Read the receiver's state byte.
+ * @param object Receiver containing the state.
+ * @return Value stored in unk68.
+ */
 u8 func_002ECF80(FieldObject15B9A0* object)
 {
     return object->unk68;
 }
 
+/**
+ * @brief Read one of the receiver's two signed halfword values.
+ * @param object Receiver containing the values.
+ * @param index Element index; no bounds check is performed.
+ * @return Selected signed halfword.
+ */
 s16 func_002ECF90(FieldObject15B9A0* object, s32 index)
 {
     return object->unk5E[index];
 }
 
+/**
+ * @brief Select a halfword slot and clear the receiver's related state.
+ * @param object Receiver containing the indexed state.
+ * @param index Slot to select.
+ */
 void func_002ECFA0(FieldObject15B9A0* object, s16 index)
 {
     object->unk64 = index;
@@ -466,6 +728,11 @@ void func_002ECFA0(FieldObject15B9A0* object, s16 index)
     object->unk68 = 0;
 }
 
+/**
+ * @brief Report which of two attached status words equal two.
+ * @param object Receiver with the nested status object.
+ * @return Bit 0 for the first word and bit 1 for the second, or zero when inactive.
+ */
 u16 func_002ECFE0(const FieldOuter14* object)
 {
     FieldAttached148* attached;
@@ -492,34 +759,409 @@ u16 func_002ECFE0(const FieldOuter14* object)
     return flags;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002E1870", func_002ED040);
+/**
+ * @brief Advance the load: run the load step, start the card transfer, then wait for its result.
+ * @param object Load object.
+ * @return -1 when the load step fails, 1 once the result arrived, otherwise 0 or the transfer's start result.
+ */
+s32 func_002ED040(FieldObject15B9A0* object)
+{
+    s32 result = 0;
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002E1870", func_002ED130);
+    switch (object->unk70)
+    {
+    case 0:
+        if (!object->unk88->unk1009)
+        {
+            result = func_002EFFF0(object->unk88);
+        }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002E1870", func_002ED240);
+        if (!result)
+        {
+            return -1;
+        }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002E1870", func_002ED8D0);
+        result = object->unk14->start_transfer(object->unk64, func_002EF000(object->unk88));
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002E1870", func_002EDB20);
+        if (result == 0)
+        {
+            object->unk70++;
+        }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002E1870", func_002EDC90);
+        break;
+    case 1:
+        if (object->unk14->get_result(object->unk64, &object->unk98))
+        {
+            object->unk70++;
+            result = 1;
+        }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002E1870", func_002EDD20);
+        break;
+    case 2:
+        break;
+    }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002E1870", func_002EDDB0);
+    return result;
+}
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002E1870", func_002EDEC0);
+/**
+ * @brief Advance the save: pack the data, start the card write, then wait for its result.
+ * @param object Save object.
+ * @return -1 when packing fails, otherwise the write's start or result code.
+ */
+s32 func_002ED130(FieldObject15B9A0* object)
+{
+    s32 result = 0;
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002E1870", func_002EDFA0);
+    switch (object->unk70)
+    {
+    case 0:
+        if (!object->unk88->unk1008)
+        {
+            object->unk14->func_00432710(2);
+            object->unk88->unk1244 = 0;
+            result = func_002F1B60(object->unk88);
+        }
+
+        if (!result)
+        {
+            return -1;
+        }
+
+        result = object->unk14->func_004324D0(object->unk64, func_002EF000(object->unk88));
+
+        if (result == 0)
+        {
+            object->unk70++;
+        }
+
+        break;
+    case 1:
+        result = object->unk14->get_result(object->unk64, &object->unk98);
+
+        if (result && result == 1)
+        {
+            object->unk70++;
+            object->unk14->func_00432710(0x202);
+        }
+
+        break;
+    }
+
+    return result;
+}
+
+/**
+ * @brief After a header was read (or found missing), request the next slot's header, or once every slot was read
+ * select the newest save.
+ * @param object Card state machine.
+ */
+static inline void read_next_header(FieldObject15B9A0* object)
+{
+    object->unk80++;
+
+    if (object->unk80 < object->unk84)
+    {
+        if (!func_002EEE90(object->unk88, object->unk80))
+        {
+            func_002ED8D0(object, object->unk64, -1);
+            return;
+        }
+
+        if (object->unk14->start_transfer(object->unk64, func_002EF000(object->unk88)) == 0)
+        {
+            object->unk18 = 3;
+        }
+        else
+        {
+            func_002ED8D0(object, object->unk64, -1);
+            return;
+        }
+    }
+    else if (object->unk80 == object->unk84)
+    {
+        if (object->unk8c)
+        {
+            if (func_002F0D90(object->unk88, (FieldClass15B9C0Record*)func_002EEDA0(object->unk88, object->unk94)))
+            {
+                func_002EF030(object->unk88, object->unk94);
+                object->unk88->unk1009 = 0;
+                object->unk70 = 0;
+                object->unk18 = 5;
+                return;
+            }
+
+            func_002ED8D0(object, object->unk64, -8);
+            return;
+        }
+
+        func_002ED8D0(object, object->unk64, -7);
+    }
+}
+
+INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002E1870", update__17FieldObject15B9A0Fv);
+
+/**
+ * @brief Pick the slot to use after a slot reported its result, or start another round of checks.
+ * @param object Card access object.
+ * @param index Slot that reported.
+ */
+static inline void check_slot_results(FieldObject15B9A0* object, s32 index)
+{
+    if (index == 1)
+    {
+        if (object->unk5E[1] < 0)
+        {
+            object->unk64 = 0;
+            object->unk1a = -1;
+        }
+        else
+        {
+            object->unk68 = 1;
+            object->unk18 = 0;
+            return;
+        }
+    }
+
+    if (index == 0)
+    {
+        if (object->unk5E[0] < 0)
+        {
+            object->unk64 = 1;
+            object->unk1a = -1;
+        }
+        else
+        {
+            object->unk68 = 1;
+            object->unk18 = 0;
+            return;
+        }
+    }
+
+    if (object->unk6c < 2)
+    {
+        if (object->unk5E[0] < 0 && object->unk5E[1] < 0 && object->unk5C[0] == 1 && object->unk5C[1] == 1)
+        {
+            object->unk5E[0] = -1;
+            object->unk5C[0] = 0;
+            object->unk5E[1] = -1;
+            object->unk5C[1] = 0;
+            object->unk64 = 0;
+            object->unk1a = -1;
+            object->unk6c++;
+        }
+    }
+    else if (object->unk5C[0] && object->unk5C[1])
+    {
+        object->unk68 = 1;
+        object->unk18 = 0;
+    }
+}
+
+/**
+ * @brief Record a slot's result and pick the slot to use next.
+ * @param object Card access object.
+ * @param index Slot that reported.
+ * @param value Slot result.
+ */
+void func_002ED8D0(FieldObject15B9A0* object, s32 index, s16 value)
+{
+    object->unk5E[index] = value;
+    object->unk5C[index] = 1;
+
+    if (!object->unk62)
+    {
+        check_slot_results(object, index);
+    }
+    else if (!object->unk74)
+    {
+        check_slot_results(object, index);
+    }
+    else
+    {
+        object->unk18 = 0;
+        object->unk68 = 1;
+    }
+}
+
+/**
+ * @brief Create the memory card object and the save data object, and set the directory name.
+ * @param object Card access object.
+ * @param mode 1 to also allocate the second data buffer.
+ * @return 1 once set up, 0 when an allocation failed.
+ */
+u8 func_002EDB20(FieldObject15B9A0* object, u8 mode)
+{
+    object->unk14 = new (0) LibMemoryCard;
+
+    if (!object->unk14)
+    {
+        return 0;
+    }
+
+    object->unk14->init(g_update_list);
+    object->unk14->open_slot(0, 0, 0);
+    object->unk14->open_slot(1, 1, 0);
+    object->unk88 = new (0) FieldClass15B9C0;
+
+    if (!object->unk88)
+    {
+        return 0;
+    }
+
+    u8 second = 0;
+
+    if (mode == 1)
+    {
+        second = 1;
+    }
+
+    s32 ok = func_002F2470(object->unk88, second);
+
+    if (!ok)
+    {
+        return 0;
+    }
+
+    object->unk18 = 0;
+    object->unk62 = mode;
+
+    for (s32 i = 0; i < 0x40; i++)
+    {
+        object->unk1c[i] = 0;
+    }
+
+    strcpy_guess(object->unk1c, D_30ED00);
+    strcat(object->unk1c, D_31B118);
+    object->unk64 = 0;
+    return 1;
+}
+
+/** @brief Delete the owned object, destroy the child object and queue this object for release. */
+void FieldObject15B9A0::func_001DD7B0()
+{
+    if (unk88)
+    {
+        if (unk88)
+        {
+            delete unk88;
+            unk88 = 0;
+        }
+    }
+
+    if (unk14)
+    {
+        lib_object_detach_owner(unk14);
+        unk14->destroy();
+    }
+
+    resident_enqueue_object(g_resident_release_queues, this);
+}
+
+FieldObject15B9A0::~FieldObject15B9A0()
+{
+}
+
+/** @brief Reset the slots and state, and read the system settings entry. */
+FieldObject15B9A0::FieldObject15B9A0()
+{
+    unk14 = 0;
+    unk18 = 0;
+    unk64 = 0;
+    unk1a = -1;
+    memset_guess(unk1c, 0, sizeof(unk1c));
+    unk62 = 0;
+    unk64 = -1;
+    unk5E[0] = -1;
+    unk5C[0] = 0;
+    unk5E[1] = -1;
+    unk5C[1] = 0;
+    unk68 = 0;
+    unk6c = 0;
+    unk80 = 0;
+    unk84 = 0;
+    unk70 = -1;
+    unk74 = 0;
+    unk78 = (LibSystemSettings*)resident_find_entry(resident_get_entry_table(resident_get_system()), LIB_ENTRY_SYSTEM_SETTINGS);
+    unk7c = unk78->unk188;
+    unk80 = 0;
+    unk8c = 0;
+    unk98 = -1;
+    unk90 = -1;
+    unk94 = -1;
+    unk66 = -1;
+}
+
+/**
+ * @brief Add an entry to the object's list, replacing the last entry with the same key at 0x34.
+ * @param object List owner.
+ * @param entry Entry to add.
+ */
+void func_002EDEC0(FieldClass15B9C0* object, FieldClass15B9C0Entry* entry)
+{
+    s32 found = -1;
+    u16 count = object->unk104c.count;
+
+    for (s32 i = 0; i < count; i++)
+    {
+        FieldClass15B9C0Entry* other = *(FieldClass15B9C0Entry**)func_002F3250(&object->unk104c, i);
+
+        if (other && other->unk34 == entry->unk34)
+        {
+            found = i;
+        }
+    }
+
+    if (found != -1)
+    {
+        FieldClass15B9C0Entry* replaced = *(FieldClass15B9C0Entry**)func_002F3250(&object->unk104c, found);
+
+        if (replaced)
+        {
+            delete replaced;
+        }
+
+        func_002F3130(&object->unk104c, found);
+    }
+
+    func_002F30A0(&object->unk104c, entry);
+}
+
+/** Partial owner of a 128-byte work buffer. */
+struct FieldBufferOwner180
+{
+    u8 unk00[0x180];
+    u8* buffer;
+};
+
+/**
+ * @brief Clear the owner's 128-byte work buffer.
+ * @param object Buffer owner.
+ */
+extern "C" void func_002EDFA0(FieldBufferOwner180* object)
+{
+    memset_guess(object->buffer, 0, 0x80);
+}
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002E1870", func_002EDFD0);
 
-u16 func_002EE9B0(const FieldObject2EDFD0* object)
+/**
+ * @brief Return the receiver's unsigned halfword at offset 0x1050.
+ * @param object Receiver containing the halfword.
+ * @return Stored halfword.
+ */
+u16 func_002EE9B0(const FieldClass15B9C0* object)
 {
-    return object->unk1050;
+    return object->unk104c.count;
 }
 
-s32 func_002EE9C0(FieldObject2EDFD0* object, void* value)
+/**
+ * @brief Store a nonnull pointer in the receiver.
+ * @param object Receiver containing the pointer field at offset 0x1254.
+ * @param value Pointer to store.
+ * @return One if stored, or zero when value is null.
+ */
+s32 func_002EE9C0(FieldClass15B9C0* object, void* value)
 {
     if (value == 0)
     {
@@ -530,31 +1172,147 @@ s32 func_002EE9C0(FieldObject2EDFD0* object, void* value)
     return 1;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002E1870", func_002EE9E0);
+/**
+ * @brief Set or clear one trophy flag.
+ * @param flags Trophy flags.
+ * @param index Flag index.
+ * @param enabled Nonzero to set the flag, zero to clear it.
+ */
+static inline void set_trophy_flag(LibTrophyFlags* flags, u32 index, s32 enabled)
+{
+    u32 byte_index = index / 8;
+    u32 bit_index = index % 8;
+    u8 mask;
+
+    if (enabled)
+    {
+        mask = 1ULL << bit_index;
+        flags->flags.bytes[byte_index] |= mask;
+    }
+    else
+    {
+        mask = ~(1ULL << bit_index);
+        flags->flags.bytes[byte_index] &= mask;
+    }
+}
+
+/**
+ * @brief Copy the trophy flags read from the card into the system settings.
+ * @param object Field object holding the loaded trophy data at unk1220.
+ */
+void func_002EE9E0(FieldClass15B9C0* object)
+{
+    if (object->unk1220)
+    {
+        u8* source = object->unk1220 + 0x4B4;
+        LibTrophyFlags* flags = &object->unk280->trophy_flags;
+        u8 bits[0x26];
+
+        memset_guess(bits, 0, sizeof(bits));
+        memcpy_guess(bits, source, sizeof(bits));
+
+        for (s32 i = 0; i < 300; i++)
+        {
+            set_trophy_flag(flags, i, bits[i / 8] & (1 << (i % 8)));
+        }
+
+        flags->trophy_key = *(s32*)object->unk1220;
+        memcpy_guess(&flags->checksum_seed, source + sizeof(bits), 8);
+        object->unk280->unk25_bit6 = 1;
+        object->unk280->unk18D = 1;
+    }
+}
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002E1870", func_002EEB30);
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002E1870", func_002EEC90);
-
-u8 func_002EED90(const FieldObject2EDFD0* object)
+/**
+ * @brief Set the trophy file name and set up a one-file request for the 0x4E2-byte trophy buffer.
+ * @param object Field object.
+ * @return 1 once set up, 0 when the buffer can't be allocated.
+ */
+u8 func_002EEC90(FieldClass15B9C0* object)
 {
-    return object->unk121E;
+    field_save_set_name(object, D_30ED40, D_31B588);
+
+    if (object->unk1220 == 0)
+    {
+        object->unk1220 = new (0) u8[0x4E2];
+
+        if (object->unk1220 == 0)
+        {
+            return 0;
+        }
+    }
+
+    memset_guess(object->unk1220, 0, 0x4E2);
+    object->unkF88[0].name = object->unk100b;
+    object->unkF88[0].data = object->unk1220;
+    object->unkF88[0].size = 0x4E2;
+    object->unkF88[0].offset = 0;
+    object->unkFF8.directory = object->unk100b;
+    object->unkFF8.file_count = 1;
+    object->unkFF8.unk08 = 0;
+    object->unkFF8.files = object->unkF88;
+    object->unk121e = 1;
+    return 1;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002E1870", func_002EEDA0);
-
-void func_002EEE00(FieldObject2EDFD0* object, void* value)
+/**
+ * @brief Read the receiver's byte at offset 0x121E.
+ * @param object Receiver containing the byte.
+ * @return Stored byte.
+ */
+u8 func_002EED90(const FieldClass15B9C0* object)
 {
-    func_002F30A0((FieldCountedList*)((u8*)object + 0x104C), value);
+    return object->unk121e;
 }
 
-void func_002EEE20(FieldObject2EDFD0* object, s16 value, u8 flag)
+/**
+ * @brief Get an entry of the object's pointer list.
+ * @param object List owner.
+ * @param index Zero-based entry index.
+ * @return The entry, or null when the index is negative or past the count.
+ */
+void* func_002EEDA0(FieldClass15B9C0* object, s16 index)
 {
-    object->unk105E = value;
+    s32 count = object->unk104c.count;
+
+    if (index < 0 || index > count)
+    {
+        return 0;
+    }
+
+    return *(void**)func_002F3250(&object->unk104c, index);
+}
+
+/**
+ * @brief Append a value to the object's pointer list at 0x104C.
+ * @param object List owner.
+ * @param value Value to append.
+ */
+void func_002EEE00(FieldClass15B9C0* object, void* value)
+{
+    func_002F30A0(&object->unk104c, value);
+}
+
+/**
+ * @brief Store the halfword and byte state values.
+ * @param object State receiver.
+ * @param value Value to store in unk105e.
+ * @param flag Value to store in unk1060.
+ */
+void func_002EEE20(FieldClass15B9C0* object, s16 value, u8 flag)
+{
+    object->unk105e = value;
     object->unk1060 = flag;
 }
 
-void* func_002EEE30(void* object, s32 index)
+/**
+ * @brief Get a character's name from the field runtime's name table.
+ * @param index One-based character slot.
+ * @return Stored name, one 24-byte record in resource section four.
+ */
+char* FieldClass15B9C0::get_character_name(s32 index)
 {
     ResidentSystem* system;
     FieldRuntimeSections* sections;
@@ -562,29 +1320,72 @@ void* func_002EEE30(void* object, s32 index)
     system = resident_get_system();
     sections = (FieldRuntimeSections*)resident_get_entry_table(system);
     base = (u8*)resident_find_entry(sections, 4);
-    return base + 0xC6B0 + (index - 1) * 24;
+    return (char*)(base + 0xC6B0 + (index - 1) * 24);
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002E1870", func_002EEE90);
+/**
+ * @brief Set up a one-file request that reads a listed save's 0x80-byte header.
+ * @param object Field object.
+ * @param index Index of the save in the directory list at unkF7C.
+ * @return 1 once set up, 0 when the index is out of range.
+ */
+u8 func_002EEE90(FieldClass15B9C0* object, s16 index)
+{
+    if (index < 0 || index > object->unk105a)
+    {
+        return 0;
+    }
 
-FieldTransfer2EDFD0* func_002EF000(FieldObject2EDFD0* object)
+    memset_guess(object->unk100b, 0, sizeof(object->unk100b));
+    field_save_set_name(object, (const char*)(object->unkF7C + index * 0x40 + 0x20), 0);
+    field_save_clear_files(object);
+    memset_guess(object->unk180, 0, sizeof(FieldClass15B9C0Record));
+    object->unkF88[0].name = object->unk100b;
+    object->unkF88[0].data = object->unk180;
+    object->unkF88[0].size = sizeof(FieldClass15B9C0Record);
+    object->unkF88[0].offset = 0;
+    object->unkFF8.directory = object->unk100b;
+    object->unkFF8.file_count = 1;
+    object->unkFF8.unk08 = 0;
+    object->unkFF8.files = object->unkF88;
+    object->unk1210 = 1;
+    return 1;
+}
+
+/**
+ * @brief Get the object's memory card request.
+ * @param object Field object.
+ * @return Address of the request.
+ */
+LibCardFileRequest* func_002EF000(FieldClass15B9C0* object)
 {
     return &object->unkFF8;
 }
 
-void func_002EF010(FieldObject2EDFD0* object, s16 value)
+/**
+ * @brief Store the selection limit without clamping it.
+ * @param object State receiver.
+ * @param value New selection limit.
+ */
+void func_002EF010(FieldClass15B9C0* object, s16 value)
 {
     if (value > 50)
     {
-        object->unk105A = 50;
+        object->unk105a = 50;
     }
 
-    object->unk105A = value;
+    object->unk105a = value;
 }
 
-s32 func_002EF030(FieldObject2EDFD0* object, s16 index)
+/**
+ * @brief Select an index within the stored inclusive limit.
+ * @param object State receiver.
+ * @param index Requested index.
+ * @return One if selected, or zero if outside the range.
+ */
+s32 func_002EF030(FieldClass15B9C0* object, s16 index)
 {
-    if (index < 0 || index > object->unk105A)
+    if (index < 0 || index > object->unk105a)
     {
         return 0;
     }
@@ -593,27 +1394,606 @@ s32 func_002EF030(FieldObject2EDFD0* object, s16 index)
     return 1;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002E1870", func_002EF070);
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002E1870", func_002EF2B0);
+/**
+ * @brief Compare the first bytes of two strings.
+ * @param a First string, or null.
+ * @param b Second string, or null.
+ * @param size Byte count.
+ * @return Zero when the bytes match; size when either string is null, size + 1 on a mismatch.
+ */
+static inline s32 header_compare(const char* a, const char* b, s32 size)
+{
+    if (a == 0 || b == 0)
+    {
+        return size;
+    }
 
-// Header validation; inline comparison and result handling remain unresolved.
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002E1870", func_002EF520);
+    for (s32 i = 0; i < size; i++)
+    {
+        if (a[i] != b[i])
+        {
+            return size + 1;
+        }
+    }
+
+    return 0;
+}
+
+/**
+ * @brief Check a header's signature and CRC; the CRC is cleared while it is computed and stays cleared when it fails.
+ * @param header Save header.
+ * @return Whether both hold.
+ */
+static inline bool header_valid(FieldClass15B9C0Record* header)
+{
+    bool ok = false;
+
+    if (header_compare((const char*)D_30ED80, (const char*)header, strlen((const char*)D_30ED80)) == 0)
+    {
+        u32 crc = header->header_crc;
+
+        if (header->unk4c == 0x65)
+        {
+            header->unk4c = 0;
+        }
+
+        header->header_crc = 0;
+
+        if (crc == save_crc32((u8*)header, sizeof(*header)))
+        {
+            header->header_crc = crc;
+            ok = true;
+            header->unk4c = 0x65;
+        }
+        else
+        {
+            header->header_crc = 0;
+        }
+    }
+
+    return ok;
+}
+
+/**
+ * @brief Validate the loaded header and its data's CRC, then decode the data.
+ * @param object Save state.
+ * @return Whether the decoder consumed the whole buffer.
+ */
+u8 func_002EF070(FieldClass15B9C0* object)
+{
+    if (header_valid(&object->unk100) == 0)
+    {
+        return 0;
+    }
+
+    u32 crc = object->unk100.data_crc;
+    u32 actual = save_crc32(object->unk2b8, object->unk100.data_size);
+
+    if (actual != crc)
+    {
+        return 0;
+    }
+
+    object->unk120c = object->unk100.unk50;
+    s32 size = func_002F0750(object, object->unk2b8, object->unk2a4, 0);
+    return size == object->unk2a4;
+}
+
+/**
+ * @brief Validate the loaded header and the second buffer's CRC, then decode it; the buffer is freed on failure.
+ * @param object Save state.
+ * @return One when the data decoded completely, zero otherwise.
+ */
+u8 func_002EF2B0(FieldClass15B9C0* object)
+{
+    if (header_valid(&object->unk100) == 0)
+    {
+        return 0;
+    }
+
+    u32 crc = object->unk100.data_crc;
+    u32 actual = save_crc32(object->unk2b0, object->unk100.data_size);
+
+    if (actual != crc)
+    {
+        if (object->unk2b0)
+        {
+            delete[] object->unk2b0;
+            object->unk2b0 = 0;
+        }
+
+        return 0;
+    }
+
+    object->unk120c = object->unk100.unk50;
+
+    s32 size = func_002F0750(object, object->unk2b0, object->unk2a4, 0);
+
+    if (size != object->unk2a4)
+    {
+        if (object->unk2b0)
+        {
+            delete[] object->unk2b0;
+            object->unk2b0 = 0;
+        }
+
+        return 0;
+    }
+
+    return 1;
+}
+
+/**
+ * @brief Validate the kept header copy and mark it valid (0x65 at 0x4C) when it passes.
+ * @param object Save state.
+ * @return One when the header is valid, zero otherwise.
+ */
+u8 func_002EF520(FieldClass15B9C0* object)
+{
+    if (header_valid(object->unk180) == 0)
+    {
+        return 0;
+    }
+
+    object->unk180->unk4c = 0x65;
+    return 1;
+}
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002E1870", func_002EF6B0);
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002E1870", func_002EFFF0);
+/**
+ * @brief Load step run before a card transfer: name the selected slot and request its header and data files.
+ * @param object Field object.
+ * @return Nonzero when the transfer can start.
+ */
+u8 func_002EFFF0(FieldClass15B9C0* object)
+{
+    if (object->unk1058 < 0 || object->unk1058 > 48)
+    {
+        return 0;
+    }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002E1870", func_002F0190);
+    FieldClass15B9C0Entry* entry = *(FieldClass15B9C0Entry**)func_002F3250(&object->unk104c, object->unk1058);
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002E1870", func_002F0750);
+    if (entry == 0)
+    {
+        return 0;
+    }
 
-// Header validation; inline comparison register allocation remains unresolved.
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002E1870", func_002F0D90);
+    object->unk1248 = entry->data_size;
+    memset_guess(object->unk100b, 0, sizeof(object->unk100b));
+    field_save_set_name(object, (const char*)(object->unkF7C + object->unk1058 * 0x40 + 0x20), 0);
+    memset_guess(&object->unk100, 0, sizeof(object->unk100));
+    memset_guess(object->unkF84, 0, 0x3C4);
+    memset_guess(object->unk2b0, 0, object->unk2a4);
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002E1870", func_002F0EF0);
+    if (object->unk124c)
+    {
+        memset_guess(object->unk2b4, 0, object->unk2a4);
+        object->unk2b8 = object->unk2b4;
+    }
+
+    object->unkF88[0].name = object->unk100b;
+    object->unkF88[0].data = &object->unk100;
+    object->unkF88[0].size = sizeof(object->unk100);
+    object->unkF88[0].offset = 0;
+    object->unkF88[1].name = object->unk100b;
+
+    if (object->unk124c)
+    {
+        object->unkF88[1].data = object->unk2b8;
+    }
+    else
+    {
+        object->unkF88[1].data = object->unk2b0;
+    }
+
+    object->unkF88[1].size = object->unk1248;
+    object->unkF88[1].offset = sizeof(object->unk100);
+    object->unkFF8.directory = object->unk100b;
+    object->unkFF8.file_count = 2;
+    object->unkFF8.unk08 = 0;
+    object->unkFF8.files = object->unkF88;
+    object->unk1009 = 1;
+    return 1;
+}
+
+/**
+ * @brief Regenerate the 55 words of a subtractive random table.
+ * @param random Random state.
+ */
+static inline void refresh_random_table(FieldRandomTable* random)
+{
+    for (s32 i = 1; i <= 24; i++)
+    {
+        random->table[i] -= random->table[i + 31];
+    }
+
+    for (s32 i = 25; i <= 55; i++)
+    {
+        random->table[i] -= random->table[i - 24];
+    }
+}
+
+/**
+ * @brief Seed the object's subtractive random sequence used to scramble the save data.
+ * @param object Field object.
+ * @param seed Seed.
+ */
+void func_002F0190(FieldClass15B9C0* object, u32 seed)
+{
+    object->unk1128.table[55] = seed;
+    u32 value = 1;
+
+    for (s32 i = 1; i <= 54; i++)
+    {
+        s32 index = (21 * i) % 55;
+        object->unk1128.table[index] = value;
+        value = seed - value;
+        seed = object->unk1128.table[index];
+    }
+
+    refresh_random_table(&object->unk1128);
+    refresh_random_table(&object->unk1128);
+    refresh_random_table(&object->unk1128);
+    object->unk1128.index = 55;
+}
+
+/**
+ * @brief Advance the object's subtractive random sequence and return its next word.
+ * @param random Random state.
+ * @return Next word.
+ */
+static inline u32 next_random_word(FieldRandomTable* random)
+{
+    if (++random->index > 55)
+    {
+        refresh_random_table(random);
+        random->index = 1;
+    }
+
+    return random->table[random->index];
+}
+
+/**
+ * @brief Fold a random word into the byte the save data is scrambled with.
+ * @param random Random state.
+ * @return Scramble byte.
+ */
+static inline u8 next_scramble_byte(FieldRandomTable* random)
+{
+    u32 word = next_random_word(random);
+    return word ^ (word >> 8) ^ (word >> 16) ^ (word << 24) ^ 0xAA;
+}
+
+/**
+ * @brief Encode or decode the save data: zero runs are packed as (0, 0, length - 2) and every byte is scrambled
+ * with the seeded random sequence. Data that would not shrink is kept unpacked.
+ * @param object Field object to save.
+ * @param data Save data buffer, rewritten in place.
+ * @param length Buffer size.
+ * @param encode One to encode with a new seed, zero to decode with the stored one.
+ * @return Resulting byte count, or -1 when the work buffer cannot be allocated.
+ */
+s32 func_002F0750(FieldClass15B9C0* object, u8* data, u32 length, u8 encode)
+{
+    func_4339F0();
+
+    if (encode == 1)
+    {
+        object->unk120c = resident_next_random_word();
+        func_002F0190(object, object->unk120c);
+    }
+    else
+    {
+        func_002F0190(object, object->unk120c);
+    }
+
+    u8* buffer = new (0) u8[object->unk2a4];
+
+    if (buffer == 0)
+    {
+        return -1;
+    }
+
+    memset_guess(buffer, 0, object->unk2a4);
+    s32 count = 0;
+    s32 size = length;
+
+    if (encode)
+    {
+        bool packed = true;
+        s32 zeros = 0;
+
+        for (s32 i = 0; i < size; i++)
+        {
+            if (data[i] == 0)
+            {
+                zeros++;
+
+                if (zeros >= 0x101)
+                {
+                    buffer[count] = 0;
+                    buffer[count + 1] = 0;
+                    buffer[count + 2] = zeros - 2;
+                    count += 3;
+                    zeros = 0;
+                }
+            }
+            else
+            {
+                if (zeros >= 2)
+                {
+                    buffer[count] = 0;
+                    buffer[count + 1] = 0;
+                    buffer[count + 2] = zeros - 2;
+                    count += 3;
+                    zeros = 0;
+                }
+                else if (zeros == 1)
+                {
+                    zeros = 0;
+                    buffer[count] = 0;
+                    count++;
+                }
+
+                buffer[count] = data[i];
+                count++;
+            }
+
+            if (count >= size - 8)
+            {
+                memcpy_guess(buffer, data, size);
+                packed = false;
+                count = size;
+                break;
+            }
+        }
+
+        if (packed == true)
+        {
+            if (zeros >= 2)
+            {
+                buffer[count++] = 0;
+                buffer[count++] = 0;
+                buffer[count++] = zeros - 2;
+            }
+            else if (zeros == 1)
+            {
+                buffer[count] = 0;
+                count++;
+            }
+        }
+
+        for (s32 i = 0; i < size; i++)
+        {
+            u8 mask = next_scramble_byte(&object->unk1128);
+            data[i] = mask ^ buffer[i];
+        }
+
+        object->unk80.unk7c = packed;
+    }
+    else
+    {
+        bool packed = object->unk100.unk7c != 0;
+
+        for (s32 i = 0; i < size; i++)
+        {
+            u8 mask = next_scramble_byte(&object->unk1128);
+            buffer[i] = mask ^ data[i];
+        }
+
+        if (packed)
+        {
+            s32 i = 0;
+
+            do
+            {
+                if (buffer[i] == 0 && buffer[i + 1] == 0)
+                {
+                    s32 length = buffer[i + 2] + 2;
+                    i += 3;
+
+                    for (s32 j = 0; j < length; j++)
+                    {
+                        data[count++] = 0;
+
+                        if (count >= size)
+                        {
+                            break;
+                        }
+                    }
+                }
+                else
+                {
+                    data[count] = buffer[i];
+                    i++;
+                    count++;
+                }
+            } while (count < size);
+        }
+        else
+        {
+            memcpy_guess(data, buffer, size);
+        }
+
+        count = size;
+    }
+
+    if (buffer)
+    {
+        delete[] buffer;
+    }
+
+    return count;
+}
+
+/**
+ * @brief Check a save header's signature and CRC.
+ * @param object Save state (unused).
+ * @param record Header to check.
+ * @return Whether both hold.
+ */
+bool func_002F0D90(FieldClass15B9C0* object, FieldClass15B9C0Record* record)
+{
+    return header_valid(record);
+}
+
+/**
+ * @brief Fill the icon.sys buffer: header, title with the slot number, play time and area name, lights and icons.
+ * @param object Field object to save.
+ * @return One.
+ */
+s32 func_002F0EF0(FieldClass15B9C0* object)
+{
+    memset_guess(object->unkF80, 0, sizeof(LibIconSys));
+    object->unkF80->magic[0] = 'P';
+    object->unkF80->magic[1] = 'S';
+    object->unkF80->magic[2] = '2';
+    object->unkF80->magic[3] = 'D';
+    char title[sizeof(object->unkF80->title)];
+    char text[sizeof(object->unkF80->title)];
+    memset_guess(title, 0, sizeof(title));
+    memset_guess(text, 0, sizeof(text));
+    strcpy_guess(title, D_30EDC0);
+    memset_guess(text, 0, sizeof(text));
+    sprintf_guess(text, D_31B590, object->unk105e);
+    func_002EDFD0(object, text);
+    strcat(title, text);
+    memset_guess(text, 0, sizeof(text));
+    FieldDuration duration;
+    u32 seconds = resident_input_get_seconds(g_input_system);
+    duration.set_seconds(seconds);
+    LibSystemSettings* settings = object->unk280;
+    u16 checksum = settings->checksum;
+    s32 size = (u8*)&settings->checksum - &settings->checksum_start;
+
+    if (checksum == lib_compute_checksum(settings->key, &settings->checksum_start, size))
+    {
+        settings->unk2C = seconds ^ LIB_RECORD_XOR_WORD;
+        settings->key = resident_next_random_word();
+        settings->checksum = lib_compute_checksum(settings->key, &settings->checksum_start, size);
+    }
+
+    s16 hours = duration.hour_digit(0);
+    s16 minutes = duration.minute_digit(0);
+    sprintf_guess(text, D_31B598, hours, minutes);
+    func_002EDFD0(object, text);
+    strcat(title, text);
+    strcat(title, D_30EF70[(s16)g_field_context_ref->context->unk08->unkb8]);
+    strcpy_guess(object->unkF80->title, title);
+    object->unkF80->title_line_offset = 0x1E;
+    object->unkF80->background_alpha = 0x40;
+    memcpy_guess(object->unkF80->background_colors, D_30EEC0, sizeof(object->unkF80->background_colors));
+    memcpy_guess(object->unkF80->light_directions, D_30EF00, sizeof(object->unkF80->light_directions));
+    memcpy_guess(object->unkF80->light_colors, D_30EF30, sizeof(object->unkF80->light_colors));
+    memcpy_guess(object->unkF80->ambient_color, D_30EF60, sizeof(object->unkF80->ambient_color));
+    memcpy_guess(object->unkF80->list_icon, D_30EE40, strlen(D_30EE40));
+    memcpy_guess(object->unkF80->copy_icon, D_30EE40, strlen(D_30EE40));
+    memcpy_guess(object->unkF80->delete_icon, D_30EE40, strlen(D_30EE40));
+    return 1;
+}
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002E1870", func_002F11F0);
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002E1870", func_002F17F0);
+/**
+ * @brief Decode a character's flags after validating the flags/experience checksum.
+ * @param record Character record.
+ * @return Flags, or five for an invalid checksum.
+ */
+static inline u32 character_flags(const LibCharacterRecord* record)
+{
+    if (record->flags_experience_checksum != (record->checksum_salt ^ (record->encoded_experience ^ (record->encoded_flags + record->checksum_salt))))
+    {
+        return 5;
+    }
+
+    return record->encoded_flags ^ 0x7DE3F7E3;
+}
+
+/**
+ * @brief Fill the save header (signature, leader name, seed, slot, play time, party codes and file CRCs) and write
+ * the save data after it.
+ * @param object Field object to save.
+ * @param data Save data buffer.
+ * @return Byte count written.
+ */
+s32 func_002F17F0(FieldClass15B9C0* object, u8* data)
+{
+    FieldDuration duration;
+    duration.load_play_time();
+    strcpy_guess(object->unk80.signature, (const char*)D_30ED80);
+    strcpy_guess(object->unk80.name, object->get_character_name(1));
+    object->unk80.header_crc = 0;
+    object->unk80.data_crc = 0;
+    object->unk80.unk30 = 0;
+    u32 seed;
+    u8 code;
+
+    do
+    {
+        seed = resident_next_random_word();
+    } while (seed == 0);
+
+    object->unk280->unk188 = seed;
+    object->unk80.unk58 = seed;
+    object->unk80.unk34 = object->unk105e;
+    object->unk1064 = object->unk80.unk34;
+    object->unk80.unk38 = duration.get_seconds();
+    object->unk80.unk3c = object->unk1068;
+
+    if (!object->unk124c)
+    {
+        object->unk80.unk40 = g_field_context_ref->context->unk08->unkb8;
+
+        for (s32 i = 0; i < 8; i++)
+        {
+            LibCharacterRecord* record = &object->unk284[i];
+            s32 id = record->character_id;
+
+            if (record->stat_limit_type == 0 && id != 0)
+            {
+                code = id;
+            }
+            else
+            {
+                code = 0;
+            }
+
+            if (code > 0 && (character_flags(record) & 5))
+            {
+                code += 0x10;
+            }
+
+            object->unk80.unk60[i] = code;
+        }
+    }
+    else
+    {
+        object->unk80.unk40 = object->unk100.unk40;
+        object->unk80.unk38 = object->unk100.unk38;
+        memcpy_guess(object->unk80.name, object->unk100.name, sizeof(object->unk80.name));
+
+        for (s32 i = 0; i < 8; i++)
+        {
+            object->unk80.unk60[i] = object->unk100.unk60[i];
+        }
+    }
+
+    object->unk80.header_size = sizeof(object->unk80);
+    u8* cursor = data;
+    s32 size = func_002F11F0(object, cursor);
+    object->unk80.unk30 = size;
+    cursor += size;
+    s32 written = cursor - data;
+
+    if (!object->unk124c)
+    {
+        object->unk80.unk44 = save_crc32((u8*)object->unkF84, 0x3C4);
+        object->unk80.unk48 = save_crc32((u8*)object->unk1120, object->unk1124);
+    }
+
+    return written;
+}
 }

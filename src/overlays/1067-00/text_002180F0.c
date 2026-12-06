@@ -1,5 +1,10 @@
 #include "include_asm.h"
 #include "overlays/1067-00/text_002180F0.h"
+#include "main/input.h"
+#include "main/resident_data.h"
+#include "main/utility.h"
+
+s32 func_00217320(FieldScriptObject151D40* object, u32 first, u32 second);
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002180F0", func_002180F0);
 
@@ -13,7 +18,17 @@ INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002180F0", func_002181
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002180F0", func_00218230);
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002180F0", func_00218D30);
+/**
+ * @brief Store the result of the two-word resident-flag check as the script result.
+ * @param object Script command receiver.
+ * @param count Number of command operand words.
+ * @return Always 1.
+ */
+s32 func_00218D30(FieldScriptObject151D40* object, u32 count)
+{
+    object->unk424 = func_00217320(object, object->unk548[0], object->unk548[1]);
+    return 1;
+}
 
 s32 func_00218D70(FieldScriptObject151D40* object, u32 count)
 {
@@ -103,12 +118,44 @@ INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002180F0", func_0021CC
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002180F0", func_0021CD70);
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002180F0", func_0021CEC0);
+/**
+ * @brief Store the input system's elapsed seconds as the script result.
+ * @param object Script command receiver.
+ * @param count Number of command operand words.
+ * @return Always 1.
+ */
+s32 func_0021CEC0(FieldScriptObject151D40* object, u32 count)
+{
+    object->unk424 = resident_input_get_seconds(g_input_system);
+    return 1;
+}
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002180F0", func_0021CEF0);
+/**
+ * @brief Store a random value between the next two script words as the script result.
+ * @param object Script command receiver.
+ * @param count Number of command operand words.
+ * @return Always 1.
+ */
+s32 func_0021CEF0(FieldScriptObject151D40* object, u32 count)
+{
+    s32 low = *object->unk548++;
+    object->unk424 = resident_random_range(low, *object->unk548);
+    return 1;
+}
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002180F0", func_0021CF40);
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002180F0", func_0021D000);
+/**
+ * @brief Set script variable 0x2000 plus the next word to the following word.
+ * @param object Script command receiver.
+ * @param count Number of command operand words.
+ * @return Always 1.
+ */
+s32 func_0021D000(FieldScriptObject151D40* object, u32 count)
+{
+    s32 key = *object->unk548++;
+    func_00217780(object, key + 0x2000, *object->unk548);
+    return 1;
+}
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002180F0", func_0021D040);

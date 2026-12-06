@@ -1442,13 +1442,8 @@ struct SkillStatusAttachment : public LibContainer
     /** @brief Release the embedded widgets and container. */
     virtual ~SkillStatusAttachment();
 
-    /**
-     * @brief Advance the fade toward full opacity.
-     * @param first Unused flag.
-     * @param second Unused flag.
-     * @param third Unused flag.
-     */
-    virtual void func_00412C40(bool first, bool second, bool third);
+    /** @brief Advance the fade toward full opacity. */
+    virtual void func_00412C40();
 
     /**
      * @brief Allocate drawing storage and attach the embedded widgets.

@@ -2,6 +2,7 @@
 #include "overlays/1067-00/text_002CD390.h"
 #include "overlays/1067-00/text_0023B1D0.h"
 #include "main/resident_data.h"
+#include "overlays/1067-00/text_002541F0.h"
 #include "overlays/1067-00/text_marker.h"
 #include "overlays/lib/field_runtime.h"
 #include "overlays/lib/indicators.h"
@@ -315,7 +316,16 @@ INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002CD390", func_002CD3
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002CD390", func_002CD440);
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002CD390", func_002CD740);
+/**
+ * @brief Move the camera to mode 8 with option 2 and no speed.
+ * @param object Script command receiver; unused.
+ * @return Always 1.
+ */
+extern "C" s32 func_002CD740(void* object)
+{
+    func_00254230(g_field_context_ref->context->unk44, 8, 2, 0.0f);
+    return 1;
+}
 
 extern "C" void func_002CD780(void* object) {}
 
@@ -534,7 +544,7 @@ extern "C" void func_002CE510(FieldBytePtr10* object, u32 value)
     }
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002CD390", func_002CE530);
+INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002CD390", func_slot18__16FieldClass15AE70FUiUi);
 
 /**
  * @brief Queue a constructed container.

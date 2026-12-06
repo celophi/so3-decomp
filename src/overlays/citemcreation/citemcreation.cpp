@@ -112,13 +112,8 @@ public:
     /** @brief Destroy the option row collection. */
     virtual ~LibClass1721F0();
 
-    /**
-     * @brief Update row values.
-     * @param first First value.
-     * @param second Second value.
-     * @param third Third value.
-     */
-    virtual void func_00412C40(bool first, bool second, bool third);
+    /** @brief Update row values. */
+    virtual void func_00412C40();
 
     /**
      * @brief Create an option row.
@@ -176,13 +171,8 @@ public:
     /** @brief Destroy the option container and its collection base. */
     virtual ~InventorStatusList();
 
-    /**
-     * @brief Update row values.
-     * @param first First value.
-     * @param second Second value.
-     * @param third Third value.
-     */
-    virtual void func_00412C40(bool first, bool second, bool third);
+    /** @brief Update row values. */
+    virtual void func_00412C40();
 
     /**
      * @brief Create an option row.
@@ -4056,13 +4046,8 @@ InventorStatusWindow::~InventorStatusWindow()
 {
 }
 
-/**
- * @brief Update the option container and dispatch its completed action.
- * @param first First inherited update flag, unused here.
- * @param second Second inherited update flag, unused here.
- * @param third Third inherited update flag, unused here.
- */
-void InventorStatusList::func_00412C40(bool first, bool second, bool third)
+/** @brief Update the option container and dispatch its completed action. */
+void InventorStatusList::func_00412C40()
 {
     if (unk4a4 != 0)
     {
@@ -17562,13 +17547,8 @@ float func_0036E7B0(void* object)
     return 0.0f;
 }
 
-/**
- * @brief Run the default container state hook.
- * @param first Unused first argument.
- * @param second Unused second argument.
- * @param third Unused third argument.
- */
-void LibContainer::func_00412C40(bool first, bool second, bool third)
+/** @brief Run the default container state hook. */
+void LibContainer::func_00412C40()
 {
 }
 

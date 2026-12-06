@@ -5,10 +5,49 @@
 #ifdef __cplusplus
 #include "overlays/1067-00/text_00200710.h"
 
+class FieldClass151D40;
+
+/**
+ * @brief Fill the static script command handler tables.
+ * @param script Script context being constructed.
+ */
+extern "C" void func_002136E0(FieldClass151D40* script);
+
+class FieldClass1507A0;
+
+/**
+ * @brief Find the script's attached object with a key.
+ * @param script Script context whose object list is searched.
+ * @param key Key stored in the object.
+ * @return The object, or null when none has the key.
+ */
+extern "C" FieldClass1507A0* func_00217A90(FieldClass151D40* script, s32 key);
+
 /** Script context with an object list, context callbacks and word-count command handlers. */
 class FieldClass151D40 : public FieldClass150DC0, public FieldClass1502A0
 {
 public:
+    /** @brief Clear the attachments and command flags, then fill the command handler tables. */
+    FieldClass151D40()
+    {
+        script_data = 0;
+        unk550 = 0;
+
+        for (s32 i = 0; i < 16; i++)
+        {
+            attachments[i] = 0;
+        }
+
+        special = 0;
+        unk54c = 0;
+        unk59c = 0;
+        unk59d_0 = false;
+        unk59d_1 = false;
+        unk59d_2 = false;
+        unk59d_3 = false;
+        func_002136E0(this);
+    }
+
     /** @brief Destroy the object list and inherited script state. */
     virtual ~FieldClass151D40();
 
@@ -27,13 +66,13 @@ public:
 
     /**
      * @brief Resolve display coordinates for a keyed field object.
+     * @param width Horizontal extent used for clipping.
+     * @param height Vertical extent used for clipping.
      * @param x Receives the horizontal coordinate.
      * @param y Receives the vertical coordinate.
      * @param key Field object key.
-     * @param width Horizontal extent used for clipping.
-     * @param height Vertical extent used for clipping.
      */
-    virtual void resolve_field_object_display_position(float* x, float* y, s32 key, float width, float height) = 0;
+    virtual void resolve_field_object_display_position(float width, float height, float* x, float* y, s32 key) = 0;
 
     /**
      * @brief Forward a scalar value to the keyed field object.
@@ -41,7 +80,7 @@ public:
      * @param key Field object key.
      * @param amount Value forwarded to the object.
      */
-    virtual void set_field_object_value(s32 value, s32 key, float amount) = 0;
+    virtual void set_field_object_value(u8 value, u32 key, float amount) = 0;
 
     /**
      * @brief Queue a field request with an optional keyed attachment.
@@ -78,14 +117,19 @@ public:
 
     /**
      * @brief Test whether no field work is pending.
-     * @return One when no work is pending, otherwise zero.
+     * @return True when no work is pending.
      */
-    virtual s32 has_no_pending_field_work();
+    virtual bool has_no_pending_field_work();
 
     /** @brief Refresh character state and its attached field display. */
     virtual void refresh_field_character_state() = 0;
 
-    virtual void func_0020E560() = 0;
+    /**
+     * @brief Pass a message text's resource slot and key on to the field's voice handling.
+     * @param slot Resource slot of the text.
+     * @param key Key of the text in the slot.
+     */
+    virtual void func_0020E560(s32 slot, u32 key) = 0;
 
     virtual s32 func_0020E4C0() = 0;
 
@@ -587,10 +631,17 @@ public:
 
     virtual s32 func_slot470(u32 count);
 
+    /**
+     * @brief Give an attached message window a new character delay, unless it keeps its own.
+     * @param slot Attachment slot of the window.
+     * @param delay Seconds per character.
+     */
+    void set_window_text_delay(s16 slot, float delay);
+
     void* script_data;
     const u32* current;
     void* unk54c;
-    s32 unk550;
+    u32 unk550;
     void* attachments[16];
     void* special;
     u32 previous_instruction_index;

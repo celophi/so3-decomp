@@ -30,3 +30,92 @@
 @20@update_nodes__23FieldResourceLoaderListFv = 0x0023B1B0;
 // FieldClass15B0E0 (vtable D_15B0E0); kept copy ends text_002CEAF0.
 @20@func_001DDB30__16FieldClass15B0E0FPv = 0x002D3BC0;
+// FieldClass15B860 (vtable D_15B860); kept copy ends text_002DB1D0.
+@20@func_001DDB30__16FieldClass15B860FPv = 0x002DBC40;
+// FieldClass15B830 (vtable D_15B830); kept copy ends text_002DA0D0.
+@20@func_001DDB30__16FieldClass15B830FPv = 0x002DB1C0;
+// FieldClass15ACF0 (vtable D_15ACF0); kept copy ends text_002CABC0.
+@20@func_001DDB30__16FieldClass15ACF0FPv = 0x002CD380;
+// FieldClass15B1D0 (vtable D_15B1D0); kept copy ends text_002D3BD0.
+@20@func_001DDB30__16FieldClass15B1D0FPv = 0x002D5250;
+// FieldClass157040 (vtable D_157040); kept copy ends text_0027E520.
+@20@func_001DDB30__16FieldClass157040FPv = 0x0028E210;
+// FieldClass15B800 (vtable D_15B800); kept copy ends text_002D8410.
+@20@func_001DDB30__16FieldClass15B800FPv = 0x002DA0C0;
+// FieldClass150E10 (vtable D_150E10); kept copy ends text_00200710.
+@20@__dt__16FieldClass150E10Fv = 0x00202230;
+// FieldClass151260 (vtable D_151260); kept copy ends text_00207580.
+@20@__dt__16FieldClass151260Fv = 0x00207AE0;
+// FieldClass153CD0 (vtable D_153CD0); kept copies end text_0025E420.
+@20@func_00259270__16FieldClass153CD0FPC10FieldVec4BP14LibClass172000 = 0x00260770;
+@24@func_001DDB30__16FieldClass153CD0FPv = 0x00260780;
+// FieldClass1557B0 (vtable D_1557B0); kept copies end text_002764D0.
+@20@append_node__16FieldClass1557B0FPvi = 0x0027D360;
+@20@__dt__16FieldClass1557B0Fv = 0x0027D370;
+// FieldClass1599E0 (vtable D_1599E0); kept copy ends text_002AE9E0.
+@144@on_packet_complete__16FieldClass1599E0FUi = 0x002BC500;
+// FieldClass15BBB0 (vtable D_15BBB0); kept copies end text_002F9C90.
+@144@complete_dma__16FieldClass15BBB0FUi = 0x003010A0;
+@144@submit_dma__16FieldClass15BBB0FUi = 0x003010B0;
+// FieldClass15BA90 (vtable D_15BA90); kept copies end text_002F3310.
+@144@complete_dma__16FieldClass15BA90FUi = 0x002F9C70;
+@144@submit_dma__16FieldClass15BA90FUi = 0x002F9C80;
+// FieldClass15B770 (vtable D_15B770); kept copy ends text_002D5260.
+@144@func_001DDB30__16FieldClass15B770FPv = 0x002D8300;
+// FieldClass153730 (vtable D_153730); kept copy ends text_0024DE80.
+@144@func_001DDB30__16FieldClass153730FPv = 0x002541C0;
+// FieldClass159AB0 (vtable D_159AB0); kept copies end text_002BC510.
+@144@on_packet_complete__16FieldClass159AB0FUi = 0x002BE080;
+@192@__dt__16FieldClass159AB0Fv = 0x002BE090;
+// FieldClass1534B0 (vtable D_1534B0); kept copy ends text_0023DC90.
+@144@__dt__16FieldClass1534B0Fv = 0x0024C490;
+@264@on_packet_complete__14LibClass178FC0FUi = 0x0024C4A0;
+@144@on_packet_complete__18LibSelectionCursorFUi = 0x23D360;
+@176@__dt__16FieldClass1531D0Fv = 0x23D370;
+@64@__dt__16FieldClass153130Fv = 0x23D380;
+@176@__dt__17FieldObject23CEA0Fv = 0x23D350;
+// Lib keeps the cursor destructor's thunk; the copy emitted with 0x23BCC0 is dropped.
+@176@__dt__18LibSelectionCursorFv = 0x4675F0;
+// FieldClass152560 (LibImageCapture's inherited thunks, kept in text_0021FB80).
+@144@complete_dma__15LibImageCaptureFUi = 0x22B460;
+@144@submit_dma__15LibImageCaptureFUi = 0x22B470;
+// LibContainer's inherited thunks, kept at the end of text_001FD860.
+@32@render__12LibContainerFv = 0x001FF220;
+@176@on_packet_complete__12LibContainerFUi = 0x001FF230;
+@32@func_0044B100__12LibContainerFbbb = 0x001FF240;
+// FieldClass151B40 (vtable D_151B40); kept copies end text_0020F9F0.
+@32@render__16FieldClass151B40Fv = 0x00212530;
+@32@build_packet__16FieldClass151B40FPCvPv = 0x00212540;
+@32@__dt__16FieldClass151B40Fv = 0x00212550;
+// FieldClass151C60 (vtable D_151C60) and LibMessageWindow's shared thunk; kept copies end text_0020F9F0.
+@32@render__16FieldClass151C60Fv = 0x002124F0;
+@32@func_0044B100__16LibMessageWindowFbbb = 0x00212500;
+@32@build_packet__16FieldClass151C60FPCvPv = 0x00212510;
+@32@__dt__16FieldClass151C60Fv = 0x00212520;
+// FieldObject1573D0 (vtable D_1573D0); kept copy ends text_002934A0, its dtor is in text_00207AF0.
+@20@__dt__17FieldObject1573D0Fv = 0x00293600;
+// FieldObject1573A0 (vtable D_1573A0); kept copy ends text_00292D20.
+@20@func_001DDB30__17FieldObject1573A0FPv = 0x00293490;
+// FieldClass154AD0 (vtable D_154AD0, FieldClass153E30 part at +0x10); kept copies end text_002636B0.
+@4@func_slot5c__16FieldClass154AD0Fv = 0x0026ED50;
+@4@init_windows__16FieldClass154AD0Fv = 0x0026ED60;
+@4@on_resource_loaded__16FieldClass154AD0FPv = 0x0026ED70;
+@4@windows_ready__16FieldClass154AD0Fv = 0x0026ED80;
+@4@get_resource_slot__16FieldClass154AD0Fv = 0x0026ED90;
+@4@func_00264110__16FieldClass154AD0Fv = 0x0026EDA0;
+@4@func_001DD7B0__16FieldClass154AD0Fv = 0x0026EDB0;
+@4@__dt__16FieldClass154AD0Fv = 0x0026EDC0;
+// FieldClass153FD0 (vtable D_153FD0, LibCallbackTransform part at +0x20); kept copies end text_002636B0.
+@32@destroy__16FieldClass153FD0Fv = 0x0026EDF0;
+@32@__dt__16FieldClass153FD0Fv = 0x0026EE00;
+// FieldClass1541B0 (vtable D_1541B0, FieldClass15AE60 part at +0xF4); kept copies end text_002636B0.
+@168@set_scroll_position__16FieldClass1541B0Ff = 0x0026EDD0;
+@168@refresh_rows__16FieldClass1541B0Fi = 0x0026EDE0;
+// FieldClass150FE0 / FieldClass1510F0 DmaSubmission part at 0x640; kept copies end text_00202240.
+@1600@complete_dma__8LibModelFUi = 0x00207560;
+@1600@submit_dma__8LibModelFUi = 0x00207570;
+// FieldClass15B9C0 FieldClass1DD400 part at 4; kept copy ends text_002F1B20.
+@4@func_001DDB30__16FieldClass15B9C0FPv = 0x002F3300;
+// FieldClass1516A0 FieldClass1502A0 part at 0x4CC and FieldCharacterNames part at 0x5A0; kept copies end text_0020E4B0.
+@1228@__dt__16FieldClass1516A0Fv = 0x0020F9D0;
+@1440@get_character_name__16FieldClass1516A0Fi = 0x0020F9E0;

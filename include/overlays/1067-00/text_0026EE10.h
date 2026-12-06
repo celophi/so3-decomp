@@ -264,16 +264,7 @@ class FieldContextResourceLoader : public FieldHeapSceneResourceLoader
 {
 public:
     /** @brief Clear the retained resource selection and reset the loader. */
-    FieldContextResourceLoader()
-    {
-        resource_index = 0;
-
-        unk40 = 0;
-
-        load_kind = 1;
-
-        reset_requests();
-    }
+    inline FieldContextResourceLoader();
 
     /** @brief Notify the context callback and finish the loader requests. */
     void finish_requests();
@@ -323,6 +314,14 @@ extern "C"
      * @return Appended request, or null when the request array is full.
      */
     FieldSceneResourceRequest* field_append_file_request(FieldContextResourceLoader* loader, s32 file_key, s32 kind);
+
+    /**
+     * @brief Select the retained resource and auxiliary-file policy for a loader.
+     * @param loader Resource loader.
+     * @param resource_index Resource index stored in the loader.
+     * @param policy Auxiliary-file policy stored in the loader.
+     */
+    void func_00271C60(FieldContextResourceLoader* loader, s32 resource_index, u8 policy);
 
 }
 #endif

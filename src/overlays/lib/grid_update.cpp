@@ -15106,18 +15106,6 @@ extern "C" void func_004984C0(LibHistoryReceiver4984C0* object, s32 capacity, Li
 }
 
 /**
- * @brief Test a history source's bit.
- * @param mask Active-source mask.
- * @param index Source index.
- * @return The bit.
- */
-static inline u64 history_source_active(const LibHistoryMask* mask, u32 index)
-{
-    u32 bit = index & 63;
-    return (mask->bits[index >> 6] >> bit) & 1;
-}
-
-/**
  * @brief Copy the active 0x30-byte sources' position and attributes into an output batch, growing the vf26/vf27 bounds.
  * @param object Receiver; its index moves past every source looked at.
  * @param capacity Output budget, counted in steps of the receiver's sample count.

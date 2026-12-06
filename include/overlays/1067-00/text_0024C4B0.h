@@ -17,6 +17,14 @@ extern "C" {
  */
 s32 func_0024CE10(void* queue, void* object);
 
+/**
+ * @brief Append an object to the ring buffer at offset 0x20 unless it is full.
+ * @param queue Receiver owning the ring buffer.
+ * @param object Object to append, or null.
+ * @return 1 when the object was appended or is null, 0 when the buffer is full.
+ */
+s32 func_0024CE80(void* queue, void* object);
+
 typedef struct FieldObject153590 FieldObject153590;
 
 /**
@@ -78,12 +86,18 @@ public:
      */
     virtual FieldClass1515D0* func_001DDCD0();
 
-    u8 unk10[0x70];
+    u8 unk10[0x34];
+    float unk44;
+    u8 unk48[0x14];
+    float unk5c;
+    u8 unk60[0x20];
     FieldClass1515D0 unk80;
     u8 unk90[0x34];
     void* unkC4;
     u8 unkC8[0x78];
 };
+
+extern "C" void func_0024C6E0(FieldClass153570* channel);
 #endif
 
 #ifdef __cplusplus

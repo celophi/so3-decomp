@@ -22,6 +22,8 @@
 #include "overlays/lib/save_data.h"
 #include "overlays/lib/tracks.h"
 
+class FieldClass154EF0;
+
 /** 0x90-byte field list with its secondary list base at offset 0x14. */
 class FieldClass154E90 : public FieldListObject, public FieldClass1502A0
 {
@@ -59,6 +61,29 @@ public:
 
     /** @brief Advance the list's objects when their update conditions hold. */
     virtual void update();
+
+    /** @brief Run every listed object's slot 0x2C handler. */
+    void reset_objects();
+
+    /** @brief Run every listed object's slot 0x38 handler. */
+    void clear_objects();
+
+    /** @brief Release every listed object: flagged ones through slot 0x28, the rest through their release handler. */
+    void release_objects();
+
+    /**
+     * @brief Pass a flag to every listed object's slot 0x3C handler.
+     * @param enabled Flag to pass.
+     */
+    void enable_objects(s32 enabled);
+
+    /**
+     * @brief Find the next listed object with a key.
+     * @param key Key to look for.
+     * @param after Object to continue after, or null to search from the start.
+     * @return The object found, or null.
+     */
+    FieldClass154EF0* find_object(u32 key, FieldClass154EF0* after);
 
     u8 unk8c[4];
 };

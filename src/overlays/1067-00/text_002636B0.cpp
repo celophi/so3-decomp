@@ -1,62 +1,129 @@
 #include "include_asm.h"
 #include "types.h"
 
-extern "C" void func_0026CB60(void* object, s32 value);
 
-extern "C" void func_00266820(void* object, s32 value);
 #include "overlays/1067-00/text_002636B0.h"
 #include "overlays/1067-00/field_duration.h"
-#include "overlays/1067-00/text_0026E460.h"
 #include "overlays/1067-00/text_002CD390.h"
 #include "overlays/1067-00/text_001E1590.h"
 #include "overlays/lib/panel.h"
 #include "overlays/lib/string_label.h"
+#include "overlays/1067-00/grid_marker.h"
+#include "main/system.h"
+#include "main/object.h"
+#include "main/resident_data.h"
+#include "overlays/lib/field_runtime.h"
+#include "overlays/1067-00/field_runtime.h"
+#include "overlays/lib/text_widget.h"
+#include "overlays/1067-00/text_marker.h"
+#include "sdk/main/libc_guess_0013A4C0.h"
+#include "overlays/lib/save_data.h"
+#include "overlays/lib/draw_widget.h"
+#include "overlays/1067-00/text_00212560.h"
+#include "overlays/1067-00/text_002D5260.h"
+#include "overlays/1067-00/text_002D3BD0.h"
+#include "overlays/lib/label_widgets.h"
+#include "overlays/1067-00/text_0020E4B0.h"
+#include "overlays/lib/resource_widget_inlines.h"
+#include "overlays/lib/list_indicator_inlines.h"
+
+class FieldClass1542D0;
+extern "C" void func_00266820(FieldClass1542D0* window, u16 direction);
+extern "C" u16 func_00266B90(FieldClass1542D0* window, u16 category);
+extern "C" u8 func_0023B3B0(FieldState23B3A0* selector, u16 direction);
 
 extern "C" void func_00264580(FieldCountedList* list);
 
 extern "C" void func_00264460(FieldCountedList* list, void* value);
 
 extern "C" FieldListNode* func_00264600(FieldCountedList* list, void* value, FieldListNode* after);
+extern "C" s32 func_00264650(FieldCountedList* list, void** value);
 
 extern "C" s32 func_002644F0(FieldCountedList* list, FieldListNode* node);
 
-/** Active window receiver directory reached through the Field runtime. */
-struct FieldWindowCallbacks
+/** Menu manager prefix holding the active window directory. */
+struct FieldMenuManager
 {
     u8 unk00[0x14];
     FieldClass153E30* unk14;
+    u8 unk18[2];
+    u16 unk1a;
+    u8 unk1c[0xE];
+    s16 unk2a;
+    u8 unk2c[0x36];
+    u8 unk62;
+    u8 unk63[0x25];
+    u8 unk88;
 };
 
-/** Field runtime prefix containing the active window directory. */
+/** Field session state with the queued character refresh flag. */
+struct FieldWindowSession
+{
+    u8 unk00[0x6E];
+    u8 refresh_characters;
+};
+
+/** Field runtime prefix containing the menu manager. */
 struct FieldWindowRuntime
 {
-    u8 unk00[0x10];
-    FieldWindowCallbacks* unk10;
+    u8 unk00[0xC];
+    FieldWindowSession* session;
+    FieldMenuManager* unk10;
+    u8 unk14[0xC];
+    FieldBufferSlots* buffers;
 };
 
 extern "C" FieldWindowRuntime* D_001B643C;
 
+/** Header of a loaded menu resource. */
+struct FieldAlignedResource
+{
+    u8 unk00[0x40];
+    s32 size;
+};
+
+/** Inclusive range of item codes. */
+struct FieldCodeRange
+{
+    s16 first;
+    s16 last;
+};
+
+extern "C" FieldCodeRange D_303C80[5];
+extern "C" s32 func_0026E2E0(s32 code);
+
+/**
+ * @brief Round a resource buffer up to its 128-byte aligned header.
+ * @param buffer Completed resource buffer.
+ * @return The aligned header.
+ */
+static inline FieldAlignedResource* aligned_resource(void* buffer)
+{
+    return reinterpret_cast<FieldAlignedResource*>((reinterpret_cast<u32>(buffer) + 127) & ~127);
+}
+
+extern "C" s32 field_play_menu_sound(FieldMenuManager* manager, s16 sound);
+
+
 /** Partial receiver and guarded nested state for the constant reset. */
-typedef struct FieldInnerC000
+
+/**
+ * @brief Get the duration in seconds.
+ * @return Hours, minutes and seconds combined.
+ */
+s32 FieldDuration::get_seconds() const
 {
-    u8 pad00[0x3C];
-    u8 active;
-    u8 pad3d[0x33];
-    float value;
-} FieldInnerC000;
+    s32 total = 0;
 
-typedef struct FieldOuterC000
+    total += hours * 3600;
+    total += minutes * 60;
+    total += seconds;
+    return total;
+}
+
+void FieldDuration::set_unk00(u32 value)
 {
-    u8 pad00[0xD4];
-    FieldInnerC000* inner;
-} FieldOuterC000;
-
-
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002636B0", func_002636B0);
-
-void func_002636F0(u32* word, u32 value)
-{
-    *word = value;
+    unk00 = value;
 }
 
 /**
@@ -65,43 +132,111 @@ void func_002636F0(u32* word, u32 value)
  */
 void FieldDuration::set_seconds(u32 value)
 {
+    split_seconds(value);
+}
+
+u32 FieldDuration::get_play_seconds()
+{
+    return resident_input_get_seconds(g_input_system);
+}
+
+s16 FieldDuration::second_digit(s32 position)
+{
+    if (seconds <= 0)
+    {
+        return 0;
+    }
+
+    switch (position)
+    {
+    case 0:
+        return seconds;
+    case 1:
+        return seconds % 10;
+    case 2:
+        return seconds / 10;
+    case 3:
+        break;
+    }
+
+    return -1;
+}
+
+s16 FieldDuration::minute_digit(s32 position)
+{
+    if (minutes <= 0)
+    {
+        return 0;
+    }
+
+    switch (position)
+    {
+    case 0:
+        return minutes;
+    case 1:
+        return minutes % 10;
+    case 2:
+        return minutes / 10;
+    case 3:
+        break;
+    }
+
+    return -1;
+}
+
+s16 FieldDuration::hour_digit(s32 position)
+{
+    s16 value = hours;
+
+    if (value <= 0)
+    {
+        return 0;
+    }
+
+    switch (position)
+    {
+    case 0:
+        return value;
+    case 1:
+        return value % 10;
+    case 2:
+        value %= 100;
+        return value / 10;
+    case 3:
+        return value / 100;
+    }
+
+    return -1;
+}
+
+void FieldDuration::reset_seconds(u32 value)
+{
+    unk00 = hours = minutes = seconds = 0;
+    split_seconds(value);
+}
+
+void FieldDuration::load_play_time()
+{
+    u32 value = resident_input_get_seconds(g_input_system);
+
     if (value == 0)
     {
         unk00 = hours = minutes = seconds = 0;
     }
     else
     {
-        seconds = value % 60;
-        minutes = (value / 60) % 60;
-
-        if (value >= 3600000)
-        {
-            hours = 999;
-            minutes = 59;
-            seconds = 59;
-        }
-        else
-        {
-            hours = value / 3600;
-        }
+        split_seconds(value);
     }
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002636B0", func_002637C0);
+FieldDuration::~FieldDuration()
+{
+}
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002636B0", func_002637E0);
-
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002636B0", func_00263890);
-
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002636B0", func_00263940);
-
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002636B0", func_00263A30);
-
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002636B0", func_00263AF0);
-
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002636B0", func_00263BF0);
-
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002636B0", func_00263C40);
+FieldDuration::FieldDuration()
+{
+    unk00 = hours = minutes = seconds = 0;
+}
 
 void func_00263C70(FieldObject153E20* object, void* value)
 {
@@ -184,15 +319,62 @@ s32 func_00263D70(void* object)
     return 0;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002636B0", func_00263D80);
+void FieldClass153E30::func_slot5c()
+{
+    if (unk2c != 0)
+    {
+        static_cast<FieldObject23CEA0*>(unk2c)->destroy();
+    }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002636B0", func_00263E20);
+    if (unk30 != 0)
+    {
+        unk30->func_001DD7B0();
+    }
+
+    void* child = 0;
+
+    while (func_00264650(&unk14, &child))
+    {
+        static_cast<FieldClass15AE70*>(child)->func_slot0c();
+    }
+}
+
+void FieldClass153E30::func_00263E20(u32 flag)
+{
+    for (FieldListNode* node = unk14.head->next; node != 0; node = node->next)
+    {
+        static_cast<FieldClass15AE70*>(node->value)->func_slot18(flag, 0x7F);
+    }
+}
 
 void func_00263E80(void* object)
 {
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002636B0", func_00263E90);
+void FieldClass153E30::func_00263E90()
+{
+    if (unk29 == 1)
+    {
+        FieldObject23CEA0* grid = static_cast<FieldObject23CEA0*>(unk2c);
+
+        if (grid->is_moving() == false)
+        {
+            grid->position.x = -128.0f;
+            grid->position.y = -128.0f;
+            grid->arrived = 1;
+            grid->geometry_dirty = 1;
+            unk29 = 0;
+        }
+    }
+
+    if (windows_ready() != false)
+    {
+        for (FieldListNode* node = unk14.head->next; node != 0; node = node->next)
+        {
+            static_cast<FieldClass15AE70*>(node->value)->func_slot5c();
+        }
+    }
+}
 
 /** @brief Perform the default window hook at slot 0x5C. */
 void FieldClass15AE70::func_slot5c()
@@ -228,13 +410,81 @@ s32 FieldClass153E30::add_child(void* value)
     return 1;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002636B0", func_00264010);
+extern "C" s32 func_00264010(FieldClass153E30* receiver)
+{
+    void* child = 0;
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002636B0", func_00264080);
+    while (func_00264650(&receiver->unk14, &child))
+    {
+        static_cast<FieldClass15AE70*>(child)->func_slot0c();
+    }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002636B0", func_00264110);
+    return 1;
+}
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002636B0", func_001DD7B0__16FieldClass153E30Fv);
+s32 FieldClass153E30::func_00264080()
+{
+    FieldClass15AE70* child = 0;
+
+    while (func_00264650(&unk14, reinterpret_cast<void**>(&child)))
+    {
+        if (child != 0)
+        {
+            delete child;
+            child = 0;
+        }
+    }
+
+    return 1;
+}
+
+extern "C" FieldClass153270* func_0023C4F0(FieldClass153270* object);
+
+/**
+ * @brief Create the shared cursor grid and the cursor parker, and queue the parker for updates.
+ * @return One on success, or zero when an allocation or the parker's cursor fails.
+ */
+u8 FieldClass153E30::func_00264110()
+{
+    unk2c = new (0) FieldObject23CEA0;
+
+    if (unk2c == 0)
+    {
+        return 0;
+    }
+
+    func_0023CEB0(static_cast<FieldObject23CEB0*>(unk2c), -128.0f, -128.0f);
+    FieldObject23CEA0* grid = static_cast<FieldObject23CEA0*>(unk2c);
+    grid->alpha = 64.0f;
+    grid->geometry_dirty = 1;
+    FieldClass153270* created = static_cast<FieldClass153270*>(operator new(0x1C, 0));
+
+    if (created)
+    {
+        created = func_0023C4F0(created);
+    }
+
+    unk30 = created;
+
+    if (unk30 == 0)
+    {
+        return 0;
+    }
+
+    if (!(u8)unk30->func_0023C360())
+    {
+        return 0;
+    }
+
+    g_update_list->append_node(unk30, -1);
+    return 1;
+}
+
+/** @brief Release the callback receiver through its slot 0x5C handler. */
+void FieldClass153E30::func_001DD7B0()
+{
+    func_slot5c();
+}
 
 FieldClass153E30::~FieldClass153E30()
 {
@@ -300,7 +550,38 @@ extern "C" void func_00264460(FieldCountedList* list, void* value)
     }
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002636B0", func_002644F0);
+/**
+ * @brief Unlink and free a node.
+ * @param list List holding the node.
+ * @param node Node to remove.
+ * @return One when the node was found, otherwise zero.
+ */
+extern "C" s32 func_002644F0(FieldCountedList* list, FieldListNode* node)
+{
+    FieldListNode* previous = list->head;
+    FieldListNode* current = previous->next;
+
+    if (current == 0 || node == 0)
+    {
+        return 0;
+    }
+
+    while (current != node)
+    {
+        if (current->next == 0)
+        {
+            return 0;
+        }
+
+        previous = current;
+        current = current->next;
+    }
+
+    previous->next = current->next;
+    delete current;
+    list->count--;
+    return 1;
+}
 
 /**
  * @brief Delete every node after the head node and reset the count.
@@ -326,7 +607,34 @@ extern "C" void func_00264580(FieldCountedList* list)
     list->count = 0;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002636B0", func_00264600);
+/**
+ * @brief Find the node holding a value.
+ * @param list List to search.
+ * @param value Value to find.
+ * @param after Node to search after, or null to search from the start.
+ * @return The matching node, or null.
+ */
+extern "C" FieldListNode* func_00264600(FieldCountedList* list, void* value, FieldListNode* after)
+{
+    FieldListNode* node = list->head->next;
+
+    if (after != 0)
+    {
+        node = after->next;
+    }
+
+    while (node != 0)
+    {
+        if (value == node->value)
+        {
+            return node;
+        }
+
+        node = node->next;
+    }
+
+    return 0;
+}
 
 /**
  * @brief Remove the first value from the list.
@@ -660,7 +968,12 @@ void FieldClass15AE70::func_slotf0()
 {
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002636B0", func_00264AC0);
+extern "C" void func_0026ECC0(FieldCountedList* list, void* value);
+extern "C" void func_0026EB60(FieldCountedList* list, void* value);
+extern "C" void func_0026E970(FieldCountedList* list, void* value);
+extern "C" void func_0026E850(FieldCountedList* list, void* value);
+extern "C" void func_0026EC30(FieldCountedList* list, void* value);
+extern "C" void func_0026EA90(FieldCountedList* list, void* value);
 
 /** Partial FieldClass15AE70 window with vtable D_153ED0 in main data. */
 class FieldClass153ED0 : public FieldClass15AE70
@@ -680,6 +993,13 @@ public:
      * @return Two.
      */
     virtual u8 func_slotb4();
+
+    /**
+     * @brief Create the panel and its text.
+     * @param slot Resource slot for the text.
+     * @return One after creating the displays, or zero when the panel allocation fails.
+     */
+    virtual s32 func_slotf4(u32 slot);
 };
 
 /**
@@ -718,219 +1038,1939 @@ u8 FieldClass153ED0::func_slotb0()
     return 1;
 }
 
+/**
+ * @brief Create the panel and its text.
+ * @param slot Resource slot for the text.
+ * @return One after creating the displays, or zero when the panel allocation fails.
+ */
+s32 FieldClass153ED0::func_slotf4(u32 slot)
+{
+    FieldClass15AE70::func_slot10(slot, 80.0f, 200.0f, 6);
+    LibPanel* panel = new (0) LibPanel;
+
+    if (!panel)
+    {
+        return 0;
+    }
+
+    lib_panel_init_rectangle(panel, 0, 0.0f, 0.0f, 500.0f, 112.0f, 88.0f);
+    panel->unk8a = 1;
+    panel->needs_redraw = 1;
+    lib_container_attach_widget(FieldClass15AE70::unk10, panel);
+    func_0026ECC0(&unk14, panel);
+    LibTextWidget* text = new (0) LibTextWidget;
+    text->init_resource_rectangle(16.0f, 12.0f, 500.0f, 100.0f, slot, 0xBE7, 0);
+    func_0026EB60(&unk2c, text);
+    lib_container_attach_widget(FieldClass15AE70::unk10, text);
+    return 1;
+}
+
 FieldClass153ED0::~FieldClass153ED0()
 {
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002636B0", func_00264CB0);
+/** @brief Queue the window for release through its callback-transform base. */
+void FieldClass153FD0::destroy()
+{
+    resident_enqueue_object(g_resident_release_queues, static_cast<LibCallbackTransform*>(this));
+}
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002636B0", func_00264CE0);
+/** @brief Play the menu sound and notify the attached window when the text ends. */
+void FieldClass153FD0::func_00461970()
+{
+    if (window != 0)
+    {
+        field_play_menu_sound(D_001B643C->unk10, 1);
+        window->func_slotb4();
+    }
+}
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002636B0", func_00264D30);
+inline LibMessageWindow::~LibMessageWindow()
+{
+}
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002636B0", func_00264E10);
+inline ItemCreationClass1746A0::~ItemCreationClass1746A0()
+{
+}
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002636B0", func_00264ED0);
+// TODO: The game calls the member destructors here instead of inlining them, which only an inline depth of one
+// reproduces.
+#pragma push
+#pragma inline_depth(1)
+/** @brief Destroy the window. */
+FieldClass153FD0::~FieldClass153FD0()
+{
+}
+#pragma pop
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002636B0", func_002650F0);
+// TODO: The game calls LibContainer's constructor here instead of inlining it, which only an inline depth of one
+// reproduces; I don't know what the original did here.
+#pragma push
+#pragma inline_depth(1)
+/**
+ * @brief Create the window attached to another window.
+ * @param attached Window notified when the text ends.
+ */
+FieldClass153FD0::FieldClass153FD0(FieldClass15AE70* attached) : window(0)
+{
+    window = attached;
+}
+#pragma pop
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002636B0", func_00265130);
+/** Field category window with vtable D_1542D0 in main data: a selector over categories that fills a list window. Partial. */
+class FieldClass1542D0 : public FieldClass15AE70
+{
+public:
+    /** @brief Destroy the window. */
+    virtual ~FieldClass1542D0();
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002636B0", func_00265360);
+    /** @brief Step the category selector back. */
+    virtual void func_slot68();
+
+    /** @brief Step the category selector forward. */
+    virtual void func_slot6c();
+
+    virtual u8 func_slotb0();
+
+    /**
+     * @brief Close the window and hand focus back to its parent.
+     * @return Always 2.
+     */
+    virtual u8 func_slotb4();
+
+    /**
+     * @brief Create the category panel, its rows, the selector and the marker.
+     * @param slot Resource slot for the text.
+     * @return One when the resident entry is present, or zero otherwise.
+     */
+    virtual s32 func_slotf4(u32 slot);
+
+    FieldState23B3A0* selector;
+    FieldObject23B950* marker;
+    u16 count;
+    u8 unkb2[2];
+    void* entry;
+    FieldClass154AD0* controller;
+};
+
+/**
+ * @brief Highlight the selected category's text and move the marker to it.
+ * @param window Category window.
+ * @param selected Selected category index.
+ */
+static inline void highlight_category(FieldClass1542D0* window, u16 selected)
+{
+    if (window->selector != 0)
+    {
+        for (s32 i = 0; i < window->count; i++)
+        {
+            LibTextWidget* text = static_cast<LibTextWidget*>(static_cast<FieldListNode*>(func_0026EBF0(&window->unk2c, i))->value);
+
+            if (i == selected)
+            {
+                text->set_tint(0x288080);
+                func_0023B7E0(window->marker, reinterpret_cast<FieldTarget23B850*>(text));
+            }
+            else
+            {
+                text->set_tint(0x808080);
+            }
+        }
+    }
+}
+
+/**
+ * @brief Collect the selected category's item codes and store their count in the list window.
+ * @param window Category window.
+ */
+static inline void fill_list(FieldClass1542D0* window)
+{
+    u16 category = func_0023B3A0(window->selector);
+    memset_guess(window->controller->unk58, 0, sizeof(window->controller->unk58));
+    u16 count = func_00266B90(window, category);
+    FieldClass1541B0* list = static_cast<FieldClass1541B0*>(window->func_slot4c());
+
+    if (list != 0)
+    {
+        list->unk88 = count;
+    }
+}
+
+/** Four packed panel colors copied as one aligned block. */
+union FieldPanelColors
+{
+    unsigned __int128 packed;
+    LibWidgetColors4C5590 colors;
+} __attribute__((aligned(16)));
+
+extern "C" const FieldPanelColors D_303CA0;
+extern "C" void func_44B210(LibCallbackTransform* object);
+extern "C" s32 func_461FA0(LibMessageWindow* window, u32 source, s32 key, u32 mode, float x, float y, float width,
+                           float height, bool flag);
+
+/** Field item detail window with vtable D_1540B0 in main data: name, description and a message window. Partial. */
+class FieldClass1540B0 : public FieldClass15AE70
+{
+public:
+    /** @brief Destroy the window. */
+    virtual ~FieldClass1540B0();
+
+    /** @brief Check whether this window is the controller's current one; nothing else is done. */
+    virtual void func_slot5c();
+
+    /**
+     * @brief Close the details and give the input back to the list window.
+     * @return Always 2.
+     */
+    virtual u8 func_slotb4();
+
+    /**
+     * @brief Create the detail panels and the name and description text.
+     * @param slot Resource slot for the text.
+     * @return One after creating the displays, or zero when the resident entry is missing.
+     */
+    virtual s32 func_slotf4(u32 slot);
+
+    void func_00264ED0();
+
+    /**
+     * @brief Show the selected item's name, description and message, or close them and refresh the list.
+     * @param visible Nonzero to show the details.
+     */
+    void show_details(u32 visible);
+
+    FieldClass154AD0* controller;
+    LibTextWidget* name;
+    LibTextWidget* description;
+    FieldClass153FD0* message;
+    u16 index;
+    u8 unkba[2];
+    float x;
+    float y;
+    u16 code;
+    u8 unkc6[2];
+    void* unkc8;
+};
+
+INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002636B0", func_00264ED0__16FieldClass1540B0Fv);
+
+
+/** @brief Check whether this window is the controller's current one; nothing else is done. */
+void FieldClass1540B0::func_slot5c()
+{
+    if (D_001B643C->unk10->unk14->func_00261150() != this)
+    {
+        return;
+    }
+}
+
+INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002636B0", show_details__16FieldClass1540B0FUi);
+
+/**
+ * @brief Close the details and give the input back to the list window.
+ * @return Always 2.
+ */
+u8 FieldClass1540B0::func_slotb4()
+{
+    show_details(0);
+    FieldClass1541B0* list = static_cast<FieldClass1541B0*>(func_slot44());
+    list->func_slot10c(1, 1);
+    fill_list(static_cast<FieldClass1542D0*>(list->func_slot44()));
+    list->func_slot108(list->FieldClass15AE60::unk8c);
+    list->func_slot110(1);
+    list->func_slot10c(1, 1);
+    D_001B643C->unk10->unk14->func_00263C70(list);
+    return 2;
+}
 
 void func_00265490(FieldObject15AD40* object, u8 value)
 {
     object->unk12C = value;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002636B0", func_002654A0);
-
-/** Partial FieldClass15AE70 window with vtable D_1540B0 in main data. */
-class FieldClass1540B0 : public FieldClass15AE70
+/**
+ * @brief Create the detail panels and the name and description text.
+ * @param slot Resource slot for the text.
+ * @return One after creating the displays, or zero when the resident entry is missing.
+ */
+s32 FieldClass1540B0::func_slotf4(u32 slot)
 {
-public:
-    /** @brief Destroy the window. */
-    virtual ~FieldClass1540B0();
-};
+    unkc8 = reinterpret_cast<void*>(resident_find_entry(resident_get_entry_table(resident_get_system()), 4));
+
+    if (unkc8 == 0)
+    {
+        return 0;
+    }
+
+    x = 28.0f;
+    y = 82.0f;
+    FieldClass15AE70::func_slot10(slot, x, y, 6);
+    LibPanel* panel = new (0) LibPanel;
+    lib_panel_init_rectangle(panel, 0, 0.0f, 0.0f, 584.0f, 374.0f, 128.0f);
+    lib_container_attach_widget(FieldClass15AE70::unk10, panel);
+    FieldPanelColors colors = D_303CA0;
+    panel = new (0) LibPanel;
+    lib_panel_init_rectangle(panel, 0, 0.0f, 0.0f, 584.0f, 64.0f, 128.0f);
+    lib_panel_set_colors(panel, &colors.colors);
+    lib_container_attach_widget(FieldClass15AE70::unk10, panel);
+    name = new (0) LibTextWidget;
+    lib_text_init_resource_rectangle(name, slot, 0xBE4, 1, 17.0f, 0.0f, 556.0f, 64.0f);
+    name->set_scale(1.4f, 1.4f);
+    name->set_horizontal_align(0);
+    name->set_vertical_align(1);
+    name->set_glyph_spacing(-1.0f);
+    lib_container_attach_widget(FieldClass15AE70::unk10, name);
+    description = new (0) LibTextWidget;
+    lib_text_init_resource_rectangle(description, slot, 0xBE4, 1, 14.0f, 0.0f, 556.0f, 64.0f);
+    description->set_scale(1.4f, 1.4f);
+    description->set_horizontal_align(2);
+    description->set_vertical_align(1);
+    description->set_glyph_spacing(-1.0f);
+    lib_container_attach_widget(FieldClass15AE70::unk10, description);
+    show_details(0);
+    return 1;
+}
 
 FieldClass1540B0::~FieldClass1540B0()
 {
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002636B0", func_00265870);
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002636B0", func_002658E0);
-
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002636B0", func_00265A70);
-
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002636B0", func_00265C40);
-
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002636B0", func_00265D90);
-
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002636B0", func_00265FC0);
-
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002636B0", func_00266060);
-
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002636B0", func_00266190);
-
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002636B0", func_002666C0);
-
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002636B0", func_00266730);
-
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002636B0", func_00266820);
-
-extern "C" void func_002669A0(void* object)
+void FieldClass1541B0::set_scroll_position(float start)
 {
-    func_00266820(object, 1);
+    s32 row = 0;
+    float y = start + 16.0f;
+
+    do
+    {
+        LibWidget* row_widget = unk48[row];
+        row_widget->unk18.unk00 = name_x;
+        row_widget->unk18.unk04 = y;
+        row_widget->needs_redraw = 1;
+        row_widget = values[row];
+        row_widget->unk18.unk00 = 32.0f;
+        row_widget->unk18.unk04 = y;
+        row_widget->needs_redraw = 1;
+        y += 28.0f;
+        row++;
+    } while (row <= 14);
 }
 
-extern "C" void func_002669C0(void* object)
+void FieldClass1541B0::refresh_rows(s32 start)
 {
-    func_00266820(object, 0);
+    for (s32 i = 0; i <= 14; i++)
+    {
+        s32 index = i + start;
+
+        if (index >= 199)
+        {
+            break;
+        }
+
+        u16 code = controller->unk58[static_cast<u16>(index)];
+
+        if (code == 0)
+        {
+            break;
+        }
+
+        lib_text_set_resource(static_cast<LibTextWidget*>(unk48[i]), func_slot54(), code + 10000, 0);
+        lib_text_set_resource(values[i], func_slot54(), code + 20000, 0);
+        static_cast<LibTextWidget*>(unk48[i])->set_tint(0x808080);
+        values[i]->set_tint(0x808080);
+        s32 bit = func_0026E2E0(static_cast<u16>(code));
+
+        if (bit != -1)
+        {
+            s32 word = bit / 32 + 200;
+
+            if (word >= 200 && word < 220 && !(runtime_values->unk188[word] & (1 << (bit % 32))))
+            {
+                static_cast<LibTextWidget*>(unk48[i])->set_tint(0x508050);
+                values[i]->set_tint(0x508050);
+            }
+        }
+    }
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002636B0", func_002669E0);
+INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002636B0", func_slot108__16FieldClass1541B0FUc);
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002636B0", func_00266A60);
+u8 FieldClass1541B0::func_slotb4()
+{
+    func_slot10c(0, 0);
+    saved_start[FieldClass15AE60::unk8c] = FieldClass15AE60::unk22;
+    saved_selected[FieldClass15AE60::unk8c] = FieldClass15AE60::unk28;
+    FieldClass1542D0* parent = static_cast<FieldClass1542D0*>(func_slot44());
+    parent->func_slot20(1);
+    highlight_category(parent, func_0023B3A0(parent->selector));
+
+    D_001B643C->unk10->unk14->func_00263C70(parent);
+    return 2;
+}
+
+INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002636B0", func_slotb0__16FieldClass1541B0Fv);
+
+void FieldClass1541B0::func_slot5c()
+{
+    if (D_001B643C->unk10->unk14->func_00261150() != this)
+    {
+        return;
+    }
+
+    FieldClass15AD40::func_slot5c();
+    LibWidget* row = unk48[FieldClass15AE60::unk28];
+
+    if (row == 0)
+    {
+        return;
+    }
+
+    if (row_count > 0)
+    {
+        set_selection_marker(static_cast<LibDrawWidget*>(row), 0x808080);
+    }
+    else
+    {
+        set_selection_marker(0, 0x808080);
+    }
+}
+
+void FieldClass1541B0::func_slot10c(u32 value, u32 alternate)
+{
+    if (panel != 0)
+    {
+        panel->visible = value;
+    }
+
+    // TODO: guessed shape; only the explicit mask gives the row loop's single hoisted byte conversion.
+    for (s32 i = 0; i < row_count; i++)
+    {
+        unk48[i]->visible = value & 0xFF;
+        values[i]->visible = value & 0xFF;
+    }
+
+    if (row_count == 13 && controller->unk58[row_count] != 0)
+    {
+        unk48[row_count]->visible = value;
+        values[row_count]->visible = value;
+    }
+
+    if (value != 0)
+    {
+        if (selection_marker != 0)
+        {
+            selection_marker->unk3d = 1;
+        }
+    }
+    else if (selection_marker != 0)
+    {
+        selection_marker->unk3d = 0;
+    }
+
+    if (FieldClass15AE60::unk04 != 0)
+    {
+        FieldClass15AE60::unk04->visible = value;
+
+        if (alternate != 0)
+        {
+            LibClass175030* cursor = static_cast<LibClass175030*>(FieldClass15AE60::unk04);
+            cursor->LibMovementState::alpha = 128.0f;
+            cursor->needs_redraw = 1;
+        }
+        else
+        {
+            LibClass175030* cursor = static_cast<LibClass175030*>(FieldClass15AE60::unk04);
+            cursor->LibMovementState::alpha = 64.0f;
+            cursor->needs_redraw = 1;
+        }
+    }
+
+    if (FieldClass15AE60::unk00 != 0)
+    {
+        FieldClass15AE60::unk00->visible = value;
+    }
+}
+
+INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002636B0", func_slot104__16FieldClass1541B0FUi);
+
+/** @brief Destroy the list window. */
+FieldClass1541B0::~FieldClass1541B0()
+{
+}
+
+/**
+ * @brief Create the list window for a menu controller.
+ * @param owner Controller that owns the window.
+ */
+FieldClass1541B0::FieldClass1541B0(FieldClass154AD0* owner)
+{
+    FieldStateCE420::unk3c = 1;
+    controller = 0;
+    controller = owner;
+    name_x = 0.0f;
+    panel = 0;
+
+    for (s32 i = 0; i < 14; i++)
+    {
+        values[i] = 0;
+    }
+
+    // TODO: The game builds and destroys an unused FieldClass15AD40 temporary here; I don't know why.
+    FieldClass15AD40();
+    runtime_values = 0;
+    row_count = 0;
+    category = 0;
+
+    for (s32 i = 0; i < 5; i++)
+    {
+        saved_start[i] = 0;
+        saved_selected[i] = 0;
+    }
+}
+
+/**
+ * @brief Step the category selector and refill the list window for the new category.
+ * @param window Category window.
+ * @param direction Direction passed to the selector.
+ */
+extern "C" void func_00266820(FieldClass1542D0* window, u16 direction)
+{
+    if (window->selector == 0)
+    {
+        return;
+    }
+
+    if (func_0023B3B0(window->selector, direction) == 1)
+    {
+        return;
+    }
+
+    u16 selected = func_0023B3A0(window->selector);
+    highlight_category(window, selected);
+    FieldClass1541B0* list = static_cast<FieldClass1541B0*>(window->func_slot4c());
+
+    if (list == 0)
+    {
+        return;
+    }
+
+    fill_list(window);
+    list->func_slot108(selected);
+}
+
+void FieldClass1542D0::func_slot6c()
+{
+    func_00266820(this, 1);
+}
+
+void FieldClass1542D0::func_slot68()
+{
+    func_00266820(this, 0);
+}
+
+u8 FieldClass1542D0::func_slotb4()
+{
+    func_slot20(0);
+    FieldClass15AE70* parent = static_cast<FieldClass15AE70*>(func_slot44());
+
+    if (parent != 0)
+    {
+        parent->func_slot64();
+        D_001B643C->unk10->unk14->func_00263C70(parent);
+    }
+
+    return 2;
+}
+
+u8 FieldClass1542D0::func_slotb0()
+{
+    if (controller == 0)
+    {
+        return 0;
+    }
+
+    func_slot20(0);
+    u16 selected = func_0023B3A0(selector);
+    FieldClass1541B0* list = static_cast<FieldClass1541B0*>(func_slot4c());
+    fill_list(this);
+    list->func_slot108(selected);
+    list->func_slot10c(1, 1);
+    list->func_slot110(1);
+    D_001B643C->unk10->unk14->func_00263C70(list);
+    return 1;
+}
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002636B0", func_00266B90);
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002636B0", func_00266EB0);
+INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002636B0", func_slotf4__16FieldClass1542D0FUi);
 
 ItemCreationClass175110::~ItemCreationClass175110()
 {
 }
 
-/** Partial FieldClass15AE70 window with vtable D_1542D0 in main data. */
-class FieldClass1542D0 : public FieldClass15AE70
-{
-public:
-    /** @brief Destroy the window. */
-    virtual ~FieldClass1542D0();
-};
-
 FieldClass1542D0::~FieldClass1542D0()
 {
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002636B0", func_00267390);
+/** Field choice window with vtable D_1543D0 in main data: a grid of text choices with a cursor and marker. Partial. */
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002636B0", func_00267410);
-
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002636B0", func_00267500);
-
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002636B0", func_002675F0);
-
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002636B0", func_00267690);
-
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002636B0", func_00267720);
-
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002636B0", func_002678F0);
-
-/** Partial FieldClass15AE70 window with vtable D_1543D0 in main data. */
 class FieldClass1543D0 : public FieldClass15AE70
 {
 public:
     /** @brief Destroy the window. */
     virtual ~FieldClass1543D0();
+
+    /** @brief While this is the current window, park the cursor once it has arrived. */
+    virtual void func_slot5c();
+
+    /** @brief Move the grid selection in direction zero and highlight the selected choice. */
+    virtual void func_slot68();
+
+    /** @brief Move the grid selection in direction one and highlight the selected choice. */
+    virtual void func_slot6c();
+
+    /**
+     * @brief Switch to state 8 with a flag for the selected choice.
+     * @return Always 1.
+     */
+    virtual u8 func_slotb0();
+
+    /**
+     * @brief Close the window and hand focus back to its parent.
+     * @return Always 2.
+     */
+    virtual u8 func_slotb4();
+
+    /**
+     * @brief Create the option panel, its three labels, the grid, the cursor and the marker.
+     * @param slot Resource slot for the text.
+     * @return One after creating the displays, or zero when an allocation fails.
+     */
+    virtual s32 func_slotf4(u32 slot);
+
+    /**
+     * @brief Create the three resource displays down the window's left edge.
+     * @return One after creating them, or zero when an allocation fails.
+     */
+    s32 create_resource_displays();
+
+    FieldObject23CEA0* grid;
+    LibSelectionCursor* cursor;
+    FieldObject23BE00* marker;
 };
+
+void FieldClass1543D0::func_slot5c()
+{
+    if (D_001B643C->unk10->unk14->func_00261150() != this)
+    {
+        return;
+    }
+
+    if (cursor->is_moving() == false)
+    {
+        cursor->unkad = 0;
+        LibSelectionCursor* current = cursor;
+        current->position.x = -128.0f;
+        current->position.y = -128.0f;
+        current->arrived = 1;
+        current->geometry_dirty = 1;
+    }
+}
+
+void FieldClass1543D0::func_slot6c()
+{
+    if (static_cast<s16>(grid->process_direction(1)) == 1)
+    {
+        return;
+    }
+
+    s32 index = 0;
+    s32 selected = grid->unk114;
+    FieldListNode* node = unk2c.head->next;
+
+    for (; node != 0; node = node->next, index++)
+    {
+        LibTextWidget* text = static_cast<LibTextWidget*>(node->value);
+
+        if (index == selected)
+        {
+            func_0023B9B0(marker, index, lib_text_measure_bounds(text)->width);
+            text->set_tint(0x288080);
+        }
+        else
+        {
+            text->set_tint(0x808080);
+        }
+    }
+}
+
+void FieldClass1543D0::func_slot68()
+{
+    if (static_cast<s16>(grid->process_direction(0)) == 1)
+    {
+        return;
+    }
+
+    s32 index = 0;
+    s32 selected = grid->unk114;
+    FieldListNode* node = unk2c.head->next;
+
+    for (; node != 0; node = node->next, index++)
+    {
+        LibTextWidget* text = static_cast<LibTextWidget*>(node->value);
+
+        if (index == selected)
+        {
+            func_0023B9B0(marker, index, lib_text_measure_bounds(text)->width);
+            text->set_tint(0x288080);
+        }
+        else
+        {
+            text->set_tint(0x808080);
+        }
+    }
+}
+
+u8 FieldClass1543D0::func_slotb4()
+{
+    FieldClass15AE70::func_slot18(0, 0x7F);
+    static_cast<FieldClass15AE70*>(func_slot44())->func_slot64();
+    FieldClass153E30* windows = D_001B643C->unk10->unk14;
+    windows->func_00263C70(func_slot44());
+    field_queue_window_removal(reinterpret_cast<FieldWindowRemovalContext*>(D_001B643C->unk10), this);
+    return 2;
+}
+
+u8 FieldClass1543D0::func_slotb0()
+{
+    s16 flags = 0;
+
+    switch (grid->unk114)
+    {
+    case 0:
+        flags = 1;
+        break;
+    case 1:
+        flags = 2;
+        break;
+    case 2:
+        flags = 4;
+        break;
+    }
+
+    set_state(8, flags);
+    return 1;
+}
+
+/**
+ * @brief Create the three resource displays down the window's left edge.
+ * @return One after creating them, or zero when an allocation fails.
+ */
+s32 FieldClass1543D0::create_resource_displays()
+{
+    for (s32 i = 0; i < 3; i++)
+    {
+        ItemCreationOptionResourceDisplay* display = new (0) ItemCreationOptionResourceDisplay;
+
+        if (!display)
+        {
+            return 0;
+        }
+
+        display->unkcc = field_get_aligned_allocation(D_001B643C->buffers, 0);
+        display->unkd0 = 0;
+        float y = 16.0f + 32.0f * i;
+
+        switch (i)
+        {
+        case 0:
+            display->func_002D6440(16.0f, y, field_find_resource_record(D_001B643C->buffers, 0x1E));
+            break;
+        case 1:
+            display->func_002D6440(16.0f, y, field_find_resource_record(D_001B643C->buffers, 0x1C));
+            break;
+        case 2:
+            display->func_002D6440(16.0f, y, field_find_resource_record(D_001B643C->buffers, 0x1D));
+            break;
+        }
+
+        lib_container_attach_widget(FieldClass15AE70::unk10, display);
+    }
+
+    return 1;
+}
+
+/**
+ * @brief Create the option panel, its three labels, the grid, the cursor and the marker.
+ * @param slot Resource slot for the text.
+ * @return One after creating the displays, or zero when an allocation fails.
+ */
+s32 FieldClass1543D0::func_slotf4(u32 slot)
+{
+    FieldClass15AE70::func_slot10(slot, 168.0f, 282.0f, 7);
+    LibPanel* panel = new (0) LibPanel;
+    LibTextWidget* first = new (0) LibTextWidget;
+    LibTextWidget* second = new (0) LibTextWidget;
+    LibTextWidget* third = new (0) LibTextWidget;
+    grid = new (0) FieldObject23CEA0;
+    cursor = new (0) FieldObject23CEA0;
+    FieldObject23BE00* created = static_cast<FieldObject23BE00*>(operator new(0x6C, 0));
+
+    if (created)
+    {
+        created = func_0023BE00(created);
+    }
+
+    marker = created;
+
+    if (!panel || !grid || !first || !second || !third || !cursor)
+    {
+        return 0;
+    }
+
+    lib_panel_init_rectangle(panel, 1, 0.0f, 0.0f, 170.0f, 128.0f, 88.0f);
+    lib_container_attach_widget(FieldClass15AE70::unk10, panel);
+    func_0026ECC0(&unk14, panel);
+    first->init_resource_rectangle(58.0f, 19.0f, 0.0f, 0.0f, slot, 0xBD8, 0);
+    second->init_resource_rectangle(58.0f, 51.0f, 0.0f, 0.0f, slot, 0xBD9, 0);
+    third->init_resource_rectangle(58.0f, 83.0f, 0.0f, 0.0f, slot, 0xBDA, 0);
+    first->set_scale(0.9f, 0.9f);
+    second->set_scale(0.9f, 0.9f);
+    third->set_scale(0.9f, 0.9f);
+    lib_container_attach_widget(FieldClass15AE70::unk10, first);
+    lib_container_attach_widget(FieldClass15AE70::unk10, second);
+    lib_container_attach_widget(FieldClass15AE70::unk10, third);
+    func_0026EB60(&unk2c, first);
+    func_0026EB60(&unk2c, second);
+    func_0026EB60(&unk2c, third);
+    func_0023CE80(reinterpret_cast<FieldObject23CE80*>(grid), 1, 3);
+    func_0023CE60(reinterpret_cast<FieldObject23CE80*>(grid), 0.0f, 32.0f);
+    grid->unkF2 = 0;
+    func_0023CF50(reinterpret_cast<FieldObject23CEB0*>(grid), 0, 184.0f, 301.0f);
+    func_0026E970(&unk74, grid);
+    func_0023CEB0(reinterpret_cast<FieldObject23CEB0*>(cursor), -128.0f, -128.0f);
+    func_0026E970(&unk74, cursor);
+    cursor->unkad = 0;
+    func_0023BB20(marker, reinterpret_cast<FieldObject23CEB0*>(grid), 0x288080, 58.0f, 19.0f, 48.0f, 1.0f);
+    lib_container_attach_widget(FieldClass15AE70::unk10, marker);
+    func_0026E850(&unk8c, marker);
+    create_resource_displays();
+    s32 index = 0;
+    s32 selected = grid->unk114;
+    FieldListNode* node = unk2c.head->next;
+
+    for (; node != 0; node = node->next, index++)
+    {
+        LibTextWidget* text = static_cast<LibTextWidget*>(node->value);
+
+        if (index == selected)
+        {
+            func_0023B9B0(marker, index, lib_text_measure_bounds(text)->width);
+            text->set_tint(0x288080);
+        }
+        else
+        {
+            text->set_tint(0x808080);
+        }
+    }
+
+    return 1;
+}
+
 
 FieldClass1543D0::~FieldClass1543D0()
 {
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002636B0", func_00267E30);
-
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002636B0", func_00267EE0);
-
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002636B0", func_00267FA0);
-
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002636B0", func_00267FF0);
-
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002636B0", func_00268040);
-
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002636B0", func_002680E0);
-
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002636B0", func_00268170);
-
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002636B0", func_00268370);
-
-/** Partial FieldClass15AE70 window with vtable D_1544D0 in main data. */
+/** Field choice window with vtable D_1544D0 in main data: a grid of text choices with a marker. Partial. */
 class FieldClass1544D0 : public FieldClass15AE70
 {
 public:
     /** @brief Destroy the window. */
     virtual ~FieldClass1544D0();
+
+    /** @brief While this is the current window, settle the cursor and follow the grid selection. */
+    virtual void func_slot5c();
+
+    /** @brief Move the grid selection in direction zero while the menu accepts input. */
+    virtual void func_slot68();
+
+    /** @brief Move the grid selection in direction one while the menu accepts input. */
+    virtual void func_slot6c();
+
+    /**
+     * @brief Confirm the selected choice unless the system is marked as tampered.
+     * @return One.
+     */
+    virtual u8 func_slotb0();
+
+    /**
+     * @brief Hide this window, restore its parent and queue this window for removal.
+     * @return Two.
+     */
+    virtual u8 func_slotb4();
+
+    /**
+     * @brief Tint every choice and remember the selected choice's width.
+     * @param selected Selected choice index.
+     */
+    void update_choices(s32 selected);
+
+    /**
+     * @brief Create the four resource displays of the choice window.
+     * @return One after creating them, or zero when an allocation fails.
+     */
+    s32 create_resource_displays();
+
+    /**
+     * @brief Create the choice panel, its two labels, the marker, the grid and the cursor.
+     * @param slot Resource slot for the text.
+     * @return One after creating the displays, or zero when an allocation fails.
+     */
+    virtual s32 func_slotf4(u32 slot);
+
+    FieldObject23CEA0* grid;
+    LibSelectionCursor* cursor;
+    s16 selected;
+    u8 unkb2[0xA];
+    float selected_width;
+    FieldObject23BE00* marker;
 };
+
+/**
+ * @brief Tint every choice and remember the selected choice's width.
+ * @param selected Selected choice index.
+ */
+void FieldClass1544D0::update_choices(s32 selected)
+{
+    s32 index = 0;
+
+    for (FieldListNode* node = unk2c.head->next; node != 0; node = node->next, index++)
+    {
+        LibTextWidget* text = static_cast<LibTextWidget*>(node->value);
+
+        if (!D_001B643C->unk10->unk88)
+        {
+            if (index == 0)
+            {
+                text->set_tint(0x505050);
+            }
+            else
+            {
+                text->set_tint(0x288080);
+            }
+        }
+        else if (index == selected)
+        {
+            text->set_tint(0x288080);
+            selected_width = text->extent.width;
+        }
+        else
+        {
+            text->set_tint(0x808080);
+        }
+    }
+}
+
+/** @brief While this is the current window, settle the cursor and follow the grid selection. */
+void FieldClass1544D0::func_slot5c()
+{
+    if (D_001B643C->unk10->unk14->func_00261150() != this)
+    {
+        return;
+    }
+
+    bool moving = cursor->is_moving();
+
+    if (!moving)
+    {
+        cursor->unkad = 0;
+        LibSelectionCursor* current = cursor;
+        current->position.x = -128.0f;
+        current->position.y = -128.0f;
+        current->arrived = 1;
+        current->geometry_dirty = 1;
+    }
+
+    s32 index = grid->unk114;
+    update_choices(index);
+    func_0023B9B0(marker, index, selected_width);
+}
+
+/** @brief Move the grid selection in direction one while the menu accepts input. */
+void FieldClass1544D0::func_slot6c()
+{
+    if (!D_001B643C->unk10->unk88)
+    {
+        return;
+    }
+
+    if (static_cast<s16>(grid->process_direction(1)) == 1)
+    {
+        return;
+    }
+}
+
+/** @brief Move the grid selection in direction zero while the menu accepts input. */
+void FieldClass1544D0::func_slot68()
+{
+    if (!D_001B643C->unk10->unk88)
+    {
+        return;
+    }
+
+    if (static_cast<s16>(grid->process_direction(0)) == 1)
+    {
+        return;
+    }
+}
+
+/**
+ * @brief Hide this window, restore its parent and queue this window for removal.
+ * @return Two.
+ */
+u8 FieldClass1544D0::func_slotb4()
+{
+    FieldClass15AE70::func_slot18(0, 0x7F);
+    static_cast<FieldClass15AE70*>(func_slot44())->func_slot64();
+    FieldClass153E30* windows = D_001B643C->unk10->unk14;
+    windows->func_00263C70(func_slot44());
+    field_queue_window_removal(reinterpret_cast<FieldWindowRemovalContext*>(D_001B643C->unk10), this);
+    return 2;
+}
+
+/**
+ * @brief Confirm the selected choice unless the system is marked as tampered.
+ * @return One.
+ */
+u8 FieldClass1544D0::func_slotb0()
+{
+    if (*resident_get_system()->status != RESIDENT_STATUS_TAMPERED)
+    {
+        selected = grid->unk114;
+        D_001B643C->unk10->unk1a = selected + 1;
+        set_state(7, selected + 1);
+    }
+
+    return 1;
+}
+
+/**
+ * @brief Create the four resource displays of the choice window.
+ * @return One after creating them, or zero when an allocation fails.
+ */
+s32 FieldClass1544D0::create_resource_displays()
+{
+    for (s32 i = 0; i < 4; i++)
+    {
+        ItemCreationOptionResourceDisplay* display = new (0) ItemCreationOptionResourceDisplay;
+
+        if (!display)
+        {
+            return 0;
+        }
+
+        display->unkcc = field_get_aligned_allocation(D_001B643C->buffers, 0);
+        display->unkd0 = 0;
+
+        // TODO: The game tests the display a second time here; I don't know why.
+        if (!display)
+        {
+            return 0;
+        }
+
+        switch (i)
+        {
+        case 0:
+            display->func_002D6440(16.0f, 16.0f, field_find_resource_record(D_001B643C->buffers, 9));
+            break;
+        case 1:
+            display->func_002D6440(16.0f, 48.0f, field_find_resource_record(D_001B643C->buffers, 9));
+            break;
+        case 2:
+            display->func_002D6440(16.0f, 16.0f, field_find_resource_record(D_001B643C->buffers, 0xB));
+            break;
+        case 3:
+            display->func_002D6440(16.0f, 48.0f, field_find_resource_record(D_001B643C->buffers, 0xA));
+            break;
+        }
+
+        lib_container_attach_widget(FieldClass15AE70::unk10, display);
+    }
+
+    return 1;
+}
+
+/**
+ * @brief Create the choice panel, its two labels, the marker, the grid and the cursor.
+ * @param slot Resource slot for the text.
+ * @return One after creating the displays, or zero when an allocation fails.
+ */
+s32 FieldClass1544D0::func_slotf4(u32 slot)
+{
+    FieldClass15AE70::func_slot10(slot, 168.0f, 348.0f, 7);
+    LibPanel* panel = new (0) LibPanel;
+    LibTextWidget* first = new (0) LibTextWidget;
+    LibTextWidget* second = new (0) LibTextWidget;
+    grid = new (0) FieldObject23CEA0;
+    cursor = new (0) FieldObject23CEA0;
+
+    if (!panel || !first || !second || ((grid == 0) | (cursor == 0)))
+    {
+        return 0;
+    }
+
+    lib_panel_init_rectangle(panel, 1, 0.0f, 0.0f, 128.0f, 92.0f, 88.0f);
+    func_0026ECC0(&unk14, panel);
+    lib_container_attach_widget(FieldClass15AE70::unk10, panel);
+    first->init_resource_rectangle(58.0f, 16.0f, 0.0f, 0.0f, slot, 0xBD6, 0);
+    second->init_resource_rectangle(58.0f, 48.0f, 0.0f, 0.0f, slot, 0xBD7, 0);
+
+    if (!D_001B643C->unk10->unk88)
+    {
+        first->set_tint(0x505050);
+    }
+
+    first->set_scale(0.9f, 0.9f);
+    second->set_scale(0.9f, 0.9f);
+    lib_container_attach_widget(FieldClass15AE70::unk10, first);
+    lib_container_attach_widget(FieldClass15AE70::unk10, second);
+    func_0026EB60(&unk2c, first);
+    func_0026EB60(&unk2c, second);
+    FieldObject23BE00* created = static_cast<FieldObject23BE00*>(operator new(0x6C, 0));
+
+    if (created)
+    {
+        created = func_0023BE00(created);
+    }
+
+    marker = created;
+    selected_width = 43.2f;
+    func_0023BB20(marker, reinterpret_cast<FieldObject23CEB0*>(grid), 0x288080, 58.0f, 16.0f, selected_width, 1.0f);
+    lib_container_attach_widget(FieldClass15AE70::unk10, marker);
+    func_0026E850(&unk8c, marker);
+    func_0023CE80(reinterpret_cast<FieldObject23CE80*>(grid), 1, 2);
+    func_0023CE60(reinterpret_cast<FieldObject23CE80*>(grid), 0.0f, 32.0f);
+    grid->unkF2 = 0;
+
+    if (!D_001B643C->unk10->unk88)
+    {
+        func_0023CF50(reinterpret_cast<FieldObject23CEB0*>(grid), 1, 184.0f, 364.0f);
+        func_0023B9B0(marker, 1, 43.2f);
+    }
+    else
+    {
+        func_0023CF50(reinterpret_cast<FieldObject23CEB0*>(grid), 0, 184.0f, 364.0f);
+    }
+
+    func_0026E970(&unk74, grid);
+    func_0023CEB0(reinterpret_cast<FieldObject23CEB0*>(cursor), -128.0f, -128.0f);
+    cursor->unkad = 0;
+    func_0026E970(&unk74, cursor);
+    return static_cast<u8>(create_resource_displays()) != 0;
+}
+
 
 FieldClass1544D0::~FieldClass1544D0()
 {
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002636B0", func_00268810);
-
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002636B0", func_00268990);
-
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002636B0", func_00268A80);
-
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002636B0", func_00268B10);
-
-/** Partial FieldClass15AE70 window with vtable D_1545D0 in main data. */
+/** Field ticker window with vtable D_1545D0 in main data: a text line that holds, then scrolls left and wraps. Partial. */
 class FieldClass1545D0 : public FieldClass15AE70
 {
 public:
+    /** @brief Clear the ticker state. */
+    FieldClass1545D0();
+
     /** @brief Destroy the window. */
     virtual ~FieldClass1545D0();
+
+    /** @brief Hold the text at its start position, then scroll it left and wrap it around. */
+    virtual void func_slot5c();
+
+    /**
+     * @brief Show a ticker message and restart scrolling.
+     * @param text_key Message key; keys outside 3002..3021 are ignored.
+     */
+    virtual void func_slot60(s32 text_key);
+
+    /**
+     * @brief Create the title, the help line, the clipped scrolling text and the list indicator.
+     * @param slot Resource slot for the text.
+     * @return One after creating the displays, or zero when an allocation fails.
+     */
+    virtual s32 func_slotf4(u32 slot);
+
+    /**
+     * @brief Move the list indicator by one step, clamped to 0..100, and swap the labels at the ends.
+     * @param direction Positive to step back, otherwise to step forward.
+     */
+    void scroll(float direction);
+
+    LibTextWidget* text;
+    s32 width;
+    u8 unkb0;
+    s16 timer;
+    u8 scrolling;
+    LibListIndicator* indicator;
+    LibTextWidget* upper_label;
+    LibTextWidget* lower_label;
+    float step;
+    float position;
+    u32 unkcc;
+    u8 unkd0;
+    float unkd4;
+    float start_x;
+    float left;
+    float span;
 };
+
+/**
+ * @brief Move the list indicator by one step, clamped to 0..100, and swap the labels at the ends.
+ * @param direction Positive to step back, otherwise to step forward.
+ */
+void FieldClass1545D0::scroll(float direction)
+{
+    if (direction > 0.0f)
+    {
+        position -= step;
+    }
+    else
+    {
+        position += step;
+    }
+
+    if (position < 0.0f)
+    {
+        position = 0.0f;
+    }
+
+    if (position > 100.0f)
+    {
+        position = 100.0f;
+    }
+
+    indicator->set_position(position);
+
+    if (position < 10.0f)
+    {
+        lib_text_set_resource(upper_label, func_slot54(), 0x7FA, 0);
+    }
+    else if (position > 40.0f)
+    {
+        lib_text_set_resource(lower_label, func_slot54(), 0x7FB, 0);
+    }
+    else
+    {
+        lib_text_set_resource(upper_label, func_slot54(), 0x7EA, 0);
+        lib_text_set_resource(lower_label, func_slot54(), 0x7EB, 0);
+    }
+}
+
+void FieldClass1545D0::func_slot5c()
+{
+    LibTextWidget* label = text;
+    float x = label->unk18.unk00;
+    float y = label->unk18.unk04;
+    float w = label->unk18.unk08;
+    float h = label->unk18.unk0c;
+
+    if (!scrolling)
+    {
+        label->set_rect(start_x, y, w, h);
+        timer++;
+
+        if (timer > 120.0f)
+        {
+            timer = 0;
+            scrolling = 1;
+        }
+
+        return;
+    }
+
+    x -= 108.0f * g_frame_seconds;
+
+    if (x < left - width)
+    {
+        x = 2.0f + (left + span);
+    }
+
+    label->set_rect(x, y, w, h);
+}
+
+void FieldClass1545D0::func_slot60(s32 text_key)
+{
+    if (text_key >= 0xBBA && text_key < 0xBCE)
+    {
+        scrolling = 0;
+        timer = 0;
+        lib_text_set_resource(text, func_slot54(), text_key, 0);
+        width = static_cast<s32>(lib_text_measure_bounds(text)->width) + 6;
+    }
+}
+
+/**
+ * @brief Create the title, the help line, the clipped scrolling text and the list indicator.
+ * @param slot Resource slot for the text.
+ * @return One after creating the displays, or zero when an allocation fails.
+ */
+s32 FieldClass1545D0::func_slotf4(u32 slot)
+{
+    FieldClass15AE70::func_slot10(slot, 16.0f, 16.0f, 19);
+    LibTextWidget* title = new (0) LibTextWidget;
+    LibTextWidget* help = new (0) LibTextWidget;
+    title->init_resource_rectangle(16.0f, 6.0f, 0.0f, 0.0f, slot, 0xBB8, 0);
+    lib_container_attach_widget(FieldClass15AE70::unk10, title);
+    func_0026EB60(&unk2c, title);
+    help->init_resource_rectangle(36.0f, 40.0f, 0.0f, 0.0f, slot, 0xBDE, 0);
+    help->set_scale(0.65f, 0.65f);
+    lib_container_attach_widget(FieldClass15AE70::unk10, help);
+    func_0026EB60(&unk2c, help);
+    unkd4 = lib_text_measure_bounds(title)->width;
+    left = 18.0f + unkd4;
+    float margin = 32.0f;
+    span = 640.0f - (16.0f + (left + margin));
+    start_x = 24.0f + unkd4;
+    text = new (0) LibTextWidget;
+    ItemCreationClass1746A0* clip = new (0) ItemCreationClass1746A0;
+    ItemCreationClass1746A0* reset = new (0) ItemCreationClass1746A0;
+
+    if (!text || !clip || !reset)
+    {
+        return 0;
+    }
+
+    lib_scissor_init_rectangle(clip, left, 0.0f, span, 56.0f);
+    lib_container_attach_widget(FieldClass15AE70::unk10, clip);
+    func_0026EC30(&unk20, clip);
+    text->init_resource_rectangle(start_x, 6.0f, 0.0f, 0.0f, slot, 0xBBA, 0);
+    lib_container_attach_widget(FieldClass15AE70::unk10, text);
+    func_0026EB60(&unk2c, text);
+    lib_scissor_init_reset(reset, 1);
+    lib_container_attach_widget(FieldClass15AE70::unk10, reset);
+    func_0026EC30(&unk20, reset);
+    func_slot60(0xBBA);
+    indicator = new (0) LibListIndicator;
+    upper_label = new (0) LibTextWidget;
+    lower_label = new (0) LibTextWidget;
+
+    if (!indicator || !upper_label || !lower_label)
+    {
+        return 0;
+    }
+
+    step = 12.5f;
+    position = 0.0f;
+    float right = left + span;
+    upper_label->init_resource_rectangle(right - 12.0f, 44.0f, 0.0f, 0.0f, slot, 0x7FA, 0);
+    lower_label->init_resource_rectangle(right - 12.0f, 370.0f, 0.0f, 0.0f, slot, 0x7EB, 0);
+    lib_container_attach_widget(FieldClass15AE70::unk10, upper_label);
+    lib_container_attach_widget(FieldClass15AE70::unk10, lower_label);
+    func_0026EB60(&unk2c, upper_label);
+    func_0026EB60(&unk2c, lower_label);
+    upper_label->set_scale(1.1f, 1.1f);
+    lower_label->set_scale(1.1f, 1.1f);
+    unkd0 = 0;
+    upper_label->visible = 0;
+    lower_label->visible = 0;
+    lib_list_indicator_init(indicator, right, 68.0f, 328.0f, 3.0f * step, position);
+    lib_container_attach_widget(FieldClass15AE70::unk10, indicator);
+    return 1;
+}
+
 
 FieldClass1545D0::~FieldClass1545D0()
 {
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002636B0", func_00269120);
+FieldClass1545D0::FieldClass1545D0()
+{
+    text = 0;
+    width = 1;
+    unkb0 = 0;
+    scrolling = 0;
+    timer = 0;
+    indicator = 0;
+    step = 0;
+    position = 0;
+    unkcc = 0;
+    upper_label = 0;
+    lower_label = 0;
+    unkd0 = 0;
+    unkd4 = 0.0f;
+    start_x = 0.0f;
+    left = 0.0f;
+    span = 0.0f;
+}
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002636B0", func_002691A0);
+/** Field status window with vtable D_1546D0 in main data: play time, two protected counters and fol. Partial. */
+class FieldClass1546D0 : public FieldClass15AE70
+{
+public:
+    /** @brief Destroy the window and its duration. */
+    virtual ~FieldClass1546D0();
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002636B0", func_00269340);
+    /** @brief Refresh the numbers and blink the clock separators once a second. */
+    virtual void func_slot5c();
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002636B0", func_00269670);
+    /**
+     * @brief Create the panel, the labels and resource displays, the play time digits and the two counters.
+     * @param slot Resource slot for the text.
+     * @return One after creating the displays, or zero when an allocation fails.
+     */
+    virtual s32 func_slotf4(u32 slot);
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002636B0", func_00269F20);
+    /**
+     * @brief Read the protected counter, from the sealed record when the settings flag and difficulty select it.
+     * @return The decoded counter, capped at 99999 when read from the sealed record; zero when a checksum fails.
+     */
+    s32 func_002691A0();
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002636B0", func_00269FC0);
+    u8 blink;
+    s32 last_second;
+    FieldDuration* duration;
+};
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002636B0", func_0026A110);
+/**
+ * @brief Read the settings' difficulty when the settings block passes its checksum.
+ * @param settings System settings.
+ * @return The difficulty, or zero when the checksum fails.
+ */
+static inline u8 checked_difficulty(LibSystemSettings* settings)
+{
+    if (settings->checksum != lib_compute_checksum(settings->key, &settings->checksum_start, (u8*)&settings->checksum - &settings->checksum_start))
+    {
+        return 0;
+    }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002636B0", func_0026A210);
+    return settings->difficulty;
+}
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002636B0", func_0026A2A0);
+/**
+ * @brief Decode the settings' protected word at offset 0x30 when the settings block passes its checksum.
+ * @param settings System settings.
+ * @return The decoded word, or zero when the checksum fails.
+ */
+static inline s32 checked_unk30(LibSystemSettings* settings)
+{
+    if (settings->checksum != lib_compute_checksum(settings->key, &settings->checksum_start, (u8*)&settings->checksum - &settings->checksum_start))
+    {
+        return 0;
+    }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002636B0", func_0026A330);
+    return settings->unk30 ^ LIB_RECORD_XOR_WORD;
+}
+
+/**
+ * @brief Read the protected counter, from the sealed record when the settings flag and difficulty select it.
+ * @return The decoded counter, capped at 99999 when read from the sealed record; zero when a checksum fails.
+ */
+s32 FieldClass1546D0::func_002691A0()
+{
+    LibSystemSettings* settings = reinterpret_cast<LibSystemSettings*>(g_field_context_ref->unk04);
+    u8 sealed;
+
+    if ((u8)settings->unk25_bit6 == false || checked_difficulty(settings) == false)
+    {
+        sealed = 0;
+    }
+    else
+    {
+        sealed = 1;
+    }
+
+    LibSealedRecord* record = 0;
+    LibSystemSettings* system = reinterpret_cast<LibSystemSettings*>(resident_find_entry(resident_get_entry_table(resident_get_system()), 1));
+
+    if (system)
+    {
+        record = &system->sealed_record;
+    }
+
+    if (!record)
+    {
+        sealed = 0;
+    }
+
+    s32 value;
+
+    if (sealed == 1)
+    {
+        if (record->checksum != lib_compute_checksum(record->key * LIB_RECORD_CHECKSUM_KEY_FACTOR, record, (u8*)&record->checksum - (u8*)record))
+        {
+            value = 0;
+        }
+        else
+        {
+            value = record->unk04 ^ LIB_RECORD_XOR_WORD;
+        }
+
+        if (value > 99999)
+        {
+            value = 99999;
+        }
+    }
+    else
+    {
+        value = checked_unk30(reinterpret_cast<LibSystemSettings*>(g_field_context_ref->unk04));
+    }
+
+    return value;
+}
+
+
+/**
+ * @brief Decode the settings' protected word at offset 0x2C when the settings block passes its checksum.
+ * @param settings System settings.
+ * @return The decoded word, or zero when the checksum fails.
+ */
+static inline u32 checked_unk2c(LibSystemSettings* settings)
+{
+    if (settings->checksum != lib_compute_checksum(settings->key, &settings->checksum_start, (u8*)&settings->checksum - &settings->checksum_start))
+    {
+        return 0;
+    }
+
+    return settings->unk2C ^ LIB_RECORD_XOR_WORD;
+}
+
+/**
+ * @brief Decode the settings' fol when the settings block passes its checksum.
+ * @param settings System settings.
+ * @return The decoded fol, or zero when the checksum fails.
+ */
+static inline u32 checked_fol(LibSystemSettings* settings)
+{
+    if (settings->checksum != lib_compute_checksum(settings->key, &settings->checksum_start, (u8*)&settings->checksum - &settings->checksum_start))
+    {
+        return 0;
+    }
+
+    return settings->encoded_fol ^ LIB_RECORD_XOR_WORD;
+}
+
+/** @brief Refresh the numbers and blink the clock separators once a second. */
+void FieldClass1546D0::func_slot5c()
+{
+    if (static_cast<FieldClass15AE70*>(D_001B643C->unk10->unk14->func_00261150())->func_slot28() == 1)
+    {
+        return;
+    }
+
+    duration->set_unk00(checked_unk2c(reinterpret_cast<LibSystemSettings*>(g_field_context_ref->unk04)));
+    duration->set_seconds(duration->get_play_seconds());
+    u32 hours = duration->hour_digit(0);
+    LibObject174F20* number = static_cast<LibObject174F20*>(static_cast<FieldListNode*>(func_0026EB20(&unk38, 0))->value);
+    number->numeric_value = hours;
+    number->needs_redraw = 1;
+    u32 minutes_tens = duration->minute_digit(2);
+    number = static_cast<LibObject174F20*>(static_cast<FieldListNode*>(func_0026EB20(&unk38, 1))->value);
+    number->numeric_value = minutes_tens;
+    number->needs_redraw = 1;
+    u32 minutes_units = duration->minute_digit(1);
+    number = static_cast<LibObject174F20*>(static_cast<FieldListNode*>(func_0026EB20(&unk38, 2))->value);
+    number->numeric_value = minutes_units;
+    number->needs_redraw = 1;
+    u32 seconds_tens = duration->second_digit(2);
+    number = static_cast<LibObject174F20*>(static_cast<FieldListNode*>(func_0026EB20(&unk38, 3))->value);
+    number->numeric_value = seconds_tens;
+    number->needs_redraw = 1;
+    u32 seconds_units = duration->second_digit(1);
+    number = static_cast<LibObject174F20*>(static_cast<FieldListNode*>(func_0026EB20(&unk38, 4))->value);
+    number->numeric_value = seconds_units;
+    number->needs_redraw = 1;
+    u32 fol = checked_fol(reinterpret_cast<LibSystemSettings*>(g_field_context_ref->unk04));
+    number = static_cast<LibObject174F20*>(static_cast<FieldListNode*>(func_0026EB20(&unk38, 5))->value);
+    number->numeric_value = fol;
+    number->needs_redraw = 1;
+    u32 counter = func_002691A0();
+    number = static_cast<LibObject174F20*>(static_cast<FieldListNode*>(func_0026EB20(&unk38, 6))->value);
+    number->numeric_value = counter;
+    number->needs_redraw = 1;
+    s32 second = duration->second_digit(0);
+
+    if (second != last_second)
+    {
+        FieldListNode* node = static_cast<FieldListNode*>(func_0026EBF0(&unk2c, 3));
+        static_cast<LibWidget*>(node->value)->visible = 1;
+        node = static_cast<FieldListNode*>(func_0026EBF0(&unk2c, 4));
+        static_cast<LibWidget*>(node->value)->visible = 1;
+        blink = 0;
+    }
+    else if (blink < 30)
+    {
+        FieldListNode* node = static_cast<FieldListNode*>(func_0026EBF0(&unk2c, 3));
+        static_cast<LibWidget*>(node->value)->visible = 1;
+        node = static_cast<FieldListNode*>(func_0026EBF0(&unk2c, 4));
+        static_cast<LibWidget*>(node->value)->visible = 1;
+    }
+    else
+    {
+        FieldListNode* node = static_cast<FieldListNode*>(func_0026EBF0(&unk2c, 3));
+        static_cast<LibWidget*>(node->value)->visible = 0;
+        node = static_cast<FieldListNode*>(func_0026EBF0(&unk2c, 4));
+        static_cast<LibWidget*>(node->value)->visible = 0;
+
+        if (blink >= 60)
+        {
+            blink = 0;
+        }
+    }
+
+    last_second = second;
+    blink++;
+}
+
+/**
+ * @brief Create the panel, the labels and resource displays, the play time digits and the two counters.
+ * @param slot Resource slot for the text.
+ * @return One after creating the displays, or zero when an allocation fails.
+ */
+s32 FieldClass1546D0::func_slotf4(u32 slot)
+{
+    FieldClass15AE70::func_slot10(slot, 16.0f, 416.0f, 8);
+    LibPanel* panel = new (0) LibPanel;
+    duration = new (0) FieldDuration;
+
+    if (!panel || !duration)
+    {
+        return 0;
+    }
+
+    lib_panel_init_rectangle(panel, 0, 0.0f, 0.0f, 608.0f, 48.0f, 88.0f);
+    lib_container_attach_widget(FieldClass15AE70::unk10, panel);
+
+    for (s32 i = 0; i < 3; i++)
+    {
+        LibTextWidget* label = new (0) LibTextWidget;
+
+        if (!label)
+        {
+            return 0;
+        }
+
+        float x = 200.0f * i;
+        label->init_resource_rectangle(16.0f + x, 12.0f, 0.0f, 0.0f, slot, i + 0xBD2, 0);
+        label->set_tint(0x806080);
+        lib_container_attach_widget(FieldClass15AE70::unk10, label);
+        func_0026EB60(&unk2c, label);
+        label->set_scale(0.95f, 0.95f);
+        label->visible = 0;
+        ItemCreationOptionResourceDisplay* display = new (0) ItemCreationOptionResourceDisplay;
+
+        if (!display)
+        {
+            return 0;
+        }
+
+        display->unkcc = field_get_aligned_allocation(D_001B643C->buffers, 0);
+        display->unkd0 = 0;
+
+        switch (i)
+        {
+        case 0:
+            display->func_002D6440(12.0f + x, 12.0f, field_find_resource_record(D_001B643C->buffers, 0x1A));
+            break;
+        case 1:
+            display->func_002D6440(12.0f + x, 12.0f, field_find_resource_record(D_001B643C->buffers, 0x19));
+            break;
+        case 2:
+            display->func_002D6440(12.0f + x, 12.0f, field_find_resource_record(D_001B643C->buffers, 0x18));
+            break;
+        }
+
+        lib_container_attach_widget(FieldClass15AE70::unk10, display);
+    }
+
+    for (s32 i = 0; i < 2; i++)
+    {
+        LibTextWidget* separator = new (0) LibTextWidget;
+
+        if (!separator)
+        {
+            return 0;
+        }
+
+        if (i == 0)
+        {
+            separator->init_resource_rectangle(99.0f, 10.0f, 0.0f, 0.0f, slot, 0x7E4, 0);
+        }
+        else
+        {
+            separator->init_resource_rectangle(141.0f, 10.0f, 0.0f, 0.0f, slot, 0x7E4, 0);
+        }
+
+        lib_container_attach_widget(FieldClass15AE70::unk10, separator);
+        func_0026EB60(&unk2c, separator);
+        separator->set_scale(0.95f, 0.95f);
+    }
+
+    duration->set_unk00(checked_unk2c(reinterpret_cast<LibSystemSettings*>(g_field_context_ref->unk04)));
+    duration->set_seconds(duration->get_play_seconds());
+
+    for (s32 i = 0; i < 5; i++)
+    {
+        LibObject174F20* digit = new (0) LibObject174F20;
+
+        if (!digit)
+        {
+            return 0;
+        }
+
+        switch (i)
+        {
+        case 0:
+            lib_numeric_widget_init_rectangle(digit, duration->hour_digit(0), 0, 0, 50.0f, 12.0f, 42.0f, 24.0f);
+            break;
+        case 1:
+            lib_numeric_widget_init_rectangle(digit, duration->minute_digit(2), 0, 0, 106.0f, 12.0f, 14.0f, 24.0f);
+            break;
+        case 2:
+            lib_numeric_widget_init_rectangle(digit, duration->minute_digit(1), 0, 0, 120.0f, 12.0f, 14.0f, 24.0f);
+            break;
+        case 3:
+            lib_numeric_widget_init_rectangle(digit, duration->second_digit(2), 0, 0, 148.0f, 12.0f, 14.0f, 24.0f);
+            break;
+        case 4:
+            lib_numeric_widget_init_rectangle(digit, duration->second_digit(1), 0, 0, 162.0f, 12.0f, 14.0f, 24.0f);
+            break;
+        }
+
+        lib_container_attach_widget(FieldClass15AE70::unk10, digit);
+        func_0026EA90(&unk38, digit);
+        digit->set_scale(0.95f, 0.95f);
+    }
+
+    LibObject174F20* fol = new (0) LibObject174F20;
+
+    if (!fol)
+    {
+        return 0;
+    }
+
+    lib_numeric_widget_init_rectangle(fol, checked_fol(reinterpret_cast<LibSystemSettings*>(g_field_context_ref->unk04)), slot, 0, 250.0f, 12.0f, 126.0f, 24.0f);
+    lib_container_attach_widget(FieldClass15AE70::unk10, fol);
+    func_0026EA90(&unk38, fol);
+    fol->set_scale(0.95f, 0.95f);
+    LibObject174F20* counter = new (0) LibObject174F20;
+
+    if (!counter)
+    {
+        return 0;
+    }
+
+    lib_numeric_widget_init_rectangle(counter, func_002691A0(), slot, 0, 450.0f, 12.0f, 126.0f, 24.0f);
+    lib_container_attach_widget(FieldClass15AE70::unk10, counter);
+    func_0026EA90(&unk38, counter);
+    counter->set_scale(0.95f, 0.95f);
+    return 1;
+}
+
+FieldClass1546D0::~FieldClass1546D0()
+{
+    if (duration)
+    {
+        delete duration;
+        duration = 0;
+    }
+}
+
+u8 FieldClass1547D0::func_slotb4()
+{
+    if (stepping)
+    {
+        return 0;
+    }
+
+    selected = stepper->value;
+    selected_index = stepper->index;
+    static_cast<FieldClass15AE70*>(func_slot44())->func_slot64();
+    func_slot18(0, 4);
+    FieldClass153E30* windows = D_001B643C->unk10->unk14;
+    windows->func_00263C70(func_slot44());
+    static_cast<FieldClass15AE70*>(func_slot44())->func_slot58()->set_codes_and_z(9, 0, 0.0f, 0, 0);
+    static_cast<FieldClass15AE70*>(static_cast<FieldClass15AE70*>(func_slot44())->func_slot44())->func_slot58()->set_codes_and_z(9, 0, 0.0f, 0, 0);
+    return 2;
+}
+
+u8 FieldClass1547D0::func_slotb0()
+{
+    if (stepping)
+    {
+        return 0;
+    }
+
+    selected = stepper->value;
+
+    if (!static_cast<u8>(character_ids[selected]))
+    {
+        return 3;
+    }
+
+    D_001B643C->unk10->unk62 = selected;
+
+    switch (mode)
+    {
+    case 3:
+        set_state(2, 0x80);
+        break;
+    case 4:
+        set_state(3, 0x80);
+        break;
+    case 0:
+        set_state(4, mode_flags);
+        break;
+    }
+
+    return 1;
+}
+
+void FieldClass1547D0::func_slot6c()
+{
+    if (stepping)
+    {
+        return;
+    }
+
+    if (stepper->value == 7)
+    {
+        return;
+    }
+
+    s16 result = stepper->process_direction(1);
+
+    if (result == 1)
+    {
+        return;
+    }
+
+    // TODO: guessed shape; the empty branch keeps the repeated compare against 1 the original has.
+    if (result == 1)
+    {
+    }
+    else if (result == 3)
+    {
+        stepping = 1;
+        velocity = -step;
+        position++;
+    }
+}
+
+void FieldClass1547D0::func_slot68()
+{
+    if (stepping)
+    {
+        return;
+    }
+
+    if (!stepper->value)
+    {
+        return;
+    }
+
+    s16 result = stepper->process_direction(0);
+
+    if (result == 1)
+    {
+        return;
+    }
+
+    // TODO: guessed shape; the empty branch keeps the repeated compare against 1 the original has.
+    if (result == 1)
+    {
+    }
+    else if (result == 2)
+    {
+        stepping = 1;
+        velocity = step;
+        position--;
+    }
+}
+
+INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002636B0", func_slot5c__16FieldClass1547D0Fv);
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002636B0", func_0026A650);
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002636B0", func_0026BD60);
+/**
+ * @brief Find the character records and collect the ids of the filled party slots.
+ * @return One when both resident record blocks exist; otherwise zero.
+ */
+u8 FieldClass1547D0::load_characters()
+{
+    ResidentEntryTable* table = resident_get_entry_table(resident_get_system());
+    records = reinterpret_cast<LibCharacterRecord*>(resident_find_entry(table, 2));
+    record_inputs = reinterpret_cast<void*>(resident_find_entry(table, 3));
+
+    if (!records || !record_inputs)
+    {
+        return 0;
+    }
+
+    for (s32 i = 0; i < 8; i++)
+    {
+        s32 id = records[i].character_id;
+
+        if (id != 0)
+        {
+            character_ids[i] = id;
+            character_count++;
+        }
+    }
+
+    return 1;
+}
 
 void FieldClass1547D0::func_slot0c()
 {
     FieldListObject* item = 0;
 
-    while (func_0026E5F0(unkfc, &item))
+    while (func_0026E5F0(&objects, &item))
     {
         item->func_001DD7B0();
     }
 
-    func_0026E570(unkfc);
+    func_0026E570(&objects);
     FieldClass15AE70::func_slot0c();
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002636B0", func_0026BEA0);
+FieldClass1547D0::~FieldClass1547D0() {}
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002636B0", func_0026BF10);
-
-void func_0026C000(FieldOuterC000* object)
+FieldClass1547D0::FieldClass1547D0()
 {
-    FieldInnerC000* inner = object->inner;
+    character_count = 0;
+    records = 0;
+    record_inputs = 0;
+    memset_guess(character_ids, 0, sizeof(character_ids));
+    stepper = 0;
+    step = 0.0f;
+    unkdc = 0;
+    selected = 0;
+    selected_index = 0;
+    mode = -1;
+    mode_flags = -1;
+    stepping = 0;
+    velocity = 0.0f;
+    unkee = 0;
+    unkf0 = 0;
+    unkf4 = 0;
+    position = 0;
+    memset_guess(unk10a, 0, sizeof(unk10a));
+    unk108 = 0;
+
+    for (s32 i = 0; i < 24; i++)
+    {
+        unk114[i] = 0;
+    }
+
+    unk174 = 128.0f;
+    unk178 = 0;
+}
+
+/** @brief Snap the attached marker to full brightness and mark it active. */
+void FieldClass1548D0::func_slot64()
+{
+    FieldWindowMarker* inner = marker;
 
     if (inner != 0)
     {
@@ -939,76 +2979,449 @@ void func_0026C000(FieldOuterC000* object)
     }
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002636B0", func_0026C030);
+extern "C" void func_420D20(FieldObject23B950* object, u32 color);
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002636B0", func_0026C1B0);
-
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002636B0", func_0026C1E0);
-
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002636B0", func_0026C650);
-
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002636B0", func_0026CB00);
-
-extern "C" void func_0026CB20(void* object)
+/**
+ * @brief Highlight the selected row and dim the others, skipping row 8 in modes 2 and 3.
+ * @param selected Selected row index.
+ */
+void FieldClass1548D0::highlight_row(s32 selected)
 {
-    func_0026CB60(object, 1);
+    s32 index = 0;
+    FieldListNode* node = unk2c.head->next;
+
+    if (row_marker)
+    {
+        func_420D20(row_marker, 0x288080);
+    }
+
+    for (; node; node = node->next, index++)
+    {
+        LibDrawWidget* row = static_cast<LibDrawWidget*>(node->value);
+
+        if (index == selected)
+        {
+            if ((index == 8 && unkc6 == 2) || (index == 8 && unkc6 == 3))
+            {
+                if (row_marker)
+                {
+                    func_0023B7E0(row_marker, reinterpret_cast<FieldTarget23B850*>(row));
+                    func_420D20(row_marker, 0x505050);
+                }
+            }
+            else
+            {
+                if (row_marker)
+                {
+                    func_0023B7E0(row_marker, reinterpret_cast<FieldTarget23B850*>(row));
+                }
+
+                row->tint = 0x288080;
+                row->needs_redraw = 1;
+            }
+        }
+        else if ((index != 8 || unkc6 != 2) && (index != 8 || unkc6 != 3))
+        {
+            row->tint = 0x808080;
+            row->needs_redraw = 1;
+        }
+    }
 }
 
-extern "C" void func_0026CB40(void* object)
+/**
+ * @brief Set state 0xFF with flag 0x80.
+ * @return Always 2.
+ */
+u8 FieldClass1548D0::func_slotb4()
 {
-    func_0026CB60(object, 0);
+    set_state(0xFF, 0x80);
+    return 2;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002636B0", func_0026CB60);
+INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002636B0", func_slotb0__16FieldClass1548D0Fv);
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002636B0", func_0026CC80);
+INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002636B0", func_slot5c__16FieldClass1548D0Fv);
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002636B0", func_0026D140);
+/**
+ * @brief Run the base list handler on every list.
+ * @param flag Flag passed to the handler.
+ */
+void FieldClass1548D0::func_slotf8(u32 flag)
+{
+    FieldClass15AE70::func_slot18(flag, 0x7F);
+}
+
+/** @brief Run the shared slot handler with its flag set. */
+void FieldClass1548D0::func_slot6c()
+{
+    move_selection(1);
+}
+
+/** @brief Run the shared slot handler with its flag clear. */
+void FieldClass1548D0::func_slot68()
+{
+    move_selection(0);
+}
+
+/**
+ * @brief Move the selection, jumping between rows 7 and 9 when row 8 is unavailable.
+ * @param direction Zero moves back, one moves forward.
+ */
+void FieldClass1548D0::move_selection(u16 direction)
+{
+    if (func_slot28())
+    {
+        return;
+    }
+
+    if (!marker)
+    {
+        return;
+    }
+
+    // TODO: guessed shape; only a bool local gives the game's materialised sltu/xori test.
+    bool not_ready = !marker->ready;
+
+    if (not_ready)
+    {
+        return;
+    }
+
+    unka8 = func_0023B3A0(reinterpret_cast<FieldState23B3A0*>(marker));
+
+    if (unka8 == 7 && direction == 1 && !unkc6)
+    {
+        field_play_menu_sound(D_001B643C->unk10, 0);
+        func_0023B280(reinterpret_cast<FieldObject23B280*>(marker), 9);
+        return;
+    }
+
+    if (unka8 == 9 && direction == 0 && !unkc6)
+    {
+        field_play_menu_sound(D_001B643C->unk10, 0);
+        func_0023B280(reinterpret_cast<FieldObject23B280*>(marker), 7);
+        return;
+    }
+
+    if (func_0023B3B0(reinterpret_cast<FieldState23B3A0*>(marker), direction) == 1)
+    {
+        return;
+    }
+}
+
+INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002636B0", create_row_display__16FieldClass1548D0Fsff);
+
+INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002636B0", func_slotf4__16FieldClass1548D0FUi);
 
 void FieldClass1548D0::func_slot0c()
 {
     FieldClass15AE70::func_slot0c();
     FieldListObject* item = 0;
 
-    while (func_0026E7E0(unkb8, &item))
+    while (func_0026E7E0(&objects, &item))
     {
         item->func_001DD7B0();
     }
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002636B0", func_0026D560);
+FieldClass1548D0::~FieldClass1548D0() {}
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002636B0", func_0026D5D0);
+/**
+ * @brief Create the window for a menu controller.
+ * @param owner Controller that owns the window.
+ */
+FieldClass1548D0::FieldClass1548D0(FieldClass154AD0* owner)
+{
+    unka8 = -1;
+    unka9 = -1;
+    unkac = 0;
+    unkc4 = 0;
+    unkc6 = 0;
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002636B0", func_0026D6A0);
+    // TODO: guessed shape; the game compares the flag's truth value against 1 and stores the controller twice.
+    if ((func_00217600(g_field_context_ref->context->unk38, 0x66A) != 0) == true)
+    {
+        unkc6 = 1;
+    }
+
+    ResidentContext* context = g_field_context_ref->context;
+
+    if (unkc6 && (context->unkd0 & 1))
+    {
+        unkc6 = 3;
+    }
+
+    controller = 0;
+    controller = owner;
+    unkcc = 0;
+    marker = 0;
+    row_marker = 0;
+    unkdc = 0;
+}
+
 
 /** Partial FieldClass15AE70 window with vtable D_1549D0 in main data. */
+/**
+ * @brief Set both drawing scales of a resource display to one value and mark it for redraw.
+ * @param display Resource display.
+ * @param scale Horizontal and vertical scale.
+ */
+static inline void set_display_scale(ItemCreationOptionResourceDisplay* display, float scale)
+{
+    display->unk50.unk34 = scale;
+    display->unk50.unk30 = scale;
+    display->needs_redraw = 1;
+}
+
+/**
+ * @brief Set a resource display's horizontal and vertical drawing scales and mark it for redraw.
+ * @param display Resource display.
+ * @param x Horizontal scale.
+ * @param y Vertical scale.
+ */
+static inline void set_display_scale(ItemCreationOptionResourceDisplay* display, float x, float y)
+{
+    display->unk50.unk30 = x;
+    display->unk50.unk34 = y;
+    display->needs_redraw = 1;
+}
+
+/**
+ * @brief Set a resource display's drawing origin and mark it for redraw.
+ * @param display Resource display.
+ * @param x Horizontal origin.
+ * @param y Vertical origin.
+ */
+static inline void set_display_origin(ItemCreationOptionResourceDisplay* display, float x, float y)
+{
+    display->unk50.unk20 = x;
+    display->unk50.unk24 = y;
+    display->needs_redraw = 1;
+}
+
 class FieldClass1549D0 : public FieldClass15AE70
 {
 public:
     /** @brief Destroy the window. */
     virtual ~FieldClass1549D0();
+
+    /**
+     * @brief Create the banner, scaled for the screen shape, and the three resource displays under it.
+     * @param slot Resource slot for the window.
+     * @return Always one.
+     */
+    virtual s32 func_slotf4(u32 slot);
+
+    ItemCreationOptionResourceDisplay* displays[3];
+    ItemCreationOptionResourceDisplay* banner;
 };
+
+/**
+ * @brief Create the banner, scaled for the screen shape, and the three resource displays under it.
+ * @param slot Resource slot for the window.
+ * @return Always one.
+ */
+s32 FieldClass1549D0::func_slotf4(u32 slot)
+{
+    FieldClass15AE70::func_slot10(slot, 16.0f, 16.0f, 20);
+    banner = new (0) ItemCreationOptionResourceDisplay;
+    banner->unkcc = field_get_aligned_allocation(D_001B643C->buffers, 12);
+    banner->unkd0 = 12;
+    banner->func_002D6440(120.0f, 104.0f, field_find_resource_record(D_001B643C->buffers, 0));
+    set_display_scale(banner, 1.4f);
+    u8 widescreen = 0;
+    void* table = resident_get_entry_table(resident_get_system());
+
+    if (table)
+    {
+        LibSystemSettings* settings = reinterpret_cast<LibSystemSettings*>(resident_find_entry(table, 1));
+
+        if (settings)
+        {
+            widescreen = settings->widescreen;
+        }
+    }
+
+    if (banner)
+    {
+        set_display_origin(banner, 128.0f, 128.0f);
+        banner->set_position(320.0f, 240.0f);
+
+        if (widescreen)
+        {
+            set_display_scale(banner, 1.05f, 1.4f);
+        }
+        else
+        {
+            set_display_scale(banner, 1.4f, 1.4f);
+        }
+    }
+
+    lib_container_attach_widget(FieldClass15AE70::unk10, banner);
+    displays[0] = new (0) ItemCreationOptionResourceDisplay;
+    displays[1] = new (0) ItemCreationOptionResourceDisplay;
+    displays[2] = new (0) ItemCreationOptionResourceDisplay;
+    void* allocation = field_get_aligned_allocation(D_001B643C->buffers, 11);
+    displays[0]->unkcc = allocation;
+    displays[1]->unkcc = allocation;
+    displays[2]->unkcc = allocation;
+    displays[0]->unkd0 = 11;
+    displays[1]->unkd0 = 11;
+    displays[2]->unkd0 = 11;
+    displays[0]->func_002D6440(0.0f, 0.0f, field_find_resource_record(D_001B643C->buffers, 5));
+    displays[1]->func_002D6440(256.0f, 0.0f, field_find_resource_record(D_001B643C->buffers, 6));
+    displays[2]->func_002D6440(512.0f, 0.0f, field_find_resource_record(D_001B643C->buffers, 7));
+    lib_container_attach_widget(FieldClass15AE70::unk10, displays[0]);
+    lib_container_attach_widget(FieldClass15AE70::unk10, displays[1]);
+    lib_container_attach_widget(FieldClass15AE70::unk10, displays[2]);
+    return 1;
+}
 
 FieldClass1549D0::~FieldClass1549D0()
 {
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002636B0", func_0026DAF0);
+INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002636B0", init_windows__16FieldClass154AD0Fv);
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002636B0", func_0026DF90);
+s32 FieldClass154AD0::on_resource_loaded(void* buffer)
+{
+    if (buffer == 0)
+    {
+        return 0;
+    }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002636B0", func_0026E050);
+    FieldAlignedResource* aligned = aligned_resource(buffer);
+    s32 size = aligned->size + 0x80;
+    void* previous = resident_get_allocation_heap();
+    void* heap = g_field_context_ref->context->unk70;
+    void* probe = resident_heap_allocate(heap, size);
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002636B0", func_0026E0F0);
+    if (probe != 0)
+    {
+        resident_heap_release(probe);
+        resident_exchange_allocation_heap(heap);
+    }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002636B0", func_0026E170);
+    resource_slot = lib_load_resource_slot(g_field_runtime, aligned);
+    resident_exchange_allocation_heap(previous);
+    return init_windows();
+}
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002636B0", func_0026E1A0);
+/**
+ * @brief Apply a queued menu selection and a queued character refresh, then create the shared cursor.
+ * @return One on success, or zero when an allocation or the cursor fails.
+ */
+u8 FieldClass154AD0::func_00264110()
+{
+    FieldMenuManager* manager = D_001B643C->unk10;
+    u16 queued = manager->unk1a;
+    s32 selection = (queued >> 8) & 0xFF;
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002636B0", __ct__16FieldClass154AD0Fv);
+    if (selection)
+    {
+        manager->unk2a = selection;
+        D_001B643C->unk10->unk1a = queued & 0xFF;
+    }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002636B0", func_0026E2E0);
+    if (D_001B643C->session->refresh_characters)
+    {
+        reinterpret_cast<FieldClass1516A0*>(g_field_context_ref->context->unk38)->refresh_field_character_state();
+        D_001B643C->session->refresh_characters = 0;
+    }
+
+    return FieldClass153E30::func_00264110();
+}
+
+void FieldClass154AD0::func_slot5c()
+{
+    if (unk1f8 != 0)
+    {
+        unk1f8->func_001DD7B0();
+    }
+
+    if (resource_slot != 0)
+    {
+        lib_release_resource_slot(g_field_runtime, resource_slot);
+    }
+
+    FieldClass153E30& receiver = *this;
+    lib_object_detach_owner(&receiver);
+    func_001DD7B0();
+    FieldClass153E30::func_slot5c();
+}
+
+/** @brief Submit the receiver to the resident object queue. */
+void FieldClass154AD0::func_001DD7B0()
+{
+    FieldClass153E30* entry = this;
+    resident_enqueue_object(g_resident_release_queues, entry);
+}
+
+/** @brief Destroy the controller and its bases. */
+FieldClass154AD0::~FieldClass154AD0()
+{
+}
+
+FieldClass154AD0::FieldClass154AD0()
+{
+    resource_slot = 0;
+    windows_ready_flag = 0;
+    unk1e8 = 0;
+    unk1ec = 0;
+    unk1f0 = 0;
+    unk40 = 0;
+    unk1f8 = 0;
+    unk1fe = 0;
+    unk1fc = 0;
+    unk44 = 0;
+    unk4c = 0;
+    unk48 = 0;
+    unk50 = 0;
+    unk54 = 0;
+
+    for (s32 i = 0; i < 200; i++)
+    {
+        unk58[i] = 0;
+    }
+}
+
+/**
+ * @brief Map an item code to its index in the flagged item ranges.
+ * @param code Item code; three codes are first remapped to their replacements.
+ * @return Index across the ranges, or -1 when the code is in none of them.
+ */
+extern "C" s32 func_0026E2E0(s32 code)
+{
+    if (code == 0x2BB)
+    {
+        code = 0x673;
+    }
+
+    if (code == 0x3B3)
+    {
+        code = 0x674;
+    }
+
+    if (code == 0x447)
+    {
+        code = 0x675;
+    }
+
+    s32 index = 0;
+
+    for (s32 i = 0; i < 5; i++)
+    {
+        if (code >= D_303C80[i].first && code <= D_303C80[i].last)
+        {
+            index += code - D_303C80[i].first;
+            return index;
+        }
+
+        index += D_303C80[i].last - D_303C80[i].first;
+    }
+
+    return -1;
+}
 
 void func_0026E390(void* object)
 {
@@ -1032,14 +3445,22 @@ u8 FieldClass15AE70::func_slotb4()
     return 0;
 }
 
-u8 func_0026E3C0(const FieldObject1549D0* object)
+/**
+ * @brief Report whether window setup finished.
+ * @return Setup flag.
+ */
+u8 FieldClass154AD0::windows_ready()
 {
-    return object->unk3C;
+    return windows_ready_flag;
 }
 
-void* func_0026E3D0(const FieldObject1549D0* object)
+/**
+ * @brief Return the loaded resource slot.
+ * @return Resource slot.
+ */
+u32 FieldClass154AD0::get_resource_slot()
 {
-    return object->unk38;
+    return resource_slot;
 }
 
 FieldClass154BA0::FieldClass154BA0()
@@ -1054,3 +3475,417 @@ FieldClass154BA0::FieldClass154BA0()
     head->next = 0;
     count = 0;
 }
+
+FieldClass154BA0::~FieldClass154BA0()
+{
+    func_0026E570(this);
+
+    if (head != 0)
+    {
+        ::operator delete(head);
+        head = 0;
+    }
+}
+
+/**
+ * @brief Append a value at the tail of a list.
+ * @param list List to extend.
+ * @param value Value to append.
+ */
+extern "C" void func_0026E4E0(FieldCountedList* list, void* value)
+{
+    FieldListNode* node = new (0) FieldListNode;
+
+    if (node != 0)
+    {
+        FieldListNode* tail;
+        node->value = value;
+        node->next = 0;
+        tail = list->head;
+
+        while (tail->next != 0)
+        {
+            tail = tail->next;
+        }
+
+        tail->next = node;
+        list->count++;
+    }
+}
+
+/**
+ * @brief Delete every node after the head node and reset the count.
+ * @param object List to clear.
+ */
+extern "C" void func_0026E570(void* object)
+{
+    FieldCountedList* list = (FieldCountedList*)object;
+    FieldListNode* node = list->head->next;
+
+    if (node == 0)
+    {
+        return;
+    }
+
+    while (node != 0)
+    {
+        FieldListNode* next = node->next;
+        delete node;
+        node = next;
+    }
+
+    list->head->next = 0;
+    list->count = 0;
+}
+
+/**
+ * @brief Remove the first object from a list.
+ * @param object List to take from.
+ * @param item Receives the removed object.
+ * @return One when an object was removed, otherwise zero.
+ */
+extern "C" s32 func_0026E5F0(void* object, FieldListObject** item)
+{
+    FieldCountedList* list = (FieldCountedList*)object;
+    FieldListNode* node = list->head->next;
+
+    if (node != 0)
+    {
+        *item = (FieldListObject*)node->value;
+    }
+    else
+    {
+        return 0;
+    }
+
+    list->head->next = node->next;
+    delete node;
+    list->count--;
+    return 1;
+}
+
+FieldClass154B90::FieldClass154B90()
+{
+    head = new (0) FieldListNode;
+
+    if (head == 0)
+    {
+        throw;
+    }
+
+    head->next = 0;
+    count = 0;
+}
+
+FieldClass154B90::~FieldClass154B90()
+{
+    func_0026E760(this);
+
+    if (head != 0)
+    {
+        ::operator delete(head);
+        head = 0;
+    }
+}
+
+/**
+ * @brief Delete every node after the head node and reset the count.
+ * @param object List to clear.
+ */
+extern "C" void func_0026E760(void* object)
+{
+    FieldCountedList* list = (FieldCountedList*)object;
+    FieldListNode* node = list->head->next;
+
+    if (node == 0)
+    {
+        return;
+    }
+
+    while (node != 0)
+    {
+        FieldListNode* next = node->next;
+        delete node;
+        node = next;
+    }
+
+    list->head->next = 0;
+    list->count = 0;
+}
+
+/**
+ * @brief Remove the first object from a list.
+ * @param object List to take from.
+ * @param item Receives the removed object.
+ * @return One when an object was removed, otherwise zero.
+ */
+extern "C" s32 func_0026E7E0(void* object, FieldListObject** item)
+{
+    FieldCountedList* list = (FieldCountedList*)object;
+    FieldListNode* node = list->head->next;
+
+    if (node != 0)
+    {
+        *item = (FieldListObject*)node->value;
+    }
+    else
+    {
+        return 0;
+    }
+
+    list->head->next = node->next;
+    delete node;
+    list->count--;
+    return 1;
+}
+
+/**
+ * @brief Append a value at the tail of a list.
+ * @param list List to extend.
+ * @param value Value to append.
+ */
+extern "C" void func_0026E850(FieldCountedList* list, void* value)
+{
+    FieldListNode* node = new (0) FieldListNode;
+
+    if (node != 0)
+    {
+        FieldListNode* tail;
+        node->value = value;
+        node->next = 0;
+        tail = list->head;
+
+        while (tail->next != 0)
+        {
+            tail = tail->next;
+        }
+
+        tail->next = node;
+        list->count++;
+    }
+}
+
+/**
+ * @brief Append a value at the tail of a list.
+ * @param list List to extend.
+ * @param value Value to append.
+ */
+extern "C" void func_0026E8E0(FieldCountedList* list, void* value)
+{
+    FieldListNode* node = new (0) FieldListNode;
+
+    if (node != 0)
+    {
+        FieldListNode* tail;
+        node->value = value;
+        node->next = 0;
+        tail = list->head;
+
+        while (tail->next != 0)
+        {
+            tail = tail->next;
+        }
+
+        tail->next = node;
+        list->count++;
+    }
+}
+
+/**
+ * @brief Append a value at the tail of a list.
+ * @param list List to extend.
+ * @param value Value to append.
+ */
+extern "C" void func_0026E970(FieldCountedList* list, void* value)
+{
+    FieldListNode* node = new (0) FieldListNode;
+
+    if (node != 0)
+    {
+        FieldListNode* tail;
+        node->value = value;
+        node->next = 0;
+        tail = list->head;
+
+        while (tail->next != 0)
+        {
+            tail = tail->next;
+        }
+
+        tail->next = node;
+        list->count++;
+    }
+}
+
+/**
+ * @brief Append a value at the tail of a list.
+ * @param list List to extend.
+ * @param value Value to append.
+ */
+extern "C" void func_0026EA00(FieldCountedList* list, void* value)
+{
+    FieldListNode* node = new (0) FieldListNode;
+
+    if (node != 0)
+    {
+        FieldListNode* tail;
+        node->value = value;
+        node->next = 0;
+        tail = list->head;
+
+        while (tail->next != 0)
+        {
+            tail = tail->next;
+        }
+
+        tail->next = node;
+        list->count++;
+    }
+}
+
+/**
+ * @brief Append a value at the tail of a list.
+ * @param list List to extend.
+ * @param value Value to append.
+ */
+extern "C" void func_0026EA90(FieldCountedList* list, void* value)
+{
+    FieldListNode* node = new (0) FieldListNode;
+
+    if (node != 0)
+    {
+        FieldListNode* tail;
+        node->value = value;
+        node->next = 0;
+        tail = list->head;
+
+        while (tail->next != 0)
+        {
+            tail = tail->next;
+        }
+
+        tail->next = node;
+        list->count++;
+    }
+}
+
+void* func_0026EB20(void* object, s32 count)
+{
+    void* node;
+    s32 traversed;
+    node = *(void**)(*(u8**)object + 4);
+    traversed = 0;
+
+    while (traversed < count)
+    {
+        if (node == 0)
+        {
+            return 0;
+        }
+
+        node = *(void**)((u8*)node + 4);
+        traversed += 1;
+    }
+
+    return node;
+}
+
+/**
+ * @brief Append a value at the tail of a list.
+ * @param list List to extend.
+ * @param value Value to append.
+ */
+extern "C" void func_0026EB60(FieldCountedList* list, void* value)
+{
+    FieldListNode* node = new (0) FieldListNode;
+
+    if (node != 0)
+    {
+        FieldListNode* tail;
+        node->value = value;
+        node->next = 0;
+        tail = list->head;
+
+        while (tail->next != 0)
+        {
+            tail = tail->next;
+        }
+
+        tail->next = node;
+        list->count++;
+    }
+}
+
+void* func_0026EBF0(void* object, s32 count)
+{
+    void* node;
+    s32 traversed;
+    node = *(void**)(*(u8**)object + 4);
+    traversed = 0;
+
+    while (traversed < count)
+    {
+        if (node == 0)
+        {
+            return 0;
+        }
+
+        node = *(void**)((u8*)node + 4);
+        traversed += 1;
+    }
+
+    return node;
+}
+
+/**
+ * @brief Append a value at the tail of a list.
+ * @param list List to extend.
+ * @param value Value to append.
+ */
+extern "C" void func_0026EC30(FieldCountedList* list, void* value)
+{
+    FieldListNode* node = new (0) FieldListNode;
+
+    if (node != 0)
+    {
+        FieldListNode* tail;
+        node->value = value;
+        node->next = 0;
+        tail = list->head;
+
+        while (tail->next != 0)
+        {
+            tail = tail->next;
+        }
+
+        tail->next = node;
+        list->count++;
+    }
+}
+
+/**
+ * @brief Append a value at the tail of a list.
+ * @param list List to extend.
+ * @param value Value to append.
+ */
+extern "C" void func_0026ECC0(FieldCountedList* list, void* value)
+{
+    FieldListNode* node = new (0) FieldListNode;
+
+    if (node != 0)
+    {
+        FieldListNode* tail;
+        node->value = value;
+        node->next = 0;
+        tail = list->head;
+
+        while (tail->next != 0)
+        {
+            tail = tail->next;
+        }
+
+        tail->next = node;
+        list->count++;
+    }
+}
+

@@ -1,11 +1,14 @@
 #include "include_asm.h"
 #include "main/resident_data.h"
 #include "overlays/lib/indicators.h"
+#include "overlays/lib/widget_aggregate.h"
 #include "overlays/lib/string_label.h"
 #include "overlays/lib/text_widget.h"
 #include "overlays/lib/moving_widget.h"
 #include "overlays/1067-00/text_002D5260.h"
 #include "overlays/1067-00/text_001E6C50.h"
+#include "overlays/lib/render_channels.h"
+#include "overlays/lib/transitions.h"
 
 
 /**
@@ -16,7 +19,6 @@
  */
 extern "C" s32 func_461860(LibStorageBlock0C* storage, u32 count);
 
-extern "C" void func_4D00B0(FieldFlagState2D7AA0* object);
 
 /** Registry prefix containing the two 32-entry container lists. */
 struct FieldRegistry1B66A0
@@ -52,138 +54,6 @@ public:
      * @param value Byte to store.
      */
     virtual void func_slot0c(u8 value) = 0;
-};
-
-class ItemCreationClass185030;
-
-/** Partial widget aggregate with grid settings and selection callbacks. */
-class LibClass1723F0
-{
-public:
-    u8 unk00[0x90];
-    ItemCreationClass1746A0 unk90;
-    ItemCreationClass1746A0 unke4;
-    LibListIndicator unk138;
-    ItemCreationClass175030 unk190;
-    u8 unk20c[0xAC];
-    u8 unk2b8[8];
-    float unk2c0;
-    float unk2c4;
-    float unk2c8;
-    float unk2cc;
-    float unk2d0;
-    u8 unk2d4[0x24];
-    s32 unk2f8;
-    float unk2fc;
-    s32 unk300;
-    s32 unk304;
-    s32 unk308;
-    s32 unk30c;
-    s8 unk310;
-    s8 unk311;
-    s8 unk312;
-    s8 unk313;
-    s8 unk314;
-    s8 unk315;
-    s8 unk316;
-    u8 unk317;
-    u8 unk318;
-    u8 unk319[3];
-
-    /**
-     * @brief Update the aggregate index.
-     * @param index Requested index.
-     */
-    virtual void func_00412C10(s32 index);
-
-    /**
-     * @brief Update the aggregate float setting.
-     * @param value Requested setting.
-     */
-    virtual void func_00412C20(float value);
-
-    /**
-     * @brief Read the aggregate float setting.
-     * @return Current setting.
-     */
-    virtual float func_00412C30();
-
-    /** @brief Refresh the aggregate. */
-    virtual void func_00413020();
-};
-/** Widget container with an object base and a selection aggregate. */
-class LibClass172320 : public LibContainer, public LibClass1723F0
-{
-public:
-    /** @brief Initialize the container and its widget aggregate. */
-    LibClass172320();
-
-    /** @brief Destroy the aggregate and object bases. */
-    virtual ~LibClass172320();
-};
-/** Resident owner of 32 interface rows and the collection state. */
-class LibClass1721F0 : public LibClass172320
-{
-public:
-    /** @brief Initialize the option container transform code. */
-    LibClass1721F0();
-
-    /** @brief Destroy the option row collection. */
-    virtual ~LibClass1721F0();
-
-    /**
-     * @brief Update row values.
-     * @param first First value.
-     * @param second Second value.
-     * @param third Third value.
-     */
-    virtual void func_00412C40(bool first, bool second, bool third);
-
-    /**
-     * @brief Create an option row.
-     * @param index Row index.
-     * @return Created row.
-     */
-    virtual ItemCreationClass185030* create_row(s32 index) = 0;
-
-    /**
-     * @brief Notify the selected index.
-     * @param index Selected index.
-     */
-    virtual void notify_index(s32 index);
-
-    /** @brief Notify cancellation. */
-    virtual void notify_cancel();
-
-    /**
-     * @brief Update the aggregate index.
-     * @param index Requested index.
-     */
-    virtual void func_00412C10(s32 index);
-
-    /**
-     * @brief Update the aggregate float setting.
-     * @param value Requested setting.
-     */
-    virtual void func_00412C20(float value);
-
-    /**
-     * @brief Read the aggregate float setting.
-     * @return Current setting.
-     */
-    virtual float func_00412C30();
-
-    ItemCreationClass185030* unk410[32];
-    float unk490;
-    float unk494;
-    float unk498;
-    float unk49c;
-    s32 unk4a0;
-    s32 unk4a4;
-    u8 unk4a8;
-    u8 unk4a9;
-    u8 unk4aa;
-    u8 unk4ab[5];
 };
 
 /** Partial Field row container with its secondary scalar transition state. */
@@ -261,15 +131,27 @@ FieldClass15B200::~FieldClass15B200()
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002D5260", func_002D5A40);
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002D5260", func_002D5AA0);
-
-/**
- * @brief Set the receiver's byte at offset 0x3C.
- * @param object Receiver to update.
- */
-void func_002D5CE0(LibWidget* object)
+/** Partial LibWidget widget with vtable D_15B210 in main data. */
+class FieldClass15B210 : public LibWidget
 {
-    object->needs_redraw = 1;
+public:
+    /** @brief Release the widget storage and destroy its base. */
+    virtual ~FieldClass15B210();
+
+    /** @brief Mark the widget for redraw. */
+    virtual void func_00413D20();
+
+    virtual void draw();
+
+    LibStorageBlock0C unk40;
+};
+
+INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002D5260", draw__16FieldClass15B210Fv);
+
+/** @brief Mark the widget for redraw. */
+void FieldClass15B210::func_00413D20()
+{
+    needs_redraw = 1;
 }
 
 /** Eight-byte resource descriptor copied by the resource drawing widget. */
@@ -406,16 +288,6 @@ s32 ItemCreationOptionResourceDisplay::func_002D6440(float x, float y, FieldReso
 
     return 1;
 }
-
-/** Partial LibWidget widget with vtable D_15B210 in main data. */
-class FieldClass15B210 : public LibWidget
-{
-public:
-    /** @brief Release the widget storage and destroy its base. */
-    virtual ~FieldClass15B210();
-
-    LibStorageBlock0C unk40;
-};
 
 /** @brief Release the widget storage and destroy its base. */
 FieldClass15B210::~FieldClass15B210()
@@ -902,9 +774,12 @@ LibListIndicator::~LibListIndicator()
 {
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002D5260", func_002D7420);
+/** @brief Initialize the container and the widget aggregate. */
+LibClass172320::LibClass172320()
+{
+}
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002D5260", func_002D7500);
+#include "overlays/lib/list_indicator_inlines.h"
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002D5260", func_002D7540);
 
@@ -973,21 +848,20 @@ void func_002D79C0(void* object)
 }
 
 /**
- * @brief Unpack one table entry when the receiver's presence flag is set.
- * @param object Receiver containing the packed entries.
+ * @brief Unpack one table entry once the batch has been drawn.
  * @param index Entry index to read.
  * @param output Eight-byte destination for the unpacked fields.
  * @return One when data is available, otherwise zero.
  */
-s32 func_002D79D0(FieldPackedTable2D79D0* object, s32 index, FieldPackedValues2D79D0* output)
+s32 FieldClass15B770::func_002D79D0(s32 index, FieldPackedValues2D79D0* output)
 {
-    if ((object->unk14AC & 1) == 0)
+    if (!drawn)
     {
         return 0;
     }
 
-    u64 first = object->entries[index].unk00;
-    u64 second = object->entries[index].unk08;
+    u64 first = entries[index].unk00;
+    u64 second = entries[index].unk08;
     output->unk04 = (first >> 14) & 0x3F;
     output->unk05 = (first >> 20) & 0x3F;
     output->unk06 = (first >> 26) & 0xF;
@@ -999,19 +873,18 @@ s32 func_002D79D0(FieldPackedTable2D79D0* object, s32 index, FieldPackedValues2D
 
 /**
  * @brief Store two pointers in the first empty slot.
- * @param object Receiver containing the slot table.
  * @param first First pointer to store.
  * @param second Second pointer to store.
  * @return Slot index, or -1 when the table is full.
  */
-s32 func_002D7A50(FieldSlotTable2D7A50* object, void* first, void* second)
+s32 FieldClass15B770::func_002D7A50(void* first, void* second)
 {
     for (s32 index = 0; index < 32; index++)
     {
-        if (object->entries[index].unk00 == 0)
+        if (entries[index].image_buffer == 0)
         {
-            object->entries[index].unk00 = first;
-            object->entries[index].unk04 = second;
+            entries[index].image_buffer = first;
+            entries[index].unk14 = second;
             return index;
         }
     }
@@ -1020,24 +893,14 @@ s32 func_002D7A50(FieldSlotTable2D7A50* object, void* first, void* second)
 }
 
 /**
- * @brief Set the receiver's active bit and run its imported update routine.
- * @param object Receiver to update.
+ * @brief Mark the batch drawn and finish its packet.
+ * @param argument Unused.
  */
-void func_002D7AA0(FieldFlagState2D7AA0* object)
+void FieldClass15B770::func_001DDB30(void* argument)
 {
-    object->active = 1;
-    func_4D00B0(object);
+    drawn = 1;
+    lib_finish_packet(this);
 }
-
-/** Partial packet batch with the Field transform and completion callback bases. */
-class FieldClass15B770 : public FieldClass1503A0, public FieldClass1DD400
-{
-public:
-    u8 unk94[0x1314];
-    u32 packet_addresses[64];
-    s32 packet_count;
-    u8 unk14ac[4];
-};
 
 struct LibPacketQueue;
 extern "C" LibPacketQueue* g_packet_queue;
@@ -1054,23 +917,19 @@ extern "C" LibPacketQueue* g_packet_queue;
  */
 extern "C" s32 func_4DC4F0(LibPacketQueue* queue, u32 operation, u32 flags, u32 address, u32 value, void* completion);
 
-/**
- * @brief Submit prepared packet addresses with the callback attached to the final entry.
- * @param object Packet batch owner.
- */
-void func_002D7AD0(FieldClass15B770* object)
+/** @brief Queue the prepared packets, with the completion callback on the last one. */
+void FieldClass15B770::render()
 {
-    object->unk60[4] = 1;
+    dma_pending = 1;
 
-    for (s32 index = 0; index < object->packet_count; index++)
+    for (s32 index = 0; index < packet_count; index++)
     {
-        FieldClass1DD400* completion = index == object->packet_count - 1 ?
-            static_cast<FieldClass1DD400*>(object) : 0;
-        func_4DC4F0(g_packet_queue, 3, 0, object->packet_addresses[index], 0, completion);
+        FieldClass1DD400* completion = index == packet_count - 1 ? static_cast<FieldClass1DD400*>(this) : 0;
+        func_4DC4F0(g_packet_queue, 3, 0, packet_addresses[index], 0, completion);
     }
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002D5260", func_002D7B80);
+INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002D5260", build_packet__16FieldClass15B770FPCvPv);
 
 /**
  * @brief Perform no work.
@@ -1131,28 +990,41 @@ void func_002D80F0(FieldClass15B670* object, float value)
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002D5260", func_002D8100);
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002D5260", func_002D8180);
+// TODO: The target inlines all seven base destructors, more levels than the default depth allows.
+#pragma push
+#pragma inline_depth(7)
+
+/** @brief Release the textures of the loaded images. */
+FieldClass15B770::~FieldClass15B770()
+{
+    for (s32 index = 0; index < 32; index++)
+    {
+        if (entries[index].image_buffer != 0)
+        {
+            FieldImageFile15B770* file = reinterpret_cast<FieldImageFile15B770*>(
+                (reinterpret_cast<u32>(entries[index].image_buffer) + 0x7F) & ~0x7F);
+            const u32* key = reinterpret_cast<const u32*>(file->header.name);
+            g_texture_cache->release_texture(key[0], key[1]);
+        }
+    }
+}
+
+#pragma pop
 
 /**
- * @brief Report this object's type value.
- * @param object Callback receiver.
+ * @brief Report this object's default list kind.
  * @return Always 5.
  */
-s32 func_002D82E0(FieldListObject* object)
+s32 FieldClass15B770::get_default_list_kind()
 {
     return 5;
 }
 
-/**
- * @brief Set the receiver's byte at offset 0x60 to 9.
- * @param object Receiver to update.
- */
-void func_002D82F0(FieldClass178A90* object)
+/** @brief Draw in bucket 9. */
+void FieldClass15B770::set_default_draw_bucket()
 {
-    object->unk60[0] = 9;
+    draw_bucket = 9;
 }
-
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002D5260", func_002D8300);
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002D5260", func_002D8310);
 

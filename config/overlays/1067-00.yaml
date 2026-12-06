@@ -83,11 +83,10 @@ segments:
       - [0x70B00, cpp, text_0024DE80]
       - [0x76E70, c, text_002541F0]
       - [0x78150, cpp, text_002554D0]
-      - [0x7A3D0, c, text_00257750]
+      - [0x7A3D0, cpp, text_00257750]
       - [0x810A0, cpp, text_0025E420]
       - [0x83430, cpp, text_002607B0]
       - [0x86330, cpp, text_002636B0]
-      - [0x910E0, c, text_0026E460]
       - [0x91A90, cpp, text_0026EE10]
       - [0x94FE0, cpp, text_00272360]
       - [0x963A0, cpp, text_00273720]
@@ -97,8 +96,8 @@ segments:
       - [0xB0EC0, cpp, text_0028E240]
       - [0xB11B0, cpp, text_0028E530]
       - [0xB4800, c, text_00291B80]
-      - [0xB59A0, c, text_00292D20]
-      - [0xB6120, c, text_002934A0]
+      - [0xB59A0, cpp, text_00292D20]
+      - [0xB6120, cpp, text_002934A0]
       - [0xB6290, cpp, text_00293610]
       - [0xC1660, cpp, text_0029E9E0]
       - [0xD1660, cpp, text_002AE9E0]
@@ -119,11 +118,13 @@ segments:
       - [0x1147A0, cpp, text_002F1B20]
       - [0x115F90, cpp, text_002F3310]
       - [0x11C910, cpp, text_002F9C90]
+      - [0x123D40, pad, text_end]
       # Field's data starts here, and its rodata starts at 0x31A780. The rodata is in
       # the same order as the code files, so when a file's own rodata is compiled, I
       # give it a .rodata entry and it lands where the game had it.
       - [0x123D80, databin, data]
-      - [0x13D400, rodatabin, rodata_31A780]
+      - [0x13D400, .rodata, text_001E1590]
+      - [0x13D434, pad, request_mode_table_align]
       - [0x13D440, .rodata, text_001E6C50]
       - [0x13D45E, pad, rodata_align]
       - [0x13D460, rodatabin, rodata_31A7E0]
@@ -133,7 +134,7 @@ segments:
       - [0x13DCD0, .rodata, text_002CEAF0]
       - [0x13DD58, rodatabin, rodata_31B0D8]
       - [0x14D4A0, .rodata, text_002F9C90]
-      - [0x14D4B8, rodatabin, rodata_32A838]
+      - [0x14D4E4, rodatabin, rodata_32A864]
   - name: init
     type: code
     start: 0x14d500

@@ -572,7 +572,7 @@ void CardTask::update()
 
             CmcRowRecord* copy = new (0) CmcRowRecord;
             memset_guess(copy, 0, 0x80);
-            memcpy_guess(copy, unk18->unkF8C, 0x80);
+            memcpy_guess(copy, unk18->unkF88[0].data, 0x80);
 
             if (unk50 < copy->unk3c && unk69 == 0 && 0 < static_cast<u16>(copy->slot) && static_cast<u16>(copy->slot) < 0x2E)
             {

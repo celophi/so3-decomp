@@ -7,6 +7,8 @@
 
 #ifdef __cplusplus
 #include "overlays/1067-00/text_001DD3C0.h"
+#include "overlays/lib/model_base.h"
+#include "overlays/lib/image_header.h"
 #include "overlays/lib/animation.h"
 #include "overlays/lib/battle_setup.h"
 #include "overlays/lib/code_widgets.h"
@@ -142,31 +144,14 @@ typedef struct FieldClass178A90 FieldClass178A90;
 typedef struct FieldClass15B770 FieldClass15B770;
 #endif
 
-/** Partial receiver with a one-bit flag at offset 0x14AC. */
-typedef struct FieldFlagState2D7AA0
-{
-    u8 unk00[0x14AC];
-    u8 active : 1;
-    u8 other : 7;
-} FieldFlagState2D7AA0;
-
-/** Packed source fields in a 0x18-byte table entry. */
+/** Packed source fields in a 0x18-byte table entry, with the image file they came from. */
 typedef struct FieldPackedEntry2D79D0
 {
     u64 unk00;
     u64 unk08;
-    void* unk10;
+    void* image_buffer;
     void* unk14;
 } FieldPackedEntry2D79D0;
-
-/** Partial receiver containing 32 packed entries and a presence flag. */
-typedef struct FieldPackedTable2D79D0
-{
-    u8 unk00[0x10A8];
-    FieldPackedEntry2D79D0 entries[32];
-    u8 unk13A8[0x104];
-    u8 unk14AC;
-} FieldPackedTable2D79D0;
 
 /** Unpacked eight-byte record written by func_002D79D0. */
 typedef struct FieldPackedValues2D79D0
@@ -179,20 +164,66 @@ typedef struct FieldPackedValues2D79D0
     u8 unk07;
 } FieldPackedValues2D79D0;
 
-/** One 0x18-byte entry in the receiver's slot table. */
-typedef struct FieldSlot2D7A50
+/** Start of an image file in a batch entry's buffer: a 16-byte block, then the image header. */
+typedef struct FieldImageFile15B770
 {
-    void* unk00;
-    void* unk04;
-    u8 unk08[0x10];
-} FieldSlot2D7A50;
+    u8 unk00[0x10];
+    LibImageHeader header;
+} FieldImageFile15B770;
 
-/** Partial receiver with 32 entries at offset 0x10B8. */
-typedef struct FieldSlotTable2D7A50
+#ifdef __cplusplus
+/** Packet batch that hands its prepared packets to the packet queue, with its completion callback at 0x90. */
+class FieldClass15B770 : public LibClass172000, public FieldClass1DD400
 {
-    u8 unk00[0x10B8];
-    FieldSlot2D7A50 entries[32];
-} FieldSlotTable2D7A50;
+public:
+    /** @brief Release the textures of the loaded images. */
+    virtual ~FieldClass15B770();
+
+    /**
+     * @brief Report this object's default list kind.
+     * @return Always 5.
+     */
+    virtual s32 get_default_list_kind();
+
+    /** @brief Queue the prepared packets, with the completion callback on the last one. */
+    virtual void render();
+
+    /** @brief Draw in bucket 9. */
+    virtual void set_default_draw_bucket();
+
+    virtual void build_packet(const void* matrix, void* context);
+
+    /**
+     * @brief Mark the batch drawn and finish its packet.
+     * @param argument Unused.
+     */
+    virtual void func_001DDB30(void* argument);
+
+    /**
+     * @brief Unpack one table entry once the batch has been drawn.
+     * @param index Entry index to read.
+     * @param output Eight-byte destination for the unpacked fields.
+     * @return One when data is available, otherwise zero.
+     */
+    s32 func_002D79D0(s32 index, FieldPackedValues2D79D0* output);
+
+    /**
+     * @brief Store two pointers in the first empty slot.
+     * @param first First pointer to store.
+     * @param second Second pointer to store.
+     * @return Slot index, or -1 when the table is full.
+     */
+    s32 func_002D7A50(void* first, void* second);
+
+    u8 unk94[0x1014];
+    FieldPackedEntry2D79D0 entries[32];
+    u32 packet_addresses[64];
+    s32 packet_count;
+    u8 drawn : 1;
+    u8 unk14ac_1 : 7;
+    u8 unk14ad[3];
+};
+#endif
 
 #ifdef __cplusplus
 extern "C" {
@@ -205,36 +236,6 @@ extern "C" {
  * @param index Nonzero value whose low byte replaces the current resource index.
  */
 void func_002D5CF0(ItemCreationOptionResourceDisplay* object, void* allocation, FieldResourceRecord* record, u32 index);
-
-/**
- * @brief Set the receiver's active bit and run its imported update routine.
- * @param object Receiver to update.
- */
-void func_002D7AA0(FieldFlagState2D7AA0* object);
-
-/**
- * @brief Submit prepared packet addresses with the callback attached to the final entry.
- * @param object Packet batch owner.
- */
-void func_002D7AD0(FieldClass15B770* object);
-
-/**
- * @brief Unpack one table entry when the receiver's presence flag is set.
- * @param object Receiver containing the packed entries.
- * @param index Entry index to read.
- * @param output Eight-byte destination for the unpacked fields.
- * @return One when data is available, otherwise zero.
- */
-s32 func_002D79D0(FieldPackedTable2D79D0* object, s32 index, FieldPackedValues2D79D0* output);
-
-/**
- * @brief Store two pointers in the first empty slot.
- * @param object Receiver containing the slot table.
- * @param first First pointer to store.
- * @param second Second pointer to store.
- * @return Slot index, or -1 when the table is full.
- */
-s32 func_002D7A50(FieldSlotTable2D7A50* object, void* first, void* second);
 
 /**
  * @brief Mark the receiver updated and run its imported update routine.
@@ -257,12 +258,6 @@ void func_002D6410(ItemCreationOptionResourceDisplay* object);
  * @return One on success, or zero when allocation fails.
  */
 s32 func_002D6440(ItemCreationOptionResourceDisplay* object, float x, float y, FieldResourceRecord* record);
-
-/**
- * @brief Set the receiver's byte at offset 0x3C.
- * @param object Receiver to update.
- */
-void func_002D5CE0(LibWidget* object);
 
 /**
  * @brief Store the row container's transform byte.
@@ -298,21 +293,6 @@ void func_002D80E0(FieldClass15B670* object, u8 value);
  * @param value Float to store.
  */
 void func_002D80F0(FieldClass15B670* object, float value);
-
-/**
- * @brief Set the receiver's byte at offset 0x60 to 9.
- * @param object Receiver to update.
- */
-void func_002D82F0(FieldClass178A90* object);
-
-#ifdef __cplusplus
-/**
- * @brief Report this object's type value.
- * @param object Callback receiver.
- * @return Always 5.
- */
-s32 func_002D82E0(FieldListObject* object);
-#endif
 
 /**
  * @brief Perform no work.

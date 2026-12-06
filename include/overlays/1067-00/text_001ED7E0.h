@@ -131,7 +131,7 @@ public:
      * @brief Apply the retained records.
      * @return One when complete.
      */
-    virtual s32 func_0022D6C0();
+    virtual s32 execute();
 
     void* unk1c;
     s32 unk20;
@@ -162,7 +162,7 @@ public:
      * @brief Wait for the owning actor's state.
      * @return Zero while waiting, otherwise one.
      */
-    virtual s32 func_0022E170();
+    virtual s32 execute();
 };
 
 
@@ -184,7 +184,7 @@ public:
      * @brief Update the owning actor.
      * @return One when complete, otherwise zero.
      */
-    virtual s32 func_0022E1B0();
+    virtual s32 execute();
 
     float unk1c;
     float unk20;
@@ -210,7 +210,7 @@ public:
      * @brief Remove the owning actor.
      * @return Always one.
      */
-    virtual s32 func_0022E350();
+    virtual s32 execute();
 };
 
 
@@ -234,7 +234,7 @@ public:
      * @brief Set the owning command-list timer.
      * @return Always one.
      */
-    virtual s32 func_0022E380();
+    virtual s32 execute();
 
     float unk1c;
 };
@@ -418,7 +418,6 @@ typedef struct FieldFloat4At20
 } FieldFloat4At20;
 
 /** Partial objects used by field helpers. */
-typedef struct FieldValueAt18 { u8 pad[0x18]; u32 value; } FieldValueAt18;
 typedef struct FieldFlagsAt78 { u8 pad[0x78]; u32 flags; } FieldFlagsAt78;
 typedef struct FieldWordAt210 { u8 pad[0x210]; u32 value; } FieldWordAt210;
 
@@ -476,6 +475,15 @@ struct FieldLateNodes
 };
 #endif
 typedef struct FieldLateFlag30 FieldLateFlag30;
+
+/** Loader view with the request-callback ready flag at bit 1 of offset 0x30. */
+struct FieldLateFlag30
+{
+    char unused[0x30];
+    unsigned char unk30_0 : 1;
+    unsigned char unk30_1 : 1;
+};
+
 typedef struct FieldLateCommandStream FieldLateCommandStream;
 typedef struct FieldLatePointer40 FieldLatePointer40;
 typedef struct FieldLateLarge FieldLateLarge;
@@ -1150,36 +1158,6 @@ s32 func_001F0B40(FieldScriptCursorU32* cursor);
  * @return One.
  */
 s32 func_001F4CA0(FieldScriptVec* cursor);
-
-/**
- * @brief Copy one 16-byte value to two destinations.
- * @param first First destination.
- * @param second Second destination.
- * @param source Value to copy.
- */
-void func_001F5580(FieldQword* first, FieldQword* second, const FieldQword* source);
-
-/**
- * @brief Subtract the first three components of one vector from another.
- * @param destination Result vector.
- * @param left Minuend vector.
- * @param right Subtrahend vector.
- */
-void func_001F5590(FieldVector4* destination, const FieldVector4* left, const FieldVector4* right);
-
-/**
- * @brief Copy a 16-byte value.
- * @param destination Destination value.
- * @param source Value to copy.
- */
-void func_001F55E0(FieldQword* destination, const FieldQword* source);
-
-/**
- * @brief Store a 32-bit value in the receiver.
- * @param object Receiver to update.
- * @param value Value to store.
- */
-void func_001F55F0(FieldValueAt18* object, u32 value);
 
 /**
  * @brief Set flag bits in the receiver.

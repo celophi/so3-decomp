@@ -30,6 +30,9 @@
 #include "overlays/1067-00/text_0021DB80.h"
 #include "overlays/1067-00/text_002CABC0.h"
 #include "vu0.h"
+#include "sdk/main/libm_guess_0013F3E0.h"
+#include "angle.h"
+#include "overlays/lib/quaternion.h"
 #include "overlays/1067-00/text_002607B0.h"
 
 extern "C" void func_4D9F40(FieldWordAt210*, const FieldWordAt210*);
@@ -273,13 +276,19 @@ struct FieldContextMotionChannels
 /** Partial actor view containing its command list and status flags. */
 struct FieldActorCommandState
 {
-    u8 unk00[0x8D];
+    u8 unk00[0x60];
+    FieldVec4A unk60;
+    u8 unk70[0x1D];
     u8 unk8d_0 : 1;
     u8 unk8d_1 : 1;
     u8 unk8d_2_7 : 6;
     u8 unk8e[0x36];
     FieldClass152FA0 commands;
-    u8 unk140[0x3C0];
+    u8 unk140[0x244];
+    FieldClass1502A0* unk384;
+    u8 unk388[8];
+    float unk390;
+    u8 unk394[0x16C];
     FieldFlaggedListObject* unk500[24];
     u8 unk560[0x30];
     u8 unk590_0_6 : 7;
@@ -367,13 +376,6 @@ extern "C" void func_002099B0(u8* object);
 
 extern "C" void func_002097F0(u8* object, float first, float second);
 
-struct FieldLateFlag30
-{
-    char unused[0x30];
-    unsigned char unk30_0 : 1;
-    unsigned char unk30_1 : 1;
-};
-
 
 
 extern "C" void func_00222840(void*, void*);
@@ -389,27 +391,6 @@ struct FieldLatePointer40
     char unused44[5];
     unsigned char unk49_0 : 1;
 };
-
-union FieldLateVec4
-{
-    u32 words[4];
-    unsigned __int128 qword;
-};
-
-struct FieldLateLarge
-{
-    u8 unk00[0x5D8];
-    s32 unk5D8;
-    u8 unk5DC[4];
-    FieldLateVec4 unk5E0;
-    FieldLateVec4 unk5F0;
-    s32 unk600;
-    u8 unk604_0 : 1;
-};
-
-extern "C" void func_00217AD0(FieldLateLarge*);
-
-extern "C" void func_001FEDF0(FieldLateLarge*);
 
 struct FieldLateRecord20
 {
@@ -446,18 +427,6 @@ struct FieldLateRecords
     u8 unk44;
     u8 unk45_0 : 1;
 };
-
-class FieldLateVirtual
-{
-public:
-    virtual void unk00();
-
-    virtual void unk04();
-
-    virtual void unk08();
-};
-
-extern "C" FieldLateVirtual* func_00217A90(void*, s32);
 
 struct FieldLateFloatArgs
 {
@@ -499,9 +468,6 @@ struct FieldLateCommandStream
     u8 unk00[0x548];
     u32* args;
 };
-
-extern "C" FieldLateIndexedObject* D_507E50[];
-extern "C" FieldLateIndexedObject* D_507CD0[];
 
 extern "C" void func_4289B0(FieldLateIndexedObject*);
 
@@ -653,11 +619,12 @@ FieldClass1504F0::FieldClass1504F0()
     D_001B6428 = this;
 }
 
-// Deleting destructor; needs recovered classes and global state.
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_001ED7E0", __dt__20LibCallbackTransformFv);
 
-// Deleting destructor; needs recovered classes.
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_001ED7E0", __dt__15LibListReceiverFv);
+/** @brief Destroy the list receiver. */
+LibListReceiver::~LibListReceiver()
+{
+}
 
 void func_001EDE60(FieldVectorState50* state, const FieldQword* input)
 {
@@ -1142,7 +1109,104 @@ FieldClass150530::FieldClass150530(void* owner, FieldVec4A position, FieldVec4A 
     unk40 = dimensions.x;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_001ED7E0", func_001EEDB0);
+/**
+ * @brief Test a shape condition's mask selector and its angle range.
+ * @param condition Mask selector and angle range.
+ * @param mask Selected condition bits.
+ * @param position Position used by relative angle conditions.
+ * @param center Center used by relative angle conditions.
+ * @param direction Direction in radians.
+ * @return One when the condition succeeds, otherwise zero.
+ */
+extern "C" s32 func_001EEDB0(FieldCondition16* condition, u32 mask, const FieldVec4B* position, const FieldVec4B* center,
+                             float direction)
+{
+    u32 bits;
+
+    if ((condition->unk00 & 0xFFFF0000) == 0)
+    {
+        bits = condition->unk00 & 0xFFFF;
+    }
+    else
+    {
+        switch (condition->unk00 >> 16)
+        {
+        case 1:
+            bits = g_field_context_ref->unk04->unk00;
+            break;
+        case 2:
+            bits = g_field_context_ref->unk04->unk02;
+            break;
+        case 3:
+            bits = g_field_context_ref->unk04->unk04;
+            break;
+        case 4:
+            bits = g_field_context_ref->unk04->unk06;
+            break;
+        }
+    }
+
+    if (!(mask & bits))
+    {
+        return 0;
+    }
+
+    if (condition->unk0c & 2)
+    {
+        float start = direction - condition->unk08 / 2.0f;
+        float angle = func_00142148(center->z - position->z, center->x - position->x) - HALF_PI;
+
+        for (;;)
+        {
+            float delta = direction - angle;
+
+            if (ee_abs(delta) <= PI)
+            {
+                break;
+            }
+
+            if (!(delta <= 0.0f))
+            {
+                angle += TWO_PI;
+            }
+            else
+            {
+                angle -= TWO_PI;
+            }
+        }
+
+        if (start <= angle && !(start + condition->unk08 <= angle))
+        {
+            return 1;
+        }
+    }
+    else
+    {
+        float delta = direction - condition->unk04;
+
+        if (ee_abs(delta) > PI)
+        {
+            if (delta < 0.0f)
+            {
+                direction += TWO_PI;
+            }
+            else
+            {
+                direction -= TWO_PI;
+            }
+        }
+
+        float half = condition->unk08 / 2.0f;
+        float center = condition->unk04;
+
+        if (center - half <= direction && !(center + half <= direction))
+        {
+            return 1;
+        }
+    }
+
+    return 0;
+}
 
 
 /** @brief Test a cylinder condition and its expanded radius bound. */
@@ -1380,7 +1444,40 @@ extern "C" s32 func_001EF6C0(FieldScriptCursorU32* cursor)
     return 1;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_001ED7E0", func_001EF760);
+/**
+ * @brief Create a conditional rectangular shape and append it to the script shape list.
+ * @param cursor Operand cursor supplying owner, coordinates, dimensions, angles and condition.
+ * @return Always one.
+ */
+extern "C" s32 func_001EF760(FieldScriptCursorU32* cursor)
+{
+    void* owner = (void*)*cursor->current++;
+    u32 word34;
+    u32 mask;
+    u32 word38;
+    u8 flags;
+    FieldVec4A position;
+    position.x = (float)(s32)*cursor->current++;
+    position.y = (float)(s32)*cursor->current++;
+    position.z = (float)(s32)*cursor->current++;
+    position.w = 1.0f;
+    FieldVec4A dimensions;
+    dimensions.x = (float)(s32)*cursor->current++;
+    dimensions.y = (float)(s32)*cursor->current++;
+    dimensions.z = (float)(s32)*cursor->current++;
+    dimensions.w = (6.2831855f * (float)*cursor->current++) / 360.0f;
+    FieldVec4A angles;
+    angles.x = (6.2831855f * (float)*cursor->current++) / 360.0f;
+    angles.y = (6.2831855f * (float)*cursor->current++) / 360.0f;
+    mask = *cursor->current & 0xFFFFFF;
+    flags = *cursor->current++ >> 24;
+    word38 = *cursor->current++;
+    word34 = *cursor->current;
+    FieldClass150590* shape = new FieldClass150590(owner, position, dimensions, angles, word38, word34, mask, flags);
+    LibUpdateList* list = (LibUpdateList*)g_field_context_ref->context->unk3c;
+    list->append_node(shape, -1);
+    return 1;
+}
 
 /**
  * @brief Create a rectangular script shape and append it to the shape list.
@@ -2368,7 +2465,25 @@ extern "C" s32 func_001F2650(FieldScriptCursorU32* cursor, u32 count)
     return 1;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_001ED7E0", func_001F2750);
+/**
+ * @brief Queue a FieldClass1527B0 command with the operand word on the selected object.
+ * @param cursor Operand word and object selection.
+ * @return Always one.
+ */
+extern "C" s32 func_001F2750(FieldScriptCursorU32* cursor)
+{
+    FieldActorCommandState* owner = (FieldActorCommandState*)func_0020F520(cursor);
+    FieldClass1527B0* command = new FieldClass1527B0(*cursor->current);
+
+    if (command == 0)
+    {
+        cursor->unk14 = 1.0f;
+        return 1;
+    }
+
+    owner->commands.append_node(command, -1);
+    return 1;
+}
 
 /**
  * @brief Wait for pending releases, then remove the requested resource entries.
@@ -2410,7 +2525,80 @@ extern "C" s32 func_001F2840(FieldScriptCursorU32* cursor, u32 count)
     return 1;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_001ED7E0", func_001F29A0);
+/**
+ * @brief Wait while the selected callback or a matching byte-buffer loader requires suspension.
+ * @param cursor Script key operand.
+ * @return Zero while waiting, otherwise one.
+ */
+extern "C" s32 func_001F29A0(FieldScriptCursorU32* cursor)
+{
+    u32 key = *cursor->current;
+    FieldContextResourceManagers* context = (FieldContextResourceManagers*)g_field_context_ref->context;
+    u8 status = func_0021F960(context->callbacks, key, 0);
+
+    switch (status)
+    {
+    case 0xFE:
+    {
+        FieldResourceLoaderList* manager = static_cast<FieldResourceLoaderList*>(g_field_context_ref->context->unk30);
+        FieldClass150060* node = reinterpret_cast<FieldClass150060*>(&static_cast<LibUpdateList&>(*manager));
+
+        while (true)
+        {
+            node = node->unk08;
+
+            if (reinterpret_cast<FieldClass150060*>(&static_cast<LibUpdateList&>(*manager)) == node)
+            {
+                break;
+            }
+
+            FieldClass152270* loader = static_cast<FieldClass152270*>(node);
+            u8 kind = loader->get_load_kind();
+
+            if (!kind && key == loader->unk38)
+            {
+                cursor->unk14 = 1.0f;
+                return 0;
+            }
+        }
+
+        return 1;
+    }
+    case 5:
+        return 1;
+    case 0xFF:
+    {
+        FieldResourceLoaderList* manager = static_cast<FieldResourceLoaderList*>(g_field_context_ref->context->unk30);
+        FieldClass150060* node = reinterpret_cast<FieldClass150060*>(&static_cast<LibUpdateList&>(*manager));
+
+        while (true)
+        {
+            node = node->unk08;
+
+            if (reinterpret_cast<FieldClass150060*>(&static_cast<LibUpdateList&>(*manager)) == node)
+            {
+                break;
+            }
+
+            FieldClass152270* loader = static_cast<FieldClass152270*>(node);
+            u8 kind = loader->get_load_kind();
+
+            if (!kind && key == loader->unk38)
+            {
+                cursor->unk14 = 1.0f;
+                return 0;
+            }
+        }
+    }
+
+        break;
+    default:
+        cursor->unk14 = 1.0f;
+        return 0;
+    }
+
+    return 1;
+}
 
 /**
  * @brief Create and register the selected resource loader without advancing the operand.
@@ -2487,9 +2675,64 @@ extern "C" s32 func_001F2EF0(FieldScriptCursorS8* cursor)
     return 1;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_001ED7E0", func_001F2F30);
+/**
+ * @brief Queue a FieldClass1527D0 command with the operand word on the selected object.
+ * @param cursor Operand word and object selection.
+ * @return Always one.
+ */
+extern "C" s32 func_001F2F30(FieldScriptCursorU32* cursor)
+{
+    FieldActorCommandState* owner = (FieldActorCommandState*)func_0020F520(cursor);
+    FieldClass1527D0* command = new FieldClass1527D0(*cursor->current);
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_001ED7E0", func_001F3020);
+    if (command == 0)
+    {
+        cursor->unk14 = 1.0f;
+        return 1;
+    }
+
+    owner->commands.append_node(command, -1);
+    return 1;
+}
+
+/**
+ * @brief Wrap a value into one period, keeping its sign.
+ * @param value Value to wrap.
+ * @param period Period length.
+ * @return The value less its whole periods.
+ */
+static inline float field_wrap(float value, float period)
+{
+    s32 turns = value / period;
+    return value - turns * period;
+}
+
+/**
+ * @brief Move the selected actor to a keyed object's position and heading, optionally syncing their animation frames.
+ * @param cursor Object key, flags, and object selection.
+ * @return Always one.
+ */
+extern "C" s32 func_001F3020(FieldScriptCursorU32* cursor)
+{
+    FieldClass150EB0* actor = (FieldClass150EB0*)func_0020F520(cursor);
+    u32 key = *cursor->current++;
+    u32 flags = *cursor->current;
+    FieldClass150EB0* other =
+        (FieldClass150EB0*)func_001DEE30((FieldFlaggedListObject*)g_field_context_ref->context->unk04, key, 2);
+
+    actor->func_00205710(&other->unk20);
+    func_002274F0(actor, &other->unk30, 0.0f);
+
+    if ((flags & 1) && (actor->unk78 & 8) && (other->unk78 & 8))
+    {
+        FieldClass150280* source = other->unk3a0->unk7c;
+        FieldClass150280* target = actor->unk3a0->unk7c;
+        float length = source->unk14->unk64;
+        target->unk2c = field_wrap(source->unk2c, length);
+    }
+
+    return 1;
+}
 
 extern "C" s32 func_001F3120(FieldScriptCursorS32* cursor, u32 count)
 {
@@ -2507,9 +2750,54 @@ extern "C" s32 func_001F3120(FieldScriptCursorS32* cursor, u32 count)
     return 1;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_001ED7E0", func_001F31D0);
+/**
+ * @brief Queue a packed byte command on the selected object.
+ * @param cursor Packed bytes and optional mask operands, and object selection.
+ * @param count Number of operand words; the mask defaults to 3 without a second word.
+ * @return Always one.
+ */
+extern "C" s32 func_001F31D0(FieldScriptCursorU32* cursor, u32 count)
+{
+    FieldActorCommandState* owner = (FieldActorCommandState*)func_0020F520(cursor);
+    u32 value = *cursor->current++;
+    u32 mask = 3;
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_001ED7E0", func_001F32F0);
+    if (count > 1)
+    {
+        mask = *cursor->current;
+    }
+
+    FieldClass152810* command = new FieldClass152810(value, mask);
+
+    if (command == 0)
+    {
+        cursor->unk14 = 1.0f;
+        return 1;
+    }
+
+    owner->commands.append_node(command, -1);
+    return 1;
+}
+
+/**
+ * @brief Queue a FieldClass152830 command with the operand word on the selected object.
+ * @param cursor Operand word and object selection.
+ * @return Always one.
+ */
+extern "C" s32 func_001F32F0(FieldScriptCursorU32* cursor)
+{
+    FieldActorCommandState* owner = (FieldActorCommandState*)func_0020F520(cursor);
+    FieldClass152830* command = new FieldClass152830(*cursor->current);
+
+    if (command == 0)
+    {
+        cursor->unk14 = 1.0f;
+        return 1;
+    }
+
+    owner->commands.append_node(command, -1);
+    return 1;
+}
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_001ED7E0", func_001F33E0);
 
@@ -2520,33 +2808,262 @@ LibLookAtTransform::~LibLookAtTransform()
 {
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_001ED7E0", func_001F3AD0);
+/**
+ * @brief Queue a transform restore on the selected object's command list.
+ * @param cursor Restore mask operand and object selection.
+ * @return Always one.
+ */
+extern "C" s32 func_001F3AD0(FieldScriptCursorU32* cursor)
+{
+    FieldActorCommandState* owner = (FieldActorCommandState*)func_0020F520(cursor);
+    FieldClass152850* command = new FieldClass152850(*cursor->current);
+    owner->commands.append_node(command, -1);
+    return 1;
+}
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_001ED7E0", func_001F3BA0);
+/**
+ * @brief Queue a FieldClass152870 command with the operand word on the selected object.
+ * @param cursor Operand word and object selection.
+ * @return Always one.
+ */
+extern "C" s32 func_001F3BA0(FieldScriptCursorU32* cursor)
+{
+    FieldActorCommandState* owner = (FieldActorCommandState*)func_0020F520(cursor);
+    FieldClass152870* command = new FieldClass152870(*cursor->current);
+    owner->commands.append_node(command, -1);
+    return 1;
+}
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_001ED7E0", func_001F3C70);
+/**
+ * @brief Queue a FieldClass152890 command with four scalars and a converted word on the selected object.
+ * @param cursor Scalar operands and object selection.
+ * @return Always one.
+ */
+extern "C" s32 func_001F3C70(FieldScriptCursorU32* cursor)
+{
+    FieldActorCommandState* owner = (FieldActorCommandState*)func_0020F520(cursor);
+    float first = *(float*)cursor->current++;
+    float second = *(float*)cursor->current++;
+    float third = *(float*)cursor->current++;
+    float fourth = *(float*)cursor->current++;
+    float fifth = *cursor->current;
+    FieldClass152890* command = new FieldClass152890(first, second, third, fourth, fifth);
+    owner->commands.append_node(command, -1);
+    return 1;
+}
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_001ED7E0", func_001F3DE0);
+/**
+ * @brief Queue an attach-to-keyed-object command on the selected object.
+ * @param cursor Key and name operands, and object selection.
+ * @param count Number of operand words; without a name the name is cleared.
+ * @return Always one.
+ */
+extern "C" s32 func_001F3DE0(FieldScriptCursorU32* cursor, u32 count)
+{
+    FieldClass150F90* owner = (FieldClass150F90*)func_0020F520(cursor);
+    u32 key = *cursor->current++;
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_001ED7E0", func_001F3F20);
+    if (owner->unk78 & 0x2000)
+    {
+        key |= 0x80000000;
+    }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_001ED7E0", func_001F3FF0);
+    FieldClass1528B0* command = new FieldClass1528B0(key, count > 1 ? (const char*)cursor->current : 0);
+    ((FieldActorCommandState*)owner)->commands.append_node(command, -1);
+    return 1;
+}
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_001ED7E0", func_001F40C0);
+/**
+ * @brief Queue a FieldClass1528D0 command with the operand word on the selected object.
+ * @param cursor Operand word and object selection.
+ * @return Always one.
+ */
+extern "C" s32 func_001F3F20(FieldScriptCursorU32* cursor)
+{
+    FieldActorCommandState* owner = (FieldActorCommandState*)func_0020F520(cursor);
+    FieldClass1528D0* command = new FieldClass1528D0(*cursor->current);
+    owner->commands.append_node(command, -1);
+    return 1;
+}
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_001ED7E0", func_001F4120);
+/**
+ * @brief Queue a FieldClass1528F0 command with the operand word on the selected object.
+ * @param cursor Operand word and object selection.
+ * @return Always one.
+ */
+extern "C" s32 func_001F3FF0(FieldScriptCursorU32* cursor)
+{
+    FieldActorCommandState* owner = (FieldActorCommandState*)func_0020F520(cursor);
+    FieldClass1528F0* command = new FieldClass1528F0(*cursor->current);
+    owner->commands.append_node(command, -1);
+    return 1;
+}
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_001ED7E0", func_001F41D0);
+/**
+ * @brief Clear the selected actor's animation key and second command list, then reset its state.
+ * @param cursor Object selection.
+ * @return Always one.
+ */
+extern "C" s32 func_001F40C0(FieldScriptCursorU32* cursor)
+{
+    FieldClass152F00* actor = (FieldClass152F00*)func_0020F520(cursor);
+    actor->unk310.unk54 = -1;
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_001ED7E0", func_001F4280);
+    if (actor->unk384 != 0)
+    {
+        actor->unk384->func_001DD730();
+    }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_001ED7E0", func_001F43B0);
+    actor->func_00202580();
+    return 1;
+}
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_001ED7E0", func_001F44A0);
+/**
+ * @brief Queue a FieldClass152910 command on the selected object.
+ * @param cursor Operand word and object selection.
+ * @return Always one.
+ */
+extern "C" s32 func_001F4120(FieldScriptCursorU32* cursor)
+{
+    FieldActorCommandState* owner = (FieldActorCommandState*)func_0020F520(cursor);
+    FieldClass152910* command = new FieldClass152910;
+    owner->commands.append_node(command, -1);
+    return 1;
+}
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_001ED7E0", func_001F4640);
+/**
+ * @brief Queue a FieldClass152930 reaction command on the selected object.
+ * @param cursor Object selection.
+ * @return Always one.
+ */
+extern "C" s32 func_001F41D0(FieldScriptCursorU32* cursor)
+{
+    FieldActorCommandState* owner = (FieldActorCommandState*)func_0020F520(cursor);
+    FieldClass152930* command = new FieldClass152930;
+    owner->commands.append_node(command, -1);
+    return 1;
+}
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_001ED7E0", func_001F4770);
+/**
+ * @brief Queue a FieldClass152950 command with four operand words on the selected object.
+ * @param cursor Operands and object selection.
+ * @return Always one.
+ */
+extern "C" s32 func_001F4280(FieldScriptCursorU32* cursor)
+{
+    FieldActorCommandState* owner = (FieldActorCommandState*)func_0020F520(cursor);
+    u32 first = *cursor->current++;
+    u32 second = *cursor->current++;
+    u32 third = *cursor->current++;
+    u32 fourth = *cursor->current++;
+    FieldClass152950* command = new FieldClass152950(first, second, third, fourth);
+    owner->commands.append_node(command, -1);
+    return 1;
+}
+
+/**
+ * @brief Queue a FieldClass152970 command with two operand words on the selected object.
+ * @param cursor Operands and object selection.
+ * @return Always one.
+ */
+extern "C" s32 func_001F43B0(FieldScriptCursorU32* cursor)
+{
+    FieldActorCommandState* owner = (FieldActorCommandState*)func_0020F520(cursor);
+    u32 first = *cursor->current++;
+    u32 second = *cursor->current++;
+    FieldClass152970* command = new FieldClass152970(first, second);
+    owner->commands.append_node(command, -1);
+    return 1;
+}
+
+/**
+ * @brief Queue a FieldClass152990 command with five operand words and an optional name on the selected object.
+ * @param cursor Operands and object selection.
+ * @param count Number of operand words.
+ * @return Always one.
+ */
+extern "C" s32 func_001F44A0(FieldScriptCursorU32* cursor, u32 count)
+{
+    FieldActorCommandState* owner = (FieldActorCommandState*)func_0020F520(cursor);
+    u32 first = *cursor->current++;
+    u32 second = *cursor->current++;
+    u32 third = *cursor->current++;
+    u32 fourth = *cursor->current++;
+    u32 fifth = *cursor->current++;
+    const char* name = 0;
+
+    if (count > 5)
+    {
+        name = (const char*)cursor->current;
+    }
+
+    FieldClass152990* command = new FieldClass152990(first, second, third, fourth, fifth, name);
+    owner->commands.append_node(command, -1);
+    return 1;
+}
+
+/**
+ * @brief Queue a FieldClass1529B0 rate command on the selected object.
+ * @param cursor Operands and object selection.
+ * @param count Number of operand words.
+ * @return Always one.
+ */
+extern "C" s32 func_001F4640(FieldScriptCursorU32* cursor, u32 count)
+{
+    FieldActorCommandState* owner = (FieldActorCommandState*)func_0020F520(cursor);
+    float rate = *(float*)cursor->current++;
+    s32 mode = *cursor->current++;
+    float target = count > 2 ? *(float*)cursor->current : 0.0f;
+    FieldClass1529B0* command = new FieldClass1529B0(rate, mode, target);
+    owner->commands.append_node(command, -1);
+    return 1;
+}
+
+/**
+ * @brief Set the selected actor's word at offset 0x5C0, or reset it and set its two bytes.
+ * @param cursor First byte, second byte, optional word, and object selection.
+ * @param count Number of operand words.
+ * @return Always one.
+ */
+extern "C" s32 func_001F4770(FieldScriptCursorU32* cursor, u32 count)
+{
+    FieldClass152F00* actor = (FieldClass152F00*)func_0020F520(cursor);
+
+    if (actor == 0 || !(actor->unk78 & 8))
+    {
+        return 1;
+    }
+
+    s32 first = *cursor->current++;
+    s32 second = *cursor->current++;
+    s32 word = -1;
+
+    if (count > 2)
+    {
+        word = *cursor->current;
+    }
+
+    if (word != -1)
+    {
+        actor->unk5c0 = word;
+    }
+    else
+    {
+        actor->unk5c0 = -1;
+
+        if (first >= 0)
+        {
+            actor->unk5c9 = first;
+        }
+
+        if (second >= 0)
+        {
+            actor->unk5ca = second;
+        }
+    }
+
+    return 1;
+}
 
 extern "C" s32 func_001F4840(FieldScriptCursorS32* cursor)
 {
@@ -2555,7 +3072,21 @@ extern "C" s32 func_001F4840(FieldScriptCursorS32* cursor)
     return 1;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_001ED7E0", func_001F4880);
+/**
+ * @brief Queue a FieldClass1529D0 command with a word and two scalars on the selected object.
+ * @param cursor Operands and object selection.
+ * @return Always one.
+ */
+extern "C" s32 func_001F4880(FieldScriptCursorU32* cursor)
+{
+    FieldActorCommandState* owner = (FieldActorCommandState*)func_0020F520(cursor);
+    u32 value = *cursor->current++;
+    float first = *(float*)cursor->current++;
+    float second = *cursor->current;
+    FieldClass1529D0* command = new FieldClass1529D0(value, first, second);
+    owner->commands.append_node(command, -1);
+    return 1;
+}
 
 extern "C" s32 func_001F49C0(FieldScriptCursorU32* cursor)
 {
@@ -2577,9 +3108,49 @@ extern "C" s32 func_001F49C0(FieldScriptCursorU32* cursor)
     return 1;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_001ED7E0", func_001F4A40);
+/**
+ * @brief Queue a FieldClass1529F0 command with a word and a vector on the selected object.
+ * @param cursor Operands and object selection.
+ * @return Always one.
+ */
+extern "C" s32 func_001F4A40(FieldScriptCursorU32* cursor)
+{
+    FieldActorCommandState* owner = (FieldActorCommandState*)func_0020F520(cursor);
+    u32 value = *cursor->current++;
+    FieldVec4A vector;
+    vector.x = *(float*)cursor->current++;
+    vector.y = *(float*)cursor->current++;
+    vector.z = *(float*)cursor->current;
+    FieldClass1529F0* command = new FieldClass1529F0(value, vector);
+    owner->commands.append_node(command, -1);
+    return 1;
+}
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_001ED7E0", func_001F4B60);
+/**
+ * @brief Queue a FieldClass152A10 command on the selected object, defaulting its scalar to the object's.
+ * @param cursor Operands and object selection.
+ * @param count Number of operand words.
+ * @return Always one.
+ */
+extern "C" s32 func_001F4B60(FieldScriptCursorU32* cursor, u32 count)
+{
+    FieldActorCommandState* owner = (FieldActorCommandState*)func_0020F520(cursor);
+    float second = *cursor->current++;
+    float first;
+
+    if (count > 1)
+    {
+        first = *(float*)cursor->current++;
+    }
+    else
+    {
+        first = owner->unk390;
+    }
+
+    FieldClass152A10* command = new FieldClass152A10(first, second);
+    owner->commands.append_node(command, -1);
+    return 1;
+}
 
 extern "C" s32 func_001F4CA0(FieldScriptVec* cursor)
 {
@@ -2591,90 +3162,568 @@ extern "C" s32 func_001F4CA0(FieldScriptVec* cursor)
     return 1;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_001ED7E0", func_001F4CF0);
-
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_001ED7E0", func_001F4E60);
-
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_001ED7E0", func_001F4F30);
-
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_001ED7E0", func_001F5000);
-
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_001ED7E0", func_001F51B0);
-
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_001ED7E0", func_001F5260);
-
-void func_001F5580(FieldQword* first, FieldQword* second, const FieldQword* source)
+/**
+ * @brief Store the flag and the push, normalising the direction with a fourth component of one.
+ * @param flag Flag.
+ * @param amount Push amount.
+ * @param direction Push direction.
+ */
+inline FieldClass152A30::FieldClass152A30(bool flag, float amount, const FieldVec4A& direction)
 {
-    *first = *second = *source;
+    unk18 = 0x100A6;
+    this->flag = flag;
+    this->amount = amount;
+    this->direction = direction;
+    this->direction.w = 1.0f;
+    func_004CF640(&this->direction.x);
 }
 
-void func_001F5590(FieldVector4* destination, const FieldVector4* left, const FieldVector4* right)
+/**
+ * @brief Queue a FieldClass152A30 push command on the selected object.
+ * @param cursor Flag, optional amount and direction, and object selection.
+ * @param count Number of operand words.
+ * @return Always one.
+ */
+extern "C" s32 func_001F4CF0(FieldScriptCursorU32* cursor, u32 count)
 {
-    FieldVector4 result;
-    result.packed = left->packed;
-    result.floats[0] -= right->floats[0];
-    result.floats[1] -= right->floats[1];
-    result.floats[2] -= right->floats[2];
-    destination->packed = result.packed;
+    FieldActorCommandState* owner = (FieldActorCommandState*)func_0020F520(cursor);
+    bool flag = *cursor->current++ != 0;
+    float amount = 0.0f;
+    FieldVec4A direction(0.0f, 0.0f, 0.0f, 0.0f);
+
+    if (count > 1)
+    {
+        float* operands = (float*)cursor->current;
+        amount = operands[0];
+        direction.x = operands[1];
+        direction.y = operands[2];
+        direction.z = operands[3];
+    }
+
+    FieldClass152A30* command = new FieldClass152A30(flag, amount, direction);
+    owner->commands.append_node(command, -1);
+    return 1;
 }
 
-void func_001F55E0(FieldQword* destination, const FieldQword* source)
+/**
+ * @brief Queue a FieldClass152A50 command with the operand flags on the selected object.
+ * @param cursor Operands and object selection.
+ * @return Always one.
+ */
+extern "C" s32 func_001F4E60(FieldScriptCursorU32* cursor)
 {
-    *destination = *source;
+    FieldActorCommandState* owner = (FieldActorCommandState*)func_0020F520(cursor);
+    FieldClass152A50* command = new FieldClass152A50(*cursor->current);
+    owner->commands.append_node(command, -1);
+    return 1;
 }
 
-void func_001F55F0(FieldValueAt18* object, u32 value)
+/**
+ * @brief Queue a FieldClass152A70 command with the operand word on the selected object.
+ * @param cursor Operands and object selection.
+ * @return Always one.
+ */
+extern "C" s32 func_001F4F30(FieldScriptCursorU32* cursor)
 {
-    object->value = value;
+    FieldActorCommandState* owner = (FieldActorCommandState*)func_0020F520(cursor);
+    FieldClass152A70* command = new FieldClass152A70(*cursor->current);
+    owner->commands.append_node(command, -1);
+    return 1;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_001ED7E0", func_001F5600);
+/**
+ * @brief Queue a FieldClass152A90 command on the selected object; a zero duration becomes effectively endless.
+ * @param cursor Operands and object selection.
+ * @param count Number of operand words.
+ * @return Always one.
+ */
+extern "C" s32 func_001F5000(FieldScriptCursorU32* cursor, u32 count)
+{
+    FieldActorCommandState* owner = (FieldActorCommandState*)func_0020F520(cursor);
+    u32 value = *cursor->current++;
+    float duration = 500.0f;
+    float first = 1.0f;
+    float second = first;
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_001ED7E0", func_001F5650);
+    if (count > 1)
+    {
+        duration = *cursor->current++;
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_001ED7E0", func_001F5730);
+        if (duration == 0.0f)
+        {
+            duration = 9999999.0f;
+        }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_001ED7E0", func_001F57E0);
+        if (count > 2)
+        {
+            first = *(float*)cursor->current++;
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_001ED7E0", func_001F58C0);
+            if (count > 3)
+            {
+                second = *(float*)cursor->current;
+            }
+        }
+    }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_001ED7E0", func_001F5990);
+    FieldClass152A90* command = new FieldClass152A90(value, duration, first, second);
+    owner->commands.append_node(command, -1);
+    return 1;
+}
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_001ED7E0", func_001F5A60);
+/**
+ * @brief Queue a FieldClass152AD0 command on the selected object.
+ * @param cursor Object selection.
+ * @return Always one.
+ */
+extern "C" s32 func_001F51B0(FieldScriptCursorU32* cursor)
+{
+    FieldActorCommandState* owner = (FieldActorCommandState*)func_0020F520(cursor);
+    FieldClass152AD0* command = new FieldClass152AD0;
+    owner->commands.append_node(command, -1);
+    return 1;
+}
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_001ED7E0", func_001F5B10);
+/**
+ * @brief Read three packed colour bytes as a vector of fractions of 256.
+ * @param cursor Cursor whose next word supplies the bytes.
+ * @param vector Receives the three components.
+ */
+static inline void read_packed_color(FieldScriptCursorU32* cursor, FieldVec4A& vector)
+{
+    u32 packed = *cursor->current++;
+    vector.x = (packed & 0xFF) / 256.0f;
+    vector.y = ((packed >> 8) & 0xFF) / 256.0f;
+    vector.z = ((packed >> 16) & 0xFF) / 256.0f;
+}
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_001ED7E0", func_001F5C70);
+// TODO: The game calls FieldVec4B's and the command base's inline helpers here instead of inlining them, which only
+// an inline depth of one reproduces; I don't know what the original did here.
+#pragma push
+#pragma inline_depth(1)
+/**
+ * @brief Queue a FieldClass152AF0 colour fade on the selected object.
+ * @param cursor Optional start colour, end colour, duration, and object selection.
+ * @param count Number of operand words; fewer than three starts from the object's colour.
+ * @return Always one.
+ */
+extern "C" s32 func_001F5260(FieldScriptCursorU32* cursor, u32 count)
+{
+    FieldActorCommandState* owner = (FieldActorCommandState*)func_0020F520(cursor);
+    FieldVec4A from;
+    FieldVec4A to;
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_001ED7E0", func_001F5D20);
+    if (count > 2)
+    {
+        read_packed_color(cursor, from);
+    }
+    else
+    {
+        from = owner->unk60;
+    }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_001ED7E0", func_001F5E20);
+    read_packed_color(cursor, to);
+    float duration = *cursor->current;
+    FieldClass152AF0* command = new FieldClass152AF0(from, to, duration);
+    owner->commands.append_node(command, -1);
+    return 1;
+}
+#pragma pop
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_001ED7E0", func_001F5ED0);
+/**
+ * @brief Queue a FieldClass152B50 command with the optional operand word on the selected object.
+ * @param cursor Operands and object selection.
+ * @param count Number of operand words.
+ * @return Always one.
+ */
+extern "C" s32 func_001F5650(FieldScriptCursorU32* cursor, u32 count)
+{
+    FieldActorCommandState* owner = (FieldActorCommandState*)func_0020F520(cursor);
+    u32 value = 0;
+
+    if (count)
+    {
+        value = *cursor->current;
+    }
+
+    FieldClass152B50* command = new FieldClass152B50(value);
+    owner->commands.append_node(command, -1);
+    return 1;
+}
+
+/**
+ * @brief Queue a FieldClass152B70 command on the selected object.
+ * @param cursor Object selection.
+ * @return Always one.
+ */
+extern "C" s32 func_001F5730(FieldScriptCursorU32* cursor)
+{
+    FieldActorCommandState* owner = (FieldActorCommandState*)func_0020F520(cursor);
+    FieldClass152B70* command = new FieldClass152B70;
+    owner->commands.append_node(command, -1);
+    return 1;
+}
+
+/**
+ * @brief Queue a FieldClass152B90 command with the optional operand word on the selected object.
+ * @param cursor Operands and object selection.
+ * @param count Number of operand words.
+ * @return Always one.
+ */
+extern "C" s32 func_001F57E0(FieldScriptCursorU32* cursor, u32 count)
+{
+    FieldActorCommandState* owner = (FieldActorCommandState*)func_0020F520(cursor);
+    u32 value = 0;
+
+    if (count)
+    {
+        value = *cursor->current;
+    }
+
+    FieldClass152B90* command = new FieldClass152B90(value);
+    owner->commands.append_node(command, -1);
+    return 1;
+}
+
+/**
+ * @brief Queue a FieldClass152BB0 command with the operand word on the selected object.
+ * @param cursor Operands and object selection.
+ * @return Always one.
+ */
+extern "C" s32 func_001F58C0(FieldScriptCursorU32* cursor)
+{
+    FieldActorCommandState* owner = (FieldActorCommandState*)func_0020F520(cursor);
+    FieldClass152BB0* command = new FieldClass152BB0(*cursor->current);
+    owner->commands.append_node(command, -1);
+    return 1;
+}
+
+/**
+ * @brief Queue a FieldClass152BD0 command with the operand word on the selected object.
+ * @param cursor Operands and object selection.
+ * @return Always one.
+ */
+extern "C" s32 func_001F5990(FieldScriptCursorU32* cursor)
+{
+    FieldActorCommandState* owner = (FieldActorCommandState*)func_0020F520(cursor);
+    FieldClass152BD0* command = new FieldClass152BD0(*cursor->current);
+    owner->commands.append_node(command, -1);
+    return 1;
+}
+
+/**
+ * @brief Queue a FieldClass152B10 command on the selected object.
+ * @param cursor Object selection.
+ * @return Always one.
+ */
+extern "C" s32 func_001F5A60(FieldScriptCursorU32* cursor)
+{
+    FieldActorCommandState* owner = (FieldActorCommandState*)func_0020F520(cursor);
+    FieldClass152B10* command = new FieldClass152B10;
+    owner->commands.append_node(command, -1);
+    return 1;
+}
+
+/**
+ * @brief Queue a FieldClass152B30 command with an angle in degrees and two scalars on the selected object.
+ * @param cursor Operands and object selection.
+ * @return Always one.
+ */
+extern "C" s32 func_001F5B10(FieldScriptCursorU32* cursor)
+{
+    FieldActorCommandState* owner = (FieldActorCommandState*)func_0020F520(cursor);
+    float angle = *cursor->current++ * 6.2831855f / 360.0f;
+    float first = *(float*)cursor->current++;
+    float second = *(float*)cursor->current;
+    FieldClass152B30* command = new FieldClass152B30(angle, first, second);
+    owner->commands.append_node(command, -1);
+    return 1;
+}
+
+/**
+ * @brief Queue a FieldClass152BF0 command on the selected object.
+ * @param cursor Object selection.
+ * @return Always one.
+ */
+extern "C" s32 func_001F5C70(FieldScriptCursorU32* cursor)
+{
+    FieldActorCommandState* owner = (FieldActorCommandState*)func_0020F520(cursor);
+    FieldClass152BF0* command = new FieldClass152BF0;
+    owner->commands.append_node(command, -1);
+    return 1;
+}
+
+/**
+ * @brief Queue a FieldClass152E30 timer command on the selected object's second command list.
+ * @param cursor Timer operand and object selection.
+ * @return Always one.
+ */
+extern "C" s32 func_001F5D20(FieldScriptCursorU32* cursor)
+{
+    FieldActorCommandState* owner = (FieldActorCommandState*)func_0020F520(cursor);
+    FieldClass152E30* command = new FieldClass152E30(*cursor->current);
+    owner->unk384->append_node(command, -1);
+    return 1;
+}
+
+/**
+ * @brief Queue a FieldClass152C10 command on the selected object.
+ * @param cursor Object selection.
+ * @return Always one.
+ */
+extern "C" s32 func_001F5E20(FieldScriptCursorU32* cursor)
+{
+    FieldActorCommandState* owner = (FieldActorCommandState*)func_0020F520(cursor);
+    FieldClass152C10* command = new FieldClass152C10;
+    owner->commands.append_node(command, -1);
+    return 1;
+}
+
+/**
+ * @brief Queue a FieldClass152C30 command with the optional operand word on the selected object.
+ * @param cursor Operands and object selection.
+ * @param count Number of operand words.
+ * @return Always one.
+ */
+extern "C" s32 func_001F5ED0(FieldScriptCursorU32* cursor, u32 count)
+{
+    FieldActorCommandState* owner = (FieldActorCommandState*)func_0020F520(cursor);
+    u32 value = 0;
+
+    if (count)
+    {
+        value = *cursor->current;
+    }
+
+    FieldClass152C30* command = new FieldClass152C30(value);
+    owner->commands.append_node(command, -1);
+    return 1;
+}
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_001ED7E0", func_001F5FB0);
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_001ED7E0", func_001F6270);
+/**
+ * @brief Queue a FieldClass152AB0 command with a word, a flag and an optional scalar on the selected object.
+ * @param cursor Operands and object selection.
+ * @param count Number of operand words.
+ * @return Always one.
+ */
+extern "C" s32 func_001F6270(FieldScriptCursorU32* cursor, u32 count)
+{
+    FieldActorCommandState* owner = (FieldActorCommandState*)func_0020F520(cursor);
+    u32 value = *cursor->current++;
+    bool flag = *cursor->current++ != 0;
+    float scalar = 0.0f;
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_001ED7E0", func_001F63A0);
+    if (count > 2)
+    {
+        scalar = *(float*)cursor->current++;
+    }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_001ED7E0", func_001F65A0);
+    FieldClass152AB0* command = new FieldClass152AB0(value, scalar, flag);
+    owner->commands.append_node(command, -1);
+    return 1;
+}
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_001ED7E0", func_001F66D0);
+/**
+ * @brief Queue a FieldClass152CB0 command with optional scalars and point list on the selected object.
+ * @param cursor Operands and object selection.
+ * @param count Number of operand words.
+ * @return Always one.
+ */
+extern "C" s32 func_001F63A0(FieldScriptCursorU32* cursor, u32 count)
+{
+    FieldActorCommandState* owner = (FieldActorCommandState*)func_0020F520(cursor);
+    u32 value = *cursor->current++;
+    float first = 0.0f;
+    float second = first;
+    float third = first;
+    u32 point_count = 0;
+    u32* points = 0;
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_001ED7E0", func_001F6870);
+    if (count > 1)
+    {
+        first = *cursor->current++;
+        second = *(float*)cursor->current++;
+        third = *cursor->current++;
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_001ED7E0", func_001F6B30);
+        if (count > 4)
+        {
+            points = cursor->current;
+            point_count = (count - 4) / 3;
+        }
+    }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_001ED7E0", func_001F6C50);
+    FieldClass152CB0* command = new FieldClass152CB0(value, first, second, third, point_count, points);
+    owner->commands.append_node(command, -1);
+    return 1;
+}
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_001ED7E0", func_001F6D40);
+/**
+ * @brief Queue a FieldClass152CD0 move-to-point command on the selected object.
+ * @param cursor Operands and object selection.
+ * @return Always one.
+ */
+extern "C" s32 func_001F65A0(FieldScriptCursorU32* cursor)
+{
+    FieldActorCommandState* owner = (FieldActorCommandState*)func_0020F520(cursor);
+    float* operands = (float*)cursor->current;
+    float duration = ((u32*)operands)[3];
+    FieldClass152CD0* command = new FieldClass152CD0(operands[0], operands[1], operands[2], duration);
+    owner->commands.append_node(command, -1);
+    return 1;
+}
+
+/**
+ * @brief Queue a FieldClass152CF0 command with a word, a duration and an optional vector on the selected object.
+ * @param cursor Operands and object selection.
+ * @param count Number of operand words.
+ * @return Always one.
+ */
+extern "C" s32 func_001F66D0(FieldScriptCursorU32* cursor, u32 count)
+{
+    FieldActorCommandState* owner = (FieldActorCommandState*)func_0020F520(cursor);
+    u32 value = *cursor->current++;
+    float duration = *cursor->current++ / 60.0f;
+    FieldVec4A vector(0.0f, 0.0f, 0.0f, 0.0f);
+
+    if (count > 2)
+    {
+        vector.x = *(float*)cursor->current++;
+        vector.y = *(float*)cursor->current++;
+        vector.z = *(float*)cursor->current;
+    }
+
+    FieldClass152CF0* command = new FieldClass152CF0(value, duration, vector);
+    owner->commands.append_node(command, -1);
+    return 1;
+}
+
+/**
+ * @brief Queue a FieldClass152D10 turn towards a heading or a direction on the selected object.
+ * @param cursor Heading or direction, duration, and object selection.
+ * @param count Number of operand words; two selects the heading form.
+ * @return Always one.
+ */
+extern "C" s32 func_001F6870(FieldScriptCursorU32* cursor, u32 count)
+{
+    FieldActorCommandState* owner = (FieldActorCommandState*)func_0020F520(cursor);
+    FieldClass152D10* command;
+
+    if (count == 2)
+    {
+        float heading = (3.1415927f * (2.0f * (float)*(s32*)cursor->current++)) / 360.0f;
+        float duration = *cursor->current;
+        command = new FieldClass152D10(heading, duration);
+    }
+    else
+    {
+        FieldVec4A direction;
+        direction.x = *(float*)cursor->current++;
+        direction.y = *(float*)cursor->current++;
+        direction.z = *(float*)cursor->current++;
+        direction.w = 0.0f;
+        float duration = *cursor->current++;
+
+        if (count > 4)
+        {
+            direction.w = *(float*)cursor->current++;
+        }
+
+        command = new FieldClass152D10(direction, duration);
+    }
+
+    owner->commands.append_node(command, -1);
+    return 1;
+}
+
+/**
+ * @brief Read a frame step through a pointer.
+ * @param step Frame step to read.
+ * @return The step.
+ */
+static inline float frame_seconds_at(const float* step)
+{
+    return *step;
+}
+
+/**
+ * @brief Queue a FieldClass152D30 timed command on the selected object.
+ * @param cursor Operands and object selection.
+ * @return Always one.
+ */
+extern "C" s32 func_001F6B30(FieldScriptCursorU32* cursor)
+{
+    FieldActorCommandState* owner = (FieldActorCommandState*)func_0020F520(cursor);
+    FieldClass152D30* command = new FieldClass152D30((*cursor->current * 100) / 3600.0f * frame_seconds_at(&g_frame_seconds));
+    owner->commands.append_node(command, -1);
+    return 1;
+}
+
+/**
+ * @brief Queue a FieldClass152D50 command with three integer components on the selected object.
+ * @param cursor Operands and object selection.
+ * @return Always one.
+ */
+extern "C" s32 func_001F6C50(FieldScriptCursorU32* cursor)
+{
+    FieldActorCommandState* owner = (FieldActorCommandState*)func_0020F520(cursor);
+    FieldClass152D50* command = new FieldClass152D50(((s32*)cursor->current)[0], ((s32*)cursor->current)[1], ((s32*)cursor->current)[2]);
+    owner->commands.append_node(command, -1);
+    return 1;
+}
+
+/**
+ * @brief Queue a FieldClass152D70 command with the operand offset on the selected object.
+ * @param cursor Operands and object selection.
+ * @return Always one.
+ */
+extern "C" s32 func_001F6D40(FieldScriptCursorU32* cursor)
+{
+    FieldActorCommandState* owner = (FieldActorCommandState*)func_0020F520(cursor);
+    FieldClass152D70* command = new FieldClass152D70(*cursor->current);
+    owner->commands.append_node(command, -1);
+    return 1;
+}
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_001ED7E0", func_001F6E10);
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_001ED7E0", func_001F72A0);
+/**
+ * @brief Queue a FieldClass152DB0 command with the optional operand flags on the selected object.
+ * @param cursor Operands and object selection.
+ * @param count Number of operand words.
+ * @return Always one.
+ */
+extern "C" s32 func_001F72A0(FieldScriptCursorU32* cursor, u32 count)
+{
+    FieldActorCommandState* owner = (FieldActorCommandState*)func_0020F520(cursor);
+    u32 flags;
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_001ED7E0", func_001F73A0);
+    if (count)
+    {
+        flags = *cursor->current;
+    }
+    else
+    {
+        flags = 1;
+    }
+
+    FieldClass152DB0* command = new FieldClass152DB0(flags);
+    owner->commands.append_node(command, -1);
+    return 1;
+}
+
+/**
+ * @brief Queue a FieldClass152C50 command with the operand byte on the selected object.
+ * @param cursor Operands and object selection.
+ * @return Always one.
+ */
+extern "C" s32 func_001F73A0(FieldScriptCursorU32* cursor)
+{
+    FieldActorCommandState* owner = (FieldActorCommandState*)func_0020F520(cursor);
+    FieldClass152C50* command = new FieldClass152C50(*cursor->current);
+    owner->commands.append_node(command, -1);
+    return 1;
+}
 
 /**
  * @brief Copy scripted records into a command attached to the selected actor.
@@ -3139,7 +4188,7 @@ float* func_001F8A80(float* values, float value)
     return values;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_001ED7E0", func_001F8AA0);
+INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_001ED7E0", __ct__16FieldClass1502A0Fv);
 
 /**
  * @brief Create an actor once a previously selected actor is ready.

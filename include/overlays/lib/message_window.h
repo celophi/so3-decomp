@@ -11,6 +11,8 @@ class LibMessageWindow;
 class LibMessageWindowText : public LibObject174D90
 {
 public:
+    inline LibMessageWindowText();
+
     virtual ~LibMessageWindowText()
     {
     }
@@ -51,7 +53,11 @@ public:
 class LibMessageWindow : public LibContainer
 {
 public:
-    virtual ~LibMessageWindow();
+    /** @brief Construct the window's widgets and give it type 0x6FF2. */
+    LibMessageWindow()
+    {
+        set_type_id(0x6FF2);
+    }
 
     /**
      * @brief Update and draw the container, then run the hooks for the text events flagged since the last call.
@@ -61,7 +67,9 @@ public:
      */
     virtual void func_0044B100(bool first, bool second, bool third);
 
-    virtual void func_00412C40(bool first, bool second, bool third);
+    virtual ~LibMessageWindow();
+
+    virtual void func_00412C40();
 
     /** @brief Hook run when the text restarts; the base window does nothing. */
     virtual void func_00461960();
@@ -116,6 +124,20 @@ public:
      * @return One when the text was loaded, otherwise zero.
      */
     s32 func_00461BA0(u32 source, s32 key, u32 mode, u32 flag);
+
+    /**
+     * @brief Test whether the window holds once its text has finished, waiting for new text.
+     * @return True when it holds.
+     */
+    bool holds_for_text() const
+    {
+        if (mode & 0x80000)
+        {
+            return true;
+        }
+
+        return false;
+    }
 
     LibClass1722E0 frame;
     LibClass175170 unk180;

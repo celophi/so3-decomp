@@ -79,7 +79,7 @@ void func_0024D440(FieldStatus331* object, u8 value)
     object->value = value;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0024C4B0", func_0024D470);
+INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0024C4B0", func_001DE3B0__16FieldClass1535B0Fv);
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0024C4B0", func_0024D610);
 

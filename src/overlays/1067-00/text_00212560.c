@@ -1118,7 +1118,53 @@ u32 func_00217920(FieldScriptObject151D40* object, s32 key)
     }
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00212560", func_00217A90);
+/** Partial keyed node in a script object's circular list. */
+typedef struct FieldScriptKeyNode
+{
+    u8 unk00[8];
+    struct FieldScriptKeyNode* next;
+    u8 unk0c[0xC];
+    s32 key;
+} FieldScriptKeyNode;
+
+/** Partial script object with the sentinel of its keyed node list. */
+typedef struct FieldScriptKeyList
+{
+    u8 unk00[0x4CC];
+    FieldScriptKeyNode head;
+} FieldScriptKeyList;
+
+/**
+ * @brief Find the node with a key in the script object's circular list.
+ * @param object Script object holding the list sentinel.
+ * @param key Key to find.
+ * @return The matching node, or null when the walk returns to the sentinel.
+ */
+FieldScriptKeyNode* func_00217A90(FieldScriptKeyList* object, s32 key)
+{
+    FieldScriptKeyNode* node = &object->head;
+    FieldScriptKeyNode* head = node;
+
+    for (;;)
+    {
+        node = node->next;
+
+        if (head != node)
+        {
+            if (key == node->key)
+            {
+                break;
+            }
+
+            continue;
+        }
+
+        node = 0;
+        break;
+    }
+
+    return node;
+}
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00212560", func_00217AD0);
 

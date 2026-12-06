@@ -26,6 +26,13 @@ public:
 class FieldClass155B40 : public FieldClass154EF0
 {
 public:
+    /** @brief Use key 0x13 and set offset 0x44 to 30. */
+    FieldClass155B40()
+    {
+        key = 0x13;
+        unk44 = 0x1E;
+    }
+
     virtual ~FieldClass155B40();
 
     /** @brief Create the grid for this object. */
@@ -33,6 +40,9 @@ public:
 
     /** @brief Update the base, then place the target at this object's position. */
     virtual void update();
+
+    float unk40;
+    u32 unk44;
 };
 #endif
 

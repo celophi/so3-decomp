@@ -28,6 +28,7 @@
 #include "overlays/1067-00/field_list.h"
 #include "overlays/1067-00/text_0022DC70.h"
 #include "main/main.h"
+#include "main/resident_data.h"
 
 /** Partial object linked into a circular list, with flag and state words. */
 typedef struct FieldFlaggedListObject
@@ -192,21 +193,25 @@ public:
     }
 };
 
-/** Partial 16-byte, 8-byte-aligned FieldClass1DD400 used as the base at offset 0x90 of FieldClass14FE30 (vtable part D_14FE84). */
-class FieldClass14FE84 : public FieldClass1DD400
+// TODO: guessed. Something keeps the FieldClass1DD400 base at 0x90, and an
+// 8-byte-aligned intermediate base adds a vtable store the constructor doesn't have.
+struct FieldClass14FE30Word8C
 {
-public:
-    u8 unk04[4];
-    u64 unk08;
+    u32 unk8c;
 };
 
 /** Partial class with bases at offsets 0x78 and 0x90 and a Lib member at 0xA0, with vtable D_14FE30 in main data. */
-class FieldClass14FE30 : public LibUpdateList, public FieldListObject, public FieldClass14FE84
+class FieldClass14FE30 : public LibUpdateList, public FieldListObject, public FieldClass14FE30Word8C, public FieldClass1DD400
 {
 public:
     static void* operator new(u32 size);
 
     FieldClass14FE30();
+
+    // TODO: guessed. An inline first virtual makes every unit that needs the
+    // vtable emit it, and the game keeps text_001DED80's thunk copies.
+    /** @brief Detach the FieldListObject base and queue it on the resident object queue. */
+    virtual void func_001DD7B0();
 
     /** @brief Detach the member at offset 0xA0, then destroy the object. */
     virtual ~FieldClass14FE30();
@@ -219,9 +224,6 @@ public:
     {
         func_004DB570(object);
     }
-
-    /** @brief Detach the FieldListObject base and queue it on the resident object queue. */
-    virtual void func_001DD7B0();
 
     /**
      * @brief Call func_00227130 for each listed object whose flag bit 1 is set.
@@ -257,8 +259,18 @@ public:
      */
     virtual void update();
 
+    u32 unk94;
+    u64 unk98;
     LibTransform unkA0;
 };
+
+/** @brief Detach the FieldListObject base and queue it on the resident object queue. */
+inline void FieldClass14FE30::func_001DD7B0()
+{
+    FieldListObject& base = *this;
+    lib_object_detach_owner(&base);
+    resident_enqueue_object(g_resident_release_queues, static_cast<FieldListObject*>(this));
+}
 
 /**
  * @brief Shared lifecycle for resource loaders registered with the field context.

@@ -27,7 +27,7 @@ INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002541F0", func_002542
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002541F0", func_00254760);
 
-s32 func_00254BD0(void)
+s32 func_00254BD0(void* camera)
 {
     return ((FieldContextDF*)g_field_context_ref->context)->bit1 ? 0 : 8;
 }

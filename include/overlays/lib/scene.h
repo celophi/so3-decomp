@@ -323,6 +323,13 @@ void* lib_find_renderable_entry(LibEntryManager* manager, const char* name);
 void* lib_find_transform_entry(LibEntryManager* manager, const char* name);
 
 /**
+ * @brief Hide or show every loaded, active entry of a scene, except kind 0x17.
+ * @param scene Scene whose entries change.
+ * @param hidden Nonzero to hide, zero to show.
+ */
+void func_00472A00(LibEntryManager* scene, bool hidden);
+
+/**
  * @brief Copy one 16-byte value and return the copy.
  * @param destination Destination value.
  * @param source Source value.

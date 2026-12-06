@@ -1,4 +1,5 @@
 #include "include_asm.h"
+#include "overlays/1067-00/text_002BC510.h"
 #include "main/resident_data.h"
 #include "overlays/lib/animation.h"
 #include "overlays/lib/color_fade.h"
@@ -1435,12 +1436,12 @@ void FieldMenuManager::update()
 
             if (child != 0)
             {
-                switch (child->unk18)
+                switch (child->state)
                 {
                     case 1:
                         return;
                     case 2:
-                        child->unk18 = 3;
+                        child->state = 3;
                         break;
                 }
             }

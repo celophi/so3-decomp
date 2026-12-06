@@ -2,6 +2,7 @@
 #include "main/resident_data.h"
 #include "overlays/lib/vector.h"
 #include "overlays/1067-00/text_002DBC50.h"
+#include "overlays/1067-00/text_001DED80.h"
 #include "overlays/1067-00/text_00207AF0.h"
 #include "overlays/1067-00/text_00272360.h"
 
@@ -93,9 +94,59 @@ void func_002DCA90(FieldReset2DCA90* object)
     object->value_28 = -1;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002DBC50", func_002DCAB0);
+/**
+ * @brief Reset a float curve track taken from its pool.
+ * @param track Track to reset.
+ */
+static inline void reset_pooled_track(FieldClass177C70& track)
+{
+    track.func_001DFAE0();
+}
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002DBC50", func_002DCBD0);
+/**
+ * @brief Reset a vector curve track taken from its pool.
+ * @param track Track to reset.
+ */
+static inline void reset_pooled_track(FieldClass159130& track)
+{
+    track.func_002B8C50();
+}
+
+// TODO: The pool allocators only match at level 4, like lib's copies; they probably came from a level 4 file.
+#pragma push
+#pragma optimization_level 4
+
+/**
+ * @brief Take a free float curve track from a pool.
+ * @param pool Pool to take from; may be null.
+ * @return The track with its state reset, or null when there is no pool or every slot is used.
+ */
+extern "C" FieldClass177C70* func_002DCAB0(FieldTrackPool<FieldClass177C70>* pool)
+{
+    if (pool == 0)
+    {
+        return 0;
+    }
+
+    return pool->allocate();
+}
+
+/**
+ * @brief Take a free vector curve track from a pool.
+ * @param pool Pool to take from; may be null.
+ * @return The track with its state reset, or null when there is no pool or every slot is used.
+ */
+extern "C" FieldClass159130* func_002DCBD0(FieldTrackPool<FieldClass159130>* pool)
+{
+    if (pool == 0)
+    {
+        return 0;
+    }
+
+    return pool->allocate();
+}
+
+#pragma pop
 
 void func_002DCCF0(FieldFloatState2DCCF0* object, void* value_a0, s32 value_a4, float value_90, float value_98)
 {

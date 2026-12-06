@@ -20,26 +20,11 @@ extern "C" {
 #endif
 
 
-#ifdef __cplusplus
-/**
- * @brief Report this object's type value.
- * @param object Callback receiver.
- * @return Always 4.
- */
-s32 func_002D8410(FieldListObject* object);
-#endif
-
 /**
  * @brief Clear this object's active state and attached resources.
  * @param object Receiver to clear.
  */
 void func_002D9730(FieldListObject* object);
-
-/**
- * @brief Clear, detach, and delete the object through its virtual destructor.
- * @param object Receiver to destroy.
- */
-void func_002D98A0(FieldListObject* object);
 
 /**
  * @brief Set state flag 2 on the object.
@@ -53,6 +38,7 @@ void func_002D9F80(FieldState2D9F80* object);
 
 #ifdef __cplusplus
 #include "overlays/1067-00/text_001DD3C0.h"
+#include "overlays/lib/string_label.h"
 
 /** Retained field attachment with a context callback. */
 class FieldClass15B800 : public FieldListObject, public FieldClass1DD400
@@ -70,7 +56,34 @@ public:
 
     virtual ~FieldClass15B800();
 
-    u8 unk18[0x5C];
+    /**
+     * @brief Report this object's default list kind.
+     * @return Always 4.
+     */
+    virtual s32 get_default_list_kind();
+
+    /** @brief Clear the attached resources, detach the object and delete it. */
+    virtual void func_001DD7B0();
+
+    virtual void update();
+
+    /**
+     * @brief Point every widget that wants it at the table entry's image.
+     * @param arg Packed image table; nothing changes while the object is inactive or the table has no data.
+     */
+    virtual void func_001DDB30(void* arg);
+
+    u32 unk18;
+    void* unk1c;
+    u32 unk20;
+    ItemCreationClass175110* widgets[4];
+    u8 unk34[0x38];
+    s32 entry_index;
+    u8 active : 1;
+    u8 unk70_1 : 1;
+    u8 unk70_2 : 1;
+    u8 unk70_3_7 : 5;
+    u8 unk71[3];
 };
 #endif
 

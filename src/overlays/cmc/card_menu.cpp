@@ -109,13 +109,8 @@ CmcRowRecord* CardFileList::func_0034BB50(u16 slot)
     return 0;
 }
 
-/**
- * @brief While a selection runs, finish it with the chosen index or a cancel, otherwise apply a pending index.
- * @param first First update flag, unused here.
- * @param second Second update flag, unused here.
- * @param third Third update flag, unused here.
- */
-void CardFileList::func_00412C40(bool first, bool second, bool third)
+/** @brief While a selection runs, finish it with the chosen index or a cancel, otherwise apply a pending index. */
+void CardFileList::func_00412C40()
 {
     if (unk4a4 != 0)
     {
@@ -5163,7 +5158,7 @@ float LibClass1723F0::func_00412C30()
     return 0.0f;
 }
 
-void LibContainer::func_00412C40(bool first, bool second, bool third)
+void LibContainer::func_00412C40()
 {
 }
 

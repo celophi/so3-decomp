@@ -25,9 +25,10 @@ void func_00254200(void* object);
 
 /**
  * @brief Return 8 when bit 1 of the resident context byte at 0xDF is clear.
+ * @param camera Camera controller; unused.
  * @return 8 if the bit is clear, otherwise zero.
  */
-s32 func_00254BD0(void);
+s32 func_00254BD0(void* camera);
 
 #ifdef __cplusplus
 }
@@ -46,7 +47,9 @@ public:
 
     u8 unk18[8];
     float unk20;
-    u8 unk24[0x10];
+    s32 unk24;
+    class FieldClass153E00* menu;
+    u8 unk2c[8];
     u32 unk34;
     u8 unk38[4];
     u32 unk3c;

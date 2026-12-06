@@ -119,7 +119,6 @@ typedef struct FieldObject22E680
     u8 unk60;
 } FieldObject22E680;
 typedef struct FieldObject155540 FieldObject155540;
-typedef struct FieldObject1557B0 FieldObject1557B0;
 typedef struct FieldFloatState28F00 FieldFloatState28F00;
 typedef struct FieldEntryOwner293F0 FieldEntryOwner293F0;
 typedef struct FieldFlagTable2BB00 FieldFlagTable2BB00;
@@ -305,6 +304,14 @@ void func_0027B3D0(void* object, s32 first, s32 second);
 s32 func_0027B710(ResidentContextObject58* object);
 
 /**
+ * @brief Load the line count and positions of a text from a resource slot.
+ * @param object Field-context object receiving the positions at +0x90 and the count at +0x1B0.
+ * @param slot Resource slot of the text.
+ * @param key Key of the text in the slot.
+ */
+void func_0027B4C0(ResidentContextObject58* object, s32 slot, u32 key);
+
+/**
  * @brief Store a word and mark the receiver ready.
  * @param object Receiver to update.
  * @param value Word to store.
@@ -327,6 +334,41 @@ void func_0027C080(FieldFlagState2B320* object);
 s32 func_0027BB00(FieldFlagTable2BB00* object, s8 index);
 
 /**
+ * @brief Return the selected request's progress.
+ * @param object Receiver holding the entry array.
+ * @param index Signed entry index.
+ * @return The request's progress value.
+ */
+s32 func_0027BB50(FieldFlagTable2BB00* object, s8 index);
+
+/**
+ * @brief Clear one or all requests.
+ * @param object Request table.
+ * @param index Request slot, or -1 for all slots.
+ */
+void func_0027BC80(ResidentContextObject58* object, s8 index);
+
+/**
+ * @brief Mark every listed object whose key matches.
+ * @param object Object table.
+ * @param key Key to match.
+ */
+void func_0027B640(ResidentContextObject58* object, s32 key);
+
+/**
+ * @brief Queue a request in the next free slot.
+ * @param object Request table.
+ * @param first First request value.
+ * @param second Second request value.
+ * @param third Third request value.
+ * @param fourth Fourth request value.
+ * @param attachment Attached object, or null.
+ * @param flag Request flag.
+ * @return Request slot.
+ */
+s32 func_0027BDD0(ResidentContextObject58* object, s32 first, s32 second, s32 third, s32 fourth, void* attachment, u32 flag);
+
+/**
  * @brief Update the selected entry with four caller values.
  * @param context Resident entry collection.
  * @param id Selected entry identifier.
@@ -344,12 +386,6 @@ void func_0027C0D0(void* context, s32 id, u32 first, u32 mode, u32 second, u32 t
  * @param extra Additional caller value.
  */
 void func_0027C130(void* context, s32 id, u32 extra);
-
-/**
- * @brief Release and clear the receiver's attached object.
- * @param object Receiver holding the attachment.
- */
-void func_0027B740(ResidentContextObject58* object);
 
 /**
  * @brief Process an indexed operation on the field-context object.
@@ -372,13 +408,6 @@ FieldLookupNode2BF70* func_0027BF70(FieldLookupList2BF70* object, u32 key);
  * @return Always 4.
  */
 s32 func_00278300(FieldObject155540* object);
-
-/**
- * @brief Report the fixed type value for this receiver.
- * @param object Receiver to inspect.
- * @return Always 2.
- */
-s32 func_0027D320(FieldObject1557B0* object);
 
 /**
  * @brief Return the fixed value 1.
@@ -460,8 +489,11 @@ void func_0027C020(struct ResidentContextObject58* object);
 
 #ifdef __cplusplus
 #include "overlays/1067-00/text_001DD3C0.h"
+#include "overlays/1067-00/text_001E1590.h"
+#include "overlays/1067-00/field_list.h"
+#include "main/sound.h"
 
-/** Retained field object list. */
+/** Retained field object list that also owns the field's music resource loader. */
 class FieldClass1557B0 : public FieldListObject, public FieldClass1502A0
 {
 public:
@@ -475,10 +507,111 @@ public:
 
     FieldClass1557B0();
 
+    /** @brief Delete the listed objects, release the music loader and free the decode buffer. */
     virtual ~FieldClass1557B0();
 
-    u8 unk8c[0x160];
+    /**
+     * @brief Report this object's default list kind.
+     * @return Always 2.
+     */
+    virtual s32 get_default_list_kind();
+
+    /** @brief Delete this object. */
+    virtual void func_001DD7B0();
+
+    virtual void update();
+
+    /**
+     * @brief Give the object the next order after the last listed object with the same key, then append it.
+     * @param object Object to append.
+     * @param kind List kind, or DEFAULT_NODE_KIND to use the node's virtual kind.
+     */
+    virtual void append_node(void* object, s32 kind);
+
+    /** @brief Stop the music if it's playing, then ask the music loader to remove itself and forget it. */
+    void release_music_loader()
+    {
+        if (music_loader)
+        {
+            if (music_playing)
+            {
+                music_playing = 0;
+                music_stopped = 1;
+                resident_sound_stop_music(g_sound, 0, -1);
+            }
+
+            music_loader->request_removal();
+            music_loader = 0;
+        }
+    }
+
+    u8 unk8c[0x13C];
+    FieldResourceLoader* music_loader;
+    u8* unk1cc;
+    u8 unk1d0[0x1A];
+    u8 unk1ea_0 : 1;
+    u8 music_stopped : 1;
+    u8 unk1ea_2 : 1;
+    u8 music_playing : 1;
+    u8 unk1ea_4_7 : 4;
+    u8 unk1eb;
 };
+
+/** Listed object view used to order objects that share a key. */
+struct FieldOrderedNode1557B0
+{
+    u8 unk00[8];
+    FieldOrderedNode1557B0* next;
+    u8 unk0c[0xC];
+    void* key;
+    u8 unk1c[4];
+    float order;
+    s32 unk24;
+};
+
+extern "C" {
+
+/**
+ * @brief Stop the music if it's playing, then ask the music loader to remove itself and forget it.
+ * @param list List holding the loader.
+ */
+void func_0027B740(FieldClass1557B0* list);
+
+}
+#endif
+
+#ifdef __cplusplus
+class FieldClass152430;
+
+/**
+ * @brief Restore the actor's saved transform parts selected by the mask.
+ * @param actor Actor to restore.
+ * @param mask Bits selecting the parts to restore.
+ */
+extern "C" void func_00278B70(FieldClass152430* actor, u8 mask);
+
+class FieldClass152740;
+
+/**
+ * @brief Place the sound object's transform and store its operand words.
+ * @param object Sound object to initialize.
+ * @param value14 Word stored at offset 0x14.
+ * @param position Position passed to the embedded transform.
+ * @param value18 Word stored at offset 0x18.
+ * @param value28 Word stored at offset 0x28.
+ * @param value2c Word stored at offset 0x2C.
+ * @param value30 Word stored at offset 0x30.
+ */
+extern "C" void func_0027A9D0(FieldClass152740* object, u32 value14, const FieldVec4A* position, u32 value18,
+                              u32 value28, u32 value2c, u32 value30);
+
+class FieldClass1516A0;
+
+/**
+ * @brief Fill the static field script command handler tables.
+ * @param script Script context being constructed.
+ */
+extern "C" void func_002764D0(FieldClass1516A0* script);
 #endif
 
 #endif
