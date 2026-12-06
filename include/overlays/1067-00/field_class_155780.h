@@ -16,6 +16,20 @@
 class FieldClass155780 : public FieldListObject
 {
 public:
+    /** @brief Clear the handle, state bits and word at offset 0x20, and set flag bit 0. */
+    FieldClass155780()
+    {
+        unk24 = -1;
+        unk1c = 1;
+        unk4c_0 = 0;
+        unk4c_1 = 0;
+        unk4c_3 = 0;
+        unk4c_4 = 0;
+        unk4c_2 = 0;
+        unk4c_5 = 0;
+        unk20 = 0;
+    }
+
     /** @brief Release the handle at offset 0x24, then destroy the object. */
     virtual ~FieldClass155780()
     {
@@ -35,10 +49,18 @@ public:
     virtual void func_slot24();
 
     void* unk14;
-    u8 unk18[0xC];
+    u32 unk18;
+    u32 unk1c;
+    u32 unk20;
     s32 unk24;
     u8 unk28[0x24];
-    u8 unk4c;
+    u8 unk4c_0 : 1;
+    u8 unk4c_1 : 1;
+    u8 unk4c_2 : 1;
+    u8 unk4c_3 : 1;
+    u8 unk4c_4 : 1;
+    u8 unk4c_5 : 1;
+    u8 unk4c_6_7 : 2;
     u8 unk4d[3];
     void* unk50;
     u8 unk54[0xC];
@@ -48,6 +70,13 @@ public:
 class FieldClass155750 : public FieldClass155780
 {
 public:
+    /** @brief Clear the object at offset 0x50 and set flag bit 2. */
+    FieldClass155750()
+    {
+        unk50 = 0;
+        unk1c |= 4;
+    }
+
     /** @brief Call slot 0x20, then destroy the object. */
     virtual ~FieldClass155750()
     {
@@ -62,6 +91,12 @@ public:
 class FieldClass152740 : public FieldClass155750
 {
 public:
+    /** @brief Point offset 0x50 at the embedded Lib object. */
+    FieldClass152740()
+    {
+        unk50 = &unk60;
+    }
+
     virtual ~FieldClass152740();
 
     /** @brief Run the base handler, then point offset 0x50 at the embedded Lib object. */

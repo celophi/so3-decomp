@@ -36,7 +36,11 @@
     },
     {
       "source": "src/overlays/1067-00/text_0022DC70.cpp",
-      "flags": ["-inline", "level=5"]
+      "flags": ["-inline", "level=6"]
+    },
+    {
+      "source": "src/overlays/1067-00/text_0023DC90.cpp",
+      "flags": ["-inline", "level=6"]
     },
     {
       "source": "src/overlays/1067-00/text_002DA0D0.cpp",

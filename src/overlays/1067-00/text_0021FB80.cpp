@@ -7,6 +7,8 @@
 #include "overlays/1067-00/field_packet.h"
 #include "overlays/1067-00/text_0026EE10.h"
 #include "overlays/1067-00/text_00212560.h"
+#include "overlays/lib/clip_region.h"
+#include "overlays/lib/transform.h"
 
 
 
@@ -133,7 +135,29 @@ void FieldClass152320::update()
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0021FB80", func_0021FCF0);
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0021FB80", func_0021FD80);
+/**
+ * @brief Raise the movement state to 2 (from 0) or 3 once the speed reaches 0.3, unless the actor is held.
+ * @param state Movement state word.
+ */
+void FieldClass152350::func_00203500(s32* state)
+{
+    if (unk3bb_2)
+    {
+        return;
+    }
+
+    if (*state == 0)
+    {
+        if (!(unk564 < 0.3f))
+        {
+            *state = 2;
+        }
+    }
+    else if (!(unk564 < 0.3f))
+    {
+        *state = 3;
+    }
+}
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0021FB80", func_0021FE00);
 
@@ -147,7 +171,37 @@ extern "C" void func_0021FE90(FieldClass150F90* object)
     object->func_00204EC0(0);
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0021FB80", func_0021FEC0);
+/**
+ * @brief Apply the enable state to the scene, re-arming the actor's effect when enabled; the two attached
+ * models stay hidden either way.
+ * @param enable Whether the actor's scene is enabled.
+ */
+void FieldClass152350::func_002042A0(u8 enable)
+{
+    if (!unk7c)
+    {
+        return;
+    }
+
+    if (!enable)
+    {
+        FieldClass152F00::func_002042A0(enable);
+    }
+    else if (!unk6d2_6)
+    {
+        func_00220150(unk6d2_7);
+    }
+
+    LibTransformOwner** models = unk5f0;
+
+    for (s32 i = 0; i < 2; i++)
+    {
+        if (models[i])
+        {
+            models[i]->draw_flags |= LIB_DRAW_HIDDEN;
+        }
+    }
+}
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0021FB80", func_0021FFA0);
 
@@ -357,13 +411,15 @@ INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0021FB80", func_002263
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0021FB80", __ct__16FieldClass152410Fv);
 
+extern "C" void func_0020BC40(void* object);
+
 /**
- * @brief Disc power-off callback: wake the power-off thread.
- * @param argument Power-off thread.
+ * @brief Forward to the FieldClass151510 handler at 0x20BC40.
+ * @param argument Receiver, passed through unchanged.
  */
 extern "C" void func_00226980(void* argument)
 {
-    resident_thread_wakeup(argument);
+    func_0020BC40(argument);
 }
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0021FB80", func_002269A0);
@@ -385,7 +441,13 @@ extern "C" void func_00227090(FieldClass152430* actor)
     reinterpret_cast<FieldClass151D40*>(g_field_context_ref->context->unk38)->func_0021DC60(actor->unk200, (actor->unk70 << 16) | 0x204);
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0021FB80", func_002270D0);
+/** @brief Jump the field script to the actor's script offset with its event packet, then set flag 0x40. */
+void FieldClass152430::func_002270D0()
+{
+    reinterpret_cast<FieldClass151D40*>(g_field_context_ref->context->unk38)
+        ->func_0021DC60(unk1fc, (unk70 << 16) | 0x203);
+    unk204 |= 0x40;
+}
 
 void func_00227130(void* object)
 {
@@ -397,7 +459,7 @@ INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0021FB80", func_002271
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0021FB80", func_00227280);
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0021FB80", func_00227310);
+INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0021FB80", func_00204E40__16FieldClass152430Fv);
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0021FB80", func_002273B0);
 
@@ -426,7 +488,7 @@ INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0021FB80", func_002278
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0021FB80", func_00227CC0);
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0021FB80", func_00228D30);
+INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0021FB80", update__16FieldClass152430Fv);
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0021FB80", func_00228DD0);
 

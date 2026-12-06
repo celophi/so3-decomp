@@ -4,6 +4,8 @@
 #include "overlays/1067-00/text_002F1B20.h"
 
 #ifdef __cplusplus
+struct ItemCreationAllocationRecord;
+
 /** Common data prefix preceding the target callback table at offset 0x8C. */
 struct ItemCreationTargetPrefix : public FieldStateTargets
 {
@@ -26,6 +28,14 @@ public:
     virtual void func_slot10();
 };
 
+/** Item type drawn for a new-item development target and the target entry that proposed it. */
+struct FieldClass15BB30Pick
+{
+    u16 item_type;
+    u8 entry;
+    u8 unk03;
+};
+
 /** Partial category-one target selected by native MAIN15BB30. */
 class FieldClass15BB30 : public ItemCreationClass184EF0
 {
@@ -42,9 +52,13 @@ public:
     /** @brief Clear the target's active inventor flags. */
     virtual void func_slot10();
 
-    u8 unk90[0x320];
+    FieldClass15BB30Pick unk90[200];
     s32 unk3b0;
-    u8 unk3b4[0x14];
+    s32 unk3b4;
+    s32 unk3b8;
+    s32 unk3bc;
+    s32 unk3c0;
+    s32 unk3c4;
     u16 unk3c8;
 };
 
@@ -64,10 +78,24 @@ public:
     /** @brief Clear the target's active inventor flags. */
     virtual void func_slot10();
 
-    u8 unk90[4];
+    ItemCreationAllocationRecord* unk90;
     s16 unk94;
-    u8 unk96[0x22];
+    u16 unk96[8];
+    u8 unka6[2];
+    s32 unka8;
+    u8 unkac[4];
+    s32 unkb0;
+    s32 unkb4;
 };
+
+/** Partial eight-byte step record of FieldClass15BB70. */
+struct FieldClass15BB70Step
+{
+    u32 unk00;
+    u16 unk04;
+    u8 unk06[2];
+};
+
 /** Development target with an allocation index at offset 0xE0. */
 class FieldClass15BB70 : public ItemCreationClass184EF0
 {
@@ -84,9 +112,19 @@ public:
     /** @brief Clear the target's active inventor flags. */
     virtual void func_slot10();
 
-    u8 unk90[0x50];
+    ItemCreationAllocationRecord* unk90;
+    s16 unk94;
+    u8 unk96[2];
+    FieldClass15BB70Step unk98[8];
+    s32 unkd8;
+    ItemCreationAllocationRecord* unkdc;
     s16 unke0;
-    u8 unke2[0x26];
+    u8 unke2[8];
+    u8 unkea[2];
+    s32 unkec;
+    u16 unkf0[8];
+    s32 unk100;
+    s32 unk104;
 };
 #endif
 

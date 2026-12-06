@@ -4,15 +4,21 @@
 #include "types.h"
 
 #ifdef __cplusplus
+class FieldClass150F90;
+#else
+typedef struct FieldClass150F90 FieldClass150F90;
+#endif
+
+#ifdef __cplusplus
 extern "C" {
 #endif
 
 /**
- * @brief Write a word to each attached field entry.
- * @param object Receiver with attached entries.
- * @param value Word to store.
+ * @brief Set the light mask of every renderable entry of the object.
+ * @param object Object owning the renderable entries.
+ * @param value Light mask.
  */
-void func_00204070(void* object, u32 value);
+void func_00204070(FieldClass150F90* object, u32 value);
 
 /**
  * @brief Apply a float to the receiver's attached fields.

@@ -418,7 +418,6 @@ typedef struct FieldFloat4At20
 } FieldFloat4At20;
 
 /** Partial objects used by field helpers. */
-typedef struct FieldValueAt18 { u8 pad[0x18]; u32 value; } FieldValueAt18;
 typedef struct FieldFlagsAt78 { u8 pad[0x78]; u32 flags; } FieldFlagsAt78;
 typedef struct FieldWordAt210 { u8 pad[0x210]; u32 value; } FieldWordAt210;
 
@@ -1159,36 +1158,6 @@ s32 func_001F0B40(FieldScriptCursorU32* cursor);
  * @return One.
  */
 s32 func_001F4CA0(FieldScriptVec* cursor);
-
-/**
- * @brief Copy one 16-byte value to two destinations.
- * @param first First destination.
- * @param second Second destination.
- * @param source Value to copy.
- */
-void func_001F5580(FieldQword* first, FieldQword* second, const FieldQword* source);
-
-/**
- * @brief Subtract the first three components of one vector from another.
- * @param destination Result vector.
- * @param left Minuend vector.
- * @param right Subtrahend vector.
- */
-void func_001F5590(FieldVector4* destination, const FieldVector4* left, const FieldVector4* right);
-
-/**
- * @brief Copy a 16-byte value.
- * @param destination Destination value.
- * @param source Value to copy.
- */
-void func_001F55E0(FieldQword* destination, const FieldQword* source);
-
-/**
- * @brief Store a 32-bit value in the receiver.
- * @param object Receiver to update.
- * @param value Value to store.
- */
-void func_001F55F0(FieldValueAt18* object, u32 value);
 
 /**
  * @brief Set flag bits in the receiver.

@@ -38,6 +38,9 @@ struct LibObject1751A0
 class FieldClass154EF0 : public FieldListObject
 {
 public:
+    /** @brief Initialize the list object and its state. */
+    FieldClass154EF0();
+
     /** @brief Call slot 0x28, then destroy the object. */
     virtual ~FieldClass154EF0();
 
@@ -93,14 +96,21 @@ public:
      */
     virtual void func_slot3c(s32 enabled);
 
-    u8 unk14[4];
+    /**
+     * @brief Report whether any bit of the attached shape's bitset is set.
+     * @return One when a bit is set, otherwise zero.
+     */
+    s32 has_set_bits();
+
+    u32 key;
     LibObject1751A0* unk18;
     FieldClass154D50* unk1c;
     u8 unk20_0 : 1;
     u8 unk20_1 : 1;
     u8 unk20_2 : 1;
     u8 unk20_3 : 1;
-    u8 unk20_4_7 : 4;
+    u8 unk20_4 : 1;
+    u8 unk20_5_7 : 3;
     u8 unk21[0xF];
     FieldVec4A unk30;
 };

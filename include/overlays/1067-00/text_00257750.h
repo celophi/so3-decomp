@@ -26,6 +26,11 @@ void* func_00258C90(void* context, u32 value, u32 option_a, u32 option_b);
 #include "overlays/1067-00/field_semaphore.h"
 #include "overlays/1067-00/text_001DD3C0.h"
 
+class FieldClass150F90;
+class FieldClass153730;
+class FieldSceneResourceLoader;
+class FieldSceneResourceRequest;
+
 /** Time-sliced worker thread owned by FieldClass153CD0, with vtable D_153A80 in main data. */
 class FieldClass153A80 : public ResidentTimeSlicedThread
 {
@@ -33,6 +38,39 @@ public:
     virtual ~FieldClass153A80();
 
     virtual void run();
+
+    s8 mode;
+};
+
+/** Link-system ground test with vtable D_153A98 in main data; the default reports ground below any raised point. */
+class FieldLinkGround
+{
+public:
+    /**
+     * @brief Test a point against the ground.
+     * @param point Point to test.
+     * @param height Receives the ground height.
+     * @param depth Receives the push depth.
+     * @return One when the point is above the ground, otherwise zero.
+     */
+    virtual s32 test(const FieldVec4A* point, float* height, float* depth);
+};
+
+/** Ground test against the current field object's collision entries, with vtable D_153CA0 in main data. */
+class FieldClass153CA0 : public FieldLinkGround
+{
+public:
+    /**
+     * @brief Test a point against the current field object's collision entries.
+     * @param point Point to test.
+     * @param height Receives the ground height.
+     * @param depth Receives the push depth.
+     * @return One when an entry's ground lies below the point, otherwise zero.
+     */
+    virtual s32 test(const FieldVec4A* point, float* height, float* depth);
+
+    u32 unk44;
+    u32 unk48;
 };
 
 /** Query the resource loader using a position and optional transform receiver. */
@@ -69,13 +107,44 @@ public:
 
     virtual float func_00259270(const FieldVec4B* position, LibClass172000* object);
 
-    u8 unk1c[0x30];
+    u8 unk1c[0x24];
+    FieldClass153CA0 ground;
     u8* unk4c;
-    u8 unk50[8];
+    u8 unk50[4];
+    float unk54;
     FieldClass153A80* unk58;
-    u8 unk5c[0x54];
+    u8 unk5c[4];
+    u8 unk60_0 : 1;
+    u8 unk60_1 : 1;
+    u8 unk60_2 : 1;
+    u8 unk60_3 : 1;
+    u8 unk60_4_7 : 4;
+    u8 unk61[0x4F];
     FieldSemaphore semaphore;
-    u8 unkb8[0x48];
+    u32 unkb8;
+    u32 unkbc;
+    void* unkc0;
+    FieldSceneResourceLoader* unkc4;
+    u8 unkc8[4];
+    FieldListObject* unkcc[4];
+    FieldClass150F90* current_object;
+    FieldClass153730* unke0;
+    u32 unke4;
+    u8* unke8;
+    u8* unkec;
+    u8 unkf0;
+    u8 unkf1;
+    s8 unkf2;
+    u8 unkf3;
+    u8 unkf4;
+    u8 unkf5_0 : 1;
+    u8 unkf5_1 : 1;
+    u8 unkf5_2 : 1;
+    u8 unkf5_3 : 1;
+    u8 unkf5_4 : 1;
+    u8 unkf5_5 : 1;
+    u8 unkf5_6_7 : 2;
+    u8 unkf6[0xA];
 };
 
 extern "C" {

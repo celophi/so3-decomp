@@ -1,5 +1,6 @@
 #include "include_asm.h"
 #include "overlays/1067-00/text_0025E420.h"
+#include "overlays/1067-00/field_packet.h"
 #include "overlays/1067-00/text_00257750.h"
 #include "overlays/1067-00/text_001ED7E0.h"
 #include "overlays/1067-00/text_001DED80.h"
@@ -12,9 +13,54 @@
 #include "sdk/main/libkernl_00121940.h"
 
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0025E420", func_0025E420);
+/**
+ * @brief Report whether a list traversal has reached a null link.
+ * @param node Traversal link to inspect.
+ * @return True when the link is null.
+ */
+static inline bool null_node(const FieldClass150060* node)
+{
+    if (node)
+    {
+        return false;
+    }
 
-extern "C" u32 D_001B61B4;
+    return true;
+}
+
+/**
+ * @brief Ask every listed type-1 loader to remove itself.
+ * @return True when every type-1 loader was queued for removal.
+ */
+extern "C" bool func_0025E420()
+{
+    FieldResourceLoaderList* manager = static_cast<FieldResourceLoaderList*>(g_field_context_ref->context->unk30);
+    FieldClass150060* current;
+    FieldClass150060* node = reinterpret_cast<FieldClass150060*>(&static_cast<LibUpdateList&>(*manager))->unk08;
+    bool result = true;
+
+    for (;;)
+    {
+        current = node;
+
+        if (null_node(node) || static_cast<void*>(&static_cast<LibUpdateList&>(*manager)) == node)
+        {
+            break;
+        }
+
+        node = node->unk08;
+
+        if (static_cast<FieldResourceLoadTask*>(current)->get_load_kind() == 1 &&
+            !static_cast<FieldResourceLoadTask*>(current)->request_removal())
+        {
+            result = false;
+        }
+    }
+
+    return result;
+}
+
+extern "C" FieldLinkGround* D_001B61B4;
 extern "C" u32 D_001B65AC;
 extern "C" u32 D_001B651C;
 extern "C" u32 D_001B6548;
@@ -35,37 +81,68 @@ FieldClass153CD0::~FieldClass153CD0()
     D_001B654C = 0;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0025E420", __ct__16FieldClass153CD0Fv);
-
-struct SmallConditionalInput04
+/** @brief Clear the loader state, create its semaphore and install its ground test as the link-system hook. */
+FieldClass153CD0::FieldClass153CD0()
 {
-    u8 unk00[4];
-    float unk04;
-};
+    current_object = 0;
+    unke0 = 0;
+    unke4 = 0;
+    unke8 = 0;
+    unkec = 0;
+    unk4c = 0;
+    unk58 = 0;
+    unkcc[0] = 0;
+    unkcc[1] = 0;
+    unkcc[2] = 0;
+    unkcc[3] = 0;
+    unkf5_1 = false;
+    unkf5_2 = false;
+    unkf5_1 = false;
+    unkf5_0 = false;
+    unk60_0 = false;
+    unk60_3 = false;
+    unkf5_4 = false;
+    unkf5_5 = false;
+    unkb8 = 0;
+    unkbc = 0;
+    unkf3 = 0;
+    unkf4 = 0;
+    ground.unk44 = 0;
+    unk54 = 0;
+    unkf1 = 0;
+    semaphore.create(1, 1);
+    D_001B61B4 = &ground;
+}
 
 /**
- * @brief Write the output pair for positive or NaN input.
- * @param object Unused interface argument.
- * @param value Input whose float at offset 4 is tested.
- * @param zero_output Receives zero when the test passes; otherwise unchanged.
- * @param small_output Receives 0.05 when the test passes; otherwise unchanged.
- * @return One for positive or NaN input, otherwise zero.
+ * @brief Report ground at height zero under any raised point, with a fixed push depth.
+ * @param point Point to test.
+ * @param height Receives zero when the point is raised or NaN.
+ * @param depth Receives 0.05 when the point is raised or NaN.
+ * @return One for a raised or NaN point, otherwise zero.
  */
-s32 func_0025E840(void* object, const void* value, float* zero_output, float* small_output)
+s32 FieldLinkGround::test(const FieldVec4A* point, float* height, float* depth)
 {
-    const struct SmallConditionalInput04* state = (const struct SmallConditionalInput04*)value;
-
-    if (!(state->unk04 <= 0.0f))
+    if (!(point->y <= 0.0f))
     {
-        *zero_output = 0.0f;
-        *small_output = 0.05f;
+        *height = 0.0f;
+        *depth = 0.05f;
         return 1;
     }
 
     return 0;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0025E420", func_0025E880);
+/** @brief Free the font image unless it is shared, then the packet. */
+FieldPacketDrawer::~FieldPacketDrawer()
+{
+    if (!shared_font)
+    {
+        delete font_image;
+    }
+
+    delete packet;
+}
 
 /**
  * @brief Report this object's default list kind.
@@ -295,7 +372,24 @@ extern "C" void func_0025F1F0(FieldLateFlag30* object)
     }
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0025E420", func_0025F240);
+/**
+ * @brief Find the first record of a kind whose buffer address is nonzero.
+ * @param loader Loader whose records are searched.
+ * @param kind Record kind to find.
+ * @return The record, or null when none qualifies.
+ */
+extern "C" FieldSceneResourceRequest* func_0025F240(FieldSceneResourceLoader* loader, u8 kind)
+{
+    for (s32 i = 0; i < loader->request_count; i++)
+    {
+        if (loader->requests[i].kind == kind && loader->requests[i].buffer_address())
+        {
+            return &loader->requests[i];
+        }
+    }
+
+    return 0;
+}
 
 // TODO: An unreferenced second copy of FieldSceneResourceLoader::poll_request_release; the class it belonged to
 // here is unknown.

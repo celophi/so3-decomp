@@ -62,7 +62,6 @@ typedef struct FieldObject24A410 FieldObject24A410;
  */
 void func_0024A410(FieldObject24A410* object);
 
-typedef struct FieldObject1533E0 FieldObject1533E0;
 typedef struct FieldObject24C300 FieldObject24C300;
 
 /** Partial target containing two signed bytes at offsets 8 and 9. */
@@ -140,13 +139,6 @@ void func_00246960(FieldObject24C300* object);
 
 void func_002468A0(FieldObject24C300* object);
 
-/**
- * @brief Report the fixed category for this object.
- * @param object Receiver.
- * @return Always 2.
- */
-s32 func_00249280(FieldObject1533E0* object);
-
 #ifdef __cplusplus
 }
 #endif
@@ -171,6 +163,23 @@ s32 func_00249280(FieldObject1533E0* object);
 #include "overlays/lib/object_registry.h"
 #include "overlays/lib/save_data.h"
 #include "overlays/lib/tracks.h"
+
+class FieldClass153330;
+
+/**
+ * @brief Reset the actor's motion state.
+ * @param actor Actor to reset.
+ * @param flags Bit 0 selects the full reset.
+ */
+extern "C" void func_0024A750(FieldClass153330* actor, u32 flags);
+
+/**
+ * @brief Add a scaled direction to the vector at offset 0x2F0.
+ * @param actor Actor to move.
+ * @param direction Direction to add.
+ * @param amount Scale, multiplied by the actor's rate at offset 0x4AC over 60.
+ */
+extern "C" void func_0023DE30(FieldClass153330* actor, const FieldVec4A* direction, float amount);
 
 /** Transform list used by the field context. */
 class FieldClass1534B0 : public LibClass178FC0

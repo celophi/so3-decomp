@@ -291,12 +291,13 @@ void FieldClass150250::func_001E6D00()
     }
 }
 
-void func_001E7560(FieldStateReset66* object)
+/** @brief Clear the animation pointers, flag bit 1 at offset 0x66 and the list owner. */
+void FieldClass150280::func_001E7560()
 {
-    object->unk14 = 0;
-    object->unk18 = 0;
-    object->unk66_1 = 0;
-    object->unk10 = 0;
+    unk14 = 0;
+    unk18 = 0;
+    unk66_1 = 0;
+    owner = 0;
 }
 
 /**
@@ -405,7 +406,7 @@ void FieldClass150280::func_001E76B0(float start, float end)
     unk28 = 0;
     unk20 = 0;
     unk24 = 0;
-    unk40 = FieldVec4A(0.0f, 0.0f, 0.0f, 0.0f);
+    unk40.set(FieldVec4A(0.0f, 0.0f, 0.0f, 0.0f));
     unk66_0 = 0;
     unk66_2 = 0;
     unk66_4 = 0;
@@ -476,7 +477,7 @@ FieldClass150280::FieldClass150280()
     unk54 = -1;
     unk2c = 0.0f;
     unk58 = 2;
-    unk40 = FieldVec4A(0.0f, 0.0f, 0.0f, 0.0f);
+    unk40.set(FieldVec4A(0.0f, 0.0f, 0.0f, 0.0f));
     unk64 = 0;
     unk60 = 1.0f;
     unk34 = -1.0f;

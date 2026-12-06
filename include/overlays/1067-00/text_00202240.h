@@ -47,7 +47,7 @@ void func_00202840(void* object);
 u32 func_00202240(const FieldPackedKeySource* object);
 
 /**
- * @brief Copy the known fields from one record to another.
+ * @brief Copy the list links, kind, flags and owner of a list object.
  * @param dest Destination record.
  * @param src Source record.
  * @return The destination record.
@@ -61,110 +61,11 @@ FieldAssign14* func_00202990(FieldAssign14* dest, const FieldAssign14* src);
 void func_00202BF0(FieldTransform* obj);
 
 /**
- * @brief Perform no action for this receiver.
- * @param object Receiver of the call.
- */
-void func_00203500(void* object);
-
-/**
  * @brief Set the receiver flag after a successful helper call.
  * @param obj Receiver to update.
  * @return True if the helper succeeds.
  */
 bool func_00203930(FieldState3BA* obj);
-
-
-/**
- * @brief Store a byte and set the related bit flag.
- * @param obj Receiver to update.
- * @param value Byte to store.
- */
-void func_00204FA0(FieldByteState210* obj, u8 value);
-
-/**
- * @brief Return the fixed value fourteen.
- * @param object Receiver of the call.
- * @return Fourteen.
- */
-s32 func_00205700(void* object);
-
-/**
- * @brief Return the fixed value zero.
- * @param object Receiver of the call.
- * @return Zero.
- */
-int func_00205790(void* object);
-
-/**
- * @brief Return the fixed value eleven.
- * @param object Receiver of the call.
- * @return Eleven.
- */
-int func_002057A0(void* object);
-
-/**
- * @brief Return the fixed value one.
- * @param object Receiver of the call.
- * @return One.
- */
-int func_002057B0(void* object);
-
-/**
- * @brief Return the fixed value zero.
- * @param object Receiver of the call.
- * @return Zero.
- */
-int func_002057C0(void* object);
-
-/**
- * @brief Return the fixed value zero.
- * @param object Receiver of the call.
- * @return Zero.
- */
-int func_002057D0(void* object);
-
-/**
- * @brief Test the word at offset 0x704.
- * @param object Receiver to test.
- * @return True when the word is nonzero.
- */
-bool func_002057E0(const FieldState704* object);
-
-/**
- * @brief Find the field at offset 0x79C.
- * @param object Containing receiver.
- * @return The field address.
- */
-void* func_002057F0(FieldState79C* object);
-
-/**
- * @brief Read the byte at offset 0x794.
- * @param object Receiver to read.
- * @return The byte value.
- */
-u32 func_00205800(const FieldState794* object);
-
-/**
- * @brief Return the fixed value zero.
- * @param object Receiver of the call.
- * @return Zero.
- */
-int func_00205810(void* object);
-
-/**
- * @brief Find the field at offset 0x570.
- * @param object Containing receiver.
- * @return The field address.
- */
-void* func_00205850(FieldState570* object);
-
-/**
- * @brief Run the callback when nested state and helper permit it.
- * @param object Receiver to inspect.
- * @param arg First callback argument.
- * @param other Second callback argument.
- */
-void func_00206020(FieldOuter870* object, void* arg, void* other);
 
 /**
  * @brief Update target flags for marked list entries.
@@ -178,50 +79,6 @@ void func_00206200(FieldListAC* object, bool value);
  * @param object Receiver to update.
  */
 void func_002067F0(FieldStateAD* object);
-
-/**
- * @brief Run the callback when the state helper succeeds.
- * @param object Receiver to inspect.
- * @param arg First callback argument.
- * @param other Second callback argument.
- */
-void func_00207360(FieldState820* object, void* arg, void* other);
-
-/**
- * @brief Return the fixed value zero.
- * @param object Receiver of the call.
- * @return Zero.
- */
-int func_002073C0(void* object);
-
-/**
- * @brief Return the fixed value zero.
- * @param object Receiver of the call.
- * @return Zero.
- */
-int func_002073D0(void* object);
-
-/**
- * @brief Return the second argument.
- * @param object Receiver of the call.
- * @param value Value to return.
- * @return The second argument.
- */
-void* func_002073E0(void* object, void* value);
-
-/**
- * @brief Return the second argument.
- * @param object Receiver of the call.
- * @param value Value to return.
- * @return The second argument.
- */
-void* func_002073F0(void* object, void* value);
-
-/**
- * @brief Run the receiver cleanup helpers.
- * @param object Receiver to clean up.
- */
-void func_00207400(FieldState634* object);
 
 #ifdef __cplusplus
 }
@@ -340,7 +197,7 @@ public:
     u32 unk78;
     void* unk7c;
     void* unk80;
-    u32 unk84;
+    FieldClass150F90* unk84;
     u32 unk88;
     u8 unk8c_0 : 1;
     u8 unk8c_1 : 1;
@@ -359,9 +216,32 @@ public:
 #endif
 
 #ifdef __cplusplus
+struct FieldItemOwner;
+
 extern "C"
 {
     u32 func_00204DC0(void* object);
+
+    /**
+     * @brief Set or clear bit 12 of the flags of every unused mode-one item.
+     * @param object Owner of the item table.
+     * @param enabled True to set the bit, false to clear it.
+     */
+    void func_00203E20(FieldItemOwner* object, bool enabled);
+
+    /**
+     * @brief Store a byte at offset 0x83C of every kind-0x120 renderable entry of the object.
+     * @param object Object owning the renderable entries.
+     * @param value Byte to store.
+     */
+    void func_00203EB0(FieldClass150F90* object, u8 value);
+
+    /**
+     * @brief Store a flag at offset 0x83E of every kind-0x120 renderable entry of the object.
+     * @param object Object owning the renderable entries.
+     * @param enabled Flag to store.
+     */
+    void func_00203F30(FieldClass150F90* object, u8 enabled);
 }
 #endif
 

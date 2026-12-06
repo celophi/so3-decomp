@@ -15,6 +15,7 @@
 #include "overlays/1067-00/text_002764D0.h"
 #include "overlays/1067-00/text_002607B0.h"
 #include "overlays/1067-00/text_00200710.h"
+#include "overlays/1067-00/text_00212560.h"
 
 // C ABI names of methods that this unit's C-style callers still use; the shared
 // header limits them to C because their C++ declarations are class members.
@@ -95,13 +96,6 @@ struct FieldObject22DD50
     float unk1c;
 };
 
-struct FieldObject239A10
-{
-    u8 unk00[0x69F];
-    u8 unk69f_0 : 1;
-    u8 unk69f_rest : 7;
-};
-
 typedef struct FieldObject31E30Attached
 {
     u8 unk00[0x94];
@@ -130,19 +124,6 @@ struct FieldObject32710
     FieldObject32710Attached* attached;
 };
 
-struct FieldObject239B60
-{
-    u8 unk00[0x20];
-    FieldVec4A unk20;
-    u8 unk30[0x620];
-    FieldVec4A unk650;
-    u8 unk660[0x20];
-    float unk680;
-    u8 unk684[4];
-    float unk688;
-    float unk68c;
-};
-
 struct FieldObject2320D0
 {
     u8 unk00[0x548];
@@ -167,7 +148,32 @@ struct FieldObject233470
     float unk214;
 };
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0022DC70", func_0022DC70);
+/**
+ * @brief Start the turn and clear the actor's vector at offset 0x1A0.
+ * @return Always one.
+ */
+s32 FieldClass152D10::execute()
+{
+    FieldClass152430* actor = static_cast<FieldClass152E50*>(owner)->unk7c;
+
+    if (use_direction)
+    {
+        if (!actor->test_unk204(2))
+        {
+            direction.y = 0.0f;
+        }
+
+        func_00227740(actor, &direction, duration / 60.0f);
+        actor->unk1a0 = FieldVec4A(0.0f, 0.0f, 0.0f, 0.0f);
+    }
+    else
+    {
+        func_00227610(actor, heading, duration / 60.0f);
+        actor->unk1a0 = FieldVec4A(0.0f, 0.0f, 0.0f, 0.0f);
+    }
+
+    return 1;
+}
 
 s32 func_0022DD50(FieldObject22DD50* object)
 {
@@ -175,13 +181,197 @@ s32 func_0022DD50(FieldObject22DD50* object)
     return 1;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0022DC70", func_0022DD80);
+/**
+ * @brief Pass the vector to the actor; FieldClass152F00 actors also get the value 10.
+ * @return Always one.
+ */
+s32 FieldClass152D50::execute()
+{
+    FieldClass152430* actor = static_cast<FieldClass152E50*>(owner)->unk7c;
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0022DC70", func_0022DDF0);
+    actor->func_00205710(&value);
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0022DC70", func_0022DE40);
+    if (actor->unk78 & 8)
+    {
+        func_002040E0(actor, 10.0f);
+        static_cast<FieldClass152F00*>(actor)->unk568 = 10.0f;
+    }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0022DC70", func_0022DF10);
+    return 1;
+}
+
+/**
+ * @brief Pass the script offset and the actor's event word to the field script.
+ * @return Always one.
+ */
+s32 FieldClass152D70::execute()
+{
+    FieldClass152430* actor = static_cast<FieldClass152E50*>(owner)->unk7c;
+
+    reinterpret_cast<FieldClass151D40*>(g_field_context_ref->context->unk38)->func_0021DC60(offset, (actor->unk70 << 16) | 0x201);
+    return 1;
+}
+
+/**
+ * @brief Store the vector and the two floats that movement mode 1 uses.
+ * @param actor Actor to update.
+ * @param target Vector stored at offset 0x4F0.
+ * @param first Float stored at offset 0x48C.
+ * @param second Float stored at offset 0x490.
+ */
+static inline void set_mode1_parameters(FieldClass152F00* actor, const FieldVec4A& target, float first, float second)
+{
+    actor->unk4f0 = target;
+    actor->unk48c = first;
+    actor->unk490 = second;
+}
+
+/**
+ * @brief Store the mode and copy the parameters that mode uses.
+ * @return Always one.
+ */
+s32 FieldClass152D90::execute()
+{
+    FieldClass152F00* actor = static_cast<FieldClass152F00*>(static_cast<FieldClass152E50*>(owner)->unk7c);
+
+    actor->unk5c4 = mode;
+
+    if (actor->unk5c4 == 1)
+    {
+        actor->unk50c = 0;
+    }
+
+    switch (mode)
+    {
+    case 1:
+        set_mode1_parameters(actor, unk20, unk54, unk58);
+        func_00231E30(reinterpret_cast<FieldObject31E30*>(actor), unk44);
+        break;
+    case 2:
+        actor->unk468 = unk48;
+        actor->unk46c = unk4c;
+        actor->unk470 = unk50;
+        func_00231E30(reinterpret_cast<FieldObject31E30*>(actor), unk44);
+        actor->unk3e0 = unk30;
+        break;
+    }
+
+    return 1;
+}
+
+/**
+ * @brief Test the states selected by the flags.
+ * @return Zero while the actor is still busy, otherwise one.
+ */
+s32 FieldClass152DB0::execute()
+{
+    FieldClass152E50* list = static_cast<FieldClass152E50*>(owner);
+    FieldClass152430* actor = list->unk7c;
+
+    if (actor->unk78 & 8)
+    {
+        FieldClass152F00* mover = static_cast<FieldClass152F00*>(actor);
+        u32 busy;
+        u32 wanted;
+
+        if (!unk20_0)
+        {
+            if (mover->test_unk204(0x40))
+            {
+                started_with_0x40 = 1;
+            }
+            else
+            {
+                started_with_0x40 = 0;
+            }
+        }
+
+        if (!started_with_0x40 && mover->test_unk204(0x40))
+        {
+            list->unk78 = 10.0f;
+            return 0;
+        }
+
+        wanted = 0;
+        busy = 0;
+
+        if (flags & 1)
+        {
+            wanted |= 1;
+
+            if (mover->unk5c4 != 0)
+            {
+                busy |= 1;
+            }
+        }
+
+        if (flags & 2)
+        {
+            wanted |= 2;
+
+            if (mover->unk5c4 == 2 && mover->test_unk204(0x8000))
+            {
+                busy |= 2;
+            }
+        }
+
+        if (flags & 4)
+        {
+            wanted |= 4;
+
+            if (!mover->test_unk204(0x20003000))
+            {
+                busy |= 4;
+            }
+        }
+
+        if (flags & 8)
+        {
+            wanted |= 8;
+
+            if (!mover->test_unk204(0x4000))
+            {
+                busy |= 8;
+            }
+        }
+
+        if (flags & 0x10)
+        {
+            wanted |= 0x10;
+
+            const FieldVec4A* motion = &mover->unk180;
+
+            if (motion->x != 0.0f || motion->y != 0.0f || motion->z != 0.0f)
+            {
+                busy |= 0x10;
+            }
+        }
+
+        if (flags & 0x80000000)
+        {
+            if (busy != 0)
+            {
+                list->unk78 = 1.0f;
+                return 0;
+            }
+        }
+        else if (wanted != 0 && busy == wanted)
+        {
+            list->unk78 = 1.0f;
+            return 0;
+        }
+    }
+    else if (actor->unk78 & 0x2000)
+    {
+        if (actor->func_002039C0())
+        {
+            list->unk78 = 1.0f;
+            return 0;
+        }
+    }
+
+    return 1;
+}
 
 bool FieldClass1570D0::func_002039C0() const
 {
@@ -208,9 +398,62 @@ s32 FieldClass152DD0::execute()
     return 1;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0022DC70", execute__16FieldClass152DF0Fv);
+/**
+ * @brief Move the w component of the actor's vector at offset 0x50 towards the target over the duration.
+ * @return One when complete, otherwise zero.
+ */
+s32 FieldClass152DF0::execute()
+{
+    FieldClass152430* actor = static_cast<FieldClass152E50*>(owner)->unk7c;
+    FieldVec4B value(actor->unk50);
+    float w;
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0022DC70", __ct__16FieldClass152DF0FfUif);
+    if (unk2c == 0.0f)
+    {
+        unk20 = value.w;
+    }
+
+    actor->unk204 |= 1;
+    unk2c += g_frame_ticks;
+
+    if (unk28 != 0.0f && !(unk28 <= unk2c))
+    {
+        w = unk20 + (unk2c * (unk1c - unk20)) / unk28;
+    }
+    else
+    {
+        w = unk1c;
+    }
+
+    value.w = w;
+    // TODO: the copy's dead stack store says the vector at 0x50 is a FieldVec4B here, but FieldClass150F90 declares it
+    // FieldVec4A (its constructor's chained assignment needs that).
+    reinterpret_cast<FieldVec4B&>(actor->unk50) = value;
+    actor->func_00204EC0((void*)unk24);
+
+    if (unk28 <= unk2c)
+    {
+        actor->unk204 &= ~1;
+        return 1;
+    }
+
+    return 0;
+}
+
+/**
+ * @brief Initialize the scalar command.
+ * @param value Target value.
+ * @param word Word passed to the actor callback.
+ * @param duration Duration.
+ */
+FieldClass152DF0::FieldClass152DF0(float value, u32 word, float duration)
+{
+    unk18 = 0x10013;
+    unk28 = duration;
+    unk2c = 0.0f;
+    unk24 = word;
+    unk1c = value;
+}
 
 /**
  * @brief Detach the command list's actor and invoke its removal handler.
@@ -258,14 +501,20 @@ s32 FieldClass152E50::func_00239880()
     return static_cast<FieldClass150440*>(reinterpret_cast<FieldClass150060*>(sentinel.next))->unk18 != 0x100AB;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0022DC70", func_0022E420);
-
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0022DC70", func_0022E530);
-
-void func_0022E650(FieldObject22E680* object)
+inline FieldClass155690::~FieldClass155690()
 {
-    func_0027ABF0(object);
-    object->unk50 = &object->unk60;
+}
+
+FieldClass1526E0::~FieldClass1526E0()
+{
+}
+
+inline FieldClass152740::~FieldClass152740()
+{
+}
+
+FieldClass152710::~FieldClass152710()
+{
 }
 
 void func_0022E680(FieldObject22E680* object)
@@ -1160,19 +1409,80 @@ extern "C" void func_00239940(FieldClass152FE0* actor, void* other)
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0022DC70", func_00239970);
 
-void func_00239A10(FieldObject239A10* object, u32 enabled)
+/**
+ * @brief Set or clear bit 0 of the actor byte at 0x69F.
+ * @param actor Actor containing the flag byte.
+ * @param enabled Nonzero to set the bit; zero to clear it.
+ */
+void func_00239A10(FieldClass152FE0* actor, u32 enabled)
 {
-    object->unk69f_0 = enabled;
+    actor->unk69f_0 = enabled;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0022DC70", func_00239A30);
-
-void func_00239B60(FieldObject239B60* object, float first, float second, float third)
+/** List node holding one point, with vtable D_153080 in main data. */
+class FieldClass153080 : public FieldListObject
 {
-    object->unk650 = object->unk20;
-    object->unk680 = first;
-    object->unk688 = second;
-    object->unk68c = third;
+public:
+    /**
+     * @brief Allocate the object's storage through the Lib heap.
+     * @param size Allocation size.
+     * @return Allocated storage or null.
+     */
+    static void* operator new(u32 size);
+
+    /**
+     * @brief Release the object's storage through the Lib heap.
+     * @param object Storage to release.
+     */
+    static void operator delete(void* object);
+
+    /** @brief Destroy the object. */
+    virtual ~FieldClass153080();
+
+    u8 unk14[0xC];
+    FieldVec4A point;
+};
+
+/**
+ * @brief Store three supplied floats and replace the actor's point list.
+ * @param actor Actor receiving the points.
+ * @param first Value for the float at 0x680.
+ * @param second Value for the float at 0x688.
+ * @param third Value for the float at 0x68C.
+ * @param count Number of three-word integer points.
+ * @param points Integer points converted to vectors.
+ */
+void func_00239A30(FieldClass152FE0* actor, float first, float second, float third, s32 count, const u32* points)
+{
+    actor->unk5d0.func_001DD730();
+    actor->unk680 = first;
+    actor->unk688 = second;
+    actor->unk68c = third;
+
+    for (s32 i = 0; i < count; i++)
+    {
+        FieldClass153080* node = new FieldClass153080;
+        node->point.x = (s32)points[0];
+        node->point.y = (s32)points[1];
+        node->point.z = (s32)points[2];
+        points += 3;
+        actor->unk5d0.append_node(node, LibUpdateList::DEFAULT_NODE_KIND);
+    }
+}
+
+/**
+ * @brief Copy the actor's position and store three supplied floats.
+ * @param actor Actor containing the vector and float fields.
+ * @param first Value for the float at 0x680.
+ * @param second Value for the float at 0x688.
+ * @param third Value for the float at 0x68C.
+ */
+void func_00239B60(FieldClass152FE0* actor, float first, float second, float third)
+{
+    actor->unk650 = actor->unk20;
+    actor->unk680 = first;
+    actor->unk688 = second;
+    actor->unk68c = third;
 }
 
 s32 func_00239B80(void* object)
@@ -1183,20 +1493,6 @@ s32 func_00239B80(void* object)
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0022DC70", func_00239BA0);
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0022DC70", func_0023A4C0);
-
-/** Partial FieldListObject subclass with vtable D_153080 in main data. */
-class FieldClass153080 : public FieldListObject
-{
-public:
-    /** @brief Destroy the object. */
-    virtual ~FieldClass153080();
-
-    /**
-     * @brief Release the object's storage through the Lib heap.
-     * @param object Storage to release.
-     */
-    static void operator delete(void* object);
-};
 
 FieldClass153080::~FieldClass153080()
 {

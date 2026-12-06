@@ -25,14 +25,17 @@ public:
 };
 #endif
 
-/** Partial packet drawer whose packet precedes its native virtual pointer. */
+/** Partial 0x28-byte screen text printer (vtable D_153C50) whose packet precedes its native virtual pointer. */
 typedef struct FieldPacketDrawer
 {
-    u8 unk00[0x20];
+    u8 unk00[0x19];
+    u8 shared_font;
+    u8 unk1a[2];
+    u8* font_image;
     struct FieldClass1525F0* packet;
 
 #ifdef __cplusplus
-    /** @brief Release the drawer's packet storage. */
+    /** @brief Free the font image unless it is shared, then the packet. */
     virtual ~FieldPacketDrawer();
 #endif
 } FieldPacketDrawer;

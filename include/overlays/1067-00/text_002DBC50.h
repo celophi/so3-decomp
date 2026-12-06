@@ -47,6 +47,17 @@ public:
     u8 unk88;
     u8 unk89[3];
 };
+
+/**
+ * @brief Append a keyed node holding three vectors to the list.
+ * @param list List to append to.
+ * @param first First vector.
+ * @param second Second vector.
+ * @param third Third vector.
+ * @param key Node key.
+ */
+extern "C" void func_002DD990(FieldClass15B950* list, const FieldVec4A* first, const FieldVec4A* second,
+                              const FieldVec4A* third, float key);
 #endif
 
 #ifdef __cplusplus

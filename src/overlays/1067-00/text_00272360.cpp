@@ -220,19 +220,164 @@ FieldClass154E90::~FieldClass154E90()
 {
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00272360", func_002730B0);
+/** @brief Run every listed object's slot 0x2C handler. */
+void FieldClass154E90::reset_objects()
+{
+    FieldClass150060* node = reinterpret_cast<FieldClass150060*>(&sentinel);
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00272360", func_00273110);
+    for (;;)
+    {
+        node = node->unk08;
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00272360", func_00273170);
+        if (reinterpret_cast<FieldClass150060*>(&sentinel) == node)
+        {
+            break;
+        }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00272360", func_002731F0);
+        static_cast<FieldClass154EF0*>(node)->func_slot2c();
+    }
+}
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00272360", func_00273260);
+/** @brief Run every listed object's slot 0x38 handler. */
+void FieldClass154E90::clear_objects()
+{
+    FieldClass150060* node = reinterpret_cast<FieldClass150060*>(&sentinel);
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00272360", update__16FieldClass154E90Fv);
+    for (;;)
+    {
+        node = node->unk08;
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00272360", func_00273320);
+        if (reinterpret_cast<FieldClass150060*>(&sentinel) == node)
+        {
+            break;
+        }
+
+        static_cast<FieldClass154EF0*>(node)->func_slot38();
+    }
+}
+
+/** @brief Release every listed object: flagged ones through slot 0x28, the rest through their release handler. */
+void FieldClass154E90::release_objects()
+{
+    FieldClass150060* node = reinterpret_cast<FieldClass150060*>(&sentinel)->unk08;
+
+    for (;;)
+    {
+        if (reinterpret_cast<FieldClass150060*>(&sentinel) == node)
+        {
+            break;
+        }
+
+        FieldClass154EF0* object = static_cast<FieldClass154EF0*>(node);
+        node = node->unk08;
+
+        if (object->unk20_4)
+        {
+            object->func_slot28();
+        }
+        else
+        {
+            object->func_001DD7B0();
+        }
+    }
+}
+
+/**
+ * @brief Pass a flag to every listed object's slot 0x3C handler.
+ * @param enabled Flag to pass.
+ */
+void FieldClass154E90::enable_objects(s32 enabled)
+{
+    FieldClass150060* node = reinterpret_cast<FieldClass150060*>(&sentinel);
+
+    for (;;)
+    {
+        node = node->unk08;
+
+        if (reinterpret_cast<FieldClass150060*>(&sentinel) == node)
+        {
+            break;
+        }
+
+        static_cast<FieldClass154EF0*>(node)->func_slot3c(enabled);
+    }
+}
+
+/**
+ * @brief Find the next listed object with a key.
+ * @param key Key to look for.
+ * @param after Object to continue after, or null to search from the start.
+ * @return The object found, or null.
+ */
+FieldClass154EF0* FieldClass154E90::find_object(u32 key, FieldClass154EF0* after)
+{
+    FieldClass150060* node;
+
+    if (after == 0)
+    {
+        node = reinterpret_cast<FieldClass150060*>(&sentinel);
+    }
+    else
+    {
+        node = after;
+    }
+
+    for (;;)
+    {
+        node = node->unk08;
+
+        if (reinterpret_cast<FieldClass150060*>(&sentinel) == node)
+        {
+            break;
+        }
+
+        if (key == static_cast<FieldClass154EF0*>(node)->key)
+        {
+            return static_cast<FieldClass154EF0*>(node);
+        }
+    }
+
+    return 0;
+}
+
+/** @brief Update the listed objects while a field object is current and the context isn't paused. */
+void FieldClass154E90::update()
+{
+    ResidentContext* context = g_field_context_ref->context;
+
+    if (context->unk08->current_object == 0 || context->unkdd.unk6 || context->unkdd.unk4)
+    {
+        return;
+    }
+
+    update_nodes();
+}
+
+/**
+ * @brief Report whether any bit of the attached shape's bitset is set.
+ * @return One when a bit is set, otherwise zero.
+ */
+s32 FieldClass154EF0::has_set_bits()
+{
+    if (unk1c != 0)
+    {
+        FieldBitset154E80* bits = unk1c->func_slot30();
+        s32 words = bits->unk04;
+        u64* word = bits->unk08;
+
+        for (s32 i = 0; i < words; i++, word++)
+        {
+            if (!*word)
+            {
+                continue;
+            }
+
+            return 1;
+        }
+    }
+
+    return 0;
+}
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00272360", update__16FieldClass154EF0Fv);
 

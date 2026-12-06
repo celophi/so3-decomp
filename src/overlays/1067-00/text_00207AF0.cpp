@@ -705,7 +705,16 @@ void FieldClass154D20::func_0020BD00(FieldClass154D20* other)
 {
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00207AF0", func_00204210__16FieldClass151510Fv);
+/** @brief Re-apply the inherited enable state, then load the channel if the resource is set but has none yet. */
+void FieldClass151510::func_00204210()
+{
+    FieldClass150F90::func_00204210();
+
+    if (unkB0 && !unkA8)
+    {
+        func_0020BE50();
+    }
+}
 
 /** @brief Update the inherited object and optional channel. */
 void FieldClass151510::update()
@@ -749,7 +758,20 @@ void FieldClass151510::func_00204E40()
     unkA8 = 0;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00207AF0", func_0020BE50__16FieldClass151510Fv);
+/** @brief Create the channel and bind it to the actor's context, resource and scene, then take its sizes. */
+void FieldClass151510::func_0020BE50()
+{
+    if (func_0020BF00())
+    {
+        FieldClass153570* channel = static_cast<FieldClass153570*>(unkA8);
+        channel->func_0020BCF0(unk80);
+        func_0045B210(channel, unkB0);
+        func_0045B110(channel, static_cast<LibScene*>(unk7c));
+        func_0024C6E0(channel);
+        unkA4 = 2.0f * channel->unk44;
+        unkA0 = channel->unk5c;
+    }
+}
 
 /**
  * @brief Store the channel context.

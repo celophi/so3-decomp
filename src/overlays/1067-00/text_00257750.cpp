@@ -1,6 +1,17 @@
 #include "include_asm.h"
 #include "overlays/1067-00/text_00257750.h"
 #include "overlays/1067-00/text_0024DE80.h"
+#include "overlays/1067-00/text_0025E420.h"
+#include "overlays/1067-00/text_001ED7E0.h"
+#include "overlays/1067-00/text_0021DB80.h"
+#include "overlays/1067-00/text_0022DC70.h"
+#include "overlays/1067-00/text_00202240.h"
+#include "overlays/lib/scene.h"
+#include "overlays/1067-00/text_001FD860.h"
+#include "main/decode.h"
+#include "main/system.h"
+#include "overlays/lib/renderer.h"
+#include "ee.h"
 
 /** Partial holder of a field target. */
 struct FieldTargetHolderE0
@@ -9,13 +20,121 @@ struct FieldTargetHolderE0
     FieldOwner24E860* target;
 };
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00257750", __dt__16FieldClass153A80Fv);
+/** @brief Destroy the worker thread. */
+FieldClass153A80::~FieldClass153A80()
+{
+}
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00257750", run__16FieldClass153A80Fv);
+/**
+ * @brief Load the loader's first usable record of a kind and store the result code.
+ * @param loader Loader to load through.
+ * @param kind Record kind to load.
+ * @param unused Second argument for func_00259700.
+ * @param flag Flag argument for func_00259700.
+ * @param loaded Result code when the load succeeds or there is no record.
+ * @param failed Result code when the load fails.
+ */
+static inline void load_record(FieldClass153CD0* loader, u8 kind, u32 unused, u8 flag, s8 loaded, s8 failed)
+{
+    FieldSceneResourceRequest* record = func_0025F240(loader->unkc4, kind);
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00257750", func_00257A50);
+    if (record != 0 && !loader->func_00259700((void*)record->buffer_address(), unused, flag, loader->unkc0))
+    {
+        loader->unkf2 = failed;
+        loader->unk60_3 = false;
+        return;
+    }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00257750", func_00257B60);
+    loader->unkf2 = loaded;
+    loader->unk60_3 = false;
+}
+
+/** @brief Load the record selected by the mode through the owning loader, store the result code and sleep. */
+void FieldClass153A80::run()
+{
+    FieldClass153CD0* loader = reinterpret_cast<FieldClass153CD0*>(g_field_context_ref->context->unk08);
+
+    switch (mode)
+    {
+    case 0:
+        load_record(loader, 2, 0, 1, 1, -2);
+        break;
+    case 1:
+        load_record(loader, 1, 0, 0, 3, -3);
+        break;
+    case 2:
+        load_record(loader, 0, 1, 0, 4, -4);
+        break;
+    }
+
+    resident_thread_sleep();
+}
+
+/** Current field object view holding its ground collision entries. */
+struct FieldGroundOwnerD0
+{
+    u8 unk00[0xD0];
+    u8 (*entries)[8];
+    s32 entry_count;
+};
+
+extern "C" s32 func_0026EEE0(void* entry, const FieldVec4A* point, float* height, s32 range);
+
+/**
+ * @brief Test a point against the current field object's collision entries.
+ * @param point Point to test.
+ * @param height Receives the ground height.
+ * @param depth Receives the push depth.
+ * @return One when the first entry that reports ground has it below the point, otherwise zero.
+ */
+s32 FieldClass153CA0::test(const FieldVec4A* point, float* height, float* depth)
+{
+    FieldGroundOwnerD0* owner = reinterpret_cast<FieldGroundOwnerD0*>(g_field_context_ref->context->unk08->current_object);
+
+    if (owner == 0)
+    {
+        return 0;
+    }
+
+    s32 i;
+    u8 (*entry)[8] = owner->entries;
+
+    if (entry == 0)
+    {
+        return 0;
+    }
+
+    s32 count = owner->entry_count;
+
+    for (i = 0; i < count; i++, entry++)
+    {
+        float ground;
+
+        if (func_0026EEE0(entry, point, &ground, 50))
+        {
+            if (ground < point->y)
+            {
+                *height = ground;
+                *depth = 0.5f;
+                return 1;
+            }
+
+            return 0;
+        }
+    }
+
+    return 0;
+}
+
+/**
+ * @brief Delete the loader's worker thread.
+ * @param loader Loader whose thread is deleted.
+ */
+extern "C" void func_00257B60(FieldClass153CD0* loader)
+{
+    delete loader->unk58;
+    loader->unk58 = 0;
+}
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00257750", update__16FieldClass153CB0Fv);
 
@@ -50,21 +169,195 @@ extern "C" s32 func_002582F0(FieldTargetHolderE0* holder)
     return func_0024E830(target);
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00257750", func_00258320);
+/**
+ * @brief Load the loader's record of kind 0 and store the result code.
+ * @param loader Loader to load through.
+ */
+extern "C" void func_00258320(FieldClass153CD0* loader)
+{
+    load_record(loader, 0, 1, 0, 4, -4);
+}
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00257750", func_00258400);
+/**
+ * @brief Load the loader's record of kind 1 and store the result code.
+ * @param loader Loader to load through.
+ */
+extern "C" void func_00258400(FieldClass153CD0* loader)
+{
+    load_record(loader, 1, 0, 0, 3, -3);
+}
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00257750", func_002584E0);
+/**
+ * @brief Load the loader's record of kind 2 and store the result code.
+ * @param loader Loader to load through.
+ */
+extern "C" void func_002584E0(FieldClass153CD0* loader)
+{
+    load_record(loader, 2, 0, 1, 1, -2);
+}
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00257750", func_002585C0);
+/**
+ * @brief Replace the loader's packet batch with a new one drawing from an image file and register it for rendering.
+ * @param loader Loader owning the batch.
+ * @param buffer Image file to draw from, or null to keep the current batch.
+ */
+extern "C" void func_002585C0(FieldClass153CD0* loader, void* buffer)
+{
+    if (buffer == 0)
+    {
+        return;
+    }
+
+    if (loader->unke0 != 0)
+    {
+        lib_object_detach_owner(loader->unke0);
+        loader->unke0->destroy();
+        loader->unke0 = 0;
+    }
+
+    loader->unke0 = new (0) FieldClass153730;
+    loader->unke0->func_00253580(0xC00);
+    loader->unke0->func_00253600(buffer, loader->unkb8);
+    static_cast<LibRenderer*>(g_renderer)->insert_node_after(g_renderer, loader->unke0, -1);
+}
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00257750", func_00258680);
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00257750", func_00258750);
+/** Partial scene entry metadata: the entry kind. */
+struct LibEntryMetadata
+{
+    u8 unk00[0xF];
+    u8 kind;
+};
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00257750", func_001DDB30__16FieldClass153CD0FPv);
+/** Kind-10 scene entry: its draw state with flag word 0x6A. */
+struct FieldEntryDrawState6A
+{
+    u8 unk00[0x6A];
+    u16 flags;
+};
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00257750", func_00258860);
+/** Kind-10 scene entry object holding its draw state. */
+struct FieldEntryObject3E4
+{
+    u8 unk00[0x3E4];
+    FieldEntryDrawState6A* state;
+};
+
+/**
+ * @brief Show or hide the current field object's scene, and clear or set flag 0 on its kind-10 entries.
+ * @param loader Loader holding the current field object.
+ * @param visible Nonzero shows the scene and clears the flag.
+ */
+extern "C" void func_00258750(FieldClass153CD0* loader, s32 visible)
+{
+    FieldClass150F90* current = loader->current_object;
+
+    if (current == 0)
+    {
+        return;
+    }
+
+    func_00472A00(static_cast<LibEntryManager*>(current->unk7c), !visible);
+    LibScene* scene = static_cast<LibScene*>(current->unk7c);
+    s32 count = scene->header->count;
+
+    for (s32 i = 0; i < count; i++)
+    {
+        if (scene->entries[i].metadata->kind == 10)
+        {
+            FieldEntryDrawState6A* state = static_cast<FieldEntryObject3E4*>(scene->entries[i].handle)->state;
+
+            if (!visible)
+            {
+                state->flags |= 1;
+            }
+            else
+            {
+                state->flags &= ~1;
+            }
+        }
+    }
+}
+
+extern "C" void func_0025D400(FieldClass153CD0* loader, void* request, s32 option_a, s32 option_b, float value);
+
+/**
+ * @brief Handle a completed request and set state bit 2 at offset 0x60.
+ * @param request Completed request.
+ */
+void FieldClass153CD0::func_001DDB30(void* request)
+{
+    func_0025D400(this, request, 0, 0, 0.0f);
+    unk60_2 = true;
+}
+
+/** Current field object view holding the buffers the loader can take over. */
+struct FieldReleasedBuffers1D8
+{
+    u8 unk00[0x1D8];
+    u8* unk1d8;
+    u8* unk1dc;
+    u8 unk1e0[0x1A];
+    u8 unk1fa_0_2 : 3;
+    u8 unk1fa_3 : 1;
+    u8 unk1fa_4_7 : 4;
+};
+
+extern "C" void func_0026F3A0(FieldClass150F90* object);
+
+/**
+ * @brief Release the loader's current field object and its attached objects.
+ * @param loader Loader to release.
+ * @param option_a Nonzero only passes the current object to func_0026F3A0.
+ * @param option_b Nonzero takes over the current object's two buffers after freeing the loader's own.
+ */
+extern "C" void func_00258860(FieldClass153CD0* loader, s32 option_a, s32 option_b)
+{
+    FieldClass150F90* current = loader->current_object;
+
+    if (option_a)
+    {
+        if (current != 0)
+        {
+            func_0026F3A0(current);
+        }
+    }
+    else
+    {
+        delete loader->unke8;
+        loader->unke8 = 0;
+        delete loader->unkec;
+        loader->unkec = 0;
+
+        if (option_b && current != 0)
+        {
+            FieldReleasedBuffers1D8* buffers = reinterpret_cast<FieldReleasedBuffers1D8*>(current);
+            buffers->unk1fa_3 = 1;
+            loader->unke8 = buffers->unk1d8;
+            loader->unkec = buffers->unk1dc;
+        }
+
+        for (s32 i = 0; i < 4; i++)
+        {
+            if (loader->unkcc[i] != 0)
+            {
+                loader->unkcc[i]->func_001DD7B0();
+                loader->unkcc[i] = 0;
+            }
+        }
+
+        if (loader->unke0 != 0)
+        {
+            lib_object_detach_owner(loader->unke0);
+            loader->unke0->destroy();
+            loader->unke0 = 0;
+        }
+    }
+
+    loader->current_object = 0;
+    loader->unke4 = 0;
+}
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00257750", func_00258980);
 
@@ -74,19 +367,170 @@ INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00257750", func_00258C
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00257750", func_00258EA0);
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00257750", func_00258F30);
+/**
+ * @brief Find a named camera entry in the current field object's scene.
+ * @param loader Loader holding the current field object.
+ * @param name Entry name.
+ * @return The entry, or null when there is no current object or scene.
+ */
+extern "C" void* func_00258F30(FieldClass153CD0* loader, const char* name)
+{
+    FieldClass150F90* current = loader->current_object;
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00257750", func_00258F80);
+    if (current != 0 && current->unk7c != 0)
+    {
+        return lib_find_camera_entry(static_cast<LibEntryManager*>(current->unk7c), name);
+    }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00257750", func_00259040);
+    return 0;
+}
+
+extern "C" s32 func_00270190(FieldClass150F90* object, const FieldVec4A* point, float* heights, s32 option_a, s32 option_b);
+
+/**
+ * @brief Return the lowest ground height the current field object reports under a point.
+ * @param loader Loader holding the current field object.
+ * @param position Point to test.
+ * @return The lowest height, the point's own height when none is reported, or zero without a current object.
+ */
+extern "C" float func_00258F80(FieldClass153CD0* loader, const FieldVec4A* position)
+{
+    if (loader->current_object == 0)
+    {
+        return 0.0f;
+    }
+
+    float heights[8];
+    FieldVec4A point = *position;
+    s32 count = func_00270190(loader->current_object, &point, heights, 0, 0);
+    float lowest = 3.4028235e38f;
+
+    for (s32 i = 0; i < count; i++)
+    {
+        lowest = ee_min(lowest, heights[i]);
+    }
+
+    if (lowest != 3.4028235e38f)
+    {
+        return lowest;
+    }
+
+    return point.y;
+}
+
+/**
+ * @brief Return the absolute value of a float.
+ * @param value Operand.
+ * @return Absolute value.
+ */
+static inline float abs_float(float value)
+{
+    return __s_abs(value);
+}
+
+/**
+ * @brief Return the ground height nearest a point's height, falling back to the lowest one.
+ * @param loader Loader holding the current field object.
+ * @param position Point to test.
+ * @return The nearest height, the point's own height when none is reported, or zero without a current object.
+ */
+extern "C" float func_00259040(FieldClass153CD0* loader, const FieldVec4A* position)
+{
+    if (loader->current_object == 0)
+    {
+        return 0.0f;
+    }
+
+    float heights[8];
+    FieldVec4A point = *position;
+    s32 count = func_00270190(loader->current_object, &point, heights, 0, 1);
+    float nearest = 3.4028235e38f;
+    float best = nearest;
+
+    for (s32 i = 0; i < count; i++)
+    {
+        float distance = abs_float(point.y - heights[i]);
+
+        if (distance < best)
+        {
+            best = distance;
+            nearest = heights[i];
+        }
+    }
+
+    if (nearest != 3.4028235e38f)
+    {
+        return nearest;
+    }
+
+    float lowest = 3.4028235e38f;
+
+    for (s32 i = 0; i < count; i++)
+    {
+        lowest = ee_min(lowest, heights[i]);
+    }
+
+    if (lowest != 3.4028235e38f)
+    {
+        return lowest;
+    }
+
+    return point.y;
+}
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00257750", func_00259170);
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00257750", func_00259270__16FieldClass153CD0FPC10FieldVec4BP14LibClass172000);
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00257750", func_002595F0);
+/**
+ * @brief Decode a resource into the overlay slot three past the given index and initialize it there.
+ * @param owner Unused.
+ * @param source Encoded resource.
+ * @param index Overlay index; the slot used is index + 3.
+ */
+extern "C" void func_002595F0(void* owner, ResidentResourceHeader* source, s32 index)
+{
+    void* destination;
+    s32 slot = index + 3;
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00257750", func_00259670);
+    destination = g_overlay_slots[slot];
+
+    if (destination)
+    {
+        resident_decode_resource_block(g_resident_resource_decoder, source, destination, 0);
+        FlushCache(0);
+        resident_system_init_overlay(resident_get_system(), destination, slot, source->decoded_size);
+    }
+}
+
+extern "C" void func_0026F780(FieldClass150F90* object, u32 buffer, u32 key);
+
+/**
+ * @brief Pass every listed 'AAM' resource's aligned buffer and key to func_0026F780 for the current field object.
+ * @param loader Loader holding the current field object.
+ */
+extern "C" void func_00259670(FieldClass153CD0* loader)
+{
+    FieldResourceList14* list = g_field_context_ref->context->unk2c;
+    FieldResourceListNode* node = &list->unk14;
+
+    for (;;)
+    {
+        node = node->next;
+
+        if (&list->unk14 == node)
+        {
+            break;
+        }
+
+        FieldResourceListEntry* entry = (FieldResourceListEntry*)node;
+
+        if (entry->unk1c == 0x4D4141)
+        {
+            func_0026F780(loader->current_object, RESIDENT_ALIGN_RESOURCE(entry->unk14), entry->unk20);
+        }
+    }
+}
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00257750", func_00259700__16FieldClass153CD0FPvUiUcPv);
 

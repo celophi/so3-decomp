@@ -9,7 +9,6 @@
 
 
 
-extern "C" void func_45B110(void* object, void* value);
 
 typedef struct FieldWords270E90
 {
@@ -72,13 +71,15 @@ INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0026EE10", func_0026F3
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0026EE10", func_0026F460);
 
+extern "C" void func_0020BF50(void* object);
+
 /**
- * @brief Disc power-off callback: wake the power-off thread.
- * @param argument Power-off thread.
+ * @brief Forward to the FieldClass151510 handler at 0x20BF50.
+ * @param argument Receiver, passed through unchanged.
  */
 extern "C" void func_0026F670(void* argument)
 {
-    resident_thread_wakeup(argument);
+    func_0020BF50(argument);
 }
 
 /** Keyed context entry linked from the context's entry list. */
@@ -224,7 +225,7 @@ void func_0026FF70(FieldRoot26FF70* root)
     struct FieldClass151640* object = root->unkA8;
     FieldContext26FF70* context;
     func_0045B210(object, root->unkB0);
-    func_45B110(object, root->unk7C);
+    func_0045B110(object, static_cast<LibScene*>(root->unk7C));
     context = root->unkD8;
 
     if (context->unk8c != 0)

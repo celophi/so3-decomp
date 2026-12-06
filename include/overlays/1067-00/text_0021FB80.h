@@ -28,6 +28,8 @@ typedef struct FieldObject220150
 
 #ifdef __cplusplus
 #include "overlays/1067-00/text_00207AF0.h"
+
+class LibTransformOwner;
 #endif
 
 #ifdef __cplusplus
@@ -270,6 +272,12 @@ public:
     /** @brief Destroy the object. */
     virtual ~FieldClass152430();
 
+    /** @brief Advance the actor. */
+    virtual void update();
+
+    /** @brief Mark the actor unloaded. */
+    virtual void func_00204E40();
+
     /**
      * @brief Test the inherited gate while flag bit 5 at offset 0x8C is clear.
      * @return True when both conditions pass.
@@ -340,7 +348,7 @@ public:
     /** @brief Virtual handler slot 30. */
     virtual void func_00203A30();
 
-    /** @brief Virtual handler slot 31. */
+    /** @brief Jump the field script to the actor's script offset with its event packet, then set flag 0x40. */
     virtual void func_002270D0();
 
     u8 unk210[0xD0];
@@ -580,6 +588,12 @@ struct FieldState28F8F0;
 extern "C" s32 func_00226CC0(FieldClass152430* actor, FieldFlaggedListObject* parent, const char* name, s32 force,
                              bool keep_offset);
 
+/**
+ * @brief FieldClass152430's slot 0x24 handler (func_00204E40 override), called directly by derived overrides.
+ * @param actor Actor to release.
+ */
+extern "C" void func_00227310(FieldClass152430* actor);
+
 /** Actor sub-object at 0x5A0 with two settable bytes. */
 struct FieldState5A0
 {
@@ -606,6 +620,12 @@ public:
     /** @brief Destroy the object. */
     virtual ~FieldClass150EB0();
 
+    /** @brief Advance the actor and its lists, then start the pending animation once its resource is loaded. */
+    virtual void update();
+
+    /** @brief Mark the actor unloaded, keep its current animation node for the reload and delete its lists. */
+    virtual void func_00204E40();
+
     /**
      * @brief Virtual handler slot 32.
      * @param arg0 First argument whose meaning is not yet known.
@@ -614,8 +634,11 @@ public:
      */
     virtual void func_00202CF0(void* arg0, void* arg1, float value);
 
-    /** @brief Virtual handler slot 33. */
-    virtual void func_00203500();
+    /**
+     * @brief Update the movement state word; the base actor leaves it unchanged.
+     * @param state Movement state word.
+     */
+    virtual void func_00203500(s32* state);
 
     /** @brief Reset actor state using its selected resource key. */
     virtual void func_00202580();
@@ -628,16 +651,23 @@ public:
 
     u8 unk2f0[0x20];
     FieldClass150280 unk310;
-    u8 unk380[4];
+    u32 unk380;
     FieldClass1502A0* unk384;
     u8 unk388[8];
     FieldVec4B unk390;
     FieldClass1502E0* unk3a0;
-    u8 unk3a4[8];
+    float unk3a4;
+    u32 unk3a8;
     s32 unk3ac;
     s32 unk3b0;
     u32 unk3b4;
-    u8 unk3b8[8];
+    u16 unk3b8;
+    u8 unk3ba;
+    u8 unk3bb_0 : 1;
+    u8 unk3bb_1 : 1;
+    u8 unk3bb_2 : 1;
+    u8 unk3bb_3_7 : 5;
+    u8 unk3bc[4];
 };
 
 /**
@@ -676,16 +706,49 @@ public:
     /** @brief Virtual handler slot 36. */
     virtual void func_002378E0();
 
-    u8 unk3c0[0x30];
+    u8 unk3c0[0x10];
+    FieldVec4A unk3d0;
+    FieldVec4A unk3e0;
     FieldClass1502A0 unk3f0;
-    u8 unk468[0xC8];
+    u32 unk468;
+    float unk46c;
+    float unk470;
+    u32 unk474;
+    float unk478;
+    float unk47c;
+    u8 unk480[8];
+    float unk488;
+    float unk48c;
+    float unk490;
+    FieldListObject* unk494[4];
+    u8 unk4a4;
+    u8 unk4a5;
+    u8 unk4a6[0x4A];
+    FieldVec4A unk4f0;
+    u8 unk500[0xC];
+    u32 unk50c;
+    u8 unk510[0x20];
     FieldVec4B unk530;
-    u8 unk540[0x44];
+    float unk540;
+    float unk544;
+    FieldListObject* unk548;
+    u8 unk54c[0x18];
+    float unk564;
+    float unk568;
+    u8 unk56c[0x18];
     FieldState28F8F0* unk584;
     void* unk588;
-    u8 unk58c[0x14];
+    void* unk58c;
+    void* unk590[4];
     FieldState5A0* unk5a0;
-    u8 unk5a4[0x29];
+    void* unk5a4[6];
+    u8 unk5bc[4];
+    s32 unk5c0;
+    u8 unk5c4;
+    u8 unk5c5[4];
+    u8 unk5c9;
+    u8 unk5ca;
+    u8 unk5cb[2];
     u8 unk5cd_0_1 : 2;
     u8 unk5cd_2 : 1;
     u8 unk5cd_3 : 1;
@@ -695,7 +758,7 @@ public:
 
 /**
  * Partial FieldClass152430 with vtable D_153330 in main data. Its constructor
- * (func_00249000, in text_0023DC90) sets type bit 0x400 in unk78. Its seven
+ * (in text_0023DC90) sets type bit 0x400 in unk78. Its seven
  * new virtual slots (32-38) are not declared yet.
  */
 class FieldClass153330 : public FieldClass152430
@@ -707,8 +770,26 @@ public:
      */
     static void operator delete(void* object);
 
+    /** @brief Initialize the actor and set type bit 0x400. */
+    FieldClass153330();
+
     /** @brief Destroy the object. */
     virtual ~FieldClass153330();
+
+    /** @brief Run the base handler, free the buffer at offset 0x4B8, clear the attached objects and set bit 0 at 0x8C. */
+    virtual void func_00204E40();
+
+    /**
+     * @brief Allocate the actor's attachment buffer.
+     * @return One on success.
+     */
+    virtual s32 func_00205140();
+
+    /** @brief Update the motion of the actor. */
+    virtual void func_001DE3D0();
+
+    /** @brief Virtual handler slot 0x74. */
+    virtual void func_00228DD0();
 
     /**
      * @brief Virtual handler slot 32.
@@ -719,11 +800,20 @@ public:
      */
     virtual void func_002485B0(void* arg0, void* arg1, void* arg2, float value);
 
-    /** @brief Default handler that performs no work. */
-    virtual void func_0023D390();
+    /**
+     * @brief Default handler that performs no work.
+     * @param arg Count passed on by the overrides.
+     * @param vector Vector whose length the overrides use.
+     */
+    virtual void func_0023D390(u32 arg, const FieldVec4A* vector);
 
-    /** @brief Default handler that performs no work. */
-    virtual void func_0023D3A0();
+    /**
+     * @brief Default handler that performs no work.
+     * @param position Position passed by the caller.
+     * @param vector Vector passed by the caller.
+     * @param id ID passed by the caller.
+     */
+    virtual void func_0023D3A0(const FieldVec4A* position, const FieldVec4A* vector, u32 id);
 
     /** @brief Default handler that performs no work. */
     virtual void func_0023D3B0();
@@ -738,17 +828,32 @@ public:
     virtual void func_0023DE90(s32 flag);
 
     /**
-     * @brief Virtual handler slot 38.
-     * @param arg Argument whose meaning is not yet known.
+     * @brief Set bit 0 of the flag byte at offset 0x4B5.
+     * @param value New bit value.
      */
-    virtual void func_0023D3C0(void* arg);
+    virtual void func_0023D3C0(u8 value);
 
-    u8 unk2f0[0xE0];
+    FieldVec4A unk2f0;
+    u8 unk300[0xD0];
     FieldClass1502A0 unk3d0;
-    u8 unk448[0x1C];
+    void* unk448;
+    u8 unk44c[0x18];
     float unk464;
-    u8 unk468[0x4D];
-    u8 unk4b5;
+    u8 unk468[0x18];
+    FieldVec4A unk480;
+    FieldVec4A unk490;
+    u8 unk4a0[8];
+    float unk4a8;
+    float unk4ac;
+    u8 unk4b0[5];
+    u8 unk4b5_0 : 1;
+    u8 unk4b5_1 : 1;
+    u8 unk4b5_2 : 1;
+    u8 unk4b5_3 : 1;
+    u8 unk4b5_4 : 1;
+    u8 unk4b5_5 : 1;
+    u8 unk4b5_6 : 1;
+    u8 unk4b5_7 : 1;
     u8 unk4b6;
     u8 unk4b7;
     u8* unk4b8;
@@ -765,14 +870,15 @@ public:
     /** @brief Destroy the object. */
     virtual ~FieldClass152FE0();
 
-    u8 unk5d0[0x80];
+    FieldClass1502A0 unk5d0;
+    u8 unk648[8];
     FieldVec4A unk650;
     FieldVec4A unk660;
     FieldVec4A unk670;
     float unk680;
     u32 unk684;
-    u32 unk688;
-    u8 unk68c[4];
+    float unk688;
+    float unk68c;
     s32 unk690;
     s32 unk694;
     u8 unk698[4];
@@ -799,13 +905,51 @@ public:
 
     virtual ~FieldClass152350();
 
-    u8 unk5d0[0x68];
+    /**
+     * @brief Raise the movement state to 2 (from 0) or 3 once the speed reaches 0.3, unless the actor is held.
+     * @param state Movement state word.
+     */
+    virtual void func_00203500(s32* state);
+
+    /**
+     * @brief Apply the enable state to the scene, re-arming the actor's effect when enabled; the two attached
+     * models stay hidden either way.
+     * @param enable Whether the actor's scene is enabled.
+     */
+    virtual void func_002042A0(u8 enable);
+
+    /**
+     * @brief Arm the effect for five seconds unless it is locked.
+     * @param flag Flag stored with the armed effect.
+     */
+    void func_00220150(u8 flag)
+    {
+        if (!unk6d3_2)
+        {
+            unk6d2_6 = 1;
+            unk6d2_7 = flag;
+            unk5fc = 5.0f;
+        }
+    }
+
+    u8 unk5d0[0x20];
+    LibTransformOwner* unk5f0[2];
+    u8 unk5f8[4];
+    float unk5fc;
+    u8 unk600[0x30];
+    float unk630;
+    float unk634;
     float unk638;
     u8 unk63c[0x96];
     u8 unk6d2_0_3 : 4;
     u8 unk6d2_4 : 1;
-    u8 unk6d2_5_7 : 3;
-    u8 unk6d3[0xD];
+    u8 unk6d2_5 : 1;
+    u8 unk6d2_6 : 1;
+    u8 unk6d2_7 : 1;
+    u8 unk6d3_0_1 : 2;
+    u8 unk6d3_2 : 1;
+    u8 unk6d3_3_7 : 5;
+    u8 unk6d4[0xC];
 };
 #endif
 

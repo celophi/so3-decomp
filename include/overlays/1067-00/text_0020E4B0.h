@@ -10,14 +10,15 @@ extern "C" {
 struct ResidentContextObject38;
 
 /**
- * @brief Configure the Field effect's byte parameters and scalar values.
- * @param state Field context owning the effect.
- * @param flag First parameter, stored as a byte.
- * @param amount Second parameter, stored as a byte.
- * @param value First scalar value.
- * @param duration Second scalar value.
+ * @brief Start the script's pad vibration, attaching a vibration object first if it has none.
+ * @param state Field script context.
+ * @param small_motor Small motor setting.
+ * @param large_motor Large motor level to reach.
+ * @param duration Time before the vibration ends.
+ * @param ramp_duration Time to reach the large motor level, or zero to set it at once.
  */
-void func_0020F110(struct ResidentContextObject38* state, u32 flag, u32 amount, float value, float duration);
+void func_0020F110(struct ResidentContextObject38* state, u8 small_motor, u8 large_motor, float duration,
+                   float ramp_duration);
 
 /**
  * @brief Find the script's coordinate record and copy its position and condition words.
@@ -85,9 +86,14 @@ struct FieldScreenTransition
 /** Display effects owned by the field object; the first is the screen transition. */
 struct FieldDisplayEffects
 {
-    FieldScreenTransition* transition;
-    u8 unk04[0x68];
+    union
+    {
+        FieldScreenTransition* transition;
+        FieldListObject* objects[8];
+    };
 };
+
+class LibContainer;
 
 /** Partial field script object exposing context callbacks and character-name lookup. */
 class FieldClass1516A0 : public FieldClass151D40, public FieldCharacterNames
@@ -119,14 +125,51 @@ public:
 
     virtual char* get_character_name(s32 index);
 
+    /**
+     * @brief Report whether the field may run its scripts.
+     * @return One when the context has a map and no flag or pending work blocks it.
+     */
+    virtual s32 func_00201520();
+
+    /** @brief Advance the script context unless the field is paused or has no object list. */
+    virtual void update();
+
+    /** @brief Release the display effects and attachments, then queue the object for release. */
+    virtual void func_001DD7B0();
+
     FieldDisplayEffects effects;
+    FieldListObject* unk5c4;
+    LibContainer* unk5c8;
+    LibListObject* unk5cc;
+    u32 unk5d0;
+    u32 unk5d4;
+    s32 unk5d8;
+    u8 unk5dc[0x28];
+    u8 unk604_0 : 1;
+    u8 unk604_1_7 : 7;
+    u8 unk605[0xB];
 };
 #endif
 
 #ifdef __cplusplus
 extern "C"
 {
+    /**
+     * @brief Release the field object's Lib container.
+     * @param owner Field object owning the container.
+     */
+    void func_001FEDF0(FieldClass1516A0* owner);
+
     void func_0020F230(FieldClass1516A0* object, u32 first, u32 second, u32 third, s8 mode, u32 fifth, u32 sixth, float x, float y, float z);
+
+    /**
+     * @brief Find the next script record of a kind, starting at a byte offset.
+     * @param script Script context to search.
+     * @param offset Byte offset into the script, rounded down to a word boundary.
+     * @param kind Record kind to find.
+     * @return The record, or null when an end or kind-6 record comes first.
+     */
+    const u32* func_0020EF20(FieldClass151D40* script, u32 offset, u32 kind);
 }
 #endif
 

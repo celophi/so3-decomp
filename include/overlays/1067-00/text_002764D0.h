@@ -342,6 +342,33 @@ s32 func_0027BB00(FieldFlagTable2BB00* object, s8 index);
 s32 func_0027BB50(FieldFlagTable2BB00* object, s8 index);
 
 /**
+ * @brief Clear one or all requests.
+ * @param object Request table.
+ * @param index Request slot, or -1 for all slots.
+ */
+void func_0027BC80(ResidentContextObject58* object, s8 index);
+
+/**
+ * @brief Mark every listed object whose key matches.
+ * @param object Object table.
+ * @param key Key to match.
+ */
+void func_0027B640(ResidentContextObject58* object, s32 key);
+
+/**
+ * @brief Queue a request in the next free slot.
+ * @param object Request table.
+ * @param first First request value.
+ * @param second Second request value.
+ * @param third Third request value.
+ * @param fourth Fourth request value.
+ * @param attachment Attached object, or null.
+ * @param flag Request flag.
+ * @return Request slot.
+ */
+s32 func_0027BDD0(ResidentContextObject58* object, s32 first, s32 second, s32 third, s32 fourth, void* attachment, u32 flag);
+
+/**
  * @brief Update the selected entry with four caller values.
  * @param context Resident entry collection.
  * @param id Selected entry identifier.
@@ -562,6 +589,29 @@ class FieldClass152430;
  * @param mask Bits selecting the parts to restore.
  */
 extern "C" void func_00278B70(FieldClass152430* actor, u8 mask);
+
+class FieldClass152740;
+
+/**
+ * @brief Place the sound object's transform and store its operand words.
+ * @param object Sound object to initialize.
+ * @param value14 Word stored at offset 0x14.
+ * @param position Position passed to the embedded transform.
+ * @param value18 Word stored at offset 0x18.
+ * @param value28 Word stored at offset 0x28.
+ * @param value2c Word stored at offset 0x2C.
+ * @param value30 Word stored at offset 0x30.
+ */
+extern "C" void func_0027A9D0(FieldClass152740* object, u32 value14, const FieldVec4A* position, u32 value18,
+                              u32 value28, u32 value2c, u32 value30);
+
+class FieldClass1516A0;
+
+/**
+ * @brief Fill the static field script command handler tables.
+ * @param script Script context being constructed.
+ */
+extern "C" void func_002764D0(FieldClass1516A0* script);
 #endif
 
 #endif

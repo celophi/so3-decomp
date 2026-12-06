@@ -164,6 +164,38 @@ void func_0021F530(FieldClass152270* loader, s32 key);
 typedef struct FieldScriptObject151D40 FieldScriptObject151D40;
 
 /**
+ * @brief Push the current script word, then the next one tagged with bit 30, onto the script stack.
+ * @param object Script callback receiver.
+ * @param count Operand count supplied by the dispatcher; unused.
+ * @return Always 1.
+ */
+s32 func_0021DB80(FieldScriptObject151D40* object, u32 count);
+
+/**
+ * @brief Push the current script word and the next one onto the script stack.
+ * @param object Script callback receiver.
+ * @param count Operand count supplied by the dispatcher; unused.
+ * @return Always 1.
+ */
+s32 func_0021DBF0(FieldScriptObject151D40* object, u32 count);
+
+/**
+ * @brief Jump to one of two script targets, chosen by the guard at 0x424, skipping the command's operands.
+ * @param object Script callback receiver.
+ * @param count Operand count supplied by the dispatcher.
+ * @return Always 0.
+ */
+s32 func_0021DD20(FieldScriptObject151D40* object, u32 count);
+
+/**
+ * @brief Jump to a script target, skipping the command's operands.
+ * @param object Script callback receiver.
+ * @param count Operand count supplied by the dispatcher.
+ * @return Always 0.
+ */
+s32 func_0021DDD0(FieldScriptObject151D40* object, u32 count);
+
+/**
  * @brief Copy the current script word to the receiver at offset 0x18.
  * @param object Script callback receiver.
  * @param count Operand count supplied by the dispatcher; unused.

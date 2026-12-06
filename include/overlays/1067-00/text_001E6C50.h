@@ -40,19 +40,6 @@ typedef struct FieldVectorSlots50
     u8 ready;
 } FieldVectorSlots50;
 
-/** Partial receiver with three words at offsets 0x10-0x18 and flag bit 1 at offset 0x66. */
-typedef struct FieldStateReset66
-{
-    u8 unk00[0x10];
-    u32 unk10;
-    u32 unk14;
-    u32 unk18;
-    u8 unk1c[0x4A];
-    u8 unk66_0 : 1;
-    u8 unk66_1 : 1;
-    u8 unk66_2_7 : 6;
-} FieldStateReset66;
-
 /** Partial circular-list node keyed by the word at offset 0x54. */
 typedef struct FieldKeyedListNode54
 {
@@ -317,6 +304,9 @@ public:
      */
     float func_001E7660();
 
+    /** @brief Clear the animation pointers, flag bit 1 at offset 0x66 and the list owner. */
+    void func_001E7560();
+
     /** @brief Move the animation to its last frame and reset the attached vector state. */
     void func_001E7590();
 
@@ -352,14 +342,13 @@ public:
     float unk2c;
     float unk30;
     float unk34;
-    u8 unk38[8];
-    FieldVec4A unk40;
+    FieldVec4B unk40;
     FieldClass1DD400* unk50;
     s32 unk54;
     s32 unk58;
     s32 unk5c;
     float unk60;
-    u16 unk64;
+    s16 unk64;
     u8 unk66_0 : 1;
     u8 unk66_1 : 1;
     u8 unk66_2 : 1;
@@ -368,7 +357,6 @@ public:
     u8 unk66_5 : 1;
     u8 unk66_6 : 1;
     u8 unk66_7 : 1;
-    u8 unk67[9];
 };
 
 /**
@@ -561,6 +549,15 @@ public:
     FieldClass150440()
     {
         unk18 = 0;
+    }
+
+    /**
+     * @brief Set the command word.
+     * @param code Command word.
+     */
+    void set_code(u32 code)
+    {
+        unk18 = code;
     }
 
     u8 unk14[4];
@@ -802,7 +799,6 @@ public:
     u8 unkb4_1_7 : 7;
 };
 
-
 /** Cylindrical shape base with its radius at offset 0x40. */
 class FieldClass1505D0 : public FieldClass1505B0
 {
@@ -838,7 +834,6 @@ public:
     u8 unk74_0 : 1;
     u8 unk74_1_7 : 7;
 };
-
 
 /** Cylindrical shape with a selected mask and angular interval. */
 class FieldClass150550 : public FieldClass1505D0
@@ -1011,12 +1006,6 @@ void func_001E7EB0(FieldVectorSlots50* object, const unsigned __int128* value);
  * @param value Value to copy.
  */
 void func_001E7ED0(FieldVectorSlots50* object, const unsigned __int128* value);
-
-/**
- * @brief Clear the words at offsets 0x10-0x18 and flag bit 1 at offset 0x66.
- * @param object Receiver to reset.
- */
-void func_001E7560(FieldStateReset66* object);
 
 /**
  * @brief Find a node whose word at offset 0x54 matches the key, stopping on return to the list head.

@@ -117,7 +117,10 @@ public:
      * @brief Report the list kind used when registration requests the default.
      * @return Always 4.
      */
-    virtual s32 get_default_list_kind();
+    virtual s32 get_default_list_kind()
+    {
+        return 4;
+    }
 
     /**
      * @brief Keep a sphere on the outside of the shape.
@@ -154,7 +157,10 @@ public:
      * @brief Report the list kind used when registration requests the default.
      * @return Always 4.
      */
-    virtual s32 get_default_list_kind();
+    virtual s32 get_default_list_kind()
+    {
+        return 4;
+    }
 
     /** @brief Update the world-space shape. */
     virtual void update();
@@ -209,7 +215,9 @@ public:
      * @param output Receives the effect.
      * @param source Object the effect applies to; its word at 0x1C is a mask.
      */
-    virtual void func_00428500(const LibVector4* position, const void* unk, LibVector4* output, const void* source);
+    virtual void func_00428500(const LibVector4* position, const void* unk, LibVector4* output, const void* source)
+    {
+    }
 
     u32 field_mask;
 };
@@ -222,13 +230,18 @@ public:
     {
     }
 
-    virtual ~LibClass172B40();
+    virtual ~LibClass172B40()
+    {
+    }
 
     /**
      * @brief Report the list kind used when registration requests the default.
      * @return Always 4.
      */
-    virtual s32 get_default_list_kind();
+    virtual s32 get_default_list_kind()
+    {
+        return 4;
+    }
 
     /** @brief Update the matrix and the world position. */
     virtual void update();
@@ -270,7 +283,9 @@ public:
     {
     }
 
-    virtual ~LibClass172C60();
+    virtual ~LibClass172C60()
+    {
+    }
 
     /** @brief Update the matrices, the inverse copy and the world down axis. */
     virtual void update();
@@ -315,7 +330,9 @@ public:
     {
     }
 
-    virtual ~LibClass172CF0();
+    virtual ~LibClass172CF0()
+    {
+    }
 
     /** @brief Update the matrix and the world down axis. */
     virtual void update();
@@ -354,7 +371,9 @@ public:
     {
     }
 
-    virtual ~LibClass172D80();
+    virtual ~LibClass172D80()
+    {
+    }
 
     /** @brief Update the matrices, the world position and the world down axis. */
     virtual void update();
@@ -407,7 +426,9 @@ public:
     {
     }
 
-    virtual ~LibClass172EA0();
+    virtual ~LibClass172EA0()
+    {
+    }
 
     /** @brief Update the matrix, the world position and the world down axis. */
     virtual void update();

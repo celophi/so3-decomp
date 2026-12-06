@@ -4,17 +4,6 @@
 #include "overlays/1067-00/text_00212560.h"
 #include "overlays/1067-00/text_0021DB80.h"
 
-
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0021DB80", func_0021DB80);
-
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0021DB80", func_0021DBF0);
-
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0021DB80", func_0021DC60);
-
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0021DB80", func_0021DD20);
-
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0021DB80", func_0021DDD0);
-
 typedef struct FieldScriptWord18
 {
     u8 unk00[0x14];
@@ -30,6 +19,118 @@ typedef struct FieldScriptWord18
     u8 unk59d_0 : 1;
     u8 unk59d_rest : 7;
 } FieldScriptWord18;
+
+/**
+ * @brief Push the current script word, then the next one tagged with bit 30, onto the script stack.
+ * @param object Script callback receiver.
+ * @param count Operand count supplied by the dispatcher; unused.
+ * @return Always 1.
+ */
+s32 func_0021DB80(FieldScriptObject151D40* object, u32 count)
+{
+    FieldScriptWord18* state = (FieldScriptWord18*)object;
+    state->depth++;
+    const u32* operand = state->current++;
+    state->stack[256 - state->depth].word = *operand;
+    state->depth++;
+    state->stack[256 - state->depth].word = *state->current | 0x40000000;
+    return 1;
+}
+
+/**
+ * @brief Push the current script word and the next one onto the script stack.
+ * @param object Script callback receiver.
+ * @param count Operand count supplied by the dispatcher; unused.
+ * @return Always 1.
+ */
+s32 func_0021DBF0(FieldScriptObject151D40* object, u32 count)
+{
+    FieldScriptWord18* state = (FieldScriptWord18*)object;
+    state->depth++;
+    const u32* operand = state->current++;
+    state->stack[256 - state->depth].word = *operand;
+    state->depth++;
+    state->stack[256 - state->depth].word = *state->current;
+    return 1;
+}
+
+/**
+ * @brief Push the instruction index, event word and number, then jump to a script offset with a new event packet.
+ * @param offset Script byte offset.
+ * @param packet Packed event value; a high half of 0xFFFF keeps the current event's high half.
+ */
+void FieldClass151D40::func_0021DC60(u32 offset, u32 packet)
+{
+    FieldScriptStackWord* top = &stack[256];
+
+    stack_depth++;
+    stack[256 - stack_depth].word = instruction_index;
+    stack_depth++;
+    stack[256 - stack_depth].word = unk420;
+    stack_depth++;
+    (top - stack_depth)->number = number;
+    previous_instruction_index = instruction_index;
+    instruction_index = (offset - 0x20) >> 2;
+
+    if (((packet >> 16) & 0xFFFF) == 0xFFFF)
+    {
+        unk420 = (unk420 & 0xFFFF0000) | (packet & 0xFFFF);
+    }
+    else
+    {
+        unk420 = packet;
+    }
+
+    number = 0.0f;
+}
+
+/**
+ * @brief Jump to one of two script targets, chosen by the guard at 0x424, skipping the command's operands.
+ * @param object Script callback receiver.
+ * @param count Operand count supplied by the dispatcher.
+ * @return Always 0.
+ */
+s32 func_0021DD20(FieldScriptObject151D40* object, u32 count)
+{
+    FieldClass151D40* script = reinterpret_cast<FieldClass151D40*>(object);
+    u32 set_packet = *object->unk548++ << 8;
+    u32 set_offset = *object->unk548++;
+    u32 clear_packet = *object->unk548++ << 8;
+    u32 clear_offset = *object->unk548;
+
+    script->instruction_index += count + 1;
+
+    if (object->unk424)
+    {
+        if (set_offset)
+        {
+            script->func_0021DC60(set_offset, set_packet);
+        }
+    }
+    else if (clear_offset)
+    {
+        script->func_0021DC60(clear_offset, clear_packet);
+    }
+
+    return 0;
+}
+
+/**
+ * @brief Jump to a script target, skipping the command's operands.
+ * @param object Script callback receiver.
+ * @param count Operand count supplied by the dispatcher.
+ * @return Always 0.
+ */
+s32 func_0021DDD0(FieldScriptObject151D40* object, u32 count)
+{
+    FieldClass151D40* script = reinterpret_cast<FieldClass151D40*>(object);
+    u32 packet = *object->unk548++;
+    u32 offset = *object->unk548;
+
+    script->instruction_index += count + 1;
+    script->func_0021DC60(offset, packet << 8);
+    return 0;
+}
 
 extern "C" void* memset_guess(void* destination, s32 value, u32 size);
 

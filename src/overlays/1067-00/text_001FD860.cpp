@@ -4,6 +4,9 @@
 #include "overlays/1067-00/text_002AE9E0.h"
 #include "overlays/1067-00/text_002541F0.h"
 #include "overlays/1067-00/text_00212560.h"
+#include "overlays/1067-00/text_0020E4B0.h"
+#include "overlays/1067-00/text_0021FB80.h"
+#include "overlays/1067-00/field_shapes.h"
 #include "main/resident_data.h"
 #include "overlays/lib/panel.h"
 #include "overlays/lib/quad_widget.h"
@@ -146,27 +149,66 @@ extern "C" void* func_00204A10(void*);
 
 extern "C" void func_45B0E0(void*, void*, bool);
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_001FD860", func_001FD860);
+// TODO: The game calls the grandparent shape's inline destructor out of line here, which only an inline depth of
+// one reproduces; I don't know what the original did here.
+#pragma push
+#pragma inline_depth(1)
+FieldClass150A40::~FieldClass150A40()
+{
+}
+#pragma pop
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_001FD860", func_001FD8D0);
+void FieldClass150A40::update()
+{
+    if (elapsed())
+    {
+        LibClass172FC0::update();
+    }
+}
 
 s32 func_001FD950(void)
 {
     return 4;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_001FD860", func_001FD960);
+// TODO: The game calls the grandparent shape's inline destructor out of line here, which only an inline depth of
+// one reproduces; I don't know what the original did here.
+#pragma push
+#pragma inline_depth(1)
+FieldClass150AD0::~FieldClass150AD0()
+{
+}
+#pragma pop
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_001FD860", func_001FD9D0);
+void FieldClass150AD0::update()
+{
+    if (elapsed())
+    {
+        LibClass172D80::update();
+    }
+}
 
 s32 func_001FDA50(void)
 {
     return 4;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_001FD860", func_001FDA60);
+// TODO: The game calls the grandparent shape's inline destructor out of line here, which only an inline depth of
+// one reproduces; I don't know what the original did here.
+#pragma push
+#pragma inline_depth(1)
+FieldClass150B60::~FieldClass150B60()
+{
+}
+#pragma pop
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_001FD860", func_001FDAD0);
+void FieldClass150B60::update()
+{
+    if (elapsed())
+    {
+        LibClass172EA0::update();
+    }
+}
 
 /** Partial FieldClass1507A0 object with vtable D_150BF0 in main data. */
 class FieldClass150BF0 : public FieldClass1507A0
@@ -217,7 +259,29 @@ INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_001FD860", func_001FDD
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_001FD860", func_001FDDE0);
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_001FD860", func_001FDEC0);
+/**
+ * @brief Set the field focus's two positive limits from the next two script floats.
+ * @param object Receiver containing the current script argument pointer.
+ * @return Always 1.
+ */
+extern "C" s32 func_001FDEC0(FieldScriptCursorF32* object)
+{
+    float first = *object->current++;
+    float second = *object->current;
+    FieldClass152350* focus = static_cast<FieldClass152350*>(g_field_context_ref->context->unk18);
+
+    if (first > 0.0f)
+    {
+        focus->unk630 = first;
+    }
+
+    if (second > 0.0f)
+    {
+        focus->unk634 = second;
+    }
+
+    return 1;
+}
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_001FD860", func_001FDF20);
 
@@ -373,20 +437,23 @@ extern "C" s32 func_001FED60(FieldScriptCursorU32* object)
     return 1;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_001FD860", func_001FEDA0);
-
-/** Partial owner of a Lib container at offset 0x5C8. */
-struct FieldOwner1FEDF0
+/**
+ * @brief Move the camera to mode 11 with the current script word, at speed 8.
+ * @param object Receiver containing the script argument pointer and wait time.
+ * @return Always 1.
+ */
+extern "C" s32 func_001FEDA0(FieldScriptCursorU32* object)
 {
-    u8 unk00[0x5C8];
-    LibContainer* unk5c8;
-};
+    func_00254230(g_field_context_ref->context->unk44, 11, *object->current, 8.0f);
+    object->unk14 = 1.0f;
+    return 1;
+}
 
 /**
- * @brief Release the owned Lib container.
- * @param owner Owner of the container.
+ * @brief Release the field object's Lib container.
+ * @param owner Field object owning the container.
  */
-extern "C" void func_001FEDF0(FieldOwner1FEDF0* owner)
+void func_001FEDF0(FieldClass1516A0* owner)
 {
     if (owner->unk5c8 != 0)
     {

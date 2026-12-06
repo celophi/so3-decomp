@@ -3665,7 +3665,7 @@ static inline void lib_emitter_remove_draw_flags(LibClass173990* emitter, u16 fl
  * @param scene Scene whose entries change.
  * @param hidden Nonzero to hide, zero to show.
  */
-extern "C" void func_00472A00(LibEntryManager* scene, s32 hidden)
+extern "C" void func_00472A00(LibEntryManager* scene, bool hidden)
 {
     s32 index;
 

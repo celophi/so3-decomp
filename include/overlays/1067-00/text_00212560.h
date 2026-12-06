@@ -5,10 +5,49 @@
 #ifdef __cplusplus
 #include "overlays/1067-00/text_00200710.h"
 
+class FieldClass151D40;
+
+/**
+ * @brief Fill the static script command handler tables.
+ * @param script Script context being constructed.
+ */
+extern "C" void func_002136E0(FieldClass151D40* script);
+
+class FieldClass1507A0;
+
+/**
+ * @brief Find the script's attached object with a key.
+ * @param script Script context whose object list is searched.
+ * @param key Key stored in the object.
+ * @return The object, or null when none has the key.
+ */
+extern "C" FieldClass1507A0* func_00217A90(FieldClass151D40* script, s32 key);
+
 /** Script context with an object list, context callbacks and word-count command handlers. */
 class FieldClass151D40 : public FieldClass150DC0, public FieldClass1502A0
 {
 public:
+    /** @brief Clear the attachments and command flags, then fill the command handler tables. */
+    FieldClass151D40()
+    {
+        script_data = 0;
+        unk550 = 0;
+
+        for (s32 i = 0; i < 16; i++)
+        {
+            attachments[i] = 0;
+        }
+
+        special = 0;
+        unk54c = 0;
+        unk59c = 0;
+        unk59d_0 = false;
+        unk59d_1 = false;
+        unk59d_2 = false;
+        unk59d_3 = false;
+        func_002136E0(this);
+    }
+
     /** @brief Destroy the object list and inherited script state. */
     virtual ~FieldClass151D40();
 

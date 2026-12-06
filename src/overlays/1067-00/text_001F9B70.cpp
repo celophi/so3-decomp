@@ -7,6 +7,8 @@
 #include "overlays/1067-00/text_00257750.h"
 #include "overlays/1067-00/text_002CEAF0.h"
 #include "overlays/1067-00/text_002D3BD0.h"
+#include "overlays/1067-00/text_00207AF0.h"
+#include "overlays/1067-00/field_shapes.h"
 #include "overlays/lib/transform.h"
 #include "overlays/lib/ui_object.h"
 #include "overlays/lib/image_animation.h"
@@ -202,9 +204,6 @@ struct FieldLateCommandStream
     u32* args;
 };
 
-extern "C" FieldLateIndexedObject* D_507E50[];
-extern "C" FieldLateIndexedObject* D_507CD0[];
-
 extern "C" void func_4289B0(FieldLateIndexedObject*);
 
 extern "C" void func_428C80(FieldLateIndexedObject*);
@@ -252,7 +251,7 @@ extern "C" s32 func_001FA2D0(FieldLateCommandStream* stream)
 
         for (s32 i = 0; i < 64; i++)
         {
-            FieldLateIndexedObject* entry = D_507E50[i];
+            FieldLateIndexedObject* entry = reinterpret_cast<FieldLateIndexedObject*>(D_00507E50[i]);
 
             if (entry)
             {
@@ -284,7 +283,7 @@ extern "C" s32 func_001FA2D0(FieldLateCommandStream* stream)
     {
         for (s32 i = 0; i < 64; i++)
         {
-            FieldLateIndexedObject* entry = D_507CD0[i];
+            FieldLateIndexedObject* entry = reinterpret_cast<FieldLateIndexedObject*>(D_00507CD0[i]);
 
             if (entry && entry->kind == 0x4040 && key == entry->key274)
             {
@@ -298,11 +297,173 @@ extern "C" s32 func_001FA2D0(FieldLateCommandStream* stream)
     return 1;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_001F9B70", func_001FA460);
+/**
+ * @brief Move every delayed field shape with the given owner id to the next three script floats.
+ * @param cursor Script cursor: owner id (bit 31 selects the box shapes), then the position.
+ * @return Always 1.
+ */
+extern "C" s32 func_001FA460(FieldScriptCursorU32* cursor)
+{
+    u32 owner = *cursor->current++;
+    s32 count;
+    LibClass173490Entry position(0.0f, 0.0f, 0.0f, 1.0f);
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_001F9B70", func_001FA630);
+    position.x = *reinterpret_cast<float*>(cursor->current++);
+    position.y = *reinterpret_cast<float*>(cursor->current++);
+    position.z = *reinterpret_cast<float*>(cursor->current++);
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_001F9B70", func_001FA8E0);
+    if (owner & 0x80000000)
+    {
+        count = func_00428AF0();
+
+        for (s32 i = 0; i < count; i++)
+        {
+            LibListObject* object = D_00507E50[i];
+
+            switch (static_cast<LibTransformOwner*>(object)->type_id)
+            {
+            case 0x4041:
+                if ((owner & 0x7FFFFFFF) == static_cast<FieldClass150B60*>(object)->owner_id)
+                {
+                    static_cast<FieldClass150B60*>(object)->set_translation_vector(reinterpret_cast<LibVector4*>(&position));
+                }
+                break;
+            case 0x4042:
+                if ((owner & 0x7FFFFFFF) == static_cast<FieldClass150AD0*>(object)->owner_id)
+                {
+                    static_cast<FieldClass150AD0*>(object)->set_translation_vector(reinterpret_cast<LibVector4*>(&position));
+                }
+                break;
+            }
+        }
+    }
+    else
+    {
+        count = func_00428B40();
+
+        for (s32 i = 0; i < count; i++)
+        {
+            LibListObject* object = D_00507CD0[i];
+
+            if (static_cast<LibTransformOwner*>(object)->type_id == 0x4040 &&
+                owner == static_cast<FieldClass150A40*>(object)->owner_id)
+            {
+                static_cast<FieldClass150A40*>(object)->set_translation_vector(reinterpret_cast<LibVector4*>(&position));
+            }
+        }
+    }
+
+    return 1;
+}
+
+/**
+ * @brief Create a delayed box shape from the script floats and add it to the update list.
+ * @param cursor Script cursor: position, orientation, the two extents, unk214 and an optional owner id.
+ * @param count Argument count; an eleventh argument is the owner id.
+ * @return Always 1.
+ */
+extern "C" s32 func_001FA630(FieldScriptCursorF32* cursor, u32 count)
+{
+    LibVector4 position;
+    LibVector4 orientation;
+
+    position.x = *cursor->current++;
+    position.y = *cursor->current++;
+    position.z = *cursor->current++;
+    position.w = 1.0f;
+    orientation.x = *cursor->current++;
+    orientation.y = *cursor->current++;
+    orientation.z = *cursor->current++;
+    orientation.w = *cursor->current++;
+    float extent_x = *cursor->current++;
+    float extent_z = *cursor->current++;
+    float unk214 = *cursor->current++;
+    s32 owner = -1;
+
+    if (count > 10)
+    {
+        owner = *reinterpret_cast<s32*>(cursor->current);
+    }
+
+    if (extent_x < 0.0f)
+    {
+        FieldClass150B60* shape = new (0) FieldClass150B60;
+        shape->set_translation_vector(&position);
+        shape->set_orientation(&orientation);
+        shape->unk214 = unk214;
+        shape->owner_id = owner;
+        func_00428A50(shape, 1);
+        g_update_list->append_node(shape, -1);
+    }
+    else
+    {
+        FieldClass150AD0* shape = new (0) FieldClass150AD0;
+        shape->set_translation_vector(&position);
+        shape->set_orientation(&orientation);
+        shape->unk214 = unk214;
+        shape->extent_x = extent_x;
+        shape->extent_z = extent_z;
+        shape->owner_id = owner;
+        func_00428A50(shape, 1);
+        g_update_list->append_node(shape, -1);
+    }
+
+    return 1;
+}
+
+static inline void copy_vector_with_y(LibVector4* destination, const LibVector4* source, float y)
+{
+    LibVector4 copy;
+    copy_vector(&copy, source);
+    copy.y = y;
+    copy_vector(destination, &copy);
+}
+
+/**
+ * @brief Create a delayed capsule shape from the script floats and add it to the update list.
+ * @param cursor Script cursor: position, orientation, radius, length, unk214 and an optional owner id.
+ * @param count Argument count; an eleventh argument is the owner id.
+ * @return Always 1.
+ */
+extern "C" s32 func_001FA8E0(FieldScriptCursorF32* cursor, u32 count)
+{
+    LibVector4 position;
+    LibVector4 orientation;
+
+    position.x = *cursor->current++;
+    position.y = *cursor->current++;
+    position.z = *cursor->current++;
+    position.w = 1.0f;
+    orientation.x = *cursor->current++;
+    orientation.y = *cursor->current++;
+    orientation.z = *cursor->current++;
+    orientation.w = *cursor->current++;
+    float radius = *cursor->current++;
+    float length = *cursor->current++;
+    float unk214 = *cursor->current++;
+    s32 owner = -1;
+
+    if (count > 10)
+    {
+        owner = *reinterpret_cast<s32*>(cursor->current);
+    }
+
+    FieldClass150A40* const shape = new (0) FieldClass150A40;
+    LibVector4* axis = &shape->local_axis;
+    copy_vector(&shape->local_point, &LibClass173490Entry(0.0f, 0.0f, 0.0f, 1.0f));
+    copy_vector(axis, &LibClass173490Entry(0.0f, 1.0f, 0.0f, 1.0f));
+    shape->unk210 = 1;
+    shape->owner_id = owner;
+    shape->set_translation_vector(&position);
+    shape->set_orientation(&orientation);
+    shape->unk214 = unk214;
+    shape->unk220 = radius;
+    copy_vector_with_y(axis, &shape->local_axis, length);
+    shape->transform_dirty = 1;
+    func_00428D20(shape, 1);
+    g_update_list->append_node(shape, -1);
+    return 1;
+}
 
 extern "C" s32 func_001FAB10(FieldScriptCursorU32* cursor)
 {
@@ -659,7 +820,18 @@ extern "C" s32 func_001FCC80(FieldScriptCursorU32* cursor)
     return 1;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_001F9B70", func_001FCCD0);
+/**
+ * @brief Pass the next script word and the following script byte to the current object's callback.
+ * @param cursor Script cursor.
+ * @return Always 1.
+ */
+extern "C" s32 func_001FCCD0(FieldScriptCursorU32* cursor)
+{
+    FieldCallbackState* object = reinterpret_cast<FieldCallbackState*>(g_field_context_ref->context->unk08->current_object);
+    u32 context = *cursor->current++;
+    func_0020BDD0(object, reinterpret_cast<void*>(context), *reinterpret_cast<u8*>(cursor->current));
+    return 1;
+}
 
 extern "C" s32 func_001FCD20(FieldScriptCursorU16* cursor)
 {

@@ -10,7 +10,22 @@
 #include "overlays/1067-00/text_0026EE10.h"
 #include "overlays/1067-00/text_002764D0.h"
 #include "overlays/1067-00/text_0028E530.h"
+#include "overlays/1067-00/text_002DBC50.h"
+#include "overlays/lib/vector_inlines.h"
+#include "overlays/1067-00/text_0020E4B0.h"
+#include "overlays/lib/light_random.h"
+#include "overlays/1067-00/text_00202240.h"
+#include "overlays/1067-00/text_0024DE80.h"
+#include "overlays/lib/model.h"
 
+
+typedef struct FieldKeyRecord22D6C0
+{
+    float key;
+    float first[3];
+    float second[3];
+    float third[3];
+} FieldKeyRecord22D6C0;
 
 typedef struct FieldTarget22BDD0
 {
@@ -71,19 +86,6 @@ typedef struct FieldCallback22D4A0
     u8 unk14[8];
     u32 value;
 } FieldCallback22D4A0;
-
-typedef struct FieldObject22B790
-{
-    u8 unk00[0x1C];
-    u8 unk1C;
-    u8 unk1D;
-    u8 unk1E;
-    u8 unk1F;
-    u32 unk20;
-    u32 unk24;
-    u32 unk28;
-    u32 unk2C;
-} FieldObject22B790;
 
 typedef struct FieldTarget22C9E0
 {
@@ -240,19 +242,6 @@ typedef struct FieldCallback22D680
     u8 value;
 } FieldCallback22D680;
 
-typedef struct FieldObject22B740
-{
-    u8 unk00[0x1C];
-    u8 unk1C;
-    u8 unk1D;
-    u8 unk1E;
-    u8 unk1F;
-    float first;
-    u32 unk24;
-    float second;
-    u32 unk2C;
-} FieldObject22B740;
-
 typedef struct FieldCallback22BCE0
 {
     u8 unk00[0x10];
@@ -334,6 +323,13 @@ typedef struct FieldCallback22D180
     u32 value;
 } FieldCallback22D180;
 
+/** Partial scene entry with a flag word at offset 0x6A. */
+struct FieldNamedEntry22B850
+{
+    u8 unk00[0x6A];
+    u16 flags;
+};
+
 static inline s32 field_has_flag_22d110(FieldFlagTarget22D110* target, u32 mask)
 {
     if (target->flags & mask)
@@ -344,52 +340,129 @@ static inline s32 field_has_flag_22d110(FieldFlagTarget22D110* target, u32 mask)
     return 0;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0022B490", func_0022B490);
-
-void func_0022B550(void* object)
+/** @brief Stop the pad vibration. */
+FieldClass1526A0::~FieldClass1526A0()
 {
-    lib_object_detach_owner(object);
-    resident_enqueue_object(g_resident_release_queues, object);
+    resident_pad_set_vibration(g_input_system, 0, 0, 0);
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0022B490", func_0022B580);
-
-void func_0022B740(FieldObject22B740* object, u8 first, u8 second, float x, float y)
+/** @brief Detach the effect and add it to the resident release queue. */
+void FieldClass1526A0::func_001DD7B0()
 {
-    object->unk1C = 0;
-    object->unk1E = 0;
-    object->unk1D = 0;
-    object->unk2C = 0;
-    object->second = 0.0f;
-    object->unk24 = 0;
-    object->first = 0.0f;
-    object->unk1C = first;
-    object->unk1D = second;
-    object->first = x;
-    object->second = y;
+    lib_object_detach_owner(this);
+    resident_enqueue_object(g_resident_release_queues, this);
+}
 
-    if (y == 0.0f)
+/** @brief Advance the timers and send the current motor levels to the pad. */
+void FieldClass1526A0::update()
+{
+    s32 level;
+
+    elapsed += g_frame_ticks;
+
+    if (!(elapsed < duration))
     {
-        object->unk1E = object->unk1D;
+        lib_object_detach_owner(this);
+        func_001DD7B0();
+        return;
+    }
+
+    if (ramp_duration > 0.0f)
+    {
+        ramp_elapsed += g_frame_ticks;
+        level = large_motor_start + ((float)large_motor - (float)large_motor_start) * (ramp_elapsed / ramp_duration);
+
+        if (!(ramp_elapsed < ramp_duration))
+        {
+            ramp_elapsed = 0.0f;
+            ramp_duration = 0.0f;
+            large_motor_start = large_motor;
+        }
+    }
+    else
+    {
+        level = large_motor_start;
+    }
+
+    if (((LibSystemSettings*)resident_find_entry(resident_get_entry_table(resident_get_system()), 1))->vibration)
+    {
+        resident_pad_set_vibration(g_input_system, 0, small_motor, level);
     }
 }
 
-void func_0022B790(FieldObject22B790* object)
+/**
+ * @brief Start the vibration.
+ * @param small_motor Small motor setting.
+ * @param large_motor Large motor level to reach.
+ * @param duration Time before the effect ends.
+ * @param ramp_duration Time to reach the large motor level, or zero to set it at once.
+ */
+void FieldClass1526A0::start(u8 small_motor, u8 large_motor, float duration, float ramp_duration)
 {
-    object->unk1C = 0;
-    object->unk1E = 0;
-    object->unk1D = 0;
-    object->unk2C = 0;
-    object->unk28 = 0;
-    object->unk24 = 0;
-    object->unk20 = 0;
+    this->small_motor = 0;
+    large_motor_start = 0;
+    this->large_motor = 0;
+    ramp_elapsed = 0.0f;
+    this->ramp_duration = 0.0f;
+    elapsed = 0.0f;
+    this->duration = 0.0f;
+    this->small_motor = small_motor;
+    this->large_motor = large_motor;
+    this->duration = duration;
+    this->ramp_duration = ramp_duration;
+
+    if (ramp_duration == 0.0f)
+    {
+        large_motor_start = this->large_motor;
+    }
+}
+
+/** @brief Clear the motor levels and timers. */
+void FieldClass1526A0::reset()
+{
+    small_motor = 0;
+    large_motor_start = 0;
+    large_motor = 0;
+    ramp_elapsed = 0.0f;
+    ramp_duration = 0.0f;
+    elapsed = 0.0f;
+    duration = 0.0f;
 }
 
 FieldClass1526C0::~FieldClass1526C0()
 {
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0022B490", execute__16FieldClass1526C0Fv);
+/**
+ * @brief Set or clear bit 0 of the named scene entry's flags.
+ * @return One once the actor's scene is usable, zero while it is not.
+ */
+s32 FieldClass1526C0::execute()
+{
+    FieldClass152430* actor = static_cast<FieldClass152E50*>(owner)->unk7c;
+    LibEntryManager* scene = static_cast<LibEntryManager*>(actor->unk7c);
+
+    if (scene != 0 && (actor->unk8c_5 ? false : true))
+    {
+        FieldNamedEntry22B850* entry = static_cast<FieldNamedEntry22B850*>(lib_find_named_entry(scene, (const char*)unk1c));
+
+        if (entry != 0)
+        {
+            if (unk2d_0)
+            {
+                entry->flags &= ~1;
+            }
+            else
+            {
+                entry->flags |= 1;
+            }
+        }
+
+        return 1;
+    }
+
+    return 0;
+}
 
 /**
  * @brief Pass the command's stored word to its owning actor.
@@ -446,9 +519,35 @@ s32 func_0022B990(FieldCallback22B8F0* object)
     return 1;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0022B490", func_0022B9C0);
+/** @brief Delete the object unless the list took it. */
+FieldClass1527F0::~FieldClass1527F0()
+{
+    if (!appended)
+    {
+        delete object;
+        object = 0;
+    }
+}
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0022B490", func_0022BAA0);
+/**
+ * @brief Append the object to the actor's update list.
+ * @return One once appended, zero while the actor has no list.
+ */
+s32 FieldClass1527F0::execute()
+{
+    FieldClass152E50* list = static_cast<FieldClass152E50*>(owner);
+    FieldClass1502A0* nodes = static_cast<FieldClass150EB0*>(list->unk7c)->unk384;
+
+    if (nodes != 0)
+    {
+        nodes->append_node(object, LibUpdateList::DEFAULT_NODE_KIND);
+        appended = 1;
+        return 1;
+    }
+
+    list->unk78 = 1.0f;
+    return 0;
+}
 
 /**
  * @brief Apply each byte whose mask bit is set and whose target exists.
@@ -571,30 +670,7 @@ s32 func_0022BE10(FieldCallback22B8F0* object)
     return 1;
 }
 
-/**
- * @brief Wait while the actor's value at 0x1F0 is nonzero, then start its reaction.
- * @return Zero while waiting or when the reaction does not start, otherwise one.
- */
-s32 FieldClass152930::execute()
-{
-    FieldClass152E50* list = static_cast<FieldClass152E50*>(owner);
-    FieldClass152430* actor = list->unk7c;
-    s32 busy = (actor->unk1f0 == 0.0f) ? 0 : 1;
-
-    if (busy)
-    {
-        list->unk78 = 1.0f;
-        return 0;
-    }
-
-    if (!func_00232890(static_cast<FieldClass150EB0*>(actor)))
-    {
-        list->unk78 = 1.0f;
-        return 0;
-    }
-
-    return 1;
-}
+INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0022B490", execute__16FieldClass152930Fv);
 
 s32 func_0022BEC0(FieldCallback22BEC0* object)
 {
@@ -611,7 +687,9 @@ s32 func_0022BF00(FieldCallback22BEC0* object)
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0022B490", func_0022BF30);
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0022B490", func_0022C380);
+FieldClass155690::~FieldClass155690()
+{
+}
 
 FieldClass152740::~FieldClass152740()
 {
@@ -669,7 +747,24 @@ s32 func_0022C860(FieldCallback22C860* object)
     return 1;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0022B490", func_0022C890);
+/**
+ * @brief Apply the flag and the push.
+ * @return Always one.
+ */
+s32 FieldClass152A30::execute()
+{
+    FieldClass153330* actor = static_cast<FieldClass153330*>(static_cast<FieldClass152E50*>(owner)->unk7c);
+
+    actor->func_0023D3C0(flag);
+    actor->unk4b5_6 = flag;
+
+    if (!flag)
+    {
+        func_0023DE30(actor, &direction, amount);
+    }
+
+    return 1;
+}
 
 extern "C" void func_00249FE0(void* object);
 
@@ -696,7 +791,25 @@ extern "C" void func_0022C920(FieldObject22C920* object, u32 value)
     object->active = value;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0022B490", func_0022C990);
+/**
+ * @brief Reset the motion through slot 37 when bit 1 is set, otherwise through func_0024A750.
+ * @return Always one.
+ */
+s32 FieldClass152A50::execute()
+{
+    FieldClass153330* actor = static_cast<FieldClass153330*>(static_cast<FieldClass152E50*>(owner)->unk7c);
+
+    if (flags & 2)
+    {
+        actor->func_0023DE90(0);
+    }
+    else
+    {
+        func_0024A750(actor, flags);
+    }
+
+    return 1;
+}
 
 s32 func_0022C9E0(FieldCallback22C9E0* object)
 {
@@ -735,7 +848,247 @@ s32 func_0022CA10(FieldCallback22CA10* object)
     return 1;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0022B490", func_0022CA90);
+/** Partial object a renderable link points at. */
+struct FieldLinkTarget22CA90
+{
+    u8 unk00[0x8D];
+    u8 unk8d_0 : 1;
+    u8 unk8d_1 : 1;
+    u8 unk8d_2_7 : 6;
+};
+
+/** Partial circular link in a renderable entry's list at offset 0x5A4. */
+struct FieldLink22CA90
+{
+    u8 unk00[8];
+    FieldLink22CA90* next;
+    u8 unk0c;
+    u8 unk0d;
+    u8 unk0e;
+    u8 unk0f;
+    FieldLinkTarget22CA90* target;
+};
+
+/** Partial renderable entry of kinds 0x100 and 0x120. */
+struct FieldRenderable22CA90
+{
+    u8 unk00[0x6C];
+    u16 kind;
+    u8 unk6e[0x52F];
+    u8 unk59d_0 : 1;
+    u8 unk59d_1 : 1;
+    u8 unk59d_2_7 : 6;
+    u8 unk59e[6];
+    FieldLink22CA90 unk5a4;
+    u8 unk5b8[0x80];
+    u32 unk638;
+    u8 unk63c[0x208];
+    float unk844;
+};
+
+/**
+ * @brief Set or clear the selected actor features.
+ *
+ * Each bit of the mask picks a feature: actor flag bits, visibility, motion and renderable entry settings.
+ * @return One on completion, zero while the actor is not ready.
+ */
+s32 FieldClass152AB0::execute()
+{
+    FieldClass152E50* list = static_cast<FieldClass152E50*>(owner);
+    FieldClass152430* actor = list->unk7c;
+    u32 mask = unk1c & 0xFF9E003E;
+
+    if (mask)
+    {
+        if (unk24)
+        {
+            actor->unk204 |= mask;
+        }
+        else
+        {
+            actor->unk204 &= ~mask;
+        }
+    }
+
+    if ((unk1c & 8) && unk24)
+    {
+        actor->unk204 &= ~0x20003000;
+    }
+
+    if (unk1c & 1)
+    {
+        if (!actor->func_00204420())
+        {
+            list->unk78 = 1.0f;
+            return 0;
+        }
+
+        actor->func_00204370(unk24, 1);
+    }
+
+    if ((unk1c & 0x10000000) && (actor->unk78 & 8))
+    {
+        func_002320D0(reinterpret_cast<FieldObject2320D0*>(actor), !unk24);
+    }
+
+    if ((unk1c & 0x40) && (actor->unk78 & 0x100))
+    {
+        func_0024DE80(reinterpret_cast<FieldOwner24DE80*>(actor), unk24, unk20);
+    }
+
+    if ((unk1c & 0x80) && (actor->unk78 & 4))
+    {
+        FieldClass1502E0* motion = static_cast<FieldClass150EB0*>(actor)->unk3a0;
+
+        if (motion == 0)
+        {
+            list->unk78 = 1.0f;
+            return 0;
+        }
+
+        if (unk24)
+        {
+            motion->unkb4 |= 0x200;
+        }
+        else
+        {
+            motion->unkb4 &= ~0x200;
+        }
+    }
+
+    if (unk1c & 0x100)
+    {
+        func_00203E20(reinterpret_cast<FieldItemOwner*>(actor), unk24 != 0);
+    }
+
+    if (unk1c & 0x400)
+    {
+        actor->func_002042A0(unk24);
+    }
+
+    if (unk1c & 0x800)
+    {
+        LibEntryManager* table = static_cast<LibEntryManager*>(actor->unk7c);
+
+        if (table != 0)
+        {
+            for (FieldRenderable22CA90* entry = static_cast<FieldRenderable22CA90*>(lib_find_renderable_entry(table, 0));
+                 entry != 0;
+                 entry = static_cast<FieldRenderable22CA90*>(lib_find_next_renderable_entry(table, entry)))
+            {
+                if (entry->kind == 0x100)
+                {
+                    bool enabled = unk24 != 0;
+
+                    if (!D_001B6550)
+                    {
+                        entry->unk59d_1 = enabled;
+                        entry->unk59d_0 = 1;
+                    }
+                }
+            }
+        }
+    }
+
+    if (unk1c & 0x1000)
+    {
+        func_00203F30(actor, unk24 != 0);
+    }
+
+    if ((unk1c & 0x2000) && (actor->unk78 & 8))
+    {
+        LibEntryManager* table = static_cast<LibEntryManager*>(actor->unk7c);
+
+        if (table != 0)
+        {
+            FieldRenderable22CA90* entry = static_cast<FieldRenderable22CA90*>(lib_find_renderable_entry(table, 0));
+
+            while (entry != 0)
+            {
+                if (entry->kind == 0x100)
+                {
+                    FieldLink22CA90* link;
+                    FieldLink22CA90* links = &entry->unk5a4;
+
+                    if (links == 0)
+                    {
+                        continue;
+                    }
+
+                    entry->unk638 = 0;
+                    entry->unk59d_0 = 1;
+
+                    link = links;
+
+                    for (;;)
+                    {
+                        link = link->next;
+
+                        if (links == link)
+                        {
+                            break;
+                        }
+
+                        if (link->unk0f == 1)
+                        {
+                            link->unk0d = 1;
+                            link->target->unk8d_1 = 1;
+                        }
+                    }
+                }
+
+                entry = static_cast<FieldRenderable22CA90*>(lib_find_next_renderable_entry(table, entry));
+            }
+        }
+    }
+
+    if ((unk1c & 0x4000) && (actor->unk78 & 0x20))
+    {
+        func_00239A10(static_cast<FieldClass152FE0*>(actor), unk24 != 0);
+    }
+
+    if ((unk1c & 0x8000) && (actor->unk78 & 8))
+    {
+        static_cast<FieldClass152F00*>(actor)->unk488 = unk20;
+    }
+
+    if (unk1c & 0x10000)
+    {
+        actor->unk8d_0 = unk24 != 0;
+    }
+
+    if (unk1c & 0x200000)
+    {
+        func_00203EB0(actor, unk24 ? 2 : 4);
+    }
+
+    if (unk1c & 0x400000)
+    {
+        LibEntryManager* table = static_cast<LibEntryManager*>(static_cast<FieldClass150F90*>(g_field_context_ref->context->unk18)->unk7c);
+
+        if (table != 0)
+        {
+            for (FieldRenderable22CA90* entry = static_cast<FieldRenderable22CA90*>(lib_find_renderable_entry(table, 0));
+                 entry != 0;
+                 entry = static_cast<FieldRenderable22CA90*>(lib_find_next_renderable_entry(table, entry)))
+            {
+                if (entry->kind == 0x120)
+                {
+                    if (unk24)
+                    {
+                        entry->unk844 = unk20;
+                    }
+                    else
+                    {
+                        entry->unk844 = 10.0f;
+                    }
+                }
+            }
+        }
+    }
+
+    return 1;
+}
 
 s32 func_0022CF90(FieldFlagCallback22D110* object)
 {
@@ -750,7 +1103,43 @@ s32 func_0022CF90(FieldFlagCallback22D110* object)
     return 1;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0022B490", func_0022CFD0);
+/**
+ * @brief Store the actor's position.
+ * @param actor Actor to move.
+ * @param position New position.
+ */
+static inline void move_actor(FieldClass152430* actor, const FieldVec4B& position)
+{
+    reinterpret_cast<FieldVec4B&>(actor->unk50) = position;
+}
+
+/**
+ * @brief Move the actor along the line from the start to the end position over the duration.
+ * @return One once the end is reached, zero while moving.
+ */
+s32 FieldClass152AF0::execute()
+{
+    FieldClass152430* actor = static_cast<FieldClass152E50*>(owner)->unk7c;
+
+    elapsed += g_frame_ticks;
+
+    if (!(elapsed < duration))
+    {
+        end.w = actor->unk50.w;
+        move_actor(actor, end);
+        actor->unk204 &= ~0x400;
+        return 1;
+    }
+
+    FieldVec4B position;
+    position = delta * (elapsed / duration);
+    position += start;
+    position.w = actor->unk50.w;
+    move_actor(actor, position);
+    actor->func_00204EC0((void*)-1);
+    actor->unk204 |= 0x400;
+    return 0;
+}
 
 s32 func_0022D110(FieldFlagCallback22D110* object)
 {
@@ -794,7 +1183,97 @@ s32 func_0022D230(FieldCallback22D180* object)
     return 1;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0022B490", func_0022D270);
+/**
+ * @brief Store the script offset on the actor and, once per FieldClass152FE0 actor, read its kind-0x38 record.
+ *
+ * Records with three or more words choose one of up to four listed entries at random and write the choice back.
+ * @return Always one.
+ */
+s32 FieldClass152BB0::execute()
+{
+    FieldClass152430* actor = static_cast<FieldClass152E50*>(owner)->unk7c;
+
+    actor->unk200 = unk1c;
+
+    if (actor->unk78 & 0x20)
+    {
+        FieldClass152FE0* target = static_cast<FieldClass152FE0*>(actor);
+
+        if (!target->unk69f_1)
+        {
+            u32* record = const_cast<u32*>(func_0020EF20(
+                reinterpret_cast<FieldClass151D40*>(g_field_context_ref->context->unk38), unk1c, 0x38));
+
+            if (record != 0)
+            {
+                u32 count = *(u8*)record;
+                s32 key = record[1] >> 16;
+
+                if (key == 0xFFFF)
+                {
+                    key = -1;
+                }
+
+                u32 id = record[1] & 0xFFFF;
+                u8 extra = 0;
+
+                if (count > 1)
+                {
+                    extra = record[2] >> 24;
+                }
+
+                if (count > 2)
+                {
+                    u8 extras[4];
+                    u32 ids[4];
+                    u32 n = 0;
+                    u32 choice;
+
+                    u32 low = record[3];
+
+                    if ((low & 0xFFFF) != 0xFFFF)
+                    {
+                        ids[n] = low & 0xFFFF;
+                        extras[n++] = record[5];
+                    }
+
+                    if ((low >> 16 & 0xFFFF) != 0xFFFF)
+                    {
+                        ids[n] = low >> 16 & 0xFFFF;
+                        extras[n++] = record[5] >> 8;
+                    }
+
+                    u32 high = record[4];
+
+                    if ((high & 0xFFFF) != 0xFFFF)
+                    {
+                        ids[n] = high & 0xFFFF;
+                        extras[n++] = record[5] >> 16;
+                    }
+
+                    if ((high >> 16 & 0xFFFF) != 0xFFFF)
+                    {
+                        ids[n] = high >> 16 & 0xFFFF;
+                        extras[n++] = record[5] >> 24;
+                    }
+
+                    u32 pick = (D_001B65B8 = 1664525L * D_001B65B8 + 1013904223L) % n;
+                    id = ids[pick];
+                    extra = extras[pick];
+                    record[1] = (record[1] & 0xFFFF0000) | (id & 0xFFFF);
+                    record[2] = (record[2] & 0xFFFFFF) | (extra << 24);
+                }
+
+                target->unk690 = id;
+                target->unk694 = key;
+                target->unk69c = extra;
+                target->unk69f_1 = 1;
+            }
+        }
+    }
+
+    return 1;
+}
 
 s32 func_0022D4A0(FieldCallback22D4A0* object)
 {
@@ -823,14 +1302,166 @@ s32 func_0022D680(FieldCallback22D680* object)
     return 0;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0022B490", execute__16FieldClass152C70Fv);
+/**
+ * @brief Append each retained record to the actor's keyed vector list.
+ * @return One on completion, zero while the actor has no list.
+ */
+s32 FieldClass152C70::execute()
+{
+    FieldClass152E50* list = static_cast<FieldClass152E50*>(owner);
+    FieldClass15B950* track = static_cast<FieldClass152430*>(list->unk7c)->unk144;
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0022B490", execute__16FieldClass152C90Fv);
+    if (track != 0)
+    {
+        FieldKeyRecord22D6C0* record = static_cast<FieldKeyRecord22D6C0*>(unk1c);
+        FieldVec4A first;
+        FieldVec4A second;
+        FieldVec4A third;
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0022B490", __ct__16FieldClass152C90FUcf);
+        first.w = 1.0f;
+        second.w = 1.0f;
+        third.w = 1.0f;
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0022B490", func_0022D960);
+        for (s32 i = 0; i < unk20; i++)
+        {
+            float key = record->key;
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0022B490", func_0022DA10);
+            first.x = record->first[0];
+            first.y = record->first[1];
+            first.z = record->first[2];
+            second.x = record->second[0];
+            second.y = record->second[1];
+            second.z = record->second[2];
+            third.x = record->third[0];
+            third.y = record->third[1];
+            third.z = record->third[2];
+            record++;
+            func_002DD990(track, &first, &second, &third, key);
+        }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0022B490", func_0022DB70);
+        return 1;
+    }
+
+    list->unk78 = 1.0f;
+    return 0;
+}
+
+/**
+ * @brief Reset the actor's track and apply the setting once the actor allows it.
+ * @return One on completion, zero while waiting.
+ */
+s32 FieldClass152C90::execute()
+{
+    FieldClass152E50* list = static_cast<FieldClass152E50*>(owner);
+    FieldClass152430* actor = static_cast<FieldClass152430*>(list->unk7c);
+    FieldClass15B950* track = actor->unk144;
+
+    if (track != 0)
+    {
+        bool busy = actor->test_unk204(0x40);
+
+        if (!busy || (busy && unk24_0))
+        {
+            track->func_002DD870(&actor->unk20.x, (unk1c & 4) != 0);
+            actor->func_002039B0(unk1c, unk20);
+            return 1;
+        }
+    }
+
+    list->unk78 = 1.0f;
+    return 0;
+}
+
+/**
+ * @brief Initialize the actor setting command.
+ * @param setting Byte setting to apply.
+ * @param value Scalar passed to the actor.
+ */
+FieldClass152C90::FieldClass152C90(u8 setting, float value)
+{
+    unk18 = 0x10018;
+    unk1c = setting;
+    unk20 = value;
+    unk24_0 = g_field_context_ref->context->unk38->unk4c8_0 != 0;
+}
+
+/**
+ * @brief Store the mode on a FieldClass152FE0 actor and apply its scalars and optional points.
+ * @return Always one.
+ */
+s32 FieldClass152CB0::execute()
+{
+    FieldClass152430* actor = static_cast<FieldClass152430*>(static_cast<FieldClass152E50*>(owner)->unk7c);
+
+    if (actor != 0)
+    {
+        if (!(actor->unk78 & 0x20))
+        {
+            return 1;
+        }
+
+        FieldClass152FE0* target = static_cast<FieldClass152FE0*>(actor);
+        target->unk69d = unk1c;
+
+        switch (unk1c)
+        {
+        case 1:
+            func_00239B60(target, unk20, unk28, unk24);
+            break;
+        case 2:
+            func_00239A30(target, unk20, unk28, unk24, unk2c, unk30);
+            break;
+        }
+    }
+
+    return 1;
+}
+
+/**
+ * @brief Move the actor's position, flagging it as changed when it differs.
+ * @param actor Actor to move.
+ * @param position New position.
+ */
+static inline void set_actor_position(FieldClass152430* actor, const FieldVec4A& position)
+{
+    if (reinterpret_cast<const u64*>(&actor->unk40)[0] != reinterpret_cast<const u64*>(&position)[0] ||
+        reinterpret_cast<const u64*>(&actor->unk40)[1] != reinterpret_cast<const u64*>(&position)[1])
+    {
+        actor->unk8c_4 = 1;
+    }
+
+    actor->unk40 = position;
+}
+
+/**
+ * @brief Move the actor from its starting position to the target over the duration.
+ * @return One once the target is reached, zero while moving.
+ */
+s32 FieldClass152CD0::execute()
+{
+    FieldClass152430* actor = static_cast<FieldClass152430*>(static_cast<FieldClass152E50*>(owner)->unk7c);
+
+    if (unk44 == 0.0f)
+    {
+        unk30 = actor->unk40;
+        unk30.w = 1.0f;
+    }
+
+    unk44 += g_frame_ticks;
+
+    if (!(unk44 < unk40))
+    {
+        set_actor_position(actor, unk20);
+        return 1;
+    }
+
+    FieldVec4A position;
+    position.x = unk30.x + unk44 * (unk20.x - unk30.x) / unk40;
+    position.y = unk30.y + unk44 * (unk20.y - unk30.y) / unk40;
+    position.z = unk30.z + unk44 * (unk20.z - unk30.z) / unk40;
+    position.w = 1.0f;
+    set_actor_position(actor, position);
+    return 0;
+}
+
+INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0022B490", execute__16FieldClass152CF0Fv);

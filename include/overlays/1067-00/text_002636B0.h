@@ -7,14 +7,6 @@
 extern "C" {
 #endif
 
-/**
- * @brief Store an encoded word.
- * @param word Destination word.
- * @param value Encoded value to store.
- */
-void func_002636F0(u32* word, u32 value);
-
-typedef struct FieldOuterC000 FieldOuterC000;
 
 /** Partial field object with two object pointers and a signed state byte. */
 typedef struct FieldObject153E20
@@ -65,46 +57,51 @@ typedef struct FieldObject15AD40
     u8 unk12C;
 } FieldObject15AD40;
 
-/** Partial field object using the D_1549D0 vtable. */
-typedef struct FieldObject1549D0
-{
-    u8 unk00[0x38];
-    void* unk38;
-    u8 unk3C;
-} FieldObject1549D0;
-
 /** @brief Store the unsigned byte at offset 0x12C. */
 void func_00265490(FieldObject15AD40* object, u8 value);
 
-/** @brief Read the unsigned byte at offset 0x3C. */
-u8 func_0026E3C0(const FieldObject1549D0* object);
-
-/** @brief Read the object pointer at offset 0x38. */
-void* func_0026E3D0(const FieldObject1549D0* object);
-
-/**
- * @brief Queue a field message window for release through its callback-transform base.
- * @param window Window to release, or null.
- */
-void func_00264CB0(void* window);
-
-void* func_00264D30(void* object, s32 flags);
-
-void func_00265870(void* object, float value);
-
-void func_002658E0(void* object, s32 value);
-
-u8 func_0026DAF0(void* object);
-
-u8 func_0026DF90(void* object, void* value);
-
-void func_0026E050(void* object);
-
-void func_0026E0F0(void* object);
-
 void func_0026E170(void* object);
 
-void* func_0026E1A0(void* object, s32 flags);
+
+/**
+ * @brief Follow count list links from the object's first node.
+ * @return The node reached, or null if traversal ends early.
+ */
+void* func_0026EB20(void* object, s32 count);
+
+/**
+ * @brief Follow count list links from the object's first node.
+ * @return The node reached, or null if traversal ends early.
+ */
+void* func_0026EBF0(void* object, s32 count);
+
+/**
+ * @brief Step a list iterator and return its next object.
+ * @param list List and iterator state.
+ * @param item Receives the next object.
+ * @return Nonzero while an object was returned.
+ */
+s32 func_0026E5F0(void* list, struct FieldListObject** item);
+
+/**
+ * @brief Reset a list.
+ * @param list List to reset.
+ */
+void func_0026E570(void* list);
+
+/**
+ * @brief Delete every node after the head node and reset the count.
+ * @param list List to clear.
+ */
+void func_0026E760(void* list);
+
+/**
+ * @brief Step a list iterator and return its next object.
+ * @param list List and iterator state.
+ * @param item Receives the next object.
+ * @return Nonzero while an object was returned.
+ */
+s32 func_0026E7E0(void* list, struct FieldListObject** item);
 
 
 /**
@@ -223,12 +220,6 @@ void func_00263E80(void* object);
  */
 void func_0026E390(void* object);
 
-/**
- * @brief Set a present nested object's float to 128.0f and mark it active.
- * @param object Receiver containing the optional nested object.
- */
-void func_0026C000(FieldOuterC000* object);
-
 #ifdef __cplusplus
 }
 #endif
@@ -237,12 +228,100 @@ void func_0026C000(FieldOuterC000* object);
 #include "overlays/1067-00/text_002CD390.h"
 #include "overlays/1067-00/text_001DD3C0.h"
 #include "overlays/1067-00/text_001E1590.h"
+#include "overlays/lib/message_window.h"
+
+class FieldClass1531D0;
+class FieldClass154AD0;
+struct FieldRuntimeValues;
+struct FieldObject23B950;
+
+/** Field list window with vtable D_1541B0 in main data. Partial. */
+class FieldClass1541B0 : public FieldClass15AD40
+{
+public:
+    /**
+     * @brief Create the list window for a menu controller.
+     * @param owner Controller that owns the window.
+     */
+    FieldClass1541B0(FieldClass154AD0* owner);
+
+    /** @brief Destroy the list window. */
+    virtual ~FieldClass1541B0();
+
+    virtual void func_slot5c();
+
+    virtual u8 func_slotb0();
+
+    virtual u8 func_slotb4();
+
+    virtual s32 func_slot104(u32 associated);
+
+    virtual void func_slot108(u8 category);
+
+    virtual void func_slot10c(u32 value, u32 alternate);
+
+    /**
+     * @brief Fill the visible rows from the controller's item codes, dimming unflagged items.
+     * @param start First item index.
+     */
+    virtual void refresh_rows(s32 start);
+
+    /**
+     * @brief Position the rows.
+     * @param start Vertical offset.
+     */
+    virtual void set_scroll_position(float start);
+
+    FieldClass154AD0* controller;
+    LibWidget* panel;
+    LibTextWidget* values[15];
+    float name_x;
+    FieldRuntimeValues* runtime_values;
+    u16 row_count;
+    u16 category;
+    s32 saved_start[5];
+    s32 saved_selected[5];
+};
+
+/** Field message window with vtable D_153FD0 in main data, notifying an attached window when its text ends. */
+class FieldClass153FD0 : public LibMessageWindow
+{
+public:
+    /**
+     * @brief Create the window attached to another window.
+     * @param attached Window notified when the text ends.
+     */
+    FieldClass153FD0(FieldClass15AE70* attached);
+
+    /** @brief Destroy the window. */
+    virtual ~FieldClass153FD0();
+
+    /** @brief Play the menu sound and notify the attached window when the text ends. */
+    virtual void func_00461970();
+
+    /** @brief Queue the window for release through its callback-transform base. */
+    virtual void destroy();
+
+    FieldClass15AE70* window;
+};
+
+/** Pointer list with vtable D_154B90 in main data. */
+class FieldClass154B90 : public FieldCountedList
+{
+public:
+    /** @brief Allocate the head node and initialize the empty list. */
+    FieldClass154B90();
+
+    /** @brief Release the list nodes and head node storage. */
+    virtual ~FieldClass154B90();
+};
 
 /**
  * @brief Release every child the receiver holds.
  * @param receiver Callback receiver.
+ * @return Always one.
  */
-extern "C" void func_00264010(FieldClass153E30* receiver);
+extern "C" s32 func_00264010(FieldClass153E30* receiver);
 
 /** Field menu controller created for menu 1, with vtables D_154AD0 and D_154AE0 in main data. Partial. */
 class FieldClass154AD0 : public FieldClass1DD400, public FieldClass153E30
@@ -291,32 +370,134 @@ class FieldClass154AD0 : public FieldClass1DD400, public FieldClass153E30
         /** @brief Submit the controller to the resident object queue. */
         virtual void func_001DD7B0();
 
-        u8 unk38[0x200 - 0x38];
+        u32 resource_slot;
+        u8 windows_ready_flag;
+        u8 unk3d[3];
+        u32 unk40;
+        u8 unk44;
+        u8 unk45[3];
+        void* unk48;
+        u32 unk4c;
+        void* unk50;
+        void* unk54;
+        u16 unk58[200];
+        void* unk1e8;
+        void* unk1ec;
+        void* unk1f0;
+        u8 unk1f4[4];
+        FieldListObject* unk1f8;
+        u8 unk1fc;
+        u8 unk1fd;
+        s16 unk1fe;
 };
 
 /** Partial Field window with vtable D_1547D0 in main data and an object list at offset 0xFC. */
 class FieldClass1547D0 : public FieldClass15AE70
 {
 public:
+    /** @brief Clear the window state. */
+    FieldClass1547D0();
+
     /** @brief Destroy the window. */
     virtual ~FieldClass1547D0();
 
     /** @brief Delete the listed objects, reset the list, then run the base handler. */
     virtual void func_slot0c();
 
-    u8 unka8[0x54];
-    u8 unkfc[4];
+    virtual void func_slot5c();
+
+    /** @brief Step the selection down unless a step is already running. */
+    virtual void func_slot68();
+
+    /** @brief Step the selection up unless a step is already running. */
+    virtual void func_slot6c();
+
+    /**
+     * @brief Confirm the selected entry and switch state by mode.
+     * @return Zero while stepping, three for a disabled entry, otherwise one.
+     */
+    virtual u8 func_slotb0();
+
+    /**
+     * @brief Cancel the window, remembering the selection.
+     * @return Zero while stepping, otherwise two.
+     */
+    virtual u8 func_slotb4();
+
+    /**
+     * @brief Find the character records and collect the ids of the filled party slots.
+     * @return One when both resident record blocks exist; otherwise zero.
+     */
+    u8 load_characters();
+
+    LibCharacterRecord* records;
+    void* record_inputs;
+    u8 character_count;
+    u8 unkb1[3];
+    s32 character_ids[8];
+    FieldClass1531D0* stepper;
+    float step;
+    u32 unkdc;
+    s16 selected;
+    s16 selected_index;
+    s16 mode;
+    s16 mode_flags;
+    float velocity;
+    u8 stepping;
+    u8 unked;
+    s16 unkee;
+    u32 unkf0;
+    u32 unkf4;
+    s8 position;
+    u8 unkf9[3];
+    FieldClass154BA0 objects;
+    s16 unk108;
+    u8 unk10a[8];
+    u8 unk112[2];
+    u32 unk114[24];
+    float unk174;
+    u8 unk178;
+};
+
+/** Partial marker object attached to a FieldClass1548D0 window. */
+struct FieldWindowMarker
+{
+    u8 unk00[0x3C];
+    u8 active;
+    u8 unk3d[0x33];
+    float value;
+    u8 unk74;
+    u8 ready;
 };
 
 /** Partial Field window with vtable D_1548D0 in main data and an object list at offset 0xB8. */
 class FieldClass1548D0 : public FieldClass15AE70
 {
 public:
+    /**
+     * @brief Create the window for a menu controller.
+     * @param owner Controller that owns the window.
+     */
+    FieldClass1548D0(FieldClass154AD0* owner);
+
     /** @brief Destroy the window. */
     virtual ~FieldClass1548D0();
 
     /** @brief Run the base handler, then delete the listed objects. */
     virtual void func_slot0c();
+
+    virtual void func_slot5c();
+
+    /** @brief Snap the attached marker to full brightness and mark it active. */
+    virtual void func_slot64();
+
+    /** @brief Run the shared slot handler with its flag clear. */
+    virtual void func_slot68();
+
+    /** @brief Run the shared slot handler with its flag set. */
+    virtual void func_slot6c();
+
+    virtual u8 func_slotb0();
 
     /**
      * @brief Set state 0xFF with flag 0x80.
@@ -325,7 +506,12 @@ public:
     virtual u8 func_slotb4();
 
     /** @brief Placeholder for vtable slot 0xF4. */
-    virtual void func_slotf4();
+    /**
+     * @brief Create the panel, the ten rows with their displays, the selector and the row marker.
+     * @param slot Resource slot for the text.
+     * @return One after creating the displays, or zero when a row allocation fails.
+     */
+    virtual s32 func_slotf4(u32 slot);
 
     /**
      * @brief Run the base list handler on every list.
@@ -333,8 +519,42 @@ public:
      */
     virtual void func_slotf8(u32 flag);
 
-    u8 unka8[0x10];
-    u8 unkb8[4];
+    /**
+     * @brief Highlight the selected row and dim the others, skipping row 8 in modes 2 and 3.
+     * @param selected Selected row index.
+     */
+    void highlight_row(s32 selected);
+
+    /**
+     * @brief Move the selection, jumping between rows 7 and 9 when row 8 is unavailable.
+     * @param direction Zero moves back, one moves forward.
+     */
+    void move_selection(u16 direction);
+
+    /**
+     * @brief Create the resource display for one row, plus its extra display on rows six, seven and nine.
+     * @param row Row index.
+     * @param x Horizontal position.
+     * @param y Row position.
+     * @return One after creating the display, or zero when the allocation fails.
+     */
+    s32 create_row_display(s16 row, float x, float y);
+
+    s8 unka8;
+    s8 unka9;
+    u8 unkaa[2];
+    u32 unkac;
+    u8 unkb0[8];
+    FieldClass154B90 objects;
+    s16 unkc4;
+    u8 unkc6;
+    u8 unkc7;
+    FieldClass154AD0* controller;
+    u32 unkcc;
+    u8 unkd0[4];
+    FieldWindowMarker* marker;
+    FieldObject23B950* row_marker;
+    u8 unkdc;
 };
 #endif
 

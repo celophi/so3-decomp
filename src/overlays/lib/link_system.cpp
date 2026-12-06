@@ -99,15 +99,6 @@ void func_004289B0(LibListObject* object)
 #pragma pop
 
 /**
- * @brief Report the list kind used when registration requests the default.
- * @return Always 4.
- */
-s32 LibClass172A20::get_default_list_kind()
-{
-    return 4;
-}
-
-/**
  * @brief Copy a matrix as four 128-bit rows.
  * @param destination Matrix receiving the copy.
  * @param source Matrix to copy.
@@ -1766,17 +1757,6 @@ s32 LibClass172AB0::func_004284F0(LibClass172AB0* other, const LibVector4* scale
     return 0;
 }
 
-/**
- * @brief Work out the effect at a position; the base adds nothing.
- * @param position Unused.
- * @param unk Unused.
- * @param output Unused.
- * @param source Unused.
- */
-void LibClass172BD0::func_00428500(const LibVector4* position, const void* unk, LibVector4* output, const void* source)
-{
-}
-
 // TODO: Like LibClass173380::update, the game enters this list loop with a jump to its test instead of a guard, which
 // I've only got with loop rotation off.
 #pragma push
@@ -2053,51 +2033,8 @@ extern "C" void func_00428D20(LibListObject* object, u8 kind)
     }
 }
 
-/**
- * @brief Report the list kind used when registration requests the default.
- * @return Always 4.
- */
-s32 LibClass172AB0::get_default_list_kind()
-{
-    return 4;
-}
-
-/** @brief Destroy the transform. */
-LibClass172B40::~LibClass172B40()
-{
-}
-
-/**
- * @brief Report the list kind used when registration requests the default.
- * @return Always 4.
- */
-s32 LibClass172B40::get_default_list_kind()
-{
-    return 4;
-}
-
-/** @brief Destroy the transform. */
-LibClass172C60::~LibClass172C60()
-{
-}
-
-/** @brief Destroy the transform. */
-LibClass172CF0::~LibClass172CF0()
-{
-}
-
-/** @brief Destroy the transform. */
-LibClass172D80::~LibClass172D80()
-{
-}
-
 /** @brief Destroy the transform. */
 LibClass172E10::~LibClass172E10()
-{
-}
-
-/** @brief Destroy the transform. */
-LibClass172EA0::~LibClass172EA0()
 {
 }
 

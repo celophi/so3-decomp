@@ -11,53 +11,6 @@
 #include "overlays/lib/model_base.h"
 #include "overlays/lib/transitions.h"
 
-/** Image file the overlay draws from: the texture key sits 0x24 bytes in. */
-typedef struct FieldValues24
-{
-    u8 pad[0x24];
-    u32 first;
-    u32 second;
-} FieldValues24;
-
-/** Packet batch drawn from one image file, with its completion callback at 0x90 (0x13E0 bytes). */
-class FieldClass153730 : public LibClass172000, public FieldClass1DD400
-{
-public:
-    FieldClass153730();
-
-    /** @brief Free the buffer and the packet buffer. */
-    virtual ~FieldClass153730();
-
-    /**
-     * @brief Report this object's default list kind.
-     * @return Always 3.
-     */
-    virtual s32 get_default_list_kind();
-
-    virtual void destroy();
-
-    virtual void update();
-
-    virtual void render();
-
-    /** @brief Draw in bucket 9. */
-    virtual void set_default_draw_bucket();
-
-    virtual void build_packet(const void* matrix, void* context);
-
-    /**
-     * @brief Release the image's texture and finish the packet.
-     * @param argument Unused.
-     */
-    virtual void func_001DDB30(void* argument);
-
-    u8 unk94[0x84];
-    u8* unk118;
-    FieldValues24* values;
-    FieldClass1525F0* packet;
-    u8 unk124[0x12BC];
-};
-
 /** Completion receiver with vtable D_153720 in main data and a request flag. */
 class FieldClass153720 : public FieldClass1DD400
 {
@@ -239,9 +192,17 @@ FieldClass153720::FieldClass153720()
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0024DE80", func_00253380);
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0024DE80", func_00253580);
+/**
+ * @brief Set the packet size and allocate the packet buffer.
+ * @param quadwords Packet size in quadwords.
+ */
+void FieldClass153730::func_00253580(s32 quadwords)
+{
+    unk138 = quadwords;
+    packet = new (0) FieldClass1525F0(quadwords);
+}
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0024DE80", func_00253600);
+INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0024DE80", func_00253600__16FieldClass153730FPvUi);
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0024DE80", destroy__16FieldClass153730Fv);
 
