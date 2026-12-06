@@ -1,0 +1,176 @@
+#ifndef SO3_OVERLAYS_1067_00_FIELD_CLASS_152600_H
+#define SO3_OVERLAYS_1067_00_FIELD_CLASS_152600_H
+
+#include "types.h"
+#include "overlays/lib/clip_region.h"
+#include "overlays/1067-00/text_001DD3C0.h"
+
+#ifdef __cplusplus
+class FieldClass1525F0;
+class FieldListObject;
+
+/** Screen transition with vtable D_152600 in main data; it draws through a packet of its own. */
+class FieldClass152600 : public LibTransformOwner, public FieldClass1DD400
+{
+public:
+    /** @brief Clear the rectangle and corner points, reset the transition and place it at the screen depth. */
+    FieldClass152600();
+
+    /**
+     * @brief Allocate storage from the field heap.
+     * @param size Size in bytes.
+     * @return Storage.
+     */
+    static void* operator new(u32 size);
+
+    /**
+     * @brief Release storage through the field heap.
+     * @param object Storage to release.
+     */
+    static void operator delete(void* object);
+
+    /** @brief Destroy the packet. */
+    virtual ~FieldClass152600();
+
+    /**
+     * @brief Return the list kind the transition is added to.
+     * @return Always 3.
+     */
+    virtual s32 get_default_list_kind();
+
+    /** @brief Unlink the transition, then destroy it. */
+    virtual void destroy();
+
+    /** @brief Advance the transition. */
+    virtual void update();
+
+    /** @brief Mark the transition drawn and submit its packet. */
+    virtual void render();
+
+    /** @brief Use the transition's own draw bucket. */
+    virtual void set_default_draw_bucket();
+
+    /**
+     * @brief Build the transition's packet.
+     * @param matrix Unused transform.
+     * @param context Draw context.
+     */
+    virtual void build_packet(const void* matrix, void* context);
+
+    /** @brief Clear the timers and mode, cover the whole screen and allocate the packet. */
+    virtual void reset();
+
+    /** @brief Allocate the transition's packet from the field context's heap. */
+    virtual void allocate_packet();
+
+    /**
+     * @brief Finish the transition's packet.
+     * @param arg Unused.
+     */
+    virtual void func_001DDB30(void* arg);
+
+    /**
+     * @brief Start the transition.
+     * @param first Value kept at 0x98 and 0xA0.
+     * @param second Value kept at 0x9C.
+     * @param mode Transition mode.
+     * @param duration Time the transition runs for.
+     * @param angle Start angle of the corner points.
+     * @param third Value kept at 0xCC.
+     * @param flag Byte kept at 0xF4.
+     * @return Always 1.
+     */
+    virtual s32 start(s32 first, s32 second, s8 mode, float duration, float angle, float third, u8 flag);
+
+    /** @brief Clear the field object's link to this transition. */
+    virtual void unlink();
+
+    u8 unk94[4];
+    s32 unk98;
+    s32 unk9c;
+    s32 unka0;
+    float elapsed;
+    float duration;
+    float unkac;
+    s32 rect[4];
+    s32 depth;
+    FieldClass1525F0* packet;
+    float angle;
+    float unkcc;
+    s32 corners[4][2];
+    u8 draw_bucket_default;
+    u8 index;
+    s8 done;
+    s8 mode;
+    u8 unkf4;
+    u8 unkf5_0 : 1;
+    u8 unkf5_1_7 : 7;
+    u8 unkf6[0xA];
+};
+
+/** Screen transition with vtable D_1524C0 in main data, using a 0x40-sized texture and 16 attached objects. */
+class FieldClass1524C0 : public FieldClass152600
+{
+public:
+    /** @brief Clear the attached objects and the buffer. */
+    FieldClass1524C0();
+
+    /** @brief Free the buffer and release the transition's texture. */
+    virtual ~FieldClass1524C0();
+
+    /** @brief Unlink the transition, destroy it and release the attached objects. */
+    virtual void destroy();
+
+    /** @brief Advance the transition. */
+    virtual void update();
+
+    /** @brief Mark the transition drawn and submit its packet. */
+    virtual void render();
+
+    /**
+     * @brief Build the transition's packet.
+     * @param matrix Unused transform.
+     * @param context Draw context.
+     */
+    virtual void build_packet(const void* matrix, void* context);
+
+    /** @brief Reset as the base does, one step deeper, without a buffer. */
+    virtual void reset();
+
+    /** @brief Allocate the transition's packet from the field context's heap. */
+    virtual void allocate_packet();
+
+    /**
+     * @brief Finish the transition's packet.
+     * @param arg Unused.
+     */
+    virtual void func_001DDB30(void* arg);
+
+    /**
+     * @brief Start the transition.
+     * @param first Value kept at 0x98 and 0xA0.
+     * @param second Value kept at 0x9C.
+     * @param mode Transition mode.
+     * @param duration Time the transition runs for.
+     * @param angle Start angle.
+     * @param third Third start value.
+     * @param flag Start flag.
+     * @return Nonzero when the transition started.
+     */
+    virtual s32 start(s32 first, s32 second, s8 mode, float duration, float angle, float third, u8 flag);
+
+    /** @brief Clear the field object's link to this transition. */
+    virtual void unlink();
+
+    u8 unk100[0x884];
+    FieldListObject* objects[16];
+    void* buffer;
+    u8 unk9c8[0xC];
+    s32 unk9d4;
+    u8 unk9d8;
+    u8 unk9d9;
+    u8 unk9da[0xD6];
+};
+#endif
+
+#endif

@@ -1,6 +1,7 @@
 #include "include_asm.h"
 #include "overlays/1067-00/text_0025E420.h"
 #include "overlays/1067-00/field_packet.h"
+#include "overlays/lib/vector_inlines.h"
 #include "overlays/1067-00/text_00257750.h"
 #include "overlays/1067-00/text_001ED7E0.h"
 #include "overlays/1067-00/text_001DED80.h"

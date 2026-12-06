@@ -7,13 +7,13 @@
 #include "overlays/1067-00/text_00202240.h"
 #include "overlays/1067-00/text_0021FB80.h"
 #include "overlays/1067-00/text_0024C4B0.h"
+#include "overlays/1067-00/text_00293610.h"
 #include "overlays/1067-00/text_002764D0.h"
 
 typedef unsigned __int128 FieldLocalQword;
 
 extern "C" s32 func_0022A160(void*);
 
-extern "C" void func_00208C30(void*);
 
 extern "C" void func_00209160(void*, void*, u32);
 
@@ -27,7 +27,6 @@ union FieldLocalVector4
     FieldLocalQword packed;
 };
 
-extern "C" void func_00228DD0(FieldTransform*);
 
 extern "C" bool func_00227280(FieldState3BA*);
 
@@ -148,7 +147,7 @@ INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00202240", func_002029
 
 extern "C" void func_00202BF0(FieldTransform* obj)
 {
-    func_00228DD0(obj);
+    reinterpret_cast<FieldClass152430*>(obj)->FieldClass152430::func_00228DD0();
     FieldLocalVector4 first;
     first.words[0] = 0;
     first.words[1] = 0;
@@ -663,7 +662,20 @@ INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00202240", func_002047
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00202240", func_00204A10__16FieldClass150F90Fi);
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00202240", func_00204DC0);
+/** @brief Create the object's scene if it has none. */
+extern "C" u32 func_00204DC0(void* object)
+{
+    FieldClass150F90* owner = static_cast<FieldClass150F90*>(object);
+    if (!owner->unk7c)
+    {
+        owner->unk7c = new (0) FieldClass158820;
+        if (!owner->unk7c)
+        {
+            return 0;
+        }
+    }
+    return 1;
+}
 
 /** @brief Destroy the scene, mark the object as unloaded, clear bit 3 and reset the timer to 3.0. */
 void FieldClass150F90::func_00204E40()

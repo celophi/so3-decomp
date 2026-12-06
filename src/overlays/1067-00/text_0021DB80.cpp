@@ -266,7 +266,23 @@ s32 func_0021E310(FieldScriptObject151D40* object, u32 count)
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0021DB80", func_0021E330);
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0021DB80", func_0021E780);
+// TODO: Both loader destructors are out of line in text_001ED7E0 but inlined here, so they are only inline in this
+// unit.
+/** @brief Destroy the inherited resource-loader state. */
+inline FieldHeapSceneResourceLoader::~FieldHeapSceneResourceLoader()
+{
+}
+
+/** @brief Release the scene-resource records and destroy the inherited loader. */
+inline FieldClass152270::~FieldClass152270()
+{
+    release_requests();
+}
+
+/** @brief Release the loader. */
+FieldClass1521C0::~FieldClass1521C0()
+{
+}
 
 /**
  * @brief Report this object's default list kind.
@@ -277,7 +293,7 @@ s32 FieldClass152270::get_default_list_kind()
     return 2;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0021DB80", func_0021E850);
+INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0021DB80", update_requests__16FieldClass1521C0Fi);
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0021DB80", func_0021EB00);
 
@@ -317,17 +333,124 @@ FieldSceneResourceRequest::FieldSceneResourceRequest()
 {
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0021DB80", func_0021F760);
+/**
+ * @brief Release the requests of every loader in the manager's list.
+ * @param manager Loader manager.
+ */
+extern "C" void func_0021F760(FieldClass1522C0* manager)
+{
+    FieldClass150060* node = reinterpret_cast<FieldClass150060*>(&manager->sentinel);
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0021DB80", update__16FieldClass1522C0Fv);
+    for (;;)
+    {
+        node = node->unk08;
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0021DB80", func_0021F860);
+        if (!node || reinterpret_cast<FieldClass150060*>(&manager->sentinel) == node)
+        {
+            break;
+        }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0021DB80", func_0021F900);
+        static_cast<FieldClass152270*>(node)->release_requests();
+    }
+}
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0021DB80", func_0021F960);
+/** @brief Update the loaders, then run and drop the completion callback once every loader has finished. */
+void FieldClass1522C0::update()
+{
+    update_nodes();
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0021DB80", func_0021F9B0);
+    if (unk90 != 0)
+    {
+        bool finished = true;
+        FieldClass150060* node = reinterpret_cast<FieldClass150060*>(&sentinel);
+
+        for (;;)
+        {
+            node = node->unk08;
+
+            if (reinterpret_cast<FieldClass150060*>(&sentinel) == node)
+            {
+                break;
+            }
+
+            if (static_cast<FieldClass152270*>(node)->request_state < 5)
+            {
+                finished = false;
+            }
+        }
+
+        if (finished)
+        {
+            unk90->func_001DDB30(0);
+            unk90 = 0;
+        }
+    }
+}
+
+/**
+ * @brief Release every loader's requests and move the loaders to the field's loader list.
+ * @param manager Loader manager.
+ */
+extern "C" void func_0021F860(FieldClass1522C0* manager)
+{
+    FieldClass150060* node = reinterpret_cast<FieldClass150060*>(&manager->sentinel)->unk08;
+
+    for (;;)
+    {
+        FieldClass152270* loader = static_cast<FieldClass152270*>(node);
+
+        if (!node || reinterpret_cast<FieldClass150060*>(&manager->sentinel) == node)
+        {
+            break;
+        }
+
+        node = node->unk08;
+        loader->release_requests();
+        loader->request_state = 0;
+        lib_object_detach_owner(loader);
+        static_cast<FieldResourceLoaderList*>(g_field_context_ref->context->unk30)->append_node(loader, -1);
+    }
+}
+
+/**
+ * @brief Find a node by key and invoke its release handler.
+ * @param manager Node-list manager.
+ * @param key Key to search.
+ * @param unused Unused third argument.
+ */
+void func_0021F900(void* manager, u32 key, u32 unused)
+{
+    FieldClass152270* loader = static_cast<FieldClass1522C0*>(manager)->find_loader(key);
+
+    if (loader != 0)
+    {
+        loader->request_removal();
+    }
+}
+
+/**
+ * @brief Report the state byte of the callback registered for a key.
+ * @param manager Callback manager.
+ * @param key Callback key.
+ * @param unused Unused.
+ * @return The callback's state byte at offset 0x15, or 0xFE when no callback has the key.
+ */
+u8 func_0021F960(void* manager, u32 key, u32 unused)
+{
+    FieldClass152270* loader = static_cast<FieldClass1522C0*>(manager)->find_loader(key);
+
+    if (loader == 0)
+    {
+        return 0xFE;
+    }
+
+    return loader->request_state;
+}
+
+/** @brief Release the byte-buffer loader. */
+FieldClass152220::~FieldClass152220()
+{
+}
 
 /** @brief Destroy the field node and its secondary list. */
 FieldClass1522C0::~FieldClass1522C0()

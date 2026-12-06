@@ -25,6 +25,9 @@
 #include "overlays/lib/tracks.h"
 #include "overlays/1067-00/text_001DD3C0.h"
 #include "overlays/1067-00/field_class_1553b0.h"
+#ifdef __cplusplus
+class FieldTimedQuadController;
+#endif
 
 /**
  * @brief Prepare the battle overlay, archive and selected resources while in the field.
@@ -125,6 +128,7 @@ typedef struct FieldFlagTable2BB00 FieldFlagTable2BB00;
 typedef struct FieldLookupNode2BF70 FieldLookupNode2BF70;
 typedef struct FieldLookupList2BF70 FieldLookupList2BF70;
 typedef struct FieldFlagState271B0 FieldFlagState271B0;
+typedef struct FieldPartyState276F0 FieldPartyState276F0;
 typedef struct FieldFlagState2B320 FieldFlagState2B320;
 typedef struct FieldState2BAF0 FieldState2BAF0;
 typedef struct FieldQword27A9A0 FieldQword27A9A0;
@@ -150,6 +154,13 @@ s32 func_00276BE0(FieldFlagState271B0* object);
  * @return Always 1.
  */
 s32 func_00276DF0(void* object);
+
+/**
+ * @brief Create a FieldClass15BBB0 in the renderer's list and reset the script's scale.
+ * @param object Script state.
+ * @return Always 1.
+ */
+s32 func_00276E20(FieldFlagState271B0* object);
 
 /**
  * @brief Update bit 1 of the receiver's flag byte from its stored word.
@@ -410,6 +421,41 @@ FieldLookupNode2BF70* func_0027BF70(FieldLookupList2BF70* object, u32 key);
 s32 func_00278300(FieldObject155540* object);
 
 /**
+ * @brief Collect the ids of the party's present characters.
+ * @param object Script state receiving the ids and their count.
+ * @return Always 1.
+ */
+s32 func_002776F0(FieldPartyState276F0* object);
+
+/**
+ * @brief Create a FieldClass155610 and add it to the context's object list.
+ * @param object Script state; unused.
+ * @return Always 1.
+ */
+s32 func_00277CB0(void* object);
+
+/**
+ * @brief Create a FieldClass15BA30 and add it to the update list.
+ * @param object Script state; unused.
+ * @return Always 1.
+ */
+s32 func_00277110(void* object);
+
+/**
+ * @brief Create a FieldClass15BA10 and add it to the update list.
+ * @param object Script state; unused.
+ * @return Always 1.
+ */
+s32 func_00277160(void* object);
+
+/**
+ * @brief Create a FieldClass15B1D0 and add it to the update list.
+ * @param object Script state; unused.
+ * @return Always 1.
+ */
+s32 func_002775C0(void* object);
+
+/**
  * @brief Return the fixed value 1.
  * @param object Receiver or first argument; unused.
  * @return Always 1.
@@ -438,12 +484,6 @@ s32 func_00277640(void* object);
 s32 func_00277CA0(void* object);
 
 /**
- * @brief Perform no work.
- * @param object Receiver or first argument; unused.
- */
-void func_00278950(void* object);
-
-/**
  * @brief Change the receiver's identifier and update its transition state.
  * @param object Receiver containing the current identifier.
  * @param identifier New signed identifier; -2 selects the special transition.
@@ -460,6 +500,14 @@ s32 func_0027CB50(void* object, s32 identifier, s32 first, s32 second);
  */
 void func_0027CB20(ResidentContextObject58* object, s32 value);
 
+/**
+ * @brief Start moving the receiver's level at offset 0x1D0 toward a target.
+ * @param object Field-context object holding the level.
+ * @param target Level to reach.
+ * @param duration Requested duration; raised to at least one, and lengthened when the rate would pass 2000.
+ */
+void func_0027C180(ResidentContextObject58* object, float target, float duration);
+
 #ifdef __cplusplus
 }
 
@@ -467,10 +515,15 @@ void func_0027CB20(ResidentContextObject58* object, s32 value);
 class FieldClass155610 : public FieldClass1553B0
 {
 public:
+    /** @brief Create the timed quad controller and add it to the context's object list. */
+    FieldClass155610();
+
     virtual ~FieldClass155610();
 
     /** @brief Update the controller. */
     virtual void update();
+
+    FieldTimedQuadController* unk20;
 };
 #endif
 
@@ -612,6 +665,89 @@ class FieldClass1516A0;
  * @param script Script context being constructed.
  */
 extern "C" void func_002764D0(FieldClass1516A0* script);
+#endif
+
+#ifdef __cplusplus
+#include "overlays/1067-00/field_class_155780.h"
+
+/** Field list object with a 50-tick delay, with vtable D_155540 in main data. */
+class FieldClass155540 : public FieldListObject
+{
+public:
+    /** @brief Start with a 50-tick delay, the flag clear and nothing attached. */
+    FieldClass155540()
+    {
+        unk18 = 50.0f;
+        unk1d_0 = 0;
+        unk14 = 0;
+    }
+
+    virtual ~FieldClass155540();
+
+    u32 unk14;
+    float unk18;
+    u8 unk1c;
+    u8 unk1d_0 : 1;
+    u8 unk1d_1_7 : 7;
+};
+
+/**
+ * @brief Set up the delayed list object.
+ * @param object Object to set up.
+ * @param arg1 First word argument.
+ * @param arg2 Second word argument.
+ * @param arg3 Third word argument.
+ * @param delay Delay in ticks.
+ * @return Nonzero on success.
+ */
+extern "C" s32 func_00278760(FieldClass155540* object, s32 arg1, s32 arg2, s32 arg3, float delay);
+
+/** FieldClass155750 variant with vtable D_1556C0, allocated from the Lib heap. */
+class FieldClass1556C0 : public FieldClass155750
+{
+public:
+    /**
+     * @brief Allocate through the Lib heap.
+     * @param size Allocation size.
+     * @return Storage or null.
+     */
+    static void* operator new(u32 size);
+
+    /**
+     * @brief Release through the Lib heap.
+     * @param object Storage to release.
+     */
+    static void operator delete(void* object);
+
+    virtual ~FieldClass1556C0();
+};
+
+/** FieldClass152740 variant with vtable D_155720, allocated from the Lib heap. */
+class FieldClass155720 : public FieldClass152740
+{
+public:
+    /**
+     * @brief Allocate through the Lib heap.
+     * @param size Allocation size.
+     * @return Storage or null.
+     */
+    static void* operator new(u32 size);
+
+    /**
+     * @brief Release through the Lib heap.
+     * @param object Storage to release.
+     */
+    static void operator delete(void* object);
+
+    virtual ~FieldClass155720();
+};
+
+/** FieldClass155720 variant with vtable D_1556F0. */
+class FieldClass1556F0 : public FieldClass155720
+{
+public:
+    virtual ~FieldClass1556F0();
+};
 #endif
 
 #endif

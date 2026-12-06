@@ -1,6 +1,12 @@
 #include "overlays/1067-00/text_00273720.h"
 #include "include_asm.h"
 #include "main/resident_data.h"
+#include "main/object.h"
+#include "overlays/1067-00/text_00200710.h"
+#include "overlays/lib/grid_emitter.h"
+#include "overlays/lib/renderer.h"
+
+extern "C" void func_004D1320(LibRenderer* renderer);
 
 FieldClass154F30::~FieldClass154F30()
 {
@@ -47,14 +53,96 @@ void func_00273F20(void* object, s32 count, void* buffer, bool flag)
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00273720", func_00273F30);
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00273720", func_002749B0);
+/** @brief Create the linked objects once the field has a current object, then run the queued steps after the delay. */
+void FieldClass1552A0::update()
+{
+    if (!unk20_2)
+    {
+        if (g_field_context_ref->context->unk08->current_object)
+        {
+            func_slot34();
+            unk20_2 = 1;
+        }
+    }
+    else
+    {
+        if (unk20_0)
+        {
+            if (unk30.z > 0.0f)
+            {
+                unk30.z -= g_frame_ticks;
+                return;
+            }
 
-s32 func_00274BD0(void* object)
+            if (unk18 != 0)
+            {
+                unk18->update_transform_matrix();
+            }
+
+            for (s32 i = 0; i < 2; i++)
+            {
+                if (unk60[i] != 0)
+                {
+                    unk60[i]->update_transform_matrix();
+                }
+            }
+
+            func_004D1320(static_cast<LibRenderer*>(g_renderer));
+
+            for (s32 step = 0; step < func_slot24(); step++)
+            {
+                func_slot20();
+
+                if (unk18 != 0 && !(unk18->draw_flags & 0x10))
+                {
+                    unk18->update();
+                }
+
+                for (s32 j = 0; j < 2; j++)
+                {
+                    if (unk60[j] != 0 && !(unk60[j]->draw_flags & 0x10))
+                    {
+                        unk60[j]->update();
+                    }
+                }
+            }
+
+            unk20_0 = 0;
+        }
+
+        func_slot20();
+    }
+}
+
+/**
+ * @brief Report the fixed value.
+ * @return Always 240.
+ */
+s32 FieldClass1552A0::func_slot24()
 {
     return 240;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00273720", func_00274BE0);
+/**
+ * @brief Set up the linked image model: primitive valued by the sign of unk2c, fog on, flags, and FISP image 0.
+ * @param target Linked image model.
+ */
+void FieldClass1552A0::func_slot1c(LibObject1751A0* target)
+{
+    target->set_primitive(3, !(unk2c < 0.0f), 1, unk2c);
+    target->set_fog_enabled(1);
+    target->unkadf = 0;
+    target->unkabc = 0.0f;
+    target->unkae0 = 1;
+    target->unkaa4 = 1.0f;
+
+    void* data = func_00201EA0(g_field_context_ref->context->unk2c, LIB_IMAGE_SET_CHUNK_MAGIC, 0, 0);
+
+    if (data)
+    {
+        target->set_image(reinterpret_cast<LibResourceChunkHeader*>((reinterpret_cast<u32>(data) + 0x7F) & ~0x7F), 0);
+    }
+}
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00273720", func_00274CA0);
 
@@ -87,37 +175,91 @@ extern "C" u8* func_00275210(FieldEmbeddedBuffer75210* object)
     return 0;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00273720", func_00275230);
+/** @brief Release both extra image models, then destroy the object. */
+FieldClass1552A0::~FieldClass1552A0()
+{
+    for (s32 i = 0; i < 2; i++)
+    {
+        if (unk60[i] != 0)
+        {
+            func_0046B3F0(unk60[i]);
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00273720", func_00275310);
+            if (unk60[i] != 0)
+            {
+                lib_object_detach_owner(unk60[i]);
+                unk60[i]->destroy();
+                unk60[i] = 0;
+            }
+        }
+    }
+}
 
-void func_00275400(FieldFlagOwner273720* object, s32 enable)
+/** @brief Release both extra image models, the linked image model and any unborrowed grid. */
+void FieldClass1552A0::func_slot28()
+{
+    for (s32 i = 0; i < 2; i++)
+    {
+        if (unk60[i] != 0)
+        {
+            func_0046B3F0(unk60[i]);
+        }
+
+        if (unk60[i] != 0)
+        {
+            unk60[i]->destroy();
+            unk60[i] = 0;
+        }
+    }
+
+    if (unk18 != 0)
+    {
+        func_0046B3F0(unk18);
+
+        if (unk18 != 0)
+        {
+            unk18->destroy();
+            unk18 = 0;
+        }
+    }
+
+    if (unk1c != 0 && unk1c->unk08 == 0)
+    {
+        delete unk1c;
+        unk1c = 0;
+    }
+}
+
+/**
+ * @brief Set or clear bit 0 of the draw flags of every linked image model.
+ * @param enabled Nonzero to set the flag.
+ */
+void FieldClass1552A0::func_slot3c(s32 enabled)
 {
     s32 i;
 
-    if (object->unk18 != 0)
+    if (unk18 != 0)
     {
-        if (enable)
+        if (enabled)
         {
-            object->unk18->unk6A |= 1;
+            unk18->draw_flags |= 1;
         }
         else
         {
-            object->unk18->unk6A = object->unk18->unk6A & ~1;
+            unk18->draw_flags = unk18->draw_flags & ~1;
         }
     }
 
     for (i = 0; i < 2; i++)
     {
-        if (object->unk60[i] != 0)
+        if (unk60[i] != 0)
         {
-            if (enable)
+            if (enabled)
             {
-                object->unk60[i]->unk6A |= 1;
+                unk60[i]->draw_flags |= 1;
             }
             else
             {
-                object->unk60[i]->unk6A = object->unk60[i]->unk6A & ~1;
+                unk60[i]->draw_flags = unk60[i]->draw_flags & ~1;
             }
         }
     }

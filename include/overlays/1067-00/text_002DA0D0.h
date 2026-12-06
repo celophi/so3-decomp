@@ -25,7 +25,7 @@ public:
      */
     virtual void update_requests(s32 cancel_request);
 
-    u32 unk4c;
+    u8 unk4c;
 };
 
 /**

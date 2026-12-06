@@ -11,6 +11,8 @@
 #include "overlays/1067-00/text_0020F9F0.h"
 #include "overlays/1067-00/text_00202240.h"
 #include "overlays/1067-00/text_0022B490.h"
+#include "overlays/1067-00/field_class_152E90.h"
+#include "overlays/1067-00/field_class_152600.h"
 #include "overlays/lib/character.h"
 #include "main/sound.h"
 #include "main/sound_set.h"
@@ -24,14 +26,6 @@ typedef struct FieldContextE4C0
     u8 unk00[0x50];
     u32 value;
 } FieldContextE4C0;
-
-/** Resident save section holding the fixed-width character names. */
-struct FieldNameSection
-{
-    u8 unk00[0xC6B0];
-    char names[10][24];
-};
-
 
 float func_0020E4B0(void* object)
 {
@@ -319,7 +313,29 @@ s32 func_0020EF90(ResidentContextObject38* state, u32 offset, float* position, u
     return 0;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0020E4B0", func_0020F050);
+extern "C" void func_00230EB0(FieldClass152E90* object, float first, float second, float third, float fourth);
+
+/**
+ * @brief Pass four values to the script's FieldClass152E90 object, attaching one first if it has none.
+ * @param state Field script context.
+ * @param first First value.
+ * @param second Second value.
+ * @param third Third value.
+ * @param fourth Fourth value.
+ */
+extern "C" void func_0020F050(ResidentContextObject38* state, float first, float second, float third, float fourth)
+{
+    FieldClass152E90* object =
+        static_cast<FieldClass152E90*>(func_00217A90(reinterpret_cast<FieldClass1516A0*>(state), 5));
+
+    if (!object)
+    {
+        object = new FieldClass152E90;
+        reinterpret_cast<FieldClass1516A0*>(state)->append_node(object, LibUpdateList::DEFAULT_NODE_KIND);
+    }
+
+    func_00230EB0(object, first, second, third, fourth);
+}
 
 // TODO: The game inlines the whole FieldClass1526A0 constructor chain here, one level more than the unit's
 // default depth, so this function gets inline_depth(5).
@@ -350,7 +366,22 @@ void func_0020F110(ResidentContextObject38* state, u8 small_motor, u8 large_moto
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0020E4B0", func_0020F230);
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0020E4B0", func_0020F490);
+/** @brief Unlink the transition, destroy it and release the attached objects. */
+void FieldClass1524C0::destroy()
+{
+    unlink();
+    LibTransformOwner::destroy();
+
+    for (s32 i = 0; i < 16; i++)
+    {
+        if (objects[i])
+        {
+            lib_object_detach_owner(objects[i]);
+            objects[i]->func_001DD7B0();
+            objects[i] = 0;
+        }
+    }
+}
 
 /** Partial script receiver holding its owner's key in the upper half of the word at offset 0x420. */
 struct FieldScriptOwnerKey
@@ -428,7 +459,12 @@ void FieldClass157040::func_001DD7B0()
     resident_enqueue_object(g_resident_release_queues, this);
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0020E4B0", func_0020F6F0);
+/** @brief Unlink the transition, then destroy it. */
+void FieldClass152600::destroy()
+{
+    unlink();
+    LibTransformOwner::destroy();
+}
 
 /** @brief Destroy the script context. */
 FieldClass1516A0::~FieldClass1516A0()

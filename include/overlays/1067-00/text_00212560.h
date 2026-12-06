@@ -23,6 +23,12 @@ class FieldClass1507A0;
  */
 extern "C" FieldClass1507A0* func_00217A90(FieldClass151D40* script, s32 key);
 
+/**
+ * @brief Destroy the script's attachments and its special attachment.
+ * @param script Script context.
+ */
+extern "C" void func_00217D20(FieldClass151D40* script);
+
 /** Script context with an object list, context callbacks and word-count command handlers. */
 class FieldClass151D40 : public FieldClass150DC0, public FieldClass1502A0
 {
@@ -674,7 +680,8 @@ typedef struct FieldScriptObject151D40
     u32 unk424;
     u32 unk428[40];
     unsigned char unk4C8_0 : 1;
-    unsigned char unk4C8_1 : 7;
+    unsigned char unk4C8_1 : 1;
+    unsigned char unk4C8_2 : 6;
     u8 unk4C9[0x7B];
     FieldScriptData217590* unk544;
     const u32* unk548;
@@ -685,7 +692,9 @@ typedef struct FieldObject217CE0 FieldObject217CE0;
 typedef struct FieldScriptRecord217590
 {
     s32 unk00;
-    u8 unk04[12];
+    u32 offset;
+    u32 packet;
+    u8 unk0c[4];
 } FieldScriptRecord217590;
 
 #ifdef __cplusplus
@@ -699,6 +708,15 @@ extern "C" {
  * @return Nonzero when the key is set.
  */
 s32 func_00217600(ResidentContextObject38* object, s32 key);
+
+/**
+ * @brief Test the two-word resident flag pair.
+ * @param object Script command receiver.
+ * @param first First command word.
+ * @param second Second command word.
+ * @return Check result stored as the script result.
+ */
+s32 func_00217320(FieldScriptObject151D40* object, u32 first, u32 second);
 
 /**
  * @brief Set a byte on each attached object in the receiver's pointer array.
@@ -2353,6 +2371,23 @@ void func_00217780(FieldScriptObject151D40* object, s32 key, u32 value);
  * @return Stored word or normalized flag value; zero for an unknown selector.
  */
 u32 func_00217920(FieldScriptObject151D40* object, s32 key);
+
+/**
+ * @brief Set the command flag from the next script word when its low nibble is below two, otherwise store the flag as
+ * the script result.
+ * @param object Script command receiver.
+ * @param count Number of command operand words.
+ * @return Always 1.
+ */
+s32 func_00212560(FieldScriptObject151D40* object, u32 count);
+
+/**
+ * @brief Create the script's FieldClass157040 once, add it to the update list and give it the next two script words.
+ * @param object Script command receiver.
+ * @param count Number of command operand words.
+ * @return Always 1.
+ */
+s32 func_002129A0(FieldScriptObject151D40* object, u32 count);
 
 #ifdef __cplusplus
 }

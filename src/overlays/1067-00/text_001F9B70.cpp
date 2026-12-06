@@ -10,6 +10,7 @@
 #include "overlays/1067-00/text_00207AF0.h"
 #include "overlays/1067-00/field_shapes.h"
 #include "overlays/lib/transform.h"
+#include "overlays/lib/link_system.h"
 #include "overlays/lib/ui_object.h"
 #include "overlays/lib/image_animation.h"
 
@@ -35,8 +36,6 @@ struct FieldScriptCursorU32 { u8 pad[0x548]; u32* current; };
 struct FieldContext68 { u8 pad[0x68]; void* target; };
 struct FieldContext08E0 { u8 pad[0xE0]; FieldOwner24E860* target; };
 struct FieldContext08Flags { u8 pad[0xF3]; u8 valueF3; u8 valueF4; };
-
-extern "C" void func_002D4AA0(void* target, u32 value);
 
 struct FieldFloatA4 { u8 pad[0xA4]; float value; };
 struct FieldPair57C { u8 pad[0x57C]; FieldFloatA4* first; FieldFloatA4* second; };
@@ -467,179 +466,14 @@ extern "C" s32 func_001FA8E0(FieldScriptCursorF32* cursor, u32 count)
 
 extern "C" s32 func_001FAB10(FieldScriptCursorU32* cursor)
 {
-    func_002D4AA0(((FieldContext68*)g_field_context_ref->context)->target, *cursor->current);
+    func_002D4AA0(static_cast<FieldLinkedAttached2D4A30*>(((FieldContext68*)g_field_context_ref->context)->target),
+                  *cursor->current);
     return 1;
 }
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_001F9B70", func_001FAB40);
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_001F9B70", func_001FACE0);
-
-/** Partial LibTransform with vtable D_150990 in main data. */
-class FieldClass150990 : public LibTransform
-{
-public:
-    /** @brief Destroy the object. */
-    virtual ~FieldClass150990();
-
-    /**
-     * @brief Default transform hook that performs no work.
-     */
-    virtual void render();
-
-    /**
-     * @brief Store the translation coordinates and mark the transform dirty.
-     * @param x Horizontal translation.
-     * @param y Vertical translation.
-     * @param z Third translation component.
-     */
-    virtual void set_translation(float x, float y, float z);
-
-    /**
-     * @brief Copy the translation vector and mark the transform dirty.
-     * @param value Translation vector to copy.
-     */
-    virtual void set_translation_vector(const LibVector4* value);
-
-    /**
-     * @brief Copy the translation vector and mark the transform dirty.
-     * @param value Translation vector to copy.
-     */
-    virtual void copy_translation(const LibVector4* value);
-
-    /**
-     * @brief Build the rotation quaternion from three angles and mark the transform dirty.
-     * @param x First rotation angle.
-     * @param y Second rotation angle.
-     * @param z Third rotation angle.
-     */
-    virtual void set_rotation(float x, float y, float z);
-
-    /**
-     * @brief Build the rotation quaternion from an angle vector and mark the transform dirty.
-     * @param value Rotation angles to convert.
-     */
-    virtual void set_rotation_vector(const LibVector4* value);
-
-    /**
-     * @brief Build the rotation quaternion from an angle vector and mark the transform dirty.
-     * @param value Rotation angles to convert.
-     */
-    virtual void convert_rotation(const LibVector4* value);
-
-    /**
-     * @brief Copy the rotation quaternion and mark the transform dirty.
-     * @param value Quaternion to copy.
-     */
-    virtual void set_orientation(const LibVector4* value);
-
-    /**
-     * @brief Copy the rotation quaternion and mark the transform dirty.
-     * @param value Quaternion to copy.
-     */
-    virtual void copy_orientation(const LibVector4* value);
-
-    /**
-     * @brief Store the quaternion components and mark the transform dirty.
-     * @param x First quaternion component.
-     * @param y Second quaternion component.
-     * @param z Third quaternion component.
-     * @param w Scalar quaternion component.
-     */
-    virtual void set_orientation_components(float x, float y, float z, float w);
-
-    /**
-     * @brief Store the scale components and mark the transform dirty.
-     * @param x Horizontal scale factor.
-     * @param y Vertical scale factor.
-     * @param z Third scale factor.
-     */
-    virtual void set_scale(float x, float y, float z);
-
-    /**
-     * @brief Copy the scale vector and mark the transform dirty.
-     * @param value Scale vector to copy.
-     */
-    virtual void set_scale_vector(const LibVector4* value);
-
-    /**
-     * @brief Copy the scale vector and mark the transform dirty.
-     * @param value Scale vector to copy.
-     */
-    virtual void copy_scale(const LibVector4* value);
-
-    /**
-     * @brief Clear the inherited state byte.
-     */
-    virtual void set_default_draw_bucket();
-
-    /**
-     * @brief Default output hook that returns zero.
-     * @param output Caller output; unused.
-     * @return Zero.
-     */
-    virtual s32 get_box_cull_center(void* output);
-
-    /**
-     * @brief Test whether the supplied value is negative.
-     * @param value Value to test.
-     * @param mode Additional caller mode; unused.
-     * @return One if the value is negative, otherwise zero.
-     */
-    virtual s32 set_fade_alpha(float value, float mode);
-
-    /**
-     * @brief Read the stored translation vector.
-     * @return Pointer to the translation vector.
-     */
-    virtual const LibVector4* get_bounding_sphere();
-
-    /**
-     * @brief Default matrix hook that performs no work.
-     * @param matrix Caller matrix; unused.
-     * @param context Caller context; unused.
-     */
-    virtual void build_packet(const void* matrix, void* context);
-
-    /**
-     * @brief Return the default transform creation result.
-     * @return Null.
-     */
-    virtual LibTransformOwner* clone();
-
-    /**
-     * @brief Default receiver hook that performs no work.
-     */
-    virtual void release_clone();
-
-    /**
-     * @brief Read the additional local translation.
-     * @return Stored translation vector; only xyz is used to build the offset matrix.
-     */
-    virtual const LibVector4* get_offset_translation() const;
-
-    /**
-     * @brief Read the additional local rotation.
-     * @return Stored quaternion in x, y, z, w order.
-     */
-    virtual const LibVector4* get_offset_rotation() const;
-
-    /**
-     * @brief Read the additional local scale.
-     * @return Stored scale vector; only xyz is used to build the offset matrix.
-     */
-    virtual const LibVector4* get_offset_scale() const;
-
-    /**
-     * @brief Return the object transformation matrix.
-     * @return Transformation matrix.
-     */
-    virtual const LibMatrix44Value* get_transform_matrix();
-};
-
-FieldClass150990::~FieldClass150990()
-{
-}
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_001F9B70", func_001FB090);
 
@@ -883,25 +717,127 @@ extern "C" s32 func_001FD390(FieldLateFloatArgs* object, u32 count)
     return 1;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_001F9B70", func_001FD490);
-
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_001F9B70", func_001FD510);
-
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_001F9B70", func_001FD580);
-
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_001F9B70", func_001FD600);
-
-extern "C" int func_001FD670(void* object)
+/** LibClass172C60 field effect that removes itself once its fade runs out. */
+class FieldClass1507E0 : public LibClass172C60
 {
-    return 4;
+public:
+    /**
+     * @brief Release storage through the Lib heap.
+     * @param object Storage to release.
+     */
+    static void operator delete(void* object);
+
+    /** @brief Destroy the effect and its Lib bases. */
+    virtual ~FieldClass1507E0();
+
+    /** @brief Update the effect, then advance the fade on unk270 and remove the effect when it ends. */
+    virtual void update();
+
+    u8 unk280[4];
+    FieldTimedValueState unk284;
+};
+
+/** LibClass172B40 field effect that removes itself once its fade runs out. */
+class FieldClass150870 : public LibClass172B40
+{
+public:
+    /**
+     * @brief Release storage through the Lib heap.
+     * @param object Storage to release.
+     */
+    static void operator delete(void* object);
+
+    /** @brief Destroy the effect and its Lib bases. */
+    virtual ~FieldClass150870();
+
+    /** @brief Update the effect, then advance the fade on unk220 and remove the effect when it ends. */
+    virtual void update();
+
+    u8 unk240[4];
+    FieldTimedValueState unk244;
+};
+
+/** LibClass172CF0 field effect that removes itself once its fade runs out. */
+class FieldClass150900 : public LibClass172CF0
+{
+public:
+    /**
+     * @brief Release storage through the Lib heap.
+     * @param object Storage to release.
+     */
+    static void operator delete(void* object);
+
+    /** @brief Destroy the effect and its Lib bases. */
+    virtual ~FieldClass150900();
+
+    /** @brief Update the effect, then advance the fade on unk220 and remove the effect when it ends. */
+    virtual void update();
+
+    u8 unk240[4];
+    FieldTimedValueState unk244;
+};
+
+/** @brief Destroy the effect and its Lib bases. */
+FieldClass1507E0::~FieldClass1507E0()
+{
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_001F9B70", func_001FD680);
-
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_001F9B70", func_001FD700);
-
-extern "C" void func_001FD770(void* object)
+/** @brief Update the effect, then advance the fade on unk270 and remove the effect when it ends. */
+void FieldClass1507E0::update()
 {
+    LibClass172C60::update();
+    float value = unk270;
+
+    if (field_update_timed_value(&unk284, &value))
+    {
+        field_request_object_slot_removal(g_field_context_ref->context->object_slots, this);
+    }
+    else
+    {
+        unk270 = value;
+    }
+}
+
+/** @brief Destroy the effect and its Lib bases. */
+FieldClass150870::~FieldClass150870()
+{
+}
+
+/** @brief Update the effect, then advance the fade on unk220 and remove the effect when it ends. */
+void FieldClass150870::update()
+{
+    LibClass172B40::update();
+    float value = unk220;
+
+    if (field_update_timed_value(&unk244, &value))
+    {
+        field_request_object_slot_removal(g_field_context_ref->context->object_slots, this);
+    }
+    else
+    {
+        unk220 = value;
+    }
+}
+
+/** @brief Destroy the effect and its Lib bases. */
+FieldClass150900::~FieldClass150900()
+{
+}
+
+/** @brief Update the effect, then advance the fade on unk220 and remove the effect when it ends. */
+void FieldClass150900::update()
+{
+    LibClass172CF0::update();
+    float value = unk220;
+
+    if (field_update_timed_value(&unk244, &value))
+    {
+        field_request_object_slot_removal(g_field_context_ref->context->object_slots, this);
+    }
+    else
+    {
+        unk220 = value;
+    }
 }
 
 extern "C" void func_001FD780(FieldLateDeleting* object)

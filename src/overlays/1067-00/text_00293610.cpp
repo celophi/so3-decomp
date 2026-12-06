@@ -16,8 +16,6 @@ extern "C" float g_frame_seconds;
 
 extern "C" void func_428670(void* object);
 
-extern "C" void func_426C20(void* object);
-
 /** Scale track handed to func_00293840; it starts with its key data. */
 struct FieldScaleTrack293840
 {
@@ -96,29 +94,52 @@ static inline bool update_delay(float& delay)
     return true;
 }
 
-// Deleting destructor; needs the recovered class hierarchy.
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00293610", func_00293610);
+// TODO: Lib's destructor is out of line elsewhere but inlined here, so it is only inline in this unit.
+/** @brief Destroy the array and release both buffers. */
+inline LibClass173050::~LibClass173050()
+{
+    delete[] unk24;
+    delete[] unk28;
+    delete[] unk2c;
+}
 
-// Base destructor; needs the recovered class hierarchy.
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00293610", func_002936D0);
+/** @brief Destroy the link list. */
+FieldClass157400::~FieldClass157400()
+{
+}
 
-s32 func_00293740(FieldClass157400* object)
+// TODO: The field keeps its own copy of this destructor right after its first user.
+/** @brief Release the buffer's allocation. */
+inline LibClass173070::~LibClass173070()
+{
+    if (links)
+    {
+        ::operator delete[](reinterpret_cast<u8*>(links) - 0x10);
+    }
+}
+
+/**
+ * @brief Report the list kind.
+ * @return Five.
+ */
+s32 FieldClass157400::get_default_list_kind()
 {
     return 5;
 }
 
-void func_00293750(FieldClass157400* object)
+/** @brief Count the start delay down, then update the links. */
+void FieldClass157400::update()
 {
-    float previous = object->delay;
+    float previous = delay;
 
-    if (update_delay(object->delay))
+    if (update_delay(delay))
     {
         if (previous > 0.0f)
         {
-            func_428670(object);
+            func_428670(this);
         }
 
-        func_426C20(object);
+        LibClass173050::update();
     }
 }
 
@@ -168,24 +189,64 @@ INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00293610", func_0046C5
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00293610", func_00471480__16FieldClass158820FUc);
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00293610", func_00294F20);
-
 extern "C" FieldScalarPair293610* func_00294FD0(FieldScalarPair293610* object)
 {
-    object->unk00 = 5.0f;
-    object->unk04 = -1;
+    object->delay = 5.0f;
+    object->owner_id = -1;
     return object;
 }
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00293610", func_00294FF0);
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00293610", func_00295090);
+// TODO: Lib keeps this destructor out of line, but the field inlines it here, so it is only inline in this unit.
+/** @brief Destroy the shape. */
+inline LibClass172E10::~LibClass172E10()
+{
+}
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00293610", func_00295100);
+// TODO: The game calls the grandparent shape's inline destructor out of line here, which only an inline depth of
+// one reproduces (as in the other field shapes).
+#pragma push
+#pragma inline_depth(1)
+/** @brief Destroy the shape. */
+FieldClass157420::~FieldClass157420()
+{
+}
+#pragma pop
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00293610", func_00295180);
+/** @brief Update the shape once the start delay has run out. */
+void FieldClass157420::update()
+{
+    if (elapsed())
+    {
+        LibClass172E10::update();
+    }
+}
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00293610", func_002951F0);
+// TODO: Lib keeps this destructor out of line, but the field inlines it here, so it is only inline in this unit.
+/** @brief Destroy the shape. */
+inline LibClass172F30::~LibClass172F30()
+{
+}
+
+// TODO: The game calls the grandparent shape's inline destructor out of line here, which only an inline depth of
+// one reproduces (as in the other field shapes).
+#pragma push
+#pragma inline_depth(1)
+/** @brief Destroy the shape. */
+FieldClass1574B0::~FieldClass1574B0()
+{
+}
+#pragma pop
+
+/** @brief Update the shape once the start delay has run out. */
+void FieldClass1574B0::update()
+{
+    if (elapsed())
+    {
+        LibClass172F30::update();
+    }
+}
 
 FieldClass157540::~FieldClass157540()
 {
@@ -421,36 +482,7 @@ s32 FieldClass158800::func_slot14()
     return 35;
 }
 
-/** Partial LibScene with vtable D_158820 in main data. */
-class FieldClass158820 : public LibScene
-{
-public:
-    /** @brief Destroy the object. */
-    virtual ~FieldClass158820();
-
-    /**
-     * @brief Create an object of the given kind.
-     * @param kind Object kind.
-     * @return The new object, or null.
-     */
-    virtual void* func_00471480(u8 kind);
-
-    /**
-     * @brief Create an object from a record.
-     * @param record Source record.
-     * @return The new object, or null.
-     */
-    virtual void* func_0046C540(void* record);
-
-    /**
-     * @brief Create a kind 0x11 object; the shape and data are unused.
-     * @param shape Unused shape.
-     * @param data Unused shape data.
-     * @return The new object, or null.
-     */
-    virtual void* func_0046BA00(u8 shape, void* data);
-};
-
+/** @brief Destroy the scene. */
 FieldClass158820::~FieldClass158820()
 {
 }

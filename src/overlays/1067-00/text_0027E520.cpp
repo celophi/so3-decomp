@@ -11,6 +11,8 @@
 #include "overlays/lib/ui_object.h"
 #include "overlays/lib/image_animation.h"
 #include "overlays/1067-00/text_0027D380.h"
+#include "overlays/1067-00/text_00200710.h"
+#include "overlays/lib/image_model.h"
 
 extern "C" s32 resident_random_range(s32 lower, s32 upper);
 
@@ -36,7 +38,7 @@ void func_0027E520(FieldHeldObject20* object)
         if (object->unk20 != 0)
         {
             lib_object_detach_owner(object->unk20);
-            object->unk20->func_001DD7B0();
+            object->unk20->destroy();
             object->unk20 = 0;
         }
     }
@@ -51,7 +53,7 @@ void func_0027E7D0(FieldHeldObject20* object)
     if (object->unk20 != 0)
     {
         lib_object_detach_owner(object->unk20);
-        object->unk20->func_001DD7B0();
+        object->unk20->destroy();
         object->unk20 = 0;
     }
 }
@@ -243,6 +245,12 @@ public:
     /** @brief Clear g_field_class_155f30 if it refers to this object, then destroy the object. */
     virtual ~FieldClass155F30();
 
+    /**
+     * @brief Set up the linked image model: primitive, fog off, flags, and the field's FISP image 3.
+     * @param target Linked image model.
+     */
+    virtual void func_slot1c(LibObject1751A0* target);
+
     /** @brief Create the grid for this object. */
     virtual void func_slot30();
 
@@ -261,7 +269,26 @@ void FieldClass155F30::update()
     }
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0027E520", func_0027ECD0);
+/**
+ * @brief Set up the linked image model: primitive, fog off, flags, and the field's FISP image 3.
+ * @param target Linked image model.
+ */
+void FieldClass155F30::func_slot1c(LibObject1751A0* target)
+{
+    target->set_primitive(3, 1, 1, 0.5f);
+    target->set_fog_enabled(0);
+    target->unkadf = 0;
+    target->unkabc = 0.0f;
+    target->unkae0 = 1;
+    target->unkaa4 = 1.0f;
+
+    void* data = func_00201EA0(g_field_context_ref->context->unk2c, LIB_IMAGE_SET_CHUNK_MAGIC, 0, 0);
+
+    if (data)
+    {
+        target->set_image(reinterpret_cast<LibResourceChunkHeader*>((reinterpret_cast<u32>(data) + 0x7F) & ~0x7F), 3);
+    }
+}
 
 FieldClass155F30::~FieldClass155F30()
 {
@@ -271,20 +298,60 @@ FieldClass155F30::~FieldClass155F30()
     }
 }
 
-extern "C" void func_00288460(void* object);
-
-/**
- * @brief Forward the object to func_00288460.
- * @param object Object to forward.
- */
-extern "C" void func_0027EE10(void* object)
+/** Partial FieldClass154E20 object with vtable D_156C40 in main data. */
+class FieldClass156C40 : public FieldClass154E20
 {
-    func_00288460(object);
+public:
+    virtual ~FieldClass156C40()
+    {
+    }
+
+    /** @brief Run the base update, then slot 0x20 while bit 2 is set. */
+    virtual void update();
+
+    /**
+     * @brief Set up the linked image model: primitive, fog off, flags, and the field's FISP image 2.
+     * @param target Linked image model.
+     */
+    virtual void func_slot1c(LibObject1751A0* target);
+
+    /** @brief Do nothing. */
+    virtual void func_slot20();
+
+    /** @brief Create the grid for this object. */
+    virtual void func_slot30();
+};
+
+extern "C" void* D_001B6454;
+
+/** Partial FieldClass156C40 with vtable D_155F70 in main data, tracked by D_001B6454. */
+class FieldClass155F70 : public FieldClass156C40
+{
+public:
+    /** @brief Clear D_001B6454 if it refers to this object, then destroy the object. */
+    virtual ~FieldClass155F70();
+
+    /** @brief Run the FieldClass156C40 update. */
+    virtual void update();
+};
+
+
+/** @brief Run the FieldClass156C40 update. */
+void FieldClass155F70::update()
+{
+    FieldClass156C40::update();
 }
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0027E520", func_0027EE30);
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0027E520", func_0027F140);
+/** @brief Clear D_001B6454 if it refers to this object, then destroy the object. */
+FieldClass155F70::~FieldClass155F70()
+{
+    if (D_001B6454 == this)
+    {
+        D_001B6454 = 0;
+    }
+}
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0027E520", func_0027F1E0);
 
@@ -300,6 +367,12 @@ class FieldClass1563C0 : public FieldClass154E20
 public:
     /** @brief Clear g_field_class_1563c0 if it refers to this object, then destroy the object. */
     virtual ~FieldClass1563C0();
+
+    /**
+     * @brief Set up the linked image model: primitive, fog off, flags, and the field's FISP image 1.
+     * @param target Linked image model.
+     */
+    virtual void func_slot1c(LibObject1751A0* target);
 
     /** @brief Create the grid for this object. */
     virtual void func_slot30();
@@ -319,8 +392,28 @@ void FieldClass1563C0::update()
     }
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0027E520", func_0027FA10);
+/**
+ * @brief Set up the linked image model: primitive, fog off, flags, and the field's FISP image 1.
+ * @param target Linked image model.
+ */
+void FieldClass1563C0::func_slot1c(LibObject1751A0* target)
+{
+    target->set_primitive(3, 1, 1, 0.5f);
+    target->set_fog_enabled(0);
+    target->unkadf = 0;
+    target->unkabc = 0.0f;
+    target->unkae0 = 1;
+    target->unkaa4 = 1.0f;
 
+    void* data = func_00201EA0(g_field_context_ref->context->unk2c, LIB_IMAGE_SET_CHUNK_MAGIC, 0, 0);
+
+    if (data)
+    {
+        target->set_image(reinterpret_cast<LibResourceChunkHeader*>((reinterpret_cast<u32>(data) + 0x7F) & ~0x7F), 1);
+    }
+}
+
+/** @brief Clear g_field_class_1563c0 if it refers to this object, then destroy the object. */
 FieldClass1563C0::~FieldClass1563C0()
 {
     if (g_field_class_1563c0 == this)
@@ -340,6 +433,12 @@ public:
     /** @brief Clear g_field_class_1565a0 if it refers to this object, then destroy the object. */
     virtual ~FieldClass1565A0();
 
+    /**
+     * @brief Set up the linked image model: primitive 2, fog off, flags.
+     * @param target Linked image model.
+     */
+    virtual void func_slot1c(LibObject1751A0* target);
+
     /** @brief Create the grid for this object. */
     virtual void func_slot30();
 
@@ -358,8 +457,21 @@ void FieldClass1565A0::update()
     }
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0027E520", func_00280480);
+/**
+ * @brief Set up the linked image model: primitive 2, fog off, flags.
+ * @param target Linked image model.
+ */
+void FieldClass1565A0::func_slot1c(LibObject1751A0* target)
+{
+    target->set_primitive(2, 1, 1, 0.5f);
+    target->set_fog_enabled(0);
+    target->unkadf = 0;
+    target->unkabc = 0.0f;
+    target->unkae0 = 1;
+    target->unkaa4 = 1.0f;
+}
 
+/** @brief Clear g_field_class_1565a0 if it refers to this object, then destroy the object. */
 FieldClass1565A0::~FieldClass1565A0()
 {
     if (g_field_class_1565a0 == this)
@@ -402,6 +514,7 @@ s32 func_00280660(void* object)
     return 1;
 }
 
+/** @brief Destroy the object. */
 FieldClass155B40::~FieldClass155B40()
 {
 }
@@ -432,17 +545,7 @@ s32 func_00280930(void* object)
     return 1;
 }
 
-/** Partial FieldClass154EF0 with vtable D_155D20 in main data. */
-class FieldClass155D20 : public FieldClass154EF0
-{
-public:
-    /** @brief Destroy the object. */
-    virtual ~FieldClass155D20();
-
-    /** @brief Create the grid for this object. */
-    virtual void func_slot30();
-};
-
+/** @brief Destroy the object. */
 FieldClass155D20::~FieldClass155D20()
 {
 }
@@ -459,7 +562,7 @@ void func_00280AF0(FieldHeldObject20* object)
     if (object->unk20 != 0)
     {
         lib_object_detach_owner(object->unk20);
-        object->unk20->func_001DD7B0();
+        object->unk20->destroy();
         object->unk20 = 0;
     }
 
@@ -494,7 +597,8 @@ INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0027E520", func_slot30
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0027E520", func_slot30__16FieldClass156C40Fv);
 
-void func_00280EE0(void* object)
+/** @brief Do nothing. */
+void FieldClass156C40::func_slot20()
 {
 }
 
@@ -2781,23 +2885,36 @@ void func_00288450(void* object)
 {
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0027E520", func_00288460);
-
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0027E520", func_002884B0);
-
-/** Partial FieldClass154E20 object with vtable D_156C40 in main data. */
-class FieldClass156C40 : public FieldClass154E20
+/** @brief Run the base update, then slot 0x20 while bit 2 is set. */
+void FieldClass156C40::update()
 {
-public:
-    /** @brief Destroy the object. */
-    virtual ~FieldClass156C40();
+    FieldClass154EF0::update();
 
-    /** @brief Create the grid for this object. */
-    virtual void func_slot30();
-};
+    if (unk20_2)
+    {
+        func_slot20();
+    }
+}
 
-FieldClass156C40::~FieldClass156C40()
+/**
+ * @brief Set up the linked image model: primitive, fog off, flags, and the field's FISP image 2.
+ * @param target Linked image model.
+ */
+void FieldClass156C40::func_slot1c(LibObject1751A0* target)
 {
+    target->set_primitive(3, 1, 1, 0.5f);
+    target->set_fog_enabled(0);
+    target->unkadf = 0;
+    target->unkabc = 0.0f;
+    target->unkae0 = 1;
+    target->unkaa4 = 1.0f;
+
+    void* data = func_00201EA0(g_field_context_ref->context->unk2c, LIB_IMAGE_SET_CHUNK_MAGIC, 0, 0);
+
+    if (data)
+    {
+        target->set_image(reinterpret_cast<LibResourceChunkHeader*>((reinterpret_cast<u32>(data) + 0x7F) & ~0x7F), 2);
+    }
 }
 
 FieldClass156C80::~FieldClass156C80()
@@ -2835,6 +2952,12 @@ public:
     /** @brief Destroy the object. */
     virtual ~FieldClass156E20();
 
+    /**
+     * @brief Set up the linked image model: primitive 2, fog off, flags.
+     * @param target Linked image model.
+     */
+    virtual void func_slot1c(LibObject1751A0* target);
+
     /** @brief Create the grid for this object. */
     virtual void func_slot30();
 
@@ -2853,7 +2976,19 @@ void FieldClass156E20::update()
     }
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0027E520", func_00288D00);
+/**
+ * @brief Set up the linked image model: primitive 2, fog off, flags.
+ * @param target Linked image model.
+ */
+void FieldClass156E20::func_slot1c(LibObject1751A0* target)
+{
+    target->set_primitive(2, 1, 1, 0.5f);
+    target->set_fog_enabled(0);
+    target->unkadf = 0;
+    target->unkabc = 0.0f;
+    target->unkae0 = 1;
+    target->unkaa4 = 1.0f;
+}
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0027E520", func_00288D70);
 
@@ -3264,7 +3399,10 @@ extern "C" void func_0028CCE0(void* object)
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0027E520", func_0028CD10);
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0027E520", func_0028D200);
+/** @brief Destroy the movie player. */
+FieldClass156F90::~FieldClass156F90()
+{
+}
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0027E520", func_0028D270);
 
@@ -3324,7 +3462,3 @@ void FieldClass157040::func_001DDB30(void* arg)
 {
     stop_requested = 1;
 }
-
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0027E520", func_0028E220);
-
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0027E520", func_0028E230);

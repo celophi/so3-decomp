@@ -2,6 +2,7 @@
 #include "main/resident_data.h"
 #include "overlays/1067-00/text_001DED80_callbacks.h"
 #include "overlays/1067-00/text_0027D380.h"
+#include "overlays/1067-00/text_00200710.h"
 
 /** Partial listed object with a signed use count at offset 0x4D5. */
 struct FieldCountedObject4D5
@@ -11,7 +12,15 @@ struct FieldCountedObject4D5
 };
 
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0027D380", func_0027D380);
+// TODO: Out of line in other units but inlined here, so it is only inline in this unit.
+inline FieldClass152740::~FieldClass152740()
+{
+}
+
+/** @brief Destroy the object through its base chain. */
+FieldClass155810::~FieldClass155810()
+{
+}
 
 void FieldClass155810::func_slot20()
 {
@@ -49,12 +58,31 @@ void FieldClass155B40::update()
     {
         FieldVec4A position = unk30;
         position.w = 10000.0f;
-        unk18->unkA50 = position;
+        *reinterpret_cast<FieldVec4B*>(&unk18->bounding_sphere) = position;
         func_slot20();
     }
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0027D380", func_0027DB20);
+/**
+ * @brief Set up the linked image model: primitive, fog off, flags, and the field's FISP image 7.
+ * @param target Linked image model.
+ */
+void FieldClass155B40::func_slot1c(LibObject1751A0* target)
+{
+    target->set_primitive(3, 0, 1, 0.5f);
+    target->set_fog_enabled(0);
+    target->unkadf = 0;
+    target->unkabc = 0.0f;
+    target->unkae0 = 1;
+    target->unkaa4 = 1.0f;
+
+    void* data = func_00201EA0(g_field_context_ref->context->unk2c, LIB_IMAGE_SET_CHUNK_MAGIC, 0, 0);
+
+    if (data)
+    {
+        target->set_image(reinterpret_cast<LibResourceChunkHeader*>((reinterpret_cast<u32>(data) + 0x7F) & ~0x7F), 7);
+    }
+}
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0027D380", func_0027DBD0);
 
@@ -62,6 +90,18 @@ INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0027D380", func_0027DF
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0027D380", func_0027E190);
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0027D380", func_0027E2E0);
+/**
+ * @brief Set up the linked image model: primitive 2, fog on, flags.
+ * @param target Linked image model.
+ */
+void FieldClass155D20::func_slot1c(LibObject1751A0* target)
+{
+    target->set_primitive(2, 1, 1, 0.5f);
+    target->set_fog_enabled(1);
+    target->unkadf = 0;
+    target->unkabc = 0.0f;
+    target->unkae0 = 1;
+    target->unkaa4 = 1.0f;
+}
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0027D380", func_0027E350);

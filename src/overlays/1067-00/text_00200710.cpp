@@ -7,7 +7,6 @@ typedef unsigned __int128 FieldLocalQword;
 
 extern "C" s32 func_0022A160(void*);
 
-extern "C" void func_00208C30(void*);
 
 extern "C" void func_00209160(void*, void*, u32);
 
@@ -21,7 +20,6 @@ union FieldLocalVector4
     FieldLocalQword packed;
 };
 
-extern "C" void func_00228DD0(FieldTransform*);
 
 extern "C" bool func_00227280(FieldState3BA*);
 
@@ -121,11 +119,6 @@ INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00200710", func_002009
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00200710", func_00200B30);
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00200710", func_00200CC0);
-
-/** @brief Destroy the script state and detach its inherited list node. */
-FieldClass150DC0::~FieldClass150DC0()
-{
-}
 
 /**
  * @brief Report this object's default list kind.

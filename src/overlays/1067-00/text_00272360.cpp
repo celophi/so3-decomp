@@ -5,6 +5,8 @@
 #include "overlays/1067-00/text_00207AF0.h"
 #include "overlays/lib/grid_emitter.h"
 #include "main/resident_data.h"
+#include "overlays/lib/renderer.h"
+#include "overlays/lib/scene.h"
 
 extern "C" void func_4486A0(void* object);
 
@@ -118,7 +120,7 @@ void FieldClass154EF0::func_slot28()
 
         if (unk18 != 0)
         {
-            unk18->func_00434FA0();
+            unk18->destroy();
             unk18 = 0;
         }
     }
@@ -156,11 +158,11 @@ void FieldClass154EF0::func_slot3c(s32 enabled)
     {
         if (enabled)
         {
-            unk18->unk6A |= 1;
+            unk18->draw_flags |= 1;
         }
         else
         {
-            unk18->unk6A = unk18->unk6A & ~1;
+            unk18->draw_flags = unk18->draw_flags & ~1;
         }
     }
 }
@@ -379,9 +381,49 @@ s32 FieldClass154EF0::has_set_bits()
     return 0;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00272360", update__16FieldClass154EF0Fv);
+/** @brief Create the linked object once the field has a current object, then run the queued steps. */
+void FieldClass154EF0::update()
+{
+    if (!unk20_2)
+    {
+        if (!g_field_context_ref->context->unk08->current_object)
+        {
+            return;
+        }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00272360", func_slot34__16FieldClass154EF0Fv);
+        func_slot34();
+        unk20_2 = 1;
+    }
+
+    if (unk20_0)
+    {
+        for (s32 i = 0; i < func_slot24(); i++)
+        {
+            func_slot20();
+
+            if (unk18 != 0)
+            {
+                unk18->update();
+            }
+        }
+
+        unk20_0 = 0;
+    }
+}
+
+/**
+ * @brief Create the grid, then a Lib image model on it, add the model to the renderer and set it up.
+ * @return The linked object.
+ */
+LibObject1751A0* FieldClass154EF0::func_slot34()
+{
+    func_slot30();
+    unk18 = new (0) LibObject1751A0;
+    func_0046B480(unk18, reinterpret_cast<LibGridBase*>(unk1c));
+    static_cast<LibRenderer*>(g_renderer)->append_node(unk18, -1);
+    func_slot1c(unk18);
+    return unk18;
+}
 
 FieldClass154EF0::~FieldClass154EF0()
 {

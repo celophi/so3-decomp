@@ -54,14 +54,6 @@ void func_00249AB0(void* object, s32 value);
  */
 void func_0024A030(void* object, void* value, float strength);
 
-typedef struct FieldObject24A410 FieldObject24A410;
-
-/**
- * @brief Clear the receiver state and detach its linked object when present.
- * @param object Receiver to reset.
- */
-void func_0024A410(FieldObject24A410* object);
-
 typedef struct FieldObject24C300 FieldObject24C300;
 
 /** Partial target containing two signed bytes at offsets 8 and 9. */

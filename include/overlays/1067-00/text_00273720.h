@@ -6,6 +6,7 @@
 #include "overlays/1067-00/grid_frame.h"
 #ifdef __cplusplus
 #include "overlays/1067-00/field_class_154D40.h"
+#include "overlays/1067-00/field_class_154EF0.h"
 #endif
 
 /** Partial source for the receiver's copied float state. */
@@ -14,22 +15,6 @@ typedef struct FieldFloatSourceAF0
     u8 unk00[0xAF0];
     float unkAF0;
 } FieldFloatSourceAF0;
-
-/** Partial linked object containing halfword flags. */
-typedef struct FieldFlagTarget273720
-{
-    u8 unk00[0x6A];
-    u16 unk6A;
-} FieldFlagTarget273720;
-
-/** Partial owner of three linked flag objects. */
-typedef struct FieldFlagOwner273720
-{
-    u8 unk00[0x18];
-    FieldFlagTarget273720* unk18;
-    u8 unk1C[0x44];
-    FieldFlagTarget273720* unk60[2];
-} FieldFlagOwner273720;
 
 /** Leading frame count and end behavior of a grid frame resource. */
 typedef struct FieldResourceHeader273720
@@ -81,6 +66,41 @@ public:
     FieldVec4A unk60;
     float unk70;
     u8 unk74[0xC];
+};
+
+/** Partial FieldClass154E20 with vtable D_1552A0 in main data and two extra linked image models. */
+class FieldClass1552A0 : public FieldClass154E20
+{
+public:
+    /** @brief Release both extra image models, then destroy the object. */
+    virtual ~FieldClass1552A0();
+
+    /** @brief Create the linked objects once the field has a current object, then run the queued steps after the delay. */
+    virtual void update();
+
+    /**
+     * @brief Set up the linked image model: primitive valued by the sign of unk2c, fog on, flags, and FISP image 0.
+     * @param target Linked image model.
+     */
+    virtual void func_slot1c(LibObject1751A0* target);
+
+    /**
+     * @brief Report the fixed value.
+     * @return Always 240.
+     */
+    virtual s32 func_slot24();
+
+    /** @brief Release both extra image models, the linked image model and any unborrowed grid. */
+    virtual void func_slot28();
+
+    /**
+     * @brief Set or clear bit 0 of the draw flags of every linked image model.
+     * @param enabled Nonzero to set the flag.
+     */
+    virtual void func_slot3c(s32 enabled);
+
+    u8 unk40[0x20];
+    LibObject1751A0* unk60[2];
 };
 
 /** Partial grid of FieldClass1550E8 cells with vtable D_1552E0 in main data. */
@@ -214,21 +234,6 @@ bool func_002737E0(void* object);
  * @param flag Callback option flag.
  */
 void func_00273F20(void* object, s32 count, void* buffer, bool flag);
-
-/**
- * @brief Report the receiver's fixed iteration count.
- * @param object Receiver to inspect.
- * @return Always 240.
- */
-s32 func_00274BD0(void* object);
-
-/**
- * @brief Set or clear bit zero in each present linked object's halfword flags.
- * @param object Owner of the primary link and two additional links.
- * @param enable Nonzero to set the bit; zero to clear it.
- * @return No value.
- */
-void func_00275400(FieldFlagOwner273720* object, s32 enable);
 
 /**
  * @brief Bind a resource header and records and update the mode byte.

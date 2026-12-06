@@ -13,7 +13,10 @@ class FieldClass1533E0;
 /** One 0x20-byte record of a FieldNameGroup24BE00. */
 struct FieldNameRecord24BE00
 {
-    u8 unk00[0x0C];
+    u8 unk00[8];
+    u8 unk08;
+    u8 unk09;
+    u8 unk0a[2];
     s16 name_index;
     u8 unk0E[0x12];
 };
@@ -71,10 +74,10 @@ public:
 
     /**
      * @brief Handle a hit with the given vector.
-     * @param arg Count passed to the handler.
+     * @param position Hit position.
      * @param vector Hit vector.
      */
-    virtual void func_0023D390(u32 arg, const FieldVec4A* vector);
+    virtual void func_0023D390(const FieldVec4A* position, const FieldVec4A* vector);
 
     u32 unk4c0;
     char unk4c4[17];
@@ -122,10 +125,10 @@ public:
 
     /**
      * @brief Unless bit 4 at offset 0x4B5 is set, start a context effect for a long enough vector, then run the base handler.
-     * @param arg Passed to the base handler.
+     * @param position Hit position, passed to the base handler.
      * @param vector Hit vector.
      */
-    virtual void func_0023D390(u32 arg, const FieldVec4A* vector);
+    virtual void func_0023D390(const FieldVec4A* position, const FieldVec4A* vector);
 
     /**
      * @brief Play the hit sound for a vector at a position, unless the sound is already playing.
@@ -141,6 +144,9 @@ public:
      * @return Zero when there is no current object or it is not fading in, otherwise one.
      */
     virtual s32 func_00205140();
+
+    /** @brief Run the base reset, then clear the motion flag and state and detach the update-list helper. */
+    virtual void func_00204E40();
 
     /** @brief With bit 2 at offset 0x4B5 set, release the attached objects, or run the base handler when none. */
     virtual void func_00247940();

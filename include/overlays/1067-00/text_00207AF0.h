@@ -161,13 +161,6 @@ void func_0020BDD0(FieldCallbackState* object, void* context, u32 enabled);
 s32 func_0020CB20(FieldCbOwner* object, u16 kind);
 
 /**
- * @brief Test bit zero of the byte at offset 0x81.
- * @param object Receiver to test.
- * @return True when the bit is set.
- */
-bool func_00208C80(const FieldState81* object);
-
-/**
  * @brief Perform no action for this receiver.
  * @param object Receiver of the call.
  */
@@ -442,6 +435,10 @@ public:
 class FieldClass151490 : public FieldClass152FA0
 {
 public:
+    FieldClass151490()
+    {
+    }
+
     virtual ~FieldClass151490();
 
     void* unk7c;
@@ -572,12 +569,39 @@ class FieldClass15B900;
 class FieldClass151460
 {
 public:
-    u8 unk00[4];
+    /** @brief Clear the source, the lists, the motion vectors and the state bits. */
+    FieldClass151460();
+
+    /** @brief Create the interpolation and command lists once, on the field's allocation heap. */
+    void func_00208D40();
+
+    /**
+     * @brief Move a value a frame-scaled fraction of the way toward a target.
+     * @param target Value to reach.
+     * @param value Value to move.
+     * @param threshold Smallest step, before scaling, that is still taken; smaller steps snap to the target.
+     * @param speed Step scale.
+     * @return True when the value moved and has not reached the target yet.
+     */
+    bool func_00208C90(float target, float* value, float threshold, float speed);
+
+    void* unk00;
     FieldClass151490* unk04;
     FieldClass15B900* unk08;
-    u8 unk0c[0x75];
+    u8 unk0c[4];
+    FieldVec4A unk10;
+    FieldVec4A unk20;
+    FieldVec4A unk30;
+    FieldVec4A unk40;
+    u8 unk50[0x10];
+    FieldVec4B unk60;
+    u32 unk70;
+    u8 unk74[0xC];
+    u8 unk80;
     u8 unk81_0 : 1;
-    u8 unk81_1_7 : 7;
+    u8 unk81_1 : 1;
+    u8 unk81_2 : 1;
+    u8 unk81_3_7 : 5;
     u8 unk82[2];
 
     virtual ~FieldClass151460();
@@ -593,6 +617,71 @@ public:
     virtual bool func_00208C80() const;
 
     virtual void func_00207EE0(float target, float duration);
+};
+
+/** @brief Drop the source, create the lists if needed and reset the command list and the motion offsets. */
+inline void FieldClass151460::func_00208AB0()
+{
+    unk00 = 0;
+    func_00208D40();
+    unk04->func_001DD730();
+    unk04->unk78 = 0.0f;
+    unk20 = FieldVec4A(0.0f, 0.0f, 0.0f, 0.0f);
+    unk40 = FieldVec4A(0.0f, 0.0f, 0.0f, 0.0f);
+}
+
+/** Motion with scale, orientation and a matrix, vtable D_1514D0 in main data. */
+class FieldClass1514D0 : public FieldClass151460
+{
+public:
+    /** @brief Set the default scale, view offset, axes and matrix. */
+    FieldClass1514D0();
+
+    /** @brief Delete the eased-value object, then destroy the base motion. */
+    virtual ~FieldClass1514D0();
+
+    /** @brief Reset the base motion, then the scale, the turn state and the motion flags. */
+    virtual void func_00208AB0();
+
+    /**
+     * @brief Report whether the motion is busy.
+     * @return True while interpolating or while one of the low four motion flags is set.
+     */
+    virtual bool func_00208C80() const;
+
+    class FieldObject1573D0* unk90;
+    float unk94;
+    float unk98;
+    float unk9C;
+    u8 unkA0[0x10];
+    float unkB0;
+    float unkB4;
+    float unkB8;
+    u8 unkBC[0x24];
+    u32 unkE0;
+    u32 unkE4;
+    u32 unkE8;
+    u32 unkEC;
+    FieldVec4B unkF0;
+    u8 unk100[0x2C];
+    u32 unk12C;
+    u32 unk130;
+    u8 unk134[0xC];
+    FieldVec4A unk140;
+    u8 unk150[0x10];
+    FieldVec4A unk160;
+    FieldVec4A unk170;
+    float unk180;
+    float unk184;
+    u8 unk188[0x18];
+    FieldVec4A unk1A0;
+    FieldVec4A unk1B0;
+    u8 unk1C0[0x10];
+    LibMatrix44Value unk1D0;
+    u8 unk210_0_1 : 2;
+    u8 unk210_2 : 1;
+    u8 unk210_3 : 1;
+    u8 unk210_4_7 : 4;
 };
 
 /** Command node retaining a second buffer and two float operands. */
@@ -801,6 +890,12 @@ struct FieldFloatPair8
 class FieldClass15B900 : public FieldClass15B950
 {
 public:
+    FieldClass15B900()
+    {
+        unk8c = 0;
+        unkA0 = 0;
+    }
+
     FieldClass1514F8* unk8c;
     float unk90;
     float unk94;
@@ -808,7 +903,8 @@ public:
     float unk9c;
     FieldFloatPair8* unkA0;
     s32 unkA4;
-    u8 unkA8[8];
+    float unkA8;
+    float unkAC;
 
     /** @brief Release interpolation storage, then destroy the inherited list. */
     virtual ~FieldClass15B900();
@@ -819,11 +915,33 @@ public:
      */
     virtual void func_002DD7B0(float* key);
 
+    /**
+     * @brief Replace the track, then split the distance from the first key to the start into steps.
+     * @param first Start position.
+     * @param reuse Unused.
+     */
+    virtual void func_002DD870(const float* first, s32 reuse);
+
+    /**
+     * @brief Advance by one step or one frame and sample the track.
+     * @param output Sampled vector.
+     * @param unused Unused; callers pass 0.
+     * @return True when the motion finished.
+     */
+    virtual bool func_002DD5F0(FieldVec4B* output, s32 unused);
+
     /** @brief Clear the inherited list and release interpolation storage. */
     virtual void func_002DDA70();
 
     /** @brief Release the owned vector array and component allocation. */
     void func_002DCD20();
+
+    /**
+     * @brief Sample the track at a position along it.
+     * @param position Position along the track.
+     * @return Sampled vector, or zero without a track.
+     */
+    FieldVec4B func_002DCEF0(float position);
 };
 
 /** Partial FieldClass1515D0 with four more virtual slots, with vtable D_154D20 in main data. */
@@ -973,19 +1091,19 @@ public:
     u8 unk140[4];
     FieldClass15B950* unk144;
     void* unk148;
-    u8 unk14c[0x24];
+    u8 unk14c[4];
+    char unk150[0x20];
     FieldVec4A unk170;
     FieldVec4A unk180;
     FieldVec4A unk190;
     FieldVec4A unk1a0;
     u8 unk1b0[0x10];
     FieldVec4A unk1c0;
-    u8 unk1d0[0x10];
-    u32 unk1e0;
-    u8 unk1e4[0xC];
+    FieldVec4A unk1d0;
+    FieldVec4A unk1e0;
     float unk1f0;
     float unk1f4;
-    u8 unk1f8[4];
+    float unk1f8;
     u32 unk1fc;
     u32 unk200;
     u32 unk204;

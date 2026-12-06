@@ -1,6 +1,7 @@
 #include "include_asm.h"
 #include "overlays/1067-00/text_002CD390.h"
 #include "overlays/1067-00/text_0023B1D0.h"
+#include "overlays/1067-00/text_0020E4B0.h"
 #include "main/resident_data.h"
 #include "overlays/1067-00/text_002541F0.h"
 #include "overlays/1067-00/text_marker.h"
@@ -312,7 +313,33 @@ extern "C" s32 func_002CD390(FieldStateCD390* object)
     return 1;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002CD390", func_002CD3C0);
+/** One-shot callback that clears the script flags at 0x4C8 (when it set it) and 0x604, then deletes itself. */
+class FieldClass15AD30 : public FieldClass1DD400
+{
+public:
+    /**
+     * @brief Clear the flags set when the object was created, then delete this object.
+     * @param arg Unused.
+     */
+    virtual void func_001DDB30(void* arg);
+
+    u8 restore : 1;
+};
+
+/**
+ * @brief Clear the flags set when the object was created, then delete this object.
+ * @param arg Unused.
+ */
+void FieldClass15AD30::func_001DDB30(void* arg)
+{
+    if (restore)
+    {
+        reinterpret_cast<FieldClass1516A0*>(g_field_context_ref->context->unk38)->unk4c8_0 = 0;
+    }
+
+    reinterpret_cast<FieldClass1516A0*>(g_field_context_ref->context->unk38)->unk604_0 = 0;
+    delete this;
+}
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002CD390", func_002CD440);
 
@@ -438,7 +465,31 @@ FieldClass15AD40::FieldClass15AD40()
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002CD390", func_002CDB20);
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002CD390", func_002CDFB0);
+/**
+ * @brief Recompute the selected index and test the runtime input mask against two input words.
+ * @param object List state.
+ * @return 1 when the first word matches, 0xFFFF (index set to -1) when only the second does, otherwise 0.
+ */
+extern "C" u16 func_002CDFB0(FieldStateCE420* object)
+{
+    object->unk24 = object->unk28 + object->unk22 * object->unk26;
+    FieldListInputRuntime* runtime = (FieldListInputRuntime*)g_field_runtime;
+    FieldListInputFlags* flags = runtime->flags;
+    u16 mask = runtime->mask;
+    s32 result = 0;
+
+    if (mask & flags->unk00)
+    {
+        result = 1;
+    }
+    else if (mask & flags->unk02)
+    {
+        result = -1;
+        object->unk24 = result;
+    }
+
+    return result;
+}
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002CD390", func_002CE010);
 

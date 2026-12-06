@@ -29,7 +29,6 @@ struct FieldInputWord
 
 extern "C" void func_00258980(ResidentContext08* object, void* source, s32 mode);
 
-extern "C" void func_00217D20(FieldClass1516A0* script);
 
 static inline FieldResidentFlags4* field_resident_flags()
 {

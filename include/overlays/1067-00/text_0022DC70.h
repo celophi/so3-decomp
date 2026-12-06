@@ -51,6 +51,11 @@ extern "C" void func_00239A10(FieldClass152FE0* actor, u32 enabled);
 class FieldClass152FA0 : public FieldClass1502A0
 {
 public:
+    FieldClass152FA0()
+    {
+        unk78 = 0;
+    }
+
     /** @brief Destroy the command list. */
     virtual ~FieldClass152FA0();
 

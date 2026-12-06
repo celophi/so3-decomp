@@ -10,7 +10,6 @@
 class FieldClass155810 : public FieldClass152740
 {
 public:
-    /** @brief Destroy the object through its base chain. */
     virtual ~FieldClass155810();
 
     /** @brief Release one use of the keyed context object, then delete this object. */
@@ -35,6 +34,12 @@ public:
 
     virtual ~FieldClass155B40();
 
+    /**
+     * @brief Set up the linked image model: primitive, fog off, flags, and the field's FISP image 7.
+     * @param target Linked image model.
+     */
+    virtual void func_slot1c(LibObject1751A0* target);
+
     /** @brief Create the grid for this object. */
     virtual void func_slot30();
 
@@ -43,6 +48,22 @@ public:
 
     float unk40;
     u32 unk44;
+};
+
+/** Partial FieldClass154EF0 with vtable D_155D20 in main data. */
+class FieldClass155D20 : public FieldClass154EF0
+{
+public:
+    virtual ~FieldClass155D20();
+
+    /**
+     * @brief Set up the linked image model: primitive 2, fog on, flags.
+     * @param target Linked image model.
+     */
+    virtual void func_slot1c(LibObject1751A0* target);
+
+    /** @brief Create the grid for this object. */
+    virtual void func_slot30();
 };
 #endif
 

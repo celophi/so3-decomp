@@ -619,6 +619,15 @@ public:
     FieldClass177C70();
 
     virtual ~FieldClass177C70();
+
+    /**
+     * @brief Append a keyframe from plain floats.
+     * @param key Sort key.
+     * @param value Keyframe value.
+     * @param in_tangent Incoming tangent.
+     * @param out_tangent Outgoing tangent.
+     */
+    virtual void append_float_curve_key(float key, float value, float in_tangent, float out_tangent);
 };
 extern "C" {
 /**

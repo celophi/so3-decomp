@@ -496,7 +496,9 @@ public:
     {
     }
 
-    u8 unk30[0xC];
+    u8 unk30[4];
+    float unk34;
+    float unk38;
     float unk3C;
     u8 unk40[0x20];
 };

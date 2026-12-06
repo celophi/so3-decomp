@@ -38,12 +38,6 @@ s32 func_0024CC30(FieldObject153590* object);
  * @brief Perform no work.
  * @param object Receiver or first argument; unused.
  */
-void func_0024C540(void* object);
-
-/**
- * @brief Perform no work.
- * @param object Receiver or first argument; unused.
- */
 void func_0024D000(void* object);
 
 /**
@@ -65,8 +59,13 @@ void func_0024D440(FieldStatus331* object, u8 value);
 class FieldClass153570 : public FieldClass154D20
 {
 public:
-    /** @brief Destroy the object. */
+    /** @brief Set up the embedded single-shape data. */
+    FieldClass153570();
+
     virtual ~FieldClass153570();
+
+    /** @brief Do nothing. */
+    virtual void func_0020BDA0();
 
     /**
      * @brief Copy the source channel.
@@ -92,9 +91,18 @@ public:
     float unk5c;
     u8 unk60[0x20];
     FieldClass1515D0 unk80;
-    u8 unk90[0x34];
+    FieldShapeData30 unk90;
+    u32 unkC0;
     void* unkC4;
-    u8 unkC8[0x78];
+    u8 unkC8;
+    u8 unkC9;
+    u8 unkCA;
+    u8 unkCB;
+    s16 unkCC;
+    s16 unkCE;
+    FieldVec4A unkD0;
+    FieldShapeRecord20 unke0;
+    u8 unk100[0x40];
 };
 
 extern "C" void func_0024C6E0(FieldClass153570* channel);
@@ -103,15 +111,26 @@ extern "C" void func_0024C6E0(FieldClass153570* channel);
 #ifdef __cplusplus
 #include "overlays/1067-00/text_001DD3C0.h"
 
-/** Field context attachment. */
+/**
+ * Field context release queue: one ring of objects to delete and one ring of objects to release, each with 0x80 slots
+ * and a write index that starts one ahead of the read index.
+ */
 class FieldClass153590 : public FieldListObject
 {
 public:
+    /** @brief Start both rings empty. */
     FieldClass153590();
 
+    /** @brief Delete and release everything still queued, then destroy the queue. */
     virtual ~FieldClass153590();
 
-    u8 unk14[0x414];
+    s32 delete_write;
+    s32 delete_read;
+    s32 delete_count;
+    FieldListObject* deletes[0x80];
+    s32 release_write;
+    s32 release_read;
+    void* releases[0x80];
 };
 #endif
 

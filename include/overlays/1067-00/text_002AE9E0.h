@@ -2727,7 +2727,6 @@ public:
 
 #endif
 
-typedef struct FieldByte60AE9E0 FieldByte60AE9E0;
 typedef struct FieldFloat4CAE9E0 FieldFloat4CAE9E0;
 
 
@@ -3034,12 +3033,6 @@ bool field_add_object_slot(FieldObjectSlotOwner* owner, LibListObject* object);
 
 #ifdef __cplusplus
 #endif
-
-/**
- * @brief Store four in the receiver's byte at offset 0x60.
- * @param object Receiver containing the byte.
- */
-void func_002B0A80(FieldByte60AE9E0* object);
 
 /**
  * @brief Copy the receiver's float at offset 0x4C to an output location.

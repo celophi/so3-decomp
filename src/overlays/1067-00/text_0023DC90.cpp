@@ -59,18 +59,6 @@ struct FieldObject24B4C0
     u16 value;
 };
 
-struct FieldObject24A410
-{
-    u8 unk00[0x588];
-    void* owned;
-    u8 state;
-    u8 unk58D[3];
-    u8 flag0 : 1;
-    u8 rest : 7;
-};
-
-extern "C" void func_0023DDD0(FieldObject24A410* object);
-
 struct FieldObject24C300
 {
     u8 unk00[0x590];
@@ -708,7 +696,7 @@ void FieldClass153400::func_0023D3A0(const FieldVec4A* position, const FieldVec4
     }
 }
 
-void FieldClass153400::func_0023D390(u32 arg, const FieldVec4A* vector)
+void FieldClass153400::func_0023D390(const FieldVec4A* position, const FieldVec4A* vector)
 {
     if (!unk4b5_4)
     {
@@ -728,7 +716,7 @@ void FieldClass153400::func_0023D390(u32 arg, const FieldVec4A* vector)
             func_0020F050(g_field_context_ref->context->unk38, strength, 12.0f, 5.0f, 1.5f);
         }
 
-        FieldClass15AC40::func_0023D390(arg, vector);
+        FieldClass15AC40::func_0023D390(position, vector);
     }
 }
 
@@ -738,15 +726,16 @@ void FieldClass153400::func_0024A3C0(float duration, const FieldVec4A& scale, s3
     restart_motion(duration, scale, target);
 }
 
-void func_0024A410(FieldObject24A410* object)
+/** @brief Run the base reset, then clear the motion flag and state and detach the update-list helper. */
+void FieldClass153400::func_00204E40()
 {
-    func_0023DDD0(object);
-    object->flag0 = 0;
-    object->state = 0;
+    FieldClass153330::func_00204E40();
+    unk590_0 = 0;
+    unk58c = 0;
 
-    if (object->owned != 0)
+    if (unk588 != 0)
     {
-        lib_object_detach_owner(object->owned);
+        lib_object_detach_owner(unk588);
     }
 }
 

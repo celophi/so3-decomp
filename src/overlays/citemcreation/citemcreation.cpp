@@ -7042,8 +7042,9 @@ extern "C"
     /**
      * @brief Update the Field list parameters.
      * @param object List parameter receiver.
+     * @return Input result; unused here.
      */
-    void func_002CDFB0(FieldStateCE420* object);
+    u16 func_002CDFB0(FieldStateCE420* object);
 
     /**
      * @brief Update the list display marker.

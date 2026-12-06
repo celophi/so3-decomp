@@ -163,19 +163,6 @@ s32 func_001FD340(void* object);
 s32 func_001FD390(FieldLateFloatArgs* object, u32 count);
 
 /**
- * @brief Return the fixed value four.
- * @param object Receiver of the call.
- * @return Four.
- */
-int func_001FD670(void* object);
-
-/**
- * @brief Perform no action for this receiver.
- * @param object Receiver of the call.
- */
-void func_001FD770(void* object);
-
-/**
  * @brief Run cleanup helpers and invoke the receiver's first virtual method.
  * @param object Receiver to clean up.
  */

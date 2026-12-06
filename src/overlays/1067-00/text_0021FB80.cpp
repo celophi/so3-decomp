@@ -5,10 +5,13 @@
 #include "overlays/1067-00/text_0021FB80.h"
 #include "overlays/1067-00/text_0022DC70.h"
 #include "overlays/1067-00/field_packet.h"
+#include "overlays/1067-00/field_class_152600.h"
 #include "overlays/1067-00/text_0026EE10.h"
 #include "overlays/1067-00/text_00212560.h"
 #include "overlays/lib/clip_region.h"
 #include "overlays/lib/transform.h"
+#include "overlays/lib/scene_objects.h"
+#include "sdk/main/libc_guess_0013A4C0.h"
 
 
 
@@ -29,14 +32,6 @@ struct FieldObject224E50
 {
     u8 unk00[0x14];
     u32 unk14[8];
-};
-
-struct FieldObject29250
-{
-    u8 unk00[0x60];
-    u8 unk60;
-    u8 unk61[0x8F];
-    u8 unkF0;
 };
 
 struct FieldObject22CC0
@@ -133,7 +128,30 @@ void FieldClass152320::update()
     pending = 0;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0021FB80", func_0021FCF0);
+/**
+ * @brief Play the owner's stored motion at the given speed, then copy the motion index to the owner.
+ * @param arg Pointer to the playback speed.
+ */
+void FieldClass152340::func_001DDB30(void* arg)
+{
+    FieldClass152350* actor = owner;
+    FieldClass1502E0* motion = actor->unk3a0;
+
+    if (unk0a != -1)
+    {
+        u16 flags = 4;
+
+        if (unk0c_0)
+        {
+            flags |= 3;
+        }
+
+        float speed = *static_cast<float*>(arg);
+        motion->func_001E8E00((unk08 << 16) | actor->unk3ac, flags, speed, speed, 0.0f, 1.0f, -1.0f);
+    }
+
+    owner->unk6d0 = unk0a;
+}
 
 /**
  * @brief Raise the movement state to 2 (from 0) or 3 once the speed reaches 0.3, unless the actor is held.
@@ -159,7 +177,25 @@ void FieldClass152350::func_00203500(s32* state)
     }
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0021FB80", func_0021FE00);
+/**
+ * @brief Run the base handler, then give both attached models the actor's blend mode and color modulation.
+ * @param arg Argument passed to the base handler.
+ */
+void FieldClass152350::func_00204EC0(void* arg)
+{
+    FieldClass152F00::func_00204EC0(arg);
+
+    LibClass1788B0** models = unk5f0;
+
+    for (s32 i = 0; i < 2; i++)
+    {
+        if (models[i])
+        {
+            models[i]->set_blend_mode(unk88);
+            models[i]->LibColorModel::set_color_modulation(0, reinterpret_cast<const LibVector4*>(&unk50));
+        }
+    }
+}
 
 /**
  * @brief Set the object's unk50 w to one, then run its slot 0x34 handler with no argument.
@@ -192,7 +228,7 @@ void FieldClass152350::func_002042A0(u8 enable)
         func_00220150(unk6d2_7);
     }
 
-    LibTransformOwner** models = unk5f0;
+    LibClass1788B0** models = unk5f0;
 
     for (s32 i = 0; i < 2; i++)
     {
@@ -223,7 +259,19 @@ INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0021FB80", __dt__16Fie
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0021FB80", __dt__16FieldClass155780Fv);
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0021FB80", func_002205E0);
+/**
+ * @brief Test whether the object may act now: the base test passes and the field has a current object.
+ * @return True when it may.
+ */
+bool FieldClass152350::func_00204420()
+{
+    if (!FieldClass152F00::func_00204420())
+    {
+        return false;
+    }
+
+    return g_field_context_ref->context->unk08->current_object ? true : false;
+}
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0021FB80", func_00220630);
 
@@ -255,7 +303,38 @@ void func_002227F0(void* object)
     }
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0021FB80", func_00222840);
+/**
+ * @brief Destroy the actor's two attached models and its owned effect object.
+ * @param object Actor whose models are released.
+ */
+static inline void release_attachments(FieldClass152350* object)
+{
+    for (s32 i = 0; i < 2; i++)
+    {
+        if (object->unk5f0[i])
+        {
+            object->unk5f0[i]->destroy();
+            object->unk5f0[i] = 0;
+        }
+    }
+
+    if (object->unk5f8)
+    {
+        lib_object_detach_owner(object->unk5f8);
+        object->unk5f8->destroy();
+        object->unk5f8 = 0;
+    }
+}
+
+/**
+ * @brief Destroy the actor's two attached models and its owned effect object.
+ * @param object Actor whose models are released.
+ * @param other Unused.
+ */
+extern "C" void func_00222840(FieldClass152350* object, void* other)
+{
+    release_attachments(object);
+}
 
 /**
  * @brief Select the initial state from the current resource's auxiliary file offset.
@@ -315,7 +394,12 @@ FieldClass152350::~FieldClass152350()
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0021FB80", __ct__16FieldClass152350Fv);
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0021FB80", func_00224B90);
+/** @brief Destroy the two attached models and the owned effect object, then run the base handler. */
+void FieldClass152350::func_001DD7B0()
+{
+    release_attachments(this);
+    FieldClass152F00::func_001DD7B0();
+}
 
 s32 func_00224C30(void* object)
 {
@@ -389,13 +473,63 @@ INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0021FB80", func_002252
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0021FB80", func_00225420);
 
+/** Partial receiver of a named operand record. */
+struct FieldObject225790
+{
+    u8 unk00[0x308];
+    void* excluded;
+    u8 unk30c[8];
+    void* resource;
+    char name[0x11];
+    u32 flags;
+    float scale;
+};
+
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0021FB80", func_00225550);
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0021FB80", func_00225610);
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0021FB80", func_00225700);
+/**
+ * @brief Bind an entry handle and copy its name, unless the handle is the one already excluded.
+ * @param object Receiver.
+ * @param handle Entry handle to bind.
+ * @param flags Flags retained with the handle.
+ * @param scale Scalar retained with the handle.
+ * @return One when bound, zero when the handle is excluded.
+ */
+extern "C" s32 func_00225700(void* object, void* handle, u32 flags, float scale)
+{
+    if (static_cast<FieldObject225790*>(object)->excluded == handle)
+    {
+        return 0;
+    }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0021FB80", func_00225790);
+    lib_copy_handle_entry_name(
+        static_cast<const LibEntryManager*>(g_field_context_ref->context->unk08->current_object->unk7c), handle,
+        static_cast<FieldObject225790*>(object)->name);
+    static_cast<FieldObject225790*>(object)->resource = handle;
+    static_cast<FieldObject225790*>(object)->flags = flags;
+    static_cast<FieldObject225790*>(object)->scale = scale;
+    return 1;
+}
+
+extern "C" void* func_00258F30(struct FieldClass153CD0* loader, const char* name);
+
+/**
+ * @brief Copy a 17-byte operand record and select the resident receiver.
+ * @param object Receiver selected by the resident state.
+ * @param source Packed operand record to retain.
+ * @param flags Flags retained with the record.
+ * @return Always one.
+ */
+s32 func_00225790(void* object, const void* source, u32 flags)
+{
+    static_cast<FieldObject225790*>(object)->resource = func_00258F30(
+        reinterpret_cast<FieldClass153CD0*>(g_field_context_ref->context->unk08), static_cast<const char*>(source));
+    memcpy_guess(static_cast<FieldObject225790*>(object)->name, source, 0x11);
+    static_cast<FieldObject225790*>(object)->flags = flags;
+    return 1;
+}
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0021FB80", func_00225800);
 
@@ -422,13 +556,116 @@ extern "C" void func_00226980(void* argument)
     func_0020BC40(argument);
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0021FB80", func_002269A0);
+/** @brief Detach the actor and every actor attached to it, then run the base handler. */
+void FieldClass152430::func_001DD7B0()
+{
+    func_00226CC0(this, 0, 0, 0, false);
+    FieldClass150060* head = (FieldClass150060*)g_field_context_ref->context->unk04;
+    FieldClass150060* current = head;
+
+    while (true)
+    {
+        current = current->unk08;
+
+        if (head == current)
+        {
+            break;
+        }
+
+        FieldClass152430* actor = static_cast<FieldClass152430*>(current);
+
+        if (actor->unk78 & 0x2)
+        {
+
+            if (actor->test_unk148() && this == actor->unk148)
+            {
+                func_00226CC0(actor, 0, 0, 0, false);
+            }
+        }
+    }
+
+    FieldClass150F90::func_001DD7B0();
+}
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0021FB80", func_00226A50);
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0021FB80", func_00226B90);
+extern "C" void func_00226A50(void* object, u32 bits, u8 bucket, s32 index, void* table);
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0021FB80", func_00226C10);
+/**
+ * @brief Forward a flag word to func_00226A50: bit 0 passes bucket zero, otherwise the lowest set bit above bit 0
+ * gives a bucket from 1 to 32.
+ * @param object Receiver.
+ * @param flags Flag word.
+ * @param index Entry index.
+ * @param table Entry table.
+ */
+extern "C" void func_00226B90(void* object, u32 flags, s32 index, void* table)
+{
+    if (flags & 1)
+    {
+        func_00226A50(object, 0, 0, index, table);
+        return;
+    }
+
+    u32 bits = flags >> 1;
+
+    if (bits == 0)
+    {
+        return;
+    }
+
+    u8 bucket;
+
+    for (bucket = 1; bucket <= 32; bucket++)
+    {
+        if (bits & 1)
+        {
+            break;
+        }
+
+        bits >>= 1;
+    }
+
+    func_00226A50(object, flags >> 1, bucket, index, table);
+}
+
+/**
+ * @brief Forward a flag word to func_00226A50 with the actor's entry: bit 0 passes bucket zero, otherwise the lowest
+ * set bit above bit 0 gives a bucket from 1 to 32.
+ * @param flags Flag word.
+ */
+void FieldClass152430::func_00226C10(u32 flags)
+{
+    void* table = unk7c;
+    s32 index = lib_find_entry_index(static_cast<LibEntryManager*>(table), unk80);
+
+    if (flags & 1)
+    {
+        func_00226A50(this, 0, 0, index, table);
+        return;
+    }
+
+    u32 bits = flags >> 1;
+
+    if (bits == 0)
+    {
+        return;
+    }
+
+    u8 bucket;
+
+    for (bucket = 1; bucket <= 32; bucket++)
+    {
+        if (bits & 1)
+        {
+            break;
+        }
+
+        bits >>= 1;
+    }
+
+    func_00226A50(this, flags >> 1, bucket, index, table);
+}
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0021FB80", func_00226CC0);
 
@@ -457,7 +694,29 @@ void func_00227130(void* object)
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0021FB80", func_00227160);
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0021FB80", func_00227280);
+/**
+ * @brief Run the base handler, reattach the actor to its parent and rebuild the saved motion tracks.
+ * @return One on success, zero when the base handler or the reattachment fails.
+ */
+s32 FieldClass152430::func_00205140()
+{
+    if (!FieldClass150F90::func_00205140())
+    {
+        return 0;
+    }
+
+    if (unk148 && !func_00226CC0(this, static_cast<FieldFlaggedListObject*>(unk148), unk150, 1, unk2e2_0))
+    {
+        return 0;
+    }
+
+    if (unk144)
+    {
+        static_cast<FieldClass15B890*>(unk144)->func_002DBC50();
+    }
+
+    return 1;
+}
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0021FB80", func_00204E40__16FieldClass152430Fv);
 
@@ -467,7 +726,40 @@ INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0021FB80", func_002057
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0021FB80", func_002274F0);
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0021FB80", func_00227610);
+/**
+ * @brief Update the actor heading, optionally interpolating it.
+ * @param actor Actor whose orientation to update.
+ * @param heading Heading in radians.
+ * @param duration Interpolation duration; zero updates immediately.
+ */
+void func_00227610(FieldClass151510* actor, float heading, float duration)
+{
+    FieldVec4A direction;
+    FieldVec4A angles;
+    direction.x = -lib_sine(heading);
+    direction.y = 0.0f;
+    direction.z = lib_cosine(heading);
+    angles.x = 0.0f;
+    angles.y = 0.0f;
+    angles.z = 0.0f;
+    angles.w = 1.0f;
+    lib_direction_angles_xz(reinterpret_cast<LibVector4*>(&angles), reinterpret_cast<LibVector4*>(&direction), 0.0f);
+    lib_quaternion_from_euler(reinterpret_cast<FieldVec4B*>(&actor->unk1d0), &angles.x);
+    actor->unk1a0 = direction;
+
+    if (duration == 0.0f)
+    {
+        actor->unk1f0 = 0.0f;
+        actor->unk30 = actor->unk1d0;
+        func_002040E0(actor, 2.0f);
+    }
+    else
+    {
+        actor->unk1e0 = actor->unk30;
+        actor->unk1f0 = duration * actor->unk1f8;
+        actor->unk1f4 = 0.0f;
+    }
+}
 
 void func_002276F0(void* unused0, void* unused1, float* output)
 {
@@ -480,7 +772,45 @@ void func_002276F0(void* unused0, void* unused1, float* output)
     lib_quaternion_from_euler(reinterpret_cast<FieldVec4B*>(output), vector);
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0021FB80", func_00227740);
+/**
+ * @brief Turn the actor to face a direction, optionally interpolating it.
+ * @param actor Actor whose orientation to update.
+ * @param vector Direction to face.
+ * @param duration Interpolation duration; zero updates immediately.
+ */
+void func_00227740(FieldClass151510* actor, const FieldVec4B* vector, float duration)
+{
+    FieldVec4A direction = *reinterpret_cast<const FieldVec4A*>(vector);
+    FieldVec4A angles;
+    direction.w = 1.0f;
+
+    if (actor->test_unk204(0x2) && actor->test_unk204(0x800000))
+    {
+        direction.y = 0.0f;
+    }
+
+    float z_angle = vector->w;
+    angles.x = 0.0f;
+    angles.y = 0.0f;
+    angles.z = 0.0f;
+    angles.w = 1.0f;
+    lib_direction_angles_xz(reinterpret_cast<LibVector4*>(&angles), reinterpret_cast<LibVector4*>(&direction), z_angle);
+    lib_quaternion_from_euler(reinterpret_cast<FieldVec4B*>(&actor->unk1d0), &angles.x);
+    actor->unk1a0 = *reinterpret_cast<const FieldVec4A*>(vector);
+
+    if (duration == 0.0f)
+    {
+        actor->unk1f0 = 0.0f;
+        actor->unk30 = actor->unk1d0;
+        func_002040E0(actor, 2.0f);
+    }
+    else
+    {
+        actor->unk1e0 = actor->unk30;
+        actor->unk1f0 = duration * actor->unk1f8;
+        actor->unk1f4 = 0.0f;
+    }
+}
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0021FB80", func_00227840);
 
@@ -490,11 +820,34 @@ INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0021FB80", func_00227C
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0021FB80", update__16FieldClass152430Fv);
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0021FB80", func_00228DD0);
+/**
+ * @brief Copy the vector at 0x20 to 0x170, set the vectors at 0x180 and 0x190 to (0, 0, 0, 1), clear 0x1F0 and
+ * flag bit 0, then call slot 30.
+ */
+void FieldClass152430::func_00228DD0()
+{
+    unk170 = unk20;
+    unk180 = FieldVec4A(0.0f, 0.0f, 0.0f, 1.0f);
+    unk190 = FieldVec4A(0.0f, 0.0f, 0.0f, 1.0f);
+    unk1f0 = 0.0f;
+    unk204 &= ~1;
+    func_00203A30();
+}
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0021FB80", __dt__16FieldClass152430Fv);
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0021FB80", func_00228F80);
+/** @brief Release the scalar track and record array, then destroy the list. */
+FieldClass15B890::~FieldClass15B890()
+{
+    if (unk90)
+    {
+        unk90->func_001DF230();
+        unk90 = 0;
+    }
+
+    delete[] unk98;
+    unk98 = 0;
+}
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0021FB80", __ct__16FieldClass152430Fv);
 
@@ -502,89 +855,112 @@ FieldClass152E50::~FieldClass152E50()
 {
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0021FB80", func_002291B0);
+INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0021FB80", __dt__16FieldClass1524C0Fv);
 
-s32 func_00229240(void* object)
+/**
+ * @brief Return the list kind the transition is added to.
+ * @return Always 3.
+ */
+s32 FieldClass152600::get_default_list_kind()
 {
     return 3;
 }
 
-void func_00229250(FieldObject29250* object)
+/** @brief Use the transition's own draw bucket. */
+void FieldClass152600::set_default_draw_bucket()
 {
-    object->unk60 = object->unkF0;
+    draw_bucket = draw_bucket_default;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0021FB80", func_00229260);
+INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0021FB80", allocate_packet__16FieldClass1524C0Fv);
 
 
 /**
- * @brief Finish the object's packet.
- * @param object Object to forward.
+ * @brief Finish the transition's packet.
+ * @param arg Unused.
  */
-extern "C" void func_002292F0(void* object)
+void FieldClass1524C0::func_001DDB30(void* arg)
 {
-    lib_finish_packet(static_cast<LibTransformOwner*>(object));
+    lib_finish_packet(this);
 }
 
-void func_00229310(void* object)
+/** @brief Clear the field object's link to this transition. */
+void FieldClass1524C0::unlink()
 {
     FieldContext29310* context = (FieldContext29310*)g_field_context_ref->context;
     FieldOwner29310* owner = context->owner;
 
-    if (object == owner->linked)
+    if (this == owner->linked)
     {
         owner->linked = 0;
     }
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0021FB80", func_00229340);
+INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0021FB80", render__16FieldClass1524C0Fv);
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0021FB80", func_00229440);
+INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0021FB80", build_packet__16FieldClass1524C0FPCvPv);
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0021FB80", func_00229A80);
+INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0021FB80", update__16FieldClass1524C0Fv);
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0021FB80", func_00229E80);
+INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0021FB80", start__16FieldClass1524C0FiiScfffUc);
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0021FB80", func_00229FD0);
+INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0021FB80", reset__16FieldClass1524C0Fv);
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0021FB80", func_0022A080);
+INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0021FB80", __ct__16FieldClass1524C0Fv);
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0021FB80", func_0022A160);
+/** Partial timed object with its elapsed and limit times and its mode bytes. */
+struct FieldTimer2A160
+{
+    u8 unk00[0xA4];
+    float elapsed;
+    float limit;
+    u8 unkAC[0x46];
+    s8 unkF2;
+    s8 mode;
+};
 
 /**
- * @brief Finish the object's packet.
- * @param object Object to forward.
+ * @brief Report whether the timed object is still running: modes 1 and 2 run until their flag is set, others
+ * until the elapsed time reaches the limit.
+ * @param object Timed object.
+ * @return One while running, zero otherwise.
  */
-extern "C" void func_0022A1C0(void* object)
+extern "C" s32 func_0022A160(void* object)
 {
-    lib_finish_packet(static_cast<LibTransformOwner*>(object));
+    FieldTimer2A160* timer = static_cast<FieldTimer2A160*>(object);
+
+    if ((timer->mode == 1 || timer->mode == 2) && timer->unkF2 == 0)
+    {
+        return 1;
+    }
+
+    if (timer->elapsed >= timer->limit)
+    {
+        return 0;
+    }
+
+    return 1;
+}
+
+/**
+ * @brief Finish the transition's packet.
+ * @param arg Unused.
+ */
+void FieldClass152600::func_001DDB30(void* arg)
+{
+    lib_finish_packet(this);
 }
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0021FB80", func_0022A1E0);
 
-struct N50OwnerC4_1067 { u8 pad00[0x64]; u8 active; u8 pad65[0x5F]; ResidentPacket* owner; };
-
-void func_0022A2D0(N50OwnerC4_1067* object)
+/** @brief Mark the transition drawn and submit its packet. */
+void FieldClass152600::render()
 {
-    object->active = 1;
-    void* adjusted = object;
-
-    if (object != 0)
-    {
-        adjusted = (u8*)adjusted + 0x90;
-    }
-
-    resident_packet_submit(object->owner, adjusted);
+    dma_pending = 1;
+    resident_packet_submit(packet, static_cast<FieldClass1DD400*>(this));
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0021FB80", func_0022A310);
-
-/** Partial object holding its slot in the owner's link table. */
-typedef struct FieldObject2AA90
-{
-    u8 unk00[0xF1];
-    u8 index;
-} FieldObject2AA90;
+INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0021FB80", build_packet__16FieldClass152600FPCvPv);
 
 /** Partial owner holding the table of linked objects. */
 typedef struct FieldOwner2AA90
@@ -600,26 +976,23 @@ typedef struct FieldContext2AA90
     FieldOwner2AA90* owner;
 } FieldContext2AA90;
 
-/**
- * @brief Clear the object's slot in the owner's link table when it still holds the object.
- * @param object Linked object.
- */
-extern "C" void func_0022AA90(FieldObject2AA90* object)
+/** @brief Clear this transition's slot in the field object's link table when it still holds the transition. */
+void FieldClass152600::unlink()
 {
     void** links = ((FieldContext2AA90*)g_field_context_ref->context)->owner->linked;
-    void** link = &links[object->index];
+    void** link = &links[index];
 
-    if (object == *link)
+    if (this == *link)
     {
         *link = 0;
     }
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0021FB80", func_0022AAD0);
+INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0021FB80", update__16FieldClass152600Fv);
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0021FB80", func_0022AD90);
+INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0021FB80", start__16FieldClass152600FiiScfffUc);
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0021FB80", func_0022AEF0);
+INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0021FB80", __dt__16FieldClass152600Fv);
 
 FieldClass1525F0::~FieldClass1525F0()
 {
@@ -629,11 +1002,11 @@ FieldClass1525F0::~FieldClass1525F0()
     }
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0021FB80", func_0022B080);
+INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0021FB80", allocate_packet__16FieldClass152600Fv);
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0021FB80", func_0022B110);
+INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0021FB80", reset__16FieldClass152600Fv);
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0021FB80", func_0022B1A0);
+INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0021FB80", __ct__16FieldClass152600Fv);
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0021FB80", __dt__16FieldClass178A90Fv);
 
@@ -659,7 +1032,3 @@ inline void LibImageCapture::set_default_draw_bucket()
 {
     draw_bucket = default_draw_bucket;
 }
-
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0021FB80", func_0022B450);
-
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0021FB80", func_0022B480);

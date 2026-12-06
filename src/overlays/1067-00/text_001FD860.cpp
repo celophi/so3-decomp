@@ -8,6 +8,9 @@
 #include "overlays/1067-00/text_0021FB80.h"
 #include "overlays/1067-00/field_shapes.h"
 #include "main/resident_data.h"
+#include "overlays/1067-00/text_0028E530.h"
+#include "overlays/1067-00/text_002764D0.h"
+#include "overlays/lib/save_data.h"
 #include "overlays/lib/panel.h"
 #include "overlays/lib/quad_widget.h"
 
@@ -46,7 +49,6 @@ typedef unsigned __int128 FieldLocalQword;
 
 extern "C" s32 func_0022A160(void*);
 
-extern "C" void func_00208C30(void*);
 
 extern "C" void func_00209160(void*, void*, u32);
 
@@ -60,7 +62,6 @@ union FieldLocalVector4
     FieldLocalQword packed;
 };
 
-extern "C" void func_00228DD0(FieldTransform*);
 
 extern "C" bool func_00227280(FieldState3BA*);
 
@@ -210,6 +211,28 @@ void FieldClass150B60::update()
     }
 }
 
+/** Display callback at vtable D_150C30, held in the field context's slot 0x5C. */
+class FieldClass150C30 : public FieldClass1DD400
+{
+public:
+    static void* operator new(u32 size);
+
+    FieldClass150C30()
+    {
+        offset = 0;
+    }
+
+    /**
+     * @brief Pass the stored offset and packet word to the field display.
+     * @param arg Unused.
+     */
+    virtual void func_001DDB30(void* arg);
+
+    u32 unk04;
+    u32 offset;
+    u32 packet;
+};
+
 /** Partial FieldClass1507A0 object with vtable D_150BF0 in main data. */
 class FieldClass150BF0 : public FieldClass1507A0
 {
@@ -222,7 +245,35 @@ FieldClass150BF0::~FieldClass150BF0()
 {
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_001FD860", func_001FDBF0);
+/**
+ * @brief Apply and store the script setting for each listed object with type bit 0x40000.
+ * @param cursor Script operands.
+ * @return Always one.
+ */
+extern "C" s32 func_001FDBF0(FieldScriptCursorU32* cursor)
+{
+    FieldClass150060* head = (FieldClass150060*)g_field_context_ref->context->unk04;
+    FieldClass150060* current = head;
+
+    while (true)
+    {
+        current = current->unk08;
+
+        if (head == current)
+        {
+            break;
+        }
+
+        FieldClass150F90* object = static_cast<FieldClass150F90*>(current);
+
+        if (object->unk78 & 0x40000)
+        {
+            object->func_00204370((*cursor->current & 1) != 0, 1);
+        }
+    }
+
+    return 1;
+}
 
 s32 func_001FDC90(FieldScriptCursorU32* object)
 {
@@ -255,9 +306,56 @@ s32 func_001FDD00(FieldScriptCursorU32* object)
     return 1;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_001FD860", func_001FDD30);
+/**
+ * @brief Replace the field context's display callback with one for the next two script words.
+ * @param cursor Script cursor holding the packet word and offset.
+ * @return Always one.
+ */
+extern "C" s32 func_001FDD30(FieldScriptCursorU32* cursor)
+{
+    FieldClass150C30* callback = new FieldClass150C30;
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_001FD860", func_001FDDE0);
+    if (callback == 0)
+    {
+        return 1;
+    }
+
+    u32 packet = *cursor->current++;
+    callback->offset = *cursor->current;
+    callback->packet = packet;
+    ResidentContext* context = g_field_context_ref->context;
+    ::operator delete(context->unk5c);
+    context->unk5c = 0;
+    g_field_context_ref->context->unk5c = callback;
+    return 1;
+}
+
+/**
+ * @brief Open the event-skip window when the player may act and event skipping is enabled.
+ * @param object Script object; its wait time is set.
+ * @return Zero while the player may not act, otherwise one.
+ */
+extern "C" s32 func_001FDDE0(FieldClass1516A0* object)
+{
+    if (!static_cast<FieldClass152350*>(g_field_context_ref->context->unk18)->func_00204420())
+    {
+        object->number = 1.0f;
+        return 0;
+    }
+
+    if (!((LibSystemSettings*)resident_find_entry(resident_get_entry_table(resident_get_system()), 1))->event_skip)
+    {
+        object->unk424 = 0;
+    }
+    else
+    {
+        object->unk5d4 = new (0) FieldClass157160;
+        g_update_list->append_node(object->unk5d4, -1);
+        object->number = 10.0f;
+    }
+
+    return 1;
+}
 
 /**
  * @brief Set the field focus's two positive limits from the next two script floats.
@@ -283,7 +381,23 @@ extern "C" s32 func_001FDEC0(FieldScriptCursorF32* object)
     return 1;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_001FD860", func_001FDF20);
+/**
+ * @brief Start a FieldClass155540 loader and register it for updates once it starts.
+ * @param object Script cursor; its wait time is set.
+ * @return Always one.
+ */
+extern "C" s32 func_001FDF20(FieldScriptCursorU32* object)
+{
+    FieldClass155540* loader = new (0) FieldClass155540;
+
+    if (func_00278760(loader, 0, 0, 0, 50.0f))
+    {
+        g_update_list->append_node(loader, -1);
+    }
+
+    object->unk14 = 1.0f;
+    return 1;
+}
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_001FD860", func_001FE010);
 
@@ -367,7 +481,27 @@ extern "C" void func_001FE7A0(void* object)
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_001FD860", func_001FE7D0);
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_001FD860", func_001FE8B0);
+/**
+ * @brief Start pad vibration from the script operands.
+ * @param cursor Script cursor holding the motor word, the duration and an optional ramp duration.
+ * @param count Argument count; a third argument sets the ramp duration.
+ * @return Always one.
+ */
+extern "C" s32 func_001FE8B0(FieldScriptCursorU32* cursor, u32 count)
+{
+    bool small_motor = *(u8*)cursor->current != 0;
+    u8 large_motor = *cursor->current++ >> 8;
+    float duration = *(s32*)cursor->current++;
+    float ramp = 0.0f;
+
+    if (count > 2)
+    {
+        ramp = *cursor->current;
+    }
+
+    func_0020F110((ResidentContextObject38*)cursor, small_motor, large_motor, duration, ramp);
+    return 1;
+}
 
 s32 func_001FE950(u8* object, s32 has_index)
 {
@@ -393,11 +527,108 @@ s32 func_001FE950(u8* object, s32 has_index)
     return 1;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_001FD860", func_001FE9F0);
+/**
+ * @brief Start a screen transition from the script operands.
+ * @param script Script receiver.
+ * @param count Argument count; a fifth and sixth argument set the last two transition values.
+ * @return Always one.
+ */
+extern "C" s32 func_001FE9F0(FieldClass1516A0* script, u32 count)
+{
+    float y = 0.0f;
+    float z = y;
+    u32 first = *script->current++;
+    u32 second = *script->current++;
+    float x = *script->current++;
+    u32 word = *script->current;
+    s8 mode = word & 0xFF;
+    s32 fifth = (s8)((word >> 8) & 0xFF);
+    u32 kind = (word >> 16) & 0xFF;
+    u32 sixth = (*script->current++ >> 24) & 0xFF;
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_001FD860", func_001FEB50);
+    if (count > 4)
+    {
+        const float* extra = (const float*)script->current;
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_001FD860", func_001FEC10);
+        for (u32 i = 4; i < count; i++)
+        {
+            switch (i)
+            {
+            case 4:
+                y = *extra++;
+                break;
+
+            case 5:
+                z = *extra++;
+                break;
+            }
+        }
+    }
+
+    func_0020F230(script, kind, first, second, mode, fifth, sixth, x, y, z);
+
+    if (mode == 3)
+    {
+        script->number = 8.0f;
+    }
+
+    return 1;
+}
+
+/**
+ * @brief Skip a packet aimed at an object kind-2 lookup can't find, and mark packet mode 3, before passing it on.
+ * @param offset Display offset.
+ * @param packet Packet word: mode in bits 0-7, kind in bits 8-15, object key in bits 16-31.
+ */
+void FieldClass1516A0::func_0021DC60(u32 offset, u32 packet)
+{
+    switch ((packet >> 8) & 0xFF)
+    {
+    case 2:
+        u32 key = (packet >> 16) & 0xFFFF;
+
+        if (func_001DEE30((FieldFlaggedListObject*)g_field_context_ref->context->unk04,
+                          key == 0xFFFF ? (unk420 >> 16) & 0xFFFF : key, 2) == 0)
+        {
+            return;
+        }
+    }
+
+    if ((packet & 0xFF) == 3)
+    {
+        unk5d8 |= 1;
+    }
+
+    FieldClass151D40::func_0021DC60(offset, packet);
+}
+
+/**
+ * @brief Return from a script call; leaving a mode-3 call refreshes the caller's object and the focus.
+ * @param script Script receiver.
+ * @param count Number of command operand words.
+ * @return The base command's result.
+ */
+extern "C" u8 func_001FEC10(FieldClass1516A0* script, u32 count)
+{
+    u32 call = script->unk420;
+    u8 result = func_0021DE70((FieldScriptObject151D40*)script, count);
+
+    if ((call & 0xFF) == 3 && (u8)script->unk420 != 3)
+    {
+        script->unk5d8 &= ~1;
+        FieldClass152430* object = (FieldClass152430*)func_001DEE30(
+            (FieldFlaggedListObject*)g_field_context_ref->context->unk04, (call >> 16) & 0xFFFF, 2);
+
+        if (object != 0)
+        {
+            object->func_001FED00();
+        }
+
+        static_cast<FieldClass152430*>(g_field_context_ref->context->unk18)->func_001FED00();
+    }
+
+    return result;
+}
 
 void func_001FECE0(u8* object)
 {
@@ -409,21 +640,13 @@ void func_001FED00(u8* object)
     *(u32*)(object + 0x204) &= ~0x40u;
 }
 
-/** Partial update callback holding a display offset and packet word. */
-struct FieldDisplayCallback150C10
-{
-    u8 unk00[8];
-    u32 offset;
-    u32 packet;
-};
-
 /**
  * @brief Pass the callback's offset and packet word to the field display.
- * @param callback Update callback.
+ * @param arg Unused.
  */
-extern "C" void func_001FED20(FieldDisplayCallback150C10* callback)
+void FieldClass150C30::func_001DDB30(void* arg)
 {
-    reinterpret_cast<FieldClass151D40*>(g_field_context_ref->context->unk38)->func_0021DC60(callback->offset, callback->packet);
+    reinterpret_cast<FieldClass151D40*>(g_field_context_ref->context->unk38)->func_0021DC60(offset, packet);
 }
 
 /**

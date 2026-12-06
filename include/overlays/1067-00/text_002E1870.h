@@ -184,7 +184,15 @@ u8 func_002ECF80(FieldObject15B9A0* object);
  * @param index Element index; no bounds check is performed.
  * @return Selected signed halfword.
  */
-s16 func_002ECF90(FieldObject15B9A0* object, s32 index);
+s32 func_002ECF90(FieldObject15B9A0* object, s32 index);
+
+/**
+ * @brief Create the memory card object and the save data object, and set the directory name.
+ * @param object Card access object.
+ * @param mode 1 to also allocate the second data buffer.
+ * @return 1 once set up, 0 when an allocation failed.
+ */
+u8 func_002EDB20(FieldObject15B9A0* object, u8 mode);
 
 /**
  * @brief Read the receiver's byte at offset 0x121E.

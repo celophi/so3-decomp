@@ -438,8 +438,6 @@ s32 FieldClass153E30::func_00264080()
     return 1;
 }
 
-extern "C" FieldClass153270* func_0023C4F0(FieldClass153270* object);
-
 /**
  * @brief Create the shared cursor grid and the cursor parker, and queue the parker for updates.
  * @return One on success, or zero when an allocation or the parker's cursor fails.
@@ -457,14 +455,7 @@ u8 FieldClass153E30::func_00264110()
     FieldObject23CEA0* grid = static_cast<FieldObject23CEA0*>(unk2c);
     grid->alpha = 64.0f;
     grid->geometry_dirty = 1;
-    FieldClass153270* created = static_cast<FieldClass153270*>(operator new(0x1C, 0));
-
-    if (created)
-    {
-        created = func_0023C4F0(created);
-    }
-
-    unk30 = created;
+    unk30 = new (0) FieldClass153270;
 
     if (unk30 == 0)
     {
@@ -1814,14 +1805,7 @@ s32 FieldClass1543D0::func_slotf4(u32 slot)
     LibTextWidget* third = new (0) LibTextWidget;
     grid = new (0) FieldObject23CEA0;
     cursor = new (0) FieldObject23CEA0;
-    FieldObject23BE00* created = static_cast<FieldObject23BE00*>(operator new(0x6C, 0));
-
-    if (created)
-    {
-        created = func_0023BE00(created);
-    }
-
-    marker = created;
+    marker = new (0) FieldObject23BE00;
 
     if (!panel || !grid || !first || !second || !third || !cursor)
     {
@@ -2137,14 +2121,7 @@ s32 FieldClass1544D0::func_slotf4(u32 slot)
     lib_container_attach_widget(FieldClass15AE70::unk10, second);
     func_0026EB60(&unk2c, first);
     func_0026EB60(&unk2c, second);
-    FieldObject23BE00* created = static_cast<FieldObject23BE00*>(operator new(0x6C, 0));
-
-    if (created)
-    {
-        created = func_0023BE00(created);
-    }
-
-    marker = created;
+    marker = new (0) FieldObject23BE00;
     selected_width = 43.2f;
     func_0023BB20(marker, reinterpret_cast<FieldObject23CEB0*>(grid), 0x288080, 58.0f, 16.0f, selected_width, 1.0f);
     lib_container_attach_widget(FieldClass15AE70::unk10, marker);

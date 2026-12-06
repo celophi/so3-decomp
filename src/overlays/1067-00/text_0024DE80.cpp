@@ -10,6 +10,8 @@
 #include "overlays/1067-00/field_packet.h"
 #include "overlays/lib/model_base.h"
 #include "overlays/lib/transitions.h"
+#include "overlays/lib/label_widgets.h"
+#include "overlays/lib/message_window.h"
 
 /** Completion receiver with vtable D_153720 in main data and a request flag. */
 class FieldClass153720 : public FieldClass1DD400
@@ -28,6 +30,34 @@ public:
     u8 unk04_1 : 7;
 };
 
+/** Message window that sets the loader's batch state when it closes, with vtables D_153640, D_15365C and D_1536D0 in main data. */
+class FieldClass153640 : public LibMessageWindow
+{
+public:
+    /** @brief Destroy the window. */
+    virtual ~FieldClass153640();
+
+    /**
+     * @brief Build the transform's packet.
+     * @param matrix Packet matrix.
+     * @param context Packet context.
+     */
+    virtual void build_packet(const void* matrix, void* context);
+
+    /** @brief Cut the text short the first time the field or the window asks for it, then run the window's states. */
+    virtual void func_00412C40();
+
+    /** @brief Destroy the window, clear the context flag when asked to and set the loader's batch state to 3. */
+    virtual void func_004619B0();
+
+    u8 unk1070[4];
+    u8 cut_requested : 1;
+    u8 unk1074_1 : 7;
+    u8 unk1075[7];
+    u8 cut : 1;
+    u8 clear_context_flag : 1;
+};
+
 
 
 
@@ -39,42 +69,113 @@ INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0024DE80", func_0024E2
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0024DE80", func_0024E310);
 
+/** @brief Destroy the object. */
 FieldClass1535B0::~FieldClass1535B0()
 {
 }
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0024DE80", __ct__16FieldClass1535B0Fv);
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0024DE80", func_0024E530);
-
-void func_0024E610(void* object)
+/** @brief Destroy the window base; its members are destroyed by out-of-line calls. */
+inline LibMessageWindow::~LibMessageWindow()
 {
 }
 
-void func_0024E620(void* object)
+/** @brief Destroy the list item. */
+inline ItemCreationClass1746A0::~ItemCreationClass1746A0()
 {
 }
 
-void func_0024E630(void* object)
+// TODO: The game calls the member destructors here instead of inlining them, which only an inline depth of one
+// reproduces; I don't know what the original did here.
+#pragma push
+#pragma inline_depth(1)
+/** @brief Destroy the window. */
+FieldClass153640::~FieldClass153640()
+{
+}
+#pragma pop
+
+/**
+ * @brief Hook for a text control code with three values; the base window does nothing.
+ * @param first First value.
+ * @param second Second value.
+ * @param third Third value.
+ */
+inline void LibMessageWindow::func_00461980(s16 first, s16 second, u32 third)
 {
 }
 
-void func_0024E640(void* object)
+/** @brief Hook for the event flagged at 0x105F; the base window does nothing. */
+inline void LibMessageWindow::func_00461990()
 {
 }
 
-void func_0024E650(void* object)
+/**
+ * @brief Hook for a text control code with one value; the base window does nothing.
+ * @param value Control value.
+ */
+inline void LibMessageWindow::func_004619C0(u32 value)
 {
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0024DE80", func_0024E660);
-
-extern "C" void func_0024E720(void* object, const void* matrix, void* context)
+/**
+ * @brief Hook for a second text control code with one value; the base window does nothing.
+ * @param value Control value.
+ */
+inline void LibMessageWindow::func_004619D0(u32 value)
 {
-    ((LibCallbackTransform*)((u8*)object + 0x20))->LibCallbackTransform::build_packet(matrix, context);
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0024DE80", func_0024E740);
+/** @brief Hook for a text control code; the base window does nothing. */
+inline void LibMessageWindow::func_004619E0()
+{
+}
+
+/** @brief Cut the text short the first time the field or the window asks for it, then run the window's states. */
+void FieldClass153640::func_00412C40()
+{
+    if (g_field_context_ref->context->unkde_2 || cut_requested)
+    {
+        if (!cut)
+        {
+            cut = true;
+
+            if (unkab && state >= 3)
+            {
+                text.unk3d = 0;
+                state = 7;
+                mode &= ~0x80000;
+                mode |= 0x80000000;
+            }
+        }
+    }
+
+    LibMessageWindow::func_00412C40();
+}
+
+/**
+ * @brief Build the transform's packet.
+ * @param matrix Packet matrix.
+ * @param context Packet context.
+ */
+void FieldClass153640::build_packet(const void* matrix, void* context)
+{
+    LibCallbackTransform::build_packet(matrix, context);
+}
+
+/** @brief Destroy the window, clear the context flag when asked to and set the loader's batch state to 3. */
+void FieldClass153640::func_004619B0()
+{
+    destroy();
+
+    if (clear_context_flag)
+    {
+        g_field_context_ref->context->unk38->unk4c8_0 = 0;
+    }
+
+    g_field_context_ref->context->unk08->unke0->unk13c4 = 3;
+}
 
 /** Partial state object with a flag halfword. */
 struct FieldFlags24E830
@@ -145,6 +246,11 @@ extern "C" s32 func_0024E830(FieldOwner24E860* owner)
     return 0;
 }
 
+/**
+ * @brief Release the owner's child, then store a value.
+ * @param owner Owner to update.
+ * @param value Value to store at offset 0x1210.
+ */
 void func_0024E860(FieldOwner24E860* owner, u32 value)
 {
     if (owner->child != 0)
@@ -247,6 +353,3 @@ void FieldClass153730::set_default_draw_bucket()
     draw_bucket = 9;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0024DE80", func_002541D0);
-
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0024DE80", func_002541E0);

@@ -708,7 +708,7 @@ u8 func_002ECF80(FieldObject15B9A0* object)
  * @param index Element index; no bounds check is performed.
  * @return Selected signed halfword.
  */
-s16 func_002ECF90(FieldObject15B9A0* object, s32 index)
+s32 func_002ECF90(FieldObject15B9A0* object, s32 index)
 {
     return object->unk5E[index];
 }

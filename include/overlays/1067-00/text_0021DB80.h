@@ -21,6 +21,8 @@
 #include "overlays/lib/save_data.h"
 #include "overlays/lib/tracks.h"
 
+class FieldClass152270;
+
 /** 0x94-byte field list with its secondary list base at offset 0x14. */
 class FieldClass1522C0 : public FieldListObject, public FieldClass1502A0
 {
@@ -58,11 +60,18 @@ public:
     /** @brief Detach this node and queue it for release. */
     virtual void func_001DD7B0();
 
-    /** @brief Advance the list's objects when their update conditions hold. */
+    /** @brief Update the loaders, then run and drop the completion callback once every loader has finished. */
     virtual void update();
 
+    /**
+     * @brief Find the loader registered for a key.
+     * @param key Loader key.
+     * @return The loader, or null when none has the key.
+     */
+    FieldClass152270* find_loader(u32 key);
+
     u8 unk8c[4];
-    void* unk90;
+    FieldClass1DD400* unk90;
 };
 
 /** Scene-loader record whose native array stride is 32 bytes. */
@@ -110,6 +119,33 @@ public:
     void* unk3c;
 };
 
+/**
+ * @brief Find the loader registered for a key.
+ * @param key Loader key.
+ * @return The loader, or null when none has the key.
+ */
+inline FieldClass152270* FieldClass1522C0::find_loader(u32 key)
+{
+    FieldClass150060* node = reinterpret_cast<FieldClass150060*>(&sentinel);
+
+    for (;;)
+    {
+        node = node->unk08;
+
+        if (reinterpret_cast<FieldClass150060*>(&sentinel) == node)
+        {
+            break;
+        }
+
+        if (key == static_cast<FieldClass152270*>(node)->unk38)
+        {
+            return static_cast<FieldClass152270*>(node);
+        }
+    }
+
+    return 0;
+}
+
 /** Decoder state initialized by resident 0x105770 and consumed by 0x105680. */
 struct ResidentDecodeState1C
 {
@@ -147,11 +183,38 @@ public:
     ResidentDecodeState1C unk48;
 };
 
+/** Scene-resource loader with vtable D_1521C0 in main data, created in text_0027E520. */
+class FieldClass1521C0 : public FieldClass152270
+{
+public:
+    /** @brief Release the loader. */
+    virtual ~FieldClass1521C0();
+
+    /**
+     * @brief Advance the loader or handle a cancellation request.
+     * @param cancel_request One requests cancellation; zero advances loading.
+     */
+    virtual void update_requests(s32 cancel_request);
+};
+
 
 extern "C" {
 #else
 typedef struct FieldClass152270 FieldClass152270;
+typedef struct FieldClass1522C0 FieldClass1522C0;
 #endif
+
+/**
+ * @brief Release the requests of every loader in the manager's list.
+ * @param manager Loader manager.
+ */
+void func_0021F760(FieldClass1522C0* manager);
+
+/**
+ * @brief Release every loader's requests and move the loaders to the field's loader list.
+ * @param manager Loader manager.
+ */
+void func_0021F860(FieldClass1522C0* manager);
 
 
 /**

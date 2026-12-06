@@ -110,14 +110,6 @@ typedef struct FieldCbLink { u8 pad[8]; struct FieldCbLink* next; } FieldCbLink;
 typedef struct FieldCbEntry { FieldCbLink link; u8 padC[0x62]; u16 kind; } FieldCbEntry;
 typedef struct FieldCbOwner { u8 pad[0x10]; FieldCbLink sentinel; } FieldCbOwner;
 
-/** Partial receiver with a bit at offset 0x81. */
-typedef struct FieldState81
-{
-    u8 pad[0x81];
-    u8 bit0 : 1;
-    u8 other : 7;
-} FieldState81;
-
 /** Partial fourteen-byte field assignment target. */
 typedef struct FieldAssign14
 {

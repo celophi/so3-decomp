@@ -12,6 +12,11 @@
 #include "main/system.h"
 #include "overlays/lib/renderer.h"
 #include "ee.h"
+#include "sdk/main/libc_guess_0013A4C0.h"
+
+extern "C" s32 func_0025A070(FieldClass153CD0* loader, FieldSceneResourceRequest* record, bool first);
+extern "C" s32 func_0025B9C0(FieldClass153CD0* loader, FieldSceneResourceRequest* record, s8 mode, s32 sync);
+extern "C" void* func_00433BE0(u32 alignment, u32 size);
 
 /** Partial holder of a field target. */
 struct FieldTargetHolderE0
@@ -148,7 +153,17 @@ FieldClass153CB0::~FieldClass153CB0()
 {
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00257750", func_00258080);
+/** @brief Start the countdown and save then set the context's hold flag. */
+FieldClass153CB0::FieldClass153CB0()
+{
+    unk14 = 2.0f;
+    unk18 = 0;
+    unk1c_0 = g_field_context_ref->context->unk38->unk4c8_0 != 0;
+    g_field_context_ref->context->unk38->unk4c8_0 = 1;
+    g_field_context_ref->context->unk38->unk14 = 1.0f;
+    unk1c_2 = 0;
+    unk1c_1 = 0;
+}
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00257750", func_00258170);
 
@@ -221,7 +236,24 @@ extern "C" void func_002585C0(FieldClass153CD0* loader, void* buffer)
     static_cast<LibRenderer*>(g_renderer)->insert_node_after(g_renderer, loader->unke0, -1);
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00257750", func_00258680);
+/**
+ * @brief Set the target position, or start moving towards it over a duration.
+ * @param loader Loader holding the position.
+ * @param duration Time to reach the target; zero jumps there.
+ * @param target Target position.
+ */
+extern "C" void func_00258680(FieldClass153CD0* loader, float duration, const FieldVec4B* target)
+{
+    if (duration == 0.0f)
+    {
+        loader->unk70.set(*target);
+        return;
+    }
+
+    loader->unkbc = duration;
+    loader->unk90 = (*target - loader->unk70) * (1.0f / duration);
+    loader->unka0.set(*target);
+}
 
 /** Partial scene entry metadata: the entry kind. */
 struct LibEntryMetadata
@@ -536,11 +568,106 @@ INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00257750", func_002597
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00257750", func_0025A070);
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00257750", func_0025B800);
+/**
+ * @brief Read the loader's buffers through its record handler, then free the buffer table.
+ * @param loader Loader to update.
+ * @param record Request whose buffer is read.
+ * @param unused Second argument for func_00259700.
+ * @param flag Flag argument for func_00259700.
+ */
+extern "C" void func_0025B800(FieldClass153CD0* loader, FieldSceneResourceRequest* record, u32 unused, u8 flag)
+{
+    func_0025B9C0(loader, record, 0, 1);
+    loader->func_00259700((void*)record->buffer_address(), unused, flag, 0);
+    delete[] loader->unk4c;
+    loader->unk4c = 0;
+}
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00257750", func_0025B8C0);
+// TODO: func_0025B9C0 inlines this yet it keeps its out-of-line copy; a scoped auto_inline is the only way I've
+// found to get both.
+#pragma push
+#pragma auto_inline on
+/**
+ * @brief Replace the loader's worker thread with a new one for a load mode and start it.
+ * @param loader Loader that owns the thread.
+ * @param mode Load mode for the thread.
+ */
+extern "C" void func_0025B8C0(FieldClass153CD0* loader, s8 mode)
+{
+    loader->unk60_3 = true;
+    loader->unkf2 = 0xFF - mode;
+    delete loader->unk58;
+    loader->unk58 = 0;
+    FlushCache(0);
+    loader->unk58 = new (0) FieldClass153A80;
+    loader->unk58->mode = mode;
+    resident_sliced_thread_create(loader->unk58, 300, 0x4000);
+    loader->unk58->start_sliced();
+    loader->unk5c = 0;
+}
+#pragma pop
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00257750", func_0025B9C0);
+/**
+ * @brief Allocate the loader's buffer table and read a record's buffers into it.
+ * @param loader Loader to update.
+ * @param record Request to read, or null.
+ * @param mode Load mode; zero selects the first read form.
+ * @param sync Nonzero to return without starting the worker thread.
+ * @return One when the record was read, otherwise zero.
+ */
+extern "C" s32 func_0025B9C0(FieldClass153CD0* loader, FieldSceneResourceRequest* record, s8 mode, s32 sync)
+{
+    if (!record)
+    {
+        return 0;
+    }
+
+    if (!loader->unk4c)
+    {
+        loader->unk4c = (u8**)resident_heap_allocate(g_field_context_ref->context->unk6c, 0x800);
+    }
+
+    if (!loader->unk4c)
+    {
+        loader->unk4c = (u8**)resident_heap_allocate(g_field_context_ref->context->unk70, 0x800);
+    }
+
+    if (!loader->unk4c)
+    {
+        loader->unk4c = (u8**)func_00433BE0(0x80, 0x800);
+    }
+
+    if (!loader->unk4c)
+    {
+        return 0;
+    }
+
+    memset_guess(loader->unk4c, 0, 0x800);
+    loader->unkc8 = 0;
+
+    if (!func_0025A070(loader, record, mode == 0))
+    {
+        for (s32 i = 0; i < 0x200; i++)
+        {
+            if (loader->unk4c[i])
+            {
+                delete loader->unk4c[i];
+            }
+        }
+
+        delete loader->unk4c;
+        loader->unk4c = 0;
+        return 0;
+    }
+
+    if (sync)
+    {
+        return 1;
+    }
+
+    func_0025B8C0(loader, mode);
+    return 1;
+}
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00257750", func_0025BC00);
 

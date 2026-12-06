@@ -3,6 +3,15 @@
 
 #include "types.h"
 
+/** Resident save section holding the recent script keys and the fixed-width character names. */
+typedef struct FieldNameSection
+{
+    u8 unk00[0xC588];
+    u8 event_flags[0x100];
+    s16 recent_keys[20];
+    char names[10][24];
+} FieldNameSection;
+
 #ifdef __cplusplus
 extern "C" {
 #endif
@@ -95,6 +104,8 @@ struct FieldDisplayEffects
 
 class LibContainer;
 
+class FieldClass157160;
+
 /** Partial field script object exposing context callbacks and character-name lookup. */
 class FieldClass1516A0 : public FieldClass151D40, public FieldCharacterNames
 {
@@ -137,12 +148,19 @@ public:
     /** @brief Release the display effects and attachments, then queue the object for release. */
     virtual void func_001DD7B0();
 
+    /**
+     * @brief Skip a packet aimed at an object kind-2 lookup can't find, and mark packet mode 3, before passing it on.
+     * @param offset Display offset.
+     * @param packet Packet word: mode in bits 0-7, kind in bits 8-15, object key in bits 16-31.
+     */
+    virtual void func_0021DC60(u32 offset, u32 packet);
+
     FieldDisplayEffects effects;
     FieldListObject* unk5c4;
     LibContainer* unk5c8;
     LibListObject* unk5cc;
     u32 unk5d0;
-    u32 unk5d4;
+    FieldClass157160* unk5d4;
     s32 unk5d8;
     u8 unk5dc[0x28];
     u8 unk604_0 : 1;

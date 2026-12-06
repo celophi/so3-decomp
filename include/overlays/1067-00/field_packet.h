@@ -28,7 +28,21 @@ public:
 /** Partial 0x28-byte screen text printer (vtable D_153C50) whose packet precedes its native virtual pointer. */
 typedef struct FieldPacketDrawer
 {
-    u8 unk00[0x19];
+#ifdef __cplusplus
+    /** @brief Start without a font, with a 0x2000-quadword text packet. */
+    FieldPacketDrawer();
+
+    /**
+     * @brief Load and decode the font unless one is attached, upload it to its VRAM slot and restart the text at
+     *        the top-left corner.
+     */
+    void load_font();
+#endif
+
+    u8 unk00[0xC];
+    u32 depth;
+    u8 unk10[8];
+    u8 unk18;
     u8 shared_font;
     u8 unk1a[2];
     u8* font_image;

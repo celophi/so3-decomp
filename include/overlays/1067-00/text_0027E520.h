@@ -4,14 +4,16 @@
 #include "types.h"
 #ifdef __cplusplus
 #include "overlays/1067-00/field_class_154D40.h"
+#include "main/object_list.h"
 #endif
 
-/** Partial holder of an attached object at offset 0x20, reached through D_001B645C. */
+/** Partial holder of a shared image object and the hit box it lends it, reached through D_001B645C. */
 typedef struct FieldHeldObject20
 {
     u8 unk00[0x20];
-    struct FieldListObject* unk20;
-    u8 unk24[0x22C];
+    ResidentImageObject* unk20;
+    u8 unk24[0xC];
+    ResidentHitBox unk30;
     s32 unk250;
 } FieldHeldObject20;
 
@@ -501,6 +503,12 @@ void func_0027E7D0(FieldHeldObject20* object);
  * @param object Holder of the attached object and its reference count.
  */
 void func_0027E520(FieldHeldObject20* object);
+
+/**
+ * @brief Take a reference on the shared image object, creating and registering it on the first one.
+ * @param object Holder of the image object and its reference count.
+ */
+void func_0027E580(FieldHeldObject20* object);
 
 /**
  * @brief Release the attached object and clear the reference count.
@@ -1670,12 +1678,6 @@ s32 func_00280AE0(void* object);
  * @return Always 1.
  */
 s32 func_00280C00(void* object);
-
-/**
- * @brief Perform no work.
- * @param object Receiver or first argument; unused.
- */
-void func_00280EE0(void* object);
 
 /**
  * @brief Return the fixed value 1.
@@ -2869,6 +2871,14 @@ public:
     u8 unk30_7 : 1;
 };
 
+/**
+ * @brief Set the object's key pair, unless the first key is already set, and mark it changed.
+ * @param object Object to update.
+ * @param first New first key.
+ * @param second New second key.
+ */
+extern "C" void func_0028DF10(FieldClass157040* object, s32 first, u32 second);
+
 /** Partial Field object with vtable D_156E60 in main data and an owned child at offset 0x40. */
 class FieldClass156E60 : public FieldListObject
 {
@@ -2894,7 +2904,23 @@ public:
 
     virtual ~FieldClass156B50();
 
-    u8 unk14[0x24];
+    u8 unk14[0x20];
+    u8 unk34_0_3 : 4;
+    u8 unk34_4 : 1;
+    u8 unk34_5 : 1;
+    u8 unk34_6_7 : 2;
+    u8 unk35[3];
+};
+#endif
+
+#ifdef __cplusplus
+#include "overlays/lib/movie_player.h"
+
+/** Field movie player with vtable D_156F90. */
+class FieldClass156F90 : public LibMoviePlayer
+{
+public:
+    virtual ~FieldClass156F90();
 };
 #endif
 

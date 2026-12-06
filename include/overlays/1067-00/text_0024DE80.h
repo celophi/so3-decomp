@@ -34,34 +34,10 @@ s32 func_0024E830(FieldOwner24E860* owner);
 void func_0024E860(FieldOwner24E860* owner, u32 value);
 
 /**
- * @brief Perform no work.
- * @param object Receiver or first argument; unused.
+ * @brief Release the target's container and effect handle and set its state to five.
+ * @param owner Target receiver.
  */
-void func_0024E610(void* object);
-
-/**
- * @brief Perform no work.
- * @param object Receiver or first argument; unused.
- */
-void func_0024E620(void* object);
-
-/**
- * @brief Perform no work.
- * @param object Receiver or first argument; unused.
- */
-void func_0024E630(void* object);
-
-/**
- * @brief Perform no work.
- * @param object Receiver or first argument; unused.
- */
-void func_0024E640(void* object);
-
-/**
- * @brief Perform no work.
- * @param object Receiver or first argument; unused.
- */
-void func_0024E650(void* object);
+void func_0024E7C0(FieldOwner24E860* owner);
 
 #ifdef __cplusplus
 }
@@ -126,7 +102,9 @@ public:
     FieldClass1525F0* packet;
     u8 unk124[0x14];
     s32 unk138;
-    u8 unk13c[0x12A4];
+    u8 unk13c[0x1288];
+    u8 unk13c4;
+    u8 unk13c5[0x1B];
 };
 #endif
 

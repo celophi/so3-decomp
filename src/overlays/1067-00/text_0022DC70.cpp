@@ -11,6 +11,8 @@
 #include "overlays/1067-00/text_002AE9E0.h"
 #include "overlays/1067-00/text_0022B490.h"
 #include "overlays/1067-00/text_001ED7E0.h"
+#include "overlays/1067-00/field_class_152E90.h"
+#include "overlays/1067-00/field_class_1530A0.h"
 
 #include "overlays/1067-00/text_002764D0.h"
 #include "overlays/1067-00/text_002607B0.h"
@@ -736,27 +738,65 @@ FieldClass152E30::~FieldClass152E30()
 {
 }
 
+extern "C" void func_002307D0(FieldClass152E90* object);
+
+/**
+ * @brief Report whether a list traversal has reached a null link.
+ * @param node Traversal link to inspect.
+ * @return True when the link is null.
+ */
+static inline bool null_node(const FieldClass150060* node)
+{
+    if (node)
+    {
+        return false;
+    }
+
+    return true;
+}
+
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0022DC70", func_002307D0);
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0022DC70", func_00230AE0);
+INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0022DC70", update__16FieldClass152E90Fv);
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0022DC70", func_00230E60);
-
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0022DC70", func_00230EB0);
-
-/** Partial FieldClass1507A0 object with vtable D_152E90 in main data. */
-class FieldClass152E90 : public FieldClass1507A0
+/** @brief Clear the second vector, run one last step, then add this object to the resident queue. */
+void FieldClass152E90::func_001DD7B0()
 {
-public:
-    /** @brief Destroy the object. */
-    virtual ~FieldClass152E90();
-};
+    unk30 = FieldVec4A(0.0f, 0.0f, 0.0f, 0.0f);
+    func_002307D0(this);
+    lib_object_detach_owner(this);
+    resident_enqueue_object(g_resident_release_queues, this);
+}
 
+/**
+ * @brief Keep the first value as the previous one, clear the object's state, then set four new values.
+ * @param object Object to update.
+ * @param first First value.
+ * @param second Second value.
+ * @param third Third value.
+ * @param fourth Fourth value.
+ */
+extern "C" void func_00230EB0(FieldClass152E90* object, float first, float second, float third, float fourth)
+{
+    object->unk48 = object->unk44;
+    object->reset();
+    object->unk44 = first;
+    object->unk4c = second;
+    object->unk54 = third;
+    object->unk5c = fourth;
+}
+
+/** @brief Destroy the object. */
 FieldClass152E90::~FieldClass152E90()
 {
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0022DC70", func_00230FC0);
+/** @brief Clear the queued object's state. */
+FieldClass152E90::FieldClass152E90()
+{
+    unk18 = 5;
+    reset();
+}
 
 /** Partial FieldListObject subclass with vtable D_152EB0 in main data. */
 class FieldClass152EB0 : public FieldListObject
@@ -787,11 +827,25 @@ INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0022DC70", func_002316
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0022DC70", func_002318C0);
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0022DC70", func_00231B30);
+/**
+ * @brief Run the base handler, then copy the position to the attached object and pass the argument on to it.
+ * @param arg Argument passed through.
+ */
+void FieldClass152F00::func_00204EC0(void* arg)
+{
+    FieldClass150EB0::func_00204EC0(arg);
+
+    if (unk548)
+    {
+        FieldClass150F90* attached = static_cast<FieldClass150F90*>(unk548);
+        reinterpret_cast<FieldVec4B&>(attached->unk50) = reinterpret_cast<const FieldVec4B&>(unk50);
+        static_cast<FieldClass150F90*>(unk548)->func_00204EC0(arg);
+    }
+}
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0022DC70", func_00231B90);
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0022DC70", func_00231D50);
+INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0022DC70", func_001DE3B0__16FieldClass152F00Fv);
 
 void func_00231E30(FieldObject31E30* object, float value)
 {
@@ -993,11 +1047,61 @@ INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0022DC70", func_002374
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0022DC70", func_002374D0);
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0022DC70", func_00237710);
+/**
+ * @brief Test whether the object may act now.
+ * @return True when the base allows it, the context and the object are not held, and the active bits allow it.
+ */
+bool FieldClass152F00::func_00204420()
+{
+    if (!FieldClass150F90::func_00204420())
+    {
+        return false;
+    }
+
+    if (g_field_context_ref->context->unkde_1)
+    {
+        return false;
+    }
+
+    if (unk3bb_0)
+    {
+        return false;
+    }
+
+    if (unk5cd_2 && (!unk5cd_3 || !unk5cd_4))
+    {
+        return false;
+    }
+
+    return true;
+}
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0022DC70", func_002377D0);
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0022DC70", func_002378E0);
+/**
+ * @brief Reload the actor's resource, then reset its state flags.
+ * @return Zero when the resource could not be loaded, otherwise one.
+ */
+s32 FieldClass152F00::func_002378E0()
+{
+    if (!func_00204A10(unk74))
+    {
+        return 0;
+    }
+
+    u8 flag = unk8c_6;
+
+    if (flag)
+    {
+        func_002042A0(!flag);
+    }
+
+    func_00202580();
+    unk3bb_0 = 1;
+    unk3bb_1 = 0;
+    unk3ba = 0;
+    return 1;
+}
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0022DC70", func_002379A0);
 
@@ -1015,7 +1119,7 @@ INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0022DC70", func_002385
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0022DC70", func_00238700);
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0022DC70", func_002387D0);
+INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0022DC70", func_001DD7B0__16FieldClass152F00Fv);
 
 FieldClass152F00::~FieldClass152F00()
 {
@@ -1348,7 +1452,34 @@ u8 FieldClass1595D0::func_002395B0(float key, s32* lower, s32* upper)
     return 0;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0022DC70", func_00239720);
+/**
+ * @brief Remove every command with a code from a command list and release it.
+ * @param sentinel Command list sentinel.
+ * @param code Command code to remove.
+ */
+extern "C" void func_00239720(FieldClass150060* sentinel, u32 code)
+{
+    FieldClass150060* current;
+    FieldClass150060* node = sentinel->unk08;
+
+    for (;;)
+    {
+        current = node;
+
+        if (null_node(node) || sentinel == node)
+        {
+            break;
+        }
+
+        node = node->unk08;
+
+        if (code == static_cast<FieldClass150440*>(current)->unk18)
+        {
+            lib_object_detach_owner(current);
+            static_cast<FieldClass150440*>(current)->func_001DD7B0();
+        }
+    }
+}
 
 void FieldClass152FA0::update_nodes()
 {
@@ -1498,20 +1629,7 @@ FieldClass153080::~FieldClass153080()
 {
 }
 
-/** Partial FieldListObject subclass with vtable D_1530A0 in main data. */
-class FieldClass1530A0 : public FieldListObject
-{
-public:
-    /** @brief Destroy the object. */
-    virtual ~FieldClass1530A0();
-
-    /**
-     * @brief Release the object's storage through the Lib heap.
-     * @param object Storage to release.
-     */
-    static void operator delete(void* object);
-};
-
+/** @brief Destroy the object. */
 FieldClass1530A0::~FieldClass1530A0()
 {
 }
@@ -1526,9 +1644,46 @@ INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0022DC70", func_0023A7
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0022DC70", func_0023AB00);
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0022DC70", release_buffer__20FieldResourceRequestFv);
+/**
+ * @brief Free the buffer when this request owns it.
+ * @return One if the buffer was freed, otherwise zero.
+ */
+s32 FieldResourceRequest::release_buffer()
+{
+    if (buffer_base && unk16_1)
+    {
+        delete reinterpret_cast<u8*>(buffer_base);
+        buffer_base = 0;
+        return 1;
+    }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0022DC70", func_0023AD60);
+    return 0;
+}
+
+/**
+ * @brief Poll every registered loader with the selected load kind to release its buffers.
+ * @param owner Resource-loader list to traverse.
+ * @param load_kind Load kind's low byte, or -1 to include every loader.
+ */
+extern "C" void func_0023AD60(FieldResourceLoaderList* owner, s16 load_kind)
+{
+    FieldResourceLoadTask* loader = reinterpret_cast<FieldResourceLoadTask*>(&owner->sentinel);
+
+    for (;;)
+    {
+        loader = static_cast<FieldResourceLoadTask*>(loader->unk08);
+
+        if (static_cast<void*>(&owner->sentinel) == loader)
+        {
+            break;
+        }
+
+        if (load_kind == -1 || static_cast<u8>(load_kind) == loader->get_load_kind())
+        {
+            loader->poll_request_release();
+        }
+    }
+}
 
 /**
  * @brief Request removal of registered loaders with the selected load kind.

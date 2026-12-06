@@ -62,8 +62,27 @@
 @144@submit_dma__16FieldClass15BA90FUi = 0x002F9C80;
 // FieldClass15B770 (vtable D_15B770); kept copy ends text_002D5260.
 @144@func_001DDB30__16FieldClass15B770FPv = 0x002D8300;
+// LibClass172320 (vtable D_15B590); kept copy ends text_002D5260.
+@32@__dt__14LibClass172320Fv = 0x002D8350;
+// FieldClass15B670 (vtable D_15B670); kept copies end text_002D5260.
+@32@destroy__16FieldClass15B670Fv = 0x002D8310;
+@32@__dt__16FieldClass15B670Fv = 0x002D8320;
+@240@func_slot0c__16FieldClass15B670FUc = 0x002D8330;
+@240@func_slot08__16FieldClass15B670Ff = 0x002D8340;
+// FieldClass15B300 (vtable D_15B300); kept copies end text_002D5260.
+@32@destroy__16FieldClass15B300Fv = 0x002D8380;
+@32@__dt__16FieldClass15B300Fv = 0x002D83A0;
+@240@func_00413020__16FieldClass15B300Fv = 0x002D83B0;
+@240@func_00412C30__14LibClass1721F0Fv = 0x002D83C0;
+@240@func_00412C20__14LibClass1721F0Ff = 0x002D83D0;
+@240@func_00412C10__14LibClass1721F0Fi = 0x002D83E0;
+@1200@func_slot0c__16FieldClass15B300FUc = 0x002D83F0;
+@1200@func_slot08__16FieldClass15B300Ff = 0x002D8400;
 // FieldClass153730 (vtable D_153730); kept copy ends text_0024DE80.
 @144@func_001DDB30__16FieldClass153730FPv = 0x002541C0;
+// FieldClass153640 (vtable D_153640, LibCallbackTransform part at +0x20); kept copies end text_0024DE80.
+@32@build_packet__16FieldClass153640FPCvPv = 0x002541D0;
+@32@__dt__16FieldClass153640Fv = 0x002541E0;
 // FieldClass159AB0 (vtable D_159AB0); kept copies end text_002BC510.
 @144@on_packet_complete__16FieldClass159AB0FUi = 0x002BE080;
 @192@__dt__16FieldClass159AB0Fv = 0x002BE090;
@@ -79,6 +98,12 @@
 // FieldClass152560 (LibImageCapture's inherited thunks, kept in text_0021FB80).
 @144@complete_dma__15LibImageCaptureFUi = 0x22B460;
 @144@submit_dma__15LibImageCaptureFUi = 0x22B470;
+// FieldClass152600 / FieldClass1524C0 (FieldClass1DD400 part at +0x90), kept in text_0021FB80.
+@144@func_001DDB30__16FieldClass152600FPv = 0x22B450;
+@144@func_001DDB30__16FieldClass1524C0FPv = 0x22B480;
+// FieldClass156F90 (LibMoviePlayer's inherited thunks, kept at the end of text_0027E520).
+@144@complete_dma__14LibMoviePlayerFUi = 0x28E220;
+@144@submit_dma__14LibMoviePlayerFUi = 0x28E230;
 // LibContainer's inherited thunks, kept at the end of text_001FD860.
 @32@render__12LibContainerFv = 0x001FF220;
 @176@on_packet_complete__12LibContainerFUi = 0x001FF230;
@@ -87,6 +112,8 @@
 @32@render__16FieldClass151B40Fv = 0x00212530;
 @32@build_packet__16FieldClass151B40FPCvPv = 0x00212540;
 @32@__dt__16FieldClass151B40Fv = 0x00212550;
+// FieldClass157180 (vtable D_157180); kept copy ends text_0028E530.
+@32@__dt__16FieldClass157180Fv = 0x00291B70;
 // FieldClass151C60 (vtable D_151C60) and LibMessageWindow's shared thunk; kept copies end text_0020F9F0.
 @32@render__16FieldClass151C60Fv = 0x002124F0;
 @32@func_0044B100__16LibMessageWindowFbbb = 0x00212500;
@@ -108,6 +135,12 @@
 // FieldClass153FD0 (vtable D_153FD0, LibCallbackTransform part at +0x20); kept copies end text_002636B0.
 @32@destroy__16FieldClass153FD0Fv = 0x0026EDF0;
 @32@__dt__16FieldClass153FD0Fv = 0x0026EE00;
+// FieldClass1537F0 (vtable D_1537F0, LibCallbackTransform part at +0x20); kept copies end text_002554D0.
+@32@build_packet__16FieldClass1537F0FPCvPv = 0x00257730;
+@32@__dt__16FieldClass1537F0Fv = 0x00257740;
+// FieldClass1538D0 (vtable D_1538D0, LibCallbackTransform part at +0x20); kept copies end text_002554D0.
+@32@build_packet__16FieldClass1538D0FPCvPv = 0x00257710;
+@32@__dt__16FieldClass1538D0Fv = 0x00257720;
 // FieldClass1541B0 (vtable D_1541B0, FieldClass15AE60 part at +0xF4); kept copies end text_002636B0.
 @168@set_scroll_position__16FieldClass1541B0Ff = 0x0026EDD0;
 @168@refresh_rows__16FieldClass1541B0Fi = 0x0026EDE0;
@@ -118,4 +151,8 @@
 @4@func_001DDB30__16FieldClass15B9C0FPv = 0x002F3300;
 // FieldClass1516A0 FieldClass1502A0 part at 0x4CC and FieldCharacterNames part at 0x5A0; kept copies end text_0020E4B0.
 @1228@__dt__16FieldClass1516A0Fv = 0x0020F9D0;
+@1228@__dt__16FieldClass151D40Fv = 0x002180E0;
 @1440@get_character_name__16FieldClass1516A0Fi = 0x0020F9E0;
+// FieldClass153D50 (vtable D_153D50, DmaSubmission part at +0x220); kept copies end text_002607B0.
+@544@complete_dma__9LibCameraFUi = 0x00263690;
+@544@submit_dma__9LibCameraFUi = 0x002636A0;

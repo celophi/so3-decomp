@@ -291,8 +291,6 @@ extern "C" u32 D_001B65AC;
 
 extern "C" u32 D_001B651C;
 
-extern "C" u32 D_001B654C;
-
 extern "C" u32 D_001B6548;
 
 extern "C" u8 D_001B6510;
@@ -312,13 +310,6 @@ extern "C" FieldTrackPool<FieldClass177BE0>* g_float_quaternion_track_pool;
 extern "C" FieldTrackPool<FieldClass174440>* g_quaternion_curve_track_pool;
 
 extern "C" FieldTrackPool<FieldClass1730F0>* g_quaternion_track_pool;
-
-/** Partial receiver with a byte at offset 0x60. */
-struct FieldByte60AE9E0
-{
-    u8 pad[0x60];
-    u8 value;
-};
 
 /** Partial receiver with a float at offset 0x4C. */
 struct FieldFloat4CAE9E0
@@ -1173,11 +1164,25 @@ FieldTimedQuadController::FieldTimedQuadController()
     renderer_external = 0;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002AE9E0", func_002B0A10);
-
-extern "C" void func_002B0A80(FieldByte60AE9E0* object)
+/** Model drawn in bucket 4, with vtables D_158EF0 and D_158FA4 in main data. */
+class FieldClass158EF0 : public LibModel
 {
-    object->value = 4;
+public:
+    virtual ~FieldClass158EF0();
+
+    /** @brief Draw in bucket 4. */
+    virtual void set_default_draw_bucket();
+};
+
+/** @brief Destroy the model. */
+FieldClass158EF0::~FieldClass158EF0()
+{
+}
+
+/** @brief Draw in bucket 4. */
+void FieldClass158EF0::set_default_draw_bucket()
+{
+    draw_bucket = 4;
 }
 
 /** @brief Destroy the shutdown sequence. */

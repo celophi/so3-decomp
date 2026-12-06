@@ -10,6 +10,10 @@
 #include "overlays/lib/particle_history.h"
 #include "overlays/lib/grid_frame.h"
 
+extern "C" void func_43CCE0(LibColliderList* list, LibTransform* source);
+
+extern "C" void func_4349D0(void* force, LibTransform* source);
+
 static inline void field_clear_grid_cell_bit(FieldBitset154E80* object, u32 index);
 
 bool func_0029E9E0(FieldObject157BC0* object)
@@ -6924,13 +6928,122 @@ extern "C" void func_002AB570(LibGridEmitterB0* object, const LibGridEmitterB0* 
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0029E9E0", func_002AB650);
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0029E9E0", func_002ABD90);
+/**
+ * @brief Start a grid's emission pass: reset its cursor, copy the source's transposed transform, update its colliders
+ *        and force, and load the force, frame time and color limit into VU0.
+ * @param object Grid.
+ * @param source Transform the grid emits from.
+ */
+extern "C" void func_002ABD90(LibGridEmitterB0* object, LibTransform* source)
+{
+    object->index = 0;
+    object->unk60.packed = reinterpret_cast<const unsigned __int128*>(&source->transposed_transform)[0];
+    object->unk70.packed = reinterpret_cast<const unsigned __int128*>(&source->transposed_transform)[1];
+    object->unk80.packed = reinterpret_cast<const unsigned __int128*>(&source->transposed_transform)[2];
+    object->unk90.packed = reinterpret_cast<const unsigned __int128*>(&source->transposed_transform)[3];
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0029E9E0", func_002ABE80);
+    if (object->unkb4)
+    {
+        func_43CCE0(static_cast<LibColliderList*>(object->unkb4), source);
+    }
+
+    if (object->unkb0)
+    {
+        func_4349D0(object->unkb0, source);
+        vu0_load_grid_force(static_cast<u8*>(object->unkb0) + 0x10);
+    }
+    else
+    {
+        vu0_clear_grid_force();
+    }
+
+    vu0_clear_grid_vf10();
+    vu0_set_emission_delta(g_frame_seconds);
+
+    FieldVec4A limit(255.0f, 255.0f, 255.0f, 255.0f);
+    vu0_clear_grid_vf30();
+    vu0_load_grid_color_limit(&limit);
+}
+
+/**
+ * @brief Copy another grid's size, emission settings and storage settings: FieldClass158930's settings copy (vtable
+ *        slot 0xB4).
+ * @param object Grid to update.
+ * @param other Grid to copy.
+ */
+extern "C" void func_002ABE80(FieldClass158930* object, const FieldClass158930* other)
+{
+    object->unk0C = other->unk0C;
+    object->unk10 = other->unk10;
+    object->resize(object->unk0C, object->unk10);
+    object->unk28 = other->unk28;
+    object->unk30 = other->unk30;
+    object->unk34 = other->unk34;
+    object->unk38 = other->unk38;
+    object->primary_emitter = other->primary_emitter;
+    object->unk4C = other->unk4C;
+    object->unk4D = other->unk4D;
+    object->primary_emission_flags = other->primary_emission_flags;
+    object->primary_emission_count = other->primary_emission_count;
+    object->secondary_emitter = other->secondary_emitter;
+    object->secondary_emission_flags = other->secondary_emission_flags;
+    object->secondary_emission_count = other->secondary_emission_count;
+    object->unk3C = other->unk3C;
+    object->frame_header = other->frame_header;
+    object->frame_records = other->frame_records;
+    object->unkB8 = other->unkB8;
+    object->unkBC = other->unkBC;
+    object->unkC0 = other->unkC0;
+    object->unkC4 = other->unkC4;
+    object->unkC8 = other->unkC8;
+    // TODO: As in Lib's copy, the copy marks its own storage borrowed by storing the same pointers back.
+    u8* first = object->unkB0;
+    FieldVec4A* second = object->unkB4;
+    object->unkC9 = 1;
+    object->unkB0 = first;
+    object->unkB4 = second;
+    object->unkC4 = 0;
+}
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0029E9E0", func_002ABF90);
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0029E9E0", func_002AD4E0);
+/**
+ * @brief Set up a grid's particle pass: restart its index, copy the source's transposed matrix, refresh its colliders
+ *        and force field (vf18 from the force, else zero), and load the pass constants (vf17, the frame delta in vf5,
+ *        vf30 and the 255 colour limit in vf29). Vtable slot 0x0C of LibClass174120 and LibClass173F80.
+ * @param object Grid.
+ * @param source Transform the grid is attached to.
+ */
+extern "C" void func_002AD4E0(LibClass174120* object, LibTransform* source)
+{
+    object->unk2c = 0;
+    *(unsigned __int128*)&object->unk60[0] = reinterpret_cast<const unsigned __int128*>(&source->transposed_transform)[0];
+    *(unsigned __int128*)&object->unk60[1] = reinterpret_cast<const unsigned __int128*>(&source->transposed_transform)[1];
+    *(unsigned __int128*)&object->unk60[2] = reinterpret_cast<const unsigned __int128*>(&source->transposed_transform)[2];
+    *(unsigned __int128*)&object->unk60[3] = reinterpret_cast<const unsigned __int128*>(&source->transposed_transform)[3];
+
+    if (object->unkbc)
+    {
+        func_43CCE0(static_cast<LibColliderList*>(object->unkbc), source);
+    }
+
+    if (object->unkb8)
+    {
+        func_4349D0(object->unkb8, source);
+        vu0_load_grid_force_vf18(static_cast<u8*>(object->unkb8) + 0x10);
+    }
+    else
+    {
+        vu0_clear_grid_force_vf18();
+    }
+
+    vu0_clear_grid_vf17();
+    vu0_set_emission_delta(g_frame_seconds);
+
+    FieldVec4A limit(255.0f, 255.0f, 255.0f, 255.0f);
+    vu0_clear_grid_vf30();
+    vu0_load_grid_color_limit(&limit);
+}
 
 FieldClass158930::~FieldClass158930()
 {
@@ -6941,7 +7054,16 @@ FieldClass158930::~FieldClass158930()
     }
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0029E9E0", func_002AD670);
+/** @brief Start with no storage. */
+FieldClass158930::FieldClass158930()
+{
+    unkC8 = 0;
+    unkC9 = 0;
+    unkB8 = 0;
+    unkBC = 0;
+    unkB0 = 0;
+    unkB4 = 0;
+}
 
 /**
  * @brief Copy another grid's size and settings, reallocating this grid to match.

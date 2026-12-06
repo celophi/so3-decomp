@@ -1504,7 +1504,7 @@ void FieldMenuManager::update()
     }
 }
 
-s32 func_002D1440(FieldMenuManager* object, u8 value, u32 flags)
+s32 func_002D1440(FieldMenuManager* object, s32 value, u32 flags)
 {
     object->menu = value;
 

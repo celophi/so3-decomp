@@ -3,6 +3,11 @@
 #include "overlays/1067-00/field_class_154EF0.h"
 #include "overlays/1067-00/text_002C04E0.h"
 #include "main/resident_data.h"
+#include "overlays/1067-00/field_class_153400.h"
+#include "overlays/1067-00/text_001DED80_callbacks.h"
+#include "overlays/lib/camera_context.h"
+#include "overlays/lib/heap_probe.h"
+#include "main/utility.h"
 
 /** Partial receiver with a float at offset 0x48. */
 struct FieldFloat48
@@ -172,7 +177,7 @@ struct FieldWord28
     u32 value;
 };
 
-struct FieldInputState
+struct FieldInputMode2C29D0
 {
     u8 pad[0x2C];
     u8* input;
@@ -236,13 +241,42 @@ struct FieldMotion
     u8 flag7 : 1;
 };
 
-struct FieldNode
+/** Flag byte at offset 0x47 of a FieldNode. */
+struct FieldNodeFlags47
 {
-    u8 pad00[8];
-    FieldNode* next;
-    u8 pad0C[0x10];
+    u8 unk0_1 : 2;
+    u8 unk2 : 1;
+    u8 unk3_4 : 2;
+    u8 unk5 : 1;
+    u8 unk6_7 : 2;
+};
+
+/** Partial list object kept in a FieldList, with flags and a signed key. */
+class FieldNode : public FieldListObject
+{
+public:
+    /**
+     * @brief Read the next node in the list.
+     * @return The next node, or the list's sentinel.
+     */
+    FieldNode* next()
+    {
+        return static_cast<FieldNode*>(unk08);
+    }
+
+    u8 unk14[4];
+    void* unk18;
     u32 flags;
-    u8 pad20[0x44];
+    s8 key;
+    u8 unk21[3];
+    void* unk24;
+    u8 unk28[0xC];
+    float unk34;
+    u8 unk38[0xB];
+    u8 unk43;
+    u8 unk44[3];
+    FieldNodeFlags47 unk47;
+    u8 unk48[0x1C];
     u8 unk64;
 };
 
@@ -251,7 +285,7 @@ struct FieldList
     u8 pad00[0x20];
     FieldNode sentinel;
     u8 pad88[0x9E];
-    u8 unk126;
+    s8 unk126;
 };
 
 struct FieldState28
@@ -269,6 +303,34 @@ struct FieldSelector
 };
 extern "C" s8 D_30EAFC[];
 
+/** Partial FieldClass154E20 object with vtable D_15AA70 in main data. */
+class FieldClass15AA70 : public FieldClass154E20
+{
+public:
+    /** @brief Destroy the object. */
+    virtual ~FieldClass15AA70();
+
+    /**
+     * @brief Set the linked model to blended primitive kind 0 with fog off and a bounding sphere of radius 60000.
+     * @param target Linked model.
+     */
+    virtual void func_slot1c(LibObject1751A0* target);
+
+    /** @brief Start the effect once, then count its time down and add grid cells until it runs out. */
+    virtual void update();
+
+    /** @brief Place three grey cells at random spots around the anchor's transformed position. */
+    virtual void func_slot20();
+
+    /** @brief Create the grid for this object. */
+    virtual void func_slot30();
+
+    LibTransformOwner* anchor;
+    float remaining_ticks;
+    u8 unk48[8];
+};
+
+/** @brief Destroy the object. */
 FieldClass15A040::~FieldClass15A040()
 {
 }
@@ -309,10 +371,6 @@ INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002C04E0", func_002C0A
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002C04E0", func_002C0D90);
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002C04E0", func_002C1190);
-
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002C04E0", func_002C1230);
-
 /** Partial FieldClass154E20 object with vtable D_15A1E0 in main data. */
 class FieldClass15A1E0 : public FieldClass154E20
 {
@@ -320,10 +378,67 @@ public:
     /** @brief Destroy the object. */
     virtual ~FieldClass15A1E0();
 
+    /**
+     * @brief Set the linked model to primitive kind 2 without blending, and turn its fog off.
+     * @param target Linked model.
+     */
+    virtual void func_slot1c(LibObject1751A0* target);
+
     /** @brief Create the grid for this object. */
     virtual void func_slot30();
+
+    u8 unk40[0x40];
+    float unk80;
+    float unk84;
+    float unk88;
+    float unk8c;
+    float unk90;
+    s32 unk94;
+    float unk98;
+    float unk9c;
+    u32 unka0;
+    u8 unka4;
 };
 
+/**
+ * @brief Set up the object's placement, count, angle and colour.
+ * @param object Object to set up.
+ * @param x Value stored at 0x80.
+ * @param y Value stored at 0x84.
+ * @param count Count stored as a float at 0x90.
+ * @param z Value stored at 0x88.
+ * @param position Position copied to 0x30.
+ * @param angle Angle in radians; its negated cosine and sine are stored too.
+ * @param color Packed colour, one byte per channel.
+ */
+extern "C" void func_002C1190(FieldClass15A1E0* object, float x, float y, u32 count, float z, const FieldVec4A* position, float angle, u32 color)
+{
+    object->unk80 = x;
+    object->unk84 = y;
+    object->unk90 = count;
+    object->unk88 = z;
+    object->unk30 = *position;
+    object->unk8c = angle;
+    object->unka0 = color;
+    object->unk98 = -lib_cosine_degree9(angle);
+    object->unk9c = lib_sine_degree9(angle);
+}
+
+/**
+ * @brief Set the linked model to primitive kind 2 without blending, and turn its fog off.
+ * @param target Linked model.
+ */
+void FieldClass15A1E0::func_slot1c(LibObject1751A0* target)
+{
+    target->set_primitive(2, 0, 0, 0.5f);
+    target->set_fog_enabled(0);
+    target->unkadf = 0;
+    target->unkabc = 0.0f;
+    target->unkae0 = 1;
+    target->unkaa4 = 1.0f;
+}
+
+/** @brief Destroy the object. */
 FieldClass15A1E0::~FieldClass15A1E0()
 {
 }
@@ -472,6 +587,7 @@ extern "C" void func_002C1770(void* object)
 {
 }
 
+/** @brief Clear the links, owner and buffers. */
 FieldClass15A230::FieldClass15A230()
 {
     unk04 = 0;
@@ -620,14 +736,17 @@ extern "C" void func_002C1870(FieldClass15A230* object, s32 rows, s32 columns)
     object->unk1C->clear();
 }
 
+/** @brief Construct the empty base. */
 FieldClass15A220::FieldClass15A220()
 {
 }
 
+/** @brief Destroy the object. */
 FieldClass15A220::~FieldClass15A220()
 {
 }
 
+/** @brief Free the buffers, then destroy the object. */
 FieldClass15A230::~FieldClass15A230()
 {
     delete[] unk18;
@@ -640,6 +759,7 @@ extern "C" float func_002C1F70(void* object)
     return 1.0f;
 }
 
+/** @brief Destroy the object. */
 FieldClass15A300::~FieldClass15A300()
 {
 }
@@ -685,13 +805,14 @@ public:
     virtual void func_slot30();
 };
 
+/** @brief Destroy the object. */
 FieldClass15A570::~FieldClass15A570()
 {
 }
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002C04E0", func_slot30__16FieldClass15A570Fv);
 
-extern "C" void func_002C29D0(FieldInputState* state, u8* input, u32 unk30)
+extern "C" void func_002C29D0(FieldInputMode2C29D0* state, u8* input, u32 unk30)
 {
     state->input = input;
     state->unk30 = unk30;
@@ -844,6 +965,7 @@ extern "C" void func_002C2C00(void* object)
 {
 }
 
+/** @brief Clear the links, owner and buffers. */
 FieldClass15A5C0::FieldClass15A5C0()
 {
     unk04 = 0;
@@ -1002,14 +1124,17 @@ extern "C" void func_002C2D40(FieldClass15A5C0* object, s32 rows, s32 columns)
     object->unk1C->clear();
 }
 
+/** @brief Construct the empty base. */
 FieldClass15A5B0::FieldClass15A5B0()
 {
 }
 
+/** @brief Destroy the object. */
 FieldClass15A5B0::~FieldClass15A5B0()
 {
 }
 
+/** @brief Free the buffers, then destroy the object. */
 FieldClass15A5C0::~FieldClass15A5C0()
 {
     delete[] unk18;
@@ -1024,6 +1149,7 @@ extern "C" float func_002C3AC0(void* object)
     return 1.0f;
 }
 
+/** @brief Destroy the object. */
 FieldClass15A690::~FieldClass15A690()
 {
 }
@@ -1040,7 +1166,24 @@ extern "C" void func_002C3B70(void* object)
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002C04E0", func_002C3BA0);
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002C04E0", func_002C41A0);
+// TODO: The named actor's destructor is out of line in other units but inlined here, so it is only inline in this unit.
+/** @brief Destroy the object. */
+inline FieldClass15AC40::~FieldClass15AC40()
+{
+}
+
+/** Named actor with vtable D_15A6B0 in main data. Partial. */
+class FieldClass15A6B0 : public FieldClass15AC40
+{
+public:
+    /** @brief Destroy the actor. */
+    virtual ~FieldClass15A6B0();
+};
+
+/** @brief Destroy the actor. */
+FieldClass15A6B0::~FieldClass15A6B0()
+{
+}
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002C04E0", func_002C4210);
 
@@ -1073,11 +1216,77 @@ extern "C" void func_002C4FC0(FieldPair* object, FieldThing* first, FieldThing* 
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002C04E0", func_002C5030);
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002C04E0", func_002C51A0);
+/** @brief Place three grey cells at random spots around the anchor's transformed position. */
+void FieldClass15AA70::func_slot20()
+{
+    if (anchor != 0)
+    {
+        LibClass174228* cell = 0;
+        FieldVec4A origin = unk30;
+        func_00433730(anchor->get_transform_matrix(), &origin, &origin);
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002C04E0", func_002C5330);
+        for (s32 i = 0; i < 3; i++)
+        {
+            FieldVec4A position = origin;
+            position.x += resident_random_range(-20, 20);
+            position.z += resident_random_range(-20, 20);
+            cell = 0;
+            s32 value = 0;
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002C04E0", func_002C53F0);
+            if (unk18->claim_cell(reinterpret_cast<LibVector4*>(&position), &cell, &value) != -1)
+            {
+                float shade = resident_random_range(64, 255);
+                reinterpret_cast<FieldVec4B&>(cell->unk20) = FieldVec4A(shade, shade, shade, 128.0f);
+                float scale = 0.01f * resident_random_range(100, 200);
+                LibClass174228* claimed = cell;
+                claimed->unk34 = scale;
+                claimed->unk38 = 128.0f;
+            }
+        }
+    }
+}
+
+/** @brief Start the effect once, then count its time down and add grid cells until it runs out. */
+void FieldClass15AA70::update()
+{
+    if (!unk20_2)
+    {
+        func_slot34();
+        unk20_2 = 1;
+    }
+    else
+    {
+        remaining_ticks -= g_frame_ticks;
+
+        if (remaining_ticks < 0.0f)
+        {
+            if (!has_set_bits())
+            {
+                func_001DD7B0();
+            }
+        }
+        else
+        {
+            func_slot20();
+        }
+    }
+}
+
+/**
+ * @brief Set the linked model to blended primitive kind 0 with fog off and a bounding sphere of radius 60000.
+ * @param target Linked model.
+ */
+void FieldClass15AA70::func_slot1c(LibObject1751A0* target)
+{
+    target->set_primitive(0, 0, 1, 0.5f);
+    target->set_fog_enabled(0);
+    target->unkadf = 0;
+    target->unkabc = 0.0f;
+    target->unkae0 = 1;
+    target->unkaa4 = 1.0f;
+    FieldVec4B sphere(0.0f, 0.0f, 0.0f, 60000.0f);
+    reinterpret_cast<FieldVec4B&>(target->bounding_sphere) = sphere;
+}
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002C04E0", func_002C5480);
 
@@ -1117,6 +1326,7 @@ extern "C" void func_002C5A10(FieldMotion* object, s32 value, s32 mode, float ra
     object->unk30 = rate;
 }
 
+/** @brief Release the attached object, then queue this object for release. */
 void FieldClass15AAB0::func_001DD7B0()
 {
     if (unk2C != 0)
@@ -1137,13 +1347,136 @@ INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002C04E0", func_002C73
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002C04E0", func_002C7460);
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002C04E0", func_002C7600);
+/**
+ * @brief Settle an attached object.
+ * @param object Attached object.
+ * @param first First mode flag.
+ * @param second Second mode flag.
+ */
+extern "C" void func_002C7460(void* object, s32 first, s32 second);
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002C04E0", func_002C7680);
+/** Partial receiver with a countdown at offset 0x5C and two state flags after it. */
+struct FieldCountdown5C
+{
+    u8 pad00[0x5C];
+    float countdown;
+    u8 pad60[4];
+    s8 unk64;
+    u8 unk65_0 : 1;
+    u8 unk65_1 : 1;
+    u8 unk65_2_7 : 6;
+};
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002C04E0", func_002C76C0);
+extern "C" void func_3303A0(FieldCountdown5C* object);
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002C04E0", func_002C7720);
+extern "C" void func_330580(FieldCountdown5C* object);
+
+/**
+ * @brief Count the delay down; once it has run out, run the handler its state flags pick.
+ * @param object Receiver to update.
+ */
+extern "C" void func_002C7600(FieldCountdown5C* object)
+{
+    if (object->countdown > 0.0f)
+    {
+        object->countdown -= g_frame_ticks;
+    }
+    else if (object->unk64 != 0)
+    {
+        func_3303A0(object);
+    }
+    else if (object->unk65_1)
+    {
+        func_330580(object);
+    }
+}
+
+/** Partial receiver holding a registered object at offset 0x18. */
+struct FieldRegistered18
+{
+    u8 pad00[0x18];
+    void* object;
+};
+
+/**
+ * @brief Remove the held object from the field context's list and forget it.
+ * @param object Receiver to update.
+ */
+extern "C" void func_002C7680(FieldRegistered18* object)
+{
+    if (object->object != 0)
+    {
+        func_001DEDF0(g_field_context_ref->context->unk04, object->object);
+        object->object = 0;
+    }
+}
+
+/**
+ * @brief Find the first node with flag 0x10000 and the given key.
+ * @param object List to search.
+ * @param key Signed key at offset 0x20 of the node.
+ * @return The node, or null when none matches.
+ */
+extern "C" FieldNode* func_002C76C0(FieldList* object, s8 key)
+{
+    FieldNode* node = &object->sentinel;
+
+    for (;;)
+    {
+        node = node->next();
+
+        if (&object->sentinel == node)
+        {
+            break;
+        }
+
+        if ((node->flags & 0x10000) && key == node->key)
+        {
+            return node;
+        }
+    }
+
+    return 0;
+}
+
+/**
+ * @brief Find the first node with flag 0x20000 and the given key.
+ * @param object List to search.
+ * @param key Signed key at offset 0x20 of the node.
+ * @return The node, or null when none matches.
+ */
+static inline FieldNode* find_fading_node(FieldList* object, s8 key)
+{
+    FieldNode* node = &object->sentinel;
+
+    for (;;)
+    {
+        node = node->next();
+
+        if (&object->sentinel == node)
+        {
+            break;
+        }
+
+        if ((node->flags & 0x20000) && key == node->key)
+        {
+            return node;
+        }
+    }
+
+    return 0;
+}
+
+/**
+ * @brief Find the first node with flag 0x20000 and the given key.
+ * @param object List to search.
+ * @param key Signed key at offset 0x20 of the node.
+ * @return The node, or null when none matches.
+ */
+extern "C" FieldNode* func_002C7720(FieldList* object, s8 key)
+{
+    return find_fading_node(object, key);
+}
 
 extern "C" void func_002C7780(FieldList* object)
 {
@@ -1151,7 +1484,7 @@ extern "C" void func_002C7780(FieldList* object)
 
     for (;;)
     {
-        node = node->next;
+        node = node->next();
 
         if (&object->sentinel == node)
         {
@@ -1167,11 +1500,128 @@ extern "C" void func_002C7780(FieldList* object)
     object->unk126 = 0;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002C04E0", func_002C77C0);
+/**
+ * @brief Release every node with flag 0x20000 whose bit 2 allows it, and start the others fading out.
+ * @param object List to update.
+ */
+extern "C" void func_002C77C0(FieldList* object)
+{
+    FieldNode* node = &object->sentinel;
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002C04E0", func_002C78B0);
+    for (;;)
+    {
+        node = node->next();
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002C04E0", func_002C79C0);
+        if (&object->sentinel == node)
+        {
+            break;
+        }
+
+        if (!(node->flags & 0x20000))
+        {
+            continue;
+        }
+
+        FieldNodeFlags47* bits = &node->unk47;
+
+        if (bits->unk2)
+        {
+            if (node->unk24 != 0)
+            {
+                func_002C7460(node->unk24, 1, 1);
+            }
+
+            void** held = &node->unk18;
+
+            if (*held != 0)
+            {
+                func_001DEDF0(g_field_context_ref->context->unk04, *held);
+                *held = 0;
+            }
+
+            node->func_001DD7B0();
+        }
+        else
+        {
+            bits->unk5 = 1;
+            node->unk43 = 0;
+            node->unk34 = 0.0f;
+        }
+    }
+
+    object->unk126 = 0;
+}
+
+/**
+ * @brief Release the node with flag 0x20000 and the given key, or start it fading out.
+ * @param object List to search.
+ * @param key Signed key at offset 0x20 of the node.
+ * @param force Nonzero to release the node even when its bit 2 is clear.
+ * @param duration Fade value stored at offset 0x34 when the node is kept.
+ */
+extern "C" void func_002C78B0(FieldList* object, s8 key, s32 force, float duration)
+{
+    FieldNode* node = find_fading_node(object, key);
+
+    if (node == 0)
+    {
+        return;
+    }
+
+    object->unk126--;
+
+    if (node->unk47.unk2 || force)
+    {
+        if (node->unk24 != 0)
+        {
+            func_002C7460(node->unk24, 1, 1);
+        }
+
+        if (node->unk18 != 0)
+        {
+            func_001DEDF0(g_field_context_ref->context->unk04, node->unk18);
+            node->unk18 = 0;
+        }
+
+        node->func_001DD7B0();
+    }
+    else
+    {
+        node->unk47.unk5 = 1;
+        node->unk43 = 0;
+        node->unk34 = duration;
+    }
+}
+
+/**
+ * @brief Add a node with a slot and key to the list.
+ * @param object List to add to.
+ * @param slot Slot index.
+ * @param key Signed key.
+ * @param flag Mode flag.
+ */
+extern "C" void func_002C7A90(FieldList* object, s8 slot, s8 key, s32 flag);
+
+/**
+ * @brief Add one node for each key, taking the keys in order and filling the six slots by their counts.
+ * @param object List to add to.
+ * @param counts Key count for each of the six slots.
+ * @param keys Keys, all slots back to back.
+ * @param flag Mode flag passed to each add.
+ */
+extern "C" void func_002C79C0(FieldList* object, const s8* counts, const s8* keys, s32 flag)
+{
+    s32 k = 0;
+
+    for (s32 i = 0; i < 6; i++)
+    {
+        for (s32 j = 0; j < counts[i]; j++)
+        {
+            func_002C7A90(object, i, keys[k], flag);
+            k++;
+        }
+    }
+}
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002C04E0", func_002C7A90);
 
@@ -1183,14 +1633,17 @@ INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002C04E0", func_002C83
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002C04E0", func_002C8510);
 
+/** @brief Destroy the object. */
 FieldClass15A780::~FieldClass15A780()
 {
 }
 
+/** @brief Destroy the object. */
 FieldClass15A7A0::~FieldClass15A7A0()
 {
 }
 
+/** @brief Destroy the object. */
 FieldClass15A7C0::~FieldClass15A7C0()
 {
 }
@@ -1203,6 +1656,7 @@ extern "C" void func_002C95B0(FieldFloat48* object)
     }
 }
 
+/** @brief Destroy the object. */
 FieldClass15A800::~FieldClass15A800()
 {
 }
@@ -1231,27 +1685,19 @@ extern "C" int func_002C96B0(void* object)
     return 1;
 }
 
-/** Partial FieldClass154E20 object with vtable D_15AA70 in main data. */
-class FieldClass15AA70 : public FieldClass154E20
-{
-public:
-    /** @brief Destroy the object. */
-    virtual ~FieldClass15AA70();
-
-    /** @brief Create the grid for this object. */
-    virtual void func_slot30();
-};
-
+/** @brief Destroy the object. */
 FieldClass15AA70::~FieldClass15AA70()
 {
 }
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002C04E0", func_slot30__16FieldClass15AA70Fv);
 
+/** @brief Destroy the object. */
 FieldClass15AAB0::~FieldClass15AAB0()
 {
 }
 
+/** @brief Destroy the object. */
 FieldClass15AAD0::~FieldClass15AAD0()
 {
 }
@@ -1418,6 +1864,7 @@ extern "C" void func_002CA380(void* object)
 {
 }
 
+/** @brief Clear the links, owner and buffers. */
 FieldClass15AB70::FieldClass15AB70()
 {
     unk04 = 0;
@@ -1555,15 +2002,18 @@ extern "C" void func_002CA4B0(FieldClass15AB70* object, s32 rows, s32 columns)
     object->unk1C->clear();
 }
 
+/** @brief Start with a 60-frame delay. */
 FieldClass15AB58::FieldClass15AB58()
 {
     unk30 = 60.0f;
 }
 
+/** @brief Destroy the object. */
 FieldClass15AB58::~FieldClass15AB58()
 {
 }
 
+/** @brief Free the buffers, then destroy the object. */
 FieldClass15AB70::~FieldClass15AB70()
 {
     delete[] unk18;

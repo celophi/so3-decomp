@@ -101,9 +101,27 @@ public:
 class FieldClass15A110 : public FieldClass15A230
 {
 public:
+    /** @brief Clear the word at 0x28. */
+    FieldClass15A110()
+    {
+        unk28 = 0;
+    }
+
     virtual ~FieldClass15A110()
     {
     }
+
+    s32 unk28;
+    float unk2c;
+    float unk30;
+    float unk34;
+    float unk38;
+    u8 unk3c[4];
+    float unk40;
+    float unk44;
+    float unk48;
+    u8 unk4c[4];
+    u8 unk50_0 : 1;
 };
 
 /** Partial FieldClass15A5C0 with vtable D_15A3D0 in main data. */
@@ -128,6 +146,13 @@ public:
 class FieldClass15A040 : public FieldClass15A110
 {
 public:
+    /** @brief Clear bit 0 at 0x50 and start the scale at one. */
+    FieldClass15A040()
+    {
+        unk50_0 = 0;
+        unk38 = 1.0f;
+    }
+
     virtual ~FieldClass15A040();
 };
 
@@ -508,7 +533,7 @@ void func_002C2240(void* object);
  * @param input Input byte sequence; at least one byte is required.
  * @param unk30 Word to store at offset 0x30.
  */
-void func_002C29D0(FieldInputState* state, u8* input, u32 unk30);
+void func_002C29D0(struct FieldInputMode2C29D0* state, u8* input, u32 unk30);
 
 /**
  * @brief Return the fixed value 0.

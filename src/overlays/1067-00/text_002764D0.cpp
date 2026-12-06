@@ -7,17 +7,71 @@
 #include "overlays/1067-00/text_0021FB80.h"
 #include "main/sound_set.h"
 #include "main/sound.h"
+#include "overlays/1067-00/text_002F3310.h"
+#include "overlays/1067-00/text_002D3BD0.h"
+#include "overlays/1067-00/text_002AE9E0.h"
+#include "overlays/1067-00/text_002F9C90.h"
+#include "overlays/lib/renderer.h"
+#include "ee.h"
+#include "overlays/lib/character.h"
+#include "main/entry_table.h"
+#include "main/system.h"
+#include "main/utility.h"
+#include "sdk/main/libc_guess_00137290.h"
+#include "overlays/1067-00/text_00207AF0.h"
 
+
+/** Resource blob header; the blob's byte size is its second word. */
+struct FieldResourceBlob155560
+{
+    u32 unk00;
+    u32 size;
+};
+
+/** FieldClass154D20 with vtable D_155560 in main data that owns an aligned copy of its resource blob. */
+class FieldClass155560 : public FieldClass154D20
+{
+public:
+    FieldClass155560()
+    {
+        unk14 = 0;
+    }
+
+    /** @brief Free the resource copy, then destroy the inherited storage. */
+    virtual ~FieldClass155560();
+
+    /** @brief Do nothing. */
+    virtual void func_0020BDA0();
+
+    /**
+     * @brief Copy another channel's resource blob into new aligned storage and bind it.
+     * @param other Source channel.
+     */
+    virtual void func_0020BD00(FieldClass154D20* other);
+
+    u8* unk10;
+    u8* unk14;
+};
 
 typedef struct FieldFlagState271B0
 {
-    u8 unk00[0x428];
+    u8 unk00[0x14];
+    float unk14;
+    u8 unk18[0x410];
     s32 unk428;
     u8 unk42c[0x171];
     u8 unk59d_0 : 1;
     u8 unk59d_1 : 1;
     u8 unk59d_2_7 : 6;
 } FieldFlagState271B0;
+
+/** Script state holding the active party's character ids. */
+typedef struct FieldPartyState276F0
+{
+    u8 unk00[0x424];
+    s32 count;
+    s32 ids[3];
+} FieldPartyState276F0;
 
 typedef struct FieldFlagState2B320
 {
@@ -183,13 +237,41 @@ s32 func_00276DF0(void* object)
     return 1;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002764D0", func_00276E20);
+/**
+ * @brief Create a FieldClass15BBB0 in the renderer's list and reset the script's scale.
+ * @param object Script state.
+ * @return Always 1.
+ */
+s32 func_00276E20(FieldFlagState271B0* object)
+{
+    static_cast<LibRenderer*>(g_renderer)->append_node(new (0) FieldClass15BBB0, -1);
+    object->unk14 = 1.0f;
+    return 1;
+}
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002764D0", func_00276E90);
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002764D0", func_00277110);
+/**
+ * @brief Create a FieldClass15BA30 and add it to the update list.
+ * @param object Script state; unused.
+ * @return Always 1.
+ */
+s32 func_00277110(void* object)
+{
+    g_update_list->append_node(new (0) FieldClass15BA30, -1);
+    return 1;
+}
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002764D0", func_00277160);
+/**
+ * @brief Create a FieldClass15BA10 and add it to the update list.
+ * @param object Script state; unused.
+ * @return Always 1.
+ */
+s32 func_00277160(void* object)
+{
+    g_update_list->append_node(new (0) FieldClass15BA10, -1);
+    return 1;
+}
 
 s32 func_002771B0(FieldFlagState271B0* object)
 {
@@ -208,7 +290,16 @@ INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002764D0", func_002773
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002764D0", func_00277500);
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002764D0", func_002775C0);
+/**
+ * @brief Create a FieldClass15B1D0 and add it to the update list.
+ * @param object Script state; unused.
+ * @return Always 1.
+ */
+s32 func_002775C0(void* object)
+{
+    g_update_list->append_node(new (0) FieldClass15B1D0, -1);
+    return 1;
+}
 
 s32 func_00277610(FieldFlagState271B0* object)
 {
@@ -228,7 +319,33 @@ s32 func_00277640(void* object)
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002764D0", func_00277650);
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002764D0", func_002776F0);
+/**
+ * @brief Collect the ids of the party's present characters.
+ * @param object Script state receiving the ids and their count.
+ * @return Always 1.
+ */
+s32 func_002776F0(FieldPartyState276F0* object)
+{
+    LibCharacterRecord* records = (LibCharacterRecord*)resident_find_entry(resident_get_entry_table(resident_get_system()), 2);
+    s32 count;
+
+    object->ids[0] = -1;
+    object->ids[1] = -1;
+    object->ids[2] = -1;
+    count = 0;
+
+    for (s32 i = 0; i < 3; i++)
+    {
+        if (records[i].stat_limit_type == 0 && records[i].character_id != 0)
+        {
+            object->ids[count] = records[i].character_id;
+            count++;
+        }
+    }
+
+    object->count = count;
+    return 1;
+}
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002764D0", func_00277790);
 
@@ -244,7 +361,16 @@ s32 func_00277CA0(void* object)
     return 1;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002764D0", func_00277CB0);
+/**
+ * @brief Create a FieldClass155610 and add it to the context's object list.
+ * @param object Script state; unused.
+ * @return Always 1.
+ */
+s32 func_00277CB0(void* object)
+{
+    g_field_context_ref->context->unk4c->append_node(new FieldClass155610, -1);
+    return 1;
+}
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002764D0", func_00277D10);
 
@@ -272,27 +398,47 @@ s32 func_00278300(FieldObject155540* object)
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002764D0", func_00278310);
 
-/** Partial FieldListObject subclass with vtable D_155540 in main data. */
-class FieldClass155540 : public FieldListObject
-{
-public:
-    /** @brief Destroy the object. */
-    virtual ~FieldClass155540();
-};
-
 FieldClass155540::~FieldClass155540()
 {
 }
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002764D0", func_00278760);
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002764D0", func_002788D0);
+/** @brief Free the resource copy, then destroy the inherited storage. */
+FieldClass155560::~FieldClass155560()
+{
+    if (unk14)
+    {
+        ::operator delete(unk14);
+        unk14 = 0;
+    }
+}
 
-void func_00278950(void* object)
+/** @brief Do nothing. */
+void FieldClass155560::func_0020BDA0()
 {
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002764D0", func_00278960);
+/**
+ * @brief Copy another channel's resource blob into new aligned storage and bind it.
+ * @param other Source channel.
+ */
+void FieldClass155560::func_0020BD00(FieldClass154D20* other)
+{
+    u8* data = static_cast<FieldClass155560*>(other)->unk10;
+
+    unk10 = data;
+
+    FieldResourceBlob155560* blob = reinterpret_cast<FieldResourceBlob155560*>(((u32)data + 0x7F) & ~0x7F);
+
+    unk14 = static_cast<u8*>(memalign(0x80, blob->size));
+
+    if (unk14)
+    {
+        memcpy_guess(reinterpret_cast<void*>(((u32)unk14 + 0x7F) & ~0x7F), blob, blob->size);
+        func_0045B210(this, reinterpret_cast<void*>(((u32)unk14 + 0x7F) & ~0x7F));
+    }
+}
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002764D0", func_002789F0);
 
@@ -350,11 +496,17 @@ INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002764D0", func_002790
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002764D0", update__16FieldClass155610Fv);
 
+/** @brief Destroy the object. */
 FieldClass155610::~FieldClass155610()
 {
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002764D0", func_00279280);
+/** @brief Create the timed quad controller and add it to the context's object list. */
+FieldClass155610::FieldClass155610()
+{
+    unk20 = new FieldTimedQuadController;
+    g_field_context_ref->context->unk4c->append_node(unk20, -1);
+}
 
 FieldBattleResourcePreloader::~FieldBattleResourcePreloader()
 {
@@ -892,7 +1044,34 @@ void func_0027B2A0(FieldState27B2A0* object, u32 value14, u32 value18,
     object->unk30 = value30;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002764D0", func_0027B2C0);
+/** Owner of a FieldClass155780 list whose sentinel starts at offset 0x14. */
+struct FieldSoundList27B2C0
+{
+    u8 unk00[0x14];
+    FieldClass150060 head;
+};
+
+/**
+ * @brief Run slot 0x24 on every listed object.
+ * @param object Owner of the list.
+ */
+extern "C" void func_0027B2C0(ResidentContextObject58* object)
+{
+    FieldSoundList27B2C0* list = reinterpret_cast<FieldSoundList27B2C0*>(object);
+    FieldClass150060* node = &list->head;
+
+    for (;;)
+    {
+        node = node->unk08;
+
+        if (&list->head == node)
+        {
+            break;
+        }
+
+        static_cast<FieldClass155780*>(node)->func_slot24();
+    }
+}
 
 void func_0027B320(FieldFlagState2B320* object)
 {
@@ -998,7 +1177,64 @@ extern "C" s32 func_0027B5F0(const FieldList27B5F0* object)
     return 0;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002764D0", func_0027B640);
+/** Listed object with kind flags and a key at offset 0x54 or 0x270, depending on its kind. */
+struct FieldKeyedNode27B640
+{
+    u8 unk00[8];
+    FieldKeyedNode27B640* next;
+    u8 unk0c[0x10];
+    u32 kind_flags;
+    u8 unk20[0x2C];
+    u8 unk4c_0 : 1;
+    u8 unk4c_1_7 : 7;
+    u8 unk4d[7];
+    s32 key54;
+    u8 unk58[0x218];
+    s32 key270;
+};
+
+/** Partial owner of a keyed node list whose sentinel starts at offset 0x14. */
+struct FieldKeyedList27B640
+{
+    u8 unk00[0x14];
+    FieldKeyedNode27B640 head;
+};
+
+/**
+ * @brief Mark every listed object whose key matches.
+ * @param object Object table.
+ * @param key Key to match.
+ */
+void func_0027B640(ResidentContextObject58* object, s32 key)
+{
+    FieldKeyedList27B640* list = reinterpret_cast<FieldKeyedList27B640*>(object);
+    FieldKeyedNode27B640* node = &list->head;
+
+    for (;;)
+    {
+        node = node->next;
+
+        if (&list->head == node)
+        {
+            break;
+        }
+
+        if (node->kind_flags & 2)
+        {
+            if (key == node->key54)
+            {
+                node->unk4c_0 = 1;
+            }
+        }
+        else if (node->kind_flags & 8)
+        {
+            if (key == node->key270)
+            {
+                node->unk4c_0 = 1;
+            }
+        }
+    }
+}
 
 /**
  * @brief Set bit 0 of the flag byte on every listed node.
@@ -1106,9 +1342,61 @@ FieldLookupNode2BF70* func_0027BF70(FieldLookupList2BF70* object, u32 key)
     return 0;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002764D0", func_0027BFC0);
+/**
+ * @brief Run slot 0x24 on every listed object, reading each link before the call.
+ * @param object Owner of the list.
+ */
+extern "C" void func_0027BFC0(ResidentContextObject58* object)
+{
+    FieldSoundList27B2C0* list = reinterpret_cast<FieldSoundList27B2C0*>(object);
+    FieldClass150060* node = list->head.unk08;
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002764D0", func_0027C020);
+    for (;;)
+    {
+        FieldClass150060* current = node;
+
+        if (current == 0)
+        {
+            break;
+        }
+
+        if (&list->head == current)
+        {
+            break;
+        }
+
+        node = node->unk08;
+        static_cast<FieldClass155780*>(current)->func_slot24();
+    }
+}
+
+/**
+ * @brief Run the shutdown hook on each object in the retained list.
+ * @param object Owner of the list.
+ */
+void func_0027C020(ResidentContextObject58* object)
+{
+    FieldSoundList27B2C0* list = reinterpret_cast<FieldSoundList27B2C0*>(object);
+    FieldClass150060* node = list->head.unk08;
+
+    for (;;)
+    {
+        FieldClass150060* current = node;
+
+        if (current == 0)
+        {
+            break;
+        }
+
+        if (&list->head == current)
+        {
+            break;
+        }
+
+        node = node->unk08;
+        static_cast<FieldClass155780*>(current)->func_slot20();
+    }
+}
 
 void func_0027C080(FieldFlagState2B320* object)
 {
@@ -1122,11 +1410,125 @@ void func_0027C080(FieldFlagState2B320* object)
     }
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002764D0", func_0027C0D0);
+/** Sound list entry with its id, sound handle and play parameters. */
+struct FieldSoundNode27C0D0
+{
+    u8 unk00[8];
+    FieldSoundNode27C0D0* next;
+    u8 unk0c[8];
+    s32 id;
+    u8 unk18[0xC];
+    s32 sound;
+    u8 unk28[0x10];
+    u32 first;
+    u32 second;
+    u32 third;
+    u32 mode;
+    s32 state;
+    u8 unk4c_0_1 : 2;
+    u8 unk4c_2 : 1;
+    u8 unk4c_3_7 : 5;
+};
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002764D0", func_0027C130);
+/** Owner of a sound entry list whose sentinel starts at offset 0x14. */
+struct FieldSoundEntries27C0D0
+{
+    u8 unk00[0x14];
+    FieldSoundNode27C0D0 head;
+};
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002764D0", func_0027C180);
+/**
+ * @brief Update the selected entry with four caller values.
+ * @param context Resident entry collection.
+ * @param id Selected entry identifier.
+ * @param first First value to store.
+ * @param mode Mode value to store.
+ * @param second Second value to store.
+ * @param third Third value to store.
+ */
+void func_0027C0D0(void* context, s32 id, u32 first, u32 mode, u32 second, u32 third)
+{
+    FieldSoundEntries27C0D0* entries = static_cast<FieldSoundEntries27C0D0*>(context);
+    FieldSoundNode27C0D0* node = &entries->head;
+
+    for (;;)
+    {
+        node = node->next;
+
+        if (&entries->head == node)
+        {
+            break;
+        }
+
+        if (id == node->id)
+        {
+            node->first = first;
+            node->mode = mode;
+            node->second = second;
+            node->third = third;
+            node->unk4c_2 = 1;
+            node->state = 5;
+            break;
+        }
+    }
+}
+
+/**
+ * @brief Stop the sound of the selected entry.
+ * @param context Resident entry collection.
+ * @param id Selected entry identifier.
+ * @param extra Passed on to the sound stop.
+ */
+void func_0027C130(void* context, s32 id, u32 extra)
+{
+    FieldSoundEntries27C0D0* entries = static_cast<FieldSoundEntries27C0D0*>(context);
+    FieldSoundNode27C0D0* node = &entries->head;
+
+    for (;;)
+    {
+        node = node->next;
+
+        if (&entries->head == node)
+        {
+            break;
+        }
+
+        if (id == node->id)
+        {
+            resident_sound_stop(g_sound, node->sound, extra);
+            break;
+        }
+    }
+}
+
+/**
+ * @brief Start moving the receiver's level at offset 0x1D0 toward a target.
+ * @param object Field-context object holding the level.
+ * @param target Level to reach.
+ * @param duration Requested duration; raised to at least one, and lengthened when the rate would pass 2000.
+ */
+void func_0027C180(ResidentContextObject58* object, float target, float duration)
+{
+    float rate = target - object->unk1d0;
+
+    rate = ee_abs(rate);
+
+    if (duration < 1.0f)
+    {
+        duration = 1.0f;
+    }
+
+    rate /= duration;
+
+    if (rate > 2000.0f)
+    {
+        duration *= rate / 2000.0f;
+    }
+
+    object->unk1d8 = duration;
+    object->unk1dc = target;
+    object->unk1d4 = (target - object->unk1d0) / duration;
+}
 
 /**
  * @brief Give the object the next order after the last listed object with the same key, then append it.
@@ -1191,11 +1593,27 @@ FieldClass1557B0::~FieldClass1557B0()
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002764D0", __ct__16FieldClass1557B0Fv);
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002764D0", func_0027CFD0);
+/** @brief Destroy the object through its base chain. */
+FieldClass1556C0::~FieldClass1556C0()
+{
+}
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002764D0", func_0027D0D0);
+// TODO: Out of line in other units but inlined here, so it is only inline in this unit.
+inline FieldClass152740::~FieldClass152740()
+{
+}
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002764D0", func_0027D200);
+// TODO: Inlined into FieldClass1556F0's destructor; the out-of-line copy follows it.
+/** @brief Destroy the object through its base chain. */
+inline FieldClass155720::~FieldClass155720()
+{
+}
+
+/** @brief Destroy the object through its base chain. */
+FieldClass1556F0::~FieldClass1556F0()
+{
+}
+
 
 /**
  * @brief Report this object's default list kind.

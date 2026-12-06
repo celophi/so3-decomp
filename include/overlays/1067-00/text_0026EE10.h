@@ -116,9 +116,6 @@ extern FieldResourceDescriptor D_303CB0[];
 /** @brief Return the type value for the D_154BB0 callback table. */
 s32 func_0026EED0(const void* object);
 
-/** @brief Return the type value for the D_154BF0 callback table. */
-s32 func_002716B0(const void* object);
-
 /** @brief Default callback for the embedded-list field object. */
 void func_00272130(void* object);
 

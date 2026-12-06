@@ -3,6 +3,8 @@
 
 #include "types.h"
 
+struct ResidentContext08;
+
 #ifdef __cplusplus
 extern "C" {
 #endif
@@ -16,6 +18,12 @@ extern "C" {
  * @return The created object.
  */
 void* func_00258C90(void* context, u32 value, u32 option_a, u32 option_b);
+
+/**
+ * @brief Create the screen text drawer if the system font resource is loaded and none exists yet.
+ * @param object Unused.
+ */
+void func_00258170(struct ResidentContext08* object);
 
 #ifdef __cplusplus
 }
@@ -109,23 +117,27 @@ public:
 
     u8 unk1c[0x24];
     FieldClass153CA0 ground;
-    u8* unk4c;
+    u8** unk4c;
     u8 unk50[4];
     float unk54;
     FieldClass153A80* unk58;
-    u8 unk5c[4];
+    s32 unk5c;
     u8 unk60_0 : 1;
     u8 unk60_1 : 1;
     u8 unk60_2 : 1;
     u8 unk60_3 : 1;
     u8 unk60_4_7 : 4;
-    u8 unk61[0x4F];
+    u8 unk61[0xF];
+    FieldVec4B unk70;
+    FieldVec4B unk80;
+    FieldVec4B unk90;
+    FieldVec4B unka0;
     FieldSemaphore semaphore;
     u32 unkb8;
-    u32 unkbc;
+    float unkbc;
     void* unkc0;
     FieldSceneResourceLoader* unkc4;
-    u8 unkc8[4];
+    s32 unkc8;
     FieldListObject* unkcc[4];
     FieldClass150F90* current_object;
     FieldClass153730* unke0;
@@ -163,6 +175,8 @@ void func_00258860(FieldClass153CD0* loader, s32 option_a, s32 option_b);
 class FieldClass153CB0 : public FieldListObject
 {
 public:
+    FieldClass153CB0();
+
     virtual ~FieldClass153CB0();
 
     /**
@@ -176,6 +190,13 @@ public:
 
     /** @brief Advance the object. */
     virtual void update();
+
+    float unk14;
+    s32 unk18;
+    u8 unk1c_0 : 1;
+    u8 unk1c_1 : 1;
+    u8 unk1c_2 : 1;
+    u8 unk1c_3_7 : 5;
 };
 #endif
 

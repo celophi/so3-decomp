@@ -13,12 +13,6 @@ enum FieldEmissionInputFlags
     FIELD_EMISSION_COLOR_SCALE = 0x08
 };
 
-/** Partial receiver with the countdown used by its update callback. */
-typedef struct FieldClass157400
-{
-    u8 unk00[0x50];
-    float delay;
-} FieldClass157400;
 
 typedef struct FieldResourceHeader273720 FieldResourceHeader273720;
 typedef struct FieldResourceRecord273720 FieldResourceRecord273720;
@@ -60,8 +54,8 @@ typedef struct FieldObject1584B0
 /** Partial scalar initializer receiver embedded at parent offset 0x50. */
 typedef struct FieldScalarPair293610
 {
-    float unk00;
-    s32 unk04;
+    float delay;
+    s32 owner_id;
 } FieldScalarPair293610;
 
 typedef struct FieldObject1583E0 FieldObject1583E0;
@@ -194,19 +188,6 @@ typedef struct FieldVectorSource150
 #ifdef __cplusplus
 extern "C" {
 #endif
-
-/**
- * @brief Report the fixed value 5 for this receiver class.
- * @param object Receiver to inspect.
- * @return Always 5.
- */
-s32 func_00293740(FieldClass157400* object);
-
-/**
- * @brief Advance a nonnegative countdown and update the receiver when it expires.
- * @param object Receiver whose countdown controls its update.
- */
-void func_00293750(FieldClass157400* object);
 
 /**
  * @brief Initialize the embedded scalar pair to 5.0 and -1.
@@ -603,6 +584,76 @@ void func_0029BE60(void* object);
 
 #ifdef __cplusplus
 }
+#endif
+
+#ifdef __cplusplus
+#include "overlays/lib/scene.h"
+#include "overlays/1067-00/field_shapes.h"
+
+/** Link system list with a start delay, with vtable D_157400 in main data. */
+class FieldClass157400 : public LibClass173050, public FieldScalarPair293610
+{
+public:
+    virtual ~FieldClass157400();
+
+    /**
+     * @brief Report the list kind.
+     * @return Five.
+     */
+    virtual s32 get_default_list_kind();
+
+    /** @brief Count the start delay down, then update the links. */
+    virtual void update();
+};
+
+/** Field LibClass172E10 shape that starts updating after a delay, with vtable D_157420 in main data. */
+class FieldClass157420 : public LibClass172E10, public FieldShapeDelay
+{
+public:
+    virtual ~FieldClass157420();
+
+    /** @brief Update the shape once the start delay has run out. */
+    virtual void update();
+};
+
+/** Field LibClass172F30 shape that starts updating after a delay, with vtable D_1574B0 in main data. */
+class FieldClass1574B0 : public LibClass172F30, public FieldShapeDelay
+{
+public:
+    virtual ~FieldClass1574B0();
+
+    /** @brief Update the shape once the start delay has run out. */
+    virtual void update();
+};
+
+/** Partial LibScene with vtable D_158820 in main data. */
+class FieldClass158820 : public LibScene
+{
+public:
+    virtual ~FieldClass158820();
+
+    /**
+     * @brief Create an object of the given kind.
+     * @param kind Object kind.
+     * @return The new object, or null.
+     */
+    virtual void* func_00471480(u8 kind);
+
+    /**
+     * @brief Create an object from a record.
+     * @param record Source record.
+     * @return The new object, or null.
+     */
+    virtual void* func_0046C540(void* record);
+
+    /**
+     * @brief Create a kind 0x11 object; the shape and data are unused.
+     * @param shape Unused shape.
+     * @param data Unused shape data.
+     * @return The new object, or null.
+     */
+    virtual void* func_0046BA00(u8 shape, void* data);
+};
 #endif
 
 #endif

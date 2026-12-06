@@ -47,6 +47,14 @@
       "flags": ["-inline", "level=6"]
     },
     {
+      "source": "src/overlays/1067-00/text_002764D0.cpp",
+      "flags": ["-inline", "level=7"]
+    },
+    {
+      "source": "src/overlays/1067-00/text_0027D380.cpp",
+      "flags": ["-inline", "level=6"]
+    },
+    {
       "source": "src/overlays/1067-00/text_0029E9E0.cpp",
       "flags": ["-inline", "level=7"]
     },

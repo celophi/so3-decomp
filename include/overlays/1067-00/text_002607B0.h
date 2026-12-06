@@ -4,9 +4,6 @@
 #include "overlays/1067-00/text_002636B0.h"
 
 typedef struct FieldObject261810 FieldObject261810;
-typedef struct FieldObject262F70 FieldObject262F70;
-typedef struct FieldObject262E20 FieldObject262E20;
-typedef struct FieldObject262490 FieldObject262490;
 typedef struct FieldObject153E00 FieldObject153E00;
 
 #ifdef __cplusplus
@@ -28,6 +25,7 @@ typedef struct FieldObject153E00 FieldObject153E00;
 typedef FieldVec4A FieldVector2624;
 
 class FieldClass159AA0;
+class FieldBufferSlots;
 
 /** Partial Field object with vtable D_153E00 in main data; it adds vtable slot 0x1C. */
 class FieldClass153E00 : public FieldListObject
@@ -45,6 +43,45 @@ public:
     /** @brief Delete the attached object at offset 0x4C. */
     virtual void func_slot1c();
 
+    /**
+     * @brief Create the display owner unless one exists.
+     * @return True when it was created.
+     */
+    u8 create_display_owner();
+
+    /**
+     * @brief Create the request handler, the menu manager, the buffer slots and the menu runtime.
+     * @return True when all four were created.
+     */
+    u8 create_systems();
+
+    /** @brief Release the request handler, the menu manager, the buffer slots and the menu runtime. */
+    void release_systems();
+
+    /**
+     * @brief Create the resource request handler and add it to the update list.
+     * @return True when it was created.
+     */
+    u8 create_request_handler();
+
+    /**
+     * @brief Create the menu manager for the requested menu and add it to the update list.
+     * @return True when it was created.
+     */
+    u8 create_menu_manager();
+
+    /**
+     * @brief Create the buffer slots and add them to the update list.
+     * @return True when they were created.
+     */
+    u8 create_buffer_slots();
+
+    /**
+     * @brief Create the menu runtime shared through D_001B643C.
+     * @return True when it was created.
+     */
+    u8 create_runtime();
+
     FieldResourceRequestHandler* request_handler;
     struct FieldMenuManager* menu_manager;
     u8 menu;
@@ -60,7 +97,11 @@ public:
     FieldClass159AA0* unk3c;
     u8 unk40[0xC];
     FieldListObject* unk4c;
-    u8 unk50[0x5C];
+    u8 unk50[8];
+    u32 unk58;
+    u8 unk5c[0x14];
+    FieldBufferSlots* buffers;
+    u8 unk74[0x38];
 };
 
 /**
@@ -95,31 +136,15 @@ extern "C" {
 
 
 /**
- * @brief Restore the receiver's table pointer and delete it when the signed flag is positive.
- * @param object Receiver to release, or null.
- * @param flags Signed deletion flag.
- * @return The original receiver pointer.
- */
-FieldObject262F70* func_00262F70(FieldObject262F70* object, s16 flags);
-
-/**
- * @brief Restore two table pointers, call the base cleanup, and optionally delete the receiver.
- * @param object Receiver to release, or null.
- * @param flags Signed deletion flag.
- * @return The original receiver pointer.
- */
-FieldObject262E20* func_00262E20(FieldObject262E20* object, s16 flags);
-
-/**
- * @brief Clear an aligned vector and set its fourth component to 1.0.
- * @param vector Vector to initialize.
- */
-/**
  * @brief Clear an aligned vector.
  * @param vector Vector to clear.
  */
 void func_002624B0(FieldVector262900* vector);
 
+/**
+ * @brief Clear an aligned vector and set its fourth component to 1.0.
+ * @param vector Vector to initialize.
+ */
 void func_00262900(FieldVector262900* vector);
 
 
@@ -131,34 +156,6 @@ void func_00262900(FieldVector262900* vector);
  * @return Always 3.
  */
 s32 func_00263680(FieldObject153E00* object);
-
-/**
- * @brief Copy an aligned vector to receiver offsets 0x890 and 0x20, and set byte 0x50.
- * @param object Receiver to update.
- * @param vector Vector to copy.
- */
-void func_00262490(FieldObject262490* object, const FieldVector2624* vector);
-
-/**
- * @brief Copy an aligned vector to receiver offsets 0x880 and 0x30, and set byte 0x50.
- * @param object Receiver to update.
- * @param vector Vector to copy.
- */
-void func_00263620(FieldObject262490* object, const FieldVector2624* vector);
-
-/**
- * @brief Copy an aligned vector to receiver offsets 0x880 and 0x30, and set byte 0x50.
- * @param object Receiver to update.
- * @param vector Vector to copy.
- */
-void func_00263640(FieldObject262490* object, const FieldVector2624* vector);
-
-/**
- * @brief Copy an aligned vector to receiver offsets 0x890 and 0x20, and set byte 0x50.
- * @param object Receiver to update.
- * @param vector Vector to copy.
- */
-void func_00263660(FieldObject262490* object, const FieldVector2624* vector);
 
 /**
  * @brief Copy one aligned vector to two destinations.
@@ -198,13 +195,6 @@ void func_00261810(FieldObject261810* object, void* first, void* second);
  * @return Always 0.
  */
 s32 func_00261D20(void* object);
-
-/**
- * @brief Return the fixed value 2.
- * @param object Receiver or first argument; unused.
- * @return Always 2.
- */
-s32 func_00263610(void* object);
 
 #ifdef __cplusplus
 }

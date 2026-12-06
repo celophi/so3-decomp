@@ -15,6 +15,7 @@
 #include "sdk/main/libm_guess_0013F3E0.h"
 #include "sdk/main/libc_guess_0013A4C0.h"
 #include "overlays/1067-00/text_0022DC70.h"
+#include "overlays/lib/vector_inlines.h"
 
 // This overlay only has an untyped view of the Lib entry tables these take.
 
@@ -432,20 +433,24 @@ FieldClass151440::~FieldClass151440()
 {
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00207AF0", func_00208AB0);
-
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00207AF0", func_00208C30);
-
-bool func_00208C80(const FieldState81* object)
+/** @brief Start the interpolation from the current position and mark it running. */
+void FieldClass151460::func_00208C30()
 {
-    return object->bit0 != 0;
+    unk08->func_002DD870(&unk10.x, 0);
+    unk81_0 = 1;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00207AF0", func_00208C90);
+/**
+ * @brief Report whether the interpolation is running.
+ * @return True while it runs.
+ */
+bool FieldClass151460::func_00208C80() const
+{
+    return unk81_0 != 0;
+}
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00207AF0", func_00208D40);
+INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00207AF0", func_00208C90__16FieldClass151460FfPfff);
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00207AF0", func_00208E60);
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00207AF0", func_00209160);
 
@@ -467,9 +472,94 @@ FieldClass15B900::~FieldClass15B900()
     func_002DCD20();
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00207AF0", func_00209350);
+/** @brief Clear the source, the lists, the motion vectors and the state bits. */
+FieldClass151460::FieldClass151460()
+{
+    unk00 = 0;
+    unk10 = FieldVec4A(0.0f, 0.0f, 0.0f, 0.0f);
+    unk20 = FieldVec4A(0.0f, 0.0f, 0.0f, 0.0f);
+    unk30 = unk10;
+    unk40 = FieldVec4A(0.0f, 0.0f, 0.0f, 0.0f);
+    unk81_0 = 0;
+    unk81_1 = 0;
+    unk81_2 = 0;
+    unk70 = 0;
+    unk80 = 0;
+    unk08 = 0;
+    unk04 = 0;
+}
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00207AF0", func_00209420);
+/** @brief Reset the base motion, then the scale, the turn state and the motion flags. */
+void FieldClass1514D0::func_00208AB0()
+{
+    FieldClass151460::func_00208AB0();
+    unk70 = 0;
+    unk210_3 = 0;
+    unkB0 = 1.0f;
+    unkB4 = 1.0f;
+    unkB8 = 1.0f;
+    unkE0 = 0;
+    unkE4 = 0;
+    unkEC = 0;
+    unkE8 = 0;
+    unk70 |= 0x200;
+}
+
+/** @brief Create the interpolation and command lists once, on the field's allocation heap. */
+inline void FieldClass151460::func_00208D40()
+{
+    if (!unk81_1)
+    {
+        void* heap = resident_exchange_allocation_heap(g_field_context_ref->context->unk6c);
+        unk08 = new (0) FieldClass15B900;
+        unk04 = new (0) FieldClass151490;
+        resident_exchange_allocation_heap(heap);
+        unk04->unk7c = this;
+        unk81_1 = 1;
+    }
+}
+
+/** @brief Create the lists if needed, update the command list, then step the position toward its interpolated target. */
+void FieldClass151460::func_00208E60()
+{
+    func_00208D40();
+    unk04->update_nodes();
+
+    if (unk81_2)
+    {
+        return;
+    }
+
+    if (unk81_0 && unk08)
+    {
+        if (!g_field_context_ref->context->unk38->unk4c8_0)
+        {
+            unk08->func_002DDA70();
+            unk81_0 = 0;
+        }
+        else
+        {
+            FieldVec4B position = unk10;
+            bool finished = unk08->func_002DD5F0(&position, 0);
+            reinterpret_cast<FieldVec4B*>(&unk30)->set(position);
+
+            if (finished)
+            {
+                unk08->func_002DDA70();
+                unk81_0 = 0;
+            }
+        }
+    }
+
+    FieldVec4B target = reinterpret_cast<const FieldVec4B&>(unk30) + reinterpret_cast<const FieldVec4B&>(unk20)
+        + reinterpret_cast<const FieldVec4B&>(unk40);
+    func_00208C90(target.x, &unk10.x, 0.1f, 1.0f);
+    func_00208C90(target.y, &unk10.y, 0.1f, 1.0f);
+    func_00208C90(target.z, &unk10.z, 0.1f, 1.0f);
+    unk10.w = 1.0f;
+}
+
+
 
 /**
  * @brief Create the motion's eased-value object unless it already has one.
@@ -566,7 +656,19 @@ extern "C" void func_00209B30(FieldCopyState* object)
     object->dst150 = object->src140;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00207AF0", func_00209B60);
+// TODO: the target keeps both join pads, which only happens with conditional rebuilding off.
+#pragma push
+#pragma opt_rebuildconditionals off
+/**
+ * @brief Report whether the motion is busy.
+ * @return True while interpolating or while one of the low four motion flags is set.
+ */
+bool FieldClass1514D0::func_00208C80() const
+{
+    if (FieldClass151460::func_00208C80()) return true;
+    return (unk70 & 0xF) != 0;
+}
+#pragma pop
 
 extern "C" void func_00209BB0(FieldMotion2* object, float target, float duration)
 {
@@ -647,9 +749,38 @@ INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00207AF0", func_0020A7
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00207AF0", func_0020A9D0);
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00207AF0", func_0020B9A0);
+/** @brief Delete the eased-value object, then destroy the base motion. */
+FieldClass1514D0::~FieldClass1514D0()
+{
+    delete unk90;
+    unk90 = 0;
+}
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00207AF0", func_0020BA30);
+/** @brief Set the default scale, view offset, axes and matrix. */
+FieldClass1514D0::FieldClass1514D0()
+{
+    unk80 = 0;
+    unk94 = 0.0f;
+    unkB0 = 1.0f;
+    unk9C = unk98 = unk94;
+    unkB8 = unkB4 = unkB0;
+    unk184 = 10.0f;
+    unk90 = 0;
+    unkF0 = FieldVec4A(0.0f, -320.0f, 160.0f, 1.0f);
+    unk130 = 0;
+    unk140 = FieldVec4A(0.0f, 0.0f, 0.0f, 0.0f);
+    unk160 = FieldVec4A(0.0f, 1.0f, 0.0f, 0.0f);
+    unk170 = FieldVec4A(0.0f, 1.0f, 0.0f, 0.0f);
+    unk1A0 = FieldVec4A(0.0f, 0.0f, 0.0f, 0.0f);
+    unk1B0 = FieldVec4A(0.0f, 0.0f, 0.0f, 0.0f);
+    unk180 = 1.0f;
+    unk210_2 = 1;
+    unk210_3 = 0;
+    unk12C = 0;
+    unk210_0_1 = 0;
+    unk90 = 0;
+    unk1D0.set_identity();
+}
 
 /** @brief Delete the optional channel and destroy the inherited field object. */
 FieldClass151510::~FieldClass151510()
@@ -782,7 +913,15 @@ void FieldClass153570::func_0020BCF0(void* context)
     unkC4 = context;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00207AF0", func_0020BF00__16FieldClass151510Fv);
+/**
+ * @brief Allocate the optional channel.
+ * @return Always one.
+ */
+s32 FieldClass151510::func_0020BF00()
+{
+    unkA8 = new (0) FieldClass153570;
+    return 1;
+}
 
 /**
  * @brief Store the resource pointer and its aligned payload address.

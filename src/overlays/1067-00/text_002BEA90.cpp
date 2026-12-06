@@ -4,6 +4,7 @@
 #include "overlays/1067-00/field_class_154D40.h"
 #include "overlays/1067-00/field_class_154EF0.h"
 #include "overlays/1067-00/text_002BEA90.h"
+#include "overlays/1067-00/text_002BE0A0.h"
 #include "overlays/1067-00/text_002764D0.h"
 #include "main/resident_data.h"
 #include "main/heap.h"
@@ -279,17 +280,7 @@ INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002BEA90", __dt__16Fie
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002BEA90", __dt__16FieldClass159D00Fv);
 
-/** Partial FieldClass154E20 object with vtable D_159DD0 in main data. */
-class FieldClass159DD0 : public FieldClass154E20
-{
-public:
-    /** @brief Destroy the object. */
-    virtual ~FieldClass159DD0();
-
-    /** @brief Create the grid for this object. */
-    virtual void func_slot30();
-};
-
+/** @brief Destroy the object. */
 FieldClass159DD0::~FieldClass159DD0()
 {
 }

@@ -37,8 +37,11 @@ typedef struct ResidentContext08
     s32 unkb8;
     u8 unkbc[0x20];
     struct FieldClass150F90* current_object;
-    u8 unke0[0x15];
-    u8 unkf5_0_2 : 3;
+    struct FieldClass153730* unke0;
+    u8 unke4[0x11];
+    u8 unkf5_0 : 1;
+    u8 unkf5_1 : 1;
+    u8 unkf5_2 : 1;
     u8 unkf5_3 : 1;
     u8 unkf5_4 : 1;
     u8 unkf5_5 : 1;
@@ -66,12 +69,17 @@ typedef struct ResidentContextObject52
 /** Partial object at offset 0x38 of the field context. */
 typedef struct ResidentContextObject38
 {
-    u8 unk00[0x4C8];
+    u8 unk00[0x14];
+    float unk14;
+    u8 unk18[0x40C];
+    s32 unk424;
+    u8 unk428[0xA0];
     u8 unk4c8_0 : 1;
     u8 unk4c8_1_7 : 7;
     u8 unk4c9[0x103];
     void* unk5cc;
     void* unk5d0;
+    void* unk5d4;
 } ResidentContextObject38;
 
 /** Flag byte at field context offset 0xDD (a separate member: functions testing two of its bits keep its address). */
@@ -102,15 +110,23 @@ typedef struct ResidentContextObject58
 {
     u8 unk00[0x1B4];
     s32 unk1b4;
-    u8 unk1b8[4];
+    s32 unk1b8;
     s32 unk1bc;
-    u8 unk1c0[8];
+    u8 unk1c0[4];
+    s32 unk1c4;
     ResidentContextAttachment* unk1c8;
-    u8 unk1cc[0x14];
+    u8 unk1cc[4];
+    float unk1d0;
+    float unk1d4;
+    float unk1d8;
+    float unk1dc;
     float unk1e0;
     s32 unk1e4;
     u8 unk1e8[2];
-    u8 unk1ea_0_3 : 4;
+    u8 unk1ea_0 : 1;
+    u8 music_stopped : 1;
+    u8 unk1ea_2 : 1;
+    u8 music_playing : 1;
     u8 unk1ea_4 : 1;
     u8 unk1ea_5_7 : 3;
 } ResidentContextObject58;

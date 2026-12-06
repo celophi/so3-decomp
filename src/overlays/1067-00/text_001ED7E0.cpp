@@ -269,7 +269,7 @@ struct FieldContextMotionChannels
 {
     u8 unk00[0x30];
     FieldClass151460 unk30;
-    u8 unkB8[0x198];
+    u8 unkC0[0x190];
     FieldClass151460 unk250;
 };
 

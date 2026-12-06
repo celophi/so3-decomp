@@ -29,7 +29,9 @@ public:
     /** @brief Queue the script object for release. */
     virtual void func_001DD7B0();
 
-    virtual ~FieldClass150DC0();
+    virtual ~FieldClass150DC0()
+    {
+    }
 
     /**
      * @brief Return the context's fixed state value.

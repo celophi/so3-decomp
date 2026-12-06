@@ -4,8 +4,6 @@
 #include "types.h"
 #include "main/resident_data.h"
 
-typedef struct FieldObject157160 FieldObject157160;
-
 /** Partial receiver with a byte field at offset 0x2F0. */
 typedef struct FieldState2F0
 {
@@ -88,21 +86,62 @@ s32 func_00291110(void* object);
  */
 void func_002911D0(FieldState2F0* object);
 
-/**
- * @brief Report the fixed type value for this receiver.
- * @param object Receiver to inspect.
- * @return Always 3.
- */
-s32 func_00291410(FieldObject157160* object);
-
-/**
- * @brief Perform no work.
- * @param object Receiver or first argument; unused.
- */
-void func_00291B60(void* object);
-
 #ifdef __cplusplus
 }
+#endif
+
+#ifdef __cplusplus
+#include "overlays/lib/widget_aggregate.h"
+#include "overlays/1067-00/text_001DD3C0.h"
+
+class FieldClass157180;
+
+/** Field list object that opens a FieldClass157180 list window, with vtable D_157160 in main data. */
+class FieldClass157160 : public FieldListObject
+{
+public:
+    /** @brief Start with no window or resource slot, then open the window. */
+    FieldClass157160();
+
+    /** @brief Release the window's resource slot and clear the context's reference. */
+    virtual ~FieldClass157160();
+
+    /**
+     * @brief Report this object's default list kind.
+     * @return Always 3.
+     */
+    virtual s32 get_default_list_kind();
+
+    /** @brief Detach the object and queue it on the resident release queue. */
+    virtual void func_001DD7B0();
+
+    /** @brief Run the list window and release this object once it has closed. */
+    virtual void update();
+
+    FieldClass157180* window;
+    s32 resource_slot;
+    u8 unk1c;
+};
+
+/**
+ * @brief Load the window's resource slot and create the list window.
+ * @param object Owner of the window.
+ * @return The created window, or null.
+ */
+extern "C" void* func_00291450(FieldClass157160* object);
+
+/** Field list window over LibClass174F70, with vtables D_157180, D_15719C and D_157210 in main data. */
+class FieldClass157180 : public LibClass174F70
+{
+public:
+    virtual ~FieldClass157180();
+
+    /**
+     * @brief Ignore the chosen item.
+     * @param result Chosen item number; unused.
+     */
+    virtual void func_004662A0(s32 result);
+};
 #endif
 
 #endif

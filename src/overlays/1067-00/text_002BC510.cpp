@@ -1,5 +1,8 @@
 #include "include_asm.h"
 #include "main/resident_data.h"
+#include "main/main.h"
+#include "overlays/1067-00/text_00200710.h"
+#include "overlays/1067-00/field_packet.h"
 #include "overlays/1067-00/text_002BC510.h"
 #include "overlays/1067-00/text_002AE9E0.h"
 #include "overlays/lib/render_channels.h"
@@ -141,7 +144,62 @@ INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002BC510", func_002BC7
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002BC510", func_002BC8B0);
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002BC510", func_002BCE60);
+/** @brief Start without a font, with a 0x2000-quadword text packet. */
+inline FieldPacketDrawer::FieldPacketDrawer() : shared_font(0), font_image(0), packet(new (0) FieldClass1525F0(0x2000))
+{
+    unk18 = 0;
+    depth = 0xFFFF;
+}
+
+/** @brief Delete the screen text printer and clear the pointer when there is one. */
+static inline void release_screen_text()
+{
+    if (g_screen_text != 0)
+    {
+        delete g_screen_text;
+        g_screen_text = 0;
+    }
+}
+
+/**
+ * @brief Rebuild the screen text printer with the field's shared SYS font (mode 0); mode 1 does nothing.
+ * @param object Unused.
+ * @param mode Rebuild mode.
+ * @return Always 1.
+ */
+extern "C" s32 func_002BCE60(void* object, u16 mode)
+{
+    switch (mode)
+    {
+    case 0:
+        if (g_screen_text != 0)
+        {
+            release_screen_text();
+        }
+
+        {
+            void* font = func_00201EA0(g_field_context_ref->context->unk2c, 0x535953, 1, 0);
+
+            if (g_screen_text == 0)
+            {
+                g_screen_text = new (0) FieldPacketDrawer;
+            }
+
+            FieldPacketDrawer* text = g_screen_text;
+            text->shared_font = 1;
+            text->font_image = static_cast<u8*>(font);
+            g_screen_text->depth = D_001B6694;
+            g_screen_text->unk18 = 1;
+            g_screen_text->load_font();
+        }
+
+        break;
+    case 1:
+        break;
+    }
+
+    return 1;
+}
 
 /** @brief Delete the display. */
 FieldClass159AA0::~FieldClass159AA0()

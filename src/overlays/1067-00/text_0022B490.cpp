@@ -647,7 +647,7 @@ s32 FieldClass1528B0::execute()
         parent = func_001DEE30(static_cast<FieldFlaggedListObject*>(g_field_context_ref->context->unk04), unk1c & 0x7FFFFFFF, 0xFFFFFFFF);
     }
 
-    bool keep_offset = (unk1c & 0x80000000) != 0;
+    s32 keep_offset = (unk1c & 0x80000000) != 0;
     func_00226CC0(actor, parent, name[0] ? name : 0, 0, keep_offset);
     return 1;
 }

@@ -201,6 +201,22 @@ public:
 class FieldClass158860 : public FieldClass158DD0
 {
 public:
+    /** @brief Start with default emission settings. */
+    FieldClass158860()
+    {
+        unk38 = 1.0f;
+        unk44 = 0;
+        primary_emitter = 0;
+        unk4C = 0;
+        unk4D = 0;
+        primary_emission_count = 1;
+        secondary_emitter = 0;
+        secondary_emission_count = 1;
+        unk56 = 0;
+        skip_frame_playback = 0;
+        unk04 = 1;
+    }
+
     virtual ~FieldClass158860()
     {
     }
@@ -322,12 +338,19 @@ public:
 class FieldClass158930 : public FieldClass158860
 {
 public:
+    /** @brief Start with no storage. */
+    FieldClass158930();
+
     /** @brief Release the arrays unless they are borrowed. */
     virtual ~FieldClass158930();
 
     u8* unkB0;
     FieldVec4A* unkB4;
-    u8 unkB8[0x11];
+    void* unkB8;
+    void* unkBC;
+    u32 unkC0;
+    u32 unkC4;
+    u8 unkC8;
     bool unkC9;
 };
 

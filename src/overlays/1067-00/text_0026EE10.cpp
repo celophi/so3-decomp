@@ -6,6 +6,8 @@
 #include "overlays/1067-00/text_0026EE10.h"
 #include "overlays/1067-00/text_00207580.h"
 #include "overlays/1067-00/text_0021FB80.h"
+#include "sdk/main/libc_0013CA60.h"
+#include "overlays/1067-00/text_0020DA30.h"
 
 
 
@@ -108,6 +110,13 @@ struct FieldKeyedContext
     FieldKeyedContextList* list;
 };
 
+/** Partial owner of the keyed animation list at offset 0xD8. */
+struct FieldAnimationListOwner
+{
+    u8 unk00[0xD8];
+    FieldClass154CC0* list;
+};
+
 /**
  * @brief Test flag bit 0 of the first context entry with the supplied key.
  * @param context Context containing the keyed entry list.
@@ -194,11 +203,123 @@ void field_context_apply_entry_value(void* context, u32 key, s32 value)
     }
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0026EE10", func_0026F780);
+/**
+ * @brief Add a keyed animation entry to the owner's animation list, when it has one.
+ * @param owner Owner of the list.
+ * @param data Animation resource.
+ * @param key Key the entry is looked up by.
+ */
+extern "C" void func_0026F780(FieldAnimationListOwner* owner, void* data, u32 key)
+{
+    if (owner->list)
+    {
+        owner->list->append_node(new (0) FieldClass151240(data, key), -1);
+    }
+}
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0026EE10", func_0026F800);
+/** Link of a keyed state list. */
+struct FieldKeyedLink26F870
+{
+    u8 unk00[8];
+    FieldKeyedLink26F870* next;
+};
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0026EE10", func_0026F870);
+/** Keyed state list element with a key, a 16-character name and a state. */
+struct FieldKeyedState26F870
+{
+    FieldKeyedLink26F870 link;
+    u8 unk0c[0xD8];
+    s16 key;
+    u8 unke6[6];
+    char name[0x10];
+    u8 unkfc;
+    s8 state;
+};
+
+/** Owner of a keyed state list whose sentinel starts at offset 0xDC. */
+struct FieldKeyedStateOwner26F870
+{
+    u8 unk00[0xDC];
+    FieldKeyedLink26F870 head;
+};
+
+/**
+ * @brief Find the keyed state list element with the given 16-character name.
+ * @param object List owner.
+ * @param name Name to look for.
+ * @return The element, or null.
+ */
+extern "C" void* func_0026F800(FieldKeyedStateOwner26F870* object, const char* name)
+{
+    FieldKeyedLink26F870* node = &object->head;
+
+    for (;;)
+    {
+        node = node->next;
+
+        if (!node || &object->head == node)
+        {
+            break;
+        }
+
+        FieldKeyedState26F870* element = reinterpret_cast<FieldKeyedState26F870*>(node);
+
+        if (!strncmp(element->name, name, 0x10))
+        {
+            return element;
+        }
+    }
+
+    return 0;
+}
+
+
+/**
+ * @brief Test whether the list holds an element with the key whose state is 1 to 5.
+ * @param context List owner.
+ * @param selector Key to look for.
+ * @return One when such an element exists, otherwise zero.
+ */
+s32 func_0026F870(void* context, s32 selector)
+{
+    const FieldKeyedStateOwner26F870* object = static_cast<const FieldKeyedStateOwner26F870*>(context);
+    const FieldKeyedLink26F870* node = &object->head;
+    const FieldKeyedLink26F870* sentinel = node;
+
+    for (;;)
+    {
+        node = node->next;
+        bool absent = !node;
+
+        if (absent || sentinel == node)
+        {
+            break;
+        }
+
+        const FieldKeyedState26F870* element = reinterpret_cast<const FieldKeyedState26F870*>(node);
+
+        if (selector == element->key)
+        {
+            bool active;
+
+            if (element->state <= 0 || element->state >= 6)
+            {
+                active = false;
+            }
+            else
+            {
+                active = true;
+            }
+
+            if (active)
+            {
+                return 1;
+            }
+        }
+    }
+
+    return 0;
+}
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0026EE10", func_0026F8F0);
 
@@ -218,7 +339,64 @@ FieldClass156F60::~FieldClass156F60()
 {
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0026EE10", func_0026FF10);
+/** Shape list node with its key at offset 0x6E. */
+struct FieldShapeNode26FF10
+{
+    u8 unk00[8];
+    FieldShapeNode26FF10* next;
+    u8 unk0c[0x62];
+    u16 key;
+};
+
+/** Shape list whose sentinel starts at offset 0x10. */
+struct FieldShapeList26FF10
+{
+    u8 unk00[0x10];
+    u8 head[8];
+    FieldShapeNode26FF10* first;
+};
+
+/** Field object with its shape list at offset 0xA8. */
+struct FieldShapeOwner26FF10
+{
+    u8 unk00[0xA8];
+    FieldShapeList26FF10* shapes;
+};
+
+/**
+ * @brief Remove the first shape with the key from the object's shape list.
+ * @param context Field object.
+ * @param key Shape key.
+ */
+void func_0026FF10(void* context, u16 key)
+{
+    FieldShapeList26FF10* list = static_cast<FieldShapeOwner26FF10*>(context)->shapes;
+
+    if (!list)
+    {
+        return;
+    }
+
+    FieldShapeNode26FF10* node = list->first;
+
+    for (;;)
+    {
+        FieldShapeNode26FF10* current = node;
+
+        if (!current || reinterpret_cast<FieldShapeNode26FF10*>(list->head) == current)
+        {
+            break;
+        }
+
+        node = node->next;
+
+        if (current->key == key)
+        {
+            func_0020E090(reinterpret_cast<FieldClass151640*>(list), reinterpret_cast<FieldListObject*>(current));
+            break;
+        }
+    }
+}
 
 void func_0026FF70(FieldRoot26FF70* root)
 {
@@ -288,16 +466,32 @@ INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0026EE10", func_002711
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0026EE10", func_00271370);
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0026EE10", func_002714B0);
-
-/**
- * @brief Detach the object, then delete it through its virtual handler.
- * @param object Object to release.
- */
-extern "C" void func_00271560(FieldListObject* object)
+/** Field list object that owns an allocation, with vtable D_154BD0 in main data. */
+class FieldClass154BD0 : public FieldListObject
 {
-    lib_object_detach_owner(object);
-    object->func_001DD7B0();
+public:
+    virtual ~FieldClass154BD0();
+
+    /** @brief Detach the object, then delete it through its virtual handler. */
+    virtual void update();
+
+    void* allocation;
+};
+
+/** @brief Queue the owned allocation for release, then destroy the object. */
+FieldClass154BD0::~FieldClass154BD0()
+{
+    if (allocation)
+    {
+        resident_queue_allocation_release(g_resident_release_queues, allocation);
+    }
+}
+
+/** @brief Detach the object, then delete it through its virtual handler. */
+void FieldClass154BD0::update()
+{
+    lib_object_detach_owner(this);
+    func_001DD7B0();
 }
 
 /** Partial FieldListObject subclass with vtable D_154BF0 in main data. */
@@ -306,20 +500,63 @@ class FieldClass154BF0 : public FieldListObject
 public:
     /** @brief Destroy the object. */
     virtual ~FieldClass154BF0();
+
+    /**
+     * @brief Report this object's default list kind.
+     * @return Always 9.
+     */
+    virtual s32 get_default_list_kind();
+
+    /** @brief Count the delay down, then release the target and this object. */
+    virtual void update();
+
+    FieldListObject* target;
+    float delay;
 };
 
+/** @brief Destroy the object. */
 FieldClass154BF0::~FieldClass154BF0()
 {
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0026EE10", func_00271630);
+/** @brief Count the delay down, then release the target and this object. */
+void FieldClass154BF0::update()
+{
+    if (!(delay <= 0.0f))
+    {
+        delay -= 1.0f;
+    }
+    else
+    {
+        if (target)
+        {
+            target->func_001DD7B0();
+        }
 
-s32 func_002716B0(const void* object)
+        lib_object_detach_owner(this);
+        func_001DD7B0();
+    }
+}
+
+/**
+ * @brief Report this object's default list kind.
+ * @return Always 9.
+ */
+s32 FieldClass154BF0::get_default_list_kind()
 {
     return 9;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0026EE10", func_002716C0);
+// TODO: FieldHeapSceneResourceLoader keeps its destructor out of line, but this one inlines it.
+/** @brief Destroy the inherited resource-loader state. */
+inline FieldHeapSceneResourceLoader::~FieldHeapSceneResourceLoader()
+{
+}
+
+/** @brief Destroy the context loader. */
+FieldContextResourceLoader::~FieldContextResourceLoader()
+{
+}
 
 /**
  * @brief Release request buffers and delay the next read when cleanup found a buffer.
@@ -350,9 +587,163 @@ void FieldContextResourceLoader::finish_requests()
     request_state = 5;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0026EE10", func_002717E0);
+/**
+ * @brief Advance retained resource reads and handle cancellation or field-state changes.
+ *
+ * The first read waits for the start delay and for any other scene loader that still holds
+ * buffers; a finished set of requests notifies the completion callback.
+ * @param cancel_request One requests cancellation; zero advances loading.
+ */
+void FieldContextResourceLoader::update_requests(s32 cancel_request)
+{
+    switch (request_state)
+    {
+    case 0:
+        if (g_field_context_ref->context->unkdd.unk6)
+        {
+            break;
+        }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0026EE10", func_00271B50);
+        if (!cancel_request)
+        {
+            if (field_records_blocked())
+            {
+                return;
+            }
+
+            if (current_request == 0)
+            {
+                if (start_delay > 0)
+                {
+                    start_delay--;
+                    return;
+                }
+
+                FieldResourceLoaderList* list = static_cast<FieldResourceLoaderList*>(owner);
+                LibListSentinel* node = &list->sentinel;
+                bool busy = false;
+
+                for (;;)
+                {
+                    node = node->next;
+
+                    if (&list->sentinel == node)
+                    {
+                        break;
+                    }
+
+                    FieldResourceLoadTask* loader = reinterpret_cast<FieldResourceLoadTask*>(node);
+
+                    if ((loader->get_load_kind() == 1 || loader->get_load_kind() == 2) && this != loader && loader->poll_request_release() == 2)
+                    {
+                        busy = true;
+                    }
+                }
+
+                if (busy)
+                {
+                    return;
+                }
+            }
+
+            for (; current_request < request_count; current_request++)
+            {
+                if (!requests[current_request].unk16_0)
+                {
+                    break;
+                }
+            }
+
+            if (current_request >= request_count)
+            {
+                request_state = 2;
+                return;
+            }
+
+            FlushCache(0);
+            func_00433AA0();
+            void* buffer = func_00433880((requests[current_request].byte_capacity + 0x7FF) & ~0x7FF, 0x80);
+
+            if (!buffer)
+            {
+                return;
+            }
+
+            FieldSceneResourceRequest* record = &requests[current_request];
+            record->buffer_base = (u32)buffer;
+            record->unk08_0 = 0;
+            start_current_read();
+        }
+        else
+        {
+            start_delay = 10;
+        }
+
+        return;
+    case 1:
+        if (g_field_context_ref->context->unkdd.unk6)
+        {
+            return;
+        }
+
+        break;
+    case 2:
+        if (field_records_blocked())
+        {
+            return;
+        }
+
+        {
+            FieldClass1DD400* child = completion_callback;
+
+            if (child != 0)
+            {
+                child->func_001DDB30(this);
+            }
+        }
+
+        request_state = 5;
+        break;
+    }
+
+    if (request_state != 0 && request_state != 2)
+    {
+        FieldSceneResourceLoader::update_requests(cancel_request);
+    }
+}
+
+/** @brief Consume completion and advance past requests already marked available. */
+void FieldContextResourceLoader::advance_requests()
+{
+    if (!request_ready())
+    {
+        return;
+    }
+
+    if (request_state == 1)
+    {
+        if (field_records_blocked())
+        {
+            return;
+        }
+
+        do
+        {
+            current_request++;
+        } while (current_request < request_count && requests[current_request].unk16_0);
+
+        if (current_request >= request_count)
+        {
+            request_state = 2;
+        }
+        else
+        {
+            request_state = 0;
+        }
+    }
+
+    callback_ready = 0;
+}
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0026EE10", func_00271C60);
 
@@ -400,29 +791,142 @@ void FieldClass154CC0::func_001DD7B0()
     resident_enqueue_object(g_resident_release_queues, this);
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0026EE10", func_002720C0);
+/** List object with four hook slots after the FieldListObject ones. */
+class FieldListHooks2720C0 : public FieldListObject
+{
+public:
+    virtual void func_slot1c();
+
+    virtual void func_slot20();
+
+    virtual void func_slot24();
+
+    virtual void func_slot28();
+};
+
+/** Owner of a hook list whose sentinel starts at offset 0x14. */
+struct FieldHookList2720C0
+{
+    u8 unk00[0x14];
+    FieldClass150060 head;
+};
+
+/**
+ * @brief Run slot 0x24 on every listed object, reading each link before the call.
+ * @param object Owner of the list.
+ */
+extern "C" void func_002720C0(void* object)
+{
+    FieldHookList2720C0* list = static_cast<FieldHookList2720C0*>(object);
+    FieldClass150060* node = list->head.unk08;
+
+    for (;;)
+    {
+        FieldClass150060* current = node;
+
+        if (!current || &list->head == current)
+        {
+            break;
+        }
+
+        node = node->unk08;
+        static_cast<FieldListHooks2720C0*>(current)->func_slot24();
+    }
+}
 
 void func_00272130(void* object)
 {
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0026EE10", func_00272140);
+/**
+ * @brief Run slot 0x28 on every listed object.
+ * @param object Owner of the list.
+ */
+extern "C" void func_00272140(void* object)
+{
+    FieldHookList2720C0* list = static_cast<FieldHookList2720C0*>(object);
+    FieldClass150060* node = &list->head;
+
+    for (;;)
+    {
+        node = node->unk08;
+
+        if (&list->head == node)
+        {
+            break;
+        }
+
+        static_cast<FieldListHooks2720C0*>(node)->func_slot28();
+    }
+}
 
 void func_002721A0(void* object)
 {
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0026EE10", func_002721B0);
+/**
+ * @brief Run slot 0x1C on every listed object, reading each link before the call.
+ * @param object Owner of the list.
+ */
+extern "C" void func_002721B0(void* object)
+{
+    FieldHookList2720C0* list = static_cast<FieldHookList2720C0*>(object);
+    FieldClass150060* node = list->head.unk08;
+
+    for (;;)
+    {
+        FieldClass150060* current = node;
+
+        if (!current || &list->head == current)
+        {
+            break;
+        }
+
+        node = node->unk08;
+        static_cast<FieldListHooks2720C0*>(current)->func_slot1c();
+    }
+}
 
 void func_00272220(void* object)
 {
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0026EE10", func_00272230);
+/**
+ * @brief Run slot 0x20 on every listed object.
+ * @param object Owner of the list.
+ */
+extern "C" void func_00272230(void* object)
+{
+    FieldHookList2720C0* list = static_cast<FieldHookList2720C0*>(object);
+    FieldClass150060* node = &list->head;
+
+    for (;;)
+    {
+        node = node->unk08;
+
+        if (&list->head == node)
+        {
+            break;
+        }
+
+        static_cast<FieldListHooks2720C0*>(node)->func_slot20();
+    }
+}
 
 void func_00272290(FieldFlag272290* object)
 {
     object->unk1c_0 = 0;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0026EE10", update__16FieldClass154CC0Fv);
+/** @brief Advance the list's objects when their update conditions hold. */
+void FieldClass154CC0::update()
+{
+    ResidentContext* ctx = g_field_context_ref->context;
+
+    if (ctx->unkde_1 || ctx->unkdd.unk7 || ctx->unkdd.unk1 || ctx->unkdd.unk5 || !ctx->unk08->current_object)
+    {
+        return;
+    }
+
+    update_nodes();
+}

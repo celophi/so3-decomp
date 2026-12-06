@@ -20,10 +20,25 @@ public:
     }
 
     /**
+     * @brief Allocate storage through the Lib allocator.
+     * @param size Byte count.
+     * @param heap Lib heap selector.
+     * @return Object storage.
+     */
+    static void* operator new(u32 size, s32 heap);
+
+    /**
      * @brief Release the object's storage through the Lib allocator.
      * @param object Storage to release.
      */
     static void operator delete(void* object);
+
+    /**
+     * @brief Release the object's storage when its construction throws.
+     * @param object Storage to release.
+     * @param heap Lib heap selector passed to operator new.
+     */
+    static void operator delete(void* object, s32 heap);
 
     /**
      * @brief Allocate array storage through the Lib allocator.

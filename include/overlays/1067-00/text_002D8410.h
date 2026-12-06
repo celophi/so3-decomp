@@ -16,9 +16,20 @@ struct FieldState2D9F80
 };
 
 #ifdef __cplusplus
+class FieldClass15B800;
+#else
+typedef struct FieldClass15B800 FieldClass15B800;
+#endif
+
+#ifdef __cplusplus
 extern "C" {
 #endif
 
+/**
+ * @brief Deactivate the object and release its batch entry.
+ * @param object Object to deactivate.
+ */
+void func_002D84F0(FieldClass15B800* object);
 
 /**
  * @brief Clear this object's active state and attached resources.
@@ -73,11 +84,24 @@ public:
      */
     virtual void func_001DDB30(void* arg);
 
+    /** @brief Deactivate the object and release its batch entry. */
+    inline void release_batch_entry();
+
     u32 unk18;
-    void* unk1c;
-    u32 unk20;
+    FieldClass15B770* unk1c;
+    LibContainer* unk20;
     ItemCreationClass175110* widgets[4];
-    u8 unk34[0x38];
+    u32 unk34;
+    u32 unk38;
+    u32 unk3c;
+    u32 unk40;
+    u32 unk44;
+    s32 unk48;
+    u32 unk4c[4];
+    float unk5c;
+    u32 unk60;
+    u32 unk64;
+    u32 unk68;
     s32 entry_index;
     u8 active : 1;
     u8 unk70_1 : 1;

@@ -7,6 +7,11 @@
 #include "overlays/1067-00/text_001DD3C0.h"
 #include "overlays/1067-00/field_packet.h"
 #include "overlays/lib/clip_region.h"
+#include "overlays/lib/model.h"
+#include "overlays/lib/movie_player.h"
+#include "overlays/lib/system_settings.h"
+#include "overlays/lib/text_widget.h"
+#include "main/heap.h"
 #include "main/dma_queue.h"
 
 typedef struct LibPanel LibPanel;
@@ -16,6 +21,9 @@ typedef struct LibPanel LibPanel;
 class FieldClass15BA10 : public FieldListObject
 {
 public:
+    /** @brief Clear the child and the state byte, and script variable 0. */
+    FieldClass15BA10();
+
     virtual ~FieldClass15BA10();
 
     /** @brief Detach and delete the child, then delete this object. */
@@ -24,6 +32,29 @@ public:
     virtual void update();
 
     FieldListObject* unk14;
+    s8 unk18;
+};
+
+/** Partial FieldListObject subclass with vtable D_15BA30 in main data. */
+class FieldClass15BA30 : public FieldListObject
+{
+public:
+    /** @brief Clear the child and the state, clear script variable 0 and set context flag 0xDD bit 0. */
+    FieldClass15BA30();
+
+    /** @brief Destroy the object. */
+    virtual ~FieldClass15BA30();
+
+    /**
+     * @brief Report this object's default list kind.
+     * @return Always 9.
+     */
+    virtual s32 get_default_list_kind();
+
+    virtual void update();
+
+    LibListObject* unk14;
+    s8 unk18;
 };
 
 /** Partial Field object with vtable D_15BA50 in main data and an owned child at offset 0x18. */
@@ -37,7 +68,99 @@ public:
     virtual void func_001DD7B0();
 
     u8 unk14[4];
-    FieldListObject* unk18;
+    LibModel* model;
+};
+
+/** One line's fade: alpha, time left, fade time, drift, home position and step. */
+typedef struct FieldLineFade15BA70
+{
+    float alpha;
+    float time;
+    float duration;
+    float drift;
+    float x;
+    float y;
+    s32 step;
+} FieldLineFade15BA70;
+
+/** Field object with vtable D_15BA70 in main data, created by FieldClass15BA30 with the display context. */
+class FieldClass15BA70 : public LibListObject
+{
+public:
+    FieldClass15BA70(LibCameraContext* display);
+
+    virtual ~FieldClass15BA70();
+
+    virtual void update();
+
+    /** @brief Scroll the lines up, dropping each one that leaves the top, and move the models with them. */
+    void scroll();
+
+    /** @brief Step each line's fade in, hold and fade out. */
+    void fade_lines();
+
+    /**
+     * @brief Find the first free line slot and clear its fade.
+     * @return Free slot, or 0 when every slot is in use.
+     */
+    s32 claim_line()
+    {
+        for (s32 i = 0; i < 200; i++)
+        {
+            if (lines[i] == 0)
+            {
+                fades[i].step = 0;
+                return i;
+            }
+        }
+
+        return 0;
+    }
+
+    void add_raised_line(s32 key, u8 small);
+
+    LibContainer* unk14;
+    LibContainer* unk18;
+    LibContainer* unk1c;
+    LibContainer* unk20;
+    LibTextWidget* lines[200];
+    LibListObject* unk344;
+    LibListObject* unk348;
+    FieldClass15BA50* models[10];
+    FieldClass15BA50* unk374[10];
+    FieldClass15BA50* unk39c[10];
+    ResidentHeap* movie_heap;
+    LibMoviePlayer* movie;
+    FieldLineFade15BA70 fades[200];
+    float line_y[200];
+    float model_y[10];
+    float unk1cf4;
+    s32 state;
+    u8 unk1cfc;
+    u8 unk1cfd[3];
+    LibSystemSettings* settings;
+    LibCameraContext* display;
+    ResidentResourceHeader* unk1d08;
+    u8* unk1d0c;
+    u8* unk1d10;
+    const void* unk1d14;
+    s32 unk1d18;
+    s32 unk1d1c;
+    s32 unk1d20;
+    float unk1d24;
+    float unk1d28;
+    float unk1d2c;
+    float unk1d30;
+    float unk1d34;
+    u8 unk1d38;
+    u8 unk1d39[3];
+    float unk1d3c;
+    float speed;
+    u8 unk1d44;
+    u8 unk1d45;
+    u8 unk1d46;
+    u8 unk1d47;
+    s32 unk1d48;
 };
 
 /** A lib panel's transform: draws the panel's packet on VIF1 and destroys itself once the panel lets go. */

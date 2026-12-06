@@ -3,6 +3,26 @@
 
 #include "types.h"
 
+#ifdef __cplusplus
+#include "overlays/1067-00/field_class_154EF0.h"
+
+/** Partial FieldClass154E20 object with vtable D_159DD0 in main data. */
+class FieldClass159DD0 : public FieldClass154E20
+{
+public:
+    virtual ~FieldClass159DD0();
+
+    /**
+     * @brief Set up the linked image model: primitive, fog off, flags, and the field's FISP image 1.
+     * @param target Linked image model.
+     */
+    virtual void func_slot1c(LibObject1751A0* target);
+
+    /** @brief Create the grid for this object. */
+    virtual void func_slot30();
+};
+#endif
+
 /** Partial D_159B60 field object with its current entry index. */
 typedef struct FieldObject159B60
 {

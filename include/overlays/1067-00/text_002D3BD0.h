@@ -21,6 +21,8 @@ typedef struct FieldListObject FieldListObject;
 class FieldClass15B1D0 : public FieldListObject, public FieldClass1DD400
 {
 public:
+    FieldClass15B1D0();
+
     virtual ~FieldClass15B1D0();
 
     /**
@@ -47,26 +49,40 @@ public:
 };
 #endif
 
-/** Partial list node with a next link and attached Field object. */
-typedef struct FieldLinkedAttached2D4A30
+#ifdef __cplusplus
+class LibClass1734D0;
+
+/** List object that owns one renderer occluder and keeps its placement so the occluder can be rebuilt. */
+class FieldLinkedAttached2D4A30 : public FieldListObject
 {
-    u8 unk00[0x08];
-    struct FieldLinkedAttached2D4A30* next;
-    u8 unk0c[0x34];
-    FieldListObject* unk40;
-} FieldLinkedAttached2D4A30;
+public:
+    /**
+     * @brief Read the next node in the list.
+     * @return The next node, or the list's sentinel.
+     */
+    FieldLinkedAttached2D4A30* next()
+    {
+        return static_cast<FieldLinkedAttached2D4A30*>(unk08);
+    }
+
+    u8 unk14[0xC];
+    LibVector4 translation;
+    LibVector4 orientation;
+    LibClass1734D0* occluder;
+    s32 unk44;
+    float half_width;
+    float half_depth;
+    u8 unk50_0 : 1;
+};
+#else
+typedef struct FieldLinkedAttached2D4A30 FieldLinkedAttached2D4A30;
+#endif
 
 typedef struct FieldReset2D4160 FieldReset2D4160;
 
 #ifdef __cplusplus
 extern "C" {
 #endif
-
-/**
- * @brief Detach the object and queue it for disposal.
- * @param object Callback receiver.
- */
-void func_002D3BE0(FieldListObject* object);
 
 /**
  * @brief Clear three receiver fields after releasing attached resources.
@@ -87,6 +103,32 @@ void* field_get_builtin_resource_data(void* object, u32 raw_index);
  * @param list Sentinel node of the list.
  */
 void func_002D4A30(FieldLinkedAttached2D4A30* list);
+
+/**
+ * @brief Create the node's occluder and remember its placement.
+ * @param node Node receiving the occluder.
+ * @param id Value stored at offset 0x44.
+ * @param translation Occluder position.
+ * @param orientation Occluder rotation quaternion.
+ * @param half_width Half the occluder's width.
+ * @param half_depth Half the occluder's depth.
+ * @param flag Value for the occluder's flag byte.
+ */
+void func_002D47F0(FieldLinkedAttached2D4A30* node, s32 id, const LibVector4* translation, const LibVector4* orientation,
+                   float half_width, float half_depth, u8 flag);
+
+/**
+ * @brief Rebuild every node's occluder from its remembered placement.
+ * @param list Sentinel node of the list.
+ */
+void func_002D4930(FieldLinkedAttached2D4A30* list);
+
+/**
+ * @brief Detach and release every node with the given id.
+ * @param list Sentinel node of the list.
+ * @param id Id to remove.
+ */
+void func_002D4AA0(FieldLinkedAttached2D4A30* list, s32 id);
 
 /**
  * @brief Detach and dispose of the attached object, then clear the pointer.
@@ -164,20 +206,6 @@ u8 field_queue_allocation_release(FieldBufferSlots* object, u8 index);
  */
 u8 field_attach_allocation(FieldBufferSlots* object, void* allocation, u8 index);
 
-#ifdef __cplusplus
-/**
- * @brief Report this object's type value.
- * @param object Callback receiver.
- * @return Always 14.
- */
-s32 func_002D3BD0(FieldListObject* object);
-#endif
-
-/**
- * @brief Perform no work.
- * @param object Receiver or first argument; unused.
- */
-void func_002D3C10(void* object);
 
 #ifdef __cplusplus
 }

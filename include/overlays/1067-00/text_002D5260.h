@@ -84,20 +84,7 @@ extern "C" void func_002D5260(FieldClass15B200* object, float first, float secon
 extern "C" s32 func_002D5290(FieldClass15B200* object, u8 first, u8 second, const LibWidgetColors4C5590* colors,
                              float x, float y, float width, float height);
 
-/**
- * @brief Remove the first matching entry from the second registry list and queue the container for release.
- * @param object Container to remove and release.
- */
-extern "C" void func_002D70F0(LibContainer* object);
-
-/**
- * @brief Remove the first matching entry from the first registry list and queue the container for release.
- * @param object Container to remove and release.
- */
-extern "C" void func_002D7630(LibContainer* object);
-
-
-struct FieldPanelState2D7820;
+class FieldClass15B670;
 
 /**
  * @brief Configure the container transform and panel, then attach the panel and store the supplied value.
@@ -111,7 +98,7 @@ struct FieldPanelState2D7820;
  * @param height Panel height.
  * @return One on panel setup success, otherwise zero.
  */
-extern "C" s32 func_002D7820(FieldPanelState2D7820* object, u32 value, s8 mode, s32 transform,
+extern "C" s32 func_002D7820(FieldClass15B670* object, u32 value, s8 mode, s32 transform,
                   float x, float y, float width, float height);
 
 class FieldScalarTransition2D6AF0;
@@ -124,17 +111,9 @@ class FieldScalarTransition2D6AF0;
 extern "C" s32 func_002D6AF0(FieldScalarTransition2D6AF0* object);
 
 class FieldClass15B300;
-class FieldClass15B670;
 class ItemCreationOptionResourceDisplay;
 class FieldClass178A90;
 class FieldClass15B770;
-
-/**
- * @brief Apply controller input to the row container's selection and scrolling state.
- * @param object Field row container.
- * @return One when its selection or scrolling state changes, otherwise zero.
- */
-extern "C" bool func_002D6CB0(FieldClass15B300* object);
 
 #else
 typedef struct FieldClass15B300 FieldClass15B300;
@@ -215,6 +194,12 @@ public:
      */
     s32 func_002D7A50(void* first, void* second);
 
+    /**
+     * @brief Release the texture of the entry's image and empty the entry.
+     * @param index Entry index; negative values are ignored.
+     */
+    inline void release_entry(s32 index);
+
     u8 unk94[0x1014];
     FieldPackedEntry2D79D0 entries[32];
     u32 packet_addresses[64];
@@ -260,57 +245,11 @@ void func_002D6410(ItemCreationOptionResourceDisplay* object);
 s32 func_002D6440(ItemCreationOptionResourceDisplay* object, float x, float y, FieldResourceRecord* record);
 
 /**
- * @brief Store the row container's transform byte.
- * @param object Field row container.
- * @param value Byte to store.
- */
-void func_002D6AD0(FieldClass15B300* object, u8 value);
-
-/**
- * @brief Store a float and mark it present.
- * @param object Receiver to update.
- * @param value Float to store.
- */
-void func_002D6AE0(FieldClass15B300* object, float value);
-
-/**
  * @brief Return the default float value.
  * @param object Receiver to query.
  * @return Always zero.
  */
 float func_002D8000(void* object);
-
-/**
- * @brief Store a byte in the receiver's scalar state.
- * @param object Receiver to update.
- * @param value Byte to store.
- */
-void func_002D80E0(FieldClass15B670* object, u8 value);
-
-/**
- * @brief Store a float and mark it present.
- * @param object Receiver to update.
- * @param value Float to store.
- */
-void func_002D80F0(FieldClass15B670* object, float value);
-
-/**
- * @brief Perform no work.
- * @param object Receiver or first argument; unused.
- */
-void func_002D6A20(void* object);
-
-/**
- * @brief Perform no work.
- * @param object Receiver or first argument; unused.
- */
-void func_002D6A30(void* object);
-
-/**
- * @brief Perform no work.
- * @param object Receiver or first argument; unused.
- */
-void func_002D79C0(void* object);
 
 /**
  * @brief Perform no work.
@@ -366,7 +305,6 @@ struct ItemCreationOptionResourceDisplay : public ItemCreationClass175110
      */
     s32 func_002D6440(float x, float y, FieldResourceRecord* record);
 
-    /** @brief Destroy the resource widget. */
     virtual ~ItemCreationOptionResourceDisplay();
 
     /** @brief Refresh the resource widget. */
@@ -391,6 +329,179 @@ struct ItemCreationOptionResourceDisplay : public ItemCreationClass175110
     u32 unk11c;
     u32 unk120;
     u32 unk124;
+};
+
+/** Partial LibTransform with vtable D_15B270 in main data. */
+class FieldClass15B270 : public LibTransform
+{
+public:
+    /** @brief Initialize the transform and its two extra matrices. */
+    FieldClass15B270();
+
+    virtual ~FieldClass15B270();
+
+    /**
+     * @brief Default transform hook that performs no work.
+     */
+    virtual void render();
+
+    /**
+     * @brief Store the translation coordinates and mark the transform dirty.
+     * @param x Horizontal translation.
+     * @param y Vertical translation.
+     * @param z Third translation component.
+     */
+    virtual void set_translation(float x, float y, float z);
+
+    /**
+     * @brief Copy the translation vector and mark the transform dirty.
+     * @param value Translation vector to copy.
+     */
+    virtual void set_translation_vector(const LibVector4* value);
+
+    /**
+     * @brief Copy the translation vector and mark the transform dirty.
+     * @param value Translation vector to copy.
+     */
+    virtual void copy_translation(const LibVector4* value);
+
+    /**
+     * @brief Build the rotation quaternion from three angles and mark the transform dirty.
+     * @param x First rotation angle.
+     * @param y Second rotation angle.
+     * @param z Third rotation angle.
+     */
+    virtual void set_rotation(float x, float y, float z);
+
+    /**
+     * @brief Build the rotation quaternion from an angle vector and mark the transform dirty.
+     * @param value Rotation angles to convert.
+     */
+    virtual void set_rotation_vector(const LibVector4* value);
+
+    /**
+     * @brief Build the rotation quaternion from an angle vector and mark the transform dirty.
+     * @param value Rotation angles to convert.
+     */
+    virtual void convert_rotation(const LibVector4* value);
+
+    /**
+     * @brief Copy the rotation quaternion and mark the transform dirty.
+     * @param value Quaternion to copy.
+     */
+    virtual void set_orientation(const LibVector4* value);
+
+    /**
+     * @brief Copy the rotation quaternion and mark the transform dirty.
+     * @param value Quaternion to copy.
+     */
+    virtual void copy_orientation(const LibVector4* value);
+
+    /**
+     * @brief Store the quaternion components and mark the transform dirty.
+     * @param x First quaternion component.
+     * @param y Second quaternion component.
+     * @param z Third quaternion component.
+     * @param w Scalar quaternion component.
+     */
+    virtual void set_orientation_components(float x, float y, float z, float w);
+
+    /**
+     * @brief Store the scale components and mark the transform dirty.
+     * @param x Horizontal scale factor.
+     * @param y Vertical scale factor.
+     * @param z Third scale factor.
+     */
+    virtual void set_scale(float x, float y, float z);
+
+    /**
+     * @brief Copy the scale vector and mark the transform dirty.
+     * @param value Scale vector to copy.
+     */
+    virtual void set_scale_vector(const LibVector4* value);
+
+    /**
+     * @brief Copy the scale vector and mark the transform dirty.
+     * @param value Scale vector to copy.
+     */
+    virtual void copy_scale(const LibVector4* value);
+
+    /**
+     * @brief Clear the inherited state byte.
+     */
+    virtual void set_default_draw_bucket();
+
+    /**
+     * @brief Default output hook that returns zero.
+     * @param output Caller output; unused.
+     * @return Zero.
+     */
+    virtual s32 get_box_cull_center(void* output);
+
+    /**
+     * @brief Test whether the supplied value is negative.
+     * @param value Value to test.
+     * @param mode Additional caller mode; unused.
+     * @return One if the value is negative, otherwise zero.
+     */
+    virtual s32 set_fade_alpha(float value, float mode);
+
+    /**
+     * @brief Read the stored translation vector.
+     * @return Pointer to the translation vector.
+     */
+    virtual const LibVector4* get_bounding_sphere();
+
+    /**
+     * @brief Default matrix hook that performs no work.
+     * @param matrix Caller matrix; unused.
+     * @param context Caller context; unused.
+     */
+    virtual void build_packet(const void* matrix, void* context);
+
+    /**
+     * @brief Return the default transform creation result.
+     * @return Null.
+     */
+    virtual LibTransformOwner* clone();
+
+    /**
+     * @brief Default receiver hook that performs no work.
+     */
+    virtual void release_clone();
+
+    /**
+     * @brief Read the additional local translation.
+     * @return Stored translation vector; only xyz is used to build the offset matrix.
+     */
+    virtual const LibVector4* get_offset_translation() const;
+
+    /**
+     * @brief Read the additional local rotation.
+     * @return Stored quaternion in x, y, z, w order.
+     */
+    virtual const LibVector4* get_offset_rotation() const;
+
+    /**
+     * @brief Read the additional local scale.
+     * @return Stored scale vector; only xyz is used to build the offset matrix.
+     */
+    virtual const LibVector4* get_offset_scale() const;
+
+    /**
+     * @brief Return the object transformation matrix.
+     * @return Transformation matrix.
+     */
+    virtual const LibMatrix44Value* get_transform_matrix();
+
+    /** @brief Update the object transformation and its additional matrices. */
+    virtual void update_transform_matrix();
+
+    LibMatrix44Value unk210;
+    LibMatrix44Value unk250;
+    u8 unk290_0 : 1;
+    u8 unk290_1 : 1;
+    u8 unk290_2_7 : 6;
 };
 #endif
 

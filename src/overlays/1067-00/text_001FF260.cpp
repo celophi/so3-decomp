@@ -6,13 +6,12 @@ typedef unsigned __int128 FieldLocalQword;
 
 extern "C" s32 func_0022A160(void*);
 
-extern "C" void func_00208C30(void*);
 
 extern "C" void func_00209160(void*, void*, u32);
 
-extern "C" void func_001FF5A0(void*, u32, u32);
-
 extern "C" void func_001FF7F0(FieldFlaggedPointerA0*, u32);
+
+extern "C" void func_001FF5A0(FieldFlaggedPointerA0* object, s32 key, u32 option);
 
 union FieldLocalVector4
 {
@@ -20,7 +19,6 @@ union FieldLocalVector4
     FieldLocalQword packed;
 };
 
-extern "C" void func_00228DD0(FieldTransform*);
 
 extern "C" bool func_00227280(FieldState3BA*);
 
@@ -115,16 +113,32 @@ class FieldClass150D00 : public FieldClass151460
 public:
     /** @brief Destroy the object. */
     virtual ~FieldClass150D00();
+
+    /** @brief Reset the base motion, then reselect entry zero. */
+    virtual void func_00208AB0();
+
+    /** @brief Start the interpolation and clear the pending-index flag. */
+    virtual void func_00208C30();
+
+    /**
+     * @brief Report whether the motion is busy.
+     * @return True while interpolating, while flag 4 is set, or while the byte at 0xAC is set.
+     */
+    virtual bool func_00208C80() const;
+
+    u8 unk90[0x1C];
+    bool unkAC;
 };
 
 FieldClass150D00::~FieldClass150D00()
 {
 }
 
-void func_001FF2C0(u8* object)
+/** @brief Start the interpolation and clear the pending-index flag. */
+void FieldClass150D00::func_00208C30()
 {
-    func_00208C30(object);
-    *(u32*)(object + 0x70) &= ~0x10u;
+    FieldClass151460::func_00208C30();
+    unk70 &= ~0x10u;
 }
 
 void func_001FF300(u8* object, void* value, u32 flags)
@@ -138,7 +152,12 @@ void func_001FF300(u8* object, void* value, u32 flags)
     }
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_001FF260", func_001FF370);
+/** @brief Reset the base motion, then reselect entry zero. */
+void FieldClass150D00::func_00208AB0()
+{
+    FieldClass151460::func_00208AB0();
+    func_001FF5A0(reinterpret_cast<FieldFlaggedPointerA0*>(this), 0, 1);
+}
 
 void func_001FF400(u8* object)
 {
@@ -148,7 +167,7 @@ void func_001FF400(u8* object)
 
     if (next >= 0) {
         *(s32*)(object + 0xA4) = next;
-        func_001FF5A0(object, *(u32*)(object + 0xA4), 1);
+        func_001FF5A0((FieldFlaggedPointerA0*)object, *(u32*)(object + 0xA4), 1);
         *(u32*)(object + 0x70) |= 0x10;
     }
 }
@@ -168,11 +187,15 @@ void func_001FF4A0(FieldFlaggedPointerA0* object, void* value)
     }
 }
 
-s32 func_001FF4D0(u8* object)
+/**
+ * @brief Report whether the motion is busy.
+ * @return True while interpolating, while flag 4 is set, or while the byte at 0xAC is set.
+ */
+bool FieldClass150D00::func_00208C80() const
 {
-    if (func_00208C80((const FieldState81*)object)) return 1;
-    if (*(u32*)(object + 0x70) & 4) return 1;
-    return object[0xAC];
+    if (FieldClass151460::func_00208C80()) return true;
+    if (unk70 & 4) return true;
+    return unkAC;
 }
 
 void func_001FF530(FieldFlaggedPointerA0* object, void* value, u32 option)
@@ -189,7 +212,28 @@ void func_001FF530(FieldFlaggedPointerA0* object, void* value, u32 option)
     }
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_001FF260", func_001FF5A0);
+/**
+ * @brief Select a listed object by key, or clear the selection for key -1.
+ * @param object Receiver to update.
+ * @param key Object key, or -1.
+ * @param option Option passed to the selection helper.
+ */
+extern "C" void func_001FF5A0(FieldFlaggedPointerA0* object, s32 key, u32 option)
+{
+    if (key == -1)
+    {
+        func_001FF530(object, 0, 0);
+        return;
+    }
+
+    FieldFlaggedListObject* found = func_001DEE30((FieldFlaggedListObject*)g_field_context_ref->context->unk04, key, 2);
+
+    if (found != 0)
+    {
+        object->unka4 = key;
+        func_001FF530(object, found, option);
+    }
+}
 
 void func_001FF630(u8* object, float first, float second)
 {

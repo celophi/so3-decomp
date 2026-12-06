@@ -16,12 +16,6 @@ extern "C" {
 void func_001FF4A0(FieldFlaggedPointerA0* object, void* value);
 
 /**
- * @brief Run the update helper and clear flag 0x10.
- * @param object Receiver to update.
- */
-void func_001FF2C0(u8* object);
-
-/**
  * @brief Run the update helper and conditionally copy the saved vector.
  * @param object Receiver to update.
  * @param value Value passed to the update helper.
@@ -40,13 +34,6 @@ void func_001FF400(u8* object);
  * @param object Receiver to update.
  */
 void func_001FF460(u8* object);
-
-/**
- * @brief Test the receiver through its state helper, flags, and byte.
- * @param object Receiver to test.
- * @return One when either first test passes; otherwise the stored byte.
- */
-s32 func_001FF4D0(u8* object);
 
 /**
  * @brief Store a selected object and update its active flag.

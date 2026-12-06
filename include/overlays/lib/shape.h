@@ -336,7 +336,8 @@ struct FieldShapeData10
     u8 unk00;
     u8 flags;
     s16 shape_count;
-    u8 unk04[4];
+    s16 unk04;
+    u8 unk06[2];
     FieldShapeEntry14* unk08;
     FieldShapeRecord20* unk0c;
 };
