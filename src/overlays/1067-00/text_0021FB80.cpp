@@ -1032,3 +1032,7 @@ inline void LibImageCapture::set_default_draw_bucket()
 {
     draw_bucket = default_draw_bucket;
 }
+
+INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0021FB80", func_0022B450);
+
+INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0021FB80", func_0022B480);

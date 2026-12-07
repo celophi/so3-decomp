@@ -2426,6 +2426,19 @@ destroy__16FieldClass15B300Fv = 0x002D70F0; // type:func
 __dt__14LibClass1721F0Fv = 0x004127E0; // type:func absolute:True
 __ct__16FieldClass15B300Fv = 0x002D7150; // type:func
 __vt__14LibClass1721F0 = 0x001721F0; // absolute:True
+
+// LibClass1721F0 list-view methods the FieldClass15B300 vtable and thunks call.
+func_00412C10__14LibClass1721F0Fi = 0x004121F0; // type:func absolute:True
+func_00412C20__14LibClass1721F0Ff = 0x00412150; // type:func absolute:True
+func_00412C30__14LibClass1721F0Fv = 0x00412110; // type:func absolute:True
+func_00412C40__14LibClass1721F0Fv = 0x00411E40; // type:func absolute:True
+
+// LibClass1723F0 base methods, named the way this module's objects import them.
+// (The out-of-line destructor copy is dropped per config/copies/1067-00_external_copies.txt.)
+func_00412C10__14LibClass1723F0Fi = 0x00412C10; // type:func absolute:True
+func_00412C20__14LibClass1723F0Ff = 0x00412C20; // type:func absolute:True
+func_00412C30__14LibClass1723F0Fv = 0x00412C30; // type:func absolute:True
+func_00413020__14LibClass1723F0Fv = 0x00413020; // type:func absolute:True
 __vt__27FieldScalarTransition2D6AF0 = 0x0015B660;
 
 __dt__16FieldClass15B200Fv = 0x002D59F0; // type:func
@@ -2878,8 +2891,12 @@ lib_release_shared_font = 0x00433680; // type:func absolute:True
 func_003EF8A0 = 0x003EF8A0; // type:func absolute:True
 func_003EF860 = 0x003EF860; // type:func absolute:True
 func_0040B1F0 = 0x0040B1F0; // type:func absolute:True
-func_0040C690 = 0x0040C690; // type:func absolute:True
-func_00414130 = 0x00414130; // type:func absolute:True
+func_0040C690 = 0x0040C690; // type:func absolute:True allow_duplicated:True
+func_00414130 = 0x00414130; // type:func absolute:True allow_duplicated:True
+
+// The shop code names the same two inventory helpers by their short spelling.
+func_40C690 = 0x0040C690; // type:func absolute:True allow_duplicated:True
+func_414130 = 0x00414130; // type:func absolute:True allow_duplicated:True
 func_004577A0 = 0x004577A0; // type:func absolute:True
 func_00457980 = 0x00457980; // type:func absolute:True
 lib_shutdown = 0x004E33B0; // type:func absolute:True
@@ -4131,6 +4148,10 @@ __vt__14LibClass1723F0 = 0x001723F0; // absolute:True
 __ct__8LibSceneFv = 0x004793A0; // type:func absolute:True
 lib_scene_use_data = 0x00479190; // type:func absolute:True
 lib_scene_build_objects = 0x00474010; // type:func absolute:True
+
+// Lib occluder allocation helpers used by the field scene nodes.
+__ct__14LibClass1734D0Fv = 0x00431680; // type:func absolute:True
+func_00431020 = 0x00431020; // type:func absolute:True
 lib_find_transform_entry = 0x00473530; // type:func absolute:True
 __ct__20LibOrientedTransformFv = 0x004E0FC0; // type:func absolute:True
 __vt__13DmaSubmission = 0x0015BB20; // absolute:True allow_duplicated:True
@@ -4169,7 +4190,8 @@ func_0020BD00__16FieldClass155560FP16FieldClass154D20 = 0x00278960; // type:func
 __vt__16FieldClass155560 = 0x00155560; // size:0x1C
 func_001DD7B0__16FieldClass152430Fv = 0x002269A0; // type:func size:0xB0
 func_00226C10__16FieldClass152430FUi = 0x00226C10; // type:func size:0xB0
-func_00205140__16FieldClass152430Fv = 0x00227280; // type:func size:0x90
+func_00205140__16FieldClass152430Fv = 0x00227280; // type:func size:0x90 allow_duplicated:True
+func_00227280 = 0x00227280; // type:func absolute:True allow_duplicated:True
 func_001DD7B0__16FieldClass152350Fv = 0x00224B90; // type:func size:0xA0
 func_00204EC0__16FieldClass152350FPv = 0x0021FE00; // type:func size:0x88
 __vt__16FieldClass1521C0 = 0x001521C0; // size:0x50

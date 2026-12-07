@@ -98,9 +98,8 @@
 // FieldClass152560 (LibImageCapture's inherited thunks, kept in text_0021FB80).
 @144@complete_dma__15LibImageCaptureFUi = 0x22B460;
 @144@submit_dma__15LibImageCaptureFUi = 0x22B470;
-// FieldClass152600 / FieldClass1524C0 (FieldClass1DD400 part at +0x90), kept in text_0021FB80.
-@144@func_001DDB30__16FieldClass152600FPv = 0x22B450;
-@144@func_001DDB30__16FieldClass1524C0FPv = 0x22B480;
+// TODO: FieldClass152600 / FieldClass1524C0's +0x90 func_001DDB30 thunks (0x22B450, 0x22B480) stay asm until their
+// destructors are C; only then does the unit emit those vtables and thunks, so map them here again.
 // FieldClass156F90 (LibMoviePlayer's inherited thunks, kept at the end of text_0027E520).
 @144@complete_dma__14LibMoviePlayerFUi = 0x28E220;
 @144@submit_dma__14LibMoviePlayerFUi = 0x28E230;
@@ -148,6 +147,7 @@
 @1600@complete_dma__8LibModelFUi = 0x00207560;
 @1600@submit_dma__8LibModelFUi = 0x00207570;
 // FieldClass15B9C0 FieldClass1DD400 part at 4; kept copy ends text_002F1B20.
+// TODO: text_002E1870 (get_character_name) emits the vtable and drops this thunk, so text_002F1B20 keeps it as asm.
 @4@func_001DDB30__16FieldClass15B9C0FPv = 0x002F3300;
 // FieldClass1516A0 FieldClass1502A0 part at 0x4CC and FieldCharacterNames part at 0x5A0; kept copies end text_0020E4B0.
 @1228@__dt__16FieldClass1516A0Fv = 0x0020F9D0;
