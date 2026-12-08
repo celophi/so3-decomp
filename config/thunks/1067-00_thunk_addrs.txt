@@ -98,8 +98,9 @@
 // FieldClass152560 (LibImageCapture's inherited thunks, kept in text_0021FB80).
 @144@complete_dma__15LibImageCaptureFUi = 0x22B460;
 @144@submit_dma__15LibImageCaptureFUi = 0x22B470;
-// TODO: FieldClass152600 / FieldClass1524C0's +0x90 func_001DDB30 thunks (0x22B450, 0x22B480) stay asm until their
-// destructors are C; only then does the unit emit those vtables and thunks, so map them here again.
+// FieldClass152600 and FieldClass1524C0 (vtables D_152600, D_1524C0); kept copies end text_0021FB80.
+@144@func_001DDB30__16FieldClass152600FPv = 0x22B450;
+@144@func_001DDB30__16FieldClass1524C0FPv = 0x22B480;
 // FieldClass156F90 (LibMoviePlayer's inherited thunks, kept at the end of text_0027E520).
 @144@complete_dma__14LibMoviePlayerFUi = 0x28E220;
 @144@submit_dma__14LibMoviePlayerFUi = 0x28E230;

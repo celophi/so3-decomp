@@ -7,6 +7,7 @@
 #include "overlays/lib/moving_widget.h"
 #include "overlays/1067-00/text_002D5260.h"
 #include "overlays/1067-00/text_001E6C50.h"
+#include "overlays/1067-00/field_packet.h"
 #include "overlays/lib/render_channels.h"
 #include "overlays/lib/transitions.h"
 #include "overlays/lib/clip_region.h"
@@ -1012,21 +1013,6 @@ void FieldClass15B770::func_001DDB30(void* argument)
     drawn = 1;
     lib_finish_packet(this);
 }
-
-struct LibPacketQueue;
-extern "C" LibPacketQueue* g_packet_queue;
-
-/**
- * @brief Append a packet address and optional completion context to the queue.
- * @param queue Packet queue.
- * @param operation Queue operation value.
- * @param flags Entry flags.
- * @param address Packet hardware address.
- * @param value Additional entry value.
- * @param completion Optional completion context.
- * @return One when queued, or zero when the queue is full.
- */
-extern "C" s32 func_4DC4F0(LibPacketQueue* queue, u32 operation, u32 flags, u32 address, u32 value, void* completion);
 
 /** @brief Queue the prepared packets, with the completion callback on the last one. */
 void FieldClass15B770::render()

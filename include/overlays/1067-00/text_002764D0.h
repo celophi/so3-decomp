@@ -739,6 +739,9 @@ public:
      */
     static void operator delete(void* object);
 
+    /** @brief Set state bit 5. */
+    FieldClass155720();
+
     virtual ~FieldClass155720();
 };
 
@@ -747,6 +750,9 @@ class FieldClass1556F0 : public FieldClass155720
 {
 public:
     virtual ~FieldClass1556F0();
+
+    u8 unk270[0x10];
+    FieldVec4B unk280[2];
 };
 #endif
 

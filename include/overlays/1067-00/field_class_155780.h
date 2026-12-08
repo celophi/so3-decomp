@@ -63,7 +63,32 @@ public:
     u8 unk4c_6_7 : 2;
     u8 unk4d[3];
     void* unk50;
-    u8 unk54[0xC];
+};
+
+/** FieldClass155780 variant with vtable D_156B20 in main data, created by a script command. */
+class FieldClass156B20 : public FieldClass155780
+{
+public:
+    /**
+     * @brief Allocate through the Lib heap.
+     * @param size Allocation size.
+     * @return Storage or null.
+     */
+    static void* operator new(u32 size);
+
+    /**
+     * @brief Release through the Lib heap.
+     * @param object Storage to release.
+     */
+    static void operator delete(void* object);
+
+    /** @brief Set state bit 5. */
+    FieldClass156B20()
+    {
+        unk4c_5 = 1;
+    }
+
+    virtual ~FieldClass156B20();
 };
 
 /** Partial Field object with vtable D_155750 in main data. */
@@ -85,6 +110,8 @@ public:
 
     /** @brief Release the object at offset 0x50 and update the state bits at offset 0x4C. */
     virtual void func_slot20();
+
+    u8 unk54[0xC];
 };
 
 /** Partial Field object with vtable D_152740 in main data and an embedded Lib object. */

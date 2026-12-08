@@ -13,6 +13,8 @@
 #include "overlays/1067-00/text_0027D380.h"
 #include "overlays/1067-00/text_00200710.h"
 #include "overlays/lib/image_model.h"
+#include "overlays/lib/scene.h"
+#include "main/main.h"
 
 extern "C" s32 resident_random_range(s32 lower, s32 upper);
 
@@ -44,9 +46,55 @@ void func_0027E520(FieldHeldObject20* object)
     }
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0027E520", func_0027E580);
+extern LibResidentUpdateList* D_001B6660;
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0027E520", func_0027E6D0);
+/** Partial field context object at offset 0x14. */
+struct FieldContextObject14
+{
+    u8 unk000[0x308];
+    u32 unk308;
+};
+
+/**
+ * @brief Create the held object's image on first use, then count one more user.
+ * @param object Held object.
+ */
+void func_0027E580(FieldHeldObject20* object)
+{
+    if (object->unk250 == 0)
+    {
+        if (object->unk20 == 0)
+        {
+            object->unk20 = new (0) ResidentImageObject;
+            object->unk20->unk218 = 100.0f;
+            object->unk20->unk21c = 64.0f;
+            object->unk20->hit_mask = 0x80000000;
+            object->unk20->unk2be = 2;
+            resident_image_object_set_animated(object->unk20, 0);
+            object->unk20->hit_volume = &object->unk30;
+            object->unk20->unk2c1 = 0;
+            object->unk20->faces_target = 0;
+            object->unk20->unk2c5 = 0;
+            object->unk20->unk2c6 = 1;
+
+            void* data = func_00201EA0(g_field_context_ref->context->unk2c, 0x50534946, 1, 0);
+
+            if (data)
+            {
+                resident_image_object_attach(object->unk20, (u8*)(((u32)data + 0x7F) & ~0x7F));
+            }
+        }
+
+        if (object->unk20)
+        {
+            resident_image_object_set_unk2b8(object->unk20, 1,
+                                             static_cast<FieldContextObject14*>(g_field_context_ref->context->unk14)->unk308);
+            D_001B6660->append_node(object->unk20, -1);
+        }
+    }
+
+    object->unk250++;
+}
 
 void func_0027E7D0(FieldHeldObject20* object)
 {
@@ -58,14 +106,14 @@ void func_0027E7D0(FieldHeldObject20* object)
     }
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0027E520", func_0027E820);
-
 /** Partial LibTransform with vtable D_155840 in main data. */
 class FieldClass155840 : public LibTransform
 {
 public:
     /** @brief Destroy the object. */
-    virtual ~FieldClass155840();
+    virtual ~FieldClass155840()
+    {
+    }
 
     /**
      * @brief Default transform hook that performs no work.
@@ -230,8 +278,43 @@ public:
     FieldVec4A unk210;
 };
 
-FieldClass155840::~FieldClass155840()
+/** Field object with vtable D_155D60 in main data, holding an image object and a hit box transform. */
+class FieldClass155D60 : public FieldClass1553B0
 {
+public:
+    FieldClass155D60();
+
+    virtual ~FieldClass155D60();
+
+    ResidentImageObject* unk20;
+    u8 unk24[0xC];
+    FieldClass155840 unk30;
+    s32 unk250;
+};
+
+/** @brief Start with no image object, offset 0x18 at 3 and box extents of 100000. */
+FieldClass155D60::FieldClass155D60()
+{
+    unk18 = 3;
+    unk250 = 0;
+    unk20 = 0;
+    unk30.unk210 = FieldVec4A(100000.0f, 100000.0f, 100000.0f, 1.0f);
+}
+
+/** @brief Release the image object and clear the held-object pointer if it refers to this object. */
+FieldClass155D60::~FieldClass155D60()
+{
+    if (unk20)
+    {
+        lib_object_detach_owner(unk20);
+        unk20->destroy();
+        unk20 = 0;
+    }
+
+    if (D_001B645C == reinterpret_cast<FieldHeldObject20*>(this))
+    {
+        D_001B645C = 0;
+    }
 }
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0027E520", func_0027E970);
@@ -519,7 +602,17 @@ FieldClass155B40::~FieldClass155B40()
 {
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0027E520", func_slot30__16FieldClass155B40Fv);
+/** @brief Create the grid for this object. */
+void FieldClass155B40::func_slot30()
+{
+    FieldClass1558D0* grid = new (0) FieldClass1558D0;
+
+    if (grid)
+    {
+        grid->resize(30, 1);
+        unk1c = grid;
+    }
+}
 
 FieldClass155B80::~FieldClass155B80()
 {
@@ -550,7 +643,17 @@ FieldClass155D20::~FieldClass155D20()
 {
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0027E520", func_slot30__16FieldClass155D20Fv);
+/** @brief Create the grid for this object. */
+void FieldClass155D20::func_slot30()
+{
+    FieldClass155B80* grid = new (0) FieldClass155B80;
+
+    if (grid)
+    {
+        grid->resize(200, 2);
+        unk1c = grid;
+    }
+}
 
 s32 func_00280AE0(void* object)
 {
@@ -593,9 +696,25 @@ s32 func_00280C00(void* object)
     return 1;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0027E520", func_slot30__16FieldClass155F30Fv);
+/** @brief Create the grid for this object. */
+void FieldClass155F30::func_slot30()
+{
+    FieldClass155D90* grid = new (0) FieldClass155D90;
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0027E520", func_slot30__16FieldClass156C40Fv);
+    if (grid)
+    {
+        grid->resize(400, 1);
+        unk1c = grid;
+    }
+}
+
+/** @brief Create the grid for this object. */
+void FieldClass156C40::func_slot30()
+{
+    FieldClass156B70* grid = new (0) FieldClass156B70;
+    grid->resize(300, 1);
+    unk1c = grid;
+}
 
 /** @brief Do nothing. */
 void FieldClass156C40::func_slot20()
@@ -626,7 +745,13 @@ s32 func_00280FB0(void* object)
     return 1;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0027E520", func_slot30__16FieldClass1563C0Fv);
+/** @brief Create the grid for this object. */
+void FieldClass1563C0::func_slot30()
+{
+    FieldClass156150* grid = new (0) FieldClass156150;
+    grid->resize(500, 1);
+    unk1c = grid;
+}
 
 FieldClass156400::~FieldClass156400()
 {
@@ -652,7 +777,13 @@ s32 func_00281210(void* object)
     return 1;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0027E520", func_slot30__16FieldClass1565A0Fv);
+/** @brief Create the grid for this object. */
+void FieldClass1565A0::func_slot30()
+{
+    FieldClass156400* grid = new (0) FieldClass156400;
+    grid->resize(400, 2);
+    unk1c = grid;
+}
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0027E520", func_00281340);
 
@@ -2760,9 +2891,34 @@ s32 func_00286630(FieldScriptObject151D40* object, u32 count)
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0027E520", func_00286670);
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0027E520", func_00286770);
+/**
+ * @brief Create a scene-resource loader for the script's key and register it with the field's loaders.
+ * @param object Script command receiver.
+ * @param count Number of command operand words; unused.
+ * @return One to advance to the following command.
+ */
+s32 func_00286770(FieldScriptObject151D40* object, u32 count)
+{
+    FieldClass1521C0* loader = new FieldClass1521C0;
+    func_0021F530(loader, *object->unk548);
+    FieldResourceLoaderList* manager = (FieldResourceLoaderList*)g_field_context_ref->context->unk30;
+    LibUpdateList& list = *manager;
+    list.append_node(loader, -1);
+    return 1;
+}
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0027E520", func_00286810);
+/**
+ * @brief Read a target level and a duration from the script and start moving the music level.
+ * @param object Script command receiver.
+ * @param count Number of command operand words; unused.
+ * @return One to advance to the following command.
+ */
+s32 func_00286810(FieldScriptObject151D40* object, u32 count)
+{
+    float target = *(const float*)object->unk548++;
+    func_0027C180(g_field_context_ref->context->unk58, target, *object->unk548);
+    return 1;
+}
 
 s32 func_00286880(FieldScriptObject151D40* object, u32 count)
 {
@@ -2816,25 +2972,162 @@ s32 func_00286920(FieldScriptObject151D40* object)
     return 1;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0027E520", func_00286960);
+// TODO: The game inlines the whole FieldClass156B20 constructor chain here, one level more than the unit's
+// default depth, so this function gets inline_depth(5).
+#pragma push
+#pragma inline_depth(5)
+/**
+ * @brief Create a sound object from six script words and add it to the field's sound list.
+ * @param object Script command receiver.
+ * @param count Number of command operand words; unused.
+ * @return One to advance to the following command.
+ */
+s32 func_00286960(FieldScriptObject151D40* object, u32 count)
+{
+    u32 value14 = *object->unk548++;
+    u32 value18 = *object->unk548++;
+    u32 value28 = *object->unk548++;
+    u32 value34 = *object->unk548++;
+    u32 value2c = *object->unk548++;
+    u32 value30 = *object->unk548;
+    FieldClass156B20* sound = new FieldClass156B20;
+    func_0027B2A0(reinterpret_cast<FieldState27B2A0*>(sound), value14, value18, value28, value34, value2c, value30);
+    reinterpret_cast<FieldClass1557B0*>(g_field_context_ref->context->unk58)->append_node(sound, -1);
+    return 1;
+}
+#pragma pop
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0027E520", func_00286B70);
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0027E520", func_00286DB0);
+/**
+ * @brief Create a sound object with two vectors from eleven script words and add it to the field's sound list.
+ * @param object Script command receiver.
+ * @param count Number of command operand words; unused.
+ * @return One to advance to the following command.
+ */
+s32 func_00286DB0(FieldScriptObject151D40* object, u32 count)
+{
+    FieldClass1556F0* sound = new FieldClass1556F0;
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0027E520", func_00286F50);
+    if (!sound)
+    {
+        return 1;
+    }
+
+    u32 value14 = *object->unk548++;
+    u32 value18 = *object->unk548++;
+    FieldVec4A first;
+    first.x = (float)(s32)*object->unk548++;
+    first.y = (float)(s32)*object->unk548++;
+    first.z = (float)(s32)*object->unk548++;
+    FieldVec4A second;
+    second.x = (float)(s32)*object->unk548++;
+    second.y = (float)(s32)*object->unk548++;
+    second.z = (float)(s32)*object->unk548++;
+    u32 value28 = *object->unk548++;
+    u32 value2c = *object->unk548++;
+    u32 value30 = *object->unk548++;
+    func_0027A9A0(reinterpret_cast<FieldState27A9A0*>(sound), value14, reinterpret_cast<const FieldQword27A9A0*>(&first),
+                  reinterpret_cast<const FieldQword27A9A0*>(&second), value18, value28, value2c, value30);
+    reinterpret_cast<FieldClass1557B0*>(g_field_context_ref->context->unk58)->append_node(sound, -1);
+    return 1;
+}
+
+// TODO: The game inlines the whole FieldClass152740 constructor chain here, two levels more than the unit's
+// default depth, so this function gets inline_depth(6).
+#pragma push
+#pragma inline_depth(6)
+/** @brief Set state bit 5. */
+FieldClass155720::FieldClass155720()
+{
+    unk4c_5 = 1;
+}
+#pragma pop
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0027E520", func_002870C0);
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0027E520", func_00287340);
+/**
+ * @brief Queue the script's music track after the playing one, or start the default track when none plays.
+ * @param object Script command receiver.
+ * @param count Number of command operand words; unused.
+ * @return One to advance to the following command.
+ */
+s32 func_00287340(FieldScriptObject151D40* object, u32 count)
+{
+    u32 track = *object->unk548;
+    ResidentContextObject58* music = g_field_context_ref->context->unk58;
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0027E520", func_002873C0);
+    if (music->unk1b8 >= 0)
+    {
+        music->music_stopped = 0;
+        music->unk1ea_2 = 1;
+        music->unk1c4 = track;
+    }
+    else
+    {
+        func_0027CB50(music, -1, 60, 0);
+    }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0027E520", func_00287410);
+    return 1;
+}
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0027E520", func_00287490);
+/**
+ * @brief Flush the sound queue when a track is selected, then remember the selected track.
+ * @param object Script command receiver.
+ * @param count Number of command operand words; unused.
+ * @return One to advance to the following command.
+ */
+s32 func_002873C0(FieldScriptObject151D40* object, u32 count)
+{
+    ResidentContextObject58* music = g_field_context_ref->context->unk58;
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0027E520", func_00287520);
+    if (music->unk1b4 >= 0)
+    {
+        resident_sound_flush_command_18(g_sound);
+    }
+
+    music->unk1b8 = music->unk1b4;
+    return 1;
+}
+
+/**
+ * @brief Read the script's music fade time and start the default track with it.
+ * @param object Script command receiver.
+ * @param count Number of command operand words; unused.
+ * @return One to advance to the following command.
+ */
+s32 func_00287410(FieldScriptObject151D40* object, u32 count)
+{
+    func_0027CB50(g_field_context_ref->context->unk58, -1, (float)*object->unk548, 0);
+    g_field_context_ref->context->unk58->unk1bc = -1;
+    return 1;
+}
+
+/**
+ * @brief Read a music track and a fade time from the script and switch to the track.
+ * @param object Script command receiver.
+ * @param count Number of command operand words; unused.
+ * @return One to advance to the following command.
+ */
+s32 func_00287490(FieldScriptObject151D40* object, u32 count)
+{
+    const u32* cursor = object->unk548;
+    object->unk548 = cursor + 1;
+    s32 track = *cursor;
+
+    if (track == -1)
+    {
+        track = -2;
+    }
+
+    func_0027CB50(g_field_context_ref->context->unk58, track, 0, (float)*object->unk548);
+    return 1;
+}
+
+/** @brief Destroy the sound object. */
+FieldClass156B20::~FieldClass156B20()
+{
+}
 
 s32 func_00287600(void* object)
 {
@@ -2845,15 +3138,76 @@ FieldClass156B50::~FieldClass156B50()
 {
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0027E520", func_002876A0);
+/**
+ * @brief Destroy an attachment's container and widgets, release its resource slot and set its offset 0x30 to 15.
+ * @param attachment Attachment to reset.
+ */
+static inline void release_attachment_widgets(FieldClass156B50& attachment)
+{
+    if (attachment.container)
+    {
+        if (attachment.container)
+        {
+            static_cast<LibCallbackTransform&>(*attachment.container).destroy();
+            attachment.container = 0;
+        }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0027E520", func_00287770);
+        for (s32 i = 0; i < 2; i++)
+        {
+            attachment.panels[i] = 0;
+            attachment.lines[i] = 0;
+        }
+    }
+
+    if (attachment.resource_slot != -1)
+    {
+        lib_release_resource_slot(g_field_runtime, attachment.resource_slot);
+        attachment.resource_slot = -1;
+    }
+
+    attachment.unk34_4 = 0;
+    attachment.unk34_3 = 0;
+    attachment.unk30 = 15.0f;
+}
+
+/** @brief Destroy the container and its widgets, release the resource slot and set offset 0x30 to 15. */
+void FieldClass156B50::release_widgets()
+{
+    release_attachment_widgets(*this);
+}
+
+/** @brief Release the widgets and resource slot, then detach and queue the object for release. */
+void FieldClass156B50::func_001DD7B0()
+{
+    release_attachment_widgets(*this);
+    lib_object_detach_owner(this);
+    resident_enqueue_object(g_resident_release_queues, this);
+}
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0027E520", func_00287830);
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0027E520", func_00287B00);
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0027E520", __ct__16FieldClass156B50Fv);
+/** @brief Start with no container, widgets or resource slot, clear state bits and set offset 0x30 to 15. */
+FieldClass156B50::FieldClass156B50()
+{
+    container = 0;
+
+    for (s32 i = 0; i < 2; i++)
+    {
+        panels[i] = 0;
+        lines[i] = 0;
+    }
+
+    resource_slot = -1;
+    unk34_0 = 0;
+    unk34_1 = 0;
+    unk34_2 = 0;
+    unk34_3 = 0;
+    unk34_4 = 0;
+    unk34_5 = 0;
+    unk30 = 15.0f;
+}
 
 FieldClass156B70::~FieldClass156B70()
 {
@@ -3016,7 +3370,17 @@ void func_002892C0(void* object)
 {
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0027E520", func_slot30__16FieldClass156E20Fv);
+/** @brief Create the grid for this object. */
+void FieldClass156E20::func_slot30()
+{
+    FieldClass156C80* grid = new (0) FieldClass156C80;
+
+    if (grid)
+    {
+        grid->resize(150, 2);
+        unk1c = grid;
+    }
+}
 
 FieldClass156E60::~FieldClass156E60()
 {
@@ -3361,7 +3725,44 @@ extern "C" void func_00289EC0(void* object)
     resident_enqueue_object(g_resident_release_queues, object);
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0027E520", func_00289EF0);
+/**
+ * @brief Clear the state's key and start fading it out, or stop it at once when the time is zero.
+ * @param object State to update.
+ * @param value Word stored at offset 0xD8.
+ * @param time Fade time; zero stops the state at once.
+ */
+void func_00289EF0(FieldFadeState289EF0* object, s32 value, float time)
+{
+    object->unkb0 = 0;
+    object->key = -1;
+    object->unkd8 = value;
+
+    if (time == 0.0f)
+    {
+        func_0028A030(object, object->unkbc, 0.0f, 1);
+        object->state = 0;
+    }
+    else if (object->unke0 > 0.0f)
+    {
+        object->unke0 = 1.0f;
+    }
+    else
+    {
+        if (object->state == 9 || object->state == 0)
+        {
+            return;
+        }
+
+        object->state = 9;
+        object->unkdc = time;
+        object->unke8 = 30.0f;
+
+        if (object->unke6 == 2)
+        {
+            func_0028A410(object);
+        }
+    }
+}
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0027E520", func_00289FB0);
 
@@ -3379,7 +3780,11 @@ INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0027E520", func_0028B0
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0027E520", func_0028BA70);
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0027E520", func_0028BCA0);
+/** @brief Release the movie texture, then free the frame buffers. */
+FieldClass156F80::~FieldClass156F80()
+{
+    g_texture_cache->release_texture(0x4D704567, 1);
+}
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0027E520", func_0028BD20);
 
@@ -3404,13 +3809,26 @@ FieldClass156F90::~FieldClass156F90()
 {
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0027E520", func_0028D270);
-
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0027E520", func_0028D350);
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0027E520", update__16FieldClass157040Fv);
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0027E520", func_0028DF10);
+/**
+ * @brief Set the object's key pair, unless the first key is already set, and mark it changed.
+ * @param object Object to update.
+ * @param first New first key.
+ * @param second New second key.
+ */
+extern "C" void func_0028DF10(FieldClass157040* object, s32 first, u32 second)
+{
+    if (object->unk20 != first)
+    {
+        object->unk20 = first;
+        object->unk24 = second;
+        object->unk30_0 = 1;
+        object->unk30_2 = 0;
+    }
+}
 
 FieldClass157040::FieldClass157040()
 {
@@ -3436,9 +3854,36 @@ s32 func_0028E090(void* object)
 class FieldClass157020 : public FieldListObject
 {
 public:
+    FieldClass157020();
+
     /** @brief Destroy the object. */
     virtual ~FieldClass157020();
+
+    u32 unk14;
+    u32 unk18;
+    u32 unk1c;
+    s32 unk20;
+    u8 unk24_0 : 1;
+    u8 unk24_1 : 1;
+    u8 unk24_2 : 1;
+    u8 unk24_3 : 1;
+    u8 unk24_4 : 1;
+    u8 unk24_5_7 : 3;
 };
+
+/** @brief Clear the words and state bits, and set state bit 2. */
+FieldClass157020::FieldClass157020()
+{
+    unk20 = -1;
+    unk24_1 = 0;
+    unk24_0 = 0;
+    unk24_2 = 1;
+    unk24_3 = 0;
+    unk24_4 = 0;
+    unk14 = 0;
+    unk18 = 0;
+    unk1c = 0;
+}
 
 FieldClass157020::~FieldClass157020()
 {

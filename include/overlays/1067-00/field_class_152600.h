@@ -3,11 +3,25 @@
 
 #include "types.h"
 #include "overlays/lib/clip_region.h"
+#include "overlays/lib/screen_rect_inlines.h"
 #include "overlays/1067-00/text_001DD3C0.h"
 
 #ifdef __cplusplus
 class FieldClass1525F0;
 class FieldListObject;
+
+/** Corner point of a transition in screen pixels. */
+struct FieldTransitionCorner
+{
+    /** @brief Start at the origin. */
+    FieldTransitionCorner()
+    {
+        x = y = 0;
+    }
+
+    s32 x;
+    s32 y;
+};
 
 /** Screen transition with vtable D_152600 in main data; it draws through a packet of its own. */
 class FieldClass152600 : public LibTransformOwner, public FieldClass1DD400
@@ -71,8 +85,8 @@ public:
 
     /**
      * @brief Start the transition.
-     * @param first Value kept at 0x98 and 0xA0.
-     * @param second Value kept at 0x9C.
+     * @param first Start colour.
+     * @param second End colour.
      * @param mode Transition mode.
      * @param duration Time the transition runs for.
      * @param angle Start angle of the corner points.
@@ -80,24 +94,24 @@ public:
      * @param flag Byte kept at 0xF4.
      * @return Always 1.
      */
-    virtual s32 start(s32 first, s32 second, s8 mode, float duration, float angle, float third, u8 flag);
+    virtual s32 start(u32 first, u32 second, s8 mode, float duration, float angle, float third, u8 flag);
 
     /** @brief Clear the field object's link to this transition. */
     virtual void unlink();
 
     u8 unk94[4];
-    s32 unk98;
-    s32 unk9c;
-    s32 unka0;
+    u32 start_color;
+    u32 end_color;
+    u32 color;
     float elapsed;
     float duration;
     float unkac;
-    s32 rect[4];
+    LibScreenRect rect;
     s32 depth;
     FieldClass1525F0* packet;
     float angle;
     float unkcc;
-    s32 corners[4][2];
+    FieldTransitionCorner corners[4];
     u8 draw_bucket_default;
     u8 index;
     s8 done;
@@ -106,6 +120,13 @@ public:
     u8 unkf5_0 : 1;
     u8 unkf5_1_7 : 7;
     u8 unkf6[0xA];
+};
+
+/** Packet chunk a transition queues: its address and size. */
+struct FieldTransitionChunk
+{
+    u32 address;
+    u32 size;
 };
 
 /** Screen transition with vtable D_1524C0 in main data, using a 0x40-sized texture and 16 attached objects. */
@@ -148,16 +169,16 @@ public:
 
     /**
      * @brief Start the transition.
-     * @param first Value kept at 0x98 and 0xA0.
-     * @param second Value kept at 0x9C.
+     * @param first Starting colour.
+     * @param second Unused.
      * @param mode Transition mode.
      * @param duration Time the transition runs for.
      * @param angle Start angle.
      * @param third Third start value.
-     * @param flag Start flag.
+     * @param flag Unused.
      * @return Nonzero when the transition started.
      */
-    virtual s32 start(s32 first, s32 second, s8 mode, float duration, float angle, float third, u8 flag);
+    virtual s32 start(u32 first, u32 second, s8 mode, float duration, float angle, float third, u8 flag);
 
     /** @brief Clear the field object's link to this transition. */
     virtual void unlink();
@@ -165,11 +186,18 @@ public:
     u8 unk100[0x884];
     FieldListObject* objects[16];
     void* buffer;
-    u8 unk9c8[0xC];
+    u32 unk9c8;
+    u32 unk9cc;
+    u8 unk9d0[4];
     s32 unk9d4;
     u8 unk9d8;
     u8 unk9d9;
-    u8 unk9da[0xD6];
+    u8 unk9da[2];
+    FieldTransitionChunk chunks[16];
+    u32 extra_packets[16];
+    s32 chunk_count;
+    s32 extra_count;
+    u8 unkaa4[0xC];
 };
 #endif
 

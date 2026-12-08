@@ -64,6 +64,18 @@ extern FieldPacketDrawer* g_screen_text;
 
 extern LibPacketQueue* g_packet_queue;
 
+/**
+ * @brief Append a packet address and optional completion context to the queue.
+ * @param queue Packet queue.
+ * @param operation Queue operation value.
+ * @param flags Entry flags.
+ * @param address Packet hardware address.
+ * @param value Additional entry value.
+ * @param completion Optional completion context.
+ * @return One when queued, or zero when the queue is full.
+ */
+s32 func_4DC4F0(LibPacketQueue* queue, u32 operation, u32 flags, u32 address, u32 value, void* completion);
+
 #ifdef __cplusplus
 }
 #endif

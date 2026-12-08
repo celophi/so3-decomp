@@ -9,9 +9,14 @@
 #include "overlays/1067-00/text_0026EE10.h"
 #include "overlays/1067-00/text_00212560.h"
 #include "overlays/lib/clip_region.h"
+#include "overlays/lib/transitions.h"
+#include "overlays/lib/transform_owner_inlines.h"
 #include "overlays/lib/transform.h"
 #include "overlays/lib/scene_objects.h"
 #include "sdk/main/libc_guess_0013A4C0.h"
+
+// TODO: The transitions inline all six Lib base destructors, and so does the unit's ~LibTransformOwner copy.
+#pragma inline_depth(6)
 
 
 
@@ -855,7 +860,13 @@ FieldClass152E50::~FieldClass152E50()
 {
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0021FB80", __dt__16FieldClass1524C0Fv);
+/** @brief Free the buffer and release the transition's texture. */
+FieldClass1524C0::~FieldClass1524C0()
+{
+    ::operator delete(buffer);
+    buffer = 0;
+    g_texture_cache->release_texture(0x4A6F686E, 0x40);
+}
 
 /**
  * @brief Return the list kind the transition is added to.
@@ -872,7 +883,13 @@ void FieldClass152600::set_default_draw_bucket()
     draw_bucket = draw_bucket_default;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0021FB80", allocate_packet__16FieldClass1524C0Fv);
+/** @brief Allocate the transition's packet from the field context's heap. */
+void FieldClass1524C0::allocate_packet()
+{
+    void* heap = resident_exchange_allocation_heap(g_field_context_ref->context->unk6c);
+    packet = new (0) FieldClass1525F0(0x100);
+    resident_exchange_allocation_heap(heap);
+}
 
 
 /**
@@ -896,17 +913,122 @@ void FieldClass1524C0::unlink()
     }
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0021FB80", render__16FieldClass1524C0Fv);
+/** @brief Mark the transition drawn and queue its packet chunks, with the completion callback on the last one. */
+void FieldClass1524C0::render()
+{
+    FieldTransitionChunk* chunk = chunks;
+    u32* extra = extra_packets;
+
+    dma_pending = 1;
+
+    for (s32 i = 0; i < chunk_count; i++)
+    {
+        if (i < extra_count)
+        {
+            func_4DC4F0(g_packet_queue, 3, 0, *extra, 0, 0);
+            extra++;
+        }
+
+        func_4DC4F0(g_packet_queue, 2, 0, chunk->address & 0x0FFFFFFF, chunk->size, 0);
+        chunk++;
+    }
+
+    func_4DC4F0(g_packet_queue, 2, 0, chunk->address & 0x0FFFFFFF, chunk->size, static_cast<FieldClass1DD400*>(this));
+}
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0021FB80", build_packet__16FieldClass1524C0FPCvPv);
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0021FB80", update__16FieldClass1524C0Fv);
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0021FB80", start__16FieldClass1524C0FiiScfffUc);
+/**
+ * @brief Start the transition.
+ * @param first Starting colour.
+ * @param second Unused.
+ * @param mode Transition mode.
+ * @param duration Time the transition runs for.
+ * @param angle Start angle.
+ * @param third Third start value.
+ * @param flag Unused.
+ * @return Nonzero when the transition started.
+ */
+s32 FieldClass1524C0::start(u32 first, u32 second, s8 mode, float duration, float angle, float third, u8 flag)
+{
+    float scale_x;
+    float scale_y;
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0021FB80", reset__16FieldClass1524C0Fv);
+    color = first;
+    this->duration = duration;
+    this->mode = mode;
+    this->angle = angle;
+    unkcc = third;
+    unk9d8 = 0;
+    elapsed = 0.0f;
+    elapsed = -1.0f;
+    unkf4 = 0;
+    start_color = 0x80808080;
+    end_color = 0;
+    g_display->get_area_scale(&scale_x, &scale_y);
+    unk9c8 = ((s32)(224.0f * scale_y + 1.0f) * 256 + 0xFF) & ~0x7F;
+    unk9cc = (((u32)(640.0f * scale_x) + 0x3F) & ~0x3F) >> 6;
+    buffer = func_00433880(unk9cc * unk9c8 + 0x80, 0);
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0021FB80", __ct__16FieldClass1524C0Fv);
+    if (buffer == 0)
+    {
+        return 0;
+    }
+
+    unkac = 4.0f;
+    return 1;
+}
+
+/** @brief Clear the timers and mode, cover the whole screen and allocate the packet. */
+inline void FieldClass152600::reset()
+{
+    color = 0;
+    elapsed = 0.0f;
+    mode = 0;
+    draw_bucket_default = 9;
+    s32 half_width = g_display->display_area.width / 2;
+    s32 half_height = g_display->display_area.height / 2;
+    rect.y = 0;
+    rect.x = 0;
+    rect.width = half_width + half_width;
+    rect.height = half_height + half_height;
+    depth = D_001B6694 - 0x3F;
+    allocate_packet();
+}
+
+/** @brief Reset as the base does, one step deeper, without a buffer. */
+void FieldClass1524C0::reset()
+{
+    FieldClass152600::reset();
+    depth = D_001B6694 - 0x3E;
+    buffer = 0;
+    unk9d4 = 0;
+}
+
+/** @brief Clear the attached objects and the buffer. */
+FieldClass1524C0::FieldClass1524C0()
+{
+    type_id = 0x400A;
+    draw_bucket_default = 10;
+    LibVector4 origin;
+    origin.w = 1.0f;
+    origin.x = 0.0f;
+    origin.y = 0.0f;
+    origin.z = D_001B6694;
+    set_translation_vector(&origin);
+    unk9d8 = 0;
+    buffer = 0;
+
+    for (s32 i = 0; i < 16; i++)
+    {
+        objects[i] = 0;
+    }
+
+    unk9d9 = 8;
+    FlushCache(0);
+}
 
 /** Partial timed object with its elapsed and limit times and its mode bytes. */
 struct FieldTimer2A160
@@ -951,7 +1073,47 @@ void FieldClass152600::func_001DDB30(void* arg)
     lib_finish_packet(this);
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0021FB80", func_0022A1E0);
+/** GIF A+D packet with the transition's texture, blend, test and depth buffer state. */
+struct FieldTransitionStatePacket
+{
+    GsGifTag tag;
+    GsRegisterValue registers[7];
+};
+
+/**
+ * @brief Add the drawing state packet to the transition's packet: TEXFLUSH, TEXCLUT, TEX1_2, ALPHA_2, TEST_2, TEXA
+ * and the display's depth buffer as ZBUF_2.
+ * @param transition Transition whose packet to extend.
+ */
+extern "C" void func_0022A1E0(FieldClass152600* transition)
+{
+    FieldTransitionStatePacket* state =
+        reinterpret_cast<FieldTransitionStatePacket*>(resident_packet_reserve(transition->packet, 8));
+
+    if (state == 0)
+    {
+        return;
+    }
+
+    state->tag.tag = GIF_TAG_NREG(1) | GIF_TAG_EOP | 7;
+    state->tag.registers = 0;
+    state->tag.fields.register0 = GIF_REGISTER_AD;
+    state->registers[0].data = 1;
+    state->registers[0].address = GS_REGISTER_TEXFLUSH;
+    state->registers[1].data = 4;
+    state->registers[1].address = GS_REGISTER_TEXCLUT;
+    state->registers[2].data = 0x61;
+    state->registers[2].address = GS_REGISTER_TEX1_2;
+    state->registers[3].data = 0x44;
+    state->registers[3].address = GS_REGISTER_ALPHA_2;
+    state->registers[4].data = 0x5000D;
+    state->registers[4].address = GS_REGISTER_TEST_2;
+    state->registers[5].data = 0x8000008080ULL;
+    state->registers[5].address = GS_REGISTER_TEXA;
+    state->registers[6].data = g_display->get_depth_buffer(0);
+    state->registers[6].address = GS_REGISTER_ZBUF_2;
+    resident_packet_align_cursor(transition->packet, reinterpret_cast<u8*>(state + 1));
+}
 
 /** @brief Mark the transition drawn and submit its packet. */
 void FieldClass152600::render()
@@ -988,11 +1150,111 @@ void FieldClass152600::unlink()
     }
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0021FB80", update__16FieldClass152600Fv);
+/**
+ * @brief Blend the colour for the time so far and advance the transition; once it is over, restart a two-way
+ * transition or destroy a finished one.
+ */
+void FieldClass152600::update()
+{
+    if (g_field_context_ref->context->unkdd.unk4)
+    {
+        destroy();
+        return;
+    }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0021FB80", start__16FieldClass152600FiiScfffUc);
+    color = 0;
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0021FB80", __dt__16FieldClass152600Fv);
+    if (duration == 0.0)
+    {
+        color = end_color;
+    }
+    else
+    {
+        for (s32 shift = 0; shift < 32; shift += 8)
+        {
+            s32 from = (start_color >> shift) & 0xFF;
+            s32 to = (end_color >> shift) & 0xFF;
+            color |= (s32)(from + elapsed * (to - from) / duration) << shift;
+        }
+    }
+
+    if (elapsed < duration)
+    {
+        float step = unkf5_0 ? 1.0f : g_frame_ticks;
+
+        if (unkac > 0.0f)
+        {
+            unkac -= step;
+        }
+        else
+        {
+            elapsed += step;
+        }
+    }
+    else if ((mode == 1 || mode == 2) && !done)
+    {
+        done = 1;
+        elapsed = 0.0f;
+        color = start_color;
+    }
+    else if ((end_color & 0xFF000000) != 0x80000000)
+    {
+        destroy();
+        return;
+    }
+}
+
+/**
+ * @brief Start the transition.
+ * @param first Start colour.
+ * @param second End colour.
+ * @param mode Transition mode.
+ * @param duration Time the transition runs for.
+ * @param angle Start angle of the corner points.
+ * @param third Value kept at 0xCC.
+ * @param flag Byte kept at 0xF4.
+ * @return Always 1.
+ */
+s32 FieldClass152600::start(u32 first, u32 second, s8 mode, float duration, float angle, float third, u8 flag)
+{
+    color = first;
+    this->duration = duration;
+    this->mode = mode;
+    this->angle = angle;
+    unkcc = third;
+    done = 0;
+    elapsed = 0.0f;
+    depth = D_001B6694 - 0x3F;
+    draw_bucket_default = 9;
+    elapsed = 0.0f;
+    unkf4 = flag;
+    color = first;
+    start_color = first;
+    end_color = second;
+
+    if (this->mode == 1)
+    {
+        this->duration /= 2.0f;
+        float corner_angle = 2.3561945f + this->angle;
+
+        for (s32 i = 0; i < 4; i++)
+        {
+            corners[i].x = (s32)(1.5f * (0.75f * rect.width) * lib_cosine(corner_angle));
+            corners[i].y = (s32)(1.5f * (0.75f * rect.height) * -lib_sine(corner_angle));
+            corner_angle += 1.5707964f;
+        }
+    }
+
+    unkac = 5.0f;
+    return 1;
+}
+
+/** @brief Destroy the packet. */
+FieldClass152600::~FieldClass152600()
+{
+    delete packet;
+    packet = 0;
+}
 
 FieldClass1525F0::~FieldClass1525F0()
 {
@@ -1002,13 +1264,33 @@ FieldClass1525F0::~FieldClass1525F0()
     }
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0021FB80", allocate_packet__16FieldClass152600Fv);
+/** @brief Allocate the transition's packet from the field context's heap. */
+void FieldClass152600::allocate_packet()
+{
+    void* heap = resident_exchange_allocation_heap(g_field_context_ref->context->unk6c);
+    packet = new (0) FieldClass1525F0(0x80);
+    resident_exchange_allocation_heap(heap);
+}
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0021FB80", reset__16FieldClass152600Fv);
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0021FB80", __ct__16FieldClass152600Fv);
-
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0021FB80", __dt__16FieldClass178A90Fv);
+/** @brief Clear the rectangle and corner points, reset the transition and place it at the screen depth. */
+FieldClass152600::FieldClass152600()
+{
+    unk65 = 1;
+    draw_flags = 0x400;
+    type_id = 0x4004;
+    unkac = 0.0f;
+    index = 0;
+    reset();
+    LibVector4 origin;
+    origin.x = 0.0f;
+    origin.w = 1.0f;
+    origin.y = 0.0f;
+    origin.z = D_001B6694;
+    set_translation_vector(&origin);
+    unkf5_0 = 0;
+    FlushCache(0);
+}
 
 /** Image capture with the field heap's operator delete; vtable 0x152560. */
 class FieldClass152560 : public LibImageCapture
@@ -1033,6 +1315,3 @@ inline void LibImageCapture::set_default_draw_bucket()
     draw_bucket = default_draw_bucket;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0021FB80", func_0022B450);
-
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0021FB80", func_0022B480);

@@ -187,6 +187,12 @@ public:
 class FieldClass1521C0 : public FieldClass152270
 {
 public:
+    /** @brief Initialize the loader. */
+    FieldClass1521C0()
+    {
+        load_kind = 3;
+    }
+
     /** @brief Release the loader. */
     virtual ~FieldClass1521C0();
 
