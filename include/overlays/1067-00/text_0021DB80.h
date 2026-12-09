@@ -224,11 +224,12 @@ void func_0021F860(FieldClass1522C0* manager);
 
 
 /**
- * @brief Initialize the loader from the selected scene resource.
- * @param loader Resource loader.
- * @param key Signed scene-resource index.
+ * @brief Point a scene-resource loader at one file range of the current field's resource.
+ * @param loader Loader to set up.
+ * @param key Range index, also kept as the loader's key.
+ * @return Always 1.
  */
-void func_0021F530(FieldClass152270* loader, s32 key);
+s32 func_0021F530(FieldClass152270* loader, s32 key);
 
 typedef struct FieldScriptObject151D40 FieldScriptObject151D40;
 
@@ -360,6 +361,14 @@ s32 func_0021DFB0(FieldScriptObject151D40* object, u32 count);
  * @return Always 1.
  */
 s32 func_0021DFF0(FieldScriptObject151D40* object, u32 count);
+
+/**
+ * @brief Read the camera setup operands: a mode, a three-component vector and one or two angles.
+ * @param object Script object holding the operand cursor.
+ * @param count Number of operand words; with fewer than six the second angle copies the first.
+ * @return Always one.
+ */
+s32 func_0021E0B0(FieldScriptObject151D40* object, u32 count);
 
 /**
  * @brief Find a node by key and invoke its release handler.

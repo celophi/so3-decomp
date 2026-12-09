@@ -32,10 +32,38 @@ s32 func_0024CE80(void* queue, void* object);
 /** Box with the sphere around it and its half size. */
 struct FieldBounds40
 {
+    /**
+     * @brief Copy the corners, the sphere and the half size.
+     * @param other Box to copy.
+     * @return This box.
+     */
+    FieldBounds40& operator=(const FieldBounds40& other);
+
     FieldVec4B min;
     FieldVec4B max;
     FieldVec4B sphere;
     FieldVec4B half_size;
+};
+
+/** Channel bounds: the box around the shape and the three spheres stacked inside it. */
+struct FieldChannelVolume
+{
+    /**
+     * @brief Copy the box and the spheres.
+     * @param other Volume to copy.
+     * @return This volume.
+     */
+    FieldChannelVolume& operator=(const FieldChannelVolume& other)
+    {
+        bounds = other.bounds;
+        spheres[0] = other.spheres[0];
+        spheres[1] = other.spheres[1];
+        spheres[2] = other.spheres[2];
+        return *this;
+    }
+
+    FieldBounds40 bounds;
+    FieldVec4B spheres[3];
 };
 
 /**
@@ -45,6 +73,23 @@ struct FieldBounds40
  * @param max Maximum corner.
  */
 extern "C" void func_0024CA20(FieldBounds40* bounds, const FieldVec4A* min, const FieldVec4A* max);
+
+class FieldClass1535B0;
+
+/**
+ * @brief Pose a scene node and all its children at the actor's animation frame.
+ * @param object Actor holding the animation at 0x318 and the frame at 0x31C.
+ * @param node Node to pose.
+ */
+extern "C" void func_0024DA50(FieldClass1535B0* object, LibTransform* node);
+
+/**
+ * @brief Start or stop the animation on a node and its children.
+ * @param object Actor that owns the node.
+ * @param node Node to start from.
+ * @param stop Nonzero to stop the animation.
+ */
+extern "C" void func_0024DC50(FieldClass1535B0* object, LibTransform* node, bool stop);
 
 /**
  * Partial 0x140-byte FieldClass154D20 with vtable D_153570 in main data and a
@@ -79,8 +124,7 @@ public:
      */
     virtual FieldClass1515D0* func_001DDCD0();
 
-    FieldBounds40 bounds;
-    FieldVec4B unk50[3];
+    FieldChannelVolume volume;
     FieldClass1515D0 unk80;
     FieldShapeData30 unk90;
     u32 unkC0;

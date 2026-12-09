@@ -281,28 +281,6 @@ extern "C" s32 lib_factor_tooltip_init(EquipFactorTooltip* object)
     return 1;
 }
 
-/**
- * @brief Read a container's alpha, which scales its widgets' alpha.
- * @param container Container.
- * @return Alpha, 128 for opaque.
- */
-static inline float lib_container_alpha(const LibContainer* container)
-{
-    return container->unkE0;
-}
-
-/**
- * @brief Pack an XYZ2 value.
- * @param x Horizontal position.
- * @param y Vertical position.
- * @param z Depth.
- * @return XYZ2 register value.
- */
-static inline u64 lib_frame_xyz(s32 x, s32 y, s32 z)
-{
-    return (u64)z << 32 | ((u64)x | (u64)y << 16);
-}
-
 /** @brief Build the packet once: a background inset by two pixels, then a two-pixel border on each side. */
 void EquipTooltipFrame::draw()
 {

@@ -53,11 +53,11 @@ void func_0023E2A0(const void* plane, const void* origin, const void* direction,
 void func_00243AB0(void* object, const FieldVec4A* axis, const FieldVec4A* const* vertices, float* min, float* max);
 
 /**
- * @brief Build a vector from three 16-byte points; FieldClass150250 uses it for each face of its box.
- * @param points Array of three 16-byte aligned points.
- * @param result 16-byte aligned destination.
+ * @brief Compute the plane through a triangle; FieldClass150250 uses it for each face of its box.
+ * @param triangle Three 16-byte aligned points.
+ * @param plane 16-byte aligned destination: unit normal in x, y and z, distance in w.
  */
-void func_0023E2F0(const void* points, void* result);
+void func_0023E2F0(const FieldVec4A* triangle, FieldVec4A* plane);
 
 /**
  * @brief Select the target word, retaining it for sentinel -2.
@@ -73,8 +73,6 @@ void func_00249AB0(void* object, s32 value);
  * @param strength Float setting for the new entry.
  */
 void func_0024A030(void* object, void* value, float strength);
-
-typedef struct FieldObject24C300 FieldObject24C300;
 
 /** Partial target containing two signed bytes at offsets 8 and 9. */
 typedef struct FieldPairAt08
@@ -135,20 +133,6 @@ void func_0024B6B0(FieldObject24B6B0* object, s32 value);
  */
 void func_0024B4D0(FieldObject24B6B0* object, void* target);
 
-/**
- * @brief Run the first update when both receiver state bits are clear.
- * @param object Receiver to update.
- */
-void func_0024C300(FieldObject24C300* object);
-
-/**
- * @brief Run the second update when both receiver state bits are clear.
- * @param object Receiver to update.
- */
-void func_0024C340(FieldObject24C300* object);
-
-void func_00246960(FieldObject24C300* object);
-
 /** Partial rigid body: linear velocity at 0x300, angular velocity at 0x320 and centre of rotation at 0x460. */
 typedef struct FieldRigidBody246B50
 {
@@ -168,7 +152,6 @@ typedef struct FieldRigidBody246B50
  */
 void func_00246B50(const FieldRigidBody246B50* body, const LibVector4* point, LibVector4* velocity);
 
-void func_002468A0(FieldObject24C300* object);
 
 #ifdef __cplusplus
 }

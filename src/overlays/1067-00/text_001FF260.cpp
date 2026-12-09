@@ -142,42 +142,6 @@ static inline float field_length(const FieldVec4B& v)
     return out.x;
 }
 
-/** Partial FieldClass151460 with vtable D_150D00 in main data. */
-class FieldClass150D00 : public FieldClass151460
-{
-public:
-    /** @brief Destroy the object. */
-    virtual ~FieldClass150D00();
-
-    /** @brief Reset the base motion, then reselect entry zero. */
-    virtual void func_00208AB0();
-
-    /** @brief Start the interpolation and clear the pending-index flag. */
-    virtual void func_00208C30();
-
-    /**
-     * @brief Report whether the motion is busy.
-     * @return True while interpolating, while flag 4 is set, or while the byte at 0xAC is set.
-     */
-    virtual bool func_00208C80() const;
-
-    /** @brief Advance the timed height change and the selection, update the base motion, then move the transform. */
-    virtual void func_00208E60();
-
-    /**
-     * @brief Follow a new transform; unless flag 8 is set, also save the position and the pending index.
-     * @param source Transform to follow, or null.
-     * @param flags Update options.
-     */
-    virtual void func_00209160(void* source, u32 flags);
-
-    FieldVec4A unk90;
-    FieldClass151510* unka0;
-    s32 unka4;
-    s32 unka8;
-    bool unkAC;
-};
-
 FieldClass150D00::~FieldClass150D00()
 {
 }
@@ -318,7 +282,7 @@ struct FieldCameraMode36E
  * @param target Followed object.
  * @param position Receives the position.
  */
-static inline void field_target_position(FieldClass151510* target, FieldVec4B* position)
+static inline void field_target_position(FieldClass152430* target, FieldVec4B* position)
 {
     if (target->test_unk148())
     {
@@ -353,7 +317,7 @@ static inline void field_target_position(FieldClass151510* target, FieldVec4B* p
  * @param target Followed object.
  * @param position Position to move.
  */
-static inline void field_add_target_offset(const void* offset, FieldClass151510* target, FieldVec4B* position)
+static inline void field_add_target_offset(const void* offset, FieldClass152430* target, FieldVec4B* position)
 {
     LibMatrix44Value matrix;
     FieldVec4B rotated;
@@ -375,7 +339,7 @@ static inline void field_add_target_offset(const void* offset, FieldClass151510*
  * @param target Followed object.
  * @param position Receives the position.
  */
-extern "C" void func_001FF740(FieldClass150D00* object, FieldClass151510* target, FieldVec4B* position)
+extern "C" void func_001FF740(FieldClass150D00* object, FieldClass152430* target, FieldVec4B* position)
 {
     if (target)
     {
@@ -389,7 +353,7 @@ extern "C" void func_001FF740(FieldClass150D00* object, FieldClass151510* target
  * @param target Followed object.
  * @param position Position to move.
  */
-extern "C" void func_001FF680(FieldClass150D00* object, FieldClass151510* target, FieldVec4B* position)
+extern "C" void func_001FF680(FieldClass150D00* object, FieldClass152430* target, FieldVec4B* position)
 {
     field_add_target_offset(object->unk50, target, position);
 }
@@ -402,7 +366,7 @@ extern "C" void func_001FF680(FieldClass150D00* object, FieldClass151510* target
 extern "C" void func_001FF7F0(FieldClass150D00* object, u32 snap)
 {
     FieldVec4B position;
-    FieldClass151510* target = object->unka0;
+    FieldClass152430* target = object->unka0;
 
     if (target)
     {
@@ -481,28 +445,6 @@ void FieldClass150D00::func_00208E60()
 inline FieldClass150420::~FieldClass150420()
 {
 }
-
-/** Command node that starts an animation on the list owner's actor, with vtable D_150D30 in main data. */
-class FieldClass150D30 : public FieldClass150420
-{
-public:
-    /** @brief Destroy the command node. */
-    virtual ~FieldClass150D30();
-
-    /**
-     * @brief Start the animation once the actor's current one has no callback.
-     * @return Zero while the actor is busy, otherwise one.
-     */
-    virtual s32 execute();
-
-    u32 unk1c;
-    u32 unk20;
-    s32 unk24;
-    float unk28;
-    float unk2c;
-    float unk30;
-    float unk34;
-};
 
 // TODO: The game inlines all five base destructors here, one more than the default inline depth allows.
 #pragma push
@@ -643,7 +585,7 @@ void FieldClass150D50::update_nodes()
         FieldClass152FA0::update_nodes();
         FieldClass1502E0* animation = unk84->unk3a0;
 
-        if (animation && animation->unk7c && animation->unk7c->unk5c < 0 && animation->unk7c->unk66_5)
+        if (animation && animation->unk7c && animation->unk7c->unk5c < 0 && animation->unk7c->flags.bit5)
         {
             if (unk8e_1)
             {
@@ -798,7 +740,7 @@ void func_002004E0(FieldClass150D50* list, u32 flags)
 
             if (animation->unk7c)
             {
-                animation->unk7c->unk66_0 = 0;
+                animation->unk7c->flags.bit0 = 0;
             }
         }
     }

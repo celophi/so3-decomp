@@ -3150,6 +3150,26 @@ LibCamera* LibScene::func_00471440(void* context)
     return new (0) LibCamera(context);
 }
 
+// TODO: The field keeps an out-of-line copy of this constructor, so only this unit defines it inline.
+/** @brief Start empty with the default flag byte and word, and mark the object. */
+inline LibClass173050::LibClass173050()
+{
+    node_count = 0;
+    unk16 = 0;
+    unk1a = 0;
+    unk24 = 0;
+    unk28 = 0;
+    unk2c = 0;
+    unk30 = 0;
+    unk40 = 0;
+    unk44 = 0;
+    unk48 = 0;
+    unk4c = 0;
+    unk1c = D_001B6504;
+    unk1b = D_001B6510;
+    object_kind |= 4;
+}
+
 /**
  * @brief Create an object of one kind for an entry.
  * @param kind Object kind.

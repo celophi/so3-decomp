@@ -10,9 +10,10 @@
 #include "main/resident_data.h"
 #include "overlays/1067-00/text_0028E530.h"
 #include "overlays/1067-00/text_002764D0.h"
+#include "overlays/1067-00/field_class_1539D0.h"
+#include "overlays/1067-00/field_class_15B130.h"
 #include "overlays/lib/save_data.h"
 #include "overlays/lib/panel.h"
-#include "overlays/lib/quad_widget.h"
 
 struct FieldScriptCursorU32
 {
@@ -232,14 +233,6 @@ public:
     u32 packet;
 };
 
-/** Partial FieldClass1507A0 object with vtable D_150BF0 in main data. */
-class FieldClass150BF0 : public FieldClass1507A0
-{
-public:
-    /** @brief Destroy the object. */
-    virtual ~FieldClass150BF0();
-};
-
 FieldClass150BF0::~FieldClass150BF0()
 {
 }
@@ -398,7 +391,63 @@ extern "C" s32 func_001FDF20(FieldScriptCursorU32* object)
     return 1;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_001FD860", func_001FE010);
+/**
+ * @brief Create a FieldClass15B130 actor at the given position and rotation.
+ * @param cursor Script cursor: three position floats, four rotation floats and, with eight operands, flags.
+ * @param count Number of operands supplied.
+ * @return Always 1.
+ */
+extern "C" s32 func_001FE010(FieldScriptCursorU32* cursor, u32 count)
+{
+    FieldClass15B130* actor = new FieldClass15B130;
+
+    if (actor == 0)
+    {
+        return 1;
+    }
+
+    actor->unk70 = 0x7FFFFFFF;
+    actor->unk74 = 0xF80C;
+    actor->unk3ac = 0xF80C;
+    actor->unk3b0 = 0xF80C;
+    actor->unk204 |= 8;
+
+    if (!actor->func_00204A10(0xF80C))
+    {
+        return 1;
+    }
+
+    FieldVec4A position;
+    FieldVec4A rotation;
+    u32 flags = 0;
+    position.x = *(float*)cursor->current++;
+    position.y = *(float*)cursor->current++;
+    position.z = *(float*)cursor->current++;
+    rotation.x = *(float*)cursor->current++;
+    rotation.y = *(float*)cursor->current++;
+    rotation.z = *(float*)cursor->current++;
+    rotation.w = *(float*)cursor->current++;
+
+    if (count > 7)
+    {
+        flags = *cursor->current++;
+    }
+
+    actor->func_00205710(&position);
+    actor->unk30 = rotation;
+
+    if (flags & 1)
+    {
+        func_00203E20(reinterpret_cast<FieldItemOwner*>(actor), true);
+    }
+    else
+    {
+        func_00203E20(reinterpret_cast<FieldItemOwner*>(actor), false);
+    }
+
+    ((LibUpdateList*)g_field_context_ref->context->unk04)->append_node(actor, -1);
+    return 1;
+}
 
 s32 func_001FE230(FieldScriptCursorU32* object)
 {
@@ -464,9 +513,90 @@ s32 func_001FE360(FieldScriptCursorU32* object)
     return 1;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_001FD860", func_001FE3A0);
+/**
+ * @brief Create a named actor unless the actor it replaces is still fading out.
+ * @param cursor Script cursor: key, heading (degrees) and name id, two words, a position, a word and the flags, then
+ *        an optional word when flag bit 3 is set.
+ * @return Zero while the previous actor is waiting, otherwise one.
+ */
+extern "C" s32 func_001FE3A0(FieldScriptCursorU32* cursor)
+{
+    u32 key = *cursor->current++;
+    s32 name = ((*cursor->current >> 16) & 0xFF) + 0xF800;
+    FieldClass150F90* previous = (FieldClass150F90*)func_001DDF50((FieldFlaggedListObject*)g_field_context_ref->context->unk04, name);
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_001FD860", func_001FE6D0);
+    if (previous && !(previous->unk90 <= 0.0f))
+    {
+        cursor->unk14 = 1.0f;
+        return 0;
+    }
+
+    FieldClass1539D0* actor = new FieldClass1539D0;
+    float heading = 6.2831855f * ((float)*(s16*)cursor->current++ / 360.0f);
+    u32 first = *cursor->current++;
+    s32 second = *cursor->current++;
+    FieldVec4A position;
+    position.x = (float)(s32)*cursor->current++;
+    position.y = (float)(s32)*cursor->current++;
+    position.z = (float)(s32)*cursor->current++;
+    u32 third = *cursor->current++;
+    u32 flags = *cursor->current++;
+    u32 extra = 0;
+
+    if (flags & 8)
+    {
+        extra = *cursor->current;
+    }
+
+    actor->unk5a8 = first;
+    actor->unk5b4 = third;
+    actor->unk5b8 = second;
+    actor->unk5ac = flags;
+    actor->unk5b0 = extra;
+    actor->unk70 = key;
+
+    if (!actor->func_00204A10(name))
+    {
+        delete actor;
+        cursor->unk14 = 1.0f;
+        return 1;
+    }
+
+    actor->func_00205710(&position);
+    func_00227610(actor, heading, 0.0f);
+
+    if (!func_002CAE30())
+    {
+        cursor->unk14 = 1.0f;
+        return 1;
+    }
+
+    ((LibUpdateList*)g_field_context_ref->context->unk04)->append_node(actor, -1);
+    return 1;
+}
+
+// TODO: The actor destructors are out of line in other units but inlined into the named actor's destructor here,
+// so they are only inline in this unit.
+/** @brief Destroy the object. */
+inline FieldClass15AC40::~FieldClass15AC40()
+{
+}
+
+/** @brief Release the update-list helper and the held pair, then destroy the actor. */
+inline FieldClass153400::~FieldClass153400()
+{
+    if (unk588 != 0)
+    {
+        lib_object_detach_owner(unk588);
+        unk588->func_001DD7B0();
+        unk588 = 0;
+    }
+
+    if (unk448 != 0)
+    {
+        func_0024A8A0(this, static_cast<FieldPairAt08*>(unk448), unk58e, unk58f);
+    }
+}
 
 /**
  * @brief Detach the object and add it to the resident release queue.
@@ -478,7 +608,10 @@ extern "C" void func_001FE7A0(void* object)
     resident_enqueue_object(g_resident_release_queues, object);
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_001FD860", func_001FE7D0);
+/** @brief Destroy the named actor. */
+FieldClass1539D0::~FieldClass1539D0()
+{
+}
 
 /**
  * @brief Start pad vibration from the script operands.
@@ -685,11 +818,39 @@ void func_001FEDF0(FieldClass1516A0* owner)
     }
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_001FD860", func_001FEE30);
+/**
+ * @brief Replace the script's fade label with a new one showing a text of the script's text slot.
+ * @param object Script; the next two words are the style (corner bits, then the frame color) and the text key.
+ * @return Always 1.
+ */
+// TODO: The game calls LibClass1746D0's constructor out of line here but inlines its members' constructors in
+// that copy, which only comes out with the depth held to one level.
+#pragma push
+#pragma inline_depth(1)
+extern "C" s32 func_001FEE30(FieldClass1516A0* object)
+{
+    u32 style = *object->current++;
+    u32 key = *object->current;
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_001FD860", func_001FEF40);
+    if (object->unk550 == 0)
+    {
+        return 1;
+    }
 
-LibClass174790::~LibClass174790()
+    if (object->unk5c8 != 0)
+    {
+        object->unk5c8->destroy();
+        object->unk5c8 = 0;
+    }
+
+    object->unk5c8 = new (0) FieldClass150C40;
+    static_cast<LibClass1746D0*>(object->unk5c8)->init(style & 0xFF, (style >> 8) & 0xFF, object->unk550, key);
+    lib_queue_display_object(g_field_runtime, object->unk5c8);
+    return 1;
+}
+#pragma pop
+
+inline LibClass174790::~LibClass174790()
 {
 }
 
@@ -714,12 +875,19 @@ void func_001FF110(u8* object)
     object[0x60] = object[0xA8];
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_001FD860", func_001FF120);
+// TODO: Lib keeps this destructor out of line; this unit inlines it into the field label's destructor.
+/** @brief Destroy the text, the frame and the container. */
+inline LibClass1746D0::~LibClass1746D0()
+{
+}
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_001FD860", func_001FF220);
+/** @brief Clear the field script's pointer to this label. */
+FieldClass150C40::~FieldClass150C40()
+{
+    FieldClass1516A0* script = reinterpret_cast<FieldClass1516A0*>(g_field_context_ref->context->unk38);
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_001FD860", func_001FF230);
-
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_001FD860", func_001FF240);
-
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_001FD860", func_001FF250);
+    if (script != 0)
+    {
+        script->unk5c8 = 0;
+    }
+}

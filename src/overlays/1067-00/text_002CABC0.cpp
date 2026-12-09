@@ -3,6 +3,8 @@
 #include "main/resident_data.h"
 #include "sdk/main/libc_guess_0013CD50.h"
 #include "sdk/main/libc_0013C6D0.h"
+#include "overlays/1067-00/field_class_154E20_inlines.h"
+#include "overlays/1067-00/field_class_155780.h"
 
 struct FieldNameEntry
 {
@@ -320,7 +322,16 @@ INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002CABC0", func_002CB1
 
 extern "C" void func_002CB5B0(FieldFlags1C* object, u32 flags) { object->flags |= flags; }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002CABC0", func_002CB5C0);
+// TODO: The game inlines the whole base constructor chain here, deeper than the unit's default, so this function
+// gets inline_depth(6).
+#pragma push
+#pragma inline_depth(6)
+/** @brief Point offset 0x50 at the embedded Lib object. */
+FieldClass152740::FieldClass152740()
+{
+    unk50 = &unk60;
+}
+#pragma pop
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002CABC0", func_002CB710);
 

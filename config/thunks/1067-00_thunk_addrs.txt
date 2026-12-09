@@ -104,10 +104,19 @@
 // FieldClass156F90 (LibMoviePlayer's inherited thunks, kept at the end of text_0027E520).
 @144@complete_dma__14LibMoviePlayerFUi = 0x28E220;
 @144@submit_dma__14LibMoviePlayerFUi = 0x28E230;
-// LibContainer's inherited thunks, kept at the end of text_001FD860.
+// FieldClass150C40 (vtable D_150C40) and its inherited LibContainer thunks, kept at the end of text_001FD860.
 @32@render__12LibContainerFv = 0x001FF220;
 @176@on_packet_complete__12LibContainerFUi = 0x001FF230;
 @32@func_0044B100__12LibContainerFbbb = 0x001FF240;
+// Later copies of the same thunks for FieldClass15B300 at the end of text_002D5260; its vtable uses the ones above.
+@32@render__12LibContainerFv = 0x002D8360;
+@176@on_packet_complete__12LibContainerFUi = 0x002D8370;
+@32@func_0044B100__12LibContainerFbbb = 0x002D8390;
+// A later copy of the scene loader thunk, left at the end of text_00291B80 by FieldClass157240's vtable.
+@24@func_001DDB30__24FieldSceneResourceLoaderFPv = 0x00292D10;
+@32@__dt__16FieldClass150C40Fv = 0x001FF250;
+// LibClass1746D0's thunk, kept in Lib (the field label inlines its destructor).
+@32@__dt__14LibClass1746D0Fv = 0x0044BF50;
 // FieldClass151B40 (vtable D_151B40); kept copies end text_0020F9F0.
 @32@render__16FieldClass151B40Fv = 0x00212530;
 @32@build_packet__16FieldClass151B40FPCvPv = 0x00212540;
@@ -167,3 +176,10 @@
 @1444@get_data__15LibObject1751A0Fv = 0x002764A0;
 @1444@__dt__16FieldClass155000Fv = 0x002764B0;
 @1452@__dt__16FieldClass155000Fv = 0x002764C0;
+// SkillStatusAttachment (vtable D_159F20); kept copy ends text_002BEB60.
+@32@__dt__21SkillStatusAttachmentFv = 0x002C04D0;
+// FieldClass15AAF0 (vtable D_15AAF0); kept copy ends text_002C04E0.
+@32@__dt__16FieldClass15AAF0Fv = 0x002CABB0;
+
+// FieldClass1537C0 (vtable D_1537C0), FieldClass1DD400 at 0x14; kept copy ends text_002541F0.
+@20@func_001DDB30__16FieldClass1537C0FPv = 0x002554C0;

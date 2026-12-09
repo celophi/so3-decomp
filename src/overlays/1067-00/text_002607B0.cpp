@@ -7,6 +7,11 @@
 #include "overlays/lib/camera.h"
 #include "overlays/lib/quaternion.h"
 #include "overlays/lib/vector_inlines.h"
+#include "overlays/lib/transitions.h"
+#include "overlays/1067-00/text_0020E4B0.h"
+#include "overlays/lib/color_fade.h"
+#include "overlays/1067-00/text_001DD3C0.h"
+#include "sdk/main/libc_guess_00137290.h"
 
 /** Field context object at 0x14, as far as the menu owner reads it. */
 struct FieldContextScene
@@ -75,6 +80,10 @@ public:
 };
 
 extern "C" FieldMenuRuntime* D_001B643C;
+extern "C" u8 D_001B65A0;
+
+/** @brief Set each party member's aura bits from story flags 0x1C6 through 0x1CB. */
+extern "C" void func_408090();
 
 struct FieldObject261810
 {
@@ -396,9 +405,133 @@ s32 func_00261D20(void* object)
     return 0;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002607B0", func_00261D30);
+extern "C" s32 func_00261E60(void* owner);
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002607B0", func_00261E60);
+extern "C" s32 func_00279440(FieldResourcePreloader* loader);
+
+/**
+ * @brief Report whether every preloader and scene loader has finished, freeing preload buffers for the owner while it
+ * still needs room.
+ * @param owner Owner passed to func_00261E60.
+ * @return 1 when the loaders are done or the owner was satisfied, 0 while one is still busy.
+ */
+extern "C" u8 func_00261D30(void* owner)
+{
+    FieldResourceLoaderList* manager = static_cast<FieldResourceLoaderList*>(g_field_context_ref->context->unk30);
+    FieldClass150060* node = reinterpret_cast<FieldClass150060*>(&static_cast<LibUpdateList&>(*manager));
+    u8 done = 1;
+
+    while (true)
+    {
+        node = node->unk08;
+
+        if (reinterpret_cast<FieldClass150060*>(&static_cast<LibUpdateList&>(*manager)) == node)
+        {
+            break;
+        }
+
+        FieldResourceLoadTask* task = static_cast<FieldResourceLoadTask*>(node);
+
+        if (task->get_load_kind() == 1 || task->get_load_kind() == 2)
+        {
+            if (task->get_load_kind() == 2)
+            {
+                while (true)
+                {
+                    if (!func_00279440(static_cast<FieldResourcePreloader*>(task)))
+                    {
+                        break;
+                    }
+
+                    if (func_00261E60(owner))
+                    {
+                        return 1;
+                    }
+                }
+            }
+
+            if (task->poll_request_release() == 1)
+            {
+                done = 1;
+            }
+            else
+            {
+                done = 0;
+            }
+        }
+    }
+
+    return done;
+}
+
+/**
+ * @brief Report whether the heap has room: one 4000 KiB block, two 2000 KiB blocks, or one 2000 KiB block and two
+ * thirds of 2000 KiB twice. Every probe block is freed again.
+ * @param owner Unused.
+ * @return 1 when one of the layouts fits.
+ */
+extern "C" s32 func_00261E60(void* owner)
+{
+    void* third;
+    void* second;
+    void* first;
+    void* whole = malloc_guess(0x3E8000);
+
+    if (whole)
+    {
+        free_guess(whole);
+        return 1;
+    }
+
+    first = malloc_guess(0x1F4000);
+    second = malloc_guess(0x1F4000);
+
+    if (first && second)
+    {
+        free_guess(first);
+        free_guess(second);
+        return 1;
+    }
+
+    if (first)
+    {
+        free_guess(first);
+    }
+
+    if (second)
+    {
+        free_guess(second);
+    }
+
+    first = malloc_guess(0x1F4000);
+    second = malloc_guess(0x14D555);
+    third = malloc_guess(0x14D555);
+
+    if (first && second && third)
+    {
+        free_guess(first);
+        free_guess(second);
+        free_guess(third);
+        return 1;
+    }
+
+    if (first)
+    {
+        free_guess(first);
+    }
+
+    if (second)
+    {
+        free_guess(second);
+    }
+
+    if (third)
+    {
+        free_guess(third);
+    }
+
+    return 0;
+}
 
 /** Partial owner of a temporary display. */
 struct FieldObject261FC0
@@ -423,7 +556,34 @@ void func_00261FC0(FieldObject261FC0* owner)
     }
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002607B0", func_00262020);
+/**
+ * @brief Set the display camera's pixel aspect from the display size, widened for a 16:9 screen.
+ * @param owner Owner of the display; unused.
+ * @param display Camera to update.
+ */
+extern "C" void func_00262020(FieldObject261FC0* owner, LibListObject* display)
+{
+    if (display == 0)
+    {
+        return;
+    }
+
+    LibSystemSettings* settings =
+        (LibSystemSettings*)resident_find_entry(resident_get_entry_table(resident_get_system()), 1);
+    LibCamera* camera = static_cast<LibCamera*>(display);
+
+    if (settings->widescreen)
+    {
+        camera->pixel_aspect = (1.7777778f * (1.3333334f * (1.0714285f * (float)g_display->display_area.height) /
+                                              (float)g_display->display_area.width)) /
+                               1.3333334f;
+    }
+    else
+    {
+        camera->pixel_aspect =
+            (1.3333334f * (1.0714285f * (float)g_display->display_area.height)) / (float)g_display->display_area.width;
+    }
+}
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002607B0", func_00262120);
 
@@ -478,7 +638,30 @@ FieldVector2624* func_002624F0(FieldVector2624* vector)
     return vector;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002607B0", func_00262500);
+/**
+ * @brief Fit the owner's display to the screen, then set its pixel aspect.
+ * @param owner Owner of the temporary display.
+ */
+extern "C" void func_00262500(FieldObject261FC0* owner)
+{
+    if (!g_display)
+    {
+        return;
+    }
+
+    s32 half_height = g_display->display_area.height / 2;
+    s32 half_width = g_display->display_area.width / 2;
+    LibCamera* camera = static_cast<LibCamera*>(owner->display);
+    camera->screen_min.x = GS_COORDINATE_CENTRE - half_width;
+    camera->screen_min.y = GS_COORDINATE_CENTRE - half_height;
+    camera->screen_min.z = 10.0f;
+    camera->screen_min.w = 1.0f;
+    camera->screen_max.x = GS_COORDINATE_CENTRE + half_width;
+    camera->screen_max.y = GS_COORDINATE_CENTRE + half_height;
+    camera->screen_max.z = 16777210.0f;
+    camera->screen_max.w = 1.0f;
+    func_00262020(owner, owner->display);
+}
 
 /** Partial owner of a scene light, holding the light list it replaced while the light is up. */
 struct FieldObject2625C0
@@ -521,9 +704,90 @@ LibLookAtTransform::LibLookAtTransform()
     roll_angle = 0.0f;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002607B0", func_00262950);
+extern "C" void func_00262610(FieldClass153E00* owner);
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002607B0", func_00262A80);
+extern "C" void func_00262120(FieldClass153E00* owner);
+
+/**
+ * @brief Start the display owner once: attach it to the menu display, set its mode and add it to the update list, then
+ * run the mode's light and display setup.
+ * @param owner Menu owner.
+ * @param mode Display mode; zero sets up the owner's own light and display.
+ */
+extern "C" void func_00262950(FieldClass153E00* owner, u16 mode)
+{
+    if (owner->unk44)
+    {
+        return;
+    }
+
+    owner->unk44 = new (0) FieldClass159A80;
+
+    if (owner->unk44)
+    {
+        FieldClass159A80* display = owner->unk44;
+
+        if (!display->unk14)
+        {
+            display->unk14 = owner->unk3c;
+        }
+
+        owner->unk44->unk18 = mode;
+        g_update_list->append_node(owner->unk44, -1);
+
+        if (mode == 0)
+        {
+            func_00262610(owner);
+        }
+        else
+        {
+            func_002625C0(reinterpret_cast<FieldObject2625C0*>(owner));
+        }
+
+        if (mode == 0)
+        {
+            func_00262120(owner);
+        }
+        else
+        {
+            func_00261FC0(reinterpret_cast<FieldObject261FC0*>(owner));
+        }
+    }
+}
+
+/**
+ * @brief Report whether the menu window has closed; on closing, start the field fade-in unless the window asked
+ * to skip it.
+ * @param owner Menu owner.
+ * @return Zero while the window is open, otherwise one.
+ */
+extern "C" u8 func_00262A80(FieldClass153E00* owner)
+{
+    u8 state = static_cast<FieldClass15AE70*>(owner->menu_manager->state->func_00261150())->func_slot30();
+
+    if (state != 0xFF)
+    {
+        return 0;
+    }
+
+    // TODO: This second test can never fail, but the game tests the state twice and dropping it changes the
+    // branches.
+    if (state == 0xFF)
+    {
+        u8 flags = static_cast<FieldClass15AE70*>(owner->menu_manager->state->func_00261150())->func_slot38();
+
+        if (!(flags & 0x40))
+        {
+            func_0020F230(reinterpret_cast<FieldClass1516A0*>(g_field_context_ref->context->unk38), 0, 0, 0x80000000, 0, 0, 0, 8.0f, 0.0f, 0.0f);
+            FieldScreenTransition* transition;
+            (transition = reinterpret_cast<FieldClass1516A0*>(g_field_context_ref->context->unk38)->effects.transition)->depth = D_001B6694;
+            transition->unkf0 = 10;
+            owner->unk48 = 8.0f;
+        }
+    }
+
+    return 1;
+}
 
 /**
  * @brief Read the halfword state flags.
@@ -678,7 +942,7 @@ u8 FieldClass153E00::create_menu_manager()
         return false;
     }
 
-    func_002D1440(menu_manager, menu, menu_argument);
+    func_002D1440(menu_manager, static_cast<u8>(menu), static_cast<u16>(menu_argument));
     menu_manager->skip_transition = 1;
     menu_manager->owner = this;
     menu_manager->request = request_handler;
@@ -708,9 +972,94 @@ FieldClass153E00::~FieldClass153E00()
 {
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002607B0", func_002633C0);
+/**
+ * @brief Prepare a menu owner.
+ * @param owner Owner to prepare.
+ * @param mode Owner mode.
+ * @param flags Owner flags.
+ */
+extern "C" void func_002633C0(FieldClass153E00* owner, s32 mode, u32 flags)
+{
+    owner->unka7 = 1;
+    func_408090();
+    owner->unk58 = 0;
+    owner->unk58 = reinterpret_cast<u32>(resident_exchange_allocation_heap(0));
+    owner->request_handler = 0;
+    owner->menu_manager = 0;
+    owner->menu = mode;
+    owner->menu_argument = flags;
+    owner->unk24 = 0;
+    owner->unk28 = 0;
+    owner->unk2c = 1;
+    owner->unk2e = 0;
+    owner->unk30 = -1;
+    owner->menu_resource_key = -1;
+    owner->unk38 = 0;
+    owner->unk3c = 0;
+    owner->unk40 = 0;
+    owner->unk44 = 0;
+    owner->unk48 = 0;
+    owner->unk4c = 0;
+    owner->unk50 = 0;
+    owner->unk54 = 0;
+    owner->unk64 = 0;
+    owner->unk68 = 0;
+    owner->unk5c = 0;
+    owner->unk60 = g_field_context_ref->context->unkdf_0 != 0;
+    ResidentContext* context = g_field_context_ref->context;
+    context->unkdf_0 = 1;
+    D_001B65A0 = context->unkdf_0 != 0;
+    owner->unk6d = 0;
+    owner->unk6c = 0;
+    owner->unk6e = 0;
+    owner->unk7c = 0;
+    owner->unk80 = 0;
+    owner->unk84 = 0;
+    owner->unk74 = 0;
+    owner->unk78 = -1;
+    owner->unka6 = 0;
+    owner->unka4 = 0;
+    owner->unka0 = 0;
+    owner->unk9a = 0;
+    owner->unk9b = 0;
+    owner->unk9c = 0;
+    owner->unk9d = 0;
+    owner->unk9e = 0;
+    owner->unk88 = 0;
+    owner->unk8c = 0;
+    owner->unk90 = 0;
+    owner->unk92 = 0;
+    owner->unk94 = 0;
+    owner->unka8 = 0;
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002607B0", __ct__16FieldClass153E00FiUi);
+    if (resident_get_system()->progressive)
+    {
+        owner->unka8 = 0x40000000;
+    }
+
+    owner->create_display_owner();
+}
+
+/**
+ * @brief Look up the resident entry table, note whether this is mode 1, then prepare the owner.
+ * @param mode Owner mode.
+ * @param flags Owner flags.
+ */
+FieldClass153E00::FieldClass153E00(s32 mode, u32 flags)
+{
+    resident_find_entry(resident_get_entry_table(resident_get_system()), 4);
+
+    if (mode == 1)
+    {
+        unk2d = 1;
+    }
+    else
+    {
+        unk2d = 0;
+    }
+
+    func_002633C0(this, mode, flags);
+}
 
 /**
  * @brief Report the camera kind.

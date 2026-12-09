@@ -177,7 +177,8 @@ public:
     FieldRecord150220* unk18;
     u8 unk1c[4];
     u8 unk20_0 : 1;
-    u8 unk20_1_7 : 7;
+    u8 unk20_1 : 1;
+    u8 unk20_2_7 : 6;
 };
 
 /** Partial class derived from FieldClass150220, with vtable D_1501F0 in main data. */
@@ -202,7 +203,8 @@ public:
      */
     virtual void func_001E6D80(FieldRecord150220* source, const FieldMatrix44* matrix, float scale);
 
-    u8 unk24[0x19C];
+    u8 unk24[0xC];
+    FieldVec4B unk30[25];
     FieldVec4A unk1c0;
     FieldVec4A unk1d0;
     float unk1e0;
@@ -290,6 +292,19 @@ public:
 
 class FieldClass150EB0;
 
+/** Flag byte of a FieldClass150280 motion node. */
+struct FieldNodeFlags150280
+{
+    u8 bit0 : 1;
+    u8 bit1 : 1;
+    u8 bit2 : 1;
+    u8 bit3 : 1;
+    u8 bit4 : 1;
+    u8 bit5 : 1;
+    u8 bit6 : 1;
+    u8 bit7 : 1;
+};
+
 /**
  * Partial 0x70-byte keyed animation node derived from FieldListObject, with
  * vtable D_150280 in main data. FieldClass1502E0 keeps a list of them; the
@@ -323,6 +338,36 @@ public:
     /** @brief Release the Lib objects of a loaded node, then destroy it. */
     virtual ~FieldClass150280();
 
+    // TODO: The implicit operator inlines FieldVec4B's assignment even at an inline depth of one, but the game calls
+    // it out of line, so I wrote this one out.
+    /**
+     * @brief Copy every field after the list header, with the list header copied by the base.
+     * @param other Node to copy.
+     * @return This node.
+     */
+    FieldClass150280& operator=(const FieldClass150280& other)
+    {
+        FieldListObject::operator=(other);
+        unk14 = other.unk14;
+        unk18 = other.unk18;
+        unk1c = other.unk1c;
+        unk20 = other.unk20;
+        unk24 = other.unk24;
+        unk28 = other.unk28;
+        unk2c = other.unk2c;
+        unk30 = other.unk30;
+        unk34 = other.unk34;
+        unk40 = other.unk40;
+        unk50 = other.unk50;
+        unk54 = other.unk54;
+        unk58 = other.unk58;
+        unk5c = other.unk5c;
+        unk60 = other.unk60;
+        unk64 = other.unk64;
+        unk66 = other.unk66;
+        return *this;
+    }
+
     /**
      * @brief Advance the node's animation by a time step and return its current vector.
      * @param arg Pointer argument passed through by FieldClass1502E0::func_001E81D0; not used here.
@@ -349,14 +394,12 @@ public:
     s32 unk5c;
     float unk60;
     s16 unk64;
-    u8 unk66_0 : 1;
-    u8 unk66_1 : 1;
-    u8 unk66_2 : 1;
-    u8 unk66_3 : 1;
-    u8 unk66_4 : 1;
-    u8 unk66_5 : 1;
-    u8 unk66_6 : 1;
-    u8 unk66_7 : 1;
+
+    union
+    {
+        u8 unk66;
+        FieldNodeFlags150280 flags;
+    };
 };
 
 /**
@@ -613,7 +656,57 @@ public:
 class FieldClass150420 : public FieldClass150440
 {
 public:
+    /** @brief Set the command word to 0x20000. */
+    FieldClass150420()
+    {
+        unk18 = 0x20000;
+    }
+
     virtual ~FieldClass150420();
+};
+
+/** Command node that starts an animation on the list owner's actor, with vtable D_150D30 in main data. */
+class FieldClass150D30 : public FieldClass150420
+{
+public:
+    /**
+     * @brief Store the animation key and its playback settings.
+     * @param key Animation key; a low half of 0xFFFF takes the actor's own key.
+     * @param mode Playback mode; -2 plays without flag 4.
+     * @param speed Playback speed.
+     * @param start Start frame, or the negated end frame to play from zero.
+     * @param blend Blend value passed to the player.
+     * @param end End frame.
+     * @param value Word stored in the list at offset 4.
+     */
+    FieldClass150D30(u32 key, s32 mode, float speed, float start, float blend, float end, u32 value)
+    {
+        unk18 = 0x20001;
+        unk24 = mode;
+        unk1c = key;
+        unk28 = speed;
+        unk2c = start;
+        unk30 = blend;
+        unk34 = end;
+        unk20 = value;
+    }
+
+    /** @brief Destroy the command node. */
+    virtual ~FieldClass150D30();
+
+    /**
+     * @brief Start the animation once the actor's current one has no callback.
+     * @return Zero while the actor is busy, otherwise one.
+     */
+    virtual s32 execute();
+
+    u32 unk1c;
+    u32 unk20;
+    s32 unk24;
+    float unk28;
+    float unk2c;
+    float unk30;
+    float unk34;
 };
 
 /**

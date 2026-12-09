@@ -72,10 +72,21 @@ struct ResidentHeap;
 class FieldClass150DB0
 {
 public:
+    /**
+     * @brief Release through the Lib heap.
+     * @param object Storage to release.
+     */
+    static void operator delete(void* object);
+
     u32 unk00;
     FieldClass150DC0 script;
     u8 unk4d0[0x10];
-    FieldClass1502A0 lists[6];
+    FieldClass1502A0 list0;
+    FieldClass1502A0 list1;
+    FieldClass1502A0 list2;
+    FieldClass1502A0 list3;
+    FieldClass1502A0 list4;
+    FieldClass1502A0 list5;
     u8 unk7b0[0xC4];
     s32 resource_index;
     void* context14;
@@ -88,14 +99,15 @@ public:
     void* context58;
     FieldObjectSlotOwner* object_slots;
     ResidentContextObject64* context64;
-    u32 unk8a0;
+    void* unk8a0;
     void* context24;
     FieldClass159010* context68;
     void* context28;
-    u32 unk8b0;
+    void* unk8b0;
     ResidentHeap* context74;
     u8 unk8b8[0x38];
 
+    /** @brief Clear the first two object lists, then destroy the lists and the script context. */
     virtual ~FieldClass150DB0();
 };
 
@@ -156,11 +168,11 @@ void func_002016F0(FieldResourceList14* object, s32 first, s32 second);
 void func_002017B0(FieldResourceList14* object, s32 first, s32 second);
 
 /**
- * @brief Release the resource entry matching all three keys.
- * @param object Resource list to search.
- * @param first First key.
- * @param second Second key.
- * @param key Third key.
+ * @brief Destroy every listed object whose two words and key all match.
+ * @param object Resource list to walk.
+ * @param first Word to match at 0x1C.
+ * @param second Word to match at 0x20.
+ * @param key Key to match.
  */
 void func_00201D70(FieldResourceList14* object, u32 first, u32 second, u32 key);
 
@@ -174,20 +186,15 @@ void func_00201D70(FieldResourceList14* object, u32 first, u32 second, u32 key);
 u32 func_00201E20(FieldResourceList14* object, u32 kind, u32 key);
 
 /**
- * @brief Find the data of a resource entry.
+ * @brief Find the data of a resource entry, decoding a packed CTRA entry into a new buffer.
  * @param object Resource list to search.
  * @param kind Resource kind to match.
  * @param key Resource key to match.
- * @param result Byte receiving the lookup result, or null.
- * @return The entry's data, or null when no matching entry exists.
+ * @param result Byte receiving 1 when the data was decoded into a new buffer and 0 otherwise, or null.
+ * @return The entry's data, the new buffer, or null when no matching entry exists or decoding fails.
  */
 void* func_00201EA0(FieldResourceList14* object, u32 kind, u32 key, s8* result);
 
-/**
- * @brief Detach an object and add it to the resident object queue.
- * @param object Object to detach and queue.
- */
-void func_00201560(void* object);
 
 
 #ifdef __cplusplus

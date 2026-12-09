@@ -296,7 +296,7 @@ void FieldClass150280::func_001E7560()
 {
     unk14 = 0;
     unk18 = 0;
-    unk66_1 = 0;
+    flags.bit1 = 0;
     owner = 0;
 }
 
@@ -362,7 +362,7 @@ float FieldClass150280::func_001E7660()
  */
 void FieldClass150280::func_001E76B0(float start, float end)
 {
-    if (!unk66_3)
+    if (!flags.bit3)
     {
         void* heap = resident_exchange_allocation_heap(g_field_context_ref->context->unk70);
 
@@ -373,7 +373,7 @@ void FieldClass150280::func_001E76B0(float start, float end)
         }
 
         resident_exchange_allocation_heap(heap);
-        unk66_3 = 1;
+        flags.bit3 = 1;
     }
 
     unk14->started = 0;
@@ -407,11 +407,11 @@ void FieldClass150280::func_001E76B0(float start, float end)
     unk20 = 0;
     unk24 = 0;
     unk40.set(FieldVec4A(0.0f, 0.0f, 0.0f, 0.0f));
-    unk66_0 = 0;
-    unk66_2 = 0;
-    unk66_4 = 0;
-    unk66_5 = 0;
-    unk66_6 = 0;
+    flags.bit0 = 0;
+    flags.bit2 = 0;
+    flags.bit4 = 0;
+    flags.bit5 = 0;
+    flags.bit6 = 0;
 }
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_001E6C50", func_001E78B0__16FieldClass150280FPvbbf);
@@ -436,7 +436,7 @@ void func_001E7ED0(FieldVectorSlots50* object, const unsigned __int128* value)
 
 FieldClass150280::~FieldClass150280()
 {
-    if (unk66_1)
+    if (flags.bit1)
     {
         FieldClass1502E0* list = unk1c->unk3a0;
 
@@ -445,12 +445,12 @@ FieldClass150280::~FieldClass150280()
             list->unk90->func_001E9050();
         }
 
-        if (unk66_3 && unk14)
+        if (flags.bit3 && unk14)
         {
             lib_animation_release_channels(unk14);
         }
 
-        unk66_3 = 0;
+        flags.bit3 = 0;
 
         if (unk14)
         {
@@ -483,13 +483,13 @@ FieldClass150280::FieldClass150280()
     unk34 = -1.0f;
     unk30 = 0.0f;
     unk5c = -1;
-    unk66_0 = 0;
-    unk66_1 = 0;
-    unk66_2 = 0;
-    unk66_3 = 0;
-    unk66_4 = 0;
-    unk66_5 = 0;
-    unk66_6 = 0;
+    flags.bit0 = 0;
+    flags.bit1 = 0;
+    flags.bit2 = 0;
+    flags.bit3 = 0;
+    flags.bit4 = 0;
+    flags.bit5 = 0;
+    flags.bit6 = 0;
 }
 
 FieldVec4B FieldClass1502E0::func_001E81D0(void* arg, float step)
@@ -535,7 +535,7 @@ s32 FieldClass1502E0::func_001E82B0(s32 key)
     FieldClass150EB0* owner = unk78;
     item->unk14 = new(0) LibAnimation;
     item->unk18 = new(0) LibAnimationTarget;
-    item->unk66_1 = 1;
+    item->flags.bit1 = 1;
     item->unk54 = key;
     item->unk1c = owner;
     LibAnimation* anim = item->unk14;
@@ -1315,9 +1315,49 @@ FieldClass1504C0::~FieldClass1504C0()
     }
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_001E6C50", func_001EAE60__16FieldClass1504C0FP17FieldShapeOwner18P18FieldShapeRecord20);
+/**
+ * @brief Create and attach shapes from successive records until the record's terminal flag is set.
+ * @param owner Shape owner.
+ * @param record First shape record.
+ */
+void FieldClass1504C0::func_001EAE60(FieldShapeOwner18* owner, FieldShapeRecord20* record)
+{
+    for (s32 i = 0;; i++)
+    {
+        append_shape(owner, &record[i]);
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_001E6C50", func_001EAF60__16FieldClass1504C0FP17FieldShapeOwner18P16FieldShapeData10);
+        if (record[i].unk0c.unk00_5)
+        {
+            break;
+        }
+    }
+}
+
+/**
+ * @brief Create and attach shapes from the owner's indexed record run.
+ * @param owner Shape owner.
+ * @param data Shape state and record arrays.
+ */
+void FieldClass1504C0::func_001EAF60(FieldShapeOwner18* owner, FieldShapeData10* data)
+{
+    FieldShapeRecord20* records = data->unk0c;
+    s16 start = owner->unk0e;
+
+    if (start == -1)
+    {
+        return;
+    }
+
+    for (s32 i = 0;; i++)
+    {
+        append_shape(owner, &(records + start)[i]);
+
+        if ((records + start)[i].unk0c.unk00_5)
+        {
+            break;
+        }
+    }
+}
 
 /**
  * @brief Create shapes for an owner array and its nested owner arrays.

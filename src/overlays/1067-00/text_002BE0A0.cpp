@@ -4,6 +4,8 @@
 #include "overlays/1067-00/text_002BEB60.h"
 #include "overlays/1067-00/text_00200710.h"
 #include "main/resident_data.h"
+#include "overlays/1067-00/field_class_154E20_inlines.h"
+#include "overlays/1067-00/text_00272360.h"
 
 
 /**
@@ -85,4 +87,28 @@ void FieldClass159DD0::func_slot1c(LibObject1751A0* target)
     }
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002BE0A0", update__16FieldClass159E10Fv);
+/**
+ * @brief Update the controller: on the first update, create its grid object and add it to the field's list;
+ * if the allocation fails, try again next update.
+ */
+void FieldClass159E10::update()
+{
+    if (unk1C_0)
+    {
+        return;
+    }
+
+    if (unk20 == 0)
+    {
+        unk20 = new FieldClass159DD0;
+
+        if (unk20 == 0)
+        {
+            return;
+        }
+
+        static_cast<FieldClass154E90*>(g_field_context_ref->context->unk54)->append_node(unk20, -1);
+    }
+
+    unk1C_0 = 1;
+}

@@ -13,6 +13,11 @@
 #include "overlays/lib/link_system.h"
 #include "overlays/lib/ui_object.h"
 #include "overlays/lib/image_animation.h"
+#include "overlays/lib/renderer.h"
+#include "overlays/1067-00/text_00212560.h"
+#include "overlays/1067-00/field_class_154C10.h"
+#include "overlays/lib/light_list.h"
+#include "overlays/lib/vector_inlines.h"
 
 extern "C" void func_4D9F40(FieldWordAt210*, const FieldWordAt210*);
 
@@ -74,10 +79,6 @@ struct FieldRecords {
 extern "C" void* func_0020F520(void*);
 
 extern "C" void func_00232090(FieldObject232090*, s8);
-
-extern "C" void func_00232450(void*);
-
-extern "C" void func_00232520(void*, s32);
 
 extern "C" void func_00222840(void*, void*);
 
@@ -150,17 +151,6 @@ struct FieldLateRecords
     u8 unk45_0 : 1;
 };
 
-class FieldLateVirtual
-{
-public:
-    virtual void unk00();
-
-    virtual void unk04();
-
-    virtual void unk08();
-};
-
-extern "C" FieldLateVirtual* func_00217A90(void*, s32);
 
 struct FieldLateFloatArgs
 {
@@ -215,6 +205,9 @@ class FieldClass1507C0 : public FieldListObject
 public:
     /** @brief Destroy the object. */
     virtual ~FieldClass1507C0();
+
+    s32 unk14;
+    float unk18;
 };
 
 FieldClass1507C0::~FieldClass1507C0()
@@ -466,24 +459,197 @@ extern "C" s32 func_001FA8E0(FieldScriptCursorF32* cursor, u32 count)
 
 extern "C" s32 func_001FAB10(FieldScriptCursorU32* cursor)
 {
-    func_002D4AA0(static_cast<FieldLinkedAttached2D4A30*>(((FieldContext68*)g_field_context_ref->context)->target),
+    func_002D4AA0(static_cast<FieldClass150A20*>(((FieldContext68*)g_field_context_ref->context)->target),
                   *cursor->current);
     return 1;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_001F9B70", func_001FAB40);
+/**
+ * @brief Script command: create an occluder node from the script's id, placement and size, and add it to the
+ * context's occluder list.
+ * @param cursor Script cursor: id, position, orientation, half width, half depth and a flag word.
+ * @return Always 1.
+ */
+extern "C" s32 func_001FAB40(FieldScriptCursorF32* cursor)
+{
+    LibVector4 translation;
+    LibVector4 orientation;
+    FieldClass150A20* object = new FieldClass150A20;
+
+    if (object)
+    {
+        s32 id = *reinterpret_cast<s32*>(cursor->current++);
+        translation.x = *cursor->current++;
+        translation.y = *cursor->current++;
+        translation.z = *cursor->current++;
+        orientation.x = *cursor->current++;
+        orientation.y = *cursor->current++;
+        orientation.z = *cursor->current++;
+        orientation.w = *cursor->current++;
+        float half_width = *cursor->current++;
+        float half_depth = *cursor->current++;
+        func_002D47F0(object, id, &translation, &orientation, half_width, half_depth, (*reinterpret_cast<u32*>(cursor->current) & 1) != 0);
+        g_field_context_ref->context->unk68->append_node(object, -1);
+    }
+
+    return 1;
+}
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_001F9B70", func_001FACE0);
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_001F9B70", func_001FB090);
+/**
+ * @brief Set a renderer pass's fog from script flags; only flag 2 updates the settings, and it also sets the
+ * enable flag.
+ * @param pass Pass to update.
+ * @param flags Script flags: 2 enables fog, 4 and 8 set the two mode flags.
+ * @param color Fog colour.
+ * @param level Fog level.
+ * @param near_distance Near fog distance.
+ * @param far_distance Far fog distance.
+ */
+static inline void field_set_pass_fog(LibRendererPass* pass, u32 flags, u32 color, s8 level, float near_distance,
+                                      float far_distance)
+{
+    if (flags & 2)
+    {
+        pass->unkae = (flags & 4) != 0;
+        pass->unkad = (flags & 8) != 0;
+        pass->unkac = level;
+        pass->unka8 = color;
+        pass->unka0 = near_distance;
+        pass->unka4 = far_distance;
+    }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_001F9B70", func_001FB180);
+    pass->unkaf = (flags & 2) != 0;
+}
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_001F9B70", func_001FB260);
+/**
+ * @brief Script command: set the fog of the first or second renderer pass.
+ * @param cursor Script cursor; reads the flags, the colour word and the near and far distances.
+ * @return 1.
+ */
+extern "C" s32 func_001FB090(FieldScriptCursorU32* cursor)
+{
+    u32 flags = *cursor->current++;
+    u32 color = *cursor->current & 0xFFFFFF;
+    s8 level = *cursor->current++ >> 24;
+    float near_distance = *reinterpret_cast<float*>(cursor->current++);
+    float far_distance = *reinterpret_cast<float*>(cursor->current);
+
+    if (flags & 1)
+    {
+        field_set_pass_fog(static_cast<LibRenderer*>(g_renderer)->unk4468, flags, color, level, near_distance, far_distance);
+    }
+    else
+    {
+        field_set_pass_fog(static_cast<LibRenderer*>(g_renderer)->unk4464, flags, color, level, near_distance, far_distance);
+    }
+
+    return 1;
+}
+
+/**
+ * @brief Script command: start the named fade state's first transition on the current object, waiting until the
+ * object is ready.
+ * @param cursor Script cursor; reads a 16-byte name, the time, then the value when given.
+ * @param count Number of argument words.
+ * @return 1 once started, or 0 to retry next frame.
+ */
+extern "C" s32 func_001FB180(FieldScriptCursorF14* cursor, u32 count)
+{
+    FieldClass150F90* object = g_field_context_ref->context->unk08->current_object;
+
+    if (!object || !object->func_00204420())
+    {
+        cursor->value = 1.0f;
+        return 0;
+    }
+
+    const char* name = reinterpret_cast<const char*>(cursor->current);
+    cursor->current += 4;
+    float time = *reinterpret_cast<float*>(cursor->current++);
+    s32 value = 0;
+
+    if (count > 5)
+    {
+        value = *cursor->current;
+    }
+
+    FieldFadeState289EF0* state = static_cast<FieldFadeState289EF0*>(func_0026F800(
+        reinterpret_cast<FieldKeyedStateOwner26F870*>(g_field_context_ref->context->unk08->current_object), name));
+
+    if (state)
+    {
+        func_00289EF0(state, value, time);
+    }
+
+    return 1;
+}
+
+/**
+ * @brief Script command: start the named fade state's second transition on the current object, waiting until the
+ * object is ready.
+ * @param cursor Script cursor; reads a 16-byte name, the time, then the value when given.
+ * @param count Number of argument words.
+ * @return 1 once started, or 0 to retry next frame.
+ */
+extern "C" s32 func_001FB260(FieldScriptCursorF14* cursor, u32 count)
+{
+    s32 value;
+    float time;
+    FieldClass150F90* object = g_field_context_ref->context->unk08->current_object;
+
+    if (!object || !object->func_00204420())
+    {
+        cursor->value = 1.0f;
+        return 0;
+    }
+
+    const char* name = reinterpret_cast<const char*>(cursor->current);
+    cursor->current += 4;
+    time = *reinterpret_cast<float*>(cursor->current++);
+    value = 0;
+
+    if (count > 5)
+    {
+        value = *cursor->current;
+    }
+
+    FieldFadeState289EF0* state =
+        static_cast<FieldFadeState289EF0*>(func_0026F800(reinterpret_cast<FieldKeyedStateOwner26F870*>(object), name));
+
+    if (state)
+    {
+        func_00289FB0(state, value, time);
+    }
+
+    return 1;
+}
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_001F9B70", func_001FB340);
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_001F9B70", func_001FB5D0);
+/**
+ * @brief Script command: add a FieldClass1507C0 to the update list with a value and a duration.
+ * @param cursor Script cursor; reads the value, then the duration when given.
+ * @param count Number of arguments; the duration defaults to 1000.
+ * @return 1.
+ */
+extern "C" s32 func_001FB5D0(FieldScriptCursorS32* cursor, u32 count)
+{
+    float duration = 1000.0f;
+    s32 value = *cursor->current++;
+
+    if (count > 1)
+    {
+        duration = *reinterpret_cast<float*>(cursor->current);
+    }
+
+    FieldClass1507C0* object = new (0) FieldClass1507C0;
+    object->unk14 = value;
+    object->unk18 = duration;
+    g_update_list->append_node(object, -1);
+    return 1;
+}
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_001F9B70", func_001FB6A0);
 
@@ -507,7 +673,27 @@ extern "C" s32 func_001FB8C0(FieldScriptCursorS32* cursor)
     return 1;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_001F9B70", func_001FB910);
+/**
+ * @brief Script command: move the camera towards a target over a duration.
+ * @param cursor Script cursor; reads the duration, then the target unless only one argument was given.
+ * @param count Number of arguments.
+ * @return 1.
+ */
+extern "C" s32 func_001FB910(FieldScriptCursorF32* cursor, u32 count)
+{
+    FieldClass153CD0* camera = reinterpret_cast<FieldClass153CD0*>(g_field_context_ref->context->unk08);
+    float duration = *reinterpret_cast<u32*>(cursor->current++);
+    FieldVec4A target;
+    if (count > 1) {
+        target.x = *cursor->current++;
+        target.y = *cursor->current++;
+        target.z = *cursor->current;
+    } else {
+        target = *reinterpret_cast<FieldVec4A*>(&camera->unk80);
+    }
+    func_00258680(camera, duration, reinterpret_cast<FieldVec4B*>(&target));
+    return 1;
+}
 
 extern "C" s32 func_001FB9D0(FieldFlagScriptCursor* cursor)
 {
@@ -528,9 +714,75 @@ extern "C" void func_001FBD10(void* object)
     resident_enqueue_object(g_resident_release_queues, object);
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_001F9B70", func_001FBD40);
+static inline FieldVec4B multiply_xyz(const FieldVec4B& left, const FieldVec4B& right)
+{
+    FieldVec4B result(left);
+    result.x *= right.x;
+    result.y *= right.y;
+    result.z *= right.z;
+    return result;
+}
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_001F9B70", func_001FBEE0);
+/**
+ * @brief Start a key-0x39 object.
+ * @param object Object to start.
+ * @param word Script word.
+ * @param count Second script word as a float.
+ */
+extern "C" void func_001FBD40(FieldClass150BF0* object, u32 word, float count)
+{
+    if (word & 0x1000000)
+    {
+        object->unk40.set(reinterpret_cast<FieldClass153CD0*>(g_field_context_ref->context->unk08)->unk80);
+        object->unk50.set(FieldVec4B(1.0f, 1.0f, 1.0f, 1.0f));
+    }
+    else
+    {
+        object->unk50.x = (word & 0xFF) / 128.0f;
+        object->unk50.y = ((word >> 8) & 0xFF) / 128.0f;
+        object->unk50.z = ((word >> 16) & 0xFF) / 128.0f;
+        object->unk50.w = 1.0f;
+        object->unk40 = multiply_xyz(object->unk50, reinterpret_cast<FieldClass153CD0*>(g_field_context_ref->context->unk08)->unk80);
+    }
+
+    object->unk40.w = 1.0f;
+    object->unk60 = count;
+}
+
+/** @brief Use key 0x39 and copy the ambient colour and the field object's colour. */
+inline FieldClass150BF0::FieldClass150BF0()
+{
+    unk18 = 0x39;
+    FieldClass154C10* field = static_cast<FieldClass154C10*>(reinterpret_cast<FieldClass153CD0*>(g_field_context_ref->context->unk08)->current_object);
+
+    if (field)
+    {
+        unk20 = reinterpret_cast<const FieldVec4A&>(g_light_list->unk310);
+        unk30 = field->unkc0;
+    }
+
+    unk64 = 0;
+}
+
+/**
+ * @brief Script command: find or create the script's key-0x39 object, then start it with the next word and the
+ * argument count.
+ * @param script Script context.
+ * @return 1.
+ */
+extern "C" s32 func_001FBEE0(FieldClass151D40* script)
+{
+    FieldClass150BF0* object = static_cast<FieldClass150BF0*>(func_00217A90(script, 0x39));
+
+    if (!object)
+    {
+        object = new FieldClass150BF0;
+        static_cast<FieldClass1502A0&>(*script).append_node(object, -1);
+    }
+
+    func_001FBD40(object, script->current[0], script->current[1]);
+    return 1;
+}
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_001F9B70", func_001FC020);
 
@@ -619,7 +871,10 @@ extern "C" void field_reset_context_resource_requests(FieldLateRecords* object)
     object->unk44 = 0;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_001F9B70", __ct__28FieldHeapSceneResourceLoaderFv);
+/** @brief Initialize the inherited resource loader. */
+FieldHeapSceneResourceLoader::FieldHeapSceneResourceLoader()
+{
+}
 
 extern "C" s32 func_001FCBD0(FieldScriptCursorU32* cursor)
 {
@@ -679,12 +934,12 @@ INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_001F9B70", func_001FD1
 
 extern "C" s32 func_001FD340(void* object)
 {
-    FieldLateVirtual* target = func_00217A90(object, 5);
+    FieldClass1507A0* target = func_00217A90(static_cast<FieldClass151D40*>(object), 5);
 
     if (target)
     {
         lib_object_detach_owner(target);
-        target->unk08();
+        target->func_001DD7B0();
     }
 
     return 1;
@@ -851,20 +1106,7 @@ extern "C" void func_001FD780(FieldLateDeleting* object)
     }
 }
 
-/** Partial FieldListObject subclass with vtable D_150A20 in main data. */
-class FieldClass150A20 : public FieldListObject
-{
-public:
-    /** @brief Destroy the object. */
-    virtual ~FieldClass150A20();
-
-    /**
-     * @brief Release the object's storage through the Lib heap.
-     * @param object Storage to release.
-     */
-    static void operator delete(void* object);
-};
-
+/** @brief Destroy the object. */
 FieldClass150A20::~FieldClass150A20()
 {
 }

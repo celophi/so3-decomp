@@ -1,15 +1,24 @@
 #include "include_asm.h"
+#include "vu0.h"
 #include "overlays/1067-00/text_001DD3C0.h"
 #include "main/resident_data.h"
 #include "overlays/lib/shape.h"
 #include "overlays/1067-00/text_001ED7E0_callbacks.h"
 #include "overlays/1067-00/text_0026EE10.h"
+#include "overlays/1067-00/field_class_154C10.h"
 #include "overlays/1067-00/text_00207580.h"
 #include "overlays/1067-00/text_0021FB80.h"
 #include "sdk/main/libc_0013CA60.h"
 #include "overlays/1067-00/text_0020DA30.h"
 #include "overlays/lib/model.h"
 #include "overlays/lib/scene.h"
+#include "overlays/lib/light.h"
+#include "overlays/1067-00/text_00207AF0.h"
+#include "overlays/1067-00/field_delta.h"
+#include "overlays/1067-00/text_0027E520.h"
+#include "main/decode.h"
+#include "overlays/1067-00/text_00212560.h"
+#include "overlays/1067-00/text_00293610.h"
 
 
 
@@ -31,19 +40,52 @@ typedef struct FieldState270EE0
     u8 unk1fa_2_7 : 6;
 } FieldState270EE0;
 
-typedef struct FieldFlag272290
-{
-    u8 unk00[0x1C];
-    u8 unk1c_0 : 1;
-    u8 unk1c_1_7 : 7;
-} FieldFlag272290;
 
-/** Partial FieldListObject subclass with vtable D_154BB0 in main data. */
+/** Delayed release with vtable D_154BF0 in main data: releases its target after a number of frames. */
+class FieldClass154BF0 : public FieldListObject
+{
+public:
+    /** @brief Start with no target and no delay. */
+    FieldClass154BF0()
+    {
+        target = 0;
+        delay = 0.0f;
+    }
+
+    /** @brief Destroy the object. */
+    virtual ~FieldClass154BF0();
+
+    /**
+     * @brief Report this object's default list kind.
+     * @return Always 9.
+     */
+    virtual s32 get_default_list_kind();
+
+    /** @brief Count the delay down, then release the target and this object. */
+    virtual void update();
+
+    FieldListObject* target;
+    float delay;
+};
+
+/** Light flicker with vtable D_154BB0 in main data: eases the light's intensity towards random targets. */
 class FieldClass154BB0 : public FieldListObject
 {
 public:
     /** @brief Destroy the object. */
     virtual ~FieldClass154BB0();
+
+    /** @brief Step the intensity, and pick a new random target and duration when the current one runs out. */
+    virtual void update();
+
+    LibLight* light;
+    float base;
+    float intensity;
+    float target;
+    float step;
+    float timer;
+    float scale;
+    s32 range;
 };
 
 FieldClass154BB0::~FieldClass154BB0()
@@ -61,17 +103,173 @@ s32 func_0026EED0(const void* object)
     return 4;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0026EE10", func_0026EEE0);
+/**
+ * @brief Query a height entry's grid at a point inside its band.
+ * @param entry Entry to query.
+ * @param point Point to query.
+ * @param height Receives the grid height.
+ * @param range Margin added to the band; zero skips the band test.
+ * @return One with the height written, or zero outside the band or the grid.
+ */
+s32 func_0026EEE0(FieldHeightEntry* entry, const FieldVec4A* point, float* height, s16 range)
+{
+    if (range)
+    {
+        if (entry->top + range < point->y)
+        {
+            return 0;
+        }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0026EE10", func_0026EFA0);
+        if (entry->bottom - range > point->y)
+        {
+            return 0;
+        }
+    }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0026EE10", func_0026F120);
+    float ground = func_004E7250(entry->grid, reinterpret_cast<const LibVector4*>(point));
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0026EE10", func_0026F1F0);
+    if (entry->grid->out_of_range)
+    {
+        return 0;
+    }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0026EE10", func_0026F2C0);
+    *height = ground;
+    return 1;
+}
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0026EE10", func_0026F3A0);
+/**
+ * @brief Point a height entry at a grid and work out its band: the heights of the grid's highest and lowest cells,
+ *        holes skipped, in world space.
+ * @param entry Entry to fill.
+ * @param grid Grid transform.
+ */
+void func_0026EFA0(FieldHeightEntry* entry, LibClass175530* grid)
+{
+    entry->grid = grid;
+    s16 highest = -0x7FFE;
+    s16 lowest = 0x7FFE;
+    LibHeightGrid* cells = grid->grid;
+    s32 count = cells->stride * cells->rows;
+    s16* heights = cells->heights;
+
+    for (s32 i = 0; i < count; i++, heights++)
+    {
+        s16 height = *heights;
+
+        if (height != LIB_HEIGHT_GRID_HOLE)
+        {
+            if (highest < height)
+            {
+                highest = height;
+            }
+
+            if (height < lowest)
+            {
+                lowest = height;
+            }
+        }
+    }
+
+    if (!grid->matrix_ready)
+    {
+        grid->update_transform_matrix();
+    }
+
+    LibVector4 translation;
+    LibVector4 scales;
+    translation.x = grid->base_transform.m[0][3];
+    translation.y = grid->base_transform.m[1][3];
+    translation.z = grid->base_transform.m[2][3];
+    translation.w = 1.0f;
+    vu0_start_microprogram_7f0_rows(&grid->transform);
+    vu0_wait_microprogram();
+    vu0_read_vf6(&scales);
+    entry->top = translation.y + highest * scales.y;
+    entry->bottom = translation.y + lowest * scales.y;
+}
+
+/** @brief Step the intensity, and pick a new random target and duration when the current one runs out. */
+void FieldClass154BB0::update()
+{
+    timer -= g_frame_ticks;
+    intensity += step;
+    light->color.w = intensity;
+
+    if (timer <= 0.0f)
+    {
+        intensity = target;
+        timer = resident_random_range(4, 20);
+        target = base + scale * (0.01f * resident_random_range(-range, range));
+        step = (target - intensity) / timer;
+    }
+}
+
+/**
+ * @brief Turn on the light flag of every type-0x100 model in the object's entry table that isn't already set up.
+ * @param object Object owning the entry table.
+ */
+extern "C" void func_0026F1F0(FieldClass150F90* object)
+{
+    LibEntryManager* table = static_cast<LibEntryManager*>(object->unk7c);
+
+    if (!table)
+    {
+        return;
+    }
+
+    for (LibModel* model = static_cast<LibModel*>(lib_find_renderable_entry(table, 0)); model != 0;
+         model = static_cast<LibModel*>(lib_find_next_renderable_entry(table, model)))
+    {
+        if (model->type_id == 0x100 && !model->func_004A2870() && !D_001B6550)
+        {
+            model->unk59d_1 = 1;
+            model->unk59d_0 = 1;
+        }
+    }
+}
+
+/**
+ * @brief Hand the scene over to a fader that releases it in two frames, restore the camera, then run the base reset.
+ * @param value Release mode; the release ring passes zero.
+ */
+void FieldClass154C10::func_00204E40(s32 value)
+{
+    if (unk7c)
+    {
+        FieldClass154BF0* fader = new (0) FieldClass154BF0;
+        fader->target = static_cast<FieldListObject*>(unk7c);
+        fader->delay = 2.0f;
+        g_update_list->append_node(fader, -1);
+        unk7c = 0;
+    }
+
+    func_00226340(static_cast<FieldClass152410*>(g_field_context_ref->context->unk14));
+    FieldClass151510::func_00204E40(value);
+}
+
+/**
+ * @brief Reset the actor and release its child, both node lists, its height entries and the buffer at 0x1F4.
+ * @param object Actor to release.
+ */
+void func_0026F3A0(FieldClass154C10* object)
+{
+    object->func_00204E40(0);
+    object->unk8c_0 = 0;
+
+    if (object->unkd8)
+    {
+        lib_object_detach_owner(object->unkd8);
+        object->unkd8->func_001DD7B0();
+        object->unkd8 = 0;
+    }
+
+    object->unkdc.func_001DD730();
+    object->unk154.func_001DD730();
+    delete[] object->height_entries;
+    object->height_entries = 0;
+    delete[] object->unk1f4;
+    object->unk1f4 = 0;
+}
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0026EE10", func_0026F460);
 
@@ -226,11 +424,13 @@ struct FieldKeyedLink26F870
     FieldKeyedLink26F870* next;
 };
 
-/** Keyed state list element with a key, a 16-character name and a state. */
+/** Keyed state list element with a position, a key, a 16-character name and a state. */
 struct FieldKeyedState26F870
 {
     FieldKeyedLink26F870 link;
-    u8 unk0c[0xD8];
+    u8 unk0c[0x14];
+    FieldVec4A position;
+    u8 unk30[0xB4];
     s16 key;
     u8 unke6[6];
     char name[0x10];
@@ -323,7 +523,108 @@ s32 func_0026F870(void* context, s32 selector)
     return 0;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0026EE10", func_0026F8F0);
+// TODO: Guessed shape. The game reads left.x before right.x and leaves two dead copies, like FieldVec4B's
+// subtract() called from operator-=; those read right.x first, so these stand-ins keep x in a local.
+/**
+ * @brief Subtract the first three components of a vector in place.
+ * @param left Vector to update.
+ * @param right Vector to subtract.
+ * @return A copy of the updated vector.
+ */
+static inline FieldVec4B field_subtract_xyz(FieldVec4B& left, const FieldVec4A& right)
+{
+    float x = left.x;
+    left.x = x - right.x;
+    left.y -= right.y;
+    left.z -= right.z;
+    return left;
+}
+
+/**
+ * @brief Subtract the first three components of a vector in place.
+ * @param left Vector to update.
+ * @param right Vector to subtract.
+ * @return A copy of the updated vector.
+ */
+static inline FieldVec4B field_subtract_assign(FieldVec4B& left, const FieldVec4A& right)
+{
+    field_subtract_xyz(left, right);
+    return left;
+}
+
+/** Partial field object with a position and the word func_0026F8F0 requires. */
+struct FieldActor26F8F0
+{
+    u8 unk00[0x20];
+    FieldVec4A position;
+    u8 unk30[0x548];
+    u32 unk578;
+};
+
+/**
+ * @brief Pass a value to every keyed element within 200 units of the object with a key.
+ * @param context List owner.
+ * @param selector Key of the object.
+ * @param value Value passed to each element.
+ * @return Always 0.
+ */
+s32 func_0026F8F0(void* context, s32 selector, u32 value)
+{
+    FieldKeyedStateOwner26F870* object = static_cast<FieldKeyedStateOwner26F870*>(context);
+    FieldActor26F8F0* actor = reinterpret_cast<FieldActor26F8F0*>(
+        func_001DEE30(static_cast<FieldFlaggedListObject*>(g_field_context_ref->context->unk04), selector, 8));
+
+    if (!actor->unk578)
+    {
+        return 0;
+    }
+
+    FieldKeyedLink26F870* node = &object->head;
+
+    for (;;)
+    {
+        node = node->next;
+
+        if (!node)
+        {
+            break;
+        }
+
+        bool end;
+
+        if (&object->head == node)
+        {
+            end = true;
+        }
+        else
+        {
+            end = false;
+        }
+
+        if (end)
+        {
+            break;
+        }
+
+        FieldKeyedState26F870* element = reinterpret_cast<FieldKeyedState26F870*>(node);
+
+        if (element->key == -1)
+        {
+            continue;
+        }
+
+        FieldVec4B delta(actor->position);
+        field_subtract_assign(delta, element->position);
+
+        if (field_vector_length(reinterpret_cast<const FieldVec4A&>(delta)) <= 200.0f)
+        {
+            func_00289EF0(reinterpret_cast<FieldFadeState289EF0*>(element), value, 0.0f);
+            return 0;
+        }
+    }
+
+    return 0;
+}
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0026EE10", func_0026FA40);
 
@@ -414,7 +715,21 @@ void func_0026FF70(FieldRoot26FF70* root)
     }
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0026EE10", func_0026FFD0);
+/**
+ * @brief Create the root's shape resource unless it has one.
+ * @param root Field receiver that owns the resource.
+ * @return Always 1.
+ */
+extern "C" s32 func_0026FFD0(FieldRoot26FF70* root)
+{
+    if (root->unkA8)
+    {
+        return 1;
+    }
+
+    root->unkA8 = new (0) FieldClass151640;
+    return 1;
+}
 
 /**
  * @brief Set the colour modulation of every renderable entry, then remember it.
@@ -438,9 +753,61 @@ void func_00270100(FieldRoot26FF70* root, const LibVector4* color)
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0026EE10", func_00270190);
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0026EE10", func_00270600);
+/**
+ * @brief Rebuild the actor's shapes.
+ * @param actor Actor to update.
+ */
+extern "C" void func_0026FC00(FieldClass154C10* actor);
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0026EE10", func_002706D0);
+/**
+ * @brief Refresh the actor after a reset.
+ * @param actor Actor to update.
+ */
+extern "C" void func_0026F460(FieldClass154C10* actor);
+
+/** @brief Under the field heap, re-add the child, rebuild its scene data, reset the actor and its shapes, and refresh. */
+void FieldClass154C10::func_00204210()
+{
+    void* heap = resident_exchange_allocation_heap(g_field_context_ref->context->unk70);
+
+    if (unkd8)
+    {
+        g_update_list->append_node(unkd8, -1);
+    }
+
+    if (unk1d4)
+    {
+        static_cast<FieldClass151260*>(unkd8)->func_002078F0(unk1d4, unk7c);
+        func_0026FC00(this);
+    }
+
+    if (unkB0)
+    {
+        func_0020BE50();
+    }
+
+    if (unkA8)
+    {
+        func_001DEE90(static_cast<FieldFlaggedListObject*>(g_field_context_ref->context->unk04));
+    }
+
+    func_0026F460(this);
+    resident_exchange_allocation_heap(heap);
+}
+
+/** @brief Apply a pending scene show request once the gate allows it, then update the actor and both lists. */
+void FieldClass154C10::update()
+{
+    if (unk1fa_2 && func_00204420())
+    {
+        unk1fa_2 = false;
+        func_00472A00(static_cast<LibEntryManager*>(unk7c), false);
+    }
+
+    FieldClass151510::update();
+    unkdc.update_nodes();
+    unk154.update_nodes();
+}
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0026EE10", func_00270770);
 
@@ -467,7 +834,42 @@ void func_00270EE0(FieldState270EE0* object, u32 value, u32 flags)
     object->unk1fa_1 = (flags & 2) != 0;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0026EE10", func_00270F30);
+extern "C" void func_00270770(FieldClass154C10* object);
+
+/**
+ * @brief Create the object's scene from its data, hand its script data to the field script unless asked not to, and
+ * create the animation list when the channel is created.
+ * @param object Object to set up.
+ * @param mode Mode passed to the field script.
+ * @param skip_script Nonzero to leave the field script alone.
+ */
+extern "C" void func_00270F30(FieldClass154C10* object, s32 mode, s32 skip_script)
+{
+    object->unk7c = new (0) FieldClass158820;
+    lib_scene_use_data(static_cast<LibScene*>(object->unk7c), (u8*)RESIDENT_ALIGN_RESOURCE(object->unk1d0));
+    func_00270770(object);
+
+    if (!skip_script)
+    {
+        reinterpret_cast<FieldClass151D40*>(g_field_context_ref->context->unk38)
+            ->func_00217AD0((void*)RESIDENT_ALIGN_RESOURCE(object->unk1d8),
+                            (void*)RESIDENT_ALIGN_RESOURCE(object->unk1dc), mode);
+    }
+
+    if (!object->func_0020BF00())
+    {
+        return;
+    }
+
+    object->unkB0 = (void*)RESIDENT_ALIGN_RESOURCE(object->unkAC);
+    object->unkd8 = new (0) FieldClass151260;
+
+    // TODO: This check does nothing, but the game reads unkd8 back here; I think code after it was removed.
+    if (!object->unkd8)
+    {
+        return;
+    }
+}
 
 void FieldClass154C10::func_001DD7B0()
 {
@@ -484,7 +886,31 @@ void FieldClass154C10::func_001DD7B0()
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0026EE10", func_00271130);
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0026EE10", func_00271370);
+/** @brief Clear the height entries, the owned child and the state, and set type bit 0x80. */
+FieldClass154C10::FieldClass154C10()
+{
+    unk1f0 = 0;
+    unk1ec = 0;
+    unk1e8 = 0;
+    unk1e4 = 0;
+    height_entries = 0;
+    unk7c = 0;
+    unk1d0 = 0;
+    unk1d8 = 0;
+    unk1dc = 0;
+    unk1d4 = 0;
+    unkd8 = 0;
+    unk1cc = 0;
+    unk1fa_0 = 0;
+    height_entry_count = 0;
+    unk1e0 = 0;
+    reinterpret_cast<FieldVec4B&>(unkc0) = FieldVec4B(1.0f, 1.0f, 1.0f, 1.0f);
+    unk1fa_1 = 0;
+    unk1fa_2 = 0;
+    unk1fa_3 = 0;
+    unk1f4 = 0;
+    unk78 |= 0x80;
+}
 
 /** Field list object that owns an allocation, with vtable D_154BD0 in main data. */
 class FieldClass154BD0 : public FieldListObject
@@ -514,25 +940,6 @@ void FieldClass154BD0::update()
     func_001DD7B0();
 }
 
-/** Partial FieldListObject subclass with vtable D_154BF0 in main data. */
-class FieldClass154BF0 : public FieldListObject
-{
-public:
-    /** @brief Destroy the object. */
-    virtual ~FieldClass154BF0();
-
-    /**
-     * @brief Report this object's default list kind.
-     * @return Always 9.
-     */
-    virtual s32 get_default_list_kind();
-
-    /** @brief Count the delay down, then release the target and this object. */
-    virtual void update();
-
-    FieldListObject* target;
-    float delay;
-};
 
 /** @brief Destroy the object. */
 FieldClass154BF0::~FieldClass154BF0()
@@ -854,7 +1261,8 @@ extern "C" void func_002720C0(void* object)
     }
 }
 
-void func_00272130(void* object)
+/** @brief Default handler that performs no work. */
+void FieldClass1553B0::func_00272130()
 {
 }
 
@@ -880,7 +1288,8 @@ extern "C" void func_00272140(void* object)
     }
 }
 
-void func_002721A0(void* object)
+/** @brief Default handler that performs no work. */
+void FieldClass1553B0::func_002721A0()
 {
 }
 
@@ -907,7 +1316,8 @@ extern "C" void func_002721B0(void* object)
     }
 }
 
-void func_00272220(void* object)
+/** @brief Default reset handler. */
+void FieldClass1553B0::func_00272220()
 {
 }
 
@@ -933,9 +1343,10 @@ extern "C" void func_00272230(void* object)
     }
 }
 
-void func_00272290(FieldFlag272290* object)
+/** @brief Clear the controller's state bit. */
+void FieldClass1553B0::func_00272290()
 {
-    object->unk1c_0 = 0;
+    unk1C_0 = 0;
 }
 
 /** @brief Advance the list's objects when their update conditions hold. */

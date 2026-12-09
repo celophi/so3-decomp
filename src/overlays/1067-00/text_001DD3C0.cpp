@@ -78,7 +78,7 @@ void func_001DD570(FieldFlaggedListObject* list)
 
         if (node->unk78 & 8)
         {
-            func_002379A0(node, 1);
+            func_002379A0(reinterpret_cast<FieldClass152F00*>(node), 1);
         }
     }
 }
@@ -293,7 +293,7 @@ void FieldClass14FE30::func_001DDB30(void* arg)
     }
 }
 
-s32 func_001DDBA0(FieldClass150060* list, FieldClass151510* self, void* arg0, void* arg1)
+s32 func_001DDBA0(FieldClass150060* list, FieldClass152430* self, void* arg0, void* arg1)
 {
     if (self->test_unk204(0x400000))
     {
@@ -330,7 +330,7 @@ s32 func_001DDBA0(FieldClass150060* list, FieldClass151510* self, void* arg0, vo
             continue;
         }
 
-        FieldClass151510* body = static_cast<FieldClass151510*>(object);
+        FieldClass152430* body = static_cast<FieldClass152430*>(object);
 
         if (!body->func_00204420())
         {
@@ -372,7 +372,7 @@ bool FieldClass152430::func_00204420()
     return unk8c_5 ? false : true;
 }
 
-bool func_001DDD30(FieldListOwner94* list, FieldClass151510** target)
+bool func_001DDD30(FieldListOwner94* list, FieldClass152430** target)
 {
     if ((*target)->test_unk204(0x400000))
     {
@@ -421,7 +421,7 @@ bool func_001DDD30(FieldListOwner94* list, FieldClass151510** target)
             continue;
         }
 
-        FieldClass151510* body = static_cast<FieldClass151510*>(object);
+        FieldClass152430* body = static_cast<FieldClass152430*>(object);
 
         if (!body->func_00204420())
         {

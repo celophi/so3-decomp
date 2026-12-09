@@ -110,6 +110,12 @@ public:
     /** @brief When active, run the base motion update, or with state bit 0 or 1 set, aim offset 0x190 back at the origin. */
     virtual void func_001DE3D0();
 
+    /** @brief Run the base handler while state bits 0 and 1 are clear. */
+    virtual void func_00227CC0();
+
+    /** @brief Run the base handler while state bits 0 and 1 are clear. */
+    virtual void func_001DE3C0();
+
     /** @brief Run the base handler, then clear the motion state. */
     virtual void func_00228DD0();
 
@@ -145,8 +151,11 @@ public:
      */
     virtual s32 func_00205140();
 
-    /** @brief Run the base reset, then clear the motion flag and state and detach the update-list helper. */
-    virtual void func_00204E40();
+    /**
+     * @brief Run the base reset, then clear the motion flag and state and detach the update-list helper.
+     * @param value Release mode; the release ring passes zero.
+     */
+    virtual void func_00204E40(s32 value);
 
     /** @brief With bit 2 at offset 0x4B5 set, release the attached objects, or run the base handler when none. */
     virtual void func_00247940();
@@ -254,6 +263,76 @@ public:
     u8 unk591_2 : 1;
     u8 unk591_3_7 : 5;
     u8 unk592;
+};
+
+/** Update-list helper that FieldClass153400 keeps at offset 0x588, with vtable 0x1533E0. */
+class FieldClass1533E0 : public FieldListObject
+{
+public:
+    /**
+     * @brief Allocate through the Lib heap.
+     * @param size Allocation size.
+     * @return Storage or null.
+     */
+    static void* operator new(u32 size);
+
+    /**
+     * @brief Release through the Lib heap.
+     * @param object Storage to release.
+     */
+    static void operator delete(void* object);
+
+    /** @brief Clear state bits 1 and 2. */
+    FieldClass1533E0()
+    {
+        unk24_1 = 0;
+        unk24_2 = 0;
+    }
+
+    /**
+     * @brief Bind the helper to its owner.
+     * @param owner Owning actor.
+     * @param flag Value for state bit 0.
+     * @param target Object handed to the pending check.
+     * @param state Owner state byte.
+     */
+    void attach(FieldClass153400* owner, u8 flag, void* target, u8* state)
+    {
+        unk1c = owner;
+        unk24_0 = flag;
+        unk18 = target;
+        unk20 = state;
+    }
+
+    /** @brief Detach from the owning list. */
+    virtual ~FieldClass1533E0();
+
+    /**
+     * @brief Report the list kind used when registration requests the default.
+     * @return Two.
+     */
+    virtual s32 get_default_list_kind();
+
+    /** @brief Detach and queue the object for release. */
+    virtual void func_001DD7B0();
+
+    /** @brief Run the pending check once, clear the owner's link and release the object. */
+    virtual void update();
+
+    /**
+     * @brief Mark or unmark a model entry and its children, following state bit 0.
+     * @param target Scene entry handle to start from.
+     */
+    void func_00249290(void* target);
+
+    u32 unk14;
+    void* unk18;
+    FieldClass153400* unk1c;
+    u8* unk20;
+    u8 unk24_0 : 1;
+    u8 unk24_1 : 1;
+    u8 unk24_2 : 1;
+    u8 unk24_3_7 : 5;
 };
 #endif
 

@@ -19,7 +19,10 @@ public:
      */
     virtual s32 get_default_list_kind();
 
-    /** @brief Process the selected channel using the stored value and flags. */
+    /**
+     * @brief Advance the keyed object's kind-0x17 scene entries by the stored time at 30 or 60 frames a second, then
+     * detach and destroy this object; a non-negative float at 0x90 leaves it in place.
+     */
     virtual void update();
 
     s32 unk14;
@@ -34,25 +37,11 @@ extern "C" {
 #endif
 
 /**
- * @brief Release the receiver's attached field resources.
- * @param object Receiver to clear.
- */
-void func_00202840(void* object);
-
-/**
  * @brief Combine the receiver and owner components into a packed resource key.
  * @param object Receiver supplying the key components.
  * @return The combined packed key.
  */
 u32 func_00202240(const FieldPackedKeySource* object);
-
-/**
- * @brief Copy the list links, kind, flags and owner of a list object.
- * @param dest Destination record.
- * @param src Source record.
- * @return The destination record.
- */
-FieldAssign14* func_00202990(FieldAssign14* dest, const FieldAssign14* src);
 
 /**
  * @brief Initialize two aligned vectors and clear related fields.
@@ -73,12 +62,6 @@ bool func_00203930(FieldState3BA* obj);
  * @param value Selects whether to clear or set the flag.
  */
 void func_00206200(FieldListAC* object, bool value);
-
-/**
- * @brief Run the helper and clear a receiver bit when an object is present.
- * @param object Receiver to update.
- */
-void func_002067F0(FieldStateAD* object);
 
 #ifdef __cplusplus
 }
@@ -121,8 +104,11 @@ public:
      */
     virtual s32 func_00204A10(s32 key);
 
-    /** @brief Virtual handler slot 7. */
-    virtual void func_00204E40();
+    /**
+     * @brief Virtual handler slot 7.
+     * @param value Release mode; the release ring passes zero.
+     */
+    virtual void func_00204E40(s32 value);
 
     /**
      * @brief Test or update the actor using another object.
@@ -181,6 +167,21 @@ public:
     }
 
     /**
+     * @brief Move to a position, flagging the move when it differs from the current one.
+     * @param position New position.
+     */
+    void set_position(const FieldVec4A& position)
+    {
+        if (reinterpret_cast<const u64*>(&unk40)[0] != reinterpret_cast<const u64*>(&position)[0] ||
+            reinterpret_cast<const u64*>(&unk40)[1] != reinterpret_cast<const u64*>(&position)[1])
+        {
+            unk8c_4 = 1;
+        }
+
+        unk40 = position;
+    }
+
+    /**
      * @brief Test bits of the word at offset 0x70.
      * @param mask Bits to test.
      * @return True when any bit in mask is set.
@@ -221,6 +222,53 @@ public:
     u8 unk8d_2_7 : 6;
     u8 unk8e[2];
     float unk90;
+};
+
+struct FieldItem10;
+
+/** Partial FieldClass150F90 with vtable D_1511F0 in main data. */
+class FieldClass1511F0 : public FieldClass150F90
+{
+public:
+    /** @brief Clear the item table, select mode two and mark the object type. */
+    FieldClass1511F0()
+    {
+        unka0 = 0;
+        items = 0;
+        count = 0;
+        unkac = 2;
+        unkad_0 = 0;
+        set_type_bits(0x40);
+    }
+
+    /** @brief Destroy the object. */
+    virtual ~FieldClass1511F0();
+
+    /** @brief Run the item helper and clear the pending bit when an item source is present. */
+    virtual void update();
+
+    /**
+     * @brief Virtual handler slot 11.
+     * @param arg Argument whose meaning is not yet known.
+     */
+    virtual void func_00204EC0(void* arg);
+
+    /**
+     * @brief Show or hide the targets of the active items with a mode.
+     * @param enable Nonzero clears the targets' hidden bit; zero sets it.
+     */
+    virtual void func_002042A0(u8 enable);
+
+    /** @brief Release the base object, then release every item target and free the item array. */
+    virtual void func_001DD7B0();
+
+    void* unka0;
+    FieldItem10* items;
+    s32 count;
+    u8 unkac;
+    u8 unkad_0 : 1;
+    u8 unkad_1_7 : 7;
+    u8 unkae[2];
 };
 #endif
 

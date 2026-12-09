@@ -35,6 +35,7 @@
 #include "overlays/lib/transform_vu0.h"
 #include "overlays/1067-00/segment_clamp_vu0.h"
 #include "overlays/1067-00/field_settings.h"
+#include "overlays/1067-00/field_class_154E20_inlines.h"
 
 
 /** Resource blob header; the blob's byte size is its second word. */
@@ -1290,10 +1291,13 @@ s32 FieldClass155580::func_00205140()
     return 1;
 }
 
-/** @brief Run the base handler, detach the light, release the attached transform and flag the light for reattaching. */
-void FieldClass155580::func_00204E40()
+/**
+ * @brief Run the base handler, detach the light, release the attached transform and flag the light for reattaching.
+ * @param value Release mode; the release ring passes zero.
+ */
+void FieldClass155580::func_00204E40(s32 value)
 {
-    FieldClass1535B0::func_00204E40();
+    FieldClass1535B0::func_00204E40(value);
 
     if (unk3a0)
     {
@@ -1380,7 +1384,7 @@ void FieldClass155580::update()
 
     if (!unk314)
     {
-        reinterpret_cast<FieldClass1502A0*>(unkc4)->update_nodes();
+        reinterpret_cast<FieldClass1502A0*>(&unkc4)->update_nodes();
     }
 
     if (unk3c4)
@@ -1456,7 +1460,7 @@ void FieldClass155580::func_0024D730(LibTransform* target)
     }
 }
 
-extern "C" void func_002AFDD0(FieldTimedQuadController* controller, FieldClass151510* object, float delay);
+extern "C" void func_002AFDD0(FieldTimedQuadController* controller, FieldClass152430* object, float delay);
 
 /** @brief Hand every shown, flagged actor in the context's object list to the controller. */
 void FieldClass155610::update()
@@ -1478,7 +1482,7 @@ void FieldClass155610::update()
             break;
         }
 
-        FieldClass151510* object = static_cast<FieldClass151510*>(current);
+        FieldClass152430* object = static_cast<FieldClass152430*>(current);
 
         // TODO: the game tests (!unk78) & 8, which is never set; I think it meant !(unk78 & 8).
         if (!object->unk78 & 8)
@@ -2379,7 +2383,128 @@ void FieldClass155780::update()
     }
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002764D0", find_sound_data__16FieldClass155780FPiPiPPUc);
+/** Sound number and data offset in a field sound bank. */
+struct FieldSoundBankEntry
+{
+    u32 number;
+    u32 offset;
+};
+
+/** Field sound bank ("ESP" resource), sorted by sound number. */
+struct FieldSoundBank
+{
+    u32 count;
+    u8 unk04[4];
+    FieldSoundBankEntry entries[1];
+};
+
+// TODO: Only level 4 keeps the entry offset from the search for the data lookup after it, like the game does.
+#pragma push
+#pragma optimization_level 4
+/**
+ * @brief Split offset 0x18 into a sound kind and number, and find the field's data for kind other than 1.
+ * @param kind Receives the kind from the top byte.
+ * @param number Receives the number from the low 24 bits, then the found entry's index.
+ * @param data Receives the found entry's sound data.
+ * @return 1 when the sound can be played, otherwise 0.
+ */
+s32 FieldClass155780::find_sound_data(s32* kind, s32* number, u8** data)
+{
+    *kind = (unk18 & 0xFF000000) >> 24;
+    *number = unk18 & 0xFFFFFF;
+
+    if (*kind == 1)
+    {
+        return 1;
+    }
+
+    ResidentContext* context = g_field_context_ref->context;
+
+    if (!context->unk08)
+    {
+        return 0;
+    }
+
+    if (!context->unk08->unkf5_5)
+    {
+        return 0;
+    }
+
+    FieldResourceList14* list = context->unk2c;
+    FieldResourceListNode* node = &list->unk14;
+
+    for (;;)
+    {
+        node = node->next;
+
+        if (&list->unk14 == node)
+        {
+            break;
+        }
+
+        FieldResourceListEntry* entry = reinterpret_cast<FieldResourceListEntry*>(node);
+
+        if (entry->unk1c != 0x505345)
+        {
+            continue;
+        }
+
+        // The game aligns the entry's data twice.
+        FieldSoundBank* bank = reinterpret_cast<FieldSoundBank*>((((entry->unk14 + 0x7F) & ~0x7F) + 0x7F) & ~0x7F);
+
+        if (!bank)
+        {
+            continue;
+        }
+
+        s32 step = bank->count >> 1;
+        s32 index = step;
+        s32 tries = 0;
+        u32 target = *number;
+
+        for (;;)
+        {
+            u32 key = bank->entries[index].number;
+
+            if (target == key)
+            {
+                break;
+            }
+
+            step /= 2;
+
+            if (step == 0)
+            {
+                tries++;
+                step = 1;
+
+                if (tries >= 9)
+                {
+                    break;
+                }
+            }
+
+            if (key < target)
+            {
+                index += step;
+            }
+            else
+            {
+                index -= step;
+            }
+        }
+
+        if (tries < 9)
+        {
+            *number = index;
+            *data = reinterpret_cast<u8*>(bank) + bank->entries[index].offset;
+            return 1;
+        }
+    }
+
+    return 0;
+}
+#pragma pop
 
 /**
  * @brief Start the sound selected by offset 0x18 at the volume at offset 0x28.

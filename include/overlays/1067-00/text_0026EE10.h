@@ -4,16 +4,18 @@
 #include "types.h"
 #include "overlays/1067-00/text_0020DA30.h"
 
-/** Resource sizes, base file key, and auxiliary file offset for a field selection. */
+/** Resource sizes, base file key, auxiliary file offset and file ranges for a field selection. */
 typedef struct FieldResourceDescriptor
 {
     u32 byte_count;
     u32 unk04;
     u32 unk08;
     s16 file_key;
-    u8 unk0e[3];
+    s16 first_range;
+    u8 unk10;
     u8 auxiliary_file_offset;
-    u8 unk12[2];
+    u8 range_count;
+    u8 unk13;
 } FieldResourceDescriptor;
 
 #ifdef __cplusplus
@@ -107,7 +109,6 @@ struct FieldRoot26FF70
 
 typedef struct FieldWords270E90 FieldWords270E90;
 typedef struct FieldState270EE0 FieldState270EE0;
-typedef struct FieldFlag272290 FieldFlag272290;
 
 #ifdef __cplusplus
 extern "C" {
@@ -117,15 +118,6 @@ extern FieldResourceDescriptor D_303CB0[];
 
 /** @brief Return the type value for the D_154BB0 callback table. */
 s32 func_0026EED0(const void* object);
-
-/** @brief Default callback for the embedded-list field object. */
-void func_00272130(void* object);
-
-/** @brief Default callback for the embedded-list field object. */
-void func_002721A0(void* object);
-
-/** @brief Default callback for the embedded-list field object. */
-void func_00272220(void* object);
 
 
 /**
@@ -155,12 +147,6 @@ void func_00270EB0(FieldState270EE0* object, u32 flags);
  * @param flags Word stored at offset 0x1E0 and tested for bit 1.
  */
 void func_00270EE0(FieldState270EE0* object, u32 value, u32 flags);
-
-/**
- * @brief Clear the low bit of the receiver's flag byte.
- * @param object Receiver to update.
- */
-void func_00272290(FieldFlag272290* object);
 
 typedef struct FieldRoot26FF70 FieldRoot26FF70;
 
@@ -209,6 +195,14 @@ void func_0026FF70(FieldRoot26FF70* root);
 void func_00270100(FieldRoot26FF70* root, const struct LibVector4* color);
 
 /**
+ * @brief Find the keyed state list element with the given 16-character name.
+ * @param object List owner.
+ * @param name Name to look for.
+ * @return The element, or null.
+ */
+void* func_0026F800(struct FieldKeyedStateOwner26F870* object, const char* name);
+
+/**
  * @brief Test a field-context entry by selector.
  * @param context Field-context object.
  * @param selector Entry selector.
@@ -236,30 +230,6 @@ s32 func_0026FA40(void* context, s32 selector, u32 value);
 
 #ifdef __cplusplus
 }
-#endif
-
-#ifdef __cplusplus
-/** Partial FieldClass150F90 with vtable D_154C10 in main data and an owned child at offset 0xD8. */
-class FieldClass154C10 : public FieldClass150F90
-{
-public:
-    /** @brief Destroy the object. */
-    virtual ~FieldClass154C10();
-
-    /** @brief Detach and delete the child, release the base object and notify the field context. */
-    virtual void func_001DD7B0();
-
-    /**
-     * @brief Test the inherited gate while the field context permits it.
-     * @return False when context flag bit 5 at offset 0xF5 is clear, context
-     *         bit 7 at offset 0xDD is set, or context bit 1 at offset 0xDE is set;
-     *         otherwise the inherited gate result.
-     */
-    virtual bool func_00204420();
-
-    u8 unka0[0x38];
-    FieldListObject* unkd8;
-};
 #endif
 
 #ifdef __cplusplus

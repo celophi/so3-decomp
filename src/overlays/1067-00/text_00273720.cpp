@@ -17,6 +17,7 @@
 #include "main/utility.h"
 #include "sdk/main/libm_guess_0013F3E0.h"
 #include "overlays/lib/vector_inlines.h"
+#include "overlays/1067-00/field_class_154E20_inlines.h"
 
 extern "C" void func_004D1320(LibRenderer* renderer);
 
@@ -298,7 +299,7 @@ void FieldClass1552A0::func_slot20()
         pitch = ee_abs(pitch);
     }
 
-    FieldVec4B offset(static_cast<FieldClass151510*>(g_field_context_ref->context->unk18)->unk180);
+    FieldVec4B offset(static_cast<FieldClass152430*>(g_field_context_ref->context->unk18)->unk180);
     offset *= 400.0f;
     offset.y = 0.0f;
     // TODO: The target keeps height_at's area loop as dead code reading a null point; a null argument is the only way

@@ -35,6 +35,24 @@
 #include "angle.h"
 #include "overlays/lib/quaternion.h"
 #include "overlays/1067-00/text_002607B0.h"
+/**
+ * @brief Recompute a light's attenuation term from its range.
+ * @param light Light to update.
+ */
+static inline void field_light_update_attenuation(LibLight* light)
+{
+    switch (light->unk28b)
+    {
+        case 0:
+        case 1:
+            light->unk280 = light->unk268 / light->unk27c;
+            break;
+        case 2:
+            light->unk280 = (light->unk268 * light->unk268) / (light->unk27c * light->unk27c);
+            break;
+    }
+}
+
 
 extern "C" void func_4D9F40(FieldWordAt210*, const FieldWordAt210*);
 
@@ -369,14 +387,6 @@ struct FieldRecords {
 
 extern "C" void* func_0020F520(void*);
 
-extern "C" void func_00232450(void*);
-
-extern "C" void func_00232520(void*, s32);
-
-extern "C" void func_002099B0(u8* object);
-
-extern "C" void func_002097F0(u8* object, float first, float second);
-
 
 
 extern "C" void func_00222840(void*, void*);
@@ -620,7 +630,14 @@ FieldClass1504F0::FieldClass1504F0()
     D_001B6428 = this;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_001ED7E0", __dt__20LibCallbackTransformFv);
+// TODO: This copy inlines its whole base chain down to LibLink, one level more than the unit's inline level.
+#pragma push
+#pragma inline_depth(7)
+/** @brief Destroy the transform and callback interface. */
+LibCallbackTransform::~LibCallbackTransform()
+{
+}
+#pragma pop
 
 /** @brief Destroy the list receiver. */
 LibListReceiver::~LibListReceiver()
@@ -1222,7 +1239,7 @@ static inline bool field_inside_conditional_cylinder(FieldClass150550* object, c
 }
 
 /** @brief Clear the actor vector at offset 0x1C0. */
-static inline void field_clear_actor_vector(FieldClass151510* actor)
+static inline void field_clear_actor_vector(FieldClass152430* actor)
 {
     const FieldVec4A& zero = FieldVec4A(0, 0, 0, 0);
     actor->unk1c0 = zero;
@@ -1259,7 +1276,7 @@ static inline bool field_condition_moves(const FieldCondition16* condition)
  * @param mask Selected shape condition bits.
  * @return One when an uncached shape is accepted, otherwise zero.
  */
-extern "C" s32 func_001EF150(FieldClass150060* head, FieldClass151510* actor, u32 mask)
+extern "C" s32 func_001EF150(FieldClass150060* head, FieldClass152430* actor, u32 mask)
 {
     FieldClass150060* current = head;
 
@@ -1308,7 +1325,7 @@ extern "C" s32 func_001EF150(FieldClass150060* head, FieldClass151510* actor, u3
             continue;
         }
 
-        if (!func_00237420(actor, shape))
+        if (!func_00237420(static_cast<FieldClass152F00*>(actor), shape))
         {
             continue;
         }
@@ -1349,7 +1366,7 @@ extern "C" s32 func_001EF150(FieldClass150060* head, FieldClass151510* actor, u3
  * @param kind Shape flag selector.
  * @return Whether a new overlapping entry dispatched a command.
  */
-extern "C" bool func_001EF4A0(LibUpdateList* list, FieldClass151510* actor, u8 kind)
+extern "C" bool func_001EF4A0(LibUpdateList* list, FieldClass152430* actor, u8 kind)
 {
     FieldClass1505B0* current = reinterpret_cast<FieldClass1505B0*>(list);
     bool result = false;
@@ -1397,7 +1414,7 @@ extern "C" bool func_001EF4A0(LibUpdateList* list, FieldClass151510* actor, u8 k
             inside = func_001EEAE0(cylinder, &input, kind, tolerance);
         }
 
-        if (inside && func_00237420(actor, current))
+        if (inside && func_00237420(static_cast<FieldClass152F00*>(actor), current))
         {
             reinterpret_cast<FieldClass151D40*>(g_field_context_ref->context->unk38)->func_0021DC60(
                 current->unk34,
@@ -1608,7 +1625,7 @@ extern "C" s32 func_001F02E0(FieldScriptCursorF32* cursor, u32 count)
         }
     }
 
-    func_00225150(g_field_context_ref->context->unk14, name, first, second);
+    func_00225150(static_cast<FieldClass152410*>(g_field_context_ref->context->unk14), name, first, second);
     return 1;
 }
 
@@ -1696,7 +1713,7 @@ extern "C" s32 func_001F0620(FieldScriptCursorF32* cursor)
     float first = *cursor->current++;
     float second = *cursor->current;
     FieldContext14F0E40* context = (FieldContext14F0E40*)g_field_context_ref->context;
-    func_002097F0(context->object + 0x30, first, second);
+    func_002097F0(reinterpret_cast<FieldClass1514D0*>(context->object + 0x30), first, second);
     return 1;
 }
 
@@ -1780,7 +1797,7 @@ extern "C" s32 func_001F06E0(FieldScriptCursorU32* cursor, u32 count)
     {
         float first = *(float*)cursor->current++;
         u32 value = *cursor->current;
-        func_00225550(object, value, first);
+        func_00225550(reinterpret_cast<FieldClass152410*>(object), value, first);
         break;
     }
     default:
@@ -1956,7 +1973,7 @@ s32 func_001F0E40(void* unused)
     FieldContext14F0E40* context = (FieldContext14F0E40*)g_field_context_ref->context;
     u8* object = context->object;
     func_001FF400(object + 0x250);
-    func_002099B0(object + 0x30);
+    func_002099B0(reinterpret_cast<FieldClass1514D0*>(object + 0x30));
     return 1;
 }
 
@@ -2759,11 +2776,11 @@ extern "C" s32 func_001F3120(FieldScriptCursorS32* cursor, u32 count)
     void* state = func_0020F520(cursor);
 
     if (*cursor->current == -1) {
-        func_00232450(state);
+        func_00232450(static_cast<FieldClass152F00*>(state));
     } else {
         for (u32 i = 0; i < count; ++i) {
             s32 value = *cursor->current++;
-            func_00232520(state, value);
+            func_00232520(static_cast<FieldClass152F00*>(state), value);
         }
     }
 
@@ -2819,9 +2836,371 @@ extern "C" s32 func_001F32F0(FieldScriptCursorU32* cursor)
     return 1;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_001ED7E0", func_001F33E0);
+/**
+ * Light with vtable D_150670 in main data, created by the script command at 0x1F33E0. Its transform slots point at
+ * this overlay's copies.
+ */
+class FieldClass150670 : public LibLight
+{
+public:
+    virtual ~FieldClass150670();
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_001ED7E0", func_001F39A0);
+    /**
+     * @brief Allocate through the Lib heap.
+     * @param size Allocation size.
+     * @return Storage or null.
+     */
+    static void* operator new(u32 size);
+
+    /**
+     * @brief Release storage through the Lib heap.
+     * @param object Storage to release.
+     */
+    static void operator delete(void* object);
+
+    /**
+     * @brief Default transform hook that performs no work.
+     */
+    virtual void render();
+
+    /**
+     * @brief Store the translation coordinates and mark the transform dirty.
+     * @param x Horizontal translation.
+     * @param y Vertical translation.
+     * @param z Third translation component.
+     */
+    virtual void set_translation(float x, float y, float z);
+
+    /**
+     * @brief Copy the translation vector and mark the transform dirty.
+     * @param value Translation vector to copy.
+     */
+    virtual void set_translation_vector(const LibVector4* value);
+
+    /**
+     * @brief Copy the translation vector and mark the transform dirty.
+     * @param value Translation vector to copy.
+     */
+    virtual void copy_translation(const LibVector4* value);
+
+    /**
+     * @brief Build the rotation quaternion from three angles and mark the transform dirty.
+     * @param x First rotation angle.
+     * @param y Second rotation angle.
+     * @param z Third rotation angle.
+     */
+    virtual void set_rotation(float x, float y, float z);
+
+    /**
+     * @brief Build the rotation quaternion from an angle vector and mark the transform dirty.
+     * @param value Rotation angles to convert.
+     */
+    virtual void set_rotation_vector(const LibVector4* value);
+
+    /**
+     * @brief Build the rotation quaternion from an angle vector and mark the transform dirty.
+     * @param value Rotation angles to convert.
+     */
+    virtual void convert_rotation(const LibVector4* value);
+
+    /**
+     * @brief Copy the rotation quaternion and mark the transform dirty.
+     * @param value Quaternion to copy.
+     */
+    virtual void set_orientation(const LibVector4* value);
+
+    /**
+     * @brief Copy the rotation quaternion and mark the transform dirty.
+     * @param value Quaternion to copy.
+     */
+    virtual void copy_orientation(const LibVector4* value);
+
+    /**
+     * @brief Store the quaternion components and mark the transform dirty.
+     * @param x First quaternion component.
+     * @param y Second quaternion component.
+     * @param z Third quaternion component.
+     * @param w Scalar quaternion component.
+     */
+    virtual void set_orientation_components(float x, float y, float z, float w);
+
+    /**
+     * @brief Store the scale components and mark the transform dirty.
+     * @param x Horizontal scale factor.
+     * @param y Vertical scale factor.
+     * @param z Third scale factor.
+     */
+    virtual void set_scale(float x, float y, float z);
+
+    /**
+     * @brief Copy the scale vector and mark the transform dirty.
+     * @param value Scale vector to copy.
+     */
+    virtual void set_scale_vector(const LibVector4* value);
+
+    /**
+     * @brief Copy the scale vector and mark the transform dirty.
+     * @param value Scale vector to copy.
+     */
+    virtual void copy_scale(const LibVector4* value);
+
+    /**
+     * @brief Clear the inherited state byte.
+     */
+    virtual void set_default_draw_bucket();
+
+    /**
+     * @brief Default output hook that returns zero.
+     * @param output Caller output; unused.
+     * @return Zero.
+     */
+    virtual s32 get_box_cull_center(void* output);
+
+    /**
+     * @brief Test whether the supplied value is negative.
+     * @param value Value to test.
+     * @param mode Additional caller mode; unused.
+     * @return One if the value is negative, otherwise zero.
+     */
+    virtual s32 set_fade_alpha(float value, float mode);
+
+    /**
+     * @brief Read the stored translation vector.
+     * @return Pointer to the translation vector.
+     */
+    virtual const LibVector4* get_bounding_sphere();
+
+    /**
+     * @brief Default matrix hook that performs no work.
+     * @param matrix Caller matrix; unused.
+     * @param context Caller context; unused.
+     */
+    virtual void build_packet(const void* matrix, void* context);
+
+    /**
+     * @brief Return the default transform creation result.
+     * @return Null.
+     */
+    virtual LibTransformOwner* clone();
+
+    /**
+     * @brief Default receiver hook that performs no work.
+     */
+    virtual void release_clone();
+
+    /**
+     * @brief Read the additional local translation.
+     * @return Stored translation vector; only xyz is used to build the offset matrix.
+     */
+    virtual const LibVector4* get_offset_translation() const;
+
+    /**
+     * @brief Read the additional local rotation.
+     * @return Stored quaternion in x, y, z, w order.
+     */
+    virtual const LibVector4* get_offset_rotation() const;
+
+    /**
+     * @brief Read the additional local scale.
+     * @return Stored scale vector; only xyz is used to build the offset matrix.
+     */
+    virtual const LibVector4* get_offset_scale() const;
+
+    /**
+     * @brief Return the object transformation matrix.
+     * @return Transformation matrix.
+     */
+    virtual const LibMatrix44Value* get_transform_matrix();
+
+    /**
+     * @brief Copy the look-at target and inherited transform state.
+     * @param source Transform to copy.
+     */
+    virtual void copy_look_at_state(const LibLookAtTransform* source);
+
+    u8 unk2a0[0x10];
+};
+
+/**
+ * @brief Create a light-following actor and its light from the script operands.
+ * @param script Script whose operand stream supplies the key, position, kind, flags, colour, ranges and cone.
+ * @return Always one.
+ */
+extern "C" s32 func_001F33E0(FieldScriptObject151D40* script)
+{
+    FieldClass155580* actor = new FieldClass155580;
+
+    if (!actor)
+    {
+        return 1;
+    }
+
+    LibLight* light = new FieldClass150670;
+
+    if (!light)
+    {
+        return 1;
+    }
+
+    actor->unk70 = *script->unk548++;
+    LibVector4 position;
+    position.x = (float)(s32)*script->unk548++;
+    position.y = (float)(s32)*script->unk548++;
+    position.z = (float)(s32)*script->unk548++;
+    light->set_translation_vector(&position);
+    light->kind = *(const u8*)script->unk548;
+    light->unk28b = *script->unk548++ >> 8;
+    field_light_update_attenuation(light);
+    light->mask = *script->unk548++;
+    u32 flags = *script->unk548++;
+    if (flags & 0x1)
+    {
+        light->unk28d = 1;
+    }
+    else
+    {
+        light->unk28d = 0;
+    }
+    if (flags & 0x4)
+    {
+        light->unk290 = 1;
+    }
+    else
+    {
+        light->unk290 = 0;
+    }
+    if (flags & 0x10)
+    {
+        light->unk288 = 1;
+    }
+    else
+    {
+        light->unk288 = 0;
+    }
+    if (flags & 0x20)
+    {
+        light->unk289 = 1;
+    }
+    else
+    {
+        light->unk289 = 0;
+    }
+    if (flags & 0x40)
+    {
+        light->unk28e = 1;
+    }
+    else
+    {
+        light->unk28e = 0;
+    }
+    if (flags & 0x80)
+    {
+        light->unk28a = 1;
+    }
+    else
+    {
+        light->unk28a = 0;
+    }
+    if (flags & 0x100)
+    {
+        light->unk28c = 1;
+    }
+    else
+    {
+        light->unk28c = 0;
+    }
+    light->color.w = *(const float*)script->unk548++;
+    u32 color = *script->unk548++;
+    light->color.x = (float)(color & 0xFF) / 255.0f;
+    light->color.y = (float)((color >> 8) & 0xFF) / 255.0f;
+    light->color.z = (float)((color >> 16) & 0xFF) / 255.0f;
+    float near = *(const float*)script->unk548++;
+    light->unk268 = *(const float*)script->unk548++;
+    field_light_update_attenuation(light);
+    float range = *(const float*)script->unk548++;
+    light->unk284 = *(const float*)script->unk548++;
+    light->cone_angle = *(const float*)script->unk548++;
+    func_004C9BA0(light);
+    light->unk278 = *(const float*)script->unk548++;
+    func_004C9BA0(light);
+    light->unk274 = near;
+    light->unk27c = range;
+    field_light_update_attenuation(light);
+    g_light_list->append_node(light, -1);
+    actor->unk3a0 = light;
+    actor->func_0024D730(light);
+    ((LibUpdateList*)g_field_context_ref->context->unk04)->append_node(actor, -1);
+    return 1;
+}
+
+/** @brief Leave the element uninitialized. */
+inline LibClass173490Entry::LibClass173490Entry()
+{
+}
+
+/**
+ * @brief Set all four components to one value.
+ * @param value Value for every component.
+ */
+inline LibClass173490Entry::LibClass173490Entry(float value)
+{
+    x = value;
+    y = value;
+    z = value;
+    w = value;
+}
+
+/** @brief Set the vector to (0, 0, 0, 1). */
+inline void LibClass173490Entry::set_identity()
+{
+    *(unsigned __int128*)this = 0;
+    w = 1.0f;
+}
+
+/**
+ * @brief Set the light's transform type ID.
+ * @param type Type ID.
+ */
+inline void LibLight::set_light_type(u32 type)
+{
+    type_id = type;
+}
+
+// TODO: Lib keeps this constructor out of line, but the light constructor copy here inlines it, so it is only inline
+// in this unit.
+/** @brief Initialize the transform without a look-at target or roll. */
+inline LibLookAtTransform::LibLookAtTransform()
+{
+    look_at_target = 0;
+    roll_angle = 0.0f;
+}
+
+// TODO: The game calls this constructor from func_001F33E0 and keeps this copy after it, so its body only follows
+// that caller here.
+/** @brief Start as a white type-3 light with the default cone and ranges, every mask bit and no direction. */
+inline LibLight::LibLight() : color(1.0f)
+{
+    cone_angle = 40.0f;
+    packed_intensity = 0.0f;
+    unk268 = 480.0f;
+    unk274 = 0.0f;
+    unk278 = 44.0f;
+    unk27c = 1.0f;
+    unk288 = 0;
+    unk289 = 0;
+    unk28a = 0;
+    unk28b = 0;
+    unk28c = 0;
+    unk28d = 0;
+    unk28e = 0;
+    enabled = 0;
+    unk290 = 0;
+    unk291 = 0;
+    kind = 0;
+    mask = 7;
+    set_light_type(3);
+    direction.set_identity();
+}
 
 /** @brief Destroy the look-at transform and its transform base. */
 inline LibLookAtTransform::~LibLookAtTransform()
@@ -4275,182 +4654,6 @@ extern "C" s32 func_001F8AE0(FieldScriptCursorU32* cursor, u32 count)
 inline LibLight::~LibLight()
 {
 }
-
-/**
- * Light with vtable D_150670 in main data, created by the script command at 0x1F33E0. Its transform slots point at
- * this overlay's copies.
- */
-class FieldClass150670 : public LibLight
-{
-public:
-    virtual ~FieldClass150670();
-
-    /**
-     * @brief Release storage through the Lib heap.
-     * @param object Storage to release.
-     */
-    static void operator delete(void* object);
-
-    /**
-     * @brief Default transform hook that performs no work.
-     */
-    virtual void render();
-
-    /**
-     * @brief Store the translation coordinates and mark the transform dirty.
-     * @param x Horizontal translation.
-     * @param y Vertical translation.
-     * @param z Third translation component.
-     */
-    virtual void set_translation(float x, float y, float z);
-
-    /**
-     * @brief Copy the translation vector and mark the transform dirty.
-     * @param value Translation vector to copy.
-     */
-    virtual void set_translation_vector(const LibVector4* value);
-
-    /**
-     * @brief Copy the translation vector and mark the transform dirty.
-     * @param value Translation vector to copy.
-     */
-    virtual void copy_translation(const LibVector4* value);
-
-    /**
-     * @brief Build the rotation quaternion from three angles and mark the transform dirty.
-     * @param x First rotation angle.
-     * @param y Second rotation angle.
-     * @param z Third rotation angle.
-     */
-    virtual void set_rotation(float x, float y, float z);
-
-    /**
-     * @brief Build the rotation quaternion from an angle vector and mark the transform dirty.
-     * @param value Rotation angles to convert.
-     */
-    virtual void set_rotation_vector(const LibVector4* value);
-
-    /**
-     * @brief Build the rotation quaternion from an angle vector and mark the transform dirty.
-     * @param value Rotation angles to convert.
-     */
-    virtual void convert_rotation(const LibVector4* value);
-
-    /**
-     * @brief Copy the rotation quaternion and mark the transform dirty.
-     * @param value Quaternion to copy.
-     */
-    virtual void set_orientation(const LibVector4* value);
-
-    /**
-     * @brief Copy the rotation quaternion and mark the transform dirty.
-     * @param value Quaternion to copy.
-     */
-    virtual void copy_orientation(const LibVector4* value);
-
-    /**
-     * @brief Store the quaternion components and mark the transform dirty.
-     * @param x First quaternion component.
-     * @param y Second quaternion component.
-     * @param z Third quaternion component.
-     * @param w Scalar quaternion component.
-     */
-    virtual void set_orientation_components(float x, float y, float z, float w);
-
-    /**
-     * @brief Store the scale components and mark the transform dirty.
-     * @param x Horizontal scale factor.
-     * @param y Vertical scale factor.
-     * @param z Third scale factor.
-     */
-    virtual void set_scale(float x, float y, float z);
-
-    /**
-     * @brief Copy the scale vector and mark the transform dirty.
-     * @param value Scale vector to copy.
-     */
-    virtual void set_scale_vector(const LibVector4* value);
-
-    /**
-     * @brief Copy the scale vector and mark the transform dirty.
-     * @param value Scale vector to copy.
-     */
-    virtual void copy_scale(const LibVector4* value);
-
-    /**
-     * @brief Clear the inherited state byte.
-     */
-    virtual void set_default_draw_bucket();
-
-    /**
-     * @brief Default output hook that returns zero.
-     * @param output Caller output; unused.
-     * @return Zero.
-     */
-    virtual s32 get_box_cull_center(void* output);
-
-    /**
-     * @brief Test whether the supplied value is negative.
-     * @param value Value to test.
-     * @param mode Additional caller mode; unused.
-     * @return One if the value is negative, otherwise zero.
-     */
-    virtual s32 set_fade_alpha(float value, float mode);
-
-    /**
-     * @brief Read the stored translation vector.
-     * @return Pointer to the translation vector.
-     */
-    virtual const LibVector4* get_bounding_sphere();
-
-    /**
-     * @brief Default matrix hook that performs no work.
-     * @param matrix Caller matrix; unused.
-     * @param context Caller context; unused.
-     */
-    virtual void build_packet(const void* matrix, void* context);
-
-    /**
-     * @brief Return the default transform creation result.
-     * @return Null.
-     */
-    virtual LibTransformOwner* clone();
-
-    /**
-     * @brief Default receiver hook that performs no work.
-     */
-    virtual void release_clone();
-
-    /**
-     * @brief Read the additional local translation.
-     * @return Stored translation vector; only xyz is used to build the offset matrix.
-     */
-    virtual const LibVector4* get_offset_translation() const;
-
-    /**
-     * @brief Read the additional local rotation.
-     * @return Stored quaternion in x, y, z, w order.
-     */
-    virtual const LibVector4* get_offset_rotation() const;
-
-    /**
-     * @brief Read the additional local scale.
-     * @return Stored scale vector; only xyz is used to build the offset matrix.
-     */
-    virtual const LibVector4* get_offset_scale() const;
-
-    /**
-     * @brief Return the object transformation matrix.
-     * @return Transformation matrix.
-     */
-    virtual const LibMatrix44Value* get_transform_matrix();
-
-    /**
-     * @brief Copy the look-at target and inherited transform state.
-     * @param source Transform to copy.
-     */
-    virtual void copy_look_at_state(const LibLookAtTransform* source);
-};
 
 /** @brief Destroy the light. */
 FieldClass150670::~FieldClass150670()

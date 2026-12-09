@@ -57,6 +57,13 @@ public:
 class FieldClass151260 : public FieldListObject, public FieldClass1502A0
 {
 public:
+    /** @brief Start with no animation, at frame zero. */
+    FieldClass151260()
+    {
+        animation = 0;
+        frame = 0.0f;
+    }
+
     /** @brief Stop and destroy the animation, then release the listed nodes. */
     virtual ~FieldClass151260();
 

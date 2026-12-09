@@ -1,5 +1,6 @@
 #include "include_asm.h"
 #include "overlays/1067-00/text_002D3BD0.h"
+#include "overlays/1067-00/field_class_15B130.h"
 #include "overlays/1067-00/text_00202240.h"
 #include "main/resident_data.h"
 #include "overlays/1067-00/text_0021FB80.h"
@@ -7,14 +8,6 @@
 #include "overlays/1067-00/field_class_1530A0.h"
 #include "overlays/lib/scene_objects.h"
 #include "overlays/lib/renderer.h"
-
-struct FieldReset2D4160
-{
-    u8 unk00[0x3C0];
-    s32 unk3C0;
-    s32 unk3C4;
-    s32 unk3C8;
-};
 
 /** Partial receiver with an attached Field object at offset 0x40. */
 typedef struct FieldAttached2D47A0
@@ -335,35 +328,21 @@ FieldBufferSlots::FieldBufferSlots()
     }
 }
 
-/** Partial FieldClass150EB0 with vtable D_15B130 in main data. */
-class FieldClass15B130 : public FieldClass150EB0
-{
-public:
-    /**
-     * @brief Release through the Lib heap.
-     * @param object Storage to release.
-     */
-    static void operator delete(void* object);
-
-    /** @brief Destroy the object. */
-    virtual ~FieldClass15B130();
-};
-
 /** @brief Destroy the object. */
 FieldClass15B130::~FieldClass15B130()
 {
 }
 
 /**
- * @brief Clear three receiver fields after releasing attached resources.
- * @param object Receiver to reset.
+ * @brief Run the base handler, then clear unk3c0, unk3c8 and unk3c4.
+ * @param value Release mode; the release ring passes zero.
  */
-void func_002D4160(FieldReset2D4160* object)
+void FieldClass15B130::func_00204E40(s32 value)
 {
-    func_00202840(object);
-    object->unk3C0 = 0;
-    object->unk3C8 = 0;
-    object->unk3C4 = 0;
+    FieldClass150EB0::func_00204E40(value);
+    unk3c0 = 0;
+    unk3c8 = 0;
+    unk3c4 = 0;
 }
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002D3BD0", func_002D4190);
@@ -393,7 +372,7 @@ void func_002D47A0(void* receiver)
  * @param half_depth Half the occluder's depth.
  * @param flag Value for the occluder's flag byte.
  */
-static inline void create_occluder(FieldLinkedAttached2D4A30* node, const LibVector4* translation,
+static inline void create_occluder(FieldClass150A20* node, const LibVector4* translation,
                                    const LibVector4* orientation, float half_width, float half_depth, u8 flag)
 {
     node->occluder = new (0) LibClass1734D0;
@@ -420,7 +399,7 @@ static inline void create_occluder(FieldLinkedAttached2D4A30* node, const LibVec
  * @param half_depth Half the occluder's depth.
  * @param flag Value for the occluder's flag byte.
  */
-void func_002D47F0(FieldLinkedAttached2D4A30* node, s32 id, const LibVector4* translation, const LibVector4* orientation,
+void func_002D47F0(FieldClass150A20* node, s32 id, const LibVector4* translation, const LibVector4* orientation,
                    float half_width, float half_depth, u8 flag)
 {
     create_occluder(node, translation, orientation, half_width, half_depth, flag);
@@ -436,9 +415,9 @@ void func_002D47F0(FieldLinkedAttached2D4A30* node, s32 id, const LibVector4* tr
  * @brief Rebuild every node's occluder from its remembered placement.
  * @param list Sentinel node of the list.
  */
-void func_002D4930(FieldLinkedAttached2D4A30* list)
+void func_002D4930(FieldClass150A20* list)
 {
-    FieldLinkedAttached2D4A30* current = list;
+    FieldClass150A20* current = list;
 
     for (;;)
     {
@@ -458,9 +437,9 @@ void func_002D4930(FieldLinkedAttached2D4A30* list)
  * @brief Detach and dispose of every node's occluder.
  * @param list Sentinel node of the list.
  */
-void func_002D4A30(FieldLinkedAttached2D4A30* list)
+void func_002D4A30(FieldClass150A20* list)
 {
-    FieldLinkedAttached2D4A30* current = list;
+    FieldClass150A20* current = list;
 
     for (;;)
     {
@@ -487,10 +466,10 @@ void func_002D4A30(FieldLinkedAttached2D4A30* list)
  * @param list Sentinel node of the list.
  * @param id Id to remove.
  */
-void func_002D4AA0(FieldLinkedAttached2D4A30* list, s32 id)
+void func_002D4AA0(FieldClass150A20* list, s32 id)
 {
-    FieldLinkedAttached2D4A30* node;
-    FieldLinkedAttached2D4A30* current = list->next();
+    FieldClass150A20* node;
+    FieldClass150A20* current = list->next();
 
     for (;;)
     {
@@ -511,7 +490,79 @@ void func_002D4AA0(FieldLinkedAttached2D4A30* list, s32 id)
     }
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002D3BD0", func_002D4B30);
+extern "C" s16 D_30CD10[];
+
+/**
+ * @brief Pick the file key to load for a field resource: the next file key is matched against the ascending
+ *        D_30CD10 list, ended by -1, and the auxiliary file offset is added.
+ * @param resource_index Field resource descriptor index.
+ * @param flag Nonzero to round down to the listed key below; zero to take the nearer of the two around it.
+ * @return File key.
+ */
+s32 func_002D4B30(s32 resource_index, s32 flag)
+{
+    s16 key = D_303CB0[resource_index].file_key + 1;
+    s16 result;
+    s32 i;
+    const s16* entry;
+
+    i = 0;
+
+    if (D_30CD10[0] != -1)
+    {
+        entry = D_30CD10;
+
+        do
+        {
+            s32 value = key;
+
+            if (value < *entry)
+            {
+                if (flag)
+                {
+                    if (i == 0)
+                    {
+                        result = D_30CD10[0];
+                    }
+                    else
+                    {
+                        result = D_30CD10[i - 1];
+                    }
+                }
+                else if (i == 0)
+                {
+                    result = D_30CD10[i];
+                }
+                else
+                {
+                    s16 above = D_30CD10[i] - value;
+                    s16 below = value - D_30CD10[i - 1];
+
+                    if (below < above)
+                    {
+                        result = D_30CD10[i - 1];
+                    }
+                    else
+                    {
+                        result = D_30CD10[i];
+                    }
+                }
+
+                break;
+            }
+
+            i++;
+            entry++;
+        } while (*entry != -1);
+    }
+
+    if (D_30CD10[i] == -1)
+    {
+        result = D_30CD10[i - 1];
+    }
+
+    return result + D_303CB0[resource_index].auxiliary_file_offset;
+}
 
 /** @brief Destroy the object. */
 FieldClass15B1D0::~FieldClass15B1D0()

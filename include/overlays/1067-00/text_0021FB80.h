@@ -2,7 +2,7 @@
 #define SO3_OVERLAYS_1067_00_TEXT_0021FB80_H
 
 #include "types.h"
-struct FieldClass151510;
+struct FieldClass152430;
 struct FieldVec4B;
 #ifdef __cplusplus
 #include "overlays/1067-00/text_002DBC50.h"
@@ -34,6 +34,7 @@ class LibTransform;
 class LibTransformOwner;
 class LibListObject;
 class LibClass1788B0;
+class LibClass1745F0;
 #endif
 
 #ifdef __cplusplus
@@ -73,8 +74,11 @@ public:
     /** @brief Rebuild both tracks from the saved keys, then free the saved keys. */
     void func_002DBC50();
 
-    /** @brief Save both tracks' keys, then release both tracks. */
-    void func_002DBDC0();
+    /**
+     * @brief Save both tracks' keys, then release both tracks.
+     * @param position Owner position; unused.
+     */
+    void func_002DBDC0(const FieldVec4A* position);
 
     /** @brief Clear the scalar track and record array and set the default scale. */
     FieldClass15B890()
@@ -107,6 +111,13 @@ public:
     virtual void func_002DD7B0(float* key);
 
     /**
+     * @brief Replace the track, keeping the keys still ahead of the track time when asked to.
+     * @param first Start position.
+     * @param reuse Nonzero to carry the keys after the current time over to the new track.
+     */
+    virtual void func_002DD870(const float* first, s32 reuse);
+
+    /**
      * @brief Step the output toward the track position, advancing the track time while the target is in reach.
      * @param output Current position; replaced by the step to take.
      * @param keep_height Zero to ignore the height difference.
@@ -126,21 +137,29 @@ extern "C" {
 void func_00226340(FieldClass152410* owner);
 
 /**
- * @brief Set two bounds and optionally select a named entry.
- * @param object Context receiver.
- * @param name Optional entry name.
- * @param first First bound.
- * @param second Second bound.
+ * @brief Set the camera's depth range and fill the screen bounds for the display unless they are locked; a zero depth
+ * resets the range instead.
+ * @param owner Camera controller.
+ * @param name Name of the scene camera to set, or null for the controller's own camera.
+ * @param near_depth Near depth.
+ * @param far_depth Far depth.
  */
-void func_00225150(void* object, const char* name, float first, float second);
+void func_00225150(FieldClass152410* owner, const char* name, float near_depth, float far_depth);
 
 /**
- * @brief Create or update the attached range object.
- * @param object Context receiver.
- * @param value Range selection.
- * @param duration Transition duration.
+ * @brief Reset the camera's depth range to 40 to 1000000 and clear the name, filling the screen bounds for the
+ * display unless they are locked.
+ * @param owner Camera controller.
  */
-void func_00225550(void* object, u32 value, float duration);
+void func_00225420(FieldClass152410* owner);
+
+/**
+ * @brief Create the camera's depth-of-field effect if needed, then set its focus acceleration and capture count.
+ * @param camera Camera owning the effect.
+ * @param count Captures to create.
+ * @param acceleration Focus acceleration.
+ */
+void func_00225550(FieldClass152410* camera, u32 count, float acceleration);
 
 #endif
 
@@ -158,9 +177,9 @@ FieldVector2624* func_00221430(FieldVector2624* vector, float first, float secon
 /**
  * @brief Return the receiver's heading.
  * @param object Field receiver.
- * @return Heading in radians.
+ * @return Heading in radians, from its rotation applied to the x axis.
  */
-float func_002273B0(struct FieldClass151510* object);
+float func_002273B0(struct FieldClass152430* object);
 
 /**
  * @brief Apply a vector with the supplied scale.
@@ -168,7 +187,7 @@ float func_002273B0(struct FieldClass151510* object);
  * @param vector Vector to apply.
  * @param scale Application scale.
  */
-void func_00227740(struct FieldClass151510* object, const struct FieldVec4B* vector, float scale);
+void func_00227740(struct FieldClass152430* object, const struct FieldVec4B* vector, float scale);
 
 /**
  * @brief Invoke the receiver's virtual handler at vtable offset 0x20, passing its word at offset 0x74.
@@ -177,12 +196,12 @@ void func_00227740(struct FieldClass151510* object, const struct FieldVec4B* vec
 void func_00227130(void* object);
 
 /**
- * @brief Apply an aligned vector to the field receiver using the supplied float.
- * @param object Receiver to update.
- * @param vector Aligned vector to copy.
- * @param scale Float used by the update.
+ * @brief Set the actor's rotation, aim its facing along the rotated z axis, and optionally interpolate the turn.
+ * @param object Actor to update.
+ * @param vector New rotation.
+ * @param duration Interpolation duration; zero updates immediately.
  */
-void func_002274F0(void* object, const FieldVector2624* vector, float scale);
+void func_002274F0(void* object, const FieldVector2624* vector, float duration);
 
 /**
  * @brief Build a four-float value, pass it through the library helper, and copy it to output.
@@ -251,16 +270,7 @@ s32 func_00225790(void* object, const void* source, u32 flags);
  * @param heading Heading in radians.
  * @param duration Interpolation duration; zero updates immediately.
  */
-void func_00227610(struct FieldClass151510* actor, float heading, float duration);
-
-typedef struct FieldObject152410 FieldObject152410;
-
-/**
- * @brief Report the fixed category for this object.
- * @param object Receiver.
- * @return Always 2.
- */
-s32 func_00224FC0(FieldObject152410* object);
+void func_00227610(struct FieldClass152430* actor, float heading, float duration);
 
 /**
  * @brief Return the fixed value 0.
@@ -281,6 +291,23 @@ s32 func_00224CD0(void* object);
 #endif
 
 #ifdef __cplusplus
+class FieldClass152430;
+
+/** Actor command list retaining its owning receiver. */
+class FieldClass152E50 : public FieldClass152FA0
+{
+public:
+    virtual ~FieldClass152E50();
+
+    /**
+     * @brief Test the timer and remaining nodes, ignoring a lone command 0x100AB.
+     * @return One when the timer is active or a node other than a lone 0x100AB command remains.
+     */
+    virtual s32 func_00239880();
+
+    FieldClass152430* unk7c;
+};
+
 /**
  * Partial FieldClass151510 with 13 more virtual slots, with vtable D_152430 in
  * main data. Its constructor sets type bit 0x2 in unk78.
@@ -289,6 +316,12 @@ s32 func_00224CD0(void* object);
 class FieldClass152430 : public FieldClass151510
 {
 public:
+    /**
+     * @brief Release through the Lib heap.
+     * @param object Storage to release.
+     */
+    static void operator delete(void* object);
+
     /** @brief Initialize the actor fields and its embedded command list. */
     FieldClass152430();
 
@@ -304,7 +337,7 @@ public:
 
     /** @brief Detach the actor and every actor attached to it, then run the base handler. */
     virtual void func_001DD7B0();
-
+    /** @brief Update the base actor and its node list, then advance the turn toward the target rotation. */
     /** @brief Advance the actor. */
     virtual void update();
 
@@ -323,8 +356,11 @@ public:
      */
     virtual s32 func_00204480(void* other);
 
-    /** @brief Mark the actor unloaded. */
-    virtual void func_00204E40();
+    /**
+     * @brief Restore the saved parent transform, run the base handler, save the motion tracks and free the owned buffer.
+     * @param value Release mode; the release ring passes zero, and only then are the tracks saved.
+     */
+    virtual void func_00204E40(s32 value);
 
     /**
      * @brief Run the base handler, reattach the actor to its parent and rebuild the saved motion tracks.
@@ -414,26 +450,74 @@ public:
     /** @brief Jump the field script to the actor's script offset with its event packet, then set flag 0x40. */
     virtual void func_002270D0();
 
-    u8 unk210[0xD0];
+    /**
+     * @brief Test whether an object is stored at offset 0x148.
+     * @return True when the pointer at offset 0x148 is set.
+     */
+    bool test_unk148() const
+    {
+        if (unk148)
+        {
+            return true;
+        }
+
+        return false;
+    }
+
+    /**
+     * @brief Test bits of the word at offset 0x204.
+     * @param mask Bits to test.
+     * @return True when any bit in mask is set.
+     */
+    bool test_unk204(u32 mask) const
+    {
+        if (unk204 & mask)
+        {
+            return true;
+        }
+
+        return false;
+    }
+
+    /**
+     * @brief Check whether the actor is still turning.
+     * @return Non-zero while the turn time is set.
+     */
+    u8 is_turning() const
+    {
+        return unk1f0 != 0.0f;
+    }
+
+    u8 unkc0[4];
+    FieldClass152E50 unkc4;
+    FieldClass15B950* unk144;
+    void* unk148;
+    LibTransform* unk14c;
+    char unk150[0x20];
+    FieldVec4A unk170;
+    FieldVec4A unk180;
+    FieldVec4A unk190;
+    FieldVec4A unk1a0;
+    FieldVec4A unk1b0;
+    FieldVec4A unk1c0;
+    FieldVec4A unk1d0;
+    FieldVec4A unk1e0;
+    float unk1f0;
+    float unk1f4;
+    float unk1f8;
+    u32 unk1fc;
+    u32 unk200;
+    u32 unk204;
+    u32 unk208;
+    float unk20c;
+    u32 unk210;
+    u8 unk214[0xC];
+    u8 unk220[0x60];
+    u8 unk280[0x60];
     u8 unk2e0;
     s8 unk2e1;
     u8 unk2e2_0 : 1;
     u8 unk2e2_1_7 : 7;
-};
-
-/** Actor command list retaining its owning receiver. */
-class FieldClass152E50 : public FieldClass152FA0
-{
-public:
-    virtual ~FieldClass152E50();
-
-    /**
-     * @brief Test the timer and remaining nodes, ignoring a lone command 0x100AB.
-     * @return One when the timer is active or a node other than a lone 0x100AB command remains.
-     */
-    virtual s32 func_00239880();
-
-    FieldClass152430* unk7c;
 };
 
 /** Partial base actor; the native constructor is 0x0024E420. */
@@ -461,7 +545,7 @@ public:
     /** @brief Hand the bound object's word at 0x208 to the target, destroy the bound object, then run the base. */
     virtual void func_001DD7B0();
 
-    /** @brief Per-frame actor update. */
+    /** @brief Update as a plain object until a scene node is set, then as an actor, posing the node unless that is off. */
     virtual void update();
 
     /** @brief Do nothing. */
@@ -477,8 +561,11 @@ public:
     /** @brief Step the actor's motion toward its target and apply it. */
     virtual void func_001DE3D0();
 
-    /** @brief Run the base handler, then hand on and destroy the bound object and clear the target. */
-    virtual void func_00204E40();
+    /**
+     * @brief Run the base handler, then hand on and destroy the bound object and clear the target.
+     * @param value Release mode; the release ring passes zero.
+     */
+    virtual void func_00204E40(s32 value);
 
     /**
      * @brief Override of virtual slot 0x30.
@@ -530,7 +617,7 @@ public:
     s32 func_0024D1C0(const char* name);
 
     FieldVec4A unk2f0;
-    u8 unk300[0x10];
+    FieldVec4A unk300;
     LibTransform* unk310;
     void* unk314;
     void* unk318;
@@ -542,7 +629,8 @@ public:
     u8 unk334_0 : 1;
     u8 unk334_1 : 1;
     u8 unk334_2 : 1;
-    u8 unk334_3_7 : 5;
+    u8 unk334_3 : 1;
+    u8 unk334_4_7 : 4;
 };
 
 /** Partial object whose vector at 0x220 an actor at its offset 0x310 copies its own vector into. */
@@ -595,8 +683,11 @@ public:
     /** @brief Run the base update, keep the attached transform on the followed object and step the value at 0x340. */
     virtual void update();
 
-    /** @brief Run the base handler, detach the light, release the attached transform and flag the light for reattaching. */
-    virtual void func_00204E40();
+    /**
+     * @brief Run the base handler, detach the light, release the attached transform and flag the light for reattaching.
+     * @param value Release mode; the release ring passes zero.
+     */
+    virtual void func_00204E40(s32 value);
 
     /**
      * @brief Reattach the light when flagged, run the base handler, then refresh the attached transform.
@@ -689,22 +780,35 @@ public:
 
     FieldClass152410();
 
-    /** @brief Destroy the object. */
+    /** @brief Destroy the camera and transform, stop the motion, then destroy the members and the list node. */
     virtual ~FieldClass152410();
+
+    /**
+     * @brief Report this object's default list kind.
+     * @return The class's default list kind.
+     */
+    virtual s32 get_default_list_kind();
 
     /** @brief Detach and delete the child, then detach this object and queue it for release. */
     virtual void func_001DD7B0();
 
+    /** @brief Update this registered object. */
+    virtual void update();
+
     u8 unk14[0x1C];
     FieldClass1514D0 unk30;
-    FieldClass151460 unk250;
-    u8 unk2e0[0x20];
-    FieldListObject* unk300;
-    u8 unk304[8];
+    FieldClass150D00 unk250;
+    LibClass1745F0* depth_of_field;
+    u8 unk304[4];
+    LibCamera* unk308;
     LibCamera* camera;
     LibTransform* transform;
-    u8 unk314[0x5C];
-    u8 unk370_0_3 : 4;
+    u8 unk314[0x30];
+    float unk344;
+    float unk348;
+    u8 unk34c[0x24];
+    u8 unk370_0_2 : 3;
+    u8 unk370_3 : 1;
     u8 unk370_4 : 1;
     u8 unk370_5_7 : 3;
     u8 unk371[0xF];
@@ -778,12 +882,6 @@ struct FieldState28F8F0;
 extern "C" s32 func_00226CC0(FieldClass152430* actor, FieldFlaggedListObject* parent, const char* name, s32 force,
                              s32 keep_offset);
 
-/**
- * @brief FieldClass152430's slot 0x24 handler (func_00204E40 override), called directly by derived overrides.
- * @param actor Actor to release.
- */
-extern "C" void func_00227310(FieldClass152430* actor);
-
 /** Actor sub-object at 0x5A0 that picks a cell for its target from a mode, a row and an expression. */
 struct FieldState5A0
 {
@@ -801,7 +899,7 @@ struct FieldState5A0
 
 /**
  * Partial FieldClass152430 with four more virtual slots, with vtable D_150EB0
- * in main data. Its constructor (func_002036F0, in text_00202240) sets type
+ * in main data. Its constructor (in text_00202240) sets type
  * bit 0x4 in unk78. It is declared here because it derives from
  * FieldClass152430.
  */
@@ -814,14 +912,20 @@ public:
      */
     static void operator delete(void* object);
 
+    /** @brief Set type bit 0x4. */
+    FieldClass150EB0();
+
     /** @brief Destroy the object. */
     virtual ~FieldClass150EB0();
 
     /** @brief Advance the actor and its lists, then start the pending animation once its resource is loaded. */
     virtual void update();
 
-    /** @brief Mark the actor unloaded, keep its current animation node for the reload and delete its lists. */
-    virtual void func_00204E40();
+    /**
+     * @brief Mark the actor unloaded, keep its current animation node for the reload and delete its lists.
+     * @param value Release mode; the release ring passes zero.
+     */
+    virtual void func_00204E40(s32 value);
 
     /**
      * @brief Virtual handler slot 32.
@@ -846,6 +950,22 @@ public:
      */
     virtual void func_00200110(u32 value);
 
+    /**
+     * @brief Run the base start, then mark the actor started with its reload state cleared.
+     * @return False when the base start fails.
+     */
+    bool start()
+    {
+        if (!FieldClass152430::func_00205140())
+        {
+            return false;
+        }
+
+        unk3bb_0 = 1;
+        unk3ba = 0;
+        return true;
+    }
+
     u8 unk2f0[0x18];
     u8 unk308;
     u8 unk309[7];
@@ -868,6 +988,33 @@ public:
     u8 unk3bb_2 : 1;
     u8 unk3bb_3_7 : 5;
     u8 unk3bc[4];
+};
+
+/** Shape the actor currently overlaps, with its still-touching flag. */
+struct FieldShapeContact
+{
+    struct FieldClass1505B0* shape;
+    u8 active;
+    u8 unk05[3];
+};
+
+/** Lib-heap record in one of FieldClass152F00's four slots at unk494. */
+struct FieldClass152F00Slot
+{
+    /**
+     * @brief Allocate through the Lib heap.
+     * @param size Allocation size.
+     * @return Storage or null.
+     */
+    static void* operator new(u32 size);
+
+    /**
+     * @brief Release through the Lib heap.
+     * @param object Storage to release.
+     */
+    static void operator delete(void* object);
+
+    u8 unk00[0x50];
 };
 
 /**
@@ -897,7 +1044,7 @@ public:
     /** @brief Destroy the object. */
     virtual ~FieldClass152F00();
 
-    /** @brief Virtual handler slot 2. */
+    /** @brief Clear the parent link, release the motion state, child and resources, free the slots, then release the base. */
     virtual void func_001DD7B0();
 
     /**
@@ -907,13 +1054,35 @@ public:
     virtual bool func_00204420();
 
     /**
+     * @brief Start the actor: unless it is held, run the base start, mark it started and set up its motion;
+     * a held actor only clears its first two state bits.
+     * @return Zero when the base start fails, otherwise one.
+     */
+    virtual s32 func_00205140();
+
+    /**
      * @brief Run the base handler, then pass the argument on to the attached object at offset 0x548.
      * @param arg Argument passed through.
      */
     virtual void func_00204EC0(void* arg);
 
+    /**
+     * @brief Take the base ground height, then track the ground ahead of the actor and the slope towards it.
+     * @return Ground height.
+     */
+    virtual float func_00227840();
+
+    /** @brief Update the actor. */
+    virtual void update();
+
     /** @brief Refresh the attachments, then the child objects while the object may act. */
     virtual void func_001DE3B0();
+
+    /**
+     * @brief Run FieldClass152430's handler, then take the actor's ground position and pending pose, and unless flag
+     * 0x20 is set, turn towards the focus actor over a quarter second.
+     */
+    virtual void func_002270D0();
 
     /**
      * @brief Run FieldClass152430's handler, then copy the vector to offset 0x530.
@@ -934,15 +1103,15 @@ public:
     u32 unk468;
     float unk46c;
     float unk470;
-    u32 unk474;
+    float unk474;
     float unk478;
     float unk47c;
     u8 unk480[8];
     float unk488;
     float unk48c;
     float unk490;
-    FieldListObject* unk494[4];
-    u8 unk4a4;
+    FieldClass152F00Slot* unk494[4];
+    s8 slot_count;
     u8 unk4a5_0 : 1;
     u8 unk4a5_1 : 1;
     u8 unk4a5_2 : 1;
@@ -951,7 +1120,9 @@ public:
     u8 unk4a5_5 : 1;
     u8 unk4a5_6 : 1;
     u8 unk4a5_7 : 1;
-    u8 unk4a6[0x4A];
+    u8 unk4a6[2];
+    FieldShapeContact unk4a8[8];
+    u8 unk4e8[8];
     FieldVec4A unk4f0;
     u8 unk500[0xC];
     u32 unk50c;
@@ -963,10 +1134,15 @@ public:
     FieldListObject* unk548;
     u8 unk54c[8];
     float unk554;
-    u8 unk558[0xC];
+    float unk558;
+    float unk55c;
+    float unk560;
     float unk564;
     float unk568;
-    u8 unk56c[0x18];
+    u32 unk56c;
+    u8 unk570[0xC];
+    void* unk57c;
+    void* unk580;
     FieldState28F8F0* unk584;
     void* unk588;
     void* unk58c;
@@ -976,7 +1152,8 @@ public:
     s32 unk5bc;
     s32 unk5c0;
     u8 unk5c4;
-    u8 unk5c5[2];
+    u8 unk5c5;
+    u8 unk5c6;
     u8 unk5c7;
     u8 unk5c8;
     u8 unk5c9;
@@ -987,6 +1164,35 @@ public:
     u8 unk5cd_3 : 1;
     u8 unk5cd_4 : 1;
     u8 unk5cd_5_7 : 3;
+};
+
+/** 0x30-byte contact record in a body's contact table. */
+struct FieldContact
+{
+    /** @brief Start inactive, with the second vector at (0, 0, 0, 1) and the fields after it clear. */
+    FieldContact()
+    {
+        active = 0;
+        unk10 = FieldVec4B(0.0f, 0.0f, 0.0f, 1.0f);
+        unk20 = 0;
+        unk24 = 0;
+    }
+
+    FieldVec4A position;
+    FieldVec4B unk10;
+    u32 unk20;
+    u8 unk24;
+    u8 active : 1;
+    u8 unk25_1_7 : 7;
+    u8 unk26[0xA];
+};
+
+/** Contact table of a body: a header vector, a block cleared on reset, and eight contact records. */
+struct FieldContactTable
+{
+    FieldVec4A unk00;
+    u8 unk10[0xC0];
+    FieldContact records[8];
 };
 
 /**
@@ -1012,8 +1218,11 @@ public:
     /** @brief Update the node list, then apply gravity and update the children while the body is active. */
     virtual void update();
 
-    /** @brief Run the base handler, free the buffer at offset 0x4B8, clear the attached objects and set bit 0 at 0x8C. */
-    virtual void func_00204E40();
+    /**
+     * @brief Run the base handler, free the buffer at offset 0x4B8, clear the attached objects and set bit 0 at 0x8C.
+     * @param value Release mode; the release ring passes zero.
+     */
+    virtual void func_00204E40(s32 value);
 
     /**
      * @brief Allocate the actor's attachment buffer.
@@ -1023,6 +1232,15 @@ public:
 
     /** @brief Update the motion of the actor. */
     virtual void func_001DE3D0();
+
+    /** @brief Virtual handler slot 0x64. */
+    virtual void func_00227CC0();
+
+    /**
+     * @brief While the body has a time step and is active, select the default shape layers; unless the body is
+     * frozen, step the body and mark it stepped.
+     */
+    virtual void func_001DE3C0();
 
     /** @brief Virtual handler slot 0x74. */
     virtual void func_00228DD0();
@@ -1094,9 +1312,12 @@ public:
     u8 unk4b5_5 : 1;
     u8 unk4b5_6 : 1;
     u8 unk4b5_7 : 1;
-    u8 unk4b6;
+    u8 unk4b6_0 : 1;
+    u8 unk4b6_1 : 1;
+    u8 unk4b6_2 : 1;
+    u8 unk4b6_3_7 : 5;
     u8 unk4b7;
-    u8* unk4b8;
+    FieldContactTable* contacts;
 };
 
 /**
@@ -1127,8 +1348,14 @@ public:
         set_type_bits(0x20);
     }
 
-    /** @brief Destroy the object. */
+    /** @brief Destroy the object, clearing the list at unk5d0 first. */
     virtual ~FieldClass152FE0();
+
+    /**
+     * @brief Update the actor, then while it can act: write its pending key and level back to its script record
+     * once, and mark its animation.
+     */
+    virtual void update();
 
     FieldClass1502A0 unk5d0;
     u8 unk648[8];
@@ -1180,6 +1407,7 @@ class FieldClass152350 : public FieldClass152F00
 public:
     static void* operator new(u32 size);
 
+    /** @brief Start with no attached models or effect, the scale at one and the state bits clear. */
     FieldClass152350();
 
     virtual ~FieldClass152350();
@@ -1227,22 +1455,35 @@ public:
     }
 
     FieldClass152340 unk5d0;
-    u8 unk5e0[0x10];
+    u32 unk5e0;
+    u32 unk5e4;
+    u8 unk5e8[8];
     LibClass1788B0* unk5f0[2];
     LibListObject* unk5f8;
     float unk5fc;
-    u8 unk600[0x30];
+    u32 unk600;
+    u8 unk604[4];
+    float unk608;
+    u8 unk60c[4];
+    FieldVec4A unk610;
+    FieldVec4A unk620;
     float unk630;
     float unk634;
     float unk638;
-    u8 unk63c[0x94];
+    u32 unk63c;
+    u32 unk640;
+    u8 unk644[0xC];
+    u8 unk650[0x60];
+    u8 unk6b0[0x20];
     s16 unk6d0;
-    u8 unk6d2_0_3 : 4;
+    u8 unk6d2_0_2 : 3;
+    u8 unk6d2_3 : 1;
     u8 unk6d2_4 : 1;
     u8 unk6d2_5 : 1;
     u8 unk6d2_6 : 1;
     u8 unk6d2_7 : 1;
-    u8 unk6d3_0_1 : 2;
+    u8 unk6d3_0 : 1;
+    u8 unk6d3_1 : 1;
     u8 unk6d3_2 : 1;
     u8 unk6d3_3_7 : 5;
     u8 unk6d4[0xC];

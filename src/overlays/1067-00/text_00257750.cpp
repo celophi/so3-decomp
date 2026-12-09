@@ -8,11 +8,19 @@
 #include "overlays/1067-00/text_00202240.h"
 #include "overlays/lib/scene.h"
 #include "overlays/1067-00/text_001FD860.h"
+#include "overlays/1067-00/field_class_154C10.h"
 #include "main/decode.h"
 #include "main/system.h"
 #include "overlays/lib/renderer.h"
 #include "ee.h"
 #include "sdk/main/libc_guess_0013A4C0.h"
+#include "overlays/1067-00/text_0026EE10.h"
+#include "main/main.h"
+#include "main/heap.h"
+#include "overlays/lib/render_channels.h"
+#include "overlays/lib/color_fade.h"
+#include "overlays/1067-00/text_00200710.h"
+#include "overlays/1067-00/field_packet.h"
 
 extern "C" s32 func_0025A070(FieldClass153CD0* loader, FieldSceneResourceRequest* record, bool first);
 extern "C" s32 func_0025B9C0(FieldClass153CD0* loader, FieldSceneResourceRequest* record, s8 mode, s32 sync);
@@ -75,15 +83,6 @@ void FieldClass153A80::run()
     resident_thread_sleep();
 }
 
-/** Current field object view holding its ground collision entries. */
-struct FieldGroundOwnerD0
-{
-    u8 unk00[0xD0];
-    u8 (*entries)[8];
-    s32 entry_count;
-};
-
-extern "C" s32 func_0026EEE0(void* entry, const FieldVec4A* point, float* height, s32 range);
 
 /**
  * @brief Test a point against the current field object's collision entries.
@@ -94,7 +93,7 @@ extern "C" s32 func_0026EEE0(void* entry, const FieldVec4A* point, float* height
  */
 s32 FieldClass153CA0::test(const FieldVec4A* point, float* height, float* depth)
 {
-    FieldGroundOwnerD0* owner = reinterpret_cast<FieldGroundOwnerD0*>(g_field_context_ref->context->unk08->current_object);
+    FieldClass154C10* owner = static_cast<FieldClass154C10*>(g_field_context_ref->context->unk08->current_object);
 
     if (owner == 0)
     {
@@ -102,14 +101,14 @@ s32 FieldClass153CA0::test(const FieldVec4A* point, float* height, float* depth)
     }
 
     s32 i;
-    u8 (*entry)[8] = owner->entries;
+    FieldHeightEntry* entry = owner->height_entries;
 
     if (entry == 0)
     {
         return 0;
     }
 
-    s32 count = owner->entry_count;
+    s32 count = owner->height_entry_count;
 
     for (i = 0; i < count; i++, entry++)
     {
@@ -165,7 +164,55 @@ FieldClass153CB0::FieldClass153CB0()
     unk1c_1 = 0;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00257750", func_00258170);
+/**
+ * @brief Start without a font, with a text packet of the given size.
+ * @param quadwords Packet size in quadwords.
+ */
+inline FieldPacketDrawer::FieldPacketDrawer(s32 quadwords)
+    : shared_font(0), font_image(0), packet(new (0) FieldClass1525F0(quadwords))
+{
+    unk18 = 0;
+    depth = 0xFFFF;
+}
+
+/**
+ * @brief Create the screen text drawer if the system font resource is loaded and none exists yet.
+ * @param object Unused.
+ */
+void func_00258170(ResidentContext08* object)
+{
+    void* font = func_00201EA0(g_field_context_ref->context->unk2c, 0x535953, 1, 0);
+
+    if (font != 0 && g_screen_text == 0)
+    {
+        void* heap = resident_get_allocation_heap();
+
+        if (heap)
+        {
+            s32 free_bytes;
+            s32 used_bytes;
+
+            if (resident_heap_measure(static_cast<ResidentHeap*>(heap), &free_bytes, &used_bytes) < 0x20100)
+            {
+                resident_exchange_allocation_heap(0);
+            }
+        }
+
+        g_screen_text = new (0) FieldPacketDrawer(0x1000);
+        resident_exchange_allocation_heap(heap);
+
+        if (g_screen_text)
+        {
+            g_screen_text->unk18 = 1;
+            FieldPacketDrawer* text = g_screen_text;
+            text->shared_font = 1;
+            text->font_image = static_cast<u8*>(font);
+            g_screen_text->load_font();
+            g_screen_text->depth = D_001B6694;
+            func_4D76C0(g_screen_text, 0x10, 0x10);
+        }
+    }
+}
 
 /**
  * @brief Test the first flag of the held target's state object.
@@ -336,8 +383,6 @@ struct FieldReleasedBuffers1D8
     u8 unk1fa_4_7 : 4;
 };
 
-extern "C" void func_0026F3A0(FieldClass150F90* object);
-
 /**
  * @brief Release the loader's current field object and its attached objects.
  * @param loader Loader to release.
@@ -352,7 +397,7 @@ extern "C" void func_00258860(FieldClass153CD0* loader, s32 option_a, s32 option
     {
         if (current != 0)
         {
-            func_0026F3A0(current);
+            func_0026F3A0(static_cast<FieldClass154C10*>(current));
         }
     }
     else
@@ -391,13 +436,81 @@ extern "C" void func_00258860(FieldClass153CD0* loader, s32 option_a, s32 option
     loader->unke4 = 0;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00257750", func_00258980);
+/**
+ * @brief Keep the context loader that already loads a resource with a policy, asking every other context loader to
+ * stop, or start a new one.
+ * @param loader Field loader.
+ * @param resource_index Resource the context loader must load.
+ * @param policy Auxiliary policy the context loader must use.
+ * @return The kept or new context loader.
+ */
+extern "C" FieldContextResourceLoader* func_00258980(FieldClass153CD0* loader, s32 resource_index, s32 policy)
+{
+    FieldContextResourceLoader* found = 0;
+    FieldResourceLoaderList* owner = static_cast<FieldResourceLoaderList*>(g_field_context_ref->context->unk30);
+    FieldResourceLoadTask* task;
+    FieldResourceLoadTask* next;
+
+    for (next = reinterpret_cast<FieldResourceLoadTask*>(owner->sentinel.next);;)
+    {
+        task = next;
+
+        if (!next || static_cast<void*>(&owner->sentinel) == next)
+        {
+            break;
+        }
+
+        next = static_cast<FieldResourceLoadTask*>(next->unk08);
+
+        if (task->get_load_kind() == 1)
+        {
+            FieldContextResourceLoader* context_loader = static_cast<FieldContextResourceLoader*>(task);
+
+            if (resource_index == context_loader->resource_index && static_cast<u8>(policy) == context_loader->auxiliary_policy)
+            {
+                found = context_loader;
+            }
+            else
+            {
+                task->request_removal();
+            }
+        }
+    }
+
+    if (!found)
+    {
+        found = static_cast<FieldContextResourceLoader*>(func_00258C90(loader, resource_index, 0, policy));
+    }
+    else
+    {
+        loader->unkf5_1 = 1;
+        loader->unk54 = 30.0f;
+    }
+
+    return found;
+}
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00257750", func_00258AC0);
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00257750", func_00258C90);
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00257750", func_00258EA0);
+extern "C" void* __vt__20FieldResourceRequest[];
+extern "C" void* __vt__25FieldSceneResourceRequest[];
+
+// TODO: An unreferenced second copy of FieldSceneResourceRequest's constructor; nothing here calls it. A
+// constructor can't be defined twice, so this one writes the vtable pointers itself.
+/**
+ * @brief Initialize a scene-resource request's record state.
+ * @param request Request to initialize.
+ * @return The request.
+ */
+extern "C" FieldSceneResourceRequest* func_00258EA0(FieldSceneResourceRequest* request)
+{
+    *reinterpret_cast<void***>(reinterpret_cast<u8*>(request) + 0x18) = __vt__20FieldResourceRequest;
+    request->reset_request();
+    *reinterpret_cast<void***>(reinterpret_cast<u8*>(request) + 0x18) = __vt__25FieldSceneResourceRequest;
+    return request;
+}
 
 /**
  * @brief Find a named camera entry in the current field object's scene.

@@ -37,7 +37,7 @@ from tools.so3.build.main import MAIN_CONFIG, ROOT, VERSIONS, module_name
 from tools.so3.build.overlays import load_module, module_configs
 from tools.so3.build.sdk import MANIFEST as SDK_MANIFEST, code_units, validate_sdk_units
 from tools.so3.build.subsegments import subsegment_parts
-from tools.so3.build.text_order import symbol_addresses
+from tools.so3.build.text_order import symbol_addresses, thunk_addresses
 from tools.so3.formats import require
 
 BUILD_FILE = Path('build/build.ninja')
@@ -143,14 +143,15 @@ def thunk_symbol_mappings(config, source, thunks):
     """Pair native assembly labels with the compiler thunks kept in this unit.
 
     The original assembly calls these func_<address>, but my object uses MWCC's
-    own thunk names. objdiff needs this table to pair them up.
+    own thunk names. objdiff needs this table to pair them up. Only a thunk's
+    first copy keeps its name; text_order already calls a later copy func_<address>.
     """
     unit = next((unit for unit in code_units(config) if unit['source'] == str(source)), None)
     if unit is None:
         return {}
     start, end = unit['base'] + unit['start'], unit['base'] + unit['end']
-    return {f'func_{address:08X}': name for name, address in thunks.items()
-            if start <= address < end}
+    return {f'func_{copies[0]:08X}': name for name, copies in thunks.items()
+            if start <= copies[0] < end}
 
 
 def ninja_rules():
@@ -236,7 +237,7 @@ class Module:
         self.image = self.output / (MAIN_EXECUTABLE if self.is_main else OVERLAY_IMAGE)
         self.units = pieces(config)
         thunk_path = thunk_map_path(self.name)
-        self.thunks = symbol_addresses(thunk_path) if thunk_path.is_file() else {}
+        self.thunks = thunk_addresses(thunk_path) if thunk_path.is_file() else {}
 
     def split_outputs(self):
         """Everything Splat writes for this module."""

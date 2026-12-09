@@ -480,7 +480,7 @@ extern "C" s32 func_0022B950(FieldActorCallback22B950* object)
 
 s32 func_0022B990(FieldCallback22B8F0* object)
 {
-    func_00232360(object->handle->target, object->value);
+    func_00232360(static_cast<FieldClass152F00*>(object->handle->target), object->value);
     return 1;
 }
 
@@ -631,7 +631,7 @@ s32 func_0022BDF0(FieldCallback22BDF0* object)
 
 s32 func_0022BE10(FieldCallback22B8F0* object)
 {
-    func_00232730(object->handle->target);
+    func_00232730(static_cast<FieldClass150EB0*>(object->handle->target));
     return 1;
 }
 
@@ -672,7 +672,68 @@ s32 func_0022BF00(FieldCallback22BEC0* object)
     return 1;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0022B490", func_0022BF30);
+// TODO: Out of line in text_002CABC0 but inlined here, so it is only inline in this unit.
+/** @brief Point offset 0x50 at the embedded Lib object. */
+inline FieldClass152740::FieldClass152740()
+{
+    unk50 = &unk60;
+}
+
+#pragma push
+#pragma inline_bottom_up on
+#pragma inline_depth(8)
+/**
+ * @brief Start the command's sound on the owning actor: a positioned sound for map actors, otherwise a sound that
+ * follows the actor, named by the command unless the actor is a plain one.
+ * @return Always one.
+ */
+s32 FieldClass152990::execute()
+{
+    FieldClass152430* actor = static_cast<FieldClass152E50*>(owner)->unk7c;
+
+    if (actor->unk78 & 0x2000)
+    {
+        FieldClass152710* sound = new (0) FieldClass152710;
+
+        if (!sound)
+        {
+            return 1;
+        }
+
+        func_0027A9D0(sound, unk1c, &actor->unk20, unk20, unk24, unk28, unk2c);
+        sound->unk270 = actor->unk70;
+        reinterpret_cast<FieldClass1557B0*>(g_field_context_ref->context->unk58)->append_node(sound, -1);
+    }
+    else if (actor->unk78 & 0x100)
+    {
+        FieldClass155690* sound = new (0) FieldClass155690;
+
+        if (!sound)
+        {
+            return 1;
+        }
+
+        func_0027A550(reinterpret_cast<FieldState2A550*>(sound), unk1c, reinterpret_cast<const FieldSource2A550*>(actor), 0,
+                      unk20, unk24, unk28, unk2c);
+        reinterpret_cast<FieldClass1557B0*>(g_field_context_ref->context->unk58)->append_node(sound, -1);
+    }
+    else
+    {
+        FieldClass1526E0* sound = new FieldClass1526E0;
+
+        if (!sound)
+        {
+            return 1;
+        }
+
+        func_0027A550(reinterpret_cast<FieldState2A550*>(sound), unk1c, reinterpret_cast<const FieldSource2A550*>(actor), name,
+                      unk20, unk24, unk28, unk2c);
+        reinterpret_cast<FieldClass1557B0*>(g_field_context_ref->context->unk58)->append_node(sound, -1);
+    }
+
+    return 1;
+}
+#pragma pop
 
 FieldClass155690::~FieldClass155690()
 {
@@ -682,7 +743,6 @@ FieldClass152740::~FieldClass152740()
 {
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0022B490", func_0022C590);
 
 /**
  * @brief Set the owning actor's blend mode and rates when it has a blend state.
@@ -963,7 +1023,7 @@ s32 FieldClass152AB0::execute()
 
     if ((unk1c & 0x40) && (actor->unk78 & 0x100))
     {
-        func_0024DE80(reinterpret_cast<FieldOwner24DE80*>(actor), unk24, unk20);
+        func_0024DE80(reinterpret_cast<FieldClass1535B0*>(actor), unk24, unk20);
     }
 
     if ((unk1c & 0x80) && (actor->unk78 & 4))
@@ -1513,22 +1573,6 @@ s32 FieldClass152CB0::execute()
 }
 
 /**
- * @brief Move the actor's position, flagging it as changed when it differs.
- * @param actor Actor to move.
- * @param position New position.
- */
-static inline void set_actor_position(FieldClass152430* actor, const FieldVec4A& position)
-{
-    if (reinterpret_cast<const u64*>(&actor->unk40)[0] != reinterpret_cast<const u64*>(&position)[0] ||
-        reinterpret_cast<const u64*>(&actor->unk40)[1] != reinterpret_cast<const u64*>(&position)[1])
-    {
-        actor->unk8c_4 = 1;
-    }
-
-    actor->unk40 = position;
-}
-
-/**
  * @brief Move the actor from its starting position to the target over the duration.
  * @return One once the target is reached, zero while moving.
  */
@@ -1546,7 +1590,7 @@ s32 FieldClass152CD0::execute()
 
     if (!(unk44 < unk40))
     {
-        set_actor_position(actor, unk20);
+        actor->set_position(unk20);
         return 1;
     }
 
@@ -1555,8 +1599,35 @@ s32 FieldClass152CD0::execute()
     position.y = unk30.y + unk44 * (unk20.y - unk30.y) / unk40;
     position.z = unk30.z + unk44 * (unk20.z - unk30.z) / unk40;
     position.w = 1.0f;
-    set_actor_position(actor, position);
+    actor->set_position(position);
     return 0;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0022B490", execute__16FieldClass152CF0Fv);
+/**
+ * @brief Turn the actor towards the keyed object, offset by the stored vector.
+ * @return Always 1.
+ */
+s32 FieldClass152CF0::execute()
+{
+    FieldClass150F90* target = reinterpret_cast<FieldClass150F90*>(
+        func_001DEE30(static_cast<FieldFlaggedListObject*>(g_field_context_ref->context->unk04), unk1c, (u32)-1));
+    FieldClass152430* actor = static_cast<FieldClass152E50*>(owner)->unk7c;
+
+    if (target != 0)
+    {
+        const FieldVec4B& position = reinterpret_cast<const FieldVec4B&>(actor->unk20);
+        FieldVec4B direction(target->unk20);
+        direction = direction - position + reinterpret_cast<const FieldVec4B&>(unk30);
+
+        if (!actor->test_unk204(2))
+        {
+            direction.y = 0.0f;
+        }
+
+        direction.w = 0.0f;
+        func_00227740(actor, &direction, unk20);
+    }
+
+    return 1;
+}
+

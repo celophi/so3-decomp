@@ -21,8 +21,9 @@ extern "C" {
 void func_00204070(FieldClass150F90* object, u32 value);
 
 /**
- * @brief Apply a float to the receiver's attached fields.
- * @param object Receiver with attached fields.
+ * @brief Store a float on the scene entries of kinds 0x17-0x1A and 0x1E, recording in bit 7 at 0x8C whether it is
+ * negative.
+ * @param object FieldClass150F90 receiver with the scene.
  * @param value Float to apply.
  */
 void func_002040E0(void* object, float value);

@@ -162,6 +162,14 @@ public:
 extern "C" {
 
 /**
+ * @brief Set the target position, or start moving towards it over a duration.
+ * @param loader Loader holding the position.
+ * @param duration Time to reach the target; zero jumps there.
+ * @param target Target position.
+ */
+void func_00258680(FieldClass153CD0* loader, float duration, const FieldVec4B* target);
+
+/**
  * @brief Release or hand over the loader's attached resource buffers.
  * @param loader Loader to update.
  * @param option_a First option word.

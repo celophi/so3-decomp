@@ -1,8 +1,24 @@
 #include "include_asm.h"
+#include "main/archive.h"
 #include "main/resident_data.h"
+#include "sdk/main/libkernl_00121940.h"
+#include "overlays/lib/transitions.h"
 #include "overlays/1067-00/field_runtime.h"
 #include "overlays/1067-00/text_00212560.h"
 #include "overlays/1067-00/text_0021DB80.h"
+#include "overlays/1067-00/text_0022DC70.h"
+#include "overlays/1067-00/text_0026EE10.h"
+
+/** File offset and size of one range in a field resource file. */
+struct FieldResourceRange
+{
+    u32 offset;
+    u32 byte_count;
+};
+
+extern "C" FieldResourceRange D_30A1A0[];
+
+extern "C" void func_00258AC0(ResidentContext08* manager, u32 id, u16 level, u8 mode, s8 offset);
 
 typedef struct FieldScriptWord18
 {
@@ -223,7 +239,33 @@ s32 func_0021DFF0(FieldScriptObject151D40* object, u32 count)
     return 1;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0021DB80", func_0021E0B0);
+/**
+ * @brief Read the camera setup operands: a mode, a three-component vector and one or two angles.
+ * @param object Script object holding the operand cursor.
+ * @param count Number of operand words; with fewer than six the second angle copies the first.
+ * @return Always one.
+ */
+s32 func_0021E0B0(FieldScriptObject151D40* object, u32 count)
+{
+    FieldScriptWord18* state = (FieldScriptWord18*)object;
+    ResidentContextB0* setup = &g_field_context_ref->context->unkb0;
+    setup->unk02 = *state->current++;
+    setup->unk10 = (s32)*state->current++;
+    setup->unk14 = (s32)*state->current++;
+    setup->unk18 = (s32)*state->current++;
+    setup->unk04 = *state->current++;
+
+    if (count > 5)
+    {
+        setup->unk06 = *state->current;
+    }
+    else
+    {
+        setup->unk06 = setup->unk04;
+    }
+
+    return 1;
+}
 
 s32 func_0021E160(FieldScriptObject151D40* object, u32 count)
 {
@@ -244,7 +286,7 @@ s32 func_0021E160(FieldScriptObject151D40* object, u32 count)
 s32 func_0021E1C0(FieldScriptObject151D40* object, u32 count)
 {
     FieldScriptWord18* state = (FieldScriptWord18*)object;
-    g_field_context_ref->context->unkb0 = *state->current;
+    g_field_context_ref->context->unkb0.unk00 = *state->current;
     return 1;
 }
 
@@ -255,7 +297,47 @@ s32 func_0021E1E0(FieldScriptObject151D40* object, u32 count)
     return 1;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0021DB80", func_0021E200);
+/**
+ * @brief Read a resource id, a level and an optional mode word, then pass them to the field's resource handler.
+ * @param object Script object holding the operand cursor.
+ * @param count Number of operand words; a second word supplies the mode and, with bit 16 set, a signed offset.
+ * @return Always one.
+ */
+extern "C" s32 func_0021E200(FieldScriptObject151D40* object, u32 count)
+{
+    u32 id = *object->unk548 & 0xFFFF;
+
+    if (id == 0xFFFF)
+    {
+        s32 slot = g_field_context_ref->context->unk38->unk428;
+        FieldRuntimeValues* values = (FieldRuntimeValues*)resident_find_entry(resident_get_entry_table(resident_get_system()), 4);
+        id = values->unk188[slot];
+    }
+
+    u32 level = (u16)(*object->unk548++ >> 16);
+
+    if (level == 0xFFFF || level == 1)
+    {
+        level = (u16)g_field_context_ref->context->unkaa;
+    }
+
+    u8 mode = 0;
+    s8 offset = -1;
+
+    if (count > 1)
+    {
+        u32 word = *object->unk548;
+        mode = word;
+
+        if (word & 0x10000)
+        {
+            offset = (u8)(word >> 8);
+        }
+    }
+
+    func_00258AC0(g_field_context_ref->context->unk08, id, level, mode, offset);
+    return 1;
+}
 
 s32 func_0021E310(FieldScriptObject151D40* object, u32 count)
 {
@@ -308,9 +390,81 @@ void FieldClass152270::release_requests()
     func_00201CF0(g_field_context_ref->context->unk2c, unk38);
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0021DB80", start_current_read__16FieldClass152270Fv);
+/** @brief Queue the first request as a ranged read when the loader has a file offset, else start a whole-file read. */
+void FieldClass152270::start_current_read()
+{
+    u32 offset = *static_cast<u32*>(unk3c);
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0021DB80", update_requests__16FieldClass152270Fi);
+    if (offset)
+    {
+        FieldSceneResourceRequest* record = requests;
+        u32 submitted_byte_count = record->byte_capacity;
+        FieldClass1DD400* owner = this;
+        resident_queue_resource_range_request(g_resource_queue, record->file_key, (void*)record->buffer_address(), offset >> 11, submitted_byte_count, 0x80000000, -1, owner);
+        u32 byte_count = requests->byte_capacity;
+        u32 buffer_address = requests->buffer_address();
+        requests->request_address = resident_find_resource_request(g_resource_queue, requests->file_key, buffer_address, 0x80000000, byte_count, 0);
+        request_state = 1;
+    }
+    else
+    {
+        FieldSceneResourceLoader::start_current_read();
+    }
+}
+
+/**
+ * @brief Allocate the scene-resource buffer or advance an existing read.
+ * @param cancel_request Nonzero prevents a new read and is forwarded for an active read.
+ */
+void FieldClass152270::update_requests(s32 cancel_request)
+{
+    switch (request_state)
+    {
+    case 0:
+    {
+        ResidentContext* context = g_field_context_ref->context;
+
+        if (!context->unkdd.unk4 && !context->unkde_1 && !cancel_request)
+        {
+            FieldResourceRange* range = static_cast<FieldResourceRange*>(unk3c);
+
+            if (range->offset)
+            {
+                requests->set_capacity(range->byte_count);
+            }
+            else
+            {
+                requests->set_capacity(resident_get_resource_size(g_resource_archive, requests->file_key));
+            }
+
+            FlushCache(0);
+            void* buffer = func_00433880((requests->byte_capacity + 0x7FF) & ~0x7FF, 0x80);
+
+            if (!buffer)
+            {
+                field_reclaim_loader_buffers(static_cast<FieldResourceLoaderList*>(owner), this);
+                return;
+            }
+
+            FieldSceneResourceRequest* record = requests;
+            record->buffer_base = reinterpret_cast<u32>(buffer);
+            record->unk08_0 = 0;
+            start_current_read();
+        }
+
+        break;
+    }
+    default:
+        FieldSceneResourceLoader::update_requests(cancel_request);
+        break;
+    }
+
+    if (request_state == 5)
+    {
+        lib_object_detach_owner(this);
+        static_cast<FieldClass1522C0*>(g_field_context_ref->context->unk34)->append_node(this, -1);
+    }
+}
 
 /** @brief Consume the ready flag and enter state two after resident requests finish. */
 void FieldClass152270::advance_requests()
@@ -326,7 +480,57 @@ void FieldClass152270::advance_requests()
     }
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0021DB80", func_0021F530);
+/**
+ * @brief Point a scene-resource loader at one file range of the current field's resource.
+ * @param loader Loader to set up.
+ * @param key Range index, also kept as the loader's key.
+ * @return Always 1.
+ */
+s32 func_0021F530(FieldClass152270* loader, s32 key)
+{
+    loader->load_kind = 0;
+    s32 index = g_field_context_ref->context->unk08->unkb8;
+
+    FieldResourceRange* range;
+
+    if (D_303CB0[index].range_count <= key)
+    {
+        range = 0;
+    }
+    else
+    {
+        range = &D_30A1A0[key + D_303CB0[index].first_range];
+    }
+
+    loader->unk3c = range;
+
+    if (loader->unk30_0)
+    {
+        if (loader->requests != 0)
+        {
+            delete[] loader->requests;
+        }
+
+        loader->requests = new (0) FieldSceneResourceRequest[1];
+    }
+    else
+    {
+        void* previous_heap = resident_exchange_allocation_heap(g_field_context_ref->context->unk6c);
+
+        if (loader->requests != 0)
+        {
+            delete[] loader->requests;
+        }
+
+        loader->requests = new (0) FieldSceneResourceRequest[1];
+        resident_exchange_allocation_heap(previous_heap);
+    }
+
+    loader->request_capacity = 1;
+    loader->requests->file_key = D_303CB0[index].file_key + 1;
+    loader->unk38 = key;
+    return 1;
+}
 
 /** @brief Initialize the inherited record state. */
 FieldSceneResourceRequest::FieldSceneResourceRequest()

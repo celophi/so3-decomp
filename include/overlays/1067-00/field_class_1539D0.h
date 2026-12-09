@@ -38,6 +38,24 @@ public:
 class FieldClass1539D0 : public FieldClass153400
 {
 public:
+    /** @brief Start with the finish callback bound to this actor and no attachment. */
+    FieldClass1539D0()
+    {
+        unk5f5_0 = 0;
+        unk5f5_1 = 0;
+        unk4b6_0 = 1;
+        unk5f5_2 = 0;
+        unk5f5_3 = 0;
+        unk5ec = 0;
+        unk5c4 = 0;
+        unk5e0 = 0;
+        unk5e4 = 0;
+        unk5f0 = -1;
+        finish.owner = this;
+        unk78 |= 0x200;
+        unk204 |= 0x4000000;
+    }
+
     virtual ~FieldClass1539D0();
 
     /** @brief Run the base update, then take the attached object's draw bytes. */
@@ -50,8 +68,11 @@ public:
      */
     virtual s32 func_00204A10(s32 key);
 
-    /** @brief Run the base reset, then drop the named entry and clear state bit 1. */
-    virtual void func_00204E40();
+    /**
+     * @brief Run the base reset, then drop the named entry and clear state bit 1.
+     * @param value Release mode; the release ring passes zero.
+     */
+    virtual void func_00204E40(s32 value);
 
     /**
      * @brief Run the base handler, then rebind the scene and find the named entry.

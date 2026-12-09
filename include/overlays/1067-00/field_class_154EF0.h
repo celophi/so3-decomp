@@ -89,9 +89,6 @@ public:
     u8 unk20_4 : 1;
     u8 unk20_5_7 : 3;
     u8 unk21[7];
-    s32 unk28;
-    float unk2c;
-    FieldVec4A unk30;
 };
 
 /** Partial FieldClass154EF0 with vtable D_154E20 in main data, allocated from the Lib heap. */
@@ -104,9 +101,8 @@ public:
         unk20_4 = 1;
     }
 
-    virtual ~FieldClass154E20()
-    {
-    }
+    /** @brief Destroy the object. */
+    virtual ~FieldClass154E20();
 
     /**
      * @brief Allocate the object's storage through the Lib heap.

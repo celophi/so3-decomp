@@ -73,7 +73,8 @@ typedef struct ResidentContextObject38
     float unk14;
     u8 unk18[0x40C];
     s32 unk424;
-    u8 unk428[0xA0];
+    s32 unk428;
+    u8 unk42c[0x9C];
     u8 unk4c8_0 : 1;
     u8 unk4c8_1_7 : 7;
     u8 unk4c9[0x103];
@@ -81,6 +82,20 @@ typedef struct ResidentContextObject38
     void* unk5d0;
     void* unk5d4;
 } ResidentContextObject38;
+
+/** Record at field context offset 0xB0; script command func_0021E0B0 fills it from its operands. */
+typedef struct ResidentContextB0
+{
+    s16 unk00;
+    s16 unk02;
+    s16 unk04;
+    s16 unk06;
+    u8 unk08[8];
+    float unk10;
+    float unk14;
+    float unk18;
+    u8 unk1c[4];
+} ResidentContextB0;
 
 /** Flag byte at field context offset 0xDD (a separate member: functions testing two of its bits keep its address). */
 typedef struct ResidentContextFlagsDD
@@ -193,9 +208,7 @@ typedef struct ResidentContext
     s16 unka8;
     s16 unkaa;
     u8 unkac[4];
-    s16 unkb0;
-    s16 unkb2;
-    u8 unkb4[0x1C];
+    ResidentContextB0 unkb0;
     u32 unkd0;
     u32 unkd4;
     s32 wait_skip_count;

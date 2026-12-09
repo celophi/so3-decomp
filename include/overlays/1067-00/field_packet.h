@@ -33,6 +33,12 @@ typedef struct FieldPacketDrawer
     FieldPacketDrawer();
 
     /**
+     * @brief Start without a font, with a text packet of the given size.
+     * @param quadwords Packet size in quadwords.
+     */
+    FieldPacketDrawer(s32 quadwords);
+
+    /**
      * @brief Load and decode the font unless one is attached, upload it to its VRAM slot and restart the text at
      *        the top-left corner.
      */

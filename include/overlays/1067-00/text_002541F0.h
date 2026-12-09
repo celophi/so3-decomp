@@ -8,21 +8,6 @@ extern "C" {
 #endif
 
 
-typedef struct FieldObject1537C0 FieldObject1537C0;
-
-/**
- * @brief Report the fixed category for this object.
- * @param object Receiver.
- * @return Always 3.
- */
-s32 func_002541F0(FieldObject1537C0* object);
-
-/**
- * @brief Detach the receiver from its owner and append it to the resident object queue.
- * @param object Receiver to detach and append.
- */
-void func_00254200(void* object);
-
 /**
  * @brief Return 8 when bit 1 of the resident context byte at 0xDF is clear.
  * @param camera Camera controller; unused.
@@ -45,11 +30,31 @@ public:
 
     virtual ~FieldClass1537C0();
 
-    u8 unk18[8];
+    /**
+     * @brief Report this object's default list kind.
+     * @return Always 3.
+     */
+    virtual s32 get_default_list_kind();
+
+    /** @brief Detach from the owning list and queue the object for release. */
+    virtual void func_001DD7B0();
+
+    /** @brief Update the camera. */
+    virtual void update();
+
+    /**
+     * @brief Handle the FieldClass1DD400 request.
+     * @param arg Request argument.
+     */
+    virtual void func_001DDB30(void* arg);
+
+    FieldListObject* unk18;
+    FieldListObject* unk1c;
     float unk20;
     s32 unk24;
     class FieldClass153E00* menu;
-    u8 unk2c[8];
+    s32 unk2c;
+    u8 unk30[4];
     u32 unk34;
     u8 unk38[4];
     u32 unk3c;
@@ -57,8 +62,14 @@ public:
     u8 unk51_0 : 1;
     u8 unk51_1 : 1;
     u8 unk51_2 : 1;
-    u8 unk51_3_7 : 5;
-    u8 unk52[2];
+    u8 unk51_3 : 1;
+    u8 unk51_4 : 1;
+    u8 unk51_5 : 1;
+    u8 unk51_6 : 1;
+    u8 unk51_7 : 1;
+    u8 unk52_0 : 1;
+    u8 unk52_1_7 : 7;
+    u8 unk53;
 };
 #endif
 

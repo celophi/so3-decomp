@@ -149,10 +149,7 @@ class FieldClass152740 : public FieldClass155750
 {
 public:
     /** @brief Point offset 0x50 at the embedded Lib object. */
-    FieldClass152740()
-    {
-        unk50 = &unk60;
-    }
+    FieldClass152740();
 
     virtual ~FieldClass152740();
 

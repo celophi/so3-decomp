@@ -170,7 +170,10 @@ s32 FieldClass154D50::func_00272D60()
     return -1;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00272360", __dt__16FieldClass154E20Fv);
+/** @brief Destroy the object. */
+FieldClass154E20::~FieldClass154E20()
+{
+}
 
 void FieldClass154EF0::func_slot1c(LibObject1751A0* target)
 {
@@ -427,4 +430,14 @@ FieldClass154EF0::~FieldClass154EF0()
     func_slot28();
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00272360", func_00273640);
+/** @brief Start with no target or owner and every state bit clear. */
+FieldClass154EF0::FieldClass154EF0()
+{
+    unk18 = 0;
+    unk1c = 0;
+    unk20_0 = 0;
+    unk20_1 = 0;
+    unk20_2 = 0;
+    unk20_3 = 0;
+    unk20_4 = 0;
+}

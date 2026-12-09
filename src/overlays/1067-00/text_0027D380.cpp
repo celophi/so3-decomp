@@ -7,6 +7,8 @@
 #include "vu0.h"
 #include "overlays/lib/vector_inlines.h"
 #include "main/utility.h"
+#include "overlays/lib/transform_vu0.h"
+#include "overlays/1067-00/text_00202240.h"
 
 /** Partial listed object with a signed use count at offset 0x4D5. */
 struct FieldCountedObject4D5
@@ -254,9 +256,91 @@ s32 FieldClass155B80::func_slot18(s32 capacity, void* output)
     return processed;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0027D380", func_0027DFF0);
+/** @brief While time runs, emit a trail cell near the effect until its timer runs out, then finish once empty. */
+void FieldClass155D20::func_slot20()
+{
+    if (0.0f == g_frame_ticks)
+    {
+        return;
+    }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0027D380", func_0027E190);
+    if (unk40 > 0.0f)
+    {
+        FieldTrailCell* cell = 0;
+        s32 index = 0;
+        FieldVec4A position = unk30;
+        position.x += resident_random_range(-20, 20);
+        position.y += resident_random_range(-20, 20);
+        position.z += resident_random_range(-20, 20);
+        unk18->claim_cell(reinterpret_cast<const LibVector4*>(&position), reinterpret_cast<LibClass174228**>(&cell), &index);
+
+        if (!cell)
+        {
+            return;
+        }
+
+        unk40 -= 60.0f * g_frame_seconds;
+
+        if (unk40 <= 0.0f)
+        {
+            static_cast<FieldClass155B80*>(unk1c)->unk2c_0 = 1;
+        }
+
+        reinterpret_cast<FieldVec4A&>(cell->velocity) = FieldVec4A(0.0f, 0.0f, 0.0f, 0.0f);
+        cell->colour = FieldVec4A(255.0f, 255.0f, 255.0f, 128.0f);
+        cell->timer = 64.0f;
+        cell->started = 1;
+    }
+    else if (!has_set_bits())
+    {
+        func_001DD7B0();
+    }
+}
+
+// TODO: Guessed shape. FieldVec4B's operator+ reads right.x first; the game reads the copy's x first.
+/**
+ * @brief Add the first three components of two vectors.
+ * @param left First vector, whose fourth component the sum keeps.
+ * @param right Second vector.
+ * @return The sum.
+ */
+static inline FieldVec4B field_add_xyz(const FieldVec4B& left, const FieldVec4A& right)
+{
+    FieldVec4B result(left);
+    float x = result.x;
+    result.x = x + right.x;
+    result.y += right.y;
+    result.z += right.z;
+    return result;
+}
+
+/** @brief Place the effect at the field focus, then run the base update and finish when bit 2 is set. */
+void FieldClass155D20::update()
+{
+    if (!unk20_2)
+    {
+        FieldClass150F90* focus = static_cast<FieldClass150F90*>(g_field_context_ref->context->unk18);
+        FieldVec4B offset(0.0f, -150.0f, 30.0f, 1.0f);
+        FieldVec4A rotation = focus->unk30;
+        LibMatrix44Value matrix;
+        vu0_start_microprogram_720_vf5(&rotation);
+        matrix_row_vector(matrix, 3).x = 0.0f;
+        matrix_row_vector(matrix, 3).y = 0.0f;
+        matrix_row_vector(matrix, 3).z = 0.0f;
+        matrix_row_vector(matrix, 3).w = 1.0f;
+        vu0_wait_microprogram();
+        vu0_store_rows_vf8_vf10(&matrix);
+        func_00433730(&matrix, &offset, &offset);
+        reinterpret_cast<FieldVec4B&>(unk30) = field_add_xyz(offset, focus->unk20);
+    }
+
+    FieldClass154EF0::update();
+
+    if (unk20_2)
+    {
+        func_slot20();
+    }
+}
 
 /**
  * @brief Set up the linked image model: primitive 2, fog on, flags.

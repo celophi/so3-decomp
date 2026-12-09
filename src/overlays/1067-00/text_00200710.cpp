@@ -111,13 +111,34 @@ extern "C" void* func_00204A10(void*);
 
 extern "C" void func_45B0E0(void*, void*, bool);
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00200710", func_00200710);
+/**
+ * @brief Release the retained resource's buffers, clear its object lists and detach it from the context.
+ * @param resource Retained field resource.
+ */
+extern "C" void func_00200710(FieldClass150DB0* resource)
+{
+    delete resource->unk8a0;
+    resource->unk8a0 = 0;
+    resource->list4.func_001DD730();
+    resource->list0.func_001DD730();
+    resource->list1.func_001DD730();
+    resource->list2.func_001DD730();
+    resource->list3.func_001DD730();
+    resource->list5.func_001DD730();
+    delete resource->unk8b0;
+    g_field_context_ref->context->unk5c = 0;
+}
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00200710", func_002007B0);
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00200710", func_00200970);
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00200710", func_00200B30);
+/** @brief Clear the first two object lists, then destroy the lists and the script context. */
+FieldClass150DB0::~FieldClass150DB0()
+{
+    list0.func_001DD730();
+    list1.func_001DD730();
+}
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00200710", func_00200CC0);
 
@@ -154,38 +175,61 @@ void FieldClass150DC0::func_001DD7B0()
     resident_enqueue_object(g_resident_release_queues, this);
 }
 
-extern "C" void func_00201560(void* object)
+/** Stream loader with vtable D_150DF0 in main data, decoded a part per update. */
+class FieldClass150DF0 : public FieldListObject
 {
-    lib_object_detach_owner(object);
-    resident_enqueue_object(g_resident_release_queues, object);
-}
+public:
+    /** @brief Release the loaded allocation unless it was handed over, and free the part buffer. */
+    virtual ~FieldClass150DF0();
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00200710", func_00201590);
+    /** @brief Detach the loader and queue it for release. */
+    virtual void func_001DD7B0();
 
-/** Partial stream loader with vtable D_150DF0 in main data, decoded a part per update. */
-struct FieldStreamLoader150DF0
-{
-    u8 unk00[0x24];
+    /** @brief Decode the next part of the stream once it is started and ready, until it is decoded. */
+    virtual void update();
+
+    void* allocation;
+    u8* buffer;
+    u8 unk1c[8];
     ResidentDecodeStream stream;
     u8 unk40[9];
     u8 unk49_0 : 1;
     u8 started : 1;
     u8 ready : 1;
     u8 decoded : 1;
-    u8 unk49_4_7 : 4;
+    u8 handed_over : 1;
+    u8 unk49_5_7 : 3;
 };
 
-/**
- * @brief Decode the next part of the stream once it is started and ready, until it is decoded.
- * @param loader Loader to update.
- */
-extern "C" void func_00201660(FieldStreamLoader150DF0* loader)
+/** @brief Detach the loader and queue it for release. */
+void FieldClass150DF0::func_001DD7B0()
 {
-    if (loader->started && loader->ready && !loader->decoded)
+    lib_object_detach_owner(this);
+    resident_enqueue_object(g_resident_release_queues, this);
+}
+
+/** @brief Release the loaded allocation unless it was handed over, and free the part buffer. */
+FieldClass150DF0::~FieldClass150DF0()
+{
+    if (allocation && !handed_over)
     {
-        if (resident_continue_stream_decode(g_resident_resource_decoder, &loader->stream, func_002910D0(g_field_context_ref)))
+        resident_queue_allocation_release(g_resident_release_queues, allocation);
+    }
+
+    if (buffer)
+    {
+        delete[] buffer;
+    }
+}
+
+/** @brief Decode the next part of the stream once it is started and ready, until it is decoded. */
+void FieldClass150DF0::update()
+{
+    if (started && ready && !decoded)
+    {
+        if (resident_continue_stream_decode(g_resident_resource_decoder, &stream, func_002910D0(g_field_context_ref)))
         {
-            loader->decoded = 1;
+            decoded = 1;
         }
     }
 }
@@ -242,7 +286,50 @@ void func_002017B0(FieldResourceList14* object, s32 first, s32 second)
     }
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00200710", func_00201870);
+/**
+ * @brief Drop a reference from each loaded character and animation entry with a key, freeing the data of entries
+ * that reach zero.
+ * @param object Resource list.
+ * @param character_key Key of the CHAR and CTRA entries.
+ * @param animation_key Key of the ANIM entries.
+ */
+void func_00201870(FieldResourceList14* object, s32 character_key, u32 animation_key)
+{
+    FieldResourceListNode* node = &object->unk14;
+
+    for (;;)
+    {
+        node = node->next;
+
+        if (&object->unk14 == node)
+        {
+            break;
+        }
+
+        FieldResourceListEntry* entry = (FieldResourceListEntry*)node;
+        u8 enabled = entry->unk49_1;
+
+        if (enabled && (enabled ? entry->unk49_3 : 1) &&
+            (((entry->unk1c == 0x43484152 || entry->unk1c == 0x41545243) &&
+              character_key == (u16)entry->unk20) ||
+             (entry->unk1c == 0x414E494D && animation_key == (u16)entry->unk20)))
+        {
+            entry->unk40--;
+
+            if (entry->unk40 <= 0)
+            {
+                entry->unk49_2 = 0;
+                entry->unk49_3 = 0;
+
+                if (entry->unk14)
+                {
+                    resident_queue_allocation_release(g_resident_release_queues, (void*)entry->unk14);
+                    entry->unk14 = 0;
+                }
+            }
+        }
+    }
+}
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00200710", func_002019C0);
 
@@ -250,7 +337,10 @@ INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00200710", func_002019
 class FieldKeyedListObject : public FieldListObject
 {
 public:
-    u8 unk14[0x30];
+    u8 unk14[8];
+    u32 unk1c;
+    u32 unk20;
+    u8 unk24[0x20];
     s32 key;
 };
 
@@ -282,7 +372,36 @@ void func_00201CF0(FieldResourceList14* list, s32 key)
     }
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00200710", func_00201D70);
+/**
+ * @brief Destroy every listed object whose two words and key all match.
+ * @param object Resource list to walk.
+ * @param first Word to match at 0x1C.
+ * @param second Word to match at 0x20.
+ * @param key Key to match.
+ */
+void func_00201D70(FieldResourceList14* object, u32 first, u32 second, u32 key)
+{
+    FieldClass150060* current;
+    FieldClass150060* node = reinterpret_cast<FieldClass150060*>(&object->unk14)->unk08;
+
+    for (;;)
+    {
+        current = node;
+
+        if (!node || reinterpret_cast<FieldClass150060*>(&object->unk14) == node)
+        {
+            break;
+        }
+
+        node = node->unk08;
+        FieldKeyedListObject* entry = static_cast<FieldKeyedListObject*>(current);
+
+        if (first == entry->unk1c && second == entry->unk20 && key == entry->key)
+        {
+            static_cast<FieldListObject*>(current)->func_001DD7B0();
+        }
+    }
+}
 
 u32 func_00201E20(FieldResourceList14* object, u32 kind, u32 key)
 {
@@ -309,7 +428,83 @@ u32 func_00201E20(FieldResourceList14* object, u32 kind, u32 key)
     return 0;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00200710", func_00201EA0);
+/**
+ * @brief Decode a packed resource entry into a new buffer from the default heap.
+ * @param entry Entry whose packed data to decode.
+ * @return The new buffer, or null when the entry has no data or no buffer could be allocated.
+ */
+static inline u8* field_decode_resource(FieldResourceListEntry* entry)
+{
+    ResidentResourceHeader* source = (ResidentResourceHeader*)entry->unk18;
+
+    if (!source)
+    {
+        return 0;
+    }
+
+    void* heap = resident_exchange_allocation_heap(0);
+    u8* buffer = resident_allocate_decode_buffer(g_resident_resource_decoder, source, 0, 1);
+    resident_exchange_allocation_heap(heap);
+
+    if (!buffer)
+    {
+        return 0;
+    }
+
+    resident_decode_resource_block(g_resident_resource_decoder, (ResidentResourceHeader*)entry->unk18,
+                                   (void*)(((u32)buffer + 0x7F) & ~0x7F), 0);
+    return buffer;
+}
+
+/**
+ * @brief Find the data of a resource entry, decoding a packed CTRA entry into a new buffer.
+ * @param object Resource list to search.
+ * @param kind Resource kind to match.
+ * @param key Resource key to match.
+ * @param result Byte receiving 1 when the data was decoded into a new buffer and 0 otherwise, or null.
+ * @return The entry's data, the new buffer, or null when no matching entry exists or decoding fails.
+ */
+void* func_00201EA0(FieldResourceList14* object, u32 kind, u32 key, s8* result)
+{
+    FieldResourceListNode* node = &object->unk14;
+    FieldResourceListNode* sentinel = node;
+
+    for (;;)
+    {
+        node = node->next;
+
+        if (!node || sentinel == node)
+        {
+            break;
+        }
+
+        FieldResourceListEntry* entry = (FieldResourceListEntry*)node;
+
+        if (kind != entry->unk1c || key != entry->unk20)
+        {
+            continue;
+        }
+
+        if (kind == 0x41545243 && entry->unk49_1)
+        {
+            if (result)
+            {
+                *result = 1;
+            }
+
+            return field_decode_resource(entry);
+        }
+
+        if (result)
+        {
+            *result = 0;
+        }
+
+        return (void*)((entry->unk14 + 0x7F) & ~0x7F);
+    }
+
+    return 0;
+}
 
 /**
  * @brief Destroy the listed objects, keeping the ones flagged to stay when asked to.
@@ -332,7 +527,7 @@ void func_00201FF0(FieldResourceList14* list, s32 keep_flagged)
 
         node = node->unk08;
 
-        if (reinterpret_cast<FieldStreamLoader150DF0*>(current)->unk49_0 && keep_flagged)
+        if (reinterpret_cast<FieldClass150DF0*>(current)->unk49_0 && keep_flagged)
         {
             continue;
         }

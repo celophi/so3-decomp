@@ -1,6 +1,8 @@
 #ifndef SO3_OVERLAYS_1067_00_SEGMENT_CLAMP_VU0_H
 #define SO3_OVERLAYS_1067_00_SEGMENT_CLAMP_VU0_H
 
+#include "vu0.h"
+
 /**
  * @brief Store base + vector * scale in x, y and z of the destination.
  * @param output Aligned destination.
@@ -73,27 +75,6 @@ static inline void vu0_store_segment_projection(void* closest, void* axis, void*
         "sqc2       $vf8, 0x0(%3)\n"
         :
         : "r"(closest), "r"(axis), "r"(from_start), "r"(from_end)
-        : "memory");
-}
-
-/**
- * @brief Store the dot product of the first three components of two vectors in x of the destination.
- * @param output Aligned destination.
- * @param left Aligned first vector.
- * @param right Aligned second vector.
- * @see Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); update__16FieldClass1556F0Fv in 1067-00.
- */
-static inline void vu0_dot_xyz(void* output, const void* left, const void* right)
-{
-    asm __volatile__(
-        "lqc2       $vf1, 0x0(%0)\n"
-        "lqc2       $vf2, 0x0(%1)\n"
-        "vmul.xyz   $vf3, $vf1, $vf2\n"
-        "vaddy.x    $vf1, $vf3, $vf3y\n"
-        "vaddz.x    $vf1, $vf1, $vf3z\n"
-        "sqc2       $vf1, 0x0(%2)\n"
-        :
-        : "r"(left), "r"(right), "r"(output)
         : "memory");
 }
 

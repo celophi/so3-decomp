@@ -14,7 +14,6 @@ typedef struct FieldWord28 FieldWord28;
 typedef struct FieldInputState FieldInputState;
 typedef struct FieldFlags1C FieldFlags1C;
 typedef struct FieldBytePtr10 FieldBytePtr10;
-typedef struct FieldBitFlags1C FieldBitFlags1C;
 typedef struct FieldInputBlock FieldInputBlock;
 typedef struct FieldEntry90 FieldEntry90;
 typedef struct FieldCollection90 FieldCollection90;
@@ -73,18 +72,38 @@ public:
 class FieldClass159C30 : public FieldClass159E50
 {
 public:
+    /** @brief Clear the iteration count. */
+    FieldClass159C30()
+    {
+        unk28 = 0;
+    }
+
     virtual ~FieldClass159C30()
     {
     }
+
+    s32 unk28;
 };
 
 /** Partial FieldClass159C30 with vtable D_159D00 in main data. */
 class FieldClass159D00 : public FieldClass159C30
 {
 public:
+    /** @brief Clear the two words and the flag. */
+    FieldClass159D00()
+    {
+        unk2c = 0;
+        unk30 = 0;
+        unk34 = 0;
+    }
+
     virtual ~FieldClass159D00()
     {
     }
+
+    void* unk2c;
+    void* unk30;
+    u8 unk34;
 };
 
 /** Partial FieldClass159D00 with vtable D_159B60 in main data. */
@@ -92,6 +111,41 @@ class FieldClass159B60 : public FieldClass159D00
 {
 public:
     virtual ~FieldClass159B60();
+
+    // FieldClass154D50 slot overrides; their bodies are still free functions at the slot addresses.
+    virtual void func_slot0c();
+
+    virtual s32 func_slot18(s32 capacity, void* output);
+
+    virtual void func_slot1c();
+
+    virtual void func_slot20();
+
+    virtual void func_slot24();
+
+    virtual void func_slot28();
+
+    virtual void func_slot2c();
+
+    virtual FieldBitset154E80* func_slot30();
+
+    virtual void func_slot34();
+
+    virtual void func_slot38();
+
+    virtual void func_slot40();
+
+    virtual void func_slot44();
+
+    virtual void func_slot48();
+
+    virtual void func_slot4c();
+
+    virtual void func_slot50();
+
+    virtual void func_slot54();
+
+    virtual void resize(s32 rows, s32 columns);
 };
 
 class FieldClass154EF0;
@@ -108,7 +162,10 @@ public:
 
     virtual ~FieldClass159E10();
 
-    /** @brief Update the controller. */
+    /**
+     * @brief Update the controller: on the first update, create its grid object and add it to the field's list;
+     * if the allocation fails, try again next update.
+     */
     virtual void update();
 
     /** @brief Clear the controller's state bit. */
@@ -122,11 +179,6 @@ public:
 extern "C" {
 #endif
 
-/**
- * @brief Clear bit 0 of the flag byte at offset 0x1C.
- * @param self Receiver to update.
- */
-void func_002BED50(FieldBitFlags1C* self);
 
 /**
  * @brief Store input range and whether its first byte is 1.

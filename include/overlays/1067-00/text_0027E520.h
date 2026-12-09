@@ -6,6 +6,7 @@
 #include "overlays/1067-00/field_class_154D40.h"
 #include "overlays/lib/vector.h"
 #include "main/object_list.h"
+#include "main/heap.h"
 #endif
 
 /** Partial holder of a shared image object and the hit box it lends it, reached through D_001B645C. */
@@ -448,19 +449,26 @@ public:
     /** @brief Clear the two words and the flag. */
     FieldClass155A70()
     {
-        unk2c = 0;
-        unk30 = 0;
-        unk34 = 0;
+        frame_header = 0;
+        frame_records = 0;
+        skip_frame_playback = 0;
     }
 
     virtual ~FieldClass155A70()
     {
     }
 
-    u32 unk2c;
-    u32 unk30;
-    u8 unk34;
-    u8 unk35[3];
+    /**
+     * @brief Advance the active cells' frame vectors and playback state into an output batch.
+     * @param capacity Output budget, counted in steps of the column count.
+     * @param output FieldGridOutputRecord records, each cell written at the start of its row.
+     * @param preserve_row_vector Nonzero to keep the first secondary element's vector.
+     */
+    virtual void func_002729A0(s32 capacity, void* output, s32 preserve_row_vector);
+
+    FieldResourceHeader273720* frame_header;
+    FieldResourceRecord273720* frame_records;
+    u8 skip_frame_playback;
 };
 
 /** Partial FieldClass155C50 with vtable D_155B80 in main data. */
@@ -564,19 +572,26 @@ public:
     /** @brief Clear the two words and the flag. */
     FieldClass155FB0()
     {
-        unk2c = 0;
-        unk30 = 0;
-        unk34 = 0;
+        frame_header = 0;
+        frame_records = 0;
+        skip_frame_playback = 0;
     }
 
     virtual ~FieldClass155FB0()
     {
     }
 
-    u32 unk2c;
-    u32 unk30;
-    u8 unk34;
-    u8 unk35[3];
+    /**
+     * @brief Advance the active cells' frame vectors and playback state into an output batch.
+     * @param capacity Output budget, counted in steps of the column count.
+     * @param output FieldGridOutputRecord records, each cell written at the start of its row.
+     * @param preserve_row_vector Nonzero to keep the first secondary element's vector.
+     */
+    virtual void func_002729A0(s32 capacity, void* output, s32 preserve_row_vector);
+
+    FieldResourceHeader273720* frame_header;
+    FieldResourceRecord273720* frame_records;
+    u8 skip_frame_playback;
 };
 
 /** Partial FieldClass156220 with vtable D_1562F0 in main data. */
@@ -586,19 +601,26 @@ public:
     /** @brief Clear the two words and the flag. */
     FieldClass1562F0()
     {
-        unk2c = 0;
-        unk30 = 0;
-        unk34 = 0;
+        frame_header = 0;
+        frame_records = 0;
+        skip_frame_playback = 0;
     }
 
     virtual ~FieldClass1562F0()
     {
     }
 
-    u32 unk2c;
-    u32 unk30;
-    u8 unk34;
-    u8 unk35[3];
+    /**
+     * @brief Advance the active cells' frame vectors and playback state into an output batch.
+     * @param capacity Output budget, counted in steps of the column count.
+     * @param output FieldGridOutputRecord records, each cell written at the start of its row.
+     * @param preserve_row_vector Nonzero to keep the first secondary element's vector.
+     */
+    virtual void func_002729A0(s32 capacity, void* output, s32 preserve_row_vector);
+
+    FieldResourceHeader273720* frame_header;
+    FieldResourceRecord273720* frame_records;
+    u8 skip_frame_playback;
 };
 
 /** Partial FieldClass1564D0 with vtable D_156400 in main data. */
@@ -868,19 +890,22 @@ typedef struct FieldFadeState289EF0
 } FieldFadeState289EF0;
 
 #ifdef __cplusplus
+class FieldClass154E20;
+
 extern "C" {
 #endif
 
 extern FieldHeldObject20* D_001B645C;
 
 /**
- * @brief Create up to count entries for a value and apply their float setting.
- * @param data Entry owner.
- * @param value Value passed to the entry lookup.
- * @param count Maximum entries to create.
- * @param strength Float setting stored on each created entry.
+ * @brief Claim up to count grid cells at a position and give each a random grey colour, the strength and a random
+ * scale.
+ * @param owner Owner of the grid.
+ * @param position Position of the cells.
+ * @param count Cells to claim.
+ * @param strength Value stored on each claimed cell.
  */
-void func_0027EB80(void* data, void* value, s32 count, float strength);
+void func_0027EB80(FieldClass154E20* owner, const LibVector4* position, s32 count, float strength);
 
 /**
  * @brief Detach and release the object at offset 0x20 through its virtual handler at vtable offset 0x10, then clear the pointer.
@@ -3346,11 +3371,11 @@ public:
      */
     virtual void func_001DDB30(void* arg);
 
-    void* unk18;
+    ResidentHeap* heap;
     void* unk1c;
     s32 unk20;
     u32 unk24;
-    u32 unk28;
+    s32 heap_count;
     u32 unk2c;
     u8 unk30_0 : 1;
     u8 unk30_1 : 1;
@@ -3386,6 +3411,11 @@ public:
     FieldVec4A unk20;
     FieldVec4A unk30;
     FieldListObject* unk40;
+    u8 unk44;
+    u8 unk45_0 : 1;
+    u8 unk45_1 : 1;
+    u8 unk45_2_7 : 6;
+    u8 unk46[2];
 };
 #endif
 
@@ -3433,6 +3463,19 @@ class FieldClass156F90 : public LibMoviePlayer
 {
 public:
     virtual ~FieldClass156F90();
+
+    /**
+     * @brief Build the next frame's packet at the player's screen position, fading its colour in.
+     * @param matrix Matrix passed on to the frame packet builder.
+     * @param context Opaque caller context; unused.
+     */
+    virtual void build_packet(const void* matrix, void* context);
+
+    u8 unk15E7C0[0x60];
+    float position[2];
+    u32 colour;
+    float fade_duration;
+    float fade_time;
 };
 
 /** Field movie decoder state with vtable D_156F80, which owns the movie texture. */

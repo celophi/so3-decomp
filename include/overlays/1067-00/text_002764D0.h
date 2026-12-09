@@ -223,11 +223,6 @@ void func_0027A550(FieldState2A550* object, u32 value14, const FieldSource2A550*
 void func_0027A6F0(FieldState2A550* object, u32 value14, u32 value50,
                    const void* data, u32 value18, u32 value28, u32 value2c, u32 value30);
 
-/**
- * @brief Detach the receiver and add it to the resident object queue.
- * @param object Receiver to detach and queue.
- */
-void func_002782A0(void* object);
 
 /**
  * @brief Store five words and two aligned 16-byte values.

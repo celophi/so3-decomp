@@ -10,6 +10,12 @@
 class FieldClass159DD0 : public FieldClass154E20
 {
 public:
+    /** @brief Start with key 10. */
+    FieldClass159DD0()
+    {
+        key = 10;
+    }
+
     virtual ~FieldClass159DD0();
 
     /**

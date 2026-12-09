@@ -129,18 +129,34 @@ public:
 class FieldClass15A3D0 : public FieldClass15A5C0
 {
 public:
+    /** @brief Clear the word at 0x28. */
+    FieldClass15A3D0()
+    {
+        unk28 = 0;
+    }
+
     virtual ~FieldClass15A3D0()
     {
     }
+
+    s32 unk28;
 };
 
 /** Partial FieldClass15AB70 with vtable D_15A8D0 in main data. */
 class FieldClass15A8D0 : public FieldClass15AB70
 {
 public:
+    /** @brief Clear the iteration count. */
+    FieldClass15A8D0()
+    {
+        unk28 = 0;
+    }
+
     virtual ~FieldClass15A8D0()
     {
     }
+
+    s32 unk28;
 };
 
 /** Partial FieldClass15A110 with vtable D_15A040 in main data. */
@@ -161,18 +177,42 @@ public:
 class FieldClass15A4A0 : public FieldClass15A3D0
 {
 public:
+    /** @brief Clear the pointers and the flag byte. */
+    FieldClass15A4A0()
+    {
+        unk2c = 0;
+        unk30 = 0;
+        unk34 = 0;
+    }
+
     virtual ~FieldClass15A4A0()
     {
     }
+
+    void* unk2c;
+    void* unk30;
+    u8 unk34;
 };
 
 /** Partial FieldClass15A8D0 with vtable D_15A9A0 in main data. */
 class FieldClass15A9A0 : public FieldClass15A8D0
 {
 public:
+    /** @brief Clear the two words and the flag. */
+    FieldClass15A9A0()
+    {
+        unk2c = 0;
+        unk30 = 0;
+        unk34 = 0;
+    }
+
     virtual ~FieldClass15A9A0()
     {
     }
+
+    void* unk2c;
+    void* unk30;
+    u8 unk34;
 };
 
 /** Partial FieldClass15A4A0 with vtable D_15A300 in main data. */
@@ -180,6 +220,41 @@ class FieldClass15A300 : public FieldClass15A4A0
 {
 public:
     virtual ~FieldClass15A300();
+
+    // FieldClass154D50 slot overrides; their bodies are still free functions at the slot addresses.
+    virtual void func_slot0c();
+
+    virtual s32 func_slot18(s32 capacity, void* output);
+
+    virtual void func_slot1c();
+
+    virtual void func_slot20();
+
+    virtual void func_slot24();
+
+    virtual void func_slot28();
+
+    virtual void func_slot2c();
+
+    virtual FieldBitset154E80* func_slot30();
+
+    virtual void func_slot34();
+
+    virtual void func_slot38();
+
+    virtual void func_slot40();
+
+    virtual void func_slot44();
+
+    virtual void func_slot48();
+
+    virtual void func_slot4c();
+
+    virtual void func_slot50();
+
+    virtual void func_slot54();
+
+    virtual void resize(s32 rows, s32 columns);
 };
 
 /** Partial FieldClass15A9A0 with vtable D_15A800 in main data. */
@@ -187,6 +262,41 @@ class FieldClass15A800 : public FieldClass15A9A0
 {
 public:
     virtual ~FieldClass15A800();
+
+    // FieldClass154D50 slot overrides; their bodies are still free functions at the slot addresses.
+    virtual void func_slot0c();
+
+    virtual s32 func_slot18(s32 capacity, void* output);
+
+    virtual void func_slot1c();
+
+    virtual void func_slot20();
+
+    virtual void func_slot24();
+
+    virtual void func_slot28();
+
+    virtual void func_slot2c();
+
+    virtual FieldBitset154E80* func_slot30();
+
+    virtual void func_slot34();
+
+    virtual void func_slot38();
+
+    virtual void func_slot40();
+
+    virtual void func_slot44();
+
+    virtual void func_slot48();
+
+    virtual void func_slot4c();
+
+    virtual void func_slot50();
+
+    virtual void func_slot54();
+
+    virtual void resize(s32 rows, s32 columns);
 };
 
 /** Settings block a script command copies into FieldClass15A570. */
@@ -231,6 +341,8 @@ public:
     /** @brief Create the grid for this object. */
     virtual void func_slot30();
 
+    u8 unk28[8];
+    FieldVec4A unk30;
     FieldVec4A unk40;
     FieldVec4A unk50;
     FieldVec4A unk60;
@@ -264,6 +376,8 @@ public:
     /** @brief Create the grid for this object. */
     virtual void func_slot30();
 
+    u8 unk28[8];
+    FieldVec4A unk30;
     u8 unk40[0x40];
     float unk80;
     float unk84;
@@ -963,13 +1077,6 @@ float func_002C9690(void* object);
  * @return The fixed value.
  */
 int func_002C96B0(void* object);
-
-/**
- * @brief Return the fixed value four.
- * @param object Receiver of the call.
- * @return Four.
- */
-int func_002C9A20(void* object);
 
 /**
  * @brief Store selection pointers and update the mode byte.

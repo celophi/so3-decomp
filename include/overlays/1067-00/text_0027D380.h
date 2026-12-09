@@ -46,6 +46,8 @@ public:
     /** @brief Update the base, then place the target at this object's position. */
     virtual void update();
 
+    u8 unk28[8];
+    FieldVec4A unk30;
     float unk40;
     u32 unk44;
 };
@@ -56,14 +58,24 @@ class FieldClass155D20 : public FieldClass154EF0
 public:
     virtual ~FieldClass155D20();
 
+    /** @brief Place the effect at the field focus, then run the base update and finish when bit 2 is set. */
+    virtual void update();
+
     /**
      * @brief Set up the linked image model: primitive 2, fog on, flags.
      * @param target Linked image model.
      */
     virtual void func_slot1c(LibObject1751A0* target);
 
+    /** @brief While time runs, emit a trail cell near the effect until its timer runs out, then finish once empty. */
+    virtual void func_slot20();
+
     /** @brief Create the grid for this object. */
     virtual void func_slot30();
+
+    u8 unk28[8];
+    FieldVec4A unk30;
+    float unk40;
 };
 #endif
 

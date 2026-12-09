@@ -9,7 +9,8 @@ import unittest
 
 from tools.so3.build.compiler_probe import object_functions
 from tools.so3.build.text_order import (CopyReport, DroppedCopy, MovedCopy, compiled_vtables,
-                                        normalize_symbol_aliases, order_text_sections, symbol_aliases, unit_range)
+                                        normalize_symbol_aliases, order_text_sections, symbol_aliases, thunk_addresses,
+                                        unit_range)
 from tools.so3.tests.test_compiler_probe import object_fixture
 
 
@@ -95,6 +96,22 @@ class TextOrderTests(unittest.TestCase):
     def test_thunk_inside_the_unit_is_kept_and_ordered(self):
         data = order_text_sections(thunk_fixture(), {'first': 0x180}, {'@8@fir': 0x100}, keep=(0x100, 0x200))
         self.assertEqual(text_payloads(data), [b'TTTT', b'AAAA'])
+
+    def test_later_thunk_copy_inside_the_unit_is_kept_under_its_address_name(self):
+        data = order_text_sections(thunk_fixture(), {'first': 0x100}, {'@8@fir': (0x300, 0x180)}, keep=(0x100, 0x200))
+        self.assertEqual(text_payloads(data), [b'AAAA', b'TTTT'])
+        self.assertEqual(object_functions(data)[1], {'first': b'AAAA', 'func_00000180': b'TTTT'})
+        self.assertEqual(symbol_record(data, 2)[3], 0x12)
+
+    def test_first_thunk_copy_keeps_its_name_beside_a_later_copy(self):
+        data = order_text_sections(thunk_fixture(), {'first': 0x180}, {'@8@fir': (0x100, 0x400)}, keep=(0x100, 0x200))
+        self.assertEqual(object_functions(data)[1], {'first': b'AAAA', '@8@fir': b'TTTT'})
+
+    def test_thunk_map_lists_every_copy_in_file_order(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / 'thunks.txt'
+            path.write_text('@8@fir = 0x300;\n@4@sec = 0x200;\n@8@fir = 0x180;\n')
+            self.assertEqual(thunk_addresses(path), {'@8@fir': (0x300, 0x180), '@4@sec': (0x200,)})
 
     def test_unmapped_thunk_is_rejected(self):
         with self.assertRaisesRegex(ValueError, 'thunk @8@fir is not in the thunk map'):

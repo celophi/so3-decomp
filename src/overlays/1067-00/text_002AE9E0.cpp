@@ -41,6 +41,10 @@
 #include "sdk/main/libc_guess_0013C948.h"
 
 #include "overlays/1067-00/text_00272360.h"
+#include "overlays/lib/shadow_caster.h"
+#include "main/packet.h"
+#include "sdk/main/libc_guess_00137290.h"
+#include "sdk/main/libgraph_0012EAC8.h"
 #include "overlays/1067-00/text_0021DB80.h"
 
 #include "overlays/1067-00/text_00291B80.h"
@@ -1226,7 +1230,46 @@ bool func_002B0BC0(FieldFlagOwner2B0BC0* object)
     return target->first || target->second;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002AE9E0", func_002B0C00);
+/** Object whose display context sizes the VRAM fill. */
+struct FieldVramClearOwner
+{
+    u8 unk00[0xC];
+    ResidentDisplayContext* display;
+};
+
+extern "C" GsLoadImage D_32B790;
+
+/**
+ * @brief Fill the used VRAM with one byte value, one 256x256 32-bit block per 0x40 pages, waiting for each upload.
+ * @param owner Object whose display context sizes the area.
+ * @param value Byte to fill with.
+ */
+extern "C" void func_002B0C00(FieldVramClearOwner* owner, u8 value)
+{
+    sceGsSyncPath(0, 0);
+    ResidentDisplayContext* display = owner->display;
+    s32 half_height = display->viewport_height / 2;
+    s32 half_width = display->viewport_width / 2;
+    s32 size = (half_width + half_width) * (half_height + half_height) * 8 + 0x118000;
+    u8* pixels = static_cast<u8*>(memalign(0x80, 0x40000));
+
+    if (pixels)
+    {
+        memset_guess(pixels, value, 0x40000);
+        s32 count = size / 0x40000 + 1;
+
+        for (s32 i = 0; i < count; i++)
+        {
+            sceGsSetDefLoadImage(&D_32B790, (i * 0x10000) / 64, 4, 1, 0, 0, 0x100, 0x100);
+            FlushCache(0);
+            sceGsExecLoadImage(&D_32B790, pixels);
+            sceGsSyncPath(0, 0);
+        }
+
+        lib_upload_default_palette();
+        delete[] pixels;
+    }
+}
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002AE9E0", func_002B0D80);
 
@@ -1790,8 +1833,8 @@ extern "C" void field_initialize_context(ResidentContext* context)
     context->unk20 = 0;
     context->unk28 = 0;
     context->unkdc = 1;
-    context->unkb2 = -1;
-    context->unkb0 = -1;
+    context->unkb0.unk02 = -1;
+    context->unkb0.unk00 = -1;
     context->unka8 = -1;
     context->unkaa = 0;
     g_frame_ticks = 1.0f;

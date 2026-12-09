@@ -830,7 +830,7 @@ public:
 
     u32 unk1c;
     u32 unk20;
-    u32 unk24;
+    s32 unk24;
     u32 unk28;
     u32 unk2c;
     char name[17];
@@ -1481,7 +1481,7 @@ public:
      * @param duration Duration.
      * @param vector Vector to copy.
      */
-    FieldClass152CF0(u32 value, float duration, const FieldVec4A& vector)
+    FieldClass152CF0(s32 value, float duration, const FieldVec4A& vector)
     {
         unk18 = 0x10021;
         unk1c = value;
@@ -1497,7 +1497,7 @@ public:
      */
     virtual s32 execute();
 
-    u32 unk1c;
+    s32 unk1c;
     float unk20;
     FieldVec4A unk30;
 };

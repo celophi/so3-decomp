@@ -56,6 +56,10 @@ typedef struct FieldScalarPair293610
 {
     float delay;
     s32 owner_id;
+#ifdef __cplusplus
+    /** @brief Start with a five-tick delay and no owner. */
+    FieldScalarPair293610();
+#endif
 } FieldScalarPair293610;
 
 typedef struct FieldObject1583E0 FieldObject1583E0;
@@ -188,13 +192,6 @@ typedef struct FieldVectorSource150
 #ifdef __cplusplus
 extern "C" {
 #endif
-
-/**
- * @brief Initialize the embedded scalar pair to 5.0 and -1.
- * @param object Scalar pair to initialize.
- * @return The initialized receiver.
- */
-FieldScalarPair293610* func_00294FD0(FieldScalarPair293610* object);
 
 /**
  * @brief Test whether the linked byte state differs from one.
@@ -604,6 +601,7 @@ public:
 
     /** @brief Count the start delay down, then update the links. */
     virtual void update();
+    u8 unk58[8];
 };
 
 /** Field LibClass172E10 shape that starts updating after a delay, with vtable D_157420 in main data. */

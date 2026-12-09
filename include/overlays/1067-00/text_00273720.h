@@ -159,6 +159,9 @@ public:
      */
     virtual void func_slot3c(s32 enabled);
 
+    s32 unk28;
+    float unk2c;
+    FieldVec4A unk30;
     float unk40;
     float unk44;
     float unk48;

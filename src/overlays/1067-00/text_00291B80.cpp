@@ -538,5 +538,3 @@ extern "C" void* func_00292C30(FieldListObject* loader, u32 size, s32 mode)
 
     return 0;
 }
-
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00291B80", func_00292D10);

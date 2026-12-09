@@ -12,6 +12,13 @@
 #include "overlays/lib/transitions.h"
 #include "overlays/lib/label_widgets.h"
 #include "overlays/lib/message_window.h"
+#include "overlays/1067-00/text_0024C4B0.h"
+#include "sdk/main/libc_guess_0013A4C0.h"
+#include "overlays/lib/display_manager.h"
+#include "overlays/lib/light_list.h"
+#include "overlays/lib/camera.h"
+#include "overlays/lib/scene.h"
+#include "overlays/lib/animation.h"
 
 /** Completion receiver with vtable D_153720 in main data and a request flag. */
 class FieldClass153720 : public FieldClass1DD400
@@ -61,7 +68,37 @@ public:
 
 
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0024DE80", func_0024DE80);
+/**
+ * @brief Start or stop the actor's animation over a duration, then refresh its nodes unless it was started.
+ * @param actor Actor to update.
+ * @param enabled Nonzero to start the animation.
+ * @param duration Animation duration; a negative one also sets state bit 3.
+ */
+void func_0024DE80(FieldClass1535B0* actor, u8 enabled, float duration)
+{
+    actor->unk334_3 = 0;
+
+    if (!actor->unk318)
+    {
+        return;
+    }
+
+    actor->unk31c = duration;
+    actor->unk334_1 = enabled;
+    func_0024DC50(actor, actor->unk310, !enabled);
+
+    if (actor->unk334_1)
+    {
+        return;
+    }
+
+    if (duration < 0.0f)
+    {
+        actor->unk334_3 = 1;
+    }
+
+    func_0024DA50(actor, actor->unk310);
+}
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0024DE80", func_001DE3D0__16FieldClass1535B0Fv);
 
@@ -97,14 +134,58 @@ bool FieldClass1535B0::func_00204420()
     return true;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0024DE80", update__16FieldClass1535B0Fv);
+/** @brief Update as a plain object until a scene node is set, then as an actor, posing the node unless that is off. */
+void FieldClass1535B0::update()
+{
+    if (!unk310)
+    {
+        FieldClass150F90::update();
+        return;
+    }
+
+    if (!func_00204420())
+    {
+        FieldClass151510::update();
+        return;
+    }
+
+    FieldClass152430::update();
+
+    if (unk334_1)
+    {
+        unk31c += g_frame_ticks;
+    }
+
+    if (!unk334_3)
+    {
+        func_0024DA50(this, unk310);
+    }
+}
 
 /** @brief Destroy the object. */
 FieldClass1535B0::~FieldClass1535B0()
 {
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0024DE80", __ct__16FieldClass1535B0Fv);
+/** @brief Mark the actor type, clear the bound object, its name and state, and zero both vectors. */
+FieldClass1535B0::FieldClass1535B0()
+{
+    set_type_bits(0x100);
+    unk204 |= 0x2;
+    unk314 = 0;
+    unk318 = 0;
+    memset_guess(unk320, 0, sizeof(unk320));
+    state = 0;
+    previous_state = 0;
+    unk334_0 = 0;
+    unk31c = 0.0f;
+    unk334_1 = 0;
+    unk334_2 = 0;
+    unk334_3 = 0;
+    unk2f0 = FieldVec4A(0.0f, 0.0f, 0.0f, 0.0f);
+    unk300 = FieldVec4A(0.0f, 0.0f, 0.0f, 0.0f);
+    unk310 = 0;
+}
 
 /** @brief Destroy the window base; its members are destroyed by out-of-line calls. */
 inline LibMessageWindow::~LibMessageWindow()
@@ -310,11 +391,74 @@ void FieldClass153730::func_001DDB30(void* argument)
     lib_finish_packet(this);
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0024DE80", render__16FieldClass153730Fv);
+/** @brief Mark the batch drawn and queue its packet chunks, with the completion callback on the last one. */
+void FieldClass153730::render()
+{
+    FieldTransitionChunk* chunk = chunks;
+    u32* extra = extra_packets;
+
+    dma_pending = 1;
+
+    if (unk13c5_0)
+    {
+        func_4DC4F0(g_packet_queue, 3, 0, *extra, 0, 0);
+        extra++;
+        extra_count--;
+    }
+
+    for (s32 i = 0; i < chunk_count; i++)
+    {
+        if (i < extra_count)
+        {
+            func_4DC4F0(g_packet_queue, 3, 0, *extra, 0, 0);
+            extra++;
+        }
+
+        func_4DC4F0(g_packet_queue, 2, 0, chunk->address & 0x0FFFFFFF, chunk->size, 0);
+        chunk++;
+    }
+
+    func_4DC4F0(g_packet_queue, 2, 0, chunk->address & 0x0FFFFFFF, chunk->size, static_cast<FieldClass1DD400*>(this));
+}
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0024DE80", func_00250920);
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0024DE80", func_002516D0);
+/**
+ * @brief Build the image's fade colour from its alpha.
+ * @param image Image with the alpha and the fade mode.
+ * @param highlighted Nonzero for the highlighted colour.
+ * @return Packed colour with the scaled alpha in the top byte; undefined for modes other than 0 and 1.
+ */
+extern "C" u32 func_002516D0(FieldClass153730* image, s32 highlighted)
+{
+    u32 color;
+
+    switch (image->unk13db)
+    {
+    case 0:
+        if (highlighted)
+        {
+            color = (s32)(64.0f * image->unk13d0 / 128.0f) << 24 | 0xFFFF60;
+        }
+        else
+        {
+            color = (s32)(64.0f * image->unk13d0 / 128.0f) << 24 | 0x808030;
+        }
+        break;
+    case 1:
+        if (highlighted)
+        {
+            color = (s32)(40.0f * image->unk13d0 / 128.0f) << 24 | 0xFFFF60;
+        }
+        else
+        {
+            color = (s32)(40.0f * image->unk13d0 / 128.0f) << 24 | 0x808030;
+        }
+        break;
+    }
+
+    return color;
+}
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0024DE80", build_packet__16FieldClass153730FPCvPv);
 
@@ -340,7 +484,64 @@ void FieldClass153730::func_00253580(s32 quadwords)
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0024DE80", func_00253600__16FieldClass153730FPvUi);
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0024DE80", destroy__16FieldClass153730Fv);
+/** @brief Release the scene objects, the container and the resource slot, then queue the batch for release. */
+void FieldClass153730::destroy()
+{
+    if (camera)
+    {
+        camera->destroy();
+        camera = 0;
+    }
+
+    if (camera_target)
+    {
+        camera_target->destroy();
+        camera_target = 0;
+    }
+
+    LibListObject& list = *draw_list;
+    lib_object_detach_owner(&list);
+    resident_enqueue_object(g_resident_release_queues, static_cast<LibListObject*>(draw_list));
+
+    if (lights)
+    {
+        lights->destroy();
+        lights = 0;
+    }
+
+    child = 0;
+    unk134 = 0;
+
+    if (container)
+    {
+        container->destroy();
+        container = 0;
+    }
+
+    if (resource_slot >= 0)
+    {
+        lib_release_resource_slot(g_field_runtime, resource_slot);
+    }
+
+    resource_slot = -1;
+    state = 5;
+
+    if (scene)
+    {
+        scene->destroy();
+        scene = 0;
+    }
+
+    if (animation)
+    {
+        animation->destroy();
+        animation = 0;
+    }
+
+    scene_node = 0;
+    lib_object_detach_owner(this);
+    resident_enqueue_object(g_resident_release_queues, this);
+}
 
 // TODO: The target inlines all seven base destructors, more levels than the default depth allows.
 #pragma push

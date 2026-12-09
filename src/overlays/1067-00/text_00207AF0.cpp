@@ -16,6 +16,9 @@
 #include "sdk/main/libc_guess_0013A4C0.h"
 #include "overlays/1067-00/text_0022DC70.h"
 #include "overlays/lib/vector_inlines.h"
+#include "overlays/lib/quaternion.h"
+#include "overlays/1067-00/text_0021FB80.h"
+#include "overlays/lib/look_at_transform.h"
 
 // This overlay only has an untyped view of the Lib entry tables these take.
 
@@ -304,7 +307,7 @@ s32 FieldClass1513A0::execute()
 s32 FieldClass1513C0::execute()
 {
     FieldContextRotation* object = (FieldContextRotation*)g_field_context_ref->context->unk14;
-    func_0020A600(&object->motion, unk20, unk1c);
+    func_0020A600(reinterpret_cast<FieldClass1514D0*>(&object->motion), unk20, unk1c);
     object->unk36e = 0;
     return 1;
 }
@@ -632,7 +635,31 @@ extern "C" void func_00209780(FieldMotionF0* object, float target, float duratio
     object->flags |= 0x200;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00207AF0", func_002097F0);
+/**
+ * @brief Start the camera motion's screen offset, or with a zero x stop it and clear the offsets and velocities.
+ * @param motion Camera motion to update.
+ * @param x Horizontal offset; zero stops the offset.
+ * @param y Vertical offset.
+ */
+void func_002097F0(FieldClass1514D0* motion, float x, float y)
+{
+    if (x == 0.0f)
+    {
+        motion->unk210_3 = 0;
+        motion->unk20 = FieldVec4A(0.0f);
+        FieldClass152410* camera = static_cast<FieldClass152410*>(g_field_context_ref->context->unk14);
+        camera->unk250.unk20 = FieldVec4A(0.0f);
+        motion->unk1A0 = FieldVec4A(0.0f);
+        motion->unk1B0 = FieldVec4A(0.0f);
+    }
+    else
+    {
+        motion->unk210_3 = 1;
+        motion->unk1C0 = x;
+        motion->unk1C4 = y;
+        motion->unk1C8 = 0.0f;
+    }
+}
 
 extern "C" void func_002098C0(FieldMotionRange* object, float target, float duration)
 {
@@ -667,7 +694,35 @@ extern "C" void func_002098C0(FieldMotionRange* object, float target, float dura
     }
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00207AF0", func_002099B0);
+/**
+ * @brief Restore the saved scale, view offsets, field of view and offset, clear the motion flags, turn back to the
+ * saved yaw and place the camera at the field camera's position plus its rotated offset.
+ * @param object Camera motion.
+ */
+extern "C" void func_002099B0(FieldClass1514D0* object)
+{
+    object->unkB4 = object->unkB0 = object->unkB8;
+    object->unk98 = object->unk94 = object->unk9C;
+    object->unkCC = object->unkC8 = object->unkD0;
+    object->unkF0.set(object->unk110);
+    object->unk70 &= ~0xEF;
+    func_0020A600(object, object->unk150.y - object->unk140.y, 0.0f);
+
+    FieldVec4B quaternion;
+    FieldVec4B point;
+    FieldVec4B axis(0.0f, 1.0f, 0.0f, object->unk140.y);
+    lib_quaternion_from_axis_angle(&quaternion, reinterpret_cast<LibVector4*>(&axis));
+    object->unk170 = reinterpret_cast<FieldVec4A&>(quaternion);
+    object->unk1D0 = func_004CE930(quaternion);
+    const FieldClass150D00& camera = static_cast<FieldClass152410*>(g_field_context_ref->context->unk14)->unk250;
+    object->unkF0.w = 1.0f;
+    func_00433730(&object->unk1D0, &object->unkF0, &point);
+    const FieldVec4A& origin = camera.unk10;
+    point += origin;
+    object->unk00->set_translation_vector(reinterpret_cast<LibVector4*>(&point));
+    object->unk10 = reinterpret_cast<FieldVec4A&>(point);
+    object->unk30 = reinterpret_cast<FieldVec4A&>(point);
+}
 
 extern "C" void func_00209B30(FieldCopyState* object)
 {
@@ -753,19 +808,296 @@ extern "C" void func_00209C90(FieldMotionC8* object, float target, float duratio
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00207AF0", func_00209CF0);
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00207AF0", func_00209EB0);
+/**
+ * @brief Store a rotation, turn its yaw by the turn rate wrapped to one revolution, and rebuild the yaw quaternion.
+ * @param object Turning object.
+ * @param rotation Rotation to store; its y component is the yaw.
+ */
+extern "C" void func_00209EB0(FieldClass1514D0* object, const FieldVec4A* rotation)
+{
+    object->unk140 = *rotation;
+    object->unk140.y += object->unk130;
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00207AF0", func_00209F50);
+    if (object->unk140.y < 0.0f)
+    {
+        object->unk140.y += 6.2831855f;
+    }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00207AF0", func_0020A090);
+    if (object->unk140.y >= 6.2831855f)
+    {
+        object->unk140.y -= 6.2831855f;
+    }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00207AF0", func_00209160__16FieldClass1514D0FPvUi);
+    float angle = object->unk140.y;
+    LibVector4 axis;
+    axis.x = 0.0f;
+    axis.y = 1.0f;
+    axis.w = angle;
+    axis.z = 0.0f;
+    lib_quaternion_from_axis_angle(reinterpret_cast<FieldVec4B*>(&object->unk160), &axis);
+}
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00207AF0", func_0020A340);
+/**
+ * @brief Add a point's first three components to an offset.
+ * @param offset Offset, whose fourth component the sum keeps.
+ * @param point Point to add.
+ * @return The sum.
+ */
+static inline FieldVec4B field_offset_point(const FieldVec4A& offset, const FieldVec4B& point)
+{
+    FieldVec4B result(offset);
+    result.x += point.x;
+    result.y += point.y;
+    result.z += point.z;
+    return result;
+}
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00207AF0", func_0020A470);
+/**
+ * @brief Copy a FieldVec4B into a FieldVec4A.
+ * @param destination Vector receiving the copy.
+ * @param source Vector to copy.
+ */
+static inline void field_store_vector(FieldVec4A& destination, const FieldVec4B& source)
+{
+    destination = reinterpret_cast<const FieldVec4A&>(source);
+}
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00207AF0", func_0020A600);
+/**
+ * @brief Rebuild the yaw quaternion and matrix from the stored yaw, then place the object at the camera origin plus its rotated offset.
+ * @param object Turning object.
+ */
+extern "C" void func_00209F50(FieldClass1514D0* object)
+{
+    FieldVec4B quaternion;
+    FieldVec4B origin;
+    LibVector4 axis;
+    float angle = object->unk140.y;
+    axis.x = 0.0f;
+    axis.y = 1.0f;
+    axis.w = angle;
+    axis.z = 0.0f;
+    lib_quaternion_from_axis_angle(&quaternion, &axis);
+    object->unk160 = reinterpret_cast<FieldVec4A&>(quaternion);
+    object->unk1D0 = func_004CE930(quaternion);
+    object->unk180 = 1.0f;
+    object->unk70 &= ~0x81;
+    object->unk170 = reinterpret_cast<FieldVec4A&>(quaternion);
+    FieldClass152410* camera = static_cast<FieldClass152410*>(g_field_context_ref->context->unk14);
+    reinterpret_cast<FieldVec4A&>(origin) = camera->unk250.unk30;
+    camera->unk250.unk10 = reinterpret_cast<FieldVec4A&>(origin);
+    object->unkF0.w = 1.0f;
+    const FieldVec4A& offset = reinterpret_cast<const FieldVec4A&>(object->unkF0);
+    field_store_vector(object->unk10, origin = field_offset_point(func_004CF6C0(object->unk1D0, offset), origin));
+    object->unk30 = reinterpret_cast<FieldVec4A&>(origin);
+}
+
+/**
+ * @brief Re-aim the camera from a source, then ease the offset height and distance, the field of view and the turn
+ * from their old values to the new ones.
+ * @param object Camera controller.
+ * @param source Source passed to the controller's aim handler.
+ * @param duration Time the changes take.
+ */
+extern "C" void func_0020A090(FieldClass1514D0* object, void* source, float duration)
+{
+    LibCamera* camera = static_cast<LibCamera*>(object->unk00);
+    float fov = camera->horizontal_fov;
+    float turn = object->unk130;
+    FieldVec4B offset = object->unkF0;
+    object->func_00209160(source, 0);
+    object->unkF0.set(offset);
+    offset = reinterpret_cast<const FieldVec4B&>(object->unk100) - offset;
+    object->unk78 = offset.y / duration;
+    object->unk7c = object->unk100.y;
+    object->unk74 = duration;
+    object->unk70 |= 0x4;
+    object->unk124 = offset.z / duration;
+    object->unk128 = object->unk100.z;
+    object->unk120 = duration;
+    object->unk70 |= 0x8;
+    object->unkC8 = fov;
+    object->unkDC = static_cast<LibCamera*>(object->unk00)->horizontal_fov;
+    object->unkD8 = (object->unkDC - fov) / duration;
+    object->unkD4 = duration;
+    object->unk70 |= 0x40;
+    static_cast<LibCamera*>(object->unk00)->horizontal_fov = fov;
+    func_0020A600(object, object->unk130 - turn, duration);
+    object->unk70 |= 0x80;
+}
+
+/**
+ * @brief Follow a new camera, then refresh the turn, the saved offset, the field of view, the distance to the field
+ * centre and the sound listener.
+ * @param source Camera to follow, or null.
+ * @param flags Bit 1 eases the turn to the new heading; bit 0 rebuilds the yaw and places the camera.
+ */
+void FieldClass1514D0::func_00209160(void* source, u32 flags)
+{
+    if (unk81_2)
+    {
+        return;
+    }
+
+    FieldClass151460::func_00209160(source, flags);
+    LibCamera* camera = static_cast<LibCamera*>(source);
+    float turn = func_0020A340(this, camera);
+
+    if (flags & 2)
+    {
+        func_0020A600(this, turn - unk130, 10.0f);
+    }
+
+    if (flags & 1)
+    {
+        func_00209F50(this);
+    }
+
+    unk130 = turn;
+    unk100 = reinterpret_cast<const FieldVec4A&>(unkF0);
+    unkC8 = camera->horizontal_fov;
+
+    FieldVec4A measured;
+    FieldVec4A delta;
+    FieldVec4A length;
+    const FieldVec4A& center = static_cast<FieldState260*>(g_field_context_ref->context->unk14)->unk260;
+    delta = unk10;
+    delta.x -= center.x;
+    delta.y -= center.y;
+    delta.z -= center.z;
+    measured = delta;
+    vu0_length_xyz(&length, &measured);
+    unk18C = length.x;
+    unk188 = unk18C;
+    resident_sound_set_listener(g_sound, unk00, 300.0f, 1000.0f);
+}
+
+/**
+ * @brief Measure the camera's look-at target: store the height and ground distance from the camera, and return the
+ * heading of the target around the camera.
+ * @param object Camera controller; receives the height in unkF0.y and the distance in unkF0.z.
+ * @param camera Camera transform.
+ * @return Heading in radians, or zero when the camera has no target.
+ */
+extern "C" float func_0020A340(FieldClass1514D0* object, LibLookAtTransform* camera)
+{
+    LibTransform* target = camera->look_at_target;
+
+    if (!target)
+    {
+        return 0.0f;
+    }
+
+    object->unkF0.y = camera->translation.y - target->translation.y;
+    float dx = target->translation.x - camera->translation.x;
+    float dz = target->translation.z - camera->translation.z;
+    object->unkF0.z = ee_sqrt_in_place(dx * dx + dz * dz);
+
+    float angle;
+
+    if (dx > 0.01f || dx < -0.01f)
+    {
+        angle = 1.5707964f + atanf(dz / dx);
+
+        if (dx < 0.0f)
+        {
+            angle = angle + 3.1415927f;
+        }
+    }
+    else if (dz < 0.0f)
+    {
+        angle = 0.0f;
+    }
+    else
+    {
+        angle = 3.1415927f;
+    }
+
+    return angle;
+}
+
+/**
+ * @brief Set the camera motion's yaw, wrapped to [0, 2pi): over a duration, or at once by rebuilding the matrix and
+ * placing the camera at the field origin plus its rotated offset.
+ * @param object Camera motion.
+ * @param angle New yaw.
+ * @param duration Time the turn takes; zero or less applies it at once.
+ */
+extern "C" void func_0020A470(FieldClass1514D0* object, float angle, float duration)
+{
+    object->unk180 = 0.0f;
+    object->unk160 = object->unk170;
+    object->unk140.y = angle;
+
+    if (object->unk140.y >= 6.2831855f)
+    {
+        object->unk140.y -= 6.2831855f;
+    }
+
+    if (object->unk140.y < 0.0f)
+    {
+        object->unk140.y += 6.2831855f;
+    }
+
+    if (duration > 0.0f)
+    {
+        object->unk184 = duration;
+        object->unk70 |= 0x1;
+        return;
+    }
+
+    FieldVec4B quaternion;
+    FieldVec4B point;
+    FieldVec4B axis(0.0f, 1.0f, 0.0f, object->unk140.y);
+    lib_quaternion_from_axis_angle(&quaternion, reinterpret_cast<LibVector4*>(&axis));
+    object->unk1D0 = func_004CE930(quaternion);
+    object->unkF0.w = 1.0f;
+    func_00433730(&object->unk1D0, &object->unkF0, &point);
+    const FieldVec4A& origin = static_cast<FieldClass152410*>(g_field_context_ref->context->unk14)->unk250.unk30;
+    field_store_vector(object->unk30, point += origin);
+    object->unk10 = reinterpret_cast<FieldVec4A&>(point);
+}
+
+/**
+ * @brief Turn the camera motion's yaw by an angle, wrapped to [0, 2pi): over a duration, or at once by rebuilding the
+ * matrix and placing the camera at the field origin plus its rotated offset.
+ * @param object Camera motion.
+ * @param angle Angle to add to the yaw.
+ * @param duration Time the turn takes; zero or less applies it at once.
+ */
+extern "C" void func_0020A600(FieldClass1514D0* object, float angle, float duration)
+{
+    object->unk180 = 0.0f;
+    object->unk160 = object->unk170;
+    object->unk140.y += angle;
+
+    if (object->unk140.y >= 6.2831855f)
+    {
+        object->unk140.y -= 6.2831855f;
+    }
+
+    if (object->unk140.y < 0.0f)
+    {
+        object->unk140.y += 6.2831855f;
+    }
+
+    if (duration > 0.0f)
+    {
+        object->unk184 = duration;
+        object->unk70 |= 0x1;
+        return;
+    }
+
+    FieldVec4B quaternion;
+    FieldVec4B point;
+    FieldVec4B axis(0.0f, 1.0f, 0.0f, object->unk140.y);
+    lib_quaternion_from_axis_angle(&quaternion, reinterpret_cast<LibVector4*>(&axis));
+    object->unk1D0 = func_004CE930(quaternion);
+    object->unkF0.w = 1.0f;
+    func_00433730(&object->unk1D0, &object->unkF0, &point);
+    const FieldVec4A& origin = static_cast<FieldClass152410*>(g_field_context_ref->context->unk14)->unk250.unk30;
+    field_store_vector(object->unk30, point += origin);
+    object->unk10 = reinterpret_cast<FieldVec4A&>(point);
+}
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00207AF0", func_0020A790);
 
@@ -902,10 +1234,13 @@ extern "C" void func_0020BDD0(FieldCallbackState* object, void* context, u32 ena
     }
 }
 
-/** @brief Clear the inherited resource, aligned payload pointer, and optional channel. */
-void FieldClass151510::func_00204E40()
+/**
+ * @brief Clear the inherited resource, aligned payload pointer, and optional channel.
+ * @param value Release mode; the release ring passes zero.
+ */
+void FieldClass151510::func_00204E40(s32 value)
 {
-    FieldClass150F90::func_00204E40();
+    FieldClass150F90::func_00204E40(value);
     unkB0 = 0;
     delete unkA8;
     unkA8 = 0;
@@ -921,8 +1256,8 @@ void FieldClass151510::func_0020BE50()
         func_0045B210(channel, unkB0);
         func_0045B110(channel, static_cast<LibScene*>(unk7c));
         func_0024C6E0(channel);
-        unkA4 = 2.0f * channel->bounds.half_size.y;
-        unkA0 = channel->unk50[0].w;
+        unkA4 = 2.0f * channel->volume.bounds.half_size.y;
+        unkA0 = channel->volume.spheres[0].w;
     }
 }
 
@@ -982,7 +1317,30 @@ void FieldClass151570::func_001DD7B0()
     resident_enqueue_object(g_resident_release_queues, this);
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00207AF0", update__16FieldClass151570Fv);
+/** @brief Update both matrices from the attached transform. */
+void FieldClass151570::update()
+{
+    if (!unk14)
+    {
+        return;
+    }
+
+    LibTransform* transform = static_cast<LibTransform*>(unk18);
+
+    if (!transform->matrix_ready)
+    {
+        transform->update_transform_matrix();
+    }
+
+    LibMatrix44Value parent = *lib_get_parent_matrix(transform);
+    LibMatrix44Value local;
+    vu0_start_microprogram_2d0_vf1_vf4(&unk30);
+    vu0_wait_microprogram();
+    vu0_store_vf1_vf4(&local);
+    unk70.set(parent);
+    unk70 = func_004CF7C0(unk70, local);
+    unk30.set(parent);
+}
 
 /**
  * @brief Test a shape descriptor while its record range is inactive.
@@ -1063,7 +1421,71 @@ void FieldClass1515E0::func_0020DBC0(FieldShapeOwner18* shape, FieldShapeData10*
 }
 #pragma pop
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00207AF0", func_0020C360);
+/**
+ * @brief Dot product of two vectors' xyz parts.
+ * @param left First vector.
+ * @param right Second vector.
+ * @return The dot product.
+ */
+static inline float field_dot_xyz(const FieldVec4A& left, const FieldVec4A& right)
+{
+    FieldVec4A dot;
+    vu0_dot_xyz(&dot, &left, &right);
+    return dot.x;
+}
+
+/**
+ * @brief Squared length of a vector's xyz part.
+ * @param vector Vector to measure.
+ * @return The squared length.
+ */
+static inline float field_length_squared_xyz(const FieldVec4A& vector)
+{
+    FieldVec4A length_squared;
+    vu0_length_squared_xyz(&vector, &length_squared);
+    return length_squared.x;
+}
+
+/**
+ * @brief Mirror a point in the owner's plane.
+ * @param owner Object holding the plane: normal in x, y and z, distance in w.
+ * @param point Point to mirror.
+ * @return The mirrored point, with w = 1.
+ */
+extern "C" FieldVec4B func_0020C360(const FieldPlaneOwner60* owner, const FieldVec4A& point)
+{
+    FieldVec4B result;
+    float distance = owner->plane.w + field_dot_xyz(point, owner->plane);
+    bool front;
+
+    if (distance > 0.0f)
+    {
+        front = true;
+    }
+    else
+    {
+        front = false;
+    }
+
+    distance = ee_abs(distance);
+    float scale = field_length_squared_xyz(owner->plane);
+
+    if (front)
+    {
+        result.x = point.x + 2.0f * (distance * -owner->plane.x / scale);
+        result.y = point.y + 2.0f * (distance * -owner->plane.y / scale);
+        result.z = point.z + 2.0f * (distance * -owner->plane.z / scale);
+    }
+    else
+    {
+        result.x = point.x + 2.0f * (distance * owner->plane.x / scale);
+        result.y = point.y + 2.0f * (distance * owner->plane.y / scale);
+        result.z = point.z + 2.0f * (distance * owner->plane.z / scale);
+    }
+
+    result.w = 1.0f;
+    return result;
+}
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00207AF0", func_0020C4C0);
 

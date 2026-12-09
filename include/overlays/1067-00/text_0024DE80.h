@@ -4,18 +4,22 @@
 #include "types.h"
 
 #ifdef __cplusplus
+class FieldClass1535B0;
+#else
+typedef struct FieldClass1535B0 FieldClass1535B0;
+#endif
+
+#ifdef __cplusplus
 extern "C" {
 #endif
 
-typedef struct FieldOwner24DE80 FieldOwner24DE80;
-
 /**
- * @brief Update the actor's motion flags and timing from the enable flag and scalar.
- * @param owner Actor receiver.
- * @param enabled Enable flag.
- * @param value Scalar stored at offset 0x31C.
+ * @brief Start or stop the actor's animation over a duration, then refresh its nodes unless it was started.
+ * @param actor Actor to update.
+ * @param enabled Nonzero to start the animation.
+ * @param duration Animation duration; a negative one also sets state bit 3.
  */
-void func_0024DE80(FieldOwner24DE80* owner, u8 enabled, float value);
+void func_0024DE80(FieldClass1535B0* actor, u8 enabled, float duration);
 
 typedef struct FieldOwner24E860 FieldOwner24E860;
 
@@ -46,6 +50,7 @@ void func_0024E7C0(FieldOwner24E860* owner);
 #ifdef __cplusplus
 #include "overlays/1067-00/text_001DD3C0.h"
 #include "overlays/1067-00/field_packet.h"
+#include "overlays/1067-00/field_class_152600.h"
 #include "overlays/lib/model_base.h"
 
 /** Image file the overlay draws from: the texture key sits 0x24 bytes in. */
@@ -55,6 +60,13 @@ typedef struct FieldValues24
     u32 first;
     u32 second;
 } FieldValues24;
+
+class LibAnimation;
+class LibCamera;
+class LibClass178F30;
+class LibContainer;
+class LibLightList;
+class LibScene;
 
 /** Packet batch drawn from one image file, with its completion callback at 0x90 (0x13E0 bytes). */
 class FieldClass153730 : public LibClass172000, public FieldClass1DD400
@@ -100,11 +112,39 @@ public:
     u8* unk118;
     FieldValues24* values;
     FieldClass1525F0* packet;
-    u8 unk124[0x14];
+    u8 unk124[8];
+    LibContainer* container;
+    FieldListObject* child;
+    u32 unk134;
     s32 unk138;
-    u8 unk13c[0x1288];
+    u8 unk13c[0x10D0];
+    s32 resource_slot;
+    u32 unk1210;
+    u32 unk1214;
+    s32 state;
+    LibClass178F30* draw_list;
+    LibLightList* lights;
+    LibCamera* camera;
+    LibTransform* camera_target;
+    LibScene* scene;
+    LibTransform* scene_node;
+    LibAnimation* animation;
+    u32 unk1238;
+    FieldTransitionChunk chunks[32];
+    u32 extra_packets[32];
+    s32 chunk_count;
+    s32 extra_count;
     u8 unk13c4;
-    u8 unk13c5[0x1B];
+    u8 unk13c5_0 : 1;
+    u8 unk13c5_1_7 : 7;
+    u8 unk13c6[0xA];
+    float unk13d0;
+    u32 unk13d4;
+    u8 unk13d8;
+    u8 unk13d9;
+    u8 unk13da;
+    u8 unk13db;
+    u8 unk13dc[4];
 };
 #endif
 

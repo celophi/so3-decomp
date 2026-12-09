@@ -1,6 +1,7 @@
 #include "include_asm.h"
 #include "overlays/1067-00/text_00293610.h"
 #include "overlays/1067-00/text_0029E9E0.h"
+#include "overlays/1067-00/text_002D5260.h"
 #include "overlays/lib/animation.h"
 #include "overlays/lib/image_model.h"
 #include "overlays/lib/light_glare.h"
@@ -187,16 +188,62 @@ INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00293610", func_002938
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00293610", func_0046C540__16FieldClass158820FPv);
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00293610", func_00471480__16FieldClass158820FUc);
-
-extern "C" FieldScalarPair293610* func_00294FD0(FieldScalarPair293610* object)
+/**
+ * @brief Create an object of a field kind, or pass other kinds on to the base scene.
+ * @param kind Object kind.
+ * @return The new object, or null.
+ */
+void* FieldClass158820::func_00471480(u8 kind)
 {
-    object->delay = 5.0f;
-    object->owner_id = -1;
-    return object;
+    switch (kind)
+    {
+    case 0:
+        return new (0) FieldClass15B270;
+    case 0x24:
+        return new (0) FieldClass157400;
+    case 0x25:
+        return new (0) FieldClass150A40;
+    case 0x26:
+        return new (0) FieldClass1574B0;
+    case 0x27:
+        return new (0) FieldClass150B60;
+    case 0x2B:
+        return new (0) FieldClass157420;
+    case 0x1B:
+        return new (0) FieldClass158800;
+    case 0x2F:
+        return new (0) LibClass172D80;
+    }
+
+    return LibScene::func_00471480(kind);
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00293610", func_00294FF0);
+/** @brief Start with a five-tick delay and no owner. */
+FieldScalarPair293610::FieldScalarPair293610()
+{
+    delay = 5.0f;
+    owner_id = -1;
+}
+
+// TODO: Lib's scene inlines this constructor, but the field calls an out-of-line copy defined after its factory.
+/** @brief Start empty with the default flag byte and word, and mark the object. */
+LibClass173050::LibClass173050()
+{
+    node_count = 0;
+    unk16 = 0;
+    unk1a = 0;
+    unk24 = 0;
+    unk28 = 0;
+    unk2c = 0;
+    unk30 = 0;
+    unk40 = 0;
+    unk44 = 0;
+    unk48 = 0;
+    unk4c = 0;
+    unk1c = D_001B6504;
+    unk1b = D_001B6510;
+    object_kind |= 4;
+}
 
 // TODO: Lib keeps this destructor out of line, but the field inlines it here, so it is only inline in this unit.
 /** @brief Destroy the shape. */

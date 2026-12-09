@@ -137,8 +137,11 @@ void FieldClass15B890::func_002DBC50()
     unk98 = 0;
 }
 
-/** @brief Save both tracks' keys, then release both tracks. */
-void FieldClass15B890::func_002DBDC0()
+/**
+ * @brief Save both tracks' keys, then release both tracks.
+ * @param position Owner position; unused.
+ */
+void FieldClass15B890::func_002DBDC0(const FieldVec4A* position)
 {
     if (unk9e_0)
     {
@@ -206,9 +209,6 @@ void FieldClass15B890::func_002DBDC0()
     }
 }
 
-
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002DBC50", func_002DC000);
-
 /** Keyed list node holding three vectors, with vtable D_15B8E0 in main data. */
 class FieldClass15B8E0 : public FieldListObject
 {
@@ -232,7 +232,136 @@ FieldClass15B8E0::~FieldClass15B8E0()
 {
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002DBC50", __ct__16FieldClass15B8E0Fv);
+/**
+ * @brief Replace the track, keeping the keys still ahead of the track time when asked to.
+ * @param first Start position.
+ * @param reuse Nonzero to carry the keys after the current time over to the new track.
+ */
+void FieldClass15B890::func_002DD870(const float* first, s32 reuse)
+{
+    bool rebuilt = false;
+
+    if (reuse && unk78)
+    {
+        s16 count = unk78->func_002B8E00();
+
+        if (count > 1)
+        {
+            if (unk7c < unk80 - 1.0f)
+            {
+                float key;
+                FieldVec4B value;
+                FieldVec4B tangent_in;
+                FieldVec4B tangent_out;
+                s16 start;
+
+                for (start = 0; start < count; start++)
+                {
+                    unk78->func_001DF2E0(start, &key, &value, 0, 0);
+
+                    if (!(key < unk7c))
+                    {
+                        break;
+                    }
+                }
+
+                s32 i;
+                s32 remaining = (s16)(count - start);
+
+                if (remaining > 0)
+                {
+                    rebuilt = true;
+                    FieldClass15B8E0* nodes = new (0) FieldClass15B8E0[remaining];
+
+                    if (!nodes)
+                    {
+                        return;
+                    }
+
+                    FieldClass15B8E0* node = nodes;
+
+                    for (i = start; i < count; i++, node++)
+                    {
+                        unk78->func_001DF2E0(i, &key, &value, &tangent_in, &tangent_out);
+                        key -= unk7c;
+                        node->first = reinterpret_cast<FieldVec4A&>(value);
+                        node->second = reinterpret_cast<FieldVec4A&>(tangent_in);
+                        node->third = reinterpret_cast<FieldVec4A&>(tangent_out);
+                        node->key = key;
+                    }
+
+                    unk80 = key;
+
+                    if (unk78)
+                    {
+                        unk78->func_001DF230();
+                        unk78 = 0;
+                    }
+
+                    unk78 = func_002DCBD0(g_vector_curve_track_pool);
+
+                    if (!unk78)
+                    {
+                        delete[] nodes;
+                        return;
+                    }
+
+                    func_002DCA70(reinterpret_cast<FieldReset2DCA70*>(unk78));
+                    unk78->func_002B9320(remaining + (node_count + 1));
+                    unk78->func_002BB970(reinterpret_cast<const FieldVec4A*>(first), 0, 0, 0.0f);
+
+                    for (s32 j = 0; j < remaining; j++)
+                    {
+                        FieldClass15B8E0* entry = &nodes[j];
+
+                        if (!(entry->key < 100.0f))
+                        {
+                            unk78->func_002BB970(&entry->first, &entry->second, &entry->third, entry->key);
+                        }
+                    }
+
+                    delete[] nodes;
+                }
+            }
+        }
+    }
+
+    if (!rebuilt)
+    {
+        if (unk78)
+        {
+            unk78->func_001DF230();
+            unk78 = 0;
+        }
+
+        unk78 = func_002DCBD0(g_vector_curve_track_pool);
+
+        if (!unk78)
+        {
+            return;
+        }
+
+        func_002DCA70(reinterpret_cast<FieldReset2DCA70*>(unk78));
+        unk78->func_002B9320(node_count + 1);
+
+        LibListSentinel* node = sentinel.next;
+
+        if (!node || &sentinel == node)
+        {
+            return;
+        }
+
+        unk78->func_002BB970(reinterpret_cast<const FieldVec4A*>(first), 0, 0, 0.0f);
+        unk80 = 0.0f;
+    }
+
+    func_002DD7B0(&unk80);
+    unk7c = 0.0f;
+    unk84 = 0;
+    unk89_0 = 0;
+    unk78->func_002B8D90(unk88);
+}
+
 
 /**
  * @brief Build the scalar track and append the listed vectors.

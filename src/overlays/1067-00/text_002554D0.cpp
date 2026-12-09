@@ -524,10 +524,13 @@ s32 FieldClass1539D0::func_00205140()
     return 1;
 }
 
-/** @brief Run the base reset, then drop the named entry and clear state bit 1. */
-void FieldClass1539D0::func_00204E40()
+/**
+ * @brief Run the base reset, then drop the named entry and clear state bit 1.
+ * @param value Release mode; the release ring passes zero.
+ */
+void FieldClass1539D0::func_00204E40(s32 value)
 {
-    FieldClass153400::func_00204E40();
+    FieldClass153400::func_00204E40(value);
     unk5c4 = 0;
     unk5f5_1 = 0;
 }

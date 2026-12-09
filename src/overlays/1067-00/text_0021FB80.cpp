@@ -1,4 +1,5 @@
 #include "include_asm.h"
+#include "ee.h"
 #include "main/resident_data.h"
 #include "overlays/lib/quaternion.h"
 #include "overlays/lib/vector_inlines.h"
@@ -18,6 +19,13 @@
 #include "overlays/lib/scene_objects.h"
 #include "sdk/main/libc_guess_0013A4C0.h"
 #include "overlays/1067-00/text_00257750.h"
+#include "overlays/1067-00/text_0022B490.h"
+#include "overlays/1067-00/text_002764D0.h"
+#include "sdk/main/libm_guess_0013F3E0.h"
+#include "overlays/lib/transform_vu0.h"
+#include "overlays/lib/heap_probe.h"
+#include "overlays/lib/depth_of_field.h"
+#include "overlays/lib/color_model.h"
 
 // TODO: The transitions inline all six Lib base destructors, and so does the unit's ~LibTransformOwner copy.
 #pragma inline_depth(6)
@@ -274,11 +282,38 @@ void func_00220150(void* object, s32 flag)
     }
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0021FB80", func_002201B0);
+/**
+ * @brief Knock the actor back: store the target and duration, reset its state and motion, and play the hit sound.
+ * @param actor Actor to knock back.
+ * @param position Knock-back target.
+ * @param duration Knock-back duration.
+ */
+extern "C" void func_002201B0(FieldClass152350* actor, const FieldVec4A* position, float duration)
+{
+    actor->unk610 = *position;
+    actor->unk608 = duration;
+    actor->unk3b4 = 0xFF;
+    actor->unk1f0 = 0.0f;
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0021FB80", __dt__16FieldClass155750Fv);
+    if (actor->unk384)
+    {
+        actor->unk384->func_001DD730();
+    }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0021FB80", __dt__16FieldClass155780Fv);
+    actor->func_00202580();
+    actor->unk3a0->func_001E8E00(actor->unk3ac | 0x320000, 0, 0.0f, 0.0f, 0.0f, 1.0f, -1.0f);
+    FieldClass1502E0* motion = actor->unk3a0;
+    motion->unk94 = -2;
+    motion->unk88 = 0;
+    FieldClass155690* sound = new (0) FieldClass155690;
+
+    if (sound)
+    {
+        func_0027A550(reinterpret_cast<FieldState2A550*>(sound), -1, reinterpret_cast<const FieldSource2A550*>(actor), 0,
+                      (g_field_context_ref->context->update_count & 1) + 0x148, 0x7F, 0, 0);
+        reinterpret_cast<FieldClass1557B0*>(g_field_context_ref->context->unk58)->append_node(sound, -1);
+    }
+}
 
 /**
  * @brief Test whether the object may act now: the base test passes and the field has a current object.
@@ -393,7 +428,7 @@ s32 func_00222CC0(FieldObject22CC0* object)
 
     if (value != 0)
     {
-        return func_001EF150(context->unk3C, reinterpret_cast<FieldClass151510*>(object), value);
+        return func_001EF150(context->unk3C, reinterpret_cast<FieldClass152430*>(object), value);
     }
 
     return 0;
@@ -429,7 +464,37 @@ FieldClass152350::~FieldClass152350()
 {
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0021FB80", __ct__16FieldClass152350Fv);
+/** @brief Start with no attached models or effect, the scale at one and the state bits clear. */
+FieldClass152350::FieldClass152350()
+{
+    unk5d0.unk08 = 0;
+    unk70 = 0;
+    unk2e0 = 0;
+    unk74 = 0;
+    unk5e4 = 0;
+    unk5c8 = 1;
+    unk600 = 0;
+    memset_guess(unk650, 0, sizeof(unk650));
+    memset_guess(unk280, 0, sizeof(unk280));
+    unk620 = FieldVec4A(0.0f, 0.0f, 0.0f, 0.0f);
+    unk6d2_3 = 0;
+    unk6d2_4 = 0;
+    unk6d2_5 = 0;
+    unk6d2_6 = 0;
+    unk6d3_0 = 0;
+    unk6d3_1 = 0;
+    unk6d3_2 = 0;
+    unk5f0[0] = 0;
+    unk5f0[1] = 0;
+    unk5f8 = 0;
+    unk5e0 = 0;
+    unk630 = 1.0f;
+    unk634 = 1.0f;
+    unk638 = 0.0f;
+    unk63c = 0;
+    unk640 = 0;
+    set_type_bits(0x10);
+}
 
 /** @brief Destroy the two attached models and the owned effect object, then run the base handler. */
 void FieldClass152350::func_001DD7B0()
@@ -464,7 +529,57 @@ void FieldInputState::func_001DD7B0()
     resident_enqueue_object(g_resident_release_queues, this);
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0021FB80", func_00224D10);
+/**
+ * @brief Read the pressure of one pad button.
+ * @param object Unused.
+ * @param slot Pad slot.
+ * @param button Single button bit.
+ * @return The button's pressure, 0 for no button or an unpressurised one, or -1 when the pad is not analog.
+ */
+extern "C" s32 func_00224D10(void* object, s32 slot, u32 button)
+{
+    u8 pressures[12];
+
+    if (!button)
+    {
+        return 0;
+    }
+
+    if (!resident_pad_get_pressures(g_input_system, slot, pressures, 0, 11))
+    {
+        return -1;
+    }
+
+    switch (button)
+    {
+    case 0x20:
+        return pressures[0];
+    case 0x80:
+        return pressures[1];
+    case 0x10:
+        return pressures[2];
+    case 0x40:
+        return pressures[3];
+    case 0x1000:
+        return pressures[4];
+    case 0x2000:
+        return pressures[5];
+    case 0x4000:
+        return pressures[6];
+    case 0x8000:
+        return pressures[7];
+    case 0x400:
+        return pressures[8];
+    case 0x800:
+        return pressures[9];
+    case 0x100:
+        return pressures[10];
+    case 0x200:
+        return pressures[11];
+    }
+
+    return 0;
+}
 
 /**
  * @brief Clear all transient control words.
@@ -482,33 +597,217 @@ void FieldInputState::clear(s32 unused)
     button_masks[7] = 0;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0021FB80", update__15FieldInputStateFv);
+/**
+ * @brief Copy both pads' buttons into the runtime, or clear them while time is stopped.
+ * @param runtime Field runtime.
+ */
+extern "C" void func_464E40(FieldRuntime* runtime);
 
-s32 func_00224FC0(FieldObject152410* object)
+/** @brief Read both pads' button masks and the first pad's sticks, then clear the latched presses. */
+void FieldInputState::update()
+{
+    if (0.0f == g_frame_ticks)
+    {
+        button_masks[0] = 0;
+        button_masks[1] = 0;
+        button_masks[2] = 0;
+        button_masks[3] = 0;
+        button_masks[4] = 0;
+        button_masks[5] = 0;
+        button_masks[6] = 0;
+        button_masks[7] = 0;
+    }
+    else
+    {
+        button_masks[0] = resident_pad_get_held(g_input_system, 0);
+        button_masks[2] = resident_pad_get_held_since_clear(g_input_system, 0);
+        button_masks[4] = resident_pad_get_pressed(g_input_system, 0);
+        button_masks[6] = resident_pad_get_repeated(g_input_system, 0);
+    }
+
+    button_masks[1] = resident_pad_get_held(g_input_system, 1);
+    button_masks[3] = resident_pad_get_held_since_clear(g_input_system, 1);
+    button_masks[5] = resident_pad_get_pressed(g_input_system, 1);
+    button_masks[7] = resident_pad_get_repeated(g_input_system, 1);
+    resident_pad_get_sticks(g_input_system, 0, &axes[0], &axes[1], &axes[2], &axes[3]);
+    func_464E40(g_field_runtime);
+    resident_pad_clear_latched(g_input_system, 0);
+    resident_pad_clear_latched(g_input_system, 1);
+}
+
+/**
+ * @brief Report this object's default list kind.
+ * @return Always 2.
+ */
+s32 FieldClass152410::get_default_list_kind()
 {
     return 2;
 }
 
 void FieldClass152410::func_001DD7B0()
 {
-    if (unk300 != 0)
+    if (depth_of_field != 0)
     {
-        lib_object_detach_owner(unk300);
-        unk300->func_001DD7B0();
-        unk300 = 0;
+        lib_object_detach_owner(depth_of_field);
+        depth_of_field->destroy();
+        depth_of_field = 0;
     }
 
     lib_object_detach_owner(this);
     resident_enqueue_object(g_resident_release_queues, this);
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0021FB80", func_00225040);
+/** @brief Fit the camera's screen bounds to the display, using this object's near and far depths. */
+extern "C" void func_00225040(FieldClass152410* owner)
+{
+    LibCamera* camera = owner->unk308;
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0021FB80", func_00225150);
+    if (camera == 0)
+    {
+        return;
+    }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0021FB80", func_002252D0);
+    float near_depth;
+    float far_depth;
+    far_depth = owner->unk348;
+    near_depth = owner->unk344;
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0021FB80", func_00225420);
+    if (!owner->unk370_3)
+    {
+        s32 half_width = g_display->display_area.width / 2;
+        s32 half_height = g_display->display_area.height / 2;
+        resident_find_entry(resident_get_entry_table(resident_get_system()), 1);
+        camera->screen_min.x = GS_COORDINATE_CENTRE - half_width;
+        camera->screen_min.y = GS_COORDINATE_CENTRE - half_height;
+        camera->screen_min.z = near_depth;
+        camera->screen_min.w = 1.0f;
+        camera->screen_max.x = GS_COORDINATE_CENTRE + half_width;
+        camera->screen_max.y = GS_COORDINATE_CENTRE + half_height;
+        camera->screen_max.z = far_depth;
+        camera->screen_max.w = 1.0f;
+    }
+}
+
+/**
+ * @brief Set the camera's depth range and fill the screen bounds for the display unless they are locked; a zero depth
+ * resets the range instead.
+ * @param owner Camera controller.
+ * @param name Name of the scene camera to set, or null for the controller's own camera.
+ * @param near_depth Near depth.
+ * @param far_depth Far depth.
+ */
+void func_00225150(FieldClass152410* owner, const char* name, float near_depth, float far_depth)
+{
+    if (near_depth == 0.0f || far_depth == 0.0f)
+    {
+        func_00225420(owner);
+        return;
+    }
+
+    LibCamera* camera;
+    owner->unk344 = near_depth;
+    owner->unk348 = far_depth;
+
+    if (name)
+    {
+        FieldClass150F90* scene = g_field_context_ref->context->unk08->current_object;
+
+        if (scene && scene->unk7c)
+        {
+            camera =
+                static_cast<LibCamera*>(lib_find_named_entry(static_cast<const LibEntryManager*>(scene->unk7c), name));
+        }
+    }
+    else
+    {
+        camera = owner->unk308;
+    }
+
+    if (camera)
+    {
+        if (!owner->unk370_3)
+        {
+            s32 half_width = g_display->display_area.width / 2;
+            s32 half_height = g_display->display_area.height / 2;
+            resident_find_entry(resident_get_entry_table(resident_get_system()), 1);
+            camera->screen_min.x = GS_COORDINATE_CENTRE - half_width;
+            camera->screen_min.y = GS_COORDINATE_CENTRE - half_height;
+            camera->screen_min.z = near_depth;
+            camera->screen_min.w = 1.0f;
+            camera->screen_max.x = GS_COORDINATE_CENTRE + half_width;
+            camera->screen_max.y = GS_COORDINATE_CENTRE + half_height;
+            camera->screen_max.z = far_depth;
+            camera->screen_max.w = 1.0f;
+        }
+
+        camera->unk3d2 = 0;
+    }
+}
+
+extern LibCamera* g_scene_camera;
+
+/**
+ * @brief Set a camera's pixel aspect from the display size, widened for a 16:9 screen, then reset the scene camera to
+ * the plain 4:3 aspect and a 90 degree field of view.
+ * @param owner Camera controller.
+ * @param camera Camera to update, or null for the controller's own.
+ */
+extern "C" void func_002252D0(FieldClass152410* owner, LibCamera* camera)
+{
+    if (!camera)
+    {
+        camera = owner->unk308;
+    }
+
+    LibSystemSettings* settings =
+        (LibSystemSettings*)resident_find_entry(resident_get_entry_table(resident_get_system()), 1);
+
+    if (settings->widescreen)
+    {
+        camera->pixel_aspect = (1.7777778f * (1.3333334f * (1.0714285f * (float)g_display->display_area.height) /
+                                              (float)g_display->display_area.width)) /
+                               1.3333334f;
+    }
+    else
+    {
+        camera->pixel_aspect =
+            (1.3333334f * (1.0714285f * (float)g_display->display_area.height)) / (float)g_display->display_area.width;
+    }
+
+    g_scene_camera->pixel_aspect =
+        (1.3333334f * (1.0714285f * (float)g_display->display_area.height)) / (float)g_display->display_area.width;
+    g_scene_camera->horizontal_fov = 1.5707964f;
+}
+
+/**
+ * @brief Reset the camera's depth range to 40 to 1000000 and clear the name, filling the screen bounds for the
+ * display unless they are locked.
+ * @param owner Camera controller.
+ */
+extern "C" void func_00225420(FieldClass152410* owner)
+{
+    LibCamera* camera = owner->unk308;
+
+    if (!owner->unk370_3)
+    {
+        s32 half_width = g_display->display_area.width / 2;
+        s32 half_height = g_display->display_area.height / 2;
+        resident_find_entry(resident_get_entry_table(resident_get_system()), 1);
+        camera->screen_min.x = GS_COORDINATE_CENTRE - half_width;
+        camera->screen_min.y = GS_COORDINATE_CENTRE - half_height;
+        camera->screen_min.z = 40.0f;
+        camera->screen_min.w = 1.0f;
+        camera->screen_max.x = GS_COORDINATE_CENTRE + half_width;
+        camera->screen_max.y = GS_COORDINATE_CENTRE + half_height;
+        camera->screen_max.z = 1000000.0f;
+        camera->screen_max.w = 1.0f;
+    }
+
+    owner->unk308->unk3d2 = 1;
+    owner->unk344 = 40.0f;
+    owner->unk348 = 1000000.0f;
+    memset_guess(owner->unk34c, 0, 0x11);
+}
 
 /** Partial receiver of a named operand record. */
 struct FieldObject225790
@@ -522,9 +821,59 @@ struct FieldObject225790
     float scale;
 };
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0021FB80", func_00225550);
+/**
+ * @brief Create the camera's depth-of-field effect if needed, then set its focus acceleration and capture count.
+ * @param camera Camera owning the effect.
+ * @param count Captures to create.
+ * @param acceleration Focus acceleration.
+ */
+void func_00225550(FieldClass152410* camera, u32 count, float acceleration)
+{
+    if (!camera->depth_of_field)
+    {
+        camera->depth_of_field = new (0) LibClass1745F0(g_display, g_display_manager);
+        if (camera->depth_of_field)
+        {
+            static_cast<LibUpdateList*>(g_update_list)->append_node(camera->depth_of_field, -1);
+        }
+        else
+        {
+            return;
+        }
+    }
+    camera->depth_of_field->focus_acceleration = acceleration;
+    camera->depth_of_field->set_capture_count(count);
+}
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0021FB80", func_00225610);
+/**
+ * @brief Transform a direction by the camera's matrix and reverse it, with negative zeros cleared and w = 1.
+ * @param camera Camera whose matrix to use.
+ * @param direction Direction to transform.
+ * @return The reversed, transformed direction.
+ */
+extern "C" FieldVec4B func_00225610(FieldClass152410* camera, FieldVec4B direction)
+{
+    func_00433730(&camera->unk30.unk1D0, &direction, &direction);
+    direction *= -1.0f;
+
+    if (ee_abs(direction.x) == 0.0f)
+    {
+        direction.x = 0.0f;
+    }
+
+    if (ee_abs(direction.y) == 0.0f)
+    {
+        direction.y = 0.0f;
+    }
+
+    if (ee_abs(direction.z) == 0.0f)
+    {
+        direction.z = 0.0f;
+    }
+
+    direction.w = 1.0f;
+    return direction;
+}
 
 /**
  * @brief Bind an entry handle and copy its name, unless the handle is the one already excluded.
@@ -570,9 +919,31 @@ s32 func_00225790(void* object, const void* source, u32 flags)
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0021FB80", func_00225800);
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0021FB80", func_00225D80);
+INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0021FB80", update__16FieldClass152410Fv);
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0021FB80", func_00226000);
+// TODO: The motion destructor is out of line in text_001FF260 but inlined here, so it is only inline in this unit.
+/** @brief Destroy the motion. */
+inline FieldClass150D00::~FieldClass150D00()
+{
+}
+
+/** @brief Destroy the camera and transform, stop the motion, then destroy the members and the list node. */
+FieldClass152410::~FieldClass152410()
+{
+    if (camera != 0)
+    {
+        camera->destroy();
+        camera = 0;
+    }
+
+    if (transform != 0)
+    {
+        transform->destroy();
+        transform = 0;
+    }
+
+    func_00209640(reinterpret_cast<FieldMotionF0*>(&unk30));
+}
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0021FB80", func_00226110);
 
@@ -632,9 +1003,57 @@ void FieldClass152430::func_001DD7B0()
     FieldClass150F90::func_001DD7B0();
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0021FB80", func_00226A50);
+/** Partial scene entry metadata: the entry kind. */
+struct LibEntryMetadata
+{
+    u8 unk00[0xF];
+    u8 kind;
+};
 
-extern "C" void func_00226A50(void* object, u32 bits, u8 bucket, s32 index, void* table);
+/**
+ * @brief Put a scene entry's model and every descendant's model in a draw layer.
+ * @param object Receiver, passed down unchanged.
+ * @param bits Remaining flag bits, passed down unchanged.
+ * @param bucket Draw layer; zero clears the display manager.
+ * @param index Entry index.
+ * @param table Scene with the entries.
+ */
+extern "C" void func_00226A50(void* object, u32 bits, u8 bucket, s32 index, void* table)
+{
+    LibEntryManager* manager = static_cast<LibEntryManager*>(table);
+    LibManagedEntry* entry = &manager->entries[index];
+
+    if (entry->unk00)
+    {
+        return;
+    }
+
+    if (entry->metadata->kind == 1)
+    {
+        LibTransformOwner* model = static_cast<LibTransformOwner*>(entry->handle);
+
+        if (((u32)model->type_id >> 8) == 1)
+        {
+            model->layer = bucket;
+
+            if (bucket)
+            {
+                model->display_manager = reinterpret_cast<LibSceneLayerTable*>(g_renderer)->get_display_manager(bucket);
+            }
+            else
+            {
+                model->display_manager = 0;
+            }
+        }
+    }
+
+    s32 count = lib_get_entry_child_count(manager, index);
+
+    for (s32 i = 0; i < count; i++)
+    {
+        func_00226A50(object, bits, bucket, lib_get_entry_child_index(manager, index, i), table);
+    }
+}
 
 /**
  * @brief Forward a flag word to func_00226A50: bit 0 passes bucket zero, otherwise the lowest set bit above bit 0
@@ -789,9 +1208,53 @@ s32 FieldClass152430::func_00205140()
     return 1;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0021FB80", func_00204E40__16FieldClass152430Fv);
+/**
+ * @brief Restore the saved parent transform, run the base handler, save the motion tracks and free the owned buffer.
+ * @param value Release mode; the release ring passes zero, and only then are the tracks saved.
+ */
+void FieldClass152430::func_00204E40(s32 value)
+{
+    if (unk148 && unk80)
+    {
+        static_cast<LibTransform*>(unk80)->parent_transform = unk14c;
+        unk14c = 0;
+    }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0021FB80", func_002273B0);
+    FieldClass151510::func_00204E40(value);
+
+    if (!value && unk144)
+    {
+        static_cast<FieldClass15B890*>(unk144)->func_002DBDC0(&unk20);
+    }
+
+    if (unk2e1 && unkAC)
+    {
+        unk2e1 = 0;
+        delete unkAC;
+        unkAC = 0;
+    }
+}
+
+/**
+ * @brief Return the receiver's heading.
+ * @param object Field receiver.
+ * @return Heading in radians, from its rotation applied to the x axis.
+ */
+float func_002273B0(FieldClass152430* object)
+{
+    LibMatrix44Value matrix;
+
+    vu0_start_microprogram_720_vf5(&object->unk30);
+    matrix_row_vector(matrix, 3).x = 0.0f;
+    matrix_row_vector(matrix, 3).y = 0.0f;
+    matrix_row_vector(matrix, 3).z = 0.0f;
+    matrix_row_vector(matrix, 3).w = 1.0f;
+    vu0_wait_microprogram();
+    vu0_store_rows_vf8_vf10(&matrix);
+    FieldVec4B forward(1.0f, 0.0f, 0.0f, 1.0f);
+    func_00433730(&matrix, &forward, &forward);
+    return func_00142148(forward.z, forward.x);
+}
 
 /**
  * @brief Copy the position, drop it to the ground unless held, then reset the cached position and motion.
@@ -814,7 +1277,42 @@ void FieldClass152430::func_00205710(const FieldVec4A* value)
     unk190 = FieldVec4A(0.0f, 0.0f, 0.0f, 0.0f);
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0021FB80", func_002274F0);
+/**
+ * @brief Set the actor's rotation, aim its facing along the rotated z axis, and optionally interpolate the turn.
+ * @param object Actor to update.
+ * @param vector New rotation.
+ * @param duration Interpolation duration; zero updates immediately.
+ */
+void func_002274F0(void* object, const FieldVector2624* vector, float duration)
+{
+    FieldClass152430* actor = static_cast<FieldClass152430*>(object);
+    LibMatrix44Value matrix;
+
+    actor->unk1d0 = *reinterpret_cast<const FieldVec4A*>(vector);
+    vu0_start_microprogram_720_vf5(&actor->unk1d0);
+    matrix_row_vector(matrix, 3).x = 0.0f;
+    matrix_row_vector(matrix, 3).y = 0.0f;
+    matrix_row_vector(matrix, 3).z = 0.0f;
+    matrix_row_vector(matrix, 3).w = 1.0f;
+    vu0_wait_microprogram();
+    vu0_store_rows_vf8_vf10(&matrix);
+    FieldVec4B forward(0.0f, 0.0f, 1.0f, 1.0f);
+    func_00433730(&matrix, &forward, &forward);
+    actor->unk1a0 = reinterpret_cast<const FieldVec4A&>(forward);
+
+    if (duration == 0.0f)
+    {
+        actor->unk1f0 = 0.0f;
+        actor->unk30 = actor->unk1d0;
+        func_002040E0(actor, 2.0f);
+    }
+    else
+    {
+        actor->unk1e0 = actor->unk30;
+        actor->unk1f0 = duration * actor->unk1f8;
+        actor->unk1f4 = 0.0f;
+    }
+}
 
 /**
  * @brief Update the actor heading, optionally interpolating it.
@@ -822,7 +1320,7 @@ INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0021FB80", func_002274
  * @param heading Heading in radians.
  * @param duration Interpolation duration; zero updates immediately.
  */
-void func_00227610(FieldClass151510* actor, float heading, float duration)
+void func_00227610(FieldClass152430* actor, float heading, float duration)
 {
     FieldVec4A direction;
     FieldVec4A angles;
@@ -868,7 +1366,7 @@ void func_002276F0(void* unused0, void* unused1, float* output)
  * @param vector Direction to face.
  * @param duration Interpolation duration; zero updates immediately.
  */
-void func_00227740(FieldClass151510* actor, const FieldVec4B* vector, float duration)
+void func_00227740(FieldClass152430* actor, const FieldVec4B* vector, float duration)
 {
     FieldVec4A direction = *reinterpret_cast<const FieldVec4A*>(vector);
     FieldVec4A angles;
@@ -935,7 +1433,7 @@ float FieldClass152430::func_00227840()
  * @param mask Flag bits.
  * @return One when any of the bits is set.
  */
-static inline u8 field_motion_flag(const FieldClass151510* actor, u32 mask)
+static inline u8 field_motion_flag(const FieldClass152430* actor, u32 mask)
 {
     return (actor->unk204 & mask) ? 1 : 0;
 }
@@ -1061,7 +1559,26 @@ void FieldClass152430::func_001DE3B0()
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0021FB80", func_00227CC0__16FieldClass152430Fv);
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0021FB80", update__16FieldClass152430Fv);
+/** @brief Update the base actor and its node list, then advance the turn toward the target rotation. */
+void FieldClass152430::update()
+{
+    FieldClass151510::update();
+    reinterpret_cast<FieldClass1502A0*>(&unkc4)->update_nodes();
+
+    if (unk1f0 == 0.0f)
+    {
+        return;
+    }
+
+    unk1f4 += g_frame_seconds;
+    lib_quaternion_slerp_async(reinterpret_cast<FieldVec4B*>(&unk30), reinterpret_cast<FieldVec4B*>(&unk1e0), reinterpret_cast<FieldVec4B*>(&unk1d0), unk1f4 / unk1f0);
+
+    if (!(unk1f4 < unk1f0))
+    {
+        unk1f0 = 0.0f;
+        unk30 = unk1d0;
+    }
+}
 
 /**
  * @brief Copy the vector at 0x20 to 0x170, set the vectors at 0x180 and 0x190 to (0, 0, 0, 1), clear 0x1F0 and
@@ -1077,7 +1594,40 @@ void FieldClass152430::func_00228DD0()
     func_00203A30();
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0021FB80", __dt__16FieldClass152430Fv);
+// TODO: Out of line in text_0022DC70, inlined into ~FieldClass152430 here; the game's copy follows it.
+inline FieldClass152E50::~FieldClass152E50()
+{
+}
+
+// TODO: Out of line in text_00207AF0, inlined into ~FieldClass152430 here.
+inline FieldClass151510::~FieldClass151510()
+{
+    if (unkA8)
+    {
+        delete unkA8;
+        unkA8 = 0;
+    }
+}
+
+/** @brief Release the shadow, the owned buffer and the camera's hold on this actor, then destroy the command list. */
+FieldClass152430::~FieldClass152430()
+{
+    delete unk144;
+    unk144 = 0;
+
+    if (unk2e1 && unkAC)
+    {
+        ::operator delete(unkAC);
+        unkAC = 0;
+    }
+
+    FieldClass152410* camera = static_cast<FieldClass152410*>(g_field_context_ref->context->unk14);
+
+    if (camera)
+    {
+        func_001FF4A0(reinterpret_cast<FieldFlaggedPointerA0*>(&camera->unk250), this);
+    }
+}
 
 /** @brief Release the scalar track and record array, then destroy the list. */
 FieldClass15B890::~FieldClass15B890()
@@ -1092,10 +1642,30 @@ FieldClass15B890::~FieldClass15B890()
     unk98 = 0;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0021FB80", __ct__16FieldClass152430Fv);
-
-FieldClass152E50::~FieldClass152E50()
+/** @brief Start with no motion, unit scale, the command list owned by this actor, and type bit 0x2 set. */
+FieldClass152430::FieldClass152430()
 {
+    unkc4.unk7c = this;
+    func_00228DD0();
+    unk204 = 0;
+    unk144 = 0;
+    unk1fc = 0;
+    unk200 = 0;
+    unk20c = 0.0f;
+    unk210 = 0;
+    unk2e0 = 0;
+    unk1a0 = FieldVec4A(0.0f, 0.0f, 0.0f, 1.0f);
+    unk1c0 = FieldVec4A(0.0f, 0.0f, 0.0f, 1.0f);
+    unk208 = 0;
+    unk148 = 0;
+    unk14c = 0;
+    unk2e2_0 = 0;
+    unk1f8 = 1.0f;
+    unkB0 = 0;
+    unk2e1 = 0;
+    memset_guess(unk220, 0, sizeof(unk220));
+    memset_guess(unk150, 0, 0x11);
+    unk78 |= 2;
 }
 
 /** @brief Free the buffer and release the transition's texture. */

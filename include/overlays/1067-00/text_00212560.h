@@ -60,8 +60,13 @@ public:
     /** @brief Advance the registered script context. */
     virtual void update();
 
-    /** @brief Reset the script command state. */
-    virtual void func_00217AD0();
+    /**
+     * @brief Reset the script command state and take new script data.
+     * @param first_data Data stored at offset 0x544, or null to keep the current data.
+     * @param second_data Data stored at offset 0x54C, or null to keep the current data.
+     * @param mode Mode flag.
+     */
+    virtual void func_00217AD0(void* first_data, void* second_data, s32 mode);
 
     /**
      * @brief Select a command and event packet.

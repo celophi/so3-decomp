@@ -2,7 +2,7 @@
 #define SO3_OVERLAYS_1067_00_TEXT_0022DC70_H
 
 #include "types.h"
-struct FieldClass151510;
+struct FieldClass152430;
 struct FieldClass1505B0;
 
 #ifdef __cplusplus
@@ -26,6 +26,26 @@ struct FieldVec4B;
  * @param direction Push direction.
  */
 extern "C" void func_00232A60(FieldClass152F00* actor, const FieldVec4B* direction);
+
+/**
+ * @brief Release the actor's attached resources.
+ * @param actor Actor to update.
+ */
+extern "C" void func_00232450(FieldClass152F00* actor);
+
+/**
+ * @brief Load one of the actor's alternative models from its 'CHAR' resource and add its node to the actor's list.
+ * @param actor Actor to update.
+ * @param key Resource key.
+ */
+extern "C" void func_00232520(FieldClass152F00* actor, u32 key);
+
+/**
+ * @brief Release the actor's held motion state.
+ * @param actor Actor to update.
+ * @param mode Release mode; the actor's own release passes zero.
+ */
+extern "C" void func_00238700(FieldClass152F00* actor, s32 mode);
 
 class FieldClass152FE0;
 
@@ -120,20 +140,21 @@ void field_request_loader_removal(FieldResourceLoaderList* list, s16 load_kind);
  * @param shape Shape to record.
  * @return One for a new entry, otherwise zero.
  */
-s32 func_00237420(struct FieldClass151510* actor, struct FieldClass1505B0* shape);
+s32 func_00237420(struct FieldClass152F00* actor, struct FieldClass1505B0* shape);
 
 /**
- * @brief Update matching attached entries with a caller-supplied word.
- * @param object Receiver holding the attached entries.
- * @param value Word used to select entries.
+ * @brief Make one of the actor's model nodes current: the one with the key, or with key -1 the last flagged one.
+ * @param actor Actor to update.
+ * @param key Node key, or -1.
  */
-void func_00232360(void* object, u32 value);
+void func_00232360(struct FieldClass152F00* actor, u32 key);
 
 /**
- * @brief Create and attach the receiver's field object.
- * @param object Receiver to update.
+ * @brief Queue the actor's 0x2E animation on its command list, then switch the list to mode 2, pick the actor's idle
+ * table and mark its player.
+ * @param actor Actor to update.
  */
-void func_00232730(void* object);
+void func_00232730(FieldClass150EB0* actor);
 
 typedef struct FieldObject22DD50 FieldObject22DD50;
 
@@ -296,11 +317,11 @@ void func_00233620(void* object);
 void func_00234000(void* object);
 
 /**
- * @brief Submit a newly allocated request for the receiver when its state bits permit, then update those bits.
- * @param object Receiver whose state bits are checked and updated.
+ * @brief Submit a newly allocated request for the actor when its state bits permit, then update those bits.
+ * @param actor Actor whose state bits are checked and updated.
  * @param flag Nonzero to give the request a pseudo-random bit.
  */
-void func_002379A0(void* object, s32 flag);
+void func_002379A0(FieldClass152F00* actor, s32 flag);
 
 typedef struct FieldObject152EB0 FieldObject152EB0;
 

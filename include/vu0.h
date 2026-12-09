@@ -25,6 +25,28 @@ static inline void vu0_length_squared_xyz(const void* v, void* out)
 }
 
 /**
+ * @brief Store the dot product of the first three components of two vectors in x of the destination.
+ * @param output Aligned destination.
+ * @param left Aligned first vector.
+ * @param right Aligned second vector.
+ * @see Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); update__16FieldClass1556F0Fv and
+ *      func_0020C360 in 1067-00.
+ */
+static inline void vu0_dot_xyz(void* output, const void* left, const void* right)
+{
+    asm __volatile__(
+        "lqc2       $vf1, 0x0(%0)\n"
+        "lqc2       $vf2, 0x0(%1)\n"
+        "vmul.xyz   $vf3, $vf1, $vf2\n"
+        "vaddy.x    $vf1, $vf3, $vf3y\n"
+        "vaddz.x    $vf1, $vf1, $vf3z\n"
+        "sqc2       $vf1, 0x0(%2)\n"
+        :
+        : "r"(left), "r"(right), "r"(output)
+        : "memory");
+}
+
+/**
  * @brief Write the length of a vector's xyz part to out.x.
  *
  * The source operand has to come first to get the original register order.
@@ -232,6 +254,58 @@ static inline void vu0_extend_bounds_vf1(void)
 {
     asm __volatile__("vmini.xyz $vf26, $vf26, $vf1\n"
                      "vmax.xyz $vf27, $vf27, $vf1");
+}
+
+/**
+ * @brief Load a bounding box into vf1 (min) and vf2 (max) so later asm statements can grow it.
+ * @param min 16-byte aligned minimum corner.
+ * @param max 16-byte aligned maximum corner.
+ * @see func_0023DB10 in 1067-00.
+ */
+static inline void vu0_load_bounds_vf1_vf2(const void* min, const void* max)
+{
+    asm __volatile__("lqc2 $vf1, 0(%0)\n"
+                     "lqc2 $vf2, 0(%1)" : : "r"(min), "r"(max) : "memory");
+}
+
+/**
+ * @brief Grow the vf1 (min) and vf2 (max) bounds to include a point.
+ * @param point 16-byte aligned point.
+ * @see func_0023DB10 in 1067-00.
+ */
+static inline void vu0_extend_bounds_vf1_vf2(const void* point)
+{
+    asm __volatile__("lqc2 $vf3, 0(%0)\n"
+                     "vmini.xyz $vf1, $vf1, $vf3\n"
+                     "vmax.xyz $vf2, $vf2, $vf3" : : "r"(point) : "memory");
+}
+
+/**
+ * @brief Grow the vf1 (min) and vf2 (max) bounds to include a box given by its centre and half size.
+ * @param centre 16-byte aligned box centre.
+ * @param extent 16-byte aligned half size on each axis.
+ * @see func_0023DB10 in 1067-00.
+ */
+static inline void vu0_extend_bounds_vf1_vf2_box(const void* centre, const void* extent)
+{
+    asm __volatile__("lqc2 $vf3, 0(%0)\n"
+                     "lqc2 $vf4, 0(%1)\n"
+                     "vsub.xyz $vf5, $vf3, $vf4\n"
+                     "vmini.xyz $vf1, $vf1, $vf5\n"
+                     "vadd.xyz $vf5, $vf3, $vf4\n"
+                     "vmax.xyz $vf2, $vf2, $vf5" : : "r"(centre), "r"(extent) : "memory");
+}
+
+/**
+ * @brief Store the vf1 (min) and vf2 (max) bounds.
+ * @param min 16-byte aligned destination for the minimum corner.
+ * @param max 16-byte aligned destination for the maximum corner.
+ * @see func_0023DB10 in 1067-00.
+ */
+static inline void vu0_store_bounds_vf1_vf2(void* min, void* max)
+{
+    asm __volatile__("sqc2 $vf1, 0(%0)\n"
+                     "sqc2 $vf2, 0(%1)" : : "r"(min), "r"(max) : "memory");
 }
 
 /**

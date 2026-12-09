@@ -52,17 +52,43 @@ public:
 #ifdef __cplusplus
 class LibClass1734D0;
 
-/** List object that owns one renderer occluder and keeps its placement so the occluder can be rebuilt. */
-class FieldLinkedAttached2D4A30 : public FieldListObject
+/**
+ * List object with vtable D_150A20 in main data that owns one renderer occluder and keeps its placement so the
+ * occluder can be rebuilt.
+ */
+class FieldClass150A20 : public FieldListObject
 {
 public:
+    /**
+     * @brief Allocate through the Lib heap.
+     * @param size Allocation size.
+     * @return Storage or null.
+     */
+    static void* operator new(u32 size);
+
+    /**
+     * @brief Release the object's storage through the Lib heap.
+     * @param object Storage to release.
+     */
+    static void operator delete(void* object);
+
+    /** @brief Start with no occluder and no id. */
+    FieldClass150A20()
+    {
+        occluder = 0;
+        unk44 = -1;
+    }
+
+    /** @brief Destroy the object. */
+    virtual ~FieldClass150A20();
+
     /**
      * @brief Read the next node in the list.
      * @return The next node, or the list's sentinel.
      */
-    FieldLinkedAttached2D4A30* next()
+    FieldClass150A20* next()
     {
-        return static_cast<FieldLinkedAttached2D4A30*>(unk08);
+        return static_cast<FieldClass150A20*>(unk08);
     }
 
     u8 unk14[0xC];
@@ -73,22 +99,15 @@ public:
     float half_width;
     float half_depth;
     u8 unk50_0 : 1;
+    u8 unk51[0xF];
 };
 #else
-typedef struct FieldLinkedAttached2D4A30 FieldLinkedAttached2D4A30;
+typedef struct FieldClass150A20 FieldClass150A20;
 #endif
-
-typedef struct FieldReset2D4160 FieldReset2D4160;
 
 #ifdef __cplusplus
 extern "C" {
 #endif
-
-/**
- * @brief Clear three receiver fields after releasing attached resources.
- * @param object Receiver to reset.
- */
-void func_002D4160(FieldReset2D4160* object);
 
 /**
  * @brief Return the built-in DTT resource data.
@@ -102,7 +121,7 @@ void* field_get_builtin_resource_data(void* object, u32 raw_index);
  * @brief Clear attached objects in a circular list.
  * @param list Sentinel node of the list.
  */
-void func_002D4A30(FieldLinkedAttached2D4A30* list);
+void func_002D4A30(FieldClass150A20* list);
 
 /**
  * @brief Create the node's occluder and remember its placement.
@@ -114,21 +133,21 @@ void func_002D4A30(FieldLinkedAttached2D4A30* list);
  * @param half_depth Half the occluder's depth.
  * @param flag Value for the occluder's flag byte.
  */
-void func_002D47F0(FieldLinkedAttached2D4A30* node, s32 id, const LibVector4* translation, const LibVector4* orientation,
+void func_002D47F0(FieldClass150A20* node, s32 id, const LibVector4* translation, const LibVector4* orientation,
                    float half_width, float half_depth, u8 flag);
 
 /**
  * @brief Rebuild every node's occluder from its remembered placement.
  * @param list Sentinel node of the list.
  */
-void func_002D4930(FieldLinkedAttached2D4A30* list);
+void func_002D4930(FieldClass150A20* list);
 
 /**
  * @brief Detach and release every node with the given id.
  * @param list Sentinel node of the list.
  * @param id Id to remove.
  */
-void func_002D4AA0(FieldLinkedAttached2D4A30* list, s32 id);
+void func_002D4AA0(FieldClass150A20* list, s32 id);
 
 /**
  * @brief Detach and dispose of the attached object, then clear the pointer.

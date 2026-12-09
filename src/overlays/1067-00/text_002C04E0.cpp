@@ -3,11 +3,15 @@
 #include "overlays/1067-00/field_class_154EF0.h"
 #include "overlays/1067-00/text_002C04E0.h"
 #include "main/resident_data.h"
+#include "overlays/1067-00/text_0027E520.h"
+#include "vu0.h"
 #include "overlays/1067-00/field_class_153400.h"
 #include "overlays/1067-00/text_001DED80_callbacks.h"
 #include "overlays/lib/camera_context.h"
 #include "overlays/lib/heap_probe.h"
 #include "main/utility.h"
+#include "overlays/1067-00/field_class_154E20_inlines.h"
+#include "overlays/1067-00/text_00212560.h"
 
 /** Partial receiver with a float at offset 0x48. */
 struct FieldFloat48
@@ -196,18 +200,28 @@ struct FieldCollection
     char* unk20;
 };
 
+/** Partial node a FieldPair links, with the field object it stands for. */
 struct FieldThing
 {
-    u8 pad00[0x45];
+    u8 pad00[0x18];
+    FieldClass150F90* target;
+    u32 flags;
+    u8 pad20[0x25];
     s8 unk45;
 };
 
-struct FieldPair
+/** Partial list node linking two FieldThing nodes and the actor copy made for them. */
+class FieldPair : public FieldListObject
 {
-    u8 pad00[0x40];
+public:
+    u8 pad14[4];
+    FieldClass152F00* actor;
+    u8 pad1c[0x14];
+    FieldVec4A unk30;
     FieldThing* first;
     FieldThing* second;
-    u8 pad48[5];
+    float timer;
+    s8 state;
     u8 flag0 : 1;
     u8 flag1 : 1;
     u8 flag2 : 1;
@@ -248,7 +262,23 @@ struct FieldNodeFlags47
     u8 unk2 : 1;
     u8 unk3_4 : 2;
     u8 unk5 : 1;
-    u8 unk6_7 : 2;
+    u8 unk6 : 1;
+    u8 unk7 : 1;
+};
+
+/** Partial object a FieldNode attaches to, holding the actor it turns. */
+struct FieldNodeTarget
+{
+    u8 unk00[0x18];
+    FieldClass152430* actor;
+};
+
+/** Partial per-key record of a FieldList, with a heading offset in degrees. */
+struct FieldNodeRecord14
+{
+    u8 unk00[0xC];
+    float heading;
+    u8 unk10[4];
 };
 
 /** Partial list object kept in a FieldList, with flags and a signed key. */
@@ -269,12 +299,15 @@ public:
     u32 flags;
     s8 key;
     u8 unk21[3];
-    void* unk24;
+    FieldNodeTarget* unk24;
     u8 unk28[0xC];
     float unk34;
-    u8 unk38[0xB];
+    float unk38;
+    s16 unk3c;
+    u8 unk3e[5];
     u8 unk43;
-    u8 unk44[3];
+    u8 unk44;
+    u8 unk45[2];
     FieldNodeFlags47 unk47;
     u8 unk48[0x1C];
     u8 unk64;
@@ -284,8 +317,19 @@ struct FieldList
 {
     u8 pad00[0x20];
     FieldNode sentinel;
-    u8 pad88[0x9E];
+    u8 pad88[0x78];
+    FieldNodeRecord14* records;
+    u8 pad104[8];
+    s8* keys;
+    u8 pad110[0x10];
+    s8 counts[6];
     s8 unk126;
+    u8 pad127[5];
+    u8 unk12c_0 : 1;
+    u8 unk12c_1 : 1;
+    u8 unk12c_2 : 1;
+    u8 unk12c_3 : 1;
+    u8 unk12c_4_7 : 4;
 };
 
 struct FieldState28
@@ -325,6 +369,8 @@ public:
     /** @brief Create the grid for this object. */
     virtual void func_slot30();
 
+    u8 unk28[8];
+    FieldVec4A unk30;
     LibTransformOwner* anchor;
     float remaining_ticks;
     u8 unk48[8];
@@ -763,14 +809,65 @@ extern "C" void func_002C2240(void* object)
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002C04E0", update__16FieldClass15A570Fv);
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002C04E0", func_slot1c__16FieldClass15A570FP15LibObject1751A0);
+/**
+ * @brief Set up the linked image model: primitive, fog off, flags, and the FISP image the settings select.
+ * @param target Linked image model.
+ */
+void FieldClass15A570::func_slot1c(LibObject1751A0* target)
+{
+    target->set_primitive(3, 1, 1, 0.5f);
+    target->set_fog_enabled(0);
+    target->unkadf = 0;
+    target->unkabc = 0.0f;
+    target->unkae0 = 1;
+    target->unkaa4 = 1.0f;
+
+    void* data = func_00201EA0(g_field_context_ref->context->unk2c, LIB_IMAGE_SET_CHUNK_MAGIC, 0, 0);
+
+    if (data)
+    {
+        u32 image;
+
+        switch ((u8)settings.unk2c)
+        {
+        case 0:
+            image = 1;
+            break;
+        case 1:
+            image = 5;
+            break;
+        default:
+            image = 4;
+            break;
+        }
+
+        target->set_image(reinterpret_cast<LibResourceChunkHeader*>((reinterpret_cast<u32>(data) + 0x7F) & ~0x7F), image);
+    }
+}
 
 /** @brief Destroy the object. */
 FieldClass15A570::~FieldClass15A570()
 {
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002C04E0", func_slot30__16FieldClass15A570Fv);
+/** @brief Create the grid, sized from the settings and capped at 500 cells. */
+void FieldClass15A570::func_slot30()
+{
+    FieldClass15A300* grid = new (0) FieldClass15A300;
+
+    if (grid)
+    {
+        s32 count = (settings.unk08 + settings.unk0c) / settings.unk00;
+
+        if (count > 500)
+        {
+            count = 500;
+        }
+
+        grid->resize(count, 1);
+        unk1c = grid;
+    }
+}
 
 extern "C" void func_002C29D0(FieldInputMode2C29D0* state, u8* input, u32 unk30)
 {
@@ -1147,17 +1244,252 @@ FieldClass15A6B0::~FieldClass15A6B0()
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002C04E0", func_002C4210);
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002C04E0", func_002C44C0);
+/** Partial controller with a FieldClass1502A0 list at offset 0x20, with vtable D_15AAF0 in main data. */
+class FieldClass15AAF0 : public FieldClass1553B0, public FieldClass1502A0
+{
+public:
+    /** @brief Free the two arrays and the owned container, then release the listed objects. */
+    virtual ~FieldClass15AAF0();
+
+    /**
+     * @brief Report this controller's default list kind.
+     * @return Always 4.
+     */
+    virtual s32 get_default_list_kind();
+
+    FieldClass150EB0* unk98[0x1A];
+    u8* unk100;
+    LibContainer* unk104;
+    u32 unk108;
+    u8* unk10C;
+    u8 unk110[0x1C];
+    u8 unk12c_0 : 1;
+    u8 unk12c_1 : 1;
+    u8 unk12c_2 : 1;
+    u8 unk12c_3 : 1;
+    u8 unk12c_4_7 : 4;
+};
+
+/**
+ * @brief Create a copy of an actor, allocated from the field heap when the list asks for it, and add it to the
+ *        update list.
+ * @param list List the copy is made for.
+ * @param source Actor to copy.
+ * @param value Value stored in the copy's unk70.
+ * @return The copy.
+ */
+extern "C" FieldClass152F00* func_002C83A0(FieldClass15AAF0* list, FieldClass150EB0* source, s32 value);
+
+/**
+ * @brief Link two nodes, then make the controller's actor copy for them and post its script event.
+ * @param object Node to set up.
+ * @param first First linked node; its field object places the copy.
+ * @param second Second linked node.
+ */
+extern "C" void func_002C44C0(FieldPair* object, FieldThing* first, FieldThing* second)
+{
+    object->first = first;
+    object->second = second;
+
+    if (object->second->unk45 == D_30EAFC[object->first->unk45 * 16])
+    {
+        object->flag0 = 1;
+    }
+    else
+    {
+        object->flag0 = 0;
+    }
+
+    FieldClass15AAF0* controller = static_cast<FieldClass15AAF0*>(object->owner);
+
+    if (controller)
+    {
+        bool flagged = (first->flags & 0x100) != 0;
+        s32 value = controller->unk108++;
+
+        if (controller->unk108 > 3000)
+        {
+            controller->unk108 = 2000;
+        }
+
+        object->actor = func_002C83A0(controller, controller->unk98[flagged ? 25 : 10], value);
+        object->actor->func_00205710(&first->target->unk20);
+        object->actor->unk30 = first->target->unk30;
+        FieldClass151D40* script = reinterpret_cast<FieldClass151D40*>(g_field_context_ref->context->unk38);
+        FieldScriptRecord217590* record = func_00217590(reinterpret_cast<FieldScriptObject151D40*>(script), flagged ? 0x40F : 0x40C);
+
+        if (record)
+        {
+            script->func_0021DC60(record->offset, ((record->packet & 0xFF0000FF) << 8 | object->actor->unk70 << 16) | 2);
+        }
+    }
+}
 
 
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002C04E0", func_002C4790);
+/**
+ * @brief Create a node's effect objects at a placement unless the node's flag is set.
+ * @param node Node the effects belong to.
+ * @param orientation Orientation for the effects.
+ * @param position Position for the effects.
+ */
+extern "C" void func_002C5690(FieldThing* node, const FieldVec4A* orientation, const FieldVec4B* position);
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002C04E0", func_002C49B0);
+/**
+ * @brief Count down the timer; once the actor copy is ready, wait 80 ticks, then either place the effects or make a
+ * second actor copy, and release the node.
+ * @param object Node to update.
+ */
+extern "C" void func_002C4790(FieldPair* object)
+{
+    if (!(object->timer <= 0.0f))
+    {
+        object->timer -= g_frame_ticks;
+    }
+
+    switch (object->state)
+    {
+    case 0:
+        if (object->actor->func_00204420())
+        {
+            object->timer = 80.0f;
+            object->state = 1;
+        }
+
+        break;
+    case 1:
+        if (object->timer <= 0.0f)
+        {
+            if (object->flag0)
+            {
+                object->unk30.w = 1.0f;
+                func_004CF640(&object->unk30.x);
+                FieldVec4B position(FieldVec4A(0.0f, -190.0f, 82.0f, 1.0f));
+                func_00433730(static_cast<LibTransformOwner*>(object->second->target->unk80)->get_transform_matrix(), &position, &position);
+                func_002C5690(object->second, &object->unk30, &position);
+            }
+            else
+            {
+                FieldClass15AAF0* controller = static_cast<FieldClass15AAF0*>(object->owner);
+                s32 value = controller->unk108++;
+
+                if (controller->unk108 > 3000)
+                {
+                    controller->unk108 = 2000;
+                }
+
+                FieldClass152F00* actor = func_002C83A0(controller, controller->unk98[11], value);
+                actor->func_00205710(&object->second->target->unk20);
+                actor->unk30 = object->second->target->unk30;
+                FieldClass151D40* script = reinterpret_cast<FieldClass151D40*>(g_field_context_ref->context->unk38);
+                FieldScriptRecord217590* record = func_00217590(reinterpret_cast<FieldScriptObject151D40*>(script), 0x3F8);
+
+                if (record)
+                {
+                    script->func_0021DC60(record->offset, ((record->packet & 0xFF0000FF) << 8 | actor->unk70 << 16) | 2);
+                }
+            }
+
+            object->state = 2;
+            lib_object_detach_owner(object);
+            object->func_001DD7B0();
+        }
+
+        break;
+    }
+}
+
+/**
+ * @brief Link two nodes, then make the controller's actor copy for them and post its script event.
+ * @param object Node to set up.
+ * @param first First linked node; its field object places the copy.
+ * @param second Second linked node.
+ */
+extern "C" void func_002C49B0(FieldPair* object, FieldThing* first, FieldThing* second)
+{
+    object->first = first;
+    object->second = second;
+
+    if (object->second->unk45 == D_30EAFC[object->first->unk45 * 16])
+    {
+        object->flag0 = 1;
+    }
+    else
+    {
+        object->flag0 = 0;
+    }
+
+    FieldClass15AAF0* controller = static_cast<FieldClass15AAF0*>(object->owner);
+
+    if (controller)
+    {
+        bool flagged = (first->flags & 0x100) != 0;
+        s32 value = controller->unk108++;
+
+        if (controller->unk108 > 3000)
+        {
+            controller->unk108 = 2000;
+        }
+
+        object->actor = func_002C83A0(controller, controller->unk98[flagged ? 24 : 9], value);
+        object->actor->func_00205710(&first->target->unk20);
+        object->actor->unk30 = first->target->unk30;
+        FieldClass151D40* script = reinterpret_cast<FieldClass151D40*>(g_field_context_ref->context->unk38);
+        FieldScriptRecord217590* record = func_00217590(reinterpret_cast<FieldScriptObject151D40*>(script), flagged ? 0x40E : 0x40B);
+
+        if (record)
+        {
+            script->func_0021DC60(record->offset, ((record->packet & 0xFF0000FF) << 8 | object->actor->unk70 << 16) | 2);
+        }
+    }
+}
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002C04E0", func_002C4B50);
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002C04E0", func_002C4E20);
+/**
+ * @brief Link two nodes, then make the controller's actor copy for them and post its script event.
+ * @param object Node to set up.
+ * @param first First linked node; its field object places the copy.
+ * @param second Second linked node.
+ */
+extern "C" void func_002C4E20(FieldPair* object, FieldThing* first, FieldThing* second)
+{
+    object->first = first;
+    object->second = second;
+
+    if (object->second->unk45 == D_30EAFC[object->first->unk45 * 16])
+    {
+        object->flag0 = 1;
+    }
+    else
+    {
+        object->flag0 = 0;
+    }
+
+    FieldClass15AAF0* controller = static_cast<FieldClass15AAF0*>(object->owner);
+
+    if (controller)
+    {
+        bool flagged = (first->flags & 0x100) != 0;
+        s32 value = controller->unk108++;
+
+        if (controller->unk108 > 3000)
+        {
+            controller->unk108 = 2000;
+        }
+
+        object->actor = func_002C83A0(controller, controller->unk98[flagged ? 23 : 8], value);
+        object->actor->func_00205710(&first->target->unk20);
+        object->actor->unk30 = first->target->unk30;
+        FieldClass151D40* script = reinterpret_cast<FieldClass151D40*>(g_field_context_ref->context->unk38);
+        FieldScriptRecord217590* record = func_00217590(reinterpret_cast<FieldScriptObject151D40*>(script), flagged ? 0x40D : 0x3F9);
+
+        if (record)
+        {
+            script->func_0021DC60(record->offset, ((record->packet & 0xFF0000FF) << 8 | object->actor->unk70 << 16) | 2);
+        }
+    }
+}
 
 extern "C" void func_002C4FC0(FieldPair* object, FieldThing* first, FieldThing* second)
 {
@@ -1174,7 +1506,82 @@ extern "C" void func_002C4FC0(FieldPair* object, FieldThing* first, FieldThing* 
     }
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002C04E0", func_002C5030);
+/** 64-byte rising cell of FieldClass15A800's grid. */
+struct FieldRisingCell15A800
+{
+    u8 unk00[0x10];
+    FieldVec4B position;
+    FieldVec4B colour;
+    float delay;
+    float speed;
+    float alpha;
+    u8 unk3c[4];
+};
+
+/**
+ * @brief Raise a cell and count down its delay; once the delay runs out, fade it.
+ * @param cell Cell to step.
+ * @return False once the cell has faded out.
+ */
+static inline bool field_rising_cell_step(FieldRisingCell15A800* cell)
+{
+    cell->position.y += cell->speed;
+    float ticks = g_frame_ticks;
+    cell->delay -= ticks;
+
+    if (cell->delay < 0.0f)
+    {
+        cell->alpha -= 2.0f * g_frame_ticks;
+        cell->colour.w = cell->alpha;
+
+        if (cell->alpha <= 0.0f)
+        {
+            return false;
+        }
+    }
+
+    return true;
+}
+
+/**
+ * @brief Move the live cells up, copy them into an output batch and grow the vf26/vf27 bounds; once their delay runs
+ *        out fade them and retire the transparent ones.
+ * @param capacity Output budget, counted in steps of the column count.
+ * @param output FieldParticleOutput records.
+ * @return Entries used.
+ */
+s32 FieldClass15A800::func_slot18(s32 capacity, void* output)
+{
+    FieldParticleOutput* record = static_cast<FieldParticleOutput*>(output);
+    s32 processed = 0;
+
+    while (processed < capacity && unk28 < unk0C)
+    {
+        if (!unk1C->test(unk28))
+        {
+            unk28++;
+            continue;
+        }
+
+        FieldRisingCell15A800* cell = reinterpret_cast<FieldRisingCell15A800*>(unk14 + unk28 * 64);
+        bool alive = field_rising_cell_step(cell);
+        record->unk00.set(cell->position);
+        record->unk10.set(cell->colour);
+        vu0_load_vf1(&record->unk00);
+        vu0_extend_bounds_vf1();
+
+        if (!alive)
+        {
+            unk1C->reset(unk28);
+        }
+
+        processed += unk10;
+        record += unk10;
+        unk28++;
+    }
+
+    return processed;
+}
 
 /** @brief Place three grey cells at random spots around the anchor's transformed position. */
 void FieldClass15AA70::func_slot20()
@@ -1250,7 +1657,44 @@ void FieldClass15AA70::func_slot1c(LibObject1751A0* target)
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002C04E0", func_002C5480);
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002C04E0", func_002C5590);
+/**
+ * @brief Settle an attached object.
+ * @param object Attached object.
+ * @param first First mode flag.
+ * @param second Second mode flag.
+ */
+extern "C" void func_002C7460(void* object, s32 first, s32 second);
+
+/**
+ * @brief Release a node, or start it fading out unless its bit 2 is set or the release is forced.
+ * @param node Node to release.
+ * @param force Nonzero to release the node even when its bit 2 is clear.
+ * @param duration Fade value stored at offset 0x34 when the node is kept.
+ */
+extern "C" void func_002C5590(FieldNode* node, s32 force, float duration)
+{
+    if (node->unk47.unk2 || force)
+    {
+        if (node->unk24 != 0)
+        {
+            func_002C7460(node->unk24, 1, 1);
+        }
+
+        if (node->unk18 != 0)
+        {
+            func_001DEDF0(g_field_context_ref->context->unk04, node->unk18);
+            node->unk18 = 0;
+        }
+
+        node->func_001DD7B0();
+    }
+    else
+    {
+        node->unk47.unk5 = 1;
+        node->unk43 = 0;
+        node->unk34 = duration;
+    }
+}
 
 extern "C" void func_002C5640(FieldMotion* object, u8 value, s16 index, float rate)
 {
@@ -1369,14 +1813,6 @@ extern "C" void func_002C73C0(FieldCountdown5C* object)
 }
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002C04E0", func_002C7460);
-
-/**
- * @brief Settle an attached object.
- * @param object Attached object.
- * @param first First mode flag.
- * @param second Second mode flag.
- */
-extern "C" void func_002C7460(void* object, s32 first, s32 second);
 
 
 extern "C" void func_3303A0(FieldCountdown5C* object);
@@ -1637,11 +2073,67 @@ extern "C" void func_002C79C0(FieldList* object, const s8* counts, const s8* key
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002C04E0", func_002C7A90);
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002C04E0", func_002C7EE0);
+/**
+ * @brief Keep the six slot counts and a copy of the keys for adding later, and mark them pending.
+ * @param object List to update.
+ * @param counts Key count for each of the six slots.
+ * @param keys Keys, all slots back to back.
+ * @param flag Mode flag for the adds.
+ */
+extern "C" void func_002C7EE0(FieldList* object, const s8* counts, const s8* keys, s32 flag)
+{
+    object->unk12c_1 = flag;
+    memcpy_guess(object->counts, counts, 6);
+    object->unk126 = 0;
+
+    for (s32 i = 0; i < 6; i++)
+    {
+        object->unk126 += object->counts[i];
+    }
+
+    object->keys = new (0) s8[object->unk126];
+    memcpy_guess(object->keys, keys, object->unk126);
+    object->unk12c_0 = 1;
+}
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002C04E0", func_002C7FD0);
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002C04E0", func_002C83A0);
+extern "C" ResidentHeap* D_001B6698;
+
+/**
+ * @brief Create a copy of an actor, allocated from the field heap when the list asks for it, and add it to the
+ *        update list.
+ * @param list List the copy is made for.
+ * @param source Actor to copy.
+ * @param value Value stored in the copy's unk70.
+ * @return The copy.
+ */
+extern "C" FieldClass152F00* func_002C83A0(FieldClass15AAF0* list, FieldClass150EB0* source, s32 value)
+{
+    if (list->unk12c_3)
+    {
+        D_001B6698 = static_cast<ResidentHeap*>(g_field_context_ref->context->unk70);
+    }
+
+    FieldClass152F00* actor = new FieldClass152F00;
+
+    if (list->unk12c_3)
+    {
+        D_001B6698 = static_cast<ResidentHeap*>(g_field_context_ref->context->unk6c);
+    }
+
+    actor->unk70 = value;
+    actor->unk3ac = source->unk3ac;
+    actor->unk3b0 = source->unk3ac;
+    actor->func_00204A10(source->unk74);
+    actor->unk204 = source->unk204;
+    actor->func_00202580();
+    const FieldVec4A& position = source->unk40;
+    actor->set_position(position);
+    actor->func_002042A0(!source->unk8c_6);
+    ((LibUpdateList*)g_field_context_ref->context->unk04)->append_node(actor, -1);
+    return actor;
+}
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002C04E0", func_002C8510);
 
@@ -1702,7 +2194,17 @@ FieldClass15AA70::~FieldClass15AA70()
 {
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002C04E0", func_slot30__16FieldClass15AA70Fv);
+/** @brief Create the grid for this object. */
+void FieldClass15AA70::func_slot30()
+{
+    FieldClass15A800* grid = new (0) FieldClass15A800;
+
+    if (grid)
+    {
+        grid->resize(100, 1);
+        unk1c = grid;
+    }
+}
 
 /** @brief Destroy the object. */
 FieldClass15AAB0::~FieldClass15AAB0()
@@ -1714,12 +2216,26 @@ FieldClass15AAD0::~FieldClass15AAD0()
 {
 }
 
-extern "C" int func_002C9A20(void* object)
+/**
+ * @brief Report this controller's default list kind.
+ * @return Always 4.
+ */
+s32 FieldClass15AAF0::get_default_list_kind()
 {
     return 4;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002C04E0", func_002C9A30);
+/** @brief Free the two arrays and the owned container, then release the listed objects. */
+FieldClass15AAF0::~FieldClass15AAF0()
+{
+    delete[] unk100;
+    unk100 = 0;
+    delete[] unk10C;
+    unk10C = 0;
+    delete unk104;
+    unk104 = 0;
+    func_001DD730();
+}
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002C04E0", func_002C9B40);
 
@@ -2034,5 +2550,3 @@ FieldClass15AB70::~FieldClass15AB70()
 }
 
 extern "C" float func_002CABA0(void* object) { return 1.0f; }
-
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002C04E0", func_002CABB0);

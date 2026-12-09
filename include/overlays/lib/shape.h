@@ -346,7 +346,8 @@ struct FieldShapeData10
 struct FieldShapeData30
 {
     FieldShapeData10 prefix;
-    u8 unk10[0x20];
+    FieldVec4B min;
+    FieldVec4B max;
 };
 
 /**

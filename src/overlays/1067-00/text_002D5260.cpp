@@ -16,14 +16,6 @@
 #include "overlays/lib/matrix_vu0.h"
 #include "overlays/lib/vector_inlines.h"
 
-/**
- * @brief Allocate and align the drawing storage when it has no allocation.
- * @param storage Storage to initialize.
- * @param count Count used to calculate the drawing allocation size.
- * @return One on success, or zero when storage is already allocated or allocation fails.
- */
-extern "C" s32 func_461860(LibStorageBlock0C* storage, u32 count);
-
 /** Registry prefix containing the two 32-entry container lists. */
 struct FieldRegistry1B66A0
 {
@@ -347,7 +339,7 @@ s32 ItemCreationOptionResourceDisplay::func_002D6440(float x, float y, FieldReso
     unk18.unk00 = x;
     unk18.unk04 = y;
 
-    if (func_461860(&unk40, 56) == 0)
+    if (lib_allocate_drawing_storage(&unk40, 56) == 0)
     {
         return 0;
     }
@@ -1126,10 +1118,3 @@ void FieldClass15B770::set_default_draw_bucket()
 {
     draw_bucket = 9;
 }
-
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002D5260", func_002D8360);
-
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002D5260", func_002D8370);
-
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002D5260", func_002D8390);
-

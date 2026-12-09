@@ -1683,8 +1683,11 @@ public:
     /** @brief Fade, spin and drop the object, releasing it once it has faded out. */
     virtual void update();
 
-    /** @brief Run the base release handler, detach the object, then release it. */
-    virtual void func_00204E40();
+    /**
+     * @brief Run the base release handler, detach the object, then release it.
+     * @param value Release mode; the release ring passes zero.
+     */
+    virtual void func_00204E40(s32 value);
 
     /** @brief Forward the object to func_00204FC0. */
     virtual void func_001DE3B0();
@@ -1704,9 +1707,9 @@ FieldClass15B090::~FieldClass15B090()
 {
 }
 
-void FieldClass15B090::func_00204E40()
+void FieldClass15B090::func_00204E40(s32 value)
 {
-    FieldClass150F90::func_00204E40();
+    FieldClass150F90::func_00204E40(value);
     lib_object_detach_owner(this);
     func_001DD7B0();
 }

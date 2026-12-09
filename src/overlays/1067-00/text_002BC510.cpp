@@ -7,11 +7,19 @@
 #include "overlays/1067-00/text_002AE9E0.h"
 #include "overlays/lib/render_channels.h"
 #include "overlays/lib/disc_effects.h"
+#include "sdk/main/libgraph_0012EAC8.h"
+#include "sdk/main/libkernl_00121940.h"
+#include "sdk/main/libc_guess_0013A4C0.h"
+#include "overlays/1067-00/text_0020E4B0.h"
+#include "overlays/lib/render_buffer.h"
+#include "overlays/lib/camera_context.h"
 
 struct FieldGlobal643C
 {
     u8 unk00[4];
     s32 unk04;
+    u8 unk08[4];
+    void* unk0c;
 };
 
 extern "C" FieldGlobal643C* D_001B643C;
@@ -19,10 +27,47 @@ extern "C" FieldGlobal643C* D_001B643C;
 
 extern "C" void func_44B210(void* object);
 
+/** Pair of words that starts at zero. */
+struct FieldWordPair159B50
+{
+    /** @brief Start at zero. */
+    FieldWordPair159B50()
+    {
+        x = y = 0;
+    }
+
+    s32 x;
+    s32 y;
+};
+
+/** Pair of floats that starts at zero. */
+struct FieldFloatPair159B50
+{
+    /** @brief Start at zero. */
+    FieldFloatPair159B50()
+    {
+        x = y = 0.0f;
+    }
+
+    float x;
+    float y;
+};
+
 /** Partial FieldClass159A70 with vtable D_159B50 in main data. */
 class FieldClass159B50 : public FieldClass159A70
 {
 public:
+    /** @brief Start with both pairs, the stored values and the scissor flag cleared. */
+    FieldClass159B50()
+    {
+        unk30.x = unk30.y = 0;
+        unk38.x = unk38.y = 0.0f;
+        unk40 = 0;
+        unk44 = 0;
+        unk48 = 0;
+        scissor_enabled = 0;
+    }
+
     virtual ~FieldClass159B50();
 
     /**
@@ -58,10 +103,8 @@ public:
      */
     bool func_002BDF70(u16 value);
 
-    s32 unk30;
-    s32 unk34;
-    float unk38;
-    float unk3c;
+    FieldWordPair159B50 unk30;
+    FieldFloatPair159B50 unk38;
     s32 unk40;
     u16 unk44;
     s32 unk48;
@@ -148,9 +191,89 @@ bool func_002BC610(void* object, bool enabled)
     return true;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002BC510", func_002BC650);
+extern "C" u8 func_002BC8B0();
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002BC510", func_002BC790);
+extern "C" void func_00262500(void* owner);
+
+/**
+ * @brief Enter or leave the display mode: mode 0 starts it and opens the menu runtime; mode 1 releases the display and
+ * the screen text, reloads the field resources and points the runtime back at the script's character names.
+ * @param object FieldClass159AA0 owner.
+ * @param mode 0 to start, 1 to finish.
+ */
+void func_002BC650(void* object, u16 mode)
+{
+    FieldClass159AA0* owner = static_cast<FieldClass159AA0*>(object);
+
+    switch (mode)
+    {
+    case 0:
+        owner->unk08 = func_002BC8B0();
+
+        if (owner->unk08)
+        {
+            owner->unk09 = 1;
+        }
+
+        func_00262500(D_001B643C->unk0c);
+        break;
+    case 1:
+        if (owner->display)
+        {
+            delete owner->display;
+            owner->display = 0;
+        }
+
+        if (g_screen_text)
+        {
+            delete g_screen_text;
+            g_screen_text = 0;
+        }
+
+        void* heap = resident_exchange_allocation_heap(g_field_context_ref->context->unk70);
+        func_002B0D80(g_field_context_ref->context, 0, 0x7F000000);
+        resident_exchange_allocation_heap(heap);
+        owner->unk08 = 1;
+
+        if (g_field_context_ref->context->unk38)
+        {
+            g_field_runtime->character_names =
+                static_cast<FieldCharacterNames*>(reinterpret_cast<FieldClass1516A0*>(g_field_context_ref->context->unk38));
+        }
+
+        break;
+    }
+}
+
+/** @brief Clear the used VRAM to black, one 256x256 32-bit block per 0x40 pages, waiting for each upload. */
+extern "C" void func_002BC790()
+{
+    GsLoadImage image;
+
+    sceGsSyncPath(0, 0);
+    u8* pixels = new (0) u8[0x40080];
+
+    if (pixels)
+    {
+        memset_guess(pixels, 0, 0x40000);
+        s32 count = (g_display->vram_free_page >> 5) + 1;
+
+        for (s32 i = 0; i < count; i++)
+        {
+            sceGsSetDefLoadImage(&image, (i * 0x10000) / 64, 4, 1, 0, 0, 0x100, 0x100);
+            FlushCache(0);
+            sceGsExecLoadImage(&image, pixels);
+            sceGsSyncPath(0, 0);
+        }
+
+        if (pixels)
+        {
+            delete[] pixels;
+        }
+
+        FlushCache(0);
+    }
+}
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002BC510", func_002BC8B0);
 
@@ -343,7 +466,11 @@ FieldClass159AB0::~FieldClass159AB0()
 {
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002BC510", __ct__16FieldClass159AB0Fv);
+/** @brief Start open, with the packet drawer cleared. */
+FieldClass159AB0::FieldClass159AB0()
+{
+    closed = 0;
+}
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002BC510", func_002BD370__16FieldClass159B50Fv);
 
@@ -356,8 +483,8 @@ INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002BC510", func_002BC4
  */
 void FieldClass159B50::func_002BDF60(float first, float second)
 {
-    unk38 = first;
-    unk3c = second;
+    unk38.x = first;
+    unk38.y = second;
 }
 
 /**
