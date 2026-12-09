@@ -2,13 +2,14 @@
 #include "overlays/1067-00/text_00200710.h"
 #include "main/resident_data.h"
 #include "overlays/lib/clip_region.h"
+#include "main/decode_stream.h"
+#include "overlays/1067-00/text_0028E530.h"
 
 typedef unsigned __int128 FieldLocalQword;
 
 extern "C" s32 func_0022A160(void*);
 
 
-extern "C" void func_00209160(void*, void*, u32);
 
 extern "C" void func_001FF5A0(void*, u32, u32);
 
@@ -161,7 +162,33 @@ extern "C" void func_00201560(void* object)
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00200710", func_00201590);
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00200710", func_00201660);
+/** Partial stream loader with vtable D_150DF0 in main data, decoded a part per update. */
+struct FieldStreamLoader150DF0
+{
+    u8 unk00[0x24];
+    ResidentDecodeStream stream;
+    u8 unk40[9];
+    u8 unk49_0 : 1;
+    u8 started : 1;
+    u8 ready : 1;
+    u8 decoded : 1;
+    u8 unk49_4_7 : 4;
+};
+
+/**
+ * @brief Decode the next part of the stream once it is started and ready, until it is decoded.
+ * @param loader Loader to update.
+ */
+extern "C" void func_00201660(FieldStreamLoader150DF0* loader)
+{
+    if (loader->started && loader->ready && !loader->decoded)
+    {
+        if (resident_continue_stream_decode(g_resident_resource_decoder, &loader->stream, func_002910D0(g_field_context_ref)))
+        {
+            loader->decoded = 1;
+        }
+    }
+}
 
 void func_002016F0(FieldResourceList14* object, s32 first, s32 second)
 {
@@ -219,7 +246,41 @@ INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00200710", func_002018
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00200710", func_002019C0);
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00200710", func_00201CF0);
+/** List object keyed by the word at 0x44. */
+class FieldKeyedListObject : public FieldListObject
+{
+public:
+    u8 unk14[0x30];
+    s32 key;
+};
+
+/**
+ * @brief Destroy every listed object whose key matches.
+ * @param list Resource list to walk.
+ * @param key Key of the objects to destroy.
+ */
+void func_00201CF0(FieldResourceList14* list, s32 key)
+{
+    FieldClass150060* current;
+    FieldClass150060* node = reinterpret_cast<FieldClass150060*>(&list->unk14)->unk08;
+
+    for (;;)
+    {
+        current = node;
+
+        if (!node || reinterpret_cast<FieldClass150060*>(&list->unk14) == node)
+        {
+            break;
+        }
+
+        node = node->unk08;
+
+        if (key == static_cast<FieldKeyedListObject*>(current)->key)
+        {
+            static_cast<FieldListObject*>(current)->func_001DD7B0();
+        }
+    }
+}
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00200710", func_00201D70);
 
@@ -250,7 +311,35 @@ u32 func_00201E20(FieldResourceList14* object, u32 kind, u32 key)
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00200710", func_00201EA0);
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00200710", func_00201FF0);
+/**
+ * @brief Destroy the listed objects, keeping the ones flagged to stay when asked to.
+ * @param list Resource list to walk.
+ * @param keep_flagged Nonzero keeps the objects with the stay flag.
+ */
+void func_00201FF0(FieldResourceList14* list, s32 keep_flagged)
+{
+    FieldClass150060* current;
+    FieldClass150060* node = reinterpret_cast<FieldClass150060*>(&list->unk14)->unk08;
+
+    for (;;)
+    {
+        current = node;
+
+        if (!node || reinterpret_cast<FieldClass150060*>(&list->unk14) == node)
+        {
+            break;
+        }
+
+        node = node->unk08;
+
+        if (reinterpret_cast<FieldStreamLoader150DF0*>(current)->unk49_0 && keep_flagged)
+        {
+            continue;
+        }
+
+        static_cast<FieldListObject*>(current)->func_001DD7B0();
+    }
+}
 
 /** @brief Update the inherited node list while both context gates are clear. */
 void FieldClass150E10::update()

@@ -1,5 +1,5 @@
-#ifndef SO3_OVERLAYS_1067_00_TEXT_002BEA90_H
-#define SO3_OVERLAYS_1067_00_TEXT_002BEA90_H
+#ifndef SO3_OVERLAYS_1067_00_TEXT_002BEB60_H
+#define SO3_OVERLAYS_1067_00_TEXT_002BEB60_H
 
 #include "types.h"
 
@@ -39,6 +39,7 @@ typedef struct FieldProgressState FieldProgressState;
 
 #ifdef __cplusplus
 #include "overlays/1067-00/field_class_154D40.h"
+#include "overlays/1067-00/field_class_1553b0.h"
 
 /** Partial FieldClass154E70 with vtable D_159E40 in main data; its only virtual is the destructor. */
 class FieldClass159E40 : public FieldClass154E70
@@ -91,6 +92,29 @@ class FieldClass159B60 : public FieldClass159D00
 {
 public:
     virtual ~FieldClass159B60();
+};
+
+class FieldClass154EF0;
+
+/** Partial FieldClass1553B0 object with vtable D_159E10 in main data. */
+class FieldClass159E10 : public FieldClass1553B0
+{
+public:
+    /** @brief Start with no object attached. */
+    FieldClass159E10()
+    {
+        unk20 = 0;
+    }
+
+    virtual ~FieldClass159E10();
+
+    /** @brief Update the controller. */
+    virtual void update();
+
+    /** @brief Clear the controller's state bit. */
+    virtual void func_00272290();
+
+    FieldClass154EF0* unk20;
 };
 #endif
 

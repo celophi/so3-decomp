@@ -6,10 +6,16 @@
 /** Resident save section holding the recent script keys and the fixed-width character names. */
 typedef struct FieldNameSection
 {
-    u8 unk00[0xC588];
+    u8 unk00[0x188];
+    s32 variables[256];
+    u8 bit_flags[0xC000];
     u8 event_flags[0x100];
     s16 recent_keys[20];
     char names[10][24];
+    u8 unkC7A0[0x40];
+    s16 unkC7E0;
+    s16 unkC7E2;
+    s16 unkC7E4;
 } FieldNameSection;
 
 #ifdef __cplusplus
@@ -134,6 +140,13 @@ public:
 
     virtual s32 func_0020E4C0();
 
+    /**
+     * @brief Run the current script command through the command table.
+     * @param count Argument count (unused).
+     * @return The command's result, or 1 for a command number past the table.
+     */
+    virtual s32 func_slot0A0(u32 count);
+
     virtual char* get_character_name(s32 index);
 
     /**
@@ -162,7 +175,10 @@ public:
     u32 unk5d0;
     FieldClass157160* unk5d4;
     s32 unk5d8;
-    u8 unk5dc[0x28];
+    u8 unk5dc[4];
+    FieldVec4A unk5e0;
+    FieldVec4A unk5f0;
+    float unk600;
     u8 unk604_0 : 1;
     u8 unk604_1_7 : 7;
     u8 unk605[0xB];

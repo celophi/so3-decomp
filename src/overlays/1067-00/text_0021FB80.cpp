@@ -1,6 +1,8 @@
 #include "include_asm.h"
 #include "main/resident_data.h"
 #include "overlays/lib/quaternion.h"
+#include "overlays/lib/vector_inlines.h"
+#include "vu0.h"
 #include "overlays/lib/image_capture.h"
 #include "overlays/1067-00/text_0021FB80.h"
 #include "overlays/1067-00/text_0022DC70.h"
@@ -12,8 +14,10 @@
 #include "overlays/lib/transitions.h"
 #include "overlays/lib/transform_owner_inlines.h"
 #include "overlays/lib/transform.h"
+#include "overlays/lib/camera.h"
 #include "overlays/lib/scene_objects.h"
 #include "sdk/main/libc_guess_0013A4C0.h"
+#include "overlays/1067-00/text_00257750.h"
 
 // TODO: The transitions inline all six Lib base destructors, and so does the unit's ~LibTransformOwner copy.
 #pragma inline_depth(6)
@@ -43,6 +47,18 @@ struct FieldObject22CC0
 {
     u8 unk00[0x204];
     u32 flags;
+};
+
+struct FieldLinked22EF0
+{
+    u8 unk00[8];
+    u8 flags;
+};
+
+struct FieldObject22EF0 : public FieldClass150EB0
+{
+    u8 unk3c0[0x294];
+    FieldLinked22EF0* unk654;
 };
 
 typedef struct FieldContext10Object22CC0
@@ -385,7 +401,23 @@ s32 func_00222CC0(FieldObject22CC0* object)
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0021FB80", func_00222D20);
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0021FB80", func_00222EF0);
+/**
+ * @brief Clear the actor's 0x200 and 0x200000 flags, mark its linked object and enable it.
+ * @param actor Actor to update.
+ */
+void func_00222EF0(FieldClass150EB0* actor)
+{
+    FieldObject22EF0* object = static_cast<FieldObject22EF0*>(actor);
+
+    object->unk204 &= ~0x00200200;
+
+    if (object->unk654)
+    {
+        object->unk654->flags |= 2;
+    }
+
+    object->func_002042A0(1);
+}
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0021FB80", func_00222F50);
 
@@ -544,21 +576,29 @@ INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0021FB80", func_002260
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0021FB80", func_00226110);
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0021FB80", func_00226340);
+/**
+ * @brief Set bit 4 at offset 0x370 and reattach both motion states to the camera.
+ * @param owner Field context owner.
+ */
+void func_00226340(FieldClass152410* owner)
+{
+    owner->unk370_4 = 1;
+    owner->unk30.func_00209160(owner->camera, 0xB);
+    owner->unk250.func_00209160(owner->camera->look_at_target, 8);
+}
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0021FB80", func_002263B0);
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0021FB80", __ct__16FieldClass152410Fv);
 
-extern "C" void func_0020BC40(void* object);
-
 /**
- * @brief Forward to the FieldClass151510 handler at 0x20BC40.
- * @param argument Receiver, passed through unchanged.
+ * @brief Run the base handler.
+ * @param other Other object.
+ * @return Status result.
  */
-extern "C" void func_00226980(void* argument)
+s32 FieldClass152430::func_00204480(void* other)
 {
-    func_0020BC40(argument);
+    return FieldClass151510::func_00204480(other);
 }
 
 /** @brief Detach the actor and every actor attached to it, then run the base handler. */
@@ -697,7 +737,33 @@ void func_00227130(void* object)
     actor->func_00204A10(actor->unk74);
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0021FB80", func_00227160);
+/**
+ * @brief Load the actor resource through the base, make sure the motion list exists and apply the actor's 'ATRC'
+ *        resource.
+ * @param key Resource key, or -1.
+ * @return One on success, zero otherwise.
+ */
+s32 FieldClass152430::func_00204A10(s32 key)
+{
+    if (!FieldClass151510::func_00204A10(key))
+    {
+        return 0;
+    }
+
+    if (!unk144)
+    {
+        unk144 = new FieldClass15B890;
+    }
+
+    void* resource = func_00201EA0(g_field_context_ref->context->unk2c, 'ATRC', key, &unk2e1);
+
+    if (resource)
+    {
+        func_0020BF50(resource);
+    }
+
+    return 1;
+}
 
 /**
  * @brief Run the base handler, reattach the actor to its parent and rebuild the saved motion tracks.
@@ -727,7 +793,26 @@ INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0021FB80", func_00204E
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0021FB80", func_002273B0);
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0021FB80", func_00205710__16FieldClass152430FPC10FieldVec4A);
+/**
+ * @brief Copy the position, drop it to the ground unless held, then reset the cached position and motion.
+ * @param value Vector to copy, or null to keep the current one.
+ */
+void FieldClass152430::func_00205710(const FieldVec4A* value)
+{
+    if (value)
+    {
+        unk20 = *value;
+    }
+
+    if (!test_unk204(0x202))
+    {
+        unk20.y = func_00227840();
+    }
+
+    unk170 = unk20;
+    unk180 = FieldVec4A(0.0f, 0.0f, 0.0f, 0.0f);
+    unk190 = FieldVec4A(0.0f, 0.0f, 0.0f, 0.0f);
+}
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0021FB80", func_002274F0);
 
@@ -817,11 +902,164 @@ void func_00227740(FieldClass151510* actor, const FieldVec4B* vector, float dura
     }
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0021FB80", func_00227840);
+extern "C" u8 D_001B6288;
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0021FB80", func_002278F0);
+extern "C" u8 D_001B628C;
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0021FB80", func_00227CC0);
+/**
+ * @brief Select the shape layer for the actor's kind and query the scene's ground height at the actor's position.
+ * @return Ground height.
+ */
+float FieldClass152430::func_00227840()
+{
+    FieldClass153CD0* scene = reinterpret_cast<FieldClass153CD0*>(g_field_context_ref->context->unk08);
+    D_001B6288 = unk2e0 == 0 ? 2 : 1;
+    D_001B628C = 0xFF;
+    FieldVec4B position = reinterpret_cast<const FieldVec4B&>(unk20);
+    position.w = 1.0f;
+
+    if (test_unk204(0x100))
+    {
+        position.y += 25.0f;
+        return scene->func_00259270(&position, 0);
+    }
+    else
+    {
+        return scene->func_00259270(&position, 0);
+    }
+}
+
+/**
+ * @brief Test the actor's motion flags.
+ * @param actor Actor to test.
+ * @param mask Flag bits.
+ * @return One when any of the bits is set.
+ */
+static inline u8 field_motion_flag(const FieldClass151510* actor, u32 mask)
+{
+    return (actor->unk204 & mask) ? 1 : 0;
+}
+
+/**
+ * @brief Measure the vector's squared xyz length.
+ * @param v Vector to measure.
+ * @return Squared length of the xyz components.
+ */
+static inline float field_length_squared(const FieldVec4B& v)
+{
+    FieldVec4A out;
+    vu0_length_squared_xyz(&v, &out);
+    return out.x;
+}
+
+/**
+ * @brief Read a transform's position from its combined matrix.
+ * @param transform Transform to read.
+ * @param position Receives the position, with w set to one.
+ */
+static inline void field_carrier_position(const LibTransform* transform, FieldVec4B* position)
+{
+    position->x = transform->base_transform.m[0][3];
+    position->y = transform->base_transform.m[1][3];
+    position->z = transform->base_transform.m[2][3];
+    position->w = 1.0f;
+}
+
+/**
+ * @brief Read the frame's tick count.
+ * @return Ticks elapsed this frame.
+ */
+static inline float field_ticks()
+{
+    return g_frame_ticks;
+}
+
+/** @brief Apply the motion step, settle on the ground or follow the carrier, then sync the transform. */
+void FieldClass152430::func_001DE3B0()
+{
+    FieldVec4B step = reinterpret_cast<const FieldVec4B&>(unk180) + reinterpret_cast<const FieldVec4B&>(unk190);
+    reinterpret_cast<FieldVec4B&>(unk20) += step;
+
+    if (!unk148)
+    {
+        if (!field_motion_flag(this, 0xA00))
+        {
+            float ground;
+
+            if (!field_motion_flag(this, 0x8000000) &&
+                (field_length_squared(step) || field_motion_flag(this, 0x180) || !unk2e0))
+            {
+                ground = func_00227840();
+                unk204 &= ~0x80;
+            }
+            else
+            {
+                ground = unk20.y;
+            }
+
+            if (field_motion_flag(this, 2))
+            {
+                if (ground < unk20.y)
+                {
+                    unk20.y = ground;
+                }
+            }
+            else
+            {
+                if (field_motion_flag(this, 0x100))
+                {
+                    unk20c += 0.05f * (980.665f * g_frame_seconds);
+                    unk20c -= 0.01f * unk20c * field_ticks();
+                    float height = unk170.y + unk20c * field_ticks();
+
+                    if (height < ground || field_motion_flag(this, 0x1000000))
+                    {
+                        ground = height;
+                    }
+                    else
+                    {
+                        unk20c = -(unk20c / 32.0f);
+
+                        if (unk20c < 1.0f)
+                        {
+                            unk204 &= ~0x100;
+                            unk20c = 0.0f;
+                        }
+                    }
+                }
+                else
+                {
+                    unk20c = 0.0f;
+                }
+
+                unk20.y = ground;
+            }
+        }
+    }
+    else if (unk2e2_0)
+    {
+        FieldClass150F90* carrier = static_cast<FieldClass150F90*>(unk148);
+        const LibTransform* transform = static_cast<const LibTransform*>(carrier->unk80);
+        FieldVec4B position;
+
+        if ((carrier->unk78 & 0x2100) || !transform)
+        {
+            position.set(static_cast<FieldClass150F90*>(unk148)->unk20);
+        }
+        else
+        {
+            field_carrier_position(transform, &position);
+        }
+
+        reinterpret_cast<FieldVec4B&>(unk20).set(position);
+    }
+
+    func_00204FC0(this);
+    reinterpret_cast<FieldVec4B&>(unk180) =
+        reinterpret_cast<const FieldVec4B&>(unk20) - reinterpret_cast<const FieldVec4B&>(unk170);
+}
+
+INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0021FB80", func_00227CC0__16FieldClass152430Fv);
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0021FB80", update__16FieldClass152430Fv);
 

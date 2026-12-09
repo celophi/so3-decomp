@@ -11,6 +11,7 @@
 #include "overlays/lib/text_widget.h"
 #include "overlays/1067-00/text_00202240.h"
 #include "overlays/1067-00/text_002CEAF0.h"
+#include "overlays/1067-00/field_random.h"
 #include "overlays/1067-00/text_002CD390.h"
 #include "overlays/1067-00/text_002636B0.h"
 #include "overlays/1067-00/text_002607B0.h"
@@ -1670,17 +1671,6 @@ FieldClass15B040::~FieldClass15B040()
     }
 }
 
-extern "C" u32 D_001B65B8;
-
-/**
- * @brief Advance the field random seed with the 1664525/1013904223 linear congruential step.
- * @return New seed.
- */
-static inline u32 field_random()
-{
-    return D_001B65B8 = 1664525L * D_001B65B8 + 1013904223L;
-}
-
 /** Partial FieldClass150F90 with vtable D_15B090 in main data. */
 class FieldClass15B090 : public FieldClass150F90
 {
@@ -1720,8 +1710,6 @@ void FieldClass15B090::func_00204E40()
     lib_object_detach_owner(this);
     func_001DD7B0();
 }
-
-extern "C" void func_00204FC0(void* object);
 
 void FieldClass15B090::func_001DE3B0()
 {

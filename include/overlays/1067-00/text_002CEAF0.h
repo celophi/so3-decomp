@@ -127,6 +127,14 @@ struct FieldVec4A;
 class FieldClass15B040 : public FieldResourceLoader
 {
     public:
+        /** @brief Use load kind 6 and a 0x60 setting at 0x2C. */
+        FieldClass15B040()
+        {
+            unk2c = 0x60;
+            unk34_0 = 0;
+            load_kind = 6;
+        }
+
         /** @brief Clear the context's pointer to this loader unless flag 0 is set. */
         virtual ~FieldClass15B040();
 

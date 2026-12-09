@@ -15,7 +15,6 @@ typedef unsigned __int128 FieldLocalQword;
 extern "C" s32 func_0022A160(void*);
 
 
-extern "C" void func_00209160(void*, void*, u32);
 
 extern "C" void func_001FF5A0(void*, u32, u32);
 
@@ -31,12 +30,24 @@ union FieldLocalVector4
 extern "C" bool func_00227280(FieldState3BA*);
 
 struct FieldFlagTarget { u8 pad[0x6A]; u16 flags; };
+struct FieldItem10Flags {
+    s8 unk0_1 : 2;
+    u8 unk2 : 1;
+    u8 unk3_7 : 5;
+
+    /**
+     * @brief Read the signed two-bit mode.
+     * @return The mode.
+     */
+    s32 mode() const
+    {
+        return unk0_1;
+    }
+};
 struct FieldItem10 {
     FieldFlagTarget* target;
     u8 pad04[8];
-    u8 unk0_1 : 2;
-    u8 unk2 : 1;
-    u8 unk3_7 : 5;
+    FieldItem10Flags state;
     u8 pad0d[3];
 };
 struct FieldListAC { u8 pad[0xA4]; FieldItem10* items; s32 count; };
@@ -962,7 +973,47 @@ void FieldClass150FE0::build_packet(const void* matrix, void* context)
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00202240", func_00206080);
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00202240", func_00206170);
+/** Partial FieldClass150F90 with vtable D_1511F0 in main data. */
+class FieldClass1511F0 : public FieldClass150F90
+{
+public:
+    /** @brief Destroy the object. */
+    virtual ~FieldClass1511F0();
+
+    /**
+     * @brief Show or hide the targets of the active items with a mode.
+     * @param enable Nonzero clears the targets' hidden bit; zero sets it.
+     */
+    virtual void func_002042A0(u8 enable);
+
+    u8 unka0[4];
+    FieldItem10* items;
+    s32 count;
+};
+
+/**
+ * @brief Show or hide the targets of the active items with a mode.
+ * @param enable Nonzero clears the targets' hidden bit; zero sets it.
+ */
+void FieldClass1511F0::func_002042A0(u8 enable)
+{
+    for (int i = 0; i < count; i++)
+    {
+        if (items[i].state.unk2 && items[i].state.mode())
+        {
+            FieldFlagTarget* target = items[i].target;
+
+            if (enable)
+            {
+                target->flags &= ~1;
+            }
+            else
+            {
+                target->flags |= 1;
+            }
+        }
+    }
+}
 
 extern "C" void func_00206200(FieldListAC* object, bool value)
 {
@@ -970,7 +1021,7 @@ extern "C" void func_00206200(FieldListAC* object, bool value)
     {
         FieldItem10* item = &object->items[i];
 
-        if (item->unk2)
+        if (item->state.unk2)
         {
             if (value)
             {
@@ -1036,14 +1087,6 @@ void FieldClass1510F0::build_packet(const void* matrix, void* context)
         LibModel::build_packet(matrix, context);
     }
 }
-
-/** Partial FieldClass150F90 with vtable D_1511F0 in main data. */
-class FieldClass1511F0 : public FieldClass150F90
-{
-public:
-    /** @brief Destroy the object. */
-    virtual ~FieldClass1511F0();
-};
 
 /** @brief Destroy the model. */
 FieldClass1511F0::~FieldClass1511F0()

@@ -278,7 +278,7 @@ void FieldClass1538D0::init(FieldClass1DD400* receiver, u32 source, s32 key, u32
         }
 
         music->unk1b8 = music->unk1b4;
-        func_0027CB50(g_field_context_ref->context->unk58, -1, 0, 0);
+        func_0027CB50(reinterpret_cast<FieldClass1557B0*>(g_field_context_ref->context->unk58), -1, 0, 0);
     }
 
     y = 296.0f;
@@ -320,7 +320,7 @@ void FieldClass1538D0::func_004619B0()
         }
         else
         {
-            func_0027CB50(music, -1, 60, 0);
+            func_0027CB50(reinterpret_cast<FieldClass1557B0*>(music), -1, 60, 0);
         }
     }
 }
@@ -465,7 +465,15 @@ void FieldClass1539D0::func_0020BE50()
     }
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002554D0", func_0020BF00__16FieldClass1539D0Fv);
+/**
+ * @brief Allocate the resource channel.
+ * @return Always one.
+ */
+s32 FieldClass1539D0::func_0020BF00()
+{
+    unkA8 = new (0) FieldClass155560;
+    return 1;
+}
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002554D0", update__16FieldClass1539D0Fv);
 
@@ -565,7 +573,29 @@ s32 FieldClass1539D0::func_00204480(void* other)
     return 1;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002554D0", func_00204A10__16FieldClass1539D0Fi);
+/**
+ * @brief Run the base handler, then find the named entry and take its orientation.
+ * @param key Passed to the base handler.
+ * @return One when the base handler and the lookup succeed, otherwise zero.
+ */
+s32 FieldClass1539D0::func_00204A10(s32 key)
+{
+    if (!FieldClass152430::func_00204A10(key))
+    {
+        return 0;
+    }
+
+    unk5c4 = static_cast<LibOrientedTransform*>(lib_find_named_entry(static_cast<LibEntryManager*>(unk7c), D_31AAA8));
+
+    if (!unk5c4)
+    {
+        return 0;
+    }
+
+    reinterpret_cast<FieldVec4B&>(unk5d0) = reinterpret_cast<const FieldVec4B&>(unk5c4->orientation);
+    func_00257230();
+    return 1;
+}
 
 // TODO: The game calls the member destructors here instead of inlining them, which only an inline depth of one
 // reproduces; I don't know what the original did here.

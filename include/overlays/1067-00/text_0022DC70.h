@@ -17,6 +17,16 @@ class FieldClass150EB0;
  */
 extern "C" s32 func_00232890(FieldClass150EB0* actor);
 
+class FieldClass152F00;
+struct FieldVec4B;
+
+/**
+ * @brief Switch the actor to mode 5 and set its scaled push vector.
+ * @param actor Actor to push.
+ * @param direction Push direction.
+ */
+extern "C" void func_00232A60(FieldClass152F00* actor, const FieldVec4B* direction);
+
 class FieldClass152FE0;
 
 /**
@@ -134,14 +144,7 @@ typedef struct FieldObject22DD50 FieldObject22DD50;
  */
 s32 func_0022DD50(FieldObject22DD50* object);
 
-typedef struct FieldObject22E680 FieldObject22E680;
 typedef struct FieldObject2320D0 FieldObject2320D0;
-
-/**
- * @brief Reset the receiver's self-pointer, state bit, and signed state word.
- * @param object Receiver to reset.
- */
-void func_0022E680(FieldObject22E680* object);
 
 typedef struct FieldObject31E30 FieldObject31E30;
 
@@ -322,12 +325,6 @@ typedef struct FieldObject1530A0 FieldObject1530A0;
  */
 void func_0023A6E0(FieldObject1530A0* object);
 
-/**
- * @brief Perform no work.
- * @param object Receiver or first argument; unused.
- */
-void func_00238520(void* object);
-
 #ifdef __cplusplus
 }
 
@@ -409,6 +406,14 @@ public:
      * @return One if the buffer was freed, otherwise zero.
      */
     virtual s32 release_buffer();
+};
+
+/** Map effect a field map runs once per frame, with vtable D_152ED0 in main data. */
+class FieldMapEffect
+{
+public:
+    /** @brief Advance the effect by a frame; the base effect does nothing. */
+    virtual void update();
 };
 #endif
 

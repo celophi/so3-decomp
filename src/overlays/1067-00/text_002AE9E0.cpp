@@ -2119,7 +2119,7 @@ extern "C" void field_initialize_context(ResidentContext* context)
     initial.x = 0.0f;
     initial.y = -320.0f;
     initial.z = 160.0f;
-    static_cast<FieldClass152410*>(context->unk14)->unk40 = initial;
+    static_cast<FieldClass152410*>(context->unk14)->unk30.unk10 = initial;
     func_002263B0(static_cast<FieldClass152410*>(context->unk14));
 
     if (saved == 0)

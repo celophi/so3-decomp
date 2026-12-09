@@ -58,7 +58,7 @@ extern "C" const u16 D_32348E[];
 
 extern "C" void func_40C690(ResidentObject1B64F8* inventory);
 
-extern "C" u16 func_40D930(const ItemCreationAllocationRecord* record, u32 index);
+extern "C" u16 func_0040D930(const ItemCreationAllocationRecord* record, u32 index);
 
 extern "C" const LibRecord504AA0 D_504AA0[];
 
@@ -1408,7 +1408,7 @@ u8 func_002FBED0(s16 identifier)
 
     for (s32 index = 0; index < 8; index++)
     {
-        s32 factor = func_40D930(allocation, index);
+        s32 factor = func_0040D930(allocation, index);
 
         if (factor > 0 && factor != 700)
         {
@@ -1594,7 +1594,7 @@ extern "C" u8 func_002FC310(FieldClass15BB50* object, u8 workshop, u8 line, u8 f
 
     for (s32 index = 0; index < 8; index++)
     {
-        s32 factor = object->unk96[index] = func_40D930(object->unk90, index);
+        s32 factor = object->unk96[index] = func_0040D930(object->unk90, index);
 
         if (factor > 0 && factor != 700)
         {
@@ -1665,7 +1665,7 @@ u8 func_002FC730(s16 identifier)
 
     for (s32 index = 0; index < 8; index++)
     {
-        if (func_40D930(allocation, index) == 0)
+        if (func_0040D930(allocation, index) == 0)
         {
             count++;
         }
@@ -1692,7 +1692,7 @@ u8 func_002FC880(s16 identifier)
 
     for (s32 index = 0; index < 8; index++)
     {
-        s32 factor = func_40D930(allocation, index);
+        s32 factor = func_0040D930(allocation, index);
 
         if (factor > 0 && factor != 700)
         {
@@ -1842,7 +1842,7 @@ extern "C" u8 func_002FCC50(FieldClass15BB70* object, u8 workshop, u8 line, u8 f
 
     for (s32 index = 0; index < 8; index++)
     {
-        u16 factor = func_40D930(object->unk90, index);
+        u16 factor = func_0040D930(object->unk90, index);
 
         if (factor > 0 && factor != 700)
         {
@@ -1870,7 +1870,7 @@ extern "C" u8 func_002FCC50(FieldClass15BB70* object, u8 workshop, u8 line, u8 f
 
     for (s32 index = 0; index < 8; index++)
     {
-        u16 factor = object->unkf0[index] = func_40D930(object->unkdc, index);
+        u16 factor = object->unkf0[index] = func_0040D930(object->unkdc, index);
 
         if (factor == 0)
         {

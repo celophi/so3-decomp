@@ -63,11 +63,41 @@ public:
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0024DE80", func_0024DE80);
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0024DE80", func_0024DF50);
+INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0024DE80", func_001DE3D0__16FieldClass1535B0Fv);
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0024DE80", func_0024E2B0);
+/**
+ * @brief Report whether the actor can be shown: the scene has a current object with a model and the actor has its
+ *        entries and target.
+ * @return True when all four are present.
+ */
+bool FieldClass1535B0::func_00204420()
+{
+    FieldClass150F90* current = g_field_context_ref->context->unk08->current_object;
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0024DE80", func_0024E310);
+    if (!current)
+    {
+        return false;
+    }
+
+    if (!current->unk7c)
+    {
+        return false;
+    }
+
+    if (!unk314)
+    {
+        return false;
+    }
+
+    if (!unk310)
+    {
+        return false;
+    }
+
+    return true;
+}
+
+INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0024DE80", update__16FieldClass1535B0Fv);
 
 /** @brief Destroy the object. */
 FieldClass1535B0::~FieldClass1535B0()

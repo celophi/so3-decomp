@@ -8,10 +8,6 @@
 #include "overlays/lib/renderer.h"
 #include "overlays/lib/scene.h"
 
-extern "C" void func_4486A0(void* object);
-
-extern "C" void func_448250(FieldState634* object);
-
 
 /** @brief Destroy the derived shape storage and release its owned base buffer. */
 FieldClass154D20::~FieldClass154D20()
@@ -78,7 +74,7 @@ extern "C" s32 func_00272950(FieldClass1514F8* object, float first, float second
     return object->unk00 - 1;
 }
 
-void FieldClass154D50::func_002729A0()
+void FieldClass154D50::func_002729A0(s32 capacity, void* output, s32 preserve_row_vector)
 {
 }
 
@@ -132,10 +128,11 @@ void FieldClass154EF0::func_slot28()
     }
 }
 
-void func_00272B50(void* object)
+// TODO: The game keeps its own copy of the Lib model's destroy here, next to the first field model handlers.
+void LibObject1751A0::destroy()
 {
-    func_4486A0((u8*)object + 0x5A4);
-    func_448250((FieldState634*)object);
+    release_textures();
+    LibColorModel::destroy();
 }
 
 void FieldClass154EF0::func_slot2c()

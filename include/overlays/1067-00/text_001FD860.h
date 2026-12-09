@@ -268,11 +268,6 @@ s32 func_001FDD00(FieldScriptCursorU32* object);
  */
 void func_001FECE0(u8* object);
 
-/**
- * @brief Clear bit 0x40 in the word at offset 0x204.
- * @param object Receiver to update.
- */
-void func_001FED00(u8* object);
 
 /**
  * @brief Copy the byte at offset 0xA8 to offset 0x60.

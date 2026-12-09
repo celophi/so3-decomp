@@ -3,7 +3,7 @@
 #include "include_asm.h"
 #include "overlays/1067-00/field_class_154D40.h"
 #include "overlays/1067-00/field_class_154EF0.h"
-#include "overlays/1067-00/text_002BEA90.h"
+#include "overlays/1067-00/text_002BEB60.h"
 #include "overlays/1067-00/text_002BE0A0.h"
 #include "overlays/1067-00/text_002764D0.h"
 #include "main/resident_data.h"
@@ -276,30 +276,12 @@ struct FieldProgressState
 extern "C" FieldRuntime* g_field_runtime;
 extern "C" s8 D_30EAFC[];
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002BEA90", __dt__16FieldClass159C30Fv);
-
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002BEA90", __dt__16FieldClass159D00Fv);
-
 /** @brief Destroy the object. */
 FieldClass159DD0::~FieldClass159DD0()
 {
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002BEA90", func_slot30__16FieldClass159DD0Fv);
-
-/** Partial FieldClass1553B0 object with vtable D_159E10 in main data. */
-class FieldClass159E10 : public FieldClass1553B0
-{
-public:
-    /** @brief Destroy the object. */
-    virtual ~FieldClass159E10();
-
-    /** @brief Update the controller. */
-    virtual void update();
-
-    /** @brief Clear the controller's state bit. */
-    virtual void func_00272290();
-};
+INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002BEB60", func_slot30__16FieldClass159DD0Fv);
 
 FieldClass159E10::~FieldClass159E10()
 {
@@ -310,7 +292,7 @@ extern "C" void func_002BED50(FieldBitFlags1C* self)
     self->active = false;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002BEA90", func_002BED70);
+INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002BEB60", func_002BED70);
 
 extern "C" void func_002BF3F0(FieldInputBlock* self, const u8* data, s32 count)
 {
@@ -643,7 +625,7 @@ extern "C" float func_002BFE60(void* object)
     return 1.0f;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002BEA90", func_002BFE70);
+INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002BEB60", func_002BFE70);
 
 extern "C" void func_002BFF40(FieldProgressState* self)
 {
@@ -661,9 +643,9 @@ extern "C" void func_002BFF40(FieldProgressState* self)
     }
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002BEA90", func_002BFF90);
+INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002BEB60", func_002BFF90);
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002BEA90", func_002C00F0);
+INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002BEB60", func_002C00F0);
 
 extern "C" void func_002C0390(FieldState100* state)
 {
@@ -708,4 +690,4 @@ FieldClass15A010::~FieldClass15A010()
 {
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002BEA90", func_002C04D0);
+INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002BEB60", func_002C04D0);

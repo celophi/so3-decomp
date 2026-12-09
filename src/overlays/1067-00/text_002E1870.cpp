@@ -122,8 +122,15 @@ struct FieldOuter14
     FieldInner20* inner;
 };
 
-// Packed-record checksum; repeated-load code generation remains unresolved.
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002E1870", func_002E1870);
+/**
+ * @brief Read the catalog definition index from a valid allocation.
+ * @param record Allocation record to read.
+ * @return Definition index, or zero when the checksum differs.
+ */
+u16 func_002E1870(ItemCreationAllocationRecord* record)
+{
+    return record->definition_index();
+}
 
 // Rolling checksum; loop scheduling remains unresolved.
 /**

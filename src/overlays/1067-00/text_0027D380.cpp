@@ -3,6 +3,10 @@
 #include "overlays/1067-00/text_001DED80_callbacks.h"
 #include "overlays/1067-00/text_0027D380.h"
 #include "overlays/1067-00/text_00200710.h"
+#include "overlays/1067-00/text_0027E520.h"
+#include "vu0.h"
+#include "overlays/lib/vector_inlines.h"
+#include "main/utility.h"
 
 /** Partial listed object with a signed use count at offset 0x4D5. */
 struct FieldCountedObject4D5
@@ -45,7 +49,82 @@ void FieldClass155810::func_001DD7B0()
     delete this;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0027D380", func_0027D570);
+/** 0x80-byte particle cell: position, colour, velocity, fade delay and size. */
+struct FieldParticleCellD570
+{
+    u8 unk00[0x10];
+    FieldVec4B position;
+    FieldVec4A colour;
+    u8 unk30[0x30];
+    FieldVec4B velocity;
+    float delay;
+    float size;
+    u8 unk78[8];
+};
+
+/**
+ * @brief Get a cell's colour.
+ * @param cell Cell to read.
+ * @return The cell's colour.
+ */
+static inline FieldVec4A* field_particle_colour(FieldParticleCellD570* cell)
+{
+    return &cell->colour;
+}
+
+/**
+ * @brief Move the live cells, copy them into an output batch, grow the vf26/vf27 bounds, and once their delay runs
+ *        out fade them and retire the transparent ones.
+ * @param capacity Output budget, counted in steps of the column count.
+ * @param output FieldParticleOutput records.
+ * @return Entries used.
+ */
+s32 FieldClass1558D0::func_slot18(s32 capacity, void* output)
+{
+    FieldParticleOutput* record = static_cast<FieldParticleOutput*>(output);
+    s32 processed = 0;
+
+    while (processed < capacity && unk28 < unk0C)
+    {
+        if (!unk1C->test(unk28))
+        {
+            unk28++;
+            continue;
+        }
+
+        FieldParticleCellD570* cell = reinterpret_cast<FieldParticleCellD570*>(base14 + unk28 * 128);
+        // TODO: Nothing reads this copy, but the target keeps it and its stack slot.
+        FieldVec4B previous = cell->position;
+        FieldVec4B* velocity = &cell->velocity;
+        FieldVec4B* position = &cell->position;
+        *position += *velocity * g_frame_seconds;
+        record->unk00.set(cell->position);
+        vu0_load_vf1(&record->unk00);
+        FieldVec4A* attributes = &cell->colour;
+        record->unk10.set(*attributes);
+        field_copy_vector(&record->unk20, FieldVec4B(0.0f, cell->size, cell->size, 0.0f));
+        vu0_extend_bounds_vf1();
+        record++;
+        float delay = cell->delay;
+        delay -= 60.0f * g_frame_seconds;
+        cell->delay = delay;
+
+        if (delay <= 0.0f)
+        {
+            field_particle_colour(cell)->w -= 8.0f * (60.0f * g_frame_seconds);
+
+            if (field_particle_colour(cell)->w <= 0.0f)
+            {
+                unk1C->reset(unk28);
+            }
+        }
+
+        unk28++;
+        processed += unk10;
+    }
+
+    return processed;
+}
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0027D380", func_0027D760);
 
@@ -84,7 +163,96 @@ void FieldClass155B40::func_slot1c(LibObject1751A0* target)
     }
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0027D380", func_0027DBD0);
+/** 0x50-byte trail cell: position, colour, velocity, fade timer and a started flag. */
+struct FieldTrailCell
+{
+    u8 unk00[0x10];
+    FieldVec4B position;
+    FieldVec4A colour;
+    FieldVec4B velocity;
+    float timer;
+    u8 started : 1;
+    u8 unk44_1 : 7;
+    u8 unk45[0xB];
+};
+
+/**
+ * @brief Move the live cells and emit two records each, a head ahead of the cell and its previous position; jitter
+ *        the velocity while emitting, else count the cells down and retire them.
+ * @param capacity Output budget, counted in steps of the column count.
+ * @param output FieldParticleOutput records, two per cell.
+ * @return Entries used.
+ */
+s32 FieldClass155B80::func_slot18(s32 capacity, void* output)
+{
+    FieldParticleOutput* record = static_cast<FieldParticleOutput*>(output);
+    s32 processed = 0;
+
+    while (processed < capacity && unk28 < unk0C)
+    {
+        if (!unk1C->test(unk28))
+        {
+            unk28++;
+            continue;
+        }
+
+        FieldTrailCell* cell = reinterpret_cast<FieldTrailCell*>(base14 + unk28 * 80);
+        FieldVec4B previous = cell->position;
+        FieldVec4B* velocity = &cell->velocity;
+        FieldVec4B* position = &cell->position;
+        *position += *velocity * g_frame_seconds;
+        FieldVec4B head;
+        head = *position + *velocity * g_frame_seconds * 4.0f;
+        record->unk00.set(head);
+        vu0_load_vf1(&record->unk00);
+        FieldVec4A* attributes = &cell->colour;
+        record->unk10.set(*attributes);
+        field_copy_vector(&record->unk20, FieldVec4B(4.0f, 0.0f, 0.0f, 1.0f));
+        vu0_extend_bounds_vf1();
+        record++;
+        record->unk00.set(previous);
+        field_copy_vector(&record->unk10, FieldVec4B(0.0f, 0.0f, 0.0f, 0.0f));
+        field_copy_vector(&record->unk20, FieldVec4B(10.0f, 0.0f, 0.0f, 1.0f));
+        record++;
+        float alpha;
+
+        if (!unk2c_0)
+        {
+            alpha = 128.0f;
+
+            if (g_frame_seconds != 0.0f)
+            {
+                velocity->x += resident_random_range(-20, 20);
+                velocity->y += resident_random_range(-20, 20);
+                velocity->z += resident_random_range(-20, 20);
+            }
+        }
+        else
+        {
+            if (!cell->started)
+            {
+                cell->started = 1;
+            }
+
+            float timer = cell->timer;
+            timer -= 60.0f * g_frame_seconds;
+            cell->timer = timer;
+
+            if (timer <= 0.0f)
+            {
+                unk1C->reset(unk28);
+            }
+
+            alpha = 2.0f * timer;
+        }
+
+        cell->colour.w = alpha;
+        unk28++;
+        processed += unk10;
+    }
+
+    return processed;
+}
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0027D380", func_0027DFF0);
 

@@ -560,7 +560,7 @@ FieldClass15B1D0::FieldClass15B1D0()
     g_update_list->append_node(fade, -1);
 
     func_0027C180(g_field_context_ref->context->unk58, 100.0f, 0.0f);
-    func_0027CB50(g_field_context_ref->context->unk58, -1, 0, 0);
+    func_0027CB50(reinterpret_cast<FieldClass1557B0*>(g_field_context_ref->context->unk58), -1, 0, 0);
     g_field_context_ref->context->unkdd.unk5 = 1;
     stop_requested = 0;
     unk24 = 0;

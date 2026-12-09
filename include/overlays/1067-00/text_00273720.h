@@ -53,8 +53,15 @@ typedef struct FieldObject154E60
 typedef struct FieldBitset154E80 FieldBitset154E80;
 
 #ifdef __cplusplus
-/** Complete 128-byte grid element with vtable D_1550E8 in main data. */
-class FieldClass1550E8 : public FieldClass154E70
+/** The two vectors at 0x10 in a FieldClass1550E8 cell. */
+struct FieldCellVectors1550E8
+{
+    FieldVec4A unk10;
+    FieldVec4A unk20;
+};
+
+/** Complete 128-byte grid element with vtable D_1550E8 in main data; its frame motion state is at 0x30. */
+class FieldClass1550E8 : public FieldClass154E70, public FieldCellVectors1550E8, public FieldGridFrameMotion
 {
 public:
     /** @brief Start with a zero vector and a zero scalar. */
@@ -62,21 +69,74 @@ public:
 
     virtual ~FieldClass1550E8();
 
-    u8 unk04[0x5C];
     FieldVec4A unk60;
     float unk70;
-    u8 unk74[0xC];
+    float unk74;
+    float unk78;
+    u8 unk7C;
+};
+
+/** 0x30-byte output record of the FieldClass154F30 cell pass. */
+struct FieldCellOutput154F30
+{
+    FieldVec4B unk00;
+    FieldVec4B unk10;
+    FieldVec4B unk20;
+};
+
+/** Image model made by FieldClass1552A0, with a scale after the Lib model. */
+class FieldClass155000 : public LibObject1751A0
+{
+public:
+    /** @brief Construct the model with a unit scale. */
+    FieldClass155000()
+    {
+        unkaf0 = 1.0f;
+    }
+
+    virtual ~FieldClass155000();
+
+    float unkaf0;
 };
 
 /** Partial FieldClass154E20 with vtable D_1552A0 in main data and two extra linked image models. */
 class FieldClass1552A0 : public FieldClass154E20
 {
 public:
+    /** @brief Start with one step, an unset position and no extra image models. */
+    FieldClass1552A0()
+    {
+        unk28 = 1;
+        unk2c = 1.0f;
+        unk30.x = 0.0f;
+        unk30.y = 0.0f;
+        unk44 = 0.0f;
+        unk30.z = 5.0f;
+        unk48 = 0.0f;
+        unk68_0 = false;
+        unk68_1 = false;
+        unk60[0] = 0;
+        unk60[1] = 0;
+        key = 0;
+    }
+
     /** @brief Release both extra image models, then destroy the object. */
     virtual ~FieldClass1552A0();
 
     /** @brief Create the linked objects once the field has a current object, then run the queued steps after the delay. */
     virtual void update();
+
+    /** @brief Step the effect: move its cells about with random spread and claim grid cells for them. */
+    virtual void func_slot20();
+
+    /** @brief Create the grid for this object. */
+    virtual void func_slot30();
+
+    /**
+     * @brief Create and attach the linked image model and the two extra ones.
+     * @return The linked image model.
+     */
+    virtual LibObject1751A0* func_slot34();
 
     /**
      * @brief Set up the linked image model: primitive valued by the sign of unk2c, fog on, flags, and FISP image 0.
@@ -99,8 +159,15 @@ public:
      */
     virtual void func_slot3c(s32 enabled);
 
-    u8 unk40[0x20];
+    float unk40;
+    float unk44;
+    float unk48;
+    u8 unk4c[4];
+    FieldVec4A unk50;
     LibObject1751A0* unk60[2];
+    u8 unk68_0 : 1;
+    u8 unk68_1 : 1;
+    u8 unk68_2_7 : 6;
 };
 
 /** Partial grid of FieldClass1550E8 cells with vtable D_1552E0 in main data. */
@@ -112,6 +179,9 @@ public:
 
     /** @brief Release the cells, the bit set and the secondary elements. */
     virtual ~FieldClass1552E0();
+
+    // FieldClass154D50 slot override; its body is still a free function at the slot address.
+    virtual s32 func_00272D60();
 
     FieldClass1550E8* unk14;
     FieldClass1550E8* unk18;
@@ -140,21 +210,29 @@ public:
 class FieldClass1551D0 : public FieldClass155100
 {
 public:
-    /** @brief Clear the state words. */
+    /** @brief Start with no frame resource. */
     FieldClass1551D0()
     {
-        unk2C = 0;
-        unk30 = 0;
-        unk34 = 0;
+        frame_header = 0;
+        frame_records = 0;
+        skip_frame_playback = 0;
     }
 
     virtual ~FieldClass1551D0()
     {
     }
 
-    s32 unk2C;
-    s32 unk30;
-    u8 unk34;
+    /**
+     * @brief Advance the active cells' frame vectors and playback state into an output batch.
+     * @param capacity Output budget, counted in steps of the column count.
+     * @param output FieldGridOutputRecord records, each cell written at the start of its row.
+     * @param preserve_row_vector Nonzero to keep the first secondary element's vector.
+     */
+    virtual void func_002729A0(s32 capacity, void* output, s32 preserve_row_vector);
+
+    FieldResourceHeader273720* frame_header;
+    FieldResourceRecord273720* frame_records;
+    u8 skip_frame_playback;
 };
 
 /** Complete 0xF0-byte FieldClass1551D0 with vtable D_154F30 in main data. */
@@ -172,10 +250,77 @@ public:
 
     virtual ~FieldClass154F30();
 
+    // FieldClass154D50 slot overrides; their bodies are still free functions at the slot addresses.
+    virtual void func_slot0c();
+
+    virtual void func_002729B0();
+
+    /**
+     * @brief Move the live cells by their velocity, copy them into an output batch with the column offsets applied,
+     *        grow the vf26/vf27 bounds and retire cells whose time runs out above their height limit.
+     * @param capacity Output budget, counted in steps of the column count.
+     * @param output FieldCellOutput154F30 records, one per column.
+     * @return Entries used.
+     */
+    virtual s32 func_slot18(s32 capacity, void* output);
+
+    virtual void func_slot1c();
+
+    virtual void func_slot20();
+
+    virtual void func_slot24();
+
+    virtual void func_slot28();
+
+    virtual void func_slot2c();
+
+    virtual FieldBitset154E80* func_slot30();
+
+    virtual void func_slot34();
+
+    virtual void func_slot38();
+
+    virtual s32 func_00272D60();
+
+    virtual void func_slot40();
+
+    virtual void func_slot44();
+
+    virtual void func_slot48();
+
+    virtual void func_slot4c();
+
+    virtual void func_slot50();
+
+    virtual void func_slot54();
+
+    virtual void resize(s32 rows, s32 columns);
+
+    /**
+     * @brief Find the height of the first area holding a point.
+     * @param point Point to look up, or null for the default height.
+     * @return The area's height, or the default height.
+     */
+    float height_at(const FieldVec4A* point)
+    {
+        if (point != 0)
+        {
+            for (s32 i = 0; i < unkE0; i++)
+            {
+                if (unk40[i].x <= point->x && unk40[i].y <= point->z && unk40[i].z > point->x && unk40[i].w > point->z)
+                {
+                    return unkC0[i];
+                }
+            }
+        }
+
+        return unk38;
+    }
+
     float unk38;
     u8 unk3C[4];
     FieldVec4A unk40[8];
-    u8 unkC0[0x20];
+    float unkC0[8];
     u8 unkE0;
     float unkE4;
 };
@@ -184,15 +329,6 @@ typedef struct FieldClass154F30 FieldClass154F30;
 typedef struct FieldClass1550E8 FieldClass1550E8;
 typedef struct FieldClass1552E0 FieldClass1552E0;
 #endif
-
-/** Partial receiver with an embedded buffer after the word at offset 0x618. */
-typedef struct FieldEmbeddedBuffer75210
-{
-    u8 unk00[0x618];
-    u32 unk618;
-    u8 unk61C[4];
-    u8 unk620;
-} FieldEmbeddedBuffer75210;
 
 #ifdef __cplusplus
 extern "C" {
@@ -456,34 +592,6 @@ void func_00275CE0(FieldClass1552E0* object, float value);
  * @return Always zero.
  */
 float func_00275CF0(FieldClass1552E0* object);
-
-/**
- * @brief Return the fixed value 7.
- * @param object Receiver or first argument; unused.
- * @return Always 7.
- */
-s32 func_002751E0(void* object);
-
-/**
- * @brief Return the fixed value 0.
- * @param object Receiver or first argument; unused.
- * @return Always 0.
- */
-s32 func_002751F0(void* object);
-
-/**
- * @brief Return the fixed value 0.
- * @param object Receiver or first argument; unused.
- * @return Always 0.
- */
-s32 func_00275200(void* object);
-
-/**
- * @brief Return the embedded buffer when the receiver's state word is nonzero.
- * @param object Receiver containing the state word and buffer.
- * @return Address of the buffer at offset 0x620, or zero.
- */
-u8* func_00275210(FieldEmbeddedBuffer75210* object);
 
 /**
  * @brief Return the fixed value 0.

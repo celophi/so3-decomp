@@ -272,8 +272,8 @@ struct FieldShapeRecordInfo
     u8 unk00_0_3 : 4;
     u8 unk00_4 : 1;
     u8 unk00_5 : 1;
-    u8 unk00_6_7 : 2;
-    u8 unk01;
+    u8 unk00_6 : 1;
+    u16 unk00_7_15 : 9;
     u16 unk02;
 };
 

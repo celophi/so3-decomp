@@ -65,7 +65,7 @@ char* FieldClass1516A0::get_character_name(s32 index)
  */
 void FieldClass1516A0::func_0020E560(s32 slot, u32 key)
 {
-    func_0027B4C0(g_field_context_ref->context->unk58, slot, key);
+    func_0027B4C0(reinterpret_cast<FieldClass1557B0*>(g_field_context_ref->context->unk58), slot, key);
 }
 
 /** @brief Reassign the sound banks to the party's characters and rebuild the battle resource requests. */
@@ -156,7 +156,7 @@ s32 FieldClass1516A0::get_field_request_state(s8 index)
         return -1;
     }
 
-    return func_0027BB00(reinterpret_cast<FieldFlagTable2BB00*>(g_field_context_ref->context->unk58), index);
+    return func_0027BB00(reinterpret_cast<FieldClass1557B0*>(g_field_context_ref->context->unk58), index);
 }
 
 /**
@@ -171,7 +171,7 @@ s32 FieldClass1516A0::get_field_request_progress(s8 index)
         return -1;
     }
 
-    return func_0027BB50(reinterpret_cast<FieldFlagTable2BB00*>(g_field_context_ref->context->unk58), index);
+    return func_0027BB50(reinterpret_cast<FieldClass1557B0*>(g_field_context_ref->context->unk58), index);
 }
 
 /**
@@ -181,7 +181,7 @@ s32 FieldClass1516A0::get_field_request_progress(s8 index)
  */
 void FieldClass1516A0::clear_field_requests(s8 index, u32 release)
 {
-    func_0027BC80(g_field_context_ref->context->unk58, index);
+    func_0027BC80(reinterpret_cast<FieldClass1557B0*>(g_field_context_ref->context->unk58), index);
 
     if (release)
     {
@@ -232,7 +232,7 @@ s32 FieldClass1516A0::queue_field_request(s32 first, s32 second, s32 third, s32 
         }
     }
 
-    return func_0027BDD0(g_field_context_ref->context->unk58, first, second, third, fourth, attachment, flag);
+    return func_0027BDD0(reinterpret_cast<FieldClass1557B0*>(g_field_context_ref->context->unk58), first, second, third, fourth, attachment, flag);
 }
 
 /**

@@ -54,6 +54,18 @@ public:
     }
 
     /**
+     * @brief Set all four components to one value.
+     * @param value Value for each component.
+     */
+    FieldVec4A(float value)
+    {
+        x = value;
+        y = value;
+        z = value;
+        w = value;
+    }
+
+    /**
      * @brief Set the first three components, leaving the fourth unset.
      * @param px First component.
      * @param py Second component.

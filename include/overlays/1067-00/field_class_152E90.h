@@ -41,7 +41,8 @@ public:
     float unk54;
     float unk58;
     float unk5c;
-    u8 unk60[0x10];
+    float unk60;
+    u8 unk64[0xC];
 };
 #endif
 

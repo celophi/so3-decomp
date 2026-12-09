@@ -88,7 +88,8 @@ public:
     u8 unk20_3 : 1;
     u8 unk20_4 : 1;
     u8 unk20_5_7 : 3;
-    u8 unk21[0xB];
+    u8 unk21[7];
+    s32 unk28;
     float unk2c;
     FieldVec4A unk30;
 };
@@ -97,9 +98,22 @@ public:
 class FieldClass154E20 : public FieldClass154EF0
 {
 public:
+    /** @brief Set state bit 4. */
+    FieldClass154E20()
+    {
+        unk20_4 = 1;
+    }
+
     virtual ~FieldClass154E20()
     {
     }
+
+    /**
+     * @brief Allocate the object's storage through the Lib heap.
+     * @param size Allocation size.
+     * @return Storage or null.
+     */
+    static void* operator new(u32 size);
 
     /**
      * @brief Release the object's storage through the Lib heap.

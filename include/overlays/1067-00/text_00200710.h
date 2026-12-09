@@ -118,12 +118,26 @@ extern "C" {
 s32 func_002019C0(FieldResourceList14* object, s32 character_key, s32 animation_key, s32 mode);
 
 /**
+ * @brief Destroy every listed object whose key matches.
+ * @param list Resource list to walk.
+ * @param key Key of the objects to destroy.
+ */
+void func_00201CF0(FieldResourceList14* list, s32 key);
+
+/**
+ * @brief Destroy the listed objects, keeping the ones flagged to stay when asked to.
+ * @param list Resource list to walk.
+ * @param keep_flagged Nonzero keeps the objects with the stay flag.
+ */
+void func_00201FF0(FieldResourceList14* list, s32 keep_flagged);
+
+/**
  * @brief Release the selected character and animation resources.
  * @param object Resource list to process.
  * @param character_key Key of character resources to process.
  * @param animation_key Key of animation resources to process.
  */
-void func_00201870(FieldResourceList14* object, s32 character_key, s32 animation_key);
+void func_00201870(FieldResourceList14* object, s32 character_key, u32 animation_key);
 
 /**
  * @brief Decrement counters for matching resource entries that pass their flag checks.
@@ -164,10 +178,10 @@ u32 func_00201E20(FieldResourceList14* object, u32 kind, u32 key);
  * @param object Resource list to search.
  * @param kind Resource kind to match.
  * @param key Resource key to match.
- * @param mode Lookup option; zero in the known callers.
+ * @param result Byte receiving the lookup result, or null.
  * @return The entry's data, or null when no matching entry exists.
  */
-void* func_00201EA0(FieldResourceList14* object, u32 kind, u32 key, s32 mode);
+void* func_00201EA0(FieldResourceList14* object, u32 kind, u32 key, s8* result);
 
 /**
  * @brief Detach an object and add it to the resident object queue.

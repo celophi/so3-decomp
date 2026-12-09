@@ -169,6 +169,22 @@ extern "C" {
  */
 void func_00258860(FieldClass153CD0* loader, s32 option_a, s32 option_b);
 
+/**
+ * @brief Return the lowest ground height the current field object reports under a point.
+ * @param loader Loader holding the current field object.
+ * @param position Point to test.
+ * @return The lowest height, the point's own height when none is reported, or zero without a current object.
+ */
+float func_00258F80(FieldClass153CD0* loader, const FieldVec4A* position);
+
+/**
+ * @brief Return the ground height nearest a point's height, falling back to the lowest one.
+ * @param loader Loader holding the current field object.
+ * @param position Point to test.
+ * @return The nearest height, the point's own height when none is reported, or zero without a current object.
+ */
+float func_00259040(FieldClass153CD0* loader, const FieldVec4A* position);
+
 }
 
 /** Partial listed field object with vtable D_153CB0 in main data. */

@@ -120,6 +120,27 @@ struct FieldBitset154E80
         unk0C = 0;
     }
 
+    /**
+     * @brief Read one bit.
+     * @param index Bit to read.
+     * @return Whether the bit is set.
+     */
+    bool test(u32 index) const
+    {
+        u32 bit = index & 63;
+        return (unk08[index >> 6] >> bit) & 1;
+    }
+
+    /**
+     * @brief Clear one bit.
+     * @param index Bit to clear.
+     */
+    void reset(u32 index)
+    {
+        u32 word = index >> 6;
+        unk08[word] &= ~((u64)1 << (index & 63));
+    }
+
     /** @brief Clear every word. */
     void clear()
     {
@@ -158,13 +179,24 @@ public:
     // and filled by the grid classes; only the slots used so far are listed.
     virtual void func_slot0c() = 0;
 
-    /** @brief Do nothing (shared by every grid). */
-    virtual void func_002729A0();
+    /**
+     * @brief Do nothing (shared by every grid).
+     * @param capacity Output budget, counted in steps of the column count.
+     * @param output Output records, one per column.
+     * @param preserve_row_vector Nonzero to keep the first secondary element's vector.
+     */
+    virtual void func_002729A0(s32 capacity, void* output, s32 preserve_row_vector);
 
     /** @brief Do nothing (shared by every grid). */
     virtual void func_002729B0();
 
-    virtual void func_slot18() = 0;
+    /**
+     * @brief Advance the live cells and copy them into an output batch.
+     * @param capacity Output budget, counted in steps of the column count.
+     * @param output Output records, one per column.
+     * @return Entries used.
+     */
+    virtual s32 func_slot18(s32 capacity, void* output) = 0;
 
     virtual void func_slot1c() = 0;
 

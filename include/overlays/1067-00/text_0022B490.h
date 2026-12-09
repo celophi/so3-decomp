@@ -8,7 +8,7 @@
 #include "overlays/1067-00/field_class_155780.h"
 #include "sdk/main/libc_guess_0013A4C0.h"
 
-/** Sound object with vtable D_155690; its update and slot 0x24 overrides are still assembly. */
+/** Sound object with vtable D_155690. */
 class FieldClass155690 : public FieldClass155750
 {
 public:
@@ -23,7 +23,14 @@ public:
 
     virtual ~FieldClass155690();
 
-    u8 unk60[9];
+    /** @brief Update the object's sound. */
+    virtual void update();
+
+    /** @brief Clear state bit 3 and the bit at offset 0x69, and set the handle to -3. */
+    virtual void func_slot24();
+
+    char unk58[0x10];
+    u8 unk68;
     u8 unk69_0 : 1;
     u8 unk69_1 : 1;
     u8 unk69_2_7 : 6;
@@ -231,7 +238,6 @@ struct FieldCallback22BC90;
 struct FieldCallback22BCE0;
 struct FieldCallback22BDD0;
 struct FieldCallback22BDF0;
-struct FieldCallback22D4A0;
 struct FieldCallback22C9E0;
 struct FieldCallback22CA10;
 struct FieldCallback22C7D0;
@@ -307,13 +313,6 @@ s32 func_0022BDD0(struct FieldCallback22BDD0* object);
  * @return Always 1.
  */
 s32 func_0022BDF0(struct FieldCallback22BDF0* object);
-
-/**
- * @brief Store the callback value at target offset 0x1FC.
- * @param object Callback receiver.
- * @return Always 1.
- */
-s32 func_0022D4A0(struct FieldCallback22D4A0* object);
 
 /**
  * @brief Forward the callback float and duration to the attached state.
@@ -720,7 +719,7 @@ public:
     virtual ~FieldClass152930();
 
     /**
-     * @brief Wait while the actor's value at 0x1F0 is nonzero, then start its reaction.
+     * @brief Wait until the actor stops turning, then start its reaction.
      * @return Zero while waiting or when the reaction does not start, otherwise one.
      */
     virtual s32 execute();

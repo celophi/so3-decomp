@@ -21,7 +21,8 @@ class FieldMenuManager : public FieldListObject
 public:
     FieldMenuManager();
 
-    u8 unk14[8];
+    FieldClass153E30* state;
+    u8 unk18[4];
     FieldClass153E00* owner;
     FieldResourceRequestHandler* request;
     u8 unk24[8];
@@ -321,7 +322,21 @@ void FieldClass153E00::func_slot1c()
     unk4c->func_001DD7B0();
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002607B0", func_002610E0);
+/**
+ * @brief Set the active menu window's state to 0xFF with flags 0x40.
+ * @param object Unused.
+ * @return Zero when there is no menu runtime, one otherwise.
+ */
+s32 func_002610E0(void* object)
+{
+    if (!D_001B643C)
+    {
+        return 0;
+    }
+
+    static_cast<FieldClass15AE70*>(D_001B643C->manager->state->func_00261150())->set_state(0xFF, 0x40);
+    return 1;
+}
 
 /**
  * @brief Read the stored pointer at offset 0x20.
@@ -385,7 +400,28 @@ INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002607B0", func_00261D
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002607B0", func_00261E60);
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002607B0", func_00261FC0);
+/** Partial owner of a temporary display. */
+struct FieldObject261FC0
+{
+    u8 unk00[0x50];
+    LibListObject* display;
+};
+
+/**
+ * @brief Make the scene's display current again and destroy the owner's display.
+ * @param owner Owner of the temporary display.
+ */
+void func_00261FC0(FieldObject261FC0* owner)
+{
+    g_display_manager->current_display =
+        reinterpret_cast<LibListObject*>(static_cast<FieldContextScene*>(g_field_context_ref->context->unk14)->unk308);
+
+    if (owner->display)
+    {
+        owner->display->destroy();
+        owner->display = 0;
+    }
+}
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002607B0", func_00262020);
 
@@ -444,7 +480,27 @@ FieldVector2624* func_002624F0(FieldVector2624* vector)
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002607B0", func_00262500);
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002607B0", func_002625C0);
+/** Partial owner of a scene light, holding the light list it replaced while the light is up. */
+struct FieldObject2625C0
+{
+    u8 unk00[0x5C];
+    void* light;
+    u8 unk60[4];
+    LibLightList* previous_lights;
+};
+
+/**
+ * @brief Give the renderer back the light list the owner replaced, and release the owner's scene light.
+ * @param owner Light owner.
+ */
+void func_002625C0(FieldObject2625C0* owner)
+{
+    g_light_list = owner->previous_lights;
+    static_cast<LibRenderer*>(g_renderer)->light_list = g_light_list;
+    g_light_list->manager = g_display_manager;
+    resident_enqueue_object(g_resident_release_queues, owner->light);
+    owner->light = 0;
+}
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002607B0", func_00262610);
 

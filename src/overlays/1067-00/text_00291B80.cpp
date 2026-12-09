@@ -180,7 +180,40 @@ extern "C" void func_00291FD0(FieldSceneResourceLoader* loader)
     loader->callback_ready = 0;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00291B80", func_00292170);
+extern "C" void* __vt__24FieldSceneResourceLoader[];
+
+// TODO: An unreferenced second copy of FieldSceneResourceLoader's deleting destructor; nothing here calls it. A
+// destructor can't be defined twice, so this one writes the vtable pointers itself and runs the base destructors.
+/**
+ * @brief Release the request records, run the base destructors and free the loader when asked.
+ * @param loader Loader to destroy, or null.
+ * @param flags Positive to free the storage.
+ * @return The loader.
+ */
+extern "C" FieldSceneResourceLoader* func_00292170(FieldSceneResourceLoader* loader, s16 flags)
+{
+    if (loader != 0)
+    {
+        *reinterpret_cast<void***>(loader) = __vt__24FieldSceneResourceLoader;
+        *reinterpret_cast<void***>(reinterpret_cast<u8*>(loader) + 0x18) = __vt__24FieldSceneResourceLoader + 11;
+
+        if (loader->requests)
+        {
+            loader->release_requests();
+            delete[] loader->requests;
+            loader->requests = 0;
+        }
+
+        loader->FieldResourceLoadTask::~FieldResourceLoadTask();
+
+        if (flags > 0)
+        {
+            ::operator delete(loader);
+        }
+    }
+
+    return loader;
+}
 
 // TODO: An unreferenced second copy of FieldSceneResourceLoader::update_requests; nothing here calls it.
 /**

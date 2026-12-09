@@ -8,7 +8,6 @@ extern "C" s32 func_0022A160(void*);
 
 extern "C" void func_00208C30(void*);
 
-extern "C" void func_00209160(void*, void*, u32);
 
 extern "C" void func_001FF5A0(void*, u32, u32);
 

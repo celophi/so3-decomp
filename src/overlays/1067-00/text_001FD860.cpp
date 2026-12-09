@@ -50,7 +50,6 @@ typedef unsigned __int128 FieldLocalQword;
 extern "C" s32 func_0022A160(void*);
 
 
-extern "C" void func_00209160(void*, void*, u32);
 
 extern "C" void func_001FF5A0(void*, u32, u32);
 
@@ -635,9 +634,10 @@ void func_001FECE0(u8* object)
     *(u32*)(object + 0x204) &= ~0x40u;
 }
 
-void func_001FED00(u8* object)
+/** @brief Clear bit 0x40 of the flags at 0x204. */
+void FieldClass152430::func_001FED00()
 {
-    *(u32*)(object + 0x204) &= ~0x40u;
+    unk204 &= ~0x40u;
 }
 
 /**

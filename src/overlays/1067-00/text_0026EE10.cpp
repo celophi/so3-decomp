@@ -8,6 +8,8 @@
 #include "overlays/1067-00/text_0021FB80.h"
 #include "sdk/main/libc_0013CA60.h"
 #include "overlays/1067-00/text_0020DA30.h"
+#include "overlays/lib/model.h"
+#include "overlays/lib/scene.h"
 
 
 
@@ -414,7 +416,25 @@ void func_0026FF70(FieldRoot26FF70* root)
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0026EE10", func_0026FFD0);
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0026EE10", func_00270100);
+/**
+ * @brief Set the colour modulation of every renderable entry, then remember it.
+ * @param root Object owning the renderable entries.
+ * @param color Colour modulation.
+ */
+void func_00270100(FieldRoot26FF70* root, const LibVector4* color)
+{
+    for (LibColorModel* entry =
+             static_cast<LibColorModel*>(lib_find_renderable_entry(static_cast<LibEntryManager*>(root->unk7C), 0));
+         entry != 0;
+         entry = static_cast<LibColorModel*>(
+             lib_find_next_renderable_entry(static_cast<LibEntryManager*>(root->unk7C), entry)))
+    {
+        copy_vector(&entry->color_modulation, color);
+        entry->update_combined_color_factor();
+    }
+
+    copy_vector(&root->unkC0, color);
+}
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0026EE10", func_00270190);
 
@@ -459,7 +479,7 @@ void FieldClass154C10::func_001DD7B0()
     }
 
     FieldClass150F90::func_001DD7B0();
-    func_00226340(g_field_context_ref->context->unk14);
+    func_00226340(static_cast<FieldClass152410*>(g_field_context_ref->context->unk14));
 }
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0026EE10", func_00271130);

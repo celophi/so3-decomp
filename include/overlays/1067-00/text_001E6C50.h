@@ -431,6 +431,21 @@ public:
         return 0;
     }
 
+    /**
+     * @brief Restart the current node, if any, with a completion callback.
+     * @param callback Callback stored in the node, or null.
+     */
+    void restart_current(FieldClass1DD400* callback)
+    {
+        FieldClass150280* node = unk7c;
+
+        if (node)
+        {
+            node->unk5c = 1;
+            node->unk50 = callback;
+        }
+    }
+
     FieldClass150EB0* unk78;
     FieldClass150280* unk7c;
     FieldClass150280* unk80[2];

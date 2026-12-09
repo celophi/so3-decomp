@@ -519,11 +519,12 @@ FieldClass152710::~FieldClass152710()
 {
 }
 
-void func_0022E680(FieldObject22E680* object)
+/** @brief Point offset 0x50 at the embedded Lib object, clear state bit 3 and set the handle to -3. */
+void FieldClass152740::func_slot24()
 {
-    object->unk50 = &object->unk60;
-    object->unk4c_3 = 0;
-    object->unk24 = -3;
+    unk50 = &unk60;
+    unk4c_3 = 0;
+    unk24 = -3;
 }
 
 FieldClass152770::~FieldClass152770()
@@ -951,7 +952,28 @@ s32 func_00232A10(void* object)
     return 1;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0022DC70", func_00232A60);
+/**
+ * @brief Switch the actor to mode 5 and set its scaled push vector.
+ * @param actor Actor to push.
+ * @param direction Push direction.
+ */
+void func_00232A60(FieldClass152F00* actor, const FieldVec4B* direction)
+{
+    if (actor->unk204 & 0x40)
+    {
+        return;
+    }
+
+    if (actor->unk5c4 != 5)
+    {
+        actor->unk5c7 = actor->unk5c4;
+        actor->unk5c4 = 5;
+    }
+
+    actor->unk5bc = 0;
+    actor->unk520.set(*direction);
+    actor->unk520 *= 1.5f;
+}
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0022DC70", func_00232AE0);
 
@@ -1109,7 +1131,8 @@ INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0022DC70", func_00237B
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0022DC70", func_00238060);
 
-void func_00238520(void* object)
+/** @brief Advance the effect by a frame; the base effect does nothing. */
+void FieldMapEffect::update()
 {
 }
 
@@ -1610,7 +1633,7 @@ void func_00239A30(FieldClass152FE0* actor, float first, float second, float thi
  */
 void func_00239B60(FieldClass152FE0* actor, float first, float second, float third)
 {
-    actor->unk650 = actor->unk20;
+    actor->unk650.set(actor->unk20);
     actor->unk680 = first;
     actor->unk688 = second;
     actor->unk68c = third;

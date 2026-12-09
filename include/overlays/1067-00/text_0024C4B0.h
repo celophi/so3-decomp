@@ -3,7 +3,6 @@
 
 #include "types.h"
 
-typedef struct FieldStatus331 FieldStatus331;
 
 #ifdef __cplusplus
 extern "C" {
@@ -25,32 +24,27 @@ s32 func_0024CE10(void* queue, void* object);
  */
 s32 func_0024CE80(void* queue, void* object);
 
-typedef struct FieldObject153590 FieldObject153590;
-
-/**
- * @brief Report the fixed category for this object.
- * @param object Receiver.
- * @return Always 8.
- */
-s32 func_0024CC30(FieldObject153590* object);
-
-/**
- * @brief Perform no work.
- * @param object Receiver or first argument; unused.
- */
-void func_0024D000(void* object);
-
-/**
- * @brief Save the current status byte, set it to 3, clear flag bit 0, and store a value.
- * @param object Receiver containing the status bytes.
- * @param value Value to store at offset 0x333.
- */
-void func_0024D440(FieldStatus331* object, u8 value);
-
 #ifdef __cplusplus
 }
 
 #include "overlays/1067-00/text_00207AF0.h"
+
+/** Box with the sphere around it and its half size. */
+struct FieldBounds40
+{
+    FieldVec4B min;
+    FieldVec4B max;
+    FieldVec4B sphere;
+    FieldVec4B half_size;
+};
+
+/**
+ * @brief Set a box's corners, then derive the sphere around it and its half size.
+ * @param bounds Box to set.
+ * @param min Minimum corner.
+ * @param max Maximum corner.
+ */
+extern "C" void func_0024CA20(FieldBounds40* bounds, const FieldVec4A* min, const FieldVec4A* max);
 
 /**
  * Partial 0x140-byte FieldClass154D20 with vtable D_153570 in main data and a
@@ -85,11 +79,8 @@ public:
      */
     virtual FieldClass1515D0* func_001DDCD0();
 
-    u8 unk10[0x34];
-    float unk44;
-    u8 unk48[0x14];
-    float unk5c;
-    u8 unk60[0x20];
+    FieldBounds40 bounds;
+    FieldVec4B unk50[3];
     FieldClass1515D0 unk80;
     FieldShapeData30 unk90;
     u32 unkC0;
@@ -101,8 +92,7 @@ public:
     s16 unkCC;
     s16 unkCE;
     FieldVec4A unkD0;
-    FieldShapeRecord20 unke0;
-    u8 unk100[0x40];
+    FieldShapeRecord20 unke0[3];
 };
 
 extern "C" void func_0024C6E0(FieldClass153570* channel);
@@ -115,6 +105,36 @@ extern "C" void func_0024C6E0(FieldClass153570* channel);
  * Field context release queue: one ring of objects to delete and one ring of objects to release, each with 0x80 slots
  * and a write index that starts one ahead of the read index.
  */
+/**
+ * View of a release ring entry: FieldClass150F90's first virtual slots, with the slot 0x24 handler taking the word
+ * the ring passes it.
+ */
+// TODO: The ring calls func_00204E40's slot with a zero word, but FieldClass150F90's overrides call their bases
+// without one; I don't know the ring's real element type yet.
+class FieldReleaseEntry
+{
+public:
+    virtual ~FieldReleaseEntry();
+
+    virtual s32 get_default_list_kind();
+
+    virtual void func_001DD7B0();
+
+    virtual void update();
+
+    virtual void func_001DD410();
+
+    virtual void func_00204210();
+
+    virtual s32 func_00204A10(s32 key);
+
+    /**
+     * @brief Release the entry.
+     * @param value Always zero from the ring.
+     */
+    virtual void func_00204E40(s32 value);
+};
+
 class FieldClass153590 : public FieldListObject
 {
 public:
@@ -123,6 +143,15 @@ public:
 
     /** @brief Delete and release everything still queued, then destroy the queue. */
     virtual ~FieldClass153590();
+
+    /**
+     * @brief Report the queue's list kind.
+     * @return Always 8.
+     */
+    virtual s32 get_default_list_kind();
+
+    /** @brief Release or delete up to six queued objects. */
+    virtual void update();
 
     s32 delete_write;
     s32 delete_read;

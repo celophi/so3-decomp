@@ -418,7 +418,6 @@ typedef struct FieldFloat4At20
 } FieldFloat4At20;
 
 /** Partial objects used by field helpers. */
-typedef struct FieldFlagsAt78 { u8 pad[0x78]; u32 flags; } FieldFlagsAt78;
 typedef struct FieldWordAt210 { u8 pad[0x210]; u32 value; } FieldWordAt210;
 
 /** Opaque partial receiver types defined by the owning source unit. */
@@ -1054,6 +1053,13 @@ void func_001EE270(void* object);
 s32 func_001F0620(FieldScriptCursorF32* cursor);
 
 /**
+ * @brief Set the camera motion's two-bit mode; going from a nonzero mode to zero eases its angle to zero.
+ * @param cursor Script operands.
+ * @return Always one.
+ */
+s32 func_001F0670(FieldScriptCursorU32* cursor);
+
+/**
  * @brief Reset two parts of the current resident field object.
  * @param unused Callback argument; unused.
  * @return One.
@@ -1158,21 +1164,6 @@ s32 func_001F0B40(FieldScriptCursorU32* cursor);
  * @return One.
  */
 s32 func_001F4CA0(FieldScriptVec* cursor);
-
-/**
- * @brief Set flag bits in the receiver.
- * @param object Receiver to update.
- * @param flags Bits to set.
- */
-void func_001F8A70(FieldFlagsAt78* object, u32 flags);
-
-/**
- * @brief Fill four floats with one value.
- * @param values Destination array.
- * @param value Value for each component.
- * @return The destination array.
- */
-float* func_001F8A80(float* values, float value);
 
 /**
  * @brief Copy a receiver word and run the copy helper.

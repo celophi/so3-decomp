@@ -28,6 +28,9 @@ typedef struct FieldObject220150
 #ifdef __cplusplus
 #include "overlays/1067-00/text_00207AF0.h"
 
+class FieldClass152410;
+class LibCamera;
+class LibTransform;
 class LibTransformOwner;
 class LibListObject;
 class LibClass1788B0;
@@ -117,10 +120,10 @@ public:
 extern "C" {
 
 /**
- * @brief Update the field context object after a release.
- * @param object Field context object.
+ * @brief Set bit 4 at offset 0x370 and reattach both motion states to the camera.
+ * @param owner Field context owner.
  */
-void func_00226340(void* object);
+void func_00226340(FieldClass152410* owner);
 
 /**
  * @brief Set two bounds and optionally select a named entry.
@@ -221,6 +224,12 @@ typedef struct FieldObject22CC0 FieldObject22CC0;
 s32 func_00222CC0(FieldObject22CC0* object);
 
 /**
+ * @brief Clear the actor's 0x200 and 0x200000 flags, mark its linked object and enable it.
+ * @param actor Actor to update.
+ */
+void func_00222EF0(FieldClass150EB0* actor);
+
+/**
  * @brief Detach an object and queue it for removal.
  * @param object Object to remove.
  */
@@ -283,6 +292,13 @@ public:
     /** @brief Initialize the actor fields and its embedded command list. */
     FieldClass152430();
 
+    /** @brief Keep the current position as the previous one and clear the velocity. */
+    void begin_motion_frame()
+    {
+        unk170 = unk20;
+        unk190 = FieldVec4A(0.0f, 0.0f, 0.0f, 1.0f);
+    }
+
     /** @brief Destroy the object. */
     virtual ~FieldClass152430();
 
@@ -291,6 +307,21 @@ public:
 
     /** @brief Advance the actor. */
     virtual void update();
+
+    /**
+     * @brief Load the actor resource through the base, make sure the motion list exists and apply the actor's
+     *        'ATRC' resource.
+     * @param key Resource key, or -1.
+     * @return One on success, zero otherwise.
+     */
+    virtual s32 func_00204A10(s32 key);
+
+    /**
+     * @brief Run the base handler.
+     * @param other Other object.
+     * @return Status result.
+     */
+    virtual s32 func_00204480(void* other);
 
     /** @brief Mark the actor unloaded. */
     virtual void func_00204E40();
@@ -313,14 +344,20 @@ public:
      */
     virtual void func_00205710(const FieldVec4A* value);
 
+    /** @brief Apply the motion step, settle on the ground or follow the carrier, then sync the transform. */
+    virtual void func_001DE3B0();
+
     /**
      * @brief Return the default result for slot 19.
      * @return Always zero.
      */
     virtual s32 func_00203990();
 
-    /** @brief Virtual handler slot 20. */
-    virtual void func_00227840();
+    /**
+     * @brief Query the scene's ground height under the actor, from 25 units higher while bit 0x100 is set.
+     * @return Ground height.
+     */
+    virtual float func_00227840();
 
     /** @brief Copy the vector at offset 0x20 to offset 0x170 and set offset 0x190 to (0, 0, 0, 1). */
     virtual void func_001DE3D0();
@@ -343,7 +380,7 @@ public:
     /** @brief Default handler that performs no work. */
     virtual void func_001DE3C0();
 
-    /** @brief Virtual handler slot 25. */
+    /** @brief Clear bit 0x40 of the flags at 0x204. */
     virtual void func_001FED00();
 
     /**
@@ -424,6 +461,22 @@ public:
     /** @brief Hand the bound object's word at 0x208 to the target, destroy the bound object, then run the base. */
     virtual void func_001DD7B0();
 
+    /** @brief Per-frame actor update. */
+    virtual void update();
+
+    /** @brief Do nothing. */
+    virtual void func_00204210();
+
+    /**
+     * @brief Report whether the actor can be shown: the scene has a current object with a model and the actor has
+     *        its entries and target.
+     * @return True when all four are present.
+     */
+    virtual bool func_00204420();
+
+    /** @brief Step the actor's motion toward its target and apply it. */
+    virtual void func_001DE3D0();
+
     /** @brief Run the base handler, then hand on and destroy the bound object and clear the target. */
     virtual void func_00204E40();
 
@@ -450,10 +503,24 @@ public:
     virtual void func_001DE3B0();
 
     /**
+     * @brief Switch to state 3 with a new value, keeping the old state.
+     * @param setting New value.
+     * @param value Unused.
+     */
+    virtual void func_002039B0(u8 setting, float value);
+
+    /**
      * @brief Apply flags to the bound target's scene entry.
      * @param flags Flags passed to the shared handler.
      */
     virtual void func_00226C10(u32 flags);
+
+    /**
+     * @brief Bind a transform: follow it with a new transform of this actor's own, reset that one, and create the
+     *        shape list if there is none.
+     * @param target Transform to follow.
+     */
+    virtual void func_0024D730(LibTransform* target);
 
     /**
      * @brief Bind a named resident object and copy its transform.
@@ -462,14 +529,18 @@ public:
      */
     s32 func_0024D1C0(const char* name);
 
-    u8 unk2f0[0x20];
-    struct FieldVectorTarget220* unk310;
+    FieldVec4A unk2f0;
+    u8 unk300[0x10];
+    LibTransform* unk310;
     void* unk314;
     void* unk318;
-    u8 unk31c[4];
+    float unk31c;
     char unk320[0x11];
-    u8 unk331[3];
-    u8 unk334_0_1 : 2;
+    u8 state;
+    u8 previous_state;
+    u8 state_value;
+    u8 unk334_0 : 1;
+    u8 unk334_1 : 1;
     u8 unk334_2 : 1;
     u8 unk334_3_7 : 5;
 };
@@ -479,7 +550,9 @@ struct FieldVectorTarget220
 {
     u8 unk00[0x208];
     class LibTransform* parent_transform;
-    u8 unk20c[0x14];
+    u8 unk20c[4];
+    void* unk210;
+    u8 unk214[0xC];
     FieldVec4B unk220;
 };
 
@@ -516,6 +589,21 @@ public:
 
     virtual ~FieldClass155580();
 
+    /** @brief Release through the base, restore the target's saved word and release both attached objects. */
+    virtual void func_001DD7B0();
+
+    /** @brief Run the base update, keep the attached transform on the followed object and step the value at 0x340. */
+    virtual void update();
+
+    /** @brief Run the base handler, detach the light, release the attached transform and flag the light for reattaching. */
+    virtual void func_00204E40();
+
+    /**
+     * @brief Reattach the light when flagged, run the base handler, then refresh the attached transform.
+     * @return Zero when the base handler fails, otherwise one.
+     */
+    virtual s32 func_00205140();
+
     /**
      * @brief Copy the vector at 0x50 to the target object's vector at 0x220.
      * @param arg Unused.
@@ -525,6 +613,13 @@ public:
     /** @brief Copy the value at 0x340 into the target's vector at 0x220, then run the base handler. */
     virtual void func_001DE3B0();
 
+    /**
+     * @brief Bind a transform through the base, take its position and the target's vector once, then copy the
+     *        target's vector into this actor.
+     * @param target Transform to follow.
+     */
+    virtual void func_0024D730(LibTransform* target);
+
     float unk340;
     float unk344;
     float unk348;
@@ -532,13 +627,21 @@ public:
     u8 unk350_0 : 1;
     u8 unk350_1 : 1;
     u8 unk350_2_7 : 6;
-    u8 unk351[0x4F];
-    void* unk3a0;
-    void* unk3a4;
+    u8 unk351[0xF];
+    FieldVec4A unk360;
+    FieldVec4A unk370;
+    float unk380;
+    float unk384;
+    float unk388;
+    u8 unk38c[4];
+    float unk390;
+    u8 unk394[0xC];
+    LibTransform* unk3a0;
+    FieldClass150F90* unk3a4;
     u8 unk3a8[8];
     FieldVec4A unk3b0;
     void* unk3c0;
-    void* unk3c4;
+    LibTransform* unk3c4;
 };
 
 /** Field input object with eight transient control words. */
@@ -592,11 +695,19 @@ public:
     /** @brief Detach and delete the child, then detach this object and queue it for release. */
     virtual void func_001DD7B0();
 
-    u8 unk14[0x2C];
-    FieldVec4A unk40;
-    u8 unk50[0x2B0];
+    u8 unk14[0x1C];
+    FieldClass1514D0 unk30;
+    FieldClass151460 unk250;
+    u8 unk2e0[0x20];
     FieldListObject* unk300;
-    u8 unk304[0x7C];
+    u8 unk304[8];
+    LibCamera* camera;
+    LibTransform* transform;
+    u8 unk314[0x5C];
+    u8 unk370_0_3 : 4;
+    u8 unk370_4 : 1;
+    u8 unk370_5_7 : 3;
+    u8 unk371[0xF];
 };
 
 /** 0x300-byte actor whose scalar track is retained at offset 0x144. */
@@ -634,6 +745,22 @@ public:
      */
     virtual bool func_002039C0() const;
 
+    /**
+     * @brief Start moving along the scalar track.
+     * @param setting Unused.
+     * @param value Unused.
+     */
+    virtual void func_002039B0(u8 setting, float value);
+
+    /**
+     * @brief Create the scalar track if it is missing and clear the two low flags at offset 0x8C, without loading.
+     * @return Always one.
+     */
+    virtual s32 func_00205140();
+
+    /** @brief Save the position and, while moving, take the scalar track's next step as the velocity. */
+    virtual void func_001DE3D0();
+
     bool unk2f0;
 };
 
@@ -657,18 +784,19 @@ extern "C" s32 func_00226CC0(FieldClass152430* actor, FieldFlaggedListObject* pa
  */
 extern "C" void func_00227310(FieldClass152430* actor);
 
-/**
- * @brief Update the actor's attachments before its child objects are refreshed.
- * @param actor Actor to update.
- */
-extern "C" void func_002278F0(FieldClass152430* actor);
-
-/** Actor sub-object at 0x5A0 with two settable bytes. */
+/** Actor sub-object at 0x5A0 that picks a cell for its target from a mode, a row and an expression. */
 struct FieldState5A0
 {
-    u8 unk00[9];
+    struct FieldCellTarget* target;
+    float timer;
+    u8 mode;
     u8 unk09;
     u8 unk0a;
+    u8 stage;
+    u8 unk0c;
+    u8 unk0d_0 : 1;
+    u8 unk0d_1 : 1;
+    u8 unk0d_2_7 : 6;
 };
 
 /**
@@ -713,21 +841,24 @@ public:
     virtual void func_00202580();
 
     /**
-     * @brief Virtual handler slot 35.
-     * @param arg Argument whose meaning is not yet known.
+     * @brief Store the word at offset 0x3B4.
+     * @param value Word to store.
      */
-    virtual void func_00200110(void* arg);
+    virtual void func_00200110(u32 value);
 
-    u8 unk2f0[0x20];
+    u8 unk2f0[0x18];
+    u8 unk308;
+    u8 unk309[7];
     FieldClass150280 unk310;
     u32 unk380;
     FieldClass1502A0* unk384;
-    u8 unk388[8];
+    void* unk388;
+    u8 unk38c[4];
     FieldVec4B unk390;
     FieldClass1502E0* unk3a0;
     float unk3a4;
     u32 unk3a8;
-    s32 unk3ac;
+    u32 unk3ac;
     s32 unk3b0;
     u32 unk3b4;
     u16 unk3b8;
@@ -824,12 +955,15 @@ public:
     FieldVec4A unk4f0;
     u8 unk500[0xC];
     u32 unk50c;
-    u8 unk510[0x20];
+    u8 unk510[0x10];
+    FieldVec4B unk520;
     FieldVec4B unk530;
     float unk540;
     float unk544;
     FieldListObject* unk548;
-    u8 unk54c[0x18];
+    u8 unk54c[8];
+    float unk554;
+    u8 unk558[0xC];
     float unk564;
     float unk568;
     u8 unk56c[0x18];
@@ -839,10 +973,12 @@ public:
     void* unk590[4];
     FieldState5A0* unk5a0;
     void* unk5a4[6];
-    u8 unk5bc[4];
+    s32 unk5bc;
     s32 unk5c0;
     u8 unk5c4;
-    u8 unk5c5[4];
+    u8 unk5c5[2];
+    u8 unk5c7;
+    u8 unk5c8;
     u8 unk5c9;
     u8 unk5ca;
     u8 unk5cb[2];
@@ -872,6 +1008,9 @@ public:
 
     /** @brief Destroy the object. */
     virtual ~FieldClass153330();
+
+    /** @brief Update the node list, then apply gravity and update the children while the body is active. */
+    virtual void update();
 
     /** @brief Run the base handler, free the buffer at offset 0x4B8, clear the attached objects and set bit 0 at 0x8C. */
     virtual void func_00204E40();
@@ -931,7 +1070,10 @@ public:
     virtual void func_0023D3C0(u8 value);
 
     FieldVec4A unk2f0;
-    u8 unk300[0xD0];
+    u8 unk300[0x30];
+    FieldVec4A unk330;
+    FieldVec4A unk340;
+    u8 unk350[0x80];
     FieldClass1502A0 unk3d0;
     void* unk448;
     u8 unk44c[0x18];
@@ -939,7 +1081,8 @@ public:
     u8 unk468[0x18];
     FieldVec4A unk480;
     FieldVec4A unk490;
-    u8 unk4a0[8];
+    u8 unk4a0[4];
+    float unk4a4;
     float unk4a8;
     float unk4ac;
     u8 unk4b0[5];
@@ -958,27 +1101,47 @@ public:
 
 /**
  * Partial 0x6A0-byte FieldClass152F00 with vtable D_152FE0 in main data. Its
- * constructor is inlined in the factory func_001F87F0, which sets type bit 0x20
- * through func_001F8A70. Overrides and new virtual slots are not declared yet.
+ * constructor sets type bit 0x20. Overrides and new virtual slots are not
+ * declared yet.
  */
 class FieldClass152FE0 : public FieldClass152F00
 {
 public:
+    /** @brief Clear the vectors and state, and set type bit 0x20. */
+    FieldClass152FE0()
+    {
+        unk69d = 0;
+        unk684 = 0;
+        unk688 = 0.0f;
+        unk680 = 3.4028235e38f;
+        unk2e0 = 2;
+        unk650.set(FieldVec4A(0.0f));
+        unk660.set(FieldVec4A(0.0f));
+        unk670.set(FieldVec4A(0.0f));
+        unk690 = -1;
+        unk694 = -1;
+        unk69c = 0;
+        unk69f_0 = 0;
+        unk69f_1 = 0;
+        unk69f_2 = 0;
+        set_type_bits(0x20);
+    }
+
     /** @brief Destroy the object. */
     virtual ~FieldClass152FE0();
 
     FieldClass1502A0 unk5d0;
     u8 unk648[8];
-    FieldVec4A unk650;
-    FieldVec4A unk660;
-    FieldVec4A unk670;
+    FieldVec4B unk650;
+    FieldVec4B unk660;
+    FieldVec4B unk670;
     float unk680;
     u32 unk684;
     float unk688;
     float unk68c;
     s32 unk690;
     s32 unk694;
-    u8 unk698[4];
+    s32 unk698;
     u8 unk69c;
     u8 unk69d;
     u8 unk69e;

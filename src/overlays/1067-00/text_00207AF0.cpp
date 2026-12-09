@@ -50,7 +50,6 @@ extern "C" s32 func_0022A160(void*);
 
 extern "C" void func_00208C30(void*);
 
-extern "C" void func_00209160(void*, void*, u32);
 
 extern "C" void func_001FF5A0(void*, u32, u32);
 
@@ -452,7 +451,30 @@ bool FieldClass151460::func_00208C80() const
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00207AF0", func_00208C90__16FieldClass151460FfPfff);
 
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00207AF0", func_00209160);
+/**
+ * @brief Follow a new transform: hand the old one the current position, then take the new one's translation.
+ * @param source Transform to follow, or null.
+ * @param flags Unused.
+ */
+void FieldClass151460::func_00209160(void* source, u32 flags)
+{
+    if (unk81_2)
+    {
+        return;
+    }
+
+    if (unk00)
+    {
+        unk00->set_translation_vector(reinterpret_cast<const LibVector4*>(&unk60));
+    }
+
+    unk00 = static_cast<LibPositionTransform*>(source);
+
+    if (unk00)
+    {
+        unk60 = reinterpret_cast<const FieldVec4B&>(unk00->translation);
+    }
+}
 
 FieldClass151460::~FieldClass151460()
 {
@@ -737,7 +759,7 @@ INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00207AF0", func_00209F
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00207AF0", func_0020A090);
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00207AF0", func_0020A1E0);
+INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00207AF0", func_00209160__16FieldClass1514D0FPvUi);
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00207AF0", func_0020A340);
 
@@ -747,7 +769,7 @@ INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00207AF0", func_0020A6
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00207AF0", func_0020A790);
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00207AF0", func_0020A9D0);
+INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00207AF0", func_00208E60__16FieldClass1514D0Fv);
 
 /** @brief Delete the eased-value object, then destroy the base motion. */
 FieldClass1514D0::~FieldClass1514D0()
@@ -899,8 +921,8 @@ void FieldClass151510::func_0020BE50()
         func_0045B210(channel, unkB0);
         func_0045B110(channel, static_cast<LibScene*>(unk7c));
         func_0024C6E0(channel);
-        unkA4 = 2.0f * channel->unk44;
-        unkA0 = channel->unk5c;
+        unkA4 = 2.0f * channel->bounds.half_size.y;
+        unkA0 = channel->unk50[0].w;
     }
 }
 

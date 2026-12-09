@@ -12,46 +12,9 @@
 #include "overlays/1067-00/text_0027E520.h"
 #include "overlays/1067-00/text_002764D0.h"
 #include "overlays/1067-00/text_002AE9E0.h"
+#include "overlays/1067-00/field_delta.h"
 #include "vu0.h"
 
-
-/** @brief Vector passed to the VU0 length helper; copied as one quadword. */
-class FieldDelta
-{
-public:
-    FieldDelta() {}
-
-    FieldDelta(const FieldDelta& other) { *(unsigned __int128*)this = *(const unsigned __int128*)&other; }
-
-    FieldDelta(const FieldVec4A& other) { *(unsigned __int128*)this = *(const unsigned __int128*)&other; }
-
-    FieldDelta operator=(const FieldDelta& other)
-    {
-        *(unsigned __int128*)this = *(const unsigned __int128*)&other;
-        return *this;
-    }
-
-    float x, y, z, w;
-} __attribute__((aligned(16)));
-
-/** @brief Return a - b in x, y and z; w keeps a's value. */
-static inline FieldDelta field_delta(const FieldVec4A& a, const FieldVec4A& b)
-{
-    FieldVec4A result;
-    result = a;
-    result.x -= b.x;
-    result.y -= b.y;
-    result.z -= b.z;
-    return result;
-}
-
-/** @brief Length of v's x, y and z through the VU0 helper. */
-static inline float field_length(const FieldDelta& v)
-{
-    FieldVec4A out;
-    vu0_length_xyz(&out, &v);
-    return out.x;
-}
 
 /** @brief Report whether node is the list head, ending a circular walk. */
 static inline bool is_list_head(const void* head, const void* node)
@@ -238,7 +201,7 @@ void func_001DD860(FieldClass150060* list)
 
             if (!actor->test_unk148())
             {
-                actor->func_00205710(&actor->unk670);
+                actor->func_00205710(reinterpret_cast<const FieldVec4A*>(&actor->unk670));
             }
         }
     }
@@ -629,10 +592,10 @@ void FieldClass152430::func_001DE3C0()
 {
 }
 
+/** @brief Keep the current position as the previous one and clear the velocity. */
 void FieldClass152430::func_001DE3D0()
 {
-    unk170 = unk20;
-    unk190 = FieldVec4A(0.0f, 0.0f, 0.0f, 1.0f);
+    begin_motion_frame();
 }
 
 void func_001DE400(FieldFlaggedListObject* list, s32 flag)

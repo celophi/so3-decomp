@@ -503,6 +503,13 @@ public:
     u8 unk290_1 : 1;
     u8 unk290_2_7 : 6;
 };
+
+/**
+ * @brief Build the second extra matrix's rotation from three angles and mark the transform dirty.
+ * @param object Transform to update.
+ * @param angles Angles in radians about x, y and z.
+ */
+extern "C" void func_002D68F0(FieldClass15B270* object, const float* angles);
 #endif
 
 #endif

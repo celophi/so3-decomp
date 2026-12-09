@@ -371,35 +371,6 @@ INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002C04E0", func_002C0A
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002C04E0", func_002C0D90);
 
-/** Partial FieldClass154E20 object with vtable D_15A1E0 in main data. */
-class FieldClass15A1E0 : public FieldClass154E20
-{
-public:
-    /** @brief Destroy the object. */
-    virtual ~FieldClass15A1E0();
-
-    /**
-     * @brief Set the linked model to primitive kind 2 without blending, and turn its fog off.
-     * @param target Linked model.
-     */
-    virtual void func_slot1c(LibObject1751A0* target);
-
-    /** @brief Create the grid for this object. */
-    virtual void func_slot30();
-
-    u8 unk40[0x40];
-    float unk80;
-    float unk84;
-    float unk88;
-    float unk8c;
-    float unk90;
-    s32 unk94;
-    float unk98;
-    float unk9c;
-    u32 unka0;
-    u8 unka4;
-};
-
 /**
  * @brief Set up the object's placement, count, angle and colour.
  * @param object Object to set up.
@@ -790,20 +761,9 @@ extern "C" void func_002C2240(void* object)
 {
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002C04E0", func_002C2250);
+INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002C04E0", update__16FieldClass15A570Fv);
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002C04E0", func_002C2690);
-
-/** Partial FieldClass154E20 object with vtable D_15A570 in main data. */
-class FieldClass15A570 : public FieldClass154E20
-{
-public:
-    /** @brief Destroy the object. */
-    virtual ~FieldClass15A570();
-
-    /** @brief Create the grid for this object. */
-    virtual void func_slot30();
-};
+INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002C04E0", func_slot1c__16FieldClass15A570FP15LibObject1751A0);
 
 /** @brief Destroy the object. */
 FieldClass15A570::~FieldClass15A570()
@@ -1341,9 +1301,72 @@ void FieldClass15AAB0::func_001DD7B0()
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002C04E0", func_002C5AE0);
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002C04E0", func_002C7330);
+/** Object owned at offset 0x50 of FieldCountdown5C, with its vtable pointer after one word. */
+class FieldOwned5C50
+{
+public:
+    u32 unk00;
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002C04E0", func_002C73C0);
+    virtual ~FieldOwned5C50();
+};
+
+/** Partial receiver with a countdown at offset 0x5C and state flags after it. */
+struct FieldCountdown5C
+{
+    u8 pad00[0x50];
+    FieldOwned5C50* owned;
+    LibListObject* display;
+    u8 pad58[4];
+    float countdown;
+    u8 pad60[4];
+    s8 unk64;
+    u8 unk65_0 : 1;
+    u8 unk65_1 : 1;
+    u8 unk65_2 : 1;
+    u8 shared : 1;
+    u8 unk65_4_7 : 4;
+};
+
+/**
+ * @brief Destroy the display object, then delete the owned object unless it is shared.
+ * @param object Receiver to clear.
+ */
+static inline void release_countdown_objects(FieldCountdown5C* object)
+{
+    if (object->display)
+    {
+        object->display->destroy();
+        object->display = 0;
+    }
+
+    if (!object->shared && object->owned)
+    {
+        delete object->owned;
+        object->owned = 0;
+    }
+
+    object->owned = 0;
+}
+
+/**
+ * @brief Destroy the display object, then delete the owned object unless it is shared.
+ * @param object Receiver to clear.
+ */
+extern "C" void func_002C7330(FieldCountdown5C* object)
+{
+    release_countdown_objects(object);
+}
+
+/**
+ * @brief Release the receiver's objects, then queue the receiver for release.
+ * @param object Receiver to release.
+ */
+extern "C" void func_002C73C0(FieldCountdown5C* object)
+{
+    release_countdown_objects(object);
+    lib_object_detach_owner(object);
+    resident_enqueue_object(g_resident_release_queues, object);
+}
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002C04E0", func_002C7460);
 
@@ -1355,17 +1378,6 @@ INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002C04E0", func_002C74
  */
 extern "C" void func_002C7460(void* object, s32 first, s32 second);
 
-/** Partial receiver with a countdown at offset 0x5C and two state flags after it. */
-struct FieldCountdown5C
-{
-    u8 pad00[0x5C];
-    float countdown;
-    u8 pad60[4];
-    s8 unk64;
-    u8 unk65_0 : 1;
-    u8 unk65_1 : 1;
-    u8 unk65_2_7 : 6;
-};
 
 extern "C" void func_3303A0(FieldCountdown5C* object);
 

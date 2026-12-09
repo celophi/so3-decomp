@@ -585,7 +585,7 @@ public:
      */
     bool func_00208C90(float target, float* value, float threshold, float speed);
 
-    void* unk00;
+    LibPositionTransform* unk00;
     FieldClass151490* unk04;
     FieldClass15B900* unk08;
     u8 unk0c[4];
@@ -596,7 +596,9 @@ public:
     u8 unk50[0x10];
     FieldVec4B unk60;
     u32 unk70;
-    u8 unk74[0xC];
+    float unk74;
+    float unk78;
+    float unk7c;
     u8 unk80;
     u8 unk81_0 : 1;
     u8 unk81_1 : 1;
@@ -639,6 +641,16 @@ public:
 
     /** @brief Delete the eased-value object, then destroy the base motion. */
     virtual ~FieldClass1514D0();
+
+    /**
+     * @brief Follow a new transform, then refresh the distance to the camera and the sound listener.
+     * @param source Transform to follow, or null.
+     * @param flags Bit 0 and bit 1 select extra updates.
+     */
+    virtual void func_00209160(void* source, u32 flags);
+
+    /** @brief Update the camera motion. */
+    virtual void func_00208E60();
 
     /** @brief Reset the base motion, then the scale, the turn state and the motion flags. */
     virtual void func_00208AB0();
@@ -972,6 +984,31 @@ public:
     virtual void func_0020BCF0(void* context);
 };
 
+/** FieldClass154D20 with vtable D_155560 in main data that owns an aligned copy of its resource blob. */
+class FieldClass155560 : public FieldClass154D20
+{
+public:
+    FieldClass155560()
+    {
+        unk14 = 0;
+    }
+
+    /** @brief Free the resource copy, then destroy the inherited storage. */
+    virtual ~FieldClass155560();
+
+    /** @brief Do nothing. */
+    virtual void func_0020BDA0();
+
+    /**
+     * @brief Copy another channel's resource blob into new aligned storage and bind it.
+     * @param other Source channel.
+     */
+    virtual void func_0020BD00(FieldClass154D20* other);
+
+    u8* unk10;
+    u8* unk14;
+};
+
 /** Shape-resource and list owner identified by MAIN vtable D_151640. */
 class FieldClass151640 : public FieldClass154D20, public FieldClass1502A0
 {
@@ -1080,6 +1117,15 @@ public:
         return false;
     }
 
+    /**
+     * @brief Check whether the actor is still turning.
+     * @return Non-zero while the turn time is set.
+     */
+    u8 is_turning() const
+    {
+        return unk1f0 != 0.0f;
+    }
+
     float unkA0;
     float unkA4;
     FieldClass154D20* unkA8;
@@ -1108,6 +1154,7 @@ public:
     u32 unk200;
     u32 unk204;
     u32 unk208;
+    float unk20c;
 };
 #endif
 

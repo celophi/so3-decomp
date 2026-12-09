@@ -65,7 +65,6 @@ extern "C" FieldLinkGround* D_001B61B4;
 extern "C" u32 D_001B65AC;
 extern "C" u32 D_001B651C;
 extern "C" u32 D_001B6548;
-extern "C" u32 D_001B654C;
 
 /** @brief Stop the loader, release its buffers and worker thread, and clear the global ground hooks. */
 FieldClass153CD0::~FieldClass153CD0()
@@ -193,7 +192,40 @@ extern "C" void func_0025E960(FieldSceneResourceLoader* loader)
     }
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0025E420", func_0025EAD0);
+extern "C" void* __vt__22FieldResourcePreloader[];
+
+// TODO: An unreferenced second copy of FieldResourcePreloader's deleting destructor; nothing here calls it. A
+// destructor can't be defined twice, so this one writes the vtable pointers itself and runs the base destructors.
+/**
+ * @brief Release the request records, run the base destructors and free the preloader when asked.
+ * @param preloader Preloader to destroy, or null.
+ * @param flags Positive to free the storage.
+ * @return The preloader.
+ */
+extern "C" FieldResourcePreloader* func_0025EAD0(FieldResourcePreloader* preloader, s16 flags)
+{
+    if (preloader != 0)
+    {
+        *reinterpret_cast<void***>(preloader) = __vt__22FieldResourcePreloader;
+        *reinterpret_cast<void***>(reinterpret_cast<u8*>(preloader) + 0x18) = __vt__22FieldResourcePreloader + 11;
+
+        if (preloader->requests)
+        {
+            preloader->release_requests();
+            delete[] preloader->requests;
+            preloader->requests = 0;
+        }
+
+        preloader->FieldResourceLoadTask::~FieldResourceLoadTask();
+
+        if (flags > 0)
+        {
+            ::operator delete(preloader);
+        }
+    }
+
+    return preloader;
+}
 
 // TODO: An unreferenced second copy of FieldResourcePreloader::request_removal; the class it belonged to
 // here is unknown.
@@ -296,7 +328,40 @@ extern "C" void func_0025EDD0(FieldResourcePreloader* preloader)
     }
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0025E420", func_0025EF40);
+extern "C" void* __vt__24FieldSceneResourceLoader[];
+
+// TODO: An unreferenced second copy of FieldSceneResourceLoader's deleting destructor; nothing here calls it. A
+// destructor can't be defined twice, so this one writes the vtable pointers itself and runs the base destructors.
+/**
+ * @brief Release the request records, run the base destructors and free the loader when asked.
+ * @param loader Loader to destroy, or null.
+ * @param flags Positive to free the storage.
+ * @return The loader.
+ */
+extern "C" FieldSceneResourceLoader* func_0025EF40(FieldSceneResourceLoader* loader, s16 flags)
+{
+    if (loader != 0)
+    {
+        *reinterpret_cast<void***>(loader) = __vt__24FieldSceneResourceLoader;
+        *reinterpret_cast<void***>(reinterpret_cast<u8*>(loader) + 0x18) = __vt__24FieldSceneResourceLoader + 11;
+
+        if (loader->requests)
+        {
+            loader->release_requests();
+            delete[] loader->requests;
+            loader->requests = 0;
+        }
+
+        loader->FieldResourceLoadTask::~FieldResourceLoadTask();
+
+        if (flags > 0)
+        {
+            ::operator delete(loader);
+        }
+    }
+
+    return loader;
+}
 
 // TODO: An unreferenced second copy of FieldResourcePreloader::request_removal; the class it belonged to
 // here is unknown.

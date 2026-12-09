@@ -3,6 +3,7 @@
 
 #include "types.h"
 #include "main/resident_data.h"
+#include "overlays/lib/vector.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -31,6 +32,25 @@ typedef struct FieldObject24B490 FieldObject24B490;
  * @param value Value passed to the field helper.
  */
 void func_00249880(FieldObject24B6B0* object, const void* value);
+
+/**
+ * @brief Intersect a line with a plane.
+ * @param plane 16-byte aligned plane: normal in x, y and z, distance in w.
+ * @param origin 16-byte aligned point on the line.
+ * @param direction 16-byte aligned line direction.
+ * @param output 16-byte aligned destination; receives the intersection with w = 1.
+ */
+void func_0023E2A0(const void* plane, const void* origin, const void* direction, void* output);
+
+/**
+ * @brief Project a triangle onto an axis.
+ * @param object Unused.
+ * @param axis Axis to project onto.
+ * @param vertices The triangle's three vertices.
+ * @param min Receives the smallest projection.
+ * @param max Receives the largest projection.
+ */
+void func_00243AB0(void* object, const FieldVec4A* axis, const FieldVec4A* const* vertices, float* min, float* max);
 
 /**
  * @brief Build a vector from three 16-byte points; FieldClass150250 uses it for each face of its box.
@@ -128,6 +148,25 @@ void func_0024C300(FieldObject24C300* object);
 void func_0024C340(FieldObject24C300* object);
 
 void func_00246960(FieldObject24C300* object);
+
+/** Partial rigid body: linear velocity at 0x300, angular velocity at 0x320 and centre of rotation at 0x460. */
+typedef struct FieldRigidBody246B50
+{
+    u8 unk00[0x300];
+    LibVector4 linear_velocity;
+    u8 unk310[0x10];
+    LibVector4 angular_velocity;
+    u8 unk330[0x130];
+    LibVector4 centre;
+} FieldRigidBody246B50;
+
+/**
+ * @brief Compute the velocity of a point on the body, with w set to one.
+ * @param body Rigid body.
+ * @param point Aligned point.
+ * @param velocity Aligned vector receiving the velocity.
+ */
+void func_00246B50(const FieldRigidBody246B50* body, const LibVector4* point, LibVector4* velocity);
 
 void func_002468A0(FieldObject24C300* object);
 

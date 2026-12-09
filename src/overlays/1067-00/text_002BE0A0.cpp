@@ -1,7 +1,7 @@
 #include "include_asm.h"
 #include "overlays/1067-00/text_002AE9E0.h"
 #include "overlays/1067-00/text_002BE0A0.h"
-#include "overlays/1067-00/text_002BEA90.h"
+#include "overlays/1067-00/text_002BEB60.h"
 #include "overlays/1067-00/text_00200710.h"
 #include "main/resident_data.h"
 

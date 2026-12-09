@@ -172,6 +172,15 @@ public:
     virtual void func_00205710(const FieldVec4A* value);
 
     /**
+     * @brief Set type bits in unk78.
+     * @param bits Bits to set.
+     */
+    void set_type_bits(u32 bits)
+    {
+        unk78 |= bits;
+    }
+
+    /**
      * @brief Test bits of the word at offset 0x70.
      * @param mask Bits to test.
      * @return True when any bit in mask is set.
@@ -221,6 +230,12 @@ struct FieldItemOwner;
 extern "C"
 {
     u32 func_00204DC0(void* object);
+
+    /**
+     * @brief Push the object's position, rotation and scale to its bound transform.
+     * @param object Object to sync.
+     */
+    void func_00204FC0(FieldClass150F90* object);
 
     /**
      * @brief Set or clear bit 12 of the flags of every unused mode-one item.

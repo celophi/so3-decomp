@@ -94,7 +94,17 @@ public:
      */
     virtual void on_packet_complete(u32 value);
 
-    virtual bool func_002BD190(s32 code, u32 first, u32 second, float x, float z);
+    /**
+     * @brief Initialize the transform at the origin with its codes and depth.
+     * @param code Transform code.
+     * @param first First transform value.
+     * @param second Second transform value.
+     * @param x Unused first coordinate.
+     * @param y Unused second coordinate.
+     * @param z Third coordinate.
+     * @return One.
+     */
+    virtual s32 func_002BD190(s32 code, u32 first, u32 second, float x, float y, float z);
 
     u8 unk120[4];
     u8 closed;
@@ -257,9 +267,62 @@ void FieldClass159AB0::render()
     }
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002BC510", func_0044B100__16FieldClass159AB0Fbbb);
+/**
+ * @brief Update the transform while open; when its geometry is dirty, move it in front of its container.
+ * @param first Nonzero to update.
+ * @param second Nonzero marks the geometry dirty.
+ * @param third Unused.
+ */
+void FieldClass159AB0::func_0044B100(bool first, bool second, bool third)
+{
+    if (closed)
+    {
+        return;
+    }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002BC510", func_002BD190__16FieldClass159AB0FiUiUiff);
+    unk63 = 0;
+
+    if (!first)
+    {
+        return;
+    }
+
+    if (second)
+    {
+        geometry_dirty = 1;
+    }
+
+    if (geometry_dirty)
+    {
+        unk00 = 0xFFFFFE - (unk04->unka0 << 4);
+        func_002BC4F0(0, unk00, 128.0f);
+    }
+
+    unk63 = 1;
+}
+
+/**
+ * @brief Initialize the transform at the origin with its codes and depth.
+ * @param code Transform code.
+ * @param first First transform value.
+ * @param second Second transform value.
+ * @param x Unused first coordinate.
+ * @param y Unused second coordinate.
+ * @param z Third coordinate.
+ * @return One.
+ */
+s32 FieldClass159AB0::func_002BD190(s32 code, u32 first, u32 second, float x, float y, float z)
+{
+    type_id = 0x6002;
+    translation.x = 0.0f;
+    translation.y = 0.0f;
+    translation.z = 0.0f;
+    translation.w = 1.0f;
+    set_codes_and_z(code, first, z, second, 0);
+    unkb4 = 0;
+    unkb8 = 0;
+    return 1;
+}
 
 /** @brief Mark the transform closed, then queue it for release. */
 void FieldClass159AB0::destroy()

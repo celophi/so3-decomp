@@ -99,7 +99,9 @@ struct FieldRoot26FF70
     struct FieldClass151640* unkA8;
     u8 unkAC[4];
     void* unkB0;
-    u8 unkB4[0x24];
+    u8 unkB4[0xC];
+    LibVector4 unkC0;
+    u8 unkD0[8];
     FieldContext26FF70* unkD8;
 };
 
@@ -198,6 +200,13 @@ void func_0026FF10(void* context, u16 key);
  * @param root Receiver holding the values and context.
  */
 void func_0026FF70(FieldRoot26FF70* root);
+
+/**
+ * @brief Set the colour modulation of every renderable entry, then remember it.
+ * @param root Object owning the renderable entries.
+ * @param color Colour modulation.
+ */
+void func_00270100(FieldRoot26FF70* root, const struct LibVector4* color);
 
 /**
  * @brief Test a field-context entry by selector.

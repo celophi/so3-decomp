@@ -2,13 +2,14 @@
 #define SO3_OVERLAYS_1067_00_TEXT_002C04E0_H
 
 #include "types.h"
-#include "overlays/1067-00/text_002BEA90.h"
+#include "overlays/1067-00/text_002BEB60.h"
 #include "overlays/1067-00/text_001DD3C0.h"
 
 typedef struct FieldFloat48 FieldFloat48;
 
 #ifdef __cplusplus
 #include "overlays/1067-00/field_class_154D40.h"
+#include "overlays/1067-00/field_class_154EF0.h"
 
 /** Partial FieldClass154E70 with vtable D_15A220 in main data; its only virtual is the destructor. */
 class FieldClass15A220 : public FieldClass154E70
@@ -187,6 +188,108 @@ class FieldClass15A800 : public FieldClass15A9A0
 public:
     virtual ~FieldClass15A800();
 };
+
+/** Settings block a script command copies into FieldClass15A570. */
+struct FieldEffectSettings15A570
+{
+    float unk00;
+    float unk04;
+    float unk08;
+    float unk0c;
+    float unk10;
+    float unk14;
+    float unk18;
+    float unk1c;
+    float unk20;
+    float unk24;
+    s32 unk28;
+    s32 unk2c;
+};
+
+/** Partial FieldClass154E20 object with vtable D_15A570 in main data; its rotation matrix starts at 0x30. */
+class FieldClass15A570 : public FieldClass154E20
+{
+public:
+    /** @brief Use key 14 with the word at 0xC0 clear. */
+    FieldClass15A570()
+    {
+        key = 14;
+        unkc0 = 0;
+    }
+
+    virtual ~FieldClass15A570();
+
+    /** @brief Update the base, then move the effect's cells and claim grid cells for them. */
+    virtual void update();
+
+    /**
+     * @brief Set up the linked image model's primitive and image.
+     * @param target Linked image model.
+     */
+    virtual void func_slot1c(LibObject1751A0* target);
+
+    /** @brief Create the grid for this object. */
+    virtual void func_slot30();
+
+    FieldVec4A unk40;
+    FieldVec4A unk50;
+    FieldVec4A unk60;
+    FieldVec4A position;
+    FieldVec4A rotation;
+    FieldEffectSettings15A570 settings;
+    s32 unkc0;
+    u8 unkc4[0xC];
+};
+
+/** Partial FieldClass154E20 object with vtable D_15A1E0 in main data. */
+class FieldClass15A1E0 : public FieldClass154E20
+{
+public:
+    /** @brief Start as kind 11 with the count and flag clear. */
+    FieldClass15A1E0()
+    {
+        key = 11;
+        unka4 = 0;
+        unk94 = 0;
+    }
+
+    virtual ~FieldClass15A1E0();
+
+    /**
+     * @brief Set the linked model to primitive kind 2 without blending, and turn its fog off.
+     * @param target Linked model.
+     */
+    virtual void func_slot1c(LibObject1751A0* target);
+
+    /** @brief Create the grid for this object. */
+    virtual void func_slot30();
+
+    u8 unk40[0x40];
+    float unk80;
+    float unk84;
+    float unk88;
+    float unk8c;
+    float unk90;
+    s32 unk94;
+    float unk98;
+    float unk9c;
+    u32 unka0;
+    u8 unka4;
+};
+
+/**
+ * @brief Set up the object's placement, count, angle and colour.
+ * @param object Object to set up.
+ * @param x Value stored at 0x80.
+ * @param y Value stored at 0x84.
+ * @param count Count stored as a float at 0x90.
+ * @param z Value stored at 0x88.
+ * @param position Position copied to 0x30.
+ * @param angle Angle in radians; its negated cosine and sine are stored too.
+ * @param color Packed colour, one byte per channel.
+ */
+extern "C" void func_002C1190(FieldClass15A1E0* object, float x, float y, u32 count, float z, const FieldVec4A* position,
+                              float angle, u32 color);
 #endif
 
 #ifdef __cplusplus

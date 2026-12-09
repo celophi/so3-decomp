@@ -4,6 +4,7 @@
 #include "types.h"
 #ifdef __cplusplus
 #include "overlays/1067-00/field_class_154D40.h"
+#include "overlays/lib/vector.h"
 #include "main/object_list.h"
 #endif
 
@@ -75,6 +76,25 @@ typedef struct FieldBitset154E80 FieldBitset154E80;
 
 
 #ifdef __cplusplus
+/** 0x30-byte output record of a particle cell pass. */
+struct FieldParticleOutput
+{
+    FieldVec4B unk00;
+    FieldVec4B unk10;
+    FieldVec4B unk20;
+};
+
+/**
+ * @brief Copy a vector into place through a pointer to it.
+ * @param destination Vector receiving the copy.
+ * @param value Vector to copy.
+ */
+static inline void field_copy_vector(FieldVec4B* destination, const FieldVec4B& value)
+{
+    const FieldVec4B* source = &value;
+    destination->set(*source);
+}
+
 /** Partial FieldClass154E70 with vtable D_1565E0 in main data; its only virtual is the destructor. */
 class FieldClass1565E0 : public FieldClass154E70
 {
@@ -458,7 +478,7 @@ public:
     // FieldClass154D50 slot overrides; their bodies are still free functions at the slot addresses.
     virtual void func_slot0c();
 
-    virtual void func_slot18();
+    virtual s32 func_slot18(s32 capacity, void* output);
 
     virtual void func_slot1c();
 
@@ -504,7 +524,7 @@ public:
     // FieldClass154D50 slot overrides; their bodies are still free functions at the slot addresses.
     virtual void func_slot0c();
 
-    virtual void func_slot18();
+    virtual s32 func_slot18(s32 capacity, void* output);
 
     virtual void func_slot1c();
 
@@ -590,7 +610,7 @@ public:
     // FieldClass154D50 slot overrides; their bodies are still free functions at the slot addresses.
     virtual void func_slot0c();
 
-    virtual void func_slot18();
+    virtual s32 func_slot18(s32 capacity, void* output);
 
     virtual void func_slot1c();
 
@@ -632,7 +652,7 @@ public:
     // FieldClass154D50 slot overrides; their bodies are still free functions at the slot addresses.
     virtual void func_slot0c();
 
-    virtual void func_slot18();
+    virtual s32 func_slot18(s32 capacity, void* output);
 
     virtual void func_slot1c();
 
@@ -674,7 +694,7 @@ public:
     // FieldClass154D50 slot overrides; their bodies are still free functions at the slot addresses.
     virtual void func_slot0c();
 
-    virtual void func_slot18();
+    virtual s32 func_slot18(s32 capacity, void* output);
 
     virtual void func_slot1c();
 
@@ -716,7 +736,7 @@ public:
     // FieldClass154D50 slot overrides; their bodies are still free functions at the slot addresses.
     virtual void func_slot0c();
 
-    virtual void func_slot18();
+    virtual s32 func_slot18(s32 capacity, void* output);
 
     virtual void func_slot1c();
 
@@ -758,7 +778,7 @@ public:
     // FieldClass154D50 slot overrides; their bodies are still free functions at the slot addresses.
     virtual void func_slot0c();
 
-    virtual void func_slot18();
+    virtual s32 func_slot18(s32 capacity, void* output);
 
     virtual void func_slot1c();
 
@@ -834,7 +854,8 @@ typedef struct FieldFadeState289EF0
     s32 unkb0;
     u8 unkb4[8];
     u32 unkbc;
-    u8 unkc0[0x18];
+    u8 unkc0[0x14];
+    s32 unkd4;
     s32 unkd8;
     float unkdc;
     float unke0;
@@ -1865,6 +1886,14 @@ s32 func_00286DB0(FieldScriptObject151D40* object, u32 count);
 void func_00289EF0(FieldFadeState289EF0* object, s32 value, float time);
 
 /**
+ * @brief Clear the state's key and stop it, or start fading it in over the given time.
+ * @param object State to update.
+ * @param value Word stored at offset 0xD4.
+ * @param time Fade time; zero stops the state.
+ */
+void func_00289FB0(FieldFadeState289EF0* object, s32 value, float time);
+
+/**
  * @brief Switch the state to the given animation.
  * @param object State to update.
  * @param animation Animation word.
@@ -1878,6 +1907,12 @@ void func_0028A030(FieldFadeState289EF0* object, u32 animation, float time, s32 
  * @param object State to update.
  */
 void func_0028A410(FieldFadeState289EF0* object);
+
+/**
+ * @brief Start the state's fade-in.
+ * @param object State to update.
+ */
+void func_0028A6C0(FieldFadeState289EF0* object);
 
 /**
  * @brief Read two script words and apply them to the field context.
@@ -3339,12 +3374,17 @@ extern "C" void func_0028DF10(FieldClass157040* object, s32 first, u32 second);
 class FieldClass156E60 : public FieldListObject
 {
 public:
+    /** @brief Create the child and add it to the context's object list. */
+    FieldClass156E60();
+
     virtual ~FieldClass156E60();
 
     /** @brief Detach and delete the child, then detach this object and queue it for release. */
     virtual void func_001DD7B0();
 
-    u8 unk14[0x2C];
+    u8 unk14[0xC];
+    FieldVec4A unk20;
+    FieldVec4A unk30;
     FieldListObject* unk40;
 };
 #endif

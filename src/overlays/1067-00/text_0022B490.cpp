@@ -67,26 +67,6 @@ typedef struct FieldCallback22BDF0
     u32 value;
 } FieldCallback22BDF0;
 
-typedef struct FieldTarget22D4A0
-{
-    u8 unk00[0x1FC];
-    u32 value;
-} FieldTarget22D4A0;
-
-typedef struct FieldHandle22D4A0
-{
-    u8 unk00[0x7C];
-    FieldTarget22D4A0* target;
-} FieldHandle22D4A0;
-
-typedef struct FieldCallback22D4A0
-{
-    u8 unk00[0x10];
-    FieldHandle22D4A0* handle;
-    u8 unk14[8];
-    u32 value;
-} FieldCallback22D4A0;
-
 typedef struct FieldTarget22C9E0
 {
     u8 unk00[0x3AC];
@@ -108,25 +88,10 @@ typedef struct FieldCallback22C9E0
     s32 value;
 } FieldCallback22C9E0;
 
-typedef struct FieldChild22BC90
-{
-    u8 unk00[0x48];
-    u32 value;
-    u8 unk4C[8];
-    u16* limit;
-} FieldChild22BC90;
-
-typedef struct FieldNode22BC90
-{
-    u8 unk00[0x1C];
-    FieldChild22BC90* child;
-    u32 value;
-} FieldNode22BC90;
-
 typedef struct FieldTarget22BC90
 {
     u8 unk00[0x584];
-    FieldNode22BC90* node;
+    FieldState28F8F0* node;
 } FieldTarget22BC90;
 
 typedef struct FieldHandle22BC90
@@ -257,7 +222,7 @@ typedef struct FieldCallback22BCE0
 typedef struct FieldTarget22CA10
 {
     u8 unk00[0x588];
-    void* node;
+    FieldLookAt588* node;
 } FieldTarget22CA10;
 
 typedef struct FieldHandle22CA10
@@ -290,7 +255,7 @@ typedef struct FieldHandle22C7D0
 {
     u8 unk00[0x78];
     float value;
-    void* state;
+    FieldClass155580* actor;
 } FieldHandle22C7D0;
 
 typedef struct FieldCallback22C7D0
@@ -600,8 +565,8 @@ s32 FieldClass152850::execute()
 
 s32 func_0022BC90(FieldCallback22BC90* object)
 {
-    FieldNode22BC90* node = object->handle->target->node;
-    FieldChild22BC90* child;
+    FieldState28F8F0* node = object->handle->target->node;
+    FieldCellTarget* child;
 
     if (node != 0)
     {
@@ -610,7 +575,7 @@ s32 func_0022BC90(FieldCallback22BC90* object)
 
         if (child != 0 && node->value < *child->limit)
         {
-            child->value = node->value;
+            child->cell = node->value;
         }
     }
 
@@ -619,7 +584,7 @@ s32 func_0022BC90(FieldCallback22BC90* object)
 
 s32 func_0022BCE0(FieldCallback22BCE0* object)
 {
-    FieldNode22BC90* node = object->handle->target->node;
+    FieldState28F8F0* node = object->handle->target->node;
 
     if (node != 0)
     {
@@ -670,7 +635,29 @@ s32 func_0022BE10(FieldCallback22B8F0* object)
     return 1;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0022B490", execute__16FieldClass152930Fv);
+/**
+ * @brief Wait until the actor stops turning, then start its reaction.
+ * @return Zero while waiting or when the reaction does not start, otherwise one.
+ */
+s32 FieldClass152930::execute()
+{
+    FieldClass152E50* list = static_cast<FieldClass152E50*>(owner);
+    FieldClass150EB0* actor = static_cast<FieldClass150EB0*>(list->unk7c);
+
+    if (actor->is_turning())
+    {
+        list->unk78 = 1.0f;
+        return 0;
+    }
+
+    if (!func_00232890(actor))
+    {
+        list->unk78 = 1.0f;
+        return 0;
+    }
+
+    return 1;
+}
 
 s32 func_0022BEC0(FieldCallback22BEC0* object)
 {
@@ -714,12 +701,55 @@ s32 FieldClass1529B0::execute()
     return 1;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0022B490", func_0022C730);
+/** Object the actor keeps in a numbered slot, with its vtable pointer after 0x14 bytes of data. */
+class FieldSlotObject22C730
+{
+public:
+    u8 unk00[0x14];
+
+    /**
+     * @brief Apply the two scalars.
+     * @param first First scalar.
+     * @param second Second scalar.
+     */
+    virtual void func_slot08(float first, float second);
+};
+
+/**
+ * @brief Pass the two scalars to the actor's object in the numbered slot, or check the actor when the slot is empty.
+ * @return One when the slot had an object, otherwise the actor's check.
+ */
+s32 FieldClass1529D0::execute()
+{
+    FieldClass152F00* actor = static_cast<FieldClass152F00*>(static_cast<FieldClass152E50*>(owner)->unk7c);
+    FieldSlotObject22C730* slot;
+
+    u32 index = unk1c;
+
+    if (index < 5)
+    {
+        index -= 1;
+        slot = static_cast<FieldSlotObject22C730*>(actor->unk590[index]);
+    }
+    else
+    {
+        index -= 5;
+        slot = static_cast<FieldSlotObject22C730*>(actor->unk5a4[index]);
+    }
+
+    if (!slot)
+    {
+        return !!actor->func_00204420();
+    }
+
+    slot->func_slot08(unk20, unk24);
+    return 1;
+}
 
 s32 func_0022C7D0(FieldCallback22C7D0* object)
 {
     FieldHandle22C7D0* handle = object->handle;
-    void* state = handle->state;
+    FieldClass155580* actor = handle->actor;
     FieldFlaggedListObject* node;
 
     if (object->key < 0)
@@ -732,7 +762,7 @@ s32 func_0022C7D0(FieldCallback22C7D0* object)
                               object->key, (u32)-1);
     }
 
-    if (!func_00278D90(state, node, object->data))
+    if (!func_00278D90(actor, node, object->data))
     {
         handle->value = 1.0f;
         return 0;
@@ -827,7 +857,7 @@ s32 func_0022C9E0(FieldCallback22C9E0* object)
 
 s32 func_0022CA10(FieldCallback22CA10* object)
 {
-    void* node = object->handle->target->node;
+    FieldLookAt588* node = object->handle->target->node;
     u32 packed;
     s32 index;
 
@@ -1275,17 +1305,82 @@ s32 FieldClass152BB0::execute()
     return 1;
 }
 
-s32 func_0022D4A0(FieldCallback22D4A0* object)
+/**
+ * @brief Store the operand word at the actor's offset 0x1FC.
+ * @return Always one.
+ */
+s32 FieldClass152BD0::execute()
 {
-    object->handle->target->value = object->value;
+    static_cast<FieldClass152E50*>(owner)->unk7c->unk1fc = unk1c;
     return 1;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0022B490", func_0022D4C0);
+/**
+ * @brief Once the actor can be used, mark its node list, clear and restart it, and refresh a flagged actor.
+ * @return One once applied, zero while waiting.
+ */
+s32 FieldClass152BF0::execute()
+{
+    FieldClass152E50* list = static_cast<FieldClass152E50*>(owner);
+    FieldClass150EB0* actor = static_cast<FieldClass150EB0*>(list->unk7c);
+    FieldClass150D50* nodes = static_cast<FieldClass150D50*>(actor->unk384);
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0022B490", func_0022D580);
+    if (!actor->func_00204420() || !nodes)
+    {
+        list->unk78 = 1.0f;
+        return 0;
+    }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0022B490", func_0022D600);
+    nodes->unk8e_0 = 1;
+    nodes->func_001DD730();
+    func_00200300(nodes);
+
+    if (actor->unk78 & 8)
+    {
+        func_00232640(reinterpret_cast<FieldObject232640*>(actor), 0);
+    }
+
+    return 1;
+}
+
+/**
+ * @brief Wait until the actor can be used and its node list isn't held.
+ * @return One once ready, zero while waiting.
+ */
+s32 FieldClass152C10::execute()
+{
+    FieldClass152E50* list = static_cast<FieldClass152E50*>(owner);
+    FieldClass150EB0* actor = static_cast<FieldClass150EB0*>(list->unk7c);
+    FieldClass150D50* nodes = static_cast<FieldClass150D50*>(actor->unk384);
+
+    if (!actor->func_00204420() || !nodes || nodes->unk8e_3)
+    {
+        list->unk78 = 1.0f;
+        return 0;
+    }
+
+    return 1;
+}
+
+/**
+ * @brief Once the actor can be used, pass the operand to its node list and keep its low byte.
+ * @return One once applied, zero while waiting.
+ */
+s32 FieldClass152C30::execute()
+{
+    FieldClass152E50* list = static_cast<FieldClass152E50*>(owner);
+    FieldClass150EB0* actor = static_cast<FieldClass150EB0*>(list->unk7c);
+
+    if (!actor->func_00204420())
+    {
+        list->unk78 = 1.0f;
+        return 0;
+    }
+
+    func_002004E0(static_cast<FieldClass150D50*>(actor->unk384), unk1c);
+    actor->unk308 = unk1c;
+    return 1;
+}
 
 s32 func_0022D680(FieldCallback22D680* object)
 {

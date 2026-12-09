@@ -1,4 +1,6 @@
 #include "include_asm.h"
+#include "overlays/1067-00/plane_intersect_vu0.h"
+#include "overlays/1067-00/project_triangle_vu0.h"
 #include "overlays/1067-00/text_0023DC90.h"
 #include "overlays/1067-00/text_0027E520.h"
 #include "overlays/1067-00/text_0021FB80.h"
@@ -20,6 +22,7 @@
 #include "sdk/main/libc_guess_0013CD50.h"
 #include "sdk/main/libc_0013C6D0.h"
 #include "vu0.h"
+#include "overlays/1067-00/point_velocity_vu0.h"
 #include "overlays/1067-00/field_class_153400.h"
 
 
@@ -99,7 +102,25 @@ void FieldClass153330::func_00204E40()
     unk8c_0 = 1;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0023DC90", func_0023DE30);
+/**
+ * @brief Add a scaled direction to the vector at offset 0x2F0.
+ * @param actor Actor to move.
+ * @param direction Direction to add.
+ * @param amount Scale, multiplied by the actor's rate at offset 0x4AC over 60.
+ */
+void func_0023DE30(FieldClass153330* actor, const FieldVec4A* direction, float amount)
+{
+    float step = 0.016666668f * (amount * actor->unk4ac);
+    float x = direction->x * step;
+    float y = direction->y * step;
+    float z = direction->z * step;
+
+    // TODO: The cast only makes the position load number first; the w copy is in the target too.
+    actor->unk2f0.x = static_cast<float>(actor->unk2f0.x) + x;
+    actor->unk2f0.y += y;
+    actor->unk2f0.z += z;
+    actor->unk2f0.w = actor->unk2f0.w;
+}
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0023DC90", func_0023DE90__16FieldClass153330Fi);
 
@@ -107,7 +128,17 @@ INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0023DC90", func_0023E0
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0023DC90", func_0023E1B0);
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0023DC90", func_0023E2A0);
+/**
+ * @brief Intersect a line with a plane.
+ * @param plane 16-byte aligned plane: normal in x, y and z, distance in w.
+ * @param origin 16-byte aligned point on the line.
+ * @param direction 16-byte aligned line direction.
+ * @param output 16-byte aligned destination; receives the intersection with w = 1.
+ */
+void func_0023E2A0(const void* plane, const void* origin, const void* direction, void* output)
+{
+    vu0_intersect_plane(plane, origin, direction, output);
+}
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0023DC90", func_0023E2F0);
 
@@ -143,7 +174,25 @@ INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0023DC90", func_002416
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0023DC90", func_00242080);
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0023DC90", func_00243AB0);
+/**
+ * @brief Project a triangle onto an axis.
+ * @param object Unused.
+ * @param axis Axis to project onto.
+ * @param vertices The triangle's three vertices.
+ * @param min Receives the smallest projection.
+ * @param max Receives the largest projection.
+ */
+void func_00243AB0(void* object, const FieldVec4A* axis, const FieldVec4A* const* vertices, float* min, float* max)
+{
+    const FieldVec4A* first = vertices[0];
+    const FieldVec4A* second = vertices[1];
+    const FieldVec4A* third = vertices[2];
+    FieldVec4A range;
+
+    vu0_project_triangle(axis, first, second, third, &range);
+    *min = range.x;
+    *max = range.y;
+}
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0023DC90", func_00243B30);
 
@@ -169,13 +218,58 @@ INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0023DC90", func_002468
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0023DC90", func_00246960);
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0023DC90", func_00246B50);
+/**
+ * @brief Compute the velocity of a point on the body, with w set to one.
+ * @param body Rigid body.
+ * @param point Aligned point.
+ * @param velocity Aligned vector receiving the velocity.
+ */
+void func_00246B50(const FieldRigidBody246B50* body, const LibVector4* point, LibVector4* velocity)
+{
+    vu0_point_velocity(velocity, point, &body->centre, &body->angular_velocity, &body->linear_velocity);
+    velocity->w = 1.0f;
+}
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0023DC90", func_001DE3D0__16FieldClass153330Fv);
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0023DC90", func_00247940__16FieldClass153330Fv);
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0023DC90", func_00247DB0);
+/** @brief Update the node list, then apply gravity and update the children while the body is active. */
+void FieldClass153330::update()
+{
+    unk208 = 0;
+    reinterpret_cast<FieldClass1502A0*>(unkc4)->update_nodes();
+    unk4a4 = g_frame_seconds;
+    unk4b5_3 = 0;
+    unk330 = FieldVec4A(0.0f, 0.0f, 0.0f, 1.0f);
+    unk340 = FieldVec4A(0.0f, 0.0f, 0.0f, 1.0f);
+
+    if (unk4b5_0 || !func_00204420() || unk4a4 == 0.0f)
+    {
+        return;
+    }
+
+    unk2f0.y += 980.665f * unk4ac * unk4a4;
+    LibListSentinel* node = &unk3d0.sentinel;
+
+    for (;;)
+    {
+        node = node->next;
+
+        if (&unk3d0.sentinel == node)
+        {
+            break;
+        }
+
+        reinterpret_cast<FieldClass150F90*>(node)->func_00204E40();
+    }
+
+    if (!unk4b5_0 && !unk4b5_1)
+    {
+        unk4b5_1 = 1;
+        func_00247940();
+    }
+}
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0023DC90", func_00247F20);
 
@@ -263,10 +357,15 @@ public:
 };
 
 extern "C" void func_0027E580(FieldHeldObject20* object);
+
 extern "C" void func_0024A470(FieldClass153400* actor, float duration);
+
 extern "C" void func_0023D830(void* object);
+
 extern "C" void* D_001B6454;
+
 extern "C" void func_0027EE30(void* object, const FieldVec4A* position);
+
 extern "C" void func_0020F050(ResidentContextObject38* object, float strength, float x, float y, float z);
 
 /** Partial object at FieldClass153330's offset 0x448. */

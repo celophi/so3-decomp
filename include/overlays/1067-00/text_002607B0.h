@@ -5,6 +5,8 @@
 
 typedef struct FieldObject261810 FieldObject261810;
 typedef struct FieldObject153E00 FieldObject153E00;
+typedef struct FieldObject261FC0 FieldObject261FC0;
+typedef struct FieldObject2625C0 FieldObject2625C0;
 
 #ifdef __cplusplus
 #include "overlays/1067-00/text_001DD3C0.h"
@@ -134,6 +136,18 @@ typedef union FieldVector262900
 extern "C" {
 #endif
 
+/**
+ * @brief Set the active menu window's state to 0xFF with flags 0x40.
+ * @param object Unused.
+ * @return Zero when there is no menu runtime, one otherwise.
+ */
+s32 func_002610E0(void* object);
+
+/**
+ * @brief Make the scene's display current again and destroy the owner's display.
+ * @param owner Owner of the temporary display.
+ */
+void func_00261FC0(FieldObject261FC0* owner);
 
 /**
  * @brief Clear an aligned vector.
@@ -180,6 +194,12 @@ FieldVector2624* func_002624D0(FieldVector2624* vector, float value);
  * @return The supplied pointer.
  */
 FieldVector2624* func_002624F0(FieldVector2624* vector);
+
+/**
+ * @brief Give the renderer back the light list the owner replaced, and release the owner's scene light.
+ * @param owner Light owner.
+ */
+void func_002625C0(FieldObject2625C0* owner);
 
 /**
  * @brief Store two pointers at receiver offsets 0x24 and 0x28.

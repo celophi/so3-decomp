@@ -43,6 +43,13 @@ public:
     /** @brief Run the base update, then take the attached object's draw bytes. */
     virtual void func_00204210();
 
+    /**
+     * @brief Run the base handler, then find the named entry and take its orientation.
+     * @param key Passed to the base handler.
+     * @return One when the base handler and the lookup succeed, otherwise zero.
+     */
+    virtual s32 func_00204A10(s32 key);
+
     /** @brief Run the base reset, then drop the named entry and clear state bit 1. */
     virtual void func_00204E40();
 
@@ -77,6 +84,12 @@ public:
      * @param value New position, or null to keep the current one.
      */
     virtual void func_00205710(const FieldVec4A* value);
+
+    /**
+     * @brief Allocate the resource channel.
+     * @return Always one.
+     */
+    virtual s32 func_0020BF00();
 
     /** @brief Create the channel, then bind its resource and scene. */
     virtual void func_0020BE50();

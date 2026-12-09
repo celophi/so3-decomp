@@ -107,6 +107,13 @@ extern "C" {
 #endif
 
 /**
+ * @brief Read the catalog definition index from a valid allocation.
+ * @param record Allocation record to read.
+ * @return Definition index, or zero when the checksum differs.
+ */
+u16 func_002E1870(struct ItemCreationAllocationRecord* record);
+
+/**
  * @brief Apply a usable item to a party member.
  * @param record Item to use.
  * @param character Party position.
