@@ -237,6 +237,7 @@ def order_text_sections(data, addresses, thunks=None, keep=None, reorder=True, e
     (or to a tuple of addresses, first copy first, as thunk_addresses reads them);
     keep is the unit's (start, end) VRAM range, outside which thunk copies are
     discarded, and a copy kept at a later address is renamed func_<address>.
+    A copy at the address of a function the unit defines is discarded too.
     external names inline-function copies whose kept copy is outside every
     available image, and functions the original linker removed as
     unreferenced; they are always discarded. With
@@ -306,6 +307,14 @@ def order_text_sections(data, addresses, thunks=None, keep=None, reorder=True, e
         if index in key and key[index] != address:
             raise ValueError(f'.text section {index} holds more than one function')
         key[index] = address
+    # The game has one function at each address. When a unit defines one
+    # itself and also emits a copy that the map puts at the same address (one
+    # function the source knows under two names), the definition stays.
+    defined = {address for index, address in key.items() if index not in copies}
+    for index in sorted(copies - dropped):
+        if key.get(index) in defined:
+            dropped.add(index)
+            dropped_copies.append(DroppedCopy(function_names[index], key[index]))
     missing = [i for i in texts if i not in key and i not in dropped]
     if reorder and missing:
         raise ValueError(f'.text sections without a function symbol: {missing}')

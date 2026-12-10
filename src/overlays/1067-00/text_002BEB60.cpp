@@ -705,6 +705,7 @@ extern "C" void func_002BFF40(FieldProgressState* self)
 static inline bool skill_status_panel_init(FieldClass159FE0* panel)
 {
     u8 allocated = lib_allocate_drawing_storage(&panel->unk40, 0x12);
+
     if (!allocated)
     {
         return false;

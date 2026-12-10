@@ -134,6 +134,13 @@ class TextOrderTests(unittest.TestCase):
                                    keep=(0x100, 0x200), reorder=False)
         self.assertEqual(text_payloads(data), [b'BBBB', b'AAAA'])
 
+    def test_inline_copy_at_a_defined_function_address_is_discarded(self):
+        report = CopyReport()
+        data = order_text_sections(multidef_fixture(), {'first': 0x180, 'second': 0x180}, {},
+                                   keep=(0x100, 0x200), reorder=False, report=report)
+        self.assertEqual(section_names(data), ['.text', '.discarded'])
+        self.assertEqual(report.dropped, [DroppedCopy('second', 0x180)])
+
     def test_report_lists_a_kept_copy_that_had_to_move(self):
         report = CopyReport()
         order_text_sections(multidef_fixture(), {'first': 0x180, 'second': 0x100}, {},

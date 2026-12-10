@@ -1238,7 +1238,10 @@ static inline bool field_inside_conditional_cylinder(FieldClass150550* object, c
     return false;
 }
 
-/** @brief Clear the actor vector at offset 0x1C0. */
+/**
+ * @brief Clear the actor vector at offset 0x1C0.
+ * @param actor Actor to clear.
+ */
 static inline void field_clear_actor_vector(FieldClass152430* actor)
 {
     const FieldVec4A& zero = FieldVec4A(0, 0, 0, 0);
@@ -3053,6 +3056,7 @@ extern "C" s32 func_001F33E0(FieldScriptObject151D40* script)
     field_light_update_attenuation(light);
     light->mask = *script->unk548++;
     u32 flags = *script->unk548++;
+
     if (flags & 0x1)
     {
         light->unk28d = 1;
@@ -3061,6 +3065,7 @@ extern "C" s32 func_001F33E0(FieldScriptObject151D40* script)
     {
         light->unk28d = 0;
     }
+
     if (flags & 0x4)
     {
         light->unk290 = 1;
@@ -3069,6 +3074,7 @@ extern "C" s32 func_001F33E0(FieldScriptObject151D40* script)
     {
         light->unk290 = 0;
     }
+
     if (flags & 0x10)
     {
         light->unk288 = 1;
@@ -3077,6 +3083,7 @@ extern "C" s32 func_001F33E0(FieldScriptObject151D40* script)
     {
         light->unk288 = 0;
     }
+
     if (flags & 0x20)
     {
         light->unk289 = 1;
@@ -3085,6 +3092,7 @@ extern "C" s32 func_001F33E0(FieldScriptObject151D40* script)
     {
         light->unk289 = 0;
     }
+
     if (flags & 0x40)
     {
         light->unk28e = 1;
@@ -3093,6 +3101,7 @@ extern "C" s32 func_001F33E0(FieldScriptObject151D40* script)
     {
         light->unk28e = 0;
     }
+
     if (flags & 0x80)
     {
         light->unk28a = 1;
@@ -3101,6 +3110,7 @@ extern "C" s32 func_001F33E0(FieldScriptObject151D40* script)
     {
         light->unk28a = 0;
     }
+
     if (flags & 0x100)
     {
         light->unk28c = 1;
@@ -3109,6 +3119,7 @@ extern "C" s32 func_001F33E0(FieldScriptObject151D40* script)
     {
         light->unk28c = 0;
     }
+
     light->color.w = *(const float*)script->unk548++;
     u32 color = *script->unk548++;
     light->color.x = (float)(color & 0xFF) / 255.0f;

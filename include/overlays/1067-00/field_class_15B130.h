@@ -37,7 +37,6 @@ public:
      */
     static void operator delete(void* object);
 
-    /** @brief Destroy the object. */
     virtual ~FieldClass15B130();
 
     /**

@@ -1707,6 +1707,10 @@ FieldClass15B090::~FieldClass15B090()
 {
 }
 
+/**
+ * @brief Run the base handler, then detach and release the object.
+ * @param value Release mode; the release ring passes zero.
+ */
 void FieldClass15B090::func_00204E40(s32 value)
 {
     FieldClass150F90::func_00204E40(value);

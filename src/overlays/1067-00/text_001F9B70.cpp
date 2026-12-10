@@ -319,12 +319,14 @@ extern "C" s32 func_001FA460(FieldScriptCursorU32* cursor)
                 {
                     static_cast<FieldClass150B60*>(object)->set_translation_vector(reinterpret_cast<LibVector4*>(&position));
                 }
+
                 break;
             case 0x4042:
                 if ((owner & 0x7FFFFFFF) == static_cast<FieldClass150AD0*>(object)->owner_id)
                 {
                     static_cast<FieldClass150AD0*>(object)->set_translation_vector(reinterpret_cast<LibVector4*>(&position));
                 }
+
                 break;
             }
         }
@@ -684,6 +686,7 @@ extern "C" s32 func_001FB910(FieldScriptCursorF32* cursor, u32 count)
     FieldClass153CD0* camera = reinterpret_cast<FieldClass153CD0*>(g_field_context_ref->context->unk08);
     float duration = *reinterpret_cast<u32*>(cursor->current++);
     FieldVec4A target;
+
     if (count > 1) {
         target.x = *cursor->current++;
         target.y = *cursor->current++;
@@ -691,6 +694,7 @@ extern "C" s32 func_001FB910(FieldScriptCursorF32* cursor, u32 count)
     } else {
         target = *reinterpret_cast<FieldVec4A*>(&camera->unk80);
     }
+
     func_00258680(camera, duration, reinterpret_cast<FieldVec4B*>(&target));
     return 1;
 }
@@ -714,6 +718,12 @@ extern "C" void func_001FBD10(void* object)
     resident_enqueue_object(g_resident_release_queues, object);
 }
 
+/**
+ * @brief Multiply the first three components of two vectors, keeping the left vector's fourth.
+ * @param left Vector to scale.
+ * @param right Per-component factors.
+ * @return The product.
+ */
 static inline FieldVec4B multiply_xyz(const FieldVec4B& left, const FieldVec4B& right)
 {
     FieldVec4B result(left);

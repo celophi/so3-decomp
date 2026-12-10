@@ -26,6 +26,9 @@ set_target_skipped__12LibAnimationFPCvi = 0x004BD8F0; // type:func absolute:True
 lib_rebuild_offset_transform = 0x004DAB50; // type:func absolute:True
 func_004A2370 = 0x004A2370; // type:func absolute:True
 func_004A29D0 = 0x004A29D0; // type:func absolute:True
+func_004348E0 = 0x004348E0; // type:func absolute:True
+func_0043CBF0 = 0x0043CBF0; // type:func absolute:True
+func_004CA090 = 0x004CA090; // type:func absolute:True
 
 // Resident operator delete(void*), called by deleting destructors.
 __dl__FPv = 0x00100B40; // type:func
@@ -4698,7 +4701,7 @@ func_004A2870__8LibModelFv = 0x004A2870; // type:func absolute:True
 func_00204210__16FieldClass154C10Fv = 0x00270600; // type:func
 __vt__16FieldClass152EE0 = 0x00152EE0;
 __dt__16FieldClass152EE0Fv = 0x00238C00; // type:func
-__dl__16FieldClass152EE0FPv = 0x004DB570; // type:func allow_duplicated:True
+__dl__16FieldClass152EE0FPv = 0x004DB570; // type:func absolute:True allow_duplicated:True
 __nw__16FieldClass152EE0FUi = 0x004DB5B0; // type:func absolute:True allow_duplicated:True
 update__16FieldClass152F00Fv = 0x00238060; // type:func
 update__16FieldClass152FE0Fv = 0x0023A4C0; // type:func

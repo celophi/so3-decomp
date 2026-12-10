@@ -42,7 +42,6 @@ public:
         memset_guess(unk4c4, 0, sizeof(unk4c4));
     }
 
-    /** @brief Destroy the object. */
     virtual ~FieldClass15AC40();
 
     /**
@@ -304,7 +303,6 @@ public:
         unk20 = state;
     }
 
-    /** @brief Detach from the owning list. */
     virtual ~FieldClass1533E0();
 
     /**

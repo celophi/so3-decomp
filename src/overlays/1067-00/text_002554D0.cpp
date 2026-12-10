@@ -12,7 +12,9 @@
 #include "main/entry_table.h"
 
 extern "C" void func_002CB1D0(FieldClass15AC40* actor, const FieldVec4A* position, float strength);
+
 extern "C" void func_0027F3E0(void* effects, const FieldVec4B* origin, const FieldVec4B* direction, s32 count);
+
 extern "C" s32 func_002789F0(FieldClass154D20* channel, void* resource);
 
 /** "COVER", the name of the scene entry the actor turns. */

@@ -48,6 +48,7 @@ s32 func_002EDFD0(FieldClass15B9C0* object, char* text);
  * @return Byte count written.
  */
 s32 func_002F11F0(FieldClass15B9C0* object, u8* data);
+
 s32 func_4339F0();
 
 /**
@@ -95,6 +96,7 @@ u8 func_002EF070(FieldClass15B9C0* object);
  * @param value Value to append.
  */
 void func_002EEE00(FieldClass15B9C0* object, void* value);
+
 extern u8 func_002F2470(FieldClass15B9C0* object, u8 mode);
 
 
@@ -1252,6 +1254,7 @@ s32 func_002EEB30(FieldClass15B9C0* object)
     memcpy_guess(bits, source, sizeof(bits));
 
     LibTrophyFlags* flags = &object->unk1224;
+
     for (s32 i = 0; i < 300; i++)
     {
         set_trophy_flag(flags, i, bits[i / 8] & (1 << (i % 8)));
@@ -1263,6 +1266,7 @@ s32 func_002EEB30(FieldClass15B9C0* object)
     u32 seed = object->unk1224.checksum_seed;
     u32 checksum;
     lib_trophy_flags_checksum(&object->unk1224, &seed, &checksum);
+
     if (object->unk1224.checksum == checksum)
     {
         return 1;

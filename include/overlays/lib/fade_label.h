@@ -18,7 +18,6 @@ public:
         type_id = 0x6FF4;
     }
 
-    /** @brief Destroy the text, the frame and the container. */
     virtual ~LibClass1746D0();
 
     /** @brief Run the show, wait and fade-out steps. */

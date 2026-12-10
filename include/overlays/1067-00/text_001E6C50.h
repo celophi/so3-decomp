@@ -691,7 +691,6 @@ public:
         unk20 = value;
     }
 
-    /** @brief Destroy the command node. */
     virtual ~FieldClass150D30();
 
     /**

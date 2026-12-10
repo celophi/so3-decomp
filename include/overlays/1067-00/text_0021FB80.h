@@ -337,6 +337,7 @@ public:
 
     /** @brief Detach the actor and every actor attached to it, then run the base handler. */
     virtual void func_001DD7B0();
+
     /** @brief Update the base actor and its node list, then advance the turn toward the target rotation. */
     /** @brief Advance the actor. */
     virtual void update();

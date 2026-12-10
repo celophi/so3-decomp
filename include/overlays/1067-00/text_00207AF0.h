@@ -709,7 +709,6 @@ class FieldClass152430;
 class FieldClass150D00 : public FieldClass151460
 {
 public:
-    /** @brief Destroy the object. */
     virtual ~FieldClass150D00();
 
     /** @brief Reset the base motion, then reselect entry zero. */

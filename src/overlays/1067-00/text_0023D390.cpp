@@ -7,23 +7,46 @@
 #include "overlays/lib/transform.h"
 
 
+/**
+ * @brief Perform no work.
+ * @param object Receiver or first argument; unused.
+ */
 void func_0023D390(void* object)
 {
 }
 
+/**
+ * @brief Perform no work.
+ * @param object Receiver or first argument; unused.
+ */
 void func_0023D3A0(void* object)
 {
 }
 
+/**
+ * @brief Perform no work.
+ * @param object Receiver or first argument; unused.
+ */
 void func_0023D3B0(void* object)
 {
 }
 
+/**
+ * @brief Set bit zero of the receiver byte at offset 0x4B5.
+ * @param object Receiver containing the flag byte.
+ * @param value Value to assign to the bit.
+ */
 void func_0023D3C0(FieldFlags4B5* object, u8 value)
 {
     object->bit0 = value;
 }
 
+/**
+ * @brief Update bit five of the receiver byte when enabled.
+ * @param object Receiver containing the flag byte.
+ * @param value Bit is set when this value is zero.
+ * @param enable Nonzero to update the bit.
+ */
 void func_0023D3E0(FieldFlags8C* object, u32 value, u32 enable)
 {
     if (enable != 0)
@@ -32,6 +55,11 @@ void func_0023D3E0(FieldFlags8C* object, u32 value, u32 enable)
     }
 }
 
+/**
+ * @brief Copy a 128-bit value into the receiver when one is supplied.
+ * @param object Receiver containing the destination slot.
+ * @param value Optional aligned value to copy.
+ */
 void func_0023D420(FieldVectorSlot20* object, const unsigned __int128* value)
 {
     if (value != 0)

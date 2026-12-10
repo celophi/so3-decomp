@@ -601,6 +601,7 @@ public:
 
     /** @brief Count the start delay down, then update the links. */
     virtual void update();
+
     u8 unk58[8];
 };
 

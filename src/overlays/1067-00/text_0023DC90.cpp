@@ -35,6 +35,7 @@
 #include "overlays/1067-00/field_delta.h"
 #include "overlays/1067-00/segment_clamp_vu0.h"
 class FieldClass153CD0;
+
 extern "C" bool func_00259170(FieldClass153CD0* loader, const FieldVec4A* position, float* height);
 
 
@@ -310,6 +311,7 @@ extern "C" FieldContact* func_0023E4E0(FieldClass153330* body, const FieldVec4A*
                 delta.z -= records[i].position.z;
                 // TODO: The self-assignment keeps the game's reload and store of w; probably an element-wise vector copy originally.
                 delta.w = delta.w;
+
                 if (field_vector_length(delta) < 2.5f)
                 {
                     return 0;

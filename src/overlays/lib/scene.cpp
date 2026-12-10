@@ -3170,6 +3170,32 @@ inline LibClass173050::LibClass173050()
     object_kind |= 4;
 }
 
+// TODO: The field keeps an out-of-line copy of this constructor, so only this unit defines it inline.
+/** @brief Start as a white type-3 light with the default cone and ranges, every mask bit and no direction. */
+inline LibLight::LibLight() : color(1.0f)
+{
+    cone_angle = 40.0f;
+    packed_intensity = 0.0f;
+    unk268 = 480.0f;
+    unk274 = 0.0f;
+    unk278 = 44.0f;
+    unk27c = 1.0f;
+    unk288 = 0;
+    unk289 = 0;
+    unk28a = 0;
+    unk28b = 0;
+    unk28c = 0;
+    unk28d = 0;
+    unk28e = 0;
+    enabled = 0;
+    unk290 = 0;
+    unk291 = 0;
+    kind = 0;
+    mask = 7;
+    set_light_type(3);
+    direction.set_identity();
+}
+
 /**
  * @brief Create an object of one kind for an entry.
  * @param kind Object kind.

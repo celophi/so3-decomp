@@ -1159,7 +1159,7 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00223F90", func_00233C
 
 s32 func_00233D50(const FieldWordSource540* object)
 {
-    D_001B64B0->context->unkb0.unk00 = *object->unk540;
+    D_001B64B0->context->unkb0 = *object->unk540;
     return 1;
 }
 

@@ -444,6 +444,7 @@ extern "C" u32 func_002516D0(FieldClass153730* image, s32 highlighted)
         {
             color = (s32)(64.0f * image->unk13d0 / 128.0f) << 24 | 0x808030;
         }
+
         break;
     case 1:
         if (highlighted)
@@ -454,6 +455,7 @@ extern "C" u32 func_002516D0(FieldClass153730* image, s32 highlighted)
         {
             color = (s32)(40.0f * image->unk13d0 / 128.0f) << 24 | 0x808030;
         }
+
         break;
     }
 

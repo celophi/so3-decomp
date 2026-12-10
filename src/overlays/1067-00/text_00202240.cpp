@@ -885,14 +885,17 @@ INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00202240", func_00204A
 extern "C" u32 func_00204DC0(void* object)
 {
     FieldClass150F90* owner = static_cast<FieldClass150F90*>(object);
+
     if (!owner->unk7c)
     {
         owner->unk7c = new (0) FieldClass158820;
+
         if (!owner->unk7c)
         {
             return 0;
         }
     }
+
     return 1;
 }
 

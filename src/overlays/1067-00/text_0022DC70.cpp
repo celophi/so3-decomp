@@ -30,7 +30,9 @@
 extern "C" u8 D_001B6288;
 
 extern "C" u8 D_001B628C;
+
 extern "C" s32 func_00202310(void* object);
+
 extern "C" void func_00206C10(FieldListObject* helper, FieldClass152F00* actor);
 
 // C ABI names of methods that this unit's C-style callers still use; the shared
@@ -865,6 +867,7 @@ void func_00231120(FieldObject152EB0* object)
 }
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0022DC70", func_00231150);
+
 extern "C" void func_00231150(FieldClass152F00Slot* slot);
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0022DC70", func_002316A0);

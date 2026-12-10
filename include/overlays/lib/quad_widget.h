@@ -29,7 +29,6 @@ public:
         unk38 = 0x11;
     }
 
-    /** @brief Release the drawing storage and the widget base. */
     virtual ~LibClass174790();
 
     /** @brief Advance the grow-in animation and request a redraw. */

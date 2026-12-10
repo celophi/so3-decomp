@@ -23,7 +23,9 @@
 #include "overlays/1067-00/field_packet.h"
 
 extern "C" s32 func_0025A070(FieldClass153CD0* loader, FieldSceneResourceRequest* record, bool first);
+
 extern "C" s32 func_0025B9C0(FieldClass153CD0* loader, FieldSceneResourceRequest* record, s8 mode, s32 sync);
+
 extern "C" void* func_00433BE0(u32 alignment, u32 size);
 
 /** Partial holder of a field target. */

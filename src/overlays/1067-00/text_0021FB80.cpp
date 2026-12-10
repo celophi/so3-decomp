@@ -832,6 +832,7 @@ void func_00225550(FieldClass152410* camera, u32 count, float acceleration)
     if (!camera->depth_of_field)
     {
         camera->depth_of_field = new (0) LibClass1745F0(g_display, g_display_manager);
+
         if (camera->depth_of_field)
         {
             static_cast<LibUpdateList*>(g_update_list)->append_node(camera->depth_of_field, -1);
@@ -841,6 +842,7 @@ void func_00225550(FieldClass152410* camera, u32 count, float acceleration)
             return;
         }
     }
+
     camera->depth_of_field->focus_acceleration = acceleration;
     camera->depth_of_field->set_capture_count(count);
 }

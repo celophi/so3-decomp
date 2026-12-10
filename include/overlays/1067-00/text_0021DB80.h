@@ -169,7 +169,6 @@ public:
         load_kind = 0;
     }
 
-    /** @brief Release the byte-buffer loader. */
     virtual ~FieldClass152220();
 
     /**
@@ -193,7 +192,6 @@ public:
         load_kind = 3;
     }
 
-    /** @brief Release the loader. */
     virtual ~FieldClass1521C0();
 
     /**

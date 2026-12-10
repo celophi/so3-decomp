@@ -34,6 +34,7 @@ static inline u32 field_movie_heap_size(s32 index)
     {
         return 0;
     }
+
     {
         switch (index)
         {
@@ -50,6 +51,7 @@ static inline u32 field_movie_heap_size(s32 index)
                 return 0x118000;
         }
     }
+
     return 0;
 }
 
@@ -5217,14 +5219,18 @@ FieldClass156F90::~FieldClass156F90()
 extern "C" u32 func_0028D350(FieldClass157040* player)
 {
     ResidentHeap* heap = player->heap;
+
     if (!heap)
     {
         return 0;
     }
+
     void* previous = resident_exchange_allocation_heap(0);
+
     for (s32 i = player->heap_count; i < 6; i++)
     {
         u32 size = field_movie_heap_size(i) + 0x80;
+
         if (i == 0)
         {
             if (!resident_heap_create_memory(player->heap, size))
@@ -5241,6 +5247,7 @@ extern "C" u32 func_0028D350(FieldClass157040* player)
             return 0;
         }
     }
+
     resident_exchange_allocation_heap(previous);
     return 1;
 }

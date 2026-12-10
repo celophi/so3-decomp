@@ -94,7 +94,6 @@ public:
 class FieldHeapSceneResourceLoader : public FieldSceneResourceLoader
 {
 public:
-    /** @brief Initialize the inherited resource loader. */
     FieldHeapSceneResourceLoader();
 
     virtual ~FieldHeapSceneResourceLoader();
@@ -282,7 +281,6 @@ public:
     /** @brief Use key 0x39 and copy the ambient colour and the field object's colour. */
     inline FieldClass150BF0();
 
-    /** @brief Destroy the object. */
     virtual ~FieldClass150BF0();
 
     u8 unk1c[4];

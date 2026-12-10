@@ -241,7 +241,6 @@ public:
         set_type_bits(0x40);
     }
 
-    /** @brief Destroy the object. */
     virtual ~FieldClass1511F0();
 
     /** @brief Run the item helper and clear the pending bit when an item source is present. */

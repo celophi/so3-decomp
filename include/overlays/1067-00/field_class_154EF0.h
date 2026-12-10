@@ -101,7 +101,6 @@ public:
         unk20_4 = 1;
     }
 
-    /** @brief Destroy the object. */
     virtual ~FieldClass154E20();
 
     /**

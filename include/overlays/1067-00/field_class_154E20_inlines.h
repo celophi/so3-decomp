@@ -5,7 +5,6 @@
 
 #ifdef __cplusplus
 
-/** @brief Destroy the object. */
 inline FieldClass154E20::~FieldClass154E20()
 {
 }
