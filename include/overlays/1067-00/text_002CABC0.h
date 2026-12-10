@@ -28,6 +28,16 @@ public:
 class FieldClass15ACF0 : public FieldListObject, public FieldClass1DD400
 {
 public:
+    /**
+     * @brief Set up a battle start: reset the field's effects, pick the battle resources and fade the field music.
+     * @param position Unused.
+     * @param id Battle id.
+     * @param formation Enemy formation.
+     * @param level Battle level.
+     * @param flags Battle flags; bit 9 keeps the field music playing.
+     */
+    FieldClass15ACF0(const LibVector4* position, s32 id, u8 formation, s32 level, u32 flags);
+
     virtual ~FieldClass15ACF0();
 
     /**
@@ -49,15 +59,17 @@ public:
 
     FieldClass15AD20 receiver;
     u32 unk20;
-    void* unk24;
-    void* unk28;
-    void* unk2c;
+    s32 id;
+    s32 level;
+    u32 flags;
     u32 unk30;
     u32 unk34;
-    u8 unk38;
+    u8 formation;
     u8 unk39_0 : 1;
     u8 stop_requested : 1;
-    u8 unk39_2_7 : 6;
+    u8 resources_missing : 1;
+    u8 unk39_3 : 1;
+    u8 unk39_4_7 : 4;
 };
 #endif
 
@@ -90,8 +102,8 @@ extern "C" {
 #endif
 
 /**
- * @brief Test the resident actor-registration mode.
- * @return Mode result; currently always one.
+ * @brief Create and register the field's singleton effect objects that don't exist yet.
+ * @return Always one.
  */
 s32 func_002CAE30(void);
 

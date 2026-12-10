@@ -80,7 +80,7 @@ public:
 
     u32 unk4c0;
     char unk4c4[17];
-    u8 unk4d5;
+    s8 unk4d5;
 };
 
 /** Named actor with vtable 0x153400 and an update-list helper at offset 0x588. */

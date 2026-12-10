@@ -585,7 +585,7 @@ public:
     FieldVec4A unk20;
     FieldVec4A unk30;
     FieldVec4A unk40;
-    u8 unk50[0x10];
+    FieldVec4A unk50;
     FieldVec4B unk60;
     u32 unk70;
     float unk74;
@@ -809,6 +809,15 @@ extern "C" FieldVec4B func_0020C360(const FieldPlaneOwner60* owner, const FieldV
  * @return Heading in radians, or zero when the camera has no target.
  */
 extern "C" float func_0020A340(FieldClass1514D0* object, LibLookAtTransform* camera);
+
+/**
+ * @brief Move the camera behind a followed object: read its position, add the camera offset rotated by its
+ *        orientation, then turn toward the camera source and rebuild the yaw quaternion and matrix.
+ * @param object Camera controller.
+ * @param target Followed object.
+ * @param position Receives the camera position.
+ */
+extern "C" void func_0020A790(FieldClass1514D0* object, FieldClass152430* target, FieldVec4B* position);
 
 /** Command node retaining a second buffer and two float operands. */
 class FieldClass151420 : public FieldClass152C70
@@ -1067,7 +1076,7 @@ public:
      * @param position Position along the track.
      * @return Sampled vector, or zero without a track.
      */
-    FieldVec4B func_002DCEF0(float position);
+    FieldVec4A func_002DCEF0(float position);
 };
 
 /** Partial FieldClass1515D0 with four more virtual slots, with vtable D_154D20 in main data. */

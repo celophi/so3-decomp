@@ -1050,13 +1050,16 @@ struct FieldClass152F00Slot
         unk3c = 0;
     }
 
-    u8 unk00[0x20];
+    u8 unk00[0x10];
+    FieldVec4A unk10;
     FieldClass152F00* owner;
     void* transform;
     void* entry;
     void* child;
-    u8 unk30[0xC];
-    s32 unk3c;
+    float unk30;
+    float unk34;
+    float unk38;
+    float unk3c;
     u8 unk40_0 : 1;
     u8 unk40_1_7 : 7;
     u8 unk41[0xF];
@@ -1141,7 +1144,7 @@ public:
      */
     virtual s32 func_002378E0();
 
-    u8 unk3c0[0x10];
+    FieldVec4A unk3c0;
     FieldVec4A unk3d0;
     FieldVec4A unk3e0;
     FieldClass1502A0 unk3f0;
@@ -1151,8 +1154,8 @@ public:
     float unk474;
     float unk478;
     float unk47c;
-    u32 unk480;
-    u32 unk484;
+    float unk480;
+    float unk484;
     float unk488;
     float unk48c;
     float unk490;
@@ -1185,7 +1188,7 @@ public:
     float unk560;
     float unk564;
     float unk568;
-    u32 unk56c;
+    float unk56c;
     u32 unk570;
     u8 unk574[4];
     u32 unk578;
@@ -1548,7 +1551,20 @@ public:
 #ifdef __cplusplus
 extern "C"
 {
-    u32 func_002263B0(FieldClass152410* object);
+    /**
+     * @brief Create the field camera and its look-at transform if they are missing, reset them to the default view
+     *        and show the camera.
+     * @param owner Camera controller.
+     */
+    void func_002263B0(FieldClass152410* owner);
+
+    /**
+     * @brief Report whether the timed object is still running: modes 1 and 2 run until their flag is set, others
+     * until the elapsed time reaches the limit.
+     * @param object Timed object.
+     * @return One while running, zero otherwise.
+     */
+    s32 func_0022A160(void* object);
 }
 #endif
 

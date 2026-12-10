@@ -214,8 +214,6 @@ struct FieldLoaderState
 
 extern "C"
 {
-    extern u32 D_001B6434;
-
     extern u32 D_001B659C;
 
     extern u32 D_001B65A8;

@@ -10,6 +10,13 @@
 #include "overlays/1067-00/text_0026EE10.h"
 #include "overlays/1067-00/text_0028E530.h"
 #include "sdk/main/libc_guess_0013A4C0.h"
+#include "vu0.h"
+#include "overlays/lib/transform.h"
+#include "overlays/lib/heap_probe.h"
+#include "overlays/1067-00/text_00200710.h"
+#include "overlays/1067-00/text_00202240.h"
+#include "overlays/1067-00/text_0021FB80.h"
+#include "overlays/1067-00/text_002CABC0.h"
 
 /** File offset and size of one range in a field resource file. */
 struct FieldResourceRange
@@ -326,7 +333,7 @@ extern "C" s32 func_0021E200(FieldScriptObject151D40* object, u32 count)
 
     u32 level = (u16)(*object->unk548++ >> 16);
 
-    if (level == 0xFFFF || level == 1)
+    if ((u16)level == 0xFFFF || (u16)level == 1)
     {
         level = (u16)g_field_context_ref->context->unkaa;
     }
@@ -356,7 +363,172 @@ s32 func_0021E310(FieldScriptObject151D40* object, u32 count)
     return 1;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0021DB80", func_0021E330);
+/**
+ * @brief Read the operand count of the script's current command.
+ * @param script Script to read.
+ * @return Operand count byte of the current command word.
+ */
+static inline u32 command_operand_count(const FieldClass151D40* script)
+{
+    return reinterpret_cast<const u8*>(script->script_data)[0x20 + script->instruction_index * 4];
+}
+
+extern "C" void* func_0020F520(void*);
+
+// TODO: FieldClass15ACF0's constructor is still asm under its address name in text_002CABC0.
+extern "C" FieldClass15ACF0* func_002CCED0(void* object, const LibVector4* position, u32 id, u8 formation, u16 level,
+                                           u32 flags);
+
+/**
+ * @brief Start an encounter: read the battle id, level, formation and flags, roll the ambush flags from which way the
+ *        script's owner and the player face each other, then queue the battle and record the owner's group.
+ * @param object Script object holding the operand cursor.
+ * @param count Number of operand words; a second word supplies the flags and the formation.
+ * @return Always zero.
+ */
+extern "C" s32 func_0021E330(FieldScriptObject151D40* object, u32 count)
+{
+    FieldClass151D40* script = reinterpret_cast<FieldClass151D40*>(object);
+    ResidentEntryTable* table = resident_get_entry_table(resident_get_system());
+    FieldRuntimeValues* values = (FieldRuntimeValues*)resident_find_entry(table, 4);
+    u32 word = *object->unk548;
+    u32 id = word & 0xFFFF;
+    u32 level = (u16)(word >> 16);
+
+    if (id == 0xFFFF)
+    {
+        id = values->unk188[g_field_context_ref->context->unk38->unk428];
+    }
+
+    if ((u16)level == 0xFFFF || (u16)level == 1)
+    {
+        level = (u16)g_field_context_ref->context->unkaa;
+    }
+
+    u8 formation = 0;
+    u32 flags = 0;
+
+    if (count > 1)
+    {
+        object->unk548++;
+        u32 operand = *object->unk548;
+        flags = operand & 0xFFFFFF;
+        formation = operand >> 24;
+    }
+
+    script->instruction_index += command_operand_count(script) + 1;
+
+    if ((flags & 0xFF) == 0xFF)
+    {
+        FieldClass150F90* owner =
+            static_cast<FieldClass150F90*>(func_0020F520(object));
+        flags &= ~0xFF;
+
+        if (owner)
+        {
+            FieldClass150F90* player = static_cast<FieldClass150F90*>(g_field_context_ref->context->unk18);
+            LibMatrix44Value inverse;
+            LibVector4 local;
+            vu0_start_microprogram_2d0_vf1_vf4(&static_cast<LibTransform*>(player->unk80)->base_transform);
+            vu0_wait_microprogram();
+            vu0_store_vf1_vf4(&inverse);
+            const FieldVec4A* owner_position = &owner->unk20;
+            func_00433730(&inverse, owner_position, &local);
+            s32 roll = resident_random_range(0, 100);
+
+            if (local.z < 0.0f)
+            {
+                switch (roll)
+                {
+                case 0 ... 50:
+                    flags |= 1;
+                    break;
+                case 51 ... 75:
+                    flags |= 2;
+                    break;
+                default:
+                    flags |= 3;
+                    break;
+                }
+            }
+            else if (g_field_context_ref->context->unkd0 & 1)
+            {
+                if (!func_00217600(g_field_context_ref->context->unk38, 0x4C2))
+                {
+                    flags |= 3;
+                }
+            }
+            else
+            {
+                vu0_start_microprogram_2d0_vf1_vf4(&static_cast<LibTransform*>(owner->unk80)->base_transform);
+                vu0_wait_microprogram();
+                vu0_store_vf1_vf4(&inverse);
+                func_00433730(&inverse, &player->unk20, &local);
+
+                if (!(local.z < 0.0f))
+                {
+                    switch (roll)
+                    {
+                    case 0 ... 7:
+                        flags |= 2;
+                        break;
+                    case 8 ... 15:
+                        flags |= 3;
+                        break;
+                    }
+                }
+            }
+        }
+    }
+
+    if (g_field_context_ref->context->unkd0 & 0x40)
+    {
+        flags |= 0x40000;
+    }
+
+    if (g_field_context_ref->context->unkd0 & 0x80)
+    {
+        flags |= 0x20000;
+    }
+
+    if (g_field_context_ref->context->unkd0 & 0x100)
+    {
+        flags |= 0x80000;
+    }
+
+    if (g_field_context_ref->context->unkd0 & 0x200)
+    {
+        flags |= 0x10000;
+    }
+
+    FieldClass15ACF0* battle = static_cast<FieldClass15ACF0*>(operator new(sizeof(FieldClass15ACF0), 0));
+
+    if (battle)
+    {
+        LibVector4 origin;
+        set_vector(&origin, 0.0f, 0.0f, 0.0f, 0.0f);
+        // TODO: The game sets the vector up before the object, the way a constructor call would; this pointer gets
+        // that order while the constructor is still asm.
+        const LibVector4* start = &origin;
+        battle = func_002CCED0(battle, start, id, formation, level, flags);
+    }
+
+    g_update_list->append_node(battle, -1);
+    FieldClass150DB0* saved = reinterpret_cast<FieldClass150DB0*>(resident_find_entry(table, 5));
+    FieldFlaggedListObject* found = static_cast<FieldFlaggedListObject*>(func_0020F520(object));
+
+    if (found && (found->unk78 & 0x20) && reinterpret_cast<FieldClass152FE0*>(found)->unk698 != -1)
+    {
+        saved->unk8d0 = reinterpret_cast<FieldClass152FE0*>(found)->unk698;
+    }
+    else
+    {
+        saved->unk8d0 = -1;
+    }
+
+    object->unk14 = 1.0f;
+    return 0;
+}
 
 // TODO: Both loader destructors are out of line in text_001ED7E0 but inlined here, so they are only inline in this
 // unit.

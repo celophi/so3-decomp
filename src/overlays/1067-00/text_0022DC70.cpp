@@ -30,6 +30,10 @@
 #include "overlays/1067-00/text_00293610.h"
 #include "overlays/1067-00/text_0024C4B0.h"
 #include "overlays/1067-00/field_delta.h"
+#include "overlays/1067-00/text_002541F0.h"
+#include "overlays/1067-00/text_0021DB80.h"
+#include "overlays/1067-00/text_0026EE10.h"
+#include "overlays/1067-00/field_frame.h"
 
 extern "C" u8 D_001B6288;
 
@@ -1044,9 +1048,149 @@ void func_00231120(FieldObject152EB0* object)
     resident_enqueue_object(g_resident_release_queues, object);
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0022DC70", func_00231150);
+/**
+ * @brief Test the actor's unk204 flags.
+ * @param actor Actor to test.
+ * @param mask Flags to test.
+ * @return One when any flag in the mask is set, otherwise zero.
+ */
+static inline u8 test_flags(FieldClass152F00* actor, u32 mask)
+{
+    return (actor->unk204 & mask) ? 1 : 0;
+}
 
-extern "C" void func_00231150(FieldClass152F00Slot* slot);
+/**
+ * @brief Swing a dangling slot's entry transform under gravity towards the ground, keeping it at its rest length
+ * from the transform, then turn the entry to point along the result.
+ * @param slot Slot to update.
+ */
+extern "C" void func_00231150(FieldClass152F00Slot* slot)
+{
+    if (!slot->unk40_0)
+    {
+        slot->unk40_0 = 1;
+
+        if (!static_cast<LibTransform*>(slot->entry)->matrix_ready)
+        {
+            static_cast<LibTransform*>(slot->entry)->update_transform_matrix();
+        }
+
+        FieldVec4A anchor;
+        LibTransform* entry = static_cast<LibTransform*>(slot->entry);
+        anchor.x = entry->base_transform.m[0][3];
+        anchor.y = entry->base_transform.m[1][3];
+        anchor.z = entry->base_transform.m[2][3];
+        anchor.w = 1.0f;
+
+        if (!static_cast<LibTransform*>(slot->child)->matrix_ready)
+        {
+            static_cast<LibTransform*>(slot->child)->update_transform_matrix();
+        }
+
+        FieldVec4A tip;
+        LibTransform* child = static_cast<LibTransform*>(slot->child);
+        tip.x = child->transform.m[0][3];
+        tip.y = child->transform.m[1][3];
+        tip.z = child->transform.m[2][3];
+        tip.w = 1.0f;
+
+        FieldDelta delta = field_delta(anchor, tip);
+        slot->unk30 = field_length(delta);
+        slot->unk34 = delta.y;
+        LibTransform* transform = static_cast<LibTransform*>(slot->transform);
+        delta.x = matrix_row_vector(transform->base_transform, 0).w;
+        delta.y = matrix_row_vector(transform->base_transform, 1).w;
+        delta.z = matrix_row_vector(transform->base_transform, 2).w;
+        delta.w = 1.0f;
+        slot->unk38 = delta.y - tip.y;
+        slot->unk10 = tip;
+    }
+
+    if (!static_cast<LibTransform*>(slot->entry)->matrix_ready)
+    {
+        static_cast<LibTransform*>(slot->entry)->update_transform_matrix();
+    }
+
+    FieldVec4A base;
+    LibTransform* entry = static_cast<LibTransform*>(slot->entry);
+    ResidentContextRef* context = g_field_context_ref;
+    base.x = entry->transform.m[0][3];
+    base.y = entry->transform.m[1][3];
+    base.z = entry->transform.m[2][3];
+    base.w = 1.0f;
+    float ground = reinterpret_cast<FieldClass153CD0*>(context->context->unk08)
+                       ->func_00259270(reinterpret_cast<const FieldVec4B*>(&slot->unk10), 0);
+
+    if (!test_flags(slot->owner, 2))
+    {
+        slot->unk3c += 980.665f;
+        float y = slot->unk10.y;
+        slot->unk10.y = y + 0.1f * (slot->unk3c * g_frame_seconds);
+
+        if (y != ground)
+        {
+            float limit = ground - slot->unk38;
+
+            if (limit < slot->unk10.y)
+            {
+                slot->unk10.y = limit;
+                slot->unk3c = 0.0f;
+            }
+        }
+    }
+
+    FieldVec4A offset;
+    offset.x = slot->unk10.x - base.x;
+    offset.y = slot->unk10.y - base.y;
+    offset.z = slot->unk10.z - base.z;
+    offset.w = slot->unk10.w;
+    offset.w = 1.0f;
+    float scale = slot->unk30 / field_vector_length(offset);
+    offset.x *= scale;
+    offset.y *= scale;
+    offset.z *= scale;
+
+    if (test_flags(slot->owner, 2))
+    {
+        slot->unk3c = 10.0f * ((base.y + offset.y - slot->unk10.y) / g_frame_seconds);
+    }
+
+    slot->unk10.x = base.x + offset.x;
+    slot->unk10.y = base.y + offset.y;
+    slot->unk10.z = base.z + offset.z;
+    slot->unk10.w = base.w;
+
+    if (!static_cast<LibTransform*>(slot->transform)->matrix_ready)
+    {
+        static_cast<LibTransform*>(slot->transform)->update_transform_matrix();
+    }
+
+    LibMatrix44Value matrix = *static_cast<LibTransform*>(slot->transform)->get_transform_matrix();
+    matrix.m[0][3] = 0.0f;
+    matrix.m[1][3] = 0.0f;
+    matrix.m[2][3] = 0.0f;
+    vu0_start_microprogram_2d0_vf1_vf4(&matrix);
+    vu0_wait_microprogram();
+    vu0_store_vf1_vf4(&matrix);
+    offset.w = 1.0f;
+    func_00433730(&matrix, &offset, &offset);
+    offset.y += slot->unk34;
+    FieldVec4B rotation;
+    const FieldVec4A& zero = FieldVec4A(0.0f, 0.0f, 0.0f, 0.0f);
+    base = zero;
+    offset.x *= -1.0f;
+    offset.y *= -1.0f;
+    offset.z *= -1.0f;
+    offset.w = 1.0f;
+    lib_direction_angles_xz(reinterpret_cast<LibVector4*>(&base), reinterpret_cast<LibVector4*>(&offset), 0.0f);
+    lib_quaternion_from_euler(&rotation, &base.x);
+    static_cast<LibTransform*>(slot->entry)->set_orientation(reinterpret_cast<const LibVector4*>(&rotation));
+    LibTransform* rotated = static_cast<LibTransform*>(slot->entry);
+    rotated->transform_dirty = 1;
+    rotated->matrix_ready = 0;
+    rotated->unk51 = 0;
+    static_cast<LibTransform*>(slot->entry)->update_transform_matrix();
+}
 
 /**
  * @brief Build a model node's scene from its 'CHAR' resource and move the scene's objects into the main renderer.
@@ -2388,12 +2532,16 @@ bool FieldClass152F00::func_00204420()
     return true;
 }
 
+// TODO: FieldClass152F00::update has this inlined while other callers call it; a scoped auto_inline on the
+// definition is the only way I've found to get both.
+#pragma push
+#pragma auto_inline on
 /**
  * @brief Run the actor's base update unless the field is paused or the actor is busy.
  * @param actor Actor to update.
- * @return One while the actor reports itself busy, otherwise zero.
+ * @return True while the actor reports itself busy, otherwise false.
  */
-extern "C" s32 func_002377D0(FieldClass152F00* actor)
+extern "C" bool func_002377D0(FieldClass152F00* actor)
 {
     if (g_field_context_ref->context->unkdd.unk6 || func_00291110(g_field_context_ref))
     {
@@ -2402,7 +2550,7 @@ extern "C" s32 func_002377D0(FieldClass152F00* actor)
 
     if (!actor->func_00204420())
     {
-        if (actor->unk3bb_0 && !func_00202310(actor) && !actor->test_unk204(2) && !actor->unk4a5_2)
+        if (actor->unk3bb_0 && !func_00202310(actor) && !test_flags(actor, 2) && !actor->unk4a5_2)
         {
             actor->unk4a5_2 = 1;
             actor->unk20.y = actor->func_00227840();
@@ -2415,6 +2563,7 @@ extern "C" s32 func_002377D0(FieldClass152F00* actor)
     actor->unk4a5_2 = 0;
     return 1;
 }
+#pragma pop
 
 /**
  * @brief Reload the actor's resource, then reset its state flags.
@@ -2465,9 +2614,230 @@ void func_002379A0(FieldClass152F00* actor, s32 flag)
     }
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0022DC70", func_00237B30);
+/**
+ * @brief Test whether a value is above zero.
+ * @param value Value to test.
+ * @return One when the value is above zero, otherwise zero.
+ */
+static inline u8 is_positive(float value)
+{
+    if (value > 0.0f)
+    {
+        return 1;
+    }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0022DC70", update__16FieldClass152F00Fv);
+    return 0;
+}
+
+/** Partial view of the field context's object at offset 0x08. */
+struct FieldContext08Scale
+{
+    u8 unk00[0x44];
+    float unk44;
+};
+
+/**
+ * @brief Read the float at offset 0x44 of the field context's object at offset 0x08.
+ * @return The value.
+ */
+static inline float field_context_unk44()
+{
+    return reinterpret_cast<FieldContext08Scale*>(g_field_context_ref->context->unk08)->unk44;
+}
+
+/**
+ * @brief Load the actor's resources and send its request once it comes within range of the camera, then queue
+ * its scalar commands as the countdown at 0x56C runs.
+ * @param actor Actor to update.
+ */
+extern "C" void func_00237B30(FieldClass152F00* actor)
+{
+    if (actor->unk5cd_2)
+    {
+        FieldClass152410* camera = static_cast<FieldClass152410*>(g_field_context_ref->context->unk14);
+        const FieldVec4A& center = camera->unk250.unk10;
+        FieldDelta flat = field_delta(actor->unk20, center);
+        flat.y = 0.0f;
+        float distance = field_length(flat);
+        FieldResourceList14* resources = g_field_context_ref->context->unk2c;
+        float radius = static_cast<FieldClass152410*>(g_field_context_ref->context->unk14)->unk304;
+        float range = 1.1f * radius;
+
+        if (range < 500.0f)
+        {
+            range = 500.0f;
+        }
+
+        range *= actor->unk488;
+
+        if (!actor->unk4a5_1 && (distance < range || (actor->unk5cd_3 && !actor->unk5cd_4)))
+        {
+            if (!actor->unk5cd_4 && !actor->unk8c_5)
+            {
+                actor->unk5cd_3 = 1;
+
+                if (func_002019C0(resources, (u32)actor->unk74, actor->unk3ac, is_positive(field_context_unk44())) != 0)
+                {
+                    func_002017B0(resources, (u32)actor->unk74, actor->unk3ac);
+                    FieldClass152EB0* request = new (0) FieldClass152EB0;
+                    request->bind(actor, 0);
+                    g_update_list->append_node(request, -1);
+                    actor->unk5cd_4 = 1;
+                }
+            }
+
+            actor->unk56c = 15.0f;
+        }
+        else if (actor->unk56c > 0.0f)
+        {
+            actor->unk56c -= g_frame_ticks;
+        }
+        else
+        {
+            func_002379A0(actor, 0);
+        }
+
+        if (!actor->unk5cd_5)
+        {
+            if (actor->unk56c > 0.0f && actor->unk56c < 15.0f)
+            {
+                func_00239720(reinterpret_cast<FieldClass150060*>(&actor->unkc4), 0x10013);
+                func_00239720(reinterpret_cast<FieldClass150060*>(&actor->unkc4), 0x10014);
+                actor->unkc4.append_node(new FieldClass152DF0(0.0f, 2, 15.0f), -1);
+                actor->unk5cd_5 = 1;
+            }
+        }
+        else if (actor->unk56c == 15.0f && actor->unk5cd_4 && !actor->unk8c_5)
+        {
+            func_00239720(reinterpret_cast<FieldClass150060*>(&actor->unkc4), 0x10013);
+            actor->unk50 = FieldVec4A(1.0f, 1.0f, 1.0f, 0.0f);
+            actor->unkc4.unk78 = 5.0f;
+            actor->unkc4.append_node(new FieldClass152DF0(1.0f, 2, 15.0f), -1);
+            actor->unkc4.append_node(new FieldClass152DD0, -1);
+            actor->unkc4.append_node(new FieldClass152DF0(1.0f, 0, 0.0f), -1);
+            actor->unk5cd_5 = 0;
+        }
+    }
+}
+
+/**
+ * @brief Dot product of two vectors' first three components.
+ * @param left First vector.
+ * @param right Second vector.
+ * @return The dot product.
+ */
+static inline float dot3(const void* left, const void* right)
+{
+    FieldVec4A result;
+    vu0_dot_xyz(&result, left, right);
+    return result.x;
+}
+
+/** @brief Update the actor. */
+void FieldClass152F00::update()
+{
+    unk544 += field_frame_ticks();
+
+    if (unk478 > 0.0f)
+    {
+        unk478 -= field_frame_ticks();
+
+        if (unk478 <= 0.0f)
+        {
+            unk478 = 0.0f;
+        }
+    }
+
+    if (unk47c > 0.0f)
+    {
+        unk47c -= field_frame_ticks();
+    }
+
+    func_00237B30(this);
+
+    if (!unk5cd_2 && unk4a5_0)
+    {
+        unk4a5_0 = 0;
+
+        for (s32 i = 0; i < 4; i++)
+        {
+            if (unk494[i])
+            {
+                delete unk494[i];
+                unk494[i] = 0;
+            }
+        }
+
+        func_00231E50(this, 1);
+    }
+
+    if (unk474 > 0.0f)
+    {
+        unk474 -= field_frame_ticks();
+
+        if (unk474 <= 0.0f)
+        {
+            unk474 = 0.0f;
+        }
+    }
+
+    func_00233950(this);
+
+    if (unk588)
+    {
+        func_0028E890((FieldLookAt588*)unk588);
+    }
+
+    if (unk548)
+    {
+        unk548->update();
+    }
+
+    if (unk58c)
+    {
+        static_cast<FieldMapEffect*>(unk58c)->update();
+    }
+
+    if (func_002377D0(this))
+    {
+        func_002374D0(this, unk2e0);
+        FieldClass150EB0::update();
+
+        float x = ee_abs(unk1c0.x);
+        float z = ee_abs(unk1c0.z);
+
+        if (x > 0.001f || z > 0.001f)
+        {
+            FieldVec4B velocity = reinterpret_cast<const FieldVec4B&>(unk1c0);
+            float speed = field_vector_length(unk180);
+            float previous = field_vector_length(unk3c0);
+            float target;
+
+            if (unk480 == 0.0f || speed < 1.0f || previous < 1.0f)
+            {
+                target = 0.0f;
+            }
+            else
+            {
+                target = unk480 * func_00141F48(dot3(&unk180, &unk3c0) / (speed * previous)) * speed * speed * 0.5f;
+            }
+
+            unk484 += 0.1f * (target - unk484);
+            velocity.w = unk484;
+            func_00227740(this, &velocity, 0.25f);
+            unk3d0 = unk1c0;
+        }
+        else if (unk484 != 0.0f)
+        {
+            unk484 += 0.1f * -unk484;
+            FieldVec4B velocity = reinterpret_cast<const FieldVec4B&>(unk3d0);
+            velocity.w = unk484;
+            func_00227740(this, &velocity, 0.25f);
+        }
+
+        unk3c0 = unk180;
+    }
+}
 
 /** @brief Advance the effect by a frame; the base effect does nothing. */
 void FieldMapEffect::update()
@@ -3212,6 +3582,9 @@ s32 func_00239B80(void* object, s32 key)
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0022DC70", func_00239BA0);
 
+// TODO: This calls func_002377D0 where FieldClass152F00::update inlines it; I think they were in different files.
+#pragma push
+#pragma dont_inline on
 /**
  * @brief Update the actor, then while it can act: write its pending key and level back to its script record
  * once, and mark its animation.
@@ -3243,6 +3616,8 @@ void FieldClass152FE0::update()
     }
 }
 
+#pragma pop
+
 FieldClass153080::~FieldClass153080()
 {
 }
@@ -3258,7 +3633,167 @@ void func_0023A6E0(FieldObject1530A0* object)
     resident_enqueue_object(g_resident_release_queues, object);
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0022DC70", func_0023A710);
+/**
+ * @brief Wait for the queued deletes and releases, the start delay and the sound list; then hand over to the loader
+ * of the resource (or wait until no scene loader is running), clear the other loaders, wait for the screen transition
+ * when asked, notify the owner and delete this object.
+ */
+void FieldClass1530A0::update()
+{
+    if (rings_pending(static_cast<FieldClass153590*>(g_field_context_ref->context->unk40)))
+    {
+        return;
+    }
+
+    if (unk28 > 0)
+    {
+        unk28--;
+        return;
+    }
+
+    if (!unk2d_3)
+    {
+        if (func_0027B5F0(reinterpret_cast<FieldList27B5F0*>(g_field_context_ref->context->unk58)))
+        {
+            return;
+        }
+
+        if (g_field_context_ref->context->unk2c)
+        {
+            func_00201FF0(g_field_context_ref->context->unk2c, unk2d_2);
+        }
+    }
+
+    if (g_field_context_ref->context->unk30)
+    {
+        field_request_loader_removal(static_cast<FieldResourceLoaderList*>(g_field_context_ref->context->unk30), 0);
+    }
+
+    if (unk2d_1)
+    {
+        static_cast<FieldClass1522C0*>(g_field_context_ref->context->unk34)->func_001DD730();
+    }
+
+    if (loader)
+    {
+        if (!g_field_context_ref->context->unkde_1 && !func_00291080(g_field_context_ref))
+        {
+            func_001DD7B0();
+            return;
+        }
+
+        FieldResourceLoaderList* loaders = static_cast<FieldResourceLoaderList*>(g_field_context_ref->context->unk30);
+        FieldResourceLoadTask* node = reinterpret_cast<FieldResourceLoadTask*>(&loaders->sentinel);
+
+        for (;;)
+        {
+            node = static_cast<FieldResourceLoadTask*>(node->unk08);
+
+            if (static_cast<void*>(&loaders->sentinel) == node)
+            {
+                break;
+            }
+
+            if (node->get_load_kind() == 1)
+            {
+                FieldContextResourceLoader* candidate = static_cast<FieldContextResourceLoader*>(node);
+
+                if (kind == candidate->resource_index && policy == candidate->auxiliary_policy &&
+                    candidate->request_state == 5)
+                {
+                    loader = candidate;
+                    break;
+                }
+            }
+        }
+
+        if (loader->request_state != 5)
+        {
+            return;
+        }
+
+        bool finished = true;
+
+        for (FieldResourceLoadTask* next = reinterpret_cast<FieldResourceLoadTask*>(loaders->sentinel.next);;)
+        {
+            node = next;
+
+            if (next == 0 || static_cast<void*>(&loaders->sentinel) == next)
+            {
+                break;
+            }
+
+            next = static_cast<FieldResourceLoadTask*>(next->unk08);
+
+            if (node->get_load_kind() != 6 && node != loader)
+            {
+                node->request_removal();
+                finished = false;
+            }
+        }
+
+        if (!finished)
+        {
+            return;
+        }
+    }
+    else
+    {
+        FieldResourceLoaderList* loaders = static_cast<FieldResourceLoaderList*>(g_field_context_ref->context->unk30);
+        FieldResourceLoadTask* node = reinterpret_cast<FieldResourceLoadTask*>(&loaders->sentinel);
+
+        for (;;)
+        {
+            node = static_cast<FieldResourceLoadTask*>(node->unk08);
+
+            if (static_cast<void*>(&loaders->sentinel) == node)
+            {
+                break;
+            }
+
+            if (node->get_load_kind() == 1)
+            {
+                return;
+            }
+        }
+    }
+
+    if (unk20 && static_cast<FieldResourceLoadTask*>(unk20)->request_state != 5)
+    {
+        return;
+    }
+
+    if (!unk2d_4 && g_field_context_ref->context->unkdd.unk7)
+    {
+        FieldClass152600* transition = reinterpret_cast<FieldClass1516A0*>(g_field_context_ref->context->unk38)->effects.transitions[0];
+
+        if (!transition)
+        {
+            return;
+        }
+
+        if (func_0022A160(transition))
+        {
+            return;
+        }
+
+        FieldClass1537C0* camera = reinterpret_cast<FieldClass1537C0*>(g_field_context_ref->context->unk44);
+
+        if (camera->menu)
+        {
+            camera->menu->func_001DD7B0();
+        }
+
+        camera->func_001DDB30(0);
+    }
+
+    if (unk18)
+    {
+        unk18->func_001DDB30(loader);
+    }
+
+    func_001DD7B0();
+}
 
 /**
  * @brief Initialize the object and start the context loader for the resource, then ask the loader list to drop the

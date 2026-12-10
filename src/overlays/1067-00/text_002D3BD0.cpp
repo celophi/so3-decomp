@@ -8,6 +8,17 @@
 #include "overlays/1067-00/field_class_1530A0.h"
 #include "overlays/lib/scene_objects.h"
 #include "overlays/lib/renderer.h"
+#include "overlays/1067-00/text_002AE9E0.h"
+#include "overlays/1067-00/text_001DED80.h"
+#include "overlays/1067-00/text_0021DB80.h"
+#include "overlays/1067-00/text_0026EE10.h"
+#include "overlays/1067-00/text_00272360.h"
+#include "overlays/1067-00/text_001ED7E0.h"
+#include "overlays/1067-00/text_00257750.h"
+#include "overlays/lib/model.h"
+#include "main/sound_set.h"
+#include "main/system.h"
+#include "main/utility.h"
 
 /** Partial receiver with an attached Field object at offset 0x40. */
 typedef struct FieldAttached2D47A0
@@ -585,7 +596,83 @@ void FieldClass15B1D0::func_001DD7B0()
     resident_enqueue_object(g_resident_release_queues, this);
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002D3BD0", update__16FieldClass15B1D0Fv);
+/** Partial field context member at offset 0x14 with an attached object at 0x300. */
+struct FieldContextOwner2D4D80
+{
+    u8 unk00[0x300];
+    FieldListObject* unk300;
+};
+
+/** @brief Run the field shutdown once the load has finished and a stop was requested. */
+void FieldClass15B1D0::update()
+{
+    resident_get_entry_table(resident_get_system());
+    ResidentContext* context = g_field_context_ref->context;
+    FieldClass1522C0* manager = static_cast<FieldClass1522C0*>(context->unk34);
+
+    switch (stage)
+    {
+    case 0:
+        func_001DEF70(reinterpret_cast<FieldClass150060*>(context->unk04), 0);
+        func_0027C020(g_field_context_ref->context->unk58);
+        func_001DEF00(reinterpret_cast<FieldFlaggedListObject*>(g_field_context_ref->context->unk04));
+        stage++;
+        break;
+
+    case 2:
+    {
+        if (func_0027B5F0(reinterpret_cast<FieldList27B5F0*>(context->unk58)))
+        {
+            return;
+        }
+
+        if (resident_sound_bank_set_get_pending(g_field_context_ref->context->unk24))
+        {
+            return;
+        }
+
+        reinterpret_cast<FieldClass1557B0*>(g_field_context_ref->context->unk58)->func_001DD730();
+        static_cast<FieldClass154E90*>(g_field_context_ref->context->unk54)->func_001DD730();
+        static_cast<FieldClass1505F0*>(g_field_context_ref->context->unk3c)->func_001DD730();
+        g_field_context_ref->context->unk4c->func_001DD730();
+        g_field_context_ref->context->unk68->func_001DD730();
+        field_clear_object_slots(g_field_context_ref->context->object_slots);
+        func_0021F760(manager);
+        func_002D4A30(reinterpret_cast<FieldClass150A20*>(g_field_context_ref->context->unk68));
+
+        FieldContextOwner2D4D80* owner = static_cast<FieldContextOwner2D4D80*>(g_field_context_ref->context->unk14);
+
+        if (owner->unk300 != 0)
+        {
+            lib_object_detach_owner(owner->unk300);
+            owner->unk300->func_001DD7B0();
+            owner->unk300 = 0;
+        }
+
+        func_00258860(reinterpret_cast<FieldClass153CD0*>(g_field_context_ref->context->unk08), 0, 0);
+        static_cast<LibRenderer*>(g_renderer)->unk4464->unkaf = 0;
+        static_cast<LibRenderer*>(g_renderer)->unk4468->unkaf = 0;
+        LibRendererExtra* extra = static_cast<LibRenderer*>(g_renderer)->extra;
+        extra->enabled = 0;
+        extra->display = 0;
+        D_001B6550 = 0;
+        stage++;
+        break;
+    }
+
+    default:
+        stage++;
+        break;
+    }
+
+    if (stage > 2 && stop_requested && receiver.done)
+    {
+        lib_object_detach_owner(this);
+        func_001DD7B0();
+        g_field_context_ref->context->unk80 = buffer;
+        g_update_list->append_node(new (0) FieldShutdownSequence, -1);
+    }
+}
 
 /**
  * @brief Request a stop.
@@ -614,6 +701,6 @@ FieldClass15B1D0::FieldClass15B1D0()
     func_0027CB50(reinterpret_cast<FieldClass1557B0*>(g_field_context_ref->context->unk58), -1, 0, 0);
     g_field_context_ref->context->unkdd.unk5 = 1;
     stop_requested = 0;
-    unk24 = 0;
+    stage = 0;
 }
 

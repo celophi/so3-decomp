@@ -68,10 +68,21 @@ struct FieldClass1505F0;
 struct FieldClass1522C0;
 struct ResidentHeap;
 
+// TODO: The game allocates 0x900 bytes for this, so some member must be 16-byte aligned; I haven't found which yet.
 /** Retained field resource containing script state, object lists and context attachments. */
 class FieldClass150DB0
 {
 public:
+    /**
+     * @brief Allocate through the Lib heap.
+     * @param size Object size in bytes.
+     * @return The storage.
+     */
+    static void* operator new(u32 size);
+
+    /** @brief Construct the script context and object lists and copy the field context's links. */
+    FieldClass150DB0();
+
     /**
      * @brief Release through the Lib heap.
      * @param object Storage to release.
@@ -105,11 +116,13 @@ public:
     void* context28;
     void* unk8b0;
     ResidentHeap* context74;
-    u8 unk8b8[0x38];
+    u8 unk8b8[0x18];
+    s32 unk8d0;
+    u8 unk8d4[0x1C];
 
     /** @brief Clear the first two object lists, then destroy the lists and the script context. */
     virtual ~FieldClass150DB0();
-};
+} __attribute__((aligned(16)));
 
 #endif
 
@@ -127,7 +140,7 @@ extern "C" {
  * @param mode Select synchronous loading when nonzero.
  * @return One when loading succeeds and the resident state permits it, otherwise zero.
  */
-s32 func_002019C0(FieldResourceList14* object, s32 character_key, s32 animation_key, s32 mode);
+u8 func_002019C0(FieldResourceList14* object, s32 character_key, s32 animation_key, u8 mode);
 
 /**
  * @brief Destroy every listed object whose key matches.

@@ -22,6 +22,8 @@
 #include "overlays/1067-00/text_0021FB80.h"
 #include "overlays/lib/scene.h"
 #include "main/sound.h"
+#include "overlays/1067-00/text_00202240.h"
+#include "vu0.h"
 
 extern "C" void func_4D9F40(FieldWordAt210*, const FieldWordAt210*);
 
@@ -210,21 +212,39 @@ public:
     /** @brief Destroy the object. */
     virtual ~FieldClass1507C0();
 
+    /**
+     * @brief Report the list kind used when registration requests the default.
+     * @return Nine.
+     */
+    virtual s32 get_default_list_kind();
+
+    /** @brief Detach the object and queue it for release. */
+    virtual void func_001DD7B0();
+
+    /** @brief Remove the object, then show or hide the current field's items by mode. */
+    virtual void update();
+
     s32 unk14;
     float unk18;
 };
 
+/** @brief Destroy the object. */
 FieldClass1507C0::~FieldClass1507C0()
 {
 }
 
-extern "C" void func_001FA270(void* object)
+/** @brief Detach the object and queue it for release. */
+void FieldClass1507C0::func_001DD7B0()
 {
-    lib_object_detach_owner(object);
-    resident_enqueue_object(g_resident_release_queues, object);
+    lib_object_detach_owner(this);
+    resident_enqueue_object(g_resident_release_queues, this);
 }
 
-extern "C" int func_001FA2A0(void* object)
+/**
+ * @brief Report the list kind used when registration requests the default.
+ * @return Nine.
+ */
+s32 FieldClass1507C0::get_default_list_kind()
 {
     return 9;
 }
@@ -632,7 +652,158 @@ extern "C" s32 func_001FB260(FieldScriptCursorF14* cursor, u32 count)
     return 1;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_001F9B70", func_001FB340);
+/** Partial field item: hidden flag in bit 0 of unk6a, world matrix at 0xD0 and bounding sphere at 0x7B0. */
+struct FieldSceneItem
+{
+    /**
+     * @brief Read the flag word.
+     * @return The flags at offset 0x6A.
+     */
+    u16 flags() const
+    {
+        return unk6a;
+    }
+
+    u8 unk00[0x6A];
+    u16 unk6a;
+    u8 unk6c[0x64];
+    float matrix[4][4];
+    u8 unk110[0x6A0];
+    FieldVec4A bounds;
+};
+
+/** Partial item kind with its mode byte at offset 0xF. */
+struct FieldSceneItemKind
+{
+    u8 unk00[0xF];
+    u8 unk0f;
+};
+
+/** Sixteen-byte item record. */
+struct FieldSceneItemRecord
+{
+    u8 unk00;
+    u8 unk01[7];
+    FieldSceneItem* item;
+    FieldSceneItemKind* kind;
+};
+
+/** Partial item count holder. */
+struct FieldSceneItemCount
+{
+    u32 unk00;
+    s32 unk04;
+};
+
+/** Partial item table: records at offset 0x18 and their count holder at offset 0x20. */
+struct FieldSceneItemTable
+{
+    u8 unk00[0x18];
+    FieldSceneItemRecord* records;
+    u32 unk1c;
+    FieldSceneItemCount* count;
+};
+
+/**
+ * @brief Measure the vector's xyz length.
+ * @param v Vector to measure.
+ * @return Length of the xyz components.
+ */
+static inline float field_length(const FieldVec4B& v)
+{
+    FieldVec4A out;
+    vu0_length_xyz(&out, &v);
+    return out.x;
+}
+
+/**
+ * @brief Remove the object, then show or hide the current field's mode-one items.
+ *
+ * Mode 0 shows them all, mode 1 hides the ones marked with bit 4, and mode 2 hides the ones whose bounding sphere
+ * is at least unk18 away from the camera.
+ */
+void FieldClass1507C0::update()
+{
+    FieldClass150F90* field = g_field_context_ref->context->unk08->current_object;
+
+    if (!field)
+    {
+        return;
+    }
+
+    FieldSceneItemTable* table = static_cast<FieldSceneItemTable*>(field->unk7c);
+
+    if (!table)
+    {
+        return;
+    }
+
+    lib_object_detach_owner(this);
+    func_001DD7B0();
+    s32 count = table->count->unk04;
+
+    switch (unk14)
+    {
+    case 0:
+        for (s32 i = 0; i < count; i++)
+        {
+            FieldSceneItemRecord* records = table->records;
+            FieldSceneItem* item = records[i].item;
+
+            if (records[i].unk00 == 0 && records[i].kind->unk0f == 1)
+            {
+                item->unk6a &= ~1;
+            }
+        }
+
+        break;
+    case 1:
+        for (s32 i = 0; i < count; i++)
+        {
+            FieldSceneItemRecord* records = table->records;
+            FieldSceneItem* item = records[i].item;
+
+            if (records[i].unk00 == 0 && records[i].kind->unk0f == 1)
+            {
+                if (item->flags() & 0x10)
+                {
+                    item->unk6a |= 1;
+                }
+            }
+        }
+
+        break;
+    case 2:
+    {
+        FieldClass1514D0* motion = &static_cast<FieldClass152410*>(g_field_context_ref->context->unk14)->unk30;
+        const FieldVec4B& camera = reinterpret_cast<const FieldVec4B&>(motion->unk10);
+
+        for (s32 i = 0; i < count; i++)
+        {
+            FieldSceneItemRecord* records = table->records;
+            FieldSceneItem* item = records[i].item;
+
+            if (records[i].unk00 == 0 && records[i].kind->unk0f == 1)
+            {
+                FieldVec4A* bounds = &item->bounds;
+                FieldVec4B offset;
+                offset.x = item->matrix[0][3];
+                offset.y = item->matrix[1][3];
+                offset.z = item->matrix[2][3];
+                offset.w = 1.0f;
+                offset = camera - offset;
+
+                if (field_length(offset) - bounds->w >= unk18)
+                {
+                    item->unk6a |= 1;
+                }
+            }
+        }
+
+        break;
+    }
+    }
+}
 
 /**
  * @brief Script command: add a FieldClass1507C0 to the update list with a value and a duration.
@@ -801,12 +972,13 @@ extern "C" s32 func_001FB9D0(FieldFlagScriptCursor* cursor)
     return 1;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_001F9B70", func_001FBA30);
+INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_001F9B70", update__16FieldClass150BF0Fv);
 
-extern "C" void func_001FBD10(void* object)
+/** @brief Detach the object and queue it for release. */
+void FieldClass150BF0::func_001DD7B0()
 {
-    lib_object_detach_owner(object);
-    resident_enqueue_object(g_resident_release_queues, object);
+    lib_object_detach_owner(this);
+    resident_enqueue_object(g_resident_release_queues, this);
 }
 
 /**

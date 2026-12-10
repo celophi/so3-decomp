@@ -28,6 +28,8 @@
 #include "overlays/lib/list_indicator_inlines.h"
 #include "overlays/lib/message_window_inlines.h"
 #include "overlays/lib/movement_widget_inlines.h"
+#include "overlays/1067-00/text_002DA0D0.h"
+#include "main/sound.h"
 
 class FieldClass1542D0;
 
@@ -58,7 +60,9 @@ struct FieldMenuManager
     u16 unk1a;
     u8 unk1c[0xE];
     s16 unk2a;
-    u8 unk2c[0x36];
+    u8 unk2c[0x34];
+    u8 unk60;
+    u8 unk61;
     u8 unk62;
     u8 unk63[0x25];
     u8 unk88;
@@ -978,6 +982,11 @@ extern "C" void func_0026EA90(FieldCountedList* list, void* value);
 class FieldClass153ED0 : public FieldClass15AE70
 {
 public:
+    /** @brief Create the window. */
+    FieldClass153ED0()
+    {
+    }
+
     /** @brief Destroy the window. */
     virtual ~FieldClass153ED0();
 
@@ -1120,6 +1129,19 @@ FieldClass153FD0::FieldClass153FD0(FieldClass15AE70* attached) : window(0)
 class FieldClass1542D0 : public FieldClass15AE70
 {
 public:
+    /**
+     * @brief Create the category window for a menu controller.
+     * @param owner Controller that owns the window.
+     */
+    FieldClass1542D0(FieldClass154AD0* owner)
+    {
+        selector = 0;
+        marker = 0;
+        count = 0;
+        controller = owner;
+        entry = 0;
+    }
+
     /** @brief Destroy the window. */
     virtual ~FieldClass1542D0();
 
@@ -1204,13 +1226,30 @@ union FieldPanelColors
 
 extern "C" const FieldPanelColors D_303CA0;
 extern "C" void func_44B210(LibCallbackTransform* object);
-extern "C" s32 func_461FA0(LibMessageWindow* window, u32 source, s32 key, u32 mode, float x, float y, float width,
-                           float height, bool flag);
+
+// TODO: the other units declare key and mode before the floats; only this order matches the call here.
+extern "C" s32 func_461FA0(LibMessageWindow* window, u32 source, float x, float y, float width, float height, s32 key,
+                           u32 mode, bool flag);
 
 /** Field item detail window with vtable D_1540B0 in main data: name, description and a message window. Partial. */
 class FieldClass1540B0 : public FieldClass15AE70
 {
 public:
+    /**
+     * @brief Create the detail window for a menu controller.
+     * @param owner Controller that owns the window.
+     */
+    FieldClass1540B0(FieldClass154AD0* owner)
+    {
+        controller = owner;
+        index = 0;
+        x = 0.0f;
+        y = 0.0f;
+        message = 0;
+        code = 0;
+        unkc8 = 0;
+    }
+
     /** @brief Destroy the window. */
     virtual ~FieldClass1540B0();
 
@@ -1263,7 +1302,37 @@ void FieldClass1540B0::func_slot5c()
     }
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002636B0", show_details__16FieldClass1540B0FUi);
+/**
+ * @brief Show the selected item's name, description and message, or close them and refresh the list.
+ * @param visible Nonzero to show the details.
+ */
+void FieldClass1540B0::show_details(u32 visible)
+{
+    func_slot20(visible);
+
+    if (visible)
+    {
+        code = controller->unk58[index];
+        lib_text_set_resource(name, func_slot54(), code + 40000, 0);
+        lib_text_set_resource(description, func_slot54(), code + 20000, 0);
+        message = new (0) FieldClass153FD0(this);
+        func_461FA0(message, func_slot54(), 28.0f, 132.0f, 584.0f, 324.0f, code + 30000, 0x10000, false);
+        LibMessageWindowText& text = message->text;
+        text.unk524 = text.unk52c = 0.0f;
+        lib_queue_display_object(g_field_runtime, message);
+    }
+    else if (message)
+    {
+        func_44B210(&static_cast<LibCallbackTransform&>(*message));
+        message->destroy();
+        message = 0;
+        func_00264ED0();
+        FieldClass1541B0* list = static_cast<FieldClass1541B0*>(func_slot44());
+        fill_list(static_cast<FieldClass1542D0*>(list->func_slot44()));
+        list->func_slot108(list->FieldClass15AE60::unk8c);
+        list->func_slot10c(1, 1);
+    }
+}
 
 /**
  * @brief Close the details and give the input back to the list window.
@@ -1392,7 +1461,66 @@ void FieldClass1541B0::refresh_rows(s32 start)
     }
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002636B0", func_slot108__16FieldClass1541B0FUc);
+// TODO: Only level 4 shares the slot offset between the scroll loops' tests and bodies like the game does.
+#pragma push
+#pragma optimization_level 4
+/**
+ * @brief Show a category: size the visible rows, hide every row, then pull the category's saved scroll start and
+ *        selected row back inside the list before applying them.
+ * @param category Category to show.
+ */
+void FieldClass1541B0::func_slot108(u8 category)
+{
+    row_count = 0;
+
+    if (FieldClass15AE60::unk88 >= 13)
+    {
+        row_count = 13;
+    }
+    else
+    {
+        row_count = FieldClass15AE60::unk88;
+    }
+
+    func_002CE420(&static_cast<FieldStateCE420&>(*this), 1, row_count, 378, 28);
+
+    for (s32 i = 0; i <= 14; i++)
+    {
+        unk48[i]->visible = 0;
+        values[i]->visible = 0;
+    }
+
+    FieldClass15AE60::unk8c = category;
+
+    while (FieldClass15AE60::unk88 < saved_start[FieldClass15AE60::unk8c] + 13)
+    {
+        if (saved_start[FieldClass15AE60::unk8c] <= 0)
+        {
+            break;
+        }
+
+        saved_start[FieldClass15AE60::unk8c]--;
+
+        if (saved_selected[FieldClass15AE60::unk8c] > 0)
+        {
+            saved_selected[FieldClass15AE60::unk8c]--;
+        }
+    }
+
+    while (saved_start[FieldClass15AE60::unk8c] + saved_selected[FieldClass15AE60::unk8c] >= FieldClass15AE60::unk88)
+    {
+        if (saved_selected[FieldClass15AE60::unk8c] <= 0)
+        {
+            break;
+        }
+
+        saved_selected[FieldClass15AE60::unk8c]--;
+    }
+
+    configure_selection(FieldClass15AE60::unk88, saved_start[FieldClass15AE60::unk8c], saved_selected[FieldClass15AE60::unk8c]);
+    this->category = category;
+}
+#pragma pop
 
 u8 FieldClass1541B0::func_slotb4()
 {
@@ -1873,8 +2001,28 @@ FieldClass1542D0::~FieldClass1542D0()
 class FieldClass1543D0 : public FieldClass15AE70
 {
 public:
+    /** @brief Create the window with no widgets at the origin. */
+    FieldClass1543D0()
+    {
+        grid = 0;
+        cursor = 0;
+        origin.x = 0.0f;
+        origin.y = 0.0f;
+    }
+
     /** @brief Destroy the window. */
     virtual ~FieldClass1543D0();
+
+    /**
+     * @brief Set the position the window opens from.
+     * @param x Horizontal position.
+     * @param y Vertical position.
+     */
+    void set_origin(float x, float y)
+    {
+        origin.x = x;
+        origin.y = y;
+    }
 
     /** @brief While this is the current window, park the cursor once it has arrived. */
     virtual void func_slot5c();
@@ -1913,6 +2061,7 @@ public:
     FieldObject23CEA0* grid;
     LibSelectionCursor* cursor;
     FieldObject23BE00* marker;
+    LibPoint2 origin;
 };
 
 void FieldClass1543D0::func_slot5c()
@@ -2135,8 +2284,31 @@ FieldClass1543D0::~FieldClass1543D0()
 class FieldClass1544D0 : public FieldClass15AE70
 {
 public:
+    /** @brief Create the window with nothing selected, no widgets, at the origin. */
+    FieldClass1544D0()
+    {
+        selected = -1;
+        origin.x = 0.0f;
+        origin.y = 0.0f;
+        grid = 0;
+        cursor = 0;
+        marker = 0;
+        selected_width = 0.0f;
+    }
+
     /** @brief Destroy the window. */
     virtual ~FieldClass1544D0();
+
+    /**
+     * @brief Set the position the window opens from.
+     * @param x Horizontal position.
+     * @param y Vertical position.
+     */
+    void set_origin(float x, float y)
+    {
+        origin.x = x;
+        origin.y = y;
+    }
 
     /** @brief While this is the current window, settle the cursor and follow the grid selection. */
     virtual void func_slot5c();
@@ -2181,7 +2353,8 @@ public:
     FieldObject23CEA0* grid;
     LibSelectionCursor* cursor;
     s16 selected;
-    u8 unkb2[0xA];
+    u8 unkb2[2];
+    LibPoint2 origin;
     float selected_width;
     FieldObject23BE00* marker;
 };
@@ -2650,6 +2823,14 @@ FieldClass1545D0::FieldClass1545D0()
 class FieldClass1546D0 : public FieldClass15AE70
 {
 public:
+    /** @brief Create the status window. */
+    FieldClass1546D0()
+    {
+        blink = 0;
+        last_second = 0;
+        duration = 0;
+    }
+
     /** @brief Destroy the window and its duration. */
     virtual ~FieldClass1546D0();
 
@@ -3277,7 +3458,7 @@ void FieldClass1547D0::func_slot5c()
     }
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002636B0", func_0026A650);
+INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002636B0", func_slotf4__16FieldClass1547D0FUi);
 
 /**
  * @brief Find the character records and collect the ids of the filled party slots.
@@ -3425,9 +3606,308 @@ u8 FieldClass1548D0::func_slotb4()
     return 2;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002636B0", func_slotb0__16FieldClass1548D0Fv);
+/**
+ * @brief Set the marker's brightness and mark it active.
+ * @param marker Marker to update.
+ * @param value Brightness.
+ */
+static inline void set_marker_brightness(FieldWindowMarker* marker, float value)
+{
+    marker->value = value;
+    marker->active = 1;
+}
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002636B0", func_slot5c__16FieldClass1548D0Fv);
+/**
+ * @brief Put the selection cursor at a position without moving there, and mark it for redraw.
+ * @param grid Selection cursor.
+ * @param x Horizontal position.
+ * @param y Vertical position.
+ */
+static inline void snap_cursor(LibSelectionCursor* grid, float x, float y)
+{
+    grid->position.x = x;
+    grid->position.y = y;
+    grid->arrived = 1;
+    grid->geometry_dirty = 1;
+}
+
+/**
+ * @brief Confirm the selected row: open the party window in the row's mode, the category list, or the system window.
+ * @return Zero while the marker isn't ready, three for an unavailable row, otherwise one.
+ */
+u8 FieldClass1548D0::func_slotb0()
+{
+    // TODO: guessed shape; only a bool local gives the game's materialised sltu/xori test.
+    bool not_ready = !marker->ready;
+
+    if (not_ready == true)
+    {
+        return 0;
+    }
+
+    u8 selection = func_0023B3A0(reinterpret_cast<FieldState23B3A0*>(marker));
+
+    switch (selection)
+    {
+    case 0:
+    case 1:
+    case 3:
+    case 4:
+    {
+        FieldClass1547D0* party = static_cast<FieldClass1547D0*>(static_cast<FieldClass15AE70*>(func_slot44())->func_slot44());
+
+        if (selection == 0 || selection == 1)
+        {
+            party->mode = 0;
+            party->mode_flags = selection + 1;
+        }
+        else
+        {
+            party->mode = selection;
+        }
+
+        set_marker_brightness(marker, 64.0f);
+        const LibPoint2& point = marker->position;
+        FieldObject23CEA0* grid = static_cast<FieldObject23CEA0*>(D_001B643C->unk10->unk14->unk2c);
+        snap_cursor(grid, point.x, point.y);
+        snap_cursor(grid, 204.0f, 64.0f + (78.0f + 128.0f * party->selected_index));
+        D_001B643C->unk10->unk14->unk29 = 1;
+        FieldClass15AE70::unk10->set_codes_and_z(0xB, 0, 0.0f, 0, 0);
+        static_cast<FieldClass15AE70*>(func_slot44())->func_slot58()->set_codes_and_z(0xB, 0, 0.0f, 0, 0);
+        D_001B643C->unk10->unk14->func_00263C70(party);
+        D_001B643C->unk10->unk2a = selection;
+        break;
+    }
+    case 8:
+        if (unkc6 == 0)
+        {
+            return 3;
+        }
+
+        if (unkc6 == 3)
+        {
+            return 3;
+        }
+
+        if (unkc6 == 2)
+        {
+            if (controller)
+            {
+                unkd0 = controller->unk1f4;
+
+                if (unkd0)
+                {
+                    set_marker_brightness(marker, 64.0f);
+                    D_001B643C->unk10->unk14->func_00263C70(unkd0);
+                    unkd0->func_slot18(1, 0x7F);
+                    resident_sound_play(g_sound, 8, 0, 0, 0x7F, 0x40, 0);
+                }
+
+                return 0;
+            }
+        }
+        else
+        {
+            D_001B643C->unk10->unk60 = 0;
+            set_state(0xFF, 0x80);
+            FieldClass15B830* loader = new FieldClass15B830;
+
+            if (loader)
+            {
+                g_update_list->append_node(loader, -1);
+            }
+        }
+
+        break;
+    case 7:
+        if (controller)
+        {
+            category_window = controller->unk48;
+
+            if (category_window)
+            {
+                set_marker_brightness(marker, 64.0f);
+                FieldClass1542D0* window = category_window;
+                window->func_slot20(1);
+                highlight_category(window, func_0023B3A0(window->selector));
+                D_001B643C->unk10->unk14->func_00263C70(category_window);
+            }
+        }
+
+        break;
+    default:
+        func_slot24(1);
+        break;
+    }
+
+    return 1;
+}
+
+/**
+ * @brief Snap a cursor to a position, then onto its grid's position, and show it.
+ * @param cursor Selection cursor.
+ * @param grid Grid the cursor belongs to.
+ * @param from Starting position.
+ */
+static inline void open_cursor(LibSelectionCursor* cursor, FieldObject23CEA0* grid, const LibPoint2& from)
+{
+    snap_cursor(cursor, from.x, from.y);
+    snap_cursor(cursor, grid->position.x, grid->position.y);
+    cursor->unkad = 1;
+}
+
+/**
+ * @brief Open a choice window at a position under its owner and move its cursor onto the grid.
+ * @param owner Window that opens it.
+ * @param window Choice window.
+ * @param point Position it opens from.
+ */
+template <class T>
+static inline void open_choice_window(FieldClass1548D0* owner, T* window, const LibPoint2& point)
+{
+    window->set_origin(point.x, point.y);
+    window->func_slotf4(owner->func_slot54());
+    window->func_slot40(owner);
+    D_001B643C->unk10->unk14->add_child(window);
+    D_001B643C->unk10->unk14->func_00263C70(window);
+    open_cursor(window->cursor, window->grid, point);
+    owner->func_slot24(0);
+}
+
+/**
+ * @brief Open a newly allocated choice window, unless the allocation failed.
+ * @param owner Window that opens it.
+ * @param window Choice window, or null.
+ * @param point Position it opens from.
+ */
+template <class T>
+static inline void open_new_choice_window(FieldClass1548D0* owner, T* window, const LibPoint2& point)
+{
+    if (window == 0)
+    {
+        return;
+    }
+
+    window->set_origin(point.x, point.y);
+    window->func_slotf4(owner->func_slot54());
+    window->func_slot40(owner);
+    D_001B643C->unk10->unk14->add_child(window);
+    D_001B643C->unk10->unk14->func_00263C70(window);
+    open_cursor(window->cursor, window->grid, point);
+    owner->func_slot24(0);
+}
+
+/**
+ * @brief Light the owner's marker and get its position.
+ * @param owner Window whose marker to light.
+ * @return The marker's position.
+ */
+static inline const LibPoint2& light_marker(FieldClass1548D0* owner)
+{
+    set_marker_brightness(owner->marker, 64.0f);
+    return owner->marker->position;
+}
+
+/** @brief While this is the focused window, follow the marker's row and open the row's choice window once it's confirmed. */
+void FieldClass1548D0::func_slot5c()
+{
+    if (D_001B643C->unk10->unk14->func_00261150() != this)
+    {
+        return;
+    }
+
+    // TODO: guessed shape; only a bool local gives the game's materialised sltu/xori test.
+    bool not_ready = !marker->ready;
+
+    if (not_ready)
+    {
+        return;
+    }
+
+    unka8 = func_0023B3A0(reinterpret_cast<FieldState23B3A0*>(marker));
+
+    if (unka8 != unka9)
+    {
+        unka9 = unka8;
+        highlight_row(unka8);
+        FieldClass15AE70* help = static_cast<FieldClass15AE70*>(D_001B643C->unk10->unk14->func_00263C90());
+
+        if (help)
+        {
+            help->func_slot60(unka8 + 0xBBA);
+        }
+
+        s32 selected = unka8;
+        float width = 0.0f;
+        s32 index = 0;
+
+        for (FieldListNode* node = unk2c.head->next; node != 0; node = node->next, index++)
+        {
+            LibTextWidget* text = static_cast<LibTextWidget*>(node->value);
+
+            if (index == selected)
+            {
+                width = lib_text_measure_bounds(text)->width;
+                break;
+            }
+        }
+
+        selected_width = width;
+    }
+
+    s16 selection = func_0023B3A0(reinterpret_cast<FieldState23B3A0*>(marker));
+
+    if (!func_slot28())
+    {
+        return;
+    }
+
+    D_001B643C->unk10->unk2a = selection;
+
+    if (!marker->ready)
+    {
+        return;
+    }
+
+    switch (selection)
+    {
+    case 2:
+        set_state(5, 0x80);
+        break;
+    case 5:
+        set_state(6, 0x80);
+        break;
+    case 9:
+    {
+        if (D_001B643C->unk10->unk14->func_00261150() != this)
+        {
+            return;
+        }
+
+        set_marker_brightness(marker, 64.0f);
+        FieldClass1544D0* window = new (0) FieldClass1544D0;
+
+        if (window == 0)
+        {
+            return;
+        }
+
+        open_choice_window(this, window, marker->position);
+        break;
+    }
+    case 6:
+        if (D_001B643C->unk10->unk14->func_00261150() != this)
+        {
+            return;
+        }
+
+        // TODO: guessed shape; the game reads the marker's position before the allocation but numbers it after.
+        open_new_choice_window(this, new (0) FieldClass1543D0, light_marker(this));
+        break;
+    case 8:
+        break;
+    }
+}
 
 /**
  * @brief Run the base list handler on every list.
@@ -3726,7 +4206,7 @@ FieldClass1548D0::FieldClass1548D0(FieldClass154AD0* owner)
 
     controller = 0;
     controller = owner;
-    unkcc = 0;
+    category_window = 0;
     marker = 0;
     row_marker = 0;
     unkdc = 0;
@@ -3775,6 +4255,16 @@ static inline void set_display_origin(ItemCreationOptionResourceDisplay* display
 class FieldClass1549D0 : public FieldClass15AE70
 {
 public:
+    /** @brief Create the banner window. */
+    FieldClass1549D0()
+    {
+        displays[0] = 0;
+        displays[1] = 0;
+        displays[2] = 0;
+        banner = 0;
+        unkb8 = 0;
+    }
+
     /** @brief Destroy the window. */
     virtual ~FieldClass1549D0();
 
@@ -3787,6 +4277,7 @@ public:
 
     ItemCreationOptionResourceDisplay* displays[3];
     ItemCreationOptionResourceDisplay* banner;
+    u32 unkb8;
 };
 
 /**
@@ -3854,7 +4345,67 @@ FieldClass1549D0::~FieldClass1549D0()
 {
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002636B0", init_windows__16FieldClass154AD0Fv);
+/**
+ * @brief Create the menu windows, link them to each other and add them as children.
+ * @return One after creating every window, or zero when an allocation fails.
+ */
+s32 FieldClass154AD0::init_windows()
+{
+    FieldClass1549D0* banner = new (0) FieldClass1549D0;
+    FieldClass1545D0* help = new (0) FieldClass1545D0;
+    unk1ec = new (0) FieldClass1548D0(this);
+    unk1f0 = new (0) FieldClass1546D0;
+    unk1e8 = new (0) FieldClass1547D0;
+    unk48 = new (0) FieldClass1542D0(this);
+    unk50 = new (0) FieldClass1541B0(this);
+    unk54 = new (0) FieldClass1540B0(this);
+    unk1f4 = new (0) FieldClass153ED0;
+
+    if (!banner || !help || !unk1ec || !unk1f0 || !unk1e8 || !unk1f4)
+    {
+        return 0;
+    }
+
+    banner->func_slotf4(resource_slot);
+    FieldClass153E30::add_child(banner);
+    unk1f0->func_slotf4(resource_slot);
+    FieldClass153E30::add_child(unk1f0);
+    unk1e8->func_slotf4(resource_slot);
+    FieldClass153E30::add_child(unk1e8);
+    unk1e8->unkf4 = help;
+    help->func_slotf4(resource_slot);
+    FieldClass153E30::add_child(help);
+    FieldClass153E30::unk24 = help;
+    unk1ec->func_slotf4(resource_slot);
+    FieldClass153E30::add_child(unk1ec);
+    unk1f4->func_slot40(unk1ec);
+    unk1f4->func_slotf4(resource_slot);
+    FieldClass153E30::add_child(unk1f4);
+    unk48->func_slot40(unk1ec);
+    unk48->func_slot48(unk50);
+    unk48->func_slotf4(resource_slot);
+    FieldClass153E30::add_child(unk48);
+    unk50->func_slot40(unk48);
+    unk50->func_slot48(unk54);
+    unk50->func_slot104(resource_slot);
+    FieldClass153E30::add_child(unk50);
+    unk54->func_slot40(unk50);
+    unk54->func_slotf4(resource_slot);
+    FieldClass153E30::add_child(unk54);
+    unk48->func_slot20(0);
+    unk54->show_details(0);
+    banner->func_slot40(0);
+    help->func_slot40(unk1ec);
+    unk1ec->func_slot40(unk1f0);
+    unk1f0->func_slot40(unk1e8);
+    unk1e8->func_slot40(unk1ec);
+    FieldClass153E30::unk20 = unk1ec;
+    unk1fc = 1;
+    unk1fe = 2;
+    windows_ready_flag = 1;
+    unk1f4->func_slot18(0, 0x7F);
+    return 1;
+}
 
 s32 FieldClass154AD0::on_resource_loaded(void* buffer)
 {

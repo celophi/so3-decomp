@@ -17,12 +17,6 @@ extern "C" float g_frame_seconds;
 
 extern "C" void func_428670(void* object);
 
-/** Scale track handed to func_00293840; it starts with its key data. */
-struct FieldScaleTrack293840
-{
-    void* data;
-};
-
 /** Grid fields the scaled emitters pass on to func_00293840. */
 struct FieldGridEmitter293610
 {
@@ -278,7 +272,388 @@ extern "C" void func_00293840(FieldScaleTrack293840* track, void* output, s32 ca
     }
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00293610", func_0046C540__16FieldClass158820FPv);
+/** One emission point of a particle record. */
+struct FieldParticlePoint293A40
+{
+    u8 kind;
+    float x;
+    float y;
+    float z;
+    float w;
+};
+
+/** Particle record read by the field scene's record factory. */
+struct FieldParticleRecord293A40
+{
+    u8 unk00[0x1D];
+    u8 unk1D;
+    u8 unk1E;
+    u8 unk1F[0x49];
+    u8 unk68;
+    u8 unk69[0xD];
+    u8 unk76;
+    u8 unk77[0x21];
+    float unk98;
+    u8 unk9C[0x1A4];
+    s16 point_count;
+    u8 unk242[2];
+    s32 point_offset;
+};
+
+/**
+ * @brief Add one point, passing its vector by reference.
+ * @param object Grid with the point buffers.
+ * @param value Point kind.
+ * @param vector Point vector.
+ */
+static inline void add_point(FieldClass158930* object, u8 value, const FieldVec4B& vector)
+{
+    func_00295D30(object, value, &vector);
+}
+
+/**
+ * @brief Create a particle grid for a record, or pass other records on to the base scene.
+ * @param record Particle record.
+ * @return The new grid, or the base scene's object.
+ */
+void* FieldClass158820::func_0046C540(void* record)
+{
+    FieldParticleRecord293A40* desc = static_cast<FieldParticleRecord293A40*>(record);
+    void* result = 0;
+
+    switch (desc->unk1E)
+    {
+    case 0:
+        switch (desc->unk1D)
+        {
+        case 3:
+        case 5:
+        case 6:
+            result = new (0) FieldClass1584B0;
+
+            if (!result)
+            {
+                return 0;
+            }
+
+            break;
+        case 4:
+            result = new (0) FieldClass158240;
+
+            if (!result)
+            {
+                return 0;
+            }
+
+            break;
+        }
+
+        break;
+    case 1:
+        switch (desc->unk1D)
+        {
+        case 3:
+        case 4:
+        case 5:
+        case 6:
+        {
+            FieldClass157F00* particle = new (0) FieldClass157F00;
+            result = particle;
+
+            if (!result)
+            {
+                return 0;
+            }
+
+            switch (desc->unk68)
+            {
+            case 0:
+            {
+                float value = desc->unk98;
+                particle->unk4C = 1;
+                particle->unk30 = value;
+                break;
+            }
+            case 1:
+            {
+                float value = desc->unk98 * desc->unk98;
+                particle->unk4C = 2;
+                particle->unk30 = value;
+                break;
+            }
+            case 3:
+            {
+                float value = desc->unk98;
+                particle->unk4C = 4;
+                particle->unk30 = value;
+                break;
+            }
+            case 4:
+            {
+                float value = desc->unk98;
+                particle->unk4C = 5;
+                particle->unk30 = value;
+                break;
+            }
+            case 5:
+            {
+                float value = desc->unk98;
+                particle->unk4C = 6;
+                particle->unk30 = value;
+                break;
+            }
+            }
+
+            break;
+        }
+        }
+
+        break;
+    case 2:
+        switch (desc->unk1D)
+        {
+        case 3:
+        case 4:
+        case 5:
+        case 6:
+        {
+            FieldClass157BC0* particle = new (0) FieldClass157BC0;
+            result = particle;
+
+            if (!result)
+            {
+                return 0;
+            }
+
+            switch (desc->unk68)
+            {
+            case 0:
+            {
+                float value = desc->unk98;
+                particle->unk4C = 1;
+                particle->unk30 = value;
+                break;
+            }
+            case 1:
+            {
+                float value = desc->unk98 * desc->unk98;
+                particle->unk4C = 2;
+                particle->unk30 = value;
+                break;
+            }
+            case 2:
+                particle->unk4C = 3;
+                break;
+            case 3:
+            {
+                float value = desc->unk98;
+                particle->unk4C = 4;
+                particle->unk30 = value;
+                break;
+            }
+            case 4:
+            {
+                float value = desc->unk98;
+                particle->unk4C = 5;
+                particle->unk30 = value;
+                break;
+            }
+            case 5:
+            {
+                float value = desc->unk98;
+                particle->unk4C = 6;
+                particle->unk30 = value;
+                break;
+            }
+            }
+
+            break;
+        }
+        }
+
+        break;
+    case 3:
+        switch (desc->unk1D)
+        {
+        case 3:
+        case 4:
+        case 5:
+        case 6:
+        {
+            FieldClass157880* particle = new (0) FieldClass157880;
+            result = particle;
+
+            if (!result)
+            {
+                return 0;
+            }
+
+            switch (desc->unk68)
+            {
+            case 0:
+            {
+                float value = desc->unk98;
+                particle->unk4C = 1;
+                particle->unk30 = value;
+                break;
+            }
+            case 1:
+            {
+                float value = desc->unk98 * desc->unk98;
+                particle->unk4C = 2;
+                particle->unk30 = value;
+                break;
+            }
+            case 2:
+                particle->unk4C = 3;
+                break;
+            case 3:
+            {
+                float value = desc->unk98;
+                particle->unk4C = 4;
+                particle->unk30 = value;
+                break;
+            }
+            case 4:
+            {
+                float value = desc->unk98;
+                particle->unk4C = 5;
+                particle->unk30 = value;
+                break;
+            }
+            case 5:
+            {
+                float value = desc->unk98;
+                particle->unk4C = 6;
+                particle->unk30 = value;
+                break;
+            }
+            }
+
+            break;
+        }
+        }
+
+        break;
+    case 4:
+        switch (desc->unk1D)
+        {
+        case 3:
+        case 4:
+        case 5:
+        case 6:
+        {
+            FieldClass157610* particle = new (0) FieldClass157610;
+            result = particle;
+
+            if (!result)
+            {
+                return 0;
+            }
+
+            switch (desc->unk68)
+            {
+            case 0:
+            {
+                float value = desc->unk98;
+                particle->unk4C = 1;
+                particle->unk30 = value;
+                break;
+            }
+            case 1:
+            {
+                float value = desc->unk98 * desc->unk98;
+                particle->unk4C = 2;
+                particle->unk30 = value;
+                break;
+            }
+            case 2:
+                particle->unk4C = 3;
+                break;
+            case 3:
+            {
+                float value = desc->unk98;
+                particle->unk4C = 4;
+                particle->unk30 = value;
+                break;
+            }
+            case 4:
+            {
+                float value = desc->unk98;
+                particle->unk4C = 5;
+                particle->unk30 = value;
+                break;
+            }
+            case 5:
+            {
+                float value = desc->unk98;
+                particle->unk4C = 6;
+                particle->unk30 = value;
+                break;
+            }
+            }
+
+            break;
+        }
+        }
+
+        break;
+    case 5:
+        switch (desc->unk1D)
+        {
+        case 3:
+        case 4:
+        case 5:
+        case 6:
+        {
+            FieldClass157540* particle = new (0) FieldClass157540;
+            result = particle;
+
+            if (!result)
+            {
+                return 0;
+            }
+
+            {
+                float value = desc->unk98;
+                particle->unk4C = 1;
+                particle->unk30 = value;
+            }
+
+            if (desc->unk76)
+            {
+                particle->unkC8 = 1;
+            }
+
+            const FieldParticlePoint293A40* point =
+                reinterpret_cast<const FieldParticlePoint293A40*>(reinterpret_cast<const u8*>(desc) + desc->point_offset);
+            s32 count = desc->point_count;
+            particle->unkC9 = 0;
+            particle->unkB0 = new (0) u8[count];
+            particle->unkB4 = new (0) FieldVec4B[count];
+            particle->unkC0 = count;
+            particle->unkC4 = 0;
+
+            for (s32 i = 0; i < count; i++)
+            {
+                add_point(particle, point->kind, FieldVec4B(point->x, point->y, point->z, point->w));
+                point++;
+            }
+
+            break;
+        }
+        }
+
+        break;
+    }
+
+    if (result)
+    {
+        return result;
+    }
+
+    return LibScene::func_0046C540(record);
+}
 
 /**
  * @brief Create an object of a field kind, or pass other kinds on to the base scene.
@@ -637,7 +1012,13 @@ void* FieldClass158820::func_0046BA00(u8 shape, void* data)
     return func_00471480(0x11);
 }
 
-extern "C" void func_00295D30(FieldVectorBuffer293610* object, u8 value, const FieldVector4* vector)
+/**
+ * @brief Append a byte and an optional vector while capacity remains.
+ * @param object Grid with the parallel buffers.
+ * @param value Byte stored at the current count.
+ * @param vector Optional vector copied into the matching slot.
+ */
+extern "C" void func_00295D30(FieldClass158930* object, u8 value, const FieldVec4B* vector)
 {
     if (object->unkC4 < object->unkC0)
     {
@@ -645,7 +1026,7 @@ extern "C" void func_00295D30(FieldVectorBuffer293610* object, u8 value, const F
 
         if (vector != 0)
         {
-            object->unkB4[object->unkC4].packed = vector->packed;
+            object->unkB4[object->unkC4].set(*vector);
         }
 
         object->unkC4++;

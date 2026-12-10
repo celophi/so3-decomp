@@ -8,6 +8,22 @@
 
 typedef struct FieldLinkedObject157F00 FieldLinkedObject157F00;
 
+class FieldClass150F90;
+
+extern FieldClass150F90* D_001B6434;
+
+/** Scale track of the scaled emitters; it starts with its key data. */
+struct FieldScaleTrack293840
+{
+    /** @brief Follow the current actor. */
+    FieldScaleTrack293840()
+    {
+        data = D_001B6434;
+    }
+
+    void* data;
+};
+
 /** Partial scalar state of the distinct D_157F00 class hierarchy. */
 typedef struct FieldObject157F00
 {
@@ -190,6 +206,23 @@ public:
     /** @brief Release the cells, the bit set and the secondary elements. */
     virtual ~FieldClass158DD0();
 
+    // Grid slot overrides; their bodies are still free functions at the slot addresses.
+    virtual void func_slot1c();
+
+    virtual void* cell_at(s32 row, s32 column);
+
+    virtual FieldBitset154E80* func_slot30();
+
+    virtual void func_slot34();
+
+    virtual void func_slot38();
+
+    virtual s32 func_00272D60();
+
+    virtual void func_slot48();
+
+    virtual void resize(s32 rows, s32 columns);
+
     FieldClass1589F8* unk14;
     FieldClass1589F8* unk18;
     FieldBitset154E80* unk1C;
@@ -220,6 +253,31 @@ public:
     virtual ~FieldClass158860()
     {
     }
+
+    // Grid slot overrides; their bodies are still free functions at the slot addresses.
+    virtual void func_slot0c();
+
+    virtual void func_002729A0(s32 capacity, void* output, s32 preserve_row_vector);
+
+    virtual void func_002729B0();
+
+    virtual void func_slot20();
+
+    virtual void func_slot28();
+
+    virtual void func_slot2c();
+
+    virtual void func_slot40();
+
+    virtual void func_slot44();
+
+    virtual void func_slot48();
+
+    virtual void func_slot4c();
+
+    virtual void func_slot50();
+
+    virtual void func_slot54();
 
     /**
      * @brief Set the grid's primary linked emitter.
@@ -344,15 +402,36 @@ public:
     /** @brief Release the arrays unless they are borrowed. */
     virtual ~FieldClass158930();
 
+    // Grid slot overrides; their bodies are still free functions at the slot addresses.
+    virtual void func_slot0c();
+
+    virtual s32 func_slot18(s32 capacity, void* output);
+
+    virtual void func_slot28();
+
+    virtual void func_slot2c();
+
+    virtual void func_slot40();
+
+    virtual void func_slot44();
+
     u8* unkB0;
-    FieldVec4A* unkB4;
+    FieldVec4B* unkB4;
     void* unkB8;
     void* unkBC;
-    u32 unkC0;
-    u32 unkC4;
+    s32 unkC0;
+    s32 unkC4;
     u8 unkC8;
     bool unkC9;
 };
+
+/**
+ * @brief Append a byte and an optional vector while capacity remains.
+ * @param object Grid with the parallel buffers.
+ * @param value Byte stored at the current count.
+ * @param vector Optional vector copied into the matching slot.
+ */
+extern "C" void func_00295D30(FieldClass158930* object, u8 value, const FieldVec4B* vector);
 
 
 /** Partial grid of FieldClass158A18 cells with vtable D_158D00 in main data. */
@@ -364,6 +443,23 @@ public:
 
     /** @brief Release the cells, the bit set and the secondary elements. */
     virtual ~FieldClass158D00();
+
+    // Grid slot overrides; their bodies are still free functions at the slot addresses.
+    virtual void func_slot1c();
+
+    virtual void* cell_at(s32 row, s32 column);
+
+    virtual FieldBitset154E80* func_slot30();
+
+    virtual void func_slot34();
+
+    virtual void func_slot38();
+
+    virtual s32 func_00272D60();
+
+    virtual void func_slot48();
+
+    virtual void resize(s32 rows, s32 columns);
 
     FieldClass158A18* unk14;
     FieldClass158A18* unk18;
@@ -382,6 +478,23 @@ public:
     /** @brief Release the cells, the bit set and the secondary elements. */
     virtual ~FieldClass158C30();
 
+    // Grid slot overrides; their bodies are still free functions at the slot addresses.
+    virtual void func_slot1c();
+
+    virtual void* cell_at(s32 row, s32 column);
+
+    virtual FieldBitset154E80* func_slot30();
+
+    virtual void func_slot34();
+
+    virtual void func_slot38();
+
+    virtual s32 func_00272D60();
+
+    virtual void func_slot48();
+
+    virtual void resize(s32 rows, s32 columns);
+
     FieldClass158A38* unk14;
     FieldClass158A38* unk18;
     FieldBitset154E80* unk1C;
@@ -398,6 +511,23 @@ public:
 
     /** @brief Release the cells, the bit set and the secondary elements. */
     virtual ~FieldClass158B60();
+
+    // Grid slot overrides; their bodies are still free functions at the slot addresses.
+    virtual void func_slot1c();
+
+    virtual void* cell_at(s32 row, s32 column);
+
+    virtual FieldBitset154E80* func_slot30();
+
+    virtual void func_slot34();
+
+    virtual void func_slot38();
+
+    virtual s32 func_00272D60();
+
+    virtual void func_slot48();
+
+    virtual void resize(s32 rows, s32 columns);
 
     FieldClass158A58* unk14;
     FieldClass158A58* unk18;
@@ -416,6 +546,23 @@ public:
     /** @brief Release the cells, the bit set and the secondary elements. */
     virtual ~FieldClass158A90();
 
+    // Grid slot overrides; their bodies are still free functions at the slot addresses.
+    virtual void func_slot1c();
+
+    virtual void* cell_at(s32 row, s32 column);
+
+    virtual FieldBitset154E80* func_slot30();
+
+    virtual void func_slot34();
+
+    virtual void func_slot38();
+
+    virtual s32 func_00272D60();
+
+    virtual void func_slot48();
+
+    virtual void resize(s32 rows, s32 columns);
+
     FieldClass158A78* unk14;
     FieldClass158A78* unk18;
     FieldBitset154E80* unk1C;
@@ -427,9 +574,50 @@ public:
 class FieldClass157AF0 : public FieldClass158D00
 {
 public:
+    /** @brief Start with default emission settings. */
+    FieldClass157AF0()
+    {
+        unk38 = 1.0f;
+        unk44 = 0;
+        primary_emitter = 0;
+        unk4C = 0;
+        unk4D = 0;
+        primary_emission_count = 1;
+        secondary_emitter = 0;
+        secondary_emission_count = 1;
+        unk56 = 0;
+        unk57 = 0;
+        unk04 = 1;
+    }
+
     virtual ~FieldClass157AF0()
     {
     }
+
+    // Grid slot overrides; their bodies are still free functions at the slot addresses.
+    virtual void func_slot0c();
+
+    virtual void func_002729A0(s32 capacity, void* output, s32 preserve_row_vector);
+
+    virtual void func_002729B0();
+
+    virtual void func_slot20();
+
+    virtual void func_slot28();
+
+    virtual void func_slot2c();
+
+    virtual void func_slot40();
+
+    virtual void func_slot44();
+
+    virtual void func_slot48();
+
+    virtual void func_slot4c();
+
+    virtual void func_slot50();
+
+    virtual void func_slot54();
 
     /**
      * @brief Set the grid's primary linked emitter.
@@ -533,9 +721,50 @@ public:
 class FieldClass157E30 : public FieldClass158C30
 {
 public:
+    /** @brief Start with default emission settings. */
+    FieldClass157E30()
+    {
+        unk38 = 1.0f;
+        unk44 = 0;
+        primary_emitter = 0;
+        unk4C = 0;
+        unk4D = 0;
+        primary_emission_count = 1;
+        secondary_emitter = 0;
+        secondary_emission_count = 1;
+        unk56 = 0;
+        unk57 = 0;
+        unk04 = 1;
+    }
+
     virtual ~FieldClass157E30()
     {
     }
+
+    // Grid slot overrides; their bodies are still free functions at the slot addresses.
+    virtual void func_slot0c();
+
+    virtual void func_002729A0(s32 capacity, void* output, s32 preserve_row_vector);
+
+    virtual void func_002729B0();
+
+    virtual void func_slot20();
+
+    virtual void func_slot28();
+
+    virtual void func_slot2c();
+
+    virtual void func_slot40();
+
+    virtual void func_slot44();
+
+    virtual void func_slot48();
+
+    virtual void func_slot4c();
+
+    virtual void func_slot50();
+
+    virtual void func_slot54();
 
     /**
      * @brief Set the grid's primary linked emitter.
@@ -654,9 +883,50 @@ public:
 class FieldClass158170 : public FieldClass158B60
 {
 public:
+    /** @brief Start with default emission settings. */
+    FieldClass158170()
+    {
+        unk38 = 1.0f;
+        unk44 = 0;
+        primary_emitter = 0;
+        unk4C = 0;
+        unk4D = 0;
+        primary_emission_count = 1;
+        secondary_emitter = 0;
+        secondary_emission_count = 1;
+        unk56 = 0;
+        unk57 = 0;
+        unk04 = 1;
+    }
+
     virtual ~FieldClass158170()
     {
     }
+
+    // Grid slot overrides; their bodies are still free functions at the slot addresses.
+    virtual void func_slot0c();
+
+    virtual void func_002729A0(s32 capacity, void* output, s32 preserve_row_vector);
+
+    virtual void func_002729B0();
+
+    virtual void func_slot20();
+
+    virtual void func_slot28();
+
+    virtual void func_slot2c();
+
+    virtual void func_slot40();
+
+    virtual void func_slot44();
+
+    virtual void func_slot48();
+
+    virtual void func_slot4c();
+
+    virtual void func_slot50();
+
+    virtual void func_slot54();
 
     /**
      * @brief Set the grid's primary linked emitter.
@@ -775,9 +1045,50 @@ public:
 class FieldClass158720 : public FieldClass158A90
 {
 public:
+    /** @brief Start with default emission settings. */
+    FieldClass158720()
+    {
+        unk38 = 1.0f;
+        unk44 = 0;
+        unk48 = 0;
+        unk4C = 0;
+        unk4D = 0;
+        unk4F = 1;
+        unk50 = 0;
+        unk55 = 1;
+        unk56 = 0;
+        unk57 = 0;
+        unk04 = 1;
+    }
+
     virtual ~FieldClass158720()
     {
     }
+
+    // Grid slot overrides; their bodies are still free functions at the slot addresses.
+    virtual void func_slot0c();
+
+    virtual void func_002729A0(s32 capacity, void* output, s32 preserve_row_vector);
+
+    virtual void func_002729B0();
+
+    virtual void func_slot20();
+
+    virtual void func_slot28();
+
+    virtual void func_slot2c();
+
+    virtual void func_slot40();
+
+    virtual void func_slot44();
+
+    virtual void func_slot48();
+
+    virtual void func_slot4c();
+
+    virtual void func_slot50();
+
+    virtual void func_slot54();
 
     /**
      * @brief Position a secondary row using optional linear and angular steps.
@@ -825,122 +1136,236 @@ public:
 class FieldClass1577B0 : public FieldClass157E30
 {
 public:
+    /** @brief Clear the two words. */
+    FieldClass1577B0()
+    {
+        unkB0 = 0;
+        unkB4 = 0;
+    }
+
     virtual ~FieldClass1577B0()
     {
     }
+
+    // Grid slot overrides; their bodies are still free functions at the slot addresses.
+    virtual void func_slot0c();
+
+    virtual s32 func_slot18(s32 capacity, void* output);
+
+    u32 unkB0;
+    u32 unkB4;
 };
 
 /** Partial FieldClass157AF0 with vtable D_157A20 in main data. */
 class FieldClass157A20 : public FieldClass157AF0
 {
 public:
+    FieldClass157A20()
+    {
+    }
+
     virtual ~FieldClass157A20()
     {
     }
+
+    // Grid slot overrides; their bodies are still free functions at the slot addresses.
+    virtual s32 func_slot18(s32 capacity, void* output);
 };
 
 /** Partial FieldClass157E30 with vtable D_157D60 in main data. */
 class FieldClass157D60 : public FieldClass157E30
 {
 public:
+    FieldClass157D60()
+    {
+    }
+
     virtual ~FieldClass157D60()
     {
     }
+
+    // Grid slot overrides; their bodies are still free functions at the slot addresses.
+    virtual s32 func_slot18(s32 capacity, void* output);
 };
 
 /** Partial FieldClass158170 with vtable D_1580A0 in main data. */
 class FieldClass1580A0 : public FieldClass158170
 {
 public:
+    FieldClass1580A0()
+    {
+    }
+
     virtual ~FieldClass1580A0()
     {
     }
+
+    // Grid slot overrides; their bodies are still free functions at the slot addresses.
+    virtual s32 func_slot18(s32 capacity, void* output);
 };
 
 /** Partial FieldClass158720 with vtable D_1583E0 in main data. */
 class FieldClass1583E0 : public FieldClass158720
 {
 public:
+    FieldClass1583E0()
+    {
+    }
+
     virtual ~FieldClass1583E0()
     {
     }
+
+    // Grid slot overrides; their bodies are still free functions at the slot addresses.
+    virtual s32 func_slot18(s32 capacity, void* output);
+
+    virtual void func_slot2c();
 };
 
 /** Partial FieldClass158720 with vtable D_158650 in main data. */
 class FieldClass158650 : public FieldClass158720
 {
 public:
+    FieldClass158650()
+    {
+    }
+
     virtual ~FieldClass158650()
     {
     }
+
+    // Grid slot overrides; their bodies are still free functions at the slot addresses.
+    virtual s32 func_slot18(s32 capacity, void* output);
+
+    virtual void func_slot2c();
 };
 
 /** Partial FieldClass1577B0 with vtable D_1576E0 in main data. */
 class FieldClass1576E0 : public FieldClass1577B0
 {
 public:
+    FieldClass1576E0()
+    {
+    }
+
     virtual ~FieldClass1576E0()
     {
     }
+
+    FieldScaleTrack293840 scale;
 };
 
 /** Partial FieldClass157A20 with vtable D_157950 in main data. */
 class FieldClass157950 : public FieldClass157A20
 {
 public:
+    FieldClass157950()
+    {
+    }
+
     virtual ~FieldClass157950()
     {
     }
+
+    FieldScaleTrack293840 scale;
 };
 
 /** Partial FieldClass157D60 with vtable D_157C90 in main data. */
 class FieldClass157C90 : public FieldClass157D60
 {
 public:
+    FieldClass157C90()
+    {
+    }
+
     virtual ~FieldClass157C90()
     {
     }
+
+    FieldScaleTrack293840 scale;
 };
 
 /** Partial FieldClass1580A0 with vtable D_157FD0 in main data. */
 class FieldClass157FD0 : public FieldClass1580A0
 {
 public:
+    FieldClass157FD0()
+    {
+    }
+
     virtual ~FieldClass157FD0()
     {
     }
+
+    FieldScaleTrack293840 scale;
 };
 
 /** Partial FieldClass1583E0 with vtable D_158310 in main data. */
 class FieldClass158310 : public FieldClass1583E0
 {
 public:
+    FieldClass158310()
+    {
+    }
+
     virtual ~FieldClass158310()
     {
     }
+
+    // Grid slot overrides; their bodies are still free functions at the slot addresses.
+    virtual void func_slot2c();
+
+    FieldScaleTrack293840 scale;
 };
 
 /** Partial FieldClass158650 with vtable D_158580 in main data. */
 class FieldClass158580 : public FieldClass158650
 {
 public:
+    FieldClass158580()
+    {
+    }
+
     virtual ~FieldClass158580()
     {
     }
+
+    // Grid slot overrides; their bodies are still free functions at the slot addresses.
+    virtual void func_slot2c();
+
+    FieldScaleTrack293840 scale;
 };
 
 /** Partial FieldClass1576E0 with vtable D_157610 in main data. */
 class FieldClass157610 : public FieldClass1576E0
 {
 public:
+    FieldClass157610()
+    {
+    }
+
     virtual ~FieldClass157610();
+
+    // Grid slot overrides; their bodies are still free functions at the slot addresses.
+    virtual void func_002729A0(s32 capacity, void* output, s32 preserve_row_vector);
+
+    virtual void resize(s32 rows, s32 columns);
 };
 
 /** Partial FieldClass157950 with vtable D_157880 in main data. */
 class FieldClass157880 : public FieldClass157950
 {
 public:
+    FieldClass157880()
+    {
+    }
+
     virtual ~FieldClass157880();
+
+    // Grid slot overrides; their bodies are still free functions at the slot addresses.
+    virtual void func_002729A0(s32 capacity, void* output, s32 preserve_row_vector);
+
+    virtual void resize(s32 rows, s32 columns);
 };
 
 /**
@@ -950,44 +1375,100 @@ public:
 class FieldClass173F80 : public FieldClass158930
 {
 public:
+    FieldClass173F80()
+    {
+    }
+
     virtual ~FieldClass173F80()
     {
     }
+
+    // Lib slot overrides kept out of line in Lib.
+    virtual void func_slot40();
+
+    virtual void func_slot44();
+
+    FieldScaleTrack293840 scale;
 };
 
 /** Partial FieldClass173F80 with vtable D_157540 in main data. */
 class FieldClass157540 : public FieldClass173F80
 {
 public:
+    FieldClass157540()
+    {
+    }
+
     virtual ~FieldClass157540();
+
+    // Grid slot overrides; their bodies are still free functions at the slot addresses.
+    virtual void func_002729A0(s32 capacity, void* output, s32 preserve_row_vector);
+
+    virtual void resize(s32 rows, s32 columns);
 };
 
 /** Partial FieldClass157C90 with vtable D_157BC0 in main data. */
 class FieldClass157BC0 : public FieldClass157C90
 {
 public:
+    FieldClass157BC0()
+    {
+    }
+
     virtual ~FieldClass157BC0();
+
+    // Grid slot overrides; their bodies are still free functions at the slot addresses.
+    virtual void func_002729A0(s32 capacity, void* output, s32 preserve_row_vector);
+
+    virtual void resize(s32 rows, s32 columns);
 };
 
 /** Partial FieldClass157FD0 with vtable D_157F00 in main data. */
 class FieldClass157F00 : public FieldClass157FD0
 {
 public:
+    FieldClass157F00()
+    {
+    }
+
     virtual ~FieldClass157F00();
+
+    // Grid slot overrides; their bodies are still free functions at the slot addresses.
+    virtual void func_002729A0(s32 capacity, void* output, s32 preserve_row_vector);
+
+    virtual void resize(s32 rows, s32 columns);
 };
 
 /** Partial FieldClass158310 with vtable D_158240 in main data. */
 class FieldClass158240 : public FieldClass158310
 {
 public:
+    FieldClass158240()
+    {
+    }
+
     virtual ~FieldClass158240();
+
+    // Grid slot overrides; their bodies are still free functions at the slot addresses.
+    virtual void func_002729A0(s32 capacity, void* output, s32 preserve_row_vector);
+
+    virtual void resize(s32 rows, s32 columns);
 };
 
 /** Partial FieldClass158580 with vtable D_1584B0 in main data. */
 class FieldClass1584B0 : public FieldClass158580
 {
 public:
+    FieldClass1584B0()
+    {
+    }
+
     virtual ~FieldClass1584B0();
+
+    // Grid slot overrides; their bodies are still free functions at the slot addresses.
+    virtual void func_002729A0(s32 capacity, void* output, s32 preserve_row_vector);
+
+    virtual void resize(s32 rows, s32 columns);
 };
 
 

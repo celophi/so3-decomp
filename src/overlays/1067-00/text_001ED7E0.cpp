@@ -1,4 +1,5 @@
 #include "include_asm.h"
+#include "main/sound.h"
 #include "overlays/lib/vector_inlines.h"
 #include "overlays/lib/light.h"
 #include "overlays/1067-00/text_001E6C50.h"
@@ -2080,7 +2081,79 @@ extern "C" s32 func_001F10B0(FieldScriptCursorU32* cursor)
     return 1;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_001ED7E0", func_001F1190);
+extern "C" void func_001FF5A0(void* object, u32 key, u32 option);
+
+extern "C" void func_001FF740(FieldClass150D00* object, FieldClass152430* target, FieldVec4B* position);
+
+extern "C" void func_001FF680(FieldClass150D00* object, FieldClass152430* target, FieldVec4B* position);
+
+/**
+ * @brief Script command: set what the camera follows and how.
+ * @param cursor Script operands.
+ * @param count Operand count.
+ * @return Always one.
+ */
+extern "C" s32 func_001F1190(FieldScriptCursorU32* cursor, u32 count)
+{
+    u32 key = *cursor->current++;
+    u32 flags = *cursor->current++;
+    FieldClass152410* camera = static_cast<FieldClass152410*>(g_field_context_ref->context->unk14);
+    FieldClass1514D0* motion = &camera->unk30;
+    FieldClass150D00* follow = &camera->unk250;
+    u32 snap = flags & 2;
+
+    func_001FF5A0(follow, key, snap != 0);
+
+    switch (flags & 5)
+    {
+    case 1:
+        camera->unk36e = 1;
+        break;
+    case 4:
+    {
+        camera->unk36e = 3;
+        FieldVec4A motion_offset(0.0f, 0.0f, 0.0f, 0.0f);
+        FieldVec4A follow_offset(0.0f, 0.0f, 0.0f, 0.0f);
+
+        if (count > 2)
+        {
+            motion_offset.x = (float)(s32)*cursor->current++;
+            motion_offset.y = (float)(s32)*cursor->current++;
+            motion_offset.z = (float)(s32)*cursor->current++;
+            follow_offset.x = (float)(s32)*cursor->current++;
+            follow_offset.y = (float)(s32)*cursor->current++;
+            follow_offset.z = (float)(s32)*cursor->current++;
+        }
+
+        motion->unk50 = motion_offset;
+        follow->unk50 = follow_offset;
+
+        if (snap)
+        {
+            FieldClass152430* target = follow->unka0;
+            FieldVec4B position;
+            func_001FF740(follow, target, &position);
+            func_001FF680(follow, target, &position);
+            follow->unk30 = reinterpret_cast<const FieldVec4A&>(position);
+            follow->unk10 = reinterpret_cast<const FieldVec4A&>(position);
+            func_0020A790(motion, target, &position);
+            motion->unk30 = reinterpret_cast<const FieldVec4A&>(position);
+            motion->unk10 = reinterpret_cast<const FieldVec4A&>(position);
+            const FieldVec4B* base = reinterpret_cast<const FieldVec4B*>(&follow->unk10);
+            FieldVec4B offset = reinterpret_cast<const FieldVec4B&>(motion->unk10) - *base;
+            resident_sound_set_listener(g_sound, camera->unk308, 300.0f, 1000.0f);
+        }
+
+        break;
+    }
+    default:
+        camera->unk36e = 0;
+        resident_sound_set_listener(g_sound, motion->unk00, 300.0f, 1000.0f);
+        break;
+    }
+
+    return 1;
+}
 
 /**
  * @brief Queue a command waiting to invoke the selected motion callback.

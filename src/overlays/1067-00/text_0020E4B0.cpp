@@ -364,7 +364,97 @@ void func_0020F110(ResidentContextObject38* state, u8 small_motor, u8 large_moto
 }
 #pragma pop
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0020E4B0", func_0020F230);
+/**
+ * @brief Return the address of one of the eight transition slots.
+ * @param effects Display effects owning the slots.
+ * @param index Slot index.
+ * @return Address of the slot.
+ */
+static inline FieldClass152600** transition_slot(FieldDisplayEffects* effects, u8 index)
+{
+    return &effects->transitions[index];
+}
+
+/**
+ * @brief Start a screen transition: mode 3 replaces the full-screen transition, other modes start (creating if
+ *        needed) the transition in one of the eight effect slots.
+ * @param object Field script context.
+ * @param index Effect slot.
+ * @param first Start colour.
+ * @param second End colour.
+ * @param mode Transition mode.
+ * @param flag Flag passed to the transition.
+ * @param options Bit 0 selects draw bucket 9, bit 1 draw bucket 10.
+ * @param duration Transition time.
+ * @param angle Transition angle.
+ * @param third Third transition value.
+ * @return The transition, or null when the full-screen transition failed to start.
+ */
+extern "C" FieldClass152600* func_0020F230(FieldClass1516A0* object, u32 index, u32 first, u32 second, s8 mode, u32 flag,
+                                           u32 options, float duration, float angle, float third)
+{
+    if (mode == 3)
+    {
+        if (object->unk5c4)
+        {
+            lib_object_detach_owner(object->unk5c4);
+            object->unk5c4->func_001DD7B0();
+            object->unk5c4 = 0;
+        }
+
+        object->unk5c4 = reinterpret_cast<FieldListObject*>(new FieldClass1524C0);
+
+        if (reinterpret_cast<FieldClass1524C0*>(object->unk5c4)->start(first, second, duration, mode, flag, angle, third))
+        {
+            u8 bits = options;
+
+            if (bits & 1)
+            {
+                reinterpret_cast<FieldClass1524C0*>(object->unk5c4)->draw_bucket_default = 9;
+            }
+
+            if (bits & 2)
+            {
+                reinterpret_cast<FieldClass1524C0*>(object->unk5c4)->draw_bucket_default = 10;
+            }
+
+            static_cast<LibRenderer*>(g_renderer)->append_node(object->unk5c4, -1);
+            return reinterpret_cast<FieldClass1524C0*>(object->unk5c4);
+        }
+
+        if (object->unk5c4)
+        {
+            object->unk5c4->func_001DD7B0();
+            object->unk5c4 = 0;
+        }
+
+        return 0;
+    }
+
+    FieldClass152600** slot = transition_slot(&object->effects, index);
+
+    if (!*slot)
+    {
+        *slot = new FieldClass152600;
+        (*slot)->index = index;
+        static_cast<LibRenderer*>(g_renderer)->insert_node_after(g_renderer, *slot, -1);
+    }
+
+    (*slot)->start(first, second, duration, mode, flag, angle, third);
+    u8 bits = options;
+
+    if (bits & 1)
+    {
+        (*slot)->draw_bucket_default = 9;
+    }
+
+    if (bits & 2)
+    {
+        (*slot)->draw_bucket_default = 10;
+    }
+
+    return *slot;
+}
 
 /** @brief Unlink the transition, destroy it and release the attached objects. */
 void FieldClass1524C0::destroy()
@@ -374,11 +464,11 @@ void FieldClass1524C0::destroy()
 
     for (s32 i = 0; i < 16; i++)
     {
-        if (objects[i])
+        if (captures[i])
         {
-            lib_object_detach_owner(objects[i]);
-            objects[i]->func_001DD7B0();
-            objects[i] = 0;
+            lib_object_detach_owner(captures[i]);
+            captures[i]->destroy();
+            captures[i] = 0;
         }
     }
 }

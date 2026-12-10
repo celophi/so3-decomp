@@ -9,6 +9,7 @@
 #ifdef __cplusplus
 class FieldClass1525F0;
 class FieldListObject;
+class LibImageCapture;
 
 /** Corner point of a transition in screen pixels. */
 struct FieldTransitionCorner
@@ -87,14 +88,14 @@ public:
      * @brief Start the transition.
      * @param first Start colour.
      * @param second End colour.
-     * @param mode Transition mode.
      * @param duration Time the transition runs for.
+     * @param mode Transition mode.
+     * @param flag Byte kept at 0xF4.
      * @param angle Start angle of the corner points.
      * @param third Value kept at 0xCC.
-     * @param flag Byte kept at 0xF4.
      * @return Always 1.
      */
-    virtual s32 start(u32 first, u32 second, s8 mode, float duration, float angle, float third, u32 flag);
+    virtual s32 start(u32 first, u32 second, float duration, s8 mode, u32 flag, float angle, float third);
 
     /** @brief Clear the field object's link to this transition. */
     virtual void unlink();
@@ -171,26 +172,26 @@ public:
      * @brief Start the transition.
      * @param first Starting colour.
      * @param second Unused.
-     * @param mode Transition mode.
      * @param duration Time the transition runs for.
+     * @param mode Transition mode.
+     * @param flag Unused.
      * @param angle Start angle.
      * @param third Third start value.
-     * @param flag Unused.
      * @return Nonzero when the transition started.
      */
-    virtual s32 start(u32 first, u32 second, s8 mode, float duration, float angle, float third, u32 flag);
+    virtual s32 start(u32 first, u32 second, float duration, s8 mode, u32 flag, float angle, float third);
 
     /** @brief Clear the field object's link to this transition. */
     virtual void unlink();
 
     u8 unk100[0x884];
-    FieldListObject* objects[16];
+    LibImageCapture* captures[16];
     void* buffer;
     u32 unk9c8;
-    u32 unk9cc;
-    u8 unk9d0[4];
+    s32 unk9cc;
+    s32 capture_frame;
     s32 unk9d4;
-    u8 unk9d8;
+    s8 capture_state;
     u8 unk9d9;
     u8 unk9da[2];
     FieldTransitionChunk chunks[16];

@@ -182,7 +182,7 @@ public:
 
     virtual void func_slot20();
 
-    virtual void func_slot24();
+    virtual void* cell_at(s32 row, s32 column);
 
     virtual void func_slot28();
 
@@ -286,7 +286,7 @@ public:
 
     virtual void func_slot20();
 
-    virtual void func_slot24();
+    virtual void* cell_at(s32 row, s32 column);
 
     virtual void func_slot28();
 
@@ -328,7 +328,7 @@ public:
 
     virtual void func_slot20();
 
-    virtual void func_slot24();
+    virtual void* cell_at(s32 row, s32 column);
 
     virtual void func_slot28();
 
@@ -1412,6 +1412,22 @@ float func_002CABA0(void* object);
 class FieldClass15A760 : public FieldListObject
 {
 public:
+    /**
+     * @brief Allocate through the Lib heap.
+     * @param size Allocation size.
+     * @return Storage or null.
+     */
+    static void* operator new(u32 size);
+
+    /** @brief Start with no actor, kind or key. */
+    FieldClass15A760()
+    {
+        unk18 = 0;
+        unk1c = 0;
+        unk20 = 0;
+        unk21 = 0;
+    }
+
     virtual ~FieldClass15A760()
     {
     }
@@ -1421,6 +1437,13 @@ public:
      * @param object Storage to release.
      */
     static void operator delete(void* object);
+
+    u8 unk14[4];
+    void* unk18;
+    u32 unk1c;
+    s8 unk20;
+    u8 unk21;
+    u8 unk22[2];
 };
 
 /** Partial FieldClass15A760 object with vtable D_15A690 in main data. */
@@ -1471,13 +1494,49 @@ public:
 class FieldClass15AAB0 : public FieldClass15A760
 {
 public:
+    /** @brief Start with no target or child and the flags clear. */
+    FieldClass15AAB0()
+    {
+        unk24 = 0;
+        unk28 = 0;
+        unk2C = 0;
+        set_flags(0);
+        unk38 = 0;
+    }
+
+    /**
+     * @brief Set the six single-bit flags at offset 0x47 to one value.
+     * @param value Value for each flag.
+     */
+    void set_flags(s32 value)
+    {
+        unk47_0 = value;
+        unk47_2 = value;
+        unk47_4 = value;
+        unk47_5 = value;
+        unk47_6 = value;
+        unk47_7 = value;
+    }
+
     virtual ~FieldClass15AAB0();
 
     /** @brief Delete the child, then detach this object and queue it for release. */
     virtual void func_001DD7B0();
 
-    u8 unk14[0x18];
+    void* unk24;
+    u32 unk28;
     FieldListObject* unk2C;
+    u8 unk30[8];
+    u32 unk38;
+    u8 unk3c[0xB];
+    u8 unk47_0 : 1;
+    u8 unk47_1 : 1;
+    u8 unk47_2 : 1;
+    u8 unk47_3 : 1;
+    u8 unk47_4 : 1;
+    u8 unk47_5 : 1;
+    u8 unk47_6 : 1;
+    u8 unk47_7 : 1;
 };
 #endif
 

@@ -22,6 +22,23 @@ struct FieldHeightEntry
 };
 
 /** Partial FieldClass151510 with vtable D_154C10 in main data, an owned child at offset 0xD8 and two node lists. */
+/** Area a height grid covers on the ground plane. */
+struct FieldHeightBounds
+{
+    FieldHeightBounds()
+    {
+        max_z = 0.0f;
+        max_x = 0.0f;
+        min_z = 0.0f;
+        min_x = 0.0f;
+    }
+
+    float min_x;
+    float min_z;
+    float max_x;
+    float max_z;
+};
+
 class FieldClass154C10 : public FieldClass151510
 {
 public:
@@ -65,12 +82,10 @@ public:
     u32 unk1d8;
     u32 unk1dc;
     u32 unk1e0;
-    u32 unk1e4;
-    u32 unk1e8;
-    u32 unk1ec;
-    u32 unk1f0;
-    u8* unk1f4;
-    u8 unk1f8[2];
+    FieldHeightBounds cell_bounds;
+    u32* cell_masks;
+    s8 cell_columns;
+    s8 cell_rows;
     u8 unk1fa_0 : 1;
     u8 unk1fa_1 : 1;
     u8 unk1fa_2 : 1;
@@ -88,7 +103,7 @@ extern "C" {
  * @param range Margin added to the band; zero skips the band test.
  * @return One with the height written, or zero outside the band or the grid.
  */
-s32 func_0026EEE0(FieldHeightEntry* entry, const FieldVec4A* point, float* height, s16 range);
+bool func_0026EEE0(FieldHeightEntry* entry, const FieldVec4A* point, float* height, s16 range);
 
 /**
  * @brief Point a height entry at a grid and work out its band: the heights of the grid's highest and lowest cells,

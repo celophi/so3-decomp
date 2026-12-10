@@ -285,14 +285,6 @@ bool func_00295E30(FieldObject1583E0* object);
 bool func_00295E40(FieldObject158650* object);
 
 /**
- * @brief Append a byte and an optional four-float value while capacity remains.
- * @param object Receiver containing parallel buffers and their count.
- * @param value Byte stored at the current count.
- * @param vector Optional aligned value copied into the corresponding slot.
- */
-void func_00295D30(FieldVectorBuffer293610* object, u8 value, const FieldVector4* vector);
-
-/**
  * @brief Store the floating-point value at offset 0x28.
  * @param object Object to update.
  * @param value Value to store.

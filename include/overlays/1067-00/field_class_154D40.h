@@ -202,7 +202,13 @@ public:
 
     virtual void func_slot20() = 0;
 
-    virtual void func_slot24() = 0;
+    /**
+     * @brief Find a cell by row and column.
+     * @param row Row index.
+     * @param column Column index.
+     * @return The cell.
+     */
+    virtual void* cell_at(s32 row, s32 column) = 0;
 
     virtual void func_slot28() = 0;
 

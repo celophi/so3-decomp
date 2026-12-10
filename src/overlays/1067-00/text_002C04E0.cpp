@@ -261,9 +261,11 @@ struct FieldMotion
 /** Flag byte at offset 0x47 of a FieldNode. */
 struct FieldNodeFlags47
 {
-    u8 unk0_1 : 2;
+    u8 unk0 : 1;
+    u8 unk1 : 1;
     u8 unk2 : 1;
-    u8 unk3_4 : 2;
+    u8 unk3 : 1;
+    u8 unk4 : 1;
     u8 unk5 : 1;
     u8 unk6 : 1;
     u8 unk7 : 1;
@@ -281,9 +283,14 @@ struct FieldNodeTarget
 /** Partial per-key record of a FieldList, with a heading offset in degrees. */
 struct FieldNodeRecord14
 {
-    u8 unk00[0xC];
+    float x;
+    float y;
+    float z;
     float heading;
-    u8 unk10[4];
+    u8 kind;
+    u8 flag0 : 1;
+    u8 flag1_7 : 7;
+    u8 unk12[2];
 };
 
 /** Partial list object kept in a FieldList, with flags and a signed key. */
@@ -322,19 +329,28 @@ struct FieldList
 {
     u8 pad00[0x20];
     FieldNode sentinel;
-    u8 pad88[0x78];
+    u8 pad88[0x10];
+    FieldClass150EB0* unk98[0x1A];
     FieldNodeRecord14* records;
     u8 pad104[8];
     s8* keys;
-    u8 pad110[0x10];
+    float unk110;
+    float unk114;
+    u8 pad118[8];
     s8 counts[6];
     s8 unk126;
-    u8 pad127[5];
+    s8 unk127;
+    s8 unk128;
+    u8 pad129[3];
     u8 unk12c_0 : 1;
     u8 unk12c_1 : 1;
     u8 unk12c_2 : 1;
     u8 unk12c_3 : 1;
     u8 unk12c_4_7 : 4;
+    u8 pad12d[3];
+    u32 unk130;
+    u8 pad134[5];
+    s8 unk139;
 };
 
 struct FieldState28
@@ -1639,8 +1655,6 @@ FieldClass15A6B0::~FieldClass15A6B0()
 {
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002C04E0", func_002C4210);
-
 /** Partial controller with a FieldClass1502A0 list at offset 0x20, with vtable D_15AAF0 in main data. */
 class FieldClass15AAF0 : public FieldClass1553B0, public FieldClass1502A0
 {
@@ -1676,6 +1690,97 @@ public:
  * @return The copy.
  */
 extern "C" FieldClass152F00* func_002C83A0(FieldClass15AAF0* list, FieldClass150EB0* source, s32 value);
+
+/**
+ * @brief Create a node's effect objects at a placement unless the node's flag is set.
+ * @param node Node the effects belong to.
+ * @param orientation Orientation for the effects.
+ * @param position Position for the effects.
+ */
+extern "C" void func_002C5690(FieldThing* node, const FieldVec4A* orientation, const FieldVec4B* position);
+
+/**
+ * @brief Count down the timer; after 90 ticks either place the effects or make two actor copies, and release the
+ * node unless a script record is missing.
+ * @param object Node to update.
+ */
+extern "C" void func_002C4210(FieldPair* object)
+{
+    if (!(object->timer <= 0.0f))
+    {
+        object->timer -= g_frame_ticks;
+    }
+
+    switch (object->state)
+    {
+    case 0:
+        object->timer = 90.0f;
+        object->state = 1;
+        break;
+    case 1:
+        if (object->timer <= 0.0f)
+        {
+            if (object->flag0)
+            {
+                object->unk30.w = 1.0f;
+                func_004CF640(&object->unk30.x);
+                FieldClass150F90* target = object->second->target;
+                FieldVec4B position(FieldVec4A(-50.0f, -190.0f, 0.0f, 1.0f));
+                func_00433730(static_cast<LibTransformOwner*>(target->unk80)->get_transform_matrix(), &position, &position);
+                func_002C5690(object->second, &object->unk30, &position);
+            }
+            else
+            {
+                FieldClass15AAF0* controller;
+                FieldClass152F00* actor;
+                FieldClass151D40* script = reinterpret_cast<FieldClass151D40*>(g_field_context_ref->context->unk38);
+                controller = static_cast<FieldClass15AAF0*>(object->owner);
+                s32 value = controller->unk108++;
+
+                if (controller->unk108 > 3000)
+                {
+                    controller->unk108 = 2000;
+                }
+
+                actor = func_002C83A0(controller, controller->unk98[11], value);
+                actor->func_00205710(&object->second->target->unk20);
+                actor->unk30 = object->second->target->unk30;
+                FieldScriptRecord217590* record = func_00217590(reinterpret_cast<FieldScriptObject151D40*>(script), 0x3F8);
+
+                if (!record)
+                {
+                    return;
+                }
+
+                script->func_0021DC60(record->offset, ((record->packet & 0xFF0000FF) << 8 | actor->unk70 << 16) | 2);
+                value = controller->unk108++;
+
+                if (controller->unk108 > 3000)
+                {
+                    controller->unk108 = 2000;
+                }
+
+                object->actor = func_002C83A0(controller, controller->unk98[12], value);
+                object->actor->func_00205710(&object->actor->unk20);
+                object->actor->unk30 = object->second->target->unk30;
+                record = func_00217590(reinterpret_cast<FieldScriptObject151D40*>(script), 0x3FA);
+
+                if (!record)
+                {
+                    return;
+                }
+
+                script->func_0021DC60(record->offset, ((record->packet & 0xFF0000FF) << 8 | object->actor->unk70 << 16) | 2);
+            }
+
+            object->state = 2;
+            lib_object_detach_owner(object);
+            object->func_001DD7B0();
+        }
+
+        break;
+    }
+}
 
 /**
  * @brief Link two nodes, then make the controller's actor copy for them and post its script event.
@@ -1722,15 +1827,6 @@ extern "C" void func_002C44C0(FieldPair* object, FieldThing* first, FieldThing* 
     }
 }
 
-
-
-/**
- * @brief Create a node's effect objects at a placement unless the node's flag is set.
- * @param node Node the effects belong to.
- * @param orientation Orientation for the effects.
- * @param position Position for the effects.
- */
-extern "C" void func_002C5690(FieldThing* node, const FieldVec4A* orientation, const FieldVec4B* position);
 
 /**
  * @brief Count down the timer; once the actor copy is ready, wait 80 ticks, then either place the effects or make a
@@ -1841,7 +1937,92 @@ extern "C" void func_002C49B0(FieldPair* object, FieldThing* first, FieldThing* 
     }
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002C04E0", func_002C4B50);
+/**
+ * @brief Count down the timer; once the actor copy is ready, wait 37 ticks, then either place the effects or make
+ * two more actor copies, and release the node unless a script record is missing.
+ * @param object Node to update.
+ */
+extern "C" void func_002C4B50(FieldPair* object)
+{
+    if (!(object->timer <= 0.0f))
+    {
+        object->timer -= g_frame_ticks;
+    }
+
+    switch (object->state)
+    {
+    case 0:
+        if (object->actor->func_00204420())
+        {
+            object->timer = 37.0f;
+            object->state = 1;
+        }
+
+        break;
+    case 1:
+        if (object->timer <= 0.0f)
+        {
+            if (object->flag0)
+            {
+                object->unk30.w = 1.0f;
+                func_004CF640(&object->unk30.x);
+                FieldClass150F90* target = object->second->target;
+                FieldVec4B position(FieldVec4A(0.0f, -190.0f, 82.0f, 1.0f));
+                func_00433730(static_cast<LibTransformOwner*>(target->unk80)->get_transform_matrix(), &position, &position);
+                func_002C5690(object->second, &object->unk30, &position);
+            }
+            else
+            {
+                FieldClass15AAF0* controller;
+                FieldClass152F00* actor;
+                FieldClass151D40* script = reinterpret_cast<FieldClass151D40*>(g_field_context_ref->context->unk38);
+                controller = static_cast<FieldClass15AAF0*>(object->owner);
+                s32 value = controller->unk108++;
+
+                if (controller->unk108 > 3000)
+                {
+                    controller->unk108 = 2000;
+                }
+
+                actor = func_002C83A0(controller, controller->unk98[11], value);
+                actor->func_00205710(&object->second->target->unk20);
+                actor->unk30 = object->second->target->unk30;
+                FieldScriptRecord217590* record = func_00217590(reinterpret_cast<FieldScriptObject151D40*>(script), 0x3F8);
+
+                if (!record)
+                {
+                    return;
+                }
+
+                script->func_0021DC60(record->offset, ((record->packet & 0xFF0000FF) << 8 | actor->unk70 << 16) | 2);
+                value = controller->unk108++;
+
+                if (controller->unk108 > 3000)
+                {
+                    controller->unk108 = 2000;
+                }
+
+                actor = func_002C83A0(controller, controller->unk98[12], value);
+                actor->func_00205710(&object->actor->unk20);
+                actor->unk30 = object->second->target->unk30;
+                record = func_00217590(reinterpret_cast<FieldScriptObject151D40*>(script), 0x3FA);
+
+                if (!record)
+                {
+                    return;
+                }
+
+                script->func_0021DC60(record->offset, ((record->packet & 0xFF0000FF) << 8 | actor->unk70 << 16) | 2);
+            }
+
+            object->state = 1;
+            lib_object_detach_owner(object);
+            object->func_001DD7B0();
+        }
+
+        break;
+    }
+}
 
 /**
  * @brief Link two nodes, then make the controller's actor copy for them and post its script event.
@@ -2494,6 +2675,57 @@ extern "C" void func_002C78B0(FieldList* object, s8 key, s32 force, float durati
 }
 
 /**
+ * @brief Place an actor at a point.
+ * @param actor Actor to place.
+ * @param position Point; its w is set to one.
+ */
+static inline void place_actor(FieldClass152F00* actor, FieldVec4B position)
+{
+    position.w = 1.0f;
+    actor->func_00205710(reinterpret_cast<FieldVec4A*>(&position));
+}
+
+/**
+ * @brief Find the first node holding a key with bit 16 of its kind set.
+ * @param list List to search.
+ * @param key Key to find.
+ * @return The node, or null.
+ */
+static inline FieldNode* find_key(FieldList* list, s8 key)
+{
+    FieldNode* node = &list->sentinel;
+
+    for (;;)
+    {
+        node = node->next();
+
+        if (&list->sentinel == node)
+        {
+            break;
+        }
+
+        if ((node->flags & 0x10000) && key == node->key)
+        {
+            return node;
+        }
+    }
+
+    return 0;
+}
+
+/**
+ * @brief Copy a slot's actor for a list.
+ * @param list List the copy is made for.
+ * @param slot Slot whose actor is copied.
+ * @param value Value stored in the copy.
+ * @return The copy.
+ */
+static inline FieldClass152F00* copy_slot_actor(FieldList* list, s8 slot, u32 value)
+{
+    return func_002C83A0(reinterpret_cast<FieldClass15AAF0*>(list), list->unk98[slot], value);
+}
+
+/**
  * @brief Add a node with a slot and key to the list.
  * @param object List to add to.
  * @param slot Slot index.
@@ -2523,7 +2755,118 @@ extern "C" void func_002C79C0(FieldList* object, const s8* counts, const s8* key
     }
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002C04E0", func_002C7A90);
+extern "C" ResidentHeap* D_001B6698;
+
+/** Node kind table entry, one per slot. */
+struct FieldSlotKind
+{
+    u32 flags;
+    u32 unk04;
+};
+
+extern "C" FieldSlotKind D_30EA14[];
+
+extern "C" void func_32FDF0(FieldNode* node, u8 flag);
+
+/**
+ * @brief Reset a new node: fade its actor out, clear its flags and face the actor along the key's record.
+ * @param node Node to reset.
+ */
+extern "C" void func_002C5480(FieldNode* node);
+
+/**
+ * @brief Add a node with a slot and key to the list: copy the slot's actor with the next free value, place and turn
+ *        it at the key's record, then link a new node to it and to the first node already holding the key.
+ * @param object List to add to.
+ * @param slot Slot index.
+ * @param key Signed key.
+ * @param flag Nonzero to turn the actor round.
+ */
+extern "C" void func_002C7A90(FieldList* object, s8 slot, s8 key, s32 flag)
+{
+    object->unk126++;
+    FieldNode* node = &object->sentinel;
+    u32 value = 1000;
+
+    for (;;)
+    {
+        node = node->next();
+
+        if (&object->sentinel == node)
+        {
+            break;
+        }
+
+        u32 next = static_cast<FieldClass152F00*>(node->unk18)->unk70;
+
+        if (value < next)
+        {
+            value = next;
+        }
+    }
+
+    u32 kind = D_30EA14[slot].flags;
+    FieldClass152F00* actor = copy_slot_actor(object, slot, value + 1);
+    actor->unk204 = 0x880000E;
+    FieldNodeRecord14* record = &object->records[key];
+    place_actor(actor, FieldVec4A(100000.0f, record->y - 52.0f, record->z, 1.0f));
+    s16 angle = flag ? 180 : 0;
+    func_00227610(actor, 3.1415927f * (2.0f * (record->heading + angle)) / 360.0f, 0.0f);
+
+    if (object->unk12c_3)
+    {
+        D_001B6698 = static_cast<ResidentHeap*>(g_field_context_ref->context->unk70);
+    }
+
+    FieldClass15AAB0* added = new FieldClass15AAB0;
+
+    if (object->unk12c_3)
+    {
+        D_001B6698 = static_cast<ResidentHeap*>(g_field_context_ref->context->unk6c);
+    }
+
+    if (added)
+    {
+        reinterpret_cast<FieldClass1502A0*>(&object->sentinel)->append_node(added, -1);
+        FieldNode* found = find_key(object, key);
+        FieldNode* fresh = reinterpret_cast<FieldNode*>(added);
+        fresh->unk18 = actor;
+        fresh->flags = kind;
+        fresh->key = key;
+        fresh->unk3c = angle;
+
+        switch (fresh->flags)
+        {
+        case 0x20001:
+            fresh->unk45[0] = 0;
+            break;
+        case 0x20002:
+            fresh->unk45[0] = 1;
+            break;
+        case 0x20004:
+            fresh->unk45[0] = 2;
+            break;
+        case 0x20101:
+            fresh->unk45[0] = 3;
+            break;
+        case 0x20102:
+            fresh->unk45[0] = 4;
+            break;
+        case 0x20104:
+            fresh->unk45[0] = 5;
+            break;
+        }
+
+        fresh->unk24 = reinterpret_cast<FieldNodeTarget*>(found);
+        func_002C5480(fresh);
+        u8 linked = object->unk12c_2;
+
+        if (linked)
+        {
+            func_32FDF0(fresh, linked);
+        }
+    }
+}
 
 /**
  * @brief Keep the six slot counts and a copy of the keys for adding later, and mark them pending.
@@ -2548,9 +2891,131 @@ extern "C" void func_002C7EE0(FieldList* object, const s8* counts, const s8* key
     object->unk12c_0 = 1;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002C04E0", func_002C7FD0);
+/**
+ * @brief Keep the value, then rebuild the record table: copy the single records and expand each grid triple (two
+ *        corners and a column/row count) into cells with alternating flags.
+ * @param object List to fill.
+ * @param records Source records, ended by one whose x is the largest float.
+ * @param value Value stored at offset 0x130.
+ */
+extern "C" void func_002C7FD0(FieldList* object, FieldNodeRecord14* records, u32 value)
+{
+    object->unk130 = value;
+    s8 clear = 0;
+    s8 set = 0;
+    FieldNodeRecord14* first = records;
 
-extern "C" ResidentHeap* D_001B6698;
+    while (records->x != 3.4028235e38f)
+    {
+        switch (records->kind)
+        {
+        case 0:
+            if (records->flag0)
+            {
+                set++;
+            }
+            else
+            {
+                clear++;
+            }
+
+            records++;
+            break;
+        case 1:
+        {
+            records += 2;
+            s8 count = (u32)(records->x * records->z);
+            clear += count / 2;
+            set += count / 2;
+
+            if (count & 1)
+            {
+                if (records->flag0)
+                {
+                    set++;
+                }
+                else
+                {
+                    clear++;
+                }
+            }
+
+            records++;
+            break;
+        }
+        }
+    }
+
+    object->unk139 = clear + set;
+    s32 total = object->unk139;
+    void* heap = resident_exchange_allocation_heap(g_field_context_ref->context->unk6c);
+    object->records = new (0) FieldNodeRecord14[total];
+    resident_exchange_allocation_heap(heap);
+    FieldNodeRecord14* cell = object->records;
+
+    if (cell)
+    {
+        records = first;
+
+        while (records->x != 3.4028235e38f)
+        {
+            switch (records->kind)
+            {
+            case 0:
+                memcpy_guess(cell, records, sizeof(FieldNodeRecord14));
+                cell++;
+                records++;
+                break;
+            case 1:
+            {
+                float step_x = (records[1].x - records[0].x) / records[2].x;
+                object->unk110 = step_x;
+                object->unk110 = ee_abs(step_x);
+                float step_z = (records[1].z - records[0].z) / records[2].z;
+                object->unk114 = step_z;
+                object->unk114 = ee_abs(object->unk114);
+                float base_z = records->z;
+                float half_z = 0.5f * step_z;
+                s32 columns = records[2].x;
+                s32 rows = records[2].z;
+                u8 start = records->flag0;
+                float z = base_z + half_z;
+
+                for (s32 row = 0; row < rows; row++)
+                {
+                    u8 flag = start;
+                    float x = records->x + 0.5f * step_x;
+
+                    for (s32 column = 0; column < columns; column++)
+                    {
+                        cell->x = x;
+                        cell->y = records->y;
+                        cell->z = z;
+                        cell->heading = records->heading;
+                        cell->kind = 0;
+                        cell->flag0 = flag;
+                        flag = !flag;
+                        x += step_x;
+                        cell++;
+                    }
+
+                    z += step_z;
+
+                    if (!((s32)records[2].x & 1))
+                    {
+                        start = !start;
+                    }
+                }
+
+                object->unk127 = columns;
+                object->unk128 = rows;
+                records += 3;
+                break;
+            }
+            }
+        }
+    }
+}
 
 /**
  * @brief Create a copy of an actor, allocated from the field heap when the list asks for it, and add it to the

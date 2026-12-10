@@ -347,7 +347,7 @@ extern "C" void func_001FF740(FieldClass150D00* object, FieldClass152430* target
  */
 extern "C" void func_001FF680(FieldClass150D00* object, FieldClass152430* target, FieldVec4B* position)
 {
-    field_add_target_offset(object->unk50, target, position);
+    field_add_target_offset(&object->unk50, target, position);
 }
 
 /**
@@ -367,7 +367,7 @@ extern "C" void func_001FF7F0(FieldClass150D00* object, u32 snap)
 
     if (reinterpret_cast<FieldCameraMode36E*>(g_field_context_ref->context->unk14)->mode == 3)
     {
-        field_add_target_offset(object->unk50, object->unka0, &position);
+        field_add_target_offset(&object->unk50, object->unka0, &position);
     }
     else if (object->unka0->unk78 & 8)
     {

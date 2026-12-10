@@ -10,6 +10,7 @@
 #include "overlays/1067-00/text_0021FB80.h"
 #include "sdk/main/libc_0013CA60.h"
 #include "sdk/main/libc_0013C6D0.h"
+#include "sdk/main/libc_guess_0013A4C0.h"
 #include "overlays/1067-00/text_0020DA30.h"
 #include "overlays/lib/model.h"
 #include "overlays/lib/scene.h"
@@ -23,11 +24,6 @@
 
 
 
-
-typedef struct FieldWords270E90
-{
-    u32 words[4];
-} FieldWords270E90;
 
 typedef struct FieldState270EE0
 {
@@ -110,26 +106,29 @@ s32 func_0026EED0(const void* object)
     return 4;
 }
 
+// TODO: func_00270190 inlines this but it keeps its out-of-line copy; only auto-inlining does that here.
+#pragma push
+#pragma auto_inline on
 /**
  * @brief Query a height entry's grid at a point inside its band.
  * @param entry Entry to query.
  * @param point Point to query.
  * @param height Receives the grid height.
  * @param range Margin added to the band; zero skips the band test.
- * @return One with the height written, or zero outside the band or the grid.
+ * @return True with the height written, false outside the band or the grid.
  */
-s32 func_0026EEE0(FieldHeightEntry* entry, const FieldVec4A* point, float* height, s16 range)
+bool func_0026EEE0(FieldHeightEntry* entry, const FieldVec4A* point, float* height, s16 range)
 {
     if (range)
     {
         if (entry->top + range < point->y)
         {
-            return 0;
+            return false;
         }
 
         if (entry->bottom - range > point->y)
         {
-            return 0;
+            return false;
         }
     }
 
@@ -137,12 +136,13 @@ s32 func_0026EEE0(FieldHeightEntry* entry, const FieldVec4A* point, float* heigh
 
     if (entry->grid->out_of_range)
     {
-        return 0;
+        return false;
     }
 
     *height = ground;
-    return 1;
+    return true;
 }
+#pragma pop
 
 /**
  * @brief Point a height entry at a grid and work out its band: the heights of the grid's highest and lowest cells,
@@ -274,8 +274,8 @@ void func_0026F3A0(FieldClass154C10* object)
     object->unk154.func_001DD730();
     delete[] object->height_entries;
     object->height_entries = 0;
-    delete[] object->unk1f4;
-    object->unk1f4 = 0;
+    delete[] object->cell_masks;
+    object->cell_masks = 0;
 }
 
 /** Partial scene entry metadata: the entry kind. */
@@ -988,7 +988,141 @@ void func_00270100(FieldRoot26FF70* root, const LibVector4* color)
     copy_vector(&root->unkC0, color);
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0026EE10", func_00270190);
+extern "C" s32 func_0045DCC0(LibVector4* points);
+
+/**
+ * @brief Find a point's cell in a grid of 1000-unit cells.
+ * @param columns Cells per row.
+ * @param x Distance from the grid's left edge.
+ * @param z Distance from the grid's near edge.
+ * @return Cell index.
+ */
+static inline s16 field_cell_index(s8 columns, float x, float z)
+{
+    return (s8)(s32)(x / 1000.0f) + columns * (s8)(s32)(z / 1000.0f);
+}
+
+/** Down ray for the shape height test: a start point and a direction. */
+struct FieldHeightRay
+{
+    FieldVec4A start;
+    FieldVec4A direction;
+};
+
+/**
+ * @brief Collect the ground heights under a point: from the height entries of the point's grid cell (or every entry
+ *        when there is no cell grid), then from the shape lists when asked to.
+ * @param object Object owning the height entries and the shape lists.
+ * @param point Point to test; without a cell grid its w is set to one.
+ * @param heights Receives up to eight heights.
+ * @param range Margin added to each entry's band; zero skips the band test.
+ * @param use_shapes Nonzero to also cast a ray down through the shape lists.
+ * @return How many heights were stored.
+ */
+extern "C" s32 func_00270190(FieldClass154C10* object, const FieldVec4A* point, float* heights, s16 range, bool use_shapes)
+{
+    s32 count = 0;
+    float height;
+
+    if (object->height_entries)
+    {
+        if (object->cell_masks)
+        {
+            if (point->x < object->cell_bounds.min_x || !(point->x < object->cell_bounds.max_x))
+            {
+                goto shapes;
+            }
+
+            if (point->z < object->cell_bounds.min_z || !(point->z < object->cell_bounds.max_z))
+            {
+                goto shapes;
+            }
+
+            u32 mask = object->cell_masks[field_cell_index(object->cell_columns, point->x - object->cell_bounds.min_x,
+                                                           point->z - object->cell_bounds.min_z)];
+
+            if (mask)
+            {
+                for (s32 i = 0; i < 32 && count < 8; i++)
+                {
+                    if (mask & (1 << i))
+                    {
+                        if (func_0026EEE0(&object->height_entries[i], point, &height, range))
+                        {
+                            heights[count++] = height;
+                        }
+                    }
+                }
+            }
+        }
+        else
+        {
+            const_cast<FieldVec4A*>(point)->w = 1.0f;
+
+            for (s32 i = 0; i < object->height_entry_count && count < 8; i++)
+            {
+                if (func_0026EEE0(&object->height_entries[i], point, &height, range))
+                {
+                    heights[count++] = height;
+                }
+            }
+        }
+    }
+
+shapes:
+    if (object->unk1fa_1 && object->unkA8 && use_shapes)
+    {
+        FieldHeightRay ray;
+        FieldVec4A down(0.0f, -1.0f, 0.0f, 1.0f);
+        FieldVec4A start = *point;
+        start.y += 100.0f;
+        ray.start = start;
+        ray.direction = down;
+
+        for (s32 i = 0; i < 2; i++)
+        {
+            u8 hit;
+
+            if (i == 0)
+            {
+                if (!object->unkA8->unk00)
+                {
+                    continue;
+                }
+
+                hit = func_0045D030(object->unkA8, &ray);
+            }
+            else
+            {
+                hit = func_0020D060(reinterpret_cast<FieldShapeListOwner20*>(object->unkA8), &ray);
+            }
+
+            if (!hit)
+            {
+                continue;
+            }
+
+            LibVector4 points[2];
+            s32 found = func_0045DCC0(points);
+
+            if (!found)
+            {
+                continue;
+            }
+
+            if (found == 1)
+            {
+                heights[count++] = points[0].y;
+            }
+            else
+            {
+                heights[count++] = points[0].y < points[1].y ? points[0].y : points[1].y;
+            }
+        }
+    }
+
+    return count;
+}
 
 /** @brief Under the field heap, re-add the child, rebuild its scene data, reset the actor and its shapes, and refresh. */
 void FieldClass154C10::func_00204210()
@@ -1034,15 +1168,247 @@ void FieldClass154C10::update()
     unk154.update_nodes();
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0026EE10", func_00270770);
+extern "C" {
+extern u8 D_001B65A0;
+extern const char D_31AD38[];
+}
 
-FieldWords270E90* func_00270E90(FieldWords270E90* object)
+extern "C" s32 func_002047D0(FieldClass150F90* object, bool separate, s32 flag);
+
+extern "C" void func_00203F30(FieldClass150F90* object, u8 enabled);
+
+extern "C" void func_00472570(LibEntryManager* manager, s32 check);
+
+extern "C" void* func_00472C90(const LibEntryManager* manager, void* handle);
+
+extern "C" void* func_004731A0(const LibEntryManager* manager);
+
+/** Partial kind-8 scene entry part at 0x5A4: its byte at 0x88. */
+struct FieldModelPart5A4
 {
-    object->words[3] = 0;
-    object->words[2] = 0;
-    object->words[1] = 0;
-    object->words[0] = 0;
-    return object;
+    u8 unk00[0x88];
+    u8 unk88;
+};
+
+/** Partial kind-8 scene entry object: its flags at 0x6A and its part at 0x5A4. */
+struct FieldModelEntry
+{
+    u8 unk00[0x6A];
+    u16 unk6a;
+    u8 unk6c[0x538];
+    FieldModelPart5A4 unk5a4;
+};
+
+/** Partial height grid flags. */
+struct FieldHeightGridFlags
+{
+    u8 unk00[0x50];
+    u8 unk50;
+    u8 unk51;
+    u8 unk52[0xF];
+    u8 unk61;
+};
+
+/**
+ * @brief Set a bit in every cell mask of a rectangle of the object's cell grid.
+ * @param object Object that owns the grid.
+ * @param x_start First column.
+ * @param z First row.
+ * @param x_end Column past the last one.
+ * @param z_end Row past the last one.
+ * @param bit Bit to set.
+ */
+static inline void field_mark_cells(FieldClass154C10* object, s32 x_start, s32 z, s32 x_end, s32 z_end, u32 bit)
+{
+    for (; z < z_end; z++)
+    {
+        for (s32 x = x_start; x < x_end; x++)
+        {
+            object->cell_masks[x + z * object->cell_columns] |= bit;
+        }
+    }
+}
+
+/**
+ * @brief Load the object's scene, then build its height entries and the cell grid that says which entries cover
+ *        each 1000-unit cell.
+ * @param object Object to set up.
+ */
+extern "C" void func_00270770(FieldClass154C10* object)
+{
+    D_001B65A0 = 0;
+
+    if (!func_002047D0(object, 0, 1))
+    {
+        D_001B65A0 = g_field_context_ref->context->unkdf_0 != 0;
+        return;
+    }
+
+    D_001B65A0 = g_field_context_ref->context->unkdf_0 != 0;
+    func_00472570(static_cast<LibEntryManager*>(object->unk7c), 0);
+
+    if (object->unk1e0 & 8)
+    {
+        func_004724A0(static_cast<LibEntryManager*>(object->unk7c));
+    }
+
+    object->unk80 = lib_find_transform_entry(static_cast<LibEntryManager*>(object->unk7c), D_31AD38);
+    func_00203F30(object, 1);
+    func_00472A00(static_cast<LibEntryManager*>(object->unk7c), 1);
+    s32 count = static_cast<LibEntryManager*>(object->unk7c)->header->count;
+
+    for (s32 i = 0; i < count; i++)
+    {
+
+        if (static_cast<LibEntryManager*>(object->unk7c)->entries[i].metadata->kind == 8)
+        {
+            FieldModelEntry* model = static_cast<FieldModelEntry*>(static_cast<LibEntryManager*>(object->unk7c)->entries[i].handle);
+            FieldModelPart5A4* part = &model->unk5a4;
+
+            if (part)
+            {
+                part->unk88 = 2;
+            }
+
+            model->unk6a &= ~1;
+        }
+    }
+
+    LibClass175530* grid = static_cast<LibClass175530*>(func_004731A0(static_cast<LibEntryManager*>(object->unk7c)));
+    object->height_entry_count = 0;
+
+    while (grid)
+    {
+        object->height_entry_count++;
+        grid = static_cast<LibClass175530*>(func_00472C90(static_cast<LibEntryManager*>(object->unk7c), grid));
+    }
+
+    if (object->height_entry_count)
+    {
+        object->height_entries = new (0) FieldHeightEntry[object->height_entry_count];
+        grid = static_cast<LibClass175530*>(func_004731A0(static_cast<LibEntryManager*>(object->unk7c)));
+        s32 found = 0;
+        FieldHeightBounds total;
+        total.min_x = 3.4028235e38f;
+        total.min_z = 3.4028235e38f;
+        total.max_x = -3.4028235e38f;
+        total.max_z = -3.4028235e38f;
+        FieldHeightBounds* bounds = new (0) FieldHeightBounds[object->height_entry_count];
+
+        while (grid)
+        {
+            func_0026EFA0(&object->height_entries[found], grid);
+            s32* extent = &grid->grid->min_x;
+            grid->update_transform_matrix();
+            LibVector4 corner;
+            FieldHeightBounds box;
+            corner.x = extent[0];
+            corner.y = 0.0f;
+            corner.z = extent[1];
+            corner.w = 1.0f;
+            vu0_dot_matrix_rows(grid->get_transform_matrix(), &corner, &corner);
+            box.min_x = corner.x;
+            box.min_z = corner.z;
+            corner.x = extent[2];
+            corner.y = 0.0f;
+            corner.z = extent[3];
+            corner.w = 1.0f;
+            vu0_dot_matrix_rows(grid->get_transform_matrix(), &corner, &corner);
+            box.max_x = corner.x;
+            box.max_z = corner.z;
+
+            if (!(box.min_x <= box.max_x))
+            {
+                float swap = box.min_x;
+                box.min_x = box.max_x;
+                box.max_x = swap;
+            }
+
+            if (!(box.min_z <= box.max_z))
+            {
+                float swap = box.min_z;
+                box.min_z = box.max_z;
+                box.max_z = swap;
+            }
+
+            if (!(total.min_x <= box.min_x))
+            {
+                total.min_x = box.min_x;
+            }
+
+            if (!(total.min_z <= box.min_z))
+            {
+                total.min_z = box.min_z;
+            }
+
+            if (total.max_x < box.max_x)
+            {
+                total.max_x = box.max_x;
+            }
+
+            if (total.max_z < box.max_z)
+            {
+                total.max_z = box.max_z;
+            }
+
+            bounds[found] = box;
+            reinterpret_cast<FieldHeightGridFlags*>(grid)->unk50 = 1;
+            reinterpret_cast<FieldHeightGridFlags*>(grid)->unk61 = 0;
+            reinterpret_cast<FieldHeightGridFlags*>(grid)->unk51 = 0;
+            found++;
+            grid = static_cast<LibClass175530*>(func_00472C90(static_cast<LibEntryManager*>(object->unk7c), grid));
+        }
+
+        if (object->height_entry_count <= 32)
+        {
+            object->cell_bounds = total;
+            object->cell_columns = (1000.0f + (total.max_x - total.min_x) - 1.0f) / 1000.0f;
+            object->cell_rows = (1000.0f + (total.max_z - total.min_z) - 1.0f) / 1000.0f;
+
+            if (!object->cell_columns)
+            {
+                object->cell_columns = 1;
+            }
+
+            if (!object->cell_rows)
+            {
+                object->cell_rows = 1;
+            }
+
+            object->cell_masks = new (0) u32[object->cell_columns * object->cell_rows];
+
+            if (object->cell_masks)
+            {
+                memset_guess(object->cell_masks, 0, object->cell_columns * sizeof(u32) * object->cell_rows);
+
+                for (s32 j = 0; j < found; j++)
+                {
+                    FieldHeightBounds* box = &bounds[j];
+                    s32 x_start = (box->min_x - total.min_x) / 1000.0f;
+                    s32 z = (box->min_z - total.min_z) / 1000.0f;
+                    s32 x_end = 1.0f + (box->max_x - total.min_x) / 1000.0f;
+                    s32 z_end = 1.0f + (box->max_z - total.min_z) / 1000.0f;
+
+                    if (object->cell_columns < x_end)
+                    {
+                        x_end = object->cell_columns;
+                    }
+
+                    if (object->cell_rows < z_end)
+                    {
+                        z_end = object->cell_rows;
+                    }
+
+                    field_mark_cells(object, x_start, z, x_end, z_end, 1 << j);
+                }
+            }
+        }
+
+        delete[] bounds;
+    }
+
+    object->unk1fa_2 = 1;
+    object->unk8c_3 = 1;
 }
 
 void func_00270EB0(FieldState270EE0* object, u32 flags)
@@ -1058,8 +1424,6 @@ void func_00270EE0(FieldState270EE0* object, u32 value, u32 flags)
     object->flags = flags;
     object->unk1fa_1 = (flags & 2) != 0;
 }
-
-extern "C" void func_00270770(FieldClass154C10* object);
 
 /**
  * @brief Create the object's scene from its data, hand its script data to the field script unless asked not to, and
@@ -1144,8 +1508,8 @@ FieldClass154C10::~FieldClass154C10()
     unk154.func_001DD730();
     delete[] height_entries;
     height_entries = 0;
-    delete[] unk1f4;
-    unk1f4 = 0;
+    delete[] cell_masks;
+    cell_masks = 0;
     delete static_cast<u8*>(unkAC);
     unkAC = 0;
 
@@ -1181,10 +1545,6 @@ FieldClass154C10::~FieldClass154C10()
 /** @brief Clear the height entries, the owned child and the state, and set type bit 0x80. */
 FieldClass154C10::FieldClass154C10()
 {
-    unk1f0 = 0;
-    unk1ec = 0;
-    unk1e8 = 0;
-    unk1e4 = 0;
     height_entries = 0;
     unk7c = 0;
     unk1d0 = 0;
@@ -1200,7 +1560,7 @@ FieldClass154C10::FieldClass154C10()
     unk1fa_1 = 0;
     unk1fa_2 = 0;
     unk1fa_3 = 0;
-    unk1f4 = 0;
+    cell_masks = 0;
     unk78 |= 0x80;
 }
 

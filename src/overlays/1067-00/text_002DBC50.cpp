@@ -413,7 +413,145 @@ void FieldClass15B890::func_002DD7B0(float* key)
     }
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002DBC50", func_002DD5F0__16FieldClass15B890FP10FieldVec4Bi);
+// TODO: The game reads the frame step before the track time in both of these, which only these helpers give me.
+/**
+ * @brief Advance a track time.
+ * @param time Time to update.
+ * @param delta Amount to add.
+ */
+static inline void add_time(float& time, float delta)
+{
+    time += delta;
+}
+
+/**
+ * @brief Rewind a track time.
+ * @param time Time to update.
+ * @param delta Amount to subtract.
+ */
+static inline void subtract_time(float& time, float delta)
+{
+    time -= delta;
+}
+
+/**
+ * @brief Copy a vector into an output through its address.
+ * @param output Vector to replace.
+ * @param value Vector to copy.
+ */
+static inline void store_vector(FieldVec4B* output, const FieldVec4B& value)
+{
+    const FieldVec4B* source = &value;
+    output->set(*source);
+}
+
+/**
+ * @brief Step the output toward the track position, advancing the track time while the target is in reach.
+ * @param output Current position; replaced by the step to take.
+ * @param keep_height Zero to ignore the height difference.
+ * @return True when a one-shot track finished.
+ */
+bool FieldClass15B890::func_002DD5F0(FieldVec4B* output, s32 keep_height)
+{
+    if (!unk78 || !unk90)
+    {
+        store_vector(output, FieldVec4B(0.0f, 0.0f, 0.0f, 0.0f));
+        return true;
+    }
+
+    float ticks = g_frame_ticks;
+
+    if (ticks == 0.0f)
+    {
+        store_vector(output, FieldVec4B(0.0f, 0.0f, 0.0f, 0.0f));
+        return false;
+    }
+
+    bool finished = false;
+    float speed;
+    FieldVec4B target;
+
+    for (;;)
+    {
+        speed = unk90->func_001E0380(unk7c);
+        target = unk78->func_slot80(unk7c);
+        FieldVec4B delta = target;
+        delta -= *output;
+
+        if (!keep_height)
+        {
+            delta.y = 0.0f;
+        }
+
+        float distance = vector_length(delta);
+        float scale = speed > 1.0f ? speed : 1.0f;
+        float factor = unk94 > 0.75f ? unk94 : 0.75f;
+
+        scale *= factor;
+        float seconds = g_frame_seconds;
+        scale *= 2.5f * (138.8889f * seconds);
+
+        if (!(distance <= scale))
+        {
+            break;
+        }
+
+        if (unk89_0)
+        {
+            subtract_time(unk7c, g_frame_ticks);
+
+            if (unk7c <= 0.0f)
+            {
+                unk7c += g_frame_ticks;
+                unk89_0 = 0;
+                unk84++;
+            }
+        }
+        else
+        {
+            add_time(unk7c, g_frame_ticks);
+
+            if (!(unk7c < unk80))
+            {
+                unk7c = unk80;
+
+                if (unk88 == 4)
+                {
+                    unk7c -= 0.01f;
+                    target = unk78->func_slot80(unk80);
+                    finished = true;
+                    unk84++;
+                    break;
+                }
+
+                if (unk88 == 2)
+                {
+                    unk7c -= unk80;
+                    unk84++;
+                }
+                else if (unk88 == 3)
+                {
+                    unk7c -= 1.0f;
+                    unk89_0 = 1;
+                    unk84++;
+                }
+            }
+        }
+    }
+
+    target -= *output;
+
+    if (!keep_height)
+    {
+        target.y = 0.0f;
+    }
+
+    lib_normalize_vector3(&target.x);
+    target *= speed;
+    output->set(target);
+    output->w = 1.0f;
+    return finished;
+}
 
 /**
  * @brief Detach the object and queue it for release.
@@ -575,7 +713,83 @@ void FieldClass15B900::func_002DD7B0(float* key)
     FieldClass15B950::func_002DD7B0(key);
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002DBC50", func_002DCEF0__16FieldClass15B900Ff);
+// TODO: The game samples straight into a vector that it then assigns and subtracts like a FieldVec4B; I think the two
+// vector classes were one type originally, so the casts stand in for that.
+/**
+ * @brief Sample the track at a position along it.
+ * @param position Position along the track.
+ * @return Sampled vector, or zero without a track.
+ */
+FieldVec4A FieldClass15B900::func_002DCEF0(float position)
+{
+    if (!unk78)
+    {
+        return FieldVec4A(0.0f, 0.0f, 0.0f, 0.0f);
+    }
+
+    float target = position * unk98;
+    float span = unk78->func_002B8ED0();
+    float step = span / unk90 / 50.0f;
+
+    step = target - unk9c >= 0.0f ? step : -step;
+
+    FieldVec4A current = unk78->func_slot80(unk94);
+    FieldVec4B previous = current;
+
+    for (;;)
+    {
+        if (step > 0.0f)
+        {
+            unk94 += step;
+
+            if (!(unk94 < span))
+            {
+                unk94 = span - 1e-4f;
+                break;
+            }
+
+            reinterpret_cast<FieldVec4B&>(current) = unk78->func_slot80(unk94);
+            FieldVec4B delta;
+            delta = reinterpret_cast<FieldVec4B&>(current) - previous;
+            float distance = unk9c + vector_length(delta);
+
+            if (!(distance <= target))
+            {
+                unk94 -= step;
+                break;
+            }
+
+            unk9c = distance;
+            previous = current;
+        }
+        else
+        {
+            unk94 += step;
+
+            if (unk94 <= 0.0f)
+            {
+                unk94 = 0.0f;
+                break;
+            }
+
+            reinterpret_cast<FieldVec4B&>(current) = unk78->func_slot80(unk94);
+            FieldVec4B delta;
+            delta = reinterpret_cast<FieldVec4B&>(current) - previous;
+            float distance = unk9c - vector_length(delta);
+
+            if (distance < target)
+            {
+                unk94 -= step;
+                break;
+            }
+
+            unk9c = distance;
+            previous = current;
+        }
+    }
+
+    return unk78->func_slot80(unk94);
+}
 
 /**
  * @brief Advance by one step or one frame and sample the track.

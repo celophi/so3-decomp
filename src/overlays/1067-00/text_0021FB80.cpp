@@ -1048,6 +1048,10 @@ void func_00225150(FieldClass152410* owner, const char* name, float near_depth, 
 
 extern LibCamera* g_scene_camera;
 
+// TODO: func_002263B0 has this inlined while other units call it, and a static inline wrapper moves its first copy;
+// a scoped auto_inline on the definition is the only way I've found to get both.
+#pragma push
+#pragma auto_inline on
 /**
  * @brief Set a camera's pixel aspect from the display size, widened for a 16:9 screen, then reset the scene camera to
  * the plain 4:3 aspect and a 90 degree field of view.
@@ -1080,6 +1084,7 @@ extern "C" void func_002252D0(FieldClass152410* owner, LibCamera* camera)
         (1.3333334f * (1.0714285f * (float)g_display->display_area.height)) / (float)g_display->display_area.width;
     g_scene_camera->horizontal_fov = 1.5707964f;
 }
+#pragma pop
 
 /**
  * @brief Reset the camera's depth range to 40 to 1000000 and clear the name, filling the screen bounds for the
@@ -1408,14 +1413,87 @@ extern "C" void func_00226110(FieldClass152410* owner, s32 flag)
  * @brief Set bit 4 at offset 0x370 and reattach both motion states to the camera.
  * @param owner Field context owner.
  */
-void func_00226340(FieldClass152410* owner)
+static inline void rebind_motions(FieldClass152410* owner)
 {
     owner->unk370_4 = 1;
     owner->unk30.func_00209160(owner->camera, 0xB);
     owner->unk250.func_00209160(owner->camera->look_at_target, 8);
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0021FB80", func_002263B0);
+/**
+ * @brief Set bit 4 at offset 0x370 and reattach both motion states to the camera.
+ * @param owner Field context owner.
+ */
+void func_00226340(FieldClass152410* owner)
+{
+    rebind_motions(owner);
+}
+
+/**
+ * @brief Create the field camera and its look-at transform if they are missing, reset them to the default view and
+ *        show the camera.
+ * @param owner Camera controller.
+ */
+extern "C" void func_002263B0(FieldClass152410* owner)
+{
+    owner->unk30.unk00 = 0;
+    func_002094E0(reinterpret_cast<FieldMotionF0*>(&owner->unk30));
+    owner->unk30.unkB0 = 1.0f;
+    owner->unk250.unk00 = 0;
+
+    if (!owner->camera)
+    {
+        owner->camera = new (0) LibCamera(g_display);
+    }
+
+    owner->camera->initialize_projection(g_display);
+
+    if (!owner->transform)
+    {
+        owner->transform = new (0) LibTransform;
+    }
+
+    owner->camera->look_at_target = owner->transform;
+    LibVector4 position;
+    set_vector(&position, 1000000.0f, 0.0f, 0.0f, 1.0f);
+    owner->camera->set_translation_vector(&position);
+    owner->camera->roll_angle = owner->unk30.unk94;
+    owner->camera->horizontal_fov = 1.5707964f;
+    LibVector4 translation;
+    set_vector(&translation, 0.0f, 0.0f, 0.0f, 0.0f);
+    owner->transform->set_translation_vector(&translation);
+    LibVector4 orientation;
+    set_vector(&orientation, 0.0f, 0.0f, 0.0f, 0.0f);
+    owner->transform->set_orientation(&orientation);
+    LibVector4 scale;
+    set_vector(&scale, 1.0f, 1.0f, 1.0f, 1.0f);
+    owner->transform->set_scale_vector(&scale);
+    LibCamera* camera = owner->camera;
+
+    if (!owner->unk370_3)
+    {
+        s32 half_width = g_display->display_area.width / 2;
+        s32 half_height = g_display->display_area.height / 2;
+        resident_find_entry(resident_get_entry_table(resident_get_system()), 1);
+        camera->screen_min.x = GS_COORDINATE_CENTRE - half_width;
+        camera->screen_min.y = GS_COORDINATE_CENTRE - half_height;
+        camera->screen_min.z = 40.0f;
+        camera->screen_min.w = 1.0f;
+        camera->screen_max.x = GS_COORDINATE_CENTRE + half_width;
+        camera->screen_max.y = GS_COORDINATE_CENTRE + half_height;
+        camera->screen_max.z = 1000000.0f;
+        camera->screen_max.w = 1.0f;
+    }
+
+    owner->camera->set_depth_range(10, 0xFFE3D0);
+    owner->camera->unk3d2 = 1;
+    owner->camera->set_centre(2048.0f, 2048.0f);
+    owner->camera->width_scale = 1.0f;
+    owner->camera->unk270 = 0.25f;
+    func_002252D0(owner, owner->camera);
+    g_display_manager->append_node(owner->camera, -1);
+    rebind_motions(owner);
+}
 
 /** @brief Name the default camera and set the default view distances and flags. */
 FieldClass152410::FieldClass152410()
@@ -2220,20 +2298,48 @@ void FieldClass1524C0::render()
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0021FB80", build_packet__16FieldClass1524C0FPCvPv);
 
+/** Image capture with the field heap's operator new and delete; vtable 0x152560. */
+class FieldClass152560 : public LibImageCapture
+{
+public:
+    /** @brief Set the capture's type. */
+    FieldClass152560()
+    {
+        type_id = 0x400D;
+    }
+
+    /**
+     * @brief Allocate storage from the field heap.
+     * @param size Size in bytes.
+     * @return Storage.
+     */
+    static void* operator new(u32 size);
+
+    /**
+     * @brief Release storage through the Lib heap.
+     * @param object Storage to release.
+     */
+    static void operator delete(void* object);
+
+    virtual ~FieldClass152560();
+
+    u8 unk210[0x10];
+};
+
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0021FB80", update__16FieldClass1524C0Fv);
 
 /**
  * @brief Start the transition.
  * @param first Starting colour.
  * @param second Unused.
- * @param mode Transition mode.
  * @param duration Time the transition runs for.
+ * @param mode Transition mode.
+ * @param flag Unused.
  * @param angle Start angle.
  * @param third Third start value.
- * @param flag Unused.
  * @return Nonzero when the transition started.
  */
-s32 FieldClass1524C0::start(u32 first, u32 second, s8 mode, float duration, float angle, float third, u32 flag)
+s32 FieldClass1524C0::start(u32 first, u32 second, float duration, s8 mode, u32 flag, float angle, float third)
 {
     float scale_x;
     float scale_y;
@@ -2243,7 +2349,7 @@ s32 FieldClass1524C0::start(u32 first, u32 second, s8 mode, float duration, floa
     this->mode = mode;
     this->angle = angle;
     unkcc = third;
-    unk9d8 = 0;
+    capture_state = 0;
     elapsed = 0.0f;
     elapsed = -1.0f;
     unkf4 = 0;
@@ -2300,12 +2406,12 @@ FieldClass1524C0::FieldClass1524C0()
     origin.y = 0.0f;
     origin.z = D_001B6694;
     set_translation_vector(&origin);
-    unk9d8 = 0;
+    capture_state = 0;
     buffer = 0;
 
     for (s32 i = 0; i < 16; i++)
     {
-        objects[i] = 0;
+        captures[i] = 0;
     }
 
     unk9d9 = 8;
@@ -2490,14 +2596,14 @@ void FieldClass152600::update()
  * @brief Start the transition.
  * @param first Start colour.
  * @param second End colour.
- * @param mode Transition mode.
  * @param duration Time the transition runs for.
+ * @param mode Transition mode.
+ * @param flag Byte kept at 0xF4.
  * @param angle Start angle of the corner points.
  * @param third Value kept at 0xCC.
- * @param flag Byte kept at 0xF4.
  * @return Always 1.
  */
-s32 FieldClass152600::start(u32 first, u32 second, s8 mode, float duration, float angle, float third, u32 flag)
+s32 FieldClass152600::start(u32 first, u32 second, float duration, s8 mode, u32 flag, float angle, float third)
 {
     color = first;
     this->duration = duration;
@@ -2574,19 +2680,7 @@ FieldClass152600::FieldClass152600()
     FlushCache(0);
 }
 
-/** Image capture with the field heap's operator delete; vtable 0x152560. */
-class FieldClass152560 : public LibImageCapture
-{
-public:
-    /**
-     * @brief Release storage through the Lib heap.
-     * @param object Storage to release.
-     */
-    static void operator delete(void* object);
-
-    virtual ~FieldClass152560();
-};
-
+/** @brief Destroy the capture. */
 FieldClass152560::~FieldClass152560()
 {
 }

@@ -11,7 +11,9 @@
 #include "overlays/lib/render_channels.h"
 #include "overlays/lib/transitions.h"
 #include "overlays/lib/clip_region.h"
+#include "overlays/lib/tooltip_frame.h"
 #include "vu0.h"
+#include "gs.h"
 #include "overlays/lib/transform_vu0.h"
 #include "overlays/lib/matrix_vu0.h"
 #include "overlays/lib/vector_inlines.h"
@@ -222,12 +224,56 @@ public:
     /** @brief Mark the widget for redraw. */
     virtual void func_00413D20();
 
+    /** @brief Write the four-colour quad into the drawing packet once. */
     virtual void draw();
 
     LibStorageBlock0C unk40;
+    u8 unk4c[4];
+    u32 colors[4];
 };
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002D5260", draw__16FieldClass15B210Fv);
+/** @brief Write the four-colour quad into the drawing packet once. */
+void FieldClass15B210::draw()
+{
+    if (!unk3b)
+    {
+        LibContainer* owner = container;
+        float x = owner->translation.x + unk18.unk00;
+        float y = owner->translation.y + unk18.unk04;
+        float alpha = (draw_alpha * lib_widget_container_alpha(owner)) / 128.0f;
+        FieldRuntime* runtime = g_field_runtime;
+        s32 left = (s32)(runtime->screen_offset_x + x * runtime->screen_scale_x);
+        s32 top = (s32)(runtime->screen_offset_y + y * runtime->screen_scale_y);
+        s32 right = (s32)(runtime->screen_offset_x + runtime->screen_scale_x * (x + unk18.unk08));
+        s32 bottom = (s32)(runtime->screen_offset_y + runtime->screen_scale_y * (y + unk18.unk0c));
+        s32 depth = owner->unka4 + unk34;
+        u32 shifted = (u32)alpha << 24;
+        u32 tints[4];
+
+        for (s32 i = 0; i < 4; i++)
+        {
+            tints[i] = colors[i] | shifted;
+        }
+
+        u64* cursor = reinterpret_cast<u64*>(unk40.dma_address);
+        packet_tag = cursor;
+        packet = cursor;
+        cursor[2] = GIF_TAG_NREG(10) | GIF_TAG_FLG_REGLIST | 1;
+        cursor[3] = 0x000000F515151510;
+        cursor[4] = 0x24C;
+        cursor[5] = tints[0];
+        cursor[6] = lib_frame_xyz(left, top, depth);
+        cursor[7] = tints[3];
+        cursor[8] = lib_frame_xyz(right, top, depth);
+        cursor[9] = tints[1];
+        cursor[10] = lib_frame_xyz(left, bottom, depth);
+        cursor[11] = tints[2];
+        cursor[12] = lib_frame_xyz(right, bottom, depth);
+        cursor[13] = 0;
+        *packet_tag = DMA_TAG((reinterpret_cast<u32>(cursor + 14) - reinterpret_cast<u32>(packet_tag) - LIB_DRAW_QWORD_SIZE) / LIB_DRAW_QWORD_SIZE, DMA_TAG_ID_END, 0);
+        unk3b = 1;
+    }
+}
 
 /** @brief Mark the widget for redraw. */
 void FieldClass15B210::func_00413D20()
@@ -1018,7 +1064,130 @@ void FieldClass15B770::render()
     }
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002D5260", build_packet__16FieldClass15B770FPCvPv);
+struct LibRingPacket;
+
+extern "C" LibRingPacket* func_004DB410(LibPacketRing* ring, const LibRingPacket* packet, u64 value);
+
+extern LibPacketRing* D_001B6644;
+
+/**
+ * @brief Upload the loaded images' textures and palettes and build one DMA chain for each.
+ * @param matrix Unused.
+ * @param context Unused.
+ */
+void FieldClass15B770::build_packet(const void* matrix, void* context)
+{
+    unk63 = 0;
+    dma_pending = 0;
+    s32 count = 0;
+
+    for (s32 index = 0; index < 32; index++)
+    {
+        if (entries[index].image_buffer)
+        {
+            count++;
+        }
+    }
+
+    if (!count)
+    {
+        return;
+    }
+
+    packet_cursor = reinterpret_cast<u64*>(reinterpret_cast<u32>(packet_buffer) | UNCACHED_SEGMENT);
+    packet_count = 0;
+
+    if (unk14ac_1)
+    {
+        g_texture_cache->stamp = 1;
+    }
+
+    if (unk14ac_2)
+    {
+        g_texture_cache->stamp = 2;
+    }
+
+    for (s32 index = 0; index < 32; index++)
+    {
+        if (entries[index].image_buffer)
+        {
+            FieldImageFile15B770* file = reinterpret_cast<FieldImageFile15B770*>(
+                (reinterpret_cast<u32>(entries[index].image_buffer) + 0x7F) & ~0x7F);
+            s32 slot = index + 2;
+            LibImageHeader* header = &file->header;
+            LibImageInfo* image = reinterpret_cast<LibImageInfo*>(reinterpret_cast<u8*>(header) + header->image_offset);
+            u32 texture = g_texture_cache->find_texture(reinterpret_cast<LibTextureRequest*>(image),
+                                                        *reinterpret_cast<u32*>(header->name), header->id, slot,
+                                                        header->flags, 1, 0);
+
+            if (texture < 2)
+            {
+                g_texture_cache->release_unstamped();
+                texture = g_texture_cache->find_texture(reinterpret_cast<LibTextureRequest*>(image),
+                                                        *reinterpret_cast<u32*>(header->name), header->id, slot,
+                                                        header->flags, 1, 0);
+            }
+
+            if (texture <= 1)
+            {
+                return;
+            }
+
+            LibImagePalette* pixels = reinterpret_cast<LibImagePalette*>(reinterpret_cast<u8*>(header) + image->pixel_offset);
+            u32 upload = reinterpret_cast<u32>(func_004DB410(
+                D_001B6644, reinterpret_cast<const LibRingPacket*>(pixels),
+                (pixels->bitbltbuf & ~(0x3FFFULL << 32)) | (((u64)texture >> 6) << 32)));
+            s32 blocks = (s32)(image->data_size + 15) / 16;
+            *packet_cursor = DMA_TAG(7, DMA_TAG_ID_REF, upload + 0x10);
+            packet_cursor += 2;
+            *packet_cursor = DMA_TAG(blocks, DMA_TAG_ID_REF, pixels->colors);
+            packet_cursor += 2;
+            *packet_cursor = DMA_TAG(0, DMA_TAG_ID_END, 0);
+            packet_cursor += 2;
+            packet_addresses[packet_count] = reinterpret_cast<u32>(packet_cursor - 6) & 0x0FFFFFFF;
+            packet_count++;
+            entries[index].unk00 = g_texture_cache->entries[g_texture_cache->slot_entries[slot]].tex0;
+
+            if (header->unk02)
+            {
+                s32 clut_slot = 0x3E - index;
+                LibImagePalette* palette =
+                    reinterpret_cast<LibImagePalette*>(reinterpret_cast<u8*>(header) + header->palette_offset);
+                u32 clut = g_texture_cache->func_004A6EA0(header, clut_slot, 1);
+
+                if (clut)
+                {
+                    upload = reinterpret_cast<u32>(func_004DB410(
+                        D_001B6644, reinterpret_cast<const LibRingPacket*>(palette),
+                        (palette->bitbltbuf & ~(0x3FFFULL << 32)) | (((u64)clut >> 6) << 32)));
+                    blocks = (header->palette_size + 15) / 16;
+                    *packet_cursor = DMA_TAG(7, DMA_TAG_ID_REF, upload + 0x10);
+                    packet_cursor += 2;
+                    *packet_cursor = DMA_TAG(blocks, DMA_TAG_ID_REF, palette->colors);
+                    packet_cursor += 2;
+                    *packet_cursor = DMA_TAG(0, DMA_TAG_ID_END, 0);
+                    packet_cursor += 2;
+                    packet_addresses[packet_count] = reinterpret_cast<u32>(packet_cursor - 6) & 0x0FFFFFFF;
+                    packet_count++;
+                    entries[index].unk08 =
+                        g_texture_cache->cluts[g_texture_cache->clut_slot_entries[(s16)clut_slot]].tex0;
+                }
+            }
+
+            if (entries[index].unk14)
+            {
+                static_cast<FieldBatchHook15B770*>(entries[index].unk14)->build(this);
+            }
+        }
+    }
+
+    if (unk14ac_1 || unk14ac_2)
+    {
+        g_texture_cache->stamp = 0;
+    }
+
+    unk63 = 1;
+}
 
 /**
  * @brief Perform no work.

@@ -493,7 +493,7 @@ public:
 
     virtual void func_slot20();
 
-    virtual void func_slot24();
+    virtual void* cell_at(s32 row, s32 column);
 
     virtual void func_slot28();
 
@@ -539,7 +539,7 @@ public:
 
     virtual void func_slot20();
 
-    virtual void func_slot24();
+    virtual void* cell_at(s32 row, s32 column);
 
     virtual void func_slot28();
 
@@ -639,7 +639,7 @@ public:
 
     virtual void func_slot20();
 
-    virtual void func_slot24();
+    virtual void* cell_at(s32 row, s32 column);
 
     virtual void func_slot28();
 
@@ -681,7 +681,7 @@ public:
 
     virtual void func_slot20();
 
-    virtual void func_slot24();
+    virtual void* cell_at(s32 row, s32 column);
 
     virtual void func_slot28();
 
@@ -723,7 +723,7 @@ public:
 
     virtual void func_slot20();
 
-    virtual void func_slot24();
+    virtual void* cell_at(s32 row, s32 column);
 
     virtual void func_slot28();
 
@@ -765,7 +765,7 @@ public:
 
     virtual void func_slot20();
 
-    virtual void func_slot24();
+    virtual void* cell_at(s32 row, s32 column);
 
     virtual void func_slot28();
 
@@ -807,7 +807,7 @@ public:
 
     virtual void func_slot20();
 
-    virtual void func_slot24();
+    virtual void* cell_at(s32 row, s32 column);
 
     virtual void func_slot28();
 

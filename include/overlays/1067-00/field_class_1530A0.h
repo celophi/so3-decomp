@@ -33,6 +33,13 @@ public:
 
     virtual ~FieldClass1530A0();
 
+    /**
+     * @brief Wait for the queued deletes and releases, the start delay and the sound list; then hand over to the
+     * loader of the resource (or wait until no scene loader is running), clear the other loaders, wait for the
+     * screen transition when asked, notify the owner and delete this object.
+     */
+    virtual void update();
+
     u8 unk14[4];
     FieldClass1DD400* unk18;
     FieldContextResourceLoader* loader;

@@ -38,6 +38,12 @@ void func_002D84F0(FieldClass15B800* object);
 void func_002D9730(FieldListObject* object);
 
 /**
+ * @brief Load the system resource, then create whichever of the batch, container and widgets don't exist yet.
+ * @param object Object to set up.
+ */
+void func_002D9990(FieldClass15B800* object);
+
+/**
  * @brief Set state flag 2 on the object.
  * @param object Receiver whose flags are updated.
  */
@@ -50,6 +56,9 @@ void func_002D9F80(FieldState2D9F80* object);
 #ifdef __cplusplus
 #include "overlays/1067-00/text_001DD3C0.h"
 #include "overlays/lib/string_label.h"
+#include "overlays/lib/text_widget.h"
+#include "overlays/lib/draw_widget.h"
+#include "overlays/lib/label_widgets.h"
 
 /** Retained field attachment with a context callback. */
 class FieldClass15B800 : public FieldListObject, public FieldClass1DD400
@@ -91,11 +100,9 @@ public:
     FieldClass15B770* unk1c;
     LibContainer* unk20;
     ItemCreationClass175110* widgets[4];
-    u32 unk34;
-    u32 unk38;
-    u32 unk3c;
-    u32 unk40;
-    u32 unk44;
+    LibTextWidget* texts[2];
+    LibObject174F20* number;
+    ItemCreationClass1746A0* clips[2];
     s32 unk48;
     u32 unk4c[4];
     float unk5c;

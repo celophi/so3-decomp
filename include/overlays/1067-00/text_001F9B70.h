@@ -56,19 +56,6 @@ extern "C" {
 #endif
 
 /**
- * @brief Detach the receiver from its owner and append it to the resident object queue.
- * @param object Receiver to detach and append.
- */
-void func_001FA270(void* object);
-
-/**
- * @brief Return the fixed value nine.
- * @param object Receiver of the call.
- * @return Nine.
- */
-int func_001FA2A0(void* object);
-
-/**
  * @brief Store the low bit of the current script word in the resident flag byte.
  * @param cursor Script cursor pointing to the current word.
  * @return Always one.
@@ -88,12 +75,6 @@ s32 func_001FA2D0(FieldLateCommandStream* stream);
  * @return Always one.
  */
 s32 func_001FAB10(FieldScriptCursorU32* cursor);
-
-/**
- * @brief Detach the receiver from its owner and append it to the resident object queue.
- * @param object Receiver to detach and append.
- */
-void func_001FBD10(void* object);
 
 /**
  * @brief Pass the receiver to the release helper.

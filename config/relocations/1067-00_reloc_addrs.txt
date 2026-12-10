@@ -116,6 +116,11 @@ rom:0xF15AC reloc:MIPS_HI16 symbol:__vt__12LibContainer addend:0x1C
 rom:0xF15B4 reloc:MIPS_LO16 symbol:__vt__12LibContainer addend:0x1C
 rom:0xF15BC reloc:MIPS_HI16 symbol:__vt__12LibContainer addend:0x90
 rom:0xF15C4 reloc:MIPS_LO16 symbol:__vt__12LibContainer addend:0x90
+// The same tables in func_002D9990's inlined container constructor.
+rom:0xFC7F8 reloc:MIPS_HI16 symbol:__vt__12LibContainer addend:0x1C
+rom:0xFC800 reloc:MIPS_LO16 symbol:__vt__12LibContainer addend:0x1C
+rom:0xFC808 reloc:MIPS_HI16 symbol:__vt__12LibContainer addend:0x90
+rom:0xFC810 reloc:MIPS_LO16 symbol:__vt__12LibContainer addend:0x90
 
 // Secondary list parts of the field list tables.
 rom:0x42710 reloc:MIPS_HI16 symbol:__vt__16FieldClass1522C0 addend:0x1C
@@ -390,6 +395,41 @@ rom:0x7A220 reloc:MIPS_HI16 symbol:__vt__16FieldClass1538D0 addend:0x1C
 rom:0x7A228 reloc:MIPS_LO16 symbol:__vt__16FieldClass1538D0 addend:0x1C
 rom:0x7A230 reloc:MIPS_HI16 symbol:__vt__16FieldClass1538D0 addend:0x90
 rom:0x7A238 reloc:MIPS_LO16 symbol:__vt__16FieldClass1538D0 addend:0x90
+// The same parts in func_002CD440's inlined constructor.
+rom:0xF0140 reloc:MIPS_HI16 symbol:__vt__16FieldClass1538D0 addend:0x1C
+rom:0xF0148 reloc:MIPS_LO16 symbol:__vt__16FieldClass1538D0 addend:0x1C
+rom:0xF0154 reloc:MIPS_HI16 symbol:__vt__16FieldClass1538D0 addend:0x90
+rom:0xF015C reloc:MIPS_LO16 symbol:__vt__16FieldClass1538D0 addend:0x90
+// FieldClass15ACF0's FieldClass1DD400 (+0x1C) vtable part, in its destructor and constructor.
+rom:0xEFAD0 reloc:MIPS_HI16 symbol:__vt__16FieldClass15ACF0 addend:0x1C
+rom:0xEFAD8 reloc:MIPS_LO16 symbol:__vt__16FieldClass15ACF0 addend:0x1C
+rom:0xEFBBC reloc:MIPS_HI16 symbol:__vt__16FieldClass15ACF0 addend:0x1C
+rom:0xEFBDC reloc:MIPS_LO16 symbol:__vt__16FieldClass15ACF0 addend:0x1C
+// The FieldClass1538D0 parts again in update__16FieldClass15B0E0Fv's inlined constructor.
+rom:0xF56E8 reloc:MIPS_HI16 symbol:__vt__16FieldClass1538D0 addend:0x1C
+rom:0xF56F0 reloc:MIPS_LO16 symbol:__vt__16FieldClass1538D0 addend:0x1C
+rom:0xF56FC reloc:MIPS_HI16 symbol:__vt__16FieldClass1538D0 addend:0x90
+rom:0xF5704 reloc:MIPS_LO16 symbol:__vt__16FieldClass1538D0 addend:0x90
+// FieldClass15B0E0's FieldClass1DD400 (+0x1C) vtable part, in its destructor and constructor.
+rom:0xF6630 reloc:MIPS_HI16 symbol:__vt__16FieldClass15B0E0 addend:0x1C
+rom:0xF6638 reloc:MIPS_LO16 symbol:__vt__16FieldClass15B0E0 addend:0x1C
+rom:0xF6714 reloc:MIPS_HI16 symbol:__vt__16FieldClass15B0E0 addend:0x1C
+rom:0xF672C reloc:MIPS_LO16 symbol:__vt__16FieldClass15B0E0 addend:0x1C
+// FieldClass15B770's FieldClass1DD400 (+0x74) vtable part, in its destructor and func_002D9990's inlined constructor.
+rom:0xFAE28 reloc:MIPS_HI16 symbol:__vt__16FieldClass15B770 addend:0x74
+rom:0xFAE30 reloc:MIPS_LO16 symbol:__vt__16FieldClass15B770 addend:0x74
+rom:0xFC6B8 reloc:MIPS_HI16 symbol:__vt__16FieldClass15B770 addend:0x74
+rom:0xFC6C0 reloc:MIPS_LO16 symbol:__vt__16FieldClass15B770 addend:0x74
+// FieldClass15B860's FieldClass1DD400 (+0x1C) vtable part, in its destructor and constructor.
+rom:0xFDE70 reloc:MIPS_HI16 symbol:__vt__16FieldClass15B860 addend:0x1C
+rom:0xFDE78 reloc:MIPS_LO16 symbol:__vt__16FieldClass15B860 addend:0x1C
+rom:0xFE83C reloc:MIPS_HI16 symbol:__vt__16FieldClass15B860 addend:0x1C
+rom:0xFE844 reloc:MIPS_LO16 symbol:__vt__16FieldClass15B860 addend:0x1C
+// FieldClass15B1D0's FieldClass1DD400 (+0x1C) vtable part, in its destructor and constructor.
+rom:0xF7940 reloc:MIPS_HI16 symbol:__vt__16FieldClass15B1D0 addend:0x1C
+rom:0xF7948 reloc:MIPS_LO16 symbol:__vt__16FieldClass15B1D0 addend:0x1C
+rom:0xF7D2C reloc:MIPS_HI16 symbol:__vt__16FieldClass15B1D0 addend:0x1C
+rom:0xF7D54 reloc:MIPS_LO16 symbol:__vt__16FieldClass15B1D0 addend:0x1C
 // FieldClass15B800's FieldClass1DD400 (+0x1C) vtable part, in its destructor and constructor.
 rom:0xFC590 reloc:MIPS_HI16 symbol:__vt__16FieldClass15B800 addend:0x1C
 rom:0xFC598 reloc:MIPS_LO16 symbol:__vt__16FieldClass15B800 addend:0x1C
@@ -432,6 +472,13 @@ rom:0x4BE50 reloc:MIPS_HI16 symbol:__vt__16FieldClass1524C0 addend:0x74
 rom:0x4BE58 reloc:MIPS_LO16 symbol:__vt__16FieldClass1524C0 addend:0x74
 rom:0x4CD18 reloc:MIPS_HI16 symbol:__vt__16FieldClass1524C0 addend:0x74
 rom:0x4CD20 reloc:MIPS_LO16 symbol:__vt__16FieldClass1524C0 addend:0x74
+// FieldClass152560's DmaSubmission vtable part (+0x74), in FieldClass1524C0::update and its destructor.
+rom:0x4C960 reloc:MIPS_HI16 symbol:__vt__16FieldClass152560 addend:0x74
+rom:0x4C968 reloc:MIPS_LO16 symbol:__vt__16FieldClass152560 addend:0x74
+rom:0x4E070 reloc:MIPS_HI16 symbol:__vt__16FieldClass152560 addend:0x74
+rom:0x4E078 reloc:MIPS_LO16 symbol:__vt__16FieldClass152560 addend:0x74
+// Pixel offset past a texture header, not the low half of an uncached address.
+rom:0x4C9A0 reloc:MIPS_NONE symbol:0x80
 // FieldClass150D50's FieldClass150E90 vtable part (+0x40), in its destructor and three inline constructors.
 rom:0x232F0 reloc:MIPS_HI16 symbol:__vt__16FieldClass150D50 addend:0x40
 rom:0x232F8 reloc:MIPS_LO16 symbol:__vt__16FieldClass150D50 addend:0x40

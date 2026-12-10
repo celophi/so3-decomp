@@ -34,6 +34,7 @@ public:
     /** @brief Detach the object and add it to the resident release queue. */
     virtual void func_001DD7B0();
 
+    /** @brief Run the field shutdown once the load has finished and a stop was requested. */
     virtual void update();
 
     /**
@@ -44,7 +45,7 @@ public:
 
     FieldClass15AD20 receiver;
     u8* buffer;
-    s32 unk24;
+    s32 stage;
     u8 stop_requested;
 };
 #endif

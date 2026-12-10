@@ -3,7 +3,12 @@
 #include "main/resident_data.h"
 #include "overlays/lib/field_runtime.h"
 #include "overlays/lib/panel.h"
+#include "overlays/lib/resource_widget_inlines.h"
+#include "overlays/lib/color_fade.h"
 #include "overlays/lib/render_channels.h"
+#include "overlays/lib/renderer.h"
+#include "overlays/lib/panel.h"
+#include "overlays/1067-00/text_00200710.h"
 
 extern "C" u8 D_30EC50[];
 
@@ -149,11 +154,11 @@ void func_002D9730(FieldListObject* object)
         self->widgets[i] = 0;
     }
 
-    self->unk40 = 0;
-    self->unk44 = 0;
-    self->unk34 = 0;
-    self->unk38 = 0;
-    self->unk3c = 0;
+    self->clips[0] = 0;
+    self->clips[1] = 0;
+    self->texts[0] = 0;
+    self->texts[1] = 0;
+    self->number = 0;
 
     if (self->unk48 != 0)
     {
@@ -175,7 +180,144 @@ FieldClass15B800::~FieldClass15B800()
 {
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002D8410", func_002D9990);
+/** @brief Start with an empty table at the screen depth, stamping the textures it loads. */
+inline FieldClass15B770::FieldClass15B770()
+{
+    type_id = 0x4027;
+    LibVector4 origin;
+    origin.x = 0.0f;
+    origin.y = 0.0f;
+    origin.z = 0.0f;
+    origin.w = D_001B6694;
+    set_translation_vector(&origin);
+    unk65 = 1;
+    draw_flags = 0x400;
+    packet_count = 0;
+    packet_cursor = 0;
+    drawn = false;
+    unk14ac_1 = 1;
+    unk14ac_2 = false;
+}
+
+extern "C" s32 func_00467800(ItemCreationClass175110* object, s32 resource, void* source, const LibImageFormat* format,
+                             u32 first, u8 second, float x, float y);
+
+/**
+ * @brief Load the system resource, then create whichever of the batch, container and widgets don't exist yet.
+ * @param object Object to set up.
+ */
+void func_002D9990(FieldClass15B800* object)
+{
+    if (!object->unk48)
+    {
+        u32 resource = func_00201E20(g_field_context_ref->context->unk2c, 0x535953, 0);
+
+        if (!resource)
+        {
+            return;
+        }
+
+        object->unk48 = lib_load_resource_slot(g_field_runtime, reinterpret_cast<void*>((resource + 0x7F) & ~0x7F));
+
+        if (!object->unk48)
+        {
+            return;
+        }
+    }
+
+    if (!object->unk1c)
+    {
+        object->unk1c = new (0) FieldClass15B770;
+
+        if (object->unk1c)
+        {
+            object->unk1c->unk14ac_1 = false;
+            static_cast<LibRenderer*>(g_renderer)->append_node(object->unk1c, -1);
+        }
+    }
+
+    if (!object->unk20)
+    {
+        object->unk20 = new (0) LibContainer;
+
+        if (!object->unk20)
+        {
+            return;
+        }
+
+        lib_container_init(object->unk20, 200, 440.0f, 32.0f, 0x100, object->unk48, 20);
+        object->unk20->set_codes_and_z(0, 9, D_001B6694, D_001B6694, 0);
+        object->unk20->unkab = 0;
+    }
+
+    for (s32 i = 0; i < 2; i++)
+    {
+        if (!object->clips[i])
+        {
+            object->clips[i] = new (0) ItemCreationClass1746A0;
+        }
+    }
+
+    if (object->clips[0])
+    {
+        lib_scissor_init_rectangle(object->clips[0], 0.0f, 0.0f, 200.0f, 256.0f);
+        lib_container_attach_widget(object->unk20, object->clips[0]);
+    }
+
+    for (s32 i = 0; i < 2; i++)
+    {
+        if (!object->texts[i])
+        {
+            object->texts[i] = new (0) LibTextWidget;
+            object->texts[i]->init_resource_rectangle(0.0f, 0.0f, 0.0f, 0.0f, object->unk48, i + 0x1E, 1);
+            object->texts[i]->set_scale(0.7f);
+            object->texts[i]->set_scale_y(0.9f);
+            object->texts[i]->unk3d = 0;
+            lib_container_attach_widget(object->unk20, object->texts[i]);
+        }
+    }
+
+    if (!object->number)
+    {
+        object->number = new (0) LibObject174F20;
+        lib_numeric_widget_init_rectangle(object->number, 0, object->unk48, 1, 0.0f, 0.0f, 200.0f, 128.0f);
+        object->number->set_scale(0.9f);
+        object->number->set_scale_y(1.0f);
+        object->number->horizontal_align = 0;
+        object->number->set_tint(0x208080);
+        object->number->unk3d = 0;
+        lib_container_attach_widget(object->unk20, object->number);
+    }
+
+    for (s32 i = 0; i < 4; i++)
+    {
+        if (!object->widgets[i])
+        {
+            object->widgets[i] = new (0) ItemCreationClass175110;
+            func_00467800(object->widgets[i], -1, 0, 0, 0, 0, 0.0f, 0.0f);
+            object->widgets[i]->unk3d = 0;
+            object->widgets[i]->unk34 = 3;
+            lib_container_attach_widget(object->unk20, object->widgets[i]);
+        }
+    }
+
+    if (object->clips[1])
+    {
+        lib_scissor_init_reset(object->clips[1], 1);
+        lib_container_attach_widget(object->unk20, object->clips[1]);
+    }
+
+    object->active = false;
+    object->unk70_1 = 1;
+    object->entry_index = -1;
+
+    for (s32 i = 0; i < 4; i++)
+    {
+        object->unk4c[i] = 0;
+    }
+
+    object->unk70_2 = false;
+}
 
 /**
  * @brief Set state flag 2 on the object.
@@ -207,11 +349,11 @@ FieldClass15B800::FieldClass15B800()
     unk60 = 0;
     unk64 = 0;
     unk68 = 0;
-    unk40 = 0;
-    unk44 = 0;
-    unk34 = 0;
-    unk38 = 0;
-    unk3c = 0;
+    clips[0] = 0;
+    clips[1] = 0;
+    texts[0] = 0;
+    texts[1] = 0;
+    number = 0;
     unk70_2 = 1;
 }
 

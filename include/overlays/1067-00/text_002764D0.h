@@ -100,7 +100,7 @@ public:
     u8 unk7d4;
     s8 unk7d5;
     u8 refresh_pending : 1;
-    u8 include_optional_resource : 1;
+    bool include_optional_resource : 1;
     u8 unk7d6_2_7 : 6;
 };
 #endif
@@ -431,6 +431,15 @@ struct ResidentContextObject58;
 
 /** Run the shutdown hook on each object in the retained list. */
 void func_0027C020(struct ResidentContextObject58* object);
+
+struct FieldList27B5F0;
+
+/**
+ * @brief Test whether any listed node has a non-negative word at offset 0x24.
+ * @param object Owner of the list.
+ * @return One when such a node exists, otherwise zero.
+ */
+s32 func_0027B5F0(const struct FieldList27B5F0* object);
 
 #ifdef __cplusplus
 }

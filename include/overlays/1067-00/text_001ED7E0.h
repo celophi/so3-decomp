@@ -283,13 +283,19 @@ public:
 
     virtual ~FieldClass150BF0();
 
+    /** @brief Detach the object and queue it for release. */
+    virtual void func_001DD7B0();
+
+    /** @brief Blend the ambient colour and the field object's colour toward their targets. */
+    virtual void update();
+
     u8 unk1c[4];
     FieldVec4A unk20;
     FieldVec4A unk30;
     FieldVec4B unk40;
     FieldVec4B unk50;
     float unk60;
-    u32 unk64;
+    float unk64;
     u8 unk68[8];
 };
 

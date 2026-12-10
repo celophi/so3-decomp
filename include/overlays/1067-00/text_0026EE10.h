@@ -107,7 +107,6 @@ struct FieldRoot26FF70
     FieldContext26FF70* unkD8;
 };
 
-typedef struct FieldWords270E90 FieldWords270E90;
 typedef struct FieldState270EE0 FieldState270EE0;
 
 #ifdef __cplusplus
@@ -126,12 +125,6 @@ s32 func_0026EED0(const void* object);
  */
 void func_0026EEA0(void* object);
 
-/**
- * @brief Clear four words and return the receiver.
- * @param object Receiver to reset.
- * @return The receiver.
- */
-FieldWords270E90* func_00270E90(FieldWords270E90* object);
 
 /**
  * @brief Store the flags and update flag bit 1.

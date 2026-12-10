@@ -10,6 +10,9 @@
 class FieldClass155810 : public FieldClass152740
 {
 public:
+    /** @brief Set flag bit 4 and clear the owner's actor ID. */
+    inline FieldClass155810();
+
     virtual ~FieldClass155810();
 
     /** @brief Release one use of the keyed context object, then delete this object. */

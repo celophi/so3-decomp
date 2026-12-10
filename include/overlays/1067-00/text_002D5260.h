@@ -126,6 +126,15 @@ typedef struct FieldClass15B770 FieldClass15B770;
 /** Packed source fields in a 0x18-byte table entry, with the image file they came from. */
 typedef struct FieldPackedEntry2D79D0
 {
+#ifdef __cplusplus
+    /** @brief Start empty. */
+    FieldPackedEntry2D79D0()
+    {
+        image_buffer = 0;
+        unk14 = 0;
+    }
+#endif
+
     u64 unk00;
     u64 unk08;
     void* image_buffer;
@@ -151,10 +160,26 @@ typedef struct FieldImageFile15B770
 } FieldImageFile15B770;
 
 #ifdef __cplusplus
+/** Optional hook of a batch entry; build_packet calls it once the entry's uploads are in the batch. */
+class FieldBatchHook15B770
+{
+public:
+    virtual ~FieldBatchHook15B770();
+
+    /**
+     * @brief Add to the batch after the entry's uploads.
+     * @param batch Batch being built.
+     */
+    virtual void build(FieldClass15B770* batch);
+};
+
 /** Packet batch that hands its prepared packets to the packet queue, with its completion callback at 0x90. */
 class FieldClass15B770 : public LibClass172000, public FieldClass1DD400
 {
 public:
+    /** @brief Start with an empty table at the screen depth, stamping the textures it loads. */
+    inline FieldClass15B770();
+
     /** @brief Release the textures of the loaded images. */
     virtual ~FieldClass15B770();
 
@@ -200,12 +225,25 @@ public:
      */
     inline void release_entry(s32 index);
 
-    u8 unk94[0x1014];
+    /**
+     * @brief Upload an image block through the packet ring and add its DMA chain to the batch.
+     * @param source Transfer packet in front of the data.
+     * @param address VRAM address for the data.
+     * @param size Data size in bytes.
+     */
+    inline void add_upload(const LibImagePalette* source, u32 address, s32 size);
+
+    u8 unk94[0xC];
+    u8 packet_buffer[0x1000];
+    u64* packet_cursor;
+    u8 unk10a4[4];
     FieldPackedEntry2D79D0 entries[32];
     u32 packet_addresses[64];
     s32 packet_count;
     u8 drawn : 1;
-    u8 unk14ac_1 : 7;
+    u8 unk14ac_1 : 1;
+    u8 unk14ac_2 : 1;
+    u8 unk14ac_3_7 : 5;
     u8 unk14ad[3];
 };
 #endif

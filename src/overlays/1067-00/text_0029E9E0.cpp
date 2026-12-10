@@ -7777,7 +7777,7 @@ extern "C" void func_002ABE80(FieldClass158930* object, const FieldClass158930* 
     object->unkC8 = other->unkC8;
     // TODO: As in Lib's copy, the copy marks its own storage borrowed by storing the same pointers back.
     u8* first = object->unkB0;
-    FieldVec4A* second = object->unkB4;
+    FieldVec4B* second = object->unkB4;
     object->unkC9 = 1;
     object->unkB0 = first;
     object->unkB4 = second;

@@ -160,6 +160,25 @@ s32 func_00237420(struct FieldClass152F00* actor, struct FieldClass1505B0* shape
 u8 func_002374D0(struct FieldClass152F00* actor, u8 kind);
 
 /**
+ * @brief Per-frame step run before the actor's slot and timer updates.
+ * @param actor Actor to update.
+ */
+void func_00237B30(struct FieldClass152F00* actor);
+
+/**
+ * @brief Per-frame step run after the actor's timers.
+ * @param actor Actor to update.
+ */
+void func_00233950(struct FieldClass152F00* actor);
+
+/**
+ * @brief Remove every command with a code from a command list and release it.
+ * @param sentinel Command list sentinel.
+ * @param code Command code to remove.
+ */
+void func_00239720(struct FieldClass150060* sentinel, u32 code);
+
+/**
  * @brief Make one of the actor's model nodes current: the one with the key, or with key -1 the last flagged one.
  * @param actor Actor to update.
  * @param key Node key, or -1.

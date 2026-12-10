@@ -150,16 +150,28 @@ segments:
           - {function: func_002618B0, offset: 0x180, size: 0x30}
         linker_section_order: .rodata
       - [0x13D900, rodatabin, rodata_31AC80]
-      - start: 0x13D950
+      - start: 0x13D920
         type: .rodata
         name: text_002636B0
-        linker_section: .rodata.0031ACD0
+        linker_section: .rodata.0031ACA0
         rodata_anchors:
-          - {function: create_row_display__16FieldClass1548D0Fsff, offset: 0x0, size: 0x28}
+          - {function: func_slotb0__16FieldClass1548D0Fv, offset: 0x0, size: 0x24}
+          - {function: create_row_display__16FieldClass1548D0Fsff, offset: 0x30, size: 0x28}
         linker_section_order: .rodata
       - [0x13D978, rodatabin, rodata_31ACF8]
       - [0x13DA50, .rodata, text_0027E520]
       - [0x13DA68, rodatabin, rodata_31ADE8]
+      - start: 0x13DAA0
+        type: .rodata
+        name: text_00293610
+        linker_section: .rodata.0031AE20
+        rodata_anchors:
+          - {function: func_0046C540__16FieldClass158820FPv, table: 3, offset: 0x0, size: 0x18}
+          - {function: func_0046C540__16FieldClass158820FPv, table: 2, offset: 0x20, size: 0x18}
+          - {function: func_0046C540__16FieldClass158820FPv, table: 1, offset: 0x40, size: 0x18}
+          - {function: func_0046C540__16FieldClass158820FPv, table: 0, offset: 0x60, size: 0x18}
+        linker_section_order: .rodata
+      - [0x13DB18, pad, particle_table_align]
       - [0x13DB20, .rodata, text_0029E9E0]
       - [0x13DBF8, rodatabin, rodata_31AF78]
       - [0x13DCD0, .rodata, text_002CEAF0]

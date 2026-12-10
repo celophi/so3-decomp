@@ -21,6 +21,9 @@
 #include "overlays/1067-00/text_0021FB80.h"
 #include "overlays/lib/look_at_transform.h"
 #include "overlays/1067-00/text_002DBC50.h"
+#include "overlays/lib/transform_vu0.h"
+#include "overlays/lib/matrix.h"
+#include "overlays/lib/matrix_vu0.h"
 
 // This overlay only has an untyped view of the Lib entry tables these take.
 
@@ -1259,7 +1262,77 @@ extern "C" void func_0020A600(FieldClass1514D0* object, float angle, float durat
     object->unk10 = reinterpret_cast<FieldVec4A&>(point);
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00207AF0", func_0020A790);
+/**
+ * @brief Build the unit quaternion for a rotation about an axis.
+ * @param quaternion Receives the quaternion.
+ * @param axis Axis in x, y and z, angle in radians in w.
+ */
+static inline void quaternion_from_axis_angle(FieldVec4B* quaternion, const FieldVec4B& axis)
+{
+    const LibVector4* axis_angle = reinterpret_cast<const LibVector4*>(&axis);
+    lib_quaternion_from_axis_angle(quaternion, axis_angle);
+}
+
+/**
+ * @brief Move the camera behind a followed object: read its position, add the camera offset rotated by its
+ *        orientation, then turn toward the camera source and rebuild the yaw quaternion and matrix.
+ * @param object Camera controller.
+ * @param target Followed object.
+ * @param position Receives the camera position.
+ */
+extern "C" void func_0020A790(FieldClass1514D0* object, FieldClass152430* target, FieldVec4B* position)
+{
+    if (!target->func_00204420())
+    {
+        return;
+    }
+
+    LibMatrix44Value matrix;
+    FieldVec4B offset;
+    FieldVec4B quaternion;
+
+    if (target->test_unk148())
+    {
+        LibTransform* transform = static_cast<LibTransform*>(target->unk80);
+
+        if (!transform->matrix_ready)
+        {
+            transform->update_transform_matrix();
+        }
+
+        position->x = transform->base_transform.m[0][3];
+        position->y = transform->base_transform.m[1][3];
+        position->z = transform->base_transform.m[2][3];
+        position->w = 1.0f;
+        matrix.set(*transform->get_transform_matrix());
+        matrix.m[0][3] = 0.0f;
+        matrix.m[1][3] = 0.0f;
+        matrix.m[2][3] = 0.0f;
+    }
+    else
+    {
+        position->set(target->unk20);
+        vu0_start_microprogram_720_vf5(&target->unk30);
+        matrix_row_vector(matrix, 3).x = 0.0f;
+        matrix_row_vector(matrix, 3).y = 0.0f;
+        matrix_row_vector(matrix, 3).z = 0.0f;
+        matrix_row_vector(matrix, 3).w = 1.0f;
+        vu0_wait_microprogram();
+        vu0_store_rows_vf8_vf10(&matrix);
+    }
+
+    func_00433730(&matrix, &object->unk50, &offset);
+    *position += offset;
+
+    float turn = func_0020A340(object, reinterpret_cast<LibLookAtTransform*>(object->unk00));
+    object->unk140.y = turn;
+
+    quaternion_from_axis_angle(&quaternion, FieldVec4B(0.0f, 1.0f, 0.0f, turn));
+    object->unk170 = reinterpret_cast<FieldVec4A&>(quaternion);
+    object->unk160 = reinterpret_cast<FieldVec4A&>(quaternion);
+    object->unk1D0 = func_004CE930(quaternion);
+    object->unk180 = 1.0f;
+}
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00207AF0", func_00208E60__16FieldClass1514D0Fv);
 
@@ -1647,9 +1720,139 @@ extern "C" FieldVec4B func_0020C360(const FieldPlaneOwner60* owner, const FieldV
     return result;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00207AF0", func_0020C4C0);
+/**
+ * @brief Test whether a point stands on or inside a shape node's cylinder.
+ *
+ * Nodes of kind 0x80 are floors: a point within the record's radius and between the bottom and ten units above the
+ * top is snapped onto the top. Other nodes test the full height, and are skipped while their parent has
+ * LIB_DRAW_FLAG_0010 set, unless the parent is the current object's.
+ * @param node Shape node supplying the descriptor and record.
+ * @param query Point to test; w is set to 1 for a floor hit, 2 for a body hit, otherwise 0.
+ * @return The node's transform for a floor hit, its parent for a body hit, otherwise null.
+ */
+extern "C" LibTransformOwner* func_0020C4C0(FieldClass1515B0* node, FieldVec4B* query)
+{
+    query->w = 0.0f;
+    LibTransformOwner* transform = node->unk18->unk04;
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00207AF0", func_0020DBC0__16FieldClass151600FP17FieldShapeOwner18P16FieldShapeData10i);
+    if (transform != 0 && node->unk18->unk0e != -1)
+    {
+        if (!transform->matrix_ready)
+        {
+            transform->update_transform_matrix();
+        }
+
+        LibMatrix44Value matrix(*transform->get_transform_matrix());
+        FieldShapeRecord20* record = &node->unk14->unk0c[node->unk1c];
+        FieldVec4B center(record->unk10);
+        center.w = 1.0f;
+        func_00433730(&matrix, &center, &center);
+
+        if (node->unk18->unk0b == 0x80)
+        {
+            float top = center.y + record->unk04;
+
+            if (query->y <= 10.0f + top && !(query->y <= center.y - record->unk04))
+            {
+                center -= *query;
+
+                if (ee_sqrt_in_place(center.x * center.x + center.z * center.z) < record->unk00)
+                {
+                    query->w = 1.0f;
+                    query->y = top;
+                    return transform;
+                }
+            }
+        }
+        else
+        {
+            void* active = g_field_context_ref->context->unk08->current_object->unk80;
+            LibTransform* parent = static_cast<LibTransform*>(node->unk18->unk04)->parent_transform;
+
+            if (parent != 0 && parent != active && (parent->draw_flags & LIB_DRAW_FLAG_0010))
+            {
+                return 0;
+            }
+
+            // TODO: The game copies the centre and the record's extents here and never reads the copies; I think
+            // whatever used them was compiled out.
+            FieldVec4B point = center;
+            FieldVec4B extents = *reinterpret_cast<FieldVec4B*>(record);
+
+            if (query->y >= center.y - record->unk04 && query->y <= center.y + record->unk04)
+            {
+                center -= *query;
+
+                if (ee_sqrt_in_place(center.x * center.x + center.z * center.z) < record->unk00)
+                {
+                    query->w = 2.0f;
+                    return parent;
+                }
+            }
+        }
+    }
+
+    return 0;
+}
+
+/**
+ * @brief Multiply a matrix by a column vector.
+ * @param matrix Source matrix.
+ * @param value Source vector.
+ * @return Transformed vector.
+ */
+static inline FieldVec4A transform_vector(const LibMatrix44Value& matrix, const FieldVec4A& value)
+{
+    return func_004CF6C0(matrix, value);
+}
+
+/**
+ * @brief Bind the descriptor and compute its plane and mirror matrix.
+ * @param shape Associated shape descriptor.
+ * @param data Shape data supplying the record.
+ * @param index Record index.
+ */
+void FieldClass151600::func_0020DBC0(FieldShapeOwner18* shape, FieldShapeData10* data, s32 index)
+{
+    unk14 = data;
+    unk18 = shape;
+    unk1c = index;
+    LibTransform* transform = static_cast<LibTransform*>(shape->unk04);
+
+    if (!transform->matrix_ready)
+    {
+        transform->update_transform_matrix();
+    }
+
+    LibMatrix44Value matrix(*transform->get_transform_matrix());
+    matrix.m[2][3] = 0.0f;
+    matrix.m[1][3] = 0.0f;
+    matrix.m[0][3] = 0.0f;
+    FieldVec4A normal = transform_vector(matrix, FieldVec4A(0.0f, -1.0f, 0.0f, 1.0f));
+    unk60 = normal;
+    FieldVec4A translation;
+    translation.x = transform->base_transform.m[0][3];
+    translation.y = transform->base_transform.m[1][3];
+    translation.z = transform->base_transform.m[2][3];
+    translation.w = 1.0f;
+    unk60.w = translation.x * -unk60.x + translation.y * -unk60.y + translation.z * -unk60.z;
+    FieldVec4B quaternion;
+    lib_quaternion_from_direction_xz((float*)&quaternion, (const LibVector4*)&normal, 0.0f);
+    matrix = func_004CE930(quaternion);
+    LibMatrix44Value reflection;
+    memset_guess(&reflection, 0, sizeof(reflection));
+    reflection.m[0][0] = 1.0f;
+    reflection.m[1][1] = 1.0f;
+    reflection.m[2][2] = -1.0f;
+    reflection.m[3][3] = 1.0f;
+    LibMatrix44Value inverse;
+    LibMatrix44Value* mirror = &reflection;
+    vu0_start_microprogram_2d0_vf1_vf4(&matrix);
+    vu0_wait_microprogram();
+    vu0_store_vf1_vf4(&inverse);
+    vu0_multiply_matrix_output_first(&inverse, mirror, &inverse);
+    vu0_multiply_matrix_output_first(&unk20, &matrix, &inverse);
+}
 
 /**
  * @brief Copy the entry's name and bind its matching transform.
