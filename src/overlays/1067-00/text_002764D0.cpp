@@ -193,7 +193,7 @@ extern "C" FieldFlagRun D_307294;
 extern "C" FieldFlagRun D_308C48;
 
 /* US Field uses shortened names for these resident copy and fill routines. */
-extern "C" s32 func_4339F0();
+extern "C" s32 func_004339F0();
 
 extern "C" s32 func_465100(FieldRuntime* runtime, u32 slot, s32 key, u8* arguments);
 
@@ -1882,7 +1882,7 @@ void FieldBattleResourcePreloader::update_requests(s32 flag)
             }
         }
 
-        if (func_4339F0() < 0x177000)
+        if (func_004339F0() < 0x177000)
         {
             return;
         }

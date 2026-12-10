@@ -49,7 +49,7 @@ s32 func_002EDFD0(FieldClass15B9C0* object, char* text);
  */
 s32 func_002F11F0(FieldClass15B9C0* object, u8* data);
 
-s32 func_4339F0();
+s32 func_004339F0();
 
 /**
  * @brief Record a slot's result and pick the slot to use next.
@@ -1729,7 +1729,7 @@ static inline u8 next_scramble_byte(FieldRandomTable* random)
  */
 s32 func_002F0750(FieldClass15B9C0* object, u8* data, u32 length, u8 encode)
 {
-    func_4339F0();
+    func_004339F0();
 
     if (encode == 1)
     {

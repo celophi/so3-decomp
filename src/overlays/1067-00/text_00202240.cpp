@@ -1069,7 +1069,9 @@ bool FieldClass150F90::func_00204420()
 }
 
 extern "C" s32 func_46F910(LibEntryManager* scene, LibEntryManager* source, s32 flag);
+
 extern "C" void func_4A3A30(LibTransformOwner* object);
+
 extern "C" const char D_31A828[];
 
 /**
@@ -1204,6 +1206,7 @@ s32 FieldClass150F90::func_00204480(void* other)
 }
 
 extern LibRenderer* D_001B6598;
+
 extern "C" void func_472720(LibEntryManager* manager, s32 enable);
 
 /**
@@ -1298,6 +1301,7 @@ extern "C" s32 func_002047D0(FieldClass150F90* object, bool separate, s32 flag)
 }
 
 extern "C" void func_473AA0(LibEntryManager* scene);
+
 extern FieldClass150F90* D_001B6434;
 
 /**

@@ -285,8 +285,11 @@ extern "C" void func_002BC790(FieldClass159AA0* owner)
 }
 
 extern "C" void func_004DD310(LibCameraContext* display, s32 index, u8 red, u8 green, u8 blue, u8 alpha);
+
 extern "C" void func_004E02C0(LibCameraContext* display, float alpha);
+
 extern "C" s32 func_002BCE60(void* object, u16 mode);
+
 extern LibCamera* g_scene_camera;
 extern LibDebugListener* g_display_callbacks;
 

@@ -555,6 +555,7 @@ extern "C" float func_002F8590(FieldClass15BA70* object, const float* command, f
             {
                 command++;
             }
+
             break;
         case 2:
             pause += *command++;
@@ -582,6 +583,7 @@ extern "C" float func_002F8590(FieldClass15BA70* object, const float* command, f
             {
                 height += 40.0f;
             }
+
             command++;
             break;
         case 15:
