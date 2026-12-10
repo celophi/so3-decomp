@@ -1,5 +1,6 @@
 #include "include_asm.h"
 #include "overlays/1067-00/text_0024C4B0.h"
+#include "overlays/1067-00/field_frame.h"
 #include "overlays/lib/animation.h"
 #include "overlays/lib/ui_object.h"
 #include "overlays/lib/heap_probe.h"
@@ -19,6 +20,7 @@
 #include "overlays/lib/quaternion.h"
 #include "overlays/1067-00/text_0021FB80.h"
 #include "overlays/lib/look_at_transform.h"
+#include "overlays/1067-00/text_002DBC50.h"
 
 // This overlay only has an untyped view of the Lib entry tables these take.
 
@@ -342,7 +344,75 @@ s32 FieldClass151400::execute()
     return 1;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00207AF0", execute__16FieldClass151420Fv);
+/** Record of three points FieldClass151420 appends to a track under its key. */
+struct FieldTrackRecord151420
+{
+    u32 key;
+    float first[3];
+    float second[3];
+    float third[3];
+};
+
+/**
+ * @brief Append a keyed node holding three vectors to the track, taking the vectors by reference.
+ * @param track Track to append to.
+ * @param first First vector.
+ * @param second Second vector.
+ * @param third Third vector.
+ * @param key Node key.
+ */
+static inline void append_track_key(FieldClass15B950* track, const FieldVec4A& first, const FieldVec4A& second,
+                                    const FieldVec4A& third, float key)
+{
+    func_002DD990(track, &first, &second, &third, key);
+}
+
+/**
+ * @brief Rebuild the owner's track from the retained records, then apply the second buffer.
+ * @return One when complete, zero while the field holds its messages back or the owner has no track.
+ */
+s32 FieldClass151420::execute()
+{
+    FieldTrackRecord151420* record;
+    s32 i;
+
+    if (!g_field_context_ref->context->unk38->unk4c8_0)
+    {
+        return 0;
+    }
+
+    static_cast<FieldContextVector371*>(g_field_context_ref->context->unk14)->unk36e = 1;
+    FieldClass15B900* track = static_cast<FieldClass151460*>(static_cast<FieldClass151490*>(owner)->unk7c)->unk08;
+    track->func_002DDA70();
+
+    if (track)
+    {
+        record = static_cast<FieldTrackRecord151420*>(unk1c);
+
+        for (i = 0; i < unk20; i++)
+        {
+            float key = record->key;
+            FieldVec4A first;
+            first = FieldVec4A(record->first[0], record->first[1], record->first[2], 1.0f);
+            FieldVec4A second;
+            second = FieldVec4A(record->second[0], record->second[1], record->second[2], 1.0f);
+            FieldVec4A third;
+            third = FieldVec4A(record->third[0], record->third[1], record->third[2], 1.0f);
+            append_track_key(track, first, second, third, key);
+            record++;
+        }
+
+        if (unk24)
+        {
+            func_002DCCF0(reinterpret_cast<FieldFloatState2DCCF0*>(track), unk24, unk30, unk28, unk2c);
+        }
+
+        return 1;
+    }
+
+    static_cast<FieldClass151490*>(owner)->unk78 = 1.0f;
+    return 0;
+}
 
 /**
  * @brief Apply the retained motion vector when resident state is ready.
@@ -451,7 +521,46 @@ bool FieldClass151460::func_00208C80() const
     return unk81_0 != 0;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00207AF0", func_00208C90__16FieldClass151460FfPfff);
+/**
+ * @brief Move a value a frame-scaled fraction of the way toward a target.
+ * @param target Value to reach.
+ * @param value Value to move.
+ * @param threshold Smallest step, before scaling, that is still taken; smaller steps snap to the target.
+ * @param speed Step scale.
+ * @return True when the value moved and has not reached the target yet.
+ */
+bool FieldClass151460::func_00208C90(float target, float* value, float threshold, float speed)
+{
+    float divisor;
+
+    if (g_field_context_ref->context->unk38->unk4c8_0)
+    {
+        divisor = 10.0f;
+    }
+    else
+    {
+        divisor = 5.0f;
+    }
+
+    float delta = target - *value;
+
+    if (delta == 0.0f)
+    {
+        return false;
+    }
+
+    float step = speed * (delta / divisor) * field_frame_ticks();
+    float size = ee_abs(step);
+
+    if (size < speed * (threshold / divisor) * field_frame_ticks())
+    {
+        *value = target;
+        return false;
+    }
+
+    *value = *value + step;
+    return true;
+}
 
 
 /**
@@ -806,7 +915,58 @@ extern "C" void func_00209C90(FieldMotionC8* object, float target, float duratio
     }
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00207AF0", func_00209CF0);
+/**
+ * @brief Wrap an angle into [-pi, pi] by at most one turn.
+ * @param angle Angle to wrap in place.
+ */
+static inline void wrap_half_turn(float& angle)
+{
+    if (angle > 3.1415927f)
+    {
+        angle -= 6.2831855f;
+    }
+
+    if (angle < -3.1415927f)
+    {
+        angle += 6.2831855f;
+    }
+}
+
+/**
+ * @brief Turn the angle motion towards a target by the shorter way: at once with no duration, otherwise over it.
+ * @param object Angle motion.
+ * @param target Angle to reach.
+ * @param duration Time the turn takes; zero applies it at once.
+ */
+extern "C" void func_00209CF0(FieldMotionAngle* object, float target, float duration)
+{
+    object->duration = duration;
+    wrap_half_turn(object->current);
+    wrap_half_turn(object->previous);
+    float delta = target - object->current;
+    wrap_half_turn(delta);
+
+    if (delta == 0.0f)
+    {
+        return;
+    }
+
+    if (duration == 0.0f)
+    {
+        object->current = object->previous = delta + object->current;
+        return;
+    }
+
+    float zero = 0.0f;
+
+    if (duration != zero)
+    {
+        object->change = delta / duration;
+    }
+
+    object->target = delta + object->current;
+    object->flags |= 2;
+}
 
 /**
  * @brief Store a rotation, turn its yaw by the turn rate wrapped to one revolution, and rebuild the yaw quaternion.

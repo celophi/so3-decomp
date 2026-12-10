@@ -5,6 +5,7 @@
 #include "overlays/lib/counted_list.h"
 #include "vu0.h"
 #include "overlays/lib/transform.h"
+#include "overlays/1067-00/field_random.h"
 
 
 /**
@@ -285,7 +286,33 @@ void func_0023D750(FieldBoxFlags8A* box)
     }
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0023D390", func_0023D830);
+/**
+ * @brief Draw a random offset in hundredths around zero.
+ *
+ * The difference stays unsigned when it is converted, so draws below 50 wrap to huge values instead of negative ones.
+ * @return 0.01 times the random value modulo 100, minus 50.
+ */
+static inline float random_centered_hundredth()
+{
+    return 0.01f * (float)(field_random_spread(100) - 50);
+}
+
+/**
+ * @brief Nudge a body by a small random push scaled by its rate, then refresh its transform and cached point.
+ * @param object Body to nudge.
+ */
+extern "C" void func_0023D830(void* object)
+{
+    FieldClass153330* body = static_cast<FieldClass153330*>(object);
+
+    body->func_0023D3C0(0);
+    FieldVec4B push(random_centered_hundredth(), random_centered_hundredth(), random_centered_hundredth(), 1.0f);
+    push *= body->unk4ac / 20000.0f;
+    reinterpret_cast<FieldVec4B&>(body->unk310) += push;
+    body->unk4b4 |= 0x20;
+    static_cast<LibTransform*>(body->unk80)->update_transform_matrix();
+    func_00433730(*reinterpret_cast<void**>(body->unk4a0), &body->unk44c[4], body->unk44c + 0x14);
+}
 
 /**
  * @brief Report whether a list walk is back at the list's sentinel.

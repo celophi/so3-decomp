@@ -26,6 +26,14 @@
 #include "overlays/lib/heap_probe.h"
 #include "overlays/lib/depth_of_field.h"
 #include "overlays/lib/color_model.h"
+#include "overlays/lib/shape.h"
+#include "overlays/lib/shape_vu0.h"
+#include "overlays/lib/transform_inlines.h"
+#include "overlays/1067-00/text_0024DE80.h"
+#include "overlays/1067-00/text_002AE9E0.h"
+#include "overlays/1067-00/text_001E6C50.h"
+#include "overlays/1067-00/field_class_154C10.h"
+#include "overlays/1067-00/field_delta.h"
 
 // TODO: The transitions inline all six Lib base destructors, and so does the unit's ~LibTransformOwner copy.
 #pragma inline_depth(6)
@@ -268,7 +276,59 @@ void FieldClass152350::func_002042A0(u8 enable)
     }
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0021FB80", func_0021FFA0);
+/**
+ * @brief Apply the enable setting, then refresh the attached models and list.
+ * @param actor Receiver whose state is updated.
+ * @param enable True to enable the receiver.
+ * @param update Nonzero to store the setting on the receiver.
+ */
+extern "C" void func_0021FFA0(FieldClass152350* actor, bool enable, s32 update)
+{
+    func_00232100(reinterpret_cast<FieldObject2320D0*>(actor), enable, update);
+
+    if (enable)
+    {
+        if (!actor->unk6d2_6)
+        {
+            actor->func_00220150(actor->unk6d2_7);
+        }
+
+        if (actor->unk7c)
+        {
+            for (LibTransformOwner* entry = static_cast<LibTransformOwner*>(
+                     lib_find_renderable_entry(static_cast<LibEntryManager*>(actor->unk7c), 0));
+                 entry != 0;
+                 entry = static_cast<LibTransformOwner*>(
+                     lib_find_next_renderable_entry(static_cast<LibEntryManager*>(actor->unk7c), entry)))
+            {
+                if (entry->type_id == 0x120)
+                {
+                    entry->draw_flags |= LIB_DRAW_HIDDEN;
+                }
+            }
+        }
+
+        if (actor->unk548)
+        {
+            static_cast<FieldClass150F90*>(actor->unk548)->func_002042A0(0);
+        }
+    }
+    else if (actor->unk6d2_6)
+    {
+        actor->unk6d2_6 = 0;
+        actor->unk6d2_4 = actor->unk6d2_7;
+    }
+
+    LibClass1788B0** models = actor->unk5f0;
+
+    for (s32 i = 0; i < 2; i++)
+    {
+        if (models[i])
+        {
+            models[i]->draw_flags |= LIB_DRAW_HIDDEN;
+        }
+    }
+}
 
 void func_00220150(void* object, s32 flag)
 {
@@ -329,7 +389,77 @@ bool FieldClass152350::func_00204420()
     return g_field_context_ref->context->unk08->current_object ? true : false;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0021FB80", func_00220630);
+/**
+ * @brief Check whether the actor may act on the field action button now.
+ * @param actor Field actor.
+ * @param confirm Nonzero to only check the conditions; zero also needs the button and calls func_001E95B0.
+ * @return 1 when allowed (or func_001E95B0's result), otherwise 0. A pending one-shot block is cleared and
+ * returns 0.
+ */
+extern "C" s32 func_00220630(FieldClass152350* actor, s32 confirm)
+{
+    if (actor->unk6d3_1 && !confirm)
+    {
+        actor->unk6d3_1 = false;
+        return 0;
+    }
+
+    ResidentContext* context = g_field_context_ref->context;
+    ResidentContextObject38* flags = context->unk38;
+    ResidentContext08* loader = context->unk08;
+
+    if (!loader)
+    {
+        return 1;
+    }
+
+    if (!loader->current_object)
+    {
+        return 1;
+    }
+
+    if (!(static_cast<FieldClass154C10*>(loader->current_object)->unk1e0 & 0x1000))
+    {
+        FieldOwner24E860* target = reinterpret_cast<FieldOwner24E860*>(loader->unke0);
+
+        if (!target)
+        {
+            return 0;
+        }
+
+        if (!func_0024E830(target))
+        {
+            return 0;
+        }
+    }
+
+    if (g_field_context_ref->context->unkde_4)
+    {
+        return 0;
+    }
+
+    if (!func_00217600(flags, 0x4E9) && !func_00217600(flags, 0x80F) && !func_00217600(flags, 0x810))
+    {
+        return 0;
+    }
+
+    if (confirm)
+    {
+        return 1;
+    }
+
+    if (func_002B0BC0(reinterpret_cast<FieldFlagOwner2B0BC0*>(g_field_context_ref->context)) ||
+        g_field_context_ref->context->unkde_3 ||
+        // TODO: The 0xFFFF does nothing to a u16, but without it the button bits load after the mask. I think the
+        // original read the held buttons through a macro.
+        !(reinterpret_cast<FieldInputState*>(g_field_context_ref->context->input)->button_masks[4] &
+          (g_field_context_ref->unk04->unk06 & 0xFFFF)))
+    {
+        return 0;
+    }
+
+    return func_001E95B0(0);
+}
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0021FB80", func_002207F0);
 
@@ -346,7 +476,147 @@ FieldVector2624* func_00221430(FieldVector2624* vector, float first, float secon
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0021FB80", func_00221450);
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0021FB80", func_00221A70);
+extern "C" u8 D_001B6288;
+
+extern "C" u8 D_001B628C;
+
+/**
+ * @brief Pass the actor's display offset and a packet word built from its key to the field display.
+ * @param actor Actor receiver.
+ */
+extern "C" void func_00227090(FieldClass152430* actor);
+
+static inline bool object_list_end(const FieldClass150060* list, const FieldClass150060* node)
+{
+    if (list == node)
+    {
+        return true;
+    }
+
+    return false;
+}
+
+static inline FieldVec4A difference(const FieldVec4A& first, const FieldVec4A& second)
+{
+    FieldVec4A result = first;
+    result.x -= second.x;
+    result.y -= second.y;
+    result.z -= second.z;
+    return result;
+}
+
+static inline float planar_length(FieldVec4A offset)
+{
+    float squared = offset.x * offset.x + offset.z * offset.z;
+    return ee_sqrt_in_place(squared);
+}
+
+/**
+ * @brief Find the first live actor touching the player and fire its contact handler.
+ * @param player Player actor.
+ * @return 1 when an actor was touched, otherwise 0.
+ */
+extern "C" s32 func_00221A70(FieldClass152350* player)
+{
+    FieldClass150060* list = reinterpret_cast<FieldClass150060*>(g_field_context_ref->context->unk04);
+
+    if (*reinterpret_cast<s32*>(reinterpret_cast<u8*>(list) + 0xC) == 1)
+    {
+        return 0;
+    }
+
+    FieldClass150060* link = list;
+
+    for (;;)
+    {
+        link = link->unk08;
+
+        if (!link)
+        {
+            break;
+        }
+
+        if (object_list_end(list, link))
+        {
+            break;
+        }
+
+        FieldClass152430* actor = static_cast<FieldClass152430*>(link);
+        u32 flags = actor->unk78;
+
+        if (!(flags & 0x2) || (flags & 0x10))
+        {
+            continue;
+        }
+
+        if (!actor->func_00204420() || !(actor->unk90 <= -2.0f) || !actor->unk200)
+        {
+            continue;
+        }
+
+        bool touch = false;
+
+        if (actor->unk78 & 0x20)
+        {
+            if (!(player->unk638 <= 0.0f) || (player->unk204 & 0x200))
+            {
+                continue;
+            }
+
+            if (static_cast<FieldClass152FE0*>(actor)->unk69f_0)
+            {
+                touch = true;
+            }
+        }
+
+        if (!touch)
+        {
+            float height = actor->unkA4;
+            const FieldVec4A* position = &actor->unk20;
+
+            if (player->unk20.y < actor->unk20.y - height || !(player->unk20.y - player->unkA4 <= actor->unk20.y))
+            {
+                continue;
+            }
+
+            float distance = planar_length(difference(*position, player->unk20));
+            float radius = actor->unkA0;
+            distance -= player->unkA0 + 1.2f * radius;
+
+            if (!(distance <= 0.0f))
+            {
+                continue;
+            }
+        }
+        else
+        {
+            if (!actor->unkA8)
+            {
+                continue;
+            }
+
+            D_001B6288 = 0xFF;
+            D_001B628C = 0xFF;
+            FieldClass154D20* shape = actor->unkA8;
+
+            if (!func_0045F5A0(player->unkA8->func_001DDCD0(), shape))
+            {
+                continue;
+            }
+        }
+
+        func_00227090(actor);
+
+        if (D_001B6428)
+        {
+            D_001B6428->unk48 = 5.0f;
+        }
+
+        return 1;
+    }
+
+    return 0;
+}
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0021FB80", func_00221CE0);
 
@@ -434,7 +704,39 @@ s32 func_00222CC0(FieldObject22CC0* object)
     return 0;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0021FB80", func_00222D20);
+/**
+ * @brief Test whether a sphere moved by the actor's transform touches the record of an earlier shape hit.
+ * @param actor Actor whose transform moves the sphere.
+ * @param sphere Aligned sphere: centre in xyz, radius in w.
+ * @param hit Copy of the shape test result that found the record.
+ * @return Whether the sphere touches the record.
+ */
+extern "C" bool func_00222D20(FieldClass152350* actor, const LibVector4* sphere, const LibShapeTestResult1C* hit)
+{
+    LibTransform* transform = reinterpret_cast<LibTransform*>(static_cast<FieldShapeOwner18*>(hit->unk04)->unk04);
+    D_001B6574 = transform;
+
+    if (!transform->matrix_ready)
+    {
+        transform->update_transform_matrix();
+    }
+
+    if (!transpose_is_current(transform))
+    {
+        transpose_transform(transform);
+    }
+
+    refresh_shape_scale(transform);
+    LibMatrix44Value transposed;
+    LibMatrix44Value inverse;
+    LibVector4 scales;
+    const LibMatrix44Value* matrix = &transform->transposed_transform;
+    float scale = func_0045DAC0(static_cast<LibTransform*>(actor->unk80), &transposed, &inverse);
+    scales.x = transform->unk204;
+    scales.y = scale;
+    vu0_load_shape_pair(matrix, &transposed, &scales);
+    return func_0045D060(static_cast<FieldShapeRecord20*>(hit->unk0c), sphere, &transposed);
+}
 
 /**
  * @brief Clear the actor's 0x200 and 0x200000 flags, mark its linked object and enable it.
@@ -921,7 +1223,101 @@ s32 func_00225790(void* object, const void* source, u32 flags)
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0021FB80", func_00225800);
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0021FB80", update__16FieldClass152410Fv);
+/**
+ * @brief Make an object the display manager's current display.
+ * @param manager Display manager.
+ * @param display Object to show.
+ */
+static inline void show_display(LibDisplayManager* manager, LibListObject* display)
+{
+    manager->current_display = display;
+}
+
+/**
+ * @brief Follow the field camera's targets.
+ * @param owner Camera owner.
+ */
+extern "C" void func_00225800(FieldClass152410* owner);
+
+/**
+ * @brief Install the camera on its first update, otherwise follow the targets; then refresh the view distance and ease
+ * the field of view.
+ */
+void FieldClass152410::update()
+{
+    if (unk370_4)
+    {
+        camera->fog_enabled = 0;
+        LibVector4 position;
+        set_vector(&position, 10000000.0f, 10000000.0f, 10000000.0f, 10000000.0f);
+        camera->set_translation_vector(&position);
+        float roll = unk30.unk94;
+        LibCamera* view = camera;
+        view->roll_angle = roll;
+        copy_vector(&position, &LibClass173490Entry(0.0f, 0.0f, 10000000.0f, 1.0f));
+        transform->set_translation_vector(&position);
+        show_display(g_display_manager, camera);
+        unk308 = camera;
+        unk370_4 = false;
+    }
+    else
+    {
+        func_00225800(this);
+    }
+
+    unk250.func_00208E60();
+    unk30.func_00208E60();
+    const FieldVec4A* focus = &unk250.unk10;
+    FieldDelta offset = field_delta(unk30.unk10, *focus);
+    unk304 = field_length(offset);
+
+    if (!(unk340 <= 0.0f))
+    {
+        float ticks = g_frame_ticks;
+        unk340 -= ticks;
+        unk334 += unk33c;
+
+        if (unk340 <= 0.0f)
+        {
+            unk340 = 0.0f;
+            unk334 = unk338;
+        }
+
+        LibCamera* view = unk308;
+
+        if (view)
+        {
+            float angle = unk334;
+
+            if (angle < 1.0f)
+            {
+                angle = 1.0f;
+            }
+
+            if (!(angle <= 44.0f))
+            {
+                angle = 44.0f;
+            }
+
+            view->unk24c = angle;
+        }
+    }
+
+    if (unk370_2)
+    {
+        unk370_2 = false;
+
+        LibCamera* view = unk308;
+
+        if (view)
+        {
+            view->transform_dirty = 1;
+            view->matrix_ready = 0;
+            view->unk51 = 0;
+            func_001DD5E0(static_cast<FieldClass150060*>(g_field_context_ref->context->unk04));
+        }
+    }
+}
 
 // TODO: The motion destructor is out of line in text_001FF260 but inlined here, so it is only inline in this unit.
 /** @brief Destroy the motion. */
@@ -947,7 +1343,66 @@ FieldClass152410::~FieldClass152410()
     func_00209640(reinterpret_cast<FieldMotionF0*>(&unk30));
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0021FB80", func_00226110);
+extern "C" const char D_31A8C0[];
+
+/**
+ * @brief Select one of a motion's entries.
+ * @param motion Motion to update.
+ * @param key Entry to select.
+ * @param option Selection option.
+ */
+extern "C" void func_001FF5A0(FieldClass150D00* motion, s32 key, u32 option);
+
+/**
+ * @brief Reset the camera owner to the default camera: restart both motions, rebind them to the camera, queue a
+ *        mode-two callback and drop the depth of field.
+ * @param owner Field context owner.
+ * @param flag Value for bit 1 at offset 0x370.
+ */
+extern "C" void func_00226110(FieldClass152410* owner, s32 flag)
+{
+    owner->unk30.unk70 &= ~0x81;
+    owner->unk30.unk184 = 10.0f;
+    owner->unk30.unk210_2 = 1;
+    u8 previous = owner->unk30.unk210_0_1;
+    owner->unk30.unk210_0_1 = false;
+
+    if (previous)
+    {
+        func_00209CF0(reinterpret_cast<FieldMotionAngle*>(&owner->unk30), 0.0f, 30.0f);
+    }
+
+    func_001FF5A0(&owner->unk250, 0, 0);
+    owner->unk30.unk08->func_002DDA70();
+    owner->unk250.unk08->func_002DDA70();
+    memcpy_guess(owner->camera_name, D_31A8C0, 0x10);
+    owner->camera_name[0x10] = 0;
+    owner->unk370_4 = 1;
+    owner->unk30.func_00209160(owner->camera, 0xB);
+    owner->unk250.func_00209160(owner->camera->look_at_target, 8);
+    owner->unk36e = 0;
+    owner->unk334 = 22.4f;
+    FieldClass150630* command = new FieldClass150630;
+
+    if (command)
+    {
+        command->unk18 = 0;
+        command->unk19 = 1;
+        command->unk1a = 0;
+        command->unk1c = 2;
+        g_update_list->append_node(command, -1);
+    }
+
+    owner->unk370_0 = 1;
+    owner->unk370_1 = flag;
+
+    if (owner->depth_of_field != 0)
+    {
+        lib_object_detach_owner(owner->depth_of_field);
+        owner->depth_of_field->destroy();
+        owner->depth_of_field = 0;
+    }
+}
 
 /**
  * @brief Set bit 4 at offset 0x370 and reattach both motion states to the camera.
@@ -962,7 +1417,28 @@ void func_00226340(FieldClass152410* owner)
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0021FB80", func_002263B0);
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0021FB80", __ct__16FieldClass152410Fv);
+/** @brief Name the default camera and set the default view distances and flags. */
+FieldClass152410::FieldClass152410()
+{
+    memset_guess(camera_name, 0, sizeof(camera_name));
+    memcpy_guess(camera_name, D_31A8C0, 0x10);
+    memset_guess(unk34c, 0, sizeof(unk34c));
+    unk314 = 0;
+    unk308 = 0;
+    camera = 0;
+    transform = 0;
+    depth_of_field = 0;
+    unk36e = 0;
+    unk334 = 22.4f;
+    unk340 = 0;
+    unk370_0 = 1;
+    unk370_1 = false;
+    unk370_2 = false;
+    unk370_3 = false;
+    unk344 = 40.0f;
+    unk348 = 1000000.0f;
+    unk370_4 = false;
+}
 
 /**
  * @brief Run the base handler.
@@ -1402,10 +1878,6 @@ void func_00227740(FieldClass152430* actor, const FieldVec4B* vector, float dura
     }
 }
 
-extern "C" u8 D_001B6288;
-
-extern "C" u8 D_001B628C;
-
 /**
  * @brief Select the shape layer for the actor's kind and query the scene's ground height at the actor's position.
  * @return Ground height.
@@ -1761,7 +2233,7 @@ INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0021FB80", update__16F
  * @param flag Unused.
  * @return Nonzero when the transition started.
  */
-s32 FieldClass1524C0::start(u32 first, u32 second, s8 mode, float duration, float angle, float third, u8 flag)
+s32 FieldClass1524C0::start(u32 first, u32 second, s8 mode, float duration, float angle, float third, u32 flag)
 {
     float scale_x;
     float scale_y;
@@ -2025,7 +2497,7 @@ void FieldClass152600::update()
  * @param flag Byte kept at 0xF4.
  * @return Always 1.
  */
-s32 FieldClass152600::start(u32 first, u32 second, s8 mode, float duration, float angle, float third, u8 flag)
+s32 FieldClass152600::start(u32 first, u32 second, s8 mode, float duration, float angle, float third, u32 flag)
 {
     color = first;
     this->duration = duration;

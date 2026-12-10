@@ -39,16 +39,17 @@ typedef struct FieldProgressState FieldProgressState;
 #ifdef __cplusplus
 #include "overlays/1067-00/field_class_154D40.h"
 #include "overlays/1067-00/field_class_1553b0.h"
+#include "overlays/1067-00/grid_frame.h"
 
-/** Partial FieldClass154E70 with vtable D_159E40 in main data; its only virtual is the destructor. */
-class FieldClass159E40 : public FieldClass154E70
+/** 144-byte grid element with vtable D_159E40 in main data; its frame motion state is at 0x30. */
+class FieldClass159E40 : public FieldClass154E70, public FieldCellVectors1550E8, public FieldGridFrameMotion
 {
 public:
     FieldClass159E40();
 
     virtual ~FieldClass159E40();
 
-    u8 unk04[0x8C];
+    u8 unk60[0x30];
 };
 
 /** Partial grid of FieldClass159E40 cells with vtable D_159E50 in main data. */
@@ -92,19 +93,29 @@ public:
     /** @brief Clear the two words and the flag. */
     FieldClass159D00()
     {
-        unk2c = 0;
-        unk30 = 0;
-        unk34 = 0;
+        frame_header = 0;
+        frame_records = 0;
+        skip_frame_playback = 0;
     }
 
-    virtual ~FieldClass159D00()
-    {
-    }
+    virtual ~FieldClass159D00();
 
-    void* unk2c;
-    void* unk30;
-    u8 unk34;
+    /**
+     * @brief Advance the active cells' frame vectors and playback state into an output batch.
+     * @param capacity Output budget, counted in steps of the column count.
+     * @param output FieldGridOutputRecord records, each cell written at the start of its row.
+     * @param preserve_row_vector Nonzero to keep the first secondary element's vector.
+     */
+    virtual void func_002729A0(s32 capacity, void* output, s32 preserve_row_vector);
+
+    FieldResourceHeader273720* frame_header;
+    FieldResourceRecord273720* frame_records;
+    u8 skip_frame_playback;
 };
+
+inline FieldClass159D00::~FieldClass159D00()
+{
+}
 
 /** Partial FieldClass159D00 with vtable D_159B60 in main data. */
 class FieldClass159B60 : public FieldClass159D00

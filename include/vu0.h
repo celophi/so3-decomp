@@ -47,6 +47,26 @@ static inline void vu0_dot_xyz(void* output, const void* left, const void* right
 }
 
 /**
+ * @brief Store the cross product of the first three components of two vectors; the destination's w is left alone.
+ * @param output Aligned destination.
+ * @param left Aligned first vector.
+ * @param right Aligned second vector.
+ * @see VOPMULA/VOPMSUB in Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); func_0023E610 in 1067-00.
+ */
+static inline void vu0_cross_xyz(void* output, const void* left, const void* right)
+{
+    asm __volatile__(
+        "lqc2        $vf1, 0x0(%0)\n"
+        "lqc2        $vf2, 0x0(%1)\n"
+        "vopmula.xyz $ACC, $vf1, $vf2\n"
+        "vopmsub.xyz $vf3, $vf2, $vf1\n"
+        "sqc2        $vf3, 0x0(%2)\n"
+        :
+        : "r"(left), "r"(right), "r"(output)
+        : "memory");
+}
+
+/**
  * @brief Write the length of a vector's xyz part to out.x.
  *
  * The source operand has to come first to get the original register order.

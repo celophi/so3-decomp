@@ -22,6 +22,7 @@ FieldClass151B40::~FieldClass151B40()
 
 #include "overlays/lib/moving_widget_inlines.h"
 #include "overlays/lib/widget_aggregate_inlines.h"
+#include "overlays/lib/message_window_inlines.h"
 
 ItemCreationClass172600::~ItemCreationClass172600()
 {

@@ -232,6 +232,9 @@ void func_0026E390(void* object);
 
 class FieldClass1531D0;
 class FieldClass154AD0;
+class FieldClass1545D0;
+class ItemCreationClass1746A0;
+class ItemCreationOptionResourceDisplay;
 struct FieldRuntimeValues;
 struct FieldObject23B950;
 
@@ -437,7 +440,7 @@ public:
     s32 character_ids[8];
     FieldClass1531D0* stepper;
     float step;
-    u32 unkdc;
+    float unkdc;
     s16 selected;
     s16 selected_index;
     s16 mode;
@@ -445,16 +448,16 @@ public:
     float velocity;
     u8 stepping;
     u8 unked;
-    s16 unkee;
-    u32 unkf0;
-    u32 unkf4;
+    u16 unkee;
+    ItemCreationClass1746A0* unkf0;
+    FieldClass1545D0* unkf4;
     s8 position;
     u8 unkf9[3];
     FieldClass154BA0 objects;
     s16 unk108;
     u8 unk10a[8];
     u8 unk112[2];
-    u32 unk114[24];
+    ItemCreationOptionResourceDisplay* unk114[24];
     float unk174;
     u8 unk178;
 };

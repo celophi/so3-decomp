@@ -26,6 +26,10 @@
 #include "overlays/lib/quaternion.h"
 #include "overlays/lib/heap_probe.h"
 #include "sdk/main/libm_guess_0013F3E0.h"
+#include "sdk/main/libc_0013CA60.h"
+#include "overlays/1067-00/text_00293610.h"
+#include "overlays/1067-00/text_0024C4B0.h"
+#include "overlays/1067-00/field_delta.h"
 
 extern "C" u8 D_001B6288;
 
@@ -34,6 +38,42 @@ extern "C" u8 D_001B628C;
 extern "C" s32 func_00202310(void* object);
 
 extern "C" void func_00206C10(FieldListObject* helper, FieldClass152F00* actor);
+
+/**
+ * @brief Prepare the actor's model state before its model nodes are refreshed.
+ * @param actor Actor to prepare.
+ * @return Nonzero when the actor is ready.
+ */
+extern "C" s32 func_002029D0(FieldClass152430* actor, s32 key);
+
+extern "C" const char D_31A8E0[];
+
+extern "C" const char D_31A8E8[];
+
+extern "C" const char D_31A8D0[];
+
+extern "C" const char D_31A8D8[];
+
+/**
+ * @brief Ask every listed type-1 loader to remove itself.
+ * @return True when every type-1 loader was queued for removal.
+ */
+extern "C" bool func_0025E420();
+
+/**
+ * @brief Keep or start the context loader for a resource with a policy.
+ * @param loader Field loader.
+ * @param resource_index Resource the context loader must load.
+ * @param policy Auxiliary policy the context loader must use.
+ * @return The kept or new context loader.
+ */
+extern "C" FieldContextResourceLoader* func_00258980(FieldClass153CD0* loader, s32 resource_index, s32 policy);
+
+/**
+ * @brief Measure the largest free heap block.
+ * @return Free bytes.
+ */
+extern "C" s32 func_004339F0();
 
 // C ABI names of methods that this unit's C-style callers still use; the shared
 // header limits them to C because their C++ declarations are class members.
@@ -165,6 +205,88 @@ struct FieldObject233470
     float unk20c;
     float unk210;
     float unk214;
+};
+
+/** List node holding one of an actor's alternative models, with vtable D_152EE0 in main data. */
+class FieldClass152EE0 : public FieldListObject
+{
+public:
+    /**
+     * @brief Allocate through the Lib heap.
+     * @param size Allocation size.
+     * @return Storage or null.
+     */
+    static void* operator new(u32 size);
+
+    /**
+     * @brief Release through the Lib heap.
+     * @param object Storage to release.
+     */
+    static void operator delete(void* object);
+
+    /** @brief Start with no model and both flags clear. */
+    FieldClass152EE0()
+    {
+        model = 0;
+        unk20_0 = 0;
+        current = 0;
+    }
+
+    /** @brief Destroy the model unless it is the actor's current one, then destroy the node. */
+    virtual ~FieldClass152EE0();
+
+    u8 unk14[4];
+    LibScene* model;
+    s32 key;
+    u8 unk20_0 : 1;
+    u8 current : 1;
+    u8 unk20_2_7 : 6;
+};
+
+/** Object in one of the actor's four slots at 0x590, with its vtable pointer after 0x14 bytes of data. */
+class FieldSlotObject233710
+{
+public:
+    u8 unk00[8];
+    float unk08;
+    u8 unk0c[8];
+
+    /**
+     * @brief Apply the two scalars.
+     * @param first First scalar.
+     * @param second Second scalar.
+     */
+    virtual void func_slot08(float first, float second);
+};
+
+/** Object a renderable entry's link points at, with its pending-update flag. */
+struct FieldLinkTarget231B90
+{
+    u8 unk00[0x8D];
+    u8 unk8d_0 : 1;
+    u8 unk8d_1 : 1;
+    u8 unk8d_2_7 : 6;
+};
+
+/** Partial link in a renderable entry's list at offset 0x5A4, with a colour. */
+class FieldLink231B90 : public LibListSentinel
+{
+public:
+    u8 unk0c[3];
+    u8 kind;
+    FieldLinkTarget231B90* target;
+    u8 unk14[4];
+    u8 unk18;
+    u8 unk19[0x27];
+    FieldVec4B color;
+    s32 unk50;
+};
+
+/** Partial renderable entry holding its link list at offset 0x5A4. */
+struct FieldRenderable231B90
+{
+    u8 unk00[0x5A4];
+    LibListSentinel links;
 };
 
 /**
@@ -775,7 +897,63 @@ static inline bool null_node(const FieldClass150060* node)
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0022DC70", func_002307D0);
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0022DC70", update__16FieldClass152E90Fv);
+/**
+ * @brief Ramp the strength in (or fade it out and release the object once it reaches zero), pick a new random
+ *        offset scaled by the strength every four time units, and drift the second vector towards it.
+ */
+void FieldClass152E90::update()
+{
+    float strength;
+
+    if (unk4c != 0.0f && !(unk50 < unk4c))
+    {
+        unk44 -= 0.1f * g_frame_ticks;
+
+        if (unk44 <= 0.0f)
+        {
+            lib_object_detach_owner(this);
+            func_001DD7B0();
+            return;
+        }
+
+        strength = unk44;
+    }
+    else
+    {
+        unk50 += g_frame_ticks;
+
+        if (unk54 == 0.0f)
+        {
+            strength = unk44;
+        }
+        else if (!(unk58 < unk54))
+        {
+            strength = unk44;
+        }
+        else
+        {
+            unk58 += g_frame_ticks;
+            strength = unk48 + (unk44 - unk48) * unk58 / unk54;
+        }
+    }
+
+    unk40 -= unk5c * g_frame_ticks;
+
+    if (unk40 <= 0.0f)
+    {
+        s32 seed = field_random();
+        FieldVec4B target;
+        target.x = 0.075f * ((seed & 0xFF) % 20 - 10) * strength;
+        target.y = 0.075f * ((seed >> 8 & 0xFF) % 20 - 10) * strength;
+        target.z = 0.075f * ((seed >> 16 & 0xFF) % 20 - 10) * strength;
+        target -= reinterpret_cast<const FieldVec4B&>(unk30);
+        reinterpret_cast<FieldVec4B&>(unk20) = target * (1.0f / (unk40 = 4.0f));
+    }
+
+    reinterpret_cast<FieldVec4B&>(unk30) += reinterpret_cast<const FieldVec4B&>(unk20) * unk5c * g_frame_ticks;
+    unk30.w = 1.0f;
+    func_002307D0(this);
+}
 
 /** @brief Clear the second vector, run one last step, then add this object to the resident queue. */
 void FieldClass152E90::func_001DD7B0()
@@ -845,8 +1023,8 @@ public:
 
     FieldClass152F00* owner;
     s32 unk18;
-    u32 unk1c;
-    u32 unk20;
+    s32 unk1c;
+    s32 unk20;
     u8 unk24;
     u8 unk25[3];
 };
@@ -870,9 +1048,205 @@ INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0022DC70", func_002311
 
 extern "C" void func_00231150(FieldClass152F00Slot* slot);
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0022DC70", func_002316A0);
+/**
+ * @brief Build a model node's scene from its 'CHAR' resource and move the scene's objects into the main renderer.
+ *
+ * The scene is built against a temporary renderer. The light list's colour at 0x310 is saved before the build and
+ * written back afterwards with negative components clamped to zero.
+ * @param node Model node to fill.
+ * @param resource Model resource.
+ * @param key Resource key stored in the node.
+ */
+extern "C" void func_002316A0(FieldClass152EE0* node, void* resource, u32 key)
+{
+    if (node->model)
+    {
+        node->model->destroy();
+        node->model = 0;
+    }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0022DC70", func_002318C0);
+    node->model = new (0) FieldClass158820;
+
+    if (node->model == 0)
+    {
+        return;
+    }
+
+    LibRenderer* renderer = new (0) LibRenderer(g_display);
+
+    if (renderer == 0)
+    {
+        return;
+    }
+
+    node->key = key;
+    float red = g_light_list->unk310.x;
+    float green = g_light_list->unk310.y;
+    float blue = g_light_list->unk310.z;
+    lib_scene_use_data(node->model, (u8*)RESIDENT_ALIGN_RESOURCE(resource));
+    u8 saved = D_001B655C;
+
+    if (!lib_scene_build_objects(node->model, g_display, g_update_list, g_light_list, g_display_manager, renderer, 1))
+    {
+        return;
+    }
+
+    func_004724A0(node->model);
+
+    LibListSentinel* object;
+    LibListSentinel* next = renderer->sentinel.previous;
+
+    for (;;)
+    {
+        if (&renderer->sentinel == next)
+        {
+            break;
+        }
+
+        object = next;
+        next = next->previous;
+        lib_object_detach_owner(object);
+        static_cast<LibRenderer*>(g_renderer)->insert_node_after(g_renderer, object, -1);
+    }
+
+    node->model->renderer = static_cast<LibRenderer*>(g_renderer);
+    static_cast<LibRenderer*>(g_renderer)->unk4458->unk9d = saved;
+
+    LibLightList* lights = g_light_list;
+
+    if (red < 0.0f)
+    {
+        red = 0.0f;
+    }
+
+    if (green < 0.0f)
+    {
+        green = 0.0f;
+    }
+
+    if (blue < 0.0f)
+    {
+        blue = 0.0f;
+    }
+
+    lights->unk310.x = red;
+    lights->unk310.y = green;
+    lights->unk310.z = blue;
+    delete renderer;
+    func_00472A00(node->model, true);
+}
+
+/**
+ * @brief Test whether either ring holds an entry.
+ * @param rings Queue to test.
+ * @return True when the delete or the release ring is not empty.
+ */
+static inline bool rings_pending(const FieldClass153590* rings)
+{
+    s32 next = rings->delete_read + 1;
+
+    if (next >= 128)
+    {
+        next = 0;
+    }
+
+    if (rings->delete_write != next)
+    {
+        return true;
+    }
+
+    next = rings->release_read + 1;
+
+    if (next >= 128)
+    {
+        next = 0;
+    }
+
+    if (rings->release_write != next)
+    {
+        return true;
+    }
+
+    return false;
+}
+
+/**
+ * @brief Step the request through its memory check, delay and release stages; free it when done or when the actor is gone.
+ * @param request Request to step.
+ */
+extern "C" void func_002318C0(FieldClass152EB0* request)
+{
+    FieldClass152F00* actor = reinterpret_cast<FieldClass152F00*>(
+        func_001DEE30(static_cast<FieldFlaggedListObject*>(g_field_context_ref->context->unk04), request->unk18, 8));
+    ResidentContext* context = g_field_context_ref->context;
+
+    if (context->unkde_1 || !actor)
+    {
+        lib_object_detach_owner(request);
+        request->func_001DD7B0();
+        return;
+    }
+
+    switch (request->unk24)
+    {
+        case 0:
+            if (!(actor->unk5cd_3 ? actor->unk5cd_4 : 0))
+            {
+                break;
+            }
+
+            if (func_004339F0() < 0x100000)
+            {
+                field_reclaim_loader_buffers(static_cast<FieldResourceLoaderList*>(g_field_context_ref->context->unk30), 0);
+
+                if (func_004339F0() < 0x100000)
+                {
+                    return;
+                }
+            }
+
+            if (request->owner->func_002378E0())
+            {
+                break;
+            }
+
+            return;
+        case 1:
+            if (request->unk20 > 0)
+            {
+                request->unk20--;
+                return;
+            }
+
+            request->owner->func_00204E40(1);
+            request->unk24 = 2;
+            request->unk1c = 2;
+            return;
+        case 2:
+            if (rings_pending(static_cast<FieldClass153590*>(g_field_context_ref->context->unk40)))
+            {
+                return;
+            }
+
+            if (request->unk1c > 0)
+            {
+                request->unk1c--;
+                return;
+            }
+
+            {
+                FieldClass152F00* owner = request->owner;
+                func_00201870(context->unk2c, owner->unk74, owner->unk3ac);
+                owner->unk5cd_4 = 0;
+                owner->unk56c = 0;
+            }
+
+            break;
+    }
+
+    lib_object_detach_owner(request);
+    request->func_001DD7B0();
+}
 
 /**
  * @brief Run the base handler, then copy the position to the attached object and pass the argument on to it.
@@ -890,7 +1264,74 @@ void FieldClass152F00::func_00204EC0(void* arg)
     }
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0022DC70", func_00231B90);
+/**
+ * @brief Set the colour of each renderable entry's first kind 6 link to white or black, following the lit flag.
+ *
+ * Runs only while the refresh flag is set and clears it once the colour is white.
+ * @param actor Object whose renderable entries are updated.
+ */
+extern "C" void func_00231B90(FieldClass152F00* actor)
+{
+    if (!actor->unk4a5_4)
+    {
+        return;
+    }
+
+    u8 lit = actor->unk4a5_3;
+    FieldVec4A color;
+
+    if (lit)
+    {
+        color = FieldVec4A(1.0f, 1.0f, 1.0f, 1.0f);
+    }
+    else
+    {
+        color = FieldVec4A(0.0f, 0.0f, 0.0f, 0.0f);
+    }
+
+    for (FieldRenderable231B90* entry = static_cast<FieldRenderable231B90*>(lib_find_renderable_entry(static_cast<LibEntryManager*>(actor->unk7c), 0));
+         entry != 0;
+         entry = static_cast<FieldRenderable231B90*>(lib_find_next_renderable_entry(static_cast<LibEntryManager*>(actor->unk7c), entry)))
+    {
+        LibListSentinel* links = &entry->links;
+
+        if (links == 0)
+        {
+            continue;
+        }
+
+        for (FieldLink231B90* link = static_cast<FieldLink231B90*>(links->next); !at_list_end(links, link);
+             link = static_cast<FieldLink231B90*>(link->next))
+        {
+            if (link->kind == 6)
+            {
+                link->color = color;
+
+                if (!(link->color.x == 1.0f && link->color.y == 1.0f && link->color.z == 1.0f && link->color.w == 1.0f))
+                {
+                    if (link->unk18 != 1 && link->target)
+                    {
+                        link->target->unk8d_1 = true;
+                    }
+
+                    link->unk18 = 1;
+                    link->unk50 = 0;
+                }
+                else
+                {
+                    link->unk50 = 2;
+                }
+
+                break;
+            }
+        }
+    }
+
+    if (lit)
+    {
+        actor->unk4a5_4 = false;
+    }
+}
 
 /** @brief Refresh the attachments, then the child objects while the object may act. */
 void FieldClass152F00::func_001DE3B0()
@@ -924,7 +1365,112 @@ void func_00231E30(FieldObject31E30* object, float value)
     }
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0022DC70", func_00231E50);
+/**
+ * @brief Point a slot at its owner, transform, entry and child.
+ * @param slot Slot to fill.
+ * @param owner Owning actor.
+ * @param transform Owner's transform.
+ * @param entry Scene entry.
+ * @param child Entry child.
+ */
+static inline void bind_slot(FieldClass152F00Slot* slot, FieldClass152F00* owner, void* transform, void* entry, void* child)
+{
+    slot->owner = owner;
+    slot->transform = transform;
+    slot->entry = entry;
+    slot->child = child;
+}
+
+/**
+ * @brief Fill the actor's slots from the scene entries whose name starts with the D_31A8D0 prefix, each with its first
+ * child named with the D_31A8D8 prefix.
+ * @param actor Actor whose slots are filled.
+ * @param create Nonzero to allocate each slot; zero to refill the existing ones, stopping at the first empty one.
+ */
+extern "C" void func_00231E50(FieldClass152F00* actor, s32 create)
+{
+    if (actor->slot_count == 0)
+    {
+        return;
+    }
+
+    s32 found = 0;
+    s32 count = static_cast<LibScene*>(actor->unk7c)->header->count;
+
+    for (s32 i = 0; i < count; i++)
+    {
+        void* entry = static_cast<LibScene*>(actor->unk7c)->entries[i].handle;
+
+        if (entry == 0)
+        {
+            continue;
+        }
+
+        s32 children = lib_get_entry_child_count(static_cast<LibScene*>(actor->unk7c), i);
+
+        if (children == 0)
+        {
+            continue;
+        }
+
+        char name[32];
+        lib_copy_entry_name(static_cast<LibScene*>(actor->unk7c), i, name);
+
+        if (strncmp(name, D_31A8D0, 5) != 0)
+        {
+            continue;
+        }
+
+        void* child = 0;
+
+        for (s32 j = 0; j < children; j++)
+        {
+            lib_copy_entry_name(static_cast<LibScene*>(actor->unk7c), lib_get_entry_child_index(static_cast<LibScene*>(actor->unk7c), i, j), name);
+
+            if (strncmp(name, D_31A8D8, 7) == 0)
+            {
+                child = lib_get_entry_child(static_cast<LibScene*>(actor->unk7c), i, j);
+                break;
+            }
+        }
+
+        if (child == 0)
+        {
+            continue;
+        }
+
+        FieldClass152F00Slot* slot;
+
+        if (create)
+        {
+            slot = new FieldClass152F00Slot;
+        }
+        else
+        {
+            slot = actor->unk494[found];
+
+            if (slot == 0)
+            {
+                return;
+            }
+        }
+
+        bind_slot(slot, actor, actor->unk80, entry, child);
+
+        if (create)
+        {
+            slot->unk40_0 = 0;
+        }
+
+        actor->unk494[found] = slot;
+        found++;
+
+        if (found >= actor->slot_count)
+        {
+            return;
+        }
+    }
+}
 
 void func_00232090(FieldObject232090* object, s8 value)
 {
@@ -955,51 +1501,113 @@ void func_00232100(FieldObject2320D0* object, bool enable, s32 update)
     }
 }
 
-/** List node holding one of an actor's alternative models, with vtable D_152EE0 in main data. */
-class FieldClass152EE0 : public FieldListObject
+/**
+ * @brief Drop the motion list's current node and release its two blend nodes.
+ * @param motion Motion list to clear.
+ */
+static inline void clear_nodes(FieldClass1502E0* motion)
 {
-public:
-    /**
-     * @brief Allocate through the Lib heap.
-     * @param size Allocation size.
-     * @return Storage or null.
-     */
-    static void* operator new(u32 size);
+    motion->unk7c = 0;
 
-    /**
-     * @brief Release through the Lib heap.
-     * @param object Storage to release.
-     */
-    static void operator delete(void* object);
-
-    /** @brief Start with no model and both flags clear. */
-    FieldClass152EE0()
+    for (s32 i = 0; i < 2; i++)
     {
-        model = 0;
-        unk20_0 = 0;
-        current = 0;
+        if (motion->unk80[i])
+        {
+            motion->unk80[i]->func_001DD7B0();
+            motion->unk80[i] = 0;
+        }
+    }
+}
+
+/**
+ * @brief Set the motion list's animation target and loop flag, and rebind the current node's channel to it.
+ * @param motion Motion list to update.
+ * @param target Animation target.
+ * @param loop Whether flag 0x100 is set.
+ */
+static inline void bind_target(FieldClass1502E0* motion, u32 target, bool loop)
+{
+    motion->unk8c = target;
+
+    if (loop)
+    {
+        motion->unkb4 |= 0x100;
+    }
+    else
+    {
+        motion->unkb4 &= ~0x100;
     }
 
-    /** @brief Destroy the model unless it is the actor's current one, then destroy the node. */
-    virtual ~FieldClass152EE0();
+    FieldClass150280* node = motion->unk7c;
 
-    u8 unk14[4];
-    LibScene* model;
-    s32 key;
-    u8 unk20_0 : 1;
-    u8 current : 1;
-    u8 unk20_2_7 : 6;
-};
-
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0022DC70", func_00232150);
+    if (node && motion->unk8c)
+    {
+        if (node->unk14 && motion->unk8c)
+        {
+            node->unk28 = lib_animation_find_channel(node->unk14, reinterpret_cast<const void*>(motion->unk8c), 10, 0);
+        }
+        else
+        {
+            node->unk28 = 0;
+        }
+    }
+}
 
 /**
  * @brief Make a model the actor's current one (offset 0x7C) and bind its transform entries.
+ *
+ * The motion list replays its current node on the new model, drops its nodes and rebinds its target.
  * @param actor Actor to update.
  * @param model Model to switch to.
  * @param flag Nonzero when the model's node is being released.
  */
-extern "C" void func_00232150(FieldClass152F00* actor, LibScene* model, s32 flag);
+extern "C" void func_00232150(FieldClass152F00* actor, LibScene* model, s32 flag)
+{
+    if (actor->unk7c == model)
+    {
+        return;
+    }
+
+    actor->unk7c = model;
+    actor->unk80 = lib_find_transform_entry(static_cast<LibEntryManager*>(actor->unk7c), D_31A8E0);
+
+    if (actor->unk80)
+    {
+        static_cast<LibTransformOwner*>(actor->unk80)->set_orientation(reinterpret_cast<const LibVector4*>(&actor->unk30));
+        static_cast<LibTransformOwner*>(actor->unk80)->set_scale_vector(reinterpret_cast<const LibVector4*>(&actor->unk40));
+        static_cast<LibTransformOwner*>(actor->unk80)->set_translation_vector(reinterpret_cast<const LibVector4*>(&actor->unk20));
+    }
+
+    FieldClass1502E0* motion = actor->unk3a0;
+
+    if (motion == 0)
+    {
+        return;
+    }
+
+    FieldClass150280* node = motion->unk7c;
+
+    if (node)
+    {
+        float start = node->unk30;
+        motion->func_001E8E00(node->unk54, motion->unkb4, start, node->unk2c,
+                              node->unk2c < 0.0f ? -1.0f * node->unk2c : 0.0f, node->unk60, node->unk34);
+    }
+
+    clear_nodes(actor->unk3a0);
+
+    if (flag)
+    {
+        actor->unk3a0->unkb4 &= ~0x400;
+    }
+    else
+    {
+        actor->unk3a0->unkb4 |= 0x400;
+    }
+
+    actor->unk380 = reinterpret_cast<u32>(lib_find_named_entry(static_cast<LibEntryManager*>(actor->unk7c), D_31A8E8));
+    bind_target(actor->unk3a0, actor->unk380, (actor->unk3a0->unkb4 & 0x100) != 0);
+}
 
 /**
  * @brief Make one of the actor's model nodes current: the one with the key, or with key -1 the last flagged one.
@@ -1082,8 +1690,6 @@ extern "C" void func_00232450(FieldClass152F00* actor)
 }
 
 extern FieldClass152F00* D_001B6434;
-
-extern "C" void func_002316A0(FieldClass152EE0* node, void* resource, u32 key);
 
 /**
  * @brief Load one of the actor's alternative models from its 'CHAR' resource and add its node to the actor's list.
@@ -1360,7 +1966,73 @@ void func_002336B0(FieldObject232640* object, s32 state)
     }
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0022DC70", func_00233710);
+/**
+ * @brief Pass an event to the actor's face state, or to its four slot objects when it has none.
+ *
+ * When the event differs from the face state, or the face's hold timer has run out, the face takes the event and
+ * the timer restarts at a random 5 to 14. Without a face state, event zero resets every slot object with a nonzero
+ * value; otherwise the slot numbered by the event gets the scaled value and the others reset.
+ * @param actor Actor to update.
+ * @param event Event value; nonzero also sets the actor's timer at 0x478 to 5.
+ * @param value Value scaled by 100 for the slot numbered by the event.
+ */
+extern "C" void func_00233710(FieldClass152F00* actor, u8 event, float value)
+{
+    if (event)
+    {
+        actor->unk478 = 5.0f;
+    }
+
+    if (actor->unk5a0)
+    {
+        if ((event == 0 && actor->unk5a0->unk0a) || (event != 0 && !actor->unk5a0->unk0a))
+        {
+            actor->unk47c = 0.0f;
+        }
+
+        if (actor->unk47c <= 0.0f)
+        {
+            actor->unk5a0->unk0a = event;
+            actor->unk47c = field_random_spread(10) + 5;
+        }
+    }
+    else if (event == 0)
+    {
+        for (s32 i = 0; i < 4; i++)
+        {
+            FieldSlotObject233710* slot = static_cast<FieldSlotObject233710*>(actor->unk590[i]);
+
+            if (slot && slot->unk08 != 0.0f)
+            {
+                slot->func_slot08(0.0f, 5.0f);
+            }
+        }
+    }
+    else
+    {
+        float scaled = 100.0f * value;
+
+        for (s32 i = 0; i < 4; i++)
+        {
+            FieldSlotObject233710* slot = static_cast<FieldSlotObject233710*>(actor->unk590[i]);
+
+            if (slot)
+            {
+                if (i + 1 != event)
+                {
+                    if (slot->unk08 != 0.0f)
+                    {
+                        slot->func_slot08(0.0f, 5.0f);
+                    }
+                }
+                else
+                {
+                    slot->func_slot08(scaled, 5.0f);
+                }
+            }
+        }
+    }
+}
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0022DC70", func_00233950);
 
@@ -1417,7 +2089,83 @@ extern "C" void func_00235110(FieldLookAt588* look)
     look->unk40 = 0;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0022DC70", func_002351F0);
+/**
+ * @brief Load the 'CHAR' model of every alternative model node, then make sure the actor's own model has a flagged
+ * node, refresh the actor and parent its transform to the field root's.
+ * @param object Actor to update.
+ * @param key Load key passed through to the base load.
+ * @return 1 on success, 0 when the actor is not ready or the node can't be allocated.
+ */
+s32 func_002351F0(void* object, s32 key)
+{
+    FieldClass152F00* actor = static_cast<FieldClass152F00*>(object);
+
+    if (!func_002029D0(actor, key))
+    {
+        return 0;
+    }
+
+    FieldClass152EE0* found = 0;
+    LibListSentinel* node = &actor->unk3f0.sentinel;
+
+    for (;;)
+    {
+        node = node->next;
+
+        if (&actor->unk3f0.sentinel == node)
+        {
+            break;
+        }
+
+        FieldClass152EE0* shape = reinterpret_cast<FieldClass152EE0*>(node);
+
+        if (shape->unk20_0)
+        {
+            found = shape;
+        }
+        else
+        {
+            void* resource = func_00201EA0(g_field_context_ref->context->unk2c, 'CHAR', shape->key, 0);
+
+            if (resource != 0)
+            {
+                D_001B6434 = actor;
+                func_002316A0(shape, resource, shape->key);
+                D_001B6434 = 0;
+            }
+        }
+    }
+
+    if (found == 0)
+    {
+        found = new FieldClass152EE0;
+
+        if (found == 0)
+        {
+            return 0;
+        }
+
+        actor->unk3f0.append_node(found, -1);
+    }
+
+    LibScene* model = static_cast<LibScene*>(actor->unk7c);
+    found->unk20_0 = 1;
+    found->model = model;
+    found->current = 1;
+    func_00234110(actor);
+
+    if (actor->unk80)
+    {
+        FieldClass14FE30* root = static_cast<FieldClass14FE30*>(g_field_context_ref->context->unk04);
+
+        if (root != 0)
+        {
+            static_cast<LibTransform*>(actor->unk80)->parent_transform = &root->unkA0;
+        }
+    }
+
+    return 1;
+}
 
 /**
  * @brief Take the base ground height, then track the ground ahead of the actor and the slope towards it.
@@ -1494,7 +2242,122 @@ s32 func_00237420(FieldClass152F00* actor, FieldClass1505B0* shape)
     return 0;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0022DC70", func_002374D0);
+/**
+ * @brief Test a rectangular shape's enable bit.
+ * @param shape Shape to test.
+ * @return True when it is enabled.
+ */
+static inline bool rectangle_enabled(const FieldClass150570* shape)
+{
+    if (shape->unk90 & 1)
+    {
+        return true;
+    }
+
+    return false;
+}
+
+/**
+ * @brief Test a cylindrical shape's enable bit.
+ * @param shape Shape to test.
+ * @return True when it is enabled.
+ */
+static inline bool cylinder_enabled(const FieldClass150530* shape)
+{
+    if (shape->unk50 & 1)
+    {
+        return true;
+    }
+
+    return false;
+}
+
+/**
+ * @brief Drop recorded shapes that were removed or disabled, then run the context's shape list for the actor and its
+ * slot-19 handler.
+ * @param actor Field receiver.
+ * @param kind Shape evaluation kind; zero also allows the actor's own handler.
+ * @return Bit 0 when a shape dispatched a command, bit 1 when the actor's handler fired.
+ */
+extern "C" u8 func_002374D0(FieldClass152F00* actor, u8 kind)
+{
+    s32 i;
+
+    for (i = 0; i < 8; i++)
+    {
+        FieldClass1505B0* shape = actor->unk4a8[i].shape;
+
+        if (shape)
+        {
+            if (!(shape->unk1c & 1))
+            {
+                if (shape->unk1c & 2)
+                {
+                    if (!rectangle_enabled(static_cast<FieldClass150570*>(shape)))
+                    {
+                        actor->unk4a8[i].shape = 0;
+                    }
+                }
+                else
+                {
+                    if (!cylinder_enabled(static_cast<FieldClass150530*>(shape)))
+                    {
+                        actor->unk4a8[i].shape = 0;
+                    }
+                }
+            }
+            else
+            {
+                actor->unk4a8[i].shape = 0;
+            }
+
+            if (shape->unk1c & 2)
+            {
+                if ((static_cast<FieldClass150570*>(shape)->unk90 & 0xE) != 2 || !g_field_context_ref->context->unk38->unk4c8_0)
+                {
+                    actor->unk4a8[i].active = 0;
+                }
+            }
+            else if ((static_cast<FieldClass150530*>(shape)->unk50 & 0xE) != 2 || !g_field_context_ref->context->unk38->unk4c8_0)
+            {
+                actor->unk4a8[i].active = 0;
+            }
+        }
+        else
+        {
+            actor->unk4a8[i].active = 0;
+        }
+    }
+
+    u8 result = 0;
+    ResidentContext* context = g_field_context_ref->context;
+
+    if (context->unk08 && context->unk08->unkf5_5 && (kind != 0 || !context->unk38->unk4c8_0) &&
+        func_001EF4A0(static_cast<LibUpdateList*>(context->unk3c), actor, kind))
+    {
+        result |= 1;
+    }
+
+    if (kind == 0)
+    {
+        context = g_field_context_ref->context;
+
+        if (!context->unk38->unk4c8_0 && !context->unkde_3 && actor->func_00203990())
+        {
+            result |= 2;
+        }
+    }
+
+    for (i = 0; i < 8; i++)
+    {
+        if (!actor->unk4a8[i].active)
+        {
+            actor->unk4a8[i].shape = 0;
+        }
+    }
+
+    return result;
+}
 
 /**
  * @brief Test whether the object may act now.
@@ -1611,9 +2474,71 @@ void FieldMapEffect::update()
 {
 }
 
-extern "C" void func_00238530(void* object, void* other);
+/**
+ * @brief Run the base slot 0x24 handler, then let go of the actor's shape models, held request and motion state.
+ * @param actor Actor to update.
+ * @param mode Mode passed to the base handler; zero also clears the request's fourth state bit.
+ */
+extern "C" void func_00238530(FieldClass152F00* actor, s32 mode)
+{
+    actor->FieldClass150EB0::func_00204E40(mode);
+    LibListSentinel* node = &actor->unk3f0.sentinel;
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0022DC70", func_00238530);
+    for (;;)
+    {
+        node = node->next;
+
+        if (&actor->unk3f0.sentinel == node)
+        {
+            break;
+        }
+
+        FieldClass152EE0* shape = reinterpret_cast<FieldClass152EE0*>(node);
+
+        if (!shape->current && shape->model != 0)
+        {
+            shape->model->destroy();
+            shape->model = 0;
+        }
+
+        shape->model = 0;
+        shape->current = false;
+    }
+
+    actor->unk3bb_0 = false;
+    actor->unk3bb_1 = false;
+
+    if (actor->unk5cd_2)
+    {
+        actor->unk310.unk54 = -1;
+
+        if (actor->unk5cd_3 && actor->unk5cd_4)
+        {
+            func_002016F0(g_field_context_ref->context->unk2c, actor->unk74, actor->unk3ac);
+        }
+
+        actor->unk5cd_3 = false;
+        actor->unk8c_0 = false;
+
+        if (!mode)
+        {
+            actor->unk5cd_4 = false;
+        }
+    }
+
+    if (actor->unk548)
+    {
+        actor->unk548->func_001DD7B0();
+        actor->unk548 = 0;
+    }
+
+    func_00238700(actor, mode);
+
+    if (actor->unk80)
+    {
+        static_cast<LibTransform*>(actor->unk80)->parent_transform = 0;
+    }
+}
 
 /** Motion block at 0x588 whose two counters are cleared on release. */
 struct FieldMotionCounters588
@@ -1707,7 +2632,83 @@ FieldClass152F00::~FieldClass152F00()
     unk588 = 0;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0022DC70", __ct__16FieldClass152F00Fv);
+/** @brief Initialize the inherited actor and its resource state. */
+FieldClass152F00::FieldClass152F00()
+{
+    for (s32 i = 0; i < 8; i++)
+    {
+        unk4a8[i].shape = 0;
+        unk4a8[i].active = 0;
+    }
+
+    unk5c4 = 0;
+    unk5c5 = 0;
+    unk510 = FieldVec4A(0.0f, 0.0f, 0.0f, 0.0f);
+    unk3d0 = FieldVec4A(0.0f, 0.0f, 0.0f, 0.0f);
+    unk3e0 = FieldVec4A(0.0f, 0.0f, 0.0f, 0.0f);
+    unk50c = 0;
+    unk2e0 = 1;
+    unk554 = 0.0f;
+    unk5c8 = 0;
+    unk5c9 = 0;
+    unk5ca = 0;
+    unk5c0 = -1;
+    unk540 = 1.0f;
+    unk544 = resident_random_range(0, 500);
+    unk480 = 0;
+    unk484 = 0;
+    unk490 = -30.0f;
+    unk570 = 0;
+    unk5cd_1 = false;
+    unk578 = 0;
+    unk57c = 0;
+    unk580 = 0;
+    unk548 = 0;
+    unk584 = 0;
+    unk588 = 0;
+    unk58c = 0;
+
+    for (s32 i = 0; i < 4; i++)
+    {
+        unk590[i] = 0;
+    }
+
+    unk5a0 = 0;
+
+    for (s32 i = 0; i < 6; i++)
+    {
+        unk5a4[i] = 0;
+    }
+
+    unk564 = 0.0f;
+    unk560 = 0.0f;
+    unk5cd_2 = false;
+    unk5cd_3 = false;
+    unk5cd_4 = false;
+    unk4a5_1 = false;
+    unk5bc = 0;
+    unk56c = 0;
+    unk474 = 0.0f;
+
+    for (s32 i = 0; i < 4; i++)
+    {
+        unk494[i] = 0;
+    }
+
+    slot_count = 0;
+    unk4a5_0 = false;
+    unk478 = 0.0f;
+    unk568 = 20.0f;
+    unk47c = 0.0f;
+    unk488 = 1.0f;
+    unk48c = 0.0f;
+    unk4a5_2 = false;
+    unk4a5_3 = false;
+    unk4a5_4 = false;
+    unk5cd_5 = true;
+    unk4a5_5 = false;
+    unk78 |= 8;
+}
 
 /** @brief Destroy the model unless it is the actor's current one, then destroy the node. */
 FieldClass152EE0::~FieldClass152EE0()
@@ -2114,12 +3115,12 @@ FieldClass152FA0::~FieldClass152FA0()
 /**
  * @brief Mark the actor's third flag, then run the base slot 0x24 handler.
  * @param actor Actor receiver.
- * @param other Object passed through to the base handler.
+ * @param mode Mode passed through to the base handler.
  */
-extern "C" void func_00239940(FieldClass152FE0* actor, void* other)
+extern "C" void func_00239940(FieldClass152FE0* actor, s32 mode)
 {
     actor->unk69f_2 = 1;
-    func_00238530(actor, other);
+    func_00238530(actor, mode);
 }
 
 /** @brief Destroy the object, clearing the list at unk5d0 first. */
@@ -2204,9 +3205,9 @@ void func_00239B60(FieldClass152FE0* actor, float first, float second, float thi
     actor->unk68c = third;
 }
 
-s32 func_00239B80(void* object)
+s32 func_00239B80(void* object, s32 key)
 {
-    return func_002351F0(object) != 0;
+    return func_002351F0(object, key) != 0;
 }
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0022DC70", func_00239BA0);
@@ -2259,7 +3260,53 @@ void func_0023A6E0(FieldObject1530A0* object)
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0022DC70", func_0023A710);
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0022DC70", func_0023AB00);
+/**
+ * @brief Initialize the object and start the context loader for the resource, then ask the loader list to drop the
+ * loaders it no longer needs.
+ * @param kind Resource index, or negative for none.
+ * @param flags Low six bits stored as separate flag bits at offset 0x2D.
+ */
+FieldClass1530A0::FieldClass1530A0(s32 kind, s32 flags)
+{
+    this->kind = kind;
+    unk18 = 0;
+    loader = 0;
+    unk20 = 0;
+    unk28 = 4;
+    policy = 0;
+    unk2d_0 = (flags & 1) != 0;
+    unk2d_1 = (flags & 2) != 0;
+    unk2d_2 = (flags & 4) != 0;
+    unk2d_3 = (flags & 8) != 0;
+    unk2d_4 = (flags & 0x10) != 0;
+    unk2d_5 = (flags & 0x20) != 0;
+
+    FieldClass153CD0* field_loader = reinterpret_cast<FieldClass153CD0*>(g_field_context_ref->context->unk08);
+
+    if (kind < 0 || unk2d_3)
+    {
+        func_0025E420();
+    }
+    else
+    {
+        u8 selected = unk2d_5 ? 2 : !unk2d_2;
+        policy = selected;
+        loader = func_00258980(field_loader, kind, selected);
+    }
+
+    FieldResourceLoaderList* loaders = static_cast<FieldResourceLoaderList*>(g_field_context_ref->context->unk30);
+
+    if (!unk2d_0)
+    {
+        field_request_loader_removal(loaders, 2);
+        g_field_context_ref->context->unk1c = 0;
+    }
+    else
+    {
+        field_request_loader_removal(loaders, 6);
+        unk20 = g_field_context_ref->context->unk1c;
+    }
+}
 
 /**
  * @brief Free the buffer when this request owns it.

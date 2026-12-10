@@ -5,6 +5,7 @@
 #ifdef __cplusplus
 #include "overlays/1067-00/field_class_154D40.h"
 #include "overlays/lib/vector.h"
+#include "overlays/lib/quaternion.h"
 #include "main/object_list.h"
 #include "main/heap.h"
 #endif
@@ -869,25 +870,43 @@ typedef struct FieldObject157020 FieldObject157020;
 
 typedef struct FieldScriptObject151D40 FieldScriptObject151D40;
 
+#ifdef __cplusplus
+class FieldClass152430;
+class LibClass173180;
+
 /** Partial keyed field animation state driven by fades. */
 typedef struct FieldFadeState289EF0
 {
-    u8 unk00[0xB0];
-    s32 unkb0;
-    u8 unkb4[8];
+    u8 unk00[0x30];
+    FieldVec4A unk30;
+    FieldVec4A unk40;
+    u8 unk50[0x20];
+    LibMatrix44Value unk70;
+    FieldClass152430* actor;
+    LibAnimation* animation;
+    LibEntryManager* entries;
     u32 unkbc;
-    u8 unkc0[0x14];
+    void* unkc0;
+    void* unkc4;
+    u8 unkc8[4];
+    u32 unkcc;
+    LibClass173180* channel;
     s32 unkd4;
     s32 unkd8;
     float unkdc;
     float unke0;
     u16 key;
     s8 unke6;
-    u8 unke7;
+    u8 unke7_0 : 1;
+    u8 unke7_1 : 1;
+    u8 unke7_2_7 : 6;
     float unke8;
-    u8 unkec[0x11];
+    char name[0x11];
     s8 state;
 } FieldFadeState289EF0;
+#else
+typedef struct FieldFadeState289EF0 FieldFadeState289EF0;
+#endif
 
 #ifdef __cplusplus
 class FieldClass154E20;
@@ -1895,12 +1914,29 @@ s32 func_00286770(FieldScriptObject151D40* object, u32 count);
 s32 func_00286960(FieldScriptObject151D40* object, u32 count);
 
 /**
+ * @brief Create a named sound object from five script words and the name that follows them, and add it to the
+ * field's sound list.
+ * @param object Script command receiver.
+ * @param count Number of command operand words; unused.
+ * @return One to advance to the following command.
+ */
+s32 func_00286B70(FieldScriptObject151D40* object, u32 count);
+
+/**
  * @brief Create a sound object with two vectors from eleven script words and add it to the field's sound list.
  * @param object Script command receiver.
  * @param count Number of command operand words; unused.
  * @return One to advance to the following command.
  */
 s32 func_00286DB0(FieldScriptObject151D40* object, u32 count);
+
+/**
+ * @brief Create a positioned sound object from eight script words and add it to the field's sound list.
+ * @param object Script command receiver.
+ * @param count Number of command operand words; unused.
+ * @return One to advance to the following command.
+ */
+s32 func_002870C0(FieldScriptObject151D40* object, u32 count);
 
 /**
  * @brief Clear the state's key and start fading it out, or stop it at once when the time is zero.
@@ -1919,13 +1955,23 @@ void func_00289EF0(FieldFadeState289EF0* object, s32 value, float time);
 void func_00289FB0(FieldFadeState289EF0* object, s32 value, float time);
 
 /**
- * @brief Switch the state to the given animation.
- * @param object State to update.
- * @param animation Animation word.
- * @param time Blend time.
- * @param flag Mode flag.
+ * @brief Pose a scene node and all its children at the given animation time.
+ * @param object State holding the animation and the scene entries.
+ * @param node Node to pose.
+ * @param time Animation time.
+ * @param flag Mode passed to the animation.
  */
-void func_0028A030(FieldFadeState289EF0* object, u32 animation, float time, s32 flag);
+void func_0028A030(FieldFadeState289EF0* object, u32 node, float time, s32 flag);
+
+/**
+ * @brief Start the state driving an actor from a position.
+ * @param object State to start.
+ * @param position Position to test, in the space of the state's matrix.
+ * @param actor Actor to drive.
+ * @param key Key stored with the state.
+ * @param value Word stored at offset 0xD4.
+ */
+void func_0028A260(FieldFadeState289EF0* object, const FieldVec4A* position, FieldClass152430* actor, s32 key, s32 value);
 
 /**
  * @brief Restart the state's fade.
@@ -1938,6 +1984,22 @@ void func_0028A410(FieldFadeState289EF0* object);
  * @param object State to update.
  */
 void func_0028A6C0(FieldFadeState289EF0* object);
+
+/**
+ * @brief Set up the state's geometry from its linked objects the first time it is called.
+ * @param object State to update.
+ */
+void func_0028B0E0(FieldFadeState289EF0* object);
+
+/**
+ * @brief Bind the state to a door node, read the door kind from its name and find its knobs.
+ * @param object State to set up.
+ * @param node Door node.
+ * @param entries Entry manager that owns the node.
+ * @param animation Animation driving the node.
+ * @return One when the door is automatic or has a knob, otherwise zero.
+ */
+s32 func_0028BA70(FieldFadeState289EF0* object, void* node, LibEntryManager* entries, LibAnimation* animation);
 
 /**
  * @brief Read two script words and apply them to the field context.
@@ -3341,6 +3403,49 @@ void func_00289730(FieldClass156E90* object, const FieldClass156E90* other);
 #ifdef __cplusplus
 #include "overlays/1067-00/text_001DD3C0.h"
 
+class FieldClass156F90;
+
+/** Movie slot with vtable D_157020 in main data. */
+class FieldClass157020 : public FieldListObject
+{
+public:
+    /** @brief Clear the words and state bits, and set state bit 2. */
+    FieldClass157020();
+
+    /** @brief Destroy the object. */
+    virtual ~FieldClass157020();
+
+    /** @brief Start the queued movie once the music and resources allow it, and tear everything down after it ends. */
+    virtual void update();
+
+    ResidentHeap* heap;
+    FieldClass156F90* player;
+    s32 delay;
+    s32 movie;
+    u8 unk24_0 : 1;
+    u8 unk24_1 : 1;
+    u8 unk24_2 : 1;
+    u8 unk24_3 : 1;
+    u8 unk24_4 : 1;
+    u8 unk24_5_7 : 3;
+};
+
+/**
+ * @brief Start the object's effect with a key, a mode, five parameters, a position and a colour.
+ * @param object Object to start.
+ * @param key Key compared with the object's current one.
+ * @param mode Mode word.
+ * @param a First parameter.
+ * @param b Second parameter.
+ * @param c Third parameter.
+ * @param d Fourth parameter.
+ * @param e Fifth parameter.
+ * @param position Aligned position.
+ * @param colour Aligned colour.
+ */
+extern "C" void func_0028CD10(FieldClass157020* object, s32 key, s32 mode, float a, float b, float c, float d,
+                              float e, const FieldVec4A* position, const FieldVec4A* colour);
+
 /**
  * @brief Field list object with vtable D_157040 in main data.
  *
@@ -3406,6 +3511,9 @@ public:
 
     /** @brief Detach and delete the child, then detach this object and queue it for release. */
     virtual void func_001DD7B0();
+
+    /** @brief Release the object once the field exits; otherwise start the sound and fade, then follow the grid. */
+    virtual void update();
 
     u8 unk14[0xC];
     FieldVec4A unk20;

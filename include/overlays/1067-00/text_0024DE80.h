@@ -56,10 +56,39 @@ void func_0024E7C0(FieldOwner24E860* owner);
 /** Image file the overlay draws from: the texture key sits 0x24 bytes in. */
 typedef struct FieldValues24
 {
-    u8 pad[0x24];
+    u8 pad[8];
+    s16 width;
+    s16 height;
+    s16 origin_x;
+    s16 origin_y;
+    u8 pad10[0x14];
     u32 first;
     u32 second;
 } FieldValues24;
+
+/** Six-byte record in the D_302610 table, which ends at an unk0 of -1; unk4 matches FieldResourceDescriptor::unk13. */
+struct FieldRecord302610
+{
+    s16 unk0;
+    s16 unk2;
+    s8 unk4;
+    u8 unk5;
+};
+
+class FieldClass153730;
+
+/** Optional packet hook of FieldClass153730; build_packet calls slot 0xC with the image. */
+class FieldImageHook
+{
+public:
+    virtual ~FieldImageHook();
+
+    /**
+     * @brief Add to the image's packet.
+     * @param image Image whose packet is being built.
+     */
+    virtual void build(FieldClass153730* image);
+};
 
 class LibAnimation;
 class LibCamera;
@@ -106,18 +135,46 @@ public:
      */
     void func_00253580(s32 quadwords);
 
+    /**
+     * @brief Set up the image buffer, then count the current area's scene flags and find its D_302610 record.
+     * @param buffer Image buffer; values points at its first 128-byte boundary.
+     * @param unused Unused.
+     */
     void func_00253600(void* buffer, u32 unused);
 
-    u8 unk94[0x84];
+    u8 unk94[0x4C];
+    float unke0;
+    float unke4;
+    float unke8;
+    float unkec;
+    s32 view_x;
+    s32 view_y;
+    s32 view_width;
+    s32 view_height;
+    s32 scroll_x;
+    s32 scroll_y;
+    s32 request_x;
+    s32 request_y;
+    s32 request_width;
+    s32 request_height;
     u8* unk118;
     FieldValues24* values;
     FieldClass1525F0* packet;
-    u8 unk124[8];
+    FieldImageHook* hook;
+    const FieldRecord302610* unk128;
     LibContainer* container;
     FieldListObject* child;
     u32 unk134;
     s32 unk138;
-    u8 unk13c[0x10D0];
+    u8 unk13c[0x54];
+    u8 unk190[0x1040];
+    u32 unk11d0;
+    u8 unk11d4[0x24];
+    s32 screen_left;
+    s32 screen_top;
+    s32 screen_right;
+    s32 screen_bottom;
+    u8 unk1208[4];
     s32 resource_slot;
     u32 unk1210;
     u32 unk1214;
@@ -136,8 +193,13 @@ public:
     s32 extra_count;
     u8 unk13c4;
     u8 unk13c5_0 : 1;
-    u8 unk13c5_1_7 : 7;
-    u8 unk13c6[0xA];
+    u8 unk13c5_1 : 1;
+    u8 unk13c5_2 : 1;
+    u8 unk13c5_3 : 1;
+    u8 unk13c5_4_7 : 4;
+    u8 unk13c6[2];
+    s32 set_flag_count;
+    s32 flag_count;
     float unk13d0;
     u32 unk13d4;
     u8 unk13d8;

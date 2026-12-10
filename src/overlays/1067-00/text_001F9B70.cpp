@@ -1,6 +1,7 @@
 #include "include_asm.h"
 #include "main/resident_data.h"
 #include "overlays/1067-00/text_001F9B70.h"
+#include "angle.h"
 #include "overlays/1067-00/text_0026EE10.h"
 #include "overlays/1067-00/text_0027E520.h"
 #include "overlays/1067-00/text_0024DE80.h"
@@ -18,6 +19,9 @@
 #include "overlays/1067-00/field_class_154C10.h"
 #include "overlays/lib/light_list.h"
 #include "overlays/lib/vector_inlines.h"
+#include "overlays/1067-00/text_0021FB80.h"
+#include "overlays/lib/scene.h"
+#include "main/sound.h"
 
 extern "C" void func_4D9F40(FieldWordAt210*, const FieldWordAt210*);
 
@@ -653,7 +657,94 @@ extern "C" s32 func_001FB5D0(FieldScriptCursorS32* cursor, u32 count)
     return 1;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_001F9B70", func_001FB6A0);
+extern "C" void func_0026F1F0(FieldClass150F90* object);
+
+/**
+ * @brief Script command: add state flags to the current field and apply the newly set ones.
+ *
+ * Bit 3 rebuilds the field's model entries, bit 4 those of every listed actor that wants it, bit 6 goes to the
+ * context's FieldClass15B0E0, bit 8 turns on the model lights, bit 11 sets the clear colour from the model, and
+ * bits 24 and 25 move the sound listener.
+ * @param cursor Script cursor; reads the flags.
+ * @return 1, or 0 with the wait cleared when there is no current field.
+ */
+extern "C" s32 func_001FB6A0(FieldScriptCursorF14* cursor)
+{
+    u32 old_flags;
+    u32 flags;
+    FieldClass150060* head;
+    FieldClass150060* current;
+    FieldClass154C10* field;
+
+    field = static_cast<FieldClass154C10*>(g_field_context_ref->context->unk08->current_object);
+
+    if (!field)
+    {
+        cursor->value = 1.0f;
+        return 0;
+    }
+
+    old_flags = field->unk1e0;
+    flags = *cursor->current;
+    func_00270EB0(reinterpret_cast<FieldState270EE0*>(field), flags | old_flags);
+
+    if (!(old_flags & 0x8) && (flags & 0x8))
+    {
+        func_004724A0(static_cast<LibEntryManager*>(field->unk7c));
+    }
+
+    if (!(old_flags & 0x10) && (flags & 0x10))
+    {
+        head = static_cast<FieldClass150060*>(g_field_context_ref->context->unk04);
+        current = head;
+
+        while (true)
+        {
+            current = current->unk08;
+
+            if (head == current)
+            {
+                break;
+            }
+
+            FieldClass150F90* actor = static_cast<FieldClass150F90*>(current);
+
+            if ((actor->unk78 & 0x8) && !(actor->unk78 & 0x10) && actor->func_00204420() && actor->unk7c)
+            {
+                func_004724A0(static_cast<LibEntryManager*>(actor->unk7c));
+            }
+        }
+    }
+
+    if (g_field_context_ref->context->unk64)
+    {
+        reinterpret_cast<FieldClass15B0E0*>(g_field_context_ref->context->unk64)->func_002D2210((flags & 0x40) != 0);
+    }
+
+    if (flags & 0x100)
+    {
+        func_0026F1F0(field);
+    }
+
+    if (flags & 0x800)
+    {
+        u32 color = static_cast<LibScene*>(field->unk7c)->unk98;
+        g_display->set_clear_color(color & 0xFF, (color >> 8) & 0xFF, (color >> 16) & 0xFF, 0x7F);
+        g_field_context_ref->context->unk08->unkf5_4 = 1;
+    }
+
+    if (flags & 0x1000000)
+    {
+        resident_sound_set_listener(g_sound, static_cast<FieldClass152410*>(g_field_context_ref->context->unk14)->unk308, 0.0f, 0.0f);
+    }
+
+    if (flags & 0x2000000)
+    {
+        resident_sound_set_listener(g_sound, static_cast<FieldClass152410*>(g_field_context_ref->context->unk14)->unk30.unk00, 300.0f, 1000.0f);
+    }
+
+    return 1;
+}
 
 extern "C" s32 func_001FB8C0(FieldScriptCursorS32* cursor)
 {
@@ -940,7 +1031,76 @@ extern "C" s32 func_001FCD20(FieldScriptCursorU16* cursor)
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_001F9B70", func_001FCD60);
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_001F9B70", func_001FD180);
+/** Argument words of the script command that starts a field update callback. */
+struct FieldCallbackArguments
+{
+    s32 kind;
+    u32 mode;
+    s32 x;
+    s32 y;
+    s32 z;
+    s32 range;
+    s32 angle;
+    u8 extra[4];
+};
+
+/**
+ * @brief Set up a field update callback.
+ * @param callback Callback to set up.
+ * @param kind Callback kind.
+ * @param position Centre position.
+ * @param mode Mode bits.
+ * @param extra Extra argument words, or null.
+ * @param flag Context flag 2 at offset 0xDD.
+ * @param range Range.
+ * @param angle Angle in radians.
+ */
+extern "C" void func_001FC400(FieldClass150C10* callback, s32 kind, const FieldVec4B* position, u32 mode,
+                              const void* extra, u32 flag, float range, float angle);
+
+/**
+ * @brief Script command: start a field update callback at a position, with an optional angle in degrees and extra
+ * words, and clear context flag 2 at offset 0xDD.
+ * @param object Script object; its argument words are at offset 0x548.
+ * @param count Number of argument words.
+ * @return Always 1.
+ */
+extern "C" s32 func_001FD180(FieldScriptObject151D40* object, u32 count)
+{
+    FieldClass150C10* callback = new FieldClass150C10;
+    const FieldCallbackArguments* arguments = reinterpret_cast<const FieldCallbackArguments*>(object->unk548);
+    s32 kind = arguments->kind;
+    u32 mode = arguments->mode >> 8;
+    FieldVec4B position(arguments->x, arguments->y, arguments->z, 1.0f);
+    float range = arguments->range;
+    float angle = range;
+    const void* extra = 0;
+
+    if (count > 6)
+    {
+        s32 degrees = reinterpret_cast<const FieldCallbackArguments*>(object->unk548)->angle;
+
+        if (degrees < 0)
+        {
+            angle = range;
+        }
+        else
+        {
+            angle = TWO_PI * degrees / 360.0f;
+        }
+
+        if (count > 7)
+        {
+            extra = reinterpret_cast<const FieldCallbackArguments*>(object->unk548)->extra;
+        }
+    }
+
+    func_001FC400(callback, kind, &position, mode, extra, g_field_context_ref->context->unkdd.unk2, range, angle);
+    field_set_update_callback(g_field_context_ref->context, callback);
+    g_field_context_ref->context->unkdd.unk2 = 0;
+    object->unk14 = 1.0f;
+    return 1;
+}
 
 extern "C" s32 func_001FD340(void* object)
 {

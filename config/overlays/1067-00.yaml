@@ -137,6 +137,14 @@ segments:
       - [0x13DBF8, rodatabin, rodata_31AF78]
       - [0x13DCD0, .rodata, text_002CEAF0]
       - [0x13DD58, rodatabin, rodata_31B0D8]
+      - start: 0x13EFC0
+        type: .rodata
+        name: text_002F3310
+        linker_section: .rodata.0031C340
+        rodata_anchors:
+          - {function: func_002F8590, offset: 0x0, size: 0x68}
+        linker_section_order: .rodata
+      - [0x13F028, rodatabin, rodata_31C3A8]
       - [0x14D4A0, .rodata, text_002F9C90]
       - [0x14D4E4, rodatabin, rodata_32A864]
   - name: init

@@ -27,6 +27,7 @@ typedef struct FieldObject220150
 
 #ifdef __cplusplus
 #include "overlays/1067-00/text_00207AF0.h"
+#include "overlays/1067-00/text_001FF260.h"
 
 class FieldClass152410;
 class LibCamera;
@@ -800,15 +801,25 @@ public:
     FieldClass1514D0 unk30;
     FieldClass150D00 unk250;
     LibClass1745F0* depth_of_field;
-    u8 unk304[4];
+    float unk304;
     LibCamera* unk308;
     LibCamera* camera;
     LibTransform* transform;
-    u8 unk314[0x30];
+    u32 unk314;
+    u8 unk318[0x1C];
+    float unk334;
+    float unk338;
+    float unk33c;
+    float unk340;
     float unk344;
     float unk348;
-    u8 unk34c[0x24];
-    u8 unk370_0_2 : 3;
+    char unk34c[0x11];
+    char camera_name[0x11];
+    u8 unk36e;
+    u8 unk36f;
+    u8 unk370_0 : 1;
+    u8 unk370_1 : 1;
+    u8 unk370_2 : 1;
     u8 unk370_3 : 1;
     u8 unk370_4 : 1;
     u8 unk370_5_7 : 3;
@@ -942,6 +953,21 @@ public:
      */
     virtual void func_00203500(s32* state);
 
+    /**
+     * @brief Load the actor resource through the base, then make sure the motion and command lists exist and bind the
+     *        motion to 'POS'.
+     * @param key Resource key, or -1.
+     * @return One on success, zero when the base load fails.
+     */
+    virtual s32 func_00204A10(s32 key);
+
+    /**
+     * @brief Run the list handler, then make sure the motion and command lists exist and bind the motion to 'POS'.
+     * @param other Other object.
+     * @return One on success, zero when the list handler fails.
+     */
+    virtual s32 func_00204480(void* other);
+
     /** @brief Reset actor state using its selected resource key. */
     virtual void func_00202580();
 
@@ -967,7 +993,7 @@ public:
         return true;
     }
 
-    u8 unk2f0[0x18];
+    FieldClass150E70 unk2f0;
     u8 unk308;
     u8 unk309[7];
     FieldClass150280 unk310;
@@ -1015,7 +1041,25 @@ struct FieldClass152F00Slot
      */
     static void operator delete(void* object);
 
-    u8 unk00[0x50];
+    /** @brief Start with no entry, no child and the flag clear. */
+    FieldClass152F00Slot()
+    {
+        entry = 0;
+        child = 0;
+        unk40_0 = 0;
+        unk3c = 0;
+    }
+
+    u8 unk00[0x20];
+    FieldClass152F00* owner;
+    void* transform;
+    void* entry;
+    void* child;
+    u8 unk30[0xC];
+    s32 unk3c;
+    u8 unk40_0 : 1;
+    u8 unk40_1_7 : 7;
+    u8 unk41[0xF];
 };
 
 /**
@@ -1107,7 +1151,8 @@ public:
     float unk474;
     float unk478;
     float unk47c;
-    u8 unk480[8];
+    u32 unk480;
+    u32 unk484;
     float unk488;
     float unk48c;
     float unk490;
@@ -1127,7 +1172,7 @@ public:
     FieldVec4A unk4f0;
     u8 unk500[0xC];
     u32 unk50c;
-    u8 unk510[0x10];
+    FieldVec4A unk510;
     FieldVec4B unk520;
     FieldVec4B unk530;
     float unk540;
@@ -1141,7 +1186,9 @@ public:
     float unk564;
     float unk568;
     u32 unk56c;
-    u8 unk570[0xC];
+    u32 unk570;
+    u8 unk574[4];
+    u32 unk578;
     void* unk57c;
     void* unk580;
     FieldState28F8F0* unk584;
@@ -1160,11 +1207,13 @@ public:
     u8 unk5c9;
     u8 unk5ca;
     u8 unk5cb[2];
-    u8 unk5cd_0_1 : 2;
+    u8 unk5cd_0 : 1;
+    u8 unk5cd_1 : 1;
     u8 unk5cd_2 : 1;
     u8 unk5cd_3 : 1;
     u8 unk5cd_4 : 1;
-    u8 unk5cd_5_7 : 3;
+    u8 unk5cd_5 : 1;
+    u8 unk5cd_6_7 : 2;
 };
 
 /** 0x30-byte contact record in a body's contact table. */
@@ -1289,7 +1338,9 @@ public:
     virtual void func_0023D3C0(u8 value);
 
     FieldVec4A unk2f0;
-    u8 unk300[0x30];
+    FieldVec4A unk300;
+    FieldVec4A unk310;
+    FieldVec4A unk320;
     FieldVec4A unk330;
     FieldVec4A unk340;
     u8 unk350[0x80];
@@ -1304,7 +1355,8 @@ public:
     float unk4a4;
     float unk4a8;
     float unk4ac;
-    u8 unk4b0[5];
+    s32 unk4b0;
+    u8 unk4b4;
     u8 unk4b5_0 : 1;
     u8 unk4b5_1 : 1;
     u8 unk4b5_2 : 1;
@@ -1316,7 +1368,8 @@ public:
     u8 unk4b6_0 : 1;
     u8 unk4b6_1 : 1;
     u8 unk4b6_2 : 1;
-    u8 unk4b6_3_7 : 5;
+    u8 unk4b6_3 : 1;
+    u8 unk4b6_4_7 : 4;
     u8 unk4b7;
     FieldContactTable* contacts;
 };
@@ -1458,7 +1511,8 @@ public:
     FieldClass152340 unk5d0;
     u32 unk5e0;
     u32 unk5e4;
-    u8 unk5e8[8];
+    u8 unk5e8[4];
+    void* unk5ec;
     LibClass1788B0* unk5f0[2];
     LibListObject* unk5f8;
     float unk5fc;

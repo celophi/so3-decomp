@@ -40,6 +40,9 @@ public:
      */
     virtual void func_slot1c(LibObject1751A0* target);
 
+    /** @brief Spawn the queued burst cells around this object's position, then finish once no cell is live. */
+    virtual void func_slot20();
+
     /** @brief Create the grid for this object. */
     virtual void func_slot30();
 
@@ -49,7 +52,7 @@ public:
     u8 unk28[8];
     FieldVec4A unk30;
     float unk40;
-    u32 unk44;
+    s32 unk44;
 };
 
 /** Partial FieldClass154EF0 with vtable D_155D20 in main data. */

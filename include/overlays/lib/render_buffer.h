@@ -735,8 +735,7 @@ public:
     void* display_first;
     void* display_last;
     s32 display_count;
-    s32 message_arguments[10];
-    u8 unk590[0x58];
+    s32 message_arguments[32];
     struct FieldCharacterNames* character_names;
     float rate;
     struct Input

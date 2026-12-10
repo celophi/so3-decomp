@@ -98,6 +98,8 @@ struct FieldScreenTransition
     u8 unkf0;
 };
 
+class FieldClass152600;
+
 /** Display effects owned by the field object; the first is the screen transition. */
 struct FieldDisplayEffects
 {
@@ -105,11 +107,13 @@ struct FieldDisplayEffects
     {
         FieldScreenTransition* transition;
         FieldListObject* objects[8];
+        FieldClass152600* transitions[8];
     };
 };
 
 class LibContainer;
 
+class FieldClass157020;
 class FieldClass157160;
 
 /** Partial field script object exposing context callbacks and character-name lookup. */
@@ -172,7 +176,7 @@ public:
     FieldListObject* unk5c4;
     LibContainer* unk5c8;
     LibListObject* unk5cc;
-    u32 unk5d0;
+    FieldClass157020* unk5d0;
     FieldClass157160* unk5d4;
     s32 unk5d8;
     u8 unk5dc[4];
@@ -194,7 +198,23 @@ extern "C"
      */
     void func_001FEDF0(FieldClass1516A0* owner);
 
-    void func_0020F230(FieldClass1516A0* object, u32 first, u32 second, u32 third, s8 mode, u32 fifth, u32 sixth, float x, float y, float z);
+    /**
+     * @brief Start a screen transition: mode 3 replaces the full-screen transition, other modes start (creating if
+     *        needed) the transition in one of the eight effect slots.
+     * @param object Field script context.
+     * @param index Effect slot.
+     * @param first Start colour.
+     * @param second End colour.
+     * @param mode Transition mode.
+     * @param flag Flag passed to the transition.
+     * @param options Bit 0 selects draw bucket 9, bit 1 draw bucket 10.
+     * @param duration Transition time.
+     * @param angle Transition angle.
+     * @param third Third transition value.
+     * @return The transition, or null when the full-screen transition failed to start.
+     */
+    FieldClass152600* func_0020F230(FieldClass1516A0* object, u32 index, u32 first, u32 second, s8 mode, u32 flag,
+                                    u32 options, float duration, float angle, float third);
 
     /**
      * @brief Find the next script record of a kind, starting at a byte offset.

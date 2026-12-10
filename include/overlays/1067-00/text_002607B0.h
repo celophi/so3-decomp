@@ -139,11 +139,11 @@ public:
     u8 unk9d;
     u8 unk9e;
     u8 unk9f;
-    u32 unka0;
-    u16 unka4;
+    s32 unka0;
+    s16 unka4;
     u8 unka6;
     u8 unka7;
-    u32 unka8;
+    float unka8;
 };
 
 /**
@@ -153,7 +153,7 @@ public:
  * @param argument Menu argument.
  * @return The menu's keyed resource, or -1 when it has none.
  */
-extern "C" s32 func_00261160(FieldClass153E00* owner, u8 menu, s32 argument);
+extern "C" s32 func_00261160(FieldClass153E00* owner, s32 menu, s32 argument);
 #else
 /** Four aligned floating-point components used by the field vector helpers. */
 typedef struct FieldVector2624

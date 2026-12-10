@@ -19,6 +19,16 @@
 #include "overlays/lib/camera.h"
 #include "overlays/lib/scene.h"
 #include "overlays/lib/animation.h"
+#include "overlays/1067-00/text_0026EE10.h"
+#include "overlays/1067-00/text_0020E4B0.h"
+#include "main/entry_table.h"
+#include "overlays/1067-00/field_frame.h"
+#include "overlays/1067-00/field_delta.h"
+#include "overlays/1067-00/text_002AE9E0.h"
+#include "overlays/lib/quaternion.h"
+#include "overlays/1067-00/text_0027E520.h"
+
+extern "C" const FieldRecord302610 D_302610[];
 
 /** Completion receiver with vtable D_153720 in main data and a request flag. */
 class FieldClass153720 : public FieldClass1DD400
@@ -100,7 +110,87 @@ void func_0024DE80(FieldClass1535B0* actor, u8 enabled, float duration)
     func_0024DA50(actor, actor->unk310);
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0024DE80", func_001DE3D0__16FieldClass1535B0Fv);
+/** @brief Test whether the actor follows its track vertically (flag 0x2 at offset 0x204). */
+static inline u8 moves_vertically(const FieldClass1535B0* actor)
+{
+    return (actor->unk204 & 2) ? 1 : 0;
+}
+
+/** @brief Replace a point with the track curve's point just before its end, when the track has a curve. */
+static inline void track_end_point(FieldClass15B950* track, FieldVec4B& point)
+{
+    if (track->unk78)
+    {
+        point = track->unk78->func_slot80(track->unk80 - 0.01f);
+    }
+}
+
+/** @brief Keep the current position as the previous one and clear the velocity through a copied constant. */
+static inline void start_motion_step(FieldClass1535B0* actor)
+{
+    actor->unk170 = actor->unk20;
+    field_copy_vector(reinterpret_cast<FieldVec4B*>(&actor->unk190), FieldVec4B(0.0f, 0.0f, 0.0f, 1.0f));
+}
+
+/** @brief Step the actor's motion toward its target and apply it. */
+void FieldClass1535B0::func_001DE3D0()
+{
+    start_motion_step(this);
+    FieldVec4B step(0.0f, 0.0f, 0.0f, 0.0f);
+
+    switch (state)
+    {
+    case 3:
+        if (unk334_0)
+        {
+            state = previous_state;
+            return;
+        }
+
+        step.set(unk20);
+        unk334_0 = unk144->func_002DD5F0(&step, moves_vertically(this));
+
+        if (unk334_0)
+        {
+            track_end_point(unk144, step);
+
+            step.w = 1.0f;
+            step -= reinterpret_cast<FieldVec4B&>(unk20);
+
+            if (!moves_vertically(this))
+            {
+                step.y = 0.0f;
+            }
+
+            float limit = field_vector_length(unk180);
+            float length = field_vector_length(reinterpret_cast<FieldVec4A&>(step));
+
+            if (limit < length && length > 1.0f)
+            {
+                lib_normalize_vector3(&step.x);
+                unk334_0 = 0;
+            }
+            else
+            {
+                field_copy_vector(&step, FieldVec4B(0.0f, 0.0f, 0.0f, 1.0f));
+                unk144->func_002DDA70();
+            }
+        }
+
+        float seconds = g_frame_seconds;
+        step *= 138.8889f * seconds;
+        step.w = 1.0f;
+        reinterpret_cast<FieldVec4B&>(unk1c0).set(step);
+
+        if (state_value & 2)
+        {
+            func_00227740(this, &step, 0.25f);
+        }
+
+        reinterpret_cast<FieldVec4B&>(unk190) = step - reinterpret_cast<FieldVec4B&>(unk180);
+        break;
+    }
+}
 
 /**
  * @brief Report whether the actor can be shown: the scene has a current object with a model and the actor has its
@@ -379,7 +469,110 @@ INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0024DE80", func_0024ED
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0024DE80", func_0024FBB0);
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0024DE80", func_00250600);
+/**
+ * @brief Read an image header's width.
+ * @param header Image header.
+ * @return Width in pixels.
+ */
+static inline s16 header_width(const FieldValues24* header)
+{
+    return header->width;
+}
+
+/**
+ * @brief Read an image header's height.
+ * @param header Image header.
+ * @return Height in pixels.
+ */
+static inline s16 header_height(const FieldValues24* header)
+{
+    return header->height;
+}
+
+/**
+ * @brief Fit a requested view rectangle to the image: centre the image when it is smaller than the view, otherwise
+ * scroll it to the image's origin plus its offset, clamped to the image.
+ * @param image Image to update.
+ * @param x Requested left edge.
+ * @param y Requested top edge.
+ * @param width Requested width.
+ * @param height Requested height.
+ */
+extern "C" void func_00250600(FieldClass153730* image, s32 x, s32 y, s32 width, s32 height)
+{
+    s32 view_x = x;
+    s32 view_y = y;
+    s32 view_width = width;
+    s32 view_height = height;
+    s32 image_width = header_width(image->values);
+
+    if (image_width < width)
+    {
+        view_x += (width - image_width) / 2;
+        view_width = image->values->width;
+    }
+
+    s32 image_height = header_height(image->values);
+
+    if (image_height < height)
+    {
+        view_y += (height - image_height) / 2;
+        view_height = image->values->height;
+    }
+
+    s32 scroll_x;
+
+    if (image_width < width)
+    {
+        scroll_x = 0;
+    }
+    else
+    {
+        scroll_x = image->values->origin_x + image->unke0 / 19.53125f - width / 2.0f;
+
+        if (scroll_x < 0)
+        {
+            scroll_x = 0;
+        }
+
+        if (scroll_x + width >= image_width)
+        {
+            scroll_x = image_width - width;
+        }
+    }
+
+    s32 scroll_y;
+
+    if (image_height < height)
+    {
+        scroll_y = 0;
+    }
+    else
+    {
+        scroll_y = image->values->origin_y + -image->unke8 / 19.53125f - height / 2.0f;
+
+        if (scroll_y < 0)
+        {
+            scroll_y = 0;
+        }
+
+        if (scroll_y + height >= image_height)
+        {
+            scroll_y = image_height - height;
+        }
+    }
+
+    image->view_x = view_x;
+    image->view_y = view_y;
+    image->view_width = view_width;
+    image->view_height = view_height;
+    image->scroll_x = scroll_x;
+    image->scroll_y = scroll_y;
+    image->request_x = x;
+    image->request_y = y;
+    image->request_width = width;
+    image->request_height = height;
+}
 
 /**
  * @brief Release the image's texture and finish the packet.
@@ -462,7 +655,104 @@ extern "C" u32 func_002516D0(FieldClass153730* image, s32 highlighted)
     return color;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0024DE80", build_packet__16FieldClass153730FPCvPv);
+/**
+ * @brief Add the image's draw chunks to its packet.
+ * @param image Image being drawn.
+ * @param matrix Matrix from build_packet.
+ */
+extern "C" void func_00250920(FieldClass153730* image, const void* matrix);
+
+/**
+ * @brief Fade the image in or out, fit the view for its layout, then start the packet with the scissor rectangle and
+ * let the hook and func_00250920 add the rest.
+ * @param matrix Passed on to func_00250920.
+ * @param context Unused.
+ */
+void FieldClass153730::build_packet(const void* matrix, void* context)
+{
+    unk63 = 0;
+    dma_pending = 0;
+
+    if (!unk118 || !packet || g_field_context_ref->context->unkdd.unk4 || g_field_context_ref->context->unkde_1 ||
+        g_field_context_ref->context->unkdd.unk6)
+    {
+        return;
+    }
+
+    bool ready = false;
+    u8 mode;
+
+    if (unk13d9 == 2)
+    {
+        if (unk13da != 2 && !(unk13d0 <= 0.0f))
+        {
+            unk13d0 -= 8.0f * field_frame_ticks();
+
+            if (unk13d0 <= 0.0f)
+            {
+                unk13d0 = 0.0f;
+            }
+
+            mode = unk13da;
+            ready = true;
+        }
+    }
+    else
+    {
+        unk13d0 += 8.0f * field_frame_ticks();
+
+        if (!(unk13d0 < 0.0f))
+        {
+            if (!(unk13d0 < 128.0f))
+            {
+                unk13d0 = 128.0f;
+            }
+
+            mode = unk13d9;
+            ready = true;
+        }
+    }
+
+    if (!ready)
+    {
+        return;
+    }
+
+    switch (mode)
+    {
+    case 0:
+        func_00250600(this, screen_right - screen_left - 0xD4, screen_bottom - screen_top - 0xB4, 0xB4, 0x9C);
+        break;
+    case 1:
+        func_00250600(this, (screen_right - screen_left - 0x1C0) / 2, (screen_bottom - screen_top - 0x180) / 2, 0x1C0,
+                      0x180);
+        break;
+    }
+
+    unk13db = mode;
+    unk11d0 = reinterpret_cast<u32>(unk190) | 0x20000000;
+    chunk_count = 0;
+    extra_count = 0;
+    unk13c5_0 = 0;
+    resident_packet_rewind(packet);
+    chunks[chunk_count].address = reinterpret_cast<u32>(resident_packet_reserve(packet, 0));
+    resident_packet_add_register(packet, 0x3F, 0);
+    packet->unk15 = 1;
+    resident_packet_add_register(packet, 0x4F, 0x31000000);
+    resident_packet_add_register(packet, 0x41,
+                                 ((u64)(request_y + request_height) & 0xFFFF) << 48 |
+                                     ((u64)(u16)request_y << 32 |
+                                      ((u64)(request_x & 0xFFFF) | ((u64)(request_x + request_width) & 0xFFFF) << 16)));
+    resident_packet_add_register(packet, 0x48, 0x5000D);
+
+    if (hook)
+    {
+        hook->build(this);
+    }
+
+    func_00250920(this, matrix);
+    unk63 = 1;
+}
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0024DE80", update__16FieldClass153730Fv);
 
@@ -472,7 +762,7 @@ FieldClass153720::FieldClass153720()
     requested = 0;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0024DE80", func_00253380);
+INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0024DE80", __ct__16LibMessageWindowFv);
 
 /**
  * @brief Set the packet size and allocate the packet buffer.
@@ -484,7 +774,89 @@ void FieldClass153730::func_00253580(s32 quadwords)
     packet = new (0) FieldClass1525F0(quadwords);
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0024DE80", func_00253600__16FieldClass153730FPvUi);
+/**
+ * @brief Set up the image buffer, then count the current area's scene flags and find its D_302610 record.
+ *
+ * Areas below -1, or resources without a flag range, clear state bit 3. Otherwise every distinct flag range of the
+ * area's resources is counted into flag_count and set_flag_count.
+ * @param buffer Image buffer; values points at its first 128-byte boundary.
+ * @param unused Unused.
+ */
+void FieldClass153730::func_00253600(void* buffer, u32 unused)
+{
+    unk118 = static_cast<u8*>(buffer);
+    values = reinterpret_cast<FieldValues24*>((reinterpret_cast<u32>(buffer) + 0x7F) & ~0x7F);
+    unk13d0 = -64.0f;
+    set_flag_count = 0;
+
+    FieldResourceDescriptor* resource = &D_303CB0[g_field_context_ref->context->unk08->unkb8];
+
+    if (static_cast<s8>(resource->unk13) >= -1 && static_cast<s32>(resource->unk04) >= 0)
+    {
+        unk13c5_3 = 1;
+
+        FieldResourceDescriptor* found[32];
+        s32 count = 0;
+        u8 area = resource->unk13;
+
+        for (s32 j = 0; D_303CB0[j].byte_count; j++)
+        {
+            if (area == static_cast<s8>(D_303CB0[j].unk13))
+            {
+                bool listed = false;
+
+                for (s32 i = 0; i < count; i++)
+                {
+                    if (found[i]->unk04 == D_303CB0[j].unk04)
+                    {
+                        listed = true;
+                        break;
+                    }
+                }
+
+                if (!listed)
+                {
+                    found[count++] = &D_303CB0[j];
+                }
+            }
+        }
+
+        flag_count = 0;
+        set_flag_count = 0;
+        FieldNameSection* section =
+            (FieldNameSection*)resident_find_entry(resident_get_entry_table(resident_get_system()), 4);
+        u8* flags = section->bit_flags;
+
+        for (s32 i = 0; i < count; i++)
+        {
+            flag_count = found[i]->unk08 + flag_count;
+
+            s32 bit = found[i]->unk04;
+            s32 end = bit + found[i]->unk08;
+
+            for (; bit < end; bit++)
+            {
+                if ((1 << (bit % 8)) & flags[bit / 8])
+                {
+                    set_flag_count++;
+                }
+            }
+        }
+
+        for (s32 i = 0; D_302610[i].unk0 != -1; i++)
+        {
+            if (D_302610[i].unk4 == static_cast<s8>(resource->unk13))
+            {
+                unk128 = &D_302610[i];
+                return;
+            }
+        }
+    }
+    else
+    {
+        unk13c5_3 = 0;
+    }
+}
 
 /** @brief Release the scene objects, the container and the resource slot, then queue the batch for release. */
 void FieldClass153730::destroy()

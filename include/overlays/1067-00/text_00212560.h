@@ -61,10 +61,11 @@ public:
     virtual void update();
 
     /**
-     * @brief Reset the script command state and take new script data.
-     * @param first_data Data stored at offset 0x544, or null to keep the current data.
-     * @param second_data Data stored at offset 0x54C, or null to keep the current data.
-     * @param mode Mode flag.
+     * @brief Reset the script to new data: release its resource slot and attachments, take the data and load its
+     *        resource slot, and unless kept, clear the script state.
+     * @param first_data Script data; its second word is the offset of its resource data, zero for none.
+     * @param second_data Fallback resource data.
+     * @param mode Nonzero keeps the instruction index, the number and the stack.
      */
     virtual void func_00217AD0(void* first_data, void* second_data, s32 mode);
 
@@ -738,6 +739,15 @@ void func_00217CE0(FieldObject217CE0* object, u8 value);
 void func_002125C0(FieldScriptObject151D40* object, u32 value);
 
 /**
+ * @brief Read a key, a mode, five parameters, a position and a colour, and start them on the script's effect object,
+ * creating it first; nothing happens when the object already exists.
+ * @param object Script command receiver.
+ * @param count Number of command operand words.
+ * @return Always 1.
+ */
+s32 func_002125E0(FieldScriptObject151D40* object, u32 count);
+
+/**
  * @brief Complete this script command without changing its receiver.
  * @param object Script command receiver.
  * @param count Number of command operand words.
@@ -752,6 +762,15 @@ s32 func_002127C0(FieldScriptObject151D40* object, u32 count);
  * @return One to advance to the following command.
  */
 s32 func_002127D0(FieldScriptObject151D40* object, u32 count);
+
+/**
+ * @brief Wait on the script's movie: a negative operand stores its frame as the result, zero waits for it to end,
+ * and a positive operand waits until it reaches that frame unless skipping is flagged.
+ * @param object Script command receiver.
+ * @param count Number of command operand words.
+ * @return Zero to run the command again, otherwise one.
+ */
+s32 func_002127E0(FieldScriptObject151D40* object, u32 count);
 
 /**
  * @brief Complete this script command without changing its receiver.

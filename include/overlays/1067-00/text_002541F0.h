@@ -48,17 +48,19 @@ public:
      */
     virtual void func_001DDB30(void* arg);
 
-    FieldListObject* unk18;
-    FieldListObject* unk1c;
+    class LibClass1726C0* unk18;
+    class LibClass172630* unk1c;
     float unk20;
-    s32 unk24;
+    float unk24;
     class FieldClass153E00* menu;
     s32 unk2c;
-    u8 unk30[4];
+    u32 unk30;
     u32 unk34;
     u8 unk38[4];
     u32 unk3c;
-    u8 unk40[0x11];
+    u32 unk40;
+    s32 unk44[3];
+    s8 unk50;
     u8 unk51_0 : 1;
     u8 unk51_1 : 1;
     u8 unk51_2 : 1;
@@ -76,7 +78,7 @@ public:
 #ifdef __cplusplus
 extern "C"
 {
-    u32 func_00254230(void* object, s32 first, s32 second, float third);
+    void func_00254230(void* object, s32 first, s32 second, float third);
 }
 #endif
 

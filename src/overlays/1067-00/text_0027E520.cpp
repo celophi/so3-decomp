@@ -15,6 +15,8 @@
 #include "overlays/1067-00/text_00200710.h"
 #include "overlays/lib/image_model.h"
 #include "overlays/lib/scene.h"
+#include "overlays/lib/animation_channels.h"
+#include "sdk/main/libc_guess_0013A4C0.h"
 #include "main/main.h"
 #include "overlays/1067-00/field_class_154E20_inlines.h"
 #include "overlays/1067-00/grid_frame.h"
@@ -22,6 +24,8 @@
 #include "overlays/lib/grid_frame_vu0.h"
 #include "ee.h"
 #include "overlays/1067-00/text_00272360.h"
+#include "overlays/1067-00/text_0021FB80.h"
+#include "overlays/1067-00/text_002DBC50.h"
 
 /**
  * @brief Get the size of one of the movie player's heaps.
@@ -4140,7 +4144,30 @@ s32 func_00286960(FieldScriptObject151D40* object, u32 count)
 }
 #pragma pop
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0027E520", func_00286B70);
+// TODO: The game inlines the whole FieldClass1556C0 constructor chain here, two levels more than the unit's
+// default depth, so this function gets inline_depth(6).
+#pragma push
+#pragma inline_depth(6)
+/**
+ * @brief Create a named sound object from five script words and the name that follows them, and add it to the
+ * field's sound list.
+ * @param object Script command receiver.
+ * @param count Number of command operand words; unused.
+ * @return One to advance to the following command.
+ */
+s32 func_00286B70(FieldScriptObject151D40* object, u32 count)
+{
+    u32 value14 = *object->unk548++;
+    u32 value18 = *object->unk548++;
+    u32 value28 = *object->unk548++;
+    u32 value2c = *object->unk548++;
+    u32 value30 = *object->unk548++;
+    FieldClass1556C0* sound = new FieldClass1556C0;
+    func_0027A6F0(reinterpret_cast<FieldState2A550*>(sound), value14, 0, object->unk548, value18, value28, value2c, value30);
+    reinterpret_cast<FieldClass1557B0*>(g_field_context_ref->context->unk58)->append_node(sound, -1);
+    return 1;
+}
+#pragma pop
 
 /**
  * @brief Create a sound object with two vectors from eleven script words and add it to the field's sound list.
@@ -4188,13 +4215,40 @@ inline FieldClass152740::FieldClass152740()
 #pragma push
 #pragma inline_depth(6)
 /** @brief Set state bit 5. */
-FieldClass155720::FieldClass155720()
+inline FieldClass155720::FieldClass155720()
 {
     unk4c_5 = 1;
 }
 #pragma pop
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0027E520", func_002870C0);
+// TODO: The game inlines the whole FieldClass155720 constructor chain here, three levels more than the unit's
+// default depth, so this function gets inline_depth(7).
+#pragma push
+#pragma inline_depth(7)
+/**
+ * @brief Create a positioned sound object from eight script words and add it to the field's sound list.
+ * @param object Script command receiver.
+ * @param count Number of command operand words; unused.
+ * @return One to advance to the following command.
+ */
+s32 func_002870C0(FieldScriptObject151D40* object, u32 count)
+{
+    u32 value14 = *object->unk548++;
+    u32 value18 = *object->unk548++;
+    FieldVec4A position;
+    position.x = (float)(s32)*object->unk548++;
+    position.y = (float)(s32)*object->unk548++;
+    position.z = (float)(s32)*object->unk548++;
+    position.w = 1.0f;
+    u32 value28 = *object->unk548++;
+    u32 value2c = *object->unk548++;
+    u32 value30 = *object->unk548;
+    FieldClass155720* sound = new FieldClass155720;
+    func_0027A9D0(sound, value14, &position, value18, value28, value2c, value30);
+    reinterpret_cast<FieldClass1557B0*>(g_field_context_ref->context->unk58)->append_node(sound, -1);
+    return 1;
+}
+#pragma pop
 
 /**
  * @brief Queue the script's music track after the playing one, or start the default track when none plays.
@@ -4593,6 +4647,11 @@ s32 FieldClass156C80::func_slot18(s32 capacity, void* output)
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0027E520", func_00288990);
 
+extern "C" void func_00288990(FieldClass154EF0* grid, FieldVec4A* position, FieldVec4A* target);
+
+extern "C" void func_0020F230(FieldClass1516A0* object, u32 first, u32 second, u32 third, s8 mode, u32 fifth, u32 sixth, float x, float y,
+                              float z);
+
 /** Partial FieldClass154E20 object with vtable D_156E20 in main data. */
 class FieldClass156E20 : public FieldClass154E20
 {
@@ -4644,7 +4703,57 @@ void FieldClass156E20::func_slot1c(LibObject1751A0* target)
     target->unkaa4 = 1.0f;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0027E520", func_00288D70);
+// TODO: The game inlines the whole FieldClass152740 constructor chain here, two levels more than the unit's
+// default depth, so this function gets inline_depth(6).
+#pragma push
+#pragma inline_depth(6)
+/** @brief Release the object once the field exits; otherwise start the sound and fade, then follow the grid. */
+void FieldClass156E60::update()
+{
+    if (g_field_context_ref->context->unkde_1)
+    {
+        func_001DD7B0();
+        return;
+    }
+
+    switch (unk44)
+    {
+    case 0:
+        unk44++;
+
+        if (!unk45_1)
+        {
+            FieldClass152740* sound = new (0) FieldClass152740;
+
+            if (!sound)
+            {
+                return;
+            }
+
+            func_0027A9D0(sound, -1, &unk20, 0x168, 0x7F, -0x180, 0);
+            reinterpret_cast<FieldClass1557B0*>(g_field_context_ref->context->unk58)->append_node(sound, -1);
+        }
+
+        func_0020F230(reinterpret_cast<FieldClass1516A0*>(g_field_context_ref->context->unk38), 0, 0x20FFFFFF, 0xFFFFFF, 0, 0, 0, 20.0f, 0.0f, 0.0f);
+        break;
+    case 1:
+        if (unk40 != 0 && static_cast<FieldClass154EF0*>(unk40)->unk20_2)
+        {
+            func_00288990(static_cast<FieldClass154EF0*>(unk40), &unk20, &unk30);
+            unk44++;
+        }
+
+        break;
+    case 2:
+        if (unk45_0 && !static_cast<FieldClass154EF0*>(unk40)->has_set_bits())
+        {
+            func_001DD7B0();
+        }
+
+        break;
+    }
+}
+#pragma pop
 
 void FieldClass156E60::func_001DD7B0()
 {
@@ -5047,7 +5156,7 @@ extern "C" void func_00289EC0(void* object)
  */
 void func_00289EF0(FieldFadeState289EF0* object, s32 value, float time)
 {
-    object->unkb0 = 0;
+    object->actor = 0;
     object->key = -1;
     object->unkd8 = value;
 
@@ -5086,7 +5195,7 @@ void func_00289EF0(FieldFadeState289EF0* object, s32 value, float time)
  */
 void func_00289FB0(FieldFadeState289EF0* object, s32 value, float time)
 {
-    object->unkb0 = 0;
+    object->actor = 0;
     object->key = -1;
     object->unkd4 = value;
 
@@ -5110,19 +5219,272 @@ void func_00289FB0(FieldFadeState289EF0* object, s32 value, float time)
     func_0028A6C0(object);
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0027E520", func_0028A030);
+// TODO: The game inlines this recursion three times into itself before it calls itself, which only auto-inlining to
+// depth three reproduces.
+#pragma push
+#pragma auto_inline on
+#pragma inline_depth(3)
+/**
+ * @brief Pose a scene node and all its children at the given animation time.
+ * @param object State holding the animation and the scene entries.
+ * @param node Node to pose.
+ * @param time Animation time.
+ * @param flag Mode passed to the animation.
+ */
+void func_0028A030(FieldFadeState289EF0* object, u32 node, float time, s32 flag)
+{
+    func_004B46E0(object->animation, reinterpret_cast<LibAnimationTarget*>(node), time, flag);
+    s32 index = lib_find_entry_index(object->entries, (void*)node);
+    s32 count = lib_get_entry_child_count(object->entries, index);
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0027E520", func_0028A260);
+    for (s32 i = 0; i < count; i++)
+    {
+        func_0028A030(object, (u32)lib_get_entry_child(object->entries, index, i), time, flag);
+    }
+}
+#pragma pop
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0027E520", func_0028A410);
+/**
+ * @brief Attach the state to an actor and start it: unless the state is of kind 2, ease the actor's list to the
+ * point on the side of the state the position lies on (or the other one, as the side's flag says) and keep the
+ * side in bit 1 at offset 0xE7.
+ * @param object State to start.
+ * @param position Position to test, in the space of the state's matrix.
+ * @param actor Actor to drive.
+ * @param key Key stored with the state.
+ * @param value Word stored at offset 0xD4.
+ */
+extern "C" void func_0028A260(FieldFadeState289EF0* object, const FieldVec4A* position, FieldClass152430* actor, s32 key, s32 value)
+{
+    object->actor = actor;
+    object->key = key;
+    object->unkd4 = value;
+    object->unke0 = 0.0f;
+    object->unke8 = 4.0f;
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0027E520", func_0028A6C0);
+    if (object->unke6 != 2)
+    {
+        FieldVec4A local = func_004CF6C0(object->unk70, *position);
+        object->unke7_1 = !(local.x < 0.0f);
+        const FieldVec4A* target;
+
+        if (!object->unke7_1)
+        {
+            if (object->unkc0)
+            {
+                target = &object->unk30;
+            }
+            else
+            {
+                target = &object->unk40;
+            }
+        }
+        else
+        {
+            if (object->unkc4)
+            {
+                target = &object->unk40;
+            }
+            else
+            {
+                target = &object->unk30;
+            }
+        }
+
+        local = *target;
+        actor->unk204 |= 8;
+        actor->unk204 &= ~0x6000;
+        FieldClass15B950* list = actor->unk144;
+        FieldVec4A one(1.0f);
+        func_002DD990(list, &local, &one, &one, 2.0f);
+        list->func_002DD870(&actor->unk20.x, 0);
+        actor->func_002039B0(0, 0.0f);
+        object->state = 1;
+    }
+    else
+    {
+        object->state = 4;
+        func_0028A6C0(object);
+    }
+
+    actor->unk204 |= 0x10000;
+}
+
+// TODO: The game inlines the whole FieldClass1556C0 constructor chain here, two levels more than the unit's
+// default depth, so this function gets inline_depth(6).
+#pragma push
+#pragma inline_depth(6)
+/**
+ * @brief Start the state's fade-out sound, unless its sound word is -1, and add it to the field's sound list.
+ * @param object State whose sound to start.
+ */
+extern "C" void func_0028A410(FieldFadeState289EF0* object)
+{
+    if (object->unkd8 == -1)
+    {
+        return;
+    }
+
+    FieldClass1556C0* sound = new FieldClass1556C0;
+
+    if (!sound)
+    {
+        return;
+    }
+
+    if (object->unkd8 == 0)
+    {
+        switch (object->unke6)
+        {
+        case 0:
+            func_0027A6F0(reinterpret_cast<FieldState2A550*>(sound), -1, object->unkbc, 0, 0x1000003, 0x7F, 0, 0);
+            break;
+        case 1:
+            func_0027A6F0(reinterpret_cast<FieldState2A550*>(sound), -1, object->unkbc, 0, 0x1000001, 0x7F, 0, 0);
+            break;
+        case 2:
+            func_0027A6F0(reinterpret_cast<FieldState2A550*>(sound), -1, object->unkbc, 0, 0x1000002, 0x7F, 0, 0);
+            break;
+        }
+    }
+    else
+    {
+        func_0027A6F0(reinterpret_cast<FieldState2A550*>(sound), -1, object->unkbc, 0, object->unkd8, 0x7F, 0, 0);
+    }
+
+    reinterpret_cast<FieldClass1557B0*>(g_field_context_ref->context->unk58)->append_node(sound, -1);
+}
+#pragma pop
+
+// TODO: The game inlines the whole FieldClass1556C0 constructor chain here, two levels more than the unit's
+// default depth, so this function gets inline_depth(6).
+#pragma push
+#pragma inline_depth(6)
+/**
+ * @brief Start the state's fade-in sound, unless its sound word is -1, and add it to the field's sound list.
+ * @param object State whose sound to start.
+ */
+extern "C" void func_0028A6C0(FieldFadeState289EF0* object)
+{
+    if (object->unkd4 == -1)
+    {
+        return;
+    }
+
+    FieldClass1556C0* sound = new FieldClass1556C0;
+
+    if (!sound)
+    {
+        return;
+    }
+
+    if (object->unkd4 == 0)
+    {
+        switch (object->unke6)
+        {
+        case 0:
+            func_0027A6F0(reinterpret_cast<FieldState2A550*>(sound), -1, object->unkbc, 0, 0x1000000, 0x7F, 0, 0);
+            break;
+        case 1:
+            func_0027A6F0(reinterpret_cast<FieldState2A550*>(sound), -1, object->unkbc, 0, 0x1000001, 0x7F, 0, 0);
+            break;
+        case 2:
+            func_0027A6F0(reinterpret_cast<FieldState2A550*>(sound), -1, object->unkbc, 0, 0x1000002, 0x7F, 0, 0);
+            break;
+        }
+    }
+    else
+    {
+        func_0027A6F0(reinterpret_cast<FieldState2A550*>(sound), -1, object->unkbc, 0, object->unkd4, 0x7F, 0, 0);
+    }
+
+    reinterpret_cast<FieldClass1557B0*>(g_field_context_ref->context->unk58)->append_node(sound, -1);
+}
+#pragma pop
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0027E520", func_0028A970);
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0027E520", func_0028B0E0);
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0027E520", func_0028BA70);
+extern "C" {
+extern const char D_31AD88[];
+extern const char D_31AD98[];
+extern const char D_31ADA8[];
+extern const char D_31ADB8[];
+}
+
+extern "C" s32 func_4D8910(const char* first, const char* second, s32 count);
+
+/**
+ * @brief Bind the state to a door node, read the door kind from its name and find its knobs.
+ * @param object State to set up.
+ * @param node Door node.
+ * @param entries Entry manager that owns the node.
+ * @param animation Animation driving the node.
+ * @return One when the door is automatic or has a knob, otherwise zero.
+ */
+s32 func_0028BA70(FieldFadeState289EF0* object, void* node, LibEntryManager* entries, LibAnimation* animation)
+{
+    char name[32];
+
+    if (animation == 0 || entries == 0 || node == 0)
+    {
+        return 0;
+    }
+
+    object->unkbc = reinterpret_cast<u32>(node);
+    object->animation = animation;
+    object->entries = entries;
+    object->channel = lib_animation_find_channel(animation, reinterpret_cast<void*>(object->unkbc), 10, 0);
+    lib_copy_handle_entry_name(entries, node, name);
+    memcpy_guess(object->name, name, 16);
+    object->name[16] = 0;
+
+    if (func_4D8910(name, D_31AD88, 10) == 0)
+    {
+        object->unke6 = 0;
+    }
+    else if (func_4D8910(name, D_31AD98, 9) == 0)
+    {
+        object->unke6 = 1;
+    }
+    else if (func_4D8910(name, D_31ADA8, 8) == 0)
+    {
+        object->unke6 = 2;
+    }
+
+    s32 index = lib_find_entry_index(entries, node);
+    s32 count = lib_get_entry_child_count(entries, index);
+
+    for (s32 i = 0; i < count; i++)
+    {
+        void* child = lib_get_entry_child(entries, index, i);
+
+        if (entries->entries[lib_find_entry_index(entries, child)].unk00 == 0)
+        {
+            lib_copy_handle_entry_name(entries, child, name);
+
+            if (func_4D8910(name, D_31ADB8, 8) == 0)
+            {
+                if (object->unkc0 == 0)
+                {
+                    object->unkc0 = child;
+                }
+                else if (object->unkc4 == 0)
+                {
+                    object->unkc4 = child;
+                }
+            }
+        }
+    }
+
+    if (object->unke6 != 2 && object->unkc0 == 0 && object->unkc4 == 0)
+    {
+        return 0;
+    }
+
+    return 1;
+}
 
 /** @brief Release the movie texture, then free the frame buffers. */
 FieldClass156F80::~FieldClass156F80()
@@ -5192,7 +5554,83 @@ void FieldClass156F90::build_packet(const void* matrix, void* context)
     }
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0027E520", func_0028CA60);
+extern "C" s32 D_30CD20[][2];
+
+extern "C" s32 func_419A70(LibMoviePlayer* player, s32 movie, s32 loop);
+
+/** Partial pad state with the skip buttons at offset 0x14. */
+struct FieldMovieInput28CA60
+{
+    u8 unk00[0x14];
+    u32 buttons;
+};
+
+/** @brief Start the queued movie once the music and resources allow it, and tear everything down after it ends. */
+void FieldClass157020::update()
+{
+    if (unk24_3)
+    {
+        if (g_resource_archive->read_busy)
+        {
+            return;
+        }
+
+        delete heap;
+        heap = 0;
+        g_field_context_ref->context->unk38->unk5d0 = 0;
+        func_001DD7B0();
+        return;
+    }
+
+    if (!heap || !player)
+    {
+        return;
+    }
+
+    if (delay > 0)
+    {
+        delay--;
+        return;
+    }
+
+    if (unk24_1 || unk24_4)
+    {
+        u8 playing = player->is_playing;
+
+        if (!playing || unk24_4 || (playing && (reinterpret_cast<FieldMovieInput28CA60*>(g_field_context_ref->context->input)->buttons & 8)))
+        {
+            unk24_1 = 0;
+            unk24_3 = 1;
+            FlushCache(0);
+
+            if (player)
+            {
+                player->destroy();
+                player = 0;
+            }
+        }
+    }
+
+    if (unk24_0)
+    {
+        if (resident_sound_is_music_playing(g_sound, -1))
+        {
+            func_0027CB50(reinterpret_cast<FieldClass1557B0*>(g_field_context_ref->context->unk58), -1, 0, 0);
+            return;
+        }
+
+        if (g_resource_archive->read_busy || resident_update_resource_queue(g_resource_queue))
+        {
+            return;
+        }
+
+        func_419A70(player, D_30CD20[movie][0], 0);
+        unk24_0 = 0;
+        unk24_1 = 1;
+        delay = 8;
+        return;
+    }
+}
 
 /**
  * @brief Detach the object and add it to the resident release queue.
@@ -5291,39 +5729,18 @@ s32 func_0028E090(void* object)
     return 4;
 }
 
-/** Partial FieldListObject subclass with vtable D_157020 in main data. */
-class FieldClass157020 : public FieldListObject
-{
-public:
-    FieldClass157020();
-
-    /** @brief Destroy the object. */
-    virtual ~FieldClass157020();
-
-    u32 unk14;
-    u32 unk18;
-    u32 unk1c;
-    s32 unk20;
-    u8 unk24_0 : 1;
-    u8 unk24_1 : 1;
-    u8 unk24_2 : 1;
-    u8 unk24_3 : 1;
-    u8 unk24_4 : 1;
-    u8 unk24_5_7 : 3;
-};
-
 /** @brief Clear the words and state bits, and set state bit 2. */
 FieldClass157020::FieldClass157020()
 {
-    unk20 = -1;
+    movie = -1;
     unk24_1 = 0;
     unk24_0 = 0;
     unk24_2 = 1;
     unk24_3 = 0;
     unk24_4 = 0;
-    unk14 = 0;
-    unk18 = 0;
-    unk1c = 0;
+    heap = 0;
+    player = 0;
+    delay = 0;
 }
 
 FieldClass157020::~FieldClass157020()

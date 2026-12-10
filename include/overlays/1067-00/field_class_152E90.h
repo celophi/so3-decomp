@@ -33,7 +33,7 @@ public:
     u8 unk1c[4];
     FieldVec4A unk20;
     FieldVec4A unk30;
-    u32 unk40;
+    float unk40;
     float unk44;
     float unk48;
     float unk4c;

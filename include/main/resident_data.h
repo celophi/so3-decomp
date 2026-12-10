@@ -31,7 +31,9 @@ typedef struct ResidentHudSection1B4
 /** Partial object at offset 0x8 of the field context. */
 typedef struct ResidentContext08
 {
-    u8 unk00[0x60];
+    u8 unk00[0x54];
+    float unk54;
+    u8 unk58[8];
     u8 unk60;
     u8 unk61[0x57];
     s32 unkb8;

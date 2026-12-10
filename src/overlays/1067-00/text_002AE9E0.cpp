@@ -20,6 +20,9 @@
 #include "overlays/lib/object_registry.h"
 #include "overlays/lib/render_buffer.h"
 #include "sdk/main/libc_guess_0013A4C0.h"
+#include "overlays/lib/quaternion.h"
+#include "overlays/lib/transform_vu0.h"
+#include "overlays/1067-00/text_0028E530.h"
 
 #include "overlays/1067-00/text_0021FB80.h"
 #include "overlays/1067-00/text_00207AF0.h"
@@ -1110,7 +1113,141 @@ void FieldTimedQuadController::func_002721A0()
     }
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002AE9E0", func_002AFDD0);
+/**
+ * @brief Test whether an object is hidden from foot shadows.
+ * @param object Object to test.
+ * @return 1 when either hide bit is set, otherwise 0.
+ */
+static inline s32 is_hidden(const FieldClass152430* object)
+{
+    if (object->unk204 & 0x80200)
+    {
+        return 1;
+    }
+
+    return 0;
+}
+
+/**
+ * @brief Return the planted foot position.
+ * @param foot Foot placement record.
+ * @return Foot position.
+ */
+static inline const FieldVec4B& planted_position(const FieldFootPlacement* foot)
+{
+    return foot->foot_position;
+}
+
+/**
+ * @brief Copy a quad corner.
+ * @param destination Corner to fill.
+ * @param source Corner to copy.
+ */
+static inline void copy_corner(FieldVec4A* destination, const FieldVec4A* source)
+{
+    *destination = *source;
+}
+
+/**
+ * @brief Offset a point by a vector.
+ * @param point Point to offset.
+ * @param offset Offset to add to x, y and z.
+ * @return Offset point.
+ */
+static inline FieldVec4B offset_point(const FieldVec4B& point, const FieldVec4A& offset)
+{
+    FieldVec4B result(point);
+    result.x += offset.x;
+    result.y += offset.y;
+    result.z += offset.z;
+    return result;
+}
+
+/**
+ * @brief Add a shadow quad under the first planted foot of an actor.
+ * @param controller Quad controller receiving the quad.
+ * @param object Actor casting the shadow.
+ * @param height Height added to each corner.
+ */
+extern "C" void func_002AFDD0(FieldTimedQuadController* controller, FieldClass152430* object, float height)
+{
+    if (!controller->unk1C_0 || !(object->unk78 & 8))
+    {
+        return;
+    }
+
+    FieldClass152F00* actor = static_cast<FieldClass152F00*>(object);
+
+    u8 hidden = is_hidden(object);
+
+    if (hidden)
+    {
+        return;
+    }
+
+    for (s32 side = 0; side < 2; side++)
+    {
+        FieldFootPlacement* foot = static_cast<FieldFootPlacement*>(side == 0 ? actor->unk57c : actor->unk580);
+
+        if (!foot || !foot->unkac_0)
+        {
+            continue;
+        }
+
+        if (!controller->accepts_source(actor, foot))
+        {
+            continue;
+        }
+
+        LibMatrix44Value matrix;
+        vu0_start_microprogram_720_vf5(&actor->unk30);
+        matrix_row_vector(matrix, 3).x = 0.0f;
+        matrix_row_vector(matrix, 3).y = 0.0f;
+        matrix_row_vector(matrix, 3).z = 0.0f;
+        matrix_row_vector(matrix, 3).w = 1.0f;
+        vu0_wait_microprogram();
+        vu0_store_rows_vf8_vf10(&matrix);
+        vu0_load_matrix(&matrix);
+        FieldVec4B base = planted_position(foot);
+        base.y = foot->ground_height;
+        FieldVector4 vertices[4];
+
+        for (s32 i = 0; i < 4; i++)
+        {
+            FieldVec4A corner;
+
+            switch (i)
+            {
+            case 0:
+                copy_corner(&corner, &FieldVec4A(-9.0f, -2.0f, 20.0f, 1.0f));
+                break;
+            case 1:
+                copy_corner(&corner, &FieldVec4A(-9.0f, -2.0f, -20.0f, 1.0f));
+                break;
+            case 2:
+                copy_corner(&corner, &FieldVec4A(9.0f, -2.0f, 20.0f, 1.0f));
+                break;
+            case 3:
+                copy_corner(&corner, &FieldVec4A(9.0f, -2.0f, -20.0f, 1.0f));
+                break;
+            }
+
+            corner.y += height;
+            func_004336E0(&corner, &corner);
+            reinterpret_cast<FieldVec4B&>(vertices[i]) = offset_point(base, corner);
+        }
+
+        u8 alpha = actor->unk208 >> 24;
+
+        if (!alpha)
+        {
+            alpha = 0x40;
+        }
+
+        controller->add_quad(vertices, side, alpha);
+        return;
+    }
+}
 
 /**
  * @brief Add a timed quad in the first free record slot.
@@ -1154,6 +1291,16 @@ void FieldTimedQuadController::add_quad(const FieldVector4* vertices, u8 side, u
     }
 }
 
+/** Model drawn in bucket 4, with vtables D_158EF0 and D_158FA4 in main data. */
+class FieldClass158EF0 : public LibModel
+{
+public:
+    virtual ~FieldClass158EF0();
+
+    /** @brief Draw in bucket 4. */
+    virtual void set_default_draw_bucket();
+};
+
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002AE9E0", update__24FieldTimedQuadControllerFv);
 
 /** @brief Initialize the quad pool and rendering state. */
@@ -1167,16 +1314,6 @@ FieldTimedQuadController::FieldTimedQuadController()
     attached_object = 0;
     renderer_external = 0;
 }
-
-/** Model drawn in bucket 4, with vtables D_158EF0 and D_158FA4 in main data. */
-class FieldClass158EF0 : public LibModel
-{
-public:
-    virtual ~FieldClass158EF0();
-
-    /** @brief Draw in bucket 4. */
-    virtual void set_default_draw_bucket();
-};
 
 /** @brief Destroy the model. */
 FieldClass158EF0::~FieldClass158EF0()

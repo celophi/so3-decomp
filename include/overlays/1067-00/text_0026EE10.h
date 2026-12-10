@@ -220,7 +220,7 @@ s32 func_0026F870(void* context, s32 selector);
 s32 func_0026F8F0(void* context, s32 selector, u32 value);
 
 /**
- * @brief Apply the selected field-context entry with an alternate mode.
+ * @brief Start the nearest unkeyed element within 300 units of the object with a key.
  * @param context Field-context object.
  * @param selector Entry selector.
  * @param value Callback word.

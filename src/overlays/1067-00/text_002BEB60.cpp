@@ -10,6 +10,9 @@
 #include "main/resident_data.h"
 #include "main/heap.h"
 #include "overlays/1067-00/field_class_154E20_inlines.h"
+#include "overlays/lib/grid_frame_vu0.h"
+#include "ee.h"
+#include "vu0.h"
 
 struct FieldTable14
 {
@@ -298,7 +301,270 @@ void FieldClass159E10::func_00272290()
     unk1C_0 = 0;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002BEB60", func_002BED70);
+/**
+ * @brief Advance the active cells' frame vectors and playback state into an output batch.
+ * @param capacity Output budget, counted in steps of the column count.
+ * @param output FieldGridOutputRecord records, each cell written at the start of its row.
+ * @param preserve_row_vector Nonzero to keep the first secondary element's vector.
+ */
+void FieldClass159D00::func_002729A0(s32 capacity, void* output, s32 preserve_row_vector)
+{
+    if (frame_header == 0)
+    {
+        return;
+    }
+
+    FieldGridOutputRecord* record = static_cast<FieldGridOutputRecord*>(output);
+    s32 columns = unk10;
+    s32 index = unk28;
+    s32 cells = unk0C;
+    u64* words = unk1C->unk08;
+    u64 mask = (u64)1 << (index & 63);
+    s32 word_index = index / 64;
+    u64 active_word = words[word_index++];
+
+    if (skip_frame_playback != 0)
+    {
+        s32 consumed = 0;
+        vu0_set_grid_frame_delta(g_frame_seconds);
+
+        if (columns == 1)
+        {
+            while (consumed < capacity && index < cells)
+            {
+                u64 active = active_word & mask;
+                mask <<= 1;
+
+                if (mask == 0)
+                {
+                    mask = 1;
+                    active_word = words[word_index++];
+                }
+
+                if (active == 0)
+                {
+                    index++;
+                    continue;
+                }
+
+                FieldGridFrameMotion* state = &reinterpret_cast<FieldClass159E40*>(unk14)[index];
+                vu0_load_grid_frame_vectors(&state->value, &state->rate);
+                index++;
+                ee_prefetch(&reinterpret_cast<FieldClass159E40*>(unk14)[index]);
+                vu0_advance_grid_frame_vector();
+                consumed += columns;
+                vu0_store_grid_frame_vector(&record->frame_vector);
+                vu0_store_grid_frame_vector(&state->value);
+                record += columns;
+            }
+        }
+        else
+        {
+            while (consumed < capacity && index < cells)
+            {
+                u64 active = active_word & mask;
+                mask <<= 1;
+
+                if (mask == 0)
+                {
+                    mask = 1;
+                    active_word = words[word_index++];
+                }
+
+                if (active == 0)
+                {
+                    index++;
+                    continue;
+                }
+
+                FieldGridFrameMotion* state = &reinterpret_cast<FieldClass159E40*>(unk14)[index];
+
+                if (unk20 != 0)
+                {
+                    FieldGridFrameVector* previous = &reinterpret_cast<FieldObject154E60*>(unk20)[index * (columns - 1)].unk30;
+
+                    if (preserve_row_vector == 0)
+                    {
+                        previous->packed = state->value.packed;
+                    }
+
+                    previous->components.frame_index = 0;
+                }
+
+                vu0_load_grid_frame_vectors(&state->value, &state->rate);
+                index++;
+                ee_prefetch(&reinterpret_cast<FieldClass159E40*>(unk14)[index]);
+                vu0_advance_grid_frame_vector();
+                consumed += columns;
+                vu0_store_grid_frame_vector(&record->frame_vector);
+                vu0_store_grid_frame_vector(&state->value);
+                record += columns;
+            }
+        }
+    }
+    else
+    {
+        s32 consumed = 0;
+        s32 frame_count = frame_header->frame_count;
+        s32 loop_mode = frame_header->loop_mode;
+        float frame_seconds = 1.0f / 60.0f;
+        vu0_set_grid_frame_delta(g_frame_seconds);
+
+        if (columns == 1)
+        {
+            while (consumed < capacity && index < cells)
+            {
+                u64 active = active_word & mask;
+                mask <<= 1;
+
+                if (mask == 0)
+                {
+                    mask = 1;
+                    active_word = words[word_index++];
+                }
+
+                if (active == 0)
+                {
+                    index++;
+                    continue;
+                }
+
+                FieldGridFrameMotion* state = &reinterpret_cast<FieldClass159E40*>(unk14)[index];
+                FieldGridFrameState* frame = &state->frame;
+                frame->remaining_time -= g_frame_seconds;
+                s32 frame_index = frame->frame_index;
+                vu0_load_grid_frame_vectors(&state->value, &state->rate);
+
+                while (frame->remaining_time <= 0.0f)
+                {
+                    frame_index += frame->reverse != 0 ? -1 : 1;
+
+                    if (frame_index >= frame_count)
+                    {
+                        switch (loop_mode)
+                        {
+                        case FIELD_GRID_FRAME_WRAP:
+                            frame_index = 0;
+                            break;
+
+                        case FIELD_GRID_FRAME_PING_PONG:
+                            frame->reverse = 1;
+                            frame_index--;
+                            break;
+
+                        case FIELD_GRID_FRAME_HOLD_LAST:
+                            frame_index--;
+                            break;
+                        }
+
+                        frame->boundary_count++;
+                    }
+                    else if (frame_index < 0)
+                    {
+                        frame->reverse = 0;
+                        frame_index = 0;
+                        frame->boundary_count++;
+                    }
+
+                    frame->frame_index = frame_index;
+                    frame->remaining_time += frame_seconds * frame_records[frame_index].duration_frames;
+                }
+
+                index++;
+                ee_prefetch(&reinterpret_cast<FieldClass159E40*>(unk14)[index]);
+                vu0_advance_grid_frame_vector();
+                consumed += columns;
+                vu0_store_grid_frame_vector(&record->frame_vector);
+                record->frame_vector.components.frame_index = frame_index;
+                vu0_store_grid_frame_vector(&state->value);
+                record += columns;
+            }
+        }
+        else
+        {
+            while (consumed < capacity && index < cells)
+            {
+                u64 active = active_word & mask;
+                mask <<= 1;
+
+                if (mask == 0)
+                {
+                    mask = 1;
+                    active_word = words[word_index++];
+                }
+
+                if (active == 0)
+                {
+                    index++;
+                    continue;
+                }
+
+                FieldGridFrameMotion* state = &reinterpret_cast<FieldClass159E40*>(unk14)[index];
+                FieldGridFrameState* frame = &state->frame;
+                frame->remaining_time -= g_frame_seconds;
+                s32 frame_index = frame->frame_index;
+
+                if (unk20 != 0)
+                {
+                    FieldGridFrameVector* previous = &reinterpret_cast<FieldObject154E60*>(unk20)[index * (columns - 1)].unk30;
+
+                    if (preserve_row_vector == 0)
+                    {
+                        previous->packed = state->value.packed;
+                    }
+
+                    previous->components.frame_index = frame_index;
+                }
+
+                vu0_load_grid_frame_vectors(&state->value, &state->rate);
+
+                while (frame->remaining_time <= 0.0f)
+                {
+                    frame_index += frame->reverse != 0 ? -1 : 1;
+
+                    if (frame_index >= frame_count)
+                    {
+                        switch (loop_mode)
+                        {
+                        case FIELD_GRID_FRAME_WRAP:
+                            frame_index = 0;
+                            break;
+
+                        case FIELD_GRID_FRAME_PING_PONG:
+                            frame->reverse = 1;
+                            frame_index--;
+                            break;
+
+                        case FIELD_GRID_FRAME_HOLD_LAST:
+                            frame_index--;
+                            break;
+                        }
+
+                        frame->boundary_count++;
+                    }
+                    else if (frame_index < 0)
+                    {
+                        frame->reverse = 0;
+                        frame_index = 0;
+                        frame->boundary_count++;
+                    }
+
+                    frame->frame_index = frame_index;
+                    frame->remaining_time += frame_seconds * frame_records[frame_index].duration_frames;
+                }
+
+                index++;
+                ee_prefetch(&reinterpret_cast<FieldClass159E40*>(unk14)[index]);
+                vu0_advance_grid_frame_vector();
+                consumed += columns;
+                vu0_store_grid_frame_vector(&record->frame_vector);
+                record->frame_vector.components.frame_index = frame_index;
+                vu0_store_grid_frame_vector(&state->value);
+                record += columns;
+            }
+        }
+    }
+}
 
 extern "C" void func_002BF3F0(FieldInputBlock* self, const u8* data, s32 count)
 {

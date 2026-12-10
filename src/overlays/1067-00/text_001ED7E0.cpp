@@ -4095,7 +4095,74 @@ extern "C" s32 func_001F6D40(FieldScriptCursorU32* cursor)
     return 1;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_001ED7E0", func_001F6E10);
+/**
+ * @brief Queue a FieldClass152D90 mode command with the parameters its mode uses on the selected object.
+ * @param cursor Mode, its parameters, and object selection.
+ * @param count Number of operand words.
+ * @return Always one.
+ */
+extern "C" s32 func_001F6E10(FieldScriptCursorU32* cursor, u32 count)
+{
+    FieldActorCommandState* owner = (FieldActorCommandState*)func_0020F520(cursor);
+    FieldClass152D90* command;
+    s32 mode = *cursor->current++;
+
+    switch (mode)
+    {
+    case 0:
+        command = new FieldClass152D90(mode);
+        break;
+    case 1:
+    {
+        float scalar = *(float*)cursor->current++;
+        float x = *(s32*)cursor->current++;
+        float y = *(s32*)cursor->current++;
+        float z = *(s32*)cursor->current++;
+        float w = *cursor->current++;
+        float first = 0.0f;
+        float second = -30.0f;
+
+        if (count > 6)
+        {
+            first = *cursor->current++;
+
+            if (count > 7)
+            {
+                second = *(s32*)cursor->current;
+            }
+        }
+
+        command = new FieldClass152D90(mode, scalar, x, y, z, w, first, second);
+        break;
+    }
+    case 2:
+    {
+        float scalar = *(float*)cursor->current++;
+        u32 word = *cursor->current++;
+        float first = *cursor->current++;
+        FieldVec4A vector(0.0f, 0.0f, 0.0f, 0.0f);
+        float second = 3.4028235e+38f;
+
+        if (count > 4)
+        {
+            second = *cursor->current++;
+
+            if (count > 5)
+            {
+                vector.x = *(float*)cursor->current++;
+                vector.y = *(float*)cursor->current++;
+                vector.z = *(float*)cursor->current++;
+            }
+        }
+
+        command = new FieldClass152D90(mode, scalar, word, first, second, vector);
+        break;
+    }
+    }
+
+    owner->commands.append_node(command, -1);
+    return 1;
+}
 
 /**
  * @brief Queue a FieldClass152DB0 command with the optional operand flags on the selected object.

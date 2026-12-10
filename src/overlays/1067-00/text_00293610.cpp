@@ -56,7 +56,7 @@ struct FieldScaledEmitterD0 : FieldGridEmitter293610
     FieldScaleTrack293840 scale;
 };
 
-extern "C" void func_00293840(FieldScaleTrack293840* track, void* output, s32 capacity, s32 first, s32 count, s32 stride, u64* used);
+extern "C" void func_00293840(FieldScaleTrack293840* track, void* output, s32 capacity, s32 first, s32 count, s32 end, u64* used);
 
 extern "C" void func_441660(FieldGridEmitter293610* object, s32 capacity, void* output, s32 preserve_row_vector);
 
@@ -184,7 +184,99 @@ s32 FieldClass158800::func_slot1C(LibTransform* root)
     return result;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00293610", func_00293840);
+/** Three scale axes. */
+struct FieldScaleAxes293840
+{
+    float x;
+    float y;
+    float z;
+};
+
+/** Scale keys with the current scale at offset 0x40. */
+struct FieldScaleKeys293840
+{
+    u8 unk00[0x40];
+    FieldScaleAxes293840 scale;
+};
+
+/** Particle with its 2D size at offset 0x24. */
+struct FieldScaledParticle293840
+{
+    u8 unk00[0x24];
+    float width;
+    float height;
+    u8 unk2c[4];
+};
+
+/**
+ * @brief Scale the size of every particle in the used groups by the track's largest scale axis.
+ * @param track Scale track.
+ * @param output First particle.
+ * @param capacity Number of particles to visit.
+ * @param first First group index.
+ * @param count Particles per group.
+ * @param end Group index to stop at.
+ * @param used Group bitset.
+ */
+extern "C" void func_00293840(FieldScaleTrack293840* track, void* output, s32 capacity, s32 first, s32 count, s32 end, u64* used)
+{
+    if (!track->data)
+    {
+        return;
+    }
+
+    const FieldScaleAxes293840* axes = &static_cast<FieldScaleKeys293840*>(track->data)->scale;
+    float scale;
+
+    if (!(axes->x <= axes->y))
+    {
+        scale = axes->x;
+    }
+    else
+    {
+        scale = axes->y;
+    }
+
+    if (!(axes->z <= scale))
+    {
+        scale = axes->z;
+    }
+
+    FieldScaledParticle293840* particle = static_cast<FieldScaledParticle293840*>(output);
+    u64 mask = (u64)1 << (first & 0x3F);
+    s32 index = first / 64;
+    u64 bits = used[index];
+    used = &used[index + 1];
+    s32 visited = 0;
+
+    while (visited < capacity && first < end)
+    {
+        u64 bit = bits & mask;
+        mask <<= 1;
+
+        if (mask == 0)
+        {
+            bits = *used++;
+            mask = 1;
+        }
+
+        if (!bit)
+        {
+            first++;
+            continue;
+        }
+
+        for (s32 i = 0; i < count; i++)
+        {
+            particle->width *= scale;
+            particle->height *= scale;
+            particle++;
+        }
+
+        visited += count;
+        first++;
+    }
+}
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00293610", func_0046C540__16FieldClass158820FPv);
 

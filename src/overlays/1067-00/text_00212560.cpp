@@ -6,6 +6,7 @@
 #include "overlays/1067-00/text_001ED7E0.h"
 #include "overlays/lib/panel.h"
 #include "main/utility.h"
+#include "overlays/lib/movie_player.h"
 
 typedef struct FieldAttached217CE0
 {
@@ -50,7 +51,47 @@ void func_002125C0(FieldScriptObject151D40* object, u32 value)
     object->unk4C8_0 = (value & 1) != 0;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00212560", func_002125E0);
+/**
+ * @brief Read a key, a mode, five parameters, a position and a colour, and start them on the script's effect object,
+ * creating it first; nothing happens when the object already exists.
+ * @param object Script command receiver.
+ * @param count Number of command operand words.
+ * @return Always 1.
+ */
+s32 func_002125E0(FieldScriptObject151D40* object, u32 count)
+{
+    FieldClass1516A0* script = reinterpret_cast<FieldClass1516A0*>(object);
+    FieldVec4A position;
+    FieldVec4A colour;
+    s32 key = *object->unk548++;
+    s32 mode = *object->unk548++;
+    float a = *reinterpret_cast<const float*>(object->unk548++);
+    float b = *reinterpret_cast<const float*>(object->unk548++);
+    float c = *reinterpret_cast<const float*>(object->unk548++);
+    float d = *reinterpret_cast<const float*>(object->unk548++);
+    float e = *reinterpret_cast<const float*>(object->unk548++);
+    position.x = *reinterpret_cast<const float*>(object->unk548++);
+    position.y = *reinterpret_cast<const float*>(object->unk548++);
+    position.z = *reinterpret_cast<const float*>(object->unk548++);
+    position.w = 1.0f;
+    colour.x = *reinterpret_cast<const float*>(object->unk548++);
+    colour.y = *reinterpret_cast<const float*>(object->unk548++);
+    colour.z = *reinterpret_cast<const float*>(object->unk548++);
+    colour.w = *reinterpret_cast<const float*>(object->unk548++);
+
+    if (!script->unk5d0)
+    {
+        script->unk5d0 = new (0) FieldClass157020;
+
+        if (script->unk5d0)
+        {
+            g_update_list->append_node(script->unk5d0, -1);
+            func_0028CD10(script->unk5d0, key, mode, a, d, e, b, c, &position, &colour);
+        }
+    }
+
+    return 1;
+}
 
 s32 func_002127C0(FieldScriptObject151D40* object, u32 count)
 {
@@ -62,7 +103,150 @@ s32 func_002127D0(FieldScriptObject151D40* object, u32 count)
     return 1;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00212560", func_002127E0);
+/** Partial view of the script's FieldClass157020 movie slot. */
+struct FieldMovieSlot157020
+{
+    u8 unk00[0x18];
+    LibMoviePlayer* movie;
+    u8 unk1c[8];
+    u8 unk24_0 : 1;
+    u8 unk24_1 : 1;
+    u8 unk24_2_7 : 6;
+};
+
+/**
+ * @brief Read a movie's current frame.
+ * @param movie Playing movie.
+ * @return Frame number.
+ */
+static inline s32 movie_frame(const LibMoviePlayer* movie)
+{
+    return movie->decoder.state->current_frame;
+}
+
+/**
+ * @brief Read the movie slot's frame, counting a started movie as at least frame one.
+ * @param slot Movie slot.
+ * @param movie Slot's movie.
+ * @return Zero before the slot starts, otherwise the frame, at least one.
+ */
+static inline s32 slot_frame(const FieldMovieSlot157020* slot, const LibMoviePlayer* movie)
+{
+    if (!slot->unk24_1)
+    {
+        return 0;
+    }
+
+    if (!movie)
+    {
+        return 1;
+    }
+
+    s32 frame = movie_frame(movie);
+
+    if (frame == 0)
+    {
+        return 1;
+    }
+
+    return frame;
+}
+
+/**
+ * @brief Read the movie player's frame once it has started.
+ * @param player Movie player object.
+ * @param movie Player's movie.
+ * @return Zero before the player starts, otherwise the frame.
+ */
+static inline s32 player_frame(const FieldClass157040* player, const LibMoviePlayer* movie)
+{
+    if (!player->unk30_1)
+    {
+        return 0;
+    }
+
+    return movie_frame(movie);
+}
+
+/**
+ * @brief Wait on the script's movie: a negative operand stores its frame as the result, zero waits for it to end,
+ * and a positive operand waits until it reaches that frame unless skipping is flagged.
+ * @param object Script command receiver.
+ * @param count Number of command operand words.
+ * @return Zero to run the command again, otherwise one.
+ */
+s32 func_002127E0(FieldScriptObject151D40* object, u32 count)
+{
+    FieldClass1516A0* script = reinterpret_cast<FieldClass1516A0*>(object);
+    s32 target = 0;
+    s32 frame;
+    LibMoviePlayer* movie;
+
+    if (count)
+    {
+        target = *object->unk548;
+    }
+
+    FieldMovieSlot157020* slot = reinterpret_cast<FieldMovieSlot157020*>(script->unk5d0);
+    movie = 0;
+
+    if (slot)
+    {
+        movie = slot->movie;
+
+        if (!movie)
+        {
+            object->unk14 = 1.0f;
+            return 0;
+        }
+
+        frame = slot_frame(slot, movie);
+    }
+
+    FieldClass157040* other = reinterpret_cast<FieldClass157040*>(script->unk5cc);
+
+    if (other)
+    {
+        movie = static_cast<LibMoviePlayer*>(other->unk1c);
+
+        if (!movie)
+        {
+            object->unk14 = 1.0f;
+            return 0;
+        }
+
+        frame = player_frame(other, movie);
+    }
+
+    if (target < 0)
+    {
+        if (movie)
+        {
+            object->unk424 = frame;
+        }
+        else
+        {
+            object->unk424 = 0;
+        }
+    }
+    else if (target == 0)
+    {
+        if (movie)
+        {
+            object->unk14 = 1.0f;
+            return 0;
+        }
+
+        g_field_context_ref->context->unkdf_2 = false;
+    }
+    else if (movie && !g_field_context_ref->context->unkdf_2 && movie_frame(movie) < target)
+    {
+        object->unk14 = 1.0f;
+        return 0;
+    }
+
+    return 1;
+}
 
 /**
  * @brief Create the script's FieldClass157040 once, add it to the update list and give it the next two script words.
@@ -1269,28 +1453,6 @@ FieldClass1507A0* func_00217A90(FieldClass151D40* script, s32 key)
     return reinterpret_cast<FieldClass1507A0*>(node);
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00212560", func_00217AD0);
-
-void func_00217CE0(FieldObject217CE0* object, u8 value)
-{
-    s32 i;
-
-    for (i = 0; i < 16; i++)
-    {
-        FieldAttached217CE0* attached = object->slots[i];
-
-        if (attached != 0)
-        {
-            attached->flag = value;
-        }
-    }
-
-    if (object->special != 0)
-    {
-        object->special->flag = value;
-    }
-}
-
 /**
  * @brief Destroy the script's attachments and its special attachment.
  * @param script Script context.
@@ -1310,6 +1472,88 @@ static inline void release_attachments(FieldClass151D40* script)
     {
         static_cast<LibContainer*>(script->special)->destroy();
         script->special = 0;
+    }
+}
+
+/**
+ * @brief Reset the script to new data: release its resource slot and attachments, take the data and load its
+ *        resource slot, and unless kept, clear the script state.
+ * @param first_data Script data; its second word is the offset of its resource data, zero for none.
+ * @param second_data Fallback resource data.
+ * @param mode Nonzero keeps the instruction index, the number and the stack.
+ */
+void FieldClass151D40::func_00217AD0(void* first_data, void* second_data, s32 mode)
+{
+    if (static_cast<s32>(unk550) > 0)
+    {
+        lib_release_resource_slot(g_field_runtime, unk550);
+        unk550 = 0;
+    }
+
+    release_attachments(this);
+    func_001DD730();
+    script_data = 0;
+    unk54c = 0;
+    unk59d_0 = false;
+    unk59d_1 = false;
+    unk59d_2 = false;
+
+    if (second_data)
+    {
+        unk54c = second_data;
+        unk59d_3 = 1;
+    }
+    else
+    {
+        unk59d_3 = false;
+    }
+
+    if (first_data)
+    {
+        script_data = first_data;
+
+        if (script_data && static_cast<s32>(unk550) <= 0)
+        {
+            u32 offset = static_cast<u32*>(script_data)[1];
+
+            if (offset)
+            {
+                unk550 = lib_load_resource_slot(g_field_runtime, static_cast<u8*>(script_data) + offset);
+            }
+            else if (unk59d_3 && unk54c)
+            {
+                unk550 = lib_load_resource_slot(g_field_runtime, unk54c);
+            }
+        }
+    }
+
+    if (!mode)
+    {
+        number = 0;
+        stack_depth = 0;
+        instruction_index = 0;
+        unk4c8_0 = false;
+        unk420 = 0;
+    }
+}
+
+void func_00217CE0(FieldObject217CE0* object, u8 value)
+{
+    s32 i;
+
+    for (i = 0; i < 16; i++)
+    {
+        FieldAttached217CE0* attached = object->slots[i];
+
+        if (attached != 0)
+        {
+            attached->flag = value;
+        }
+    }
+
+    if (object->special != 0)
+    {
+        object->special->flag = value;
     }
 }
 

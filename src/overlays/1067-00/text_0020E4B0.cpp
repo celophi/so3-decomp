@@ -247,7 +247,7 @@ void FieldClass1516A0::set_field_object_value(u8 event, u32 identifier, float va
 
     if (object && (object->unk78 & 8))
     {
-        func_00233710((FieldObject32710*)object, event, value);
+        func_00233710(reinterpret_cast<FieldClass152F00*>(object), event, value);
     }
 }
 

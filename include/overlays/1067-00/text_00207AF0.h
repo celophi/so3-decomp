@@ -709,6 +709,17 @@ class FieldClass152430;
 class FieldClass150D00 : public FieldClass151460
 {
 public:
+    /** @brief Start with no target, no selection and nothing pending. */
+    FieldClass150D00()
+    {
+        unk80 = 1;
+        unka0 = 0;
+        unk70 = 0x10;
+        unka4 = -1;
+        unka8 = -1;
+        unkAC = false;
+    }
+
     virtual ~FieldClass150D00();
 
     /** @brief Reset the base motion, then reselect entry zero. */

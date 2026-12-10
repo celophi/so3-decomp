@@ -157,7 +157,7 @@ void func_00201870(FieldResourceList14* object, s32 character_key, u32 animation
  * @param first Low-halfword key for kinds 0x43484152 and 0x41545243.
  * @param second Low-halfword key for kind 0x414E494D.
  */
-void func_002016F0(FieldResourceList14* object, s32 first, s32 second);
+void func_002016F0(FieldResourceList14* object, s32 first, u32 second);
 
 /**
  * @brief Increment counters for matching resource entries that pass their flag checks.

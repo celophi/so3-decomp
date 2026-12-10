@@ -8,6 +8,8 @@
 #include "overlays/1067-00/text_0021DB80.h"
 #include "overlays/1067-00/text_0022DC70.h"
 #include "overlays/1067-00/text_0026EE10.h"
+#include "overlays/1067-00/text_0028E530.h"
+#include "sdk/main/libc_guess_0013A4C0.h"
 
 /** File offset and size of one range in a field resource file. */
 struct FieldResourceRange
@@ -18,6 +20,14 @@ struct FieldResourceRange
 
 extern "C" FieldResourceRange D_30A1A0[];
 
+/**
+ * @brief Measure the largest free heap block.
+ * @return Free bytes.
+ */
+extern "C" s32 func_004339F0();
+
+// TODO: The definition takes level as a full word (it's compared without a mask), but this caller only matches if it
+// sees u16, so I think the two units saw different declarations.
 extern "C" void func_00258AC0(ResidentContext08* manager, u32 id, u16 level, u8 mode, s8 offset);
 
 typedef struct FieldScriptWord18
@@ -375,11 +385,283 @@ s32 FieldClass152270::get_default_list_kind()
     return 2;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0021DB80", update_requests__16FieldClass1521C0Fi);
+/** One 16-byte block record in a loaded character bundle. */
+struct FieldCharacterBlock
+{
+    u32 offset;
+    u32 size_flags;
+    u32 byte_count;
+    u32 data_offset;
+};
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0021DB80", func_0021EB00);
+/** Stream loader with vtable D_150DF0 in main data, decoded a part per update. */
+class FieldClass150DF0 : public FieldListObject
+{
+public:
+    /** @brief Clear the buffers and flags and tag the loader as a 'CHAR' block. */
+    FieldClass150DF0()
+    {
+        allocation = 0;
+        buffer = 0;
+        kind = 0x43484152;
+        unk49_0 = false;
+        started = false;
+        ready = false;
+        decoded = false;
+        handed_over = false;
+        unk40 = 0;
+        key = -1;
+        unk48 = 0;
+    }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0021DB80", func_0021ED20);
+    virtual ~FieldClass150DF0();
+
+    /** @brief Detach the loader and queue it for release. */
+    virtual void func_001DD7B0();
+
+    /** @brief Decode the next part of the stream once it is started and ready, until it is decoded. */
+    virtual void update();
+
+    void* allocation;
+    void* buffer;
+    u32 kind;
+    u32 size;
+    u8 unk24[0x1C];
+    s32 unk40;
+    s32 key;
+    u8 unk48;
+    u8 unk49_0 : 1;
+    u8 started : 1;
+    u8 ready : 1;
+    u8 decoded : 1;
+    u8 handed_over : 1;
+    u8 unk49_5_7 : 3;
+};
+
+/** Character bundle header; its block records start at 0x10. */
+struct FieldCharacterBundle
+{
+    u8 unk00[0x10];
+    FieldCharacterBlock first;
+};
+
+/**
+ * @brief Once the bundle is read, copy its first block to a fresh buffer and add a 'CHAR' block loader for it to
+ *        the field's resource list, then finish; run the base update.
+ * @param cancel_request Nonzero cancels; forwarded to the base update.
+ */
+void FieldClass1521C0::update_requests(s32 cancel_request)
+{
+    if (!unk3c)
+    {
+        return;
+    }
+
+    switch (request_state)
+    {
+    case 2:
+    {
+        FieldCharacterBundle* bundle = reinterpret_cast<FieldCharacterBundle*>(requests->buffer_address());
+        void* previous_heap = resident_exchange_allocation_heap(0);
+        u8* copy = new (0) u8[bundle->first.byte_count + 0x80];
+        resident_exchange_allocation_heap(previous_heap);
+        memcpy_guess(reinterpret_cast<void*>((reinterpret_cast<u32>(copy) + 0x7F) & ~0x7F),
+                     reinterpret_cast<u8*>(bundle) + bundle->first.data_offset,
+                     bundle->first.byte_count);
+        requests->release_buffer();
+        FieldClass150DF0* block = new (0) FieldClass150DF0;
+
+        if (!block)
+        {
+            return;
+        }
+
+        FieldCharacterBlock* record = &bundle->first;
+        s32 key = unk38;
+        u32 size = record->size_flags;
+        u32 offset = record->offset;
+        block->allocation = copy;
+        block->kind = offset;
+        block->size = size & 0x0FFFFFFF;
+        block->unk49_0 = false;
+        block->started = false;
+        block->key = key;
+        reinterpret_cast<FieldClass150E10*>(g_field_context_ref->context->unk2c)->append_node(block, -1);
+        request_state = 5;
+
+        if (completion_callback)
+        {
+            completion_callback->func_001DDB30(0);
+        }
+
+        break;
+    }
+    }
+
+    FieldClass152270::update_requests(cancel_request);
+}
+
+/**
+ * @brief Add a 'CHAR' block loader for the loader's current bundle block to the field's resource list.
+ * @param loader Loader whose current block is added.
+ * @param data Block data: the part buffer when streamed, else the finished allocation.
+ * @param streamed Nonzero marks the block as a stream to decode.
+ */
+extern "C" void func_0021EB00(FieldClass152220* loader, void* data, s32 streamed)
+{
+    FlushCache(0);
+    u8* bundle = reinterpret_cast<u8*>(loader->requests->buffer_address());
+    FieldClass150DF0* block = new (0) FieldClass150DF0;
+    FieldCharacterBlock* record = reinterpret_cast<FieldCharacterBlock*>(bundle + 0x10) + loader->unk44;
+    u32 size = record->size_flags & 0x7FFFFFFF;
+    s32 key = loader->unk38;
+    u32 offset = record->offset;
+
+    if (streamed)
+    {
+        block->buffer = data;
+    }
+    else
+    {
+        block->allocation = data;
+    }
+
+    block->kind = offset;
+    block->size = size & 0x0FFFFFFF;
+    block->unk49_0 = false;
+    block->started = streamed;
+    block->key = key;
+    reinterpret_cast<FieldClass150E10*>(g_field_context_ref->context->unk2c)->append_node(block, -1);
+}
+
+/**
+ * @brief Step the loader to its bundle's next block: finish (release the bundle unless kept, tell the
+ *        completion callback) after the last one, else go back to state 3.
+ * @param loader Loader to advance.
+ */
+static inline void advance_block(FieldClass152220* loader)
+{
+    FlushCache(0);
+    u8* bundle = reinterpret_cast<u8*>(loader->requests->buffer_address());
+    loader->unk44++;
+
+    if (reinterpret_cast<s32*>(bundle)[1] <= loader->unk44)
+    {
+        if (!loader->unk2f)
+        {
+            loader->requests->release_buffer();
+        }
+
+        loader->request_state = 5;
+
+        if (loader->completion_callback)
+        {
+            loader->completion_callback->func_001DDB30(0);
+        }
+    }
+    else
+    {
+        loader->request_state = 3;
+    }
+}
+
+/**
+ * @brief Load the bundle's blocks one at a time: flagged blocks are copied and handed to a block loader to
+ *        decode, the rest are stream-decoded here over several updates; run the base update.
+ * @param cancel_request One cancels a pending start; zero starts loading.
+ */
+void FieldClass152220::update_requests(s32 cancel_request)
+{
+    if (!unk3c)
+    {
+        return;
+    }
+
+    switch (request_state)
+    {
+    case 6:
+        if (cancel_request == 1)
+        {
+            break;
+        }
+    case 2:
+        unk44 = 0;
+
+        if (!cancel_request)
+        {
+            request_state = 3;
+        }
+        else
+        {
+            request_state = 6;
+            break;
+        }
+    case 3:
+    {
+        u8* bundle = reinterpret_cast<u8*>(requests->buffer_address());
+        u8* copy;
+        void* heap;
+        u8* source = bundle + (reinterpret_cast<FieldCharacterBlock*>(bundle + 0x10) + unk44)->data_offset;
+
+        if ((reinterpret_cast<FieldCharacterBlock*>(bundle + 0x10) + unk44)->size_flags & 0x80000000)
+        {
+            heap = resident_exchange_allocation_heap(0);
+            copy = new (0) u8[(reinterpret_cast<FieldCharacterBlock*>(bundle + 0x10) + unk44)->byte_count];
+            resident_exchange_allocation_heap(heap);
+
+            if (!copy)
+            {
+                field_reclaim_loader_buffers(static_cast<FieldResourceLoaderList*>(owner), this);
+                return;
+            }
+
+            memcpy_guess(copy, source, (reinterpret_cast<FieldCharacterBlock*>(bundle + 0x10) + unk44)->byte_count);
+            func_0021EB00(this, copy, 1);
+            advance_block(this);
+            break;
+        }
+
+        FlushCache(0);
+        u8 reclaimed = 0;
+
+        if (func_004339F0() < 0x100000)
+        {
+            reclaimed = field_reclaim_loader_buffers(static_cast<FieldResourceLoaderList*>(owner), this);
+        }
+
+        void* previous_heap = resident_exchange_allocation_heap(0);
+        u8* buffer = resident_allocate_decode_buffer(g_resident_resource_decoder, reinterpret_cast<ResidentResourceHeader*>(source), 0, 1);
+        resident_exchange_allocation_heap(previous_heap);
+
+        if (!buffer && reclaimed)
+        {
+            buffer = resident_allocate_decode_buffer(g_resident_resource_decoder, reinterpret_cast<ResidentResourceHeader*>(source), 0, 1);
+        }
+
+        unk40 = buffer;
+
+        if (!unk40)
+        {
+            return;
+        }
+
+        resident_start_stream_decode(g_resident_resource_decoder, &unk48, reinterpret_cast<ResidentResourceHeader*>(source),
+                                     reinterpret_cast<u8*>((reinterpret_cast<u32>(unk40) + 0x7F) & ~0x7F), 0);
+        request_state = 4;
+    }
+    case 4:
+        if (resident_continue_stream_decode(g_resident_resource_decoder, &unk48, func_002910D0(g_field_context_ref)))
+        {
+            func_0021EB00(this, unk40, 0);
+            advance_block(this);
+            unk40 = 0;
+        }
+
+        break;
+    }
+
+    FieldClass152270::update_requests(cancel_request);
+}
 
 extern "C" void func_00201CF0(FieldResourceList14* list, s32 key);
 

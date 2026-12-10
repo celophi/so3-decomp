@@ -1642,6 +1642,28 @@ public:
     }
 
     /**
+     * @brief Select mode one and its parameters.
+     * @param mode Mode.
+     * @param scalar Mode-one scalar.
+     * @param x Vector x.
+     * @param y Vector y.
+     * @param z Vector z.
+     * @param w Vector w.
+     * @param first First optional scalar.
+     * @param second Second optional scalar.
+     */
+    FieldClass152D90(s32 mode, float scalar, float x, float y, float z, float w, float first, float second)
+    {
+        unk18 = 0x1001C;
+        this->mode = mode;
+        unk44 = scalar;
+        // TODO: The game keeps a copy of the assignment's result, which only FieldVec4B's operator= returns; unk20 is probably a FieldVec4B.
+        reinterpret_cast<FieldVec4B&>(unk20) = FieldVec4A(x, y, z, w);
+        unk54 = first;
+        unk58 = second;
+    }
+
+    /**
      * @brief Select mode two and its parameters.
      * @param mode Mode.
      * @param scalar Scalar passed to func_00231E30.

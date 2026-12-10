@@ -9,11 +9,15 @@ class FieldClass1515D0;
 struct FieldShapeOwner18;
 struct FieldShapeRecord20;
 class LibTransformOwner;
+class LibTransform;
+class LibMatrix44Value;
 #else
 typedef struct FieldClass1515D0 FieldClass1515D0;
 typedef struct FieldShapeOwner18 FieldShapeOwner18;
 typedef struct FieldShapeRecord20 FieldShapeRecord20;
 typedef struct LibTransformOwner LibTransformOwner;
+typedef struct LibTransform LibTransform;
+typedef struct LibMatrix44Value LibMatrix44Value;
 #endif
 
 #define LIB_SHAPE_ATTRIBUTE_MAGIC 0x415452
@@ -211,6 +215,27 @@ extern struct FieldShapeRecord20* D_001B656C;
 
 /** Shape record of the other descriptor in a two-descriptor test. */
 extern struct FieldShapeRecord20* D_001B6570;
+
+/** Transform of the shape a record test runs in. */
+extern LibTransform* D_001B6574;
+
+/**
+ * @brief Test whether a sphere touches a collision record; boxes are tested in the camera transform's space.
+ * @param shape Record to test.
+ * @param sphere Aligned sphere, moved by vf5-vf8 and scaled by vf9.y.
+ * @param matrix Matrix already in vf5-vf8; unused.
+ * @return Whether the record is enabled and touches the sphere.
+ */
+bool func_0045D060(FieldShapeRecord20* shape, const LibVector4* sphere, const void* matrix);
+
+/**
+ * @brief Bring a shape transform's matrices up to date and copy out its transpose and inverse.
+ * @param transform Shape transform.
+ * @param transposed Receives the transpose of the base matrix.
+ * @param inverse Receives the inverse matrix.
+ * @return The transform's largest axis scale.
+ */
+float func_0045DAC0(LibTransform* transform, LibMatrix44Value* transposed, LibMatrix44Value* inverse);
 
 /**
  * @brief Test a sphere against a shape, its records and its children, recording the first record it touches.

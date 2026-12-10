@@ -8,7 +8,13 @@
 #include "overlays/lib/vector_inlines.h"
 #include "main/utility.h"
 #include "overlays/lib/transform_vu0.h"
+#include "overlays/lib/quaternion.h"
+#include "overlays/1067-00/segment_clamp_vu0.h"
 #include "overlays/1067-00/text_00202240.h"
+#include "overlays/1067-00/field_random.h"
+#include "overlays/1067-00/field_frame.h"
+#include "overlays/1067-00/text_0021FB80.h"
+#include "main/object_list.h"
 
 /** Partial listed object with a signed use count at offset 0x4D5. */
 struct FieldCountedObject4D5
@@ -128,7 +134,82 @@ s32 FieldClass1558D0::func_slot18(s32 capacity, void* output)
     return processed;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0027D380", func_0027D760);
+/**
+ * @brief Copy a colour through a pointer to it.
+ * @param destination Colour receiving the copy.
+ * @param source Colour to copy.
+ */
+static inline void set_colour(FieldVec4A* destination, const FieldVec4A* source)
+{
+    *destination = *source;
+}
+
+/**
+ * @brief Set a particle cell's size.
+ * @param cell Cell to update.
+ * @param size New size.
+ */
+static inline void set_size(FieldParticleCellD570* cell, float size)
+{
+    cell->size = size;
+}
+
+/**
+ * @brief Set a particle cell's fade delay.
+ * @param cell Cell to update.
+ * @param delay New delay.
+ */
+static inline void set_delay(FieldParticleCellD570* cell, float delay)
+{
+    cell->delay = delay;
+}
+
+/** @brief Spawn the queued burst cells around this object's position, then finish once no cell is live. */
+void FieldClass155B40::func_slot20()
+{
+    float ticks = g_frame_ticks;
+
+    if (0.0f == ticks)
+    {
+        return;
+    }
+
+    for (s32 i = 0; i < unk44; i++)
+    {
+        FieldParticleCellD570* cell = 0;
+        s32 index = 0;
+        FieldVec4A velocity;
+        velocity.x = (float)field_random_spread(1200) - 600.0f;
+        velocity.y = (float)field_random_spread(1200) - 600.0f;
+        velocity.z = (float)field_random_spread(1200) - 600.0f;
+        FieldVec4B position(velocity);
+        position.w = 1.0f;
+        func_004CF640(&position.x);
+        vu0_add_scaled_xyz(&position, &position, &unk30, unk40);
+
+        if (unk18->claim_cell(reinterpret_cast<const LibVector4*>(&position), reinterpret_cast<LibClass174228**>(&cell), &index) == -1)
+        {
+            continue;
+        }
+
+        if (!cell)
+        {
+            break;
+        }
+
+        reinterpret_cast<FieldVec4A&>(cell->velocity) = velocity;
+        set_colour(&cell->colour, &FieldVec4A(144.0f, 192.0f, 255.0f, resident_random_range(0x40, 0x80)));
+        set_size(cell, 0.1f * resident_random_range(5, 20));
+        set_delay(cell, 20.0f);
+    }
+
+    unk44 = 0;
+
+    if (!has_set_bits())
+    {
+        func_001DD7B0();
+    }
+}
 
 /** @brief Update the base, then place the target at this object's position. */
 void FieldClass155B40::update()
@@ -356,4 +437,70 @@ void FieldClass155D20::func_slot1c(LibObject1751A0* target)
     target->unkaa4 = 1.0f;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0027D380", func_0027E350);
+/** Partial image object whose two drift values func_0027E350 randomises. */
+struct FieldDriftImage27E350
+{
+    u8 unk00[0x50];
+    u8 unk50;
+    u8 unk51[0x1CF];
+    float unk220;
+    float unk224;
+};
+
+/** Object embedded at offset 0x30 of func_0027E350's receiver; only slot 0x20 is known. */
+class FieldTracker27E350
+{
+public:
+    virtual void func_slot08();
+    virtual void func_slot0c();
+    virtual void func_slot10();
+    virtual void func_slot14();
+    virtual void func_slot18();
+    virtual void func_slot1c();
+
+    /**
+     * @brief Follow a position.
+     * @param position Position to follow.
+     */
+    virtual void follow(const FieldVec4A* position);
+};
+
+/** Partial receiver of func_0027E350. */
+struct FieldDriftEffect27E350
+{
+    u8 unk00[0x20];
+    FieldDriftImage27E350* image;
+    u8 unk24[0xC];
+    FieldTracker27E350 tracker;
+    u8 unk34[0x21C];
+    void* unk250;
+};
+
+/**
+ * @brief Point the effect's image at the field camera, make its tracker follow the camera position, then give the
+ *        image two new random drift values unless the frame is paused.
+ * @param object Effect to update.
+ */
+extern "C" void func_0027E350(FieldDriftEffect27E350* object)
+{
+    if (!object->unk250 || !object->image)
+    {
+        return;
+    }
+
+    resident_image_object_set_unk2b8(object->image, 1,
+        reinterpret_cast<u32>(static_cast<FieldClass152410*>(g_field_context_ref->context->unk14)->unk308));
+    object->tracker.follow(&static_cast<FieldClass152410*>(g_field_context_ref->context->unk14)->unk250.unk10);
+
+    if (field_frame_ticks() == 0.0f)
+    {
+        return;
+    }
+
+    u32 drift_x = field_random() % 100;
+    u32 drift_y = field_random() % 100;
+    FieldDriftImage27E350* image = object->image;
+    image->unk220 = 0.01f * drift_x;
+    image->unk224 = 0.01f * drift_y;
+    image->unk50 = 1;
+}

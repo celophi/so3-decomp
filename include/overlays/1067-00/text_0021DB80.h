@@ -4,6 +4,7 @@
 #include "types.h"
 
 #ifdef __cplusplus
+#include "main/decode_stream.h"
 #include "overlays/1067-00/text_001ED7E0.h"
 #include "overlays/lib/animation_channels.h"
 #include "overlays/lib/battle_setup.h"
@@ -146,19 +147,6 @@ inline FieldClass152270* FieldClass1522C0::find_loader(u32 key)
     return 0;
 }
 
-/** Decoder state initialized by resident 0x105770 and consumed by 0x105680. */
-struct ResidentDecodeState1C
-{
-    u32 unk00;
-    s32 unk04;
-    s32 remaining;
-    u8* destination;
-    u8* source;
-    u8* end;
-    u8 kind;
-    u8 state;
-};
-
 /** 0x64-byte loader created by the script command at 0x1F2B00. */
 class FieldClass152220 : public FieldClass152270
 {
@@ -179,7 +167,7 @@ public:
 
     u8* unk40;
     s32 unk44;
-    ResidentDecodeState1C unk48;
+    ResidentDecodeStream unk48;
 };
 
 /** Scene-resource loader with vtable D_1521C0 in main data, created in text_0027E520. */

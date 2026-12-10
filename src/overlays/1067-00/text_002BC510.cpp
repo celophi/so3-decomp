@@ -13,6 +13,12 @@
 #include "overlays/1067-00/text_0020E4B0.h"
 #include "overlays/lib/render_buffer.h"
 #include "overlays/lib/camera_context.h"
+#include "overlays/lib/lib.h"
+#include "overlays/lib/renderer.h"
+#include "overlays/lib/camera.h"
+#include "overlays/lib/display_manager.h"
+#include "gs.h"
+#include "ee.h"
 
 struct FieldGlobal643C
 {
@@ -191,7 +197,7 @@ bool func_002BC610(void* object, bool enabled)
     return true;
 }
 
-extern "C" u8 func_002BC8B0();
+extern "C" u8 func_002BC8B0(FieldClass159AA0* owner);
 
 extern "C" void func_00262500(void* owner);
 
@@ -208,7 +214,7 @@ void func_002BC650(void* object, u16 mode)
     switch (mode)
     {
     case 0:
-        owner->unk08 = func_002BC8B0();
+        owner->unk08 = func_002BC8B0(owner);
 
         if (owner->unk08)
         {
@@ -245,8 +251,11 @@ void func_002BC650(void* object, u16 mode)
     }
 }
 
-/** @brief Clear the used VRAM to black, one 256x256 32-bit block per 0x40 pages, waiting for each upload. */
-extern "C" void func_002BC790()
+/**
+ * @brief Clear the used VRAM to black, one 256x256 32-bit block per 0x40 pages, waiting for each upload.
+ * @param owner Unused.
+ */
+extern "C" void func_002BC790(FieldClass159AA0* owner)
 {
     GsLoadImage image;
 
@@ -275,7 +284,116 @@ extern "C" void func_002BC790()
     }
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002BC510", func_002BC8B0);
+extern "C" void func_004DD310(LibCameraContext* display, s32 index, u8 red, u8 green, u8 blue, u8 alpha);
+extern "C" void func_004E02C0(LibCameraContext* display, float alpha);
+extern "C" s32 func_002BCE60(void* object, u16 mode);
+extern LibCamera* g_scene_camera;
+extern LibDebugListener* g_display_callbacks;
+
+/**
+ * @brief Replace the field display with a 640x224 one for the menu screen, then rebuild the texture cache, the field
+ *        runtime, the scene camera's screen bounds and the screen text.
+ * @param owner Owner that keeps the display.
+ * @return One on success, zero when the display cannot be created or the context has no character names.
+ */
+extern "C" u8 func_002BC8B0(FieldClass159AA0* owner)
+{
+    ResidentContext* context = g_field_context_ref->context;
+    delete context->unk0c;
+    context->unk0c = 0;
+    owner->display = new (0) LibCameraContext;
+
+    if (!owner->display)
+    {
+        return 0;
+    }
+
+    owner->display->initialize(2);
+    owner->display->vram_base_page = 0;
+    owner->display->set_scale(1, 1.0f, 2.0f, -1);
+    owner->display->configure_screen(0, 1, 0, 0, 1, 0, 1, 1, 640, 224);
+    owner->display->configure_screen(1, 1, 0, 0, 1, 1, 0, 1, 640, 224);
+    owner->display->configure_screen(2, 0, 0, 0, 0, 0, 0, 0, 640, 224);
+    owner->display->configure_screen(3, 0, 0, 0, 0, 0, 0, 0, 640, 224);
+    func_004DD310(owner->display, 0, 0, 0, 0, 0x80);
+    func_004DD310(owner->display, 1, 0, 0, 0, 0x80);
+    owner->display->configure_buffers(GS_PSMCT32, 640, 224, GS_DEPTH_TEST_GEQUAL, GS_PSMZ24);
+    owner->display->configure_display(GS_PSMCT24, 640, 224);
+    LibDisplayArea* area = &owner->display->display_area;
+    owner->display->set_screen_view(0, 0, 0, area->width, area->height);
+    owner->display->set_screen_view(1, 0, 0, area->width, area->height);
+    owner->display->set_clear_color(0, 0, 0, 0x7F);
+    func_004E02C0(owner->display, 0.2f);
+    owner->display->refresh_scaled_packets();
+    g_display = owner->display;
+    LibCameraContext* display = owner->display;
+    LibRenderer* renderer = static_cast<LibRenderer*>(g_renderer);
+    renderer->set_display(display);
+    g_display_manager->effect_display = owner->display;
+    g_display_callbacks->display = owner->display;
+    resident_input_attach_display(g_input_system, owner->display, 1);
+    lib_vram_reset(g_vram_allocator, owner->display->vram_free_page);
+
+    if (g_texture_cache)
+    {
+        if (g_texture_cache != reinterpret_cast<LibTextureCache*>(EE_SCRATCHPAD))
+        {
+            ::operator delete(g_texture_cache);
+        }
+
+        g_texture_cache = 0;
+    }
+
+    g_texture_cache = new (0) LibTextureCache(0x26A00, 0x20);
+    g_texture_cache->reset();
+
+    if (g_field_runtime)
+    {
+        delete g_field_runtime;
+        g_field_runtime = 0;
+    }
+
+    g_field_runtime = new (0) FieldRuntime(640.0f, 480.0f, 0, 0, 1.8f);
+    g_field_runtime->rate = g_frame_ticks;
+
+    if (!g_field_context_ref->context->unk38)
+    {
+        return 0;
+    }
+
+    g_field_runtime->character_names =
+        static_cast<FieldCharacterNames*>(reinterpret_cast<FieldClass1516A0*>(g_field_context_ref->context->unk38));
+    s32 half_height = owner->display->display_area.height / 2;
+    s32 half_width = owner->display->display_area.width / 2;
+    LibCamera* camera = g_scene_camera;
+    camera->screen_min.x = GS_COORDINATE_CENTRE - half_width;
+    camera->screen_min.y = GS_COORDINATE_CENTRE - half_height;
+    camera->screen_min.z = 100.0f;
+    camera->screen_min.w = 1.0f;
+    camera->screen_max.x = GS_COORDINATE_CENTRE + half_width;
+    camera->screen_max.y = GS_COORDINATE_CENTRE + half_height;
+    camera->screen_max.z = 1800.0f;
+    camera->screen_max.w = 1.0f;
+    g_scene_camera->pixel_aspect = (1.3333334f * (1.0714285f * (float)owner->display->display_area.height)) /
+                                   (float)owner->display->display_area.width;
+    g_scene_camera->set_depth_range(0xFFFF96, 0xFFFFFA);
+    lib_set_color_fade_area(LibScreenRect(0, 0, 640, 224), 0xFFFFFA);
+    func_004DC7F0(g_vram_allocator);
+
+    if (g_display)
+    {
+        g_display->set_output(false, false);
+    }
+
+    func_002BC790(owner);
+
+    for (; resident_input_wait_vblank(g_input_system, 0) == 0;)
+    {
+    }
+
+    func_002BCE60(owner, 0);
+    return 1;
+}
 
 /** @brief Start without a font, with a 0x2000-quadword text packet. */
 inline FieldPacketDrawer::FieldPacketDrawer() : shared_font(0), font_image(0), packet(new (0) FieldClass1525F0(0x2000))

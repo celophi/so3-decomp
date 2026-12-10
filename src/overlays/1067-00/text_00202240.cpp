@@ -1,6 +1,7 @@
 #include "include_asm.h"
 #include "main/resident_data.h"
 #include "overlays/lib/vector.h"
+#include "overlays/lib/vector_inlines.h"
 #include "overlays/lib/model.h"
 #include "overlays/lib/scene_objects.h"
 #include "vu0.h"
@@ -10,6 +11,14 @@
 #include "overlays/1067-00/text_00293610.h"
 #include "overlays/1067-00/text_002764D0.h"
 #include "overlays/1067-00/text_002D5260.h"
+#include "overlays/lib/renderer.h"
+#include "overlays/lib/scene.h"
+#include "overlays/lib/light_list.h"
+#include "overlays/1067-00/field_class_154C10.h"
+#include "main/decode.h"
+#include "main/heap.h"
+#include "main/object.h"
+#include "sdk/main/libkernl_00121940.h"
 
 typedef unsigned __int128 FieldLocalQword;
 
@@ -141,7 +150,105 @@ extern "C" void func_00202270(FieldPackedKeySource* object, const float* start)
     object->unk08->func_00200110(object->unk14);
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00202240", func_00202310);
+extern "C" const char D_31A820[];
+
+/**
+ * @brief Point a motion list at its animation target, loop it, and rebind the current node's channel.
+ * @param motion Motion list to update.
+ * @param target Animation target.
+ */
+static inline void bind_motion_target(FieldClass1502E0* motion, u32 target)
+{
+    motion->unk8c = target;
+    motion->unkb4 |= 0x100;
+
+    FieldClass150280* node = motion->unk7c;
+
+    if (node && motion->unk8c)
+    {
+        if (node->unk14 && motion->unk8c)
+        {
+            node->unk28 = lib_animation_find_channel(node->unk14, reinterpret_cast<const void*>(motion->unk8c), 10, 0);
+        }
+        else
+        {
+            node->unk28 = 0;
+        }
+    }
+}
+
+extern u8 D_3014A0[];
+
+/**
+ * @brief Load the actor's next batch of up to four animations from the -2-terminated key table, then, once the table
+ *        is done, start the kept animation node or the idle animation.
+ * @param actor Actor whose animations are loaded.
+ * @return One once every animation is loaded, zero while some remain or when the actor has no motion list.
+ */
+extern "C" s32 func_00202310(FieldClass150EB0* actor)
+{
+    if (!actor->unk3a0)
+    {
+        return 0;
+    }
+
+    s32 index = actor->unk3ba;
+    s32 count = 0;
+    const s16* entry = &D_301100[index];
+
+    for (; *entry != -2 && count < 4; entry++, index++)
+    {
+        if (actor->unk3a0->func_001E82B0(actor->unk3ac | ((s16)*entry << 16)))
+        {
+            count++;
+        }
+    }
+
+    actor->unk3ba = index;
+
+    if (D_301100[index] == -2)
+    {
+        actor->unk3bb_0 = 0;
+        actor->unk3bb_1 = 1;
+        s32 key = actor->unk310.unk54;
+
+        if (key == -1)
+        {
+            if (func_001E8490(reinterpret_cast<FieldKeyedListNode54*>(actor->unk3a0), actor->unk3ac | 0x200000))
+            {
+                actor->unk3bb_2 = 1;
+                actor->unk388 = D_3014A0;
+            }
+
+            actor->unk3a0->func_001E8E00(actor->unk3ac | ((actor->unk3bb_2 ? 0x20 : 0) << 16), 4, 0.0f, 0.0f, 0.0f,
+                                         1.0f, -1.0f);
+        }
+        else if (key != -1)
+        {
+            void* resource = func_00201EA0(g_field_context_ref->context->unk2c, 0x414E494D, key, 0);
+            u16 flags = actor->unk3b8 & ~0xC;
+            flags |= (u16)((actor->unk310.flags.bit0 ? 4 : 0) | (actor->unk310.flags.bit4 ? 8 : 0));
+
+            if (resource)
+            {
+                actor->unk310.unk54 = -1;
+                actor->unk3a0->func_001E8E00(key, flags, actor->unk310.unk30, actor->unk310.unk2c, 0.0f,
+                                             actor->unk310.unk60, actor->unk310.unk34);
+
+                if (!actor->unk310.unk50)
+                {
+                    FieldClass1502E0* list = actor->unk3a0;
+                    list->unk94 = actor->unk310.unk5c;
+                    list->unk88 = 0;
+                }
+            }
+        }
+
+        return 1;
+    }
+
+    return 0;
+}
 
 /** @brief Reset actor state using its selected resource key. */
 void FieldClass150EB0::func_00202580()
@@ -158,7 +265,36 @@ void FieldClass150EB0::func_00202580()
     }
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00202240", func_00202620);
+/**
+ * @brief Run the list handler, then make sure the motion and command lists exist and bind the motion to 'POS'.
+ * @param other Other object.
+ * @return One on success, zero when the list handler fails.
+ */
+s32 FieldClass150EB0::func_00204480(void* other)
+{
+    if (!FieldClass151510::func_00204480(other))
+    {
+        return 0;
+    }
+
+    if (!unk3a0)
+    {
+        unk3a0 = new (0) FieldClass1502E0;
+    }
+
+    unk3a0->unk78 = this;
+    unk380 = reinterpret_cast<u32>(lib_find_named_entry(static_cast<LibEntryManager*>(unk7c), D_31A820));
+    bind_motion_target(unk3a0, unk380);
+    unk3a0->unkb4 = unk3b8;
+
+    if (!unk384)
+    {
+        unk384 = new (0) FieldClass150D50;
+        static_cast<FieldClass150D50*>(unk384)->unk84 = this;
+    }
+
+    return 1;
+}
 
 // TODO: The game calls FieldVec4B's assignment out of line inside the inlined node copy, which only an inline depth
 // of one reproduces; I don't know what the original did here.
@@ -196,7 +332,37 @@ void FieldClass150EB0::func_00204E40(s32 value)
 }
 #pragma pop
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00202240", func_002029D0);
+/**
+ * @brief Load the actor resource through the base, then make sure the motion and command lists exist and bind the
+ *        motion to 'POS'.
+ * @param key Resource key, or -1.
+ * @return One on success, zero when the base load fails.
+ */
+s32 FieldClass150EB0::func_00204A10(s32 key)
+{
+    if (!FieldClass152430::func_00204A10(key))
+    {
+        return 0;
+    }
+
+    if (!unk3a0)
+    {
+        unk3a0 = new (0) FieldClass1502E0;
+    }
+
+    unk3a0->unk78 = this;
+    unk380 = reinterpret_cast<u32>(lib_find_named_entry(static_cast<LibEntryManager*>(unk7c), D_31A820));
+    bind_motion_target(unk3a0, unk380);
+    unk3a0->unkb4 = unk3b8;
+
+    if (!unk384)
+    {
+        unk384 = new (0) FieldClass150D50;
+        static_cast<FieldClass150D50*>(unk384)->unk84 = this;
+    }
+
+    return 1;
+}
 
 extern "C" void func_00202BF0(FieldTransform* obj)
 {
@@ -326,7 +492,34 @@ FieldClass150EB0::~FieldClass150EB0()
     unk3a0 = 0;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00202240", __ct__16FieldClass150EB0Fv);
+extern u8 D_3013A0[];
+
+/** @brief Set type bit 0x4. */
+FieldClass150EB0::FieldClass150EB0()
+{
+    unk3a0 = 0;
+    unk384 = 0;
+    unk3a4 = 0.0f;
+    unk3a8 = 0;
+    unk390 = FieldVec4B(0.0f, 0.0f, 0.0f, 1.0f);
+    unk388 = D_3013A0;
+    unk3b4 = 0;
+    unk380 = 0;
+    unk3bb_2 = 0;
+    unk3bb_0 = 1;
+    unk3bb_1 = 0;
+    unk308 = 0;
+    unk3ba = 0;
+    unk3b8 = 0x100;
+
+    if (!unk384)
+    {
+        unk384 = new (0) FieldClass150D50;
+        static_cast<FieldClass150D50*>(unk384)->unk84 = this;
+    }
+
+    set_type_bits(4);
+}
 
 extern "C" bool func_00203930(FieldState3BA* obj)
 {
@@ -875,11 +1068,351 @@ bool FieldClass150F90::func_00204420()
     return !(unk90 > 0.0f);
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00202240", func_00204480__16FieldClass150F90FPv);
+extern "C" s32 func_46F910(LibEntryManager* scene, LibEntryManager* source, s32 flag);
+extern "C" void func_4A3A30(LibTransformOwner* object);
+extern "C" const char D_31A828[];
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00202240", func_002047D0);
+/**
+ * @brief Create the object's scene if it has none.
+ * @param object Object to check.
+ * @return True when the object has a scene.
+ */
+static inline bool field_object_ensure_scene(FieldClass150F90* object)
+{
+    if (!object->unk7c)
+    {
+        object->unk7c = new (0) FieldClass158820;
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00202240", func_00204A10__16FieldClass150F90Fi);
+        if (!object->unk7c)
+        {
+            return false;
+        }
+    }
+
+    return true;
+}
+
+/**
+ * @brief Bind the object to its scene's 'POS' transform and push its orientation and position to it.
+ * @param object Object to bind.
+ * @return True when the scene has the transform.
+ */
+static inline bool field_object_bind_transform(FieldClass150F90* object)
+{
+    object->unk80 = lib_find_transform_entry(static_cast<LibEntryManager*>(object->unk7c), D_31A828);
+
+    if (object->unk80)
+    {
+        static_cast<LibTransformOwner*>(object->unk80)->set_orientation(
+            reinterpret_cast<const LibVector4*>(&object->unk30));
+        object->unk20.w = 1.0f;
+        static_cast<LibTransformOwner*>(object->unk80)->set_translation_vector(
+            reinterpret_cast<const LibVector4*>(&object->unk20));
+
+        if (object->unk40.x != 1.0f || object->unk40.y != 1.0f || object->unk40.z != 1.0f)
+        {
+            object->unk8c_4 = 1;
+        }
+
+        static_cast<LibTransformOwner*>(object->unk80)->update_transform_matrix();
+    }
+    else
+    {
+        return false;
+    }
+
+    return true;
+}
+
+/**
+ * @brief Copy another object's scene into this one through a temporary renderer and bind the copy.
+ * @param other Object whose scene is copied.
+ * @return One on success, zero when the scene cannot be created, copied or bound.
+ */
+s32 FieldClass150F90::func_00204480(void* other)
+{
+    FieldClass150F90* source = static_cast<FieldClass150F90*>(other);
+
+    if (!field_object_ensure_scene(this))
+    {
+        return 0;
+    }
+
+    unk74 = source->unk74;
+    LibRenderer* renderer = new (0) LibRenderer(g_display);
+    static_cast<LibScene*>(source->unk7c)->renderer = renderer;
+
+    if (!func_46F910(static_cast<LibEntryManager*>(unk7c), static_cast<LibEntryManager*>(source->unk7c), 1))
+    {
+        return 0;
+    }
+
+    LibListSentinel* entry;
+    LibListSentinel* next = renderer->sentinel.previous;
+
+    for (;;)
+    {
+        if (&renderer->sentinel == next)
+        {
+            break;
+        }
+
+        entry = next;
+        next = next->previous;
+        lib_object_detach_owner(entry);
+        static_cast<LibRenderer*>(g_renderer)->insert_node_after(g_renderer, entry, -1);
+    }
+
+    delete renderer;
+    static_cast<LibScene*>(unk7c)->renderer = static_cast<LibRenderer*>(g_renderer);
+    static_cast<LibScene*>(source->unk7c)->renderer = static_cast<LibRenderer*>(g_renderer);
+
+    s32 count = static_cast<LibEntryManager*>(unk7c)->header->count;
+
+    for (s32 i = 0; i < count; i++)
+    {
+        LibTransformOwner* object =
+            static_cast<LibTransformOwner*>(static_cast<LibEntryManager*>(unk7c)->entries[i].handle);
+
+        if (object && object->type_id == 0x100)
+        {
+            func_4A3A30(object);
+        }
+    }
+
+    for (LibTransformOwner* object = static_cast<LibTransformOwner*>(
+             lib_find_renderable_entry(static_cast<LibEntryManager*>(unk7c), 0));
+         object != 0;
+         object = static_cast<LibTransformOwner*>(
+             lib_find_next_renderable_entry(static_cast<LibEntryManager*>(unk7c), object)))
+    {
+        func_4A3A30(object);
+    }
+
+    unk84 = source;
+    unk8c_2 = 1;
+    unk8c_3 = 1;
+    func_004728A0(static_cast<LibEntryManager*>(unk7c),
+                  static_cast<FieldClass152410*>(g_field_context_ref->context->unk14)->unk308->fog_enabled, 0);
+
+    if (!field_object_bind_transform(this))
+    {
+        return 0;
+    }
+
+    return 1;
+}
+
+extern LibRenderer* D_001B6598;
+extern "C" void func_472720(LibEntryManager* manager, s32 enable);
+
+/**
+ * @brief Build an object's scene objects, either straight into the main renderer or through a temporary one.
+ *
+ * With a temporary renderer the build runs in the resident heap when the field heap has less than 256 KB free, and
+ * the built objects are moved into the main renderer afterwards. Kind-0x120 entries then get mode 2.
+ * @param object Object whose scene is built.
+ * @param separate True to build through a temporary renderer.
+ * @param flag Build flag.
+ * @return 1 on success, 0 when the renderer or the build fails.
+ */
+extern "C" s32 func_002047D0(FieldClass150F90* object, bool separate, s32 flag)
+{
+    FlushCache(0);
+
+    if (separate)
+    {
+        void* heap = resident_exchange_allocation_heap(0);
+        LibRenderer* renderer = new (0) LibRenderer(g_display);
+        resident_exchange_allocation_heap(heap);
+
+        if (!renderer)
+        {
+            return 0;
+        }
+
+        heap = resident_get_allocation_heap();
+        s32 free_bytes;
+        s32 used_bytes;
+        resident_heap_measure(static_cast<ResidentHeap*>(g_field_context_ref->context->unk70), &free_bytes, &used_bytes);
+
+        if (free_bytes < 0x40000)
+        {
+            resident_exchange_allocation_heap(0);
+        }
+
+        D_001B6598 = renderer;
+
+        if (!lib_scene_build_objects(static_cast<LibScene*>(object->unk7c), g_display, g_update_list, g_light_list,
+                                     g_display_manager, renderer, flag != 0))
+        {
+            D_001B6598 = 0;
+            resident_exchange_allocation_heap(heap);
+            return 0;
+        }
+
+        resident_exchange_allocation_heap(heap);
+        D_001B6598 = 0;
+
+        LibListSentinel* entry;
+        LibListSentinel* next = renderer->sentinel.previous;
+
+        for (;;)
+        {
+            if (&renderer->sentinel == next)
+            {
+                break;
+            }
+
+            entry = next;
+            next = next->previous;
+            lib_object_detach_owner(entry);
+            static_cast<LibRenderer*>(g_renderer)->insert_node_after(g_renderer, entry, -1);
+        }
+
+        static_cast<LibScene*>(object->unk7c)->renderer = static_cast<LibRenderer*>(g_renderer);
+        delete renderer;
+    }
+    else if (!lib_scene_build_objects(static_cast<LibScene*>(object->unk7c), g_display, g_update_list, g_light_list,
+                                      g_display_manager, static_cast<LibRenderer*>(g_renderer), flag != 0))
+    {
+        return 0;
+    }
+
+    func_472720(static_cast<LibEntryManager*>(object->unk7c), 1);
+
+    for (LibColorModel* model =
+             static_cast<LibColorModel*>(lib_find_renderable_entry(static_cast<LibEntryManager*>(object->unk7c), 0));
+         model != 0;
+         model = static_cast<LibColorModel*>(
+             lib_find_next_renderable_entry(static_cast<LibEntryManager*>(object->unk7c), model)))
+    {
+        if (model->type_id == 0x120)
+        {
+            model->unk59c = 2;
+            model->unk59d_0 = 1;
+        }
+    }
+
+    return 1;
+}
+
+extern "C" void func_473AA0(LibEntryManager* scene);
+extern FieldClass150F90* D_001B6434;
+
+/**
+ * @brief Set the scene's fog setting, when the object has a scene.
+ * @param object Object to update.
+ * @param enabled Nonzero to enable fog.
+ */
+static inline void field_object_apply_fog(FieldClass150F90* object, s32 enabled)
+{
+    if (object->unk7c)
+    {
+        func_004728A0(static_cast<LibEntryManager*>(object->unk7c), enabled != 0, 0);
+    }
+}
+
+/**
+ * @brief Load the actor resource selected by its key into a fresh scene and bind the scene.
+ *
+ * The global light colour is kept across the build, clamped to non-negative values.
+ * @param key Resource key, or -1 for no resource.
+ * @return One on success or for key -1, zero when the resource, the scene build or the binding fails.
+ */
+s32 FieldClass150F90::func_00204A10(s32 key)
+{
+    if (unk7c)
+    {
+        func_473AA0(static_cast<LibEntryManager*>(unk7c));
+    }
+
+    unk74 = key;
+
+    if (unk74 == -1)
+    {
+        return 1;
+    }
+
+    void* resource = func_00201EA0(g_field_context_ref->context->unk2c, 0x43484152, key, 0);
+
+    if (!resource)
+    {
+        return 0;
+    }
+
+    if (!field_object_ensure_scene(this))
+    {
+        return 0;
+    }
+
+    lib_scene_use_data(static_cast<LibEntryManager*>(unk7c), (u8*)RESIDENT_ALIGN_RESOURCE(resource));
+    float red = g_light_list->unk310.x;
+    float green = g_light_list->unk310.y;
+    float blue = g_light_list->unk310.z;
+    u8 saved = D_001B655C;
+    s32 flag = (unk78 & 0x90) != 0;
+    D_001B6434 = this;
+
+    if (!func_002047D0(this, !(unk78 & 0x10), flag))
+    {
+        return 0;
+    }
+
+    if (!(unk78 & 0x10))
+    {
+        func_00204370(0, 0);
+    }
+
+    D_001B6434 = 0;
+    unk8c_3 = 1;
+    LibLightList* lights = g_light_list;
+
+    if (red < 0.0f)
+    {
+        red = 0.0f;
+    }
+
+    if (green < 0.0f)
+    {
+        green = 0.0f;
+    }
+
+    if (blue < 0.0f)
+    {
+        blue = 0.0f;
+    }
+
+    lights->unk310.x = red;
+    lights->unk310.y = green;
+    lights->unk310.z = blue;
+    static_cast<LibRenderer*>(g_renderer)->unk4458->unk9d = saved;
+    field_object_apply_fog(this, static_cast<FieldClass152410*>(g_field_context_ref->context->unk14)->unk308->fog_enabled);
+
+    FieldClass154C10* focus = static_cast<FieldClass154C10*>(g_field_context_ref->context->unk08->current_object);
+
+    if (focus && (focus->unk1e0 & 0x10) && !(unk78 & 0x10))
+    {
+        func_004724A0(static_cast<LibEntryManager*>(unk7c));
+    }
+
+    ResidentContext* context = g_field_context_ref->context;
+
+    if (context->wait_skip_count < 2)
+    {
+        context->wait_skip_count = 2;
+    }
+
+    func_004728A0(static_cast<LibEntryManager*>(unk7c),
+                  static_cast<FieldClass152410*>(g_field_context_ref->context->unk14)->unk308->fog_enabled, 0);
+
+    if (!field_object_bind_transform(this))
+    {
+        return 0;
+    }
+
+    return 1;
+}
 
 /** @brief Create the object's scene if it has none. */
 extern "C" u32 func_00204DC0(void* object)
@@ -1368,7 +1901,29 @@ extern "C" s32 func_00206840(FieldClass1511F0* owner, LibEntryManager* manager, 
     return count;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00202240", func_002069D0);
+// TODO: The game inlines this function into itself four levels deep, so I think auto-inlining was on for it.
+#pragma push
+#pragma auto_inline on
+/**
+ * @brief Count an entry's descendants.
+ * @param object Unused; passed down the recursion.
+ * @param manager Entry table.
+ * @param entry Entry whose descendants are counted.
+ * @return Number of entries below the entry.
+ */
+extern "C" s32 func_002069D0(void* object, LibEntryManager* manager, s32 entry)
+{
+    s32 total = lib_get_entry_child_count(manager, entry);
+    s32 count = total;
+
+    for (s32 i = 0; i < count; i++)
+    {
+        total += func_002069D0(object, manager, lib_get_entry_child_index(manager, entry, i));
+    }
+
+    return total;
+}
+#pragma pop
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00202240", func_00206C10);
 

@@ -4,6 +4,11 @@
 #include "overlays/lib/clip_region.h"
 #include "main/decode_stream.h"
 #include "overlays/1067-00/text_0028E530.h"
+#include "overlays/1067-00/text_001ED7E0.h"
+#include "overlays/1067-00/text_0021DB80.h"
+#include "overlays/1067-00/text_0026EE10.h"
+#include "overlays/1067-00/text_00272360.h"
+#include "overlays/1067-00/text_002764D0.h"
 
 typedef unsigned __int128 FieldLocalQword;
 
@@ -129,9 +134,221 @@ extern "C" void func_00200710(FieldClass150DB0* resource)
     g_field_context_ref->context->unk5c = 0;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00200710", func_002007B0);
+/**
+ * @brief Hand the retained resource's object lists back to the field: each node is detached and appended to the
+ * context list it came from.
+ * @param resource Retained field resource.
+ */
+extern "C" void func_002007B0(FieldClass150DB0* resource)
+{
+    {
+        FieldClass1502A0* destination = reinterpret_cast<FieldClass1557B0*>(g_field_context_ref->context->unk58);
+        FieldClass150060* current;
+        FieldClass150060* node = reinterpret_cast<FieldClass150060*>(&resource->list0.sentinel)->unk08;
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00200710", func_00200970);
+        for (;;)
+        {
+            current = node;
+
+            if (reinterpret_cast<FieldClass150060*>(&resource->list0.sentinel) == node)
+            {
+                break;
+            }
+
+            node = node->unk08;
+            lib_object_detach_owner(current);
+            destination->append_node(current, -1);
+        }
+    }
+
+    {
+        FieldClass1502A0* destination = g_field_context_ref->context->unk4c;
+        FieldClass150060* current;
+        FieldClass150060* node = reinterpret_cast<FieldClass150060*>(&resource->list1.sentinel)->unk08;
+
+        for (;;)
+        {
+            current = node;
+
+            if (reinterpret_cast<FieldClass150060*>(&resource->list1.sentinel) == node)
+            {
+                break;
+            }
+
+            node = node->unk08;
+            lib_object_detach_owner(current);
+            destination->append_node(current, -1);
+        }
+    }
+
+    {
+        FieldClass154E90* objects = static_cast<FieldClass154E90*>(g_field_context_ref->context->unk54);
+        FieldClass150060* current;
+        FieldClass150060* node = reinterpret_cast<FieldClass150060*>(&resource->list2.sentinel)->unk08;
+
+        for (;;)
+        {
+            current = node;
+
+            if (reinterpret_cast<FieldClass150060*>(&resource->list2.sentinel) == node)
+            {
+                break;
+            }
+
+            node = node->unk08;
+            lib_object_detach_owner(current);
+            objects->append_node(current, -1);
+        }
+    }
+
+    {
+        FieldClass1505F0* shapes = static_cast<FieldClass1505F0*>(g_field_context_ref->context->unk3c);
+        FieldClass150060* current;
+        FieldClass150060* node = reinterpret_cast<FieldClass150060*>(&resource->list3.sentinel)->unk08;
+
+        for (;;)
+        {
+            current = node;
+
+            if (reinterpret_cast<FieldClass150060*>(&resource->list3.sentinel) == node)
+            {
+                break;
+            }
+
+            node = node->unk08;
+            lib_object_detach_owner(current);
+            shapes->append_node(current, -1);
+        }
+    }
+
+    {
+        FieldClass1522C0* loaders = static_cast<FieldClass1522C0*>(g_field_context_ref->context->unk34);
+        FieldClass150060* current;
+        FieldClass150060* node = reinterpret_cast<FieldClass150060*>(&resource->list5.sentinel)->unk08;
+
+        for (;;)
+        {
+            current = node;
+
+            if (reinterpret_cast<FieldClass150060*>(&resource->list5.sentinel) == node)
+            {
+                break;
+            }
+
+            node = node->unk08;
+            lib_object_detach_owner(current);
+            loaders->append_node(current, -1);
+        }
+    }
+}
+
+/**
+ * @brief Take the field's objects into the retained resource: each node of the context lists is detached and
+ * appended to the resource's matching list.
+ * @param resource Retained field resource.
+ */
+extern "C" void func_00200970(FieldClass150DB0* resource)
+{
+    {
+        FieldClass1502A0* source = reinterpret_cast<FieldClass1557B0*>(g_field_context_ref->context->unk58);
+        FieldClass150060* current;
+        FieldClass150060* node = reinterpret_cast<FieldClass150060*>(&source->sentinel)->unk08;
+
+        for (;;)
+        {
+            current = node;
+
+            if (reinterpret_cast<FieldClass150060*>(&source->sentinel) == node)
+            {
+                break;
+            }
+
+            node = node->unk08;
+            lib_object_detach_owner(current);
+            resource->list0.append_node(current, -1);
+        }
+    }
+
+    {
+        FieldClass1502A0* source = g_field_context_ref->context->unk4c;
+        FieldClass150060* current;
+        FieldClass150060* node = reinterpret_cast<FieldClass150060*>(&source->sentinel)->unk08;
+
+        for (;;)
+        {
+            current = node;
+
+            if (reinterpret_cast<FieldClass150060*>(&source->sentinel) == node)
+            {
+                break;
+            }
+
+            node = node->unk08;
+            lib_object_detach_owner(current);
+            resource->list1.append_node(current, -1);
+        }
+    }
+
+    {
+        FieldClass154E90* objects = static_cast<FieldClass154E90*>(g_field_context_ref->context->unk54);
+        FieldClass150060* current;
+        FieldClass150060* node = reinterpret_cast<FieldClass150060*>(&objects->FieldClass1502A0::sentinel)->unk08;
+
+        for (;;)
+        {
+            current = node;
+
+            if (reinterpret_cast<FieldClass150060*>(&objects->FieldClass1502A0::sentinel) == node)
+            {
+                break;
+            }
+
+            node = node->unk08;
+            lib_object_detach_owner(current);
+            resource->list2.append_node(current, -1);
+        }
+    }
+
+    {
+        FieldClass1505F0* shapes = static_cast<FieldClass1505F0*>(g_field_context_ref->context->unk3c);
+        FieldClass150060* current;
+        FieldClass150060* node = reinterpret_cast<FieldClass150060*>(&shapes->sentinel)->unk08;
+
+        for (;;)
+        {
+            current = node;
+
+            if (reinterpret_cast<FieldClass150060*>(&shapes->sentinel) == node)
+            {
+                break;
+            }
+
+            node = node->unk08;
+            lib_object_detach_owner(current);
+            resource->list3.append_node(current, -1);
+        }
+    }
+
+    {
+        FieldClass1522C0* loaders = static_cast<FieldClass1522C0*>(g_field_context_ref->context->unk34);
+        FieldClass150060* current;
+        FieldClass150060* node = reinterpret_cast<FieldClass150060*>(&loaders->FieldClass1502A0::sentinel)->unk08;
+
+        for (;;)
+        {
+            current = node;
+
+            if (reinterpret_cast<FieldClass150060*>(&loaders->FieldClass1502A0::sentinel) == node)
+            {
+                break;
+            }
+
+            node = node->unk08;
+            lib_object_detach_owner(current);
+            resource->list5.append_node(current, -1);
+        }
+    }
+}
 
 /** @brief Clear the first two object lists, then destroy the lists and the script context. */
 FieldClass150DB0::~FieldClass150DB0()
@@ -234,7 +451,7 @@ void FieldClass150DF0::update()
     }
 }
 
-void func_002016F0(FieldResourceList14* object, s32 first, s32 second)
+void func_002016F0(FieldResourceList14* object, s32 first, u32 second)
 {
     FieldResourceListNode* node = &object->unk14;
 

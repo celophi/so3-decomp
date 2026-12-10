@@ -55,6 +55,12 @@ rom:0x1061C reloc:MIPS_LO16 symbol:__vt__12LibContainer addend:0x1C
 rom:0x10628 reloc:MIPS_HI16 symbol:__vt__12LibContainer addend:0x90
 rom:0x10630 reloc:MIPS_LO16 symbol:__vt__12LibContainer addend:0x90
 
+// LibContainer secondary transform and callback tables in func_00287830.
+rom:0xAA524 reloc:MIPS_HI16 symbol:__vt__12LibContainer addend:0x1C
+rom:0xAA52C reloc:MIPS_LO16 symbol:__vt__12LibContainer addend:0x1C
+rom:0xAA538 reloc:MIPS_HI16 symbol:__vt__12LibContainer addend:0x90
+rom:0xAA540 reloc:MIPS_LO16 symbol:__vt__12LibContainer addend:0x90
+
 // FieldClass151640 secondary list table in its destructor and constructor.
 rom:0x30FD0 reloc:MIPS_HI16 symbol:__vt__16FieldClass151640 addend:0x1C
 rom:0x30FD8 reloc:MIPS_LO16 symbol:__vt__16FieldClass151640 addend:0x1C
@@ -164,6 +170,14 @@ rom:0xD6988 reloc:MIPS_HI16 symbol:D_303CB0 addend:0xC
 rom:0xD698C reloc:MIPS_LO16 symbol:D_303CB0 addend:0xC
 rom:0xD69C8 reloc:MIPS_HI16 symbol:D_303CB0 addend:0xC
 rom:0xD69CC reloc:MIPS_LO16 symbol:D_303CB0 addend:0xC
+rom:0x9492C reloc:MIPS_HI16 symbol:D_303CB0 addend:0x11
+rom:0x94934 reloc:MIPS_LO16 symbol:D_303CB0 addend:0x11
+rom:0x949E4 reloc:MIPS_HI16 symbol:D_303CB0 addend:0xC
+rom:0x949E8 reloc:MIPS_LO16 symbol:D_303CB0 addend:0xC
+rom:0x94A18 reloc:MIPS_HI16 symbol:D_303CB0 addend:0xC
+rom:0x94A1C reloc:MIPS_LO16 symbol:D_303CB0 addend:0xC
+rom:0x94A44 reloc:MIPS_HI16 symbol:D_303CB0 addend:0xC
+rom:0x94A4C reloc:MIPS_LO16 symbol:D_303CB0 addend:0xC
 // FieldClass1599E0's LibClass172000 vtable part (+0x74), in its destructor and constructor.
 rom:0xDEF20 reloc:MIPS_HI16 symbol:__vt__16FieldClass1599E0 addend:0x74
 rom:0xDEF28 reloc:MIPS_LO16 symbol:__vt__16FieldClass1599E0 addend:0x74
@@ -574,3 +588,8 @@ rom:0x77F10 reloc:MIPS_HI16 symbol:__vt__16FieldClass1537C0 addend:0x1C
 rom:0x77F18 reloc:MIPS_LO16 symbol:__vt__16FieldClass1537C0 addend:0x1C
 rom:0x77FFC reloc:MIPS_HI16 symbol:__vt__16FieldClass1537C0 addend:0x1C
 rom:0x78014 reloc:MIPS_LO16 symbol:__vt__16FieldClass1537C0 addend:0x1C
+// func_0023E610 stores the last hit's vector and position at 0x00330000 - 0x4B00 and - 0x4AF0.
+rom:0x615F0 reloc:MIPS_HI16 symbol:D_32B500
+rom:0x61620 reloc:MIPS_LO16 symbol:D_32B500
+rom:0x61628 reloc:MIPS_HI16 symbol:D_32B510
+rom:0x6162C reloc:MIPS_LO16 symbol:D_32B510

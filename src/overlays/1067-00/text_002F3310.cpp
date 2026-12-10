@@ -17,11 +17,17 @@
 #include "sdk/main/libkernl_00121940.h"
 #include "sdk/main/libc_guess_00137290.h"
 #include "overlays/lib/camera.h"
+#include "overlays/lib/render_buffer.h"
+#include "overlays/1067-00/text_002BE0A0.h"
 #include "main/archive.h"
 #include "main/resource_queue.h"
 
 
 extern "C" void* D_001B6610;
+
+extern LibDisplayManager* g_scene_display_manager;
+
+extern "C" void lib_draw_buffer_end(LibDrawBuffer* buffer, u8 mode, float distance, s32 flag);
 
 /** Eight bytes of stream data that tell a movie player the movie has ended. */
 struct FieldMovieEndMarker
@@ -33,6 +39,14 @@ struct FieldMovieEndMarker
 extern "C" FieldMovieEndMarker D_001B6018;
 
 extern LibCamera* g_scene_camera;
+
+struct FieldCreditsModel
+{
+    u8 unk00[0xC];
+    float height;
+};
+
+extern "C" const FieldCreditsModel D_31C2A0[];
 
 /**
  * @brief Set or clear one packed flag in the resident runtime values.
@@ -209,7 +223,7 @@ void FieldClass15BA30::update()
     {
     case 0:
     {
-        g_program_running = 0;
+        g_program_running = false;
         FieldClass156B50* owner = static_cast<FieldClass156B50*>(g_field_context_ref->context->unk20);
         owner->unk34_5 = 1;
         owner->unk34_4 = 1;
@@ -296,7 +310,78 @@ void FieldClass15BA50::func_001DD7B0()
     delete this;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002F3310", func_002F3C00);
+/**
+ * @brief Append one vertex to a draw buffer's streams.
+ * @param buffer Draw buffer.
+ * @param position Vertex position.
+ * @param normal Vertex normal.
+ * @param texcoord Packed texture coordinates.
+ * @param color Vertex color.
+ */
+static inline void add_vertex(LibDrawBuffer* buffer, const FieldVec4A& position, const FieldVec4A& normal, u32 texcoord, u32 color)
+{
+    *buffer->positions = position;
+    buffer->positions++;
+    *buffer->normals = normal;
+    buffer->normals++;
+    *buffer->texcoords++ = texcoord;
+    *buffer->colors++ = color;
+    buffer->vertex_count++;
+}
+
+/**
+ * @brief Build the image's quad from a rectangle of its texture and queue the model for drawing.
+ * @param x Left edge of the rectangle in the texture, in texels.
+ * @param y Top edge of the rectangle in the texture.
+ * @param width Rectangle width, which is also the quad's width.
+ * @param height Rectangle height, which is also the quad's height.
+ * @param color Vertex color.
+ * @param depth Z position of the quad.
+ */
+void FieldClass15BA50::set_rectangle(s32 x, s32 y, s32 width, s32 height, u32 color, s32 depth)
+{
+    LibDrawSettings settings;
+
+    lib_draw_buffer_begin(draw_buffer, 0, 1);
+    func_002BE0A0(&settings);
+    settings.unk06 = 0;
+    settings.blend_mode = 1;
+    settings.prim = 0x5C;
+    settings.unk05 = 1;
+    lib_draw_buffer_apply_settings(draw_buffer, &settings);
+    lib_draw_buffer_begin_primitive(draw_buffer, 4);
+    FieldVec4A normal(0.0f, 0.0f, -1.0f, 1.0f);
+
+    if (centered)
+    {
+        float half_width = 0.5f * (float)width;
+        float half_height = 0.5f * (float)height;
+        add_vertex(draw_buffer, FieldVec4A(-half_width, -half_height, (float)depth, 1.0f), normal,
+                   ((x << 12) / texture_width) | (((y << 12) / texture_height) << 16), color);
+        add_vertex(draw_buffer, FieldVec4A(half_width, -half_height, (float)depth, 1.0f), normal,
+                   (((y << 12) / texture_height) << 16) | (((x + width) << 12) / texture_width), color);
+        add_vertex(draw_buffer, FieldVec4A(-half_width, half_height, (float)depth, 1.0f), normal,
+                   ((x << 12) / texture_width) | ((((y + height) << 12) / texture_height) << 16), color);
+        add_vertex(draw_buffer, FieldVec4A(half_width, half_height, (float)depth, 1.0f), normal,
+                   (((x + width) << 12) / texture_width) | ((((y + height) << 12) / texture_height) << 16), color);
+    }
+    else
+    {
+        add_vertex(draw_buffer, FieldVec4A(0.0f, 0.0f, (float)depth, 1.0f), normal, ((x << 12) / texture_width) | (((y << 12) / texture_height) << 16), color);
+        add_vertex(draw_buffer, FieldVec4A((float)width, 0.0f, (float)depth, 1.0f), normal,
+                   (((y << 12) / texture_height) << 16) | (((x + width) << 12) / texture_width), color);
+        add_vertex(draw_buffer, FieldVec4A(0.0f, (float)height, (float)depth, 1.0f), normal,
+                   ((x << 12) / texture_width) | ((((y + height) << 12) / texture_height) << 16), color);
+        add_vertex(draw_buffer, FieldVec4A((float)width, (float)height, (float)depth, 1.0f), normal,
+                   (((x + width) << 12) / texture_width) | ((((y + height) << 12) / texture_height) << 16), color);
+    }
+
+    lib_draw_buffer_end(draw_buffer, end_mode, 500.0f, 0);
+    model->attach_draw_buffer(draw_buffer);
+    model->display_manager = g_scene_display_manager;
+    model->draw_flags |= LIB_DRAW_FLAG_0400;
+    static_cast<LibRenderer*>(g_renderer)->append_node(model, -1);
+}
 
 /** @brief Release the held list object and destroy this object. */
 FieldClass15BA50::~FieldClass15BA50()
@@ -437,7 +522,119 @@ INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002F3310", func_002F70
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002F3310", func_002F7CD0);
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002F3310", func_002F8590);
+/**
+ * @brief Measure a credits script: sum its pauses, fixed gaps and model heights, then work out the scroll rate.
+ * @param object Credits scene; the scroll spacing is stored at 0x1D3C.
+ * @param command Script of float words, each command followed by its operands.
+ * @param duration Time the scroll should take.
+ * @return Scroll rate.
+ */
+extern "C" float func_002F8590(FieldClass15BA70* object, const float* command, float duration)
+{
+    float pause = 0.0f;
+    float wait = 0.0f;
+    float height = 0.0f;
+    bool running = true;
+
+    do
+    {
+        s32 op = *command;
+        command++;
+
+        switch (op)
+        {
+        case 4:
+            wait += *command++;
+            break;
+        case 24:
+            if (!object->unk1cfc)
+            {
+                wait += *command++;
+            }
+            else
+            {
+                command++;
+            }
+            break;
+        case 2:
+            pause += *command++;
+            break;
+        case 5:
+        case 6:
+        case 7:
+            command++;
+            break;
+        case 12:
+            height += 40.0f * *command++;
+            break;
+        case 13:
+        case 20:
+            command++;
+            height += 40.0f;
+            break;
+        case 14:
+        case 21:
+            command++;
+            height += 68.0f;
+            break;
+        case 25:
+            if (object->unk1cfc == 1)
+            {
+                height += 40.0f;
+            }
+            command++;
+            break;
+        case 15:
+        case 22:
+            command++;
+            height += 40.0f;
+            break;
+        case 11:
+            command++;
+            height += 40.0f;
+            break;
+        case 19:
+            command++;
+            height += 0.8f * 36.0f;
+            break;
+        case 17:
+            command += 2;
+            height += 36.0f;
+            break;
+        case 18:
+            command += 3;
+            height += 36.0f;
+            break;
+        case 23:
+        {
+            s32 model = (s32)command[0];
+            float scale = command[1];
+            command += 2;
+            height += 1.2857143f * (8.0f + scale * D_31C2A0[model].height);
+            break;
+        }
+        case 8:
+            command++;
+            break;
+        case 1:
+            running = false;
+            break;
+        case 0:
+        case 3:
+        case 9:
+        case 10:
+        case 16:
+            break;
+        }
+    } while (running);
+
+    float remaining = duration - wait;
+    float total = 840.0f + height;
+    float rate = remaining / (pause + 0.0125f * total);
+
+    object->unk1d3c = total / (remaining - rate * pause);
+    return rate;
+}
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002F3310", update__16FieldClass15BA70Fv);
 

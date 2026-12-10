@@ -9,6 +9,7 @@
 #include "overlays/1067-00/text_00207580.h"
 #include "overlays/1067-00/text_0021FB80.h"
 #include "sdk/main/libc_0013CA60.h"
+#include "sdk/main/libc_0013C6D0.h"
 #include "overlays/1067-00/text_0020DA30.h"
 #include "overlays/lib/model.h"
 #include "overlays/lib/scene.h"
@@ -72,6 +73,12 @@ public:
 class FieldClass154BB0 : public FieldListObject
 {
 public:
+    /** @brief Start with the widest flicker range. */
+    FieldClass154BB0()
+    {
+        range = 40;
+    }
+
     /** @brief Destroy the object. */
     virtual ~FieldClass154BB0();
 
@@ -271,7 +278,67 @@ void func_0026F3A0(FieldClass154C10* object)
     object->unk1f4 = 0;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0026EE10", func_0026F460);
+/** Partial scene entry metadata: the entry kind. */
+struct LibEntryMetadata
+{
+    u8 unk00[0xF];
+    u8 kind;
+};
+
+extern "C" const char D_31ACF8[];
+
+extern "C" s32 func_4D8910(const char* first, const char* second, s32 count);
+
+/**
+ * @brief Attach a random flicker to each light entry named RNDLIGHT.
+ * @param actor Actor whose scene is searched.
+ */
+extern "C" void func_0026F460(FieldClass154C10* actor)
+{
+    char name[32];
+
+    if (!actor->unk7c)
+    {
+        return;
+    }
+
+    s32 count = static_cast<LibEntryManager*>(actor->unk7c)->header->count;
+
+    for (s32 i = 0; i < count; i++)
+    {
+        if (static_cast<LibEntryManager*>(actor->unk7c)->entries[i].metadata->kind != 2)
+        {
+            continue;
+        }
+
+        lib_copy_entry_name(static_cast<LibEntryManager*>(actor->unk7c), i, name);
+
+        if (func_4D8910(name, D_31ACF8, 8) != 0)
+        {
+            continue;
+        }
+
+        FieldClass154BB0* flicker = new (0) FieldClass154BB0;
+        flicker->light = static_cast<LibLight*>(static_cast<LibEntryManager*>(actor->unk7c)->entries[i].handle);
+        flicker->intensity = flicker->base = flicker->light->color.w;
+        flicker->scale = flicker->base;
+        flicker->timer = resident_random_range(4, 20);
+        flicker->target = flicker->base + flicker->scale * (0.01f * resident_random_range(-flicker->range, flicker->range));
+        flicker->step = (flicker->target - flicker->intensity) / flicker->timer;
+
+        switch (name[8])
+        {
+        case '0':
+            flicker->range = 40;
+            break;
+        case '1':
+            flicker->range = 20;
+            break;
+        }
+
+        actor->unk154.append_node(flicker, -1);
+    }
+}
 
 extern "C" void func_0020BF50(void* object);
 
@@ -626,17 +693,187 @@ s32 func_0026F8F0(void* context, s32 selector, u32 value)
     return 0;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0026EE10", func_0026FA40);
+/**
+ * @brief Start the nearest unkeyed element within 300 units of the object with a key.
+ * @param context List owner.
+ * @param selector Key of the object.
+ * @param value Value passed to the element.
+ * @return 1 when an element is started; otherwise 0.
+ */
+s32 func_0026FA40(void* context, s32 selector, u32 value)
+{
+    FieldActor26F8F0* actor = reinterpret_cast<FieldActor26F8F0*>(
+        func_001DEE30(static_cast<FieldFlaggedListObject*>(g_field_context_ref->context->unk04), selector, 8));
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0026EE10", func_0026FC00);
+    if (!actor->unk578)
+    {
+        return 0;
+    }
 
-/** Partial FieldListObject subclass with vtable D_156F60 in main data. */
+    FieldVec4A nearest_delta;
+    float nearest_distance = 3.4028235e38f;
+    FieldKeyedStateOwner26F870* object = static_cast<FieldKeyedStateOwner26F870*>(context);
+    FieldKeyedLink26F870* node = &object->head;
+    FieldKeyedState26F870* nearest = 0;
+
+    for (;;)
+    {
+        node = node->next;
+
+        if (!node)
+        {
+            break;
+        }
+
+        bool end;
+
+        if (&object->head == node)
+        {
+            end = true;
+        }
+        else
+        {
+            end = false;
+        }
+
+        if (end)
+        {
+            break;
+        }
+
+        FieldKeyedState26F870* element = reinterpret_cast<FieldKeyedState26F870*>(node);
+
+        if (element->key != -1)
+        {
+            continue;
+        }
+
+        func_0028B0E0(reinterpret_cast<FieldFadeState289EF0*>(element));
+        FieldVec4B delta(actor->position);
+        field_subtract_assign(delta, element->position);
+        float distance = field_vector_length(reinterpret_cast<const FieldVec4A&>(delta));
+
+        if (distance <= 300.0f && nearest_distance > distance)
+        {
+            nearest_distance = distance;
+            nearest = element;
+            nearest_delta = reinterpret_cast<const FieldVec4A&>(delta);
+        }
+    }
+
+    if (nearest)
+    {
+        func_0028A260(reinterpret_cast<FieldFadeState289EF0*>(nearest), &nearest_delta,
+                      reinterpret_cast<FieldClass152430*>(actor), selector, value);
+        return 1;
+    }
+
+    return 0;
+}
+
+/** Door state with vtable D_156F60 in main data, laid out as FieldFadeState289EF0. */
 class FieldClass156F60 : public FieldListObject
 {
 public:
+    /** @brief Clear the door's links and flags. */
+    FieldClass156F60()
+    {
+        FieldFadeState289EF0* state = reinterpret_cast<FieldFadeState289EF0*>(this);
+        state->unkbc = 0;
+        state->unkc0 = 0;
+        state->unkc4 = 0;
+        state->channel = 0;
+        state->unke6 = 0;
+        state->unke7_0 = 0;
+        state->key = 0xFFFF;
+        state->state = 0;
+        state->unkcc = 0;
+        state->unkdc = 1.0f;
+        state->unke0 = 0.0f;
+        state->unke8 = 0.0f;
+    }
+
     /** @brief Destroy the object. */
     virtual ~FieldClass156F60();
+
+    u8 unk14[0xEC];
 };
+
+extern "C" {
+extern const char D_31AD08[];
+extern const char D_31AD18[];
+extern const char D_31AD28[];
+}
+
+/** Per-door setting matched by name. */
+struct FieldDoorSetting
+{
+    float unk00;
+    char name[0x11];
+    s8 state;
+    u8 unk16[2];
+};
+
+/**
+ * @brief Create a door state for each door node, apply its named settings, then free the settings table.
+ * @param actor Actor whose scene is searched.
+ */
+extern "C" void func_0026FC00(FieldClass154C10* actor)
+{
+    char name[32];
+
+    for (void* node = lib_find_renderable_entry(static_cast<LibEntryManager*>(actor->unk7c), 0); node != 0;
+         node = lib_find_next_renderable_entry(static_cast<LibEntryManager*>(actor->unk7c), node))
+    {
+        lib_copy_handle_entry_name(static_cast<LibEntryManager*>(actor->unk7c), node, name);
+        bool door = false;
+
+        if (func_4D8910(name, D_31AD08, 10) == 0)
+        {
+            door = true;
+        }
+        else if (func_4D8910(name, D_31AD18, 9) == 0)
+        {
+            door = true;
+        }
+        else if (func_4D8910(name, D_31AD28, 8) == 0)
+        {
+            door = true;
+        }
+
+        if (!door)
+        {
+            continue;
+        }
+
+        FieldClass156F60* object = new (0) FieldClass156F60;
+
+        if (func_0028BA70(reinterpret_cast<FieldFadeState289EF0*>(object), node, static_cast<LibEntryManager*>(actor->unk7c), static_cast<FieldClass151260*>(actor->unkd8)->animation))
+        {
+            actor->unkdc.append_node(object, -1);
+
+            if (actor->unk1cc)
+            {
+                for (s32 i = 0; i < 16; i++)
+                {
+                    if (strcmp(name, reinterpret_cast<FieldDoorSetting*>(actor->unk1cc)[i].name) == 0)
+                    {
+                        reinterpret_cast<FieldFadeState289EF0*>(object)->unke8 = reinterpret_cast<FieldDoorSetting*>(actor->unk1cc)[i].unk00;
+                        reinterpret_cast<FieldFadeState289EF0*>(object)->state = reinterpret_cast<FieldDoorSetting*>(actor->unk1cc)[i].state;
+                        break;
+                    }
+                }
+            }
+        }
+        else
+        {
+            delete object;
+        }
+    }
+
+    delete[] reinterpret_cast<FieldDoorSetting*>(actor->unk1cc);
+    actor->unk1cc = 0;
+}
 
 FieldClass156F60::~FieldClass156F60()
 {
@@ -752,18 +989,6 @@ void func_00270100(FieldRoot26FF70* root, const LibVector4* color)
 }
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0026EE10", func_00270190);
-
-/**
- * @brief Rebuild the actor's shapes.
- * @param actor Actor to update.
- */
-extern "C" void func_0026FC00(FieldClass154C10* actor);
-
-/**
- * @brief Refresh the actor after a reset.
- * @param actor Actor to update.
- */
-extern "C" void func_0026F460(FieldClass154C10* actor);
 
 /** @brief Under the field heap, re-add the child, rebuild its scene data, reset the actor and its shapes, and refresh. */
 void FieldClass154C10::func_00204210()
@@ -884,7 +1109,74 @@ void FieldClass154C10::func_001DD7B0()
     func_00226340(static_cast<FieldClass152410*>(g_field_context_ref->context->unk14));
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0026EE10", func_00271130);
+/** Field list object that owns an allocation, with vtable D_154BD0 in main data. */
+class FieldClass154BD0 : public FieldListObject
+{
+public:
+    /** @brief Start without an allocation. */
+    FieldClass154BD0()
+    {
+        allocation = 0;
+    }
+
+    virtual ~FieldClass154BD0();
+
+    /** @brief Detach the object, then delete it through its virtual handler. */
+    virtual void update();
+
+    void* allocation;
+};
+
+// TODO: Out of line in text_00207AF0, inlined into ~FieldClass154C10 here.
+inline FieldClass151510::~FieldClass151510()
+{
+    if (unkA8)
+    {
+        delete unkA8;
+        unkA8 = 0;
+    }
+}
+
+/** @brief Release the lists, buffers and scene, hand the pending allocation to a release object, then destroy the actor. */
+FieldClass154C10::~FieldClass154C10()
+{
+    unkdc.func_001DD730();
+    unk154.func_001DD730();
+    delete[] height_entries;
+    height_entries = 0;
+    delete[] unk1f4;
+    unk1f4 = 0;
+    delete static_cast<u8*>(unkAC);
+    unkAC = 0;
+
+    if (!unk1fa_3)
+    {
+        delete[] reinterpret_cast<u8*>(unk1d8);
+        unk1d8 = 0;
+        delete reinterpret_cast<u8*>(unk1dc);
+        unk1dc = 0;
+    }
+
+    delete[] static_cast<u8*>(unk1d4);
+    unk1d4 = 0;
+
+    if (unk7c)
+    {
+        static_cast<LibEntryManager*>(unk7c)->destroy();
+        unk7c = 0;
+    }
+
+    delete[] reinterpret_cast<u8*>(unk1cc);
+    unk1cc = 0;
+
+    if (!unk1fa_0 && unk1d0)
+    {
+        FieldClass154BD0* release = new (0) FieldClass154BD0;
+        release->allocation = reinterpret_cast<void*>(unk1d0);
+        g_update_list->append_node(release, -1);
+        unk1d0 = 0;
+    }
+}
 
 /** @brief Clear the height entries, the owned child and the state, and set type bit 0x80. */
 FieldClass154C10::FieldClass154C10()
@@ -912,17 +1204,6 @@ FieldClass154C10::FieldClass154C10()
     unk78 |= 0x80;
 }
 
-/** Field list object that owns an allocation, with vtable D_154BD0 in main data. */
-class FieldClass154BD0 : public FieldListObject
-{
-public:
-    virtual ~FieldClass154BD0();
-
-    /** @brief Detach the object, then delete it through its virtual handler. */
-    virtual void update();
-
-    void* allocation;
-};
 
 /** @brief Queue the owned allocation for release, then destroy the object. */
 FieldClass154BD0::~FieldClass154BD0()
@@ -1172,7 +1453,51 @@ void FieldContextResourceLoader::advance_requests()
     callback_ready = 0;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0026EE10", func_00271C60);
+/**
+ * @brief Queue the scene, data and optional auxiliary file requests for a field resource.
+ * @param loader Loader to queue on.
+ * @param resource_index Field resource index.
+ * @param policy 0 loads the auxiliary file when it differs from the current one's, 1 always, 2 never.
+ */
+void func_00271C60(FieldContextResourceLoader* loader, s32 resource_index, u8 policy)
+{
+    loader->resource_index = resource_index;
+    loader->auxiliary_policy = policy;
+
+    switch (policy)
+    {
+    case 0:
+        if (D_303CB0[resource_index].auxiliary_file_offset != D_303CB0[g_field_context_ref->context->unk08->unkb8].auxiliary_file_offset)
+        {
+            loader->load_auxiliary = 1;
+        }
+        else
+        {
+            loader->load_auxiliary = 0;
+        }
+
+        break;
+    case 1:
+        loader->load_auxiliary = 1;
+        break;
+    case 2:
+        loader->load_auxiliary = 0;
+        break;
+    }
+
+    if ((s32)resident_get_resource_size(g_resource_archive, D_303CB0[loader->resource_index].file_key) > 0x800)
+    {
+        field_append_file_request(loader, D_303CB0[loader->resource_index].file_key, 0);
+    }
+
+    FieldSceneResourceRequest* record = field_append_file_request(loader, D_303CB0[loader->resource_index].file_key + 1, 1);
+    record->byte_capacity = (D_303CB0[loader->resource_index].byte_count + 0x7FF) & ~0x7FF;
+
+    if (loader->load_auxiliary)
+    {
+        field_append_file_request(loader, func_002D4B30(loader->resource_index, 0), 2);
+    }
+}
 
 /**
  * @brief Append a file-backed resource request when a slot remains.

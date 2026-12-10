@@ -94,7 +94,7 @@ public:
      * @param flag Byte kept at 0xF4.
      * @return Always 1.
      */
-    virtual s32 start(u32 first, u32 second, s8 mode, float duration, float angle, float third, u8 flag);
+    virtual s32 start(u32 first, u32 second, s8 mode, float duration, float angle, float third, u32 flag);
 
     /** @brief Clear the field object's link to this transition. */
     virtual void unlink();
@@ -178,7 +178,7 @@ public:
      * @param flag Unused.
      * @return Nonzero when the transition started.
      */
-    virtual s32 start(u32 first, u32 second, s8 mode, float duration, float angle, float third, u8 flag);
+    virtual s32 start(u32 first, u32 second, s8 mode, float duration, float angle, float third, u32 flag);
 
     /** @brief Clear the field object's link to this transition. */
     virtual void unlink();

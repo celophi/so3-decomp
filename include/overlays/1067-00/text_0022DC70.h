@@ -21,6 +21,14 @@ class FieldClass152F00;
 struct FieldVec4B;
 
 /**
+ * @brief Pass an event to the actor's face state, or to its four slot objects when it has none.
+ * @param actor Actor to update.
+ * @param event Event value; nonzero also sets the actor's timer at 0x478 to 5.
+ * @param value Value scaled by 100 for the slot numbered by the event.
+ */
+extern "C" void func_00233710(FieldClass152F00* actor, u8 event, float value);
+
+/**
  * @brief Switch the actor to mode 5 and set its scaled push vector.
  * @param actor Actor to push.
  * @param direction Push direction.
@@ -141,6 +149,15 @@ void field_request_loader_removal(FieldResourceLoaderList* list, s16 load_kind);
  * @return One for a new entry, otherwise zero.
  */
 s32 func_00237420(struct FieldClass152F00* actor, struct FieldClass1505B0* shape);
+
+/**
+ * @brief Drop recorded shapes that were removed or disabled, then run the context's shape list for the actor and its
+ * slot-19 handler.
+ * @param actor Field receiver.
+ * @param kind Shape evaluation kind; zero also allows the actor's own handler.
+ * @return Bit 0 when a shape dispatched a command, bit 1 when the actor's handler fired.
+ */
+u8 func_002374D0(struct FieldClass152F00* actor, u8 kind);
 
 /**
  * @brief Make one of the actor's model nodes current: the one with the key, or with key -1 the last flagged one.
@@ -283,26 +300,21 @@ typedef struct FieldObject32710Result FieldObject32710Result;
 FieldObject32710Result* func_00232710(FieldObject32710* object);
 
 /**
- * @brief Forward an event value to the object.
- * @param object Receiver.
- * @param event Event value.
- * @param value Scalar value.
- */
-void func_00233710(FieldObject32710* object, u8 event, float value);
-
-/**
  * @brief Run the field update and report whether it succeeds.
  * @param object Receiver to update.
+ * @param key Load key passed through to the base load.
  * @return 1 when the update succeeds; otherwise 0.
  */
-s32 func_00239B80(void* object);
+s32 func_00239B80(void* object, s32 key);
 
 /**
- * @brief Update the field state and report its integer result.
- * @param object Receiver to update.
- * @return Nonzero on success.
+ * @brief Load the 'CHAR' model of every alternative model node, then make sure the actor's own model has a flagged
+ * node, refresh the actor and parent its transform to the field root's.
+ * @param object Actor to update.
+ * @param key Load key passed through to the base load.
+ * @return 1 on success, 0 when the actor is not ready or the node can't be allocated.
  */
-s32 func_002351F0(void* object);
+s32 func_002351F0(void* object, s32 key);
 
 /**
  * @brief Release the object stored at offset 0x548 through its virtual handler at vtable offset 0x10, then clear the field.

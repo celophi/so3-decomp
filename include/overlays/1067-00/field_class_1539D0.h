@@ -146,7 +146,7 @@ public:
     u32 unk5b0;
     u32 unk5b4;
     s32 unk5b8;
-    u32 unk5bc;
+    float unk5bc;
     u8 unk5c0[4];
     LibOrientedTransform* unk5c4;
     u8 unk5c8[8];

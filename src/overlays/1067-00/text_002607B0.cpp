@@ -6,11 +6,16 @@
 #include "overlays/1067-00/text_001E1590.h"
 #include "overlays/lib/camera.h"
 #include "overlays/lib/quaternion.h"
+#include "overlays/lib/quaternion_inlines.h"
+#include "overlays/lib/transform_vu0.h"
+#include "overlays/lib/light_list.h"
+#include "main/resident_data.h"
 #include "overlays/lib/vector_inlines.h"
 #include "overlays/lib/transitions.h"
 #include "overlays/1067-00/text_0020E4B0.h"
 #include "overlays/lib/color_fade.h"
 #include "overlays/1067-00/text_001DD3C0.h"
+#include "overlays/1067-00/field_frame.h"
 #include "sdk/main/libc_guess_00137290.h"
 
 /** Field context object at 0x14, as far as the menu owner reads it. */
@@ -32,7 +37,9 @@ public:
     FieldResourceRequestHandler* request;
     u8 unk24[8];
     u8 skip_transition;
-    u8 unk2d[0x5F];
+    u8 unk2d[0x34];
+    u8 unk61;
+    u8 unk62[0x2A];
 };
 
 /** Menu runtime shared through D_001B643C, with vtable D_153D40 in main data. */
@@ -81,6 +88,7 @@ public:
 
 extern "C" FieldMenuRuntime* D_001B643C;
 extern "C" u8 D_001B65A0;
+extern "C" ResidentObject1B64F8* D_001B64F8;
 
 /** @brief Set each party member's aura bits from story flags 0x1C6 through 0x1CB. */
 extern "C" void func_408090();
@@ -224,6 +232,35 @@ void FieldClass153D20::update()
     }
 }
 
+extern "C" float D_001B6444;
+
+/**
+ * @brief Build a unit quaternion from an axis and angle.
+ * @param rotation Receives the quaternion.
+ * @param axis_angle Axis in x, y and z, angle in radians in w.
+ */
+static inline void axis_rotation(FieldVec4B* rotation, const FieldVec4B& axis_angle)
+{
+    const LibVector4* axis = reinterpret_cast<const LibVector4*>(&axis_angle);
+    lib_quaternion_from_axis_angle(rotation, axis);
+    lib_normalize_quaternion(rotation);
+}
+
+/**
+ * @brief Add the first three components of a point to a transformed vector.
+ * @param value Transformed vector.
+ * @param point Point to add.
+ * @return The sum, with value's fourth component.
+ */
+static inline FieldVec4B translate(const FieldVec4A& value, const FieldVec4B& point)
+{
+    FieldVec4B result(value);
+    result.x += point.x;
+    result.y += point.y;
+    result.z += point.z;
+    return result;
+}
+
 /** @brief Fade the view angle, run the current camera move, face the look-at point and update the camera. */
 void FieldClass153D50::update()
 {
@@ -285,9 +322,77 @@ void FieldClass153D50::step_move_1()
     copy_vector(&translation, &position);
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002607B0", step_move_2__16FieldClass153D50Fv);
+/** @brief Step the move of kind 2. */
+void FieldClass153D50::step_move_2()
+{
+    if (move_time <= 0.0f)
+    {
+        return;
+    }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002607B0", step_move_3__16FieldClass153D50Fv);
+    if (move_time <= unk8e4)
+    {
+        move = 0;
+        return;
+    }
+
+    FieldVec4B offset = unk8b0 - look_at_point;
+    FieldVec4B rotation;
+    FieldVec4B tilt;
+    FieldVec4B spin;
+    D_001B6444 += 0.4f;
+    axis_rotation(&tilt, FieldVec4B(1.0f, 0.0f, 0.0f, view_angle));
+    axis_rotation(&spin, FieldVec4B(0.0f, 1.0f, 0.0f, 0.017453292f * D_001B6444));
+    rotation = multiply_rotations(spin, tilt);
+    lib_normalize_quaternion(&rotation);
+    LibMatrix44Value matrix = func_004CE980(rotation);
+    func_004CECD0(matrix);
+    vu0_start_microprogram_830_matrix(&matrix);
+    vu0_wait_microprogram();
+    vu0_store_vf1_vf4(&matrix);
+    offset = translate(func_004CF830(offset, matrix), look_at_point);
+    transform_dirty = 1;
+    copy_vector(&translation, &offset);
+
+    if (D_001B6444 >= 360.0f)
+    {
+        D_001B6444 = 0.0f;
+    }
+}
+
+/** @brief Step the move of kind 3. */
+void FieldClass153D50::step_move_3()
+{
+    if (move_time <= 0.0f)
+    {
+        return;
+    }
+
+    if (move_time <= unk8e4)
+    {
+        move = 0;
+        return;
+    }
+
+    FieldVec4B offset = unk8b0 - look_at_point;
+    FieldVec4B angles = unk8d0 * (1.0f / move_time) * unk8e4;
+    FieldVec4B rotation;
+    unk8e4 += 1.0f;
+    lib_quaternion_from_euler(&rotation, &angles.x);
+    LibMatrix44Value matrix = func_004CE980(rotation);
+    func_004CECD0(matrix);
+    vu0_start_microprogram_830_matrix(&matrix);
+    vu0_wait_microprogram();
+    vu0_store_vf1_vf4(&matrix);
+    offset = translate(func_004CF830(offset, matrix), look_at_point);
+    target_translation.set(offset);
+    target_orientation.set(rotation);
+    approach(&offset.x, &target_translation.x, 0.1f);
+    approach(&offset.y, &target_translation.y, 0.1f);
+    approach(&offset.z, &target_translation.z, 0.1f);
+    transform_dirty = 1;
+    copy_vector(&translation, &offset);
+}
 
 /** @brief Keep a copy of the screen bounds. */
 void FieldClass153D50::save_screen_bounds()
@@ -323,7 +428,43 @@ void FieldClass153D50::look_at(const FieldVec4B* point, float roll, s32 apply)
     }
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002607B0", approach__16FieldClass153D50FPfPCff);
+/**
+ * @brief Move a value towards its target over the move's remaining time.
+ * @param value Value to move.
+ * @param target Target value.
+ * @param snap Distance per second under which the value jumps to the target.
+ * @return One while the value is still moving, otherwise zero.
+ */
+s32 FieldClass153D50::approach(float* value, const float* target, float snap)
+{
+    float delta;
+    float size;
+    float step;
+
+    if (move_time <= 0.0f)
+    {
+        return 0;
+    }
+
+    delta = *target - *value;
+
+    if (delta == 0.0f)
+    {
+        return 0;
+    }
+
+    step = delta / move_time * field_frame_ticks();
+    size = ee_abs(step);
+
+    if (size < snap / move_time * field_frame_ticks())
+    {
+        *value = *target;
+        return 0;
+    }
+
+    *value = *value + step;
+    return 1;
+}
 
 /** @brief Delete the attached object at offset 0x4C. */
 void FieldClass153E00::func_slot1c()
@@ -356,7 +497,338 @@ void* FieldClass153E30::func_00261150()
     return unk20;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002607B0", func_00261160);
+/**
+ * @brief Select the resources for a menu.
+ * @param owner Menu owner; receives the menu's base resource key.
+ * @param menu Menu to open.
+ * @param argument Menu argument.
+ * @return The menu's keyed resource, or -1 when it has none.
+ */
+extern "C" s32 func_00261160(FieldClass153E00* owner, s32 menu, s32 argument)
+{
+    s8 kind = g_field_context_ref->context->unkdc;
+    owner->unk30 = -1;
+
+    switch (menu)
+    {
+    case 1:
+        owner->unk30 = -1;
+
+        switch (kind)
+        {
+        case 0:
+            if (owner->unka7)
+            {
+                owner->menu_resource_key = 0x8C9;
+                owner->unka7 = 0;
+            }
+            else
+            {
+                owner->menu_resource_key = 0x4C;
+            }
+
+            break;
+        case 1:
+            if (owner->unka7)
+            {
+                owner->menu_resource_key = 0x8CA;
+                owner->unka7 = 0;
+            }
+            else
+            {
+                owner->menu_resource_key = 0x56;
+            }
+
+            break;
+        case 2:
+            if (owner->unka7)
+            {
+                owner->menu_resource_key = 0x8CB;
+                owner->unka7 = 0;
+            }
+            else
+            {
+                owner->menu_resource_key = 0x60;
+            }
+
+            break;
+        case 3:
+            if (owner->unka7)
+            {
+                owner->menu_resource_key = 0x8CC;
+                owner->unka7 = 0;
+            }
+            else
+            {
+                owner->menu_resource_key = 0x6A;
+            }
+
+            break;
+        case 4:
+            if (owner->unka7)
+            {
+                owner->menu_resource_key = 0x8CD;
+                owner->unka7 = 0;
+            }
+            else
+            {
+                owner->menu_resource_key = 0x74;
+            }
+
+            break;
+        case 5:
+            if (owner->unka7)
+            {
+                owner->menu_resource_key = 0x8CE;
+                owner->unka7 = 0;
+            }
+            else
+            {
+                owner->menu_resource_key = 0x7E;
+            }
+
+            break;
+        }
+
+        break;
+    case 2:
+        owner->unk30 = 0x43;
+
+        switch (kind)
+        {
+        case 0:
+            owner->menu_resource_key = 0x4D;
+            break;
+        case 1:
+            owner->menu_resource_key = 0x57;
+            break;
+        case 2:
+            owner->menu_resource_key = 0x61;
+            break;
+        case 3:
+            owner->menu_resource_key = 0x6B;
+            break;
+        case 4:
+            owner->menu_resource_key = 0x75;
+            break;
+        case 5:
+            owner->menu_resource_key = 0x7F;
+            break;
+        }
+
+        break;
+    case 3:
+        owner->unk30 = 0x44;
+
+        switch (kind)
+        {
+        case 0:
+            owner->menu_resource_key = 0x4E;
+            break;
+        case 1:
+            owner->menu_resource_key = 0x58;
+            break;
+        case 2:
+            owner->menu_resource_key = 0x62;
+            break;
+        case 3:
+            owner->menu_resource_key = 0x6C;
+            break;
+        case 4:
+            owner->menu_resource_key = 0x76;
+            break;
+        case 5:
+            owner->menu_resource_key = 0x80;
+            break;
+        }
+
+        break;
+    case 4:
+        owner->unk30 = 0x45;
+
+        switch (kind)
+        {
+        case 0:
+            owner->menu_resource_key = 0x4F;
+            break;
+        case 1:
+            owner->menu_resource_key = 0x59;
+            break;
+        case 2:
+            owner->menu_resource_key = 0x63;
+            break;
+        case 3:
+            owner->menu_resource_key = 0x6D;
+            break;
+        case 4:
+            owner->menu_resource_key = 0x77;
+            break;
+        case 5:
+            owner->menu_resource_key = 0x81;
+            break;
+        }
+
+        break;
+    case 5:
+        owner->unk30 = 0x46;
+
+        switch (kind)
+        {
+        case 0:
+            owner->menu_resource_key = 0x50;
+            break;
+        case 1:
+            owner->menu_resource_key = 0x5A;
+            break;
+        case 2:
+            owner->menu_resource_key = 0x64;
+            break;
+        case 3:
+            owner->menu_resource_key = 0x6E;
+            break;
+        case 4:
+            owner->menu_resource_key = 0x78;
+            break;
+        case 5:
+            owner->menu_resource_key = 0x82;
+            break;
+        }
+
+        break;
+    case 6:
+        owner->unk30 = 0x47;
+
+        switch (kind)
+        {
+        case 0:
+            owner->menu_resource_key = 0x51;
+            break;
+        case 1:
+            owner->menu_resource_key = 0x5B;
+            break;
+        case 2:
+            owner->menu_resource_key = 0x65;
+            break;
+        case 3:
+            owner->menu_resource_key = 0x6F;
+            break;
+        case 4:
+            owner->menu_resource_key = 0x79;
+            break;
+        case 5:
+            owner->menu_resource_key = 0x83;
+            break;
+        }
+
+        break;
+    case 7:
+        owner->unk30 = 0x48;
+
+        switch (kind)
+        {
+        case 0:
+            owner->menu_resource_key = 0x52;
+            break;
+        case 1:
+            owner->menu_resource_key = 0x5C;
+            break;
+        case 2:
+            owner->menu_resource_key = 0x66;
+            break;
+        case 3:
+            owner->menu_resource_key = 0x70;
+            break;
+        case 4:
+            owner->menu_resource_key = 0x7A;
+            break;
+        case 5:
+            owner->menu_resource_key = 0x84;
+            break;
+        }
+
+        break;
+    case 8:
+        owner->unk30 = 0x49;
+
+        switch (kind)
+        {
+        case 0:
+            owner->menu_resource_key = 0x53;
+            break;
+        case 1:
+            owner->menu_resource_key = 0x5D;
+            break;
+        case 2:
+            owner->menu_resource_key = 0x67;
+            break;
+        case 3:
+            owner->menu_resource_key = 0x71;
+            break;
+        case 4:
+            owner->menu_resource_key = 0x7B;
+            break;
+        case 5:
+            owner->menu_resource_key = 0x85;
+            break;
+        }
+
+        break;
+    case 11:
+        owner->unk30 = 0x4A;
+
+        switch (kind)
+        {
+        case 0:
+            owner->menu_resource_key = 0x54;
+            break;
+        case 1:
+            owner->menu_resource_key = 0x5E;
+            break;
+        case 2:
+            owner->menu_resource_key = 0x68;
+            break;
+        case 3:
+            owner->menu_resource_key = 0x72;
+            break;
+        case 4:
+            owner->menu_resource_key = 0x7C;
+            break;
+        case 5:
+            owner->menu_resource_key = 0x86;
+            break;
+        }
+
+        break;
+    case 12:
+        owner->unk30 = 0x4B;
+
+        switch (kind)
+        {
+        case 0:
+            owner->menu_resource_key = 0x55;
+            break;
+        case 1:
+            owner->menu_resource_key = 0x5F;
+            break;
+        case 2:
+            owner->menu_resource_key = 0x69;
+            break;
+        case 3:
+            owner->menu_resource_key = 0x73;
+            break;
+        case 4:
+            owner->menu_resource_key = 0x7D;
+            break;
+        case 5:
+            owner->menu_resource_key = 0x87;
+            break;
+        }
+
+        break;
+    }
+
+    return owner->unk30;
+}
 
 /**
  * @brief Store two pointers on an object.
@@ -393,7 +865,226 @@ u8 FieldClass153E00::create_display_owner()
     return true;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002607B0", func_002618B0);
+/** Partial field context object at 0x38, as far as the menu owner reads it. */
+struct FieldContextObject38
+{
+    u8 unk00[0x5A4];
+    void* timer;
+};
+
+/** Partial field context object at 0x20, as far as the menu owner sets its flag. */
+struct FieldContextObject20
+{
+    u8 unk00[0x34];
+    u8 unk34_0_3 : 4;
+    u8 unk34_4 : 1;
+    u8 unk34_5_7 : 3;
+};
+
+extern "C" u8 func_00261D30(void* owner);
+extern "C" s32 func_00261E60(void* owner);
+extern "C" void func_00262950(FieldClass153E00* owner, u16 mode);
+extern "C" u8 func_00262A80(FieldClass153E00* owner);
+extern "C" s32 func_0022A160(void* object);
+
+/**
+ * @brief Step the menu owner: wait until the heap has room and create the menu systems, then run the menu's open,
+ * wait, close and release states.
+ * @param owner Menu owner.
+ */
+extern "C" void func_002618B0(FieldClass153E00* owner)
+{
+    if (g_frame_ticks == 0.0f)
+    {
+        return;
+    }
+
+    if (!owner->unka6)
+    {
+        if (owner->unka4 == 0 && func_00261E60(owner))
+        {
+            owner->unka4 = 3;
+        }
+
+        switch (owner->unka4)
+        {
+        case 0:
+            if (func_00261D30(owner))
+            {
+                owner->unka4++;
+            }
+
+            owner->unka0++;
+            break;
+        case 1:
+            if (func_00261E60(owner))
+            {
+                owner->unka4 = 3;
+                break;
+            }
+
+            func_001DD570(reinterpret_cast<FieldFlaggedListObject*>(g_field_context_ref->context->unk04));
+            owner->unka4++;
+            owner->unka0 = 0;
+            break;
+        case 2:
+            if (func_00261E60(owner))
+            {
+                owner->unka4 = 3;
+                break;
+            }
+
+            func_00261D30(owner);
+
+            if (++owner->unka0 >= 10)
+            {
+                owner->unka4 = 3;
+            }
+
+            break;
+        case 3:
+            owner->create_systems();
+            owner->unka6 = 1;
+            break;
+        }
+
+        return;
+    }
+
+    if (!owner->unk6c)
+    {
+        owner->unk6c = 1;
+    }
+
+    switch (owner->unk38)
+    {
+    case 0:
+    {
+        void* timer = reinterpret_cast<FieldContextObject38*>(g_field_context_ref->context->unk38)->timer;
+
+        if (!timer)
+        {
+            owner->unk38 = 1;
+            break;
+        }
+
+        if (!(u8)func_0022A160(timer))
+        {
+            owner->unk38 = 1;
+        }
+
+        break;
+    }
+    case 1:
+        func_00262950(owner, 0);
+        owner->unk38 = 2;
+    case 2:
+        if (owner->unka8 > 0.0f)
+        {
+            owner->unka8 -= 1.0f;
+            break;
+        }
+
+        if (owner->unk3c->unk08 != 1)
+        {
+            break;
+        }
+
+        owner->unk44 = 0;
+        owner->unk3c->unk08 = 0;
+        owner->unk38 = 3;
+    case 3:
+        func_002BC610(owner->unk3c, 1);
+        owner->unk38 = 4;
+    case 4:
+        if (owner->menu_manager->state && owner->menu_manager->state->windows_ready() != 0 && func_00262A80(owner) == 1)
+        {
+            owner->unk38 = 5;
+        }
+
+        break;
+    case 5:
+        if (owner->menu_manager->unk61)
+        {
+            owner->unk48 = 2.0f;
+            owner->unk38 = 6;
+            static_cast<FieldContextObject20*>(g_field_context_ref->context->unk20)->unk34_4 = 1;
+        }
+
+        break;
+    case 6:
+        owner->unk48 -= 1.0f;
+
+        if (owner->unk48 <= 0.0f)
+        {
+            owner->release_systems();
+            owner->unk38 = 7;
+        }
+
+        break;
+    case 7:
+        func_00262950(owner, 1);
+        func_002BC610(owner->unk3c, 0);
+        owner->unk38 = 8;
+        break;
+    case 8:
+        if (owner->unk3c->unk08 == 1)
+        {
+            owner->unk38 = 9;
+        }
+
+        break;
+    case 9:
+        func_002BC610(owner->unk3c, 1);
+        owner->unk38 = 10;
+        break;
+    case 10:
+        if (owner->unk3c)
+        {
+            delete owner->unk3c;
+            owner->unk3c = 0;
+        }
+
+        owner->unk38 = 11;
+        break;
+    case 11:
+        if (owner->unk58)
+        {
+            resident_exchange_allocation_heap(reinterpret_cast<void*>(owner->unk58));
+        }
+
+        if (owner->unk24)
+        {
+            u32 flags = 0;
+
+            if (owner->unk9b)
+            {
+                flags |= 2;
+            }
+
+            if (owner->unk9c)
+            {
+                flags |= 1;
+            }
+
+            if (owner->unk9d)
+            {
+                flags |= 4;
+            }
+
+            if (owner->unk9e)
+            {
+                flags |= 8;
+            }
+
+            reinterpret_cast<FieldClass1DD400*>(owner->unk24)->func_001DDB30(reinterpret_cast<void*>(flags));
+        }
+
+        owner->func_slot1c();
+        owner->func_001DD7B0();
+        break;
+    }
+}
 
 /**
  * @brief Report nothing to do.
@@ -404,8 +1095,6 @@ s32 func_00261D20(void* object)
 {
     return 0;
 }
-
-extern "C" s32 func_00261E60(void* owner);
 
 extern "C" s32 func_00279440(FieldResourcePreloader* loader);
 
@@ -807,7 +1496,63 @@ u8 FieldClass15AE70::func_slot30()
     return unk08;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002607B0", func_00262BB0);
+/**
+ * @brief Clear the new item flags when asked, free the owner's buffer, display and light list, queue the owner for
+ * release and restore the context's flag bit.
+ * @param owner Menu owner.
+ */
+extern "C" void func_00262BB0(FieldClass153E00* owner)
+{
+    func_408090();
+
+    if (owner->unk9a)
+    {
+        ResidentObject1B64F8* state = D_001B64F8;
+        ItemCreationAllocationRecord* allocation = reinterpret_cast<ItemCreationAllocationRecord*>(state);
+
+        for (s32 i = 0; i < 3000; i++)
+        {
+            allocation->new_item = 0;
+            allocation++;
+        }
+
+        ItemCreationCategoryRecord* item_type = state->item_types;
+
+        for (s32 i = 0; i < ITEM_TYPE_COUNT; i++)
+        {
+            item_type->flags &= ~1;
+            item_type++;
+        }
+    }
+
+    if (owner->unk94)
+    {
+        delete[] reinterpret_cast<u8*>(owner->unk94);
+        owner->unk94 = 0;
+    }
+
+    if (owner->unk50)
+    {
+        delete reinterpret_cast<LibListObject*>(owner->unk50);
+        owner->unk50 = 0;
+    }
+
+    if (owner->unk68)
+    {
+        reinterpret_cast<LibLightList*>(owner->unk68)->detach_owner();
+
+        if (owner->unk68)
+        {
+            delete reinterpret_cast<LibLightList*>(owner->unk68);
+            owner->unk68 = 0;
+        }
+    }
+
+    resident_enqueue_object(g_resident_release_queues, owner);
+    ResidentContext* context = g_field_context_ref->context;
+    context->unkdf_0 = owner->unk60;
+    D_001B65A0 = context->unkdf_0 != 0;
+}
 
 /** @brief Destroy the camera. */
 FieldClass153D50::~FieldClass153D50()
@@ -1030,11 +1775,11 @@ extern "C" void func_002633C0(FieldClass153E00* owner, s32 mode, u32 flags)
     owner->unk90 = 0;
     owner->unk92 = 0;
     owner->unk94 = 0;
-    owner->unka8 = 0;
+    owner->unka8 = 0.0f;
 
     if (resident_get_system()->progressive)
     {
-        owner->unka8 = 0x40000000;
+        owner->unka8 = 2.0f;
     }
 
     owner->create_display_owner();

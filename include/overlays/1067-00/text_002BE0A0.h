@@ -27,6 +27,12 @@ public:
     /** @brief Create the grid for this object. */
     virtual void func_slot30();
 };
+
+/**
+ * @brief Initialize the settings record to its default values.
+ * @param settings Settings record to initialize.
+ */
+extern "C" void func_002BE0A0(struct LibDrawSettings* settings);
 #endif
 
 /** Partial D_159B60 field object with its current entry index. */

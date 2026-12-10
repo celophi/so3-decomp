@@ -3,6 +3,7 @@
 #include "overlays/lib/label_widgets.h"
 #include "overlays/1067-00/text_001DD3C0.h"
 #include "overlays/lib/message_window.h"
+#include "overlays/1067-00/field_message_windows.h"
 #include "overlays/1067-00/text_002764D0.h"
 #include "overlays/1067-00/field_class_1539D0.h"
 #include "overlays/lib/animation.h"
@@ -10,6 +11,11 @@
 #include "overlays/lib/vector_inlines.h"
 #include "overlays/1067-00/text_0020E4B0.h"
 #include "main/entry_table.h"
+#include "overlays/1067-00/text_0022B490.h"
+#include "overlays/1067-00/text_00212560.h"
+#include "overlays/lib/save_data.h"
+#include "main/utility.h"
+#include "clamp.h"
 
 extern "C" void func_002CB1D0(FieldClass15AC40* actor, const FieldVec4A* position, float strength);
 
@@ -32,76 +38,6 @@ static inline bool message_hold_taken(const ResidentContextObject38* object)
 {
     return object->unk4c8_0;
 }
-
-/** Message window that tells a receiver when it closes, with vtables D_1537F0, D_15380C and D_153880 in main data. */
-class FieldClass1537F0 : public LibMessageWindow
-{
-public:
-    /** @brief Destroy the window. */
-    virtual ~FieldClass1537F0();
-
-    /**
-     * @brief Build the transform's packet.
-     * @param matrix Packet matrix.
-     * @param context Packet context.
-     */
-    virtual void build_packet(const void* matrix, void* context);
-
-    /** @brief Cut the text short the first time the field asks for it, then run the window's states. */
-    virtual void func_00412C40();
-
-    /** @brief Destroy the window, then tell the receiver it closed. */
-    virtual void func_004619B0();
-
-    FieldClass1DD400* receiver;
-    u8 cut : 1;
-};
-
-/**
- * Message window that rises into place, plays an opening sound and tells a receiver when it closes, with vtables
- * D_1538D0, D_1538EC and D_153960 in main data.
- */
-class FieldClass1538D0 : public LibMessageWindow
-{
-public:
-    /** @brief Destroy the window. */
-    virtual ~FieldClass1538D0();
-
-    /**
-     * @brief Build the transform's packet.
-     * @param matrix Packet matrix.
-     * @param context Packet context.
-     */
-    virtual void build_packet(const void* matrix, void* context);
-
-    /** @brief Rise into place, cut the text short the first time the field asks for it, then run the window's states. */
-    virtual void func_00412C40();
-
-    /** @brief Destroy the window, tell the receiver how it closed and stop its sounds. */
-    virtual void func_004619B0();
-
-    /**
-     * @brief Set the window up below its resting place, play its opening sound and load its text.
-     * @param receiver Receiver told when the window closes.
-     * @param source Resource source word.
-     * @param key Text resource key.
-     * @param play_sound Nonzero to play an opening sound.
-     * @param sound_type Opening sound: 0 and 1 are plain chimes, 2 and 0x7F are kept until the window closes.
-     * @param hold Nonzero to take the field's message hold flag while the window is open.
-     */
-    void init(FieldClass1DD400* receiver, u32 source, s32 key, u32 play_sound, s8 sound_type, u32 hold);
-
-    FieldClass1DD400* receiver;
-    float y;
-    float rise;
-    s32 sound;
-    u8 unk1080[4];
-    s8 unk1084;
-    u8 unk1085_0 : 1;
-    u8 cut_requested : 1;
-    u8 cut : 1;
-    u8 unk1085_3 : 1;
-};
 
 /** @brief Destroy the window base; its members are destroyed by out-of-line calls. */
 inline LibMessageWindow::~LibMessageWindow()
@@ -479,7 +415,93 @@ s32 FieldClass1539D0::func_0020BF00()
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002554D0", update__16FieldClass1539D0Fv);
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002554D0", func_00256C20);
+/**
+ * @brief Store a new Fol amount, limited to 0 through 99999999, when the record checksum is valid, and reseal it.
+ * @param record Checked resident record.
+ * @param value Fol to store.
+ */
+static inline void set_checked_fol(ResidentCheckedRecord* record, s32 value)
+{
+    u16 checksum = record->checksum;
+
+    if (checksum == lib_compute_checksum(record->checksum_seed, record->unk26, (u8*)&record->checksum - record->unk26))
+    {
+        value += 40597;
+        value = clamp(value, 40597, 100040596);
+        value -= 40597;
+        record->encoded_fol = value ^ 0x7CE3C7F7;
+        record->checksum_seed = resident_next_random_word();
+        record->checksum = lib_compute_checksum(record->checksum_seed, record->unk26, (u8*)&record->checksum - record->unk26);
+    }
+}
+
+/**
+ * @brief Finish the actor's event: hold the field, start its countdown and sound, then pay out its Fol reward or run
+ * its reward script, and set its event flag.
+ * @param actor Event actor.
+ * @param short_wait Nonzero waits 20 ticks before finishing.
+ */
+extern "C" void func_00256C20(FieldClass1539D0* actor, u8 short_wait)
+{
+    g_field_context_ref->context->unk38->unk4c8_0 = 1;
+    actor->unk5bc = 0.0f;
+    actor->unk5f5_0 = 1;
+    actor->unk5f5_1 = 1;
+    actor->unk5f5_3 = short_wait;
+    actor->state = 0;
+
+    if (actor->unk5f5_3)
+    {
+        actor->unk5e8 = 20.0f;
+    }
+    else
+    {
+        actor->unk5e8 = 0.0f;
+    }
+
+    FieldClass155690* sound = new (0) FieldClass155690;
+    func_0027A550(reinterpret_cast<FieldState2A550*>(sound), -1, reinterpret_cast<const FieldSource2A550*>(actor), 0,
+                  0x25D, 0x7F, 0, 0);
+    reinterpret_cast<FieldClass1557B0*>(g_field_context_ref->context->unk58)->append_node(sound, -1);
+    FieldScriptObject151D40* script = reinterpret_cast<FieldScriptObject151D40*>(g_field_context_ref->context->unk38);
+    actor->unk5ec = 0;
+
+    if (actor->unk5ac & 0x20)
+    {
+        ResidentCheckedRecord* record = reinterpret_cast<ResidentCheckedRecord*>(
+            resident_find_entry(resident_get_entry_table(resident_get_system()), 1));
+        u16 checksum = record->checksum;
+        u32 fol;
+
+        if (checksum != lib_compute_checksum(record->checksum_seed, record->unk26,
+                                             (u8*)&record->checksum - record->unk26))
+        {
+            fol = 0;
+        }
+        else
+        {
+            fol = record->encoded_fol ^ 0x7CE3C7F7;
+        }
+
+        set_checked_fol(record, actor->unk5a8 + fol);
+    }
+    else if (actor->unk5a8)
+    {
+        actor->unk5ec = func_00217320(script, actor->unk5a8, 1);
+    }
+
+    if (actor->unk5ec >= 0 && actor->unk5b8 >= 0)
+    {
+        FieldNameSection* section =
+            (FieldNameSection*)resident_find_entry(resident_get_entry_table(resident_get_system()), 4);
+        s32 index = actor->unk5b8;
+
+        if (index < 0x800)
+        {
+            section->event_flags[index / 8] |= static_cast<u8>(1 << (index % 8));
+        }
+    }
+}
 
 
 

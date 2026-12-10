@@ -59,6 +59,10 @@
       "flags": ["-inline", "level=6"]
     },
     {
+      "source": "src/overlays/1067-00/text_002554D0.cpp",
+      "flags": ["-inline", "level=6"]
+    },
+    {
       "source": "src/overlays/1067-00/text_002DA0D0.cpp",
       "flags": ["-inline", "level=6"]
     },

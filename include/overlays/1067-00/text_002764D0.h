@@ -760,6 +760,14 @@ public:
      */
     static void operator delete(void* object);
 
+    /** @brief Clear the two lookup flags and set state bit 5. */
+    FieldClass1556C0()
+    {
+        unk69_0 = 0;
+        unk69_1 = 0;
+        unk4c_5 = 1;
+    }
+
     virtual ~FieldClass1556C0();
 
     /** @brief Look up the named entry once the scene has a model, then run the base update. */
@@ -796,6 +804,8 @@ public:
     FieldClass155720();
 
     virtual ~FieldClass155720();
+
+    u8 unk270[0x10];
 };
 
 /** FieldClass155720 variant with vtable D_1556F0. */
@@ -807,7 +817,6 @@ public:
     /** @brief Update the object's sound from the camera's distance to the segment at offset 0x280. */
     virtual void update();
 
-    u8 unk270[0x10];
     FieldVec4B unk280[2];
 };
 #endif

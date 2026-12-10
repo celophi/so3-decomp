@@ -71,6 +71,28 @@ public:
     u32 unk04;
 };
 
+/** FieldClass150E90 part with vtable D_150E70 in main data: the actor's packed animation key. */
+class FieldClass150E70 : public FieldClass150E90
+{
+public:
+    /** @brief Start with no actor and no key word. */
+    FieldClass150E70()
+    {
+        actor = 0;
+        unk0c = 0;
+    }
+
+    // Overrides whose bodies are still free functions at the slot addresses (func_00202270, func_00202240).
+    virtual void func_001DDB30(void* arg);
+
+    virtual u32 func_002006E0();
+
+    FieldClass150EB0* actor;
+    u16* unk0c;
+    float unk10;
+    u32 unk14;
+};
+
 /** Partial command list with vtable D_150D50 in main data and a FieldClass150E90 part at offset 0x7C. */
 class FieldClass150D50 : public FieldClass152FA0, public FieldClass150E90
 {

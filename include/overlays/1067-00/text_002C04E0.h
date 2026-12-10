@@ -39,15 +39,15 @@ public:
     FieldClass154E60* unk24;
 };
 
-/** Partial FieldClass154E70 with vtable D_15A5B0 in main data; its only virtual is the destructor. */
-class FieldClass15A5B0 : public FieldClass154E70
+/** 160-byte grid element with vtable D_15A5B0 in main data; its frame motion state is at 0x30. */
+class FieldClass15A5B0 : public FieldClass154E70, public FieldCellVectors1550E8, public FieldGridFrameMotion
 {
 public:
     FieldClass15A5B0();
 
     virtual ~FieldClass15A5B0();
 
-    u8 unk04[0x9C];
+    u8 unk60[0x40];
 };
 
 /** Partial grid of FieldClass15A5B0 cells with vtable D_15A5C0 in main data. */
@@ -123,6 +123,7 @@ public:
     float unk48;
     u8 unk4c[4];
     u8 unk50_0 : 1;
+    u8 unk51[0xF];
 };
 
 /** Partial FieldClass15A5C0 with vtable D_15A3D0 in main data. */
@@ -171,6 +172,41 @@ public:
     }
 
     virtual ~FieldClass15A040();
+
+    // FieldClass154D50 slot overrides; their bodies are still free functions at the slot addresses.
+    virtual void func_slot0c();
+
+    virtual s32 func_slot18(s32 capacity, void* output);
+
+    virtual void func_slot1c();
+
+    virtual void func_slot20();
+
+    virtual void func_slot24();
+
+    virtual void func_slot28();
+
+    virtual void func_slot2c();
+
+    virtual FieldBitset154E80* func_slot30();
+
+    virtual void func_slot34();
+
+    virtual void func_slot38();
+
+    virtual void func_slot40();
+
+    virtual void func_slot44();
+
+    virtual void func_slot48();
+
+    virtual void func_slot4c();
+
+    virtual void func_slot50();
+
+    virtual void func_slot54();
+
+    virtual void resize(s32 rows, s32 columns);
 };
 
 /** Partial FieldClass15A3D0 with vtable D_15A4A0 in main data. */
@@ -180,19 +216,29 @@ public:
     /** @brief Clear the pointers and the flag byte. */
     FieldClass15A4A0()
     {
-        unk2c = 0;
-        unk30 = 0;
-        unk34 = 0;
+        frame_header = 0;
+        frame_records = 0;
+        skip_frame_playback = 0;
     }
 
-    virtual ~FieldClass15A4A0()
-    {
-    }
+    virtual ~FieldClass15A4A0();
 
-    void* unk2c;
-    void* unk30;
-    u8 unk34;
+    /**
+     * @brief Advance the active cells' frame vectors and playback state into an output batch.
+     * @param capacity Output budget, counted in steps of the column count.
+     * @param output FieldGridOutputRecord records, each cell written at the start of its row.
+     * @param preserve_row_vector Nonzero to keep the first secondary element's vector.
+     */
+    virtual void func_002729A0(s32 capacity, void* output, s32 preserve_row_vector);
+
+    FieldResourceHeader273720* frame_header;
+    FieldResourceRecord273720* frame_records;
+    u8 skip_frame_playback;
 };
+
+inline FieldClass15A4A0::~FieldClass15A4A0()
+{
+}
 
 /** Partial FieldClass15A8D0 with vtable D_15A9A0 in main data. */
 class FieldClass15A9A0 : public FieldClass15A8D0
@@ -201,19 +247,29 @@ public:
     /** @brief Clear the two words and the flag. */
     FieldClass15A9A0()
     {
-        unk2c = 0;
-        unk30 = 0;
-        unk34 = 0;
+        frame_header = 0;
+        frame_records = 0;
+        skip_frame_playback = 0;
     }
 
-    virtual ~FieldClass15A9A0()
-    {
-    }
+    virtual ~FieldClass15A9A0();
 
-    void* unk2c;
-    void* unk30;
-    u8 unk34;
+    /**
+     * @brief Advance the active cells' frame vectors and playback state into an output batch.
+     * @param capacity Output budget, counted in steps of the column count.
+     * @param output FieldGridOutputRecord records, each cell written at the start of its row.
+     * @param preserve_row_vector Nonzero to keep the first secondary element's vector.
+     */
+    virtual void func_002729A0(s32 capacity, void* output, s32 preserve_row_vector);
+
+    FieldResourceHeader273720* frame_header;
+    FieldResourceRecord273720* frame_records;
+    u8 skip_frame_playback;
 };
+
+inline FieldClass15A9A0::~FieldClass15A9A0()
+{
+}
 
 /** Partial FieldClass15A4A0 with vtable D_15A300 in main data. */
 class FieldClass15A300 : public FieldClass15A4A0

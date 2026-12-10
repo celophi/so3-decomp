@@ -117,7 +117,15 @@ void* func_0024B4A0(const ResidentContext08* context);
  * @param object Receiver containing the halfword.
  * @return The unsigned halfword value.
  */
-u16 func_0024B4C0(const FieldObject24B4C0* object);
+s32 func_0024B4C0(const FieldObject24B4C0* object);
+
+/**
+ * @brief Find the first scene node of type 0x100 at or below a node, depth first.
+ * @param object Unused; passed down the search.
+ * @param node Node to start from.
+ * @return The node found, or null.
+ */
+void* func_0024B240(void* object, void* node);
 
 /**
  * @brief Update the receiver value and notify its target when present.

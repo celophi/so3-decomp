@@ -10,14 +10,14 @@ extern "C" {
 #endif
 
 /**
- * @brief Process a value on the field context with two option words.
- * @param context Field context receiver.
- * @param value Value to process.
- * @param option_a First option word.
- * @param option_b Second option word.
- * @return The created object.
+ * @brief Start a field transition: create a context resource loader for a resource and queue it.
+ * @param manager Field manager whose transition flag and timer are set.
+ * @param value Resource index.
+ * @param option_a Nonzero makes the manager the loader's completion callback.
+ * @param policy Auxiliary-file policy.
+ * @return The new loader, or null when it could not be created.
  */
-void* func_00258C90(void* context, u32 value, u32 option_a, u32 option_b);
+void* func_00258C90(struct ResidentContext08* manager, u32 value, u32 option_a, u8 policy);
 
 /**
  * @brief Create the screen text drawer if the system font resource is loaded and none exists yet.
@@ -168,6 +168,13 @@ extern "C" {
  * @param target Target position.
  */
 void func_00258680(FieldClass153CD0* loader, float duration, const FieldVec4B* target);
+
+/**
+ * @brief Show or hide the current field object's scene, and clear or set flag 0 on its kind-10 entries.
+ * @param loader Loader holding the current field object.
+ * @param visible Nonzero shows the scene and clears the flag.
+ */
+void func_00258750(FieldClass153CD0* loader, s32 visible);
 
 /**
  * @brief Release or hand over the loader's attached resource buffers.

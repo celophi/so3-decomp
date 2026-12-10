@@ -1,6 +1,7 @@
 #include "include_asm.h"
 #include "overlays/1067-00/text_001FF260.h"
 #include "overlays/1067-00/text_00207AF0.h"
+#include "overlays/1067-00/field_frame.h"
 #include "overlays/1067-00/text_0021FB80.h"
 #include "overlays/1067-00/text_001E6C50.h"
 #include "overlays/lib/animation.h"
@@ -120,15 +121,6 @@ extern "C" void func_00204E40(FieldCallbackState*);
 extern "C" void* func_00204A10(void*);
 
 extern "C" void func_45B0E0(void*, void*, bool);
-
-/**
- * @brief Read the field frame increment.
- * @return Current frame increment.
- */
-static inline float field_frame_ticks()
-{
-    return g_frame_ticks;
-}
 
 /**
  * @brief Measure the vector's xyz length.

@@ -57,7 +57,7 @@ public:
     s8 unk18;
 };
 
-/** Partial Field object with vtable D_15BA50 in main data and an owned child at offset 0x18. */
+/** Field image with vtable D_15BA50 in main data: a textured quad drawn through its own draw buffer and model. */
 class FieldClass15BA50 : public FieldListObject
 {
 public:
@@ -67,8 +67,26 @@ public:
     /** @brief Detach this object, delete the child when present, then delete this object. */
     virtual void func_001DD7B0();
 
-    u8 unk14[4];
+    /**
+     * @brief Build the image's quad from a rectangle of its texture and queue the model for drawing.
+     * @param x Left edge of the rectangle in the texture, in texels.
+     * @param y Top edge of the rectangle in the texture.
+     * @param width Rectangle width, which is also the quad's width.
+     * @param height Rectangle height, which is also the quad's height.
+     * @param color Vertex color.
+     * @param depth Z position of the quad.
+     */
+    void set_rectangle(s32 x, s32 y, s32 width, s32 height, u32 color, s32 depth);
+
+    class LibDrawBuffer* draw_buffer;
     LibModel* model;
+    s32 texture_width;
+    s32 texture_height;
+    s32 palette_width;
+    s32 palette_height;
+    u8 end_mode;
+    u8 centered;
+    u8 has_palette;
 };
 
 /** One line's fade: alpha, time left, fade time, drift, home position and step. */

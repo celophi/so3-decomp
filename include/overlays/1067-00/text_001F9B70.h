@@ -14,11 +14,40 @@ typedef struct FieldScriptCursorF14 FieldScriptCursorF14;
 class FieldClass150C10 : public FieldClass1DD400
 {
 public:
+    /**
+     * @brief Allocate through the Lib heap.
+     * @param size Allocation size.
+     * @return Storage or null.
+     */
+    static void* operator new(u32 size);
+
+    /** @brief Start with no target and every flag clear. */
+    FieldClass150C10()
+    {
+        unk3c = 0;
+        unk48 = 0;
+        unk49_0 = 0;
+        unk49_1 = 0;
+        unk49_2 = 0;
+    }
+
     /** @brief Advance the field callback. */
     virtual void func_001FC020();
 
     /** @brief Release the callback. */
     virtual void func_001FC370();
+
+    u8 unk04[0x34];
+    FieldClass150C10* unk38;
+    void* unk3c;
+    void* unk40;
+    u8 unk44[4];
+    u8 unk48;
+    u8 unk49_0 : 1;
+    u8 unk49_1 : 1;
+    u8 unk49_2 : 1;
+    u8 unk49_3_7 : 5;
+    u8 unk4a[6];
 };
 #endif
 
