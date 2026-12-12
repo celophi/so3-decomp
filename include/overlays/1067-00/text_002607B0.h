@@ -165,13 +165,6 @@ typedef struct FieldVector2624
 } __attribute__((aligned(16))) FieldVector2624;
 #endif
 
-/** Aligned four-float value that can be cleared as one packed word. */
-typedef union FieldVector262900
-{
-    float floats[4];
-    unsigned __int128 packed;
-} FieldVector262900;
-
 #ifdef __cplusplus
 extern "C" {
 #endif
@@ -189,18 +182,6 @@ s32 func_002610E0(void* object);
  */
 void func_00261FC0(FieldObject261FC0* owner);
 
-/**
- * @brief Clear an aligned vector.
- * @param vector Vector to clear.
- */
-void func_002624B0(FieldVector262900* vector);
-
-/**
- * @brief Clear an aligned vector and set its fourth component to 1.0.
- * @param vector Vector to initialize.
- */
-void func_00262900(FieldVector262900* vector);
-
 
 
 
@@ -210,30 +191,6 @@ void func_00262900(FieldVector262900* vector);
  * @return Always 3.
  */
 s32 func_00263680(FieldObject153E00* object);
-
-/**
- * @brief Copy one aligned vector to two destinations.
- * @param first First destination.
- * @param second Second destination.
- * @param source Vector to copy.
- */
-void func_002624C0(FieldVector2624* first, FieldVector2624* second,
-                   const FieldVector2624* source);
-
-/**
- * @brief Set all four vector components to one value.
- * @param vector Vector to update.
- * @param value Value to store in each component.
- * @return The vector.
- */
-FieldVector2624* func_002624D0(FieldVector2624* vector, float value);
-
-/**
- * @brief Return the supplied vector pointer.
- * @param vector Vector to return.
- * @return The supplied pointer.
- */
-FieldVector2624* func_002624F0(FieldVector2624* vector);
 
 /**
  * @brief Give the renderer back the light list the owner replaced, and release the owner's scene light.

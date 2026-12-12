@@ -128,7 +128,7 @@ public:
 
     virtual s32 func_slot18(s32 capacity, void* output);
 
-    virtual void func_slot1c();
+    virtual void* row_at(s32 index);
 
     virtual void func_slot20();
 

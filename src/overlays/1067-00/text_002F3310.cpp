@@ -10,6 +10,7 @@
 #include "overlays/1067-00/text_0027E520.h"
 #include "overlays/1067-00/text_002AE9E0.h"
 #include "overlays/1067-00/text_002E1870.h"
+#include "overlays/lib/label_widgets.h"
 #include "overlays/lib/panel.h"
 #include "overlays/lib/renderer.h"
 #include "overlays/lib/transform_owner_inlines.h"
@@ -40,9 +41,12 @@ extern "C" FieldMovieEndMarker D_001B6018;
 
 extern LibCamera* g_scene_camera;
 
+/** Rectangle of one credits model in the credits texture. */
 struct FieldCreditsModel
 {
-    u8 unk00[0xC];
+    float x;
+    float y;
+    float width;
     float height;
 };
 
@@ -392,6 +396,57 @@ FieldClass15BA50::~FieldClass15BA50()
     }
 }
 
+/** @brief Start with no draw buffer or model, uncentred. */
+inline FieldClass15BA50::FieldClass15BA50()
+{
+    draw_buffer = 0;
+    model = 0;
+    centered = 0;
+    end_mode = 0;
+}
+
+/**
+ * @brief Recreate the draw buffer and model and upload a texture.
+ * @param texture Texture resource.
+ */
+inline void FieldClass15BA50::set_texture(const LibImageResource* texture)
+{
+    if (draw_buffer != 0)
+    {
+        delete draw_buffer;
+    }
+
+    if (model != 0)
+    {
+        model->destroy();
+    }
+
+    draw_buffer = new (0) LibDrawBuffer;
+    model = new (0) LibModel;
+    draw_buffer->allocate_storage(1, 0x600, 2, 8);
+    lib_draw_buffer_add_texture(draw_buffer, texture);
+    const LibImageInfo* info = lib_image_info(texture);
+    texture_width = 1 << info->width_log2;
+    texture_height = 1 << info->height_log2;
+}
+
+/**
+ * @brief Set a clip region's rectangle and clear its display.
+ * @param clip Clip region.
+ * @param left Left edge.
+ * @param top Top edge.
+ * @param right Right edge.
+ * @param bottom Bottom edge.
+ */
+static inline void set_clip(LibClipRegion* clip, s32 left, s32 top, s32 right, s32 bottom)
+{
+    clip->left = left;
+    clip->top = top;
+    clip->right = right;
+    clip->bottom = bottom;
+    clip->display = 0;
+}
+
 /** @brief Scroll the lines up, dropping each one that leaves the top, and move the models with them. */
 void FieldClass15BA70::scroll()
 {
@@ -431,14 +486,14 @@ void FieldClass15BA70::scroll()
                 if (unk374[j] != 0)
                 {
                     lib_object_detach_owner(unk374[j]);
-                    unk374[j]->func_001DD7B0();
+                    unk374[j]->destroy();
                     unk374[j] = 0;
                 }
 
                 if (unk39c[j] != 0)
                 {
                     lib_object_detach_owner(unk39c[j]);
-                    unk39c[j]->func_001DD7B0();
+                    unk39c[j]->destroy();
                     unk39c[j] = 0;
                 }
 
@@ -508,19 +563,767 @@ void FieldClass15BA70::fade_lines()
     }
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002F3310", func_002F4730);
+// TODO: Only level 4 matches these two: it keeps each slot's address and index across the calls and reuses values from
+//       before the baseline ternary after it, like the game does.
+#pragma push
+#pragma optimization_level 4
+/**
+ * @brief Add a credits model from the credits texture below the screen, with a shadow copy for the music credits, and
+ * clip it to the scrolling area unless the screen is widescreen.
+ * @param object Credits screen.
+ * @param model Index of the model's rectangle in the credits texture.
+ * @param scale Model scale.
+ */
+extern "C" void func_002F4730(FieldClass15BA70* object, s32 model, float scale)
+{
+    s32 i = object->claim_model();
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002F3310", func_002F4E40);
+    if (!object->unk1d38)
+    {
+        object->unk374[i] = new (0) LibClipRegion;
+        static_cast<LibRenderer*>(g_renderer)->append_node(object->unk374[i], -1);
+        set_clip(object->unk374[i], 0, 45, 639, 403);
+    }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002F3310", func_002F52D0);
+    if (object->unk1cfc == 1)
+    {
+        float shadow = 12.0f * (0.6f * object->unk1d30);
+        object->models[i] = new (0) FieldClass15BA50;
+        object->models[i]->centered = 1;
+        object->models[i]->set_texture((const LibImageResource*)(((u32)object->unk1d10 + 0x7F) & ~0x7F));
+        object->models[i]->set_rectangle((s32)D_31C2A0[model].x, (s32)D_31C2A0[model].y, (s32)D_31C2A0[model].width,
+                                         (s32)D_31C2A0[model].height, 0x80101418, 0);
+        object->models[i]->model->set_scale(scale * object->unk1d28, scale * object->unk1d28, 1.0f);
+        float base = object->unk1d38 ? 480.0f : 404.0f;
+        float y = 4.0f * object->unk1d28 + (shadow + base) - 224.0f +
+                  0.5f * (object->unk1d28 * (scale * D_31C2A0[model].height));
+        object->models[i]->model->set_translation(shadow, y, 0.0f);
+        object->model_y[i] = y;
+    }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002F3310", func_002F61A0);
+    i = object->claim_model();
+    object->models[i] = new (0) FieldClass15BA50;
+    object->models[i]->centered = 1;
+    object->models[i]->set_texture((const LibImageResource*)(((u32)object->unk1d10 + 0x7F) & ~0x7F));
+    object->models[i]->set_rectangle((s32)D_31C2A0[model].x, (s32)D_31C2A0[model].y, (s32)D_31C2A0[model].width,
+                                     (s32)D_31C2A0[model].height, 0x80607880, 0);
+    object->models[i]->model->set_scale(scale * object->unk1d28, scale * object->unk1d28, 1.0f);
+    float base = object->unk1d38 ? 480.0f : 404.0f;
+    float y = 4.0f * object->unk1d28 + base - 224.0f + 0.5f * (object->unk1d28 * (scale * D_31C2A0[model].height));
+    object->models[i]->model->set_translation(object->unk1d34 - 320.0f, y, 0.0f);
+    object->model_y[i] = y;
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002F3310", add_raised_line__16FieldClass15BA70FiUc);
+    if (!object->unk1d38)
+    {
+        object->unk39c[i] = new (0) LibClipRegion;
+        static_cast<LibRenderer*>(g_renderer)->append_node(object->unk39c[i], -1);
+        set_clip(object->unk39c[i], 0, 0, 639, 447);
+    }
+}
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002F3310", func_002F70D0);
+/**
+ * @brief Add a row of lines side by side, centred on the screen, each with a raised shadow line for the music credits.
+ * @param object Credits screen.
+ * @param count Number of lines.
+ * @param keys Message key of each line.
+ */
+extern "C" void func_002F4E40(FieldClass15BA70* object, s32 count, const s32* keys)
+{
+    float music_scale = object->unk1cfc == 1 ? 0.8f : 1.0f;
+    float raise = object->unk1cfc == 1 ? 12.0f * (0.8f * object->unk1d30) : 0.0f;
+    float spacing = 220.0f * object->unk1d30;
+    float x = object->unk1d34 - 0.5f * (float)(count - 1) * spacing;
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002F3310", func_002F7CD0);
+    for (s32 n = 0; n < count; n++)
+    {
+        if (object->unk1cfc == 1)
+        {
+            s32 i = object->claim_line();
+            object->lines[i] = new (0) LibTextWidget(object->unk1d18, keys[n] + 3, 1, 0.0f, 0.0f, 640.0f, 448.0f);
+            object->lines[i]->set_scale(0.85f * object->unk1d2c * object->unk1d28);
+            object->lines[i]->set_scale_y(0.85f * object->unk1d28);
+            object->lines[i]->set_tint(0x607880);
+            LibTextExtent* bounds = lib_text_measure_bounds(object->lines[i]);
+            float base = object->unk1d38 ? 480.0f : 404.0f;
+            object->lines[i]->set_position(x - 0.5f * bounds->width, 18.0f + (base - 0.5f * bounds->height));
+            lib_container_attach_widget(object->unk1c, object->lines[i]);
+            object->line_y[i] = object->lines[i]->unk18.unk04;
+        }
+
+        s32 i = object->claim_line();
+        object->lines[i] = new (0) LibTextWidget(object->unk1d18, keys[n] + 1, 1, 0.0f, 0.0f, 640.0f, 448.0f);
+        object->lines[i]->set_scale(music_scale * (0.85f * object->unk1d2c * object->unk1d28));
+        object->lines[i]->set_scale_y(0.85f * object->unk1d28 * music_scale);
+        object->lines[i]->set_tint(object->unk1cfc == 1 ? 0x101418 : 0x607880);
+        LibTextExtent* bounds = lib_text_measure_bounds(object->lines[i]);
+        float base = object->unk1d38 ? 480.0f : 404.0f;
+        object->lines[i]->set_position(x - 0.5f * bounds->width, 18.0f + (raise + base - 0.5f * bounds->height));
+        lib_container_attach_widget(object->unk18, object->lines[i]);
+        object->line_y[i] = object->lines[i]->unk18.unk04;
+        x += spacing;
+    }
+}
+#pragma pop
+
+// TODO: These four only match at level 4, like func_002F4E40.
+#pragma push
+#pragma optimization_level 4
+/**
+ * @brief Add a two-line credits title, with the music version's words beside it.
+ * @param object Credits scene.
+ * @param key Message key of the first line; the second follows it, the music version's words are key + 2 on.
+ * @param tinted Nonzero to add the word after the second line.
+ */
+extern "C" void func_002F52D0(FieldClass15BA70* object, s32 key, s32 tinted)
+{
+    float music_scale = object->unk1cfc == 1 ? 0.8f : 1.0f;
+    float raise = object->unk1cfc == 1 ? 12.0f * (0.8f * object->unk1d30) : 0.0f;
+
+    if (object->unk1cfc == 1)
+    {
+        {
+            s32 i = object->claim_line();
+            object->lines[i] = new (0) LibTextWidget(0.0f, 0.0f, 640.0f, 448.0f, object->unk1d18, key + 3, 1);
+            object->lines[i]->set_scale(0.7f * object->unk1d2c * object->unk1d28);
+            object->lines[i]->set_scale_y(0.7f * object->unk1d28);
+            object->lines[i]->set_tint(0x607880);
+            LibTextExtent* bounds = lib_text_measure_bounds(object->lines[i]);
+            float base = object->unk1d38 ? 480.0f : 404.0f;
+            object->lines[i]->set_position(object->unk1d34 - 12.0f - bounds->width, 20.0f + (base - 0.5f * bounds->height));
+            lib_container_attach_widget(object->unk1c, object->lines[i]);
+            object->line_y[i] = object->lines[i]->unk18.unk04;
+        }
+
+        {
+            s32 i = object->claim_line();
+            object->lines[i] = new (0) LibTextWidget(0.0f, 0.0f, 640.0f, 448.0f, object->unk1d18, key + 4, 1);
+            object->lines[i]->set_scale(0.7f * object->unk1d2c * object->unk1d28);
+            object->lines[i]->set_scale_y(0.7f * object->unk1d28);
+            object->lines[i]->set_tint(0x607880);
+            LibTextExtent* bounds = lib_text_measure_bounds(object->lines[i]);
+            float base = object->unk1d38 ? 480.0f : 404.0f;
+            object->lines[i]->set_position(object->unk1d34 - 12.0f - bounds->width,
+                                           60.0f + (base - 0.5f * bounds->height) - 12.0f * (1.0f / object->unk1d28));
+            lib_container_attach_widget(object->unk1c, object->lines[i]);
+            object->line_y[i] = object->lines[i]->unk18.unk04;
+        }
+
+        s32 i = object->claim_line();
+        object->lines[i] = new (0) LibTextWidget(0.0f, 0.0f, 640.0f, 448.0f, object->unk1d18, key + 5, 1);
+        object->lines[i]->set_scale(object->unk1d2c * object->unk1d28);
+        object->lines[i]->set_scale_y(object->unk1d28);
+        object->lines[i]->set_tint(0x607880);
+        LibTextExtent* bounds = lib_text_measure_bounds(object->lines[i]);
+        float base = object->unk1d38 ? 480.0f : 404.0f;
+        float y = 40.0f + (base - 0.5f * bounds->height) - 6.0f * (1.0f / object->unk1d28);
+        float x = 12.0f + object->unk1d34;
+        float next = x + bounds->width + 8.0f * object->unk1d28;
+        object->lines[i]->set_position(x, y);
+        lib_container_attach_widget(object->unk1c, object->lines[i]);
+        object->line_y[i] = object->lines[i]->unk18.unk04;
+
+        if (tinted)
+        {
+            s32 i = object->claim_line();
+            object->lines[i] = new (0) LibTextWidget(0.0f, 0.0f, 640.0f, 448.0f, object->unk1d18, key + 6, 1);
+            object->lines[i]->set_scale(object->unk1d2c * object->unk1d28);
+            object->lines[i]->set_scale_y(object->unk1d28);
+            object->lines[i]->set_tint(0x607880);
+            LibTextExtent* bounds = lib_text_measure_bounds(object->lines[i]);
+            float base = object->unk1d38 ? 480.0f : 404.0f;
+            object->lines[i]->set_position(next, 40.0f + (base - 0.5f * bounds->height) - 6.0f * (1.0f / object->unk1d28));
+            lib_container_attach_widget(object->unk1c, object->lines[i]);
+            object->line_y[i] = object->lines[i]->unk18.unk04;
+        }
+    }
+
+    {
+        s32 i = object->claim_line();
+        object->lines[i] = new (0) LibTextWidget(0.0f, 0.0f, 640.0f, 448.0f, object->unk1d18, key, 1);
+        object->lines[i]->set_scale(music_scale * (0.7f * object->unk1d2c * object->unk1d28));
+        object->lines[i]->set_scale_y(0.7f * object->unk1d28 * music_scale);
+        object->lines[i]->set_tint(object->unk1cfc == 1 ? 0x101418 : 0x607880);
+        LibTextExtent* bounds = lib_text_measure_bounds(object->lines[i]);
+        float base = object->unk1d38 ? 480.0f : 404.0f;
+        object->lines[i]->set_position(raise + (object->unk1d34 - 12.0f - bounds->width),
+                                       20.0f + (raise + base - 0.5f * bounds->height));
+        lib_container_attach_widget(object->unk18, object->lines[i]);
+        object->line_y[i] = object->lines[i]->unk18.unk04;
+    }
+
+    {
+        s32 i = object->claim_line();
+        object->lines[i] = new (0) LibTextWidget(0.0f, 0.0f, 640.0f, 448.0f, object->unk1d18, key + 1, 1);
+        object->lines[i]->set_scale(music_scale * (0.7f * object->unk1d2c * object->unk1d28));
+        object->lines[i]->set_scale_y(0.7f * object->unk1d28 * music_scale);
+        object->lines[i]->set_tint(object->unk1cfc == 1 ? 0x101418 : 0x607880);
+        LibTextExtent* bounds = lib_text_measure_bounds(object->lines[i]);
+        float base = object->unk1d38 ? 480.0f : 404.0f;
+        object->lines[i]->set_position(raise + (object->unk1d34 - 12.0f - bounds->width),
+                                       60.0f + (raise + base - 0.5f * bounds->height) - 12.0f * (1.0f / object->unk1d28));
+        lib_container_attach_widget(object->unk18, object->lines[i]);
+        object->line_y[i] = object->lines[i]->unk18.unk04;
+    }
+
+    s32 i = object->claim_line();
+    object->lines[i] = new (0) LibTextWidget(0.0f, 0.0f, 640.0f, 448.0f, object->unk1d18, key + 2, 1);
+    object->lines[i]->set_scale(music_scale * (object->unk1d2c * object->unk1d28));
+    object->lines[i]->set_scale_y(object->unk1d28 * music_scale);
+    object->lines[i]->set_tint(object->unk1cfc == 1 ? 0x101418 : 0x607880);
+    LibTextExtent* bounds = lib_text_measure_bounds(object->lines[i]);
+    float base = object->unk1d38 ? 480.0f : 404.0f;
+    float y = 40.0f + (raise + base - 0.5f * bounds->height) - 6.0f * (1.0f / object->unk1d28);
+    float x = 12.0f + object->unk1d34 + raise;
+    float next = x + bounds->width + 8.0f * object->unk1d28;
+    object->lines[i]->set_position(x, y);
+    lib_container_attach_widget(object->unk18, object->lines[i]);
+    object->line_y[i] = object->lines[i]->unk18.unk04;
+
+    if (tinted)
+    {
+        s32 i = object->claim_line();
+        object->lines[i] = new (0) LibTextWidget(0.0f, 0.0f, 640.0f, 448.0f, object->unk1d18, key + 6, 1);
+        object->lines[i]->set_scale(music_scale * (object->unk1d2c * object->unk1d28));
+        object->lines[i]->set_scale_y(object->unk1d28 * music_scale);
+        object->lines[i]->set_tint(object->unk1cfc == 1 ? 0x101418 : 0x607880);
+        LibTextExtent* bounds = lib_text_measure_bounds(object->lines[i]);
+        float base = object->unk1d38 ? 480.0f : 404.0f;
+        object->lines[i]->set_position(next, 40.0f + (raise + base - 0.5f * bounds->height) - 6.0f * (1.0f / object->unk1d28));
+        lib_container_attach_widget(object->unk18, object->lines[i]);
+        object->line_y[i] = object->lines[i]->unk18.unk04;
+    }
+}
+
+/**
+ * @brief Add a credits heading line: an optional small line before it, and an optional third word after it.
+ * @param object Credits scene.
+ * @param key Message key of the heading; the music variant's words follow it.
+ * @param small Nonzero to add the small line before the heading.
+ * @param tinted Nonzero to add the word after the heading.
+ */
+extern "C" void func_002F61A0(FieldClass15BA70* object, s32 key, s32 small, s32 tinted)
+{
+    float music_scale = object->unk1cfc == 1 ? 0.8f : 1.0f;
+    float raise = object->unk1cfc == 1 ? 12.0f * (0.8f * object->unk1d30) : 0.0f;
+
+    if (object->unk1cfc == 1)
+    {
+        if (small)
+        {
+            s32 i = object->claim_line();
+            object->lines[i] = new (0) LibTextWidget(0.0f, 0.0f, 640.0f, 448.0f, object->unk1d18, key + 2, 1);
+            object->lines[i]->set_scale(0.7f * object->unk1d2c * object->unk1d28);
+            object->lines[i]->set_scale_y(0.7f * object->unk1d28);
+            object->lines[i]->set_tint(0x607880);
+            LibTextExtent* bounds = lib_text_measure_bounds(object->lines[i]);
+            float base = object->unk1d38 ? 480.0f : 404.0f;
+            object->lines[i]->set_position(object->unk1d34 - 12.0f - bounds->width, 20.0f + (base - 0.5f * bounds->height));
+            lib_container_attach_widget(object->unk1c, object->lines[i]);
+            object->line_y[i] = object->lines[i]->unk18.unk04;
+        }
+
+        s32 i = object->claim_line();
+        object->lines[i] = new (0) LibTextWidget(0.0f, 0.0f, 640.0f, 448.0f, object->unk1d18, key + 3, 1);
+        object->lines[i]->set_scale(object->unk1d2c * object->unk1d28);
+        object->lines[i]->set_scale_y(object->unk1d28);
+        object->lines[i]->set_tint(0x607880);
+        LibTextExtent* bounds = lib_text_measure_bounds(object->lines[i]);
+        float base = object->unk1d38 ? 480.0f : 404.0f;
+        float y = 20.0f + (base - 0.5f * bounds->height);
+        float x = 12.0f + object->unk1d34;
+        float next = 8.0f * object->unk1d28 + (x + bounds->width);
+        object->lines[i]->set_position(x, y);
+        lib_container_attach_widget(object->unk1c, object->lines[i]);
+        object->line_y[i] = object->lines[i]->unk18.unk04;
+
+        if (tinted)
+        {
+            s32 i = object->claim_line();
+            object->lines[i] = new (0) LibTextWidget(0.0f, 0.0f, 640.0f, 448.0f, object->unk1d18, key + 4, 1);
+            object->lines[i]->set_scale(object->unk1d2c * object->unk1d28);
+            object->lines[i]->set_scale_y(object->unk1d28);
+            object->lines[i]->set_tint(0x607880);
+            LibTextExtent* bounds = lib_text_measure_bounds(object->lines[i]);
+            float base = object->unk1d38 ? 480.0f : 404.0f;
+            object->lines[i]->set_position(next, 20.0f + (base - 0.5f * bounds->height));
+            lib_container_attach_widget(object->unk1c, object->lines[i]);
+            object->line_y[i] = object->lines[i]->unk18.unk04;
+        }
+    }
+
+    if (small)
+    {
+        s32 i = object->claim_line();
+        object->lines[i] = new (0) LibTextWidget(0.0f, 0.0f, 640.0f, 448.0f, object->unk1d18, key, 1);
+        object->lines[i]->set_scale(music_scale * (0.7f * object->unk1d2c * object->unk1d28));
+        object->lines[i]->set_scale_y(0.7f * object->unk1d28 * music_scale);
+        object->lines[i]->set_tint(object->unk1cfc == 1 ? 0x101418 : 0x607880);
+        LibTextExtent* bounds = lib_text_measure_bounds(object->lines[i]);
+        float base = object->unk1d38 ? 480.0f : 404.0f;
+        object->lines[i]->set_position(raise + (object->unk1d34 - 12.0f - bounds->width),
+                                       20.0f + (raise + base - 0.5f * bounds->height));
+        lib_container_attach_widget(object->unk18, object->lines[i]);
+        object->line_y[i] = object->lines[i]->unk18.unk04;
+    }
+
+    s32 i = object->claim_line();
+    object->lines[i] = new (0) LibTextWidget(0.0f, 0.0f, 640.0f, 448.0f, object->unk1d18, key + 1, 1);
+    object->lines[i]->set_scale(music_scale * (object->unk1d2c * object->unk1d28));
+    object->lines[i]->set_scale_y(object->unk1d28 * music_scale);
+    object->lines[i]->set_tint(object->unk1cfc == 1 ? 0x101418 : 0x607880);
+    LibTextExtent* bounds = lib_text_measure_bounds(object->lines[i]);
+    float base = object->unk1d38 ? 480.0f : 404.0f;
+    float y = 20.0f + (raise + base - 0.5f * bounds->height);
+    float x = 12.0f + object->unk1d34 + raise;
+    float next = 8.0f * object->unk1d28 + (x + bounds->width);
+    object->lines[i]->set_position(x, y);
+    lib_container_attach_widget(object->unk18, object->lines[i]);
+    object->line_y[i] = object->lines[i]->unk18.unk04;
+
+    if (tinted)
+    {
+        s32 i = object->claim_line();
+        object->lines[i] = new (0) LibTextWidget(0.0f, 0.0f, 640.0f, 448.0f, object->unk1d18, key + 4, 1);
+        object->lines[i]->set_scale(music_scale * (object->unk1d2c * object->unk1d28));
+        object->lines[i]->set_scale_y(object->unk1d28 * music_scale);
+        object->lines[i]->set_tint(object->unk1cfc == 1 ? 0x101418 : 0x607880);
+        LibTextExtent* bounds = lib_text_measure_bounds(object->lines[i]);
+        float base = object->unk1d38 ? 480.0f : 404.0f;
+        object->lines[i]->set_position(next, 20.0f + (raise + base - 0.5f * bounds->height));
+        lib_container_attach_widget(object->unk18, object->lines[i]);
+        object->line_y[i] = object->lines[i]->unk18.unk04;
+    }
+}
+
+/**
+ * @brief Add a raised credits line, with its music variant above it in the music version.
+ * @param key Message key of the line; the music variant is key + 2.
+ * @param small Nonzero to draw the line at 0.8 scale.
+ */
+void FieldClass15BA70::add_raised_line(s32 key, u8 small)
+{
+    float music_scale = unk1cfc == 1 ? 0.8f : 1.0f;
+    float raise = unk1cfc == 1 ? 12.0f * (0.8f * unk1d30) : 0.0f;
+    float scale = small ? 0.8f : 1.0f;
+
+    if (unk1cfc == 1)
+    {
+        s32 i = claim_line();
+        lines[i] = new (0) LibTextWidget(0.0f, 0.0f, 640.0f, 448.0f, unk1d18, key + 2, 1);
+        lines[i]->set_scale(scale * (0.9f * unk1d2c * unk1d28));
+        lines[i]->set_scale_y(0.9f * unk1d28 * scale);
+        lines[i]->set_tint(0x607880);
+        LibTextExtent* bounds = lib_text_measure_bounds(lines[i]);
+        float base = unk1d38 ? 480.0f : 404.0f;
+        lines[i]->set_position(unk1d34 - 0.5f * bounds->width, 20.0f + (base - 0.5f * bounds->height));
+        lib_container_attach_widget(unk1c, lines[i]);
+        line_y[i] = lines[i]->unk18.unk04;
+    }
+
+    s32 i = claim_line();
+    lines[i] = new (0) LibTextWidget(0.0f, 0.0f, 640.0f, 448.0f, unk1d18, key, 1);
+    lines[i]->set_scale(scale * (music_scale * (0.9f * unk1d2c * unk1d28)));
+    lines[i]->set_scale_y(scale * (0.9f * unk1d28 * music_scale));
+    lines[i]->set_tint(unk1cfc == 1 ? 0x101418 : 0x607880);
+    LibTextExtent* bounds = lib_text_measure_bounds(lines[i]);
+    float base = unk1d38 ? 480.0f : 404.0f;
+    lines[i]->set_position(raise + (unk1d34 - 0.5f * bounds->width), raise + (20.0f + (base - 0.5f * bounds->height)));
+    lib_container_attach_widget(unk18, lines[i]);
+    line_y[i] = lines[i]->unk18.unk04;
+}
+
+/**
+ * @brief Add one name of a credits row, fading in after a delay.
+ * @param object Credits scene.
+ * @param key Message key of the name; the music version's words are key + 2 and key + 3.
+ * @param column Column of this name in its row.
+ * @param count Names in the row.
+ * @param delay Time before the name fades in.
+ * @param style 0 for the name alone, 1 or 2 to add the word before it, 2 shifted half a column.
+ */
+extern "C" void func_002F70D0(FieldClass15BA70* object, s32 key, s32 column, s32 count, float delay, s32 style)
+{
+    float spacing = 64.0f;
+
+    switch (count)
+    {
+    case 1:
+    case 2:
+        spacing = 64.0f;
+        break;
+    case 3:
+        spacing = 60.0f;
+        break;
+    case 4:
+        spacing = 56.0f;
+        break;
+    case 5:
+        spacing = 48.0f;
+        break;
+    }
+
+    float span = object->unk1d30 * ((float)(count - 1) * spacing);
+
+    if (object->unk1cfc == 1)
+    {
+        if (style)
+        {
+            s32 i = object->claim_line();
+            object->lines[i] = new (0) LibTextWidget(0.0f, 0.0f, 640.0f, 448.0f, object->unk1d18, key + 2, 1);
+            object->lines[i]->set_scale(0.8f * (object->unk1d2c * object->unk1d28));
+            object->lines[i]->set_scale_y(0.8f * object->unk1d28);
+            object->lines[i]->set_tint(0x607880);
+            lib_container_attach_widget(object->unk1c, object->lines[i]);
+            LibTextExtent* bounds = lib_text_measure_bounds(object->lines[i]);
+            float x;
+            float y;
+
+            if (style == 1)
+            {
+                if (count >= 2)
+                {
+                    y = 224.0f + ((float)column * span / (float)(count - 1) - 0.5f * bounds->height) - 0.5f * span;
+                }
+                else
+                {
+                    y = 224.0f + ((float)column * span / (float)count - 0.5f * bounds->height) - 0.5f * span;
+                }
+
+                x = object->unk1d34 - 20.0f - bounds->width;
+            }
+            else
+            {
+                if (count >= 2)
+                {
+                    y = 224.0f + (((float)column - 0.5f) * span / (float)(count - 1) - 0.5f * bounds->height) - 0.5f * span;
+                }
+                else
+                {
+                    y = 224.0f + (((float)column - 0.5f) * span / (float)count - 0.5f * bounds->height) - 0.5f * span;
+                }
+
+                x = object->unk1d34 - 20.0f - bounds->width;
+            }
+
+            object->lines[i]->set_position(x, y);
+            object->lines[i]->set_alpha(0.0f);
+            object->fades[i].step = 1;
+            object->fades[i].alpha = 0.0f;
+            object->fades[i].time = delay;
+            object->fades[i].duration = 0.5f;
+            object->fades[i].drift = 0.15625f;
+            LibTextWidget* line = object->lines[i];
+            object->fades[i].x = line->unk18.unk00;
+            object->fades[i].y = line->unk18.unk04;
+        }
+
+        s32 i = object->claim_line();
+        object->lines[i] = new (0) LibTextWidget(0.0f, 0.0f, 640.0f, 448.0f, object->unk1d18, key + 3, 1);
+        object->lines[i]->set_scale(object->unk1d2c * object->unk1d28);
+        object->lines[i]->set_scale_y(object->unk1d28);
+        object->lines[i]->set_tint(0x607880);
+        lib_container_attach_widget(object->unk1c, object->lines[i]);
+        LibTextExtent* bounds = lib_text_measure_bounds(object->lines[i]);
+        float y;
+
+        if (count >= 2)
+        {
+            y = 224.0f + ((float)column * span / (float)(count - 1) - 0.5f * bounds->height) - 0.5f * span;
+        }
+        else
+        {
+            y = 224.0f + ((float)column * span / (float)count - 0.5f * bounds->height) - 0.5f * span;
+        }
+
+        object->lines[i]->set_position(20.0f + object->unk1d34, y);
+        object->lines[i]->set_alpha(0.0f);
+        object->fades[i].step = 1;
+        object->fades[i].alpha = 0.0f;
+        object->fades[i].time = delay;
+        object->fades[i].duration = 0.5f;
+        object->fades[i].drift = 0.15625f;
+        LibTextWidget* line = object->lines[i];
+        object->fades[i].x = line->unk18.unk00;
+        object->fades[i].y = line->unk18.unk04;
+    }
+
+    float music_scale = object->unk1cfc == 1 ? 0.8f : 1.0f;
+    float raise = object->unk1cfc == 1 ? 12.0f * object->unk1d30 : 0.0f;
+
+    if (style)
+    {
+        s32 i = object->claim_line();
+        object->lines[i] = new (0) LibTextWidget(0.0f, 0.0f, 640.0f, 448.0f, object->unk1d18, key, 1);
+        object->lines[i]->set_scale(music_scale * (0.8f * (object->unk1d2c * object->unk1d28)));
+        object->lines[i]->set_scale_y(0.8f * object->unk1d28 * music_scale);
+        object->lines[i]->set_tint(object->unk1cfc == 1 ? 0x101418 : 0x607880);
+        lib_container_attach_widget(object->unk18, object->lines[i]);
+        LibTextExtent* bounds = lib_text_measure_bounds(object->lines[i]);
+        float x;
+        float y;
+
+        if (style == 1)
+        {
+            if (count >= 2)
+            {
+                y = raise + (224.0f + ((float)column * span / (float)(count - 1) - 0.5f * bounds->height) - 0.5f * span);
+            }
+            else
+            {
+                y = raise + (224.0f + ((float)column * span / (float)count - 0.5f * bounds->height) - 0.5f * span);
+            }
+
+            x = raise + (object->unk1d34 - 20.0f - bounds->width);
+        }
+        else
+        {
+            if (count >= 2)
+            {
+                y = raise + (224.0f + (((float)column - 0.5f) * span / (float)(count - 1) - 0.5f * bounds->height) -
+                             0.5f * span);
+            }
+            else
+            {
+                y = raise + (224.0f + ((float)column * span / (float)(count - 1) - 0.5f * bounds->height) - 0.75f * span);
+            }
+
+            x = raise + (object->unk1d34 - 20.0f - bounds->width);
+        }
+
+        object->lines[i]->set_position(x, y);
+        object->lines[i]->set_alpha(0.0f);
+        object->fades[i].step = 1;
+        object->fades[i].alpha = 0.0f;
+        object->fades[i].time = delay;
+        object->fades[i].duration = 0.5f;
+        object->fades[i].drift = 0.15625f;
+        LibTextWidget* line = object->lines[i];
+        object->fades[i].x = line->unk18.unk00;
+        object->fades[i].y = line->unk18.unk04;
+    }
+
+    s32 i = object->claim_line();
+    object->lines[i] = new (0) LibTextWidget(0.0f, 0.0f, 640.0f, 448.0f, object->unk1d18, key + 1, 1);
+    object->lines[i]->set_scale(music_scale * (object->unk1d2c * object->unk1d28));
+    object->lines[i]->set_scale_y(object->unk1d28 * music_scale);
+    object->lines[i]->set_tint(object->unk1cfc == 1 ? 0x101418 : 0x607880);
+    lib_container_attach_widget(object->unk18, object->lines[i]);
+    LibTextExtent* bounds = lib_text_measure_bounds(object->lines[i]);
+    float y;
+
+    if (count >= 2)
+    {
+        y = raise + (224.0f + ((float)column * span / (float)(count - 1) - 0.5f * bounds->height) - 0.5f * span);
+    }
+    else
+    {
+        y = raise + (224.0f + ((float)column * span / (float)count - 0.5f * bounds->height) - 0.5f * span);
+    }
+
+    object->lines[i]->set_position(20.0f + object->unk1d34 + raise, y);
+    object->lines[i]->set_alpha(0.0f);
+    object->fades[i].step = 1;
+    object->fades[i].alpha = 0.0f;
+    object->fades[i].time = delay;
+    object->fades[i].duration = 0.5f;
+    object->fades[i].drift = 0.15625f;
+    LibTextWidget* line = object->lines[i];
+    object->fades[i].x = line->unk18.unk00;
+    object->fades[i].y = line->unk18.unk04;
+}
+#pragma pop
+
+/**
+ * @brief Run the credits script until it waits or ends.
+ * @param object Credits scene.
+ * @return True once the script has ended.
+ */
+extern "C" bool func_002F7CD0(FieldClass15BA70* object)
+{
+    if (object->unk1d20 > 0.0f && (object->unk1d20 -= g_frame_seconds) > 0.0f)
+    {
+        return 0;
+    }
+
+    bool ended = false;
+    bool running = true;
+    s32 column = 0;
+    s32 count;
+    s32 keys[5];
+
+    do
+    {
+        switch ((s32)*object->unk1d14++)
+        {
+        case 4:
+            running = 0;
+            object->unk1d20 += *object->unk1d14++;
+            break;
+        case 24:
+            if (!object->unk1cfc)
+            {
+                running = 0;
+                object->unk1d20 += *object->unk1d14++;
+            }
+            else
+            {
+                object->unk1d14++;
+            }
+
+            break;
+        case 2:
+        {
+            count = 0;
+            object->unk1d20 += object->unk1d24 * *object->unk1d14++;
+            const float* scan = object->unk1d14;
+
+            for (;;)
+            {
+                s32 op = *scan++;
+
+                if (op == 3)
+                {
+                    break;
+                }
+
+                switch (op)
+                {
+                case 5:
+                case 6:
+                case 7:
+                    scan++;
+                    count++;
+                    break;
+                case 8:
+                    scan++;
+                    break;
+                }
+            }
+
+            column = 0;
+            break;
+        }
+        case 5:
+            func_002F70D0(object, *object->unk1d14++, column, count, 0.5f + object->unk1d20, 1);
+            column++;
+            break;
+        case 6:
+            func_002F70D0(object, *object->unk1d14++, column, count, 0.5f + object->unk1d20, 0);
+            column++;
+            break;
+        case 7:
+            func_002F70D0(object, *object->unk1d14++, column, count, 0.5f + object->unk1d20, 2);
+            column++;
+            break;
+        case 9:
+            object->speed = object->unk1d28 * object->unk1d3c;
+            break;
+        case 11:
+            object->add_raised_line(*object->unk1d14++, 0);
+            running = 0;
+            object->unk1d20 += 40.0f * object->unk1d28 / object->speed;
+            break;
+        case 19:
+            object->add_raised_line(*object->unk1d14++, 1);
+            object->unk1d20 += 40.0f * (0.8f * object->unk1d28) / object->speed;
+            running = 0;
+            break;
+        case 12:
+            running = 0;
+            object->unk1d20 += 40.0f * *object->unk1d14++ / object->speed;
+            break;
+        case 13:
+            func_002F61A0(object, *object->unk1d14++, 1, 0);
+            running = 0;
+            object->unk1d20 += 40.0f * object->unk1d28 / object->speed;
+            break;
+        case 25:
+            if (object->unk1cfc == 1)
+            {
+                func_002F61A0(object, *object->unk1d14++, 1, 0);
+                running = 0;
+                object->unk1d20 += 40.0f * object->unk1d28 / object->speed;
+            }
+            else
+            {
+                object->unk1d14++;
+            }
+
+            break;
+        case 20:
+            func_002F61A0(object, *object->unk1d14++, 1, 1);
+            running = 0;
+            object->unk1d20 += 40.0f * object->unk1d28 / object->speed;
+            break;
+        case 14:
+            func_002F52D0(object, *object->unk1d14++, 0);
+            running = 0;
+            object->unk1d20 += 34.0f * (2.0f * object->unk1d28) / object->speed;
+            break;
+        case 21:
+            func_002F52D0(object, *object->unk1d14++, 1);
+            running = 0;
+            object->unk1d20 += 34.0f * (2.0f * object->unk1d28) / object->speed;
+            break;
+        case 15:
+            func_002F61A0(object, *object->unk1d14++, 0, 0);
+            running = 0;
+            object->unk1d20 += 40.0f * object->unk1d28 / object->speed;
+            break;
+        case 22:
+            func_002F61A0(object, *object->unk1d14++, 0, 1);
+            running = 0;
+            object->unk1d20 += 40.0f * object->unk1d28 / object->speed;
+            break;
+        case 16:
+            keys[0] = *object->unk1d14++;
+            func_002F4E40(object, 1, keys);
+            running = 0;
+            object->unk1d20 += 36.0f * object->unk1d28 / object->speed;
+            break;
+        case 17:
+            keys[0] = *object->unk1d14++;
+            keys[1] = *object->unk1d14++;
+            func_002F4E40(object, 2, keys);
+            running = 0;
+            object->unk1d20 += 36.0f * object->unk1d28 / object->speed;
+            break;
+        case 18:
+            keys[0] = *object->unk1d14++;
+            keys[1] = *object->unk1d14++;
+            keys[2] = *object->unk1d14++;
+            func_002F4E40(object, 3, keys);
+            running = 0;
+            object->unk1d20 += 36.0f * object->unk1d28 / object->speed;
+            break;
+        case 23:
+        {
+            s32 model = *object->unk1d14++;
+            float scale = *object->unk1d14++;
+            object->unk1d20 += 1.2f * (1.0714285f * object->unk1d28) * (8.0f + scale * D_31C2A0[model].height) /
+                               object->speed;
+            func_002F4730(object, model, scale);
+            running = 0;
+            break;
+        }
+        case 8:
+            object->unk1d28 = object->unk1d30 * *object->unk1d14++;
+            break;
+        case 3:
+            running = 0;
+            break;
+        case 1:
+            ended = 1;
+            running = 0;
+            break;
+        case 0:
+        case 10:
+            break;
+        }
+    } while (running);
+
+    return ended;
+}
 
 /**
  * @brief Measure a credits script: sum its pauses, fixed gaps and model heights, then work out the scroll rate.
@@ -638,7 +1441,156 @@ extern "C" float func_002F8590(FieldClass15BA70* object, const float* command, f
     return rate;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002F3310", update__16FieldClass15BA70Fv);
+/** The credits script: float words, each command followed by its operands. */
+extern "C" const float D_31B5C0[];
+
+/**
+ * @brief Read how far the music has got.
+ * @param sound Sound system.
+ * @return Music position, zero before it starts, or one when music is disabled.
+ */
+static inline s32 music_position(ResidentSound* sound)
+{
+    if (sound->music_disabled)
+    {
+        return 1;
+    }
+
+    return sound->unk38 >= 0 ? sound->unk3bc : 0;
+}
+
+/**
+ * @brief Run the credits a step (two while the movie plays): wait, load the resources and start the music or movie,
+ * build the containers and measure the script once the music or movie is under way, then play the script and stop the
+ * music or movie once it has run out.
+ */
+void FieldClass15BA70::update()
+{
+    if (unk1d45 && unk1d46)
+    {
+        unk1d46 = 0;
+        return;
+    }
+
+    if (unk1d44)
+    {
+        return;
+    }
+
+    s32 steps = unk1d45 ? 2 : 1;
+    unk1d46 = 1;
+
+    for (s32 n = 0; n < steps; n++)
+    {
+        switch (state)
+        {
+        case 0:
+            if (--unk1d1c <= 0)
+            {
+                state = 1;
+            }
+
+            break;
+        case 1:
+            if (resident_poll_resource_queue(g_resource_queue))
+            {
+                if (unk1cfc == 1)
+                {
+                    resident_sound_play_music(g_sound, 4, 1, 0, 0);
+                }
+                else
+                {
+                    lib_movie_play(movie, 0x25, 1);
+                }
+
+                display->set_clear_color(0, 0, 0, 0x7F);
+                unk1d0c = resident_allocate_decode_buffer(g_resident_resource_decoder, unk1d08, 0, 1);
+                resident_decode_resource_block(g_resident_resource_decoder, unk1d08, (void*)(((u32)unk1d0c + 0x7F) & ~0x7F), 0);
+                unk1d10 = resident_allocate_decode_buffer(g_resident_resource_decoder, unk1d08, 1, 1);
+                resident_decode_resource_block(g_resident_resource_decoder, unk1d08, (void*)(((u32)unk1d10 + 0x7F) & ~0x7F), 1);
+                unk1d18 = lib_load_resource_slot(g_field_runtime, (void*)(((u32)unk1d0c + 0x7F) & ~0x7F));
+                state = 2;
+            }
+
+            break;
+        case 2:
+        {
+            s32 started = 1;
+
+            if (unk1cfc == 1)
+            {
+                started = music_position(g_sound);
+            }
+            else
+            {
+                started = movie->decoder.state->current_frame * 2;
+            }
+
+            if (started > 0)
+            {
+                state = 3;
+                unk1d14 = D_31B5C0;
+                unk1d20 = 0.0f;
+                unk1cf4 = unk1cfc == 1 ? 424.0f : 294.0f;
+                unk1d24 = func_002F8590(this, D_31B5C0, unk1cf4);
+
+                if (!unk1d38)
+                {
+                    unk14 = new (0) LibContainer(10, 0.0f, 0.0f, 0.0f);
+                    unk20 = new (0) LibContainer(7, 0.0f, 0.0f, 0.0f);
+                    lib_queue_display_object(g_field_runtime, unk14);
+                    lib_queue_display_object(g_field_runtime, unk20);
+                    unk344 = new (0) ItemCreationClass1746A0(0.0f, 45.0f, 640.0f, 358.0f);
+                    unk348 = new (0) ItemCreationClass1746A0(1);
+                    lib_container_attach_widget(unk14, unk344);
+                    lib_container_attach_widget(unk20, unk348);
+                }
+
+                unk1c = new (0) LibContainer(8, 0.0f, 0.0f, 0.0f);
+                lib_queue_display_object(g_field_runtime, unk1c);
+                unk18 = new (0) LibContainer(9, 0.0f, 0.0f, 0.0f);
+                lib_queue_display_object(g_field_runtime, unk18);
+            }
+
+            break;
+        }
+        case 3:
+            if (func_002F7CD0(this))
+            {
+                state = 4;
+            }
+
+            unk1cf4 -= g_frame_seconds;
+            fade_lines();
+            scroll();
+            break;
+        case 4:
+            fade_lines();
+            scroll();
+            unk1cf4 -= g_frame_seconds;
+
+            if (unk1cf4 <= -3.0f)
+            {
+                if (unk1cfc == 1)
+                {
+                    if (!unk1d44)
+                    {
+                        resident_sound_stop_music(g_sound, 0x3C, -1);
+                        unk1d44 = 1;
+                    }
+                }
+                else if (!unk1d44 && !movie->is_playing)
+                {
+                    movie->destroy();
+                    movie = 0;
+                    unk1d44 = 1;
+                }
+            }
+
+            break;
+        }
+    }
+}
 
 /** @brief Release the containers, lines, models, resource buffers, movie player and its heap. */
 FieldClass15BA70::~FieldClass15BA70()
@@ -694,13 +1646,13 @@ FieldClass15BA70::~FieldClass15BA70()
         if (unk374[j] != 0)
         {
             lib_object_detach_owner(unk374[j]);
-            unk374[j]->func_001DD7B0();
+            unk374[j]->destroy();
         }
 
         if (unk39c[j] != 0)
         {
             lib_object_detach_owner(unk39c[j]);
-            unk39c[j]->func_001DD7B0();
+            unk39c[j]->destroy();
         }
     }
 

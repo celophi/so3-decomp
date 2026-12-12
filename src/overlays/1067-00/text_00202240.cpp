@@ -11,6 +11,9 @@
 #include "overlays/1067-00/text_00293610.h"
 #include "overlays/1067-00/text_002764D0.h"
 #include "overlays/1067-00/text_002D5260.h"
+#include "overlays/1067-00/text_00207AF0.h"
+#include "overlays/1067-00/text_0020DA30.h"
+#include "overlays/lib/transform.h"
 #include "overlays/lib/renderer.h"
 #include "overlays/lib/scene.h"
 #include "overlays/lib/light_list.h"
@@ -19,6 +22,15 @@
 #include "main/heap.h"
 #include "main/object.h"
 #include "sdk/main/libkernl_00121940.h"
+#include "sdk/main/libc_0013C6D0.h"
+#include "ee.h"
+#include "overlays/lib/matrix.h"
+#include "overlays/lib/matrix_vu0.h"
+#include "overlays/lib/light_vu0.h"
+#include "overlays/lib/vector_vu0.h"
+#include "overlays/lib/quaternion.h"
+#include "overlays/1067-00/text_0020E4B0.h"
+#include "sdk/main/libm_guess_0013F3E0.h"
 
 typedef unsigned __int128 FieldLocalQword;
 
@@ -49,7 +61,8 @@ struct FieldFlagTarget : public FieldListObject
 struct FieldItem10Flags {
     s8 unk0_1 : 2;
     u8 unk2 : 1;
-    u8 unk3_7 : 5;
+    u8 unk3 : 1;
+    u8 unk4_7 : 4;
 
     /**
      * @brief Read the signed two-bit mode.
@@ -70,7 +83,15 @@ struct FieldItem10 {
 struct FieldListAC { u8 pad[0xA4]; FieldItem10* items; s32 count; };
 struct FieldState2C { u8 pad[0x1C]; u32 unk1c; u32 unk20; float unk24; u8 pad28[4]; u8 unk2c_0 : 1; u8 unk2c_rest : 7; };
 
-extern "C" int func_00206280(void*);
+extern "C" s32 func_00206280(FieldClass1511F0* object);
+
+/**
+ * @brief Test whether a point stands on or inside a shape node's cylinder.
+ * @param node Shape node supplying the descriptor and record.
+ * @param query Point to test; w is set to 1 for a floor hit, 2 for a body hit, otherwise 0.
+ * @return The node's transform for a floor hit, its parent for a body hit, otherwise null.
+ */
+extern "C" LibTransformOwner* func_0020C4C0(FieldClass1515B0* node, FieldVec4B* query);
 
 struct FieldState544 { u8 pad[0x544]; float source; };
 struct FieldMotion {
@@ -383,6 +404,8 @@ extern "C" void func_00202BF0(FieldTransform* obj)
     obj->unk3a4 = 0;
 }
 
+extern u8 D_3013A0[];
+
 /** Entry of an actor's key table: a key, its value and the table it leads to. */
 struct FieldKeyTableEntry
 {
@@ -436,7 +459,343 @@ extern "C" void* func_00202C50(FieldClass150EB0* actor, s32 key, u16* value, s32
     return next;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00202240", func_00202CF0);
+// TODO: Guessed. The compares put the component before a zero held in a register, which only a zero that comes in as
+// a parameter gives; the component has to stay a plain load.
+/**
+ * @brief Test a float in memory against zero passed as a value.
+ * @param value Value to test.
+ * @param zero Zero.
+ * @return True when the value is nonzero.
+ */
+static inline bool component_differs(const float& value, float zero)
+{
+    return value != zero;
+}
+
+/**
+ * @brief Test bits of an actor's word at offset 0x204.
+ * @param actor Actor to test.
+ * @param mask Bits to test.
+ * @return One when any bit in mask is set.
+ */
+static inline u8 actor_flags_set(FieldClass150EB0* actor, u32 mask)
+{
+    return (actor->unk204 & mask) ? 1 : 0;
+}
+
+/**
+ * @brief Point an actor's animation key at a key table.
+ * @param key Key to set up.
+ * @param actor Actor that owns the key.
+ * @param table Key table to use.
+ * @param flags Movement flags.
+ * @param turn Turn amount.
+ * @param state Movement state word.
+ */
+static inline void set_key(FieldClass150E70& key, FieldClass150EB0* actor, u16* table, u32 flags, float turn, s32 state)
+{
+    key.actor = actor;
+    key.unk0c = table;
+    key.unk04 = flags;
+    key.unk10 = turn;
+    key.unk14 = state;
+}
+
+// TODO: Guessed. The identity is copied into the result through a register, and the temporary still sits below every
+// named local; binding it to a reference local or casting it gives one or the other, not both.
+/**
+ * @brief Pass a vector through by reference.
+ * @param v Vector.
+ * @return The same vector.
+ */
+static inline const FieldVec4A& vector_ref(const FieldVec4A& v)
+{
+    return v;
+}
+
+/**
+ * @brief Return the field object that owns the screen effects.
+ * @return Field display object.
+ */
+static inline FieldClass1516A0* field_display()
+{
+    return reinterpret_cast<FieldClass1516A0*>(g_field_context_ref->context->unk38);
+}
+
+/**
+ * @brief Length of a vector's x, y and z.
+ * @param v Vector to measure.
+ * @return The length.
+ */
+static inline float vector_length(const FieldVec4B& v)
+{
+    FieldVec4A out;
+    vu0_length_xyz(&out, &v);
+    return out.x;
+}
+
+/**
+ * @brief Move the actor by a velocity for this frame.
+ * @param velocity Requested velocity.
+ * @param mode Movement mode; the player's input passes one.
+ * @return The velocity actually applied.
+ */
+FieldVec4B FieldClass150EB0::func_00202CF0(const FieldVec4B& velocity, s32 mode)
+{
+    u16 value;
+    s32 state;
+    float turn;
+
+    if (!unk3a0)
+    {
+        return FieldVec4B(0.0f, 0.0f, 0.0f, 1.0f);
+    }
+
+    if (component_differs(velocity.x, 0.0f) || component_differs(velocity.y, 0.0f) || component_differs(velocity.z, 0.0f))
+    {
+        func_002276F0(this, &velocity, reinterpret_cast<float*>(&unk390), 0.0f);
+    }
+
+    if (unk3b4 == 0xFF)
+    {
+        FieldVec4B step = unk3a0->func_001E81D0(0, 1.0f);
+        FieldVec4B moved(0.0f, 0.0f, 0.0f, 0.0f);
+
+        if (unk308 & 2)
+        {
+            LibMatrix44Value rotation = func_004CE930(reinterpret_cast<FieldVec4B&>(unk30));
+            func_00433730(&rotation, &step, &moved);
+        }
+
+        return moved;
+    }
+
+    float speed = vector_length(velocity);
+    u16 flags = 0;
+    state = unk3b4;
+    void* home_next = static_cast<FieldKeyTableEntry*>(unk388)->next;
+    bool turned = false;
+    u8* home = unk3bb_2 ? D_3014A0 : D_3013A0;
+
+    if (unk3b4 != 0x10000)
+    {
+        if (speed == 0.0f)
+        {
+            if (!actor_flags_set(this, 0x100000) && unk1f0 != 0.0f && !g_field_context_ref->context->unkde_2)
+            {
+                LibMatrix44Value rotation = func_004CE930(reinterpret_cast<FieldVec4B&>(unk30));
+                LibMatrix44Value target_rotation = func_004CE930(reinterpret_cast<FieldVec4B&>(unk1d0));
+                FieldVec4B forward(0.0f, 0.0f, 1.0f, 1.0f);
+                FieldVec4B target_forward(0.0f, 0.0f, 1.0f, 1.0f);
+                func_00433730(&rotation, &forward, &forward);
+                func_00433730(&target_rotation, &target_forward, &target_forward);
+                float heading = func_00142148(forward.z, forward.x);
+                float difference = heading - func_00142148(target_forward.z, target_forward.x);
+                difference = __s_abs(difference);
+
+                if (difference < 0.7853982f)
+                {
+                    flags |= 1;
+                }
+                else
+                {
+                    state = 0;
+
+                    if (home_next == home)
+                    {
+                        flags |= 2;
+                    }
+
+                    turned = true;
+                }
+            }
+            else
+            {
+                flags |= 1;
+            }
+        }
+        else
+        {
+            if (speed > 1.25f)
+            {
+                state = 1;
+            }
+            else
+            {
+                state = 0;
+            }
+
+            if (component_differs(speed, 0.0f) && home_next == home)
+            {
+                flags |= 2;
+            }
+
+            func_00203500(&state);
+        }
+    }
+    else
+    {
+        state = 0x10000;
+
+        if (resident_random_range(0, 0xFFF6) & 1)
+        {
+            flags |= 4;
+        }
+        else
+        {
+            flags |= 8;
+        }
+    }
+
+    if (!flags)
+    {
+        flags |= 0x4000;
+    }
+
+    FieldClass150E90* animation = unk3a0->unk7c ? static_cast<FieldClass150E90*>(unk3a0->unk7c->unk50) : 0;
+    u32 current = 0xFFFF;
+    u16 animation_flags;
+
+    if (animation)
+    {
+        current = animation->func_002006E0();
+        animation_flags = animation->unk04;
+    }
+
+    if (unk80 && (!home_next || !animation || (animation_flags & 0x4001)))
+    {
+        u16* next = static_cast<u16*>(func_00202C50(this, flags, &value, state, 1));
+
+        if (next)
+        {
+            u32 key = (state << 19) | (unk3ac | (*next << 16));
+
+            if (key != current)
+            {
+                if (unk3a0->unk7c)
+                {
+                    unk3a0->unk7c->flags.bit0 = 0;
+                }
+
+                turn = 0.0f;
+
+                // TODO: The target tests unk2e0 twice in a row, which is what this redundant form compiles to.
+                if ((value & 2) || turned ||
+                    (*static_cast<u16*>(home_next) && unk3b4 != state && (unk2e0 || !(unk2e0 || field_display()->unk4c8_0)) && !(unk204 & 0x40000000)) ||
+                    ((static_cast<FieldKeyTableEntry*>(unk388)->value & 4) && !(next[1] & 4)))
+                {
+                    turn = 8.0f;
+                }
+
+                if (*next == *reinterpret_cast<u16*>(home))
+                {
+                    state = 0;
+                }
+
+                set_key(unk2f0, this, next, flags, turn, state);
+
+                if (value & 1)
+                {
+                    // TODO: Guessed. The call sets up the turn's address before its this pointer, which a pointer local
+                    // gives.
+                    float* amount = &turn;
+                    turn = -turn;
+                    unk2f0.func_001DDB30(amount);
+
+                    FieldClass150280* node = unk3a0->unk7c;
+
+                    if (node)
+                    {
+                        node->unk5c = 1;
+                        node->unk50 = 0;
+                    }
+                }
+                else
+                {
+                    s32 delay = 1;
+
+                    if (value & 8)
+                    {
+                        delay = resident_random_range(4, 10);
+                    }
+
+                    FieldClass150280* node = unk3a0->unk7c;
+
+                    if (node)
+                    {
+                        node->unk5c = delay;
+                        node->unk50 = &unk2f0;
+                    }
+                }
+            }
+        }
+    }
+    else if (flags & 2)
+    {
+        speed = 0.0f;
+    }
+
+    unk3a4 = speed;
+    FieldVec4B moved = vector_ref(FieldVec4A(0.0f, 0.0f, 0.0f, 1.0f));
+
+    if (speed == 0.0f)
+    {
+        speed = 1.0f;
+    }
+    else
+    {
+        s32 motion_key = unk3a0->unk7c ? unk3a0->unk7c->unk54 : -1;
+        u8 kind = (u32)motion_key >> 16;
+
+        if (kind != 0xFF && (kind & 8))
+        {
+            speed -= 1.0f;
+
+            if (speed < 0.5f)
+            {
+                speed = 0.5f;
+            }
+        }
+    }
+
+    FieldVec4B step = unk3a0->func_001E81D0(0, speed);
+
+    if (!(__s_abs(step.z) < 0.001f))
+    {
+        if (unk3a4 == 0.0f)
+        {
+            float ticks = g_frame_ticks;
+            step.z = unk3a8 = unk3a8 - unk3a8 / 8.0f * ticks;
+
+            if (unk3a8 < 0.001f)
+            {
+                unk3a8 = 0.0f;
+            }
+        }
+
+        LibMatrix44Value rotation = func_004CE930(reinterpret_cast<FieldVec4B&>(unk390));
+        step.w = 1.0f;
+        step.y = 0.0f;
+        step.x = 0.0f;
+        func_00433730(&rotation, &step, &moved);
+        moved.y = step.z * (velocity.y / unk3a4);
+
+        if (!(unk3a4 <= 0.0f))
+        {
+            unk1a0 = reinterpret_cast<const FieldVec4A&>(velocity);
+        }
+        else if (!(step.z < 0.001f))
+        {
+            unk1a0 = reinterpret_cast<FieldVec4A&>(moved);
+        }
+    }
+    else if (!(unk3a4 <= 0.0f))
+    {
+        unk1a0 = reinterpret_cast<const FieldVec4A&>(velocity);
+    }
+
+    return moved;
+}
 
 /**
  * @brief Leave the movement state unchanged; the base actor has no state rules.
@@ -491,8 +850,6 @@ FieldClass150EB0::~FieldClass150EB0()
     delete unk3a0;
     unk3a0 = 0;
 }
-
-extern u8 D_3013A0[];
 
 /** @brief Set type bit 0x4. */
 FieldClass150EB0::FieldClass150EB0()
@@ -1680,6 +2037,14 @@ void FieldClass150F90::func_00205710(const FieldVec4A* value)
 class FieldClass150FE0 : public LibClass1788B0
 {
 public:
+    /** @brief Mark the model as a field copy with no source yet. */
+    FieldClass150FE0()
+    {
+        unk870 = 0;
+        unk880.set_identity();
+        type_id = 0x4008;
+    }
+
     /** @brief Destroy the model. */
     virtual ~FieldClass150FE0();
 
@@ -1751,7 +2116,222 @@ void LibBlendTransform::copy_blend_state(const LibBlendTransform* source)
     LibTransform::copy_offset_transform_state(source);
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00202240", func_004C8860__16FieldClass150FE0FiPvPvf);
+extern "C" LibShadowGround* D_001B65AC;
+
+/**
+ * @brief Return the shadow ground's height under a point, less an offset.
+ * @param point Point to test.
+ * @param model Model asking.
+ * @param offset Amount to subtract.
+ * @return Height less the offset.
+ */
+static inline float ground_height(FieldVec4B* point, LibModel* model, float offset)
+{
+    return D_001B65AC->get_height(point, model) - offset;
+}
+
+// TODO: The rate local and the helper order the fade product's operands and FPRs; check for a nicer shape.
+/**
+ * @brief Multiply a value by a scale.
+ * @param scale Scale.
+ * @param value Value.
+ * @return Product.
+ */
+static inline float scaled(float scale, float value)
+{
+    return value * scale;
+}
+
+/**
+ * @brief Project the model onto its shadow plane for one light and fade it by weight and distance.
+ * @param index Light index.
+ * @param matrix Matrix.
+ * @param context Context.
+ * @param scale Light weight scale.
+ */
+void FieldClass150FE0::func_004C8860(s32 index, void* matrix, void* context, float scale)
+{
+    LibModel* caster = unk838;
+    LibShadowLightList* lights = &caster->shadow_lights;
+    FieldVec4B plane;
+
+    switch (unk823)
+    {
+    case 1:
+    {
+        FieldVec4B origin;
+        origin.x = caster->base_transform.m[0][3];
+        origin.y = caster->base_transform.m[1][3];
+        origin.z = caster->base_transform.m[2][3];
+        origin.w = 1.0f;
+        plane.x = 0.0f;
+        plane.y = 1.0f;
+        plane.z = 0.0f;
+        float height = unk860;
+        plane.w = -origin.y + height;
+        break;
+    }
+    case 2:
+    {
+        if (D_001B65AC == 0)
+        {
+            break;
+        }
+
+        float spread = unk864;
+        float drop = unk868;
+
+        FieldVec4B origin;
+        FieldVec4B lowered;
+        FieldVec4B first;
+        FieldVec4B second;
+        FieldVec4B third;
+        LibMatrix44Value shadow;
+        FieldVec4B direction;
+        origin.x = caster->base_transform.m[0][3];
+        origin.y = caster->base_transform.m[1][3];
+        origin.z = caster->base_transform.m[2][3];
+        origin.w = 1.0f;
+        lowered.x = origin.x;
+        lowered.y = origin.y - drop;
+        lowered.z = origin.z;
+        lowered.w = origin.w;
+        plane.x = 0.0f;
+        plane.y = -1.0f;
+        plane.z = 0.0f;
+        plane.w = D_001B65AC->get_height(&origin, this);
+        LibLight* light = lights->lights[index];
+
+        if (light->kind & 3)
+        {
+            const FieldVec4B* position = reinterpret_cast<const FieldVec4B*>(&light->position);
+            lib_build_projective_shadow_matrix(&shadow, (const FieldVec4A*)position, (const FieldVec4A*)&plane);
+            direction = origin - *position;
+            lib_normalize_vector3(&direction.x);
+        }
+        else
+        {
+            const FieldVec4B* position = reinterpret_cast<const FieldVec4B*>(&light->direction);
+            lib_build_directional_shadow_matrix(&shadow, (const FieldVec4A*)position, (const FieldVec4A*)&plane);
+            direction = *position;
+        }
+
+        vu0_dot_matrix_rows(&shadow, &origin, &first);
+        // TODO: The game divides by w here and never uses the result.
+        float inverse = 1.0f / first.w;
+        vu0_divide_by_w(&first, &first);
+        vu0_dot_matrix_rows(&shadow, &lowered, &second);
+        inverse = 1.0f / second.w;
+        vu0_divide_by_w(&second, &second);
+        float abs_x = ee_abs(direction.x);
+        third.w = 1.0f;
+        float abs_z = ee_abs(direction.z);
+
+        if (abs_x < 0.000001f && abs_z < 0.000001f)
+        {
+            third.x = first.x + spread;
+            third.y = 0.0f;
+            third.z = first.z;
+        }
+        else
+        {
+            third.x = first.x + direction.z * spread;
+            third.y = 0.0f;
+            third.z = first.z - direction.x * spread;
+        }
+
+        first.y = ground_height(&first, this, unk860);
+        second.y = ground_height(&second, this, unk860);
+        third.y = ground_height(&third, this, unk860);
+        func_004CC7A0(&plane.x, &first.x, &second.x, &third.x);
+
+        if (plane.y < 0.0f)
+        {
+            plane *= -1.0f;
+        }
+
+        break;
+    }
+    }
+
+    LibMatrix44Value projection;
+    LibLight* light = lights->lights[index];
+
+    if (light->kind & 3)
+    {
+        FieldVec4B position = *reinterpret_cast<const FieldVec4B*>(&light->position);
+        position = func_004CF6C0(unk880, reinterpret_cast<const FieldVec4A&>(position));
+        lib_build_projective_shadow_matrix(&projection, (const FieldVec4A*)&position, (const FieldVec4A*)&plane);
+    }
+    else
+    {
+        FieldVec4B direction = *reinterpret_cast<const FieldVec4B*>(&light->direction);
+        direction = func_004CF6C0(unk880, reinterpret_cast<const FieldVec4A&>(direction));
+        lib_build_directional_shadow_matrix(&projection, (const FieldVec4A*)&direction, (const FieldVec4A*)&plane);
+    }
+
+    func_004C94D0(this, reinterpret_cast<const unsigned __int128*>(&plane));
+
+    if (unk821 || unk822)
+    {
+        LibVector4 color;
+        *reinterpret_cast<unsigned __int128*>(&color) = *reinterpret_cast<const unsigned __int128*>(&base_color_factor);
+        float alpha = 1.0f;
+
+        if (unk821)
+        {
+            float weight = lights->weights[index] * scale;
+            float strength = unk82c;
+            alpha = 0.01f * (weight * strength);
+
+            if (alpha <= 0.0f)
+            {
+                return;
+            }
+        }
+
+        if (unk822)
+        {
+            FieldVec4B position;
+            position.x = base_transform.m[0][3];
+            position.y = base_transform.m[1][3];
+            position.z = base_transform.m[2][3];
+            position.w = 1.0f;
+            float distance = plane.w + (plane.x * position.x + plane.y * position.y + plane.z * position.z);
+            float length_squared = plane.x * plane.x + plane.y * plane.y + plane.z * plane.z;
+
+            if (!(distance <= 0.0f) && unk823 != 1)
+            {
+                alpha = 0.0f;
+            }
+            else
+            {
+                float rate = ee_rsqrt_in_place(length_squared, 1.0f);
+                distance = 0.001f * scaled(unk830, -distance * rate);
+
+                if (!(distance <= 1.0f))
+                {
+                    alpha /= distance;
+                }
+            }
+        }
+
+        if (alpha <= 0.001f)
+        {
+            return;
+        }
+
+        alpha = ee_min(alpha, 1.0f);
+        color.w = alpha;
+        *reinterpret_cast<unsigned __int128*>(&base_color_factor) = *reinterpret_cast<const unsigned __int128*>(&color);
+        update_combined_color_factor();
+    }
+
+    vu0_multiply_matrix_output_first(&transform, &projection, &transform);
+    transform_dirty = 1;
+    unk66 = 1;
+    LibModel::build_packet(matrix, context);
+}
 
 /**
  * @brief Build the model's packet when the shared model has a resource and the source is ready.
@@ -1760,7 +2340,7 @@ INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00202240", func_004C88
  */
 void FieldClass150FE0::build_packet(const void* matrix, void* context)
 {
-    if (unk838->resource && func_00206280(unk870))
+    if (unk838->resource && func_00206280(static_cast<FieldClass1511F0*>(unk870)))
     {
         LibClass1788B0::build_packet(matrix, context);
     }
@@ -1841,7 +2421,187 @@ extern "C" void func_00206200(FieldListAC* object, bool value)
     }
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00202240", func_00206280);
+/**
+ * @brief Test whether a shape query found nothing.
+ * @param query Query whose w the shape test sets.
+ * @return Whether w is still zero.
+ */
+static inline bool query_missed(const FieldVec4B* query)
+{
+    return !query->w;
+}
+
+/**
+ * @brief Once per frame, find the shape the source stands on or in and follow it: on a floor take the source's height
+ *        from the floor and flip the scale, on a body copy the body's matrix to the bound transform and mirror the
+ *        position in its plane; then copy the source's transforms to the item targets. Without a shape, hide the item
+ *        targets again.
+ * @param object Item owner.
+ * @return Whether the owner is showing its items.
+ */
+extern "C" s32 func_00206280(FieldClass1511F0* object)
+{
+    if (object->unkad_0)
+    {
+        return object->unkac != 0;
+    }
+
+    object->unkad_0 = 1;
+    FieldClass154C10* focus = static_cast<FieldClass154C10*>(g_field_context_ref->context->unk08->current_object);
+
+    if (focus && focus->unkA8)
+    {
+        FieldClass1502A0* list = &static_cast<FieldClass151640*>(focus->unkA8)->unk100;
+        FieldClass151600* node = reinterpret_cast<FieldClass151600*>(list);
+        LibTransform* source = static_cast<LibTransform*>(static_cast<FieldClass150F90*>(object->unka0)->unk80);
+
+        if (!source)
+        {
+            return 0;
+        }
+
+        FieldClass151600* hit;
+        FieldVec4B query;
+
+        do
+        {
+            node = static_cast<FieldClass151600*>(node->unk08);
+
+            if (reinterpret_cast<FieldClass151600*>(list) == node)
+            {
+                break;
+            }
+
+            hit = node;
+            query.x = matrix_row_vector(source->base_transform, 0).w;
+            query.y = matrix_row_vector(source->base_transform, 1).w;
+            query.z = matrix_row_vector(source->base_transform, 2).w;
+            query.w = 1.0f;
+            func_0020C4C0(node, &query);
+        } while (query_missed(&query));
+
+        if (query.w)
+        {
+            switch (object->unkac)
+            {
+            case 0:
+                object->unkac++;
+                break;
+            case 1:
+                for (s32 i = 0; i < object->count; i++)
+                {
+                    if (object->items[i].state.unk2)
+                    {
+                        object->items[i].target->flags &= ~1;
+                    }
+                }
+
+                object->unkac = 2;
+                break;
+            }
+
+            FieldClass150F90* owner = static_cast<FieldClass150F90*>(object->unka0);
+
+            if (owner)
+            {
+                object->unk30 = owner->unk30;
+                object->unk40 = static_cast<FieldClass150F90*>(object->unka0)->unk40;
+                object->unk8c_4 = 1;
+
+                switch ((s32)query.w)
+                {
+                case 1:
+                    object->unk20.x = matrix_row_vector(source->base_transform, 0).w;
+                    object->unk20.y = matrix_row_vector(source->base_transform, 1).w;
+                    object->unk20.z = matrix_row_vector(source->base_transform, 2).w;
+                    object->unk20.w = 1.0f;
+                    object->unk20.y += query.y - object->unk20.y;
+                    object->unk40.y *= -1.0f;
+                    break;
+                case 2:
+                    FieldClass15B270* bound = static_cast<FieldClass15B270*>(object->unk80);
+
+                    if (bound)
+                    {
+                        bound->unk210.set(hit->unk20);
+                        bound->unk290_0 = 1;
+                        object->unk30.y *= -1.0f;
+                        reinterpret_cast<FieldVec4B&>(object->unk20) =
+                            func_0020C360(reinterpret_cast<const FieldPlaneOwner60*>(hit),
+                                          static_cast<FieldClass150F90*>(object->unka0)->unk20);
+                    }
+
+                    break;
+                }
+
+                static_cast<LibTransformOwner*>(object->unk80)->set_orientation(
+                    reinterpret_cast<const LibVector4*>(&object->unk30));
+                static_cast<LibTransformOwner*>(object->unk80)->set_translation_vector(
+                    reinterpret_cast<const LibVector4*>(&object->unk20));
+                static_cast<LibTransformOwner*>(object->unk80)->set_scale_vector(
+                    reinterpret_cast<const LibVector4*>(&object->unk40));
+            }
+
+            for (s32 i = 1; i < object->count; i++)
+            {
+                FieldItem10* item = &object->items[i];
+                FieldItem10Flags* state = &item->state;
+
+                if (state->unk2)
+                {
+                    s32 mode = state->mode();
+
+                    switch (mode)
+                    {
+                    case 1:
+                        const LibMatrix44Value& matrix = hit->unk20;
+                        reinterpret_cast<FieldClass150FE0*>(item->target)->unk880.set(matrix);
+                        break;
+                    }
+                }
+                else
+                {
+                    FieldClass15B270* copy;
+                    FieldClass15B270* target = reinterpret_cast<FieldClass15B270*>(item->target);
+
+                    if (target)
+                    {
+                        copy = static_cast<FieldClass15B270*>(item->handle);
+
+                        if (copy && !item->state.unk3)
+                        {
+                            target->unk20c = copy->unk20c;
+                            func_004DA050(target, copy->unk200);
+                            target->set_translation_vector(&copy->translation);
+                            target->set_orientation(&copy->orientation);
+                            target->set_scale_vector(&copy->scale);
+                            target->unk250.set(copy->unk250);
+                            target->unk290_1 = 1;
+                            target->transform_dirty = 1;
+                        }
+                    }
+                }
+            }
+
+            return object->unkac != 0;
+        }
+    }
+
+    if (object->unkac)
+    {
+        for (s32 i = 0; i < object->count; i++)
+        {
+            if (object->items[i].state.unk2)
+            {
+                object->items[i].target->flags |= 1;
+            }
+        }
+
+        object->unkac = 0;
+    }
+
+    return object->unkac != 0;
+}
 
 /** @brief Run the item helper and clear the pending bit when an item source is present. */
 void FieldClass1511F0::update()
@@ -1905,6 +2665,229 @@ extern "C" s32 func_00206840(FieldClass1511F0* owner, LibEntryManager* manager, 
     return count;
 }
 
+
+/** Model drawn only while its source is ready, with vtables D_1510F0 and D_1511A4 in main data. */
+class FieldClass1510F0 : public LibModel
+{
+public:
+    /** @brief Mark the model as a field copy with no source yet. */
+    FieldClass1510F0()
+    {
+        unk820 = 0;
+        type_id = 0x4007;
+    }
+
+    /** @brief Destroy the model. */
+    virtual ~FieldClass1510F0();
+
+    /**
+     * @brief Build the model's packet when the source is ready.
+     * @param matrix Camera the model is drawn with.
+     * @param context Draw context.
+     */
+    virtual void build_packet(const void* matrix, void* context);
+
+    void* unk820;
+    u8 unk824[0xC];
+};
+
+// TODO: func_002069D0 is defined after its caller; defined first, it gets inlined into func_00206C10, which the game
+// doesn't do.
+extern "C" s32 func_002069D0(void* object, LibEntryManager* manager, s32 entry);
+
+extern "C" const char D_31A830[];
+
+/**
+ * @brief Build the item table from a source object's scene: one item per named entry, then a drawable copy of each
+ * renderable entry, linked to its parent's copy.
+ * @param object Owner of the item table.
+ * @param source Object whose scene (0x7C) and root entry (0x80) are copied.
+ */
+extern "C" void func_00206C10(FieldClass1511F0* object, FieldClass150F90* source)
+{
+    object->unka0 = source;
+    LibEntryManager* manager = static_cast<LibEntryManager*>(static_cast<FieldClass150F90*>(object->unka0)->unk7c);
+    object->count = func_002069D0(object, manager, 0) + 1;
+
+    if (object->count == 0)
+    {
+        return;
+    }
+
+    void* heap = resident_exchange_allocation_heap(0);
+    object->items = new (0) FieldItem10[object->count];
+    resident_exchange_allocation_heap(heap);
+
+    for (s32 i = 0; i < object->count; i++)
+    {
+        object->items[i].target = 0;
+        object->items[i].handle = 0;
+        object->items[i].state.unk2 = 0;
+        object->items[i].state.unk0_1 = 0;
+        object->items[i].state.unk3 = 0;
+        object->items[i].index = -1;
+    }
+
+    func_00206840(object, manager, source->unk80, 0);
+    object->unk80 = object->items[0].target;
+
+    for (LibModel* entry = static_cast<LibModel*>(lib_find_renderable_entry(manager, 0)); entry;
+         entry = static_cast<LibModel*>(lib_find_next_renderable_entry(manager, entry)))
+    {
+        s32 index = lib_find_entry_index(manager, entry);
+
+        for (s32 i = 0; i < object->count; i++)
+        {
+            if (object->items[i].handle && object->items[i].target && index == object->items[i].index)
+            {
+                if (object->items[i].target)
+                {
+                    object->items[i].target->func_001DD7B0();
+                    object->items[i].target = 0;
+                }
+
+                LibModel* model;
+
+                switch (entry->type_id)
+                {
+                case 0x110:
+                {
+                    FieldClass150FE0* copy = new (0) FieldClass150FE0;
+
+                    if (!copy)
+                    {
+                        return;
+                    }
+
+                    copy->func_004C8720(static_cast<LibUpdateList*>(g_renderer), static_cast<LibClass1788B0*>(entry));
+                    copy->unk870 = object;
+                    object->items[i].state.unk0_1 = 1;
+                    model = copy;
+                    break;
+                }
+                case 0x120:
+                case 0x111:
+                case 0x121:
+                    continue;
+                default:
+                {
+                    FieldClass1510F0* copy = new (0) FieldClass1510F0;
+                    copy->build_from(static_cast<LibUpdateList*>(g_renderer), entry);
+                    copy->unk820 = object;
+                    model = copy;
+                    break;
+                }
+                }
+
+                model->unk797_0 = 1;
+                model->unk59d_0 = 1;
+                object->items[i].target = reinterpret_cast<FieldFlagTarget*>(model);
+                object->items[i].state.unk2 = 1;
+                break;
+            }
+        }
+    }
+
+    for (s32 i = 0; i < object->count; i++)
+    {
+        if (object->items[i].handle && object->items[i].target)
+        {
+            char name[0x11];
+            lib_copy_handle_entry_name(manager, object->items[i].handle, name);
+
+            if (strcmp(name, D_31A830) == 0)
+            {
+                object->items[i].state.unk3 = 1;
+
+                if (object->items[i].target)
+                {
+                    object->items[i].target->func_001DD7B0();
+                    object->items[i].target = 0;
+                }
+            }
+        }
+    }
+
+    for (s32 i = 0; i < object->count; i++)
+    {
+        if (object->items[i].handle && object->items[i].target)
+        {
+            LibModel* model = reinterpret_cast<LibModel*>(object->items[i].target);
+            model->transform_dirty = 1;
+            model->matrix_ready = 0;
+            model->unk51 = 0;
+
+            if (i == 0)
+            {
+                reinterpret_cast<LibModel*>(object->items[0].target)->parent_transform = 0;
+            }
+            else
+            {
+                reinterpret_cast<LibModel*>(object->items[i].target)->parent_transform =
+                    static_cast<LibTransform*>(object->unk80);
+                s32 j;
+                LibTransform* parent = static_cast<LibModel*>(object->items[i].handle)->parent_transform;
+
+                if (parent)
+                {
+                    for (j = 0; j < object->count; j++)
+                    {
+                        if (parent == object->items[j].handle)
+                        {
+                            reinterpret_cast<LibModel*>(object->items[i].target)->parent_transform =
+                                reinterpret_cast<LibModel*>(object->items[j].target);
+                            break;
+                        }
+                    }
+                }
+            }
+
+            FieldItem10Flags* state = &object->items[i].state;
+
+            if (state->unk2)
+            {
+                s32 mode = state->mode();
+
+                switch (mode)
+                {
+                case 1:
+                    for (s32 j = 0; j < object->count; j++)
+                    {
+                        if (object->items[j].handle && object->items[j].target &&
+                            object->items[j].handle == static_cast<LibClass1788B0*>(object->items[i].handle)->unk838)
+                        {
+                            LibModel* linked = reinterpret_cast<LibModel*>(object->items[j].target);
+                            reinterpret_cast<LibClass1788B0*>(object->items[i].target)->unk838 = linked;
+                            linked->unk790++;
+                            break;
+                        }
+                    }
+
+                    break;
+                case 2:
+                    for (s32 j = 0; j < object->count; j++)
+                    {
+                        if (object->items[j].handle && object->items[j].target &&
+                            object->items[j].handle == static_cast<LibClass173380*>(object->items[i].handle)->unk830)
+                        {
+                            LibModel* linked = reinterpret_cast<LibModel*>(object->items[j].target);
+                            reinterpret_cast<LibClass173380*>(object->items[i].target)->unk830 = linked;
+                            linked->unk790++;
+                            break;
+                        }
+                    }
+
+                    break;
+                }
+            }
+            else
+            {
+                g_update_list->insert_node_after(g_update_list, object->items[i].target, -1);
+            }
+        }
+    }
+}
+
 // TODO: The game inlines this function into itself four levels deep, so I think auto-inlining was on for it.
 #pragma push
 #pragma auto_inline on
@@ -1929,25 +2912,6 @@ extern "C" s32 func_002069D0(void* object, LibEntryManager* manager, s32 entry)
 }
 #pragma pop
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00202240", func_00206C10);
-
-/** Model drawn only while its source is ready, with vtables D_1510F0 and D_1511A4 in main data. */
-class FieldClass1510F0 : public LibModel
-{
-public:
-    /** @brief Destroy the model. */
-    virtual ~FieldClass1510F0();
-
-    /**
-     * @brief Build the model's packet when the source is ready.
-     * @param matrix Camera the model is drawn with.
-     * @param context Draw context.
-     */
-    virtual void build_packet(const void* matrix, void* context);
-
-    void* unk820;
-    u8 unk824[0xC];
-};
 
 /** @brief Destroy the model. */
 FieldClass1510F0::~FieldClass1510F0()
@@ -1961,7 +2925,7 @@ FieldClass1510F0::~FieldClass1510F0()
  */
 void FieldClass1510F0::build_packet(const void* matrix, void* context)
 {
-    if (func_00206280(unk820))
+    if (func_00206280(static_cast<FieldClass1511F0*>(unk820)))
     {
         LibModel::build_packet(matrix, context);
     }

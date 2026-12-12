@@ -489,7 +489,7 @@ public:
 
     virtual s32 func_slot18(s32 capacity, void* output);
 
-    virtual void func_slot1c();
+    virtual void* row_at(s32 index);
 
     virtual void func_slot20();
 
@@ -535,7 +535,7 @@ public:
 
     virtual s32 func_slot18(s32 capacity, void* output);
 
-    virtual void func_slot1c();
+    virtual void* row_at(s32 index);
 
     virtual void func_slot20();
 
@@ -635,7 +635,7 @@ public:
 
     virtual s32 func_slot18(s32 capacity, void* output);
 
-    virtual void func_slot1c();
+    virtual void* row_at(s32 index);
 
     virtual void func_slot20();
 
@@ -677,7 +677,7 @@ public:
 
     virtual s32 func_slot18(s32 capacity, void* output);
 
-    virtual void func_slot1c();
+    virtual void* row_at(s32 index);
 
     virtual void func_slot20();
 
@@ -719,7 +719,7 @@ public:
 
     virtual s32 func_slot18(s32 capacity, void* output);
 
-    virtual void func_slot1c();
+    virtual void* row_at(s32 index);
 
     virtual void func_slot20();
 
@@ -761,7 +761,7 @@ public:
 
     virtual s32 func_slot18(s32 capacity, void* output);
 
-    virtual void func_slot1c();
+    virtual void* row_at(s32 index);
 
     virtual void func_slot20();
 
@@ -803,7 +803,7 @@ public:
 
     virtual s32 func_slot18(s32 capacity, void* output);
 
-    virtual void func_slot1c();
+    virtual void* row_at(s32 index);
 
     virtual void func_slot20();
 
@@ -877,10 +877,12 @@ class LibClass173180;
 /** Partial keyed field animation state driven by fades. */
 typedef struct FieldFadeState289EF0
 {
-    u8 unk00[0x30];
-    FieldVec4A unk30;
-    FieldVec4A unk40;
-    u8 unk50[0x20];
+    u8 unk00[0x20];
+    FieldVec4B unk20;
+    FieldVec4B unk30;
+    FieldVec4B unk40;
+    FieldVec4B unk50;
+    FieldVec4B unk60;
     LibMatrix44Value unk70;
     FieldClass152430* actor;
     LibAnimation* animation;
@@ -888,7 +890,7 @@ typedef struct FieldFadeState289EF0
     u32 unkbc;
     void* unkc0;
     void* unkc4;
-    u8 unkc8[4];
+    void* unkc8;
     u32 unkcc;
     LibClass173180* channel;
     s32 unkd4;
@@ -3412,7 +3414,6 @@ public:
     /** @brief Clear the words and state bits, and set state bit 2. */
     FieldClass157020();
 
-    /** @brief Destroy the object. */
     virtual ~FieldClass157020();
 
     /** @brief Start the queued movie once the music and resources allow it, and tear everything down after it ends. */
@@ -3431,20 +3432,20 @@ public:
 };
 
 /**
- * @brief Start the object's effect with a key, a mode, five parameters, a position and a colour.
- * @param object Object to start.
- * @param key Key compared with the object's current one.
- * @param mode Mode word.
- * @param a First parameter.
- * @param b Second parameter.
- * @param c Third parameter.
- * @param d Fourth parameter.
- * @param e Fifth parameter.
- * @param position Aligned position.
- * @param colour Aligned colour.
+ * @brief Set up a movie: make its heap, player and decoder state, place the player and add it to the renderer.
+ * @param object Movie slot.
+ * @param key Movie to play; nothing happens if it's already the slot's movie.
+ * @param colour Colour the player fades in to.
+ * @param fade_duration Fade-in time.
+ * @param x Screen x.
+ * @param y Screen y.
+ * @param width Frame width.
+ * @param height Frame height.
+ * @param translation Aligned placement translation.
+ * @param rotation Aligned placement rotation.
  */
-extern "C" void func_0028CD10(FieldClass157020* object, s32 key, s32 mode, float a, float b, float c, float d,
-                              float e, const FieldVec4A* position, const FieldVec4A* colour);
+extern "C" void func_0028CD10(FieldClass157020* object, s32 key, s32 colour, float fade_duration, float x, float y,
+                              float width, float height, const FieldVec4A* translation, const FieldVec4A* rotation);
 
 /**
  * @brief Field list object with vtable D_157040 in main data.
@@ -3550,7 +3551,7 @@ public:
     LibPanel* panels[2];
     LibTextWidget* lines[2];
     s32 resource_slot;
-    u8 unk2c[4];
+    float saved_time_scale;
     float unk30;
     u8 unk34_0 : 1;
     u8 unk34_1 : 1;
@@ -3570,6 +3571,17 @@ public:
 class FieldClass156F90 : public LibMoviePlayer
 {
 public:
+    /**
+     * @brief Initialize the player for a frame size, drawn as type 0xC00.
+     * @param width Frame width.
+     * @param height Frame height.
+     */
+    FieldClass156F90(s32 width, s32 height) : LibMoviePlayer(width, height)
+    {
+        type_id = 0xC00;
+        draw_flags &= ~LIB_DRAW_FLAG_0400;
+    }
+
     virtual ~FieldClass156F90();
 
     /**
@@ -3579,7 +3591,9 @@ public:
      */
     virtual void build_packet(const void* matrix, void* context);
 
-    u8 unk15E7C0[0x60];
+    LibMatrix44Value placement;
+    FieldVec4A translation;
+    FieldVec4A rotation;
     float position[2];
     u32 colour;
     float fade_duration;

@@ -29,9 +29,16 @@
 #include "overlays/lib/image_model.h"
 #include "overlays/lib/animation_channels.h"
 #include "overlays/1067-00/text_0020E4B0.h"
+#include "overlays/1067-00/text_0024C4B0.h"
+#include "overlays/1067-00/field_loader_storage.h"
+#include "overlays/1067-00/text_0021FB80.h"
+#include "sdk/main/libc_guess_0013C948.h"
+#include "sdk/main/libc_guess_0013CD50.h"
 #include "overlays/lib/renderer.h"
 
 extern "C" s32 func_0025A070(FieldClass153CD0* loader, FieldSceneResourceRequest* record, bool first);
+
+extern "C" void func_0025BC00(FieldClass153CD0* loader);
 
 extern "C" s32 func_0025B9C0(FieldClass153CD0* loader, FieldSceneResourceRequest* record, s8 mode, s32 sync);
 
@@ -62,7 +69,7 @@ static inline void load_record(FieldClass153CD0* loader, u8 kind, u32 unused, u8
 {
     FieldSceneResourceRequest* record = func_0025F240(loader->unkc4, kind);
 
-    if (record != 0 && !loader->func_00259700((void*)record->buffer_address(), unused, flag, loader->unkc0))
+    if (record != 0 && !loader->func_00259700((void*)record->buffer_address(), unused, flag, reinterpret_cast<void*>(loader->unkc0)))
     {
         loader->unkf2 = failed;
         loader->unk60_3 = false;
@@ -544,7 +551,8 @@ extern "C" void func_00258750(FieldClass153CD0* loader, s32 visible)
     }
 }
 
-extern "C" void func_0025D400(FieldClass153CD0* loader, void* request, s32 option_a, s32 option_b, float value);
+extern "C" void func_0025D400(FieldClass153CD0* loader, FieldContextResourceLoader* request, const FieldVec4A* position,
+                              const char* name, float value);
 
 /**
  * @brief Handle a completed request and set state bit 2 at offset 0x60.
@@ -552,7 +560,7 @@ extern "C" void func_0025D400(FieldClass153CD0* loader, void* request, s32 optio
  */
 void FieldClass153CD0::func_001DDB30(void* request)
 {
-    func_0025D400(this, request, 0, 0, 0.0f);
+    func_0025D400(this, static_cast<FieldContextResourceLoader*>(request), 0, 0, 0.0f);
     unk60_2 = true;
 }
 
@@ -1223,6 +1231,622 @@ extern "C" s32 func_0025B9C0(FieldClass153CD0* loader, FieldSceneResourceRequest
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00257750", func_0025BC00);
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00257750", func_0025D400);
+extern "C" u8 D_001B65A0;
+extern "C" u32 D_001B65B4;
+extern "C" u8 D_001B6440;
+extern "C" u8 D_001B6518;
+extern "C" s32 D_001CFA64[];
+extern "C" const char D_31AAC0[];
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00257750", update__16FieldClass153CD0Fv);
+/** Partial view of the field context's object at offset 0x20. */
+struct FieldContextOwner20
+{
+    u8 unk00[0x34];
+    u8 unk34_0_3 : 4;
+    u8 unk34_4 : 1;
+    u8 unk34_5_7 : 3;
+};
+
+/**
+ * @brief Step a ring index, wrapping at the ring size.
+ * @param index Current index.
+ * @return The next index.
+ */
+static inline s32 ring_next(s32 index)
+{
+    s32 next = index + 1;
+
+    if (next >= 0x80)
+    {
+        next = 0;
+    }
+
+    return next;
+}
+
+/**
+ * @brief Test whether either ring holds an entry.
+ * @param rings Queue to test.
+ * @return True when the delete or the release ring is not empty.
+ */
+static inline bool rings_pending(const FieldClass153590* rings)
+{
+    if (rings->delete_write != ring_next(rings->delete_read))
+    {
+        return true;
+    }
+
+    if (rings->release_write != ring_next(rings->release_read))
+    {
+        return true;
+    }
+
+    return false;
+}
+
+/**
+ * @brief Start loading a scene: reset or restore the field context's state for it, stop sounds, flush the release
+ *        queues and record the request, start position and camera name.
+ * @param loader Scene loader; nothing happens while it is busy.
+ * @param request Context resource loader for the scene.
+ * @param position Start position, or null for the player's.
+ * @param name Camera name, or null for the default.
+ * @param value Value kept at offset 0x50.
+ */
+extern "C" void func_0025D400(FieldClass153CD0* loader, FieldContextResourceLoader* request, const FieldVec4A* position,
+                              const char* name, float value)
+{
+    if (loader->unk60_0)
+    {
+        return;
+    }
+
+    func_004DBEE0(g_packet_queue, 0);
+    loader->unkf5_1 = 0;
+    loader->unk54 = 0;
+    loader->unkb8 = request->resource_index;
+    loader->ground.unk48 = 0;
+    FieldLoaderStorage* storage;
+    FieldClass150DB0* saved;
+    ResidentContext* context = g_field_context_ref->context;
+    void* directory = resident_get_entry_table(resident_get_system());
+    storage = reinterpret_cast<FieldLoaderStorage*>(resident_find_entry(directory, 6));
+    saved = reinterpret_cast<FieldClass150DB0*>(resident_find_entry(directory, 5));
+    loader->unkc0 = request->unk40;
+    loader->unkf0 = D_303CB0[loader->unkb8].unk10;
+    loader->unk60_1 = 0;
+
+    if (storage->state == 2 || storage->state == 6)
+    {
+        loader->unkf5_2 = 0;
+        loader->unkc0 |= 0x8000;
+
+        if (storage->state == 6)
+        {
+            loader->unkc0 |= 0x4000000;
+            storage->state = 5;
+        }
+        else
+        {
+            g_field_context_ref->context->unk38->unk424 = storage->unk17e4;
+        }
+
+        D_001B65A0 = context->unkdf_0 != 0;
+        g_field_context_ref->context->unkd0 = saved->unk8cc;
+
+        if (g_field_context_ref->context->unk64)
+        {
+            reinterpret_cast<FieldClass15B0E0*>(g_field_context_ref->context->unk64)->func_002D23B0();
+        }
+
+        field_register_object_slots(g_field_context_ref->context->object_slots);
+        func_002D4930(reinterpret_cast<FieldClass150A20*>(g_field_context_ref->context->unk68));
+        g_fixed_frame_step = saved->unk8ed_0 != 0;
+        D_001B65B4 = saved->unk8bc;
+        g_field_context_ref->context->unkd4 = saved->unk8bc;
+        g_field_context_ref->context->unk5c = saved->unk8b0;
+        strcpy_guess(loader->name, D_31AAC0);
+        g_field_context_ref->context->unkde_5 = saved->unk8ed_1;
+        g_field_context_ref->context->unkdf_1 = saved->unk8ed_2;
+    }
+    else
+    {
+        if ((request->unk40 >> 16) & 0xFF)
+        {
+            loader->unk60_1 = 1;
+        }
+        else
+        {
+            loader->unkf5_2 = 0;
+        }
+
+        loader->unkc0 &= ~0x8000;
+        context->unkdf_0 = !(loader->unkc0 & 1);
+        D_001B65A0 = context->unkdf_0 != 0;
+        static_cast<FieldClass1505F0*>(g_field_context_ref->context->unk3c)->func_001DD730();
+        field_clear_object_slots(g_field_context_ref->context->object_slots);
+
+        if (g_field_context_ref->context->unk64)
+        {
+            reinterpret_cast<FieldClass15B0E0*>(g_field_context_ref->context->unk64)
+                ->func_002D2210((loader->unkc0 & 0x40) != 0);
+        }
+
+        g_field_context_ref->context->unk68->func_001DD730();
+        g_field_context_ref->context->unk4c->func_001DD730();
+        reinterpret_cast<FieldClass1557B0*>(g_field_context_ref->context->unk58)->func_001DD730();
+        ResidentContext* current = g_field_context_ref->context;
+        ::operator delete(current->unk5c);
+        current->unk5c = 0;
+        reinterpret_cast<FieldClass151D40*>(g_field_context_ref->context->unk38)->func_00217AD0(0, 0, 0);
+        field_set_display_blend(g_field_context_ref->context, 0.0f);
+        g_field_context_ref->context->unkde_5 = 0;
+        func_0027C180(g_field_context_ref->context->unk58, 100.0f, 0.0f);
+        g_field_context_ref->context->unkd0 = 0;
+        g_field_context_ref->context->unkde_4 = 0;
+        D_001B65B4 = 0;
+        g_field_context_ref->context->unkd4 = 0;
+        D_001B6440 = 0;
+        g_fixed_frame_step = 0;
+        static_cast<LibRenderer*>(g_renderer)->unk4464->unkaf = 0;
+        static_cast<LibRenderer*>(g_renderer)->unk4468->unkaf = 0;
+
+        if (name)
+        {
+            strncpy_guess(loader->name, name, 0x10);
+        }
+        else
+        {
+            strcpy_guess(loader->name, D_31AAC0);
+        }
+
+        g_field_context_ref->context->unkdf_1 = 0;
+    }
+
+    LibRendererExtra* extra = static_cast<LibRenderer*>(g_renderer)->extra;
+    extra->enabled = 0;
+    extra->display = 0;
+    D_001B6550 = 0;
+    static_cast<LibRenderer*>(g_renderer)->unk4458->unk9c = 0;
+    resident_sound_free_read_ahead(g_sound);
+    resident_sound_stop_all(g_sound, 0);
+    func_00428B90(1);
+    func_004288C0(1);
+    D_001B6518 = 0;
+    func_00258860(loader, loader->unk60_1, 0);
+
+    if (!loader->unk60_1)
+    {
+        // TODO: The game passes the inverted flag as an int with no byte mask, which only this spelling gives; a plain
+        // `!` adds one.
+        func_00201FF0(g_field_context_ref->context->unk2c, (request->load_auxiliary != 0) ^ 1);
+        static_cast<FieldContextOwner20*>(g_field_context_ref->context->unk20)->unk34_4 = 1;
+    }
+
+    s32 i;
+    FieldClass150EB0* player = static_cast<FieldClass150EB0*>(g_field_context_ref->context->unk18);
+    FieldClass1502E0* motion = player->unk3a0;
+
+    if (motion)
+    {
+        motion->unk7c = 0;
+
+        for (i = 0; i < 2; i++)
+        {
+            if (motion->unk80[i])
+            {
+                motion->unk80[i]->func_001DD7B0();
+                motion->unk80[i] = 0;
+            }
+        }
+    }
+
+    resident_drain_release_queues(g_resident_release_queues);
+
+    do
+    {
+        func_0024CC40(static_cast<FieldClass153590*>(g_field_context_ref->context->unk40), 1);
+
+        for (s32 i = 0; i < 9; i++)
+        {
+            resident_drain_release_queues(g_resident_release_queues);
+        }
+    } while (rings_pending(static_cast<FieldClass153590*>(g_field_context_ref->context->unk40)));
+
+    func_00433AA0();
+    FlushCache(0);
+
+    if (request->load_auxiliary)
+    {
+        func_00204DC0(player);
+    }
+
+    if (position)
+    {
+        loader->unk30 = *position;
+    }
+    else
+    {
+        loader->unk30 = player->unk20;
+    }
+
+    loader->unk50 = value;
+    loader->unkc4 = request;
+    loader->unk60_0 = 1;
+    loader->unk60_2 = 0;
+    D_001CFA64[0] = 0;
+    loader->unkf2 = 0;
+}
+
+/** Preload settings of a field area: the scene resource to keep loaded while the player is near. */
+struct FieldPreloadRecord
+{
+    u8 unk00[0x10];
+    u8 flags;
+    u8 unk11[0x1F];
+    s32 resource_index;
+    u8 state;
+    u8 unk35[0xB];
+};
+
+/** Area in the field's shape list; extended areas keep their preload settings 0x40 bytes later. */
+struct FieldPreloadArea : public FieldClass150060
+{
+    u8 unk0c[0x10];
+    u8 kind;
+    u8 unk1d[3];
+    FieldVec4A position;
+    u8 unk30[0x10];
+    FieldPreloadRecord records[2];
+};
+
+/**
+ * @brief Test whether a list walk is back at its sentinel.
+ * @param list Sentinel.
+ * @param node Current node.
+ * @return True at the sentinel.
+ */
+static inline bool list_end(const void* list, const void* node)
+{
+    if (list == node)
+    {
+        return true;
+    }
+
+    return false;
+}
+
+/**
+ * @brief Test whether a preload record is enabled.
+ * @param record Record to test.
+ * @return True when flag 0x10 is set.
+ */
+static inline bool preload_enabled(const FieldPreloadRecord* record)
+{
+    if (record->flags & 0x10)
+    {
+        return true;
+    }
+
+    return false;
+}
+
+/**
+ * @brief Measure the vector's xyz length.
+ * @param v Vector to measure.
+ * @return Length of the xyz components.
+ */
+static inline float field_length(const FieldVec4B& v)
+{
+    FieldVec4A out;
+    vu0_length_xyz(&out, &v);
+    return out.x;
+}
+
+/**
+ * @brief Replace a context loader's request array.
+ * @param loader Loader whose requests are replaced.
+ * @param count Number of requests.
+ */
+static inline void allocate_requests(FieldContextResourceLoader* loader, s32 count)
+{
+    if (loader->unk30_0)
+    {
+        if (loader->requests != 0)
+        {
+            delete[] loader->requests;
+        }
+
+        loader->requests = new (0) FieldSceneResourceRequest[count];
+    }
+    else
+    {
+        void* previous_heap = resident_exchange_allocation_heap(g_field_context_ref->context->unk6c);
+
+        if (loader->requests != 0)
+        {
+            delete[] loader->requests;
+        }
+
+        loader->requests = new (0) FieldSceneResourceRequest[count];
+        resident_exchange_allocation_heap(previous_heap);
+    }
+
+    loader->request_capacity = count;
+}
+
+/** @brief Run the loader: track the nearest preload area and keep its scene loaded, and fade the light colour. */
+void FieldClass153CD0::update()
+{
+    if (unk60_0)
+    {
+        func_0025BC00(this);
+        return;
+    }
+
+    if (!current_object)
+    {
+        return;
+    }
+
+    if (!(ground.unk44 <= 0.0f))
+    {
+        ground.unk44 -= g_frame_ticks;
+    }
+
+    unkf5_3 = 0;
+    ResidentContext* context = g_field_context_ref->context;
+
+    if (!context->unkdd.unk4 && !context->unkde_7 && !context->unkde_1 && !context->unkdd.unk5 && !context->unkdd.unk6)
+    {
+        ResidentContextObject38* script = context->unk38;
+
+        if (unkf5_1 && !(unk54 <= 0.0f) && !script->unk4c8_0)
+        {
+            float ticks = g_frame_ticks;
+            unk54 -= ticks;
+
+            if (unk54 <= 0.0f)
+            {
+                unk54 = 0.0f;
+                unkf5_1 = 0;
+            }
+        }
+
+        FieldClass1505F0* shapes = static_cast<FieldClass1505F0*>(g_field_context_ref->context->unk3c);
+
+        if (!unkf5_1 && shapes && shapes->node_count)
+        {
+            FieldVec4B player = static_cast<FieldClass150F90*>(g_field_context_ref->context->unk18)->unk20;
+            s32 count = shapes->node_count;
+            resident_heap_do_nothing();
+            FieldPreloadArea** areas = reinterpret_cast<FieldPreloadArea**>(EE_SCRATCHPAD) + count;
+            float* distances = reinterpret_cast<float*>(areas + count);
+            float nearest = 3.4028235e38f;
+            FieldPreloadArea* area = reinterpret_cast<FieldPreloadArea*>(shapes);
+            s32 found = 0;
+
+            for (;;)
+            {
+                area = static_cast<FieldPreloadArea*>(area->unk08);
+
+                if (list_end(shapes, area))
+                {
+                    break;
+                }
+
+                if (area->kind & 1)
+                {
+                    continue;
+                }
+
+                if (area->kind & 2)
+                {
+                    if (!preload_enabled(&area->records[1]) || (area->records[1].state & 1))
+                    {
+                        continue;
+                    }
+                }
+                else
+                {
+                    if (!preload_enabled(&area->records[0]) || (area->records[0].state & 1))
+                    {
+                        continue;
+                    }
+                }
+
+                FieldVec4B offset = area->position;
+                offset -= player;
+                float distance = field_length(offset);
+                bool inside = false;
+
+                if ((unke0 && (unke0->values->flags & 1)) ||
+                    (static_cast<FieldClass154C10*>(current_object)->unk1e0 & 0x1000))
+                {
+                    inside = true;
+                    bool marked = false;
+                    FieldClass150060* objects = static_cast<FieldClass150060*>(g_field_context_ref->context->unk04);
+                    FieldClass150060* object = objects;
+
+                    for (;;)
+                    {
+                        object = object->unk08;
+
+                        if (list_end(objects, object))
+                        {
+                            break;
+                        }
+
+                        if (static_cast<FieldClass150F90*>(object)->unk78 & 0x20)
+                        {
+                            marked = true;
+                            break;
+                        }
+                    }
+
+                    if (!marked)
+                    {
+                        inside = false;
+                    }
+                }
+
+                if (!(nearest <= distance))
+                {
+                    if ((!inside && distance < 2500.0f) || (inside && distance < 500.0f))
+                    {
+                        unkf5_3 = 1;
+                        areas[found] = area;
+                        distances[found] = distance;
+                        found++;
+                        nearest = distance;
+                    }
+                }
+            }
+
+            if (found)
+            {
+                bool changed = true;
+
+                while (changed)
+                {
+                    changed = false;
+
+                    for (s32 i = 0; i < found - 1; i++)
+                    {
+                        float distance = distances[i];
+
+                        if (!(distance <= distances[i + 1]))
+                        {
+                            changed = true;
+                            FieldPreloadArea* swap = areas[i];
+                            areas[i] = areas[i + 1];
+                            distances[i] = distances[i + 1];
+                            areas[i + 1] = swap;
+                            distances[i + 1] = distance;
+                        }
+                    }
+                }
+
+                changed = false;
+                FieldResourceLoaderList* loaders =
+                    static_cast<FieldResourceLoaderList*>(g_field_context_ref->context->unk30);
+                FieldPreloadArea* closest = areas[0];
+                FieldClass150060* node = reinterpret_cast<FieldClass150060*>(&static_cast<LibUpdateList&>(*loaders));
+                s32 index;
+
+                if (closest->kind & 2)
+                {
+                    index = closest->records[1].resource_index;
+                }
+                else
+                {
+                    index = closest->records[0].resource_index;
+                }
+
+                for (;;)
+                {
+                    node = node->unk08;
+
+                    if (!node || list_end(&static_cast<LibUpdateList&>(*loaders), node))
+                    {
+                        break;
+                    }
+
+                    FieldResourceLoadTask* task = static_cast<FieldResourceLoadTask*>(static_cast<FieldListObject*>(node));
+
+                    if (task->get_load_kind() == 1 && index == static_cast<FieldContextResourceLoader*>(task)->resource_index)
+                    {
+                        lib_object_detach_owner(task);
+                        // TODO: guessed. The walk's node is reused as the insert position; insert() gives other
+                        // saved registers.
+                        node = reinterpret_cast<FieldClass150060*>(&static_cast<LibUpdateList&>(*loaders));
+                        static_cast<LibUpdateList&>(*loaders).insert_node_after(node, task, LibUpdateList::DEFAULT_NODE_KIND);
+                        changed = true;
+                        break;
+                    }
+                }
+
+                if (!changed)
+                {
+                    FieldContextResourceLoader* loader = new FieldContextResourceLoader;
+
+                    allocate_requests(loader, 3);
+                    func_00271C60(loader, index, 0);
+                    loader->unk38 = areas[0];
+                    node = reinterpret_cast<FieldClass150060*>(&static_cast<LibUpdateList&>(*loaders));
+                    static_cast<LibUpdateList&>(*loaders).insert_node_after(node, loader, LibUpdateList::DEFAULT_NODE_KIND);
+                }
+            }
+            else
+            {
+                FieldResourceLoaderList* loaders =
+                    static_cast<FieldResourceLoaderList*>(g_field_context_ref->context->unk30);
+                FieldClass150060* node = reinterpret_cast<FieldClass150060*>(&static_cast<LibUpdateList&>(*loaders));
+
+                for (;;)
+                {
+                    node = node->unk08;
+
+                    if (!node || list_end(&static_cast<LibUpdateList&>(*loaders), node))
+                    {
+                        break;
+                    }
+
+                    FieldResourceLoadTask* task = static_cast<FieldResourceLoadTask*>(static_cast<FieldListObject*>(node));
+
+                    if (task->get_load_kind() == 2)
+                    {
+                        lib_object_detach_owner(task);
+                        loaders->insert(task);
+                        break;
+                    }
+                }
+            }
+        }
+    }
+
+    if (!(unkbc <= 0.0f))
+    {
+        float ticks = g_frame_ticks;
+        unkbc -= ticks;
+        unk70 += unk90;
+
+        if (unkbc <= 0.0f)
+        {
+            unkbc = 0.0f;
+            unk70.set(unka0);
+        }
+
+        float red;
+        float green;
+        float blue;
+        red = unk70.x;
+        blue = unk70.z;
+        green = unk70.y;
+        LibLightList* lights = g_light_list;
+
+        if (red < 0.0f)
+        {
+            red = 0.0f;
+        }
+
+        if (green < 0.0f)
+        {
+            green = 0.0f;
+        }
+
+        if (blue < 0.0f)
+        {
+            blue = 0.0f;
+        }
+
+        lights->unk310.x = red;
+        lights->unk310.y = green;
+        lights->unk310.z = blue;
+    }
+
+    if (current_object)
+    {
+        current_object->update();
+    }
+}

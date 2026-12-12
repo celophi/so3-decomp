@@ -210,6 +210,12 @@ s32 func_0045D590(void* object, const LibVector4* sphere, const void* matrix, fl
 /** Run the five argument shape test on the referenced descriptor at offset 0x30. */
 s32 func_0045DA90(void* object, const LibVector4* box, const void* matrix, const void* inverse, float scale);
 
+/** Shape mask a shape test checks against each shape's mask bytes. */
+extern u8 D_001B6288;
+
+/** Shape mask of the second shape in a two-shape test. */
+extern u8 D_001B628C;
+
 /** Current shape record selected by a shape test. */
 extern struct FieldShapeRecord20* D_001B656C;
 
@@ -218,6 +224,17 @@ extern struct FieldShapeRecord20* D_001B6570;
 
 /** Transform of the shape a record test runs in. */
 extern LibTransform* D_001B6574;
+
+/** Transform of the second shape in a two-shape test. */
+extern LibTransform* D_001B6578;
+
+/**
+ * @brief Test whether two collision records touch; boxes are tested in their owners' transform space.
+ * @param first First record, moved by vf1-vf4 and scaled by vf9.x.
+ * @param second Second record, moved by vf5-vf8 and scaled by vf9.y.
+ * @return Whether both records are enabled and touch.
+ */
+bool func_0045EA10(FieldShapeRecord20* first, FieldShapeRecord20* second);
 
 /**
  * @brief Test whether a sphere touches a collision record; boxes are tested in the camera transform's space.

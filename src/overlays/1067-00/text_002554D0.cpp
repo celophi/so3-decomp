@@ -8,6 +8,7 @@
 #include "overlays/1067-00/field_class_1539D0.h"
 #include "overlays/lib/animation.h"
 #include "overlays/lib/quaternion.h"
+#include "overlays/lib/quaternion_inlines.h"
 #include "overlays/lib/vector_inlines.h"
 #include "overlays/1067-00/text_0020E4B0.h"
 #include "main/entry_table.h"
@@ -505,6 +506,10 @@ extern "C" void func_00256C20(FieldClass1539D0* actor, u8 short_wait)
 
 
 
+// TODO: func_00257230 inlines this but it keeps its out-of-line copy, which only auto-inlining gives here; I don't
+// know what the original did.
+#pragma push
+#pragma auto_inline on
 /**
  * @brief Test the actor's event flag.
  * @return True when flag 0x10 is set or the event flag at offset 0x5B8 is set.
@@ -532,6 +537,7 @@ bool FieldClass1539D0::func_00257060()
 
     return result != 0;
 }
+#pragma pop
 
 /**
  * @brief Run the grandparent handler, then reload the actor resource.
@@ -569,7 +575,47 @@ void FieldClass1539D0::func_00204210()
     unk58f = static_cast<FieldNameRecord24BE00*>(unk448)->unk09;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002554D0", func_00257230__16FieldClass1539D0Fv);
+/**
+ * @brief Scale every component of a vector.
+ * @param v Vector to scale.
+ * @param s Scale factor.
+ * @return The scaled copy.
+ */
+static inline FieldVec4B scale_vector(const FieldVec4B& v, float s)
+{
+    FieldVec4B result;
+    result.x = v.x * s;
+    result.y = v.y * s;
+    result.z = v.z * s;
+    result.w = v.w * s;
+    return result;
+}
+
+// TODO: Only level 4 reads the quaternions' components straight off the stack like the game does.
+#pragma push
+#pragma optimization_level 4
+/** @brief Once the event flag is set, turn the named entry from its saved orientation. */
+void FieldClass1539D0::func_00257230()
+{
+    if (func_00257060() && !unk5f5_1)
+    {
+        FieldVec4B turn;
+        FieldVec4B orientation;
+        LibVector4 axis;
+
+        axis.x = -1.0f;
+        axis.y = 0.0f;
+        axis.z = 0.0f;
+        axis.w = 1.6493361f;
+        lib_quaternion_from_axis_angle(&turn, &axis);
+        turn = scale_vector(multiply_rotations(turn, unk5d0), 0.5f);
+
+        lib_quaternion_slerp_async(&orientation, &unk5d0, &turn, 1.0f);
+        unk5c4->set_orientation(reinterpret_cast<const LibVector4*>(&orientation));
+        unk5f5_1 = 1;
+    }
+}
+#pragma pop
 
 /**
  * @brief Run the base handler, then rebind the scene and find the named entry.
@@ -595,7 +641,7 @@ s32 FieldClass1539D0::func_00204480(void* other)
         return 0;
     }
 
-    reinterpret_cast<FieldVec4B&>(unk5d0) = reinterpret_cast<const FieldVec4B&>(unk5c4->orientation);
+    unk5d0 = reinterpret_cast<const FieldVec4B&>(unk5c4->orientation);
     func_00257230();
     return 1;
 }
@@ -619,7 +665,7 @@ s32 FieldClass1539D0::func_00204A10(s32 key)
         return 0;
     }
 
-    reinterpret_cast<FieldVec4B&>(unk5d0) = reinterpret_cast<const FieldVec4B&>(unk5c4->orientation);
+    unk5d0 = reinterpret_cast<const FieldVec4B&>(unk5c4->orientation);
     func_00257230();
     return 1;
 }

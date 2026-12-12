@@ -61,7 +61,9 @@ typedef struct FieldValues24
     s16 height;
     s16 origin_x;
     s16 origin_y;
-    u8 pad10[0x14];
+    u8 pad10[4];
+    u16 flags;
+    u8 pad16[0xE];
     u32 first;
     u32 second;
 } FieldValues24;
@@ -142,7 +144,8 @@ public:
      */
     void func_00253600(void* buffer, u32 unused);
 
-    u8 unk94[0x4C];
+    u8 unk94[0xC];
+    float matrix[4][4];
     float unke0;
     float unke4;
     float unke8;
@@ -166,15 +169,19 @@ public:
     FieldListObject* child;
     u32 unk134;
     s32 unk138;
-    u8 unk13c[0x54];
+    u32 unk13c;
+    float unk140;
+    u8 unk144[0x4C];
     u8 unk190[0x1040];
     u32 unk11d0;
-    u8 unk11d4[0x24];
+    u32 unk11d4;
+    GsGifTag unk11d8;
+    GsGifTag marker;
     s32 screen_left;
     s32 screen_top;
     s32 screen_right;
     s32 screen_bottom;
-    u8 unk1208[4];
+    s32 depth;
     s32 resource_slot;
     u32 unk1210;
     u32 unk1214;
@@ -196,7 +203,8 @@ public:
     u8 unk13c5_1 : 1;
     u8 unk13c5_2 : 1;
     u8 unk13c5_3 : 1;
-    u8 unk13c5_4_7 : 4;
+    u8 unk13c5_4 : 1;
+    u8 unk13c5_5_7 : 3;
     u8 unk13c6[2];
     s32 set_flag_count;
     s32 flag_count;

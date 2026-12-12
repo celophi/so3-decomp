@@ -103,6 +103,12 @@ class TextOrderTests(unittest.TestCase):
         self.assertEqual(object_functions(data)[1], {'first': b'AAAA', 'func_00000180': b'TTTT'})
         self.assertEqual(symbol_record(data, 2)[3], 0x12)
 
+    def test_later_copy_of_a_listed_function_is_kept_under_its_address_name(self):
+        data = order_text_sections(object_fixture(), {'first': 0x500, 'second': 0x100}, {'first': (0x500, 0x180)},
+                                   keep=(0x100, 0x200))
+        self.assertEqual(text_payloads(data), [b'BBBB', b'AAAA'])
+        self.assertEqual(object_functions(data)[1], {'func_00000180': b'AAAA', 'second': b'BBBB'})
+
     def test_first_thunk_copy_keeps_its_name_beside_a_later_copy(self):
         data = order_text_sections(thunk_fixture(), {'first': 0x180}, {'@8@fir': (0x100, 0x400)}, keep=(0x100, 0x200))
         self.assertEqual(object_functions(data)[1], {'first': b'AAAA', '@8@fir': b'TTTT'})

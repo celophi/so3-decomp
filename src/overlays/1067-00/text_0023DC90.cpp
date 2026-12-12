@@ -38,6 +38,8 @@
 #include "overlays/lib/transform_vu0.h"
 #include "overlays/1067-00/rigid_step_vu0.h"
 #include "overlays/1067-00/triangle_overlap_vu0.h"
+#include "overlays/lib/animation.h"
+#include "overlays/1067-00/field_runtime.h"
 class FieldClass153CD0;
 
 extern "C" bool func_00259170(FieldClass153CD0* loader, const FieldVec4A* position, float* height);
@@ -1422,11 +1424,196 @@ extern "C" void func_00245A20(FieldClass153330* body, const FieldVec4A* position
     func_0023EAE0(body, &force, &offset, &value, 0.0f);
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0023DC90", func_00245B20);
-
 extern "C" u8 D_001B6288;
 
 extern "C" u8 D_001B628C;
+
+/**
+ * @brief Scale the first three components of a vector.
+ * @param output Receives the scaled components; may be the input.
+ * @param input Vector to scale.
+ * @param scale Factor to multiply by.
+ */
+static inline void scale_vector3(FieldVec4B* output, const FieldVec4B* input, float scale)
+{
+    output->x = input->x * scale;
+    output->y = input->y * scale;
+    output->z = input->z * scale;
+}
+
+/**
+ * @brief Float the body on the water under it: push each submerged shape up by the displaced volume, splash and
+ * drag at the corners and sphere edges, and count the time spent in the water.
+ * @param body Body to float.
+ */
+extern "C" void func_00245B20(FieldClass153330* body)
+{
+    FieldNameRecord24BE00* flags = static_cast<FieldNameRecord24BE00*>(body->unk448);
+    u8 first = flags->unk08;
+    u8 second = flags->unk09;
+    flags->unk08 = 1;
+    FieldNameRecord24BE00* other = static_cast<FieldNameRecord24BE00*>(body->unk448);
+    other->unk09 = 1;
+    D_001B6288 = 0xFF;
+    D_001B628C = 0xFF;
+    float level;
+    FieldClass1515B0* water = func_0020CB70(
+        reinterpret_cast<FieldClass151640*>(
+            static_cast<FieldClass152430*>(g_field_context_ref->context->unk08->current_object)->unkA8),
+        static_cast<FieldShapeOwner18*>(body->unk448), *reinterpret_cast<FieldShapeData10**>(body->unk44c), &level);
+
+    if (water)
+    {
+        float volume = func_00245860(body, level);
+        float lift = -volume * body->unk4a4;
+        FieldVec4B force(0.0f, 0.9f * lift, 0.0f, 1.0f);
+        FieldVec4B normal(0.0f, -1.0f, 0.0f, 1.0f);
+        LibClass174C20* grid = reinterpret_cast<LibClass174C20*>(static_cast<FieldClass1515E0*>(water)->unk20);
+        LibListSentinel* node = &body->unk3d0.sentinel;
+
+        for (;;)
+        {
+            node = node->next;
+
+            if (list_at_end(&body->unk3d0.sentinel, node))
+            {
+                break;
+            }
+
+            FieldClass150220* shape = reinterpret_cast<FieldClass150220*>(node);
+            shape->func_001E73D0(*reinterpret_cast<const FieldMatrix44**>(body->unk4a0));
+
+            switch (shape->unk14[0])
+            {
+            case 0:
+            {
+                FieldClass150250* box = static_cast<FieldClass150250*>(shape);
+                const FieldVec4A* corners = box->unkb0;
+                s32 count = 20;
+                FieldVec4B sum;
+                scale_vector3(&sum, reinterpret_cast<const FieldVec4B*>(&box->unk1a0), 20.0f);
+
+                for (s32 i = 0; i < 8; i++)
+                {
+                    if (corners[i].y <= level)
+                    {
+                        continue;
+                    }
+
+                    count++;
+                    add_vector3(&sum, &sum, reinterpret_cast<const FieldVec4B*>(&corners[i]));
+                    FieldVec4B velocity;
+                    func_00246B50(reinterpret_cast<const FieldRigidBody246B50*>(body),
+                                  reinterpret_cast<const LibVector4*>(&corners[i]),
+                                  reinterpret_cast<LibVector4*>(&velocity));
+
+                    if (grid)
+                    {
+                        if (body->unk4b0 < 2.0f)
+                        {
+                            func_00452270(grid, reinterpret_cast<const LibVector4*>(corners + i), length3(&velocity));
+                        }
+
+                        func_00245A20(body, corners + i, grid);
+                    }
+
+                    if ((corners[i].y - level < 5.0f || !body->unk4b5_4) && !(velocity.y <= 0.0f))
+                    {
+                        FieldVec4A point = corners[i];
+                        point.y = level;
+                        scale_vector3(&velocity, &velocity, body->unk4a4);
+                        body->func_0023D3A0(&point, reinterpret_cast<const FieldVec4A*>(&velocity),
+                                            body->unk70 | (i << 16) | 0x80000000);
+                    }
+
+                    if (body->unk4b0 < 15.0f)
+                    {
+                        body->func_0023D3B0(corners + i, level);
+                    }
+                }
+
+                sum = sum * (1.0f / count) - reinterpret_cast<const FieldVec4B&>(body->unk44c[0x14]);
+                func_0023EAE0(body, &force, &sum, &normal, 0.0f);
+                break;
+            }
+            case 1:
+            {
+                FieldClass1501F0* sphere = static_cast<FieldClass1501F0*>(shape);
+                const FieldVec4A* centre = &sphere->unk1d0;
+                float radius = sphere->unk1e0;
+                float top = sphere->unk1d0.y + radius;
+
+                if (top <= level)
+                {
+                    break;
+                }
+
+                FieldVec4B offset(0.0f, radius, 0.0f, 1.0f);
+                func_0023EAE0(body, &force, &offset, &normal, 0.0f);
+
+                if (grid)
+                {
+                    if (body->unk4b0 < 4.0f)
+                    {
+                        FieldVec4A peak = *centre;
+                        peak.y = top;
+                        FieldVec4B velocity;
+                        func_00246B50(reinterpret_cast<const FieldRigidBody246B50*>(body),
+                                      reinterpret_cast<const LibVector4*>(&peak),
+                                      reinterpret_cast<LibVector4*>(&velocity));
+                        func_00452270(grid, reinterpret_cast<const LibVector4*>(&peak), length3(&velocity));
+                    }
+
+                    func_00245A20(body, centre, grid);
+                }
+
+                if (!body->unk4b5_4)
+                {
+                    FieldVec4A point = *centre;
+                    point.y = level;
+                    float size = sphere->unk1e0;
+                    point.x += 0.5f * size;
+                    FieldVec4B velocity;
+                    func_00246B50(reinterpret_cast<const FieldRigidBody246B50*>(body),
+                                  reinterpret_cast<const LibVector4*>(&point),
+                                  reinterpret_cast<LibVector4*>(&velocity));
+                    scale_vector3(&velocity, &velocity, body->unk4a4);
+                    u32 id = body->unk70 | 0x80000000;
+                    body->func_0023D3A0(&point, reinterpret_cast<const FieldVec4A*>(&velocity), id);
+                    point.x -= sphere->unk1e0;
+                    body->func_0023D3A0(&point, reinterpret_cast<const FieldVec4A*>(&velocity), id);
+                }
+
+                if (body->unk4b0 < 15.0f)
+                {
+                    FieldVec4A point = *centre;
+                    point.y += sphere->unk1e0;
+                    float size = sphere->unk1e0;
+                    point.x += 0.5f * size;
+                    body->func_0023D3B0(&point, level);
+                    point.x -= sphere->unk1e0;
+                    body->func_0023D3B0(&point, level);
+                }
+
+                break;
+            }
+            }
+        }
+
+        body->unk4b4 |= 0x10;
+        body->unk4b5_4 = true;
+        float ticks = g_frame_ticks;
+        body->unk4b0 += ticks;
+    }
+    else
+    {
+        body->unk4b5_4 = false;
+        body->unk4b0 = 0.0f;
+    }
+
+    static_cast<FieldNameRecord24BE00*>(body->unk448)->unk08 = first;
+    static_cast<FieldNameRecord24BE00*>(body->unk448)->unk09 = second;
+}
 
 /**
  * @brief Collide the body against the current object's map shapes: the shape resource first, then every listed shape
@@ -1487,7 +1674,176 @@ extern "C" void func_00246230(FieldClass153330* body)
     static_cast<FieldNameRecord24BE00*>(body->unk448)->unk09 = second;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0023DC90", func_00246360);
+/** Motion sample kept per step in the contact table: scaled spin, speed and the position change. */
+struct FieldMotionSample
+{
+    float spin;
+    float speed;
+    float movement;
+};
+
+/**
+ * @brief Subtract the first three components of two vectors, keeping the left w.
+ * @param output Receives the difference.
+ * @param left Vector to subtract from.
+ * @param right Vector to subtract.
+ */
+static inline void subtract_vector3(FieldVec4B* output, const FieldVec4B* left, const FieldVec4B* right)
+{
+    output->x = left->x - right->x;
+    output->y = left->y - right->y;
+    output->z = left->z - right->z;
+    output->w = left->w;
+}
+
+/**
+ * @brief Make a contact inactive and clear its vector and fields.
+ * @param contact Contact to clear.
+ */
+static inline void reset_contact(FieldContact* contact)
+{
+    contact->active = 0;
+    contact->unk10 = FieldVec4B(0.0f, 0.0f, 0.0f, 1.0f);
+    contact->unk20 = 0;
+    contact->unk24 = 0;
+}
+
+/**
+ * @brief Test whether a contact is active.
+ * @param contact Contact to test.
+ * @return Whether the contact is active.
+ */
+static inline bool contact_active(const FieldContact* contact)
+{
+    return contact->active;
+}
+
+/**
+ * @brief Copy a vector through a pointer to it.
+ * @param out Destination.
+ * @param value Vector to copy.
+ */
+static inline void copy_vector(FieldVec4A* out, const FieldVec4A* value)
+{
+    *out = *value;
+}
+
+/**
+ * @brief Average the active contacts into the body's position, clear them, record this step's motion and put the
+ *        body to sleep once the recorded motion has stayed small and nonzero for every kept step.
+ * @param body Body to update.
+ */
+extern "C" void func_00246360(FieldClass153330* body)
+{
+    if (!body->unk4b5_0 && body->func_00204420() && body->unk4a4 != 0.0f)
+    {
+        FieldContact* records = body->contacts->records;
+        s32 count = 0;
+        FieldVec4B sum(0.0f, 0.0f, 0.0f, 1.0f);
+
+        for (s32 i = 0; i < 8; i++)
+        {
+            FieldContact* contact = &records[i];
+
+            if (contact->active)
+            {
+                count++;
+                u8 kind = contact->unk24;
+                body->unk4b4 |= kind;
+                const FieldVec4B* value = &contact->unk10;
+                add_vector3(&sum, &sum, value);
+            }
+        }
+
+        if (count)
+        {
+            vu0_add_scaled_xyz(&body->unk20, &sum, &body->unk20, 1.0f / count);
+        }
+
+        for (s32 i = 0; i < 8; i++)
+        {
+            FieldContact* contact = &records[i];
+
+            if (contact_active(contact))
+            {
+                reset_contact(contact);
+            }
+        }
+
+        FieldMotionSample* samples = reinterpret_cast<FieldMotionSample*>(body->contacts->unk10);
+
+        for (s32 i = 14; i >= 0; i--)
+        {
+            samples[i + 1] = samples[i];
+        }
+
+        samples[0].spin = length3(&body->unk330) / body->unk4ac;
+        samples[0].speed = length3(&body->unk320);
+        FieldVec4B movement;
+        subtract_vector3(&movement, reinterpret_cast<const FieldVec4B*>(body->unk44c + 0x14),
+                         reinterpret_cast<const FieldVec4B*>(body->unk468 + 8));
+        samples[0].movement = length3(&movement);
+
+        s32 flags = body->unk4b4;
+        bool settled = true;
+        float spin_limit;
+        float speed_limit;
+        float movement_limit;
+
+        if (flags & 0x10)
+        {
+            spin_limit = 24.0f;
+            speed_limit = 0.075f;
+            movement_limit = 0.225f;
+        }
+        else if (flags & 2)
+        {
+            spin_limit = 24.0f * 6;
+            speed_limit = 0.075f * 6;
+            movement_limit = 0.225f * 6;
+        }
+        else
+        {
+            spin_limit = 24.0f;
+            speed_limit = 0.2f;
+            movement_limit = 0.35f;
+        }
+
+        for (s32 i = 0; i < 16; i++)
+        {
+            FieldMotionSample* sample = &samples[i];
+
+            if (!(sample->spin <= spin_limit && sample->spin != 0.0f && sample->speed <= speed_limit &&
+                  sample->speed != 0.0f && sample->movement <= movement_limit && sample->movement != 0.0f))
+            {
+                settled = false;
+                break;
+            }
+        }
+
+        if (settled)
+        {
+            for (s32 i = 0; i < 16; i++)
+            {
+                samples[i].spin = 0.0f;
+                samples[i].speed = 0.0f;
+                samples[i].movement = 0.0f;
+            }
+
+            body->unk4b5_0 = 1;
+            body->unk4b5_1 = 0;
+            // TODO: The game reads each reset value back through a register holding its stack address, which only
+            // copying through the temporary's address gives.
+            copy_vector(&body->unk2f0, &FieldVec4A(0.0f, 0.0f, 0.0f, 1.0f));
+            copy_vector(&body->unk310, &FieldVec4A(0.0f, 0.0f, 0.0f, 1.0f));
+            copy_vector(&body->unk300, &FieldVec4A(0.0f, 0.0f, 0.0f, 1.0f));
+            copy_vector(&body->unk320, &FieldVec4A(0.0f, 0.0f, 0.0f, 1.0f));
+            copy_vector(&body->contacts->unk00, &FieldVec4A(0.0f, 0.0f, 0.0f, 0.0f));
+        }
+    }
+
+    func_00204FC0(body);
+}
 
 /**
  * @brief Step the body's motion.
@@ -1523,25 +1879,6 @@ void FieldClass153330::func_001DE3C0()
     func_00245360(this);
     func_00245650(this);
     unk4b5_3 = 1;
-}
-
-/**
- * @brief Finish the body's step from its averaged contacts.
- * @param body Body to update.
- */
-extern "C" void func_00245B20(FieldClass153330* body);
-
-/**
- * @brief Scale the first three components of a vector.
- * @param output Receives the scaled components; may be the input.
- * @param input Vector to scale.
- * @param scale Factor to multiply by.
- */
-static inline void scale_vector3(FieldVec4B* output, const FieldVec4B* input, float scale)
-{
-    output->x = input->x * scale;
-    output->y = input->y * scale;
-    output->z = input->z * scale;
 }
 
 /**
@@ -1655,9 +1992,280 @@ void FieldClass153330::update()
     }
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0023DC90", func_00247F20);
+// TODO: reading the total through a helper keeps it as a second load next to the one in the divisor, as the game has
+//       it. A plain dereference gets merged into one load.
+/**
+ * @brief Read a mass through its pointer.
+ * @param mass Mass to read.
+ * @return The mass.
+ */
+static inline float read_mass(const float* mass)
+{
+    return *mass;
+}
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0023DC90", func_002485B0__16FieldClass153330FPvPvPvf);
+/**
+ * @brief Subtract the first three components of a vector from another.
+ * @param left Vector to subtract from.
+ * @param right Vector to subtract.
+ * @return The difference, with left's fourth component.
+ */
+static inline FieldVec4B operator-(const FieldVec4B& left, const FieldVec4A& right)
+{
+    FieldVec4B result(left);
+    result.x -= right.x;
+    result.y -= right.y;
+    result.z -= right.z;
+    return result;
+}
+
+/**
+ * @brief Divide all four components of a vector by multiplying with the reciprocal.
+ * @param left Vector to divide.
+ * @param right Divisor.
+ * @return The divided vector.
+ */
+static inline FieldVec4B operator/(const FieldVec4B& left, float right)
+{
+    FieldVec4B result(left);
+    float scale = 1.0f / right;
+    result.x *= scale;
+    result.y *= scale;
+    result.z *= scale;
+    result.w *= scale;
+    return result;
+}
+
+/**
+ * @brief Create the box and sphere shapes of an owner's records, then of its children, adding each shape's mass to
+ *        the running total and moving the body's centre of mass towards it.
+ * @param body Body receiving the shapes.
+ * @param owner Shape owner whose records and children are added.
+ * @param total_mass Running mass total, updated in place.
+ */
+extern "C" void func_00247F20(FieldClass153330* body, FieldShapeOwner18* owner, float* total_mass)
+{
+    if (owner->unk0e != -1)
+    {
+        FieldShapeData10* data = *reinterpret_cast<FieldShapeData10**>(body->unk44c);
+        FieldShapeRecord20* records = data->unk0c;
+        FieldShapeEntry14* entries = data->unk08;
+        float density = *reinterpret_cast<const float*>(&entries[owner->unk0c]);
+        LibTransformOwner* transform = static_cast<LibTransformOwner*>(body->unk80);
+
+        if (!transform->matrix_ready)
+        {
+            transform->update_transform_matrix();
+        }
+
+        LibMatrix44Value matrix;
+        vu0_start_microprogram_2d0_vf1_vf4(static_cast<LibTransformOwner*>(body->unk80)->get_transform_matrix());
+        vu0_wait_microprogram();
+        vu0_store_vf1_vf4(&matrix);
+        LibTransformOwner* local = owner->unk04;
+
+        if (!local->matrix_ready)
+        {
+            local->update_transform_matrix();
+        }
+
+        matrix = func_004CF7C0(matrix, *local->get_transform_matrix());
+        s32 index = owner->unk0e;
+        float mass;
+
+        for (;;)
+        {
+            const FieldShapeRecordInfo& info = records[index].unk0c;
+
+            switch (info.unk00_0_3)
+            {
+            case 0:
+            {
+                FieldVec4B size(*reinterpret_cast<const FieldVec4B*>(&records[index]));
+                size *= 2.0f;
+                mass = density * (size.z * (size.x * size.y)) / 1000.0f;
+                FieldClass150250* box = new (0) FieldClass150250;
+                box->func_001E6D80(reinterpret_cast<FieldRecord150220*>(&records[index]),
+                                   reinterpret_cast<const FieldMatrix44*>(&matrix), 1.0f);
+                box->unk1c = mass;
+                body->unk3d0.append_node(box, LibUpdateList::DEFAULT_NODE_KIND);
+                break;
+            }
+            case 1:
+            {
+                float radius = records[index].unk00;
+                mass = density * (4.1887903f * (radius * (radius * radius))) / 1000.0f;
+                FieldClass1501F0* sphere = new (0) FieldClass1501F0;
+                sphere->func_001E6D80(reinterpret_cast<FieldRecord150220*>(&records[index]),
+                                      reinterpret_cast<const FieldMatrix44*>(&matrix), 1.0f);
+                sphere->unk1c = mass;
+                body->unk3d0.append_node(sphere, LibUpdateList::DEFAULT_NODE_KIND);
+                break;
+            }
+            }
+
+            FieldVec4A centre(records[index].unk10);
+            centre.w = 1.0f;
+            func_00433730(&matrix, &centre, &centre);
+
+            if (*total_mass == 0.0f)
+            {
+                reinterpret_cast<FieldVec4B&>(body->unk44c[4]).set(centre);
+            }
+            else
+            {
+                FieldVec4B offset(reinterpret_cast<FieldVec4B&>(body->unk44c[4]));
+                offset = (offset - centre) * read_mass(total_mass) / (*total_mass + mass);
+                reinterpret_cast<FieldVec4B&>(body->unk44c[4]).set(centre);
+                reinterpret_cast<FieldVec4B&>(body->unk44c[4]) += offset;
+            }
+
+            *total_mass += mass;
+
+            if (info.unk00_5)
+            {
+                break;
+            }
+
+            index++;
+        }
+    }
+
+    s32 count = func_0045B320(owner);
+
+    for (s32 i = 0; i < count; i++)
+    {
+        func_00247F20(body, func_0045B2B0(owner, i), total_mass);
+    }
+}
+
+/**
+ * @brief Store the body's inverse inertia tensor in world space at offset 0x390: rotate it by the body's rotation.
+ * @param body Body whose tensor at offset 0x350 is already inverted.
+ */
+static inline void rotate_inverse_inertia(FieldClass153330* body)
+{
+    LibMatrix44Value rotation;
+    LibMatrix44Value transposed;
+    vu0_start_microprogram_720_vf5(&body->unk30);
+    matrix_row_vector(rotation, 3).x = 0.0f;
+    matrix_row_vector(rotation, 3).y = 0.0f;
+    matrix_row_vector(rotation, 3).z = 0.0f;
+    matrix_row_vector(rotation, 3).w = 1.0f;
+    vu0_wait_microprogram();
+    vu0_store_rows_vf8_vf10(&rotation);
+    ee_transpose_matrix(&transposed, &rotation);
+    vu0_multiply_matrix_output_first(&transposed, &transposed, body->unk350);
+    vu0_multiply_matrix_output_first(body->unk350 + 0x40, &transposed, &rotation);
+}
+
+/**
+ * @brief Set up the body from its transform owner and shapes: create the shapes, find the centre of mass, and build
+ *        the inertia tensor, its inverse and the inverse in the current rotation.
+ * @param arg0 Transform owner.
+ * @param arg1 Root shape owner.
+ * @param arg2 Shape data.
+ * @param value Value stored at offset 0x4A8.
+ */
+void FieldClass153330::func_002485B0(void* arg0, void* arg1, void* arg2, float value)
+{
+    if (!field_create_contacts(this))
+    {
+        return;
+    }
+
+    unk80 = arg0;
+    unk4a8 = value;
+    unk448 = arg1;
+    *reinterpret_cast<void**>(unk44c) = arg2;
+    unk4a4 = g_frame_seconds;
+    unkA0 = 0.75f * static_cast<FieldShapeOwner18*>(unk448)->unk10.w;
+    unkA4 = 2.0f * static_cast<FieldShapeOwner18*>(unk448)->unk10.w;
+    unk4ac = 0.0f;
+    func_00247F20(this, static_cast<FieldShapeOwner18*>(unk448), &unk4ac);
+    reinterpret_cast<FieldVec4B&>(unk44c[4]).w = 1.0f;
+    LibTransformOwner* transform = static_cast<LibTransformOwner*>(unk80);
+
+    if (!transform->matrix_ready)
+    {
+        transform->update_transform_matrix();
+    }
+
+    *reinterpret_cast<const LibMatrix44Value**>(unk4a0) = static_cast<LibTransformOwner*>(unk80)->get_transform_matrix();
+    func_00433730(*reinterpret_cast<void**>(unk4a0), &unk44c[4], unk44c + 0x14);
+    func_004CFF80(reinterpret_cast<LibMatrix44Value*>(unk350));
+    LibListSentinel* node = &unk3d0.sentinel;
+
+    for (;;)
+    {
+        node = node->next;
+
+        if (list_at_end(&unk3d0.sentinel, node))
+        {
+            break;
+        }
+
+        FieldClass150220* shape = reinterpret_cast<FieldClass150220*>(node);
+        FieldRecord150220* record = shape->unk18;
+        float mass = shape->unk1c;
+        LibMatrix44Value tensor;
+        FieldVec4B vector;
+        func_004CFF80(&tensor);
+
+        switch (shape->unk14[0])
+        {
+        case 0:
+        {
+            vector.set(*reinterpret_cast<const FieldVec4B*>(record));
+            vector *= 2.0f;
+            vector *= vector;
+            tensor.m[0][0] = mass * (vector.y + vector.z) / 12.0f;
+            tensor.m[1][1] = mass * (vector.z + vector.x) / 12.0f;
+            tensor.m[2][2] = mass * (vector.x + vector.y) / 12.0f;
+            break;
+        }
+        case 1:
+        {
+            float radius = record->unk00;
+            tensor.m[0][0] = tensor.m[1][1] = tensor.m[2][2] = mass * (2.0f * (radius * radius) / 5.0f);
+            break;
+        }
+        }
+
+        subtract_vector3(&vector, reinterpret_cast<const FieldVec4B*>(&record->unk10),
+                         reinterpret_cast<const FieldVec4B*>(&unk44c[4]));
+        FieldVec4B squares;
+        vu0_multiply_xyzw(&squares, &vector, &vector);
+        tensor.m[0][0] += mass * (squares.y + squares.z);
+        tensor.m[1][1] += mass * (squares.z + squares.x);
+        tensor.m[2][2] += mass * (squares.x + squares.y);
+        tensor.m[0][1] -= mass * (vector.x * vector.y);
+        tensor.m[0][2] -= mass * (vector.x * vector.z);
+        tensor.m[1][0] -= mass * (vector.y * vector.x);
+        tensor.m[1][2] -= mass * (vector.y * vector.z);
+        tensor.m[2][0] -= mass * (vector.z * vector.x);
+        tensor.m[2][1] -= mass * (vector.z * vector.y);
+
+        s32 i;
+        s32 j;
+
+        for (i = 0; i < 3; i++)
+        {
+            float* source = tensor.m[i];
+            float* destination = reinterpret_cast<LibMatrix44Value*>(unk350)->m[i];
+
+            for (j = 0; j < 3; j++)
+            {
+                destination[j] += source[j];
+            }
+        }
+    }
+
+    vu0_start_microprogram_2d0_vf1_vf4(unk350);
+    vu0_wait_microprogram();
+    vu0_store_vf1_vf4(unk350);
+    rotate_inverse_inertia(this);
+}
 
 /** @brief Reset the body's vectors and state flags, then clear the contact table and its eight records. */
 void FieldClass153330::func_00228DD0()
@@ -1727,7 +2335,7 @@ extern "C" void func_0023D830(void* object);
 
 extern "C" void* D_001B6454;
 
-extern "C" void func_0027EE30(void* object, const FieldVec4A* position);
+extern "C" void func_0027EE30(void* object, const FieldVec4A* position, const FieldVec4A* vector);
 
 extern "C" void func_0020F050(ResidentContextObject38* object, float strength, float x, float y, float z);
 
@@ -2124,7 +2732,7 @@ void FieldClass153400::func_0023D3A0(const FieldVec4A* position, const FieldVec4
 {
     if (D_001B6454 != 0)
     {
-        func_0027EE30(D_001B6454, position);
+        func_0027EE30(D_001B6454, position, vector);
     }
 
     if (func_0027BF70(reinterpret_cast<FieldLookupList2BF70*>(g_field_context_ref->context->unk58), id) != 0)
@@ -2333,7 +2941,205 @@ void FieldClass153400::func_001DE3D0()
     }
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0023DC90", func_0024AA10);
+/**
+ * @brief Set or clear one packed runtime flag.
+ * @param values Runtime values holding the flags.
+ * @param index Flag index.
+ * @param value New flag state; any nonzero value sets it.
+ */
+static inline void set_packed_flag(FieldRuntimeValues* values, s32 index, u32 value)
+{
+    values->unk04[index / 8] = (values->unk04[index / 8] & ~(1 << (index % 8))) | ((value != 0) << (index % 8));
+}
+
+/**
+ * @brief Set the actor's runtime flag, if it has one, and send its packet word at offset 0x57C.
+ * @param actor Actor to update.
+ */
+static inline void set_flag_and_notify(FieldClass153400* actor)
+{
+    if (actor->unk584 != -1)
+    {
+        FieldRuntimeValues* values =
+            (FieldRuntimeValues*)resident_find_entry(resident_get_entry_table(resident_get_system()), 4);
+        set_packed_flag(values, actor->unk584, 1);
+    }
+
+    if (actor->unk57c != 0)
+    {
+        reinterpret_cast<FieldClass151D40*>(g_field_context_ref->context->unk38)
+            ->func_0021DC60(actor->unk57c, (actor->unk70 << 16) | 0x203);
+    }
+}
+
+/**
+ * @brief Count down the timer at offset 0x570 and, once it runs out, enter mode 6 and drop the actor out of view.
+ * @param actor Actor to update.
+ */
+static inline void count_down_drop(FieldClass153400* actor)
+{
+    if ((actor->unk570 -= g_frame_ticks) <= 0.0f)
+    {
+        actor->unk58d = 6;
+        actor->func_00247940();
+        actor->func_00249D40();
+        actor->unk20.y += 100000.0f;
+        actor->func_00249960();
+    }
+}
+
+// TODO: Only level 4 builds the runtime flag's mask before its byte index like the game does.
+#pragma push
+#pragma optimization_level 4
+/** @brief Run the base update, then the actor's blink, countdown, motion and attachment state. */
+void FieldClass153400::update()
+{
+    FieldClass150F90::update();
+
+    if (func_00204420())
+    {
+        u8 flags = unk590_0 | unk590_1;
+
+        if (flags == 0)
+        {
+            FieldClass15AC40::update();
+        }
+        else
+        {
+            reinterpret_cast<FieldClass1502A0*>(&unkc4)->update_nodes();
+        }
+
+        unk56c += g_frame_ticks;
+
+        if (unk590_7 && unk4b5_6 && !unk590_0 && !unk590_1)
+        {
+            bool all = true;
+
+            for (s32 i = 0; i < 0x18; i++)
+            {
+                FieldClass153400* other = static_cast<FieldClass153400*>(unk500[i]);
+
+                if (other && (other->unk4b5_0 || other->unk4b5_6))
+                {
+                    u8 other_flags = other->unk590_0 | other->unk590_1;
+
+                    if (other_flags == 0)
+                    {
+                        all = false;
+                        break;
+                    }
+                }
+            }
+
+            if (all)
+            {
+                func_0023D3C0(0);
+                unk4b5_6 = 0;
+            }
+        }
+
+        if (unk590_3)
+        {
+            u8 state = unk590_0 | unk590_1;
+
+            if (state)
+            {
+                unk590_3 = 0;
+            }
+            else
+            {
+                const float blink = (s32)unk56c % 32 > 16 ? 1.0f : 0.5f;
+                FieldVec4B color = FieldVec4B(1.0f, 1.0f, 1.0f, 1.0f) * blink + FieldVec4B(1.0f, 1.0f, 1.0f, 1.0f);
+                apply_color_factor(reinterpret_cast<FieldObject24B6B0*>(this), &color);
+            }
+        }
+
+        switch (unk58d)
+        {
+        case 4:
+            if ((unk570 -= g_frame_ticks) <= 20.0f)
+            {
+                unk58d = 5;
+                set_flag_and_notify(this);
+            }
+
+            break;
+        case 5:
+            count_down_drop(this);
+            break;
+        }
+
+        if (unk574 > 0.0f)
+        {
+            if (unk591_1)
+            {
+                if ((unk574 -= g_frame_ticks) <= 0.0f)
+                {
+                    func_0024A750(this, 0);
+                    set_flag_and_notify(this);
+                }
+            }
+            else if (!unk4b5_0)
+            {
+                unk591_1 = 1;
+            }
+        }
+
+        switch (unk58d)
+        {
+        case 7:
+            count_down_drop(this);
+            break;
+        }
+
+        if (unk590_2)
+        {
+            unk560 += g_frame_ticks;
+
+            if (unk560 >= unk564)
+            {
+                unk590_2 = 0;
+                reinterpret_cast<FieldVec4B&>(unk50) = unk4f0;
+
+                if (unk568 != -1)
+                {
+                    unk88 = unk568;
+                }
+            }
+            else
+            {
+                float t = unk560 / unk564;
+                reinterpret_cast<FieldVec4B&>(unk50) = unk4e0 + (reinterpret_cast<const FieldVec4B&>(unk4f0) - unk4e0) * t;
+                unk50.w = unk4e0.w + (unk4f0.w - unk4e0.w) * (unk560 / unk564);
+            }
+        }
+
+        LibBlendTarget* model = static_cast<LibBlendTarget*>(func_0024B240(this, unk80));
+
+        if (model)
+        {
+            FieldVec4A* scale = &model->unk570;
+
+            if (scale->x != unk50.x || scale->y != unk50.y || scale->z != unk50.z || scale->w != unk50.w)
+            {
+                func_00204EC0((void*)-1);
+            }
+        }
+
+        if (!unk4b5_0 && !unk590_6)
+        {
+            func_00249B90(unk80, 0, false);
+            unk590_6 = 1;
+        }
+
+        if (!unk4b5_0 && !unk591_0)
+        {
+            unk591_0 = 1;
+            func_00249600(unk80);
+        }
+    }
+}
+#pragma pop
 
 // TODO: The search inlines these accessors and itself twice before calling them out of line, which only
 // auto-inlining to depth two reproduces.

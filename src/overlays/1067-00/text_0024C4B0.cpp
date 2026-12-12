@@ -31,8 +31,6 @@ static inline void field_copy_volume(FieldClass153570* channel, const FieldClass
 }
 
 extern "C" {
-void func_0024CC40(FieldClass153590* rings, s32 limited);
-
 void func_0024D2A0(FieldClass1535B0* object, LibTransform* target, u8 enable);
 
 void func_0024D8B0(FieldClass1535B0* object, LibTransform* node);
@@ -326,7 +324,7 @@ static inline bool rings_pending(const FieldClass153590* rings)
 /**
  * @brief Release and delete the queued objects: at most six in all when limited, otherwise every one, draining the
  *        resident release queues after each.
- * @param queue Release queue.
+ * @param rings Release queue.
  * @param limited Nonzero stops after six objects.
  */
 void func_0024CC40(FieldClass153590* rings, s32 limited)

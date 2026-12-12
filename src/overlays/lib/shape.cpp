@@ -289,8 +289,6 @@ s32 func_0045B320(FieldShapeOwner18* shape)
     return shape_child_count(shape);
 }
 
-extern "C" u8 D_001B6288;
-
 /** Fractions along the segment where the last segment test found it enters and leaves a record. */
 extern "C" float D_0050CB70[];
 
@@ -1945,9 +1943,6 @@ extern "C" bool func_0045E980(const LibVector4* first, const LibVector4* second)
     return true;
 }
 
-/** Transform of the second shape in a two-shape test. */
-extern "C" LibTransform* D_001B6578;
-
 /**
  * @brief Test whether two collision records touch; boxes are tested in their owners' transform space.
  * @param first First record, moved by vf1-vf4 and scaled by vf9.x.
@@ -2019,9 +2014,6 @@ extern "C" bool func_0045EA10(FieldShapeRecord20* first, FieldShapeRecord20* sec
 
     return false;
 }
-
-/** Shape mask of the second shape in a two-shape test. */
-extern "C" u8 D_001B628C;
 
 /**
  * @brief Test two shapes, their records and their children against each other, recording the first touching pair.

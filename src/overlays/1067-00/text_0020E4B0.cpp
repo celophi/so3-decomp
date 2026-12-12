@@ -19,6 +19,8 @@
 #include "main/system.h"
 #include "main/entry_table.h"
 #include "main/utility.h"
+#include "vu0.h"
+#include "overlays/1067-00/text_0021FB80.h"
 
 /** Partial field context with a word at offset 0x50. */
 typedef struct FieldContextE4C0
@@ -251,7 +253,155 @@ void FieldClass1516A0::set_field_object_value(u8 event, u32 identifier, float va
     }
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0020E4B0", resolve_field_object_display_position__16FieldClass1516A0FffPfPfi);
+/**
+ * @brief Find where to show a keyed field object's window on screen: project the object and the focus object, then
+ *        place the window above or below them and keep it on screen.
+ * @param width Window width.
+ * @param height Window height.
+ * @param x Receives the window's left edge.
+ * @param y Receives the window's top edge.
+ * @param identifier Field object key.
+ */
+void FieldClass1516A0::resolve_field_object_display_position(float width, float height, float* x, float* y,
+                                                             s32 identifier)
+{
+    *y = 0.0f;
+    *x = 0.0f;
+    FieldClass150F90* object =
+        (FieldClass150F90*)func_001DEE30((FieldFlaggedListObject*)g_field_context_ref->context->unk04, identifier, -1);
+
+    if (object)
+    {
+        func_004D9AB0(D_001B65FC, 0);
+        func_004D99B0(D_001B65FC);
+        LibCamera* camera = reinterpret_cast<LibCamera*>(
+            static_cast<FieldClass152410*>(g_field_context_ref->context->unk14)->unk30.unk00);
+        LibMatrix44Value screen;
+        screen = func_004CF7C0(camera->projection_matrix, camera->view_matrix);
+        vu0_start_microprogram_1f0_vf5_vf8(&screen);
+        FieldVec4A position;
+
+        if (object->unk78 & 8)
+        {
+            LibTransform* transform = reinterpret_cast<LibTransform*>(func_00232710((FieldObject32710*)object));
+
+            if (transform)
+            {
+                if (!transform->matrix_ready)
+                {
+                    transform->update_transform_matrix();
+                }
+
+                position.x = transform->base_transform.m[0][3];
+                position.y = transform->base_transform.m[1][3];
+                position.z = transform->base_transform.m[2][3];
+                position.w = 1.0f;
+                position.y += 10.0f;
+            }
+            else
+            {
+                position = object->unk20;
+            }
+        }
+        else
+        {
+            position = object->unk20;
+        }
+
+        vu0_wait_microprogram();
+        vu0_start_microprogram_vf5(&position);
+        LibCameraContext* display = g_display;
+        s32 bounds[4];
+        bounds[0] = GS_COORDINATE_CENTRE - display->display_area.width / 2;
+        bounds[1] = GS_COORDINATE_CENTRE - display->display_area.height / 2;
+        bounds[2] = GS_COORDINATE_CENTRE + display->display_area.width / 2;
+        bounds[3] = GS_COORDINATE_CENTRE + display->display_area.height / 2;
+        ResidentContextRef* ref = g_field_context_ref;
+        LibTransform* focus = reinterpret_cast<LibTransform*>(func_00232710((FieldObject32710*)ref->context->unk18));
+
+        if (!focus->matrix_ready)
+        {
+            focus->update_transform_matrix();
+        }
+
+        FieldVec4A top;
+        top.x = matrix_row_vector(focus->base_transform, 0).w;
+        top.y = matrix_row_vector(focus->base_transform, 1).w;
+        top.z = matrix_row_vector(focus->base_transform, 2).w;
+        top.w = 1.0f;
+        top.y += 10.0f;
+        vu0_wait_microprogram();
+        vu0_read_vf6(&position);
+        vu0_start_microprogram_vf5(&top);
+        float span_x = bounds[2] - bounds[0];
+        float span_y = bounds[3] - bounds[1];
+        position.x -= bounds[0];
+        position.y -= bounds[1];
+        position.x *= 640.0f / span_x;
+        position.y *= 480.0f / span_y;
+
+        // TODO: The game tests whether the point is on screen and then does nothing; probably a debug check that
+        // compiled out.
+        if (position.x < -64.0f || position.x > 704.0f || position.y < -64.0f || position.y > 544.0f)
+        {
+        }
+
+        vu0_wait_microprogram();
+        vu0_read_vf6(&top);
+        top.y -= bounds[1];
+        top.y *= 480.0f / span_y;
+        float low = ee_min(position.y, top.y);
+        float high = ee_max_in_place(position.y, top.y);
+
+        if (480.0f - high >= 48.0f + height)
+        {
+            position.y = 32.0f + high;
+        }
+        else if (low >= 64.0f + height)
+        {
+            position.y = low - (32.0f + height);
+
+            if (32.0f + (position.y + height) > 480.0f)
+            {
+                position.y = 480.0f - (32.0f + height);
+            }
+        }
+        else if (position.y > 240.0f)
+        {
+            if (position.y - height - 64.0f < 16.0f)
+            {
+                position.y = 16.0f;
+            }
+            else
+            {
+                position.y = position.y - (64.0f + height);
+            }
+        }
+        else if (64.0f + (position.y + height) > 416.0f)
+        {
+            position.y = 480.0f - height - 16.0f;
+        }
+        else
+        {
+            position.y = position.y + 64.0f;
+        }
+
+        position.x -= width / 2.0f;
+
+        if (position.x < 16.0f)
+        {
+            position.x = 16.0f;
+        }
+
+        if (position.x + width > 624.0f)
+        {
+            position.x = 624.0f - width;
+        }
+
+        *x = position.x;
+        *y = position.y;
+    }
+}
 
 /**
  * @brief Find the next script record of a kind, starting at a byte offset.

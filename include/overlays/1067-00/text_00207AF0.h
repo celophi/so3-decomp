@@ -10,6 +10,7 @@
 #include "overlays/1067-00/text_001ED7E0.h"
 #include "overlays/1067-00/text_0020DA30.h"
 #include "overlays/1067-00/text_0022DC70.h"
+#include "sdk/main/libc_guess_0013A4C0.h"
 
 #endif
 
@@ -968,6 +969,13 @@ public:
     LibMatrix44Value unk70;
 };
 
+/** Scale and name of a FieldClass151620 shape entry. */
+struct FieldShapeLabel
+{
+    float unk00;
+    char name[0x11];
+};
+
 /** A0-byte shape entry identified by MAIN vtable151620 and caller1FCD60. */
 class FieldClass151620 : public FieldListObject
 {
@@ -985,12 +993,26 @@ public:
      */
     static void operator delete(void* object);
 
+    /** @brief Start with a cleared shape, label and attachment. */
+    FieldClass151620()
+    {
+        shape.unk08[0] = 3;
+        shape.unk0b = 0;
+        shape.unk0c = 0;
+        shape.unk0e = -1;
+        // TODO: Only FieldVec4B's by-value assignment gives the extra stack copy, so unk10 may really be one.
+        reinterpret_cast<FieldVec4B&>(shape.unk10) = FieldVec4A(0.0f, 0.0f, 0.0f, 0.0f);
+        memset_guess(&label, 0, 0x14);
+        unk80 = 0;
+    }
+
     /** @brief Detach the optional attachment and destroy the inherited list node. */
     virtual ~FieldClass151620();
 
     u8 unk14[0xC];
     FieldShapeOwner18 shape;
-    u8 unk40[0x20];
+    FieldShapeLabel label;
+    u8 unk58[8];
     FieldShapeRecord20 record;
     FieldClass151570* unk80;
     char unk84[17];

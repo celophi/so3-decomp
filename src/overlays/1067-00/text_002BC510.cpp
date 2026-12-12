@@ -595,7 +595,63 @@ FieldClass159AB0::FieldClass159AB0()
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002BC510", func_002BD370__16FieldClass159B50Fv);
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002BC510", func_002BC4F0__16FieldClass159B50FUiUif);
+extern "C" u64 D_4ED330[];
+
+/**
+ * @brief Rebuild the packet: the contents, clipped to the scissor rectangle when one is set.
+ * @param first Draw flag; unused.
+ * @param depth Draw depth; unused.
+ * @param value Draw value; unused.
+ */
+void FieldClass159B50::func_002BC4F0(u32 first, u32 depth, float value)
+{
+    FieldClass1525F0* packet = unk08;
+
+    if (packet == 0)
+    {
+        return;
+    }
+
+    resident_packet_rewind(packet);
+    packet->unk15 = 0;
+    resident_packet_set_alpha_2(packet, D_4ED330[0]);
+
+    if (scissor_enabled)
+    {
+        ResidentGsRegisterWrite* write = reinterpret_cast<ResidentGsRegisterWrite*>(resident_packet_reserve(packet, 0));
+        write->tag.tag = GIF_TAG_NREG(1) | 1;
+        write->tag.registers = 0;
+        write->tag.fields.register0 = GIF_REGISTER_AD;
+        FieldRuntime* runtime = g_field_runtime;
+        // TODO: Only the separate divide gets the 16.0f after the scale load; I don't know why scale_y doesn't
+        // need it too.
+        float scale_x = runtime->screen_scale_x;
+        scale_x /= 16.0f;
+        s32 x = scissor_x;
+        s32 y = scissor_y;
+        s32 x1 = scale_x * (x + scissor_width);
+        s32 x0 = scale_x * x;
+        float scale_y = runtime->screen_scale_y / 16.0f;
+        s32 y0 = scale_y * y;
+        s32 y1 = scale_y * (y + scissor_height);
+        write->data = (s64)(x0 | (x1 << 16)) | ((s64)y0 << 32) | ((s64)y1 << 48);
+        write->address = GS_REGISTER_SCISSOR_2;
+        resident_packet_align_cursor(unk08, reinterpret_cast<u8*>(write + 1));
+    }
+
+    func_002BD370();
+
+    if (scissor_enabled)
+    {
+        ResidentGsRegisterWrite* write = reinterpret_cast<ResidentGsRegisterWrite*>(resident_packet_reserve(packet, 0));
+        write->tag.tag = GIF_TAG_NREG(1) | 1;
+        write->tag.registers = 0;
+        write->tag.fields.register0 = GIF_REGISTER_AD;
+        write->data = ((u64)448 << 48) | (640 << 16);
+        write->address = GS_REGISTER_SCISSOR_2;
+        resident_packet_align_cursor(unk08, reinterpret_cast<u8*>(write + 1));
+    }
+}
 
 /**
  * @brief Store two float values.

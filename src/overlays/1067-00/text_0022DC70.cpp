@@ -8,6 +8,13 @@
 #include "overlays/1067-00/text_001DED80_callbacks.h"
 #include "overlays/1067-00/text_00202240_callbacks.h"
 #include "overlays/1067-00/text_0021FB80.h"
+#include "ee.h"
+#include "vu0.h"
+#include "overlays/lib/transitions.h"
+#include "overlays/lib/transform.h"
+#include "overlays/lib/shape.h"
+#include "overlays/lib/shape_vu0.h"
+#include "overlays/lib/transform_inlines.h"
 #include "overlays/1067-00/field_random.h"
 #include "overlays/1067-00/text_0022DC70.h"
 #include "overlays/1067-00/text_002AE9E0.h"
@@ -899,7 +906,59 @@ static inline bool null_node(const FieldClass150060* node)
     return true;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0022DC70", func_002307D0);
+/**
+ * @brief Divide all four components of a vector by a scalar.
+ * @param left Vector to scale.
+ * @param right Divisor.
+ * @return The scaled vector.
+ */
+static inline FieldVec4B operator/(const FieldVec4B& left, float right)
+{
+    FieldVec4B result(left);
+    float inverse = 1.0f / right;
+    result.x *= inverse;
+    result.y *= inverse;
+    result.z *= inverse;
+    result.w *= inverse;
+    return result;
+}
+
+/**
+ * @brief Apply a shake offset to the field camera, its follow target and the scene lights.
+ * @param object Shake effect holding the current offset.
+ */
+extern "C" void func_002307D0(FieldClass152E90* object)
+{
+    ResidentContext*& root = g_field_context_ref->context;
+    FieldClass152410* camera = static_cast<FieldClass152410*>(root->unk14);
+    FieldClass150D00* follow = &camera->unk250;
+    FieldVec4B value;
+    FieldVec4B light;
+    value = reinterpret_cast<const FieldVec4B&>(object->unk30) * 0.2f;
+    camera->unk30.unk40 = reinterpret_cast<FieldVec4A&>(value);
+    const FieldVec4B& follow_position = reinterpret_cast<const FieldVec4B&>(follow->unk30);
+    value = reinterpret_cast<const FieldVec4B&>(camera->unk30.unk30) - follow_position;
+    value = reinterpret_cast<const FieldVec4B&>(object->unk30) * 0.4f *
+            (40.0f + field_vector_length(reinterpret_cast<const FieldVec4A&>(value))) / 40.0f;
+    follow->unk40 = reinterpret_cast<FieldVec4A&>(value);
+    light = reinterpret_cast<const FieldVec4B&>(object->unk30) * -0.2f;
+    ResidentContext*& context = g_field_context_ref->context;
+
+    if (context->unk08 && context->unk08->current_object)
+    {
+        static_cast<LibTransform*>(context->unk08->current_object->unk80)
+            ->set_translation_vector(reinterpret_cast<LibVector4*>(&light));
+    }
+
+    FieldClass14FE30* scene = static_cast<FieldClass14FE30*>(g_field_context_ref->context->unk04);
+
+    if (scene)
+    {
+        scene->unkA0.set_translation_vector(reinterpret_cast<LibVector4*>(&light));
+    }
+
+    object->unk60 = light.y;
+}
 
 /**
  * @brief Ramp the strength in (or fade it out and release the object once it reaches zero), pick a new random
@@ -2005,7 +2064,279 @@ void func_00232A60(FieldClass152F00* actor, const FieldVec4B* direction)
     actor->unk520 *= 1.5f;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0022DC70", func_00232AE0);
+extern "C" FieldShapeRecord20* D_001B6438;
+
+/**
+ * @brief Test whether an actor can be pushed aside (bit 0x20000 at offset 0x204).
+ * @param actor Actor to test.
+ * @return One when it can, otherwise zero.
+ */
+static inline s32 is_pushable(const FieldClass152430* actor)
+{
+    if (actor->unk204 & 0x20000)
+    {
+        return 1;
+    }
+
+    return 0;
+}
+
+// TODO: This fills FieldClass152F00's vtable slot 0x60 (func_002039A0, which returns s32), and func_00221450 passes
+// its result on unmasked, but only a u8 return matches here, so I think the original prototypes disagreed.
+/**
+ * @brief Move an actor towards a free spot: first try pushing the touched actor aside, then try the requested move
+ *        and moves turned up to 50 degrees either way.
+ * @param actor Actor receiver.
+ * @param channel Actor's channel.
+ * @param other Shape the actor is tested against.
+ * @param position Actor position.
+ * @param offset Requested move; only x and z are used.
+ * @param out Receives the free move that was found.
+ * @param target In: actor touched. Out: actor touched, or null.
+ * @return Zero when blocked or when the touched actor was pushed, one when the move is free.
+ */
+extern "C" u8 func_00232AE0(FieldClass152F00* actor, FieldClass154D20* channel, FieldClass1515D0* other,
+                            const FieldVec4A* position, const FieldVec4A* offset, FieldVec4A* out,
+                            FieldClass152430** target)
+{
+    u8 blocked;
+    LibVector4 saved[12];
+    const FieldShapeContact60& last = reinterpret_cast<const FieldShapeContact60&>(D_0050CB30);
+    FieldShapeContact60 hit = last;
+    FieldVec4A point;
+    u32 flags;
+    FieldClass152430* pushed = *target;
+    FieldListOwner94* list = reinterpret_cast<FieldListOwner94*>(actor->owner);
+
+    if (pushed)
+    {
+        flags = pushed->unk78;
+
+        if ((flags & 8) && !(flags & 0x10) && actor->unk5c4 != 1)
+        {
+            u8 pushable = is_pushable(pushed);
+
+            if (pushable && static_cast<FieldClass152F00*>(*target)->unk5c4 != 5)
+            {
+                vu0_save_vf1_vf9(saved);
+                FieldVec4B direction = reinterpret_cast<const FieldVec4B&>(actor->unk1c0);
+                float heading = func_00142148(direction.z, direction.x);
+                direction.w = 1.0f;
+                func_004CF640(&direction.x);
+                direction *= 100.0f;
+                float length = direction.x * direction.x + direction.z * direction.z;
+                length = ee_sqrt_in_place(length);
+                float turn;
+                blocked = 1;
+
+                for (s32 i = 0; i < 4; i++)
+                {
+                    switch (i)
+                    {
+                    case 0:
+                        turn = 0.7853982f;
+                        break;
+                    case 1:
+                        turn = -0.7853982f;
+                        break;
+                    case 2:
+                        turn = 1.5707964f;
+                        break;
+                    case 3:
+                        turn = -1.5707964f;
+                        break;
+                    }
+
+                    float angle = heading + turn;
+
+                    if (!(angle < 6.2831855f))
+                    {
+                        angle -= 6.2831855f;
+                    }
+
+                    if (angle < 0.0f)
+                    {
+                        angle += 6.2831855f;
+                    }
+
+                    direction.x = length * lib_cosine(angle);
+                    direction.z = length * lib_sine(angle);
+                    point = *position;
+                    point.x = position->x + direction.x;
+                    point.y = position->y + direction.y;
+                    point.z = position->z + direction.z;
+                    point.w = position->w;
+                    static_cast<LibTransform*>(actor->unk80)->set_translation_vector(reinterpret_cast<LibVector4*>(&point));
+                    static_cast<LibTransform*>(actor->unk80)->update_transform_matrix();
+                    mark_transpose_current(static_cast<LibTransform*>(actor->unk80));
+                    blocked = func_0020D330(channel, other);
+
+                    if (!blocked)
+                    {
+                        FieldClass152430* found = actor;
+                        blocked = func_001DDD30(list, &found);
+
+                        if (!blocked)
+                        {
+                            break;
+                        }
+                    }
+                }
+
+                vu0_restore_vf1_vf9(saved);
+
+                if (!blocked)
+                {
+                    float angle = heading - turn;
+
+                    if (!(angle < 6.2831855f))
+                    {
+                        angle -= 6.2831855f;
+                    }
+
+                    if (angle < 0.0f)
+                    {
+                        angle += 6.2831855f;
+                    }
+
+                    direction.x = length * lib_cosine(angle);
+                    direction.y = 0.0f;
+                    direction.z = length * lib_sine_degree9(angle);
+                    direction.w = 1.0f;
+                    func_004CF640(&direction.x);
+                    FieldClass152F00* other_actor = static_cast<FieldClass152F00*>(*target);
+
+                    if (!(other_actor->unk204 & 0x40))
+                    {
+                        if (other_actor->unk5c4 != 5)
+                        {
+                            other_actor->unk5c7 = other_actor->unk5c4;
+                            other_actor->unk5c4 = 5;
+                        }
+
+                        other_actor->unk5bc = 0;
+                        other_actor->unk520.set(direction);
+                        other_actor->unk520 *= 1.5f;
+                    }
+
+                    return 0;
+                }
+            }
+        }
+    }
+
+    float heading;
+    float length = offset->z * offset->z + offset->x * offset->x;
+
+    if (length == 0.0f)
+    {
+        return 0;
+    }
+
+    length = ee_sqrt_in_place(length);
+
+    if (!(length <= 30.0f))
+    {
+        return 0;
+    }
+
+    heading = func_00142148(offset->z, offset->x);
+    FieldVec4A move(0.0f, 0.0f, 0.0f, 1.0f);
+    float step = 0.0f;
+
+    while (step < 0.87266463f)
+    {
+        step += 0.1308997f;
+
+        for (s32 side = 0; side < 2; side++)
+        {
+            float angle;
+
+            if (side == 0)
+            {
+                angle = heading + step;
+
+                if (!(angle <= 6.2831855f))
+                {
+                    angle -= 6.2831855f;
+                }
+            }
+            else
+            {
+                angle = heading - step;
+
+                if (angle < 0.0f)
+                {
+                    angle += 6.2831855f;
+                }
+            }
+
+            move.x = length * lib_cosine(angle);
+            move.z = length * lib_sine(angle);
+            float reach = move.x * move.x + move.z * move.z;
+
+            if (ee_sqrt_in_place(reach) <= 30.0f)
+            {
+                vu0_save_vf1_vf9(saved);
+                point.x = position->x + move.x;
+                point.y = position->y + move.y;
+                point.z = position->z + move.z;
+                point.w = position->w;
+                static_cast<LibTransform*>(actor->unk80)->set_translation_vector(reinterpret_cast<LibVector4*>(&point));
+                static_cast<LibTransform*>(actor->unk80)->update_transform_matrix();
+                mark_transpose_current(static_cast<LibTransform*>(actor->unk80));
+                D_001B656C = D_001B6438;
+                D_001B6570 = other->unk00->prefix.unk0c;
+                blocked = func_0045EBD0(hit.owner, reinterpret_cast<FieldShapeOwner18*>(other->unk00 + 1));
+
+                if (!blocked)
+                {
+                    blocked = func_0020D330(channel, other);
+
+                    if (!blocked)
+                    {
+                        *out = move;
+                        break;
+                    }
+                }
+
+                vu0_restore_vf1_vf9(saved);
+            }
+        }
+
+        if (!blocked)
+        {
+            break;
+        }
+    }
+
+    if (blocked)
+    {
+        return 0;
+    }
+
+    *target = 0;
+    blocked = 1;
+    vu0_save_vf1_vf9(saved);
+
+    if (func_0020D330(channel, other))
+    {
+        blocked = 0;
+    }
+    else
+    {
+        FieldClass152430* found = actor;
+
+        if (func_001DDD30(list, &found))
+        {
+            blocked = 0;
+            *target = found;
+        }
+    }
+
+    vu0_restore_vf1_vf9(saved);
+    return blocked;
+}
 
 void func_00233470(FieldObject233470* object, float first, float second, float third)
 {
@@ -2178,7 +2509,133 @@ extern "C" void func_00233710(FieldClass152F00* actor, u8 event, float value)
     }
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0022DC70", func_00233950);
+extern "C" const char D_31A8F0[];
+
+extern "C" const char D_31A900[];
+
+/**
+ * @brief Lift a foot off the ground: clear both planted flags, set both raised flags and zero the ground height.
+ * @param foot Foot to lift.
+ */
+static inline void lift_foot(FieldFootPlacement* foot)
+{
+    foot->unkac_0 = foot->unkac_2 = 0;
+    foot->unkac_1 = foot->unkac_3 = 1;
+    foot->ground_height = 0.0f;
+}
+
+/**
+ * @brief Update both feet, then play a step sound for each foot that has just touched down.
+ * @param actor Actor to update.
+ * @return Whether a step sound was queued.
+ */
+bool func_00233950(FieldClass152F00* actor)
+{
+    if (!actor->unk57c || !actor->unk580)
+    {
+        return false;
+    }
+
+    s32 planted = actor->unk3b4 != 0x10000;
+    static_cast<FieldFootPlacement*>(actor->unk57c)->update(planted);
+    static_cast<FieldFootPlacement*>(actor->unk580)->update(planted);
+
+    if (!(actor->unk568 <= 0.0f))
+    {
+        actor->unk568 -= g_frame_ticks;
+        lift_foot(static_cast<FieldFootPlacement*>(actor->unk57c));
+        lift_foot(static_cast<FieldFootPlacement*>(actor->unk580));
+        return false;
+    }
+
+    s32 id;
+
+    if (actor->unk5c0 == -1)
+    {
+        u8 kind = actor->unk5c8;
+
+        if (kind == 0)
+        {
+            return false;
+        }
+
+        if (kind > 12)
+        {
+            kind = 9;
+        }
+
+        switch (kind)
+        {
+        case 9:
+            kind = 11;
+            break;
+        case 10:
+            kind = 2;
+            break;
+        case 11:
+            kind = 9;
+            break;
+        case 12:
+            kind = 10;
+            break;
+        }
+
+        if (actor->test_unk204(0x200) && !actor->test_unk204(0x200000))
+        {
+            u8 step = actor->unk5ca >= 2 ? 0 : actor->unk5ca;
+
+            id = (u8)(kind - 1) + step * 9 + 0x124;
+        }
+        else
+        {
+            u8 step = actor->unk5c9 >= 11 ? 0 : actor->unk5c9;
+
+            id = step * 22 + (u8)(kind - 1) * 2 + 0x32;
+        }
+
+        if (actor->unk3b4 != 0 && actor->unk3b4 != 2)
+        {
+            id++;
+        }
+    }
+    else
+    {
+        id = actor->unk5c0;
+    }
+
+    s32 volume = resident_random_range(0x68, 0x80);
+    s32 pan = resident_random_range(-0xC4, 0xC4);
+    bool played = false;
+
+    if (static_cast<FieldFootPlacement*>(actor->unk57c)->unkac_2)
+    {
+        FieldClass155690* sound = new (0) FieldClass155690;
+
+        if (sound)
+        {
+            func_0027A550(reinterpret_cast<FieldState2A550*>(sound), -1, reinterpret_cast<const FieldSource2A550*>(actor),
+                          D_31A8F0, id, volume, pan, 0);
+            reinterpret_cast<FieldClass1557B0*>(g_field_context_ref->context->unk58)->append_node(sound, -1);
+            played = true;
+        }
+    }
+
+    if (static_cast<FieldFootPlacement*>(actor->unk580)->unkac_2)
+    {
+        FieldClass155690* sound = new (0) FieldClass155690;
+
+        if (sound)
+        {
+            func_0027A550(reinterpret_cast<FieldState2A550*>(sound), -1, reinterpret_cast<const FieldSource2A550*>(actor),
+                          D_31A900, id, volume, pan, 0);
+            reinterpret_cast<FieldClass1557B0*>(g_field_context_ref->context->unk58)->append_node(sound, -1);
+            played = true;
+        }
+    }
+
+    actor->unk5c9 = g_field_context_ref->context->unk08->unkf3;
+    return played;
+}
 
 /**
  * @brief Create and register the actor's item helper when the current map and field object permit it.
@@ -2349,7 +2806,230 @@ float FieldClass152F00::func_00227840()
     return unk554;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0022DC70", func_00235540);
+/**
+ * @brief Test bits of the actor's word at offset 0x204.
+ * @param actor Actor to test.
+ * @param mask Bits to test.
+ * @return One when any bit in mask is set, otherwise zero.
+ */
+static inline u8 has_unk204_bits(FieldClass152F00* actor, u32 mask)
+{
+    return (actor->unk204 & mask) ? 1 : 0;
+}
+
+/**
+ * @brief Read the actor's float at offset 0xA4.
+ * @param actor Actor to read.
+ * @return The value at offset 0xA4.
+ */
+static inline float actor_unka4(const FieldClass152F00* actor)
+{
+    return actor->unkA4;
+}
+
+/**
+ * @brief Steer the actor towards a target, turning away from walls in front of it.
+ * @param actor Actor to steer.
+ * @param target Target position.
+ * @param reset Nonzero clears the steering state and the output.
+ * @param out Receives the velocity.
+ * @param direction Direction to use instead of the one towards the target, or null.
+ * @return Zero when there is no current object to test against, otherwise one.
+ */
+extern "C" s32 func_00235540(FieldClass152F00* actor, const FieldVec4A* target, s32 reset, FieldVec4B* out,
+                             const FieldVec4A* direction)
+{
+    FieldVec4B result(0.0f, 0.0f, 0.0f, 0.0f);
+
+    if (reset)
+    {
+        actor->unk204 &= ~0x8000;
+        actor->unk5cd_1 = 0;
+        const FieldVec4A* zero = &FieldVec4A(0.0f);
+        out->set(*zero);
+    }
+    else
+    {
+        FieldVec4B offset;
+
+        if (direction)
+        {
+            offset.set(*direction);
+        }
+        else
+        {
+            offset = reinterpret_cast<const FieldVec4B&>(*target) - reinterpret_cast<const FieldVec4B&>(actor->unk20);
+        }
+
+        if (has_unk204_bits(actor, 0x8))
+        {
+            offset.w = 1.0f;
+            func_004CF640(&offset.x);
+            result.set(offset);
+        }
+        else
+        {
+            float distance = field_vector_length(reinterpret_cast<const FieldVec4A&>(offset));
+            actor->unk204 |= 0x8000;
+
+            if (!actor->unk5cd_1)
+            {
+                actor->unk570 = func_00142148(offset.z, offset.x);
+                actor->unk574 = 0.0f;
+                actor->unk5cb = 3;
+            }
+
+            D_001B6288 = 1;
+            D_001B628C = 0xFF;
+            FieldVec4B side(0.0f, 0.0f, 0.0f, 0.0f);
+            FieldVec4B ahead(0.0f, 0.0f, 0.0f, 0.0f);
+            float angle = actor->unk570 + actor->unk574;
+
+            if (angle < -3.1415927f)
+            {
+                angle += 6.2831855f;
+            }
+
+            if (angle >= 3.1415927f)
+            {
+                angle -= 6.2831855f;
+            }
+
+            if (!actor->unkA8)
+            {
+                return 0;
+            }
+
+            float reach = 0.75f * static_cast<FieldClass153570*>(actor->unkA8)->volume.spheres[0].w;
+            side.x = reach * lib_cosine_degree9(1.5707964f + angle);
+            side.z = reach * lib_sine_degree9(1.5707964f + angle);
+            float step = 100.0f * actor->unk5cb;
+            ahead.x = step * lib_cosine_degree9(angle);
+            ahead.z = step * lib_sine_degree9(angle);
+            FieldClass152430* current = static_cast<FieldClass152430*>(g_field_context_ref->context->unk08->current_object);
+
+            if (!current)
+            {
+                return 0;
+            }
+
+            FieldClass1515D0* shape = current->unkA8->func_001DDCD0();
+
+            if (!shape)
+            {
+                return 0;
+            }
+
+            FieldClass150060* list = static_cast<FieldClass150060*>(g_field_context_ref->context->unk04);
+            FieldVec4B from;
+            FieldVec4B to;
+            from = reinterpret_cast<const FieldVec4B&>(actor->unk20) + side;
+            from.y -= 15.0f;
+            to = from + ahead;
+            s32 hit = func_0045BD20(shape, &from, &to) & 0xFF;
+            hit = (hit | func_001DDBA0(list, actor, &from, &to)) & 0xFF;
+            from.y -= 0.75f * actor_unka4(actor);
+            to.y -= 0.75f * actor_unka4(actor);
+            hit = (hit | func_0045BD20(shape, &from, &to)) & 0xFF;
+            hit = (hit | func_001DDBA0(list, actor, &from, &to)) & 0xFF;
+            from = reinterpret_cast<const FieldVec4B&>(actor->unk20) - side;
+            from.y -= 15.0f;
+            to = from + ahead;
+            hit = (hit | func_0045BD20(shape, &from, &to)) & 0xFF;
+            hit = (hit | func_001DDBA0(list, actor, &from, &to)) & 0xFF;
+            from.y -= 0.75f * actor_unka4(actor);
+            to.y -= 0.75f * actor_unka4(actor);
+            hit = (hit | func_0045BD20(shape, &from, &to)) & 0xFF;
+            hit = (hit | func_001DDBA0(list, actor, &from, &to)) & 0xFF;
+
+            if (hit)
+            {
+                actor->unk5cd_1 = 1;
+                actor->unk5cb--;
+
+                if (actor->unk5cb <= 0)
+                {
+                    actor->unk5cb = 3;
+
+                    if (actor->unk574 == 0.0f)
+                    {
+                        actor->unk574 += 0.17453292f;
+                    }
+                    else if (actor->unk574 > 0.0f)
+                    {
+                        actor->unk574 = -actor->unk574;
+                    }
+                    else if ((actor->unk574 = 0.17453292f + -1.0f * actor->unk574) > 3.1415927f)
+                    {
+                        actor->unk204 &= ~0x8000;
+                        actor->unk5cd_1 = 0;
+                    }
+                }
+
+                result.set(actor->unk1c0);
+                result.w = 1.0f;
+                func_004CF640(&result.x);
+                result *= actor->unk540;
+            }
+            else
+            {
+                float heading = func_00142148(offset.z, offset.x);
+                float difference = heading - angle;
+
+                if (difference > 3.1415927f)
+                {
+                    angle += 6.2831855f;
+                    difference = heading - angle;
+                }
+
+                if (difference < -3.1415927f)
+                {
+                    angle -= 6.2831855f;
+                    difference = heading - angle;
+                }
+
+                if (difference < 0.17453292f && difference > -0.17453292f)
+                {
+                    actor->unk570 = heading;
+                    actor->unk5cd_1 = 0;
+                }
+                else if (difference >= 0.0f)
+                {
+                    actor->unk570 = 0.17453292f + angle;
+                }
+                else
+                {
+                    actor->unk570 = angle - 0.17453292f;
+                }
+
+                actor->unk574 = 0;
+                actor->unk5cb = 3;
+                float scale = 1.0f;
+
+                if (distance > 300.0f)
+                {
+                    scale += (distance - 300.0f) / 200.0f;
+
+                    if (scale > 1.75f)
+                    {
+                        scale = 1.75f;
+                    }
+                }
+
+                float speed = actor->unk540 * scale;
+                result.x = lib_cosine_degree9(angle);
+                result.y = 0.0f;
+                result.z = lib_sine_degree9(angle);
+                result.w = 1.0f;
+                func_004CF640(&result.x);
+                result *= speed;
+            }
+        }
+    }
+
+    out->set(result);
+    return 1;
+}
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0022DC70", func_00235E80);
 

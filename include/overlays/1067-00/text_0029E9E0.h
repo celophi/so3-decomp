@@ -207,7 +207,7 @@ public:
     virtual ~FieldClass158DD0();
 
     // Grid slot overrides; their bodies are still free functions at the slot addresses.
-    virtual void func_slot1c();
+    virtual void* row_at(s32 index);
 
     virtual void* cell_at(s32 row, s32 column);
 
@@ -445,7 +445,7 @@ public:
     virtual ~FieldClass158D00();
 
     // Grid slot overrides; their bodies are still free functions at the slot addresses.
-    virtual void func_slot1c();
+    virtual void* row_at(s32 index);
 
     virtual void* cell_at(s32 row, s32 column);
 
@@ -479,7 +479,7 @@ public:
     virtual ~FieldClass158C30();
 
     // Grid slot overrides; their bodies are still free functions at the slot addresses.
-    virtual void func_slot1c();
+    virtual void* row_at(s32 index);
 
     virtual void* cell_at(s32 row, s32 column);
 
@@ -513,7 +513,7 @@ public:
     virtual ~FieldClass158B60();
 
     // Grid slot overrides; their bodies are still free functions at the slot addresses.
-    virtual void func_slot1c();
+    virtual void* row_at(s32 index);
 
     virtual void* cell_at(s32 row, s32 column);
 
@@ -547,7 +547,7 @@ public:
     virtual ~FieldClass158A90();
 
     // Grid slot overrides; their bodies are still free functions at the slot addresses.
-    virtual void func_slot1c();
+    virtual void* row_at(s32 index);
 
     virtual void* cell_at(s32 row, s32 column);
 

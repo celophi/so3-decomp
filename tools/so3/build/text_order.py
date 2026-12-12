@@ -160,7 +160,10 @@ def later_thunk_copies(data, thunks, keep):
 
     Only the first copy of a thunk keeps the compiler's name, so the link has
     one definition of it; the unit's own copy then sorts and diffs as the
-    plain function the game has at that address.
+    plain function the game has at that address. A function the thunk map
+    lists by name is handled the same way: the game kept a second copy of a
+    class's members in some units, which the source can only write as a
+    second definition.
     """
     if keep is None:
         return data, set()
@@ -176,7 +179,7 @@ def later_thunk_copies(data, thunks, keep):
         for offset in range(table[4], table[4] + table[5], table[9]):
             label, _, _, info, _, index = struct.unpack_from('<IIIBBH', data, offset)
             name = strings[label:].split(b'\0', 1)[0].decode()
-            if not (index and info & 15 == 2 and name.startswith('@')):
+            if not (index and info & 15 == 2):
                 continue
             copies = thunk_copies(thunks, name)
             inside = [address for address in copies if keep[0] <= address < keep[1]]

@@ -192,39 +192,17 @@ extern "C" void func_0025E960(FieldSceneResourceLoader* loader)
     }
 }
 
-extern "C" void* __vt__22FieldResourcePreloader[];
-
-// TODO: An unreferenced second copy of FieldResourcePreloader's deleting destructor; nothing here calls it. A
-// destructor can't be defined twice, so this one writes the vtable pointers itself and runs the base destructors.
-/**
- * @brief Release the request records, run the base destructors and free the preloader when asked.
- * @param preloader Preloader to destroy, or null.
- * @param flags Positive to free the storage.
- * @return The preloader.
- */
-extern "C" FieldResourcePreloader* func_0025EAD0(FieldResourcePreloader* preloader, s16 flags)
+// TODO: An unreferenced second copy of FieldResourcePreloader's destructor; nothing here calls it. The game kept a second
+// copy of the class's members in this file, and this one brings the vtable whose thunk copies end the file.
+/** @brief Release the request records, then destroy the preloader. */
+FieldResourcePreloader::~FieldResourcePreloader()
 {
-    if (preloader != 0)
+    if (requests)
     {
-        *reinterpret_cast<void***>(preloader) = __vt__22FieldResourcePreloader;
-        *reinterpret_cast<void***>(reinterpret_cast<u8*>(preloader) + 0x18) = __vt__22FieldResourcePreloader + 11;
-
-        if (preloader->requests)
-        {
-            preloader->release_requests();
-            delete[] preloader->requests;
-            preloader->requests = 0;
-        }
-
-        preloader->FieldResourceLoadTask::~FieldResourceLoadTask();
-
-        if (flags > 0)
-        {
-            ::operator delete(preloader);
-        }
+        release_requests();
+        delete[] requests;
+        requests = 0;
     }
-
-    return preloader;
 }
 
 // TODO: An unreferenced second copy of FieldResourcePreloader::request_removal; the class it belonged to
@@ -328,39 +306,17 @@ extern "C" void func_0025EDD0(FieldResourcePreloader* preloader)
     }
 }
 
-extern "C" void* __vt__24FieldSceneResourceLoader[];
-
-// TODO: An unreferenced second copy of FieldSceneResourceLoader's deleting destructor; nothing here calls it. A
-// destructor can't be defined twice, so this one writes the vtable pointers itself and runs the base destructors.
-/**
- * @brief Release the request records, run the base destructors and free the loader when asked.
- * @param loader Loader to destroy, or null.
- * @param flags Positive to free the storage.
- * @return The loader.
- */
-extern "C" FieldSceneResourceLoader* func_0025EF40(FieldSceneResourceLoader* loader, s16 flags)
+// TODO: An unreferenced second copy of FieldSceneResourceLoader's destructor; nothing here calls it. The game kept a second
+// copy of the class's members in this file, and this one brings the vtable whose thunk copies end the file.
+/** @brief Release the request records, then destroy the loader. */
+FieldSceneResourceLoader::~FieldSceneResourceLoader()
 {
-    if (loader != 0)
+    if (requests)
     {
-        *reinterpret_cast<void***>(loader) = __vt__24FieldSceneResourceLoader;
-        *reinterpret_cast<void***>(reinterpret_cast<u8*>(loader) + 0x18) = __vt__24FieldSceneResourceLoader + 11;
-
-        if (loader->requests)
-        {
-            loader->release_requests();
-            delete[] loader->requests;
-            loader->requests = 0;
-        }
-
-        loader->FieldResourceLoadTask::~FieldResourceLoadTask();
-
-        if (flags > 0)
-        {
-            ::operator delete(loader);
-        }
+        release_requests();
+        delete[] requests;
+        requests = 0;
     }
-
-    return loader;
 }
 
 // TODO: An unreferenced second copy of FieldResourcePreloader::request_removal; the class it belonged to
@@ -1058,7 +1014,3 @@ extern "C" void* func_00260690(FieldListObject* loader, u32 size, s32 mode)
 
     return 0;
 }
-
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0025E420", func_00260790);
-
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0025E420", func_002607A0);

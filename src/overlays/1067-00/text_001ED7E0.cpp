@@ -36,23 +36,7 @@
 #include "angle.h"
 #include "overlays/lib/quaternion.h"
 #include "overlays/1067-00/text_002607B0.h"
-/**
- * @brief Recompute a light's attenuation term from its range.
- * @param light Light to update.
- */
-static inline void field_light_update_attenuation(LibLight* light)
-{
-    switch (light->unk28b)
-    {
-        case 0:
-        case 1:
-            light->unk280 = light->unk268 / light->unk27c;
-            break;
-        case 2:
-            light->unk280 = (light->unk268 * light->unk268) / (light->unk27c * light->unk27c);
-            break;
-    }
-}
+#include "overlays/1067-00/field_light.h"
 
 
 extern "C" void func_4D9F40(FieldWordAt210*, const FieldWordAt210*);
@@ -3982,7 +3966,52 @@ extern "C" s32 func_001F5ED0(FieldScriptCursorU32* cursor, u32 count)
     return 1;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_001ED7E0", func_001F5FB0);
+/**
+ * @brief Clear the selected actor's second list, then queue one command per five operand words that adds an
+ *        animation command to it.
+ * @param cursor Operands and object selection.
+ * @param count Number of operand words.
+ * @return Zero while the actor is busy or has no animation list, otherwise one.
+ */
+extern "C" s32 func_001F5FB0(FieldScriptCursorU32* cursor, u32 count)
+{
+    FieldClass152F00* owner = (FieldClass152F00*)func_0020F520(cursor);
+
+    if (!owner->func_00204420() && !owner->unk5cd_2)
+    {
+        cursor->unk14 = 1.0f;
+        return 0;
+    }
+
+    if (!owner->unk384)
+    {
+        cursor->unk14 = 1.0f;
+        return 0;
+    }
+
+    owner->unk384->func_001DD730();
+    count /= 5;
+
+    for (u32 i = 0; i < count; i++)
+    {
+        s32 mode = *cursor->current++;
+        u32 key = *cursor->current++;
+        float speed = *(float*)cursor->current++;
+        float start = *(float*)cursor->current++;
+        float blend = *(float*)cursor->current++;
+        FieldClass150D30* animation = new FieldClass150D30(key, mode, speed, start, blend, 0.0f, 0);
+        FieldClass1527F0* command = new FieldClass1527F0(animation);
+
+        if (!command)
+        {
+            return 1;
+        }
+
+        owner->unkc4.append_node(command, -1);
+    }
+
+    return 1;
+}
 
 /**
  * @brief Queue a FieldClass152AB0 command with a word, a flag and an optional scalar on the selected object.

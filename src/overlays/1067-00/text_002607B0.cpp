@@ -9,6 +9,7 @@
 #include "overlays/lib/quaternion_inlines.h"
 #include "overlays/lib/transform_vu0.h"
 #include "overlays/lib/light_list.h"
+#include "overlays/1067-00/field_light.h"
 #include "main/resident_data.h"
 #include "overlays/lib/vector_inlines.h"
 #include "overlays/lib/transitions.h"
@@ -53,7 +54,7 @@ public:
     FieldMenuManager* manager;
     FieldResourceRequestHandler* request;
     u32 unk18;
-    u32 unk1c;
+    LibCamera* camera;
     FieldBufferSlots* buffers;
 
     /**
@@ -71,7 +72,7 @@ public:
         owner = 0;
         request = 0;
         unk18 = 0;
-        unk1c = 0;
+        camera = 0;
         buffers = 0;
         this->manager = manager;
         system_settings = resident_find_entry(resident_get_entry_table(resident_get_system()), 1);
@@ -100,10 +101,73 @@ struct FieldObject261810
     void* unk28;
 };
 
+/** Aligned four-float vector the field camera keeps its target orientation in. */
+class FieldVec4C
+{
+public:
+    inline FieldVec4C();
+
+    /**
+     * @brief Set all four components to one value.
+     * @param value Value for each component.
+     */
+    inline FieldVec4C(float value);
+
+    /**
+     * @brief Copy all four components.
+     * @param other Vector to copy.
+     */
+    FieldVec4C(const FieldVec4C& other)
+    {
+        *(unsigned __int128*)this = *(const unsigned __int128*)&other;
+    }
+
+    /**
+     * @brief Copy all four components.
+     * @param other Vector to copy.
+     * @return A copy of this vector.
+     */
+    inline FieldVec4C operator=(const FieldVec4C& other);
+
+    /**
+     * @brief Copy all four components without returning a copy.
+     * @param other Vector to copy.
+     */
+    void set(const FieldVec4B& other)
+    {
+        *(unsigned __int128*)this = *(const unsigned __int128*)&other;
+    }
+
+    float x;
+    float y;
+    float z;
+    float w;
+} __attribute__((aligned(16)));
+
 /** Field camera that eases towards target positions and orientations, with vtables D_153D50 and D_153DD8 in main data. */
 class FieldClass153D50 : public LibCamera
 {
 public:
+    /**
+     * @brief Create the camera with no move, no target orientation and the view angle fade idle.
+     * @param context Display context.
+     */
+    FieldClass153D50(void* context) : LibCamera(context)
+    {
+        target_orientation = FieldVec4C(0.0f);
+        target_translation.clear();
+        look_at_point.clear();
+        unk8b0.clear();
+        move = 0;
+        unk8e4 = 0.0f;
+        move_time = 0.0f;
+        unk8d0.clear();
+        unk8ec = 0.0f;
+        unk8e8 = 0.0f;
+        view_angle_fade = 0x80;
+        view_angle = 0.0f;
+    }
+
     /** @brief Destroy the camera. */
     virtual ~FieldClass153D50();
 
@@ -169,7 +233,7 @@ public:
      */
     s32 approach(float* value, const float* target, float snap);
 
-    FieldVec4B target_orientation;
+    FieldVec4C target_orientation;
     FieldVec4B target_translation;
     FieldVec4B look_at_point;
     FieldVec4B unk8b0;
@@ -187,8 +251,8 @@ public:
     u8 unk915[0x2B];
 };
 
-/** Partial FieldListObject subclass with vtable D_153D20 in main data. */
-class FieldClass153D20 : public FieldListObject
+/** Partial LibListObject subclass with vtable D_153D20 in main data. */
+class FieldClass153D20 : public LibListObject
 {
 public:
     /** @brief Destroy the object. */
@@ -202,6 +266,14 @@ public:
 
     /** @brief Count frames; on the fourth, make the stored display current and queue this object for release. */
     virtual void update();
+
+    /**
+     * @brief Create the object for a display.
+     * @param display Display to make current.
+     */
+    FieldClass153D20(LibListObject* display) : display(display), frames(0)
+    {
+    }
 
     LibListObject* display;
     u8 frames;
@@ -1225,8 +1297,10 @@ extern "C" s32 func_00261E60(void* owner)
 /** Partial owner of a temporary display. */
 struct FieldObject261FC0
 {
-    u8 unk00[0x50];
-    LibListObject* display;
+    u8 unk00[0x4C];
+    LibTransform* look_at;
+    FieldClass153D50* display;
+    FieldClass153D20* display_switch;
 };
 
 /**
@@ -1274,7 +1348,65 @@ extern "C" void func_00262020(FieldObject261FC0* owner, LibListObject* display)
     }
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002607B0", func_00262120);
+// TODO: The game calls the camera's member vector constructors out of line here but inlines the whole list object
+// constructor chain, which only bottom-up inlining with a cap on the inlined size gives.
+#pragma push
+#pragma inline_bottom_up on
+#pragma inline_max_total_size(500)
+/**
+ * @brief Create the owner's camera, aimed through a new transform, fit it to the screen and make it current.
+ * @param owner Owner of the camera.
+ */
+extern "C" void func_00262120(FieldObject261FC0* owner)
+{
+    LibCameraContext* context = g_display;
+
+    if (!context)
+    {
+        return;
+    }
+
+    owner->display = new (0) FieldClass153D50(context);
+    owner->look_at = new (0) LibTransform;
+    owner->display->look_at_target = owner->look_at;
+    FieldVec4B position(400.0f, -400.0f, 500.0f, 1.0f);
+    owner->display->set_translation_vector(reinterpret_cast<LibVector4*>(&position));
+    owner->display->roll_angle = 0.0f;
+    position = FieldVec4B(0.0f, 0.0f, 0.0f, 1.0f);
+    owner->look_at->set_translation_vector(reinterpret_cast<LibVector4*>(&position));
+    s32 half_height = context->display_area.height / 2;
+    s32 half_width = context->display_area.width / 2;
+    FieldClass153D50* camera = owner->display;
+    camera->screen_min.x = GS_COORDINATE_CENTRE - half_width;
+    camera->screen_min.y = GS_COORDINATE_CENTRE - half_height;
+    camera->screen_min.z = 10.0f;
+    camera->screen_min.w = 1.0f;
+    camera->screen_max.x = GS_COORDINATE_CENTRE + half_width;
+    camera->screen_max.y = GS_COORDINATE_CENTRE + half_height;
+    camera->screen_max.z = 10000.0f;
+    camera->screen_max.w = 1.0f;
+    // TODO: Passing the far depth through a float local keeps its int conversion at run time, as the game does; a
+    // literal gets folded.
+    float far_depth = 16777000.0f;
+    owner->display->set_depth_range(10, far_depth);
+    owner->display->horizontal_fov = 0.76794493f;
+    owner->display->unk3d2 = 1;
+    owner->display->set_centre(2048.0f, 2048.0f);
+    owner->display->width_scale = 1.0f;
+    owner->display->unk270 = 0.5f;
+    func_00262020(owner, owner->display);
+    owner->display->save_screen_bounds();
+    g_display_manager->append_node(owner->display, -1);
+
+    if (D_001B643C)
+    {
+        D_001B643C->camera = owner->display;
+    }
+
+    owner->display_switch = new (0) FieldClass153D20(owner->display);
+    g_update_list->append_node(owner->display_switch, -1);
+}
+#pragma pop
 
 /**
  * @brief Move the camera and its target position.
@@ -1287,44 +1419,38 @@ void FieldClass153D50::set_translation_vector(const LibVector4* value)
     copy_vector(&translation, value);
 }
 
-/**
- * @brief Clear an aligned vector.
- * @param vector Vector to clear.
- */
-void func_002624B0(FieldVector262900* vector)
+/** @brief Clear all four components. */
+inline void FieldVec4B::clear()
 {
-    vector->packed = 0;
-}
-
-void func_002624C0(FieldVector2624* first, FieldVector2624* second,
-                   const FieldVector2624* source)
-{
-    *first = *second = *source;
+    *(unsigned __int128*)this = 0;
 }
 
 /**
- * @brief Set all four vector components to one value.
- * @param vector Vector to update.
- * @param value Value to store in each component.
- * @return The vector.
+ * @brief Copy all four components.
+ * @param other Vector to copy.
+ * @return A copy of this vector.
  */
-FieldVector2624* func_002624D0(FieldVector2624* vector, float value)
+inline FieldVec4C FieldVec4C::operator=(const FieldVec4C& other)
 {
-    vector->x = value;
-    vector->y = value;
-    vector->z = value;
-    vector->w = value;
-    return vector;
+    *(unsigned __int128*)this = *(const unsigned __int128*)&other;
+    return *this;
 }
 
 /**
- * @brief Return the vector unchanged.
- * @param vector Vector to return.
- * @return The vector.
+ * @brief Set all four components to one value.
+ * @param value Value for each component.
  */
-FieldVector2624* func_002624F0(FieldVector2624* vector)
+inline FieldVec4C::FieldVec4C(float value)
 {
-    return vector;
+    x = value;
+    y = value;
+    z = value;
+    w = value;
+}
+
+/** @brief Leave the components unset. */
+inline FieldVec4C::FieldVec4C()
+{
 }
 
 /**
@@ -1340,7 +1466,7 @@ extern "C" void func_00262500(FieldObject261FC0* owner)
 
     s32 half_height = g_display->display_area.height / 2;
     s32 half_width = g_display->display_area.width / 2;
-    LibCamera* camera = static_cast<LibCamera*>(owner->display);
+    LibCamera* camera = owner->display;
     camera->screen_min.x = GS_COORDINATE_CENTRE - half_width;
     camera->screen_min.y = GS_COORDINATE_CENTRE - half_height;
     camera->screen_min.z = 10.0f;
@@ -1356,9 +1482,10 @@ extern "C" void func_00262500(FieldObject261FC0* owner)
 struct FieldObject2625C0
 {
     u8 unk00[0x5C];
-    void* light;
+    LibLight* light;
     u8 unk60[4];
     LibLightList* previous_lights;
+    LibLightList* lights;
 };
 
 /**
@@ -1374,16 +1501,120 @@ void func_002625C0(FieldObject2625C0* owner)
     owner->light = 0;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002607B0", func_00262610);
+// TODO: The game reads the light once for each of these three setters; I don't know what it called them.
+/**
+ * @brief Set a light's range and recompute its attenuation.
+ * @param light Light to update.
+ * @param range New range.
+ */
+static inline void set_range(LibLight* light, float range)
+{
+    light->unk268 = range;
+    field_light_update_attenuation(light);
+}
 
 /**
- * @brief Clear an aligned vector and set its fourth component to 1.0.
- * @param vector Vector to initialize.
+ * @brief Set a light's falloff kind and recompute its attenuation.
+ * @param light Light to update.
+ * @param falloff Falloff kind: 0 or 1 linear, 2 squared.
  */
-void func_00262900(FieldVector262900* vector)
+static inline void set_falloff(LibLight* light, u8 falloff)
 {
-    vector->packed = 0;
-    vector->floats[3] = 1.0f;
+    light->unk28b = falloff;
+    field_light_update_attenuation(light);
+}
+
+/**
+ * @brief Set the light list's three scales at 0x310 to one value.
+ * @param list Light list.
+ * @param value Scale.
+ */
+static inline void set_scales(LibLightList* list, float value)
+{
+    list->unk310.x = value;
+    list->unk310.y = value;
+    list->unk310.z = value;
+}
+
+/**
+ * @brief Set the light's transform type ID.
+ * @param type Type ID.
+ */
+inline void LibLight::set_light_type(u32 type)
+{
+    set_type_id(type);
+}
+
+/** @brief Start as a white type-3 light with the default cone and ranges, every mask bit and no direction. */
+inline LibLight::LibLight() : color(1.0f)
+{
+    cone_angle = 40.0f;
+    packed_intensity = 0.0f;
+    unk268 = 480.0f;
+    unk274 = 0.0f;
+    unk278 = 44.0f;
+    unk27c = 1.0f;
+    unk288 = 0;
+    unk289 = 0;
+    unk28a = 0;
+    unk28b = 0;
+    unk28c = 0;
+    unk28d = 0;
+    unk28e = 0;
+    enabled = 0;
+    unk290 = 0;
+    unk291 = 0;
+    kind = 0;
+    mask = 7;
+    set_light_type(3);
+    direction.set_identity();
+}
+
+/**
+ * @brief Give the owner its own light list with one white light, and make it the renderer's light list.
+ * @param owner Light owner.
+ */
+extern "C" void func_00262610(FieldObject2625C0* owner)
+{
+    owner->previous_lights = g_light_list;
+    owner->lights = new (0) LibLightList;
+    g_light_list = owner->lights;
+    static_cast<LibRenderer*>(g_renderer)->light_list = g_light_list;
+    g_light_list->manager = g_display_manager;
+    owner->light = new (0) LibLight;
+    LibLight* light = owner->light;
+    light->color.x = 1.0f;
+    light->color.y = 1.0f;
+    light->color.z = 1.0f;
+    LibVector4 vector;
+    vector.x = 1.0f;
+    vector.y = 1.0f;
+    // TODO: The game stores 1.0 in z before 2048.0; I don't know why.
+    vector.z = 1.0f;
+    vector.z = 2048.0f;
+    copy_vector(reinterpret_cast<LibVector4*>(&owner->light->tinted_color), &vector);
+    vector.x = 0.0f;
+    vector.y = 300.0f;
+    vector.z = 600.0f;
+    owner->light->set_translation_vector(&vector);
+    set_range(owner->light, 40.0f);
+    owner->light->unk288 = 1;
+    owner->light->unk289 = 1;
+    set_falloff(owner->light, 2);
+    owner->light->unk28c = 0;
+    owner->light->enabled = 1;
+    owner->light->color.w = 10.0f;
+    owner->light->kind = 0;
+    owner->light->mask = 1;
+    set_scales(g_light_list, 0.25f);
+    g_light_list->append_node(owner->light, -1);
+}
+
+/** @brief Set the vector to (0, 0, 0, 1). */
+inline void LibClass173490Entry::set_identity()
+{
+    *(unsigned __int128*)this = 0;
+    w = 1.0f;
 }
 
 /** @brief Initialize the transform without a look-at target or roll. */
@@ -1393,9 +1624,9 @@ LibLookAtTransform::LibLookAtTransform()
     roll_angle = 0.0f;
 }
 
-extern "C" void func_00262610(FieldClass153E00* owner);
+extern "C" void func_00262610(FieldObject2625C0* owner);
 
-extern "C" void func_00262120(FieldClass153E00* owner);
+extern "C" void func_00262120(FieldObject261FC0* owner);
 
 /**
  * @brief Start the display owner once: attach it to the menu display, set its mode and add it to the update list, then
@@ -1426,7 +1657,7 @@ extern "C" void func_00262950(FieldClass153E00* owner, u16 mode)
 
         if (mode == 0)
         {
-            func_00262610(owner);
+            func_00262610(reinterpret_cast<FieldObject2625C0*>(owner));
         }
         else
         {
@@ -1435,7 +1666,7 @@ extern "C" void func_00262950(FieldClass153E00* owner, u16 mode)
 
         if (mode == 0)
         {
-            func_00262120(owner);
+            func_00262120(reinterpret_cast<FieldObject261FC0*>(owner));
         }
         else
         {

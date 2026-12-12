@@ -5,6 +5,7 @@
 #include "main/resident_data.h"
 #include "overlays/1067-00/text_0027E520.h"
 #include "vu0.h"
+#include "overlays/lib/vector_inlines.h"
 #include "overlays/1067-00/field_class_153400.h"
 #include "overlays/1067-00/text_001DED80_callbacks.h"
 #include "overlays/lib/camera_context.h"
@@ -15,6 +16,10 @@
 #include "overlays/lib/grid_frame_vu0.h"
 #include "overlays/1067-00/segment_clamp_vu0.h"
 #include "ee.h"
+#include "sdk/main/libc_guess_0013C948.h"
+#include "overlays/1067-00/text_0022DC70.h"
+#include "overlays/1067-00/text_0023DC90.h"
+#include "overlays/1067-00/field_random.h"
 
 /** Partial receiver with a float at offset 0x48. */
 struct FieldFloat48
@@ -203,14 +208,35 @@ struct FieldCollection
     char* unk20;
 };
 
+/** Flag byte at offset 0x47 of a FieldNode. */
+struct FieldNodeFlags47
+{
+    u8 unk0 : 1;
+    u8 unk1 : 1;
+    u8 unk2 : 1;
+    u8 unk3 : 1;
+    u8 unk4 : 1;
+    u8 unk5 : 1;
+    u8 unk6 : 1;
+    u8 unk7 : 1;
+};
+
 /** Partial node a FieldPair links, with the field object it stands for. */
 struct FieldThing
 {
-    u8 pad00[0x18];
+    u8 pad00[0x10];
+    LibUpdateList* owner;
+    u8 pad14[4];
     FieldClass150F90* target;
     u32 flags;
-    u8 pad20[0x25];
+    u8 pad20[0x10];
+    float unk30;
+    u8 pad34[0xE];
+    u8 unk42;
+    u8 pad43[2];
     s8 unk45;
+    u8 pad46;
+    FieldNodeFlags47 unk47;
 };
 
 /** Partial list node linking two FieldThing nodes and the actor copy made for them. */
@@ -258,18 +284,6 @@ struct FieldMotion
     u8 flag7 : 1;
 };
 
-/** Flag byte at offset 0x47 of a FieldNode. */
-struct FieldNodeFlags47
-{
-    u8 unk0 : 1;
-    u8 unk1 : 1;
-    u8 unk2 : 1;
-    u8 unk3 : 1;
-    u8 unk4 : 1;
-    u8 unk5 : 1;
-    u8 unk6 : 1;
-    u8 unk7 : 1;
-};
 
 /** Partial object a FieldNode attaches to, holding the actor it turns. */
 struct FieldNodeTarget
@@ -432,11 +446,410 @@ extern "C" FieldEntry50* func_002C05B0(FieldCollection50* self, s32 index)
     return &self->entries[index];
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002C04E0", func_002C05D0);
+/** Partial grid cell moved by func_002C0AF0: position at 0x10 and velocity at 0x30. */
+struct FieldDriftCell
+{
+    u8 unk00[0x10];
+    FieldVec4A position;
+    u8 unk20[0x10];
+    FieldVec4A velocity;
+};
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002C04E0", func_002C0AF0);
+/** Partial FieldClass15A040 row cell: position, colour, brightness, distance travelled, speed, size and a flag. */
+struct FieldDriftParticle
+{
+    u8 unk00[0x10];
+    FieldVec4A position;
+    FieldVec4A colour;
+    float brightness;
+    float distance;
+    float speed;
+    float size;
+    u8 unk40_0 : 1;
+};
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002C04E0", func_002C0D90);
+/**
+ * @brief Find a particle's colour.
+ * @param particle Particle to read.
+ * @return Its colour.
+ */
+static inline FieldVec4A* drift_colour(FieldDriftParticle* particle)
+{
+    return &particle->colour;
+}
+
+// TODO: The no-op float casts and the separate colour pointer per channel are the only shapes I found that give the
+// target's load order and registers; I think the original went through small helpers here.
+/**
+ * @brief Move the live particles along their trails, copy each particle and its trail end into the output, grow the
+ *        vf26/vf27 bounds, brighten them up to their limit, and once they have travelled far enough fade them out and
+ *        retire the dark ones.
+ * @param capacity Output budget, counted in steps of the column count.
+ * @param output FieldParticleOutput records.
+ * @return Entries used.
+ */
+s32 FieldClass15A040::func_slot18(s32 capacity, void* output)
+{
+    FieldParticleOutput* record = static_cast<FieldParticleOutput*>(output);
+    s32 processed = 0;
+    float step = g_frame_seconds * unk38;
+
+    while (processed < capacity && unk28 < unk0C)
+    {
+        if (!unk1C->test(unk28))
+        {
+            unk28++;
+            continue;
+        }
+
+        FieldDriftParticle* particle = static_cast<FieldDriftParticle*>(row_at(unk28));
+        FieldDriftCell* cell = static_cast<FieldDriftCell*>(cell_at(unk28, 0));
+        reinterpret_cast<FieldVec4B&>(particle->position) += reinterpret_cast<const FieldVec4B&>(cell->velocity) * step;
+        FieldVec4A trail = particle->position;
+        trail.x += unk34 * static_cast<float>(particle->size);
+        trail.z += unk30 * static_cast<float>(particle->size);
+        cell->position = trail;
+        record->unk00.set(particle->position);
+        vu0_load_vf1(&record->unk00);
+        record->unk10.set(*drift_colour(particle));
+        field_copy_vector(&record->unk20, FieldVec4B(6.0f, 0.0f, 0.0f, 1.0f));
+        vu0_extend_bounds_vf1();
+        field_copy_vector(&record[1].unk00, reinterpret_cast<const FieldVec4B&>(cell->position));
+        record[1].unk10.set(*drift_colour(particle));
+        field_copy_vector(&record[1].unk20, FieldVec4B(6.0f, 0.0f, 0.0f, 1.0f));
+
+        if (!particle->unk40_0)
+        {
+            bool full = true;
+            FieldVec4A* red = &particle->colour;
+            float limit = unk40 * static_cast<float>(particle->brightness);
+            float rise = 240.0f * g_frame_seconds;
+            red->x += rise;
+
+            if (!(red->x < limit))
+            {
+                red->x = limit;
+            }
+            else
+            {
+                full = false;
+            }
+
+            particle->colour.y += rise;
+            limit = unk44 * static_cast<float>(particle->brightness);
+
+            FieldVec4A* green = &particle->colour;
+
+            if (!(green->y < limit))
+            {
+                green->y = limit;
+            }
+            else
+            {
+                full = false;
+            }
+
+            particle->colour.z += rise;
+            limit = unk48 * static_cast<float>(particle->brightness);
+
+            FieldVec4A* blue = &particle->colour;
+
+            if (!(blue->z < limit))
+            {
+                blue->z = limit;
+            }
+            else
+            {
+                full = false;
+            }
+
+            if (full)
+            {
+                particle->unk40_0 = 1;
+            }
+        }
+
+        if (unk50_0)
+        {
+            float size = 3200.0f * g_frame_seconds + static_cast<float>(particle->size);
+
+            if (size <= 3000.0f)
+            {
+                particle->size = size;
+            }
+        }
+
+        if (!(particle->size <= 6.0f) && !unk50_0)
+        {
+            float size = particle->size - 1600.0f * g_frame_seconds;
+
+            if (size < 6.0f)
+            {
+                size = 6.0f;
+            }
+
+            particle->size = size;
+        }
+
+        float travelled = particle->distance + step * particle->speed;
+        particle->distance = travelled;
+
+        if (!(travelled < unk2c))
+        {
+            particle->unk40_0 = 1;
+            bool dark = true;
+            float fall = 240.0f * g_frame_seconds;
+            FieldVec4A* red = &particle->colour;
+            particle->colour.x -= fall;
+
+            if (particle->colour.x <= 0.0f)
+            {
+                red->x = 0.0f;
+            }
+            else
+            {
+                dark = false;
+            }
+
+            FieldVec4A* green = &particle->colour;
+            particle->colour.y -= fall;
+
+            if (particle->colour.y <= 0.0f)
+            {
+                green->y = 0.0f;
+            }
+            else
+            {
+                dark = false;
+            }
+
+            FieldVec4A* blue = &particle->colour;
+            particle->colour.z -= fall;
+
+            if (particle->colour.z <= 0.0f)
+            {
+                blue->z = 0.0f;
+            }
+            else
+            {
+                dark = false;
+            }
+
+            if (dark)
+            {
+                unk1C->reset(unk28);
+            }
+        }
+
+        record += unk10;
+        unk28++;
+        processed += unk10;
+    }
+
+    return processed;
+}
+
+/**
+ * @brief Copy a colour through a pointer to it.
+ * @param destination Colour receiving the copy.
+ * @param source Colour to copy.
+ */
+static inline void set_drift_colour(FieldVec4A* destination, const FieldVec4A* source)
+{
+    *destination = *source;
+}
+
+/**
+ * @brief Measure the vector's xyz length.
+ * @param v Vector to measure.
+ * @return Length of the xyz components.
+ */
+static inline float drift_length(const FieldVec4B& v)
+{
+    FieldVec4A out;
+    vu0_length_xyz(&out, &v);
+    return out.x;
+}
+
+/**
+ * @brief Measure a vector's xyz length.
+ * @param v Vector to measure.
+ * @return Length of the xyz components.
+ */
+static inline float drift_distance(const FieldVec4B& v)
+{
+    return drift_length(v);
+}
+
+/**
+ * @brief Set a particle's colour to black with the given alpha.
+ * @param particle Particle to update.
+ * @param alpha Alpha component.
+ */
+static inline void set_drift_alpha(FieldDriftParticle* particle, float alpha)
+{
+    set_drift_colour(&particle->colour, &FieldVec4A(0.0f, 0.0f, 0.0f, alpha));
+}
+
+/**
+ * @brief Set a particle's brightness.
+ * @param particle Particle to update.
+ * @param brightness New brightness.
+ */
+static inline void set_drift_brightness(FieldDriftParticle* particle, float brightness)
+{
+    particle->brightness = brightness;
+}
+
+/**
+ * @brief Spawn the object's particles on a random arc around its position.
+ *
+ * Stops early when the grid has no free cell.
+ * @param object Emitter.
+ */
+extern "C" void func_002C0AF0(FieldClass15A1E0* object)
+{
+    FieldDriftParticle* particle = 0;
+    s32 index = 0;
+    s32 count = static_cast<FieldClass15A040*>(object->unk1c)->unk38;
+
+    for (s32 i = 0; i < count;)
+    {
+        FieldVec4B position;
+        copy_vector(reinterpret_cast<LibVector4*>(&position), reinterpret_cast<const LibVector4*>(&FieldVec4A(0.0f, 0.0f, 0.0f, 1.0f)));
+        float half_width;
+        float angle = 0.01f * resident_random_range(-314, 314);
+        half_width = 0.5f * -object->unk80;
+        float radius = object->unk84 * lib_cosine_degree9(angle);
+        position.x = object->unk9c * half_width + object->unk98 * radius;
+        position.y = object->unk84 * lib_sine_degree9(angle);
+        position.z = object->unk98 * half_width - object->unk9c * radius;
+        position += object->unk30;
+        s32 slot = object->unk18->claim_cell(reinterpret_cast<const LibVector4*>(&position),
+                                                reinterpret_cast<LibClass174228**>(&particle), &index);
+
+        if (slot == -1)
+        {
+            return;
+        }
+
+        FieldDriftCell* cell = static_cast<FieldDriftCell*>(object->unk1c->cell_at(slot, 0));
+        cell->position = reinterpret_cast<const FieldVec4A&>(position);
+        float scale = 0.01f * resident_random_range(80, 120);
+        half_width = scale * object->unk88;
+        position.x = object->unk9c * half_width;
+        position.y = 0.0f;
+        position.z = object->unk98 * half_width;
+        cell->velocity = reinterpret_cast<const FieldVec4A&>(position);
+        particle->speed = drift_distance(position);
+        set_drift_brightness(particle, resident_random_range(196, 255));
+        FieldDriftParticle* claimed = particle;
+        claimed->distance = 0.0f;
+        claimed->size = 6.0f;
+        claimed->unk40_0 = 0;
+        set_drift_alpha(claimed, 128.0f);
+        i++;
+    }
+}
+
+/** @brief Update the base; spawn the first particles once, then on a timer, and fade the grid in or out. */
+void FieldClass15A1E0::update()
+{
+    FieldClass154EF0::update();
+
+    if (unk20_2)
+    {
+        if (!(unka4 & 2))
+        {
+            unka4 |= 2;
+            FieldVec4B position;
+            position.w = 1.0f;
+            FieldDriftParticle* particle = 0;
+            s32 index = 0;
+            float step = unk90 * (unk88 * g_frame_seconds);
+
+            for (float offset = 0.0f; offset < unk80; offset += step)
+            {
+                copy_vector(reinterpret_cast<LibVector4*>(&position), reinterpret_cast<const LibVector4*>(&FieldVec4A(0.0f, 0.0f, 0.0f, 1.0f)));
+                float angle = 0.01f * resident_random_range(-314, 314);
+                float along = 0.5f * -unk80 + offset;
+                float radius = unk84 * lib_cosine_degree9(angle);
+                position.x = unk9c * along + unk98 * radius;
+                position.y = unk84 * lib_sine_degree9(angle);
+                position.z = unk98 * along - unk9c * radius;
+                position += unk30;
+                s32 slot = unk18->claim_cell(reinterpret_cast<const LibVector4*>(&position),
+                                             reinterpret_cast<LibClass174228**>(&particle), &index);
+
+                if (slot == -1)
+                {
+                    break;
+                }
+
+                FieldDriftCell* cell = static_cast<FieldDriftCell*>(unk1c->cell_at(slot, 0));
+                cell->position = reinterpret_cast<const FieldVec4A&>(position);
+                float scale = 0.01f * resident_random_range(80, 120);
+                along = scale * unk88;
+                position.x = unk9c * along;
+                position.y = 0.0f;
+                position.z = unk98 * along;
+                cell->velocity = reinterpret_cast<const FieldVec4A&>(position);
+                particle->speed = drift_distance(position);
+                set_drift_brightness(particle, resident_random_range(196, 255));
+                FieldDriftParticle* claimed = particle;
+                claimed->distance = 0.0f;
+                claimed->size = 6.0f;
+                claimed->unk40_0 = 0;
+                set_drift_alpha(claimed, 128.0f);
+            }
+        }
+
+        float ticks = g_frame_ticks;
+        unk94 -= ticks;
+
+        if (unk94 <= 0.0f)
+        {
+            unk94 = unk90;
+            func_002C0AF0(this);
+        }
+
+        ResidentContextObject38* context = g_field_context_ref->context->unk38;
+        FieldClass15A040* grid = static_cast<FieldClass15A040*>(unk1c);
+
+        if (!(unka4 & 1) && context->unk44c)
+        {
+            unka4 |= 1;
+            grid->unk50_0 = 1;
+        }
+
+        if ((unka4 & 1) && !context->unk44c)
+        {
+            unka4 &= ~1;
+            grid->unk50_0 = 0;
+        }
+
+        float scale = grid->unk38;
+
+        if (unka4 & 1)
+        {
+            if (scale < 12.0f)
+            {
+                scale += 0.25f;
+            }
+        }
+        else if (!(scale <= 1.0f))
+        {
+            scale -= 0.1f;
+
+            if (scale < 1.0f)
+            {
+                scale = 1.0f;
+            }
+        }
+
+        grid->unk38 = scale;
+    }
+}
 
 /**
  * @brief Set up the object's placement, count, angle and colour.
@@ -957,7 +1370,91 @@ extern "C" void func_002C2240(void* object)
 {
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002C04E0", update__16FieldClass15A570Fv);
+/**
+ * @brief Start a claimed cell moving and fading.
+ * @param cell Claimed cell.
+ * @param velocity Starting velocity.
+ * @param acceleration Acceleration.
+ * @param size Starting size.
+ * @param growth Size added per tick.
+ * @param delay Ticks before the fade starts.
+ * @param alpha Starting alpha.
+ * @param fade Alpha removed per tick.
+ */
+static inline void start_fading_cell(FieldFadingCell15A300* cell, const FieldVec4A& velocity, const FieldVec4A& acceleration,
+                                     float size, float growth, float delay, float alpha, float fade)
+{
+    reinterpret_cast<FieldVec4A&>(cell->velocity) = velocity;
+    reinterpret_cast<FieldVec4A&>(cell->acceleration) = acceleration;
+    cell->size = size;
+    cell->growth = growth;
+    cell->delay = delay;
+    cell->alpha = alpha;
+    cell->fade = fade;
+    cell->colour.w = cell->alpha;
+}
+
+/** @brief Update the base; until the lifetime runs out, claim a cell per interval and send it off in a random direction. */
+void FieldClass15A570::update()
+{
+    FieldClass154EF0::update();
+
+    if (unk20_2)
+    {
+        if (settings.unk04 <= 0.0f)
+        {
+            if (!has_set_bits())
+            {
+                func_001DD7B0();
+            }
+
+            return;
+        }
+
+        settings.unk04 -= g_frame_ticks;
+        unkc0 += g_frame_ticks;
+
+        if (unkc0 < settings.unk00)
+        {
+            return;
+        }
+
+        u32 color = settings.unk28;
+        FieldVec4A colour(color & 0xFF, (color >> 8) & 0xFF, (color >> 16) & 0xFF, 128.0f);
+
+        while (unkc0 > 0.0f)
+        {
+            LibClass174228* claimed;
+            s32 index = 0;
+
+            if (unk18->claim_cell(reinterpret_cast<const LibVector4*>(&position), &claimed, &index) != -1)
+            {
+                reinterpret_cast<FieldFadingCell15A300*>(claimed)->colour = colour;
+                float alpha = ((u32)settings.unk28 >> 24) * (0.01f * resident_random_range(90, 110));
+                float fade = alpha / settings.unk0c;
+                FieldVec4A direction(0.0f, 0.0f, 0.0f, 1.0f);
+                float angle = 0.01f * resident_random_range(-314, 314);
+                direction.x = lib_cosine_degree9(angle);
+                direction.y = 0.01f * (field_random_spread(20) + 90);
+                direction.z = lib_sine_degree9(angle);
+                func_00433730(&unk30, &direction, &direction);
+                func_004CF640(&direction.x);
+                FieldVec4A velocity;
+                velocity.x = direction.x * settings.unk10;
+                velocity.y = direction.y * settings.unk20;
+                velocity.z = direction.z * settings.unk10;
+                FieldVec4A acceleration;
+                acceleration.x = direction.x * settings.unk14;
+                acceleration.y = direction.y * settings.unk24;
+                acceleration.z = direction.z * settings.unk14;
+                start_fading_cell(reinterpret_cast<FieldFadingCell15A300*>(claimed), velocity, acceleration, settings.unk18,
+                                  settings.unk1c, settings.unk08, alpha, fade);
+            }
+
+            unkc0 -= settings.unk00;
+        }
+    }
+}
 
 /**
  * @brief Set up the linked image model: primitive, fog off, flags, and the FISP image the settings select.
@@ -1634,27 +2131,6 @@ extern "C" void func_002C3B70(void* object)
     resident_enqueue_object(g_resident_release_queues, object);
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002C04E0", func_002C3BA0);
-
-// TODO: The named actor's destructor is out of line in other units but inlined here, so it is only inline in this unit.
-/** @brief Destroy the object. */
-inline FieldClass15AC40::~FieldClass15AC40()
-{
-}
-
-/** Named actor with vtable D_15A6B0 in main data. Partial. */
-class FieldClass15A6B0 : public FieldClass15AC40
-{
-public:
-    /** @brief Destroy the actor. */
-    virtual ~FieldClass15A6B0();
-};
-
-/** @brief Destroy the actor. */
-FieldClass15A6B0::~FieldClass15A6B0()
-{
-}
-
 /** Partial controller with a FieldClass1502A0 list at offset 0x20, with vtable D_15AAF0 in main data. */
 class FieldClass15AAF0 : public FieldClass1553B0, public FieldClass1502A0
 {
@@ -1668,18 +2144,225 @@ public:
      */
     virtual s32 get_default_list_kind();
 
+    /** @brief Run the setup steps and the turn states, then update the listed nodes. */
+    virtual void update();
+
     FieldClass150EB0* unk98[0x1A];
-    u8* unk100;
+    FieldNodeRecord14* unk100;
     LibContainer* unk104;
     u32 unk108;
-    u8* unk10C;
-    u8 unk110[0x1C];
+    s8* unk10C;
+    float unk110;
+    float unk114;
+    float unk118;
+    float unk11C;
+    s8 counts[6];
+    s8 unk126;
+    s8 unk127;
+    s8 unk128;
+    s8 unk129;
+    s8 unk12A;
+    s8 unk12B;
     u8 unk12c_0 : 1;
     u8 unk12c_1 : 1;
     u8 unk12c_2 : 1;
     u8 unk12c_3 : 1;
     u8 unk12c_4_7 : 4;
+    u8 unk12d[3];
+    s8** unk130;
+    u8 unk134[5];
+    s8 unk139;
+    s8 unk13A;
+    s8 unk13B;
+    u8 unk13c_0 : 1;
+    u8 unk13c_1 : 1;
+    u8 unk13c_2_7 : 6;
 };
+
+/** Named actor with vtable D_15A6B0 in main data. Partial. */
+class FieldClass15A6B0 : public FieldClass15AC40
+{
+public:
+    /** @brief Set type bit 0x8000. */
+    FieldClass15A6B0()
+    {
+        unk78 |= 0x8000;
+    }
+
+    /** @brief Destroy the actor. */
+    virtual ~FieldClass15A6B0();
+
+    /**
+     * @brief Allocate through the Lib heap.
+     * @param size Allocation size.
+     * @return Storage or null.
+     */
+    static void* operator new(u32 size);
+
+    u8 unk4e0[0x40];
+    FieldClass152430* unk520;
+    LibTransform* unk524;
+};
+
+extern "C" const char D_31AFD8[];
+
+extern "C" s32 func_002CABC0(FieldClass15A6B0* object, FieldClass152430* current, LibTransform* transform, const char* name,
+                             float first, float duration, u32 mask);
+
+/**
+ * @brief Once the timer runs out, bind up to five named parts of the actor's model, then on later timeouts send them
+ *        flying, queue the actor's fade and removal commands, and release the effect and its parts.
+ */
+void FieldClass15A690::update()
+{
+    if (!unk18)
+    {
+        return;
+    }
+
+    if (!(unk58 <= 0.0f))
+    {
+        unk58 -= g_frame_ticks;
+    }
+
+    if (!unk5e_0)
+    {
+        if (unk58 <= 0.0f && static_cast<FieldClass151510*>(unk54)->unkA8)
+        {
+            FieldClass15AAF0* controller = static_cast<FieldClass15AAF0*>(owner);
+            LibEntryManager* entries = static_cast<LibEntryManager*>(static_cast<FieldClass152430*>(unk18)->unk7c);
+            char name[0x11];
+            memset_guess(name, 0, sizeof(name));
+            strcpy_guess(name, D_31AFD8);
+            s32 count = 0;
+
+            for (s8 digit = '1'; digit < '6' && count < 5; digit++)
+            {
+                name[7] = digit;
+                LibTransform* transform = static_cast<LibTransform*>(lib_find_named_entry(entries, name));
+
+                if (!transform)
+                {
+                    continue;
+                }
+
+                FieldClass15A6B0* part = new FieldClass15A6B0;
+
+                if (!part)
+                {
+                    continue;
+                }
+
+                u32 value = controller->unk108++;
+
+                if (controller->unk108 > 3000)
+                {
+                    controller->unk108 = 2000;
+                }
+
+                part->unk70 = value;
+
+                if (func_002CABC0(part, static_cast<FieldClass152430*>(unk18), transform, name, 0.9f, 180.0f, 0))
+                {
+                    parts[count++] = part;
+                    func_002CAE30();
+                    ((LibUpdateList*)g_field_context_ref->context->unk04)->append_node(part, -1);
+
+                    if (digit == '1')
+                    {
+                        part->unk4b5_6 = 1;
+                    }
+                    else
+                    {
+                        part->func_0023D3C0(0);
+                        part->unk4b5_6 = 0;
+                    }
+                }
+                else
+                {
+                    delete part;
+                }
+            }
+
+            unk5e_0 = 1;
+            unk5d = 0;
+            unk58 = 6.0f;
+        }
+
+        return;
+    }
+
+    switch ((s8)unk5d)
+    {
+    case 0:
+        if (unk58 <= 0.0f)
+        {
+            for (s32 i = 0; i < 5; i++)
+            {
+                FieldClass15A6B0* part = parts[i];
+
+                if (part && part->unk4c4[7] != '1')
+                {
+                    FieldVec4A normal;
+                    FieldVec4A direction = part->unk20;
+                    direction.x -= unk30.x;
+                    direction.y -= unk30.y;
+                    direction.z -= unk30.z;
+                    normal = direction;
+                    normal.w = 1.0f;
+                    func_004CF640(&normal.x);
+                    func_0023DE30(part, &normal, resident_random_range(15000, 20000));
+                }
+            }
+
+            unk5d = 1;
+            unk58 = 90.0f;
+        }
+
+        break;
+    case 1:
+        if (unk58 <= 0.0f)
+        {
+            static_cast<FieldClass152430*>(unk18)->unkc4.append_node(new FieldClass152DF0(0.0f, 2, 60.0f), -1);
+            static_cast<FieldClass152430*>(unk18)->unkc4.append_node(new FieldClass152DD0, -1);
+            unk5d = 2;
+            unk58 = 60.0f;
+        }
+
+        break;
+    case 2:
+        if (unk58 <= 0.0f)
+        {
+            lib_object_detach_owner(this);
+            func_001DD7B0();
+            static_cast<FieldClass152430*>(unk18)->unkc4.append_node(new FieldClass152E10, -1);
+            void* list = g_field_context_ref->context->unk04;
+
+            for (s32 i = 0; i < 5; i++)
+            {
+                if (parts[i])
+                {
+                    func_001DEDF0(list, parts[i]);
+                    parts[i] = 0;
+                }
+            }
+        }
+
+        break;
+    }
+}
+
+// TODO: The named actor's destructor is out of line in other units but inlined here, so it is only inline in this unit.
+/** @brief Destroy the object. */
+inline FieldClass15AC40::~FieldClass15AC40()
+{
+}
+
+/** @brief Destroy the actor. */
+FieldClass15A6B0::~FieldClass15A6B0()
+{
+}
+
 
 /**
  * @brief Create a copy of an actor, allocated from the field heap when the list asks for it, and add it to the
@@ -2069,18 +2752,23 @@ extern "C" void func_002C4E20(FieldPair* object, FieldThing* first, FieldThing* 
     }
 }
 
-extern "C" void func_002C4FC0(FieldPair* object, FieldThing* first, FieldThing* second)
+/**
+ * @brief Attach the effect to a node and its partner.
+ * @param node Node the effect starts from.
+ * @param partner The node's partner.
+ */
+void FieldClass15A7E0::link(FieldClass15AAB0* node, FieldClass15AAB0* partner)
 {
-    object->first = first;
-    object->second = second;
+    unk40 = node;
+    unk44 = partner;
 
-    if (object->second->unk45 == D_30EAFC[object->first->unk45 * 16])
+    if (unk44->unk45 == D_30EAFC[unk40->unk45 * 16])
     {
-        object->flag0 = 1;
+        unk4d_0 = 1;
     }
     else
     {
-        object->flag0 = 0;
+        unk4d_0 = 0;
     }
 }
 
@@ -2292,7 +2980,85 @@ extern "C" void func_002C5640(FieldMotion* object, u8 value, s16 index, float ra
     object->unk30 = rate;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002C04E0", func_002C5690);
+/**
+ * @brief Create a node's effect objects at a placement unless the node's flag is set.
+ * @param node Node the effects belong to.
+ * @param orientation Orientation for the effects.
+ * @param position Position for the effects.
+ */
+extern "C" void func_002C5690(FieldThing* node, const FieldVec4A* orientation, const FieldVec4B* position)
+{
+    if (node->unk47.unk2)
+    {
+        return;
+    }
+
+    FieldClass156E60* effect = new (0) FieldClass156E60;
+
+    if (effect == 0)
+    {
+        return;
+    }
+
+    effect->unk30 = *orientation;
+    FieldVec4A point(0.0f, -190.0f, 20.0f, 1.0f);
+    func_00433730(static_cast<LibTransformOwner*>(node->target->unk80)->get_transform_matrix(), &point, &point);
+    effect->unk20 = point;
+    g_update_list->append_node(effect, -1);
+    bool clear = !(node->flags & 0x100);
+    FieldClass15AAF0* controller = static_cast<FieldClass15AAF0*>(node->owner);
+    s32 value = controller->unk108++;
+
+    if (controller->unk108 > 3000)
+    {
+        controller->unk108 = 2000;
+    }
+
+    FieldClass152F00* actor = func_002C83A0(controller, controller->unk98[clear ? 15 : 16], value);
+    actor->func_00205710(&node->target->unk20);
+    FieldClass151D40* script = reinterpret_cast<FieldClass151D40*>(g_field_context_ref->context->unk38);
+    FieldScriptRecord217590* record = func_00217590(reinterpret_cast<FieldScriptObject151D40*>(script), clear ? 0x3F6 : 0x3F7);
+
+    if (record == 0)
+    {
+        return;
+    }
+
+    script->func_0021DC60(record->offset, ((record->packet & 0xFF0000FF) << 8 | actor->unk70 << 16) | 2);
+    FieldClass15A690* spark = new FieldClass15A690;
+
+    if (spark == 0)
+    {
+        return;
+    }
+
+    node->owner->append_node(spark, -1);
+    FieldClass150F90* target;
+    s8 key;
+    key = node->unk45;
+    target = node->target;
+    controller = static_cast<FieldClass15AAF0*>(spark->owner);
+    value = controller->unk108++;
+
+    if (controller->unk108 > 3000)
+    {
+        controller->unk108 = 2000;
+    }
+
+    actor = func_002C83A0(controller, controller->unk98[key + 17], value);
+    actor->func_00205710(&target->unk20);
+    actor->unk30 = target->unk30;
+    spark->unk18 = actor;
+    spark->unk54 = target;
+    spark->unk5c = key;
+    spark->unk30 = *reinterpret_cast<const FieldVec4A*>(position);
+    spark->unk30.y += 50.0f;
+    spark->unk58 = 8.0f;
+    spark->unk1c = (node->flags & ~0x20000) | 0x80000;
+    node->unk47.unk2 = 1;
+    node->unk30 = 12.0f;
+    node->unk42 = 0;
+}
 
 extern "C" void func_002C5A10(FieldMotion* object, s32 value, s32 mode, float rate)
 {
@@ -3052,7 +3818,573 @@ extern "C" FieldClass152F00* func_002C83A0(FieldClass15AAF0* list, FieldClass150
     return actor;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002C04E0", func_002C8510);
+/**
+ * @brief Find the first node holding a key with bit 16 of its kind set.
+ * @param list Controller whose list is searched.
+ * @param key Key to find.
+ * @return The node, or null.
+ */
+static inline FieldNode* find_node_key(FieldClass15AAF0* list, s8 key)
+{
+    FieldNode* node = reinterpret_cast<FieldNode*>(&list->sentinel);
+
+    for (;;)
+    {
+        node = node->next();
+
+        if (reinterpret_cast<FieldNode*>(&list->sentinel) == node)
+        {
+            break;
+        }
+
+        if ((node->flags & 0x10000) && key == node->key)
+        {
+            return node;
+        }
+    }
+
+    return 0;
+}
+
+/** Node kinds the turn looks for. */
+enum FieldNodeKind
+{
+    FIELD_NODE_RAISED = 0x10100
+};
+
+/**
+ * @brief Test whether a node is a raised piece.
+ * @param node Node to test.
+ * @return True for kind FIELD_NODE_RAISED.
+ */
+static inline bool node_raised(FieldNode* node)
+{
+    // TODO: I keep the kind in an enum local; compared as a literal it takes the register the load needs.
+    FieldNodeKind kind = FIELD_NODE_RAISED;
+    return node->flags == kind;
+}
+
+/**
+ * @brief Read the end of a controller's node list.
+ * @param list Controller.
+ * @return The list's sentinel.
+ */
+static inline FieldNode* list_end(FieldClass15AAF0* list)
+{
+    // TODO: The local is needed; returned directly, the end copy is coloured after the kind.
+    FieldNode* end = reinterpret_cast<FieldNode*>(&list->sentinel);
+    return end;
+}
+
+/** Partial resident entry 4 with the flag the field turn sets once its pieces are placed. */
+struct FieldTurnEntry4
+{
+    u8 unk00[0xAC];
+    u8 unkac;
+};
+
+/** Slot table entry: the actor kind for the slot and the node flags. */
+struct FieldSlotActorKind
+{
+    s32 kind;
+    u32 flags;
+};
+
+extern "C" FieldSlotActorKind D_30EA10[];
+
+extern "C" s32 func_32FAF0(FieldClass15AAF0* object);
+
+extern "C" s32 func_32FA90(FieldClass15AAF0* object);
+
+extern "C" s32 func_32FA00(FieldClass15AAF0* object);
+
+extern "C" s32 func_32DCA0(LibContainer* container, s32 side, s32 flag);
+
+extern "C" void func_32F700(LibContainer* container, s32 flag);
+
+extern "C" void func_32F8A0(LibContainer* container);
+
+extern "C" s32 func_32EC20(LibContainer* container, s32 side);
+
+extern "C" void func_32F550(LibContainer* container);
+
+/** @brief Run the setup steps and the turn states, then update the listed nodes. */
+void FieldClass15AAF0::update()
+{
+    float ticks = g_frame_ticks;
+
+    if (0.0f == ticks)
+    {
+        return;
+    }
+
+    ResidentContext* context = g_field_context_ref->context;
+
+    if (!context->unk08 || !context->unk08->unkf5_5)
+    {
+        return;
+    }
+
+    ResidentContextObject38* script = context->unk38;
+
+    if (!(unk118 <= 0.0f))
+    {
+        unk118 -= ticks;
+
+        if (unk13c_1 && !unk12c_0)
+        {
+            update_nodes();
+        }
+
+        return;
+    }
+
+    FieldTurnEntry4* entry =
+        reinterpret_cast<FieldTurnEntry4*>(resident_find_entry(resident_get_entry_table(resident_get_system()), 4));
+
+    if (!unk13c_1)
+    {
+        switch (unk129)
+        {
+        case 0:
+        {
+            if (!func_00217600(script, 0x546))
+            {
+                return;
+            }
+
+            for (s32 i = 0; i < 8; i++)
+            {
+                unk98[i] = 0;
+            }
+
+            FieldClass150EB0* head = static_cast<FieldClass150EB0*>(g_field_context_ref->context->unk04);
+            FieldClass150EB0* node = head;
+
+            for (;;)
+            {
+                node = static_cast<FieldClass150EB0*>(node->unk08);
+
+                if (head == node)
+                {
+                    break;
+                }
+
+                if (!(node->unk78 & 8))
+                {
+                    continue;
+                }
+
+                for (s32 k = 0; D_30EA10[k].kind != -1; k++)
+                {
+                    FieldSlotActorKind* kind = &D_30EA10[k];
+
+                    if (kind->kind == node->unk74)
+                    {
+                        unk98[k] = node;
+                        break;
+                    }
+                }
+            }
+
+            for (s32 i = 0; i < 8; i++)
+            {
+                if (!unk98[i])
+                {
+                    return;
+                }
+            }
+
+            unk129 = 1;
+            unk11C = 5.0f;
+            break;
+        }
+        case 1:
+        {
+            if (!(unk11C <= 0.0f))
+            {
+                unk11C -= g_frame_ticks;
+                return;
+            }
+
+            FieldNodeRecord14* record = unk100;
+
+            if (!record)
+            {
+                return;
+            }
+
+            s32 value = 1000;
+            s8* enabled = 0;
+
+            if (unk130)
+            {
+                enabled = *unk130;
+            }
+
+            for (s32 i = 0; i < unk139; i++, record++)
+            {
+                if (enabled && !enabled[i])
+                {
+                    continue;
+                }
+
+                FieldClass150EB0* source = record->flag0 ? unk98[7] : unk98[6];
+                FieldClass152F00* actor;
+
+                if (!i)
+                {
+                    actor = reinterpret_cast<FieldClass152F00*>(source);
+                }
+                else
+                {
+                    actor = func_002C83A0(this, source, value);
+                    value++;
+                }
+
+                actor->unk204 = 0x880000E;
+                FieldVec4B position(FieldVec4A(record->x, record->y - 30.0f, record->z, 1.0f));
+                position.w = 1.0f;
+                actor->func_00205710(reinterpret_cast<FieldVec4A*>(&position));
+                func_00227610(actor, 3.1415927f * (2.0f * record->heading) / 360.0f, 0.0f);
+
+                if (unk12c_3)
+                {
+                    D_001B6698 = static_cast<ResidentHeap*>(g_field_context_ref->context->unk70);
+                }
+
+                FieldClass15AAD0* added = new FieldClass15AAD0;
+
+                if (unk12c_3)
+                {
+                    D_001B6698 = static_cast<ResidentHeap*>(g_field_context_ref->context->unk6c);
+                }
+
+                if (!added)
+                {
+                    return;
+                }
+
+                added->unk30 = reinterpret_cast<FieldVec4A&>(position);
+                u32 kind = (record->flag0 ? 0x100 : 0) | 0x10000;
+                added->unk18 = actor;
+                added->unk1c = kind;
+                added->unk20 = i;
+                FieldScriptRecord217590* posted = func_00217590(reinterpret_cast<FieldScriptObject151D40*>(script),
+                                                                0x403 + (record->flag0 != 0));
+
+                if (posted)
+                {
+                    reinterpret_cast<FieldClass151D40*>(script)->func_0021DC60(
+                        posted->offset, ((posted->packet & 0xFF0000FF) << 8 | actor->unk70 << 16) | 2);
+                }
+
+                append_node(added, -1);
+            }
+
+            unk129 = 2;
+            unk11C = 5.0f;
+            break;
+        }
+        case 2:
+        {
+            if (!(unk11C <= 0.0f))
+            {
+                unk11C -= g_frame_ticks;
+                return;
+            }
+
+            FieldNode* node = reinterpret_cast<FieldNode*>(&sentinel);
+
+            for (;;)
+            {
+                node = node->next();
+
+                if (list_end(this) == node)
+                {
+                    break;
+                }
+
+                if (!node_raised(node))
+                {
+                    continue;
+                }
+
+                FieldClass152F00* actor = static_cast<FieldClass152F00*>(node->unk18);
+
+                if (!actor->unk3a0)
+                {
+                    return;
+                }
+
+                if (!actor->unk3a0->unk7c)
+                {
+                    return;
+                }
+
+                actor->unk3a0->unk7c->unk2c = 30.0f;
+            }
+
+            unk129 = 3;
+            // TODO: Written as a bitfield store this builds 0x80 with daddiu instead of ori.
+            entry->unkac = (entry->unkac & ~0x80) | 0x80;
+            unk13c_1 = 1;
+            break;
+        }
+        }
+
+        return;
+    }
+
+    if (unk12c_0)
+    {
+        ResidentContextObject38* poster = g_field_context_ref->context->unk38;
+        s32 key_index = 0;
+        s32 value = 1000;
+
+        for (s32 g = 0; g < 6; g++)
+        {
+            FieldClass150EB0* base = unk98[g];
+            u32 flags = D_30EA10[g].flags;
+
+            for (s32 j = 0; j < counts[g]; j++, key_index++)
+            {
+                FieldClass152F00* actor;
+
+                if (!j)
+                {
+                    actor = reinterpret_cast<FieldClass152F00*>(base);
+                }
+                else
+                {
+                    actor = func_002C83A0(this, base, value);
+                    value++;
+                    actor->unk204 = 0x880000E;
+                }
+
+                FieldNodeRecord14* record = &unk100[unk10C[key_index]];
+                FieldVec4B position(FieldVec4A(record->x, record->y - 52.0f, record->z, 1.0f));
+                position.w = 1.0f;
+                actor->func_00205710(reinterpret_cast<FieldVec4A*>(&position));
+                s16 tilt = unk12c_1 ? 180 : 0;
+                func_00227610(actor, 3.1415927f * (2.0f * (record->heading + tilt)) / 360.0f, 0.0f);
+
+                if (unk12c_3)
+                {
+                    D_001B6698 = static_cast<ResidentHeap*>(g_field_context_ref->context->unk70);
+                }
+
+                FieldClass15AAB0* added = new FieldClass15AAB0;
+
+                if (unk12c_3)
+                {
+                    D_001B6698 = static_cast<ResidentHeap*>(g_field_context_ref->context->unk6c);
+                }
+
+                if (!added)
+                {
+                    return;
+                }
+
+                s8 key = unk10C[key_index];
+                FieldNode* found = find_node_key(this, key);
+
+                added->unk18 = actor;
+                added->unk1c = flags;
+                added->unk20 = key;
+                added->unk3c = tilt;
+
+                switch (added->unk1c)
+                {
+                case 0x20001:
+                    added->unk45 = 0;
+                    break;
+                case 0x20002:
+                    added->unk45 = 1;
+                    break;
+                case 0x20004:
+                    added->unk45 = 2;
+                    break;
+                case 0x20101:
+                    added->unk45 = 3;
+                    break;
+                case 0x20102:
+                    added->unk45 = 4;
+                    break;
+                case 0x20104:
+                    added->unk45 = 5;
+                    break;
+                }
+
+                added->unk24 = reinterpret_cast<FieldClass15AAD0*>(found);
+                func_002C7460(reinterpret_cast<FieldNodeTarget*>(found), 0, 1);
+                append_node(added, -1);
+
+                if (j)
+                {
+                    FieldScriptRecord217590* posted =
+                        func_00217590(reinterpret_cast<FieldScriptObject151D40*>(poster), g + 0x3FD);
+
+                    if (!posted)
+                    {
+                        break;
+                    }
+
+                    reinterpret_cast<FieldClass151D40*>(poster)->func_0021DC60(
+                        posted->offset, ((posted->packet & 0xFF0000FF) << 8 | actor->unk70 << 16) | 2);
+                }
+            }
+        }
+
+        delete[] unk10C;
+        unk10C = 0;
+        unk12c_0 = 0;
+    }
+
+    if (unk13c_0)
+    {
+        switch (unk12A)
+        {
+        case 0:
+            unk13B++;
+
+            if (func_32FAF0(this))
+            {
+                break;
+            }
+
+            unk12A = 2;
+
+            switch (func_32DCA0(unk104, 0, 0))
+            {
+            case 0:
+                unk118 = 180.0f;
+                break;
+            case 1:
+                unk118 = 90.0f;
+                break;
+            case 2:
+                unk12A = 1;
+                unk13B--;
+                break;
+            }
+
+            func_32F700(unk104, 0);
+            break;
+        case 1:
+            unk13B++;
+
+            if (func_32FAF0(this))
+            {
+                break;
+            }
+
+            unk12A = 3;
+
+            switch (func_32DCA0(unk104, 1, 0))
+            {
+            case 0:
+                unk118 = 180.0f;
+                break;
+            case 1:
+                unk118 = 90.0f;
+                break;
+            case 2:
+                unk12A = 0;
+                func_32F8A0(unk104);
+                unk13B--;
+                break;
+            }
+
+            func_32F700(unk104, 0);
+            break;
+        case 2:
+            if (func_32FA90(this))
+            {
+                break;
+            }
+
+            if (func_32EC20(unk104, 0))
+            {
+                func_32F700(unk104, 1);
+                unk12A = 4;
+            }
+            else
+            {
+                unk12A = 0;
+            }
+
+            break;
+        case 3:
+            if (func_32FA90(this))
+            {
+                break;
+            }
+
+            if (func_32EC20(unk104, 1))
+            {
+                func_32F700(unk104, 1);
+                unk12A = 5;
+            }
+            else
+            {
+                unk12A = 1;
+            }
+
+            break;
+        case 4:
+        {
+            if (func_32FA00(this))
+            {
+                break;
+            }
+
+            func_32F550(unk104);
+            FieldScriptRecord217590* posted =
+                func_00217590(reinterpret_cast<FieldScriptObject151D40*>(script), unk12B + (unk13A * 5 + 0x42E));
+
+            if (posted)
+            {
+                reinterpret_cast<FieldClass151D40*>(script)->func_0021DC60(posted->offset, posted->packet);
+            }
+
+            if (!func_32FAF0(this))
+            {
+                unk12A = 0;
+                unk118 = 30.0f;
+            }
+
+            break;
+        }
+        case 5:
+        {
+            if (func_32FA00(this))
+            {
+                break;
+            }
+
+            func_32F550(unk104);
+            FieldScriptRecord217590* posted =
+                func_00217590(reinterpret_cast<FieldScriptObject151D40*>(script), unk12B + (unk13A * 5 + 0x42E));
+
+            if (posted)
+            {
+                reinterpret_cast<FieldClass151D40*>(script)->func_0021DC60(posted->offset, posted->packet);
+            }
+
+            if (!func_32FAF0(this))
+            {
+                unk12A = 1;
+                unk118 = 30.0f;
+            }
+
+            break;
+        }
+        }
+    }
+
+    update_nodes();
+}
 
 /** @brief Destroy the object. */
 FieldClass15A780::~FieldClass15A780()

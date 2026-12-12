@@ -205,6 +205,15 @@ public:
     s32 release_read;
     void* releases[0x80];
 };
+
+/**
+ * @brief Release and delete the queued objects: at most six in all when limited, otherwise every one, draining the
+ *        resident release queues after each.
+ * @param rings Release queue.
+ * @param limited Nonzero stops after six objects.
+ */
+extern "C" void func_0024CC40(FieldClass153590* rings, s32 limited);
+
 #endif
 
 #endif

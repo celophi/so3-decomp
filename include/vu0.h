@@ -696,6 +696,17 @@ static inline void vu0_store_vf12(void* output)
 }
 
 /**
+ * @brief Store vf30.
+ * @param output Aligned destination.
+ * @see Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf). Lib's box point test (vu0_box_point_local in
+ *      0x45E240) and 1067-00's triangle overlap test (func_00243B30) store their results this way.
+ */
+static inline void vu0_store_vf30(void* output)
+{
+    asm __volatile__("sqc2 $vf30, 0x0(%0)\n" : : "r"(output) : "memory");
+}
+
+/**
  * @brief Store vf6, where microprogram 0 leaves its result.
  * @param result 16-byte aligned destination.
  * @see vu0_start_microprogram_vf5.

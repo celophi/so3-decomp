@@ -14,6 +14,7 @@
 #include "overlays/1067-00/field_class_15B130.h"
 #include "overlays/lib/save_data.h"
 #include "overlays/lib/panel.h"
+#include "overlays/lib/vector_inlines.h"
 
 struct FieldScriptCursorU32
 {

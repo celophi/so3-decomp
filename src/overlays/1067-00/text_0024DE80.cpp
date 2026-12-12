@@ -30,6 +30,9 @@
 
 extern "C" const FieldRecord302610 D_302610[];
 
+/* Lib.bin data, not owned by this overlay: GS register values passed to resident_packet_set_alpha_2. */
+extern "C" u64 D_4ED330[];
+
 /** Completion receiver with vtable D_153720 in main data and a request flag. */
 class FieldClass153720 : public FieldClass1DD400
 {
@@ -463,7 +466,172 @@ void func_0024E860(FieldOwner24E860* owner, u32 value)
     owner->unk1210 = value;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0024DE80", func_0024E8B0);
+/** GS packet for one map marker: a GIF tag, PRIM, RGBAQ and three XYZ2 vertices. */
+struct FieldMapMarkerPacket
+{
+    u64 tag;
+    u64 registers;
+    u64 prim;
+    u32 rgba;
+    u32 q;
+    u64 vertices[3];
+    u64 unk38;
+};
+
+/**
+ * @brief Fade a marker colour's alpha by the map's fade level.
+ * @param fade Fade level.
+ * @param colour Colour.
+ * @return The faded colour.
+ */
+static inline u32 map_marker_colour(float fade, u32 colour)
+{
+    s32 alpha = (s32)(colour >> 24) * fade / 128.0f;
+    colour &= 0xFFFFFF;
+    alpha <<= 24;
+    return colour | alpha;
+}
+
+/**
+ * @brief Test a shape's visibility bits.
+ * @param flags Shape flag byte.
+ * @return Whether bit 4 is set.
+ */
+static inline bool shape_shown(u8 flags)
+{
+    return flags & 0x10 ? true : false;
+}
+
+/**
+ * @brief Mark every visible event shape on the map with a triangle, coloured by the shape's kind; on maps with
+ *        hidden areas, only shapes in explored cells are shown.
+ * @param map Map window.
+ */
+extern "C" void func_0024E8B0(FieldClass153730* map)
+{
+    resident_packet_set_alpha_2(map->packet, D_4ED330[0]);
+    FieldClass1505B0* list = static_cast<FieldClass1505B0*>(g_field_context_ref->context->unk3c);
+    FieldClass1505B0* shape = list;
+    s64 depth = map->depth + 2;
+
+    for (;;)
+    {
+        shape = static_cast<FieldClass1505B0*>(shape->unk08);
+
+        if (list == shape)
+        {
+            break;
+        }
+
+        u8 kind;
+
+        if (shape->unk1c & 1)
+        {
+            continue;
+        }
+
+        if (shape->unk1c & 2)
+        {
+            FieldClass150570* box = static_cast<FieldClass150570*>(shape);
+
+            if (!shape_shown(box->unk90) && !(box->unk90 & 0x20))
+            {
+                continue;
+            }
+
+            kind = box->unk91;
+        }
+        else
+        {
+            FieldClass150530* cylinder = static_cast<FieldClass150530*>(shape);
+
+            if (!shape_shown(cylinder->unk50) && !(cylinder->unk50 & 0x20))
+            {
+                continue;
+            }
+
+            kind = cylinder->unk51;
+        }
+
+        FieldVec4A point;
+        func_00433730(map->matrix, &shape->unk20, &point);
+        s32 map_x = map->values->origin_x + (s32)(point.x / 19.53125f);
+        s32 scrolled_x = map_x - map->scroll_x;
+        s32 x = scrolled_x + map->view_x;
+        s32 map_y = map->values->origin_y + (s32)(-point.z / 19.53125f);
+        s32 scrolled_y = map_y - map->scroll_y;
+        s32 y = scrolled_y + map->view_y;
+
+        if (x < map->request_x || x >= map->request_x + map->request_width || y < map->request_y ||
+            y >= map->request_y + map->request_height)
+        {
+            continue;
+        }
+
+        if (map->values->flags & 1)
+        {
+            s32 columns = map->values->width / 16;
+            s32 base = D_303CB0[g_field_context_ref->context->unk08->unkb8].unk04;
+            FieldNameSection* section =
+                (FieldNameSection*)resident_find_entry(resident_get_entry_table(resident_get_system()), 4);
+            s32 cell = base + (map_x / 16 + columns * (map_y / 16));
+
+            // TODO: Guessed address arithmetic; the game adds the byte index to the section before the field offset.
+            if ((((1 << (cell % 8)) & ((FieldNameSection*)(cell / 8 + (u32)section))->bit_flags[0]) != 0) == false)
+            {
+                continue;
+            }
+        }
+
+        u32 colour;
+
+        switch (kind)
+        {
+        case 3:
+            continue;
+        case 2:
+            colour = 0x80FFA0A0;
+            break;
+        case 1:
+            colour = 0x8080FF80;
+            break;
+        default:
+            colour = 0x8040FFFF;
+            break;
+        }
+
+        FieldMapMarkerPacket* marker = reinterpret_cast<FieldMapMarkerPacket*>(resident_packet_reserve(map->packet, 4));
+
+        if (!marker)
+        {
+            return;
+        }
+
+        marker->tag = map->marker.tag;
+        marker->registers = map->marker.registers;
+        marker->prim = 0x243;
+        marker->rgba = map_marker_colour(map->unk13d0, colour & 0xFF000000);
+        marker->vertices[0] = (depth << 32) | (((x + map->screen_left) << 4) | ((u64)((y + 5 + map->screen_top) << 4) << 16));
+        marker->vertices[1] = (depth << 32) | (((x - 5 + map->screen_left) << 4) | ((u64)((y - 5 + map->screen_top) << 4) << 16));
+        marker->vertices[2] = (depth << 32) | (((x + 5 + map->screen_left) << 4) | ((u64)((y - 5 + map->screen_top) << 4) << 16));
+        resident_packet_align_cursor(map->packet, reinterpret_cast<u8*>(marker + 1));
+        marker = reinterpret_cast<FieldMapMarkerPacket*>(resident_packet_reserve(map->packet, 4));
+
+        if (!marker)
+        {
+            return;
+        }
+
+        marker->tag = map->marker.tag;
+        marker->registers = map->marker.registers;
+        marker->prim = 0x243;
+        marker->rgba = map_marker_colour(map->unk13d0, colour);
+        marker->vertices[0] = (depth << 32) | (((x + map->screen_left) << 4) | ((u64)((y + 4 + map->screen_top) << 4) << 16));
+        marker->vertices[1] = (depth << 32) | (((x - 4 + map->screen_left) << 4) | ((u64)((y - 4 + map->screen_top) << 4) << 16));
+        marker->vertices[2] = (depth << 32) | (((x + 4 + map->screen_left) << 4) | ((u64)((y - 4 + map->screen_top) << 4) << 16));
+        resident_packet_align_cursor(map->packet, reinterpret_cast<u8*>(marker + 1));
+    }
+}
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0024DE80", func_0024EDD0);
 
@@ -762,7 +930,31 @@ FieldClass153720::FieldClass153720()
     requested = 0;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0024DE80", __ct__16LibMessageWindowFv);
+#include "overlays/lib/transform_owner_inlines.h"
+#include "overlays/lib/resource_widget_inlines.h"
+
+/** @brief Initialize the panel. */
+inline LibClass1722E0::LibClass1722E0()
+{
+    unk38 = 2;
+}
+
+/** @brief Initialize the widget. */
+inline LibClass175170::LibClass175170()
+{
+    unk38 = 8;
+}
+
+/** @brief Construct the multiline text. */
+inline LibMessageWindowText::LibMessageWindowText()
+{
+}
+
+/** @brief Construct the window's widgets and give it type 0x6FF2. */
+LibMessageWindow::LibMessageWindow()
+{
+    set_type_id(0x6FF2);
+}
 
 /**
  * @brief Set the packet size and allocate the packet buffer.
@@ -932,7 +1124,149 @@ FieldClass153730::~FieldClass153730()
 
 #pragma pop
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0024DE80", __ct__16FieldClass153730Fv);
+#include "overlays/lib/display_manager_inlines.h"
+
+extern "C" s32 D_001B6694;
+
+/**
+ * @brief Set the light list's red, green and blue scale.
+ * @param lights Light list to update.
+ * @param scale Scale for all three channels.
+ */
+static inline void set_light_scale(LibLightList* lights, float scale)
+{
+    lights->unk310.x = scale;
+    lights->unk310.y = scale;
+    lights->unk310.z = scale;
+}
+
+/**
+ * @brief Set the camera's screen rectangle and far depth.
+ * @param camera Camera to update.
+ * @param left Left edge.
+ * @param top Top edge.
+ * @param right Right edge.
+ * @param bottom Bottom edge.
+ * @param depth Far depth.
+ */
+static inline void set_camera_screen(LibCamera* camera, s32 left, s32 top, s32 right, s32 bottom, float depth)
+{
+    // TODO: Declaring the converted edges bottom-up is what gives the game's FPR order.
+    float y1 = bottom;
+    float x1 = right;
+    float y0 = top;
+    float x0 = left;
+    camera->screen_min.x = x0;
+    camera->screen_min.y = y0;
+    camera->screen_min.z = 1.0f;
+    camera->screen_min.w = 1.0f;
+    camera->screen_max.x = x1;
+    camera->screen_max.y = y1;
+    camera->screen_max.z = depth;
+    camera->screen_max.w = 1.0f;
+}
+
+/**
+ * @brief Start with no resources, the default draw depth and the marker GIF tags, then create the image's draw list,
+ * lights, camera and camera target, and fit the camera to the screen.
+ */
+FieldClass153730::FieldClass153730()
+{
+    unk118 = 0;
+    values = 0;
+    packet = 0;
+    hook = 0;
+    unk128 = 0;
+    container = 0;
+    child = 0;
+    unk134 = 0;
+    scene = 0;
+    animation = 0;
+    scene_node = 0;
+    unk13c = 0;
+    unk13d8 = 0;
+    unk13d9 = 2;
+    unk13da = unk13d9;
+    depth = 0xFED260;
+    unk13d0 = 0.0f;
+    unk13d4 = 0;
+    unk140 = 30.0f;
+    unk1238 = 0;
+    unk13c5_1 = 0;
+    unk13c5_2 = 0;
+    unk13c5_3 = 0;
+    unk13c5_4 = 1;
+    unk13c4 = 0;
+    resource_slot = -1;
+    unk1210 = -1;
+    unk1214 = -1;
+    state = 0;
+    LibVector4 position;
+    set_vector(&position, 0.0f, 0.0f, 0.0f, (float)depth);
+    set_translation_vector(&position);
+    unk11d8.tag = GIF_TAG_NREG(6) | GIF_TAG_FLG_REGLIST | GIF_TAG_EOP | 1;
+    unk11d8.fields.register0 = GIF_REGISTER_PRIM;
+    unk11d8.fields.register1 = GIF_REGISTER_RGBAQ;
+    unk11d8.fields.register2 = GIF_REGISTER_XYZ2;
+    unk11d8.fields.register3 = GIF_REGISTER_XYZ2;
+    unk11d8.fields.register4 = GIF_REGISTER_XYZ2;
+    unk11d8.fields.register5 = GIF_REGISTER_XYZ2;
+    marker.tag = GIF_TAG_NREG(6) | GIF_TAG_FLG_REGLIST | GIF_TAG_EOP | 1;
+    marker.fields.register0 = GIF_REGISTER_PRIM;
+    marker.fields.register1 = GIF_REGISTER_RGBAQ;
+    marker.fields.register2 = GIF_REGISTER_XYZ2;
+    marker.fields.register3 = GIF_REGISTER_XYZ2;
+    marker.fields.register4 = GIF_REGISTER_XYZ2;
+    marker.fields.register5 = GIF_REGISTER_NOP;
+    LibCameraContext* display = g_display;
+    screen_left = 0x800 - display->display_area.width / 2;
+    screen_top = 0x800 - display->display_area.height / 2;
+    screen_right = display->display_area.width / 2 + 0x800;
+    screen_bottom = display->display_area.height / 2 + 0x800;
+    draw_list = new (0) LibClass178F30;
+    g_update_list->append_node(static_cast<LibListObject*>(draw_list), -1);
+    lights = new (0) LibLightList;
+    set_light_scale(lights, 1.5f);
+    lights->manager = reinterpret_cast<LibDisplayManager*>(draw_list);
+    camera = new (0) LibCamera(g_display);
+    camera_target = new (0) LibTransform;
+    camera->look_at_target = camera_target;
+    LibVector4 eye;
+    set_vector(&eye, 0.0f, -100.0f, 450.0f, 1.0f);
+    camera->set_translation_vector(&eye);
+    camera->roll_angle = 0.0f;
+    LibVector4 target;
+    set_vector(&target, 0.0f, 0.0f, 0.0f, 1.0f);
+    camera_target->set_translation_vector(&target);
+    set_camera_screen(camera, screen_left, screen_top, screen_right, screen_bottom, D_001B6694 - 16);
+    camera->set_depth_range(0xFED260, 0xFFFFFA);
+    camera->horizontal_fov = 0.767944932f;
+    camera->unk3d2 = 1;
+    camera->set_centre(2272.0f, 2080.0f);
+    camera->width_scale = 1.0f;
+    camera->unk270 = 0.5f;
+    LibSystemSettings* settings =
+        (LibSystemSettings*)resident_find_entry(resident_get_entry_table(resident_get_system()), 1);
+
+    if (settings->widescreen)
+    {
+        camera->pixel_aspect = (1.7777778f * (1.3333334f * (1.0714285f * (float)g_display->display_area.height) /
+                                              (float)g_display->display_area.width)) /
+                               1.3333334f;
+    }
+    else
+    {
+        camera->pixel_aspect =
+            (1.3333334f * (1.0714285f * (float)g_display->display_area.height)) / (float)g_display->display_area.width;
+    }
+
+    draw_list->append_node(camera, -1);
+    draw_list->current_display = camera;
+    unk65 = 1;
+    draw_flags = 0x400;
+    type_id = 0x4001;
+    FlushCache(0);
+}
 
 /**
  * @brief Flag the request.

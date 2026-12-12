@@ -182,7 +182,172 @@ void func_002D5260(FieldClass15B200* object, float first, float second)
     }
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002D5260", func_002D5290);
+/** Partial LibWidget widget with vtable D_15B210 in main data. */
+class FieldClass15B210 : public LibWidget
+{
+public:
+    /** @brief Release the widget storage and destroy its base. */
+    virtual ~FieldClass15B210();
+
+    /** @brief Mark the widget for redraw. */
+    virtual void func_00413D20();
+
+    /** @brief Write the four-colour quad into the drawing packet once. */
+    virtual void draw();
+
+    LibStorageBlock0C unk40;
+    u8 unk4c[4];
+    u32 colors[4];
+    float unk60;
+};
+
+/** Four packed quad colors copied as one aligned block. */
+union FieldQuadColors
+{
+    unsigned __int128 packed;
+    LibWidgetColors4C5590 colors;
+} __attribute__((aligned(16)));
+
+extern "C" const FieldQuadColors D_30EC40;
+
+/**
+ * @brief Set the quad's four colors from their low 24 bits and mark it for redraw.
+ * @param quad Quad to color.
+ * @param colors Packed colors.
+ */
+static inline void set_quad_colors(FieldClass15B210* quad, const LibWidgetColors4C5590* colors)
+{
+    quad->colors[0] = colors->values[0] & 0xFFFFFF;
+    quad->colors[1] = colors->values[1] & 0xFFFFFF;
+    quad->colors[2] = colors->values[2] & 0xFFFFFF;
+    quad->colors[3] = colors->values[3] & 0xFFFFFF;
+    quad->needs_redraw = 1;
+}
+
+/**
+ * @brief Give the quad the default colors and a rectangle, and allocate its drawing storage.
+ * @param quad Quad to set up.
+ * @param x Horizontal position.
+ * @param y Vertical position.
+ * @param width Rectangle width.
+ * @param height Rectangle height.
+ * @return One on success, or zero when the storage can't be allocated.
+ */
+static inline s32 init_quad(FieldClass15B210* quad, float x, float y, float width, float height)
+{
+    quad->unk60 = 128.0f;
+    FieldQuadColors colors;
+    // TODO: copying the defaults through a pointer keeps the copy addressed from a register, as the game has it.
+    FieldQuadColors* defaults = &colors;
+    *defaults = D_30EC40;
+    set_quad_colors(quad, &defaults->colors);
+    quad->unk18.unk00 = x;
+    quad->unk18.unk04 = y;
+    quad->unk18.unk08 = width;
+    quad->unk18.unk0c = height;
+
+    if (!lib_allocate_drawing_storage(&quad->unk40, 22))
+    {
+        return 0;
+    }
+
+    quad->unk34 = 2;
+    quad->unk39 = 1;
+    return 1;
+}
+
+/**
+ * @brief Pack one grey level into all three colour channels.
+ * @param level Grey level.
+ * @return Packed colour.
+ */
+static inline u32 gray(u8 level)
+{
+    return ((u64)level << 16) | ((u64)level | ((u64)level << 8));
+}
+
+/**
+ * @brief Store the owner's bounds and flags, then create its colored child panel.
+ * @param object Resource owner; nothing is created when it has no parent.
+ * @param first Byte stored at offset 0x14.
+ * @param second Byte stored at offset 0x15.
+ * @param colors Four packed panel colors.
+ * @param x Horizontal position.
+ * @param y Vertical position.
+ * @param width Panel width.
+ * @param height Panel height.
+ * @return One once the panel is set up, or zero without a parent.
+ */
+extern "C" s32 func_002D5290(FieldClass15B200* object, u8 first, u8 second, const LibWidgetColors4C5590* colors,
+                             float x, float y, float width, float height)
+{
+    if (object->unk00 == 0)
+    {
+        return 0;
+    }
+
+    object->unk04 = x;
+    object->unk08 = y;
+    object->unk0c = width;
+    object->unk10 = height;
+    object->unk14 = first;
+    object->unk15 = second;
+    object->unk30 = new (0) FieldClass15B210;
+    init_quad(static_cast<FieldClass15B210*>(object->unk30), x, y, width, height);
+    set_quad_colors(static_cast<FieldClass15B210*>(object->unk30), colors);
+    lib_container_attach_widget(object->unk00, object->unk30);
+
+    if (object->unk28)
+    {
+        for (s32 i = 0; i < 4; i++)
+        {
+            FieldClass15B210* edge = new (0) FieldClass15B210;
+
+            switch (i)
+            {
+            case 0:
+                object->edge_colors.values[0] = gray(object->unk15);
+                object->edge_colors.values[1] = gray(object->unk15);
+                object->edge_colors.values[2] = gray(object->unk15);
+                object->edge_colors.values[3] = gray(object->unk15);
+                init_quad(edge, x, y + height - 2.0f, width, 2.0f);
+                break;
+            case 1:
+                object->edge_colors.values[0] = gray(object->unk14);
+                object->edge_colors.values[1] = gray(object->unk14);
+                object->edge_colors.values[2] = gray(object->unk14);
+                object->edge_colors.values[3] = gray(object->unk14);
+                init_quad(edge, x, y, width - 1.0f, 2.0f);
+                break;
+            case 2:
+                object->edge_colors.values[0] = gray(object->unk15);
+                object->edge_colors.values[1] = gray(object->unk15);
+                object->edge_colors.values[2] = gray(object->unk15);
+                object->edge_colors.values[3] = gray(object->unk15);
+                // TODO: two steps and a no-op cast keep the right edge's x out of the loop's hoisted values and
+                // in the game's operand order.
+                float left = width - 2.0f;
+                left = x + (float)left;
+                init_quad(edge, left, y, 2.0f, height - 2.0f);
+                break;
+            case 3:
+                object->edge_colors.values[0] = gray(object->unk14);
+                object->edge_colors.values[1] = gray(object->unk14);
+                object->edge_colors.values[2] = gray(object->unk14);
+                object->edge_colors.values[3] = gray(object->unk14);
+                init_quad(edge, x, 2.0f + y, 2.0f, height - 2.0f);
+                break;
+            }
+
+            set_quad_colors(edge, &object->edge_colors);
+            edge->draw_alpha = object->unk2c;
+            edge->needs_redraw = 1;
+            lib_container_attach_widget(object->unk00, edge);
+        }
+    }
+
+    return 1;
+}
 
 /** @brief Destroy the resource owner. */
 FieldClass15B200::~FieldClass15B200()
@@ -206,31 +371,13 @@ FieldClass15B200::FieldClass15B200(LibContainer* parent, u8 flag)
     unk30 = 0;
     unk14 = 0;
     unk15 = 0;
-    unk18 = 0;
-    unk1c = 0;
-    unk20 = 0;
-    unk24 = 0;
+    edge_colors.values[0] = 0;
+    edge_colors.values[1] = 0;
+    edge_colors.values[2] = 0;
+    edge_colors.values[3] = 0;
     unk28 = flag;
     unk2c = 40.0f;
 }
-
-/** Partial LibWidget widget with vtable D_15B210 in main data. */
-class FieldClass15B210 : public LibWidget
-{
-public:
-    /** @brief Release the widget storage and destroy its base. */
-    virtual ~FieldClass15B210();
-
-    /** @brief Mark the widget for redraw. */
-    virtual void func_00413D20();
-
-    /** @brief Write the four-colour quad into the drawing packet once. */
-    virtual void draw();
-
-    LibStorageBlock0C unk40;
-    u8 unk4c[4];
-    u32 colors[4];
-};
 
 /** @brief Write the four-colour quad into the drawing packet once. */
 void FieldClass15B210::draw()
@@ -349,7 +496,144 @@ void ItemCreationOptionResourceDisplay::func_002D5CF0(void* allocation, FieldRes
     unk114 = 1;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002D5260", draw__33ItemCreationOptionResourceDisplayFv);
+/** @brief Load the resource image's texture and palette, then draw the animation frame from them once. */
+void ItemCreationOptionResourceDisplay::draw()
+{
+    if (unkcc != 0 && !unk3b)
+    {
+        unk50.set_position(unk18.unk00, unk18.unk04);
+        unk50.unk50 = draw_alpha;
+        LibImageHeader* header = reinterpret_cast<LibImageHeader*>(reinterpret_cast<u8*>(unkcc) + 0x10);
+        LibImageInfo* image = reinterpret_cast<LibImageInfo*>(reinterpret_cast<u8*>(header) + header->image_offset);
+
+        if (g_texture_cache->find_texture(reinterpret_cast<LibTextureRequest*>(image),
+                                          *reinterpret_cast<u32*>(header->name), header->id, 0, header->flags, 1,
+                                          0) == 1)
+        {
+            g_texture_cache->release_unstamped();
+
+            if (g_texture_cache->find_texture(reinterpret_cast<LibTextureRequest*>(image),
+                                              *reinterpret_cast<u32*>(header->name), header->id, 0, header->flags, 1,
+                                              0) == 1)
+            {
+                return;
+            }
+        }
+
+        if (header->unk02)
+        {
+            g_texture_cache->func_004A6EA0(header, 0, 1);
+        }
+
+        LibTextureCache* cache = g_texture_cache;
+        u64 tex0 = cache->entries[cache->slot_entries[0]].tex0;
+        u64 clut = cache->cluts[cache->clut_slot_entries[0]].tex0;
+        unk110 = (tex0 >> 14) & 0x3F;
+        unk111 = (tex0 >> 20) & 0x3F;
+        unk112 = (tex0 >> 26) & 0xF;
+        unk113 = (tex0 >> 30) & 0xF;
+        unk10c = tex0 & 0x3FFF;
+        unk10e = (clut >> 37) & 0x3FFF;
+        u16 texture_base = unk10c;
+        u16 clut_base = unk10e;
+
+        if (unk114)
+        {
+            unk114 = 0;
+        }
+
+        unk50.set_resource(unk108, reinterpret_cast<const LibImageFormat*>(&unk10c));
+        LibImagePalette* palette =
+            reinterpret_cast<LibImagePalette*>(reinterpret_cast<u8*>(header) + header->palette_offset);
+        s32 palette_blocks = (header->palette_size + 15) / 16;
+        u64* start = reinterpret_cast<u64*>(unk40.dma_address);
+        u64* cursor = start;
+        packet = start;
+        *cursor = DMA_TAG(6, DMA_TAG_ID_CNT, 0);
+        cursor += 2;
+        *cursor = GIF_TAG_NREG(1) | 4;
+        cursor++;
+        *cursor = GIF_REGISTER_AD;
+        cursor++;
+        *cursor = ((u64)header->palette_format << 56) |
+                  (((u64)clut_base << 32) | (((palette->bitbltbuf >> 48) & 0x3F) << 48));
+        cursor++;
+        *cursor = GS_REGISTER_BITBLTBUF;
+        cursor++;
+        *cursor = 0;
+        cursor++;
+        *cursor = GS_REGISTER_TRXPOS;
+        cursor++;
+        *cursor = (palette->trxreg & 0xFFF) | (((palette->trxreg >> 32) & 0xFFF) << 32);
+        cursor++;
+        *cursor = GS_REGISTER_TRXREG;
+        cursor++;
+        *cursor = 0;
+        cursor++;
+        *cursor = GS_REGISTER_TRXDIR;
+        cursor++;
+        *cursor = (s64)palette_blocks | (GIF_TAG_FLG_IMAGE | GIF_TAG_EOP);
+        cursor++;
+        *cursor = 0;
+        cursor++;
+        *cursor = (s64)palette_blocks | DMA_TAG_ID_REF |
+                  (((u64)reinterpret_cast<u32>(palette->colors) & 0x0FFFFFFF) << 32);
+        cursor += 2;
+        s32 size = image->data_size;
+        s32 width = image->width;
+        LibImagePalette* pixels =
+            reinterpret_cast<LibImagePalette*>(reinterpret_cast<u8*>(header) + image->pixel_offset);
+        s32 pixel_blocks = (size + 15) / 16;
+        *cursor = DMA_TAG(6, DMA_TAG_ID_CNT, 0);
+        cursor += 2;
+        *cursor = GIF_TAG_NREG(1) | 4;
+        cursor++;
+        *cursor = GIF_REGISTER_AD;
+        cursor++;
+        s32 code = (header->flags & LIB_IMAGE_SWIZZLED) ? 0 : image->texture_code;
+        u64 buffer = ((u64)texture_base << 32) | (((pixels->bitbltbuf >> 48) & 0x3F) << 48);
+        *cursor = buffer | ((s64)code << 56);
+        cursor++;
+        *cursor = GS_REGISTER_BITBLTBUF;
+        cursor++;
+        *cursor = 0;
+        cursor++;
+        *cursor = GS_REGISTER_TRXPOS;
+        cursor++;
+        *cursor = (s64)width | ((u64)image->height << 32);
+        cursor++;
+        *cursor = GS_REGISTER_TRXREG;
+        cursor++;
+        *cursor = 0;
+        cursor++;
+        *cursor = GS_REGISTER_TRXDIR;
+        cursor++;
+        *cursor = (s64)pixel_blocks | (GIF_TAG_FLG_IMAGE | GIF_TAG_EOP);
+        cursor++;
+        *cursor = 0;
+        cursor++;
+        *cursor = (s64)pixel_blocks | DMA_TAG_ID_REF |
+                  (((u64)reinterpret_cast<u32>(pixels->colors) & 0x0FFFFFFF) << 32);
+        cursor += 2;
+        *cursor = DMA_TAG(2, DMA_TAG_ID_CNT, 0);
+        cursor += 2;
+        *cursor = GIF_TAG_NREG(1) | GIF_TAG_EOP | 1;
+        cursor++;
+        *cursor = GIF_REGISTER_AD;
+        cursor++;
+        *cursor = 0;
+        cursor++;
+        *cursor = GS_REGISTER_TEXFLUSH;
+        cursor++;
+        packet_tag = cursor;
+        *cursor = DMA_TAG(7, DMA_TAG_ID_END, 0);
+        cursor += 2;
+        LibContainer* owner = container;
+        LibCallbackTransform& transform = *owner;
+        func_004535B0(&unk50, &cursor, &transform.translation, transform.unka4 + unk34, owner->unkE0, 0);
+        unk3b = 1;
+    }
+}
 
 /** @brief Mark the resource widget updated and refresh its base drawing state. */
 void ItemCreationOptionResourceDisplay::func_00413D20()

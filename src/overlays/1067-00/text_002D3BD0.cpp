@@ -19,6 +19,12 @@
 #include "main/sound_set.h"
 #include "main/system.h"
 #include "main/utility.h"
+#include "overlays/1067-00/field_delta.h"
+#include "overlays/1067-00/text_0028E530.h"
+#include "overlays/lib/animation.h"
+#include "overlays/lib/camera_context.h"
+#include "main/sound.h"
+#include "overlays/1067-00/field_frame.h"
 
 /** Partial receiver with an attached Field object at offset 0x40. */
 typedef struct FieldAttached2D47A0
@@ -356,7 +362,183 @@ void FieldClass15B130::func_00204E40(s32 value)
     unk3c4 = 0;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002D3BD0", func_002D4190);
+extern "C" s32 func_00202310(void* object);
+
+extern const char D_31B0D8[];
+extern const char D_31B0E0[];
+extern const char D_31B0E8[];
+
+/**
+ * @brief Test the actor's unk204 flags.
+ * @param actor Actor to test.
+ * @param mask Flags to test.
+ * @return One when any flag in the mask is set, otherwise zero.
+ */
+static inline u8 actor_test_flags(FieldClass150EB0* actor, u32 mask)
+{
+    return (actor->unk204 & mask) ? 1 : 0;
+}
+
+/**
+ * @brief Animate the actor near the player: fade its two named models in while the player is close and out
+ *        otherwise, spread them apart, bob the third model and play the approach sound once.
+ */
+void FieldClass15B130::update()
+{
+    if (g_field_context_ref->context->unkdd.unk6 || func_00291110(g_field_context_ref))
+    {
+        return;
+    }
+
+    if (!func_00204420())
+    {
+        if (unk3bb_0)
+        {
+            if (!func_00202310(this) && !actor_test_flags(this, 2))
+            {
+                unk20.y = func_00227840();
+            }
+            else
+            {
+                FieldClass1502E0* list = unk3a0;
+                list->unk94 = -1;
+                list->unk88 = 0;
+            }
+        }
+
+        FieldClass150F90::update();
+        return;
+    }
+
+    FieldClass150EB0::update();
+
+    if (!unk7c)
+    {
+        return;
+    }
+
+    FieldClass150280* node = unk3a0->unk7c;
+
+    if (node && node->unk14)
+    {
+        lib_animation_apply_frame(node->unk14, unk3d0, 0);
+        unk3d0 = unk3d0 + field_frame_ticks();
+    }
+
+    bool near = false;
+    FieldClass150F90* player = static_cast<FieldClass150F90*>(g_field_context_ref->context->unk18);
+
+    FieldDelta delta = field_delta(player->unk20, unk20);
+
+    if (field_length(delta) < 90.0f)
+    {
+        near = true;
+    }
+
+    if (!unk3c4 && unk7c)
+    {
+        unk3c4 = static_cast<LibColorModel*>(lib_find_named_entry(static_cast<LibEntryManager*>(unk7c), D_31B0D8));
+    }
+
+    if (!unk3c8 && unk7c)
+    {
+        unk3c8 = static_cast<LibColorModel*>(lib_find_named_entry(static_cast<LibEntryManager*>(unk7c), D_31B0E0));
+    }
+
+    if (near)
+    {
+        if (unk3d4 < 1.0f)
+        {
+            unk3d4 += 0.075f * field_frame_ticks();
+        }
+
+        if (unk3dc < 30.0f)
+        {
+            unk3dc += 1.5f * field_frame_ticks();
+        }
+    }
+    else
+    {
+        if (unk3d4 > 0.5f)
+        {
+            unk3d4 -= 0.075f * field_frame_ticks();
+        }
+
+        if (unk3dc > 0.0f)
+        {
+            unk3dc -= 1.5f * field_frame_ticks();
+        }
+    }
+
+    if (unk3c4 && unk3c8)
+    {
+        FieldVec4A vector(1.0f, 1.0f, 1.0f, unk3d4);
+        unk3c4->LibColorModel::set_color_modulation(0, reinterpret_cast<const LibVector4*>(&vector));
+        unk3c8->LibColorModel::set_color_modulation(0, reinterpret_cast<const LibVector4*>(&vector));
+        vector = *reinterpret_cast<const FieldVec4A*>(&unk3c4->translation);
+        vector.y = -unk3dc - 5.0f;
+        unk3c4->set_translation_vector(reinterpret_cast<const LibVector4*>(&vector));
+        vector = *reinterpret_cast<const FieldVec4A*>(&unk3c8->translation);
+        vector.y = 5.0f + unk3dc;
+        unk3c8->set_translation_vector(reinterpret_cast<const LibVector4*>(&vector));
+    }
+
+    if (!unk3c0)
+    {
+        if (unk7c)
+        {
+            unk3c0 = static_cast<LibColorModel*>(lib_find_named_entry(static_cast<LibEntryManager*>(unk7c), D_31B0E8));
+        }
+    }
+    else
+    {
+        if (near)
+        {
+            if (unk3d8 > -130.0f)
+            {
+                unk3d8 -= 8.0f * field_frame_ticks();
+
+                if (unk3d8 < -130.0f)
+                {
+                    unk3d8 = -130.0f;
+                }
+            }
+        }
+        else if (unk3d8 < 0.0f)
+        {
+            unk3d8 += 8.0f * field_frame_ticks();
+
+            if (unk3d8 > 0.0f)
+            {
+                unk3d8 = 0.0f;
+            }
+        }
+
+        unk3cc += 0.0628318548f * field_frame_ticks();
+
+        if (unk3cc > 6.2831855f)
+        {
+            unk3cc = 0.0f;
+        }
+
+        FieldVec4A position = *reinterpret_cast<const FieldVec4A*>(&unk3c0->translation);
+        position.y = unk3d8 + (-10.0f + 10.0f * lib_sine_degree9(unk3cc));
+        unk3c0->set_translation_vector(reinterpret_cast<const LibVector4*>(&position));
+    }
+
+    if (near && !unk3e0_0)
+    {
+        unk3e0_0 = 1;
+        resident_sound_play(g_sound, 0xB, 0, 0, 0x7F, 0x40, 0);
+    }
+
+    if (unk3e0_0 && unk3d8 >= 0.0f)
+    {
+        unk3e0_0 = false;
+    }
+
+    g_field_context_ref->context->unkdf_1 = near;
+}
 
 /**
  * @brief Detach and dispose of the attached object, then clear the pointer.

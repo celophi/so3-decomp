@@ -264,7 +264,7 @@ public:
     void* unka0;
     FieldItem10* items;
     s32 count;
-    u8 unkac;
+    s8 unkac;
     u8 unkad_0 : 1;
     u8 unkad_1_7 : 7;
     u8 unkae[2];

@@ -150,7 +150,7 @@ public:
     u8 unk5c0[4];
     LibOrientedTransform* unk5c4;
     u8 unk5c8[8];
-    FieldVec4A unk5d0;
+    FieldVec4B unk5d0;
     u32 unk5e0;
     u32 unk5e4;
     float unk5e8;

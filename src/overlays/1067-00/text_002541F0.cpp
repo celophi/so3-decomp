@@ -26,6 +26,7 @@
 #include "sdk/main/libm_guess_0013F3E0.h"
 #include "overlays/lib/transform_vu0.h"
 #include "vu0.h"
+#include "overlays/1067-00/field_loader_storage.h"
 
 /** Partial resident context with a flag byte at offset 0xDF. */
 typedef struct FieldContextDF
@@ -131,21 +132,6 @@ struct FieldSavedState
     u8 unkC7AC[4];
     FieldVec4A unkC7B0;
     FieldVec4B unkC7C0;
-};
-
-/** Partial resident entry 6: the retained loader commands and the object positions. */
-struct FieldLoaderStorage
-{
-    u32 unk00;
-    LibClass3F5B80 buffer;
-    u8 unk798[4];
-    u8 commands[0x40];
-    u8 unk7dc[4];
-    FieldVec4A positions[0x100];
-    s16 position_count;
-    u8 command_count;
-    u8 state;
-    u8 unk17e4;
 };
 
 static inline bool object_list_end(const FieldClass150060* list, const FieldClass150060* node)

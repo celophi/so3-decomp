@@ -26,6 +26,8 @@ typedef struct ResidentHudSection1B4
 {
     u8 unk00[0x1B0];
     u32 unk1b0;
+    u8 unk1b4[8];
+    s32 unk1bc;
 } ResidentHudSection1B4;
 
 /** Partial object at offset 0x8 of the field context. */
@@ -40,7 +42,9 @@ typedef struct ResidentContext08
     u8 unkbc[0x20];
     struct FieldClass150F90* current_object;
     struct FieldClass153730* unke0;
-    u8 unke4[0x11];
+    u8 unke4[0xF];
+    u8 unkf3;
+    u8 unkf4;
     u8 unkf5_0 : 1;
     u8 unkf5_1 : 1;
     u8 unkf5_2 : 1;
@@ -76,7 +80,9 @@ typedef struct ResidentContextObject38
     u8 unk18[0x40C];
     s32 unk424;
     s32 unk428;
-    u8 unk42c[0x9C];
+    u8 unk42c[0x20];
+    s32 unk44c;
+    u8 unk450[0x78];
     u8 unk4c8_0 : 1;
     u8 unk4c8_1_7 : 7;
     u8 unk4c9[0x103];

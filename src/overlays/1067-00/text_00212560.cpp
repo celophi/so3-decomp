@@ -1281,7 +1281,125 @@ s32 func_002136D0(FieldScriptObject151D40* object, u32 count)
 
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00212560", func_002136E0);
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00212560", func_00217320);
+extern "C" ResidentObject1B64F8* D_001B64F8;
+
+extern "C" s16 func_40CC70(ResidentObject1B64F8* inventory, u16 item_type, u8 modification_number, u8 creator_id,
+                           const u16* factors, bool new_item);
+
+extern "C" s32 func_40C8F0(ResidentObject1B64F8* inventory, u16 item_type);
+
+/**
+ * @brief Find an item type's record.
+ * @param state Game state holding the item types.
+ * @param item_type Item type, 1 to 750.
+ * @return The record, or null for an out-of-range type.
+ */
+static inline ItemCreationCategoryRecord* item_type_record(ResidentObject1B64F8* state, u16 item_type)
+{
+    u8 valid = item_type > 0 && item_type < 751;
+
+    if (valid)
+    {
+        return &state->item_types[item_type - 1];
+    }
+
+    return 0;
+}
+
+/**
+ * @brief Set or clear one packed runtime flag.
+ * @param values Runtime values holding the flags.
+ * @param bit Flag index; 3072 and above are ignored.
+ * @param value New flag state.
+ */
+static inline void write_flag(FieldRuntimeValues* values, s32 bit, bool value)
+{
+    if (bit < 3072)
+    {
+        values->unk04[bit / 8] = (values->unk04[bit / 8] & ~(1 << (bit % 8))) | ((value != 0) << (bit % 8));
+    }
+}
+
+/**
+ * @brief Read one packed runtime flag.
+ * @param values Runtime values holding the flags.
+ * @param bit Flag index; 3072 and above read as clear.
+ * @return One when the flag is set, otherwise zero.
+ */
+static inline u8 read_flag(FieldRuntimeValues* values, s32 bit)
+{
+    if (bit >= 3072)
+    {
+        return 0;
+    }
+
+    return (values->unk04[bit / 8] & (1 << (bit % 8))) != 0;
+}
+
+// TODO: Only matches at optimization level 4; I don't know what the rest of the file does differently.
+#pragma push
+#pragma optimization_level 4
+/**
+ * @brief Set, clear and read a game flag, or add or remove items of a type.
+ *
+ * With bit 31 of first set, the rest of first numbers a flag after the first 1900: a positive second sets it, a
+ * negative one clears it. Otherwise second items of type first are added (positive) or removed (negative).
+ * @param object Script command receiver; unused.
+ * @param first Flag number with bit 31 set, or item type.
+ * @param second Signed change.
+ * @return The flag's state, or the type's inventory count (-1 when an item can't be added).
+ */
+s32 func_00217320(FieldScriptObject151D40* object, u32 first, u32 second)
+{
+    FieldRuntimeValues* values = (FieldRuntimeValues*)resident_find_entry(resident_get_entry_table(resident_get_system()), 4);
+
+    if (first & 0x80000000)
+    {
+        s32 count = second;
+        u32 index = first & 0x7FFFFFFF;
+
+        if (count > 0)
+        {
+            write_flag(values, index + 1900, true);
+        }
+        else if (count < 0)
+        {
+            write_flag(values, index + 1900, false);
+        }
+
+        return read_flag(values, index + 1900);
+    }
+
+    s32 count = second;
+
+    if (count > 0)
+    {
+        s16 result;
+
+        for (s32 i = 0; i < count; i++)
+        {
+            if (!(result = func_40CC70(D_001B64F8, first, 0, 0, 0, true)))
+            {
+                break;
+            }
+        }
+
+        if (result == 0)
+        {
+            return -1;
+        }
+    }
+    else if (count < 0)
+    {
+        for (s32 i = 0; i > count; i--)
+        {
+            func_40C8F0(D_001B64F8, first);
+        }
+    }
+
+    return item_type_record(D_001B64F8, first)->inventory_count;
+}
+#pragma pop
 
 FieldScriptRecord217590* func_00217590(FieldScriptObject151D40* object, s32 key)
 {

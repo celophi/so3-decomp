@@ -146,6 +146,12 @@ struct FieldRecord150220
 class FieldClass150220 : public FieldListObject
 {
 public:
+    /** @brief Start with the done flag clear. */
+    FieldClass150220()
+    {
+        unk20_0 = 0;
+    }
+
     virtual ~FieldClass150220()
     {
     }
@@ -175,7 +181,7 @@ public:
 
     u8 unk14[4];
     FieldRecord150220* unk18;
-    u8 unk1c[4];
+    float unk1c;
     u8 unk20_0 : 1;
     u8 unk20_1 : 1;
     u8 unk20_2_7 : 6;
@@ -185,6 +191,12 @@ public:
 class FieldClass1501F0 : public FieldClass150220
 {
 public:
+    /** @brief Start as a sphere shape. */
+    FieldClass1501F0()
+    {
+        unk14[0] = 1;
+    }
+
     virtual ~FieldClass1501F0();
 
     /**
@@ -205,7 +217,7 @@ public:
 
     u8 unk24[0xC];
     FieldVec4B unk30[25];
-    FieldVec4A unk1c0;
+    FieldVec4B unk1c0;
     FieldVec4A unk1d0;
     float unk1e0;
 };
@@ -219,6 +231,17 @@ public:
 class FieldClass150250 : public FieldClass150220
 {
 public:
+    /** @brief Start as a box shape with none of its face vectors built. */
+    FieldClass150250()
+    {
+        unk14[0] = 0;
+
+        for (s32 i = 0; i < 6; i++)
+        {
+            unk130[i].w = 0.0f;
+        }
+    }
+
     virtual ~FieldClass150250();
 
     /**
@@ -684,6 +707,31 @@ public:
         unk18 = 0x20001;
         unk24 = mode;
         unk1c = key;
+        unk28 = speed;
+        unk2c = start;
+        unk30 = blend;
+        unk34 = end;
+        unk20 = value;
+    }
+
+    // TODO: func_0028A970 shifts the motion number at the key's store, after the mode, which only building the key
+    // inside the constructor gives; I guessed this overload's shape.
+    /**
+     * @brief Store an animation key built from a motion number and its owner's key, and its playback settings.
+     * @param motion Motion number, stored in the key's high half.
+     * @param owner Owner's key, stored in the key's low half.
+     * @param mode Playback mode; -2 plays without flag 4.
+     * @param speed Playback speed.
+     * @param start Start frame, or the negated end frame to play from zero.
+     * @param blend Blend value passed to the player.
+     * @param end End frame.
+     * @param value Word stored in the list at offset 4.
+     */
+    FieldClass150D30(s32 motion, u32 owner, s32 mode, float speed, float start, float blend, float end, u32 value)
+    {
+        unk18 = 0x20001;
+        unk24 = mode;
+        unk1c = (motion << 16) | owner;
         unk28 = speed;
         unk2c = start;
         unk30 = blend;

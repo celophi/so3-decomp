@@ -68,6 +68,31 @@ struct FieldClass1505F0;
 struct FieldClass1522C0;
 struct ResidentHeap;
 
+/** Four words of the field's receiver (field context offset 0x44) kept across a battle. */
+struct FieldSavedReceiverState
+{
+    FieldSavedReceiverState()
+    {
+        unk00 = 0;
+        unk08 = 0;
+    }
+
+    u32 unk00;
+    u32 unk04;
+    u32 unk08;
+    u32 unk0c;
+};
+
+/** Saved copy of one of the player's markers. */
+struct FieldSavedMarker
+{
+    float unk00;
+    char name[0x10];
+    u8 unk14;
+    s8 unk15;
+    u8 unk16[2];
+};
+
 // TODO: The game allocates 0x900 bytes for this, so some member must be 16-byte aligned; I haven't found which yet.
 /** Retained field resource containing script state, object lists and context attachments. */
 class FieldClass150DB0
@@ -91,14 +116,23 @@ public:
 
     u32 unk00;
     FieldClass150DC0 script;
-    u8 unk4d0[0x10];
+    FieldSavedReceiverState receiver;
     FieldClass1502A0 list0;
     FieldClass1502A0 list1;
     FieldClass1502A0 list2;
     FieldClass1502A0 list3;
     FieldClass1502A0 list4;
     FieldClass1502A0 list5;
-    u8 unk7b0[0xC4];
+    FieldVec4A unk7b0;
+    FieldVec4A unk7c0;
+    FieldVec4A unk7d0;
+    FieldVec4A unk7e0;
+    FieldVec4A unk7f0;
+    FieldVec4A unk800;
+    FieldVec4A unk810;
+    FieldVec4A unk820;
+    u8 unk830[0x40];
+    float unk870;
     s32 resource_index;
     void* context14;
     FieldClass14FE30* context04;
@@ -110,15 +144,40 @@ public:
     void* context58;
     FieldObjectSlotOwner* object_slots;
     ResidentContextObject64* context64;
-    void* unk8a0;
+    FieldSavedMarker* unk8a0;
     void* context24;
     FieldClass159010* context68;
     void* context28;
     void* unk8b0;
     ResidentHeap* context74;
-    u8 unk8b8[0x18];
+    u32 unk8b8;
+    s32 unk8bc;
+    s32 unk8c0;
+    s32 unk8c4;
+    u8 unk8c8[4];
+    s32 unk8cc;
     s32 unk8d0;
-    u8 unk8d4[0x1C];
+    s16 unk8d4;
+    s16 unk8d6;
+    char camera_name[0x11];
+    s8 unk8e9;
+    u8 unk8ea;
+    u8 unk8eb;
+    u8 unk8ec;
+    u8 unk8ed_0 : 1;
+    u8 unk8ed_1 : 1;
+    u8 unk8ed_2 : 1;
+    u8 unk8ed_3 : 1;
+    u8 unk8ed_4 : 1;
+    u8 unk8ed_5 : 1;
+    u8 unk8ed_6 : 1;
+    u8 unk8ed_7 : 1;
+    u8 unk8ee_0 : 1;
+    u8 unk8ee_1 : 1;
+    u8 unk8ee_2 : 1;
+    u8 unk8ee_3 : 1;
+    u8 unk8ee_4_7 : 4;
+    u8 unk8ef;
 
     /** @brief Clear the first two object lists, then destroy the lists and the script context. */
     virtual ~FieldClass150DB0();

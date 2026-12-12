@@ -49,6 +49,21 @@ extern "C" void func_00232450(FieldClass152F00* actor);
 extern "C" void func_00232520(FieldClass152F00* actor, u32 key);
 
 /**
+ * @brief Set the colour of each renderable entry's first kind 6 link to white or black, following the lit flag.
+ *
+ * Runs only while the refresh flag is set and clears it once the colour is white.
+ * @param actor Object whose renderable entries are updated.
+ */
+extern "C" void func_00231B90(FieldClass152F00* actor);
+
+/**
+ * @brief Run the actor's base update unless the field is paused or the actor is busy.
+ * @param actor Actor to update.
+ * @return True while the actor reports itself busy, otherwise false.
+ */
+extern "C" bool func_002377D0(FieldClass152F00* actor);
+
+/**
  * @brief Release the actor's held motion state.
  * @param actor Actor to update.
  * @param mode Release mode; the actor's own release passes zero.
@@ -166,10 +181,12 @@ u8 func_002374D0(struct FieldClass152F00* actor, u8 kind);
 void func_00237B30(struct FieldClass152F00* actor);
 
 /**
- * @brief Per-frame step run after the actor's timers.
+ * @brief Per-frame step run after the actor's timers: update both feet, then play a step sound for each foot that
+ *        has just touched down.
  * @param actor Actor to update.
+ * @return Whether a step sound was queued.
  */
-void func_00233950(struct FieldClass152F00* actor);
+bool func_00233950(struct FieldClass152F00* actor);
 
 /**
  * @brief Remove every command with a code from a command list and release it.

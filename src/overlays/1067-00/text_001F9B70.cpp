@@ -24,6 +24,17 @@
 #include "main/sound.h"
 #include "overlays/1067-00/text_00202240.h"
 #include "vu0.h"
+#include "overlays/1067-00/field_class_1530A0.h"
+#include "overlays/1067-00/field_loader_storage.h"
+#include "overlays/lib/depth_of_field.h"
+#include "overlays/1067-00/text_0028E530.h"
+#include "overlays/1067-00/text_002764D0.h"
+#include "overlays/1067-00/text_00272360.h"
+#include "overlays/1067-00/text_001DED80.h"
+#include "sdk/main/libc_guess_0013C948.h"
+#include "main/entry_table.h"
+#include "main/system.h"
+#include "sdk/main/libc_guess_0013CD50.h"
 
 extern "C" void func_4D9F40(FieldWordAt210*, const FieldWordAt210*);
 
@@ -203,7 +214,197 @@ extern "C" void func_4289B0(FieldLateIndexedObject*);
 
 extern "C" void func_428C80(FieldLateIndexedObject*);
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_001F9B70", func_001F9B70);
+extern "C" void func_0021FE90(FieldClass150F90* object);
+extern "C" void func_00200050(FieldClass150D50* list);
+extern "C" void func_001FF5A0(FieldClass150D00* motion, s32 key, u32 option);
+
+/** Partial field context object at offset 0x44 with a float at 0x20. */
+struct FieldContextObject44
+{
+    u8 unk00[0x20];
+    float unk20;
+};
+
+/**
+ * @brief Script command: switch the event camera on (bit 0 of the flags) or off. Switching on saves the camera
+ * owner's and the field image's state, narrows the camera and resets the player's motion; switching off restores
+ * them, drops the depth of field and the player's event state, and restores the display and sound.
+ * @param script Script object; bit 0 at offset 0x4C8 records the current state.
+ * @param flags Bit 0 switches the camera on; bit 4 skips the mode-one command when switching on.
+ */
+extern "C" void func_001F9B70(FieldScriptObject151D40* script, u32 flags)
+{
+    u32 on = flags & 1;
+    bool enable = on;
+
+    if (enable && g_field_context_ref->context->unk64)
+    {
+        reinterpret_cast<FieldClass15B0E0*>(g_field_context_ref->context->unk64)->func_002D2020();
+    }
+
+    if ((script->unk4C8_0 && enable) || (!script->unk4C8_0 && !enable))
+    {
+        return;
+    }
+
+    script->unk4C8_0 = on != 0;
+    FieldClass152410* owner = static_cast<FieldClass152410*>(g_field_context_ref->context->unk14);
+    FieldClass1514D0* motion = &owner->unk30;
+    FieldClass153730* image = g_field_context_ref->context->unk08->unke0;
+    FieldClass152350* player = static_cast<FieldClass152350*>(g_field_context_ref->context->unk18);
+    func_002098C0(reinterpret_cast<FieldMotionRange*>(motion), 0.0f, 0.0f);
+
+    if (enable)
+    {
+        motion->unk210_2 = 0;
+        func_002098C0(reinterpret_cast<FieldMotionRange*>(motion), 0.0f, 0.0f);
+        owner->unk36f = owner->unk36e;
+        owner->unk338 = 22.4f;
+        owner->unk33c = (22.4f - owner->unk334) / 15.0f;
+        owner->unk340 = 15.0f;
+        owner->unk370_0 = 1;
+
+        if (owner->unk308)
+        {
+            owner->unk308->unk3d3 = 1;
+        }
+
+        func_00225150(owner, 0, 40.0f, 1000000.0f);
+
+        if (image)
+        {
+            u8 previous = image->unk13d9;
+            image->unk13da = previous;
+            image->unk13dc[0] = previous;
+            image->unk13d9 = 2;
+        }
+
+        if (!(flags & 0x10))
+        {
+            FieldClass150630* command = new FieldClass150630;
+
+            if (command)
+            {
+                command->unk18 = 1;
+                command->unk19 = 1;
+                command->unk1a = 0;
+                command->unk1c = 2;
+                g_update_list->append_node(command, -1);
+            }
+        }
+
+        if (player->unk6d2_6)
+        {
+            player->unk6d2_5 = player->unk6d2_7;
+        }
+        else
+        {
+            player->unk6d2_5 = player->unk6d2_4;
+        }
+
+        func_0021FE90(player);
+        player->unk180 = FieldVec4A(0.0f, 0.0f, 0.0f, 0.0f);
+        player->unk190 = FieldVec4A(0.0f, 0.0f, 0.0f, 0.0f);
+        player->unk1a0 = FieldVec4A(0.0f, 0.0f, 0.0f, 0.0f);
+        player->unk1c0 = FieldVec4A(0.0f, 0.0f, 0.0f, 0.0f);
+        return;
+    }
+
+    owner->unk36e = owner->unk36f;
+    owner->unk338 = 22.4f;
+    owner->unk33c = (22.4f - owner->unk334) / 15.0f;
+    owner->unk340 = 15.0f;
+    owner->unk370_0 = 1;
+
+    if (owner->unk308)
+    {
+        owner->unk308->unk3d3 = 1;
+    }
+
+    if (owner->depth_of_field)
+    {
+        lib_object_detach_owner(owner->depth_of_field);
+        owner->depth_of_field->destroy();
+        owner->depth_of_field = 0;
+    }
+
+    func_00225420(owner);
+    FieldClass150630* command = new FieldClass150630;
+
+    if (command)
+    {
+        command->unk18 = 0;
+        command->unk19 = 1;
+        command->unk1a = 0;
+        command->unk1c = 2;
+        g_update_list->append_node(command, -1);
+    }
+
+    motion->unk70 &= ~0x81;
+    motion->unk184 = 10.0f;
+    motion->unk210_2 = 1;
+    motion->unk04->func_001DD730();
+    motion->unk04->unk78 = 0.0f;
+    u8 previous = motion->unk210_0_1;
+    motion->unk210_0_1 = false;
+
+    if (previous)
+    {
+        func_00209CF0(reinterpret_cast<FieldMotionAngle*>(motion), 0.0f, 30.0f);
+    }
+
+    func_002098C0(reinterpret_cast<FieldMotionRange*>(motion), 0.0f, 0.0f);
+    FieldClass150D00* look = &owner->unk250;
+
+    if (look->unka4)
+    {
+        func_001FF5A0(look, 0, 1);
+    }
+    else
+    {
+        look->unk70 |= 0x10;
+    }
+
+    look->unk04->func_001DD730();
+    look->unk04->unk78 = 0.0f;
+
+    if (player->unk384)
+    {
+        func_00200050(reinterpret_cast<FieldClass150D50*>(player->unk384));
+    }
+
+    player->func_00203A30();
+    func_00220150(player, player->unk6d2_5);
+    player->unk204 &= ~0x80048;
+    func_002228E0(reinterpret_cast<FieldObject228E0*>(player));
+
+    if (player->unk3a0)
+    {
+        player->unk3a0->unkb4 |= 0x100;
+    }
+
+    if (player->unk588)
+    {
+        func_0028F5B0(static_cast<FieldLookAt588*>(player->unk588), 0, 0, 0, 0.0f, 1.0f, 1.0f);
+    }
+
+    g_field_context_ref->context->time_scale = 1.0f;
+    field_set_display_blend(g_field_context_ref->context, 0.0f);
+
+    if (image)
+    {
+        image->unk13da = image->unk13d9;
+        image->unk13d9 = image->unk13dc[0];
+    }
+
+    reinterpret_cast<FieldContextObject44*>(g_field_context_ref->context->unk44)->unk20 = 60.0f;
+    func_0027C180(g_field_context_ref->context->unk58, 100.0f, 0.0f);
+    resident_sound_set_listener(g_sound, motion->unk00, 300.0f, 1000.0f);
+    func_001E95B0(1);
+    func_00428B90(1);
+    func_004288C0(1);
+    resident_sound_free_read_ahead(g_sound);
+}
 
 /** Partial FieldListObject subclass with vtable D_1507C0 in main data. */
 class FieldClass1507C0 : public FieldListObject
@@ -521,7 +722,175 @@ extern "C" s32 func_001FAB40(FieldScriptCursorF32* cursor)
     return 1;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_001F9B70", func_001FACE0);
+/** Delayed fade timer that the field light effects mix in after their Lib base. */
+struct FieldTimedFade
+{
+    /** @brief Start with the fade stopped. */
+    FieldTimedFade()
+    {
+        fade.updating = 0;
+    }
+
+    u8 unk00[4];
+    FieldTimedValueState fade;
+};
+
+/** LibClass172C60 field effect that removes itself once its fade runs out. */
+class FieldClass1507E0 : public LibClass172C60, public FieldTimedFade
+{
+public:
+    /**
+     * @brief Release storage through the Lib heap.
+     * @param object Storage to release.
+     */
+    static void operator delete(void* object);
+
+    /**
+     * @brief Allocate storage through the Lib heap.
+     * @param size Bytes to allocate.
+     * @return The storage.
+     */
+    static void* operator new(u32 size);
+
+    FieldClass1507E0()
+    {
+    }
+
+    /** @brief Destroy the effect and its Lib bases. */
+    virtual ~FieldClass1507E0();
+
+    /** @brief Update the effect, then advance the fade on unk270 and remove the effect when it ends. */
+    virtual void update();
+};
+
+/** LibClass172B40 field effect that removes itself once its fade runs out. */
+class FieldClass150870 : public LibClass172B40, public FieldTimedFade
+{
+public:
+    /**
+     * @brief Release storage through the Lib heap.
+     * @param object Storage to release.
+     */
+    static void operator delete(void* object);
+
+    /**
+     * @brief Allocate storage through the Lib heap.
+     * @param size Bytes to allocate.
+     * @return The storage.
+     */
+    static void* operator new(u32 size);
+
+    FieldClass150870()
+    {
+    }
+
+    /** @brief Destroy the effect and its Lib bases. */
+    virtual ~FieldClass150870();
+
+    /** @brief Update the effect, then advance the fade on unk220 and remove the effect when it ends. */
+    virtual void update();
+};
+
+/** LibClass172CF0 field effect that removes itself once its fade runs out. */
+class FieldClass150900 : public LibClass172CF0, public FieldTimedFade
+{
+public:
+    /**
+     * @brief Release storage through the Lib heap.
+     * @param object Storage to release.
+     */
+    static void operator delete(void* object);
+
+    /**
+     * @brief Allocate storage through the Lib heap.
+     * @param size Bytes to allocate.
+     * @return The storage.
+     */
+    static void* operator new(u32 size);
+
+    FieldClass150900()
+    {
+    }
+
+    /** @brief Destroy the effect and its Lib bases. */
+    virtual ~FieldClass150900();
+
+    /** @brief Update the effect, then advance the fade on unk220 and remove the effect when it ends. */
+    virtual void update();
+};
+
+/**
+ * @brief Script command: add a field light effect (kind 0, 1 or 2) with its parameters, fade timing, position and
+ *        orientation to the context's object slots.
+ * @param object Script object; reads the kind, two parameters, the fade delay and duration, the position, the
+ *        orientation, then one or two more parameters for kinds 1 and 2.
+ * @return 1.
+ */
+extern "C" s32 func_001FACE0(FieldScriptObject151D40* object)
+{
+    s32 kind = *object->unk548++;
+    float first = *(const float*)object->unk548++;
+    float second = *(const float*)object->unk548++;
+    float delay = *(const float*)object->unk548++;
+    float duration = *(const float*)object->unk548++;
+    FieldVec4A translation;
+    translation.x = *(const float*)object->unk548++;
+    translation.y = *(const float*)object->unk548++;
+    translation.z = *(const float*)object->unk548++;
+    translation.w = 1.0f;
+    FieldVec4A orientation;
+    orientation.x = *(const float*)object->unk548++;
+    orientation.y = *(const float*)object->unk548++;
+    orientation.z = *(const float*)object->unk548++;
+    orientation.w = *(const float*)object->unk548++;
+    LibClass172BD0* light;
+
+    switch (kind)
+    {
+    case 0:
+    {
+        FieldClass150900* point = new FieldClass150900;
+        point->set_parameters(first, second);
+        point->fade.delay_remaining = delay;
+        point->fade.update_remaining = duration;
+        light = point;
+        break;
+    }
+    case 1:
+    {
+        float third = *(const float*)object->unk548;
+        FieldClass150870* spot = new FieldClass150870;
+        spot->set_parameters(first, second, third);
+        spot->fade.delay_remaining = delay;
+        spot->fade.update_remaining = duration;
+        light = spot;
+        break;
+    }
+    case 2:
+    {
+        float third = *(const float*)object->unk548++;
+        float fourth = *(const float*)object->unk548;
+        FieldClass1507E0* area = new FieldClass1507E0;
+        area->set_parameters(first, second, third, fourth);
+        area->fade.delay_remaining = delay;
+        area->fade.update_remaining = duration;
+        light = area;
+        break;
+    }
+    }
+
+    if (!field_add_object_slot(g_field_context_ref->context->object_slots, light))
+    {
+        delete light;
+    }
+    else
+    {
+        light->set_translation_vector(reinterpret_cast<const LibVector4*>(&translation));
+        light->set_orientation(reinterpret_cast<const LibVector4*>(&orientation));
+    }
+
+    return 1;
+}
 
 /**
  * @brief Set a renderer pass's fog from script flags; only flag 2 updates the settings, and it also sets the
@@ -972,7 +1341,66 @@ extern "C" s32 func_001FB9D0(FieldFlagScriptCursor* cursor)
     return 1;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_001F9B70", update__16FieldClass150BF0Fv);
+/** @brief Blend the ambient colour and the field object's colour toward their targets. */
+void FieldClass150BF0::update()
+{
+    FieldRoot26FF70* field = reinterpret_cast<FieldRoot26FF70*>(g_field_context_ref->context->unk08->current_object);
+
+    if (!field)
+    {
+        lib_object_detach_owner(this);
+        func_001DD7B0();
+        return;
+    }
+
+    FieldVec4B ambient;
+    FieldVec4B colour;
+
+    if (unk64 < unk60 || !field)
+    {
+        unk64 += g_frame_ticks;
+        ambient = (unk40 - unk20) * (unk64 / unk60) + unk20;
+        colour = (unk50 - unk30) * (unk64 / unk60) + unk30;
+        // TODO: The fourth component starts from the ambient colour's, not the object colour's; I think that's a
+        // slip in the original.
+        colour.w = unk20.w + (unk50.w - unk30.w) * (unk64 / unk60);
+    }
+    else
+    {
+        ambient.set(unk40);
+        colour.set(unk50);
+        lib_object_detach_owner(this);
+        func_001DD7B0();
+    }
+
+    LibLightList* lights = g_light_list;
+    float red;
+    float green;
+    float blue;
+    red = ambient.x;
+    blue = ambient.z;
+    green = ambient.y;
+
+    if (red < 0.0f)
+    {
+        red = 0.0f;
+    }
+
+    if (green < 0.0f)
+    {
+        green = 0.0f;
+    }
+
+    if (blue < 0.0f)
+    {
+        blue = 0.0f;
+    }
+
+    lights->unk310.x = red;
+    lights->unk310.y = green;
+    lights->unk310.z = blue;
+    func_00270100(field, reinterpret_cast<const LibVector4*>(&colour));
+}
 
 /** @brief Detach the object and queue it for release. */
 void FieldClass150BF0::func_001DD7B0()
@@ -1030,8 +1458,8 @@ inline FieldClass150BF0::FieldClass150BF0()
 
     if (field)
     {
-        unk20 = reinterpret_cast<const FieldVec4A&>(g_light_list->unk310);
-        unk30 = field->unkc0;
+        unk20.set(reinterpret_cast<const FieldVec4A&>(g_light_list->unk310));
+        unk30.set(field->unkc0);
     }
 
     unk64 = 0;
@@ -1057,7 +1485,136 @@ extern "C" s32 func_001FBEE0(FieldClass151D40* script)
     return 1;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_001F9B70", func_001FC020);
+/** Partial view of the context's sound list: the word at 0x20 is nonzero while it holds nodes. */
+struct FieldSoundList58
+{
+    u8 unk00[0x20];
+    void* unk20;
+};
+
+extern "C" void func_0027B6D0(FieldSoundList58* object);
+
+/** Partial view of the field script context (FieldClass1516A0) holding the player state saved at a scene change. */
+struct FieldScriptContext5E0
+{
+    u8 unk00[0x5E0];
+    FieldVec4A unk5e0;
+    FieldVec4A unk5f0;
+    float unk600;
+};
+
+extern "C" void func_00209EB0(FieldClass1514D0* object, FieldVec4A rotation);
+
+extern "C" void func_0025D400(ResidentContext08* manager, FieldResourceLoadTask* request, FieldVec4A* position, char* name,
+                              float value);
+
+/**
+ * @brief Advance the scene-change callback: wait for the loader (replacing it after 120 stalled frames), let the
+ *        sound list and sound system settle, start the scene load, then restore the camera heading, save the player's
+ *        position for the script context and release the callback.
+ * @param callback Scene-change callback.
+ */
+extern "C" void func_001FC020(FieldClass150C10* callback)
+{
+    FieldClass152430* player = static_cast<FieldClass152430*>(g_field_context_ref->context->unk18);
+
+    switch (callback->unk48)
+    {
+    case 0:
+        callback->unk48 = 1;
+    case 1:
+    {
+        FieldResourceLoadTask* loader;
+
+        if (!callback->unk49_1 && callback->unk40 && (loader = callback->unk40->loader) && !loader->request_state)
+        {
+            callback->unk44++;
+
+            if (callback->unk44 > 120)
+            {
+                player = static_cast<FieldClass152430*>(g_field_context_ref->context->unk18);
+
+                if (player->unk144)
+                {
+                    player->unk144->func_002DDA70();
+                }
+
+                player->func_00204E40(0);
+                player->func_00228DD0();
+
+                if (g_field_context_ref->context->unk2c)
+                {
+                    func_00201FF0(g_field_context_ref->context->unk2c, 0);
+                }
+
+                loader->request_removal();
+                callback->unk40->loader = static_cast<FieldContextResourceLoader*>(func_00258C90(g_field_context_ref->context->unk08, callback->unk1c, 0, 1));
+                callback->unk44 = 0;
+                callback->unk49_1 = 1;
+                break;
+            }
+        }
+
+        if (!callback->unk49_0)
+        {
+            break;
+        }
+
+        callback->unk48 = 2;
+    }
+    case 2:
+        if (reinterpret_cast<FieldSoundList58*>(g_field_context_ref->context->unk58)->unk20)
+        {
+            func_0027B6D0(reinterpret_cast<FieldSoundList58*>(g_field_context_ref->context->unk58));
+            break;
+        }
+
+        callback->unk48 = 3;
+    case 3:
+    {
+        ResidentSound* sound = g_sound;
+        resident_sound_update(sound, 0);
+
+        if (sound->state == 9)
+        {
+            break;
+        }
+
+        callback->unk48 = 4;
+    }
+    case 4:
+        func_0025D400(g_field_context_ref->context->unk08, callback->unk38, &callback->unk20, callback->unk08[0] == 0 ? (char*)0 : callback->unk08, callback->unk34);
+        callback->unk48 = 5;
+        break;
+    case 5:
+        if (g_field_context_ref->context->unk08->unk60 & 1)
+        {
+            break;
+        }
+
+        callback->unk48 = 6;
+    case 6:
+    {
+        callback->unk38->request_removal();
+        FieldClass152410* owner = static_cast<FieldClass152410*>(g_field_context_ref->context->unk14);
+
+        if (!(callback->unk30 < 0.0f))
+        {
+            FieldVec4A rotation(0.0f, TWO_PI * callback->unk30 / 360.0f, 0.0f, 1.0f);
+            func_00209EB0(&owner->unk30, rotation);
+        }
+
+        g_field_context_ref->context->update_callback = 0;
+        float height = owner->unk30.unk140.y - owner->unk30.unk130;
+        FieldScriptContext5E0* script = reinterpret_cast<FieldScriptContext5E0*>(g_field_context_ref->context->unk38);
+        script->unk5e0 = player->unk20;
+        script->unk5f0 = player->unk30;
+        script->unk600 = height;
+        g_field_context_ref->context->unkde_1 = 0;
+        callback->func_001FC370();
+    }
+    }
+}
 
 extern "C" void func_001FC370(void* object)
 {
@@ -1078,7 +1635,159 @@ extern "C" void func_001FC3D0(FieldLatePointer40* object, FieldLatePointer40* ta
     object->unk40 = 0;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_001F9B70", func_001FC400);
+extern "C" const char D_31A810[];
+extern "C" void func_00226110(FieldClass152410* owner, s32 flag);
+
+/** @brief Clear the retained resource selection and reset the loader. */
+inline FieldContextResourceLoader::FieldContextResourceLoader()
+{
+    resource_index = 0;
+    unk40 = 0;
+    load_kind = 1;
+    reset_requests();
+}
+
+/**
+ * @brief Set up a field update callback.
+ * @param callback Callback to set up.
+ * @param kind Callback kind.
+ * @param position Centre position.
+ * @param mode Mode bits.
+ * @param extra Extra argument words, or null.
+ * @param flag Context flag 2 at offset 0xDD.
+ * @param range Range.
+ * @param angle Angle in radians.
+ */
+extern "C" void func_001FC400(FieldClass150C10* callback, s32 kind, const FieldVec4B* position, u32 mode,
+                              const void* extra, u32 flag, float range, float angle)
+{
+    callback->unk1c = kind;
+    callback->unk20 = *reinterpret_cast<const FieldVec4A*>(position);
+    callback->unk30 = range;
+    callback->unk34 = angle;
+    callback->unk49_0 = 0;
+    callback->unk3c = mode;
+    callback->unk44 = 0;
+
+    if (extra)
+    {
+        strncpy_guess(callback->unk08, static_cast<const char*>(extra), 0x10);
+    }
+    else
+    {
+        strcpy_guess(callback->unk08, D_31A810);
+    }
+
+    if (flag)
+    {
+        callback->unk49_2 = 0;
+    }
+    else
+    {
+        callback->unk49_2 = (mode & 0xFF0000) != 0;
+    }
+
+    FieldClass1530A0* change = new FieldClass1530A0(kind, (callback->unk49_2 ? 8 : 0) | ((!(callback->unk3c & 0x8000) ? 2 : 0) | (!flag ? 4 : 0)));
+    callback->unk40 = change;
+
+    if (flag)
+    {
+        callback->unk49_1 = 1;
+    }
+    else if (change->loader)
+    {
+        callback->unk49_1 = change->loader->load_auxiliary;
+    }
+    else
+    {
+        callback->unk49_1 = 0;
+    }
+
+    change->unk18 = callback;
+    g_update_list->append_node(change, -1);
+
+    if (!(callback->unk3c & 0x8000))
+    {
+        func_001DEF00(reinterpret_cast<FieldFlaggedListObject*>(g_field_context_ref->context->unk04));
+        func_001DEF70(reinterpret_cast<FieldClass150060*>(g_field_context_ref->context->unk04), 1);
+        static_cast<FieldClass154E90*>(g_field_context_ref->context->unk54)->func_001DD730();
+    }
+
+    g_field_context_ref->context->unkde_1 = 1;
+
+    if (callback->unk49_2)
+    {
+        FieldContextResourceLoader* loader = new FieldContextResourceLoader;
+        loader->resource_index = callback->unk1c;
+        loader->request_state = 5;
+        change->loader = loader;
+    }
+
+    FieldHeldObject20* held = D_001B645C;
+
+    if (held)
+    {
+        lib_object_detach_owner(held);
+        reinterpret_cast<FieldListObject*>(held)->func_001DD7B0();
+    }
+
+    D_001B645C = 0;
+    FieldLoaderStorage* storage =
+        reinterpret_cast<FieldLoaderStorage*>(resident_find_entry(resident_get_entry_table(resident_get_system()), 6));
+
+    if (!(callback->unk3c & 0x8000))
+    {
+        memset_guess(storage->commands, 0, sizeof(storage->commands));
+        memset_guess(storage->positions, 0, sizeof(storage->positions));
+        storage->position_count = 0;
+        storage->command_count = 0;
+        storage->unk17e4 = 0;
+        storage->buffer.func_003F5AC0();
+        storage->state = 5;
+        func_00226110(static_cast<FieldClass152410*>(g_field_context_ref->context->unk14), 0);
+        g_field_context_ref->context->unk4c->func_001DD730();
+    }
+    else
+    {
+        storage->state = 2;
+    }
+
+    func_0027B6D0(reinterpret_cast<FieldSoundList58*>(g_field_context_ref->context->unk58));
+    reinterpret_cast<FieldClass151D40*>(g_field_context_ref->context->unk38)->clear_field_requests(-1, 1);
+    static_cast<FieldClass152430*>(g_field_context_ref->context->unk18)->func_00204370(0, 1);
+    func_00258860(reinterpret_cast<FieldClass153CD0*>(g_field_context_ref->context->unk08), callback->unk49_2, 0);
+
+    if (g_field_context_ref->context->unk64)
+    {
+        reinterpret_cast<FieldClass15B0E0*>(g_field_context_ref->context->unk64)->func_002D2170();
+    }
+
+    if (g_field_context_ref->context->unk08->unke0)
+    {
+        func_0024E7C0(reinterpret_cast<FieldOwner24E860*>(g_field_context_ref->context->unk08->unke0));
+    }
+
+    func_001FEDF0(reinterpret_cast<FieldLateLarge*>(g_field_context_ref->context->unk38));
+
+    if (!(callback->unk3c & 0x8000))
+    {
+        reinterpret_cast<FieldClass151D40*>(g_field_context_ref->context->unk38)->func_00217AD0(0, 0, 0);
+    }
+
+    FieldClass152430* player = static_cast<FieldClass152430*>(g_field_context_ref->context->unk18);
+
+    if (callback->unk49_1)
+    {
+        if (player->unk144)
+        {
+            player->unk144->func_002DDA70();
+        }
+
+        player->func_00204E40(0);
+    }
+
+    player->func_00228DD0();
+}
 
 extern "C" void func_001FC900(FieldLateLarge* object)
 {
@@ -1201,7 +1910,92 @@ extern "C" s32 func_001FCD20(FieldScriptCursorU16* cursor)
     return 1;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_001F9B70", func_001FCD60);
+/**
+ * @brief Script command: add a shape entry to the current object's shape list unless one of the kind exists,
+ * waiting until the object is ready.
+ * @param cursor Script cursor; reads the kind, the flags word, the scale, the position, the extent and a 16-byte
+ * transform name.
+ * @return 1 once handled, or 0 to retry next frame.
+ */
+extern "C" s32 func_001FCD60(FieldScriptCursorF14* cursor)
+{
+    FieldClass150F90* object = g_field_context_ref->context->unk08->current_object;
+
+    if (!object->func_00204420())
+    {
+        cursor->value = 1.0f;
+        return 0;
+    }
+
+    FieldClass151640* shapes = reinterpret_cast<FieldRoot26FF70*>(object)->unkA8;
+
+    if (!shapes)
+    {
+        cursor->value = 1.0f;
+        return 0;
+    }
+
+    u16 kind = *reinterpret_cast<u16*>(cursor->current++);
+
+    if (func_0020CB20(reinterpret_cast<FieldCbOwner*>(shapes), kind))
+    {
+        return 1;
+    }
+
+    FieldClass151620* entry = new FieldClass151620;
+    entry->record.unk0c.unk02 = kind;
+    FieldShapeOwner18* shape = &entry->shape;
+    FieldShapeRecord20* record = &entry->record;
+    FieldShapeLabel* label = &entry->label;
+    FieldShapeRecordInfo* info = &record->unk0c;
+    info->unk00_0_3 = *cursor->current;
+    info->unk00_5 = 1;
+    info->unk00_6 = 1;
+    info->unk00_4 = 0;
+    shape->unk0e = 0;
+    shape->unk0b = *cursor->current >> 8;
+    shape->unk08[0] = *cursor->current >> 16;
+    shape->unk08[1] = *cursor->current >> 16;
+    shape->unk0a = 0x60;
+    cursor->current++;
+    label->unk00 = *reinterpret_cast<float*>(cursor->current++);
+
+    FieldVec4A position;
+    position.x = *reinterpret_cast<s32*>(cursor->current++);
+    position.y = *reinterpret_cast<s32*>(cursor->current++);
+    position.z = *reinterpret_cast<s32*>(cursor->current++);
+    position.w = 1.0f;
+
+    FieldVec4A extent;
+    FieldVec4A length;
+    extent.x = *cursor->current++;
+    extent.y = *cursor->current++;
+    extent.z = *cursor->current++;
+
+    switch (info->unk00_0_3)
+    {
+    case 0:
+        vu0_length_xyz(&length, &extent);
+        position.w = length.x;
+        break;
+    case 1:
+        position.w = extent.x;
+        break;
+    }
+
+    record->unk10 = position;
+    record->unk00 = extent.x;
+    record->unk04 = extent.y;
+    record->unk08 = extent.z;
+    // TODO: Same FieldVec4B copy as the FieldClass151620 constructor.
+    reinterpret_cast<FieldVec4B&>(shape->unk10) = position;
+    strncpy_guess(label->name, reinterpret_cast<const char*>(cursor->current), 0x10);
+    label->name[0x10] = 0;
+    func_0020CA10(entry, reinterpret_cast<const char*>(cursor->current));
+    shape->unk00 = 0;
+    func_0020E0D0(shapes, entry);
+    return 1;
+}
 
 /** Argument words of the script command that starts a field update callback. */
 struct FieldCallbackArguments
@@ -1215,20 +2009,6 @@ struct FieldCallbackArguments
     s32 angle;
     u8 extra[4];
 };
-
-/**
- * @brief Set up a field update callback.
- * @param callback Callback to set up.
- * @param kind Callback kind.
- * @param position Centre position.
- * @param mode Mode bits.
- * @param extra Extra argument words, or null.
- * @param flag Context flag 2 at offset 0xDD.
- * @param range Range.
- * @param angle Angle in radians.
- */
-extern "C" void func_001FC400(FieldClass150C10* callback, s32 kind, const FieldVec4B* position, u32 mode,
-                              const void* extra, u32 flag, float range, float angle);
 
 /**
  * @brief Script command: start a field update callback at a position, with an optional angle in degrees and extra
@@ -1314,66 +2094,6 @@ extern "C" s32 func_001FD390(FieldLateFloatArgs* object, u32 count)
     return 1;
 }
 
-/** LibClass172C60 field effect that removes itself once its fade runs out. */
-class FieldClass1507E0 : public LibClass172C60
-{
-public:
-    /**
-     * @brief Release storage through the Lib heap.
-     * @param object Storage to release.
-     */
-    static void operator delete(void* object);
-
-    /** @brief Destroy the effect and its Lib bases. */
-    virtual ~FieldClass1507E0();
-
-    /** @brief Update the effect, then advance the fade on unk270 and remove the effect when it ends. */
-    virtual void update();
-
-    u8 unk280[4];
-    FieldTimedValueState unk284;
-};
-
-/** LibClass172B40 field effect that removes itself once its fade runs out. */
-class FieldClass150870 : public LibClass172B40
-{
-public:
-    /**
-     * @brief Release storage through the Lib heap.
-     * @param object Storage to release.
-     */
-    static void operator delete(void* object);
-
-    /** @brief Destroy the effect and its Lib bases. */
-    virtual ~FieldClass150870();
-
-    /** @brief Update the effect, then advance the fade on unk220 and remove the effect when it ends. */
-    virtual void update();
-
-    u8 unk240[4];
-    FieldTimedValueState unk244;
-};
-
-/** LibClass172CF0 field effect that removes itself once its fade runs out. */
-class FieldClass150900 : public LibClass172CF0
-{
-public:
-    /**
-     * @brief Release storage through the Lib heap.
-     * @param object Storage to release.
-     */
-    static void operator delete(void* object);
-
-    /** @brief Destroy the effect and its Lib bases. */
-    virtual ~FieldClass150900();
-
-    /** @brief Update the effect, then advance the fade on unk220 and remove the effect when it ends. */
-    virtual void update();
-
-    u8 unk240[4];
-    FieldTimedValueState unk244;
-};
-
 /** @brief Destroy the effect and its Lib bases. */
 FieldClass1507E0::~FieldClass1507E0()
 {
@@ -1385,7 +2105,7 @@ void FieldClass1507E0::update()
     LibClass172C60::update();
     float value = unk270;
 
-    if (field_update_timed_value(&unk284, &value))
+    if (field_update_timed_value(&fade, &value))
     {
         field_request_object_slot_removal(g_field_context_ref->context->object_slots, this);
     }
@@ -1406,7 +2126,7 @@ void FieldClass150870::update()
     LibClass172B40::update();
     float value = unk220;
 
-    if (field_update_timed_value(&unk244, &value))
+    if (field_update_timed_value(&fade, &value))
     {
         field_request_object_slot_removal(g_field_context_ref->context->object_slots, this);
     }
@@ -1427,7 +2147,7 @@ void FieldClass150900::update()
     LibClass172CF0::update();
     float value = unk220;
 
-    if (field_update_timed_value(&unk244, &value))
+    if (field_update_timed_value(&fade, &value))
     {
         field_request_object_slot_removal(g_field_context_ref->context->object_slots, this);
     }

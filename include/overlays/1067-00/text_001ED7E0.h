@@ -290,8 +290,8 @@ public:
     virtual void update();
 
     u8 unk1c[4];
-    FieldVec4A unk20;
-    FieldVec4A unk30;
+    FieldVec4B unk20;
+    FieldVec4B unk30;
     FieldVec4B unk40;
     FieldVec4B unk50;
     float unk60;

@@ -27,6 +27,7 @@ typedef struct FieldObject220150
 
 #ifdef __cplusplus
 #include "overlays/1067-00/text_00207AF0.h"
+#include "overlays/lib/shape.h"
 #include "overlays/1067-00/text_001FF260.h"
 
 class FieldClass152410;
@@ -165,17 +166,6 @@ void func_00225550(FieldClass152410* camera, u32 count, float acceleration);
 #endif
 
 /**
- * @brief Store four floats in an aligned vector.
- * @param vector Vector to update.
- * @param first First component.
- * @param second Second component.
- * @param third Third component.
- * @param fourth Fourth component.
- * @return The supplied vector.
- */
-FieldVector2624* func_00221430(FieldVector2624* vector, float first, float second, float third, float fourth);
-
-/**
  * @brief Return the receiver's heading.
  * @param object Field receiver.
  * @return Heading in radians, from its rotation applied to the x axis.
@@ -209,8 +199,9 @@ void func_002274F0(void* object, const FieldVector2624* vector, float duration);
  * @param unused0 Unused first argument.
  * @param unused1 Unused second argument.
  * @param output Destination for the four floats.
+ * @param unused2 Unused float argument.
  */
-void func_002276F0(void* unused0, void* unused1, float* output);
+void func_002276F0(void* unused0, const void* unused1, float* output, float unused2);
 
 /**
  * @brief Set two state bits and a float when the receiver allows the update.
@@ -314,6 +305,29 @@ public:
  * main data. Its constructor sets type bit 0x2 in unk78.
  * Overrides of earlier slots other than slots 9 and 15 are not declared yet.
  */
+/**
+ * Shape contact kept by an actor: a copy of the Lib shape test result's members, then a vector and a word of its
+ * own.
+ */
+struct FieldShapeContact60
+{
+    u32 unk00;
+    FieldShapeOwner18* owner;
+    void* unk08;
+    FieldShapeRecord20* record;
+    void* unk10;
+    struct LibTransformOwner* unk14;
+    struct LibTransformOwner* unk18;
+    const void* unk1c;
+    const void* unk20;
+    const void* unk24;
+    const void* unk28;
+    const void* unk2c;
+    const void* unk30;
+    FieldVec4B unk40;
+    u32 unk50;
+};
+
 class FieldClass152430 : public FieldClass151510
 {
 public:
@@ -514,7 +528,7 @@ public:
     float unk20c;
     u32 unk210;
     u8 unk214[0xC];
-    u8 unk220[0x60];
+    FieldShapeContact60 unk220;
     u8 unk280[0x60];
     u8 unk2e0;
     s8 unk2e1;
@@ -797,7 +811,8 @@ public:
     /** @brief Update this registered object. */
     virtual void update();
 
-    u8 unk14[0x1C];
+    u8 unk14[0xC];
+    FieldVec4A unk20;
     FieldClass1514D0 unk30;
     FieldClass150D00 unk250;
     LibClass1745F0* depth_of_field;
@@ -805,8 +820,10 @@ public:
     LibCamera* unk308;
     LibCamera* camera;
     LibTransform* transform;
-    u32 unk314;
-    u8 unk318[0x1C];
+    LibCamera* next_camera;
+    char next_camera_name[0x11];
+    u32 next_flags;
+    float next_duration;
     float unk334;
     float unk338;
     float unk33c;
@@ -815,8 +832,8 @@ public:
     float unk348;
     char unk34c[0x11];
     char camera_name[0x11];
-    u8 unk36e;
-    u8 unk36f;
+    s8 unk36e;
+    s8 unk36f;
     u8 unk370_0 : 1;
     u8 unk370_1 : 1;
     u8 unk370_2 : 1;
@@ -940,12 +957,12 @@ public:
     virtual void func_00204E40(s32 value);
 
     /**
-     * @brief Virtual handler slot 32.
-     * @param arg0 First argument whose meaning is not yet known.
-     * @param arg1 Second argument whose meaning is not yet known.
-     * @param value Float argument whose meaning is not yet known.
+     * @brief Move the actor by a velocity for this frame.
+     * @param velocity Requested velocity.
+     * @param mode Movement mode; the player's input passes one.
+     * @return The velocity actually applied.
      */
-    virtual void func_00202CF0(void* arg0, void* arg1, float value);
+    virtual FieldVec4B func_00202CF0(const FieldVec4B& velocity, s32 mode);
 
     /**
      * @brief Update the movement state word; the base actor leaves it unchanged.
@@ -1004,7 +1021,7 @@ public:
     FieldVec4B unk390;
     FieldClass1502E0* unk3a0;
     float unk3a4;
-    u32 unk3a8;
+    float unk3a8;
     u32 unk3ac;
     s32 unk3b0;
     u32 unk3b4;
@@ -1189,8 +1206,8 @@ public:
     float unk564;
     float unk568;
     float unk56c;
-    u32 unk570;
-    u8 unk574[4];
+    float unk570;
+    float unk574;
     u32 unk578;
     void* unk57c;
     void* unk580;
@@ -1209,7 +1226,8 @@ public:
     u8 unk5c8;
     u8 unk5c9;
     u8 unk5ca;
-    u8 unk5cb[2];
+    u8 unk5cb;
+    u8 unk5cc;
     u8 unk5cd_0 : 1;
     u8 unk5cd_1 : 1;
     u8 unk5cd_2 : 1;
@@ -1299,11 +1317,12 @@ public:
     virtual void func_00228DD0();
 
     /**
-     * @brief Virtual handler slot 32.
-     * @param arg0 First argument whose meaning is not yet known.
-     * @param arg1 Second argument whose meaning is not yet known.
-     * @param arg2 Third argument whose meaning is not yet known.
-     * @param value Float argument whose meaning is not yet known.
+     * @brief Set up the body from its transform owner and shapes: create the shapes, find the centre of mass, and
+     *        build the inertia tensor, its inverse and the inverse in the current rotation.
+     * @param arg0 Transform owner.
+     * @param arg1 Root shape owner.
+     * @param arg2 Shape data.
+     * @param value Value stored at offset 0x4A8.
      */
     virtual void func_002485B0(void* arg0, void* arg1, void* arg2, float value);
 
@@ -1322,8 +1341,12 @@ public:
      */
     virtual void func_0023D3A0(const FieldVec4A* position, const FieldVec4A* vector, u32 id);
 
-    /** @brief Default handler that performs no work. */
-    virtual void func_0023D3B0();
+    /**
+     * @brief Default handler that performs no work.
+     * @param position Point the overrides use.
+     * @param level Surface height the overrides use.
+     */
+    virtual void func_0023D3B0(const FieldVec4A* position, float level);
 
     /** @brief Virtual handler slot 36. */
     virtual void func_00247940();
@@ -1358,7 +1381,7 @@ public:
     float unk4a4;
     float unk4a8;
     float unk4ac;
-    s32 unk4b0;
+    float unk4b0;
     u8 unk4b4;
     u8 unk4b5_0 : 1;
     u8 unk4b5_1 : 1;
@@ -1420,7 +1443,7 @@ public:
     FieldVec4B unk660;
     FieldVec4B unk670;
     float unk680;
-    u32 unk684;
+    float unk684;
     float unk688;
     float unk68c;
     s32 unk690;
@@ -1485,6 +1508,20 @@ public:
     virtual void func_00203500(s32* state);
 
     /**
+     * @brief Move the actor by a velocity for this frame, climbing while flag 0x200 is set.
+     * @param velocity Requested velocity.
+     * @param mode Movement mode; the player's input passes one.
+     * @return The velocity actually applied.
+     */
+    virtual FieldVec4B func_00202CF0(const FieldVec4B& velocity, s32 mode);
+
+    /**
+     * @brief Count down the timers, run the field update and the move, turn the camera from the shoulder buttons and
+     * blink the actor while it is invulnerable.
+     */
+    virtual void update();
+
+    /**
      * @brief Apply the enable state to the scene, re-arming the actor's effect when enabled; the two attached
      * models stay hidden either way.
      * @param enable Whether the actor's scene is enabled.
@@ -1513,14 +1550,14 @@ public:
 
     FieldClass152340 unk5d0;
     u32 unk5e0;
-    u32 unk5e4;
-    u8 unk5e8[4];
-    void* unk5ec;
+    float unk5e4;
+    float unk5e8;
+    LibTransform* unk5ec;
     LibClass1788B0* unk5f0[2];
     LibListObject* unk5f8;
     float unk5fc;
     u32 unk600;
-    u8 unk604[4];
+    float unk604;
     float unk608;
     u8 unk60c[4];
     FieldVec4A unk610;
@@ -1528,13 +1565,17 @@ public:
     float unk630;
     float unk634;
     float unk638;
-    u32 unk63c;
-    u32 unk640;
+    float unk63c;
+    float unk640;
     u8 unk644[0xC];
-    u8 unk650[0x60];
-    u8 unk6b0[0x20];
+    FieldShapeContact60 unk650;
+    float unk6b0;
+    u8 unk6b4[0xC];
+    FieldVec4A unk6c0;
     s16 unk6d0;
-    u8 unk6d2_0_2 : 3;
+    u8 unk6d2_0 : 1;
+    u8 unk6d2_1 : 1;
+    u8 unk6d2_2 : 1;
     u8 unk6d2_3 : 1;
     u8 unk6d2_4 : 1;
     u8 unk6d2_5 : 1;
@@ -1557,6 +1598,12 @@ extern "C"
      * @param owner Camera controller.
      */
     void func_002263B0(FieldClass152410* owner);
+
+    /**
+     * @brief Handle the player's action button.
+     * @param player Player actor.
+     */
+    void func_00221CE0(FieldClass152350* player);
 
     /**
      * @brief Report whether the timed object is still running: modes 1 and 2 run until their flag is set, others

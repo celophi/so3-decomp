@@ -178,7 +178,7 @@ public:
 
     virtual s32 func_slot18(s32 capacity, void* output);
 
-    virtual void func_slot1c();
+    virtual void* row_at(s32 index);
 
     virtual void func_slot20();
 
@@ -282,7 +282,7 @@ public:
 
     virtual s32 func_slot18(s32 capacity, void* output);
 
-    virtual void func_slot1c();
+    virtual void* row_at(s32 index);
 
     virtual void func_slot20();
 
@@ -324,7 +324,7 @@ public:
 
     virtual s32 func_slot18(s32 capacity, void* output);
 
-    virtual void func_slot1c();
+    virtual void* row_at(s32 index);
 
     virtual void func_slot20();
 
@@ -405,7 +405,7 @@ public:
     FieldVec4A position;
     FieldVec4A rotation;
     FieldEffectSettings15A570 settings;
-    s32 unkc0;
+    float unkc0;
     u8 unkc4[0xC];
 };
 
@@ -422,6 +422,9 @@ public:
     }
 
     virtual ~FieldClass15A1E0();
+
+    /** @brief Update the base; spawn the first particles once, then on a timer, and fade the grid in or out. */
+    virtual void update();
 
     /**
      * @brief Set the linked model to primitive kind 2 without blending, and turn its fog off.
@@ -440,7 +443,7 @@ public:
     float unk88;
     float unk8c;
     float unk90;
-    s32 unk94;
+    float unk94;
     float unk98;
     float unk9c;
     u32 unka0;
@@ -1070,14 +1073,6 @@ bool func_002C2CF0(FieldCollection* object);
 float func_002C3AC0(void* object);
 
 /**
- * @brief Select the pair and update its comparison flag.
- * @param object Pair to update.
- * @param first First compared object.
- * @param second Second compared object.
- */
-void func_002C4FC0(FieldPair* object, FieldThing* first, FieldThing* second);
-
-/**
  * @brief Set the motion selector, rate and flag.
  * @param object Motion state to update.
  * @param value Byte value to store.
@@ -1446,26 +1441,88 @@ public:
     u8 unk22[2];
 };
 
+class FieldClass15A6B0;
+
 /** Partial FieldClass15A760 object with vtable D_15A690 in main data. */
 class FieldClass15A690 : public FieldClass15A760
 {
 public:
+    /** @brief Start with no anchor, key or timer and the flag clear. */
+    FieldClass15A690()
+    {
+        parts[0] = 0;
+        parts[1] = 0;
+        parts[2] = 0;
+        parts[3] = 0;
+        parts[4] = 0;
+        unk5e_0 = false;
+        unk58 = 0;
+    }
+
     virtual ~FieldClass15A690();
+
+    /**
+     * @brief Once the timer runs out, bind up to five named parts of the actor's model, then on later timeouts send
+     *        them flying, queue the actor's fade and removal commands, and release the effect and its parts.
+     */
+    virtual void update();
+
+    u8 unk24[0xC];
+    FieldVec4A unk30;
+    FieldClass15A6B0* parts[5];
+    FieldClass150F90* unk54;
+    float unk58;
+    s8 unk5c;
+    u8 unk5d;
+    u8 unk5e_0 : 1;
+    u8 unk5e_1_7 : 7;
+    u8 unk5f;
 };
+
+class FieldClass15AAB0;
 
 /** Partial FieldClass15A760 object with vtable D_15A7E0 in main data. */
 class FieldClass15A7E0 : public FieldClass15A760
 {
 public:
+    /** @brief Start with no state. */
+    FieldClass15A7E0()
+    {
+        unk4c = 0;
+        unk48 = 0;
+    }
+
     virtual ~FieldClass15A7E0()
     {
     }
+
+    /**
+     * @brief Attach the effect to a node and its partner.
+     * @param node Node the effect starts from.
+     * @param partner The node's partner.
+     */
+    virtual void link(FieldClass15AAB0* node, FieldClass15AAB0* partner);
+
+    u8 unk24[0x1C];
+    FieldClass15AAB0* unk40;
+    FieldClass15AAB0* unk44;
+    u32 unk48;
+    u8 unk4c;
+    u8 unk4d_0 : 1;
+    u8 unk4d_1_7 : 7;
+    u8 unk4e[2];
 };
 
 /** Partial FieldClass15A7E0 object with vtable D_15A780 in main data. */
 class FieldClass15A780 : public FieldClass15A7E0
 {
 public:
+    /** @brief Set the effect kind. */
+    FieldClass15A780()
+    {
+        unk1c = 0x40014;
+    }
+
     virtual ~FieldClass15A780();
 };
 
@@ -1473,6 +1530,12 @@ public:
 class FieldClass15A7A0 : public FieldClass15A7E0
 {
 public:
+    /** @brief Set the effect kind. */
+    FieldClass15A7A0()
+    {
+        unk1c = 0x40012;
+    }
+
     virtual ~FieldClass15A7A0();
 };
 
@@ -1480,6 +1543,12 @@ public:
 class FieldClass15A7C0 : public FieldClass15A7E0
 {
 public:
+    /** @brief Set the effect kind. */
+    FieldClass15A7C0()
+    {
+        unk1c = 0x40011;
+    }
+
     virtual ~FieldClass15A7C0();
 };
 
@@ -1487,7 +1556,47 @@ public:
 class FieldClass15AAD0 : public FieldClass15A760
 {
 public:
+    /** @brief Start with the flags clear, no values and a negative timer. */
+    FieldClass15AAD0()
+    {
+        set_flags(0);
+        unk64 = 0;
+        unk50 = 0;
+        unk54 = 0;
+        unk58 = 0;
+        unk5c = 0;
+        unk60 = -1.0f;
+    }
+
+    /**
+     * @brief Set the four single-bit flags at offset 0x65 to one value.
+     * @param value Value for each flag.
+     */
+    void set_flags(s32 value)
+    {
+        unk65_0 = value;
+        unk65_3 = value;
+        unk65_1 = value;
+        unk65_2 = value;
+    }
+
     virtual ~FieldClass15AAD0();
+
+    u8 unk24[0xC];
+    FieldVec4A unk30;
+    u8 unk40[0x10];
+    u32 unk50;
+    u32 unk54;
+    u32 unk58;
+    u32 unk5c;
+    float unk60;
+    u8 unk64;
+    u8 unk65_0 : 1;
+    u8 unk65_1 : 1;
+    u8 unk65_2 : 1;
+    u8 unk65_3 : 1;
+    u8 unk65_4_7 : 4;
+    u8 unk66[0xA];
 };
 
 /** Partial Field object with vtable D_15AAB0 in main data and an owned child at offset 0x2C. */
@@ -1523,12 +1632,24 @@ public:
     /** @brief Delete the child, then detach this object and queue it for release. */
     virtual void func_001DD7B0();
 
-    void* unk24;
-    u32 unk28;
+    /** @brief Run the node's turn, swap, lift, drop and return steps, then count its timer down. */
+    virtual void update();
+
+    FieldClass15AAD0* unk24;
+    FieldClass15AAB0* unk28;
     FieldListObject* unk2C;
-    u8 unk30[8];
-    u32 unk38;
-    u8 unk3c[0xB];
+    float unk30;
+    float unk34;
+    float unk38;
+    s16 unk3c;
+    s16 unk3e;
+    s8 unk40;
+    s8 unk41;
+    s8 unk42;
+    s8 unk43;
+    s8 unk44;
+    s8 unk45;
+    s8 unk46;
     u8 unk47_0 : 1;
     u8 unk47_1 : 1;
     u8 unk47_2 : 1;

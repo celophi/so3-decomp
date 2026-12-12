@@ -447,6 +447,17 @@ public:
 class FieldClass1527F0 : public FieldClass150440
 {
 public:
+    /**
+     * @brief Hold an object to append to the actor's update list.
+     * @param object Object the command appends.
+     */
+    FieldClass1527F0(FieldListObject* object)
+    {
+        unk18 = 0x10024;
+        this->object = object;
+        appended = 0;
+    }
+
     /** @brief Delete the object unless the list took it. */
     virtual ~FieldClass1527F0();
 

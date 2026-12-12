@@ -10,6 +10,9 @@ typedef struct FieldFlagScriptCursor FieldFlagScriptCursor;
 typedef struct FieldScriptCursorF14 FieldScriptCursorF14;
 
 #ifdef __cplusplus
+class FieldResourceLoadTask;
+class FieldClass1530A0;
+
 /** Partial update and release interface of the native field callback at vtable 0x150C10. */
 class FieldClass150C10 : public FieldClass1DD400
 {
@@ -37,11 +40,16 @@ public:
     /** @brief Release the callback. */
     virtual void func_001FC370();
 
-    u8 unk04[0x34];
-    FieldClass150C10* unk38;
-    void* unk3c;
-    void* unk40;
-    u8 unk44[4];
+    u8 unk04[4];
+    char unk08[0x14];
+    u32 unk1c;
+    FieldVec4A unk20;
+    float unk30;
+    float unk34;
+    FieldResourceLoadTask* unk38;
+    u32 unk3c;
+    FieldClass1530A0* unk40;
+    s32 unk44;
     u8 unk48;
     u8 unk49_0 : 1;
     u8 unk49_1 : 1;

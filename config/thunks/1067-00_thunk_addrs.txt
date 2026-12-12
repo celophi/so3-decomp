@@ -49,6 +49,15 @@
 // FieldClass153CD0 (vtable D_153CD0); kept copies end text_0025E420.
 @20@func_00259270__16FieldClass153CD0FPC10FieldVec4BP14LibClass172000 = 0x00260770;
 @24@func_001DDB30__16FieldClass153CD0FPv = 0x00260780;
+// text_0025E420 also has second copies of the resource preloader's and scene loader's members. Their
+// destructors bring the two classes' vtables, so later copies of these thunks follow 153CD0's.
+@24@func_001DDB30__22FieldResourcePreloaderFPv = 0x00260790;
+@24@func_001DDB30__24FieldSceneResourceLoaderFPv = 0x002607A0;
+// The destructor copies themselves: the first row is the copy the vtables use.
+__dt__22FieldResourcePreloaderFv = 0x001DF550;
+__dt__22FieldResourcePreloaderFv = 0x0025EAD0;
+__dt__24FieldSceneResourceLoaderFv = 0x001F8E20;
+__dt__24FieldSceneResourceLoaderFv = 0x0025EF40;
 // FieldClass1557B0 (vtable D_1557B0); kept copies end text_002764D0.
 @20@append_node__16FieldClass1557B0FPvi = 0x0027D360;
 @20@__dt__16FieldClass1557B0Fv = 0x0027D370;

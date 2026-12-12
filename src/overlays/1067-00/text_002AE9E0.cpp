@@ -1406,7 +1406,161 @@ extern "C" void func_002B0C00(FieldVramClearOwner* owner, u8 value)
     }
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002AE9E0", func_002B0D80);
+extern "C" void func_004DD310(LibCameraContext* display, s32 index, u8 red, u8 green, u8 blue, u8 alpha);
+
+extern LibCamera* g_scene_camera;
+extern LibDebugListener* g_display_callbacks;
+
+/**
+ * @brief Rebuild the field display at 640x224, then the texture cache, the field runtime and the scene camera's
+ *        screen bounds, and fill the VRAM.
+ * @param context Resident context that keeps the display.
+ * @param flag Nonzero for the full-height scale, the given clear colour and a smaller texture cache.
+ * @param address Clear colour as 0xAABBGGRR; its low byte also fills the VRAM.
+ */
+extern "C" void func_002B0D80(ResidentContext* context, s32 flag, u32 address)
+{
+    delete context->unk0c;
+    context->unk0c = 0;
+
+    if (g_texture_cache != reinterpret_cast<LibTextureCache*>(EE_SCRATCHPAD))
+    {
+        ::operator delete(g_texture_cache);
+    }
+
+    g_texture_cache = 0;
+    delete g_screen_text;
+    g_screen_text = 0;
+    func_00433AA0();
+    context->unk0c = new (0) LibCameraContext;
+    context->unk0c->initialize(2);
+    context->unk0c->vram_base_page = 0;
+
+    if (flag)
+    {
+        context->unk0c->set_scale(1, 1.0f, 2.0f, -1);
+    }
+    else
+    {
+        context->unk0c->set_scale(1, 0.9f, 1.8f, -1);
+    }
+
+    context->unk0c->configure_screen(0, 1, 0, 0, 1, 0, 1, 1, 640, 224);
+    context->unk0c->configure_screen(1, 1, 0, 0, 1, 1, 0, 1, 640, 224);
+    context->unk0c->configure_screen(2, 0, 0, 0, 0, 0, 0, 0, 640, 224);
+    context->unk0c->configure_screen(3, 0, 0, 0, 0, 0, 0, 0, 640, 224);
+
+    if (flag)
+    {
+        u32 blue = (address >> 16) & 0xFF;
+        u32 green = (address >> 8) & 0xFF;
+        u32 red = address & 0xFF;
+        func_004DD310(context->unk0c, 0, red, green, blue, 0x7F);
+        func_004DD310(context->unk0c, 1, red, green, blue, 0x7F);
+    }
+    else
+    {
+        func_004DD310(context->unk0c, 0, 0, 0, 0, 0x7F);
+        func_004DD310(context->unk0c, 1, 0, 0, 0, 0x7F);
+    }
+
+    context->unk0c->configure_buffers(GS_PSMCT32, 640, 224, GS_DEPTH_TEST_GEQUAL, GS_PSMZ24);
+    context->unk0c->configure_display(GS_PSMCT24, 640, 224);
+    LibDisplayArea* area = &context->unk0c->display_area;
+    context->unk0c->set_screen_view(0, 0, 0, area->width, area->height);
+    context->unk0c->set_screen_view(1, 0, 0, area->width, area->height);
+
+    if (flag)
+    {
+        context->unk0c->set_clear_color(address, address >> 8, address >> 16, 0x7F);
+    }
+    else
+    {
+        context->unk0c->set_clear_color(0, 0, 0, 0x7F);
+    }
+
+    context->unk0c->refresh_scaled_packets();
+    s32 size = flag ? 0x20000 : 0x3D000;
+    g_display = context->unk0c;
+    LibCameraContext* display = context->unk0c;
+    LibRenderer* renderer = static_cast<LibRenderer*>(g_renderer);
+    renderer->set_display(display);
+    g_display_manager->effect_display = context->unk0c;
+    g_display_callbacks->display = context->unk0c;
+    resident_input_attach_display(g_input_system, context->unk0c, 1);
+    lib_vram_reset(g_vram_allocator, context->unk0c->vram_free_page);
+    g_texture_cache = new (0) LibTextureCache(size, 0x20);
+    FieldClass1516A0* script = reinterpret_cast<FieldClass1516A0*>(context->unk38);
+
+    if (script && static_cast<s32>(script->unk550) > 0)
+    {
+        lib_release_resource_slot(g_field_runtime, script->unk550);
+        script->unk550 = 0;
+    }
+
+    delete g_field_runtime;
+    g_field_runtime = 0;
+    g_field_runtime = new (0) FieldRuntime(640.0f, 480.0f, 0, 0, 1.8f);
+    g_field_runtime->rate = g_frame_ticks;
+    script = reinterpret_cast<FieldClass1516A0*>(context->unk38);
+
+    if (script)
+    {
+        if (script->script_data && static_cast<s32>(script->unk550) <= 0)
+        {
+            u32 offset = static_cast<u32*>(script->script_data)[1];
+
+            if (offset)
+            {
+                script->unk550 = lib_load_resource_slot(g_field_runtime, static_cast<u8*>(script->script_data) + offset);
+            }
+            else if (script->unk59d_3 && script->unk54c)
+            {
+                script->unk550 = lib_load_resource_slot(g_field_runtime, script->unk54c);
+            }
+        }
+
+        g_field_runtime->character_names =
+            static_cast<FieldCharacterNames*>(reinterpret_cast<FieldClass1516A0*>(context->unk38));
+    }
+
+    g_display_manager->set_display_effect(context->unk0c, false, true, false, 2, 0xFFFFFF);
+
+    if (context->unk14)
+    {
+        func_00225790(context->unk14, static_cast<u8*>(context->unk14) + 0x35D, 0);
+    }
+
+    s32 half_height = context->unk0c->display_area.height / 2;
+    s32 half_width = context->unk0c->display_area.width / 2;
+    LibCamera* camera = g_scene_camera;
+    camera->screen_min.x = GS_COORDINATE_CENTRE - half_width;
+    camera->screen_min.y = GS_COORDINATE_CENTRE - half_height;
+    camera->screen_min.z = 100.0f;
+    camera->screen_min.w = 1.0f;
+    camera->screen_max.x = GS_COORDINATE_CENTRE + half_width;
+    camera->screen_max.y = GS_COORDINATE_CENTRE + half_height;
+    camera->screen_max.z = 1800.0f;
+    camera->screen_max.w = 1.0f;
+    g_scene_camera->pixel_aspect = (1.3333334f * (1.0714285f * (float)context->unk0c->display_area.height)) /
+                                   (float)context->unk0c->display_area.width;
+    g_scene_camera->set_depth_range(0xFFFF96, 0xFFFFFA);
+    lib_set_color_fade_area(LibScreenRect(0, 0, 640, 224), 0xFFFFFA);
+    FieldVramClearOwner* owner = reinterpret_cast<FieldVramClearOwner*>(context);
+
+    if (!flag)
+    {
+        func_002B0C00(owner, 0);
+    }
+    else
+    {
+        func_002B0C00(owner, address);
+    }
+
+    for (; resident_input_wait_vblank(g_input_system, 0) == 0;)
+    {
+    }
+}
 
 /**
  * @brief Set display alpha blending, creating or removing its update node as needed.

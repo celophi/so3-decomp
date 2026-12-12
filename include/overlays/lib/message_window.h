@@ -54,7 +54,7 @@ class LibMessageWindow : public LibContainer
 {
 public:
     /** @brief Construct the window's widgets and give it type 0x6FF2. */
-    inline LibMessageWindow();
+    LibMessageWindow();
 
     /**
      * @brief Update and draw the container, then run the hooks for the text events flagged since the last call.

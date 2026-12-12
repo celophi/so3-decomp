@@ -3,6 +3,7 @@
 
 #include "types.h"
 #include "overlays/lib/vector.h"
+#include "vu0.h"
 
 /**
  * @brief Load triangle a into vf4-vf6, keep its edges in vf1-vf3 and its normal in vf14, and put the normal's
@@ -87,16 +88,6 @@ static inline void vu0_triangle_b_setup(const FieldVec4A* const* vertices, void*
         :
         : "r"(normal), "r"(vertices[0]), "r"(vertices[1]), "r"(vertices[2])
         : "memory");
-}
-
-/**
- * @brief Store vf30.
- * @param output Aligned destination.
- * @see Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); func_00243B30 in 1067-00.
- */
-static inline void vu0_store_vf30(void* output)
-{
-    asm __volatile__("sqc2       $vf30, 0x0(%0)\n" : : "r"(output) : "memory");
 }
 
 /**

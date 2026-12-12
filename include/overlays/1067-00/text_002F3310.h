@@ -17,6 +17,10 @@
 typedef struct LibPanel LibPanel;
 
 #ifdef __cplusplus
+class ItemCreationClass1746A0;
+#endif
+
+#ifdef __cplusplus
 /** Partial Field object with vtable D_15BA10 in main data and an owned child at offset 0x14. */
 class FieldClass15BA10 : public FieldListObject
 {
@@ -61,6 +65,9 @@ public:
 class FieldClass15BA50 : public FieldListObject
 {
 public:
+    /** @brief Start with no draw buffer or model, uncentred. */
+    inline FieldClass15BA50();
+
     /** @brief Destroy the object. */
     virtual ~FieldClass15BA50();
 
@@ -77,6 +84,12 @@ public:
      * @param depth Z position of the quad.
      */
     void set_rectangle(s32 x, s32 y, s32 width, s32 height, u32 color, s32 depth);
+
+    /**
+     * @brief Recreate the draw buffer and model and upload a texture.
+     * @param texture Texture resource.
+     */
+    inline void set_texture(const LibImageResource* texture);
 
     class LibDrawBuffer* draw_buffer;
     LibModel* model;
@@ -135,6 +148,28 @@ public:
         return 0;
     }
 
+    /**
+     * @brief Find the first free model slot.
+     * @return Free slot, or 0 when every slot is in use.
+     */
+    s32 claim_model()
+    {
+        for (s32 i = 0; i < 10; i++)
+        {
+            if (models[i] == 0)
+            {
+                return i;
+            }
+        }
+
+        return 0;
+    }
+
+    /**
+     * @brief Add a raised credits line, with its music variant above it in the music version.
+     * @param key Message key of the line; the music variant is key + 2.
+     * @param small Nonzero to draw the line at 0.8 scale.
+     */
     void add_raised_line(s32 key, u8 small);
 
     LibContainer* unk14;
@@ -142,11 +177,11 @@ public:
     LibContainer* unk1c;
     LibContainer* unk20;
     LibTextWidget* lines[200];
-    LibListObject* unk344;
-    LibListObject* unk348;
+    ItemCreationClass1746A0* unk344;
+    ItemCreationClass1746A0* unk348;
     FieldClass15BA50* models[10];
-    FieldClass15BA50* unk374[10];
-    FieldClass15BA50* unk39c[10];
+    LibClipRegion* unk374[10];
+    LibClipRegion* unk39c[10];
     ResidentHeap* movie_heap;
     LibMoviePlayer* movie;
     FieldLineFade15BA70 fades[200];
@@ -161,10 +196,10 @@ public:
     ResidentResourceHeader* unk1d08;
     u8* unk1d0c;
     u8* unk1d10;
-    const void* unk1d14;
+    const float* unk1d14;
     s32 unk1d18;
     s32 unk1d1c;
-    s32 unk1d20;
+    float unk1d20;
     float unk1d24;
     float unk1d28;
     float unk1d2c;

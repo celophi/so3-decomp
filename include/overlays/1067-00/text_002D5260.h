@@ -25,6 +25,7 @@
 #include "overlays/lib/model_entries.h"
 #include "overlays/lib/system_settings.h"
 #include "overlays/lib/tooltip_frame.h"
+#include "overlays/lib/panel.h"
 
 class LibContainer;
 
@@ -40,10 +41,7 @@ public:
     u8 unk14;
     u8 unk15;
     u8 unk16[2];
-    float unk18;
-    float unk1c;
-    float unk20;
-    float unk24;
+    LibWidgetColors4C5590 edge_colors;
     u8 unk28;
     u8 unk29[3];
     float unk2c;
@@ -58,8 +56,6 @@ public:
 
     virtual ~FieldClass15B200();
 };
-
-struct LibWidgetColors4C5590;
 
 /**
  * @brief Store two floats and mark the attached state updated when present.
@@ -79,7 +75,7 @@ extern "C" void func_002D5260(FieldClass15B200* object, float first, float secon
  * @param y Vertical position.
  * @param width Panel width.
  * @param height Panel height.
- * @return Zero without a parent.
+ * @return One once the panel is set up, or zero without a parent.
  */
 extern "C" s32 func_002D5290(FieldClass15B200* object, u8 first, u8 second, const LibWidgetColors4C5590* colors,
                              float x, float y, float width, float height);

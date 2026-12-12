@@ -3633,7 +3633,7 @@ class FieldContextResourceLoader;
 
 extern "C"
 {
-    s32 func_002B0D80(ResidentContext* context, s32 flag, u32 address);
+    void func_002B0D80(ResidentContext* context, s32 flag, u32 address);
 
     /**
      * @brief Set display alpha blending, creating or removing its update node as needed.

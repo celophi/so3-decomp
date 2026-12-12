@@ -106,6 +106,9 @@ public:
     /** @brief Release the named resource state and inherited actor. */
     virtual ~FieldClass153400();
 
+    /** @brief Run the base update, then the actor's blink, countdown, motion and attachment state. */
+    virtual void update();
+
     /** @brief When active, run the base motion update, or with state bit 0 or 1 set, aim offset 0x190 back at the origin. */
     virtual void func_001DE3D0();
 
@@ -237,7 +240,7 @@ public:
     float unk560;
     float unk564;
     s32 unk568;
-    u32 unk56c;
+    float unk56c;
     float unk570;
     float unk574;
     float unk578;

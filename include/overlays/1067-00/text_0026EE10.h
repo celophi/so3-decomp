@@ -12,7 +12,7 @@ typedef struct FieldResourceDescriptor
     u32 unk08;
     s16 file_key;
     s16 first_range;
-    u8 unk10;
+    s8 unk10;
     u8 auxiliary_file_offset;
     u8 range_count;
     u8 unk13;
@@ -261,7 +261,8 @@ public:
      */
     virtual void reset_requests();
 
-    u8 unk34[8];
+    u8 unk34[4];
+    void* unk38;
     s32 start_delay;
     u32 unk40;
     u8 auxiliary_policy;

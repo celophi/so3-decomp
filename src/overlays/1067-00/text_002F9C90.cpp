@@ -2810,7 +2810,80 @@ extern "C" void func_002FE8C0(FieldClass15BBB0Marker* marker)
     }
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002F9C90", func_002FEA60);
+// TODO: Only level 4 reuses the slot offset across the placement switches like the game does.
+#pragma push
+#pragma optimization_level 4
+/**
+ * @brief Show a marker of the given kind unless one is already up, in the first free slot.
+ * @param object Window that owns the markers.
+ * @param kind Marker kind; picks the height.
+ * @param pulsing Whether the marker pulses.
+ */
+extern "C" void func_002FEA60(FieldClass15BBB0* object, s8 kind, bool pulsing)
+{
+    for (s32 i = 0; i < 4; i++)
+    {
+        if (object->markers[i].kind == kind)
+        {
+            return;
+        }
+    }
+
+    for (s32 i = 0; i < 4; i++)
+    {
+        if (object->markers[i].kind == -1)
+        {
+            object->markers[i].kind = -1;
+            object->markers[i].timer = 0.0f;
+            object->markers[i].pulsing = false;
+            object->markers[i].fading = false;
+            object->markers[i].expiring = false;
+            object->markers[i].kind = kind;
+            object->markers[i].pulsing = pulsing;
+
+            if (object->unk9c4 != 0x8D0)
+            {
+                switch (kind)
+                {
+                case 2:
+                    object->markers[i].x = 0x2C;
+                    object->markers[i].y = 0x144;
+                    return;
+                case 4:
+                case 5:
+                    object->markers[i].x = 0x2C;
+                    object->markers[i].y = 0x124;
+                    return;
+                default:
+                    object->markers[i].x = 0x2C;
+                    object->markers[i].y = 0x2C;
+                    return;
+                }
+            }
+            else
+            {
+                switch (kind)
+                {
+                case 2:
+                    object->markers[i].x = 0x149;
+                    object->markers[i].y = 0x144;
+                case 4:
+                case 5:
+                    object->markers[i].x = 0x149;
+                    object->markers[i].y = 0x124;
+                    return;
+                default:
+                    object->markers[i].x = 0x149;
+                    object->markers[i].y = 0x2C;
+                    return;
+                }
+            }
+
+            return;
+        }
+    }
+}
+#pragma pop
 
 /**
  * @brief Add the texture state packet to the object's packet: TEXFLUSH, TEXCLUT, TEX1_2, ALPHA_2, TEST_2 and TEXA.

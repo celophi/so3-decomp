@@ -77,7 +77,7 @@ public:
      */
     virtual s32 test(const FieldVec4A* point, float* height, float* depth);
 
-    u32 unk44;
+    float unk44;
     u32 unk48;
 };
 
@@ -115,10 +115,12 @@ public:
 
     virtual float func_00259270(const FieldVec4B* position, LibClass172000* object);
 
-    u8 unk1c[0x24];
+    char name[0x10];
+    u8 unk2c[4];
+    FieldVec4A unk30;
     FieldClass153CA0 ground;
     u8** unk4c;
-    u8 unk50[4];
+    float unk50;
     float unk54;
     FieldClass153A80* unk58;
     s32 unk5c;
@@ -135,7 +137,7 @@ public:
     FieldSemaphore semaphore;
     u32 unkb8;
     float unkbc;
-    void* unkc0;
+    u32 unkc0;
     FieldSceneResourceLoader* unkc4;
     s32 unkc8;
     FieldListObject* unkcc[4];

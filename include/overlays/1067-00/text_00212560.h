@@ -716,11 +716,11 @@ extern "C" {
 s32 func_00217600(ResidentContextObject38* object, s32 key);
 
 /**
- * @brief Test the two-word resident flag pair.
- * @param object Script command receiver.
- * @param first First command word.
- * @param second Second command word.
- * @return Check result stored as the script result.
+ * @brief Set, clear and read a game flag, or add or remove items of a type.
+ * @param object Script command receiver; unused.
+ * @param first Flag number with bit 31 set, or item type.
+ * @param second Signed change.
+ * @return The flag's state, or the type's inventory count (-1 when an item can't be added).
  */
 s32 func_00217320(FieldScriptObject151D40* object, u32 first, u32 second);
 

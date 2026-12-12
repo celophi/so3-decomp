@@ -153,7 +153,84 @@ void FieldClass1501F0::func_001E73D0(const FieldMatrix44* matrix)
 }
 
 // The pole copy leaves no dead stack store but the ring copies do; vector member types unresolved.
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_001E6C50", func_001E6D80__16FieldClass1501F0FP17FieldRecord150220PC13FieldMatrix44f);
+// TODO: The index has to be computed once, after the origin is built, and the copy has to be this helper's return
+// value; an out parameter is the only form I found that does both.
+/**
+ * @brief Reset one ring point of the sphere to (0, 0, 0, 1).
+ * @param object Sphere whose point is reset.
+ * @param n Receives the point's index.
+ * @param ring Ring index.
+ * @param i Point index in the ring.
+ * @return A copy of the point.
+ */
+static inline FieldVec4B reset_ring_point(FieldClass1501F0* object, s32& n, s32 ring, s32 i)
+{
+    FieldVec4A origin(0.0f, 0.0f, 0.0f, 1.0f);
+    n = ring * 8 + i + 1;
+    return object->unk30[n] = origin;
+}
+
+/**
+ * @brief Move a centre by an offset.
+ * @param center Centre to move.
+ * @param offset Offset to add.
+ */
+static inline void add_center(FieldVec4B& center, const FieldVec4A& offset)
+{
+    center += offset;
+}
+
+/**
+ * @brief Store the scaled source radius at offset 0x1E0 and, with a matrix, build a pole and three rings of eight
+ * points at offset 0x30 on a dome of that radius; set the vector at offset 0x1C0 from the matrix translation (or
+ * from the source centre without one) plus the source centre.
+ * @param source Source record, stored at offset 0x18; its first float is the radius.
+ * @param matrix Optional 4x4 matrix.
+ * @param scale Scale applied to the radius stored at offset 0x1E0.
+ */
+void FieldClass1501F0::func_001E6D80(FieldRecord150220* source, const FieldMatrix44* matrix, float scale)
+{
+    unk18 = source;
+    unk1e0 = scale * source->unk00;
+
+    if (matrix)
+    {
+        float radius = source->unk00;
+        float pitch = 0.3926991f;
+        unk30[0].set(FieldVec4A(0.0f, 0.0f, 0.0f, 0.0f));
+        unk30[0].y += radius;
+
+        for (s32 ring = 0; ring < 3; ring++, pitch += 0.3926991f)
+        {
+            float yaw = 0.0f;
+            float height = radius * lib_cosine(pitch);
+            float width = radius * lib_sine_degree9(pitch);
+
+            for (s32 i = 0; i < 8; i++)
+            {
+                s32 n;
+
+                reset_ring_point(this, n, ring, i);
+                unk30[n].y += height;
+                unk30[n].x += width * lib_cosine(yaw);
+                unk30[n].z += width * lib_sine_degree9(yaw);
+                yaw += 0.7853982f;
+            }
+        }
+
+        unk1c0.x = matrix->m[0][3];
+        unk1c0.y = matrix->m[1][3];
+        unk1c0.z = matrix->m[2][3];
+        unk1c0.w = 1.0f;
+        const FieldVec4A* offset = &source->unk10;
+        add_center(unk1c0, *offset);
+    }
+    else
+    {
+        unk1c0.set(source->unk10);
+        unk1c0.w = 1.0f;
+    }
+}
 
 FieldVec4A* FieldClass150250::func_001E6FC0(s32 face)
 {
@@ -582,7 +659,363 @@ FieldKeyedListNode54* func_001E8490(FieldKeyedListNode54* list, u32 key)
     return 0;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_001E6C50", func_001E84E0__16FieldClass1502E0Fv);
+/**
+ * @brief Read a cached animation node's resource key.
+ * @param item Cached node.
+ * @return The node's key.
+ */
+static inline s32 cached_key(const FieldClass150280* item)
+{
+    return item->unk54;
+}
+
+/**
+ * @brief Read the owner's animation target.
+ * @param owner Animation owner.
+ * @return The owner's target.
+ */
+static inline void* owner_key(const FieldClass150EB0* owner)
+{
+    return owner->unk7c;
+}
+
+/**
+ * @brief Read an animation node's animation.
+ * @param item Animation node.
+ * @return The node's animation.
+ */
+static inline LibAnimation* item_animation(const FieldClass150280* item)
+{
+    return item->unk14;
+}
+
+/**
+ * @brief Test whether a list walk is back at its head.
+ * @param head List head.
+ * @param current Node the walk reached.
+ * @return Whether current is the head.
+ */
+static inline bool field_list_ended(const void* head, const void* current)
+{
+    if (head == current)
+    {
+        return true;
+    }
+
+    return false;
+}
+
+/**
+ * @brief Find the animation node with a key.
+ * @param list Animation list.
+ * @param key Resource key.
+ * @return The node, or null.
+ */
+static inline FieldClass150280* field_find_animation(FieldClass1502E0* list, u32 key)
+{
+    FieldClass150060* head = reinterpret_cast<FieldClass150060*>(&list->sentinel);
+    FieldClass150060* node = head;
+
+    for (;;)
+    {
+        node = node->unk08;
+
+        if (field_list_ended(head, node))
+        {
+            break;
+        }
+
+        if (key == static_cast<FieldClass150280*>(node)->unk54)
+        {
+            return static_cast<FieldClass150280*>(node);
+        }
+    }
+
+    return 0;
+}
+
+/**
+ * @brief Bind a node's animation to its owner's target.
+ * @param item Animation node.
+ * @return Whether the bind succeeded.
+ */
+static inline bool field_bind_animation(FieldClass150280* item)
+{
+    if (!func_004BFE10(item->unk14, item->unk1c->unk7c))
+    {
+        return false;
+    }
+
+    return true;
+}
+
+/**
+ * @brief Set a node's callback and its flags.
+ * @param item Animation node.
+ * @param callback Callback object.
+ * @param flags Callback flags.
+ */
+static inline void field_set_callback(FieldClass150280* item, FieldClass1DD400* callback, s32 flags)
+{
+    item->unk5c = flags;
+    item->unk50 = callback;
+}
+
+/** @brief Select and prepare the requested animation, applying a transition from the previous node when requested. */
+void FieldClass1502E0::func_001E84E0()
+{
+    if (!(unkac <= 0.0f) && unk78->unk7c)
+    {
+        FieldClass150280* previous = unk7c;
+        delete unk90;
+        unk90 = 0;
+
+        if (!(unkb4 & 0x400))
+        {
+            unk7c = field_find_animation(this, unk98);
+
+            if (!unk7c)
+            {
+                for (s32 family = 0; D_301100[family] != -2; family++)
+                {
+                    if ((unk98 >> 16) == D_301100[family])
+                    {
+                        for (s32 variant = 1; variant < 8; variant++)
+                        {
+                            const s16* mapping = D_301380[variant];
+
+                            if (mapping[family] != -1)
+                            {
+                                unk7c = field_find_animation(this, (mapping[family] << 16) | (u16)unk98);
+
+                                if (unk7c)
+                                {
+                                    break;
+                                }
+                            }
+                        }
+
+                        break;
+                    }
+                }
+            }
+        }
+        else
+        {
+            unk7c = 0;
+        }
+
+        if (!unk7c)
+        {
+            s32 slot = 2;
+
+            if (unka8 == 0.0f)
+            {
+                for (slot = 0; slot < 2; slot++)
+                {
+                    if (unk80[slot] && cached_key(unk80[slot]) == unk98)
+                    {
+                        unkb6 = slot;
+                        break;
+                    }
+                }
+            }
+
+            if (slot >= 2)
+            {
+                FieldResourceList14* context = g_field_context_ref->context->unk2c;
+                void* data = func_00201EA0(context, 'ANIM', unk98, 0);
+
+                if (!data)
+                {
+                    for (s32 family = 0; D_301100[family] != -2; family++)
+                    {
+                        if ((unk98 >> 16) == D_301100[family])
+                        {
+                            for (s32 variant = 1; variant < 8; variant++)
+                            {
+                                const s16* mapping = D_301380[variant];
+
+                                if (mapping[family] != -1)
+                                {
+                                    data = func_00201EA0(context, 'ANIM', (mapping[family] << 16) | (u16)unk98, 0);
+
+                                    if (data)
+                                    {
+                                        break;
+                                    }
+                                }
+                            }
+
+                            break;
+                        }
+                    }
+
+                    if (!data)
+                    {
+                        float step = g_frame_ticks;
+                        unkac -= step;
+
+                        if (unkac <= 0.0f)
+                        {
+                            unkb8 = 1;
+                        }
+
+                        return;
+                    }
+                }
+
+                unkb6 ^= 1;
+
+                if (unk80[unkb6])
+                {
+                    unk80[unkb6]->func_001DD7B0();
+                    unk80[unkb6] = 0;
+                }
+
+                unk80[unkb6] = new(0) FieldClass150280;
+                FieldClass150280* item = unk80[unkb6];
+
+                if (!item)
+                {
+                    return;
+                }
+
+                FieldClass150EB0* owner;
+                u32 key;
+                key = unk98;
+                owner = unk78;
+                item->unk14 = new(0) LibAnimation;
+                item->unk18 = new(0) LibAnimationTarget;
+                item->flags.bit1 = 1;
+                item->unk54 = key;
+                item->unk1c = owner;
+                item->unk14->set_resource(data);
+
+                if (!field_bind_animation(item))
+                {
+                    return;
+                }
+            }
+
+            unk7c = unk80[unkb6];
+        }
+
+        unk7c->func_001E76B0(unk9c, unka4);
+        unk7c->unk2c = unka0;
+        field_set_callback(unk7c, unk88, unk94);
+
+        if (unkb4 & 1)
+        {
+            unk7c->func_001E7590();
+        }
+
+        if (unkb4 & 2)
+        {
+            unk7c->flags.bit2 = 1;
+        }
+
+        unk7c->unk60 = unkb0;
+        unk7c->flags.bit0 = unkb4 & 4 ? true : false;
+        unk7c->flags.bit4 = unkb4 & 8 ? true : false;
+        LibEntryManager* target = reinterpret_cast<LibEntryManager*>(unk78->unk7c);
+
+        if (!target)
+        {
+            unk7c->unk20 = 0;
+        }
+        else
+        {
+            unk7c->unk20 = static_cast<LibOrientedTransform*>(lib_find_named_entry(target, D_31A7D8));
+
+            if (unk78->unk3b4 != 0xFF && unk78->unk3b4 != 0x10000)
+            {
+                LibTransformOwner* entry = static_cast<LibTransformOwner*>(lib_find_renderable_entry(target, 0));
+                float greatest = -3.4028235e38f;
+                LibTransformOwner* best = 0;
+
+                while (entry)
+                {
+                    if (entry->type_id == 0x100)
+                    {
+                        float value = entry->get_bounding_sphere()->w;
+
+                        if (!(value <= greatest))
+                        {
+                            greatest = value;
+                            best = entry;
+                        }
+                    }
+
+                    entry = static_cast<LibTransformOwner*>(lib_find_next_renderable_entry(target, entry));
+                }
+
+                unk7c->unk24 = best;
+            }
+            else
+            {
+                unk7c->unk24 = 0;
+            }
+        }
+
+        unk88 = 0;
+
+        if (unk8c)
+        {
+            FieldClass150280* item = unk7c;
+            LibAnimation* animation = item->unk14;
+            u32 key = unk8c;
+
+            if (animation && key)
+            {
+                item->unk28 = lib_animation_find_channel(animation, reinterpret_cast<const void*>(key), 10, 0);
+            }
+            else
+            {
+                item->unk28 = 0;
+            }
+        }
+
+        if (unka8 != 0.0f && unk7c != previous && previous)
+        {
+            if (!unkbc_0)
+            {
+                unk90 = new(0) FieldClass150320(unk7c->unk14, target, unka8);
+            }
+
+            float frame = func_004BDE00(item_animation(unk7c), owner_key(unk78), item_animation(previous), unka8);
+            FieldVec4A length;
+            const FieldVec4B& value = previous->unk40;
+            vu0_length_xyz(&length, &value);
+
+            if (length.x < 30.0f)
+            {
+                unk7c->unk40.set(value);
+            }
+
+            unk7c->unk2c = frame;
+        }
+
+        FieldClass150280* item = unk7c;
+        LibAnimation* animation = item->unk14;
+        float total = animation->unk64;
+        float frame = item->unk2c;
+        float cycles = (float)(s32)(frame / total);
+        cycles *= total;
+        lib_animation_apply_frame(animation, frame - cycles, 0);
+        unkac = -1.0f;
+
+        if (previous && previous != unk7c)
+        {
+            if (previous->flags.bit3 && previous->unk14)
+            {
+                lib_animation_release_channels(previous->unk14);
+            }
+
+            previous->flags.bit3 = 0;
+        }
+    }
+}
 
 void FieldClass1502E0::func_001E8E00(u32 key, u16 flags, float a, float b, float c, float d, float e)
 {

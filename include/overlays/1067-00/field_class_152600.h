@@ -184,13 +184,15 @@ public:
     /** @brief Clear the field object's link to this transition. */
     virtual void unlink();
 
-    u8 unk100[0x884];
+    u8 unk100[0x40];
+    u64 chain[0x108];
+    u64* chain_cursor;
     LibImageCapture* captures[16];
     void* buffer;
     u32 unk9c8;
     s32 unk9cc;
     s32 capture_frame;
-    s32 unk9d4;
+    u32 unk9d4;
     s8 capture_state;
     u8 unk9d9;
     u8 unk9da[2];

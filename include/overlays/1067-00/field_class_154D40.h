@@ -198,7 +198,12 @@ public:
      */
     virtual s32 func_slot18(s32 capacity, void* output) = 0;
 
-    virtual void func_slot1c() = 0;
+    /**
+     * @brief Find a row's primary cell.
+     * @param index Row index.
+     * @return The cell.
+     */
+    virtual void* row_at(s32 index) = 0;
 
     virtual void func_slot20() = 0;
 

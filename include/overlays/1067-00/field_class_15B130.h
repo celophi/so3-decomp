@@ -3,6 +3,7 @@
 
 #include "types.h"
 #include "overlays/1067-00/text_0021FB80.h"
+#include "overlays/lib/model.h"
 
 #ifdef __cplusplus
 /** Partial FieldClass150EB0 with vtable D_15B130 in main data; func_001FE010 builds it. */
@@ -45,14 +46,20 @@ public:
      */
     virtual void func_00204E40(s32 value);
 
-    s32 unk3c0;
-    s32 unk3c4;
-    s32 unk3c8;
-    u32 unk3cc;
-    u32 unk3d0;
+    /**
+     * @brief Animate the actor near the player: fade its two named models in while the player is close and out
+     *        otherwise, spread them apart, bob the third model and play the approach sound once.
+     */
+    virtual void update();
+
+    LibColorModel* unk3c0;
+    LibColorModel* unk3c4;
+    LibColorModel* unk3c8;
+    float unk3cc;
+    float unk3d0;
     float unk3d4;
-    u32 unk3d8;
-    u32 unk3dc;
+    float unk3d8;
+    float unk3dc;
     u8 unk3e0_0 : 1;
     u8 unk3e0_1_7 : 7;
     u8 unk3e1[0xF];
