@@ -10,6 +10,7 @@
 #include "overlays/1067-00/text_001ED7E0.h"
 #include "overlays/1067-00/text_0020DA30.h"
 #include "overlays/1067-00/text_0022DC70.h"
+#include "sdk/main/libc_guess_0013A4C0.h"
 
 #endif
 
@@ -161,13 +162,6 @@ void func_0020BDD0(FieldCallbackState* object, void* context, u32 enabled);
 s32 func_0020CB20(FieldCbOwner* object, u16 kind);
 
 /**
- * @brief Test bit zero of the byte at offset 0x81.
- * @param object Receiver to test.
- * @return True when the bit is set.
- */
-bool func_00208C80(const FieldState81* object);
-
-/**
  * @brief Perform no action for this receiver.
  * @param object Receiver of the call.
  */
@@ -217,14 +211,6 @@ void func_00209C20(FieldMotion3* object, float target, float duration);
  * @param duration Transition duration.
  */
 void func_00209CF0(FieldMotionAngle* object, float target, float duration);
-
-/**
- * @brief Begin a rotation transition using the receiver's vectors and matrices.
- * @param object Rotation state.
- * @param angle Target angle.
- * @param duration Transition duration.
- */
-void func_0020A600(FieldMotionRotation210* object, float angle, float duration);
 
 /**
  * @brief Set or immediately apply the motion target.
@@ -442,6 +428,10 @@ public:
 class FieldClass151490 : public FieldClass152FA0
 {
 public:
+    FieldClass151490()
+    {
+    }
+
     virtual ~FieldClass151490();
 
     void* unk7c;
@@ -572,12 +562,41 @@ class FieldClass15B900;
 class FieldClass151460
 {
 public:
-    u8 unk00[4];
+    /** @brief Clear the source, the lists, the motion vectors and the state bits. */
+    FieldClass151460();
+
+    /** @brief Create the interpolation and command lists once, on the field's allocation heap. */
+    void func_00208D40();
+
+    /**
+     * @brief Move a value a frame-scaled fraction of the way toward a target.
+     * @param target Value to reach.
+     * @param value Value to move.
+     * @param threshold Smallest step, before scaling, that is still taken; smaller steps snap to the target.
+     * @param speed Step scale.
+     * @return True when the value moved and has not reached the target yet.
+     */
+    bool func_00208C90(float target, float* value, float threshold, float speed);
+
+    LibPositionTransform* unk00;
     FieldClass151490* unk04;
     FieldClass15B900* unk08;
-    u8 unk0c[0x75];
+    u8 unk0c[4];
+    FieldVec4A unk10;
+    FieldVec4A unk20;
+    FieldVec4A unk30;
+    FieldVec4A unk40;
+    FieldVec4A unk50;
+    FieldVec4B unk60;
+    u32 unk70;
+    float unk74;
+    float unk78;
+    float unk7c;
+    u8 unk80;
     u8 unk81_0 : 1;
-    u8 unk81_1_7 : 7;
+    u8 unk81_1 : 1;
+    u8 unk81_2 : 1;
+    u8 unk81_3_7 : 5;
     u8 unk82[2];
 
     virtual ~FieldClass151460();
@@ -594,6 +613,212 @@ public:
 
     virtual void func_00207EE0(float target, float duration);
 };
+
+/** @brief Drop the source, create the lists if needed and reset the command list and the motion offsets. */
+inline void FieldClass151460::func_00208AB0()
+{
+    unk00 = 0;
+    func_00208D40();
+    unk04->func_001DD730();
+    unk04->unk78 = 0.0f;
+    unk20 = FieldVec4A(0.0f, 0.0f, 0.0f, 0.0f);
+    unk40 = FieldVec4A(0.0f, 0.0f, 0.0f, 0.0f);
+}
+
+/** Motion with scale, orientation and a matrix, vtable D_1514D0 in main data. */
+class FieldClass1514D0 : public FieldClass151460
+{
+public:
+    /** @brief Set the default scale, view offset, axes and matrix. */
+    FieldClass1514D0();
+
+    /** @brief Delete the eased-value object, then destroy the base motion. */
+    virtual ~FieldClass1514D0();
+
+    /**
+     * @brief Follow a new transform, then refresh the distance to the camera and the sound listener.
+     * @param source Transform to follow, or null.
+     * @param flags Bit 0 and bit 1 select extra updates.
+     */
+    virtual void func_00209160(void* source, u32 flags);
+
+    /** @brief Update the camera motion. */
+    virtual void func_00208E60();
+
+    /** @brief Reset the base motion, then the scale, the turn state and the motion flags. */
+    virtual void func_00208AB0();
+
+    /**
+     * @brief Report whether the motion is busy.
+     * @return True while interpolating or while one of the low four motion flags is set.
+     */
+    virtual bool func_00208C80() const;
+
+    class FieldObject1573D0* unk90;
+    float unk94;
+    float unk98;
+    float unk9C;
+    u8 unkA0[0x10];
+    float unkB0;
+    float unkB4;
+    float unkB8;
+    u8 unkBC[0xC];
+    float unkC8;
+    float unkCC;
+    float unkD0;
+    float unkD4;
+    float unkD8;
+    float unkDC;
+    u32 unkE0;
+    u32 unkE4;
+    u32 unkE8;
+    u32 unkEC;
+    FieldVec4B unkF0;
+    FieldVec4A unk100;
+    FieldVec4B unk110;
+    float unk120;
+    float unk124;
+    float unk128;
+    u32 unk12C;
+    float unk130;
+    u8 unk134[0xC];
+    FieldVec4A unk140;
+    FieldVec4A unk150;
+    FieldVec4A unk160;
+    FieldVec4A unk170;
+    float unk180;
+    float unk184;
+    float unk188;
+    float unk18C;
+    u8 unk190[0x10];
+    FieldVec4A unk1A0;
+    FieldVec4A unk1B0;
+    float unk1C0;
+    float unk1C4;
+    float unk1C8;
+    u8 unk1CC[4];
+    LibMatrix44Value unk1D0;
+    u8 unk210_0_1 : 2;
+    u8 unk210_2 : 1;
+    u8 unk210_3 : 1;
+    u8 unk210_4_7 : 4;
+};
+
+class FieldClass152430;
+
+/** Partial FieldClass151460 with vtable D_150D00 in main data. */
+class FieldClass150D00 : public FieldClass151460
+{
+public:
+    /** @brief Start with no target, no selection and nothing pending. */
+    FieldClass150D00()
+    {
+        unk80 = 1;
+        unka0 = 0;
+        unk70 = 0x10;
+        unka4 = -1;
+        unka8 = -1;
+        unkAC = false;
+    }
+
+    virtual ~FieldClass150D00();
+
+    /** @brief Reset the base motion, then reselect entry zero. */
+    virtual void func_00208AB0();
+
+    /** @brief Start the interpolation and clear the pending-index flag. */
+    virtual void func_00208C30();
+
+    /**
+     * @brief Report whether the motion is busy.
+     * @return True while interpolating, while flag 4 is set, or while the byte at 0xAC is set.
+     */
+    virtual bool func_00208C80() const;
+
+    /** @brief Advance the timed height change and the selection, update the base motion, then move the transform. */
+    virtual void func_00208E60();
+
+    /**
+     * @brief Follow a new transform; unless flag 8 is set, also save the position and the pending index.
+     * @param source Transform to follow, or null.
+     * @param flags Update options.
+     */
+    virtual void func_00209160(void* source, u32 flags);
+
+    FieldVec4A unk90;
+    FieldClass152430* unka0;
+    s32 unka4;
+    s32 unka8;
+    bool unkAC;
+};
+
+/**
+ * @brief Start the camera motion's screen offset, or with a zero x stop it and clear the offsets and velocities.
+ * @param motion Camera motion to update.
+ * @param x Horizontal offset; zero stops the offset.
+ * @param y Vertical offset.
+ */
+extern "C" void func_002097F0(FieldClass1514D0* motion, float x, float y);
+
+/**
+ * @brief Turn the camera motion's yaw by an angle, wrapped to [0, 2pi): over a duration, or at once by rebuilding the
+ * matrix and placing the camera at the field origin plus its rotated offset.
+ * @param object Camera motion.
+ * @param angle Angle to add to the yaw.
+ * @param duration Time the turn takes; zero or less applies it at once.
+ */
+/**
+ * @brief Set the camera motion's yaw, wrapped to [0, 2pi): over a duration, or at once by rebuilding the matrix and
+ * placing the camera at the field origin plus its rotated offset.
+ * @param object Camera motion.
+ * @param angle New yaw.
+ * @param duration Time the turn takes; zero or less applies it at once.
+ */
+extern "C" void func_0020A470(FieldClass1514D0* object, float angle, float duration);
+
+/**
+ * @brief Restore the saved scale, view offsets, field of view and offset, clear the motion flags, turn back to the
+ * saved yaw and place the camera at the field camera's position plus its rotated offset.
+ * @param object Camera motion.
+ */
+extern "C" void func_002099B0(FieldClass1514D0* object);
+
+extern "C" void func_0020A600(FieldClass1514D0* object, float angle, float duration);
+
+class LibLookAtTransform;
+
+/** Partial object with a plane at offset 0x60: normal in x, y and z, distance in w. */
+struct FieldPlaneOwner60
+{
+    u8 unk00[0x60];
+    FieldVec4A plane;
+};
+
+/**
+ * @brief Mirror a point in the owner's plane.
+ * @param owner Object holding the plane: normal in x, y and z, distance in w.
+ * @param point Point to mirror.
+ * @return The mirrored point, with w = 1.
+ */
+extern "C" FieldVec4B func_0020C360(const FieldPlaneOwner60* owner, const FieldVec4A& point);
+
+/**
+ * @brief Measure the camera's look-at target: store the height and ground distance from the camera, and return the
+ * heading of the target around the camera.
+ * @param object Camera controller; receives the height in unkF0.y and the distance in unkF0.z.
+ * @param camera Camera transform.
+ * @return Heading in radians, or zero when the camera has no target.
+ */
+extern "C" float func_0020A340(FieldClass1514D0* object, LibLookAtTransform* camera);
+
+/**
+ * @brief Move the camera behind a followed object: read its position, add the camera offset rotated by its
+ *        orientation, then turn toward the camera source and rebuild the yaw quaternion and matrix.
+ * @param object Camera controller.
+ * @param target Followed object.
+ * @param position Receives the camera position.
+ */
+extern "C" void func_0020A790(FieldClass1514D0* object, FieldClass152430* target, FieldVec4B* position);
 
 /** Command node retaining a second buffer and two float operands. */
 class FieldClass151420 : public FieldClass152C70
@@ -744,6 +969,13 @@ public:
     LibMatrix44Value unk70;
 };
 
+/** Scale and name of a FieldClass151620 shape entry. */
+struct FieldShapeLabel
+{
+    float unk00;
+    char name[0x11];
+};
+
 /** A0-byte shape entry identified by MAIN vtable151620 and caller1FCD60. */
 class FieldClass151620 : public FieldListObject
 {
@@ -761,12 +993,26 @@ public:
      */
     static void operator delete(void* object);
 
+    /** @brief Start with a cleared shape, label and attachment. */
+    FieldClass151620()
+    {
+        shape.unk08[0] = 3;
+        shape.unk0b = 0;
+        shape.unk0c = 0;
+        shape.unk0e = -1;
+        // TODO: Only FieldVec4B's by-value assignment gives the extra stack copy, so unk10 may really be one.
+        reinterpret_cast<FieldVec4B&>(shape.unk10) = FieldVec4A(0.0f, 0.0f, 0.0f, 0.0f);
+        memset_guess(&label, 0, 0x14);
+        unk80 = 0;
+    }
+
     /** @brief Detach the optional attachment and destroy the inherited list node. */
     virtual ~FieldClass151620();
 
     u8 unk14[0xC];
     FieldShapeOwner18 shape;
-    u8 unk40[0x20];
+    FieldShapeLabel label;
+    u8 unk58[8];
     FieldShapeRecord20 record;
     FieldClass151570* unk80;
     char unk84[17];
@@ -801,6 +1047,12 @@ struct FieldFloatPair8
 class FieldClass15B900 : public FieldClass15B950
 {
 public:
+    FieldClass15B900()
+    {
+        unk8c = 0;
+        unkA0 = 0;
+    }
+
     FieldClass1514F8* unk8c;
     float unk90;
     float unk94;
@@ -808,7 +1060,8 @@ public:
     float unk9c;
     FieldFloatPair8* unkA0;
     s32 unkA4;
-    u8 unkA8[8];
+    float unkA8;
+    float unkAC;
 
     /** @brief Release interpolation storage, then destroy the inherited list. */
     virtual ~FieldClass15B900();
@@ -819,11 +1072,33 @@ public:
      */
     virtual void func_002DD7B0(float* key);
 
+    /**
+     * @brief Replace the track, then split the distance from the first key to the start into steps.
+     * @param first Start position.
+     * @param reuse Unused.
+     */
+    virtual void func_002DD870(const float* first, s32 reuse);
+
+    /**
+     * @brief Advance by one step or one frame and sample the track.
+     * @param output Sampled vector.
+     * @param unused Unused; callers pass 0.
+     * @return True when the motion finished.
+     */
+    virtual bool func_002DD5F0(FieldVec4B* output, s32 unused);
+
     /** @brief Clear the inherited list and release interpolation storage. */
     virtual void func_002DDA70();
 
     /** @brief Release the owned vector array and component allocation. */
     void func_002DCD20();
+
+    /**
+     * @brief Sample the track at a position along it.
+     * @param position Position along the track.
+     * @return Sampled vector, or zero without a track.
+     */
+    FieldVec4A func_002DCEF0(float position);
 };
 
 /** Partial FieldClass1515D0 with four more virtual slots, with vtable D_154D20 in main data. */
@@ -854,6 +1129,31 @@ public:
     virtual void func_0020BCF0(void* context);
 };
 
+/** FieldClass154D20 with vtable D_155560 in main data that owns an aligned copy of its resource blob. */
+class FieldClass155560 : public FieldClass154D20
+{
+public:
+    FieldClass155560()
+    {
+        unk14 = 0;
+    }
+
+    /** @brief Free the resource copy, then destroy the inherited storage. */
+    virtual ~FieldClass155560();
+
+    /** @brief Do nothing. */
+    virtual void func_0020BDA0();
+
+    /**
+     * @brief Copy another channel's resource blob into new aligned storage and bind it.
+     * @param other Source channel.
+     */
+    virtual void func_0020BD00(FieldClass154D20* other);
+
+    u8* unk10;
+    u8* unk14;
+};
+
 /** Shape-resource and list owner identified by MAIN vtable D_151640. */
 class FieldClass151640 : public FieldClass154D20, public FieldClass1502A0
 {
@@ -880,6 +1180,7 @@ public:
 };
 
 class FieldClass15B950;
+class LibTransform;
 
 /**
  * Partial FieldClass150F90 with three more virtual slots, with vtable D_151510
@@ -908,8 +1209,11 @@ public:
      */
     virtual s32 func_00204A10(s32 key);
 
-    /** @brief Reset the attached channel. */
-    virtual void func_00204E40();
+    /**
+     * @brief Reset the attached channel.
+     * @param value Release mode; the release ring passes zero.
+     */
+    virtual void func_00204E40(s32 value);
 
     /**
      * @brief Test or update the actor using another object.
@@ -933,63 +1237,12 @@ public:
      */
     virtual void func_0020BF50(void* resource);
 
-    /**
-     * @brief Test whether an object is stored at offset 0x148.
-     * @return True when the pointer at offset 0x148 is set.
-     */
-    bool test_unk148() const
-    {
-        if (unk148)
-        {
-            return true;
-        }
-
-        return false;
-    }
-
-    /**
-     * @brief Test bits of the word at offset 0x204.
-     * @param mask Bits to test.
-     * @return True when any bit in mask is set.
-     */
-    bool test_unk204(u32 mask) const
-    {
-        if (unk204 & mask)
-        {
-            return true;
-        }
-
-        return false;
-    }
-
     float unkA0;
     float unkA4;
     FieldClass154D20* unkA8;
     void* unkAC;
     void* unkB0;
-    u8 unkB4[0x10];
-    u8 unkc4[0x78];
-    u32 unk13c;
-    u8 unk140[4];
-    FieldClass15B950* unk144;
-    void* unk148;
-    u8 unk14c[0x24];
-    FieldVec4A unk170;
-    FieldVec4A unk180;
-    FieldVec4A unk190;
-    FieldVec4A unk1a0;
-    u8 unk1b0[0x10];
-    FieldVec4A unk1c0;
-    u8 unk1d0[0x10];
-    u32 unk1e0;
-    u8 unk1e4[0xC];
-    float unk1f0;
-    float unk1f4;
-    u8 unk1f8[4];
-    u32 unk1fc;
-    u32 unk200;
-    u32 unk204;
-    u32 unk208;
+    u8 unkB4[0xC];
 };
 #endif
 

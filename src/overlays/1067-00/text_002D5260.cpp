@@ -7,18 +7,16 @@
 #include "overlays/lib/moving_widget.h"
 #include "overlays/1067-00/text_002D5260.h"
 #include "overlays/1067-00/text_001E6C50.h"
+#include "overlays/1067-00/field_packet.h"
 #include "overlays/lib/render_channels.h"
 #include "overlays/lib/transitions.h"
-
-
-/**
- * @brief Allocate and align the drawing storage when it has no allocation.
- * @param storage Storage to initialize.
- * @param count Count used to calculate the drawing allocation size.
- * @return One on success, or zero when storage is already allocated or allocation fails.
- */
-extern "C" s32 func_461860(LibStorageBlock0C* storage, u32 count);
-
+#include "overlays/lib/clip_region.h"
+#include "overlays/lib/tooltip_frame.h"
+#include "vu0.h"
+#include "gs.h"
+#include "overlays/lib/transform_vu0.h"
+#include "overlays/lib/matrix_vu0.h"
+#include "overlays/lib/vector_inlines.h"
 
 /** Registry prefix containing the two 32-entry container lists. */
 struct FieldRegistry1B66A0
@@ -43,6 +41,16 @@ public:
     u8 unk08_rest : 4;
     u8 unk09[3];
 
+    /** @brief Start with no transition flagged. */
+    FieldScalarTransition2D6AF0()
+    {
+        unk08_0 = 0;
+        unk08_1 = 0;
+        unk08_2 = 0;
+        unk04 = 0;
+        unk08_3 = 0;
+    }
+
     /**
      * @brief Store the current scalar in the receiving object.
      * @param value Scalar to store.
@@ -56,16 +64,76 @@ public:
     virtual void func_slot0c(u8 value) = 0;
 };
 
-/** Partial Field row container with its secondary scalar transition state. */
+/** Field row container with its secondary scalar transition state, with vtable D_15B300 in main data. Partial. */
 class FieldClass15B300 : public LibClass1721F0, public FieldScalarTransition2D6AF0
 {
 public:
+    /** @brief Initialize the row container and add it to the second registry list. */
+    FieldClass15B300();
+
+    /** @brief Destroy the row container. */
+    virtual ~FieldClass15B300();
+
+    /**
+     * @brief Called when the selected index changes; does nothing here.
+     * @param index Selected index.
+     */
+    virtual void notify_index(s32 index);
+
+    /** @brief Called when the selection is cancelled; does nothing here. */
+    virtual void notify_cancel();
+
+    /**
+     * @brief Store a float and mark it present.
+     * @param value Float to store.
+     */
+    virtual void func_slot08(float value);
+
+    /**
+     * @brief Store the row container's transform byte.
+     * @param value Byte to store.
+     */
+    virtual void func_slot0c(u8 value);
+
+    /**
+     * @brief Apply controller input to the selection and scrolling state.
+     * @return True when the selection or scrolling state changes.
+     */
+    virtual bool func_00413020();
+
+    /** @brief Remove the container from the second registry list and queue it for release. */
+    virtual void destroy();
+
     u32 unk4c0;
 };
 
-/** Partial Field container with its secondary scalar transition state. */
+/** Field container with a panel and its secondary scalar transition state, with vtable D_15B670 in main data. */
 class FieldClass15B670 : public LibContainer, public FieldScalarTransition2D6AF0
 {
+public:
+    /** @brief Initialize the container and its panel, and add it to the first registry list. */
+    FieldClass15B670();
+
+    /** @brief Destroy the panel and the container. */
+    virtual ~FieldClass15B670();
+
+    /**
+     * @brief Store a float and mark it present.
+     * @param value Float to store.
+     */
+    virtual void func_slot08(float value);
+
+    /**
+     * @brief Store a byte in the scalar state.
+     * @param value Byte to store.
+     */
+    virtual void func_slot0c(u8 value);
+
+    /** @brief Remove the container from the first registry list and queue it for release. */
+    virtual void destroy();
+
+    LibPanel unk100;
+    u32 unk190;
 };
 
 /**
@@ -96,14 +164,6 @@ extern "C" s32 resident_sound_play(ResidentSound* receiver, s32 arg1, s32 arg2, 
  */
 extern "C" void func_466E40(LibMovementState* object, float x, float y, float duration);
 
-/** Partial container state with the panel constructed at offset 0x100. */
-struct FieldPanelState2D7820 : public LibContainer
-{
-    u8 unkf0[0x10];
-    LibPanel unk100;
-    u32 unk190;
-};
-
 /**
  * @brief Store two floats and mark the attached state updated when present.
  * @param object Owner of the optional state.
@@ -122,15 +182,6 @@ void func_002D5260(FieldClass15B200* object, float first, float second)
     }
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002D5260", func_002D5290);
-
-/** @brief Destroy the resource owner. */
-FieldClass15B200::~FieldClass15B200()
-{
-}
-
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002D5260", func_002D5A40);
-
 /** Partial LibWidget widget with vtable D_15B210 in main data. */
 class FieldClass15B210 : public LibWidget
 {
@@ -141,12 +192,235 @@ public:
     /** @brief Mark the widget for redraw. */
     virtual void func_00413D20();
 
+    /** @brief Write the four-colour quad into the drawing packet once. */
     virtual void draw();
 
     LibStorageBlock0C unk40;
+    u8 unk4c[4];
+    u32 colors[4];
+    float unk60;
 };
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002D5260", draw__16FieldClass15B210Fv);
+/** Four packed quad colors copied as one aligned block. */
+union FieldQuadColors
+{
+    unsigned __int128 packed;
+    LibWidgetColors4C5590 colors;
+} __attribute__((aligned(16)));
+
+extern "C" const FieldQuadColors D_30EC40;
+
+/**
+ * @brief Set the quad's four colors from their low 24 bits and mark it for redraw.
+ * @param quad Quad to color.
+ * @param colors Packed colors.
+ */
+static inline void set_quad_colors(FieldClass15B210* quad, const LibWidgetColors4C5590* colors)
+{
+    quad->colors[0] = colors->values[0] & 0xFFFFFF;
+    quad->colors[1] = colors->values[1] & 0xFFFFFF;
+    quad->colors[2] = colors->values[2] & 0xFFFFFF;
+    quad->colors[3] = colors->values[3] & 0xFFFFFF;
+    quad->needs_redraw = 1;
+}
+
+/**
+ * @brief Give the quad the default colors and a rectangle, and allocate its drawing storage.
+ * @param quad Quad to set up.
+ * @param x Horizontal position.
+ * @param y Vertical position.
+ * @param width Rectangle width.
+ * @param height Rectangle height.
+ * @return One on success, or zero when the storage can't be allocated.
+ */
+static inline s32 init_quad(FieldClass15B210* quad, float x, float y, float width, float height)
+{
+    quad->unk60 = 128.0f;
+    FieldQuadColors colors;
+    // TODO: copying the defaults through a pointer keeps the copy addressed from a register, as the game has it.
+    FieldQuadColors* defaults = &colors;
+    *defaults = D_30EC40;
+    set_quad_colors(quad, &defaults->colors);
+    quad->unk18.unk00 = x;
+    quad->unk18.unk04 = y;
+    quad->unk18.unk08 = width;
+    quad->unk18.unk0c = height;
+
+    if (!lib_allocate_drawing_storage(&quad->unk40, 22))
+    {
+        return 0;
+    }
+
+    quad->unk34 = 2;
+    quad->unk39 = 1;
+    return 1;
+}
+
+/**
+ * @brief Pack one grey level into all three colour channels.
+ * @param level Grey level.
+ * @return Packed colour.
+ */
+static inline u32 gray(u8 level)
+{
+    return ((u64)level << 16) | ((u64)level | ((u64)level << 8));
+}
+
+/**
+ * @brief Store the owner's bounds and flags, then create its colored child panel.
+ * @param object Resource owner; nothing is created when it has no parent.
+ * @param first Byte stored at offset 0x14.
+ * @param second Byte stored at offset 0x15.
+ * @param colors Four packed panel colors.
+ * @param x Horizontal position.
+ * @param y Vertical position.
+ * @param width Panel width.
+ * @param height Panel height.
+ * @return One once the panel is set up, or zero without a parent.
+ */
+extern "C" s32 func_002D5290(FieldClass15B200* object, u8 first, u8 second, const LibWidgetColors4C5590* colors,
+                             float x, float y, float width, float height)
+{
+    if (object->unk00 == 0)
+    {
+        return 0;
+    }
+
+    object->unk04 = x;
+    object->unk08 = y;
+    object->unk0c = width;
+    object->unk10 = height;
+    object->unk14 = first;
+    object->unk15 = second;
+    object->unk30 = new (0) FieldClass15B210;
+    init_quad(static_cast<FieldClass15B210*>(object->unk30), x, y, width, height);
+    set_quad_colors(static_cast<FieldClass15B210*>(object->unk30), colors);
+    lib_container_attach_widget(object->unk00, object->unk30);
+
+    if (object->unk28)
+    {
+        for (s32 i = 0; i < 4; i++)
+        {
+            FieldClass15B210* edge = new (0) FieldClass15B210;
+
+            switch (i)
+            {
+            case 0:
+                object->edge_colors.values[0] = gray(object->unk15);
+                object->edge_colors.values[1] = gray(object->unk15);
+                object->edge_colors.values[2] = gray(object->unk15);
+                object->edge_colors.values[3] = gray(object->unk15);
+                init_quad(edge, x, y + height - 2.0f, width, 2.0f);
+                break;
+            case 1:
+                object->edge_colors.values[0] = gray(object->unk14);
+                object->edge_colors.values[1] = gray(object->unk14);
+                object->edge_colors.values[2] = gray(object->unk14);
+                object->edge_colors.values[3] = gray(object->unk14);
+                init_quad(edge, x, y, width - 1.0f, 2.0f);
+                break;
+            case 2:
+                object->edge_colors.values[0] = gray(object->unk15);
+                object->edge_colors.values[1] = gray(object->unk15);
+                object->edge_colors.values[2] = gray(object->unk15);
+                object->edge_colors.values[3] = gray(object->unk15);
+                // TODO: two steps and a no-op cast keep the right edge's x out of the loop's hoisted values and
+                // in the game's operand order.
+                float left = width - 2.0f;
+                left = x + (float)left;
+                init_quad(edge, left, y, 2.0f, height - 2.0f);
+                break;
+            case 3:
+                object->edge_colors.values[0] = gray(object->unk14);
+                object->edge_colors.values[1] = gray(object->unk14);
+                object->edge_colors.values[2] = gray(object->unk14);
+                object->edge_colors.values[3] = gray(object->unk14);
+                init_quad(edge, x, 2.0f + y, 2.0f, height - 2.0f);
+                break;
+            }
+
+            set_quad_colors(edge, &object->edge_colors);
+            edge->draw_alpha = object->unk2c;
+            edge->needs_redraw = 1;
+            lib_container_attach_widget(object->unk00, edge);
+        }
+    }
+
+    return 1;
+}
+
+/** @brief Destroy the resource owner. */
+FieldClass15B200::~FieldClass15B200()
+{
+}
+
+/**
+ * @brief Initialize the resource owner.
+ * @param parent Associated owner.
+ * @param flag Initial resource flag.
+ */
+FieldClass15B200::FieldClass15B200(LibContainer* parent, u8 flag)
+{
+    unk10 = 0;
+    unk0c = 0;
+    unk08 = 0;
+    unk04 = 0;
+    // TODO: The owner is cleared before it is set; maybe the first five words were a cleared block of their own.
+    unk00 = 0;
+    unk00 = parent;
+    unk30 = 0;
+    unk14 = 0;
+    unk15 = 0;
+    edge_colors.values[0] = 0;
+    edge_colors.values[1] = 0;
+    edge_colors.values[2] = 0;
+    edge_colors.values[3] = 0;
+    unk28 = flag;
+    unk2c = 40.0f;
+}
+
+/** @brief Write the four-colour quad into the drawing packet once. */
+void FieldClass15B210::draw()
+{
+    if (!unk3b)
+    {
+        LibContainer* owner = container;
+        float x = owner->translation.x + unk18.unk00;
+        float y = owner->translation.y + unk18.unk04;
+        float alpha = (draw_alpha * lib_widget_container_alpha(owner)) / 128.0f;
+        FieldRuntime* runtime = g_field_runtime;
+        s32 left = (s32)(runtime->screen_offset_x + x * runtime->screen_scale_x);
+        s32 top = (s32)(runtime->screen_offset_y + y * runtime->screen_scale_y);
+        s32 right = (s32)(runtime->screen_offset_x + runtime->screen_scale_x * (x + unk18.unk08));
+        s32 bottom = (s32)(runtime->screen_offset_y + runtime->screen_scale_y * (y + unk18.unk0c));
+        s32 depth = owner->unka4 + unk34;
+        u32 shifted = (u32)alpha << 24;
+        u32 tints[4];
+
+        for (s32 i = 0; i < 4; i++)
+        {
+            tints[i] = colors[i] | shifted;
+        }
+
+        u64* cursor = reinterpret_cast<u64*>(unk40.dma_address);
+        packet_tag = cursor;
+        packet = cursor;
+        cursor[2] = GIF_TAG_NREG(10) | GIF_TAG_FLG_REGLIST | 1;
+        cursor[3] = 0x000000F515151510;
+        cursor[4] = 0x24C;
+        cursor[5] = tints[0];
+        cursor[6] = lib_frame_xyz(left, top, depth);
+        cursor[7] = tints[3];
+        cursor[8] = lib_frame_xyz(right, top, depth);
+        cursor[9] = tints[1];
+        cursor[10] = lib_frame_xyz(left, bottom, depth);
+        cursor[11] = tints[2];
+        cursor[12] = lib_frame_xyz(right, bottom, depth);
+        cursor[13] = 0;
+        *packet_tag = DMA_TAG((reinterpret_cast<u32>(cursor + 14) - reinterpret_cast<u32>(packet_tag) - LIB_DRAW_QWORD_SIZE) / LIB_DRAW_QWORD_SIZE, DMA_TAG_ID_END, 0);
+        unk3b = 1;
+    }
+}
 
 /** @brief Mark the widget for redraw. */
 void FieldClass15B210::func_00413D20()
@@ -222,7 +496,144 @@ void ItemCreationOptionResourceDisplay::func_002D5CF0(void* allocation, FieldRes
     unk114 = 1;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002D5260", func_002D5DA0);
+/** @brief Load the resource image's texture and palette, then draw the animation frame from them once. */
+void ItemCreationOptionResourceDisplay::draw()
+{
+    if (unkcc != 0 && !unk3b)
+    {
+        unk50.set_position(unk18.unk00, unk18.unk04);
+        unk50.unk50 = draw_alpha;
+        LibImageHeader* header = reinterpret_cast<LibImageHeader*>(reinterpret_cast<u8*>(unkcc) + 0x10);
+        LibImageInfo* image = reinterpret_cast<LibImageInfo*>(reinterpret_cast<u8*>(header) + header->image_offset);
+
+        if (g_texture_cache->find_texture(reinterpret_cast<LibTextureRequest*>(image),
+                                          *reinterpret_cast<u32*>(header->name), header->id, 0, header->flags, 1,
+                                          0) == 1)
+        {
+            g_texture_cache->release_unstamped();
+
+            if (g_texture_cache->find_texture(reinterpret_cast<LibTextureRequest*>(image),
+                                              *reinterpret_cast<u32*>(header->name), header->id, 0, header->flags, 1,
+                                              0) == 1)
+            {
+                return;
+            }
+        }
+
+        if (header->unk02)
+        {
+            g_texture_cache->func_004A6EA0(header, 0, 1);
+        }
+
+        LibTextureCache* cache = g_texture_cache;
+        u64 tex0 = cache->entries[cache->slot_entries[0]].tex0;
+        u64 clut = cache->cluts[cache->clut_slot_entries[0]].tex0;
+        unk110 = (tex0 >> 14) & 0x3F;
+        unk111 = (tex0 >> 20) & 0x3F;
+        unk112 = (tex0 >> 26) & 0xF;
+        unk113 = (tex0 >> 30) & 0xF;
+        unk10c = tex0 & 0x3FFF;
+        unk10e = (clut >> 37) & 0x3FFF;
+        u16 texture_base = unk10c;
+        u16 clut_base = unk10e;
+
+        if (unk114)
+        {
+            unk114 = 0;
+        }
+
+        unk50.set_resource(unk108, reinterpret_cast<const LibImageFormat*>(&unk10c));
+        LibImagePalette* palette =
+            reinterpret_cast<LibImagePalette*>(reinterpret_cast<u8*>(header) + header->palette_offset);
+        s32 palette_blocks = (header->palette_size + 15) / 16;
+        u64* start = reinterpret_cast<u64*>(unk40.dma_address);
+        u64* cursor = start;
+        packet = start;
+        *cursor = DMA_TAG(6, DMA_TAG_ID_CNT, 0);
+        cursor += 2;
+        *cursor = GIF_TAG_NREG(1) | 4;
+        cursor++;
+        *cursor = GIF_REGISTER_AD;
+        cursor++;
+        *cursor = ((u64)header->palette_format << 56) |
+                  (((u64)clut_base << 32) | (((palette->bitbltbuf >> 48) & 0x3F) << 48));
+        cursor++;
+        *cursor = GS_REGISTER_BITBLTBUF;
+        cursor++;
+        *cursor = 0;
+        cursor++;
+        *cursor = GS_REGISTER_TRXPOS;
+        cursor++;
+        *cursor = (palette->trxreg & 0xFFF) | (((palette->trxreg >> 32) & 0xFFF) << 32);
+        cursor++;
+        *cursor = GS_REGISTER_TRXREG;
+        cursor++;
+        *cursor = 0;
+        cursor++;
+        *cursor = GS_REGISTER_TRXDIR;
+        cursor++;
+        *cursor = (s64)palette_blocks | (GIF_TAG_FLG_IMAGE | GIF_TAG_EOP);
+        cursor++;
+        *cursor = 0;
+        cursor++;
+        *cursor = (s64)palette_blocks | DMA_TAG_ID_REF |
+                  (((u64)reinterpret_cast<u32>(palette->colors) & 0x0FFFFFFF) << 32);
+        cursor += 2;
+        s32 size = image->data_size;
+        s32 width = image->width;
+        LibImagePalette* pixels =
+            reinterpret_cast<LibImagePalette*>(reinterpret_cast<u8*>(header) + image->pixel_offset);
+        s32 pixel_blocks = (size + 15) / 16;
+        *cursor = DMA_TAG(6, DMA_TAG_ID_CNT, 0);
+        cursor += 2;
+        *cursor = GIF_TAG_NREG(1) | 4;
+        cursor++;
+        *cursor = GIF_REGISTER_AD;
+        cursor++;
+        s32 code = (header->flags & LIB_IMAGE_SWIZZLED) ? 0 : image->texture_code;
+        u64 buffer = ((u64)texture_base << 32) | (((pixels->bitbltbuf >> 48) & 0x3F) << 48);
+        *cursor = buffer | ((s64)code << 56);
+        cursor++;
+        *cursor = GS_REGISTER_BITBLTBUF;
+        cursor++;
+        *cursor = 0;
+        cursor++;
+        *cursor = GS_REGISTER_TRXPOS;
+        cursor++;
+        *cursor = (s64)width | ((u64)image->height << 32);
+        cursor++;
+        *cursor = GS_REGISTER_TRXREG;
+        cursor++;
+        *cursor = 0;
+        cursor++;
+        *cursor = GS_REGISTER_TRXDIR;
+        cursor++;
+        *cursor = (s64)pixel_blocks | (GIF_TAG_FLG_IMAGE | GIF_TAG_EOP);
+        cursor++;
+        *cursor = 0;
+        cursor++;
+        *cursor = (s64)pixel_blocks | DMA_TAG_ID_REF |
+                  (((u64)reinterpret_cast<u32>(pixels->colors) & 0x0FFFFFFF) << 32);
+        cursor += 2;
+        *cursor = DMA_TAG(2, DMA_TAG_ID_CNT, 0);
+        cursor += 2;
+        *cursor = GIF_TAG_NREG(1) | GIF_TAG_EOP | 1;
+        cursor++;
+        *cursor = GIF_REGISTER_AD;
+        cursor++;
+        *cursor = 0;
+        cursor++;
+        *cursor = GS_REGISTER_TEXFLUSH;
+        cursor++;
+        packet_tag = cursor;
+        *cursor = DMA_TAG(7, DMA_TAG_ID_END, 0);
+        cursor += 2;
+        LibContainer* owner = container;
+        LibCallbackTransform& transform = *owner;
+        func_004535B0(&unk50, &cursor, &transform.translation, transform.unka4 + unk34, owner->unkE0, 0);
+        unk3b = 1;
+    }
+}
 
 /** @brief Mark the resource widget updated and refresh its base drawing state. */
 void ItemCreationOptionResourceDisplay::func_00413D20()
@@ -258,7 +669,7 @@ s32 ItemCreationOptionResourceDisplay::func_002D6440(float x, float y, FieldReso
     unk18.unk00 = x;
     unk18.unk04 = y;
 
-    if (func_461860(&unk40, 56) == 0)
+    if (lib_allocate_drawing_storage(&unk40, 56) == 0)
     {
         return 0;
     }
@@ -294,221 +705,122 @@ FieldClass15B210::~FieldClass15B210()
 {
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002D5260", func_002D65E0);
-
-/** Partial LibTransform with vtable D_15B270 in main data. */
-class FieldClass15B270 : public LibTransform
+// TODO: The base widget's destructor is out of line in other units but inlined here, so it is only inline in this unit.
+/** @brief Destroy the widget. */
+inline ItemCreationClass175110::~ItemCreationClass175110()
 {
-public:
-    /** @brief Destroy the object. */
-    virtual ~FieldClass15B270();
+}
 
-    /**
-     * @brief Default transform hook that performs no work.
-     */
-    virtual void render();
-
-    /**
-     * @brief Store the translation coordinates and mark the transform dirty.
-     * @param x Horizontal translation.
-     * @param y Vertical translation.
-     * @param z Third translation component.
-     */
-    virtual void set_translation(float x, float y, float z);
-
-    /**
-     * @brief Copy the translation vector and mark the transform dirty.
-     * @param value Translation vector to copy.
-     */
-    virtual void set_translation_vector(const LibVector4* value);
-
-    /**
-     * @brief Copy the translation vector and mark the transform dirty.
-     * @param value Translation vector to copy.
-     */
-    virtual void copy_translation(const LibVector4* value);
-
-    /**
-     * @brief Build the rotation quaternion from three angles and mark the transform dirty.
-     * @param x First rotation angle.
-     * @param y Second rotation angle.
-     * @param z Third rotation angle.
-     */
-    virtual void set_rotation(float x, float y, float z);
-
-    /**
-     * @brief Build the rotation quaternion from an angle vector and mark the transform dirty.
-     * @param value Rotation angles to convert.
-     */
-    virtual void set_rotation_vector(const LibVector4* value);
-
-    /**
-     * @brief Build the rotation quaternion from an angle vector and mark the transform dirty.
-     * @param value Rotation angles to convert.
-     */
-    virtual void convert_rotation(const LibVector4* value);
-
-    /**
-     * @brief Copy the rotation quaternion and mark the transform dirty.
-     * @param value Quaternion to copy.
-     */
-    virtual void set_orientation(const LibVector4* value);
-
-    /**
-     * @brief Copy the rotation quaternion and mark the transform dirty.
-     * @param value Quaternion to copy.
-     */
-    virtual void copy_orientation(const LibVector4* value);
-
-    /**
-     * @brief Store the quaternion components and mark the transform dirty.
-     * @param x First quaternion component.
-     * @param y Second quaternion component.
-     * @param z Third quaternion component.
-     * @param w Scalar quaternion component.
-     */
-    virtual void set_orientation_components(float x, float y, float z, float w);
-
-    /**
-     * @brief Store the scale components and mark the transform dirty.
-     * @param x Horizontal scale factor.
-     * @param y Vertical scale factor.
-     * @param z Third scale factor.
-     */
-    virtual void set_scale(float x, float y, float z);
-
-    /**
-     * @brief Copy the scale vector and mark the transform dirty.
-     * @param value Scale vector to copy.
-     */
-    virtual void set_scale_vector(const LibVector4* value);
-
-    /**
-     * @brief Copy the scale vector and mark the transform dirty.
-     * @param value Scale vector to copy.
-     */
-    virtual void copy_scale(const LibVector4* value);
-
-    /**
-     * @brief Clear the inherited state byte.
-     */
-    virtual void set_default_draw_bucket();
-
-    /**
-     * @brief Default output hook that returns zero.
-     * @param output Caller output; unused.
-     * @return Zero.
-     */
-    virtual s32 get_box_cull_center(void* output);
-
-    /**
-     * @brief Test whether the supplied value is negative.
-     * @param value Value to test.
-     * @param mode Additional caller mode; unused.
-     * @return One if the value is negative, otherwise zero.
-     */
-    virtual s32 set_fade_alpha(float value, float mode);
-
-    /**
-     * @brief Read the stored translation vector.
-     * @return Pointer to the translation vector.
-     */
-    virtual const LibVector4* get_bounding_sphere();
-
-    /**
-     * @brief Default matrix hook that performs no work.
-     * @param matrix Caller matrix; unused.
-     * @param context Caller context; unused.
-     */
-    virtual void build_packet(const void* matrix, void* context);
-
-    /**
-     * @brief Return the default transform creation result.
-     * @return Null.
-     */
-    virtual LibTransformOwner* clone();
-
-    /**
-     * @brief Default receiver hook that performs no work.
-     */
-    virtual void release_clone();
-
-    /**
-     * @brief Read the additional local translation.
-     * @return Stored translation vector; only xyz is used to build the offset matrix.
-     */
-    virtual const LibVector4* get_offset_translation() const;
-
-    /**
-     * @brief Read the additional local rotation.
-     * @return Stored quaternion in x, y, z, w order.
-     */
-    virtual const LibVector4* get_offset_rotation() const;
-
-    /**
-     * @brief Read the additional local scale.
-     * @return Stored scale vector; only xyz is used to build the offset matrix.
-     */
-    virtual const LibVector4* get_offset_scale() const;
-
-    /**
-     * @brief Return the object transformation matrix.
-     * @return Transformation matrix.
-     */
-    virtual const LibMatrix44Value* get_transform_matrix();
-
-    /** @brief Update the object transformation and its additional matrices. */
-    virtual void update_transform_matrix();
-};
+/** @brief Destroy the resource widget. */
+ItemCreationOptionResourceDisplay::~ItemCreationOptionResourceDisplay()
+{
+}
 
 /** @brief Destroy the object. */
 FieldClass15B270::~FieldClass15B270()
 {
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002D5260", update_transform_matrix__16FieldClass15B270Fv);
-
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002D5260", func_002D68F0);
-
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002D5260", func_002D69A0);
-
 /**
- * @brief Perform no work.
- * @param object Receiver or first argument; unused.
+ * @brief Multiply a transform's combined and base matrices by an extra matrix.
+ * @param object Transform to update.
+ * @param extra Extra matrix.
  */
-void func_002D6A20(void* object)
+static inline void apply_extra_matrix(LibTransform* object, const LibMatrix44Value* extra)
 {
+    LibMatrix44Value* transform = &object->transform;
+
+    vu0_multiply_matrix(transform, transform, extra);
+    vu0_multiply_matrix_vf5_vf8(&object->base_transform);
+}
+
+/** @brief Update the object transformation, then apply the enabled extra matrices to the base and combined matrices. */
+void FieldClass15B270::update_transform_matrix()
+{
+    u8 was_dirty = unk51;
+
+    LibTransform::update_transform_matrix();
+
+    if (was_dirty == 0 && unk51 == 1)
+    {
+        if (unk290_0)
+        {
+            apply_extra_matrix(this, &unk210);
+        }
+
+        if (unk290_1)
+        {
+            apply_extra_matrix(this, &unk250);
+        }
+    }
 }
 
 /**
- * @brief Perform no work.
- * @param object Receiver or first argument; unused.
+ * @brief Build the second extra matrix's rotation from three angles and mark the transform dirty.
+ * @param object Transform to update.
+ * @param angles Angles in radians about x, y and z.
  */
-void func_002D6A30(void* object)
+extern "C" void func_002D68F0(FieldClass15B270* object, const float* angles)
+{
+    FieldVec4B quaternion;
+
+    lib_quaternion_from_euler(&quaternion, angles);
+    vu0_start_microprogram_720_vf5(&quaternion);
+    matrix_row_vector(object->unk250, 3).x = 0.0f;
+    matrix_row_vector(object->unk250, 3).y = 0.0f;
+    matrix_row_vector(object->unk250, 3).z = 0.0f;
+    matrix_row_vector(object->unk250, 3).w = 1.0f;
+    vu0_wait_microprogram();
+    vu0_store_rows_vf8_vf10(&object->unk250);
+    object->unk290_1 = 1;
+    object->transform_dirty = 1;
+}
+
+/** @brief Initialize the transform and its two extra matrices. */
+FieldClass15B270::FieldClass15B270()
+{
+    unk210.set_identity();
+    unk250.set_identity();
+    unk290_0 = 0;
+    unk290_1 = 0;
+    type_id = 0x4000;
+}
+
+/**
+ * @brief Called when the selected index changes; does nothing here.
+ * @param index Selected index; unused.
+ */
+void FieldClass15B300::notify_index(s32 index)
 {
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002D5260", func_002D6A40);
+/** @brief Called when the selection is cancelled; does nothing here. */
+void FieldClass15B300::notify_cancel()
+{
+}
+
+/** @brief Destroy the row container. */
+FieldClass15B300::~FieldClass15B300()
+{
+}
 
 /**
  * @brief Store the row container's transform byte.
- * @param object Field row container.
  * @param value Byte to store.
  */
-void func_002D6AD0(FieldClass15B300* object, u8 value)
+void FieldClass15B300::func_slot0c(u8 value)
 {
-    object->unkab = value;
+    unkab = value;
 }
 
 /**
  * @brief Store a float and mark it present.
- * @param object Receiver to update.
  * @param value Float to store.
  */
-void func_002D6AE0(FieldClass15B300* object, float value)
+void FieldClass15B300::func_slot08(float value)
 {
-    object->unkE0 = value;
-    object->geometry_dirty = 1;
+    unkE0 = value;
+    geometry_dirty = 1;
 }
 
 /**
@@ -569,47 +881,46 @@ s32 func_002D6AF0(FieldScalarTransition2D6AF0* object)
 }
 
 /**
- * @brief Apply controller input to the row container's selection and scrolling state.
- * @param object Field row container.
- * @return One when its selection or scrolling state changes, otherwise zero.
+ * @brief Apply controller input to the selection and scrolling state.
+ * @return True when the selection or scrolling state changes.
  */
-bool func_002D6CB0(FieldClass15B300* object)
+bool FieldClass15B300::func_00413020()
 {
     bool changed = false;
-    s32 selection = object->unk312;
+    s32 selection = unk312;
     s32 row_step = 0;
-    u16 buttons = g_field_runtime->inputs[object->unk315].unk04;
+    u16 buttons = g_field_runtime->inputs[unk315].unk04;
     s32 page_step = 0;
 
     if (buttons & 0x10)
     {
-        if (selection < object->unk310)
+        if (selection < unk310)
         {
             row_step--;
         }
         else
         {
-            selection -= object->unk310;
+            selection -= unk310;
         }
     }
     else if (buttons & 0x40)
     {
-        if (selection >= object->unk310 * (object->unk311 - 1))
+        if (selection >= unk310 * (unk311 - 1))
         {
             row_step++;
         }
         else
         {
-            selection += object->unk310;
+            selection += unk310;
         }
     }
     else if (buttons & 0x80)
     {
-        if (object->unk310 > 1)
+        if (unk310 > 1)
         {
             if (selection == 0)
             {
-                selection = object->unk310 - 1;
+                selection = unk310 - 1;
                 row_step--;
             }
             else
@@ -620,12 +931,12 @@ bool func_002D6CB0(FieldClass15B300* object)
     }
     else if (buttons & 0x20)
     {
-        if (object->unk310 > 1)
+        if (unk310 > 1)
         {
-            if (selection == object->unk310 * object->unk311 - 1)
+            if (selection == unk310 * unk311 - 1)
             {
                 row_step++;
-                selection = object->unk310 * (object->unk311 - 1);
+                selection = unk310 * (unk311 - 1);
             }
             else
             {
@@ -635,76 +946,76 @@ bool func_002D6CB0(FieldClass15B300* object)
     }
     else if (buttons & 0x400)
     {
-        if (object->unk304 > 0)
+        if (unk304 > 0)
         {
             page_step--;
         }
         else
         {
-            selection %= object->unk310;
+            selection %= unk310;
         }
     }
     else if (buttons & 0x800)
     {
-        if (object->unk304 < object->unk300)
+        if (unk304 < unk300)
         {
             page_step++;
         }
         else
         {
-            selection = selection % object->unk310 + object->unk310 * (object->unk311 - 1);
+            selection = selection % unk310 + unk310 * (unk311 - 1);
         }
     }
 
-    if (object->unk4c0 & 1)
+    if (unk4c0 & 1)
     {
         bool wrapped = false;
 
-        if (row_step < 0 && object->unk304 <= 0)
+        if (row_step < 0 && unk304 <= 0)
         {
-            object->unk304 = object->unk300;
-            selection = selection % object->unk310 + object->unk310 * (object->unk311 - 1);
+            unk304 = unk300;
+            selection = selection % unk310 + unk310 * (unk311 - 1);
             wrapped = true;
         }
-        else if (row_step > 0 && object->unk304 >= object->unk300)
+        else if (row_step > 0 && unk304 >= unk300)
         {
-            object->unk304 = 0;
+            unk304 = 0;
             wrapped = true;
-            selection %= object->unk310;
+            selection %= unk310;
         }
 
         if (wrapped)
         {
-            object->func_00412C10(object->unk304);
-            func_413BB0(&static_cast<LibClass1723F0&>(*object));
+            func_00412C10(unk304);
+            func_413BB0(&static_cast<LibClass1723F0&>(*this));
             changed = true;
         }
     }
 
-    if (selection != object->unk312)
+    if (selection != unk312)
     {
-        object->unk312 = selection;
+        unk312 = selection;
         float duration;
 
         if (row_step != 0)
         {
-            duration = object->unk2c8 / 60.0f;
+            duration = unk2c8 / 60.0f;
         }
         else
         {
             duration = 0.05f;
         }
 
-        func_466E40(&object->unk190,
-                     object->unk2cc + object->unk2c0 * (selection % object->unk310),
-                     object->unk2d0 + object->unk2c4 * (selection / object->unk310), duration);
+        func_466E40(&unk190,
+                     unk2cc + unk2c0 * (selection % unk310),
+                     unk2d0 + unk2c4 * (selection / unk310), duration);
         changed = true;
     }
 
-    if ((row_step < 0 && object->unk304 > 0) || (row_step > 0 && object->unk304 < object->unk300))
+    if ((row_step < 0 && unk304 > 0) || (row_step > 0 && unk304 < unk300))
     {
-        object->unk313 = row_step;
-        object->unk314 = 1;
+        unk313 = row_step;
+        unk314 = 1;
         changed = true;
     }
 
@@ -712,25 +1023,25 @@ bool func_002D6CB0(FieldClass15B300* object)
     {
         if (page_step < 0)
         {
-            object->unk304 -= object->unk311;
+            unk304 -= unk311;
 
-            if (object->unk304 < 0)
+            if (unk304 < 0)
             {
-                object->unk304 = 0;
+                unk304 = 0;
             }
         }
         else
         {
-            object->unk304 += object->unk311;
+            unk304 += unk311;
 
-            if (object->unk304 > object->unk300)
+            if (unk304 > unk300)
             {
-                object->unk304 = object->unk300;
+                unk304 = unk300;
             }
         }
 
-        object->func_00412C10(object->unk304);
-        func_413BB0(&static_cast<LibClass1723F0&>(*object));
+        func_00412C10(unk304);
+        func_413BB0(&static_cast<LibClass1723F0&>(*this));
         changed = true;
     }
 
@@ -742,11 +1053,8 @@ bool func_002D6CB0(FieldClass15B300* object)
     return changed;
 }
 
-/**
- * @brief Remove the first matching entry from the second registry list and queue the container for release.
- * @param object Container to remove and release.
- */
-void func_002D70F0(LibContainer* object)
+/** @brief Remove the container from the second registry list and queue it for release. */
+void FieldClass15B300::destroy()
 {
     FieldRegistry1B66A0* registry = D_001B66A0;
 
@@ -754,7 +1062,7 @@ void func_002D70F0(LibContainer* object)
     {
         for (s32 i = 0; i < 32; i++)
         {
-            if (registry->unka0[i] == object)
+            if (registry->unka0[i] == this)
             {
                 registry->unka0[i] = 0;
                 break;
@@ -762,12 +1070,43 @@ void func_002D70F0(LibContainer* object)
         }
     }
 
-    object->LibCallbackTransform::destroy();
+    LibCallbackTransform::destroy();
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002D5260", func_002D7150);
+// TODO: Other units call this constructor; here it is inlined, so it is only inline in this unit.
+/** @brief Set the base type ID. */
+inline LibClass1721F0::LibClass1721F0()
+{
+    set_type_id(0x6FF6);
+}
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002D5260", func_002D72B0);
+/** @brief Initialize the row container and add it to the second registry list. */
+FieldClass15B300::FieldClass15B300()
+{
+    type_id = 0x4043;
+    FieldRegistry1B66A0* registry = D_001B66A0;
+
+    if (registry != 0)
+    {
+        for (s32 i = 0; i < 32; i++)
+        {
+            if (registry->unka0[i] == 0)
+            {
+                registry->unka0[i] = this;
+                break;
+            }
+        }
+    }
+
+    unk4c0 = 0;
+    unk4a8 = 0;
+    unk4a9 = 0;
+}
+
+/** @brief Destroy the aggregate and the container. */
+LibClass172320::~LibClass172320()
+{
+}
 
 /** @brief Release the widget storage and destroy its base. */
 LibListIndicator::~LibListIndicator()
@@ -781,13 +1120,50 @@ LibClass172320::LibClass172320()
 
 #include "overlays/lib/list_indicator_inlines.h"
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002D5260", func_002D7540);
+/**
+ * @brief Move a widget horizontally and mark it for redraw.
+ * @param widget Widget to move.
+ * @param x New left edge.
+ */
+static inline void set_widget_x(LibWidget* widget, float x)
+{
+    widget->unk18.unk00 = x;
+    widget->needs_redraw = 1;
+}
 
 /**
- * @brief Remove the first matching entry from the first registry list and queue the container for release.
- * @param object Container to remove and release.
+ * @brief Fit the panel around a text line, centred on the screen, shrinking the text when it is too wide.
+ * @param object Container whose panel frames the text.
+ * @param text Text line to measure and place.
  */
-void func_002D7630(LibContainer* object)
+extern "C" void func_002D7540(FieldClass15B670* object, LibTextWidget* text)
+{
+    LibTextExtent* bounds = lib_text_measure_bounds(text);
+
+    if (64.0f + bounds->width > 576.0f)
+    {
+        object->unk100.set_width(576.0f);
+        set_widget_x(&object->unk100, 32.0f);
+        float scale = 512.0f / bounds->width;
+
+        set_widget_x(text, 64.0f);
+        text->set_scale(scale);
+    }
+    else
+    {
+        float width = bounds->width;
+
+        width += 64.0f;
+        object->unk100.set_width(width);
+        float x = 0.5f * (640.0f - width);
+
+        set_widget_x(&object->unk100, x);
+        set_widget_x(text, 32.0f + x);
+    }
+}
+
+/** @brief Remove the container from the first registry list and queue it for release. */
+void FieldClass15B670::destroy()
 {
     FieldRegistry1B66A0* registry = D_001B66A0;
 
@@ -795,7 +1171,7 @@ void func_002D7630(LibContainer* object)
     {
         for (s32 i = 0; i < 32; i++)
         {
-            if (registry->unk20[i] == object)
+            if (registry->unk20[i] == this)
             {
                 registry->unk20[i] = 0;
                 break;
@@ -803,10 +1179,27 @@ void func_002D7630(LibContainer* object)
         }
     }
 
-    object->LibCallbackTransform::destroy();
+    LibCallbackTransform::destroy();
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002D5260", func_002D7690);
+/** @brief Initialize the container and its panel, and add it to the first registry list. */
+FieldClass15B670::FieldClass15B670()
+{
+    type_id = 0x400E;
+    FieldRegistry1B66A0* registry = D_001B66A0;
+
+    if (registry != 0)
+    {
+        for (s32 i = 0; i < 32; i++)
+        {
+            if (registry->unk20[i] == 0)
+            {
+                registry->unk20[i] = this;
+                break;
+            }
+        }
+    }
+}
 
 /**
  * @brief Configure the container transform and panel, then attach the panel and store the supplied value.
@@ -820,7 +1213,7 @@ INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002D5260", func_002D76
  * @param height Panel height.
  * @return One on panel setup success, otherwise zero.
  */
-s32 func_002D7820(FieldPanelState2D7820* object, u32 value, s8 mode, s32 transform,
+s32 func_002D7820(FieldClass15B670* object, u32 value, s8 mode, s32 transform,
                   float x, float y, float width, float height)
 {
     lib_container_init(object, mode, x, y, 9, 0.0f, transform);
@@ -837,13 +1230,54 @@ s32 func_002D7820(FieldPanelState2D7820* object, u32 value, s8 mode, s32 transfo
     return 1;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002D5260", func_002D78E0);
+/** Resource widget with vtable D_15B740 in main data, with a hook that can add to its packet. Partial. */
+class FieldClass15B740 : public ItemCreationClass175110
+{
+public:
+    /** @brief Destroy the resource widget. */
+    virtual ~FieldClass15B740();
+
+    /** @brief Draw the resource image, then let the hook add to the packet. */
+    virtual void draw();
+
+    /**
+     * @brief Add to the widget's packet after the image.
+     * @param cursor Packet cursor.
+     * @param depth Drawing depth.
+     */
+    virtual void func_002D79C0(u64** cursor, u32 depth);
+};
+
+/** @brief Draw the resource image, then let the hook add to the packet. */
+void FieldClass15B740::draw()
+{
+    if (unk3b)
+    {
+        return;
+    }
+
+    unk50.set_position(unk18.unk00, unk18.unk04);
+    unk50.unk50 = draw_alpha;
+    u64* start = reinterpret_cast<u64*>(unk40.dma_address);
+    u64* cursor = start;
+    packet_tag = start;
+    packet = start;
+    cursor += 2;
+    LibContainer* owner = container;
+    LibCallbackTransform& transform = *owner;
+
+    func_004535B0(&unk50, &cursor, &transform.translation, transform.unka4 + unk34, owner->unkE0, 0);
+    func_002D79C0(&cursor, container->unka4 + unk34);
+    *packet_tag = DMA_TAG((reinterpret_cast<u32>(cursor) - reinterpret_cast<u32>(packet_tag) - LIB_DRAW_QWORD_SIZE) / LIB_DRAW_QWORD_SIZE, DMA_TAG_ID_END, 0);
+    unk3b = 1;
+}
 
 /**
- * @brief Perform no work.
- * @param object Receiver or first argument; unused.
+ * @brief Add nothing to the packet.
+ * @param cursor Packet cursor; unused.
+ * @param depth Drawing depth; unused.
  */
-void func_002D79C0(void* object)
+void FieldClass15B740::func_002D79C0(u64** cursor, u32 depth)
 {
 }
 
@@ -902,21 +1336,6 @@ void FieldClass15B770::func_001DDB30(void* argument)
     lib_finish_packet(this);
 }
 
-struct LibPacketQueue;
-extern "C" LibPacketQueue* g_packet_queue;
-
-/**
- * @brief Append a packet address and optional completion context to the queue.
- * @param queue Packet queue.
- * @param operation Queue operation value.
- * @param flags Entry flags.
- * @param address Packet hardware address.
- * @param value Additional entry value.
- * @param completion Optional completion context.
- * @return One when queued, or zero when the queue is full.
- */
-extern "C" s32 func_4DC4F0(LibPacketQueue* queue, u32 operation, u32 flags, u32 address, u32 value, void* completion);
-
 /** @brief Queue the prepared packets, with the completion callback on the last one. */
 void FieldClass15B770::render()
 {
@@ -929,7 +1348,130 @@ void FieldClass15B770::render()
     }
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002D5260", build_packet__16FieldClass15B770FPCvPv);
+struct LibRingPacket;
+
+extern "C" LibRingPacket* func_004DB410(LibPacketRing* ring, const LibRingPacket* packet, u64 value);
+
+extern LibPacketRing* D_001B6644;
+
+/**
+ * @brief Upload the loaded images' textures and palettes and build one DMA chain for each.
+ * @param matrix Unused.
+ * @param context Unused.
+ */
+void FieldClass15B770::build_packet(const void* matrix, void* context)
+{
+    unk63 = 0;
+    dma_pending = 0;
+    s32 count = 0;
+
+    for (s32 index = 0; index < 32; index++)
+    {
+        if (entries[index].image_buffer)
+        {
+            count++;
+        }
+    }
+
+    if (!count)
+    {
+        return;
+    }
+
+    packet_cursor = reinterpret_cast<u64*>(reinterpret_cast<u32>(packet_buffer) | UNCACHED_SEGMENT);
+    packet_count = 0;
+
+    if (unk14ac_1)
+    {
+        g_texture_cache->stamp = 1;
+    }
+
+    if (unk14ac_2)
+    {
+        g_texture_cache->stamp = 2;
+    }
+
+    for (s32 index = 0; index < 32; index++)
+    {
+        if (entries[index].image_buffer)
+        {
+            FieldImageFile15B770* file = reinterpret_cast<FieldImageFile15B770*>(
+                (reinterpret_cast<u32>(entries[index].image_buffer) + 0x7F) & ~0x7F);
+            s32 slot = index + 2;
+            LibImageHeader* header = &file->header;
+            LibImageInfo* image = reinterpret_cast<LibImageInfo*>(reinterpret_cast<u8*>(header) + header->image_offset);
+            u32 texture = g_texture_cache->find_texture(reinterpret_cast<LibTextureRequest*>(image),
+                                                        *reinterpret_cast<u32*>(header->name), header->id, slot,
+                                                        header->flags, 1, 0);
+
+            if (texture < 2)
+            {
+                g_texture_cache->release_unstamped();
+                texture = g_texture_cache->find_texture(reinterpret_cast<LibTextureRequest*>(image),
+                                                        *reinterpret_cast<u32*>(header->name), header->id, slot,
+                                                        header->flags, 1, 0);
+            }
+
+            if (texture <= 1)
+            {
+                return;
+            }
+
+            LibImagePalette* pixels = reinterpret_cast<LibImagePalette*>(reinterpret_cast<u8*>(header) + image->pixel_offset);
+            u32 upload = reinterpret_cast<u32>(func_004DB410(
+                D_001B6644, reinterpret_cast<const LibRingPacket*>(pixels),
+                (pixels->bitbltbuf & ~(0x3FFFULL << 32)) | (((u64)texture >> 6) << 32)));
+            s32 blocks = (s32)(image->data_size + 15) / 16;
+            *packet_cursor = DMA_TAG(7, DMA_TAG_ID_REF, upload + 0x10);
+            packet_cursor += 2;
+            *packet_cursor = DMA_TAG(blocks, DMA_TAG_ID_REF, pixels->colors);
+            packet_cursor += 2;
+            *packet_cursor = DMA_TAG(0, DMA_TAG_ID_END, 0);
+            packet_cursor += 2;
+            packet_addresses[packet_count] = reinterpret_cast<u32>(packet_cursor - 6) & 0x0FFFFFFF;
+            packet_count++;
+            entries[index].unk00 = g_texture_cache->entries[g_texture_cache->slot_entries[slot]].tex0;
+
+            if (header->unk02)
+            {
+                s32 clut_slot = 0x3E - index;
+                LibImagePalette* palette =
+                    reinterpret_cast<LibImagePalette*>(reinterpret_cast<u8*>(header) + header->palette_offset);
+                u32 clut = g_texture_cache->func_004A6EA0(header, clut_slot, 1);
+
+                if (clut)
+                {
+                    upload = reinterpret_cast<u32>(func_004DB410(
+                        D_001B6644, reinterpret_cast<const LibRingPacket*>(palette),
+                        (palette->bitbltbuf & ~(0x3FFFULL << 32)) | (((u64)clut >> 6) << 32)));
+                    blocks = (header->palette_size + 15) / 16;
+                    *packet_cursor = DMA_TAG(7, DMA_TAG_ID_REF, upload + 0x10);
+                    packet_cursor += 2;
+                    *packet_cursor = DMA_TAG(blocks, DMA_TAG_ID_REF, palette->colors);
+                    packet_cursor += 2;
+                    *packet_cursor = DMA_TAG(0, DMA_TAG_ID_END, 0);
+                    packet_cursor += 2;
+                    packet_addresses[packet_count] = reinterpret_cast<u32>(packet_cursor - 6) & 0x0FFFFFFF;
+                    packet_count++;
+                    entries[index].unk08 =
+                        g_texture_cache->cluts[g_texture_cache->clut_slot_entries[(s16)clut_slot]].tex0;
+                }
+            }
+
+            if (entries[index].unk14)
+            {
+                static_cast<FieldBatchHook15B770*>(entries[index].unk14)->build(this);
+            }
+        }
+    }
+
+    if (unk14ac_1 || unk14ac_2)
+    {
+        g_texture_cache->stamp = 0;
+    }
+
+    unk63 = 1;
+}
 
 /**
  * @brief Perform no work.
@@ -965,30 +1507,34 @@ void func_002D8010(void* object)
 {
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002D5260", func_002D8020);
+/** @brief Destroy the panel and the container. */
+FieldClass15B670::~FieldClass15B670()
+{
+}
 
 /**
- * @brief Store a byte in the receiver's scalar state.
- * @param object Receiver to update.
+ * @brief Store a byte in the scalar state.
  * @param value Byte to store.
  */
-void func_002D80E0(FieldClass15B670* object, u8 value)
+void FieldClass15B670::func_slot0c(u8 value)
 {
-    object->unkab = value;
+    unkab = value;
 }
 
 /**
  * @brief Store a float and mark it present.
- * @param object Receiver to update.
  * @param value Float to store.
  */
-void func_002D80F0(FieldClass15B670* object, float value)
+void FieldClass15B670::func_slot08(float value)
 {
-    object->unkE0 = value;
-    object->geometry_dirty = 1;
+    unkE0 = value;
+    geometry_dirty = 1;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002D5260", func_002D8100);
+/** @brief Destroy the resource widget. */
+FieldClass15B740::~FieldClass15B740()
+{
+}
 
 // TODO: The target inlines all seven base destructors, more levels than the default depth allows.
 #pragma push
@@ -1025,35 +1571,3 @@ void FieldClass15B770::set_default_draw_bucket()
 {
     draw_bucket = 9;
 }
-
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002D5260", func_002D8310);
-
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002D5260", func_002D8320);
-
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002D5260", func_002D8330);
-
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002D5260", func_002D8340);
-
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002D5260", func_002D8350);
-
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002D5260", func_002D8360);
-
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002D5260", func_002D8370);
-
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002D5260", func_002D8380);
-
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002D5260", func_002D8390);
-
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002D5260", func_002D83A0);
-
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002D5260", func_002D83B0);
-
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002D5260", func_002D83C0);
-
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002D5260", func_002D83D0);
-
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002D5260", func_002D83E0);
-
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002D5260", func_002D83F0);
-
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002D5260", func_002D8400);

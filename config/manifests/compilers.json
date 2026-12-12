@@ -19,6 +19,10 @@
       "flags": ["-inline", "level=5"]
     },
     {
+      "source": "src/overlays/1067-00/text_001F9B70.cpp",
+      "flags": ["-inline", "level=5"]
+    },
+    {
       "source": "src/overlays/1067-00/text_001ED7E0.cpp",
       "flags": ["-inline", "level=6"]
     },
@@ -39,11 +43,35 @@
       "flags": ["-inline", "level=6"]
     },
     {
+      "source": "src/overlays/1067-00/text_00202240.cpp",
+      "flags": ["-O4,p"]
+    },
+    {
+      "source": "src/overlays/1067-00/text_0021FB80.cpp",
+      "flags": ["-O4,p"]
+    },
+    {
+      "source": "src/overlays/1067-00/text_0023D390.cpp",
+      "flags": ["-O4,p"]
+    },
+    {
       "source": "src/overlays/1067-00/text_0023DC90.cpp",
       "flags": ["-inline", "level=6"]
     },
     {
+      "source": "src/overlays/1067-00/text_002554D0.cpp",
+      "flags": ["-inline", "level=6"]
+    },
+    {
       "source": "src/overlays/1067-00/text_002DA0D0.cpp",
+      "flags": ["-inline", "level=6"]
+    },
+    {
+      "source": "src/overlays/1067-00/text_002764D0.cpp",
+      "flags": ["-inline", "level=7"]
+    },
+    {
+      "source": "src/overlays/1067-00/text_0027D380.cpp",
       "flags": ["-inline", "level=6"]
     },
     {
@@ -53,6 +81,10 @@
     {
       "source": "src/overlays/1067-00/text_002C04E0.cpp",
       "flags": ["-inline", "level=5"]
+    },
+    {
+      "source": "src/overlays/1067-00/text_002CABC0.cpp",
+      "flags": ["-inline", "level=6"]
     },
     {
       "source": "src/overlays/citemcreation/citemcreation.cpp",

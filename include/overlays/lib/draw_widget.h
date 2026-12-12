@@ -340,6 +340,16 @@ struct LibDrawWidget : public LibWidget
     }
 
     /**
+     * @brief Set the vertical drawing scale.
+     * @param scale Vertical scale.
+     */
+    void set_scale_y(float scale)
+    {
+        draw_scale_y = scale;
+        needs_redraw = 1;
+    }
+
+    /**
      * @brief Set the spacing added between glyphs and mark the widget for redraw.
      * @param spacing Spacing added between glyphs before horizontal scaling.
      */

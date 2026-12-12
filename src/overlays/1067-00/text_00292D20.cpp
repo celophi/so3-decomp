@@ -29,7 +29,6 @@ struct FieldInputWord
 
 extern "C" void func_00258980(ResidentContext08* object, void* source, s32 mode);
 
-extern "C" void func_00217D20(FieldClass1516A0* script);
 
 static inline FieldResidentFlags4* field_resident_flags()
 {
@@ -172,7 +171,7 @@ void FieldObject1573A0::update()
         if (timer <= 0.0f)
         {
             g_field_context_ref->context->unk4c->func_001DD730();
-            func_0027CB50(g_field_context_ref->context->unk58, unk24, 0, 0x78);
+            func_0027CB50(reinterpret_cast<FieldClass1557B0*>(g_field_context_ref->context->unk58), unk24, 0, 0x78);
             resident_sound_stop_all(g_sound, 0);
             FieldClass15B860* next = new (0) FieldClass15B860(source->unk874);
             next->unk54 = this;

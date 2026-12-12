@@ -1,5 +1,7 @@
 #include "include_asm.h"
+#include "main/sound.h"
 #include "overlays/lib/vector_inlines.h"
+#include "overlays/lib/light.h"
 #include "overlays/1067-00/text_001E6C50.h"
 #include "sdk/main/libkernl_00121940.h"
 #include "sdk/main/libc_0013C6D0.h"
@@ -34,6 +36,8 @@
 #include "angle.h"
 #include "overlays/lib/quaternion.h"
 #include "overlays/1067-00/text_002607B0.h"
+#include "overlays/1067-00/field_light.h"
+
 
 extern "C" void func_4D9F40(FieldWordAt210*, const FieldWordAt210*);
 
@@ -269,7 +273,7 @@ struct FieldContextMotionChannels
 {
     u8 unk00[0x30];
     FieldClass151460 unk30;
-    u8 unkB8[0x198];
+    u8 unkC0[0x190];
     FieldClass151460 unk250;
 };
 
@@ -367,14 +371,6 @@ struct FieldRecords {
 };
 
 extern "C" void* func_0020F520(void*);
-
-extern "C" void func_00232450(void*);
-
-extern "C" void func_00232520(void*, s32);
-
-extern "C" void func_002099B0(u8* object);
-
-extern "C" void func_002097F0(u8* object, float first, float second);
 
 
 
@@ -619,7 +615,14 @@ FieldClass1504F0::FieldClass1504F0()
     D_001B6428 = this;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_001ED7E0", __dt__20LibCallbackTransformFv);
+// TODO: This copy inlines its whole base chain down to LibLink, one level more than the unit's inline level.
+#pragma push
+#pragma inline_depth(7)
+/** @brief Destroy the transform and callback interface. */
+LibCallbackTransform::~LibCallbackTransform()
+{
+}
+#pragma pop
 
 /** @brief Destroy the list receiver. */
 LibListReceiver::~LibListReceiver()
@@ -1220,8 +1223,11 @@ static inline bool field_inside_conditional_cylinder(FieldClass150550* object, c
     return false;
 }
 
-/** @brief Clear the actor vector at offset 0x1C0. */
-static inline void field_clear_actor_vector(FieldClass151510* actor)
+/**
+ * @brief Clear the actor vector at offset 0x1C0.
+ * @param actor Actor to clear.
+ */
+static inline void field_clear_actor_vector(FieldClass152430* actor)
 {
     const FieldVec4A& zero = FieldVec4A(0, 0, 0, 0);
     actor->unk1c0 = zero;
@@ -1258,7 +1264,7 @@ static inline bool field_condition_moves(const FieldCondition16* condition)
  * @param mask Selected shape condition bits.
  * @return One when an uncached shape is accepted, otherwise zero.
  */
-extern "C" s32 func_001EF150(FieldClass150060* head, FieldClass151510* actor, u32 mask)
+extern "C" s32 func_001EF150(FieldClass150060* head, FieldClass152430* actor, u32 mask)
 {
     FieldClass150060* current = head;
 
@@ -1307,7 +1313,7 @@ extern "C" s32 func_001EF150(FieldClass150060* head, FieldClass151510* actor, u3
             continue;
         }
 
-        if (!func_00237420(actor, shape))
+        if (!func_00237420(static_cast<FieldClass152F00*>(actor), shape))
         {
             continue;
         }
@@ -1348,7 +1354,7 @@ extern "C" s32 func_001EF150(FieldClass150060* head, FieldClass151510* actor, u3
  * @param kind Shape flag selector.
  * @return Whether a new overlapping entry dispatched a command.
  */
-extern "C" bool func_001EF4A0(LibUpdateList* list, FieldClass151510* actor, u8 kind)
+extern "C" bool func_001EF4A0(LibUpdateList* list, FieldClass152430* actor, u8 kind)
 {
     FieldClass1505B0* current = reinterpret_cast<FieldClass1505B0*>(list);
     bool result = false;
@@ -1396,7 +1402,7 @@ extern "C" bool func_001EF4A0(LibUpdateList* list, FieldClass151510* actor, u8 k
             inside = func_001EEAE0(cylinder, &input, kind, tolerance);
         }
 
-        if (inside && func_00237420(actor, current))
+        if (inside && func_00237420(static_cast<FieldClass152F00*>(actor), current))
         {
             reinterpret_cast<FieldClass151D40*>(g_field_context_ref->context->unk38)->func_0021DC60(
                 current->unk34,
@@ -1607,7 +1613,7 @@ extern "C" s32 func_001F02E0(FieldScriptCursorF32* cursor, u32 count)
         }
     }
 
-    func_00225150(g_field_context_ref->context->unk14, name, first, second);
+    func_00225150(static_cast<FieldClass152410*>(g_field_context_ref->context->unk14), name, first, second);
     return 1;
 }
 
@@ -1695,11 +1701,30 @@ extern "C" s32 func_001F0620(FieldScriptCursorF32* cursor)
     float first = *cursor->current++;
     float second = *cursor->current;
     FieldContext14F0E40* context = (FieldContext14F0E40*)g_field_context_ref->context;
-    func_002097F0(context->object + 0x30, first, second);
+    func_002097F0(reinterpret_cast<FieldClass1514D0*>(context->object + 0x30), first, second);
     return 1;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_001ED7E0", func_001F0670);
+/**
+ * @brief Set the camera motion's two-bit mode; going from a nonzero mode to zero eases its angle to zero.
+ * @param cursor Script operands.
+ * @return Always one.
+ */
+extern "C" s32 func_001F0670(FieldScriptCursorU32* cursor)
+{
+    u8 mode = *cursor->current;
+    FieldClass1514D0* motion = &static_cast<FieldClass152410*>(g_field_context_ref->context->unk14)->unk30;
+    u8 previous = motion->unk210_0_1;
+
+    motion->unk210_0_1 = mode;
+
+    if (previous != 0 && mode == 0)
+    {
+        func_00209CF0(reinterpret_cast<FieldMotionAngle*>(motion), 0.0f, 30.0f);
+    }
+
+    return 1;
+}
 
 /**
  * @brief Select a range mode and update its transition.
@@ -1760,7 +1785,7 @@ extern "C" s32 func_001F06E0(FieldScriptCursorU32* cursor, u32 count)
     {
         float first = *(float*)cursor->current++;
         u32 value = *cursor->current;
-        func_00225550(object, value, first);
+        func_00225550(reinterpret_cast<FieldClass152410*>(object), value, first);
         break;
     }
     default:
@@ -1936,7 +1961,7 @@ s32 func_001F0E40(void* unused)
     FieldContext14F0E40* context = (FieldContext14F0E40*)g_field_context_ref->context;
     u8* object = context->object;
     func_001FF400(object + 0x250);
-    func_002099B0(object + 0x30);
+    func_002099B0(reinterpret_cast<FieldClass1514D0*>(object + 0x30));
     return 1;
 }
 
@@ -2040,7 +2065,79 @@ extern "C" s32 func_001F10B0(FieldScriptCursorU32* cursor)
     return 1;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_001ED7E0", func_001F1190);
+extern "C" void func_001FF5A0(void* object, u32 key, u32 option);
+
+extern "C" void func_001FF740(FieldClass150D00* object, FieldClass152430* target, FieldVec4B* position);
+
+extern "C" void func_001FF680(FieldClass150D00* object, FieldClass152430* target, FieldVec4B* position);
+
+/**
+ * @brief Script command: set what the camera follows and how.
+ * @param cursor Script operands.
+ * @param count Operand count.
+ * @return Always one.
+ */
+extern "C" s32 func_001F1190(FieldScriptCursorU32* cursor, u32 count)
+{
+    u32 key = *cursor->current++;
+    u32 flags = *cursor->current++;
+    FieldClass152410* camera = static_cast<FieldClass152410*>(g_field_context_ref->context->unk14);
+    FieldClass1514D0* motion = &camera->unk30;
+    FieldClass150D00* follow = &camera->unk250;
+    u32 snap = flags & 2;
+
+    func_001FF5A0(follow, key, snap != 0);
+
+    switch (flags & 5)
+    {
+    case 1:
+        camera->unk36e = 1;
+        break;
+    case 4:
+    {
+        camera->unk36e = 3;
+        FieldVec4A motion_offset(0.0f, 0.0f, 0.0f, 0.0f);
+        FieldVec4A follow_offset(0.0f, 0.0f, 0.0f, 0.0f);
+
+        if (count > 2)
+        {
+            motion_offset.x = (float)(s32)*cursor->current++;
+            motion_offset.y = (float)(s32)*cursor->current++;
+            motion_offset.z = (float)(s32)*cursor->current++;
+            follow_offset.x = (float)(s32)*cursor->current++;
+            follow_offset.y = (float)(s32)*cursor->current++;
+            follow_offset.z = (float)(s32)*cursor->current++;
+        }
+
+        motion->unk50 = motion_offset;
+        follow->unk50 = follow_offset;
+
+        if (snap)
+        {
+            FieldClass152430* target = follow->unka0;
+            FieldVec4B position;
+            func_001FF740(follow, target, &position);
+            func_001FF680(follow, target, &position);
+            follow->unk30 = reinterpret_cast<const FieldVec4A&>(position);
+            follow->unk10 = reinterpret_cast<const FieldVec4A&>(position);
+            func_0020A790(motion, target, &position);
+            motion->unk30 = reinterpret_cast<const FieldVec4A&>(position);
+            motion->unk10 = reinterpret_cast<const FieldVec4A&>(position);
+            const FieldVec4B* base = reinterpret_cast<const FieldVec4B*>(&follow->unk10);
+            FieldVec4B offset = reinterpret_cast<const FieldVec4B&>(motion->unk10) - *base;
+            resident_sound_set_listener(g_sound, camera->unk308, 300.0f, 1000.0f);
+        }
+
+        break;
+    }
+    default:
+        camera->unk36e = 0;
+        resident_sound_set_listener(g_sound, motion->unk00, 300.0f, 1000.0f);
+        break;
+    }
+
+    return 1;
+}
 
 /**
  * @brief Queue a command waiting to invoke the selected motion callback.
@@ -2739,11 +2836,11 @@ extern "C" s32 func_001F3120(FieldScriptCursorS32* cursor, u32 count)
     void* state = func_0020F520(cursor);
 
     if (*cursor->current == -1) {
-        func_00232450(state);
+        func_00232450(static_cast<FieldClass152F00*>(state));
     } else {
         for (u32 i = 0; i < count; ++i) {
             s32 value = *cursor->current++;
-            func_00232520(state, value);
+            func_00232520(static_cast<FieldClass152F00*>(state), value);
         }
     }
 
@@ -2799,12 +2896,382 @@ extern "C" s32 func_001F32F0(FieldScriptCursorU32* cursor)
     return 1;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_001ED7E0", func_001F33E0);
+/**
+ * Light with vtable D_150670 in main data, created by the script command at 0x1F33E0. Its transform slots point at
+ * this overlay's copies.
+ */
+class FieldClass150670 : public LibLight
+{
+public:
+    virtual ~FieldClass150670();
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_001ED7E0", func_001F39A0);
+    /**
+     * @brief Allocate through the Lib heap.
+     * @param size Allocation size.
+     * @return Storage or null.
+     */
+    static void* operator new(u32 size);
+
+    /**
+     * @brief Release storage through the Lib heap.
+     * @param object Storage to release.
+     */
+    static void operator delete(void* object);
+
+    /**
+     * @brief Default transform hook that performs no work.
+     */
+    virtual void render();
+
+    /**
+     * @brief Store the translation coordinates and mark the transform dirty.
+     * @param x Horizontal translation.
+     * @param y Vertical translation.
+     * @param z Third translation component.
+     */
+    virtual void set_translation(float x, float y, float z);
+
+    /**
+     * @brief Copy the translation vector and mark the transform dirty.
+     * @param value Translation vector to copy.
+     */
+    virtual void set_translation_vector(const LibVector4* value);
+
+    /**
+     * @brief Copy the translation vector and mark the transform dirty.
+     * @param value Translation vector to copy.
+     */
+    virtual void copy_translation(const LibVector4* value);
+
+    /**
+     * @brief Build the rotation quaternion from three angles and mark the transform dirty.
+     * @param x First rotation angle.
+     * @param y Second rotation angle.
+     * @param z Third rotation angle.
+     */
+    virtual void set_rotation(float x, float y, float z);
+
+    /**
+     * @brief Build the rotation quaternion from an angle vector and mark the transform dirty.
+     * @param value Rotation angles to convert.
+     */
+    virtual void set_rotation_vector(const LibVector4* value);
+
+    /**
+     * @brief Build the rotation quaternion from an angle vector and mark the transform dirty.
+     * @param value Rotation angles to convert.
+     */
+    virtual void convert_rotation(const LibVector4* value);
+
+    /**
+     * @brief Copy the rotation quaternion and mark the transform dirty.
+     * @param value Quaternion to copy.
+     */
+    virtual void set_orientation(const LibVector4* value);
+
+    /**
+     * @brief Copy the rotation quaternion and mark the transform dirty.
+     * @param value Quaternion to copy.
+     */
+    virtual void copy_orientation(const LibVector4* value);
+
+    /**
+     * @brief Store the quaternion components and mark the transform dirty.
+     * @param x First quaternion component.
+     * @param y Second quaternion component.
+     * @param z Third quaternion component.
+     * @param w Scalar quaternion component.
+     */
+    virtual void set_orientation_components(float x, float y, float z, float w);
+
+    /**
+     * @brief Store the scale components and mark the transform dirty.
+     * @param x Horizontal scale factor.
+     * @param y Vertical scale factor.
+     * @param z Third scale factor.
+     */
+    virtual void set_scale(float x, float y, float z);
+
+    /**
+     * @brief Copy the scale vector and mark the transform dirty.
+     * @param value Scale vector to copy.
+     */
+    virtual void set_scale_vector(const LibVector4* value);
+
+    /**
+     * @brief Copy the scale vector and mark the transform dirty.
+     * @param value Scale vector to copy.
+     */
+    virtual void copy_scale(const LibVector4* value);
+
+    /**
+     * @brief Clear the inherited state byte.
+     */
+    virtual void set_default_draw_bucket();
+
+    /**
+     * @brief Default output hook that returns zero.
+     * @param output Caller output; unused.
+     * @return Zero.
+     */
+    virtual s32 get_box_cull_center(void* output);
+
+    /**
+     * @brief Test whether the supplied value is negative.
+     * @param value Value to test.
+     * @param mode Additional caller mode; unused.
+     * @return One if the value is negative, otherwise zero.
+     */
+    virtual s32 set_fade_alpha(float value, float mode);
+
+    /**
+     * @brief Read the stored translation vector.
+     * @return Pointer to the translation vector.
+     */
+    virtual const LibVector4* get_bounding_sphere();
+
+    /**
+     * @brief Default matrix hook that performs no work.
+     * @param matrix Caller matrix; unused.
+     * @param context Caller context; unused.
+     */
+    virtual void build_packet(const void* matrix, void* context);
+
+    /**
+     * @brief Return the default transform creation result.
+     * @return Null.
+     */
+    virtual LibTransformOwner* clone();
+
+    /**
+     * @brief Default receiver hook that performs no work.
+     */
+    virtual void release_clone();
+
+    /**
+     * @brief Read the additional local translation.
+     * @return Stored translation vector; only xyz is used to build the offset matrix.
+     */
+    virtual const LibVector4* get_offset_translation() const;
+
+    /**
+     * @brief Read the additional local rotation.
+     * @return Stored quaternion in x, y, z, w order.
+     */
+    virtual const LibVector4* get_offset_rotation() const;
+
+    /**
+     * @brief Read the additional local scale.
+     * @return Stored scale vector; only xyz is used to build the offset matrix.
+     */
+    virtual const LibVector4* get_offset_scale() const;
+
+    /**
+     * @brief Return the object transformation matrix.
+     * @return Transformation matrix.
+     */
+    virtual const LibMatrix44Value* get_transform_matrix();
+
+    /**
+     * @brief Copy the look-at target and inherited transform state.
+     * @param source Transform to copy.
+     */
+    virtual void copy_look_at_state(const LibLookAtTransform* source);
+
+    u8 unk2a0[0x10];
+};
+
+/**
+ * @brief Create a light-following actor and its light from the script operands.
+ * @param script Script whose operand stream supplies the key, position, kind, flags, colour, ranges and cone.
+ * @return Always one.
+ */
+extern "C" s32 func_001F33E0(FieldScriptObject151D40* script)
+{
+    FieldClass155580* actor = new FieldClass155580;
+
+    if (!actor)
+    {
+        return 1;
+    }
+
+    LibLight* light = new FieldClass150670;
+
+    if (!light)
+    {
+        return 1;
+    }
+
+    actor->unk70 = *script->unk548++;
+    LibVector4 position;
+    position.x = (float)(s32)*script->unk548++;
+    position.y = (float)(s32)*script->unk548++;
+    position.z = (float)(s32)*script->unk548++;
+    light->set_translation_vector(&position);
+    light->kind = *(const u8*)script->unk548;
+    light->unk28b = *script->unk548++ >> 8;
+    field_light_update_attenuation(light);
+    light->mask = *script->unk548++;
+    u32 flags = *script->unk548++;
+
+    if (flags & 0x1)
+    {
+        light->unk28d = 1;
+    }
+    else
+    {
+        light->unk28d = 0;
+    }
+
+    if (flags & 0x4)
+    {
+        light->unk290 = 1;
+    }
+    else
+    {
+        light->unk290 = 0;
+    }
+
+    if (flags & 0x10)
+    {
+        light->unk288 = 1;
+    }
+    else
+    {
+        light->unk288 = 0;
+    }
+
+    if (flags & 0x20)
+    {
+        light->unk289 = 1;
+    }
+    else
+    {
+        light->unk289 = 0;
+    }
+
+    if (flags & 0x40)
+    {
+        light->unk28e = 1;
+    }
+    else
+    {
+        light->unk28e = 0;
+    }
+
+    if (flags & 0x80)
+    {
+        light->unk28a = 1;
+    }
+    else
+    {
+        light->unk28a = 0;
+    }
+
+    if (flags & 0x100)
+    {
+        light->unk28c = 1;
+    }
+    else
+    {
+        light->unk28c = 0;
+    }
+
+    light->color.w = *(const float*)script->unk548++;
+    u32 color = *script->unk548++;
+    light->color.x = (float)(color & 0xFF) / 255.0f;
+    light->color.y = (float)((color >> 8) & 0xFF) / 255.0f;
+    light->color.z = (float)((color >> 16) & 0xFF) / 255.0f;
+    float near = *(const float*)script->unk548++;
+    light->unk268 = *(const float*)script->unk548++;
+    field_light_update_attenuation(light);
+    float range = *(const float*)script->unk548++;
+    light->unk284 = *(const float*)script->unk548++;
+    light->cone_angle = *(const float*)script->unk548++;
+    func_004C9BA0(light);
+    light->unk278 = *(const float*)script->unk548++;
+    func_004C9BA0(light);
+    light->unk274 = near;
+    light->unk27c = range;
+    field_light_update_attenuation(light);
+    g_light_list->append_node(light, -1);
+    actor->unk3a0 = light;
+    actor->func_0024D730(light);
+    ((LibUpdateList*)g_field_context_ref->context->unk04)->append_node(actor, -1);
+    return 1;
+}
+
+/** @brief Leave the element uninitialized. */
+inline LibClass173490Entry::LibClass173490Entry()
+{
+}
+
+/**
+ * @brief Set all four components to one value.
+ * @param value Value for every component.
+ */
+inline LibClass173490Entry::LibClass173490Entry(float value)
+{
+    x = value;
+    y = value;
+    z = value;
+    w = value;
+}
+
+/** @brief Set the vector to (0, 0, 0, 1). */
+inline void LibClass173490Entry::set_identity()
+{
+    *(unsigned __int128*)this = 0;
+    w = 1.0f;
+}
+
+/**
+ * @brief Set the light's transform type ID.
+ * @param type Type ID.
+ */
+inline void LibLight::set_light_type(u32 type)
+{
+    type_id = type;
+}
+
+// TODO: Lib keeps this constructor out of line, but the light constructor copy here inlines it, so it is only inline
+// in this unit.
+/** @brief Initialize the transform without a look-at target or roll. */
+inline LibLookAtTransform::LibLookAtTransform()
+{
+    look_at_target = 0;
+    roll_angle = 0.0f;
+}
+
+// TODO: The game calls this constructor from func_001F33E0 and keeps this copy after it, so its body only follows
+// that caller here.
+/** @brief Start as a white type-3 light with the default cone and ranges, every mask bit and no direction. */
+inline LibLight::LibLight() : color(1.0f)
+{
+    cone_angle = 40.0f;
+    packed_intensity = 0.0f;
+    unk268 = 480.0f;
+    unk274 = 0.0f;
+    unk278 = 44.0f;
+    unk27c = 1.0f;
+    unk288 = 0;
+    unk289 = 0;
+    unk28a = 0;
+    unk28b = 0;
+    unk28c = 0;
+    unk28d = 0;
+    unk28e = 0;
+    enabled = 0;
+    unk290 = 0;
+    unk291 = 0;
+    kind = 0;
+    mask = 7;
+    set_light_type(3);
+    direction.set_identity();
+}
 
 /** @brief Destroy the look-at transform and its transform base. */
-LibLookAtTransform::~LibLookAtTransform()
+inline LibLookAtTransform::~LibLookAtTransform()
 {
 }
 
@@ -3499,7 +3966,52 @@ extern "C" s32 func_001F5ED0(FieldScriptCursorU32* cursor, u32 count)
     return 1;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_001ED7E0", func_001F5FB0);
+/**
+ * @brief Clear the selected actor's second list, then queue one command per five operand words that adds an
+ *        animation command to it.
+ * @param cursor Operands and object selection.
+ * @param count Number of operand words.
+ * @return Zero while the actor is busy or has no animation list, otherwise one.
+ */
+extern "C" s32 func_001F5FB0(FieldScriptCursorU32* cursor, u32 count)
+{
+    FieldClass152F00* owner = (FieldClass152F00*)func_0020F520(cursor);
+
+    if (!owner->func_00204420() && !owner->unk5cd_2)
+    {
+        cursor->unk14 = 1.0f;
+        return 0;
+    }
+
+    if (!owner->unk384)
+    {
+        cursor->unk14 = 1.0f;
+        return 0;
+    }
+
+    owner->unk384->func_001DD730();
+    count /= 5;
+
+    for (u32 i = 0; i < count; i++)
+    {
+        s32 mode = *cursor->current++;
+        u32 key = *cursor->current++;
+        float speed = *(float*)cursor->current++;
+        float start = *(float*)cursor->current++;
+        float blend = *(float*)cursor->current++;
+        FieldClass150D30* animation = new FieldClass150D30(key, mode, speed, start, blend, 0.0f, 0);
+        FieldClass1527F0* command = new FieldClass1527F0(animation);
+
+        if (!command)
+        {
+            return 1;
+        }
+
+        owner->unkc4.append_node(command, -1);
+    }
+
+    return 1;
+}
 
 /**
  * @brief Queue a FieldClass152AB0 command with a word, a flag and an optional scalar on the selected object.
@@ -3685,7 +4197,74 @@ extern "C" s32 func_001F6D40(FieldScriptCursorU32* cursor)
     return 1;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_001ED7E0", func_001F6E10);
+/**
+ * @brief Queue a FieldClass152D90 mode command with the parameters its mode uses on the selected object.
+ * @param cursor Mode, its parameters, and object selection.
+ * @param count Number of operand words.
+ * @return Always one.
+ */
+extern "C" s32 func_001F6E10(FieldScriptCursorU32* cursor, u32 count)
+{
+    FieldActorCommandState* owner = (FieldActorCommandState*)func_0020F520(cursor);
+    FieldClass152D90* command;
+    s32 mode = *cursor->current++;
+
+    switch (mode)
+    {
+    case 0:
+        command = new FieldClass152D90(mode);
+        break;
+    case 1:
+    {
+        float scalar = *(float*)cursor->current++;
+        float x = *(s32*)cursor->current++;
+        float y = *(s32*)cursor->current++;
+        float z = *(s32*)cursor->current++;
+        float w = *cursor->current++;
+        float first = 0.0f;
+        float second = -30.0f;
+
+        if (count > 6)
+        {
+            first = *cursor->current++;
+
+            if (count > 7)
+            {
+                second = *(s32*)cursor->current;
+            }
+        }
+
+        command = new FieldClass152D90(mode, scalar, x, y, z, w, first, second);
+        break;
+    }
+    case 2:
+    {
+        float scalar = *(float*)cursor->current++;
+        u32 word = *cursor->current++;
+        float first = *cursor->current++;
+        FieldVec4A vector(0.0f, 0.0f, 0.0f, 0.0f);
+        float second = 3.4028235e+38f;
+
+        if (count > 4)
+        {
+            second = *cursor->current++;
+
+            if (count > 5)
+            {
+                vector.x = *(float*)cursor->current++;
+                vector.y = *(float*)cursor->current++;
+                vector.z = *(float*)cursor->current++;
+            }
+        }
+
+        command = new FieldClass152D90(mode, scalar, word, first, second, vector);
+        break;
+    }
+    }
+
+    owner->commands.append_node(command, -1);
+    return 1;
+}
 
 /**
  * @brief Queue a FieldClass152DB0 command with the optional operand flags on the selected object.
@@ -4172,23 +4751,58 @@ extern "C" s32 func_001F84D0(FieldScriptCursorU32* cursor, FieldClass152F00* act
     return 1;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_001ED7E0", func_001F87F0);
-
-void func_001F8A70(FieldFlagsAt78* object, u32 flags)
+// TODO: The game calls the constructor's inline helpers here instead of inlining them, which only an inline depth of
+// one reproduces.
+#pragma push
+#pragma inline_depth(1)
+/**
+ * @brief Create a FieldClass152FE0 actor unless its event flag is set or a previously selected actor is waiting.
+ * @param cursor Script cursor supplying the actor setup operands.
+ * @param count Number of operands supplied; a ninth operand selects the event flag.
+ * @return Zero while the previous actor is waiting, otherwise one.
+ */
+extern "C" s32 func_001F87F0(FieldScriptCursorU32* cursor, u32 count)
 {
-    object->flags |= flags;
-}
+    s32 flag = -1;
 
-float* func_001F8A80(float* values, float value)
-{
-    values[0] = value;
-    values[1] = value;
-    values[2] = value;
-    values[3] = value;
-    return values;
-}
+    if (count > 8)
+    {
+        flag = cursor->current[8];
+    }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_001ED7E0", __ct__16FieldClass1502A0Fv);
+    FieldRuntimeValues* values = (FieldRuntimeValues*)resident_find_entry(resident_get_entry_table(resident_get_system()), 4);
+
+    if (values && flag != -1)
+    {
+        s32 result = (values->flags_5000[flag / 8] & (1 << (flag % 8))) != 0;
+
+        if (result != 0)
+        {
+            return 1;
+        }
+    }
+
+    FieldClass150F90* previous = (FieldClass150F90*)func_001DDF50((FieldFlaggedListObject*)g_field_context_ref->context->unk04, cursor->current[1]);
+
+    if (previous && !(previous->unk90 <= 0.0f))
+    {
+        cursor->unk14 = 1.0f;
+        return 0;
+    }
+
+    FieldClass152FE0* actor = new FieldClass152FE0;
+
+    if (!func_001F84D0(cursor, actor, count, previous))
+    {
+        actor->func_001DD7B0();
+    }
+
+    actor->unk204 |= 0x80;
+    actor->unk698 = flag;
+    actor->unk670.set(actor->unk20);
+    return 1;
+}
+#pragma pop
 
 /**
  * @brief Create an actor once a previously selected actor is ready.
@@ -4216,7 +4830,15 @@ extern "C" s32 func_001F8AE0(FieldScriptCursorU32* cursor, u32 count)
     return 1;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_001ED7E0", func_001F8BC0);
+/** @brief Destroy the light and its look-at base. */
+inline LibLight::~LibLight()
+{
+}
+
+/** @brief Destroy the light. */
+FieldClass150670::~FieldClass150670()
+{
+}
 
 void func_001F8C40(FieldWordAt210* destination, const FieldWordAt210* source)
 {

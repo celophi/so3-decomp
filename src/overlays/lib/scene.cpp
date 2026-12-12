@@ -3150,6 +3150,52 @@ LibCamera* LibScene::func_00471440(void* context)
     return new (0) LibCamera(context);
 }
 
+// TODO: The field keeps an out-of-line copy of this constructor, so only this unit defines it inline.
+/** @brief Start empty with the default flag byte and word, and mark the object. */
+inline LibClass173050::LibClass173050()
+{
+    node_count = 0;
+    unk16 = 0;
+    unk1a = 0;
+    unk24 = 0;
+    unk28 = 0;
+    unk2c = 0;
+    unk30 = 0;
+    unk40 = 0;
+    unk44 = 0;
+    unk48 = 0;
+    unk4c = 0;
+    unk1c = D_001B6504;
+    unk1b = D_001B6510;
+    object_kind |= 4;
+}
+
+// TODO: The field keeps an out-of-line copy of this constructor, so only this unit defines it inline.
+/** @brief Start as a white type-3 light with the default cone and ranges, every mask bit and no direction. */
+inline LibLight::LibLight() : color(1.0f)
+{
+    cone_angle = 40.0f;
+    packed_intensity = 0.0f;
+    unk268 = 480.0f;
+    unk274 = 0.0f;
+    unk278 = 44.0f;
+    unk27c = 1.0f;
+    unk288 = 0;
+    unk289 = 0;
+    unk28a = 0;
+    unk28b = 0;
+    unk28c = 0;
+    unk28d = 0;
+    unk28e = 0;
+    enabled = 0;
+    unk290 = 0;
+    unk291 = 0;
+    kind = 0;
+    mask = 7;
+    set_light_type(3);
+    direction.set_identity();
+}
+
 /**
  * @brief Create an object of one kind for an entry.
  * @param kind Object kind.

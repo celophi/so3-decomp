@@ -730,5 +730,3 @@ extern "C" s32 func_002F3290(FieldCountedList* list, void** value)
     list->count--;
     return 1;
 }
-
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002F1B20", func_002F3300);

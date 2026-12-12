@@ -94,7 +94,7 @@ public:
 class FieldHeapSceneResourceLoader : public FieldSceneResourceLoader
 {
 public:
-    inline FieldHeapSceneResourceLoader();
+    FieldHeapSceneResourceLoader();
 
     virtual ~FieldHeapSceneResourceLoader();
 
@@ -274,6 +274,31 @@ public:
     u32 unk18;
 };
 
+/** Partial 0x70-byte FieldClass1507A0 object with key 0x39 and vtable D_150BF0 in main data. */
+class FieldClass150BF0 : public FieldClass1507A0
+{
+public:
+    /** @brief Use key 0x39 and copy the ambient colour and the field object's colour. */
+    inline FieldClass150BF0();
+
+    virtual ~FieldClass150BF0();
+
+    /** @brief Detach the object and queue it for release. */
+    virtual void func_001DD7B0();
+
+    /** @brief Blend the ambient colour and the field object's colour toward their targets. */
+    virtual void update();
+
+    u8 unk1c[4];
+    FieldVec4B unk20;
+    FieldVec4B unk30;
+    FieldVec4B unk40;
+    FieldVec4B unk50;
+    float unk60;
+    float unk64;
+    u8 unk68[8];
+};
+
 /** Partial queue object whose callback examines resident entries. */
 class FieldClass150650 : public FieldClass1507A0
 {
@@ -363,7 +388,7 @@ struct FieldClass150590;
 struct FieldClass150570;
 struct FieldClass150530;
 struct LibUpdateList;
-struct FieldClass151510;
+struct FieldClass152430;
 struct FieldClass150060;
 #ifdef __cplusplus
 extern "C" {
@@ -376,7 +401,7 @@ extern "C" {
  * @param mask Condition selection mask.
  * @return One when an event was dispatched, otherwise zero.
  */
-s32 func_001EF150(struct FieldClass150060* list, struct FieldClass151510* actor, u32 mask);
+s32 func_001EF150(struct FieldClass150060* list, struct FieldClass152430* actor, u32 mask);
 
 /**
  * @brief Test listed script shapes and dispatch their events.
@@ -385,7 +410,7 @@ s32 func_001EF150(struct FieldClass150060* list, struct FieldClass151510* actor,
  * @param kind Shape flag selector.
  * @return Whether an event was dispatched.
  */
-bool func_001EF4A0(struct LibUpdateList* list, struct FieldClass151510* actor, u8 kind);
+bool func_001EF4A0(struct LibUpdateList* list, struct FieldClass152430* actor, u8 kind);
 #ifdef __cplusplus
 }
 #endif
@@ -418,7 +443,6 @@ typedef struct FieldFloat4At20
 } FieldFloat4At20;
 
 /** Partial objects used by field helpers. */
-typedef struct FieldFlagsAt78 { u8 pad[0x78]; u32 flags; } FieldFlagsAt78;
 typedef struct FieldWordAt210 { u8 pad[0x210]; u32 value; } FieldWordAt210;
 
 /** Opaque partial receiver types defined by the owning source unit. */
@@ -1054,6 +1078,13 @@ void func_001EE270(void* object);
 s32 func_001F0620(FieldScriptCursorF32* cursor);
 
 /**
+ * @brief Set the camera motion's two-bit mode; going from a nonzero mode to zero eases its angle to zero.
+ * @param cursor Script operands.
+ * @return Always one.
+ */
+s32 func_001F0670(FieldScriptCursorU32* cursor);
+
+/**
  * @brief Reset two parts of the current resident field object.
  * @param unused Callback argument; unused.
  * @return One.
@@ -1158,21 +1189,6 @@ s32 func_001F0B40(FieldScriptCursorU32* cursor);
  * @return One.
  */
 s32 func_001F4CA0(FieldScriptVec* cursor);
-
-/**
- * @brief Set flag bits in the receiver.
- * @param object Receiver to update.
- * @param flags Bits to set.
- */
-void func_001F8A70(FieldFlagsAt78* object, u32 flags);
-
-/**
- * @brief Fill four floats with one value.
- * @param values Destination array.
- * @param value Value for each component.
- * @return The destination array.
- */
-float* func_001F8A80(float* values, float value);
 
 /**
  * @brief Copy a receiver word and run the copy helper.

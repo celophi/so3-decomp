@@ -23,6 +23,12 @@ class FieldClass1507A0;
  */
 extern "C" FieldClass1507A0* func_00217A90(FieldClass151D40* script, s32 key);
 
+/**
+ * @brief Destroy the script's attachments and its special attachment.
+ * @param script Script context.
+ */
+extern "C" void func_00217D20(FieldClass151D40* script);
+
 /** Script context with an object list, context callbacks and word-count command handlers. */
 class FieldClass151D40 : public FieldClass150DC0, public FieldClass1502A0
 {
@@ -54,8 +60,14 @@ public:
     /** @brief Advance the registered script context. */
     virtual void update();
 
-    /** @brief Reset the script command state. */
-    virtual void func_00217AD0();
+    /**
+     * @brief Reset the script to new data: release its resource slot and attachments, take the data and load its
+     *        resource slot, and unless kept, clear the script state.
+     * @param first_data Script data; its second word is the offset of its resource data, zero for none.
+     * @param second_data Fallback resource data.
+     * @param mode Nonzero keeps the instruction index, the number and the stack.
+     */
+    virtual void func_00217AD0(void* first_data, void* second_data, s32 mode);
 
     /**
      * @brief Select a command and event packet.
@@ -674,7 +686,8 @@ typedef struct FieldScriptObject151D40
     u32 unk424;
     u32 unk428[40];
     unsigned char unk4C8_0 : 1;
-    unsigned char unk4C8_1 : 7;
+    unsigned char unk4C8_1 : 1;
+    unsigned char unk4C8_2 : 6;
     u8 unk4C9[0x7B];
     FieldScriptData217590* unk544;
     const u32* unk548;
@@ -685,7 +698,9 @@ typedef struct FieldObject217CE0 FieldObject217CE0;
 typedef struct FieldScriptRecord217590
 {
     s32 unk00;
-    u8 unk04[12];
+    u32 offset;
+    u32 packet;
+    u8 unk0c[4];
 } FieldScriptRecord217590;
 
 #ifdef __cplusplus
@@ -699,6 +714,15 @@ extern "C" {
  * @return Nonzero when the key is set.
  */
 s32 func_00217600(ResidentContextObject38* object, s32 key);
+
+/**
+ * @brief Set, clear and read a game flag, or add or remove items of a type.
+ * @param object Script command receiver; unused.
+ * @param first Flag number with bit 31 set, or item type.
+ * @param second Signed change.
+ * @return The flag's state, or the type's inventory count (-1 when an item can't be added).
+ */
+s32 func_00217320(FieldScriptObject151D40* object, u32 first, u32 second);
 
 /**
  * @brief Set a byte on each attached object in the receiver's pointer array.
@@ -715,6 +739,15 @@ void func_00217CE0(FieldObject217CE0* object, u8 value);
 void func_002125C0(FieldScriptObject151D40* object, u32 value);
 
 /**
+ * @brief Read a key, a mode, five parameters, a position and a colour, and start them on the script's effect object,
+ * creating it first; nothing happens when the object already exists.
+ * @param object Script command receiver.
+ * @param count Number of command operand words.
+ * @return Always 1.
+ */
+s32 func_002125E0(FieldScriptObject151D40* object, u32 count);
+
+/**
  * @brief Complete this script command without changing its receiver.
  * @param object Script command receiver.
  * @param count Number of command operand words.
@@ -729,6 +762,15 @@ s32 func_002127C0(FieldScriptObject151D40* object, u32 count);
  * @return One to advance to the following command.
  */
 s32 func_002127D0(FieldScriptObject151D40* object, u32 count);
+
+/**
+ * @brief Wait on the script's movie: a negative operand stores its frame as the result, zero waits for it to end,
+ * and a positive operand waits until it reaches that frame unless skipping is flagged.
+ * @param object Script command receiver.
+ * @param count Number of command operand words.
+ * @return Zero to run the command again, otherwise one.
+ */
+s32 func_002127E0(FieldScriptObject151D40* object, u32 count);
 
 /**
  * @brief Complete this script command without changing its receiver.
@@ -2353,6 +2395,23 @@ void func_00217780(FieldScriptObject151D40* object, s32 key, u32 value);
  * @return Stored word or normalized flag value; zero for an unknown selector.
  */
 u32 func_00217920(FieldScriptObject151D40* object, s32 key);
+
+/**
+ * @brief Set the command flag from the next script word when its low nibble is below two, otherwise store the flag as
+ * the script result.
+ * @param object Script command receiver.
+ * @param count Number of command operand words.
+ * @return Always 1.
+ */
+s32 func_00212560(FieldScriptObject151D40* object, u32 count);
+
+/**
+ * @brief Create the script's FieldClass157040 once, add it to the update list and give it the next two script words.
+ * @param object Script command receiver.
+ * @param count Number of command operand words.
+ * @return Always 1.
+ */
+s32 func_002129A0(FieldScriptObject151D40* object, u32 count);
 
 #ifdef __cplusplus
 }

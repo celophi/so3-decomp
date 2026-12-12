@@ -1,0 +1,169 @@
+#ifndef SO3_OVERLAYS_1067_00_FIELD_CLASS_1539D0_H
+#define SO3_OVERLAYS_1067_00_FIELD_CLASS_1539D0_H
+
+#include "types.h"
+#include "overlays/1067-00/field_class_153400.h"
+#include "overlays/lib/clip_region.h"
+
+#ifdef __cplusplus
+class FieldClass1539D0;
+
+/** Finish callback that sets its owner's state from the result, with vtable D_1539B0 in main data. */
+class FieldClass1539B0 : public FieldClass1DD400
+{
+public:
+    /**
+     * @brief Set the owner's state to 8, 7 or 9 for result 0, 1 or 2.
+     * @param arg Result code.
+     */
+    virtual void func_001DDB30(void* arg);
+
+    FieldClass1539D0* owner;
+};
+
+/** One-shot finish callback that sets its owner's state to 5, then deletes itself, with vtable D_1539C0 in main data. */
+class FieldClass1539C0 : public FieldClass1DD400
+{
+public:
+    /**
+     * @brief Set the owner's state to 5, then delete this callback.
+     * @param arg Unused.
+     */
+    virtual void func_001DDB30(void* arg);
+
+    FieldClass1539D0* owner;
+};
+
+/** Partial 0x600-byte named actor with vtable D_1539D0 in main data; func_001FE3A0 builds it. */
+class FieldClass1539D0 : public FieldClass153400
+{
+public:
+    /** @brief Start with the finish callback bound to this actor and no attachment. */
+    FieldClass1539D0()
+    {
+        unk5f5_0 = 0;
+        unk5f5_1 = 0;
+        unk4b6_0 = 1;
+        unk5f5_2 = 0;
+        unk5f5_3 = 0;
+        unk5ec = 0;
+        unk5c4 = 0;
+        unk5e0 = 0;
+        unk5e4 = 0;
+        unk5f0 = -1;
+        finish.owner = this;
+        unk78 |= 0x200;
+        unk204 |= 0x4000000;
+    }
+
+    virtual ~FieldClass1539D0();
+
+    /** @brief Run the base update, then take the attached object's draw bytes. */
+    virtual void func_00204210();
+
+    /**
+     * @brief Run the base handler, then find the named entry and take its orientation.
+     * @param key Passed to the base handler.
+     * @return One when the base handler and the lookup succeed, otherwise zero.
+     */
+    virtual s32 func_00204A10(s32 key);
+
+    /**
+     * @brief Run the base reset, then drop the named entry and clear state bit 1.
+     * @param value Release mode; the release ring passes zero.
+     */
+    virtual void func_00204E40(s32 value);
+
+    /**
+     * @brief Run the base handler, then rebind the scene and find the named entry.
+     * @param other Passed to the base handler.
+     * @return One when the base handler and the lookup succeed, otherwise zero.
+     */
+    virtual s32 func_00204480(void* other);
+
+    /**
+     * @brief Test whether the actor can be used.
+     * @return True when the base test passes, the actor has a model and attachment, and the named entry exists.
+     */
+    virtual bool func_00204420();
+
+    /**
+     * @brief Run the grandparent handler, then reload the actor resource.
+     * @return Zero when the grandparent handler fails, otherwise one.
+     */
+    virtual s32 func_00205140();
+
+    /**
+     * @brief Run the base handler.
+     * @param enable Passed to the base handler.
+     * @param update Passed to the base handler.
+     */
+    virtual void func_00204370(u8 enable, s32 update);
+
+    /**
+     * @brief Take an optional position, then reset the saved position and the two motion vectors.
+     * @param value New position, or null to keep the current one.
+     */
+    virtual void func_00205710(const FieldVec4A* value);
+
+    /**
+     * @brief Allocate the resource channel.
+     * @return Always one.
+     */
+    virtual s32 func_0020BF00();
+
+    /** @brief Create the channel, then bind its resource and scene. */
+    virtual void func_0020BE50();
+
+    /**
+     * @brief Run the grandparent handler, then save the position and direction once.
+     * @param arg0 Passed to the base handler.
+     * @param arg1 Passed to the base handler.
+     * @param arg2 Passed to the base handler.
+     * @param value Passed to the base handler.
+     */
+    virtual void func_002485B0(void* arg0, void* arg1, void* arg2, float value);
+
+    /**
+     * @brief Unless bit 4 at offset 0x4B5 is set, start a grid effect for a strong enough hit.
+     * @param position Hit position.
+     * @param vector Hit vector.
+     */
+    virtual void func_0023D390(const FieldVec4A* position, const FieldVec4A* vector);
+
+    /**
+     * @brief Test the actor's event flag.
+     * @return True when flag 0x10 is set or the event flag at offset 0x5B8 is set.
+     */
+    bool func_00257060();
+
+    /** @brief Once the event flag is set, turn the named entry from its saved orientation. */
+    void func_00257230();
+
+    FieldClass1539B0 finish;
+    u32 unk5a8;
+    u32 unk5ac;
+    u32 unk5b0;
+    u32 unk5b4;
+    s32 unk5b8;
+    float unk5bc;
+    u8 unk5c0[4];
+    LibOrientedTransform* unk5c4;
+    u8 unk5c8[8];
+    FieldVec4B unk5d0;
+    u32 unk5e0;
+    u32 unk5e4;
+    float unk5e8;
+    s32 unk5ec;
+    s32 unk5f0;
+    u8 state;
+    u8 unk5f5_0 : 1;
+    u8 unk5f5_1 : 1;
+    u8 unk5f5_2 : 1;
+    u8 unk5f5_3 : 1;
+    u8 unk5f5_4_7 : 4;
+    u8 unk5f6[0xA];
+};
+#endif
+
+#endif

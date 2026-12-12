@@ -48,7 +48,8 @@ s32 func_002EDFD0(FieldClass15B9C0* object, char* text);
  * @return Byte count written.
  */
 s32 func_002F11F0(FieldClass15B9C0* object, u8* data);
-s32 func_4339F0();
+
+s32 func_004339F0();
 
 /**
  * @brief Record a slot's result and pick the slot to use next.
@@ -95,6 +96,7 @@ u8 func_002EF070(FieldClass15B9C0* object);
  * @param value Value to append.
  */
 void func_002EEE00(FieldClass15B9C0* object, void* value);
+
 extern u8 func_002F2470(FieldClass15B9C0* object, u8 mode);
 
 
@@ -122,8 +124,15 @@ struct FieldOuter14
     FieldInner20* inner;
 };
 
-// Packed-record checksum; repeated-load code generation remains unresolved.
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002E1870", func_002E1870);
+/**
+ * @brief Read the catalog definition index from a valid allocation.
+ * @param record Allocation record to read.
+ * @return Definition index, or zero when the checksum differs.
+ */
+u16 func_002E1870(ItemCreationAllocationRecord* record)
+{
+    return record->definition_index();
+}
 
 // Rolling checksum; loop scheduling remains unresolved.
 /**
@@ -708,7 +717,7 @@ u8 func_002ECF80(FieldObject15B9A0* object)
  * @param index Element index; no bounds check is performed.
  * @return Selected signed halfword.
  */
-s16 func_002ECF90(FieldObject15B9A0* object, s32 index)
+s32 func_002ECF90(FieldObject15B9A0* object, s32 index)
 {
     return object->unk5E[index];
 }
@@ -1223,7 +1232,49 @@ void func_002EE9E0(FieldClass15B9C0* object)
     }
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002E1870", func_002EEB30);
+// TODO: with conditional rebuilding on, the checksum test folds to xor/sltiu; the game branches to both returns.
+#pragma push
+#pragma opt_rebuildconditionals off
+/**
+ * @brief Check whether the trophy data read from the card holds a valid trophy checksum.
+ * @param object Field object holding the loaded trophy data at unk1220.
+ * @return One when the loaded flags pass their checksum, otherwise zero.
+ */
+s32 func_002EEB30(FieldClass15B9C0* object)
+{
+    if (*(s32*)object->unk1220 == 0)
+    {
+        return 0;
+    }
+
+    u8* source = object->unk1220 + 0x4B4;
+    u8 bits[0x26];
+
+    memset_guess(bits, 0, sizeof(bits));
+    memcpy_guess(bits, source, sizeof(bits));
+
+    LibTrophyFlags* flags = &object->unk1224;
+
+    for (s32 i = 0; i < 300; i++)
+    {
+        set_trophy_flag(flags, i, bits[i / 8] & (1 << (i % 8)));
+    }
+
+    object->unk1224.trophy_key = *(s32*)object->unk1220;
+    memcpy_guess(&object->unk1224.checksum_seed, source + sizeof(bits), 8);
+
+    u32 seed = object->unk1224.checksum_seed;
+    u32 checksum;
+    lib_trophy_flags_checksum(&object->unk1224, &seed, &checksum);
+
+    if (object->unk1224.checksum == checksum)
+    {
+        return 1;
+    }
+
+    return 0;
+}
+#pragma pop
 
 /**
  * @brief Set the trophy file name and set up a one-file request for the 0x4E2-byte trophy buffer.
@@ -1678,7 +1729,7 @@ static inline u8 next_scramble_byte(FieldRandomTable* random)
  */
 s32 func_002F0750(FieldClass15B9C0* object, u8* data, u32 length, u8 encode)
 {
-    func_4339F0();
+    func_004339F0();
 
     if (encode == 1)
     {

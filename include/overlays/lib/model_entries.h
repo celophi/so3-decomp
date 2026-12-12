@@ -10,6 +10,7 @@
 #include "main/microcode_loader.h"
 #include "sdk/main/libgraph_0012EAC8.h"
 #include "overlays/lib/string_label.h"
+#include "overlays/lib/vector.h"
 
 #ifdef __cplusplus
 class ItemCreationClass174C40;
@@ -421,6 +422,19 @@ public:
         needs_redraw = 1;
     }
 };
+#endif
+
+#ifdef __cplusplus
+/**
+ * @brief Sample the grid at a position: both depth arrays and the cell values, each interpolated bilinearly over
+ *        the four cells around it.
+ * @param entry Grid entry.
+ * @param position Position to sample.
+ * @param depth Receives the second array's value, or zero off the grid.
+ * @param value Receives the interpolated cell value; unchanged off the grid.
+ * @return The first array's value, or zero off the grid.
+ */
+extern "C" float func_00451E30(LibClass174C20* entry, const LibVector4* position, float* depth, FieldVec4B* value);
 #endif
 
 #endif

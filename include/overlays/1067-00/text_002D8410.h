@@ -16,15 +16,32 @@ struct FieldState2D9F80
 };
 
 #ifdef __cplusplus
+class FieldClass15B800;
+#else
+typedef struct FieldClass15B800 FieldClass15B800;
+#endif
+
+#ifdef __cplusplus
 extern "C" {
 #endif
 
+/**
+ * @brief Deactivate the object and release its batch entry.
+ * @param object Object to deactivate.
+ */
+void func_002D84F0(FieldClass15B800* object);
 
 /**
  * @brief Clear this object's active state and attached resources.
  * @param object Receiver to clear.
  */
 void func_002D9730(FieldListObject* object);
+
+/**
+ * @brief Load the system resource, then create whichever of the batch, container and widgets don't exist yet.
+ * @param object Object to set up.
+ */
+void func_002D9990(FieldClass15B800* object);
 
 /**
  * @brief Set state flag 2 on the object.
@@ -39,6 +56,9 @@ void func_002D9F80(FieldState2D9F80* object);
 #ifdef __cplusplus
 #include "overlays/1067-00/text_001DD3C0.h"
 #include "overlays/lib/string_label.h"
+#include "overlays/lib/text_widget.h"
+#include "overlays/lib/draw_widget.h"
+#include "overlays/lib/label_widgets.h"
 
 /** Retained field attachment with a context callback. */
 class FieldClass15B800 : public FieldListObject, public FieldClass1DD400
@@ -73,11 +93,22 @@ public:
      */
     virtual void func_001DDB30(void* arg);
 
+    /** @brief Deactivate the object and release its batch entry. */
+    inline void release_batch_entry();
+
     u32 unk18;
-    void* unk1c;
-    u32 unk20;
+    FieldClass15B770* unk1c;
+    LibContainer* unk20;
     ItemCreationClass175110* widgets[4];
-    u8 unk34[0x38];
+    LibTextWidget* texts[2];
+    LibObject174F20* number;
+    ItemCreationClass1746A0* clips[2];
+    s32 unk48;
+    u32 unk4c[4];
+    float unk5c;
+    u32 unk60;
+    u32 unk64;
+    u32 unk68;
     s32 entry_index;
     u8 active : 1;
     u8 unk70_1 : 1;

@@ -11,12 +11,16 @@
 #include "overlays/1067-00/text_0020F9F0.h"
 #include "overlays/1067-00/text_00202240.h"
 #include "overlays/1067-00/text_0022B490.h"
+#include "overlays/1067-00/field_class_152E90.h"
+#include "overlays/1067-00/field_class_152600.h"
 #include "overlays/lib/character.h"
 #include "main/sound.h"
 #include "main/sound_set.h"
 #include "main/system.h"
 #include "main/entry_table.h"
 #include "main/utility.h"
+#include "vu0.h"
+#include "overlays/1067-00/text_0021FB80.h"
 
 /** Partial field context with a word at offset 0x50. */
 typedef struct FieldContextE4C0
@@ -24,14 +28,6 @@ typedef struct FieldContextE4C0
     u8 unk00[0x50];
     u32 value;
 } FieldContextE4C0;
-
-/** Resident save section holding the fixed-width character names. */
-struct FieldNameSection
-{
-    u8 unk00[0xC6B0];
-    char names[10][24];
-};
-
 
 float func_0020E4B0(void* object)
 {
@@ -71,7 +67,7 @@ char* FieldClass1516A0::get_character_name(s32 index)
  */
 void FieldClass1516A0::func_0020E560(s32 slot, u32 key)
 {
-    func_0027B4C0(g_field_context_ref->context->unk58, slot, key);
+    func_0027B4C0(reinterpret_cast<FieldClass1557B0*>(g_field_context_ref->context->unk58), slot, key);
 }
 
 /** @brief Reassign the sound banks to the party's characters and rebuild the battle resource requests. */
@@ -162,7 +158,7 @@ s32 FieldClass1516A0::get_field_request_state(s8 index)
         return -1;
     }
 
-    return func_0027BB00(reinterpret_cast<FieldFlagTable2BB00*>(g_field_context_ref->context->unk58), index);
+    return func_0027BB00(reinterpret_cast<FieldClass1557B0*>(g_field_context_ref->context->unk58), index);
 }
 
 /**
@@ -177,7 +173,7 @@ s32 FieldClass1516A0::get_field_request_progress(s8 index)
         return -1;
     }
 
-    return func_0027BB50(reinterpret_cast<FieldFlagTable2BB00*>(g_field_context_ref->context->unk58), index);
+    return func_0027BB50(reinterpret_cast<FieldClass1557B0*>(g_field_context_ref->context->unk58), index);
 }
 
 /**
@@ -187,7 +183,7 @@ s32 FieldClass1516A0::get_field_request_progress(s8 index)
  */
 void FieldClass1516A0::clear_field_requests(s8 index, u32 release)
 {
-    func_0027BC80(g_field_context_ref->context->unk58, index);
+    func_0027BC80(reinterpret_cast<FieldClass1557B0*>(g_field_context_ref->context->unk58), index);
 
     if (release)
     {
@@ -238,7 +234,7 @@ s32 FieldClass1516A0::queue_field_request(s32 first, s32 second, s32 third, s32 
         }
     }
 
-    return func_0027BDD0(g_field_context_ref->context->unk58, first, second, third, fourth, attachment, flag);
+    return func_0027BDD0(reinterpret_cast<FieldClass1557B0*>(g_field_context_ref->context->unk58), first, second, third, fourth, attachment, flag);
 }
 
 /**
@@ -253,11 +249,159 @@ void FieldClass1516A0::set_field_object_value(u8 event, u32 identifier, float va
 
     if (object && (object->unk78 & 8))
     {
-        func_00233710((FieldObject32710*)object, event, value);
+        func_00233710(reinterpret_cast<FieldClass152F00*>(object), event, value);
     }
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0020E4B0", resolve_field_object_display_position__16FieldClass1516A0FffPfPfi);
+/**
+ * @brief Find where to show a keyed field object's window on screen: project the object and the focus object, then
+ *        place the window above or below them and keep it on screen.
+ * @param width Window width.
+ * @param height Window height.
+ * @param x Receives the window's left edge.
+ * @param y Receives the window's top edge.
+ * @param identifier Field object key.
+ */
+void FieldClass1516A0::resolve_field_object_display_position(float width, float height, float* x, float* y,
+                                                             s32 identifier)
+{
+    *y = 0.0f;
+    *x = 0.0f;
+    FieldClass150F90* object =
+        (FieldClass150F90*)func_001DEE30((FieldFlaggedListObject*)g_field_context_ref->context->unk04, identifier, -1);
+
+    if (object)
+    {
+        func_004D9AB0(D_001B65FC, 0);
+        func_004D99B0(D_001B65FC);
+        LibCamera* camera = reinterpret_cast<LibCamera*>(
+            static_cast<FieldClass152410*>(g_field_context_ref->context->unk14)->unk30.unk00);
+        LibMatrix44Value screen;
+        screen = func_004CF7C0(camera->projection_matrix, camera->view_matrix);
+        vu0_start_microprogram_1f0_vf5_vf8(&screen);
+        FieldVec4A position;
+
+        if (object->unk78 & 8)
+        {
+            LibTransform* transform = reinterpret_cast<LibTransform*>(func_00232710((FieldObject32710*)object));
+
+            if (transform)
+            {
+                if (!transform->matrix_ready)
+                {
+                    transform->update_transform_matrix();
+                }
+
+                position.x = transform->base_transform.m[0][3];
+                position.y = transform->base_transform.m[1][3];
+                position.z = transform->base_transform.m[2][3];
+                position.w = 1.0f;
+                position.y += 10.0f;
+            }
+            else
+            {
+                position = object->unk20;
+            }
+        }
+        else
+        {
+            position = object->unk20;
+        }
+
+        vu0_wait_microprogram();
+        vu0_start_microprogram_vf5(&position);
+        LibCameraContext* display = g_display;
+        s32 bounds[4];
+        bounds[0] = GS_COORDINATE_CENTRE - display->display_area.width / 2;
+        bounds[1] = GS_COORDINATE_CENTRE - display->display_area.height / 2;
+        bounds[2] = GS_COORDINATE_CENTRE + display->display_area.width / 2;
+        bounds[3] = GS_COORDINATE_CENTRE + display->display_area.height / 2;
+        ResidentContextRef* ref = g_field_context_ref;
+        LibTransform* focus = reinterpret_cast<LibTransform*>(func_00232710((FieldObject32710*)ref->context->unk18));
+
+        if (!focus->matrix_ready)
+        {
+            focus->update_transform_matrix();
+        }
+
+        FieldVec4A top;
+        top.x = matrix_row_vector(focus->base_transform, 0).w;
+        top.y = matrix_row_vector(focus->base_transform, 1).w;
+        top.z = matrix_row_vector(focus->base_transform, 2).w;
+        top.w = 1.0f;
+        top.y += 10.0f;
+        vu0_wait_microprogram();
+        vu0_read_vf6(&position);
+        vu0_start_microprogram_vf5(&top);
+        float span_x = bounds[2] - bounds[0];
+        float span_y = bounds[3] - bounds[1];
+        position.x -= bounds[0];
+        position.y -= bounds[1];
+        position.x *= 640.0f / span_x;
+        position.y *= 480.0f / span_y;
+
+        // TODO: The game tests whether the point is on screen and then does nothing; probably a debug check that
+        // compiled out.
+        if (position.x < -64.0f || position.x > 704.0f || position.y < -64.0f || position.y > 544.0f)
+        {
+        }
+
+        vu0_wait_microprogram();
+        vu0_read_vf6(&top);
+        top.y -= bounds[1];
+        top.y *= 480.0f / span_y;
+        float low = ee_min(position.y, top.y);
+        float high = ee_max_in_place(position.y, top.y);
+
+        if (480.0f - high >= 48.0f + height)
+        {
+            position.y = 32.0f + high;
+        }
+        else if (low >= 64.0f + height)
+        {
+            position.y = low - (32.0f + height);
+
+            if (32.0f + (position.y + height) > 480.0f)
+            {
+                position.y = 480.0f - (32.0f + height);
+            }
+        }
+        else if (position.y > 240.0f)
+        {
+            if (position.y - height - 64.0f < 16.0f)
+            {
+                position.y = 16.0f;
+            }
+            else
+            {
+                position.y = position.y - (64.0f + height);
+            }
+        }
+        else if (64.0f + (position.y + height) > 416.0f)
+        {
+            position.y = 480.0f - height - 16.0f;
+        }
+        else
+        {
+            position.y = position.y + 64.0f;
+        }
+
+        position.x -= width / 2.0f;
+
+        if (position.x < 16.0f)
+        {
+            position.x = 16.0f;
+        }
+
+        if (position.x + width > 624.0f)
+        {
+            position.x = 624.0f - width;
+        }
+
+        *x = position.x;
+        *y = position.y;
+    }
+}
 
 /**
  * @brief Find the next script record of a kind, starting at a byte offset.
@@ -319,7 +463,29 @@ s32 func_0020EF90(ResidentContextObject38* state, u32 offset, float* position, u
     return 0;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0020E4B0", func_0020F050);
+extern "C" void func_00230EB0(FieldClass152E90* object, float first, float second, float third, float fourth);
+
+/**
+ * @brief Pass four values to the script's FieldClass152E90 object, attaching one first if it has none.
+ * @param state Field script context.
+ * @param first First value.
+ * @param second Second value.
+ * @param third Third value.
+ * @param fourth Fourth value.
+ */
+extern "C" void func_0020F050(ResidentContextObject38* state, float first, float second, float third, float fourth)
+{
+    FieldClass152E90* object =
+        static_cast<FieldClass152E90*>(func_00217A90(reinterpret_cast<FieldClass1516A0*>(state), 5));
+
+    if (!object)
+    {
+        object = new FieldClass152E90;
+        reinterpret_cast<FieldClass1516A0*>(state)->append_node(object, LibUpdateList::DEFAULT_NODE_KIND);
+    }
+
+    func_00230EB0(object, first, second, third, fourth);
+}
 
 // TODO: The game inlines the whole FieldClass1526A0 constructor chain here, one level more than the unit's
 // default depth, so this function gets inline_depth(5).
@@ -348,9 +514,114 @@ void func_0020F110(ResidentContextObject38* state, u8 small_motor, u8 large_moto
 }
 #pragma pop
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0020E4B0", func_0020F230);
+/**
+ * @brief Return the address of one of the eight transition slots.
+ * @param effects Display effects owning the slots.
+ * @param index Slot index.
+ * @return Address of the slot.
+ */
+static inline FieldClass152600** transition_slot(FieldDisplayEffects* effects, u8 index)
+{
+    return &effects->transitions[index];
+}
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0020E4B0", func_0020F490);
+/**
+ * @brief Start a screen transition: mode 3 replaces the full-screen transition, other modes start (creating if
+ *        needed) the transition in one of the eight effect slots.
+ * @param object Field script context.
+ * @param index Effect slot.
+ * @param first Start colour.
+ * @param second End colour.
+ * @param mode Transition mode.
+ * @param flag Flag passed to the transition.
+ * @param options Bit 0 selects draw bucket 9, bit 1 draw bucket 10.
+ * @param duration Transition time.
+ * @param angle Transition angle.
+ * @param third Third transition value.
+ * @return The transition, or null when the full-screen transition failed to start.
+ */
+extern "C" FieldClass152600* func_0020F230(FieldClass1516A0* object, u32 index, u32 first, u32 second, s8 mode, u32 flag,
+                                           u32 options, float duration, float angle, float third)
+{
+    if (mode == 3)
+    {
+        if (object->unk5c4)
+        {
+            lib_object_detach_owner(object->unk5c4);
+            object->unk5c4->func_001DD7B0();
+            object->unk5c4 = 0;
+        }
+
+        object->unk5c4 = reinterpret_cast<FieldListObject*>(new FieldClass1524C0);
+
+        if (reinterpret_cast<FieldClass1524C0*>(object->unk5c4)->start(first, second, duration, mode, flag, angle, third))
+        {
+            u8 bits = options;
+
+            if (bits & 1)
+            {
+                reinterpret_cast<FieldClass1524C0*>(object->unk5c4)->draw_bucket_default = 9;
+            }
+
+            if (bits & 2)
+            {
+                reinterpret_cast<FieldClass1524C0*>(object->unk5c4)->draw_bucket_default = 10;
+            }
+
+            static_cast<LibRenderer*>(g_renderer)->append_node(object->unk5c4, -1);
+            return reinterpret_cast<FieldClass1524C0*>(object->unk5c4);
+        }
+
+        if (object->unk5c4)
+        {
+            object->unk5c4->func_001DD7B0();
+            object->unk5c4 = 0;
+        }
+
+        return 0;
+    }
+
+    FieldClass152600** slot = transition_slot(&object->effects, index);
+
+    if (!*slot)
+    {
+        *slot = new FieldClass152600;
+        (*slot)->index = index;
+        static_cast<LibRenderer*>(g_renderer)->insert_node_after(g_renderer, *slot, -1);
+    }
+
+    (*slot)->start(first, second, duration, mode, flag, angle, third);
+    u8 bits = options;
+
+    if (bits & 1)
+    {
+        (*slot)->draw_bucket_default = 9;
+    }
+
+    if (bits & 2)
+    {
+        (*slot)->draw_bucket_default = 10;
+    }
+
+    return *slot;
+}
+
+/** @brief Unlink the transition, destroy it and release the attached objects. */
+void FieldClass1524C0::destroy()
+{
+    unlink();
+    LibTransformOwner::destroy();
+
+    for (s32 i = 0; i < 16; i++)
+    {
+        if (captures[i])
+        {
+            lib_object_detach_owner(captures[i]);
+            captures[i]->destroy();
+            captures[i] = 0;
+        }
+    }
+}
 
 /** Partial script receiver holding its owner's key in the upper half of the word at offset 0x420. */
 struct FieldScriptOwnerKey
@@ -428,7 +699,12 @@ void FieldClass157040::func_001DD7B0()
     resident_enqueue_object(g_resident_release_queues, this);
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0020E4B0", func_0020F6F0);
+/** @brief Unlink the transition, then destroy it. */
+void FieldClass152600::destroy()
+{
+    unlink();
+    LibTransformOwner::destroy();
+}
 
 /** @brief Destroy the script context. */
 FieldClass1516A0::~FieldClass1516A0()

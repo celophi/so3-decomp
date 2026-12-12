@@ -35,6 +35,13 @@ public:
     virtual void func_002721A0();
 
     /**
+     * @brief Allocate through the Lib heap.
+     * @param size Allocation size.
+     * @return Allocated storage or null.
+     */
+    static void* operator new(u32 size);
+
+    /**
      * @brief Release storage through the Lib heap.
      * @param object Storage to release.
      */

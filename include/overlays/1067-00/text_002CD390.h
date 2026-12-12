@@ -631,10 +631,11 @@ void func_002CD7B0(void* object);
 void func_002CE420(FieldStateCE420* object, u8 first, u32 second, u16 third, u16 fourth);
 
 /**
- * @brief Update the Field list parameters while the list isn't the focused window.
+ * @brief Recompute the selected index and test the runtime input mask against two input words.
  * @param object List state.
+ * @return 1 when the first word matches, 0xFFFF (index set to -1) when only the second does, otherwise 0.
  */
-void func_002CDFB0(FieldStateCE420* object);
+u16 func_002CDFB0(FieldStateCE420* object);
 
 /**
  * @brief Return the fixed value one.

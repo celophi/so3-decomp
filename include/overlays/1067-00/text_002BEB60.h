@@ -1,5 +1,5 @@
-#ifndef SO3_OVERLAYS_1067_00_TEXT_002BEA90_H
-#define SO3_OVERLAYS_1067_00_TEXT_002BEA90_H
+#ifndef SO3_OVERLAYS_1067_00_TEXT_002BEB60_H
+#define SO3_OVERLAYS_1067_00_TEXT_002BEB60_H
 
 #include "types.h"
 
@@ -14,7 +14,6 @@ typedef struct FieldWord28 FieldWord28;
 typedef struct FieldInputState FieldInputState;
 typedef struct FieldFlags1C FieldFlags1C;
 typedef struct FieldBytePtr10 FieldBytePtr10;
-typedef struct FieldBitFlags1C FieldBitFlags1C;
 typedef struct FieldInputBlock FieldInputBlock;
 typedef struct FieldEntry90 FieldEntry90;
 typedef struct FieldCollection90 FieldCollection90;
@@ -39,16 +38,18 @@ typedef struct FieldProgressState FieldProgressState;
 
 #ifdef __cplusplus
 #include "overlays/1067-00/field_class_154D40.h"
+#include "overlays/1067-00/field_class_1553b0.h"
+#include "overlays/1067-00/grid_frame.h"
 
-/** Partial FieldClass154E70 with vtable D_159E40 in main data; its only virtual is the destructor. */
-class FieldClass159E40 : public FieldClass154E70
+/** 144-byte grid element with vtable D_159E40 in main data; its frame motion state is at 0x30. */
+class FieldClass159E40 : public FieldClass154E70, public FieldCellVectors1550E8, public FieldGridFrameMotion
 {
 public:
     FieldClass159E40();
 
     virtual ~FieldClass159E40();
 
-    u8 unk04[0x8C];
+    u8 unk60[0x30];
 };
 
 /** Partial grid of FieldClass159E40 cells with vtable D_159E50 in main data. */
@@ -72,25 +73,116 @@ public:
 class FieldClass159C30 : public FieldClass159E50
 {
 public:
+    /** @brief Clear the iteration count. */
+    FieldClass159C30()
+    {
+        unk28 = 0;
+    }
+
     virtual ~FieldClass159C30()
     {
     }
+
+    s32 unk28;
 };
 
 /** Partial FieldClass159C30 with vtable D_159D00 in main data. */
 class FieldClass159D00 : public FieldClass159C30
 {
 public:
-    virtual ~FieldClass159D00()
+    /** @brief Clear the two words and the flag. */
+    FieldClass159D00()
     {
+        frame_header = 0;
+        frame_records = 0;
+        skip_frame_playback = 0;
     }
+
+    virtual ~FieldClass159D00();
+
+    /**
+     * @brief Advance the active cells' frame vectors and playback state into an output batch.
+     * @param capacity Output budget, counted in steps of the column count.
+     * @param output FieldGridOutputRecord records, each cell written at the start of its row.
+     * @param preserve_row_vector Nonzero to keep the first secondary element's vector.
+     */
+    virtual void func_002729A0(s32 capacity, void* output, s32 preserve_row_vector);
+
+    FieldResourceHeader273720* frame_header;
+    FieldResourceRecord273720* frame_records;
+    u8 skip_frame_playback;
 };
+
+inline FieldClass159D00::~FieldClass159D00()
+{
+}
 
 /** Partial FieldClass159D00 with vtable D_159B60 in main data. */
 class FieldClass159B60 : public FieldClass159D00
 {
 public:
     virtual ~FieldClass159B60();
+
+    // FieldClass154D50 slot overrides; their bodies are still free functions at the slot addresses.
+    virtual void func_slot0c();
+
+    virtual s32 func_slot18(s32 capacity, void* output);
+
+    virtual void* row_at(s32 index);
+
+    virtual void func_slot20();
+
+    virtual void* cell_at(s32 row, s32 column);
+
+    virtual void func_slot28();
+
+    virtual void func_slot2c();
+
+    virtual FieldBitset154E80* func_slot30();
+
+    virtual void func_slot34();
+
+    virtual void func_slot38();
+
+    virtual void func_slot40();
+
+    virtual void func_slot44();
+
+    virtual void func_slot48();
+
+    virtual void func_slot4c();
+
+    virtual void func_slot50();
+
+    virtual void func_slot54();
+
+    virtual void resize(s32 rows, s32 columns);
+};
+
+class FieldClass154EF0;
+
+/** Partial FieldClass1553B0 object with vtable D_159E10 in main data. */
+class FieldClass159E10 : public FieldClass1553B0
+{
+public:
+    /** @brief Start with no object attached. */
+    FieldClass159E10()
+    {
+        unk20 = 0;
+    }
+
+    virtual ~FieldClass159E10();
+
+    /**
+     * @brief Update the controller: on the first update, create its grid object and add it to the field's list;
+     * if the allocation fails, try again next update.
+     */
+    virtual void update();
+
+    /** @brief Clear the controller's state bit. */
+    virtual void func_00272290();
+
+    FieldClass154EF0* unk20;
 };
 #endif
 
@@ -98,11 +190,6 @@ public:
 extern "C" {
 #endif
 
-/**
- * @brief Clear bit 0 of the flag byte at offset 0x1C.
- * @param self Receiver to update.
- */
-void func_002BED50(FieldBitFlags1C* self);
 
 /**
  * @brief Store input range and whether its first byte is 1.

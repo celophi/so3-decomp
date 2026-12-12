@@ -1,6 +1,7 @@
 #include "include_asm.h"
 #include "overlays/1067-00/text_002CD390.h"
 #include "overlays/1067-00/text_0023B1D0.h"
+#include "overlays/1067-00/text_0020E4B0.h"
 #include "main/resident_data.h"
 #include "overlays/1067-00/text_002541F0.h"
 #include "overlays/1067-00/text_marker.h"
@@ -9,6 +10,9 @@
 #include "overlays/lib/marker.h"
 #include "overlays/lib/text_widget.h"
 #include "overlays/lib/moving_widget.h"
+#include "overlays/lib/renderer.h"
+#include "overlays/1067-00/field_message_windows.h"
+#include "overlays/1067-00/text_002180F0.h"
 
 extern "C" void func_420D20(ItemCreationClass172870* object, u32 color);
 
@@ -16,7 +20,7 @@ extern "C" s32 func_002CF190(FieldCountedList* list, void** object);
 
 extern "C" s32 func_002CEFA0(FieldCountedList* list, void** object);
 
-extern "C" void func_002CDB20(FieldClass15AE60* object);
+extern "C" bool func_002CDB20(FieldClass15AE60* object);
 
 extern "C" void func_002CE010(FieldClass15AE60* object);
 
@@ -312,9 +316,136 @@ extern "C" s32 func_002CD390(FieldStateCD390* object)
     return 1;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002CD390", func_002CD3C0);
+/** One-shot callback that clears the script flags at 0x4C8 (when it set it) and 0x604, then deletes itself. */
+class FieldClass15AD30 : public FieldClass1DD400
+{
+public:
+    /**
+     * @brief Clear the flags set when the object was created, then delete this object.
+     * @param arg Unused.
+     */
+    /** @brief Take the script's message flags, remembering whether the hold flag at 0x4C8 was free. */
+    FieldClass15AD30()
+    {
+        restore = !reinterpret_cast<FieldClass1516A0*>(g_field_context_ref->context->unk38)->unk4c8_0;
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002CD390", func_002CD440);
+        if (restore)
+        {
+            reinterpret_cast<FieldClass1516A0*>(g_field_context_ref->context->unk38)->unk4c8_0 = 1;
+        }
+
+        reinterpret_cast<FieldClass1516A0*>(g_field_context_ref->context->unk38)->unk604_0 = 1;
+    }
+
+    virtual void func_001DDB30(void* arg);
+
+    u8 restore : 1;
+};
+
+/**
+ * @brief Clear the flags set when the object was created, then delete this object.
+ * @param arg Unused.
+ */
+void FieldClass15AD30::func_001DDB30(void* arg)
+{
+    if (restore)
+    {
+        reinterpret_cast<FieldClass1516A0*>(g_field_context_ref->context->unk38)->unk4c8_0 = 0;
+    }
+
+    reinterpret_cast<FieldClass1516A0*>(g_field_context_ref->context->unk38)->unk604_0 = 0;
+    delete this;
+}
+
+/**
+ * @brief Load the script's text resource slot unless it is already loaded.
+ * @param script Script that owns the slot.
+ */
+static inline void load_text_slot(FieldClass1516A0* script)
+{
+    if ((s32)script->unk550 > 0)
+    {
+        return;
+    }
+
+    if (static_cast<u32*>(script->script_data)[1])
+    {
+        u8* data = static_cast<u8*>(script->script_data);
+        script->unk550 = lib_load_resource_slot(g_field_runtime, data + static_cast<u32*>(script->script_data)[1]);
+    }
+    else if (script->unk59d_3 && script->unk54c)
+    {
+        script->unk550 = lib_load_resource_slot(g_field_runtime, script->unk54c);
+    }
+}
+
+// TODO: The game colours the window's register as if it came out of an inline helper; this one is my guess.
+/**
+ * @brief Allocate a message window.
+ * @return The window, or null.
+ */
+static inline FieldClass1538D0* create_window()
+{
+    return new (0) FieldClass1538D0;
+}
+
+/**
+ * @brief Return the field script's text resource slot, loading it first when it isn't loaded yet.
+ * @return Resource slot.
+ */
+static inline u32 field_script_text_source()
+{
+    FieldClass1516A0* script = reinterpret_cast<FieldClass1516A0*>(g_field_context_ref->context->unk38);
+
+    if ((s32)script->unk550 <= 0 && script->script_data)
+    {
+        load_text_slot(script);
+    }
+
+    return script->unk550;
+}
+
+/**
+ * @brief Script command: open a rising message window for a text key, taking the field's message hold flag.
+ * @param object Script command receiver.
+ * @param count Number of argument words.
+ * @return Zero when the command can't run yet, otherwise one.
+ */
+extern "C" s32 func_002CD440(FieldScriptObject151D40* object, u32 count)
+{
+    if (func_00218D30(object, count))
+    {
+        u32 flags = object->unk548[2];
+        s32 lines = object->unk548[1];
+
+        if (!(flags & 2) && lines > 0)
+        {
+            s32 key = 0;
+
+            if (count > 3)
+            {
+                key = object->unk548[3];
+            }
+
+            FieldClass1538D0* window = create_window();
+            FieldClass15AD30* callback = new (0) FieldClass15AD30;
+
+            if (!window || !callback)
+            {
+                return 1;
+            }
+
+            s8 sound_type = (object->unk548[0] & 0x80000000) ? 0x7F : (s8)(flags >> 24);
+            window->init(callback, field_script_text_source(), key, 1, sound_type, 1);
+            static_cast<LibRenderer*>(g_renderer)->append_node(static_cast<LibCallbackTransform*>(window), -1);
+            object->unk14 = 1.0f;
+        }
+
+        return 1;
+    }
+
+    return 0;
+}
 
 /**
  * @brief Move the camera to mode 8 with option 2 and no speed.
@@ -436,11 +567,274 @@ FieldClass15AD40::FieldClass15AD40()
     FieldClass15AE60::unk3c = 0;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002CD390", func_002CDB20);
+/**
+ * @brief Move the list selection with the direction buttons and page with the shoulder buttons.
+ * @param object List state.
+ * @return True when the selection, scroll or page changed (a cursor sound is played).
+ */
+extern "C" bool func_002CDB20(FieldClass15AE60* object)
+{
+    if (object->unk18 < 2)
+    {
+        return false;
+    }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002CD390", func_002CDFB0);
+    bool changed = false;
+    bool enabled = true;
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002CD390", func_002CE010);
+    if (object->pad30[0])
+    {
+        u16 first = g_field_runtime->inputs[0].unk00;
+        u16 second = g_field_runtime->inputs[0].unk02;
+
+        if (g_field_runtime->inputs[0].unk04 & 0xFF00)
+        {
+            enabled = false;
+        }
+
+        if (first & 0xFF00)
+        {
+            enabled = false;
+        }
+
+        if (second & 0xFF00)
+        {
+            enabled = false;
+        }
+    }
+
+    s32 index = object->unk28;
+    s32 scroll = 0;
+    s32 page = 0;
+    u16 buttons = g_field_runtime->inputs[0].unk04;
+
+    if (buttons & 0x10)
+    {
+        if ((object->unk2b & 1) && enabled)
+        {
+            if (index < object->unk26)
+            {
+                scroll--;
+            }
+            else
+            {
+                index -= object->unk26;
+            }
+        }
+    }
+    else if (buttons & 0x40)
+    {
+        if ((object->unk2b & 2) && enabled)
+        {
+            if (index >= object->unk26 * (object->unk27 - 1))
+            {
+                scroll++;
+            }
+            else
+            {
+                index += object->unk26;
+            }
+        }
+    }
+    else if (buttons & 0x80)
+    {
+        if ((object->unk2b & 4) && enabled)
+        {
+            if (object->unk26 > 1)
+            {
+                if (index == 0)
+                {
+                    index = object->unk26 - 1;
+                    scroll--;
+                }
+                else
+                {
+                    index--;
+                }
+            }
+        }
+    }
+    else if (buttons & 0x20)
+    {
+        if ((object->unk2b & 8) && enabled)
+        {
+            if (object->unk26 > 1)
+            {
+                if (index == object->unk26 * object->unk27 - 1)
+                {
+                    index = object->unk26 * (object->unk27 - 1);
+                    scroll++;
+                }
+                else
+                {
+                    index++;
+                }
+            }
+        }
+    }
+    else if ((buttons & 0x400) && object->unk2c == 0)
+    {
+        object->unk2c = 4;
+
+        if (object->unk22 > 0)
+        {
+            page--;
+        }
+        else
+        {
+            index = index % object->unk26;
+        }
+    }
+    else if ((buttons & 0x800) && object->unk2c == 0)
+    {
+        object->unk2c = 4;
+
+        if (object->unk22 < object->unk20)
+        {
+            page++;
+        }
+        else
+        {
+            index = index % object->unk26 + object->unk26 * (object->unk27 - 1);
+        }
+    }
+
+    if (index != object->unk28)
+    {
+        object->unk28 = index;
+        float duration = scroll ? 0.06666667f : 0.05f;
+        ItemCreationClass175030* selector = (ItemCreationClass175030*)object->unk04;
+        selector->set_move_target(object->unk08 + (float)(object->unk1a * (index % object->unk26)),
+                                  object->unk0c + (float)(object->unk1c * (index / object->unk26)), duration);
+        changed = true;
+    }
+
+    if ((scroll < 0 && object->unk22 > 0) || (scroll > 0 && object->unk22 < object->unk20))
+    {
+        object->pad29[0] = scroll;
+        changed = true;
+        object->pad29[1] = 1;
+    }
+
+    if (page != 0)
+    {
+        if (page < 0)
+        {
+            object->unk22 -= object->unk27;
+
+            if (object->unk22 < 0)
+            {
+                object->unk22 = 0;
+            }
+        }
+        else
+        {
+            object->unk22 += object->unk27;
+
+            if (object->unk22 > object->unk20)
+            {
+                object->unk22 = object->unk20;
+            }
+        }
+
+        object->refresh_rows(object->unk22);
+        LibListIndicator* indicator = (LibListIndicator*)object->unk00;
+        indicator->position = 100.0f * (object->unk14 + (float)(object->unk22 * object->unk1c)) / (float)(object->unk1e * object->unk1c);
+        indicator->needs_redraw = 1;
+        changed = true;
+    }
+
+    if (changed)
+    {
+        resident_sound_play(g_sound, 0, 0, 0, 127, 64, 0);
+    }
+
+    return changed;
+}
+
+/**
+ * @brief Recompute the selected index and test the runtime input mask against two input words.
+ * @param object List state.
+ * @return 1 when the first word matches, 0xFFFF (index set to -1) when only the second does, otherwise 0.
+ */
+extern "C" u16 func_002CDFB0(FieldStateCE420* object)
+{
+    object->unk24 = object->unk28 + object->unk22 * object->unk26;
+    FieldListInputRuntime* runtime = (FieldListInputRuntime*)g_field_runtime;
+    FieldListInputFlags* flags = runtime->flags;
+    u16 mask = runtime->mask;
+    s32 result = 0;
+
+    if (mask & flags->unk00)
+    {
+        result = 1;
+    }
+    else if (mask & flags->unk02)
+    {
+        result = -1;
+        object->unk24 = result;
+    }
+
+    return result;
+}
+
+/**
+ * @brief Step the list's row scroll and move the scroll indicator with it.
+ * @param object List state.
+ */
+extern "C" void func_002CE010(FieldClass15AE60* object)
+{
+    if (object->pad29[1] == 1)
+    {
+        object->unk14 = 0.0f;
+        object->pad29[1] = 2;
+
+        if ((s8)object->pad29[0] < 0)
+        {
+            object->refresh_rows(object->unk22 - 1);
+            object->unk10 = -object->unk1c;
+        }
+    }
+
+    if (object->pad29[1] == 2)
+    {
+        float step = (float)(u32)object->unk1c / 4.0f * g_field_runtime->rate;
+
+        if ((s8)object->pad29[0] < 0)
+        {
+            object->unk14 -= step;
+            object->unk10 += step;
+
+            if (object->unk10 >= 0.0f)
+            {
+                object->unk10 = 0.0f;
+                object->unk14 = 0.0f;
+                object->unk22--;
+                object->pad29[1] = 0;
+            }
+        }
+        else
+        {
+            object->unk14 += step;
+            float position = object->unk10 - step;
+            object->unk10 = position;
+
+            if (position <= -(float)(u32)object->unk1c)
+            {
+                object->unk10 = 0.0f;
+                object->unk14 = 0.0f;
+                object->unk22++;
+                object->refresh_rows(object->unk22);
+                object->pad29[1] = 0;
+            }
+        }
+
+        object->set_scroll_position(object->unk10);
+        LibListIndicator* indicator = (LibListIndicator*)object->unk00;
+        indicator->position = 100.0f * (object->unk14 + (float)(object->unk22 * object->unk1c)) / (float)(object->unk1e * object->unk1c);
+        indicator->needs_redraw = 1;
+    }
+}
 
 /**
  * @brief Store the selector coordinates and enable position updates.
@@ -544,7 +938,95 @@ extern "C" void func_002CE510(FieldBytePtr10* object, u32 value)
     }
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002CD390", func_slot18__16FieldClass15AE70FUiUi);
+/**
+ * @brief Set display flags on the selected window lists.
+ * @param flag Flag word forwarded to grids; its low byte updates other displays.
+ * @param list_mask List groups selected by bits 0 through 6.
+ */
+void FieldClass15AE70::func_slot18(u32 flag, u32 list_mask)
+{
+    if (list_mask & 1)
+    {
+        FieldListNode* node = unk14.head->next;
+        u8 value = flag;
+
+        for (; node; node = node->next)
+        {
+            static_cast<LibWidget*>(node->value)->visible = value;
+        }
+    }
+
+    if (list_mask & 2)
+    {
+        FieldListNode* node = unk2c.head->next;
+        u8 value = flag;
+
+        for (; node; node = node->next)
+        {
+            static_cast<LibWidget*>(node->value)->visible = value;
+        }
+    }
+
+    if (list_mask & 4)
+    {
+        for (FieldListNode* node = unk74.head->next; node; node = node->next)
+        {
+            func_0023CEA0(static_cast<FieldObject23CEA0*>(node->value), flag);
+        }
+
+        FieldListNode* node = unk80.head->next;
+        u8 value = flag;
+
+        for (; node; node = node->next)
+        {
+            static_cast<FieldObject23CEA0*>(node->value)->unkad = value;
+        }
+    }
+
+    if (list_mask & 8)
+    {
+        FieldListNode* node = unk38.head->next;
+        u8 value = flag;
+
+        for (; node; node = node->next)
+        {
+            static_cast<LibWidget*>(node->value)->visible = value;
+        }
+    }
+
+    if (list_mask & 0x10)
+    {
+        FieldListNode* node = unk44.head->next;
+        u8 value = flag;
+
+        for (; node; node = node->next)
+        {
+            static_cast<LibWidget*>(node->value)->visible = value;
+        }
+    }
+
+    if (list_mask & 0x20)
+    {
+        FieldListNode* node = unk8c.head->next;
+        u8 value = flag;
+
+        for (; node; node = node->next)
+        {
+            static_cast<LibWidget*>(node->value)->visible = value;
+        }
+    }
+
+    if (list_mask & 0x40)
+    {
+        FieldListNode* node = unk5c.head->next;
+        u8 value = flag;
+
+        for (; node; node = node->next)
+        {
+            static_cast<LibWidget*>(node->value)->visible = value;
+        }
+    }
+}
 
 /**
  * @brief Queue a constructed container.

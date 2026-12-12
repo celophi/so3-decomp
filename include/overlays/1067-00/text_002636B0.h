@@ -232,6 +232,15 @@ void func_0026E390(void* object);
 
 class FieldClass1531D0;
 class FieldClass154AD0;
+class FieldClass1545D0;
+class FieldClass1540B0;
+class FieldClass1542D0;
+class FieldClass1546D0;
+class FieldClass1547D0;
+class FieldClass1548D0;
+class FieldClass153ED0;
+class ItemCreationClass1746A0;
+class ItemCreationOptionResourceDisplay;
 struct FieldRuntimeValues;
 struct FieldObject23B950;
 
@@ -376,15 +385,15 @@ class FieldClass154AD0 : public FieldClass1DD400, public FieldClass153E30
         u32 unk40;
         u8 unk44;
         u8 unk45[3];
-        void* unk48;
+        FieldClass1542D0* unk48;
         u32 unk4c;
-        void* unk50;
-        void* unk54;
+        FieldClass1541B0* unk50;
+        FieldClass1540B0* unk54;
         u16 unk58[200];
-        void* unk1e8;
-        void* unk1ec;
-        void* unk1f0;
-        u8 unk1f4[4];
+        FieldClass1547D0* unk1e8;
+        FieldClass1548D0* unk1ec;
+        FieldClass1546D0* unk1f0;
+        FieldClass153ED0* unk1f4;
         FieldListObject* unk1f8;
         u8 unk1fc;
         u8 unk1fd;
@@ -430,6 +439,8 @@ public:
      */
     u8 load_characters();
 
+    virtual s32 func_slotf4(u32 slot);
+
     LibCharacterRecord* records;
     void* record_inputs;
     u8 character_count;
@@ -437,7 +448,7 @@ public:
     s32 character_ids[8];
     FieldClass1531D0* stepper;
     float step;
-    u32 unkdc;
+    float unkdc;
     s16 selected;
     s16 selected_index;
     s16 mode;
@@ -445,18 +456,19 @@ public:
     float velocity;
     u8 stepping;
     u8 unked;
-    s16 unkee;
-    u32 unkf0;
-    u32 unkf4;
+    u16 unkee;
+    ItemCreationClass1746A0* unkf0;
+    FieldClass1545D0* unkf4;
     s8 position;
     u8 unkf9[3];
     FieldClass154BA0 objects;
     s16 unk108;
     u8 unk10a[8];
     u8 unk112[2];
-    u32 unk114[24];
+    ItemCreationOptionResourceDisplay* unk114[24];
     float unk174;
     u8 unk178;
+    u8 unk179[7];
 };
 
 /** Partial marker object attached to a FieldClass1548D0 window. */
@@ -464,7 +476,9 @@ struct FieldWindowMarker
 {
     u8 unk00[0x3C];
     u8 active;
-    u8 unk3d[0x33];
+    u8 unk3d[0x13];
+    LibPoint2 position;
+    u8 unk58[0x18];
     float value;
     u8 unk74;
     u8 ready;
@@ -544,14 +558,15 @@ public:
     s8 unka9;
     u8 unkaa[2];
     u32 unkac;
-    u8 unkb0[8];
+    float selected_width;
+    u8 unkb4[4];
     FieldClass154B90 objects;
     s16 unkc4;
     u8 unkc6;
     u8 unkc7;
     FieldClass154AD0* controller;
-    u32 unkcc;
-    u8 unkd0[4];
+    FieldClass1542D0* category_window;
+    FieldClass153ED0* unkd0;
     FieldWindowMarker* marker;
     FieldObject23B950* row_marker;
     u8 unkdc;

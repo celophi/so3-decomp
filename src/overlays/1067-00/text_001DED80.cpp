@@ -13,6 +13,7 @@
 #include "overlays/1067-00/text_002DBC50.h"
 #include "overlays/1067-00/text_0021FB80.h"
 #include "overlays/1067-00/text_0026EE10.h"
+#include "overlays/1067-00/field_class_154C10.h"
 
 
 bool FieldClass154C10::func_00204420()
@@ -108,7 +109,7 @@ void func_001DEF00(FieldFlaggedListObject* list)
 void func_001DEF70(FieldClass150060* list, s32 preserve_focus)
 {
     FieldClass150060* node = list->unk08;
-    FieldClass151510* focus = static_cast<FieldClass151510*>(g_field_context_ref->context->unk18);
+    FieldClass152430* focus = static_cast<FieldClass152430*>(g_field_context_ref->context->unk18);
 
     for (;;)
     {

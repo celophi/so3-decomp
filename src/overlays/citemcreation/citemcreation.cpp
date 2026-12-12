@@ -3044,7 +3044,7 @@ u8 InventorTransferWindow::func_slotb4()
         item_creation_advance_inventor_transfer(selection_state, -1);
         state = selection_state;
         state->requested_window_group = 0;
-        func_0027CB50(g_field_context_ref->context->unk58, state->unk1f0, 0, 0);
+        func_0027CB50(reinterpret_cast<FieldClass1557B0*>(g_field_context_ref->context->unk58), state->unk1f0, 0, 0);
         state = selection_state;
         state->func_00263C70(state->main_menu);
         break;
@@ -3571,7 +3571,7 @@ u8 AbortDevelopmentDialog::func_slotb0()
 
                 state = selection_state;
                 state->requested_window_group = 1;
-                func_0027CB50(g_field_context_ref->context->unk58, state->unk1f0, 0, 0);
+                func_0027CB50(reinterpret_cast<FieldClass1557B0*>(g_field_context_ref->context->unk58), state->unk1f0, 0, 0);
 
                 if (selection_state->line_targets[0] != 0)
                 {
@@ -5274,7 +5274,7 @@ u8 DevelopmentCompleteDialog::func_slotb0()
         }
 
         state->requested_window_group = 1;
-        func_0027CB50(g_field_context_ref->context->unk58, state->unk1f0, 0, 0);
+        func_0027CB50(reinterpret_cast<FieldClass1557B0*>(g_field_context_ref->context->unk58), state->unk1f0, 0, 0);
 
         if (state->line_targets[0] != 0)
         {
@@ -6693,7 +6693,7 @@ u8 StartInventingDialog::func_slotb0()
         selection_state->func_0036BF30(1, line_development_requests[1]);
         selection_state->func_0036BF30(2, line_development_requests[2]);
         selection_state->requested_window_group = 2;
-        func_0027CB50(g_field_context_ref->context->unk58, 0x42, 0, 0);
+        func_0027CB50(reinterpret_cast<FieldClass1557B0*>(g_field_context_ref->context->unk58), 0x42, 0, 0);
     }
     else
     {
@@ -7042,8 +7042,9 @@ extern "C"
     /**
      * @brief Update the Field list parameters.
      * @param object List parameter receiver.
+     * @return Input result; unused here.
      */
-    void func_002CDFB0(FieldStateCE420* object);
+    u16 func_002CDFB0(FieldStateCE420* object);
 
     /**
      * @brief Update the list display marker.
@@ -7079,9 +7080,6 @@ extern "C"
  * @param y Vertical coordinate.
  */
 extern "C" void func_44B190(LibCallbackTransform* object, float x, float y);
-
-/** Field selection API imported by this overlay without its resident global declarations. */
-extern "C" s32 func_0027CB50(void* object, s32 identifier, s32 first, s32 second);
 
 /**
  * @brief Set the widget height and refresh its rectangle.
@@ -11078,7 +11076,7 @@ u8 AssignedInventorGrid::func_slotb4()
         {
             ItemCreationSelectedDisplayState* state = unka8;
             state->requested_window_group = 0;
-            func_0027CB50(g_field_context_ref->context->unk58, state->unk1f0, 0, 0);
+            func_0027CB50(reinterpret_cast<FieldClass1557B0*>(g_field_context_ref->context->unk58), state->unk1f0, 0, 0);
             state = unka8;
             state->swap_destination_grid = 0;
             state->swap_source_grid = 0;
@@ -12173,7 +12171,7 @@ u8 AvailableInventorGrid::func_slotb4()
         {
             ItemCreationSelectedDisplayState* state = unka8;
             state->requested_window_group = 0;
-            func_0027CB50(g_field_context_ref->context->unk58, state->unk1f0, 0, 0);
+            func_0027CB50(reinterpret_cast<FieldClass1557B0*>(g_field_context_ref->context->unk58), state->unk1f0, 0, 0);
             state = unka8;
             state->swap_destination_grid = 0;
             state->swap_source_grid = 0;
@@ -14055,8 +14053,7 @@ u8 ItemCreationMainMenu::func_slotb0()
     {
     case 0:
         state->requested_window_group = 1;
-        func_0027CB50(g_field_context_ref->context->unk58,
-                     state->unk1f0, 0, 0);
+        func_0027CB50(reinterpret_cast<FieldClass1557B0*>(g_field_context_ref->context->unk58), state->unk1f0, 0, 0);
         break;
     case 1:
         {
@@ -14083,8 +14080,7 @@ u8 ItemCreationMainMenu::func_slotb0()
         }
 
         state->requested_window_group = 3;
-        func_0027CB50(g_field_context_ref->context->unk58,
-                     state->unk1f0, 0, 0);
+        func_0027CB50(reinterpret_cast<FieldClass1557B0*>(g_field_context_ref->context->unk58), state->unk1f0, 0, 0);
         break;
     case 3:
         break;

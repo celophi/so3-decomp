@@ -496,7 +496,9 @@ public:
     {
     }
 
-    u8 unk30[0xC];
+    u8 unk30[4];
+    float unk34;
+    float unk38;
     float unk3C;
     u8 unk40[0x20];
 };
@@ -513,7 +515,9 @@ public:
     {
     }
 
-    u8 unk60[0x20];
+    float unk60;
+    float unk64;
+    u8 unk68[0x18];
 };
 
 /** 0xB0-byte grid cell of LibClass1774E0 with its motion state at 0x80, with vtable D_177168 in main data. */

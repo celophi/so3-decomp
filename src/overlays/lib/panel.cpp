@@ -163,19 +163,6 @@ extern "C" s32 lib_panel_init_transform(LibPanel* object, float z)
     return 1;
 }
 
-/** Arguments func_004C4B90 builds a panel's packet from. */
-struct LibPanelDrawArgs
-{
-    const LibVector4* position;
-    const LibUiRect16* rect;
-    u32 address;
-    u32* colors;
-    float alpha;
-    float unk84;
-    u8 unk8b;
-    u8 unk8a;
-};
-
 /** One sprite of a panel frame: two UV corners and the screen points to draw them at. */
 struct LibPanelSprite
 {

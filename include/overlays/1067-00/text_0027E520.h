@@ -4,14 +4,19 @@
 #include "types.h"
 #ifdef __cplusplus
 #include "overlays/1067-00/field_class_154D40.h"
+#include "overlays/lib/vector.h"
+#include "overlays/lib/quaternion.h"
+#include "main/object_list.h"
+#include "main/heap.h"
 #endif
 
-/** Partial holder of an attached object at offset 0x20, reached through D_001B645C. */
+/** Partial holder of a shared image object and the hit box it lends it, reached through D_001B645C. */
 typedef struct FieldHeldObject20
 {
     u8 unk00[0x20];
-    struct FieldListObject* unk20;
-    u8 unk24[0x22C];
+    ResidentImageObject* unk20;
+    u8 unk24[0xC];
+    ResidentHitBox unk30;
     s32 unk250;
 } FieldHeldObject20;
 
@@ -73,6 +78,25 @@ typedef struct FieldBitset154E80 FieldBitset154E80;
 
 
 #ifdef __cplusplus
+/** 0x30-byte output record of a particle cell pass. */
+struct FieldParticleOutput
+{
+    FieldVec4B unk00;
+    FieldVec4B unk10;
+    FieldVec4B unk20;
+};
+
+/**
+ * @brief Copy a vector into place through a pointer to it.
+ * @param destination Vector receiving the copy.
+ * @param value Vector to copy.
+ */
+static inline void field_copy_vector(FieldVec4B* destination, const FieldVec4B& value)
+{
+    const FieldVec4B* source = &value;
+    destination->set(*source);
+}
+
 /** Partial FieldClass154E70 with vtable D_1565E0 in main data; its only virtual is the destructor. */
 class FieldClass1565E0 : public FieldClass154E70
 {
@@ -304,79 +328,200 @@ public:
 class FieldClass1559A0 : public FieldClass156A50
 {
 public:
+    /** @brief Clear the iteration count. */
+    FieldClass1559A0()
+    {
+        unk28 = 0;
+    }
+
     virtual ~FieldClass1559A0()
     {
     }
+
+    s32 unk28;
 };
 
 /** Partial FieldClass156980 with vtable D_155C50 in main data. */
 class FieldClass155C50 : public FieldClass156980
 {
 public:
+    /** @brief Clear the iteration count. */
+    FieldClass155C50()
+    {
+        unk28 = 0;
+    }
+
     virtual ~FieldClass155C50()
     {
     }
+
+    s32 unk28;
 };
 
 /** Partial FieldClass1568B0 with vtable D_155E60 in main data. */
 class FieldClass155E60 : public FieldClass1568B0
 {
 public:
+    /** @brief Clear the iteration count. */
+    FieldClass155E60()
+    {
+        unk28 = 0;
+    }
+
     virtual ~FieldClass155E60()
     {
     }
+
+    s32 unk28;
 };
 
 /** Partial FieldClass156640 with vtable D_156080 in main data. */
 class FieldClass156080 : public FieldClass156640
 {
 public:
+    /** @brief Clear the iteration count. */
+    FieldClass156080()
+    {
+        unk28 = 0;
+    }
+
     virtual ~FieldClass156080()
     {
     }
+
+    s32 unk28;
 };
 
 /** Partial FieldClass1567E0 with vtable D_156220 in main data. */
 class FieldClass156220 : public FieldClass1567E0
 {
 public:
+    /** @brief Clear the iteration count. */
+    FieldClass156220()
+    {
+        unk28 = 0;
+    }
+
     virtual ~FieldClass156220()
     {
     }
+
+    s32 unk28;
 };
 
 /** Partial FieldClass156710 with vtable D_1564D0 in main data. */
 class FieldClass1564D0 : public FieldClass156710
 {
 public:
+    /** @brief Clear the iteration count. */
+    FieldClass1564D0()
+    {
+        unk28 = 0;
+    }
+
     virtual ~FieldClass1564D0()
     {
     }
+
+    s32 unk28;
 };
 
 /** Partial FieldClass156E90 with vtable D_156D50 in main data. */
 class FieldClass156D50 : public FieldClass156E90
 {
 public:
+    /** @brief Clear the iteration count. */
+    FieldClass156D50()
+    {
+        unk28 = 0;
+    }
+
     virtual ~FieldClass156D50()
     {
     }
+
+    s32 unk28;
 };
 
 /** Partial FieldClass1559A0 with vtable D_155A70 in main data. */
 class FieldClass155A70 : public FieldClass1559A0
 {
 public:
+    /** @brief Clear the two words and the flag. */
+    FieldClass155A70()
+    {
+        frame_header = 0;
+        frame_records = 0;
+        skip_frame_playback = 0;
+    }
+
     virtual ~FieldClass155A70()
     {
     }
+
+    /**
+     * @brief Advance the active cells' frame vectors and playback state into an output batch.
+     * @param capacity Output budget, counted in steps of the column count.
+     * @param output FieldGridOutputRecord records, each cell written at the start of its row.
+     * @param preserve_row_vector Nonzero to keep the first secondary element's vector.
+     */
+    virtual void func_002729A0(s32 capacity, void* output, s32 preserve_row_vector);
+
+    FieldResourceHeader273720* frame_header;
+    FieldResourceRecord273720* frame_records;
+    u8 skip_frame_playback;
 };
 
 /** Partial FieldClass155C50 with vtable D_155B80 in main data. */
 class FieldClass155B80 : public FieldClass155C50
 {
 public:
+    /** @brief Clear state bit 0. */
+    FieldClass155B80()
+    {
+        unk2c_0 = 0;
+    }
+
     virtual ~FieldClass155B80();
+
+    // FieldClass154D50 slot overrides; their bodies are still free functions at the slot addresses.
+    virtual void func_slot0c();
+
+    virtual s32 func_slot18(s32 capacity, void* output);
+
+    virtual void* row_at(s32 index);
+
+    virtual void func_slot20();
+
+    virtual void* cell_at(s32 row, s32 column);
+
+    virtual void func_slot28();
+
+    virtual void func_slot2c();
+
+    virtual FieldBitset154E80* func_slot30();
+
+    virtual void func_slot34();
+
+    virtual void func_slot38();
+
+    virtual void func_slot40();
+
+    virtual void func_slot44();
+
+    virtual void func_slot48();
+
+    virtual void func_slot4c();
+
+    virtual void func_slot50();
+
+    virtual void func_slot54();
+
+    virtual void resize(s32 rows, s32 columns);
+
+    u8 unk2c_0 : 1;
+    u8 unk2c_1_7 : 7;
+    u8 unk2d[3];
 };
 
 /** Partial FieldClass155E60 with vtable D_155D90 in main data. */
@@ -384,24 +529,99 @@ class FieldClass155D90 : public FieldClass155E60
 {
 public:
     virtual ~FieldClass155D90();
+
+    // FieldClass154D50 slot overrides; their bodies are still free functions at the slot addresses.
+    virtual void func_slot0c();
+
+    virtual s32 func_slot18(s32 capacity, void* output);
+
+    virtual void* row_at(s32 index);
+
+    virtual void func_slot20();
+
+    virtual void* cell_at(s32 row, s32 column);
+
+    virtual void func_slot28();
+
+    virtual void func_slot2c();
+
+    virtual FieldBitset154E80* func_slot30();
+
+    virtual void func_slot34();
+
+    virtual void func_slot38();
+
+    virtual void func_slot40();
+
+    virtual void func_slot44();
+
+    virtual void func_slot48();
+
+    virtual void func_slot4c();
+
+    virtual void func_slot50();
+
+    virtual void func_slot54();
+
+    virtual void resize(s32 rows, s32 columns);
 };
 
 /** Partial FieldClass156080 with vtable D_155FB0 in main data. */
 class FieldClass155FB0 : public FieldClass156080
 {
 public:
+    /** @brief Clear the two words and the flag. */
+    FieldClass155FB0()
+    {
+        frame_header = 0;
+        frame_records = 0;
+        skip_frame_playback = 0;
+    }
+
     virtual ~FieldClass155FB0()
     {
     }
+
+    /**
+     * @brief Advance the active cells' frame vectors and playback state into an output batch.
+     * @param capacity Output budget, counted in steps of the column count.
+     * @param output FieldGridOutputRecord records, each cell written at the start of its row.
+     * @param preserve_row_vector Nonzero to keep the first secondary element's vector.
+     */
+    virtual void func_002729A0(s32 capacity, void* output, s32 preserve_row_vector);
+
+    FieldResourceHeader273720* frame_header;
+    FieldResourceRecord273720* frame_records;
+    u8 skip_frame_playback;
 };
 
 /** Partial FieldClass156220 with vtable D_1562F0 in main data. */
 class FieldClass1562F0 : public FieldClass156220
 {
 public:
+    /** @brief Clear the two words and the flag. */
+    FieldClass1562F0()
+    {
+        frame_header = 0;
+        frame_records = 0;
+        skip_frame_playback = 0;
+    }
+
     virtual ~FieldClass1562F0()
     {
     }
+
+    /**
+     * @brief Advance the active cells' frame vectors and playback state into an output batch.
+     * @param capacity Output budget, counted in steps of the column count.
+     * @param output FieldGridOutputRecord records, each cell written at the start of its row.
+     * @param preserve_row_vector Nonzero to keep the first secondary element's vector.
+     */
+    virtual void func_002729A0(s32 capacity, void* output, s32 preserve_row_vector);
+
+    FieldResourceHeader273720* frame_header;
+    FieldResourceRecord273720* frame_records;
+    u8 skip_frame_playback;
 };
 
 /** Partial FieldClass1564D0 with vtable D_156400 in main data. */
@@ -409,6 +629,41 @@ class FieldClass156400 : public FieldClass1564D0
 {
 public:
     virtual ~FieldClass156400();
+
+    // FieldClass154D50 slot overrides; their bodies are still free functions at the slot addresses.
+    virtual void func_slot0c();
+
+    virtual s32 func_slot18(s32 capacity, void* output);
+
+    virtual void* row_at(s32 index);
+
+    virtual void func_slot20();
+
+    virtual void* cell_at(s32 row, s32 column);
+
+    virtual void func_slot28();
+
+    virtual void func_slot2c();
+
+    virtual FieldBitset154E80* func_slot30();
+
+    virtual void func_slot34();
+
+    virtual void func_slot38();
+
+    virtual void func_slot40();
+
+    virtual void func_slot44();
+
+    virtual void func_slot48();
+
+    virtual void func_slot4c();
+
+    virtual void func_slot50();
+
+    virtual void func_slot54();
+
+    virtual void resize(s32 rows, s32 columns);
 };
 
 /** Partial FieldClass156D50 with vtable D_156C80 in main data. */
@@ -416,6 +671,41 @@ class FieldClass156C80 : public FieldClass156D50
 {
 public:
     virtual ~FieldClass156C80();
+
+    // FieldClass154D50 slot overrides; their bodies are still free functions at the slot addresses.
+    virtual void func_slot0c();
+
+    virtual s32 func_slot18(s32 capacity, void* output);
+
+    virtual void* row_at(s32 index);
+
+    virtual void func_slot20();
+
+    virtual void* cell_at(s32 row, s32 column);
+
+    virtual void func_slot28();
+
+    virtual void func_slot2c();
+
+    virtual FieldBitset154E80* func_slot30();
+
+    virtual void func_slot34();
+
+    virtual void func_slot38();
+
+    virtual void func_slot40();
+
+    virtual void func_slot44();
+
+    virtual void func_slot48();
+
+    virtual void func_slot4c();
+
+    virtual void func_slot50();
+
+    virtual void func_slot54();
+
+    virtual void resize(s32 rows, s32 columns);
 };
 
 /** Partial FieldClass155A70 with vtable D_1558D0 in main data. */
@@ -423,6 +713,41 @@ class FieldClass1558D0 : public FieldClass155A70
 {
 public:
     virtual ~FieldClass1558D0();
+
+    // FieldClass154D50 slot overrides; their bodies are still free functions at the slot addresses.
+    virtual void func_slot0c();
+
+    virtual s32 func_slot18(s32 capacity, void* output);
+
+    virtual void* row_at(s32 index);
+
+    virtual void func_slot20();
+
+    virtual void* cell_at(s32 row, s32 column);
+
+    virtual void func_slot28();
+
+    virtual void func_slot2c();
+
+    virtual FieldBitset154E80* func_slot30();
+
+    virtual void func_slot34();
+
+    virtual void func_slot38();
+
+    virtual void func_slot40();
+
+    virtual void func_slot44();
+
+    virtual void func_slot48();
+
+    virtual void func_slot4c();
+
+    virtual void func_slot50();
+
+    virtual void func_slot54();
+
+    virtual void resize(s32 rows, s32 columns);
 };
 
 /** Partial FieldClass1562F0 with vtable D_156150 in main data. */
@@ -430,6 +755,41 @@ class FieldClass156150 : public FieldClass1562F0
 {
 public:
     virtual ~FieldClass156150();
+
+    // FieldClass154D50 slot overrides; their bodies are still free functions at the slot addresses.
+    virtual void func_slot0c();
+
+    virtual s32 func_slot18(s32 capacity, void* output);
+
+    virtual void* row_at(s32 index);
+
+    virtual void func_slot20();
+
+    virtual void* cell_at(s32 row, s32 column);
+
+    virtual void func_slot28();
+
+    virtual void func_slot2c();
+
+    virtual FieldBitset154E80* func_slot30();
+
+    virtual void func_slot34();
+
+    virtual void func_slot38();
+
+    virtual void func_slot40();
+
+    virtual void func_slot44();
+
+    virtual void func_slot48();
+
+    virtual void func_slot4c();
+
+    virtual void func_slot50();
+
+    virtual void func_slot54();
+
+    virtual void resize(s32 rows, s32 columns);
 };
 
 /** Partial FieldClass155FB0 with vtable D_156B70 in main data. */
@@ -437,6 +797,41 @@ class FieldClass156B70 : public FieldClass155FB0
 {
 public:
     virtual ~FieldClass156B70();
+
+    // FieldClass154D50 slot overrides; their bodies are still free functions at the slot addresses.
+    virtual void func_slot0c();
+
+    virtual s32 func_slot18(s32 capacity, void* output);
+
+    virtual void* row_at(s32 index);
+
+    virtual void func_slot20();
+
+    virtual void* cell_at(s32 row, s32 column);
+
+    virtual void func_slot28();
+
+    virtual void func_slot2c();
+
+    virtual FieldBitset154E80* func_slot30();
+
+    virtual void func_slot34();
+
+    virtual void func_slot38();
+
+    virtual void func_slot40();
+
+    virtual void func_slot44();
+
+    virtual void func_slot48();
+
+    virtual void func_slot4c();
+
+    virtual void func_slot50();
+
+    virtual void func_slot54();
+
+    virtual void resize(s32 rows, s32 columns);
 };
 #else
 typedef struct FieldClass156710 FieldClass156710;
@@ -476,19 +871,62 @@ typedef struct FieldObject157020 FieldObject157020;
 typedef struct FieldScriptObject151D40 FieldScriptObject151D40;
 
 #ifdef __cplusplus
+class FieldClass152430;
+class LibClass173180;
+
+/** Partial keyed field animation state driven by fades. */
+typedef struct FieldFadeState289EF0
+{
+    u8 unk00[0x20];
+    FieldVec4B unk20;
+    FieldVec4B unk30;
+    FieldVec4B unk40;
+    FieldVec4B unk50;
+    FieldVec4B unk60;
+    LibMatrix44Value unk70;
+    FieldClass152430* actor;
+    LibAnimation* animation;
+    LibEntryManager* entries;
+    u32 unkbc;
+    void* unkc0;
+    void* unkc4;
+    void* unkc8;
+    u32 unkcc;
+    LibClass173180* channel;
+    s32 unkd4;
+    s32 unkd8;
+    float unkdc;
+    float unke0;
+    u16 key;
+    s8 unke6;
+    u8 unke7_0 : 1;
+    u8 unke7_1 : 1;
+    u8 unke7_2_7 : 6;
+    float unke8;
+    char name[0x11];
+    s8 state;
+} FieldFadeState289EF0;
+#else
+typedef struct FieldFadeState289EF0 FieldFadeState289EF0;
+#endif
+
+#ifdef __cplusplus
+class FieldClass154E20;
+
 extern "C" {
 #endif
 
 extern FieldHeldObject20* D_001B645C;
 
 /**
- * @brief Create up to count entries for a value and apply their float setting.
- * @param data Entry owner.
- * @param value Value passed to the entry lookup.
- * @param count Maximum entries to create.
- * @param strength Float setting stored on each created entry.
+ * @brief Claim up to count grid cells at a position and give each a random grey colour, the strength and a random
+ * scale.
+ * @param owner Owner of the grid.
+ * @param position Position of the cells.
+ * @param count Cells to claim.
+ * @param strength Value stored on each claimed cell.
  */
-void func_0027EB80(void* data, void* value, s32 count, float strength);
+void func_0027EB80(FieldClass154E20* owner, const LibVector4* position, s32 count, float strength);
 
 /**
  * @brief Detach and release the object at offset 0x20 through its virtual handler at vtable offset 0x10, then clear the pointer.
@@ -501,6 +939,12 @@ void func_0027E7D0(FieldHeldObject20* object);
  * @param object Holder of the attached object and its reference count.
  */
 void func_0027E520(FieldHeldObject20* object);
+
+/**
+ * @brief Take a reference on the shared image object, creating and registering it on the first one.
+ * @param object Holder of the image object and its reference count.
+ */
+void func_0027E580(FieldHeldObject20* object);
 
 /**
  * @brief Release the attached object and clear the reference count.
@@ -1416,6 +1860,150 @@ s32 func_00286620(FieldScriptObject151D40* object, u32 count);
 s32 func_00286630(FieldScriptObject151D40* object, u32 count);
 
 /**
+ * @brief Read a target level and a duration from the script and start moving the music level.
+ * @param object Script command receiver.
+ * @param count Number of command operand words; unused.
+ * @return One to advance to the following command.
+ */
+s32 func_00286810(FieldScriptObject151D40* object, u32 count);
+
+/**
+ * @brief Queue the script's music track after the playing one, or start the default track when none plays.
+ * @param object Script command receiver.
+ * @param count Number of command operand words; unused.
+ * @return One to advance to the following command.
+ */
+s32 func_00287340(FieldScriptObject151D40* object, u32 count);
+
+/**
+ * @brief Flush the sound queue when a track is selected, then remember the selected track.
+ * @param object Script command receiver.
+ * @param count Number of command operand words; unused.
+ * @return One to advance to the following command.
+ */
+s32 func_002873C0(FieldScriptObject151D40* object, u32 count);
+
+/**
+ * @brief Read the script's music fade time and start the default track with it.
+ * @param object Script command receiver.
+ * @param count Number of command operand words; unused.
+ * @return One to advance to the following command.
+ */
+s32 func_00287410(FieldScriptObject151D40* object, u32 count);
+
+/**
+ * @brief Read a music track and a fade time from the script and switch to the track.
+ * @param object Script command receiver.
+ * @param count Number of command operand words; unused.
+ * @return One to advance to the following command.
+ */
+s32 func_00287490(FieldScriptObject151D40* object, u32 count);
+
+/**
+ * @brief Create a scene-resource loader for the script's key and register it with the field's loaders.
+ * @param object Script command receiver.
+ * @param count Number of command operand words; unused.
+ * @return One to advance to the following command.
+ */
+s32 func_00286770(FieldScriptObject151D40* object, u32 count);
+
+/**
+ * @brief Create a sound object from six script words and add it to the field's sound list.
+ * @param object Script command receiver.
+ * @param count Number of command operand words; unused.
+ * @return One to advance to the following command.
+ */
+s32 func_00286960(FieldScriptObject151D40* object, u32 count);
+
+/**
+ * @brief Create a named sound object from five script words and the name that follows them, and add it to the
+ * field's sound list.
+ * @param object Script command receiver.
+ * @param count Number of command operand words; unused.
+ * @return One to advance to the following command.
+ */
+s32 func_00286B70(FieldScriptObject151D40* object, u32 count);
+
+/**
+ * @brief Create a sound object with two vectors from eleven script words and add it to the field's sound list.
+ * @param object Script command receiver.
+ * @param count Number of command operand words; unused.
+ * @return One to advance to the following command.
+ */
+s32 func_00286DB0(FieldScriptObject151D40* object, u32 count);
+
+/**
+ * @brief Create a positioned sound object from eight script words and add it to the field's sound list.
+ * @param object Script command receiver.
+ * @param count Number of command operand words; unused.
+ * @return One to advance to the following command.
+ */
+s32 func_002870C0(FieldScriptObject151D40* object, u32 count);
+
+/**
+ * @brief Clear the state's key and start fading it out, or stop it at once when the time is zero.
+ * @param object State to update.
+ * @param value Word stored at offset 0xD8.
+ * @param time Fade time; zero stops the state at once.
+ */
+void func_00289EF0(FieldFadeState289EF0* object, s32 value, float time);
+
+/**
+ * @brief Clear the state's key and stop it, or start fading it in over the given time.
+ * @param object State to update.
+ * @param value Word stored at offset 0xD4.
+ * @param time Fade time; zero stops the state.
+ */
+void func_00289FB0(FieldFadeState289EF0* object, s32 value, float time);
+
+/**
+ * @brief Pose a scene node and all its children at the given animation time.
+ * @param object State holding the animation and the scene entries.
+ * @param node Node to pose.
+ * @param time Animation time.
+ * @param flag Mode passed to the animation.
+ */
+void func_0028A030(FieldFadeState289EF0* object, u32 node, float time, s32 flag);
+
+/**
+ * @brief Start the state driving an actor from a position.
+ * @param object State to start.
+ * @param position Position to test, in the space of the state's matrix.
+ * @param actor Actor to drive.
+ * @param key Key stored with the state.
+ * @param value Word stored at offset 0xD4.
+ */
+void func_0028A260(FieldFadeState289EF0* object, const FieldVec4A* position, FieldClass152430* actor, s32 key, s32 value);
+
+/**
+ * @brief Restart the state's fade.
+ * @param object State to update.
+ */
+void func_0028A410(FieldFadeState289EF0* object);
+
+/**
+ * @brief Start the state's fade-in.
+ * @param object State to update.
+ */
+void func_0028A6C0(FieldFadeState289EF0* object);
+
+/**
+ * @brief Set up the state's geometry from its linked objects the first time it is called.
+ * @param object State to update.
+ */
+void func_0028B0E0(FieldFadeState289EF0* object);
+
+/**
+ * @brief Bind the state to a door node, read the door kind from its name and find its knobs.
+ * @param object State to set up.
+ * @param node Door node.
+ * @param entries Entry manager that owns the node.
+ * @param animation Animation driving the node.
+ * @return One when the door is automatic or has a knob, otherwise zero.
+ */
+s32 func_0028BA70(FieldFadeState289EF0* object, void* node, LibEntryManager* entries, LibAnimation* animation);
+
+/**
  * @brief Read two script words and apply them to the field context.
  * @param object Script command receiver.
  * @return One to advance to the following command.
@@ -1670,12 +2258,6 @@ s32 func_00280AE0(void* object);
  * @return Always 1.
  */
 s32 func_00280C00(void* object);
-
-/**
- * @brief Perform no work.
- * @param object Receiver or first argument; unused.
- */
-void func_00280EE0(void* object);
 
 /**
  * @brief Return the fixed value 1.
@@ -2823,6 +3405,48 @@ void func_00289730(FieldClass156E90* object, const FieldClass156E90* other);
 #ifdef __cplusplus
 #include "overlays/1067-00/text_001DD3C0.h"
 
+class FieldClass156F90;
+
+/** Movie slot with vtable D_157020 in main data. */
+class FieldClass157020 : public FieldListObject
+{
+public:
+    /** @brief Clear the words and state bits, and set state bit 2. */
+    FieldClass157020();
+
+    virtual ~FieldClass157020();
+
+    /** @brief Start the queued movie once the music and resources allow it, and tear everything down after it ends. */
+    virtual void update();
+
+    ResidentHeap* heap;
+    FieldClass156F90* player;
+    s32 delay;
+    s32 movie;
+    u8 unk24_0 : 1;
+    u8 unk24_1 : 1;
+    u8 unk24_2 : 1;
+    u8 unk24_3 : 1;
+    u8 unk24_4 : 1;
+    u8 unk24_5_7 : 3;
+};
+
+/**
+ * @brief Set up a movie: make its heap, player and decoder state, place the player and add it to the renderer.
+ * @param object Movie slot.
+ * @param key Movie to play; nothing happens if it's already the slot's movie.
+ * @param colour Colour the player fades in to.
+ * @param fade_duration Fade-in time.
+ * @param x Screen x.
+ * @param y Screen y.
+ * @param width Frame width.
+ * @param height Frame height.
+ * @param translation Aligned placement translation.
+ * @param rotation Aligned placement rotation.
+ */
+extern "C" void func_0028CD10(FieldClass157020* object, s32 key, s32 colour, float fade_duration, float x, float y,
+                              float width, float height, const FieldVec4A* translation, const FieldVec4A* rotation);
+
 /**
  * @brief Field list object with vtable D_157040 in main data.
  *
@@ -2853,11 +3477,11 @@ public:
      */
     virtual void func_001DDB30(void* arg);
 
-    void* unk18;
+    ResidentHeap* heap;
     void* unk1c;
     s32 unk20;
     u32 unk24;
-    u32 unk28;
+    s32 heap_count;
     u32 unk2c;
     u8 unk30_0 : 1;
     u8 unk30_1 : 1;
@@ -2869,24 +3493,47 @@ public:
     u8 unk30_7 : 1;
 };
 
+/**
+ * @brief Set the object's key pair, unless the first key is already set, and mark it changed.
+ * @param object Object to update.
+ * @param first New first key.
+ * @param second New second key.
+ */
+extern "C" void func_0028DF10(FieldClass157040* object, s32 first, u32 second);
+
 /** Partial Field object with vtable D_156E60 in main data and an owned child at offset 0x40. */
 class FieldClass156E60 : public FieldListObject
 {
 public:
+    /** @brief Create the child and add it to the context's object list. */
+    FieldClass156E60();
+
     virtual ~FieldClass156E60();
 
     /** @brief Detach and delete the child, then detach this object and queue it for release. */
     virtual void func_001DD7B0();
 
-    u8 unk14[0x2C];
+    /** @brief Release the object once the field exits; otherwise start the sound and fade, then follow the grid. */
+    virtual void update();
+
+    u8 unk14[0xC];
+    FieldVec4A unk20;
+    FieldVec4A unk30;
     FieldListObject* unk40;
+    u8 unk44;
+    u8 unk45_0 : 1;
+    u8 unk45_1 : 1;
+    u8 unk45_2_7 : 6;
+    u8 unk46[2];
 };
 #endif
 
 #ifdef __cplusplus
 #include "overlays/1067-00/text_001DD3C0.h"
+#include "overlays/lib/panel.h"
+#include "overlays/lib/text_widget.h"
 
-/** Field context attachment. */
+/** Field context attachment that shows two panels with a text line each in a Lib container. */
 class FieldClass156B50 : public FieldListObject
 {
 public:
@@ -2894,7 +3541,72 @@ public:
 
     virtual ~FieldClass156B50();
 
-    u8 unk14[0x24];
+    /** @brief Release the widgets and resource slot, then detach and queue the object for release. */
+    virtual void func_001DD7B0();
+
+    /** @brief Destroy the container and its widgets, release the resource slot and set offset 0x30 to 15. */
+    void release_widgets();
+
+    LibContainer* container;
+    LibPanel* panels[2];
+    LibTextWidget* lines[2];
+    s32 resource_slot;
+    float saved_time_scale;
+    float unk30;
+    u8 unk34_0 : 1;
+    u8 unk34_1 : 1;
+    u8 unk34_2 : 1;
+    u8 unk34_3 : 1;
+    u8 unk34_4 : 1;
+    u8 unk34_5 : 1;
+    u8 unk34_6_7 : 2;
+    u8 unk35[3];
+};
+#endif
+
+#ifdef __cplusplus
+#include "overlays/lib/movie_player.h"
+
+/** Field movie player with vtable D_156F90. */
+class FieldClass156F90 : public LibMoviePlayer
+{
+public:
+    /**
+     * @brief Initialize the player for a frame size, drawn as type 0xC00.
+     * @param width Frame width.
+     * @param height Frame height.
+     */
+    FieldClass156F90(s32 width, s32 height) : LibMoviePlayer(width, height)
+    {
+        type_id = 0xC00;
+        draw_flags &= ~LIB_DRAW_FLAG_0400;
+    }
+
+    virtual ~FieldClass156F90();
+
+    /**
+     * @brief Build the next frame's packet at the player's screen position, fading its colour in.
+     * @param matrix Matrix passed on to the frame packet builder.
+     * @param context Opaque caller context; unused.
+     */
+    virtual void build_packet(const void* matrix, void* context);
+
+    LibMatrix44Value placement;
+    FieldVec4A translation;
+    FieldVec4A rotation;
+    float position[2];
+    u32 colour;
+    float fade_duration;
+    float fade_time;
+};
+
+/** Field movie decoder state with vtable D_156F80, which owns the movie texture. */
+struct FieldClass156F80 : public LibMovieState
+{
+    /** @brief Release the movie texture, then free the frame buffers. */
+    virtual ~FieldClass156F80();
+
+    u8 unk8100[0x4040];
 };
 #endif
 

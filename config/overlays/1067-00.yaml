@@ -70,18 +70,18 @@ segments:
       - [0x306B0, cpp, text_0020DA30]
       - [0x31130, cpp, text_0020E4B0]
       - [0x32670, cpp, text_0020F9F0]
-      - [0x351E0, c, text_00212560]
-      - [0x3AD70, c, text_002180F0]
+      - [0x351E0, cpp, text_00212560]
+      - [0x3AD70, cpp, text_002180F0]
       - [0x40800, cpp, text_0021DB80]
       - [0x42800, cpp, text_0021FB80]
       - [0x4E110, cpp, text_0022B490]
       - [0x508F0, cpp, text_0022DC70]
       - [0x5DE50, cpp, text_0023B1D0]
-      - [0x60010, c, text_0023D390]
+      - [0x60010, cpp, text_0023D390]
       - [0x60910, cpp, text_0023DC90]
       - [0x6F130, cpp, text_0024C4B0]
       - [0x70B00, cpp, text_0024DE80]
-      - [0x76E70, c, text_002541F0]
+      - [0x76E70, cpp, text_002541F0]
       - [0x78150, cpp, text_002554D0]
       - [0x7A3D0, cpp, text_00257750]
       - [0x810A0, cpp, text_0025E420]
@@ -95,7 +95,7 @@ segments:
       - [0xA11A0, cpp, text_0027E520]
       - [0xB0EC0, cpp, text_0028E240]
       - [0xB11B0, cpp, text_0028E530]
-      - [0xB4800, c, text_00291B80]
+      - [0xB4800, cpp, text_00291B80]
       - [0xB59A0, cpp, text_00292D20]
       - [0xB6120, cpp, text_002934A0]
       - [0xB6290, cpp, text_00293610]
@@ -103,7 +103,7 @@ segments:
       - [0xD1660, cpp, text_002AE9E0]
       - [0xDF190, cpp, text_002BC510]
       - [0xE0D20, cpp, text_002BE0A0]
-      - [0xE1710, cpp, text_002BEA90]
+      - [0xE17E0, cpp, text_002BEB60]
       - [0xE3160, cpp, text_002C04E0]
       - [0xED840, cpp, text_002CABC0]
       - [0xF0010, cpp, text_002CD390]
@@ -128,11 +128,79 @@ segments:
       - [0x13D440, .rodata, text_001E6C50]
       - [0x13D45E, pad, rodata_align]
       - [0x13D460, rodatabin, rodata_31A7E0]
+      - start: 0x13D470
+        type: .rodata
+        name: text_001F9B70
+        linker_section: .rodata.0031A7F0
+        rodata_anchors:
+          - {function: func_001FC020, offset: 0x0, size: 0x1C}
+        linker_section_order: .rodata
+      - [0x13D48C, rodatabin, rodata_31A80C]
       - [0x13D4C0, .rodata, text_00207AF0]
       - [0x13D4CB, pad, camera_format_align]
       - [0x13D4D0, rodatabin, rodata_31A850]
+      - start: 0x13D750
+        type: .rodata
+        name: text_002607B0
+        linker_section: .rodata.0031AAD0
+        rodata_anchors:
+          - {function: func_00261160, table: 10, offset: 0x0, size: 0x18}
+          - {function: func_00261160, table: 9, offset: 0x20, size: 0x18}
+          - {function: func_00261160, table: 8, offset: 0x40, size: 0x18}
+          - {function: func_00261160, table: 7, offset: 0x60, size: 0x18}
+          - {function: func_00261160, table: 6, offset: 0x80, size: 0x18}
+          - {function: func_00261160, table: 5, offset: 0xA0, size: 0x18}
+          - {function: func_00261160, table: 4, offset: 0xC0, size: 0x18}
+          - {function: func_00261160, table: 3, offset: 0xE0, size: 0x18}
+          - {function: func_00261160, table: 2, offset: 0x100, size: 0x18}
+          - {function: func_00261160, table: 1, offset: 0x120, size: 0x18}
+          - {function: func_00261160, table: 0, offset: 0x140, size: 0x34}
+          - {function: func_002618B0, offset: 0x180, size: 0x30}
+        linker_section_order: .rodata
+      - [0x13D900, rodatabin, rodata_31AC80]
+      - start: 0x13D920
+        type: .rodata
+        name: text_002636B0
+        linker_section: .rodata.0031ACA0
+        rodata_anchors:
+          - {function: func_slotb0__16FieldClass1548D0Fv, offset: 0x0, size: 0x24}
+          - {function: create_row_display__16FieldClass1548D0Fsff, offset: 0x30, size: 0x28}
+        linker_section_order: .rodata
+      - [0x13D978, rodatabin, rodata_31ACF8]
+      - [0x13DA50, .rodata, text_0027E520]
+      - [0x13DA68, rodatabin, rodata_31ADE8]
+      - start: 0x13DAA0
+        type: .rodata
+        name: text_00293610
+        linker_section: .rodata.0031AE20
+        rodata_anchors:
+          - {function: func_0046C540__16FieldClass158820FPv, table: 3, offset: 0x0, size: 0x18}
+          - {function: func_0046C540__16FieldClass158820FPv, table: 2, offset: 0x20, size: 0x18}
+          - {function: func_0046C540__16FieldClass158820FPv, table: 1, offset: 0x40, size: 0x18}
+          - {function: func_0046C540__16FieldClass158820FPv, table: 0, offset: 0x60, size: 0x18}
+        linker_section_order: .rodata
+      - [0x13DB18, pad, particle_table_align]
+      - [0x13DB20, .rodata, text_0029E9E0]
+      - [0x13DBF8, rodatabin, rodata_31AF78]
+      - start: 0x13DCB0
+        type: .rodata
+        name: text_002C04E0
+        linker_section: .rodata.0031B030
+        rodata_anchors:
+          - {function: update__16FieldClass15AAF0Fv, offset: 0x0, size: 0x18}
+        linker_section_order: .rodata
+      - [0x13DCC8, rodatabin, rodata_31B048]
       - [0x13DCD0, .rodata, text_002CEAF0]
       - [0x13DD58, rodatabin, rodata_31B0D8]
+      - start: 0x13EF50
+        type: .rodata
+        name: text_002F3310
+        linker_section: .rodata.0031C2D0
+        rodata_anchors:
+          - {function: func_002F7CD0, offset: 0x0, size: 0x68}
+          - {function: func_002F8590, offset: 0x70, size: 0x68}
+        linker_section_order: .rodata
+      - [0x13F028, rodatabin, rodata_31C3A8]
       - [0x14D4A0, .rodata, text_002F9C90]
       - [0x14D4E4, rodatabin, rodata_32A864]
   - name: init

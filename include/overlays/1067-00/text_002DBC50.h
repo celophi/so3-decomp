@@ -42,10 +42,22 @@ public:
     /** @brief Clear the listed nodes and release the owned track. */
     virtual void func_002DDA70();
 
+    /**
+     * @brief Advance the track time by one frame and sample the track.
+     * @param output Sampled vector.
+     * @param unused Unused; callers pass 0.
+     * @return One when there is no track or a one-shot track finished, otherwise zero.
+     */
+    virtual bool func_002DD5F0(FieldVec4B* output, s32 unused);
+
     FieldClass1595D0* unk78;
-    u8 unk7c[0x0C];
+    float unk7c;
+    float unk80;
+    u32 unk84;
     u8 unk88;
-    u8 unk89[3];
+    u8 unk89_0 : 1;
+    u8 unk89_1_7 : 7;
+    u8 unk8a[2];
 };
 
 /**
@@ -64,12 +76,6 @@ extern "C" void func_002DD990(FieldClass15B950* list, const FieldVec4A* first, c
 extern "C" {
 #endif
 
-/**
- * @brief Return the array element unchanged during construction.
- * @param object Array element.
- * @return The same element.
- */
-void* func_002DBFF0(void* object);
 
 /**
  * @brief Detach the object and append it to the resident object queue.

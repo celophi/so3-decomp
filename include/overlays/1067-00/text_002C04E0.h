@@ -2,13 +2,14 @@
 #define SO3_OVERLAYS_1067_00_TEXT_002C04E0_H
 
 #include "types.h"
-#include "overlays/1067-00/text_002BEA90.h"
+#include "overlays/1067-00/text_002BEB60.h"
 #include "overlays/1067-00/text_001DD3C0.h"
 
 typedef struct FieldFloat48 FieldFloat48;
 
 #ifdef __cplusplus
 #include "overlays/1067-00/field_class_154D40.h"
+#include "overlays/1067-00/field_class_154EF0.h"
 
 /** Partial FieldClass154E70 with vtable D_15A220 in main data; its only virtual is the destructor. */
 class FieldClass15A220 : public FieldClass154E70
@@ -38,15 +39,15 @@ public:
     FieldClass154E60* unk24;
 };
 
-/** Partial FieldClass154E70 with vtable D_15A5B0 in main data; its only virtual is the destructor. */
-class FieldClass15A5B0 : public FieldClass154E70
+/** 160-byte grid element with vtable D_15A5B0 in main data; its frame motion state is at 0x30. */
+class FieldClass15A5B0 : public FieldClass154E70, public FieldCellVectors1550E8, public FieldGridFrameMotion
 {
 public:
     FieldClass15A5B0();
 
     virtual ~FieldClass15A5B0();
 
-    u8 unk04[0x9C];
+    u8 unk60[0x40];
 };
 
 /** Partial grid of FieldClass15A5B0 cells with vtable D_15A5C0 in main data. */
@@ -101,59 +102,215 @@ public:
 class FieldClass15A110 : public FieldClass15A230
 {
 public:
+    /** @brief Clear the word at 0x28. */
+    FieldClass15A110()
+    {
+        unk28 = 0;
+    }
+
     virtual ~FieldClass15A110()
     {
     }
+
+    s32 unk28;
+    float unk2c;
+    float unk30;
+    float unk34;
+    float unk38;
+    u8 unk3c[4];
+    float unk40;
+    float unk44;
+    float unk48;
+    u8 unk4c[4];
+    u8 unk50_0 : 1;
+    u8 unk51[0xF];
 };
 
 /** Partial FieldClass15A5C0 with vtable D_15A3D0 in main data. */
 class FieldClass15A3D0 : public FieldClass15A5C0
 {
 public:
+    /** @brief Clear the word at 0x28. */
+    FieldClass15A3D0()
+    {
+        unk28 = 0;
+    }
+
     virtual ~FieldClass15A3D0()
     {
     }
+
+    s32 unk28;
 };
 
 /** Partial FieldClass15AB70 with vtable D_15A8D0 in main data. */
 class FieldClass15A8D0 : public FieldClass15AB70
 {
 public:
+    /** @brief Clear the iteration count. */
+    FieldClass15A8D0()
+    {
+        unk28 = 0;
+    }
+
     virtual ~FieldClass15A8D0()
     {
     }
+
+    s32 unk28;
 };
 
 /** Partial FieldClass15A110 with vtable D_15A040 in main data. */
 class FieldClass15A040 : public FieldClass15A110
 {
 public:
+    /** @brief Clear bit 0 at 0x50 and start the scale at one. */
+    FieldClass15A040()
+    {
+        unk50_0 = 0;
+        unk38 = 1.0f;
+    }
+
     virtual ~FieldClass15A040();
+
+    // FieldClass154D50 slot overrides; their bodies are still free functions at the slot addresses.
+    virtual void func_slot0c();
+
+    virtual s32 func_slot18(s32 capacity, void* output);
+
+    virtual void* row_at(s32 index);
+
+    virtual void func_slot20();
+
+    virtual void* cell_at(s32 row, s32 column);
+
+    virtual void func_slot28();
+
+    virtual void func_slot2c();
+
+    virtual FieldBitset154E80* func_slot30();
+
+    virtual void func_slot34();
+
+    virtual void func_slot38();
+
+    virtual void func_slot40();
+
+    virtual void func_slot44();
+
+    virtual void func_slot48();
+
+    virtual void func_slot4c();
+
+    virtual void func_slot50();
+
+    virtual void func_slot54();
+
+    virtual void resize(s32 rows, s32 columns);
 };
 
 /** Partial FieldClass15A3D0 with vtable D_15A4A0 in main data. */
 class FieldClass15A4A0 : public FieldClass15A3D0
 {
 public:
-    virtual ~FieldClass15A4A0()
+    /** @brief Clear the pointers and the flag byte. */
+    FieldClass15A4A0()
     {
+        frame_header = 0;
+        frame_records = 0;
+        skip_frame_playback = 0;
     }
+
+    virtual ~FieldClass15A4A0();
+
+    /**
+     * @brief Advance the active cells' frame vectors and playback state into an output batch.
+     * @param capacity Output budget, counted in steps of the column count.
+     * @param output FieldGridOutputRecord records, each cell written at the start of its row.
+     * @param preserve_row_vector Nonzero to keep the first secondary element's vector.
+     */
+    virtual void func_002729A0(s32 capacity, void* output, s32 preserve_row_vector);
+
+    FieldResourceHeader273720* frame_header;
+    FieldResourceRecord273720* frame_records;
+    u8 skip_frame_playback;
 };
+
+inline FieldClass15A4A0::~FieldClass15A4A0()
+{
+}
 
 /** Partial FieldClass15A8D0 with vtable D_15A9A0 in main data. */
 class FieldClass15A9A0 : public FieldClass15A8D0
 {
 public:
-    virtual ~FieldClass15A9A0()
+    /** @brief Clear the two words and the flag. */
+    FieldClass15A9A0()
     {
+        frame_header = 0;
+        frame_records = 0;
+        skip_frame_playback = 0;
     }
+
+    virtual ~FieldClass15A9A0();
+
+    /**
+     * @brief Advance the active cells' frame vectors and playback state into an output batch.
+     * @param capacity Output budget, counted in steps of the column count.
+     * @param output FieldGridOutputRecord records, each cell written at the start of its row.
+     * @param preserve_row_vector Nonzero to keep the first secondary element's vector.
+     */
+    virtual void func_002729A0(s32 capacity, void* output, s32 preserve_row_vector);
+
+    FieldResourceHeader273720* frame_header;
+    FieldResourceRecord273720* frame_records;
+    u8 skip_frame_playback;
 };
+
+inline FieldClass15A9A0::~FieldClass15A9A0()
+{
+}
 
 /** Partial FieldClass15A4A0 with vtable D_15A300 in main data. */
 class FieldClass15A300 : public FieldClass15A4A0
 {
 public:
     virtual ~FieldClass15A300();
+
+    // FieldClass154D50 slot overrides; their bodies are still free functions at the slot addresses.
+    virtual void func_slot0c();
+
+    virtual s32 func_slot18(s32 capacity, void* output);
+
+    virtual void* row_at(s32 index);
+
+    virtual void func_slot20();
+
+    virtual void* cell_at(s32 row, s32 column);
+
+    virtual void func_slot28();
+
+    virtual void func_slot2c();
+
+    virtual FieldBitset154E80* func_slot30();
+
+    virtual void func_slot34();
+
+    virtual void func_slot38();
+
+    virtual void func_slot40();
+
+    virtual void func_slot44();
+
+    virtual void func_slot48();
+
+    virtual void func_slot4c();
+
+    virtual void func_slot50();
+
+    virtual void func_slot54();
+
+    virtual void resize(s32 rows, s32 columns);
 };
 
 /** Partial FieldClass15A9A0 with vtable D_15A800 in main data. */
@@ -161,7 +318,151 @@ class FieldClass15A800 : public FieldClass15A9A0
 {
 public:
     virtual ~FieldClass15A800();
+
+    // FieldClass154D50 slot overrides; their bodies are still free functions at the slot addresses.
+    virtual void func_slot0c();
+
+    virtual s32 func_slot18(s32 capacity, void* output);
+
+    virtual void* row_at(s32 index);
+
+    virtual void func_slot20();
+
+    virtual void* cell_at(s32 row, s32 column);
+
+    virtual void func_slot28();
+
+    virtual void func_slot2c();
+
+    virtual FieldBitset154E80* func_slot30();
+
+    virtual void func_slot34();
+
+    virtual void func_slot38();
+
+    virtual void func_slot40();
+
+    virtual void func_slot44();
+
+    virtual void func_slot48();
+
+    virtual void func_slot4c();
+
+    virtual void func_slot50();
+
+    virtual void func_slot54();
+
+    virtual void resize(s32 rows, s32 columns);
 };
+
+/** Settings block a script command copies into FieldClass15A570. */
+struct FieldEffectSettings15A570
+{
+    float unk00;
+    float unk04;
+    float unk08;
+    float unk0c;
+    float unk10;
+    float unk14;
+    float unk18;
+    float unk1c;
+    float unk20;
+    float unk24;
+    s32 unk28;
+    s32 unk2c;
+};
+
+/** Partial FieldClass154E20 object with vtable D_15A570 in main data; its rotation matrix starts at 0x30. */
+class FieldClass15A570 : public FieldClass154E20
+{
+public:
+    /** @brief Use key 14 with the word at 0xC0 clear. */
+    FieldClass15A570()
+    {
+        key = 14;
+        unkc0 = 0;
+    }
+
+    virtual ~FieldClass15A570();
+
+    /** @brief Update the base, then move the effect's cells and claim grid cells for them. */
+    virtual void update();
+
+    /**
+     * @brief Set up the linked image model's primitive and image.
+     * @param target Linked image model.
+     */
+    virtual void func_slot1c(LibObject1751A0* target);
+
+    /** @brief Create the grid for this object. */
+    virtual void func_slot30();
+
+    u8 unk28[8];
+    FieldVec4A unk30;
+    FieldVec4A unk40;
+    FieldVec4A unk50;
+    FieldVec4A unk60;
+    FieldVec4A position;
+    FieldVec4A rotation;
+    FieldEffectSettings15A570 settings;
+    float unkc0;
+    u8 unkc4[0xC];
+};
+
+/** Partial FieldClass154E20 object with vtable D_15A1E0 in main data. */
+class FieldClass15A1E0 : public FieldClass154E20
+{
+public:
+    /** @brief Start as kind 11 with the count and flag clear. */
+    FieldClass15A1E0()
+    {
+        key = 11;
+        unka4 = 0;
+        unk94 = 0;
+    }
+
+    virtual ~FieldClass15A1E0();
+
+    /** @brief Update the base; spawn the first particles once, then on a timer, and fade the grid in or out. */
+    virtual void update();
+
+    /**
+     * @brief Set the linked model to primitive kind 2 without blending, and turn its fog off.
+     * @param target Linked model.
+     */
+    virtual void func_slot1c(LibObject1751A0* target);
+
+    /** @brief Create the grid for this object. */
+    virtual void func_slot30();
+
+    u8 unk28[8];
+    FieldVec4A unk30;
+    u8 unk40[0x40];
+    float unk80;
+    float unk84;
+    float unk88;
+    float unk8c;
+    float unk90;
+    float unk94;
+    float unk98;
+    float unk9c;
+    u32 unka0;
+    u8 unka4;
+};
+
+/**
+ * @brief Set up the object's placement, count, angle and colour.
+ * @param object Object to set up.
+ * @param x Value stored at 0x80.
+ * @param y Value stored at 0x84.
+ * @param count Count stored as a float at 0x90.
+ * @param z Value stored at 0x88.
+ * @param position Position copied to 0x30.
+ * @param angle Angle in radians; its negated cosine and sine are stored too.
+ * @param color Packed colour, one byte per channel.
+ */
+extern "C" void func_002C1190(FieldClass15A1E0* object, float x, float y, u32 count, float z, const FieldVec4A* position,
+                              float angle, u32 color);
 #endif
 
 #ifdef __cplusplus
@@ -508,7 +809,7 @@ void func_002C2240(void* object);
  * @param input Input byte sequence; at least one byte is required.
  * @param unk30 Word to store at offset 0x30.
  */
-void func_002C29D0(FieldInputState* state, u8* input, u32 unk30);
+void func_002C29D0(struct FieldInputMode2C29D0* state, u8* input, u32 unk30);
 
 /**
  * @brief Return the fixed value 0.
@@ -772,14 +1073,6 @@ bool func_002C2CF0(FieldCollection* object);
 float func_002C3AC0(void* object);
 
 /**
- * @brief Select the pair and update its comparison flag.
- * @param object Pair to update.
- * @param first First compared object.
- * @param second Second compared object.
- */
-void func_002C4FC0(FieldPair* object, FieldThing* first, FieldThing* second);
-
-/**
  * @brief Set the motion selector, rate and flag.
  * @param object Motion state to update.
  * @param value Byte value to store.
@@ -835,13 +1128,6 @@ float func_002C9690(void* object);
  * @return The fixed value.
  */
 int func_002C96B0(void* object);
-
-/**
- * @brief Return the fixed value four.
- * @param object Receiver of the call.
- * @return Four.
- */
-int func_002C9A20(void* object);
 
 /**
  * @brief Store selection pointers and update the mode byte.
@@ -1121,6 +1407,22 @@ float func_002CABA0(void* object);
 class FieldClass15A760 : public FieldListObject
 {
 public:
+    /**
+     * @brief Allocate through the Lib heap.
+     * @param size Allocation size.
+     * @return Storage or null.
+     */
+    static void* operator new(u32 size);
+
+    /** @brief Start with no actor, kind or key. */
+    FieldClass15A760()
+    {
+        unk18 = 0;
+        unk1c = 0;
+        unk20 = 0;
+        unk21 = 0;
+    }
+
     virtual ~FieldClass15A760()
     {
     }
@@ -1130,28 +1432,97 @@ public:
      * @param object Storage to release.
      */
     static void operator delete(void* object);
+
+    u8 unk14[4];
+    void* unk18;
+    u32 unk1c;
+    s8 unk20;
+    u8 unk21;
+    u8 unk22[2];
 };
+
+class FieldClass15A6B0;
 
 /** Partial FieldClass15A760 object with vtable D_15A690 in main data. */
 class FieldClass15A690 : public FieldClass15A760
 {
 public:
+    /** @brief Start with no anchor, key or timer and the flag clear. */
+    FieldClass15A690()
+    {
+        parts[0] = 0;
+        parts[1] = 0;
+        parts[2] = 0;
+        parts[3] = 0;
+        parts[4] = 0;
+        unk5e_0 = false;
+        unk58 = 0;
+    }
+
     virtual ~FieldClass15A690();
+
+    /**
+     * @brief Once the timer runs out, bind up to five named parts of the actor's model, then on later timeouts send
+     *        them flying, queue the actor's fade and removal commands, and release the effect and its parts.
+     */
+    virtual void update();
+
+    u8 unk24[0xC];
+    FieldVec4A unk30;
+    FieldClass15A6B0* parts[5];
+    FieldClass150F90* unk54;
+    float unk58;
+    s8 unk5c;
+    u8 unk5d;
+    u8 unk5e_0 : 1;
+    u8 unk5e_1_7 : 7;
+    u8 unk5f;
 };
+
+class FieldClass15AAB0;
 
 /** Partial FieldClass15A760 object with vtable D_15A7E0 in main data. */
 class FieldClass15A7E0 : public FieldClass15A760
 {
 public:
+    /** @brief Start with no state. */
+    FieldClass15A7E0()
+    {
+        unk4c = 0;
+        unk48 = 0;
+    }
+
     virtual ~FieldClass15A7E0()
     {
     }
+
+    /**
+     * @brief Attach the effect to a node and its partner.
+     * @param node Node the effect starts from.
+     * @param partner The node's partner.
+     */
+    virtual void link(FieldClass15AAB0* node, FieldClass15AAB0* partner);
+
+    u8 unk24[0x1C];
+    FieldClass15AAB0* unk40;
+    FieldClass15AAB0* unk44;
+    u32 unk48;
+    u8 unk4c;
+    u8 unk4d_0 : 1;
+    u8 unk4d_1_7 : 7;
+    u8 unk4e[2];
 };
 
 /** Partial FieldClass15A7E0 object with vtable D_15A780 in main data. */
 class FieldClass15A780 : public FieldClass15A7E0
 {
 public:
+    /** @brief Set the effect kind. */
+    FieldClass15A780()
+    {
+        unk1c = 0x40014;
+    }
+
     virtual ~FieldClass15A780();
 };
 
@@ -1159,6 +1530,12 @@ public:
 class FieldClass15A7A0 : public FieldClass15A7E0
 {
 public:
+    /** @brief Set the effect kind. */
+    FieldClass15A7A0()
+    {
+        unk1c = 0x40012;
+    }
+
     virtual ~FieldClass15A7A0();
 };
 
@@ -1166,6 +1543,12 @@ public:
 class FieldClass15A7C0 : public FieldClass15A7E0
 {
 public:
+    /** @brief Set the effect kind. */
+    FieldClass15A7C0()
+    {
+        unk1c = 0x40011;
+    }
+
     virtual ~FieldClass15A7C0();
 };
 
@@ -1173,20 +1556,108 @@ public:
 class FieldClass15AAD0 : public FieldClass15A760
 {
 public:
+    /** @brief Start with the flags clear, no values and a negative timer. */
+    FieldClass15AAD0()
+    {
+        set_flags(0);
+        unk64 = 0;
+        unk50 = 0;
+        unk54 = 0;
+        unk58 = 0;
+        unk5c = 0;
+        unk60 = -1.0f;
+    }
+
+    /**
+     * @brief Set the four single-bit flags at offset 0x65 to one value.
+     * @param value Value for each flag.
+     */
+    void set_flags(s32 value)
+    {
+        unk65_0 = value;
+        unk65_3 = value;
+        unk65_1 = value;
+        unk65_2 = value;
+    }
+
     virtual ~FieldClass15AAD0();
+
+    u8 unk24[0xC];
+    FieldVec4A unk30;
+    u8 unk40[0x10];
+    u32 unk50;
+    u32 unk54;
+    u32 unk58;
+    u32 unk5c;
+    float unk60;
+    u8 unk64;
+    u8 unk65_0 : 1;
+    u8 unk65_1 : 1;
+    u8 unk65_2 : 1;
+    u8 unk65_3 : 1;
+    u8 unk65_4_7 : 4;
+    u8 unk66[0xA];
 };
 
 /** Partial Field object with vtable D_15AAB0 in main data and an owned child at offset 0x2C. */
 class FieldClass15AAB0 : public FieldClass15A760
 {
 public:
+    /** @brief Start with no target or child and the flags clear. */
+    FieldClass15AAB0()
+    {
+        unk24 = 0;
+        unk28 = 0;
+        unk2C = 0;
+        set_flags(0);
+        unk38 = 0;
+    }
+
+    /**
+     * @brief Set the six single-bit flags at offset 0x47 to one value.
+     * @param value Value for each flag.
+     */
+    void set_flags(s32 value)
+    {
+        unk47_0 = value;
+        unk47_2 = value;
+        unk47_4 = value;
+        unk47_5 = value;
+        unk47_6 = value;
+        unk47_7 = value;
+    }
+
     virtual ~FieldClass15AAB0();
 
     /** @brief Delete the child, then detach this object and queue it for release. */
     virtual void func_001DD7B0();
 
-    u8 unk14[0x18];
+    /** @brief Run the node's turn, swap, lift, drop and return steps, then count its timer down. */
+    virtual void update();
+
+    FieldClass15AAD0* unk24;
+    FieldClass15AAB0* unk28;
     FieldListObject* unk2C;
+    float unk30;
+    float unk34;
+    float unk38;
+    s16 unk3c;
+    s16 unk3e;
+    s8 unk40;
+    s8 unk41;
+    s8 unk42;
+    s8 unk43;
+    s8 unk44;
+    s8 unk45;
+    s8 unk46;
+    u8 unk47_0 : 1;
+    u8 unk47_1 : 1;
+    u8 unk47_2 : 1;
+    u8 unk47_3 : 1;
+    u8 unk47_4 : 1;
+    u8 unk47_5 : 1;
+    u8 unk47_6 : 1;
+    u8 unk47_7 : 1;
 };
 #endif
 

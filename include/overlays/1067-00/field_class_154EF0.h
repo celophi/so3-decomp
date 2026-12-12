@@ -3,33 +3,10 @@
 
 #include "types.h"
 #include "overlays/1067-00/text_001DD3C0.h"
+#include "overlays/lib/image_model.h"
 
 #ifdef __cplusplus
 class FieldClass154D50;
-
-/**
- * Partial view of the Lib object with vtable D_1751A0 in main data; only the
- * fields used by Field code are listed.
- */
-struct LibObject1751A0
-{
-    /** @brief Destroy the linked Lib object. */
-    virtual ~LibObject1751A0();
-
-    /**
-     * @brief Report the fixed object kind.
-     * @return Always 7.
-     */
-    virtual s32 func_00468360();
-
-    /** @brief Release the linked Lib object. */
-    virtual void func_00434FA0();
-
-    u8 unk04[0x66];
-    u16 unk6A;
-    u8 unk6c[0x9E4];
-    FieldVec4B unkA50;
-};
 
 /**
  * Partial Field object with vtable D_154EF0 in main data. Its destructor calls
@@ -111,17 +88,27 @@ public:
     u8 unk20_3 : 1;
     u8 unk20_4 : 1;
     u8 unk20_5_7 : 3;
-    u8 unk21[0xF];
-    FieldVec4A unk30;
+    u8 unk21[7];
 };
 
 /** Partial FieldClass154EF0 with vtable D_154E20 in main data, allocated from the Lib heap. */
 class FieldClass154E20 : public FieldClass154EF0
 {
 public:
-    virtual ~FieldClass154E20()
+    /** @brief Set state bit 4. */
+    FieldClass154E20()
     {
+        unk20_4 = 1;
     }
+
+    virtual ~FieldClass154E20();
+
+    /**
+     * @brief Allocate the object's storage through the Lib heap.
+     * @param size Allocation size.
+     * @return Storage or null.
+     */
+    static void* operator new(u32 size);
 
     /**
      * @brief Release the object's storage through the Lib heap.

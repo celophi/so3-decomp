@@ -54,6 +54,18 @@ public:
     }
 
     /**
+     * @brief Set all four components to one value.
+     * @param value Value for each component.
+     */
+    FieldVec4A(float value)
+    {
+        x = value;
+        y = value;
+        z = value;
+        w = value;
+    }
+
+    /**
      * @brief Set the first three components, leaving the fourth unset.
      * @param px First component.
      * @param py Second component.
@@ -143,6 +155,9 @@ public:
     {
         *(unsigned __int128*)this = *(const unsigned __int128*)&other;
     }
+
+    /** @brief Clear all four components. */
+    inline void clear();
 
     /**
      * @brief Copy all four components from a FieldVec4A.
@@ -249,6 +264,30 @@ public:
     FieldVec4B operator-=(const FieldVec4B& other)
     {
         subtract(other);
+        return *this;
+    }
+
+    /**
+     * @brief Multiply the first three components by another vector's.
+     * @param other Vector to multiply by.
+     * @return A copy of this vector.
+     */
+    FieldVec4B multiply(const FieldVec4B& other)
+    {
+        x *= other.x;
+        y *= other.y;
+        z *= other.z;
+        return *this;
+    }
+
+    /**
+     * @brief Multiply the first three components by another vector's.
+     * @param other Vector to multiply by.
+     * @return A copy of this vector.
+     */
+    FieldVec4B operator*=(const FieldVec4B& other)
+    {
+        multiply(other);
         return *this;
     }
 

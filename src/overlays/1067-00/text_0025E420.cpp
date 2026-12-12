@@ -1,6 +1,7 @@
 #include "include_asm.h"
 #include "overlays/1067-00/text_0025E420.h"
 #include "overlays/1067-00/field_packet.h"
+#include "overlays/lib/vector_inlines.h"
 #include "overlays/1067-00/text_00257750.h"
 #include "overlays/1067-00/text_001ED7E0.h"
 #include "overlays/1067-00/text_001DED80.h"
@@ -64,7 +65,6 @@ extern "C" FieldLinkGround* D_001B61B4;
 extern "C" u32 D_001B65AC;
 extern "C" u32 D_001B651C;
 extern "C" u32 D_001B6548;
-extern "C" u32 D_001B654C;
 
 /** @brief Stop the loader, release its buffers and worker thread, and clear the global ground hooks. */
 FieldClass153CD0::~FieldClass153CD0()
@@ -192,7 +192,18 @@ extern "C" void func_0025E960(FieldSceneResourceLoader* loader)
     }
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0025E420", func_0025EAD0);
+// TODO: An unreferenced second copy of FieldResourcePreloader's destructor; nothing here calls it. The game kept a second
+// copy of the class's members in this file, and this one brings the vtable whose thunk copies end the file.
+/** @brief Release the request records, then destroy the preloader. */
+FieldResourcePreloader::~FieldResourcePreloader()
+{
+    if (requests)
+    {
+        release_requests();
+        delete[] requests;
+        requests = 0;
+    }
+}
 
 // TODO: An unreferenced second copy of FieldResourcePreloader::request_removal; the class it belonged to
 // here is unknown.
@@ -295,7 +306,18 @@ extern "C" void func_0025EDD0(FieldResourcePreloader* preloader)
     }
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0025E420", func_0025EF40);
+// TODO: An unreferenced second copy of FieldSceneResourceLoader's destructor; nothing here calls it. The game kept a second
+// copy of the class's members in this file, and this one brings the vtable whose thunk copies end the file.
+/** @brief Release the request records, then destroy the loader. */
+FieldSceneResourceLoader::~FieldSceneResourceLoader()
+{
+    if (requests)
+    {
+        release_requests();
+        delete[] requests;
+        requests = 0;
+    }
+}
 
 // TODO: An unreferenced second copy of FieldResourcePreloader::request_removal; the class it belonged to
 // here is unknown.
@@ -992,7 +1014,3 @@ extern "C" void* func_00260690(FieldListObject* loader, u32 size, s32 mode)
 
     return 0;
 }
-
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0025E420", func_00260790);
-
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0025E420", func_002607A0);

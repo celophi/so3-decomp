@@ -1,6 +1,7 @@
 #include "include_asm.h"
 #include "overlays/1067-00/text_00293610.h"
 #include "overlays/1067-00/text_0029E9E0.h"
+#include "overlays/1067-00/text_002D5260.h"
 #include "overlays/lib/animation.h"
 #include "overlays/lib/image_model.h"
 #include "overlays/lib/light_glare.h"
@@ -15,14 +16,6 @@ extern "C" u8 g_fixed_frame_step;
 extern "C" float g_frame_seconds;
 
 extern "C" void func_428670(void* object);
-
-extern "C" void func_426C20(void* object);
-
-/** Scale track handed to func_00293840; it starts with its key data. */
-struct FieldScaleTrack293840
-{
-    void* data;
-};
 
 /** Grid fields the scaled emitters pass on to func_00293840. */
 struct FieldGridEmitter293610
@@ -57,7 +50,7 @@ struct FieldScaledEmitterD0 : FieldGridEmitter293610
     FieldScaleTrack293840 scale;
 };
 
-extern "C" void func_00293840(FieldScaleTrack293840* track, void* output, s32 capacity, s32 first, s32 count, s32 stride, u64* used);
+extern "C" void func_00293840(FieldScaleTrack293840* track, void* output, s32 capacity, s32 first, s32 count, s32 end, u64* used);
 
 extern "C" void func_441660(FieldGridEmitter293610* object, s32 capacity, void* output, s32 preserve_row_vector);
 
@@ -96,29 +89,52 @@ static inline bool update_delay(float& delay)
     return true;
 }
 
-// Deleting destructor; needs the recovered class hierarchy.
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00293610", func_00293610);
+// TODO: Lib's destructor is out of line elsewhere but inlined here, so it is only inline in this unit.
+/** @brief Destroy the array and release both buffers. */
+inline LibClass173050::~LibClass173050()
+{
+    delete[] unk24;
+    delete[] unk28;
+    delete[] unk2c;
+}
 
-// Base destructor; needs the recovered class hierarchy.
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00293610", func_002936D0);
+/** @brief Destroy the link list. */
+FieldClass157400::~FieldClass157400()
+{
+}
 
-s32 func_00293740(FieldClass157400* object)
+// TODO: The field keeps its own copy of this destructor right after its first user.
+/** @brief Release the buffer's allocation. */
+inline LibClass173070::~LibClass173070()
+{
+    if (links)
+    {
+        ::operator delete[](reinterpret_cast<u8*>(links) - 0x10);
+    }
+}
+
+/**
+ * @brief Report the list kind.
+ * @return Five.
+ */
+s32 FieldClass157400::get_default_list_kind()
 {
     return 5;
 }
 
-void func_00293750(FieldClass157400* object)
+/** @brief Count the start delay down, then update the links. */
+void FieldClass157400::update()
 {
-    float previous = object->delay;
+    float previous = delay;
 
-    if (update_delay(object->delay))
+    if (update_delay(delay))
     {
         if (previous > 0.0f)
         {
-            func_428670(object);
+            func_428670(this);
         }
 
-        func_426C20(object);
+        LibClass173050::update();
     }
 }
 
@@ -162,30 +178,589 @@ s32 FieldClass158800::func_slot1C(LibTransform* root)
     return result;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00293610", func_00293840);
-
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00293610", func_0046C540__16FieldClass158820FPv);
-
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00293610", func_00471480__16FieldClass158820FUc);
-
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00293610", func_00294F20);
-
-extern "C" FieldScalarPair293610* func_00294FD0(FieldScalarPair293610* object)
+/** Three scale axes. */
+struct FieldScaleAxes293840
 {
-    object->unk00 = 5.0f;
-    object->unk04 = -1;
-    return object;
+    float x;
+    float y;
+    float z;
+};
+
+/** Scale keys with the current scale at offset 0x40. */
+struct FieldScaleKeys293840
+{
+    u8 unk00[0x40];
+    FieldScaleAxes293840 scale;
+};
+
+/** Particle with its 2D size at offset 0x24. */
+struct FieldScaledParticle293840
+{
+    u8 unk00[0x24];
+    float width;
+    float height;
+    u8 unk2c[4];
+};
+
+/**
+ * @brief Scale the size of every particle in the used groups by the track's largest scale axis.
+ * @param track Scale track.
+ * @param output First particle.
+ * @param capacity Number of particles to visit.
+ * @param first First group index.
+ * @param count Particles per group.
+ * @param end Group index to stop at.
+ * @param used Group bitset.
+ */
+extern "C" void func_00293840(FieldScaleTrack293840* track, void* output, s32 capacity, s32 first, s32 count, s32 end, u64* used)
+{
+    if (!track->data)
+    {
+        return;
+    }
+
+    const FieldScaleAxes293840* axes = &static_cast<FieldScaleKeys293840*>(track->data)->scale;
+    float scale;
+
+    if (!(axes->x <= axes->y))
+    {
+        scale = axes->x;
+    }
+    else
+    {
+        scale = axes->y;
+    }
+
+    if (!(axes->z <= scale))
+    {
+        scale = axes->z;
+    }
+
+    FieldScaledParticle293840* particle = static_cast<FieldScaledParticle293840*>(output);
+    u64 mask = (u64)1 << (first & 0x3F);
+    s32 index = first / 64;
+    u64 bits = used[index];
+    used = &used[index + 1];
+    s32 visited = 0;
+
+    while (visited < capacity && first < end)
+    {
+        u64 bit = bits & mask;
+        mask <<= 1;
+
+        if (mask == 0)
+        {
+            bits = *used++;
+            mask = 1;
+        }
+
+        if (!bit)
+        {
+            first++;
+            continue;
+        }
+
+        for (s32 i = 0; i < count; i++)
+        {
+            particle->width *= scale;
+            particle->height *= scale;
+            particle++;
+        }
+
+        visited += count;
+        first++;
+    }
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00293610", func_00294FF0);
+/** One emission point of a particle record. */
+struct FieldParticlePoint293A40
+{
+    u8 kind;
+    float x;
+    float y;
+    float z;
+    float w;
+};
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00293610", func_00295090);
+/** Particle record read by the field scene's record factory. */
+struct FieldParticleRecord293A40
+{
+    u8 unk00[0x1D];
+    u8 unk1D;
+    u8 unk1E;
+    u8 unk1F[0x49];
+    u8 unk68;
+    u8 unk69[0xD];
+    u8 unk76;
+    u8 unk77[0x21];
+    float unk98;
+    u8 unk9C[0x1A4];
+    s16 point_count;
+    u8 unk242[2];
+    s32 point_offset;
+};
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00293610", func_00295100);
+/**
+ * @brief Add one point, passing its vector by reference.
+ * @param object Grid with the point buffers.
+ * @param value Point kind.
+ * @param vector Point vector.
+ */
+static inline void add_point(FieldClass158930* object, u8 value, const FieldVec4B& vector)
+{
+    func_00295D30(object, value, &vector);
+}
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00293610", func_00295180);
+/**
+ * @brief Create a particle grid for a record, or pass other records on to the base scene.
+ * @param record Particle record.
+ * @return The new grid, or the base scene's object.
+ */
+void* FieldClass158820::func_0046C540(void* record)
+{
+    FieldParticleRecord293A40* desc = static_cast<FieldParticleRecord293A40*>(record);
+    void* result = 0;
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00293610", func_002951F0);
+    switch (desc->unk1E)
+    {
+    case 0:
+        switch (desc->unk1D)
+        {
+        case 3:
+        case 5:
+        case 6:
+            result = new (0) FieldClass1584B0;
+
+            if (!result)
+            {
+                return 0;
+            }
+
+            break;
+        case 4:
+            result = new (0) FieldClass158240;
+
+            if (!result)
+            {
+                return 0;
+            }
+
+            break;
+        }
+
+        break;
+    case 1:
+        switch (desc->unk1D)
+        {
+        case 3:
+        case 4:
+        case 5:
+        case 6:
+        {
+            FieldClass157F00* particle = new (0) FieldClass157F00;
+            result = particle;
+
+            if (!result)
+            {
+                return 0;
+            }
+
+            switch (desc->unk68)
+            {
+            case 0:
+            {
+                float value = desc->unk98;
+                particle->unk4C = 1;
+                particle->unk30 = value;
+                break;
+            }
+            case 1:
+            {
+                float value = desc->unk98 * desc->unk98;
+                particle->unk4C = 2;
+                particle->unk30 = value;
+                break;
+            }
+            case 3:
+            {
+                float value = desc->unk98;
+                particle->unk4C = 4;
+                particle->unk30 = value;
+                break;
+            }
+            case 4:
+            {
+                float value = desc->unk98;
+                particle->unk4C = 5;
+                particle->unk30 = value;
+                break;
+            }
+            case 5:
+            {
+                float value = desc->unk98;
+                particle->unk4C = 6;
+                particle->unk30 = value;
+                break;
+            }
+            }
+
+            break;
+        }
+        }
+
+        break;
+    case 2:
+        switch (desc->unk1D)
+        {
+        case 3:
+        case 4:
+        case 5:
+        case 6:
+        {
+            FieldClass157BC0* particle = new (0) FieldClass157BC0;
+            result = particle;
+
+            if (!result)
+            {
+                return 0;
+            }
+
+            switch (desc->unk68)
+            {
+            case 0:
+            {
+                float value = desc->unk98;
+                particle->unk4C = 1;
+                particle->unk30 = value;
+                break;
+            }
+            case 1:
+            {
+                float value = desc->unk98 * desc->unk98;
+                particle->unk4C = 2;
+                particle->unk30 = value;
+                break;
+            }
+            case 2:
+                particle->unk4C = 3;
+                break;
+            case 3:
+            {
+                float value = desc->unk98;
+                particle->unk4C = 4;
+                particle->unk30 = value;
+                break;
+            }
+            case 4:
+            {
+                float value = desc->unk98;
+                particle->unk4C = 5;
+                particle->unk30 = value;
+                break;
+            }
+            case 5:
+            {
+                float value = desc->unk98;
+                particle->unk4C = 6;
+                particle->unk30 = value;
+                break;
+            }
+            }
+
+            break;
+        }
+        }
+
+        break;
+    case 3:
+        switch (desc->unk1D)
+        {
+        case 3:
+        case 4:
+        case 5:
+        case 6:
+        {
+            FieldClass157880* particle = new (0) FieldClass157880;
+            result = particle;
+
+            if (!result)
+            {
+                return 0;
+            }
+
+            switch (desc->unk68)
+            {
+            case 0:
+            {
+                float value = desc->unk98;
+                particle->unk4C = 1;
+                particle->unk30 = value;
+                break;
+            }
+            case 1:
+            {
+                float value = desc->unk98 * desc->unk98;
+                particle->unk4C = 2;
+                particle->unk30 = value;
+                break;
+            }
+            case 2:
+                particle->unk4C = 3;
+                break;
+            case 3:
+            {
+                float value = desc->unk98;
+                particle->unk4C = 4;
+                particle->unk30 = value;
+                break;
+            }
+            case 4:
+            {
+                float value = desc->unk98;
+                particle->unk4C = 5;
+                particle->unk30 = value;
+                break;
+            }
+            case 5:
+            {
+                float value = desc->unk98;
+                particle->unk4C = 6;
+                particle->unk30 = value;
+                break;
+            }
+            }
+
+            break;
+        }
+        }
+
+        break;
+    case 4:
+        switch (desc->unk1D)
+        {
+        case 3:
+        case 4:
+        case 5:
+        case 6:
+        {
+            FieldClass157610* particle = new (0) FieldClass157610;
+            result = particle;
+
+            if (!result)
+            {
+                return 0;
+            }
+
+            switch (desc->unk68)
+            {
+            case 0:
+            {
+                float value = desc->unk98;
+                particle->unk4C = 1;
+                particle->unk30 = value;
+                break;
+            }
+            case 1:
+            {
+                float value = desc->unk98 * desc->unk98;
+                particle->unk4C = 2;
+                particle->unk30 = value;
+                break;
+            }
+            case 2:
+                particle->unk4C = 3;
+                break;
+            case 3:
+            {
+                float value = desc->unk98;
+                particle->unk4C = 4;
+                particle->unk30 = value;
+                break;
+            }
+            case 4:
+            {
+                float value = desc->unk98;
+                particle->unk4C = 5;
+                particle->unk30 = value;
+                break;
+            }
+            case 5:
+            {
+                float value = desc->unk98;
+                particle->unk4C = 6;
+                particle->unk30 = value;
+                break;
+            }
+            }
+
+            break;
+        }
+        }
+
+        break;
+    case 5:
+        switch (desc->unk1D)
+        {
+        case 3:
+        case 4:
+        case 5:
+        case 6:
+        {
+            FieldClass157540* particle = new (0) FieldClass157540;
+            result = particle;
+
+            if (!result)
+            {
+                return 0;
+            }
+
+            {
+                float value = desc->unk98;
+                particle->unk4C = 1;
+                particle->unk30 = value;
+            }
+
+            if (desc->unk76)
+            {
+                particle->unkC8 = 1;
+            }
+
+            const FieldParticlePoint293A40* point =
+                reinterpret_cast<const FieldParticlePoint293A40*>(reinterpret_cast<const u8*>(desc) + desc->point_offset);
+            s32 count = desc->point_count;
+            particle->unkC9 = 0;
+            particle->unkB0 = new (0) u8[count];
+            particle->unkB4 = new (0) FieldVec4B[count];
+            particle->unkC0 = count;
+            particle->unkC4 = 0;
+
+            for (s32 i = 0; i < count; i++)
+            {
+                add_point(particle, point->kind, FieldVec4B(point->x, point->y, point->z, point->w));
+                point++;
+            }
+
+            break;
+        }
+        }
+
+        break;
+    }
+
+    if (result)
+    {
+        return result;
+    }
+
+    return LibScene::func_0046C540(record);
+}
+
+/**
+ * @brief Create an object of a field kind, or pass other kinds on to the base scene.
+ * @param kind Object kind.
+ * @return The new object, or null.
+ */
+void* FieldClass158820::func_00471480(u8 kind)
+{
+    switch (kind)
+    {
+    case 0:
+        return new (0) FieldClass15B270;
+    case 0x24:
+        return new (0) FieldClass157400;
+    case 0x25:
+        return new (0) FieldClass150A40;
+    case 0x26:
+        return new (0) FieldClass1574B0;
+    case 0x27:
+        return new (0) FieldClass150B60;
+    case 0x2B:
+        return new (0) FieldClass157420;
+    case 0x1B:
+        return new (0) FieldClass158800;
+    case 0x2F:
+        return new (0) LibClass172D80;
+    }
+
+    return LibScene::func_00471480(kind);
+}
+
+/** @brief Start with a five-tick delay and no owner. */
+FieldScalarPair293610::FieldScalarPair293610()
+{
+    delay = 5.0f;
+    owner_id = -1;
+}
+
+// TODO: Lib's scene inlines this constructor, but the field calls an out-of-line copy defined after its factory.
+/** @brief Start empty with the default flag byte and word, and mark the object. */
+LibClass173050::LibClass173050()
+{
+    node_count = 0;
+    unk16 = 0;
+    unk1a = 0;
+    unk24 = 0;
+    unk28 = 0;
+    unk2c = 0;
+    unk30 = 0;
+    unk40 = 0;
+    unk44 = 0;
+    unk48 = 0;
+    unk4c = 0;
+    unk1c = D_001B6504;
+    unk1b = D_001B6510;
+    object_kind |= 4;
+}
+
+// TODO: Lib keeps this destructor out of line, but the field inlines it here, so it is only inline in this unit.
+/** @brief Destroy the shape. */
+inline LibClass172E10::~LibClass172E10()
+{
+}
+
+// TODO: The game calls the grandparent shape's inline destructor out of line here, which only an inline depth of
+// one reproduces (as in the other field shapes).
+#pragma push
+#pragma inline_depth(1)
+/** @brief Destroy the shape. */
+FieldClass157420::~FieldClass157420()
+{
+}
+#pragma pop
+
+/** @brief Update the shape once the start delay has run out. */
+void FieldClass157420::update()
+{
+    if (elapsed())
+    {
+        LibClass172E10::update();
+    }
+}
+
+// TODO: Lib keeps this destructor out of line, but the field inlines it here, so it is only inline in this unit.
+/** @brief Destroy the shape. */
+inline LibClass172F30::~LibClass172F30()
+{
+}
+
+// TODO: The game calls the grandparent shape's inline destructor out of line here, which only an inline depth of
+// one reproduces (as in the other field shapes).
+#pragma push
+#pragma inline_depth(1)
+/** @brief Destroy the shape. */
+FieldClass1574B0::~FieldClass1574B0()
+{
+}
+#pragma pop
+
+/** @brief Update the shape once the start delay has run out. */
+void FieldClass1574B0::update()
+{
+    if (elapsed())
+    {
+        LibClass172F30::update();
+    }
+}
 
 FieldClass157540::~FieldClass157540()
 {
@@ -421,36 +996,7 @@ s32 FieldClass158800::func_slot14()
     return 35;
 }
 
-/** Partial LibScene with vtable D_158820 in main data. */
-class FieldClass158820 : public LibScene
-{
-public:
-    /** @brief Destroy the object. */
-    virtual ~FieldClass158820();
-
-    /**
-     * @brief Create an object of the given kind.
-     * @param kind Object kind.
-     * @return The new object, or null.
-     */
-    virtual void* func_00471480(u8 kind);
-
-    /**
-     * @brief Create an object from a record.
-     * @param record Source record.
-     * @return The new object, or null.
-     */
-    virtual void* func_0046C540(void* record);
-
-    /**
-     * @brief Create a kind 0x11 object; the shape and data are unused.
-     * @param shape Unused shape.
-     * @param data Unused shape data.
-     * @return The new object, or null.
-     */
-    virtual void* func_0046BA00(u8 shape, void* data);
-};
-
+/** @brief Destroy the scene. */
 FieldClass158820::~FieldClass158820()
 {
 }
@@ -466,7 +1012,13 @@ void* FieldClass158820::func_0046BA00(u8 shape, void* data)
     return func_00471480(0x11);
 }
 
-extern "C" void func_00295D30(FieldVectorBuffer293610* object, u8 value, const FieldVector4* vector)
+/**
+ * @brief Append a byte and an optional vector while capacity remains.
+ * @param object Grid with the parallel buffers.
+ * @param value Byte stored at the current count.
+ * @param vector Optional vector copied into the matching slot.
+ */
+extern "C" void func_00295D30(FieldClass158930* object, u8 value, const FieldVec4B* vector)
 {
     if (object->unkC4 < object->unkC0)
     {
@@ -474,7 +1026,7 @@ extern "C" void func_00295D30(FieldVectorBuffer293610* object, u8 value, const F
 
         if (vector != 0)
         {
-            object->unkB4[object->unkC4].packed = vector->packed;
+            object->unkB4[object->unkC4].set(*vector);
         }
 
         object->unkC4++;

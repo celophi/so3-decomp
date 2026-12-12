@@ -13,7 +13,10 @@ class FieldClass1533E0;
 /** One 0x20-byte record of a FieldNameGroup24BE00. */
 struct FieldNameRecord24BE00
 {
-    u8 unk00[0x0C];
+    u8 unk00[8];
+    u8 unk08;
+    u8 unk09;
+    u8 unk0a[2];
     s16 name_index;
     u8 unk0E[0x12];
 };
@@ -39,7 +42,6 @@ public:
         memset_guess(unk4c4, 0, sizeof(unk4c4));
     }
 
-    /** @brief Destroy the object. */
     virtual ~FieldClass15AC40();
 
     /**
@@ -71,14 +73,14 @@ public:
 
     /**
      * @brief Handle a hit with the given vector.
-     * @param arg Count passed to the handler.
+     * @param position Hit position.
      * @param vector Hit vector.
      */
-    virtual void func_0023D390(u32 arg, const FieldVec4A* vector);
+    virtual void func_0023D390(const FieldVec4A* position, const FieldVec4A* vector);
 
     u32 unk4c0;
     char unk4c4[17];
-    u8 unk4d5;
+    s8 unk4d5;
 };
 
 /** Named actor with vtable 0x153400 and an update-list helper at offset 0x588. */
@@ -104,8 +106,17 @@ public:
     /** @brief Release the named resource state and inherited actor. */
     virtual ~FieldClass153400();
 
+    /** @brief Run the base update, then the actor's blink, countdown, motion and attachment state. */
+    virtual void update();
+
     /** @brief When active, run the base motion update, or with state bit 0 or 1 set, aim offset 0x190 back at the origin. */
     virtual void func_001DE3D0();
+
+    /** @brief Run the base handler while state bits 0 and 1 are clear. */
+    virtual void func_00227CC0();
+
+    /** @brief Run the base handler while state bits 0 and 1 are clear. */
+    virtual void func_001DE3C0();
 
     /** @brief Run the base handler, then clear the motion state. */
     virtual void func_00228DD0();
@@ -122,10 +133,10 @@ public:
 
     /**
      * @brief Unless bit 4 at offset 0x4B5 is set, start a context effect for a long enough vector, then run the base handler.
-     * @param arg Passed to the base handler.
+     * @param position Hit position, passed to the base handler.
      * @param vector Hit vector.
      */
-    virtual void func_0023D390(u32 arg, const FieldVec4A* vector);
+    virtual void func_0023D390(const FieldVec4A* position, const FieldVec4A* vector);
 
     /**
      * @brief Play the hit sound for a vector at a position, unless the sound is already playing.
@@ -141,6 +152,12 @@ public:
      * @return Zero when there is no current object or it is not fading in, otherwise one.
      */
     virtual s32 func_00205140();
+
+    /**
+     * @brief Run the base reset, then clear the motion flag and state and detach the update-list helper.
+     * @param value Release mode; the release ring passes zero.
+     */
+    virtual void func_00204E40(s32 value);
 
     /** @brief With bit 2 at offset 0x4B5 set, release the attached objects, or run the base handler when none. */
     virtual void func_00247940();
@@ -223,7 +240,7 @@ public:
     float unk560;
     float unk564;
     s32 unk568;
-    u32 unk56c;
+    float unk56c;
     float unk570;
     float unk574;
     float unk578;
@@ -248,6 +265,75 @@ public:
     u8 unk591_2 : 1;
     u8 unk591_3_7 : 5;
     u8 unk592;
+};
+
+/** Update-list helper that FieldClass153400 keeps at offset 0x588, with vtable 0x1533E0. */
+class FieldClass1533E0 : public FieldListObject
+{
+public:
+    /**
+     * @brief Allocate through the Lib heap.
+     * @param size Allocation size.
+     * @return Storage or null.
+     */
+    static void* operator new(u32 size);
+
+    /**
+     * @brief Release through the Lib heap.
+     * @param object Storage to release.
+     */
+    static void operator delete(void* object);
+
+    /** @brief Clear state bits 1 and 2. */
+    FieldClass1533E0()
+    {
+        unk24_1 = 0;
+        unk24_2 = 0;
+    }
+
+    /**
+     * @brief Bind the helper to its owner.
+     * @param owner Owning actor.
+     * @param flag Value for state bit 0.
+     * @param target Object handed to the pending check.
+     * @param state Owner state byte.
+     */
+    void attach(FieldClass153400* owner, u8 flag, void* target, u8* state)
+    {
+        unk1c = owner;
+        unk24_0 = flag;
+        unk18 = target;
+        unk20 = state;
+    }
+
+    virtual ~FieldClass1533E0();
+
+    /**
+     * @brief Report the list kind used when registration requests the default.
+     * @return Two.
+     */
+    virtual s32 get_default_list_kind();
+
+    /** @brief Detach and queue the object for release. */
+    virtual void func_001DD7B0();
+
+    /** @brief Run the pending check once, clear the owner's link and release the object. */
+    virtual void update();
+
+    /**
+     * @brief Mark or unmark a model entry and its children, following state bit 0.
+     * @param target Scene entry handle to start from.
+     */
+    void func_00249290(void* target);
+
+    u32 unk14;
+    void* unk18;
+    FieldClass153400* unk1c;
+    u8* unk20;
+    u8 unk24_0 : 1;
+    u8 unk24_1 : 1;
+    u8 unk24_2 : 1;
+    u8 unk24_3_7 : 5;
 };
 #endif
 

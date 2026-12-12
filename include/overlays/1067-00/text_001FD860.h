@@ -36,20 +36,19 @@ typedef struct FieldResourceList14
     FieldResourceListNode unk14;
 } FieldResourceList14;
 
-/** Partial owner containing a word used in packed resource keys. */
-typedef struct FieldPackedKeyOwner3AC
-{
-    u8 unk00[0x3AC];
-    u32 unk3ac;
-} FieldPackedKeyOwner3AC;
+#ifdef __cplusplus
+class FieldClass150EB0;
+#else
+typedef struct FieldClass150EB0 FieldClass150EB0;
+#endif
 
 /** Partial receiver supplying three components of a packed resource key. */
 typedef struct FieldPackedKeySource
 {
     u8 unk00[8];
-    FieldPackedKeyOwner3AC* unk08;
+    FieldClass150EB0* unk08;
     u16* unk0c;
-    u8 unk10[4];
+    float unk10;
     u32 unk14;
 } FieldPackedKeySource;
 
@@ -110,26 +109,6 @@ typedef struct FieldCbLink { u8 pad[8]; struct FieldCbLink* next; } FieldCbLink;
 typedef struct FieldCbEntry { FieldCbLink link; u8 padC[0x62]; u16 kind; } FieldCbEntry;
 typedef struct FieldCbOwner { u8 pad[0x10]; FieldCbLink sentinel; } FieldCbOwner;
 
-/** Partial receiver with a bit at offset 0x81. */
-typedef struct FieldState81
-{
-    u8 pad[0x81];
-    u8 bit0 : 1;
-    u8 other : 7;
-} FieldState81;
-
-/** Partial fourteen-byte field assignment target. */
-typedef struct FieldAssign14
-{
-    u8 unk00[4];
-    u32 unk04;
-    u32 unk08;
-    s16 unk0c;
-    u8 unk0e;
-    u8 unk0f;
-    u32 unk10;
-} FieldAssign14;
-
 /** Partial transform receiver with two aligned vectors. */
 typedef struct FieldTransform
 {
@@ -188,6 +167,21 @@ typedef struct FieldMotion3 FieldMotion3;
 typedef struct FieldMotion4 FieldMotion4;
 typedef struct FieldScriptCursorU32 FieldScriptCursorU32;
 typedef struct FieldScriptCursorF32 FieldScriptCursorF32;
+
+#ifdef __cplusplus
+#include "overlays/lib/fade_label.h"
+
+/** Fading script label whose destructor clears the script's pointer to it; vtable D_150C40 in main data. */
+class FieldClass150C40 : public LibClass1746D0
+{
+public:
+    FieldClass150C40()
+    {
+    }
+
+    virtual ~FieldClass150C40();
+};
+#endif
 
 #ifdef __cplusplus
 extern "C" {
@@ -276,11 +270,6 @@ s32 func_001FDD00(FieldScriptCursorU32* object);
  */
 void func_001FECE0(u8* object);
 
-/**
- * @brief Clear bit 0x40 in the word at offset 0x204.
- * @param object Receiver to update.
- */
-void func_001FED00(u8* object);
 
 /**
  * @brief Copy the byte at offset 0xA8 to offset 0x60.

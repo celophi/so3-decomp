@@ -28,6 +28,13 @@ public:
 class FieldClass159A80 : public FieldListObject
 {
 public:
+    /** @brief Start with no attached object and mode 2. */
+    FieldClass159A80()
+    {
+        unk14 = 0;
+        unk18 = 2;
+    }
+
     virtual ~FieldClass159A80();
 
     /**
@@ -50,9 +57,10 @@ extern "C" {
 #endif
 
 /**
- * @brief Apply a mode to the object.
- * @param object Object to update.
- * @param mode Mode value; zero and one select different updates.
+ * @brief Enter or leave the display mode: mode 0 starts it and opens the menu runtime; mode 1 releases the display and
+ * the screen text, reloads the field resources and points the runtime back at the script's character names.
+ * @param object FieldClass159AA0 owner.
+ * @param mode 0 to start, 1 to finish.
  */
 void func_002BC650(void* object, u16 mode);
 

@@ -3,7 +3,6 @@
 
 #include "types.h"
 
-typedef struct FieldStatus331 FieldStatus331;
 
 #ifdef __cplusplus
 extern "C" {
@@ -25,38 +24,72 @@ s32 func_0024CE10(void* queue, void* object);
  */
 s32 func_0024CE80(void* queue, void* object);
 
-typedef struct FieldObject153590 FieldObject153590;
-
-/**
- * @brief Report the fixed category for this object.
- * @param object Receiver.
- * @return Always 8.
- */
-s32 func_0024CC30(FieldObject153590* object);
-
-/**
- * @brief Perform no work.
- * @param object Receiver or first argument; unused.
- */
-void func_0024C540(void* object);
-
-/**
- * @brief Perform no work.
- * @param object Receiver or first argument; unused.
- */
-void func_0024D000(void* object);
-
-/**
- * @brief Save the current status byte, set it to 3, clear flag bit 0, and store a value.
- * @param object Receiver containing the status bytes.
- * @param value Value to store at offset 0x333.
- */
-void func_0024D440(FieldStatus331* object, u8 value);
-
 #ifdef __cplusplus
 }
 
 #include "overlays/1067-00/text_00207AF0.h"
+
+/** Box with the sphere around it and its half size. */
+struct FieldBounds40
+{
+    /**
+     * @brief Copy the corners, the sphere and the half size.
+     * @param other Box to copy.
+     * @return This box.
+     */
+    FieldBounds40& operator=(const FieldBounds40& other);
+
+    FieldVec4B min;
+    FieldVec4B max;
+    FieldVec4B sphere;
+    FieldVec4B half_size;
+};
+
+/** Channel bounds: the box around the shape and the three spheres stacked inside it. */
+struct FieldChannelVolume
+{
+    /**
+     * @brief Copy the box and the spheres.
+     * @param other Volume to copy.
+     * @return This volume.
+     */
+    FieldChannelVolume& operator=(const FieldChannelVolume& other)
+    {
+        bounds = other.bounds;
+        spheres[0] = other.spheres[0];
+        spheres[1] = other.spheres[1];
+        spheres[2] = other.spheres[2];
+        return *this;
+    }
+
+    FieldBounds40 bounds;
+    FieldVec4B spheres[3];
+};
+
+/**
+ * @brief Set a box's corners, then derive the sphere around it and its half size.
+ * @param bounds Box to set.
+ * @param min Minimum corner.
+ * @param max Maximum corner.
+ */
+extern "C" void func_0024CA20(FieldBounds40* bounds, const FieldVec4A* min, const FieldVec4A* max);
+
+class FieldClass1535B0;
+
+/**
+ * @brief Pose a scene node and all its children at the actor's animation frame.
+ * @param object Actor holding the animation at 0x318 and the frame at 0x31C.
+ * @param node Node to pose.
+ */
+extern "C" void func_0024DA50(FieldClass1535B0* object, LibTransform* node);
+
+/**
+ * @brief Start or stop the animation on a node and its children.
+ * @param object Actor that owns the node.
+ * @param node Node to start from.
+ * @param stop Nonzero to stop the animation.
+ */
+extern "C" void func_0024DC50(FieldClass1535B0* object, LibTransform* node, bool stop);
 
 /**
  * Partial 0x140-byte FieldClass154D20 with vtable D_153570 in main data and a
@@ -65,8 +98,13 @@ void func_0024D440(FieldStatus331* object, u8 value);
 class FieldClass153570 : public FieldClass154D20
 {
 public:
-    /** @brief Destroy the object. */
+    /** @brief Set up the embedded single-shape data. */
+    FieldClass153570();
+
     virtual ~FieldClass153570();
+
+    /** @brief Do nothing. */
+    virtual void func_0020BDA0();
 
     /**
      * @brief Copy the source channel.
@@ -86,15 +124,19 @@ public:
      */
     virtual FieldClass1515D0* func_001DDCD0();
 
-    u8 unk10[0x34];
-    float unk44;
-    u8 unk48[0x14];
-    float unk5c;
-    u8 unk60[0x20];
+    FieldChannelVolume volume;
     FieldClass1515D0 unk80;
-    u8 unk90[0x34];
+    FieldShapeData30 unk90;
+    u32 unkC0;
     void* unkC4;
-    u8 unkC8[0x78];
+    u8 unkC8;
+    u8 unkC9;
+    u8 unkCA;
+    u8 unkCB;
+    s16 unkCC;
+    s16 unkCE;
+    FieldVec4A unkD0;
+    FieldShapeRecord20 unke0[3];
 };
 
 extern "C" void func_0024C6E0(FieldClass153570* channel);
@@ -103,16 +145,75 @@ extern "C" void func_0024C6E0(FieldClass153570* channel);
 #ifdef __cplusplus
 #include "overlays/1067-00/text_001DD3C0.h"
 
-/** Field context attachment. */
+/**
+ * Field context release queue: one ring of objects to delete and one ring of objects to release, each with 0x80 slots
+ * and a write index that starts one ahead of the read index.
+ */
+/**
+ * View of a release ring entry: FieldClass150F90's first virtual slots, with the slot 0x24 handler taking the word
+ * the ring passes it.
+ */
+// TODO: The ring calls func_00204E40's slot with a zero word, but FieldClass150F90's overrides call their bases
+// without one; I don't know the ring's real element type yet.
+class FieldReleaseEntry
+{
+public:
+    virtual ~FieldReleaseEntry();
+
+    virtual s32 get_default_list_kind();
+
+    virtual void func_001DD7B0();
+
+    virtual void update();
+
+    virtual void func_001DD410();
+
+    virtual void func_00204210();
+
+    virtual s32 func_00204A10(s32 key);
+
+    /**
+     * @brief Release the entry.
+     * @param value Always zero from the ring.
+     */
+    virtual void func_00204E40(s32 value);
+};
+
 class FieldClass153590 : public FieldListObject
 {
 public:
+    /** @brief Start both rings empty. */
     FieldClass153590();
 
+    /** @brief Delete and release everything still queued, then destroy the queue. */
     virtual ~FieldClass153590();
 
-    u8 unk14[0x414];
+    /**
+     * @brief Report the queue's list kind.
+     * @return Always 8.
+     */
+    virtual s32 get_default_list_kind();
+
+    /** @brief Release or delete up to six queued objects. */
+    virtual void update();
+
+    s32 delete_write;
+    s32 delete_read;
+    s32 delete_count;
+    FieldListObject* deletes[0x80];
+    s32 release_write;
+    s32 release_read;
+    void* releases[0x80];
 };
+
+/**
+ * @brief Release and delete the queued objects: at most six in all when limited, otherwise every one, draining the
+ *        resident release queues after each.
+ * @param rings Release queue.
+ * @param limited Nonzero stops after six objects.
+ */
+extern "C" void func_0024CC40(FieldClass153590* rings, s32 limited);
+
 #endif
 
 #endif

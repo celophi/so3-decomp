@@ -222,17 +222,26 @@ struct FieldObject23CEA0 : public LibSelectionCursor
     u8 width;
     u8 unkF1;
     u8 unkF2;
-    u8 unkF3[0x1D];
+    u8 unkF3;
+    float unkF4;
+    float unkF8;
+    float unkFC;
+    float unk100;
+    float unk104;
+    float unk108;
+    u8 unk10c[4];
     s16 row_count;
     s16 index;
     s16 unk114;
-    u8 unk116[3];
+    s16 unk116;
+    u8 unk118;
     u8 unk119;
-    u8 unk11a[0xA];
+    u8 unk11a;
+    u8 unk11b[9];
     s16 unk124;
     s16 unk126;
-    u32 unk128;
-    u32 unk12c;
+    float unk128;
+    float unk12c;
 };
 
 /** Field grid that also steps a signed value up and down within a limit; vtable 0x1531D0. */
@@ -373,13 +382,6 @@ void func_0023B850(FieldObject23B850* object, FieldTarget23B850* target, u32 col
  */
 s32 func_0023BB20(FieldObject23BE00* object, FieldObject23CEB0* target, u32 color, float first, float second, float third, float fourth);
 
-/**
- * @brief Initialize the display receiver's method table and target state.
- * @param object Receiver to initialize.
- * @return Original receiver pointer.
- */
-FieldObject23BE00* func_0023BE00(FieldObject23BE00* object);
-
 
 /**
  * @brief Position the display using its grid target, signed index, and supplied size.
@@ -505,12 +507,6 @@ FieldNode23D310* func_0023D310(FieldObject23D310* object, s32 count);
  */
 u16 func_0023B3A0(FieldState23B3A0* object);
 
-/**
- * @brief Perform no work.
- * @param object Receiver or first argument; unused.
- */
-void func_0023D2A0(void* object);
-
 #ifdef __cplusplus
 }
 #endif
@@ -522,6 +518,9 @@ void func_0023D2A0(void* object);
 class FieldClass153270 : public FieldListObject
 {
 public:
+    /** @brief Start without a cursor. */
+    FieldClass153270();
+
     virtual ~FieldClass153270();
 
     /**

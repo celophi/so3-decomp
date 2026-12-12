@@ -6,6 +6,13 @@ extern "C" {
 #endif
 
 /**
+ * @brief Compute the single-precision inverse tangent.
+ * @param value Tangent.
+ * @return Angle in radians, between -pi/2 and pi/2.
+ */
+float atanf(float value);
+
+/**
  * @brief Compute the single-precision cosine.
  * @param angle Angle in radians.
  * @return Cosine of the angle.

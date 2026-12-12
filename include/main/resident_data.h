@@ -26,19 +26,28 @@ typedef struct ResidentHudSection1B4
 {
     u8 unk00[0x1B0];
     u32 unk1b0;
+    u8 unk1b4[8];
+    s32 unk1bc;
 } ResidentHudSection1B4;
 
 /** Partial object at offset 0x8 of the field context. */
 typedef struct ResidentContext08
 {
-    u8 unk00[0x60];
+    u8 unk00[0x54];
+    float unk54;
+    u8 unk58[8];
     u8 unk60;
     u8 unk61[0x57];
     s32 unkb8;
     u8 unkbc[0x20];
     struct FieldClass150F90* current_object;
-    u8 unke0[0x15];
-    u8 unkf5_0_2 : 3;
+    struct FieldClass153730* unke0;
+    u8 unke4[0xF];
+    u8 unkf3;
+    u8 unkf4;
+    u8 unkf5_0 : 1;
+    u8 unkf5_1 : 1;
+    u8 unkf5_2 : 1;
     u8 unkf5_3 : 1;
     u8 unkf5_4 : 1;
     u8 unkf5_5 : 1;
@@ -66,13 +75,35 @@ typedef struct ResidentContextObject52
 /** Partial object at offset 0x38 of the field context. */
 typedef struct ResidentContextObject38
 {
-    u8 unk00[0x4C8];
+    u8 unk00[0x14];
+    float unk14;
+    u8 unk18[0x40C];
+    s32 unk424;
+    s32 unk428;
+    u8 unk42c[0x20];
+    s32 unk44c;
+    u8 unk450[0x78];
     u8 unk4c8_0 : 1;
     u8 unk4c8_1_7 : 7;
     u8 unk4c9[0x103];
     void* unk5cc;
     void* unk5d0;
+    void* unk5d4;
 } ResidentContextObject38;
+
+/** Record at field context offset 0xB0; script command func_0021E0B0 fills it from its operands. */
+typedef struct ResidentContextB0
+{
+    s16 unk00;
+    s16 unk02;
+    s16 unk04;
+    s16 unk06;
+    u8 unk08[8];
+    float unk10;
+    float unk14;
+    float unk18;
+    u8 unk1c[4];
+} ResidentContextB0;
 
 /** Flag byte at field context offset 0xDD (a separate member: functions testing two of its bits keep its address). */
 typedef struct ResidentContextFlagsDD
@@ -102,15 +133,23 @@ typedef struct ResidentContextObject58
 {
     u8 unk00[0x1B4];
     s32 unk1b4;
-    u8 unk1b8[4];
+    s32 unk1b8;
     s32 unk1bc;
-    u8 unk1c0[8];
+    u8 unk1c0[4];
+    s32 unk1c4;
     ResidentContextAttachment* unk1c8;
-    u8 unk1cc[0x14];
+    u8 unk1cc[4];
+    float unk1d0;
+    float unk1d4;
+    float unk1d8;
+    float unk1dc;
     float unk1e0;
     s32 unk1e4;
     u8 unk1e8[2];
-    u8 unk1ea_0_3 : 4;
+    u8 unk1ea_0 : 1;
+    u8 music_stopped : 1;
+    u8 unk1ea_2 : 1;
+    u8 music_playing : 1;
     u8 unk1ea_4 : 1;
     u8 unk1ea_5_7 : 3;
 } ResidentContextObject58;
@@ -177,9 +216,7 @@ typedef struct ResidentContext
     s16 unka8;
     s16 unkaa;
     u8 unkac[4];
-    s16 unkb0;
-    s16 unkb2;
-    u8 unkb4[0x1C];
+    ResidentContextB0 unkb0;
     u32 unkd0;
     u32 unkd4;
     s32 wait_skip_count;

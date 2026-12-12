@@ -29,7 +29,9 @@ public:
     /** @brief Queue the script object for release. */
     virtual void func_001DD7B0();
 
-    virtual ~FieldClass150DC0();
+    virtual ~FieldClass150DC0()
+    {
+    }
 
     /**
      * @brief Return the context's fixed state value.
@@ -66,15 +68,71 @@ struct FieldClass1505F0;
 struct FieldClass1522C0;
 struct ResidentHeap;
 
+/** Four words of the field's receiver (field context offset 0x44) kept across a battle. */
+struct FieldSavedReceiverState
+{
+    FieldSavedReceiverState()
+    {
+        unk00 = 0;
+        unk08 = 0;
+    }
+
+    u32 unk00;
+    u32 unk04;
+    u32 unk08;
+    u32 unk0c;
+};
+
+/** Saved copy of one of the player's markers. */
+struct FieldSavedMarker
+{
+    float unk00;
+    char name[0x10];
+    u8 unk14;
+    s8 unk15;
+    u8 unk16[2];
+};
+
+// TODO: The game allocates 0x900 bytes for this, so some member must be 16-byte aligned; I haven't found which yet.
 /** Retained field resource containing script state, object lists and context attachments. */
 class FieldClass150DB0
 {
 public:
+    /**
+     * @brief Allocate through the Lib heap.
+     * @param size Object size in bytes.
+     * @return The storage.
+     */
+    static void* operator new(u32 size);
+
+    /** @brief Construct the script context and object lists and copy the field context's links. */
+    FieldClass150DB0();
+
+    /**
+     * @brief Release through the Lib heap.
+     * @param object Storage to release.
+     */
+    static void operator delete(void* object);
+
     u32 unk00;
     FieldClass150DC0 script;
-    u8 unk4d0[0x10];
-    FieldClass1502A0 lists[6];
-    u8 unk7b0[0xC4];
+    FieldSavedReceiverState receiver;
+    FieldClass1502A0 list0;
+    FieldClass1502A0 list1;
+    FieldClass1502A0 list2;
+    FieldClass1502A0 list3;
+    FieldClass1502A0 list4;
+    FieldClass1502A0 list5;
+    FieldVec4A unk7b0;
+    FieldVec4A unk7c0;
+    FieldVec4A unk7d0;
+    FieldVec4A unk7e0;
+    FieldVec4A unk7f0;
+    FieldVec4A unk800;
+    FieldVec4A unk810;
+    FieldVec4A unk820;
+    u8 unk830[0x40];
+    float unk870;
     s32 resource_index;
     void* context14;
     FieldClass14FE30* context04;
@@ -86,16 +144,44 @@ public:
     void* context58;
     FieldObjectSlotOwner* object_slots;
     ResidentContextObject64* context64;
-    u32 unk8a0;
+    FieldSavedMarker* unk8a0;
     void* context24;
     FieldClass159010* context68;
     void* context28;
-    u32 unk8b0;
+    void* unk8b0;
     ResidentHeap* context74;
-    u8 unk8b8[0x38];
+    u32 unk8b8;
+    s32 unk8bc;
+    s32 unk8c0;
+    s32 unk8c4;
+    u8 unk8c8[4];
+    s32 unk8cc;
+    s32 unk8d0;
+    s16 unk8d4;
+    s16 unk8d6;
+    char camera_name[0x11];
+    s8 unk8e9;
+    u8 unk8ea;
+    u8 unk8eb;
+    u8 unk8ec;
+    u8 unk8ed_0 : 1;
+    u8 unk8ed_1 : 1;
+    u8 unk8ed_2 : 1;
+    u8 unk8ed_3 : 1;
+    u8 unk8ed_4 : 1;
+    u8 unk8ed_5 : 1;
+    u8 unk8ed_6 : 1;
+    u8 unk8ed_7 : 1;
+    u8 unk8ee_0 : 1;
+    u8 unk8ee_1 : 1;
+    u8 unk8ee_2 : 1;
+    u8 unk8ee_3 : 1;
+    u8 unk8ee_4_7 : 4;
+    u8 unk8ef;
 
+    /** @brief Clear the first two object lists, then destroy the lists and the script context. */
     virtual ~FieldClass150DB0();
-};
+} __attribute__((aligned(16)));
 
 #endif
 
@@ -113,7 +199,21 @@ extern "C" {
  * @param mode Select synchronous loading when nonzero.
  * @return One when loading succeeds and the resident state permits it, otherwise zero.
  */
-s32 func_002019C0(FieldResourceList14* object, s32 character_key, s32 animation_key, s32 mode);
+u8 func_002019C0(FieldResourceList14* object, s32 character_key, s32 animation_key, u8 mode);
+
+/**
+ * @brief Destroy every listed object whose key matches.
+ * @param list Resource list to walk.
+ * @param key Key of the objects to destroy.
+ */
+void func_00201CF0(FieldResourceList14* list, s32 key);
+
+/**
+ * @brief Destroy the listed objects, keeping the ones flagged to stay when asked to.
+ * @param list Resource list to walk.
+ * @param keep_flagged Nonzero keeps the objects with the stay flag.
+ */
+void func_00201FF0(FieldResourceList14* list, s32 keep_flagged);
 
 /**
  * @brief Release the selected character and animation resources.
@@ -121,7 +221,7 @@ s32 func_002019C0(FieldResourceList14* object, s32 character_key, s32 animation_
  * @param character_key Key of character resources to process.
  * @param animation_key Key of animation resources to process.
  */
-void func_00201870(FieldResourceList14* object, s32 character_key, s32 animation_key);
+void func_00201870(FieldResourceList14* object, s32 character_key, u32 animation_key);
 
 /**
  * @brief Decrement counters for matching resource entries that pass their flag checks.
@@ -129,7 +229,7 @@ void func_00201870(FieldResourceList14* object, s32 character_key, s32 animation
  * @param first Low-halfword key for kinds 0x43484152 and 0x41545243.
  * @param second Low-halfword key for kind 0x414E494D.
  */
-void func_002016F0(FieldResourceList14* object, s32 first, s32 second);
+void func_002016F0(FieldResourceList14* object, s32 first, u32 second);
 
 /**
  * @brief Increment counters for matching resource entries that pass their flag checks.
@@ -140,11 +240,11 @@ void func_002016F0(FieldResourceList14* object, s32 first, s32 second);
 void func_002017B0(FieldResourceList14* object, s32 first, s32 second);
 
 /**
- * @brief Release the resource entry matching all three keys.
- * @param object Resource list to search.
- * @param first First key.
- * @param second Second key.
- * @param key Third key.
+ * @brief Destroy every listed object whose two words and key all match.
+ * @param object Resource list to walk.
+ * @param first Word to match at 0x1C.
+ * @param second Word to match at 0x20.
+ * @param key Key to match.
  */
 void func_00201D70(FieldResourceList14* object, u32 first, u32 second, u32 key);
 
@@ -158,20 +258,15 @@ void func_00201D70(FieldResourceList14* object, u32 first, u32 second, u32 key);
 u32 func_00201E20(FieldResourceList14* object, u32 kind, u32 key);
 
 /**
- * @brief Find the data of a resource entry.
+ * @brief Find the data of a resource entry, decoding a packed CTRA entry into a new buffer.
  * @param object Resource list to search.
  * @param kind Resource kind to match.
  * @param key Resource key to match.
- * @param mode Lookup option; zero in the known callers.
- * @return The entry's data, or null when no matching entry exists.
+ * @param result Byte receiving 1 when the data was decoded into a new buffer and 0 otherwise, or null.
+ * @return The entry's data, the new buffer, or null when no matching entry exists or decoding fails.
  */
-void* func_00201EA0(FieldResourceList14* object, u32 kind, u32 key, s32 mode);
+void* func_00201EA0(FieldResourceList14* object, u32 kind, u32 key, s8* result);
 
-/**
- * @brief Detach an object and add it to the resident object queue.
- * @param object Object to detach and queue.
- */
-void func_00201560(void* object);
 
 
 #ifdef __cplusplus

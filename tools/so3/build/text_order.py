@@ -10,8 +10,9 @@ relocations are unchanged apart from section indices.
 
 MWCC also emits this-adjusting thunks (`@<offset>@<function>`) and
 out-of-line copies of inline functions as multiply-defined copies in every
-unit that needs them. The original linker kept one copy of each. The thunk
-map (thunks) and symbol map (addresses) record where each kept copy is; a unit
+unit that needs them. The original linker kept one copy of each (for a few
+thunks it also left later, unreferenced copies in place). The thunk map
+(thunks) and symbol map (addresses) record where each kept copy is; a unit
 keeps its copy only when that address is inside the unit, and the other
 copies are renamed out of `.text` so the overlay link discards them. Their
 public symbols become undefined references to the kept copies. Mapped vtables
@@ -101,6 +102,92 @@ def symbol_addresses(path):
     return {m.group(1): int(m.group(2), 16) for m in SYMBOL_LINE.finditer(Path(path).read_text())}
 
 
+def thunk_addresses(path):
+    """Read a thunk map: each thunk name with every address the game has a copy at, in file order.
+
+    The first row of a name is the copy the game's vtables use. The original
+    linker sometimes left later copies in place as well, unreferenced; each of
+    those gets a row of its own after the first.
+    """
+    found = {}
+    for m in SYMBOL_LINE.finditer(Path(path).read_text()):
+        found.setdefault(m.group(1), []).append(int(m.group(2), 16))
+    return {name: tuple(addresses) for name, addresses in found.items()}
+
+
+def thunk_copies(thunks, name):
+    """The addresses of a thunk's copies from a thunk table, whether it holds one address or a tuple."""
+    addresses = thunks.get(name)
+    if addresses is None:
+        return ()
+    return (addresses,) if isinstance(addresses, int) else tuple(addresses)
+
+
+def rename_definitions(data, renames):
+    """Give defined symbols new names (as global symbols), appending the names to their string table.
+
+    Symbol indices, values and relocations are unchanged.
+    """
+    if not renames:
+        return data
+    shoff = struct.unpack_from('<I', data, 32)[0]
+    stride, count = struct.unpack_from('<HH', data, 46)
+    out = bytearray(data)
+    for i in range(count):
+        table = struct.unpack_from('<10I', data, shoff + i * stride)
+        if table[1] != 2:
+            continue
+        strings_header = list(struct.unpack_from('<10I', data, shoff + table[6] * stride))
+        strings = bytearray(data[strings_header[4]:strings_header[4] + strings_header[5]])
+        changed = False
+        for offset in range(table[4], table[4] + table[5], table[9]):
+            label, value, length, info, other, index = struct.unpack_from('<IIIBBH', data, offset)
+            name = strings[label:].split(b'\0', 1)[0].decode()
+            if index and info >> 4 and name in renames:
+                position = len(strings)
+                strings.extend(renames[name].encode() + b'\0')
+                struct.pack_into('<IIIBBH', out, offset, position, value, length, 0x10 | (info & 15), other, index)
+                changed = True
+        if changed:
+            strings_header[4], strings_header[5] = len(out), len(strings)
+            out.extend(strings)
+            struct.pack_into('<10I', out, shoff + table[6] * stride, *strings_header)
+    return bytes(out)
+
+
+def later_thunk_copies(data, thunks, keep):
+    """Rename to func_<address> each thunk this unit keeps a later, unreferenced copy of; return the new names too.
+
+    Only the first copy of a thunk keeps the compiler's name, so the link has
+    one definition of it; the unit's own copy then sorts and diffs as the
+    plain function the game has at that address. A function the thunk map
+    lists by name is handled the same way: the game kept a second copy of a
+    class's members in some units, which the source can only write as a
+    second definition.
+    """
+    if keep is None:
+        return data, set()
+    shoff = struct.unpack_from('<I', data, 32)[0]
+    stride, count = struct.unpack_from('<HH', data, 46)
+    renames = {}
+    for i in range(count):
+        table = struct.unpack_from('<10I', data, shoff + i * stride)
+        if table[1] != 2:
+            continue
+        strings_header = struct.unpack_from('<10I', data, shoff + table[6] * stride)
+        strings = data[strings_header[4]:strings_header[4] + strings_header[5]]
+        for offset in range(table[4], table[4] + table[5], table[9]):
+            label, _, _, info, _, index = struct.unpack_from('<IIIBBH', data, offset)
+            name = strings[label:].split(b'\0', 1)[0].decode()
+            if not (index and info & 15 == 2):
+                continue
+            copies = thunk_copies(thunks, name)
+            inside = [address for address in copies if keep[0] <= address < keep[1]]
+            if inside and inside[0] != copies[0]:
+                renames[name] = f'func_{inside[0]:08X}'
+    return rename_definitions(data, renames), set(renames.values())
+
+
 def symbol_aliases(path):
     """Use Splat's last name for explicitly permitted same-address function aliases."""
     groups = {}
@@ -149,11 +236,14 @@ def normalize_symbol_aliases(data, aliases):
 def order_text_sections(data, addresses, thunks=None, keep=None, reorder=True, external=None, report=None):
     """Return ELF32 little-endian object bytes with .text headers sorted by function address.
 
-    thunks maps compiler thunk names to the original address of their kept copy;
+    thunks maps compiler thunk names to the original address of their kept copy
+    (or to a tuple of addresses, first copy first, as thunk_addresses reads them);
     keep is the unit's (start, end) VRAM range, outside which thunk copies are
-    discarded. external names inline-function copies whose kept copy is
-    outside every available image, and functions the original linker removed
-    as unreferenced; they are always discarded. With
+    discarded, and a copy kept at a later address is renamed func_<address>.
+    A copy at the address of a function the unit defines is discarded too.
+    external names inline-function copies whose kept copy is outside every
+    available image, and functions the original linker removed as
+    unreferenced; they are always discarded. With
     reorder=False only copy selection and resident vtable references are
     processed. If report (a CopyReport) is given, the copies that were moved
     or dropped are added to it.
@@ -165,6 +255,7 @@ def order_text_sections(data, addresses, thunks=None, keep=None, reorder=True, e
         raise ValueError(f'external copies also have a symbol map address: {", ".join(both)}')
     if data[:6] != b'\x7fELF\x01\x01':
         raise ValueError('expected a little-endian ELF32 object')
+    data, renamed = later_thunk_copies(data, thunks, keep)
     shoff = struct.unpack_from('<I', data, 32)[0]
     size, count, names_index = struct.unpack_from('<HHH', data, 46)
     headers = [list(struct.unpack_from('<10I', data, shoff + i * size)) for i in range(count)]
@@ -197,10 +288,10 @@ def order_text_sections(data, addresses, thunks=None, keep=None, reorder=True, e
             dropped.add(index)
             dropped_copies.append(DroppedCopy(symbol, None))
             continue
-        if symbol.startswith('@') or info >> 4 >= STB_MULTIDEF:
+        if symbol.startswith('@') or info >> 4 >= STB_MULTIDEF or symbol in renamed:
             # Thunks and out-of-line copies of inline functions are emitted in
             # every unit that needs them; keep the copy the original linker kept.
-            address = thunks.get(symbol) if symbol.startswith('@') else (
+            address = next(iter(thunk_copies(thunks, symbol)), None) if symbol.startswith('@') else (
                 int(match.group(1), 16) if match else addresses.get(symbol))
             if address is None:
                 kind = 'thunk' if symbol.startswith('@') else 'multiply-defined function'
@@ -219,6 +310,14 @@ def order_text_sections(data, addresses, thunks=None, keep=None, reorder=True, e
         if index in key and key[index] != address:
             raise ValueError(f'.text section {index} holds more than one function')
         key[index] = address
+    # The game has one function at each address. When a unit defines one
+    # itself and also emits a copy that the map puts at the same address (one
+    # function the source knows under two names), the definition stays.
+    defined = {address for index, address in key.items() if index not in copies}
+    for index in sorted(copies - dropped):
+        if key.get(index) in defined:
+            dropped.add(index)
+            dropped_copies.append(DroppedCopy(function_names[index], key[index]))
     missing = [i for i in texts if i not in key and i not in dropped]
     if reorder and missing:
         raise ValueError(f'.text sections without a function symbol: {missing}')

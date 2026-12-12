@@ -10,34 +10,58 @@ typedef struct FieldFlagScriptCursor FieldFlagScriptCursor;
 typedef struct FieldScriptCursorF14 FieldScriptCursorF14;
 
 #ifdef __cplusplus
+class FieldResourceLoadTask;
+class FieldClass1530A0;
+
 /** Partial update and release interface of the native field callback at vtable 0x150C10. */
 class FieldClass150C10 : public FieldClass1DD400
 {
 public:
+    /**
+     * @brief Allocate through the Lib heap.
+     * @param size Allocation size.
+     * @return Storage or null.
+     */
+    static void* operator new(u32 size);
+
+    /** @brief Start with no target and every flag clear. */
+    FieldClass150C10()
+    {
+        unk3c = 0;
+        unk48 = 0;
+        unk49_0 = 0;
+        unk49_1 = 0;
+        unk49_2 = 0;
+    }
+
     /** @brief Advance the field callback. */
     virtual void func_001FC020();
 
     /** @brief Release the callback. */
     virtual void func_001FC370();
+
+    u8 unk04[4];
+    char unk08[0x14];
+    u32 unk1c;
+    FieldVec4A unk20;
+    float unk30;
+    float unk34;
+    FieldResourceLoadTask* unk38;
+    u32 unk3c;
+    FieldClass1530A0* unk40;
+    s32 unk44;
+    u8 unk48;
+    u8 unk49_0 : 1;
+    u8 unk49_1 : 1;
+    u8 unk49_2 : 1;
+    u8 unk49_3_7 : 5;
+    u8 unk4a[6];
 };
 #endif
 
 #ifdef __cplusplus
 extern "C" {
 #endif
-
-/**
- * @brief Detach the receiver from its owner and append it to the resident object queue.
- * @param object Receiver to detach and append.
- */
-void func_001FA270(void* object);
-
-/**
- * @brief Return the fixed value nine.
- * @param object Receiver of the call.
- * @return Nine.
- */
-int func_001FA2A0(void* object);
 
 /**
  * @brief Store the low bit of the current script word in the resident flag byte.
@@ -59,12 +83,6 @@ s32 func_001FA2D0(FieldLateCommandStream* stream);
  * @return Always one.
  */
 s32 func_001FAB10(FieldScriptCursorU32* cursor);
-
-/**
- * @brief Detach the receiver from its owner and append it to the resident object queue.
- * @param object Receiver to detach and append.
- */
-void func_001FBD10(void* object);
 
 /**
  * @brief Pass the receiver to the release helper.
@@ -161,19 +179,6 @@ s32 func_001FD340(void* object);
  * @return One.
  */
 s32 func_001FD390(FieldLateFloatArgs* object, u32 count);
-
-/**
- * @brief Return the fixed value four.
- * @param object Receiver of the call.
- * @return Four.
- */
-int func_001FD670(void* object);
-
-/**
- * @brief Perform no action for this receiver.
- * @param object Receiver of the call.
- */
-void func_001FD770(void* object);
 
 /**
  * @brief Run cleanup helpers and invoke the receiver's first virtual method.

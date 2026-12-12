@@ -11,6 +11,7 @@
 #include "overlays/lib/text_widget.h"
 #include "overlays/1067-00/text_00202240.h"
 #include "overlays/1067-00/text_002CEAF0.h"
+#include "overlays/1067-00/field_random.h"
 #include "overlays/1067-00/text_002CD390.h"
 #include "overlays/1067-00/text_002636B0.h"
 #include "overlays/1067-00/text_002607B0.h"
@@ -1504,7 +1505,7 @@ void FieldMenuManager::update()
     }
 }
 
-s32 func_002D1440(FieldMenuManager* object, u8 value, u32 flags)
+s32 func_002D1440(FieldMenuManager* object, s32 value, u32 flags)
 {
     object->menu = value;
 
@@ -1670,17 +1671,6 @@ FieldClass15B040::~FieldClass15B040()
     }
 }
 
-extern "C" u32 D_001B65B8;
-
-/**
- * @brief Advance the field random seed with the 1664525/1013904223 linear congruential step.
- * @return New seed.
- */
-static inline u32 field_random()
-{
-    return D_001B65B8 = 1664525L * D_001B65B8 + 1013904223L;
-}
-
 /** Partial FieldClass150F90 with vtable D_15B090 in main data. */
 class FieldClass15B090 : public FieldClass150F90
 {
@@ -1693,8 +1683,11 @@ public:
     /** @brief Fade, spin and drop the object, releasing it once it has faded out. */
     virtual void update();
 
-    /** @brief Run the base release handler, detach the object, then release it. */
-    virtual void func_00204E40();
+    /**
+     * @brief Run the base release handler, detach the object, then release it.
+     * @param value Release mode; the release ring passes zero.
+     */
+    virtual void func_00204E40(s32 value);
 
     /** @brief Forward the object to func_00204FC0. */
     virtual void func_001DE3B0();
@@ -1714,14 +1707,16 @@ FieldClass15B090::~FieldClass15B090()
 {
 }
 
-void FieldClass15B090::func_00204E40()
+/**
+ * @brief Run the base handler, then detach and release the object.
+ * @param value Release mode; the release ring passes zero.
+ */
+void FieldClass15B090::func_00204E40(s32 value)
 {
-    FieldClass150F90::func_00204E40();
+    FieldClass150F90::func_00204E40(value);
     lib_object_detach_owner(this);
     func_001DD7B0();
 }
-
-extern "C" void func_00204FC0(void* object);
 
 void FieldClass15B090::func_001DE3B0()
 {

@@ -852,28 +852,6 @@ extern "C" void func_003F1250(LibClipRegion* object)
 /** Second entry of the ALPHA_2 table D_004ED320, which the original reads through its own label. */
 extern "C" u64 D_004ED328[];
 
-/** Screen-space rectangle of the display area, centred on the GS 0x800 origin. */
-struct LibScreenBounds
-{
-    s32 left;
-    s32 top;
-    s32 right;
-    s32 bottom;
-};
-
-/**
- * @brief Get the display area's rectangle around the GS origin.
- * @param bounds Rectangle to fill.
- * @param display Display whose area to use.
- */
-static inline void lib_screen_bounds(LibScreenBounds* bounds, LibCameraContext* display)
-{
-    bounds->left = 0x800 - display->display_area.width / 2;
-    bounds->top = 0x800 - display->display_area.height / 2;
-    bounds->right = display->display_area.width / 2 + 0x800;
-    bounds->bottom = display->display_area.height / 2 + 0x800;
-}
-
 /**
  * @brief Draw the captured screen strips. In mode 1 each strip's upload chain is sent straight to the GIF and the
  *        strip is drawn flat; in mode 0 the uploads are chained, each strip is drawn as two quads warped by the

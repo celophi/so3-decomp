@@ -1,16 +1,30 @@
 #include "include_asm.h"
 #include "overlays/1067-00/text_002D3BD0.h"
+#include "overlays/1067-00/field_class_15B130.h"
 #include "overlays/1067-00/text_00202240.h"
 #include "main/resident_data.h"
 #include "overlays/1067-00/text_0021FB80.h"
-
-struct FieldReset2D4160
-{
-    u8 unk00[0x3C0];
-    s32 unk3C0;
-    s32 unk3C4;
-    s32 unk3C8;
-};
+#include "overlays/1067-00/text_002764D0.h"
+#include "overlays/1067-00/field_class_1530A0.h"
+#include "overlays/lib/scene_objects.h"
+#include "overlays/lib/renderer.h"
+#include "overlays/1067-00/text_002AE9E0.h"
+#include "overlays/1067-00/text_001DED80.h"
+#include "overlays/1067-00/text_0021DB80.h"
+#include "overlays/1067-00/text_0026EE10.h"
+#include "overlays/1067-00/text_00272360.h"
+#include "overlays/1067-00/text_001ED7E0.h"
+#include "overlays/1067-00/text_00257750.h"
+#include "overlays/lib/model.h"
+#include "main/sound_set.h"
+#include "main/system.h"
+#include "main/utility.h"
+#include "overlays/1067-00/field_delta.h"
+#include "overlays/1067-00/text_0028E530.h"
+#include "overlays/lib/animation.h"
+#include "overlays/lib/camera_context.h"
+#include "main/sound.h"
+#include "overlays/1067-00/field_frame.h"
 
 /** Partial receiver with an attached Field object at offset 0x40. */
 typedef struct FieldAttached2D47A0
@@ -22,22 +36,36 @@ typedef struct FieldAttached2D47A0
 extern u8 D_30EC10[];
 
 /**
- * @brief Report this object's type value.
- * @param object Callback receiver.
+ * @brief Delete an allocation and clear its slot.
+ * @param allocation Slot holding the allocation; left unchanged when null.
+ */
+static inline void free_allocation(void*& allocation)
+{
+    if (allocation != 0)
+    {
+        ::operator delete(allocation);
+        allocation = 0;
+    }
+}
+
+/**
+ * @brief Report this object's default list kind.
  * @return Always 14.
  */
-s32 func_002D3BD0(FieldListObject* object)
+s32 FieldBufferSlots::get_default_list_kind()
 {
     return 14;
 }
 
-void func_002D3BE0(FieldListObject* object)
+/** @brief Detach the object and queue it for disposal. */
+void FieldBufferSlots::func_001DD7B0()
 {
-    lib_object_detach_owner(object);
-    resident_enqueue_object(g_resident_release_queues, object);
+    lib_object_detach_owner(this);
+    resident_enqueue_object(g_resident_release_queues, this);
 }
 
-void func_002D3C10(void* object)
+/** @brief Do nothing. */
+void FieldBufferSlots::update()
 {
 }
 
@@ -256,38 +284,266 @@ void* field_get_builtin_resource_data(void* object, u32 raw_index)
     return D_30EC10;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002D3BD0", func_002D3EC0);
-
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002D3BD0", func_002D4030);
-
-/** Partial FieldClass150EB0 with vtable D_15B130 in main data. */
-class FieldClass15B130 : public FieldClass150EB0
+/** @brief Delete every attached allocation. */
+FieldBufferSlots::~FieldBufferSlots()
 {
-public:
-    /**
-     * @brief Release through the Lib heap.
-     * @param object Storage to release.
-     */
-    static void operator delete(void* object);
+    // TODO: each pointer is tested twice in the target; a guarded call to a null-checking helper is the shape that
+    // gives both tests.
+    if (block_chain_allocation != 0)
+    {
+        free_allocation(block_chain_allocation);
+    }
 
-    /** @brief Destroy the object. */
-    virtual ~FieldClass15B130();
-};
+    for (s32 i = 0; i < 64; i++)
+    {
+        if (allocations[i] != 0)
+        {
+            free_allocation(allocations[i]);
+        }
+    }
 
+    for (s32 i = 0; i < 3; i++)
+    {
+        if (buffer_allocations[i] != 0)
+        {
+            free_allocation(buffer_allocations[i]);
+        }
+    }
+
+    for (s32 i = 0; i < 4; i++)
+    {
+        if (unk144[i] != 0)
+        {
+            free_allocation(unk144[i]);
+        }
+    }
+}
+
+/** @brief Start with every slot empty. */
+FieldBufferSlots::FieldBufferSlots()
+{
+    for (s32 i = 0; i < 64; i++)
+    {
+        allocations[i] = 0;
+    }
+
+    block_chain_allocation = 0;
+    block_chain_size = 0;
+
+    for (s32 i = 0; i < 3; i++)
+    {
+        buffer_allocations[i] = 0;
+        aligned_buffers[i] = 0;
+        buffer_sizes[i] = 0;
+    }
+
+    unk140 = 0;
+
+    for (s32 i = 0; i < 4; i++)
+    {
+        unk144[i] = 0;
+    }
+}
+
+/** @brief Destroy the object. */
 FieldClass15B130::~FieldClass15B130()
 {
 }
 
-void func_002D4160(FieldReset2D4160* object)
+/**
+ * @brief Run the base handler, then clear unk3c0, unk3c8 and unk3c4.
+ * @param value Release mode; the release ring passes zero.
+ */
+void FieldClass15B130::func_00204E40(s32 value)
 {
-    func_00202840(object);
-    object->unk3C0 = 0;
-    object->unk3C8 = 0;
-    object->unk3C4 = 0;
+    FieldClass150EB0::func_00204E40(value);
+    unk3c0 = 0;
+    unk3c8 = 0;
+    unk3c4 = 0;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002D3BD0", func_002D4190);
+extern "C" s32 func_00202310(void* object);
 
+extern const char D_31B0D8[];
+extern const char D_31B0E0[];
+extern const char D_31B0E8[];
+
+/**
+ * @brief Test the actor's unk204 flags.
+ * @param actor Actor to test.
+ * @param mask Flags to test.
+ * @return One when any flag in the mask is set, otherwise zero.
+ */
+static inline u8 actor_test_flags(FieldClass150EB0* actor, u32 mask)
+{
+    return (actor->unk204 & mask) ? 1 : 0;
+}
+
+/**
+ * @brief Animate the actor near the player: fade its two named models in while the player is close and out
+ *        otherwise, spread them apart, bob the third model and play the approach sound once.
+ */
+void FieldClass15B130::update()
+{
+    if (g_field_context_ref->context->unkdd.unk6 || func_00291110(g_field_context_ref))
+    {
+        return;
+    }
+
+    if (!func_00204420())
+    {
+        if (unk3bb_0)
+        {
+            if (!func_00202310(this) && !actor_test_flags(this, 2))
+            {
+                unk20.y = func_00227840();
+            }
+            else
+            {
+                FieldClass1502E0* list = unk3a0;
+                list->unk94 = -1;
+                list->unk88 = 0;
+            }
+        }
+
+        FieldClass150F90::update();
+        return;
+    }
+
+    FieldClass150EB0::update();
+
+    if (!unk7c)
+    {
+        return;
+    }
+
+    FieldClass150280* node = unk3a0->unk7c;
+
+    if (node && node->unk14)
+    {
+        lib_animation_apply_frame(node->unk14, unk3d0, 0);
+        unk3d0 = unk3d0 + field_frame_ticks();
+    }
+
+    bool near = false;
+    FieldClass150F90* player = static_cast<FieldClass150F90*>(g_field_context_ref->context->unk18);
+
+    FieldDelta delta = field_delta(player->unk20, unk20);
+
+    if (field_length(delta) < 90.0f)
+    {
+        near = true;
+    }
+
+    if (!unk3c4 && unk7c)
+    {
+        unk3c4 = static_cast<LibColorModel*>(lib_find_named_entry(static_cast<LibEntryManager*>(unk7c), D_31B0D8));
+    }
+
+    if (!unk3c8 && unk7c)
+    {
+        unk3c8 = static_cast<LibColorModel*>(lib_find_named_entry(static_cast<LibEntryManager*>(unk7c), D_31B0E0));
+    }
+
+    if (near)
+    {
+        if (unk3d4 < 1.0f)
+        {
+            unk3d4 += 0.075f * field_frame_ticks();
+        }
+
+        if (unk3dc < 30.0f)
+        {
+            unk3dc += 1.5f * field_frame_ticks();
+        }
+    }
+    else
+    {
+        if (unk3d4 > 0.5f)
+        {
+            unk3d4 -= 0.075f * field_frame_ticks();
+        }
+
+        if (unk3dc > 0.0f)
+        {
+            unk3dc -= 1.5f * field_frame_ticks();
+        }
+    }
+
+    if (unk3c4 && unk3c8)
+    {
+        FieldVec4A vector(1.0f, 1.0f, 1.0f, unk3d4);
+        unk3c4->LibColorModel::set_color_modulation(0, reinterpret_cast<const LibVector4*>(&vector));
+        unk3c8->LibColorModel::set_color_modulation(0, reinterpret_cast<const LibVector4*>(&vector));
+        vector = *reinterpret_cast<const FieldVec4A*>(&unk3c4->translation);
+        vector.y = -unk3dc - 5.0f;
+        unk3c4->set_translation_vector(reinterpret_cast<const LibVector4*>(&vector));
+        vector = *reinterpret_cast<const FieldVec4A*>(&unk3c8->translation);
+        vector.y = 5.0f + unk3dc;
+        unk3c8->set_translation_vector(reinterpret_cast<const LibVector4*>(&vector));
+    }
+
+    if (!unk3c0)
+    {
+        if (unk7c)
+        {
+            unk3c0 = static_cast<LibColorModel*>(lib_find_named_entry(static_cast<LibEntryManager*>(unk7c), D_31B0E8));
+        }
+    }
+    else
+    {
+        if (near)
+        {
+            if (unk3d8 > -130.0f)
+            {
+                unk3d8 -= 8.0f * field_frame_ticks();
+
+                if (unk3d8 < -130.0f)
+                {
+                    unk3d8 = -130.0f;
+                }
+            }
+        }
+        else if (unk3d8 < 0.0f)
+        {
+            unk3d8 += 8.0f * field_frame_ticks();
+
+            if (unk3d8 > 0.0f)
+            {
+                unk3d8 = 0.0f;
+            }
+        }
+
+        unk3cc += 0.0628318548f * field_frame_ticks();
+
+        if (unk3cc > 6.2831855f)
+        {
+            unk3cc = 0.0f;
+        }
+
+        FieldVec4A position = *reinterpret_cast<const FieldVec4A*>(&unk3c0->translation);
+        position.y = unk3d8 + (-10.0f + 10.0f * lib_sine_degree9(unk3cc));
+        unk3c0->set_translation_vector(reinterpret_cast<const LibVector4*>(&position));
+    }
+
+    if (near && !unk3e0_0)
+    {
+        unk3e0_0 = 1;
+        resident_sound_play(g_sound, 0xB, 0, 0, 0x7F, 0x40, 0);
+    }
+
+    if (unk3e0_0 && unk3d8 >= 0.0f)
+    {
+        unk3e0_0 = false;
+    }
+
+    g_field_context_ref->context->unkdf_1 = near;
+}
+
+/**
+ * @brief Detach and dispose of the attached object, then clear the pointer.
+ * @param receiver Receiver with the attached object at offset 0x40.
+ */
 void func_002D47A0(void* receiver)
 {
     FieldAttached2D47A0* object = (FieldAttached2D47A0*)receiver;
@@ -300,59 +556,333 @@ void func_002D47A0(void* receiver)
     }
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002D3BD0", func_002D47F0);
-
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002D3BD0", func_002D4930);
-
-void func_002D4A30(FieldLinkedAttached2D4A30* list)
+/**
+ * @brief Create the node's occluder, place it and add it to the renderer's occluder list.
+ * @param node Node receiving the occluder.
+ * @param translation Occluder position.
+ * @param orientation Occluder rotation quaternion.
+ * @param half_width Half the occluder's width.
+ * @param half_depth Half the occluder's depth.
+ * @param flag Value for the occluder's flag byte.
+ */
+static inline void create_occluder(FieldClass150A20* node, const LibVector4* translation,
+                                   const LibVector4* orientation, float half_width, float half_depth, u8 flag)
 {
-    FieldLinkedAttached2D4A30* current = list;
+    node->occluder = new (0) LibClass1734D0;
+
+    if (node->occluder != 0)
+    {
+        node->occluder->set_translation_vector(translation);
+        node->occluder->set_orientation(orientation);
+        node->occluder->half_width = half_width;
+        node->occluder->half_depth = half_depth;
+        node->occluder->unk21c = flag;
+        func_00431020(node->occluder);
+        static_cast<LibRenderer*>(g_renderer)->unk40d8.append_node(node->occluder, -1);
+    }
+}
+
+/**
+ * @brief Create the node's occluder and remember its placement.
+ * @param node Node receiving the occluder.
+ * @param id Value stored at offset 0x44.
+ * @param translation Occluder position.
+ * @param orientation Occluder rotation quaternion.
+ * @param half_width Half the occluder's width.
+ * @param half_depth Half the occluder's depth.
+ * @param flag Value for the occluder's flag byte.
+ */
+void func_002D47F0(FieldClass150A20* node, s32 id, const LibVector4* translation, const LibVector4* orientation,
+                   float half_width, float half_depth, u8 flag)
+{
+    create_occluder(node, translation, orientation, half_width, half_depth, flag);
+    node->unk44 = id;
+    copy_vector(&node->translation, translation);
+    copy_vector(&node->orientation, orientation);
+    node->half_width = half_width;
+    node->half_depth = half_depth;
+    node->unk50_0 = flag;
+}
+
+/**
+ * @brief Rebuild every node's occluder from its remembered placement.
+ * @param list Sentinel node of the list.
+ */
+void func_002D4930(FieldClass150A20* list)
+{
+    FieldClass150A20* current = list;
 
     for (;;)
     {
-        current = current->next;
+        current = current->next();
 
         if (list == current)
         {
             break;
         }
 
-        if (current->unk40 == 0)
+        create_occluder(current, &current->translation, &current->orientation, current->half_width,
+                        current->half_depth, current->unk50_0);
+    }
+}
+
+/**
+ * @brief Detach and dispose of every node's occluder.
+ * @param list Sentinel node of the list.
+ */
+void func_002D4A30(FieldClass150A20* list)
+{
+    FieldClass150A20* current = list;
+
+    for (;;)
+    {
+        current = current->next();
+
+        if (list == current)
+        {
+            break;
+        }
+
+        if (current->occluder == 0)
         {
             continue;
         }
 
-        lib_object_detach_owner(current->unk40);
-        current->unk40->func_001DD7B0();
-        current->unk40 = 0;
+        lib_object_detach_owner(current->occluder);
+        current->occluder->destroy();
+        current->occluder = 0;
     }
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002D3BD0", func_002D4AA0);
+/**
+ * @brief Detach and release every node with the given id.
+ * @param list Sentinel node of the list.
+ * @param id Id to remove.
+ */
+void func_002D4AA0(FieldClass150A20* list, s32 id)
+{
+    FieldClass150A20* node;
+    FieldClass150A20* current = list->next();
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002D3BD0", func_002D4B30);
+    for (;;)
+    {
+        node = current;
 
+        if (current == 0 || list == current)
+        {
+            break;
+        }
+
+        current = current->next();
+
+        if (id == node->unk44)
+        {
+            lib_object_detach_owner(node);
+            node->func_001DD7B0();
+        }
+    }
+}
+
+extern "C" s16 D_30CD10[];
+
+/**
+ * @brief Pick the file key to load for a field resource: the next file key is matched against the ascending
+ *        D_30CD10 list, ended by -1, and the auxiliary file offset is added.
+ * @param resource_index Field resource descriptor index.
+ * @param flag Nonzero to round down to the listed key below; zero to take the nearer of the two around it.
+ * @return File key.
+ */
+s32 func_002D4B30(s32 resource_index, s32 flag)
+{
+    s16 key = D_303CB0[resource_index].file_key + 1;
+    s16 result;
+    s32 i;
+    const s16* entry;
+
+    i = 0;
+
+    if (D_30CD10[0] != -1)
+    {
+        entry = D_30CD10;
+
+        do
+        {
+            s32 value = key;
+
+            if (value < *entry)
+            {
+                if (flag)
+                {
+                    if (i == 0)
+                    {
+                        result = D_30CD10[0];
+                    }
+                    else
+                    {
+                        result = D_30CD10[i - 1];
+                    }
+                }
+                else if (i == 0)
+                {
+                    result = D_30CD10[i];
+                }
+                else
+                {
+                    s16 above = D_30CD10[i] - value;
+                    s16 below = value - D_30CD10[i - 1];
+
+                    if (below < above)
+                    {
+                        result = D_30CD10[i - 1];
+                    }
+                    else
+                    {
+                        result = D_30CD10[i];
+                    }
+                }
+
+                break;
+            }
+
+            i++;
+            entry++;
+        } while (*entry != -1);
+    }
+
+    if (D_30CD10[i] == -1)
+    {
+        result = D_30CD10[i - 1];
+    }
+
+    return result + D_303CB0[resource_index].auxiliary_file_offset;
+}
+
+/** @brief Destroy the object. */
 FieldClass15B1D0::~FieldClass15B1D0()
 {
 }
 
+/**
+ * @brief Report this object's default list kind.
+ * @return Always 9.
+ */
 s32 FieldClass15B1D0::get_default_list_kind()
 {
     return 9;
 }
 
+/** @brief Detach the object and add it to the resident release queue. */
 void FieldClass15B1D0::func_001DD7B0()
 {
     lib_object_detach_owner(this);
     resident_enqueue_object(g_resident_release_queues, this);
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002D3BD0", update__16FieldClass15B1D0Fv);
+/** Partial field context member at offset 0x14 with an attached object at 0x300. */
+struct FieldContextOwner2D4D80
+{
+    u8 unk00[0x300];
+    FieldListObject* unk300;
+};
 
+/** @brief Run the field shutdown once the load has finished and a stop was requested. */
+void FieldClass15B1D0::update()
+{
+    resident_get_entry_table(resident_get_system());
+    ResidentContext* context = g_field_context_ref->context;
+    FieldClass1522C0* manager = static_cast<FieldClass1522C0*>(context->unk34);
+
+    switch (stage)
+    {
+    case 0:
+        func_001DEF70(reinterpret_cast<FieldClass150060*>(context->unk04), 0);
+        func_0027C020(g_field_context_ref->context->unk58);
+        func_001DEF00(reinterpret_cast<FieldFlaggedListObject*>(g_field_context_ref->context->unk04));
+        stage++;
+        break;
+
+    case 2:
+    {
+        if (func_0027B5F0(reinterpret_cast<FieldList27B5F0*>(context->unk58)))
+        {
+            return;
+        }
+
+        if (resident_sound_bank_set_get_pending(g_field_context_ref->context->unk24))
+        {
+            return;
+        }
+
+        reinterpret_cast<FieldClass1557B0*>(g_field_context_ref->context->unk58)->func_001DD730();
+        static_cast<FieldClass154E90*>(g_field_context_ref->context->unk54)->func_001DD730();
+        static_cast<FieldClass1505F0*>(g_field_context_ref->context->unk3c)->func_001DD730();
+        g_field_context_ref->context->unk4c->func_001DD730();
+        g_field_context_ref->context->unk68->func_001DD730();
+        field_clear_object_slots(g_field_context_ref->context->object_slots);
+        func_0021F760(manager);
+        func_002D4A30(reinterpret_cast<FieldClass150A20*>(g_field_context_ref->context->unk68));
+
+        FieldContextOwner2D4D80* owner = static_cast<FieldContextOwner2D4D80*>(g_field_context_ref->context->unk14);
+
+        if (owner->unk300 != 0)
+        {
+            lib_object_detach_owner(owner->unk300);
+            owner->unk300->func_001DD7B0();
+            owner->unk300 = 0;
+        }
+
+        func_00258860(reinterpret_cast<FieldClass153CD0*>(g_field_context_ref->context->unk08), 0, 0);
+        static_cast<LibRenderer*>(g_renderer)->unk4464->unkaf = 0;
+        static_cast<LibRenderer*>(g_renderer)->unk4468->unkaf = 0;
+        LibRendererExtra* extra = static_cast<LibRenderer*>(g_renderer)->extra;
+        extra->enabled = 0;
+        extra->display = 0;
+        D_001B6550 = 0;
+        stage++;
+        break;
+    }
+
+    default:
+        stage++;
+        break;
+    }
+
+    if (stage > 2 && stop_requested && receiver.done)
+    {
+        lib_object_detach_owner(this);
+        func_001DD7B0();
+        g_field_context_ref->context->unk80 = buffer;
+        g_update_list->append_node(new (0) FieldShutdownSequence, -1);
+    }
+}
+
+/**
+ * @brief Request a stop.
+ * @param arg Unused.
+ */
 void FieldClass15B1D0::func_001DDB30(void* arg)
 {
     stop_requested = 1;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002D3BD0", func_002D5070);
+/** @brief Queue resource 2 into a new buffer, add a FieldClass1530A0 reporting here and start the level fade. */
+FieldClass15B1D0::FieldClass15B1D0()
+{
+    receiver.done = 0;
+    u32 size = (resident_get_resource_size(g_resource_archive, 2) + 0x7FF) & ~0x7FF;
+    void* previous_heap = resident_exchange_allocation_heap(0);
+    buffer = new (0) u8[size];
+    resident_exchange_allocation_heap(previous_heap);
+    resident_queue_resource_request(g_resource_queue, 2, buffer, 0x80000001, 0x34BC1, &receiver, size, 0, 1);
+
+    FieldClass1530A0* fade = new FieldClass1530A0(-1, 2);
+    fade->unk18 = this;
+    g_update_list->append_node(fade, -1);
+
+    func_0027C180(g_field_context_ref->context->unk58, 100.0f, 0.0f);
+    func_0027CB50(reinterpret_cast<FieldClass1557B0*>(g_field_context_ref->context->unk58), -1, 0, 0);
+    g_field_context_ref->context->unkdd.unk5 = 1;
+    stop_requested = 0;
+    stage = 0;
+}
 

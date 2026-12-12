@@ -2,7 +2,7 @@
 #define SO3_OVERLAYS_1067_00_TEXT_0022DC70_H
 
 #include "types.h"
-struct FieldClass151510;
+struct FieldClass152430;
 struct FieldClass1505B0;
 
 #ifdef __cplusplus
@@ -16,6 +16,59 @@ class FieldClass150EB0;
  * @return One when the reaction started, otherwise zero.
  */
 extern "C" s32 func_00232890(FieldClass150EB0* actor);
+
+class FieldClass152F00;
+struct FieldVec4B;
+
+/**
+ * @brief Pass an event to the actor's face state, or to its four slot objects when it has none.
+ * @param actor Actor to update.
+ * @param event Event value; nonzero also sets the actor's timer at 0x478 to 5.
+ * @param value Value scaled by 100 for the slot numbered by the event.
+ */
+extern "C" void func_00233710(FieldClass152F00* actor, u8 event, float value);
+
+/**
+ * @brief Switch the actor to mode 5 and set its scaled push vector.
+ * @param actor Actor to push.
+ * @param direction Push direction.
+ */
+extern "C" void func_00232A60(FieldClass152F00* actor, const FieldVec4B* direction);
+
+/**
+ * @brief Release the actor's attached resources.
+ * @param actor Actor to update.
+ */
+extern "C" void func_00232450(FieldClass152F00* actor);
+
+/**
+ * @brief Load one of the actor's alternative models from its 'CHAR' resource and add its node to the actor's list.
+ * @param actor Actor to update.
+ * @param key Resource key.
+ */
+extern "C" void func_00232520(FieldClass152F00* actor, u32 key);
+
+/**
+ * @brief Set the colour of each renderable entry's first kind 6 link to white or black, following the lit flag.
+ *
+ * Runs only while the refresh flag is set and clears it once the colour is white.
+ * @param actor Object whose renderable entries are updated.
+ */
+extern "C" void func_00231B90(FieldClass152F00* actor);
+
+/**
+ * @brief Run the actor's base update unless the field is paused or the actor is busy.
+ * @param actor Actor to update.
+ * @return True while the actor reports itself busy, otherwise false.
+ */
+extern "C" bool func_002377D0(FieldClass152F00* actor);
+
+/**
+ * @brief Release the actor's held motion state.
+ * @param actor Actor to update.
+ * @param mode Release mode; the actor's own release passes zero.
+ */
+extern "C" void func_00238700(FieldClass152F00* actor, s32 mode);
 
 class FieldClass152FE0;
 
@@ -51,6 +104,11 @@ extern "C" void func_00239A10(FieldClass152FE0* actor, u32 enabled);
 class FieldClass152FA0 : public FieldClass1502A0
 {
 public:
+    FieldClass152FA0()
+    {
+        unk78 = 0;
+    }
+
     /** @brief Destroy the command list. */
     virtual ~FieldClass152FA0();
 
@@ -105,20 +163,51 @@ void field_request_loader_removal(FieldResourceLoaderList* list, s16 load_kind);
  * @param shape Shape to record.
  * @return One for a new entry, otherwise zero.
  */
-s32 func_00237420(struct FieldClass151510* actor, struct FieldClass1505B0* shape);
+s32 func_00237420(struct FieldClass152F00* actor, struct FieldClass1505B0* shape);
 
 /**
- * @brief Update matching attached entries with a caller-supplied word.
- * @param object Receiver holding the attached entries.
- * @param value Word used to select entries.
+ * @brief Drop recorded shapes that were removed or disabled, then run the context's shape list for the actor and its
+ * slot-19 handler.
+ * @param actor Field receiver.
+ * @param kind Shape evaluation kind; zero also allows the actor's own handler.
+ * @return Bit 0 when a shape dispatched a command, bit 1 when the actor's handler fired.
  */
-void func_00232360(void* object, u32 value);
+u8 func_002374D0(struct FieldClass152F00* actor, u8 kind);
 
 /**
- * @brief Create and attach the receiver's field object.
- * @param object Receiver to update.
+ * @brief Per-frame step run before the actor's slot and timer updates.
+ * @param actor Actor to update.
  */
-void func_00232730(void* object);
+void func_00237B30(struct FieldClass152F00* actor);
+
+/**
+ * @brief Per-frame step run after the actor's timers: update both feet, then play a step sound for each foot that
+ *        has just touched down.
+ * @param actor Actor to update.
+ * @return Whether a step sound was queued.
+ */
+bool func_00233950(struct FieldClass152F00* actor);
+
+/**
+ * @brief Remove every command with a code from a command list and release it.
+ * @param sentinel Command list sentinel.
+ * @param code Command code to remove.
+ */
+void func_00239720(struct FieldClass150060* sentinel, u32 code);
+
+/**
+ * @brief Make one of the actor's model nodes current: the one with the key, or with key -1 the last flagged one.
+ * @param actor Actor to update.
+ * @param key Node key, or -1.
+ */
+void func_00232360(struct FieldClass152F00* actor, u32 key);
+
+/**
+ * @brief Queue the actor's 0x2E animation on its command list, then switch the list to mode 2, pick the actor's idle
+ * table and mark its player.
+ * @param actor Actor to update.
+ */
+void func_00232730(FieldClass150EB0* actor);
 
 typedef struct FieldObject22DD50 FieldObject22DD50;
 
@@ -129,14 +218,7 @@ typedef struct FieldObject22DD50 FieldObject22DD50;
  */
 s32 func_0022DD50(FieldObject22DD50* object);
 
-typedef struct FieldObject22E680 FieldObject22E680;
 typedef struct FieldObject2320D0 FieldObject2320D0;
-
-/**
- * @brief Reset the receiver's self-pointer, state bit, and signed state word.
- * @param object Receiver to reset.
- */
-void func_0022E680(FieldObject22E680* object);
 
 typedef struct FieldObject31E30 FieldObject31E30;
 
@@ -254,26 +336,21 @@ typedef struct FieldObject32710Result FieldObject32710Result;
 FieldObject32710Result* func_00232710(FieldObject32710* object);
 
 /**
- * @brief Forward an event value to the object.
- * @param object Receiver.
- * @param event Event value.
- * @param value Scalar value.
- */
-void func_00233710(FieldObject32710* object, u8 event, float value);
-
-/**
  * @brief Run the field update and report whether it succeeds.
  * @param object Receiver to update.
+ * @param key Load key passed through to the base load.
  * @return 1 when the update succeeds; otherwise 0.
  */
-s32 func_00239B80(void* object);
+s32 func_00239B80(void* object, s32 key);
 
 /**
- * @brief Update the field state and report its integer result.
- * @param object Receiver to update.
- * @return Nonzero on success.
+ * @brief Load the 'CHAR' model of every alternative model node, then make sure the actor's own model has a flagged
+ * node, refresh the actor and parent its transform to the field root's.
+ * @param object Actor to update.
+ * @param key Load key passed through to the base load.
+ * @return 1 on success, 0 when the actor is not ready or the node can't be allocated.
  */
-s32 func_002351F0(void* object);
+s32 func_002351F0(void* object, s32 key);
 
 /**
  * @brief Release the object stored at offset 0x548 through its virtual handler at vtable offset 0x10, then clear the field.
@@ -288,11 +365,11 @@ void func_00233620(void* object);
 void func_00234000(void* object);
 
 /**
- * @brief Submit a newly allocated request for the receiver when its state bits permit, then update those bits.
- * @param object Receiver whose state bits are checked and updated.
+ * @brief Submit a newly allocated request for the actor when its state bits permit, then update those bits.
+ * @param actor Actor whose state bits are checked and updated.
  * @param flag Nonzero to give the request a pseudo-random bit.
  */
-void func_002379A0(void* object, s32 flag);
+void func_002379A0(FieldClass152F00* actor, s32 flag);
 
 typedef struct FieldObject152EB0 FieldObject152EB0;
 
@@ -316,12 +393,6 @@ typedef struct FieldObject1530A0 FieldObject1530A0;
  * @param object Object to detach and queue.
  */
 void func_0023A6E0(FieldObject1530A0* object);
-
-/**
- * @brief Perform no work.
- * @param object Receiver or first argument; unused.
- */
-void func_00238520(void* object);
 
 #ifdef __cplusplus
 }
@@ -404,6 +475,14 @@ public:
      * @return One if the buffer was freed, otherwise zero.
      */
     virtual s32 release_buffer();
+};
+
+/** Map effect a field map runs once per frame, with vtable D_152ED0 in main data. */
+class FieldMapEffect
+{
+public:
+    /** @brief Advance the effect by a frame; the base effect does nothing. */
+    virtual void update();
 };
 #endif
 

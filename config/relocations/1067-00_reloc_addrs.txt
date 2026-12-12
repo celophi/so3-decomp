@@ -34,6 +34,15 @@ rom:0x9C008 reloc:MIPS_LO16 symbol:__vt__28FieldBattleResourcePreloader addend:0
 // FieldClass1504C0::func_001EAC90 loads D_4ED330 through $at.
 rom:0xD958 reloc:MIPS_HI16 symbol:D_4ED330
 rom:0xD95C reloc:MIPS_LO16 symbol:D_4ED330
+// func_0024E8B0 loads D_4ED330 through $at.
+rom:0x71534 reloc:MIPS_HI16 symbol:D_4ED330
+rom:0x71564 reloc:MIPS_LO16 symbol:D_4ED330
+// FieldClass159B50::func_002BC4F0 loads D_4ED330 through $at.
+rom:0xE0A10 reloc:MIPS_HI16 symbol:D_4ED330
+rom:0xE0A28 reloc:MIPS_LO16 symbol:D_4ED330
+// FieldClass1524C0::build_packet loads D_4ED330 through $at.
+rom:0x4C18C reloc:MIPS_HI16 symbol:D_4ED330
+rom:0x4C1A4 reloc:MIPS_LO16 symbol:D_4ED330
 // FieldResourceLoader's FieldClass1DD400 vtable part in the loader constructor and base destructor.
 rom:0x84C4 reloc:MIPS_HI16 symbol:__vt__19FieldResourceLoader addend:0x2C
 rom:0x84F8 reloc:MIPS_LO16 symbol:__vt__19FieldResourceLoader addend:0x2C
@@ -54,6 +63,12 @@ rom:0x10614 reloc:MIPS_HI16 symbol:__vt__12LibContainer addend:0x1C
 rom:0x1061C reloc:MIPS_LO16 symbol:__vt__12LibContainer addend:0x1C
 rom:0x10628 reloc:MIPS_HI16 symbol:__vt__12LibContainer addend:0x90
 rom:0x10630 reloc:MIPS_LO16 symbol:__vt__12LibContainer addend:0x90
+
+// LibContainer secondary transform and callback tables in func_00287830.
+rom:0xAA524 reloc:MIPS_HI16 symbol:__vt__12LibContainer addend:0x1C
+rom:0xAA52C reloc:MIPS_LO16 symbol:__vt__12LibContainer addend:0x1C
+rom:0xAA538 reloc:MIPS_HI16 symbol:__vt__12LibContainer addend:0x90
+rom:0xAA540 reloc:MIPS_LO16 symbol:__vt__12LibContainer addend:0x90
 
 // FieldClass151640 secondary list table in its destructor and constructor.
 rom:0x30FD0 reloc:MIPS_HI16 symbol:__vt__16FieldClass151640 addend:0x1C
@@ -110,6 +125,11 @@ rom:0xF15AC reloc:MIPS_HI16 symbol:__vt__12LibContainer addend:0x1C
 rom:0xF15B4 reloc:MIPS_LO16 symbol:__vt__12LibContainer addend:0x1C
 rom:0xF15BC reloc:MIPS_HI16 symbol:__vt__12LibContainer addend:0x90
 rom:0xF15C4 reloc:MIPS_LO16 symbol:__vt__12LibContainer addend:0x90
+// The same tables in func_002D9990's inlined container constructor.
+rom:0xFC7F8 reloc:MIPS_HI16 symbol:__vt__12LibContainer addend:0x1C
+rom:0xFC800 reloc:MIPS_LO16 symbol:__vt__12LibContainer addend:0x1C
+rom:0xFC808 reloc:MIPS_HI16 symbol:__vt__12LibContainer addend:0x90
+rom:0xFC810 reloc:MIPS_LO16 symbol:__vt__12LibContainer addend:0x90
 
 // Secondary list parts of the field list tables.
 rom:0x42710 reloc:MIPS_HI16 symbol:__vt__16FieldClass1522C0 addend:0x1C
@@ -164,6 +184,25 @@ rom:0xD6988 reloc:MIPS_HI16 symbol:D_303CB0 addend:0xC
 rom:0xD698C reloc:MIPS_LO16 symbol:D_303CB0 addend:0xC
 rom:0xD69C8 reloc:MIPS_HI16 symbol:D_303CB0 addend:0xC
 rom:0xD69CC reloc:MIPS_LO16 symbol:D_303CB0 addend:0xC
+rom:0x9492C reloc:MIPS_HI16 symbol:D_303CB0 addend:0x11
+rom:0x94934 reloc:MIPS_LO16 symbol:D_303CB0 addend:0x11
+rom:0x949E4 reloc:MIPS_HI16 symbol:D_303CB0 addend:0xC
+rom:0x949E8 reloc:MIPS_LO16 symbol:D_303CB0 addend:0xC
+rom:0x94A18 reloc:MIPS_HI16 symbol:D_303CB0 addend:0xC
+rom:0x94A1C reloc:MIPS_LO16 symbol:D_303CB0 addend:0xC
+rom:0x94A44 reloc:MIPS_HI16 symbol:D_303CB0 addend:0xC
+rom:0x94A4C reloc:MIPS_LO16 symbol:D_303CB0 addend:0xC
+// func_0025D400 reads the descriptor's byte at +0x10.
+rom:0x80138 reloc:MIPS_HI16 symbol:D_303CB0 addend:0x10
+rom:0x80144 reloc:MIPS_LO16 symbol:D_303CB0 addend:0x10
+// FieldClass153730's FieldClass1DD400 vtable part (+0x74), in its destructor and constructor.
+rom:0x76690 reloc:MIPS_HI16 symbol:__vt__16FieldClass153730 addend:0x74
+rom:0x76698 reloc:MIPS_LO16 symbol:__vt__16FieldClass153730 addend:0x74
+rom:0x767E0 reloc:MIPS_HI16 symbol:__vt__16FieldClass153730 addend:0x74
+rom:0x767E8 reloc:MIPS_LO16 symbol:__vt__16FieldClass153730 addend:0x74
+// LibClass178F30's LibListObject vtable part (+0x38), in FieldClass153730's constructor.
+rom:0x76AA8 reloc:MIPS_HI16 symbol:__vt__14LibClass178F30 addend:0x38
+rom:0x76AC0 reloc:MIPS_LO16 symbol:__vt__14LibClass178F30 addend:0x38
 // FieldClass1599E0's LibClass172000 vtable part (+0x74), in its destructor and constructor.
 rom:0xDEF20 reloc:MIPS_HI16 symbol:__vt__16FieldClass1599E0 addend:0x74
 rom:0xDEF28 reloc:MIPS_LO16 symbol:__vt__16FieldClass1599E0 addend:0x74
@@ -242,6 +281,54 @@ rom:0xFA14C reloc:MIPS_HI16 symbol:__vt__14LibClass172320 addend:0x90
 rom:0xFA154 reloc:MIPS_LO16 symbol:__vt__14LibClass172320 addend:0x90
 rom:0xFA158 reloc:MIPS_HI16 symbol:__vt__14LibClass172320 addend:0xB4
 rom:0xFA160 reloc:MIPS_LO16 symbol:__vt__14LibClass172320 addend:0xB4
+rom:0xF9F50 reloc:MIPS_HI16 symbol:__vt__14LibClass172320 addend:0x1C
+rom:0xF9F58 reloc:MIPS_LO16 symbol:__vt__14LibClass172320 addend:0x1C
+rom:0xF9F60 reloc:MIPS_HI16 symbol:__vt__14LibClass172320 addend:0x90
+rom:0xF9F68 reloc:MIPS_LO16 symbol:__vt__14LibClass172320 addend:0x90
+rom:0xF9F6C reloc:MIPS_HI16 symbol:__vt__14LibClass172320 addend:0xB4
+rom:0xF9F74 reloc:MIPS_LO16 symbol:__vt__14LibClass172320 addend:0xB4
+// FieldClass15B670's secondary vtables (+0x1C, +0x90, +0xB4) in its destructor.
+rom:0xFACC0 reloc:MIPS_HI16 symbol:__vt__16FieldClass15B670 addend:0x1C
+rom:0xFACC8 reloc:MIPS_LO16 symbol:__vt__16FieldClass15B670 addend:0x1C
+rom:0xFACD4 reloc:MIPS_HI16 symbol:__vt__16FieldClass15B670 addend:0x90
+rom:0xFACDC reloc:MIPS_LO16 symbol:__vt__16FieldClass15B670 addend:0x90
+rom:0xFACE0 reloc:MIPS_HI16 symbol:__vt__16FieldClass15B670 addend:0xB4
+rom:0xFACE4 reloc:MIPS_LO16 symbol:__vt__16FieldClass15B670 addend:0xB4
+// FieldClass15B300's secondary vtables (+0x1C, +0x90, +0xB4, +0xE4) in its destructor.
+rom:0xF96E0 reloc:MIPS_HI16 symbol:__vt__16FieldClass15B300 addend:0x1C
+rom:0xF96E8 reloc:MIPS_LO16 symbol:__vt__16FieldClass15B300 addend:0x1C
+rom:0xF96F4 reloc:MIPS_HI16 symbol:__vt__16FieldClass15B300 addend:0x90
+rom:0xF96FC reloc:MIPS_LO16 symbol:__vt__16FieldClass15B300 addend:0x90
+rom:0xF9700 reloc:MIPS_HI16 symbol:__vt__16FieldClass15B300 addend:0xB4
+rom:0xF9708 reloc:MIPS_LO16 symbol:__vt__16FieldClass15B300 addend:0xB4
+rom:0xF970C reloc:MIPS_HI16 symbol:__vt__16FieldClass15B300 addend:0xE4
+rom:0xF9714 reloc:MIPS_LO16 symbol:__vt__16FieldClass15B300 addend:0xE4
+// FieldClass15B300's constructor: the inlined LibClass1721F0 constructor's secondary vtables, then its own.
+rom:0xF9DE8 reloc:MIPS_HI16 symbol:__vt__14LibClass1721F0 addend:0x1C
+rom:0xF9DF0 reloc:MIPS_LO16 symbol:__vt__14LibClass1721F0 addend:0x1C
+rom:0xF9DFC reloc:MIPS_HI16 symbol:__vt__14LibClass1721F0 addend:0x90
+rom:0xF9E04 reloc:MIPS_LO16 symbol:__vt__14LibClass1721F0 addend:0x90
+rom:0xF9E08 reloc:MIPS_HI16 symbol:__vt__14LibClass1721F0 addend:0xB4
+rom:0xF9E0C reloc:MIPS_LO16 symbol:__vt__14LibClass1721F0 addend:0xB4
+rom:0xF9E34 reloc:MIPS_HI16 symbol:__vt__16FieldClass15B300 addend:0x1C
+rom:0xF9E6C reloc:MIPS_LO16 symbol:__vt__16FieldClass15B300 addend:0x1C
+rom:0xF9E40 reloc:MIPS_HI16 symbol:__vt__16FieldClass15B300 addend:0x90
+rom:0xF9E74 reloc:MIPS_LO16 symbol:__vt__16FieldClass15B300 addend:0x90
+rom:0xF9E44 reloc:MIPS_HI16 symbol:__vt__16FieldClass15B300 addend:0xB4
+rom:0xF9E7C reloc:MIPS_LO16 symbol:__vt__16FieldClass15B300 addend:0xB4
+rom:0xF9E48 reloc:MIPS_HI16 symbol:__vt__16FieldClass15B300 addend:0xE4
+rom:0xF9E84 reloc:MIPS_LO16 symbol:__vt__16FieldClass15B300 addend:0xE4
+// FieldClass15B670's constructor: the inlined LibContainer constructor's secondary vtables, then its own.
+rom:0xFA340 reloc:MIPS_HI16 symbol:__vt__12LibContainer addend:0x1C
+rom:0xFA348 reloc:MIPS_LO16 symbol:__vt__12LibContainer addend:0x1C
+rom:0xFA34C reloc:MIPS_HI16 symbol:__vt__12LibContainer addend:0x90
+rom:0xFA354 reloc:MIPS_LO16 symbol:__vt__12LibContainer addend:0x90
+rom:0xFA360 reloc:MIPS_HI16 symbol:__vt__16FieldClass15B670 addend:0x1C
+rom:0xFA3A8 reloc:MIPS_LO16 symbol:__vt__16FieldClass15B670 addend:0x1C
+rom:0xFA380 reloc:MIPS_HI16 symbol:__vt__16FieldClass15B670 addend:0x90
+rom:0xFA3AC reloc:MIPS_LO16 symbol:__vt__16FieldClass15B670 addend:0x90
+rom:0xFA388 reloc:MIPS_HI16 symbol:__vt__16FieldClass15B670 addend:0xB4
+rom:0xFA3B0 reloc:MIPS_LO16 symbol:__vt__16FieldClass15B670 addend:0xB4
 // FieldClass154AD0's FieldClass153E30 vtable part (+0x10), in its destructor and constructor.
 rom:0x90E40 reloc:MIPS_HI16 symbol:__vt__16FieldClass154AD0 addend:0x10
 rom:0x90E48 reloc:MIPS_LO16 symbol:__vt__16FieldClass154AD0 addend:0x10
@@ -270,6 +357,11 @@ rom:0x1239C8 reloc:MIPS_HI16 symbol:__vt__16FieldClass15BBB0 addend:0x74
 rom:0x1239D0 reloc:MIPS_LO16 symbol:__vt__16FieldClass15BBB0 addend:0x74
 rom:0x123B58 reloc:MIPS_HI16 symbol:__vt__16FieldClass15BBB0 addend:0x74
 rom:0x123B98 reloc:MIPS_LO16 symbol:__vt__16FieldClass15BBB0 addend:0x74
+// FieldClass15BA90's secondary vtable for DmaSubmission (+0x74), in its destructor and constructor.
+rom:0x11C720 reloc:MIPS_HI16 symbol:__vt__16FieldClass15BA90 addend:0x74
+rom:0x11C728 reloc:MIPS_LO16 symbol:__vt__16FieldClass15BA90 addend:0x74
+rom:0x11C858 reloc:MIPS_HI16 symbol:__vt__16FieldClass15BA90 addend:0x74
+rom:0x11C888 reloc:MIPS_LO16 symbol:__vt__16FieldClass15BA90 addend:0x74
 // FieldClass150FE0 / FieldClass1510F0 secondary vtables for DmaSubmission (+0xB4), in their destructors and in
 // func_00206C10's inline constructors.
 rom:0x283C0 reloc:MIPS_HI16 symbol:__vt__16FieldClass150FE0 addend:0xB4
@@ -297,3 +389,314 @@ rom:0x32534 reloc:MIPS_HI16 symbol:__vt__16FieldClass1516A0 addend:0x24
 rom:0x3253C reloc:MIPS_LO16 symbol:__vt__16FieldClass1516A0 addend:0x24
 rom:0x32540 reloc:MIPS_HI16 symbol:__vt__16FieldClass1516A0 addend:0x474
 rom:0x32548 reloc:MIPS_LO16 symbol:__vt__16FieldClass1516A0 addend:0x474
+// FieldClass151D40 secondary vtable (FieldClass1502A0 part +0x24) in its destructor.
+rom:0x3AA58 reloc:MIPS_HI16 symbol:__vt__16FieldClass151D40 addend:0x24
+rom:0x3AA60 reloc:MIPS_LO16 symbol:__vt__16FieldClass151D40 addend:0x24
+// FieldClass153D50's DmaSubmission vtable part (+0x88), in its destructor and the inlined constructor in
+// func_00262120.
+rom:0x85AC0 reloc:MIPS_HI16 symbol:__vt__16FieldClass153D50 addend:0x88
+rom:0x85AC8 reloc:MIPS_LO16 symbol:__vt__16FieldClass153D50 addend:0x88
+rom:0x84DE4 reloc:MIPS_HI16 symbol:__vt__16FieldClass153D50 addend:0x88
+rom:0x84DEC reloc:MIPS_LO16 symbol:__vt__16FieldClass153D50 addend:0x88
+// FieldClass153640's LibCallbackTransform (+0x1C) and FieldClass1DD400 (+0x90) vtable parts, in its destructor.
+rom:0x711D0 reloc:MIPS_HI16 symbol:__vt__16FieldClass153640 addend:0x1C
+rom:0x711D8 reloc:MIPS_LO16 symbol:__vt__16FieldClass153640 addend:0x1C
+rom:0x711E0 reloc:MIPS_HI16 symbol:__vt__16FieldClass153640 addend:0x90
+rom:0x711E8 reloc:MIPS_LO16 symbol:__vt__16FieldClass153640 addend:0x90
+// FieldClass1537F0's LibCallbackTransform (+0x1C) and FieldClass1DD400 (+0x90) vtable parts, in its destructor.
+rom:0x78170 reloc:MIPS_HI16 symbol:__vt__16FieldClass1537F0 addend:0x1C
+rom:0x78178 reloc:MIPS_LO16 symbol:__vt__16FieldClass1537F0 addend:0x1C
+rom:0x78180 reloc:MIPS_HI16 symbol:__vt__16FieldClass1537F0 addend:0x90
+rom:0x78188 reloc:MIPS_LO16 symbol:__vt__16FieldClass1537F0 addend:0x90
+// FieldClass156F90's DmaSubmission vtable part (+0x74), in func_0028CD10 and its destructor.
+rom:0xAFB80 reloc:MIPS_HI16 symbol:__vt__16FieldClass156F90 addend:0x74
+rom:0xAFB88 reloc:MIPS_LO16 symbol:__vt__16FieldClass156F90 addend:0x74
+rom:0xAFEA0 reloc:MIPS_HI16 symbol:__vt__16FieldClass156F90 addend:0x74
+rom:0xAFEA8 reloc:MIPS_LO16 symbol:__vt__16FieldClass156F90 addend:0x74
+// FieldClass1538D0's LibCallbackTransform (+0x1C) and FieldClass1DD400 (+0x90) vtable parts, in its destructor.
+rom:0x7A220 reloc:MIPS_HI16 symbol:__vt__16FieldClass1538D0 addend:0x1C
+rom:0x7A228 reloc:MIPS_LO16 symbol:__vt__16FieldClass1538D0 addend:0x1C
+rom:0x7A230 reloc:MIPS_HI16 symbol:__vt__16FieldClass1538D0 addend:0x90
+rom:0x7A238 reloc:MIPS_LO16 symbol:__vt__16FieldClass1538D0 addend:0x90
+// The same parts in func_002CD440's inlined constructor.
+rom:0xF0140 reloc:MIPS_HI16 symbol:__vt__16FieldClass1538D0 addend:0x1C
+rom:0xF0148 reloc:MIPS_LO16 symbol:__vt__16FieldClass1538D0 addend:0x1C
+rom:0xF0154 reloc:MIPS_HI16 symbol:__vt__16FieldClass1538D0 addend:0x90
+rom:0xF015C reloc:MIPS_LO16 symbol:__vt__16FieldClass1538D0 addend:0x90
+// FieldClass15ACF0's FieldClass1DD400 (+0x1C) vtable part, in its destructor and constructor.
+rom:0xEFAD0 reloc:MIPS_HI16 symbol:__vt__16FieldClass15ACF0 addend:0x1C
+rom:0xEFAD8 reloc:MIPS_LO16 symbol:__vt__16FieldClass15ACF0 addend:0x1C
+rom:0xEFBBC reloc:MIPS_HI16 symbol:__vt__16FieldClass15ACF0 addend:0x1C
+rom:0xEFBDC reloc:MIPS_LO16 symbol:__vt__16FieldClass15ACF0 addend:0x1C
+// The FieldClass1538D0 parts again in update__16FieldClass15B0E0Fv's inlined constructor.
+rom:0xF56E8 reloc:MIPS_HI16 symbol:__vt__16FieldClass1538D0 addend:0x1C
+rom:0xF56F0 reloc:MIPS_LO16 symbol:__vt__16FieldClass1538D0 addend:0x1C
+rom:0xF56FC reloc:MIPS_HI16 symbol:__vt__16FieldClass1538D0 addend:0x90
+rom:0xF5704 reloc:MIPS_LO16 symbol:__vt__16FieldClass1538D0 addend:0x90
+// FieldClass15B0E0's FieldClass1DD400 (+0x1C) vtable part, in its destructor and constructor.
+rom:0xF6630 reloc:MIPS_HI16 symbol:__vt__16FieldClass15B0E0 addend:0x1C
+rom:0xF6638 reloc:MIPS_LO16 symbol:__vt__16FieldClass15B0E0 addend:0x1C
+rom:0xF6714 reloc:MIPS_HI16 symbol:__vt__16FieldClass15B0E0 addend:0x1C
+rom:0xF672C reloc:MIPS_LO16 symbol:__vt__16FieldClass15B0E0 addend:0x1C
+// FieldClass15B770's FieldClass1DD400 (+0x74) vtable part, in its destructor and func_002D9990's inlined constructor.
+rom:0xFAE28 reloc:MIPS_HI16 symbol:__vt__16FieldClass15B770 addend:0x74
+rom:0xFAE30 reloc:MIPS_LO16 symbol:__vt__16FieldClass15B770 addend:0x74
+rom:0xFC6B8 reloc:MIPS_HI16 symbol:__vt__16FieldClass15B770 addend:0x74
+rom:0xFC6C0 reloc:MIPS_LO16 symbol:__vt__16FieldClass15B770 addend:0x74
+// FieldClass15B860's FieldClass1DD400 (+0x1C) vtable part, in its destructor and constructor.
+rom:0xFDE70 reloc:MIPS_HI16 symbol:__vt__16FieldClass15B860 addend:0x1C
+rom:0xFDE78 reloc:MIPS_LO16 symbol:__vt__16FieldClass15B860 addend:0x1C
+rom:0xFE83C reloc:MIPS_HI16 symbol:__vt__16FieldClass15B860 addend:0x1C
+rom:0xFE844 reloc:MIPS_LO16 symbol:__vt__16FieldClass15B860 addend:0x1C
+// FieldClass15B1D0's FieldClass1DD400 (+0x1C) vtable part, in its destructor and constructor.
+rom:0xF7940 reloc:MIPS_HI16 symbol:__vt__16FieldClass15B1D0 addend:0x1C
+rom:0xF7948 reloc:MIPS_LO16 symbol:__vt__16FieldClass15B1D0 addend:0x1C
+rom:0xF7D2C reloc:MIPS_HI16 symbol:__vt__16FieldClass15B1D0 addend:0x1C
+rom:0xF7D54 reloc:MIPS_LO16 symbol:__vt__16FieldClass15B1D0 addend:0x1C
+// FieldClass15B800's FieldClass1DD400 (+0x1C) vtable part, in its destructor and constructor.
+rom:0xFC590 reloc:MIPS_HI16 symbol:__vt__16FieldClass15B800 addend:0x1C
+rom:0xFC598 reloc:MIPS_LO16 symbol:__vt__16FieldClass15B800 addend:0x1C
+rom:0xFCC6C reloc:MIPS_HI16 symbol:__vt__16FieldClass15B800 addend:0x1C
+rom:0xFCC74 reloc:MIPS_LO16 symbol:__vt__16FieldClass15B800 addend:0x1C
+// FieldClass157180's LibClass174F70 and LibContainer secondary tables, in func_00291450 and its destructor.
+rom:0xB4180 reloc:MIPS_HI16 symbol:__vt__16FieldClass157180 addend:0x1C
+rom:0xB4188 reloc:MIPS_LO16 symbol:__vt__16FieldClass157180 addend:0x1C
+rom:0xB4190 reloc:MIPS_HI16 symbol:__vt__16FieldClass157180 addend:0x90
+rom:0xB4198 reloc:MIPS_LO16 symbol:__vt__16FieldClass157180 addend:0x90
+rom:0xB4710 reloc:MIPS_HI16 symbol:__vt__16FieldClass157180 addend:0x1C
+rom:0xB4718 reloc:MIPS_LO16 symbol:__vt__16FieldClass157180 addend:0x1C
+rom:0xB4720 reloc:MIPS_HI16 symbol:__vt__16FieldClass157180 addend:0x90
+rom:0xB4728 reloc:MIPS_LO16 symbol:__vt__16FieldClass157180 addend:0x90
+
+// FieldClass158EF0's DmaSubmission vtable part (+0xB4), in FieldTimedQuadController::update and its destructor.
+rom:0xD2F78 reloc:MIPS_HI16 symbol:__vt__16FieldClass158EF0 addend:0xB4
+rom:0xD2F80 reloc:MIPS_LO16 symbol:__vt__16FieldClass158EF0 addend:0xB4
+rom:0xD36B0 reloc:MIPS_HI16 symbol:__vt__16FieldClass158EF0 addend:0xB4
+rom:0xD36B8 reloc:MIPS_LO16 symbol:__vt__16FieldClass158EF0 addend:0xB4
+// ~FieldClass1521C0 and ~FieldClass152220 (text_0021DB80): FieldClass1DD400 secondary vtables (+0x2C).
+rom:0x41420 reloc:MIPS_HI16 symbol:__vt__16FieldClass1521C0 addend:0x2C
+rom:0x41428 reloc:MIPS_LO16 symbol:__vt__16FieldClass1521C0 addend:0x2C
+// func_00286770 (text_0027E520) builds a FieldClass1521C0 inline.
+rom:0xA9420 reloc:MIPS_HI16 symbol:__vt__16FieldClass1521C0 addend:0x2C
+rom:0xA9428 reloc:MIPS_LO16 symbol:__vt__16FieldClass1521C0 addend:0x2C
+rom:0x4143C reloc:MIPS_HI16 symbol:__vt__16FieldClass152270 addend:0x2C
+rom:0x41444 reloc:MIPS_LO16 symbol:__vt__16FieldClass152270 addend:0x2C
+rom:0x42650 reloc:MIPS_HI16 symbol:__vt__16FieldClass152220 addend:0x2C
+rom:0x42658 reloc:MIPS_LO16 symbol:__vt__16FieldClass152220 addend:0x2C
+rom:0x4266C reloc:MIPS_HI16 symbol:__vt__16FieldClass152270 addend:0x2C
+rom:0x42674 reloc:MIPS_LO16 symbol:__vt__16FieldClass152270 addend:0x2C
+// FieldClass152600's FieldClass1DD400 vtable part (+0x74), in its constructor and destructor.
+rom:0x4DB90 reloc:MIPS_HI16 symbol:__vt__16FieldClass152600 addend:0x74
+rom:0x4DB98 reloc:MIPS_LO16 symbol:__vt__16FieldClass152600 addend:0x74
+rom:0x4DE50 reloc:MIPS_HI16 symbol:__vt__16FieldClass152600 addend:0x74
+rom:0x4DE78 reloc:MIPS_LO16 symbol:__vt__16FieldClass152600 addend:0x74
+// FieldClass1524C0's FieldClass1DD400 vtable part (+0x74), in its constructor and destructor.
+rom:0x4BE50 reloc:MIPS_HI16 symbol:__vt__16FieldClass1524C0 addend:0x74
+rom:0x4BE58 reloc:MIPS_LO16 symbol:__vt__16FieldClass1524C0 addend:0x74
+rom:0x4CD18 reloc:MIPS_HI16 symbol:__vt__16FieldClass1524C0 addend:0x74
+rom:0x4CD20 reloc:MIPS_LO16 symbol:__vt__16FieldClass1524C0 addend:0x74
+// FieldClass152560's DmaSubmission vtable part (+0x74), in FieldClass1524C0::update and its destructor.
+rom:0x4C960 reloc:MIPS_HI16 symbol:__vt__16FieldClass152560 addend:0x74
+rom:0x4C968 reloc:MIPS_LO16 symbol:__vt__16FieldClass152560 addend:0x74
+rom:0x4E070 reloc:MIPS_HI16 symbol:__vt__16FieldClass152560 addend:0x74
+rom:0x4E078 reloc:MIPS_LO16 symbol:__vt__16FieldClass152560 addend:0x74
+// Pixel offset past a texture header, not the low half of an uncached address.
+rom:0x4C9A0 reloc:MIPS_NONE symbol:0x80
+// FieldClass150D50's FieldClass150E90 vtable part (+0x40), in its destructor and three inline constructors.
+rom:0x232F0 reloc:MIPS_HI16 symbol:__vt__16FieldClass150D50 addend:0x40
+rom:0x232F8 reloc:MIPS_LO16 symbol:__vt__16FieldClass150D50 addend:0x40
+rom:0x253DC reloc:MIPS_HI16 symbol:__vt__16FieldClass150D50 addend:0x40
+rom:0x253EC reloc:MIPS_LO16 symbol:__vt__16FieldClass150D50 addend:0x40
+rom:0x2578C reloc:MIPS_HI16 symbol:__vt__16FieldClass150D50 addend:0x40
+rom:0x2579C reloc:MIPS_LO16 symbol:__vt__16FieldClass150D50 addend:0x40
+rom:0x264CC reloc:MIPS_HI16 symbol:__vt__16FieldClass150D50 addend:0x40
+rom:0x264DC reloc:MIPS_LO16 symbol:__vt__16FieldClass150D50 addend:0x40
+rom:0x9F970 reloc:MIPS_HI16 symbol:__vt__16FieldClass1557B0 addend:0x1C
+rom:0x9F978 reloc:MIPS_LO16 symbol:__vt__16FieldClass1557B0 addend:0x1C
+rom:0x9FB20 reloc:MIPS_HI16 symbol:__vt__16FieldClass1557B0 addend:0x1C
+rom:0x9FB28 reloc:MIPS_LO16 symbol:__vt__16FieldClass1557B0 addend:0x1C
+rom:0x9E474 reloc:MIPS_HI16 symbol:D_143BFC addend:0x2
+rom:0x9E47C reloc:MIPS_LO16 symbol:D_143BFC addend:0x2
+rom:0x9E604 reloc:MIPS_HI16 symbol:__vt__16FieldClass15B040 addend:0x2C
+rom:0x9E60C reloc:MIPS_LO16 symbol:__vt__16FieldClass15B040 addend:0x2C
+rom:0xF4580 reloc:MIPS_HI16 symbol:__vt__16FieldClass15B040 addend:0x2C
+rom:0xF4588 reloc:MIPS_LO16 symbol:__vt__16FieldClass15B040 addend:0x2C
+rom:0x9916C reloc:MIPS_HI16 symbol:g_field_script_commands addend:0xC
+rom:0x9917C reloc:MIPS_HI16 symbol:g_field_script_commands addend:0x18
+rom:0x99194 reloc:MIPS_HI16 symbol:g_field_script_commands addend:0x30
+rom:0x991B0 reloc:MIPS_HI16 symbol:g_field_script_commands addend:0x3C
+rom:0x991B8 reloc:MIPS_HI16 symbol:g_field_script_commands addend:0x48
+rom:0x991C0 reloc:MIPS_HI16 symbol:g_field_script_commands addend:0x54
+rom:0x991C8 reloc:MIPS_HI16 symbol:g_field_script_commands addend:0x60
+rom:0x991D4 reloc:MIPS_HI16 symbol:g_field_script_commands addend:0x24
+rom:0x991E4 reloc:MIPS_HI16 symbol:g_field_script_commands addend:0x6C
+rom:0x991F4 reloc:MIPS_HI16 symbol:g_field_script_commands addend:0x78
+rom:0x991FC reloc:MIPS_HI16 symbol:g_field_script_commands addend:0x84
+rom:0x99204 reloc:MIPS_HI16 symbol:g_field_script_commands addend:0x174
+rom:0x99208 reloc:MIPS_LO16 symbol:g_field_script_commands addend:0xC
+rom:0x99210 reloc:MIPS_LO16 symbol:g_field_script_commands addend:0x18
+rom:0x99218 reloc:MIPS_LO16 symbol:g_field_script_commands addend:0x24
+rom:0x99220 reloc:MIPS_HI16 symbol:g_field_script_commands addend:0x90
+rom:0x99224 reloc:MIPS_LO16 symbol:g_field_script_commands addend:0x30
+rom:0x99228 reloc:MIPS_LO16 symbol:g_field_script_commands addend:0x90
+rom:0x99234 reloc:MIPS_LO16 symbol:g_field_script_commands addend:0x3C
+rom:0x99244 reloc:MIPS_LO16 symbol:g_field_script_commands addend:0x48
+rom:0x99250 reloc:MIPS_HI16 symbol:g_field_script_commands addend:0x9C
+rom:0x99254 reloc:MIPS_LO16 symbol:g_field_script_commands addend:0x54
+rom:0x99258 reloc:MIPS_LO16 symbol:g_field_script_commands addend:0x9C
+rom:0x99264 reloc:MIPS_LO16 symbol:g_field_script_commands addend:0x60
+rom:0x9927C reloc:MIPS_LO16 symbol:g_field_script_commands addend:0x6C
+rom:0x99280 reloc:MIPS_HI16 symbol:g_field_script_commands addend:0xA8
+rom:0x9928C reloc:MIPS_LO16 symbol:g_field_script_commands addend:0xA8
+rom:0x99294 reloc:MIPS_LO16 symbol:g_field_script_commands addend:0x78
+rom:0x992A4 reloc:MIPS_HI16 symbol:g_field_script_commands addend:0xB4
+rom:0x992A8 reloc:MIPS_LO16 symbol:g_field_script_commands addend:0xB4
+rom:0x992B0 reloc:MIPS_LO16 symbol:g_field_script_commands addend:0x84
+rom:0x992BC reloc:MIPS_LO16 symbol:g_field_script_commands addend:0x174
+rom:0x992D8 reloc:MIPS_HI16 symbol:g_field_script_commands addend:0xC0
+rom:0x992DC reloc:MIPS_LO16 symbol:g_field_script_commands addend:0xC0
+rom:0x992EC reloc:MIPS_HI16 symbol:g_field_script_commands addend:0xCC
+rom:0x992F0 reloc:MIPS_LO16 symbol:g_field_script_commands addend:0xCC
+rom:0x99304 reloc:MIPS_HI16 symbol:g_field_script_commands addend:0xD8
+rom:0x99308 reloc:MIPS_LO16 symbol:g_field_script_commands addend:0xD8
+rom:0x9931C reloc:MIPS_HI16 symbol:g_field_script_commands addend:0xE4
+rom:0x99320 reloc:MIPS_LO16 symbol:g_field_script_commands addend:0xE4
+rom:0x99334 reloc:MIPS_HI16 symbol:g_field_script_commands addend:0xF0
+rom:0x99338 reloc:MIPS_LO16 symbol:g_field_script_commands addend:0xF0
+rom:0x9934C reloc:MIPS_HI16 symbol:g_field_script_commands addend:0xFC
+rom:0x99350 reloc:MIPS_LO16 symbol:g_field_script_commands addend:0xFC
+rom:0x99368 reloc:MIPS_HI16 symbol:g_field_script_commands addend:0x108
+rom:0x99370 reloc:MIPS_LO16 symbol:g_field_script_commands addend:0x108
+rom:0x99384 reloc:MIPS_HI16 symbol:g_field_script_commands addend:0x114
+rom:0x99388 reloc:MIPS_LO16 symbol:g_field_script_commands addend:0x114
+rom:0x993A8 reloc:MIPS_HI16 symbol:g_field_script_commands addend:0x120
+rom:0x993AC reloc:MIPS_LO16 symbol:g_field_script_commands addend:0x120
+rom:0x993BC reloc:MIPS_HI16 symbol:g_field_script_commands addend:0x12C
+rom:0x993C0 reloc:MIPS_LO16 symbol:g_field_script_commands addend:0x12C
+rom:0x993D4 reloc:MIPS_HI16 symbol:g_field_script_commands addend:0x138
+rom:0x993D8 reloc:MIPS_LO16 symbol:g_field_script_commands addend:0x138
+rom:0x993EC reloc:MIPS_HI16 symbol:g_field_script_commands addend:0x144
+rom:0x993F0 reloc:MIPS_LO16 symbol:g_field_script_commands addend:0x144
+rom:0x99404 reloc:MIPS_HI16 symbol:g_field_script_commands addend:0x150
+rom:0x99408 reloc:MIPS_LO16 symbol:g_field_script_commands addend:0x150
+rom:0x9941C reloc:MIPS_HI16 symbol:g_field_script_commands addend:0x15C
+rom:0x99420 reloc:MIPS_LO16 symbol:g_field_script_commands addend:0x15C
+rom:0x99438 reloc:MIPS_HI16 symbol:g_field_script_commands addend:0x168
+rom:0x99440 reloc:MIPS_LO16 symbol:g_field_script_commands addend:0x168
+rom:0x9946C reloc:MIPS_HI16 symbol:g_field_script_commands addend:0x180
+rom:0x99470 reloc:MIPS_LO16 symbol:g_field_script_commands addend:0x180
+rom:0x979D0 reloc:MIPS_HI16 symbol:__vt__16FieldClass155000 addend:0xA0
+rom:0x979D8 reloc:MIPS_LO16 symbol:__vt__16FieldClass155000 addend:0xA0
+rom:0x979E0 reloc:MIPS_HI16 symbol:__vt__16FieldClass155000 addend:0xB0
+rom:0x979E8 reloc:MIPS_LO16 symbol:__vt__16FieldClass155000 addend:0xB0
+rom:0x979EC reloc:MIPS_HI16 symbol:__vt__16FieldClass155000 addend:0xC8
+rom:0x979F4 reloc:MIPS_LO16 symbol:__vt__16FieldClass155000 addend:0xC8
+rom:0x97AF8 reloc:MIPS_HI16 symbol:__vt__16FieldClass155000 addend:0xA0
+rom:0x97B00 reloc:MIPS_LO16 symbol:__vt__16FieldClass155000 addend:0xA0
+rom:0x97B08 reloc:MIPS_HI16 symbol:__vt__16FieldClass155000 addend:0xB0
+rom:0x97B10 reloc:MIPS_LO16 symbol:__vt__16FieldClass155000 addend:0xB0
+rom:0x97B14 reloc:MIPS_HI16 symbol:__vt__16FieldClass155000 addend:0xC8
+rom:0x97B1C reloc:MIPS_LO16 symbol:__vt__16FieldClass155000 addend:0xC8
+rom:0x97DF0 reloc:MIPS_HI16 symbol:__vt__16FieldClass155000 addend:0xA0
+rom:0x97DF8 reloc:MIPS_LO16 symbol:__vt__16FieldClass155000 addend:0xA0
+rom:0x97E04 reloc:MIPS_HI16 symbol:__vt__16FieldClass155000 addend:0xB0
+rom:0x97E0C reloc:MIPS_LO16 symbol:__vt__16FieldClass155000 addend:0xB0
+rom:0x97E10 reloc:MIPS_HI16 symbol:__vt__16FieldClass155000 addend:0xC8
+rom:0x97E14 reloc:MIPS_LO16 symbol:__vt__16FieldClass155000 addend:0xC8
+
+// LibContainer secondary transform and callback tables in the field copy of LibClass174F70's constructor.
+rom:0xB433C reloc:MIPS_HI16 symbol:__vt__12LibContainer addend:0x1C
+rom:0xB434C reloc:MIPS_LO16 symbol:__vt__12LibContainer addend:0x1C
+rom:0xB4350 reloc:MIPS_HI16 symbol:__vt__12LibContainer addend:0x90
+rom:0xB4358 reloc:MIPS_LO16 symbol:__vt__12LibContainer addend:0x90
+// The same LibContainer tables in the out-of-line LibMessageWindow constructor.
+rom:0x76030 reloc:MIPS_HI16 symbol:__vt__12LibContainer addend:0x1C
+rom:0x76040 reloc:MIPS_LO16 symbol:__vt__12LibContainer addend:0x1C
+rom:0x76044 reloc:MIPS_HI16 symbol:__vt__12LibContainer addend:0x90
+rom:0x7604C reloc:MIPS_LO16 symbol:__vt__12LibContainer addend:0x90
+// The out-of-line LibCallbackTransform destructor stores LibTransformOwner's vtable.
+rom:0x109A8 reloc:MIPS_HI16 symbol:__vt__17LibTransformOwner
+rom:0x109AC reloc:MIPS_LO16 symbol:__vt__17LibTransformOwner
+// FieldClass150C40 (script fade label) and the field copy of LibClass1746D0's constructor: secondary vtable parts.
+rom:0x21B38 reloc:MIPS_HI16 symbol:__vt__16FieldClass150C40 addend:0x1C
+rom:0x21B40 reloc:MIPS_LO16 symbol:__vt__16FieldClass150C40 addend:0x1C
+rom:0x21B48 reloc:MIPS_HI16 symbol:__vt__16FieldClass150C40 addend:0x90
+rom:0x21B50 reloc:MIPS_LO16 symbol:__vt__16FieldClass150C40 addend:0x90
+rom:0x21BEC reloc:MIPS_HI16 symbol:__vt__12LibContainer addend:0x1C
+rom:0x21BFC reloc:MIPS_LO16 symbol:__vt__12LibContainer addend:0x1C
+rom:0x21C00 reloc:MIPS_HI16 symbol:__vt__12LibContainer addend:0x90
+rom:0x21C08 reloc:MIPS_LO16 symbol:__vt__12LibContainer addend:0x90
+rom:0x21C1C reloc:MIPS_HI16 symbol:__vt__14LibClass1746D0 addend:0x1C
+rom:0x21C24 reloc:MIPS_LO16 symbol:__vt__14LibClass1746D0 addend:0x1C
+rom:0x21C28 reloc:MIPS_HI16 symbol:__vt__14LibClass1746D0 addend:0x90
+rom:0x21C34 reloc:MIPS_LO16 symbol:__vt__14LibClass1746D0 addend:0x90
+rom:0x21DC0 reloc:MIPS_HI16 symbol:__vt__16FieldClass150C40 addend:0x1C
+rom:0x21DC8 reloc:MIPS_LO16 symbol:__vt__16FieldClass150C40 addend:0x1C
+rom:0x21DD0 reloc:MIPS_HI16 symbol:__vt__16FieldClass150C40 addend:0x90
+rom:0x21DD8 reloc:MIPS_LO16 symbol:__vt__16FieldClass150C40 addend:0x90
+rom:0x21E00 reloc:MIPS_HI16 symbol:__vt__14LibClass1746D0 addend:0x1C
+rom:0x21E08 reloc:MIPS_LO16 symbol:__vt__14LibClass1746D0 addend:0x1C
+rom:0x21E14 reloc:MIPS_HI16 symbol:__vt__14LibClass1746D0 addend:0x90
+rom:0x21E1C reloc:MIPS_LO16 symbol:__vt__14LibClass1746D0 addend:0x90
+// SkillStatusAttachment: secondary vtable parts stored by its destructor.
+rom:0xE2B10 reloc:MIPS_HI16 symbol:__vt__21SkillStatusAttachment addend:0x1C
+rom:0xE2B18 reloc:MIPS_LO16 symbol:__vt__21SkillStatusAttachment addend:0x1C
+rom:0xE2B24 reloc:MIPS_HI16 symbol:__vt__21SkillStatusAttachment addend:0x90
+rom:0xE2B2C reloc:MIPS_LO16 symbol:__vt__21SkillStatusAttachment addend:0x90
+// FieldClass15AAF0: list part vtable stored by its destructor.
+rom:0xEC6D0 reloc:MIPS_HI16 symbol:__vt__16FieldClass15AAF0 addend:0x2C
+rom:0xEC6D8 reloc:MIPS_LO16 symbol:__vt__16FieldClass15AAF0 addend:0x2C
+// FieldClass159AB0: secondary vtable parts stored by its constructor and destructor.
+rom:0xDFED0 reloc:MIPS_HI16 symbol:__vt__16FieldClass159AB0 addend:0x74
+rom:0xDFED8 reloc:MIPS_LO16 symbol:__vt__16FieldClass159AB0 addend:0x74
+rom:0xDFEE4 reloc:MIPS_HI16 symbol:__vt__16FieldClass159AB0 addend:0x8C
+rom:0xDFEEC reloc:MIPS_LO16 symbol:__vt__16FieldClass159AB0 addend:0x8C
+rom:0xDFF80 reloc:MIPS_HI16 symbol:__vt__16FieldClass159AB0 addend:0x74
+rom:0xDFF98 reloc:MIPS_LO16 symbol:__vt__16FieldClass159AB0 addend:0x74
+rom:0xDFF88 reloc:MIPS_HI16 symbol:__vt__16FieldClass159AB0 addend:0x8C
+rom:0xDFFA0 reloc:MIPS_LO16 symbol:__vt__16FieldClass159AB0 addend:0x8C
+// func_0023D680 reads the second byte of a D_302570 pair.
+rom:0x60304 reloc:MIPS_HI16 symbol:D_302570 addend:0x1
+rom:0x6030C reloc:MIPS_LO16 symbol:D_302570 addend:0x1
+// FieldClass1537C0's secondary vtable for FieldClass1DD400 (+0x1C), in its destructor and constructor.
+rom:0x77F10 reloc:MIPS_HI16 symbol:__vt__16FieldClass1537C0 addend:0x1C
+rom:0x77F18 reloc:MIPS_LO16 symbol:__vt__16FieldClass1537C0 addend:0x1C
+rom:0x77FFC reloc:MIPS_HI16 symbol:__vt__16FieldClass1537C0 addend:0x1C
+rom:0x78014 reloc:MIPS_LO16 symbol:__vt__16FieldClass1537C0 addend:0x1C
+// func_0023E610 stores the last hit's vector and position at 0x00330000 - 0x4B00 and - 0x4AF0.
+rom:0x615F0 reloc:MIPS_HI16 symbol:D_32B500
+rom:0x61620 reloc:MIPS_LO16 symbol:D_32B500
+rom:0x61628 reloc:MIPS_HI16 symbol:D_32B510
+rom:0x6162C reloc:MIPS_LO16 symbol:D_32B510
+
+// LibContainer secondary transform and callback tables in the credits update.
+rom:0x11B6E8 reloc:MIPS_HI16 symbol:__vt__12LibContainer addend:0x1C
+rom:0x11B6F0 reloc:MIPS_LO16 symbol:__vt__12LibContainer addend:0x1C
+rom:0x11B6FC reloc:MIPS_HI16 symbol:__vt__12LibContainer addend:0x90
+rom:0x11B704 reloc:MIPS_LO16 symbol:__vt__12LibContainer addend:0x90
+rom:0x11B764 reloc:MIPS_HI16 symbol:__vt__12LibContainer addend:0x1C
+rom:0x11B76C reloc:MIPS_LO16 symbol:__vt__12LibContainer addend:0x1C
+rom:0x11B778 reloc:MIPS_HI16 symbol:__vt__12LibContainer addend:0x90
+rom:0x11B780 reloc:MIPS_LO16 symbol:__vt__12LibContainer addend:0x90
+rom:0x11B8D0 reloc:MIPS_HI16 symbol:__vt__12LibContainer addend:0x1C
+rom:0x11B8D8 reloc:MIPS_LO16 symbol:__vt__12LibContainer addend:0x1C
+rom:0x11B8E4 reloc:MIPS_HI16 symbol:__vt__12LibContainer addend:0x90
+rom:0x11B8EC reloc:MIPS_LO16 symbol:__vt__12LibContainer addend:0x90
+rom:0x11B968 reloc:MIPS_HI16 symbol:__vt__12LibContainer addend:0x1C
+rom:0x11B970 reloc:MIPS_LO16 symbol:__vt__12LibContainer addend:0x1C
+rom:0x11B97C reloc:MIPS_HI16 symbol:__vt__12LibContainer addend:0x90
+rom:0x11B984 reloc:MIPS_LO16 symbol:__vt__12LibContainer addend:0x90
+
+// Credits model rectangle fields in func_002F4730.
+rom:0x11760C reloc:MIPS_HI16 symbol:D_31C2A0 addend:0xC
+rom:0x11761C reloc:MIPS_LO16 symbol:D_31C2A0 addend:0xC
+rom:0x11762C reloc:MIPS_HI16 symbol:D_31C2A0 addend:0x8
+rom:0x117634 reloc:MIPS_LO16 symbol:D_31C2A0 addend:0x8
+rom:0x117638 reloc:MIPS_HI16 symbol:D_31C2A0 addend:0x4
+rom:0x117640 reloc:MIPS_LO16 symbol:D_31C2A0 addend:0x4
+rom:0x1178D0 reloc:MIPS_HI16 symbol:D_31C2A0 addend:0xC
+rom:0x1178DC reloc:MIPS_LO16 symbol:D_31C2A0 addend:0xC
+rom:0x1178EC reloc:MIPS_HI16 symbol:D_31C2A0 addend:0x4
+rom:0x1178F0 reloc:MIPS_LO16 symbol:D_31C2A0 addend:0x4
+rom:0x1178F4 reloc:MIPS_HI16 symbol:D_31C2A0 addend:0x8
+rom:0x1178FC reloc:MIPS_LO16 symbol:D_31C2A0 addend:0x8

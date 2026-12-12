@@ -462,7 +462,7 @@ extern "C" void func_001DD860(FieldClass150060* list);
 #endif
 
 #ifdef __cplusplus
-class FieldClass151510;
+class FieldClass152430;
 
 /**
  * @brief Update the type-0x2 and type-0x20000 objects in a list through slots 12 and 14.
@@ -488,7 +488,7 @@ extern "C" void func_001DD9A0(FieldClass150060* list, s8 mode, s32 arg);
  * @param arg1 Second argument passed to func_0045BD20.
  * @return 1 when a test succeeds, otherwise 0.
  */
-extern "C" s32 func_001DDBA0(FieldClass150060* list, FieldClass151510* self, void* arg0, void* arg1);
+extern "C" s32 func_001DDBA0(FieldClass150060* list, FieldClass152430* self, void* arg0, void* arg1);
 
 /**
  * Partial list head reached through a listed object's owner pointer at offset
@@ -515,7 +515,7 @@ public:
  * @param target In: object whose shape is tested; nothing is tested when bit 22 at its offset 0x204 is set. Out: the object found.
  * @return True when an object is found; it is also stored at the list's offset 0x94.
  */
-extern "C" bool func_001DDD30(FieldListOwner94* list, FieldClass151510** target);
+extern "C" bool func_001DDD30(FieldListOwner94* list, FieldClass152430** target);
 
 /** Resident Lib list that many Field objects insert themselves into. */
 extern "C" LibUpdateList* g_update_list;

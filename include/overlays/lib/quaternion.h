@@ -402,6 +402,18 @@ public:
     }
 
     /**
+     * @brief Copy all components without returning a copy.
+     * @param other Source matrix.
+     */
+    void set(const LibMatrix44Value& other)
+    {
+        ((unsigned __int128*)this)[0] = ((const unsigned __int128*)&other)[0];
+        ((unsigned __int128*)this)[1] = ((const unsigned __int128*)&other)[1];
+        ((unsigned __int128*)this)[2] = ((const unsigned __int128*)&other)[2];
+        ((unsigned __int128*)this)[3] = ((const unsigned __int128*)&other)[3];
+    }
+
+    /**
      * @brief Copy all components.
      * @param other Source matrix.
      * @return A copy of this matrix.

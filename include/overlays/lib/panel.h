@@ -224,6 +224,28 @@ struct LibPanel : public LibWidget
         return transition_state == state;
     }
 };
+
+/** Arguments func_004C4B90 builds a panel's packet from. */
+struct LibPanelDrawArgs
+{
+    const LibVector4* position;
+    const LibUiRect16* rect;
+    u32 address;
+    u32* colors;
+    float alpha;
+    float unk84;
+    u8 unk8b;
+    u8 unk8a;
+};
+
+/**
+ * @brief Write a panel's drawing packet.
+ * @param panel Panel.
+ * @param packet Where the packet's contents start.
+ * @param args What to draw.
+ * @return The end of the packet.
+ */
+extern "C" u8* func_004C4B90(LibPanel* panel, u8* packet, const LibPanelDrawArgs* args);
 #endif
 
 /**

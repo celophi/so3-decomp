@@ -131,15 +131,15 @@ public:
     /** @brief Clear the buffers and state, and allocate the 300-bit trophy flags. */
     FieldClass15B9C0();
 
+    /** @brief Free the buffers and the list entries. */
+    virtual ~FieldClass15B9C0();
+
     /**
      * @brief Get a character's name from the field runtime's name table.
      * @param index One-based character slot.
      * @return Stored name.
      */
     virtual char* get_character_name(s32 index);
-
-    /** @brief Free the buffers and the list entries. */
-    virtual ~FieldClass15B9C0();
 
     /**
      * @brief Perform no work.

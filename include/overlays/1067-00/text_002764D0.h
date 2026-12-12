@@ -25,6 +25,12 @@
 #include "overlays/lib/tracks.h"
 #include "overlays/1067-00/text_001DD3C0.h"
 #include "overlays/1067-00/field_class_1553b0.h"
+#ifdef __cplusplus
+class FieldTimedQuadController;
+class FieldClass155580;
+class FieldClass156E60;
+class FieldClass1557B0;
+#endif
 
 /**
  * @brief Prepare the battle overlay, archive and selected resources while in the field.
@@ -94,38 +100,18 @@ public:
     u8 unk7d4;
     s8 unk7d5;
     u8 refresh_pending : 1;
-    u8 include_optional_resource : 1;
+    bool include_optional_resource : 1;
     u8 unk7d6_2_7 : 6;
 };
 #endif
 
 typedef struct FieldFlaggedListObject FieldFlaggedListObject;
-typedef struct FieldObject22E680
-{
-    u8 unk00[0x24];
-    s32 unk24;
-    u8 unk28[0x24];
-    u8 unk4c_0 : 1;
-    u8 unk4c_1 : 1;
-    u8 unk4c_2 : 1;
-    u8 unk4c_3 : 1;
-    u8 unk4c_4 : 1;
-    u8 unk4c_5 : 1;
-    u8 unk4c_6 : 1;
-    u8 unk4c_7 : 1;
-    u8 unk4d[3];
-    void* unk50;
-    u8 unk54[0xC];
-    u8 unk60;
-} FieldObject22E680;
-typedef struct FieldObject155540 FieldObject155540;
 typedef struct FieldFloatState28F00 FieldFloatState28F00;
 typedef struct FieldEntryOwner293F0 FieldEntryOwner293F0;
-typedef struct FieldFlagTable2BB00 FieldFlagTable2BB00;
 typedef struct FieldLookupNode2BF70 FieldLookupNode2BF70;
 typedef struct FieldLookupList2BF70 FieldLookupList2BF70;
 typedef struct FieldFlagState271B0 FieldFlagState271B0;
-typedef struct FieldFlagState2B320 FieldFlagState2B320;
+typedef struct FieldPartyState276F0 FieldPartyState276F0;
 typedef struct FieldState2BAF0 FieldState2BAF0;
 typedef struct FieldQword27A9A0 FieldQword27A9A0;
 typedef struct FieldState27A9A0 FieldState27A9A0;
@@ -152,6 +138,13 @@ s32 func_00276BE0(FieldFlagState271B0* object);
 s32 func_00276DF0(void* object);
 
 /**
+ * @brief Create a FieldClass15BBB0 in the renderer's list and reset the script's scale.
+ * @param object Script state.
+ * @return Always 1.
+ */
+s32 func_00276E20(FieldFlagState271B0* object);
+
+/**
  * @brief Update bit 1 of the receiver's flag byte from its stored word.
  * @param object Receiver to update.
  * @return Always 1.
@@ -159,11 +152,25 @@ s32 func_00276DF0(void* object);
 s32 func_002771B0(FieldFlagState271B0* object);
 
 /**
+ * @brief Set every bit flag in the two preset ranges.
+ * @param object Script state; unused.
+ * @return Always 1.
+ */
+s32 func_002771E0(void* object);
+
+/**
  * @brief Set the resident flag from the low bit of the receiver's word.
  * @param object Receiver supplying the word.
  * @return Always 1.
  */
 s32 func_00277610(FieldFlagState271B0* object);
+
+/**
+ * @brief Set the selected actor's bit 3 at 0x4A5 from the first variable and set bit 4.
+ * @param object Script state.
+ * @return One, or zero with the wait value set when the actor has no model.
+ */
+s32 func_002779C0(FieldFlagState271B0* object);
 
 /**
  * @brief Set a float immediately or start a timed change toward it.
@@ -174,13 +181,13 @@ s32 func_00277610(FieldFlagState271B0* object);
 void func_00278F00(FieldFloatState28F00* object, float target, float duration);
 
 /**
- * @brief Apply or clear a field state using the selected list node and callback data.
- * @param state Receiver holding the current field state.
- * @param node Selected list node, or null to clear the current state.
- * @param data Sixteen bytes copied into the active state.
- * @return Nonzero when the state operation succeeds.
+ * @brief Follow a list node with an attached transform offset by the data, or release the transform.
+ * @param actor Actor to update.
+ * @param node List node to follow, or null to release the attached transform.
+ * @param data Sixteen-byte offset, also kept in the actor.
+ * @return Zero when the actor has no target for a new transform, otherwise 1.
  */
-s32 func_00278D90(void* state, FieldFlaggedListObject* node, const void* data);
+s32 func_00278D90(FieldClass155580* actor, FieldFlaggedListObject* node, const void* data);
 
 /**
  * @brief Clear bit 0 in inactive entries of a 26-entry array.
@@ -216,35 +223,6 @@ void func_0027A550(FieldState2A550* object, u32 value14, const FieldSource2A550*
 void func_0027A6F0(FieldState2A550* object, u32 value14, u32 value50,
                    const void* data, u32 value18, u32 value28, u32 value2c, u32 value30);
 
-/**
- * @brief Clear two receiver flags and set its state word to -3.
- * @param object Receiver to update.
- */
-void func_0027A3E0(FieldFlagState2B320* object);
-
-/**
- * @brief Clear two receiver flags and set its state word to -3.
- * @param object Receiver to update.
- */
-void func_0027A6B0(FieldFlagState2B320* object);
-
-/**
- * @brief Detach the receiver and add it to the resident object queue.
- * @param object Receiver to detach and queue.
- */
-void func_002782A0(void* object);
-
-/**
- * @brief Detach the receiver and add it to the resident object queue.
- * @param object Receiver to detach and queue.
- */
-void func_002782D0(void* object);
-
-/**
- * @brief Clear the receiver's attached state and update its flags.
- * @param object Receiver to reset.
- */
-void func_0027ABF0(FieldObject22E680* object);
 
 /**
  * @brief Store five words and two aligned 16-byte values.
@@ -275,12 +253,6 @@ void func_0027B2A0(FieldState27B2A0* object, u32 value14, u32 value18,
                    u32 value28, u32 value34, u32 value2c, u32 value30);
 
 /**
- * @brief Clear bit 3 of the receiver's flag byte and set its state word to -3.
- * @param object Receiver to update.
- */
-void func_0027B320(FieldFlagState2B320* object);
-
-/**
  * @brief Update a stored word and set its change flag when needed.
  * @param object Receiver to update.
  * @param value Word to store.
@@ -289,27 +261,11 @@ void func_0027B320(FieldFlagState2B320* object);
 void func_0027B390(ResidentContextObject58* object, u32 value, s32 force);
 
 /**
- * @brief Set the context's two signed script values.
- * @param object Field-context object to update.
- * @param first First signed value.
- * @param second Second signed value.
- */
-void func_0027B3D0(void* object, s32 first, s32 second);
-
-/**
  * @brief Test the state byte of the receiver's attached object.
  * @param object Field-context object to inspect.
  * @return One when the attachment exists and its byte at +0x15 is 5.
  */
 s32 func_0027B710(ResidentContextObject58* object);
-
-/**
- * @brief Load the line count and positions of a text from a resource slot.
- * @param object Field-context object receiving the positions at +0x90 and the count at +0x1B0.
- * @param slot Resource slot of the text.
- * @param key Key of the text in the slot.
- */
-void func_0027B4C0(ResidentContextObject58* object, s32 slot, u32 key);
 
 /**
  * @brief Store a word and mark the receiver ready.
@@ -320,53 +276,11 @@ void func_0027B4C0(ResidentContextObject58* object, s32 slot, u32 key);
 void func_0027BAF0(FieldState2BAF0* object, u32 value, s32 unused);
 
 /**
- * @brief Set bit 0 or bit 3 of the receiver's flag byte from bit 5.
- * @param object Receiver whose flag byte is updated.
- */
-void func_0027C080(FieldFlagState2B320* object);
-
-/**
- * @brief Return the selected entry's flag category.
- * @param object Receiver holding the entry array.
- * @param index Signed entry index.
- * @return 1 for bit 2, 2 for bit 0, or 0 otherwise.
- */
-s32 func_0027BB00(FieldFlagTable2BB00* object, s8 index);
-
-/**
- * @brief Return the selected request's progress.
- * @param object Receiver holding the entry array.
- * @param index Signed entry index.
- * @return The request's progress value.
- */
-s32 func_0027BB50(FieldFlagTable2BB00* object, s8 index);
-
-/**
- * @brief Clear one or all requests.
- * @param object Request table.
- * @param index Request slot, or -1 for all slots.
- */
-void func_0027BC80(ResidentContextObject58* object, s8 index);
-
-/**
  * @brief Mark every listed object whose key matches.
  * @param object Object table.
  * @param key Key to match.
  */
 void func_0027B640(ResidentContextObject58* object, s32 key);
-
-/**
- * @brief Queue a request in the next free slot.
- * @param object Request table.
- * @param first First request value.
- * @param second Second request value.
- * @param third Third request value.
- * @param fourth Fourth request value.
- * @param attachment Attached object, or null.
- * @param flag Request flag.
- * @return Request slot.
- */
-s32 func_0027BDD0(ResidentContextObject58* object, s32 first, s32 second, s32 third, s32 fourth, void* attachment, u32 flag);
 
 /**
  * @brief Update the selected entry with four caller values.
@@ -388,11 +302,11 @@ void func_0027C0D0(void* context, s32 id, u32 first, u32 mode, u32 second, u32 t
 void func_0027C130(void* context, s32 id, u32 extra);
 
 /**
- * @brief Process an indexed operation on the field-context object.
- * @param object Field-context object to update.
- * @param index Operation index.
+ * @brief Start loading a music track unless it's the one already loaded, replacing the current music loader.
+ * @param list Sound list holding the music loader.
+ * @param index Music table index, below 90.
  */
-void func_0027B7D0(ResidentContextObject58* object, u32 index);
+void func_0027B7D0(FieldClass1557B0* list, s32 index);
 
 /**
  * @brief Find a list node by its stored key.
@@ -403,11 +317,39 @@ void func_0027B7D0(ResidentContextObject58* object, u32 index);
 FieldLookupNode2BF70* func_0027BF70(FieldLookupList2BF70* object, u32 key);
 
 /**
- * @brief Report the fixed type value for this receiver.
- * @param object Receiver to inspect.
- * @return Always 4.
+ * @brief Collect the ids of the party's present characters.
+ * @param object Script state receiving the ids and their count.
+ * @return Always 1.
  */
-s32 func_00278300(FieldObject155540* object);
+s32 func_002776F0(FieldPartyState276F0* object);
+
+/**
+ * @brief Create a FieldClass155610 and add it to the context's object list.
+ * @param object Script state; unused.
+ * @return Always 1.
+ */
+s32 func_00277CB0(void* object);
+
+/**
+ * @brief Create a FieldClass15BA30 and add it to the update list.
+ * @param object Script state; unused.
+ * @return Always 1.
+ */
+s32 func_00277110(void* object);
+
+/**
+ * @brief Create a FieldClass15BA10 and add it to the update list.
+ * @param object Script state; unused.
+ * @return Always 1.
+ */
+s32 func_00277160(void* object);
+
+/**
+ * @brief Create a FieldClass15B1D0 and add it to the update list.
+ * @param object Script state; unused.
+ * @return Always 1.
+ */
+s32 func_002775C0(void* object);
 
 /**
  * @brief Return the fixed value 1.
@@ -438,20 +380,14 @@ s32 func_00277640(void* object);
 s32 func_00277CA0(void* object);
 
 /**
- * @brief Perform no work.
- * @param object Receiver or first argument; unused.
- */
-void func_00278950(void* object);
-
-/**
- * @brief Change the receiver's identifier and update its transition state.
- * @param object Receiver containing the current identifier.
- * @param identifier New signed identifier; -2 selects the special transition.
+ * @brief Switch to another music track, releasing the current loader unless the track is -2.
+ * @param list Sound list holding the current track.
+ * @param identifier New track.
  * @param first First transition value.
  * @param second Second transition value.
- * @return Zero when the identifier is unchanged, or one after a change.
+ * @return Zero when the track is unchanged, otherwise 1.
  */
-s32 func_0027CB50(void* object, s32 identifier, s32 first, s32 second);
+s32 func_0027CB50(FieldClass1557B0* list, s32 identifier, s32 first, s32 second);
 
 /**
  * @brief Apply the stored context identifier using the supplied transition value.
@@ -460,6 +396,14 @@ s32 func_0027CB50(void* object, s32 identifier, s32 first, s32 second);
  */
 void func_0027CB20(ResidentContextObject58* object, s32 value);
 
+/**
+ * @brief Start moving the receiver's level at offset 0x1D0 toward a target.
+ * @param object Field-context object holding the level.
+ * @param target Level to reach.
+ * @param duration Requested duration; raised to at least one, and lengthened when the rate would pass 2000.
+ */
+void func_0027C180(ResidentContextObject58* object, float target, float duration);
+
 #ifdef __cplusplus
 }
 
@@ -467,10 +411,15 @@ void func_0027CB20(ResidentContextObject58* object, s32 value);
 class FieldClass155610 : public FieldClass1553B0
 {
 public:
+    /** @brief Create the timed quad controller and add it to the context's object list. */
+    FieldClass155610();
+
     virtual ~FieldClass155610();
 
     /** @brief Update the controller. */
     virtual void update();
+
+    FieldTimedQuadController* unk20;
 };
 #endif
 
@@ -483,6 +432,15 @@ struct ResidentContextObject58;
 /** Run the shutdown hook on each object in the retained list. */
 void func_0027C020(struct ResidentContextObject58* object);
 
+struct FieldList27B5F0;
+
+/**
+ * @brief Test whether any listed node has a non-negative word at offset 0x24.
+ * @param object Owner of the list.
+ * @return One when such a node exists, otherwise zero.
+ */
+s32 func_0027B5F0(const struct FieldList27B5F0* object);
+
 #ifdef __cplusplus
 }
 #endif
@@ -492,6 +450,40 @@ void func_0027C020(struct ResidentContextObject58* object);
 #include "overlays/1067-00/text_001E1590.h"
 #include "overlays/1067-00/field_list.h"
 #include "main/sound.h"
+
+/** Arguments of a 0x401E text code: a music number and a second value. */
+struct FieldTextMusicCue
+{
+    s16 music;
+    s16 second;
+};
+
+/** Queued voice request in FieldClass1557B0's ring of eight. */
+struct FieldVoiceRequest
+{
+    FieldVoiceRequest()
+    {
+        unk1c_0 = 0;
+        unk1c_2 = 0;
+        voice = -1;
+        unk18 = 0;
+        unk14 = 0x40;
+    }
+
+    void* attachment;
+    s32 voice;
+    s32 number;
+    s32 unk0c;
+    s32 unk10;
+    s32 unk14;
+    s16 unk18;
+    s16 unk1a;
+    u8 unk1c_0 : 1;
+    u8 unk1c_1 : 1;
+    u8 unk1c_2 : 1;
+    u8 unk1c_3_7 : 5;
+    u8 unk1d[3];
+};
 
 /** Retained field object list that also owns the field's music resource loader. */
 class FieldClass1557B0 : public FieldListObject, public FieldClass1502A0
@@ -545,15 +537,61 @@ public:
         }
     }
 
-    u8 unk8c[0x13C];
+    /**
+     * @brief Check the byte at offset 0x1E8.
+     * @return True when it is set.
+     */
+    bool music_loaded()
+    {
+        if (!music_loader)
+        {
+            return false;
+        }
+
+        if (music_loader->request_state != 5)
+        {
+            return false;
+        }
+
+        return true;
+    }
+
+    bool test_unk1e8()
+    {
+        if (unk1e8)
+        {
+            return true;
+        }
+
+        return false;
+    }
+
+    u8 unk8c[4];
+    FieldTextMusicCue cues[8];
+    FieldVoiceRequest requests[8];
+    s32 cue_count;
+    s32 music;
+    s32 unk1b8;
+    s32 previous_music;
+    s32 unk1c0;
+    s32 unk1c4;
     FieldResourceLoader* music_loader;
     u8* unk1cc;
-    u8 unk1d0[0x1A];
+    float unk1d0;
+    float unk1d4;
+    float unk1d8;
+    float unk1dc;
+    float unk1e0;
+    s32 unk1e4;
+    s8 unk1e8;
+    s8 next_request;
     u8 unk1ea_0 : 1;
     u8 music_stopped : 1;
     u8 unk1ea_2 : 1;
     u8 music_playing : 1;
-    u8 unk1ea_4_7 : 4;
+    u8 unk1ea_4 : 1;
+    u8 unk1ea_5 : 1;
+    u8 unk1ea_6_7 : 2;
     u8 unk1eb;
 };
 
@@ -576,6 +614,58 @@ extern "C" {
  * @param list List holding the loader.
  */
 void func_0027B740(FieldClass1557B0* list);
+
+/**
+ * @brief Request a music track and switch to the sound bank the track needs.
+ * @param list List holding the music state.
+ * @param music Music number; negative values are ignored.
+ * @param second Second request value; negative values are ignored.
+ */
+void func_0027B3D0(FieldClass1557B0* list, s32 music, s32 second);
+
+/**
+ * @brief Read a text's music cues and switch to the sound bank of the first valid one.
+ * @param list List receiving the cues and their count.
+ * @param slot Resource slot of the text.
+ * @param key Key of the text in the slot.
+ */
+void func_0027B4C0(FieldClass1557B0* list, s32 slot, u32 key);
+
+/**
+ * @brief Report whether a voice request is playing or waiting.
+ * @param list List holding the requests.
+ * @param index Request slot.
+ * @return 1 while playing, 2 while waiting, otherwise 0.
+ */
+s32 func_0027BB00(FieldClass1557B0* list, s8 index);
+
+/**
+ * @brief Report a voice request's playback state.
+ * @param list List holding the requests.
+ * @param index Request slot.
+ * @return The voice level state while playing, -1 for a free slot, otherwise 0.
+ */
+s32 func_0027BB50(FieldClass1557B0* list, s8 index);
+
+/**
+ * @brief Stop and free one voice request, or all of them.
+ * @param list List holding the requests.
+ * @param index Request slot, or -1 for all slots.
+ */
+void func_0027BC80(FieldClass1557B0* list, s8 index);
+
+/**
+ * @brief Queue a voice request in the next slot of the ring and switch to its sound bank.
+ * @param list List holding the requests.
+ * @param number Sound number, also the music number whose bank is needed.
+ * @param second Value stored at offset 0x0C.
+ * @param third Value stored at offset 0x10.
+ * @param fourth Value stored at offset 0x1A.
+ * @param attachment Attached object, or null.
+ * @param flag Nonzero to set bit 1 of the request flags.
+ * @return The request slot, or -1 when the number has no sound bank.
+ */
+s32 func_0027BDD0(FieldClass1557B0* list, s32 number, s32 second, s32 third, s32 fourth, void* attachment, u32 flag);
 
 }
 #endif
@@ -612,6 +702,132 @@ class FieldClass1516A0;
  * @param script Script context being constructed.
  */
 extern "C" void func_002764D0(FieldClass1516A0* script);
+#endif
+
+#ifdef __cplusplus
+#include "overlays/1067-00/field_class_155780.h"
+
+/** Field list object with a 50-tick delay, with vtable D_155540 in main data. */
+class FieldClass155540 : public FieldListObject
+{
+public:
+    /** @brief Start with a 50-tick delay, the flag clear and nothing attached. */
+    FieldClass155540()
+    {
+        unk18 = 50.0f;
+        unk1d_0 = 0;
+        unk14 = 0;
+    }
+
+    virtual ~FieldClass155540();
+
+    /**
+     * @brief Report the list this object joins by default.
+     * @return Always 4.
+     */
+    virtual s32 get_default_list_kind();
+
+    /** @brief Detach the object and add it to the resident release queue. */
+    virtual void func_001DD7B0();
+
+    /** @brief Count down the delay and run the attached action. */
+    virtual void update();
+
+    FieldClass156E60* unk14;
+    float unk18;
+    u8 unk1c;
+    u8 unk1d_0 : 1;
+    u8 unk1d_1_7 : 7;
+};
+
+/**
+ * @brief Start a timed field transition, optionally with an effect object and a rumble.
+ * @param object Transition object to start.
+ * @param effect Nonzero to add the effect object and rumble the pad.
+ * @param position Effect position.
+ * @param direction Effect direction.
+ * @param delay Transition time in ticks.
+ * @return Zero when a transition is already running, otherwise 1.
+ */
+extern "C" s32 func_00278760(FieldClass155540* object, s32 effect, const FieldVec4A* position, const FieldVec4A* direction,
+                             float delay);
+
+/** FieldClass155750 variant with vtable D_1556C0, allocated from the Lib heap. */
+class FieldClass1556C0 : public FieldClass155750
+{
+public:
+    /**
+     * @brief Allocate through the Lib heap.
+     * @param size Allocation size.
+     * @return Storage or null.
+     */
+    static void* operator new(u32 size);
+
+    /**
+     * @brief Release through the Lib heap.
+     * @param object Storage to release.
+     */
+    static void operator delete(void* object);
+
+    /** @brief Clear the two lookup flags and set state bit 5. */
+    FieldClass1556C0()
+    {
+        unk69_0 = 0;
+        unk69_1 = 0;
+        unk4c_5 = 1;
+    }
+
+    virtual ~FieldClass1556C0();
+
+    /** @brief Look up the named entry once the scene has a model, then run the base update. */
+    virtual void update();
+
+    /** @brief Stop the sound: clear bit 3 at 0x4C, set the state to -3 and clear the lookup flag. */
+    virtual void func_slot24();
+
+    char unk58[0x10];
+    u8 unk68;
+    u8 unk69_0 : 1;
+    u8 unk69_1 : 1;
+    u8 unk69_2_7 : 6;
+};
+
+/** FieldClass152740 variant with vtable D_155720, allocated from the Lib heap. */
+class FieldClass155720 : public FieldClass152740
+{
+public:
+    /**
+     * @brief Allocate through the Lib heap.
+     * @param size Allocation size.
+     * @return Storage or null.
+     */
+    static void* operator new(u32 size);
+
+    /**
+     * @brief Release through the Lib heap.
+     * @param object Storage to release.
+     */
+    static void operator delete(void* object);
+
+    /** @brief Set state bit 5. */
+    FieldClass155720();
+
+    virtual ~FieldClass155720();
+
+    u8 unk270[0x10];
+};
+
+/** FieldClass155720 variant with vtable D_1556F0. */
+class FieldClass1556F0 : public FieldClass155720
+{
+public:
+    virtual ~FieldClass1556F0();
+
+    /** @brief Update the object's sound from the camera's distance to the segment at offset 0x280. */
+    virtual void update();
+
+    FieldVec4B unk280[2];
+};
 #endif
 
 #endif

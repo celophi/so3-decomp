@@ -20,6 +20,9 @@
 #include "overlays/lib/object_registry.h"
 #include "overlays/lib/render_buffer.h"
 #include "sdk/main/libc_guess_0013A4C0.h"
+#include "overlays/lib/quaternion.h"
+#include "overlays/lib/transform_vu0.h"
+#include "overlays/1067-00/text_0028E530.h"
 
 #include "overlays/1067-00/text_0021FB80.h"
 #include "overlays/1067-00/text_00207AF0.h"
@@ -41,6 +44,10 @@
 #include "sdk/main/libc_guess_0013C948.h"
 
 #include "overlays/1067-00/text_00272360.h"
+#include "overlays/lib/shadow_caster.h"
+#include "main/packet.h"
+#include "sdk/main/libc_guess_00137290.h"
+#include "sdk/main/libgraph_0012EAC8.h"
 #include "overlays/1067-00/text_0021DB80.h"
 
 #include "overlays/1067-00/text_00291B80.h"
@@ -207,8 +214,6 @@ struct FieldLoaderState
 
 extern "C"
 {
-    extern u32 D_001B6434;
-
     extern u32 D_001B659C;
 
     extern u32 D_001B65A8;
@@ -291,8 +296,6 @@ extern "C" u32 D_001B65AC;
 
 extern "C" u32 D_001B651C;
 
-extern "C" u32 D_001B654C;
-
 extern "C" u32 D_001B6548;
 
 extern "C" u8 D_001B6510;
@@ -312,13 +315,6 @@ extern "C" FieldTrackPool<FieldClass177BE0>* g_float_quaternion_track_pool;
 extern "C" FieldTrackPool<FieldClass174440>* g_quaternion_curve_track_pool;
 
 extern "C" FieldTrackPool<FieldClass1730F0>* g_quaternion_track_pool;
-
-/** Partial receiver with a byte at offset 0x60. */
-struct FieldByte60AE9E0
-{
-    u8 pad[0x60];
-    u8 value;
-};
 
 /** Partial receiver with a float at offset 0x4C. */
 struct FieldFloat4CAE9E0
@@ -1115,7 +1111,141 @@ void FieldTimedQuadController::func_002721A0()
     }
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002AE9E0", func_002AFDD0);
+/**
+ * @brief Test whether an object is hidden from foot shadows.
+ * @param object Object to test.
+ * @return 1 when either hide bit is set, otherwise 0.
+ */
+static inline s32 is_hidden(const FieldClass152430* object)
+{
+    if (object->unk204 & 0x80200)
+    {
+        return 1;
+    }
+
+    return 0;
+}
+
+/**
+ * @brief Return the planted foot position.
+ * @param foot Foot placement record.
+ * @return Foot position.
+ */
+static inline const FieldVec4B& planted_position(const FieldFootPlacement* foot)
+{
+    return foot->foot_position;
+}
+
+/**
+ * @brief Copy a quad corner.
+ * @param destination Corner to fill.
+ * @param source Corner to copy.
+ */
+static inline void copy_corner(FieldVec4A* destination, const FieldVec4A* source)
+{
+    *destination = *source;
+}
+
+/**
+ * @brief Offset a point by a vector.
+ * @param point Point to offset.
+ * @param offset Offset to add to x, y and z.
+ * @return Offset point.
+ */
+static inline FieldVec4B offset_point(const FieldVec4B& point, const FieldVec4A& offset)
+{
+    FieldVec4B result(point);
+    result.x += offset.x;
+    result.y += offset.y;
+    result.z += offset.z;
+    return result;
+}
+
+/**
+ * @brief Add a shadow quad under the first planted foot of an actor.
+ * @param controller Quad controller receiving the quad.
+ * @param object Actor casting the shadow.
+ * @param height Height added to each corner.
+ */
+extern "C" void func_002AFDD0(FieldTimedQuadController* controller, FieldClass152430* object, float height)
+{
+    if (!controller->unk1C_0 || !(object->unk78 & 8))
+    {
+        return;
+    }
+
+    FieldClass152F00* actor = static_cast<FieldClass152F00*>(object);
+
+    u8 hidden = is_hidden(object);
+
+    if (hidden)
+    {
+        return;
+    }
+
+    for (s32 side = 0; side < 2; side++)
+    {
+        FieldFootPlacement* foot = static_cast<FieldFootPlacement*>(side == 0 ? actor->unk57c : actor->unk580);
+
+        if (!foot || !foot->unkac_0)
+        {
+            continue;
+        }
+
+        if (!controller->accepts_source(actor, foot))
+        {
+            continue;
+        }
+
+        LibMatrix44Value matrix;
+        vu0_start_microprogram_720_vf5(&actor->unk30);
+        matrix_row_vector(matrix, 3).x = 0.0f;
+        matrix_row_vector(matrix, 3).y = 0.0f;
+        matrix_row_vector(matrix, 3).z = 0.0f;
+        matrix_row_vector(matrix, 3).w = 1.0f;
+        vu0_wait_microprogram();
+        vu0_store_rows_vf8_vf10(&matrix);
+        vu0_load_matrix(&matrix);
+        FieldVec4B base = planted_position(foot);
+        base.y = foot->ground_height;
+        FieldVector4 vertices[4];
+
+        for (s32 i = 0; i < 4; i++)
+        {
+            FieldVec4A corner;
+
+            switch (i)
+            {
+            case 0:
+                copy_corner(&corner, &FieldVec4A(-9.0f, -2.0f, 20.0f, 1.0f));
+                break;
+            case 1:
+                copy_corner(&corner, &FieldVec4A(-9.0f, -2.0f, -20.0f, 1.0f));
+                break;
+            case 2:
+                copy_corner(&corner, &FieldVec4A(9.0f, -2.0f, 20.0f, 1.0f));
+                break;
+            case 3:
+                copy_corner(&corner, &FieldVec4A(9.0f, -2.0f, -20.0f, 1.0f));
+                break;
+            }
+
+            corner.y += height;
+            func_004336E0(&corner, &corner);
+            reinterpret_cast<FieldVec4B&>(vertices[i]) = offset_point(base, corner);
+        }
+
+        u8 alpha = actor->unk208 >> 24;
+
+        if (!alpha)
+        {
+            alpha = 0x40;
+        }
+
+        controller->add_quad(vertices, side, alpha);
+        return;
+    }
+}
 
 /**
  * @brief Add a timed quad in the first free record slot.
@@ -1159,6 +1289,16 @@ void FieldTimedQuadController::add_quad(const FieldVector4* vertices, u8 side, u
     }
 }
 
+/** Model drawn in bucket 4, with vtables D_158EF0 and D_158FA4 in main data. */
+class FieldClass158EF0 : public LibModel
+{
+public:
+    virtual ~FieldClass158EF0();
+
+    /** @brief Draw in bucket 4. */
+    virtual void set_default_draw_bucket();
+};
+
 INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002AE9E0", update__24FieldTimedQuadControllerFv);
 
 /** @brief Initialize the quad pool and rendering state. */
@@ -1173,11 +1313,15 @@ FieldTimedQuadController::FieldTimedQuadController()
     renderer_external = 0;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002AE9E0", func_002B0A10);
-
-extern "C" void func_002B0A80(FieldByte60AE9E0* object)
+/** @brief Destroy the model. */
+FieldClass158EF0::~FieldClass158EF0()
 {
-    object->value = 4;
+}
+
+/** @brief Draw in bucket 4. */
+void FieldClass158EF0::set_default_draw_bucket()
+{
+    draw_bucket = 4;
 }
 
 /** @brief Destroy the shutdown sequence. */
@@ -1221,9 +1365,202 @@ bool func_002B0BC0(FieldFlagOwner2B0BC0* object)
     return target->first || target->second;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002AE9E0", func_002B0C00);
+/** Object whose display context sizes the VRAM fill. */
+struct FieldVramClearOwner
+{
+    u8 unk00[0xC];
+    ResidentDisplayContext* display;
+};
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002AE9E0", func_002B0D80);
+extern "C" GsLoadImage D_32B790;
+
+/**
+ * @brief Fill the used VRAM with one byte value, one 256x256 32-bit block per 0x40 pages, waiting for each upload.
+ * @param owner Object whose display context sizes the area.
+ * @param value Byte to fill with.
+ */
+extern "C" void func_002B0C00(FieldVramClearOwner* owner, u8 value)
+{
+    sceGsSyncPath(0, 0);
+    ResidentDisplayContext* display = owner->display;
+    s32 half_height = display->viewport_height / 2;
+    s32 half_width = display->viewport_width / 2;
+    s32 size = (half_width + half_width) * (half_height + half_height) * 8 + 0x118000;
+    u8* pixels = static_cast<u8*>(memalign(0x80, 0x40000));
+
+    if (pixels)
+    {
+        memset_guess(pixels, value, 0x40000);
+        s32 count = size / 0x40000 + 1;
+
+        for (s32 i = 0; i < count; i++)
+        {
+            sceGsSetDefLoadImage(&D_32B790, (i * 0x10000) / 64, 4, 1, 0, 0, 0x100, 0x100);
+            FlushCache(0);
+            sceGsExecLoadImage(&D_32B790, pixels);
+            sceGsSyncPath(0, 0);
+        }
+
+        lib_upload_default_palette();
+        delete[] pixels;
+    }
+}
+
+extern "C" void func_004DD310(LibCameraContext* display, s32 index, u8 red, u8 green, u8 blue, u8 alpha);
+
+extern LibCamera* g_scene_camera;
+extern LibDebugListener* g_display_callbacks;
+
+/**
+ * @brief Rebuild the field display at 640x224, then the texture cache, the field runtime and the scene camera's
+ *        screen bounds, and fill the VRAM.
+ * @param context Resident context that keeps the display.
+ * @param flag Nonzero for the full-height scale, the given clear colour and a smaller texture cache.
+ * @param address Clear colour as 0xAABBGGRR; its low byte also fills the VRAM.
+ */
+extern "C" void func_002B0D80(ResidentContext* context, s32 flag, u32 address)
+{
+    delete context->unk0c;
+    context->unk0c = 0;
+
+    if (g_texture_cache != reinterpret_cast<LibTextureCache*>(EE_SCRATCHPAD))
+    {
+        ::operator delete(g_texture_cache);
+    }
+
+    g_texture_cache = 0;
+    delete g_screen_text;
+    g_screen_text = 0;
+    func_00433AA0();
+    context->unk0c = new (0) LibCameraContext;
+    context->unk0c->initialize(2);
+    context->unk0c->vram_base_page = 0;
+
+    if (flag)
+    {
+        context->unk0c->set_scale(1, 1.0f, 2.0f, -1);
+    }
+    else
+    {
+        context->unk0c->set_scale(1, 0.9f, 1.8f, -1);
+    }
+
+    context->unk0c->configure_screen(0, 1, 0, 0, 1, 0, 1, 1, 640, 224);
+    context->unk0c->configure_screen(1, 1, 0, 0, 1, 1, 0, 1, 640, 224);
+    context->unk0c->configure_screen(2, 0, 0, 0, 0, 0, 0, 0, 640, 224);
+    context->unk0c->configure_screen(3, 0, 0, 0, 0, 0, 0, 0, 640, 224);
+
+    if (flag)
+    {
+        u32 blue = (address >> 16) & 0xFF;
+        u32 green = (address >> 8) & 0xFF;
+        u32 red = address & 0xFF;
+        func_004DD310(context->unk0c, 0, red, green, blue, 0x7F);
+        func_004DD310(context->unk0c, 1, red, green, blue, 0x7F);
+    }
+    else
+    {
+        func_004DD310(context->unk0c, 0, 0, 0, 0, 0x7F);
+        func_004DD310(context->unk0c, 1, 0, 0, 0, 0x7F);
+    }
+
+    context->unk0c->configure_buffers(GS_PSMCT32, 640, 224, GS_DEPTH_TEST_GEQUAL, GS_PSMZ24);
+    context->unk0c->configure_display(GS_PSMCT24, 640, 224);
+    LibDisplayArea* area = &context->unk0c->display_area;
+    context->unk0c->set_screen_view(0, 0, 0, area->width, area->height);
+    context->unk0c->set_screen_view(1, 0, 0, area->width, area->height);
+
+    if (flag)
+    {
+        context->unk0c->set_clear_color(address, address >> 8, address >> 16, 0x7F);
+    }
+    else
+    {
+        context->unk0c->set_clear_color(0, 0, 0, 0x7F);
+    }
+
+    context->unk0c->refresh_scaled_packets();
+    s32 size = flag ? 0x20000 : 0x3D000;
+    g_display = context->unk0c;
+    LibCameraContext* display = context->unk0c;
+    LibRenderer* renderer = static_cast<LibRenderer*>(g_renderer);
+    renderer->set_display(display);
+    g_display_manager->effect_display = context->unk0c;
+    g_display_callbacks->display = context->unk0c;
+    resident_input_attach_display(g_input_system, context->unk0c, 1);
+    lib_vram_reset(g_vram_allocator, context->unk0c->vram_free_page);
+    g_texture_cache = new (0) LibTextureCache(size, 0x20);
+    FieldClass1516A0* script = reinterpret_cast<FieldClass1516A0*>(context->unk38);
+
+    if (script && static_cast<s32>(script->unk550) > 0)
+    {
+        lib_release_resource_slot(g_field_runtime, script->unk550);
+        script->unk550 = 0;
+    }
+
+    delete g_field_runtime;
+    g_field_runtime = 0;
+    g_field_runtime = new (0) FieldRuntime(640.0f, 480.0f, 0, 0, 1.8f);
+    g_field_runtime->rate = g_frame_ticks;
+    script = reinterpret_cast<FieldClass1516A0*>(context->unk38);
+
+    if (script)
+    {
+        if (script->script_data && static_cast<s32>(script->unk550) <= 0)
+        {
+            u32 offset = static_cast<u32*>(script->script_data)[1];
+
+            if (offset)
+            {
+                script->unk550 = lib_load_resource_slot(g_field_runtime, static_cast<u8*>(script->script_data) + offset);
+            }
+            else if (script->unk59d_3 && script->unk54c)
+            {
+                script->unk550 = lib_load_resource_slot(g_field_runtime, script->unk54c);
+            }
+        }
+
+        g_field_runtime->character_names =
+            static_cast<FieldCharacterNames*>(reinterpret_cast<FieldClass1516A0*>(context->unk38));
+    }
+
+    g_display_manager->set_display_effect(context->unk0c, false, true, false, 2, 0xFFFFFF);
+
+    if (context->unk14)
+    {
+        func_00225790(context->unk14, static_cast<u8*>(context->unk14) + 0x35D, 0);
+    }
+
+    s32 half_height = context->unk0c->display_area.height / 2;
+    s32 half_width = context->unk0c->display_area.width / 2;
+    LibCamera* camera = g_scene_camera;
+    camera->screen_min.x = GS_COORDINATE_CENTRE - half_width;
+    camera->screen_min.y = GS_COORDINATE_CENTRE - half_height;
+    camera->screen_min.z = 100.0f;
+    camera->screen_min.w = 1.0f;
+    camera->screen_max.x = GS_COORDINATE_CENTRE + half_width;
+    camera->screen_max.y = GS_COORDINATE_CENTRE + half_height;
+    camera->screen_max.z = 1800.0f;
+    camera->screen_max.w = 1.0f;
+    g_scene_camera->pixel_aspect = (1.3333334f * (1.0714285f * (float)context->unk0c->display_area.height)) /
+                                   (float)context->unk0c->display_area.width;
+    g_scene_camera->set_depth_range(0xFFFF96, 0xFFFFFA);
+    lib_set_color_fade_area(LibScreenRect(0, 0, 640, 224), 0xFFFFFA);
+    FieldVramClearOwner* owner = reinterpret_cast<FieldVramClearOwner*>(context);
+
+    if (!flag)
+    {
+        func_002B0C00(owner, 0);
+    }
+    else
+    {
+        func_002B0C00(owner, address);
+    }
+
+    for (; resident_input_wait_vblank(g_input_system, 0) == 0;)
+    {
+    }
+}
 
 /**
  * @brief Set display alpha blending, creating or removing its update node as needed.
@@ -1785,8 +2122,8 @@ extern "C" void field_initialize_context(ResidentContext* context)
     context->unk20 = 0;
     context->unk28 = 0;
     context->unkdc = 1;
-    context->unkb2 = -1;
-    context->unkb0 = -1;
+    context->unkb0.unk02 = -1;
+    context->unkb0.unk00 = -1;
     context->unka8 = -1;
     context->unkaa = 0;
     g_frame_ticks = 1.0f;
@@ -2114,7 +2451,7 @@ extern "C" void field_initialize_context(ResidentContext* context)
     initial.x = 0.0f;
     initial.y = -320.0f;
     initial.z = 160.0f;
-    static_cast<FieldClass152410*>(context->unk14)->unk40 = initial;
+    static_cast<FieldClass152410*>(context->unk14)->unk30.unk10 = initial;
     func_002263B0(static_cast<FieldClass152410*>(context->unk14));
 
     if (saved == 0)

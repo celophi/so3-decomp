@@ -4,6 +4,7 @@
 #include "types.h"
 
 #ifdef __cplusplus
+#include "main/decode_stream.h"
 #include "overlays/1067-00/text_001ED7E0.h"
 #include "overlays/lib/animation_channels.h"
 #include "overlays/lib/battle_setup.h"
@@ -20,6 +21,8 @@
 #include "overlays/lib/object_registry.h"
 #include "overlays/lib/save_data.h"
 #include "overlays/lib/tracks.h"
+
+class FieldClass152270;
 
 /** 0x94-byte field list with its secondary list base at offset 0x14. */
 class FieldClass1522C0 : public FieldListObject, public FieldClass1502A0
@@ -58,11 +61,18 @@ public:
     /** @brief Detach this node and queue it for release. */
     virtual void func_001DD7B0();
 
-    /** @brief Advance the list's objects when their update conditions hold. */
+    /** @brief Update the loaders, then run and drop the completion callback once every loader has finished. */
     virtual void update();
 
+    /**
+     * @brief Find the loader registered for a key.
+     * @param key Loader key.
+     * @return The loader, or null when none has the key.
+     */
+    FieldClass152270* find_loader(u32 key);
+
     u8 unk8c[4];
-    void* unk90;
+    FieldClass1DD400* unk90;
 };
 
 /** Scene-loader record whose native array stride is 32 bytes. */
@@ -110,18 +120,32 @@ public:
     void* unk3c;
 };
 
-/** Decoder state initialized by resident 0x105770 and consumed by 0x105680. */
-struct ResidentDecodeState1C
+/**
+ * @brief Find the loader registered for a key.
+ * @param key Loader key.
+ * @return The loader, or null when none has the key.
+ */
+inline FieldClass152270* FieldClass1522C0::find_loader(u32 key)
 {
-    u32 unk00;
-    s32 unk04;
-    s32 remaining;
-    u8* destination;
-    u8* source;
-    u8* end;
-    u8 kind;
-    u8 state;
-};
+    FieldClass150060* node = reinterpret_cast<FieldClass150060*>(&sentinel);
+
+    for (;;)
+    {
+        node = node->unk08;
+
+        if (reinterpret_cast<FieldClass150060*>(&sentinel) == node)
+        {
+            break;
+        }
+
+        if (key == static_cast<FieldClass152270*>(node)->unk38)
+        {
+            return static_cast<FieldClass152270*>(node);
+        }
+    }
+
+    return 0;
+}
 
 /** 0x64-byte loader created by the script command at 0x1F2B00. */
 class FieldClass152220 : public FieldClass152270
@@ -133,7 +157,6 @@ public:
         load_kind = 0;
     }
 
-    /** @brief Release the byte-buffer loader. */
     virtual ~FieldClass152220();
 
     /**
@@ -144,22 +167,55 @@ public:
 
     u8* unk40;
     s32 unk44;
-    ResidentDecodeState1C unk48;
+    ResidentDecodeStream unk48;
+};
+
+/** Scene-resource loader with vtable D_1521C0 in main data, created in text_0027E520. */
+class FieldClass1521C0 : public FieldClass152270
+{
+public:
+    /** @brief Initialize the loader. */
+    FieldClass1521C0()
+    {
+        load_kind = 3;
+    }
+
+    virtual ~FieldClass1521C0();
+
+    /**
+     * @brief Advance the loader or handle a cancellation request.
+     * @param cancel_request One requests cancellation; zero advances loading.
+     */
+    virtual void update_requests(s32 cancel_request);
 };
 
 
 extern "C" {
 #else
 typedef struct FieldClass152270 FieldClass152270;
+typedef struct FieldClass1522C0 FieldClass1522C0;
 #endif
+
+/**
+ * @brief Release the requests of every loader in the manager's list.
+ * @param manager Loader manager.
+ */
+void func_0021F760(FieldClass1522C0* manager);
+
+/**
+ * @brief Release every loader's requests and move the loaders to the field's loader list.
+ * @param manager Loader manager.
+ */
+void func_0021F860(FieldClass1522C0* manager);
 
 
 /**
- * @brief Initialize the loader from the selected scene resource.
- * @param loader Resource loader.
- * @param key Signed scene-resource index.
+ * @brief Point a scene-resource loader at one file range of the current field's resource.
+ * @param loader Loader to set up.
+ * @param key Range index, also kept as the loader's key.
+ * @return Always 1.
  */
-void func_0021F530(FieldClass152270* loader, s32 key);
+s32 func_0021F530(FieldClass152270* loader, s32 key);
 
 typedef struct FieldScriptObject151D40 FieldScriptObject151D40;
 
@@ -291,6 +347,14 @@ s32 func_0021DFB0(FieldScriptObject151D40* object, u32 count);
  * @return Always 1.
  */
 s32 func_0021DFF0(FieldScriptObject151D40* object, u32 count);
+
+/**
+ * @brief Read the camera setup operands: a mode, a three-component vector and one or two angles.
+ * @param object Script object holding the operand cursor.
+ * @param count Number of operand words; with fewer than six the second angle copies the first.
+ * @return Always one.
+ */
+s32 func_0021E0B0(FieldScriptObject151D40* object, u32 count);
 
 /**
  * @brief Find a node by key and invoke its release handler.
