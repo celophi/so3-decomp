@@ -123,6 +123,21 @@ public:
         lib_container_init(this, code, x, y, 0, z, 0);
     }
 
+    /**
+     * @brief Initialize the container with its mode, transform and both extra values.
+     * @param code Container mode.
+     * @param x Transform x.
+     * @param y Transform y.
+     * @param first First extra value.
+     * @param z Transform z.
+     * @param second Second extra value.
+     */
+    LibContainer(s32 code, float x, float y, s32 first, float z, s32 second)
+    {
+        type_id = 0x6FF1;
+        lib_container_init(this, code, x, y, first, z, second);
+    }
+
     /** @brief Destroy the container. */
     virtual ~LibContainer();
 

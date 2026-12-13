@@ -139,6 +139,24 @@ segments:
       - [0x13D4C0, .rodata, text_00207AF0]
       - [0x13D4CB, pad, camera_format_align]
       - [0x13D4D0, rodatabin, rodata_31A850]
+      - start: 0x13D640
+        type: .rodata
+        name: text_0023DC90
+        linker_section: .rodata.0031A9C0
+        rodata_anchors:
+          - {function: func_00240240, offset: 0x0, size: 0x20}
+          - {function: func_00240CB0, offset: 0x20, size: 0x20}
+          - {function: func_002416D0, offset: 0x40, size: 0x20}
+        linker_section_order: .rodata
+      - [0x13D6A0, rodatabin, rodata_31AA20]
+      - start: 0x13D6C0
+        type: .rodata
+        name: text_0023DC90
+        linker_section: .rodata.0031AA40
+        rodata_anchors:
+          - {function: func_00242080, offset: 0x0, size: 0x18}
+        linker_section_order: .rodata
+      - [0x13D6D8, rodatabin, rodata_31AA58]
       - start: 0x13D750
         type: .rodata
         name: text_002607B0

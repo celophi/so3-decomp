@@ -2263,7 +2263,62 @@ extern "C" s32 func_001F1880(FieldScriptCursorU32* cursor)
     return 1;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_001ED7E0", func_001F19D0);
+/**
+ * @brief Copy scripted record and pair buffers into a queued command.
+ * @param cursor Script operands and channel-selection state.
+ * @return Always one.
+ */
+extern "C" s32 func_001F19D0(FieldScriptCursorU32* cursor)
+{
+    FieldClass151420* command = new FieldClass151420;
+    s32 word_count = (s32)*cursor->current++;
+    u32* source = cursor->current;
+    s32 byte_count = word_count * sizeof(u32);
+    command->unk1c = resident_heap_allocate(g_field_context_ref->context->unk6c, byte_count);
+
+    if (command->unk1c != 0)
+    {
+        memcpy_guess(command->unk1c, source, byte_count);
+        command->unk20 = word_count / 10;
+    }
+
+    cursor->current += word_count;
+    u32* pairs;
+    s32 pair_byte_count;
+    s32 pair_word_count = (s32)*cursor->current++;
+
+    if (pair_word_count > 0)
+    {
+        pair_byte_count = pair_word_count * sizeof(u32);
+        float first = *(float*)cursor->current++;
+        float second = *(float*)cursor->current++;
+        pairs = cursor->current;
+        command->unk24 = resident_heap_allocate(g_field_context_ref->context->unk6c, pair_byte_count);
+
+        if (command->unk24 != 0)
+        {
+            memcpy_guess(command->unk24, pairs, pair_byte_count);
+            command->unk30 = pair_word_count / 2;
+            command->unk28 = first;
+            command->unk2c = second;
+        }
+    }
+
+    FieldContext14Commands* object = (FieldContext14Commands*)g_field_context_ref->context->unk14;
+    FieldCommandList8* channel;
+
+    if (((cursor->unk420 >> 16) & 0xFFFF) == 0)
+    {
+        channel = &object->unk30;
+    }
+    else
+    {
+        channel = &object->unk250;
+    }
+
+    channel->list->append_node(command, -1);
+    return 1;
+}
 
 
 

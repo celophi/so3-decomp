@@ -1198,7 +1198,8 @@ public:
     float unk540;
     float unk544;
     FieldListObject* unk548;
-    u8 unk54c[8];
+    float unk54c;
+    float unk550;
     float unk554;
     float unk558;
     float unk55c;

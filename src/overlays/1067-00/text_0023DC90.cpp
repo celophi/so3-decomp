@@ -2,6 +2,7 @@
 #include "overlays/1067-00/plane_intersect_vu0.h"
 #include "overlays/1067-00/project_triangle_vu0.h"
 #include "overlays/1067-00/text_0023DC90.h"
+#include "overlays/1067-00/text_0023D390.h"
 #include "overlays/1067-00/text_0027E520.h"
 #include "overlays/1067-00/text_0021FB80.h"
 #include "overlays/lib/model.h"
@@ -36,10 +37,17 @@
 #include "overlays/1067-00/segment_clamp_vu0.h"
 #include "overlays/lib/matrix_vu0.h"
 #include "overlays/lib/transform_vu0.h"
+#include "overlays/lib/shape.h"
+#include "overlays/lib/shape_vu0.h"
+#include "overlays/lib/transform_inlines.h"
 #include "overlays/1067-00/rigid_step_vu0.h"
 #include "overlays/1067-00/triangle_overlap_vu0.h"
 #include "overlays/lib/animation.h"
 #include "overlays/1067-00/field_runtime.h"
+#include "overlays/1067-00/segment_midpoint_vu0.h"
+#include "overlays/1067-00/contact_impulse_vu0.h"
+#include "overlays/1067-00/rigid_integrate_vu0.h"
+#include "overlays/lib/quaternion_vu0.h"
 class FieldClass153CD0;
 
 extern "C" bool func_00259170(FieldClass153CD0* loader, const FieldVec4A* position, float* height);
@@ -645,7 +653,7 @@ static inline bool contact_state_test(const FieldContactTable* table, s32 mask)
  * @param normal Aligned normal.
  * @return Whether their dot product is negative.
  */
-static inline bool vector_points_against(const FieldVec4A* direction, const FieldVec4A* normal)
+static inline bool vector_points_against(const void* direction, const FieldVec4A* normal)
 {
     FieldVec4A dot;
     vu0_dot_xyz(&dot, direction, normal);
@@ -664,14 +672,16 @@ static inline bool vector_points_against(const FieldVec4A* direction, const Fiel
  * @param direction Direction of the push, or null to accept any contact normal.
  * @return Whether the body is held: bit 6 at 0x4B5, contact state 2, or a contact normal the push points against.
  */
-static inline bool body_is_held(FieldClass153330* body, const FieldVec4A* direction)
+static inline bool body_is_held(FieldClass153330* body, const void* direction)
 {
     if (body->unk4b5_6)
     {
         return true;
     }
 
-    if (contact_state(body->contacts) & 2)
+    s32 state = contact_state(body->contacts);
+
+    if (state & 2)
     {
         return true;
     }
@@ -681,7 +691,7 @@ static inline bool body_is_held(FieldClass153330* body, const FieldVec4A* direct
         return contact_state_test(body->contacts, 1);
     }
 
-    if (!(contact_state(body->contacts) & 1))
+    if (!(state & 1))
     {
         return false;
     }
@@ -749,22 +759,297 @@ extern "C" void func_0023EF20(FieldClass153330* body, const FieldVec4B* delta, v
     body->unk4b5_7 = 0;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0023DC90", func_0023F1E0);
+/**
+ * @brief Scale a vector's first three components into another vector.
+ * @param out Receives the scaled components.
+ * @param vector Vector to scale.
+ * @param scale Scale.
+ */
+static inline void scale_xyz(FieldVec4A* out, const FieldVec4A* vector, float scale)
+{
+    out->x = vector->x * scale;
+    out->y = vector->y * scale;
+    out->z = vector->z * scale;
+}
 
 /**
- * @brief Record a contact against a target.
+ * @brief Record a contact's offset and kind in a free contact record.
+ * @param contact Free contact record.
+ * @param point Contact point.
+ * @param offset Offset to the other surface.
+ * @param kind Contact kind.
+ * @param other Body on the other side, or null.
+ */
+static inline void fill_contact(FieldContact* contact, const FieldVec4A* point, const FieldVec4A* offset, u8 kind,
+                                FieldClass153330* other)
+{
+    contact->position = *point;
+    reinterpret_cast<FieldVec4A&>(contact->unk10) = *offset;
+    contact->unk24 = kind;
+    contact->unk20 = (u32)other;
+    contact->active = 1;
+}
+
+/**
+ * @brief Set bit 0 of the state word kept in the w slot of the contact table's header vector.
+ * @param table Contact table.
+ */
+static inline void mark_contact_state(FieldContactTable* table)
+{
+    reinterpret_cast<s32*>(&table->unk00)[3] |= 1;
+}
+
+/**
+ * @brief Resolve a contact between a body and a target: push both apart along the normal, then record the contact
+ * on whichever of them is free to move.
  * @param body Body with the contact table.
  * @param contact Free contact slot.
- * @param target Target the contact is against.
+ * @param other Body the contact is against, or null for the field.
  * @param point Contact point.
  * @param normal Contact normal.
  * @param offset Offset to the other surface.
- * @return Nonzero when the contact was recorded.
+ * @return Always one.
  */
-extern "C" s32 func_0023F1E0(FieldClass153330* body, FieldContact* contact, void* target, const FieldVec4A* point,
-                             const FieldVec4A* normal, const FieldVec4A* offset);
+extern "C" s32 func_0023F1E0(FieldClass153330* body, FieldContact* contact, FieldClass153330* other,
+                             const FieldVec4A* point, const FieldVec4A* normal, const FieldVec4A* offset)
+{
+    FieldVec4A velocity;
+    FieldVec4A other_velocity;
+    FieldVec4A arm;
+    FieldVec4A other_arm;
+    FieldVec4A dot;
+    float friction;
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0023DC90", func_0023FBC0);
+    vu0_contact_arm_vf6(point, &body->unk44c[0x14], &body->unk320, &body->unk300, &arm, &velocity);
+
+    if (!other)
+    {
+        friction = 0.9f;
+        vu0_contact_still_vf7(&other_velocity);
+    }
+    else
+    {
+        friction = other->unk4a8;
+        vu0_contact_arm_vf7(&other->unk44c[0x14], &other->unk320, &other->unk300, &other_arm, &other_velocity);
+    }
+
+    vu0_contact_approach(normal, &dot);
+    FieldVec4A impulse(0.0f, 0.0f, 0.0f, 0.0f);
+    float approach = dot.x;
+    float scale;
+    FieldVec4A turn;
+    FieldVec4A other_turn;
+    FieldVec4A push;
+    FieldVec4A against;
+
+    if (approach < 0.0f)
+    {
+        float length_squared = length_squared3(normal);
+        scale = length_squared / body->unk4ac;
+        vu0_cross_xyz(&turn, &arm, normal);
+        turn.w = 1.0f;
+        func_00433730(body->unk350 + 0x40, &turn, &turn);
+        vu0_cross_xyz(&turn, &turn, &arm);
+        turn.w = 1.0f;
+        scale += dot3(normal, &turn);
+
+        if (other)
+        {
+            scale += length_squared / other->unk4ac;
+            vu0_cross_xyz(&other_turn, &other_arm, normal);
+            other_turn.w = 1.0f;
+            func_00433730(other->unk350 + 0x40, &other_turn, &other_turn);
+            vu0_cross_xyz(&other_turn, &other_turn, &other_arm);
+            other_turn.w = 1.0f;
+            scale += dot3(normal, &other_turn);
+        }
+
+        if (scale != 0.0f)
+        {
+            scale = -1.3f * approach / scale;
+            impulse.x = normal->x * scale;
+            impulse.y = normal->y * scale;
+            impulse.z = normal->z * scale;
+            func_0023EAE0(body, reinterpret_cast<const FieldVec4B*>(&impulse),
+                          reinterpret_cast<const FieldVec4B*>(&arm), reinterpret_cast<const FieldVec4B*>(normal),
+                          body->unk4a8 * friction);
+        }
+    }
+    else
+    {
+        scale = 0.0f;
+    }
+
+    if (other)
+    {
+        scale_xyz(&push, offset, -1.0f);
+        u8 held = 0;
+        held |= body_is_held(body, offset) ? 1 : 0;
+        held |= body_is_held(other, &push) ? 2 : 0;
+
+        if (scale != 0.0f && !other->unk4b5_6)
+        {
+            if (!(held & 2) || ((held & 2) && !(scale <= 75000.0f)))
+            {
+                impulse.x *= -1.0f;
+                impulse.y *= -1.0f;
+                impulse.z *= -1.0f;
+                scale_xyz(&against, normal, -1.0f);
+                against.w = 1.0f;
+                func_0023EAE0(other, reinterpret_cast<const FieldVec4B*>(&impulse),
+                              reinterpret_cast<const FieldVec4B*>(&other_arm),
+                              reinterpret_cast<const FieldVec4B*>(&against), body->unk4a8 * friction);
+                other->func_0023D3C0(0);
+            }
+        }
+
+        switch (held)
+        {
+        case 0:
+        {
+            float speed = length3(&velocity);
+            float other_speed = length3(&other_velocity);
+            push.x = offset->x * (speed / (speed + other_speed));
+            push.y = offset->y * (speed / (speed + other_speed));
+            push.z = offset->z * (speed / (speed + other_speed));
+            func_0023EF20(body, reinterpret_cast<const FieldVec4B*>(&push), body);
+            fill_contact(contact, point, &push, 4, other);
+            mark_contact_state(body->contacts);
+            contact = func_0023E4E0(other, point);
+
+            if (!contact)
+            {
+                break;
+            }
+
+            float share = -other_speed / (speed + other_speed);
+            push.x = offset->x * share;
+            push.y = offset->y * share;
+            push.z = offset->z * share;
+            func_0023EF20(other, reinterpret_cast<const FieldVec4B*>(&push), body);
+            fill_contact(contact, point, &push, 4, body);
+            mark_contact_state(other->contacts);
+            break;
+        }
+        case 1:
+            contact = func_0023E4E0(other, point);
+
+            if (!contact)
+            {
+                break;
+            }
+
+            func_0023EF20(other, reinterpret_cast<const FieldVec4B*>(&push), body);
+            fill_contact(contact, point, &push, 4, 0);
+            mark_contact_state(other->contacts);
+            break;
+        case 2:
+        case 3:
+            func_0023EF20(body, reinterpret_cast<const FieldVec4B*>(offset), body);
+            fill_contact(contact, point, offset, 4, 0);
+            mark_contact_state(body->contacts);
+            break;
+        }
+    }
+    else
+    {
+        fill_contact(contact, point, offset, 1, 0);
+    }
+
+    arm.x = point->x + offset->x;
+    arm.y = point->y + offset->y;
+    arm.z = point->z + offset->z;
+    arm.w = point->w;
+    body->func_0023D390(&arm, &impulse);
+    return 1;
+}
+
+/**
+ * @brief Offset a sphere sample point by the sphere's centre.
+ * @param out Receives the world point.
+ * @param offset Sample offset; its w is kept.
+ * @param center Sphere centre.
+ */
+static inline void sphere_point(FieldVec4A* out, const FieldVec4B& offset, const FieldVec4A& center)
+{
+    FieldVec4B sum(offset);
+    sum.x += center.x;
+    sum.y += center.y;
+    sum.z += center.z;
+    *out = reinterpret_cast<FieldVec4A&>(sum);
+}
+
+/**
+ * @brief Subtract the first three components of two vectors, keeping the first vector's w.
+ * @param out Receives the difference.
+ * @param a Vector to subtract from.
+ * @param b Vector to subtract.
+ */
+static inline void vector_subtract(FieldVec4A* out, const FieldVec4A* a, const FieldVec4A* b)
+{
+    out->x = a->x - b->x;
+    out->y = a->y - b->y;
+    out->z = a->z - b->z;
+    out->w = a->w;
+}
+
+/**
+ * @brief Handle a kind-1 shape after it moves.
+ * @param body Body owning the shape.
+ * @param shape Shape to handle.
+ */
+extern "C" void func_0023FBC0(FieldClass153330* body, FieldClass150220* shape)
+{
+    FieldClass1501F0* sphere = static_cast<FieldClass1501F0*>(shape);
+    const FieldVec4A* center = &sphere->unk1d0;
+
+    for (s32 i = 0; i < 25; i++)
+    {
+        FieldContact* contact;
+        FieldVec4A point;
+        float height;
+
+        sphere_point(&point, sphere->unk30[i], *center);
+        contact = func_0023E4E0(body, &point);
+
+        if (contact &&
+            func_00259170(reinterpret_cast<FieldClass153CD0*>(g_field_context_ref->context->unk08), &point, &height) &&
+            height <= point.y)
+        {
+            FieldVec4A plane;
+            FieldVec4A hit;
+            FieldVec4A offset;
+            const FieldVec4A& ground = FieldVec4A(point.x, height, point.z, 1.0f);
+            func_0023E3D0(body, &ground, &plane);
+            func_0023E2A0(&plane, center, &FieldVec4A(-plane.x, -plane.y, -plane.z, 1.0f), &hit);
+            point.x = hit.x - center->x;
+            point.y = hit.y - center->y;
+            point.z = hit.z - center->z;
+            point.w = 1.0f;
+            func_004CF640(&point.x);
+            vu0_add_scaled_xyz(&point, &point, center, sphere->unk1e0);
+            vector_subtract(&hit, &hit, &point);
+            offset = plane;
+            offset.w = 1.0f;
+            func_004CF640(&offset.x);
+            float length = field_vector_length(hit);
+            offset.w = 1.0f;
+            offset.x *= length;
+            offset.y *= length;
+            offset.z *= length;
+
+            if (func_0023F1E0(body, contact, 0, &point, &plane, &offset))
+            {
+                contact->unk24 = 2;
+            }
+        }
+    }
+}
+
+/**
+ * @brief Push each corner of a kind-0 shape that sank below the ground back out along the ground's normal.
+ * @param body Body owning the shape.
+ * @param shape Shape to handle.
 
 /**
  * @brief Push each corner of a kind-0 shape that sank below the ground back out along the ground's normal.
@@ -870,7 +1155,8 @@ extern "C" s32 func_0023E610(FieldClass153330* body, FieldContact* contact, cons
  * @param second Second sphere.
  * @return One when a contact was recorded, zero when none is free or close enough to an existing one.
  */
-extern "C" s32 func_002400C0(FieldClass153330* body, FieldClass1501F0* first, FieldClass1501F0* second)
+extern "C" s32 func_002400C0(FieldClass153330* body, FieldClass1501F0* first, FieldClass1501F0* second, void* unused3,
+                             void* unused4)
 {
     const FieldVec4A* first_centre = &first->unk1d0;
     const FieldVec4A* second_centre = &second->unk1d0;
@@ -905,7 +1191,273 @@ extern "C" s32 func_002400C0(FieldClass153330* body, FieldClass1501F0* first, Fi
     return 0;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0023DC90", func_00240240);
+/**
+ * @brief Add an offset's first three components to a vector, keeping its fourth.
+ * @param vector Vector to move.
+ * @param offset Offset to add.
+ */
+static inline void box_frame_move(FieldVec4A* vector, const LibVector4* offset)
+{
+    vector->x += offset->x;
+    vector->y += offset->y;
+    vector->z += offset->z;
+    // TODO: Writing w back keeps the game's reload and store of it; probably an element-wise copy originally.
+    vector->w = vector->w;
+}
+
+/** Corner pairs of a box's twelve edges. */
+extern "C" const s8 D_302550[12][2];
+
+/**
+ * @brief Record a contact between a box and a sphere of a body.
+ * @param body Body with the contact table.
+ * @param shape Box shape.
+ * @param sphere Sphere shape.
+ * @param owner Shape record whose transform places the box.
+ * @param unused4 Not used.
+ * @return One when a contact was recorded, otherwise zero.
+ */
+extern "C" s32 func_00240240(FieldClass153330* body, FieldClass150220* shape, FieldClass1501F0* sphere,
+                             FieldShapeOwner18* owner, void* unused4)
+{
+    FieldClass150250* box = static_cast<FieldClass150250*>(shape);
+    const FieldVec4A* centre = &sphere->unk1d0;
+    LibTransform* transform = (LibTransform*)owner->unk04;
+    float radius = sphere->unk18->unk00;
+    u8 corner_inside[8];
+    u8 edge_open[12];
+    LibMatrix44Value inverse;
+    FieldVec4A low;
+    FieldVec4A high;
+
+    vu0_start_microprogram_2d0_vf1_vf4(transform->get_transform_matrix());
+    vu0_wait_microprogram();
+    vu0_store_vf1_vf4(&inverse);
+    const FieldVec4A* top = &box->unk18->unk10;
+    const FieldVec4A* bottom = reinterpret_cast<const FieldVec4A*>(box->unk18);
+    low.x = top->x - bottom->x;
+    low.y = top->y - bottom->y;
+    low.z = top->z - bottom->z;
+    low.w = top->w;
+    high.x = top->x + bottom->x;
+    high.y = top->y + bottom->y;
+    high.z = top->z + bottom->z;
+    high.w = top->w;
+    box_frame_move(&low, transform->get_offset_translation());
+    box_frame_move(&high, transform->get_offset_translation());
+
+    for (s32 i = 0; i < 6; i++)
+    {
+        FieldVec4A* plane = box->func_001E6FC0(i);
+        FieldVec4A hit;
+        func_0023E2A0(plane, centre, plane, &hit);
+        FieldContact* contact = func_0023E4E0(body, &hit);
+
+        if (!contact)
+        {
+            continue;
+        }
+
+        FieldVec4A velocity;
+        func_00246B50(reinterpret_cast<const FieldRigidBody246B50*>(body), reinterpret_cast<const LibVector4*>(&hit),
+                      reinterpret_cast<LibVector4*>(&velocity));
+
+        if (dot3(&velocity, plane) < 0.0f)
+        {
+            continue;
+        }
+
+        FieldVec4A offset;
+        offset.x = hit.x - centre->x;
+        offset.y = hit.y - centre->y;
+        offset.z = hit.z - centre->z;
+        offset.w = hit.w;
+        float length = field_vector_length(offset);
+
+        if (!(length <= radius))
+        {
+            continue;
+        }
+
+        vu0_add_scaled_xyz(&offset, &offset, centre, radius / length);
+        offset.w = 1.0f;
+        FieldVec4A local;
+        func_00433730(&inverse, &offset, &local);
+
+        if (!(low.x <= local.x) || high.x < local.x)
+        {
+            continue;
+        }
+
+        if (!(low.y <= local.y) || high.y < local.y)
+        {
+            continue;
+        }
+
+        if (!(low.z <= local.z) || high.z < local.z)
+        {
+            continue;
+        }
+
+        FieldVec4A normal;
+        scale_xyz(&normal, plane, -1.0f);
+        normal.w = 1.0f;
+        offset.x -= hit.x;
+        offset.y -= hit.y;
+        offset.z -= hit.z;
+        offset.w = offset.w;
+
+        if (func_0023E610(body, contact, &hit, &normal, &offset))
+        {
+            return 1;
+        }
+    }
+
+    for (s32 i = 0; i < 8; i++)
+    {
+        corner_inside[i] = 0;
+        const FieldVec4A* corner = &box->unkb0[i];
+        FieldVec4A direction;
+        direction.x = corner->x - centre->x;
+        direction.y = corner->y - centre->y;
+        direction.z = corner->z - centre->z;
+        direction.w = corner->w;
+
+        if (!(field_vector_length(direction) <= radius))
+        {
+            continue;
+        }
+
+        FieldVec4A velocity;
+        func_00246B50(reinterpret_cast<const FieldRigidBody246B50*>(body), reinterpret_cast<const LibVector4*>(corner),
+                      reinterpret_cast<LibVector4*>(&velocity));
+
+        if (!(dot3(&velocity, &direction) <= 0.0f))
+        {
+            continue;
+        }
+
+        FieldContact* contact = func_0023E4E0(body, corner);
+
+        if (!contact)
+        {
+            continue;
+        }
+
+        direction.w = 1.0f;
+        func_004CF640(&direction.x);
+        vu0_add_scaled_xyz(&velocity, &direction, centre, radius);
+        velocity.x -= corner->x;
+        velocity.y -= corner->y;
+        velocity.z -= corner->z;
+        velocity.w = velocity.w;
+
+        if (func_0023E610(body, contact, corner, &direction, &velocity))
+        {
+            return 1;
+        }
+
+        corner_inside[i] = 1;
+    }
+
+    for (s32 i = 0; i < 12; i++)
+    {
+        if (corner_inside[D_302550[i][0]] && corner_inside[D_302550[i][1]])
+        {
+            // TODO: The game clears the first edge here, not edge i.
+            edge_open[0] = 0;
+        }
+        else
+        {
+            edge_open[i] = 1;
+        }
+    }
+
+    for (s32 i = 0; i < 12; i++)
+    {
+        if (!edge_open[i])
+        {
+            continue;
+        }
+
+        const FieldVec4A* start = &box->unkb0[D_302550[i][0]];
+        const FieldVec4A* end = &box->unkb0[D_302550[i][1]];
+        FieldVec4A hits[2];
+        FieldVec4A direction;
+        direction.x = end->x - start->x;
+        direction.y = end->y - start->y;
+        direction.z = end->z - start->z;
+        direction.w = 1.0f;
+        func_004CF640(&direction.x);
+
+        if (!func_0023E0C0(body, centre, &direction, start, radius, hits))
+        {
+            continue;
+        }
+
+        FieldVec4A middle(0.5f, 0.5f, 0.5f, 0.5f);
+        vu0_scale_sum_xyz(&hits[0], &hits[1], &middle);
+        FieldContact* contact = func_0023E4E0(body, &middle);
+
+        if (!contact)
+        {
+            continue;
+        }
+
+        FieldVec4A local;
+        func_00433730(&inverse, &middle, &local);
+
+        switch (i)
+        {
+        case 0:
+        case 2:
+        case 4:
+        case 6:
+            if (!(low.z <= local.z) || high.z < local.z)
+            {
+                continue;
+            }
+
+            break;
+        case 1:
+        case 3:
+        case 5:
+        case 7:
+            if (!(low.x <= local.x) || high.x < local.x)
+            {
+                continue;
+            }
+
+            break;
+        default:
+            if (!(low.y <= local.y) || high.y < local.y)
+            {
+                continue;
+            }
+
+            break;
+        }
+
+        FieldVec4A normal;
+        normal.x = middle.x - centre->x;
+        normal.y = middle.y - centre->y;
+        normal.z = middle.z - centre->z;
+        normal.w = 1.0f;
+        func_004CF640(&normal.x);
+        vu0_add_scaled_xyz(&local, &normal, centre, radius);
+        local.x -= middle.x;
+        local.y -= middle.y;
+        local.z -= middle.z;
+        local.w = local.w;
+
+        if (func_0023E610(body, contact, &middle, &normal, &local))
+        {
+            return 1;
+        }
+    }
+
+    return 0;
+}
 
 /**
  * @brief Record a contact against a target between two spheres of a body along the line through their centres.
@@ -917,8 +1469,8 @@ INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0023DC90", func_002402
  * @param target Target passed on with the contact.
  * @return One when a contact was recorded, zero when none is free or close enough to an existing one.
  */
-extern "C" s32 func_00240B20(FieldClass153330* body, FieldClass1501F0* first, FieldClass1501F0* second, void* unused3,
-                             void* unused4, void* target)
+extern "C" u8 func_00240B20(FieldClass153330* body, FieldClass1501F0* first, FieldClass1501F0* second, void* unused3,
+                             void* unused4, FieldClass153330* target)
 {
     const FieldVec4A* first_centre = &first->unk1d0;
     const FieldVec4A* second_centre = &second->unk1d0;
@@ -953,11 +1505,1179 @@ extern "C" s32 func_00240B20(FieldClass153330* body, FieldClass1501F0* first, Fi
     return 0;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0023DC90", func_00240CB0);
+/**
+ * @brief Record contacts against a target between a sphere and a box of a body, at points on the sphere.
+ * @param body Body with the contact table.
+ * @param sphere Sphere shape.
+ * @param box Box shape.
+ * @param unused3 Not used.
+ * @param owner Shape record whose transform places the box.
+ * @param target Target passed on with the contacts; its velocity is taken off the body's.
+ * @return Nonzero when a contact was recorded.
+ */
+extern "C" u8 func_00240CB0(FieldClass153330* body, FieldClass1501F0* sphere, FieldClass150250* box, void* unused3,
+                            FieldShapeOwner18* owner, FieldClass153330* target)
+{
+    u8 hit = 0;
+    const FieldVec4A* centre = &sphere->unk1d0;
+    LibTransform* transform = (LibTransform*)owner->unk04;
+    float radius = sphere->unk18->unk00;
+    u8 corner_inside[8];
+    u8 edge_open[12];
+    LibMatrix44Value inverse;
+    FieldVec4A low;
+    FieldVec4A high;
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0023DC90", func_002416D0);
+    vu0_start_microprogram_2d0_vf1_vf4(transform->get_transform_matrix());
+    vu0_wait_microprogram();
+    vu0_store_vf1_vf4(&inverse);
+    const FieldVec4A* top = &box->unk18->unk10;
+    const FieldVec4A* bottom = reinterpret_cast<const FieldVec4A*>(box->unk18);
+    low.x = top->x - bottom->x;
+    low.y = top->y - bottom->y;
+    low.z = top->z - bottom->z;
+    low.w = top->w;
+    high.x = top->x + bottom->x;
+    high.y = top->y + bottom->y;
+    high.z = top->z + bottom->z;
+    high.w = top->w;
+    box_frame_move(&low, transform->get_offset_translation());
+    box_frame_move(&high, transform->get_offset_translation());
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0023DC90", func_00242080);
+    for (s32 i = 0; i < 6; i++)
+    {
+        FieldVec4A* plane = box->func_001E6FC0(i);
+        FieldVec4B face;
+        FieldVec4B local;
+        FieldVec4B point;
+        FieldVec4A velocity;
+        func_0023E2A0(plane, centre, plane, &face);
+        local.x = face.x - centre->x;
+        local.y = face.y - centre->y;
+        local.z = face.z - centre->z;
+        local.w = face.w;
+
+        if (!(field_vector_length(reinterpret_cast<const FieldVec4A&>(local)) <= radius))
+        {
+            continue;
+        }
+
+        point.x = face.x - centre->x;
+        point.y = face.y - centre->y;
+        point.z = face.z - centre->z;
+        point.w = 1.0f;
+        func_004CF640(&point.x);
+        vu0_add_scaled_xyz(&point, &point, centre, radius);
+        point.w = 1.0f;
+        FieldContact* contact = func_0023E4E0(body, reinterpret_cast<const FieldVec4A*>(&point));
+
+        if (!contact)
+        {
+            continue;
+        }
+
+        func_00246B50(reinterpret_cast<const FieldRigidBody246B50*>(body), reinterpret_cast<const LibVector4*>(&point),
+                      reinterpret_cast<LibVector4*>(&velocity));
+
+        if (target)
+        {
+            FieldVec4A target_velocity;
+            func_00246B50(reinterpret_cast<const FieldRigidBody246B50*>(target),
+                          reinterpret_cast<const LibVector4*>(&point), reinterpret_cast<LibVector4*>(&target_velocity));
+            vector_subtract(&velocity, &velocity, &target_velocity);
+        }
+
+        if (!(dot3(&velocity, plane) <= 0.0f))
+        {
+            continue;
+        }
+
+        func_00433730(&inverse, &point, &local);
+
+        if (!(low.x <= local.x) || high.x < local.x)
+        {
+            continue;
+        }
+
+        if (!(low.y <= local.y) || high.y < local.y)
+        {
+            continue;
+        }
+
+        if (!(low.z <= local.z) || high.z < local.z)
+        {
+            continue;
+        }
+
+        local = face - point;
+
+        if (func_0023F1E0(body, contact, target, reinterpret_cast<const FieldVec4A*>(&point), plane,
+                          reinterpret_cast<const FieldVec4A*>(&local)))
+        {
+            hit = 1;
+            break;
+        }
+    }
+
+    for (s32 i = 0; i < 8; i++)
+    {
+        corner_inside[i] = 0;
+        const FieldVec4A* corner = &box->unkb0[i];
+        FieldVec4B direction;
+        FieldVec4A offset;
+        FieldVec4A point;
+        FieldVec4A velocity;
+        direction.x = corner->x - centre->x;
+        direction.y = corner->y - centre->y;
+        direction.z = corner->z - centre->z;
+        direction.w = corner->w;
+
+        if (!(field_vector_length(reinterpret_cast<const FieldVec4A&>(direction)) <= radius))
+        {
+            continue;
+        }
+
+        direction.w = 1.0f;
+        func_004CF640(&direction.x);
+        vu0_add_scaled_xyz(&point, &direction, centre, radius);
+        func_00246B50(reinterpret_cast<const FieldRigidBody246B50*>(body), reinterpret_cast<const LibVector4*>(&point),
+                      reinterpret_cast<LibVector4*>(&velocity));
+
+        if (target)
+        {
+            func_00246B50(reinterpret_cast<const FieldRigidBody246B50*>(target),
+                          reinterpret_cast<const LibVector4*>(&point), reinterpret_cast<LibVector4*>(&offset));
+            vector_subtract(&velocity, &velocity, &offset);
+        }
+
+        // TODO: The game tests against the target's velocity here (or whatever the offset last held), not the offset.
+        if (dot3(&velocity, &offset) < 0.0f)
+        {
+            continue;
+        }
+
+        FieldContact* contact = func_0023E4E0(body, &point);
+
+        if (!contact)
+        {
+            continue;
+        }
+
+        direction *= -1.0f;
+        direction.w = 1.0f;
+        offset.x = corner->x - point.x;
+        offset.y = corner->y - point.y;
+        offset.z = corner->z - point.z;
+        offset.w = corner->w;
+
+        if (func_0023F1E0(body, contact, target, &point, reinterpret_cast<const FieldVec4A*>(&direction), &offset))
+        {
+            hit = 1;
+        }
+
+        corner_inside[i] = 1;
+    }
+
+    for (s32 i = 0; i < 12; i++)
+    {
+        if (corner_inside[D_302550[i][0]] && corner_inside[D_302550[i][1]])
+        {
+            // TODO: The game clears the first edge here, not edge i.
+            edge_open[0] = 0;
+        }
+        else
+        {
+            edge_open[i] = 1;
+        }
+    }
+
+    for (s32 i = 0; i < 12; i++)
+    {
+        if (!edge_open[i])
+        {
+            continue;
+        }
+
+        const FieldVec4A* start = &box->unkb0[D_302550[i][0]];
+        const FieldVec4A* end = &box->unkb0[D_302550[i][1]];
+        FieldVec4A hits[2];
+        FieldVec4A direction;
+        direction.x = end->x - start->x;
+        direction.y = end->y - start->y;
+        direction.z = end->z - start->z;
+        direction.w = 1.0f;
+        func_004CF640(&direction.x);
+
+        if (!func_0023E0C0(body, centre, &direction, start, radius, hits))
+        {
+            continue;
+        }
+
+        FieldVec4B middle;
+        FieldVec4B point(0.5f, 0.5f, 0.5f, 0.5f);
+        FieldVec4B local;
+        FieldVec4A normal;
+        vu0_scale_sum_from_xyz(&hits[0], &hits[1], &point, centre, &middle);
+        point.w = 1.0f;
+        func_004CF640(&point.x);
+        vu0_add_scaled_xyz(&point, &point, centre, radius);
+        FieldContact* contact = func_0023E4E0(body, reinterpret_cast<const FieldVec4A*>(&point));
+
+        if (!contact)
+        {
+            continue;
+        }
+
+        func_00433730(&inverse, &point, &local);
+
+        switch (i)
+        {
+        case 0:
+        case 2:
+        case 4:
+        case 6:
+            if (!(low.z <= local.z) || high.z < local.z)
+            {
+                continue;
+            }
+
+            break;
+        case 1:
+        case 3:
+        case 5:
+        case 7:
+            if (!(low.x <= local.x) || high.x < local.x)
+            {
+                continue;
+            }
+
+            break;
+        default:
+            if (!(low.y <= local.y) || high.y < local.y)
+            {
+                continue;
+            }
+
+            break;
+        }
+
+        normal.x = centre->x - point.x;
+        normal.y = centre->y - point.y;
+        normal.z = centre->z - point.z;
+        normal.w = 1.0f;
+        func_004CF640(&normal.x);
+        local = middle - point;
+
+        if (func_0023F1E0(body, contact, target, reinterpret_cast<const FieldVec4A*>(&point), &normal,
+                          reinterpret_cast<const FieldVec4A*>(&local)))
+        {
+            hit = 1;
+        }
+    }
+
+    return hit;
+}
+
+/**
+ * @brief Record contacts against a target between a box and a sphere of a body.
+ * @param body Body with the contact table.
+ * @param box Box shape.
+ * @param sphere Sphere shape.
+ * @param owner Shape record whose transform places the box.
+ * @param unused4 Not used.
+ * @param target Target passed on with the contacts; its velocity is taken off the body's.
+ * @return Nonzero when a contact was recorded.
+ */
+extern "C" u8 func_002416D0(FieldClass153330* body, FieldClass150250* box, FieldClass1501F0* sphere,
+                            FieldShapeOwner18* owner, void* unused4, FieldClass153330* target)
+{
+    u8 hit = 0;
+    const FieldVec4A* centre = &sphere->unk1d0;
+    LibTransform* transform = (LibTransform*)owner->unk04;
+    float radius = sphere->unk18->unk00;
+    u8 corner_inside[8];
+    u8 edge_open[12];
+    LibMatrix44Value inverse;
+    FieldVec4A low;
+    FieldVec4A high;
+
+    vu0_start_microprogram_2d0_vf1_vf4(transform->get_transform_matrix());
+    vu0_wait_microprogram();
+    vu0_store_vf1_vf4(&inverse);
+    const FieldVec4A* top = &box->unk18->unk10;
+    const FieldVec4A* bottom = reinterpret_cast<const FieldVec4A*>(box->unk18);
+    low.x = top->x - bottom->x;
+    low.y = top->y - bottom->y;
+    low.z = top->z - bottom->z;
+    low.w = top->w;
+    high.x = top->x + bottom->x;
+    high.y = top->y + bottom->y;
+    high.z = top->z + bottom->z;
+    high.w = top->w;
+    box_frame_move(&low, transform->get_offset_translation());
+    box_frame_move(&high, transform->get_offset_translation());
+
+    for (s32 i = 0; i < 6; i++)
+    {
+        FieldVec4A* plane = box->func_001E6FC0(i);
+        FieldVec4A point;
+        func_0023E2A0(plane, centre, plane, &point);
+        FieldContact* contact = func_0023E4E0(body, &point);
+
+        if (!contact)
+        {
+            continue;
+        }
+
+        FieldVec4B offset;
+        FieldVec4B velocity;
+        func_00246B50(reinterpret_cast<const FieldRigidBody246B50*>(body), reinterpret_cast<const LibVector4*>(&point),
+                      reinterpret_cast<LibVector4*>(&velocity));
+
+        if (target)
+        {
+            func_00246B50(reinterpret_cast<const FieldRigidBody246B50*>(target),
+                          reinterpret_cast<const LibVector4*>(&point), reinterpret_cast<LibVector4*>(&offset));
+            velocity -= offset;
+        }
+
+        if (dot3(&velocity, plane) < 0.0f)
+        {
+            continue;
+        }
+
+        offset.x = point.x - centre->x;
+        offset.y = point.y - centre->y;
+        offset.z = point.z - centre->z;
+        offset.w = point.w;
+
+        if (!(field_vector_length(reinterpret_cast<const FieldVec4A&>(offset)) <= radius))
+        {
+            continue;
+        }
+
+        offset.w = 1.0f;
+        func_004CF640(&offset.x);
+        vu0_add_scaled_xyz(&offset, &offset, centre, radius);
+        offset.w = 1.0f;
+        FieldVec4A local;
+        func_00433730(&inverse, &offset, &local);
+
+        if (!(low.x <= local.x) || high.x < local.x)
+        {
+            continue;
+        }
+
+        if (!(low.y <= local.y) || high.y < local.y)
+        {
+            continue;
+        }
+
+        if (!(low.z <= local.z) || high.z < local.z)
+        {
+            continue;
+        }
+
+        FieldVec4A normal;
+        scale_xyz(&normal, plane, -1.0f);
+        normal.w = 1.0f;
+        offset.x -= point.x;
+        offset.y -= point.y;
+        offset.z -= point.z;
+        offset.w = offset.w;
+
+        if (func_0023F1E0(body, contact, target, &point, &normal, reinterpret_cast<const FieldVec4A*>(&offset)))
+        {
+            return 1;
+        }
+    }
+
+    for (s32 i = 0; i < 8; i++)
+    {
+        corner_inside[i] = 0;
+        const FieldVec4A* corner = &box->unkb0[i];
+        FieldVec4A direction;
+        direction.x = corner->x - centre->x;
+        direction.y = corner->y - centre->y;
+        direction.z = corner->z - centre->z;
+        direction.w = corner->w;
+
+        if (!(field_vector_length(direction) <= radius))
+        {
+            continue;
+        }
+
+        FieldVec4A velocity;
+        func_00246B50(reinterpret_cast<const FieldRigidBody246B50*>(body), reinterpret_cast<const LibVector4*>(corner),
+                      reinterpret_cast<LibVector4*>(&velocity));
+
+        if (target)
+        {
+            FieldVec4A target_velocity;
+            func_00246B50(reinterpret_cast<const FieldRigidBody246B50*>(target),
+                          reinterpret_cast<const LibVector4*>(corner), reinterpret_cast<LibVector4*>(&target_velocity));
+            vector_subtract(&velocity, &velocity, &target_velocity);
+        }
+
+        if (!(dot3(&velocity, &direction) <= 0.0f))
+        {
+            continue;
+        }
+
+        FieldContact* contact = func_0023E4E0(body, corner);
+
+        if (!contact)
+        {
+            continue;
+        }
+
+        direction.w = 1.0f;
+        func_004CF640(&direction.x);
+        velocity.x = centre->x - corner->x;
+        velocity.y = centre->y - corner->y;
+        velocity.z = centre->z - corner->z;
+        velocity.w = centre->w;
+        vu0_add_scaled_xyz(&velocity, &direction, &velocity, radius);
+
+        if (func_0023F1E0(body, contact, target, corner, &direction, &velocity))
+        {
+            hit = 1;
+        }
+
+        corner_inside[i] = 1;
+    }
+
+    for (s32 i = 0; i < 12; i++)
+    {
+        if (corner_inside[D_302550[i][0]] && corner_inside[D_302550[i][1]])
+        {
+            // TODO: The game clears the first edge here, not edge i.
+            edge_open[0] = 0;
+        }
+        else
+        {
+            edge_open[i] = 1;
+        }
+    }
+
+    for (s32 i = 0; i < 12; i++)
+    {
+        if (!edge_open[i])
+        {
+            continue;
+        }
+
+        const FieldVec4A* start = &box->unkb0[D_302550[i][0]];
+        const FieldVec4A* end = &box->unkb0[D_302550[i][1]];
+        FieldVec4A hits[2];
+        FieldVec4A direction;
+        direction.x = end->x - start->x;
+        direction.y = end->y - start->y;
+        direction.z = end->z - start->z;
+        direction.w = 1.0f;
+        func_004CF640(&direction.x);
+
+        if (!func_0023E0C0(body, centre, &direction, start, radius, hits))
+        {
+            continue;
+        }
+
+        FieldVec4A middle(0.5f, 0.5f, 0.5f, 0.5f);
+        vu0_scale_sum_xyz(&hits[0], &hits[1], &middle);
+        FieldContact* contact = func_0023E4E0(body, &middle);
+
+        if (!contact)
+        {
+            continue;
+        }
+
+        FieldVec4A local;
+        func_00433730(&inverse, &middle, &local);
+
+        switch (i)
+        {
+        case 0:
+        case 2:
+        case 4:
+        case 6:
+            if (!(low.z <= local.z) || high.z < local.z)
+            {
+                continue;
+            }
+
+            break;
+        case 1:
+        case 3:
+        case 5:
+        case 7:
+            if (!(low.x <= local.x) || high.x < local.x)
+            {
+                continue;
+            }
+
+            break;
+        default:
+            if (!(low.y <= local.y) || high.y < local.y)
+            {
+                continue;
+            }
+
+            break;
+        }
+
+        FieldVec4A normal;
+        normal.x = middle.x - centre->x;
+        normal.y = middle.y - centre->y;
+        normal.z = middle.z - centre->z;
+        normal.w = 1.0f;
+        func_004CF640(&normal.x);
+        local.x = centre->x - middle.x;
+        local.y = centre->y - middle.y;
+        local.z = centre->z - middle.z;
+        local.w = centre->w;
+        vu0_add_scaled_xyz(&local, &normal, &local, radius);
+
+        if (func_0023F1E0(body, contact, target, &middle, &normal, &local))
+        {
+            hit = 1;
+        }
+    }
+
+    return hit;
+}
+
+/** One box's side of a box-against-box test. */
+struct FieldBoxTest
+{
+    LibMatrix44Value matrix;
+    FieldVec4A low;
+    FieldVec4A high;
+    s8 face_counts[6];
+    s8 face_touches[6][6];
+    u8 corners_done[8];
+    u8 faces_done[6];
+    u8 edges[12];
+
+    FieldBoxTest()
+    {
+        memset_guess(corners_done, 0, sizeof(corners_done));
+        memset_guess(faces_done, 0, sizeof(faces_done));
+        memset_guess(face_counts, 0, sizeof(face_counts));
+        memset_guess(face_touches, 0xFF, sizeof(face_touches));
+    }
+};
+
+/** An edge-against-edge contact kept for after the edge pass. */
+struct FieldEdgeHit
+{
+    float depth;
+    s32 first_edge;
+    s32 second_edge;
+    FieldVec4B line[2];
+    FieldVec4A normal;
+    FieldContact* contact;
+};
+
+/**
+ * @brief Fill a box test's matrix and bounds from its shape record and box.
+ * @param test Test to fill.
+ * @param owner Shape record that owns the box.
+ * @param box Box shape.
+ * @param unused Not used.
+ */
+extern "C" void func_0023D440(FieldBoxTest* test, FieldShapeOwner18* owner, FieldClass150250* box,
+                              const FieldVec4A* unused);
+
+/** Corners of each box face, as indices into the corner array. */
+extern "C" const s8 D_302590[6][4];
+
+/** "PBLOCKN62". */
+extern "C" const char D_31AA20[];
+
+/** "PBLOCKN64". */
+extern "C" const char D_31AA30[];
+
+/**
+ * @brief Test two triangles for overlap by separating axes.
+ * @param object Passed to the projections.
+ * @param first The first triangle's three vertices.
+ * @param second The second triangle's three vertices.
+ * @return One when no axis separates the triangles, otherwise zero.
+ */
+extern "C" s32 func_00243B30(void* object, const FieldVec4A* const* first, const FieldVec4A* const* second);
+
+/**
+ * @brief Copy a vector through a pointer to it.
+ * @param out Destination.
+ * @param value Vector to copy.
+ */
+static inline void copy_vector(FieldVec4A* out, const FieldVec4A* value)
+{
+    *out = *value;
+}
+
+/**
+ * @brief Record that a face of one box touches a face of the other.
+ * @param first First box's test.
+ * @param first_face Face of the first box.
+ * @param second Second box's test.
+ * @param second_face Face of the second box.
+ */
+static inline void record_face_touch(FieldBoxTest* first, s32 first_face, FieldBoxTest* second, s32 second_face)
+{
+    first->face_touches[first_face][first->face_counts[first_face]] = second_face;
+    first->face_counts[first_face]++;
+    second->face_touches[second_face][second->face_counts[second_face]] = first_face;
+    second->face_counts[second_face]++;
+}
+
+/**
+ * @brief Collide two boxes of a body: faces, then corners of each box in the other, then edges.
+ * @param body Body with the contact table.
+ * @param first First box.
+ * @param second Second box.
+ * @param first_owner Shape record that owns the first box.
+ * @param second_owner Shape record that owns the second box.
+ * @param target Body the second box belongs to, or null for the field.
+ * @return Nonzero when a contact was recorded.
+ */
+extern "C" u8 func_00242080(FieldClass153330* body, FieldClass150250* first, FieldClass150250* second,
+                             FieldShapeOwner18* first_owner, FieldShapeOwner18* second_owner,
+                             FieldClass153330* target)
+{
+    u8 hit = 0;
+    FieldBoxTest tests[4];
+    char names[2][0x11];
+    // TODO: The game copies the first two tests onto themselves and never uses the other two; maybe left over from
+    // copies it once made. Copying through a separate source pointer is the only order that matches.
+    const FieldBoxTest* source = &tests[0];
+    FieldBoxTest* second_test = &tests[1];
+    FieldBoxTest* first_test = &tests[0];
+
+    memcpy_guess(first_test, source, sizeof(FieldBoxTest));
+    memcpy_guess(second_test, &tests[1], sizeof(FieldBoxTest));
+
+    if (target)
+    {
+        lib_copy_handle_entry_name(
+            static_cast<const LibEntryManager*>(g_field_context_ref->context->unk08->current_object->unk7c),
+            body->unk80, names[0]);
+        void* handle = target->unk80;
+        lib_copy_handle_entry_name(
+            static_cast<const LibEntryManager*>(g_field_context_ref->context->unk08->current_object->unk7c),
+            handle, names[1]);
+
+        if (!strcmp(names[0], D_31AA20) && !strcmp(names[1], D_31AA30))
+        {
+            memcpy_guess(second_test, &tests[1], sizeof(FieldBoxTest));
+        }
+    }
+
+    const FieldVec4A* second_centre = &second->unk1a0;
+    func_0023D440(first_test, first_owner, first, second_centre);
+    const FieldVec4A* first_centre = &first->unk1a0;
+    func_0023D440(second_test, second_owner, second, first_centre);
+
+    for (s32 i = 0; i < 6; i++)
+    {
+        if (first_test->faces_done[i])
+        {
+            continue;
+        }
+
+        const FieldVec4A* first_upper[3];
+        const FieldVec4A* first_lower[3];
+        first_upper[0] = &first->unkb0[D_302590[i][0]];
+        first_upper[1] = &first->unkb0[D_302590[i][1]];
+        first_upper[2] = &first->unkb0[D_302590[i][2]];
+        first_lower[0] = &first->unkb0[D_302590[i][1]];
+        first_lower[1] = &first->unkb0[D_302590[i][3]];
+        first_lower[2] = &first->unkb0[D_302590[i][2]];
+
+        for (s32 j = 0; j < 6; j++)
+        {
+            if (second_test->faces_done[j])
+            {
+                continue;
+            }
+
+            const FieldVec4A* triangle[3];
+            triangle[0] = &second->unkb0[D_302590[j][0]];
+            triangle[1] = &second->unkb0[D_302590[j][1]];
+            triangle[2] = &second->unkb0[D_302590[j][2]];
+
+            if (func_00243B30(body, first_upper, triangle))
+            {
+                record_face_touch(first_test, i, second_test, j);
+            }
+            else if (func_00243B30(body, first_lower, triangle))
+            {
+                record_face_touch(first_test, i, second_test, j);
+            }
+            else
+            {
+                triangle[0] = &second->unkb0[D_302590[j][1]];
+                triangle[1] = &second->unkb0[D_302590[j][3]];
+                triangle[2] = &second->unkb0[D_302590[j][2]];
+
+                if (func_00243B30(body, first_upper, triangle))
+                {
+                    record_face_touch(first_test, i, second_test, j);
+                }
+                else if (func_00243B30(body, first_lower, triangle))
+                {
+                    record_face_touch(first_test, i, second_test, j);
+                }
+            }
+        }
+    }
+
+    for (s32 i = 0; i < 6; i++)
+    {
+        if (!first_test->face_counts[i])
+        {
+            first_test->faces_done[i] = 1;
+        }
+    }
+
+    for (s32 i = 0; i < 6; i++)
+    {
+        if (!second_test->face_counts[i])
+        {
+            second_test->faces_done[i] = 1;
+        }
+    }
+
+    func_0023D750(reinterpret_cast<FieldBoxFlags8A*>(first_test));
+    func_0023D750(reinterpret_cast<FieldBoxFlags8A*>(second_test));
+
+    const FieldVec4A* second_low = &second_test->low;
+    const FieldVec4A* second_high = &second_test->high;
+
+    for (s32 i = 0; i < 8; i++)
+    {
+        if (first_test->corners_done[i])
+        {
+            continue;
+        }
+
+        FieldVec4A* corner = &first->unkb0[i];
+        FieldVec4A local;
+        func_00433730(&second_test->matrix, corner, &local);
+
+        float low_x = second_low->x;
+        float high_x = second_high->x;
+        float low_y = second_low->y;
+        float high_y = second_high->y;
+        float low_z = second_low->z;
+        float high_z = second_high->z;
+        float x = local.x;
+        float y = local.y;
+        float z = local.z;
+
+        if (!(low_x <= x && high_x >= x && low_y <= y && high_y >= y && low_z <= z && high_z >= z))
+        {
+            continue;
+        }
+
+        FieldVec4A velocity;
+        func_00246B50(reinterpret_cast<const FieldRigidBody246B50*>(body), reinterpret_cast<const LibVector4*>(corner),
+                      reinterpret_cast<LibVector4*>(&velocity));
+
+        if (target)
+        {
+            func_00246B50(reinterpret_cast<const FieldRigidBody246B50*>(target),
+                          reinterpret_cast<const LibVector4*>(corner), reinterpret_cast<LibVector4*>(&local));
+            vector_subtract(&velocity, &velocity, &local);
+        }
+
+        float best = 3.4028235e38f;
+        FieldVec4A* best_plane;
+        FieldVec4A best_offset;
+
+        for (s32 j = 0; j < 6; j++)
+        {
+            if (!second_test->faces_done[j] && func_0023D5D0(reinterpret_cast<FieldRows66*>(second_test), i, j))
+            {
+                FieldVec4A* plane = second->func_001E6FC0(j);
+                float distance = dot3(plane, &velocity);
+
+                if (distance <= 0.0f)
+                {
+                    FieldVec4A offset;
+                    func_0023E2A0(plane, corner, plane, &offset);
+                    vector_subtract(&offset, &offset, corner);
+
+                    if (distance < best && length3(&offset) < 25.0f)
+                    {
+                        best = distance;
+                        best_plane = plane;
+                        best_offset = offset;
+                    }
+                }
+            }
+        }
+
+        if (best != 3.4028235e38f)
+        {
+            FieldContact* contact = func_0023E4E0(body, corner);
+
+            if (contact)
+            {
+                FieldVec4A normal = *best_plane;
+                normal.w = 1.0f;
+
+                if (dot3(&normal, &best_offset) <= 0.0f)
+                {
+                    copy_vector(&best_offset, &FieldVec4A(0.0f, 0.0f, 0.0f, 1.0f));
+                }
+
+                if (func_0023F1E0(body, contact, target, corner, &normal, &best_offset))
+                {
+                    first_test->corners_done[i] = 1;
+                    hit = 1;
+                }
+            }
+        }
+    }
+
+    const FieldVec4A* first_low = &first_test->low;
+    const FieldVec4A* first_high = &first_test->high;
+
+    for (s32 i = 0; i < 8; i++)
+    {
+        if (second_test->corners_done[i])
+        {
+            continue;
+        }
+
+        FieldVec4A* corner = &second->unkb0[i];
+        FieldVec4A local;
+        func_00433730(&first_test->matrix, corner, &local);
+
+        if (!(first_low->x <= local.x && first_high->x >= local.x && first_low->y <= local.y &&
+              first_high->y >= local.y && first_low->z <= local.z && first_high->z >= local.z))
+        {
+            continue;
+        }
+
+        FieldVec4A velocity;
+        func_00246B50(reinterpret_cast<const FieldRigidBody246B50*>(body), reinterpret_cast<const LibVector4*>(corner),
+                      reinterpret_cast<LibVector4*>(&velocity));
+
+        if (target)
+        {
+            func_00246B50(reinterpret_cast<const FieldRigidBody246B50*>(target),
+                          reinterpret_cast<const LibVector4*>(corner), reinterpret_cast<LibVector4*>(&local));
+            vector_subtract(&velocity, &velocity, &local);
+        }
+
+        float best = -3.4028235e38f;
+        FieldVec4A* best_plane;
+        FieldVec4A best_offset;
+
+        for (s32 j = 0; j < 6; j++)
+        {
+            if (!first_test->faces_done[j] && func_0023D5D0(reinterpret_cast<FieldRows66*>(first_test), i, j))
+            {
+                FieldVec4A* plane = first->func_001E6FC0(j);
+                float distance = dot3(plane, &velocity);
+
+                if (distance >= 0.0f)
+                {
+                    FieldVec4A offset;
+                    func_0023E2A0(plane, corner, plane, &offset);
+                    vector_subtract(&offset, corner, &offset);
+
+                    if (distance > best && length3(&offset) < 25.0f)
+                    {
+                        best = distance;
+                        best_plane = plane;
+                        best_offset = offset;
+                    }
+                }
+            }
+        }
+
+        if (best != -3.4028235e38f)
+        {
+            FieldContact* contact = func_0023E4E0(body, corner);
+
+            if (contact)
+            {
+                FieldVec4A normal = *best_plane;
+                normal.x = -best_plane->x;
+                normal.y = -best_plane->y;
+                normal.z = -best_plane->z;
+                normal.w = 1.0f;
+
+                if (dot3(&normal, &best_offset) < 0.0f)
+                {
+                    copy_vector(&best_offset, &FieldVec4A(0.0f, 0.0f, 0.0f, 1.0f));
+                }
+
+                if (func_0023F1E0(body, contact, target, corner, &normal, &best_offset))
+                {
+                    second_test->corners_done[i] = 1;
+                    hit = 1;
+                }
+            }
+        }
+    }
+
+    for (s32 i = 0; i < 12; i++)
+    {
+        if (first_test->corners_done[D_302550[i][0]] && first_test->corners_done[D_302550[i][1]])
+        {
+            first_test->edges[i] = 0;
+        }
+        else
+        {
+            first_test->edges[i] = 1;
+        }
+
+        if (first_test->face_counts[D_302570[i][0]] < 2 && first_test->face_counts[D_302570[i][1]] < 2)
+        {
+            first_test->edges[i] = 0;
+        }
+    }
+
+    for (s32 i = 0; i < 12; i++)
+    {
+        if (second_test->corners_done[D_302550[i][0]] && second_test->corners_done[D_302550[i][1]])
+        {
+            second_test->edges[i] = 0;
+        }
+        else
+        {
+            second_test->edges[i] = 1;
+        }
+
+        if (second_test->face_counts[D_302570[i][0]] < 2 && second_test->face_counts[D_302570[i][1]] < 2)
+        {
+            second_test->edges[i] = 0;
+        }
+    }
+
+    FieldEdgeHit edge_hits[4];
+
+    for (s32 i = 0; i < 4; i++)
+    {
+        edge_hits[i].depth = 3.4028235e38f;
+    }
+
+    for (s32 i = 0; i < 12; i++)
+    {
+        if (!first_test->edges[i])
+        {
+            continue;
+        }
+
+        const FieldVec4A* points[4];
+        points[0] = &first->unkb0[D_302550[i][0]];
+        points[1] = &first->unkb0[D_302550[i][1]];
+        FieldVec4A first_normal(0.5f);
+        FieldVec4A* first_planes[2];
+        first_planes[0] = first->func_001E6FC0(D_302570[i][0]);
+        first_planes[1] = first->func_001E6FC0(D_302570[i][1]);
+        FieldVec4A* plane = first_planes[0];
+        vu0_scale_sum_xyz(plane, first_planes[1], &first_normal);
+
+        for (s32 j = 0; j < 12; j++)
+        {
+            if (!second_test->edges[j] || !func_0023D680(reinterpret_cast<FieldRows66*>(first_test), i, j) ||
+                !func_0023D680(reinterpret_cast<FieldRows66*>(second_test), j, i))
+            {
+                continue;
+            }
+
+            FieldVec4A from_start;
+            FieldVec4A from_end;
+            FieldVec4A direction;
+            FieldVec4A crossings[2];
+            points[2] = &second->unkb0[D_302550[j][0]];
+            points[3] = &second->unkb0[D_302550[j][1]];
+            FieldVec4A second_normal(0.5f);
+            FieldVec4A* second_planes[2];
+            second_planes[0] = second->func_001E6FC0(D_302570[j][0]);
+            second_planes[1] = second->func_001E6FC0(D_302570[j][1]);
+            FieldVec4A* second_plane = second_planes[0];
+            vu0_scale_sum_xyz(second_plane, second_planes[1], &second_normal);
+
+            if (dot3(&first_normal, &second_normal) > 0.0f)
+            {
+                continue;
+            }
+
+            vector_subtract(&direction, points[1], points[0]);
+            func_0023E2A0(second_planes[0], points[0], &direction, &crossings[0]);
+            func_0023E2A0(second_planes[1], points[0], &direction, &crossings[1]);
+            s8 between = 0;
+            vector_subtract(&from_start, &crossings[0], points[0]);
+            vector_subtract(&from_end, &crossings[0], points[1]);
+
+            if (dot3(&direction, &from_start) >= 0.0f && dot3(&direction, &from_end) < 0.0f)
+            {
+                between = 1;
+            }
+
+            vector_subtract(&from_start, &crossings[1], points[0]);
+            vector_subtract(&from_end, &crossings[1], points[1]);
+
+            if (dot3(&direction, &from_start) >= 0.0f && dot3(&direction, &from_end) < 0.0f)
+            {
+                between |= 2;
+            }
+
+            if (between == 0)
+            {
+                continue;
+            }
+
+            u8 inside = 0;
+
+            for (s32 k = 0; k < 2; k++)
+            {
+                func_00433730(&second_test->matrix, &crossings[k], &direction);
+
+                switch (D_302570[j][k])
+                {
+                case 0:
+                case 5:
+                    if (second_low->x <= direction.x && second_high->x > direction.x &&
+                        second_low->z <= direction.z && second_high->z > direction.z)
+                    {
+                        inside = 1;
+                    }
+
+                    break;
+                case 1:
+                case 2:
+                    if (second_low->y <= direction.y && second_high->y > direction.y &&
+                        second_low->z <= direction.z && second_high->z > direction.z)
+                    {
+                        inside = 1;
+                    }
+
+                    break;
+                case 3:
+                case 4:
+                    if (second_low->x <= direction.x && second_high->x > direction.x &&
+                        second_low->y <= direction.y && second_high->y > direction.y)
+                    {
+                        inside = 1;
+                    }
+
+                    break;
+                }
+            }
+
+            if (!inside)
+            {
+                continue;
+            }
+
+            func_0023E1B0(body, points, crossings);
+            FieldVec4A velocity;
+            func_00246B50(reinterpret_cast<const FieldRigidBody246B50*>(body),
+                          reinterpret_cast<const LibVector4*>(&crossings[0]), reinterpret_cast<LibVector4*>(&velocity));
+            FieldVec4A offset;
+            vector_subtract(&offset, &crossings[1], &crossings[0]);
+
+            if (dot3(&velocity, &offset) > 0.0f)
+            {
+                continue;
+            }
+
+            func_00433730(&second_test->matrix, &crossings[0], &from_start);
+            func_00433730(&first_test->matrix, &crossings[1], &from_end);
+
+            if (!(second_low->x <= from_start.x && second_high->x >= from_start.x &&
+                  second_low->y <= from_start.y && second_high->y >= from_start.y &&
+                  second_low->z <= from_start.z && second_high->z >= from_start.z) &&
+                !(first_low->x <= from_end.x && first_high->x >= from_end.x && first_low->y <= from_end.y &&
+                  first_high->y >= from_end.y && first_low->z <= from_end.z && first_high->z >= from_end.z))
+            {
+                continue;
+            }
+
+            FieldContact* contact = func_0023E4E0(body, &crossings[0]);
+
+            if (!contact)
+            {
+                continue;
+            }
+
+            float depth = length3(&offset);
+
+            if (depth >= 25.0f)
+            {
+                continue;
+            }
+
+            s32 slot = -1;
+
+            for (s32 k = 0; k < 4; k++)
+            {
+                if (edge_hits[k].depth == 3.4028235e38f)
+                {
+                    slot = k;
+                    break;
+                }
+            }
+
+            if (slot == -1)
+            {
+                float worst = -3.4028235e38f;
+
+                for (s32 k = 0; k < 4; k++)
+                {
+                    if (edge_hits[k].depth > depth && edge_hits[k].depth > worst)
+                    {
+                        worst = edge_hits[k].depth;
+                        slot = k;
+                    }
+                }
+            }
+
+            if (slot != -1)
+            {
+                edge_hits[slot].depth = depth;
+                edge_hits[slot].first_edge = i;
+                edge_hits[slot].second_edge = j;
+                reinterpret_cast<FieldVec4A&>(edge_hits[slot].line[0]) = crossings[0];
+                reinterpret_cast<FieldVec4A&>(edge_hits[slot].line[1]) = offset;
+                second_normal.w = 1.0f;
+                func_004CF640(&second_normal.x);
+                edge_hits[slot].normal = second_normal;
+                edge_hits[slot].contact = contact;
+            }
+        }
+    }
+
+    for (s32 i = 0; i < 4; i++)
+    {
+        if (edge_hits[i].depth == 3.4028235e38f)
+        {
+            continue;
+        }
+
+        if (dot3(&edge_hits[i].normal, &edge_hits[i].line[1]) < 0.0f)
+        {
+            copy_vector(reinterpret_cast<FieldVec4A*>(&edge_hits[i].line[1]), &FieldVec4A(0.0f, 0.0f, 0.0f, 1.0f));
+        }
+
+        FieldContact* contact = func_0023E4E0(body, reinterpret_cast<FieldVec4A*>(&edge_hits[i].line[0]));
+
+        if (contact && func_0023F1E0(body, contact, target, reinterpret_cast<FieldVec4A*>(&edge_hits[i].line[0]),
+                                     &edge_hits[i].normal, reinterpret_cast<FieldVec4A*>(&edge_hits[i].line[1])))
+        {
+            hit = 1;
+        }
+    }
+
+    return hit;
+}
 
 /**
  * @brief Project a triangle onto an axis.
@@ -1073,9 +2793,468 @@ extern "C" s32 func_00243B30(void* object, const FieldVec4A* const* first, const
     return 1;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0023DC90", func_00243FD0);
+/**
+ * @brief Find the body's shape built from a collision record.
+ * @param body Body owning the shapes.
+ * @param record Record to look for.
+ * @return The shape, or null when none was built from the record.
+ */
+static inline FieldClass150220* find_record_shape(FieldClass153330* body, const FieldShapeRecord20* record)
+{
+    LibListSentinel* node = &body->unk3d0.sentinel;
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0023DC90", func_002447E0);
+    for (;;)
+    {
+        node = node->next;
+
+        if (list_at_end(&body->unk3d0.sentinel, node))
+        {
+            break;
+        }
+
+        // TODO: Reading the record before casting the node is the only order that keeps the sentinel copy in v0.
+        const FieldShapeRecord20* shape_record =
+            reinterpret_cast<const FieldShapeRecord20*>(reinterpret_cast<FieldClass150220*>(node)->unk18);
+        FieldClass150220* shape = reinterpret_cast<FieldClass150220*>(node);
+
+        if (record == shape_record)
+        {
+            return shape;
+        }
+    }
+
+    return 0;
+}
+
+/**
+ * @brief Collide a body's shapes with a shape tree, building a sphere for each touching record of the tree.
+ *
+ * The bounding spheres are checked first, with the tree shape's transform in vf1-vf4 and the body shape's in vf5-vf8.
+ * The caller's vf1-vf9 always come back.
+ * @param body Body to collide.
+ * @param first Shape tree to test against.
+ * @param second The body's own shape record.
+ * @return One when a contact was recorded, otherwise zero.
+ */
+extern "C" s32 func_00243FD0(FieldClass153330* body, FieldShapeOwner18* first, FieldShapeOwner18* second)
+{
+    LibTransform* first_transform = (LibTransform*)first->unk04;
+    LibTransform* second_transform = (LibTransform*)second->unk04;
+
+    if (first_transform == 0)
+    {
+        return 0;
+    }
+
+    if (second_transform == 0)
+    {
+        return 0;
+    }
+
+    LibVector4 saved[12];
+    LibVector4 scales;
+    LibVector4 gap;
+
+    vu0_save_vf1_vf9(saved);
+
+    if (!first_transform->matrix_ready)
+    {
+        first_transform->update_transform_matrix();
+    }
+
+    if (!second_transform->matrix_ready)
+    {
+        second_transform->update_transform_matrix();
+    }
+
+    if (!transpose_is_current(first_transform))
+    {
+        transpose_transform(first_transform);
+    }
+
+    if (!transpose_is_current(second_transform))
+    {
+        transpose_transform(second_transform);
+    }
+
+    refresh_shape_scale(first_transform);
+    refresh_shape_scale(second_transform);
+
+    const LibMatrix44Value* first_matrix = &first_transform->transposed_transform;
+    const LibMatrix44Value* second_matrix = &second_transform->transposed_transform;
+    const FieldVec4A* first_bound = &first->unk10;
+    const FieldVec4A* second_bound = &second->unk10;
+    LibVector4* scale = &scales;
+    float first_scale = first_transform->unk204;
+    scales.x = 1.1f * first_scale;
+    scales.y = second_transform->unk204;
+    vu0_sphere_sphere_gap_with(first_bound, scale, first_matrix, second_bound, second_matrix);
+    vu0_store_vf12(&gap);
+
+    if (!(gap.x <= 0.0f))
+    {
+        vu0_restore_vf1_vf9(saved);
+        return 0;
+    }
+
+    s16 first_index = first->unk0e;
+    s16 second_index = second->unk0e;
+    u8 hit = 0;
+
+    if (first_index >= 0 && second_index >= 0)
+    {
+        D_001B6574 = first_transform;
+        D_001B6578 = second_transform;
+        const FieldMatrix44* matrix =
+            reinterpret_cast<const FieldMatrix44*>(((LibTransform*)first->unk04)->get_transform_matrix());
+        FieldShapeRecord20* first_record = &D_001B656C[first_index];
+
+        for (;;)
+        {
+            FieldShapeRecord20* second_record = &D_001B6570[second_index];
+
+            for (;;)
+            {
+                if (func_0045EA10(first_record, second_record))
+                {
+                    LibVector4 registers[12];
+
+                    vu0_save_vf1_vf9(registers);
+                    FieldClass150220* shape = find_record_shape(body, second_record);
+                    shape->func_001E73D0(*reinterpret_cast<const FieldMatrix44**>(body->unk4a0));
+                    FieldClass1501F0* sphere = new (0) FieldClass1501F0;
+                    sphere->func_001E6D80(reinterpret_cast<FieldRecord150220*>(first_record), 0, 1.1f);
+                    sphere->func_001E73D0(matrix);
+
+                    if (shape && sphere)
+                    {
+                        FieldShapeRecord20* first_records = D_001B656C;
+                        FieldShapeRecord20* second_records = D_001B6570;
+
+                        switch (second_record->unk0c.unk00_0_3)
+                        {
+                        case LIB_SHAPE_KIND_BOX:
+                            hit = func_00240240(body, shape, sphere, second, first);
+                            break;
+                        case LIB_SHAPE_KIND_SPHERE:
+                            hit = func_002400C0(body, static_cast<FieldClass1501F0*>(shape), sphere, second, first);
+                            break;
+                        }
+
+                        D_001B656C = first_records;
+                        D_001B6570 = second_records;
+                    }
+
+                    delete sphere;
+                    sphere = 0;
+                    vu0_restore_vf1_vf9(registers);
+                }
+
+                if (hit)
+                {
+                    vu0_restore_vf1_vf9(saved);
+                    return 1;
+                }
+
+                if (second_record->unk0c.unk00_5)
+                {
+                    break;
+                }
+
+                second_record++;
+            }
+
+            if (first_record->unk0c.unk00_5)
+            {
+                break;
+            }
+
+            first_record++;
+        }
+    }
+
+    FieldShapeOwner18* child = second->unk00;
+
+    if (child != 0)
+    {
+        for (;;)
+        {
+            if (func_00243FD0(body, first, child))
+            {
+                vu0_restore_vf1_vf9(saved);
+                return 1;
+            }
+
+            if (child->is_last())
+            {
+                break;
+            }
+
+            child++;
+        }
+    }
+
+    vu0_restore_vf1_vf9(saved);
+    return 0;
+}
+
+/** "SHADOW", the name of the field shapes that bodies pass through. */
+extern "C" const char D_31AA58[];
+
+/**
+ * @brief Collide a body's shapes with a shape tree, of the field or of another body.
+ *
+ * The bounding spheres are checked first, with the tree shape's transform in vf1-vf4 and the body shape's in vf5-vf8.
+ * The caller's vf1-vf9 always come back.
+ * @param body Body to collide.
+ * @param first Shape tree to test against.
+ * @param second The body's own shape record.
+ * @param other Body that owns the tree, or null for the field's own shapes.
+ * @return Always zero.
+ */
+extern "C" u8 func_002447E0(FieldClass153330* body, FieldShapeOwner18* first, FieldShapeOwner18* second,
+                             FieldClass153330* other)
+{
+    if (!(D_001B6288 & first->unk08[1]) || !(D_001B628C & second->unk08[1]))
+    {
+        return 0;
+    }
+
+    if (!other)
+    {
+        FieldShapeEntry14* names =
+            reinterpret_cast<FieldClass151640*>(
+                static_cast<FieldClass152430*>(g_field_context_ref->context->unk08->current_object)->unkA8)
+                ->unk00->prefix.unk08;
+
+        if (!lib_compare_bounded_strings(reinterpret_cast<const char*>(&names[first->unk0c].unk04),
+                                         D_31AA58, 6))
+        {
+            return 0;
+        }
+    }
+
+    LibTransform* first_transform = (LibTransform*)first->unk04;
+    LibTransform* second_transform = (LibTransform*)second->unk04;
+
+    if (first_transform == 0)
+    {
+        return 0;
+    }
+
+    if (second_transform == 0)
+    {
+        return 0;
+    }
+
+    LibVector4 saved[12];
+    LibVector4 scales;
+    LibVector4 gap;
+
+    vu0_save_vf1_vf9(saved);
+
+    if (!first_transform->matrix_ready)
+    {
+        first_transform->update_transform_matrix();
+    }
+
+    if (!second_transform->matrix_ready)
+    {
+        second_transform->update_transform_matrix();
+    }
+
+    if (!transpose_is_current(first_transform))
+    {
+        transpose_transform(first_transform);
+    }
+
+    if (!transpose_is_current(second_transform))
+    {
+        transpose_transform(second_transform);
+    }
+
+    refresh_shape_scale(first_transform);
+    refresh_shape_scale(second_transform);
+
+    scales.x = first_transform->unk204;
+    scales.y = second_transform->unk204;
+    vu0_sphere_sphere_gap_with(&first->unk10, &scales, &first_transform->transposed_transform, &second->unk10,
+                               &second_transform->transposed_transform);
+    vu0_store_vf12(&gap);
+
+    if (!(gap.x <= 0.0f))
+    {
+        vu0_restore_vf1_vf9(saved);
+        return 0;
+    }
+
+    s16 first_index = first->unk0e;
+    s16 second_index = second->unk0e;
+    u8 hit = 0;
+
+    if (first_index >= 0 && second_index >= 0 && (D_001B6288 & first->unk08[0]) && (D_001B628C & second->unk08[0]))
+    {
+        D_001B6574 = first_transform;
+        D_001B6578 = second_transform;
+        const FieldMatrix44* matrix;
+
+        if (!other)
+        {
+            matrix = reinterpret_cast<const FieldMatrix44*>(((LibTransform*)first->unk04)->get_transform_matrix());
+        }
+
+        FieldShapeRecord20* first_record = &D_001B656C[first_index];
+
+        for (;;)
+        {
+            FieldShapeRecord20* second_record = &D_001B6570[second_index];
+
+            for (;;)
+            {
+                if (func_0045EA10(first_record, second_record))
+                {
+                    LibVector4 registers[12];
+
+                    vu0_save_vf1_vf9(registers);
+                    FieldClass150220* shape = find_record_shape(body, second_record);
+                    shape->func_001E73D0(*reinterpret_cast<const FieldMatrix44**>(body->unk4a0));
+                    FieldClass150220* other_shape;
+
+                    if (other)
+                    {
+                        other_shape = find_record_shape(other, first_record);
+                        LibTransform* transform = (LibTransform*)other->unk80;
+
+                        if (!transform->matrix_ready)
+                        {
+                            transform->update_transform_matrix();
+                        }
+
+                        *reinterpret_cast<const LibMatrix44Value**>(other->unk4a0) =
+                            ((LibTransform*)other->unk80)->get_transform_matrix();
+                        other_shape->func_001E73D0(*reinterpret_cast<const FieldMatrix44**>(other->unk4a0));
+                    }
+                    else
+                    {
+                        switch (first_record->unk0c.unk00_0_3)
+                        {
+                        case LIB_SHAPE_KIND_BOX:
+                            other_shape = new (0) FieldClass150250;
+                            other_shape->func_001E6D80(reinterpret_cast<FieldRecord150220*>(first_record), 0, 1.0f);
+                            other_shape->func_001E73D0(matrix);
+                            break;
+                        case LIB_SHAPE_KIND_SPHERE:
+                            other_shape = new (0) FieldClass1501F0;
+                            other_shape->func_001E6D80(reinterpret_cast<FieldRecord150220*>(first_record), 0, 1.0f);
+                            other_shape->func_001E73D0(matrix);
+                            break;
+                        }
+                    }
+
+                    if (shape && other_shape)
+                    {
+                        FieldShapeRecord20* first_records = D_001B656C;
+                        FieldShapeRecord20* second_records = D_001B6570;
+
+                        switch (second_record->unk0c.unk00_0_3)
+                        {
+                        case LIB_SHAPE_KIND_BOX:
+                            switch (first_record->unk0c.unk00_0_3)
+                            {
+                            case LIB_SHAPE_KIND_BOX:
+                                hit |= func_00242080(body, static_cast<FieldClass150250*>(shape),
+                                                     static_cast<FieldClass150250*>(other_shape), second, first, other);
+                                break;
+                            case LIB_SHAPE_KIND_SPHERE:
+                                hit |= func_002416D0(body, static_cast<FieldClass150250*>(shape),
+                                                     static_cast<FieldClass1501F0*>(other_shape), second, first, other);
+                                break;
+                            }
+
+                            break;
+                        case LIB_SHAPE_KIND_SPHERE:
+                            switch (first_record->unk0c.unk00_0_3)
+                            {
+                            case LIB_SHAPE_KIND_BOX:
+                                hit |= func_00240CB0(body, static_cast<FieldClass1501F0*>(shape),
+                                                     static_cast<FieldClass150250*>(other_shape), second, first, other);
+                                break;
+                            case LIB_SHAPE_KIND_SPHERE:
+                                hit |= func_00240B20(body, static_cast<FieldClass1501F0*>(shape),
+                                                     static_cast<FieldClass1501F0*>(other_shape), second, first, other);
+                                break;
+                            }
+
+                            break;
+                        }
+
+                        D_001B656C = first_records;
+                        D_001B6570 = second_records;
+                    }
+
+                    if (!other)
+                    {
+                        delete other_shape;
+                        other_shape = 0;
+                    }
+
+                    vu0_restore_vf1_vf9(registers);
+                }
+
+                if (second_record->unk0c.unk00_5)
+                {
+                    break;
+                }
+
+                second_record++;
+            }
+
+            if (first_record->unk0c.unk00_5)
+            {
+                break;
+            }
+
+            first_record++;
+        }
+    }
+
+    FieldShapeOwner18* child = second->unk00;
+
+    if (child != 0)
+    {
+        for (;;)
+        {
+            hit |= func_002447E0(body, first, child, other);
+
+            if (child->is_last())
+            {
+                break;
+            }
+
+            child++;
+        }
+    }
+
+    child = first->unk00;
+
+    if (child != 0)
+    {
+        for (;;)
+        {
+            hit |= func_002447E0(body, child, second, other);
+
+            if (child->is_last())
+            {
+                break;
+            }
+
+            child++;
+        }
+    }
+
+    vu0_restore_vf1_vf9(saved);
+    return 0;
+}
 
 struct FieldOwner291130;
 
@@ -1085,15 +3264,6 @@ struct FieldOwner291130;
  * @return One when the target exists and its state's first flag is set.
  */
 extern "C" s32 func_00291130(FieldOwner291130** object);
-
-/**
- * @brief Collide a body with one shape, without a second body.
- * @param body Body to update.
- * @param shape Shape to test against.
- * @param owner The body's own shape record.
- * @return Nonzero when the shapes touched.
- */
-extern "C" s32 func_00243FD0(FieldClass153330* body, FieldShapeOwner18* shape, void* owner);
 
 /**
  * @brief Knock the actor back: store the target and duration, reset its state and motion, and play the hit sound.
@@ -1164,7 +3334,8 @@ extern "C" void func_00245360(FieldClass153330* body)
     D_001B656C = reinterpret_cast<FieldShapeData10*>(resource->unk00)->unk0c;
     D_001B6570 = (*reinterpret_cast<FieldShapeData10**>(body->unk44c))->unk0c;
 
-    if (!func_00243FD0(body, reinterpret_cast<FieldShapeOwner18*>(resource->unk00 + 1), body->unk448))
+    if (!func_00243FD0(body, reinterpret_cast<FieldShapeOwner18*>(resource->unk00 + 1),
+                       static_cast<FieldShapeOwner18*>(body->unk448)))
     {
         return;
     }
@@ -1200,15 +3371,6 @@ extern "C" void func_00245360(FieldClass153330* body)
         g_update_list->append_node(loader, -1);
     }
 }
-
-/**
- * @brief Collide a body with one shape.
- * @param body Body to update.
- * @param shape Shape to test against.
- * @param owner The body's own shape record.
- * @param other Body that owns the shape, or null for the field's own shapes.
- */
-extern "C" void func_002447E0(FieldClass153330* body, FieldShapeOwner18* shape, void* owner, FieldClass153330* other);
 
 /**
  * @brief Collide the body with the shapes of the other active bodies in the field's object list.
@@ -1266,7 +3428,7 @@ extern "C" void func_00245650(FieldClass153330* body)
         }
 
         D_001B656C = (*reinterpret_cast<FieldShapeData10**>(other->unk44c))->unk0c;
-        func_002447E0(body, shape, body->unk448, other);
+        func_002447E0(body, shape, static_cast<FieldShapeOwner18*>(body->unk448), other);
     }
 
     if (!body->unk4b5_5)
@@ -1315,7 +3477,7 @@ extern "C" void func_00245650(FieldClass153330* body)
         }
 
         D_001B656C = (*reinterpret_cast<FieldShapeData10**>(other->unk44c))->unk0c;
-        func_002447E0(body, shape, body->unk448, other);
+        func_002447E0(body, shape, static_cast<FieldShapeOwner18*>(body->unk448), other);
     }
 }
 
@@ -1653,7 +3815,7 @@ extern "C" void func_00246230(FieldClass153330* body)
         D_001B656C = reinterpret_cast<FieldShapeData10*>(resource->unk00)->unk0c;
         D_001B6570 = (*reinterpret_cast<FieldShapeData10**>(body->unk44c))->unk0c;
         func_002447E0(body, reinterpret_cast<FieldShapeOwner18*>(resource->unk00 + 1),
-                      body->unk448, 0);
+                      static_cast<FieldShapeOwner18*>(body->unk448), 0);
         node = reinterpret_cast<FieldClass151620*>(&static_cast<FieldClass1502A0&>(*shapes));
 
         for (;;)
@@ -1666,7 +3828,7 @@ extern "C" void func_00246230(FieldClass153330* body)
             }
 
             D_001B656C = &node->record;
-            func_002447E0(body, &node->shape, body->unk448, 0);
+            func_002447E0(body, &node->shape, static_cast<FieldShapeOwner18*>(body->unk448), 0);
         }
     }
 
@@ -1716,16 +3878,6 @@ static inline void reset_contact(FieldContact* contact)
 static inline bool contact_active(const FieldContact* contact)
 {
     return contact->active;
-}
-
-/**
- * @brief Copy a vector through a pointer to it.
- * @param out Destination.
- * @param value Vector to copy.
- */
-static inline void copy_vector(FieldVec4A* out, const FieldVec4A* value)
-{
-    *out = *value;
 }
 
 /**
@@ -1951,9 +4103,333 @@ void func_00246B50(const FieldRigidBody246B50* body, const LibVector4* point, Li
     velocity->w = 1.0f;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0023DC90", func_001DE3D0__16FieldClass153330Fv);
+/**
+ * @brief Store a quaternion's rotation matrix.
+ * @param matrix Receives the rotation.
+ * @param quaternion Aligned rotation.
+ */
+static inline void quaternion_matrix(LibMatrix44Value* matrix, const void* quaternion)
+{
+    vu0_start_microprogram_720_vf5(quaternion);
+    matrix_row_vector(*matrix, 3).x = 0.0f;
+    matrix_row_vector(*matrix, 3).y = 0.0f;
+    matrix_row_vector(*matrix, 3).z = 0.0f;
+    matrix_row_vector(*matrix, 3).w = 1.0f;
+    vu0_wait_microprogram();
+    vu0_store_rows_vf8_vf10(matrix);
+}
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0023DC90", func_00247940__16FieldClass153330Fv);
+/**
+ * @brief Rotate a body-space tensor into world space for a rotation.
+ * @param output Receives the rotated tensor.
+ * @param quaternion Aligned rotation.
+ * @param tensor Body-space tensor.
+ */
+static inline void rotate_tensor(void* output, const void* quaternion, const void* tensor)
+{
+    LibMatrix44Value rotation;
+    LibMatrix44Value transposed;
+    vu0_start_microprogram_720_vf5(quaternion);
+    matrix_row_vector(rotation, 3).x = 0.0f;
+    matrix_row_vector(rotation, 3).y = 0.0f;
+    matrix_row_vector(rotation, 3).z = 0.0f;
+    matrix_row_vector(rotation, 3).w = 1.0f;
+    vu0_wait_microprogram();
+    vu0_store_rows_vf8_vf10(&rotation);
+    ee_transpose_matrix(&transposed, &rotation);
+    vu0_multiply_matrix_output_first(&transposed, &transposed, tensor);
+    vu0_multiply_matrix_output_first(output, &transposed, &rotation);
+}
+
+/**
+ * @brief Store the body's inverse inertia tensor in world space at offset 0x390: rotate it by the body's rotation.
+ * @param body Body whose tensor at offset 0x350 is already inverted.
+ */
+static inline void rotate_inverse_inertia(FieldClass153330* body)
+{
+    rotate_tensor(body->unk350 + 0x40, &body->unk30, body->unk350);
+}
+
+/**
+ * @brief Scale all four components of a quaternion.
+ * @param quaternion Quaternion to scale in place.
+ * @param scale Scale.
+ */
+static inline void scale_quaternion(FieldVec4B* quaternion, float scale)
+{
+    quaternion->x *= scale;
+    quaternion->y *= scale;
+    quaternion->z *= scale;
+    quaternion->w *= scale;
+}
+
+/**
+ * @brief Keep the current position as the previous one and clear the velocity.
+ * @param body Body to update.
+ */
+static inline void start_motion(FieldClass153330* body)
+{
+    body->unk170 = body->unk20;
+    copy_vector(&body->unk190, &FieldVec4A(0.0f, 0.0f, 0.0f, 1.0f));
+}
+
+/**
+ * @brief Advance the body by one frame: damp the momenta, move the centre, then turn the rotation by a Runge-Kutta
+ *        step of the angular velocity and keep the shape origin in place.
+ */
+void FieldClass153330::func_001DE3D0()
+{
+    start_motion(this);
+    copy_vector(&unk180, &FieldVec4A(0.0f, 0.0f, 0.0f, 1.0f));
+
+    if (unk4b5_0 || unk4a4 == 0.0f)
+    {
+        return;
+    }
+
+    FieldVec4A velocity;
+    float mass = unk4ac;
+    velocity.x = unk2f0.x / mass;
+    velocity.y = unk2f0.y / mass;
+    velocity.z = unk2f0.z / mass;
+    FieldVec4A spin;
+    mass = unk4ac;
+    spin.x = unk310.x / mass;
+    spin.y = unk310.y / mass;
+    spin.z = unk310.z / mass;
+
+    if (unk4b5_4)
+    {
+        vu0_subtract_scaled_xyz(&unk2f0, &velocity, &unk2f0, 6000.0f * unk4a4);
+        vu0_subtract_scaled_xyz(&unk310, &spin, &unk310, 6000.0f * unk4a4);
+    }
+    else
+    {
+        vu0_subtract_scaled_xyz(&unk2f0, &velocity, &unk2f0, 30.0f * unk4a4);
+        vu0_subtract_scaled_xyz(&unk310, &spin, &unk310, 30.0f * unk4a4);
+    }
+
+    func_00433730(unk350 + 0x40, &unk310, &unk320);
+    float inverse = 1.0f / unk4ac;
+    unk300.x = unk2f0.x * inverse;
+    unk300.y = unk2f0.y * inverse;
+    unk300.z = unk2f0.z * inverse;
+    vu0_add_scaled_xyz(&unk20, &unk300, &unk20, unk4a4);
+
+    if (unk310.x == 0.0f && unk310.y == 0.0f && unk310.z == 0.0f)
+    {
+        return;
+    }
+
+    lib_normalize_quaternion(reinterpret_cast<FieldVec4B*>(&unk30));
+    LibMatrix44Value rotation;
+    FieldVec4A before;
+    FieldVec4A omega;
+    FieldVec4A turned;
+    FieldVec4A momentum;
+    quaternion_matrix(&rotation, &unk30);
+    func_00433730(&rotation, &unk44c[4], &before);
+    FieldVec4A weights(0.5f, 0.5f, 0.5f, 0.5f);
+    vu0_load_quaternion_step(&weights, &unk30);
+    float step = 0.5f * unk4a4;
+    momentum = unk310;
+    func_00433730(unk350 + 0x40, &unk310, &omega);
+    FieldVec4B first = reinterpret_cast<const FieldVec4B&>(unk30);
+    vu0_quaternion_multiply_assign_first_in_vf1(&first, &FieldVec4B(omega.x, omega.y, omega.z, 0.0f));
+    scale_quaternion(&first, step);
+    vu0_quaternion_weighted_step(&turned, &first);
+
+    rotate_tensor(&rotation, &turned, unk350);
+    func_00433730(&rotation, &momentum, &omega);
+    FieldVec4B second = reinterpret_cast<const FieldVec4B&>(turned);
+    vu0_quaternion_multiply_assign_first_in_vf1(&second, &FieldVec4B(omega.x, omega.y, omega.z, 0.0f));
+    scale_quaternion(&second, step);
+    vu0_quaternion_weighted_step(&turned, &second);
+
+    rotate_tensor(&rotation, &turned, unk350);
+    func_00433730(&rotation, &momentum, &omega);
+    FieldVec4B third = reinterpret_cast<const FieldVec4B&>(turned);
+    vu0_quaternion_multiply_assign_first_in_vf1(&third, &FieldVec4B(omega.x, omega.y, omega.z, 0.0f));
+    scale_quaternion(&third, step);
+    vu0_quaternion_full_step(&turned, &third);
+
+    rotate_tensor(&rotation, &turned, unk350);
+    func_00433730(&rotation, &momentum, &omega);
+    FieldVec4B fourth = reinterpret_cast<const FieldVec4B&>(turned);
+    vu0_quaternion_multiply_assign_first_in_vf1(&fourth, &FieldVec4B(omega.x, omega.y, omega.z, 0.0f));
+    scale_quaternion(&fourth, step);
+    copy_vector(&weights, &FieldVec4A(1.0f / 6.0f, 1.0f / 6.0f, 1.0f / 6.0f, 1.0f / 6.0f));
+    vu0_quaternion_rk4_sum(&unk30, &first, &second, &third, &fourth, &weights);
+    lib_normalize_quaternion(reinterpret_cast<FieldVec4B*>(&unk30));
+    rotate_inverse_inertia(this);
+    FieldVec4A after;
+    quaternion_matrix(&rotation, &unk30);
+    func_00433730(&rotation, &unk44c[4], &after);
+    vu0_add_change_from_vf5_xyz(&unk20, &before);
+}
+
+extern "C" void func_0023D830(void* object);
+
+/**
+ * @brief Read a transform's position from its combined matrix.
+ * @param transform Transform to read.
+ * @param position Receives the position, with w set to one.
+ */
+static inline void transform_position(const LibTransform* transform, FieldVec4B* position)
+{
+    position->x = transform->base_transform.m[0][3];
+    position->y = transform->base_transform.m[1][3];
+    position->z = transform->base_transform.m[2][3];
+    position->w = 1.0f;
+}
+
+/**
+ * @brief Test whether a field list walk is back at its head.
+ * @param list List head.
+ * @param node Current node.
+ * @return True at the head.
+ */
+static inline bool object_list_end(const FieldClass150060* list, const FieldClass150060* node)
+{
+    if (list == node)
+    {
+        return true;
+    }
+
+    return false;
+}
+
+/**
+ * @brief Subtract the first three components of one vector from another.
+ * @param left Vector to subtract from.
+ * @param right Vector to subtract.
+ * @return The difference, with left's fourth component.
+ */
+static inline void difference3(LibVector4* output, const LibVector4* left, const FieldVec4B* right)
+{
+    output->x = left->x - right->x;
+    output->y = left->y - right->y;
+    output->z = left->z - right->z;
+    output->w = left->w;
+}
+
+/** @brief Wake every resting body whose shapes touch this body's enlarged bounding sphere. */
+void FieldClass153330::func_00247940()
+{
+    if (unk4b5_2)
+    {
+        FieldVec4A sphere = static_cast<FieldShapeOwner18*>(unk448)->unk10;
+
+        if (!static_cast<LibTransform*>(unk80)->matrix_ready)
+        {
+            static_cast<LibTransform*>(unk80)->update_transform_matrix();
+        }
+
+        if (!transpose_is_current(static_cast<LibTransform*>(unk80)))
+        {
+            transpose_transform(static_cast<LibTransform*>(unk80));
+        }
+
+        FieldVec4B position;
+        LibTransform* transform = static_cast<LibTransform*>(unk80);
+        position.x = transform->base_transform.m[0][3];
+        position.y = transform->base_transform.m[1][3];
+        position.z = transform->base_transform.m[2][3];
+        float top;
+        float radius = sphere.w;
+        top = position.y + 0.5f * radius;
+        position.w = 1.0f;
+        sphere.w *= 1.2f;
+        D_001B6288 = 0xFF;
+        D_001B628C = 0xFF;
+        ResidentContextRef* ref = g_field_context_ref;
+        FieldClass150060* list = reinterpret_cast<FieldClass150060*>(ref->context->unk04);
+        FieldClass150060* link = list;
+
+        for (;;)
+        {
+            link = link->unk08;
+
+            if (object_list_end(list, link))
+            {
+                break;
+            }
+
+            FieldClass153330* body = static_cast<FieldClass153330*>(link);
+
+            if (!(body->unk78 & 0x400) || body == this)
+            {
+                continue;
+            }
+
+            if ((body->unk70 & 0x80000000) ? true : false)
+            {
+                continue;
+            }
+
+            if (!body->unk4b5_0 || body->unk4b5_6)
+            {
+                continue;
+            }
+
+            if (body->unk4b5_0 && unk4b5_5 && body->unk4b5_5)
+            {
+                continue;
+            }
+
+            if (body->unk4b5_5)
+            {
+                continue;
+            }
+
+            LibTransform* other = static_cast<LibTransform*>(body->unk80);
+
+            if (!other)
+            {
+                continue;
+            }
+
+            if (!other->matrix_ready)
+            {
+                other->update_transform_matrix();
+            }
+
+            if (!transpose_is_current(other))
+            {
+                transpose_transform(other);
+            }
+
+            refresh_shape_scale(other);
+
+            if (top < body->unk464)
+            {
+                continue;
+            }
+
+            LibVector4 delta;
+            transform_position(static_cast<LibTransform*>(body->unk80), reinterpret_cast<FieldVec4B*>(&delta));
+            difference3(&delta, &delta, &position);
+            FieldShapeOwner18* shape = static_cast<FieldShapeOwner18*>(body->unk448);
+
+            if (!shape)
+            {
+                continue;
+            }
+
+            const FieldVec4A* bound = &shape->unk10;
+
+            if (!(length3(&delta) <= radius + bound->w))
+            {
+                continue;
+            }
+
+            if (func_0045D140(shape, reinterpret_cast<const LibVector4*>(&sphere), &static_cast<LibTransform*>(unk80)->transposed_transform, 1.0f))
+            {
+                func_0023D830(body);
+            }
+        }
+    }
+}
 
 /** @brief Update the node list, then apply gravity and update the children while the body is active. */
 void FieldClass153330::update()
@@ -2140,26 +4616,6 @@ extern "C" void func_00247F20(FieldClass153330* body, FieldShapeOwner18* owner, 
 }
 
 /**
- * @brief Store the body's inverse inertia tensor in world space at offset 0x390: rotate it by the body's rotation.
- * @param body Body whose tensor at offset 0x350 is already inverted.
- */
-static inline void rotate_inverse_inertia(FieldClass153330* body)
-{
-    LibMatrix44Value rotation;
-    LibMatrix44Value transposed;
-    vu0_start_microprogram_720_vf5(&body->unk30);
-    matrix_row_vector(rotation, 3).x = 0.0f;
-    matrix_row_vector(rotation, 3).y = 0.0f;
-    matrix_row_vector(rotation, 3).z = 0.0f;
-    matrix_row_vector(rotation, 3).w = 1.0f;
-    vu0_wait_microprogram();
-    vu0_store_rows_vf8_vf10(&rotation);
-    ee_transpose_matrix(&transposed, &rotation);
-    vu0_multiply_matrix_output_first(&transposed, &transposed, body->unk350);
-    vu0_multiply_matrix_output_first(body->unk350 + 0x40, &transposed, &rotation);
-}
-
-/**
  * @brief Set up the body from its transform owner and shapes: create the shapes, find the centre of mass, and build
  *        the inertia tensor, its inverse and the inverse in the current rotation.
  * @param arg0 Transform owner.
@@ -2330,8 +4786,6 @@ FieldClass153330::FieldClass153330()
 extern "C" void func_0027E580(FieldHeldObject20* object);
 
 extern "C" void func_0024A470(FieldClass153400* actor, float duration);
-
-extern "C" void func_0023D830(void* object);
 
 extern "C" void* D_001B6454;
 

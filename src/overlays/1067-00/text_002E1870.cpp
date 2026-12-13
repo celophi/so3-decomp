@@ -5,6 +5,8 @@
 #include "overlays/1067-00/text_002CD390.h"
 #include "overlays/1067-00/text_002F1B20.h"
 #include "overlays/lib/character_record.h"
+#include "overlays/lib/battle_setup.h"
+#include "overlays/lib/system_settings.h"
 #include "main/utility.h"
 #include "main/entry_table.h"
 #include "main/system.h"
@@ -1534,9 +1536,10 @@ u8 func_002EF070(FieldClass15B9C0* object)
 /**
  * @brief Validate the loaded header and the second buffer's CRC, then decode it; the buffer is freed on failure.
  * @param object Save state.
+ * @param mode Unused.
  * @return One when the data decoded completely, zero otherwise.
  */
-u8 func_002EF2B0(FieldClass15B9C0* object)
+u8 func_002EF2B0(FieldClass15B9C0* object, s32 mode)
 {
     if (header_valid(&object->unk100) == 0)
     {
@@ -1591,7 +1594,292 @@ u8 func_002EF520(FieldClass15B9C0* object)
     return 1;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002E1870", func_002EF6B0);
+/** Resident entry 6 as the save code sees it: the loader buffer, its commands and the saved positions. */
+struct FieldSaveEntry6
+{
+    /** @brief Clear the commands and positions, and reset the loader buffer. */
+    void reset()
+    {
+        memset_guess(commands, 0, sizeof(commands));
+        memset_guess(positions, 0, sizeof(positions));
+        position_count = 0;
+        command_count = 0;
+        unk17e4 = 0;
+        buffer.func_003F5AC0();
+    }
+
+    /**
+     * @brief Append a position while there is room.
+     * @param position Position to append.
+     */
+    void add_position(const FieldVec4A& position)
+    {
+        if (position_count < 0x100)
+        {
+            positions[position_count] = position;
+            position_count++;
+        }
+    }
+
+    u32 unk00;
+    LibClass3F5B80 buffer;
+    u32 unk798;
+    u8 commands[0x40];
+    u8 unk7dc[4];
+    FieldVec4A positions[0x100];
+    s16 position_count;
+    u8 command_count;
+    u8 state;
+    u8 unk17e4;
+    u8 unk17e5[0xB];
+};
+
+/** The saved field block as the loader reads it back: where the player stood. */
+struct FieldSaveWorld
+{
+    u8 unk0000[0xC7A4];
+    s32 unkC7A4;
+    float unkC7A8;
+    u8 unkC7AC[4];
+    float position[3];
+    float unkC7BC;
+    u8 unkC7C0[0x1320];
+};
+
+/** Partial menu runtime shared through D_001B643C. */
+struct FieldSaveMenuRuntime
+{
+    u8 unk00[0xC];
+    struct FieldSaveMenu* menu;
+};
+
+/** Partial menu the loader checks before restoring the colour unlock level. */
+struct FieldSaveMenu
+{
+    /**
+     * @brief Report whether the menu is busy.
+     * @return Whether offset 0x2D is set.
+     */
+    bool busy() const
+    {
+        return unk2d;
+    }
+
+    u8 unk00[0x2D];
+    u8 unk2d;
+};
+
+extern "C" FieldSaveMenuRuntime* D_001B643C;
+
+extern "C" void func_4587C0(LibSystemSettings* settings);
+
+/**
+ * @brief Seal a record: encode its fields, then give it a new key and checksum. A record already sealed is kept, and
+ * one with any other mark is cleared.
+ * @param record Record to seal.
+ */
+static inline void reseal_record(LibSealedRecord* record)
+{
+    s32 i;
+
+    if (record->sealed == 0)
+    {
+        record->sealed = LIB_RECORD_SEALED;
+        record->unk00 ^= LIB_RECORD_XOR_BYTE;
+        record->unk02 ^= LIB_RECORD_XOR_HALFWORD;
+        record->unk04 ^= LIB_RECORD_XOR_WORD;
+        record->unk08 ^= LIB_RECORD_XOR_WORD;
+        record->unk0C ^= LIB_RECORD_XOR_WORD;
+        record->unk10 ^= LIB_RECORD_XOR_WORD;
+        record->unk14 ^= LIB_RECORD_XOR_WORD;
+        record->unk18 ^= LIB_RECORD_XOR_WORD;
+        record->unk1C ^= LIB_RECORD_XOR_WORD;
+        record->unk20 ^= LIB_RECORD_XOR_WORD;
+        record->unk24 ^= LIB_RECORD_XOR_WORD;
+        record->unk28 ^= LIB_RECORD_XOR_WORD;
+        record->unk2C ^= LIB_RECORD_XOR_WORD;
+        record->unk30 ^= LIB_RECORD_XOR_WORD;
+        record->unk34 ^= LIB_RECORD_XOR_WORD;
+        record->unk38 ^= LIB_RECORD_XOR_WORD;
+        record->unk3C ^= LIB_RECORD_XOR_WORD;
+        record->unk40 ^= LIB_RECORD_XOR_WORD;
+        record->unk44 ^= LIB_RECORD_XOR_WORD;
+        record->unk48 ^= LIB_RECORD_XOR_WORD;
+        record->unk4C ^= LIB_RECORD_XOR_WORD;
+        record->unk50 ^= LIB_RECORD_XOR_WORD;
+        record->unk54 ^= LIB_RECORD_XOR_WORD;
+        record->unk58 ^= LIB_RECORD_XOR_WORD;
+
+        for (i = 0; i < LIB_RECORD_ENCODED_TAIL_SIZE; i++)
+        {
+            record->encoded_tail[i] ^= LIB_RECORD_XOR_BYTE;
+        }
+
+        record->key = resident_next_random_word();
+        record->checksum = lib_compute_checksum(record->key * LIB_RECORD_CHECKSUM_KEY_FACTOR, record, (u8*)&record->checksum - (u8*)record);
+    }
+    else if (record->sealed != LIB_RECORD_SEALED)
+    {
+        memset_guess(record, 0, sizeof(LibSealedRecord));
+    }
+}
+
+/**
+ * @brief Read the colour unlock level when the settings' extra block passes its checksum.
+ * @param settings System settings.
+ * @return The level, or zero when the checksum fails.
+ */
+static inline u8 checked_color_unlock_level(LibSystemSettings* settings)
+{
+    u8* start = &settings->extra_checksum_start;
+
+    if (settings->extra_checksum != lib_compute_checksum(settings->extra_key, start, (u8*)&settings->extra_checksum - start))
+    {
+        return 0;
+    }
+
+    return settings->color_unlock_level;
+}
+
+/**
+ * @brief Read the play time when the settings block passes its checksum.
+ * @param settings System settings.
+ * @return Play time in seconds, or zero when the checksum fails.
+ */
+static inline u32 checked_seconds(LibSystemSettings* settings)
+{
+    u16 checksum = settings->checksum;
+
+    if (checksum != lib_compute_checksum(settings->key, &settings->checksum_start, (u8*)&settings->checksum - &settings->checksum_start))
+    {
+        return 0;
+    }
+
+    return settings->unk2C ^ LIB_RECORD_XOR_WORD;
+}
+
+/**
+ * @brief Reset resident entry 6 and add back the positions saved with it.
+ * @param object Save state.
+ */
+static inline void restore_positions(FieldClass15B9C0* object)
+{
+    ((FieldSaveEntry6*)object->unk290)->reset();
+    FieldSaveEntry6* saved = (FieldSaveEntry6*)object->unk2b0;
+    u8 count = saved->position_count;
+
+    for (s32 i = 0; i < count; i++)
+    {
+        ((FieldSaveEntry6*)object->unk290)->add_position(saved->positions[i]);
+    }
+}
+
+/**
+ * @brief Load the decoded save data: the sealed record alone when only that was saved, otherwise the system settings,
+ * character records, party data, resident entries and loader positions, keeping the higher colour unlock level.
+ * @param object Save state.
+ * @return One when the data was loaded, zero when it failed to decode.
+ */
+u8 func_002EF6B0(FieldClass15B9C0* object)
+{
+    s32 i;
+    LibSealedRecord* record;
+    LibSystemSettings* settings;
+    s32 size;
+    u8* start;
+    u8 level;
+    s32 record_offset;
+    s32 j;
+    s32 party_offset;
+
+    if (func_002EF2B0(object, 0) == 0)
+    {
+        return 0;
+    }
+
+    u8* data = object->unk2b0;
+
+    if (object->unk124d)
+    {
+        object->unk2b0 += 0xD4;
+        record = &object->unk280->sealed_record;
+        memcpy_guess(record, object->unk2b0, sizeof(LibSealedRecord));
+        reseal_record(record);
+        u16 checksum = record->checksum;
+        s32 length = (u8*)&record->checksum - (u8*)record;
+
+        if (checksum == lib_compute_checksum(record->key * LIB_RECORD_CHECKSUM_KEY_FACTOR, record, length))
+        {
+            record->unk00 = 0 ^ LIB_RECORD_XOR_BYTE;
+            record->key = resident_next_random_word();
+            record->checksum = lib_compute_checksum(record->key * LIB_RECORD_CHECKSUM_KEY_FACTOR, record, length);
+        }
+    }
+    else
+    {
+        level = checked_color_unlock_level(object->unk280);
+        memcpy_guess(object->unk280, data, 0x1A8);
+        record = &object->unk280->sealed_record;
+        reseal_record(record);
+        resident_input_set_seconds(g_input_system, checked_seconds((LibSystemSettings*)data));
+        object->unk2b0 += 0x1A8;
+
+        for (i = 0, record_offset = 0; i < 8; i++, record_offset += 0xC4)
+        {
+            memcpy_guess((u8*)object->unk284 + record_offset, object->unk2b0, 0xC4);
+            object->unk2b0 += 0xC4;
+        }
+
+        for (j = 0, party_offset = 0; j < 8; j++, party_offset += 0x114)
+        {
+            memcpy_guess((u8*)object->unk288 + party_offset, object->unk2b0, 0x114);
+            object->unk2b0 += 0x114;
+        }
+
+        FieldSaveWorld* world = (FieldSaveWorld*)object->unk2b0;
+        memcpy_guess((void*)object->unk28c, world, sizeof(FieldSaveWorld));
+        object->unk2b0 += sizeof(FieldSaveWorld);
+        object->unk1070 = object->unk100.unk40;
+        float* position = world->position;
+        object->unk1080.x = position[0];
+        object->unk1080.y = position[1];
+        object->unk1080.z = position[2];
+        object->unk1080.w = 1.0f;
+        object->unk1090 = world->unkC7A8;
+        object->unk1094 = world->unkC7BC;
+        object->unk1098 = world->unkC7A4;
+        restore_positions(object);
+
+        object->unk2b0 += 0x17F0;
+        memcpy_guess((void*)object->unk294, object->unk2b0, 0x5C);
+        object->unk2b0 += 0x5C;
+        memcpy_guess(object->unk298, object->unk2b0, 0x117C4);
+        object->unk2b0 += 0x117C4;
+        memcpy_guess((void*)object->unk29c, object->unk2b0, 0xA0);
+        object->unk2b0 += 0xA0;
+
+        if (D_001B643C->menu && D_001B643C->menu->busy() == false && !((u8*)object->unk1254)[0x50])
+        {
+            if (checked_color_unlock_level(object->unk280) < level && !(0 > level || level >= 4))
+            {
+                settings = object->unk280;
+                start = &settings->extra_checksum_start;
+                size = (u8*)&settings->extra_checksum - start;
+
+                if (settings->extra_checksum == lib_compute_checksum(settings->extra_key, start, size))
+                {
+                    settings->color_unlock_level = level;
+                    settings->extra_key = resident_next_random_word();
+                    settings->extra_checksum = lib_compute_checksum(settings->extra_key, start, size);
+                }
+            }
+        }
+    }
+
+    object->unk280->unk188 = object->unk100.unk58;
+    func_4587C0(object->unk280);
+    return 1;
+}
 
 /**
  * @brief Load step run before a card transfer: name the selected slot and request its header and data files.

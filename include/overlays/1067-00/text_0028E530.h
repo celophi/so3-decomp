@@ -270,6 +270,14 @@ struct LibBlendSubTarget;
 class FieldMorphFade
 {
 public:
+    /** @brief Start with no target and a zero weight, not fading. */
+    FieldMorphFade()
+    {
+        target = 0;
+        weight = 0.0f;
+        remaining = 0.0f;
+    }
+
     LibMorphTarget* target;
     float weight;
     float goal;
@@ -341,6 +349,12 @@ public:
 class FieldLatchedMorphFade : public FieldMorphFade
 {
 public:
+    /** @brief Start unlatched. */
+    FieldLatchedMorphFade()
+    {
+        latched = 0;
+    }
+
     /**
      * @brief Start fading toward a weight unless a fade is latched and the target's weight is still positive.
      * @param goal_weight Weight to reach.
@@ -359,6 +373,14 @@ public:
 class FieldColorPulseEffect : public FieldMapEffect
 {
 public:
+    /** @brief Start with no scroll, no glow and the cycle at its start. */
+    FieldColorPulseEffect()
+    {
+        scroll_y = 0.0f;
+        scroll_w = 0.0f;
+        timer = 0.0f;
+    }
+
     /** @brief Scroll the coordinates, then pulse the colour over a 200-tick cycle and the glow if there is one. */
     virtual void update();
 
@@ -373,6 +395,13 @@ public:
 class FieldScrollPairEffect : public FieldMapEffect
 {
 public:
+    /** @brief Start with both offsets at zero. */
+    FieldScrollPairEffect()
+    {
+        u = 0.0f;
+        v = 0.0f;
+    }
+
     /** @brief Scroll both offsets a 64-unit cycle per second and apply them to the targets. */
     virtual void update();
 
@@ -385,6 +414,12 @@ public:
 class FieldScrollEffect : public FieldMapEffect
 {
 public:
+    /** @brief Start with the offset at zero. */
+    FieldScrollEffect()
+    {
+        offset = 0.0f;
+    }
+
     /** @brief Advance the offset, wrapping it at 128, and apply it to the target. */
     virtual void update();
 
