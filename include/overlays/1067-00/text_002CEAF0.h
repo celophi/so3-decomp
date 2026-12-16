@@ -118,10 +118,11 @@ s32 field_launch_menu(FieldMenuManager* manager, u8 menu);
 
 class FieldClass1504F0;
 class FieldClass1538D0;
-class LibListObject;
+class LibModel;
 class LibDrawBuffer;
 class LibContainer;
 struct FieldVec4A;
+struct LibObject174F20;
 
 /** Resource loader with vtable D_15B040 in main data, attached to the field context's object at offset 0x58. */
 class FieldClass15B040 : public FieldResourceLoader
@@ -192,7 +193,7 @@ class FieldClass15B0E0 : public FieldListObject, public FieldClass1DD400
          * @param level Level to look up; the first group above it is used, or the last group.
          * @return One when an entry was picked; zero without a table.
          */
-        s32 func_002D1DE0(u32* first, u32* second, s32 level);
+        s32 func_002D1DE0(u32* first, s32* second, s32 level);
 
         /** @brief Load the level table resource. */
         void func_002D1FD0();
@@ -227,16 +228,16 @@ class FieldClass15B0E0 : public FieldListObject, public FieldClass1DD400
         FieldClass1538D0* unk20;
         float unk24;
         float unk28;
-        u32 unk2c;
-        u32 unk30;
+        float unk2c;
+        s32 texture_index;
         s32 unk34;
         s32 unk38;
-        u32 unk3c;
-        LibDrawBuffer* unk40;
-        LibListObject* unk44;
+        s32 shown_count;
+        LibDrawBuffer* draw_buffer;
+        LibModel* model;
         FieldClass1504F0* unk48;
-        LibContainer* unk4c;
-        u32 unk50;
+        LibContainer* container;
+        LibObject174F20* number;
         s8 unk54;
         u8 unk55_0 : 1;
         u8 unk55_1 : 1;

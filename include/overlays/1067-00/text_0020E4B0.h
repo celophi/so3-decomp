@@ -21,6 +21,7 @@ typedef struct FieldNameSection
     s16 unkC7E0;
     s16 unkC7E2;
     s16 unkC7E4;
+    u8 unkC7E6;
 } FieldNameSection;
 
 #ifdef __cplusplus

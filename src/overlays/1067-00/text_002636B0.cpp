@@ -30,6 +30,9 @@
 #include "overlays/lib/movement_widget_inlines.h"
 #include "overlays/1067-00/text_002DA0D0.h"
 #include "main/sound.h"
+#include "overlays/lib/character_record.h"
+#include "overlays/lib/experience_table.h"
+#include "overlays/1067-00/hp_mp_gauge.h"
 
 class FieldClass1542D0;
 
@@ -47,6 +50,7 @@ extern "C" void func_00264580(FieldCountedList* list);
 extern "C" void func_00264460(FieldCountedList* list, void* value);
 
 extern "C" FieldListNode* func_00264600(FieldCountedList* list, void* value, FieldListNode* after);
+
 extern "C" s32 func_00264650(FieldCountedList* list, void** value);
 
 extern "C" s32 func_002644F0(FieldCountedList* list, FieldListNode* node);
@@ -102,6 +106,7 @@ struct FieldCodeRange
 };
 
 extern "C" FieldCodeRange D_303C80[5];
+
 extern "C" s32 func_0026E2E0(s32 code);
 
 /**
@@ -972,11 +977,34 @@ void FieldClass15AE70::func_slotf0()
 }
 
 extern "C" void func_0026ECC0(FieldCountedList* list, void* value);
+
 extern "C" void func_0026EB60(FieldCountedList* list, void* value);
+
 extern "C" void func_0026E970(FieldCountedList* list, void* value);
+
 extern "C" void func_0026E850(FieldCountedList* list, void* value);
+
 extern "C" void func_0026EC30(FieldCountedList* list, void* value);
+
 extern "C" void func_0026EA90(FieldCountedList* list, void* value);
+
+extern "C" void func_0026EA00(FieldCountedList* list, void* value);
+
+extern "C" void func_0026E8E0(FieldCountedList* list, void* value);
+
+extern "C" void func_0026E4E0(FieldCountedList* list, void* value);
+
+extern "C" s32 func_0023BE70(FieldClass1531D0* grid, s16 value, s8 limit, float x, float y);
+
+/**
+ * @brief Work out a character's statistics again from the level, skills and equipment.
+ * @param record Character record to update.
+ * @param equipment Character equipment record.
+ * @param candidate Item to try on in place of an equipped one, or null.
+ * @param slot Slot the candidate goes in, or -1.
+ * @return One, or zero when either record is null.
+ */
+extern "C" s32 lib_character_recalculate_stats(LibCharacterRecord* record, LibCharacterEquipment* equipment, ItemCreationAllocationRecord* candidate, s32 slot);
 
 /** Partial FieldClass15AE70 window with vtable D_153ED0 in main data. */
 class FieldClass153ED0 : public FieldClass15AE70
@@ -1225,6 +1253,7 @@ union FieldPanelColors
 } __attribute__((aligned(16)));
 
 extern "C" const FieldPanelColors D_303CA0;
+
 extern "C" void func_44B210(LibCallbackTransform* object);
 
 // TODO: the other units declare key and mode before the floats; only this order matches the call here.
@@ -2033,7 +2062,169 @@ u8 FieldClass1542D0::func_slotb0()
     return 1;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002636B0", func_00266B90);
+extern "C" u16 D_3026C0[];
+extern "C" u16 D_3027B0[];
+extern "C" u16 D_3028D0[];
+extern "C" u16 D_302940[];
+
+/**
+ * @brief Check whether the resident entry's bit for an item code is set.
+ * @param window Category window.
+ * @param code Item code.
+ * @return Whether the bit is set, or false without an entry.
+ */
+static inline bool owns_item(FieldClass1542D0* window, u16 code)
+{
+    return window->entry ? (static_cast<const FieldRuntimeValues*>(window->entry)->unk04[code / 8] & (1 << (code % 8))) != 0 : false;
+}
+
+/**
+ * @brief Store an item code in the controller's list, leaving the slot alone for code 0x26B.
+ * @param controller Controller that owns the list.
+ * @param index List slot.
+ * @param code Item code.
+ */
+static inline void store_code(FieldClass154AD0* controller, u16 index, u16 code)
+{
+    if (code != 0x26B)
+    {
+        controller->unk58[index] = code;
+    }
+}
+
+#pragma push
+#pragma optimization_level 4
+// TODO: Only matches at optimization level 4; I don't know what the rest of the file does differently.
+/**
+ * @brief Fill the controller's item list with the recently used items, or with the owned items of one category.
+ * @param window Category window.
+ * @param category Zero for the recent items, 1 to 4 for a category table.
+ * @return Number of items in the list.
+ */
+extern "C" u16 func_00266B90(FieldClass1542D0* window, u16 category)
+{
+    if (!window->controller)
+    {
+        return 0;
+    }
+
+    u16 count = 0;
+    s32 index = 0;
+
+    switch (category)
+    {
+    case 0:
+    {
+        FieldNameSection* section = static_cast<FieldNameSection*>(window->entry);
+
+        if (section)
+        {
+            s32 i;
+            s16* key = section->recent_keys;
+
+            for (i = 0; i < 20; i++, key++)
+            {
+                u16 code = *key;
+
+                if (code != 0 && code != 0x26B)
+                {
+                    store_code(window->controller, count, code);
+                    count++;
+                }
+            }
+        }
+
+        break;
+    }
+
+    case 1:
+        while (true)
+        {
+            u16 code = D_3026C0[index];
+
+            if (code == 0)
+            {
+                break;
+            }
+
+            if (owns_item(window, code))
+            {
+                store_code(window->controller, count, D_3026C0[index]);
+                count++;
+            }
+
+            index++;
+        }
+
+        break;
+
+    case 2:
+        while (true)
+        {
+            u16 code = D_3027B0[index];
+
+            if (code == 0)
+            {
+                break;
+            }
+
+            if (owns_item(window, code))
+            {
+                store_code(window->controller, count, D_3027B0[index]);
+                count++;
+            }
+
+            index++;
+        }
+
+        break;
+
+    case 3:
+        while (true)
+        {
+            u16 code = D_3028D0[index];
+
+            if (code == 0)
+            {
+                break;
+            }
+
+            if (owns_item(window, code))
+            {
+                store_code(window->controller, count, D_3028D0[index]);
+                count++;
+            }
+
+            index++;
+        }
+
+        break;
+
+    case 4:
+        while (true)
+        {
+            u16 code = D_302940[index];
+
+            if (code == 0)
+            {
+                break;
+            }
+
+            if (owns_item(window, code))
+            {
+                store_code(window->controller, count, D_302940[index]);
+                count++;
+            }
+
+            index++;
+        }
+
+        break;
+    }
+
+    return count;
+}
+#pragma pop
 
 /** Screen position or spacing for a selector. */
 struct FieldSelectorPoint
@@ -3593,7 +3784,397 @@ void FieldClass1547D0::func_slot5c()
     }
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002636B0", func_slotf4__16FieldClass1547D0FUi);
+/**
+ * @brief Set both drawing scales of a resource display to one value and mark it for redraw.
+ * @param display Resource display.
+ * @param scale Horizontal and vertical scale.
+ */
+static inline void set_display_scale(ItemCreationOptionResourceDisplay* display, float scale)
+{
+    display->unk50.unk34 = scale;
+    display->unk50.unk30 = scale;
+    display->needs_redraw = 1;
+}
+
+/**
+ * @brief Set a resource display's horizontal and vertical drawing scales and mark it for redraw.
+ * @param display Resource display.
+ * @param x Horizontal scale.
+ * @param y Vertical scale.
+ */
+static inline void set_display_scale(ItemCreationOptionResourceDisplay* display, float x, float y)
+{
+    display->unk50.unk30 = x;
+    display->unk50.unk34 = y;
+    display->needs_redraw = 1;
+}
+
+/**
+ * @brief Set a resource display's drawing origin and mark it for redraw.
+ * @param display Resource display.
+ * @param x Horizontal origin.
+ * @param y Vertical origin.
+ */
+static inline void set_display_origin(ItemCreationOptionResourceDisplay* display, float x, float y)
+{
+    display->unk50.unk20 = x;
+    display->unk50.unk24 = y;
+    display->needs_redraw = 1;
+}
+
+/**
+ * @brief Read a record's flags when the flags and experience pass their checksum.
+ * @param record Character record.
+ * @return Flags, or five for a failed checksum.
+ */
+static inline s32 character_flags(const LibCharacterRecord* record)
+{
+    if (record->flags_experience_checksum != flags_experience_checksum(record))
+    {
+        return 5;
+    }
+
+    return record->encoded_flags ^ 0x7DE3F7E3;
+}
+
+/**
+ * @brief Create the row stepper and place it at the middle of the first row.
+ * @param window Window that owns the stepper.
+ * @return True unless the allocation failed.
+ */
+static inline bool create_stepper(FieldClass1547D0* window)
+{
+    float y = 78.0f + window->step / 2.0f;
+    window->stepper = new (0) FieldClass1531D0;
+
+    if (!window->stepper)
+    {
+        return false;
+    }
+
+    func_0023CE80(reinterpret_cast<FieldObject23CE80*>(window->stepper), 1, 3);
+    func_0023CE60(reinterpret_cast<FieldObject23CE80*>(window->stepper), 0.0f, window->step);
+    window->stepper->unkF2 = 0;
+    window->stepper->unk119 = 0;
+    func_0023BE70(window->stepper, 0, 8, 204.0f, y);
+    window->stepper->step = 1;
+    func_0026E8E0(&window->unk80, window->stepper);
+    return true;
+}
+
+// TODO: Only matches at optimization level 4; I don't know what the rest of the file does differently.
+#pragma push
+#pragma optimization_level 4
+/**
+ * @brief Create a panel for every party slot: the portrait, name, labels, level, experience, HP, MP, gauge and status
+ * icons, or the empty text, then the row stepper.
+ * @param slot Resource slot for the text.
+ * @return One after creating the displays, or zero when an allocation fails.
+ */
+s32 FieldClass1547D0::func_slotf4(u32 slot)
+{
+    if (load_characters() == 0)
+    {
+        return 0;
+    }
+
+    unkdc = 436.0f;
+    step = 112.0f;
+    FieldClass15AE70::func_slot10(slot, 172.0f, 78.0f, 10);
+    unkf0 = new (0) ItemCreationClass1746A0;
+    ItemCreationClass1746A0* reset = new (0) ItemCreationClass1746A0;
+
+    if (!unkf0 || !reset)
+    {
+        return 0;
+    }
+
+    lib_scissor_init_rectangle(unkf0, 0.0f, 0.0f, unkdc, 3.0f * step);
+    lib_container_attach_widget(FieldClass15AE70::unk10, unkf0);
+
+    for (s32 row = 0; row < 8; row++)
+    {
+        LibPanel* panel = new (0) LibPanel;
+
+        if (!panel)
+        {
+            return 0;
+        }
+
+        lib_panel_init_rectangle(panel, 0, 0.0f, step * row, unkdc, step, 88.0f);
+        lib_container_attach_widget(FieldClass15AE70::unk10, panel);
+        func_0026ECC0(&unk14, panel);
+        s32 id = lib_character_id(&records[row]);
+
+        if (records[row].stat_limit_type == 0 && id != 0)
+        {
+            ItemCreationOptionResourceDisplay* portrait = new (0) ItemCreationOptionResourceDisplay;
+            void* allocation;
+
+            if (character_flags(&records[row]) & 5)
+            {
+                allocation = field_get_aligned_allocation(D_001B643C->buffers, (u8)(id + 0x30));
+            }
+            else
+            {
+                allocation = field_get_aligned_allocation(D_001B643C->buffers, (u8)id);
+            }
+
+            FieldResourceRecord* record = field_find_resource_record(D_001B643C->buffers, 4);
+            portrait->unkcc = allocation;
+            portrait->unkd0 = id;
+            portrait->func_002D6440(18.0f, 16.0f + step * row, record);
+            lib_container_attach_widget(FieldClass15AE70::unk10, portrait);
+            LibStringLabel* name = new (0) LibStringLabel;
+            name->init_text_rectangle(94.0f, 18.0f + step * row, 192.0f * 0.85f, 24.0f * 0.85f, record_inputs[row].character_name, 0);
+            name->set_horizontal_align(0);
+            name->set_vertical_align(1);
+            name->set_scale(0.85f, 0.85f);
+            lib_container_attach_widget(FieldClass15AE70::unk10, name);
+            func_0026EA00(&unk44, name);
+
+            if (character_flags(&records[row]) & 5)
+            {
+                name->set_tint(0x505080);
+            }
+
+            for (s32 i = 0; i < 6; i++)
+            {
+                LibTextWidget* label = new (0) LibTextWidget;
+
+                if (!label)
+                {
+                    return 0;
+                }
+
+                label->set_scale(0.95f, 0.95f);
+
+                switch (i)
+                {
+                case 0:
+                    label->init_resource_rectangle(94.0f, 50.0f + step * row, 0.0f, 0.0f, slot, 0xBD0, 0);
+                    break;
+                case 1:
+                    label->init_resource_rectangle(94.0f, 78.0f + step * row, 0.0f, 0.0f, slot, 0xBD1, 0);
+                    break;
+                case 2:
+                    label->init_resource_rectangle(264.0f, 50.0f + step * row, 0.0f, 0.0f, slot, 0xBCE, 0);
+                    break;
+                case 3:
+                    label->init_resource_rectangle(264.0f, 78.0f + step * row, 0.0f, 0.0f, slot, 0xBCF, 0);
+                    break;
+                case 4:
+                    label->init_resource_rectangle(358.0f, 50.0f + step * row, 0.0f, 0.0f, slot, 0x7E7, 0);
+                    break;
+                case 5:
+                    label->init_resource_rectangle(358.0f, 78.0f + step * row, 0.0f, 0.0f, slot, 0x7E7, 0);
+                    break;
+                }
+
+                label->set_tint(0x806080);
+                lib_container_attach_widget(FieldClass15AE70::unk10, label);
+                func_0026EB60(&unk2c, label);
+            }
+
+            lib_character_recalculate_stats(&records[row], &record_inputs[row], 0, -1);
+            s32 level = lib_character_level(&records[row]);
+            LibObject174F20* level_number = new (0) LibObject174F20;
+            LibObject174F20* hp_number = new (0) LibObject174F20;
+            LibObject174F20* max_hp_number = new (0) LibObject174F20;
+            LibObject174F20* mp_number = new (0) LibObject174F20;
+            LibObject174F20* max_mp_number = new (0) LibObject174F20;
+            LibObject174F20* next_number = 0;
+            LibTextWidget* next_text = 0;
+
+            if (level == 255)
+            {
+                next_text = new (0) LibTextWidget;
+            }
+            else
+            {
+                next_number = new (0) LibObject174F20;
+            }
+
+            if (!name || !level_number || !hp_number || !max_hp_number || !mp_number || !max_mp_number || (!next_number && !next_text))
+            {
+                return 0;
+            }
+
+            level_number->set_scale(0.95f, 0.95f);
+            hp_number->set_scale(0.95f, 0.95f);
+            max_hp_number->set_scale(0.95f, 0.95f);
+            mp_number->set_scale(0.95f, 0.95f);
+            max_mp_number->set_scale(0.95f, 0.95f);
+
+            if (next_number)
+            {
+                next_number->set_scale(0.95f, 0.95f);
+            }
+
+            if (next_text)
+            {
+                next_text->set_scale(0.95f, 0.95f);
+            }
+
+            lib_numeric_widget_init_rectangle(level_number, level, 0, 0, 150.0f, 50.0f + step * row, 108.0f, 22.8f);
+            lib_container_attach_widget(FieldClass15AE70::unk10, level_number);
+            s32 total = 0;
+            LibExperienceTable* table = new (0) LibExperienceTable;
+            s32 needed = func_004028C0(table, level + 1, &records[row], &total);
+
+            if (level < 255)
+            {
+                lib_numeric_widget_init_rectangle(next_number, needed, 0, 0, 150.0f, 78.0f + step * row, 108.0f, 22.8f);
+                lib_container_attach_widget(FieldClass15AE70::unk10, next_number);
+            }
+            else
+            {
+                next_text->init_resource_rectangle(150.0f, 78.0f + step * row, 108.0f, 22.8f, slot, 0xBE6, 0);
+                next_text->set_tint(0x508050);
+                lib_container_attach_widget(FieldClass15AE70::unk10, next_text);
+            }
+
+            if (table)
+            {
+                delete table;
+            }
+
+            s32 hp = character_hp(&records[row]);
+            lib_numeric_widget_init_rectangle(hp_number, hp, 0, 0, 296.0f, 50.0f + step * row, 60.0f, 22.8f);
+            lib_container_attach_widget(FieldClass15AE70::unk10, hp_number);
+
+            if (hp == 0)
+            {
+                hp_number->set_tint(0x505080);
+            }
+
+            s32 max_hp = character_max_hp(&records[row]);
+            lib_numeric_widget_init_rectangle(max_hp_number, max_hp, 0, 0, 368.0f, 50.0f + step * row, 60.0f, 22.8f);
+            lib_container_attach_widget(FieldClass15AE70::unk10, max_hp_number);
+            s32 mp = character_mp(&records[row]);
+            lib_numeric_widget_init_rectangle(mp_number, mp, 0, 0, 296.0f, 78.0f + step * row, 60.0f, 22.8f);
+            lib_container_attach_widget(FieldClass15AE70::unk10, mp_number);
+
+            if (mp == 0)
+            {
+                mp_number->set_tint(0x505080);
+            }
+
+            s32 max_mp = character_max_mp(&records[row]);
+            lib_numeric_widget_init_rectangle(max_mp_number, max_mp, 0, 0, 368.0f, 78.0f + step * row, 60.0f, 22.8f);
+            lib_container_attach_widget(FieldClass15AE70::unk10, max_mp_number);
+            level_number->set_horizontal_align(2);
+            hp_number->set_horizontal_align(2);
+            max_hp_number->set_horizontal_align(2);
+            mp_number->set_horizontal_align(2);
+            max_mp_number->set_horizontal_align(2);
+
+            if (next_number)
+            {
+                next_number->set_horizontal_align(2);
+            }
+
+            if (next_text)
+            {
+                next_text->set_horizontal_align(2);
+            }
+
+            FieldClass159AB0* gauge = new (0) FieldClass159AB0;
+            gauge->func_002BDF70(id, 0.0f, 0.0f);
+            gauge->func_002BD190(1, 0, 0, 0.0f, 0.0f, 0.0f);
+            gauge->func_002BDF60(298.0f, 16.0f + (50.0f + step * row));
+            gauge->row_spacing = 28.0f;
+            gauge->func_002BC370(0x80);
+            gauge->FieldClass159A70::unk04 = FieldClass15AE70::unk10;
+            gauge->set_scissor(172, 78, (s32)unkdc, (s32)(3.0f * step));
+            lib_queue_display_object(g_field_runtime, gauge);
+            func_0026E4E0(&objects, gauge);
+            void* icons = field_get_aligned_allocation(D_001B643C->buffers, 0);
+            s32 count = 0;
+
+            for (s32 i = 0; i < 3; i++)
+            {
+                ItemCreationOptionResourceDisplay* icon = new (0) ItemCreationOptionResourceDisplay;
+                icon->unkcc = icons;
+                icon->unkd0 = 0;
+
+                switch (i)
+                {
+                case 0:
+                    if (character_flags(&records[row]) & 2)
+                    {
+                        record = field_find_resource_record(D_001B643C->buffers, 0x28);
+                        set_display_scale(icon, 0.9f);
+                        icon->func_002D6440(332.0f + 32.0f * i, 16.0f + step * row, record);
+                        unk114[count++] = icon;
+                    }
+
+                    break;
+                case 1:
+                    if (character_flags(&records[row]) & 8)
+                    {
+                        record = field_find_resource_record(D_001B643C->buffers, 0x27);
+                        set_display_scale(icon, 0.9f);
+                        icon->func_002D6440(332.0f + 32.0f * i, 16.0f + step * row, record);
+                        unk114[count++] = icon;
+                    }
+
+                    break;
+                case 2:
+                    if (character_flags(&records[row]) & 4)
+                    {
+                        record = field_find_resource_record(D_001B643C->buffers, 0x26);
+                        set_display_scale(icon, 0.9f);
+                        icon->func_002D6440(332.0f + 32.0f * i, 16.0f + step * row, record);
+                        unk114[count++] = icon;
+                    }
+
+                    break;
+                case 3:
+                    if (character_flags(&records[row]) & 5)
+                    {
+                        record = field_find_resource_record(D_001B643C->buffers, 0x29);
+                        icon->func_002D6440(94.0f, 16.0f + step * row, record);
+                        set_display_scale(icon, 2.0f);
+                        icon->draw_alpha = 96.0f;
+                        icon->needs_redraw = 1;
+                    }
+
+                    break;
+                }
+
+                lib_container_attach_widget(FieldClass15AE70::unk10, icon);
+            }
+        }
+        else
+        {
+            LibTextWidget* empty = new (0) LibTextWidget;
+
+            if (!empty)
+            {
+                return 0;
+            }
+
+            empty->init_resource_rectangle(0.0f, step * row, unkdc, step, slot, 0xBDB, 0);
+            empty->set_horizontal_align(1);
+            empty->set_vertical_align(1);
+            lib_container_attach_widget(FieldClass15AE70::unk10, empty);
+            func_0026EB60(&unk2c, empty);
+        }
+    }
+
+    if (create_stepper(this) == false)
+    {
+        return 0;
+    }
+
+    func_slot18(0, 4);
+    lib_scissor_init_reset(reset, 1);
+    lib_container_attach_widget(FieldClass15AE70::unk10, reset);
+    func_0026EC30(&unk20, reset);
+    return 1;
+}
+#pragma pop
 
 /**
  * @brief Find the character records and collect the ids of the filled party slots.
@@ -3603,7 +4184,7 @@ u8 FieldClass1547D0::load_characters()
 {
     ResidentEntryTable* table = resident_get_entry_table(resident_get_system());
     records = reinterpret_cast<LibCharacterRecord*>(resident_find_entry(table, 2));
-    record_inputs = reinterpret_cast<void*>(resident_find_entry(table, 3));
+    record_inputs = reinterpret_cast<LibCharacterEquipment*>(resident_find_entry(table, 3));
 
     if (!records || !record_inputs)
     {
@@ -4349,44 +4930,6 @@ FieldClass1548D0::FieldClass1548D0(FieldClass154AD0* owner)
 
 
 /** Partial FieldClass15AE70 window with vtable D_1549D0 in main data. */
-/**
- * @brief Set both drawing scales of a resource display to one value and mark it for redraw.
- * @param display Resource display.
- * @param scale Horizontal and vertical scale.
- */
-static inline void set_display_scale(ItemCreationOptionResourceDisplay* display, float scale)
-{
-    display->unk50.unk34 = scale;
-    display->unk50.unk30 = scale;
-    display->needs_redraw = 1;
-}
-
-/**
- * @brief Set a resource display's horizontal and vertical drawing scales and mark it for redraw.
- * @param display Resource display.
- * @param x Horizontal scale.
- * @param y Vertical scale.
- */
-static inline void set_display_scale(ItemCreationOptionResourceDisplay* display, float x, float y)
-{
-    display->unk50.unk30 = x;
-    display->unk50.unk34 = y;
-    display->needs_redraw = 1;
-}
-
-/**
- * @brief Set a resource display's drawing origin and mark it for redraw.
- * @param display Resource display.
- * @param x Horizontal origin.
- * @param y Vertical origin.
- */
-static inline void set_display_origin(ItemCreationOptionResourceDisplay* display, float x, float y)
-{
-    display->unk50.unk20 = x;
-    display->unk50.unk24 = y;
-    display->needs_redraw = 1;
-}
-
 class FieldClass1549D0 : public FieldClass15AE70
 {
 public:

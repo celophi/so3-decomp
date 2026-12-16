@@ -892,20 +892,20 @@ s32 FieldClass152430::func_00203990()
     return 0;
 }
 
-// TODO: Nothing calls this slot, so only the sixth argument (stored through, in t2) is known; the other types are my guess.
 /**
- * @brief Default query that reports nothing: clear the result and return zero.
- * @param first Unused.
- * @param second Unused.
- * @param third Unused.
- * @param fourth Unused.
- * @param fifth Unused.
- * @param result Receives zero.
+ * @brief Default move query: report no free move and no actor touched.
+ * @param channel Unused.
+ * @param other Unused.
+ * @param position Unused.
+ * @param offset Unused.
+ * @param out Unused.
+ * @param target Receives null.
  * @return Always zero.
  */
-s32 FieldClass152430::func_002039A0(s32 first, s32 second, s32 third, s32 fourth, s32 fifth, s32* result)
+s32 FieldClass152430::func_002039A0(FieldClass154D20* channel, FieldClass1515D0* other, const FieldVec4A* position,
+                                    const FieldVec4A* offset, FieldVec4A* out, FieldClass152430** target)
 {
-    *result = 0;
+    *target = 0;
     return 0;
 }
 

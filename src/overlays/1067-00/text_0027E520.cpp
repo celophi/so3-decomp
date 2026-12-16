@@ -6418,7 +6418,7 @@ extern const char D_31ADA8[];
 extern const char D_31ADB8[];
 }
 
-extern "C" s32 func_4D8910(const char* first, const char* second, s32 count);
+extern "C" s32 lib_compare_bounded_strings(const char* first, const char* second, s32 count);
 
 /**
  * @brief Bind the state to a door node, read the door kind from its name and find its knobs.
@@ -6445,15 +6445,15 @@ s32 func_0028BA70(FieldFadeState289EF0* object, void* node, LibEntryManager* ent
     memcpy_guess(object->name, name, 16);
     object->name[16] = 0;
 
-    if (func_4D8910(name, D_31AD88, 10) == 0)
+    if (lib_compare_bounded_strings(name, D_31AD88, 10) == 0)
     {
         object->unke6 = 0;
     }
-    else if (func_4D8910(name, D_31AD98, 9) == 0)
+    else if (lib_compare_bounded_strings(name, D_31AD98, 9) == 0)
     {
         object->unke6 = 1;
     }
-    else if (func_4D8910(name, D_31ADA8, 8) == 0)
+    else if (lib_compare_bounded_strings(name, D_31ADA8, 8) == 0)
     {
         object->unke6 = 2;
     }
@@ -6469,7 +6469,7 @@ s32 func_0028BA70(FieldFadeState289EF0* object, void* node, LibEntryManager* ent
         {
             lib_copy_handle_entry_name(entries, child, name);
 
-            if (func_4D8910(name, D_31ADB8, 8) == 0)
+            if (lib_compare_bounded_strings(name, D_31ADB8, 8) == 0)
             {
                 if (object->unkc0 == 0)
                 {
@@ -6497,18 +6497,242 @@ FieldClass156F80::~FieldClass156F80()
     g_texture_cache->release_texture(0x4D704567, 1);
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0027E520", func_0028BD20);
+extern "C" u64 D_4ED330[];
+
+/** Movie decoder state as the field's frame builder uses it, with its packet buffer after Lib's fields. */
+struct FieldMovieState : public LibMovieState
+{
+    u8 unk8100[0x40];
+    u64 packet[2];
+};
 
 /**
- * @brief Build a movie frame packet at a screen position.
- * @param state Decoder state.
- * @param matrix Matrix for the packet.
- * @param position Screen x and y.
- * @param area Packet work area.
- * @param colour Frame colour.
- * @return Packet, or 0 when no frame is ready.
+ * @brief Pack a screen vertex's whole coordinates into an XYZ2 value.
+ * @param vertex Vertex in GS units.
+ * @return The XYZ2 register value.
  */
-extern "C" s32 func_0028BD20(LibMovieState* state, const void* matrix, const float* position, const LibMatrix44Value* placement, u32 colour);
+static inline u64 movie_vertex_xyz(const FieldVec4B& vertex)
+{
+    return (s64)(s32)vertex.z << 32 | ((s64)(s32)vertex.x | (s64)(s32)vertex.y << 16);
+}
+
+/**
+ * @brief Upload the shown movie frame in 16-pixel strips and draw each one as a textured quad placed in the scene.
+ * @param state Decoder state; its packet is built at offset 0x8140.
+ * @param matrix Camera whose view and projection place the quads.
+ * @param size Width and height of the picture.
+ * @param placement Matrix that places the picture.
+ * @param colour Quad colour; any alpha but 0x80 blends.
+ * @return The packet's address, or zero when no frame is ready.
+ */
+extern "C" s32 func_0028BD20(LibMovieState* state, const void* matrix, const float* size, const LibMatrix44Value* placement, u32 colour)
+{
+    if (!state->ready_count)
+    {
+        return 0;
+    }
+
+    state->unk80BC -= (s32)g_frame_ticks;
+
+    if (state->unk80BC <= 0)
+    {
+        s32 next = (state->unk80A8 + 1) % 2;
+
+        if (state->frame_states[next] == 2)
+        {
+            state->frame_states[state->unk80A8] = 1;
+            state->unk80A8 = next;
+
+            if (state->unk80BC < 0)
+            {
+                state->unk80BC = state->unk80B8 - 1;
+            }
+            else
+            {
+                state->unk80BC = state->unk80B8;
+            }
+
+            state->current_frame++;
+        }
+    }
+
+    if (state->frame_states[state->unk80A8] != 2)
+    {
+        return 0;
+    }
+
+    s32 strips = state->width / 16;
+    u64* packet = reinterpret_cast<u64*>(reinterpret_cast<u32>(static_cast<FieldMovieState*>(state)->packet) | 0x20000000);
+    LibTextureRequest request;
+    request.width = 0x40;
+    request.height = state->height;
+    request.size = ((state->height + 63) & ~63) << 8;
+    request.width_log2 = 6;
+    request.height_log2 = 10;
+    request.psm = 0;
+    u32 address = g_texture_cache->find_texture(&request, 0x4D704567, 1, 0, 0, 1, 0);
+
+    if (!address)
+    {
+        return 0;
+    }
+
+    FieldVec4B* vertices = new (0) FieldVec4B[strips * 4];
+    s32 x = 0.5f * -size[0];
+    s32 y = 0.5f * -size[1];
+    s32 i;
+    FieldVec4B* quad;
+    float step = state->unk80C4 * (size[0] / strips);
+    float height = state->unk80C8 * size[1];
+    vu0_load_matrix(placement);
+
+    for (i = 0; i < strips; i++)
+    {
+        quad = &vertices[i * 4];
+
+        for (s32 j = 0; j < 4; j++)
+        {
+            copy_vector(&quad[j], &FieldVec4B(x, y, 0.0f, 1.0f));
+        }
+
+        quad[1].x = quad[3].x = x + step;
+        quad[2].y = quad[3].y = y + height;
+
+        for (s32 j = 0; j < 4; j++)
+        {
+            func_004336E0(&quad[j], &quad[j]);
+        }
+
+        if (i > 0)
+        {
+            FieldVec4B* previous = &vertices[(i - 1) * 4];
+            quad[0].x = previous[1].x;
+            quad[2].x = previous[3].x;
+            quad[0].y = previous[1].y;
+            quad[2].y = previous[3].y;
+        }
+
+        x = x + step;
+    }
+
+    LibMatrix44Value screen;
+    screen = func_004CF7C0(static_cast<const LibCamera*>(matrix)->projection_matrix, static_cast<const LibCamera*>(matrix)->view_matrix);
+    vu0_start_microprogram_1f0_vf5_vf8(&screen);
+    u64 prim;
+    u32 frame;
+    s32 j;
+    u64 buffer;
+    u64 direction;
+    u64 texture;
+
+    if ((colour & 0xFF000000) == 0x80000000)
+    {
+        prim = 0x314;
+    }
+    else
+    {
+        prim = 0x354;
+    }
+
+    frame = reinterpret_cast<u32>(state->frames[state->unk80A8]);
+    x = 0.5f * -size[0];
+
+    for (i = 0; i < strips; i++)
+    {
+        quad = &vertices[i * 4];
+
+        for (j = 0; j < 4; j++)
+        {
+            vu0_start_microprogram_vf5(&quad[j]);
+            vu0_wait_microprogram();
+            vu0_read_vf6(&quad[j]);
+            quad[j].x *= 16.0f;
+            quad[j].y *= 16.0f;
+        }
+
+        if (i > 0)
+        {
+            FieldVec4B* previous = &vertices[(i - 1) * 4];
+            quad[0].x = previous[1].x;
+            quad[2].x = previous[3].x;
+            quad[0].y = previous[1].y;
+            quad[2].y = previous[3].y;
+        }
+
+        *packet++ = DMA_TAG(8, DMA_TAG_ID_CNT, 0);
+        packet++;
+        *(unsigned __int128*)packet = 0;
+        reinterpret_cast<u32*>(packet)[3] = VIF_DIRECTHL(6);
+        packet += 2;
+        *packet++ = GIF_TAG_NREG(1) | GIF_TAG_EOP | 4;
+        *packet = 0;
+        reinterpret_cast<GsGifTag*>(packet - 1)->fields.register0 = GIF_REGISTER_AD;
+        packet++;
+        buffer = (u64)(address >> 6) << 32 | (u64)1 << 48;
+        *packet++ = buffer;
+        *packet++ = GS_REGISTER_BITBLTBUF;
+        *packet++ = 1;
+        *packet++ = GS_REGISTER_TRXPOS;
+        *packet++ = (u64)state->height << 32 | 16;
+        *packet++ = GS_REGISTER_TRXREG;
+        direction = 0;
+        *packet++ = direction;
+        *packet++ = GS_REGISTER_TRXDIR;
+        *packet++ = (s64)(state->height * 64 / 16) | GIF_TAG_NREG(1) | GIF_TAG_FLG_IMAGE | GIF_TAG_EOP;
+        packet++;
+        *(unsigned __int128*)packet = 0;
+        reinterpret_cast<u32*>(packet)[3] = VIF_DIRECTHL(state->height * 64 / 16);
+        packet += 2;
+        *packet++ = DMA_TAG(state->height * 64 / 16, DMA_TAG_ID_REF, frame);
+        packet++;
+        x = x + step;
+        *packet++ = DMA_TAG(12, DMA_TAG_ID_CNT, 0);
+        packet++;
+        *(unsigned __int128*)packet = 0;
+        reinterpret_cast<u32*>(packet)[3] = VIF_DIRECTHL(11);
+        packet += 2;
+        *packet++ = GIF_TAG_NREG(1) | GIF_TAG_EOP | 5;
+        *packet = 0;
+        reinterpret_cast<GsGifTag*>(packet - 1)->fields.register0 = GIF_REGISTER_AD;
+        packet++;
+        *packet++ = 0;
+        *packet++ = GS_REGISTER_TEXFLUSH;
+        texture = (u64)(address >> 6) | 0x98004000 | (u64)2 << 32;
+        *packet++ = texture;
+        *packet++ = GS_REGISTER_TEX0_2;
+        *packet++ = prim;
+        *packet++ = GS_REGISTER_PRIM;
+        *packet++ = D_4ED330[0];
+        *packet++ = GS_REGISTER_ALPHA_2;
+        *packet++ = colour;
+        *packet++ = GS_REGISTER_RGBAQ;
+        *packet++ = GIF_TAG_NREG(8) | GIF_TAG_FLG_REGLIST | GIF_TAG_EOP | 1;
+        *packet = 0;
+        GsGifTag* strip = reinterpret_cast<GsGifTag*>(packet - 1);
+        strip->fields.register0 = GIF_REGISTER_UV;
+        strip->fields.register1 = GIF_REGISTER_XYZ2;
+        strip->fields.register2 = GIF_REGISTER_UV;
+        strip->fields.register3 = GIF_REGISTER_XYZ2;
+        strip->fields.register4 = GIF_REGISTER_UV;
+        strip->fields.register5 = GIF_REGISTER_XYZ2;
+        strip->fields.register6 = GIF_REGISTER_UV;
+        strip->fields.register7 = GIF_REGISTER_XYZ2;
+        packet++;
+        *packet++ = 0x80008;
+        *packet++ = movie_vertex_xyz(quad[0]);
+        *packet++ = 0x800F8;
+        *packet++ = movie_vertex_xyz(quad[1]);
+        *packet++ = (s32)((((state->height - 16) * 16 - 8) << 16) | 8);
+        *packet++ = movie_vertex_xyz(quad[2]);
+        *packet++ = (s32)((((state->height - 16) * 16 - 8) << 16) | 0xF8);
+        *packet++ = movie_vertex_xyz(quad[3]);
+        frame += state->height * 64 / 8 * 8;
+    }
+
+    *packet = DMA_TAG_ID_END;
+    delete[] vertices;
+    return reinterpret_cast<s32>(static_cast<FieldMovieState*>(state)->packet);
+}
 
 /**
  * @brief Build the next frame's packet at the player's screen position, fading its colour in.

@@ -11,7 +11,7 @@ struct FieldLoaderStorage
 {
     u32 unk00;
     LibClass3F5B80 buffer;
-    u8 unk798[4];
+    class LibClass172120* transition;
     u8 commands[0x40];
     u8 unk7dc[4];
     FieldVec4A positions[0x100];

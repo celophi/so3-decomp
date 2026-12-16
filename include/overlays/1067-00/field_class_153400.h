@@ -335,6 +335,19 @@ public:
     u8 unk24_2 : 1;
     u8 unk24_3_7 : 5;
 };
+
+/**
+ * @brief Set state bits 0 and 1, enter mode 4 and start the 70-frame motion.
+ * @param actor Actor to update.
+ */
+extern "C" void func_0024A8C0(FieldClass153400* actor);
+
+/**
+ * @brief Get the actor's bounding sphere in world space.
+ * @param actor Actor to measure.
+ * @return Sphere centre, with the radius in w.
+ */
+extern "C" FieldVec4B func_0024BFE0(FieldClass153400* actor);
 #endif
 
 #endif

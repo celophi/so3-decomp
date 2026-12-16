@@ -15,7 +15,7 @@ typedef struct FieldResourceDescriptor
     s8 unk10;
     u8 auxiliary_file_offset;
     u8 range_count;
-    u8 unk13;
+    s8 unk13;
 } FieldResourceDescriptor;
 
 #ifdef __cplusplus

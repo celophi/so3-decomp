@@ -24,6 +24,8 @@
 #include "overlays/lib/transform_vu0.h"
 #include "overlays/lib/matrix.h"
 #include "overlays/lib/matrix_vu0.h"
+#include "overlays/1067-00/text_0028E530.h"
+#include "overlays/lib/save_data.h"
 
 // This overlay only has an untyped view of the Lib entry tables these take.
 
@@ -1334,7 +1336,482 @@ extern "C" void func_0020A790(FieldClass1514D0* object, FieldClass152430* target
     object->unk180 = 1.0f;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00207AF0", func_00208E60__16FieldClass1514D0Fv);
+/**
+ * @brief Create the motion's eased-value object unless it already has one.
+ * @param motion Camera motion.
+ * @return True when the motion has the object, false when it could not be allocated.
+ */
+static inline bool create_eased_value(FieldClass1514D0* motion)
+{
+    if (!motion->unk90)
+    {
+        motion->unk90 = new (0) FieldObject1573D0;
+
+        if (!motion->unk90)
+        {
+            return false;
+        }
+    }
+
+    return true;
+}
+
+/**
+ * @brief Read the frame's tick count.
+ * @return Ticks elapsed this frame.
+ */
+static inline float field_ticks()
+{
+    return g_frame_ticks;
+}
+
+/**
+ * @brief Add a point's first three components to a vector.
+ * @param vector Vector, whose fourth component the sum keeps.
+ * @param point Point to add.
+ * @return The sum.
+ */
+static inline FieldVec4B add_point(const FieldVec4B& vector, const FieldVec4A& point)
+{
+    FieldVec4B result(vector);
+    result.x += point.x;
+    result.y += point.y;
+    result.z += point.z;
+    return result;
+}
+
+/**
+ * @brief Build the rotation matrix of a quaternion.
+ * @param matrix Receives the matrix.
+ * @param quaternion 16-byte aligned quaternion.
+ */
+static inline void quaternion_matrix(LibMatrix44Value* matrix, const void* quaternion)
+{
+    vu0_start_microprogram_720_vf5(quaternion);
+    matrix_row_vector(*matrix, 3).x = 0.0f;
+    matrix_row_vector(*matrix, 3).y = 0.0f;
+    matrix_row_vector(*matrix, 3).z = 0.0f;
+    matrix_row_vector(*matrix, 3).w = 1.0f;
+    vu0_wait_microprogram();
+    vu0_store_rows_vf8_vf10(matrix);
+}
+
+/**
+ * @brief Test whether the camera has a depth-of-field effect.
+ * @param camera Camera to test.
+ * @return True when the effect exists.
+ */
+static inline bool has_depth_of_field(const FieldClass152410* camera)
+{
+    if (camera->depth_of_field)
+    {
+        return true;
+    }
+
+    return false;
+}
+
+/**
+ * @brief Divide all four components of a vector.
+ * @param left Vector to divide.
+ * @param right Divisor.
+ * @return The divided vector.
+ */
+static inline FieldVec4B operator/(const FieldVec4B& left, float right)
+{
+    float scale = 1.0f / right;
+    FieldVec4B result(left);
+    result.x *= scale;
+    result.y *= scale;
+    result.z *= scale;
+    result.w *= scale;
+    return result;
+}
+
+/**
+ * @brief Step the camera: ease its yaw, offset, roll, zoom, field of view and fog, keep it out of the scenery, lean it
+ * after a turn, shake it, then move the followed transform.
+ */
+void FieldClass1514D0::func_00208E60()
+{
+    if (!unk210_4)
+    {
+        if (create_eased_value(this))
+        {
+            unk210_4 = true;
+        }
+    }
+
+    if (func_00291110(g_field_context_ref))
+    {
+        return;
+    }
+
+    if (!static_cast<FieldClass152410*>(g_field_context_ref->context->unk14)->unk250.unk00)
+    {
+        return;
+    }
+
+    FieldVec4B previous = reinterpret_cast<const FieldVec4B&>(unk170);
+
+    if (unk81_2)
+    {
+        return;
+    }
+
+    FieldVec4B rotation;
+    FieldVec4B target;
+
+    if (unk70 & 1)
+    {
+        if (unk184 > 0.0f)
+        {
+            unk180 += field_ticks() / unk184;
+        }
+        else
+        {
+            unk180 = 1.0f;
+        }
+
+        if (unk180 < 0.0f)
+        {
+            unk180 = 0.0f;
+        }
+
+        if (unk180 >= 1.0f)
+        {
+            unk180 = 1.0f;
+            unk70 &= ~0x81;
+        }
+
+        quaternion_from_axis_angle(&target, FieldVec4B(0.0f, 1.0f, 0.0f, unk140.y));
+        lib_quaternion_slerp_async(&rotation, reinterpret_cast<const FieldVec4B*>(&unk160), &target, unk180);
+
+        if (!(unk70 & 1))
+        {
+            unk160 = reinterpret_cast<const FieldVec4A&>(target);
+        }
+    }
+    else
+    {
+        quaternion_from_axis_angle(&rotation, FieldVec4B(0.0f, 1.0f, 0.0f, unk140.y));
+    }
+
+    unk170 = reinterpret_cast<const FieldVec4A&>(rotation);
+    quaternion_matrix(&unk1D0, &rotation);
+
+    if (unk70 & 2)
+    {
+        unkA0 -= field_ticks();
+
+        if (unkA0 <= 0.0f)
+        {
+            unk98 = unkAC;
+            unk70 &= ~2;
+        }
+        else
+        {
+            unk98 += unkA8 * field_ticks();
+        }
+    }
+
+    if (unk70 & 4)
+    {
+        unk74 -= field_ticks();
+
+        if (unk74 <= 0.0f)
+        {
+            unkF0.y = unk7c;
+            unk70 &= ~4;
+        }
+        else
+        {
+            unkF0.y += unk78 * field_ticks();
+        }
+    }
+
+    if (unk70 & 8)
+    {
+        unk120 -= field_ticks();
+
+        if (unk120 <= 0.0f)
+        {
+            unkF0.z = unk128;
+            unk70 &= ~8;
+        }
+        else
+        {
+            unkF0.z += unk124 * field_ticks();
+        }
+    }
+
+    if ((unk70 & 0x40) && unk00)
+    {
+        unkD4 -= field_ticks();
+
+        if (unkD4 <= 0.0f)
+        {
+            unkC8 = unkDC;
+            unk70 &= ~0x40;
+        }
+        else
+        {
+            unkC8 += unkD8 * field_ticks();
+        }
+
+        static_cast<LibCamera*>(unk00)->horizontal_fov = unkC8;
+    }
+
+    if (unk70 & 0x20)
+    {
+        unkBC -= field_ticks();
+
+        if (unkBC <= 0.0f)
+        {
+            unkB4 = unkC4;
+            unk70 &= ~0x20;
+        }
+        else
+        {
+            unkB4 += unkC0 * field_ticks();
+        }
+    }
+    else if (unk90)
+    {
+        unk90->update();
+
+        FieldObject1573D0* eased = unk90;
+
+        if (eased->running)
+        {
+            unkB4 = eased->value;
+
+            if (eased->finished)
+            {
+                eased->running = 0;
+            }
+        }
+    }
+
+    if ((unk70 & 0x200) && unk00)
+    {
+        unkE8 -= field_ticks();
+        unkE0 += unkEC * field_ticks();
+
+        if (unkE8 <= 0.0f)
+        {
+            unkE0 = unkE4;
+            unk70 &= ~0x200;
+        }
+
+        static_cast<LibCamera*>(unk00)->set_near_fog_fraction(unkE0);
+    }
+
+    if (unk70 & 0x100)
+    {
+        unk190 -= field_ticks();
+        unk188 += unk194 * field_ticks();
+
+        if (unk190 <= 0.0f)
+        {
+            unk188 = unk18C;
+            unk70 &= ~0x100;
+        }
+    }
+
+    FieldClass152410* camera = static_cast<FieldClass152410*>(g_field_context_ref->context->unk14);
+    FieldClass150D00* focus = &camera->unk250;
+
+    switch (camera->unk36e)
+    {
+    case 1:
+    {
+        float turn = func_0020A340(this, reinterpret_cast<LibLookAtTransform*>(unk00));
+        unk140.y = turn;
+        quaternion_from_axis_angle(&rotation, FieldVec4B(0.0f, 1.0f, 0.0f, turn));
+        unk170 = reinterpret_cast<const FieldVec4A&>(rotation);
+        unk160 = reinterpret_cast<const FieldVec4A&>(rotation);
+        unk1D0 = func_004CE930(rotation);
+        unk180 = 1.0f;
+        break;
+    }
+
+    case 0:
+    {
+        unkF0.w = 1.0f;
+        FieldVec4B point = unkF0;
+        func_00433730(&unk1D0, &point, &point);
+        D_001B6288 = 0x80;
+        D_001B628C = 0xFF;
+        FieldClass151510* scene = static_cast<FieldClass151510*>(g_field_context_ref->context->unk08->current_object);
+
+        if (scene && focus)
+        {
+            FieldClass154D20* channel = scene->unkA8;
+
+            if (scene->func_00204420() && channel)
+            {
+                FieldVec4B origin = reinterpret_cast<const FieldVec4B&>(focus->unk30);
+                origin.w = 1.0f;
+                FieldVec4B end = point + origin;
+                end.w = 1.0f;
+                u8 hit = func_0045BD20(channel, &origin, &end);
+
+                if (hit)
+                {
+                    float back = 0.0f;
+                    float limit = unkF0.z;
+                    limit = ee_abs(limit);
+
+                    for (;;)
+                    {
+                        if (limit - back < 200.0f || !hit)
+                        {
+                            break;
+                        }
+
+                        end.set(unkF0);
+                        back += 10.0f;
+                        end.w = 1.0f;
+                        end.y -= back;
+                        end.z -= back;
+                        func_00433730(&unk1D0, &end, &end);
+                        const FieldVec4A& centre = focus->unk30;
+                        FieldVec4B probe = add_point(end, centre);
+                        probe.w = 1.0f;
+                        hit = func_0045BD20(channel, &origin, &probe);
+                    }
+
+                    if (back != 0.0f)
+                    {
+                        point.set(end);
+                        point.y -= 100.0f;
+                    }
+                }
+            }
+        }
+
+        const FieldVec4A& centre = camera->unk250.unk30;
+        point += centre;
+        point.w = 1.0f;
+        unk30 = reinterpret_cast<const FieldVec4A&>(point);
+        break;
+    }
+
+    case 3:
+    {
+        FieldClass152430* actor = focus->unka0;
+        FieldVec4B place(0.0f, 0.0f, 0.0f, 0.0f);
+        func_0020A790(this, actor, &place);
+        unk30 = reinterpret_cast<const FieldVec4A&>(place);
+        break;
+    }
+    }
+
+    if (unk210_0_1)
+    {
+        LibMatrix44Value before;
+        LibMatrix44Value after;
+        quaternion_matrix(&before, &previous);
+        quaternion_matrix(&after, &unk170);
+        vu0_start_microprogram_2d0_vf1_vf4(&before);
+        vu0_wait_microprogram();
+        vu0_store_vf1_vf4(&before);
+        after = func_004CF7C0(before, after);
+        FieldVec4B axis(1.0f, 0.0f, 0.0f, 1.0f);
+        func_00433730(&after, &axis, &axis);
+        float angle = axis.x != 0.0f ? atanf(axis.z / axis.x) : 0.0f;
+
+        if (angle > 0.07f)
+        {
+            angle = 0.07f;
+        }
+
+        if (angle < -0.07f)
+        {
+            angle = -0.07f;
+        }
+
+        if (unk210_0_1 == 1)
+        {
+            angle = -angle;
+        }
+
+        func_00209CF0(reinterpret_cast<FieldMotionAngle*>(this), 10.0f * angle, 30.0f);
+    }
+
+    if (unk210_3)
+    {
+        if (unk1C8 <= 0.0f)
+        {
+            s32 range = 100.0f * unk1C0;
+            unk1C8 = unk1C0 / unk1C4 + 0.01f * resident_random_range(0, range);
+
+            if (!focus->func_00208C80())
+            {
+                FieldVec4B angles = reinterpret_cast<const FieldVec4B&>(unk10);
+                lib_direction_angles_xz(reinterpret_cast<LibVector4*>(&angles), reinterpret_cast<const LibVector4*>(&focus->unk10), 0.0f);
+                FieldVec4B quaternion;
+                lib_quaternion_from_euler(&quaternion, &angles.x);
+                LibMatrix44Value matrix;
+                quaternion_matrix(&matrix, &quaternion);
+                unk1A0.x = 0.01f * resident_random_range(-range, range);
+                unk1A0.y = 0.01f * resident_random_range(-range, range);
+                unk1A0.z = 0.0f;
+                func_00433730(&matrix, &unk1A0, &unk1A0);
+            }
+            else
+            {
+                const FieldVec4A* zero = &FieldVec4A(0.0f, 0.0f, 0.0f, 0.0f);
+                unk1A0 = *zero;
+            }
+
+            reinterpret_cast<FieldVec4B&>(unk1B0) = (reinterpret_cast<const FieldVec4B&>(unk1A0) - reinterpret_cast<const FieldVec4B&>(unk20)) / unk1C8;
+        }
+        else
+        {
+            unk1C8 -= field_ticks();
+            FieldVec4B offset = reinterpret_cast<const FieldVec4B&>(focus->unk20);
+            offset += reinterpret_cast<const FieldVec4B&>(unk1B0) * field_ticks();
+            focus->unk20 = reinterpret_cast<const FieldVec4A&>(offset);
+        }
+    }
+
+    FieldClass151460::func_00208E60();
+    func_00208C90(unk98, &unk94, 0.1f, 1.0f);
+    func_00208C90(unkB4, &unkB0, 0.1f, 1.0f);
+
+    if (!g_field_context_ref->context->unk08->current_object)
+    {
+        return;
+    }
+
+    LibCamera* view = static_cast<LibCamera*>(unk00);
+
+    if (!view)
+    {
+        return;
+    }
+
+    FieldVec4B place = reinterpret_cast<const FieldVec4B&>(unk10) + reinterpret_cast<const FieldVec4B&>(unk20);
+    place.w = 1.0f;
+    view->set_translation_vector(reinterpret_cast<const LibVector4*>(&place));
+    view->roll_angle = unk94;
+
+    if (reinterpret_cast<LibSystemSettings*>(resident_find_entry(resident_get_entry_table(resident_get_system()), 1))->widescreen)
+    {
+        view->width_scale = 0.8148148f * unkB0;
+    }
+    else
+    {
+        view->width_scale = unkB0;
+    }
+
+    if (!has_depth_of_field(static_cast<FieldClass152410*>(g_field_context_ref->context->unk14)))
+    {
+        view->unk244 = unk188;
+    }
+}
 
 /** @brief Delete the eased-value object, then destroy the base motion. */
 FieldClass1514D0::~FieldClass1514D0()

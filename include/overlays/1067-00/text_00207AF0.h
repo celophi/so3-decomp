@@ -794,7 +794,8 @@ public:
     u8 unk210_0_1 : 2;
     u8 unk210_2 : 1;
     u8 unk210_3 : 1;
-    u8 unk210_4_7 : 4;
+    u8 unk210_4 : 1;
+    u8 unk210_5_7 : 3;
 };
 
 class FieldClass152430;

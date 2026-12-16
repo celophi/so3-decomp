@@ -10,7 +10,6 @@
 class FieldClass1537F0 : public LibMessageWindow
 {
 public:
-    /** @brief Destroy the window. */
     virtual ~FieldClass1537F0();
 
     /**
@@ -26,6 +25,13 @@ public:
     /** @brief Destroy the window, then tell the receiver it closed. */
     virtual void func_004619B0();
 
+    /** @brief Start with no receiver. */
+    FieldClass1537F0()
+    {
+        receiver = 0;
+        cut = false;
+    }
+
     FieldClass1DD400* receiver;
     u8 cut : 1;
 };
@@ -37,7 +43,6 @@ public:
 class FieldClass1538D0 : public LibMessageWindow
 {
 public:
-    /** @brief Destroy the window. */
     virtual ~FieldClass1538D0();
 
     /**

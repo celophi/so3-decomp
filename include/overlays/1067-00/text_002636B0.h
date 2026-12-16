@@ -254,7 +254,6 @@ public:
      */
     FieldClass1541B0(FieldClass154AD0* owner);
 
-    /** @brief Destroy the list window. */
     virtual ~FieldClass1541B0();
 
     virtual void func_slot5c();
@@ -302,7 +301,6 @@ public:
      */
     FieldClass153FD0(FieldClass15AE70* attached);
 
-    /** @brief Destroy the window. */
     virtual ~FieldClass153FD0();
 
     /** @brief Play the menu sound and notify the attached window when the text ends. */
@@ -339,7 +337,6 @@ class FieldClass154AD0 : public FieldClass1DD400, public FieldClass153E30
         /** @brief Initialize both bases and clear the controller state. */
         FieldClass154AD0();
 
-        /** @brief Destroy the controller and its bases. */
         virtual ~FieldClass154AD0();
 
         /**
@@ -407,7 +404,6 @@ public:
     /** @brief Clear the window state. */
     FieldClass1547D0();
 
-    /** @brief Destroy the window. */
     virtual ~FieldClass1547D0();
 
     /** @brief Delete the listed objects, reset the list, then run the base handler. */
@@ -442,7 +438,7 @@ public:
     virtual s32 func_slotf4(u32 slot);
 
     LibCharacterRecord* records;
-    void* record_inputs;
+    LibCharacterEquipment* record_inputs;
     u8 character_count;
     u8 unkb1[3];
     s32 character_ids[8];
@@ -494,7 +490,6 @@ public:
      */
     FieldClass1548D0(FieldClass154AD0* owner);
 
-    /** @brief Destroy the window. */
     virtual ~FieldClass1548D0();
 
     /** @brief Run the base handler, then delete the listed objects. */

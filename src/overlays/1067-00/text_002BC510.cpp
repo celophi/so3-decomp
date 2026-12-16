@@ -5,6 +5,7 @@
 #include "overlays/1067-00/field_packet.h"
 #include "overlays/1067-00/text_002BC510.h"
 #include "overlays/1067-00/text_002AE9E0.h"
+#include "overlays/1067-00/hp_mp_gauge.h"
 #include "overlays/lib/render_channels.h"
 #include "overlays/lib/disc_effects.h"
 #include "sdk/main/libgraph_0012EAC8.h"
@@ -16,6 +17,8 @@
 #include "overlays/lib/lib.h"
 #include "overlays/lib/renderer.h"
 #include "overlays/lib/camera.h"
+#include "overlays/lib/character_record.h"
+#include "overlays/lib/experience_table.h"
 #include "overlays/lib/display_manager.h"
 #include "gs.h"
 #include "ee.h"
@@ -32,133 +35,6 @@ extern "C" FieldGlobal643C* D_001B643C;
 
 
 extern "C" void func_44B210(void* object);
-
-/** Pair of words that starts at zero. */
-struct FieldWordPair159B50
-{
-    /** @brief Start at zero. */
-    FieldWordPair159B50()
-    {
-        x = y = 0;
-    }
-
-    s32 x;
-    s32 y;
-};
-
-/** Pair of floats that starts at zero. */
-struct FieldFloatPair159B50
-{
-    /** @brief Start at zero. */
-    FieldFloatPair159B50()
-    {
-        x = y = 0.0f;
-    }
-
-    float x;
-    float y;
-};
-
-/** Partial FieldClass159A70 with vtable D_159B50 in main data. */
-class FieldClass159B50 : public FieldClass159A70
-{
-public:
-    /** @brief Start with both pairs, the stored values and the scissor flag cleared. */
-    FieldClass159B50()
-    {
-        unk30.x = unk30.y = 0;
-        unk38.x = unk38.y = 0.0f;
-        unk40 = 0;
-        unk44 = 0;
-        unk48 = 0;
-        scissor_enabled = 0;
-    }
-
-    virtual ~FieldClass159B50();
-
-    /**
-     * @brief Rebuild the packet: the contents, clipped to the scissor rectangle when one is set.
-     * @param first Draw flag; unused.
-     * @param depth Draw depth; unused.
-     * @param value Draw value; unused.
-     */
-    virtual void func_002BC4F0(u32 first, u32 depth, float value);
-
-    /**
-     * @brief Clip the drawing to a rectangle.
-     * @param x Left edge.
-     * @param y Top edge.
-     * @param width Rectangle width.
-     * @param height Rectangle height.
-     */
-    void set_scissor(s32 x, s32 y, s32 width, s32 height);
-
-    void func_002BD370();
-
-    /**
-     * @brief Store two float values.
-     * @param first First float.
-     * @param second Second float.
-     */
-    void func_002BDF60(float first, float second);
-
-    /**
-     * @brief Store a value and the display's centred bounds.
-     * @param value Stored halfword; zero leaves the state unchanged.
-     * @return True when the value was accepted.
-     */
-    bool func_002BDF70(u16 value);
-
-    FieldWordPair159B50 unk30;
-    FieldFloatPair159B50 unk38;
-    s32 unk40;
-    u16 unk44;
-    s32 unk48;
-    u8 scissor_enabled;
-    s32 scissor_x;
-    s32 scissor_y;
-    s32 scissor_width;
-    s32 scissor_height;
-};
-
-/** Callback transform that draws through a FieldClass159B50 packet drawer at 0xC0. */
-class FieldClass159AB0 : public FieldClass1599E0, public FieldClass159B50
-{
-public:
-    FieldClass159AB0();
-
-    /** @brief Destroy the packet drawer and the transform. */
-    virtual ~FieldClass159AB0();
-
-    /** @brief Mark the transform closed, then queue it for release. */
-    virtual void destroy();
-
-    virtual void render();
-
-    virtual void func_0044B100(bool first, bool second, bool third);
-
-    /**
-     * @brief Finish the transform's packet.
-     * @param value Notification value; unused.
-     */
-    virtual void on_packet_complete(u32 value);
-
-    /**
-     * @brief Initialize the transform at the origin with its codes and depth.
-     * @param code Transform code.
-     * @param first First transform value.
-     * @param second Second transform value.
-     * @param x Unused first coordinate.
-     * @param y Unused second coordinate.
-     * @param z Third coordinate.
-     * @return One.
-     */
-    virtual s32 func_002BD190(s32 code, u32 first, u32 second, float x, float y, float z);
-
-    u8 unk120[4];
-    u8 closed;
-};
-
 
 FieldClass159A80::~FieldClass159A80()
 {
@@ -593,7 +469,245 @@ FieldClass159AB0::FieldClass159AB0()
     closed = 0;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002BC510", func_002BD370__16FieldClass159B50Fv);
+#define GAUGE_RESERVED_QUADWORDS 33
+#define GAUGE_PRIM 0x24C
+#define GAUGE_SHADOW_COLOR 0x70101010
+#define GAUGE_EMPTY_COLOR 0x80082550
+
+extern const u32 D_30E9C8[];
+extern const u32 D_30E9E0[][4];
+
+/** One corner of a gauge's filled part: RGBAQ, then XYZ2. */
+struct FieldGaugeVertex
+{
+    u32 rgba;
+    u32 q;
+    u64 position;
+};
+
+/** Packed GIF tag, PRIM and four coloured vertices drawing a gauge's filled part, padded to whole quadwords. */
+struct FieldGaugeBarPacket
+{
+    GsGifTag tag;
+    u64 prim;
+    FieldGaugeVertex vertices[4];
+    u64 padding;
+};
+
+/** One gauge's drawing data: the shadow, edge and empty strips, then the filled part. */
+struct FieldGaugePacket
+{
+    ResidentRectanglePacket strips[3];
+    FieldGaugeBarPacket bar;
+};
+
+/**
+ * @brief Build an XYZ2 register value.
+ * @param x Horizontal GS coordinate.
+ * @param y Vertical GS coordinate.
+ * @param z_bits Depth, already shifted into place.
+ * @return Packed XYZ2 value.
+ */
+static inline u64 field_gauge_xyz(s32 x, s32 y, u64 z_bits)
+{
+    return z_bits | ((s64)x | (s64)y << 16);
+}
+
+#pragma push
+#pragma optimization_level 4
+// TODO: Only matches at optimization level 4; I don't know what the rest of the file does differently.
+/** @brief Draw the character's HP, MP and level progress gauges into the packet. */
+void FieldClass159B50::func_002BD370()
+{
+    LibExperienceTable* table = new (0) LibExperienceTable;
+    ResidentPacket* packet = unk08;
+
+    if (packet == 0)
+    {
+        return;
+    }
+
+    u64 z_bits;
+    float last_y = 0.0f;
+    float last_x = 0.0f;
+
+    for (s32 row = 0; row < 3; row++)
+    {
+        s32 x = (s32)(origin.x + unk04->translation.x);
+        s32 y = (s32)(unk04->translation.y + (origin.y + row_spacing * row));
+        s32 depth = unk00 + 4;
+        s32 width = row == 2 ? 0x72 : 0x84;
+
+        if (row == 1)
+        {
+            last_x = x;
+            last_y = y;
+        }
+
+        if (row == 2)
+        {
+            width = 100;
+            x = (s32)(last_x - 140.0f);
+            y = (s32)last_y;
+        }
+
+        FieldRuntime* runtime = g_field_runtime;
+        float scale_x = runtime->screen_scale_x;
+        float scale_y = runtime->screen_scale_y;
+        float offset_x = runtime->screen_offset_x;
+        float offset_y = runtime->screen_offset_y;
+        s32 x0 = (s32)(offset_x + x * scale_x);
+        s32 top = (s32)(offset_y + y * scale_y);
+        s32 x1 = (s32)(offset_x + scale_x * (x + width));
+        s32 x2 = (s32)(offset_x + (x - 6) * scale_x);
+        s32 bottom = (s32)(offset_y + scale_y * (y + 6));
+        FieldGaugePacket* data = reinterpret_cast<FieldGaugePacket*>(resident_packet_reserve(packet, GAUGE_RESERVED_QUADWORDS));
+        z_bits = (u64)depth << 32;
+        ResidentRectanglePacket* strip = &data->strips[0];
+        strip->tag.tag = GIF_TAG_NREG(6) | GIF_TAG_FLG_REGLIST | 1;
+        strip->tag.registers = 0;
+        strip->tag.fields.register0 = GIF_REGISTER_PRIM;
+        strip->tag.fields.register1 = GIF_REGISTER_RGBAQ;
+        strip->tag.fields.register2 = GIF_REGISTER_XYZ2;
+        strip->tag.fields.register3 = GIF_REGISTER_XYZ2;
+        strip->tag.fields.register4 = GIF_REGISTER_XYZ2;
+        strip->tag.fields.register5 = GIF_REGISTER_XYZ2;
+        strip->prim = GAUGE_PRIM;
+        strip->rgba = GAUGE_SHADOW_COLOR;
+        strip->vertices[0] = field_gauge_xyz(x0, top, z_bits);
+        strip->vertices[1] = field_gauge_xyz(x1, top, z_bits);
+        strip->vertices[2] = field_gauge_xyz(x2, bottom, z_bits);
+        strip->vertices[3] = field_gauge_xyz((s32)(offset_x + scale_x * (x - 6 + width)), bottom, z_bits);
+
+        strip = &data->strips[1];
+        strip->tag.tag = GIF_TAG_NREG(6) | GIF_TAG_FLG_REGLIST | 1;
+        strip->tag.registers = 0;
+        strip->tag.fields.register0 = GIF_REGISTER_PRIM;
+        strip->tag.fields.register1 = GIF_REGISTER_RGBAQ;
+        strip->tag.fields.register2 = GIF_REGISTER_XYZ2;
+        strip->tag.fields.register3 = GIF_REGISTER_XYZ2;
+        strip->tag.fields.register4 = GIF_REGISTER_XYZ2;
+        strip->tag.fields.register5 = GIF_REGISTER_XYZ2;
+        strip->prim = GAUGE_PRIM;
+        strip->rgba = D_30E9C8[row];
+        strip->vertices[0] = field_gauge_xyz(x0, top, z_bits);
+        strip->vertices[1] = field_gauge_xyz(x1, top, z_bits);
+        strip->vertices[2] = field_gauge_xyz((s32)(offset_x + (x - 7) * scale_x), bottom, z_bits);
+        strip->vertices[3] = field_gauge_xyz((s32)(offset_x + scale_x * (x - 7 + width)), bottom, z_bits);
+
+        strip = &data->strips[2];
+        strip->tag.tag = GIF_TAG_NREG(6) | GIF_TAG_FLG_REGLIST | 1;
+        strip->tag.registers = 0;
+        strip->tag.fields.register0 = GIF_REGISTER_PRIM;
+        strip->tag.fields.register1 = GIF_REGISTER_RGBAQ;
+        strip->tag.fields.register2 = GIF_REGISTER_XYZ2;
+        strip->tag.fields.register3 = GIF_REGISTER_XYZ2;
+        strip->tag.fields.register4 = GIF_REGISTER_XYZ2;
+        strip->tag.fields.register5 = GIF_REGISTER_XYZ2;
+        strip->prim = GAUGE_PRIM;
+        strip->rgba = GAUGE_EMPTY_COLOR;
+        strip->vertices[0] = field_gauge_xyz(x0, top, z_bits);
+        strip->vertices[1] = field_gauge_xyz(x1, top, z_bits);
+        strip->vertices[2] = field_gauge_xyz(x2, bottom, z_bits);
+        strip->vertices[3] = field_gauge_xyz((s32)(offset_x + scale_x * (x - 6 + width)), bottom, z_bits);
+
+        data->bar.tag.tag = GIF_TAG_NREG(10) | GIF_TAG_FLG_REGLIST | 1;
+        data->bar.tag.registers = 0;
+        data->bar.tag.fields.register0 = GIF_REGISTER_PRIM;
+        data->bar.tag.fields.register1 = GIF_REGISTER_RGBAQ;
+        data->bar.tag.fields.register2 = GIF_REGISTER_XYZ2;
+        data->bar.tag.fields.register3 = GIF_REGISTER_RGBAQ;
+        data->bar.tag.fields.register4 = GIF_REGISTER_XYZ2;
+        data->bar.tag.fields.register5 = GIF_REGISTER_RGBAQ;
+        data->bar.tag.fields.register6 = GIF_REGISTER_XYZ2;
+        data->bar.tag.fields.register7 = GIF_REGISTER_RGBAQ;
+        data->bar.tag.fields.register8 = GIF_REGISTER_XYZ2;
+        data->bar.tag.fields.register9 = GIF_REGISTER_NOP;
+
+        LibCharacterRecord* entry = reinterpret_cast<LibCharacterRecord*>(characters);
+        LibCharacterRecord* record;
+
+        for (s32 i = 0; i < 8; i++, entry++)
+        {
+            record = entry;
+
+            if (entry->character_id == character_id)
+            {
+                break;
+            }
+        }
+
+        s32 current;
+        s32 maximum;
+        s32 level_total = 0;
+        s32 next_total = 0;
+
+        if (row == 0)
+        {
+            current = character_hp(record);
+            maximum = character_max_hp(record);
+        }
+        else if (row == 1)
+        {
+            current = character_mp(record);
+            maximum = character_max_mp(record);
+        }
+        else
+        {
+            s32 level = lib_character_level(record);
+            func_004028C0(table, level, record, &level_total);
+            s32 remaining = func_004028C0(table, level + 1, record, &next_total);
+            maximum = next_total - level_total;
+            current = maximum - remaining;
+
+            if (level == 255)
+            {
+                current = 0;
+            }
+        }
+
+        float span = (float)(x1 - x0);
+        float filled;
+
+        if (row == 2)
+        {
+            if (maximum == 0)
+            {
+                maximum = 1;
+            }
+
+            filled = span * ((float)current / (float)maximum);
+        }
+        else
+        {
+            if (maximum == 0)
+            {
+                maximum = 1;
+            }
+
+            filled = span * (float)current / (float)maximum;
+        }
+
+        s32 pixels = (s32)filled;
+        data->bar.prim = GAUGE_PRIM;
+        data->bar.vertices[0].rgba = D_30E9E0[row][0];
+        data->bar.vertices[0].position = field_gauge_xyz(x0, top, z_bits);
+        data->bar.vertices[1].rgba = D_30E9E0[row][1];
+        data->bar.vertices[1].position = field_gauge_xyz(x0 + pixels, top, z_bits);
+        data->bar.vertices[2].rgba = D_30E9E0[row][2];
+        data->bar.vertices[2].position = field_gauge_xyz(x2, bottom, z_bits);
+        data->bar.vertices[3].rgba = D_30E9E0[row][3];
+        data->bar.vertices[3].position = field_gauge_xyz(x2 + pixels, bottom, z_bits);
+        data->bar.padding = 0;
+        resident_packet_align_cursor(packet, reinterpret_cast<u8*>(data + 1));
+    }
+
+    if (table)
+    {
+        delete table;
+    }
+}
+#pragma pop
 
 extern "C" u64 D_4ED330[];
 
@@ -660,24 +774,26 @@ void FieldClass159B50::func_002BC4F0(u32 first, u32 depth, float value)
  */
 void FieldClass159B50::func_002BDF60(float first, float second)
 {
-    unk38.x = first;
-    unk38.y = second;
+    origin.x = first;
+    origin.y = second;
 }
 
 /**
  * @brief Store a value and the display's centred bounds.
  * @param value Stored halfword; zero leaves the state unchanged.
+ * @param x Unused.
+ * @param y Unused.
  * @return True when the value was accepted.
  */
-bool FieldClass159B50::func_002BDF70(u16 value)
+bool FieldClass159B50::func_002BDF70(u16 value, float x, float y)
 {
     if (value == 0)
     {
         return false;
     }
 
-    unk44 = value;
-    unk48 = D_001B643C->unk04;
+    character_id = value;
+    characters = D_001B643C->unk04;
     LibCameraContext* display = g_display;
     unk1c = GS_COORDINATE_CENTRE - display->display_area.width / 2;
     unk20 = GS_COORDINATE_CENTRE - display->display_area.height / 2;

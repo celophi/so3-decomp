@@ -34,6 +34,12 @@
 #include "overlays/1067-00/field_class_1539D0.h"
 #include "main/system.h"
 #include "overlays/lib/matrix_vu0.h"
+#include "overlays/lib/vector_inlines.h"
+#include "overlays/lib/transform_vu0.h"
+#include "overlays/1067-00/field_runtime.h"
+#include "overlays/1067-00/field_message_windows.h"
+#include "overlays/1067-00/text_0028E530.h"
+#include "overlays/lib/model.h"
 #include "sdk/main/libm_guess_0013F3E0.h"
 #include "angle.h"
 
@@ -63,6 +69,14 @@ public:
 class FieldClass153640 : public LibMessageWindow
 {
 public:
+    /** @brief Start with the text uncut and no context flag to clear. */
+    FieldClass153640()
+    {
+        cut = false;
+        clear_context_flag = false;
+        unk1078 = -1;
+    }
+
     /** @brief Destroy the window. */
     virtual ~FieldClass153640();
 
@@ -79,10 +93,8 @@ public:
     /** @brief Destroy the window, clear the context flag when asked to and set the loader's batch state to 3. */
     virtual void func_004619B0();
 
-    u8 unk1070[4];
-    u8 cut_requested : 1;
-    u8 unk1074_1 : 7;
-    u8 unk1075[7];
+    FieldClass153720 receiver;
+    s32 unk1078;
     u8 cut : 1;
     u8 clear_context_flag : 1;
 };
@@ -348,7 +360,7 @@ inline void LibMessageWindow::func_004619E0()
 /** @brief Cut the text short the first time the field or the window asks for it, then run the window's states. */
 void FieldClass153640::func_00412C40()
 {
-    if (g_field_context_ref->context->unkde_2 || cut_requested)
+    if (g_field_context_ref->context->unkde_2 || receiver.requested)
     {
         if (!cut)
         {
@@ -1905,7 +1917,641 @@ void FieldClass153730::build_packet(const void* matrix, void* context)
     unk63 = 1;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0024DE80", update__16FieldClass153730Fv);
+/** Partial resource metadata of a scene entry. */
+struct LibEntryMetadata
+{
+    u8 unk00[0xF];
+    u8 kind;
+};
+
+extern "C" const s16 D_3025D0[];
+extern "C" const char D_31AA78[];
+
+extern "C" void func_4CEE30(float* vector, const void* target, float z_angle);
+
+extern "C" void func_472720(LibEntryManager* manager, s32 enable);
+
+extern "C" s32 func_461FA0(LibMessageWindow* window, u32 source, s32 key, u32 mode, float x, float y, float width, float height, u32 flag);
+
+/**
+ * @brief Read which of some buttons were just pressed.
+ * @param mask Buttons to read.
+ * @return The pressed buttons in the mask.
+ */
+static inline u32 pressed_buttons(u32 mask)
+{
+    return reinterpret_cast<FieldInputState*>(g_field_context_ref->context->input)->button_masks[4] & mask;
+}
+
+/**
+ * @brief Build the rotation matrix of a quaternion.
+ * @param matrix Receives the matrix.
+ * @param quaternion 16-byte aligned quaternion.
+ */
+static inline void quaternion_matrix(LibMatrix44Value* matrix, const void* quaternion)
+{
+    vu0_start_microprogram_720_vf5(quaternion);
+    matrix_row_vector(*matrix, 3).x = 0.0f;
+    matrix_row_vector(*matrix, 3).y = 0.0f;
+    matrix_row_vector(*matrix, 3).z = 0.0f;
+    matrix_row_vector(*matrix, 3).w = 1.0f;
+    vu0_wait_microprogram();
+    vu0_store_rows_vf8_vf10(matrix);
+}
+
+/**
+ * @brief Invert a rotation matrix in place.
+ * @param matrix Matrix to invert.
+ */
+static inline void invert_matrix(LibMatrix44Value* matrix)
+{
+    vu0_start_microprogram_2d0_vf1_vf4(matrix);
+    vu0_wait_microprogram();
+    vu0_store_vf1_vf4(matrix);
+}
+
+/**
+ * @brief Test one of the section's map flags.
+ * @param section Resident save section.
+ * @param index Flag index.
+ * @return Nonzero when the flag is set; zero past the last flag.
+ */
+static inline u8 test_map_flag(FieldNameSection* section, s32 index)
+{
+    if (index >= 0x60000)
+    {
+        return 0;
+    }
+
+    return (section->bit_flags[index / 8] & (1 << (index % 8))) ? true : false;
+}
+
+/**
+ * @brief Set one of the section's map flags.
+ * @param section Resident save section.
+ * @param index Flag index.
+ * @return Whether the flag exists.
+ */
+static inline bool set_map_flag(FieldNameSection* section, s32 index)
+{
+    if (index >= 0x60000)
+    {
+        return false;
+    }
+
+    u8 mask = 1 << (index % 8);
+    section->bit_flags[index / 8] |= mask;
+    return true;
+}
+
+/**
+ * @brief Pick the message window's width for the language.
+ * @return Width in pixels.
+ */
+static inline float message_width()
+{
+    switch (g_field_context_ref->context->unkdc)
+    {
+    case 0:
+        return 456.0f;
+
+    default:
+        return 512.0f;
+    }
+}
+
+/**
+ * @brief Load the script's text resource slot unless it is already loaded.
+ * @param script Script that owns the slot.
+ */
+static inline void load_text_slot(FieldClass1516A0* script)
+{
+    if ((s32)script->unk550 > 0)
+    {
+        return;
+    }
+
+    if (static_cast<u32*>(script->script_data)[1])
+    {
+        u8* data = static_cast<u8*>(script->script_data);
+        script->unk550 = lib_load_resource_slot(g_field_runtime, data + static_cast<u32*>(script->script_data)[1]);
+    }
+    else if (script->unk59d_3 && script->unk54c)
+    {
+        script->unk550 = lib_load_resource_slot(g_field_runtime, script->unk54c);
+    }
+}
+
+/**
+ * @brief Return a script's text resource slot, loading it first when it isn't loaded yet.
+ * @param script Script that owns the slot.
+ * @return Resource slot.
+ */
+static inline u32 script_text_source(FieldClass1516A0* script)
+{
+    if ((s32)script->unk550 <= 0 && script->script_data)
+    {
+        load_text_slot(script);
+    }
+
+    return script->unk550;
+}
+
+/**
+ * @brief Return the field script's text resource slot.
+ * @return Resource slot.
+ */
+static inline u32 field_script_text_source()
+{
+    return script_text_source(reinterpret_cast<FieldClass1516A0*>(g_field_context_ref->context->unk38));
+}
+
+/**
+ * @brief Get a camera motion's position.
+ * @param motion Camera motion.
+ * @return Its position.
+ */
+static inline const FieldVec4B& motion_position(const FieldClass151460& motion)
+{
+    return reinterpret_cast<const FieldVec4B&>(motion.unk10);
+}
+
+/**
+ * @brief Set the container's value at 0xE0 and mark it for rebuilding.
+ * @param container Container to update.
+ * @param value New value.
+ */
+static inline void set_container_fade(LibContainer* container, float value)
+{
+    container->unkE0 = value;
+    container->geometry_dirty = 1;
+}
+
+/**
+ * @brief Find the resident save section.
+ * @return The section.
+ */
+static inline FieldNameSection* field_name_section()
+{
+    return (FieldNameSection*)resident_find_entry(resident_get_entry_table(resident_get_system()), 4);
+}
+
+/**
+ * @brief Test whether the script already takes the pad input.
+ * @param state Field script state.
+ * @return Whether bit 0 at offset 0x4C8 is set.
+ */
+static inline bool takes_input(const ResidentContextObject38* state)
+{
+    return state->unk4c8_0;
+}
+
+/**
+ * @brief Set or clear one of the script flags in the save section.
+ * @param flags Save section values.
+ * @param index Flag index.
+ * @param value New state.
+ */
+static inline void set_script_flag(FieldRuntimeValues* flags, s32 index, bool value)
+{
+    flags->unk04[index / 8] = (flags->unk04[index / 8] & ~(1 << (index % 8))) | (value << (index % 8));
+}
+
+/** @brief Update the map: its display mode, visited cells, direction arrow scene, texts and completion message. */
+void FieldClass153730::update()
+{
+    float scale_x;
+    float scale_y;
+    FieldVec4B angles;
+    FieldVec4B quaternion;
+
+    if ((g_field_context_ref->context->unk38->unk4c8_0 && !unk13c5_1) || !unk118 || !packet || g_field_context_ref->context->unkdd.unk4 ||
+        func_002B0BC0(reinterpret_cast<FieldFlagOwner2B0BC0*>(g_field_context_ref->context)) || func_00291110(g_field_context_ref) ||
+        g_field_context_ref->context->unkde_1 || g_field_context_ref->context->unkdd.unk6)
+    {
+        if (unk13d9 != 2)
+        {
+            unk13da = unk13d9;
+        }
+
+        unk13d9 = 2;
+    }
+    else
+    {
+        FieldNameSection* section = field_name_section();
+
+        if (pressed_buttons(reinterpret_cast<u16*>(g_field_context_ref->unk04)[7]))
+        {
+            unk13da = unk13d9;
+            u8 mode = section->unkC7E6 + 1;
+
+            if (mode >= 3)
+            {
+                mode = 0;
+            }
+
+            section->unkC7E6 = mode;
+        }
+
+        unk13d9 = section->unkC7E6;
+    }
+
+    if (resource_slot < 0 && state <= 0)
+    {
+        void* data = func_00201EA0(g_field_context_ref->context->unk2c, 0x535953, 0, 0);
+
+        if (data)
+        {
+            resource_slot = lib_load_resource_slot(g_field_runtime, (void*)(((u32)data + 0x7F) & ~0x7F));
+        }
+    }
+
+    unk13c += field_frame_ticks();
+    angles.x = 0.0f;
+    angles.y = 0.0f;
+    angles.z = 0.0f;
+    angles.w = 1.0f;
+    func_4CEE30(&angles.x, &static_cast<FieldClass152410*>(g_field_context_ref->context->unk14)->unk20, 0.0f);
+    lib_quaternion_from_euler(&quaternion, &angles.x);
+    quaternion_matrix(reinterpret_cast<LibMatrix44Value*>(matrix), &quaternion);
+    invert_matrix(reinterpret_cast<LibMatrix44Value*>(matrix));
+
+    if (!unk13c5_2 && static_cast<FieldClass150F90*>(g_field_context_ref->context->unk18)->unk80)
+    {
+        map_transform_position(static_cast<LibTransform*>(static_cast<FieldClass150F90*>(g_field_context_ref->context->unk18)->unk80),
+                               reinterpret_cast<FieldVec4A*>(&angles));
+        func_00433730(matrix, &angles, &unke0);
+    }
+    else
+    {
+        angles.set(static_cast<FieldClass152410*>(g_field_context_ref->context->unk14)->unk250.unk10);
+        func_00433730(matrix, &angles, &unke0);
+    }
+
+    s32 area_index = g_field_context_ref->context->unk08->unkb8;
+    FieldResourceDescriptor* resource = &D_303CB0[area_index];
+
+    if ((values->flags & 1) && !g_field_context_ref->context->unk38->unk4c8_0 && !g_field_context_ref->context->unkdd.unk6 &&
+        !g_field_context_ref->context->unkdd.unk5 && !g_field_context_ref->context->unkde_1 && static_cast<s32>(resource->unk04) >= 0)
+    {
+        s32 columns = values->width / 16;
+        s32 first = D_303CB0[g_field_context_ref->context->unk08->unkb8].unk04;
+        s32 end = first + D_303CB0[g_field_context_ref->context->unk08->unkb8].unk08;
+        FieldNameSection* section = field_name_section();
+
+        if (unk13c > 10.0f)
+        {
+            s32 left = values->origin_x + (s32)(unke0 / 19.53125f);
+            s32 top = values->origin_y + (s32)(-unke8 / 19.53125f);
+            s32 cells = 3;
+            left -= 16;
+            top -= 16;
+
+            for (s32 i = 0; i < cells; i++)
+            {
+                s32 y = top + i * 16;
+
+                for (s32 j = 0; j < cells; j++)
+                {
+                    s32 x = left + j * 16;
+
+                    if (x >= 0 && x < values->width && y >= 0 && y < values->height)
+                    {
+                        s32 column = x / 16;
+
+                        if (column < columns)
+                        {
+                            s32 index = first + (column + columns * (y / 16));
+
+                            if (index < end && static_cast<s8>(resource->unk13) >= -1)
+                            {
+                                if (!test_map_flag(section, index))
+                                {
+                                    set_flag_count++;
+                                }
+
+                                (void)set_map_flag(section, index);
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    if (unk13c4 > 0)
+    {
+        switch (unk13c4)
+        {
+        case 1:
+            if (g_field_context_ref->context->unk38->unk4c8_0 || g_field_context_ref->context->unkdd.unk6 || g_field_context_ref->context->unkdd.unk4 ||
+                resource_slot < 0)
+            {
+                unk13c4 = 0;
+            }
+            else
+            {
+                FieldRuntimeValues* flags = reinterpret_cast<FieldRuntimeValues*>(field_name_section());
+                set_script_flag(flags, unk128->unk0, true);
+                func_00217320(reinterpret_cast<FieldScriptObject151D40*>(g_field_context_ref->context->unk38), D_3025D0[unk128->unk4], 1);
+                FieldClass153640* window = new (0) FieldClass153640;
+                s32 slot = resource_slot;
+                window->text.pad_index = 0;
+
+                if (!takes_input(g_field_context_ref->context->unk38))
+                {
+                    g_field_context_ref->context->unk38->unk4c8_0 = 1;
+                    window->clear_context_flag = 1;
+                }
+
+                float width = message_width();
+                func_461FA0(window, slot, 0x24, 0xC0001, 0.5f * (640.0f - width), 96.0f, width, 109.0f, 0);
+                static_cast<LibRenderer*>(g_renderer)->append_node(static_cast<LibCallbackTransform*>(window), -1);
+                unk13c4 = 2;
+                FieldClass1538D0* reward = new (0) FieldClass1538D0;
+                FieldClass1DD400* receiver = &window->receiver;
+                reward->init(receiver, field_script_text_source(), 1000000, 1, 0x7F, 0);
+                static_cast<LibRenderer*>(g_renderer)->append_node(static_cast<LibCallbackTransform*>(reward), -1);
+            }
+
+            break;
+
+        case 3:
+            unk13c4 = 0;
+            break;
+        }
+    }
+
+    if (!scene)
+    {
+        void* model_data = func_00201EA0(g_field_context_ref->context->unk2c, 'CHAR', 0xF901, 0);
+        void* animation_data = func_00201EA0(g_field_context_ref->context->unk2c, 'ANIM', 0xF901, 0);
+
+        if (model_data && animation_data)
+        {
+            scene = new (0) LibScene;
+            lib_scene_use_data(scene, (u8*)(((u32)model_data + 0x7F) & ~0x7F));
+
+            if (lib_scene_build_objects(scene, g_display, g_update_list, lights, reinterpret_cast<LibDisplayManager*>(draw_list),
+                                        static_cast<LibRenderer*>(g_renderer), 1))
+            {
+                func_472720(scene, 1);
+                scene_node = static_cast<LibTransform*>(lib_find_transform_entry(scene, D_31AA78));
+
+                if (scene_node)
+                {
+                    scene_node->set_translation_vector(reinterpret_cast<const LibVector4*>(&FieldVec4A(0.0f, 0.0f, 0.0f, 0.0f)));
+                }
+
+                LibScene* objects = scene;
+                s32 count = objects->header->count;
+
+                for (s32 i = 0; i < count; i++)
+                {
+                    LibManagedEntry* entry = &objects->entries[i];
+
+                    if (!entry->unk00 && entry->metadata->kind == 1)
+                    {
+                        LibModelBase* model = static_cast<LibModelBase*>(entry->handle);
+                        model->display_manager = reinterpret_cast<LibDisplayManager*>(draw_list);
+                        LibMeshHeader* mesh = reinterpret_cast<LibMeshHeader*>(lib_resource_payload(model->resource));
+                        mesh->unk04 = 1;
+                        mesh->unk3c = 6;
+                        model->set_blend_mode(0);
+                    }
+                }
+
+                animation = new (0) LibAnimation;
+
+                if (animation)
+                {
+                    animation->set_resource((void*)(((u32)animation_data + 0x7F) & ~0x7F));
+                    lib_animation_bind_channels(animation, scene, 0);
+                }
+            }
+        }
+    }
+    else if (unk13d9 == 2)
+    {
+        if (unk13c5_4)
+        {
+            func_00472A00(scene, true);
+            unk13c5_4 = false;
+        }
+    }
+    else
+    {
+        if (!unk13c5_4)
+        {
+            func_00472A00(scene, false);
+            unk13c5_4 = 1;
+        }
+
+        if (unk13d9 == 0)
+        {
+            camera->set_centre(2272.0f, 2064.0f);
+        }
+        else
+        {
+            camera->set_centre(2272.0f, 2176.0f);
+        }
+
+        FieldVec4B direction;
+        ResidentContextRef* from_ref = g_field_context_ref;
+        ResidentContextRef* to_ref = g_field_context_ref;
+        const FieldClass151460& from = static_cast<FieldClass152410*>(from_ref->context->unk14)->unk30;
+        const FieldClass151460& to = static_cast<FieldClass152410*>(to_ref->context->unk14)->unk250;
+        direction = motion_position(from) - motion_position(to);
+        float flat = ee_sqrt_in_place(direction.x * direction.x + direction.z * direction.z);
+
+        if (ee_abs(direction.y / flat) < 1.0f)
+        {
+            direction.y = -flat;
+        }
+
+        direction.w = 1.0f;
+        func_004CF640(&direction.x);
+        direction *= 250.0f;
+        ResidentContextRef* viewer_ref = g_field_context_ref;
+        const FieldClass152410* viewer = static_cast<FieldClass152410*>(viewer_ref->context->unk14);
+        FieldVec4B turn;
+        turn.x = 0.0f;
+        turn.y = 0.0f;
+        turn.z = 0.0f;
+        turn.w = 1.0f;
+        func_4CEE30(&turn.x, &viewer->unk20, 0.0f);
+        FieldVec4B rotation;
+        lib_quaternion_from_euler(&rotation, &turn.x);
+        LibMatrix44Value view;
+        quaternion_matrix(&view, &rotation);
+        invert_matrix(&view);
+        func_00433730(&view, &direction, &direction);
+        camera->set_translation_vector(reinterpret_cast<const LibVector4*>(&direction));
+
+        if (animation)
+        {
+            unk1238 += field_frame_ticks();
+
+            if (unk1238 > animation->unk64)
+            {
+                unk1238 = 0.0f;
+            }
+
+            lib_animation_apply_frame(animation, unk1238, 0);
+        }
+    }
+
+    if (g_field_context_ref->context->unkdd.unk6 || g_field_context_ref->context->unkdd.unk4 || g_field_context_ref->context->unkdd.unk5 ||
+        g_field_context_ref->context->unkdd.unk0 || func_00291080(g_field_context_ref) || g_field_context_ref->context->unkde_1)
+    {
+        child = 0;
+        unk134 = 0;
+
+        if (container)
+        {
+            container->destroy();
+            container = 0;
+        }
+
+        if (resource_slot >= 0)
+        {
+            lib_release_resource_slot(g_field_runtime, resource_slot);
+        }
+
+        resource_slot = -1;
+        state = 5;
+        return;
+    }
+
+    if (state > 0)
+    {
+        state--;
+        return;
+    }
+
+    if (!container)
+    {
+        container = new (0) LibContainer(12, 0.0f, 0.0f, 0.0f);
+        set_container_fade(container, 0.0f);
+        lib_queue_display_object(g_field_runtime, container);
+    }
+
+    if (!container)
+    {
+        return;
+    }
+
+    FieldClass1516A0* script = reinterpret_cast<FieldClass1516A0*>(g_field_context_ref->context->unk38);
+
+    if (static_cast<s32>(unk1210) >= 0 && static_cast<s32>(script_text_source(script)) > 0 && !child)
+    {
+        child = new (0) LibTextWidget;
+        lib_container_attach_widget(container, child);
+
+        if (!child->init_resource_rectangle(160.0f, 440.0f, 320.0f, 48.0f, script_text_source(script), unk1210, 1))
+        {
+            return;
+        }
+
+        child->set_horizontal_align(2);
+        child->set_scale(0.85f, 0.85f);
+    }
+
+    set_container_fade(container, unk13d0 <= 0.0f ? 0.0f : unk13d0);
+    g_display->get_area_scale(&scale_x, &scale_y);
+    float right = (float)(request_x + request_width) / scale_x;
+    float bottom = 2.0f * ((float)(request_y + request_height) / scale_y);
+
+    if (child)
+    {
+        child->set_position(right - 432.0f, 16.0f + bottom);
+    }
+
+    FieldResourceDescriptor* area = &D_303CB0[g_field_context_ref->context->unk08->unkb8];
+
+    if ((values->flags & 1) && static_cast<s8>(area->unk13) > 0 && unk128 && resource_slot >= 0)
+    {
+        if (unk13c5_3 && !script->unk4c8_0)
+        {
+            float percent = (float)(set_flag_count * 100) / (float)unk128->unk2;
+
+            if (percent >= 99.0f)
+            {
+                percent = 100.0f;
+            }
+
+            s32 whole = (s32)percent;
+            float rest = 100.0f * (percent - (float)whole);
+            s32 tens = (s32)(rest / 10.0f);
+            s32 ones = (s32)(rest - (float)(tens * 10));
+            s32 key;
+
+            if (percent >= 100.0f)
+            {
+                key = 0x29;
+            }
+            else
+            {
+                script->variables[23] = whole;
+                script->variables[24] = tens;
+                script->variables[25] = ones;
+                key = 0x28;
+            }
+
+            if (!unk134)
+            {
+                unk134 = new (0) LibTextWidget;
+                lib_container_attach_widget(container, unk134);
+
+                if (!unk134->init_resource_rectangle(right - 128.0f, 16.0f + bottom, 128.0f, 48.0f, resource_slot, key, 1))
+                {
+                    return;
+                }
+
+                unk134->set_scale(0.85f, 0.85f);
+                unk134->set_horizontal_align(2);
+                unk1214 = key;
+            }
+            else
+            {
+                unk134->set_position(right - 128.0f, 16.0f + bottom);
+            }
+
+            if (!unk134->unk3d)
+            {
+                unk134->unk3d = 1;
+            }
+
+            if (unk140 > 0.0f)
+            {
+                unk140 -= field_frame_ticks();
+            }
+            else if (percent >= 100.0f && !g_field_context_ref->context->unkdd.unk6 &&
+                     !func_00217600(reinterpret_cast<ResidentContextObject38*>(script), unk128->unk0))
+            {
+                unk13c4 = 1;
+            }
+
+            if (unk1214 != key && !unk13c4)
+            {
+                lib_text_set_resource(unk134, resource_slot, key, 0);
+                unk1214 = key;
+            }
+        }
+        else
+        {
+            if (unk134 && unk134->unk3d)
+            {
+                unk134->unk3d = 0;
+            }
+
+            if (script->unk4c8_0)
+            {
+                unk140 = 30.0f;
+            }
+        }
+    }
+}
 
 /** @brief Start with the request flag clear. */
 FieldClass153720::FieldClass153720()

@@ -287,7 +287,7 @@ struct LibEntryMetadata
 
 extern "C" const char D_31ACF8[];
 
-extern "C" s32 func_4D8910(const char* first, const char* second, s32 count);
+extern "C" s32 lib_compare_bounded_strings(const char* first, const char* second, s32 count);
 
 /**
  * @brief Attach a random flicker to each light entry named RNDLIGHT.
@@ -313,7 +313,7 @@ extern "C" void func_0026F460(FieldClass154C10* actor)
 
         lib_copy_entry_name(static_cast<LibEntryManager*>(actor->unk7c), i, name);
 
-        if (func_4D8910(name, D_31ACF8, 8) != 0)
+        if (lib_compare_bounded_strings(name, D_31ACF8, 8) != 0)
         {
             continue;
         }
@@ -831,15 +831,15 @@ extern "C" void func_0026FC00(FieldClass154C10* actor)
         lib_copy_handle_entry_name(static_cast<LibEntryManager*>(actor->unk7c), node, name);
         bool door = false;
 
-        if (func_4D8910(name, D_31AD08, 10) == 0)
+        if (lib_compare_bounded_strings(name, D_31AD08, 10) == 0)
         {
             door = true;
         }
-        else if (func_4D8910(name, D_31AD18, 9) == 0)
+        else if (lib_compare_bounded_strings(name, D_31AD18, 9) == 0)
         {
             door = true;
         }
-        else if (func_4D8910(name, D_31AD28, 8) == 0)
+        else if (lib_compare_bounded_strings(name, D_31AD28, 8) == 0)
         {
             door = true;
         }

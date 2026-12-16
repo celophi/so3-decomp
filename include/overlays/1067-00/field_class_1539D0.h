@@ -58,6 +58,9 @@ public:
 
     virtual ~FieldClass1539D0();
 
+    /** @brief Run the event's states: open the entry, show its messages, play the player's motion and let the field go. */
+    virtual void update();
+
     /** @brief Run the base update, then take the attached object's draw bytes. */
     virtual void func_00204210();
 
@@ -144,15 +147,15 @@ public:
     u32 unk5a8;
     u32 unk5ac;
     u32 unk5b0;
-    u32 unk5b4;
+    s32 unk5b4;
     s32 unk5b8;
     float unk5bc;
-    u8 unk5c0[4];
+    float unk5c0;
     LibOrientedTransform* unk5c4;
     u8 unk5c8[8];
     FieldVec4B unk5d0;
-    u32 unk5e0;
-    u32 unk5e4;
+    class FieldClass1538D0* unk5e0;
+    class FieldClass1537F0* unk5e4;
     float unk5e8;
     s32 unk5ec;
     s32 unk5f0;

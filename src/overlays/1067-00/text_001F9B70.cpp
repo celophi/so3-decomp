@@ -210,12 +210,10 @@ struct FieldLateCommandStream
     u32* args;
 };
 
-extern "C" void func_4289B0(FieldLateIndexedObject*);
-
-extern "C" void func_428C80(FieldLateIndexedObject*);
-
 extern "C" void func_0021FE90(FieldClass150F90* object);
+
 extern "C" void func_00200050(FieldClass150D50* list);
+
 extern "C" void func_001FF5A0(FieldClass150D00* motion, s32 key, u32 option);
 
 /** Partial field context object at offset 0x44 with a float at 0x20. */
@@ -477,7 +475,7 @@ extern "C" s32 func_001FA2D0(FieldLateCommandStream* stream)
                 case 0x4041:
                     if (key == entry->key244)
                     {
-                        func_4289B0(entry);
+                        func_004289B0(reinterpret_cast<LibListObject*>(entry));
                         lib_object_detach_owner(entry);
                         entry->unk08();
                     }
@@ -486,7 +484,7 @@ extern "C" s32 func_001FA2D0(FieldLateCommandStream* stream)
                 case 0x4042:
                     if (key == entry->key254)
                     {
-                        func_4289B0(entry);
+                        func_004289B0(reinterpret_cast<LibListObject*>(entry));
                         lib_object_detach_owner(entry);
                         entry->unk08();
                     }
@@ -504,7 +502,7 @@ extern "C" s32 func_001FA2D0(FieldLateCommandStream* stream)
 
             if (entry && entry->kind == 0x4040 && key == entry->key274)
             {
-                func_428C80(entry);
+                func_00428C80(reinterpret_cast<LibListObject*>(entry));
                 lib_object_detach_owner(entry);
                 entry->unk08();
             }
@@ -1636,6 +1634,7 @@ extern "C" void func_001FC3D0(FieldLatePointer40* object, FieldLatePointer40* ta
 }
 
 extern "C" const char D_31A810[];
+
 extern "C" void func_00226110(FieldClass152410* owner, s32 flag);
 
 /** @brief Clear the retained resource selection and reset the loader. */

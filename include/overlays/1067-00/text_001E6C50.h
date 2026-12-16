@@ -108,6 +108,9 @@ typedef struct FieldEntryArrayObject30
 } FieldEntryArrayObject30;
 
 #ifdef __cplusplus
+class FieldClass1504C0;
+class FieldClass153400;
+
 /** 16-byte aligned 4x4 float matrix stored as four rows; column 3 of the first three rows holds the translation. */
 struct FieldMatrix44
 {
@@ -685,7 +688,9 @@ public:
         unk18 = 0x20000;
     }
 
-    virtual ~FieldClass150420();
+    virtual ~FieldClass150420()
+    {
+    }
 };
 
 /** Command node that starts an animation on the list owner's actor, with vtable D_150D30 in main data. */
@@ -781,7 +786,10 @@ public:
     /** @brief Detach and queue the receiver once, request container detachment, and clear the current instance. */
     virtual void func_001DD7B0();
 
-    FieldObject24B6B0* unk14;
+    /** @brief Pick the object the player can act on, mark it, and run the action the player starts on it. */
+    virtual void update();
+
+    FieldClass153400* unk14;
     LibContainer* unk18;
     LibPanel* unk1c;
     LibTextWidget* unk20;
@@ -789,7 +797,7 @@ public:
     LibTextWidget* unk2c[2];
     LibObject174F20* unk34[2];
     s32 unk3c;
-    FieldListObject* unk40;
+    FieldClass1504C0* unk40;
     float unk44;
     float unk48;
     s8 unk4c;
@@ -811,6 +819,9 @@ extern "C" FieldClass1504F0* D_001B6428;
 class FieldClass150460 : public FieldListObject
 {
 public:
+    /** @brief Start at the origin; Lib's position transform constructor does this. */
+    FieldClass150460();
+
     virtual ~FieldClass150460()
     {
     }
@@ -1031,6 +1042,18 @@ public:
 class FieldClass1504C0 : public FieldClass150490
 {
 public:
+    /** @brief Start with no shapes, no owner and the state flags clear. */
+    FieldClass1504C0()
+    {
+        reinterpret_cast<FieldVec4B&>(unkb0) = FieldVec4B(0.0f, 0.0f, 0.0f, 0.0f);
+        unk30 = 0;
+        unkc4_1 = 0;
+        unkc4_3 = 0;
+        unkc4_4 = 0;
+        unkc4_2 = 0;
+        unkc4_5 = 0;
+    }
+
     /** @brief Detach and delete every object in the list at offset 0x38, then destroy the object. */
     virtual ~FieldClass1504C0();
 

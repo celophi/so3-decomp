@@ -1,13 +1,20 @@
 #include "include_asm.h"
 #include "main/resident_data.h"
+#include "main/system.h"
+#include "main/utility.h"
+#include "main/entry_table.h"
 #include "overlays/lib/vector.h"
 #include "overlays/lib/vector_inlines.h"
 #include "overlays/lib/quaternion.h"
+#include "overlays/lib/character_record.h"
+#include "overlays/lib/system_settings.h"
 #include "overlays/1067-00/text_002DBC50.h"
 #include "overlays/1067-00/text_001DED80.h"
 #include "overlays/1067-00/text_00207AF0.h"
 #include "overlays/1067-00/text_00272360.h"
 #include "overlays/1067-00/text_0021FB80.h"
+#include "overlays/1067-00/text_002E1870.h"
+#include "overlays/1067-00/field_runtime.h"
 
 extern "C" FieldTrackPool<FieldClass159130>* g_vector_curve_track_pool;
 
@@ -1062,4 +1069,1696 @@ FieldClass15B950::~FieldClass15B950()
     func_002DDA70();
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002DBC50", func_002DDB50);
+extern "C" u16 func_0040D930(const ItemCreationAllocationRecord* record, u32 index);
+
+/**
+ * @brief Decode a character's flags after validating the flags/experience checksum.
+ * @param record Character record.
+ * @return Flags, or five for an invalid checksum.
+ */
+static inline u32 character_flags(const LibCharacterRecord* record)
+{
+    if (record->flags_experience_checksum != (record->checksum_salt ^ (record->encoded_experience ^ (record->encoded_flags + record->checksum_salt))))
+    {
+        return 5;
+    }
+
+    return record->encoded_flags ^ 0x7DE3F7E3;
+}
+
+/**
+ * @brief Decode HP after validating its checksum.
+ * @param record Character record.
+ * @return HP, or zero (setting the down flag) for an invalid checksum.
+ */
+static inline s32 checked_hp(LibCharacterRecord* record)
+{
+    if (record->hp_checksum != (record->checksum_salt ^ (record->encoded_hp ^ (record->encoded_base_hp + record->encoded_max_hp))))
+    {
+        lib_character_add_flags(record, 1);
+        return 0;
+    }
+
+    return record->encoded_hp ^ 0x7DE3F7E3;
+}
+
+/**
+ * @brief Decode maximum HP after validating its checksum.
+ * @param record Character record.
+ * @return Maximum HP, or zero (setting the down flag) for an invalid checksum.
+ */
+static inline s32 checked_max_hp(LibCharacterRecord* record)
+{
+    if (record->hp_checksum != (record->checksum_salt ^ (record->encoded_hp ^ (record->encoded_base_hp + record->encoded_max_hp))))
+    {
+        lib_character_add_flags(record, 1);
+        return 0;
+    }
+
+    return record->encoded_max_hp ^ 0x7DE3F7E3;
+}
+
+/**
+ * @brief Decode MP after validating its checksum.
+ * @param record Character record.
+ * @return MP, or zero (setting the down flag) for an invalid checksum.
+ */
+static inline s32 checked_mp(LibCharacterRecord* record)
+{
+    if (record->mp_checksum != (record->checksum_salt ^ (record->encoded_mp ^ (record->encoded_base_mp + record->encoded_max_mp))))
+    {
+        lib_character_add_flags(record, 1);
+        return 0;
+    }
+
+    return record->encoded_mp ^ 0x7DE3F7E3;
+}
+
+/**
+ * @brief Decode maximum MP after validating its checksum.
+ * @param record Character record.
+ * @return Maximum MP, or zero (setting the down flag) for an invalid checksum.
+ */
+static inline s32 checked_max_mp(LibCharacterRecord* record)
+{
+    if (record->mp_checksum != (record->checksum_salt ^ (record->encoded_mp ^ (record->encoded_base_mp + record->encoded_max_mp))))
+    {
+        lib_character_add_flags(record, 1);
+        return 0;
+    }
+
+    return record->encoded_max_mp ^ 0x7DE3F7E3;
+}
+
+/**
+ * @brief Read the protected Fol amount from the system settings.
+ * @param settings System settings.
+ * @return Decoded Fol, or zero when the checksum is invalid.
+ */
+static inline s32 checked_counter(LibSystemSettings* settings)
+{
+    if (settings->checksum != (u16)lib_compute_checksum(settings->key, &settings->checksum_start, (u8*)&settings->checksum - &settings->checksum_start))
+    {
+        return 0;
+    }
+
+    return settings->unk30 ^ LIB_RECORD_XOR_WORD;
+}
+
+/**
+ * @brief Decode a tactical skill state after validating the state checksum.
+ * @param equipment Character equipment record.
+ * @param index State index.
+ * @return State, or zero for an invalid checksum.
+ */
+static inline s32 equipment_tactical_state(LibCharacterEquipment* equipment, s32 index)
+{
+    if (equipment->tactical_skill_states_checksum != func_002E18E0(equipment, equipment->encoded_tactical_skill_states, 7))
+    {
+        return 0;
+    }
+
+    return (s8)equipment->encoded_tactical_skill_states[index] ^ 0x77;
+}
+
+/**
+ * @brief Read which characters an item is for.
+ * @param allocation Item.
+ * @return One bit per character.
+ */
+static inline u16 item_character_mask(ItemCreationAllocationRecord* allocation)
+{
+    return D_001B64F0[func_002E1870(allocation)].equipment_mask;
+}
+
+/**
+ * @brief Check whether an item is for a character.
+ * @param id Character id, from one.
+ * @param allocation Item.
+ * @return Whether it is.
+ */
+static inline bool item_fits_character(s32 id, ItemCreationAllocationRecord* allocation)
+{
+    u16 mask = item_character_mask(allocation);
+    return (mask & (1 << (id - 1))) != 0;
+}
+
+// TODO: Only matches at optimization level 4; I don't know what the rest of the file does differently.
+#pragma push
+#pragma optimization_level 4
+
+/**
+ * @brief Check whether a usable item would do anything.
+ * @param allocation Item to use.
+ * @param index Party position to use it on, or negative for none.
+ * @return Whether any of its effects applies.
+ */
+bool func_002DDB50(ItemCreationAllocationRecord* allocation, s32 index)
+{
+    ResidentEntryTable* table = resident_get_entry_table(resident_get_system());
+    LibCharacterRecord* records = (LibCharacterRecord*)resident_find_entry(table, 2);
+    LibCharacterEquipment* equipment = (LibCharacterEquipment*)resident_find_entry(table, 3);
+
+    if (index >= 0 && (records[index].stat_limit_type != 0 || records[index].character_id == 0))
+    {
+        return 0;
+    }
+
+    bool usable = false;
+
+    for (s32 slot = 0; slot < 8; slot++)
+    {
+        u16 effect = func_0040D930(allocation, slot);
+
+        if (effect != 0)
+        {
+            switch (effect)
+            {
+
+            case 0x1:
+            case 0x21:
+            case 0x2:
+            case 0x22:
+            case 0x3:
+            case 0x23:
+            case 0x4:
+            case 0x24:
+            case 0x5:
+            case 0x25:
+            case 0x1B0:
+            case 0x1B1:
+            case 0x1B2:
+            case 0x1B3:
+            case 0x129:
+            case 0x12A:
+            case 0x12B:
+            case 0x20F:
+            case 0x210:
+            case 0x211:
+            case 0x212:
+            case 0x213:
+            case 0x214:
+            case 0x215:
+            case 0x216:
+            case 0x217:
+            case 0x218:
+            case 0x219:
+            case 0x296:
+            case 0x297:
+            case 0x12F:
+                if (!(character_flags(&records[index]) & 5) && checked_hp(&records[index]) != checked_max_hp(&records[index]))
+                {
+                    usable = true;
+                }
+
+                break;
+            case 0x2B1:
+            case 0x2B2:
+            case 0x2B3:
+                for (s32 i = 0; i < 8; i++)
+                {
+                    if (records[i].stat_limit_type == 0 && records[i].character_id != 0 && !(character_flags(&records[i]) & 5) &&
+                        checked_hp(&records[i]) != checked_max_hp(&records[i]))
+                    {
+                        usable = true;
+                    }
+                }
+
+                break;
+            case 0x6:
+            case 0x26:
+            case 0x7:
+            case 0x27:
+            case 0x8:
+            case 0x28:
+            case 0x9:
+            case 0x29:
+            case 0xA:
+            case 0x2A:
+            case 0x21A:
+            case 0x21B:
+            case 0x21C:
+            case 0x21D:
+            case 0x21E:
+            case 0x21F:
+            case 0x220:
+            case 0x221:
+            case 0x222:
+            case 0x223:
+            case 0x224:
+                if (!(character_flags(&records[index]) & 5) && checked_mp(&records[index]) != checked_max_mp(&records[index]))
+                {
+                    usable = true;
+                }
+
+                break;
+            case 0xB:
+            case 0x2B:
+            case 0xC:
+            case 0x2C:
+            case 0xD:
+            case 0x2D:
+            case 0xE:
+            case 0x2E:
+            case 0xF:
+            case 0x2F:
+            case 0x12C:
+            case 0x12D:
+            case 0x12E:
+            case 0x225:
+            case 0x226:
+            case 0x227:
+            case 0x228:
+            case 0x229:
+            case 0x22A:
+            case 0x22B:
+            case 0x22C:
+                if (!(character_flags(&records[index]) & 5) && checked_hp(&records[index]) != checked_max_hp(&records[index]))
+                {
+                    usable = true;
+                }
+
+                if (!(character_flags(&records[index]) & 5) && checked_mp(&records[index]) != checked_max_mp(&records[index]))
+                {
+                    usable = true;
+                }
+
+                break;
+            case 0x10:
+            case 0x30:
+                if (!(character_flags(&records[index]) & 1) && (character_flags(&records[index]) & 0x8))
+                {
+                    usable = true;
+                }
+
+                break;
+            case 0x11:
+            case 0x31:
+                for (s32 i = 0; i < 8; i++)
+                {
+                    if (records[i].stat_limit_type == 0 && records[i].character_id != 0 && !(character_flags(&records[index]) & 1) &&
+                        (character_flags(&records[i]) & 0x8))
+                    {
+                        usable = true;
+                    }
+                }
+
+                break;
+            case 0x12:
+            case 0x32:
+                if (!(character_flags(&records[index]) & 1) && (character_flags(&records[index]) & 0x2))
+                {
+                    usable = true;
+                }
+
+                break;
+            case 0x13:
+            case 0x33:
+                for (s32 i = 0; i < 8; i++)
+                {
+                    if (records[i].stat_limit_type == 0 && records[i].character_id != 0 && !(character_flags(&records[index]) & 1) &&
+                        (character_flags(&records[i]) & 0x2))
+                    {
+                        usable = true;
+                    }
+                }
+
+                break;
+            case 0x14:
+            case 0x34:
+                if (!(character_flags(&records[index]) & 1) && (character_flags(&records[index]) & 0x4))
+                {
+                    usable = true;
+                }
+
+                break;
+            case 0x15:
+            case 0x35:
+                for (s32 i = 0; i < 8; i++)
+                {
+                    if (records[i].stat_limit_type == 0 && records[i].character_id != 0 && !(character_flags(&records[index]) & 1) &&
+                        (character_flags(&records[i]) & 0x4))
+                    {
+                        usable = true;
+                    }
+                }
+
+                break;
+            case 0x16:
+            case 0x36:
+                if (!(character_flags(&records[index]) & 1) && (character_flags(&records[index]) & 0x20))
+                {
+                    usable = true;
+                }
+
+                break;
+            case 0x17:
+            case 0x37:
+                for (s32 i = 0; i < 8; i++)
+                {
+                    if (records[i].stat_limit_type == 0 && records[i].character_id != 0 && !(character_flags(&records[index]) & 1) &&
+                        (character_flags(&records[i]) & 0x20))
+                    {
+                        usable = true;
+                    }
+                }
+
+                break;
+            case 0x18:
+            case 0x38:
+                if (!(character_flags(&records[index]) & 1) && (character_flags(&records[index]) & 0x40))
+                {
+                    usable = true;
+                }
+
+                break;
+            case 0x19:
+            case 0x39:
+                for (s32 i = 0; i < 8; i++)
+                {
+                    if (records[i].stat_limit_type == 0 && records[i].character_id != 0 && !(character_flags(&records[index]) & 1) &&
+                        (character_flags(&records[i]) & 0x40))
+                    {
+                        usable = true;
+                    }
+                }
+
+                break;
+            case 0x1A:
+            case 0x3A:
+            case 0x1B:
+            case 0x3B:
+            case 0x1C:
+            case 0x3C:
+            case 0x1D:
+            case 0x3D:
+                if (character_flags(&records[index]) & 1)
+                {
+                    usable = true;
+                }
+
+                break;
+            case 0x1E:
+            case 0x3E:
+            case 0x1F:
+            case 0x3F:
+            case 0x20:
+            case 0x40:
+                for (s32 i = 0; i < 8; i++)
+                {
+                    if (records[i].stat_limit_type == 0 && records[i].character_id != 0 && (character_flags(&records[index]) & 1))
+                    {
+                        usable = true;
+                    }
+                }
+
+                break;
+            case 0x116:
+            case 0x117:
+            case 0x118:
+                for (s32 i = 0; i < 8; i++)
+                {
+                    if (records[i].stat_limit_type == 0 && records[i].character_id != 0 && !(character_flags(&records[i]) & 5) &&
+                        checked_hp(&records[i]) != checked_max_hp(&records[i]))
+                    {
+                        usable = true;
+                    }
+                }
+
+                if (usable)
+                {
+                    LibSystemSettings* settings = (LibSystemSettings*)resident_find_entry(resident_get_entry_table(resident_get_system()), 1);
+                    FieldRuntimeValues* values = (FieldRuntimeValues*)resident_find_entry(resident_get_entry_table(resident_get_system()), 4);
+                    s32 last = values->unk188[effect - 137];
+                    s32 current = checked_counter(settings);
+
+                    usable = last != 0 ? current - last >= 10 : true;
+                }
+
+                break;
+            case 0x119:
+            case 0x11A:
+            case 0x11B:
+                for (s32 i = 0; i < 8; i++)
+                {
+                    if (records[i].stat_limit_type == 0 && records[i].character_id != 0 && !(character_flags(&records[i]) & 5) &&
+                        checked_mp(&records[i]) != checked_max_mp(&records[i]))
+                    {
+                        usable = true;
+                    }
+                }
+
+                if (usable)
+                {
+                    LibSystemSettings* settings = (LibSystemSettings*)resident_find_entry(resident_get_entry_table(resident_get_system()), 1);
+                    FieldRuntimeValues* values = (FieldRuntimeValues*)resident_find_entry(resident_get_entry_table(resident_get_system()), 4);
+                    s32 last = values->unk188[effect - 137];
+                    s32 current = checked_counter(settings);
+
+                    usable = last != 0 ? current - last >= 10 : true;
+                }
+
+                break;
+            case 0x11C:
+            case 0x11D:
+            case 0x11E:
+                for (s32 i = 0; i < 8; i++)
+                {
+                    if (records[i].stat_limit_type == 0 && records[i].character_id != 0 && (character_flags(&records[index]) & 1))
+                    {
+                        usable = true;
+                    }
+                }
+
+                if (usable)
+                {
+                    LibSystemSettings* settings = (LibSystemSettings*)resident_find_entry(resident_get_entry_table(resident_get_system()), 1);
+                    FieldRuntimeValues* values = (FieldRuntimeValues*)resident_find_entry(resident_get_entry_table(resident_get_system()), 4);
+                    s32 last = values->unk188[effect - 137];
+                    s32 current = checked_counter(settings);
+
+                    usable = last != 0 ? current - last >= 10 : true;
+                }
+
+                break;
+            case 0x1D6:
+                if (equipment_tactical_state(&equipment[index], 3) == 0)
+                {
+                    usable = true;
+                }
+
+                break;
+            case 0x1D7:
+                if (equipment_tactical_state(&equipment[index], 5) == 0)
+                {
+                    usable = true;
+                }
+
+                break;
+            case 0x1D8:
+                if (equipment_tactical_state(&equipment[index], 6) == 0)
+                {
+                    usable = true;
+                }
+
+                break;
+            case 0x1CC:
+            {
+                if (!(character_flags(&records[index]) & 5))
+                {
+                    if (item_fits_character(lib_character_id(&records[index]), allocation))
+                    {
+                        usable = true;
+                    }
+
+                    if (usable)
+                    {
+                        s32 skill;
+                        s32 found;
+
+                        for (s32 i = 0; i < 42; i++)
+                        {
+                            found = func_00408850(&equipment[index], records[index].character_id, i, &skill, 0, 0, 0);
+
+                            if (skill == 0x88)
+                            {
+                                break;
+                            }
+                        }
+
+                        if (found)
+                        {
+                            usable = false;
+                        }
+                    }
+                }
+
+                break;
+            }
+            case 0x1CD:
+            {
+                if (!(character_flags(&records[index]) & 5))
+                {
+                    if (item_fits_character(lib_character_id(&records[index]), allocation))
+                    {
+                        usable = true;
+                    }
+
+                    if (usable)
+                    {
+                        s32 skill;
+                        s32 found;
+
+                        for (s32 i = 0; i < 42; i++)
+                        {
+                            found = func_00408850(&equipment[index], records[index].character_id, i, &skill, 0, 0, 0);
+
+                            if (skill == 0x89)
+                            {
+                                break;
+                            }
+                        }
+
+                        if (found)
+                        {
+                            usable = false;
+                        }
+                    }
+                }
+
+                break;
+            }
+            case 0x1CE:
+            {
+                if (!(character_flags(&records[index]) & 5))
+                {
+                    if (item_fits_character(lib_character_id(&records[index]), allocation))
+                    {
+                        usable = true;
+                    }
+
+                    if (usable)
+                    {
+                        s32 skill;
+                        s32 found;
+
+                        for (s32 i = 0; i < 42; i++)
+                        {
+                            found = func_00408850(&equipment[index], records[index].character_id, i, &skill, 0, 0, 0);
+
+                            if (skill == 0x8D)
+                            {
+                                break;
+                            }
+                        }
+
+                        if (found)
+                        {
+                            usable = false;
+                        }
+                    }
+                }
+
+                break;
+            }
+            case 0x1CF:
+            {
+                if (!(character_flags(&records[index]) & 5))
+                {
+                    if (item_fits_character(lib_character_id(&records[index]), allocation))
+                    {
+                        usable = true;
+                    }
+
+                    if (usable)
+                    {
+                        s32 skill;
+                        s32 found;
+
+                        for (s32 i = 0; i < 42; i++)
+                        {
+                            found = func_00408850(&equipment[index], records[index].character_id, i, &skill, 0, 0, 0);
+
+                            if (skill == 0x8E)
+                            {
+                                break;
+                            }
+                        }
+
+                        if (found)
+                        {
+                            usable = false;
+                        }
+                    }
+                }
+
+                break;
+            }
+            case 0x1D0:
+            {
+                if (!(character_flags(&records[index]) & 5))
+                {
+                    if (item_fits_character(lib_character_id(&records[index]), allocation))
+                    {
+                        usable = true;
+                    }
+
+                    if (usable)
+                    {
+                        s32 skill;
+                        s32 found;
+
+                        for (s32 i = 0; i < 42; i++)
+                        {
+                            found = func_00408850(&equipment[index], records[index].character_id, i, &skill, 0, 0, 0);
+
+                            if (skill == 0x90)
+                            {
+                                break;
+                            }
+                        }
+
+                        if (found)
+                        {
+                            usable = false;
+                        }
+                    }
+                }
+
+                break;
+            }
+            case 0x1D1:
+            {
+                if (!(character_flags(&records[index]) & 5))
+                {
+                    if (item_fits_character(lib_character_id(&records[index]), allocation))
+                    {
+                        usable = true;
+                    }
+
+                    if (usable)
+                    {
+                        s32 skill;
+                        s32 found;
+
+                        for (s32 i = 0; i < 42; i++)
+                        {
+                            found = func_00408850(&equipment[index], records[index].character_id, i, &skill, 0, 0, 0);
+
+                            if (skill == 0x91)
+                            {
+                                break;
+                            }
+                        }
+
+                        if (found)
+                        {
+                            usable = false;
+                        }
+                    }
+                }
+
+                break;
+            }
+            case 0x1D2:
+            {
+                if (!(character_flags(&records[index]) & 5))
+                {
+                    if (item_fits_character(lib_character_id(&records[index]), allocation))
+                    {
+                        usable = true;
+                    }
+
+                    if (usable)
+                    {
+                        s32 skill;
+                        s32 found;
+
+                        for (s32 i = 0; i < 42; i++)
+                        {
+                            found = func_00408850(&equipment[index], records[index].character_id, i, &skill, 0, 0, 0);
+
+                            if (skill == 0x94)
+                            {
+                                break;
+                            }
+                        }
+
+                        if (found)
+                        {
+                            usable = false;
+                        }
+                    }
+                }
+
+                break;
+            }
+            case 0x1D3:
+            {
+                if (!(character_flags(&records[index]) & 5))
+                {
+                    if (item_fits_character(lib_character_id(&records[index]), allocation))
+                    {
+                        usable = true;
+                    }
+
+                    if (usable)
+                    {
+                        s32 skill;
+                        s32 found;
+
+                        for (s32 i = 0; i < 42; i++)
+                        {
+                            found = func_00408850(&equipment[index], records[index].character_id, i, &skill, 0, 0, 0);
+
+                            if (skill == 0x95)
+                            {
+                                break;
+                            }
+                        }
+
+                        if (found)
+                        {
+                            usable = false;
+                        }
+                    }
+                }
+
+                break;
+            }
+            case 0x1D4:
+            {
+                if (!(character_flags(&records[index]) & 5))
+                {
+                    if (item_fits_character(lib_character_id(&records[index]), allocation))
+                    {
+                        usable = true;
+                    }
+
+                    if (usable)
+                    {
+                        s32 skill;
+                        s32 found;
+
+                        for (s32 i = 0; i < 42; i++)
+                        {
+                            found = func_00408850(&equipment[index], records[index].character_id, i, &skill, 0, 0, 0);
+
+                            if (skill == 0x98)
+                            {
+                                break;
+                            }
+                        }
+
+                        if (found)
+                        {
+                            usable = false;
+                        }
+                    }
+                }
+
+                break;
+            }
+            case 0x1D5:
+            {
+                if (!(character_flags(&records[index]) & 5))
+                {
+                    if (item_fits_character(lib_character_id(&records[index]), allocation))
+                    {
+                        usable = true;
+                    }
+
+                    if (usable)
+                    {
+                        s32 skill;
+                        s32 found;
+
+                        for (s32 i = 0; i < 42; i++)
+                        {
+                            found = func_00408850(&equipment[index], records[index].character_id, i, &skill, 0, 0, 0);
+
+                            if (skill == 0x9A)
+                            {
+                                break;
+                            }
+                        }
+
+                        if (found)
+                        {
+                            usable = false;
+                        }
+                    }
+                }
+
+                break;
+            }
+            case 0x1D9:
+            {
+                if (!(character_flags(&records[index]) & 5))
+                {
+                    if (item_fits_character(lib_character_id(&records[index]), allocation))
+                    {
+                        usable = true;
+                    }
+
+                    if (usable)
+                    {
+                        s32 skill;
+                        s32 found;
+
+                        for (s32 i = 0; i < 42; i++)
+                        {
+                            found = func_00408850(&equipment[index], records[index].character_id, i, &skill, 0, 0, 0);
+
+                            if (skill == 0x25)
+                            {
+                                break;
+                            }
+                        }
+
+                        if (found)
+                        {
+                            usable = false;
+                        }
+                    }
+                }
+
+                break;
+            }
+            case 0x1DA:
+            {
+                if (!(character_flags(&records[index]) & 5))
+                {
+                    if (item_fits_character(lib_character_id(&records[index]), allocation))
+                    {
+                        usable = true;
+                    }
+
+                    if (usable)
+                    {
+                        s32 skill;
+                        s32 found;
+
+                        for (s32 i = 0; i < 42; i++)
+                        {
+                            found = func_00408850(&equipment[index], records[index].character_id, i, &skill, 0, 0, 0);
+
+                            if (skill == 0x27)
+                            {
+                                break;
+                            }
+                        }
+
+                        if (found)
+                        {
+                            usable = false;
+                        }
+                    }
+                }
+
+                break;
+            }
+            case 0x1DB:
+            {
+                if (!(character_flags(&records[index]) & 5))
+                {
+                    if (item_fits_character(lib_character_id(&records[index]), allocation))
+                    {
+                        usable = true;
+                    }
+
+                    if (usable)
+                    {
+                        s32 skill;
+                        s32 found;
+
+                        for (s32 i = 0; i < 42; i++)
+                        {
+                            found = func_00408850(&equipment[index], records[index].character_id, i, &skill, 0, 0, 0);
+
+                            if (skill == 0x63)
+                            {
+                                break;
+                            }
+                        }
+
+                        if (found)
+                        {
+                            usable = false;
+                        }
+                    }
+                }
+
+                break;
+            }
+            case 0x1DC:
+            {
+                if (!(character_flags(&records[index]) & 5))
+                {
+                    if (item_fits_character(lib_character_id(&records[index]), allocation))
+                    {
+                        usable = true;
+                    }
+
+                    if (usable)
+                    {
+                        s32 skill;
+                        s32 found;
+
+                        for (s32 i = 0; i < 42; i++)
+                        {
+                            found = func_00408850(&equipment[index], records[index].character_id, i, &skill, 0, 0, 0);
+
+                            if (skill == 0x69)
+                            {
+                                break;
+                            }
+                        }
+
+                        if (found)
+                        {
+                            usable = false;
+                        }
+                    }
+                }
+
+                break;
+            }
+            case 0x1DD:
+            {
+                if (!(character_flags(&records[index]) & 5))
+                {
+                    if (item_fits_character(lib_character_id(&records[index]), allocation))
+                    {
+                        usable = true;
+                    }
+
+                    if (usable)
+                    {
+                        s32 skill;
+                        s32 found;
+
+                        for (s32 i = 0; i < 42; i++)
+                        {
+                            found = func_00408850(&equipment[index], records[index].character_id, i, &skill, 0, 0, 0);
+
+                            if (skill == 0x52)
+                            {
+                                break;
+                            }
+                        }
+
+                        if (found)
+                        {
+                            usable = false;
+                        }
+                    }
+                }
+
+                break;
+            }
+            case 0x1DE:
+            {
+                if (!(character_flags(&records[index]) & 5))
+                {
+                    if (item_fits_character(lib_character_id(&records[index]), allocation))
+                    {
+                        usable = true;
+                    }
+
+                    if (usable)
+                    {
+                        s32 skill;
+                        s32 found;
+
+                        for (s32 i = 0; i < 42; i++)
+                        {
+                            found = func_00408850(&equipment[index], records[index].character_id, i, &skill, 0, 0, 0);
+
+                            if (skill == 0x53)
+                            {
+                                break;
+                            }
+                        }
+
+                        if (found)
+                        {
+                            usable = false;
+                        }
+                    }
+                }
+
+                break;
+            }
+            case 0x1E0:
+            {
+                if (!(character_flags(&records[index]) & 5))
+                {
+                    if (item_fits_character(lib_character_id(&records[index]), allocation))
+                    {
+                        usable = true;
+                    }
+
+                    if (usable)
+                    {
+                        s32 skill;
+                        s32 found;
+
+                        for (s32 i = 0; i < 42; i++)
+                        {
+                            found = func_00408850(&equipment[index], records[index].character_id, i, &skill, 0, 0, 0);
+
+                            if (skill == 0x3D)
+                            {
+                                break;
+                            }
+                        }
+
+                        if (found)
+                        {
+                            usable = false;
+                        }
+                    }
+                }
+
+                break;
+            }
+            case 0x1E1:
+            {
+                if (!(character_flags(&records[index]) & 5))
+                {
+                    if (item_fits_character(lib_character_id(&records[index]), allocation))
+                    {
+                        usable = true;
+                    }
+
+                    if (usable)
+                    {
+                        s32 skill;
+                        s32 found;
+
+                        for (s32 i = 0; i < 42; i++)
+                        {
+                            found = func_00408850(&equipment[index], records[index].character_id, i, &skill, 0, 0, 0);
+
+                            if (skill == 0x47)
+                            {
+                                break;
+                            }
+                        }
+
+                        if (found)
+                        {
+                            usable = false;
+                        }
+                    }
+                }
+
+                break;
+            }
+            case 0x1E2:
+            {
+                if (!(character_flags(&records[index]) & 5))
+                {
+                    if (item_fits_character(lib_character_id(&records[index]), allocation))
+                    {
+                        usable = true;
+                    }
+
+                    if (usable)
+                    {
+                        s32 skill;
+                        s32 found;
+
+                        for (s32 i = 0; i < 42; i++)
+                        {
+                            found = func_00408850(&equipment[index], records[index].character_id, i, &skill, 0, 0, 0);
+
+                            if (skill == 0x48)
+                            {
+                                break;
+                            }
+                        }
+
+                        if (found)
+                        {
+                            usable = false;
+                        }
+                    }
+                }
+
+                break;
+            }
+            case 0x1E3:
+            {
+                if (!(character_flags(&records[index]) & 5))
+                {
+                    if (item_fits_character(lib_character_id(&records[index]), allocation))
+                    {
+                        usable = true;
+                    }
+
+                    if (usable)
+                    {
+                        s32 skill;
+                        s32 found;
+
+                        for (s32 i = 0; i < 42; i++)
+                        {
+                            found = func_00408850(&equipment[index], records[index].character_id, i, &skill, 0, 0, 0);
+
+                            if (skill == 0x31)
+                            {
+                                break;
+                            }
+                        }
+
+                        if (found)
+                        {
+                            usable = false;
+                        }
+                    }
+                }
+
+                break;
+            }
+            case 0x1E4:
+            {
+                if (!(character_flags(&records[index]) & 5))
+                {
+                    if (item_fits_character(lib_character_id(&records[index]), allocation))
+                    {
+                        usable = true;
+                    }
+
+                    if (usable)
+                    {
+                        s32 skill;
+                        s32 found;
+
+                        for (s32 i = 0; i < 42; i++)
+                        {
+                            found = func_00408850(&equipment[index], records[index].character_id, i, &skill, 0, 0, 0);
+
+                            if (skill == 0x32)
+                            {
+                                break;
+                            }
+                        }
+
+                        if (found)
+                        {
+                            usable = false;
+                        }
+                    }
+                }
+
+                break;
+            }
+            case 0x1E5:
+            {
+                if (!(character_flags(&records[index]) & 5))
+                {
+                    if (item_fits_character(lib_character_id(&records[index]), allocation))
+                    {
+                        usable = true;
+                    }
+
+                    if (usable)
+                    {
+                        s32 skill;
+                        s32 found;
+
+                        for (s32 i = 0; i < 42; i++)
+                        {
+                            found = func_00408850(&equipment[index], records[index].character_id, i, &skill, 0, 0, 0);
+
+                            if (skill == 0x5C)
+                            {
+                                break;
+                            }
+                        }
+
+                        if (found)
+                        {
+                            usable = false;
+                        }
+                    }
+                }
+
+                break;
+            }
+            case 0x1E6:
+            {
+                if (!(character_flags(&records[index]) & 5))
+                {
+                    if (item_fits_character(lib_character_id(&records[index]), allocation))
+                    {
+                        usable = true;
+                    }
+
+                    if (usable)
+                    {
+                        s32 skill;
+                        s32 found;
+
+                        for (s32 i = 0; i < 42; i++)
+                        {
+                            found = func_00408850(&equipment[index], records[index].character_id, i, &skill, 0, 0, 0);
+
+                            if (skill == 0x5E)
+                            {
+                                break;
+                            }
+                        }
+
+                        if (found)
+                        {
+                            usable = false;
+                        }
+                    }
+                }
+
+                break;
+            }
+            case 0x2A1:
+            {
+                if (!(character_flags(&records[index]) & 5))
+                {
+                    if (item_fits_character(lib_character_id(&records[index]), allocation))
+                    {
+                        usable = true;
+                    }
+
+                    if (usable)
+                    {
+                        s32 skill;
+                        s32 found;
+
+                        for (s32 i = 0; i < 32; i++)
+                        {
+                            found = func_408EA0(&equipment[index], records[index].character_id, i, &skill, 0, 0, 0, 0);
+
+                            if (skill == 0x7)
+                            {
+                                break;
+                            }
+                        }
+
+                        if (found)
+                        {
+                            usable = false;
+                        }
+                    }
+                }
+
+                break;
+            }
+            case 0x2A2:
+            {
+                if (!(character_flags(&records[index]) & 5))
+                {
+                    if (item_fits_character(lib_character_id(&records[index]), allocation))
+                    {
+                        usable = true;
+                    }
+
+                    if (usable)
+                    {
+                        s32 skill;
+                        s32 found;
+
+                        for (s32 i = 0; i < 32; i++)
+                        {
+                            found = func_408EA0(&equipment[index], records[index].character_id, i, &skill, 0, 0, 0, 0);
+
+                            if (skill == 0xF)
+                            {
+                                break;
+                            }
+                        }
+
+                        if (found)
+                        {
+                            usable = false;
+                        }
+                    }
+                }
+
+                break;
+            }
+            case 0x2A3:
+            {
+                if (!(character_flags(&records[index]) & 5))
+                {
+                    if (item_fits_character(lib_character_id(&records[index]), allocation))
+                    {
+                        usable = true;
+                    }
+
+                    if (usable)
+                    {
+                        s32 skill;
+                        s32 found;
+
+                        for (s32 i = 0; i < 32; i++)
+                        {
+                            found = func_408EA0(&equipment[index], records[index].character_id, i, &skill, 0, 0, 0, 0);
+
+                            if (skill == 0x10)
+                            {
+                                break;
+                            }
+                        }
+
+                        if (found)
+                        {
+                            usable = false;
+                        }
+                    }
+                }
+
+                break;
+            }
+            case 0x17E:
+            {
+                if (!(character_flags(&records[index]) & 5))
+                {
+                    if (item_fits_character(lib_character_id(&records[index]), allocation))
+                    {
+                        usable = true;
+                    }
+
+                    if (usable)
+                    {
+                        s32 skill;
+                        s32 found;
+
+                        for (s32 i = 0; i < 32; i++)
+                        {
+                            found = func_408EA0(&equipment[index], records[index].character_id, i, &skill, 0, 0, 0, 0);
+
+                            if (skill == 0x11)
+                            {
+                                break;
+                            }
+                        }
+
+                        if (found)
+                        {
+                            usable = false;
+                        }
+                    }
+                }
+
+                break;
+            }
+            case 0x160:
+                if (!(character_flags(&records[index]) & 9))
+                {
+                    usable = true;
+                }
+
+                break;
+            case 0x161:
+                if (!(character_flags(&records[index]) & 3))
+                {
+                    usable = true;
+                }
+
+                break;
+            case 0x162:
+                if (!(character_flags(&records[index]) & 5))
+                {
+                    usable = true;
+                }
+
+                break;
+            case 0x164:
+                if (!(character_flags(&records[index]) & 1))
+                {
+                    usable = true;
+                }
+
+                break;
+            case 0x14A:
+            case 0x151:
+                if (!(character_flags(&records[index]) & 5))
+                {
+                    usable = true;
+                }
+
+                if (checked_max_hp(&records[index]) >= 99999)
+                {
+                    usable = false;
+                }
+
+                break;
+            case 0x14B:
+            case 0x152:
+                if (!(character_flags(&records[index]) & 5))
+                {
+                    usable = true;
+                }
+
+                if (checked_max_mp(&records[index]) >= 99999)
+                {
+                    usable = false;
+                }
+
+                break;
+            case 0x14C:
+            case 0x153:
+                if (!(character_flags(&records[index]) & 5))
+                {
+                    usable = true;
+                }
+
+                if (character_effective_attack(&records[index]) >= 9999)
+                {
+                    usable = false;
+                }
+
+                break;
+            case 0x14D:
+            case 0x154:
+                if (!(character_flags(&records[index]) & 5))
+                {
+                    usable = true;
+                }
+
+                if (character_effective_intelligence(&records[index]) >= 9999)
+                {
+                    usable = false;
+                }
+
+                break;
+            case 0x14E:
+            case 0x155:
+                if (!(character_flags(&records[index]) & 5))
+                {
+                    usable = true;
+                }
+
+                if (character_defense(&records[index]) >= 9999)
+                {
+                    usable = false;
+                }
+
+                break;
+            case 0x14F:
+            case 0x156:
+                if (!(character_flags(&records[index]) & 5))
+                {
+                    usable = true;
+                }
+
+                if (character_effective_hit(&records[index]) >= 9999)
+                {
+                    usable = false;
+                }
+
+                break;
+            case 0x150:
+            case 0x157:
+                if (!(character_flags(&records[index]) & 5))
+                {
+                    usable = true;
+                }
+
+                if (character_effective_agility(&records[index]) >= 9999)
+                {
+                    usable = false;
+                }
+
+                break;
+            case 0x166:
+            case 0x167:
+            case 0x168:
+            case 0x169:
+            case 0x143:
+            case 0x135:
+            case 0x10A:
+            case 0x10B:
+            case 0x10C:
+            case 0xE7:
+            case 0xE8:
+            case 0xE9:
+            case 0x107:
+            case 0x108:
+            case 0x109:
+                if (!(character_flags(&records[index]) & 5))
+                {
+                    usable = true;
+                }
+
+                break;
+            case 0x1DF:
+            {
+                if (lib_character_id(&records[index]) == 4 && !(character_flags(&records[index]) & 5))
+                {
+                    if (item_fits_character(lib_character_id(&records[index]), allocation))
+                    {
+                        usable = true;
+                    }
+
+                    if (usable)
+                    {
+                        s32 skill;
+                        s32 found;
+
+                        for (s32 i = 0; i < 42; i++)
+                        {
+                            found = func_00408850(&equipment[index], records[index].character_id, i, &skill, 0, 0, 0);
+
+                            if (skill == 0x3C)
+                            {
+                                break;
+                            }
+                        }
+
+                        if (found)
+                        {
+                            usable = false;
+                        }
+                    }
+                }
+
+                if (lib_character_id(&records[index]) == 10 && !(character_flags(&records[index]) & 5))
+                {
+                    if (item_fits_character(lib_character_id(&records[index]), allocation))
+                    {
+                        usable = true;
+                    }
+
+                    if (usable)
+                    {
+                        s32 skill;
+                        s32 found;
+
+                        for (s32 i = 0; i < 42; i++)
+                        {
+                            found = func_00408850(&equipment[index], records[index].character_id, i, &skill, 0, 0, 0);
+
+                            if (skill == 0x7D)
+                            {
+                                break;
+                            }
+                        }
+
+                        if (found)
+                        {
+                            usable = false;
+                        }
+                    }
+                }
+
+                break;
+            }
+            case 0x1B9:
+            {
+                if (!(character_flags(&records[index]) & 5))
+                {
+                    if (item_fits_character(lib_character_id(&records[index]), allocation))
+                    {
+                        usable = true;
+                    }
+
+                    if (usable)
+                    {
+                        s32 skill;
+                        s32 found;
+
+                        for (s32 i = 0; i < 42; i++)
+                        {
+                            found = func_00408850(&equipment[index], records[index].character_id, i, &skill, 0, 0, 0);
+
+                            if (skill == 0x7B)
+                            {
+                                break;
+                            }
+                        }
+
+                        if (found)
+                        {
+                            usable = false;
+                        }
+                    }
+                }
+
+                break;
+            }
+            case 0x1BA:
+            {
+                if (!(character_flags(&records[index]) & 5))
+                {
+                    if (item_fits_character(lib_character_id(&records[index]), allocation))
+                    {
+                        usable = true;
+                    }
+
+                    if (usable)
+                    {
+                        s32 skill;
+                        s32 found;
+
+                        for (s32 i = 0; i < 42; i++)
+                        {
+                            found = func_00408850(&equipment[index], records[index].character_id, i, &skill, 0, 0, 0);
+
+                            if (skill == 0x6F)
+                            {
+                                break;
+                            }
+                        }
+
+                        if (found)
+                        {
+                            usable = false;
+                        }
+                    }
+                }
+
+                break;
+            }
+            case 0x1BB:
+            {
+                if (!(character_flags(&records[index]) & 5))
+                {
+                    if (item_fits_character(lib_character_id(&records[index]), allocation))
+                    {
+                        usable = true;
+                    }
+
+                    if (usable)
+                    {
+                        s32 skill;
+                        s32 found;
+
+                        for (s32 i = 0; i < 42; i++)
+                        {
+                            found = func_00408850(&equipment[index], records[index].character_id, i, &skill, 0, 0, 0);
+
+                            if (skill == 0x6B)
+                            {
+                                break;
+                            }
+                        }
+
+                        if (found)
+                        {
+                            usable = false;
+                        }
+                    }
+                }
+
+                break;
+            }
+            }
+        }
+    }
+
+    return usable;
+}
+
+#pragma pop

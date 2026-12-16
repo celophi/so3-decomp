@@ -415,16 +415,17 @@ public:
     virtual void func_001DE3D0();
 
     /**
-     * @brief Default query that reports nothing: clear the result and return zero.
-     * @param first Unused.
-     * @param second Unused.
-     * @param third Unused.
-     * @param fourth Unused.
-     * @param fifth Unused.
-     * @param result Receives zero.
+     * @brief Default move query: report no free move and no actor touched.
+     * @param channel Unused.
+     * @param other Unused.
+     * @param position Unused.
+     * @param offset Unused.
+     * @param out Unused.
+     * @param target Receives null.
      * @return Always zero.
      */
-    virtual s32 func_002039A0(s32 first, s32 second, s32 third, s32 fourth, s32 fifth, s32* result);
+    virtual s32 func_002039A0(FieldClass154D20* channel, FieldClass1515D0* other, const FieldVec4A* position,
+                              const FieldVec4A* offset, FieldVec4A* out, FieldClass152430** target);
 
     /** @brief Virtual handler slot 23. */
     virtual void func_00227CC0();
@@ -526,8 +527,9 @@ public:
     u32 unk204;
     u32 unk208;
     float unk20c;
-    u32 unk210;
-    u8 unk214[0xC];
+    float unk210;
+    float unk214;
+    u8 unk218[8];
     FieldShapeContact60 unk220;
     u8 unk280[0x60];
     u8 unk2e0;
@@ -1204,8 +1206,7 @@ public:
     FieldShapeContact unk4a8[8];
     u8 unk4e8[8];
     FieldVec4A unk4f0;
-    u8 unk500[0xC];
-    u32 unk50c;
+    FieldVec4B unk500;
     FieldVec4A unk510;
     FieldVec4B unk520;
     FieldVec4B unk530;
@@ -1232,7 +1233,7 @@ public:
     void* unk590[4];
     FieldState5A0* unk5a0;
     void* unk5a4[6];
-    s32 unk5bc;
+    float unk5bc;
     s32 unk5c0;
     u8 unk5c4;
     u8 unk5c5;
@@ -1474,6 +1475,15 @@ public:
 };
 
 class FieldClass152350;
+
+/**
+ * @brief Check whether the actor may act on the field action button now.
+ * @param actor Field actor.
+ * @param confirm Nonzero to only check the conditions; zero also needs the button and calls func_001E95B0.
+ * @return 1 when allowed (or func_001E95B0's result), otherwise 0. A pending one-shot block is cleared and
+ * returns 0.
+ */
+extern "C" s32 func_00220630(FieldClass152350* actor, s32 confirm);
 
 /** Callback at vtable D_152340, embedded in FieldClass152350 at offset 0x5D0. */
 class FieldClass152340 : public FieldClass1DD400

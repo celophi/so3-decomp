@@ -20,6 +20,7 @@
 #include "overlays/1067-00/text_0022DC70.h"
 #include "overlays/1067-00/text_0023DC90.h"
 #include "overlays/1067-00/field_random.h"
+#include "overlays/1067-00/text_00272360.h"
 
 /** Partial receiver with a float at offset 0x48. */
 struct FieldFloat48
@@ -386,6 +387,14 @@ extern "C" s8 D_30EAFC[];
 class FieldClass15AA70 : public FieldClass154E20
 {
 public:
+    /** @brief Start with a full 60-tick timer, no row and key 0x12. */
+    FieldClass15AA70()
+    {
+        remaining_ticks = 60.0f;
+        unk1c = 0;
+        key = 0x12;
+    }
+
     /** @brief Destroy the object. */
     virtual ~FieldClass15AA70();
 
@@ -2921,7 +2930,60 @@ void FieldClass15AA70::func_slot1c(LibObject1751A0* target)
     reinterpret_cast<FieldVec4B&>(target->bounding_sphere) = sphere;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002C04E0", func_002C5480);
+// TODO: Every caller leaves out the last argument, so the position output is my guess from the stack slot it leaves.
+/**
+ * @brief Read a record's heading plus an offset, in radians from -pi.
+ * @param controller Controller holding the records.
+ * @param key Record index.
+ * @param offset Offset in degrees.
+ * @param position Optional output for the record's position.
+ * @return The heading.
+ */
+static inline float record_heading(FieldClass15AAF0* controller, const s8& key, s16 offset, FieldVec4A* position = 0)
+{
+    float angle = offset;
+    FieldNodeRecord14* record = &controller->unk100[key];
+    angle = 0.017453292f * (angle + record->heading);
+
+    if (angle < -3.1415927f)
+    {
+        angle += 6.2831855f;
+    }
+
+    if (position)
+    {
+        FieldVec4A point;
+        point.x = record->x;
+        point.y = record->y;
+        point.z = record->z;
+        point.w = 1.0f;
+        *position = point;
+    }
+
+    return angle;
+}
+
+/**
+ * @brief Park a node's actor at the end of its move: clear its tint's alpha, reset its state, and turn its target to
+ *        the record's heading.
+ * @param node Node to finish.
+ */
+extern "C" void func_002C5480(FieldNode* node)
+{
+    node->unk38 = 10.0f;
+    FieldVec4B color = reinterpret_cast<FieldVec4B&>(static_cast<FieldClass150F90*>(node->unk18)->unk50);
+    color.w = 0.0f;
+    reinterpret_cast<FieldVec4B&>(static_cast<FieldClass150F90*>(node->unk18)->unk50) = color;
+    static_cast<FieldClass150F90*>(node->unk18)->func_00204EC0(reinterpret_cast<void*>(2));
+    node->unk47.unk6 = 1;
+    node->unk44 = 0;
+
+    if (node->unk24 != 0)
+    {
+        float heading = record_heading(static_cast<FieldClass15AAF0*>(node->owner), node->key, node->unk3c);
+        func_00227610(node->unk24->actor, heading, 0.0f);
+    }
+}
 
 /**
  * @brief Place the target's actor at the target's position, either at once or by easing its list there.
@@ -3087,7 +3149,531 @@ void FieldClass15AAB0::func_001DD7B0()
     resident_enqueue_object(g_resident_release_queues, this);
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002C04E0", func_002C5AE0);
+/**
+ * @brief Find the first node holding a key with bit 16 of its kind set.
+ * @param list Controller whose list is searched.
+ * @param key Key to find.
+ * @return The node, or null.
+ */
+static inline FieldNode* find_node_key(FieldClass15AAF0* list, s8 key)
+{
+    FieldNode* node = reinterpret_cast<FieldNode*>(&list->sentinel);
+
+    for (;;)
+    {
+        node = node->next();
+
+        if (reinterpret_cast<FieldNode*>(&list->sentinel) == node)
+        {
+            break;
+        }
+
+        if ((node->flags & 0x10000) && key == node->key)
+        {
+            return node;
+        }
+    }
+
+    return 0;
+}
+
+/**
+ * @brief Read an object's actor.
+ * @param node Object holding the actor.
+ * @return The actor.
+ */
+static inline FieldClass152F00* node_actor(FieldClass15A760* node)
+{
+    return static_cast<FieldClass152F00*>(node->unk18);
+}
+
+/**
+ * @brief Turn a node's actor, and its target's actor, to face another node's actor.
+ * @param node Node to turn.
+ * @param other Node to face.
+ */
+static inline void face_node(FieldClass15AAB0* node, FieldClass15AAB0* other)
+{
+    FieldVec4B direction;
+    direction = reinterpret_cast<const FieldVec4B&>(static_cast<FieldClass152F00*>(other->unk18)->unk20) -
+                reinterpret_cast<const FieldVec4B&>(static_cast<FieldClass152F00*>(node->unk18)->unk20);
+    direction.w = 1.0f;
+    func_004CF640(&direction.x);
+    direction.w = 0.0f;
+    func_00227740(static_cast<FieldClass152F00*>(node->unk18), &direction, 0.5f);
+
+    if (node->unk24)
+    {
+        func_00227740(static_cast<FieldClass152F00*>(node->unk24->unk18), &direction, 0.5f);
+    }
+}
+
+/**
+ * @brief Make a marker copy for a node above its target and post the marker's script record.
+ * @param node Node the marker is made for.
+ */
+static inline void spawn_marker(FieldClass15AAB0* node)
+{
+    bool clear = !(node->unk1c & 0x100);
+    FieldClass15AAF0* controller = static_cast<FieldClass15AAF0*>(node->owner);
+    s32 value = controller->unk108++;
+
+    if (controller->unk108 > 3000)
+    {
+        controller->unk108 = 2000;
+    }
+
+    FieldClass152F00* actor = func_002C83A0(controller, controller->unk98[clear ? 13 : 14], value);
+    FieldVec4A position = node->unk24->unk30;
+    position.y += 25.0f;
+    actor->func_00205710(&position);
+    FieldClass151D40* script = reinterpret_cast<FieldClass151D40*>(g_field_context_ref->context->unk38);
+    FieldScriptRecord217590* record = func_00217590(reinterpret_cast<FieldScriptObject151D40*>(script), clear ? 0x3FB : 0x3FC);
+
+    if (record)
+    {
+        script->func_0021DC60(record->offset, ((record->packet & 0xFF0000FF) << 8 | actor->unk70 << 16) | 2);
+    }
+}
+
+/**
+ * @brief Attach a glow to an anchor for a limited time.
+ * @param glow Glow to place.
+ * @param offset Offset from the anchor.
+ * @param ticks Time the glow stays, in ticks.
+ * @param anchor Transform the glow follows.
+ */
+static inline void place_glow(FieldClass15AA70* glow, const FieldVec4A& offset, float ticks, LibTransformOwner* anchor)
+{
+    glow->remaining_ticks = ticks;
+    glow->anchor = anchor;
+    glow->unk30 = offset;
+}
+
+/**
+ * @brief Set an actor's velocity.
+ * @param actor Actor to change.
+ * @param velocity New velocity.
+ */
+static inline void set_velocity(FieldClass152F00* actor, const FieldVec4B& velocity)
+{
+    reinterpret_cast<FieldVec4B&>(actor->unk50) = velocity;
+}
+
+extern "C" s32 D_30EAF0[];
+
+extern "C" float D_30EAF4[];
+
+extern "C" const char D_31AFE0[];
+
+// TODO: The game inlines the six-level effect constructor chains here, one more than the unit allows.
+#pragma push
+#pragma inline_depth(6)
+/** @brief Run the node's turn, swap, lift, drop and return steps, then count its timer down. */
+void FieldClass15AAB0::update()
+{
+    if (!unk18)
+    {
+        return;
+    }
+
+    if (unk38 <= 0.0f)
+    {
+        FieldVec4A position = static_cast<FieldClass152F00*>(unk24->unk18)->unk20;
+        position.y -= 52.0f;
+        static_cast<FieldClass152F00*>(unk18)->func_00205710(&position);
+    }
+
+    if (unk47_0)
+    {
+        FieldClass15AAB0* partner;
+        FieldClass151D40* script = reinterpret_cast<FieldClass151D40*>(g_field_context_ref->context->unk38);
+
+        switch (unk40)
+        {
+        case 0:
+            if (unk30 <= 0.0f)
+            {
+                if (!unk47_1)
+                {
+                    face_node(this, unk28);
+                    partner = unk28;
+                    face_node(partner, this);
+                }
+
+                FieldScriptRecord217590* record = func_00217590(reinterpret_cast<FieldScriptObject151D40*>(script), 10000);
+
+                if (!record)
+                {
+                    break;
+                }
+
+                script->func_0021DC60(record->offset, (((s32)record->packet & 0xFF0000FF) << 8 | static_cast<FieldClass152F00*>(unk18)->unk70 << 16) | 2);
+                unk30 = 30.0f;
+                unk40 = 1;
+            }
+
+            break;
+        case 1:
+            if (unk30 <= 0.0f)
+            {
+                func_002C7460(reinterpret_cast<FieldNodeTarget*>(unk24), 1, 0);
+                unk40 = 2;
+            }
+
+            break;
+        case 2:
+            if (!static_cast<FieldClass152F00*>(unk18)->func_002039C0())
+            {
+                unk40 = 3;
+            }
+
+            break;
+        case 3:
+        {
+            FieldScriptRecord217590* record = func_00217590(reinterpret_cast<FieldScriptObject151D40*>(script), D_30EAF0[unk45 * 4]);
+
+            if (record)
+            {
+                script->func_0021DC60(record->offset, (((s32)record->packet & 0xFF0000FF) << 8 | static_cast<FieldClass152F00*>(unk18)->unk70 << 16) | 2);
+            }
+
+            unk30 = D_30EAF4[unk45 * 4];
+            unk40 = 4;
+            unk47_3 = false;
+
+            switch (unk45)
+            {
+            case 0:
+            case 3:
+            {
+                FieldClass15A7C0* effect = new FieldClass15A7C0;
+
+                if (!effect)
+                {
+                    break;
+                }
+
+                owner->append_node(effect, -1);
+                effect->link(this, unk28);
+                break;
+            }
+            case 1:
+            case 4:
+            {
+                FieldClass15AA70* glow = new FieldClass15AA70;
+
+                if (glow)
+                {
+                    LibTransformOwner* anchor = static_cast<LibTransformOwner*>(
+                        lib_find_named_entry(static_cast<LibEntryManager*>(static_cast<FieldClass152F00*>(unk18)->unk7c), D_31AFE0));
+
+                    if (unk45 == 1)
+                    {
+                        place_glow(glow, FieldVec4A(0.0f, 0.0f, 60.0f, 1.0f), 60.0f, anchor);
+                    }
+                    else
+                    {
+                        place_glow(glow, FieldVec4A(-6.0f, 0.0f, 34.0f, 1.0f), 59.0f, anchor);
+                    }
+
+                    static_cast<FieldClass154E90*>(g_field_context_ref->context->unk54)->append_node(glow, -1);
+                    FieldClass15A7A0* effect = new FieldClass15A7A0;
+
+                    if (!effect)
+                    {
+                        break;
+                    }
+
+                    owner->append_node(effect, -1);
+                    effect->link(this, unk28);
+                }
+
+                unk47_3 = false;
+                break;
+            }
+            case 2:
+            case 5:
+            {
+                FieldClass15A780* effect = new FieldClass15A780;
+
+                if (!effect)
+                {
+                    break;
+                }
+
+                owner->append_node(effect, -1);
+                effect->link(this, unk28);
+                break;
+            }
+            }
+
+            break;
+        }
+        case 4:
+        {
+            float duration = D_30EAF4[unk45 * 4];
+
+            switch (unk45)
+            {
+            case 0:
+            case 3:
+                if (!unk47_3 && unk30 <= duration - 21.0f)
+                {
+                    unk47_3 = 1;
+                }
+
+                break;
+            case 1:
+            case 4:
+                if (!unk47_3 && unk30 <= duration - 66.0f)
+                {
+                    unk47_3 = 1;
+                }
+
+                break;
+            }
+
+            if (unk30 <= 0.0f)
+            {
+                func_002C7460(reinterpret_cast<FieldNodeTarget*>(unk24), 0, 0);
+                unk30 = 90.0f;
+
+                const s8* kind = &D_30EAFC[unk45 * 16];
+
+                if (*kind == unk28->unk45)
+                {
+                    unk40 = 6;
+                }
+                else
+                {
+                    unk40 = 5;
+                }
+            }
+
+            break;
+        }
+        case 5:
+            if (unk30 <= 0.0f)
+            {
+                if (!unk47_1)
+                {
+                    partner = unk28;
+
+                    if (!partner->unk47_2 && !partner->unk47_0)
+                    {
+                        partner->unk47_0 = 1;
+                        partner->unk47_1 = 1;
+                        partner->unk40 = 0;
+                        partner->unk28 = this;
+                        partner->unk30 = 0.0f;
+                    }
+                }
+
+                unk47_0 = false;
+            }
+
+            break;
+        case 6:
+            if (unk30 <= 0.0f)
+            {
+                unk47_0 = false;
+            }
+
+            break;
+        }
+    }
+
+    if (unk47_4)
+    {
+        switch (unk41)
+        {
+        case 0:
+            if (unk30 <= 0.0f)
+            {
+                unk30 = 15.0f;
+
+                if (!unk47_2)
+                {
+                    spawn_marker(this);
+                }
+
+                unk41 = 1;
+                static_cast<FieldClass152F00*>(unk18)->unkc4.append_node(new FieldClass152DF0(0.0f, 2, 30.0f), -1);
+                static_cast<FieldClass152F00*>(unk18)->unkc4.append_node(new FieldClass152DD0, -1);
+            }
+
+            break;
+        case 1:
+            if (unk30 <= 0.0f)
+            {
+                func_002C7460(reinterpret_cast<FieldNodeTarget*>(unk24), 1, 0);
+                float angle = record_heading(static_cast<FieldClass15AAF0*>(owner), unk24->unk20, 0);
+                func_00227610((*reinterpret_cast<FieldNodeTarget**>(&unk24))->actor, angle, 0.0f);
+                unk30 = 15.0f;
+                unk41 = 2;
+            }
+
+            break;
+        case 2:
+            if (unk30 <= 0.0f)
+            {
+                FieldClass15AAF0* controller = static_cast<FieldClass15AAF0*>(owner);
+                float angle = record_heading(controller, unk46, unk3e);
+                unk24 = reinterpret_cast<FieldClass15AAD0*>(find_node_key(controller, unk46));
+                func_002C7460(reinterpret_cast<FieldNodeTarget*>(unk24), 0, 0);
+                func_00227610(static_cast<FieldClass152F00*>(unk24->unk18), angle, 0.0f);
+                func_00227610(static_cast<FieldClass152F00*>(unk18), angle, 0.0f);
+                unk20 = unk46;
+                static_cast<FieldClass152F00*>(unk18)->unkc4.append_node(new FieldClass152DF0(1.0f, 2, 30.0f), -1);
+                static_cast<FieldClass152F00*>(unk18)->unkc4.append_node(new FieldClass152DD0, -1);
+                static_cast<FieldClass152F00*>(unk18)->unkc4.append_node(new FieldClass152DF0(1.0f, 0, 0.0f), -1);
+                spawn_marker(this);
+                unk30 = 30.0f;
+                unk41 = 3;
+            }
+
+            break;
+        case 3:
+            if (unk30 <= 0.0f)
+            {
+                unk47_2 = false;
+                unk47_4 = false;
+                unk3c = unk3e;
+            }
+
+            break;
+        }
+    }
+
+    if (unk47_2)
+    {
+        switch (unk42)
+        {
+        case 0:
+            if (unk30 <= 0.0f)
+            {
+                FieldVec4B velocity = static_cast<FieldClass152F00*>(unk18)->unk50;
+                velocity.w = 0.0f;
+                set_velocity(static_cast<FieldClass152F00*>(unk18), velocity);
+                static_cast<FieldClass152F00*>(unk18)->func_00204EC0((void*)2);
+                unk30 = 110.0f;
+
+                if (unk2C)
+                {
+                    unk2C->func_001DD7B0();
+                    unk2C = 0;
+                }
+
+                unk42 = 1;
+            }
+
+            break;
+        case 1:
+            if (unk30 <= 0.0f)
+            {
+                func_00227610(static_cast<FieldClass152F00*>(unk24->unk18), record_heading(static_cast<FieldClass15AAF0*>(owner), unk20, 0), 0.0f);
+                func_002C7460(reinterpret_cast<FieldNodeTarget*>(unk24), 1, 0);
+                unk42 = 2;
+            }
+
+            break;
+        case 2:
+            break;
+        }
+    }
+
+    if (unk47_5)
+    {
+        switch (unk43)
+        {
+        case 0:
+            if (!(unk34 <= 0.0f))
+            {
+                unk34 -= g_frame_ticks;
+                break;
+            }
+
+            unk43 = 1;
+        case 1:
+            unk30 = 60.0f;
+
+            if (!unk47_2)
+            {
+                spawn_marker(this);
+            }
+
+            unk43 = 2;
+            static_cast<FieldClass152F00*>(unk18)->unkc4.append_node(new FieldClass152DF0(0.0f, 2, 60.0f), -1);
+            static_cast<FieldClass152F00*>(unk18)->unkc4.append_node(new FieldClass152DD0, -1);
+            break;
+        case 2:
+            if (unk30 <= 0.0f)
+            {
+                func_00227610(static_cast<FieldClass152F00*>(unk24->unk18), record_heading(static_cast<FieldClass15AAF0*>(owner), unk20, 0), 0.5f);
+                func_002C7460(reinterpret_cast<FieldNodeTarget*>(unk24), 1, 0);
+
+                if (unk18)
+                {
+                    func_001DEDF0(g_field_context_ref->context->unk04, unk18);
+                    unk18 = 0;
+                }
+
+                func_001DD7B0();
+                return;
+            }
+
+            break;
+        }
+    }
+
+    if (unk47_6)
+    {
+        switch (unk44)
+        {
+        case 0:
+        {
+            if (!(unk38 <= 0.0f))
+            {
+                unk38 -= g_frame_ticks;
+                break;
+            }
+
+            FieldClass151D40* script = reinterpret_cast<FieldClass151D40*>(g_field_context_ref->context->unk38);
+            FieldScriptRecord217590* record = func_00217590(reinterpret_cast<FieldScriptObject151D40*>(script), unk45 + 0x3FD);
+
+            if (!record)
+            {
+                break;
+            }
+
+            script->func_0021DC60(record->offset, (((s32)record->packet & 0xFF0000FF) << 8 | static_cast<FieldClass152F00*>(unk18)->unk70 << 16) | 2);
+            unk44 = 1;
+            unk30 = 2.0f;
+            break;
+        }
+        case 1:
+            if (unk30 <= 0.0f)
+            {
+                spawn_marker(this);
+                func_002C7460(reinterpret_cast<FieldNodeTarget*>(unk24), 0, 0);
+                static_cast<FieldClass152F00*>(unk18)->unkc4.append_node(new FieldClass152DF0(1.0f, 2, 60.0f), -1);
+                static_cast<FieldClass152F00*>(unk18)->unkc4.append_node(new FieldClass152DD0, -1);
+                static_cast<FieldClass152F00*>(unk18)->unkc4.append_node(new FieldClass152DF0(1.0f, 0, 0.0f), -1);
+                unk47_6 = false;
+                unk44 = 1;
+            }
+
+            break;
+        }
+    }
+
+    if (!(unk30 <= 0.0f))
+    {
+        unk30 -= g_frame_ticks;
+    }
+}
+#pragma pop
 
 /** Object owned at offset 0x50 of FieldCountdown5C, with its vtable pointer after one word. */
 class FieldOwned5C50
@@ -3816,34 +4402,6 @@ extern "C" FieldClass152F00* func_002C83A0(FieldClass15AAF0* list, FieldClass150
     actor->func_002042A0(!source->unk8c_6);
     ((LibUpdateList*)g_field_context_ref->context->unk04)->append_node(actor, -1);
     return actor;
-}
-
-/**
- * @brief Find the first node holding a key with bit 16 of its kind set.
- * @param list Controller whose list is searched.
- * @param key Key to find.
- * @return The node, or null.
- */
-static inline FieldNode* find_node_key(FieldClass15AAF0* list, s8 key)
-{
-    FieldNode* node = reinterpret_cast<FieldNode*>(&list->sentinel);
-
-    for (;;)
-    {
-        node = node->next();
-
-        if (reinterpret_cast<FieldNode*>(&list->sentinel) == node)
-        {
-            break;
-        }
-
-        if ((node->flags & 0x10000) && key == node->key)
-        {
-            return node;
-        }
-    }
-
-    return 0;
 }
 
 /** Node kinds the turn looks for. */

@@ -105,6 +105,14 @@ void func_002DCA90(FieldReset2DCA90* object);
  */
 void func_002DCCF0(FieldFloatState2DCCF0* object, void* value_a0, s32 value_a4, float value_90, float value_98);
 
+/**
+ * @brief Check whether a usable item would do anything.
+ * @param allocation Item to use.
+ * @param index Party position to use it on, or negative for none.
+ * @return Whether any of its effects applies.
+ */
+bool func_002DDB50(struct ItemCreationAllocationRecord* allocation, s32 index);
+
 #ifdef __cplusplus
 }
 #endif

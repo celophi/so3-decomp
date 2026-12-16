@@ -3,6 +3,7 @@
 
 #include "types.h"
 #include "overlays/1067-00/development_line_target.h"
+#include "sdk/main/libdma_0012B2C8.h"
 #ifdef __cplusplus
 #include "overlays/1067-00/text_002F3310.h"
 #include "overlays/1067-00/text_001DD3C0.h"
@@ -21,6 +22,7 @@ typedef struct FieldFloatState5C
 } FieldFloatState5C;
 
 #ifdef __cplusplus
+class FieldClass1525F0;
 class FieldClass15BBB0;
 class LibAnimation;
 class LibScene;
@@ -571,18 +573,26 @@ public:
     FieldClass15BC40 receiver;
     FieldClass15BBB0Marker markers[4];
     u8 unkec[0x44];
-    u8 chain[0x850];
+    u8 chain[0x840];
+    s32 left;
+    s32 top;
+    s32 right;
+    s32 bottom;
     u8* unk980[6];
-    u8* unk998;
-    ResidentPacketBuffer* packet;
-    u8 unk9a0[0x14];
-    u32 unk9b4;
-    u8 unk9b8[4];
-    u32 unk9bc;
+    u32 unk998;
+    FieldClass1525F0* packet;
+    void* packet_start;
+    DmaSourceTag* chain_cursor;
+    u32* vif_flush;
+    u8 unk9ac[4];
+    u32* vif_direct;
+    u32 texture;
+    float unk9b8;
+    float unk9bc;
     s32 unk9c0;
     s32 unk9c4;
-    u8 unk9c8;
-    u8 unk9c9;
+    s8 unk9c8;
+    s8 unk9c9;
     s8 unk9ca;
     u8 unk9cb[5];
     FieldVec4A unk9d0;

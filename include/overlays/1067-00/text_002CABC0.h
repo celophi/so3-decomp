@@ -3,6 +3,7 @@
 
 #include "types.h"
 #include "overlays/1067-00/text_002C04E0.h"
+#include "overlays/lib/screen_transitions.h"
 
 #ifdef __cplusplus
 /** Completion receiver that only records that it was called, with vtable D_15AD20 in main data. */
@@ -58,17 +59,17 @@ public:
     virtual void func_001DDB30(void* arg);
 
     FieldClass15AD20 receiver;
-    u32 unk20;
+    LibClass172120* transition;
     s32 id;
     s32 level;
     u32 flags;
-    u32 unk30;
-    u32 unk34;
+    s32 step;
+    void* resource_buffer;
     u8 formation;
     u8 unk39_0 : 1;
-    u8 stop_requested : 1;
-    u8 resources_missing : 1;
-    u8 unk39_3 : 1;
+    bool stop_requested : 1;
+    bool resources_missing : 1;
+    bool buffers_created : 1;
     u8 unk39_4_7 : 4;
 };
 #endif

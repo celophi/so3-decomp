@@ -104,11 +104,11 @@ public:
     LibObject174F20* number;
     ItemCreationClass1746A0* clips[2];
     s32 unk48;
-    u32 unk4c[4];
+    float unk4c[4];
     float unk5c;
-    u32 unk60;
-    u32 unk64;
-    u32 unk68;
+    float unk60;
+    float unk64;
+    float unk68;
     s32 entry_index;
     u8 active : 1;
     u8 unk70_1 : 1;

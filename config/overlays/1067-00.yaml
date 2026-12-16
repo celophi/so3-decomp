@@ -138,7 +138,14 @@ segments:
       - [0x13D48C, rodatabin, rodata_31A80C]
       - [0x13D4C0, .rodata, text_00207AF0]
       - [0x13D4CB, pad, camera_format_align]
-      - [0x13D4D0, rodatabin, rodata_31A850]
+      - start: 0x13D4D0
+        type: .rodata
+        name: text_002180F0
+        linker_section: .rodata.0031A850
+        rodata_anchors:
+          - {function: func_0021D040, offset: 0x0, size: 0x54}
+        linker_section_order: .rodata
+      - [0x13D524, rodatabin, rodata_31A8A4]
       - start: 0x13D640
         type: .rodata
         name: text_0023DC90
@@ -157,6 +164,14 @@ segments:
           - {function: func_00242080, offset: 0x0, size: 0x18}
         linker_section_order: .rodata
       - [0x13D6D8, rodatabin, rodata_31AA58]
+      - start: 0x13D700
+        type: .rodata
+        name: text_002554D0
+        linker_section: .rodata.0031AA80
+        rodata_anchors:
+          - {function: update__16FieldClass1539D0Fv, offset: 0x0, size: 0x28}
+        linker_section_order: .rodata
+      - [0x13D728, rodatabin, rodata_31AAA8]
       - start: 0x13D750
         type: .rodata
         name: text_002607B0
@@ -175,17 +190,31 @@ segments:
           - {function: func_00261160, table: 0, offset: 0x140, size: 0x34}
           - {function: func_002618B0, offset: 0x180, size: 0x30}
         linker_section_order: .rodata
-      - [0x13D900, rodatabin, rodata_31AC80]
-      - start: 0x13D920
+      - start: 0x13D900
         type: .rodata
         name: text_002636B0
-        linker_section: .rodata.0031ACA0
+        linker_section: .rodata.0031AC80
         rodata_anchors:
-          - {function: func_slotb0__16FieldClass1548D0Fv, offset: 0x0, size: 0x24}
-          - {function: create_row_display__16FieldClass1548D0Fsff, offset: 0x30, size: 0x28}
+          - {function: func_slotf4__16FieldClass1547D0FUi, offset: 0x0, size: 0x18}
+          - {function: func_slotb0__16FieldClass1548D0Fv, offset: 0x20, size: 0x24}
+          - {function: create_row_display__16FieldClass1548D0Fsff, offset: 0x50, size: 0x28}
         linker_section_order: .rodata
       - [0x13D978, rodatabin, rodata_31ACF8]
-      - [0x13DA50, .rodata, text_0027E520]
+      - start: 0x13D9E0
+        type: .rodata
+        name: text_0027E520
+        linker_section: .rodata.0031AD60
+        rodata_anchors:
+          - {function: func_0028A970, offset: 0x0, size: 0x28}
+        linker_section_order: .rodata
+      - [0x13DA08, rodatabin, rodata_31AD88]
+      - start: 0x13DA50
+        type: .rodata
+        name: text_0027E520
+        linker_section: .rodata.0031ADD0
+        rodata_anchors:
+          - {function: func_0028D350, offset: 0x0, size: 0x18}
+        linker_section_order: .rodata
       - [0x13DA68, rodatabin, rodata_31ADE8]
       - start: 0x13DAA0
         type: .rodata
@@ -200,16 +229,34 @@ segments:
       - [0x13DB18, pad, particle_table_align]
       - [0x13DB20, .rodata, text_0029E9E0]
       - [0x13DBF8, rodatabin, rodata_31AF78]
-      - start: 0x13DCB0
+      - start: 0x13DC70
         type: .rodata
         name: text_002C04E0
-        linker_section: .rodata.0031B030
+        linker_section: .rodata.0031AFF0
         rodata_anchors:
-          - {function: update__16FieldClass15AAF0Fv, offset: 0x0, size: 0x18}
+          - {function: update__16FieldClass15AAB0Fv, table: 1, offset: 0x0, size: 0x18}
+          - {function: update__16FieldClass15AAB0Fv, table: 0, offset: 0x20, size: 0x1C}
+          - {function: update__16FieldClass15AAF0Fv, offset: 0x40, size: 0x18}
         linker_section_order: .rodata
       - [0x13DCC8, rodatabin, rodata_31B048]
       - [0x13DCD0, .rodata, text_002CEAF0]
       - [0x13DD58, rodatabin, rodata_31B0D8]
+      - start: 0x13DD80
+        type: .rodata
+        name: text_002E1870
+        linker_section: .rodata.0031B100
+        rodata_anchors:
+          - {function: update__17FieldObject15B9A0Fv, offset: 0x0, size: 0x18}
+        linker_section_order: .rodata
+      - [0x13DD98, rodatabin, rodata_31B118]
+      - start: 0x13E090
+        type: .rodata
+        name: text_002E1870
+        linker_section: .rodata.0031B410
+        rodata_anchors:
+          - {function: func_002EDFD0, offset: 0x0, size: 0x178}
+        linker_section_order: .rodata
+      - [0x13E208, rodatabin, rodata_31B588]
       - start: 0x13EF50
         type: .rodata
         name: text_002F3310

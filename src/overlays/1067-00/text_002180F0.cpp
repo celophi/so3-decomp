@@ -8,6 +8,7 @@
 #include "overlays/lib/character_record.h"
 #include "overlays/lib/code_widgets.h"
 #include "overlays/lib/game_state.h"
+#include "overlays/lib/item_allocation.h"
 #include "overlays/lib/sound_effects.h"
 #include "overlays/lib/system_settings.h"
 
@@ -180,7 +181,264 @@ s32 func_002181A0(FieldScriptObject151D40* object, u32 count)
     return 1;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002180F0", func_00218230);
+/**
+ * @brief Work out a character's statistics again from the level, skills and equipment.
+ * @param record Character record to update.
+ * @param equipment Character equipment record.
+ * @param candidate Item to try on in place of an equipped one, or null.
+ * @param slot Slot the candidate goes in, or -1.
+ * @return One, or zero when either record is null.
+ */
+extern "C" s32 lib_character_recalculate_stats(LibCharacterRecord* record, LibCharacterEquipment* equipment, ItemCreationAllocationRecord* candidate, s32 slot);
+
+/**
+ * @brief Find an item allocation by its one-based ID.
+ * @param state Resident item inventory.
+ * @param identifier Allocation ID.
+ * @return Allocation, or null when the ID is out of range.
+ */
+static inline ItemCreationAllocationRecord* script_allocation(ResidentObject1B64F8* state, s16 identifier)
+{
+    u8 valid = identifier > 0 && identifier < 3001;
+
+    if (valid)
+    {
+        return &reinterpret_cast<ItemCreationAllocationRecord*>(state)[identifier - 1];
+    }
+
+    return 0;
+}
+
+/**
+ * @brief Read an equipped item after validating the equipment checksum.
+ * @param equipment Character equipment record.
+ * @param slot Slot index, from zero through the slot limit.
+ * @return Item ID, or zero for an invalid checksum or slot.
+ */
+static inline s16 script_equipment_item_id(const LibCharacterEquipment* equipment, s32 slot)
+{
+    if (equipment->equipment_checksum != (equipment->checksum_salt ^ ((equipment->encoded_equipment_ids[1] + equipment->encoded_equipment_ids[2]) ^
+                                                                      (equipment->encoded_equipment_ids[3] + equipment->encoded_equipment_ids[0]))))
+    {
+        return 0;
+    }
+
+    if (slot < 0)
+    {
+        return 0;
+    }
+
+    if (slot > (equipment->encoded_slot_limit ^ 0x7E93))
+    {
+        return 0;
+    }
+
+    return equipment->encoded_equipment_ids[slot] ^ 0x7E93;
+}
+
+/**
+ * @brief Store an equipped item after validating the equipment checksum.
+ * @param equipment Character equipment record.
+ * @param slot Slot index, from zero through the slot limit.
+ * @param item_id Item ID.
+ * @return item_id, or zero for an invalid checksum or slot.
+ */
+static inline s32 script_set_equipment_item_id(LibCharacterEquipment* equipment, s32 slot, s16 item_id)
+{
+    if (equipment->equipment_checksum != (equipment->checksum_salt ^ ((equipment->encoded_equipment_ids[1] + equipment->encoded_equipment_ids[2]) ^
+                                                                      (equipment->encoded_equipment_ids[3] + equipment->encoded_equipment_ids[0]))))
+    {
+        return 0;
+    }
+
+    if (slot < 0)
+    {
+        return 0;
+    }
+
+    if (slot > (equipment->encoded_slot_limit ^ 0x7E93))
+    {
+        return 0;
+    }
+
+    equipment->encoded_equipment_ids[slot] = item_id ^ 0x7E93;
+    equipment->equipment_checksum = equipment->checksum_salt ^ ((equipment->encoded_equipment_ids[1] + equipment->encoded_equipment_ids[2]) ^
+                                                                (equipment->encoded_equipment_ids[3] + equipment->encoded_equipment_ids[0]));
+    return item_id;
+}
+
+/**
+ * @brief Decode how many item slots a character's equipment record has.
+ * @param equipment Equipment record.
+ * @return The slot count.
+ */
+static inline s32 script_slot_limit(const LibCharacterEquipment* equipment)
+{
+    return equipment->encoded_slot_limit ^ 0x7E93;
+}
+
+// TODO: Only matches at optimization level 4; I don't know what the rest of the file does differently.
+#pragma push
+#pragma optimization_level 4
+/**
+ * @brief Script command: equip or take off a character's item, or check which item is equipped.
+ *
+ * The operands are the character number (zero for everyone when checking), the equipment slot (negative for any slot
+ * when checking), the item type (negative to take the slot's item off) and optionally flags; flag bit 0 only checks.
+ * @param object Script command receiver.
+ * @param count Number of command operand words.
+ * @return Always 1.
+ */
+extern "C" s32 func_00218230(FieldScriptObject151D40* object, u32 count)
+{
+    u32 flags = 0;
+    s32 character = *object->unk548++;
+    s32 slot = *object->unk548++;
+    s32 item = *object->unk548++;
+
+    if (count > 3)
+    {
+        flags = *object->unk548;
+    }
+
+    object->unk424 = 0;
+    void* table = resident_get_entry_table(resident_get_system());
+    LibCharacterRecord* records = (LibCharacterRecord*)resident_find_entry(table, 2);
+    s32 index = 0;
+
+    if (character)
+    {
+        for (; index < 8; index++)
+        {
+            if (records[index].stat_limit_type == 0 && character == records[index].character_id)
+            {
+                break;
+            }
+        }
+
+        if (index == 8)
+        {
+            return 1;
+        }
+    }
+
+    LibCharacterEquipment* equipment = (LibCharacterEquipment*)resident_find_entry(table, 3);
+
+    if (flags & 1)
+    {
+        object->unk424 = 0;
+
+        if (slot < 0)
+        {
+            if (character == 0)
+            {
+                for (index = 0; index < 8; index++)
+                {
+                    if (records[index].stat_limit_type == 0 && records[index].character_id)
+                    {
+                        s32 slots = script_slot_limit(&equipment[index]);
+
+                        for (s32 j = 0; j < slots; j++)
+                        {
+                            ItemCreationAllocationRecord* allocation = script_allocation(D_001B64F8, script_equipment_item_id(&equipment[index], j));
+
+                            if (allocation && item == (u16)(allocation->definition_index() + 1))
+                            {
+                                object->unk424 = 1;
+                                break;
+                            }
+                        }
+
+                        if (object->unk424)
+                        {
+                            break;
+                        }
+                    }
+                }
+            }
+            else
+            {
+                s32 slots = script_slot_limit(&equipment[index]);
+
+                for (s32 j = 0; j < slots; j++)
+                {
+                    ItemCreationAllocationRecord* allocation = script_allocation(D_001B64F8, script_equipment_item_id(&equipment[index], j));
+
+                    if (allocation && item == (u16)(allocation->definition_index() + 1))
+                    {
+                        object->unk424 = 1;
+                        break;
+                    }
+                }
+            }
+        }
+        else
+        {
+            if (character == 0)
+            {
+                for (index = 0; index < 8; index++)
+                {
+                    if (records[index].stat_limit_type == 0 && records[index].character_id)
+                    {
+                        ItemCreationAllocationRecord* allocation = script_allocation(D_001B64F8, script_equipment_item_id(&equipment[index], slot));
+
+                        if (allocation && item == (u16)(allocation->definition_index() + 1))
+                        {
+                            object->unk424 = 1;
+                            break;
+                        }
+                    }
+                }
+            }
+            else
+            {
+                ItemCreationAllocationRecord* allocation = script_allocation(D_001B64F8, script_equipment_item_id(&equipment[index], slot));
+
+                if (item == (u16)(allocation->definition_index() + 1))
+                {
+                    object->unk424 = 1;
+                }
+            }
+        }
+    }
+    else if (item >= 0)
+    {
+        if (script_item_type_record(D_001B64F8, item)->inventory_count > 0)
+        {
+            ItemCreationAllocationRecord* allocations[100];
+            lib_collect_unequipped_allocations(D_001B64F8, allocations, item);
+            s16 identifier = lib_allocation_get_identifier(allocations[0]);
+
+            if (identifier > 0)
+            {
+                s16 previous = script_equipment_item_id(&equipment[index], slot);
+
+                if (previous > 0)
+                {
+                    lib_allocation_set_equipped_owner(D_001B64F8, previous, 0);
+                }
+
+                script_set_equipment_item_id(&equipment[index], slot, identifier);
+                lib_allocation_set_equipped_owner(D_001B64F8, identifier, character);
+                lib_character_recalculate_stats(&records[index], &equipment[index], 0, -1);
+            }
+        }
+    }
+    else
+    {
+        s16 previous = script_equipment_item_id(&equipment[index], slot);
+
+        if (previous > 0)
+        {
+            lib_allocation_set_equipped_owner(D_001B64F8, previous, 0);
+            script_set_equipment_item_id(&equipment[index], slot, 0);
+            lib_character_recalculate_stats(&records[index], &equipment[index], 0, -1);
+        }
+    }
+
+    return 1;
+}
+#pragma pop
 
 /**
  * @brief Store the result of the two-word resident-flag check as the script result.
@@ -200,7 +458,302 @@ s32 func_00218D70(FieldScriptObject151D40* object, u32 count)
     return 1;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002180F0", func_00218D80);
+/**
+ * @brief Read a character's flags after validating the flags/experience checksum.
+ * @param record Character record.
+ * @return Decoded flags, or five for an invalid checksum.
+ */
+static inline s32 character_flags(LibCharacterRecord* record)
+{
+    if (record->flags_experience_checksum != (record->checksum_salt ^ (record->encoded_experience ^ (record->encoded_flags + record->checksum_salt))))
+    {
+        return 5;
+    }
+
+    return record->encoded_flags ^ 0x7DE3F7E3;
+}
+
+/**
+ * @brief Check or restore the regular party characters' HP, MP, fury and status.
+ *
+ * With bit 31 set, the script result says whether anyone needs the recovery the other bits pick. Otherwise it happens.
+ * @param object Script command receiver.
+ * @param word Recovery bits.
+ * @param value Amount or percentage for HP and MP; zero means all of it.
+ */
+void func_00218D80(FieldScriptObject151D40* object, u32 word, float value)
+{
+    LibCharacterRecord* records = (LibCharacterRecord*)resident_find_entry(resident_get_entry_table(resident_get_system()), 2);
+    bool missing = false;
+
+    for (s32 i = 0; i < 8; i++)
+    {
+        if (records[i].stat_limit_type == 0 && records[i].character_id != 0)
+        {
+            if (word & 1)
+            {
+                if (word & 0x80000000)
+                {
+                    if (character_hp(&records[i]) < character_max_hp(&records[i]))
+                    {
+                        missing = true;
+                    }
+                }
+                else
+                {
+                    lower_hp(&records[i], character_max_hp(&records[i]));
+                }
+            }
+
+            if (word & 2)
+            {
+                if (word & 0x80000000)
+                {
+                    if (character_mp(&records[i]) < character_max_mp(&records[i]))
+                    {
+                        missing = true;
+                    }
+                }
+                else
+                {
+                    lower_mp(&records[i], character_max_mp(&records[i]));
+                }
+            }
+
+            if (word & 4)
+            {
+                if (word & 0x80000000)
+                {
+                    if (character_fury(&records[i]) < character_max_fury(&records[i]))
+                    {
+                        missing = true;
+                    }
+                }
+                else
+                {
+                    set_character_fury(&records[i], character_max_fury(&records[i]));
+                }
+            }
+
+            if (word & 0x18)
+            {
+                if (word & 0x80000000)
+                {
+                    if (character_flags(&records[i]) & 1)
+                    {
+                        missing = true;
+                    }
+                }
+                else
+                {
+                    remove_character_flags(&records[i], 1);
+
+                    if (character_hp(&records[i]) == 0)
+                    {
+                        lower_hp(&records[i], 1);
+                    }
+
+                    if (character_mp(&records[i]) == 0)
+                    {
+                        lower_mp(&records[i], 1);
+                    }
+                }
+            }
+
+            if (word & 0x10)
+            {
+                if (word & 0x80000000)
+                {
+                    if (character_flags(&records[i]))
+                    {
+                        missing = true;
+                    }
+                }
+                else
+                {
+                    store_character_flags(&records[i], 0);
+
+                    if (character_hp(&records[i]) == 0)
+                    {
+                        lower_hp(&records[i], 1);
+                    }
+
+                    if (character_mp(&records[i]) == 0)
+                    {
+                        lower_mp(&records[i], 1);
+                    }
+                }
+            }
+
+            if (word & 0x20)
+            {
+                if (word & 0x80000000)
+                {
+                    if (character_flags(&records[i]) & 2)
+                    {
+                        missing = true;
+                    }
+                }
+                else
+                {
+                    remove_character_flags(&records[i], 2);
+
+                    if (character_hp(&records[i]) == 0)
+                    {
+                        lower_hp(&records[i], 1);
+                    }
+                }
+            }
+
+            if (word & 0x40)
+            {
+                if (word & 0x80000000)
+                {
+                    if (character_flags(&records[i]) & 4)
+                    {
+                        missing = true;
+                    }
+                }
+                else
+                {
+                    remove_character_flags(&records[i], 4);
+
+                    if (character_hp(&records[i]) == 0)
+                    {
+                        lower_hp(&records[i], 1);
+                    }
+
+                    if (character_mp(&records[i]) == 0)
+                    {
+                        lower_mp(&records[i], 1);
+                    }
+                }
+            }
+
+            if (word & 0x80)
+            {
+                if (word & 0x80000000)
+                {
+                    if (character_flags(&records[i]) & 8)
+                    {
+                        missing = true;
+                    }
+                }
+                else
+                {
+                    remove_character_flags(&records[i], 8);
+                }
+            }
+
+            if (word & 0x80000000)
+            {
+                continue;
+            }
+
+            if ((word & 0x100) && !(character_flags(&records[i]) & 0x61))
+            {
+                if (value == 0.0f)
+                {
+                    value = 100.0f;
+                }
+
+                s32 amount = (s32)(value * character_max_hp(&records[i]) / 100.0f);
+
+                if (value > 0.0f && amount == 0)
+                {
+                    amount = 1;
+                }
+
+                if (value < 0.0f && amount == 0)
+                {
+                    amount = -1;
+                }
+
+                s32 total = amount + character_hp(&records[i]);
+
+                if (total <= 0)
+                {
+                    total = 1;
+                }
+
+                lower_hp(&records[i], total);
+            }
+
+            if (word & 0x200)
+            {
+                if (value == 0.0f)
+                {
+                    value = 100.0f;
+                }
+
+                s32 amount = (s32)(value * character_max_mp(&records[i]) / 100.0f);
+
+                if (value > 0.0f && amount == 0)
+                {
+                    amount = 1;
+                }
+
+                if (value < 0.0f && amount == 0)
+                {
+                    amount = -1;
+                }
+
+                s32 total = amount + character_mp(&records[i]);
+
+                if (total <= 0)
+                {
+                    total = 1;
+                }
+
+                lower_mp(&records[i], total);
+            }
+
+            if (word & 1)
+            {
+                s32 amount;
+
+                if (value == 0.0f)
+                {
+                    amount = character_max_hp(&records[i]);
+                }
+                else
+                {
+                    amount = (s32)value;
+                }
+
+                if (amount <= 0)
+                {
+                    amount = 1;
+                }
+
+                lower_hp(&records[i], amount + character_hp(&records[i]));
+            }
+
+            if (word & 2)
+            {
+                s32 amount;
+
+                if (value == 0.0f)
+                {
+                    amount = character_max_mp(&records[i]);
+                }
+                else
+                {
+                    amount = (s32)value;
+                }
+
+                if (amount <= 0)
+                {
+                    amount = 1;
+                }
+
+                lower_mp(&records[i], amount + character_mp(&records[i]));
+            }
+        }
+    }
+
+    object->unk424 = missing;
+}
 
 /**
  * @brief Limit MP by type to 99999 or 99999999.
@@ -440,21 +993,6 @@ s32 func_0021BD00(FieldScriptObject151D40* object, u32 count)
     }
 
     return 1;
-}
-
-/**
- * @brief Read a character's flags after validating the flags/experience checksum.
- * @param record Character record.
- * @return Decoded flags, or five for an invalid checksum.
- */
-static inline s32 character_flags(LibCharacterRecord* record)
-{
-    if (record->flags_experience_checksum != (record->checksum_salt ^ (record->encoded_experience ^ (record->encoded_flags + record->checksum_salt))))
-    {
-        return 5;
-    }
-
-    return record->encoded_flags ^ 0x7DE3F7E3;
 }
 
 // TODO: Only matches at optimization level 4; I don't know what the rest of the file does differently.
@@ -963,4 +1501,193 @@ s32 func_0021D000(FieldScriptObject151D40* object, u32 count)
     return 1;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002180F0", func_0021D040);
+/** One script operand: the raw word, a signed or floating-point value, or the address of one. */
+union FieldScriptOperand
+{
+    u32 word;
+    s32 value;
+    float number;
+    float* address;
+};
+
+/**
+ * @brief Pop the operands of the next script word's operator and push its result.
+ *
+ * Each operand is a value under a flag word: bit 0 marks a float, bit 31 an unsigned integer and bit 30 a value
+ * rather than a variable key. Assignment, increment and decrement store to the left operand's variable instead.
+ * @param object Script command receiver.
+ * @param count Number of command operand words.
+ * @return Always 1.
+ */
+extern "C" s32 func_0021D040(FieldScriptObject151D40* object, u32 count)
+{
+    FieldClass151D40* state = reinterpret_cast<FieldClass151D40*>(object);
+    FieldScriptOperand right_word;
+    FieldScriptOperand left_word;
+    float left;
+    float right;
+    u32 operation = *object->unk548;
+    u32 left_flags;
+    u32 key;
+
+    if (operation != 15 && operation != 16 && operation != 19 && operation != 20)
+    {
+        key = state->stack[256 - state->stack_depth].word;
+        state->stack_depth--;
+        right_word.word = state->stack[256 - state->stack_depth].word;
+        state->stack_depth--;
+
+        if (!(key & 0x40000000))
+        {
+            right_word.word = func_00217920(object, right_word.word);
+        }
+
+        if (key & 1)
+        {
+            right = right_word.number;
+        }
+        else if (key & 0x80000000)
+        {
+            right = (float)right_word.word;
+        }
+        else
+        {
+            right = (float)right_word.value;
+        }
+    }
+
+    left_flags = state->stack[256 - state->stack_depth].word;
+    state->stack_depth--;
+    key = state->stack[256 - state->stack_depth].word;
+    state->stack_depth--;
+
+    if (operation != 17)
+    {
+        if (!(left_flags & 0x40000000))
+        {
+            left_word.word = func_00217920(object, key);
+        }
+        else
+        {
+            left_word.word = key;
+        }
+
+        if (left_flags & 1)
+        {
+            left = left_word.number;
+        }
+        else if (left_flags & 0x80000000)
+        {
+            left = (float)left_word.word;
+        }
+        else
+        {
+            left = (float)left_word.value;
+        }
+    }
+
+    switch (operation)
+    {
+    case 0:
+        left += right;
+        break;
+    case 1:
+        left -= right;
+        break;
+    case 2:
+        left *= right;
+        break;
+    case 3:
+        left /= right;
+        break;
+    case 4:
+        left = (float)(u32)(left > right);
+        break;
+    case 5:
+        left = (float)(u32)(left < right);
+        break;
+    case 6:
+        left = (float)(u32)(left >= right);
+        break;
+    case 7:
+        left = (float)(u32)(left <= right);
+        break;
+    case 8:
+        left = (float)(u32)(left == right);
+        break;
+    case 9:
+        left = (float)(u32)(left != right);
+        break;
+    case 10:
+        left = (float)((u32)left & (u32)right);
+        break;
+    case 11:
+        left = (float)((u32)left | (u32)right);
+        break;
+    case 12:
+        left = (float)((u32)left ^ (u32)right);
+        break;
+    case 13:
+        left = (float)(u32)((u32)left && (u32)right);
+        break;
+    case 14:
+        left = (float)(u32)((u32)left || (u32)right);
+        break;
+    case 15:
+        left = (float)(u32) !(u32)left;
+        break;
+    case 16:
+        left = (float)~(u32)left;
+        break;
+    case 18:
+        left = ee_sqrt_in_place(left);
+        break;
+    case 17:
+        func_00217780(object, key, right_word.word);
+        return 1;
+    case 19:
+        left += 1.0f;
+
+        if (left_flags & 1)
+        {
+            *right_word.address = left;
+        }
+        else
+        {
+            right_word.word = (u32)left;
+        }
+
+        func_00217780(object, key, right_word.word);
+        return 1;
+    case 20:
+        left -= 1.0f;
+
+        if (left_flags & 1)
+        {
+            *right_word.address = left;
+        }
+        else
+        {
+            right_word.word = (u32)left;
+        }
+
+        func_00217780(object, key, right_word.word);
+        return 1;
+    }
+
+    state->stack_depth++;
+
+    if (left_flags & 1)
+    {
+        FieldScriptStackWord& entry = state->stack[256 - state->stack_depth];
+        entry.number = left;
+    }
+    else
+    {
+        state->stack[256 - state->stack_depth].word = (u32)left;
+    }
+
+    state->stack_depth++;
+    state->stack[256 - state->stack_depth].word = left_flags | 0x40000000;
+    return 1;
+}

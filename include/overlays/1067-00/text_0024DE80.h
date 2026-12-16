@@ -100,6 +100,7 @@ class LibClass178F30;
 class LibContainer;
 class LibLightList;
 class LibScene;
+struct LibTextWidget;
 
 /** Packet batch drawn from one image file, with its completion callback at 0x90 (0x13E0 bytes). */
 class FieldClass153730 : public LibClass172000, public FieldClass1DD400
@@ -168,8 +169,8 @@ public:
     FieldImageHook* hook;
     const FieldRecord302610* unk128;
     LibContainer* container;
-    FieldListObject* child;
-    u32 unk134;
+    LibTextWidget* child;
+    LibTextWidget* unk134;
     s32 unk138;
     float unk13c;
     float unk140;
@@ -195,12 +196,12 @@ public:
     LibScene* scene;
     LibTransform* scene_node;
     LibAnimation* animation;
-    u32 unk1238;
+    float unk1238;
     FieldTransitionChunk chunks[32];
     u32 extra_packets[32];
     s32 chunk_count;
     s32 extra_count;
-    u8 unk13c4;
+    s8 unk13c4;
     u8 unk13c5_0 : 1;
     u8 unk13c5_1 : 1;
     u8 unk13c5_2 : 1;

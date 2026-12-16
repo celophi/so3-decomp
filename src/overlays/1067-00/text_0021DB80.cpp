@@ -376,9 +376,16 @@ static inline u32 command_operand_count(const FieldClass151D40* script)
 
 extern "C" void* func_0020F520(void*);
 
-// TODO: FieldClass15ACF0's constructor is still asm under its address name in text_002CABC0.
-extern "C" FieldClass15ACF0* func_002CCED0(void* object, const LibVector4* position, u32 id, u8 formation, u16 level,
-                                           u32 flags);
+/**
+ * @brief Clear a vector.
+ * @param vector Vector to clear.
+ * @return The vector.
+ */
+static inline const LibVector4* script_origin(LibVector4* vector)
+{
+    set_vector(vector, 0.0f, 0.0f, 0.0f, 0.0f);
+    return vector;
+}
 
 /**
  * @brief Start an encounter: read the battle id, level, formation and flags, roll the ambush flags from which way the
@@ -502,17 +509,8 @@ extern "C" s32 func_0021E330(FieldScriptObject151D40* object, u32 count)
         flags |= 0x10000;
     }
 
-    FieldClass15ACF0* battle = static_cast<FieldClass15ACF0*>(operator new(sizeof(FieldClass15ACF0), 0));
-
-    if (battle)
-    {
-        LibVector4 origin;
-        set_vector(&origin, 0.0f, 0.0f, 0.0f, 0.0f);
-        // TODO: The game sets the vector up before the object, the way a constructor call would; this pointer gets
-        // that order while the constructor is still asm.
-        const LibVector4* start = &origin;
-        battle = func_002CCED0(battle, start, id, formation, level, flags);
-    }
+    LibVector4 origin;
+    FieldClass15ACF0* battle = new (0) FieldClass15ACF0(script_origin(&origin), id, formation, (u16)level, flags);
 
     g_update_list->append_node(battle, -1);
     FieldClass150DB0* saved = reinterpret_cast<FieldClass150DB0*>(resident_find_entry(table, 5));

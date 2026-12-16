@@ -17,35 +17,6 @@
 #include "overlays/1067-00/text_001DD3C0.h"
 #include "overlays/lib/memory_card.h"
 
-/** Partial receiver containing encoded values and their check words. */
-typedef struct FieldCheckedWordsState1870
-{
-    u8 unk00[2];
-    s16 unk02;
-    u8 unk04[0x30];
-    u32 unk34;
-    u32 unk38;
-    u32 unk3C;
-    u32 unk40;
-    u32 unk44;
-    u32 unk48;
-    u32 unk4C;
-    u32 unk50;
-    u32 unk54;
-    u32 unk58;
-    u32 unk5C;
-    u32 unk60;
-    u8 unk64[8];
-    u32 unk6C;
-    u8 unk70[0x24];
-    u32 unk94;
-    u32 unk98;
-    u32 unk9C;
-    u32 unkA0;
-    u8 unkA4[4];
-    u32 unkA8;
-} FieldCheckedWordsState1870;
-
 #ifdef __cplusplus
 class FieldClass15B9C0;
 
@@ -114,6 +85,15 @@ extern "C" {
 u16 func_002E1870(struct ItemCreationAllocationRecord* record);
 
 /**
+ * @brief Checksum a byte array.
+ * @param object Unused receiver.
+ * @param data Bytes to checksum.
+ * @param count Number of bytes.
+ * @return Checksum.
+ */
+u32 func_002E18E0(void* object, const u8* data, s32 count);
+
+/**
  * @brief Apply a usable item to a party member.
  * @param record Item to use.
  * @param character Party position.
@@ -137,32 +117,32 @@ u16 func_002EE9B0(const FieldClass15B9C0* object);
 s32 func_002EE9C0(FieldClass15B9C0* object, void* value);
 
 /**
- * @brief Decode the value stored in unk60 after validating its check word.
- * @param object Encoded values and check words.
- * @return Decoded signed value, or zero if validation fails.
+ * @brief Decode HIT after validating the HIT checksum.
+ * @param record Character record.
+ * @return HIT, or zero for an invalid checksum.
  */
-s32 func_002E80A0(const FieldCheckedWordsState1870* object);
+s32 func_002E80A0(const LibCharacterRecord* record);
 
 /**
- * @brief Decode the value stored in unk48 after validating its check word.
- * @param object Encoded values and check words.
- * @return Decoded signed value, or zero if validation fails.
+ * @brief Decode defense after validating the defense checksum.
+ * @param record Character record.
+ * @return Defense, or zero for an invalid checksum.
  */
-s32 func_002E8270(const FieldCheckedWordsState1870* object);
+s32 func_002E8270(const LibCharacterRecord* record);
 
 /**
- * @brief Decode the value stored in unk6C after validating its check word.
- * @param object Encoded values and check words.
- * @return Decoded signed value, or zero if validation fails.
+ * @brief Decode intelligence after validating the HIT checksum.
+ * @param record Character record.
+ * @return Intelligence, or zero for an invalid checksum.
  */
-s32 func_002E8440(const FieldCheckedWordsState1870* object);
+s32 func_002E8440(const LibCharacterRecord* record);
 
 /**
- * @brief Decode the value stored in unk3C after validating its check word.
- * @param object Encoded values and check words.
- * @return Decoded signed value, or zero if validation fails.
+ * @brief Decode attack after validating the attack checksum.
+ * @param record Character record.
+ * @return Attack, or zero for an invalid checksum.
  */
-s32 func_002E8600(const FieldCheckedWordsState1870* object);
+s32 func_002E8600(const LibCharacterRecord* record);
 
 /**
  * @brief Select a halfword slot and clear the receiver's related state.

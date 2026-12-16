@@ -62,6 +62,13 @@ public:
 class FieldClass155D20 : public FieldClass154EF0
 {
 public:
+    /** @brief Start with 60 ticks to run. */
+    FieldClass155D20()
+    {
+        key = 8;
+        unk40 = 60.0f;
+    }
+
     virtual ~FieldClass155D20();
 
     /** @brief Place the effect at the field focus, then run the base update and finish when bit 2 is set. */

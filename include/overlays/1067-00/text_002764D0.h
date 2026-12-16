@@ -93,6 +93,24 @@ public:
      */
     void set_resource_selection(s32 id, s32 area, u8 kind, s8 mode, bool flag);
 
+    /**
+     * @brief Read the setting stored at offset 0x7C8.
+     * @return Selected id.
+     */
+    s32 selected_id()
+    {
+        return unk7c8;
+    }
+
+    /**
+     * @brief Read the setting stored at offset 0x7CC.
+     * @return Selected level.
+     */
+    s32 selected_level()
+    {
+        return unk7cc;
+    }
+
     LibClass3F5B80 resource_plan;
     s32 unk7c8;
     s32 unk7cc;

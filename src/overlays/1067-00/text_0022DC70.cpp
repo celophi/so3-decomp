@@ -14,6 +14,7 @@
 #include "overlays/lib/transform.h"
 #include "overlays/lib/shape.h"
 #include "overlays/lib/shape_vu0.h"
+#include "overlays/lib/transform_vu0.h"
 #include "overlays/lib/transform_inlines.h"
 #include "overlays/1067-00/field_random.h"
 #include "overlays/1067-00/text_0022DC70.h"
@@ -390,7 +391,7 @@ s32 FieldClass152D90::execute()
 
     if (actor->unk5c4 == 1)
     {
-        actor->unk50c = 0;
+        actor->unk500.w = 0.0f;
     }
 
     switch (mode)
@@ -2059,7 +2060,7 @@ void func_00232A60(FieldClass152F00* actor, const FieldVec4B* direction)
         actor->unk5c4 = 5;
     }
 
-    actor->unk5bc = 0;
+    actor->unk5bc = 0.0f;
     actor->unk520.set(*direction);
     actor->unk520 *= 1.5f;
 }
@@ -2214,7 +2215,7 @@ extern "C" u8 func_00232AE0(FieldClass152F00* actor, FieldClass154D20* channel, 
                             other_actor->unk5c4 = 5;
                         }
 
-                        other_actor->unk5bc = 0;
+                        other_actor->unk5bc = 0.0f;
                         other_actor->unk520.set(direction);
                         other_actor->unk520 *= 1.5f;
                     }
@@ -2664,8 +2665,8 @@ void func_00234000(void* object)
 }
 
 extern "C" void func_00235110(FieldLookAt588* look);
-extern "C" const char D_31A910[];
 
+extern "C" const char D_31A910[];
 extern "C" const char D_31A920[];
 extern "C" const char D_31A930[];
 extern "C" const char D_31A940[];
@@ -3240,8 +3241,7 @@ static inline float actor_unka4(const FieldClass152F00* actor)
  * @param direction Direction to use instead of the one towards the target, or null.
  * @return Zero when there is no current object to test against, otherwise one.
  */
-extern "C" s32 func_00235540(FieldClass152F00* actor, const FieldVec4A* target, s32 reset, FieldVec4B* out,
-                             const FieldVec4A* direction)
+extern "C" s32 func_00235540(FieldClass152F00* actor, const FieldVec4A* target, bool reset, FieldVec4B* out, const FieldVec4A* direction)
 {
     FieldVec4B result(0.0f, 0.0f, 0.0f, 0.0f);
 
@@ -3435,7 +3435,462 @@ extern "C" s32 func_00235540(FieldClass152F00* actor, const FieldVec4A* target, 
     return 1;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0022DC70", func_00235E80);
+/**
+ * @brief Dot product of two vectors' xyz parts.
+ * @param left First vector.
+ * @param right Second vector.
+ * @return Dot product.
+ */
+static inline float dot_xyz(const FieldVec4B& left, const FieldVec4B& right)
+{
+    FieldVec4A dot;
+    vu0_dot_xyz(&dot, &left, &right);
+    return dot.x;
+}
+
+/**
+ * @brief Replace a point with the track curve's point just before its end, when the track has a curve.
+ * @param track Track to read.
+ * @param point Receives the point.
+ */
+static inline void track_end_point(FieldClass15B950* track, FieldVec4B& point)
+{
+    if (track->unk78)
+    {
+        point = track->unk78->func_slot80(track->unk80 - 0.01f);
+    }
+}
+
+/**
+ * @brief Build the rotation matrix of a quaternion.
+ * @param matrix Receives the matrix.
+ * @param quaternion 16-byte aligned quaternion.
+ */
+static inline void quaternion_matrix(LibMatrix44Value* matrix, const void* quaternion)
+{
+    vu0_start_microprogram_720_vf5(quaternion);
+    matrix_row_vector(*matrix, 3).x = 0.0f;
+    matrix_row_vector(*matrix, 3).y = 0.0f;
+    matrix_row_vector(*matrix, 3).z = 0.0f;
+    matrix_row_vector(*matrix, 3).w = 1.0f;
+    vu0_wait_microprogram();
+    vu0_store_rows_vf8_vf10(matrix);
+}
+
+/**
+ * @brief Start a movement step from the actor's position with no motion.
+ * @param actor Actor to update.
+ */
+static inline void start_motion_step(FieldClass152F00* actor)
+{
+    actor->unk170 = actor->unk20;
+    const FieldVec4A* unit = &FieldVec4A(0.0f, 0.0f, 0.0f, 1.0f);
+    actor->unk190 = *unit;
+}
+
+/**
+ * @brief Get the actor's collision radius.
+ * @param actor Actor to read.
+ * @return Radius.
+ */
+static inline float actor_radius(const FieldClass152430* actor)
+{
+    return actor->unkA0;
+}
+
+/**
+ * @brief Multiply two matrices.
+ * @param left Left matrix.
+ * @param right Right matrix.
+ * @return left times right.
+ */
+static inline LibMatrix44Value operator*(const LibMatrix44Value& left, const LibMatrix44Value& right)
+{
+    return func_004CF7C0(left, right);
+}
+
+/**
+ * @brief Work out the actor's move for this frame from its movement mode, then update its face and attached objects.
+ * @param actor Actor receiver.
+ */
+extern "C" void func_00235E80(FieldClass152F00* actor)
+{
+    if (actor->unk5cd_2 && (!actor->unk5cd_3 || !actor->unk5cd_4))
+    {
+        return;
+    }
+
+    start_motion_step(actor);
+    FieldVec4B velocity(0.0f, 0.0f, 0.0f, 1.0f);
+
+    if (!actor->func_00204420() || g_field_context_ref->context->unkdd.unk6 || func_00291110(g_field_context_ref) || field_frame_ticks() == 0.0f)
+    {
+        actor->func_00202CF0(velocity, 0);
+        reinterpret_cast<FieldVec4B&>(actor->unk180).set(velocity);
+        reinterpret_cast<FieldVec4B&>(actor->unk190).set(velocity);
+        return;
+    }
+
+    if (has_unk204_bits(actor, 0x100))
+    {
+        FieldVec4B forward(0.0f, 0.0f, 0.0f, 0.0f);
+        forward.z = actor->unk210;
+        float cosine = lib_cosine(actor->unk214);
+        float sine = lib_sine(actor->unk214);
+        FieldVec4B heading(-sine, 0.0f, cosine, 1.0f);
+        FieldVec4B angles(0.0f, 0.0f, 0.0f, 0.0f);
+        lib_direction_angles_xz(reinterpret_cast<LibVector4*>(&angles), reinterpret_cast<const LibVector4*>(&heading), 0.0f);
+        FieldVec4B quaternion;
+        lib_quaternion_from_euler(&quaternion, &angles.x);
+        LibMatrix44Value matrix = func_004CE930(reinterpret_cast<const FieldVec4B&>(actor->unk30)) * func_004CE930(quaternion);
+        func_00433730(&matrix, &forward, &forward);
+        reinterpret_cast<FieldVec4B&>(actor->unk190).set(forward);
+        reinterpret_cast<FieldVec4B&>(actor->unk190) -= reinterpret_cast<const FieldVec4B&>(actor->unk180);
+        actor->func_00202CF0(velocity, 0);
+    }
+    else
+    {
+        bool moving = true;
+
+        switch (actor->unk5c4)
+        {
+        case 1:
+        {
+            if (actor->unk500.w == 0.0f)
+            {
+                actor->unk500.x = actor->unk4f0.x + (2.0f * actor->unk4f0.w * (field_random() & 0xFFFF) / 65536.0f - actor->unk4f0.w);
+
+                if (actor->unk48c)
+                {
+                    actor->unk500.y = actor->unk4f0.y - actor->unk48c * (field_random() & 0xFFFF) / 65536.0f;
+                }
+                else
+                {
+                    actor->unk500.y = actor->unk4f0.y + (2.0f * actor->unk4f0.w * (field_random() & 0xFFFF) / 65536.0f - actor->unk4f0.w);
+                }
+
+                actor->unk500.z = actor->unk4f0.z + (2.0f * actor->unk4f0.w * (field_random() & 0xFFFF) / 65536.0f - actor->unk4f0.w);
+
+                if (has_unk204_bits(actor, 2))
+                {
+                    float ground = actor->unk490 + reinterpret_cast<FieldClass153CD0*>(g_field_context_ref->context->unk08)->func_00259270(&actor->unk500, 0);
+
+                    if (ground < actor->unk500.y)
+                    {
+                        actor->unk500.y = ground;
+                    }
+                }
+
+                if (actor->unkA8)
+                {
+                    FieldVec4B ahead = actor->unk500 - reinterpret_cast<const FieldVec4B&>(actor->unk20);
+                    ahead.w = 1.0f;
+                    func_004CF640(&ahead.x);
+                    ahead = ahead * (3.0f * actor_radius(actor)) + reinterpret_cast<const FieldVec4B&>(actor->unk20);
+                    static_cast<LibTransform*>(actor->unk80)->set_translation_vector(reinterpret_cast<const LibVector4*>(&ahead));
+                    static_cast<LibTransform*>(actor->unk80)->update_transform_matrix();
+                    mark_transpose_current(static_cast<LibTransform*>(actor->unk80));
+                    FieldClass154D20* channel = static_cast<FieldClass151510*>(g_field_context_ref->context->unk08->current_object)->unkA8;
+
+                    if (channel && func_0020D330(channel, actor->unkA8->func_001DDCD0()))
+                    {
+                        static_cast<LibTransform*>(actor->unk80)->set_translation_vector(reinterpret_cast<const LibVector4*>(&actor->unk20));
+                        static_cast<LibTransform*>(actor->unk80)->update_transform_matrix();
+                        break;
+                    }
+
+                    FieldListOwner94* list = reinterpret_cast<FieldListOwner94*>(actor->owner);
+                    FieldClass152430* found = actor;
+
+                    if (func_001DDD30(list, &found))
+                    {
+                        static_cast<LibTransform*>(actor->unk80)->set_translation_vector(reinterpret_cast<const LibVector4*>(&actor->unk20));
+                        static_cast<LibTransform*>(actor->unk80)->update_transform_matrix();
+                        break;
+                    }
+
+                    static_cast<LibTransform*>(actor->unk80)->set_translation_vector(reinterpret_cast<const LibVector4*>(&actor->unk20));
+                    static_cast<LibTransform*>(actor->unk80)->update_transform_matrix();
+                    actor->unk500.w = -1.0f;
+                }
+            }
+            else if (actor->unk500.w > 0.0f)
+            {
+                actor->unk500.w -= field_frame_ticks();
+
+                if (actor->unk500.w <= 0.0f)
+                {
+                    actor->unk500.w = 0.0f;
+                }
+
+                break;
+            }
+
+            velocity.x = actor->unk500.x - actor->unk20.x;
+            velocity.y = actor->unk500.y - actor->unk20.y;
+            velocity.z = actor->unk500.z - actor->unk20.z;
+            velocity.w = actor->unk500.w;
+
+            if (!has_unk204_bits(actor, 2))
+            {
+                velocity.y = 0.0f;
+            }
+
+            float distance = field_vector_length(reinterpret_cast<const FieldVec4A&>(velocity));
+            float speed = field_vector_length(actor->unk180);
+
+            if (distance <= speed && !(actor->unk204 & 0x3000))
+            {
+                actor->unk500.w = resident_random_range(0, 360);
+            }
+            else if (speed == 0.0f || (actor->unk204 & 0x2000))
+            {
+                actor->unk500.w -= field_frame_ticks();
+
+                if (actor->unk500.w < -60.0f)
+                {
+                    if (actor->unk78 & 0x20)
+                    {
+                        actor->unk500.w = resident_random_range(0, 180);
+                    }
+                    else
+                    {
+                        actor->unk500.w = resident_random_range(0, 360);
+                    }
+                }
+            }
+
+            velocity.w = 1.0f;
+            func_004CF640(&velocity.x);
+            velocity *= actor->unk540;
+            velocity.w = 1.0f;
+            break;
+        }
+
+        case 2:
+        {
+            FieldClass150F90* leader =
+                reinterpret_cast<FieldClass150F90*>(func_001DEE30(static_cast<FieldFlaggedListObject*>(g_field_context_ref->context->unk04), actor->unk468, 8));
+
+            if (!leader)
+            {
+                break;
+            }
+
+            FieldVec4B offset = reinterpret_cast<const FieldVec4B&>(leader->unk20);
+            offset -= actor->unk530;
+
+            if (!has_unk204_bits(actor, 2))
+            {
+                offset.y = 0.0f;
+            }
+
+            float moved = field_vector_length(reinterpret_cast<const FieldVec4A&>(offset));
+            const FieldVec4A* position = &leader->unk20;
+            offset.set(*position);
+            LibMatrix44Value matrix;
+            quaternion_matrix(&matrix, &leader->unk30);
+            FieldVec4B place;
+            func_00433730(&matrix, &actor->unk3e0, &place);
+            offset = offset + place - reinterpret_cast<const FieldVec4B&>(actor->unk20);
+
+            if (!has_unk204_bits(actor, 2))
+            {
+                offset.y = 0.0f;
+            }
+
+            float distance = field_vector_length(reinterpret_cast<const FieldVec4A&>(offset));
+            bool reset = (actor->unk470 != 0.0f && moved > actor->unk470) || distance < actor->unk46c || distance < 80.0f;
+
+            if (!func_00235540(actor, &leader->unk20, reset, &velocity, reinterpret_cast<const FieldVec4A*>(&offset)))
+            {
+                moving = false;
+            }
+
+            break;
+        }
+
+        case 3:
+        {
+            if (static_cast<FieldClass15B890*>(actor->unk144)->unk9e_0)
+            {
+                break;
+            }
+
+            if (actor->unk5cd_0 || (actor->unk204 & 0x2000) || ((actor->unk204 & 0x10000) && (actor->unk204 & 0x4000)))
+            {
+                actor->unk5c4 = actor->unk5c5;
+                break;
+            }
+
+            velocity.set(actor->unk20);
+            actor->unk5cd_0 = actor->unk144->func_002DD5F0(&velocity, has_unk204_bits(actor, 2));
+
+            if (actor->unk5cd_0)
+            {
+                if (!actor->unk4a5_5)
+                {
+                    FieldVec4B still(0.0f, 0.0f, 0.0f, 0.0f);
+                    actor->func_00202CF0(still, 0);
+                    track_end_point(actor->unk144, velocity);
+                    velocity.w = 1.0f;
+                    velocity -= reinterpret_cast<const FieldVec4B&>(actor->unk20);
+
+                    if (!has_unk204_bits(actor, 2))
+                    {
+                        velocity.y = 0.0f;
+                    }
+
+                    float speed = field_vector_length(actor->unk180);
+                    float distance = field_vector_length(reinterpret_cast<const FieldVec4A&>(velocity));
+
+                    if (speed < distance && distance > 2.0f)
+                    {
+                        if (speed < 0.1f)
+                        {
+                            speed = 0.1f;
+                        }
+
+                        lib_normalize_vector3(&velocity.x);
+                        velocity *= speed;
+                        velocity.w = 1.0f;
+                        actor->unk5cd_0 = 0;
+                    }
+                    else
+                    {
+                        actor->unk144->func_002DDA70();
+                    }
+                }
+                else
+                {
+                    actor->unk144->func_002DDA70();
+                }
+
+                if (dot_xyz(reinterpret_cast<const FieldVec4B&>(actor->unk1c0), velocity) < 0.0f)
+                {
+                    const FieldVec4B* unit = &FieldVec4B(0.0f, 0.0f, 0.0f, 1.0f);
+                    velocity.set(*unit);
+                }
+
+                if (!actor->unk4a5_5)
+                {
+                    if (((actor->unk5cc & 1) && (actor->unk5cc & 2) && field_frame_ticks() != 0.0f) || !(actor->unk5cc & 1))
+                    {
+                        reinterpret_cast<FieldVec4B&>(actor->unk1a0).set(velocity);
+                        reinterpret_cast<FieldVec4B&>(actor->unk1c0).set(velocity);
+                    }
+
+                    moving = false;
+                    reinterpret_cast<FieldVec4B&>(actor->unk190) = velocity - reinterpret_cast<const FieldVec4B&>(actor->unk180);
+                    break;
+                }
+            }
+            else
+            {
+                reinterpret_cast<FieldVec4B&>(actor->unk510).set(velocity);
+            }
+
+            velocity.x *= actor->unk540;
+            velocity.y *= actor->unk540;
+            velocity.z *= actor->unk540;
+
+            if (actor->unk5cc & 1)
+            {
+                actor->func_00202CF0(velocity, 0);
+                velocity *= 138.8889f * field_frame_seconds();
+
+                if ((actor->unk5cc & 2) && field_frame_ticks() != 0.0f)
+                {
+                    reinterpret_cast<FieldVec4B&>(actor->unk1a0).set(velocity);
+                    reinterpret_cast<FieldVec4B&>(actor->unk1c0).set(velocity);
+                }
+
+                moving = false;
+                reinterpret_cast<FieldVec4B&>(actor->unk190) = velocity - reinterpret_cast<const FieldVec4B&>(actor->unk180);
+            }
+
+            break;
+        }
+
+        case 5:
+        {
+            if (field_vector_length(actor->unk180) == 0.0f)
+            {
+                actor->unk5bc += field_frame_ticks();
+            }
+            else
+            {
+                actor->unk5bc += field_vector_length(actor->unk180);
+            }
+
+            FieldVec4B goal;
+            bool reset;
+
+            if (!(actor->unk5bc < 100.0f) || (actor->unk204 & 0x3000))
+            {
+                if (actor->unk5c4 == 5)
+                {
+                    actor->unk5c4 = actor->unk5c7;
+                }
+
+                actor->unk5bc = 0.0f;
+                reset = true;
+            }
+            else
+            {
+                goal = actor->unk520 * 100.0f + reinterpret_cast<const FieldVec4B&>(actor->unk20);
+                reset = false;
+            }
+
+            if (!func_00235540(actor, reinterpret_cast<const FieldVec4A*>(&goal), reset, &velocity, 0))
+            {
+                moving = false;
+            }
+
+            break;
+        }
+        }
+
+        if (moving)
+        {
+            if (field_frame_ticks() != 0.0f)
+            {
+                reinterpret_cast<FieldVec4B&>(actor->unk1c0).set(velocity);
+            }
+
+            velocity = actor->func_00202CF0(velocity, 0);
+            reinterpret_cast<FieldVec4B&>(actor->unk190) = velocity - reinterpret_cast<const FieldVec4B&>(actor->unk180);
+        }
+    }
+
+    if (actor->unk584)
+    {
+        func_0028F970(actor->unk584);
+    }
+
+    for (s32 i = 0; i < 6; i++)
+    {
+        if (actor->unk5a4[i])
+        {
+            static_cast<FieldMorphFade*>(actor->unk5a4[i])->update();
+        }
+    }
+
+    for (s32 i = 0; i < 4; i++)
+    {
+        if (actor->unk590[i])
+        {
+            static_cast<FieldMorphFade*>(actor->unk590[i])->update();
+        }
+    }
+
+    if (actor->unk5a0)
+    {
+        func_002900A0(actor->unk5a0);
+    }
+
+    func_00231B90(actor);
+}
 
 /**
  * @brief Record a newly overlapping shape.
@@ -4100,7 +4555,7 @@ FieldClass152F00::FieldClass152F00()
     unk510 = FieldVec4A(0.0f, 0.0f, 0.0f, 0.0f);
     unk3d0 = FieldVec4A(0.0f, 0.0f, 0.0f, 0.0f);
     unk3e0 = FieldVec4A(0.0f, 0.0f, 0.0f, 0.0f);
-    unk50c = 0;
+    unk500.w = 0.0f;
     unk2e0 = 1;
     unk554 = 0.0f;
     unk5c8 = 0;
@@ -4140,7 +4595,7 @@ FieldClass152F00::FieldClass152F00()
     unk5cd_3 = false;
     unk5cd_4 = false;
     unk4a5_1 = false;
-    unk5bc = 0;
+    unk5bc = 0.0f;
     unk56c = 0;
     unk474 = 0.0f;
 
@@ -4693,19 +5148,6 @@ static inline void reset_unit(FieldVec4A* out)
 {
     const FieldVec4A* unit = &FieldVec4A(0.0f, 0.0f, 0.0f, 1.0f);
     *out = *unit;
-}
-
-/**
- * @brief Dot product of two vectors' xyz parts.
- * @param left First vector.
- * @param right Second vector.
- * @return Dot product.
- */
-static inline float dot_xyz(const FieldVec4B& left, const FieldVec4B& right)
-{
-    FieldVec4A dot;
-    vu0_dot_xyz(&dot, &left, &right);
-    return dot.x;
 }
 
 /**

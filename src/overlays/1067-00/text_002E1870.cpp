@@ -4,6 +4,10 @@
 #include "overlays/1067-00/field_runtime.h"
 #include "overlays/1067-00/text_002CD390.h"
 #include "overlays/1067-00/text_002F1B20.h"
+#include "overlays/1067-00/text_002DBC50.h"
+#include "overlays/1067-00/field_runtime.h"
+#include "overlays/1067-00/text_0021FB80.h"
+#include "overlays/lib/sound_effects.h"
 #include "overlays/lib/character_record.h"
 #include "overlays/lib/battle_setup.h"
 #include "overlays/lib/system_settings.h"
@@ -159,7 +163,971 @@ extern "C" u32 func_002E18E0(void* object, const u8* data, s32 count)
 }
 
 // Large dispatcher; needs callback and runtime-record interfaces.
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002E1870", func_002E19D0);
+/**
+ * @brief Decode a character's flags after validating the flags/experience checksum.
+ * @param record Character record.
+ * @return Flags, or five for an invalid checksum.
+ */
+static inline u32 character_flags(const LibCharacterRecord* record)
+{
+    if (record->flags_experience_checksum != (record->checksum_salt ^ (record->encoded_experience ^ (record->encoded_flags + record->checksum_salt))))
+    {
+        return 5;
+    }
+
+    return record->encoded_flags ^ 0x7DE3F7E3;
+}
+
+extern "C" u32 func_002E88F0(LibCharacterRecord* record);
+
+extern "C" u32 func_002E8BC0(LibCharacterRecord* record);
+
+extern "C" u32 func_002E8D00(LibCharacterRecord* record);
+
+extern "C" u32 func_002E8DA0(LibCharacterRecord* record);
+
+extern "C" void func_002E8EE0(LibCharacterRecord* records, s32 index, s32 item);
+
+extern "C" s32 lib_character_set_hit(LibCharacterRecord* record, s32 hit);
+
+extern "C" s32 lib_character_limit_hit(const LibCharacterRecord* record, s32 hit);
+
+extern "C" s32 lib_character_set_defense(LibCharacterRecord* record, s32 defense);
+
+extern "C" s32 lib_character_limit_defense(const LibCharacterRecord* record, s32 defense);
+
+extern "C" s32 lib_character_set_intelligence(LibCharacterRecord* record, s32 intelligence);
+
+extern "C" s32 lib_character_limit_intelligence(const LibCharacterRecord* record, s32 intelligence);
+
+extern "C" s32 lib_character_set_attack(LibCharacterRecord* record, s32 attack);
+
+extern "C" s32 lib_character_limit_attack(const LibCharacterRecord* record, s32 attack);
+
+/**
+ * @brief Give back a percentage of the maximum HP.
+ * @param record Character record.
+ * @param percent Percentage of the maximum.
+ */
+static inline void restore_hp(LibCharacterRecord* record, s32 percent)
+{
+    lower_hp(record, lib_character_get_hp(record) + (s32)func_002E8DA0(record) * percent / 100);
+}
+
+/**
+ * @brief Give back a percentage of the maximum MP.
+ * @param record Character record.
+ * @param percent Percentage of the maximum.
+ */
+static inline void restore_mp(LibCharacterRecord* record, s32 percent)
+{
+    lower_mp(record, lib_character_get_mp(record) + (s32)func_002E8BC0(record) * percent / 100);
+}
+
+extern "C" u16 func_0040D930(const ItemCreationAllocationRecord* record, u32 index);
+
+/**
+ * @brief Store the effective attack through the out-of-line limit, lowering the attack to it.
+ * @param record Character record.
+ * @param value Effective attack.
+ */
+static inline void change_effective_attack(LibCharacterRecord* record, s32 value)
+{
+    if (record->attack_checksum == (record->checksum_salt ^ (record->encoded_attack ^ (record->encoded_base_attack + record->encoded_effective_attack))))
+    {
+        value = lib_character_limit_attack(record, value);
+        record->encoded_effective_attack = value ^ 0x7DE3F7E3;
+        record->attack_checksum = record->checksum_salt ^ (record->encoded_attack ^ (record->encoded_base_attack + record->encoded_effective_attack));
+
+        if (value < func_002E8600(record))
+        {
+            lib_character_set_attack(record, value);
+        }
+    }
+}
+
+/**
+ * @brief Store the base attack through the out-of-line limit.
+ * @param record Character record.
+ * @param value Base attack.
+ */
+static inline void change_base_attack(LibCharacterRecord* record, s32 value)
+{
+    if (record->attack_checksum == (record->checksum_salt ^ (record->encoded_attack ^ (record->encoded_base_attack + record->encoded_effective_attack))))
+    {
+        value = lib_character_limit_attack(record, value);
+        record->encoded_base_attack = value ^ 0x7DE3F7E3;
+        record->attack_checksum = record->checksum_salt ^ (record->encoded_attack ^ (record->encoded_base_attack + record->encoded_effective_attack));
+    }
+}
+
+/**
+ * @brief Store the attack through the out-of-line limit, up to the effective attack.
+ * @param record Character record.
+ * @param value Attack.
+ */
+static inline void change_attack(LibCharacterRecord* record, s32 value)
+{
+    if (record->attack_checksum == (record->checksum_salt ^ (record->encoded_attack ^ (record->encoded_base_attack + record->encoded_effective_attack))))
+    {
+        value = lib_character_limit_attack(record, value);
+
+        if (value > (record->encoded_effective_attack ^ 0x7DE3F7E3))
+        {
+            value = record->encoded_effective_attack ^ 0x7DE3F7E3;
+        }
+
+        record->encoded_attack = value ^ 0x7DE3F7E3;
+        record->attack_checksum = record->checksum_salt ^ (record->encoded_attack ^ (record->encoded_base_attack + record->encoded_effective_attack));
+    }
+}
+
+/**
+ * @brief Store the effective intelligence through the out-of-line limit, lowering the intelligence to it.
+ * @param record Character record.
+ * @param value Effective intelligence.
+ */
+static inline void change_effective_intelligence(LibCharacterRecord* record, s32 value)
+{
+    if (record->hit_checksum == (record->checksum_salt ^ (record->encoded_hit ^ (record->encoded_base_hit + record->encoded_effective_hit))))
+    {
+        value = lib_character_limit_intelligence(record, value);
+        record->encoded_effective_intelligence = value ^ 0x7DE3F7E3;
+        record->hit_checksum = record->checksum_salt ^ (record->encoded_hit ^ (record->encoded_base_hit + record->encoded_effective_hit));
+
+        if (value < func_002E8440(record))
+        {
+            lib_character_set_intelligence(record, value);
+        }
+    }
+}
+
+/**
+ * @brief Store the base intelligence through the out-of-line limit.
+ * @param record Character record.
+ * @param value Base intelligence.
+ */
+static inline void change_base_intelligence(LibCharacterRecord* record, s32 value)
+{
+    if (record->hit_checksum == (record->checksum_salt ^ (record->encoded_hit ^ (record->encoded_base_hit + record->encoded_effective_hit))))
+    {
+        value = lib_character_limit_intelligence(record, value);
+        record->encoded_base_intelligence = value ^ 0x7DE3F7E3;
+        record->hit_checksum = record->checksum_salt ^ (record->encoded_hit ^ (record->encoded_base_hit + record->encoded_effective_hit));
+    }
+}
+
+/**
+ * @brief Store the intelligence through the out-of-line limit, up to the effective intelligence.
+ * @param record Character record.
+ * @param value Intelligence.
+ */
+static inline void change_intelligence(LibCharacterRecord* record, s32 value)
+{
+    if (record->hit_checksum == (record->checksum_salt ^ (record->encoded_hit ^ (record->encoded_base_hit + record->encoded_effective_hit))))
+    {
+        value = lib_character_limit_intelligence(record, value);
+
+        if (value > (record->encoded_effective_intelligence ^ 0x7DE3F7E3))
+        {
+            value = record->encoded_effective_intelligence ^ 0x7DE3F7E3;
+        }
+
+        record->encoded_intelligence = value ^ 0x7DE3F7E3;
+        record->hit_checksum = record->checksum_salt ^ (record->encoded_hit ^ (record->encoded_base_hit + record->encoded_effective_hit));
+    }
+}
+
+/**
+ * @brief Store the effective defense through the out-of-line limit, lowering the defense to it.
+ * @param record Character record.
+ * @param value Effective defense.
+ */
+static inline void change_effective_defense(LibCharacterRecord* record, s32 value)
+{
+    if (record->defense_checksum == (record->checksum_salt ^ (record->encoded_defense ^ (record->encoded_base_defense + record->encoded_effective_defense))))
+    {
+        value = lib_character_limit_defense(record, value);
+        record->encoded_effective_defense = value ^ 0x7DE3F7E3;
+        record->defense_checksum = record->checksum_salt ^ (record->encoded_defense ^ (record->encoded_base_defense + record->encoded_effective_defense));
+
+        if (value < func_002E8270(record))
+        {
+            lib_character_set_defense(record, value);
+        }
+    }
+}
+
+/**
+ * @brief Store the base defense through the out-of-line limit.
+ * @param record Character record.
+ * @param value Base defense.
+ */
+static inline void change_base_defense(LibCharacterRecord* record, s32 value)
+{
+    if (record->defense_checksum == (record->checksum_salt ^ (record->encoded_defense ^ (record->encoded_base_defense + record->encoded_effective_defense))))
+    {
+        value = lib_character_limit_defense(record, value);
+        record->encoded_base_defense = value ^ 0x7DE3F7E3;
+        record->defense_checksum = record->checksum_salt ^ (record->encoded_defense ^ (record->encoded_base_defense + record->encoded_effective_defense));
+    }
+}
+
+/**
+ * @brief Store the defense through the out-of-line limit, up to the effective defense.
+ * @param record Character record.
+ * @param value Defense.
+ */
+static inline void change_defense(LibCharacterRecord* record, s32 value)
+{
+    if (record->defense_checksum == (record->checksum_salt ^ (record->encoded_defense ^ (record->encoded_base_defense + record->encoded_effective_defense))))
+    {
+        value = lib_character_limit_defense(record, value);
+
+        if (value > (record->encoded_effective_defense ^ 0x7DE3F7E3))
+        {
+            value = record->encoded_effective_defense ^ 0x7DE3F7E3;
+        }
+
+        record->encoded_defense = value ^ 0x7DE3F7E3;
+        record->defense_checksum = record->checksum_salt ^ (record->encoded_defense ^ (record->encoded_base_defense + record->encoded_effective_defense));
+    }
+}
+
+/**
+ * @brief Store the effective HIT through the out-of-line limit, lowering the HIT to it.
+ * @param record Character record.
+ * @param value Effective HIT.
+ */
+static inline void change_effective_hit(LibCharacterRecord* record, s32 value)
+{
+    if (record->hit_checksum == (record->checksum_salt ^ (record->encoded_hit ^ (record->encoded_base_hit + record->encoded_effective_hit))))
+    {
+        value = lib_character_limit_hit(record, value);
+        record->encoded_effective_hit = value ^ 0x7DE3F7E3;
+        record->hit_checksum = record->checksum_salt ^ (record->encoded_hit ^ (record->encoded_base_hit + record->encoded_effective_hit));
+
+        if (value < func_002E80A0(record))
+        {
+            lib_character_set_hit(record, value);
+        }
+    }
+}
+
+/**
+ * @brief Store the base HIT through the out-of-line limit.
+ * @param record Character record.
+ * @param value Base HIT.
+ */
+static inline void change_base_hit(LibCharacterRecord* record, s32 value)
+{
+    if (record->hit_checksum == (record->checksum_salt ^ (record->encoded_hit ^ (record->encoded_base_hit + record->encoded_effective_hit))))
+    {
+        value = lib_character_limit_hit(record, value);
+        record->encoded_base_hit = value ^ 0x7DE3F7E3;
+        record->hit_checksum = record->checksum_salt ^ (record->encoded_hit ^ (record->encoded_base_hit + record->encoded_effective_hit));
+    }
+}
+
+/**
+ * @brief Store the HIT through the out-of-line limit, up to the effective HIT.
+ * @param record Character record.
+ * @param value HIT.
+ */
+static inline void change_hit(LibCharacterRecord* record, s32 value)
+{
+    if (record->hit_checksum == (record->checksum_salt ^ (record->encoded_hit ^ (record->encoded_base_hit + record->encoded_effective_hit))))
+    {
+        value = lib_character_limit_hit(record, value);
+
+        if (value > (record->encoded_effective_hit ^ 0x7DE3F7E3))
+        {
+            value = record->encoded_effective_hit ^ 0x7DE3F7E3;
+        }
+
+        record->encoded_hit = value ^ 0x7DE3F7E3;
+        record->hit_checksum = record->checksum_salt ^ (record->encoded_hit ^ (record->encoded_base_hit + record->encoded_effective_hit));
+    }
+}
+
+/**
+ * @brief Store the effective agility through the out-of-line limit, lowering the agility to it.
+ * @param record Character record.
+ * @param value Effective agility.
+ */
+static inline void change_effective_agility(LibCharacterRecord* record, s32 value)
+{
+    if (record->agility_checksum == (record->checksum_salt ^ (record->encoded_agility ^ (record->encoded_base_agility + record->encoded_effective_agility))))
+    {
+        value = lib_character_limit_agility(record, value);
+        record->encoded_effective_agility = value ^ 0x7DE3F7E3;
+        record->agility_checksum = record->checksum_salt ^ (record->encoded_agility ^ (record->encoded_base_agility + record->encoded_effective_agility));
+
+        if (value < lib_character_get_effective_agility(record))
+        {
+            lib_character_set_effective_agility(record, value);
+        }
+    }
+}
+
+/**
+ * @brief Store the base agility through the out-of-line limit.
+ * @param record Character record.
+ * @param value Base agility.
+ */
+static inline void change_base_agility(LibCharacterRecord* record, s32 value)
+{
+    if (record->agility_checksum == (record->checksum_salt ^ (record->encoded_agility ^ (record->encoded_base_agility + record->encoded_effective_agility))))
+    {
+        value = lib_character_limit_agility(record, value);
+        record->encoded_base_agility = value ^ 0x7DE3F7E3;
+        record->agility_checksum = record->checksum_salt ^ (record->encoded_agility ^ (record->encoded_base_agility + record->encoded_effective_agility));
+    }
+}
+
+/**
+ * @brief Decode the agility after validating the agility checksum.
+ * @param record Character record.
+ * @return Agility, or zero for an invalid checksum.
+ */
+static inline s32 character_agility(const LibCharacterRecord* record)
+{
+    if (record->agility_checksum != (record->checksum_salt ^ (record->encoded_agility ^ (record->encoded_base_agility + record->encoded_effective_agility))))
+    {
+        return 0;
+    }
+
+    return record->encoded_agility ^ 0x7DE3F7E3;
+}
+
+/**
+ * @brief Store the agility through the out-of-line limit, up to the effective agility.
+ * @param record Character record.
+ * @param value Agility.
+ */
+static inline void change_agility(LibCharacterRecord* record, s32 value)
+{
+    if (record->agility_checksum == (record->checksum_salt ^ (record->encoded_agility ^ (record->encoded_base_agility + record->encoded_effective_agility))))
+    {
+        value = lib_character_limit_agility(record, value);
+
+        if (value > (record->encoded_effective_agility ^ 0x7DE3F7E3))
+        {
+            value = record->encoded_effective_agility ^ 0x7DE3F7E3;
+        }
+
+        record->encoded_agility = value ^ 0x7DE3F7E3;
+        record->agility_checksum = record->checksum_salt ^ (record->encoded_agility ^ (record->encoded_base_agility + record->encoded_effective_agility));
+    }
+}
+
+/**
+ * @brief Read a counter from the system settings.
+ * @param settings System settings.
+ * @return Decoded counter, or zero when the checksum is invalid.
+ */
+static inline s32 checked_counter(LibSystemSettings* settings)
+{
+    if (settings->checksum != (u16)lib_compute_checksum(settings->key, &settings->checksum_start, (u8*)&settings->checksum - &settings->checksum_start))
+    {
+        return 0;
+    }
+
+    return settings->unk30 ^ LIB_RECORD_XOR_WORD;
+}
+
+/**
+ * @brief Find the system settings.
+ * @return System settings.
+ */
+static inline LibSystemSettings* find_settings()
+{
+    return (LibSystemSettings*)resident_find_entry(resident_get_entry_table(resident_get_system()), 1);
+}
+
+/**
+ * @brief Find the event flags and variables.
+ * @return Flags and variables.
+ */
+static inline FieldRuntimeValues* find_values()
+{
+    return (FieldRuntimeValues*)resident_find_entry(resident_get_entry_table(resident_get_system()), 4);
+}
+
+/**
+ * @brief Store an event flag.
+ * @param index Flag number.
+ * @param value Flag value.
+ */
+static inline void set_event_flag(s32 index, bool value)
+{
+    FieldRuntimeValues* values = find_values();
+    values->unk04[index / 8] = (values->unk04[index / 8] & ~(1 << (index % 8))) | ((value != 0) << (index % 8));
+}
+
+/**
+ * @brief Store a tactical skill state after validating the state checksum.
+ * @param equipment Character equipment record.
+ * @param index State index.
+ * @param state State to store.
+ */
+static inline void store_tactical_state(LibCharacterEquipment* equipment, s32 index, s32 state)
+{
+    if (equipment->tactical_skill_states_checksum == func_002E18E0(equipment, equipment->encoded_tactical_skill_states, 7))
+    {
+        *(s8*)&equipment->encoded_tactical_skill_states[index] = state ^ 0x77;
+        equipment->tactical_skill_states_checksum = func_002E18E0(equipment, equipment->encoded_tactical_skill_states, 7);
+    }
+}
+
+// TODO: Only matches at optimization level 4; I don't know what the rest of the file does differently.
+#pragma push
+#pragma optimization_level 4
+
+/**
+ * @brief Apply a usable item to a party member.
+ * @param record Item to use.
+ * @param character Party position.
+ * @return -1 or 0 when it can't be used, 1 when it was used up, 2 when it was used and kept.
+ */
+s32 func_002E19D0(ItemCreationAllocationRecord* record, s32 character)
+{
+    if (record == 0)
+    {
+        return -1;
+    }
+
+    if (func_002DDB50(record, character) == 0)
+    {
+        return 0;
+    }
+
+    ResidentEntryTable* table = resident_get_entry_table(resident_get_system());
+    LibCharacterRecord* records = (LibCharacterRecord*)resident_find_entry(table, 2);
+    LibCharacterEquipment* equipment = (LibCharacterEquipment*)resident_find_entry(table, 3);
+
+    if (character >= 0 && (records[character].stat_limit_type != 0 || records[character].character_id == 0))
+    {
+        return -1;
+    }
+
+    u32 chance = 0;
+
+    for (s32 slot = 0; slot < 8; slot++)
+    {
+        s32 effect = func_0040D930(record, slot);
+
+        if (effect != 0)
+        {
+            func_002E8EE0(records, character, effect);
+
+            switch (effect)
+            {
+            case 0x129:
+                restore_hp(&records[character], 90);
+
+                if (resident_next_random_word() % 10 == 0)
+                {
+                    raise_base_hp(&records[character], func_002E8D00(&records[character]) - 1);
+                }
+
+                break;
+            case 0x12A:
+                restore_hp(&records[character], 80);
+
+                if (resident_next_random_word() % 20 == 0)
+                {
+                    raise_base_hp(&records[character], func_002E8D00(&records[character]) - 1);
+                }
+
+                break;
+            case 0x12B:
+                restore_hp(&records[character], 70);
+
+                if (resident_next_random_word() % 50 == 0)
+                {
+                    raise_base_hp(&records[character], func_002E8D00(&records[character]) - 1);
+                }
+
+                break;
+            case 0x12C:
+                restore_hp(&records[character], 70);
+                restore_mp(&records[character], 70);
+
+                if (resident_next_random_word() % 10 == 0)
+                {
+                    raise_base_hp(&records[character], func_002E8D00(&records[character]) - 5);
+                }
+
+                break;
+            case 0x12D:
+                restore_hp(&records[character], 60);
+                restore_mp(&records[character], 60);
+
+                if (resident_next_random_word() % 20 == 0)
+                {
+                    raise_base_hp(&records[character], func_002E8D00(&records[character]) - 5);
+                }
+
+                break;
+            case 0x12E:
+                restore_hp(&records[character], 50);
+                restore_mp(&records[character], 50);
+
+                if (resident_next_random_word() % 50 == 0)
+                {
+                    raise_base_hp(&records[character], func_002E8D00(&records[character]) - 5);
+                }
+
+                break;
+            case 0x12F:
+                if (resident_next_random_word() & 1)
+                {
+                    restore_hp(&records[character], 100);
+                }
+                else
+                {
+                    add_character_flags(&records[character], 1);
+                    lower_hp(&records[character], 0);
+                }
+
+                break;
+            case 0x143:
+                lower_mp(&records[character], lib_character_get_mp(&records[character]) - (s32)func_002E8BC0(&records[character]) * 90 / 100);
+                break;
+            case 0x14A:
+                raise_max_hp(&records[character], func_002E8DA0(&records[character]) + (s32)func_002E8D00(&records[character]) * 10 / 100);
+                raise_base_hp(&records[character], (s32)func_002E8D00(&records[character]) * 110 / 100);
+                break;
+            case 0x14B:
+                raise_max_mp(&records[character], func_002E8BC0(&records[character]) + (s32)func_002E88F0(&records[character]) * 10 / 100);
+                raise_base_mp(&records[character], (s32)func_002E88F0(&records[character]) * 110 / 100);
+                break;
+            case 0x14C:
+                change_effective_attack(&records[character], character_effective_attack(&records[character]) + 2);
+                change_base_attack(&records[character], character_base_attack(&records[character]) + 2);
+                change_attack(&records[character], character_attack(&records[character]) + 2);
+                break;
+            case 0x14D:
+                change_effective_intelligence(&records[character], character_effective_intelligence(&records[character]) + 2);
+                change_base_intelligence(&records[character], character_base_intelligence(&records[character]) + 2);
+                change_intelligence(&records[character], character_intelligence(&records[character]) + 2);
+                break;
+            case 0x14E:
+                change_effective_defense(&records[character], character_effective_defense(&records[character]) + 2);
+                change_base_defense(&records[character], character_base_defense(&records[character]) + 2);
+                change_defense(&records[character], character_defense(&records[character]) + 2);
+                break;
+            case 0x14F:
+                change_effective_hit(&records[character], character_effective_hit(&records[character]) + 2);
+                change_base_hit(&records[character], character_base_hit(&records[character]) + 2);
+                change_hit(&records[character], character_hit(&records[character]) + 2);
+                break;
+            case 0x150:
+                change_effective_agility(&records[character], character_effective_agility(&records[character]) + 2);
+                change_base_agility(&records[character], character_base_agility(&records[character]) + 2);
+                change_agility(&records[character], character_agility(&records[character]) + 2);
+                break;
+            case 0x151:
+                raise_max_hp(&records[character], func_002E8DA0(&records[character]) + (s32)func_002E8D00(&records[character]) * 15 / 100);
+                raise_base_hp(&records[character], func_002E8D00(&records[character]) + (s32)func_002E8D00(&records[character]) * 15 / 100);
+                break;
+            case 0x152:
+                raise_max_mp(&records[character], func_002E8BC0(&records[character]) + (s32)func_002E88F0(&records[character]) * 15 / 100);
+                raise_base_mp(&records[character], func_002E88F0(&records[character]) + (s32)func_002E88F0(&records[character]) * 15 / 100);
+                break;
+            case 0x153:
+                change_effective_attack(&records[character], character_effective_attack(&records[character]) + 4);
+                change_base_attack(&records[character], character_base_attack(&records[character]) + 4);
+                change_attack(&records[character], character_attack(&records[character]) + 4);
+                break;
+            case 0x154:
+                change_effective_intelligence(&records[character], character_effective_intelligence(&records[character]) + 4);
+                change_base_intelligence(&records[character], character_base_intelligence(&records[character]) + 4);
+                change_intelligence(&records[character], character_intelligence(&records[character]) + 4);
+                break;
+            case 0x155:
+                change_effective_defense(&records[character], character_effective_defense(&records[character]) + 4);
+                change_base_defense(&records[character], character_base_defense(&records[character]) + 4);
+                change_defense(&records[character], character_defense(&records[character]) + 4);
+                break;
+            case 0x156:
+                change_effective_hit(&records[character], character_effective_hit(&records[character]) + 4);
+                change_base_hit(&records[character], character_base_hit(&records[character]) + 4);
+                change_hit(&records[character], character_hit(&records[character]) + 4);
+                break;
+            case 0x157:
+                change_effective_agility(&records[character], character_effective_agility(&records[character]) + 4);
+                change_base_agility(&records[character], character_base_agility(&records[character]) + 4);
+                change_agility(&records[character], character_agility(&records[character]) + 4);
+                break;
+            case 0x160:
+                add_character_flags(&records[character], 8);
+                break;
+            case 0x161:
+                add_character_flags(&records[character], 2);
+                break;
+            case 0x162:
+                add_character_flags(&records[character], 4);
+                break;
+            case 0x164:
+                add_character_flags(&records[character], 1);
+                lower_hp(&records[character], 0);
+                break;
+            case 0x166:
+                lower_hp(&records[character], lib_character_get_hp(&records[character]) - 100);
+                break;
+            case 0x167:
+                lower_hp(&records[character], lib_character_get_hp(&records[character]) - 500);
+                break;
+            case 0x168:
+                lower_mp(&records[character], lib_character_get_mp(&records[character]) - 10);
+                break;
+            case 0x169:
+                lower_mp(&records[character], lib_character_get_mp(&records[character]) - 50);
+                break;
+            case 0x1B0:
+            case 0x296:
+                lower_hp(&records[character], lib_character_get_hp(&records[character]) + 20);
+                break;
+            case 0x1B1:
+            case 0x297:
+                lower_hp(&records[character], lib_character_get_hp(&records[character]) + 50);
+                break;
+            case 0x1B2:
+                lower_hp(&records[character], lib_character_get_hp(&records[character]) + 100);
+                break;
+            case 0x1B3:
+                lower_hp(&records[character], lib_character_get_hp(&records[character]) + 500);
+                break;
+            case 0xE7:
+                find_values()->unk188[11] = 1800;
+                break;
+            case 0xE8:
+                find_values()->unk188[12] = 1800;
+                break;
+            case 0xE9:
+                find_values()->unk188[13] = 1800;
+                break;
+            case 0x107:
+                find_values()->unk188[14] = 180;
+                static_cast<FieldClass152350*>(g_field_context_ref->context->unk18)->unk638 = 1800.0f;
+                break;
+            case 0x108:
+                find_values()->unk188[14] = 360;
+                static_cast<FieldClass152350*>(g_field_context_ref->context->unk18)->unk638 = 3600.0f;
+                break;
+            case 0x109:
+                find_values()->unk188[14] = 720;
+                static_cast<FieldClass152350*>(g_field_context_ref->context->unk18)->unk638 = 7200.0f;
+                break;
+            case 0x16C:
+                chance += 1;
+                break;
+            case 0x29E:
+                chance += 5;
+                break;
+            case 0x16D:
+                chance += 10;
+                break;
+            case 0x29F:
+                chance += 20;
+                break;
+            case 0x2A0:
+                chance += 30;
+                break;
+            case 0x16E:
+                chance += 50;
+                break;
+            case 0x116:
+            {
+                s32 current = checked_counter(find_settings());
+                find_values()->unk188[141] = current;
+
+                for (s32 i = 0; i < 8; i++, records++)
+                {
+                    if (records->stat_limit_type == 0 && records->character_id != 0 && !(character_flags(records) & 5))
+                    {
+                        restore_hp(records, 30);
+                    }
+                }
+
+                return 2;
+            }
+            case 0x117:
+            {
+                s32 current = checked_counter(find_settings());
+                find_values()->unk188[142] = current;
+
+                for (s32 i = 0; i < 8; i++, records++)
+                {
+                    if (records->stat_limit_type == 0 && records->character_id != 0 && !(character_flags(records) & 5))
+                    {
+                        restore_hp(records, 50);
+                    }
+                }
+
+                return 2;
+            }
+            case 0x118:
+            {
+                s32 current = checked_counter(find_settings());
+                find_values()->unk188[143] = current;
+
+                for (s32 i = 0; i < 8; i++, records++)
+                {
+                    if (records->stat_limit_type == 0 && records->character_id != 0 && !(character_flags(records) & 5))
+                    {
+                        restore_hp(records, 70);
+                    }
+                }
+
+                return 2;
+            }
+            case 0x119:
+            {
+                s32 current = checked_counter(find_settings());
+                find_values()->unk188[144] = current;
+
+                for (s32 i = 0; i < 8; i++, records++)
+                {
+                    if (records->stat_limit_type == 0 && records->character_id != 0 && !(character_flags(records) & 5))
+                    {
+                        restore_mp(records, 30);
+                    }
+                }
+
+                return 2;
+            }
+            case 0x11A:
+            {
+                s32 current = checked_counter(find_settings());
+                find_values()->unk188[145] = current;
+
+                for (s32 i = 0; i < 8; i++, records++)
+                {
+                    if (records->stat_limit_type == 0 && records->character_id != 0 && !(character_flags(records) & 5))
+                    {
+                        restore_mp(records, 50);
+                    }
+                }
+
+                return 2;
+            }
+            case 0x11B:
+            {
+                s32 current = checked_counter(find_settings());
+                find_values()->unk188[146] = current;
+
+                for (s32 i = 0; i < 8; i++, records++)
+                {
+                    if (records->stat_limit_type == 0 && records->character_id != 0 && !(character_flags(records) & 5))
+                    {
+                        restore_mp(records, 70);
+                    }
+                }
+
+                return 2;
+            }
+            case 0x11C:
+            {
+                s32 current = checked_counter(find_settings());
+                find_values()->unk188[147] = current;
+
+                for (s32 i = 0; i < 8; i++, records++)
+                {
+                    if (records->stat_limit_type == 0 && records->character_id != 0 && (character_flags(records) & 1))
+                    {
+                        remove_character_flags(records, 1);
+                        restore_hp(records, 10);
+                        restore_mp(records, 10);
+                    }
+                }
+
+                return 2;
+            }
+            case 0x11D:
+            {
+                s32 current = checked_counter(find_settings());
+                find_values()->unk188[148] = current;
+
+                for (s32 i = 0; i < 8; i++, records++)
+                {
+                    if (records->stat_limit_type == 0 && records->character_id != 0 && (character_flags(records) & 1))
+                    {
+                        remove_character_flags(records, 1);
+                        restore_hp(records, 30);
+                        restore_mp(records, 30);
+                    }
+                }
+
+                return 2;
+            }
+            case 0x11E:
+            {
+                s32 current = checked_counter(find_settings());
+                find_values()->unk188[149] = current;
+
+                for (s32 i = 0; i < 8; i++, records++)
+                {
+                    if (records->stat_limit_type == 0 && records->character_id != 0 && (character_flags(records) & 1))
+                    {
+                        remove_character_flags(records, 1);
+                        restore_hp(records, 60);
+                        restore_mp(records, 60);
+                    }
+                }
+
+                return 2;
+            }
+            case 0x10A:
+                set_event_flag(1001, true);
+                break;
+            case 0x10B:
+                set_event_flag(1002, true);
+                break;
+            case 0x10C:
+                set_event_flag(1003, true);
+                break;
+            case 0x1D6:
+                store_tactical_state(&equipment[character], 3, -1);
+                break;
+            case 0x1D7:
+                store_tactical_state(&equipment[character], 5, -1);
+                break;
+            case 0x1D8:
+                store_tactical_state(&equipment[character], 6, -1);
+                break;
+            case 0x1CC:
+                func_0040A5C0(&equipment[character], records[character].character_id, 0x88, 1);
+                break;
+            case 0x1CD:
+                func_0040A5C0(&equipment[character], records[character].character_id, 0x89, 1);
+                break;
+            case 0x1CE:
+                func_0040A5C0(&equipment[character], records[character].character_id, 0x8D, 1);
+                break;
+            case 0x1CF:
+                func_0040A5C0(&equipment[character], records[character].character_id, 0x8E, 1);
+                break;
+            case 0x1D0:
+                func_0040A5C0(&equipment[character], records[character].character_id, 0x90, 1);
+                break;
+            case 0x1D1:
+                func_0040A5C0(&equipment[character], records[character].character_id, 0x91, 1);
+                break;
+            case 0x1D2:
+                func_0040A5C0(&equipment[character], records[character].character_id, 0x94, 1);
+                break;
+            case 0x1D3:
+                func_0040A5C0(&equipment[character], records[character].character_id, 0x95, 1);
+                break;
+            case 0x1D4:
+                func_0040A5C0(&equipment[character], records[character].character_id, 0x98, 1);
+                break;
+            case 0x1D5:
+                func_0040A5C0(&equipment[character], records[character].character_id, 0x9A, 1);
+                break;
+            case 0x1D9:
+                func_0040A5C0(&equipment[character], records[character].character_id, 0x25, 1);
+                break;
+            case 0x1DA:
+                func_0040A5C0(&equipment[character], records[character].character_id, 0x27, 1);
+                break;
+            case 0x1DB:
+                func_0040A5C0(&equipment[character], records[character].character_id, 0x63, 1);
+                break;
+            case 0x1DC:
+                func_0040A5C0(&equipment[character], records[character].character_id, 0x69, 1);
+                break;
+            case 0x1DD:
+                func_0040A5C0(&equipment[character], records[character].character_id, 0x52, 1);
+                break;
+            case 0x1DE:
+                func_0040A5C0(&equipment[character], records[character].character_id, 0x53, 1);
+                break;
+            case 0x1E0:
+                func_0040A5C0(&equipment[character], records[character].character_id, 0x3D, 1);
+                break;
+            case 0x1E1:
+                func_0040A5C0(&equipment[character], records[character].character_id, 0x47, 1);
+                break;
+            case 0x1E2:
+                func_0040A5C0(&equipment[character], records[character].character_id, 0x48, 1);
+                break;
+            case 0x1E3:
+                func_0040A5C0(&equipment[character], records[character].character_id, 0x31, 1);
+                break;
+            case 0x1E4:
+                func_0040A5C0(&equipment[character], records[character].character_id, 0x32, 1);
+                break;
+            case 0x1E5:
+                func_0040A5C0(&equipment[character], records[character].character_id, 0x5C, 1);
+                break;
+            case 0x1E6:
+                func_0040A5C0(&equipment[character], records[character].character_id, 0x5E, 1);
+                break;
+            case 0x2A1:
+                func_0040A370(&equipment[character], records[character].character_id, 0x7, 1);
+                break;
+            case 0x2A2:
+                func_0040A370(&equipment[character], records[character].character_id, 0xF, 1);
+                break;
+            case 0x2A3:
+                func_0040A370(&equipment[character], records[character].character_id, 0x10, 1);
+                break;
+            case 0x17E:
+                func_0040A370(&equipment[character], records[character].character_id, 0x11, 1);
+                break;
+            case 0x135:
+            {
+                LibSystemSettings* settings = (LibSystemSettings*)resident_find_entry(table, 1);
+                s32 id = records[character].character_id;
+
+                for (s32 i = 0; i < 10; i++)
+                {
+                    if (i + 1 != id)
+                    {
+                        func_004577A0(settings, id, i + 1, func_00457980(settings, id, i + 1) - 1);
+                    }
+                }
+
+                break;
+            }
+            case 0x1DF:
+                if (records[character].character_id == 4)
+                {
+                    func_0040A5C0(&equipment[character], records[character].character_id, 0x3C, 1);
+                }
+
+                if (records[character].character_id == 10)
+                {
+                    func_0040A5C0(&equipment[character], records[character].character_id, 0x7D, 1);
+                }
+
+                break;
+            case 0x1B9:
+                func_0040A5C0(&equipment[character], records[character].character_id, 0x7B, 1);
+                break;
+            case 0x1BA:
+                func_0040A5C0(&equipment[character], records[character].character_id, 0x6F, 1);
+                break;
+            case 0x1BB:
+                func_0040A5C0(&equipment[character], records[character].character_id, 0x6B, 1);
+                break;
+            }
+        }
+    }
+
+    if (chance != 0 && chance < resident_next_random_word() % 100)
+    {
+        return 2;
+    }
+
+    return 1;
+}
+
+#pragma pop
 
 /**
  * @brief Store the effective agility, limited by type to 9999.
@@ -243,20 +1211,20 @@ extern "C" s32 lib_character_set_hit(LibCharacterRecord* record, s32 hit)
 }
 
 /**
- * @brief Decode the value stored in unk60 after validating its check word.
- * @param object Encoded values and check words.
- * @return Decoded signed value, or zero if validation fails.
+ * @brief Decode HIT after validating the HIT checksum.
+ * @param record Character record.
+ * @return HIT, or zero for an invalid checksum.
  */
-s32 func_002E80A0(const FieldCheckedWordsState1870* object)
+s32 func_002E80A0(const LibCharacterRecord* record)
 {
-    u32 check = object->unkA8 ^ (object->unk60 ^ (object->unk58 + object->unk5C));
+    u32 check = record->checksum_salt ^ (record->encoded_hit ^ (record->encoded_base_hit + record->encoded_effective_hit));
 
-    if (object->unkA0 != check)
+    if (record->hit_checksum != check)
     {
         return 0;
     }
 
-    return object->unk60 ^ 0x7DE3F7E3;
+    return record->encoded_hit ^ 0x7DE3F7E3;
 }
 
 /**
@@ -296,20 +1264,20 @@ extern "C" s32 lib_character_set_defense(LibCharacterRecord* record, s32 defense
 }
 
 /**
- * @brief Decode the value stored in unk48 after validating its check word.
- * @param object Encoded values and check words.
- * @return Decoded signed value, or zero if validation fails.
+ * @brief Decode defense after validating the defense checksum.
+ * @param record Character record.
+ * @return Defense, or zero for an invalid checksum.
  */
-s32 func_002E8270(const FieldCheckedWordsState1870* object)
+s32 func_002E8270(const LibCharacterRecord* record)
 {
-    u32 check = object->unkA8 ^ (object->unk48 ^ (object->unk40 + object->unk44));
+    u32 check = record->checksum_salt ^ (record->encoded_defense ^ (record->encoded_base_defense + record->encoded_effective_defense));
 
-    if (object->unk98 != check)
+    if (record->defense_checksum != check)
     {
         return 0;
     }
 
-    return object->unk48 ^ 0x7DE3F7E3;
+    return record->encoded_defense ^ 0x7DE3F7E3;
 }
 
 /**
@@ -349,20 +1317,20 @@ extern "C" s32 lib_character_set_intelligence(LibCharacterRecord* record, s32 in
 }
 
 /**
- * @brief Decode the value stored in unk6C after validating its check word.
- * @param object Encoded values and check words.
- * @return Decoded signed value, or zero if validation fails.
+ * @brief Decode intelligence after validating the HIT checksum.
+ * @param record Character record.
+ * @return Intelligence, or zero for an invalid checksum.
  */
-s32 func_002E8440(const FieldCheckedWordsState1870* object)
+s32 func_002E8440(const LibCharacterRecord* record)
 {
-    u32 check = object->unkA8 ^ (object->unk60 ^ (object->unk58 + object->unk5C));
+    u32 check = record->checksum_salt ^ (record->encoded_hit ^ (record->encoded_base_hit + record->encoded_effective_hit));
 
-    if (object->unkA0 != check)
+    if (record->hit_checksum != check)
     {
         return 0;
     }
 
-    return object->unk6C ^ 0x7DE3F7E3;
+    return record->encoded_intelligence ^ 0x7DE3F7E3;
 }
 
 /**
@@ -402,20 +1370,20 @@ extern "C" s32 lib_character_set_attack(LibCharacterRecord* record, s32 attack)
 }
 
 /**
- * @brief Decode the value stored in unk3C after validating its check word.
- * @param object Encoded values and check words.
- * @return Decoded signed value, or zero if validation fails.
+ * @brief Decode attack after validating the attack checksum.
+ * @param record Character record.
+ * @return Attack, or zero for an invalid checksum.
  */
-s32 func_002E8600(const FieldCheckedWordsState1870* object)
+s32 func_002E8600(const LibCharacterRecord* record)
 {
-    u32 check = object->unkA8 ^ (object->unk3C ^ (object->unk34 + object->unk38));
+    u32 check = record->checksum_salt ^ (record->encoded_attack ^ (record->encoded_base_attack + record->encoded_effective_attack));
 
-    if (object->unk94 != check)
+    if (record->attack_checksum != check)
     {
         return 0;
     }
 
-    return object->unk3C ^ 0x7DE3F7E3;
+    return record->encoded_attack ^ 0x7DE3F7E3;
 }
 
 /**
@@ -692,7 +1660,289 @@ extern "C" u32 lib_character_get_hp(LibCharacterRecord* record)
     return encoded ^ 0x7DE3F7E3;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002E1870", func_002E8EE0);
+// TODO: Only matches at optimization level 4; I don't know what the rest of the file does differently.
+#pragma push
+#pragma optimization_level 4
+/**
+ * @brief Use a recovery item, which restores HP or MP or clears flags, on one character or the whole party.
+ * @param records Party character records.
+ * @param index Character the single-target items apply to.
+ * @param item Item type.
+ */
+extern "C" void func_002E8EE0(LibCharacterRecord* records, s32 index, s32 item)
+{
+    switch (item)
+    {
+    case 527:
+    case 528:
+    case 529:
+        restore_hp(&records[index], 10);
+        break;
+    case 1:
+    case 33:
+    case 530:
+    case 531:
+        restore_hp(&records[index], 30);
+        break;
+    case 2:
+    case 34:
+    case 532:
+    case 533:
+        restore_hp(&records[index], 50);
+        break;
+    case 3:
+    case 35:
+    case 534:
+    case 535:
+        restore_hp(&records[index], 70);
+        break;
+    case 4:
+    case 36:
+    case 536:
+    case 537:
+        restore_hp(&records[index], 90);
+        break;
+    case 5:
+    case 37:
+        restore_hp(&records[index], 100);
+        break;
+    case 689:
+        for (s32 i = 0; i < 8; i++, records++)
+        {
+            if (records->stat_limit_type == 0 && records->character_id != 0 && !(character_flags(records) & 5))
+            {
+                restore_hp(records, 30);
+            }
+        }
+
+        break;
+    case 690:
+        for (s32 i = 0; i < 8; i++, records++)
+        {
+            if (records->stat_limit_type == 0 && records->character_id != 0 && !(character_flags(records) & 5))
+            {
+                restore_hp(records, 60);
+            }
+        }
+
+        break;
+    case 691:
+        for (s32 i = 0; i < 8; i++, records++)
+        {
+            if (records->stat_limit_type == 0 && records->character_id != 0 && !(character_flags(records) & 5))
+            {
+                restore_hp(records, 90);
+            }
+        }
+
+        break;
+    case 538:
+    case 539:
+    case 540:
+        restore_mp(&records[index], 10);
+        break;
+    case 6:
+    case 38:
+    case 541:
+    case 542:
+        restore_mp(&records[index], 30);
+        break;
+    case 7:
+    case 39:
+    case 543:
+    case 544:
+        restore_mp(&records[index], 50);
+        break;
+    case 8:
+    case 40:
+    case 545:
+    case 546:
+        restore_mp(&records[index], 70);
+        break;
+    case 9:
+    case 41:
+    case 547:
+    case 548:
+        restore_mp(&records[index], 90);
+        break;
+    case 10:
+    case 42:
+        restore_mp(&records[index], 100);
+        break;
+    case 11:
+    case 43:
+    case 549:
+    case 550:
+        restore_hp(&records[index], 30);
+        restore_mp(&records[index], 30);
+        break;
+    case 12:
+    case 44:
+    case 551:
+    case 552:
+        restore_hp(&records[index], 50);
+        restore_mp(&records[index], 50);
+        break;
+    case 13:
+    case 45:
+    case 553:
+    case 554:
+        restore_hp(&records[index], 70);
+        restore_mp(&records[index], 70);
+        break;
+    case 14:
+    case 46:
+    case 555:
+    case 556:
+        restore_hp(&records[index], 90);
+        restore_mp(&records[index], 90);
+        break;
+    case 15:
+    case 47:
+        restore_hp(&records[index], 100);
+        restore_mp(&records[index], 100);
+        break;
+    case 16:
+    case 48:
+        remove_character_flags(&records[index], 8);
+        break;
+    case 17:
+    case 49:
+        for (s32 i = 0; i < 8; i++, records++)
+        {
+            if (records->stat_limit_type == 0 && records->character_id != 0 && (character_flags(records) & 8))
+            {
+                remove_character_flags(records, 8);
+            }
+        }
+
+        break;
+    case 18:
+    case 50:
+        remove_character_flags(&records[index], 2);
+        break;
+    case 19:
+    case 51:
+        for (s32 i = 0; i < 8; i++, records++)
+        {
+            if (records->stat_limit_type == 0 && records->character_id != 0 && (character_flags(records) & 2))
+            {
+                remove_character_flags(records, 2);
+            }
+        }
+
+        break;
+    case 20:
+    case 52:
+        remove_character_flags(&records[index], 4);
+        break;
+    case 21:
+    case 53:
+        for (s32 i = 0; i < 8; i++, records++)
+        {
+            if (records->stat_limit_type == 0 && records->character_id != 0 && (character_flags(records) & 4))
+            {
+                remove_character_flags(records, 4);
+            }
+        }
+
+        break;
+    case 22:
+    case 54:
+        remove_character_flags(&records[index], 0x20);
+        break;
+    case 23:
+    case 55:
+        for (s32 i = 0; i < 8; i++, records++)
+        {
+            if (records->stat_limit_type == 0 && records->character_id != 0 && (character_flags(records) & 0x20))
+            {
+                remove_character_flags(records, 0x20);
+            }
+        }
+
+        break;
+    case 24:
+    case 56:
+        remove_character_flags(&records[index], 0x40);
+        break;
+    case 25:
+    case 57:
+        for (s32 i = 0; i < 8; i++, records++)
+        {
+            if (records->stat_limit_type == 0 && records->character_id != 0 && (character_flags(records) & 0x40))
+            {
+                remove_character_flags(records, 0x40);
+            }
+        }
+
+        break;
+    case 26:
+    case 58:
+        remove_character_flags(&records[index], 1);
+        restore_hp(&records[index], 30);
+        restore_mp(&records[index], 30);
+        break;
+    case 27:
+    case 59:
+        remove_character_flags(&records[index], 1);
+        restore_hp(&records[index], 60);
+        restore_mp(&records[index], 60);
+        break;
+    case 28:
+    case 60:
+        remove_character_flags(&records[index], 1);
+        restore_hp(&records[index], 90);
+        restore_mp(&records[index], 90);
+        break;
+    case 29:
+    case 61:
+        remove_character_flags(&records[index], 1);
+        restore_hp(&records[index], 100);
+        restore_mp(&records[index], 100);
+        break;
+    case 30:
+    case 62:
+        for (s32 i = 0; i < 8; i++, records++)
+        {
+            if (records->stat_limit_type == 0 && records->character_id != 0 && (character_flags(records) & 1))
+            {
+                remove_character_flags(records, 1);
+                restore_hp(records, 30);
+                restore_mp(records, 30);
+            }
+        }
+
+        break;
+    case 31:
+    case 63:
+        for (s32 i = 0; i < 8; i++, records++)
+        {
+            if (records->stat_limit_type == 0 && records->character_id != 0 && (character_flags(records) & 1))
+            {
+                remove_character_flags(records, 1);
+                restore_hp(records, 50);
+                restore_mp(records, 50);
+            }
+        }
+
+        break;
+    case 32:
+    case 64:
+        for (s32 i = 0; i < 8; i++, records++)
+        {
+            if (records->stat_limit_type == 0 && records->character_id != 0 && (character_flags(records) & 1))
+            {
+                remove_character_flags(records, 1);
+                restore_hp(records, 70);
+                restore_mp(records, 70);
+            }
+        }
+
+        break;
+    }
+}
+#pragma pop
 
 /**
  * @brief Report the list kind this object goes in.
@@ -862,55 +2112,267 @@ s32 func_002ED130(FieldObject15B9A0* object)
     return result;
 }
 
-/**
- * @brief After a header was read (or found missing), request the next slot's header, or once every slot was read
- * select the newest save.
- * @param object Card state machine.
- */
-static inline void read_next_header(FieldObject15B9A0* object)
+/** @brief Run the card load state machine: probe the card, read every save header, then load the chosen save. */
+void FieldObject15B9A0::update()
 {
-    object->unk80++;
-
-    if (object->unk80 < object->unk84)
+    if (unk14 && unk14->ready && unk64 != -1)
     {
-        if (!func_002EEE90(object->unk88, object->unk80))
-        {
-            func_002ED8D0(object, object->unk64, -1);
-            return;
-        }
+        s32 card_state = unk1a;
 
-        if (object->unk14->start_transfer(object->unk64, func_002EF000(object->unk88)) == 0)
+        if (unk68 != 1)
         {
-            object->unk18 = 3;
-        }
-        else
-        {
-            func_002ED8D0(object, object->unk64, -1);
-            return;
-        }
-    }
-    else if (object->unk80 == object->unk84)
-    {
-        if (object->unk8c)
-        {
-            if (func_002F0D90(object->unk88, (FieldClass15B9C0Record*)func_002EEDA0(object->unk88, object->unk94)))
+            s32 previous = card_state;
+            card_state = unk14->slots[unk64].card_state;
+
+            if (card_state != (s16)previous)
             {
-                func_002EF030(object->unk88, object->unk94);
-                object->unk88->unk1009 = 0;
-                object->unk70 = 0;
-                object->unk18 = 5;
+                unk1a = card_state;
+                unk18 = 1;
+            }
+        }
+
+        s32 result = 0;
+
+        switch ((u16)unk18)
+        {
+        case 0:
+            break;
+
+        case 1:
+            if (card_state != 2)
+            {
+                func_002ED8D0(this, unk64, -10);
+                break;
+            }
+
+            if (!unk14->slots[unk64].formatted)
+            {
+                func_002ED8D0(this, unk64, -2);
+                break;
+            }
+
+            if (unk14->probe_file(unk64, unk1c, 0, 50, unk88->unkF7C) != -1)
+            {
+                unk18 = 2;
+            }
+
+            break;
+
+        case 2:
+        {
+            s32 status = unk14->get_result(unk64, &result);
+
+            if (status == 0 || status != 1)
+            {
+                break;
+            }
+
+            if (result == 0)
+            {
+                func_002ED8D0(this, unk64, -12);
+                break;
+            }
+
+            if (result > 0)
+            {
+                if (!unk62)
+                {
+                    func_002ED8D0(this, unk64, 1);
+                    break;
+                }
+
+                unk84 = result;
+                unk80 = 0;
+                unk8c = 0;
+                func_002EF010(unk88, unk84);
+                func_002F2890(unk88);
+
+                if (func_002EEE90(unk88, unk80) == 0)
+                {
+                    func_002ED8D0(this, unk64, -1);
+                    break;
+                }
+
+                if (unk14->start_transfer(unk64, func_002EF000(unk88)) == 0)
+                {
+                    unk18 = 3;
+                    break;
+                }
+
+                func_002ED8D0(this, unk64, -1);
+                break;
+            }
+
+            func_002ED8D0(this, unk64, -1);
+            break;
+        }
+
+        case 3:
+            if (unk14->get_result(unk64, &result) == 0)
+            {
                 return;
             }
 
-            func_002ED8D0(object, object->unk64, -8);
+            if (result == 0)
+            {
+                FieldClass15B9C0Record* header = new (0) FieldClass15B9C0Record;
+                memset_guess(header, 0, sizeof(*header));
+                memcpy_guess(header, unk88->unkF88[0].data, sizeof(*header));
+                func_002EEE00(unk88, header);
+
+                if (unk7c == header->unk58)
+                {
+                    unk8c = 1;
+                    unk90 = header->unk34;
+                    unk94 = unk80;
+                }
+
+                unk80++;
+
+                if (unk80 < unk84)
+                {
+                    if (func_002EEE90(unk88, unk80) == 0)
+                    {
+                        func_002ED8D0(this, unk64, -1);
+                        return;
+                    }
+
+                    if (unk14->start_transfer(unk64, func_002EF000(unk88)) == 0)
+                    {
+                        unk18 = 3;
+                    }
+                    else
+                    {
+                        func_002ED8D0(this, unk64, -1);
+                        return;
+                    }
+
+                    return;
+                }
+
+                if (unk80 == unk84)
+                {
+                    if (unk8c)
+                    {
+                        if (func_002F0D90(unk88, (FieldClass15B9C0Record*)func_002EEDA0(unk88, unk94)) != 0)
+                        {
+                            func_002EF030(unk88, unk94);
+                            unk88->unk1009 = 0;
+                            unk70 = 0;
+                            unk18 = 5;
+                            return;
+                        }
+
+                        func_002ED8D0(this, unk64, -8);
+                        return;
+                    }
+
+                    func_002ED8D0(this, unk64, -7);
+                    return;
+                }
+
+                break;
+            }
+
+            if (result == -4)
+            {
+                FieldClass15B9C0Record* header = new (0) FieldClass15B9C0Record;
+                memset_guess(header, 0, sizeof(*header));
+                func_002EEE00(unk88, header);
+                unk80++;
+
+                if (unk80 < unk84)
+                {
+                    if (func_002EEE90(unk88, unk80) == 0)
+                    {
+                        func_002ED8D0(this, unk64, -1);
+                        return;
+                    }
+
+                    if (unk14->start_transfer(unk64, func_002EF000(unk88)) == 0)
+                    {
+                        unk18 = 3;
+                    }
+                    else
+                    {
+                        func_002ED8D0(this, unk64, -1);
+                        return;
+                    }
+
+                    return;
+                }
+
+                if (unk80 == unk84)
+                {
+                    if (unk8c)
+                    {
+                        if (func_002F0D90(unk88, (FieldClass15B9C0Record*)func_002EEDA0(unk88, unk94)) != 0)
+                        {
+                            func_002EF030(unk88, unk94);
+                            unk88->unk1009 = 0;
+                            unk70 = 0;
+                            unk18 = 5;
+                            return;
+                        }
+
+                        func_002ED8D0(this, unk64, -8);
+                        return;
+                    }
+
+                    func_002ED8D0(this, unk64, -7);
+                    return;
+                }
+
+                func_002ED8D0(this, unk64, -1);
+                return;
+            }
+
+            func_002ED8D0(this, unk64, -1);
+            return;
+
+        case 4:
+            if (!func_002ED130(this))
+            {
+                break;
+            }
+
+            if (unk98 >= 0)
+            {
+                func_002ED8D0(this, unk64, 1);
+                break;
+            }
+
+            func_002ED8D0(this, unk64, -1);
+            break;
+
+        case 5:
+            if (!func_002ED040(this))
+            {
+                break;
+            }
+
+            if (unk98 >= 0)
+            {
+                if (func_002EF070(unk88) != 0)
+                {
+                    unk88->unk1008 = 0;
+                    unk88->unk124c = 1;
+                    func_002EEE20(unk88, unk90, 0);
+                    unk70 = 0;
+                    unk18 = 4;
+                    unk66 = unk64;
+                    break;
+                }
+
+                func_002ED8D0(this, unk64, -1);
+                break;
+            }
+
+            func_002ED8D0(this, unk64, -1);
             return;
         }
-
-        func_002ED8D0(object, object->unk64, -7);
     }
 }
-
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002E1870", update__17FieldObject15B9A0Fv);
 
 /**
  * @brief Pick the slot to use after a slot reported its result, or start another round of checks.
@@ -1154,7 +2616,520 @@ extern "C" void func_002EDFA0(FieldBufferOwner180* object)
     memset_guess(object->buffer, 0, 0x80);
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002E1870", func_002EDFD0);
+extern const char D_31B120[];
+extern const char D_31B128[];
+extern const char D_31B130[];
+extern const char D_31B138[];
+extern const char D_31B140[];
+extern const char D_31B148[];
+extern const char D_31B150[];
+extern const char D_31B158[];
+extern const char D_31B160[];
+extern const char D_31B168[];
+extern const char D_31B170[];
+extern const char D_31B178[];
+extern const char D_31B180[];
+extern const char D_31B188[];
+extern const char D_31B190[];
+extern const char D_31B198[];
+extern const char D_31B1A0[];
+extern const char D_31B1A8[];
+extern const char D_31B1B0[];
+extern const char D_31B1B8[];
+extern const char D_31B1C0[];
+extern const char D_31B1C8[];
+extern const char D_31B1D0[];
+extern const char D_31B1D8[];
+extern const char D_31B1E0[];
+extern const char D_31B1E8[];
+extern const char D_31B1F0[];
+extern const char D_31B1F8[];
+extern const char D_31B200[];
+extern const char D_31B208[];
+extern const char D_31B210[];
+extern const char D_31B218[];
+extern const char D_31B220[];
+extern const char D_31B228[];
+extern const char D_31B230[];
+extern const char D_31B238[];
+extern const char D_31B240[];
+extern const char D_31B248[];
+extern const char D_31B250[];
+extern const char D_31B258[];
+extern const char D_31B260[];
+extern const char D_31B268[];
+extern const char D_31B270[];
+extern const char D_31B278[];
+extern const char D_31B280[];
+extern const char D_31B288[];
+extern const char D_31B290[];
+extern const char D_31B298[];
+extern const char D_31B2A0[];
+extern const char D_31B2A8[];
+extern const char D_31B2B0[];
+extern const char D_31B2B8[];
+extern const char D_31B2C0[];
+extern const char D_31B2C8[];
+extern const char D_31B2D0[];
+extern const char D_31B2D8[];
+extern const char D_31B2E0[];
+extern const char D_31B2E8[];
+extern const char D_31B2F0[];
+extern const char D_31B2F8[];
+extern const char D_31B300[];
+extern const char D_31B308[];
+extern const char D_31B310[];
+extern const char D_31B318[];
+extern const char D_31B320[];
+extern const char D_31B328[];
+extern const char D_31B330[];
+extern const char D_31B338[];
+extern const char D_31B340[];
+extern const char D_31B348[];
+extern const char D_31B350[];
+extern const char D_31B358[];
+extern const char D_31B360[];
+extern const char D_31B368[];
+extern const char D_31B370[];
+extern const char D_31B378[];
+extern const char D_31B380[];
+extern const char D_31B388[];
+extern const char D_31B390[];
+extern const char D_31B398[];
+extern const char D_31B3A0[];
+extern const char D_31B3A8[];
+extern const char D_31B3B0[];
+extern const char D_31B3B8[];
+extern const char D_31B3C0[];
+extern const char D_31B3C8[];
+extern const char D_31B3D0[];
+extern const char D_31B3D8[];
+extern const char D_31B3E0[];
+extern const char D_31B3E8[];
+extern const char D_31B3F0[];
+extern const char D_31B3F8[];
+extern const char D_31B400[];
+extern const char D_31B408[];
+
+/**
+ * @brief Convert ASCII text in place to full-width Shift-JIS.
+ * @param object Unused receiver.
+ * @param text Text to convert.
+ * @return Zero when the work buffer cannot be allocated.
+ */
+s32 func_002EDFD0(FieldClass15B9C0* object, char* text)
+{
+    char* write;
+    char* read;
+    char* converted = new (0) char[strlen(text) * 2 + 1];
+
+    if (!converted)
+    {
+        return 0;
+    }
+
+    memset_guess(converted, 0, strlen(text) * 2 + 1);
+    read = text;
+    write = converted;
+
+    while (*read)
+    {
+        switch (*read)
+        {
+        case ' ':
+            strcpy_guess(write, D_31B120);
+            write += 2;
+            break;
+        case '!':
+            strcpy_guess(write, D_31B128);
+            write += 2;
+            break;
+        case '"':
+            strcpy_guess(write, D_31B130);
+            write += 2;
+            break;
+        case '#':
+            strcpy_guess(write, D_31B138);
+            write += 2;
+            break;
+        case '$':
+            strcpy_guess(write, D_31B140);
+            write += 2;
+            break;
+        case '%':
+            strcpy_guess(write, D_31B148);
+            write += 2;
+            break;
+        case '&':
+            strcpy_guess(write, D_31B150);
+            write += 2;
+            break;
+        case '\'':
+            strcpy_guess(write, D_31B158);
+            write += 2;
+            break;
+        case '(':
+            strcpy_guess(write, D_31B160);
+            write += 2;
+            break;
+        case ')':
+            strcpy_guess(write, D_31B168);
+            write += 2;
+            break;
+        case '*':
+            strcpy_guess(write, D_31B170);
+            write += 2;
+            break;
+        case '+':
+            strcpy_guess(write, D_31B178);
+            write += 2;
+            break;
+        case ',':
+            strcpy_guess(write, D_31B180);
+            write += 2;
+            break;
+        case '-':
+            strcpy_guess(write, D_31B188);
+            write += 2;
+            break;
+        case '.':
+            strcpy_guess(write, D_31B190);
+            write += 2;
+            break;
+        case '/':
+            strcpy_guess(write, D_31B198);
+            write += 2;
+            break;
+        case '0':
+            strcpy_guess(write, D_31B1A0);
+            write += 2;
+            break;
+        case '1':
+            strcpy_guess(write, D_31B1A8);
+            write += 2;
+            break;
+        case '2':
+            strcpy_guess(write, D_31B1B0);
+            write += 2;
+            break;
+        case '3':
+            strcpy_guess(write, D_31B1B8);
+            write += 2;
+            break;
+        case '4':
+            strcpy_guess(write, D_31B1C0);
+            write += 2;
+            break;
+        case '5':
+            strcpy_guess(write, D_31B1C8);
+            write += 2;
+            break;
+        case '6':
+            strcpy_guess(write, D_31B1D0);
+            write += 2;
+            break;
+        case '7':
+            strcpy_guess(write, D_31B1D8);
+            write += 2;
+            break;
+        case '8':
+            strcpy_guess(write, D_31B1E0);
+            write += 2;
+            break;
+        case '9':
+            strcpy_guess(write, D_31B1E8);
+            write += 2;
+            break;
+        case ':':
+            strcpy_guess(write, D_31B1F0);
+            write += 2;
+            break;
+        case ';':
+            strcpy_guess(write, D_31B1F8);
+            write += 2;
+            break;
+        case '<':
+            strcpy_guess(write, D_31B200);
+            write += 2;
+            break;
+        case '=':
+            strcpy_guess(write, D_31B208);
+            write += 2;
+            break;
+        case '>':
+            strcpy_guess(write, D_31B210);
+            write += 2;
+            break;
+        case '?':
+            strcpy_guess(write, D_31B218);
+            write += 2;
+            break;
+        case '@':
+            strcpy_guess(write, D_31B220);
+            write += 2;
+            break;
+        case 'A':
+            strcpy_guess(write, D_31B228);
+            write += 2;
+            break;
+        case 'B':
+            strcpy_guess(write, D_31B230);
+            write += 2;
+            break;
+        case 'C':
+            strcpy_guess(write, D_31B238);
+            write += 2;
+            break;
+        case 'D':
+            strcpy_guess(write, D_31B240);
+            write += 2;
+            break;
+        case 'E':
+            strcpy_guess(write, D_31B248);
+            write += 2;
+            break;
+        case 'F':
+            strcpy_guess(write, D_31B250);
+            write += 2;
+            break;
+        case 'G':
+            strcpy_guess(write, D_31B258);
+            write += 2;
+            break;
+        case 'H':
+            strcpy_guess(write, D_31B260);
+            write += 2;
+            break;
+        case 'I':
+            strcpy_guess(write, D_31B268);
+            write += 2;
+            break;
+        case 'J':
+            strcpy_guess(write, D_31B270);
+            write += 2;
+            break;
+        case 'K':
+            strcpy_guess(write, D_31B278);
+            write += 2;
+            break;
+        case 'L':
+            strcpy_guess(write, D_31B280);
+            write += 2;
+            break;
+        case 'M':
+            strcpy_guess(write, D_31B288);
+            write += 2;
+            break;
+        case 'N':
+            strcpy_guess(write, D_31B290);
+            write += 2;
+            break;
+        case 'O':
+            strcpy_guess(write, D_31B298);
+            write += 2;
+            break;
+        case 'P':
+            strcpy_guess(write, D_31B2A0);
+            write += 2;
+            break;
+        case 'Q':
+            strcpy_guess(write, D_31B2A8);
+            write += 2;
+            break;
+        case 'R':
+            strcpy_guess(write, D_31B2B0);
+            write += 2;
+            break;
+        case 'S':
+            strcpy_guess(write, D_31B2B8);
+            write += 2;
+            break;
+        case 'T':
+            strcpy_guess(write, D_31B2C0);
+            write += 2;
+            break;
+        case 'U':
+            strcpy_guess(write, D_31B2C8);
+            write += 2;
+            break;
+        case 'V':
+            strcpy_guess(write, D_31B2D0);
+            write += 2;
+            break;
+        case 'W':
+            strcpy_guess(write, D_31B2D8);
+            write += 2;
+            break;
+        case 'X':
+            strcpy_guess(write, D_31B2E0);
+            write += 2;
+            break;
+        case 'Y':
+            strcpy_guess(write, D_31B2E8);
+            write += 2;
+            break;
+        case 'Z':
+            strcpy_guess(write, D_31B2F0);
+            write += 2;
+            break;
+        case '[':
+            strcpy_guess(write, D_31B2F8);
+            write += 2;
+            break;
+        case '\\':
+            strcpy_guess(write, D_31B300);
+            write += 2;
+            break;
+        case ']':
+            strcpy_guess(write, D_31B308);
+            write += 2;
+            break;
+        case '^':
+            strcpy_guess(write, D_31B310);
+            write += 2;
+            break;
+        case '_':
+            strcpy_guess(write, D_31B318);
+            write += 2;
+            break;
+        case '`':
+            strcpy_guess(write, D_31B320);
+            write += 2;
+            break;
+        case 'a':
+            strcpy_guess(write, D_31B328);
+            write += 2;
+            break;
+        case 'b':
+            strcpy_guess(write, D_31B330);
+            write += 2;
+            break;
+        case 'c':
+            strcpy_guess(write, D_31B338);
+            write += 2;
+            break;
+        case 'd':
+            strcpy_guess(write, D_31B340);
+            write += 2;
+            break;
+        case 'e':
+            strcpy_guess(write, D_31B348);
+            write += 2;
+            break;
+        case 'f':
+            strcpy_guess(write, D_31B350);
+            write += 2;
+            break;
+        case 'g':
+            strcpy_guess(write, D_31B358);
+            write += 2;
+            break;
+        case 'h':
+            strcpy_guess(write, D_31B360);
+            write += 2;
+            break;
+        case 'i':
+            strcpy_guess(write, D_31B368);
+            write += 2;
+            break;
+        case 'j':
+            strcpy_guess(write, D_31B370);
+            write += 2;
+            break;
+        case 'k':
+            strcpy_guess(write, D_31B378);
+            write += 2;
+            break;
+        case 'l':
+            strcpy_guess(write, D_31B380);
+            write += 2;
+            break;
+        case 'm':
+            strcpy_guess(write, D_31B388);
+            write += 2;
+            break;
+        case 'n':
+            strcpy_guess(write, D_31B390);
+            write += 2;
+            break;
+        case 'o':
+            strcpy_guess(write, D_31B398);
+            write += 2;
+            break;
+        case 'p':
+            strcpy_guess(write, D_31B3A0);
+            write += 2;
+            break;
+        case 'q':
+            strcpy_guess(write, D_31B3A8);
+            write += 2;
+            break;
+        case 'r':
+            strcpy_guess(write, D_31B3B0);
+            write += 2;
+            break;
+        case 's':
+            strcpy_guess(write, D_31B3B8);
+            write += 2;
+            break;
+        case 't':
+            strcpy_guess(write, D_31B3C0);
+            write += 2;
+            break;
+        case 'u':
+            strcpy_guess(write, D_31B3C8);
+            write += 2;
+            break;
+        case 'v':
+            strcpy_guess(write, D_31B3D0);
+            write += 2;
+            break;
+        case 'w':
+            strcpy_guess(write, D_31B3D8);
+            write += 2;
+            break;
+        case 'x':
+            strcpy_guess(write, D_31B3E0);
+            write += 2;
+            break;
+        case 'y':
+            strcpy_guess(write, D_31B3E8);
+            write += 2;
+            break;
+        case 'z':
+            strcpy_guess(write, D_31B3F0);
+            write += 2;
+            break;
+        case '{':
+            strcpy_guess(write, D_31B3F8);
+            write += 2;
+            break;
+        case '|':
+            strcpy_guess(write, D_31B400);
+            write += 2;
+            break;
+        case '}':
+            strcpy_guess(write, D_31B408);
+            write += 2;
+            break;
+        default:
+            *write++ = *read;
+            *write = 0;
+            break;
+        }
+
+        read++;
+    }
+
+    strcpy_guess(text, converted);
+
+    if (converted)
+    {
+        delete[] converted;
+    }
+
+    return 1;
+}
 
 /**
  * @brief Return the receiver's unsigned halfword at offset 0x1050.
@@ -2454,21 +4429,6 @@ s32 func_002F11F0(FieldClass15B9C0* object, u8* data)
     }
 
     return written;
-}
-
-/**
- * @brief Decode a character's flags after validating the flags/experience checksum.
- * @param record Character record.
- * @return Flags, or five for an invalid checksum.
- */
-static inline u32 character_flags(const LibCharacterRecord* record)
-{
-    if (record->flags_experience_checksum != (record->checksum_salt ^ (record->encoded_experience ^ (record->encoded_flags + record->checksum_salt))))
-    {
-        return 5;
-    }
-
-    return record->encoded_flags ^ 0x7DE3F7E3;
 }
 
 /**

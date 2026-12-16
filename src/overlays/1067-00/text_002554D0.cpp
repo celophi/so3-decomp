@@ -6,6 +6,8 @@
 #include "overlays/1067-00/field_message_windows.h"
 #include "overlays/1067-00/text_002764D0.h"
 #include "overlays/1067-00/field_class_1539D0.h"
+#include "overlays/1067-00/text_00200710.h"
+#include "overlays/lib/renderer.h"
 #include "overlays/lib/animation.h"
 #include "overlays/lib/quaternion.h"
 #include "overlays/lib/quaternion_inlines.h"
@@ -414,7 +416,284 @@ s32 FieldClass1539D0::func_0020BF00()
     return 1;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002554D0", update__16FieldClass1539D0Fv);
+/**
+ * @brief Load the script's text resource slot unless it is already loaded.
+ * @param script Script that owns the slot.
+ */
+static inline void load_text_slot(FieldClass1516A0* script)
+{
+    if ((s32)script->unk550 > 0)
+    {
+        return;
+    }
+
+    u32* data = static_cast<u32*>(script->script_data);
+
+    if (data[1])
+    {
+        script->unk550 = lib_load_resource_slot(g_field_runtime, reinterpret_cast<u8*>(data) + data[1]);
+    }
+    else if (script->unk59d_3 && script->unk54c)
+    {
+        script->unk550 = lib_load_resource_slot(g_field_runtime, script->unk54c);
+    }
+}
+
+/**
+ * @brief Return the field script's text resource slot, loading it first when it isn't loaded yet.
+ * @return Resource slot.
+ */
+static inline u32 field_script_text_source()
+{
+    FieldClass1516A0* script = reinterpret_cast<FieldClass1516A0*>(g_field_context_ref->context->unk38);
+
+    if ((s32)script->unk550 <= 0 && script->script_data)
+    {
+        load_text_slot(script);
+    }
+
+    return script->unk550;
+}
+
+/**
+ * @brief Set the value and callback the player reports when its animation finishes.
+ * @param player Animation player.
+ * @param callback Object to notify.
+ * @param value Value to report.
+ */
+static inline void field_set_finish(FieldClass1502E0* player, FieldClass1DD400* callback, s32 value)
+{
+    player->unk94 = value;
+    player->unk88 = callback;
+}
+
+/**
+ * @brief Bind a message window to its receiver and load its text.
+ * @param window Window to set up.
+ * @param receiver Receiver told when the window closes.
+ * @param source Resource source word.
+ * @param key Text resource key.
+ */
+static inline void init_window(FieldClass1537F0* window, FieldClass1DD400* receiver, u32 source, s32 key)
+{
+    window->receiver = receiver;
+    window->text.pad_index = 0;
+    func_461FA0(window, source, key, 0, 150.0f, 152.0f, 366.0f, 138.0f, false);
+}
+
+/**
+ * @brief Scale every component of a vector.
+ * @param v Vector to scale.
+ * @param s Scale factor.
+ * @return The scaled copy.
+ */
+static inline FieldVec4B scale_vector(const FieldVec4B& v, float s)
+{
+    FieldVec4B result;
+    result.x = v.x * s;
+    result.y = v.y * s;
+    result.z = v.z * s;
+    result.w = v.w * s;
+    return result;
+}
+
+/**
+ * @brief Return the field context's player.
+ * @param context Field context.
+ * @return The player.
+ */
+static inline FieldClass150EB0* field_player(const ResidentContext* context)
+{
+    return static_cast<FieldClass150EB0*>(context->unk18);
+}
+
+// TODO: Only matches at optimization level 4; I don't know what the rest of the file does differently.
+#pragma push
+#pragma optimization_level 4
+/** @brief Run the event's states: open the entry, show its messages, play the player's motion and let the field go. */
+void FieldClass1539D0::update()
+{
+    FieldClass152430::update();
+    FieldClass153330::update();
+
+    if (!unk5f5_0)
+    {
+        return;
+    }
+
+    ResidentContext* context = g_field_context_ref->context;
+    FieldClass150EB0* player = field_player(context);
+
+    switch (state)
+    {
+    case 0:
+        unk5e8 -= g_frame_ticks;
+
+        if (unk5e8 <= 0.0f)
+        {
+            state = 1;
+            unk4b5_6 = 1;
+        }
+
+        break;
+    case 1:
+    {
+        unk5bc += g_frame_ticks / 15.0f;
+
+        if (!(unk5bc <= 1.0f))
+        {
+            unk5bc = 1.0f;
+
+            if (unk5b4 < 0 || (unk5ac & 0x1A))
+            {
+                state = 3;
+            }
+            else
+            {
+                state = 2;
+                unk5e0 = new (0) FieldClass1538D0;
+                s8 sound_type = (unk5a8 & 0x80000000) ? 0x7F : (s8)(unk5ac >> 24);
+                unk5e0->init(&finish, field_script_text_source(), unk5b4, 1, sound_type, 0);
+                static_cast<LibRenderer*>(g_renderer)->append_node(static_cast<LibCallbackTransform*>(unk5e0), -1);
+            }
+        }
+
+        FieldVec4B turn;
+        FieldVec4B orientation;
+
+        lib_quaternion_from_axis_angle(&turn, reinterpret_cast<const LibVector4*>(&FieldVec4A(-1.0f, 0.0f, 0.0f, 1.6493361f)));
+        turn = scale_vector(multiply_rotations(turn, unk5d0), 0.5f);
+        lib_quaternion_slerp_async(&orientation, &unk5d0, &turn, unk5bc);
+        unk5c4->set_orientation(reinterpret_cast<const LibVector4*>(&orientation));
+        break;
+    }
+    case 9:
+    {
+        unk5bc -= g_frame_ticks / 15.0f;
+
+        if (unk5bc <= 0.0f)
+        {
+            unk5bc = 0.0f;
+            state = 3;
+            resident_sound_play(g_sound, 0x193, 0, 0, 0x7F, 0x40, 0);
+        }
+
+        FieldVec4B turn;
+        FieldVec4B orientation;
+
+        lib_quaternion_from_axis_angle(&turn, reinterpret_cast<const LibVector4*>(&FieldVec4A(-1.0f, 0.0f, 0.0f, 1.6493361f)));
+        turn = scale_vector(multiply_rotations(turn, unk5d0), 0.5f);
+        lib_quaternion_slerp_async(&orientation, &unk5d0, &turn, unk5bc);
+        unk5c4->set_orientation(reinterpret_cast<const LibVector4*>(&orientation));
+        break;
+    }
+    case 8:
+        if (unk5ec < 0)
+        {
+            void* data = func_00201EA0(context->unk2c, 0x535953, 0, 0);
+
+            if (data)
+            {
+                unk5f0 = lib_load_resource_slot(g_field_runtime, (void*)(((u32)data + 127) & ~127));
+                unk5e4 = new (0) FieldClass1537F0;
+                init_window(unk5e4, &finish, unk5f0, 0x23);
+                static_cast<LibRenderer*>(g_renderer)->append_node(static_cast<LibCallbackTransform*>(unk5e4), -1);
+                state = 2;
+            }
+            else
+            {
+                state = 3;
+            }
+
+            break;
+        }
+
+        state = 3;
+        // fall through
+    case 3:
+        if (unk5f5_3)
+        {
+            player->unk3a0->func_001E8E00(player->unk3ac | 0x3A0000, 7, 0.0f, 0.0f, 0.0f, 1.0f, -1.0f);
+            FieldClass1539C0* callback = new (0) FieldClass1539C0;
+            callback->owner = this;
+            field_set_finish(player->unk3a0, callback, 1);
+            state = 4;
+        }
+        else
+        {
+            state = 5;
+        }
+
+        if (unk5ac & 8)
+        {
+            reinterpret_cast<FieldClass1516A0*>(g_field_context_ref->context->unk38)->func_0021DC60(unk5b4, (unk5b0 << 8) | 2);
+            unk5f5_2 = 1;
+        }
+        else
+        {
+            unk5f5_2 = 0;
+        }
+
+        unk5e0 = 0;
+        break;
+    case 5:
+        if (unk5f5_3)
+        {
+            player->func_00202580();
+            player->func_00200110(0);
+            FieldClass155690* sound = new (0) FieldClass155690;
+            func_0027A550(reinterpret_cast<FieldState2A550*>(sound), -1, reinterpret_cast<const FieldSource2A550*>(player), 0, 0x14B, 0x7F, 0, 0);
+            reinterpret_cast<FieldClass1557B0*>(g_field_context_ref->context->unk58)->append_node(sound, -1);
+        }
+
+        unk5c0 = 5.0f;
+        state = 6;
+        break;
+    case 6:
+        if (!(unk5c0 <= 0.0f))
+        {
+            unk5c0 -= g_frame_ticks;
+            break;
+        }
+
+        if (!unk5f5_2)
+        {
+            context->unk38->unk4c8_0 = 0;
+        }
+
+        state = 7;
+        unk4b5_6 = 0;
+        break;
+    case 7:
+        unk5e0 = 0;
+        unk5e4 = 0;
+
+        if (unk5ec < 0)
+        {
+            if (unk5f0 >= 0)
+            {
+                lib_release_resource_slot(g_field_runtime, unk5f0);
+                unk5f0 = -1;
+            }
+
+            unk5bc = 0.0f;
+
+            FieldVec4B turn;
+            FieldVec4B orientation;
+
+            lib_quaternion_from_axis_angle(&turn, reinterpret_cast<const LibVector4*>(&FieldVec4A(-1.0f, 0.0f, 0.0f, 1.6493361f)));
+            turn = scale_vector(multiply_rotations(turn, unk5d0), 0.5f);
+            lib_quaternion_slerp_async(&orientation, &unk5d0, &turn, unk5bc);
+            unk5c4->set_orientation(reinterpret_cast<const LibVector4*>(&orientation));
+            state = 0;
+            unk5f5_0 = 0;
+            unk5f5_1 = 0;
+        }
+
+        break;
+    }
+}
+#pragma pop
 
 /**
  * @brief Store a new Fol amount, limited to 0 through 99999999, when the record checksum is valid, and reseal it.
@@ -573,22 +852,6 @@ void FieldClass1539D0::func_00204210()
     func_002485B0(unk80, group + 0x30, group, 0.9f);
     unk58e = static_cast<FieldNameRecord24BE00*>(unk448)->unk08;
     unk58f = static_cast<FieldNameRecord24BE00*>(unk448)->unk09;
-}
-
-/**
- * @brief Scale every component of a vector.
- * @param v Vector to scale.
- * @param s Scale factor.
- * @return The scaled copy.
- */
-static inline FieldVec4B scale_vector(const FieldVec4B& v, float s)
-{
-    FieldVec4B result;
-    result.x = v.x * s;
-    result.y = v.y * s;
-    result.z = v.z * s;
-    result.w = v.w * s;
-    return result;
 }
 
 // TODO: Only level 4 reads the quaternions' components straight off the stack like the game does.

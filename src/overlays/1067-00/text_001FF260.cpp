@@ -432,12 +432,6 @@ void FieldClass150D00::func_00208E60()
     }
 }
 
-// TODO: The game inlines this destructor into FieldClass150D30's, but text_001E6C50 still emits its own copy in the
-// middle of the unit, which only its explicit definition reproduces until func_001EB6B0 is decompiled.
-inline FieldClass150420::~FieldClass150420()
-{
-}
-
 // TODO: The game inlines all five base destructors here, one more than the default inline depth allows.
 #pragma push
 #pragma inline_depth(5)

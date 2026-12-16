@@ -14,9 +14,21 @@
 #include "overlays/1067-00/text_00200710.h"
 #include "overlays/1067-00/text_00212560.h"
 #include "overlays/1067-00/text_0021FB80.h"
+#include "overlays/1067-00/field_class_153400.h"
+#include "overlays/1067-00/field_frame.h"
+#include "overlays/1067-00/text_0023D390.h"
+#include "overlays/1067-00/text_00272360.h"
+#include "overlays/1067-00/text_0027D380.h"
+#include "overlays/1067-00/text_002764D0.h"
+#include "overlays/1067-00/text_001FF260.h"
+#include "overlays/1067-00/text_002AE9E0.h"
+#include "sdk/main/libm_guess_0013F3E0.h"
+#include "main/sound.h"
 #include "vu0.h"
 
 extern "C" void* D_001B64F8;
+
+extern "C" void func_44B210(LibCallbackTransform* object);
 
 /* Lib.bin data, not owned by this overlay: GS register values passed to resident_packet_set_alpha_2. */
 extern "C" u64 D_4ED330[];
@@ -2094,7 +2106,7 @@ void FieldClass1504F0::func_001EB590()
     if (unk14)
     {
         FieldVec4A scale(1.0f, 1.0f, 1.0f, 1.0f);
-        func_00249880(unk14, &scale);
+        func_00249880(reinterpret_cast<FieldObject24B6B0*>(unk14), &scale);
         unk14->unk590_2 = 0;
         unk14->unk590_3 = 0;
         unk14 = 0;
@@ -2123,11 +2135,632 @@ void func_001EB690(FieldCountOwner34* object, s32 count)
     }
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_001E6C50", func_001EB6B0);
-
-FieldClass150420::~FieldClass150420()
+/**
+ * @brief Read which of some buttons were just pressed.
+ * @param mask Buttons to read.
+ * @return The pressed buttons in the mask.
+ */
+static inline u32 pressed_buttons(u32 mask)
 {
+    return reinterpret_cast<FieldInputState*>(g_field_context_ref->context->input)->button_masks[4] & mask;
 }
+
+/**
+ * @brief Test whether the actor has started to disappear.
+ * @param actor Actor to test.
+ * @return Nonzero once either state bit is set.
+ */
+static inline u8 is_disappearing(const FieldClass153400* actor)
+{
+    return actor->unk590_0 | actor->unk590_1;
+}
+
+/**
+ * @brief Stop marking an actor, resetting its color unless it has started to disappear.
+ * @param actor Marked actor.
+ */
+static inline void unmark_actor(FieldClass153400* actor)
+{
+    u8 flags = actor->unk590_0 | actor->unk590_1;
+
+    if (!flags)
+    {
+        func_00249880(reinterpret_cast<FieldObject24B6B0*>(actor), &FieldVec4A(1.0f, 1.0f, 1.0f, 1.0f));
+        actor->unk590_2 = 0;
+    }
+
+    actor->unk590_3 = 0;
+}
+
+/**
+ * @brief Stop marking the target unless there is none, and forget it.
+ * @param action Action holding the target.
+ */
+static inline void clear_target(FieldClass1504F0* action)
+{
+    FieldClass153400* target = action->unk14;
+
+    if (target)
+    {
+        unmark_actor(target);
+        action->unk14 = 0;
+    }
+}
+
+/**
+ * @brief Reset the target's color and marks unless there is none, and forget it.
+ * @param action Action holding the target.
+ */
+static inline void drop_target(FieldClass1504F0* action)
+{
+    if (action->unk14)
+    {
+        FieldVec4A scale(1.0f, 1.0f, 1.0f, 1.0f);
+        func_00249880(reinterpret_cast<FieldObject24B6B0*>(action->unk14), &scale);
+        action->unk14->unk590_2 = 0;
+        action->unk14->unk590_3 = 0;
+        action->unk14 = 0;
+    }
+}
+
+/**
+ * @brief Drop the target, release the action and block the player's action button once.
+ * @param action Action to finish.
+ */
+static inline void finish_action(FieldClass1504F0* action)
+{
+    drop_target(action);
+    lib_object_detach_owner(action);
+    action->func_001DD7B0();
+    static_cast<FieldClass152350*>(g_field_context_ref->context->unk18)->unk6d3_1 = 1;
+}
+
+/**
+ * @brief Show or hide a container.
+ * @param container Container to change.
+ * @param visible Nonzero to show it.
+ */
+static inline void set_visible(LibContainer* container, u8 visible)
+{
+    container->unkab = visible;
+}
+
+/**
+ * @brief Set an actor's scale.
+ * @param actor Actor to change.
+ * @param scale New scale.
+ */
+static inline void set_scale(FieldClass153400* actor, const FieldVec4A& scale)
+{
+    reinterpret_cast<FieldVec4B&>(actor->unk50) = scale;
+}
+
+/**
+ * @brief Get the actor's shape owners.
+ * @param actor Actor to read.
+ * @return First shape owner.
+ */
+static inline FieldShapeOwner18* actor_shapes(const FieldClass153400* actor)
+{
+    return static_cast<FieldShapeOwner18*>(actor->unk448);
+}
+
+/**
+ * @brief Test whether the actor can be picked at all.
+ * @param actor Actor to test.
+ * @return Whether flag 8 is clear.
+ */
+static inline bool can_pick(const FieldClass153400* actor)
+{
+    if (actor->unk4c0 & 8)
+    {
+        return false;
+    }
+
+    return true;
+}
+
+/**
+ * @brief Test whether item 499 works on the actor.
+ * @param actor Actor to test.
+ * @return Whether flag 0x800 is set.
+ */
+static inline bool takes_item_499(const FieldClass153400* actor)
+{
+    if (actor->unk4c0 & 0x800)
+    {
+        return true;
+    }
+
+    return false;
+}
+
+/**
+ * @brief Test whether item 498 works on the actor.
+ * @param actor Actor to test.
+ * @return Whether flag 0x20 is set.
+ */
+static inline bool takes_item_498(const FieldClass153400* actor)
+{
+    if (actor->unk4c0 & 0x20)
+    {
+        return true;
+    }
+
+    return false;
+}
+
+/**
+ * @brief Test bits of the actor's word at offset 0x204.
+ * @param actor Actor to test.
+ * @param mask Bits to test.
+ * @return One when any of the bits is set, otherwise zero.
+ */
+static inline u8 has_unk204_bits(const FieldClass152430* actor, u32 mask)
+{
+    return (actor->unk204 & mask) ? 1 : 0;
+}
+
+/**
+ * @brief Show a number in a widget.
+ * @param widget Number widget.
+ * @param value Number to show.
+ */
+static inline void show_number(LibObject174F20* widget, u32 value)
+{
+    widget->numeric_value = value;
+    widget->needs_redraw = 1;
+}
+
+// TODO: The command and transition constructors are all inlined here, deeper than the default inline depth goes.
+#pragma push
+#pragma inline_depth(6)
+/** @brief Pick the object the player can act on, mark it, and run the action the player starts on it. */
+void FieldClass1504F0::update()
+{
+    if (func_002B0BC0(reinterpret_cast<FieldFlagOwner2B0BC0*>(g_field_context_ref->context)))
+    {
+        return;
+    }
+
+    if (!unk4d_2)
+    {
+        resident_sound_play(g_sound, 5, 0, 0, 127, 64, 0);
+        unk4d_2 = 1;
+    }
+
+    if (!func_00220630(static_cast<FieldClass152350*>(g_field_context_ref->context->unk18), 1) || g_field_context_ref->context->unkde_4)
+    {
+        g_field_context_ref->context->unkde_3 = 0;
+        finish_action(this);
+        return;
+    }
+
+    if (g_field_context_ref->context->unkdd.unk6 && unk4d_0)
+    {
+        unk4d_0 = 0;
+        func_44B210(&static_cast<LibCallbackTransform&>(*unk18));
+        clear_target(this);
+
+        if (unk40)
+        {
+            unk40->func_001DD7B0();
+            unk40 = 0;
+        }
+
+        if (unk20)
+        {
+            unk20->destroy();
+            unk20 = 0;
+        }
+
+        for (s32 i = 0; i < 2; i++)
+        {
+            if (unk2c[i])
+            {
+                unk2c[i]->destroy();
+                unk2c[i] = 0;
+            }
+
+            if (unk34[i])
+            {
+                unk34[i]->destroy();
+                unk34[i] = 0;
+            }
+        }
+    }
+
+    if (!g_field_context_ref->context->unkdd.unk6 && !unk4d_0)
+    {
+        unk4d_0 = 1;
+        lib_queue_display_object(g_field_runtime, unk18);
+        void* data = func_00201EA0(g_field_context_ref->context->unk2c, 0x535953, 0, 0);
+
+        if (data)
+        {
+            unk3c = lib_load_resource_slot(g_field_runtime, (void*)(((u32)data + 127) & ~127));
+            unk20 = new (0) LibTextWidget;
+
+            if (unk20 && unk20->init_resource_rectangle(16.0f, 56.0f, 352.0f, 48.0f, unk3c, 1, 0))
+            {
+                lib_container_attach_widget(unk18, unk20);
+                func_001ED160();
+            }
+        }
+    }
+
+    if (g_field_context_ref->context->unkdd.unk6)
+    {
+        return;
+    }
+
+    if ((pressed_buttons(g_field_context_ref->unk04->unk06)) && !g_field_context_ref->context->unk38->unk4c8_0)
+    {
+        resident_sound_play(g_sound, 2, 0, 0, 127, 64, 0);
+        g_field_context_ref->context->unkde_3 = 0;
+        finish_action(this);
+        return;
+    }
+
+    if (g_field_context_ref->context->unkdd.unk4 || g_field_context_ref->context->unkde_2 ||
+        (g_field_context_ref->context->unkde_1 && !g_field_context_ref->context->unkdd.unk1))
+    {
+        finish_action(this);
+        return;
+    }
+
+    FieldClass152350* player = static_cast<FieldClass152350*>(g_field_context_ref->context->unk18);
+
+    if (unk4c)
+    {
+        switch (unk4c)
+        {
+        case 1:
+            if ((unk44 -= field_frame_ticks()) <= 0.0f)
+            {
+                if (unk40)
+                {
+                    unk40->func_001DD7B0();
+                    unk40 = 0;
+                }
+
+                func_0024A8C0(unk14);
+                const FieldVec4A* white = &FieldVec4A(1.0f, 1.0f, 1.0f, 1.0f);
+                set_scale(unk14, *white);
+                unk14->func_00204EC0(0);
+                unk14 = 0;
+                unk4c = 2;
+                unk44 = 40.0f;
+
+                if (!unk4d_3)
+                {
+                    FieldClass155D20* effect = new (0) FieldClass155D20;
+                    static_cast<FieldClass154E90*>(g_field_context_ref->context->unk54)->append_node(effect, -1);
+                }
+            }
+
+            break;
+
+        case 2:
+            if (unk4d_3)
+            {
+                unk44 = 0.0f;
+            }
+            else
+            {
+                unk44 -= field_frame_ticks();
+            }
+
+            if (unk44 <= 0.0f)
+            {
+                FieldClass150D30* command = new FieldClass150D30(player->unk3ac | 0x310000, 1, 3.0f, 0.0f, -1.0f, 0.0f, 0);
+                player->unk384->append_node(command, -1);
+                func_002004E0(static_cast<FieldClass150D50*>(player->unk384), 0);
+                unk4c = 3;
+                unk44 = 15.0f;
+            }
+
+            break;
+
+        case 3:
+            if ((unk44 -= field_frame_ticks()) <= 0.0f)
+            {
+                if (!unk4d_3)
+                {
+                    g_field_context_ref->context->unk38->unk4c8_0 = 0;
+                }
+
+                unk4c = 0;
+                unk4d_3 = 0;
+            }
+
+            break;
+        }
+
+        return;
+    }
+
+    if (g_field_context_ref->context->unk38->unk4c8_0)
+    {
+        if (!unk4d_7)
+        {
+            unk18->unkab = 0;
+
+            drop_target(this);
+
+            if (unk40)
+            {
+                unk40->func_001DD7B0();
+                unk40 = 0;
+            }
+
+            unk4d_7 = 1;
+        }
+
+        return;
+    }
+
+    if (unk4d_7)
+    {
+        set_visible(unk18, 1);
+        unk4d_3 = 0;
+        unk4d_7 = 0;
+    }
+
+    if (unk48 > 0.0f)
+    {
+        unk48 -= g_frame_ticks;
+        return;
+    }
+
+    if (reinterpret_cast<FieldInputState*>(g_field_context_ref->context->input)->button_masks[4] & 1)
+    {
+        FieldClass155540* transition = new (0) FieldClass155540;
+
+        if (func_00278760(transition, 0, 0, 0, 50.0f))
+        {
+            g_update_list->append_node(transition, -1);
+        }
+
+        return;
+    }
+
+    if (has_unk204_bits(player, 0x200))
+    {
+        return;
+    }
+
+    ItemCreationCategoryRecord* item_499 = &static_cast<ResidentObject1B64F8*>(D_001B64F8)->item_types[499];
+    ItemCreationCategoryRecord* item_498 = &static_cast<ResidentObject1B64F8*>(D_001B64F8)->item_types[498];
+    FieldFlaggedListObject* head = static_cast<FieldFlaggedListObject*>(g_field_context_ref->context->unk04);
+    ResidentContextObject38* state = g_field_context_ref->context->unk38;
+    FieldVec4A position = player->unk20;
+    float height = player->unkA4;
+    FieldClass153400* actor = reinterpret_cast<FieldClass153400*>(head);
+    FieldClass153400* best;
+    LibTransform* transform = static_cast<LibTransform*>(player->unk80);
+
+    if (!transform->matrix_ready)
+    {
+        transform->update_transform_matrix();
+    }
+
+    LibMatrix44Value matrix;
+    vu0_start_microprogram_2d0_vf1_vf4(transform->get_transform_matrix());
+    vu0_wait_microprogram();
+    vu0_store_vf1_vf4(&matrix);
+    FieldVec4A center = position;
+    center.y -= 0.25f * height;
+    float best_distance = 3.4028235e38f;
+
+    for (;;)
+    {
+        actor = reinterpret_cast<FieldClass153400*>(actor->unk08);
+
+        if (field_is_list_head(head, actor))
+        {
+            break;
+        }
+
+        u32 flags = actor->unk78;
+
+        if (!(flags & 0x800))
+        {
+            continue;
+        }
+
+        if (flags & 0x200)
+        {
+            continue;
+        }
+
+        if (!actor->func_00204420())
+        {
+            continue;
+        }
+
+        if (is_disappearing(actor))
+        {
+            continue;
+        }
+
+        if (!can_pick(actor))
+        {
+            continue;
+        }
+
+        if (!unk4d_6)
+        {
+            bool usable = false;
+
+            if (func_00217600(state, 0x810) && item_499->inventory_count > 0 && takes_item_499(actor))
+            {
+                usable = true;
+            }
+
+            if (func_00217600(state, 0x80F) && item_498->inventory_count > 0 && takes_item_498(actor))
+            {
+                usable = true;
+            }
+
+            if (!usable)
+            {
+                continue;
+            }
+        }
+
+        FieldVec4B low;
+        FieldVec4B high;
+        func_0023DB10(actor, reinterpret_cast<FieldVec4A*>(&low), reinterpret_cast<FieldVec4A*>(&high));
+
+        if (position.y < low.y)
+        {
+            continue;
+        }
+
+        if (!(position.y - height <= high.y))
+        {
+            continue;
+        }
+
+        low -= FieldVec4B(150.0f, 150.0f, 150.0f, 150.0f);
+        high += FieldVec4B(150.0f, 150.0f, 150.0f, 150.0f);
+
+        if (position.x < low.x)
+        {
+            continue;
+        }
+
+        if (!(position.x < high.x))
+        {
+            continue;
+        }
+
+        if (position.z < low.z)
+        {
+            continue;
+        }
+
+        if (!(position.z < high.z))
+        {
+            continue;
+        }
+
+        FieldVec4B sphere = func_0024BFE0(actor);
+        FieldVec4B offset = reinterpret_cast<const FieldVec4B&>(center) - sphere;
+        float distance = field_length(offset) - sphere.w;
+
+        if (!(distance <= 150.0f))
+        {
+            continue;
+        }
+
+        sphere.set(*actor->get_position());
+        sphere.w = 1.0f;
+        func_00433730(&matrix, &sphere, &sphere);
+        float angle = func_00142148(sphere.x, sphere.z);
+
+        if (!(angle <= 0.7853982f))
+        {
+            continue;
+        }
+
+        if (angle < -0.7853982f)
+        {
+            continue;
+        }
+
+        if (best_distance <= distance)
+        {
+            continue;
+        }
+
+        best_distance = distance;
+        best = actor;
+    }
+
+    if (best_distance == 3.4028235e38f)
+    {
+        clear_target(this);
+
+        if (unk40)
+        {
+            unk40->func_001DD7B0();
+            unk40 = 0;
+        }
+    }
+    else
+    {
+        FieldClass153400* target = unk14;
+
+        if (target != best)
+        {
+            if (target)
+            {
+                unmark_actor(target);
+            }
+
+            best->unk590_2 = 0;
+
+            u8 flags = best->unk590_0 | best->unk590_1;
+
+            if (!flags)
+            {
+                best->unk590_3 = 1;
+            }
+
+            if (unk40)
+            {
+                unk40->func_001DD7B0();
+                unk40 = 0;
+            }
+
+            unk40 = new (0) FieldClass1504C0;
+            unk40->unkc4_5 = 1;
+            unk40->unkc4_1 = 1;
+            unk40->func_001EB2F0(actor_shapes(best), *reinterpret_cast<FieldShapeData10**>(
+                                                         static_cast<FieldClass151510*>(g_field_context_ref->context->unk08->current_object)->unkA8));
+            static_cast<LibUpdateList&>(*static_cast<FieldClass1534B0*>(g_field_context_ref->context->unk48)).append_node(unk40, -1);
+        }
+
+        unk14 = best;
+    }
+
+    bool usable = false;
+
+    if (unk4d_6 || (!unk4d_6 && func_00217600(state, 0x80F) && item_498->inventory_count > 0) || (func_00217600(state, 0x810) && item_499->inventory_count > 0))
+    {
+        usable = true;
+    }
+
+    if ((pressed_buttons(g_field_context_ref->unk04->unk00)) && unk14 && usable)
+    {
+        unk4c = 1;
+        unk44 = 20.0f;
+        g_field_context_ref->context->unk38->unk4c8_0 = 1;
+        FieldClass152350* user = static_cast<FieldClass152350*>(g_field_context_ref->context->unk18);
+        FieldClass150D30* command = new FieldClass150D30(user->unk3ac | 0x2F0000, 1, 2.0f, 0.0f, -1.0f, 10.0f, 0);
+        user->unk384->append_node(command, -1);
+        command = new FieldClass150D30(user->unk3ac | 0x300000, 0x100, 1.5f, 0.0f, -1.0f, 0.0f, 0);
+        user->unk384->append_node(command, -1);
+        func_002004E0(static_cast<FieldClass150D50*>(user->unk384), 0);
+        ResidentContextObject38* items = g_field_context_ref->context->unk38;
+
+        if (!func_00217600(items, 0x4E9))
+        {
+            if (item_499->inventory_count > 0 && takes_item_499(unk14))
+            {
+                show_number(unk34[0], func_00217320(reinterpret_cast<FieldScriptObject151D40*>(items), 500, -1));
+            }
+
+            if (item_498->inventory_count > 0 && takes_item_498(unk14))
+            {
+                show_number(unk34[1], func_00217320(reinterpret_cast<FieldScriptObject151D40*>(items), 499, -1));
+            }
+        }
+    }
+}
+#pragma pop
 
 s32 func_001ECF10(const FieldGatedObject448* object)
 {
@@ -2173,7 +2806,7 @@ FieldClass1504F0::~FieldClass1504F0()
         unk40 = 0;
     }
 
-    FieldObject24B6B0* target = unk14;
+    FieldClass153400* target = unk14;
 
     if (target)
     {
@@ -2182,7 +2815,7 @@ FieldClass1504F0::~FieldClass1504F0()
         if (!flags)
         {
             FieldVec4A scale(1.0f, 1.0f, 1.0f, 1.0f);
-            func_00249880(target, &scale);
+            func_00249880(reinterpret_cast<FieldObject24B6B0*>(target), &scale);
             target->unk590_2 = 0;
         }
 

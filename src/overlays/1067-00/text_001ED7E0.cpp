@@ -465,10 +465,6 @@ struct FieldLateCommandStream
     u32* args;
 };
 
-extern "C" void func_4289B0(FieldLateIndexedObject*);
-
-extern "C" void func_428C80(FieldLateIndexedObject*);
-
 /** @brief Initialize the inherited resource loader. */
 inline FieldHeapSceneResourceLoader::FieldHeapSceneResourceLoader()
 {
