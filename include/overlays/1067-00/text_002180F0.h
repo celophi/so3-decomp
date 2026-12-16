@@ -17,6 +17,10 @@ s32 func_00218190(FieldScriptObject151D40* object, u32 count);
 
 s32 func_0021B9F0(FieldScriptObject151D40* object, s32 slot, s32 character_id);
 
+/**
+ * @brief Clear the status flags of every regular party character that has one, and give it at least 1 HP and 1 MP.
+ * @param object Script command receiver.
+ */
 void func_0021BD60(FieldScriptObject151D40* object);
 
 void func_0021C140(FieldScriptObject151D40* object, s32 slot);

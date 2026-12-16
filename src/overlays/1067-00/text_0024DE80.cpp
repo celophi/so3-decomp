@@ -1346,7 +1346,426 @@ void FieldClass153730::render()
     func_4DC4F0(g_packet_queue, 2, 0, chunk->address & 0x0FFFFFFF, chunk->size, static_cast<FieldClass1DD400*>(this));
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0024DE80", func_00250920);
+struct LibRingPacket;
+
+/* Lib.bin call, not owned by this overlay. */
+extern "C" LibRingPacket* func_004DB410(LibPacketRing* ring, const LibRingPacket* packet, u64 value);
+
+extern LibPacketRing* D_001B6644;
+
+/**
+ * @brief Build the map's line colour with the fade as its alpha.
+ * @param map Map with the fade and the colour mode.
+ * @param highlighted Nonzero for the highlighted colour.
+ * @return Packed colour; undefined for modes other than 0 and 1.
+ */
+static inline u32 map_colour(const FieldClass153730* map, s32 highlighted)
+{
+    u32 colour;
+
+    switch (map->unk13db)
+    {
+    case 0:
+        if (highlighted)
+        {
+            colour = (s32)(64.0f * map->unk13d0 / 128.0f) << 24 | 0xFFFF60;
+        }
+        else
+        {
+            colour = (s32)(64.0f * map->unk13d0 / 128.0f) << 24 | 0x808030;
+        }
+
+        break;
+    case 1:
+        if (highlighted)
+        {
+            colour = (s32)(40.0f * map->unk13d0 / 128.0f) << 24 | 0xFFFF60;
+        }
+        else
+        {
+            colour = (s32)(40.0f * map->unk13d0 / 128.0f) << 24 | 0x808030;
+        }
+
+        break;
+    }
+
+    return colour;
+}
+
+/** Position of one block of a map image, with the offset to the next block. */
+struct FieldMapChunk
+{
+    s16 x;
+    s16 y;
+    u32 next;
+};
+
+/**
+ * @brief Build a UV value that points at a texel's centre.
+ * @param u Texel column.
+ * @param v Texel row.
+ * @return UV register value.
+ */
+static inline u64 texel_centre(s32 u, s32 v)
+{
+    return (s64)(s32)((u * 16 + 8) | ((v * 16 + 8) << 16));
+}
+
+/**
+ * @brief Build an XYZ2 value for a point of the map window.
+ * @param depth Depth value.
+ * @param x Horizontal position in pixels.
+ * @param y Vertical position in pixels.
+ * @return XYZ2 register value.
+ */
+static inline u64 map_point(s32 depth, s32 x, s32 y)
+{
+    return ((s64)depth << 32) | ((s64)(x << 4) | ((s64)(y << 4) << 16));
+}
+
+/**
+ * @brief Build the field map's packet: upload the image blocks in view, draw them, then draw the markers.
+ *
+ * Maps with flag bit 0 only show the cells whose bit is set in the save data's section, joined into horizontal runs.
+ * @param map Map to draw.
+ * @param matrix Camera passed on to the marker pass.
+ */
+extern "C" void func_00250920(FieldClass153730* map, const void* matrix)
+{
+    s32 columns;
+    s32 base;
+    const u8* flags;
+    LibImageInfo* image;
+    s32 u;
+    s32 v;
+    s32 width;
+    s32 height;
+    u32 colour = map_colour(map, 0);
+    LibImageHeader* header = reinterpret_cast<LibImageHeader*>(reinterpret_cast<u8*>(map->values) + 0x20);
+    image = reinterpret_cast<LibImageInfo*>(reinterpret_cast<u8*>(header) + header->image_offset);
+    u32 texture = g_texture_cache->find_texture(reinterpret_cast<LibTextureRequest*>(image), *reinterpret_cast<u32*>(header->name), header->id, 0x3B,
+                                                header->flags, 1, 0);
+
+    if (texture < 2)
+    {
+        g_texture_cache->release_unstamped();
+        texture = g_texture_cache->find_texture(reinterpret_cast<LibTextureRequest*>(image), *reinterpret_cast<u32*>(header->name), header->id, 0x3B,
+                                                header->flags, 1, 0);
+    }
+
+    if (texture)
+    {
+        map->unk13d4 = texture;
+    }
+    else
+    {
+        g_texture_cache->stamp = 0;
+        return;
+    }
+
+    if (header->unk02)
+    {
+        LibImagePalette* palette = reinterpret_cast<LibImagePalette*>(reinterpret_cast<u8*>(header) + header->palette_offset);
+        u32 clut = g_texture_cache->func_004A6EA0(header, 0x3A, 0);
+
+        if (clut)
+        {
+            u32 upload = reinterpret_cast<u32>(func_004DB410(D_001B6644, reinterpret_cast<const LibRingPacket*>(palette),
+                                                             (palette->bitbltbuf & ~(0x3FFFULL << 32)) | (((u64)clut >> 6) << 32)));
+            s32 blocks = (header->palette_size + 15) / 16;
+            map->chain_cursor->control = DMA_TAG(7, DMA_TAG_ID_REF, upload + 0x10);
+            map->chain_cursor++;
+            map->chain_cursor->control = DMA_TAG(blocks, DMA_TAG_ID_REF, palette->colors);
+            map->chain_cursor++;
+            map->chain_cursor->control = DMA_TAG(0, DMA_TAG_ID_END, 0);
+            map->chain_cursor++;
+            map->extra_packets[map->extra_count] = reinterpret_cast<u32>(map->chain_cursor - 3) & 0x0FFFFFFF;
+            map->extra_count++;
+            map->unk13c5_0 = 1;
+        }
+    }
+
+    u64 tex0 = g_texture_cache->entries[g_texture_cache->slot_entries[0x3B]].tex0;
+    u64 clut_tex0 = g_texture_cache->get_clut_tex0(0x3A, 0, 1) | 0x621300000ULL;
+    tex0 |= g_texture_cache->get_clut_tex0(0x3A, 0, 2);
+    resident_packet_set_tex0_2(map->packet, clut_tex0);
+    resident_packet_set_tex0_2(map->packet, tex0);
+    u8* chunk = reinterpret_cast<u8*>(header) + image->pixel_offset;
+    FieldNameSection* section = (FieldNameSection*)resident_find_entry(resident_get_entry_table(resident_get_system()), 4);
+
+    if (map->values->flags & 1)
+    {
+        columns = map->values->width / 16;
+        flags = section->bit_flags;
+        base = D_303CB0[g_field_context_ref->context->unk08->unkb8].unk04;
+    }
+
+    for (;;)
+    {
+        FieldMapChunk* place = reinterpret_cast<FieldMapChunk*>(chunk + 8);
+
+        if (map->scroll_x > place->x + map->values->tile_width || place->x >= map->scroll_x + map->view_width ||
+            map->scroll_y > place->y + map->values->tile_height || map->scroll_y + map->view_height <= place->y)
+        {
+            if (!place->next)
+            {
+                break;
+            }
+
+            chunk += place->next;
+            continue;
+        }
+
+        if ((((reinterpret_cast<u32>(map->chain_cursor) & 0x0FFFFFFF) - reinterpret_cast<u32>(map->unk190)) >> 4) < 0xFE)
+        {
+            LibImagePalette* pixels = reinterpret_cast<LibImagePalette*>(chunk);
+            u32 upload = reinterpret_cast<u32>(func_004DB410(D_001B6644, reinterpret_cast<const LibRingPacket*>(pixels),
+                                                             (pixels->bitbltbuf & ~(0x3FFFULL << 32)) | (((u64)map->unk13d4 >> 6) << 32)));
+            s32 blocks = (s32)(image->data_size + 15) / 16;
+            (map->chain_cursor++)->control = DMA_TAG(7, DMA_TAG_ID_REF, upload + 0x10);
+            (map->chain_cursor++)->control = DMA_TAG(blocks, DMA_TAG_ID_REF, pixels->colors);
+            (map->chain_cursor++)->control = DMA_TAG(0, DMA_TAG_ID_END, 0);
+            map->extra_packets[map->extra_count] = reinterpret_cast<u32>(map->chain_cursor - 3) & 0x0FFFFFFF;
+            map->extra_count++;
+        }
+
+        resident_packet_add_register(map->packet, GS_REGISTER_TEXFLUSH, 0);
+
+        if (!(map->values->flags & 1))
+        {
+            s32 x = place->x - map->scroll_x;
+
+            if (x < 0)
+            {
+                u = map->scroll_x - place->x;
+                x = map->view_x;
+            }
+            else
+            {
+                u = 0;
+                x += map->view_x;
+            }
+
+            s32 y = place->y - map->scroll_y;
+
+            if (y < 0)
+            {
+                v = map->scroll_y - place->y;
+                y = map->view_y;
+            }
+            else
+            {
+                v = 0;
+                y += map->view_y;
+            }
+
+            const FieldValues24* values = map->values;
+            s32 end = map->view_x + map->view_width;
+
+            if (end < values->tile_width + (x - u))
+            {
+                width = end - x;
+            }
+            else
+            {
+                width = values->tile_width - u;
+            }
+
+            if (map->view_y + map->view_height < map->values->tile_height + (y - v))
+            {
+                height = map->view_y + map->view_height - y;
+            }
+            else
+            {
+                height = map->values->tile_height - v;
+            }
+
+            resident_packet_set_alpha_2(map->packet, D_4ED330[0]);
+            u64* cursor = reinterpret_cast<u64*>(resident_packet_reserve(map->packet, 4));
+
+            if (!cursor)
+            {
+                return;
+            }
+
+            GsGifTag* tag = reinterpret_cast<GsGifTag*>(cursor);
+            tag->tag = GIF_TAG_NREG(6) | GIF_TAG_FLG_REGLIST | GIF_TAG_EOP | 1;
+            tag->fields.register0 = GIF_REGISTER_PRIM;
+            tag->fields.register1 = GIF_REGISTER_RGBAQ;
+            tag->fields.register2 = GIF_REGISTER_UV;
+            tag->fields.register3 = GIF_REGISTER_XYZ2;
+            tag->fields.register4 = GIF_REGISTER_UV;
+            tag->fields.register5 = GIF_REGISTER_XYZ2;
+            cursor += 2;
+            *cursor++ = 0x356;
+            *reinterpret_cast<u32*>(cursor) = colour;
+            cursor++;
+            *cursor++ = texel_centre(u, v);
+            *cursor++ = map_point(map->depth, x + map->screen_left, y + map->screen_top);
+            *cursor++ = texel_centre(u + width, v + height);
+            *cursor++ = map_point(map->depth, x + width + map->screen_left, y + height + map->screen_top);
+            resident_packet_align_cursor(map->packet, reinterpret_cast<u8*>(cursor));
+        }
+        else
+        {
+            resident_packet_set_alpha_2(map->packet, D_4ED330[0]);
+            u64* cursor = reinterpret_cast<u64*>(resident_packet_reserve(map->packet, 3));
+
+            if (!cursor)
+            {
+                return;
+            }
+
+            GsGifTag* tag = reinterpret_cast<GsGifTag*>(cursor);
+            tag->tag = GIF_TAG_NREG(2) | GIF_TAG_FLG_REGLIST | GIF_TAG_EOP | 1;
+            tag->fields.register0 = GIF_REGISTER_PRIM;
+            tag->fields.register1 = GIF_REGISTER_RGBAQ;
+            cursor += 2;
+            *cursor++ = 0x356;
+            *reinterpret_cast<u32*>(cursor) = colour;
+            cursor++;
+            resident_packet_align_cursor(map->packet, reinterpret_cast<u8*>(cursor));
+            cursor = reinterpret_cast<u64*>(resident_packet_reserve(map->packet, 0));
+
+            if (!cursor)
+            {
+                return;
+            }
+
+            tag = reinterpret_cast<GsGifTag*>(cursor);
+            s32 count = 0;
+            tag->fields.register0 = GIF_REGISTER_UV;
+            tag->fields.register1 = GIF_REGISTER_XYZ2;
+            tag->fields.register2 = GIF_REGISTER_UV;
+            tag->fields.register3 = GIF_REGISTER_XYZ2;
+            cursor += 2;
+
+            for (s32 y = place->y; y < place->y + map->values->tile_height; y += 16)
+            {
+                s32 row = y / 16;
+
+                if (y >= map->scroll_y + map->view_height)
+                {
+                    break;
+                }
+
+                if (map->scroll_y <= y + 16)
+                {
+                    s32 run;
+
+                    for (s32 x = place->x; x < place->x + map->values->tile_width; x += run * 16)
+                    {
+                        run = 1;
+
+                        if (x >= map->scroll_x + map->view_width)
+                        {
+                            break;
+                        }
+
+                        if (map->scroll_x <= x + 16)
+                        {
+                            s32 cell;
+                            s32 tile;
+                            s32 column = x / 16;
+                            cell = base + (column + columns * row);
+
+                            if ((1 << (cell % 8)) & flags[cell / 8])
+                            {
+                                s32 u = x - place->x;
+                                run = 0;
+
+                                for (tile = u / 16; column < columns && tile < map->values->tile_width / 16; tile++)
+                                {
+                                    if (!((1 << (cell % 8)) & flags[cell / 8]))
+                                    {
+                                        break;
+                                    }
+
+                                    run++;
+                                    column++;
+                                    cell++;
+                                }
+
+                                s32 width = run * 16;
+                                s32 scrolled_x = x - map->scroll_x;
+                                s32 draw_x = scrolled_x + map->view_x;
+                                s32 scrolled_y = y - map->scroll_y;
+                                s32 draw_y = scrolled_y + map->view_y;
+                                s32 v = y - place->y;
+                                *cursor++ = texel_centre(x - place->x, v);
+                                *cursor++ =
+                                    ((s64)map->depth << 32) | ((s64)((draw_x + map->screen_left) << 4) | ((s64)((draw_y + map->screen_top) << 4) << 16));
+                                *cursor++ = (s64)(s32)((((v + 16) * 16 + 8) << 16) | ((u + width) * 16 + 8));
+                                *cursor++ = map_point(map->depth, draw_x + width + map->screen_left, draw_y + 16 + map->screen_top);
+                                count++;
+                                run++;
+                            }
+                        }
+                    }
+                }
+            }
+
+            if (count > 0)
+            {
+                tag->tag = (s64)count | (GIF_TAG_NREG(4) | GIF_TAG_FLG_REGLIST | GIF_TAG_EOP);
+                resident_packet_align_cursor(map->packet, reinterpret_cast<u8*>(cursor));
+            }
+        }
+
+        u32 end = reinterpret_cast<u32>(resident_packet_reserve(map->packet, 0));
+        map->chunks[map->chunk_count].size = (end - map->chunks[map->chunk_count].address) >> 4;
+        map->chunk_count++;
+        map->chunks[map->chunk_count].address = end;
+
+        if (!place->next)
+        {
+            break;
+        }
+
+        chunk += place->next;
+    }
+
+    resident_packet_add_rectangle(map->packet, map->request_x, map->request_y, map->request_x + map->request_width, map->request_y + map->request_height,
+                                  map->depth - 8, colour & 0xFF000000);
+    func_0024E8B0(map);
+    func_0024EDD0(map);
+
+    if (!map->unk13c5_2)
+    {
+        func_0024FBB0(map, static_cast<const LibCamera*>(matrix));
+    }
+
+    u64* cursor = reinterpret_cast<u64*>(resident_packet_reserve(map->packet, 9));
+
+    if (!cursor)
+    {
+        return;
+    }
+
+    GsGifTag* tag = reinterpret_cast<GsGifTag*>(cursor);
+    tag->tag = GIF_TAG_NREG(1) | GIF_TAG_EOP | 7;
+    tag->registers = 0;
+    tag->fields.register0 = GIF_REGISTER_AD;
+    cursor += 2;
+    *cursor++ = 1;
+    *cursor++ = GS_REGISTER_TEXFLUSH;
+    *cursor++ = 4;
+    *cursor++ = GS_REGISTER_TEXCLUT;
+    *cursor++ = 0x61;
+    *cursor++ = GS_REGISTER_TEX1_2;
+    *cursor++ = 0x44;
+    *cursor++ = GS_REGISTER_ALPHA_2;
+    *cursor++ = 0x5000D;
+    *cursor++ = GS_REGISTER_TEST_2;
+    *cursor++ = 0x8000008080ULL;
+    *cursor++ = GS_REGISTER_TEXA;
+    *cursor++ = 0x03FF000003FF0000ULL;
+    *cursor++ = GS_REGISTER_SCISSOR_2;
+    *cursor++ = GIF_TAG_EOP;
+    *cursor++ = 0;
+    resident_packet_align_cursor(map->packet, reinterpret_cast<u8*>(cursor));
+    map->chunks[map->chunk_count].size = (reinterpret_cast<u32>(cursor) - static_cast<u32>(map->chunks[map->chunk_count].address)) >> 4;
+}
 
 /**
  * @brief Build the image's fade colour from its alpha.

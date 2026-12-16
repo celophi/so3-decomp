@@ -1253,7 +1253,255 @@ public:
     virtual void set_default_draw_bucket();
 };
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002AE9E0", update__24FieldTimedQuadControllerFv);
+/** Packed texture coordinates of two opposite corners, u in the low half and v in the high half. */
+struct FieldQuadTexcoords
+{
+    u32 first;
+    u32 second;
+};
+
+extern "C" const u32 D_30E9B4[];
+
+extern "C" void lib_draw_buffer_end(LibDrawBuffer* buffer, u8 mode, float distance, s32 flag);
+
+/**
+ * @brief Fill draw settings with the defaults for a triangle strip.
+ * @param settings Settings to fill.
+ */
+static inline void init_quad_settings(LibDrawSettings* settings)
+{
+    settings->prim = 0xC;
+    settings->texture_index = 0;
+    settings->blend_mode = 0;
+    settings->unk04 = 0;
+    settings->unk05 = 0;
+    settings->unk06 = 1;
+    settings->unk07 = 1;
+    settings->unk08 = 1.0f;
+    settings->unk0C = 1.0f;
+    settings->unk10 = 0.5f;
+    settings->unk18 = 0;
+    settings->unk19 = 0;
+    settings->unk1A = 0;
+    settings->unk1B = 0;
+    settings->unk1C = 0;
+    settings->unk14 = 0.0f;
+}
+
+/**
+ * @brief Append one vertex to a draw buffer.
+ * @param buffer Draw buffer.
+ * @param position Vertex position.
+ * @param normal Vertex normal.
+ * @param texcoord Packed texture coordinates.
+ * @param color Vertex color.
+ */
+static inline void add_quad_vertex(LibDrawBuffer* buffer, const FieldVec4A& position, const FieldVec4A& normal, u32 texcoord, u32 color)
+{
+    *buffer->positions = position;
+    buffer->positions++;
+    *buffer->normals = normal;
+    buffer->normals++;
+    *buffer->texcoords++ = texcoord;
+    *buffer->colors++ = color;
+    buffer->vertex_count++;
+}
+
+/**
+ * @brief Get how long a quad fades once its hold is over.
+ * @param record Quad record.
+ * @return The quad's starting alpha, which drops by one per tick.
+ */
+static inline float fade_length(const FieldTimedQuad* record)
+{
+    return (u32)record->base_alpha;
+}
+
+/**
+ * @brief Check whether a quad has finished fading.
+ * @param record Quad record.
+ * @return Whether the record can be released.
+ */
+static inline bool is_expired(const FieldTimedQuad* record)
+{
+    float remaining = record->hold_remaining;
+    return remaining < -1.0f * fade_length(record);
+}
+
+/**
+ * @brief Give the controller's model a bounding sphere large enough to never be culled.
+ * @param controller Controller owning the model.
+ */
+static inline void set_bounds(FieldTimedQuadController* controller)
+{
+    LibVector4 sphere;
+    set_vector(&sphere, 0.0f, 0.0f, 0.0f, 100000.0f);
+    copy_vector(&static_cast<LibModel*>(controller->attached_object)->bounding_sphere, &sphere);
+}
+
+/**
+ * @brief Set both low flags of a model's offset 0x59D unless D_001B6550 is set.
+ * @param model Model to change.
+ * @param enabled New flag state.
+ */
+static inline void set_model_flag(LibModel* model, u8 enabled)
+{
+    if (!D_001B6550)
+    {
+        model->unk59d_1 = enabled;
+        model->unk59d_0 = enabled;
+    }
+}
+
+// TODO: Only matches at optimization level 4; I don't know what the rest of the file does differently.
+#pragma push
+#pragma optimization_level 4
+/**
+ * @brief Create the rendering resources on the first update, then age the quads and draw the ones that are left.
+ *
+ * A quad fades once its hold is over and is released when its alpha runs out.
+ */
+void FieldTimedQuadController::update()
+{
+    if (!unk1C_0)
+    {
+        renderer = new (0) LibDrawBuffer;
+
+        if (renderer && renderer->allocate_storage(2, 0x88B8, 8, 8))
+        {
+            void* data = func_00201EA0(g_field_context_ref->context->unk2c, 0x50534946, 3, 0);
+
+            if (data)
+            {
+                texture_index = lib_draw_buffer_add_texture(renderer, reinterpret_cast<LibImageResource*>(((u32)data + 0x7F) & ~0x7F));
+            }
+
+            attached_object = new (0) FieldClass158EF0;
+
+            if (attached_object)
+            {
+                set_bounds(this);
+                static_cast<LibModel*>(attached_object)->light_mask = 1;
+                set_model_flag(static_cast<LibModel*>(attached_object), 1);
+            }
+        }
+
+        unk1C_0 = 1;
+    }
+
+    if (texture_index == -1)
+    {
+        return;
+    }
+
+    for (s32 i = 0; i < RECORD_COUNT; i++)
+    {
+        if (records[i])
+        {
+            records[i]->hold_remaining -= g_frame_ticks;
+
+            if (is_expired(records[i]))
+            {
+                delete records[i];
+                records[i] = 0;
+                record_count--;
+            }
+        }
+    }
+
+    if (!record_count)
+    {
+        return;
+    }
+
+    LibDrawBuffer* buffer = renderer;
+    lib_draw_buffer_begin(buffer, 1, 1);
+    LibDrawSettings settings;
+    init_quad_settings(&settings);
+    settings.prim |= 0x50;
+    settings.blend_mode = 3;
+    settings.unk06 = 1;
+    settings.unk05 = 1;
+    settings.unk14 = 0.05f;
+    settings.unk19 = 0x20;
+    settings.texture_index = texture_index;
+    lib_draw_buffer_apply_settings(buffer, &settings);
+    const FieldQuadTexcoords* texcoords = reinterpret_cast<const FieldQuadTexcoords*>(D_30E9B4);
+    u32 first = texcoords->first;
+    u32 second = texcoords->second;
+
+    for (s32 i = 0; i < RECORD_COUNT; i++)
+    {
+        FieldTimedQuad* record = records[i];
+
+        if (record)
+        {
+            u32 color = 0xFFFFFF;
+
+            if (record->hold_remaining >= 0.0f)
+            {
+                color |= record->base_alpha << 24;
+            }
+            else
+            {
+                color |= (record->base_alpha + (s32)record->hold_remaining) << 24;
+            }
+
+            u32 texcoord0;
+            u32 texcoord1;
+            u32 texcoord2;
+            u32 texcoord3;
+
+            if (record->side)
+            {
+                texcoord0 = first;
+                texcoord1 = (first & 0xFFFF) | (second & 0xFFFF0000);
+                texcoord2 = (second & 0xFFFF) | (first & 0xFFFF0000);
+                texcoord3 = second;
+            }
+            else
+            {
+                texcoord0 = (second & 0xFFFF) | (first & 0xFFFF0000);
+                texcoord1 = second;
+                texcoord2 = first;
+                texcoord3 = (first & 0xFFFF) | (second & 0xFFFF0000);
+            }
+
+            lib_draw_buffer_begin_primitive(buffer, 4);
+            add_quad_vertex(buffer, reinterpret_cast<const FieldVec4A&>(record->vertices[0]), FieldVec4A(0.0f, -1.0f, 0.0f, 1.0f), texcoord0, color);
+            add_quad_vertex(buffer, reinterpret_cast<const FieldVec4A&>(record->vertices[1]), FieldVec4A(0.0f, -1.0f, 0.0f, 1.0f), texcoord1, color);
+            add_quad_vertex(buffer, reinterpret_cast<const FieldVec4A&>(record->vertices[2]), FieldVec4A(0.0f, -1.0f, 0.0f, 1.0f), texcoord2, color);
+            add_quad_vertex(buffer, reinterpret_cast<const FieldVec4A&>(record->vertices[3]), FieldVec4A(0.0f, -1.0f, 0.0f, 1.0f), texcoord3, color);
+            lib_draw_buffer_start_batch(buffer);
+        }
+    }
+
+    lib_draw_buffer_end(buffer, 1, 50000.0f, 1);
+
+    if (!renderer_external)
+    {
+        static_cast<LibRenderer*>(g_renderer)->insert_node_after(g_renderer, attached_object, -1);
+        static_cast<LibModel*>(attached_object)->attach_draw_buffer(renderer);
+        renderer_external = 1;
+    }
+
+    LibModel* model = static_cast<LibModel*>(attached_object);
+
+    if (model->unk793 < 4)
+    {
+        model->unk793++;
+    }
+
+    model->unk795 = 1;
+
+    for (s32 i = 0; i < 0x20; i++)
+    {
+        model->unk728[i] = 0;
+    }
+
+    model->unk797_1 = 1;
+}
+#pragma pop
 
 /** @brief Initialize the quad pool and rendering state. */
 FieldTimedQuadController::FieldTimedQuadController()

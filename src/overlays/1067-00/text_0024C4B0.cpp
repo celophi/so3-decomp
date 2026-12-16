@@ -828,6 +828,30 @@ void func_0024DA50(FieldClass1535B0* object, LibTransform* node)
 }
 #pragma pop
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0024C4B0", func_0024DC50);
+// TODO: The game inlines this recursion three times before it calls itself, which only auto-inlining to depth three
+// reproduces. It also needs optimization level 4, and I only got the last mask with the odd "& 1".
+#pragma push
+#pragma auto_inline on
+#pragma inline_depth(3)
+#pragma optimization_level 4
+/**
+ * @brief Skip a scene node and all its children in the actor's animation, or stop skipping them.
+ * @param object Actor holding the animation at 0x318.
+ * @param node Node to change.
+ * @param stop Nonzero to skip the nodes.
+ */
+void func_0024DC50(FieldClass1535B0* object, LibTransform* node, bool stop)
+{
+    bool enabled = !stop;
+    s32 skipped = !enabled;
+    static_cast<LibAnimation*>(object->unk318)->set_target_skipped(node, skipped & 1);
+    s32 index = lib_find_entry_index(static_cast<const LibEntryManager*>(object->unk314), node);
+    s32 count = lib_get_entry_child_count(static_cast<LibEntryManager*>(object->unk314), index);
 
+    for (s32 i = 0; i < count; i++)
+    {
+        func_0024DC50(object, static_cast<LibTransform*>(lib_get_entry_child(static_cast<LibEntryManager*>(object->unk314), index, i)), stop);
+    }
+}
+#pragma pop
 }

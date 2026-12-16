@@ -442,7 +442,60 @@ s32 func_0021BD00(FieldScriptObject151D40* object, u32 count)
     return 1;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002180F0", func_0021BD60);
+/**
+ * @brief Read a character's flags after validating the flags/experience checksum.
+ * @param record Character record.
+ * @return Decoded flags, or five for an invalid checksum.
+ */
+static inline s32 character_flags(LibCharacterRecord* record)
+{
+    if (record->flags_experience_checksum != (record->checksum_salt ^ (record->encoded_experience ^ (record->encoded_flags + record->checksum_salt))))
+    {
+        return 5;
+    }
+
+    return record->encoded_flags ^ 0x7DE3F7E3;
+}
+
+// TODO: Only matches at optimization level 4; I don't know what the rest of the file does differently.
+#pragma push
+#pragma optimization_level 4
+/**
+ * @brief Clear the status flags of every regular party character that has one, and give it at least 1 HP and 1 MP.
+ * @param object Script command receiver.
+ */
+void func_0021BD60(FieldScriptObject151D40* object)
+{
+    LibCharacterRecord* records = (LibCharacterRecord*)resident_find_entry(resident_get_entry_table(resident_get_system()), 2);
+
+    for (s32 i = 0; i < 8; i++)
+    {
+        LibCharacterRecord* record = &records[i];
+
+        if (record->stat_limit_type != 0 || record->character_id == 0)
+        {
+            continue;
+        }
+
+        if (!(character_flags(record) & 7))
+        {
+            continue;
+        }
+
+        remove_character_flags(&records[i], 7);
+
+        if (character_hp(record) <= 0)
+        {
+            lower_hp(record, 1);
+        }
+
+        if (character_mp(record) <= 0)
+        {
+            lower_mp(record, 1);
+        }
+    }
+}
+#pragma pop
 
 /**
  * @brief Take the character out of the party: reset its stored inventor copies, store it in the first free inventor

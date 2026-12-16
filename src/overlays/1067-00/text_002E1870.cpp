@@ -2234,7 +2234,227 @@ s32 func_002F0EF0(FieldClass15B9C0* object)
     return 1;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002E1870", func_002F11F0);
+/** Resident entry 4 as the save code sees it: only the flag it sets for the 0x321 area. */
+struct FieldSaveEntry4
+{
+    u8 unk00[0x8E];
+
+    /**
+     * @brief Test flag bits.
+     * @param mask Bits to test.
+     * @return Whether any is set.
+     */
+    bool test_flags(u8 mask) const
+    {
+        if (flags & mask)
+        {
+            return true;
+        }
+
+        return false;
+    }
+
+    u8 flags;
+};
+
+/**
+ * @brief Get resident entry 4.
+ * @return Entry 4.
+ */
+static inline FieldSaveEntry4* save_entry4()
+{
+    return (FieldSaveEntry4*)resident_find_entry(resident_get_entry_table(resident_get_system()), 4);
+}
+
+/**
+ * @brief Read the sealed record's halfword when the record passes its checksum.
+ * @param record Sealed record.
+ * @return Decoded halfword, or zero when the checksum fails.
+ */
+static inline u16 save_sealed_halfword(LibSealedRecord* record)
+{
+    if (record->checksum != lib_compute_checksum(record->key * LIB_RECORD_CHECKSUM_KEY_FACTOR, record, (u8*)&record->checksum - (u8*)record))
+    {
+        return 0;
+    }
+
+    return record->unk02 ^ LIB_RECORD_XOR_HALFWORD;
+}
+
+/**
+ * @brief Read the settings' play time when its block passes its checksum.
+ * @param settings System settings.
+ * @return Play time in seconds, or zero when the checksum fails.
+ */
+static inline u32 save_settings_seconds(LibSystemSettings* settings)
+{
+    if (settings->checksum != lib_compute_checksum(settings->key, &settings->checksum_start, (u8*)&settings->checksum - &settings->checksum_start))
+    {
+        return 0;
+    }
+
+    return settings->unk2C ^ LIB_RECORD_XOR_WORD;
+}
+
+/**
+ * @brief Reset resident entry 6 and add back the positions saved with it.
+ * @param object Save state.
+ */
+static inline void restore_saved_positions(FieldClass15B9C0* object)
+{
+    ((FieldSaveEntry6*)object->unk290)->reset();
+    FieldSaveEntry6* saved = (FieldSaveEntry6*)object->unk2b8;
+    u8 count = saved->position_count;
+
+    for (s32 i = 0; i < count; i++)
+    {
+        ((FieldSaveEntry6*)object->unk290)->add_position(saved->positions[i]);
+    }
+}
+
+/**
+ * @brief Write the save data that follows the header: the system settings, character records, party data, the
+ * resident entries and the loader positions. When saving over a loaded game, the loaded settings and entries come
+ * back first.
+ * @param object Field object to save.
+ * @param data Save data buffer.
+ * @return Byte count written, or -1 when the work buffer cannot be allocated.
+ */
+s32 func_002F11F0(FieldClass15B9C0* object, u8* data)
+{
+    u16 sealed;
+    u8* cursor;
+    LibSealedRecord* record;
+    u8* buffer;
+    LibSystemSettings* settings;
+    LibSystemSettings* current;
+    u32 seconds;
+    s32 size;
+
+    if ((u16)g_field_context_ref->context->unk08->unkb8 == 0x321 && !save_entry4()->test_flags(8))
+    {
+        // TODO: Only matches with the cursor reused here; find the real local.
+        cursor = (u8*)save_entry4();
+        ((FieldSaveEntry4*)cursor)->flags = (((FieldSaveEntry4*)cursor)->flags & ~8) | 8;
+    }
+
+    void* block = new (0) u8[object->unk2a4];
+    buffer = static_cast<u8*>(block);
+
+    if (!buffer)
+    {
+        return -1;
+    }
+
+    memset_guess(block, 0, object->unk2a4);
+    cursor = data;
+
+    if (object->unk124c && object->unk2b8)
+    {
+        sealed = save_sealed_halfword(&object->unk280->sealed_record);
+        LibSystemSettings* loaded = (LibSystemSettings*)object->unk2b8;
+        memcpy_guess(object->unk280, loaded, 0x1A8);
+        resident_input_set_seconds(g_input_system, save_settings_seconds(loaded));
+        object->unk2b8 += 0x1A8;
+
+        for (s32 i = 0; i < 8; i++)
+        {
+            memcpy_guess(&object->unk284[i], object->unk2b8, 0xC4);
+            object->unk2b8 += 0xC4;
+        }
+
+        for (s32 i = 0; i < 8; i++)
+        {
+            memcpy_guess((u8*)object->unk288 + i * 0x114, object->unk2b8, 0x114);
+            object->unk2b8 += 0x114;
+        }
+
+        memcpy_guess((void*)object->unk28c, object->unk2b8, 0xDAE0);
+        object->unk2b8 += 0xDAE0;
+        restore_saved_positions(object);
+        object->unk2b8 += 0x17F0;
+        memcpy_guess((void*)object->unk294, object->unk2b8, 0x5C);
+        object->unk2b8 += 0x5C;
+        memcpy_guess(object->unk298, object->unk2b8, 0x117C4);
+        object->unk2b8 += 0x117C4;
+        memcpy_guess((void*)object->unk29c, object->unk2b8, 0xA0);
+        object->unk2b8 += 0xA0;
+    }
+
+    if (!object->unk2a0)
+    {
+        object->unk2a0 = 0x1A8;
+    }
+
+    if (object->unk124c)
+    {
+        settings = object->unk280;
+
+        if (settings->sealed_record.checksum == lib_compute_checksum(settings->sealed_record.key * LIB_RECORD_CHECKSUM_KEY_FACTOR, &settings->sealed_record,
+                                                                     (u8*)&settings->sealed_record.checksum - (u8*)&settings->sealed_record))
+        {
+            settings->sealed_record.unk00 = 1 ^ LIB_RECORD_XOR_BYTE;
+            settings->sealed_record.key = resident_next_random_word();
+            settings->sealed_record.checksum = lib_compute_checksum(settings->sealed_record.key * LIB_RECORD_CHECKSUM_KEY_FACTOR, &settings->sealed_record,
+                                                                    (u8*)&settings->sealed_record.checksum - (u8*)&settings->sealed_record);
+        }
+
+        record = &object->unk280->sealed_record;
+
+        if (record->checksum == lib_compute_checksum(record->key * LIB_RECORD_CHECKSUM_KEY_FACTOR, record, (u8*)&record->checksum - (u8*)record))
+        {
+            record->unk02 = sealed ^ LIB_RECORD_XOR_HALFWORD;
+            record->key = resident_next_random_word();
+            record->checksum = lib_compute_checksum(record->key * LIB_RECORD_CHECKSUM_KEY_FACTOR, record, (u8*)&record->checksum - (u8*)record);
+        }
+    }
+
+    seconds = resident_input_get_seconds(g_input_system);
+    current = object->unk280;
+    u16 checksum = current->checksum;
+    size = (u8*)&current->checksum - &current->checksum_start;
+
+    if (checksum == lib_compute_checksum(current->key, &current->checksum_start, size))
+    {
+        current->unk2C = seconds ^ LIB_RECORD_XOR_WORD;
+        current->key = resident_next_random_word();
+        current->checksum = lib_compute_checksum(current->key, &current->checksum_start, size);
+    }
+
+    memcpy_guess(cursor, object->unk280, object->unk2a0);
+    cursor += object->unk2a0;
+
+    for (s32 i = 0; i < 8; i++)
+    {
+        memcpy_guess(cursor, &object->unk284[i], 0xC4);
+        cursor += 0xC4;
+    }
+
+    for (s32 i = 0; i < 8; i++)
+    {
+        memcpy_guess(cursor, (u8*)object->unk288 + i * 0x114, 0x114);
+        cursor += 0x114;
+    }
+
+    memcpy_guess(cursor, (void*)object->unk28c, 0xDAE0);
+    cursor += 0xDAE0;
+    memcpy_guess(cursor, (void*)object->unk290, 0x17F0);
+    cursor += 0x17F0;
+    memcpy_guess(cursor, (void*)object->unk294, 0x5C);
+    cursor += 0x5C;
+    memcpy_guess(cursor, object->unk298, 0x117C4);
+    cursor += 0x117C4;
+    memcpy_guess(cursor, (void*)object->unk29c, 0xA0);
+    cursor += 0xA0;
+    s32 written = cursor - data;
+
+    if (buffer)
+    {
+        delete[] buffer;
+    }
+
+    return written;
+}
 
 /**
  * @brief Decode a character's flags after validating the flags/experience checksum.

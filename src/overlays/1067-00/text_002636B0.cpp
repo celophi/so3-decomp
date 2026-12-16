@@ -1269,6 +1269,7 @@ public:
      */
     virtual s32 func_slotf4(u32 slot);
 
+    /** @brief Mark the item codes unlocked by the one being shown as known, and clear the shown code. */
     void func_00264ED0();
 
     /**
@@ -1290,8 +1291,142 @@ public:
     void* unkc8;
 };
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002636B0", func_00264ED0__16FieldClass1540B0Fv);
+extern "C" u16 D_302AA0[];
 
+/**
+ * @brief Put a key at the front of the recent key list unless it's already listed, dropping the oldest.
+ * @param section Resident entry 4.
+ * @param key Key to add.
+ */
+static inline void add_recent_key(FieldNameSection* section, s32 key)
+{
+    for (s32 i = 0; i < 20; i++)
+    {
+        if (section->recent_keys[i] == key)
+        {
+            return;
+        }
+    }
+
+    for (s32 i = 19; i > 0; i--)
+    {
+        section->recent_keys[i] = section->recent_keys[i - 1];
+    }
+
+    section->recent_keys[0] = key;
+}
+
+/** Bit position of an item code's flag inside its byte. */
+enum FieldCodeFlagShift
+{
+    FIELD_CODE_FLAG_SHIFT_FIRST = 0,
+    FIELD_CODE_FLAG_SHIFT_LAST = 7
+};
+
+/**
+ * @brief Get the byte holding an item code's packed flag.
+ * @param values Runtime values holding the flags.
+ * @param code Item code.
+ * @return The flag byte.
+ */
+static inline u8* code_flag_byte(FieldRuntimeValues* values, s32 code)
+{
+    return &values->unk04[(u16)code / 8];
+}
+
+/**
+ * @brief Test one flag of a byte.
+ * @param bits Flag byte.
+ * @param shift Bit position.
+ * @return Whether the flag is set.
+ */
+static inline bool test_code_flag(const u8* bits, FieldCodeFlagShift shift)
+{
+    return (*bits & (1 << shift)) != 0;
+}
+
+/**
+ * @brief Set the masked flags of a byte.
+ * @param bits Flag byte.
+ * @param mask Flags to set.
+ */
+static inline void set_code_flags(u8* bits, s32 mask)
+{
+    s32 rest = *bits & ~mask;
+    *bits = rest | mask;
+}
+
+/**
+ * @brief Mark the item codes unlocked by the one being shown as known, add them to the recent key list, and clear the
+ * shown code. D_302AA0 holds zero-terminated lists, each a code followed by the codes it unlocks.
+ */
+void FieldClass1540B0::func_00264ED0()
+{
+    if (!code)
+    {
+        return;
+    }
+
+    s32 i = 0;
+
+    for (;;)
+    {
+        s32 key = D_302AA0[i];
+
+        if (!key)
+        {
+            break;
+        }
+
+        if (code == key)
+        {
+            i++;
+
+            for (;;)
+            {
+                s32 linked = D_302AA0[i];
+
+                if (!linked)
+                {
+                    i++;
+                    break;
+                }
+
+                FieldRuntimeValues* values = static_cast<FieldRuntimeValues*>(unkc8);
+
+                if (values)
+                {
+                    // TODO: The shift only matches as an enum; as an s32 the mask ends up in the wrong register.
+                    FieldCodeFlagShift shift = static_cast<FieldCodeFlagShift>(linked % 8);
+
+                    if (test_code_flag(code_flag_byte(values, linked), shift) == 0)
+                    {
+                        s32 mask = 1 << shift;
+                        set_code_flags(code_flag_byte(values, linked), mask);
+                        add_recent_key(static_cast<FieldNameSection*>(unkc8), (s16)linked);
+                    }
+                }
+
+                i++;
+            }
+        }
+        else
+        {
+            for (;;)
+            {
+                if (!D_302AA0[i])
+                {
+                    i++;
+                    break;
+                }
+
+                i++;
+            }
+        }
+    }
+
+    code = 0;
+}
 
 /** @brief Check whether this window is the controller's current one; nothing else is done. */
 void FieldClass1540B0::func_slot5c()

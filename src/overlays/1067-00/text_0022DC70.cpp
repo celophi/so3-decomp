@@ -2663,7 +2663,411 @@ void func_00234000(void* object)
     }
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0022DC70", func_00234110);
+extern "C" void func_00235110(FieldLookAt588* look);
+extern "C" const char D_31A910[];
+
+extern "C" const char D_31A920[];
+extern "C" const char D_31A930[];
+extern "C" const char D_31A940[];
+extern "C" const char D_31A950[];
+extern "C" const char D_31A958[];
+extern "C" const char D_31A968[];
+extern "C" const char D_31A978[];
+extern "C" const char D_31A988[];
+extern "C" const char D_31A998[];
+extern "C" const char D_31A9A8[];
+
+/** Look-at helper an actor allocates for offset 0x588. */
+class FieldLookAt : public FieldLookAt588
+{
+    public:
+        /**
+         * @brief Allocate through the Lib heap.
+         * @param size Allocation size.
+         * @return Storage or null.
+         */
+        static void* operator new(u32 size);
+
+        /**
+         * @brief Reset the helper and bind it to an actor.
+         * @param actor Actor to bind.
+         */
+        FieldLookAt(FieldClass152F00* actor)
+        {
+            func_00235110(this);
+            func_0028F690(this, actor);
+        }
+};
+
+/** Face state an actor allocates for offset 0x5A0. */
+class FieldFaceState : public FieldState5A0
+{
+    public:
+        /** @brief Start with no target, a zero timer and every counter clear. */
+        FieldFaceState()
+        {
+            target = 0;
+            unk0a = 0;
+            unk09 = 0;
+            unk0c = 0;
+            stage = 0;
+            timer = 0.0f;
+            unk0d_0 = 0;
+        }
+};
+
+/**
+ * @brief Find a model's render channel of a kind and flag.
+ * @param model Model to search.
+ * @param kind Channel kind.
+ * @param flag Channel flag byte.
+ * @return Channel, or null.
+ */
+static inline LibRenderChannel* find_model_channel(LibModel* model, u32 kind, u8 flag)
+{
+    LibListReceiver* channels = model->get_render_channels();
+    LibListSentinel* node = &channels->sentinel;
+
+    for (;;)
+    {
+        node = node->next;
+
+        if (&channels->sentinel == node)
+        {
+            break;
+        }
+
+        LibRenderChannel* channel = static_cast<LibRenderChannel*>(node);
+
+        if (channel->unk3c == kind && channel->unk40 == flag)
+        {
+            return channel;
+        }
+    }
+
+    return 0;
+}
+
+/**
+ * @brief Find the first render channel of a kind and flag on any of an actor's models.
+ * @param actor Actor whose models to search.
+ * @param kind Channel kind.
+ * @param flag Channel flag byte.
+ * @return Channel, or null.
+ */
+static inline LibRenderChannel* find_actor_channel(FieldClass152F00* actor, u32 kind, u8 flag)
+{
+    for (LibModel* model = static_cast<LibModel*>(lib_find_renderable_entry(static_cast<LibEntryManager*>(actor->unk7c), 0)); model != 0;
+         model = static_cast<LibModel*>(lib_find_next_renderable_entry(static_cast<LibEntryManager*>(actor->unk7c), model)))
+    {
+        LibRenderChannel* channel = find_model_channel(model, kind, flag);
+
+        if (channel)
+        {
+            return channel;
+        }
+    }
+
+    return 0;
+}
+
+// TODO: Only matches at optimization level 4 with two levels of inlining; I don't know what the rest of the file does
+// differently.
+#pragma push
+#pragma inline_depth(2)
+#pragma optimization_level 4
+/**
+ * @brief Set up an actor's feet, look-at helper, blend state, morph fades, face state and map effect from its
+ * models.
+ * @param object Actor to set up.
+ */
+void func_00234110(void* object)
+{
+    FieldClass152F00* actor = static_cast<FieldClass152F00*>(object);
+
+    func_00238700(actor, 0);
+    float base = actor->func_00227840();
+    actor->unk550 = base;
+    actor->unk54c = base;
+    actor->unk55c = base;
+    actor->unk558 = base;
+    actor->unk554 = base;
+    actor->unk564 = 0.0f;
+    actor->unk560 = 0.0f;
+
+    if (!actor->unk57c)
+    {
+        actor->unk57c = new (0) FieldFootPlacement(actor, D_31A8F0, D_31A910, D_31A920);
+    }
+
+    if (!actor->unk580)
+    {
+        actor->unk580 = new (0) FieldFootPlacement(actor, D_31A900, D_31A930, D_31A940);
+    }
+
+    if (!actor->unk588)
+    {
+        actor->unk588 = new FieldLookAt(actor);
+
+        if (!actor->unk588)
+        {
+            return;
+        }
+
+        func_0028F5B0(static_cast<FieldLookAt588*>(actor->unk588), 0, 0, 0, 0.0f, 1.0f, 1.0f);
+    }
+    else
+    {
+        func_0028F690(static_cast<FieldLookAt588*>(actor->unk588), actor);
+    }
+
+    FieldState28F8F0* blend = static_cast<FieldState28F8F0*>(operator new(0x80, 0));
+
+    if (blend)
+    {
+        blend = func_0028FFD0(blend, actor);
+    }
+
+    actor->unk584 = blend;
+
+    if (!actor->unk584)
+    {
+        return;
+    }
+
+    LibModel* face_model = 0;
+
+    for (LibModel* model = static_cast<LibModel*>(lib_find_renderable_entry(static_cast<LibEntryManager*>(actor->unk7c), 0)); model != 0;
+         model = static_cast<LibModel*>(lib_find_next_renderable_entry(static_cast<LibEntryManager*>(actor->unk7c), model)))
+    {
+        if (!face_model)
+        {
+            LibResourceBuffer* resource = model->resource;
+            LibMeshHeader* mesh = reinterpret_cast<LibMeshHeader*>(lib_resource_active_payload(resource));
+
+            if (mesh->unk54 & 4)
+            {
+                face_model = model;
+            }
+        }
+
+        LibListSentinel* end = &model->children.sentinel;
+
+        for (LibListSentinel* node = model->children.sentinel.next; !at_list_end(end, node); node = node->next)
+        {
+            switch (static_cast<LibListObject*>(node)->object_kind)
+            {
+            case 2:
+            {
+                LibMorphTarget* morph = static_cast<LibMorphTarget*>(static_cast<LibListObject*>(node));
+                s32 index = morph->shape->id;
+
+                switch (index)
+                {
+                case 0:
+                    actor->unk584->morph = morph;
+                    break;
+                case 1 ... 4:
+                {
+                    FieldMorphFade** fade = reinterpret_cast<FieldMorphFade**>(&actor->unk590[index - 1]);
+                    delete *fade;
+                    *fade = 0;
+                    *fade = new (0) FieldLatchedMorphFade;
+                    (*fade)->target = morph;
+                    break;
+                }
+                case 5 ... 10:
+                {
+                    FieldMorphFade** fade = reinterpret_cast<FieldMorphFade**>(&actor->unk5a4[index - 5]);
+                    delete *fade;
+                    *fade = 0;
+                    *fade = new (0) FieldMorphFade;
+                    (*fade)->target = morph;
+                    break;
+                }
+                }
+
+                break;
+            }
+            case 5:
+                actor->unk584->unk10 = reinterpret_cast<FieldBlendTarget28F710*>(node);
+                break;
+            }
+        }
+    }
+
+    if (!actor->unk584->morph)
+    {
+        LibRenderChannel* cells = find_actor_channel(actor, 4, 1);
+
+        if (cells)
+        {
+            FieldState28F8F0* state = actor->unk584;
+            state->cells = reinterpret_cast<FieldCellTarget*>(cells);
+            state->unk24 = 10.0f;
+            state->unk35[1] = 4;
+            state->unk37 = 0;
+        }
+        else
+        {
+            cells = find_actor_channel(actor, 2, 1);
+
+            if (cells)
+            {
+                FieldState28F8F0* state = actor->unk584;
+                state->cells = reinterpret_cast<FieldCellTarget*>(cells);
+                state->unk24 = 10.0f;
+                state->unk35[1] = 2;
+                state->unk37 = 0;
+            }
+        }
+    }
+
+    LibRenderChannel* child = find_actor_channel(actor, 1, 1);
+    FieldState28F8F0* state = actor->unk584;
+    state->child = reinterpret_cast<FieldCellTarget*>(child);
+    state->value = 0;
+
+    if (!actor->unk584->unk10)
+    {
+        LibRenderChannel* second = find_actor_channel(actor, 1, 0);
+        LibRenderChannel* first = find_actor_channel(actor, 2, 0);
+        state = actor->unk584;
+        state->unk14 = reinterpret_cast<LibBlendSubTarget*>(first);
+        state->unk18 = reinterpret_cast<LibBlendSubTarget*>(second);
+    }
+
+    actor->unk584->model = face_model;
+
+    if (!actor->unk590[0] && !actor->unk590[1] && !actor->unk590[2] && !actor->unk590[3])
+    {
+        actor->unk5a0 = new (0) FieldFaceState;
+
+        if (!actor->unk5a0)
+        {
+            return;
+        }
+
+        LibRenderChannel* cells;
+
+        if ((cells = find_actor_channel(actor, 5, 1)))
+        {
+            FieldState5A0* face = actor->unk5a0;
+            face->target = reinterpret_cast<FieldCellTarget*>(cells);
+            face->mode = 5;
+        }
+        else if ((cells = find_actor_channel(actor, 3, 1)))
+        {
+            FieldState5A0* face = actor->unk5a0;
+            face->target = reinterpret_cast<FieldCellTarget*>(cells);
+            face->mode = 3;
+        }
+        else if ((cells = find_actor_channel(actor, 7, 1)))
+        {
+            FieldState5A0* face = actor->unk5a0;
+            face->target = reinterpret_cast<FieldCellTarget*>(cells);
+            face->mode = 7;
+        }
+        else if ((cells = find_actor_channel(actor, 6, 1)))
+        {
+            FieldState5A0* face = actor->unk5a0;
+            face->target = reinterpret_cast<FieldCellTarget*>(cells);
+            face->mode = 6;
+        }
+    }
+
+    func_00234000(actor);
+    actor->unk578 = actor->unk7c ? reinterpret_cast<u32>(lib_find_named_entry(static_cast<LibEntryManager*>(actor->unk7c), D_31A950)) : 0;
+
+    if (!actor->unk58c)
+    {
+        LibRenderChannel* target = 0;
+        float cycle;
+        LibModel* model;
+
+        if ((model = static_cast<LibModel*>(lib_find_named_entry(static_cast<LibEntryManager*>(actor->unk7c), D_31A958))))
+        {
+            target = find_model_channel(model, 0x100, 0);
+            cycle = 250.0f;
+        }
+        else if ((model = static_cast<LibModel*>(lib_find_named_entry(static_cast<LibEntryManager*>(actor->unk7c), D_31A968))))
+        {
+            target = find_model_channel(model, 0x101, 0);
+            cycle = 150.0f;
+        }
+        else
+        {
+            model = static_cast<LibModel*>(lib_find_named_entry(static_cast<LibEntryManager*>(actor->unk7c), D_31A978));
+
+            if (model)
+            {
+                target = find_model_channel(model, 0x102, 0);
+                cycle = 250.0f;
+            }
+        }
+
+        if (target)
+        {
+            actor->unk58c = new (0) FieldScrollEffect;
+            FieldScrollEffect* effect = static_cast<FieldScrollEffect*>(actor->unk58c);
+            effect->target = reinterpret_cast<LibBlendSubTarget*>(target);
+            effect->cycle = cycle;
+            effect->speed = 128.0f / cycle;
+        }
+    }
+
+    if (!actor->unk58c)
+    {
+        LibRenderChannel* targets[4];
+
+        for (s32 i = 0; i < 4; i++)
+        {
+            targets[i] = 0;
+        }
+
+        LibModel* model = static_cast<LibModel*>(lib_find_named_entry(static_cast<LibEntryManager*>(actor->unk7c), D_31A988));
+
+        if (model)
+        {
+            targets[0] = find_model_channel(model, 0x100, 0);
+            targets[1] = find_model_channel(model, 0x101, 0);
+        }
+
+        model = static_cast<LibModel*>(lib_find_named_entry(static_cast<LibEntryManager*>(actor->unk7c), D_31A998));
+
+        if (model)
+        {
+            targets[2] = find_model_channel(model, 0x100, 0);
+            targets[3] = find_model_channel(model, 0x101, 0);
+        }
+
+        if (targets[0] || targets[1] || targets[2] || targets[3])
+        {
+            actor->unk58c = new (0) FieldScrollPairEffect;
+            FieldScrollPairEffect* effect = static_cast<FieldScrollPairEffect*>(actor->unk58c);
+
+            for (s32 i = 0; i < 4; i++)
+            {
+                effect->targets[i] = reinterpret_cast<LibBlendSubTarget*>(targets[i]);
+            }
+        }
+    }
+
+    if (!actor->unk58c)
+    {
+        LibModel* model = static_cast<LibModel*>(lib_find_named_entry(static_cast<LibEntryManager*>(actor->unk7c), D_31A9A8));
+
+        if (model)
+        {
+            LibRenderChannel* glow = find_model_channel(model, 0, 2);
+            actor->unk58c = new (0) FieldColorPulseEffect;
+            FieldColorPulseEffect* effect = static_cast<FieldColorPulseEffect*>(actor->unk58c);
+            effect->model = model;
+            effect->glow = reinterpret_cast<LibBlendSubTarget*>(glow);
+        }
+    }
+}
+#pragma pop
 
 /**
  * @brief Reset the look-at helper to its defaults, with no target and no head or spine entry.
@@ -4260,7 +4664,297 @@ s32 func_00239B80(void* object, s32 key)
     return func_002351F0(object, key) != 0;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0022DC70", func_00239BA0);
+extern "C" void func_00235E80(FieldClass152F00* actor);
+
+/** One of the two nearest listed actors behind the receiver, kept while searching. */
+struct FieldNearActor20
+{
+    float distance;
+    FieldClass152430* actor;
+    FieldVec4B offset;
+};
+
+/**
+ * @brief Test whether a list walk is back at the list's sentinel.
+ * @param list List being walked.
+ * @param node Current node.
+ * @return True at the sentinel.
+ */
+static inline bool at_sentinel(const FieldClass1502A0* list, const LibListSentinel* node)
+{
+    return (&list->sentinel == node) ? true : false;
+}
+
+/**
+ * @brief Set a vector to (0, 0, 0, 1).
+ * @param out Vector to set.
+ */
+static inline void reset_unit(FieldVec4A* out)
+{
+    const FieldVec4A* unit = &FieldVec4A(0.0f, 0.0f, 0.0f, 1.0f);
+    *out = *unit;
+}
+
+/**
+ * @brief Dot product of two vectors' xyz parts.
+ * @param left First vector.
+ * @param right Second vector.
+ * @return Dot product.
+ */
+static inline float dot_xyz(const FieldVec4B& left, const FieldVec4B& right)
+{
+    FieldVec4A dot;
+    vu0_dot_xyz(&dot, &left, &right);
+    return dot.x;
+}
+
+/**
+ * @brief Get the actor's position.
+ * @param actor Actor to read.
+ * @return Position.
+ */
+static inline const FieldVec4B& actor_position(const FieldClass152FE0* actor)
+{
+    return reinterpret_cast<const FieldVec4B&>(actor->unk20);
+}
+
+/**
+ * @brief Length of an offset's x, y and z through the VU0 helper.
+ * @param offset Offset to measure.
+ * @return Length.
+ */
+static inline float offset_length(const FieldVec4A& offset)
+{
+    FieldVec4A out;
+    // TODO: Same as field_vector_length, but the registers only match with this pointer.
+    FieldVec4A* length = &out;
+    vu0_length_xyz(length, &offset);
+    return out.x;
+}
+
+/**
+ * @brief Chase or flee the player while it is within range, otherwise run FieldClass152F00's movement.
+ * @param actor Actor receiver.
+ */
+extern "C" void func_00239BA0(FieldClass152FE0* actor)
+{
+    FieldVec4B velocity;
+
+    if (actor->unk5cd_2 && (!actor->unk5cd_3 || !actor->unk5cd_4))
+    {
+        return;
+    }
+
+    if (((ResidentHudSection1B4*)resident_find_entry(resident_get_entry_table(resident_get_system()), 4))->unk1bc > 0)
+    {
+        const FieldVec4A* still = &FieldVec4A(0.0f);
+        velocity.set(*still);
+        actor->unk1c0 = reinterpret_cast<const FieldVec4A&>(velocity);
+        reinterpret_cast<FieldVec4B&>(actor->unk190) = actor->func_00202CF0(velocity, 0) - reinterpret_cast<const FieldVec4B&>(actor->unk180);
+        return;
+    }
+
+    ResidentContext* context = g_field_context_ref->context;
+
+    if (context->unk38->unk4c8_0)
+    {
+        func_00235E80(actor);
+        return;
+    }
+
+    FieldClass152350* player = static_cast<FieldClass152350*>(context->unk18);
+    u8 active = 0;
+
+    if (actor->unk69d && player->unk638 <= 0.0f)
+    {
+        u8 busy = has_unk204_bits(player, 0x200);
+
+        if (!busy)
+        {
+            if ((actor->unk684 -= field_frame_ticks()) <= 0.0f)
+            {
+                actor->unk660.set(player->unk20);
+                actor->unk684 = actor->unk688;
+
+                switch (actor->unk69d)
+                {
+                case 1:
+                    velocity = actor->unk660 - actor->unk650;
+                    break;
+                case 2:
+                    velocity = actor->unk660 - reinterpret_cast<const FieldVec4B&>(actor->unk20);
+                    break;
+                }
+
+                if (field_vector_length(reinterpret_cast<const FieldVec4A&>(velocity)) <= actor->unk680)
+                {
+                    if (actor->unk5c4 != 4)
+                    {
+                        actor->unk69e = actor->unk5c4;
+                        actor->unk5c4 = 4;
+                    }
+
+                    active = 1;
+                }
+            }
+            else
+            {
+                active = 1;
+            }
+        }
+    }
+
+    if (!active && actor->unk5c4 == 4)
+    {
+        actor->unk5c4 = actor->unk69e;
+    }
+
+    if (actor->unk5c4 != 4)
+    {
+        func_00235E80(actor);
+        return;
+    }
+
+    actor->unk170 = actor->unk20;
+    reset_unit(&actor->unk190);
+    const FieldVec4A* zero = &FieldVec4A(0.0f);
+    velocity.set(*zero);
+
+    switch (actor->unk69d)
+    {
+    case 1:
+    {
+        velocity = actor->unk660 - actor_position(actor);
+
+        if (offset_length(reinterpret_cast<const FieldVec4A&>(velocity)) < 50.0f)
+        {
+            const FieldVec4A* stop = &FieldVec4A(0.0f);
+            velocity.set(*stop);
+        }
+        else
+        {
+            velocity.w = 1.0f;
+            func_004CF640(&velocity.x);
+            velocity *= actor->unk68c;
+        }
+
+        break;
+    }
+    case 2:
+        if (actor->unk5d0.node_count)
+        {
+            FieldNearActor20 nearest[2];
+            LibListSentinel* node = &actor->unk5d0.sentinel;
+
+            for (s32 i = 0; i < 2; i++)
+            {
+                nearest[i].distance = 3.4028235e38f;
+                nearest[i].actor = 0;
+            }
+
+            FieldVec4B to_player;
+            to_player = actor->unk660 - reinterpret_cast<const FieldVec4B&>(actor->unk20);
+
+            for (;;)
+            {
+                node = node->next;
+
+                if (at_sentinel(&actor->unk5d0, node))
+                {
+                    break;
+                }
+
+                FieldClass152430* other = reinterpret_cast<FieldClass152430*>(node);
+                FieldVec4B offset;
+                offset = reinterpret_cast<const FieldVec4B&>(other->unk20) - reinterpret_cast<const FieldVec4B&>(actor->unk20);
+
+                if (dot_xyz(offset, to_player) <= 0.0f)
+                {
+                    float distance = field_vector_length(reinterpret_cast<const FieldVec4A&>(offset));
+
+                    for (s32 i = 0; i < 2; i++)
+                    {
+                        if (!(nearest[i].distance <= distance))
+                        {
+                            nearest[i].distance = distance;
+                            nearest[i].actor = other;
+                            nearest[i].offset.set(offset);
+                            break;
+                        }
+                    }
+                }
+            }
+
+            s32 count = 0;
+
+            for (s32 i = 0; i < 2; i++)
+            {
+                if (!nearest[i].actor)
+                {
+                    break;
+                }
+
+                count++;
+            }
+
+            if (count)
+            {
+                s32 pick;
+
+                if (count == 2)
+                {
+                    if (!(nearest[0].distance <= nearest[1].distance))
+                    {
+                        FieldNearActor20 swap;
+                        swap = nearest[0];
+                        nearest[0] = nearest[1];
+                        nearest[1] = swap;
+                    }
+
+                    if (1.5f * nearest[0].distance < nearest[1].distance)
+                    {
+                        pick = 0;
+                    }
+                    else
+                    {
+                        count = resident_random_range(0, count);
+                        pick = count;
+                    }
+                }
+                else
+                {
+                    pick = 0;
+                }
+
+                velocity.set(nearest[pick].offset);
+                velocity.w = 1.0f;
+                func_004CF640(&velocity.x);
+                velocity *= actor->unk68c;
+            }
+        }
+
+        if (field_vector_length(reinterpret_cast<const FieldVec4A&>(velocity)) == 0.0f)
+        {
+            velocity = reinterpret_cast<const FieldVec4B&>(actor->unk20) - actor->unk660;
+            velocity.w = 1.0f;
+            func_004CF640(&velocity.x);
+            velocity *= actor->unk68c;
+        }
+
+        break;
+    }
+
+    if (!has_unk204_bits(actor, 2))
+    {
+        velocity.y = 0.0f;
+    }
+
+    reinterpret_cast<FieldVec4B&>(actor->unk1c0) = velocity;
+    reinterpret_cast<FieldVec4B&>(actor->unk190) = actor->func_00202CF0(velocity, 0) - reinterpret_cast<const FieldVec4B&>(actor->unk180);
+}
+
+/* Declared again here because the pragma below would otherwise already apply to func_00239BA0. */
+extern "C" bool func_002377D0(FieldClass152F00* actor);
 
 // TODO: This calls func_002377D0 where FieldClass152F00::update inlines it; I think they were in different files.
 #pragma push

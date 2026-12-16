@@ -4557,15 +4557,75 @@ void FieldClass156B50::func_001DD7B0()
     resident_enqueue_object(g_resident_release_queues, this);
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0027E520", func_00287830);
-
+// TODO: Only matches at optimization level 4; I don't know what the rest of the file does differently.
+#pragma push
+#pragma optimization_level 4
 /**
  * @brief Build an attachment's container (once), panel and a fresh text line.
  * @param attachment Attachment to build.
  * @param index Panel and line index, 0 or 1.
  * @return Nonzero when the line was created.
  */
-extern "C" s32 func_00287830(FieldClass156B50* attachment, s32 index);
+extern "C" s32 func_00287830(FieldClass156B50* attachment, s32 index)
+{
+    if (attachment->resource_slot == -1)
+    {
+        return 0;
+    }
+
+    if (!attachment->container)
+    {
+        attachment->container = new (0) LibContainer(0, 0.0f, 0.0f, 10, D_001B6694, D_001B6694);
+        lib_queue_display_object(g_field_runtime, attachment->container);
+    }
+
+    if (!attachment->panels[index])
+    {
+        attachment->panels[index] = new (0) LibPanel;
+
+        if (!attachment->panels[index])
+        {
+            return 0;
+        }
+
+        switch (index)
+        {
+        case 0:
+            if (!lib_panel_init_rectangle(attachment->panels[index], 0, 64.0f, 208.0f, 512.0f, 44.0f, 88.0f))
+            {
+                return 0;
+            }
+
+            break;
+        case 1:
+            if (!lib_panel_init_rectangle(attachment->panels[index], 0, 191.0f, 17.0f, 416.0f, 115.0f, 88.0f))
+            {
+                return 0;
+            }
+
+            break;
+        }
+
+        attachment->panels[index]->unk3d = 1;
+        lib_container_attach_widget(attachment->container, attachment->panels[index]);
+    }
+
+    if (attachment->lines[index])
+    {
+        attachment->lines[index]->destroy();
+        attachment->lines[index] = 0;
+    }
+
+    attachment->lines[index] = new (0) LibTextWidget;
+
+    if (!attachment->lines[index])
+    {
+        return 0;
+    }
+
+    return 1;
+}
+#pragma pop
 
 /**
  * @brief Get the archive's last read result while idle or reading.

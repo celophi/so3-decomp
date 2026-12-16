@@ -1691,5 +1691,53 @@ FieldClass151D40::~FieldClass151D40()
     func_001DD730();
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00212560", update__16FieldClass151D40Fv);
+/** Script command handler, called with the number of operand words; returns zero to wait. */
+typedef s32 (FieldClass151D40::*FieldScriptHandler)(u32 count);
 
+extern "C" FieldScriptHandler D_32A900[];
+
+/**
+ * @brief Set one of the numbers the screen text can print.
+ * @param index Number to set.
+ * @param value New value.
+ */
+static inline void set_message_argument(u32 index, u32 value)
+{
+    g_field_runtime->message_arguments[index] = value;
+}
+
+/**
+ * @brief Run the script's commands until one waits or a delay is running, then copy its variables to the message
+ * arguments and update the node list.
+ */
+void FieldClass151D40::update()
+{
+    if (script_data && func_00201520())
+    {
+        for (;;)
+        {
+            if (number > 0.0f)
+            {
+                number -= func_00201530();
+                break;
+            }
+
+            unk59d_0 = false;
+            current = reinterpret_cast<const u32*>(static_cast<u8*>(script_data) + instruction_index * 4 + 0x20);
+            u32 word = *current++;
+
+            if ((this->*D_32A900[word >> 8])(word & 0xFF))
+            {
+                instruction_index++;
+                instruction_index += (u8)word;
+            }
+        }
+
+        for (s32 i = 0; i < 32; i++)
+        {
+            set_message_argument(i, variables[i]);
+        }
+    }
+
+    update_nodes();
+}

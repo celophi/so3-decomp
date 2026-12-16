@@ -491,7 +491,187 @@ void FieldClass150280::func_001E76B0(float start, float end)
     flags.bit6 = 0;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_001E6C50", func_001E78B0__16FieldClass150280FPvbbf);
+/**
+ * @brief Evaluate a node's attached channel at its current animation key.
+ * @param node Node to evaluate.
+ * @return Evaluated value, or zero when no channel is attached.
+ */
+static inline float node_value(FieldClass150280* node)
+{
+    if (node->unk28)
+    {
+        float value;
+        node->unk28->evaluate(node->unk2c, &value);
+        return value;
+    }
+
+    return 0.0f;
+}
+
+/**
+ * @brief Advance the node's animation by a time step and return its current vector.
+ * @param arg Pointer argument passed through by FieldClass1502E0::func_001E81D0; not used here.
+ * @param flag8 Flag bit 8 of the list's halfword at offset 0xB4.
+ * @param flag9 Flag bit 9 of the list's halfword at offset 0xB4.
+ * @param step Time step.
+ * @return The node's vector.
+ */
+FieldVec4A FieldClass150280::func_001E78B0(void* arg, bool flag8, bool flag9, float step)
+{
+    float zero;
+    u8 suppressed = 0;
+    u8 completed = 0;
+    s32 loops = 0;
+    s32 status = 0;
+    float old_key = unk2c;
+    float increment = unk60 * (step * g_frame_ticks);
+
+    if ((!unk50 || unk5c < 0) && flags.bit5 && (!flags.bit0 || unk5c != -1))
+    {
+        increment = 0.0f;
+    }
+
+    if (flags.bit2)
+    {
+        unk2c -= increment;
+        func_004B43C0(unk14, unk2c, 0);
+        zero = 0.0f;
+        completed = unk2c <= zero;
+    }
+    else
+    {
+        zero = 0.0f;
+
+        if (zero != increment)
+        {
+            unk2c += increment;
+            loops = (s32)(unk2c / unk14->unk64);
+            float frame = unk5c > 1 ? unk2c - (float)loops * unk14->unk64 : unk2c;
+
+            if (unk24 && !flag9 && (unk24->draw_flags & 0x59) && flags.bit6)
+            {
+                status = func_004B46E0(unk14, unk18, frame, 0);
+            }
+            else if (unk2c < 0.0f)
+            {
+                status = lib_animation_apply_frame(unk14, frame, 0);
+            }
+            else
+            {
+                flags.bit6 = 1;
+                status = func_004B43C0(unk14, frame, 0);
+            }
+        }
+        else
+        {
+            func_004B46E0(unk14, unk18, old_key, 0);
+        }
+
+        if (unk34 != -1.0f)
+        {
+            if (!(unk2c < unk34))
+            {
+                completed = true;
+            }
+        }
+        else if (!(unk2c < 0.0f) && (status > 0 || loops > 0))
+        {
+            if (unk5c < 0)
+            {
+                completed = loops >= 1 && unk58 != 0;
+            }
+            else
+            {
+                completed = loops >= unk5c && unk58 != 0;
+            }
+        }
+    }
+
+    if (completed)
+    {
+        flags.bit5 = 1;
+        float residual = unk2c - (float)loops * (float)unk14->unk64;
+
+        if (unk50 && unk5c >= 0)
+        {
+            FieldClass1DD400* callback = unk50;
+            unk50 = 0;
+            callback->func_001DDB30(&residual);
+            unk58 = 1;
+        }
+        else if (flags.bit0)
+        {
+            switch (unk5c)
+            {
+            case -1:
+                unk2c = unk30;
+                residual = unk30;
+                func_004B43C0(unk14, residual, 2);
+                func_004C2CD0(unk18);
+                break;
+            case -2:
+                if (unk34 != -1.0f)
+                {
+                    unk2c = unk34;
+                }
+                else
+                {
+                    unk2c = old_key;
+                }
+
+                residual = unk2c;
+                break;
+            }
+        }
+        else
+        {
+            unk2c = old_key;
+
+            if (unk5c != -2)
+            {
+                suppressed = true;
+            }
+        }
+    }
+
+    if (unk20 && !suppressed)
+    {
+        unk20->set_orientation(&unk18->orientation);
+        unk20->set_scale_vector(&unk18->scale);
+        LibVector4 position;
+        FieldVec4A vector(0.0f, 0.0f, 0.0f, 0.0f);
+        copy_vector(&position, &unk18->translation);
+        u32 kind = (u32)unk54 >> 16;
+
+        if ((flag8 && node_value(this) != 0.0f) || (unk2c < zero && !flags.bit4))
+        {
+            if (kind < 42 || kind > 46)
+            {
+                if (!(old_key < zero) && !(unk2c < zero) && unk58 == 2)
+                {
+                    unk40.set(reinterpret_cast<const FieldVec4A&>(unk18->translation_delta));
+                }
+                else
+                {
+                    unk18->translation_delta.set(FieldVec4A(0.0f, 0.0f, 0.0f, 0.0f));
+
+                    if (unk2c < 0.0f)
+                    {
+                        unk40.set(FieldVec4A(0.0f, 0.0f, 0.0f, 0.0f));
+                    }
+                }
+
+                position.z = 0.0f;
+                vector = reinterpret_cast<const FieldVec4A&>(unk40);
+            }
+        }
+
+        unk20->set_translation_vector(&position);
+        return vector;
+    }
+
+    return FieldVec4A(0.0f, 0.0f, 0.0f, 0.0f);
+}
 
 void func_001E7E90(FieldVectorSlots50* object, const unsigned __int128* value)
 {

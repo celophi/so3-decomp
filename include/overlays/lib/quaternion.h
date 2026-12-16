@@ -402,6 +402,21 @@ public:
     }
 
     /**
+     * @brief Build the matrix from its four rows.
+     * @param x_row First row.
+     * @param y_row Second row.
+     * @param z_row Third row.
+     * @param w_row Fourth row.
+     */
+    LibMatrix44Value(const FieldVec4A& x_row, const FieldVec4A& y_row, const FieldVec4A& z_row, const FieldVec4A& w_row)
+    {
+        ((unsigned __int128*)this)[0] = *(const unsigned __int128*)&x_row;
+        ((unsigned __int128*)this)[1] = *(const unsigned __int128*)&y_row;
+        ((unsigned __int128*)this)[2] = *(const unsigned __int128*)&z_row;
+        ((unsigned __int128*)this)[3] = *(const unsigned __int128*)&w_row;
+    }
+
+    /**
      * @brief Copy all components without returning a copy.
      * @param other Source matrix.
      */

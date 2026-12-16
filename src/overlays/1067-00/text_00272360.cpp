@@ -14,7 +14,50 @@ FieldClass154D20::~FieldClass154D20()
 {
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00272360", func_002723E0);
+// TODO: Only matches at optimization level 4; I don't know what the rest of the file does differently.
+#pragma push
+#pragma optimization_level 4
+/**
+ * @brief Compute the curve's natural cubic spline coefficients into each point's z.
+ *
+ * The system is tridiagonal, so one forward pass eliminates the lower diagonal and one backward pass solves it.
+ * @param object Curve owner with at least three points.
+ */
+void func_002723E0(FieldClass1514F8* object)
+{
+    s32 count = object->unk00;
+    float* widths = new (0) float[count * 2];
+    float* diagonal = widths + count;
+
+    object->unk04[0].z = 0.0f;
+    object->unk04[count - 1].z = 0.0f;
+
+    for (s32 i = 0; i < count - 1; i++)
+    {
+        widths[i] = object->unk04[i + 1].x - object->unk04[i].x;
+        diagonal[i + 1] = (object->unk04[i + 1].y - object->unk04[i].y) / widths[i];
+    }
+
+    object->unk04[1].z = diagonal[2] - diagonal[1] - widths[0] * object->unk04[0].z;
+    diagonal[1] = 2.0f * (object->unk04[2].x - object->unk04[0].x);
+
+    for (s32 i = 1; i < count - 2; i++)
+    {
+        float ratio = widths[i] / diagonal[i];
+        object->unk04[i + 1].z = diagonal[i + 2] - diagonal[i + 1] - object->unk04[i].z * ratio;
+        diagonal[i + 1] = 2.0f * (object->unk04[i + 2].x - object->unk04[i].x) - widths[i] * ratio;
+    }
+
+    object->unk04[count - 2].z -= widths[count - 2] * object->unk04[count - 1].z;
+
+    for (s32 i = count - 2; i > 0; i--)
+    {
+        object->unk04[i].z = (object->unk04[i].z - widths[i] * object->unk04[i + 1].z) / diagonal[i];
+    }
+
+    delete widths;
+}
+#pragma pop
 
 /**
  * @brief Evaluate the cubic curve using its neighboring stored points.

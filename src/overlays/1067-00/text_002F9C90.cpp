@@ -412,7 +412,94 @@ struct FieldModelRequests
     u32 second_buffer_address;
 };
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_002F9C90", shop_sell_item);
+/**
+ * @brief Read the catalog definition index from a valid allocation, comparing the six halfwords in place.
+ * @param record Allocation record.
+ * @return Definition index, or zero when the checksum differs.
+ */
+static inline u16 sold_definition_index(ItemCreationAllocationRecord* record)
+{
+    if (record->checksum != (u16)(((record->factors_567.halves[0] + (*(const u16*)record + record->factors_234.halves[0])) ^
+                                   (record->definition_factors.halves[1] + (record->factors_234.halves[1] + record->factors_567.halves[1]))) ^
+                                  (0x83CF << record->checksum_shift)))
+    {
+        return 0;
+    }
+
+    return record->definition_factors.bits.definition_index;
+}
+
+/**
+ * @brief Calculate the sale price of an item instance.
+ * @param transaction Shop transaction containing the play time used for pricing.
+ * @param identifier One-based allocation identifier.
+ * @return Sale price, or zero for an invalid or unsellable instance.
+ */
+static inline s32 transaction_sale_price(ShopTransaction* transaction, s16 identifier)
+{
+    ItemCreationAllocationRecord* allocation = transaction_allocation(D_001B64F8, identifier);
+
+    if (!allocation || !allocation->allocated)
+    {
+        return 0;
+    }
+
+    u32 price = func_40D760(allocation);
+    u16 item_code = sold_definition_index(allocation) + 1;
+
+    if (item_code == 153)
+    {
+        price += transaction->play_time_seconds;
+
+        if (price > 99999999)
+        {
+            price = 99999999;
+        }
+    }
+
+    price = (s32)(0.2f * price);
+
+    if (price == 0)
+    {
+        price = 1;
+    }
+
+    return price;
+}
+
+/**
+ * @brief Sell an item instance: credit its sale price and remove it from the inventory.
+ * @param transaction Shop transaction containing the play time used for pricing.
+ * @param identifier One-based allocation identifier.
+ * @return Result of removing the instance, or zero for an invalid or unsellable instance.
+ */
+s32 shop_sell_item(ShopTransaction* transaction, s16 identifier)
+{
+    ItemCreationAllocationRecord* allocation = transaction_allocation(D_001B64F8, identifier);
+
+    if (!allocation || !allocation->allocated)
+    {
+        return 0;
+    }
+
+    u32 price = transaction_sale_price(transaction, identifier);
+    ResidentCheckedRecord* record = reinterpret_cast<ResidentCheckedRecord*>(resident_find_entry(resident_get_entry_table(resident_get_system()), 1));
+    u16 checksum = record->checksum;
+    u32 fol;
+
+    if (checksum != lib_compute_checksum(record->checksum_seed, record->unk26, (u8*)&record->checksum - record->unk26))
+    {
+        fol = 0;
+    }
+    else
+    {
+        fol = record->encoded_fol ^ 0x7CE3C7F7;
+    }
+
+    fol += price;
+    set_checked_fol(record, fol);
+    return func_40C9F0(D_001B64F8, identifier);
+}
 
 /**
  * @brief Add every pending purchase to the inventory, reduce finite shop stock and charge the total.

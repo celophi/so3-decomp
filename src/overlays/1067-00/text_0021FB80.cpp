@@ -3433,7 +3433,153 @@ void FieldClass152430::func_00226C10(u32 flags)
     func_00226A50(this, flags >> 1, bucket, index, table);
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0021FB80", func_00226CC0);
+/**
+ * @brief Copy a matrix row by row.
+ * @param matrix Destination matrix.
+ * @param other Source matrix.
+ * @return A copy of the destination, built from its rows.
+ */
+static inline LibMatrix44Value assign_matrix_rows(LibMatrix44Value& matrix, const LibMatrix44Value& other)
+{
+    matrix_row_vector(matrix, 0) = matrix_row_vector(other, 0);
+    matrix_row_vector(matrix, 1) = matrix_row_vector(other, 1);
+    matrix_row_vector(matrix, 2) = matrix_row_vector(other, 2);
+    matrix_row_vector(matrix, 3) = matrix_row_vector(other, 3);
+    return LibMatrix44Value(matrix_row_vector(matrix, 0), matrix_row_vector(matrix, 1), matrix_row_vector(matrix, 2), matrix_row_vector(matrix, 3));
+}
+
+/**
+ * @brief Attach an actor to a parent, or detach it, keeping its position, rotation and scale.
+ * @param actor Actor to attach.
+ * @param parent New parent, or null to detach.
+ * @param name Name of the parent's entry to attach to, or null or empty for its own transform.
+ * @param force Nonzero to attach again to the same parent, without converting the placement to the parent's space.
+ * @param keep_offset Nonzero to store the parent only, leaving the transform alone.
+ * @return 1 when done, 0 when the actor has no transform or the parent has no such entry.
+ */
+extern "C" s32 func_00226CC0(FieldClass152430* actor, FieldFlaggedListObject* parent, const char* name, s32 force, s32 keep_offset)
+{
+    void* previous = actor->unk148;
+
+    if (previous == parent && !force)
+    {
+        return 1;
+    }
+
+    if (parent && !keep_offset && !actor->unk80)
+    {
+        return 0;
+    }
+
+    if (parent)
+    {
+        actor->unk148 = parent;
+
+        if (keep_offset)
+        {
+            actor->unk2e2_0 = 1;
+        }
+        else
+        {
+            if (actor->unk148 && !force)
+            {
+                LibTransform* transform = static_cast<LibTransform*>(actor->unk80);
+                actor->unk20.x = transform->transform.m[0][3];
+                actor->unk20.y = transform->transform.m[1][3];
+                actor->unk20.z = transform->transform.m[2][3];
+                actor->unk20.w = 1.0f;
+            }
+
+            actor->unk2e2_0 = 0;
+            LibTransform* point;
+
+            if (!name || !name[0])
+            {
+                point = static_cast<LibTransform*>(reinterpret_cast<FieldClass150F90*>(parent)->unk80);
+            }
+            else
+            {
+                memcpy_guess(actor->unk150, name, 16);
+                actor->unk150[16] = 0;
+
+                if (!parent->unk7c)
+                {
+                    return 0;
+                }
+
+                point = static_cast<LibTransform*>(lib_find_named_entry(static_cast<LibEntryManager*>(parent->unk7c), actor->unk150));
+
+                if (!point)
+                {
+                    actor->unk148 = 0;
+                    return 0;
+                }
+            }
+
+            if (!force)
+            {
+                LibMatrix44Value matrix;
+
+                if (!point->matrix_ready)
+                {
+                    point->update_transform_matrix();
+                }
+
+                func_004CF1C0(&point->base_transform, &matrix);
+
+                if (!static_cast<LibTransform*>(actor->unk80)->matrix_ready)
+                {
+                    static_cast<LibTransform*>(actor->unk80)->update_transform_matrix();
+                }
+
+                assign_matrix_rows(matrix, func_004CF7C0(matrix, *static_cast<LibTransform*>(actor->unk80)->get_transform_matrix()));
+                actor->unk20.x = matrix.m[0][3];
+                actor->unk20.y = matrix.m[1][3];
+                actor->unk20.z = matrix.m[2][3];
+                lib_matrix_to_quaternion(reinterpret_cast<FieldVec4B*>(&actor->unk30), &matrix);
+            }
+
+            actor->unk14c = static_cast<LibTransform*>(actor->unk80)->parent_transform;
+            static_cast<LibTransform*>(actor->unk80)->parent_transform = point;
+            static_cast<LibTransform*>(actor->unk80)->set_translation_vector(reinterpret_cast<LibVector4*>(&actor->unk20));
+            static_cast<LibTransform*>(actor->unk80)->set_orientation(reinterpret_cast<LibVector4*>(&actor->unk30));
+            static_cast<LibTransform*>(actor->unk80)->set_scale_vector(reinterpret_cast<LibVector4*>(&actor->unk40));
+            LibTransform* transform = static_cast<LibTransform*>(actor->unk80);
+            transform->transform_dirty = 1;
+            transform->matrix_ready = 0;
+            transform->unk51 = 0;
+            static_cast<LibTransform*>(actor->unk80)->update_transform_matrix();
+        }
+    }
+    else
+    {
+        if (previous && !actor->unk2e2_0 && actor->unk80)
+        {
+            if (!static_cast<LibTransform*>(actor->unk80)->matrix_ready)
+            {
+                static_cast<LibTransform*>(actor->unk80)->update_transform_matrix();
+            }
+
+            LibTransform* transform = static_cast<LibTransform*>(actor->unk80);
+            actor->unk20.x = transform->transform.m[0][3];
+            actor->unk20.y = transform->transform.m[1][3];
+            actor->unk20.z = transform->transform.m[2][3];
+            actor->unk20.w = 1.0f;
+            lib_matrix_to_quaternion(reinterpret_cast<FieldVec4B*>(&actor->unk30), static_cast<LibTransform*>(actor->unk80)->get_transform_matrix());
+            static_cast<LibTransform*>(actor->unk80)->parent_transform = actor->unk14c;
+            static_cast<LibTransform*>(actor->unk80)->set_translation_vector(reinterpret_cast<LibVector4*>(&actor->unk20));
+            static_cast<LibTransform*>(actor->unk80)->set_orientation(reinterpret_cast<LibVector4*>(&actor->unk30));
+            static_cast<LibTransform*>(actor->unk80)->set_scale_vector(reinterpret_cast<LibVector4*>(&actor->unk40));
+            static_cast<LibTransform*>(actor->unk80)->update_transform_matrix();
+        }
+
+        actor->unk14c = 0;
+        actor->unk148 = 0;
+        actor->unk2e2_0 = 0;
+    }
+
+    return 1;
+}
 
 /**
  * @brief Pass the actor's display offset and a packet word built from its key to the field display.
@@ -4248,7 +4394,101 @@ public:
     u8 unk210[0x10];
 };
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0021FB80", update__16FieldClass1524C0Fv);
+/**
+ * @brief Halve a value in double precision.
+ * @param value Value.
+ * @return Half of it.
+ */
+static float field_transition_unused_scale(float value)
+{
+    // TODO: FieldClass1524C0::update only gets its registers when an earlier function in this file has called a
+    // two-argument double helper. Nothing before it in the game does, so I think the original had one the linker
+    // removed; this stands in for it.
+    return (float)(0.5 * value);
+}
+
+/** @brief Capture the screen into the buffer in 64-pixel strips, then run the transition once they're stored. */
+void FieldClass1524C0::update()
+{
+    if (!g_texture_cache)
+    {
+        destroy();
+        return;
+    }
+
+    switch (capture_state)
+    {
+    case 0:
+        if (elapsed < 0.0f && buffer && (g_field_context_ref->context->render_count & 1))
+        {
+            float scale_x;
+            float scale_y;
+            g_display->get_area_scale(&scale_x, &scale_y);
+            u8* texture = reinterpret_cast<u8*>((reinterpret_cast<u32>(buffer) + 0x7F & ~0x7F) | 0x20000000);
+            u32 image_size = (unk9c8 - 0x80) >> 4;
+
+            for (s32 i = 0; i < unk9cc; i++)
+            {
+                LibTextureRequest* request = reinterpret_cast<LibTextureRequest*>(texture);
+                u64* packet = reinterpret_cast<u64*>(texture);
+                memset_guess(texture, 0, 0x80);
+                request->width = 0x40;
+                request->height = (u32)(1.0f + 224.0f * scale_y);
+                request->psm = 0;
+                request->size = unk9c8 - 0x80;
+                request->width_log2 = 6;
+                request->height_log2 = 9;
+                packet[2] = GIF_TAG_NREG(1) | 4;
+                reinterpret_cast<GsGifTag*>(packet + 2)->fields.register0 = GIF_REGISTER_AD;
+                packet[4] = 0x10000ULL << 32;
+                packet[5] = GS_REGISTER_BITBLTBUF;
+                packet[6] = 0;
+                packet[7] = GS_REGISTER_TRXPOS;
+                packet[8] = (u64)(448.0f * scale_y / 2.0f) << 32 | 0x40;
+                packet[9] = GS_REGISTER_TRXREG;
+                packet[10] = 0;
+                packet[11] = GS_REGISTER_TRXDIR;
+                packet[14] = (s64)(s32)image_size | (GIF_TAG_EOP | GIF_TAG_FLG_IMAGE | GIF_TAG_NREG(1));
+                captures[i] = new FieldClass152560;
+
+                if (captures[i])
+                {
+                    captures[i]->default_draw_bucket = unk9d9;
+                    captures[i]->unk65 = 1;
+                    lib_image_capture_store(captures[i], texture + 0x80, g_display->buffers[0].environment.context1.frame.base_pointer << 5, unk9cc, 0,
+                                            i * 0x40, 0, request->width, request->height);
+                    static_cast<LibRenderer*>(g_renderer)->append_node(captures[i], -1);
+                }
+
+                texture += unk9c8 & ~0xF;
+            }
+
+            color = start_color;
+            capture_state = 1;
+            capture_frame = g_field_context_ref->context->update_count;
+        }
+
+        return;
+    case 1:
+        if (capture_frame + 1 >= g_field_context_ref->context->update_count)
+        {
+            return;
+        }
+
+        capture_state = 2;
+
+        for (s32 i = 0; i < unk9cc; i++)
+        {
+            if (captures[i])
+            {
+                captures[i]->destroy();
+                captures[i] = 0;
+            }
+        }
+    }
+
+    FieldClass152600::update();
+}
 
 /**
  * @brief Start the transition.

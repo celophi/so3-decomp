@@ -43,6 +43,13 @@ rom:0xE0A28 reloc:MIPS_LO16 symbol:D_4ED330
 // FieldClass1524C0::build_packet loads D_4ED330 through $at.
 rom:0x4C18C reloc:MIPS_HI16 symbol:D_4ED330
 rom:0x4C1A4 reloc:MIPS_LO16 symbol:D_4ED330
+// func_00250920 loads D_4ED330 through $at, and the descriptor's word at +0x4.
+rom:0x73BCC reloc:MIPS_HI16 symbol:D_4ED330
+rom:0x73BD0 reloc:MIPS_LO16 symbol:D_4ED330
+rom:0x73D70 reloc:MIPS_HI16 symbol:D_4ED330
+rom:0x73D74 reloc:MIPS_LO16 symbol:D_4ED330
+rom:0x73904 reloc:MIPS_HI16 symbol:D_303CB0 addend:0x4
+rom:0x73908 reloc:MIPS_LO16 symbol:D_303CB0 addend:0x4
 // FieldResourceLoader's FieldClass1DD400 vtable part in the loader constructor and base destructor.
 rom:0x84C4 reloc:MIPS_HI16 symbol:__vt__19FieldResourceLoader addend:0x2C
 rom:0x84F8 reloc:MIPS_LO16 symbol:__vt__19FieldResourceLoader addend:0x2C
