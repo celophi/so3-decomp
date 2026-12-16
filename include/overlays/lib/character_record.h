@@ -774,7 +774,7 @@ static inline void remove_character_flags(LibCharacterRecord* record, s32 bits)
     if (record->flags_experience_checksum == (record->checksum_salt ^ (record->encoded_experience ^ (record->encoded_flags + record->checksum_salt))))
     {
         record->encoded_flags = ((record->encoded_flags ^ 0x7DE3F7E3) & ~bits) ^ 0x7DE3F7E3;
-        record->flags_experience_checksum = flags_experience_checksum(record);
+        record->flags_experience_checksum = record->checksum_salt ^ (record->encoded_experience ^ (record->encoded_flags + record->checksum_salt));
     }
 }
 
@@ -807,7 +807,7 @@ static inline float character_fury(const LibCharacterRecord* record)
  * @param record Character record.
  * @return Maximum fury.
  */
-static inline float character_max_fury(const LibCharacterRecord* record)
+static inline float character_max_fury(LibCharacterRecord* record)
 {
     return 0.0625f * record->scaled_max_fury;
 }
@@ -836,7 +836,7 @@ static inline float set_character_fury(LibCharacterRecord* record, float fury)
  * @param record Character record.
  * @return Maximum MP.
  */
-static inline s32 decoded_max_mp(const LibCharacterRecord* record)
+static inline s32 decoded_max_mp(LibCharacterRecord* record)
 {
     return record->encoded_max_mp ^ 0x7DE3F7E3;
 }
@@ -846,7 +846,7 @@ static inline s32 decoded_max_mp(const LibCharacterRecord* record)
  * @param record Character record.
  * @return Maximum HP.
  */
-static inline s32 decoded_max_hp(const LibCharacterRecord* record)
+static inline s32 decoded_max_hp(LibCharacterRecord* record)
 {
     return record->encoded_max_hp ^ 0x7DE3F7E3;
 }
@@ -1262,6 +1262,141 @@ static inline void copy_character_name(char* name, const char* text)
     while ((*destination++ = *source++))
     {
     }
+}
+
+/**
+ * @brief Decode the base attack after validating its checksum.
+ * @param record Character record.
+ * @return Base attack, or zero for an invalid checksum.
+ */
+static inline s32 character_base_attack(const LibCharacterRecord* record)
+{
+    if (record->attack_checksum != (record->checksum_salt ^ (record->encoded_attack ^ (record->encoded_base_attack + record->encoded_effective_attack))))
+    {
+        return 0;
+    }
+
+    return record->encoded_base_attack ^ 0x7DE3F7E3;
+}
+
+/**
+ * @brief Decode the effective attack after validating its checksum.
+ * @param record Character record.
+ * @return Effective attack, or zero for an invalid checksum.
+ */
+static inline s32 character_effective_attack(const LibCharacterRecord* record)
+{
+    if (record->attack_checksum != (record->checksum_salt ^ (record->encoded_attack ^ (record->encoded_base_attack + record->encoded_effective_attack))))
+    {
+        return 0;
+    }
+
+    return record->encoded_effective_attack ^ 0x7DE3F7E3;
+}
+
+/**
+ * @brief Decode the base intelligence after validating its checksum.
+ * @param record Character record.
+ * @return Base intelligence, or zero for an invalid checksum.
+ */
+static inline s32 character_base_intelligence(const LibCharacterRecord* record)
+{
+    if (record->hit_checksum != (record->checksum_salt ^ (record->encoded_hit ^ (record->encoded_base_hit + record->encoded_effective_hit))))
+    {
+        return 0;
+    }
+
+    return record->encoded_base_intelligence ^ 0x7DE3F7E3;
+}
+
+/**
+ * @brief Decode the effective intelligence after validating its checksum.
+ * @param record Character record.
+ * @return Effective intelligence, or zero for an invalid checksum.
+ */
+static inline s32 character_effective_intelligence(const LibCharacterRecord* record)
+{
+    if (record->hit_checksum != (record->checksum_salt ^ (record->encoded_hit ^ (record->encoded_base_hit + record->encoded_effective_hit))))
+    {
+        return 0;
+    }
+
+    return record->encoded_effective_intelligence ^ 0x7DE3F7E3;
+}
+
+/**
+ * @brief Decode the base hit after validating its checksum.
+ * @param record Character record.
+ * @return Base hit, or zero for an invalid checksum.
+ */
+static inline s32 character_base_hit(const LibCharacterRecord* record)
+{
+    if (record->hit_checksum != (record->checksum_salt ^ (record->encoded_hit ^ (record->encoded_base_hit + record->encoded_effective_hit))))
+    {
+        return 0;
+    }
+
+    return record->encoded_base_hit ^ 0x7DE3F7E3;
+}
+
+/**
+ * @brief Decode the effective hit after validating its checksum.
+ * @param record Character record.
+ * @return Effective hit, or zero for an invalid checksum.
+ */
+static inline s32 character_effective_hit(const LibCharacterRecord* record)
+{
+    if (record->hit_checksum != (record->checksum_salt ^ (record->encoded_hit ^ (record->encoded_base_hit + record->encoded_effective_hit))))
+    {
+        return 0;
+    }
+
+    return record->encoded_effective_hit ^ 0x7DE3F7E3;
+}
+
+/**
+ * @brief Decode the base defense after validating its checksum.
+ * @param record Character record.
+ * @return Base defense, or zero for an invalid checksum.
+ */
+static inline s32 character_base_defense(const LibCharacterRecord* record)
+{
+    if (record->defense_checksum != (record->checksum_salt ^ (record->encoded_defense ^ (record->encoded_base_defense + record->encoded_effective_defense))))
+    {
+        return 0;
+    }
+
+    return record->encoded_base_defense ^ 0x7DE3F7E3;
+}
+
+/**
+ * @brief Decode the effective defense after validating its checksum.
+ * @param record Character record.
+ * @return Effective defense, or zero for an invalid checksum.
+ */
+static inline s32 character_effective_defense(const LibCharacterRecord* record)
+{
+    if (record->defense_checksum != (record->checksum_salt ^ (record->encoded_defense ^ (record->encoded_base_defense + record->encoded_effective_defense))))
+    {
+        return 0;
+    }
+
+    return record->encoded_effective_defense ^ 0x7DE3F7E3;
+}
+
+/**
+ * @brief Decode the base agility after validating its checksum.
+ * @param record Character record.
+ * @return Base agility, or zero for an invalid checksum.
+ */
+static inline s32 character_base_agility(const LibCharacterRecord* record)
+{
+    if (record->agility_checksum != (record->checksum_salt ^ (record->encoded_agility ^ (record->encoded_base_agility + record->encoded_effective_agility))))
+    {
+        return 0;
+    }
+
+    return record->encoded_base_agility ^ 0x7DE3F7E3;
 }
 
 /**

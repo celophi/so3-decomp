@@ -319,6 +319,43 @@ static inline void vu0_multiply_matrix_output_first(void* output, const void* le
 }
 
 /**
+ * @brief Multiply an aligned 4x4 matrix in place by the right factor a previous multiply left in vf5-vf8.
+ * @param matrix Matrix to multiply; receives the product.
+ * @see vu0_multiply_matrix; FieldClass15B270::update_transform_matrix (0x2D66C0) in 1067-00.
+ */
+static inline void vu0_multiply_matrix_vf5_vf8(void* matrix)
+{
+    asm __volatile__(
+        "lqc2 $vf1, 0x00(%0)\n"
+        "lqc2 $vf2, 0x10(%0)\n"
+        "lqc2 $vf3, 0x20(%0)\n"
+        "lqc2 $vf4, 0x30(%0)\n"
+        "vmulax.xyzw $ACC, $vf5, $vf1x\n"
+        "vmadday.xyzw $ACC, $vf6, $vf1y\n"
+        "vmaddaz.xyzw $ACC, $vf7, $vf1z\n"
+        "vmaddw.xyzw $vf1, $vf8, $vf1w\n"
+        "vmulax.xyzw $ACC, $vf5, $vf2x\n"
+        "vmadday.xyzw $ACC, $vf6, $vf2y\n"
+        "vmaddaz.xyzw $ACC, $vf7, $vf2z\n"
+        "vmaddw.xyzw $vf2, $vf8, $vf2w\n"
+        "vmulax.xyzw $ACC, $vf5, $vf3x\n"
+        "vmadday.xyzw $ACC, $vf6, $vf3y\n"
+        "vmaddaz.xyzw $ACC, $vf7, $vf3z\n"
+        "vmaddw.xyzw $vf3, $vf8, $vf3w\n"
+        "vmulax.xyzw $ACC, $vf5, $vf4x\n"
+        "vmadday.xyzw $ACC, $vf6, $vf4y\n"
+        "vmaddaz.xyzw $ACC, $vf7, $vf4z\n"
+        "vmaddw.xyzw $vf4, $vf8, $vf4w\n"
+        "sqc2 $vf1, 0x00(%0)\n"
+        "sqc2 $vf2, 0x10(%0)\n"
+        "sqc2 $vf3, 0x20(%0)\n"
+        "sqc2 $vf4, 0x30(%0)\n"
+        :
+        : "r"(matrix)
+        : "memory");
+}
+
+/**
  * @brief Divide a vector by its w with Q (vdiv, vwaitq, vmulq) in vf20.
  * @param vector 16-byte aligned vector.
  * @param result 16-byte aligned destination.

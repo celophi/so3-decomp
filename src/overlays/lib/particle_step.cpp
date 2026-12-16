@@ -30,17 +30,6 @@
 #include "overlays/lib/link_vu0.h"
 #include "overlays/lib/counted_list_inlines.h"
 
-/** Particle cell of the 0x60-byte grids; travel holds the distance moved in xyz and the age in w. */
-struct LibGridCell60View
-{
-    u8 unk00[0x10];
-    LibGridVector4 position;
-    LibGridVector4 color;
-    LibGridVector4 velocity;
-    LibGridVector4 acceleration;
-    LibGridVector4 travel;
-};
-
 extern "C" void func_004A1D10(LibGridEmitter* grid, const LibVector4* position, const LibVector4* first_offset,
                               const LibVector4* second_offset, const LibVector4* color_scale);
 
@@ -214,67 +203,6 @@ typedef struct FourQuadwordCopySourceOwnertext_0049B820
     u8 pad00[0x150];
     unsigned __int128 values150[4];
 } FourQuadwordCopySourceOwnertext_0049B820;
-
-/** Particle cell of the 0x80-byte grids; travel holds the distance moved in xyz and the age in w. */
-struct LibGridCell80View
-{
-    u8 unk00[0x10];
-    LibGridVector4 position;
-    LibGridVector4 color;
-    LibGridVector4 velocity;
-    LibGridVector4 acceleration;
-    LibGridVector4 travel;
-    LibGridVector4 color_velocity;
-    LibGridVector4 color_acceleration;
-};
-
-/** Particle cell of the 0xB0-byte grids; travel holds the distance moved in xyz and the age in w. */
-struct LibGridCellB0View
-{
-    u8 unk00[0x10];
-    LibGridVector4 position;
-    LibGridVector4 color;
-    LibGridVector4 velocity;
-    LibGridVector4 acceleration;
-    LibGridVector4 travel;
-    LibGridVector4 color_velocity;
-    LibGridVector4 color_acceleration;
-    u8 unk80[0x30];
-};
-
-/** Particle cell of the 0x90-byte grids; travel holds the distance moved in xyz and the age in w. */
-struct LibGridCell90View
-{
-    u8 unk00[0x10];
-    LibGridVector4 position;
-    LibGridVector4 color;
-    LibGridVector4 velocity;
-    LibGridVector4 acceleration;
-    LibGridVector4 travel;
-    u8 unk60[0x30];
-};
-
-// TODO: Only here for the collide call's colour argument. Written as &cell->color the argument moves are
-// issued in the wrong order.
-/**
- * @brief Get a 0x80-byte cell's colour vector.
- * @param cell Particle cell.
- * @return The particle's colour.
- */
-static inline LibGridVector4* lib_grid_cell_color(LibGridCell80View* cell)
-{
-    return &cell->color;
-}
-
-/**
- * @brief Get a 0xB0-byte cell's colour vector.
- * @param cell Particle cell.
- * @return The particle's colour.
- */
-static inline LibGridVector4* lib_grid_cell_color(LibGridCellB0View* cell)
-{
-    return &cell->color;
-}
 
 extern "C" void func_004A1320(LibGridEmitter* grid, const LibVector4* position, const LibVector4* first_offset,
                               const LibVector4* second_offset, const LibVector4* color_scale);
@@ -805,67 +733,6 @@ extern "C" s32 func_0049C3E0(LibGridEmitter* object, s32 capacity, LibGridPartic
 
     object->index = index;
     return consumed;
-}
-
-/** Swirling particle cell of the 0xF0-byte grids; travel holds the distance moved in xyz and the age in w. */
-struct LibGridCellF0View
-{
-    u8 unk00[0x10];
-    LibGridVector4 position;
-    LibGridVector4 color;
-    LibGridVector4 velocity;
-    LibGridVector4 acceleration;
-    LibGridVector4 travel;
-    LibGridVector4 color_velocity;
-    LibGridVector4 color_acceleration;
-    LibGridVector4 angle;
-    LibGridVector4 angle_velocity;
-    LibGridVector4 angle_acceleration;
-    LibGridVector4 radius;
-    LibGridVector4 radius_velocity;
-    LibGridVector4 radius_acceleration;
-    LibGridVector4 swirl;
-};
-
-/** Swirling particle cell of the 0x120-byte grids; travel holds the distance moved in xyz and the age in w. */
-struct LibGridCell120View
-{
-    u8 unk00[0x10];
-    LibGridVector4 position;
-    LibGridVector4 color;
-    LibGridVector4 velocity;
-    LibGridVector4 acceleration;
-    LibGridVector4 travel;
-    LibGridVector4 color_velocity;
-    LibGridVector4 color_acceleration;
-    LibGridVector4 angle;
-    LibGridVector4 angle_velocity;
-    LibGridVector4 angle_acceleration;
-    LibGridVector4 radius;
-    LibGridVector4 radius_velocity;
-    LibGridVector4 radius_acceleration;
-    LibGridVector4 swirl;
-    u8 unkf0[0x30];
-};
-
-/**
- * @brief Get a 0xF0-byte cell's colour vector.
- * @param cell Particle cell.
- * @return The particle's colour.
- */
-static inline LibGridVector4* lib_grid_cell_color(LibGridCellF0View* cell)
-{
-    return &cell->color;
-}
-
-/**
- * @brief Get a 0x120-byte cell's colour vector.
- * @param cell Particle cell.
- * @return The particle's colour.
- */
-static inline LibGridVector4* lib_grid_cell_color(LibGridCell120View* cell)
-{
-    return &cell->color;
 }
 
 extern "C" void func_004A0FD0(LibGridEmitter* grid, const LibVector4* position, const LibVector4* first_offset,

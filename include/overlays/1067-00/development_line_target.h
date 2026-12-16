@@ -1,16 +1,67 @@
 #ifndef SO3_OVERLAYS_1067_00_DEVELOPMENT_LINE_TARGET_H
 #define SO3_OVERLAYS_1067_00_DEVELOPMENT_LINE_TARGET_H
 
-#include "overlays/1067-00/text_002F1B20.h"
+#include "types.h"
 
 #ifdef __cplusplus
 struct ItemCreationAllocationRecord;
+#else
+typedef struct ItemCreationAllocationRecord ItemCreationAllocationRecord;
+#endif
+
+/** Partial target with an unsigned byte state. */
+typedef struct FieldByteState0A
+{
+    u32 unk00;
+    u8 unk04[2];
+    u8 inventor_id;
+    u8 unk07[3];
+    u8 unk0a;
+} FieldByteState0A;
+
+/** A 32-byte record containing a state target. */
+typedef struct FieldStateTargetEntry
+{
+    FieldByteState0A* target;
+    const u16* recipes;
+    s32 unk08;
+    s32 unk0c;
+    s32 unk10;
+    s32 unk14;
+    u32 unk18;
+    u8 unk1c;
+    u8 unk1d;
+    u8 unk1e;
+    u8 unk1f;
+} FieldStateTargetEntry;
+
+/** Partial receiver containing three target entries and their populated count. */
+typedef struct FieldStateTargets
+{
+    FieldStateTargetEntry entries[3];
+    s32 unk60;
+    u32 unk64;
+    u32 unk68;
+    u32 unk6c;
+    u32 unk70;
+    s32 unk74;
+    s32 unk78;
+    s32 unk7c;
+    u8 unk80[3];
+    u8 unk83;
+    u8 unk84;
+    u8 unk85;
+    u8 unk86;
+    u8 unk87;
+} FieldStateTargets;
+#ifdef __cplusplus
 
 /** Common data prefix preceding the target callback table at offset 0x8C. */
 struct ItemCreationTargetPrefix : public FieldStateTargets
 {
     u8 unk88[4];
 };
+
 /** @brief Partial callback interface for a development-line target. */
 class ItemCreationClass184EF0 : public ItemCreationTargetPrefix
 {

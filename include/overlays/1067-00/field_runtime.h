@@ -2,10 +2,13 @@
 #define SO3_OVERLAYS_1067_00_FIELD_RUNTIME_H
 
 #include "types.h"
-#include "main/system.h"
 
-/** Opaque resource-section directory in the resident system. */
+#ifdef __cplusplus
+struct FieldRuntimeSections;
+struct FieldRuntimeValues;
+#else
 typedef struct FieldRuntimeSections FieldRuntimeSections;
+#endif
 
 /** Resource section containing packed flags and variable words. */
 typedef struct FieldRuntimeValues

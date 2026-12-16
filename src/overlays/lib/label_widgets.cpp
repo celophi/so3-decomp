@@ -33,75 +33,12 @@
 #include "overlays/lib/emission.h"
 #include "overlays/lib/transform_vu0.h"
 #include "overlays/lib/screen_strip_vu0.h"
+#include "overlays/lib/fade_label.h"
 
-/** Corner of a LibClass174790 quad, relative to the widget's position. */
-struct LibQuadCorner
+/** @brief Release the drawing storage and the widget base. */
+inline LibClass174790::~LibClass174790()
 {
-    float x;
-    float y;
-};
-
-/** Quad widget that grows in and then settles, with vtable D_174790 in main data. */
-class LibClass174790 : public LibWidget
-{
-public:
-    /** @brief Release the drawing storage and the widget base. */
-    virtual ~LibClass174790()
-    {
-    }
-
-    /** @brief Advance the grow-in animation and request a redraw. */
-    virtual void func_00413D20();
-
-    /** @brief Write the quad into the drawing packet. */
-    virtual void draw();
-
-    /**
-     * @brief Set the quad's position, color and shape, and allocate its drawing storage.
-     * @param color Packed vertex color.
-     * @param mirrored Nonzero to mirror the quad horizontally.
-     * @param x Horizontal position.
-     * @param y Vertical position.
-     * @param width Extra width added to the quad.
-     * @return One on success, or zero if the storage couldn't be allocated.
-     */
-    s32 init(u32 color, u32 mirrored, float x, float y, float width);
-
-    LibStorageBlock0C storage;
-    u8 unk4c[4];
-    LibQuadCorner corners[4];
-    u32 color;
-    float scale_x;
-    float scale_y;
-    float speed;
-    s32 state;
-};
-
-/** Container with a quad frame and a text line that fade in, wait and fade out; vtable D_1746D0 in main data. */
-class LibClass1746D0 : public LibContainer
-{
-public:
-    /** @brief Destroy the text, the frame and the container. */
-    virtual ~LibClass1746D0();
-
-    /** @brief Run the show, wait and fade-out steps. */
-    virtual void func_00412C40();
-
-    /**
-     * @brief Set up the frame and the text and attach them.
-     * @param flags Bit 0 puts the frame at the right edge, bit 1 at the bottom.
-     * @param color Index into the frame color table.
-     * @param slot Text resource slot.
-     * @param key Text resource key.
-     * @return One on success, otherwise zero.
-     */
-    s32 init(u32 flags, s32 color, s32 slot, s32 key);
-
-    LibClass174790 frame;
-    LibTextWidget text;
-    float timer;
-    s32 state;
-};
+}
 
 /** Packed frame colors that LibClass1746D0::init picks from. */
 extern "C" const u32 D_004ED130[];
@@ -465,7 +402,7 @@ void LibClass1746D0::func_00412C40()
  * @param key Text key.
  * @return 1 on success, 0 when the text or frame can't be set up.
  */
-s32 LibClass1746D0::init(u32 flags, s32 color, s32 slot, s32 key)
+s32 LibClass1746D0::init(u32 flags, s32 color, u32 slot, s32 key)
 {
     lib_container_init(this, 2, 0.0f, 0.0f, 0, 0.0f, 0);
 

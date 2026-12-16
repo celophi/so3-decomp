@@ -2,10 +2,9 @@
 #define SO3_OVERLAYS_CITEMCREATION_ITEM_CREATION_STATE_H
 
 #include "types.h"
-#include "overlays/1067-00/text_002CD390.h"
 #include "overlays/1067-00/development_line_target.h"
+#include "overlays/1067-00/menu_controller.h"
 #ifdef __cplusplus
-#include "overlays/1067-00/text_001E1590.h"
 class FieldClass15BB90;
 #endif
 

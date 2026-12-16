@@ -1,6 +1,8 @@
 #ifndef SO3_OVERLAYS_LIB_SHAPE_VU0_H
 #define SO3_OVERLAYS_LIB_SHAPE_VU0_H
 
+#include "vu0.h"
+
 /**
  * @brief Transform a point and a direction in place by one matrix: the point uses all four rows, the direction
  * only the first three.
@@ -319,16 +321,6 @@ static inline void vu0_box_point_local(const void* point, const void* matrix, co
 static inline void vu0_store_vf14(void* vector)
 {
     asm __volatile__("sqc2 $vf14, 0x0(%0)\n" : : "r"(vector) : "memory");
-}
-
-/**
- * @brief Store vf30.
- * @param vector Aligned destination.
- * @see vu0_box_point_local.
- */
-static inline void vu0_store_vf30(void* vector)
-{
-    asm __volatile__("sqc2 $vf30, 0x0(%0)\n" : : "r"(vector) : "memory");
 }
 
 /**

@@ -54,6 +54,28 @@ static inline const LibMatrix44Value* get_transposed_transform(LibTransform* tra
 }
 
 /**
+ * @brief Recompute a shape transform's largest axis scale unless it is current.
+ * @param transform Shape transform.
+ */
+static inline void refresh_shape_scale(LibTransform* transform)
+{
+    if (!transform->unk20e_3)
+    {
+        LibVector4 scales;
+
+        transform->unk20e_3 = 1;
+        vu0_start_microprogram_7f0_rows(&transform->transform);
+        vu0_wait_microprogram();
+        vu0_read_vf6(&scales);
+        float largest = 0.0f;
+        largest = scales.x;
+        largest = ee_max(largest, scales.y);
+        largest = ee_max(largest, scales.z);
+        transform->unk204 = largest;
+    }
+}
+
+/**
  * @brief Move a world-space position into the transform's local space.
  * @param world Position in world space.
  * @param local Receives the position in local space.

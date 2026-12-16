@@ -6,8 +6,6 @@
 #include "overlays/lib/marker_widget_inlines.h"
 #include "main/resident_data.h"
 #include "main/item_category.h"
-#include "overlays/1067-00/text_002F9C90.h"
-#include "overlays/1067-00/text_002D5260.h"
 #include "overlays/lib/code_widgets.h"
 #include "overlays/lib/field_runtime.h"
 #include "overlays/lib/game_state.h"
@@ -18,10 +16,9 @@
 #include "overlays/lib/model_entries.h"
 #include "overlays/lib/save_data.h"
 #include "overlays/lib/item_allocation.h"
-#include "overlays/1067-00/text_002CD390.h"
-#include "overlays/1067-00/text_001E1590.h"
-#include "overlays/1067-00/text_002CEAF0.h"
 #include "main/system.h"
+#include "overlays/1067-00/window_model.h"
+#include "overlays/1067-00/resource_widgets.h"
 
 #define SHOP_ITEM_NAME_WIDTH 323.99997f
 #define SHOP_ITEM_NAME_HEIGHT 21.599998f

@@ -3,16 +3,15 @@
 #include "sdk/main/libc_guess_0013A4C0.h"
 #include "sdk/main/libc_guess_0013C948.h"
 #include "overlays/1067-00/field_duration.h"
-#include "overlays/1067-00/field_runtime.h"
-#include "overlays/1067-00/text_0020E4B0.h"
 #include "overlays/lib/battle_setup.h"
 #include "overlays/lib/color_fade.h"
 #include "overlays/lib/disc_effects.h"
 #include "overlays/lib/field_runtime.h"
 #include "overlays/lib/string_label.h"
 #include "overlays/lib/widget_aggregate.h"
-#include "overlays/1067-00/text_002F9C90.h"
 #include "overlays/lib/model.h"
+#include "overlays/1067-00/script_object.h"
+#include "overlays/1067-00/status_camera.h"
 
 /** Partial aligned resource storage consumed by the runtime slot binder. */
 struct CmcResourceBuffer
@@ -46,15 +45,11 @@ extern void func_002EEE20(FieldClass15B9C0* object, s16 value, u8 flag);
 
 extern s32 func_002EE9C0(FieldClass15B9C0* object, void* value);
 
-extern void func_002EF030(FieldClass15B9C0* object, s16 slot);
-
 extern void func_002F0D90(FieldClass15B9C0* object, FieldClass15B9C0Record* record);
 
 extern void func_002EDEC0(FieldClass15B9C0* object, FieldClass15B9C0Record* record);
 
 extern void func_002EDFA0(FieldClass15B9C0* object);
-
-extern u16 func_002EE9B0(FieldClass15B9C0* object);
 
 extern LibUpdateList* g_update_list;
 

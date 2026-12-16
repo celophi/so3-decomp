@@ -123,6 +123,21 @@ public:
         lib_container_init(this, code, x, y, 0, z, 0);
     }
 
+    /**
+     * @brief Initialize the container with its mode, transform and both extra values.
+     * @param code Container mode.
+     * @param x Transform x.
+     * @param y Transform y.
+     * @param first First extra value.
+     * @param z Transform z.
+     * @param second Second extra value.
+     */
+    LibContainer(s32 code, float x, float y, s32 first, float z, s32 second)
+    {
+        type_id = 0x6FF1;
+        lib_container_init(this, code, x, y, first, z, second);
+    }
+
     /** @brief Destroy the container. */
     virtual ~LibContainer();
 
@@ -224,6 +239,28 @@ struct LibPanel : public LibWidget
         return transition_state == state;
     }
 };
+
+/** Arguments func_004C4B90 builds a panel's packet from. */
+struct LibPanelDrawArgs
+{
+    const LibVector4* position;
+    const LibUiRect16* rect;
+    u32 address;
+    u32* colors;
+    float alpha;
+    float unk84;
+    u8 unk8b;
+    u8 unk8a;
+};
+
+/**
+ * @brief Write a panel's drawing packet.
+ * @param panel Panel.
+ * @param packet Where the packet's contents start.
+ * @param args What to draw.
+ * @return The end of the packet.
+ */
+extern "C" u8* func_004C4B90(LibPanel* panel, u8* packet, const LibPanelDrawArgs* args);
 #endif
 
 /**

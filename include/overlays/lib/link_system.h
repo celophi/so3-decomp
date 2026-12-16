@@ -580,23 +580,7 @@ class LibClass173050 : public LibListObject
 {
 public:
     /** @brief Start empty with the default flag byte and word, and mark the object. */
-    LibClass173050()
-    {
-        node_count = 0;
-        unk16 = 0;
-        unk1a = 0;
-        unk24 = 0;
-        unk28 = 0;
-        unk2c = 0;
-        unk30 = 0;
-        unk40 = 0;
-        unk44 = 0;
-        unk48 = 0;
-        unk4c = 0;
-        unk1c = D_001B6504;
-        unk1b = D_001B6510;
-        object_kind |= 4;
-    }
+    LibClass173050();
 
     /** @brief Destroy the array and release both buffers. */
     virtual ~LibClass173050();

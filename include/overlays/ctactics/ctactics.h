@@ -4,8 +4,6 @@
 #include "types.h"
 #include "sdk/main/libc_guess_0013A4C0.h"
 #ifdef __cplusplus
-#include "overlays/1067-00/text_002CD390.h"
-#include "overlays/1067-00/text_001E1590.h"
 #include "overlays/lib/animation.h"
 #include "overlays/lib/color_fade.h"
 #include "overlays/lib/disc_effects.h"
@@ -18,6 +16,7 @@
 #include "overlays/lib/text_widget.h"
 #include "overlays/lib/moving_widget.h"
 #include "overlays/lib/model_entries.h"
+#include "overlays/1067-00/window_base.h"
 struct FieldRecordSelection;
 struct LibTextWidget;
 class TacticsFormationWindow;

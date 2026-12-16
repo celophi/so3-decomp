@@ -2,7 +2,6 @@
 #define SO3_OVERLAYS_CITEMCREATION_ITEM_DISPLAY_INLINES_H
 
 #include "overlays/citemcreation/citemcreation.h"
-#include "overlays/1067-00/text_marker.h"
 
 #ifdef __cplusplus
 
@@ -14,7 +13,6 @@
 
 #include "overlays/lib/list_indicator_inlines.h"
 
-#include "overlays/1067-00/text_0023B1D0.h"
 
 
 #endif

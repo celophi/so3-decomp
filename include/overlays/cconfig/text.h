@@ -2,6 +2,7 @@
 #define SO3_OVERLAYS_CCONFIG_TEXT_H
 
 #include "types.h"
+#include "overlays/1067-00/window_base.h"
 
 typedef struct ConfigList182210 ConfigList182210;
 typedef struct ConfigList182200 ConfigList182200;
@@ -36,7 +37,6 @@ typedef struct
 } ConfigListOwner;
 
 #ifdef __cplusplus
-#include "overlays/1067-00/text_002CD390.h"
 #include "overlays/lib/field_runtime.h"
 #include "overlays/lib/indicators.h"
 #include "overlays/lib/string_label.h"

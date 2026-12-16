@@ -2,7 +2,6 @@
 #include "overlays/cmc/cmc.h"
 #include "sdk/main/libc_0013CA60.h"
 #include "sdk/main/libc_guess_0013A4C0.h"
-#include "overlays/1067-00/field_runtime.h"
 #include "main/utility.h"
 
 /** Partial system record holding the last save's identifier. */
@@ -36,8 +35,6 @@ extern void func_002F23E0(FieldClass15B9C0* object, const char* game, const char
 extern void func_002EF010(FieldClass15B9C0* object, s16 value);
 
 extern u8 func_002EF520(FieldClass15B9C0* object);
-
-extern u8 func_002EED90(FieldClass15B9C0* object);
 
 extern u8 func_002EEC90(FieldClass15B9C0* object);
 

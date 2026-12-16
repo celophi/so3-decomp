@@ -11,7 +11,7 @@ struct LibHeightGrid
     s32 cell_width;
     s32 cell_depth;
     s32 stride;
-    u8 unk0c[4];
+    s32 rows;
     s32 min_x;
     s32 min_z;
     s32 max_x;

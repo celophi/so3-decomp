@@ -13,16 +13,13 @@
 #include "overlays/lib/image_model.h"
 #include "overlays/lib/light_glare.h"
 #include "overlays/lib/string_label.h"
-#include "overlays/1067-00/text_002CD390.h"
-#include "overlays/1067-00/text_0023B1D0.h"
-#include "overlays/1067-00/text_marker.h"
-#include "overlays/1067-00/text_002D5260.h"
-#include "overlays/1067-00/text_002F1B20.h"
 #include "overlays/lib/memory_card.h"
 #include "overlays/lib/widget_aggregate.h"
 #include "main/sound.h"
-#include "overlays/1067-00/text_001E1590.h"
 #include "main/resident_data.h"
+#include "overlays/1067-00/window_base.h"
+#include "overlays/1067-00/save_data.h"
+#include "overlays/1067-00/resource_widgets.h"
 
 class CardTask;
 class CmcClass189C20;

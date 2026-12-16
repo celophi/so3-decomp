@@ -33,7 +33,8 @@ from tools.so3.build.rodata_ownership import owned_rodata_sections
 from tools.so3.build.static_initializers import trim_static_initializer_names
 from tools.so3.build.subsegments import configured_rodata_groups, segment_start
 from tools.so3.build.text_order import (CopyReport, compiled_vtables, normalize_symbol_aliases,
-                                        order_text_sections, symbol_addresses, symbol_aliases, unit_range)
+                                        order_text_sections, symbol_addresses, symbol_aliases, thunk_addresses,
+                                        unit_range)
 
 LANGUAGES = {'.c': 'c', '.cpp': 'c++'}
 
@@ -106,9 +107,9 @@ def symbol_map(unit):
 
 
 def thunk_map(unit):
-    """Original addresses of the copies of MWCC's this-adjusting thunks that the game kept."""
+    """Original addresses of the copies of MWCC's this-adjusting thunks that the game kept, first copy first."""
     path = thunk_map_path(module_of(unit))
-    return symbol_addresses(path) if path.is_file() else {}
+    return thunk_addresses(path) if path.is_file() else {}
 
 
 def external_copies(unit):

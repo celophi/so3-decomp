@@ -2,13 +2,6 @@
 #include "include_asm.h"
 #include "overlays/cconfig/text.h"
 #include "main/resident_data.h"
-#include "overlays/1067-00/text_002CD390.h"
-#include "overlays/1067-00/text_001E1590.h"
-#include "overlays/1067-00/text_0023B1D0.h"
-#include "overlays/1067-00/text_002D5260.h"
-#include "overlays/1067-00/text_0020E4B0.h"
-#include "overlays/1067-00/field_runtime.h"
-#include "overlays/1067-00/text_002CEAF0.h"
 
 #include "overlays/lib/field_runtime.h"
 #include "overlays/lib/indicators.h"
@@ -20,6 +13,7 @@
 #include "overlays/lib/scalar_indicator_inlines.h"
 #include "overlays/lib/resource_widget_inlines.h"
 #include "overlays/lib/movement_widget_inlines.h"
+#include "overlays/1067-00/resource_widgets.h"
 
 /** Partial configuration callback receiver with its resource slot at offset 0x34. */
 struct ConfigControlReceiver : public FieldClass153E30

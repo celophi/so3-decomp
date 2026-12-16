@@ -11,48 +11,168 @@
   ],
   "unit_flags": [
     {
-      "source": "src/overlays/1067-00/text_001E6C50.cpp",
+      "source": "src/overlays/1067-00/resource_requests.cpp",
       "flags": ["-inline", "level=5"]
     },
     {
-      "source": "src/overlays/1067-00/text_001E1590.cpp",
-      "flags": ["-inline", "level=5"]
+      "source": "src/overlays/1067-00/animation_channels.cpp",
+      "flags": ["-O4,p"]
     },
     {
-      "source": "src/overlays/1067-00/text_001ED7E0.cpp",
+      "source": "src/overlays/1067-00/target_shapes.cpp",
       "flags": ["-inline", "level=6"]
     },
     {
-      "source": "src/overlays/1067-00/text_00207AF0.cpp",
+      "source": "src/overlays/1067-00/event_shapes.cpp",
       "flags": ["-inline", "level=5"]
     },
     {
-      "source": "src/overlays/1067-00/text_0020DA30.cpp",
+      "source": "src/overlays/1067-00/script_camera_commands.cpp",
+      "flags": ["-inline", "level=6"]
+    },
+    {
+      "source": "src/overlays/1067-00/script_actor_commands.cpp",
+      "flags": ["-inline", "level=6"]
+    },
+    {
+      "source": "src/overlays/1067-00/script_field_commands.cpp",
       "flags": ["-inline", "level=5"]
     },
     {
-      "source": "src/overlays/1067-00/text_0022B490.cpp",
+      "source": "src/overlays/1067-00/idle_command_list.cpp",
+      "flags": ["-O4,p"]
+    },
+    {
+      "source": "src/overlays/1067-00/shadow_object.cpp",
+      "flags": ["-O4,p"]
+    },
+    {
+      "source": "src/overlays/1067-00/camera_commands.cpp",
       "flags": ["-inline", "level=5"]
     },
     {
-      "source": "src/overlays/1067-00/text_0022DC70.cpp",
+      "source": "src/overlays/1067-00/camera_motion.cpp",
+      "flags": ["-inline", "level=5"]
+    },
+    {
+      "source": "src/overlays/1067-00/map_shapes.cpp",
+      "flags": ["-inline", "level=5"]
+    },
+    {
+      "source": "src/overlays/1067-00/field_script.cpp",
+      "flags": ["-O4,p"]
+    },
+    {
+      "source": "src/overlays/1067-00/script_party_commands.cpp",
+      "flags": ["-O4,p"]
+    },
+    {
+      "source": "src/overlays/1067-00/field_camera.cpp",
+      "flags": ["-O4,p"]
+    },
+    {
+      "source": "src/overlays/1067-00/actor_commands.cpp",
       "flags": ["-inline", "level=6"]
     },
     {
-      "source": "src/overlays/1067-00/text_0023DC90.cpp",
+      "source": "src/overlays/1067-00/camera_shake.cpp",
+      "flags": ["-inline", "level=5"]
+    },
+    {
+      "source": "src/overlays/1067-00/character_actor.cpp",
       "flags": ["-inline", "level=6"]
     },
     {
-      "source": "src/overlays/1067-00/text_002DA0D0.cpp",
-      "flags": ["-inline", "level=6"]
+      "source": "src/overlays/1067-00/vector_curve.cpp",
+      "flags": ["-inline", "level=5"]
     },
     {
-      "source": "src/overlays/1067-00/text_0029E9E0.cpp",
+      "source": "src/overlays/1067-00/rigid_body.cpp",
+      "flags": ["-O4,p", "-inline", "level=5"]
+    },
+    {
+      "source": "src/overlays/1067-00/named_actor.cpp",
+      "flags": ["-O4,p", "-inline", "level=6"]
+    },
+    {
+      "source": "src/overlays/1067-00/event_actor.cpp",
+      "flags": ["-O4,p", "-inline", "level=6"]
+    },
+    {
+      "source": "src/overlays/1067-00/field_loader.cpp",
+      "flags": ["-inline", "level=5"]
+    },
+    {
+      "source": "src/overlays/1067-00/component_curve.cpp",
+      "flags": ["-O4,p"]
+    },
+    {
+      "source": "src/overlays/1067-00/script_command_tables.cpp",
+      "flags": ["-inline", "level=5"]
+    },
+    {
+      "source": "src/overlays/1067-00/field_sounds.cpp",
       "flags": ["-inline", "level=7"]
     },
     {
-      "source": "src/overlays/1067-00/text_002C04E0.cpp",
+      "source": "src/overlays/1067-00/particle_effects.cpp",
+      "flags": ["-inline", "level=6"]
+    },
+    {
+      "source": "src/overlays/1067-00/script_sound_commands.cpp",
+      "flags": ["-O4,p"]
+    },
+    {
+      "source": "src/overlays/1067-00/scene_particles.cpp",
+      "flags": ["-inline", "level=7"]
+    },
+    {
+      "source": "src/overlays/1067-00/timed_quads.cpp",
+      "flags": ["-O4,p"]
+    },
+    {
+      "source": "src/overlays/1067-00/screen_drawer.cpp",
+      "flags": ["-O4,p"]
+    },
+    {
+      "source": "src/overlays/1067-00/skill_status.cpp",
+      "flags": ["-O4,p"]
+    },
+    {
+      "source": "src/overlays/1067-00/paired_actors.cpp",
       "flags": ["-inline", "level=5"]
+    },
+    {
+      "source": "src/overlays/1067-00/hit_effects.cpp",
+      "flags": ["-inline", "level=6"]
+    },
+    {
+      "source": "src/overlays/1067-00/item_panel.cpp",
+      "flags": ["-O4,p"]
+    },
+    {
+      "source": "src/overlays/1067-00/status_damage.cpp",
+      "flags": ["-O4,p"]
+    },
+    {
+      "source": "src/overlays/1067-00/field_save.cpp",
+      "flags": ["-inline", "level=6"]
+    },
+    {
+      "source": "src/overlays/1067-00/path_motion.cpp",
+      "flags": ["-O4,p"]
+    },
+    {
+      "source": "src/overlays/1067-00/item_use.cpp",
+      "flags": ["-O4,p"]
+    },
+    {
+      "source": "src/overlays/1067-00/credits.cpp",
+      "flags": ["-O4,p"]
+    },
+    {
+      "source": "src/overlays/1067-00/status_camera.cpp",
+      "flags": ["-O4,p"]
     },
     {
       "source": "src/overlays/citemcreation/citemcreation.cpp",

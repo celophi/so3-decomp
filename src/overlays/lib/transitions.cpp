@@ -1,6 +1,7 @@
 #include "include_asm.h"
 #include "overlays/lib/render_buffer.h"
 #include "overlays/lib/renderer.h"
+#include "overlays/lib/screen_transitions.h"
 #include "overlays/lib/model_base.h"
 #include "overlays/lib/ui_object.h"
 #include "overlays/lib/color_fade.h"
@@ -26,19 +27,6 @@
 
 /** Bounding sphere objects without bounds report: centred on the origin, radius 1000000. */
 extern "C" LibVector4 g_default_bounding_sphere;
-
-/** Screen point, zeroed on construction: LibClass172120's warp grid at unka0 and LibClass172080's ring points. */
-struct LibClass172120Entry
-{
-    LibClass172120Entry()
-    {
-        y = 0;
-        x = 0;
-    }
-
-    float x;
-    float y;
-};
 
 extern "C" ResidentObject1B64F8* D_001B64F8;
 
@@ -292,45 +280,6 @@ void LibClass171F40::destroy()
 
     LibTransformOwner::destroy();
 }
-
-/** One of LibClass172080's six expanding rings. */
-struct LibClass172080Record
-{
-    float size;
-    float offset;
-    u8 enabled : 1;
-    u8 unk08_1_7 : 7;
-    u8 unk09[3];
-};
-
-/** LibClass1748D0 that draws from a 128 KiB uncached buffer of its own, with vtables D_172080 and D_172104 in main data. */
-class LibClass172080 : public LibClass1748D0
-{
-public:
-    /** @brief Allocate the packet buffer over a buffer of its own and clear the records. */
-    LibClass172080();
-
-    /** @brief Delete the extra buffer. */
-    virtual ~LibClass172080();
-
-    /** @brief Update through the base. */
-    virtual void update();
-
-    virtual void build_packet(const void* matrix, void* context);
-
-    float unk260;
-    LibClass172080Record records[6];
-    float unk2ac;
-    float unk2b0;
-    float unk2b4;
-    float unk2b8;
-    s32 unk2bc;
-    u8* unk2c0;
-    u8 unk2c4_0 : 1;
-    u8 unk2c4_1 : 1;
-    u8 unk2c4_2 : 1;
-    u8 unk2c4_3_7 : 5;
-};
 
 /**
  * @brief Draw the glare: a ripple of 32-pixel tiles while the flash runs, then each live ring as three bands of quads
@@ -676,98 +625,6 @@ LibClass172080::LibClass172080()
 }
 
 /**
- * Transform owner that sends a DMA chain built at 0x150 and draws through a display of its own, with vtable
- * D_172120 in main data. It runs a timed transition (func_003F1160) on itself and on the held LibClass172080.
- */
-class LibClass172120 : public LibTransformOwner, public DmaSubmission
-{
-public:
-    /** @brief Set up the transform, its packet buffer, entry array and own display, with the transition idle. */
-    LibClass172120();
-
-    virtual ~LibClass172120();
-
-    /**
-     * @brief Finish the object's packet.
-     * @param channel DMA channel; unused.
-     */
-    virtual void complete_dma(u32 channel);
-
-    /**
-     * @brief Start the object's DMA chain on channel 1 (VIF1).
-     * @param channel DMA channel; unused.
-     */
-    virtual void submit_dma(u32 channel);
-
-    /**
-     * @brief Report the list kind used when registration requests the default.
-     * @return Always 14.
-     */
-    virtual s32 get_default_list_kind();
-
-    /** @brief Destroy the transform, then the held object. */
-    virtual void destroy();
-
-    virtual void update();
-
-    /** @brief Queue this object's DMA submission on the VIF1 queue. */
-    virtual void render();
-
-    /** @brief Use draw bucket 7. */
-    virtual void set_default_draw_bucket();
-
-    /**
-     * @brief Return a bounding sphere that covers everything.
-     * @return Sphere at the origin with a huge radius.
-     */
-    virtual const LibVector4* get_bounding_sphere();
-
-    /**
-     * @brief Build this object's packet.
-     * @param matrix View matrix.
-     * @param context Packet building context.
-     */
-    virtual void build_packet(const void* matrix, void* context);
-
-    LibCameraContext* display;
-    LibPacketBuffer* packet;
-    void* unk9c;
-    LibClass172120Entry* unka0;
-    LibListObject* held;
-    LibClass171F40* capture;
-    u8 unkac[4];
-    float unkb0;
-    float unkb4;
-    float unkb8;
-    float unkbc;
-    float unkc0;
-    float unkc4;
-    float unkc8;
-    float unkcc;
-    float unkd0;
-    float unkd4;
-    float unkd8;
-    float unkdc;
-    u32 unke0;
-    s32 unke4;
-    float unke8;
-    u32* unkec;
-    u32* unkf0;
-    u8 unkf4[4];
-    u8 unkf8;
-    u8 unkf9;
-    u8 unkfa;
-    u8 unkfb;
-    u32 unkfc;
-    s32 unk100;
-    u32 unk104;
-    u8 unk108[0x48];
-    u8 chain[0x840];
-    DmaSourceTag* chain_cursor;
-    u64* packet_start;
-};
-
-/**
  * @brief Start a timed transition unless one is running: store its mode, duration and rate, and in mode 1 the step
  *        towards 208. When unkf9 is 1 it also starts the held object's own transition.
  * @param object Object to update.
@@ -851,28 +708,6 @@ extern "C" void func_003F1250(LibClipRegion* object)
 
 /** Second entry of the ALPHA_2 table D_004ED320, which the original reads through its own label. */
 extern "C" u64 D_004ED328[];
-
-/** Screen-space rectangle of the display area, centred on the GS 0x800 origin. */
-struct LibScreenBounds
-{
-    s32 left;
-    s32 top;
-    s32 right;
-    s32 bottom;
-};
-
-/**
- * @brief Get the display area's rectangle around the GS origin.
- * @param bounds Rectangle to fill.
- * @param display Display whose area to use.
- */
-static inline void lib_screen_bounds(LibScreenBounds* bounds, LibCameraContext* display)
-{
-    bounds->left = 0x800 - display->display_area.width / 2;
-    bounds->top = 0x800 - display->display_area.height / 2;
-    bounds->right = display->display_area.width / 2 + 0x800;
-    bounds->bottom = display->display_area.height / 2 + 0x800;
-}
 
 /**
  * @brief Draw the captured screen strips. In mode 1 each strip's upload chain is sent straight to the GIF and the

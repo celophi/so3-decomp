@@ -2,8 +2,6 @@
 #define SO3_OVERLAYS_CEQUIP_CEQUIP_H
 
 #include "types.h"
-#include "overlays/1067-00/text_0028E240.h"
-#include "overlays/1067-00/text_002D5260.h"
 #include "overlays/lib/animation.h"
 #include "overlays/lib/code_widgets.h"
 #include "overlays/lib/color_fade.h"
@@ -19,9 +17,8 @@
 #include "overlays/lib/moving_widget.h"
 #include "overlays/lib/model_entries.h"
 #include "overlays/lib/tooltip_frame.h"
-#include "overlays/1067-00/text_002CD390.h"
-#include "overlays/1067-00/text_0023B1D0.h"
-#include "overlays/1067-00/text_001E1590.h"
+#include "overlays/1067-00/list_window.h"
+#include "overlays/1067-00/resource_widgets.h"
 
 #define EQUIP_STAT_WORD_XOR_KEY 0x7DE3F7E3
 #define EQUIP_STAT_HALFWORD_XOR_KEY 0x7E93

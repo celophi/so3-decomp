@@ -18,7 +18,7 @@ import re
 import yaml
 
 from tools.so3.build.elf import R_MIPS_32, STT_FUNC, SYMBOL, SYMBOL_TYPE_MASK, section_headers
-from tools.so3.build.text_order import symbol_addresses
+from tools.so3.build.text_order import symbol_addresses, thunk_addresses
 
 MAIN_CONFIG = Path('config/main.us.yaml')
 OVERLAY_CONFIGS = Path('config/overlays')
@@ -80,7 +80,7 @@ def symbol_map(module):
 def thunk_map(module):
     """Original addresses of the adjusting thunks kept for this module."""
     path = THUNK_MAPS / f'{module}_thunk_addrs.txt'
-    return symbol_addresses(path) if path.is_file() else {}
+    return {name: copies[0] for name, copies in thunk_addresses(path).items()} if path.is_file() else {}
 
 
 def every_map():

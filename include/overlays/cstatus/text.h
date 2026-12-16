@@ -2,6 +2,8 @@
 #define SO3_OVERLAYS_CSTATUS_TEXT_H
 
 #include "types.h"
+#include "overlays/1067-00/window_base.h"
+#include "overlays/1067-00/status_window.h"
 
 typedef struct StatusWidgetList StatusWidgetList;
 typedef struct StatusResourceState StatusResourceState;
@@ -11,10 +13,6 @@ typedef struct StatusCharacterWindow StatusCharacterWindow;
 
 #ifdef __cplusplus
 struct ItemCreationOptionResourceDisplay;
-#include "overlays/1067-00/text_002CD390.h"
-#include "overlays/1067-00/text_0028E240.h"
-#include "overlays/1067-00/text_002F9C90.h"
-#include "overlays/1067-00/text_001E1590.h"
 #include "overlays/lib/animation.h"
 #include "overlays/lib/code_widgets.h"
 #include "overlays/lib/color_fade.h"

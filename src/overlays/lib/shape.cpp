@@ -289,11 +289,6 @@ s32 func_0045B320(FieldShapeOwner18* shape)
     return shape_child_count(shape);
 }
 
-extern "C" u8 D_001B6288;
-
-/** Transform of the shape a record test runs in. */
-extern "C" LibTransform* D_001B6574;
-
 /** Fractions along the segment where the last segment test found it enters and leaves a record. */
 extern "C" float D_0050CB70[];
 
@@ -318,28 +313,6 @@ static inline void refresh_shape_transpose(LibTransform* transform)
         transform->unk20e_1 = 1;
         transform->unk20e_0 = 0;
         ee_transpose_matrix(&transform->transposed_transform, &transform->base_transform);
-    }
-}
-
-/**
- * @brief Recompute a shape transform's largest axis scale unless it is current.
- * @param transform Shape transform.
- */
-static inline void refresh_shape_scale(LibTransform* transform)
-{
-    if (!transform->unk20e_3)
-    {
-        LibVector4 scales;
-
-        transform->unk20e_3 = 1;
-        vu0_start_microprogram_7f0_rows(&transform->transform);
-        vu0_wait_microprogram();
-        vu0_read_vf6(&scales);
-        float largest = 0.0f;
-        largest = scales.x;
-        largest = ee_max(largest, scales.y);
-        largest = ee_max(largest, scales.z);
-        transform->unk204 = largest;
     }
 }
 
@@ -1970,9 +1943,6 @@ extern "C" bool func_0045E980(const LibVector4* first, const LibVector4* second)
     return true;
 }
 
-/** Transform of the second shape in a two-shape test. */
-extern "C" LibTransform* D_001B6578;
-
 /**
  * @brief Test whether two collision records touch; boxes are tested in their owners' transform space.
  * @param first First record, moved by vf1-vf4 and scaled by vf9.x.
@@ -2044,9 +2014,6 @@ extern "C" bool func_0045EA10(FieldShapeRecord20* first, FieldShapeRecord20* sec
 
     return false;
 }
-
-/** Shape mask of the second shape in a two-shape test. */
-extern "C" u8 D_001B628C;
 
 /**
  * @brief Test two shapes, their records and their children against each other, recording the first touching pair.

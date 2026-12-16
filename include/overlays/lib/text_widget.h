@@ -125,6 +125,22 @@ struct LibTextWidget : public LibDrawWidget
         lib_text_init_resource_rectangle(this, slot, key, flag, x, y, width, height);
     }
 
+    /**
+     * @brief Initialize the text widget with a rectangle and resource string, through the member initializer.
+     * @param x Left edge.
+     * @param y Top edge.
+     * @param width Width.
+     * @param height Height.
+     * @param slot Resource slot.
+     * @param key String key.
+     * @param flag Text flag.
+     */
+    LibTextWidget(float x, float y, float width, float height, s32 slot, u32 key, u8 flag)
+    {
+        unk38 = 11;
+        init_resource_rectangle(x, y, width, height, slot, key, flag);
+    }
+
     /** @brief Destroy the text widget. */
     virtual ~LibTextWidget();
 

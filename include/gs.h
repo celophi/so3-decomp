@@ -80,6 +80,7 @@ enum
     GS_REGISTER_FOGCOL = 0x3D,
     GS_REGISTER_TEXFLUSH = 0x3F,
     GS_REGISTER_SCISSOR_1 = 0x40,
+    GS_REGISTER_SCISSOR_2 = 0x41,
     GS_REGISTER_ALPHA_1 = 0x42,
     GS_REGISTER_ALPHA_2 = 0x43,
     GS_REGISTER_TEST_1 = 0x47,
@@ -168,7 +169,14 @@ typedef struct GsGifTag
             u64 register5 : 4;
             u64 register6 : 4;
             u64 register7 : 4;
-            u64 unused : 32;
+            u64 register8 : 4;
+            u64 register9 : 4;
+            u64 register10 : 4;
+            u64 register11 : 4;
+            u64 register12 : 4;
+            u64 register13 : 4;
+            u64 register14 : 4;
+            u64 register15 : 4;
         } fields;
     };
 } GsGifTag;
