@@ -3406,6 +3406,7 @@ void func_00289730(FieldClass156E90* object, const FieldClass156E90* other);
 #include "overlays/1067-00/text_001DD3C0.h"
 
 class FieldClass156F90;
+class LibMoviePlayer;
 
 /** Movie slot with vtable D_157020 in main data. */
 class FieldClass157020 : public FieldListObject
@@ -3478,11 +3479,11 @@ public:
     virtual void func_001DDB30(void* arg);
 
     ResidentHeap* heap;
-    void* unk1c;
+    LibMoviePlayer* player;
     s32 unk20;
     u32 unk24;
     s32 heap_count;
-    u32 unk2c;
+    float unk2c;
     u8 unk30_0 : 1;
     u8 unk30_1 : 1;
     u8 unk30_2 : 1;

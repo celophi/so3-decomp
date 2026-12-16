@@ -52,6 +52,7 @@ void func_0024E7C0(FieldOwner24E860* owner);
 #include "overlays/1067-00/field_packet.h"
 #include "overlays/1067-00/field_class_152600.h"
 #include "overlays/lib/model_base.h"
+#include "sdk/main/libdma_0012B2C8.h"
 
 /** Image file the overlay draws from: the texture key sits 0x24 bytes in. */
 typedef struct FieldValues24
@@ -61,7 +62,8 @@ typedef struct FieldValues24
     s16 height;
     s16 origin_x;
     s16 origin_y;
-    u8 pad10[4];
+    s16 tile_width;
+    s16 tile_height;
     u16 flags;
     u8 pad16[0xE];
     u32 first;
@@ -169,11 +171,11 @@ public:
     FieldListObject* child;
     u32 unk134;
     s32 unk138;
-    u32 unk13c;
+    float unk13c;
     float unk140;
     u8 unk144[0x4C];
     u8 unk190[0x1040];
-    u32 unk11d0;
+    DmaSourceTag* chain_cursor;
     u32 unk11d4;
     GsGifTag unk11d8;
     GsGifTag marker;

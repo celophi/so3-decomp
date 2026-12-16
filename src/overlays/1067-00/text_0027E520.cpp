@@ -32,6 +32,18 @@
 #include "overlays/1067-00/text_002DBC50.h"
 #include "overlays/1067-00/text_0028E530.h"
 #include "main/archive.h"
+#include "main/sound_stream.h"
+#include "overlays/1067-00/text_0020E4B0.h"
+#include "overlays/1067-00/text_001DED80.h"
+#include "overlays/1067-00/text_002CEAF0.h"
+#include "overlays/1067-00/text_0024DE80.h"
+#include "overlays/1067-00/text_0026EE10.h"
+#include "overlays/1067-00/text_001ED7E0.h"
+#include "overlays/1067-00/field_class_1530A0.h"
+#include "overlays/lib/heap_probe.h"
+#include "overlays/lib/save_data.h"
+#include "main/system.h"
+#include "main/entry_table.h"
 
 /**
  * @brief Get the size of one of the movie player's heaps.
@@ -5073,9 +5085,6 @@ extern "C" void func_00288990(FieldClass154EF0* grid, FieldVec4A* position, Fiel
     }
 }
 
-extern "C" void func_0020F230(FieldClass1516A0* object, u32 first, u32 second, u32 third, s8 mode, u32 fifth, u32 sixth, float x, float y,
-                              float z);
-
 /** Partial FieldClass154E20 object with vtable D_156E20 in main data. */
 class FieldClass156E20 : public FieldClass154E20
 {
@@ -6490,7 +6499,15 @@ void FieldClass156F90::build_packet(const void* matrix, void* context)
     }
 }
 
-extern "C" s32 D_30CD20[][2];
+/** One movie of the field's movie table. */
+struct FieldMovieEntry
+{
+    s32 movie;
+    u8 stop_music;
+    u8 unk05[3];
+};
+
+extern "C" FieldMovieEntry D_30CD20[];
 
 /** Partial pad state with the skip buttons at offset 0x14. */
 struct FieldMovieInput28CA60
@@ -6558,7 +6575,7 @@ void FieldClass157020::update()
             return;
         }
 
-        lib_movie_play(player, D_30CD20[movie][0], 0);
+        lib_movie_play(player, D_30CD20[movie].movie, 0);
         unk24_0 = 0;
         unk24_1 = 1;
         delay = 8;
@@ -6720,7 +6737,287 @@ extern "C" u32 func_0028D350(FieldClass157040* player)
     return 1;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_0027E520", update__16FieldClass157040Fv);
+extern "C" void func_00226110(FieldClass152410* owner, s32 flag);
+
+extern "C" void func_0027B6D0(FieldClass1557B0* object);
+
+extern "C" void func_001FEDF0(FieldClass1516A0* owner);
+
+extern "C" void func_004DD310(LibCameraContext* display, s32 index, u8 red, u8 green, u8 blue, u8 alpha);
+
+/**
+ * @brief Run the movie: stop the field and request the next scene, build the player once the resources are free, play
+ *        the movie when the music has stopped, and release everything when it ends or is skipped.
+ */
+void FieldClass157040::update()
+{
+    if (unk30_4)
+    {
+        if (unk2c > 0.0f)
+        {
+            unk2c -= g_frame_ticks;
+            return;
+        }
+
+        if (g_resource_archive->read_busy)
+        {
+            return;
+        }
+
+        delete heap;
+        heap = 0;
+        g_field_context_ref->context->unk38->unk5cc = 0;
+        func_001DD7B0();
+        func_002B0D80(g_field_context_ref->context, 0, 0x7F000000);
+        return;
+    }
+
+    if (!unk30_2)
+    {
+        bool load_auxiliary = true;
+        FieldResourceLoaderList* list = static_cast<FieldResourceLoaderList*>(g_field_context_ref->context->unk30);
+        FieldResourceLoadTask* task = reinterpret_cast<FieldResourceLoadTask*>(&list->sentinel);
+
+        for (;;)
+        {
+            task = static_cast<FieldResourceLoadTask*>(task->unk08);
+
+            if (static_cast<void*>(&list->sentinel) == task)
+            {
+                break;
+            }
+
+            if (task->get_load_kind() == 6)
+            {
+                unk24 = -1;
+                load_auxiliary = false;
+                g_field_context_ref->context->unkdd.unk2 = 1;
+                break;
+            }
+        }
+
+        FieldClass1530A0* change = new FieldClass1530A0(unk24, (load_auxiliary ? 4 : 0) | 2);
+
+        if (!change)
+        {
+            return;
+        }
+
+        FieldContextResourceLoader* loader = change->loader;
+
+        if (loader)
+        {
+            lib_object_detach_owner(loader);
+            list->insert(loader);
+            unk30_3 = loader->load_auxiliary;
+        }
+        else
+        {
+            unk30_3 = !load_auxiliary;
+        }
+
+        g_field_context_ref->context->unk4c->func_001DD730();
+        func_001DEF00(static_cast<FieldFlaggedListObject*>(g_field_context_ref->context->unk04));
+        func_001DEF70(static_cast<FieldClass150060*>(g_field_context_ref->context->unk04), 1);
+        static_cast<FieldClass154E90*>(g_field_context_ref->context->unk54)->func_001DD730();
+        change->unk18 = this;
+        g_update_list->append_node(change, -1);
+        func_00226110(static_cast<FieldClass152410*>(g_field_context_ref->context->unk14), 0);
+        FieldClass1557B0* music = reinterpret_cast<FieldClass1557B0*>(g_field_context_ref->context->unk58);
+        func_0027B6D0(music);
+        music->func_001DD730();
+        func_00258860(reinterpret_cast<FieldClass153CD0*>(g_field_context_ref->context->unk08), 0, 1);
+        static_cast<FieldClass150EB0*>(g_field_context_ref->context->unk18)->func_00204370(0, 1);
+        static_cast<FieldClass1505F0*>(g_field_context_ref->context->unk3c)->func_001DD730();
+        func_001FEDF0(reinterpret_cast<FieldClass1516A0*>(g_field_context_ref->context->unk38));
+        static_cast<FieldClass156B50*>(g_field_context_ref->context->unk20)->release_widgets();
+        reinterpret_cast<FieldClass15B0E0*>(g_field_context_ref->context->unk64)->func_002D1D70();
+
+        if (g_field_context_ref->context->unk08->unke0)
+        {
+            func_0024E7C0(reinterpret_cast<FieldOwner24E860*>(g_field_context_ref->context->unk08->unke0));
+        }
+
+        u32 color = 0x7F000000;
+        FieldClass152600* transition = reinterpret_cast<FieldClass1516A0*>(g_field_context_ref->context->unk38)->effects.transitions[0];
+
+        if (transition)
+        {
+            color = transition->color;
+        }
+
+        func_002B0D80(g_field_context_ref->context, 1, color);
+        unk30_2 = true;
+
+        if (D_30CD20[unk20].stop_music)
+        {
+            func_0027CB50(music, -1, 0, 0);
+        }
+        else if (music->music != -2)
+        {
+            func_0027CB50(music, -1, 0, 0);
+        }
+
+        return;
+    }
+
+    if (!unk30_7 && stop_requested)
+    {
+        if (g_resource_archive->read_busy || resident_update_resource_queue(g_resource_queue) || g_resource_queue->unk30)
+        {
+            return;
+        }
+
+        unk30_7 = true;
+        s32 i;
+        FieldClass150EB0* actor = static_cast<FieldClass150EB0*>(g_field_context_ref->context->unk18);
+
+        if (unk30_3)
+        {
+            actor->func_00204E40(0);
+        }
+
+        actor->func_00228DD0();
+        FieldClass1502E0* motion = actor->unk3a0;
+
+        if (motion)
+        {
+            motion->unk7c = 0;
+
+            for (i = 0; i < 2; i++)
+            {
+                if (motion->unk80[i])
+                {
+                    motion->unk80[i]->func_001DD7B0();
+                    motion->unk80[i] = 0;
+                }
+            }
+        }
+
+        heap = new (0) ResidentHeap;
+
+        if (!heap)
+        {
+            unk30_5 = true;
+            return;
+        }
+
+        heap->alignment = 0x40;
+        func_00433AA0();
+
+        if (!func_0028D350(this))
+        {
+            FieldResourceLoaderList* list = static_cast<FieldResourceLoaderList*>(g_field_context_ref->context->unk30);
+            FieldResourceLoadTask* task = reinterpret_cast<FieldResourceLoadTask*>(&list->sentinel);
+
+            for (;;)
+            {
+                task = static_cast<FieldResourceLoadTask*>(task->unk08);
+
+                if (static_cast<void*>(&list->sentinel) == task)
+                {
+                    break;
+                }
+
+                if (task->get_load_kind() == 1 || task->get_load_kind() == 2)
+                {
+                    task->poll_request_release();
+                }
+            }
+
+            if (!func_0028D350(this))
+            {
+                unk30_5 = true;
+                return;
+            }
+        }
+
+        void* previous = resident_exchange_allocation_heap(heap);
+        player = new (0) LibMoviePlayer(0x280, 0x1C0);
+        resident_exchange_allocation_heap(previous);
+
+        if (!player)
+        {
+            unk30_5 = true;
+            return;
+        }
+
+        LibSystemSettings* settings =
+            reinterpret_cast<LibSystemSettings*>(resident_find_entry(resident_get_entry_table(resident_get_system()), 1));
+        player->decoder.state->widescreen = settings->widescreen;
+        player->decoder.state->set_scale(1.0f, 1.0f);
+        player->decoder.state->set_words(0x800, 0x800, 0xF42400);
+        lib_object_detach_owner(player);
+        LibRenderer* renderer = static_cast<LibRenderer*>(g_renderer);
+        void* self = renderer;
+        renderer->insert_node_after(self, player, -1);
+    }
+
+    if (heap && player && unk30_0)
+    {
+        if (g_resource_archive->read_busy || resident_update_resource_queue(g_resource_queue))
+        {
+            return;
+        }
+
+        if (g_field_context_ref->context->unk58->unk1b4 != -2)
+        {
+            if (resident_stream_query(g_sound->stream, 0, 0, 0, 1) || resident_sound_is_music_playing(g_sound, -1))
+            {
+                return;
+            }
+        }
+
+        s32 movie = D_30CD20[unk20].movie;
+        lib_movie_play(player, movie, movie != 0x23);
+        unk30_0 = 0;
+        unk30_1 = true;
+        FieldClass1516A0* display = reinterpret_cast<FieldClass1516A0*>(g_field_context_ref->context->unk38);
+
+        for (s32 i = 0; i < 8; i++)
+        {
+            if (display->effects.objects[i])
+            {
+                display->effects.objects[i]->func_001DD7B0();
+                display->effects.objects[i] = 0;
+            }
+        }
+
+        if (display->unk5c4)
+        {
+            display->unk5c4->func_001DD7B0();
+            display->unk5c4 = 0;
+        }
+
+        return;
+    }
+
+    if (unk30_1 || unk30_5)
+    {
+        u8 playing;
+
+        if (unk30_5 || !player || !(playing = player->is_playing) ||
+            (playing && (reinterpret_cast<FieldMovieInput28CA60*>(g_field_context_ref->context->input)->buttons & 8)))
+        {
+            unk30_1 = 0;
+            unk30_4 = true;
+            g_field_context_ref->context->unkdf_2 = true;
+            func_00217D20(reinterpret_cast<FieldClass151D40*>(g_field_context_ref->context->unk38));
+            FlushCache(0);
+
+            if (player)
+            {
+                player->destroy();
+                player = 0;
+            }
+
+            unk2c = 2.0f;
+            g_display->set_clear_color(0, 0, 0, 0x7F);
+            func_004DD310(g_display, 0, 0, 0, 0, 0x7F);
+            func_004DD310(g_display, 1, 0, 0, 0, 0x7F);
+        }
+    }
+}
 
 /**
  * @brief Set the object's key pair, unless the first key is already set, and mark it changed.
@@ -6751,7 +7048,7 @@ FieldClass157040::FieldClass157040()
     stop_requested = 0;
     unk30_7 = 0;
     heap = 0;
-    unk1c = 0;
+    player = 0;
 }
 
 s32 func_0028E090(void* object)

@@ -23,6 +23,10 @@
       "flags": ["-inline", "level=5"]
     },
     {
+      "source": "src/overlays/1067-00/text_00257750.cpp",
+      "flags": ["-inline", "level=5"]
+    },
+    {
       "source": "src/overlays/1067-00/text_001ED7E0.cpp",
       "flags": ["-inline", "level=6"]
     },

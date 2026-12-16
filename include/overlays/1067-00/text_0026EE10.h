@@ -127,6 +127,15 @@ void func_0026EEA0(void* object);
 
 
 /**
+ * @brief Forward to the FieldClass151510 handler at 0x20BF50.
+ * @param object Receiver, passed through unchanged.
+ * @param resource Resource, passed through unchanged.
+ * @param first Unused.
+ * @param second Unused.
+ */
+void func_0026F670(void* object, void* resource, s32 first, s32 second);
+
+/**
  * @brief Store the flags and update flag bit 1.
  * @param object Receiver to update.
  * @param flags Value to store and test.

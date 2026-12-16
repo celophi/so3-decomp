@@ -207,7 +207,7 @@ s32 func_002127E0(FieldScriptObject151D40* object, u32 count)
 
     if (other)
     {
-        movie = static_cast<LibMoviePlayer*>(other->unk1c);
+        movie = other->player;
 
         if (!movie)
         {

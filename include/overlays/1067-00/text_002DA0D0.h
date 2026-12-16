@@ -58,6 +58,7 @@ public:
     /** @brief Detach this object and add it to the resident object queue. */
     virtual void func_001DD7B0();
 
+    /** @brief Step the shutdown: save the script and camera motion, release the field's objects, then load the menu scene. */
     virtual void update();
 
     /**
@@ -68,103 +69,15 @@ public:
 
     u32 unk18;
     FieldClass157240* loader;
-    s32 unk20;
+    s32 state;
     u32 unk24;
-    u32 unk28;
+    s32 unk28;
     u8 stop_requested : 1;
-    u8 unk2c_1_7 : 7;
+    u8 state_saved : 1;
+    u8 unk2c_2_7 : 6;
     u8 unk2d[3];
 };
 
-/** Four aligned 16-byte values copied individually. */
-struct FieldQuad4DA0D0
-{
-    /** @brief Copy the four values in order. */
-    FieldQuad4DA0D0(const FieldQuad4DA0D0& source)
-    {
-        data[0] = source.data[0];
-        data[1] = source.data[1];
-        data[2] = source.data[2];
-        data[3] = source.data[3];
-    }
-
-    /** @brief Assign the four values in order. */
-    FieldQuad4DA0D0& operator=(const FieldQuad4DA0D0& source)
-    {
-        data[0] = source.data[0];
-        data[1] = source.data[1];
-        data[2] = source.data[2];
-        data[3] = source.data[3];
-        return *this;
-    }
-
-    unsigned __int128 data[4];
-} __attribute__((aligned(16)));
-
-/** Source record with six FieldVec4A values at offsets 0x10-0x60. */
-struct FieldCopyRecordSourceDA0D0
-{
-    u32 unk00;
-    u32 unk04;
-    u32 unk08;
-    u32 unk0c;
-    FieldVec4A unk10;
-    FieldVec4A unk20;
-    FieldVec4A unk30;
-    FieldVec4A unk40;
-    FieldVec4A unk50;
-    FieldVec4A unk60;
-    u32 unk70;
-    float unk74;
-    float unk78;
-    float unk7c;
-    u8 unk80;
-    u8 unk81;
-};
-
-/** Destination record with six FieldVec4B values at offsets 0x10-0x60. */
-struct FieldCopyRecordDestDA0D0
-{
-    u32 unk00;
-    u32 unk04;
-    u32 unk08;
-    u32 unk0c;
-    FieldVec4B unk10;
-    FieldVec4B unk20;
-    FieldVec4B unk30;
-    FieldVec4B unk40;
-    FieldVec4B unk50;
-    FieldVec4B unk60;
-    u32 unk70;
-    float unk74;
-    float unk78;
-    float unk7c;
-    u8 unk80;
-    u8 unk81;
-};
-
-#endif
-
-#ifdef __cplusplus
-extern "C" {
-
-/**
- * @brief Copy four aligned values to an object and return a copy of them.
- * @param destination Object field to update.
- * @param source Values to copy.
- * @return The copied values.
- */
-FieldQuad4DA0D0 func_002DACE0(FieldQuad4DA0D0* destination, const FieldQuad4DA0D0* source);
-
-/**
- * @brief Copy a source record into a destination record.
- * @param destination Record to update.
- * @param source Record to copy.
- * @return The destination record.
- */
-FieldCopyRecordDestDA0D0* func_002DAD30(FieldCopyRecordDestDA0D0* destination, const FieldCopyRecordSourceDA0D0* source);
-
-}
 #endif
 
 #endif

@@ -101,49 +101,6 @@ struct FieldObject261810
     void* unk28;
 };
 
-/** Aligned four-float vector the field camera keeps its target orientation in. */
-class FieldVec4C
-{
-public:
-    inline FieldVec4C();
-
-    /**
-     * @brief Set all four components to one value.
-     * @param value Value for each component.
-     */
-    inline FieldVec4C(float value);
-
-    /**
-     * @brief Copy all four components.
-     * @param other Vector to copy.
-     */
-    FieldVec4C(const FieldVec4C& other)
-    {
-        *(unsigned __int128*)this = *(const unsigned __int128*)&other;
-    }
-
-    /**
-     * @brief Copy all four components.
-     * @param other Vector to copy.
-     * @return A copy of this vector.
-     */
-    inline FieldVec4C operator=(const FieldVec4C& other);
-
-    /**
-     * @brief Copy all four components without returning a copy.
-     * @param other Vector to copy.
-     */
-    void set(const FieldVec4B& other)
-    {
-        *(unsigned __int128*)this = *(const unsigned __int128*)&other;
-    }
-
-    float x;
-    float y;
-    float z;
-    float w;
-} __attribute__((aligned(16)));
-
 /** Field camera that eases towards target positions and orientations, with vtables D_153D50 and D_153DD8 in main data. */
 class FieldClass153D50 : public LibCamera
 {

@@ -565,6 +565,32 @@ public:
     /** @brief Clear the source, the lists, the motion vectors and the state bits. */
     FieldClass151460();
 
+    // TODO: The vectors go through FieldVec4B here, so most of these members are probably FieldVec4B.
+    /**
+     * @brief Copy the motion state.
+     * @param other Motion to copy.
+     * @return This motion.
+     */
+    FieldClass151460& operator=(const FieldClass151460& other)
+    {
+        unk00 = other.unk00;
+        unk04 = other.unk04;
+        unk08 = other.unk08;
+        reinterpret_cast<FieldVec4B&>(unk10) = other.unk10;
+        reinterpret_cast<FieldVec4B&>(unk20) = other.unk20;
+        reinterpret_cast<FieldVec4B&>(unk30) = other.unk30;
+        reinterpret_cast<FieldVec4B&>(unk40) = other.unk40;
+        reinterpret_cast<FieldVec4B&>(unk50) = other.unk50;
+        unk60 = other.unk60;
+        unk70 = other.unk70;
+        unk74 = other.unk74;
+        unk78 = other.unk78;
+        unk7c = other.unk7c;
+        unk80 = other.unk80;
+        reinterpret_cast<u8*>(this)[0x81] = reinterpret_cast<const u8*>(&other)[0x81];
+        return *this;
+    }
+
     /** @brief Create the interpolation and command lists once, on the field's allocation heap. */
     void func_00208D40();
 
@@ -632,6 +658,66 @@ public:
     /** @brief Set the default scale, view offset, axes and matrix. */
     FieldClass1514D0();
 
+    /**
+     * @brief Copy the motion state.
+     * @param other Motion to copy.
+     * @return This motion.
+     */
+    FieldClass1514D0& operator=(const FieldClass1514D0& other)
+    {
+        FieldClass151460::operator=(other);
+        unk90 = other.unk90;
+        unk94 = other.unk94;
+        unk98 = other.unk98;
+        unk9C = other.unk9C;
+        unkA0 = other.unkA0;
+        unkA4 = other.unkA4;
+        unkA8 = other.unkA8;
+        unkAC = other.unkAC;
+        unkB0 = other.unkB0;
+        unkB4 = other.unkB4;
+        unkB8 = other.unkB8;
+        unkBC = other.unkBC;
+        unkC0 = other.unkC0;
+        unkC4 = other.unkC4;
+        unkC8 = other.unkC8;
+        unkCC = other.unkCC;
+        unkD0 = other.unkD0;
+        unkD4 = other.unkD4;
+        unkD8 = other.unkD8;
+        unkDC = other.unkDC;
+        unkE0 = other.unkE0;
+        unkE4 = other.unkE4;
+        unkE8 = other.unkE8;
+        unkEC = other.unkEC;
+        unkF0 = other.unkF0;
+        reinterpret_cast<FieldVec4B&>(unk100) = reinterpret_cast<const FieldVec4B&>(other.unk100);
+        unk110 = other.unk110;
+        unk120 = other.unk120;
+        unk124 = other.unk124;
+        unk128 = other.unk128;
+        unk12C = other.unk12C;
+        unk130 = other.unk130;
+        reinterpret_cast<FieldVec4B&>(unk140) = reinterpret_cast<const FieldVec4B&>(other.unk140);
+        reinterpret_cast<FieldVec4B&>(unk150) = reinterpret_cast<const FieldVec4B&>(other.unk150);
+        reinterpret_cast<FieldVec4C&>(unk160) = reinterpret_cast<const FieldVec4C&>(other.unk160);
+        reinterpret_cast<FieldVec4C&>(unk170) = reinterpret_cast<const FieldVec4C&>(other.unk170);
+        unk180 = other.unk180;
+        unk184 = other.unk184;
+        unk188 = other.unk188;
+        unk18C = other.unk18C;
+        unk190 = other.unk190;
+        unk194 = other.unk194;
+        reinterpret_cast<FieldVec4B&>(unk1A0) = reinterpret_cast<const FieldVec4B&>(other.unk1A0);
+        reinterpret_cast<FieldVec4B&>(unk1B0) = reinterpret_cast<const FieldVec4B&>(other.unk1B0);
+        unk1C0 = other.unk1C0;
+        unk1C4 = other.unk1C4;
+        unk1C8 = other.unk1C8;
+        unk1D0 = other.unk1D0;
+        reinterpret_cast<u8*>(this)[0x210] = reinterpret_cast<const u8*>(&other)[0x210];
+        return *this;
+    }
+
     /** @brief Delete the eased-value object, then destroy the base motion. */
     virtual ~FieldClass1514D0();
 
@@ -658,28 +744,33 @@ public:
     float unk94;
     float unk98;
     float unk9C;
-    u8 unkA0[0x10];
+    float unkA0;
+    float unkA4;
+    float unkA8;
+    float unkAC;
     float unkB0;
     float unkB4;
     float unkB8;
-    u8 unkBC[0xC];
+    float unkBC;
+    float unkC0;
+    float unkC4;
     float unkC8;
     float unkCC;
     float unkD0;
     float unkD4;
     float unkD8;
     float unkDC;
-    u32 unkE0;
-    u32 unkE4;
-    u32 unkE8;
-    u32 unkEC;
+    float unkE0;
+    float unkE4;
+    float unkE8;
+    float unkEC;
     FieldVec4B unkF0;
     FieldVec4A unk100;
     FieldVec4B unk110;
     float unk120;
     float unk124;
     float unk128;
-    u32 unk12C;
+    float unk12C;
     float unk130;
     u8 unk134[0xC];
     FieldVec4A unk140;
@@ -690,7 +781,9 @@ public:
     float unk184;
     float unk188;
     float unk18C;
-    u8 unk190[0x10];
+    float unk190;
+    float unk194;
+    u8 unk198[8];
     FieldVec4A unk1A0;
     FieldVec4A unk1B0;
     float unk1C0;

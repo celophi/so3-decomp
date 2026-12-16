@@ -13,12 +13,56 @@ union FieldScriptStackWord
     float number;
 };
 
+/** Whole script stack, copied as one block. */
+struct FieldScriptStack
+{
+    FieldScriptStackWord words[256];
+};
+
+/** Whole script variable bank, copied as one block. */
+struct FieldScriptVariables
+{
+    u32 words[32];
+};
+
+/** Whole script vector register, copied as one block. */
+struct FieldScriptVector
+{
+    float values[4];
+};
+
 /** Script context base containing the stack, variable registers and command flags. */
 class FieldClass150DC0 : public FieldListObject
 {
 public:
     /** @brief Initialize the script base state. */
     FieldClass150DC0();
+
+    /**
+     * @brief Copy the list links, the registers, the stack and the command flags.
+     * @param other Script context to copy.
+     * @return This script context.
+     */
+    FieldClass150DC0& operator=(const FieldClass150DC0& other)
+    {
+        unk04 = other.unk04;
+        unk08 = other.unk08;
+        list_kind = other.list_kind;
+        is_listed = other.is_listed;
+        unk0f = other.unk0f;
+        owner = other.owner;
+        number = other.number;
+        instruction_index = other.instruction_index;
+        stack_depth = other.stack_depth;
+        *reinterpret_cast<FieldScriptStack*>(stack) = *reinterpret_cast<const FieldScriptStack*>(other.stack);
+        unk420 = other.unk420;
+        unk424 = other.unk424;
+        *reinterpret_cast<FieldScriptVariables*>(variables) = *reinterpret_cast<const FieldScriptVariables*>(other.variables);
+        *reinterpret_cast<FieldScriptVector*>(unk4a8) = *reinterpret_cast<const FieldScriptVector*>(other.unk4a8);
+        *reinterpret_cast<FieldScriptVector*>(unk4b8) = *reinterpret_cast<const FieldScriptVector*>(other.unk4b8);
+        reinterpret_cast<u8*>(this)[0x4C8] = reinterpret_cast<const u8*>(&other)[0x4C8];
+        return *this;
+    }
 
     /**
      * @brief Report this object's default list kind.
@@ -154,7 +198,7 @@ public:
     s32 unk8bc;
     s32 unk8c0;
     s32 unk8c4;
-    u8 unk8c8[4];
+    u32 unk8c8;
     s32 unk8cc;
     s32 unk8d0;
     s16 unk8d4;

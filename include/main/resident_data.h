@@ -57,7 +57,11 @@ typedef struct ResidentContext08
 /** Partial attached receiver reached through the field context at offset 0x44. */
 typedef struct ResidentContextObject52
 {
-    u8 unk00[0x34];
+    u8 unk00[0x20];
+    float unk20;
+    u8 unk24[4];
+    void* unk28;
+    u8 unk2c[8];
     u32 unk34;
     u32 unk38;
     u32 unk3c;
@@ -65,7 +69,8 @@ typedef struct ResidentContextObject52
     u8 unk44[0xD];
     u8 unk51_0 : 1;
     u8 unk51_1 : 1;
-    u8 unk51_2_5 : 4;
+    u8 unk51_2 : 1;
+    u8 unk51_3_5 : 3;
     u8 unk51_6 : 1;
     u8 unk51_7 : 1;
     u8 unk52_0 : 1;

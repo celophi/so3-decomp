@@ -4,6 +4,7 @@
 #include "overlays/1067-00/text_0025E420.h"
 #include "overlays/1067-00/text_001ED7E0.h"
 #include "overlays/1067-00/text_0021DB80.h"
+#include "overlays/1067-00/field_archive.h"
 #include "overlays/1067-00/text_0022DC70.h"
 #include "overlays/1067-00/text_00202240.h"
 #include "overlays/lib/scene.h"
@@ -34,7 +35,11 @@
 #include "overlays/1067-00/text_0021FB80.h"
 #include "sdk/main/libc_guess_0013C948.h"
 #include "sdk/main/libc_guess_0013CD50.h"
-#include "overlays/lib/renderer.h"
+#include "overlays/1067-00/text_001F9B70.h"
+#include "overlays/1067-00/text_002541F0.h"
+#include "overlays/1067-00/field_runtime.h"
+#include "overlays/1067-00/text_00272360.h"
+#include "angle.h"
 
 extern "C" s32 func_0025A070(FieldClass153CD0* loader, FieldSceneResourceRequest* record, bool first);
 
@@ -43,6 +48,8 @@ extern "C" void func_0025BC00(FieldClass153CD0* loader);
 extern "C" s32 func_0025B9C0(FieldClass153CD0* loader, FieldSceneResourceRequest* record, s8 mode, s32 sync);
 
 extern "C" void* func_00433BE0(u32 alignment, u32 size);
+
+extern "C" const char D_31AAB0[];
 
 /** Partial holder of a field target. */
 struct FieldTargetHolderE0
@@ -69,7 +76,7 @@ static inline void load_record(FieldClass153CD0* loader, u8 kind, u32 unused, u8
 {
     FieldSceneResourceRequest* record = func_0025F240(loader->unkc4, kind);
 
-    if (record != 0 && !loader->func_00259700((void*)record->buffer_address(), unused, flag, reinterpret_cast<void*>(loader->unkc0)))
+    if (record != 0 && !loader->func_00259700((void*)record->buffer_address(), unused, flag, loader->unkc0))
     {
         loader->unkf2 = failed;
         loader->unk60_3 = false;
@@ -351,6 +358,9 @@ FieldClass153CB0::~FieldClass153CB0()
 {
 }
 
+// TODO: func_0025BC00 inlines this constructor yet it keeps its out-of-line copy, same as func_0025B8C0.
+#pragma push
+#pragma auto_inline on
 /** @brief Start the countdown and save then set the context's hold flag. */
 FieldClass153CB0::FieldClass153CB0()
 {
@@ -362,6 +372,7 @@ FieldClass153CB0::FieldClass153CB0()
     unk1c_2 = 0;
     unk1c_1 = 0;
 }
+#pragma pop
 
 /**
  * @brief Start without a font, with a text packet of the given size.
@@ -1075,12 +1086,12 @@ float FieldClass153CD0::func_00259270(const FieldVec4B* position, LibClass172000
 }
 
 /**
- * @brief Decode a resource into the overlay slot three past the given index and initialize it there.
+ * @brief Decode a program block into an overlay slot and initialize it.
  * @param owner Unused.
- * @param source Encoded resource.
- * @param index Overlay index; the slot used is index + 3.
+ * @param source Packed program block.
+ * @param index Program number; its overlay slot is three further on.
  */
-extern "C" void func_002595F0(void* owner, ResidentResourceHeader* source, s32 index)
+static inline void load_program(void* owner, ResidentResourceHeader* source, s32 index)
 {
     void* destination;
     s32 slot = index + 3;
@@ -1093,6 +1104,17 @@ extern "C" void func_002595F0(void* owner, ResidentResourceHeader* source, s32 i
         FlushCache(0);
         resident_system_init_overlay(resident_get_system(), destination, slot, source->decoded_size);
     }
+}
+
+/**
+ * @brief Decode a resource into the overlay slot three past the given index and initialize it there.
+ * @param owner Unused.
+ * @param source Encoded resource.
+ * @param index Overlay index; the slot used is index + 3.
+ */
+extern "C" void func_002595F0(void* owner, ResidentResourceHeader* source, s32 index)
+{
+    load_program(owner, source, index);
 }
 
 extern "C" void func_0026F780(FieldClass150F90* object, u32 buffer, u32 key);
@@ -1124,9 +1146,884 @@ extern "C" void func_00259670(FieldClass153CD0* loader)
     }
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00257750", func_00259700__16FieldClass153CD0FPvUiUcPv);
+/**
+ * @brief Copy or decode every block of a loaded archive into the buffers set aside for it, and hand the blocks over.
+ *
+ * The buffers were allocated by func_0025A070 and are taken in the same order.
+ * @param resource Loaded archive.
+ * @param unused Unused.
+ * @param flag Zero copies 'ATRC' blocks packed, to be decoded later.
+ * @param flags Scene load flags passed on with each map.
+ * @return One, or zero when a block could not be decoded.
+ */
+s32 FieldClass153CD0::func_00259700(void* resource, u32 unused, u8 flag, u32 flags)
+{
+    FieldArchive* archive = (FieldArchive*)resource;
+    // TODO: The stack layout only matches with these shared by every case, so I guess the original declared them up here.
+    void* destination;
+    ResidentResourceHeader* source;
+    u8* buffer;
+    s32 i;
+    FieldClass150DF0* loader;
+    bool raw;
+    s32 slot = 0;
+    FieldClass150EB0* player = (FieldClass150EB0*)g_field_context_ref->context->unk18;
+    FieldClass150E10* list = reinterpret_cast<FieldClass150E10*>(g_field_context_ref->context->unk2c);
+    FieldListObject** objects = unkcc;
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00257750", func_0025A070);
+    for (i = 0; i < archive->entry_count; i++)
+    {
+        switch (archive->entries[i].kind)
+        {
+        case 'MAP':
+        {
+            source = archive->block(i);
+
+            for (s32 j = 0; j < unkf1; j++)
+            {
+                buffer = unk4c[slot++];
+
+                if (!resident_decode_resource_block(g_resident_resource_decoder, source, (void*)RESIDENT_ALIGN_RESOURCE(buffer), j))
+                {
+                    return 0;
+                }
+
+                func_00270EE0(reinterpret_cast<FieldState270EE0*>(objects[j]), reinterpret_cast<u32>(buffer), flags);
+            }
+
+            break;
+        }
+        case 'ATRM':
+        {
+            source = archive->block(i);
+
+            for (s32 j = 0; j < unkf1; j++)
+            {
+                buffer = unk4c[slot++];
+
+                if (!resident_decode_resource_block(g_resident_resource_decoder, source, (void*)RESIDENT_ALIGN_RESOURCE(buffer), j))
+                {
+                    return 0;
+                }
+
+                func_0026F670(objects[j], buffer, 0, 0);
+            }
+
+            break;
+        }
+        case 'MAPA':
+        {
+            source = archive->block(i);
+
+            for (s32 j = 0; j < unkf1; j++)
+            {
+                buffer = unk4c[slot++];
+
+                if (!resident_decode_resource_block(g_resident_resource_decoder, source, (void*)RESIDENT_ALIGN_RESOURCE(buffer), j))
+                {
+                    return 0;
+                }
+
+                static_cast<FieldClass154C10*>(objects[j])->unk1d4 = buffer;
+            }
+
+            break;
+        }
+        case 'MAA':
+        {
+            if (objects[0])
+            {
+                source = archive->block(i);
+                loader = (FieldClass150DF0*)unk4c[slot++];
+                list->append_node(loader, -1);
+
+                if (!resident_decode_resource_block(g_resident_resource_decoder, source, (void*)RESIDENT_ALIGN_RESOURCE(loader->data()), 0))
+                {
+                    return 0;
+                }
+            }
+
+            break;
+        }
+        case 'MMAP':
+        {
+            destination = unk4c[slot++];
+            source = archive->block(i);
+
+            if (!resident_decode_resource_block(g_resident_resource_decoder, source, (void*)RESIDENT_ALIGN_RESOURCE(destination), 0))
+            {
+                return 0;
+            }
+
+            break;
+        }
+        case 'ANIM':
+        {
+            loader = (FieldClass150DF0*)unk4c[slot++];
+
+            if (loader)
+            {
+                list->append_node(loader, -1);
+                u32 key = archive->entries[i].key;
+                u32 id = (key & 0x7FFFFFFF) >> 16;
+
+                if ((key & 0xFFFF) || id >= 0x40 || !player->unk3bb_1)
+                {
+                    source = archive->block(i);
+                    raw = (key & 0x80000000) != 0;
+                    destination = loader->data();
+
+                    if (raw)
+                    {
+                        memcpy_guess(destination, source, archive->entries[i].size);
+                    }
+                    else if (!resident_decode_resource_block(g_resident_resource_decoder, source,
+                                                             (void*)RESIDENT_ALIGN_RESOURCE(destination), 0))
+                    {
+                        return 0;
+                    }
+                }
+            }
+
+            break;
+        }
+        case 'CHAR':
+        case 'ATRC':
+        {
+            source = archive->block(i);
+            raw = (archive->entries[i].key & 0x80000000) != 0;
+            loader = (FieldClass150DF0*)unk4c[slot++];
+
+            if (loader)
+            {
+                list->append_node(loader, -1);
+                destination = loader->data();
+
+                if ((archive->entries[i].kind == 'ATRC' && !flag) || raw)
+                {
+                    memcpy_guess(destination, source, archive->entries[i].size);
+                }
+                else if (!resident_decode_resource_block(g_resident_resource_decoder, source,
+                                                         (void*)RESIDENT_ALIGN_RESOURCE(destination), 0))
+                {
+                    return 0;
+                }
+            }
+
+            break;
+        }
+        case 'PSIF':
+        {
+            loader = (FieldClass150DF0*)unk4c[slot++];
+
+            if (loader)
+            {
+                list->append_node(loader, -1);
+                source = archive->block(i);
+
+                if (!resident_decode_resource_block(g_resident_resource_decoder, source, (void*)RESIDENT_ALIGN_RESOURCE(loader->data()), 0))
+                {
+                    return 0;
+                }
+            }
+
+            break;
+        }
+        case 'MSE':
+        {
+            buffer = unk4c[slot++];
+            memcpy_guess((void*)RESIDENT_ALIGN_RESOURCE(buffer), archive->block(i), archive->entries[i].size);
+            func_0027BAF0(reinterpret_cast<FieldState2BAF0*>(g_field_context_ref->context->unk58), reinterpret_cast<u32>(buffer), 7);
+            break;
+        }
+        case 'SCE':
+        {
+            source = archive->block(i);
+
+            for (s32 j = 0; j < unkf1; j++)
+            {
+                buffer = unk4c[slot++];
+
+                if (!resident_decode_resource_block(g_resident_resource_decoder, source, (void*)RESIDENT_ALIGN_RESOURCE(buffer), j))
+                {
+                    return 0;
+                }
+
+                static_cast<FieldClass154C10*>(objects[j])->unk1d8 = reinterpret_cast<u32>(buffer);
+            }
+
+            FlushCache(0);
+            break;
+        }
+        case 'SMCD':
+        {
+            if (archive->entries[i].key == g_field_context_ref->context->unkdc)
+            {
+                source = archive->block(i);
+
+                for (s32 j = 0; j < unkf1; j++)
+                {
+                    u8* raw_buffer = unk4c[slot++];
+
+                    if (!resident_decode_resource_block(g_resident_resource_decoder, source, (void*)RESIDENT_ALIGN_RESOURCE(raw_buffer), j))
+                    {
+                        return 0;
+                    }
+
+                    if (!lib_compare_bounded_strings((const char*)RESIDENT_ALIGN_RESOURCE(raw_buffer), D_31AAB0, 8))
+                    {
+                        static_cast<FieldClass154C10*>(unkcc[j])->unk1dc = reinterpret_cast<u32>(raw_buffer);
+                    }
+                    else
+                    {
+                        delete raw_buffer;
+                    }
+                }
+
+                FlushCache(0);
+            }
+
+            break;
+        }
+        case 'PRG':
+        {
+            load_program(this, (ResidentResourceHeader*)((u8*)archive + archive->entries[i].offset), (u16)archive->entries[i].key);
+            unkf5_2 = true;
+            break;
+        }
+        case 'ITEM':
+        case 'SYS':
+        {
+            loader = (FieldClass150DF0*)unk4c[slot++];
+
+            if (loader)
+            {
+                list->append_node(loader, -1);
+                source = archive->block(i);
+
+                if (!resident_decode_resource_block(g_resident_resource_decoder, source, (void*)RESIDENT_ALIGN_RESOURCE(loader->data()), 0))
+                {
+                    return 0;
+                }
+            }
+
+            break;
+        }
+        }
+    }
+
+    return 1;
+}
+
+/**
+ * @brief Allocate a buffer for a packed block from the default heap.
+ * @param source Packed block.
+ * @param index Number of blocks to skip in the chain.
+ * @return The buffer, or null when it could not be allocated.
+ */
+static inline u8* allocate_decode_buffer(ResidentResourceHeader* source, s32 index)
+{
+    void* heap = resident_exchange_allocation_heap(0);
+    u8* buffer = resident_allocate_decode_buffer(g_resident_resource_decoder, source, index, 1);
+    resident_exchange_allocation_heap(heap);
+    return buffer;
+}
+
+/** Partial view of the display's object at offset 0x5C4, whose buffer can be given up when memory runs out. */
+struct FieldSpareBufferOwner
+{
+    u8 unk00[0x9C4];
+    void* spare_buffer;
+};
+
+/**
+ * @brief Free the owner's spare buffer.
+ * @param owner Owner of the buffer.
+ */
+static inline void release_spare_buffer(FieldSpareBufferOwner* owner)
+{
+    delete owner->spare_buffer;
+    owner->spare_buffer = 0;
+}
+
+/**
+ * @brief Allocate a buffer or block loader for every block of a loaded archive, in archive order.
+ *
+ * Blocks that are already listed, or that belong to another character, get an empty entry.
+ * @param loader Loader whose buffer table is filled.
+ * @param record Request that holds the archive.
+ * @param first True for the first archive of a scene; its blocks are kept when the scene changes.
+ * @return One, or zero when an allocation failed.
+ */
+extern "C" s32 func_0025A070(FieldClass153CD0* loader, FieldSceneResourceRequest* record, bool first)
+{
+    u8* buffer;
+    s32 i;
+    // TODO: These two only get the right stack slots when they're declared up here, not in their loops.
+    s32 atrm_index;
+    s32 mapa_index;
+    FieldArchive* archive = (FieldArchive*)record->buffer_address();
+    FieldClass150EB0* player = (FieldClass150EB0*)g_field_context_ref->context->unk18;
+    FieldResourceList14* list = (FieldResourceList14*)g_field_context_ref->context->unk2c;
+
+    for (i = 0; i < archive->entry_count; i++)
+    {
+        FlushCache(0);
+        func_00433AA0();
+        u32 kind = archive->entries[i].kind;
+
+        switch (kind)
+        {
+        case 'MAP':
+        {
+            ResidentResourceHeader* source = archive->block(i);
+
+            for (s32 j = 0; j < loader->unkf1; j++)
+            {
+                buffer = allocate_decode_buffer(source, j);
+
+                if (!buffer)
+                {
+                    if (*(FieldSpareBufferOwner**)((u8*)g_field_context_ref->context->unk38 + 0x5C4))
+                    {
+                        release_spare_buffer(*(FieldSpareBufferOwner**)((u8*)g_field_context_ref->context->unk38 + 0x5C4));
+                        buffer = allocate_decode_buffer(source, j);
+                    }
+
+                    if (!buffer)
+                    {
+                        return 0;
+                    }
+                }
+
+                loader->unk4c[loader->unkc8++] = buffer;
+            }
+
+            break;
+        }
+        case 'ATRM':
+        {
+            ResidentResourceHeader* source = archive->block(i);
+            ResidentHeap* heap = g_field_context_ref->context->unk78;
+            ResidentResourceHeader* header = source;
+
+            for (atrm_index = 0; atrm_index < loader->unkf1; atrm_index++)
+            {
+                buffer = 0;
+
+                if (heap)
+                {
+                    s32 size = header->decoded_size + 0x80;
+                    s32 free_bytes;
+                    s32 used_bytes;
+
+                    if (size < resident_heap_measure(heap, &free_bytes, &used_bytes))
+                    {
+                        buffer = (u8*)resident_heap_allocate(heap, size);
+                    }
+                }
+
+                if (!buffer)
+                {
+                    buffer = allocate_decode_buffer(source, 0);
+
+                    if (!buffer)
+                    {
+                        return 0;
+                    }
+                }
+
+                header = (ResidentResourceHeader*)((u8*)header + header->next_offset);
+                loader->unk4c[loader->unkc8++] = buffer;
+            }
+
+            break;
+        }
+        case 'MAPA':
+        {
+            ResidentResourceHeader* source = archive->block(i);
+            ResidentHeap* heap = g_field_context_ref->context->unk78;
+            ResidentResourceHeader* header = source;
+
+            for (mapa_index = 0; mapa_index < loader->unkf1; mapa_index++)
+            {
+                buffer = 0;
+
+                if (heap)
+                {
+                    s32 size = header->decoded_size + 0x80;
+                    s32 free_bytes;
+                    s32 used_bytes;
+
+                    if (size < resident_heap_measure(heap, &free_bytes, &used_bytes))
+                    {
+                        buffer = (u8*)resident_heap_allocate(heap, size);
+                    }
+                }
+
+                if (!buffer)
+                {
+                    buffer = allocate_decode_buffer(source, 0);
+
+                    if (!buffer)
+                    {
+                        return 0;
+                    }
+                }
+
+                header = (ResidentResourceHeader*)((u8*)header + header->next_offset);
+                loader->unk4c[loader->unkc8++] = buffer;
+            }
+
+            break;
+        }
+        case 'MAA':
+        {
+            if (loader->unkcc[0])
+            {
+                ResidentResourceHeader* source = archive->block(i);
+                buffer = allocate_decode_buffer(source, 0);
+
+                if (!buffer)
+                {
+                    return 0;
+                }
+
+                FieldClass150DF0* block = new (0) FieldClass150DF0;
+
+                if (!block)
+                {
+                    return 0;
+                }
+
+                u32 key = archive->entries[i].key;
+                u32 block_kind = archive->entries[i].kind;
+                block->allocation = buffer;
+                block->kind = block_kind;
+                block->resource_key = key & 0x0FFFFFFF;
+                block->unk49_0 = false;
+                block->started = false;
+                block->key = -1;
+                loader->unk4c[loader->unkc8++] = (u8*)block;
+            }
+
+            break;
+        }
+        case 'MMAP':
+        {
+            ResidentResourceHeader* source = archive->block(i);
+            buffer = allocate_decode_buffer(source, 0);
+
+            if (!buffer)
+            {
+                return 0;
+            }
+
+            loader->ground.unk48 = (u32)buffer;
+            loader->unk4c[loader->unkc8++] = buffer;
+            break;
+        }
+        case 'ANIM':
+        {
+            if (func_00201EA0(list, 'ANIM', archive->entries[i].key, 0))
+            {
+                loader->unk4c[loader->unkc8++] = 0;
+                break;
+            }
+
+            u32 key = archive->entries[i].key;
+            u32 id = (key & 0x7FFFFFFF) >> 16;
+
+            if (!(key & 0xFFFF) && id < 0x40 && player->unk3bb_1)
+            {
+                loader->unk4c[loader->unkc8++] = 0;
+                break;
+            }
+
+            ResidentResourceHeader* source = archive->block(i);
+            bool streamed = (key & 0x80000000) != 0;
+
+            if (streamed)
+            {
+                void* previous = resident_exchange_allocation_heap(0);
+                buffer = new (0) u8[archive->entries[i].size];
+                resident_exchange_allocation_heap(previous);
+
+                if (!buffer)
+                {
+                    return 0;
+                }
+            }
+            else
+            {
+                buffer = allocate_decode_buffer(source, 0);
+
+                if (!buffer)
+                {
+                    return 0;
+                }
+            }
+
+            FieldClass150DF0* block = new (0) FieldClass150DF0;
+
+            if (!block)
+            {
+                return 0;
+            }
+
+            u32 block_key = archive->entries[i].key & 0x7FFFFFFF;
+            u32 block_kind = archive->entries[i].kind;
+
+            if (streamed)
+            {
+                block->buffer = buffer;
+            }
+            else
+            {
+                block->allocation = buffer;
+            }
+
+            block->kind = block_kind;
+            block->resource_key = block_key & 0x0FFFFFFF;
+            block->unk49_0 = first;
+            block->started = streamed;
+            block->key = -1;
+            loader->unk4c[loader->unkc8++] = (u8*)block;
+            break;
+        }
+        case 'CHAR':
+        case 'ATRC':
+        {
+            if (func_00201EA0(list, kind, archive->entries[i].key, 0))
+            {
+                loader->unk4c[loader->unkc8++] = 0;
+                break;
+            }
+
+            ResidentResourceHeader* source = archive->block(i);
+            bool raw = (archive->entries[i].key & 0x80000000) != 0;
+            bool streamed;
+
+            if ((kind == 'ATRC' && !first) || raw)
+            {
+                streamed = true;
+                void* previous = resident_exchange_allocation_heap(0);
+                buffer = new (0) u8[archive->entries[i].size];
+                resident_exchange_allocation_heap(previous);
+
+                if (!buffer)
+                {
+                    return 0;
+                }
+            }
+            else
+            {
+                streamed = false;
+                buffer = allocate_decode_buffer(source, 0);
+
+                if (!buffer)
+                {
+                    return 0;
+                }
+            }
+
+            FieldClass150DF0* block = new (0) FieldClass150DF0;
+
+            if (!block)
+            {
+                return 0;
+            }
+
+            u32 block_key = (u16)archive->entries[i].key;
+            u32 block_kind = archive->entries[i].kind;
+
+            if (streamed)
+            {
+                block->buffer = buffer;
+            }
+            else
+            {
+                block->allocation = buffer;
+            }
+
+            block->kind = block_kind;
+            block->resource_key = block_key & 0x0FFFFFFF;
+            block->unk49_0 = first;
+            block->started = streamed;
+            block->key = -1;
+            loader->unk4c[loader->unkc8++] = (u8*)block;
+            break;
+        }
+        case 'PSIF':
+        {
+            if (func_00201EA0(list, kind, archive->entries[i].key, 0))
+            {
+                loader->unk4c[loader->unkc8++] = 0;
+                break;
+            }
+
+            u32 key = archive->entries[i].key;
+
+            if ((key & 0x01000000) && ((key >> 16) & 0xFF) != g_field_context_ref->context->unkdc)
+            {
+                loader->unk4c[loader->unkc8++] = 0;
+                break;
+            }
+
+            ResidentResourceHeader* source = archive->block(i);
+            FieldClass150DF0* block = 0;
+            buffer = 0;
+            ResidentHeap* heap = g_field_context_ref->context->unk78;
+
+            if (heap)
+            {
+                s32 size = source->decoded_size + 0x80;
+                s32 free_bytes;
+                s32 used_bytes;
+
+                if (size < resident_heap_measure(heap, &free_bytes, &used_bytes))
+                {
+                    buffer = (u8*)resident_heap_allocate(heap, size);
+                }
+
+                void* previous = resident_exchange_allocation_heap(heap);
+                block = new (0) FieldClass150DF0;
+                resident_exchange_allocation_heap(previous);
+            }
+
+            if (!buffer)
+            {
+                buffer = allocate_decode_buffer(source, 0);
+
+                if (!buffer)
+                {
+                    return 0;
+                }
+            }
+
+            if (!block)
+            {
+                block = new (0) FieldClass150DF0;
+            }
+
+            if (!block)
+            {
+                return 0;
+            }
+
+            u32 block_key = (u16)archive->entries[i].key;
+            u32 block_kind = archive->entries[i].kind;
+            block->allocation = buffer;
+            block->kind = block_kind;
+            block->resource_key = block_key;
+            block->unk49_0 = first;
+            block->started = false;
+            block->key = -1;
+            loader->unk4c[loader->unkc8++] = (u8*)block;
+            break;
+        }
+        case 'MSE':
+        {
+            void* previous = resident_exchange_allocation_heap(0);
+            buffer = new (0) u8[archive->entries[i].size + 0x80];
+            resident_exchange_allocation_heap(previous);
+
+            if (!buffer)
+            {
+                return 0;
+            }
+
+            loader->unk4c[loader->unkc8++] = buffer;
+            break;
+        }
+        case 'SCE':
+        {
+            ResidentResourceHeader* header = archive->block(i);
+            ResidentHeap* heap = g_field_context_ref->context->unk78;
+
+            for (s32 j = 0; j < loader->unkf1; j++)
+            {
+                s32 size = header->decoded_size + 0x80;
+                buffer = 0;
+
+                if (heap)
+                {
+                    s32 free_bytes;
+                    s32 used_bytes;
+
+                    if (size < resident_heap_measure(heap, &free_bytes, &used_bytes))
+                    {
+                        buffer = (u8*)resident_heap_allocate(heap, size);
+                    }
+                }
+
+                if (!buffer)
+                {
+                    buffer = (u8*)func_00433880(size, 0);
+                }
+
+                if (!buffer)
+                {
+                    return 0;
+                }
+
+                loader->unk4c[loader->unkc8++] = buffer;
+                header = (ResidentResourceHeader*)((u8*)header + header->next_offset);
+            }
+
+            break;
+        }
+        case 'SMCD':
+        {
+            if (archive->entries[i].key == g_field_context_ref->context->unkdc)
+            {
+                ResidentHeap* heap = g_field_context_ref->context->unk78;
+                ResidentResourceHeader* header = archive->block(i);
+
+                for (s32 j = 0; j < loader->unkf1; j++)
+                {
+                    s32 size = header->decoded_size + 0x80;
+                    buffer = 0;
+
+                    if (heap)
+                    {
+                        s32 free_bytes;
+                        s32 used_bytes;
+
+                        if (size < resident_heap_measure(heap, &free_bytes, &used_bytes))
+                        {
+                            buffer = (u8*)resident_heap_allocate(heap, size);
+                        }
+                    }
+
+                    if (!buffer)
+                    {
+                        buffer = (u8*)func_00433880(size, 0);
+                    }
+
+                    if (!buffer)
+                    {
+                        return 0;
+                    }
+
+                    loader->unk4c[loader->unkc8++] = buffer;
+                    header = (ResidentResourceHeader*)((u8*)header + header->next_offset);
+                }
+            }
+
+            break;
+        }
+        case 'PRG':
+        {
+            break;
+        }
+        case 'ITEM':
+        {
+            if (func_00201EA0(list, kind, archive->entries[i].key, 0))
+            {
+                loader->unk4c[loader->unkc8++] = 0;
+                break;
+            }
+
+            ResidentResourceHeader* source = archive->block(i);
+            buffer = allocate_decode_buffer(source, 0);
+
+            if (!buffer)
+            {
+                return 0;
+            }
+
+            FieldClass150DF0* block = new (0) FieldClass150DF0;
+
+            if (!block)
+            {
+                return 0;
+            }
+
+            u32 key = archive->entries[i].key;
+            u32 block_kind = archive->entries[i].kind;
+            block->allocation = buffer;
+            block->kind = block_kind;
+            block->resource_key = key & 0x0FFFFFFF;
+            block->unk49_0 = first;
+            block->started = false;
+            block->key = -1;
+            loader->unk4c[loader->unkc8++] = (u8*)block;
+            break;
+        }
+        case 'SYS':
+        {
+            if (func_00201EA0(list, kind, archive->entries[i].key, 0))
+            {
+                loader->unk4c[loader->unkc8++] = 0;
+                break;
+            }
+
+            u32 key = archive->entries[i].key;
+
+            if ((key & 0x01000000) && ((key >> 16) & 0xFF) != g_field_context_ref->context->unkdc)
+            {
+                loader->unk4c[loader->unkc8++] = 0;
+                break;
+            }
+
+            ResidentResourceHeader* source = archive->block(i);
+            FieldClass150DF0* block = 0;
+            buffer = 0;
+            ResidentHeap* heap = g_field_context_ref->context->unk78;
+
+            if (heap)
+            {
+                s32 size = source->decoded_size + 0x80;
+                s32 free_bytes;
+                s32 used_bytes;
+
+                if (size < resident_heap_measure(heap, &free_bytes, &used_bytes))
+                {
+                    buffer = (u8*)resident_heap_allocate(heap, size);
+                }
+
+                void* previous = resident_exchange_allocation_heap(heap);
+                block = new (0) FieldClass150DF0;
+                resident_exchange_allocation_heap(previous);
+            }
+
+            if (!buffer)
+            {
+                buffer = allocate_decode_buffer(source, 0);
+
+                if (!buffer)
+                {
+                    return 0;
+                }
+            }
+
+            if (!block)
+            {
+                block = new (0) FieldClass150DF0;
+            }
+
+            if (!block)
+            {
+                return 0;
+            }
+
+            u32 block_key = (u16)archive->entries[i].key;
+            u32 block_kind = archive->entries[i].kind;
+            block->allocation = buffer;
+            block->kind = block_kind;
+            block->resource_key = block_key;
+            block->unk49_0 = first;
+            block->started = false;
+            block->key = -1;
+            loader->unk4c[loader->unkc8++] = (u8*)block;
+            break;
+        }
+        }
+    }
+
+    return 1;
+}
 
 /**
  * @brief Read the loader's buffers through its record handler, then free the buffer table.
@@ -1229,7 +2126,604 @@ extern "C" s32 func_0025B9C0(FieldClass153CD0* loader, FieldSceneResourceRequest
     return 1;
 }
 
-INCLUDE_ASM("build/overlays/1067-00/asm/nonmatchings/text_00257750", func_0025BC00);
+extern "C" s16 D_30CE00[][4];
+extern "C" u8 D_001B6294;
+extern "C" u8 D_001B61BC;
+extern "C" LibShadowGround* D_001B65AC;
+extern "C" void* D_001B651C;
+extern "C" void* D_001B6548;
+extern "C" u32 D_001B6544;
+
+extern "C" void func_00222930(FieldClass152350* actor);
+
+extern "C" void func_00220DB0(FieldClass152350* player, s32 keep);
+
+extern "C" void func_00270F30(FieldClass154C10* object, s32 mode, s32 skip_script);
+
+extern "C" void func_001FF7F0(void* object, u32 value);
+
+extern "C" void func_00200710(FieldClass150DB0* resource);
+
+extern "C" void func_002007B0(FieldClass150DB0* resource);
+
+extern "C" void func_0027BFC0(ResidentContextObject58* object);
+
+extern "C" void func_00272230(void* object);
+
+extern "C" void func_32B880();
+
+/** Partial context object at offset 0x20: the flag bits at 0x34. */
+struct FieldContextOwner20
+{
+    u8 unk00[0x34];
+    u8 unk34_0_1 : 2;
+    u8 unk34_2 : 1;
+    u8 unk34_3 : 1;
+    u8 unk34_4 : 1;
+    u8 unk34_5_7 : 3;
+};
+
+/**
+ * @brief Step the scene load: load each record in turn on the worker thread, build the scene objects, then restore the
+ *        saved field state or start the scene fresh and hand control back.
+ * @param loader Scene loader; while its worker is busy only the failure countdown advances.
+ */
+extern "C" void func_0025BC00(FieldClass153CD0* loader)
+{
+    if (loader->unk60_3)
+    {
+        switch (loader->unkf2)
+        {
+        case -1:
+            loader->unk5c++;
+
+            if (loader->unk5c >= 600)
+            {
+                func_0025B8C0(loader, 0);
+            }
+
+            break;
+        case -2:
+            loader->unk5c++;
+
+            if (loader->unk5c >= 600)
+            {
+                func_0025B8C0(loader, 1);
+            }
+
+            break;
+        case -3:
+            loader->unk5c++;
+
+            if (loader->unk5c >= 600)
+            {
+                func_0025B8C0(loader, 2);
+            }
+
+            break;
+        }
+
+        return;
+    }
+
+    FieldContextResourceLoader* request = static_cast<FieldContextResourceLoader*>(loader->unkc4);
+    void* table = resident_get_entry_table(resident_get_system());
+    FieldLoaderStorage* storage = reinterpret_cast<FieldLoaderStorage*>(resident_find_entry(table, 6));
+    FieldClass150DB0* saved = reinterpret_cast<FieldClass150DB0*>(resident_find_entry(table, 5));
+    FieldRuntimeValues* values = (FieldRuntimeValues*)resident_find_entry(table, 4);
+    bool fade_from_black;
+    bool show_title;
+    FieldResourceListNode* node;
+    FieldClass152350* player = static_cast<FieldClass152350*>(g_field_context_ref->context->unk18);
+
+    switch (loader->unkf2)
+    {
+    case 0:
+        if (request->load_auxiliary)
+        {
+            func_0025B9C0(loader, func_0025F240(request, 2), 0, 0);
+            return;
+        }
+
+        loader->unkf2 = 1;
+    case 1:
+    {
+        FieldSceneResourceRequest* record = func_0025F240(loader->unkc4, 2);
+
+        if (record)
+        {
+            record->release_buffer();
+        }
+
+        if (request->load_auxiliary)
+        {
+            func_00222930(player);
+            player->unk3ac = player->unk74;
+            player->func_00202580();
+        }
+
+        func_00220DB0(player, (loader->unkc0 & 0x8000) != 0);
+
+        if (!loader->unk60_1 || (loader->unkc0 & 0x4000000))
+        {
+            loader->unkf2 = 2;
+        }
+        else
+        {
+            loader->unkf2 = 4;
+            return;
+        }
+    }
+    case 2:
+    {
+        loader->unkf1 = 1;
+
+        s16 id = D_30CE00[0][0];
+
+        for (s16* row = D_30CE00[0]; id != -1; row += 4, id = *row)
+        {
+            if (loader->unkb8 == id)
+            {
+                loader->unke4 = (u32)row;
+
+                for (s32 j = 1; j < 4; j++)
+                {
+                    if (row[j] == -1)
+                    {
+                        break;
+                    }
+
+                    loader->unkf1++;
+                }
+
+                break;
+            }
+        }
+
+        for (s32 i = 0; i < loader->unkf1; i++)
+        {
+            loader->unkcc[i] = new (0) FieldClass154C10;
+
+            if (!loader->unkcc[i])
+            {
+                return;
+            }
+        }
+
+        loader->unkf2 = 5;
+    }
+    case 5:
+    {
+        delete loader->unk58;
+        loader->unk58 = 0;
+
+        if (func_0025B9C0(loader, func_0025F240(request, 1), 1, 0))
+        {
+            return;
+        }
+
+        FieldListObject* capture = field_display()->unk5c4;
+
+        if (capture)
+        {
+            capture->func_001DD7B0();
+        }
+
+        request->release_requests();
+        request->request_removal();
+        FieldClass150C10* callback = new FieldClass150C10;
+
+        if (!(loader->unkc0 & 0x8000))
+        {
+            FieldClass150C10* current = g_field_context_ref->context->update_callback;
+            func_001FC400(callback, current->unk1c, reinterpret_cast<const FieldVec4B*>(&current->unk20), current->unk30, current->unk34, current->unk3c,
+                          current->unk08, 1);
+        }
+        else
+        {
+            FieldClass152410* camera = static_cast<FieldClass152410*>(g_field_context_ref->context->unk14);
+            func_001FC400(callback, loader->unkb8, reinterpret_cast<const FieldVec4B*>(&player->unk20),
+                          360.0f * (camera->unk30.unk140.y - camera->unk30.unk130) / TWO_PI, 0.0f, loader->unkc0, camera->camera_name, 1);
+        }
+
+        field_set_update_callback(g_field_context_ref->context, callback);
+        loader->unk60_0 = 0;
+        loader->unk60_3 = 0;
+        loader->unkf2 = 0;
+        return;
+    }
+    case 3:
+    {
+        FieldSceneResourceRequest* record = func_0025F240(loader->unkc4, 1);
+
+        if (record)
+        {
+            record->release_buffer();
+        }
+
+        delete loader->unk58;
+        loader->unk58 = 0;
+
+        if (func_0025B9C0(loader, func_0025F240(request, 0), 2, 0))
+        {
+            return;
+        }
+
+        loader->unkf2 = 4;
+    }
+    case 4:
+    {
+        FieldSceneResourceRequest* record = func_0025F240(loader->unkc4, 0);
+
+        if (record)
+        {
+            record->release_buffer();
+        }
+
+        delete loader->unk58;
+        loader->unk58 = 0;
+        func_004DBEE0(g_packet_queue, 0);
+    }
+    case 16:
+    {
+        request->release_requests();
+        loader->current_object = static_cast<FieldClass150F90*>(loader->unkcc[static_cast<s8>(loader->unkf0)]);
+        FieldClass154C10* object = static_cast<FieldClass154C10*>(loader->current_object);
+        func_00270F30(object, (loader->unkc0 & 0x8000) != 0, 0);
+        void* ground = (void*)loader->ground.unk48;
+
+        if (ground)
+        {
+            if (loader->unke0)
+            {
+                lib_object_detach_owner(loader->unke0);
+                loader->unke0->destroy();
+                loader->unke0 = 0;
+            }
+
+            loader->unke0 = new (0) FieldClass153730;
+            loader->unke0->func_00253580(0xC00);
+            loader->unke0->func_00253600(ground, loader->unkb8);
+            static_cast<LibRenderer*>(g_renderer)->insert_node_after(g_renderer, loader->unke0, -1);
+        }
+
+        {
+            FieldResourceList14* list = g_field_context_ref->context->unk2c;
+            node = &list->unk14;
+
+            for (;;)
+            {
+                node = node->next;
+
+                if (&list->unk14 == node)
+                {
+                    break;
+                }
+
+                FieldResourceListEntry* entry = (FieldResourceListEntry*)node;
+
+                if (entry->unk1c == 0x4D4141)
+                {
+                    func_0026F780(loader->current_object, RESIDENT_ALIGN_RESOURCE(entry->unk14), entry->unk20);
+                }
+            }
+        }
+
+        if (loader->unkc0 & 0x8000)
+        {
+            FieldClass151640* script = reinterpret_cast<FieldClass151640*>(object->unkA8);
+            func_0020DEF0(script, &saved->list4);
+            func_0020DE80(script);
+
+            if (loader->unke0)
+            {
+                func_0024E860(reinterpret_cast<FieldOwner24E860*>(loader->unke0), saved->unk8c0);
+            }
+        }
+
+        FieldClass152410* camera = static_cast<FieldClass152410*>(g_field_context_ref->context->unk14);
+
+        if (loader->unkc0 & 0x8000)
+        {
+            func_00225790(camera, camera->camera_name, 3);
+        }
+        else
+        {
+            func_00225790(camera, loader->name, 3);
+        }
+
+        func_00225420(camera);
+        FieldClass1514D0* motion = &camera->unk30;
+        motion->func_00208AB0();
+        FieldClass150D00* follow = &camera->unk250;
+        follow->func_00208AB0();
+
+        if ((loader->unkc0 & 0x4000) && object)
+        {
+            u8* entry = (u8*)lib_find_camera_entry(static_cast<LibEntryManager*>(object->unk7c), loader->name);
+
+            if (entry && *(u8**)(entry + 0x210))
+            {
+                player->func_00205710((const FieldVec4A*)(*(u8**)(entry + 0x210) + 0x20));
+            }
+        }
+        else if (!(loader->unkc0 & 0x8000))
+        {
+            player->func_00205710(&loader->unk30);
+            func_00227610(player, loader->unk50, 0.0f);
+        }
+
+        func_001FF7F0(follow, 1);
+        g_display->set_clear_color(0, 0, 0, 0x7F);
+        memset_guess(values->flags_5000, 0, sizeof(values->flags_5000));
+        D_001B6294 = 4;
+        D_001B65AC = reinterpret_cast<LibShadowGround*>(static_cast<FieldClass153AA8*>(loader));
+        D_001B61BC = 4;
+        D_001B651C = static_cast<FieldClass153AA8*>(loader);
+        reinterpret_cast<FieldInputState*>(g_field_context_ref->context->input)->clear(0);
+        g_field_context_ref->context->time_scale = 1.0f;
+        D_001B6540 = reinterpret_cast<LibGridCollider*>(&D_001B6544);
+        D_001B654C = reinterpret_cast<LibGridGround*>(static_cast<FieldClass153AA8*>(loader));
+        D_001B6548 = static_cast<FieldClass153AA8*>(loader);
+        fade_from_black = true;
+        show_title = fade_from_black;
+
+        if (loader->unkc0 & 0x8000)
+        {
+            ResidentContext* context = g_field_context_ref->context;
+            FieldClass152410* controller = static_cast<FieldClass152410*>(context->unk14);
+
+            if (storage->unk17e4 == 1 && !(saved->unk8c8 & 0x100))
+            {
+                func_00254230(context->unk44, 7, 2, 0.0f);
+                void* entries = resident_get_entry_table(resident_get_system());
+                LibSystemSettings* settings = reinterpret_cast<LibSystemSettings*>(resident_find_entry(entries, 1));
+                settings->continue_selected = 1;
+                resident_find_entry(entries, 3);
+                func_0020F230(field_display(), 0, 0x80000000, 0x80000000, 0, 0, 0, 0.0f, 0.0f, 0.0f);
+
+                if (g_field_context_ref->context->unk64)
+                {
+                    *(float*)((u8*)g_field_context_ref->context->unk64 + 0x28) = -140.0f;
+                }
+
+                controller->unk36e = 0;
+                func_00200710(saved);
+                show_title = false;
+            }
+            else
+            {
+                func_002007B0(saved);
+                g_field_context_ref->context->unkaa = saved->unk8d6;
+
+                if (!(loader->unkc0 & 0x4000000))
+                {
+                    switch (storage->unk17e4)
+                    {
+                    case 0:
+                    {
+                        s32 flag = saved->unk8d0;
+
+                        if (flag >= 0)
+                        {
+                            bool value = true;
+                            values->flags_5000[flag / 8] = (values->flags_5000[flag / 8] & ~(1 << (flag % 8))) | ((value != 0) << (flag % 8));
+                        }
+
+                        break;
+                    }
+                    case 2:
+                        player->unk638 = 200.0f;
+                        break;
+                    }
+
+                    LibClass3F5B80Buffer* battle = storage->buffer.buffer;
+
+                    if (!(battle->unk0DC & 4))
+                    {
+                        if (saved && saved->unk8d4 == -1)
+                        {
+                            ResidentContextObject58* music = g_field_context_ref->context->unk58;
+
+                            if (music->unk1b8 >= 0)
+                            {
+                                music->music_stopped = 0;
+                                music->unk1ea_2 = 1;
+                                music->unk1c4 = 120;
+                            }
+                            else
+                            {
+                                func_0027CB50(reinterpret_cast<FieldClass1557B0*>(music), -1, 60, 0);
+                            }
+                        }
+                        else
+                        {
+                            g_field_context_ref->context->unk58->unk1b4 = -1;
+                            func_0027CB20(g_field_context_ref->context->unk58, 120);
+                        }
+                    }
+                    else if (!(battle->unk0DC & 2))
+                    {
+                        s16 track = battle->unk668;
+
+                        if (track == -1)
+                        {
+                            track = 55;
+                        }
+
+                        g_field_context_ref->context->unk58->unk1b4 = track;
+                        g_field_context_ref->context->unk58->unk1bc = track;
+                    }
+
+                    if (saved)
+                    {
+                        static_cast<FieldContextOwner20*>(g_field_context_ref->context->unk20)->unk34_2 = saved->unk8ed_7;
+                    }
+                }
+
+                func_0027BFC0(g_field_context_ref->context->unk58);
+                loader->unkf3 = saved->unk8ea;
+                loader->unkf4 = saved->unk8eb;
+                field_display()->unk59c = saved->unk8ec;
+                func_00270100(reinterpret_cast<FieldRoot26FF70*>(object), reinterpret_cast<const LibVector4*>(&saved->unk7b0));
+                object->unk1cc = reinterpret_cast<u32>(saved->unk8a0);
+                object->unk1fa_1 = saved->unk8ee_1 != 0;
+                func_00270EB0(reinterpret_cast<FieldState270EE0*>(object), saved->unk8c4);
+
+                if (controller->unk36e == 1)
+                {
+                    reinterpret_cast<LibUpdateList*>(controller->unk30.unk04)->append_node(new FieldClass151440(0, saved->unk7d0), -1);
+                    reinterpret_cast<LibUpdateList*>(controller->unk250.unk04)->append_node(new FieldClass151440(0, saved->unk7e0), -1);
+                }
+                else if (loader->unkc0 & 0x4000000)
+                {
+                    u32 flags = player->unk204;
+                    player->unk204 = flags | 2;
+                    player->func_00205710(&saved->unk7f0);
+                    player->unk204 = flags;
+                    memcpy_guess(player->unk4a8, saved->unk830, 0x40);
+                    func_001FF7F0(&controller->unk250, 1);
+
+                    if (saved->unk8e9 == 3)
+                    {
+                        controller->unk36e = 3;
+                        motion->unk50 = saved->unk800;
+                        follow->unk50 = saved->unk810;
+                    }
+
+                    if (saved->unk8e9 == 1)
+                    {
+                        controller->unk36e = 1;
+                        reinterpret_cast<LibUpdateList*>(controller->unk30.unk04)->append_node(new FieldClass151440(0, saved->unk7d0), -1);
+                        reinterpret_cast<LibUpdateList*>(controller->unk250.unk04)->append_node(new FieldClass151440(0, saved->unk7e0), -1);
+                    }
+                }
+
+                if (saved)
+                {
+                    FieldClass1516A0* display = field_display();
+                    float unk600 = saved->unk870;
+                    display->unk5e0 = saved->unk7c0;
+                    display->unk5f0 = saved->unk820;
+                    display->unk600 = unk600;
+                    g_field_context_ref->context->unkde_4 = saved->unk8ed_5;
+                }
+
+                loader->unkf5_4 = saved->unk8ed_6;
+
+                if (loader->unkf5_4)
+                {
+                    u32 color = *(u32*)((u8*)object->unk7c + 0x98);
+                    g_display->set_clear_color(color & 0xFF, (color >> 8) & 0xFF, (color >> 16) & 0xFF, 0x7F);
+                }
+
+                g_field_context_ref->context->unkde_3 = saved->unk8ee_0;
+
+                if (loader->unkc0 & 0x4000000)
+                {
+                    func_001E95B0(1);
+                }
+
+                func_0020F230(field_display(), 0, 0x80000000, 0x80000000, 0, 0, 0, 0.0f, 0.0f, 0.0f);
+                reinterpret_cast<FieldClass154E90*>(g_field_context_ref->context->unk54)->reset_objects();
+                func_0021F860(static_cast<FieldClass1522C0*>(g_field_context_ref->context->unk34));
+            }
+
+            static_cast<LibRenderer*>(g_renderer)->unk4464->unkaf = saved->unk8ee_2;
+            static_cast<LibRenderer*>(g_renderer)->unk4468->unkaf = saved->unk8ee_3;
+            ResidentContextObject52* fade = g_field_context_ref->context->unk44;
+            fade->unk34 = saved->receiver.unk00;
+            fade->unk38 = saved->receiver.unk04;
+            fade->unk3c = saved->receiver.unk08;
+            fade->unk40 = saved->receiver.unk0c;
+
+            if (saved)
+            {
+                resident_remove_entry(table, 5);
+                delete saved;
+            }
+        }
+        else
+        {
+            ResidentContextObject52* fade = g_field_context_ref->context->unk44;
+            fade->unk51_0 = 0;
+            fade->unk20 = 10.0f;
+            fade->unk34 = 0;
+            fade->unk3c = 0;
+            fade->unk51_2 = 0;
+            g_field_context_ref->context->unkaa = 0;
+
+            if (loader->unkf5_2)
+            {
+                func_32B880();
+            }
+
+            loader->unkf3 = 0;
+            loader->unkf4 = 0;
+            loader->unkf5_4 = 0;
+            func_001E95B0(1);
+
+            if (loader->current_object && static_cast<FieldClass154C10*>(loader->current_object)->unk1d8)
+            {
+                fade_from_black = false;
+                FieldClass1516A0* display = field_display();
+
+                if (!display->effects.transition)
+                {
+                    func_0020F230(display, 0, 0x80000000, 0x80000000, 0, 0, 0, 0.0f, 0.0f, 0.0f);
+                }
+            }
+        }
+
+        g_field_context_ref->context->unkde_2 = 0;
+
+        if (show_title)
+        {
+            loader->unkf5_5 = 0;
+            FieldClass153CB0* hold = new (0) FieldClass153CB0;
+            hold->unk1c_1 = fade_from_black;
+            g_update_list->append_node(hold, -1);
+        }
+        else
+        {
+            loader->unkf5_5 = 1;
+        }
+
+        func_00272230(g_field_context_ref->context->unk4c);
+        static_cast<LibRenderer*>(g_renderer)->unk4458->unk9d = 1;
+        ResidentContext* context = g_field_context_ref->context;
+        g_frame_ticks = 1.0f;
+        g_frame_seconds = 1.0f / 60.0f;
+        context->time_step = 1.0f;
+        context->unkA0 = 5.0f;
+        context->unkdd.time_step_hold_active = 0;
+        g_field_runtime->rate = g_frame_ticks;
+        reinterpret_cast<FieldVec4A&>(loader->unk70) = reinterpret_cast<FieldVec4A&>(loader->unk80) =
+            reinterpret_cast<FieldVec4A&>(g_light_list->unk310);
+        loader->unkbc = 0.0f;
+        loader->ground.unk44 = 10.0f;
+        func_00258170(reinterpret_cast<ResidentContext08*>(loader));
+
+        if (g_field_context_ref->context->unk64)
+        {
+            reinterpret_cast<FieldClass15B0E0*>(g_field_context_ref->context->unk64)->func_002D1FD0();
+        }
+
+        func_002D84F0(static_cast<FieldClass15B800*>(g_field_context_ref->context->unk28));
+        g_field_context_ref->context->unk44->unk20 = 15.0f;
+
+        if (loader->unk60_2)
+        {
+            request->request_removal();
+        }
+
+        delete[] loader->unk4c;
+        loader->unk4c = 0;
+        loader->unk60_0 = 0;
+        break;
+    }
+    }
+}
 
 extern "C" u8 D_001B65A0;
 extern "C" u32 D_001B65B4;
@@ -1237,52 +2731,6 @@ extern "C" u8 D_001B6440;
 extern "C" u8 D_001B6518;
 extern "C" s32 D_001CFA64[];
 extern "C" const char D_31AAC0[];
-
-/** Partial view of the field context's object at offset 0x20. */
-struct FieldContextOwner20
-{
-    u8 unk00[0x34];
-    u8 unk34_0_3 : 4;
-    u8 unk34_4 : 1;
-    u8 unk34_5_7 : 3;
-};
-
-/**
- * @brief Step a ring index, wrapping at the ring size.
- * @param index Current index.
- * @return The next index.
- */
-static inline s32 ring_next(s32 index)
-{
-    s32 next = index + 1;
-
-    if (next >= 0x80)
-    {
-        next = 0;
-    }
-
-    return next;
-}
-
-/**
- * @brief Test whether either ring holds an entry.
- * @param rings Queue to test.
- * @return True when the delete or the release ring is not empty.
- */
-static inline bool rings_pending(const FieldClass153590* rings)
-{
-    if (rings->delete_write != ring_next(rings->delete_read))
-    {
-        return true;
-    }
-
-    if (rings->release_write != ring_next(rings->release_read))
-    {
-        return true;
-    }
-
-    return false;
-}
 
 /**
  * @brief Start loading a scene: reset or restore the field context's state for it, stop sounds, flush the release

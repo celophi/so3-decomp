@@ -16,10 +16,10 @@ class FieldClass15B860 : public FieldListObject, public FieldClass1DD400
 {
 public:
     /**
-     * @brief Store the source object, reset the state and raise the context flag.
-     * @param source Object read by the update.
+     * @brief Store the resource index, reset the state and raise the context flag.
+     * @param resource_index Scene resource to load once the saved script is back.
      */
-    FieldClass15B860(void* source);
+    FieldClass15B860(s32 resource_index);
 
     virtual ~FieldClass15B860();
 
@@ -32,6 +32,7 @@ public:
     /** @brief Detach this object and add it to the resident object queue. */
     virtual void func_001DD7B0();
 
+    /** @brief Step the sequence: restore the saved script, wait for the loader, restore the camera motion, then finish. */
     virtual void update();
 
     /**
@@ -40,10 +41,11 @@ public:
      */
     virtual void func_001DDB30(void* arg);
 
-    u8 unk18[0x38];
-    s32 unk50;
+    u8 unk18[0x28];
+    FieldVec4A unk40;
+    FieldContextResourceLoader* loader;
     FieldClass1DD400* unk54;
-    void* source;
+    s32 resource_index;
     s32 state;
     u8 stop_requested : 1;
     u8 unk60_1_7 : 7;

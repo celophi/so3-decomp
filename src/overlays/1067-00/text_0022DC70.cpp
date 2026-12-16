@@ -1344,7 +1344,7 @@ extern "C" void func_002316A0(FieldClass152EE0* node, void* resource, u32 key)
  * @param rings Queue to test.
  * @return True when the delete or the release ring is not empty.
  */
-static inline bool rings_pending(const FieldClass153590* rings)
+static inline bool rings_have_entries(const FieldClass153590* rings)
 {
     s32 next = rings->delete_read + 1;
 
@@ -1426,7 +1426,7 @@ extern "C" void func_002318C0(FieldClass152EB0* request)
             request->unk1c = 2;
             return;
         case 2:
-            if (rings_pending(static_cast<FieldClass153590*>(g_field_context_ref->context->unk40)))
+            if (rings_have_entries(static_cast<FieldClass153590*>(g_field_context_ref->context->unk40)))
             {
                 return;
             }
@@ -4320,7 +4320,7 @@ void func_0023A6E0(FieldObject1530A0* object)
  */
 void FieldClass1530A0::update()
 {
-    if (rings_pending(static_cast<FieldClass153590*>(g_field_context_ref->context->unk40)))
+    if (rings_have_entries(static_cast<FieldClass153590*>(g_field_context_ref->context->unk40)))
     {
         return;
     }

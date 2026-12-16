@@ -207,6 +207,43 @@ public:
 };
 
 /**
+ * @brief Step a ring index, wrapping at the ring size.
+ * @param index Current index.
+ * @return The next index.
+ */
+static inline s32 ring_next(s32 index)
+{
+    s32 next = index + 1;
+
+    if (next >= 0x80)
+    {
+        next = 0;
+    }
+
+    return next;
+}
+
+/**
+ * @brief Test whether either ring holds an entry.
+ * @param rings Queue to test.
+ * @return True when the delete or the release ring is not empty.
+ */
+static inline bool rings_pending(const FieldClass153590* rings)
+{
+    if (rings->delete_write != ring_next(rings->delete_read))
+    {
+        return true;
+    }
+
+    if (rings->release_write != ring_next(rings->release_read))
+    {
+        return true;
+    }
+
+    return false;
+}
+
+/**
  * @brief Release and delete the queued objects: at most six in all when limited, otherwise every one, draining the
  *        resident release queues after each.
  * @param rings Release queue.

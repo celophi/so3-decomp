@@ -811,6 +811,20 @@ public:
     /** @brief Update this registered object. */
     virtual void update();
 
+    /**
+     * @brief Report whether another camera is about to take over.
+     * @return True while a next camera is set.
+     */
+    bool is_switching() const
+    {
+        if (next_camera)
+        {
+            return true;
+        }
+
+        return false;
+    }
+
     u8 unk14[0xC];
     FieldVec4A unk20;
     FieldClass1514D0 unk30;

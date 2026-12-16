@@ -340,15 +340,18 @@ extern "C" void func_0026F460(FieldClass154C10* actor)
     }
 }
 
-extern "C" void func_0020BF50(void* object);
+extern "C" void func_0020BF50(void* object, void* resource);
 
 /**
  * @brief Forward to the FieldClass151510 handler at 0x20BF50.
- * @param argument Receiver, passed through unchanged.
+ * @param object Receiver, passed through unchanged.
+ * @param resource Resource, passed through unchanged.
+ * @param first Unused.
+ * @param second Unused.
  */
-extern "C" void func_0026F670(void* argument)
+void func_0026F670(void* object, void* resource, s32 first, s32 second)
 {
-    func_0020BF50(argument);
+    func_0020BF50(object, resource);
 }
 
 /** Keyed context entry linked from the context's entry list. */

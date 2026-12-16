@@ -6,6 +6,7 @@
 #include "overlays/1067-00/field_runtime.h"
 #include "overlays/1067-00/text_00212560.h"
 #include "overlays/1067-00/text_0021DB80.h"
+#include "overlays/1067-00/field_archive.h"
 #include "overlays/1067-00/text_0022DC70.h"
 #include "overlays/1067-00/text_0026EE10.h"
 #include "overlays/1067-00/text_0028E530.h"
@@ -557,66 +558,6 @@ s32 FieldClass152270::get_default_list_kind()
     return 2;
 }
 
-/** One 16-byte block record in a loaded character bundle. */
-struct FieldCharacterBlock
-{
-    u32 offset;
-    u32 size_flags;
-    u32 byte_count;
-    u32 data_offset;
-};
-
-/** Stream loader with vtable D_150DF0 in main data, decoded a part per update. */
-class FieldClass150DF0 : public FieldListObject
-{
-public:
-    /** @brief Clear the buffers and flags and tag the loader as a 'CHAR' block. */
-    FieldClass150DF0()
-    {
-        allocation = 0;
-        buffer = 0;
-        kind = 0x43484152;
-        unk49_0 = false;
-        started = false;
-        ready = false;
-        decoded = false;
-        handed_over = false;
-        unk40 = 0;
-        key = -1;
-        unk48 = 0;
-    }
-
-    virtual ~FieldClass150DF0();
-
-    /** @brief Detach the loader and queue it for release. */
-    virtual void func_001DD7B0();
-
-    /** @brief Decode the next part of the stream once it is started and ready, until it is decoded. */
-    virtual void update();
-
-    void* allocation;
-    void* buffer;
-    u32 kind;
-    u32 size;
-    u8 unk24[0x1C];
-    s32 unk40;
-    s32 key;
-    u8 unk48;
-    u8 unk49_0 : 1;
-    u8 started : 1;
-    u8 ready : 1;
-    u8 decoded : 1;
-    u8 handed_over : 1;
-    u8 unk49_5_7 : 3;
-};
-
-/** Character bundle header; its block records start at 0x10. */
-struct FieldCharacterBundle
-{
-    u8 unk00[0x10];
-    FieldCharacterBlock first;
-};
-
 /**
  * @brief Once the bundle is read, copy its first block to a fresh buffer and add a 'CHAR' block loader for it to
  *        the field's resource list, then finish; run the base update.
@@ -633,13 +574,13 @@ void FieldClass1521C0::update_requests(s32 cancel_request)
     {
     case 2:
     {
-        FieldCharacterBundle* bundle = reinterpret_cast<FieldCharacterBundle*>(requests->buffer_address());
+        FieldArchive* bundle = reinterpret_cast<FieldArchive*>(requests->buffer_address());
         void* previous_heap = resident_exchange_allocation_heap(0);
-        u8* copy = new (0) u8[bundle->first.byte_count + 0x80];
+        u8* copy = new (0) u8[bundle->entries[0].size + 0x80];
         resident_exchange_allocation_heap(previous_heap);
         memcpy_guess(reinterpret_cast<void*>((reinterpret_cast<u32>(copy) + 0x7F) & ~0x7F),
-                     reinterpret_cast<u8*>(bundle) + bundle->first.data_offset,
-                     bundle->first.byte_count);
+                     reinterpret_cast<u8*>(bundle) + bundle->entries[0].offset,
+                     bundle->entries[0].size);
         requests->release_buffer();
         FieldClass150DF0* block = new (0) FieldClass150DF0;
 
@@ -648,13 +589,13 @@ void FieldClass1521C0::update_requests(s32 cancel_request)
             return;
         }
 
-        FieldCharacterBlock* record = &bundle->first;
+        FieldArchiveEntry* record = &bundle->entries[0];
         s32 key = unk38;
-        u32 size = record->size_flags;
-        u32 offset = record->offset;
+        u32 resource_key = record->key;
+        u32 kind = record->kind;
         block->allocation = copy;
-        block->kind = offset;
-        block->size = size & 0x0FFFFFFF;
+        block->kind = kind;
+        block->resource_key = resource_key & 0x0FFFFFFF;
         block->unk49_0 = false;
         block->started = false;
         block->key = key;
@@ -684,10 +625,10 @@ extern "C" void func_0021EB00(FieldClass152220* loader, void* data, s32 streamed
     FlushCache(0);
     u8* bundle = reinterpret_cast<u8*>(loader->requests->buffer_address());
     FieldClass150DF0* block = new (0) FieldClass150DF0;
-    FieldCharacterBlock* record = reinterpret_cast<FieldCharacterBlock*>(bundle + 0x10) + loader->unk44;
-    u32 size = record->size_flags & 0x7FFFFFFF;
+    FieldArchiveEntry* record = reinterpret_cast<FieldArchiveEntry*>(bundle + 0x10) + loader->unk44;
+    u32 resource_key = record->key & 0x7FFFFFFF;
     s32 key = loader->unk38;
-    u32 offset = record->offset;
+    u32 kind = record->kind;
 
     if (streamed)
     {
@@ -698,8 +639,8 @@ extern "C" void func_0021EB00(FieldClass152220* loader, void* data, s32 streamed
         block->allocation = data;
     }
 
-    block->kind = offset;
-    block->size = size & 0x0FFFFFFF;
+    block->kind = kind;
+    block->resource_key = resource_key & 0x0FFFFFFF;
     block->unk49_0 = false;
     block->started = streamed;
     block->key = key;
@@ -773,12 +714,12 @@ void FieldClass152220::update_requests(s32 cancel_request)
         u8* bundle = reinterpret_cast<u8*>(requests->buffer_address());
         u8* copy;
         void* heap;
-        u8* source = bundle + (reinterpret_cast<FieldCharacterBlock*>(bundle + 0x10) + unk44)->data_offset;
+        u8* source = bundle + (reinterpret_cast<FieldArchiveEntry*>(bundle + 0x10) + unk44)->offset;
 
-        if ((reinterpret_cast<FieldCharacterBlock*>(bundle + 0x10) + unk44)->size_flags & 0x80000000)
+        if ((reinterpret_cast<FieldArchiveEntry*>(bundle + 0x10) + unk44)->key & 0x80000000)
         {
             heap = resident_exchange_allocation_heap(0);
-            copy = new (0) u8[(reinterpret_cast<FieldCharacterBlock*>(bundle + 0x10) + unk44)->byte_count];
+            copy = new (0) u8[(reinterpret_cast<FieldArchiveEntry*>(bundle + 0x10) + unk44)->size];
             resident_exchange_allocation_heap(heap);
 
             if (!copy)
@@ -787,7 +728,7 @@ void FieldClass152220::update_requests(s32 cancel_request)
                 return;
             }
 
-            memcpy_guess(copy, source, (reinterpret_cast<FieldCharacterBlock*>(bundle + 0x10) + unk44)->byte_count);
+            memcpy_guess(copy, source, (reinterpret_cast<FieldArchiveEntry*>(bundle + 0x10) + unk44)->size);
             func_0021EB00(this, copy, 1);
             advance_block(this);
             break;

@@ -8,7 +8,7 @@
 struct FieldObject1573A0Source
 {
     u8 unk00[0x874];
-    void* unk874;
+    s32 unk874;
 };
 
 /** Listed field object that waits for a button press, then clears the field and hands over to a FieldClass15B860, with vtable D_1573A0 in main data. */

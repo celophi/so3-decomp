@@ -2,17 +2,22 @@
 #define SO3_OVERLAYS_1067_00_TEXT_0020E4B0_H
 
 #include "types.h"
+#include "overlays/lib/vector.h"
 
 /** Resident save section holding the recent script keys and the fixed-width character names. */
 typedef struct FieldNameSection
 {
-    u8 unk00[0x188];
+    u8 unk00[0xBB];
+    u8 unkbb;
+    u8 unkbc[0xCC];
     s32 variables[256];
     u8 bit_flags[0xC000];
     u8 event_flags[0x100];
     s16 recent_keys[20];
     char names[10][24];
-    u8 unkC7A0[0x40];
+    u8 unkC7A0[0x10];
+    FieldVec4A unkC7B0;
+    u8 unkC7C0[0x20];
     s16 unkC7E0;
     s16 unkC7E2;
     s16 unkC7E4;

@@ -119,6 +119,20 @@ s32 func_001FB8C0(FieldScriptCursorS32* cursor);
 s32 func_001FB9D0(FieldFlagScriptCursor* cursor);
 
 /**
+ * @brief Set up a field update callback.
+ * @param callback Callback to set up.
+ * @param kind Callback kind.
+ * @param position Centre position.
+ * @param range Range.
+ * @param angle Angle in radians.
+ * @param mode Mode bits.
+ * @param extra Extra argument words, or null.
+ * @param flag Context flag 2 at offset 0xDD.
+ */
+void func_001FC400(FieldClass150C10* callback, s32 kind, const FieldVec4B* position, float range, float angle, u32 mode,
+                   const void* extra, u32 flag);
+
+/**
  * @brief Clear the receiver's held object state, detach it, and queue it.
  * @param object Receiver to clear and queue.
  */

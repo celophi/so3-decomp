@@ -1652,14 +1652,14 @@ inline FieldContextResourceLoader::FieldContextResourceLoader()
  * @param callback Callback to set up.
  * @param kind Callback kind.
  * @param position Centre position.
+ * @param range Range.
+ * @param angle Angle in radians.
  * @param mode Mode bits.
  * @param extra Extra argument words, or null.
  * @param flag Context flag 2 at offset 0xDD.
- * @param range Range.
- * @param angle Angle in radians.
  */
-extern "C" void func_001FC400(FieldClass150C10* callback, s32 kind, const FieldVec4B* position, u32 mode,
-                              const void* extra, u32 flag, float range, float angle)
+extern "C" void func_001FC400(FieldClass150C10* callback, s32 kind, const FieldVec4B* position, float range, float angle,
+                              u32 mode, const void* extra, u32 flag)
 {
     callback->unk1c = kind;
     callback->unk20 = *reinterpret_cast<const FieldVec4A*>(position);
@@ -2047,7 +2047,7 @@ extern "C" s32 func_001FD180(FieldScriptObject151D40* object, u32 count)
         }
     }
 
-    func_001FC400(callback, kind, &position, mode, extra, g_field_context_ref->context->unkdd.unk2, range, angle);
+    func_001FC400(callback, kind, &position, range, angle, mode, extra, g_field_context_ref->context->unkdd.unk2);
     field_set_update_callback(g_field_context_ref->context, callback);
     g_field_context_ref->context->unkdd.unk2 = 0;
     object->unk14 = 1.0f;

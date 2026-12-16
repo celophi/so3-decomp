@@ -7,6 +7,7 @@
 #include "overlays/1067-00/text_0028E530.h"
 #include "overlays/1067-00/text_001ED7E0.h"
 #include "overlays/1067-00/text_0021DB80.h"
+#include "overlays/1067-00/field_archive.h"
 #include "overlays/1067-00/text_0026EE10.h"
 #include "overlays/1067-00/text_00272360.h"
 #include "overlays/1067-00/text_002764D0.h"
@@ -573,32 +574,6 @@ void FieldClass150DC0::func_001DD7B0()
 {
     resident_enqueue_object(g_resident_release_queues, this);
 }
-
-/** Stream loader with vtable D_150DF0 in main data, decoded a part per update. */
-class FieldClass150DF0 : public FieldListObject
-{
-public:
-    /** @brief Release the loaded allocation unless it was handed over, and free the part buffer. */
-    virtual ~FieldClass150DF0();
-
-    /** @brief Detach the loader and queue it for release. */
-    virtual void func_001DD7B0();
-
-    /** @brief Decode the next part of the stream once it is started and ready, until it is decoded. */
-    virtual void update();
-
-    void* allocation;
-    u8* buffer;
-    u8 unk1c[8];
-    ResidentDecodeStream stream;
-    u8 unk40[9];
-    u8 unk49_0 : 1;
-    u8 started : 1;
-    u8 ready : 1;
-    u8 decoded : 1;
-    u8 handed_over : 1;
-    u8 unk49_5_7 : 3;
-};
 
 /** @brief Detach the loader and queue it for release. */
 void FieldClass150DF0::func_001DD7B0()

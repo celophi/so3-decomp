@@ -111,7 +111,7 @@ public:
 
     virtual void func_001DDB30(void* request);
 
-    virtual s32 func_00259700(void* resource, u32 unused, u8 flag, void* argument);
+    virtual s32 func_00259700(void* resource, u32 unused, u8 flag, u32 flags);
 
     virtual float func_00259270(const FieldVec4B* position, LibClass172000* object);
 
@@ -147,7 +147,7 @@ public:
     u8* unke8;
     u8* unkec;
     u8 unkf0;
-    u8 unkf1;
+    s8 unkf1;
     s8 unkf2;
     u8 unkf3;
     u8 unkf4;
