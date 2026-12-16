@@ -1,7 +1,7 @@
 #ifndef SO3_OVERLAYS_1067_00_FIELD_LIST_H
 #define SO3_OVERLAYS_1067_00_FIELD_LIST_H
 
-#include "overlays/lib/ui_object.h"
+#include "overlays/lib/update_list.h"
 
 #ifdef __cplusplus
 /**

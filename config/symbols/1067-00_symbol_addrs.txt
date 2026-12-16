@@ -282,7 +282,7 @@ func_00433730 = 0x00433730; // type:func
 // Lib VU0 trigonometric approximations (include/overlays/lib/text_004BD360.h).
 
 
-// FieldClass150220 (inline destructor; kept copy in text_001E6C50) and its
+// FieldClass150220 (inline destructor; kept copy in corner_boxes) and its
 // subclasses FieldClass1501F0 and FieldClass150250. Slot 8 is pure virtual in
 // FieldClass150220 and named after its lowest implementer.
 __vt__16FieldClass150220 = 0x00150220; // size:0x2C
@@ -303,7 +303,7 @@ func_001E6FC0__16FieldClass150250Fi = 0x001E6FC0; // type:func
 func_0023E2F0 = 0x0023E2F0; // type:func
 
 // FieldClass1502A0: Lib list class (no added data) with inline destructor;
-// kept copy in text_001E6C50, slot methods in text_001DD3C0. FieldClass1502E0
+// kept copy in keyed_animation, slot methods in object_lists. FieldClass1502E0
 // derives from it; FieldClass150320 keeps its vtable pointer at 0xC.
 __vt__16FieldClass1502A0 = 0x001502A0; // size:0x3C
 __vt__16FieldClass1502E0 = 0x001502E0; // size:0x3C
@@ -331,14 +331,14 @@ func_004BFE10 = 0x004BFE10; // type:func
 func_003EF740 = 0x003EF740; // type:func
 func_001E9050__16FieldClass150320Fv = 0x001E9050; // type:func
 
-// FieldClass150440 (inline destructor; kept copy in text_001E6C50; operator
+// FieldClass150440 (inline destructor; kept copy in target_shapes; operator
 // delete uses the Lib heap) and its subclass FieldClass150420.
 __vt__16FieldClass150440 = 0x00150440; // size:0x20
 __vt__16FieldClass150420 = 0x00150420; // size:0x20
 __dt__16FieldClass150440Fv = 0x001ECE80; // type:func
 __dt__16FieldClass150420Fv = 0x001ECDE0; // type:func
 
-// FieldClass1504F0: single instance in D_001B6428; constructor in text_001ED7E0.
+// FieldClass1504F0: single instance in D_001B6428; constructor in target_shapes.
 __ct__16FieldClass1504F0Fv = 0x001ED7E0; // type:func
 __vt__16FieldClass1504F0 = 0x001504F0; // size:0x1C
 __dt__16FieldClass1504F0Fv = 0x001ECFF0; // type:func
@@ -347,7 +347,7 @@ update__16FieldClass1504F0Fv = 0x001EB6B0; // type:func
 lib_release_resource_slot = 0x00465430; // type:func absolute:True
 
 // FieldClass150460 <- FieldClass150490 <- FieldClass1504C0. The first two have
-// inline destructors; their kept copies are in text_001E6C50.
+// inline destructors; their kept copies are in target_shapes.
 __vt__16FieldClass150460 = 0x00150460; // size:0x28 absolute:True
 __vt__16FieldClass150490 = 0x00150490; // size:0x2C
 // Lib builds the base: this is its position transform constructor.
@@ -1205,7 +1205,7 @@ __as__15FieldListObjectFRC15FieldListObject = 0x00202990; // type:func
 func_00204E40__16FieldClass152430Fi = 0x00227310; // type:func allow_duplicated:True
 func_001E7560__16FieldClass150280Fv = 0x001E7560; // type:func
 update__16FieldClass152430Fv = 0x00228D30; // type:func
-// FieldClass150FE0 (LibClass1788B0) and FieldClass1510F0 (LibModel), with the lib-base copies text_00202240 keeps.
+// FieldClass150FE0 (LibClass1788B0) and FieldClass1510F0 (LibModel), with the lib-base copies field_object and shadow_object keep.
 __vt__16FieldClass150FE0 = 0x00150FE0;
 __vt__16FieldClass1510F0 = 0x001510F0;
 update_combined_color_factor__13LibColorModelFv = 0x00204F80; // type:func
@@ -4239,7 +4239,7 @@ resident_dma_queue_push = 0x00114100; // type:func absolute:True
 resident_input_set_seconds = 0x0011DF60; // type:func absolute:True
 resident_input_get_seconds = 0x0011DF70; // type:func absolute:True
 resident_sound_iclear_target = 0x001105E0; // type:func absolute:True
-// FieldClass15B860 (text_002DB1D0).
+// FieldClass15B860 (field_restore).
 __vt__16FieldClass15B860 = 0x0015B860; // size:0x30
 __dt__16FieldClass15B860Fv = 0x002DB1D0; // type:func
 get_default_list_kind__16FieldClass15B860Fv = 0x002DB270; // type:func
@@ -4247,7 +4247,7 @@ func_001DD7B0__16FieldClass15B860Fv = 0x002DB280; // type:func
 update__16FieldClass15B860Fv = 0x002DB2B0; // type:func
 func_001DDB30__16FieldClass15B860FPv = 0x002DBB50; // type:func
 __ct__16FieldClass15B860Fi = 0x002DBB70; // type:func
-// FieldClass15B830 (text_002DA0D0).
+// FieldClass15B830 (field_save).
 __vt__16FieldClass15B830 = 0x0015B830; // size:0x30
 __nw__16FieldClass15B830FUi = 0x004DB5B0; // type:func absolute:True allow_duplicated:True
 __dl__16FieldClass15B830FPv = 0x004DB570; // type:func absolute:True allow_duplicated:True
@@ -4282,7 +4282,7 @@ __ct__26FieldContextResourceLoaderFv = 0x002DB080; // type:func
 __vt__16FieldClass157240 = 0x00157240; // size:0x50
 __dt__16FieldClass157240Fv = 0x00291BE0; // type:func
 update_requests__16FieldClass157240Fi = 0x00291C90; // type:func
-// FieldClass15ACF0 and its FieldClass15AD20 receiver (text_002CABC0).
+// FieldClass15ACF0 and its FieldClass15AD20 receiver (battle_start).
 __vt__16FieldClass15ACF0 = 0x0015ACF0; // size:0x30
 __vt__16FieldClass15AD20 = 0x0015AD20; // size:0x10
 get_default_list_kind__16FieldClass15ACF0Fv = 0x002CBAA0; // type:func
@@ -4294,14 +4294,14 @@ func_001DDB30__16FieldClass15AD30FPv = 0x002CD3C0; // type:func
 func_001DDB30__16FieldClass15ACF0FPv = 0x002CCE10; // type:func
 __dt__16FieldClass15ACF0Fv = 0x002CCE30; // type:func
 __ct__16FieldClass15ACF0FPC10LibVector4iUciUi = 0x002CCED0; // type:func size:0x4A4
-// FieldBufferSlots (text_002D3BD0).
+// FieldBufferSlots (buffer_slots).
 __vt__16FieldBufferSlots = 0x0015B110; // size:0x1C
 get_default_list_kind__16FieldBufferSlotsFv = 0x002D3BD0; // type:func
 func_001DD7B0__16FieldBufferSlotsFv = 0x002D3BE0; // type:func
 update__16FieldBufferSlotsFv = 0x002D3C10; // type:func
 __dt__16FieldBufferSlotsFv = 0x002D3EC0; // type:func
 __ct__16FieldBufferSlotsFv = 0x002D4030; // type:func
-// FieldClass15B1D0 (text_002D3BD0).
+// FieldClass15B1D0 (resource_buffer_loader).
 __vt__16FieldClass15B1D0 = 0x0015B1D0; // size:0x30
 __dt__16FieldClass15B1D0Fv = 0x002D4CA0; // type:func
 get_default_list_kind__16FieldClass15B1D0Fv = 0x002D4D40; // type:func
@@ -4309,7 +4309,7 @@ func_001DD7B0__16FieldClass15B1D0Fv = 0x002D4D50; // type:func
 update__16FieldClass15B1D0Fv = 0x002D4D80; // type:func
 func_001DDB30__16FieldClass15B1D0FPv = 0x002D5060; // type:func
 __ct__16FieldClass15B1D0Fv = 0x002D5070; // type:func
-// FieldClass157040 (text_0027E520; func_001DD7B0 is in text_0020E4B0).
+// FieldClass157040 (movie_player; func_001DD7B0 is in script_object).
 __vt__16FieldClass157040 = 0x00157040; // size:0x30
 func_001DD7B0__16FieldClass157040Fv = 0x0020F6C0; // type:func
 update__16FieldClass157040Fv = 0x0028D4A0; // type:func
@@ -4317,14 +4317,14 @@ __ct__16FieldClass157040Fv = 0x0028DF60; // type:func
 __dt__16FieldClass157040Fv = 0x0028E140; // type:func
 get_default_list_kind__16FieldClass157040Fv = 0x0028E1E0; // type:func
 func_001DDB30__16FieldClass157040FPv = 0x0028E1F0; // type:func
-// FieldClass15B800 (text_002D8410).
+// FieldClass15B800 (status_damage).
 __vt__16FieldClass15B800 = 0x0015B800; // size:0x30
 get_default_list_kind__16FieldClass15B800Fv = 0x002D8410; // type:func
 func_001DDB30__16FieldClass15B800FPv = 0x002D8420; // type:func
 update__16FieldClass15B800Fv = 0x002D85E0; // type:func
 func_001DD7B0__16FieldClass15B800Fv = 0x002D98A0; // type:func
 __dt__16FieldClass15B800Fv = 0x002D98F0; // type:func
-// FieldClass151260 (text_00207580).
+// FieldClass151260 (animation_entries).
 __vt__16FieldClass151260 = 0x00151260; // size:0x58
 stop__12LibAnimationFv = 0x004BD970; // type:func absolute:True
 play__12LibAnimationFP13LibUpdateListPf = 0x004BD990; // type:func absolute:True
@@ -4332,12 +4332,12 @@ update__16FieldClass151260Fv = 0x002078A0; // type:func
 __dt__16FieldClass151260Fv = 0x002079D0; // type:func
 get_default_list_kind__16FieldClass151260Fv = 0x00207AD0; // type:func
 func_002078F0__16FieldClass151260FPvPv = 0x002078F0; // type:func
-// FieldClass151240 (text_00207580).
+// FieldClass151240 (animation_entries).
 __vt__16FieldClass151240 = 0x00151240; // size:0x1C
 __dt__16FieldClass151240Fv = 0x00207580; // type:func
 update__16FieldClass151240Fv = 0x00207630; // type:func
 __ct__16FieldClass151240FPvUi = 0x002077E0; // type:func
-// FieldClass153CD0 (text_0025E420, with its loader functions in text_00257750).
+// FieldClass153CD0 (field_loader).
 __vt__16FieldClass153CD0 = 0x00153CD0; // size:0x44
 __vt__14FieldSemaphore = 0x00153AB8; // size:0xC
 __dt__16FieldClass153CD0Fv = 0x0025E4D0; // type:func
@@ -4358,14 +4358,14 @@ __dt__16FieldClass153A80Fv = 0x00257750; // type:func size:0x60
 run__16FieldClass153A80Fv = 0x002577B0; // type:func size:0x298
 __dt__24ResidentTimeSlicedThreadFv = 0x00114580; // type:func absolute:True
 resident_thread_sleep = 0x00114E80; // type:func absolute:True
-// FieldClass1557B0 (text_002764D0).
+// FieldClass1557B0 (field_sounds).
 __vt__16FieldClass1557B0 = 0x001557B0; // size:0x5C
 append_node__16FieldClass1557B0FPvi = 0x0027C200; // type:func
 update__16FieldClass1557B0Fv = 0x0027C2A0; // type:func
 __dt__16FieldClass1557B0Fv = 0x0027CCD0; // type:func
 get_default_list_kind__16FieldClass1557B0Fv = 0x0027D320; // type:func
 func_001DD7B0__16FieldClass1557B0Fv = 0x0027D330; // type:func
-// FieldClass1599E0 (text_002AE9E0).
+// FieldClass1599E0 (packet_drawer).
 __vt__16FieldClass1599E0 = 0x001599E0; // size:0x8C
 get_default_list_kind__16FieldClass1599E0Fv = 0x002BC220; // type:func
 render__16FieldClass1599E0Fv = 0x002BC230; // type:func
@@ -4373,7 +4373,7 @@ destroy__16FieldClass1599E0Fv = 0x002BC240; // type:func
 func_0044B100__16FieldClass1599E0Fbbb = 0x002BC260; // type:func
 on_packet_complete__16FieldClass1599E0FUi = 0x002BC270; // type:func
 __dt__16FieldClass1599E0Fv = 0x002BC280; // type:func
-// FieldClass15BBB0 (text_002F9C90).
+// FieldClass15BBB0 (status_camera).
 __vt__16FieldClass15BBB0 = 0x0015BBB0; // size:0x8C
 __vt__16FieldClass15BC40 = 0x0015BC40; // size:0x10
 get_default_list_kind__16FieldClass15BBB0Fv = 0x002FE870; // type:func
@@ -4386,7 +4386,7 @@ build_packet__16FieldClass15BBB0FPCvPv = 0x002FED80; // type:func
 update__16FieldClass15BBB0Fv = 0x002FFF50; // type:func
 __dt__16FieldClass15BBB0Fv = 0x00300D20; // type:func
 func_001DDB30__16FieldClass15BC40FPv = 0x00301090; // type:func
-// FieldClass15BA90 (text_002F3310).
+// FieldClass15BA90 (credits).
 __vt__16FieldClass15BA90 = 0x0015BA90; // size:0x8C
 set_default_draw_bucket__16FieldClass15BA90Fv = 0x002F9760; // type:func
 submit_dma__16FieldClass15BA90FUi = 0x002F9770; // type:func
@@ -4396,7 +4396,7 @@ build_packet__16FieldClass15BA90FPCvPv = 0x002F9810; // type:func
 update__16FieldClass15BA90Fv = 0x002F99B0; // type:func
 func_004C4B90 = 0x004C4B90; // type:func absolute:True
 resident_packet_end_unmask_path3 = 0x0011F640; // type:func absolute:True
-// FieldClass15BA70 (text_002F3310).
+// FieldClass15BA70 (credits).
 __vt__16FieldClass15BA70 = 0x0015BA70; // size:0x1C
 update__16FieldClass15BA70Fv = 0x002F87B0; // type:func
 __dt__16FieldClass15BA70Fv = 0x002F8E80; // type:func
@@ -4405,7 +4405,7 @@ scroll__16FieldClass15BA70Fv = 0x002F4310; // type:func
 fade_lines__16FieldClass15BA70Fv = 0x002F4520; // type:func
 add_raised_line__16FieldClass15BA70FiUc = 0x002F6C70; // type:func
 resident_packet_get_address = 0x0011F760; // type:func absolute:True
-// FieldClass15B770 (text_002D5260).
+// FieldClass15B770 (row_containers).
 __vt__16FieldClass15B770 = 0x0015B770; // size:0x84
 func_002D79D0__16FieldClass15B770FiP23FieldPackedValues2D79D0 = 0x002D79D0; // type:func
 func_002D7A50__16FieldClass15B770FPvPv = 0x002D7A50; // type:func
@@ -4418,7 +4418,7 @@ set_default_draw_bucket__16FieldClass15B770Fv = 0x002D82F0; // type:func
 release_texture__15LibTextureCacheFUiUi = 0x004D9250; // type:func absolute:True
 update__14LibClass178FC0Fv = 0x004E1080; // type:func absolute:True
 on_packet_complete__14LibClass178FC0FUi = 0x004E1020; // type:func absolute:True
-// FieldClass153730 and FieldClass153720 (text_0024DE80).
+// FieldClass153730 and FieldClass153720 (field_map).
 __vt__16FieldClass153730 = 0x00153730; // size:0x88
 __vt__16FieldClass1537F0 = 0x001537F0; // size:0xDC
 __dt__16FieldClass1537F0Fv = 0x002554D0; // type:func size:0xE0
@@ -4474,7 +4474,7 @@ func_00253600__16FieldClass153730FPvUi = 0x00253600; // type:func
 func_001DDB30__16FieldClass153720FPv = 0x00254180; // type:func
 get_default_list_kind__16FieldClass153730Fv = 0x002541A0; // type:func
 set_default_draw_bucket__16FieldClass153730Fv = 0x002541B0; // type:func
-// FieldClass159AB0 (text_002BC510).
+// FieldClass159AB0 (screen_drawer).
 __vt__16FieldClass159AA0 = 0x00159AA0; // size:0xC
 __dt__16FieldClass159AA0Fv = 0x002BCFC0; // type:func
 __ct__16FieldClass159AA0Fv = 0x002BD050; // type:func

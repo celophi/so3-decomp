@@ -2,7 +2,7 @@
 #define SO3_OVERLAYS_1067_00_HP_MP_GAUGE_H
 
 #include "types.h"
-#include "overlays/1067-00/text_002AE9E0.h"
+#include "overlays/1067-00/packet_drawer.h"
 
 /** Pair of words that starts at zero. */
 struct FieldWordPair159B50

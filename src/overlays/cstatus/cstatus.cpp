@@ -2,13 +2,10 @@
 #include "main/resident_data.h"
 #include "sdk/main/libc_guess_0013A4C0.h"
 #include "sdk/main/libc_guess_0013C948.h"
+#include "overlays/1067-00/window_model.h"
+#include "overlays/1067-00/resource_widgets.h"
 
 extern "C" void field_record_selection_advance(FieldRecordSelection* selection, s32 forward);
-#include "overlays/1067-00/text_002CD390.h"
-#include "overlays/1067-00/text_0028E240.h"
-#include "overlays/1067-00/text_002F9C90.h"
-#include "overlays/1067-00/field_runtime.h"
-#include "overlays/1067-00/text_001E1590.h"
 #include "overlays/lib/code_widgets.h"
 #include "overlays/lib/color_fade.h"
 #include "overlays/lib/disc_effects.h"
@@ -19,8 +16,6 @@ extern "C" void field_record_selection_advance(FieldRecordSelection* selection, 
 #include "overlays/lib/text_widget.h"
 #include "overlays/lib/moving_widget.h"
 #include "overlays/lib/save_data.h"
-#include "overlays/1067-00/text_002D3BD0.h"
-#include "overlays/1067-00/text_002D5260.h"
 #include "overlays/lib/resource_widget_inlines.h"
 #include "overlays/lib/marker_widget_inlines.h"
 #include "overlays/lib/list_indicator_inlines.h"
@@ -603,10 +598,6 @@ struct StatusTransitionOwner
     u8 unk00[0x5A4];
     StatusTransitionEffect* effect;
 };
-
-extern "C" void* func_0020F230(ResidentContextObject38* state, u32 index, u32 first, u32 second, s32 mode, u32 third, u32 flags, float duration, float x, float y);
-
-extern "C" s32 func_0022A160(void* object);
 
 struct StatusRuntimeCallbacks;
 
@@ -3518,7 +3509,7 @@ void StatusResourceState::update()
         break;
     case STATUS_TRANSITION_START:
     {
-        func_0020F230(g_field_context_ref->context->unk38, 0, 0, 0x80000000, 0, 0, 0, 10.0f, 0.0f, 0.0f);
+        func_0020F230(reinterpret_cast<FieldClass1516A0*>(g_field_context_ref->context->unk38), 0, 0, 0x80000000, 0, 0, 0, 10.0f, 0.0f, 0.0f);
         StatusTransitionEffect* effect;
         (effect = reinterpret_cast<StatusTransitionOwner*>(g_field_context_ref->context->unk38)->effect)->depth = D_001B6694;
         effect->mode = 10;
@@ -3555,7 +3546,7 @@ void StatusResourceState::update()
         }
         }
 
-        func_0020F230(g_field_context_ref->context->unk38, 0, 0x80000000, 0, 0, 0, 0, 10.0f, 0.0f, 0.0f);
+        func_0020F230(reinterpret_cast<FieldClass1516A0*>(g_field_context_ref->context->unk38), 0, 0x80000000, 0, 0, 0, 0, 10.0f, 0.0f, 0.0f);
         StatusTransitionEffect* effect;
         (effect = reinterpret_cast<StatusTransitionOwner*>(g_field_context_ref->context->unk38)->effect)->depth = D_001B6694;
         effect->mode = 10;

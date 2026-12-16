@@ -55,92 +55,154 @@ segments:
     subsegments:
       # Linker padding: .text starts on a 128-byte boundary after the 64-byte MWo3 header.
       - [0x40, pad, text_align]
-      - [0x80, cpp, text_001DD3C0]
-      - [0x1A00, cpp, text_001DED80]
-      - [0x4210, cpp, text_001E1590]
-      - [0x98D0, cpp, text_001E6C50]
-      - [0x10460, cpp, text_001ED7E0]
-      - [0x1C7F0, cpp, text_001F9B70]
-      - [0x204E0, cpp, text_001FD860]
-      - [0x21EE0, cpp, text_001FF260]
-      - [0x23390, cpp, text_00200710]
-      - [0x24EC0, cpp, text_00202240]
-      - [0x2A200, cpp, text_00207580]
-      - [0x2A770, cpp, text_00207AF0]
-      - [0x306B0, cpp, text_0020DA30]
-      - [0x31130, cpp, text_0020E4B0]
-      - [0x32670, cpp, text_0020F9F0]
-      - [0x351E0, cpp, text_00212560]
-      - [0x3AD70, cpp, text_002180F0]
-      - [0x40800, cpp, text_0021DB80]
-      - [0x42800, cpp, text_0021FB80]
-      - [0x4E110, cpp, text_0022B490]
-      - [0x508F0, cpp, text_0022DC70]
-      - [0x5DE50, cpp, text_0023B1D0]
-      - [0x60010, cpp, text_0023D390]
-      - [0x60910, cpp, text_0023DC90]
-      - [0x6F130, cpp, text_0024C4B0]
-      - [0x70B00, cpp, text_0024DE80]
-      - [0x76E70, cpp, text_002541F0]
-      - [0x78150, cpp, text_002554D0]
-      - [0x7A3D0, cpp, text_00257750]
-      - [0x810A0, cpp, text_0025E420]
-      - [0x83430, cpp, text_002607B0]
-      - [0x86330, cpp, text_002636B0]
-      - [0x91A90, cpp, text_0026EE10]
-      - [0x94FE0, cpp, text_00272360]
-      - [0x963A0, cpp, text_00273720]
-      - [0x99150, cpp, text_002764D0]
-      - [0xA0000, cpp, text_0027D380]
-      - [0xA11A0, cpp, text_0027E520]
-      - [0xB0EC0, cpp, text_0028E240]
-      - [0xB11B0, cpp, text_0028E530]
-      - [0xB4800, cpp, text_00291B80]
-      - [0xB59A0, cpp, text_00292D20]
-      - [0xB6120, cpp, text_002934A0]
-      - [0xB6290, cpp, text_00293610]
-      - [0xC1660, cpp, text_0029E9E0]
-      - [0xD1660, cpp, text_002AE9E0]
-      - [0xDF190, cpp, text_002BC510]
-      - [0xE0D20, cpp, text_002BE0A0]
-      - [0xE17E0, cpp, text_002BEB60]
-      - [0xE3160, cpp, text_002C04E0]
-      - [0xED840, cpp, text_002CABC0]
-      - [0xF0010, cpp, text_002CD390]
-      - [0xF1770, cpp, text_002CEAF0]
-      - [0xF6850, cpp, text_002D3BD0]
-      - [0xF7EE0, cpp, text_002D5260]
-      - [0xFB090, cpp, text_002D8410]
-      - [0xFCD50, cpp, text_002DA0D0]
-      - [0xFDE50, cpp, text_002DB1D0]
-      - [0xFE8D0, cpp, text_002DBC50]
-      - [0x1044F0, cpp, text_002E1870]
-      - [0x1147A0, cpp, text_002F1B20]
-      - [0x115F90, cpp, text_002F3310]
-      - [0x11C910, cpp, text_002F9C90]
+      - [0x80, cpp, object_lists]
+      - [0x4210, cpp, resource_requests]
+      - [0x98D0, cpp, corner_boxes]
+      - [0xA1E0, cpp, keyed_animation]
+      - [0xBCD0, cpp, animation_channels]
+      - [0xC200, cpp, target_shapes]
+      - [0x10EE0, cpp, event_shapes]
+      - [0x12F60, cpp, script_camera_commands]
+      - [0x14AE0, cpp, script_actor_commands]
+      - [0x1C7F0, cpp, script_field_commands]
+      - [0x21EE0, cpp, follow_camera]
+      - [0x22890, cpp, idle_command_list]
+      - [0x23390, cpp, retained_field]
+      - [0x24EC0, cpp, animated_actor]
+      - [0x266F0, cpp, field_object]
+      - [0x283A0, cpp, shadow_object]
+      - [0x2A200, cpp, animation_entries]
+      - [0x2A770, cpp, camera_commands]
+      - [0x2C0A0, cpp, camera_motion]
+      - [0x2E820, cpp, map_object]
+      - [0x2EC50, cpp, map_shapes]
+      - [0x31130, cpp, script_object]
+      - [0x32670, cpp, script_windows]
+      - [0x351E0, cpp, field_script]
+      - [0x3AD70, cpp, script_party_commands]
+      - [0x3F1F0, cpp, script_inventor_commands]
+      - [0x3FB40, cpp, script_flow_commands]
+      - [0x41400, cpp, character_resources]
+      - [0x42800, cpp, player_actor]
+      - [0x478C0, cpp, input_state]
+      - [0x47C40, cpp, field_camera]
+      - [0x49600, cpp, actor_base]
+      - [0x4BE30, cpp, screen_transitions]
+      - [0x4E110, cpp, pad_vibration]
+      - [0x4E430, cpp, actor_commands]
+      - [0x53450, cpp, camera_shake]
+      - [0x53D00, cpp, character_actor]
+      - [0x5B970, cpp, vector_curve]
+      - [0x5C3A0, cpp, timed_command_list]
+      - [0x5C5C0, cpp, enemy_actor]
+      - [0x5D2D0, cpp, field_change]
+      - [0x5D980, cpp, resource_loader_list]
+      - [0x5DE50, cpp, selection_widgets]
+      - [0x60010, cpp, rigid_body]
+      - [0x6BE70, cpp, named_actor]
+      - [0x6F000, cpp, transform_list]
+      - [0x6F130, cpp, shape_channel]
+      - [0x6F890, cpp, release_rings]
+      - [0x6FC80, cpp, model_actor]
+      - [0x711B0, cpp, field_map]
+      - [0x76E70, cpp, menu_camera]
+      - [0x78150, cpp, event_actor]
+      - [0x7A3D0, cpp, field_loader]
+      - [0x83430, cpp, menu_runtime]
+      - [0x86330, cpp, field_duration]
+      - [0x868F0, cpp, menu_controller]
+      - [0x87340, cpp, menu_windows]
+      - [0x91A90, cpp, height_map_object]
+      - [0x94340, cpp, context_resource_loader]
+      - [0x94FE0, cpp, component_curve]
+      - [0x95620, cpp, grid_effect]
+      - [0x963A0, cpp, sprite_grid_effect]
+      - [0x99150, cpp, script_command_tables]
+      - [0x9AF50, cpp, field_transition]
+      - [0x9B550, cpp, resource_channel]
+      - [0x9B700, cpp, attached_actor]
+      - [0x9BDB0, cpp, battle_resource_preloader]
+      - [0x9D060, cpp, field_sounds]
+      - [0xA0000, cpp, particle_effects]
+      - [0xA90E0, cpp, script_sound_commands]
+      - [0xAB250, cpp, glow_effects]
+      - [0xACB70, cpp, door_state]
+      - [0xAE920, cpp, movie_player]
+      - [0xB0EC0, cpp, record_selection]
+      - [0xB11B0, cpp, map_effects]
+      - [0xB1510, cpp, actor_look_at]
+      - [0xB2D20, cpp, actor_face]
+      - [0xB3320, cpp, foot_placement]
+      - [0xB3D00, cpp, track_actor]
+      - [0xB4090, cpp, script_list_window]
+      - [0xB4800, cpp, retained_resource_loader]
+      - [0xB59A0, cpp, button_wait]
+      - [0xB6120, cpp, eased_value]
+      - [0xB6290, cpp, delayed_link_list]
+      - [0xB6470, cpp, scene_particles]
+      - [0xD2220, cpp, object_slots]
+      - [0xD2770, cpp, timed_quads]
+      - [0xD3710, cpp, shutdown_sequence]
+      - [0xD4140, cpp, field_context]
+      - [0xD6E20, cpp, curve_tracks]
+      - [0xDEEA0, cpp, packet_drawer]
+      - [0xDF190, cpp, menu_screen]
+      - [0xDFC40, cpp, screen_drawer]
+      - [0xE0D20, cpp, default_settings]
+      - [0xE0D80, cpp, dust_effect]
+      - [0xE2AF0, cpp, skill_status]
+      - [0xE3160, cpp, arc_effect]
+      - [0xE4C00, cpp, fountain_effect]
+      - [0xE6750, cpp, paired_actors]
+      - [0xED840, cpp, hit_effects]
+      - [0xEE720, cpp, battle_start]
+      - [0xF0010, cpp, script_message_window]
+      - [0xF0440, cpp, list_window]
+      - [0xF10D0, cpp, window_base]
+      - [0xF1920, cpp, menu_manager]
+      - [0xF42C0, cpp, music_loader]
+      - [0xF4600, cpp, item_panel]
+      - [0xF6850, cpp, buffer_slots]
+      - [0xF7920, cpp, resource_buffer_loader]
+      - [0xF7EE0, cpp, resource_widgets]
+      - [0xF92E0, cpp, text_transform]
+      - [0xF96A0, cpp, row_containers]
+      - [0xFB090, cpp, status_damage]
+      - [0xFCD50, cpp, field_save]
+      - [0xFDE50, cpp, field_restore]
+      - [0xFE8D0, cpp, path_motion]
+      - [0x1007D0, cpp, item_use]
+      - [0x10FBF0, cpp, save_data]
+      - [0x115F90, cpp, credits]
+      - [0x11C910, cpp, shop]
+      - [0x11DA80, cpp, workshop]
+      - [0x11FE30, cpp, window_model]
+      - [0x120FF0, cpp, status_window]
+      - [0x1214F0, cpp, status_camera]
       - [0x123D40, pad, text_end]
       # Field's data starts here, and its rodata starts at 0x31A780. The rodata is in
       # the same order as the code files, so when a file's own rodata is compiled, I
       # give it a .rodata entry and it lands where the game had it.
       - [0x123D80, databin, data]
-      - [0x13D400, .rodata, text_001E1590]
+      - [0x13D400, .rodata, resource_requests]
       - [0x13D434, pad, request_mode_table_align]
-      - [0x13D440, .rodata, text_001E6C50]
+      - [0x13D440, .rodata, corner_boxes]
+      - [0x13D458, .rodata, keyed_animation]
       - [0x13D45E, pad, rodata_align]
       - [0x13D460, rodatabin, rodata_31A7E0]
       - start: 0x13D470
         type: .rodata
-        name: text_001F9B70
+        name: script_field_commands
         linker_section: .rodata.0031A7F0
         rodata_anchors:
           - {function: func_001FC020, offset: 0x0, size: 0x1C}
         linker_section_order: .rodata
       - [0x13D48C, rodatabin, rodata_31A80C]
-      - [0x13D4C0, .rodata, text_00207AF0]
+      - [0x13D4C0, .rodata, map_shapes]
       - [0x13D4CB, pad, camera_format_align]
       - start: 0x13D4D0
         type: .rodata
-        name: text_002180F0
+        name: script_flow_commands
         linker_section: .rodata.0031A850
         rodata_anchors:
           - {function: func_0021D040, offset: 0x0, size: 0x54}
@@ -148,7 +210,7 @@ segments:
       - [0x13D524, rodatabin, rodata_31A8A4]
       - start: 0x13D640
         type: .rodata
-        name: text_0023DC90
+        name: rigid_body
         linker_section: .rodata.0031A9C0
         rodata_anchors:
           - {function: func_00240240, offset: 0x0, size: 0x20}
@@ -158,7 +220,7 @@ segments:
       - [0x13D6A0, rodatabin, rodata_31AA20]
       - start: 0x13D6C0
         type: .rodata
-        name: text_0023DC90
+        name: rigid_body
         linker_section: .rodata.0031AA40
         rodata_anchors:
           - {function: func_00242080, offset: 0x0, size: 0x18}
@@ -166,7 +228,7 @@ segments:
       - [0x13D6D8, rodatabin, rodata_31AA58]
       - start: 0x13D700
         type: .rodata
-        name: text_002554D0
+        name: event_actor
         linker_section: .rodata.0031AA80
         rodata_anchors:
           - {function: update__16FieldClass1539D0Fv, offset: 0x0, size: 0x28}
@@ -174,7 +236,7 @@ segments:
       - [0x13D728, rodatabin, rodata_31AAA8]
       - start: 0x13D750
         type: .rodata
-        name: text_002607B0
+        name: menu_runtime
         linker_section: .rodata.0031AAD0
         rodata_anchors:
           - {function: func_00261160, table: 10, offset: 0x0, size: 0x18}
@@ -192,7 +254,7 @@ segments:
         linker_section_order: .rodata
       - start: 0x13D900
         type: .rodata
-        name: text_002636B0
+        name: menu_windows
         linker_section: .rodata.0031AC80
         rodata_anchors:
           - {function: func_slotf4__16FieldClass1547D0FUi, offset: 0x0, size: 0x18}
@@ -202,7 +264,7 @@ segments:
       - [0x13D978, rodatabin, rodata_31ACF8]
       - start: 0x13D9E0
         type: .rodata
-        name: text_0027E520
+        name: door_state
         linker_section: .rodata.0031AD60
         rodata_anchors:
           - {function: func_0028A970, offset: 0x0, size: 0x28}
@@ -210,7 +272,7 @@ segments:
       - [0x13DA08, rodatabin, rodata_31AD88]
       - start: 0x13DA50
         type: .rodata
-        name: text_0027E520
+        name: movie_player
         linker_section: .rodata.0031ADD0
         rodata_anchors:
           - {function: func_0028D350, offset: 0x0, size: 0x18}
@@ -218,7 +280,7 @@ segments:
       - [0x13DA68, rodatabin, rodata_31ADE8]
       - start: 0x13DAA0
         type: .rodata
-        name: text_00293610
+        name: scene_particles
         linker_section: .rodata.0031AE20
         rodata_anchors:
           - {function: func_0046C540__16FieldClass158820FPv, table: 3, offset: 0x0, size: 0x18}
@@ -227,11 +289,18 @@ segments:
           - {function: func_0046C540__16FieldClass158820FPv, table: 0, offset: 0x60, size: 0x18}
         linker_section_order: .rodata
       - [0x13DB18, pad, particle_table_align]
-      - [0x13DB20, .rodata, text_0029E9E0]
+      - start: 0x13DB20
+        type: .rodata
+        name: scene_particles
+        linker_section: .rodata.0031AEA0
+        rodata_anchors:
+          - {function: func_002ABF90, table: 1, offset: 0x0, size: 0x28}
+          - {function: func_002ABF90, table: 0, offset: 0x30, size: 0xA8}
+        linker_section_order: .rodata
       - [0x13DBF8, rodatabin, rodata_31AF78]
       - start: 0x13DC70
         type: .rodata
-        name: text_002C04E0
+        name: paired_actors
         linker_section: .rodata.0031AFF0
         rodata_anchors:
           - {function: update__16FieldClass15AAB0Fv, table: 1, offset: 0x0, size: 0x18}
@@ -239,11 +308,11 @@ segments:
           - {function: update__16FieldClass15AAF0Fv, offset: 0x40, size: 0x18}
         linker_section_order: .rodata
       - [0x13DCC8, rodatabin, rodata_31B048]
-      - [0x13DCD0, .rodata, text_002CEAF0]
+      - [0x13DCD0, .rodata, menu_manager]
       - [0x13DD58, rodatabin, rodata_31B0D8]
       - start: 0x13DD80
         type: .rodata
-        name: text_002E1870
+        name: save_data
         linker_section: .rodata.0031B100
         rodata_anchors:
           - {function: update__17FieldObject15B9A0Fv, offset: 0x0, size: 0x18}
@@ -251,7 +320,7 @@ segments:
       - [0x13DD98, rodatabin, rodata_31B118]
       - start: 0x13E090
         type: .rodata
-        name: text_002E1870
+        name: save_data
         linker_section: .rodata.0031B410
         rodata_anchors:
           - {function: func_002EDFD0, offset: 0x0, size: 0x178}
@@ -259,14 +328,15 @@ segments:
       - [0x13E208, rodatabin, rodata_31B588]
       - start: 0x13EF50
         type: .rodata
-        name: text_002F3310
+        name: credits
         linker_section: .rodata.0031C2D0
         rodata_anchors:
           - {function: func_002F7CD0, offset: 0x0, size: 0x68}
           - {function: func_002F8590, offset: 0x70, size: 0x68}
         linker_section_order: .rodata
       - [0x13F028, rodatabin, rodata_31C3A8]
-      - [0x14D4A0, .rodata, text_002F9C90]
+      - [0x14D4A0, .rodata, window_model]
+      - [0x14D4C0, .rodata, status_window]
       - [0x14D4E4, rodatabin, rodata_32A864]
   - name: init
     type: code

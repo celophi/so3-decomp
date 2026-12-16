@@ -2,7 +2,6 @@
 #define SO3_OVERLAYS_1067_00_FIELD_SETTINGS_H
 
 #include "types.h"
-#include "main/entry_table.h"
 #include "main/system.h"
 #include "main/utility.h"
 #include "overlays/lib/save_data.h"

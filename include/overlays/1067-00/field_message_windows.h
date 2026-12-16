@@ -3,7 +3,7 @@
 
 #include "types.h"
 #include "overlays/lib/message_window.h"
-#include "overlays/1067-00/text_001DD3C0.h"
+#include "overlays/1067-00/object_lists.h"
 
 #ifdef __cplusplus
 /** Message window that tells a receiver when it closes, with vtables D_1537F0, D_15380C and D_153880 in main data. */

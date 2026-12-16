@@ -1,8 +1,8 @@
 #ifndef SO3_OVERLAYS_1067_00_INIT_H
 #define SO3_OVERLAYS_1067_00_INIT_H
 
-#include "main/program.h"
 #include "types.h"
+#include "main/program.h"
 
 /** Partial module object containing its dispatch prefix and state flags. */
 typedef struct FieldModuleObject

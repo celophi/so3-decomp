@@ -2,10 +2,6 @@
 #define SO3_OVERLAYS_CITEM_CITEM_H
 
 #include "types.h"
-#include "overlays/1067-00/text_001E1590.h"
-#include "overlays/1067-00/text_0028E240.h"
-#include "overlays/1067-00/text_002AE9E0.h"
-#include "overlays/1067-00/text_002CD390.h"
 #include "overlays/lib/animation.h"
 #include "overlays/lib/code_widgets.h"
 #include "overlays/lib/color_fade.h"
@@ -21,6 +17,8 @@
 #include "overlays/lib/string_label.h"
 #include "overlays/lib/text_widget.h"
 #include "overlays/lib/moving_widget.h"
+#include "overlays/1067-00/packet_drawer.h"
+#include "overlays/1067-00/list_window.h"
 
 #define ITEM_VALUABLE_COUNT 68
 

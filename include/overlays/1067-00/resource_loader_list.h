@@ -1,0 +1,61 @@
+#ifndef SO3_OVERLAYS_1067_00_RESOURCE_LOADER_LIST_H
+#define SO3_OVERLAYS_1067_00_RESOURCE_LOADER_LIST_H
+
+#include "types.h"
+#include "overlays/1067-00/object_lists.h"
+
+#ifdef __cplusplus
+class FieldResourceLoaderList;
+struct LibUpdateList;
+#else
+typedef struct FieldResourceLoaderList FieldResourceLoaderList;
+typedef struct LibUpdateList LibUpdateList;
+#endif
+
+#ifdef __cplusplus
+
+/**
+ * @brief Coordinate resource loaders registered with the field context.
+ *
+ * The 140-byte owner has a Lib list base at offset 0x14. Loaders point back to
+ * that list through their owner field. Updates snapshot its nodes by list
+ * kind, allow entry zero to load and request cancellation from later entries.
+ */
+class FieldResourceLoaderList : public FieldListObject, public LibUpdateList
+{
+public:
+    FieldResourceLoaderList()
+    {
+    }
+
+    /**
+     * @brief Report this object's default list kind.
+     * @return The class's default list kind.
+     */
+    virtual s32 get_default_list_kind();
+
+    /** @brief Dispatch the list's virtual update handler. */
+    virtual void update();
+
+    /**
+     * @brief Update snapshot entry zero and cancel later entries while the field permits it.
+     * Null entries and nodes no longer registered with the list are skipped.
+     */
+    virtual void update_nodes();
+
+    virtual ~FieldResourceLoaderList();
+
+    /**
+     * @brief Prepend a node using its default list kind.
+     * @param node Node to register.
+     */
+    void insert(void* node)
+    {
+        LibUpdateList& list = *this;
+        void* self = &list;
+        list.insert_node_after(self, node, LibUpdateList::DEFAULT_NODE_KIND);
+    }
+};
+#endif
+
+#endif

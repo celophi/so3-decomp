@@ -2,7 +2,6 @@
 #define SO3_OVERLAYS_CITEMCREATION_ITEM_CREATION_WINDOWS_H
 
 #include "types.h"
-#include "overlays/1067-00/text_002CD390.h"
 #include "overlays/citemcreation/item_creation_state.h"
 #ifdef __cplusplus
 #include "overlays/lib/render_channels.h"
@@ -16,7 +15,8 @@
 #include "overlays/lib/moving_widget.h"
 #include "overlays/lib/model_entries.h"
 #include "overlays/lib/save_data.h"
-#include "overlays/1067-00/text_002D5260.h"
+#include "overlays/1067-00/list_window.h"
+#include "overlays/1067-00/resource_widgets.h"
 #endif
 
 typedef struct ItemCreationCategoryRecord ItemCreationCategoryRecord;

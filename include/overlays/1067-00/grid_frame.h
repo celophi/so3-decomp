@@ -2,7 +2,16 @@
 #define SO3_OVERLAYS_1067_00_GRID_FRAME_H
 
 #include "types.h"
+#include "overlays/lib/vector.h"
 #include "overlays/1067-00/field_vector4.h"
+
+#ifdef __cplusplus
+struct FieldResourceHeader273720;
+struct FieldResourceRecord273720;
+struct FieldVec4A;
+#else
+typedef struct FieldVec4A FieldVec4A;
+#endif
 
 /** A vector whose fourth word can hold a frame index. */
 typedef union FieldGridFrameVector
@@ -74,9 +83,7 @@ typedef struct FieldObject154E60
     FieldVector4 unk20;
     FieldGridFrameVector unk30;
 } FieldObject154E60;
-
 #ifdef __cplusplus
-#include "overlays/lib/vector.h"
 
 /** The two vectors at 0x10 in a FieldClass1550E8 cell. */
 struct FieldCellVectors1550E8

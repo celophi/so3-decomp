@@ -2,7 +2,7 @@
 #define SO3_OVERLAYS_CCONFIG_CONFIG_CONTROLLER_H
 
 #include "types.h"
-#include "overlays/1067-00/text_001E1590.h"
+#include "overlays/1067-00/menu_controller.h"
 
 struct ConfigFrameWindow;
 struct ConfigPreviewWindow;

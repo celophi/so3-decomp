@@ -2,6 +2,7 @@
 #define SO3_OVERLAYS_CSKILL_TEXT_H
 
 #include "types.h"
+#include "overlays/1067-00/menu_controller.h"
 
 /** Linked nodes used by the indexed list helpers. */
 typedef struct SkillListNode
@@ -71,8 +72,6 @@ class ItemCreationClass175110;
 #endif
 
 #ifdef __cplusplus
-#include "overlays/1067-00/text_001E1590.h"
-#include "overlays/1067-00/text_0028E240.h"
 #include "overlays/lib/animation.h"
 #include "overlays/lib/color_fade.h"
 #include "overlays/lib/disc_effects.h"

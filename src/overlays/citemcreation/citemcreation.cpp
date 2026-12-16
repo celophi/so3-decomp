@@ -3,28 +3,19 @@
 #include "overlays/lib/disc_effects.h"
 #include "overlays/lib/field_runtime.h"
 #include "overlays/lib/game_state.h"
-#include "overlays/lib/indicators.h"
-#include "overlays/lib/marker.h"
-#include "overlays/lib/text_widget.h"
-#include "overlays/lib/moving_widget.h"
+#include "overlays/lib/widget_aggregate.h"
 #include "overlays/lib/model_entries.h"
 #include "overlays/lib/save_data.h"
-#include "overlays/1067-00/field_runtime.h"
 #include "overlays/1067-00/grid_marker.h"
-#include "overlays/1067-00/text_marker.h"
 #include "main/resident_data.h"
 #include "include_asm.h"
 #include "clamp.h"
 #include "overlays/citemcreation/citemcreation.h"
 #include "overlays/citemcreation/item_creation_windows.h"
 #include "overlays/citemcreation/item_creation_state.h"
-#include "overlays/1067-00/text_0023B1D0.h"
-#include "overlays/1067-00/text_002CD390.h"
-#include "overlays/1067-00/text_002D5260.h"
-#include "overlays/1067-00/text_001E1590.h"
-#include "overlays/1067-00/text_002764D0.h"
-#include "overlays/1067-00/text_002F9C90.h"
 #include "main/utility.h"
+#include "overlays/1067-00/window_model.h"
+#include "overlays/1067-00/workshop.h"
 
 /** Consecutive label keys: COOK, ALCH, CRFT, CMPD, SMTH, WRIT, ENG, SYTH. */
 enum ItemCreationMessageKey
@@ -47,120 +38,12 @@ enum ItemCreationFacilityFlag
 
 extern "C" LibWidgetColors4C5590 D_0036F600;
 
-/** Partial widget aggregate with grid settings and selection callbacks. */
-class LibClass1723F0
+/** @brief Initialize the option container transform code. */
+inline LibClass1721F0::LibClass1721F0()
 {
-public:
-    u8 unk00[0x90];
-    ItemCreationClass1746A0 unk90;
-    ItemCreationClass1746A0 unke4;
-    LibListIndicator unk138;
-    ItemCreationClass175030 unk190;
-    u8 unk20c[0xEC];
-    s32 unk2f8;
-    u8 unk2fc[8];
-    s32 unk304;
-    s32 unk308;
-    s32 unk30c;
-    u8 unk310[6];
-    s8 unk316;
-    u8 unk317;
-    u8 unk318;
-    u8 unk319[3];
+    func_003527C0(&static_cast<LibCallbackTransform&>(*this), 0x6FF6);
+}
 
-    /**
-     * @brief Update the aggregate index.
-     * @param index Requested index.
-     */
-    virtual void func_00412C10(s32 index);
-
-    /**
-     * @brief Update the aggregate float setting.
-     * @param value Requested setting.
-     */
-    virtual void func_00412C20(float value);
-
-    /**
-     * @brief Read the aggregate float setting.
-     * @return Current setting.
-     */
-    virtual float func_00412C30();
-
-    /** @brief Refresh the aggregate. */
-    virtual void func_00413020();
-};
-/** Widget container with an object base and a selection aggregate. */
-class LibClass172320 : public LibContainer, public LibClass1723F0
-{
-public:
-    /** @brief Initialize the container and its widget aggregate. */
-    LibClass172320();
-
-    /** @brief Destroy the aggregate and object bases. */
-    virtual ~LibClass172320();
-};
-/** Resident owner of 32 interface rows and the collection state. */
-class LibClass1721F0 : public LibClass172320
-{
-public:
-    /** @brief Initialize the option container transform code. */
-    LibClass1721F0()
-    {
-        func_003527C0(&static_cast<LibCallbackTransform&>(*this), 0x6FF6);
-    }
-
-    /** @brief Destroy the option row collection. */
-    virtual ~LibClass1721F0();
-
-    /** @brief Update row values. */
-    virtual void func_00412C40();
-
-    /**
-     * @brief Create an option row.
-     * @param index Row index.
-     * @return Created row.
-     */
-    virtual ItemCreationClass185030* create_row(s32 index) = 0;
-
-    /**
-     * @brief Notify the selected index.
-     * @param index Selected index.
-     */
-    virtual void notify_index(s32 index);
-
-    /** @brief Notify cancellation. */
-    virtual void notify_cancel();
-
-    /**
-     * @brief Update the aggregate index.
-     * @param index Requested index.
-     */
-    virtual void func_00412C10(s32 index);
-
-    /**
-     * @brief Update the aggregate float setting.
-     * @param value Requested setting.
-     */
-    virtual void func_00412C20(float value);
-
-    /**
-     * @brief Read the aggregate float setting.
-     * @return Current setting.
-     */
-    virtual float func_00412C30();
-
-    ItemCreationClass185030* unk410[32];
-    float unk490;
-    float unk494;
-    float unk498;
-    float unk49c;
-    s32 unk4a0;
-    s32 unk4a4;
-    u8 unk4a8;
-    u8 unk4a9;
-    u8 unk4aa;
-    u8 unk4ab[5];
-};
 /** Inventor status list with up to 32 row widgets. */
 class InventorStatusList : public LibClass1721F0
 {
@@ -179,7 +62,7 @@ public:
      * @param index Row index.
      * @return Created row.
      */
-    virtual ItemCreationClass185030* create_row(s32 index);
+    virtual void* create_row(s32 index);
 
     /**
      * @brief Notify the selected index.
@@ -4106,7 +3989,7 @@ void InventorStatusList::func_00412C20(float y)
 {
     for (s32 i = 0; i < unk4a0; i++)
     {
-        unk410[i]->func_slot14(this, 0.0f, y);
+        static_cast<ItemCreationClass185030*>(rows[i])->func_slot14(this, 0.0f, y);
         y += 27.0f;
     }
 }
@@ -4119,7 +4002,7 @@ void InventorStatusList::func_00412C10(s32 index)
 {
     for (s32 row_index = 0; row_index < unk4a0; index++, row_index++)
     {
-        ItemCreationClass185030* row = unk410[row_index];
+        ItemCreationClass185030* row = static_cast<ItemCreationClass185030*>(rows[row_index]);
 
         if (index < unk2f8)
         {
@@ -4138,7 +4021,7 @@ void InventorStatusList::func_00412C10(s32 index)
  * @param index Requested row index, unused here.
  * @return Created option row.
  */
-ItemCreationClass185030* InventorStatusList::create_row(s32 index)
+void* InventorStatusList::create_row(s32 index)
 {
     InventorStatusRow* display = new (0) InventorStatusRow;
     display->inventor_name.init_resource_rectangle(0.0f, 0.0f, 0.0f, 0.0f, 0, 0, 0);
@@ -4182,19 +4065,19 @@ extern "C" s32 func_00352020(InventorStatusList* object, u32 associated, s32 cou
 
     for (s32 index = 0; index < 32; index++)
     {
-        object->unk410[index] = 0;
+        object->rows[index] = 0;
     }
 
     for (s32 index = 0; index < object->unk4a0; index++)
     {
-        ItemCreationClass185030* row = object->create_row(index);
+        void* row = object->create_row(index);
 
         if (!row)
         {
             return 0;
         }
 
-        object->unk410[index] = row;
+        object->rows[index] = row;
     }
 
     if (!lib_scissor_init_reset(&object->unke4, 1))
@@ -6971,7 +6854,6 @@ s32 InventionSuccessDialog::func_slotf4(u32 associated)
 }
 
 #include "sdk/main/libc_guess_0013A4C0.h"
-#include "overlays/1067-00/text_0028E240.h"
 
 /** Partial controls containing the mode-list activation flag. */
 struct ItemCreationControlState
@@ -16398,11 +16280,6 @@ extern "C"
     void func_002FB560(FieldStateTargets* object);
 
     void func_40B7E0(ItemCreationRuntimeData* records);
-
-    ItemCreationRuntimeAnimation* func_0020F230(ItemCreationAnimationOwner* owner, u32 index, s32 first, s32 second,
-                                                float duration, float angle, float distance, u32 mode, u32 extra, u32 flags);
-
-    s32 func_0022A160(ItemCreationRuntimeAnimation* animation);
 }
 
 /**
@@ -16758,7 +16635,7 @@ void ItemCreationSelectedDisplayState::update()
         if (window_group_snapshot != requested_window_group)
         {
             window_group_change_pending = 1;
-            func_0020F230(animation_owner(), 0, 0, (s32)0x80000000, 4.0f, 0.0f, 0.0f, 0, 0, 0);
+            func_0020F230(reinterpret_cast<FieldClass1516A0*>(animation_owner()), 0, 0, 0x80000000, 0, 0, 0, 4.0f, 0.0f, 0.0f);
             attach_animation(animation_owner(), D_001B6694, 10);
             update_phase = 3;
         }
@@ -16789,7 +16666,7 @@ void ItemCreationSelectedDisplayState::update()
     {
         item_creation_activate_window_group(this, requested_window_group);
         window_group_change_pending = 0;
-        func_0020F230(animation_owner(), 0, (s32)0x80000000, 0, 4.0f, 0.0f, 0.0f, 0, 0, 0);
+        func_0020F230(reinterpret_cast<FieldClass1516A0*>(animation_owner()), 0, 0x80000000, 0, 0, 0, 0, 4.0f, 0.0f, 0.0f);
         attach_animation(animation_owner(), D_001B6694, 10);
         update_phase = 3;
         break;

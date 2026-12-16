@@ -234,7 +234,7 @@ rom:0xFDAAC reloc:MIPS_HI16 symbol:__vt__16FieldClass15B830 addend:0x1C
 rom:0xFDACC reloc:MIPS_LO16 symbol:__vt__16FieldClass15B830 addend:0x1C
 rom:0xFCD70 reloc:MIPS_HI16 symbol:__vt__16FieldClass15B830 addend:0x1C
 rom:0xFCD78 reloc:MIPS_LO16 symbol:__vt__16FieldClass15B830 addend:0x1C
-// FieldClass151B40, LibClass174F70 and LibContainer secondary tables in text_0020F9F0.
+// FieldClass151B40, LibClass174F70 and LibContainer secondary tables in script_windows.
 rom:0x32690 reloc:MIPS_HI16 symbol:__vt__16FieldClass151B40 addend:0x1C
 rom:0x32698 reloc:MIPS_LO16 symbol:__vt__16FieldClass151B40 addend:0x1C
 rom:0x326A0 reloc:MIPS_HI16 symbol:__vt__16FieldClass151B40 addend:0x90
@@ -255,7 +255,7 @@ rom:0x33010 reloc:MIPS_HI16 symbol:__vt__12LibContainer addend:0x1C
 rom:0x33018 reloc:MIPS_LO16 symbol:__vt__12LibContainer addend:0x1C
 rom:0x33020 reloc:MIPS_HI16 symbol:__vt__12LibContainer addend:0x90
 rom:0x33028 reloc:MIPS_LO16 symbol:__vt__12LibContainer addend:0x90
-// FieldClass151C60 and LibMessageWindow secondary tables in text_0020F9F0.
+// FieldClass151C60 and LibMessageWindow secondary tables in script_windows.
 rom:0x33A60 reloc:MIPS_HI16 symbol:__vt__16FieldClass151C60 addend:0x1C
 rom:0x33A68 reloc:MIPS_LO16 symbol:__vt__16FieldClass151C60 addend:0x1C
 rom:0x33A70 reloc:MIPS_HI16 symbol:__vt__16FieldClass151C60 addend:0x90
@@ -276,14 +276,14 @@ rom:0x33F70 reloc:MIPS_HI16 symbol:__vt__16LibMessageWindow addend:0x1C
 rom:0x33F78 reloc:MIPS_LO16 symbol:__vt__16LibMessageWindow addend:0x1C
 rom:0x33F84 reloc:MIPS_HI16 symbol:__vt__16LibMessageWindow addend:0x90
 rom:0x33F8C reloc:MIPS_LO16 symbol:__vt__16LibMessageWindow addend:0x90
-// FieldObject1573D0 secondary table in text_00207AF0.
+// FieldObject1573D0 secondary table in camera_motion.
 rom:0x2C1BC reloc:MIPS_HI16 symbol:__vt__17FieldObject1573D0 addend:0x1C
 rom:0x2C1D4 reloc:MIPS_LO16 symbol:__vt__17FieldObject1573D0 addend:0x1C
 rom:0x2C340 reloc:MIPS_HI16 symbol:__vt__17FieldObject1573D0 addend:0x1C
 rom:0x2C348 reloc:MIPS_LO16 symbol:__vt__17FieldObject1573D0 addend:0x1C
 rom:0x2D6D0 reloc:MIPS_HI16 symbol:__vt__17FieldObject1573D0 addend:0x1C
 rom:0x2D6E8 reloc:MIPS_LO16 symbol:__vt__17FieldObject1573D0 addend:0x1C
-// FieldObject1573A0 secondary table in text_00292D20.
+// FieldObject1573A0 secondary table in button_wait.
 rom:0xB5A00 reloc:MIPS_HI16 symbol:__vt__17FieldObject1573A0 addend:0x1C
 rom:0xB5A08 reloc:MIPS_LO16 symbol:__vt__17FieldObject1573A0 addend:0x1C
 rom:0xB6044 reloc:MIPS_HI16 symbol:__vt__17FieldObject1573A0 addend:0x1C
@@ -490,10 +490,10 @@ rom:0xD2F78 reloc:MIPS_HI16 symbol:__vt__16FieldClass158EF0 addend:0xB4
 rom:0xD2F80 reloc:MIPS_LO16 symbol:__vt__16FieldClass158EF0 addend:0xB4
 rom:0xD36B0 reloc:MIPS_HI16 symbol:__vt__16FieldClass158EF0 addend:0xB4
 rom:0xD36B8 reloc:MIPS_LO16 symbol:__vt__16FieldClass158EF0 addend:0xB4
-// ~FieldClass1521C0 and ~FieldClass152220 (text_0021DB80): FieldClass1DD400 secondary vtables (+0x2C).
+// ~FieldClass1521C0 and ~FieldClass152220 (character_resources): FieldClass1DD400 secondary vtables (+0x2C).
 rom:0x41420 reloc:MIPS_HI16 symbol:__vt__16FieldClass1521C0 addend:0x2C
 rom:0x41428 reloc:MIPS_LO16 symbol:__vt__16FieldClass1521C0 addend:0x2C
-// func_00286770 (text_0027E520) builds a FieldClass1521C0 inline.
+// func_00286770 (script_sound_commands) builds a FieldClass1521C0 inline.
 rom:0xA9420 reloc:MIPS_HI16 symbol:__vt__16FieldClass1521C0 addend:0x2C
 rom:0xA9428 reloc:MIPS_LO16 symbol:__vt__16FieldClass1521C0 addend:0x2C
 rom:0x4143C reloc:MIPS_HI16 symbol:__vt__16FieldClass152270 addend:0x2C

@@ -3,12 +3,7 @@
 #include "clamp.h"
 #include "overlays/cskill/text.h"
 #include "main/resident_data.h"
-#include "overlays/1067-00/text_0028E240.h"
-#include "overlays/1067-00/text_0023B1D0.h"
-#include "overlays/1067-00/text_marker.h"
 #include "overlays/1067-00/grid_marker.h"
-#include "overlays/1067-00/text_002CD390.h"
-#include "overlays/1067-00/text_001E1590.h"
 #include "overlays/lib/render_channels.h"
 #include "overlays/lib/disc_effects.h"
 #include "overlays/lib/field_runtime.h"
@@ -22,10 +17,10 @@
 #include "overlays/lib/list_indicator_inlines.h"
 #include "overlays/lib/marker_widget_inlines.h"
 #include "overlays/lib/movement_widget_inlines.h"
-#include "overlays/1067-00/text_002D5260.h"
-#include "overlays/1067-00/text_002CEAF0.h"
+#include "overlays/1067-00/packet_drawer.h"
+#include "overlays/1067-00/window_base.h"
+#include "overlays/1067-00/resource_widgets.h"
 
-#include "overlays/1067-00/text_002AE9E0.h"
 
 #define SKILL_FLAG_ENCODING_MASK 0x7DE3F7E3
 #define SKILL_TACTICAL_CHECKSUM_SEED 0x8D3C43F9

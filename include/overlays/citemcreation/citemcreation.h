@@ -17,7 +17,6 @@
 #include "overlays/lib/moving_widget.h"
 #include "overlays/lib/model_entries.h"
 #include "overlays/lib/save_data.h"
-#include "overlays/1067-00/text_002D5260.h"
 #endif
 
 #ifdef __cplusplus

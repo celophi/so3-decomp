@@ -2,9 +2,8 @@
 #define SO3_OVERLAYS_1067_00_FIELD_ARCHIVE_H
 
 #include "types.h"
-#include "main/decode.h"
 #include "main/decode_stream.h"
-#include "overlays/1067-00/text_001DD3C0.h"
+#include "overlays/1067-00/object_lists.h"
 
 #ifdef __cplusplus
 /** One 16-byte block record in a loaded resource archive. */

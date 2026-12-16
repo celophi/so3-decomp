@@ -16,7 +16,6 @@ public:
     s16 minutes;
     s16 seconds;
 
-    /** @brief Destroy the duration decoder. */
     virtual ~FieldDuration();
 
     /**

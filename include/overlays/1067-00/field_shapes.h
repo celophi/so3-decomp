@@ -2,10 +2,10 @@
 #define SO3_OVERLAYS_1067_00_FIELD_SHAPES_H
 
 #include "types.h"
-
-#ifdef __cplusplus
 #include "main/resident_data.h"
 #include "overlays/lib/link_system.h"
+
+#ifdef __cplusplus
 
 /** Start delay and owner id that the field's collision shapes keep after their Lib shape. */
 struct FieldShapeDelay
