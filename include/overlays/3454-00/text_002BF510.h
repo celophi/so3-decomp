@@ -3,16 +3,7 @@
 
 #include "types.h"
 
-#ifdef __cplusplus
-extern "C" {
-#endif
-
-
 /** Store the byte constant at receiver offset 0x39D. */
 void func_002C3710(void* object);
-
-#ifdef __cplusplus
-}
-#endif
 
 #endif

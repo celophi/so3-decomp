@@ -1,22 +1,21 @@
 #include "include_asm.h"
 #include "overlays/3253-00/text_002D61C0.h"
 
-extern "C" void func_003AF250(void* object);
+void func_003AF250(void* object);
 
-extern "C" void func_00280800(void);
+void func_00280800(void);
 
-extern "C" void func_00280840(void);
+void func_00280840(void);
 
-extern "C" void func_002E4240(void* object);
+void func_002E4240(void* object);
 
+u32 func_4A0B70(u32 value, const void* data);
 
-extern "C" u32 func_4A0B70(u32 value, const void* data);
+s32 func_003ADF00(void* object, s32 arg2, s32 arg3);
 
-extern "C" s32 func_003ADF00(void* object, s32 arg2, s32 arg3);
+void func_00298370(void* object);
 
-extern "C" void func_00298370(void* object);
-
-extern "C" const u8 D_3E3390[];
+extern const u8 D_3E3390[];
 
 INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_002D61C0", func_002D61C0);
 
@@ -38,7 +37,7 @@ INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_002D61C0", func_002D7C
 
 INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_002D61C0", func_002D7D00);
 
-extern "C" void func_002D7D60(void* object)
+void func_002D7D60(void* object)
 {
     struct NestedWordResultOwnertext_002D61C0
     {
@@ -126,7 +125,7 @@ INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_002D61C0", func_002DDB
 
 INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_002D61C0", func_002DDC80);
 
-extern "C" void func_002DE7D0(void* object)
+void func_002DE7D0(void* object)
 {
     u8* receiver = static_cast<u8*>(object);
     func_003AF250(receiver + 0x290);
@@ -161,7 +160,7 @@ INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_002D61C0", func_002E1F
 
 INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_002D61C0", func_002E1FB0);
 
-extern "C" s32 func_002E2170(void* object, s32 arg2, s32 arg3)
+s32 func_002E2170(void* object, s32 arg2, s32 arg3)
 {
     return (u8)func_003ADF00(object, arg2, arg3) != 0;
 }
@@ -218,7 +217,7 @@ struct FieldByte2F68
     u8 value;
 };
 
-extern "C" void func_002E4CF0(void* receiver)
+void func_002E4CF0(void* receiver)
 {
     FieldByte2F68* object = (FieldByte2F68*)receiver;
     func_00298370(receiver);

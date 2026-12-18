@@ -3,10 +3,8 @@
 
 #include "overlays/lib/vector.h"
 
-#ifdef __cplusplus
 inline FieldVec4B::FieldVec4B()
 {
 }
-#endif
 
 #endif

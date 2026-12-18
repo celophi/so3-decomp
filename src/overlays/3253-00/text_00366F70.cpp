@@ -1,13 +1,13 @@
 #include "include_asm.h"
 #include "overlays/3253-00/text_00366F70.h"
 
-extern "C" void func_0036ABF0(void* first, void* second, void* third, void* fourth, u32 flags);
+void func_0036ABF0(void* first, void* second, void* third, void* fourth, u32 flags);
 
-extern "C" u32 func_4A0B70(u32 value, const void* data);
+u32 func_4A0B70(u32 value, const void* data);
 
-extern "C" s32 func_003ADF00(void* object, s32 arg2, s32 arg3);
+s32 func_003ADF00(void* object, s32 arg2, s32 arg3);
 
-extern "C" const u8 D_3E8480[];
+extern const u8 D_3E8480[];
 
 INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_00366F70", func_00366F70);
 
@@ -361,7 +361,7 @@ INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_00366F70", func_003755
 
 INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_00366F70", func_00375690);
 
-extern "C" void func_00375790(void* object)
+void func_00375790(void* object)
 {
     struct NestedWordResultOwnertext_00366F70
     {
@@ -375,7 +375,7 @@ extern "C" void func_00375790(void* object)
 
 INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_00366F70", func_003757D0);
 
-extern "C" s32 func_00375930(void* object, s32 arg2, s32 arg3)
+s32 func_00375930(void* object, s32 arg2, s32 arg3)
 {
     return (u8)func_003ADF00(object, arg2, arg3) != 0;
 }

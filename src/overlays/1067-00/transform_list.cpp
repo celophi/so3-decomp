@@ -21,13 +21,13 @@ struct FieldContextObject14
  * @brief Return the list's bounding sphere.
  * @return The sphere at offset 0x120.
  */
-const LibVector4* FieldClass1534B0::get_bounding_sphere()
+const LibVector4* FieldTransformList::get_bounding_sphere()
 {
     return &unk120;
 }
 
 /** @brief Remove every object from the list. */
-FieldClass1534B0::~FieldClass1534B0()
+FieldTransformList::~FieldTransformList()
 {
     LibListNode* current;
     LibListNode* node = reinterpret_cast<LibListNode*>(LibUpdateList::sentinel.next);
@@ -47,9 +47,9 @@ FieldClass1534B0::~FieldClass1534B0()
 }
 
 /** @brief Centre the bounding sphere on the context object's position, then update the list. */
-void FieldClass1534B0::update()
+void FieldTransformList::update()
 {
-    copy_vector(&unk120, &static_cast<FieldContextObject14*>(g_field_context_ref->context->unk14)->unk260);
+    copy_vector(&unk120, &static_cast<FieldContextObject14*>(g_field_context_ref->context->camera)->unk260);
     unk120.w = 100000.0f;
     LibClass178FC0::update();
 }

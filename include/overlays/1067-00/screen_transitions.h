@@ -6,20 +6,10 @@
 #include "overlays/1067-00/field_packet.h"
 #include "overlays/1067-00/selection_widgets.h"
 
-#ifdef __cplusplus
-class FieldClass1525F0;
+class FieldGsPacket;
 class FieldClass152600;
 class LibCameraContext;
 class LibImageCapture;
-#else
-typedef struct FieldClass1525F0 FieldClass1525F0;
-typedef struct FieldClass152600 FieldClass152600;
-typedef struct LibCameraContext LibCameraContext;
-typedef struct LibImageCapture LibImageCapture;
-#endif
-
-#ifdef __cplusplus
-extern "C" {
 
     /**
      * @brief Report whether the timed object is still running: modes 1 and 2 run until their flag is set, others
@@ -28,13 +18,9 @@ extern "C" {
      * @return One while running, zero otherwise.
      */
     s32 func_0022A160(void* object);
-}
-
-#endif
 
 /* Lib.bin data, not owned by this overlay: GS register values passed to resident_packet_set_alpha_2. */
-extern "C" u64 D_4ED330[];
-#ifdef __cplusplus
+extern u64 D_4ED330[];
 
 /** Corner point of a transition in screen pixels. */
 struct FieldTransitionCorner
@@ -50,7 +36,7 @@ struct FieldTransitionCorner
 };
 
 /** Screen transition with vtable D_152600 in main data; it draws through a packet of its own. */
-class FieldClass152600 : public LibTransformOwner, public FieldClass1DD400
+class FieldClass152600 : public LibTransformOwner, public FieldCallback
 {
 public:
     /** @brief Clear the rectangle and corner points, reset the transition and place it at the screen depth. */
@@ -107,7 +93,7 @@ public:
      * @brief Finish the transition's packet.
      * @param arg Unused.
      */
-    virtual void func_001DDB30(void* arg);
+    virtual void on_notify(void* arg);
 
     /**
      * @brief Start the transition.
@@ -125,6 +111,12 @@ public:
     /** @brief Clear the field object's link to this transition. */
     virtual void unlink();
 
+    /**
+     * @brief Add the drawing state packet to the transition's packet: TEXFLUSH, TEXCLUT, TEX1_2, ALPHA_2, TEST_2, TEXA
+     * and the display's depth buffer as ZBUF_2.
+     */
+    void add_drawing_state();
+
     u8 unk94[4];
     u32 start_color;
     u32 end_color;
@@ -134,7 +126,7 @@ public:
     float unkac;
     LibScreenRect rect;
     s32 depth;
-    FieldClass1525F0* packet;
+    FieldGsPacket* packet;
     float angle;
     float unkcc;
     FieldTransitionCorner corners[4];
@@ -156,14 +148,14 @@ struct FieldTransitionChunk
 };
 
 /** Screen transition with vtable D_1524C0 in main data, using a 0x40-sized texture and 16 attached objects. */
-class FieldClass1524C0 : public FieldClass152600
+class FieldTextureTransition : public FieldClass152600
 {
 public:
     /** @brief Clear the attached objects and the buffer. */
-    FieldClass1524C0();
+    FieldTextureTransition();
 
     /** @brief Free the buffer and release the transition's texture. */
-    virtual ~FieldClass1524C0();
+    virtual ~FieldTextureTransition();
 
     /** @brief Unlink the transition, destroy it and release the attached objects. */
     virtual void destroy();
@@ -191,7 +183,7 @@ public:
      * @brief Finish the transition's packet.
      * @param arg Unused.
      */
-    virtual void func_001DDB30(void* arg);
+    virtual void on_notify(void* arg);
 
     /**
      * @brief Start the transition.
@@ -227,6 +219,5 @@ public:
     s32 extra_count;
     u8 unkaa4[0xC];
 };
-#endif
 
 #endif

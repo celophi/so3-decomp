@@ -39,7 +39,7 @@ extern float g_frame_seconds;
  * @param distance Stored in the setup packet at 0x18.
  * @param flag Stored in the setup packet at 0x3F.
  */
-extern "C" void lib_draw_buffer_end(LibDrawBuffer* buffer, u8 mode, float distance, s32 flag);
+void lib_draw_buffer_end(LibDrawBuffer* buffer, u8 mode, float distance, s32 flag);
 
 /**
  * @brief Hang when the main executable's code no longer matches the copy in the program image.

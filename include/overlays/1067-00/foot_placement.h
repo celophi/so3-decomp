@@ -4,17 +4,9 @@
 #include "types.h"
 #include "overlays/1067-00/character_actor.h"
 
-#ifdef __cplusplus
 struct FieldVec4B;
 class LibClass173180;
 class LibTransform;
-#else
-typedef struct FieldVec4B FieldVec4B;
-typedef struct LibClass173180 LibClass173180;
-typedef struct LibTransform LibTransform;
-#endif
-
-#ifdef __cplusplus
 
 /** Partial 0xB0-byte foot placement helper: an actor's foot, toe and step-marker transforms. */
 class FieldFootPlacement
@@ -27,7 +19,7 @@ public:
      * @param toe_name Toe transform's name.
      * @param step_name Step marker's name.
      */
-    FieldFootPlacement(FieldClass152F00* owner, const char* foot_name, const char* toe_name, const char* step_name);
+    FieldFootPlacement(FieldCharacterActor* owner, const char* foot_name, const char* toe_name, const char* step_name);
 
     /**
      * @brief Track the foot against the ground and, while planted, hold the foot and toe where the step marker's
@@ -51,7 +43,7 @@ public:
     u8 unk30_0 : 1;
     u8 unk30_1_7 : 7;
     u8 unk31[0xF];
-    FieldClass152F00* actor;
+    FieldCharacterActor* actor;
     LibTransform* foot;
     LibTransform* toe;
     LibTransform* step;
@@ -76,7 +68,6 @@ public:
     u8 unkac_5_7 : 3;
     u8 unkad[3];
 };
-#endif
 
 /**
  * @brief Read a transform's position from its combined matrix.

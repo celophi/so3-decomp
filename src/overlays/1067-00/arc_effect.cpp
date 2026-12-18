@@ -31,32 +31,32 @@ FieldClass15A040::~FieldClass15A040()
 {
 }
 
-extern "C" int func_002C0550(void* object)
+int func_002C0550(void* object)
 {
     return 3;
 }
 
-extern "C" void func_002C0560(FieldWord28* self)
+void FieldWord28::func_002C0560()
 {
-    self->value = 0;
+    value = 0;
 }
 
-extern "C" float func_002C0570(const FieldFloat2C* self)
+float func_002C0570(const FieldFloat2C* self)
 {
     return self->value;
 }
 
-extern "C" int func_002C0580(void* object)
+int func_002C0580(void* object)
 {
     return 1;
 }
 
-extern "C" FieldCell40* func_002C0590(FieldGrid40* self, s32 row, s32 column)
+FieldCell40* FieldGrid40::func_002C0590(s32 row, s32 column)
 {
-    return &self->cells[row * (self->width - 1) + column];
+    return &cells[row * (width - 1) + column];
 }
 
-extern "C" FieldEntry50* func_002C05B0(FieldCollection50* self, s32 index)
+FieldEntry50* func_002C05B0(FieldCollection50* self, s32 index)
 {
     return &self->entries[index];
 }
@@ -320,13 +320,12 @@ static inline void set_drift_brightness(FieldDriftParticle* particle, float brig
  * @brief Spawn the object's particles on a random arc around its position.
  *
  * Stops early when the grid has no free cell.
- * @param object Emitter.
  */
-extern "C" void func_002C0AF0(FieldClass15A1E0* object)
+void FieldClass15A1E0::spawn_particles_on_arc()
 {
     FieldDriftParticle* particle = 0;
     s32 index = 0;
-    s32 count = static_cast<FieldClass15A040*>(object->unk1c)->unk38;
+    s32 count = static_cast<FieldClass15A040*>(unk1c)->unk38;
 
     for (s32 i = 0; i < count;)
     {
@@ -334,13 +333,13 @@ extern "C" void func_002C0AF0(FieldClass15A1E0* object)
         copy_vector(reinterpret_cast<LibVector4*>(&position), reinterpret_cast<const LibVector4*>(&FieldVec4A(0.0f, 0.0f, 0.0f, 1.0f)));
         float half_width;
         float angle = 0.01f * resident_random_range(-314, 314);
-        half_width = 0.5f * -object->unk80;
-        float radius = object->unk84 * lib_cosine_degree9(angle);
-        position.x = object->unk9c * half_width + object->unk98 * radius;
-        position.y = object->unk84 * lib_sine_degree9(angle);
-        position.z = object->unk98 * half_width - object->unk9c * radius;
-        position += object->unk30;
-        s32 slot = object->unk18->claim_cell(reinterpret_cast<const LibVector4*>(&position),
+        half_width = 0.5f * -unk80;
+        float radius = unk84 * lib_cosine_degree9(angle);
+        position.x = unk9c * half_width + unk98 * radius;
+        position.y = unk84 * lib_sine_degree9(angle);
+        position.z = unk98 * half_width - unk9c * radius;
+        position += unk30;
+        s32 slot = unk18->claim_cell(reinterpret_cast<const LibVector4*>(&position),
                                                 reinterpret_cast<LibClass174228**>(&particle), &index);
 
         if (slot == -1)
@@ -348,13 +347,13 @@ extern "C" void func_002C0AF0(FieldClass15A1E0* object)
             return;
         }
 
-        FieldDriftCell* cell = static_cast<FieldDriftCell*>(object->unk1c->cell_at(slot, 0));
+        FieldDriftCell* cell = static_cast<FieldDriftCell*>(unk1c->cell_at(slot, 0));
         cell->position = reinterpret_cast<const FieldVec4A&>(position);
         float scale = 0.01f * resident_random_range(80, 120);
-        half_width = scale * object->unk88;
-        position.x = object->unk9c * half_width;
+        half_width = scale * unk88;
+        position.x = unk9c * half_width;
         position.y = 0.0f;
-        position.z = object->unk98 * half_width;
+        position.z = unk98 * half_width;
         cell->velocity = reinterpret_cast<const FieldVec4A&>(position);
         particle->speed = drift_distance(position);
         set_drift_brightness(particle, resident_random_range(196, 255));
@@ -370,7 +369,7 @@ extern "C" void func_002C0AF0(FieldClass15A1E0* object)
 /** @brief Update the base; spawn the first particles once, then on a timer, and fade the grid in or out. */
 void FieldClass15A1E0::update()
 {
-    FieldClass154EF0::update();
+    FieldEffect::update();
 
     if (unk20_2)
     {
@@ -425,19 +424,19 @@ void FieldClass15A1E0::update()
         if (unk94 <= 0.0f)
         {
             unk94 = unk90;
-            func_002C0AF0(this);
+            spawn_particles_on_arc();
         }
 
-        ResidentContextObject38* context = g_field_context_ref->context->unk38;
+        ResidentContextScript* context = g_field_context_ref->context->script;
         FieldClass15A040* grid = static_cast<FieldClass15A040*>(unk1c);
 
-        if (!(unka4 & 1) && context->unk44c)
+        if (!(unka4 & 1) && context->grid_effect_enabled)
         {
             unka4 |= 1;
             grid->unk50_0 = 1;
         }
 
-        if ((unka4 & 1) && !context->unk44c)
+        if ((unka4 & 1) && !context->grid_effect_enabled)
         {
             unka4 &= ~1;
             grid->unk50_0 = 0;
@@ -468,7 +467,6 @@ void FieldClass15A1E0::update()
 
 /**
  * @brief Set up the object's placement, count, angle and colour.
- * @param object Object to set up.
  * @param x Value stored at 0x80.
  * @param y Value stored at 0x84.
  * @param count Count stored as a float at 0x90.
@@ -477,17 +475,17 @@ void FieldClass15A1E0::update()
  * @param angle Angle in radians; its negated cosine and sine are stored too.
  * @param color Packed colour, one byte per channel.
  */
-extern "C" void func_002C1190(FieldClass15A1E0* object, float x, float y, u32 count, float z, const FieldVec4A* position, float angle, u32 color)
+void FieldClass15A1E0::setup_placement(float x, float y, u32 count, float z, const FieldVec4A* position, float angle, u32 color)
 {
-    object->unk80 = x;
-    object->unk84 = y;
-    object->unk90 = count;
-    object->unk88 = z;
-    object->unk30 = *position;
-    object->unk8c = angle;
-    object->unka0 = color;
-    object->unk98 = -lib_cosine_degree9(angle);
-    object->unk9c = lib_sine_degree9(angle);
+    unk80 = x;
+    unk84 = y;
+    unk90 = count;
+    unk88 = z;
+    unk30 = *position;
+    unk8c = angle;
+    unka0 = color;
+    unk98 = -lib_cosine_degree9(angle);
+    unk9c = lib_sine_degree9(angle);
 }
 
 /**
@@ -509,7 +507,7 @@ FieldClass15A1E0::~FieldClass15A1E0()
 {
 }
 
-extern "C" void func_002C1370(void* object)
+void func_002C1370(void* object)
 {
 }
 
@@ -548,141 +546,141 @@ void FieldClass15A1E0::func_slot30()
     }
 }
 
-extern "C" int func_002C1580(void* object)
+int func_002C1580(void* object)
 {
     return 0;
 }
 
-extern "C" void func_002C1590(void* object)
+void func_002C1590(void* object)
 {
 }
 
-extern "C" float func_002C15A0(void* object)
+float func_002C15A0(void* object)
 {
     return 100.0f;
 }
 
-extern "C" void func_002C15B0(void* object)
+void func_002C15B0(void* object)
 {
 }
 
-extern "C" void func_002C15C0(void* object)
+void func_002C15C0(void* object)
 {
 }
 
-extern "C" void func_002C15D0(void* object)
+void func_002C15D0(void* object)
 {
 }
 
-extern "C" void func_002C15E0(void* object)
+void func_002C15E0(void* object)
 {
 }
 
-extern "C" void func_002C15F0(void* object)
+void func_002C15F0(void* object)
 {
 }
 
-extern "C" void func_002C1600(void* object)
+void func_002C1600(void* object)
 {
 }
 
-extern "C" int func_002C1610(void* object)
-{
-    return 0;
-}
-
-extern "C" void func_002C1620(void* object)
-{
-}
-
-extern "C" void func_002C1630(void* object)
-{
-}
-
-extern "C" void func_002C1640(void* object)
-{
-}
-
-extern "C" int func_002C1650(void* object)
+int func_002C1610(void* object)
 {
     return 0;
 }
 
-extern "C" void func_002C1660(void* object)
+void func_002C1620(void* object)
 {
 }
 
-extern "C" void func_002C1670(void* object)
+void func_002C1630(void* object)
 {
 }
 
-extern "C" void func_002C1680(void* object)
+void func_002C1640(void* object)
 {
 }
 
-extern "C" void func_002C1690(void* object)
-{
-}
-
-extern "C" void func_002C16A0(void* object)
-{
-}
-
-extern "C" int func_002C16B0(void* object)
+int func_002C1650(void* object)
 {
     return 0;
 }
 
-extern "C" void func_002C16C0(void* object)
+void func_002C1660(void* object)
 {
 }
 
-extern "C" int func_002C16D0(void* object)
+void func_002C1670(void* object)
+{
+}
+
+void func_002C1680(void* object)
+{
+}
+
+void func_002C1690(void* object)
+{
+}
+
+void func_002C16A0(void* object)
+{
+}
+
+int func_002C16B0(void* object)
 {
     return 0;
 }
 
-extern "C" void func_002C16E0(void* object)
+void func_002C16C0(void* object)
 {
 }
 
-extern "C" float func_002C16F0(void* object)
+int func_002C16D0(void* object)
+{
+    return 0;
+}
+
+void func_002C16E0(void* object)
+{
+}
+
+float func_002C16F0(void* object)
 {
     return 0.0f;
 }
 
-extern "C" void func_002C1700(void* object)
+void func_002C1700(void* object)
 {
 }
 
-extern "C" void func_002C1710(void* object)
+void func_002C1710(void* object)
 {
 }
 
-extern "C" int func_002C1720(void* object)
-{
-    return 0;
-}
-
-extern "C" void func_002C1730(void* object)
-{
-}
-
-extern "C" int func_002C1740(void* object)
+int func_002C1720(void* object)
 {
     return 0;
 }
 
-extern "C" void func_002C1750(void* object)
+void func_002C1730(void* object)
 {
 }
 
-extern "C" float func_002C1760(void* object)
+int func_002C1740(void* object)
+{
+    return 0;
+}
+
+void func_002C1750(void* object)
+{
+}
+
+float func_002C1760(void* object)
 {
     return 0.0f;
 }
 
-extern "C" void func_002C1770(void* object)
+void func_002C1770(void* object)
 {
 }
 
@@ -697,82 +695,80 @@ FieldClass15A230::FieldClass15A230()
     unk24 = 0;
 }
 
-extern "C" u32 func_002C17E0(const FieldWord1C* object)
+u32 FieldWord1C::func_002C17E0() const
 {
-    return object->value;
+    return value;
 }
 
-extern "C" u32 func_002C17F0(const FieldWord0C* object)
+u32 FieldWord0C::func_002C17F0() const
 {
-    return object->value;
+    return value;
 }
 
-extern "C" u32 func_002C1800(const FieldWord10* object)
+u32 FieldWord10::func_002C1800() const
 {
-    return object->value;
+    return value;
 }
 
-extern "C" int func_002C1810(void* object)
+int func_002C1810(void* object)
 {
     return 1;
 }
 
-extern "C" bool func_002C1820(const FieldWord14* object)
+bool FieldWord14::func_002C1820() const
 {
-    return object->value != 0;
+    return value != 0;
 }
 
 /**
  * @brief Copy another grid's size and reallocate this grid to match.
- * @param object Grid to resize.
  * @param other Grid whose size is copied.
  */
-extern "C" void func_002C1830(FieldClass15A230* object, const FieldClass15A230* other)
+void FieldClass15A230::copy_settings(const FieldClass15A230* other)
 {
-    object->unk0C = other->unk0C;
-    object->unk10 = other->unk10;
-    object->resize(object->unk0C, object->unk10);
+    unk0C = other->unk0C;
+    unk10 = other->unk10;
+    resize(unk0C, unk10);
 }
 
 /**
  * @brief Reallocate the cells, the bit set and the secondary elements for a new size.
- * @param object Grid to resize.
  * @param rows Cell count.
  * @param columns Secondary elements per cell plus one.
  */
-extern "C" void func_002C1870(FieldClass15A230* object, s32 rows, s32 columns)
+void FieldClass15A230::resize(s32 rows, s32 columns)
 {
-    object->unk14 = 0;
-    object->unk20 = 0;
-    delete[] object->unk18;
-    object->unk18 = new (0) FieldClass15A220[rows + 2];
+    unk14 = 0;
+    unk20 = 0;
+    delete[] unk18;
+    unk18 = new (0) FieldClass15A220[rows + 2];
 
-    if (object->unk18 == 0)
+    if (unk18 == 0)
     {
         return;
     }
 
-    delete object->unk1C;
+    delete unk1C;
 
     if (g_field_allocation_heap != 0)
     {
         void* heap = resident_exchange_allocation_heap(g_field_allocation_heap);
-        object->unk1C = new (0) FieldBitset154E80(rows);
+        unk1C = new (0) FieldGridBitset(rows);
 
-        if (object->unk1C == 0)
+        if (unk1C == 0)
         {
-            delete[] object->unk18;
-            object->unk18 = 0;
+            delete[] unk18;
+            unk18 = 0;
             resident_exchange_allocation_heap(heap);
             return;
         }
 
-        if (object->unk1C->unk08 == 0)
+        if (unk1C->unk08 == 0)
         {
-            delete[] object->unk18;
-            object->unk18 = 0;
-            delete object->unk1C;
-            object->unk1C = 0;
+            delete[] unk18;
+            unk18 = 0;
+            delete unk1C;
+            unk1C = 0;
             resident_exchange_allocation_heap(heap);
             return;
         }
@@ -781,58 +777,58 @@ extern "C" void func_002C1870(FieldClass15A230* object, s32 rows, s32 columns)
     }
     else
     {
-        object->unk1C = new (0) FieldBitset154E80(rows);
+        unk1C = new (0) FieldGridBitset(rows);
 
-        if (object->unk1C == 0)
+        if (unk1C == 0)
         {
-            delete[] object->unk18;
-            object->unk18 = 0;
+            delete[] unk18;
+            unk18 = 0;
             return;
         }
 
-        if (object->unk1C->unk08 == 0)
+        if (unk1C->unk08 == 0)
         {
-            delete[] object->unk18;
-            object->unk18 = 0;
-            delete object->unk1C;
-            object->unk1C = 0;
+            delete[] unk18;
+            unk18 = 0;
+            delete unk1C;
+            unk1C = 0;
             return;
         }
     }
 
     if (columns > 1)
     {
-        delete[] object->unk24;
-        object->unk24 = new (0) FieldClass154E60[rows * (columns - 1) + 2];
+        delete[] unk24;
+        unk24 = new (0) FieldGridSubElement[rows * (columns - 1) + 2];
 
-        if (object->unk24 == 0)
+        if (unk24 == 0)
         {
-            delete[] object->unk18;
-            object->unk18 = 0;
-            delete object->unk1C;
-            object->unk1C = 0;
+            delete[] unk18;
+            unk18 = 0;
+            delete unk1C;
+            unk1C = 0;
             return;
         }
     }
     else
     {
-        delete[] object->unk24;
-        object->unk24 = 0;
+        delete[] unk24;
+        unk24 = 0;
     }
 
-    if (object->unk18 != 0)
+    if (unk18 != 0)
     {
-        object->unk14 = (u8*)(object->unk18 + 1);
+        unk14 = (u8*)(unk18 + 1);
     }
 
-    if (object->unk24 != 0)
+    if (unk24 != 0)
     {
-        object->unk20 = (u8*)(object->unk24 + 1);
+        unk20 = (u8*)(unk24 + 1);
     }
 
-    object->unk0C = rows;
-    object->unk10 = columns;
-    object->unk1C->clear();
+    unk0C = rows;
+    unk10 = columns;
+    unk1C->clear();
 }
 
 /** @brief Construct the empty base. */
@@ -853,7 +849,7 @@ FieldClass15A230::~FieldClass15A230()
     delete[] unk24;
 }
 
-extern "C" float func_002C1F70(void* object)
+float func_002C1F70(void* object)
 {
     return 1.0f;
 }

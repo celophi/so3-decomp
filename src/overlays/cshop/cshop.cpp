@@ -1,5 +1,6 @@
 #include "include_asm.h"
 #include "overlays/cshop/cshop.h"
+#include "overlays/lib/character.h"
 #include "overlays/lib/resource_widget_inlines.h"
 #include "overlays/lib/movement_widget_inlines.h"
 #include "overlays/lib/list_indicator_inlines.h"
@@ -18,13 +19,12 @@
 #include "overlays/lib/item_allocation.h"
 #include "main/system.h"
 #include "overlays/1067-00/window_model.h"
+#include "overlays/1067-00/record_selection.h"
 #include "overlays/1067-00/resource_widgets.h"
 
 #define SHOP_ITEM_NAME_WIDTH 323.99997f
 #define SHOP_ITEM_NAME_HEIGHT 21.599998f
 #define SHOP_ITEM_NAME_SCALE 0.9f
-
-extern "C" s32 field_record_selection_load(FieldRecordSelection* selection);
 
 enum ShopMessage
 {
@@ -142,9 +142,9 @@ union ShopPanelColors
     unsigned __int128 packed;
     LibWidgetColors4C5590 colors;
 } __attribute__((aligned(16)));
-extern "C" const ShopPanelColors D_00351FA0;
-extern "C" const ShopPanelColors D_00351FB0;
-extern "C" const ShopPanelColors D_00351FC0;
+extern const ShopPanelColors D_00351FA0;
+extern const ShopPanelColors D_00351FB0;
+extern const ShopPanelColors D_00351FC0;
 
 struct ShopRuntimeFlags
 {
@@ -172,10 +172,9 @@ typedef struct ShopRuntime
 extern ShopRuntime* D_001B643C;
 extern ResidentReleaseQueues* g_resident_release_queues;
 extern float g_frame_seconds;
-extern ShopInventoryState* D_001B64F8;
+extern ShopInventoryState* g_game_state;
 
 // This Field overlay interface has no recovered declaration in its owning header.
-
 
 /**
  * @brief Return the saved runtime section containing the shop flags.
@@ -589,7 +588,7 @@ u8 ShopSellAllConfirmWindow::func_slotb0()
 
     ShopState* state = D_001B643C->callbacks->shop;
     ShopTransaction* transaction = &state->transaction;
-    s32 allocation_count = lib_collect_unequipped_allocations(D_001B64F8, unequipped_allocations, state->selected_item);
+    s32 allocation_count = lib_collect_unequipped_allocations(g_game_state, unequipped_allocations, state->selected_item);
 
     for (s32 i = 0; i < allocation_count; i++)
     {
@@ -637,7 +636,7 @@ s32 ShopSellAllConfirmWindow::func_slotf4(u32 associated)
     lib_container_attach_widget(unk10, yes_label);
     no_label->init_resource_rectangle(210.0f, 132.0f, 0.0f, 0.0f, static_cast<s32>(associated), SHOP_MSG_NO, 0);
     lib_container_attach_widget(unk10, no_label);
-    choice = new (0) FieldObject23CEA0;
+    choice = new (0) FieldGridSelector;
     choice->func_0023CE80(2, 1);
     choice->func_0023CE60(93.0f, 0.0f);
     choice->unkF2 = 0;
@@ -751,7 +750,7 @@ u8 ShopSellConfirmWindow::func_slotb0()
     state->remove_child(this);
     state->selected_allocation = 0;
 
-    if (lib_collect_unequipped_allocations(D_001B64F8, records, state->selected_item) == 0)
+    if (lib_collect_unequipped_allocations(g_game_state, records, state->selected_item) == 0)
     {
         state->remove_child(func_slot44());
         shop_set_mode(state, SHOP_MODE_SELL);
@@ -796,7 +795,7 @@ s32 ShopSellConfirmWindow::func_slotf4(u32 associated)
     lib_container_attach_widget(unk10, yes_label);
     lib_text_init_resource_rectangle(no_label, static_cast<s32>(associated), SHOP_MSG_NO, 0, 172.0f, 132.0f, 0.0f, 0.0f);
     lib_container_attach_widget(unk10, no_label);
-    choice = new (0) FieldObject23CEA0;
+    choice = new (0) FieldGridSelector;
     choice->func_0023CE80(2, 1);
     choice->func_0023CE60(90.0f, 0.0f);
     choice->unkF2 = 0;
@@ -955,7 +954,7 @@ s32 ShopBuyConfirmWindow::func_slotf4(u32 associated)
     lib_container_attach_widget(unk10, yes_label);
     lib_text_init_resource_rectangle(no_label, static_cast<s32>(associated), SHOP_MSG_NO, 0, 172.0f, 132.0f, 0.0f, 0.0f);
     lib_container_attach_widget(unk10, no_label);
-    choice = new (0) FieldObject23CEA0;
+    choice = new (0) FieldGridSelector;
     choice->func_0023CE80(2, 1);
     choice->func_0023CE60(80.0f, 0.0f);
     choice->unkF2 = 0;
@@ -1105,7 +1104,7 @@ void ShopSaleItemWindow::func_slot5c()
 
     FieldClass15AD40::func_slot5c();
     ShopState* state = D_001B643C->callbacks->shop;
-    s32 allocation_count = lib_collect_unequipped_allocations(D_001B64F8, unequipped_allocations, state->selected_item);
+    s32 allocation_count = lib_collect_unequipped_allocations(g_game_state, unequipped_allocations, state->selected_item);
     s32 selected_allocation_index = FieldClass15AE60::unk24;
 
     if (allocation_count != 0 && selected_allocation_index >= 0)
@@ -1180,7 +1179,7 @@ void ShopSaleItemWindow::refresh_rows(s32 offset)
         unequipped_allocations[i] = 0;
     }
 
-    this->FieldClass15AE60::unk88 = lib_collect_unequipped_allocations(D_001B64F8, unequipped_allocations, item_code);
+    this->FieldClass15AE60::unk88 = lib_collect_unequipped_allocations(g_game_state, unequipped_allocations, item_code);
 
     for (s32 i = 0; i < 5; i++)
     {
@@ -1213,7 +1212,7 @@ void shop_refresh_sale_item_range(ShopSaleItemWindow* object)
     ItemCreationAllocationRecord* unequipped_allocations[100];
     object->FieldClass15AE60::unk88 = 0;
     ShopState* state = D_001B643C->callbacks->shop;
-    object->FieldClass15AE60::unk88 = lib_collect_unequipped_allocations(D_001B64F8, unequipped_allocations, state->selected_item);
+    object->FieldClass15AE60::unk88 = lib_collect_unequipped_allocations(g_game_state, unequipped_allocations, state->selected_item);
     s32 allocation_count = object->FieldClass15AE60::unk88;
     s32 visible_rows = allocation_count;
 
@@ -1546,7 +1545,7 @@ void ShopSellListWindow::refresh_rows(s32 offset)
         if (item_code != 0)
         {
             u16 item_identifier = item_code;
-            ItemCreationCategoryRecord* item_record = shop_item_record(D_001B64F8, item_identifier);
+            ItemCreationCategoryRecord* item_record = shop_item_record(g_game_state, item_identifier);
 
             if (item_record != 0)
             {
@@ -1605,7 +1604,7 @@ void shop_refresh_sell_list(void* receiver, u8 reset_selection)
 
     for (s32 item_code = 1; item_code <= 750; item_code++)
     {
-        ItemCreationCategoryRecord* item_record = shop_item_record(D_001B64F8, item_code);
+        ItemCreationCategoryRecord* item_record = shop_item_record(g_game_state, item_code);
 
         if (item_record == 0)
         {
@@ -1736,7 +1735,7 @@ void ShopItemDetailWindow::func_slot5c()
     {
         if (item_model != 0)
         {
-            item_model->func_001DD7B0();
+            item_model->release();
             item_model = 0;
         }
 
@@ -1760,17 +1759,6 @@ u8 ShopItemDetailWindow::func_slotb4()
 
     return 2;
 }
-
-/**
- * @brief Configure the packed allocation record and its detail values.
- * @param record Allocation record to configure.
- * @param item_code One-based item code.
- * @param modification_number Item type's factor-change count, or zero for an unmodified item.
- * @param factors Eight factor codes, or null for catalog defaults.
- * @param new_item Mark the item as new in inventory lists.
- * @param suppress_allocation_id Suppress the resident allocation identifier when the record checksum is valid.
- */
-extern "C" void lib_allocation_initialize(ItemCreationAllocationRecord* record, u16 item_code, u8 modification_number, const u16* factors, bool new_item, bool suppress_allocation_id);
 
 /**
  * @brief Load a text resource into the multiline text widget.
@@ -1799,7 +1787,7 @@ struct ShopFooterPositions
 {
     float values[5];
 };
-extern "C" ShopFooterPositions D_00351F80;
+extern ShopFooterPositions D_00351F80;
 
 /** Partial saved display settings used to frame the item model preview. */
 struct ShopDisplaySettings
@@ -1847,7 +1835,7 @@ s32 ShopItemDetailWindow::func_slotf4(u32 associated)
     s32 item_code = shop_selected_item();
     ItemCreationAllocationRecord preview_allocation __attribute__((aligned(16)));
     preview_allocation.reset(0);
-    ItemCreationCategoryRecord* item_record = shop_item_record(D_001B64F8, item_code);
+    ItemCreationCategoryRecord* item_record = shop_item_record(g_game_state, item_code);
     initialize_shop_item_allocation(&preview_allocation, item_record, 0);
     category_label = new (0) LibTextWidget;
     category_label->init_resource_rectangle(16.0f, 12.0f, 0.0f, 0.0f, associated, shop_definition_category(&D_001B64F0[preview_allocation.definition_index()]) + SHOP_MSG_WEAPONS, 0);
@@ -1926,7 +1914,7 @@ s32 ShopItemDetailWindow::func_slotf4(u32 associated)
     lib_container_attach_widget(detail_container, footer);
     s32 model_resource_key = static_cast<u16>(D_001B64F0[item_record->catalog_index].model_index) + 0x88;
     closing = 0;
-    item_model = new (0) FieldClass15BB90;
+    item_model = new (0) FieldStatusModelWindow;
     field_request_model_resource(item_model, model_resource_key);
     item_model->unk5b = 1;
     field_replace_model_camera(item_model, D_001B643C->field_camera);
@@ -2317,7 +2305,7 @@ void ShopBuyListWindow::refresh_rows(s32 offset)
         if (offset + i < shop_category_item_count(transaction, state->category))
         {
             s32 item_code = shop_get_category_item(transaction, state->category, offset + i);
-            ItemCreationCategoryRecord* item_record = shop_item_record(D_001B64F8, item_code);
+            ItemCreationCategoryRecord* item_record = shop_item_record(g_game_state, item_code);
 
             if (item_record != 0)
             {
@@ -2570,7 +2558,7 @@ s32 shop_select_action(void* receiver)
  * @param choice Choice grid.
  * @param opacity Cursor opacity before drawing.
  */
-static inline void set_shop_choice_opacity(FieldObject23CEA0* choice, float opacity)
+static inline void set_shop_choice_opacity(FieldGridSelector* choice, float opacity)
 {
     choice->LibMovementState::alpha = opacity;
     choice->geometry_dirty = 1;
@@ -2643,7 +2631,7 @@ s32 ShopActionWindow::func_slotf4(u32 associated)
     lib_text_init_resource_rectangle(sell_label, static_cast<s32>(associated), SHOP_MSG_SELL, 1, 142.0f, 8.0f, 0.0f, 0.0f);
     lib_container_attach_widget(unk10, buy_label);
     lib_container_attach_widget(unk10, sell_label);
-    choice = new (0) FieldObject23CEA0;
+    choice = new (0) FieldGridSelector;
     choice->func_0023CE80(2, 1);
     choice->func_0023CE60(108.0f, 0.0f);
     choice->unkF2 = 0;
@@ -2687,7 +2675,7 @@ void ShopDescriptionWindow::func_slot5c()
             parameters_heading->visible = 1;
             ItemCreationAllocationRecord preview_allocation __attribute__((aligned(16)));
             preview_allocation.reset(0);
-            ItemCreationCategoryRecord* item_record = shop_item_record(D_001B64F8, state->selected_item);
+            ItemCreationCategoryRecord* item_record = shop_item_record(g_game_state, state->selected_item);
             initialize_shop_item_allocation(&preview_allocation, item_record, 0);
             set_shop_number(parameter_values[0], D_001B64F0[preview_allocation.definition_index()].attack);
             set_shop_number(parameter_values[1], D_001B64F0[preview_allocation.definition_index()].hit);
@@ -2908,16 +2896,6 @@ struct ShopCharacterEquipment
 };
 
 /**
- * @brief Apply an allocation to copied character and equipment data.
- * @param record Record copy to update.
- * @param equipment Equipment copy to update.
- * @param allocation Allocation record to apply.
- * @param index Statistic group to apply.
- * @return One on success, or zero when either copied record is null.
- */
-extern "C" s32 lib_character_recalculate_stats(ShopCharacterRecord* record, ShopCharacterEquipment* equipment, ItemCreationAllocationRecord* allocation, s32 index);
-
-/**
  * @brief Read the checksum-protected attack value.
  * @param character Character record.
  * @return Decoded statistic, or zero when its checksum is invalid.
@@ -2992,7 +2970,7 @@ static inline s16 shop_equipment_allocation_id(const ShopCharacterEquipment* equ
  */
 static inline ItemCreationAllocationRecord* shop_allocation_record(s16 index)
 {
-    ShopInventoryState* base = D_001B64F8;
+    ShopInventoryState* base = g_game_state;
     u8 valid = index >= 1 && index <= 3000;
 
     if (valid)
@@ -3119,7 +3097,7 @@ void ShopEquipmentPreviewWindow::func_slot5c()
 
     if (state->selected_item >= 0)
     {
-        const ItemCreationCategoryRecord* item_record = shop_item_record(D_001B64F8, state->selected_item);
+        const ItemCreationCategoryRecord* item_record = shop_item_record(g_game_state, state->selected_item);
 
         if (shop_definition_category(shop_definition(item_record)) != SHOP_CATEGORY_WEAPONS &&
             shop_definition_category(shop_definition(item_record)) != SHOP_CATEGORY_ARMOR &&
@@ -3193,7 +3171,8 @@ void ShopEquipmentPreviewWindow::func_slot5c()
             switch (shop_definition_category(shop_definition(item_record)))
             {
             case SHOP_CATEGORY_WEAPONS:
-                lib_character_recalculate_stats(&character_copy, &equipment_copy, &preview_allocation, 0);
+                lib_character_recalculate_stats(reinterpret_cast<LibCharacterRecord*>(&character_copy),
+                                                reinterpret_cast<LibCharacterEquipment*>(&equipment_copy), &preview_allocation, 0);
                 comparison_labels[i]->visible = 1;
 
                 if (shop_character_attack(character_copy) > shop_character_attack(*character))
@@ -3217,7 +3196,8 @@ void ShopEquipmentPreviewWindow::func_slot5c()
 
                 break;
             case SHOP_CATEGORY_ARMOR:
-                lib_character_recalculate_stats(&character_copy, &equipment_copy, &preview_allocation, 1);
+                lib_character_recalculate_stats(reinterpret_cast<LibCharacterRecord*>(&character_copy),
+                                                reinterpret_cast<LibCharacterEquipment*>(&equipment_copy), &preview_allocation, 1);
                 comparison_labels[i]->visible = 1;
 
                 if (shop_character_defense(character_copy) > shop_character_defense(*character))
@@ -3526,7 +3506,7 @@ void shop_change_category(ShopState* object, s32 direction)
 
             for (item_code = 1; item_code <= 750; item_code++)
             {
-                ItemCreationCategoryRecord* item_record = shop_item_record(D_001B64F8, item_code);
+                ItemCreationCategoryRecord* item_record = shop_item_record(g_game_state, item_code);
 
                 if (item_record != 0 && item_record->inventory_count != 0 &&
                     (object->category == SHOP_CATEGORY_ALL || object->category == shop_definition_category(&D_001B64F0[item_record->catalog_index])))
@@ -3634,13 +3614,13 @@ void ShopState::func_slot5c()
     }
 
     lib_object_detach_owner(this);
-    func_001DD7B0();
+    release();
     clear_shop_runtime_flag(SHOP_DISCOUNT_10_PERCENT);
     clear_shop_runtime_flag(SHOP_DISCOUNT_20_PERCENT);
     clear_shop_runtime_flag(SHOP_DISCOUNT_30_PERCENT);
 }
 
-void ShopState::func_001DD7B0()
+void ShopState::release()
 {
     resident_enqueue_object(g_resident_release_queues, this);
 }
@@ -3712,7 +3692,7 @@ s32 ShopState::on_resource_loaded(void* buffer)
     ShopAlignedResource* resource = aligned_shop_resource(buffer);
     s32 allocation_size = resource->byte_count + 0x80;
     void* previous_heap = resident_get_allocation_heap();
-    void* resource_heap = g_field_context_ref->context->unk70;
+    void* resource_heap = g_field_context_ref->context->resident_heap;
     void* heap_probe = resident_heap_allocate(resource_heap, allocation_size);
 
     if (heap_probe != 0)
@@ -3736,7 +3716,7 @@ s32 ShopState::on_resource_loaded(void* buffer)
  */
 u8 ShopState::func_00264110()
 {
-    return static_cast<u8>(field_record_selection_load(&selection)) != 0;
+    return static_cast<u8>(select_nonzero_entries(&selection)) != 0;
 }
 
 /** @brief Initialize the shop controller and its record selection. */
@@ -3763,7 +3743,7 @@ void ShopState::update()
 {
 }
 
-void ShopState::func_001DD410()
+void ShopState::reserved_slot_5()
 {
 }
 

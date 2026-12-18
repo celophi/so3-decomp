@@ -41,9 +41,7 @@ inline LibClass174790::~LibClass174790()
 }
 
 /** Packed frame colors that LibClass1746D0::init picks from. */
-extern "C" const u32 D_004ED130[];
-
-extern "C" void func_00465A90(void* owner, LibCallbackTransform* object);
+extern const u32 D_004ED130[];
 
 #pragma inline_depth(7)
 
@@ -109,26 +107,26 @@ void LibCallbackTransform::set_position(float x, float y)
 }
 
 /** @brief Detach the transform once and mark it released. */
-extern "C" void func_0044B1C0(LibCallbackTransform* object)
+void LibCallbackTransform::func_0044B1C0()
 {
-    if (object->unkaf == 0)
+    if (unkaf == 0)
     {
-        if (object->unk94 != 0)
+        if (unk94 != 0)
         {
-            func_00465A90(object->unk94, object);
+            static_cast<FieldRuntime*>(unk94)->remove_display_object(this);
         }
 
-        object->LibTransformOwner::destroy();
-        object->unkaf = 1;
+        this->LibTransformOwner::destroy();
+        unkaf = 1;
     }
 }
 
 /** @brief Detach this transform from its owner when attached. */
-extern "C" void func_0044B210(LibCallbackTransform* object)
+void lib_callback_transform_detach(LibCallbackTransform* object)
 {
     if (object->unk94 != 0)
     {
-        func_00465A90(object->unk94, object);
+        static_cast<FieldRuntime*>(object->unk94)->remove_display_object(object);
     }
 }
 
@@ -263,7 +261,7 @@ void ItemCreationClass1746A0::draw()
  * @param code Retained initialization argument; this routine does not use it.
  * @return True when the six-entry drawing storage was allocated.
  */
-extern "C" bool lib_scissor_init_reset(ItemCreationClass1746A0* object, s32 code)
+bool lib_scissor_init_reset(ItemCreationClass1746A0* object, s32 code)
 {
     object->unk50 = 1;
     object->needs_redraw = 1;
@@ -291,7 +289,7 @@ extern "C" bool lib_scissor_init_reset(ItemCreationClass1746A0* object, s32 code
  * @param height Rectangle height.
  * @return True when the six-entry drawing storage was allocated.
  */
-extern "C" bool lib_scissor_init_rectangle(ItemCreationClass1746A0* object, float x, float y, float width, float height)
+bool lib_scissor_init_rectangle(ItemCreationClass1746A0* object, float x, float y, float width, float height)
 {
     object->unk18.unk00 = x;
     object->unk18.unk04 = y;

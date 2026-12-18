@@ -19,24 +19,24 @@ __ct__23ItemCreationClass184F60Fv = 0x003527D0; // type:func allow_duplicated:Tr
 __dt__14LibClass172320Fv = 0x003523E0; // type:func absolute:True allow_duplicated:True
 __dt__23ItemCreationClass184F60Fv = 0x003523E0; // type:func allow_duplicated:True
 __vt__23ItemCreationClass184EF0 = 0x00184EF0; // absolute:True
-__vt__16FieldClass15BB30 = 0x0015BB30; // absolute:True
-__vt__16FieldClass15BB50 = 0x0015BB50; // absolute:True
-__vt__16FieldClass15BB70 = 0x0015BB70; // absolute:True
+__vt__18FieldNewItemTarget = 0x0015BB30; // absolute:True
+__vt__21FieldRefinementTarget = 0x0015BB50; // absolute:True
+__vt__18FieldUpgradeTarget = 0x0015BB70; // absolute:True
 __vt__23ItemCreationClass184F60 = 0x00184F60; // absolute:True
 __vt__23ItemCreationClass1723F0 = 0x001723F0; // absolute:True
 g_field_context_ref = 0x001B6430; // size:0x4
-D_001B64F8 = 0x001B64F8; // size:0x4
+g_game_state = 0x001B64F8; // size:0x4
 resident_enqueue_object = 0x0011ED90; // type:func absolute:True
 func_23B3A0 = 0x0023B3A0; // type:func allow_duplicated:True
 func_23B3B0 = 0x0023B3B0; // type:func allow_duplicated:True
 resident_get_system = 0x0010D8E0; // type:func absolute:True
-lib_quaternion_from_euler = 0x004CE4C0; // type:func absolute:True
+lib_quaternion_from_euler__FP10FieldVec4BPCf = 0x004CE4C0; // type:func absolute:True
 g_default_bounding_sphere = 0x0050CD30; // absolute:True
 func_0040D890 = 0x0040D890; // type:func absolute:True
 func_0040CF90 = 0x0040CF90; // type:func absolute:True
 memset_guess = 0x0013A678; // type:func absolute:True
-func_0040D930 = 0x0040D930; // type:func absolute:True
-func_0040C9F0 = 0x0040C9F0; // type:func absolute:True
+func_0040D930__FPC28ItemCreationAllocationRecordUi = 0x0040D930; // type:func absolute:True
+func_0040C9F0__FPvs = 0x0040C9F0; // type:func absolute:True
 
 // Item creation windows derived from Field's window base (destructor in Field 1067-00).
 __dl__FPv = 0x00100B40; // type:func absolute:True
@@ -142,8 +142,8 @@ get_default_list_kind__13LibListObjectFv = 0x0036E540; // type:func allow_duplic
 func_0036E550 = 0x0036E550; // type:func allow_duplicated:True
 update__13LibListObjectFv = 0x0036E550; // type:func allow_duplicated:True
 func_0036E560 = 0x0036E560; // type:func allow_duplicated:True
-func_001DD410__16FieldClass150070Fv = 0x0036E560; // absolute:True allow_duplicated:True type:func
-func_001DD410__15FieldListObjectFv = 0x0036E560; // type:func allow_duplicated:True absolute:True
+reserved_slot_5__16FieldClass150070Fv = 0x0036E560; // absolute:True allow_duplicated:True type:func
+reserved_slot_5__15FieldListObjectFv = 0x0036E560; // type:func allow_duplicated:True absolute:True
 render__13LibListObjectFv = 0x0036E560; // type:func allow_duplicated:True
 func_004D0090__17LibTransformOwnerFv = 0x004D0090; // type:func absolute:True allow_duplicated:True
 func_004D00A0__17LibTransformOwnerFv = 0x004D00A0; // type:func absolute:True allow_duplicated:True
@@ -219,41 +219,41 @@ draw__23ItemCreationClass175110Fv = 0x00467670; // type:func absolute:True allow
 func_00413D20__33ItemCreationOptionResourceDisplayFv = 0x002D63F0; // type:func absolute:True allow_duplicated:True
 draw__33ItemCreationOptionResourceDisplayFv = 0x002D5DA0; // type:func absolute:True allow_duplicated:True
 __nw__FUii = 0x00100AC0; // type:func absolute:True
-lib_container_attach_widget = 0x004C6190; // type:func absolute:True allow_duplicated:True
+lib_container_attach_widget__FP12LibContainerP9LibWidget = 0x004C6190; // type:func absolute:True allow_duplicated:True
 
 func_slotf4__22InventorTransferWindowFUi = 0x0034E9C0; // type:func allow_duplicated:True
 __ct__13LibDrawWidgetFv = 0x00464B10; // type:func absolute:True allow_duplicated:True
 __dt__13LibDrawWidgetFv = 0x00464A80; // type:func absolute:True allow_duplicated:True
 __vt__13LibTextWidget = 0x00178750; // absolute:True allow_duplicated:True
 __vt__15LibObject174F20 = 0x00174F20; // absolute:True allow_duplicated:True
-lib_text_init_rectangle = 0x004C7FB0; // type:func absolute:True allow_duplicated:True
+lib_text_init_rectangle__FP13LibTextWidgetffff = 0x004C7FB0; // type:func absolute:True allow_duplicated:True
 init_resource_rectangle__13LibTextWidgetFffffiiUc = 0x004C7FE0; // type:func absolute:True allow_duplicated:True
 init_resource_rectangle__13LibTextWidgetFffffiUiUc = 0x004C7FE0; // type:func absolute:True allow_duplicated:True
-lib_text_init_resource_rectangle = 0x004C7FE0; // type:func absolute:True allow_duplicated:True
-lib_numeric_widget_init_rectangle = 0x00464D90; // type:func absolute:True allow_duplicated:True
+lib_text_init_resource_rectangle__FP13LibTextWidgetiiUcffff = 0x004C7FE0; // type:func absolute:True allow_duplicated:True
+lib_numeric_widget_init_rectangle__FP15LibObject174F20UiiUcffff = 0x00464D90; // type:func absolute:True allow_duplicated:True
 func_004C5A80 = 0x004C5A80; // type:func absolute:True allow_duplicated:True
 
 func_00413020__23ItemCreationClass1723F0Fv = 0x00413020; // absolute:True
 func_00412C10__23ItemCreationClass1723F0Fi = 0x0036E790; // type:func allow_duplicated:True
 func_00412C20__23ItemCreationClass1723F0Fv = 0x0036E7A0; // type:func allow_duplicated:True
 func_00412C30__23ItemCreationClass1723F0Fv = 0x0036E7B0; // type:func allow_duplicated:True
-func_0036E790 = 0x0036E790; // type:func allow_duplicated:True
-func_0036E7A0 = 0x0036E7A0; // type:func allow_duplicated:True
-func_0036E7B0 = 0x0036E7B0; // type:func allow_duplicated:True
+func_0036E790__FPv = 0x0036E790; // type:func allow_duplicated:True
+func_0036E7A0__FPv = 0x0036E7A0; // type:func allow_duplicated:True
+func_0036E7B0__FPv = 0x0036E7B0; // type:func allow_duplicated:True
 
 // Inherited transform hooks in the composite container table.
 destroy__20LibCallbackTransformFv = 0x0044B1C0; // absolute:True
 build_packet__20LibCallbackTransformFPCvPv = 0x0044B240; // absolute:True
-__ct__17FieldObject23CEA0Fv = 0x0023D170; // type:func absolute:True allow_duplicated:True
-func_0023CE80__17FieldObject23CEA0FUcUc = 0x0023CE80; // type:func absolute:True allow_duplicated:True
-func_0023CE60__17FieldObject23CEA0Fff = 0x0023CE60; // type:func absolute:True allow_duplicated:True
-func_0023CF50__17FieldObject23CEA0Fsff = 0x0023CF50; // type:func absolute:True allow_duplicated:True
+__ct__17FieldGridSelectorFv = 0x0023D170; // type:func absolute:True allow_duplicated:True
+func_0023CE80__17FieldGridSelectorFUcUc = 0x0023CE80; // type:func absolute:True allow_duplicated:True
+func_0023CE60__17FieldGridSelectorFff = 0x0023CE60; // type:func absolute:True allow_duplicated:True
+func_0023CF50__17FieldGridSelectorFsff = 0x0023CF50; // type:func absolute:True allow_duplicated:True
 func_0023D170 = 0x0023D170; // type:func absolute:True allow_duplicated:True
 func_0023CE80 = 0x0023CE80; // type:func absolute:True allow_duplicated:True
 func_0023CE60 = 0x0023CE60; // type:func absolute:True allow_duplicated:True
 func_0023CF50 = 0x0023CF50; // type:func absolute:True allow_duplicated:True
 func_421170 = 0x00421170; // type:func absolute:True
-func_420D20 = 0x00420D20; // type:func absolute:True
+func_420D20__FP23ItemCreationClass172870Ui = 0x00420D20; // type:func absolute:True
 
 __vt__25DevelopmentCompleteDialog = 0x00186370; // absolute:True
 g_sound = 0x001B65F8; // size:0x4
@@ -395,7 +395,7 @@ func_slotf4__25DevelopmentCompleteDialogFUi = 0x00354A30; // type:func allow_dup
 func_00263C70__32ItemCreationSelectedDisplayStateFPv = 0x003486F0; // type:func allow_duplicated:True
 func_003486F0 = 0x003486F0; // type:func absolute:True allow_duplicated:True
 get_resource_slot__32ItemCreationSelectedDisplayStateFv = 0x0034FF60; // type:func allow_duplicated:True
-func_0034FF60 = 0x0034FF60; // type:func allow_duplicated:True
+func_0034FF60__FP32ItemCreationSelectedDisplayState = 0x0034FF60; // type:func allow_duplicated:True
 
 __vt__17LineFailureDialog = 0x00186470; // absolute:True
 func_0036EA20 = 0x0036EA20; // type:func allow_duplicated:True
@@ -432,15 +432,15 @@ func_slotb0__23ItemCreationControlHelpFv = 0x0036E840; // type:func allow_duplic
 func_0036E840 = 0x0036E840; // type:func allow_duplicated:True
 func_00359D70 = 0x00359D70; // type:func allow_duplicated:True
 func_slotf4__23ItemCreationControlHelpFUi = 0x00359D70; // type:func allow_duplicated:True
-func_002CE760 = 0x002CE760; // type:func absolute:True allow_duplicated:True
+func_002CE760__FP16FieldClass15AE70Uiiiifff = 0x002CE760; // type:func absolute:True allow_duplicated:True
 
-__ct__16FieldClass153130Fv = 0x0023B6D0; // type:func absolute:True allow_duplicated:True
+__ct__20FieldSelectionWidgetFv = 0x0023B6D0; // type:func absolute:True allow_duplicated:True
 func_0023B6D0 = 0x0023B6D0; // type:func absolute:True allow_duplicated:True
-__dt__16FieldClass153130Fv = 0x0023B620; // type:func absolute:True
+__dt__20FieldSelectionWidgetFv = 0x0023B620; // type:func absolute:True
 __ct__16FieldClass153170Fv = 0x0023B950; // type:func absolute:True allow_duplicated:True
 func_0023B950 = 0x0023B950; // type:func absolute:True allow_duplicated:True
 __dt__16FieldClass153170Fv = 0x0023B8D0; // type:func absolute:True
-func_0023B530__16FieldClass153130FUcUcUcUsUcffff = 0x0023B530; // type:func absolute:True allow_duplicated:True
+func_0023B530__20FieldSelectionWidgetFUcUcUcUsUcffff = 0x0023B530; // type:func absolute:True allow_duplicated:True
 func_0023B530 = 0x0023B530; // type:func absolute:True allow_duplicated:True
 func_0023B850__16FieldClass153170FP13LibTextWidgetUi = 0x0023B850; // type:func absolute:True allow_duplicated:True
 func_0023B850 = 0x0023B850; // type:func absolute:True allow_duplicated:True
@@ -549,7 +549,7 @@ draw__15LibObject172440Fv = 0x004142E0; // type:func absolute:True
 func_slot0c__16FieldClass15AE70Fv = 0x002CEA20; // type:func absolute:True allow_duplicated:True
 func_4C6510 = 0x004C6510; // type:func allow_duplicated:True absolute:True
 func_004C6510 = 0x004C6510; // type:func allow_duplicated:True absolute:True
-lib_queue_display_object = 0x00465B20; // type:func allow_duplicated:True absolute:True
+lib_queue_display_object__FP12FieldRuntimeP17LibTransformOwner = 0x00465B20; // type:func allow_duplicated:True absolute:True
 func_0035D6D0 = 0x0035D6D0; // type:func allow_duplicated:True
 __ct__21InventoryItemTypeListFP32ItemCreationSelectedDisplayState = 0x0035D6D0; // type:func allow_duplicated:True
 __vt__21InventoryItemTypeList = 0x00186C90; // type:u32 absolute:True allow_duplicated:True
@@ -595,7 +595,7 @@ func_slotf4__19CreationSkillWindowFUi = 0x00360500; // type:func allow_duplicate
 func_0035D1B0 = 0x0035D1B0; // type:func allow_duplicated:True
 func_slot104__21InventoryItemTypeListFUi = 0x0035D1B0; // type:func allow_duplicated:True
 
-func_44B190 = 0x0044B190; // type:func absolute:True allow_duplicated:True
+func_44B190__FP20LibCallbackTransformff = 0x0044B190; // type:func absolute:True allow_duplicated:True
 D_00186170 = 0x00186170; // type:u32 allow_duplicated:True absolute:True
 __vt__22MissingMaterialsDialog = 0x00186170; // type:u32 allow_duplicated:True absolute:True
 func_0036E900 = 0x0036E900; // type:func allow_duplicated:True
@@ -619,7 +619,7 @@ func_slota8__20AssignedInventorGridFv = 0x003625E0; // type:func allow_duplicate
 func_slotac__20AssignedInventorGridFv = 0x00362460; // type:func allow_duplicated:True
 func_slota0__20AssignedInventorGridFv = 0x00362990; // type:func allow_duplicated:True
 func_slota4__20AssignedInventorGridFv = 0x00362760; // type:func allow_duplicated:True
-func_0023C550 = 0x0023C550; // type:func absolute:True allow_duplicated:True
+func_0023C550__FP17FieldGridSelectorUc = 0x0023C550; // type:func absolute:True allow_duplicated:True
 func_slot20__16FieldClass15AE70FUi = 0x002CE510; // type:func absolute:True allow_duplicated:True
 __vt__21InsufficientFolDialog = 0x00186270; // type:u32 absolute:True allow_duplicated:True
 func_slotb0__21InsufficientFolDialogFv = 0x00354520; // type:func allow_duplicated:True
@@ -700,8 +700,8 @@ func_00350FA0 = 0x00350FA0; // type:func allow_duplicated:True
 func_slotf4__22AbortDevelopmentDialogFUi = 0x00350FA0; // type:func allow_duplicated:True
 func_00364610 = 0x00364610; // type:func allow_duplicated:True
 func_slotb8__21AvailableInventorGridFv = 0x00364610; // type:func allow_duplicated:True
-func_slot5c__21AvailableInventorGridFv = 0x003641F0; // type:func absolute:True
-func_slotb0__21AvailableInventorGridFv = 0x003644F0; // type:func absolute:True
+func_slot5c__21AvailableInventorGridFv = 0x003641F0; // type:func absolute:True allow_duplicated:True
+func_slotb0__21AvailableInventorGridFv = 0x003644F0; // type:func absolute:True allow_duplicated:True
 func_slotf4__21AvailableInventorGridFUi = 0x00364F50; // type:func
 func_00348700 = 0x00348700; // type:func allow_duplicated:True
 func_slotb4__18WorkshopFullDialogFv = 0x00348700; // type:func allow_duplicated:True
@@ -773,7 +773,7 @@ __dt__23ItemCreationClass174C40Fv = 0x00453000; // type:func absolute:True allow
 func_00413D20__23ItemCreationClass174C40Fv = 0x00453080; // type:func absolute:True allow_duplicated:True
 func_0034AD60 = 0x0034AD60; // type:func allow_duplicated:True
 func_slotf4__23WorkshopSelectionWindowFUi = 0x0034AD60; // type:func allow_duplicated:True
-lib_text_measure_bounds = 0x004C69B0; // type:func absolute:True allow_duplicated:True
+lib_text_measure_bounds__FP13LibTextWidget = 0x004C69B0; // type:func absolute:True allow_duplicated:True
 func_00368B30 = 0x00368B30; // type:func allow_duplicated:True
 func_slot60__24ItemCreationStatusBannerFi = 0x00368B30; // type:func allow_duplicated:True
 __vt__24ItemCreationStatusBanner = 0x001877B0; // absolute:True allow_duplicated:True
@@ -835,16 +835,16 @@ __dt__15LibListSentinelFv = 0x0036E4E0; // type:func allow_duplicated:True
 __vt__7LibLink = 0x00184F08; // absolute:True allow_duplicated:True
 __vt__15LibListSentinel = 0x00184F18; // absolute:True allow_duplicated:True
 
-lib_release_resource_slot = 0x00465430; // type:func absolute:True
+lib_release_resource_slot__FPvi = 0x00465430; // type:func absolute:True
 func_004656B0 = 0x004656B0; // type:func absolute:True
 lib_object_detach_owner = 0x004D65C0; // type:func absolute:True
 
 func_00352340 = 0x00352340; // type:func allow_duplicated:True
 __ct__18InventorStatusListFv = 0x00352340; // type:func allow_duplicated:True
 __vt__14LibClass1721F0 = 0x001721F0; // absolute:True allow_duplicated:True
-item_creation_update_skill_labels = 0x0035FCA0; // type:func
-item_creation_initialize_expansion_costs = 0x00365600; // type:func
-item_creation_restore_workshop_skill_flags = 0x0036AE20; // type:func
+item_creation_update_skill_labels__FP19CreationSkillWindowUs = 0x0035FCA0; // type:func
+item_creation_initialize_expansion_costs__FP23WorkshopExpansionWindowUc = 0x00365600; // type:func
+item_creation_restore_workshop_skill_flags__FP32ItemCreationSelectedDisplayState = 0x0036AE20; // type:func
 
 func_slot50__16FieldClass15AE70FUi = 0x003484A0; // type:func allow_duplicated:True
 func_slot54__16FieldClass15AE70Fv = 0x003484B0; // type:func allow_duplicated:True
@@ -879,8 +879,8 @@ set_move_target__16LibMovementStateFfff = 0x00466E40; // type:func absolute:True
 
 func_slot6c__20StartInventingDialogFv = 0x00358240; // type:func allow_duplicated:True
 func_slot68__20StartInventingDialogFv = 0x00358340; // type:func allow_duplicated:True
-func_0023B3A0__16FieldClass153130Fv = 0x0023B3A0; // type:func absolute:True allow_duplicated:True
-func_0023B3B0__16FieldClass153130FUs = 0x0023B3B0; // type:func absolute:True allow_duplicated:True
+func_0023B3A0__20FieldSelectionWidgetFv = 0x0023B3A0; // type:func absolute:True allow_duplicated:True
+move_selection__20FieldSelectionWidgetFUs = 0x0023B3B0; // type:func absolute:True allow_duplicated:True
 
 func_00352DC0 = 0x00352DC0; // type:func absolute:True allow_duplicated:True
 func_00352B00 = 0x00352B00; // type:func absolute:True allow_duplicated:True
@@ -891,24 +891,24 @@ func_0034CE00 = 0x0034CE00; // type:func absolute:True allow_duplicated:True
 func_00261150__32ItemCreationSelectedDisplayStateFv = 0x003486E0; // type:func allow_duplicated:True
 func_003486E0 = 0x003486E0; // type:func absolute:True allow_duplicated:True
 
-item_creation_rebuild_line_target = 0x003698E0; // type:func
+item_creation_rebuild_line_target__FP32ItemCreationSelectedDisplayStateUc = 0x003698E0; // type:func
 
-item_creation_advance_inventor_transfer = 0x00369B80; // type:func
+item_creation_advance_inventor_transfer__FP32ItemCreationSelectedDisplayStatei = 0x00369B80; // type:func
 
-item_creation_inventor_skill_message = 0x00369F20; // type:func
+item_creation_inventor_skill_message__FPvUc = 0x00369F20; // type:func
 
-item_creation_inventor_skill_mask = 0x00369FA0; // type:func
+item_creation_inventor_skill_mask__FPvUc = 0x00369FA0; // type:func
 
-item_creation_select_inventor_for_swap = 0x0036A050; // type:func
+item_creation_select_inventor_for_swap__FP32ItemCreationSelectedDisplayStatePvs = 0x0036A050; // type:func
 
-item_creation_show_inventor_information = 0x0036A500; // type:func
+item_creation_show_inventor_information__FP32ItemCreationSelectedDisplayStatePvs = 0x0036A500; // type:func
 
-item_creation_refresh_team_and_transfer_windows = 0x0036A5D0; // type:func
+item_creation_refresh_team_and_transfer_windows__FP32ItemCreationSelectedDisplayStateUc = 0x0036A5D0; // type:func
 
-item_creation_build_transfer_inventor_list = 0x0036A780; // type:func
+item_creation_build_transfer_inventor_list__FP32ItemCreationSelectedDisplayStateUsUc = 0x0036A780; // type:func
 
 func_002D5CF0__33ItemCreationOptionResourceDisplayFPvP19FieldResourceRecordUi = 0x002D5CF0; // type:func absolute:True allow_duplicated:True
-func_002D6410__33ItemCreationOptionResourceDisplayFv = 0x002D6410; // type:func absolute:True allow_duplicated:True
+clear_resources__33ItemCreationOptionResourceDisplayFv = 0x002D6410; // type:func absolute:True allow_duplicated:True
 func_002D6440__33ItemCreationOptionResourceDisplayFffP19FieldResourceRecord = 0x002D6440; // type:func absolute:True allow_duplicated:True
 
 func_slot6c__22AbortDevelopmentDialogFv = 0x00350E00; // type:func
@@ -921,14 +921,14 @@ func_slotb0__21InventionPolicyWindowFv = 0x0035F2D0; // type:func allow_duplicat
 
 func_slot5c__23ItemCreationControlHelpFv = 0x00359C80; // type:func allow_duplicated:True
 
-lib_moving_widget_init_position = 0x00467360; // type:func absolute:True
+lib_moving_widget_init_position__FP23ItemCreationClass175030ff = 0x00467360; // type:func absolute:True
 
 func_002D5CF0 = 0x002D5CF0; // type:func absolute:True allow_duplicated:True
 func_002D6410 = 0x002D6410; // type:func absolute:True allow_duplicated:True
 func_002D6440 = 0x002D6440; // type:func absolute:True allow_duplicated:True
 
-item_creation_current_workshop_id = 0x0036AFE0; // type:func
-item_creation_current_workshop_name_key = 0x0036B0E0; // type:func
+item_creation_current_workshop_id__FP32ItemCreationSelectedDisplayState = 0x0036AFE0; // type:func
+item_creation_current_workshop_name_key__FPv = 0x0036B0E0; // type:func
 windows_ready__32ItemCreationSelectedDisplayStateFv = 0x0036EBC0; // type:func allow_duplicated:True
 func_00263C80__32ItemCreationSelectedDisplayStateFPv = 0x0036EBE0; // type:func allow_duplicated:True
 func_00263CA0__32ItemCreationSelectedDisplayStateFSc = 0x0036EBF0; // type:func allow_duplicated:True
@@ -939,14 +939,14 @@ get_default_list_kind__32ItemCreationSelectedDisplayStateFv = 0x0036EBD0; // typ
 
 func_00457470 = 0x00457470; // type:func absolute:True allow_duplicated:True
 func_457470 = 0x00457470; // type:func absolute:True allow_duplicated:True
-item_creation_save_workshop_lines = 0x0036A8F0; // type:func
+item_creation_save_workshop_lines__FP32ItemCreationSelectedDisplayState = 0x0036A8F0; // type:func
 item_creation_save_and_enqueue_selection = 0x0036DEA0; // type:func allow_duplicated:True
-func_001DD7B0__32ItemCreationSelectedDisplayStateFv = 0x0036DEA0; // type:func allow_duplicated:True
+release__32ItemCreationSelectedDisplayStateFv = 0x0036DEA0; // type:func allow_duplicated:True
 
-item_creation_schedule_inventor_resource = 0x0036C1C0; // type:func
+item_creation_schedule_inventor_resource__FP32ItemCreationSelectedDisplayState = 0x0036C1C0; // type:func
 
-func_413C00 = 0x00413C00; // type:func absolute:True allow_duplicated:True
-func_4138E0 = 0x004138E0; // type:func absolute:True allow_duplicated:True
+func_413C00__FP14LibClass1723F0iiifff = 0x00413C00; // type:func absolute:True allow_duplicated:True
+func_4138E0__FP14LibClass1723F0iii = 0x004138E0; // type:func absolute:True allow_duplicated:True
 
 get_box_cull_center__17LibTransformOwnerFPv = 0x0036E730; // type:func allow_duplicated:True
 set_fade_alpha__17LibTransformOwnerFff = 0x0036E740; // type:func allow_duplicated:True
@@ -968,7 +968,7 @@ copy_scale__20LibOrientedTransformFPC10LibVector4 = 0x0036E6D0; // type:func all
 set_scale_vector__20LibOrientedTransformFPC10LibVector4 = 0x0036E6F0; // type:func allow_duplicated:True
 set_scale__20LibOrientedTransformFfff = 0x0036E710; // type:func allow_duplicated:True
 
-item_creation_activate_window_group = 0x0036BC90; // type:func
+item_creation_activate_window_group__FP32ItemCreationSelectedDisplayStateUc = 0x0036BC90; // type:func
 
 get_bounding_sphere__17LibTransformOwnerFv = 0x0036E760; // type:func allow_duplicated:True
 
@@ -990,7 +990,7 @@ func_slot5c__20AssignedInventorGridFv = 0x003608C0; // type:func allow_duplicate
 func_003608C0 = 0x003608C0; // type:func absolute:True allow_duplicated:True
 
 __ct__17FieldObject23BE00Fv = 0x0023BE00; // type:func absolute:True allow_duplicated:True
-func_0023BB20__17FieldObject23BE00FffffP17FieldObject23CEA0Ui = 0x0023BB20; // type:func absolute:True allow_duplicated:True
+func_0023BB20__17FieldObject23BE00FffffP17FieldGridSelectorUi = 0x0023BB20; // type:func absolute:True allow_duplicated:True
 func_0023B9B0__17FieldObject23BE00Ffs = 0x0023B9B0; // type:func absolute:True allow_duplicated:True
 
 func_slot10c__21InventoryItemTypeListFUiUi = 0x0035C4D0; // type:func allow_duplicated:True
@@ -998,11 +998,11 @@ func_slotf8__22InventorTransferWindowFUs = 0x0034E4D0; // type:func allow_duplic
 
 func_slotf8__23ItemCreationClass185A60FUs = 0x0034F9B0; // type:func allow_duplicated:True
 
-item_creation_restore_workshop_assignments = 0x0036AAA0; // type:func allow_duplicated:True
+item_creation_restore_workshop_assignments__FP32ItemCreationSelectedDisplayState = 0x0036AAA0; // type:func allow_duplicated:True
 
-func_0023B310__16FieldClass153130Fv = 0x0023B310; // type:func absolute:True allow_duplicated:True
+reset_selection__20FieldSelectionWidgetFv = 0x0023B310; // type:func absolute:True allow_duplicated:True
 
-func_0023B280__16FieldClass153130FUs = 0x0023B280; // type:func absolute:True allow_duplicated:True
+func_0023B280__20FieldSelectionWidgetFUs = 0x0023B280; // type:func absolute:True allow_duplicated:True
 
 func_0023B280 = 0x0023B280; // type:func absolute:True allow_duplicated:True
 
@@ -1014,45 +1014,45 @@ func_slot6c__16FieldClass15AE70Fv = 0x00348500; // type:func allow_duplicated:Tr
 func_slot24__16FieldClass15AE70FUc = 0x00348400; // type:func allow_duplicated:True
 func_slot28__16FieldClass15AE70Fv = 0x00348410; // type:func allow_duplicated:True
 func_slotf4__23ItemCreationClass185A60FUi = 0x0034FD50; // type:func
-__ct__16FieldClass15BB90Fv = 0x002FE790; // type:func absolute:True
-lib_text_set_resource = 0x004C6DF0; // type:func absolute:True
+__ct__22FieldStatusModelWindowFv = 0x002FE790; // type:func absolute:True
+lib_text_set_resource__FP13LibTextWidgetiUiUc = 0x004C6DF0; // type:func absolute:True
 lib_multiline_text_set_resource = 0x0045F690; // type:func absolute:True
-lib_panel_detach = 0x004C4A90; // type:func absolute:True
+lib_panel_detach__FP8LibPanel = 0x004C4A90; // type:func absolute:True
 
 field_queue_window_removal = 0x002CFE10; // type:func absolute:True
-field_play_menu_sound = 0x002CFE40; // type:func absolute:True
+field_play_menu_sound__FP16FieldMenuManagers = 0x002CFE40; // type:func absolute:True
 
 lib_multiline_text_init_rectangle = 0x004616D0; // type:func absolute:True allow_duplicated:True
 
-lib_panel_set_colors = 0x004C5590; // type:func absolute:True allow_duplicated:True
+lib_panel_set_colors__FP8LibPanelPC21LibWidgetColors4C5590 = 0x004C5590; // type:func absolute:True allow_duplicated:True
 
-lib_list_indicator_init = 0x0041A930; // type:func absolute:True allow_duplicated:True
-lib_indexed_resource_init = 0x004530E0; // type:func absolute:True
-lib_item_code_init_rectangle = 0x00413F70; // type:func absolute:True
-lib_detail_code_init_rectangle = 0x004143F0; // type:func absolute:True
-lib_draw_state_init = 0x00453FF0; // type:func absolute:True
+lib_list_indicator_init__FP16LibListIndicatorfffff = 0x0041A930; // type:func absolute:True allow_duplicated:True
+lib_indexed_resource_init__FP23ItemCreationClass174C40ffi = 0x004530E0; // type:func absolute:True
+lib_item_code_init_rectangle__FP15LibObject172410ffffUsUcUc = 0x00413F70; // type:func absolute:True
+lib_detail_code_init_rectangle__FP15LibObject172440UsUcUcffff = 0x004143F0; // type:func absolute:True
+lib_draw_state_init__17LibImageAnimationFv = 0x00453FF0; // type:func absolute:True
 lib_multiline_text_init_resource_rectangle = 0x00461720; // type:func absolute:True
 resident_next_random_word = 0x0010CF80; // type:func absolute:True
-lib_scissor_init_reset = 0x0044B510; // type:func absolute:True
-lib_scissor_init_rectangle = 0x0044B570; // type:func absolute:True
+lib_scissor_init_reset__FP23ItemCreationClass1746A0i = 0x0044B510; // type:func absolute:True
+lib_scissor_init_rectangle__FP23ItemCreationClass1746A0ffff = 0x0044B570; // type:func absolute:True
 __dt__13LibListObjectFv = 0x003EF6C0; // type:func absolute:True allow_duplicated:True
 __vt__13LibListObject = 0x00171EA0; // absolute:True allow_duplicated:True
 
-lib_container_init = 0x004C6510; // type:func size:0xC8 absolute:True allow_duplicated:True
+lib_container_init__FP12LibContaineriffifi = 0x004C6510; // type:func size:0xC8 absolute:True allow_duplicated:True
 
-lib_panel_init_rectangle = 0x004C5A80; // type:func size:0xD8 absolute:True allow_duplicated:True
+lib_panel_init_rectangle__FP8LibPanelifffff = 0x004C5A80; // type:func size:0xD8 absolute:True allow_duplicated:True
 
-lib_marker_init_rectangle = 0x00421170; // type:func size:0xC8 absolute:True allow_duplicated:True
+lib_marker_init_rectangle__FP23ItemCreationClass172870ffff = 0x00421170; // type:func size:0xC8 absolute:True allow_duplicated:True
 
-field_attach_model_display = 0x002FD1D0; // type:func size:0x4C absolute:True allow_duplicated:True
+field_attach_model_display__FP22FieldStatusModelWindow = 0x002FD1D0; // type:func size:0x4C absolute:True allow_duplicated:True
 
-lib_allocation_get_identifier = 0x0040D890; // type:func absolute:True allow_duplicated:True
+lib_allocation_get_identifier__FPC28ItemCreationAllocationRecord = 0x0040D890; // type:func absolute:True allow_duplicated:True
 
-lib_collect_unequipped_allocations = 0x0040CF90; // type:func absolute:True allow_duplicated:True
+lib_collect_unequipped_allocations__FPCvPP28ItemCreationAllocationRecordUs = 0x0040CF90; // type:func absolute:True allow_duplicated:True
 
-field_cancel_model_request = 0x002FD940; // type:func absolute:True allow_duplicated:True
+field_cancel_model_request__FP22FieldStatusModelWindow = 0x002FD940; // type:func absolute:True allow_duplicated:True
 
-field_request_model_resource = 0x002FDC00; // type:func absolute:True allow_duplicated:True
+field_request_model_resource__FP22FieldStatusModelWindowi = 0x002FDC00; // type:func absolute:True allow_duplicated:True
 
 func_slot5c__16FieldClass15AD40Fv = 0x002CD7C0; // type:func absolute:True allow_duplicated:True
 
@@ -1068,11 +1068,11 @@ resident_heap_allocate = 0x00113710; // type:func absolute:True allow_duplicated
 
 resident_sound_play = 0x00112400; // type:func absolute:True allow_duplicated:True
 
-lib_panel_init_transform = 0x004C4AB0; // type:func absolute:True allow_duplicated:True
+lib_panel_init_transform__FP8LibPanelf = 0x004C4AB0; // type:func absolute:True allow_duplicated:True
 
-lib_load_resource_slot = 0x004656B0; // type:func absolute:True allow_duplicated:True
+lib_load_resource_slot__FP12FieldRuntimePv = 0x004656B0; // type:func absolute:True allow_duplicated:True
 
-field_replace_model_camera = 0x002FD220; // type:func absolute:True allow_duplicated:True
+field_replace_model_camera__FP22FieldStatusModelWindowPv = 0x002FD220; // type:func absolute:True allow_duplicated:True
 
 remove_node__13LibUpdateListFPv = 0x004D72A0; // type:func absolute:True allow_duplicated:True
 append_node__13LibUpdateListFPvi = 0x004D74F0; // type:func absolute:True allow_duplicated:True
@@ -1080,16 +1080,16 @@ prepend_node__13LibUpdateListFPvi = 0x004D7450; // type:func absolute:True allow
 insert_node_after__13LibUpdateListFPvPvi = 0x004D73B0; // type:func absolute:True allow_duplicated:True
 
 func_002D3CC0 = 0x002D3CC0; // type:func absolute:True allow_duplicated:True
-field_find_resource_record = 0x002D3CC0; // type:func absolute:True allow_duplicated:True
+field_find_resource_record__FPC16FieldBufferSlotsi = 0x002D3CC0; // type:func absolute:True allow_duplicated:True
 
 func_002D3D80 = 0x002D3D80; // type:func absolute:True allow_duplicated:True
-field_get_aligned_allocation = 0x002D3D80; // type:func absolute:True allow_duplicated:True
+field_get_aligned_allocation__FPC16FieldBufferSlotsUi = 0x002D3D80; // type:func absolute:True allow_duplicated:True
 
 update_transform_matrix__17LibTransformOwnerFv = 0x004D0090; // type:func allow_duplicated:True absolute:True
 get_transform_matrix__17LibTransformOwnerFv = 0x004D00A0; // type:func allow_duplicated:True absolute:True
 g_frame_seconds = 0x001B6690; // absolute:True
 resident_random_range = 0x0010CC40; // type:func absolute:True
-lib_compute_checksum = 0x00457470; // type:func absolute:True allow_duplicated:True
+lib_compute_checksum__FUsPCvi = 0x00457470; // type:func absolute:True allow_duplicated:True
 g_renderer = 0x001B661C; // absolute:True
 g_texture_cache = 0x001B663C; // absolute:True
 g_packet_queue = 0x001B65DC; // absolute:True
@@ -1105,3 +1105,113 @@ resident_get_entry_table = 0x00101290; // type:func absolute:True
 resident_find_entry = 0x00101440; // type:func absolute:True
 resident_get_allocation_heap = 0x00100C90; // type:func absolute:True
 resident_exchange_allocation_heap = 0x00100C80; // type:func absolute:True
+
+// Methods converted from extern "C" functions.
+func_0020F230__FP18FieldDisplayScriptUiUiUiScUiUifff = 0x0020F230; // type:func absolute:True
+func_0022A160__FPv = 0x0022A160; // type:func absolute:True
+func_0023C710__FP17FieldGridSelector = 0x0023C710; // type:func absolute:True
+func_0023C7B0__FP17FieldGridSelector = 0x0023C7B0; // type:func absolute:True
+func_0023CB30__FP17FieldGridSelector = 0x0023CB30; // type:func absolute:True
+func_0023CEA0__FP17FieldGridSelectorUi = 0x0023CEA0; // type:func absolute:True
+switch_music_track__FP14FieldSoundListiii = 0x0027CB50; // type:func absolute:True
+find_record_by_byte__FP20FieldRecordSelectionSc = 0x0028E240; // type:func absolute:True
+select_nonzero_entries__FP20FieldRecordSelection = 0x0028E3D0; // type:func absolute:True
+func_002CDFB0__FP15FieldStateCE420 = 0x002CDFB0; // type:func absolute:True
+func_002CE420__FP15FieldStateCE420UcUiUsUs = 0x002CE420; // type:func absolute:True
+func_002D5260__FP16FieldClass15B200ff = 0x002D5260; // type:func absolute:True
+create_coloured_panel__FP16FieldClass15B200UcUcPC21LibWidgetColors4C5590ffff = 0x002D5290; // type:func absolute:True
+func_002FAF50__FP18FieldNewItemTargetUcUcUcUcUcUc = 0x002FAF50; // type:func absolute:True
+func_002FB510__FPC17FieldStateTargetsUc = 0x002FB510; // type:func absolute:True
+func_002FB560__FP17FieldStateTargets = 0x002FB560; // type:func absolute:True
+func_002FBED0__Fs = 0x002FBED0; // type:func absolute:True
+func_002FC310__FP21FieldRefinementTargetUcUcUcUcUcUcs = 0x002FC310; // type:func absolute:True
+func_002FC730__Fs = 0x002FC730; // type:func absolute:True
+func_002FC880__Fs = 0x002FC880; // type:func absolute:True
+func_002FCC50__FP18FieldUpgradeTargetUcUcUcUcUcss = 0x002FCC50; // type:func absolute:True
+func_002FD1B0__FP17FieldFloatState5Cfffff = 0x002FD1B0; // type:func absolute:True
+func_002FD2E0__FP22FieldStatusModelWindowfffff = 0x002FD2E0; // type:func absolute:True
+func_002FD480__FPC22FieldStatusModelWindow = 0x002FD480; // type:func absolute:True
+func_002FDA70__FP22FieldStatusModelWindowii = 0x002FDA70; // type:func absolute:True
+func_00348B60__FP20AssignInventorDialogUs = 0x00348B60; // type:func
+func_00349DE0__FP21WorkshopInventorStripUi = 0x00349DE0; // type:func
+func_0034A1E0__FP21WorkshopInventorStripUs = 0x0034A1E0; // type:func
+func_0034A670__FP23WorkshopSelectionWindowUc = 0x0034A670; // type:func
+func_0034A7A0__FP23WorkshopSelectionWindowUc = 0x0034A7A0; // type:func
+func_0034B970__FP21InventorTalentsWindow = 0x0034B970; // type:func
+func_0034D340__FP21TransferInventorStrip = 0x0034D340; // type:func
+func_0034D980__FP22InventorTransferWindowUc = 0x0034D980; // type:func
+func_0034DA30__FP22InventorTransferWindow = 0x0034DA30; // type:func
+func_0034DB00__FP22InventorTransferWindowUc = 0x0034DB00; // type:func
+func_0034FA70__FP23ItemCreationClass185A60 = 0x0034FA70; // type:func
+func_003500D0__FP20InadequateLineDialogUc = 0x003500D0; // type:func
+func_003501B0__FP20InadequateLineDialogUi = 0x003501B0; // type:func allow_duplicated:True
+func_00350DE0__FPv = 0x00350DE0; // type:func
+func_00350DF0__FPv = 0x00350DF0; // type:func
+func_00351510__FP20InventorStatusWindowUc = 0x00351510; // type:func
+func_00351C30__FPv = 0x00351C30; // type:func allow_duplicated:True
+func_00351C40__FPv = 0x00351C40; // type:func allow_duplicated:True
+func_00352020__FP18InventorStatusListUii = 0x00352020; // type:func
+func_003527C0__FP20LibCallbackTransformUs = 0x003527C0; // type:func
+func_00352DE0__FP17ItemDetailsWindow = 0x00352DE0; // type:func
+func_00356160__FP23ItemCreationClass186770 = 0x00356160; // type:func
+func_003565A0__FP23ItemCreationClass186770Us = 0x003565A0; // type:func
+func_00356780__FP23ItemCreationClass186770Us = 0x00356780; // type:func
+func_003568F0__FP23ItemCreationClass186770UcUcUc = 0x003568F0; // type:func
+func_00356FD0__FP23ItemCreationClass186770 = 0x00356FD0; // type:func
+func_0035B310__FP25InventoryItemInstanceListPC28ItemCreationAllocationRecord = 0x0035B310; // type:func
+func_0035CAD0__FP21InventoryItemTypeListPC26ItemCreationCategoryRecord = 0x0035CAD0; // type:func
+func_0035D0C0__FP21InventoryItemTypeListi = 0x0035D0C0; // type:func
+func_0035D7C0__FP19PlanItemGroupWindowUc = 0x0035D7C0; // type:func
+func_0035E150__FP19PlanItemGroupWindowsiSc = 0x0035E150; // type:func
+func_00360E60__FP20AssignedInventorGridUs = 0x00360E60; // type:func
+func_00360FD0__FP20AssignedInventorGrid = 0x00360FD0; // type:func
+func_003610D0__FP20AssignedInventorGridUi = 0x003610D0; // type:func
+func_00361220__FP20AssignedInventorGrid = 0x00361220; // type:func
+func_003614B0__FP20AssignedInventorGrid = 0x003614B0; // type:func
+func_003623C0__FP20AssignedInventorGridUc = 0x003623C0; // type:func
+func_00363D20__FP20AssignedInventorGrid = 0x00363D20; // type:func
+func_00364090__FP21AvailableInventorGridUs = 0x00364090; // type:func
+func_003641F0__FPv = 0x003641F0; // type:func allow_duplicated:True
+func_003644F0__FP21AvailableInventorGrid = 0x003644F0; // type:func allow_duplicated:True
+func_00364D20__FP21AvailableInventorGrid = 0x00364D20; // type:func
+func_00364E00__FP21AvailableInventorGridUi = 0x00364E00; // type:func
+func_00365F20__FP23WorkshopExpansionWindow = 0x00365F20; // type:func
+func_00366050__FP23WorkshopExpansionWindow = 0x00366050; // type:func
+func_00366F10__FP22DevelopmentTeamsWindow = 0x00366F10; // type:func
+func_00368370__FP20ItemCreationMainMenu = 0x00368370; // type:func
+func_00369510__FP21ItemCreationSelection = 0x00369510; // type:func
+func_003696B0__FP21ItemCreationSelectionUs = 0x003696B0; // type:func
+func_00369EB0__FP32ItemCreationSelectedDisplayState = 0x00369EB0; // type:func
+func_0036B1E0__FP32ItemCreationSelectedDisplayStateUi = 0x0036B1E0; // type:func
+func_0036B360__FP32ItemCreationSelectedDisplayStateUi = 0x0036B360; // type:func
+func_0036B6E0__FP32ItemCreationSelectedDisplayStateUi = 0x0036B6E0; // type:func
+func_0036BA10__FP32ItemCreationSelectedDisplayStateUi = 0x0036BA10; // type:func
+func_0036C080__FP32ItemCreationSelectedDisplayStateiUi = 0x0036C080; // type:func
+func_0036CD60__FPv = 0x0036CD60; // type:func
+func_0036CD70__FP32ItemCreationSelectedDisplayState = 0x0036CD70; // type:func
+func_0036EC10__FPv = 0x0036EC10; // type:func
+func_0036EC20__FPv = 0x0036EC20; // type:func
+func_0036EC30__FPv = 0x0036EC30; // type:func
+func_0036EC40__FPv = 0x0036EC40; // type:func
+func_0036EC50__FPv = 0x0036EC50; // type:func
+func_0036EC60__FPv = 0x0036EC60; // type:func
+func_0036EC70__FPv = 0x0036EC70; // type:func
+func_0036EC80__FPv = 0x0036EC80; // type:func
+func_0036EC90__FPv = 0x0036EC90; // type:func
+func_0036ECA0__FPv = 0x0036ECA0; // type:func
+func_0036EDB0__FP16FieldCountedListPv = 0x0036EDB0; // type:func
+func_0036EE40__FP16FieldCountedListP13FieldListNodePCPv = 0x0036EE40; // type:func
+func_0036EEF0__FP16FieldCountedList = 0x0036EEF0; // type:func
+func_0036EF70__FP16FieldCountedListi = 0x0036EF70; // type:func
+func_0036EFB0__FP16FieldCountedListPv = 0x0036EFB0; // type:func
+func_0036F040__FP16FieldCountedListPv = 0x0036F040; // type:func
+func_0036F0D0__FP16FieldCountedListPv = 0x0036F0D0; // type:func
+func_0036F160__FP16FieldCountedListi = 0x0036F160; // type:func
+func_0036F1A0__FP16FieldCountedListPv = 0x0036F1A0; // type:func
+func_0036F230__FP16FieldCountedListi = 0x0036F230; // type:func
+func_0036F270__FP16FieldCountedListPv = 0x0036F270; // type:func
+func_40B7E0__FP23ItemCreationRuntimeData = 0x0040B7E0; // type:func absolute:True
+func_413460__FP14LibClass1723F0 = 0x00413460; // type:func absolute:True
+func_4135D0__FP14LibClass1723F0 = 0x004135D0; // type:func absolute:True
+func_413750__FP14LibClass1723F0 = 0x00413750; // type:func absolute:True
+func_40D2E0__FP28ItemCreationAllocationRecordUsUcPCUsbb = 0x0040D2E0; // type:func absolute:True

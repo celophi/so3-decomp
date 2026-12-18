@@ -63,7 +63,7 @@ segments:
         name: cstatus
         linker_section: .rodata.00351550
         rodata_anchors:
-          - {function: status_select_alphanumeric_grid, offset: 0x0, size: 0x18}
+          - {function: status_select_alphanumeric_grid__FP16StatusNameWindowUc, offset: 0x0, size: 0x18}
         linker_section_order: .rodata
       - [0x91E8, rodatabin, data_00351568]
       - start: 0x91F0

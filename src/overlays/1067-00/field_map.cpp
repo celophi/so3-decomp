@@ -37,10 +37,10 @@
 #include "overlays/lib/color_fade.h"
 #include "overlays/1067-00/field_map.h"
 
-extern "C" const FieldRecord302610 D_302610[];
+extern const FieldRecord302610 D_302610[];
 
 /** Completion receiver with vtable D_153720 in main data and a request flag. */
-class FieldClass153720 : public FieldClass1DD400
+class FieldClass153720 : public FieldCallback
 {
 public:
     /** @brief Start with the request flag clear. */
@@ -50,7 +50,7 @@ public:
      * @brief Flag the request.
      * @param argument Unused.
      */
-    virtual void func_001DDB30(void* argument);
+    virtual void on_notify(void* argument);
 
     u8 requested : 1;
     u8 unk04_1 : 7;
@@ -144,7 +144,7 @@ inline void LibMessageWindow::func_004619E0()
 /** @brief Cut the text short the first time the field or the window asks for it, then run the window's states. */
 void FieldClass153640::func_00412C40()
 {
-    if (g_field_context_ref->context->unkde_2 || receiver.requested)
+    if (g_field_context_ref->context->transition_active || receiver.requested)
     {
         if (!cut)
         {
@@ -180,10 +180,10 @@ void FieldClass153640::func_004619B0()
 
     if (clear_context_flag)
     {
-        g_field_context_ref->context->unk38->unk4c8_0 = 0;
+        g_field_context_ref->context->script->event_active = 0;
     }
 
-    g_field_context_ref->context->unk08->unke0->unk13c4 = 3;
+    g_field_context_ref->context->loader->map_window->unk13c4 = 3;
 }
 
 /** Partial state object with a flag halfword. */
@@ -213,7 +213,7 @@ struct FieldOwner24E860
  * @brief Release the target's container and effect handle and set its state to five.
  * @param owner Target receiver.
  */
-extern "C" void func_0024E7C0(FieldOwner24E860* owner)
+void func_0024E7C0(FieldOwner24E860* owner)
 {
     owner->child = 0;
     owner->unk134 = 0;
@@ -238,7 +238,7 @@ extern "C" void func_0024E7C0(FieldOwner24E860* owner)
  * @param owner Target receiver.
  * @return One when the state object exists and its first flag is set.
  */
-extern "C" s32 func_0024E830(FieldOwner24E860* owner)
+s32 func_0024E830(FieldOwner24E860* owner)
 {
     FieldFlags24E830* state = owner->unk11c;
 
@@ -264,7 +264,7 @@ void func_0024E860(FieldOwner24E860* owner, u32 value)
 {
     if (owner->child != 0)
     {
-        owner->child->func_001DD7B0();
+        owner->child->release();
         owner->child = 0;
     }
 
@@ -310,18 +310,17 @@ static inline bool shape_shown(u8 flags)
 /**
  * @brief Mark every visible event shape on the map with a triangle, coloured by the shape's kind; on maps with
  *        hidden areas, only shapes in explored cells are shown.
- * @param map Map window.
  */
-extern "C" void func_0024E8B0(FieldClass153730* map)
+void FieldMapWindow::draw_event_markers()
 {
-    resident_packet_set_alpha_2(map->packet, D_4ED330[0]);
-    FieldClass1505B0* list = static_cast<FieldClass1505B0*>(g_field_context_ref->context->unk3c);
-    FieldClass1505B0* shape = list;
-    s64 depth = map->depth + 2;
+    resident_packet_set_alpha_2(this->packet, D_4ED330[0]);
+    FieldEventShape* list = static_cast<FieldEventShape*>(g_field_context_ref->context->event_shapes);
+    FieldEventShape* shape = list;
+    s64 depth = this->depth + 2;
 
     for (;;)
     {
-        shape = static_cast<FieldClass1505B0*>(shape->unk08);
+        shape = static_cast<FieldEventShape*>(shape->next);
 
         if (list == shape)
         {
@@ -337,7 +336,7 @@ extern "C" void func_0024E8B0(FieldClass153730* map)
 
         if (shape->unk1c & 2)
         {
-            FieldClass150570* box = static_cast<FieldClass150570*>(shape);
+            FieldScriptRectShape* box = static_cast<FieldScriptRectShape*>(shape);
 
             if (!shape_shown(box->unk90) && !(box->unk90 & 0x20))
             {
@@ -348,7 +347,7 @@ extern "C" void func_0024E8B0(FieldClass153730* map)
         }
         else
         {
-            FieldClass150530* cylinder = static_cast<FieldClass150530*>(shape);
+            FieldScriptCylinderShape* cylinder = static_cast<FieldScriptCylinderShape*>(shape);
 
             if (!shape_shown(cylinder->unk50) && !(cylinder->unk50 & 0x20))
             {
@@ -359,24 +358,24 @@ extern "C" void func_0024E8B0(FieldClass153730* map)
         }
 
         FieldVec4A point;
-        func_00433730(map->matrix, &shape->unk20, &point);
-        s32 map_x = map->values->origin_x + (s32)(point.x / 19.53125f);
-        s32 scrolled_x = map_x - map->scroll_x;
-        s32 x = scrolled_x + map->view_x;
-        s32 map_y = map->values->origin_y + (s32)(-point.z / 19.53125f);
-        s32 scrolled_y = map_y - map->scroll_y;
-        s32 y = scrolled_y + map->view_y;
+        func_00433730(matrix, &shape->unk20, &point);
+        s32 map_x = values->origin_x + (s32)(point.x / 19.53125f);
+        s32 scrolled_x = map_x - scroll_x;
+        s32 x = scrolled_x + view_x;
+        s32 map_y = values->origin_y + (s32)(-point.z / 19.53125f);
+        s32 scrolled_y = map_y - scroll_y;
+        s32 y = scrolled_y + view_y;
 
-        if (x < map->request_x || x >= map->request_x + map->request_width || y < map->request_y ||
-            y >= map->request_y + map->request_height)
+        if (x < request_x || x >= request_x + request_width || y < request_y ||
+            y >= request_y + request_height)
         {
             continue;
         }
 
-        if (map->values->flags & 1)
+        if (values->flags & 1)
         {
-            s32 columns = map->values->width / 16;
-            s32 base = D_303CB0[g_field_context_ref->context->unk08->unkb8].unk04;
+            s32 columns = values->width / 16;
+            s32 base = D_303CB0[g_field_context_ref->context->loader->map_index].unk04;
             FieldNameSection* section =
                 (FieldNameSection*)resident_find_entry(resident_get_entry_table(resident_get_system()), 4);
             s32 cell = base + (map_x / 16 + columns * (map_y / 16));
@@ -405,36 +404,36 @@ extern "C" void func_0024E8B0(FieldClass153730* map)
             break;
         }
 
-        FieldMapMarkerPacket* marker = reinterpret_cast<FieldMapMarkerPacket*>(resident_packet_reserve(map->packet, 4));
+        FieldMapMarkerPacket* marker = reinterpret_cast<FieldMapMarkerPacket*>(resident_packet_reserve(this->packet, 4));
 
         if (!marker)
         {
             return;
         }
 
-        marker->tag = map->marker.tag;
-        marker->registers = map->marker.registers;
+        marker->tag = this->marker.tag;
+        marker->registers = this->marker.registers;
         marker->prim = 0x243;
-        marker->rgba = map_marker_colour(map->unk13d0, colour & 0xFF000000);
-        marker->vertices[0] = (depth << 32) | (((x + map->screen_left) << 4) | ((u64)((y + 5 + map->screen_top) << 4) << 16));
-        marker->vertices[1] = (depth << 32) | (((x - 5 + map->screen_left) << 4) | ((u64)((y - 5 + map->screen_top) << 4) << 16));
-        marker->vertices[2] = (depth << 32) | (((x + 5 + map->screen_left) << 4) | ((u64)((y - 5 + map->screen_top) << 4) << 16));
-        resident_packet_align_cursor(map->packet, reinterpret_cast<u8*>(marker + 1));
-        marker = reinterpret_cast<FieldMapMarkerPacket*>(resident_packet_reserve(map->packet, 4));
+        marker->rgba = map_marker_colour(this->unk13d0, colour & 0xFF000000);
+        marker->vertices[0] = (depth << 32) | (((x + this->screen_left) << 4) | ((u64)((y + 5 + this->screen_top) << 4) << 16));
+        marker->vertices[1] = (depth << 32) | (((x - 5 + this->screen_left) << 4) | ((u64)((y - 5 + this->screen_top) << 4) << 16));
+        marker->vertices[2] = (depth << 32) | (((x + 5 + this->screen_left) << 4) | ((u64)((y - 5 + this->screen_top) << 4) << 16));
+        resident_packet_align_cursor(this->packet, reinterpret_cast<u8*>(marker + 1));
+        marker = reinterpret_cast<FieldMapMarkerPacket*>(resident_packet_reserve(this->packet, 4));
 
         if (!marker)
         {
             return;
         }
 
-        marker->tag = map->marker.tag;
-        marker->registers = map->marker.registers;
+        marker->tag = this->marker.tag;
+        marker->registers = this->marker.registers;
         marker->prim = 0x243;
-        marker->rgba = map_marker_colour(map->unk13d0, colour);
-        marker->vertices[0] = (depth << 32) | (((x + map->screen_left) << 4) | ((u64)((y + 4 + map->screen_top) << 4) << 16));
-        marker->vertices[1] = (depth << 32) | (((x - 4 + map->screen_left) << 4) | ((u64)((y - 4 + map->screen_top) << 4) << 16));
-        marker->vertices[2] = (depth << 32) | (((x + 4 + map->screen_left) << 4) | ((u64)((y - 4 + map->screen_top) << 4) << 16));
-        resident_packet_align_cursor(map->packet, reinterpret_cast<u8*>(marker + 1));
+        marker->rgba = map_marker_colour(this->unk13d0, colour);
+        marker->vertices[0] = (depth << 32) | (((x + this->screen_left) << 4) | ((u64)((y + 4 + this->screen_top) << 4) << 16));
+        marker->vertices[1] = (depth << 32) | (((x - 4 + this->screen_left) << 4) | ((u64)((y - 4 + this->screen_top) << 4) << 16));
+        marker->vertices[2] = (depth << 32) | (((x + 4 + this->screen_left) << 4) | ((u64)((y - 4 + this->screen_top) << 4) << 16));
+        resident_packet_align_cursor(this->packet, reinterpret_cast<u8*>(marker + 1));
     }
 }
 
@@ -444,7 +443,7 @@ extern "C" void func_0024E8B0(FieldClass153730* map)
  * @param map Map window.
  * @param colour Colour.
  */
-static inline void put_colour(u64*& cursor, const FieldClass153730* map, u32 colour)
+static inline void put_colour(u64*& cursor, const FieldMapWindow* map, u32 colour)
 {
     s32 alpha = colour >> 24;
     alpha = alpha * map->unk13d0 / 128.0f;
@@ -459,9 +458,9 @@ static inline void put_colour(u64*& cursor, const FieldClass153730* map, u32 col
  * @param mask Bits to test.
  * @return Whether any of the bits is set.
  */
-static inline u8 has_actor_flag(const FieldClass152430* actor, u32 mask)
+static inline u8 has_actor_flag(const FieldActor* actor, u32 mask)
 {
-    return actor->unk204 & mask ? 1 : 0;
+    return actor->actor_flags & mask ? 1 : 0;
 }
 
 /**
@@ -504,7 +503,7 @@ static inline bool test_area_bit(const u8* flags, s32 index)
  * @param actor Event actor.
  * @return Offset and size of the box.
  */
-static inline const FieldVec4A* shape_box(const FieldClass1535B0* actor)
+static inline const FieldVec4A* shape_box(const FieldProxyActor* actor)
 {
     return &actor->unk300;
 }
@@ -540,7 +539,7 @@ static inline u32 distance_alpha(float distance, float range)
  * @param depth GS depth.
  * @return Packed vertex.
  */
-static inline u64 map_vertex(const FieldClass153730* map, s32 x, s32 y, s32 left, s32 top, s32 depth)
+static inline u64 map_vertex(const FieldMapWindow* map, s32 x, s32 y, s32 left, s32 top, s32 depth)
 {
     return ((s64)depth << 32) | ((s64)(x + ((left + map->screen_left) << 4)) | ((s64)(y + ((top + map->screen_top) << 4)) << 16));
 }
@@ -548,11 +547,10 @@ static inline u64 map_vertex(const FieldClass153730* map, s32 x, s32 y, s32 left
 /**
  * @brief Draw a marker for every visible actor on the map: enemies fade with distance, exits and items pulse, and each
  *        marker gets a dark outline. On maps with hidden areas only explored cells are shown.
- * @param map Map window.
  */
-extern "C" void func_0024EDD0(FieldClass153730* map)
+void FieldMapWindow::draw_actor_markers()
 {
-    u32 pulse = (s32)map->unk13c % 64;
+    u32 pulse = (s32)unk13c % 64;
 
     if (pulse > 32)
     {
@@ -560,7 +558,7 @@ extern "C" void func_0024EDD0(FieldClass153730* map)
     }
 
     pulse = (pulse * 2 + 64) << 24;
-    u32 fade = (s32)map->unk13c % 32;
+    u32 fade = (s32)unk13c % 32;
 
     if (fade > 16)
     {
@@ -570,50 +568,50 @@ extern "C" void func_0024EDD0(FieldClass153730* map)
     fade = (fade * 7 + 15) << 24;
     fade = (fade >> 7) + 0xFF + (fade >> 15);
     u64 blend = D_4ED330[0];
-    resident_packet_set_alpha_2(map->packet, blend);
-    FieldClass150060* list = static_cast<FieldClass150060*>(g_field_context_ref->context->unk04);
-    FieldClass150060* node = list;
-    s32 depth = map->depth + 2;
+    resident_packet_set_alpha_2(packet, blend);
+    FieldListLinks* list = static_cast<FieldListLinks*>(g_field_context_ref->context->object_manager);
+    FieldListLinks* node = list;
+    s32 depth = this->depth + 2;
     LibSystemSettings* settings =
         reinterpret_cast<LibSystemSettings*>(resident_find_entry(resident_get_entry_table(resident_get_system()), 1));
 
     for (;;)
     {
-        node = node->unk08;
+        node = node->next;
 
         if (at_list_end(list, node))
         {
             break;
         }
 
-        FieldClass152430* actor = static_cast<FieldClass152430*>(node);
+        FieldActor* actor = static_cast<FieldActor*>(node);
         FieldVec4A point;
-        const FieldVec4A* position = &actor->unk20;
-        func_00433730(map->matrix, position, &point);
+        const FieldVec4A* position = &actor->position;
+        func_00433730(matrix, position, &point);
 
-        if (actor->unk78 & 0x10)
+        if (actor->type_flags & 0x10)
         {
             continue;
         }
 
-        float map_x = map->values->origin_x + point.x / 19.53125f;
-        float map_y = map->values->origin_y + -point.z / 19.53125f;
-        s32 view_x = map->view_x;
-        s32 view_y = map->view_y;
-        float scrolled_x = map_x - map->scroll_x;
-        float scrolled_y = map_y - map->scroll_y;
+        float map_x = this->values->origin_x + point.x / 19.53125f;
+        float map_y = this->values->origin_y + -point.z / 19.53125f;
+        s32 view_x = this->view_x;
+        s32 view_y = this->view_y;
+        float scrolled_x = map_x - scroll_x;
+        float scrolled_y = map_y - scroll_y;
         float x = scrolled_x + view_x;
         float y = scrolled_y + view_y;
 
-        if (x < view_x || x >= view_x + map->view_width || y < view_y || y >= view_y + map->view_height)
+        if (x < view_x || x >= view_x + view_width || y < view_y || y >= view_y + view_height)
         {
             continue;
         }
 
-        if (map->values->flags & 1)
+        if (this->values->flags & 1)
         {
-            s32 columns = map->values->width / 16;
-            s32 base = D_303CB0[g_field_context_ref->context->unk08->unkb8].unk04;
+            s32 columns = this->values->width / 16;
+            s32 base = D_303CB0[g_field_context_ref->context->loader->map_index].unk04;
             FieldNameSection* section =
                 (FieldNameSection*)resident_find_entry(resident_get_entry_table(resident_get_system()), 4);
 
@@ -629,14 +627,14 @@ extern "C" void func_0024EDD0(FieldClass153730* map)
         FieldNameSection* values = (FieldNameSection*)resident_find_entry(resident_get_entry_table(resident_get_system()), 4);
         u32 colour;
 
-        if (actor->unk78 & 0x20)
+        if (actor->type_flags & 0x20)
         {
             if (has_actor_flag(actor, 4))
             {
                 continue;
             }
 
-            float distance = field_length(field_delta(*reinterpret_cast<FieldVec4A*>(&map->unke0), point));
+            float distance = field_length(field_delta(*reinterpret_cast<FieldVec4A*>(&unke0), point));
             float range;
 
             if (values->variables[12] > 0)
@@ -654,7 +652,7 @@ extern "C" void func_0024EDD0(FieldClass153730* map)
 
             colour = fade | distance_alpha(distance, range);
         }
-        else if (actor->unk78 & 8)
+        else if (actor->type_flags & 8)
         {
             if (has_actor_flag(actor, 0x80000) || has_actor_flag(actor, 4))
             {
@@ -663,27 +661,27 @@ extern "C" void func_0024EDD0(FieldClass153730* map)
 
             colour = pulse | 0x80FFFF;
         }
-        else if (actor->unk78 & 0x40000)
+        else if (actor->type_flags & 0x40000)
         {
             colour = pulse | 0x40FF40;
         }
-        else if (actor->unk78 & 0x100)
+        else if (actor->type_flags & 0x100)
         {
-            if (!static_cast<FieldClass1535B0*>(actor)->unk334_2)
+            if (!static_cast<FieldProxyActor*>(actor)->unk334_2)
             {
                 continue;
             }
 
             colour = pulse | 0xC0C0FF;
         }
-        else if (actor->unk78 & 0x200)
+        else if (actor->type_flags & 0x200)
         {
             if (values->variables[11] <= 0)
             {
                 continue;
             }
 
-            if (reinterpret_cast<FieldClass1539D0*>(actor)->func_00257060())
+            if (reinterpret_cast<FieldEventActor*>(actor)->is_event_flag_set())
             {
                 colour = 0x80FF6060;
             }
@@ -697,34 +695,34 @@ extern "C" void func_0024EDD0(FieldClass153730* map)
             continue;
         }
 
-        u64* cursor = reinterpret_cast<u64*>(resident_packet_reserve(map->packet, 4));
+        u64* cursor = reinterpret_cast<u64*>(resident_packet_reserve(packet, 4));
 
         if (!cursor)
         {
             break;
         }
 
-        *cursor++ = map->unk11d8.tag;
+        *cursor++ = unk11d8.tag;
         x *= 16.0f;
         y *= 16.0f;
-        *cursor++ = map->unk11d8.registers;
+        *cursor++ = unk11d8.registers;
         *cursor++ = 0x245;
 
-        if (actor->unk78 & 0x200)
+        if (actor->type_flags & 0x200)
         {
-            put_colour(cursor, map, colour & 0xFF000000);
-            *cursor++ = map_vertex(map, x, y, -6, 0, depth);
-            *cursor++ = map_vertex(map, x, y, 0, -6, depth);
-            *cursor++ = map_vertex(map, x, y, 6, 0, depth);
-            *cursor++ = map_vertex(map, x, y, 0, 6, depth);
-            *cursor++ = map->unk11d8.tag;
-            *cursor++ = map->unk11d8.registers;
+            put_colour(cursor, this, colour & 0xFF000000);
+            *cursor++ = map_vertex(this, x, y, -6, 0, depth);
+            *cursor++ = map_vertex(this, x, y, 0, -6, depth);
+            *cursor++ = map_vertex(this, x, y, 6, 0, depth);
+            *cursor++ = map_vertex(this, x, y, 0, 6, depth);
+            *cursor++ = unk11d8.tag;
+            *cursor++ = unk11d8.registers;
             *cursor++ = 0x245;
-            put_colour(cursor, map, colour);
-            *cursor++ = map_vertex(map, x, y, -5, 0, depth);
-            *cursor++ = map_vertex(map, x, y, 0, -5, depth);
-            *cursor++ = map_vertex(map, x, y, 5, 0, depth);
-            *cursor++ = map_vertex(map, x, y, 0, 5, depth);
+            put_colour(cursor, this, colour);
+            *cursor++ = map_vertex(this, x, y, -5, 0, depth);
+            *cursor++ = map_vertex(this, x, y, 0, -5, depth);
+            *cursor++ = map_vertex(this, x, y, 5, 0, depth);
+            *cursor++ = map_vertex(this, x, y, 0, 5, depth);
         }
         else
         {
@@ -733,7 +731,7 @@ extern "C" void func_0024EDD0(FieldClass153730* map)
             s32 top = left;
             s32 bottom = right;
 
-            if (actor->unk78 & 0x40000)
+            if (actor->type_flags & 0x40000)
             {
                 left = -3;
                 right = 3;
@@ -741,11 +739,11 @@ extern "C" void func_0024EDD0(FieldClass153730* map)
                 bottom = right;
             }
 
-            if (actor->unk78 & 0x20)
+            if (actor->type_flags & 0x20)
             {
                 if (lib_factor_counted(&settings->factor_counts, 0xEC))
                 {
-                    float reach = actor->unkA0;
+                    float reach = actor->radius;
                     float radius = 0.6f * reach / 19.53125f;
 
                     if (radius < 2.0f)
@@ -765,9 +763,9 @@ extern "C" void func_0024EDD0(FieldClass153730* map)
                 right = bottom;
             }
 
-            if ((actor->unk78 & 0x100) && shape_box(static_cast<FieldClass1535B0*>(actor))->x != 0.0f)
+            if ((actor->type_flags & 0x100) && shape_box(static_cast<FieldProxyActor*>(actor))->x != 0.0f)
             {
-                const FieldVec4A* box = shape_box(static_cast<FieldClass1535B0*>(actor));
+                const FieldVec4A* box = shape_box(static_cast<FieldProxyActor*>(actor));
                 x += 16.0f * (box->x / 19.53125f);
                 y += 16.0f * (box->z / 19.53125f);
                 right = (s32)(0.5f * (box->y / 19.53125f));
@@ -776,26 +774,26 @@ extern "C" void func_0024EDD0(FieldClass153730* map)
                 top = -bottom;
             }
 
-            put_colour(cursor, map, colour & 0xFF000000);
-            *cursor++ = map_vertex(map, x, y, left - 1, top - 1, depth);
-            *cursor++ = map_vertex(map, x, y, right + 1, top - 1, depth);
-            *cursor++ = map_vertex(map, x, y, right + 1, bottom + 1, depth);
-            *cursor++ = map_vertex(map, x, y, left - 1, bottom + 1, depth);
-            *cursor++ = map->unk11d8.tag;
-            *cursor++ = map->unk11d8.registers;
+            put_colour(cursor, this, colour & 0xFF000000);
+            *cursor++ = map_vertex(this, x, y, left - 1, top - 1, depth);
+            *cursor++ = map_vertex(this, x, y, right + 1, top - 1, depth);
+            *cursor++ = map_vertex(this, x, y, right + 1, bottom + 1, depth);
+            *cursor++ = map_vertex(this, x, y, left - 1, bottom + 1, depth);
+            *cursor++ = unk11d8.tag;
+            *cursor++ = unk11d8.registers;
             *cursor++ = 0x245;
-            put_colour(cursor, map, colour);
-            *cursor++ = map_vertex(map, x, y, left, top, depth);
-            *cursor++ = map_vertex(map, x, y, right, top, depth);
-            *cursor++ = map_vertex(map, x, y, right, bottom, depth);
-            *cursor++ = map_vertex(map, x, y, left, bottom, depth);
+            put_colour(cursor, this, colour);
+            *cursor++ = map_vertex(this, x, y, left, top, depth);
+            *cursor++ = map_vertex(this, x, y, right, top, depth);
+            *cursor++ = map_vertex(this, x, y, right, bottom, depth);
+            *cursor++ = map_vertex(this, x, y, left, bottom, depth);
         }
 
-        resident_packet_align_cursor(map->packet, reinterpret_cast<u8*>(cursor));
+        resident_packet_align_cursor(packet, reinterpret_cast<u8*>(cursor));
     }
 }
 
-extern "C" u64 D_4ED328[];
+extern u64 D_4ED328[];
 
 /**
  * @brief Copy a vector through its address.
@@ -832,7 +830,7 @@ static inline void map_transform_position(const LibTransform* transform, FieldVe
  * @param left Left corner offset.
  * @param right Right corner offset.
  */
-static inline void put_arrow(u64*& cursor, const FieldClass153730* map, s32 x, s32 y, s32 depth, u32 colour, const FieldVec4A& tip,
+static inline void put_arrow(u64*& cursor, const FieldMapWindow* map, s32 x, s32 y, s32 depth, u32 colour, const FieldVec4A& tip,
                              const FieldVec4A& left, const FieldVec4A& right)
 {
     put_colour(cursor, map, colour);
@@ -847,20 +845,19 @@ static inline void put_arrow(u64*& cursor, const FieldClass153730* map, s32 x, s
 /**
  * @brief Draw the player on the map: a cone showing the camera's heading and field of view, then a pulsing arrow with
  *        a shadow that points where the player faces.
- * @param map Map window.
  * @param camera Camera the cone follows.
  */
-extern "C" void func_0024FBB0(FieldClass153730* map, const LibCamera* camera)
+void FieldMapWindow::draw_player_marker(const LibCamera* camera)
 {
-    s32 view_x = map->view_x;
-    s32 view_y = map->view_y;
-    s32 map_x = map->values->origin_x + (s32)(map->unke0 / 19.53125f) - map->scroll_x;
-    s32 map_y = map->values->origin_y + (s32)(-map->unke8 / 19.53125f) - map->scroll_y;
+    s32 view_x = this->view_x;
+    s32 view_y = this->view_y;
+    s32 map_x = values->origin_x + (s32)(unke0 / 19.53125f) - scroll_x;
+    s32 map_y = values->origin_y + (s32)(-unke8 / 19.53125f) - scroll_y;
     s32 x = map_x + view_x;
     s32 y = map_y + view_y;
-    s32 depth = map->depth + 8;
-    resident_packet_set_alpha_2(map->packet, D_4ED328[0]);
-    u64* cursor = reinterpret_cast<u64*>(resident_packet_reserve(map->packet, 5));
+    s32 depth = this->depth + 8;
+    resident_packet_set_alpha_2(packet, D_4ED328[0]);
+    u64* cursor = reinterpret_cast<u64*>(resident_packet_reserve(packet, 5));
 
     if (!cursor)
     {
@@ -879,8 +876,8 @@ extern "C" void func_0024FBB0(FieldClass153730* map, const LibCamera* camera)
     tag->fields.register7 = 15;
     cursor++;
     *cursor++ = 0x24B;
-    put_colour(cursor, map, 0x60FFC0C0);
-    *cursor++ = ((s64)depth << 32) | (((x + map->screen_left) << 4) | ((u64)((y + map->screen_top) << 4) << 16));
+    put_colour(cursor, this, 0x60FFC0C0);
+    *cursor++ = ((s64)depth << 32) | (((x + screen_left) << 4) | ((u64)((y + screen_top) << 4) << 16));
     FieldVec4A direction;
     FieldVec4A target;
     map_transform_position(camera, &direction);
@@ -897,7 +894,7 @@ extern "C" void func_0024FBB0(FieldClass153730* map, const LibCamera* camera)
     direction.x = dx;
     direction.y = dy;
     direction.z = dz;
-    func_00433730(map->matrix, &direction, &direction);
+    func_00433730(this->matrix, &direction, &direction);
     float length = 48.0f;
     float fov = camera->horizontal_fov;
     float heading;
@@ -930,16 +927,16 @@ extern "C" void func_0024FBB0(FieldClass153730* map, const LibCamera* camera)
     s32 edge_y = y + (s32)(length * -lib_sine_degree9(angle));
     *reinterpret_cast<u32*>(cursor) = 0;
     cursor++;
-    *cursor++ = ((s64)depth << 32) | (((edge_x + map->screen_left) << 4) | ((u64)((edge_y + map->screen_top) << 4) << 16));
+    *cursor++ = ((s64)depth << 32) | (((edge_x + screen_left) << 4) | ((u64)((edge_y + screen_top) << 4) << 16));
     angle = heading - fov / 2.0f;
     edge_x = x + (s32)(length * lib_cosine_degree9(angle));
     edge_y = y + (s32)(length * -lib_sine_degree9(angle));
     *reinterpret_cast<u32*>(cursor) = 0;
     cursor++;
-    *cursor++ = ((s64)depth << 32) | (((edge_x + map->screen_left) << 4) | ((u64)((edge_y + map->screen_top) << 4) << 16));
+    *cursor++ = ((s64)depth << 32) | (((edge_x + screen_left) << 4) | ((u64)((edge_y + screen_top) << 4) << 16));
     cursor++;
-    resident_packet_align_cursor(map->packet, reinterpret_cast<u8*>(cursor));
-    LibTransform* transform = static_cast<LibTransform*>(static_cast<FieldClass152350*>(g_field_context_ref->context->unk18)->unk80);
+    resident_packet_align_cursor(packet, reinterpret_cast<u8*>(cursor));
+    LibTransform* transform = static_cast<LibTransform*>(static_cast<FieldPlayerActor*>(g_field_context_ref->context->player)->transform);
 
     if (!transform)
     {
@@ -950,7 +947,7 @@ extern "C" void func_0024FBB0(FieldClass153730* map, const LibCamera* camera)
     matrix.m[0][3] = 0.0f;
     matrix.m[1][3] = 0.0f;
     matrix.m[2][3] = 0.0f;
-    vu0_multiply_matrix(&matrix, &matrix, map->matrix);
+    vu0_multiply_matrix(&matrix, &matrix, this->matrix);
     FieldVec4A right;
     FieldVec4A left;
     FieldVec4A tip;
@@ -960,18 +957,18 @@ extern "C" void func_0024FBB0(FieldClass153730* map, const LibCamera* camera)
     func_004336E0(&left, &left);
     copy_point(&right, &FieldVec4A(5.0f, 0.0f, 6.5f, 1.0f));
     func_004336E0(&right, &right);
-    resident_packet_set_alpha_2(map->packet, D_4ED330[0]);
-    cursor = reinterpret_cast<u64*>(resident_packet_reserve(map->packet, 4));
+    resident_packet_set_alpha_2(packet, D_4ED330[0]);
+    cursor = reinterpret_cast<u64*>(resident_packet_reserve(packet, 4));
 
     if (!cursor)
     {
         return;
     }
 
-    *cursor++ = map->marker.tag;
-    *cursor++ = map->marker.registers;
+    *cursor++ = marker.tag;
+    *cursor++ = marker.registers;
     *cursor++ = 0x243;
-    u32 pulse = (s32)map->unk13c % 64;
+    u32 pulse = (s32)unk13c % 64;
 
     if (pulse > 32)
     {
@@ -979,22 +976,22 @@ extern "C" void func_0024FBB0(FieldClass153730* map, const LibCamera* camera)
     }
 
     u32 colour = (pulse * 2 + 64) << 24 | 0x202020;
-    put_arrow(cursor, map, x + 4, y + 3, depth, colour, tip, left, right);
-    resident_packet_align_cursor(map->packet, reinterpret_cast<u8*>(cursor));
-    resident_packet_set_alpha_2(map->packet, D_4ED328[0]);
-    cursor = reinterpret_cast<u64*>(resident_packet_reserve(map->packet, 4));
+    put_arrow(cursor, this, x + 4, y + 3, depth, colour, tip, left, right);
+    resident_packet_align_cursor(packet, reinterpret_cast<u8*>(cursor));
+    resident_packet_set_alpha_2(packet, D_4ED328[0]);
+    cursor = reinterpret_cast<u64*>(resident_packet_reserve(packet, 4));
 
     if (!cursor)
     {
         return;
     }
 
-    *cursor++ = map->marker.tag;
-    *cursor++ = map->marker.registers;
+    *cursor++ = marker.tag;
+    *cursor++ = marker.registers;
     *cursor++ = 0x243;
     colour = (pulse * 2 + 64) << 24 | 0xFFFFFF;
-    put_arrow(cursor, map, x, y, depth, colour, tip, left, right);
-    resident_packet_align_cursor(map->packet, reinterpret_cast<u8*>(cursor));
+    put_arrow(cursor, this, x, y, depth, colour, tip, left, right);
+    resident_packet_align_cursor(packet, reinterpret_cast<u8*>(cursor));
 }
 
 /**
@@ -1020,32 +1017,31 @@ static inline s16 header_height(const FieldValues24* header)
 /**
  * @brief Fit a requested view rectangle to the image: centre the image when it is smaller than the view, otherwise
  * scroll it to the image's origin plus its offset, clamped to the image.
- * @param image Image to update.
  * @param x Requested left edge.
  * @param y Requested top edge.
  * @param width Requested width.
  * @param height Requested height.
  */
-extern "C" void func_00250600(FieldClass153730* image, s32 x, s32 y, s32 width, s32 height)
+void FieldMapWindow::fit_view(s32 x, s32 y, s32 width, s32 height)
 {
     s32 view_x = x;
     s32 view_y = y;
     s32 view_width = width;
     s32 view_height = height;
-    s32 image_width = header_width(image->values);
+    s32 image_width = header_width(values);
 
     if (image_width < width)
     {
         view_x += (width - image_width) / 2;
-        view_width = image->values->width;
+        view_width = values->width;
     }
 
-    s32 image_height = header_height(image->values);
+    s32 image_height = header_height(values);
 
     if (image_height < height)
     {
         view_y += (height - image_height) / 2;
-        view_height = image->values->height;
+        view_height = values->height;
     }
 
     s32 scroll_x;
@@ -1056,7 +1052,7 @@ extern "C" void func_00250600(FieldClass153730* image, s32 x, s32 y, s32 width, 
     }
     else
     {
-        scroll_x = image->values->origin_x + image->unke0 / 19.53125f - width / 2.0f;
+        scroll_x = values->origin_x + unke0 / 19.53125f - width / 2.0f;
 
         if (scroll_x < 0)
         {
@@ -1077,7 +1073,7 @@ extern "C" void func_00250600(FieldClass153730* image, s32 x, s32 y, s32 width, 
     }
     else
     {
-        scroll_y = image->values->origin_y + -image->unke8 / 19.53125f - height / 2.0f;
+        scroll_y = values->origin_y + -unke8 / 19.53125f - height / 2.0f;
 
         if (scroll_y < 0)
         {
@@ -1090,30 +1086,30 @@ extern "C" void func_00250600(FieldClass153730* image, s32 x, s32 y, s32 width, 
         }
     }
 
-    image->view_x = view_x;
-    image->view_y = view_y;
-    image->view_width = view_width;
-    image->view_height = view_height;
-    image->scroll_x = scroll_x;
-    image->scroll_y = scroll_y;
-    image->request_x = x;
-    image->request_y = y;
-    image->request_width = width;
-    image->request_height = height;
+    this->view_x = view_x;
+    this->view_y = view_y;
+    this->view_width = view_width;
+    this->view_height = view_height;
+    this->scroll_x = scroll_x;
+    this->scroll_y = scroll_y;
+    request_x = x;
+    request_y = y;
+    request_width = width;
+    request_height = height;
 }
 
 /**
  * @brief Release the image's texture and finish the packet.
  * @param argument Unused.
  */
-void FieldClass153730::func_001DDB30(void* argument)
+void FieldMapWindow::on_notify(void* argument)
 {
     g_texture_cache->release_texture(values->first, values->second);
     lib_finish_packet(this);
 }
 
 /** @brief Mark the batch drawn and queue its packet chunks, with the completion callback on the last one. */
-void FieldClass153730::render()
+void FieldMapWindow::render()
 {
     FieldTransitionChunk* chunk = chunks;
     u32* extra = extra_packets;
@@ -1139,13 +1135,13 @@ void FieldClass153730::render()
         chunk++;
     }
 
-    func_4DC4F0(g_packet_queue, 2, 0, chunk->address & 0x0FFFFFFF, chunk->size, static_cast<FieldClass1DD400*>(this));
+    func_4DC4F0(g_packet_queue, 2, 0, chunk->address & 0x0FFFFFFF, chunk->size, static_cast<FieldCallback*>(this));
 }
 
 struct LibRingPacket;
 
 /* Lib.bin call, not owned by this overlay. */
-extern "C" LibRingPacket* func_004DB410(LibPacketRing* ring, const LibRingPacket* packet, u64 value);
+LibRingPacket* func_004DB410(LibPacketRing* ring, const LibRingPacket* packet, u64 value);
 
 extern LibPacketRing* D_001B6644;
 
@@ -1155,7 +1151,7 @@ extern LibPacketRing* D_001B6644;
  * @param highlighted Nonzero for the highlighted colour.
  * @return Packed colour; undefined for modes other than 0 and 1.
  */
-static inline u32 map_colour(const FieldClass153730* map, s32 highlighted)
+static inline u32 map_colour(const FieldMapWindow* map, s32 highlighted)
 {
     u32 colour;
 
@@ -1212,10 +1208,9 @@ static inline u64 map_point(s32 depth, s32 x, s32 y)
  * @brief Build the field map's packet: upload the image blocks in view, draw them, then draw the markers.
  *
  * Maps with flag bit 0 only show the cells whose bit is set in the save data's section, joined into horizontal runs.
- * @param map Map to draw.
  * @param matrix Camera passed on to the marker pass.
  */
-extern "C" void func_00250920(FieldClass153730* map, const void* matrix)
+void FieldMapWindow::build_map_packet(const void* matrix)
 {
     s32 columns;
     s32 base;
@@ -1225,8 +1220,8 @@ extern "C" void func_00250920(FieldClass153730* map, const void* matrix)
     s32 v;
     s32 width;
     s32 height;
-    u32 colour = map_colour(map, 0);
-    LibImageHeader* header = reinterpret_cast<LibImageHeader*>(reinterpret_cast<u8*>(map->values) + 0x20);
+    u32 colour = map_colour(this, 0);
+    LibImageHeader* header = reinterpret_cast<LibImageHeader*>(reinterpret_cast<u8*>(this->values) + 0x20);
     image = reinterpret_cast<LibImageInfo*>(reinterpret_cast<u8*>(header) + header->image_offset);
     u32 texture = g_texture_cache->find_texture(reinterpret_cast<LibTextureRequest*>(image), *reinterpret_cast<u32*>(header->name), header->id, 0x3B,
                                                 header->flags, 1, 0);
@@ -1240,7 +1235,7 @@ extern "C" void func_00250920(FieldClass153730* map, const void* matrix)
 
     if (texture)
     {
-        map->unk13d4 = texture;
+        unk13d4 = texture;
     }
     else
     {
@@ -1258,39 +1253,39 @@ extern "C" void func_00250920(FieldClass153730* map, const void* matrix)
             u32 upload = reinterpret_cast<u32>(func_004DB410(D_001B6644, reinterpret_cast<const LibRingPacket*>(palette),
                                                              (palette->bitbltbuf & ~(0x3FFFULL << 32)) | (((u64)clut >> 6) << 32)));
             s32 blocks = (header->palette_size + 15) / 16;
-            map->chain_cursor->control = DMA_TAG(7, DMA_TAG_ID_REF, upload + 0x10);
-            map->chain_cursor++;
-            map->chain_cursor->control = DMA_TAG(blocks, DMA_TAG_ID_REF, palette->colors);
-            map->chain_cursor++;
-            map->chain_cursor->control = DMA_TAG(0, DMA_TAG_ID_END, 0);
-            map->chain_cursor++;
-            map->extra_packets[map->extra_count] = reinterpret_cast<u32>(map->chain_cursor - 3) & 0x0FFFFFFF;
-            map->extra_count++;
-            map->unk13c5_0 = 1;
+            chain_cursor->control = DMA_TAG(7, DMA_TAG_ID_REF, upload + 0x10);
+            chain_cursor++;
+            chain_cursor->control = DMA_TAG(blocks, DMA_TAG_ID_REF, palette->colors);
+            chain_cursor++;
+            chain_cursor->control = DMA_TAG(0, DMA_TAG_ID_END, 0);
+            chain_cursor++;
+            extra_packets[extra_count] = reinterpret_cast<u32>(chain_cursor - 3) & 0x0FFFFFFF;
+            extra_count++;
+            unk13c5_0 = 1;
         }
     }
 
     u64 tex0 = g_texture_cache->entries[g_texture_cache->slot_entries[0x3B]].tex0;
     u64 clut_tex0 = g_texture_cache->get_clut_tex0(0x3A, 0, 1) | 0x621300000ULL;
     tex0 |= g_texture_cache->get_clut_tex0(0x3A, 0, 2);
-    resident_packet_set_tex0_2(map->packet, clut_tex0);
-    resident_packet_set_tex0_2(map->packet, tex0);
+    resident_packet_set_tex0_2(packet, clut_tex0);
+    resident_packet_set_tex0_2(packet, tex0);
     u8* chunk = reinterpret_cast<u8*>(header) + image->pixel_offset;
     FieldNameSection* section = (FieldNameSection*)resident_find_entry(resident_get_entry_table(resident_get_system()), 4);
 
-    if (map->values->flags & 1)
+    if (this->values->flags & 1)
     {
-        columns = map->values->width / 16;
+        columns = this->values->width / 16;
         flags = section->bit_flags;
-        base = D_303CB0[g_field_context_ref->context->unk08->unkb8].unk04;
+        base = D_303CB0[g_field_context_ref->context->loader->map_index].unk04;
     }
 
     for (;;)
     {
         FieldMapChunk* place = reinterpret_cast<FieldMapChunk*>(chunk + 8);
 
-        if (map->scroll_x > place->x + map->values->tile_width || place->x >= map->scroll_x + map->view_width ||
-            map->scroll_y > place->y + map->values->tile_height || map->scroll_y + map->view_height <= place->y)
+        if (scroll_x > place->x + this->values->tile_width || place->x >= scroll_x + view_width ||
+            scroll_y > place->y + this->values->tile_height || scroll_y + view_height <= place->y)
         {
             if (!place->next)
             {
@@ -1301,51 +1296,51 @@ extern "C" void func_00250920(FieldClass153730* map, const void* matrix)
             continue;
         }
 
-        if ((((reinterpret_cast<u32>(map->chain_cursor) & 0x0FFFFFFF) - reinterpret_cast<u32>(map->unk190)) >> 4) < 0xFE)
+        if ((((reinterpret_cast<u32>(chain_cursor) & 0x0FFFFFFF) - reinterpret_cast<u32>(unk190)) >> 4) < 0xFE)
         {
             LibImagePalette* pixels = reinterpret_cast<LibImagePalette*>(chunk);
             u32 upload = reinterpret_cast<u32>(func_004DB410(D_001B6644, reinterpret_cast<const LibRingPacket*>(pixels),
-                                                             (pixels->bitbltbuf & ~(0x3FFFULL << 32)) | (((u64)map->unk13d4 >> 6) << 32)));
+                                                             (pixels->bitbltbuf & ~(0x3FFFULL << 32)) | (((u64)unk13d4 >> 6) << 32)));
             s32 blocks = (s32)(image->data_size + 15) / 16;
-            (map->chain_cursor++)->control = DMA_TAG(7, DMA_TAG_ID_REF, upload + 0x10);
-            (map->chain_cursor++)->control = DMA_TAG(blocks, DMA_TAG_ID_REF, pixels->colors);
-            (map->chain_cursor++)->control = DMA_TAG(0, DMA_TAG_ID_END, 0);
-            map->extra_packets[map->extra_count] = reinterpret_cast<u32>(map->chain_cursor - 3) & 0x0FFFFFFF;
-            map->extra_count++;
+            (chain_cursor++)->control = DMA_TAG(7, DMA_TAG_ID_REF, upload + 0x10);
+            (chain_cursor++)->control = DMA_TAG(blocks, DMA_TAG_ID_REF, pixels->colors);
+            (chain_cursor++)->control = DMA_TAG(0, DMA_TAG_ID_END, 0);
+            extra_packets[extra_count] = reinterpret_cast<u32>(chain_cursor - 3) & 0x0FFFFFFF;
+            extra_count++;
         }
 
-        resident_packet_add_register(map->packet, GS_REGISTER_TEXFLUSH, 0);
+        resident_packet_add_register(packet, GS_REGISTER_TEXFLUSH, 0);
 
-        if (!(map->values->flags & 1))
+        if (!(this->values->flags & 1))
         {
-            s32 x = place->x - map->scroll_x;
+            s32 x = place->x - scroll_x;
 
             if (x < 0)
             {
-                u = map->scroll_x - place->x;
-                x = map->view_x;
+                u = scroll_x - place->x;
+                x = view_x;
             }
             else
             {
                 u = 0;
-                x += map->view_x;
+                x += view_x;
             }
 
-            s32 y = place->y - map->scroll_y;
+            s32 y = place->y - scroll_y;
 
             if (y < 0)
             {
-                v = map->scroll_y - place->y;
-                y = map->view_y;
+                v = scroll_y - place->y;
+                y = view_y;
             }
             else
             {
                 v = 0;
-                y += map->view_y;
+                y += view_y;
             }
 
-            const FieldValues24* values = map->values;
-            s32 end = map->view_x + map->view_width;
+            const FieldValues24* values = this->values;
+            s32 end = view_x + view_width;
 
             if (end < values->tile_width + (x - u))
             {
@@ -1356,17 +1351,17 @@ extern "C" void func_00250920(FieldClass153730* map, const void* matrix)
                 width = values->tile_width - u;
             }
 
-            if (map->view_y + map->view_height < map->values->tile_height + (y - v))
+            if (view_y + view_height < this->values->tile_height + (y - v))
             {
-                height = map->view_y + map->view_height - y;
+                height = view_y + view_height - y;
             }
             else
             {
-                height = map->values->tile_height - v;
+                height = this->values->tile_height - v;
             }
 
-            resident_packet_set_alpha_2(map->packet, D_4ED330[0]);
-            u64* cursor = reinterpret_cast<u64*>(resident_packet_reserve(map->packet, 4));
+            resident_packet_set_alpha_2(packet, D_4ED330[0]);
+            u64* cursor = reinterpret_cast<u64*>(resident_packet_reserve(packet, 4));
 
             if (!cursor)
             {
@@ -1386,15 +1381,15 @@ extern "C" void func_00250920(FieldClass153730* map, const void* matrix)
             *reinterpret_cast<u32*>(cursor) = colour;
             cursor++;
             *cursor++ = texel_centre(u, v);
-            *cursor++ = map_point(map->depth, x + map->screen_left, y + map->screen_top);
+            *cursor++ = map_point(depth, x + screen_left, y + screen_top);
             *cursor++ = texel_centre(u + width, v + height);
-            *cursor++ = map_point(map->depth, x + width + map->screen_left, y + height + map->screen_top);
-            resident_packet_align_cursor(map->packet, reinterpret_cast<u8*>(cursor));
+            *cursor++ = map_point(depth, x + width + screen_left, y + height + screen_top);
+            resident_packet_align_cursor(packet, reinterpret_cast<u8*>(cursor));
         }
         else
         {
-            resident_packet_set_alpha_2(map->packet, D_4ED330[0]);
-            u64* cursor = reinterpret_cast<u64*>(resident_packet_reserve(map->packet, 3));
+            resident_packet_set_alpha_2(packet, D_4ED330[0]);
+            u64* cursor = reinterpret_cast<u64*>(resident_packet_reserve(packet, 3));
 
             if (!cursor)
             {
@@ -1409,8 +1404,8 @@ extern "C" void func_00250920(FieldClass153730* map, const void* matrix)
             *cursor++ = 0x356;
             *reinterpret_cast<u32*>(cursor) = colour;
             cursor++;
-            resident_packet_align_cursor(map->packet, reinterpret_cast<u8*>(cursor));
-            cursor = reinterpret_cast<u64*>(resident_packet_reserve(map->packet, 0));
+            resident_packet_align_cursor(packet, reinterpret_cast<u8*>(cursor));
+            cursor = reinterpret_cast<u64*>(resident_packet_reserve(packet, 0));
 
             if (!cursor)
             {
@@ -1425,29 +1420,29 @@ extern "C" void func_00250920(FieldClass153730* map, const void* matrix)
             tag->fields.register3 = GIF_REGISTER_XYZ2;
             cursor += 2;
 
-            for (s32 y = place->y; y < place->y + map->values->tile_height; y += 16)
+            for (s32 y = place->y; y < place->y + this->values->tile_height; y += 16)
             {
                 s32 row = y / 16;
 
-                if (y >= map->scroll_y + map->view_height)
+                if (y >= scroll_y + view_height)
                 {
                     break;
                 }
 
-                if (map->scroll_y <= y + 16)
+                if (scroll_y <= y + 16)
                 {
                     s32 run;
 
-                    for (s32 x = place->x; x < place->x + map->values->tile_width; x += run * 16)
+                    for (s32 x = place->x; x < place->x + this->values->tile_width; x += run * 16)
                     {
                         run = 1;
 
-                        if (x >= map->scroll_x + map->view_width)
+                        if (x >= scroll_x + view_width)
                         {
                             break;
                         }
 
-                        if (map->scroll_x <= x + 16)
+                        if (scroll_x <= x + 16)
                         {
                             s32 cell;
                             s32 tile;
@@ -1459,7 +1454,7 @@ extern "C" void func_00250920(FieldClass153730* map, const void* matrix)
                                 s32 u = x - place->x;
                                 run = 0;
 
-                                for (tile = u / 16; column < columns && tile < map->values->tile_width / 16; tile++)
+                                for (tile = u / 16; column < columns && tile < this->values->tile_width / 16; tile++)
                                 {
                                     if (!((1 << (cell % 8)) & flags[cell / 8]))
                                     {
@@ -1472,16 +1467,16 @@ extern "C" void func_00250920(FieldClass153730* map, const void* matrix)
                                 }
 
                                 s32 width = run * 16;
-                                s32 scrolled_x = x - map->scroll_x;
-                                s32 draw_x = scrolled_x + map->view_x;
-                                s32 scrolled_y = y - map->scroll_y;
-                                s32 draw_y = scrolled_y + map->view_y;
+                                s32 scrolled_x = x - scroll_x;
+                                s32 draw_x = scrolled_x + view_x;
+                                s32 scrolled_y = y - scroll_y;
+                                s32 draw_y = scrolled_y + view_y;
                                 s32 v = y - place->y;
                                 *cursor++ = texel_centre(x - place->x, v);
                                 *cursor++ =
-                                    ((s64)map->depth << 32) | ((s64)((draw_x + map->screen_left) << 4) | ((s64)((draw_y + map->screen_top) << 4) << 16));
+                                    ((s64)depth << 32) | ((s64)((draw_x + screen_left) << 4) | ((s64)((draw_y + screen_top) << 4) << 16));
                                 *cursor++ = (s64)(s32)((((v + 16) * 16 + 8) << 16) | ((u + width) * 16 + 8));
-                                *cursor++ = map_point(map->depth, draw_x + width + map->screen_left, draw_y + 16 + map->screen_top);
+                                *cursor++ = map_point(depth, draw_x + width + screen_left, draw_y + 16 + screen_top);
                                 count++;
                                 run++;
                             }
@@ -1493,14 +1488,14 @@ extern "C" void func_00250920(FieldClass153730* map, const void* matrix)
             if (count > 0)
             {
                 tag->tag = (s64)count | (GIF_TAG_NREG(4) | GIF_TAG_FLG_REGLIST | GIF_TAG_EOP);
-                resident_packet_align_cursor(map->packet, reinterpret_cast<u8*>(cursor));
+                resident_packet_align_cursor(packet, reinterpret_cast<u8*>(cursor));
             }
         }
 
-        u32 end = reinterpret_cast<u32>(resident_packet_reserve(map->packet, 0));
-        map->chunks[map->chunk_count].size = (end - map->chunks[map->chunk_count].address) >> 4;
-        map->chunk_count++;
-        map->chunks[map->chunk_count].address = end;
+        u32 end = reinterpret_cast<u32>(resident_packet_reserve(packet, 0));
+        chunks[chunk_count].size = (end - chunks[chunk_count].address) >> 4;
+        chunk_count++;
+        chunks[chunk_count].address = end;
 
         if (!place->next)
         {
@@ -1510,17 +1505,17 @@ extern "C" void func_00250920(FieldClass153730* map, const void* matrix)
         chunk += place->next;
     }
 
-    resident_packet_add_rectangle(map->packet, map->request_x, map->request_y, map->request_x + map->request_width, map->request_y + map->request_height,
-                                  map->depth - 8, colour & 0xFF000000);
-    func_0024E8B0(map);
-    func_0024EDD0(map);
+    resident_packet_add_rectangle(packet, request_x, request_y, request_x + request_width, request_y + request_height,
+                                  depth - 8, colour & 0xFF000000);
+    draw_event_markers();
+    draw_actor_markers();
 
-    if (!map->unk13c5_2)
+    if (!unk13c5_2)
     {
-        func_0024FBB0(map, static_cast<const LibCamera*>(matrix));
+        draw_player_marker(static_cast<const LibCamera*>(matrix));
     }
 
-    u64* cursor = reinterpret_cast<u64*>(resident_packet_reserve(map->packet, 9));
+    u64* cursor = reinterpret_cast<u64*>(resident_packet_reserve(packet, 9));
 
     if (!cursor)
     {
@@ -1548,41 +1543,40 @@ extern "C" void func_00250920(FieldClass153730* map, const void* matrix)
     *cursor++ = GS_REGISTER_SCISSOR_2;
     *cursor++ = GIF_TAG_EOP;
     *cursor++ = 0;
-    resident_packet_align_cursor(map->packet, reinterpret_cast<u8*>(cursor));
-    map->chunks[map->chunk_count].size = (reinterpret_cast<u32>(cursor) - static_cast<u32>(map->chunks[map->chunk_count].address)) >> 4;
+    resident_packet_align_cursor(packet, reinterpret_cast<u8*>(cursor));
+    chunks[chunk_count].size = (reinterpret_cast<u32>(cursor) - static_cast<u32>(chunks[chunk_count].address)) >> 4;
 }
 
 /**
  * @brief Build the image's fade colour from its alpha.
- * @param image Image with the alpha and the fade mode.
  * @param highlighted Nonzero for the highlighted colour.
  * @return Packed colour with the scaled alpha in the top byte; undefined for modes other than 0 and 1.
  */
-extern "C" u32 func_002516D0(FieldClass153730* image, s32 highlighted)
+u32 FieldMapWindow::update_fade_colour(s32 highlighted)
 {
     u32 color;
 
-    switch (image->unk13db)
+    switch (unk13db)
     {
     case 0:
         if (highlighted)
         {
-            color = (s32)(64.0f * image->unk13d0 / 128.0f) << 24 | 0xFFFF60;
+            color = (s32)(64.0f * unk13d0 / 128.0f) << 24 | 0xFFFF60;
         }
         else
         {
-            color = (s32)(64.0f * image->unk13d0 / 128.0f) << 24 | 0x808030;
+            color = (s32)(64.0f * unk13d0 / 128.0f) << 24 | 0x808030;
         }
 
         break;
     case 1:
         if (highlighted)
         {
-            color = (s32)(40.0f * image->unk13d0 / 128.0f) << 24 | 0xFFFF60;
+            color = (s32)(40.0f * unk13d0 / 128.0f) << 24 | 0xFFFF60;
         }
         else
         {
-            color = (s32)(40.0f * image->unk13d0 / 128.0f) << 24 | 0x808030;
+            color = (s32)(40.0f * unk13d0 / 128.0f) << 24 | 0x808030;
         }
 
         break;
@@ -1597,13 +1591,13 @@ extern "C" u32 func_002516D0(FieldClass153730* image, s32 highlighted)
  * @param matrix Passed on to func_00250920.
  * @param context Unused.
  */
-void FieldClass153730::build_packet(const void* matrix, void* context)
+void FieldMapWindow::build_packet(const void* matrix, void* context)
 {
     unk63 = 0;
     dma_pending = 0;
 
-    if (!unk118 || !packet || g_field_context_ref->context->unkdd.unk4 || g_field_context_ref->context->unkde_1 ||
-        g_field_context_ref->context->unkdd.unk6)
+    if (!unk118 || !packet || g_field_context_ref->context->state_flags.battle_starting || g_field_context_ref->context->is_suspended ||
+        g_field_context_ref->context->state_flags.menu_open)
     {
         return;
     }
@@ -1650,10 +1644,10 @@ void FieldClass153730::build_packet(const void* matrix, void* context)
     switch (mode)
     {
     case 0:
-        func_00250600(this, screen_right - screen_left - 0xD4, screen_bottom - screen_top - 0xB4, 0xB4, 0x9C);
+        fit_view(screen_right - screen_left - 0xD4, screen_bottom - screen_top - 0xB4, 0xB4, 0x9C);
         break;
     case 1:
-        func_00250600(this, (screen_right - screen_left - 0x1C0) / 2, (screen_bottom - screen_top - 0x180) / 2, 0x1C0,
+        fit_view((screen_right - screen_left - 0x1C0) / 2, (screen_bottom - screen_top - 0x180) / 2, 0x1C0,
                       0x180);
         break;
     }
@@ -1679,16 +1673,14 @@ void FieldClass153730::build_packet(const void* matrix, void* context)
         hook->build(this);
     }
 
-    func_00250920(this, matrix);
+    build_map_packet(matrix);
     unk63 = 1;
 }
 
-extern "C" const s16 D_3025D0[];
-extern "C" const char D_31AA78[];
+extern const s16 D_3025D0[];
+extern const char D_31AA78[];
 
-extern "C" void func_4CEE30(float* vector, const void* target, float z_angle);
-
-extern "C" s32 func_461FA0(LibMessageWindow* window, u32 source, s32 key, u32 mode, float x, float y, float width, float height, u32 flag);
+void func_4CEE30(float* vector, const void* target, float z_angle);
 
 /**
  * @brief Invert a rotation matrix in place.
@@ -1741,7 +1733,7 @@ static inline bool set_map_flag(FieldNameSection* section, s32 index)
  */
 static inline float message_width()
 {
-    switch (g_field_context_ref->context->unkdc)
+    switch (g_field_context_ref->context->language)
     {
     case 0:
         return 456.0f;
@@ -1755,7 +1747,7 @@ static inline float message_width()
  * @brief Load the script's text resource slot unless it is already loaded.
  * @param script Script that owns the slot.
  */
-static inline void load_text_slot(FieldClass1516A0* script)
+static inline void load_text_slot(FieldDisplayScript* script)
 {
     if ((s32)script->unk550 > 0)
     {
@@ -1778,7 +1770,7 @@ static inline void load_text_slot(FieldClass1516A0* script)
  * @param script Script that owns the slot.
  * @return Resource slot.
  */
-static inline u32 script_text_source(FieldClass1516A0* script)
+static inline u32 script_text_source(FieldDisplayScript* script)
 {
     if ((s32)script->unk550 <= 0 && script->script_data)
     {
@@ -1794,7 +1786,7 @@ static inline u32 script_text_source(FieldClass1516A0* script)
  */
 static inline u32 field_script_text_source()
 {
-    return script_text_source(reinterpret_cast<FieldClass1516A0*>(g_field_context_ref->context->unk38));
+    return script_text_source(reinterpret_cast<FieldDisplayScript*>(g_field_context_ref->context->script));
 }
 
 /**
@@ -1802,7 +1794,7 @@ static inline u32 field_script_text_source()
  * @param motion Camera motion.
  * @return Its position.
  */
-static inline const FieldVec4B& motion_position(const FieldClass151460& motion)
+static inline const FieldVec4B& motion_position(const FieldTransformMotion& motion)
 {
     return reinterpret_cast<const FieldVec4B&>(motion.unk10);
 }
@@ -1823,9 +1815,9 @@ static inline void set_container_fade(LibContainer* container, float value)
  * @param state Field script state.
  * @return Whether bit 0 at offset 0x4C8 is set.
  */
-static inline bool takes_input(const ResidentContextObject38* state)
+static inline bool takes_input(const ResidentContextScript* state)
 {
-    return state->unk4c8_0;
+    return state->event_active;
 }
 
 /**
@@ -1840,16 +1832,16 @@ static inline void set_script_flag(FieldRuntimeValues* flags, s32 index, bool va
 }
 
 /** @brief Update the map: its display mode, visited cells, direction arrow scene, texts and completion message. */
-void FieldClass153730::update()
+void FieldMapWindow::update()
 {
     float scale_x;
     float scale_y;
     FieldVec4B angles;
     FieldVec4B quaternion;
 
-    if ((g_field_context_ref->context->unk38->unk4c8_0 && !unk13c5_1) || !unk118 || !packet || g_field_context_ref->context->unkdd.unk4 ||
-        func_002B0BC0(reinterpret_cast<FieldFlagOwner2B0BC0*>(g_field_context_ref->context)) || func_00291110(g_field_context_ref) ||
-        g_field_context_ref->context->unkde_1 || g_field_context_ref->context->unkdd.unk6)
+    if ((g_field_context_ref->context->script->event_active && !unk13c5_1) || !unk118 || !packet || g_field_context_ref->context->state_flags.battle_starting ||
+        reinterpret_cast<FieldStateTargetOwner*>(g_field_context_ref->context)->field_is_state_target_active() || func_00291110(g_field_context_ref) ||
+        g_field_context_ref->context->is_suspended || g_field_context_ref->context->state_flags.menu_open)
     {
         if (unk13d9 != 2)
         {
@@ -1862,7 +1854,7 @@ void FieldClass153730::update()
     {
         FieldNameSection* section = field_name_section();
 
-        if (pressed_buttons(reinterpret_cast<u16*>(g_field_context_ref->unk04)[7]))
+        if (pressed_buttons(reinterpret_cast<u16*>(g_field_context_ref->settings_record)[7]))
         {
             unk13da = unk13d9;
             u8 mode = section->unkC7E6 + 1;
@@ -1880,7 +1872,7 @@ void FieldClass153730::update()
 
     if (resource_slot < 0 && state <= 0)
     {
-        void* data = func_00201EA0(g_field_context_ref->context->unk2c, 0x535953, 0, 0);
+        void* data = g_field_context_ref->context->archives->find_entry_data(0x535953, 0, 0);
 
         if (data)
         {
@@ -1893,32 +1885,32 @@ void FieldClass153730::update()
     angles.y = 0.0f;
     angles.z = 0.0f;
     angles.w = 1.0f;
-    func_4CEE30(&angles.x, &static_cast<FieldClass152410*>(g_field_context_ref->context->unk14)->unk20, 0.0f);
+    func_4CEE30(&angles.x, &static_cast<FieldCamera*>(g_field_context_ref->context->camera)->unk20, 0.0f);
     lib_quaternion_from_euler(&quaternion, &angles.x);
     quaternion_matrix(reinterpret_cast<LibMatrix44Value*>(matrix), &quaternion);
     invert_matrix(reinterpret_cast<LibMatrix44Value*>(matrix));
 
-    if (!unk13c5_2 && static_cast<FieldClass150F90*>(g_field_context_ref->context->unk18)->unk80)
+    if (!unk13c5_2 && static_cast<FieldObject*>(g_field_context_ref->context->player)->transform)
     {
-        map_transform_position(static_cast<LibTransform*>(static_cast<FieldClass150F90*>(g_field_context_ref->context->unk18)->unk80),
+        map_transform_position(static_cast<LibTransform*>(static_cast<FieldObject*>(g_field_context_ref->context->player)->transform),
                                reinterpret_cast<FieldVec4A*>(&angles));
         func_00433730(matrix, &angles, &unke0);
     }
     else
     {
-        angles.set(static_cast<FieldClass152410*>(g_field_context_ref->context->unk14)->unk250.unk10);
+        angles.set(static_cast<FieldCamera*>(g_field_context_ref->context->camera)->unk250.unk10);
         func_00433730(matrix, &angles, &unke0);
     }
 
-    s32 area_index = g_field_context_ref->context->unk08->unkb8;
+    s32 area_index = g_field_context_ref->context->loader->map_index;
     FieldResourceDescriptor* resource = &D_303CB0[area_index];
 
-    if ((values->flags & 1) && !g_field_context_ref->context->unk38->unk4c8_0 && !g_field_context_ref->context->unkdd.unk6 &&
-        !g_field_context_ref->context->unkdd.unk5 && !g_field_context_ref->context->unkde_1 && static_cast<s32>(resource->unk04) >= 0)
+    if ((values->flags & 1) && !g_field_context_ref->context->script->event_active && !g_field_context_ref->context->state_flags.menu_open &&
+        !g_field_context_ref->context->state_flags.exit_pending && !g_field_context_ref->context->is_suspended && static_cast<s32>(resource->unk04) >= 0)
     {
         s32 columns = values->width / 16;
-        s32 first = D_303CB0[g_field_context_ref->context->unk08->unkb8].unk04;
-        s32 end = first + D_303CB0[g_field_context_ref->context->unk08->unkb8].unk08;
+        s32 first = D_303CB0[g_field_context_ref->context->loader->map_index].unk04;
+        s32 end = first + D_303CB0[g_field_context_ref->context->loader->map_index].unk08;
         FieldNameSection* section = field_name_section();
 
         if (unk13c > 10.0f)
@@ -1966,8 +1958,8 @@ void FieldClass153730::update()
         switch (unk13c4)
         {
         case 1:
-            if (g_field_context_ref->context->unk38->unk4c8_0 || g_field_context_ref->context->unkdd.unk6 || g_field_context_ref->context->unkdd.unk4 ||
-                resource_slot < 0)
+            if (g_field_context_ref->context->script->event_active || g_field_context_ref->context->state_flags.menu_open ||
+                g_field_context_ref->context->state_flags.battle_starting || resource_slot < 0)
             {
                 unk13c4 = 0;
             }
@@ -1975,23 +1967,23 @@ void FieldClass153730::update()
             {
                 FieldRuntimeValues* flags = reinterpret_cast<FieldRuntimeValues*>(field_name_section());
                 set_script_flag(flags, unk128->unk0, true);
-                func_00217320(reinterpret_cast<FieldScriptObject151D40*>(g_field_context_ref->context->unk38), D_3025D0[unk128->unk4], 1);
+                reinterpret_cast<FieldScriptCommandState*>(g_field_context_ref->context->script)->game_flag_command(D_3025D0[unk128->unk4], 1);
                 FieldClass153640* window = new (0) FieldClass153640;
                 s32 slot = resource_slot;
                 window->text.pad_index = 0;
 
-                if (!takes_input(g_field_context_ref->context->unk38))
+                if (!takes_input(g_field_context_ref->context->script))
                 {
-                    g_field_context_ref->context->unk38->unk4c8_0 = 1;
+                    g_field_context_ref->context->script->event_active = 1;
                     window->clear_context_flag = 1;
                 }
 
                 float width = message_width();
-                func_461FA0(window, slot, 0x24, 0xC0001, 0.5f * (640.0f - width), 96.0f, width, 109.0f, 0);
+                window->setup(slot, 0x24, 0xC0001, 0.5f * (640.0f - width), 96.0f, width, 109.0f, 0);
                 static_cast<LibRenderer*>(g_renderer)->append_node(static_cast<LibCallbackTransform*>(window), -1);
                 unk13c4 = 2;
-                FieldClass1538D0* reward = new (0) FieldClass1538D0;
-                FieldClass1DD400* receiver = &window->receiver;
+                FieldRisingMessageWindow* reward = new (0) FieldRisingMessageWindow;
+                FieldCallback* receiver = &window->receiver;
                 reward->init(receiver, field_script_text_source(), 1000000, 1, 0x7F, 0);
                 static_cast<LibRenderer*>(g_renderer)->append_node(static_cast<LibCallbackTransform*>(reward), -1);
             }
@@ -2006,8 +1998,8 @@ void FieldClass153730::update()
 
     if (!scene)
     {
-        void* model_data = func_00201EA0(g_field_context_ref->context->unk2c, 'CHAR', 0xF901, 0);
-        void* animation_data = func_00201EA0(g_field_context_ref->context->unk2c, 'ANIM', 0xF901, 0);
+        void* model_data = g_field_context_ref->context->archives->find_entry_data('CHAR', 0xF901, 0);
+        void* animation_data = g_field_context_ref->context->archives->find_entry_data('ANIM', 0xF901, 0);
 
         if (model_data && animation_data)
         {
@@ -2017,7 +2009,7 @@ void FieldClass153730::update()
             if (lib_scene_build_objects(scene, g_display, g_update_list, lights, reinterpret_cast<LibDisplayManager*>(draw_list),
                                         static_cast<LibRenderer*>(g_renderer), 1))
             {
-                func_472720(scene, 1);
+                scene->func_00472720(1);
                 scene_node = static_cast<LibTransform*>(lib_find_transform_entry(scene, D_31AA78));
 
                 if (scene_node)
@@ -2081,8 +2073,8 @@ void FieldClass153730::update()
         FieldVec4B direction;
         ResidentContextRef* from_ref = g_field_context_ref;
         ResidentContextRef* to_ref = g_field_context_ref;
-        const FieldClass151460& from = static_cast<FieldClass152410*>(from_ref->context->unk14)->unk30;
-        const FieldClass151460& to = static_cast<FieldClass152410*>(to_ref->context->unk14)->unk250;
+        const FieldTransformMotion& from = static_cast<FieldCamera*>(from_ref->context->camera)->unk30;
+        const FieldTransformMotion& to = static_cast<FieldCamera*>(to_ref->context->camera)->unk250;
         direction = motion_position(from) - motion_position(to);
         float flat = ee_sqrt_in_place(direction.x * direction.x + direction.z * direction.z);
 
@@ -2095,7 +2087,7 @@ void FieldClass153730::update()
         func_004CF640(&direction.x);
         direction *= 250.0f;
         ResidentContextRef* viewer_ref = g_field_context_ref;
-        const FieldClass152410* viewer = static_cast<FieldClass152410*>(viewer_ref->context->unk14);
+        const FieldCamera* viewer = static_cast<FieldCamera*>(viewer_ref->context->camera);
         FieldVec4B turn;
         turn.x = 0.0f;
         turn.y = 0.0f;
@@ -2123,8 +2115,9 @@ void FieldClass153730::update()
         }
     }
 
-    if (g_field_context_ref->context->unkdd.unk6 || g_field_context_ref->context->unkdd.unk4 || g_field_context_ref->context->unkdd.unk5 ||
-        g_field_context_ref->context->unkdd.unk0 || func_00291080(g_field_context_ref) || g_field_context_ref->context->unkde_1)
+    if (g_field_context_ref->context->state_flags.menu_open || g_field_context_ref->context->state_flags.battle_starting ||
+        g_field_context_ref->context->state_flags.exit_pending || g_field_context_ref->context->state_flags.credits_active ||
+        func_00291080(g_field_context_ref) || g_field_context_ref->context->is_suspended)
     {
         child = 0;
         unk134 = 0;
@@ -2163,7 +2156,7 @@ void FieldClass153730::update()
         return;
     }
 
-    FieldClass1516A0* script = reinterpret_cast<FieldClass1516A0*>(g_field_context_ref->context->unk38);
+    FieldDisplayScript* script = reinterpret_cast<FieldDisplayScript*>(g_field_context_ref->context->script);
 
     if (static_cast<s32>(unk1210) >= 0 && static_cast<s32>(script_text_source(script)) > 0 && !child)
     {
@@ -2189,7 +2182,7 @@ void FieldClass153730::update()
         child->set_position(right - 432.0f, 16.0f + bottom);
     }
 
-    FieldResourceDescriptor* area = &D_303CB0[g_field_context_ref->context->unk08->unkb8];
+    FieldResourceDescriptor* area = &D_303CB0[g_field_context_ref->context->loader->map_index];
 
     if ((values->flags & 1) && static_cast<s8>(area->unk13) > 0 && unk128 && resource_slot >= 0)
     {
@@ -2248,8 +2241,8 @@ void FieldClass153730::update()
             {
                 unk140 -= field_frame_ticks();
             }
-            else if (percent >= 100.0f && !g_field_context_ref->context->unkdd.unk6 &&
-                     !func_00217600(reinterpret_cast<ResidentContextObject38*>(script), unk128->unk0))
+            else if (percent >= 100.0f && !g_field_context_ref->context->state_flags.menu_open &&
+                     !func_00217600(reinterpret_cast<ResidentContextScript*>(script), unk128->unk0))
             {
                 unk13c4 = 1;
             }
@@ -2311,10 +2304,10 @@ LibMessageWindow::LibMessageWindow()
  * @brief Set the packet size and allocate the packet buffer.
  * @param quadwords Packet size in quadwords.
  */
-void FieldClass153730::func_00253580(s32 quadwords)
+void FieldMapWindow::allocate_packet(s32 quadwords)
 {
     unk138 = quadwords;
-    packet = new (0) FieldClass1525F0(quadwords);
+    packet = new (0) FieldGsPacket(quadwords);
 }
 
 /**
@@ -2325,14 +2318,14 @@ void FieldClass153730::func_00253580(s32 quadwords)
  * @param buffer Image buffer; values points at its first 128-byte boundary.
  * @param unused Unused.
  */
-void FieldClass153730::func_00253600(void* buffer, u32 unused)
+void FieldMapWindow::setup_image(void* buffer, u32 unused)
 {
     unk118 = static_cast<u8*>(buffer);
     values = reinterpret_cast<FieldValues24*>((reinterpret_cast<u32>(buffer) + 0x7F) & ~0x7F);
     unk13d0 = -64.0f;
     set_flag_count = 0;
 
-    FieldResourceDescriptor* resource = &D_303CB0[g_field_context_ref->context->unk08->unkb8];
+    FieldResourceDescriptor* resource = &D_303CB0[g_field_context_ref->context->loader->map_index];
 
     if (static_cast<s8>(resource->unk13) >= -1 && static_cast<s32>(resource->unk04) >= 0)
     {
@@ -2402,7 +2395,7 @@ void FieldClass153730::func_00253600(void* buffer, u32 unused)
 }
 
 /** @brief Release the scene objects, the container and the resource slot, then queue the batch for release. */
-void FieldClass153730::destroy()
+void FieldMapWindow::destroy()
 {
     if (camera)
     {
@@ -2465,7 +2458,7 @@ void FieldClass153730::destroy()
 #pragma inline_depth(7)
 
 /** @brief Free the buffer and the packet buffer. */
-FieldClass153730::~FieldClass153730()
+FieldMapWindow::~FieldMapWindow()
 {
     delete[] unk118;
     unk118 = 0;
@@ -2518,7 +2511,7 @@ static inline void set_camera_screen(LibCamera* camera, s32 left, s32 top, s32 r
  * @brief Start with no resources, the default draw depth and the marker GIF tags, then create the image's draw list,
  * lights, camera and camera target, and fit the camera to the screen.
  */
-FieldClass153730::FieldClass153730()
+FieldMapWindow::FieldMapWindow()
 {
     unk118 = 0;
     values = 0;
@@ -2620,7 +2613,7 @@ FieldClass153730::FieldClass153730()
  * @brief Flag the request.
  * @param argument Unused.
  */
-void FieldClass153720::func_001DDB30(void* argument)
+void FieldClass153720::on_notify(void* argument)
 {
     requested = 1;
 }
@@ -2629,13 +2622,13 @@ void FieldClass153720::func_001DDB30(void* argument)
  * @brief Report this object's default list kind.
  * @return Always 3.
  */
-s32 FieldClass153730::get_default_list_kind()
+s32 FieldMapWindow::get_default_list_kind()
 {
     return 3;
 }
 
 /** @brief Draw in bucket 9. */
-void FieldClass153730::set_default_draw_bucket()
+void FieldMapWindow::set_default_draw_bucket()
 {
     draw_bucket = 9;
 }

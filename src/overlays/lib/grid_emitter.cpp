@@ -43,8 +43,6 @@ inline LibClass173490Entry::LibClass173490Entry()
 {
 }
 
-extern "C" {
-
 /** @brief Let go of the source, destroying it when this was its last emitter, then destroy the emitter. */
 void LibClass173990::destroy()
 {
@@ -185,79 +183,74 @@ void* LibClass173A28::operator new(u32 size, s32 heap)
 
 /**
  * @brief Store unk428.
- * @param emitter Emitter to update.
  * @param value Word to store.
  */
-void func_00435190(LibClass173990* emitter, u32 value)
+void LibClass173990::func_00435190(u32 value)
 {
-    emitter->unk428 = value;
+    unk428 = value;
 }
 
 /**
  * @brief Store unk49c bit 2 and the bytes unk492 and unk493.
- * @param emitter Emitter to update.
  * @param flag Low bit goes to unk49c bit 2.
  * @param first Stored in unk492.
  * @param second Stored in unk493.
  */
-void func_004351A0(LibClass173990* emitter, u32 flag, u8 first, u8 second)
+void LibClass173990::func_004351A0(u32 flag, u8 first, u8 second)
 {
-    emitter->unk49c_2 = flag;
-    emitter->unk492 = first;
-    emitter->unk493 = second;
+    unk49c_2 = flag;
+    unk492 = first;
+    unk493 = second;
 }
 
 /**
  * @brief Store unk49c bit 1 and two angles, and cache the squared cosines of their halves.
- * @param emitter Emitter to update.
  * @param flag Low bit goes to unk49c bit 1.
  * @param first Angle stored in unk410.
  * @param second Angle stored in unk414.
  */
-void func_004351D0(LibClass173990* emitter, u32 flag, float first, float second)
+void LibClass173990::func_004351D0(u32 flag, float first, float second)
 {
     float first_cosine;
     float second_cosine;
 
-    emitter->unk49c_1 = flag;
-    emitter->unk410 = first;
-    emitter->unk414 = second;
+    unk49c_1 = flag;
+    unk410 = first;
+    unk414 = second;
     first_cosine = lib_cosine_degree9(0.5f * first);
     second_cosine = lib_cosine_degree9(0.5f * second);
     first_cosine *= first_cosine;
     second_cosine *= second_cosine;
-    emitter->unk418 = second_cosine;
-    emitter->unk41c = 1.0f / (first_cosine - second_cosine);
+    unk418 = second_cosine;
+    unk41c = 1.0f / (first_cosine - second_cosine);
 }
 
 /**
  * @brief Store unk49b bit 7, unk49c bit 0, unk491 and unk40c.
- * @param emitter Emitter to update.
  * @param first_flag Low bit goes to unk49b bit 7.
  * @param second_flag Low bit goes to unk49c bit 0.
  * @param value Stored in unk491.
  * @param factor Stored in unk40c.
  */
-void func_00435270(LibClass173990* emitter, bool first_flag, bool second_flag, u8 value, float factor)
+void LibClass173990::func_00435270(bool first_flag, bool second_flag, u8 value, float factor)
 {
-    emitter->unk49b_7 = first_flag;
-    emitter->unk49c_0 = second_flag;
-    emitter->unk491 = value;
-    emitter->unk40c = factor;
+    unk49b_7 = first_flag;
+    unk49c_0 = second_flag;
+    unk491 = value;
+    unk40c = factor;
 }
 
 /**
  * @brief Store unk49b bit 6 and the floats unk404 and unk408.
- * @param emitter Emitter to update.
  * @param flag Low bit goes to unk49b bit 6.
  * @param first Stored in unk404.
  * @param second Stored in unk408.
  */
-void func_004352B0(LibClass173990* emitter, u32 flag, float first, float second)
+void LibClass173990::func_004352B0(u32 flag, float first, float second)
 {
-    emitter->unk49b_6 = flag;
-    emitter->unk404 = first;
-    emitter->unk408 = second;
+    unk49b_6 = flag;
+    unk404 = first;
+    unk408 = second;
 }
 
 /**
@@ -561,8 +554,8 @@ static inline void emit_clear_vector(FieldVec4A* vector)
     *vector = *source;
 }
 
-extern "C" s8 D_001B653C;
-extern "C" FieldVec4A D_00508200;
+extern s8 D_001B653C;
+extern FieldVec4A D_00508200;
 
 /**
  * @brief Multiply a value by a scale.
@@ -1231,7 +1224,7 @@ static inline void emit_cell_motion(LibClass173990* self, LibGridBase* grid, s32
 
         if (!self->unk20e_2)
         {
-            func_004D9E70(self);
+            self->func_004D9E70();
         }
 
         vu0_transform_emission_direction(&self->inverse_transform, &direction, &direction);
@@ -1311,16 +1304,16 @@ void LibClass173990::emit_entries(s32 count, const LibVector4* position_offset, 
             {
                 source->update_transform_matrix();
                 mark_transpose_current(source);
-                func_004D9E70(source);
+                source->func_004D9E70();
             }
             else if (!source->unk20e_0)
             {
                 transpose_transform(source);
-                func_004D9E70(source);
+                source->func_004D9E70();
             }
             else if (!source->unk20e_2)
             {
-                func_004D9E70(source);
+                source->func_004D9E70();
             }
 
             s32 i;
@@ -1582,7 +1575,7 @@ void LibClass173990::emit_entries(s32 count, const LibVector4* position_offset, 
 
                             for (; k < total; k++)
                             {
-                                part = static_cast<LibEmitterMeshPart*>(func_004D5AC0(mesh));
+                                part = static_cast<LibEmitterMeshPart*>(mesh->func_004D5AC0());
 
                                 if (part->flags & 4)
                                 {
@@ -1612,7 +1605,7 @@ void LibClass173990::emit_entries(s32 count, const LibVector4* position_offset, 
                             {
                                 do
                                 {
-                                    part = static_cast<LibEmitterMeshPart*>(func_004D5AC0(mesh));
+                                    part = static_cast<LibEmitterMeshPart*>(mesh->func_004D5AC0());
                                 } while (part != 0 && !(part->flags & 4));
                             }
                         }
@@ -1624,7 +1617,7 @@ void LibClass173990::emit_entries(s32 count, const LibVector4* position_offset, 
 
                         for (s32 k = 0; k < pick; k++)
                         {
-                            part = static_cast<LibEmitterMeshPart*>(func_004D5AC0(mesh));
+                            part = static_cast<LibEmitterMeshPart*>(mesh->func_004D5AC0());
                         }
                     }
 
@@ -2589,7 +2582,7 @@ void LibClass173990::update()
 
             LibVector4 angles;
             const float* camera_angles = camera->rotation_angles;
-            func_004CDA40(&angles, &orientation);
+            angles.func_004CDA40(&orientation);
 
             if (draw_flags & LIB_DRAW_FACE_CAMERA_X)
             {
@@ -2627,7 +2620,7 @@ void LibClass173990::update()
         {
             if (unk3e8 != 0)
             {
-                func_0046C090(reinterpret_cast<LibEntryManager*>(unk3e8), this);
+                reinterpret_cast<LibEntryManager*>(unk3e8)->func_0046C090(this);
             }
 
             LibObject1751A0* held = source;
@@ -2748,33 +2741,15 @@ void LibClass173990::release_source()
 }
 #pragma pop
 
-typedef struct EmitterSource43B700
-{
-    u8 pad00[0xAD0];
-    s32 user_count;
-} EmitterSource43B700;
-
-typedef struct EmitterSourceOwner43B700
-{
-    u8 pad00[0x3E4];
-    EmitterSource43B700* source;
-    u8 pad3E8[0xC];
-    u32 value3F4;
-    u8 pad3F8[0xA1];
-    u8 bit0 : 1;
-} EmitterSourceOwner43B700;
-
 /**
- * @brief Attach a source to the emitter, set flag bit 0 of 0x499, clear 0x3F4 and count the emitter as a user.
- * @param object Emitter.
+ * @brief Attach a source image model, clear the pending emissions and count the emitter as one of the source's users.
  * @param source Image model to draw from.
  */
-void func_0043B700(void* object, EmitterSource43B700* source)
+void LibClass173990::attach_source(LibObject1751A0* source)
 {
-    EmitterSourceOwner43B700* receiver = (EmitterSourceOwner43B700*)object;
-    receiver->bit0 = 1;
-    receiver->source = source;
-    receiver->value3F4 = 0;
+    unk499_0 = 1;
+    this->source = source;
+    unk3f4 = 0.0f;
     source->user_count++;
 }
 
@@ -2866,5 +2841,4 @@ void LibClass173A40::func_slot10()
 /** @brief Do nothing (shared by every grid). */
 void LibClass173A40::func_slot14()
 {
-}
 }

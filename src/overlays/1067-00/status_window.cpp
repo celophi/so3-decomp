@@ -4,7 +4,7 @@
 #include "main/resource_queue.h"
 
 /** @brief Advance the model window: wait for and decode its resources, build and animate the model, then release it. */
-void FieldClass15BB90::update()
+void FieldStatusModelWindow::update()
 {
     FieldModelRequests* requests = (FieldModelRequests*)this;
 
@@ -31,10 +31,10 @@ void FieldClass15BB90::update()
             unk5a = 0;
             status = 2;
         case 2:
-            func_002FE020(this);
+            decode_next_block(this);
             break;
         case 3:
-            if (func_002FDCD0(this))
+            if (build_model_scenes(this))
             {
                 status = 4;
             }
@@ -47,7 +47,7 @@ void FieldClass15BB90::update()
         case 4:
             if (unk5b)
             {
-                func_002FD490(this);
+                advance_animation();
             }
 
             if (unk5c)
@@ -58,7 +58,7 @@ void FieldClass15BB90::update()
 
             break;
         case 5:
-            func_002FD800(this);
+            release_model();
 
             if (display && display_attached && previous_display)
             {
@@ -126,9 +126,9 @@ void FieldClass15BB90::update()
 }
 
 /** @brief Restore the previous display, release the auxiliary display, and delete the window. */
-void FieldClass15BB90::func_001DD7B0()
+void FieldStatusModelWindow::release()
 {
-    func_002FD800(this);
+    release_model();
 
     if (display && display_attached && previous_display)
     {
@@ -143,12 +143,12 @@ void FieldClass15BB90::func_001DD7B0()
     delete this;
 }
 
-FieldClass15BB90::~FieldClass15BB90()
+FieldStatusModelWindow::~FieldStatusModelWindow()
 {
 }
 
 /** @brief Initialize window state, owned transform storage, and homogeneous vectors. */
-FieldClass15BB90::FieldClass15BB90()
+FieldStatusModelWindow::FieldStatusModelWindow()
 {
     status = 0;
     unk1c = 0;

@@ -5,17 +5,16 @@
 #include "overlays/1067-00/camera_motion.h"
 #include "overlays/1067-00/retained_resource_loader.h"
 
-extern "C" FieldClass150DB0* D_001B6460;
-extern "C" FieldClass1514D0* D_001B6464;
-#ifdef __cplusplus
+extern FieldSavedState* D_001B6460;
+extern FieldCameraMotion* D_001B6464;
 
 /**
  * @brief Field list object that drives a context resource loader, with vtable D_15B830 in main data.
  *
- * The 0x30-byte object comes from the Lib heap. Its FieldClass1DD400 base at
+ * The 0x30-byte object comes from the Lib heap. Its FieldCallback base at
  * offset 0x14 receives the stop request.
  */
-class FieldClass15B830 : public FieldListObject, public FieldClass1DD400
+class FieldClass15B830 : public FieldListObject, public FieldCallback
 {
 public:
     static void* operator new(u32 size);
@@ -37,7 +36,7 @@ public:
     virtual s32 get_default_list_kind();
 
     /** @brief Detach this object and add it to the resident object queue. */
-    virtual void func_001DD7B0();
+    virtual void release();
 
     /** @brief Step the shutdown: save the script and camera motion, release the field's objects, then load the menu scene. */
     virtual void update();
@@ -46,7 +45,7 @@ public:
      * @brief Request a stop by setting flag bit zero.
      * @param arg Unused.
      */
-    virtual void func_001DDB30(void* arg);
+    virtual void on_notify(void* arg);
 
     u32 unk18;
     FieldClass157240* loader;
@@ -58,14 +57,13 @@ public:
     u8 unk2c_2_7 : 6;
     u8 unk2d[3];
 };
-#endif
 
 /**
  * @brief Copy a camera motion.
  * @param motion Motion to fill.
  * @param source Motion to copy.
  */
-static inline void copy_motion(FieldClass1514D0* motion, const FieldClass1514D0* source)
+static inline void copy_motion(FieldCameraMotion* motion, const FieldCameraMotion* source)
 {
     *motion = *source;
 }

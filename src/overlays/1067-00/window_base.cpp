@@ -4,10 +4,6 @@
 #include "overlays/lib/field_runtime.h"
 #include "overlays/lib/panel.h"
 
-extern "C" s32 func_002CF190(FieldCountedList* list, void** object);
-
-extern "C" s32 func_002CEFA0(FieldCountedList* list, void** object);
-
 struct FieldByteCB
 {
     u8 pad[0xCB];
@@ -56,7 +52,7 @@ void FieldClass15AE70::set_state(u8 code, u16 flags)
  * @param object Receiver containing the display.
  * @param value Activation value.
  */
-extern "C" void func_002CE510(FieldBytePtr10* object, u32 value)
+void func_002CE510(FieldBytePtr10* object, u32 value)
 {
     if (object->target)
     {
@@ -97,7 +93,7 @@ void FieldClass15AE70::func_slot18(u32 flag, u32 list_mask)
     {
         for (FieldListNode* node = unk74.head->next; node; node = node->next)
         {
-            func_0023CEA0(static_cast<FieldObject23CEA0*>(node->value), flag);
+            func_0023CEA0(static_cast<FieldGridSelector*>(node->value), flag);
         }
 
         FieldListNode* node = unk80.head->next;
@@ -105,7 +101,7 @@ void FieldClass15AE70::func_slot18(u32 flag, u32 list_mask)
 
         for (; node; node = node->next)
         {
-            static_cast<FieldObject23CEA0*>(node->value)->unkad = value;
+            static_cast<FieldGridSelector*>(node->value)->unkad = value;
         }
     }
 
@@ -208,14 +204,14 @@ void FieldClass15AE70::func_slot0c()
 {
     void* first = 0;
 
-    while (func_002CF190(&unk74, &first))
+    while (unk74.func_002CF190(&first))
     {
         ((LibListObject*)first)->destroy();
     }
 
     void* second = 0;
 
-    while (func_002CEFA0(&unk80, &second))
+    while (unk80.func_002CEFA0(&second))
     {
         ((LibListObject*)second)->destroy();
     }

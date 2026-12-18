@@ -58,7 +58,7 @@ INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_002FFF90", func_00302F
 
 void func_00302FB0(void* object, u32 value)
 {
-    ConditionalByteUpdate2FE0text_002FFF90* receiver = object;
+    ConditionalByteUpdate2FE0text_002FFF90* receiver = (ConditionalByteUpdate2FE0text_002FFF90*)object;
     receiver->updateFlag = 1;
 
     if (value == receiver->comparison)
@@ -129,7 +129,7 @@ typedef struct FieldByte2FE8
 
 void func_00307350(void* receiver)
 {
-    FieldByte2FE8* object = receiver;
+    FieldByte2FE8* object = (FieldByte2FE8*)receiver;
     func_002919A0(receiver);
     object->value = 0;
 }
@@ -207,7 +207,7 @@ typedef struct FieldByte570
 
 void func_0030A850(void* receiver)
 {
-    FieldByte570* object = receiver;
+    FieldByte570* object = (FieldByte570*)receiver;
     func_002919A0(receiver);
     object->value = 0;
 }

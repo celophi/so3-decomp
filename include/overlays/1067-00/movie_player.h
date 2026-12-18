@@ -5,35 +5,13 @@
 #include "overlays/lib/movie_player.h"
 #include "overlays/1067-00/script_windows.h"
 
-#ifdef __cplusplus
-class FieldClass156F90;
-class FieldClass157020;
+class FieldMoviePlayer;
+class FieldMovieSlot;
 class FieldClass157040;
 struct FieldObject157020;
 struct FieldVec4A;
 class LibMoviePlayer;
 struct ResidentHeap;
-#else
-typedef struct FieldClass156F90 FieldClass156F90;
-typedef struct FieldClass157020 FieldClass157020;
-typedef struct FieldClass157040 FieldClass157040;
-typedef struct FieldObject157020 FieldObject157020;
-typedef struct FieldVec4A FieldVec4A;
-typedef struct LibMoviePlayer LibMoviePlayer;
-typedef struct ResidentHeap ResidentHeap;
-#endif
-
-#ifdef __cplusplus
-
-/**
- * @brief Destroy the script's attachments and its special attachment.
- * @param script Script context.
- */
-extern "C" void func_00217D20(FieldClass151D40* script);
-#endif
-#ifdef __cplusplus
-extern "C" {
-#endif
 
 /**
  * @brief Report the default signed category.
@@ -48,50 +26,36 @@ s32 func_0028E130(FieldObject157020* object);
  * @return Always 4.
  */
 s32 func_0028E090(void* object);
-#ifdef __cplusplus
-}
-#endif
-
-#ifdef __cplusplus
-
-/**
- * @brief Set up a movie: make its heap, player and decoder state, place the player and add it to the renderer.
- * @param object Movie slot.
- * @param key Movie to play; nothing happens if it's already the slot's movie.
- * @param colour Colour the player fades in to.
- * @param fade_duration Fade-in time.
- * @param x Screen x.
- * @param y Screen y.
- * @param width Frame width.
- * @param height Frame height.
- * @param translation Aligned placement translation.
- * @param rotation Aligned placement rotation.
- */
-extern "C" void func_0028CD10(FieldClass157020* object, s32 key, s32 colour, float fade_duration, float x, float y,
-                              float width, float height, const FieldVec4A* translation, const FieldVec4A* rotation);
-
-/**
- * @brief Set the object's key pair, unless the first key is already set, and mark it changed.
- * @param object Object to update.
- * @param first New first key.
- * @param second New second key.
- */
-extern "C" void func_0028DF10(FieldClass157040* object, s32 first, u32 second);
 
 /** Movie slot with vtable D_157020 in main data. */
-class FieldClass157020 : public FieldListObject
+class FieldMovieSlot : public FieldListObject
 {
 public:
     /** @brief Clear the words and state bits, and set state bit 2. */
-    FieldClass157020();
+    FieldMovieSlot();
 
-    virtual ~FieldClass157020();
+    virtual ~FieldMovieSlot();
 
     /** @brief Start the queued movie once the music and resources allow it, and tear everything down after it ends. */
     virtual void update();
 
+    /**
+     * @brief Set up a movie: make its heap, player and decoder state, place the player and add it to the renderer.
+     * @param key Movie to play; nothing happens if it's already the slot's movie.
+     * @param colour Colour the player fades in to.
+     * @param fade_duration Fade-in time.
+     * @param x Screen x.
+     * @param y Screen y.
+     * @param width Frame width.
+     * @param height Frame height.
+     * @param translation Aligned placement translation.
+     * @param rotation Aligned placement rotation.
+     */
+    void setup_movie(s32 key, s32 colour, float fade_duration, float x, float y, float width, float height, const FieldVec4A* translation,
+                     const FieldVec4A* rotation);
+
     ResidentHeap* heap;
-    FieldClass156F90* player;
+    FieldMoviePlayer* player;
     s32 delay;
     s32 movie;
     u8 unk24_0 : 1;
@@ -105,9 +69,9 @@ public:
 /**
  * @brief Field list object with vtable D_157040 in main data.
  *
- * The 0x34-byte object's FieldClass1DD400 base at offset 0x14 receives the stop request.
+ * The 0x34-byte object's FieldCallback base at offset 0x14 receives the stop request.
  */
-class FieldClass157040 : public FieldListObject, public FieldClass1DD400
+class FieldClass157040 : public FieldListObject, public FieldCallback
 {
 public:
     /** @brief Clear the links and flags; only flag bit two starts set. */
@@ -122,7 +86,7 @@ public:
     virtual s32 get_default_list_kind();
 
     /** @brief Detach the object and add it to the resident release queue. */
-    virtual void func_001DD7B0();
+    virtual void release();
 
     virtual void update();
 
@@ -130,7 +94,20 @@ public:
      * @brief Request a stop by setting flag bit six.
      * @param arg Unused.
      */
-    virtual void func_001DDB30(void* arg);
+    virtual void on_notify(void* arg);
+
+    /**
+     * @brief Create the movie player's heaps, resuming after the last one made.
+     * @return 1 when every heap exists, 0 when the player has no heap or one can't be made.
+     */
+    u32 create_heaps();
+
+    /**
+     * @brief Set the object's key pair, unless the first key is already set, and mark it changed.
+     * @param first New first key.
+     * @param second New second key.
+     */
+    void set_key_pair(s32 first, u32 second);
 
     ResidentHeap* heap;
     LibMoviePlayer* player;
@@ -149,7 +126,7 @@ public:
 };
 
 /** Field movie player with vtable D_156F90. */
-class FieldClass156F90 : public LibMoviePlayer
+class FieldMoviePlayer : public LibMoviePlayer
 {
 public:
     /**
@@ -157,13 +134,13 @@ public:
      * @param width Frame width.
      * @param height Frame height.
      */
-    FieldClass156F90(s32 width, s32 height) : LibMoviePlayer(width, height)
+    FieldMoviePlayer(s32 width, s32 height) : LibMoviePlayer(width, height)
     {
         type_id = 0xC00;
         draw_flags &= ~LIB_DRAW_FLAG_0400;
     }
 
-    virtual ~FieldClass156F90();
+    virtual ~FieldMoviePlayer();
 
     /**
      * @brief Build the next frame's packet at the player's screen position, fading its colour in.
@@ -182,13 +159,12 @@ public:
 };
 
 /** Field movie decoder state with vtable D_156F80, which owns the movie texture. */
-struct FieldClass156F80 : public LibMovieState
+struct FieldMovieDecoderState : public LibMovieState
 {
     /** @brief Release the movie texture, then free the frame buffers. */
-    virtual ~FieldClass156F80();
+    virtual ~FieldMovieDecoderState();
 
     u8 unk8100[0x4040];
 };
-#endif
 
 #endif

@@ -40,28 +40,27 @@ LibLight::~LibLight()
 
 /**
  * @brief Read a spotlight's position, direction, and the cosine and sine of its cone angle.
- * @param light Spotlight; its transform matrix is updated first if it isn't ready.
  * @param frame Receives the position (w 1), the direction, and the cosine and sine in x and y.
  */
-extern "C" void lib_spot_light_get_frame(LibLight* light, LibVector4* frame)
+void LibLight::lib_spot_light_get_frame(LibVector4* frame)
 {
     LibVector4 value;
 
-    if (!light->matrix_ready)
+    if (!matrix_ready)
     {
-        light->update_transform_matrix();
+        update_transform_matrix();
     }
 
-    value.x = light->transform.m[0][3];
-    value.y = light->transform.m[1][3];
-    value.z = light->transform.m[2][3];
+    value.x = transform.m[0][3];
+    value.y = transform.m[1][3];
+    value.z = transform.m[2][3];
     value.w = 1.0f;
     copy_vector(&frame[0], &value);
-    value.x = light->transform.m[0][1];
-    value.y = light->transform.m[1][1];
-    value.z = light->transform.m[2][1];
+    value.x = transform.m[0][1];
+    value.y = transform.m[1][1];
+    value.z = transform.m[2][1];
     copy_vector(&frame[1], &value);
-    lib_compute_sine_cosine_pair_degree9(&value, DEGREES_TO_RADIANS * light->cone_angle);
+    lib_compute_sine_cosine_pair_degree9(&value, DEGREES_TO_RADIANS * cone_angle);
     frame[2].x = value.z;
     frame[2].y = value.w;
 }
@@ -104,7 +103,7 @@ void LibLight::copy_light_state(const LibLight* source)
  * @brief Cache the spotlight's cone falloff terms from the cosines of its two half-angles.
  * @param light Spotlight to update.
  */
-extern "C" void func_004C9BA0(LibLight* light)
+void func_004C9BA0(LibLight* light)
 {
     float outer = lib_cosine_degree9((DEGREES_TO_RADIANS / 2) * light->cone_angle);
     float inner = lib_cosine_degree9((DEGREES_TO_RADIANS / 2) * light->unk278);
@@ -160,8 +159,8 @@ void LibLight::update_transform_matrix()
         angles.y = transform.m[1][3];
         angles.z = transform.m[2][3];
         angles.w = 1.0f;
-        lib_direction_angles_xy(&angles, &target, roll_angle);
-        func_004CDBC0(&orientation, &angles);
+        angles.lib_direction_angles_xy(&target, roll_angle);
+        orientation.func_004CDBC0(&angles);
         copy_orientation(&orientation);
     }
 
@@ -170,22 +169,21 @@ void LibLight::update_transform_matrix()
 
 /**
  * @brief Return how strongly a spotlight lights a point: zero behind it, rising to one inside its inner cone.
- * @param light Spotlight.
  * @param point Point to light.
  * @return Falloff from zero to one.
  */
-extern "C" float func_004C9D80(LibLight* light, const LibVector4* point)
+float LibLight::func_004C9D80(const LibVector4* point)
 {
     LibVector4 offset;
     LibVector4 axis;
-    offset.x = point->x - light->position.x;
-    offset.y = point->y - light->position.y;
-    offset.z = point->z - light->position.z;
+    offset.x = point->x - position.x;
+    offset.y = point->y - position.y;
+    offset.z = point->z - position.z;
     vu0_load_vf20(&offset);
-    axis.x = light->direction.x;
+    axis.x = direction.x;
     vu0_light_start_normalize_vf20();
-    axis.y = light->direction.y;
-    axis.z = light->direction.z;
+    axis.y = direction.y;
+    axis.z = direction.z;
     vu0_light_store_normalized_vf20(&offset);
     float cosine = offset.x * axis.x + offset.y * axis.y + offset.z * axis.z;
 
@@ -194,7 +192,7 @@ extern "C" float func_004C9D80(LibLight* light, const LibVector4* point)
         return 0.0f;
     }
 
-    float value = light->unk270 * (cosine * cosine - light->unk26c);
+    float value = unk270 * (cosine * cosine - unk26c);
     value = ee_max(value, 0.0f);
     value = ee_min(value, 1.0f);
     return value;
@@ -225,31 +223,29 @@ static inline float light_translation(const LibLight* light, s32 axis)
 /**
  * @brief Return the direction a light shines on a point: from the light's position for point and spot kinds when
  *        it has one, otherwise its own direction.
- * @param light Light.
  * @param out Receives the unit direction.
  * @param point Point being lit.
  */
-extern "C" void func_004C9E80(LibLight* light, LibVector4* out, const LibVector4* point)
+void LibLight::func_004C9E80(LibVector4* out, const LibVector4* point)
 {
-    if ((light->kind & 3) && light->unk288)
+    if ((kind & 3) && unk288)
     {
-        out->x = point->x - light_translation(light, 0);
-        out->y = point->y - light_translation(light, 1);
-        out->z = point->z - light_translation(light, 2);
+        out->x = point->x - light_translation(this, 0);
+        out->y = point->y - light_translation(this, 1);
+        out->z = point->z - light_translation(this, 2);
         lib_normalize_vector3(&out->x);
     }
     else
     {
-        copy_vector(out, &light->direction);
+        copy_vector(out, &direction);
     }
 }
 
 /**
  * @brief Read a light's direction (its transform's y axis) from its current transform matrix.
- * @param out Receives the direction, w one.
  * @param light Light.
  */
-extern "C" void lib_light_get_direction(LibVector4* out, LibLight* light)
+void LibVector4::lib_light_get_direction(LibLight* light)
 {
     const LibMatrix44Value* matrix = light->get_transform_matrix();
     LibVector4 axis;
@@ -257,9 +253,9 @@ extern "C" void lib_light_get_direction(LibVector4* out, LibLight* light)
     axis.y = matrix->m[1][1];
     axis.z = matrix->m[2][1];
     axis.w = 1.0f;
-    copy_vector(out, &axis);
+    copy_vector(this, &axis);
 }
 
-extern "C" void lib_compute_sine_cosine_pair_degree9(LibVector4* output, float angle);
+void lib_compute_sine_cosine_pair_degree9(LibVector4* output, float angle);
 
-extern "C" float lib_cosine_degree9(float angle);
+float lib_cosine_degree9(float angle);

@@ -79,7 +79,7 @@ segments:
         name: ctactics
         linker_section: .rodata.003520F0
         rodata_anchors:
-          - {function: set_strategy_text_position, offset: 0x0, size: 0x20}
+          - {function: set_strategy_text_position__FP19TacticsChangeWindowi, offset: 0x0, size: 0x20}
         linker_section_order: .rodata
       - [0x9D90, rodatabin, rodata_00352110]
   - [0x9e00]

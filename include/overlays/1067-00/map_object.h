@@ -5,110 +5,117 @@
 #include "overlays/lib/shape.h"
 #include "overlays/1067-00/field_object.h"
 
-#ifdef __cplusplus
 struct FieldClass1515D0;
-class FieldClass153570;
-class FieldClass154D20;
-#else
-typedef struct FieldClass1515D0 FieldClass1515D0;
-typedef struct FieldClass153570 FieldClass153570;
-typedef struct FieldClass154D20 FieldClass154D20;
-#endif
+class FieldBoundShapeChannel;
+class FieldShapeChannel;
 
-#ifdef __cplusplus
+void func_0024C6E0(FieldBoundShapeChannel* channel);
 
-extern "C" void func_0024C6E0(FieldClass153570* channel);
+class FieldVec4B;
 
 /** Partial FieldClass1515D0 with four more virtual slots, with vtable D_154D20 in main data. */
-class FieldClass154D20 : public FieldClass1515D0
+class FieldShapeChannel : public FieldClass1515D0
 {
 public:
-    virtual ~FieldClass154D20();
+    virtual ~FieldShapeChannel();
 
     /** @brief Virtual handler slot 1. */
-    virtual void func_0020BDA0();
+    virtual void update_channel();
 
     /**
      * @brief Copy the source channel.
      * @param other Source channel.
      */
-    virtual void func_0020BD00(FieldClass154D20* other);
+    virtual void copy_channel(FieldShapeChannel* other);
 
     /**
      * @brief Return the FieldClass1515D0 part to use.
      * @return This object.
      */
-    virtual FieldClass1515D0* func_001DDCD0();
+    virtual FieldClass1515D0* get_shape();
 
     /**
      * @brief Bind the channel context.
      * @param context Context pointer.
      */
-    virtual void func_0020BCF0(void* context);
+    virtual void bind_transform(void* context);
+
+    /**
+     * @brief Test the attached shape and its listed entries against two vectors.
+     * @param query Two contiguous query vectors.
+     * @return One when a predicate succeeds, otherwise zero.
+     */
+    s32 test_vectors(FieldVec4B* query);
+
+    /**
+     * @brief Test the attached shape and its listed entries against another resource.
+     * @param other Resource storage supplying the other shape descriptors.
+     * @return One when a predicate succeeds, otherwise zero.
+     */
+    s32 test_resource(FieldClass1515D0* other);
 };
 
 /**
- * Partial FieldClass150F90 with three more virtual slots, with vtable D_151510
+ * Partial FieldObject with three more virtual slots, with vtable D_151510
  * in main data. Its constructor (func_0020BF70) sets type bit 0x1 in unk78.
  * Overrides of earlier slots are not declared yet.
  */
-class FieldClass151510 : public FieldClass150F90
+class FieldShapedObject : public FieldObject
 {
 public:
     /** @brief Clear the optional channel and set the default scalar values. */
-    FieldClass151510();
+    FieldShapedObject();
 
     /** @brief Delete the optional channel and destroy the inherited actor. */
-    virtual ~FieldClass151510();
+    virtual ~FieldShapedObject();
 
     /** @brief Update the actor. */
     virtual void update();
 
     /** @brief Update the actor state. */
-    virtual void func_00204210();
+    virtual void restore_visibility();
 
     /**
      * @brief Load the actor resource selected by its key.
      * @param key Resource key, or -1.
      * @return One on success, zero otherwise.
      */
-    virtual s32 func_00204A10(s32 key);
+    virtual s32 load_resource(s32 key);
 
     /**
      * @brief Reset the attached channel.
      * @param value Release mode; the release ring passes zero.
      */
-    virtual void func_00204E40(s32 value);
+    virtual void unload(s32 value);
 
     /**
      * @brief Test or update the actor using another object.
      * @param other Other object.
      * @return Status result.
      */
-    virtual s32 func_00204480(void* other);
+    virtual s32 copy_from(void* other);
 
     /** @brief Run the actor handler. */
-    virtual void func_0020BE50();
+    virtual void bind_shape_channel();
 
     /**
      * @brief Allocate the optional channel.
      * @return Always one.
      */
-    virtual s32 func_0020BF00();
+    virtual s32 allocate_shape_channel();
 
     /**
      * @brief Store the resource and its 128-byte aligned payload pointer.
      * @param resource Resource address.
      */
-    virtual void func_0020BF50(void* resource);
+    virtual void set_shape_resource(void* resource);
 
-    float unkA0;
-    float unkA4;
-    FieldClass154D20* unkA8;
-    void* unkAC;
-    void* unkB0;
+    float radius;
+    float height;
+    FieldShapeChannel* shape_channel;
+    void* shape_resource;
+    void* shape_data;
     u8 unkB4[0xC];
 };
-#endif
 
 #endif

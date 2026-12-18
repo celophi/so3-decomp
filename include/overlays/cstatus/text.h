@@ -11,7 +11,6 @@ typedef struct StatusHelpWindow StatusHelpWindow;
 typedef struct StatusNameWindow StatusNameWindow;
 typedef struct StatusCharacterWindow StatusCharacterWindow;
 
-#ifdef __cplusplus
 struct ItemCreationOptionResourceDisplay;
 #include "overlays/lib/animation.h"
 #include "overlays/lib/code_widgets.h"
@@ -380,13 +379,13 @@ struct StatusResourceState : public FieldClass153E30
     virtual s32 get_default_list_kind();
 
     /** @brief Submit this receiver to the resident object queue. */
-    virtual void func_001DD7B0();
+    virtual void release();
 
     /** @brief Switch between record and name windows through a timed transition. */
     virtual void update();
 
     /** @brief Leave the status receiver unchanged. */
-    virtual void func_001DD410();
+    virtual void reserved_slot_5();
 
     /**
      * @brief Report the receiver state.
@@ -516,8 +515,6 @@ struct StatusResourceState : public FieldClass153E30
     StatusCharacterWindow* character_window;
 };
 
-#endif
-
 extern const char g_status_default_fayt_name[];
 extern const char g_status_default_sophia_name[];
 extern const char g_status_default_maria_name[];
@@ -538,10 +535,6 @@ typedef struct StatusGlyphMap80
 {
     u8 values[80];
 } StatusGlyphMap80;
-
-#ifdef __cplusplus
-extern "C" {
-#endif
 
 extern StatusGlyphMap90 g_status_hiragana_bytes;
 extern StatusGlyphMap90 g_status_katakana_bytes;
@@ -703,9 +696,5 @@ void status_append_numeric_widget(StatusWidgetList* list, void* value);
  * @param value Value stored in the new node.
  */
 void status_append_text_widget(StatusWidgetList* list, void* value);
-
-#ifdef __cplusplus
-}
-#endif
 
 #endif

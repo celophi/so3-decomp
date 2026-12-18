@@ -162,7 +162,7 @@ void LibColorModel::update()
 
     if (draw_flags & LIB_DRAW_FLAG_0020)
     {
-        if (func_004DA0F0(this) >= 0.5f)
+        if (func_004DA0F0() >= 0.5f)
         {
             draw_flags &= ~LIB_DRAW_FLAG_0040;
         }
@@ -281,7 +281,7 @@ inline LibModelPacketMatrix::LibModelPacketMatrix()
 {
 }
 
-extern "C" LibImageRegistry* g_image_registry;
+extern LibImageRegistry* g_image_registry;
 
 /** @brief Let go of the textures of every image the resource holds. */
 void LibRenderResource::release_textures()
@@ -384,7 +384,7 @@ void LibRenderResource::release_textures()
  * @param second_key Second key of the image.
  * @return The record, or null when no resource holds the image.
  */
-extern "C" LibRenderDataRecord* func_00448910(u32 first_key, u32 second_key)
+LibRenderDataRecord* func_00448910(u32 first_key, u32 second_key)
 {
     LibRenderResource* resource;
 
@@ -430,7 +430,7 @@ extern "C" LibRenderDataRecord* func_00448910(u32 first_key, u32 second_key)
  * @param second_key Second key of the image (the layer for MLPS).
  * @return The image header for MLPS and LATF, otherwise the record holding the image, or null.
  */
-extern "C" void* func_00448A10(void* skip, u32 first_key, u32 second_key)
+void* func_00448A10(void* skip, u32 first_key, u32 second_key)
 {
     if (first_key == LIB_TEXTURE_TAG_MLPS)
     {

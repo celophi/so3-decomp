@@ -4,8 +4,6 @@
 #include "types.h"
 #include "overlays/lib/ui_object.h"
 
-#ifdef __cplusplus
-
 /** Corner of a LibClass174790 quad, relative to the widget's position. */
 struct LibQuadCorner
 {
@@ -57,6 +55,5 @@ public:
     float speed;
     s32 state;
 };
-#endif
 
 #endif

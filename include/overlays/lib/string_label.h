@@ -6,23 +6,11 @@
 #include "overlays/lib/draw_widget.h"
 #include "overlays/lib/image_animation.h"
 
-#ifdef __cplusplus
 class ItemCreationClass175110;
 class LibClass175170;
 struct LibStringLabel;
-#else
-typedef struct ItemCreationClass175110 ItemCreationClass175110;
-typedef struct LibClass175170 LibClass175170;
-typedef struct LibStringLabel LibStringLabel;
-#endif
 
-#ifdef __cplusplus
 typedef ItemCreationClass175110 LibClass175110;
-#endif
-
-#ifdef __cplusplus
-extern "C" {
-#endif
 
 /**
  * @brief Refresh the record widget and return its measured bounds.
@@ -37,12 +25,6 @@ LibTextExtent* func_00467950(LibStringLabel* object);
  * @return Converted glyph count.
  */
 s32 func_004679B0(LibStringLabel* object);
-#ifdef __cplusplus
-}
-#endif
-
-extern "C" s32 func_00468230(LibClass175170* object, float x, float y);
-#ifdef __cplusplus
 
 /**
  * @brief Draw an image animation's current frame into a packet.
@@ -66,6 +48,15 @@ public:
     virtual void draw();
 
     virtual ~LibClass175170();
+
+    /**
+     * @brief Place the widget and set up its animations: the main one from display chunk 0x43, then two rows of ten
+     *        cells from chunk 0x44 in the two row colors.
+     * @param x Horizontal position.
+     * @param y Vertical position.
+     * @return 1 on success, 0 when the drawing storage can't be allocated.
+     */
+    s32 func_00468230(float x, float y);
 
     LibStorageBlock0C unk40;
     u8 unk4c[4];
@@ -173,6 +164,5 @@ struct LibStringLabel : public LibDrawWidget
 
     const char* text;
 };
-#endif
 
 #endif

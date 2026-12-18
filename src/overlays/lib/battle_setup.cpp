@@ -18,10 +18,10 @@
 #include "sdk/main/libc_guess_0013A4C0.h"
 #include "sdk/main/libc_guess_0013C948.h"
 
-extern "C" ResidentObject1B64F8* D_001B64F8;
+extern ResidentObject1B64F8* g_game_state;
 
 /** Per-level rows of six learned codes, picked by a slot's row index. */
-extern "C" const u8* D_004EC22C[];
+extern const u8* D_004EC22C[];
 
 /**
  * @brief Build a party slot's record at its level and learn the codes of its row.
@@ -252,7 +252,7 @@ void LibClass3F5B80::func_003F4BC0(s32 index, u32 value, u8 state)
     }
 }
 
-extern "C" const u8 D_004EC0D0[0x1A];
+extern const u8 D_004EC0D0[0x1A];
 
 /** @brief Put the 26 entries in the order of the table at D_004EC0D0. */
 void LibClass3F5B80::func_003F4BF0()
@@ -291,26 +291,25 @@ void LibClass3F5B80::func_003F4DE0()
 /** The party members' record pointers func_003F9860 fills: three character records, then their equipment. */
 struct LibPartyRecords
 {
+    /**
+     * @brief Set up the preset battle party.
+     * @param mode Battle buffer halfword 0x66A.
+     * @param first_name Name for character 1.
+     * @param second_name Name for character 2.
+     */
+    void func_003F64A0(s32 mode, char* first_name, char* second_name);
+
     LibCharacterRecord* records[3];
     LibCharacterEquipment* equipment[3];
 };
 
-/**
- * @brief Set up the preset battle party.
- * @param party The three members' record pointers.
- * @param mode Battle buffer halfword 0x66A.
- * @param first_name Name for character 1.
- * @param second_name Name for character 2.
- */
-extern "C" void func_003F64A0(LibPartyRecords* party, s32 mode, char* first_name, char* second_name);
-
-extern "C" const u16 D_00143BFE[];
-extern "C" const s16 D_004EBFB0[];
-extern "C" const u8 D_004EC0C0[];
-extern "C" const s16 D_004EBEB0[];
-extern "C" const s16 D_004EBFD0[];
-extern "C" const s16 D_004EC010[];
-extern "C" const s16 D_004EBFEC[];
+extern const u16 D_00143BFE[];
+extern const s16 D_004EBFB0[];
+extern const u8 D_004EC0C0[];
+extern const s16 D_004EBEB0[];
+extern const s16 D_004EBFD0[];
+extern const s16 D_004EC010[];
+extern const s16 D_004EBFEC[];
 
 /** Battle music override: an ID and kind pair and the track it picks. */
 struct LibBattleTrackRow
@@ -320,10 +319,10 @@ struct LibBattleTrackRow
     u8 track;
 };
 
-extern "C" LibBattleTrackRow D_004EB980[];
+extern LibBattleTrackRow D_004EB980[];
 
 // TODO: The track column is read through its own symbol; one table read as `.track` folds the +3 into the load.
-extern "C" u8 D_004EB983[];
+extern u8 D_004EB983[];
 
 /**
  * @brief Set the battle up: store the settings, copy (or, for a preset battle, rebuild) the three party records,
@@ -418,7 +417,7 @@ void LibClass3F5B80::func_003F4EB0(s32 id, s32 kind, s32 area, u8 flags)
                 equipment++;
             }
 
-            func_003F64A0(reinterpret_cast<LibPartyRecords*>(party), data->unk66A, names[0], names[1]);
+            reinterpret_cast<LibPartyRecords*>(party)->func_003F64A0(data->unk66A, names[0], names[1]);
         }
     }
 
@@ -464,7 +463,7 @@ void LibClass3F5B80::func_003F4EB0(s32 id, s32 kind, s32 area, u8 flags)
         {
             entry->unk06 = D_004EBFB0[character - 1];
             s16 item_id = equipment_item_id(equipment, 0);
-            LibGameState* state = reinterpret_cast<LibGameState*>(D_001B64F8);
+            LibGameState* state = reinterpret_cast<LibGameState*>(g_game_state);
             bool valid = false;
 
             if (item_id > 0 && item_id <= LIB_ALLOCATION_COUNT)
@@ -845,7 +844,7 @@ void LibProtectedValues::set_large_value(s32 value)
 /** @brief Pick a new random offset into the storage and store zero in every value. */
 void LibProtectedValues::reset()
 {
-    u32 seed = D_001B65B8 = 1664525L * D_001B65B8 + 1013904223L;
+    u32 seed = g_random_seed = 1664525L * g_random_seed + 1013904223L;
     key = ((resident_input_get_seconds(resident_system_get_input(resident_get_system())) +
             (seed + TIMER0_COUNT * resident_next_random_word())) &
            0xF) *
@@ -888,22 +887,21 @@ LibProtectedValues::LibProtectedValues()
  *        battle strategy, give character 1 two codes and four battle skills, and give both fixed hit points, MP,
  *        fury and base stats. Mode 3 also sets character 1's aura mask and a tactical skill, and character 2's first
  *        two symbology masteries.
- * @param party The three members' record pointers.
  * @param mode Battle buffer halfword 0x66A.
  * @param first_name Name for character 1.
  * @param second_name Name for character 2.
  */
-extern "C" void func_003F64A0(LibPartyRecords* party, s32 mode, char* first_name, char* second_name)
+void LibPartyRecords::func_003F64A0(s32 mode, char* first_name, char* second_name)
 {
     for (s32 i = 0; i < 3; i++)
     {
-        func_004076D0(party->records[i], party->equipment[i], 0);
+        func_004076D0(records[i], equipment[i], 0);
     }
 
-    LibCharacterRecord* first = party->records[0];
-    LibCharacterRecord* second = party->records[1];
-    LibCharacterEquipment* first_equipment = party->equipment[0];
-    LibCharacterEquipment* second_equipment = party->equipment[1];
+    LibCharacterRecord* first = records[0];
+    LibCharacterRecord* second = records[1];
+    LibCharacterEquipment* first_equipment = equipment[0];
+    LibCharacterEquipment* second_equipment = equipment[1];
     func_004076D0(first, first_equipment, 1);
     func_004076D0(second, second_equipment, 2);
     copy_character_name(first_equipment->character_name, first_name);

@@ -11,14 +11,7 @@
 #include "sdk/main/libgraph_0012EAC8.h"
 #include "overlays/lib/vector.h"
 
-#ifdef __cplusplus
 class LibMatrix44Value;
-#else
-typedef struct LibMatrix44Value LibMatrix44Value;
-#endif
-
-#ifdef __cplusplus
-extern "C" {
 
 /**
  * @brief Extract quaternion components from a rotation matrix.
@@ -52,7 +45,6 @@ void func_004CD2C0(float x, float y, float z);
  * @return Approximated angle in radians.
  */
 float func_004CD010(float value);
-#endif
 
 /**
  * @brief Evaluate the degree-thirteen VU0 cosine approximation.
@@ -60,13 +52,6 @@ float func_004CD010(float value);
  * @return Approximated cosine.
  */
 float lib_cosine(float angle);
-#ifdef __cplusplus
-}
-#endif
-
-#ifdef __cplusplus
-
-extern "C" {
 
     /**
      * @brief Normalize the first three floating-point components in place.
@@ -86,13 +71,6 @@ extern "C" {
      * @return Quaternion extracted from the converted matrix.
      */
     FieldVec4B func_004CD570(const FieldVec4B& quaternion);
-
-    /**
-     * @brief Invert an orthonormal rotation and its row-vector translation.
-     * @param input Source matrix.
-     * @param output Destination matrix, distinct from input.
-     */
-    void func_004CEF20(const LibMatrix44Value* input, LibMatrix44Value* output);
 
     /**
      * @brief Invert an orthonormal rotation and its translation column.
@@ -140,59 +118,6 @@ extern "C" {
     FieldVec4A func_004CF830(const FieldVec4B& value, const LibMatrix44Value& matrix);
 
     /**
-     * @brief Compose a projection that exchanges depth and homogeneous coordinates with an inverse transform.
-     * @param output Destination matrix.
-     * @param input Orthonormal source transformation.
-     * @param scale Projection scale, halved before division.
-     * @param x_divisor Divisor for the horizontal scale.
-     * @param y_divisor Divisor for the vertical scale.
-     * @param x_offset Horizontal projection offset.
-     * @param y_offset Vertical projection offset.
-     */
-    void func_004CFB20(LibMatrix44Value* output, const LibMatrix44Value& input, float scale, float x_divisor, float y_divisor, float x_offset, float y_offset);
-
-    /**
-     * @brief Compose a projection with third-column offsets with an inverse transform.
-     * @param output Destination matrix.
-     * @param input Orthonormal source transformation.
-     * @param scale Projection scale, halved before division.
-     * @param x_divisor Divisor for the horizontal scale.
-     * @param y_divisor Divisor for the vertical scale.
-     * @param x_offset Horizontal projection offset.
-     * @param y_offset Vertical projection offset.
-     */
-    void func_004CFC50(LibMatrix44Value* output, const LibMatrix44Value& input, float scale, float x_divisor, float y_divisor, float x_offset, float y_offset);
-
-    /**
-     * @brief Build a perspective matrix with depth-range coefficients.
-     * @param output Destination matrix.
-     * @param x_scale Horizontal projection scale.
-     * @param y_scale_factor Multiplier for the vertical projection scale.
-     * @param x_offset Horizontal projection offset.
-     * @param y_offset Vertical projection offset.
-     * @param first_depth First depth-range coefficient.
-     * @param second_depth Second depth-range coefficient.
-     * @param near_plane Near clipping distance.
-     * @param far_plane Far clipping distance.
-     */
-    void func_004CFD80(LibMatrix44Value* output, float x_scale, float y_scale_factor, float x_offset, float y_offset,
-                      float first_depth, float second_depth, float near_plane, float far_plane);
-
-    /**
-     * @brief Set the upper 3x3 rotation from three angles.
-     * @param output Matrix whose rotation is updated.
-     * @param angles Three rotation angles in radians.
-     */
-    void func_004CFDE0(LibMatrix44Value* output, const float* angles);
-
-    /**
-     * @brief Set the upper 3x3 rotation about the Y axis.
-     * @param output Matrix whose rotation is updated.
-     * @param angle Rotation angle in radians.
-     */
-    void func_004CFEE0(LibMatrix44Value* output, float angle);
-
-    /**
      * @brief Clear all sixteen matrix components.
      * @param matrix Matrix to clear.
      */
@@ -204,20 +129,6 @@ extern "C" {
      * @param matrix Transformation matrix.
      */
     void func_004CEBA0(float* angles, const LibMatrix44Value* matrix);
-
-    /**
-     * @brief Extract rotation angles from a quaternion, through its rotation matrix.
-     * @param angles Receives the angles about x, y and z.
-     * @param quaternion Source quaternion.
-     */
-    void func_004CD8C0(LibVector4* angles, const LibVector4* quaternion);
-
-    /**
-     * @brief Extract rotation components from a quaternion.
-     * @param angles Destination rotation vector.
-     * @param quaternion Source quaternion.
-     */
-    void func_004CDA40(LibVector4* angles, const LibVector4* quaternion);
 
     /**
      * @brief Normalize a quaternion in place.
@@ -247,56 +158,11 @@ extern "C" {
     LibMatrix44Value func_004CE980(const FieldVec4B& quaternion);
 
     /**
-     * @brief Build a rotation quaternion from three angles.
-     * @param output Destination quaternion.
-     * @param angles Angles in radians in x, y and z.
-     */
-    void func_004CE040(LibVector4* output, const LibVector4* angles);
-
-    /**
      * @brief Transpose a matrix.
      * @param input Source matrix.
      * @return Transposed matrix.
      */
     LibMatrix44Value func_004CECD0(const LibMatrix44Value& input);
-
-    /**
-     * @brief Invert a rigid transform.
-     * @param input Source transform, or null for the identity.
-     * @param output Destination matrix.
-     */
-    void func_004CEFD0(const LibMatrix44Value* input, LibMatrix44Value* output);
-
-    /**
-     * @brief Build a matrix from a camera's screen bounds.
-     * @param output Destination matrix.
-     * @param min Screen minimum corner.
-     * @param max Screen maximum corner.
-     * @param distance Projection distance.
-     * @param aspect Aspect factor.
-     */
-    void func_004CF930(LibMatrix44Value* output, const FieldVec4A* min, const FieldVec4A* max, float distance, float aspect);
-
-    /**
-     * @brief Build a clip matrix from a camera's screen bounds and depth range.
-     * @param output Destination matrix.
-     * @param min Screen minimum corner.
-     * @param max Screen maximum corner.
-     * @param distance Projection distance.
-     * @param aspect Aspect factor.
-     * @param x_offset Horizontal projection offset.
-     * @param y_offset Vertical projection offset.
-     * @param first_depth First depth-range coefficient.
-     * @param second_depth Second depth-range coefficient.
-     */
-    void func_004CFA30(LibMatrix44Value* output, const FieldVec4A* min, const FieldVec4A* max, float distance, float aspect,
-                       float x_offset, float y_offset, float first_depth, float second_depth);
-}
-
-#endif
-
-#ifdef __cplusplus
-extern "C" {
 
 /**
  * @brief Interpolate along the shorter quaternion arc and normalize the result.
@@ -342,21 +208,6 @@ FieldVec4B lib_quaternion_multiply_assign(FieldVec4B& first, const FieldVec4B& s
 FieldVec4B lib_quaternion_inverse(const FieldVec4B& quaternion);
 
 /**
- * @brief Replace a position with direction angles toward a target, using the XY plane for heading.
- * @param value Source position, overwritten with elevation in x, heading in z, and w set to one.
- * @param target Target position; only x, y, and z are read.
- * @param y_angle Angle to store in the y component.
- */
-void lib_direction_angles_xy(LibVector4* value, const LibVector4* target, float y_angle);
-
-/**
- * @brief Convert rotation angles to an orientation quaternion.
- * @param orientation Receives the quaternion.
- * @param angles Rotation angles in xyz.
- */
-void func_004CDBC0(LibVector4* orientation, const LibVector4* angles);
-
-/**
  * @brief Replace a position with direction angles toward a target, using the XZ plane for heading.
  * @param value Source position, overwritten with elevation in x, heading in y, and w set to one.
  * @param target Target position; only x, y, and z are read.
@@ -373,10 +224,8 @@ void lib_direction_angles_xz(LibVector4* value, const LibVector4* target, float 
  */
 void lib_quaternion_from_euler(FieldVec4B* output, const float* angles);
 
-}
-#endif
-
-#ifdef __cplusplus
+class FieldVec4A;
+class FieldVec4B;
 
 /** Aligned four-row matrix whose assignment returns a copy of the matrix. */
 class LibMatrix44Value
@@ -388,6 +237,95 @@ public:
 
     /** @brief Set the matrix to the identity transformation. */
     void set_identity();
+
+    /**
+     * @brief Invert an orthonormal rotation and its row-vector translation.
+     * @param output Destination matrix, distinct from input.
+     */
+    void func_004CEF20(LibMatrix44Value* output) const;
+
+    /**
+     * @brief Invert a rigid transform.
+     * @param output Destination matrix.
+     */
+    void func_004CEFD0(LibMatrix44Value* output) const;
+
+    /**
+     * @brief Build a matrix from a camera's screen bounds.
+     * @param min Screen minimum corner.
+     * @param max Screen maximum corner.
+     * @param distance Projection distance.
+     * @param aspect Aspect factor.
+     */
+    void func_004CF930(const FieldVec4A* min, const FieldVec4A* max, float distance, float aspect);
+
+    /**
+     * @brief Build a clip matrix from a camera's screen bounds and depth range.
+     * @param min Screen minimum corner.
+     * @param max Screen maximum corner.
+     * @param distance Projection distance.
+     * @param aspect Aspect factor.
+     * @param x_offset Horizontal projection offset.
+     * @param y_offset Vertical projection offset.
+     * @param first_depth First depth-range coefficient.
+     * @param second_depth Second depth-range coefficient.
+     */
+    void func_004CFA30(const FieldVec4A* min, const FieldVec4A* max, float distance, float aspect, float x_offset, float y_offset, float first_depth,
+                       float second_depth);
+
+    /**
+     * @brief Compose a projection that exchanges depth and homogeneous coordinates with an inverse transform.
+     * @param input Orthonormal source transformation.
+     * @param scale Projection scale, halved before division.
+     * @param x_divisor Divisor for the horizontal scale.
+     * @param y_divisor Divisor for the vertical scale.
+     * @param x_offset Horizontal projection offset.
+     * @param y_offset Vertical projection offset.
+     */
+    void func_004CFB20(const LibMatrix44Value& input, float scale, float x_divisor, float y_divisor, float x_offset, float y_offset);
+
+    /**
+     * @brief Compose a projection with third-column offsets with an inverse transform.
+     * @param input Orthonormal source transformation.
+     * @param scale Projection scale, halved before division.
+     * @param x_divisor Divisor for the horizontal scale.
+     * @param y_divisor Divisor for the vertical scale.
+     * @param x_offset Horizontal projection offset.
+     * @param y_offset Vertical projection offset.
+     */
+    void func_004CFC50(const LibMatrix44Value& input, float scale, float x_divisor, float y_divisor, float x_offset, float y_offset);
+
+    /**
+     * @brief Build a perspective matrix with depth-range coefficients.
+     * @param x_scale Horizontal projection scale.
+     * @param y_scale_factor Multiplier for the vertical projection scale.
+     * @param x_offset Horizontal projection offset.
+     * @param y_offset Vertical projection offset.
+     * @param first_depth First depth-range coefficient.
+     * @param second_depth Second depth-range coefficient.
+     * @param near_plane Near clipping distance.
+     * @param far_plane Far clipping distance.
+     */
+    void func_004CFD80(float x_scale, float y_scale_factor, float x_offset, float y_offset, float first_depth, float second_depth, float near_plane,
+                       float far_plane);
+
+    /**
+     * @brief Set the upper 3x3 rotation from three angles.
+     * @param angles Three rotation angles in radians.
+     */
+    void func_004CFDE0(const float* angles);
+
+    /**
+     * @brief Set the upper 3x3 rotation about the Y axis.
+     * @param angle Rotation angle in radians.
+     */
+    void func_004CFEE0(float angle);
+
+    /**
+     * @brief Extract a quaternion after mapping each matrix row from (x, y, z) to (x, -z, y).
+     * @param output Destination quaternion.
+     */
+    void func_004CCCF0(FieldVec4B* output) const;
 
     /**
      * @brief Copy all sixteen components.
@@ -444,7 +382,6 @@ public:
 
     float m[4][4];
 } __attribute__((aligned(16)));
-#endif
 
 /**
  * @brief View an aligned matrix row as a vector.

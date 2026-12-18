@@ -4,6 +4,7 @@
 #include "overlays/1067-00/event_actor.h"
 #include "overlays/1067-00/field_script.h"
 #include "overlays/lib/item_allocation.h"
+#include "overlays/lib/game_state.h"
 
 /** Partial receiver with a byte at offset 0x60. */
 
@@ -32,11 +33,11 @@ struct TransactionDynamicInventory
 };
 
 // Resident library ABI spellings used by the Field overlay.
-extern "C" ResidentObject1B64F8* D_001B64F8;
+extern ResidentObject1B64F8* g_game_state;
 
-extern "C" u8 func_40B360(u32 shop_id);
+u8 func_40B360(u32 shop_id);
 
-extern "C" const u16* D_31A500[42];
+extern const u16* D_31A500[42];
 
 /**
  * @brief Find an inventory entry by its one-based item code.
@@ -135,14 +136,14 @@ static inline u16 sold_definition_index(ItemCreationAllocationRecord* record)
  */
 static inline s32 transaction_sale_price(ShopTransaction* transaction, s16 identifier)
 {
-    ItemCreationAllocationRecord* allocation = transaction_allocation(D_001B64F8, identifier);
+    ItemCreationAllocationRecord* allocation = transaction_allocation(g_game_state, identifier);
 
     if (!allocation || !allocation->allocated)
     {
         return 0;
     }
 
-    u32 price = func_40D760(allocation);
+    u32 price = func_0040D760(allocation);
     u16 item_code = sold_definition_index(allocation) + 1;
 
     if (item_code == 153)
@@ -173,7 +174,7 @@ static inline s32 transaction_sale_price(ShopTransaction* transaction, s16 ident
  */
 s32 shop_sell_item(ShopTransaction* transaction, s16 identifier)
 {
-    ItemCreationAllocationRecord* allocation = transaction_allocation(D_001B64F8, identifier);
+    ItemCreationAllocationRecord* allocation = transaction_allocation(g_game_state, identifier);
 
     if (!allocation || !allocation->allocated)
     {
@@ -196,7 +197,7 @@ s32 shop_sell_item(ShopTransaction* transaction, s16 identifier)
 
     fol += price;
     set_checked_fol(record, fol);
-    return func_40C9F0(D_001B64F8, identifier);
+    return func_40C9F0(g_game_state, identifier);
 }
 
 /**
@@ -205,7 +206,7 @@ s32 shop_sell_item(ShopTransaction* transaction, s16 identifier)
  */
 void shop_complete_purchase(ShopTransaction* transaction)
 {
-    ItemCreationCategoryRecord* item = D_001B64F8->item_types;
+    ItemCreationCategoryRecord* item = g_game_state->item_types;
 
     for (s32 index = 0; index < 750; index++, item++)
     {
@@ -216,7 +217,7 @@ void shop_complete_purchase(ShopTransaction* transaction)
             for (s32 count = 0; count < quantity; count++)
             {
                 u8 creator = item->inventor_id;
-                func_40CC70(D_001B64F8, item->catalog_index + 1, 0, creator, 0, true);
+                reinterpret_cast<LibGameState*>(g_game_state)->func_0040CC70(item->catalog_index + 1, 0, creator, 0, true);
             }
 
             if (!D_001B64F0[item->catalog_index].unlimited_stock)
@@ -288,7 +289,7 @@ s32 shop_decrease_quantity(ShopTransaction* transaction, u32 code)
     }
 
     --*quantity;
-    ItemCreationCategoryRecord* item = transaction_item_record(D_001B64F8, item_code);
+    ItemCreationCategoryRecord* item = transaction_item_record(g_game_state, item_code);
 
     if (D_001B64F0[item->catalog_index].unsellable)
     {
@@ -320,7 +321,7 @@ s32 shop_increase_quantity(ShopTransaction* transaction, u32 code)
     }
 
     u32 price = shop_get_buy_price(transaction, code);
-    ItemCreationCategoryRecord* item = transaction_item_record(D_001B64F8, item_code);
+    ItemCreationCategoryRecord* item = transaction_item_record(g_game_state, item_code);
     u8* quantity = &transaction->purchase_quantities[item_code - 1];
 
     if (*quantity + static_cast<u8>(item->inventory_count + item->equipped_count) + 1 > 20)
@@ -357,7 +358,7 @@ s32 shop_increase_quantity(ShopTransaction* transaction, u32 code)
 
     if (D_001B64F0[item->catalog_index].unsellable)
     {
-        TransactionInventoryTotals* inventory = reinterpret_cast<TransactionInventoryTotals*>(D_001B64F8);
+        TransactionInventoryTotals* inventory = reinterpret_cast<TransactionInventoryTotals*>(g_game_state);
 
         if (transaction->pending_unsellable_count + inventory->unsellable_count + 1 > 100)
         {
@@ -368,7 +369,7 @@ s32 shop_increase_quantity(ShopTransaction* transaction, u32 code)
     }
     else
     {
-        TransactionInventoryTotals* inventory = reinterpret_cast<TransactionInventoryTotals*>(D_001B64F8);
+        TransactionInventoryTotals* inventory = reinterpret_cast<TransactionInventoryTotals*>(g_game_state);
 
         if (transaction->pending_sellable_count + inventory->sellable_count + 1 > 2900)
         {
@@ -391,14 +392,14 @@ s32 shop_increase_quantity(ShopTransaction* transaction, u32 code)
  */
 s32 shop_get_sale_price(ShopTransaction* transaction, s16 identifier)
 {
-    ItemCreationAllocationRecord* allocation = transaction_allocation(D_001B64F8, identifier);
+    ItemCreationAllocationRecord* allocation = transaction_allocation(g_game_state, identifier);
 
     if (!allocation || !allocation->allocated)
     {
         return 0;
     }
 
-    u32 price = func_40D760(allocation);
+    u32 price = func_0040D760(allocation);
     u16 item_code = allocation->definition_index() + 1;
 
     if (item_code == 153)
@@ -429,7 +430,7 @@ s32 shop_get_sale_price(ShopTransaction* transaction, s16 identifier)
  */
 s32 shop_get_buy_limit(ShopTransaction* transaction, u16 code)
 {
-    ItemCreationCategoryRecord* item = transaction_item_record(D_001B64F8, code);
+    ItemCreationCategoryRecord* item = transaction_item_record(g_game_state, code);
 
     if (item == 0)
     {
@@ -465,7 +466,7 @@ s32 shop_get_buy_limit(ShopTransaction* transaction, u16 code)
 s32 shop_get_buy_price(ShopTransaction* transaction, u32 code)
 {
     u16 item_code = code;
-    ItemCreationCategoryRecord* item = transaction_item_record(D_001B64F8, item_code);
+    ItemCreationCategoryRecord* item = transaction_item_record(g_game_state, item_code);
 
     if (!item)
     {
@@ -583,7 +584,7 @@ s32 shop_init_transaction(ShopTransaction* transaction, u8 shop_id, u8 discount_
 
     if (slot != 0)
     {
-        DynamicShopInventory* shop = transaction_dynamic_shop(D_001B64F8, slot);
+        DynamicShopInventory* shop = transaction_dynamic_shop(g_game_state, slot);
 
         for (s32 i = 0; i < 750; i++)
         {
@@ -591,7 +592,7 @@ s32 shop_init_transaction(ShopTransaction* transaction, u8 shop_id, u8 discount_
 
             if (dynamic_shop_has_item(shop, item_code))
             {
-                ItemCreationCategoryRecord* item = transaction_item_record(D_001B64F8, item_code);
+                ItemCreationCategoryRecord* item = transaction_item_record(g_game_state, item_code);
 
                 if (item->shop_stock > 0)
                 {

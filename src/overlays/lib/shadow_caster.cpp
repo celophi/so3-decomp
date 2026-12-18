@@ -129,16 +129,12 @@ s32 LibClass173380::func_slot44()
     return 128;
 }
 
-extern "C" {
-
 /**
  * @brief Recompute the RGBA factor from the stored base and modulation factors.
- * @param object Rendering state whose combined factor is updated.
  */
-void lib_update_color_factor(LibTextBufferState* object)
+void LibTextBufferState::lib_update_color_factor()
 {
-    vu0_multiply_xyzw(&object->combined_color_factor, &object->base_color_factor, &object->color_modulation);
-}
+    vu0_multiply_xyzw(&combined_color_factor, &base_color_factor, &color_modulation);
 }
 
 /**
@@ -176,17 +172,13 @@ void LibClass173270::render()
     LibModel::render();
 }
 
-extern "C" {
-
 /**
  * @brief Store unk820.
- * @param model Model to update.
  * @param value 16-byte aligned value to store.
  */
-void func_0042ABE0(LibClass173380* model, const LibVector4* value)
+void LibClass173380::func_0042ABE0(const LibVector4* value)
 {
-    copy_vector(&model->unk820, value);
-}
+    copy_vector(&unk820, value);
 }
 
 /**
@@ -294,8 +286,6 @@ void LibClass173380::set_default_draw_bucket()
     draw_bucket = unk83c;
 }
 
-extern "C" void func_0042B000(LibModel* model);
-
 /** @brief Build LibModel's packets, then this model's own unless it was built from another one. */
 void LibClass173380::build_packets()
 {
@@ -303,7 +293,7 @@ void LibClass173380::build_packets()
 
     if (!built_from_source)
     {
-        func_0042B000(this);
+        func_0042B000();
     }
 }
 
@@ -325,27 +315,24 @@ static inline LibModelPart* lib_model_record_part(LibModel* model, LibMeshPartRe
     return part;
 }
 
-extern "C" {
-
 /**
  * @brief Make the model's flagged parts draw textured triangle strips with three registers, blended and fogged as
  *        the model is.
- * @param model Model.
  */
-void func_0042AEC0(LibModel* model)
+void LibModel::func_0042AEC0()
 {
-    func_004D5C10(model->resource);
-    LibMeshHeader* mesh = reinterpret_cast<LibMeshHeader*>(lib_resource_active_payload(model->resource));
+    func_004D5C10(resource);
+    LibMeshHeader* mesh = reinterpret_cast<LibMeshHeader*>(lib_resource_active_payload(resource));
     s32 count = mesh->part_count;
-    u32 primitive = (model->fog_enabled ? GS_PRIM_FGE : 0) | 0x4C;
+    u32 primitive = (fog_enabled ? GS_PRIM_FGE : 0) | 0x4C;
 
     for (s32 i = 0; i < count; i++)
     {
-        LibMeshPartRecord* record = static_cast<LibMeshPartRecord*>(func_004D5AC0(model->resource));
+        LibMeshPartRecord* record = static_cast<LibMeshPartRecord*>(resource->func_004D5AC0());
 
         if (record->unk14 & 1)
         {
-            LibModelPart* part = lib_model_record_part(model, record);
+            LibModelPart* part = lib_model_record_part(this, record);
             part->first_tag_high = (primitive << 15) | (u32)((GIF_TAG_NREG(3) | GIF_TAG_PRE) >> 32);
             part->first_registers = 0x412;
         }
@@ -356,21 +343,20 @@ void func_0042AEC0(LibModel* model)
 
 /**
  * @brief Make the model's flagged parts draw textured triangle strips with four registers.
- * @param model Model.
  */
-void func_0042B000(LibModel* model)
+void LibModel::func_0042B000()
 {
-    func_004D5C10(model->resource);
-    LibMeshHeader* mesh = reinterpret_cast<LibMeshHeader*>(lib_resource_active_payload(model->resource));
+    func_004D5C10(resource);
+    LibMeshHeader* mesh = reinterpret_cast<LibMeshHeader*>(lib_resource_active_payload(resource));
     s32 count = mesh->part_count;
 
     for (s32 i = 0; i < count; i++)
     {
-        LibMeshPartRecord* record = static_cast<LibMeshPartRecord*>(func_004D5AC0(model->resource));
+        LibMeshPartRecord* record = static_cast<LibMeshPartRecord*>(resource->func_004D5AC0());
 
         if (record->unk14 & 1)
         {
-            LibModelPart* part = lib_model_record_part(model, record);
+            LibModelPart* part = lib_model_record_part(this, record);
             part->first_tag_high = (u32)((GIF_TAG_NREG(4) | GIF_TAG_PRIM(0x14) | GIF_TAG_PRE) >> 32);
             part->first_registers = 0x42EE;
         }
@@ -379,7 +365,7 @@ void func_0042B000(LibModel* model)
     FlushCache(0);
 }
 
-extern "C" u8 D_6F0[];
+extern u8 D_6F0[];
 
 /**
  * @brief Write a packet that draws the display in 64-pixel sprite strips.
@@ -461,7 +447,7 @@ void func_0042B110(LibClass173380* model, const void* matrix)
         cursor += 2;
     }
 
-    u64 frame = func_004DBCA0(D_001B6520, 0);
+    u64 frame = D_001B6520->func_004DBCA0(0);
     cursor[0] = DMA_TAG(6, DMA_TAG_ID_CNT, 0);
     s32 base = (frame & 0x1FF) * GS_VRAM_PAGE_BYTES / 256;
     cursor += 2;
@@ -481,7 +467,7 @@ void func_0042B110(LibClass173380* model, const void* matrix)
     cursor[0] = frame | (u64)0xFFFFFF << 32;
     cursor[1] = GS_REGISTER_FRAME_1;
     cursor += 2;
-    cursor[0] = func_004DBCA0(D_001B6520, 1) | (u64)1 << 32;
+    cursor[0] = D_001B6520->func_004DBCA0(1) | (u64)1 << 32;
     cursor[1] = GS_REGISTER_ZBUF_1;
     cursor += 2;
 
@@ -665,7 +651,7 @@ void func_0042B110(LibClass173380* model, const void* matrix)
 
         for (s32 i = 0; i < parts; i++)
         {
-            LibMeshPartRecord* record = static_cast<LibMeshPartRecord*>(func_004D5AC0(model->resource));
+            LibMeshPartRecord* record = static_cast<LibMeshPartRecord*>(model->resource->func_004D5AC0());
             s32 qwc = record->unk04 / 16;
             tail[0] = DMA_TAG(qwc, DMA_TAG_ID_REF, record);
             tail += 2;
@@ -848,7 +834,7 @@ void func_0042B110(LibClass173380* model, const void* matrix)
         tail[0] = 0x5000D;
         tail[1] = GS_REGISTER_TEST_1;
         tail += 2;
-        tail[0] = func_004DBCA0(D_001B6520, 1);
+        tail[0] = D_001B6520->func_004DBCA0(1);
         tail[1] = GS_REGISTER_ZBUF_1;
         tail += 2;
         tail[0] = 0;
@@ -958,8 +944,6 @@ void LibClass173380::render()
 }
 #pragma pop
 
-}
-
 /**
  * @brief Extra quadwords to reserve in the draw packet.
  * @return 256.
@@ -969,33 +953,20 @@ s32 LibClass173380::get_extra_packet_size()
     return 256;
 }
 
-extern "C" {
-
 /** Ground the shadows fall on, or null for none. */
-extern "C" LibShadowGround* D_001B651C;
-
-/**
- * @brief Build the shadow model's packet for one of the caster's lights: the light's shadow matrix times the model's
- *        transform, the screen scale, and the caster's texture.
- * @param model Shadow model.
- * @param index Light number in the caster's shadow light list.
- * @param matrix Camera.
- * @param context Packet building context; unused.
- */
-void func_0042CC80(LibClass173380* model, s32 index, const void* matrix, void* context);
+extern LibShadowGround* D_001B651C;
 
 /**
  * @brief Set the shadow model up for one of the caster's lights: the shadow plane (a plane under the caster when the
  *        light is steep, otherwise the ground), the shadow's fade, then the packet.
- * @param model Shadow model.
  * @param index Light number in the caster's shadow light list.
  * @param matrix Camera.
  * @param context Packet building context.
  * @param weight Light weight.
  */
-void func_0042C5C0(LibClass173380* model, s32 index, const void* matrix, void* context, float weight)
+void LibClass173380::func_0042C5C0(s32 index, const void* matrix, void* context, float weight)
 {
-    LibModel* caster = model->unk830;
+    LibModel* caster = unk830;
     LibShadowLightList* lights = &caster->shadow_lights;
 
     if (index >= caster->shadow_lights.count)
@@ -1003,7 +974,7 @@ void func_0042C5C0(LibClass173380* model, s32 index, const void* matrix, void* c
         return;
     }
 
-    if (model->unk834 > 0 && D_001B651C)
+    if (unk834 > 0 && D_001B651C)
     {
         FieldVec4B origin;
         FieldVec4B projected;
@@ -1022,9 +993,9 @@ void func_0042C5C0(LibClass173380* model, s32 index, const void* matrix, void* c
         LibLight* light = lights->lights[index];
         const FieldVec4B* position = reinterpret_cast<const FieldVec4B*>(&light->position);
 
-        if (model->resource)
+        if (resource)
         {
-            height = reinterpret_cast<LibMeshHeader*>(lib_resource_payload(model->resource))->sphere_radius;
+            height = reinterpret_cast<LibMeshHeader*>(lib_resource_payload(resource))->sphere_radius;
         }
 
         if (light->kind & 3)
@@ -1037,11 +1008,11 @@ void func_0042C5C0(LibClass173380* model, s32 index, const void* matrix, void* c
             direction.set(*reinterpret_cast<const FieldVec4B*>(&light->direction));
         }
 
-        if (direction.y < model->unk84c)
+        if (direction.y < unk84c)
         {
             // TODO: Only the parent update is wanted here; keeping the unused matrix keeps the game's branch shape.
-            const LibMatrix44Value* parent = lib_get_parent_matrix(model);
-            float distance = (model->unk850 * model->unk70.z) / static_cast<const LibCamera*>(matrix)->projection_distance;
+            const LibMatrix44Value* parent = lib_get_parent_matrix(this);
+            float distance = (this->unk850 * this->unk70.z) / static_cast<const LibCamera*>(matrix)->projection_distance;
             *reinterpret_cast<unsigned __int128*>(&zero) = 0;
             eye.x = origin.x + direction.x * distance;
             eye.y = origin.y + direction.y * distance;
@@ -1063,49 +1034,49 @@ void func_0042C5C0(LibClass173380* model, s32 index, const void* matrix, void* c
             forward.x += eye.x;
             forward.y += eye.y;
             forward.z += eye.z;
-            func_004CC7A0(&model->unk820.x, &eye.x, &right.x, &forward.x);
+            func_004CC7A0(&this->unk820.x, &eye.x, &right.x, &forward.x);
         }
         else
         {
             origin.y -= height;
-            model->unk820.x = 0.0f;
-            model->unk820.y = -1.0f;
-            model->unk820.z = 0.0f;
-            model->unk820.w = D_001B651C->get_height(&origin, model);
+            this->unk820.x = 0.0f;
+            this->unk820.y = -1.0f;
+            this->unk820.z = 0.0f;
+            this->unk820.w = D_001B651C->get_height(&origin, this);
 
             if (light->kind & 3)
             {
-                lib_build_projective_shadow_matrix(&shadow, (const FieldVec4A*)position, (const FieldVec4A*)&model->unk820);
+                lib_build_projective_shadow_matrix(&shadow, (const FieldVec4A*)position, (const FieldVec4A*)&this->unk820);
             }
             else
             {
-                lib_build_directional_shadow_matrix(&shadow, (const FieldVec4A*)&direction, (const FieldVec4A*)&model->unk820);
+                lib_build_directional_shadow_matrix(&shadow, (const FieldVec4A*)&direction, (const FieldVec4A*)&this->unk820);
             }
 
             vu0_dot_matrix_rows(&shadow, &origin, &projected);
             // TODO: The game divides by w here and never uses the result.
             float inverse = 1.0f / projected.w;
             vu0_divide_by_w(&projected, &projected);
-            float ground = D_001B651C->get_height(&projected, model);
+            float ground = D_001B651C->get_height(&projected, this);
 
-            if (ground < model->unk820.w)
+            if (ground < this->unk820.w)
             {
-                ground = model->unk820.w;
+                ground = this->unk820.w;
             }
 
-            model->unk820.w = ground + model->unk844;
+            this->unk820.w = ground + this->unk844;
         }
     }
 
-    if (model->unk836 || model->unk837)
+    if (this->unk836 || this->unk837)
     {
         LibVector4 color;
-        *reinterpret_cast<unsigned __int128*>(&color) = *reinterpret_cast<const unsigned __int128*>(&model->base_color_factor);
+        *reinterpret_cast<unsigned __int128*>(&color) = *reinterpret_cast<const unsigned __int128*>(&this->base_color_factor);
         float alpha = 1.0f;
 
-        if (model->unk836)
+        if (this->unk836)
         {
-            alpha = 0.01f * (model->unk854 * (lights->weights[index] * weight));
+            alpha = 0.01f * (this->unk854 * (lights->weights[index] * weight));
 
             if (alpha <= 0.0f)
             {
@@ -1113,16 +1084,18 @@ void func_0042C5C0(LibClass173380* model, s32 index, const void* matrix, void* c
             }
         }
 
-        if (model->unk837)
+        if (this->unk837)
         {
             FieldVec4B position;
-            position.x = matrix_row(&model->transform, 0)->w;
-            position.y = matrix_row(&model->transform, 1)->w;
-            position.z = matrix_row(&model->transform, 2)->w;
+            position.x = matrix_row(&this->transform, 0)->w;
+            position.y = matrix_row(&this->transform, 1)->w;
+            position.z = matrix_row(&this->transform, 2)->w;
             position.w = 1.0f;
             // TODO: The game multiplies by the squared length here, not one over the length; harmless for a unit normal.
-            float fade = model->unk820.w + (model->unk820.x * position.x + model->unk820.y * position.y + model->unk820.z * position.z);
-            fade = 0.001f * (model->unk858 * (-fade * ee_rsqrt_in_place(model->unk820.x * model->unk820.x + model->unk820.y * model->unk820.y + model->unk820.z * model->unk820.z, 1.0f)));
+            float fade = this->unk820.w + (this->unk820.x * position.x + this->unk820.y * position.y + this->unk820.z * position.z);
+            fade = 0.001f *
+                   (this->unk858 *
+                    (-fade * ee_rsqrt_in_place(this->unk820.x * this->unk820.x + this->unk820.y * this->unk820.y + this->unk820.z * this->unk820.z, 1.0f)));
 
             if (!(fade <= 1.0f))
             {
@@ -1136,13 +1109,13 @@ void func_0042C5C0(LibClass173380* model, s32 index, const void* matrix, void* c
         }
 
         color.w = ee_min(alpha, 1.0f);
-        *reinterpret_cast<unsigned __int128*>(&model->base_color_factor) = *reinterpret_cast<const unsigned __int128*>(&color);
-        model->update_combined_color_factor();
+        *reinterpret_cast<unsigned __int128*>(&this->base_color_factor) = *reinterpret_cast<const unsigned __int128*>(&color);
+        this->update_combined_color_factor();
     }
 
-    func_0042CC80(model, index, matrix, context);
-    model->unk83d = 0;
-    model->unk66 = 1;
+    func_0042CC80(index, matrix, context);
+    this->unk83d = 0;
+    this->unk66 = 1;
 }
 
 /** Partial view of the shadow model's draw packet. */
@@ -1176,15 +1149,14 @@ void func_0042B110(LibClass173380* model, const void* matrix);
 /**
  * @brief Build the shadow model's packet for one of the caster's lights: the light's shadow matrix times the model's
  *        transform, the screen scale, and the caster's texture.
- * @param model Shadow model.
  * @param index Light number in the caster's shadow light list.
  * @param matrix Camera.
  * @param context Packet building context; unused.
  */
-void func_0042CC80(LibClass173380* model, s32 index, const void* matrix, void* context)
+void LibClass173380::func_0042CC80(s32 index, const void* matrix, void* context)
 {
-    LibShadowPacketHeader* header = (LibShadowPacketHeader*)((u32)&model->draw_packet | EE_UNCACHED_ACCELERATED);
-    LibModel* caster = model->unk830;
+    LibShadowPacketHeader* header = (LibShadowPacketHeader*)((u32)&draw_packet | EE_UNCACHED_ACCELERATED);
+    LibModel* caster = unk830;
     LibShadowLightList* lights = &caster->shadow_lights;
 
     if (index >= caster->shadow_lights.count)
@@ -1192,10 +1164,10 @@ void func_0042CC80(LibClass173380* model, s32 index, const void* matrix, void* c
         return;
     }
 
-    if (model->source != 0)
+    if (source != 0)
     {
-        void* payload_override = model->resource->payload_override;
-        model->select_payload(payload_override, model->source->get_packet_set());
+        void* payload_override = resource->payload_override;
+        select_payload(payload_override, source->get_packet_set());
     }
 
     LibVector4 scale;
@@ -1222,7 +1194,7 @@ void func_0042CC80(LibClass173380* model, s32 index, const void* matrix, void* c
         direction.w = 1.0f;
         header->light_direction = *(unsigned __int128*)&direction;
         const FieldVec4A* light_direction = (const FieldVec4A*)&light->direction;
-        lib_build_directional_shadow_matrix(&shadow, light_direction, (const FieldVec4A*)&model->unk820);
+        lib_build_directional_shadow_matrix(&shadow, light_direction, (const FieldVec4A*)&unk820);
     }
     else
     {
@@ -1234,19 +1206,19 @@ void func_0042CC80(LibClass173380* model, s32 index, const void* matrix, void* c
         position.w = 1.0f;
         header->light_position = *(unsigned __int128*)&position;
         const FieldVec4A* light_position = (const FieldVec4A*)&light->position;
-        lib_build_projective_shadow_matrix(&shadow, light_position, (const FieldVec4A*)&model->unk820);
+        lib_build_projective_shadow_matrix(&shadow, light_position, (const FieldVec4A*)&unk820);
     }
 
-    vu0_multiply_matrix(&shadow, &shadow, &model->transform);
+    vu0_multiply_matrix(&shadow, &shadow, &transform);
     header->shadow[0] = *(unsigned __int128*)&shadow.m[0];
     header->shadow[1] = *(unsigned __int128*)&shadow.m[1];
     header->shadow[2] = *(unsigned __int128*)&shadow.m[2];
     header->shadow[3] = *(unsigned __int128*)&shadow.m[3];
-    const unsigned __int128* from = reinterpret_cast<const unsigned __int128*>(&model->transform);
+    const unsigned __int128* from = reinterpret_cast<const unsigned __int128*>(&transform);
 
-    if (model->unk5a1)
+    if (unk5a1)
     {
-        model->unk5a1 = 0;
+        unk5a1 = 0;
     }
     else
     {
@@ -1258,20 +1230,20 @@ void func_0042CC80(LibClass173380* model, s32 index, const void* matrix, void* c
         *to++ = *from++;
     }
 
-    LibMeshHeader* mesh = reinterpret_cast<LibMeshHeader*>(lib_resource_payload(model->resource));
+    LibMeshHeader* mesh = reinterpret_cast<LibMeshHeader*>(lib_resource_payload(resource));
 
     // TODO: Like LibModel::build_packet, the game keeps a jump at the end of this arm for a flag that's never read;
     // the flag is a guess.
     bool rebuilt = false;
 
-    if (model->packet == 0)
+    if (this->packet == 0)
     {
-        model->build_packets();
-        model->unk791 = 1;
+        this->build_packets();
+        this->unk791 = 1;
 
-        if (model->packet == 0)
+        if (this->packet == 0)
         {
-            model->unk63 = 0;
+            this->unk63 = 0;
             return;
         }
 
@@ -1281,23 +1253,23 @@ void func_0042CC80(LibClass173380* model, s32 index, const void* matrix, void* c
     {
         s32 parts = mesh->part_count;
 
-        if (model->unk77c != parts)
+        if (this->unk77c != parts)
         {
-            model->build_packets();
+            this->build_packets();
 
-            if (model->packet == 0)
+            if (this->packet == 0)
             {
-                model->unk63 = 0;
+                this->unk63 = 0;
                 return;
             }
         }
     }
 
-    model->payload = reinterpret_cast<u8*>(mesh);
+    this->payload = reinterpret_cast<u8*>(mesh);
 
-    if (model->unk59d_0)
+    if (this->unk59d_0)
     {
-        func_004A7AC0(model, static_cast<const LibCamera*>(matrix));
+        func_004A7AC0(static_cast<const LibCamera*>(matrix));
     }
 
     u64 tex0 = ((u64)((g_vram_allocator->allocations[30] >> 5) & 0x3FFF) << 37) | 0x2C00000;
@@ -1305,16 +1277,16 @@ void func_0042CC80(LibClass173380* model, s32 index, const void* matrix, void* c
     header->tex0_1_register = GS_REGISTER_TEX2_1;
     header->tex0_2 = tex0 | ((u64)1 << 56);
     header->tex0_2_register = GS_REGISTER_TEX2_1;
-    func_0042B110(model, matrix);
+    func_0042B110(this, matrix);
     ee_sync();
-    model->unk63 = 1;
+    this->unk63 = 1;
 }
 
 /** Most lights a shadow model draws shadows for. */
-extern "C" u8 D_001B61BC;
+extern u8 D_001B61BC;
 
 /** Frames a shadow model's extra child lives without being chosen again. */
-extern "C" s32 D_001B61B8;
+extern s32 D_001B61B8;
 
 /**
  * @brief Pick the caster's strongest lights (up to unk835), keep one child shadow model per extra light, and build
@@ -1336,7 +1308,7 @@ void LibClass173380::build_packet(const void* matrix, void* context)
 
     if (!unk830->unk63)
     {
-        func_004A59D0(unk830, context);
+        unk830->func_004A59D0(context);
     }
 
     LibModel* caster = unk830;
@@ -1522,7 +1494,7 @@ void LibClass173380::build_packet(const void* matrix, void* context)
                         {
                             object->children[i]->unk62 = 0;
                             object->children[i]->update_transform_matrix();
-                            func_0042C5C0(static_cast<LibClass173380*>(object->children[i]), object_index, matrix, context, total);
+                            static_cast<LibClass173380*>(object->children[i])->func_0042C5C0(object_index, matrix, context, total);
 
                             if (object->children[i]->unk63)
                             {
@@ -1535,7 +1507,7 @@ void LibClass173380::build_packet(const void* matrix, void* context)
 
             children[i]->unk62 = 0;
             children[i]->update_transform_matrix();
-            func_0042C5C0(static_cast<LibClass173380*>(children[i]), index, matrix, context, total);
+            static_cast<LibClass173380*>(children[i])->func_0042C5C0(index, matrix, context, total);
 
             if (children[i]->unk63)
             {
@@ -1562,7 +1534,7 @@ void LibClass173380::build_packet(const void* matrix, void* context)
         object->unk63 = 0;
         object->unk62 = 0;
         object->update_transform_matrix();
-        func_0042C5C0(object, object->unk83b, matrix, context, total);
+        object->func_0042C5C0(object->unk83b, matrix, context, total);
 
         if (!drawn && object->unk63)
         {
@@ -1570,14 +1542,13 @@ void LibClass173380::build_packet(const void* matrix, void* context)
         }
     }
 
-    func_0042C5C0(this, order[0], matrix, context, total);
+    func_0042C5C0(order[0], matrix, context, total);
 
     if (drawn && !unk63)
     {
         unk63 = 1;
         unk83d = 1;
     }
-}
 }
 
 /** @brief Construct the model with its default settings. */
@@ -1620,11 +1591,8 @@ LibClass173380::LibClass173380()
     unk839 = 0;
 }
 
-extern "C" {
-
 /** @brief Upload the palette image at D_004EC600. */
 void lib_upload_default_palette(void)
 {
     func_004D8C20(D_004EC600, 30);
-}
 }

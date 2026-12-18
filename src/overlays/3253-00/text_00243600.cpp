@@ -1,9 +1,10 @@
 #include "include_asm.h"
 #include "overlays/3253-00/text_00243600.h"
+#include "overlays/lib/link_system.h"
 
-extern "C" void func_459DB0(void* object);
+void func_459DB0(void* object);
 
-extern "C" void func_459960(void* object);
+void func_459960(void* object);
 
 struct BattleByte92
 {
@@ -29,7 +30,14 @@ INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_00243600", func_002452
 
 INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_00243600", func_00245290);
 
-INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_00243600", func_00245750);
+/** @brief Release the buffer's allocation. */
+LibClass173070::~LibClass173070()
+{
+    if (links)
+    {
+        ::operator delete[](reinterpret_cast<u8*>(links) - 0x10);
+    }
+}
 
 INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_00243600", func_002457C0);
 
@@ -41,9 +49,9 @@ INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_00243600", func_002459
 
 INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_00243600", func_002459C0);
 
-extern "C" void func_4D45F0(void);
+void func_4D45F0(void);
 
-extern "C" void func_00245A80(void)
+void func_00245A80(void)
 {
     func_4D45F0();
 }
@@ -88,7 +96,7 @@ INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_00243600", func_0024A8
 
 INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_00243600", func_0024A8F0);
 
-extern "C" s32 func_0024A960(void* receiver, void* arg1, s32 arg2, s32 arg3)
+s32 func_0024A960(void* receiver, void* arg1, s32 arg2, s32 arg3)
 {
     BattleByte92* object = (BattleByte92*)receiver;
     object->unk92 = 0;

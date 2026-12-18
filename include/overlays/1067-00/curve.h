@@ -3,49 +3,52 @@
 
 #include "types.h"
 
-#ifdef __cplusplus
-class FieldClass1514F8;
+class FieldComponentCurve;
 struct FieldVec4B;
-#else
-typedef struct FieldVec4B FieldVec4B;
-#endif
-
-#ifndef __cplusplus
-
-/** C view of the curve owner's data prefix and trailing vtable pointer. */
-typedef struct FieldClass1514F8
-{
-    s32 unk00;
-    struct FieldVec4B* unk04;
-    void* unk08;
-} FieldClass1514F8;
-#endif
-#ifdef __cplusplus
 
 /** Twelve-byte owner of a counted vector array, with table D_1514F8. */
-class FieldClass1514F8
+class FieldComponentCurve
 {
 public:
-    s32 unk00;
-    FieldVec4B* unk04;
+    /**
+     * @brief Compute coefficients for the owner's component curve.
+     */
+    void field_component_curve_build();
+
+    /**
+     * @brief Evaluate the curve at a floating-point position.
+     * @param position Input position.
+     * @return Interpolated value, or zero when the curve has fewer than two points.
+     */
+    float field_component_curve_evaluate(float position);
+
+    /**
+     * @brief Append a pair of components to the owner's vector array.
+     * @param first First component.
+     * @param second Second component.
+     * @return Index of the appended pair.
+     */
+    s32 field_component_curve_append(float first, float second);
+
+    s32 count;
+    FieldVec4B* points;
 
     /** @brief Initialize an empty vector array. */
-    FieldClass1514F8()
+    FieldComponentCurve()
     {
-        unk04 = 0;
-        unk00 = 0;
+        points = 0;
+        count = 0;
     }
 
     /** @brief Release the owned vector array. */
-    virtual ~FieldClass1514F8()
+    virtual ~FieldComponentCurve()
     {
-        if (unk04)
+        if (points)
         {
-            delete[] unk04;
-            unk04 = 0;
+            delete[] points;
+            points = 0;
         }
     }
 };
-#endif
 
 #endif

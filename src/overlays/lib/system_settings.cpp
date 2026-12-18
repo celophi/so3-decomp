@@ -48,11 +48,10 @@ inline ItemCreationClass175110::~ItemCreationClass175110()
 
 /**
  * @brief Find the first DTT chunk in a chunk list.
- * @param out Receives the chunk's data size and address.
  * @param chunk First chunk.
  * @return Whether a DTT chunk was found.
  */
-bool func_00456D60(LibChunkData* out, LibResourceChunkHeader* chunk)
+bool LibChunkData::func_00456D60(LibResourceChunkHeader* chunk)
 {
     for (;;)
     {
@@ -70,13 +69,13 @@ bool func_00456D60(LibChunkData* out, LibResourceChunkHeader* chunk)
     }
 
     u32* block = (u32*)(chunk + 1);
-    out->size = *block;
-    out->data = block + 1;
+    size = *block;
+    data = block + 1;
     return true;
 }
 
 /** Factor IDs whose counts LibFactorCounts keeps, padded with an unused ID. */
-extern "C" const u16 D_004ED1B0[LIB_COUNTED_FACTOR_COUNT];
+extern const u16 D_004ED1B0[LIB_COUNTED_FACTOR_COUNT];
 
 #define LIB_FACTOR_COUNTS_KEY 0x1C62
 #define LIB_FACTOR_TABLE_KEY 0x83A8
@@ -87,12 +86,11 @@ extern "C" const u16 D_004ED1B0[LIB_COUNTED_FACTOR_COUNT];
 
 /**
  * @brief Add up a byte range for a factor count list's checksums, each byte plus three times its index.
- * @param list Factor count list; unused.
  * @param data Bytes to add up.
  * @param size Byte count.
  * @return Sum.
  */
-u16 lib_factor_checksum(LibFactorCounts* list, const u8* data, s32 size)
+u16 LibFactorCounts::lib_factor_checksum(const u8* data, s32 size)
 {
     u16 sum = 0;
     s32 i;
@@ -109,21 +107,20 @@ u16 lib_factor_checksum(LibFactorCounts* list, const u8* data, s32 size)
 
 /**
  * @brief Check both of a factor count list's checksums.
- * @param list Factor count list.
  * @return Whether the counts and the factor table both match their checksums.
  */
-bool lib_factor_counts_valid(LibFactorCounts* list)
+bool LibFactorCounts::lib_factor_counts_valid()
 {
-    s32 checksum = list->checksum;
+    s32 checksum = this->checksum;
 
-    if (checksum != (lib_factor_checksum(list, (const u8*)list->counts, sizeof(list->counts)) ^ LIB_FACTOR_COUNTS_KEY))
+    if (checksum != (lib_factor_checksum((const u8*)counts, sizeof(counts)) ^ LIB_FACTOR_COUNTS_KEY))
     {
         return false;
     }
 
-    checksum = list->table_checksum;
+    checksum = table_checksum;
 
-    if (checksum != (lib_factor_checksum(list, (const u8*)D_004ED1B0, sizeof(D_004ED1B0)) ^ LIB_FACTOR_TABLE_KEY))
+    if (checksum != (lib_factor_checksum((const u8*)D_004ED1B0, sizeof(D_004ED1B0)) ^ LIB_FACTOR_TABLE_KEY))
     {
         return false;
     }
@@ -139,13 +136,13 @@ bool lib_factor_counts_valid(LibFactorCounts* list)
  */
 bool lib_factor_counted(LibFactorCounts* list, s32 factor)
 {
-    if (!lib_factor_counts_valid(list))
+    if (!list->lib_factor_counts_valid())
     {
-        lib_factor_counts_reset(list);
+        list->lib_factor_counts_reset();
         return false;
     }
 
-    if (lib_factor_count(list, factor) > 0)
+    if (list->lib_factor_count(factor) > 0)
     {
         return true;
     }
@@ -155,31 +152,28 @@ bool lib_factor_counted(LibFactorCounts* list, s32 factor)
 
 /**
  * @brief Lower a factor's count by one.
- * @param list Factor count list.
  * @param factor Factor ID.
  */
-void lib_factor_count_lower(LibFactorCounts* list, s32 factor)
+void LibFactorCounts::lib_factor_count_lower(s32 factor)
 {
-    lib_factor_count_set(list, factor, lib_factor_count(list, factor) - 1);
+    lib_factor_count_set(factor, lib_factor_count(factor) - 1);
 }
 
 /**
  * @brief Raise a factor's count by one.
- * @param list Factor count list.
  * @param factor Factor ID.
  */
-void lib_factor_count_raise(LibFactorCounts* list, s32 factor)
+void LibFactorCounts::lib_factor_count_raise(s32 factor)
 {
-    lib_factor_count_set(list, factor, lib_factor_count(list, factor) + 1);
+    lib_factor_count_set(factor, lib_factor_count(factor) + 1);
 }
 
 /**
  * @brief Look up a factor's count.
- * @param list Factor count list.
  * @param factor Factor ID.
  * @return Count, or zero for a factor that isn't counted.
  */
-s32 lib_factor_count(LibFactorCounts* list, s32 factor)
+s32 LibFactorCounts::lib_factor_count(s32 factor)
 {
     s32 i;
 
@@ -187,7 +181,7 @@ s32 lib_factor_count(LibFactorCounts* list, s32 factor)
     {
         if (factor == D_004ED1B0[i])
         {
-            return (s8)list->counts[i];
+            return (s8)counts[i];
         }
     }
 
@@ -196,12 +190,11 @@ s32 lib_factor_count(LibFactorCounts* list, s32 factor)
 
 /**
  * @brief Set a factor's count and refresh the counts' checksum.
- * @param list Factor count list.
  * @param factor Factor ID.
  * @param count New count.
  * @return Whether the factor is counted.
  */
-bool lib_factor_count_set(LibFactorCounts* list, s32 factor, s32 count)
+bool LibFactorCounts::lib_factor_count_set(s32 factor, s32 count)
 {
     s32 i;
 
@@ -209,8 +202,8 @@ bool lib_factor_count_set(LibFactorCounts* list, s32 factor, s32 count)
     {
         if (factor == D_004ED1B0[i])
         {
-            list->counts[i] = count;
-            list->checksum = lib_factor_checksum(list, (const u8*)list->counts, sizeof(list->counts)) ^ LIB_FACTOR_COUNTS_KEY;
+            counts[i] = count;
+            checksum = lib_factor_checksum((const u8*)counts, sizeof(counts)) ^ LIB_FACTOR_COUNTS_KEY;
             return true;
         }
     }
@@ -220,13 +213,12 @@ bool lib_factor_count_set(LibFactorCounts* list, s32 factor, s32 count)
 
 /**
  * @brief Clear every count and rewrite both checksums.
- * @param list Factor count list.
  */
-void lib_factor_counts_reset(LibFactorCounts* list)
+void LibFactorCounts::lib_factor_counts_reset()
 {
-    memset_guess(list->counts, 0, sizeof(list->counts));
-    list->checksum = lib_factor_checksum(list, (const u8*)list->counts, sizeof(list->counts)) ^ LIB_FACTOR_COUNTS_KEY;
-    list->table_checksum = lib_factor_checksum(list, (const u8*)D_004ED1B0, sizeof(D_004ED1B0)) ^ LIB_FACTOR_TABLE_KEY;
+    memset_guess(counts, 0, sizeof(counts));
+    checksum = lib_factor_checksum((const u8*)counts, sizeof(counts)) ^ LIB_FACTOR_COUNTS_KEY;
+    table_checksum = lib_factor_checksum((const u8*)D_004ED1B0, sizeof(D_004ED1B0)) ^ LIB_FACTOR_TABLE_KEY;
 }
 #pragma pop
 
@@ -556,14 +548,13 @@ extern const char D_00505B20[];
 /**
  * @brief Give Sophia's records their starting values: level 1, three equipment slots with the first three
  *        emptied, base stamina 15, base luck 135 and Sophia's name.
- * @param record Character record.
  * @param equipment Character equipment record.
  */
-extern "C" void func_00457B20(LibCharacterRecord* record, LibCharacterEquipment* equipment)
+void LibCharacterRecord::func_00457B20(LibCharacterEquipment* equipment)
 {
-    set_character_base_level(record, 1);
-    set_character_level(record, 1);
-    set_character_experience(record, 0);
+    set_character_base_level(this, 1);
+    set_character_level(this, 1);
+    set_character_experience(this, 0);
     set_equipment_slot_limit(equipment, 3);
     set_equipment_item_id(equipment, 0, 0);
     set_equipment_item_id(equipment, 1, 0);
@@ -582,14 +573,13 @@ extern "C" void func_00457B20(LibCharacterRecord* record, LibCharacterEquipment*
 /**
  * @brief Give Fate's records their starting values: level 1, three equipment slots with the first three
  *        emptied, base stamina 15, base luck 120 and Fate's name.
- * @param record Character record.
  * @param equipment Character equipment record.
  */
-extern "C" void func_00458110(LibCharacterRecord* record, LibCharacterEquipment* equipment)
+void LibCharacterRecord::func_00458110(LibCharacterEquipment* equipment)
 {
-    set_character_base_level(record, 1);
-    set_character_level(record, 1);
-    set_character_experience(record, 0);
+    set_character_base_level(this, 1);
+    set_character_level(this, 1);
+    set_character_experience(this, 0);
     set_equipment_slot_limit(equipment, 3);
     set_equipment_item_id(equipment, 0, 0);
     set_equipment_item_id(equipment, 1, 0);
@@ -607,22 +597,21 @@ extern "C" void func_00458110(LibCharacterRecord* record, LibCharacterEquipment*
 
 /**
  * @brief Clear a character's record pair, run the kind's setup and store the kind.
- * @param output Output record.
  * @param input Input record.
  * @param kind Record kind; 1 and 2 have setups.
  */
-extern "C" void func_00458700(LibResourceRecordC4* output, LibResourceRecord114* input, s32 kind)
+void LibResourceRecordC4::func_00458700(LibResourceRecord114* input, s32 kind)
 {
-    memset_guess(output, 0, sizeof(LibResourceRecordC4));
+    memset_guess(this, 0, sizeof(LibResourceRecordC4));
     memset_guess(input, 0, sizeof(LibResourceRecord114));
 
     switch (kind)
     {
     case 1:
-        func_00458110(reinterpret_cast<LibCharacterRecord*>(output), reinterpret_cast<LibCharacterEquipment*>(input));
+        reinterpret_cast<LibCharacterRecord*>(this)->func_00458110(reinterpret_cast<LibCharacterEquipment*>(input));
         break;
     case 2:
-        func_00457B20(reinterpret_cast<LibCharacterRecord*>(output), reinterpret_cast<LibCharacterEquipment*>(input));
+        reinterpret_cast<LibCharacterRecord*>(this)->func_00457B20(reinterpret_cast<LibCharacterEquipment*>(input));
         break;
     case 0:
     case 3:
@@ -636,8 +625,8 @@ extern "C" void func_00458700(LibResourceRecordC4* output, LibResourceRecord114*
         break;
     }
 
-    output->kind = kind;
-    output->unk02 = 0;
+    this->kind = kind;
+    unk02 = 0;
 }
 
 /**
@@ -672,7 +661,7 @@ void func_004587C0(LibSystemSettings* settings)
 #pragma pop
 
 /** Settings grid defaults, XOR-encoded, indexed [column][row]. */
-extern "C" const u8 D_004ED140[LIB_SETTINGS_GRID_SIZE][LIB_SETTINGS_GRID_SIZE];
+extern const u8 D_004ED140[LIB_SETTINGS_GRID_SIZE][LIB_SETTINGS_GRID_SIZE];
 
 #define LIB_SETTINGS_GRID_TABLE_KEY 0xF7
 
@@ -810,64 +799,63 @@ static inline void trophy_flags_update_checksum(LibTrophyFlags* flags)
 /**
  * @brief Give the system settings their defaults: buttons, options, sealed record, trophy flags, protected values,
  *        speaker angles from the sound system, colours, the settings grid and the factor counts.
- * @param settings System settings.
  */
-extern "C" void func_004588E0(LibSystemSettings* settings)
+void LibSystemSettings::func_004588E0()
 {
-    memset_guess(settings, 0, 4);
-    settings_reseal(settings);
-    memset_guess(&settings->unk188, 0, 0x20);
-    settings_reseal_extra(settings);
-    lib_options_set_unk18(&settings->unk188, 0);
-    lib_options_set_universe_unlocked(&settings->unk188, 0);
-    lib_options_set_fourth_dimension_unlocked(&settings->unk188, 0);
-    lib_options_set_color_unlock_level(&settings->unk188, 0);
-    memset_guess(&settings->sealed_record, 0, sizeof(LibSealedRecord));
-    lib_seal_record(&settings->sealed_record);
-    settings->confirm_buttons = 0x4000;
-    settings->cancel_buttons = 0x2000;
-    settings->alternate_buttons = 0x1000;
-    settings->extra_buttons = 0x8000;
-    settings->unk08[0] = 0x400;
-    settings->unk08[1] = 0x800;
-    settings->unk08[2] = 0x100;
-    settings->unk08[3] = 0x200;
-    settings->unk20 = 0;
-    settings->unk21 = 1;
-    settings->unk24_low = 0;
-    settings->unk24_mid = 0;
-    settings->sound_output = LIB_SOUND_STEREO;
-    settings->vibration = 0;
-    settings->trophy_flags.flags.resize(LIB_TROPHY_COUNT);
-    settings->trophy_flags.flags.clear();
-    trophy_flags_update_checksum(&settings->trophy_flags);
-    settings->unk188 = resident_next_random_word();
-    settings->unk24_bit4 = 1;
-    settings_set_unk27(settings, 0);
-    settings_set_checksum_start(settings, 1);
-    settings_set_difficulty(settings, LIB_DIFFICULTY_GALAXY);
-    settings_set_encoded(settings, &settings->unk30, 0, 99999);
-    settings_set_encoded(settings, &settings->encoded_fol, 0, 99999999);
-    settings_set_encoded(settings, &settings->unk38, 0, 99999);
-    settings_set_encoded(settings, &settings->unk3C, 0, 9999);
-    settings_set_unk2C(settings, 0);
-    settings->unk22 = 1;
-    settings->unk23 = 0;
-    settings->widescreen = 0;
-    settings->unk24_bit6 = 0;
-    settings->event_skip = 0;
-    settings->unk18D = 0;
+    memset_guess(this, 0, 4);
+    settings_reseal(this);
+    memset_guess(&unk188, 0, 0x20);
+    settings_reseal_extra(this);
+    lib_options_set_unk18(&unk188, 0);
+    lib_options_set_universe_unlocked(&unk188, 0);
+    lib_options_set_fourth_dimension_unlocked(&unk188, 0);
+    lib_options_set_color_unlock_level(&unk188, 0);
+    memset_guess(&sealed_record, 0, sizeof(LibSealedRecord));
+    sealed_record.lib_seal_record();
+    confirm_buttons = 0x4000;
+    cancel_buttons = 0x2000;
+    alternate_buttons = 0x1000;
+    extra_buttons = 0x8000;
+    unk08[0] = 0x400;
+    unk08[1] = 0x800;
+    unk08[2] = 0x100;
+    unk08[3] = 0x200;
+    unk20 = 0;
+    unk21 = 1;
+    unk24_low = 0;
+    unk24_mid = 0;
+    sound_output = LIB_SOUND_STEREO;
+    vibration = 0;
+    trophy_flags.flags.resize(LIB_TROPHY_COUNT);
+    trophy_flags.flags.clear();
+    trophy_flags_update_checksum(&trophy_flags);
+    unk188 = resident_next_random_word();
+    unk24_bit4 = 1;
+    settings_set_unk27(this, 0);
+    settings_set_checksum_start(this, 1);
+    settings_set_difficulty(this, LIB_DIFFICULTY_GALAXY);
+    settings_set_encoded(this, &unk30, 0, 99999);
+    settings_set_encoded(this, &encoded_fol, 0, 99999999);
+    settings_set_encoded(this, &unk38, 0, 99999);
+    settings_set_encoded(this, &unk3C, 0, 9999);
+    settings_set_unk2C(this, 0);
+    unk22 = 1;
+    unk23 = 0;
+    widescreen = 0;
+    unk24_bit6 = 0;
+    event_skip = 0;
+    unk18D = 0;
 
     for (s32 i = 0; i < 4; i++)
     {
         // TODO: Written as a byte offset; indexing the array adds the operands the other way round.
-        *(float*)((u8*)settings->speaker_angles + i * 4) = resident_system_get_sound(resident_get_system())->speaker_angles[i];
+        *(float*)((u8*)this->speaker_angles + i * 4) = resident_system_get_sound(resident_get_system())->speaker_angles[i];
     }
 
-    settings->unk10[0] = 0x80A0A000;
-    settings->unk10[1] = 0x80505000;
-    settings->unk10[2] = 0x80505000;
-    settings->unk10[3] = 0x80101000;
+    this->unk10[0] = 0x80A0A000;
+    this->unk10[1] = 0x80505000;
+    this->unk10[2] = 0x80505000;
+    this->unk10[3] = 0x80101000;
     u8 invalid = 0;
 
     for (s32 row = 0; row < LIB_SETTINGS_GRID_SIZE; row++)
@@ -882,7 +870,7 @@ extern "C" void func_004588E0(LibSystemSettings* settings)
                 invalid = 1;
             }
 
-            func_004577A0(settings, row + 1, column + 1, value);
+            func_004577A0(this, row + 1, column + 1, value);
         }
     }
 
@@ -892,12 +880,12 @@ extern "C" void func_004588E0(LibSystemSettings* settings)
         {
             for (s32 column = 0; column < LIB_SETTINGS_GRID_SIZE; column++)
             {
-                func_004577A0(settings, row + 1, column + 1, 1);
+                func_004577A0(this, row + 1, column + 1, 1);
             }
         }
     }
 
-    lib_factor_counts_reset(&settings->factor_counts);
+    this->factor_counts.lib_factor_counts_reset();
 }
 #pragma pop
 
@@ -913,51 +901,50 @@ extern "C" void func_004588E0(LibSystemSettings* settings)
 
 /**
  * @brief Encode a saved record and seal it with a fresh checksum; a damaged record is wiped instead.
- * @param record Record to seal; an already sealed record is left alone.
  */
-extern "C" void lib_seal_record(LibSealedRecord* record)
+void LibSealedRecord::lib_seal_record()
 {
     s32 i;
 
-    if (record->sealed == 0)
+    if (sealed == 0)
     {
-        record->sealed = LIB_RECORD_SEALED;
-        record->unk00 ^= LIB_RECORD_XOR_BYTE;
-        record->unk02 ^= LIB_RECORD_XOR_HALFWORD;
-        record->unk04 ^= LIB_RECORD_XOR_WORD;
-        record->unk08 ^= LIB_RECORD_XOR_WORD;
-        record->unk0C ^= LIB_RECORD_XOR_WORD;
-        record->unk10 ^= LIB_RECORD_XOR_WORD;
-        record->unk14 ^= LIB_RECORD_XOR_WORD;
-        record->unk18 ^= LIB_RECORD_XOR_WORD;
-        record->unk1C ^= LIB_RECORD_XOR_WORD;
-        record->unk20 ^= LIB_RECORD_XOR_WORD;
-        record->unk24 ^= LIB_RECORD_XOR_WORD;
-        record->unk28 ^= LIB_RECORD_XOR_WORD;
-        record->unk2C ^= LIB_RECORD_XOR_WORD;
-        record->unk30 ^= LIB_RECORD_XOR_WORD;
-        record->unk34 ^= LIB_RECORD_XOR_WORD;
-        record->unk38 ^= LIB_RECORD_XOR_WORD;
-        record->unk3C ^= LIB_RECORD_XOR_WORD;
-        record->unk40 ^= LIB_RECORD_XOR_WORD;
-        record->unk44 ^= LIB_RECORD_XOR_WORD;
-        record->unk48 ^= LIB_RECORD_XOR_WORD;
-        record->unk4C ^= LIB_RECORD_XOR_WORD;
-        record->unk50 ^= LIB_RECORD_XOR_WORD;
-        record->unk54 ^= LIB_RECORD_XOR_WORD;
-        record->unk58 ^= LIB_RECORD_XOR_WORD;
+        sealed = LIB_RECORD_SEALED;
+        unk00 ^= LIB_RECORD_XOR_BYTE;
+        unk02 ^= LIB_RECORD_XOR_HALFWORD;
+        unk04 ^= LIB_RECORD_XOR_WORD;
+        unk08 ^= LIB_RECORD_XOR_WORD;
+        unk0C ^= LIB_RECORD_XOR_WORD;
+        unk10 ^= LIB_RECORD_XOR_WORD;
+        unk14 ^= LIB_RECORD_XOR_WORD;
+        unk18 ^= LIB_RECORD_XOR_WORD;
+        unk1C ^= LIB_RECORD_XOR_WORD;
+        unk20 ^= LIB_RECORD_XOR_WORD;
+        unk24 ^= LIB_RECORD_XOR_WORD;
+        unk28 ^= LIB_RECORD_XOR_WORD;
+        unk2C ^= LIB_RECORD_XOR_WORD;
+        unk30 ^= LIB_RECORD_XOR_WORD;
+        unk34 ^= LIB_RECORD_XOR_WORD;
+        unk38 ^= LIB_RECORD_XOR_WORD;
+        unk3C ^= LIB_RECORD_XOR_WORD;
+        unk40 ^= LIB_RECORD_XOR_WORD;
+        unk44 ^= LIB_RECORD_XOR_WORD;
+        unk48 ^= LIB_RECORD_XOR_WORD;
+        unk4C ^= LIB_RECORD_XOR_WORD;
+        unk50 ^= LIB_RECORD_XOR_WORD;
+        unk54 ^= LIB_RECORD_XOR_WORD;
+        unk58 ^= LIB_RECORD_XOR_WORD;
 
         for (i = 0; i < LIB_RECORD_ENCODED_TAIL_SIZE; i++)
         {
-            record->encoded_tail[i] ^= LIB_RECORD_XOR_BYTE;
+            encoded_tail[i] ^= LIB_RECORD_XOR_BYTE;
         }
 
-        record->key = resident_next_random_word();
-        record->checksum = lib_inline_checksum(record->key * LIB_RECORD_CHECKSUM_KEY_FACTOR, record, (u8*)&record->checksum - (u8*)record);
+        key = resident_next_random_word();
+        checksum = lib_inline_checksum(key * LIB_RECORD_CHECKSUM_KEY_FACTOR, this, (u8*)&checksum - (u8*)this);
     }
-    else if (record->sealed != LIB_RECORD_SEALED)
+    else if (sealed != LIB_RECORD_SEALED)
     {
-        memset_guess(record, 0, sizeof(LibSealedRecord));
+        memset_guess(this, 0, sizeof(LibSealedRecord));
     }
 }
 
@@ -997,7 +984,7 @@ static inline void settings_extra_set_byte(LibSettingsExtraView* extra, u8* fiel
  * @param options Settings block from unk188 on.
  * @param value New value.
  */
-extern "C" void lib_options_set_color_unlock_level(void* options, u8 value)
+void lib_options_set_color_unlock_level(void* options, u8 value)
 {
     LibSettingsExtraView* extra = static_cast<LibSettingsExtraView*>(options);
     settings_extra_set_byte(extra, &extra->color_unlock_level, value);
@@ -1008,7 +995,7 @@ extern "C" void lib_options_set_color_unlock_level(void* options, u8 value)
  * @param options Settings block from unk188 on.
  * @param value New value.
  */
-extern "C" void lib_options_set_fourth_dimension_unlocked(void* options, u8 value)
+void lib_options_set_fourth_dimension_unlocked(void* options, u8 value)
 {
     LibSettingsExtraView* extra = static_cast<LibSettingsExtraView*>(options);
     settings_extra_set_byte(extra, &extra->fourth_dimension_unlocked, value);
@@ -1019,7 +1006,7 @@ extern "C" void lib_options_set_fourth_dimension_unlocked(void* options, u8 valu
  * @param options Settings block from unk188 on.
  * @param value New value.
  */
-extern "C" void lib_options_set_universe_unlocked(void* options, u8 value)
+void lib_options_set_universe_unlocked(void* options, u8 value)
 {
     LibSettingsExtraView* extra = static_cast<LibSettingsExtraView*>(options);
     settings_extra_set_byte(extra, &extra->universe_unlocked, value);
@@ -1030,7 +1017,7 @@ extern "C" void lib_options_set_universe_unlocked(void* options, u8 value)
  * @param options Settings block from unk188 on.
  * @param value New value.
  */
-extern "C" void lib_options_set_unk18(void* options, u8 value)
+void lib_options_set_unk18(void* options, u8 value)
 {
     LibSettingsExtraView* extra = static_cast<LibSettingsExtraView*>(options);
     settings_extra_set_byte(extra, &extra->extra_checksum_start, value);
@@ -1064,9 +1051,6 @@ void lib_free_system_data(void)
 
 #define LIB_SYSTEM_DATA_SHUFFLES 100
 #define LIB_RESOURCE_RECORD_COUNT 8
-
-
-extern "C" void func_004588E0(LibSystemSettings* settings);
 
 // TODO: Like the saved-data functions before it, this only matches at optimization level 0.
 #pragma push
@@ -1142,14 +1126,14 @@ void lib_allocate_system_data(void)
     resident_store_entry(table, settings, LIB_ENTRY_SYSTEM_SETTINGS);
     resident_store_entry(table, outputs, LIB_ENTRY_RECORD_OUTPUTS);
     resident_store_entry(table, inputs, LIB_ENTRY_RECORD_INPUTS);
-    func_00458700(&outputs[0], &inputs[0], 1);
-    func_00458700(&outputs[1], &inputs[1], 0);
-    func_00458700(&outputs[2], &inputs[2], 0);
-    func_00458700(&outputs[3], &inputs[3], 0);
-    func_00458700(&outputs[4], &inputs[4], 0);
-    func_00458700(&outputs[5], &inputs[5], 0);
-    func_00458700(&outputs[6], &inputs[6], 0);
-    func_00458700(&outputs[7], &inputs[7], 0);
-    func_004588E0(settings);
+    outputs[0].func_00458700(&inputs[0], 1);
+    outputs[1].func_00458700(&inputs[1], 0);
+    outputs[2].func_00458700(&inputs[2], 0);
+    outputs[3].func_00458700(&inputs[3], 0);
+    outputs[4].func_00458700(&inputs[4], 0);
+    outputs[5].func_00458700(&inputs[5], 0);
+    outputs[6].func_00458700(&inputs[6], 0);
+    outputs[7].func_00458700(&inputs[7], 0);
+    settings->func_004588E0();
 }
 #pragma pop

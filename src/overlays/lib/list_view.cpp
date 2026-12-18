@@ -89,16 +89,16 @@ void LibClass1721F0::func_00412C40()
         {
             unk317 = 1;
             aggregate_set_rows_visible(this, 1);
-            func_004138E0(&static_cast<LibClass1723F0&>(*this), unk304, unk312, unk2f8);
+            (&static_cast<LibClass1723F0&>(*this))->func_004138E0(unk304, unk312, unk2f8);
             unk4a4++;
         }
 
         break;
 
     case 3:
-        if (func_004135D0(&static_cast<LibClass1723F0&>(*this)))
+        if ((&static_cast<LibClass1723F0&>(*this))->func_004135D0())
         {
-            s32 result = func_00413460(&static_cast<LibClass1723F0&>(*this));
+            s32 result = (&static_cast<LibClass1723F0&>(*this))->func_00413460();
 
             if (result > 0)
             {
@@ -128,7 +128,7 @@ void LibClass1721F0::func_00412C40()
             func_00413020();
         }
 
-        func_00413750(&static_cast<LibClass1723F0&>(*this));
+        (&static_cast<LibClass1723F0&>(*this))->func_00413750();
         break;
 
     case 4:
@@ -304,7 +304,7 @@ s32 LibClass1721F0::init(s32 count, s32 flags, float x, float y, float width, fl
 
     lib_container_attach_widget(this, &unk190);
     aggregate_set_rows_visible(this, 0);
-    func_00413C00(&static_cast<LibClass1723F0&>(*this), count, 1, visible_rows, width - 66.0f, row_height, timing);
+    (&static_cast<LibClass1723F0&>(*this))->func_00413C00(count, 1, visible_rows, width - 66.0f, row_height, timing);
     unk4a8 = (flags & 8) != 0;
     unk4a9 = (flags & 0x10) != 0;
     unk4aa = (flags & 1) != 0;
@@ -342,7 +342,7 @@ LibClass1721F0::~LibClass1721F0()
             break;
         }
 
-        func_004C6120(this, static_cast<LibWidget*>(node));
+        func_004C6120(static_cast<LibWidget*>(node));
     }
 
     for (s32 i = 0; i < 32; i++)
@@ -390,16 +390,6 @@ float LibClass1723F0::func_00412C30()
 void LibContainer::func_00412C40()
 {
 }
-
-extern "C" s32 func_00413460(LibClass1723F0* aggregate);
-
-extern "C" u8 func_004135D0(LibClass1723F0* aggregate);
-
-extern "C" void func_00413750(LibClass1723F0* aggregate);
-
-extern "C" void func_004138E0(LibClass1723F0* aggregate, s32 first, s32 selected, s32 count);
-
-extern "C" void func_00413C00(LibClass1723F0* aggregate, s32 count, s32 per_page, s32 visible, float x, float y, float z);
 
 // TODO: the compiler emits its out-of-line copies of inline destructors with whatever inline depth is set here at
 // the end of the file. The list aggregate's copies (LibClass172320, LibClass1723F0) only match at depth one.

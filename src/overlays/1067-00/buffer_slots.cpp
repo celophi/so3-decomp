@@ -10,6 +10,7 @@
 #include "main/sound.h"
 #include "overlays/1067-00/field_frame.h"
 #include "overlays/1067-00/buffer_slots.h"
+#include "overlays/1067-00/animated_actor.h"
 
 /** Partial receiver with an attached Field object at offset 0x40. */
 typedef struct FieldAttached2D47A0
@@ -43,7 +44,7 @@ s32 FieldBufferSlots::get_default_list_kind()
 }
 
 /** @brief Detach the object and queue it for disposal. */
-void FieldBufferSlots::func_001DD7B0()
+void FieldBufferSlots::release()
 {
     lib_object_detach_owner(this);
     resident_enqueue_object(g_resident_release_queues, this);
@@ -56,35 +57,32 @@ void FieldBufferSlots::update()
 
 /**
  * @brief Read the stored size for a buffer slot.
- * @param object Receiver containing the buffer slots.
  * @param index Slot index from zero to two; the caller supplies a valid index.
  * @return The stored signed size.
  */
-s32 field_get_buffer_slot_size(const FieldBufferSlots* object, s32 index)
+s32 FieldBufferSlots::field_get_buffer_slot_size(s32 index) const
 {
-    return object->buffer_sizes[index];
+    return buffer_sizes[index];
 }
 
 /**
  * @brief Read the aligned pointer for a buffer slot.
- * @param object Receiver containing the buffer slots.
  * @param index Slot index from zero to two; the caller supplies a valid index.
  * @return The stored aligned pointer.
  */
-void* field_get_aligned_buffer_slot(const FieldBufferSlots* object, s32 index)
+void* FieldBufferSlots::field_get_aligned_buffer_slot(s32 index) const
 {
-    return object->aligned_buffers[index];
+    return aligned_buffers[index];
 }
 
 /**
  * @brief Attach an allocation to an empty buffer slot and store its aligned address.
- * @param object Receiver containing the three buffer slots.
  * @param allocation Allocation to attach.
  * @param size Allocation size; must be positive.
  * @param index Slot index from zero to two.
  * @return One when attached, or zero when rejected.
  */
-u8 field_attach_buffer_slot(FieldBufferSlots* object, void* allocation, s32 size, s32 index)
+u8 FieldBufferSlots::field_attach_buffer_slot(void* allocation, s32 size, s32 index)
 {
     if (index < 0)
     {
@@ -101,15 +99,15 @@ u8 field_attach_buffer_slot(FieldBufferSlots* object, void* allocation, s32 size
         return 0;
     }
 
-    if (object->buffer_allocations[index] != 0)
+    if (buffer_allocations[index] != 0)
     {
         return 0;
     }
 
-    void*& buffer = object->buffer_allocations[index];
-    object->buffer_sizes[index] = size;
+    void*& buffer = buffer_allocations[index];
+    buffer_sizes[index] = size;
     buffer = allocation;
-    object->aligned_buffers[index] = (void*)(((u32)buffer + 127) & ~0x7F);
+    aligned_buffers[index] = (void*)(((u32)buffer + 127) & ~0x7F);
     return 1;
 }
 
@@ -154,26 +152,25 @@ FieldResourceRecord* field_find_resource_record(const FieldBufferSlots* object, 
 /**
  * @brief Store the chain size, then attach its allocation if the slot is empty.
  * The size is written even when the allocation cannot be attached.
- * @param object Receiver containing the resource allocation.
  * @param allocation Allocation to attach.
  * @param size Allocation size to store.
  * @return One when attached, or zero when rejected.
  */
-u8 field_attach_resource_chain(FieldBufferSlots* object, void* allocation, s32 size)
+u8 FieldBufferSlots::field_attach_resource_chain(void* allocation, s32 size)
 {
-    object->block_chain_size = size;
+    block_chain_size = size;
 
-    if (object->block_chain_size <= 0)
+    if (block_chain_size <= 0)
     {
         return 0;
     }
 
-    if (object->block_chain_allocation != 0)
+    if (block_chain_allocation != 0)
     {
         return 0;
     }
 
-    object->block_chain_allocation = allocation;
+    block_chain_allocation = allocation;
     return 1;
 }
 
@@ -227,12 +224,11 @@ u8 field_queue_allocation_release(FieldBufferSlots* object, u8 index)
 
 /**
  * @brief Attach a non-null allocation to an empty allocation slot.
- * @param object Receiver containing the allocation table.
  * @param allocation Allocation to attach.
  * @param index Allocation slot index.
  * @return One when attached, or zero when rejected.
  */
-u8 field_attach_allocation(FieldBufferSlots* object, void* allocation, u8 index)
+u8 FieldBufferSlots::field_attach_allocation(void* allocation, u8 index)
 {
     if (allocation == 0)
     {
@@ -249,12 +245,12 @@ u8 field_attach_allocation(FieldBufferSlots* object, void* allocation, u8 index)
         return 0;
     }
 
-    if (object->allocations[index] != 0)
+    if (allocations[index] != 0)
     {
         return 0;
     }
 
-    object->allocations[index] = allocation;
+    allocations[index] = allocation;
     return 1;
 }
 
@@ -339,15 +335,13 @@ FieldClass15B130::~FieldClass15B130()
  * @brief Run the base handler, then clear unk3c0, unk3c8 and unk3c4.
  * @param value Release mode; the release ring passes zero.
  */
-void FieldClass15B130::func_00204E40(s32 value)
+void FieldClass15B130::unload(s32 value)
 {
-    FieldClass150EB0::func_00204E40(value);
+    FieldAnimatedActor::unload(value);
     unk3c0 = 0;
     unk3c8 = 0;
     unk3c4 = 0;
 }
-
-extern "C" s32 func_00202310(void* object);
 
 extern const char D_31B0D8[];
 extern const char D_31B0E0[];
@@ -359,9 +353,9 @@ extern const char D_31B0E8[];
  * @param mask Flags to test.
  * @return One when any flag in the mask is set, otherwise zero.
  */
-static inline u8 actor_test_flags(FieldClass150EB0* actor, u32 mask)
+static inline u8 actor_test_flags(FieldAnimatedActor* actor, u32 mask)
 {
-    return (actor->unk204 & mask) ? 1 : 0;
+    return (actor->actor_flags & mask) ? 1 : 0;
 }
 
 /**
@@ -370,39 +364,39 @@ static inline u8 actor_test_flags(FieldClass150EB0* actor, u32 mask)
  */
 void FieldClass15B130::update()
 {
-    if (g_field_context_ref->context->unkdd.unk6 || func_00291110(g_field_context_ref))
+    if (g_field_context_ref->context->state_flags.menu_open || func_00291110(g_field_context_ref))
     {
         return;
     }
 
-    if (!func_00204420())
+    if (!is_active())
     {
-        if (unk3bb_0)
+        if (motions_pending)
         {
-            if (!func_00202310(this) && !actor_test_flags(this, 2))
+            if (!FieldAnimatedActor::load_next_animations() && !actor_test_flags(this, 2))
             {
-                unk20.y = func_00227840();
+                position.y = query_ground_height();
             }
             else
             {
-                FieldClass1502E0* list = unk3a0;
+                FieldMotionList* list = motion_list;
                 list->unk94 = -1;
                 list->unk88 = 0;
             }
         }
 
-        FieldClass150F90::update();
+        FieldObject::update();
         return;
     }
 
-    FieldClass150EB0::update();
+    FieldAnimatedActor::update();
 
-    if (!unk7c)
+    if (!scene)
     {
         return;
     }
 
-    FieldClass150280* node = unk3a0->unk7c;
+    FieldMotionNode* node = motion_list->unk7c;
 
     if (node && node->unk14)
     {
@@ -411,23 +405,23 @@ void FieldClass15B130::update()
     }
 
     bool near = false;
-    FieldClass150F90* player = static_cast<FieldClass150F90*>(g_field_context_ref->context->unk18);
+    FieldObject* player = static_cast<FieldObject*>(g_field_context_ref->context->player);
 
-    FieldDelta delta = field_delta(player->unk20, unk20);
+    FieldDelta delta = field_delta(player->position, position);
 
     if (field_length(delta) < 90.0f)
     {
         near = true;
     }
 
-    if (!unk3c4 && unk7c)
+    if (!unk3c4 && scene)
     {
-        unk3c4 = static_cast<LibColorModel*>(lib_find_named_entry(static_cast<LibEntryManager*>(unk7c), D_31B0D8));
+        unk3c4 = static_cast<LibColorModel*>(lib_find_named_entry(static_cast<LibEntryManager*>(scene), D_31B0D8));
     }
 
-    if (!unk3c8 && unk7c)
+    if (!unk3c8 && scene)
     {
-        unk3c8 = static_cast<LibColorModel*>(lib_find_named_entry(static_cast<LibEntryManager*>(unk7c), D_31B0E0));
+        unk3c8 = static_cast<LibColorModel*>(lib_find_named_entry(static_cast<LibEntryManager*>(scene), D_31B0E0));
     }
 
     if (near)
@@ -470,9 +464,9 @@ void FieldClass15B130::update()
 
     if (!unk3c0)
     {
-        if (unk7c)
+        if (scene)
         {
-            unk3c0 = static_cast<LibColorModel*>(lib_find_named_entry(static_cast<LibEntryManager*>(unk7c), D_31B0E8));
+            unk3c0 = static_cast<LibColorModel*>(lib_find_named_entry(static_cast<LibEntryManager*>(scene), D_31B0E8));
         }
     }
     else
@@ -536,7 +530,7 @@ void func_002D47A0(void* receiver)
     if (object->unk40 != 0)
     {
         lib_object_detach_owner(object->unk40);
-        object->unk40->func_001DD7B0();
+        object->unk40->release();
         object->unk40 = 0;
     }
 }
@@ -550,7 +544,7 @@ void func_002D47A0(void* receiver)
  * @param half_depth Half the occluder's depth.
  * @param flag Value for the occluder's flag byte.
  */
-static inline void create_occluder(FieldClass150A20* node, const LibVector4* translation,
+static inline void create_occluder(FieldOccluder* node, const LibVector4* translation,
                                    const LibVector4* orientation, float half_width, float half_depth, u8 flag)
 {
     node->occluder = new (0) LibClass1734D0;
@@ -569,7 +563,6 @@ static inline void create_occluder(FieldClass150A20* node, const LibVector4* tra
 
 /**
  * @brief Create the node's occluder and remember its placement.
- * @param node Node receiving the occluder.
  * @param id Value stored at offset 0x44.
  * @param translation Occluder position.
  * @param orientation Occluder rotation quaternion.
@@ -577,31 +570,29 @@ static inline void create_occluder(FieldClass150A20* node, const LibVector4* tra
  * @param half_depth Half the occluder's depth.
  * @param flag Value for the occluder's flag byte.
  */
-void func_002D47F0(FieldClass150A20* node, s32 id, const LibVector4* translation, const LibVector4* orientation,
-                   float half_width, float half_depth, u8 flag)
+void FieldOccluder::build_occluder(s32 id, const LibVector4* translation, const LibVector4* orientation, float half_width, float half_depth, u8 flag)
 {
-    create_occluder(node, translation, orientation, half_width, half_depth, flag);
-    node->unk44 = id;
-    copy_vector(&node->translation, translation);
-    copy_vector(&node->orientation, orientation);
-    node->half_width = half_width;
-    node->half_depth = half_depth;
-    node->unk50_0 = flag;
+    create_occluder(this, translation, orientation, half_width, half_depth, flag);
+    unk44 = id;
+    copy_vector(&this->translation, translation);
+    copy_vector(&this->orientation, orientation);
+    this->half_width = half_width;
+    this->half_depth = half_depth;
+    unk50_0 = flag;
 }
 
 /**
  * @brief Rebuild every node's occluder from its remembered placement.
- * @param list Sentinel node of the list.
  */
-void func_002D4930(FieldClass150A20* list)
+void FieldOccluder::rebuild_occluders()
 {
-    FieldClass150A20* current = list;
+    FieldOccluder* current = this;
 
     for (;;)
     {
-        current = current->next();
+        current = current->get_next();
 
-        if (list == current)
+        if (this == current)
         {
             break;
         }
@@ -613,17 +604,16 @@ void func_002D4930(FieldClass150A20* list)
 
 /**
  * @brief Detach and dispose of every node's occluder.
- * @param list Sentinel node of the list.
  */
-void func_002D4A30(FieldClass150A20* list)
+void FieldOccluder::func_002D4A30()
 {
-    FieldClass150A20* current = list;
+    FieldOccluder* current = this;
 
     for (;;)
     {
-        current = current->next();
+        current = current->get_next();
 
-        if (list == current)
+        if (this == current)
         {
             break;
         }
@@ -641,34 +631,33 @@ void func_002D4A30(FieldClass150A20* list)
 
 /**
  * @brief Detach and release every node with the given id.
- * @param list Sentinel node of the list.
  * @param id Id to remove.
  */
-void func_002D4AA0(FieldClass150A20* list, s32 id)
+void FieldOccluder::release_by_id(s32 id)
 {
-    FieldClass150A20* node;
-    FieldClass150A20* current = list->next();
+    FieldOccluder* node;
+    FieldOccluder* current = get_next();
 
     for (;;)
     {
         node = current;
 
-        if (current == 0 || list == current)
+        if (current == 0 || this == current)
         {
             break;
         }
 
-        current = current->next();
+        current = current->get_next();
 
         if (id == node->unk44)
         {
             lib_object_detach_owner(node);
-            node->func_001DD7B0();
+            node->release();
         }
     }
 }
 
-extern "C" s16 D_30CD10[];
+extern s16 D_30CD10[];
 
 /**
  * @brief Pick the file key to load for a field resource: the next file key is matched against the ascending

@@ -12,7 +12,7 @@ struct FieldObject1573A0Source
 };
 
 /** Listed field object that waits for a button press, then clears the field and hands over to a FieldClass15B860, with vtable D_1573A0 in main data. */
-class FieldObject1573A0 : public FieldListObject, public FieldClass1DD400
+class FieldObject1573A0 : public FieldListObject, public FieldCallback
 {
 public:
     /** @brief Start in state 0 with a five-tick delay, and mark the script as busy. */
@@ -27,7 +27,7 @@ public:
     virtual s32 get_default_list_kind();
 
     /** @brief Delete the object through its virtual destructor. */
-    virtual void func_001DD7B0();
+    virtual void release();
 
     /** @brief Run the delay, then the press, clear, hand-over and finish states. */
     virtual void update();
@@ -36,7 +36,7 @@ public:
      * @brief Open the menu object on the camera controller and mark the hand-over as done.
      * @param arg Unused.
      */
-    virtual void func_001DDB30(void* arg);
+    virtual void on_notify(void* arg);
 
     /**
      * @brief Set the source and mark the field context as busy.

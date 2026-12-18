@@ -7,23 +7,14 @@
 #include "overlays/1067-00/object_lists.h"
 #include "overlays/1067-00/field_vector4.h"
 
-#ifdef __cplusplus
-struct FieldBitset154E80;
-class FieldClass154D50;
-class FieldClass154E20;
-class FieldClass154E90;
-class FieldClass154EF0;
-#else
-typedef struct FieldBitset154E80 FieldBitset154E80;
-typedef struct FieldClass154D50 FieldClass154D50;
-typedef struct FieldClass154E20 FieldClass154E20;
-typedef struct FieldClass154E90 FieldClass154E90;
-typedef struct FieldClass154EF0 FieldClass154EF0;
-#endif
+struct FieldGridBitset;
+class FieldGrid;
+class FieldParticleEffect;
+class FieldEffectList;
+class FieldEffect;
 
-#ifdef __cplusplus
-/** Partial FieldClass150050 with vtable D_154D40 in main data; its only virtual is the destructor. */
-class FieldClass154D40 : public FieldClass150050
+/** Partial FieldObjectRoot with vtable D_154D40 in main data; its only virtual is the destructor. */
+class FieldClass154D40 : public FieldObjectRoot
 {
 public:
     FieldClass154D40()
@@ -78,25 +69,25 @@ public:
 };
 
 /** Partial FieldClass154D40 with vtable D_154E70 in main data; its only virtual is the destructor. */
-class FieldClass154E70 : public FieldClass154D40
+class FieldGridElement : public FieldClass154D40
 {
 public:
-    FieldClass154E70()
+    FieldGridElement()
     {
     }
 
-    virtual ~FieldClass154E70()
+    virtual ~FieldGridElement()
     {
     }
 };
 
-/** Partial FieldClass154E70 with vtable D_154E60 in main data: the 64-byte secondary grid element. */
-class FieldClass154E60 : public FieldClass154E70
+/** Partial FieldGridElement with vtable D_154E60 in main data: the 64-byte secondary grid element. */
+class FieldGridSubElement : public FieldGridElement
 {
 public:
-    FieldClass154E60();
+    FieldGridSubElement();
 
-    virtual ~FieldClass154E60();
+    virtual ~FieldGridSubElement();
 
     u8 unk04[0xC];
     FieldVector4 unk10;
@@ -105,13 +96,13 @@ public:
 };
 
 /** Bit set with vtable D_154E80 in main data; its data comes before the vptr. */
-struct FieldBitset154E80
+struct FieldGridBitset
 {
     /**
      * @brief Allocate cleared-on-demand word storage for a bit count.
      * @param count Number of bits.
      */
-    FieldBitset154E80(u32 count)
+    FieldGridBitset(u32 count)
     {
         unk08 = 0;
         unk0C = 0;
@@ -173,20 +164,20 @@ struct FieldBitset154E80
     bool unk0C;
 
     /** @brief Release the word storage unless it is borrowed. */
-    virtual ~FieldBitset154E80();
+    virtual ~FieldGridBitset();
 };
 
 /** Partial grid base with vtable D_154D50 in main data; its only virtual is the destructor. */
-class FieldClass154D50 : public FieldClass154D40
+class FieldGrid : public FieldClass154D40
 {
 public:
     /** @brief Clear the borrowed-storage word. */
-    FieldClass154D50()
+    FieldGrid()
     {
         unk08 = 0;
     }
 
-    virtual ~FieldClass154D50()
+    virtual ~FieldGrid()
     {
     }
 
@@ -200,7 +191,7 @@ public:
      * @param output Output records, one per column.
      * @param preserve_row_vector Nonzero to keep the first secondary element's vector.
      */
-    virtual void func_002729A0(s32 capacity, void* output, s32 preserve_row_vector);
+    virtual void advance_into_batch(s32 capacity, void* output, s32 preserve_row_vector);
 
     /** @brief Do nothing (shared by every grid). */
     virtual void func_002729B0();
@@ -238,7 +229,7 @@ public:
      * @brief Read the grid bit set.
      * @return The bit set.
      */
-    virtual FieldBitset154E80* func_slot30() = 0;
+    virtual FieldGridBitset* func_slot30() = 0;
 
     virtual void func_slot34() = 0;
 
@@ -248,7 +239,7 @@ public:
      * @brief Report no selected cell.
      * @return -1.
      */
-    virtual s32 func_00272D60();
+    virtual s32 selected_cell();
 
     virtual void func_slot40() = 0;
 
@@ -275,18 +266,20 @@ public:
     s32 unk10;
 };
 
+class FieldVec4A;
+
 /**
  * Partial Field object with vtable D_154EF0 in main data. Its destructor calls
  * slot 0x28 before the FieldListObject chain; it adds the slots from 0x1C.
  */
-class FieldClass154EF0 : public FieldListObject
+class FieldEffect : public FieldListObject
 {
 public:
     /** @brief Initialize the list object and its state. */
-    FieldClass154EF0();
+    FieldEffect();
 
     /** @brief Call slot 0x28, then destroy the object. */
-    virtual ~FieldClass154EF0();
+    virtual ~FieldEffect();
 
     /**
      * @brief Report this object's default list kind.
@@ -295,7 +288,7 @@ public:
     virtual s32 get_default_list_kind();
 
     /** @brief Detach, release owned objects and queue this object once. */
-    virtual void func_001DD7B0();
+    virtual void release();
 
     /** @brief Update the object for the current frame. */
     virtual void update();
@@ -346,9 +339,31 @@ public:
      */
     s32 has_set_bits();
 
+    /**
+     * @brief Burst glows from a position: a ring of 64 white glows spread around the rotation given by the target angles,
+     *        then 32 floating orange sparks with random velocities.
+     * @param position Centre of the burst.
+     * @param target Euler angles orienting the ring.
+     */
+    void burst_glows(FieldVec4A* position, FieldVec4A* target);
+
+    /**
+     * @brief Spawn drifting grey cells at a point.
+     * @param position Spawn point.
+     * @param direction Base drift direction; x and z are scaled randomly and y is replaced.
+     * @param count Number of cells to try to claim.
+     */
+    void spawn_grey_cells(const FieldVec4A* position, const FieldVec4A* direction, s32 count);
+
+    /**
+     * @brief Run the effect update, then kick up dust behind the moving actors' feet: every 32 ticks of an actor's timer
+     *        while it moves or is airborne, every 256 ticks while it stands.
+     */
+    void kick_up_dust();
+
     u32 key;
     LibObject1751A0* unk18;
-    FieldClass154D50* unk1c;
+    FieldGrid* unk1c;
     u8 unk20_0 : 1;
     u8 unk20_1 : 1;
     u8 unk20_2 : 1;
@@ -358,17 +373,19 @@ public:
     u8 unk21[7];
 };
 
-/** Partial FieldClass154EF0 with vtable D_154E20 in main data, allocated from the Lib heap. */
-class FieldClass154E20 : public FieldClass154EF0
+struct LibVector4;
+
+/** Partial FieldEffect with vtable D_154E20 in main data, allocated from the Lib heap. */
+class FieldParticleEffect : public FieldEffect
 {
 public:
     /** @brief Set state bit 4. */
-    FieldClass154E20()
+    FieldParticleEffect()
     {
         unk20_4 = 1;
     }
 
-    virtual ~FieldClass154E20();
+    virtual ~FieldParticleEffect();
 
     /**
      * @brief Allocate the object's storage through the Lib heap.
@@ -382,10 +399,38 @@ public:
      * @param object Storage to release.
      */
     static void operator delete(void* object);
+
+    /**
+     * @brief Claim up to count grid cells at a position and give each a random grey colour, the strength and a random
+     * scale.
+     * @param position Position of the cells.
+     * @param count Cells to claim.
+     * @param strength Value stored on each claimed cell.
+     */
+    void claim_grey_cells(const LibVector4* position, s32 count, float strength);
+
+    /**
+     * @brief Claim count particle cells at a position, each resting on the ground below it with a random scale and a
+     *        randomly scaled and shifted copy of a velocity.
+     * @param origin Position of the cells.
+     * @param direction Velocity each cell starts from.
+     * @param count Cells to claim.
+     * @param bounces Flag stored on each cell.
+     */
+    void scatter_cells(const FieldVec4A* origin, const FieldVec4A* direction, s32 count, u8 bounces);
+
+    /**
+     * @brief Claim particle cells at a position and launch each with a random grey colour, a size and the direction
+     *        scaled and jittered per axis.
+     * @param origin Position to claim the cells at.
+     * @param direction Base launch velocity.
+     * @param count Number of cells to claim.
+     */
+    void launch_cells(const FieldVec4B* origin, const FieldVec4B* direction, s32 count);
 };
 
 /** 0x90-byte field list with its secondary list base at offset 0x14. */
-class FieldClass154E90 : public FieldListObject, public FieldClass1502A0
+class FieldEffectList : public FieldListObject, public FieldUpdateList
 {
 public:
     /**
@@ -404,11 +449,11 @@ public:
         func_004DB570(object);
     }
 
-    FieldClass154E90()
+    FieldEffectList()
     {
     }
 
-    virtual ~FieldClass154E90();
+    virtual ~FieldEffectList();
 
     /**
      * @brief Report this object's default list kind.
@@ -417,7 +462,7 @@ public:
     virtual s32 get_default_list_kind();
 
     /** @brief Release the listed objects, detach this node and queue it for release. */
-    virtual void func_001DD7B0();
+    virtual void release();
 
     /** @brief Advance the list's objects when their update conditions hold. */
     virtual void update();
@@ -443,10 +488,9 @@ public:
      * @param after Object to continue after, or null to search from the start.
      * @return The object found, or null.
      */
-    FieldClass154EF0* find_object(u32 key, FieldClass154EF0* after);
+    FieldEffect* find_object(u32 key, FieldEffect* after);
 
     u8 unk8c[4];
 };
-#endif
 
 #endif

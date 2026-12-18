@@ -3,7 +3,6 @@
 
 #include "overlays/lib/light.h"
 
-#ifdef __cplusplus
 /**
  * @brief Recompute a light's attenuation term from its range.
  * @param light Light to update.
@@ -21,6 +20,5 @@ static inline void field_light_update_attenuation(LibLight* light)
             break;
     }
 }
-#endif
 
 #endif

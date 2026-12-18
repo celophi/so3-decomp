@@ -3,10 +3,6 @@
 
 #include "types.h"
 
-#ifdef __cplusplus
-extern "C" {
-#endif
-
 /** Forward the receiver to func_002AE610. */
 void func_0026FB30(void* object);
 
@@ -36,7 +32,6 @@ void func_00278200(void* object);
  */
 void func_0027AD00(void* object);
 
-
 /** Return the unsigned byte at receiver offset 0xCD3. */
 u8 func_00274150(const void* object);
 
@@ -54,9 +49,5 @@ void func_00278210(void* object);
 
 /** Clear the selected state when the 0x29F6A0 check succeeds. */
 void func_0027D7E0(void* object);
-
-#ifdef __cplusplus
-}
-#endif
 
 #endif

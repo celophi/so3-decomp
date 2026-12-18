@@ -6,21 +6,10 @@
 #include "overlays/1067-00/movie_player.h"
 #include "overlays/1067-00/script_list_window.h"
 
-#ifdef __cplusplus
-class FieldClass1516A0;
+class FieldDisplayScript;
 struct FieldVec4A;
 class LibContainer;
 class LibListObject;
-#else
-typedef struct FieldClass1516A0 FieldClass1516A0;
-typedef struct FieldVec4A FieldVec4A;
-typedef struct LibContainer LibContainer;
-typedef struct LibListObject LibListObject;
-#endif
-
-#ifdef __cplusplus
-extern "C" {
-#endif
 
 /**
  * @brief Return the current frame time step.
@@ -42,17 +31,6 @@ s32 func_0020E4E0(void* object);
  * @return Always 1.
  */
 s32 func_0020E4F0(void* object);
-#ifdef __cplusplus
-}
-#endif
-
-#ifdef __cplusplus
-
-/**
- * @brief Fill the static field script command handler tables.
- * @param script Script context being constructed.
- */
-extern "C" void func_002764D0(FieldClass1516A0* script);
 
 /** Display effects owned by the field object; the first is the screen transition. */
 struct FieldDisplayEffects
@@ -66,12 +44,12 @@ struct FieldDisplayEffects
 };
 
 /** Partial field script object exposing context callbacks and character-name lookup. */
-class FieldClass1516A0 : public FieldClass151D40, public FieldCharacterNames
+class FieldDisplayScript : public FieldScript, public FieldCharacterNames
 {
 public:
-    FieldClass1516A0();
+    FieldDisplayScript();
 
-    virtual ~FieldClass1516A0();
+    virtual ~FieldDisplayScript();
 
     virtual void resolve_field_object_display_position(float x, float z, float* first, float* second, s32 identifier);
 
@@ -89,7 +67,7 @@ public:
 
     virtual void refresh_field_character_state();
 
-    virtual void func_0020E560(s32 slot, u32 key);
+    virtual void pass_voice(s32 slot, u32 key);
 
     virtual s32 func_0020E4C0();
 
@@ -112,21 +90,48 @@ public:
     virtual void update();
 
     /** @brief Release the display effects and attachments, then queue the object for release. */
-    virtual void func_001DD7B0();
+    virtual void release();
 
     /**
      * @brief Skip a packet aimed at an object kind-2 lookup can't find, and mark packet mode 3, before passing it on.
      * @param offset Display offset.
      * @param packet Packet word: mode in bits 0-7, kind in bits 8-15, object key in bits 16-31.
      */
-    virtual void func_0021DC60(u32 offset, u32 packet);
+    virtual void select_packet(u32 offset, u32 packet);
+
+    /**
+     * @brief Fill the static field script command handler tables.
+     */
+    void fill_command_tables();
+
+    /**
+     * @brief Open the event-skip window when the player may act and event skipping is enabled.
+     * @return Zero while the player may not act, otherwise one.
+     */
+    s32 open_event_skip_window();
+
+    /**
+     * @brief Start a screen transition from the script operands.
+     * @param count Argument count; a fifth and sixth argument set the last two transition values.
+     * @return Always one.
+     */
+    s32 start_transition(u32 count);
+
+    /**
+     * @brief Return from a script call; leaving a mode-3 call refreshes the caller's object and the focus.
+     * @param count Number of command operand words.
+     * @return The base command's result.
+     */
+    u8 return_from_call(u32 count);
+
+    s32 func_001FEE30();
 
     FieldDisplayEffects effects;
     FieldListObject* unk5c4;
     LibContainer* unk5c8;
     LibListObject* unk5cc;
-    FieldClass157020* unk5d0;
-    FieldClass157160* unk5d4;
+    FieldMovieSlot* unk5d0;
+    FieldListWindowOpener* unk5d4;
     s32 unk5d8;
     u8 unk5dc[4];
     FieldVec4A unk5e0;
@@ -136,6 +141,5 @@ public:
     u8 unk604_1_7 : 7;
     u8 unk605[0xB];
 };
-#endif
 
 #endif

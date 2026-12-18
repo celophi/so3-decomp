@@ -17,12 +17,10 @@
 #include "overlays/lib/model.h"
 #include "overlays/1067-00/model_actor.h"
 
-extern "C" {
-
 void func_00226B90(void* object, u32 flags, s32 index, void* table);
 
 /** @brief Do nothing. */
-void FieldClass1535B0::func_00204210()
+void FieldProxyActor::restore_visibility()
 {
 }
 
@@ -31,44 +29,44 @@ void FieldClass1535B0::func_00204210()
  *        bound transform.
  * @param object Actor holding the bound transform at offset 0x80.
  */
-static inline void field_release_bound(FieldClass1535B0* object)
+static inline void field_release_bound(FieldProxyActor* object)
 {
-    LibTransform* bound = static_cast<LibTransform*>(object->unk80);
+    LibTransform* bound = static_cast<LibTransform*>(object->transform);
 
     if (bound)
     {
-        ResidentContext08* scene = g_field_context_ref->context->unk08;
+        ResidentContextLoader* scene = g_field_context_ref->context->loader;
 
         if (scene)
         {
-            FieldClass150F90* current = scene->current_object;
+            FieldObject* current = scene->current_object;
 
-            if (object->unk310 && current && current->unk7c)
+            if (object->unk310 && current && current->scene)
             {
                 object->unk310->parent_transform = bound->parent_transform;
             }
         }
 
-        if (object->unk80)
+        if (object->transform)
         {
-            static_cast<LibTransform*>(object->unk80)->destroy();
-            object->unk80 = 0;
+            static_cast<LibTransform*>(object->transform)->destroy();
+            object->transform = 0;
         }
     }
 }
 
 /** @brief Hand the bound object's word at 0x208 to the target, destroy the bound object, then run the base. */
-void FieldClass1535B0::func_001DD7B0()
+void FieldProxyActor::release()
 {
     field_release_bound(this);
-    FieldClass152430::func_001DD7B0();
+    FieldActor::release();
 }
 
 /**
  * @brief Apply flags to the bound target's scene entry.
  * @param flags Flags passed to the shared handler.
  */
-void FieldClass1535B0::func_00226C10(u32 flags)
+void FieldProxyActor::set_draw_layers(u32 flags)
 {
     if (!unk310 || !unk314)
     {
@@ -83,11 +81,11 @@ void FieldClass1535B0::func_00226C10(u32 flags)
  * @brief Run the base handler, then hand on and destroy the bound object and clear the target.
  * @param value Release mode; the release ring passes zero.
  */
-void FieldClass1535B0::func_00204E40(s32 value)
+void FieldProxyActor::unload(s32 value)
 {
-    void* bound = unk80;
-    FieldClass152430::func_00204E40(value);
-    unk80 = bound;
+    void* bound = transform;
+    FieldActor::unload(value);
+    transform = bound;
     field_release_bound(this);
     unk310 = 0;
     unk314 = 0;
@@ -99,11 +97,11 @@ void FieldClass1535B0::func_00204E40(s32 value)
  * @param name Object name.
  * @return One when found, zero otherwise.
  */
-s32 FieldClass1535B0::func_0024D1C0(const char* name)
+s32 FieldProxyActor::func_0024D1C0(const char* name)
 {
     strncpy_guess(unk320, name, 0x10);
-    FieldClass150F90* current = g_field_context_ref->context->unk08->current_object;
-    unk314 = current->unk7c;
+    FieldObject* current = g_field_context_ref->context->loader->current_object;
+    unk314 = current->scene;
     unk318 = reinterpret_cast<FieldRoot26FF70*>(current)->unkD8->unk8c;
     LibTransform* target = static_cast<LibTransform*>(lib_find_named_entry(static_cast<const LibEntryManager*>(unk314), unk320));
 
@@ -112,11 +110,11 @@ s32 FieldClass1535B0::func_0024D1C0(const char* name)
         return 0;
     }
 
-    func_0024D730(target);
+    bind_transform(target);
     unk2f0 = *reinterpret_cast<const FieldVec4A*>(&unk310->translation);
-    func_00205710(&unk2f0);
-    unk30 = *reinterpret_cast<const FieldVec4A*>(unk310->get_offset_rotation());
-    unk40 = *reinterpret_cast<const FieldVec4A*>(unk310->get_offset_scale());
+    set_position(&unk2f0);
+    rotation = *reinterpret_cast<const FieldVec4A*>(unk310->get_offset_rotation());
+    scale = *reinterpret_cast<const FieldVec4A*>(unk310->get_offset_scale());
     return 1;
 }
 
@@ -139,15 +137,14 @@ static inline void field_show_node(LibTransformOwner* node, u8 enable)
 
 /**
  * @brief Show or hide a scene node and all its children, skipping nodes whose entry is flagged.
- * @param object Actor owning the scene.
  * @param node Node to update.
  * @param enable Nonzero clears the hidden draw flag, zero sets it.
  */
-void func_0024D2A0(FieldClass1535B0* object, LibTransform* node, u8 enable)
+void FieldProxyActor::func_0024D2A0(LibTransform* node, u8 enable)
 {
-    s32 index = lib_find_entry_index(static_cast<const LibEntryManager*>(object->unk314), node);
+    s32 index = lib_find_entry_index(static_cast<const LibEntryManager*>(unk314), node);
 
-    if (!static_cast<LibEntryManager*>(object->unk314)->entries[index].unk00)
+    if (!static_cast<LibEntryManager*>(unk314)->entries[index].unk00)
     {
         switch (node->type_id)
         {
@@ -161,11 +158,11 @@ void func_0024D2A0(FieldClass1535B0* object, LibTransform* node, u8 enable)
         }
     }
 
-    s32 count = lib_get_entry_child_count(static_cast<LibEntryManager*>(object->unk314), index);
+    s32 count = lib_get_entry_child_count(static_cast<LibEntryManager*>(unk314), index);
 
     for (s32 i = 0; i < count; i++)
     {
-        func_0024D2A0(object, static_cast<LibTransform*>(lib_get_entry_child(static_cast<LibEntryManager*>(object->unk314), index, i)), enable);
+        func_0024D2A0(static_cast<LibTransform*>(lib_get_entry_child(static_cast<LibEntryManager*>(unk314), index, i)), enable);
     }
 }
 
@@ -174,16 +171,16 @@ void func_0024D2A0(FieldClass1535B0* object, LibTransform* node, u8 enable)
  * @param enable Nonzero shows the target.
  * @param update Nonzero stores the hidden state in bit 5 at offset 0x8C.
  */
-void FieldClass1535B0::func_00204370(u8 enable, s32 update)
+void FieldProxyActor::set_visible(u8 enable, s32 update)
 {
     if (update)
     {
-        unk8c_5 = !enable;
+        is_hidden = !enable;
     }
 
     if (unk310 && unk314)
     {
-        func_0024D2A0(this, unk310, enable);
+        func_0024D2A0(unk310, enable);
     }
 }
 
@@ -192,7 +189,7 @@ void FieldClass1535B0::func_00204370(u8 enable, s32 update)
  * @param setting New value.
  * @param value Unused.
  */
-void FieldClass1535B0::func_002039B0(u8 setting, float value)
+void FieldProxyActor::set_motion_state(u8 setting, float value)
 {
     previous_state = state;
     state = 3;
@@ -201,28 +198,28 @@ void FieldClass1535B0::func_002039B0(u8 setting, float value)
 }
 
 /** @brief Apply the motion step, then move the bound transform to the actor's position, rotation and scale. */
-void FieldClass1535B0::func_001DE3B0()
+void FieldProxyActor::apply_motion()
 {
-    reinterpret_cast<FieldVec4B&>(unk20) += unk180;
-    reinterpret_cast<FieldVec4B&>(unk20) += unk190;
-    reinterpret_cast<FieldVec4B&>(unk180) =
-        reinterpret_cast<const FieldVec4B&>(unk20) - reinterpret_cast<const FieldVec4B&>(unk170);
+    reinterpret_cast<FieldVec4B&>(position) += displacement;
+    reinterpret_cast<FieldVec4B&>(position) += correction;
+    reinterpret_cast<FieldVec4B&>(displacement) =
+        reinterpret_cast<const FieldVec4B&>(position) - reinterpret_cast<const FieldVec4B&>(previous_position);
 
-    if (unk80 && unk310)
+    if (transform && unk310)
     {
         FieldVec4B translation;
-        translation = reinterpret_cast<const FieldVec4B&>(unk20) - reinterpret_cast<const FieldVec4B&>(unk2f0);
-        static_cast<LibTransform*>(unk80)->set_translation_vector(reinterpret_cast<const LibVector4*>(&translation));
+        translation = reinterpret_cast<const FieldVec4B&>(position) - reinterpret_cast<const FieldVec4B&>(unk2f0);
+        static_cast<LibTransform*>(transform)->set_translation_vector(reinterpret_cast<const LibVector4*>(&translation));
 
-        LibTransform* transform = unk310;
-        reinterpret_cast<FieldVec4A&>(transform->offset_rotation) = unk30;
-        lib_rebuild_offset_transform(transform);
-        transform->transform_dirty = 1;
+        LibTransform* offset_transform = unk310;
+        reinterpret_cast<FieldVec4A&>(offset_transform->offset_rotation) = rotation;
+        lib_rebuild_offset_transform(offset_transform);
+        offset_transform->transform_dirty = 1;
 
-        transform = unk310;
-        reinterpret_cast<FieldVec4A&>(transform->offset_scale) = unk40;
-        lib_rebuild_offset_transform(transform);
-        transform->transform_dirty = 1;
+        offset_transform = unk310;
+        reinterpret_cast<FieldVec4A&>(offset_transform->offset_scale) = scale;
+        lib_rebuild_offset_transform(offset_transform);
+        offset_transform->transform_dirty = 1;
     }
 }
 
@@ -230,16 +227,16 @@ void FieldClass1535B0::func_001DE3B0()
  * @brief Bind the named object of the current object's scene again and re-apply the stored color and visibility.
  * @return One when bound, zero when the current object has no scene.
  */
-s32 FieldClass1535B0::func_00205140()
+s32 FieldProxyActor::reload()
 {
-    FieldClass150F90* current = g_field_context_ref->context->unk08->current_object;
+    FieldObject* current = g_field_context_ref->context->loader->current_object;
 
     if (!current)
     {
         return 0;
     }
 
-    void* scene = current->unk7c;
+    void* scene = current->scene;
 
     if (!scene)
     {
@@ -255,12 +252,12 @@ s32 FieldClass1535B0::func_00205140()
     }
 
     unk318 = shapes->unk8c;
-    func_0024D730(static_cast<LibTransform*>(lib_find_named_entry(static_cast<const LibEntryManager*>(unk314), unk320)));
-    func_0024DA50(this, unk310);
-    func_00204EC0((void*)unk88);
-    func_00204370(!unk8c_5, 0);
-    unk8c_0 = 0;
-    unk8c_1 = 0;
+    bind_transform(static_cast<LibTransform*>(lib_find_named_entry(static_cast<const LibEntryManager*>(unk314), unk320)));
+    func_0024DA50(unk310);
+    apply_blend_mode((void*)blend_mode);
+    set_visible(!is_hidden, 0);
+    is_unloaded = 0;
+    unload_pending = 0;
     return 1;
 }
 
@@ -269,35 +266,35 @@ s32 FieldClass1535B0::func_00205140()
  *        list if there is none.
  * @param target Transform to follow.
  */
-void FieldClass1535B0::func_0024D730(LibTransform* target)
+void FieldProxyActor::bind_transform(LibTransform* target)
 {
-    if (unk80)
+    if (transform)
     {
-        lib_object_detach_owner(static_cast<LibListObject*>(unk80));
-        resident_enqueue_object(g_resident_release_queues, unk80);
+        lib_object_detach_owner(static_cast<LibListObject*>(transform));
+        resident_enqueue_object(g_resident_release_queues, transform);
     }
 
     unk310 = target;
 
     if (unk310)
     {
-        unk80 = new (0) LibTransform;
-        static_cast<LibTransform*>(unk80)->copy_offset_transform_state(unk310);
-        unk310->parent_transform = static_cast<LibTransform*>(unk80);
-        g_update_list->append_node(static_cast<LibTransform*>(unk80), -1);
+        transform = new (0) LibTransform;
+        static_cast<LibTransform*>(transform)->copy_offset_transform_state(unk310);
+        unk310->parent_transform = static_cast<LibTransform*>(transform);
+        g_update_list->append_node(static_cast<LibTransform*>(transform), -1);
         LibVector4 translation;
         set_vector(&translation, 0.0f, 0.0f, 0.0f, 0.0f);
-        copy_vector(&static_cast<LibTransform*>(unk80)->translation, &translation);
-        LibTransform* bound = static_cast<LibTransform*>(unk80);
+        copy_vector(&static_cast<LibTransform*>(transform)->translation, &translation);
+        LibTransform* bound = static_cast<LibTransform*>(transform);
         clear_vector(&bound->orientation);
         bound->orientation.w = 1.0f;
         LibVector4 scale;
         set_vector(&scale, 1.0f, 1.0f, 1.0f, 1.0f);
-        copy_vector(&static_cast<LibTransform*>(unk80)->scale, &scale);
+        copy_vector(&static_cast<LibTransform*>(transform)->scale, &scale);
 
-        if (!unk144)
+        if (!motion_track)
         {
-            unk144 = new FieldClass15B890;
+            motion_track = new FieldActorMotionTrack;
         }
     }
 }
@@ -307,29 +304,28 @@ void FieldClass1535B0::func_0024D730(LibTransform* target)
  * @param object Actor holding the blend mode at 0x88 and the color at 0x50.
  * @param model Model to update.
  */
-static inline void field_apply_color(FieldClass1535B0* object, LibColorModel* model)
+static inline void field_apply_color(FieldProxyActor* object, LibColorModel* model)
 {
-    model->set_blend_mode(object->unk88);
-    copy_vector(&model->color_modulation, reinterpret_cast<const LibVector4*>(&object->unk50));
+    model->set_blend_mode(object->blend_mode);
+    copy_vector(&model->color_modulation, reinterpret_cast<const LibVector4*>(&object->color));
     model->update_combined_color_factor();
 }
 
 /**
  * @brief Apply the actor's blend mode and color to a scene node and all its children, skipping nodes whose entry is
  *        flagged.
- * @param object Actor owning the scene.
  * @param node Node to update.
  */
-void func_0024D8B0(FieldClass1535B0* object, LibTransform* node)
+void FieldProxyActor::func_0024D8B0(LibTransform* node)
 {
-    s32 index = lib_find_entry_index(static_cast<const LibEntryManager*>(object->unk314), node);
+    s32 index = lib_find_entry_index(static_cast<const LibEntryManager*>(unk314), node);
 
-    if (!static_cast<LibEntryManager*>(object->unk314)->entries[index].unk00)
+    if (!static_cast<LibEntryManager*>(unk314)->entries[index].unk00)
     {
         switch (node->type_id)
         {
             case 0x100:
-                field_apply_color(object, static_cast<LibColorModel*>(static_cast<LibTransformOwner*>(node)));
+                field_apply_color(this, static_cast<LibColorModel*>(static_cast<LibTransformOwner*>(node)));
                 break;
 
             case 0x500:
@@ -338,7 +334,7 @@ void func_0024D8B0(FieldClass1535B0* object, LibTransform* node)
 
                 if (source)
                 {
-                    field_apply_color(object, source);
+                    field_apply_color(this, source);
                 }
 
                 break;
@@ -346,11 +342,11 @@ void func_0024D8B0(FieldClass1535B0* object, LibTransform* node)
         }
     }
 
-    s32 count = lib_get_entry_child_count(static_cast<LibEntryManager*>(object->unk314), index);
+    s32 count = lib_get_entry_child_count(static_cast<LibEntryManager*>(unk314), index);
 
     for (s32 i = 0; i < count; i++)
     {
-        func_0024D8B0(object, static_cast<LibTransform*>(lib_get_entry_child(static_cast<LibEntryManager*>(object->unk314), index, i)));
+        func_0024D8B0(static_cast<LibTransform*>(lib_get_entry_child(static_cast<LibEntryManager*>(unk314), index, i)));
     }
 }
 
@@ -358,18 +354,17 @@ void func_0024D8B0(FieldClass1535B0* object, LibTransform* node)
  * @brief Store a new value at offset 0x88 unless it is -1, then refresh the bound target.
  * @param arg New value, or -1 to keep the current one.
  */
-void FieldClass1535B0::func_00204EC0(void* arg)
+void FieldProxyActor::apply_blend_mode(void* arg)
 {
     if (arg != (void*)-1)
     {
-        unk88 = (u32)arg;
+        blend_mode = (u32)arg;
     }
 
     if (unk314 && unk310)
     {
-        func_0024D8B0(this, unk310);
+        func_0024D8B0(unk310);
     }
-}
 }
 
 // TODO: The game inlines this recursion twice into itself before it calls itself, which only auto-inlining to depth
@@ -379,20 +374,19 @@ void FieldClass1535B0::func_00204EC0(void* arg)
 #pragma inline_depth(2)
 /**
  * @brief Pose a scene node and all its children at the actor's animation frame.
- * @param object Actor holding the animation at 0x318 and the frame at 0x31C.
  * @param node Node to pose.
  */
-void func_0024DA50(FieldClass1535B0* object, LibTransform* node)
+void FieldProxyActor::func_0024DA50(LibTransform* node)
 {
-    static_cast<LibAnimation*>(object->unk318)->set_target_skipped(node, 0);
-    func_004B46E0(static_cast<LibAnimation*>(object->unk318), reinterpret_cast<LibAnimationTarget*>(node), object->unk31c, 0);
-    static_cast<LibAnimation*>(object->unk318)->set_target_skipped(node, 1);
-    s32 index = lib_find_entry_index(static_cast<const LibEntryManager*>(object->unk314), node);
-    s32 count = lib_get_entry_child_count(static_cast<LibEntryManager*>(object->unk314), index);
+    static_cast<LibAnimation*>(unk318)->set_target_skipped(node, 0);
+    func_004B46E0(static_cast<LibAnimation*>(unk318), reinterpret_cast<LibAnimationTarget*>(node), unk31c, 0);
+    static_cast<LibAnimation*>(unk318)->set_target_skipped(node, 1);
+    s32 index = lib_find_entry_index(static_cast<const LibEntryManager*>(unk314), node);
+    s32 count = lib_get_entry_child_count(static_cast<LibEntryManager*>(unk314), index);
 
     for (s32 i = 0; i < count; i++)
     {
-        func_0024DA50(object, static_cast<LibTransform*>(lib_get_entry_child(static_cast<LibEntryManager*>(object->unk314), index, i)));
+        func_0024DA50(static_cast<LibTransform*>(lib_get_entry_child(static_cast<LibEntryManager*>(unk314), index, i)));
     }
 }
 #pragma pop
@@ -405,21 +399,20 @@ void func_0024DA50(FieldClass1535B0* object, LibTransform* node)
 #pragma optimization_level 4
 /**
  * @brief Skip a scene node and all its children in the actor's animation, or stop skipping them.
- * @param object Actor holding the animation at 0x318.
  * @param node Node to change.
  * @param stop Nonzero to skip the nodes.
  */
-void func_0024DC50(FieldClass1535B0* object, LibTransform* node, bool stop)
+void FieldProxyActor::func_0024DC50(LibTransform* node, bool stop)
 {
     bool enabled = !stop;
     s32 skipped = !enabled;
-    static_cast<LibAnimation*>(object->unk318)->set_target_skipped(node, skipped & 1);
-    s32 index = lib_find_entry_index(static_cast<const LibEntryManager*>(object->unk314), node);
-    s32 count = lib_get_entry_child_count(static_cast<LibEntryManager*>(object->unk314), index);
+    static_cast<LibAnimation*>(unk318)->set_target_skipped(node, skipped & 1);
+    s32 index = lib_find_entry_index(static_cast<const LibEntryManager*>(unk314), node);
+    s32 count = lib_get_entry_child_count(static_cast<LibEntryManager*>(unk314), index);
 
     for (s32 i = 0; i < count; i++)
     {
-        func_0024DC50(object, static_cast<LibTransform*>(lib_get_entry_child(static_cast<LibEntryManager*>(object->unk314), index, i)), stop);
+        func_0024DC50(static_cast<LibTransform*>(lib_get_entry_child(static_cast<LibEntryManager*>(unk314), index, i)), stop);
     }
 }
 #pragma pop
@@ -433,7 +426,7 @@ void func_0024DC50(FieldClass1535B0* object, LibTransform* node, bool stop)
  * @param enabled Nonzero to start the animation.
  * @param duration Animation duration; a negative one also sets state bit 3.
  */
-void func_0024DE80(FieldClass1535B0* actor, u8 enabled, float duration)
+void set_animation_running(FieldProxyActor* actor, u8 enabled, float duration)
 {
     actor->unk334_3 = 0;
 
@@ -444,7 +437,7 @@ void func_0024DE80(FieldClass1535B0* actor, u8 enabled, float duration)
 
     actor->unk31c = duration;
     actor->unk334_1 = enabled;
-    func_0024DC50(actor, actor->unk310, !enabled);
+    actor->func_0024DC50(actor->unk310, !enabled);
 
     if (actor->unk334_1)
     {
@@ -456,25 +449,25 @@ void func_0024DE80(FieldClass1535B0* actor, u8 enabled, float duration)
         actor->unk334_3 = 1;
     }
 
-    func_0024DA50(actor, actor->unk310);
+    actor->func_0024DA50(actor->unk310);
 }
 #pragma pop
 
 /** @brief Test whether the actor follows its track vertically (flag 0x2 at offset 0x204). */
-static inline u8 moves_vertically(const FieldClass1535B0* actor)
+static inline u8 moves_vertically(const FieldProxyActor* actor)
 {
-    return (actor->unk204 & 2) ? 1 : 0;
+    return (actor->actor_flags & 2) ? 1 : 0;
 }
 
 /** @brief Keep the current position as the previous one and clear the velocity through a copied constant. */
-static inline void start_motion_step(FieldClass1535B0* actor)
+static inline void start_motion_step(FieldProxyActor* actor)
 {
-    actor->unk170 = actor->unk20;
-    field_copy_vector(reinterpret_cast<FieldVec4B*>(&actor->unk190), FieldVec4B(0.0f, 0.0f, 0.0f, 1.0f));
+    actor->previous_position = actor->position;
+    field_copy_vector(reinterpret_cast<FieldVec4B*>(&actor->correction), FieldVec4B(0.0f, 0.0f, 0.0f, 1.0f));
 }
 
 /** @brief Step the actor's motion toward its target and apply it. */
-void FieldClass1535B0::func_001DE3D0()
+void FieldProxyActor::step_motion()
 {
     start_motion_step(this);
     FieldVec4B step(0.0f, 0.0f, 0.0f, 0.0f);
@@ -488,22 +481,22 @@ void FieldClass1535B0::func_001DE3D0()
             return;
         }
 
-        step.set(unk20);
-        unk334_0 = unk144->func_002DD5F0(&step, moves_vertically(this));
+        step.set(position);
+        unk334_0 = motion_track->advance(&step, moves_vertically(this));
 
         if (unk334_0)
         {
-            track_end_point(unk144, step);
+            track_end_point(motion_track, step);
 
             step.w = 1.0f;
-            step -= reinterpret_cast<FieldVec4B&>(unk20);
+            step -= reinterpret_cast<FieldVec4B&>(position);
 
             if (!moves_vertically(this))
             {
                 step.y = 0.0f;
             }
 
-            float limit = field_vector_length(unk180);
+            float limit = field_vector_length(displacement);
             float length = field_vector_length(reinterpret_cast<FieldVec4A&>(step));
 
             if (limit < length && length > 1.0f)
@@ -514,21 +507,21 @@ void FieldClass1535B0::func_001DE3D0()
             else
             {
                 field_copy_vector(&step, FieldVec4B(0.0f, 0.0f, 0.0f, 1.0f));
-                unk144->func_002DDA70();
+                motion_track->clear();
             }
         }
 
         float seconds = g_frame_seconds;
         step *= 138.8889f * seconds;
         step.w = 1.0f;
-        reinterpret_cast<FieldVec4B&>(unk1c0).set(step);
+        reinterpret_cast<FieldVec4B&>(velocity).set(step);
 
         if (state_value & 2)
         {
-            func_00227740(this, &step, 0.25f);
+            apply_scaled_vector(&step, 0.25f);
         }
 
-        reinterpret_cast<FieldVec4B&>(unk190) = step - reinterpret_cast<FieldVec4B&>(unk180);
+        reinterpret_cast<FieldVec4B&>(correction) = step - reinterpret_cast<FieldVec4B&>(displacement);
         break;
     }
 }
@@ -538,16 +531,16 @@ void FieldClass1535B0::func_001DE3D0()
  *        entries and target.
  * @return True when all four are present.
  */
-bool FieldClass1535B0::func_00204420()
+bool FieldProxyActor::is_active()
 {
-    FieldClass150F90* current = g_field_context_ref->context->unk08->current_object;
+    FieldObject* current = g_field_context_ref->context->loader->current_object;
 
     if (!current)
     {
         return false;
     }
 
-    if (!current->unk7c)
+    if (!current->scene)
     {
         return false;
     }
@@ -569,21 +562,21 @@ bool FieldClass1535B0::func_00204420()
 #pragma push
 #pragma dont_inline on
 /** @brief Update as a plain object until a scene node is set, then as an actor, posing the node unless that is off. */
-void FieldClass1535B0::update()
+void FieldProxyActor::update()
 {
     if (!unk310)
     {
-        FieldClass150F90::update();
+        FieldObject::update();
         return;
     }
 
-    if (!func_00204420())
+    if (!is_active())
     {
-        FieldClass151510::update();
+        FieldShapedObject::update();
         return;
     }
 
-    FieldClass152430::update();
+    FieldActor::update();
 
     if (unk334_1)
     {
@@ -592,21 +585,21 @@ void FieldClass1535B0::update()
 
     if (!unk334_3)
     {
-        func_0024DA50(this, unk310);
+        func_0024DA50(unk310);
     }
 }
 #pragma pop
 
 /** @brief Destroy the object. */
-FieldClass1535B0::~FieldClass1535B0()
+FieldProxyActor::~FieldProxyActor()
 {
 }
 
 /** @brief Mark the actor type, clear the bound object, its name and state, and zero both vectors. */
-FieldClass1535B0::FieldClass1535B0()
+FieldProxyActor::FieldProxyActor()
 {
     set_type_bits(0x100);
-    unk204 |= 0x2;
+    actor_flags |= 0x2;
     unk314 = 0;
     unk318 = 0;
     memset_guess(unk320, 0, sizeof(unk320));

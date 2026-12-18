@@ -5,67 +5,8 @@
 #include "overlays/lib/scene.h"
 #include "overlays/lib/emission.h"
 
-#ifdef __cplusplus
 class LibClass173990;
 class LibObject1751A0;
-#else
-typedef struct LibClass173990 LibClass173990;
-typedef struct LibObject1751A0 LibObject1751A0;
-#endif
-
-#ifndef __cplusplus
-typedef struct LibClass173990 LibClass173990;
-/** Opaque owner of the runtime resource-entry table. */
-typedef struct LibEntryManager LibEntryManager;
-#endif
-
-#ifdef __cplusplus
-extern "C" {
-#endif
-
-/**
- * @brief Store unk428.
- * @param emitter Emitter to update.
- * @param value Word to store.
- */
-void func_00435190(LibClass173990* emitter, u32 value);
-
-/**
- * @brief Store unk49c bit 2 and the bytes unk492 and unk493.
- * @param emitter Emitter to update.
- * @param flag Low bit goes to unk49c bit 2.
- * @param first Stored in unk492.
- * @param second Stored in unk493.
- */
-void func_004351A0(LibClass173990* emitter, u32 flag, u8 first, u8 second);
-
-/**
- * @brief Store unk49c bit 1 and two angles, and cache the squared cosines of their halves.
- * @param emitter Emitter to update.
- * @param flag Low bit goes to unk49c bit 1.
- * @param first Angle stored in unk410.
- * @param second Angle stored in unk414.
- */
-void func_004351D0(LibClass173990* emitter, u32 flag, float first, float second);
-
-/**
- * @brief Store unk49b bit 7, unk49c bit 0, unk491 and unk40c.
- * @param emitter Emitter to update.
- * @param first_flag Low bit goes to unk49b bit 7.
- * @param second_flag Low bit goes to unk49c bit 0.
- * @param value Stored in unk491.
- * @param factor Stored in unk40c.
- */
-void func_00435270(LibClass173990* emitter, bool first_flag, bool second_flag, u8 value, float factor);
-
-/**
- * @brief Store unk49b bit 6 and the floats unk404 and unk408.
- * @param emitter Emitter to update.
- * @param flag Low bit goes to unk49b bit 6.
- * @param first Stored in unk404.
- * @param second Stored in unk408.
- */
-void func_004352B0(LibClass173990* emitter, u32 flag, float first, float second);
 
 /** Clear the byte at receiver offset 0x480. */
 void func_0043AFC0(void* object);
@@ -254,18 +195,6 @@ void func_0043ADC0(void* object, const unsigned __int128* first, const unsigned 
  */
 void func_0046B3F0(LibObject1751A0* object);
 
-/**
- * @brief Detach a handle from its kind-10 entry and pass it to each enabled slot object.
- * @param manager Runtime entry table and slot objects.
- * @param handle Handle of the entry to detach.
- */
-void func_0046C090(LibEntryManager* manager, void* handle);
-#ifdef __cplusplus
-}
-#endif
-
-#ifdef __cplusplus
-
 /** Partial grid base with vtable D_173A40 in main data. */
 class LibClass173A40 : public LibClass173A28
 {
@@ -392,6 +321,5 @@ class LibClass173A40 : public LibClass173A28
         s32 unk0c;
         s32 unk10;
 };
-#endif
 
 #endif

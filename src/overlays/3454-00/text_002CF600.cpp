@@ -25,7 +25,6 @@ typedef struct N57Owner600text_002CF600
     u32 unk600;
 } N57Owner600text_002CF600;
 
-
 extern s32 func_003B31B0(void* object, s32 arg2, s32 arg3);
 
 extern void func_002919A0(void* object);
@@ -170,7 +169,7 @@ typedef struct FieldByte2F88
 
 void func_002D76F0(void* receiver)
 {
-    FieldByte2F88* object = receiver;
+    FieldByte2F88* object = (FieldByte2F88*)receiver;
     func_002919A0(receiver);
     object->value = 0;
 }
@@ -272,7 +271,7 @@ INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_002CF600", func_002DE1
 
 INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_002CF600", func_002DE150);
 
-INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_002CF600", func_002DE170);
+INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_002CF600", __ct__18LibLookAtTransformFv);
 
 INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_002CF600", func_002DE1B0);
 

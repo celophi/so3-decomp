@@ -627,18 +627,15 @@ void LibDrawWidget::func_004637A0(LibDrawRecord* records, s32 count)
 /** "%d". */
 extern const char D_00505CF8[];
 
-extern "C" s32 func_00463C90(LibDrawWidget* widget, u16* codes, s32 id, u8 variant);
-
 /**
  * @brief Lay out the text for a 16-bit ID glyph by glyph.
- * @param widget Widget to lay out into.
  * @param id ID passed to the code lookup.
  * @param variant Second lookup argument.
  */
-extern "C" void func_00463C00(LibDrawWidget* widget, s32 id, u8 variant)
+void LibDrawWidget::func_00463C00(s32 id, u8 variant)
 {
     u16 codes[0x80];
-    s32 count = func_00463C90(widget, codes, id, variant);
+    s32 count = func_00463C90(codes, id, variant);
 
     if (count > 0)
     {
@@ -646,7 +643,7 @@ extern "C" void func_00463C00(LibDrawWidget* widget, s32 id, u8 variant)
 
         for (s32 i = 0; i < count; i++)
         {
-            widget->add_glyph(*code++);
+            add_glyph(*code++);
         }
     }
 }
@@ -681,13 +678,12 @@ static inline bool text_at_end(const u8* text)
 
 /**
  * @brief Convert the second text bank's text for an ID to glyph codes, with the item's count box appended on request.
- * @param widget Widget whose resource slot must be the bank's.
  * @param codes Receives the codes and a terminating zero.
  * @param id One-based text ID, below 0x2C0.
  * @param variant Whether to append the count box when func_0040B2F0 gives a count for the ID.
  * @return Number of codes written before the terminator, or zero.
  */
-extern "C" s32 func_00463C90(LibDrawWidget* widget, u16* codes, s32 id, u8 variant)
+s32 LibDrawWidget::func_00463C90(u16* codes, s32 id, u8 variant)
 {
     s32 count = 0;
     u16 index = id;
@@ -695,13 +691,13 @@ extern "C" s32 func_00463C90(LibDrawWidget* widget, u16* codes, s32 id, u8 varia
     if (text_id_valid(index, 0x2C0))
     {
         FieldRuntime* runtime = g_field_runtime;
-        LibManagedResourceSlot* slot = widget->resource_slot;
+        LibManagedResourceSlot* slot = this->resource_slot;
         // TODO: The game copies the runtime for the lookup here, as if through a 64-bit integer; this cast is my guess.
         FieldRuntime* owner = reinterpret_cast<FieldRuntime*>(static_cast<s64>(reinterpret_cast<s32>(runtime)));
 
         if (slot == &runtime->resource_slots[runtime->text_banks[1].resource_slot])
         {
-            u8* text = static_cast<u8*>(func_00465340(owner, slot->identifier, index + runtime->text_banks[1].base_key - 1));
+            u8* text = static_cast<u8*>(owner->func_00465340(slot->identifier, index + runtime->text_banks[1].base_key - 1));
 
             while (!text_at_end(text))
             {
@@ -740,14 +736,13 @@ extern "C" s32 func_00463C90(LibDrawWidget* widget, u16* codes, s32 id, u8 varia
 
 /**
  * @brief Lay out the text for a 16-bit ID glyph by glyph.
- * @param widget Widget to lay out into.
  * @param id ID passed to the code lookup.
  * @param variant Second lookup argument.
  */
-extern "C" void func_00463DD0(LibDrawWidget* widget, u16 id, s32 variant)
+void LibDrawWidget::layout_code(u16 id, s32 variant)
 {
     u16 codes[0x80];
-    s32 count = func_00463E60(widget, codes, id, variant);
+    s32 count = func_00463E60(codes, id, variant);
 
     if (count > 0)
     {
@@ -755,33 +750,32 @@ extern "C" void func_00463DD0(LibDrawWidget* widget, u16 id, s32 variant)
 
         for (s32 i = 0; i < count; i++)
         {
-            widget->add_glyph(*code++);
+            add_glyph(*code++);
         }
     }
 }
 
 /**
  * @brief Convert the first text bank's text for an ID to glyph codes, with a number appended when one is given.
- * @param widget Widget whose resource slot must be the bank's.
  * @param codes Receives the codes and a terminating zero.
  * @param id One-based text ID, below 0x2EF.
  * @param variant Number to append after a separator, or zero for none.
  * @return Number of codes written before the terminator, or zero.
  */
-extern "C" s32 func_00463E60(LibDrawWidget* widget, u16* codes, u16 id, s32 variant)
+s32 LibDrawWidget::func_00463E60(u16* codes, u16 id, s32 variant)
 {
     s32 count = 0;
 
     if (text_id_valid(id, 0x2EF))
     {
         FieldRuntime* runtime = g_field_runtime;
-        LibManagedResourceSlot* slot = widget->resource_slot;
+        LibManagedResourceSlot* slot = this->resource_slot;
         // TODO: The game copies the runtime for the lookup here, as if through a 64-bit integer; this cast is my guess.
         FieldRuntime* owner = reinterpret_cast<FieldRuntime*>(static_cast<s64>(reinterpret_cast<s32>(runtime)));
 
         if (slot == &runtime->resource_slots[runtime->text_banks[0].resource_slot])
         {
-            u8* text = static_cast<u8*>(func_00465340(owner, slot->identifier, id - 1 + runtime->text_banks[0].base_key));
+            u8* text = static_cast<u8*>(owner->func_00465340(slot->identifier, id - 1 + runtime->text_banks[0].base_key));
 
             while (!text_at_end(text))
             {
@@ -827,7 +821,7 @@ extern "C" s32 func_00463E60(LibDrawWidget* widget, u16* codes, u16 id, s32 vari
 void LibDrawWidget::add_text(const char* text)
 {
     u16 codes[0x80];
-    s32 count = func_00464040(this, codes, text);
+    s32 count = func_00464040(codes, text);
 
     if (count > 0)
     {
@@ -848,17 +842,16 @@ struct LibCharacterGlyph
 };
 
 /** Glyph codes for the punctuation in ASCII text, ending with a zero character. */
-extern "C" const LibCharacterGlyph D_004ED230[];
+extern const LibCharacterGlyph D_004ED230[];
 
 /**
  * @brief Convert ASCII and half-width katakana text to glyph codes. A '~' switches between hiragana and katakana;
  *        a following dakuten or handakuten mark is merged into the kana.
- * @param widget Widget the codes are for; unused.
  * @param codes Receives the glyph codes, ending with zero.
  * @param text Text to convert.
  * @return Number of glyphs written.
  */
-extern "C" s32 func_00464040(LibDrawWidget* widget, u16* codes, const char* text)
+s32 LibDrawWidget::func_00464040(u16* codes, const char* text)
 {
     s32 count = 0;
 
@@ -1004,7 +997,7 @@ extern "C" s32 func_00464040(LibDrawWidget* widget, u16* codes, const char* text
  * @param index One-based character slot, 1 through 10.
  * @return Name, or null for an out-of-range slot or with no name provider.
  */
-extern "C" char* func_004642E0(void* context, s32 index)
+char* func_004642E0(void* context, s32 index)
 {
     if (index <= 0 || index > 10)
     {
@@ -1467,7 +1460,7 @@ typedef struct LibNumericResourceState
  * @param height Rectangle height.
  * @return One when initialization succeeds, otherwise zero.
  */
-extern "C" s32 lib_numeric_widget_init_rectangle(LibObject174F20* object, u32 value, s32 slot, u8 flag, float x, float y, float width, float height)
+s32 lib_numeric_widget_init_rectangle(LibObject174F20* object, u32 value, s32 slot, u8 flag, float x, float y, float width, float height)
 {
     LibNumericResourceState* state = (LibNumericResourceState*)object;
     state->flag = flag;
@@ -1485,4 +1478,3 @@ extern "C" s32 lib_numeric_widget_init_rectangle(LibObject174F20* object, u32 va
     return 1;
 }
 
-extern "C" void* func_00465340(FieldRuntime* runtime, u32 slot_index, s32 key);

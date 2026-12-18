@@ -3,7 +3,6 @@
 
 #include "types.h"
 #include "sdk/main/libc_guess_0013A4C0.h"
-#ifdef __cplusplus
 #include "overlays/lib/animation.h"
 #include "overlays/lib/color_fade.h"
 #include "overlays/lib/disc_effects.h"
@@ -25,14 +24,12 @@ class TacticsCharacterNameWidgetList;
 class TacticsStatValueWidgetList;
 class TacticsTextWidgetList;
 class TacticsCoordinatePositionList;
-#endif
 
 typedef struct FieldCountedList FieldCountedList;
 typedef struct FieldListNode FieldListNode;
 
 typedef struct TacticsPresetPosition
 {
-#ifdef __cplusplus
     /** @brief Initialize both coordinate components to zero. */
     TacticsPresetPosition()
     {
@@ -50,13 +47,11 @@ typedef struct TacticsPresetPosition
         x = px;
         y = py;
     }
-#endif
 
     float x;
     float y;
 } TacticsPresetPosition;
 
-#ifdef __cplusplus
 /** Tactics menu controller: loads the menu resource and builds the windows for the chosen mode. */
 class TacticsController : public FieldClass153E30
 {
@@ -74,7 +69,7 @@ public:
     virtual s32 get_default_list_kind();
 
     /** @brief Submit the State to the resident object queue. */
-    virtual void func_001DD7B0();
+    virtual void release();
 
     /**
      * @brief Return the loaded resource slot.
@@ -227,7 +222,7 @@ public:
      */
     virtual void func_slotf8(s16 selected);
 
-    struct FieldObject23CEA0* grid;
+    struct FieldGridSelector* grid;
     s16 selected;
     u8 unkae[2];
 };
@@ -281,7 +276,7 @@ public:
     virtual s32 func_slotf4(u32 associated);
 
     FieldRecordSelection* record_selection;
-    struct FieldObject23CEA0* grid;
+    struct FieldGridSelector* grid;
     struct FieldObject23BE00* cursor;
     struct ItemCreationClass172600* indicator;
     s16 selected;
@@ -339,7 +334,7 @@ public:
     LibTextWidget* title;
     struct ItemCreationClass172600* indicator;
     class ItemCreationClass174C40* resource_widget;
-    struct FieldObject23CEA0* grid;
+    struct FieldGridSelector* grid;
     struct FieldObject23BE00* cursor;
     FieldRecordSelection* record_selection;
     struct ItemCreationOptionResourceDisplay* character_displays[3];
@@ -466,7 +461,7 @@ public:
 
     class TacticsCharacterRecord* character_records;
     struct TacticsCharacterEquipment* equipment_records;
-    struct FieldObject23CEA0* grid;
+    struct FieldGridSelector* grid;
     s16 selected;
     u8 unkb6[2];
     LibTextWidget* text[6];
@@ -600,11 +595,6 @@ public:
     s16 row_character_ids[8];
     struct ItemCreationOptionResourceDisplay* resource_displays[8];
 };
-#endif
-
-#ifdef __cplusplus
-extern "C" {
-#endif
 
 /**
  * @brief Add a node holding `value` to the end of the list.
@@ -742,9 +732,5 @@ void refresh_formation_display(TacticsFormationWindow* object);
  * @param character_id Full character code; zero selects code 1.
  */
 void set_leader(TacticsFormationWindow* object, u32 character_id);
-
-#ifdef __cplusplus
-}
-#endif
 
 #endif

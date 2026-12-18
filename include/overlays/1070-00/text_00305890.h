@@ -35,7 +35,6 @@ typedef struct FieldFloatState20
     u8 unk148;
 } FieldFloatState20;
 
-
 /** Partial receiver with an embedded list, its count, and adjacent state values. */
 typedef struct FieldHalfwordByteState105A
 {
@@ -54,9 +53,6 @@ typedef struct FieldSharedStatus261 FieldSharedStatus261;
 typedef struct FieldHalfword1050 FieldHalfword1050;
 typedef struct FieldByte121E FieldByte121E;
 
-#ifdef __cplusplus
-extern "C" {
-
 /** @brief Read the nested status byte through the shared state root. */
 u8 func_0030F690(void);
 
@@ -67,7 +63,6 @@ u8 func_0030F690(void);
  * @return Always 1.
  */
 s32 func_003081C0(void* object, u32 value);
-
 
 /**
  * @brief Call the helper on the object at offset 0x180 with range 0..0x80.
@@ -82,8 +77,6 @@ void func_0030B080(void* object);
  * @param second Value stored in the paired fields.
  */
 void func_00305A50(FieldFloatState20* object, float first, float second);
-
-#endif
 
 /**
  * @brief Store a status byte in two fields.
@@ -227,9 +220,5 @@ s32 func_003106C0(void* object);
  * @param object Receiver or first argument; unused.
  */
 void func_003108C0(void* object);
-
-#ifdef __cplusplus
-}
-#endif
 
 #endif

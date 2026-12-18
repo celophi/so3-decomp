@@ -39,7 +39,7 @@ void FieldClass151B40::mark_closed()
  * @param script Script whose windows are checked.
  * @param window Window that may still be shown.
  */
-static inline void field_redraw_if_only_window(FieldClass151D40* script, void* window)
+static inline void field_redraw_if_only_window(FieldScript* script, void* window)
 {
     for (s32 i = 0; i < 16; i++)
     {
@@ -77,7 +77,7 @@ void FieldClass151B40::func_00412C40()
  * @brief Report that no field work is pending; the base script never has any.
  * @return Always true.
  */
-bool FieldClass151D40::has_no_pending_field_work()
+bool FieldScript::has_no_pending_field_work()
 {
     return true;
 }
@@ -119,7 +119,7 @@ void FieldClass151B40::func_004662A0(s32 result)
     {
         if (cancel_choice.unk04 != 0)
         {
-            script->func_0021DC60(cancel_choice.unk04, cancel_choice.unk00 << 8);
+            script->select_packet(cancel_choice.unk04, cancel_choice.unk00 << 8);
         }
     }
     else
@@ -128,7 +128,7 @@ void FieldClass151B40::func_004662A0(s32 result)
 
         if (result >= 0 && choices[result].unk04 != 0)
         {
-            script->func_0021DC60(choices[result].unk04, choices[result].unk00 << 8);
+            script->select_packet(choices[result].unk04, choices[result].unk00 << 8);
         }
     }
 
@@ -165,7 +165,7 @@ inline LibClass1722E0::LibClass1722E0()
  * @brief Move the speaker's mouth: follow the voice line's progress while one plays, otherwise flap at random while
  *        text is printing.
  */
-void FieldClass151C60::func_002103D0()
+void FieldClass151C60::move_mouth()
 {
     if (FieldScriptWindow::key < 0 || (flags & 0x100))
     {
@@ -292,7 +292,7 @@ void FieldClass151C60::func_00461980(s16 first, s16 second, u32 third)
 #pragma push
 #pragma auto_inline on
 /** @brief Cut the text short once it has started, the first time the window is asked to. */
-void FieldClass151C60::func_00210770()
+void FieldClass151C60::cut_text_short()
 {
     if (!unk0c_2)
     {
@@ -392,12 +392,12 @@ void FieldClass151C60::func_00412C40()
     }
 
     FieldScriptWindow::unk08 = text.func_0045F660();
-    func_002103D0();
+    move_mouth();
 
     if (unk0c_2 && unkab && state < 7 && state >= 3)
     {
         unk0c_2 = false;
-        func_00210770();
+        cut_text_short();
     }
 
     if (events.code_pending)
@@ -487,7 +487,7 @@ inline ItemCreationClass1746A0::~ItemCreationClass1746A0()
 #pragma inline_depth(1)
 FieldClass151C60::~FieldClass151C60()
 {
-    FieldClass151D40* parent = script;
+    FieldScript* parent = script;
 
     if (this == parent->attachments[slot])
     {
@@ -531,6 +531,8 @@ inline LibMessageWindowText::LibMessageWindowText()
 }
 
 #include "overlays/lib/resource_widget_inlines.h"
+#include "overlays/lib/label_widgets.h"
+#include "overlays/lib/message_window.h"
 
 inline LibClass175170::LibClass175170()
 {
@@ -542,7 +544,7 @@ inline LibClass175170::LibClass175170()
  * @param slot Attachment slot of the window.
  * @param delay Seconds per character.
  */
-void FieldClass151D40::set_window_text_delay(s16 slot, float delay)
+void FieldScript::set_window_text_delay(s16 slot, float delay)
 {
     FieldClass151C60* window = (FieldClass151C60*)attachments[slot];
 
@@ -553,17 +555,13 @@ void FieldClass151D40::set_window_text_delay(s16 slot, float delay)
     }
 }
 
-extern "C" void func_44B210(LibCallbackTransform* object);
-
-extern "C" void func_420D20(ItemCreationClass172870* object, u32 color);
-
 /**
  * @brief Script command: replace the special window with a choice list built from the arguments, and with interlaced
  *        output clear the area behind it.
  * @param count Number of argument words.
  * @return Always 1.
  */
-s32 FieldClass151D40::func_slot3A4(u32 count)
+s32 FieldScript::func_slot3A4(u32 count)
 {
     if (unk550 == 0)
     {
@@ -591,7 +589,7 @@ s32 FieldClass151D40::func_slot3A4(u32 count)
 
     if (special)
     {
-        func_44B210(&static_cast<LibCallbackTransform&>(*(FieldClass151B40*)special));
+        lib_callback_transform_detach(&static_cast<LibCallbackTransform&>(*(FieldClass151B40*)special));
         ((FieldClass151B40*)special)->destroy();
     }
 
@@ -617,7 +615,7 @@ s32 FieldClass151D40::func_slot3A4(u32 count)
     ((FieldClass151B40*)special)->script = this;
     ((FieldClass151B40*)special)->unk13fc = 0;
     ((FieldClass151B40*)special)->unkab = 0;
-    func_420D20(&((FieldClass151B40*)special)->unk250, 0x288080);
+    reinterpret_cast<ItemCreationClass172870*>(&((FieldClass151B40*)special)->unk250)->set_bright_color(0x288080);
 
     if (key != 0xFFFF)
     {
@@ -635,7 +633,7 @@ s32 FieldClass151D40::func_slot3A4(u32 count)
 
     if (!resident_get_system()->progressive && func_0020E4C0())
     {
-        FieldClass151C00* clear = new (0) FieldClass151C00;
+        FieldDisplayClearer* clear = new (0) FieldDisplayClearer;
         float scale_x;
         float scale_y;
         g_display->get_area_scale(&scale_x, &scale_y);
@@ -668,7 +666,7 @@ s32 FieldClass151D40::func_slot3A4(u32 count)
  * @param count Number of argument words.
  * @return One to continue, or zero to wait a frame.
  */
-s32 FieldClass151D40::func_slot3A0(u32 count)
+s32 FieldScript::func_slot3A0(u32 count)
 {
     s32 event = 0;
     s32 slot = *current;
@@ -748,7 +746,7 @@ s32 FieldClass151D40::func_slot3A0(u32 count)
  * @param count Number of argument words.
  * @return Always one.
  */
-s32 FieldClass151D40::func_slot39C(u32 count)
+s32 FieldScript::func_slot39C(u32 count)
 {
     return 1;
 }
@@ -758,20 +756,17 @@ s32 FieldClass151D40::func_slot39C(u32 count)
  * @param count Number of argument words.
  * @return Always one.
  */
-s32 FieldClass151D40::func_slot398(u32 count)
+s32 FieldScript::func_slot398(u32 count)
 {
     FieldClass151C60* window = (FieldClass151C60*)attachments[(s16)*current];
 
     if (window)
     {
-        window->func_00210770();
+        window->cut_text_short();
     }
 
     return 1;
 }
-
-extern "C" s32 func_461FA0(LibMessageWindow* window, u32 source, s32 key, u32 mode, float x, float y, float width,
-                           float height, bool flag);
 
 /**
  * @brief Script command: show a message text in the attached window of a slot, reusing the window when it waits for
@@ -779,7 +774,7 @@ extern "C" s32 func_461FA0(LibMessageWindow* window, u32 source, s32 key, u32 mo
  * @param count Number of argument words.
  * @return Always 1.
  */
-s32 FieldClass151D40::func_slot394(u32 count)
+s32 FieldScript::func_slot394(u32 count)
 {
     if (unk550 == 0)
     {
@@ -847,7 +842,7 @@ s32 FieldClass151D40::func_slot394(u32 count)
 
         if (field_voice_mode(settings) != 2 && !unk59d_2)
         {
-            func_0020E560(unk550, text);
+            pass_voice(unk550, text);
         }
 
         u8 voice = field_voice_mode(settings);
@@ -887,7 +882,7 @@ s32 FieldClass151D40::func_slot394(u32 count)
     {
         if (window)
         {
-            window->func_00210770();
+            window->cut_text_short();
         }
 
         if (flags & 0x40)
@@ -902,7 +897,7 @@ s32 FieldClass151D40::func_slot394(u32 count)
 
         window = new (0) FieldClass151C60;
         attachments[slot] = window;
-        func_461FA0(window, unk550, text, mode, x, y, width, height, wait);
+        window->setup(unk550, text, mode, x, y, width, height, wait);
         window->slot = slot;
         window->script = this;
         window->text.pad_index = 0;
@@ -930,7 +925,7 @@ s32 FieldClass151D40::func_slot394(u32 count)
             y = 3.0f + 0.46666667f * y * scale_y;
             width = width * scale_x - 2.0f;
             height = 0.46666667f * height * scale_y - 4.0f;
-            FieldClass151C00* clear = new (0) FieldClass151C00;
+            FieldDisplayClearer* clear = new (0) FieldDisplayClearer;
             clear->x = x;
             clear->y = y;
             clear->width = width;
@@ -958,25 +953,23 @@ s32 FieldClass151D40::func_slot394(u32 count)
     return 1;
 }
 
-FieldClass151C00::~FieldClass151C00()
+FieldDisplayClearer::~FieldDisplayClearer()
 {
 }
 
-extern "C" s32 func_4DB9E0(LibCameraContext* display, s32 x, s32 y, s32 width, s32 height);
-
 /** @brief Clear the area on the display, then detach and delete this object. */
-void FieldClass151C00::update()
+void FieldDisplayClearer::update()
 {
-    func_4DB9E0(g_display, x, y, width, height);
+    g_display->func_004DB9E0(x, y, width, height);
     lib_object_detach_owner(this);
-    func_001DD7B0();
+    release();
 }
 
 /**
  * @brief Return the list kind this object goes in.
  * @return Always 13.
  */
-s32 FieldClass151C00::get_default_list_kind()
+s32 FieldDisplayClearer::get_default_list_kind()
 {
     return 13;
 }

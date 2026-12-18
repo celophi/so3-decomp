@@ -3,8 +3,6 @@
 
 #include "overlays/lib/render_channels.h"
 
-#ifdef __cplusplus
-
 /** @brief Clear the rectangle. */
 inline LibScreenRect::LibScreenRect()
 {
@@ -13,7 +11,5 @@ inline LibScreenRect::LibScreenRect()
     y = 0;
     x = 0;
 }
-
-#endif
 
 #endif

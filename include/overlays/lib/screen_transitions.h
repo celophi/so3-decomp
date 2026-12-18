@@ -10,7 +10,6 @@
 #include "overlays/lib/model_base.h"
 #include "overlays/lib/render_buffer.h"
 
-#ifdef __cplusplus
 class LibClass171F40;
 
 /** Screen point, zeroed on construction: LibClass172120's warp grid at unka0 and LibClass172080's ring points. */
@@ -119,6 +118,23 @@ public:
      */
     virtual void build_packet(const void* matrix, void* context);
 
+    /**
+     * @brief Start a timed transition unless one is running: store its mode, duration and rate, and in mode 1 the step
+     *        towards 208. When unkf9 is 1 it also starts the held object's own transition.
+     * @param mode Transition mode.
+     * @param duration Duration.
+     * @param rate Rate the step is derived from.
+     */
+    void func_003F1160(u8 mode, float duration, float rate);
+
+    /**
+     * @brief Draw the captured screen strips. In mode 1 each strip's upload chain is sent straight to the GIF and the
+     *        strip is drawn flat; in mode 0 the uploads are chained, each strip is drawn as two quads warped by the
+     *        unka0 grid, and then the display's second frame buffer is drawn back over the screen in 64x32 tiles.
+     * @param mode 1 for the flat pass, 0 for the warped pass.
+     */
+    void func_003F1330(s32 mode);
+
     LibCameraContext* display;
     LibPacketBuffer* packet;
     void* unk9c;
@@ -156,6 +172,5 @@ public:
     DmaSourceTag* chain_cursor;
     u64* packet_start;
 };
-#endif
 
 #endif

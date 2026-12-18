@@ -7,7 +7,6 @@
 #include "overlays/lib/model_entries.h"
 #include "sdk/main/libkernl_00121940.h"
 
-#ifdef __cplusplus
 /**
  * @brief Copy the texture cache back from the scratchpad to its main-memory home when the renderer moved it there,
  *        point g_texture_cache at it again and wait for the transfer before restarting the channel 8 queue.
@@ -24,6 +23,5 @@ static inline void lib_restore_texture_cache(LibRenderer* renderer)
         EnableDmac(D_001B6604->channel);
     }
 }
-#endif
 
 #endif

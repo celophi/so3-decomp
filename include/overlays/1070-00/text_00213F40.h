@@ -3,7 +3,6 @@
 
 #include "types.h"
 
-#ifdef __cplusplus
 /** Observed primary prefix of the receiver passed to func_0021AB20. */
 class FieldReceiverHead21AB20
 {
@@ -23,9 +22,6 @@ public:
 class FieldReceiver21AB20 : public FieldReceiverHead21AB20, public FieldReceiverTail21AB20
 {
 };
-#else
-typedef struct FieldReceiverTail21AB20 FieldReceiverTail21AB20;
-#endif
 
 /** A 32-byte record in the observed child and sibling traversal. */
 typedef struct FieldTraversalRecord
@@ -45,8 +41,6 @@ typedef struct FieldFloatState30
     float unk30;
 } FieldFloatState30;
 
-
-
 /** Circular-list node with a key halfword at offset 0x6E. */
 typedef struct FieldKeyNode6E
 {
@@ -62,9 +56,6 @@ typedef struct FieldKeyList18
     u8 unk00[0x18];
     FieldKeyNode6E sentinel;
 } FieldKeyList18;
-
-
-
 
 /** Partial target containing a value and its update byte. */
 typedef struct FieldValueState100
@@ -146,7 +137,7 @@ typedef struct FieldEntry1C
     u8 unk16_2 : 1;
     u8 unk16_3_7 : 5;
     u8 unk17[5];
-#ifdef __cplusplus
+
     /**
      * @brief Read the entry's byte count.
      * @return Stored byte count.
@@ -169,7 +160,6 @@ typedef struct FieldEntry1C
 
         return (unk04 + 127) & ~127;
     }
-#endif
 } FieldEntry1C;
 
 /** Partial receiver with writable words at offsets 0x14, 0x18, and 0x1C. */
@@ -199,8 +189,6 @@ typedef struct FieldFlagMirrorAt20
     u8 unk20_3_7 : 5;
 } FieldFlagMirrorAt20;
 
-
-
 /** One 16-byte interpolation entry with three observed float fields. */
 typedef struct FieldCurveEntry
 {
@@ -217,10 +205,7 @@ typedef struct FieldFloatCurve
     FieldCurveEntry* entries;
 } FieldFloatCurve;
 
-#ifdef __cplusplus
-extern "C" {
 void* func_00216CC0(void* receiver);
-
 
 /**
  * @brief Invoke the receiver's callback at vtable offset 0x54.
@@ -262,7 +247,6 @@ void func_00216F00(void* object);
 
 /** @brief Detach the second argument, then invoke its virtual method at offset 0x10. */
 void func_00223580(void* unused, void* object);
-#endif
 
 /**
  * @brief Advance to the next contiguous record.
@@ -299,7 +283,6 @@ s16 func_0021EC60(const FieldTraversalRecord* record);
  */
 float func_00214DA0(const FieldFloatState30* object);
 
-
 /**
  * @brief Update the optional target value and set its update byte.
  * @param object Receiver whose target may be null.
@@ -320,7 +303,7 @@ s32 func_002140E0(const FieldCheckedState00* object);
  * @param value Value to clamp.
  * @return value limited to 0..9999.
  */
-s32 func_00214120(FieldCheckedState00* object, s32 value);
+s32 lib_equipment_limit_stamina(FieldCheckedState00* object, s32 value);
 
 /**
  * @brief Validate the first halfword group and decode its stored value.
@@ -341,7 +324,7 @@ s32 func_00214320(const FieldCheckedState7C* object);
  * @param object Receiver to inspect.
  * @return The decoded value, or zero when the check does not match.
  */
-s32 func_00214490(const FieldCheckedState7C* object);
+s32 lib_character_get_intelligence(const FieldCheckedState7C* object);
 
 /**
  * @brief Validate the word group at offset 0x58 and decode its stored value.
@@ -355,7 +338,7 @@ s32 func_00214650(const FieldCheckedState7C* object);
  * @param object Receiver to inspect.
  * @return The decoded value, or zero when the check does not match.
  */
-s32 func_002148D0(const FieldCheckedState7C* object);
+s32 lib_character_get_effective_agility(const FieldCheckedState7C* object);
 
 /**
  * @brief Validate the word group at offset 0x40 and decode the value at offset 0x48.
@@ -377,7 +360,6 @@ s32 func_00214C70(const FieldCheckedState7C* object);
  */
 void func_002156B0(void* object);
 
-
 /**
  * @brief Perform no work.
  * @param object Receiver or first argument; unused.
@@ -396,7 +378,6 @@ s32 func_00215EC0(void* object);
  * @param object Receiver to update.
  */
 void func_0021CBD0(void* object);
-
 
 /**
  * @brief Clear the receiver's word at offset 0x4C, then run its reset routine.
@@ -452,7 +433,6 @@ void func_00216A50(FieldFlagMirrorAt20* object);
  * @param object Receiver to update.
  */
 void func_00216A20(void* object);
-
 
 /**
  * @brief Call the receiver's virtual callback with the value one when non-null.
@@ -655,7 +635,6 @@ void func_00221C30(void* object);
  */
 void func_00223C80(const void* object, float* value);
 
-
 /**
  * @brief Evaluate the interpolation curve at the supplied position.
  * @param curve Curve records and their signed count.
@@ -673,10 +652,6 @@ float func_002166F0(const FieldFloatCurve* curve, float position);
  */
 void func_00218AE0(FieldWordTriplet14* object, u32 value18, u32 value14, u32 value1c);
 
-
-
-
-#ifdef __cplusplus
 /**
  * @brief Check whether the circular list contains the supplied key.
  * @param object Receiver whose list is inspected.
@@ -684,8 +659,6 @@ void func_00218AE0(FieldWordTriplet14* object, u32 value18, u32 value14, u32 val
  * @return 1 when the key is present, otherwise 0.
  */
 s32 func_002179B0(const FieldKeyList18* object, s32 key);
-
-
 
 /**
  * @brief Check collected receivers, excluding the supplied object.
@@ -698,12 +671,7 @@ bool func_0021AB20(FieldReceiver21AB20* object, void* excluded);
 /** Set the low packed mode at its target field and record whether either mode equals four. */
 void func_00223ED0(void* object, u8 mode);
 
-
 /** Set the high packed mode at its target field and record whether either mode equals four. */
 void func_00223F30(void* object, u8 mode);
-
-
-}
-#endif
 
 #endif

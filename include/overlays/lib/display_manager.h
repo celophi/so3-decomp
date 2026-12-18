@@ -10,13 +10,7 @@
 #include "sdk/main/libgraph_0012EAC8.h"
 #include "overlays/lib/camera_context.h"
 
-#ifdef __cplusplus
 class LibDisplayManager;
-#else
-typedef struct LibDisplayManager LibDisplayManager;
-#endif
-
-#ifdef __cplusplus
 
 /** 0x98-byte display manager with a list interface and secondary intrusive receiver. */
 class LibDisplayManager : public LibUpdateList, public LibListObject
@@ -58,6 +52,11 @@ public:
     /** @brief Set unk94 and write the current camera's matrices, if there is one. */
     void prepare_camera();
 
+    /**
+     * @brief Step the manager's current camera with Lib's two camera work buffers when the step is enabled.
+     */
+    void func_004C8390();
+
     LibCameraContext* effect_display;
     LibListObject* current_display;
     u8 unk94;
@@ -91,6 +90,5 @@ public:
     u8 unk96;
     s8 effect_level;
 };
-#endif
 
 #endif

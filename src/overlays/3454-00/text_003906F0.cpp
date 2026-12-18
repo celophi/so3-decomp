@@ -90,12 +90,6 @@ s32 func_00397480(void* object);
 
 void func_4A8E30(void* object, s32 flags);
 
-/** @brief Resident operator delete, under a C name. */
-void resident_operator_delete(void* object);
-
-/** @brief Resident operator delete[], under a C name. */
-void resident_operator_delete_array(void* allocation);
-
 extern u8 D_16BC50[];
 extern u8 D_15D380[];
 extern u8 D_16DFE0[];
@@ -237,7 +231,7 @@ INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_003906F0", func_00394A
 
 void* func_00394B70(void* object, s16 count)
 {
-    AllocationOwner00394B70* receiver = object;
+    AllocationOwner00394B70* receiver = (AllocationOwner00394B70*)object;
 
     if (receiver != 0) {
         receiver->vtable = D_16BAE0;
@@ -246,14 +240,14 @@ void* func_00394B70(void* object, s16 count)
             receiver->vtable = D_16BB00;
 
             if (receiver->allocation != 0) {
-                resident_operator_delete_array((u8*)receiver->allocation - 0x10);
+                operator delete[]((u8*)receiver->allocation - 0x10);
             }
 
             receiver->allocation = 0;
         }
 
         if (count > 0) {
-            resident_operator_delete(object);
+            operator delete(object);
         }
     }
 
@@ -284,7 +278,7 @@ void* func_00394CE0(void* object, s16 count)
         }
 
         if (count > 0) {
-            resident_operator_delete(object);
+            operator delete(object);
         }
     }
 
@@ -312,7 +306,7 @@ void* func_00394D90(void* object, s16 count)
         }
 
         if (count > 0) {
-            resident_operator_delete(object);
+            operator delete(object);
         }
     }
 
@@ -338,7 +332,7 @@ void* func_00394E00(void* object, s16 count)
         }
 
         if (count > 0) {
-            resident_operator_delete(object);
+            operator delete(object);
         }
     }
 
@@ -363,6 +357,10 @@ s32 func_00394EC0(void* object)
 {
     return 1;
 }
+
+// TODO: These look like compiler this-adjusting thunks written out by hand. With C++ exceptions on they get a
+// stack frame instead of the original tail jump, so they only match with exceptions off.
+#pragma exceptions off
 
 /** Call func_003940F0 with the object adjusted backward by 0xD0. */
 void func_00394ED0(void* object)
@@ -676,6 +674,8 @@ void func_00395220(void* object, void* source)
     func_00375F30((u8*)object - 0x480, source);
 }
 
+#pragma exceptions reset
+
 INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_003906F0", func_00395230);
 
 INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_003906F0", func_003952C0);
@@ -725,7 +725,7 @@ INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_003906F0", func_00397F
 
 s32 func_00397FC0(void* receiver)
 {
-    WordNonzeroOwnertext_003906F0* object = receiver;
+    WordNonzeroOwnertext_003906F0* object = (WordNonzeroOwnertext_003906F0*)receiver;
     return object->unk14 != 0;
 }
 
@@ -846,7 +846,7 @@ INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_003906F0", func_0039BF
 
 s32 func_0039BFF0(void* receiver)
 {
-    WordNonzeroOwnertext_003906F0* object = receiver;
+    WordNonzeroOwnertext_003906F0* object = (WordNonzeroOwnertext_003906F0*)receiver;
     return object->unk14 != 0;
 }
 

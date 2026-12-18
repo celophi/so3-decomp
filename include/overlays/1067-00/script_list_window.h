@@ -5,32 +5,18 @@
 #include "overlays/lib/widget_aggregate.h"
 #include "overlays/1067-00/object_lists.h"
 
-#ifdef __cplusplus
-class FieldClass157160;
-class FieldClass157180;
-#else
-typedef struct FieldClass157160 FieldClass157160;
-typedef struct FieldClass157180 FieldClass157180;
-#endif
+class FieldListWindowOpener;
+class FieldListWindow;
 
-#ifdef __cplusplus
-
-/**
- * @brief Load the window's resource slot, then create and open the two-line list window, widening it to its text.
- * @param object Owner of the window.
- * @return One once the window exists, or zero when the resource or the window can't be created.
- */
-extern "C" s32 func_00291450(FieldClass157160* object);
-
-/** Field list object that opens a FieldClass157180 list window, with vtable D_157160 in main data. */
-class FieldClass157160 : public FieldListObject
+/** Field list object that opens a FieldListWindow list window, with vtable D_157160 in main data. */
+class FieldListWindowOpener : public FieldListObject
 {
 public:
     /** @brief Start with no window or resource slot, then open the window. */
-    FieldClass157160();
+    FieldListWindowOpener();
 
     /** @brief Release the window's resource slot and clear the context's reference. */
-    virtual ~FieldClass157160();
+    virtual ~FieldListWindowOpener();
 
     /**
      * @brief Report this object's default list kind.
@@ -39,25 +25,31 @@ public:
     virtual s32 get_default_list_kind();
 
     /** @brief Detach the object and queue it on the resident release queue. */
-    virtual void func_001DD7B0();
+    virtual void release();
 
     /** @brief Run the list window and release this object once it has closed. */
     virtual void update();
 
-    FieldClass157180* window;
+    /**
+     * @brief Load the window's resource slot, then create and open the two-line list window, widening it to its text.
+     * @return One once the window exists, or zero when the resource or the window can't be created.
+     */
+    s32 open_list_window();
+
+    FieldListWindow* window;
     s32 resource_slot;
     u8 unk1c;
 };
 
 /** Field list window over LibClass174F70, with vtables D_157180, D_15719C and D_157210 in main data. */
-class FieldClass157180 : public LibClass174F70
+class FieldListWindow : public LibClass174F70
 {
 public:
-    FieldClass157180()
+    FieldListWindow()
     {
     }
 
-    virtual ~FieldClass157180();
+    virtual ~FieldListWindow();
 
     /**
      * @brief Ignore the chosen item.
@@ -65,6 +57,5 @@ public:
      */
     virtual void func_004662A0(s32 result);
 };
-#endif
 
 #endif

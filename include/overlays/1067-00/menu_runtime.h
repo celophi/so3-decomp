@@ -6,39 +6,17 @@
 #include "overlays/1067-00/menu_screen.h"
 #include "overlays/1067-00/screen_drawer.h"
 
-#ifdef __cplusplus
-class FieldClass153E00;
+class FieldMenuOwner;
 struct FieldMenuManager;
 struct FieldObject153E00;
 struct FieldObject261810;
-struct FieldObject261FC0;
-struct FieldObject2625C0;
 class LibLookAtTransform;
-#else
-typedef struct FieldClass153E00 FieldClass153E00;
-typedef struct FieldMenuManager FieldMenuManager;
-typedef struct FieldObject153E00 FieldObject153E00;
-typedef struct FieldObject261810 FieldObject261810;
-typedef struct FieldObject261FC0 FieldObject261FC0;
-typedef struct FieldObject2625C0 FieldObject2625C0;
-typedef struct LibLookAtTransform LibLookAtTransform;
-#endif
-
-#ifdef __cplusplus
-
-/**
- * @brief Select the resources for a menu.
- * @param owner Menu owner; receives the menu's base resource key.
- * @param menu Menu to open.
- * @param argument Menu argument.
- * @return The menu's keyed resource, or -1 when it has none.
- */
-extern "C" s32 func_00261160(FieldClass153E00* owner, s32 menu, s32 argument);
-#endif
-
-#ifdef __cplusplus
-extern "C" {
-#endif
+class FieldClass153D20;
+class FieldClass153D50;
+class LibLight;
+class LibLightList;
+class LibListObject;
+class LibTransform;
 
 /**
  * @brief Set the active menu window's state to 0xFF with flags 0x40.
@@ -48,23 +26,11 @@ extern "C" {
 s32 func_002610E0(void* object);
 
 /**
- * @brief Make the scene's display current again and destroy the owner's display.
- * @param owner Owner of the temporary display.
- */
-void func_00261FC0(FieldObject261FC0* owner);
-
-/**
  * @brief Report the fixed type value for this receiver.
  * @param object Receiver to inspect.
  * @return Always 3.
  */
 s32 func_00263680(FieldObject153E00* object);
-
-/**
- * @brief Give the renderer back the light list the owner replaced, and release the owner's scene light.
- * @param owner Light owner.
- */
-void func_002625C0(FieldObject2625C0* owner);
 
 /**
  * @brief Store two pointers at receiver offsets 0x24 and 0x28.
@@ -89,12 +55,6 @@ s32 func_00261D20(void* object);
  * @return Always 1.
  */
 s32 func_002D1440(FieldMenuManager* object, s32 value, u32 flags);
-#ifdef __cplusplus
-}
-#endif
-
-extern "C" s32 func_00279440(FieldResourcePreloader* loader);
-#ifdef __cplusplus
 
 /** Target rectangle of a screen transition in screen pixels: x, y, width, height. */
 struct FieldTransitionRect
@@ -113,7 +73,7 @@ struct FieldScreenTransition
 };
 
 /** Partial Field object with vtable D_153E00 in main data; it adds vtable slot 0x1C. */
-class FieldClass153E00 : public FieldListObject
+class FieldMenuOwner : public FieldListObject
 {
 public:
     /**
@@ -121,9 +81,9 @@ public:
      * @param mode Menu mode; one sets the byte at 0x2D.
      * @param flags Menu flags.
      */
-    FieldClass153E00(s32 mode, u32 flags);
+    FieldMenuOwner(s32 mode, u32 flags);
 
-    virtual ~FieldClass153E00();
+    virtual ~FieldMenuOwner();
 
     /** @brief Delete the attached object at offset 0x4C. */
     virtual void func_slot1c();
@@ -167,6 +127,68 @@ public:
      */
     u8 create_runtime();
 
+    /**
+     * @brief Select the resources for a menu.
+     * @param menu Menu to open.
+     * @param argument Menu argument.
+     * @return The menu's keyed resource, or -1 when it has none.
+     */
+    s32 select_menu_resources(s32 menu, s32 argument);
+
+    /**
+     * @brief Step the menu owner: wait until the heap has room and create the menu systems, then run the menu's open,
+     * wait, close and release states.
+     */
+    void step_menu_owner();
+
+    /**
+     * @brief Start the display owner once: attach it to the menu display, set its mode and add it to the update list, then
+     * run the mode's light and display setup.
+     * @param mode Display mode; zero sets up the owner's own light and display.
+     */
+    void start_display_owner(u16 mode);
+
+    /** @brief Make the scene's display current again and destroy the owner's display. */
+    void restore_scene_display();
+
+    /**
+     * @brief Set a display camera's pixel aspect from the display size, widened for a 16:9 screen.
+     * @param target Camera to update.
+     */
+    void set_pixel_aspect(LibListObject* target);
+
+    /** @brief Create the owner's camera, aimed through a new transform, fit it to the screen and make it current. */
+    void create_display();
+
+    /** @brief Fit the owner's display to the screen, then set its pixel aspect. */
+    void fit_display();
+
+    /** @brief Give the renderer back the light list the owner replaced, and release the owner's scene light. */
+    void restore_light_list();
+
+    /** @brief Give the owner its own light list with one white light, and make it the renderer's light list. */
+    void create_light();
+
+    /**
+     * @brief Report whether the menu window has closed; on closing, start the field fade-in unless the window asked
+     * to skip it.
+     * @return Zero while the window is open, otherwise one.
+     */
+    u8 is_window_closed();
+
+    /**
+     * @brief Clear the new item flags when asked, free the owner's buffer, display and light list, queue the owner for
+     * release and restore the context's flag bit.
+     */
+    void close_menu();
+
+    /**
+     * @brief Prepare a menu owner.
+     * @param mode Owner mode.
+     * @param flags Owner flags.
+     */
+    void prepare(s32 mode, u32 flags);
+
     FieldResourceRequestHandler* request_handler;
     struct FieldMenuManager* menu_manager;
     s32 menu;
@@ -181,20 +203,20 @@ public:
     u32 menu_resource_key;
     u16 unk38;
     u8 unk3a[2];
-    FieldClass159AA0* unk3c;
+    FieldMenuDisplay* unk3c;
     u8 unk40;
     u8 unk41[3];
     FieldClass159A80* unk44;
     float unk48;
-    FieldListObject* unk4c;
-    u32 unk50;
-    u32 unk54;
+    LibTransform* look_at;
+    FieldClass153D50* display;
+    FieldClass153D20* display_switch;
     u32 unk58;
-    u32 unk5c;
+    LibLight* light;
     u8 unk60;
     u8 unk61[3];
-    u32 unk64;
-    u32 unk68;
+    LibLightList* previous_lights;
+    LibLightList* lights;
     u8 unk6c;
     u8 unk6d;
     u8 unk6e;
@@ -227,6 +249,5 @@ public:
     u8 unka7;
     float unka8;
 };
-#endif
 
 #endif

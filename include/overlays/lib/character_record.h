@@ -876,9 +876,9 @@ static inline s32 character_effective_agility(const LibCharacterRecord* record)
     return record->encoded_effective_agility ^ 0x7DE3F7E3;
 }
 
-extern "C" s32 lib_character_set_effective_agility(LibCharacterRecord* record, s32 agility);
+s32 lib_character_set_effective_agility(LibCharacterRecord* record, s32 agility);
 
-extern "C" s32 lib_character_limit_agility(const LibCharacterRecord* record, s32 agility);
+s32 lib_character_limit_agility(const LibCharacterRecord* record, s32 agility);
 
 // TODO: The target has this function inlined into itself once, with the
 // nested limit, read and recursive call left out of line. This helper is a
@@ -1189,7 +1189,7 @@ static inline void set_battle_skill_index(LibCharacterEquipment* equipment, s32 
  * @param bits Bits to set.
  * @return Updated flags, or five for an invalid checksum.
  */
-extern "C" u32 lib_character_add_flags(LibCharacterRecord* record, u32 bits);
+u32 lib_character_add_flags(LibCharacterRecord* record, u32 bits);
 
 /**
  * @brief Keep only the given flag bits after validating the flags/experience checksum.
@@ -1197,7 +1197,7 @@ extern "C" u32 lib_character_add_flags(LibCharacterRecord* record, u32 bits);
  * @param bits Bits to keep.
  * @return Updated flags, or five for an invalid checksum.
  */
-extern "C" u32 lib_character_mask_flags(LibCharacterRecord* record, u32 bits);
+u32 lib_character_mask_flags(LibCharacterRecord* record, u32 bits);
 
 /**
  * @brief Limit HP by type to 99999 or 99999999.
@@ -1205,7 +1205,7 @@ extern "C" u32 lib_character_mask_flags(LibCharacterRecord* record, u32 bits);
  * @param hp HP to limit.
  * @return Limited HP.
  */
-extern "C" s32 lib_character_limit_hp(const LibCharacterRecord* record, s32 hp);
+s32 lib_character_limit_hp(const LibCharacterRecord* record, s32 hp);
 
 /**
  * @brief Limit MP by type to 99999 or 99999999.
@@ -1213,21 +1213,21 @@ extern "C" s32 lib_character_limit_hp(const LibCharacterRecord* record, s32 hp);
  * @param mp MP to limit.
  * @return Limited MP.
  */
-extern "C" s32 lib_character_limit_mp(const LibCharacterRecord* record, s32 mp);
+s32 lib_character_limit_mp(const LibCharacterRecord* record, s32 mp);
 
 /**
  * @brief Decode current HP, flagging the record when its checksum fails.
  * @param record Character record.
  * @return Current HP, or zero for an invalid checksum.
  */
-extern "C" u32 lib_character_get_hp(LibCharacterRecord* record);
+u32 lib_character_get_hp(LibCharacterRecord* record);
 
 /**
  * @brief Decode current MP, flagging the record when its checksum fails.
  * @param record Character record.
  * @return Current MP, or zero for an invalid checksum.
  */
-extern "C" u32 lib_character_get_mp(LibCharacterRecord* record);
+u32 lib_character_get_mp(LibCharacterRecord* record);
 
 /**
  * @brief Store HP, limited by type and to the maximum HP, and update the down flag.
@@ -1237,7 +1237,7 @@ extern "C" u32 lib_character_get_mp(LibCharacterRecord* record);
  * @param hp HP to store.
  * @return Stored HP, or zero for an invalid checksum.
  */
-extern "C" s32 lib_character_set_hp(LibCharacterRecord* record, s32 hp);
+s32 lib_character_set_hp(LibCharacterRecord* record, s32 hp);
 
 /**
  * @brief Store MP, limited by type and to the maximum MP, and update the down flag.
@@ -1247,7 +1247,7 @@ extern "C" s32 lib_character_set_hp(LibCharacterRecord* record, s32 hp);
  * @param mp MP to store.
  * @return Stored MP, or zero for an invalid checksum.
  */
-extern "C" s32 lib_character_set_mp(LibCharacterRecord* record, s32 mp);
+s32 lib_character_set_mp(LibCharacterRecord* record, s32 mp);
 
 /**
  * @brief Copy a character name.

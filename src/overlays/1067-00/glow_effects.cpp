@@ -19,22 +19,22 @@ FieldClass156C80::~FieldClass156C80()
 {
 }
 
-u32 func_00288640(FieldObject156C80* object)
+u32 FieldObject156C80::func_00288640()
 {
     return 3;
 }
 
-void func_00288650(FieldObject156C80* object, FieldFloatSourceAF0* actor)
+void FieldObject156C80::func_00288650(FieldFloatSourceAF0* actor)
 {
-    object->unk28 = 0;
+    unk28 = 0;
 }
 
-float func_00288660(FieldObject156C80* object)
+float FieldObject156C80::func_00288660()
 {
     return 2500.0f;
 }
 
-s32 func_00288680(FieldObject156C80* object)
+s32 FieldObject156C80::func_00288680()
 {
     return 1;
 }
@@ -153,11 +153,10 @@ static inline FieldVec4A scale_offset(FieldVec4A* v, float scale)
 /**
  * @brief Burst glows from a position: a ring of 64 white glows spread around the rotation given by the target angles,
  *        then 32 floating orange sparks with random velocities.
- * @param grid Effect owning the grid.
  * @param position Centre of the burst.
  * @param target Euler angles orienting the ring.
  */
-extern "C" void func_00288990(FieldClass154EF0* grid, FieldVec4A* position, FieldVec4A* target)
+void FieldEffect::burst_glows(FieldVec4A* position, FieldVec4A* target)
 {
     FieldVec4A rotation;
     lib_quaternion_from_euler(reinterpret_cast<FieldVec4B*>(&rotation), &target->x);
@@ -171,7 +170,7 @@ extern "C" void func_00288990(FieldClass154EF0* grid, FieldVec4A* position, Fiel
 
     for (s32 i = 0; i < 64; i++, angle += 0.09817477f)
     {
-        if (grid->unk18->claim_cell(reinterpret_cast<LibVector4*>(position), reinterpret_cast<LibClass174228**>(&cell), &index) != -1)
+        if (unk18->claim_cell(reinterpret_cast<LibVector4*>(position), reinterpret_cast<LibClass174228**>(&cell), &index) != -1)
         {
             reinterpret_cast<FieldVec4A&>(cell->tail) = *position;
             float radius = resident_random_range(50, 100);
@@ -189,7 +188,7 @@ extern "C" void func_00288990(FieldClass154EF0* grid, FieldVec4A* position, Fiel
 
     for (s32 i = 0; i < 32; i++)
     {
-        if (grid->unk18->claim_cell(reinterpret_cast<LibVector4*>(position), reinterpret_cast<LibClass174228**>(&cell), &index) != -1)
+        if (unk18->claim_cell(reinterpret_cast<LibVector4*>(position), reinterpret_cast<LibClass174228**>(&cell), &index) != -1)
         {
             cell->timer = 20.0f;
             cell->duration = 20.0f;
@@ -207,8 +206,8 @@ extern "C" void func_00288990(FieldClass154EF0* grid, FieldVec4A* position, Fiel
     }
 }
 
-/** Partial FieldClass154E20 object with vtable D_156E20 in main data. */
-class FieldClass156E20 : public FieldClass154E20
+/** Partial FieldParticleEffect object with vtable D_156E20 in main data. */
+class FieldClass156E20 : public FieldParticleEffect
 {
 public:
     /** @brief Start with key 7. */
@@ -236,7 +235,7 @@ public:
 /** @brief Run the base update. */
 void FieldClass156E20::update()
 {
-    FieldClass154EF0::update();
+    FieldEffect::update();
 
     if (unk20_2)
     {
@@ -265,9 +264,9 @@ void FieldClass156E20::func_slot1c(LibObject1751A0* target)
 /** @brief Release the object once the field exits; otherwise start the sound and fade, then follow the grid. */
 void FieldClass156E60::update()
 {
-    if (g_field_context_ref->context->unkde_1)
+    if (g_field_context_ref->context->is_suspended)
     {
-        func_001DD7B0();
+        release();
         return;
     }
 
@@ -285,24 +284,24 @@ void FieldClass156E60::update()
                 return;
             }
 
-            func_0027A9D0(sound, -1, &unk20, 0x168, 0x7F, -0x180, 0);
-            reinterpret_cast<FieldClass1557B0*>(g_field_context_ref->context->unk58)->append_node(sound, -1);
+            sound->place_sound(-1, &unk20, 0x168, 0x7F, -0x180, 0);
+            reinterpret_cast<FieldSoundList*>(g_field_context_ref->context->sounds)->append_node(sound, -1);
         }
 
-        func_0020F230(reinterpret_cast<FieldClass1516A0*>(g_field_context_ref->context->unk38), 0, 0x20FFFFFF, 0xFFFFFF, 0, 0, 0, 20.0f, 0.0f, 0.0f);
+        func_0020F230(reinterpret_cast<FieldDisplayScript*>(g_field_context_ref->context->script), 0, 0x20FFFFFF, 0xFFFFFF, 0, 0, 0, 20.0f, 0.0f, 0.0f);
         break;
     case 1:
-        if (unk40 != 0 && static_cast<FieldClass154EF0*>(unk40)->unk20_2)
+        if (unk40 != 0 && static_cast<FieldEffect*>(unk40)->unk20_2)
         {
-            func_00288990(static_cast<FieldClass154EF0*>(unk40), &unk20, &unk30);
+            static_cast<FieldEffect*>(unk40)->burst_glows(&unk20, &unk30);
             unk44++;
         }
 
         break;
     case 2:
-        if (unk45_0 && !static_cast<FieldClass154EF0*>(unk40)->has_set_bits())
+        if (unk45_0 && !static_cast<FieldEffect*>(unk40)->has_set_bits())
         {
-            func_001DD7B0();
+            release();
         }
 
         break;
@@ -310,12 +309,12 @@ void FieldClass156E60::update()
 }
 #pragma pop
 
-void FieldClass156E60::func_001DD7B0()
+void FieldClass156E60::release()
 {
     if (unk40 != 0)
     {
         lib_object_detach_owner(unk40);
-        unk40->func_001DD7B0();
+        unk40->release();
         unk40 = 0;
     }
 
@@ -333,7 +332,7 @@ FieldClass156E60::FieldClass156E60()
         return;
     }
 
-    static_cast<FieldClass154E90*>(g_field_context_ref->context->unk54)->append_node(unk40, -1);
+    static_cast<FieldEffectList*>(g_field_context_ref->context->effects)->append_node(unk40, -1);
     unk44 = 0;
     unk45_0 = 1;
     unk45_1 = 0;
@@ -388,7 +387,7 @@ void func_00289470(FieldObject156D50* object)
 
 }
 
-void func_00289480(FieldObject156D50* object, FieldResourceHeader273720* resource, FieldResourceRecord273720* records)
+void func_00289480(FieldObject156D50* object, FieldGridFrameHeader* resource, FieldGridFrameRecord* records)
 {
 
 }
@@ -520,92 +519,90 @@ FieldClass156E90::FieldClass156E90()
     unk24 = 0;
 }
 
-void* func_002896A0(FieldClass156E90* object, s32 index)
+void* FieldClass156E90::row_at(s32 index)
 {
-    return object->base14 + index * 112;
+    return base14 + index * 112;
 }
 
-void* func_002896C0(FieldClass156E90* object, s32 row, s32 column)
+void* FieldClass156E90::cell_at(s32 row, s32 column)
 {
-    return object->base20 + (row * (object->unk10 - 1) + column) * 0x40;
+    return base20 + (row * (unk10 - 1) + column) * 0x40;
 }
 
-FieldBitset154E80* func_002896E0(FieldClass156E90* object)
+FieldGridBitset* FieldClass156E90::func_002896E0()
 {
-    return object->unk1C;
+    return unk1C;
 }
 
-s32 func_002896F0(FieldClass156E90* object)
+s32 FieldClass156E90::func_002896F0()
 {
-    return object->unk0C;
+    return unk0C;
 }
 
-s32 func_00289700(FieldClass156E90* object)
+s32 FieldClass156E90::func_00289700()
 {
-    return object->unk10;
+    return unk10;
 }
 
-u32 func_00289710(FieldClass156E90* object)
+u32 FieldClass156E90::func_00289710()
 {
     return 1;
 }
 
-s32 func_00289720(FieldClass156E90* object)
+s32 FieldClass156E90::func_00289720()
 {
-    return object->base14 != 0;
+    return base14 != 0;
 }
 
 /**
  * @brief Copy another grid's size and reallocate this grid to match.
- * @param object Grid to resize.
  * @param other Grid whose size is copied.
  */
-void func_00289730(FieldClass156E90* object, const FieldClass156E90* other)
+void FieldClass156E90::copy_settings(const FieldClass156E90* other)
 {
-    object->unk0C = other->unk0C;
-    object->unk10 = other->unk10;
-    object->resize(object->unk0C, object->unk10);
+    unk0C = other->unk0C;
+    unk10 = other->unk10;
+    resize(unk0C, unk10);
 }
 
 /**
  * @brief Reallocate the cells, the bit set and the secondary elements for a new size.
- * @param object Grid to resize.
  * @param rows Cell count.
  * @param columns Secondary elements per cell plus one.
  */
-void func_00289770(FieldClass156E90* object, s32 rows, s32 columns)
+void FieldClass156E90::resize(s32 rows, s32 columns)
 {
-    object->base14 = 0;
-    object->base20 = 0;
-    delete[] object->unk18;
-    object->unk18 = new (0) FieldClass156E80[rows + 2];
+    base14 = 0;
+    base20 = 0;
+    delete[] unk18;
+    unk18 = new (0) FieldClass156E80[rows + 2];
 
-    if (object->unk18 == 0)
+    if (unk18 == 0)
     {
         return;
     }
 
-    delete object->unk1C;
+    delete unk1C;
 
     if (g_field_allocation_heap != 0)
     {
         void* heap = resident_exchange_allocation_heap(g_field_allocation_heap);
-        object->unk1C = new (0) FieldBitset154E80(rows);
+        unk1C = new (0) FieldGridBitset(rows);
 
-        if (object->unk1C == 0)
+        if (unk1C == 0)
         {
-            delete[] object->unk18;
-            object->unk18 = 0;
+            delete[] unk18;
+            unk18 = 0;
             resident_exchange_allocation_heap(heap);
             return;
         }
 
-        if (object->unk1C->unk08 == 0)
+        if (unk1C->unk08 == 0)
         {
-            delete[] object->unk18;
-            object->unk18 = 0;
-            delete object->unk1C;
-            object->unk1C = 0;
+            delete[] unk18;
+            unk18 = 0;
+            delete unk1C;
+            unk1C = 0;
             resident_exchange_allocation_heap(heap);
             return;
         }
@@ -614,58 +611,58 @@ void func_00289770(FieldClass156E90* object, s32 rows, s32 columns)
     }
     else
     {
-        object->unk1C = new (0) FieldBitset154E80(rows);
+        unk1C = new (0) FieldGridBitset(rows);
 
-        if (object->unk1C == 0)
+        if (unk1C == 0)
         {
-            delete[] object->unk18;
-            object->unk18 = 0;
+            delete[] unk18;
+            unk18 = 0;
             return;
         }
 
-        if (object->unk1C->unk08 == 0)
+        if (unk1C->unk08 == 0)
         {
-            delete[] object->unk18;
-            object->unk18 = 0;
-            delete object->unk1C;
-            object->unk1C = 0;
+            delete[] unk18;
+            unk18 = 0;
+            delete unk1C;
+            unk1C = 0;
             return;
         }
     }
 
     if (columns > 1)
     {
-        delete[] object->unk24;
-        object->unk24 = new (0) FieldClass154E60[rows * (columns - 1) + 2];
+        delete[] unk24;
+        unk24 = new (0) FieldGridSubElement[rows * (columns - 1) + 2];
 
-        if (object->unk24 == 0)
+        if (unk24 == 0)
         {
-            delete[] object->unk18;
-            object->unk18 = 0;
-            delete object->unk1C;
-            object->unk1C = 0;
+            delete[] unk18;
+            unk18 = 0;
+            delete unk1C;
+            unk1C = 0;
             return;
         }
     }
     else
     {
-        delete[] object->unk24;
-        object->unk24 = 0;
+        delete[] unk24;
+        unk24 = 0;
     }
 
-    if (object->unk18 != 0)
+    if (unk18 != 0)
     {
-        object->base14 = (u8*)(object->unk18 + 1);
+        base14 = (u8*)(unk18 + 1);
     }
 
-    if (object->unk24 != 0)
+    if (unk24 != 0)
     {
-        object->base20 = (u8*)(object->unk24 + 1);
+        base20 = (u8*)(unk24 + 1);
     }
 
-    object->unk0C = rows;
-    object->unk10 = columns;
-    object->unk1C->clear();
+    unk0C = rows;
+    unk10 = columns;
+    unk1C->clear();
 }
 
 FieldClass156E80::FieldClass156E80()
@@ -687,7 +684,7 @@ FieldClass156E90::~FieldClass156E90()
     delete[] unk24;
 }
 
-float func_00289EB0(FieldClass156E90* object)
+float FieldClass156E90::func_00289EB0()
 {
     return 1.0f;
 }
@@ -696,7 +693,7 @@ float func_00289EB0(FieldClass156E90* object)
  * @brief Detach the object and add it to the resident release queue.
  * @param object Object to release.
  */
-extern "C" void func_00289EC0(void* object)
+void func_00289EC0(void* object)
 {
     lib_object_detach_owner(object);
     resident_enqueue_object(g_resident_release_queues, object);

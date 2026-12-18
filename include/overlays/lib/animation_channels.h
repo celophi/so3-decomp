@@ -11,9 +11,6 @@
 #include "sdk/main/libgraph_0012EAC8.h"
 #include "overlays/lib/animation.h"
 
-#ifdef __cplusplus
-extern "C" {
-
 /**
  * @brief Read a target's translation, rotation and scale from its animation channels.
  *
@@ -59,13 +56,13 @@ s32 func_004B3D60(void* object);
 
 /** Return the fixed value 0. */
 s32 func_004B3D70(void* object);
+
     /**
      * @brief Set a morph target's weight, clamped to its shape's range, and mark its owner when it becomes active.
      * @param target Morph target.
      * @param weight New weight.
      */
     void lib_morph_target_set_weight(LibMorphTarget* target, float weight);
-}
 
 extern LibLightList* g_light_list;
 
@@ -94,6 +91,5 @@ struct LibBlendChannelWeights
     FieldVec4A weights;
     s32 state;
 };
-#endif
 
 #endif

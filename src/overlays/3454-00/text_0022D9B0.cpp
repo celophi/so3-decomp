@@ -11,8 +11,6 @@ typedef struct HalfwordSetterOwnertext_0022D9B0
     u16 unk6c;
 } HalfwordSetterOwnertext_0022D9B0;
 
-
-
 INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0022D9B0", func_0022D9B0);
 
 INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0022D9B0", func_0022DA00);
@@ -34,7 +32,7 @@ INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0022D9B0", func_0022EB
 /** Store the low halfword at receiver offset 0x6C. */
 void func_0022ECA0(void* object, u32 value)
 {
-    HalfwordSetterOwnertext_0022D9B0* receiver = object;
+    HalfwordSetterOwnertext_0022D9B0* receiver = (HalfwordSetterOwnertext_0022D9B0*)object;
     receiver->unk6c = value;
 }
 
@@ -44,7 +42,7 @@ INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0022D9B0", func_0022EE
 
 INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0022D9B0", func_0022EF50);
 
-INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0022D9B0", func_0022EFC0);
+INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0022D9B0", __ct__20LibMessageWindowTextFv);
 
 void* func_0022F060(void* object)
 {
@@ -55,7 +53,7 @@ void* func_0022F060(void* object)
     return object;
 }
 
-INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0022D9B0", func_0022F0A0);
+INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0022D9B0", __ct__14LibClass175170Fv);
 
 INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0022D9B0", func_0022F120);
 

@@ -3,10 +3,6 @@
 
 #include "types.h"
 
-#ifdef __cplusplus
-extern "C" {
-#endif
-
 /**
  * @brief Return the word at offset 0x210 in the object referenced at offset 0.
  * @param receiver Object containing the reference.
@@ -34,9 +30,5 @@ s32 func_003B26B0(void* receiver);
  * @return The word.
  */
 u32 func_003B2C10(void* receiver);
-
-#ifdef __cplusplus
-}
-#endif
 
 #endif

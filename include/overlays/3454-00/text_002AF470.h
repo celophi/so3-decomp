@@ -3,15 +3,12 @@
 
 #include "types.h"
 
-#ifdef __cplusplus
-extern "C" {
 void func_002B3BE0(u8* object, void* context);
 
 void func_002B0EF0(u8* receiver, void* value1, void* value2, void* value3);
 
 /** Set the output values when the input float is positive. */
 s32 func_002B0AF0(void* object, const void* value, float* zero_output, float* small_output);
-#endif
 
 /** Call the object cleanup helper, then clear the byte at receiver offset 0x570. */
 void func_002B3D20(void* receiver);
@@ -203,7 +200,6 @@ u32 func_002B10B0(const void* object);
 /** Return the word at receiver offset 0xD38. */
 u32 func_002B10C0(const void* object);
 
-
 /** Return the unsigned byte at receiver offset 0xCDF. */
 u8 func_002B10D0(const void* object);
 
@@ -219,10 +215,8 @@ u8 func_002B1100(const void* object);
 /** Return the unsigned byte at receiver offset 0xF16. */
 u8 func_002B1170(const void* object);
 
-
 /** Return the signed halfword at receiver offset 0x18. */
 s16 func_002B1080(const void* object);
-
 
 /** Store the byte constant at receiver offset 0x10D. */
 void func_002B08F0(void* object);
@@ -244,9 +238,5 @@ void func_002B0F40(void* object);
 
 /** Store the byte constant at receiver offset 0x4. */
 void func_002B0FE0(void* object);
-
-#ifdef __cplusplus
-}
-#endif
 
 #endif

@@ -9,10 +9,6 @@ struct BattleObject6C4;
 struct BattleObject6CC;
 struct BattleObjectB84;
 
-#ifdef __cplusplus
-extern "C" {
-#endif
-
 /**
  * @brief Check whether any of the low five object flags are set.
  * @param object Battle object containing the flags.
@@ -159,9 +155,5 @@ void func_002A4AE0(void* object);
  * @return Always 0.
  */
 s32 func_002A4AF0(void* object);
-
-#ifdef __cplusplus
-}
-#endif
 
 #endif

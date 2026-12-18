@@ -13,15 +13,8 @@
 #include "sdk/main/libdma_0012B2C8.h"
 #include "overlays/lib/light.h"
 
-#ifdef __cplusplus
 class LibLightList;
 class LibRenderer;
-#else
-typedef struct LibLightList LibLightList;
-typedef struct LibRenderer LibRenderer;
-#endif
-
-#ifdef __cplusplus
 
 /** Values of LibLight::kind; kinds with LIB_LIGHT_LOCAL set are local lights, the rest directional. */
 enum
@@ -30,11 +23,9 @@ enum
     LIB_LIGHT_KIND_SPOT = 6
 };
 
-/**
- * @brief Light step run before the renderer tests its models: refresh the list's light matrices and sort its lights.
- * @param lights Light list.
- */
-extern "C" void func_004E9290(LibLightList* lights);
+class FieldVec4B;
+struct LibShadowLightList;
+struct LibVector4;
 
 /**
  * The scene's lights: a 0x390-byte update list with vtable D_179690 in main data (constructor 0x4E95C0), made once by
@@ -65,6 +56,30 @@ class LibLightList : public LibUpdateList, public LibListObject
          * @param renderer Renderer whose models are tested.
          */
         void assign_spot_lights(class LibRenderer* renderer);
+
+    /**
+     * @brief Light a model with the list's local lights.
+     * @param sphere Model's bounding sphere.
+     * @param color Model colour, lit in place.
+     * @param position Model position.
+     * @param mask Model's light mask.
+     * @param shadow_lights Model's shadow light list to fill, or null.
+     */
+    void func_004E7AA0(LibVector4* sphere, LibVector4* color, FieldVec4B* position, u32 mask, LibShadowLightList* shadow_lights);
+
+    /**
+     * @brief Light a model with the list's directional lights.
+     * @param color Model colour, lit in place.
+     * @param position Model position.
+     * @param mask Model's light mask.
+     * @param shadow_lights Model's shadow light list to fill, or null.
+     */
+    void func_004E8510(LibVector4* color, FieldVec4B* position, u32 mask, LibShadowLightList* shadow_lights);
+
+    /**
+     * @brief Light step run before the renderer tests its models: refresh the list's light matrices and sort its lights.
+     */
+    void func_004E9290();
 
         u8 unk8c[4];
         LibMatrix44Value unk90;
@@ -111,6 +126,5 @@ static inline const LibVector4* matrix_row(const LibMatrix44Value* matrix, s32 r
 {
     return (const LibVector4*)matrix->m[row];
 }
-#endif
 
 #endif

@@ -3,10 +3,7 @@
 
 #include "types.h"
 
-#ifdef __cplusplus
-extern "C" {
 void func_002016C0(u8* object);
-#endif
 
 /**
  * @brief Perform no work.
@@ -102,9 +99,5 @@ void* func_001FCE10(void* receiver, s32 value);
  * @return The receiver.
  */
 void* func_001FCE20(void* receiver, s32 value);
-
-#ifdef __cplusplus
-}
-#endif
 
 #endif

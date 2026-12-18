@@ -4,8 +4,6 @@
 #include "types.h"
 #include "overlays/1067-00/resource_requests.h"
 
-#ifdef __cplusplus
-
 /** Resource loader with vtable D_15B040 in main data, attached to the field context's object at offset 0x58. */
 class FieldClass15B040 : public FieldResourceLoader
 {
@@ -31,6 +29,5 @@ class FieldClass15B040 : public FieldResourceLoader
         u8 unk34_1_7 : 7;
         u8 unk35[3];
 };
-#endif
 
 #endif

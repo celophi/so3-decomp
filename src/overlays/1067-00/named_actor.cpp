@@ -16,6 +16,8 @@
 #include "overlays/1067-00/field_sounds_inlines.h"
 #include "overlays/lib/heap_probe.h"
 #include "overlays/1067-00/named_actor.h"
+#include "overlays/1067-00/script_field_commands.h"
+#include "overlays/1067-00/particle_effects.h"
 
 typedef struct FieldContextDC49880
 {
@@ -23,16 +25,14 @@ typedef struct FieldContextDC49880
     void* active;
 } FieldContextDC49880;
 
-extern "C" void func_00249760(FieldObject24B6B0* object, void* target, const void* value);
-
 /** "SBLOCK", a scene entry name prefix. */
-extern "C" const char D_31AA60[];
+extern const char D_31AA60[];
 
 /** "SHADOW", a scene entry name prefix. */
-extern "C" const char D_31AA68[];
+extern const char D_31AA68[];
 
 /** "PBDEL", the name prefix of entries whose draw flag follows the actor. */
-extern "C" const char D_31AA70[];
+extern const char D_31AA70[];
 
 struct FieldObject24B490
 {
@@ -59,39 +59,33 @@ struct FieldNamedTransform24BE00
  * @brief Return the field context's current object.
  * @return The current object.
  */
-static inline FieldClass152430* current_field_object()
+static inline FieldActor* current_field_object()
 {
-    return static_cast<FieldClass152430*>(g_field_context_ref->context->unk08->current_object);
+    return static_cast<FieldActor*>(g_field_context_ref->context->loader->current_object);
 }
 
-extern "C" void func_0023D830(void* object);
+void func_0023D830(void* object);
 
-extern "C" void func_0024A470(FieldClass153400* actor, float duration);
-
-extern "C" void func_0027EE30(void* object, const FieldVec4A* position, const FieldVec4A* vector);
-
-extern "C" void func_0020F050(ResidentContextObject38* object, float strength, float x, float y, float z);
-
-/** Partial object at FieldClass153330's offset 0x448. */
+/** Partial object at FieldRigidBody's offset 0x448. */
 struct FieldObject24A950
 {
     u8 unk00[0x10];
     FieldVec4B sphere;
 };
 
-FieldClass1533E0::~FieldClass1533E0()
+FieldLightingTask::~FieldLightingTask()
 {
 }
 
-s32 FieldClass1533E0::get_default_list_kind()
+s32 FieldLightingTask::get_default_list_kind()
 {
     return 2;
 }
 
-void FieldClass1533E0::func_00249290(void* target)
+void FieldLightingTask::func_00249290(void* target)
 {
     char name[32];
-    LibScene* scene = static_cast<LibScene*>(g_field_context_ref->context->unk08->current_object->unk7c);
+    LibScene* scene = static_cast<LibScene*>(g_field_context_ref->context->loader->current_object->scene);
     s32 index = lib_find_entry_index(scene, target);
 
     if (index == -1)
@@ -156,22 +150,22 @@ void FieldClass1533E0::func_00249290(void* target)
     }
 }
 
-void FieldClass1533E0::update()
+void FieldLightingTask::update()
 {
-    if (!g_field_context_ref->context->unkde_1 && !unk24_2)
+    if (!g_field_context_ref->context->is_suspended && !unk24_2)
     {
         func_00249290(unk18);
     }
 
     unk1c->unk588 = 0;
     lib_object_detach_owner(this);
-    func_001DD7B0();
+    release();
 }
 
-void FieldClass153400::func_00249600(void* target)
+void FieldNamedActor::set_model_draw_flag(void* target)
 {
     char name[32];
-    LibScene* scene = static_cast<LibScene*>(g_field_context_ref->context->unk08->current_object->unk7c);
+    LibScene* scene = static_cast<LibScene*>(g_field_context_ref->context->loader->current_object->scene);
     s32 index = lib_find_entry_index(scene, target);
 
     if (index == -1)
@@ -202,13 +196,13 @@ void FieldClass153400::func_00249600(void* target)
 
     for (s32 i = 0; i < count; i++)
     {
-        func_00249600(lib_get_entry_child(scene, index, i));
+        set_model_draw_flag(lib_get_entry_child(scene, index, i));
     }
 }
 
-void func_00249760(FieldObject24B6B0* object, void* target, const void* value)
+void FieldObject24B6B0::func_00249760(void* target, const void* value)
 {
-    LibScene* scene = static_cast<LibScene*>(g_field_context_ref->context->unk08->current_object->unk7c);
+    LibScene* scene = static_cast<LibScene*>(g_field_context_ref->context->loader->current_object->scene);
     s32 index = lib_find_entry_index(scene, target);
 
     if (index == -1)
@@ -231,7 +225,7 @@ void func_00249760(FieldObject24B6B0* object, void* target, const void* value)
 
     for (s32 i = 0; i < count; i++)
     {
-        func_00249760(object, lib_get_entry_child(scene, index, i), value);
+        func_00249760(lib_get_entry_child(scene, index, i), value);
     }
 }
 
@@ -242,20 +236,20 @@ void func_00249760(FieldObject24B6B0* object, void* target, const void* value)
  */
 static inline void apply_color_factor(FieldObject24B6B0* object, const void* value)
 {
-    FieldContextDC49880* context = (FieldContextDC49880*)g_field_context_ref->context->unk08->current_object;
+    FieldContextDC49880* context = (FieldContextDC49880*)g_field_context_ref->context->loader->current_object;
 
     if (object->target != 0 && context != 0 && context->active != 0)
     {
-        func_00249760(object, object->target, value);
+        object->func_00249760(object->target, value);
     }
 }
 
-void func_00249880(FieldObject24B6B0* object, const void* value)
+void FieldObject24B6B0::func_00249880(const void* value)
 {
-    apply_color_factor(object, value);
+    apply_color_factor(this, value);
 }
 
-void FieldClass153400::func_00247940()
+void FieldNamedActor::func_00247940()
 {
     if (unk4b5_2)
     {
@@ -272,12 +266,12 @@ void FieldClass153400::func_00247940()
 
         if (!found)
         {
-            FieldClass153330::func_00247940();
+            FieldRigidBody::func_00247940();
         }
     }
 }
 
-void FieldClass153400::func_00249960()
+void FieldNamedActor::func_00249960()
 {
     if (!(unk4c0 & 0x400))
     {
@@ -285,10 +279,10 @@ void FieldClass153400::func_00249960()
 
         effect->unk30 = *get_position();
         effect->unk40 = 0.25f * static_cast<FieldObject24A950*>(unk448)->sphere.w;
-        static_cast<FieldClass154E90*>(g_field_context_ref->context->unk54)->append_node(effect, -1);
+        static_cast<FieldEffectList*>(g_field_context_ref->context->effects)->append_node(effect, -1);
     }
 
-    ResidentContextObject38* items = g_field_context_ref->context->unk38;
+    ResidentContextScript* items = g_field_context_ref->context->script;
 
     if ((unk4c0 & 0x200) && func_00217600(items, 0x4E9))
     {
@@ -296,13 +290,13 @@ void FieldClass153400::func_00249960()
             (ResidentHudSection1B4*)resident_find_entry(resident_get_entry_table(resident_get_system()), 4);
 
         if ((s32)section->unk1b0 > 0 &&
-            reinterpret_cast<FieldClass15B0E0*>(g_field_context_ref->context->unk64)->func_002D22B0(get_position()))
+            reinterpret_cast<FieldItemPanel*>(g_field_context_ref->context->item_panel)->spawn_item_drop(get_position()))
         {
             section->unk1b0--;
 
             if (D_001B6428 != 0)
             {
-                func_001EB690(reinterpret_cast<FieldCountOwner34*>(D_001B6428), section->unk1b0);
+                reinterpret_cast<FieldCountOwner34*>(D_001B6428)->func_001EB690(section->unk1b0);
             }
         }
     }
@@ -310,7 +304,7 @@ void FieldClass153400::func_00249960()
 
 void func_00249AB0(void* object, s32 value)
 {
-    FieldClass153400* actor = static_cast<FieldClass153400*>(object);
+    FieldNamedActor* actor = static_cast<FieldNamedActor*>(object);
 
     if (value != -2)
     {
@@ -319,9 +313,9 @@ void func_00249AB0(void* object, s32 value)
 
     if (actor->unk584 != -1)
     {
-        if (func_00217600(g_field_context_ref->context->unk38, actor->unk584))
+        if (func_00217600(g_field_context_ref->context->script, actor->unk584))
         {
-            func_0024A750(actor, 1);
+            reset_motion_state(actor, 1);
         }
         else
         {
@@ -338,9 +332,9 @@ void func_00249AB0(void* object, s32 value)
     }
 }
 
-void FieldClass153400::func_00249B90(void* target, s32 restore, bool saved)
+void FieldNamedActor::set_model_hidden(void* target, s32 restore, bool saved)
 {
-    LibScene* scene = static_cast<LibScene*>(g_field_context_ref->context->unk08->current_object->unk7c);
+    LibScene* scene = static_cast<LibScene*>(g_field_context_ref->context->loader->current_object->scene);
     s32 index = lib_find_entry_index(scene, target);
 
     if (index == -1)
@@ -386,29 +380,29 @@ void FieldClass153400::func_00249B90(void* target, s32 restore, bool saved)
 
     for (s32 i = 0; i < count; i++)
     {
-        func_00249B90(lib_get_entry_child(scene, index, i), restore, saved);
+        set_model_hidden(lib_get_entry_child(scene, index, i), restore, saved);
     }
 }
 
-void FieldClass153400::func_00249D40()
+void FieldNamedActor::clear_update_helper()
 {
     if (unk588 != 0)
     {
         unk588->unk24_2 = 1;
     }
 
-    unk588 = new FieldClass1533E0;
-    unk588->attach(this, 0, unk80, &unk592);
+    unk588 = new FieldLightingTask;
+    unk588->attach(this, 0, transform, &unk592);
     g_update_list->append_node(unk588, -1);
     unk590_4 = 0;
 
     if (D_001B645C != 0)
     {
-        func_0027E520(D_001B645C);
+        D_001B645C->release_reference();
     }
 }
 
-void FieldClass153400::func_00249E90()
+void FieldNamedActor::replace_update_helper()
 {
     if (unk4c0 & 0x400)
     {
@@ -420,14 +414,14 @@ void FieldClass153400::func_00249E90()
         unk588->unk24_2 = 1;
     }
 
-    unk588 = new FieldClass1533E0;
-    unk588->attach(this, 1, unk80, &unk592);
+    unk588 = new FieldLightingTask;
+    unk588->attach(this, 1, transform, &unk592);
     g_update_list->append_node(unk588, -1);
     unk590_4 = 1;
 
     if (D_001B645C != 0)
     {
-        func_0027E580(D_001B645C);
+        D_001B645C->acquire_image_reference();
     }
 }
 
@@ -435,14 +429,14 @@ void FieldClass153400::func_00249E90()
  * @brief Send the actor's packet word at offset 0x580, when it has one, to the context object at offset 0x38.
  * @param object Actor to read.
  */
-extern "C" void func_00249FE0(void* object)
+void func_00249FE0(void* object)
 {
-    FieldClass153400* actor = static_cast<FieldClass153400*>(object);
+    FieldNamedActor* actor = static_cast<FieldNamedActor*>(object);
 
     if (actor->unk580 != 0)
     {
-        reinterpret_cast<FieldClass151D40*>(g_field_context_ref->context->unk38)
-            ->func_0021DC60(actor->unk580, (actor->unk70 << 16) | 0x203);
+        reinterpret_cast<FieldScript*>(g_field_context_ref->context->script)
+            ->select_packet(actor->unk580, (actor->object_id << 16) | 0x203);
     }
 }
 
@@ -450,18 +444,18 @@ void func_0024A030(void* object, void* value, float strength)
 {
     if (g_field_class_155f30 != 0)
     {
-        func_0027EB80(static_cast<FieldClass154E20*>(g_field_class_155f30), static_cast<const LibVector4*>(value), 1, strength);
+        static_cast<FieldParticleEffect*>(g_field_class_155f30)->claim_grey_cells(static_cast<const LibVector4*>(value), 1, strength);
     }
 }
 
-void FieldClass153400::func_0023D3A0(const FieldVec4A* position, const FieldVec4A* vector, u32 id)
+void FieldNamedActor::func_0023D3A0(const FieldVec4A* position, const FieldVec4A* vector, u32 id)
 {
-    if (D_001B6454 != 0)
+    if (g_spark_effect != 0)
     {
-        func_0027EE30(D_001B6454, position, vector);
+        g_spark_effect->burst(position, vector);
     }
 
-    if (func_0027BF70(reinterpret_cast<FieldLookupList2BF70*>(g_field_context_ref->context->unk58), id) != 0)
+    if (find_node_by_key(reinterpret_cast<FieldLookupList2BF70*>(g_field_context_ref->context->sounds), id) != 0)
     {
         return;
     }
@@ -494,12 +488,12 @@ void FieldClass153400::func_0023D3A0(const FieldVec4A* position, const FieldVec4
             }
         }
 
-        func_0027A9D0(sound, id, position, pitch, volume, 0, 0);
-        reinterpret_cast<FieldClass1557B0*>(g_field_context_ref->context->unk58)->append_node(sound, -1);
+        sound->place_sound(id, position, pitch, volume, 0, 0);
+        reinterpret_cast<FieldSoundList*>(g_field_context_ref->context->sounds)->append_node(sound, -1);
     }
 }
 
-void FieldClass153400::func_0023D390(const FieldVec4A* position, const FieldVec4A* vector)
+void FieldNamedActor::func_0023D390(const FieldVec4A* position, const FieldVec4A* vector)
 {
     if (!unk4b5_4)
     {
@@ -516,15 +510,15 @@ void FieldClass153400::func_0023D390(const FieldVec4A* position, const FieldVec4
                 strength = 5.0f;
             }
 
-            func_0020F050(g_field_context_ref->context->unk38, strength, 12.0f, 5.0f, 1.5f);
+            start_camera_shake(g_field_context_ref->context->script, strength, 12.0f, 5.0f, 1.5f);
         }
 
-        FieldClass15AC40::func_0023D390(position, vector);
+        FieldNamedActorBase::func_0023D390(position, vector);
     }
 }
 
 // TODO: Nothing calls this and its body is restart_motion's, so it may really be an out-of-line copy of that inline.
-void FieldClass153400::func_0024A3C0(float duration, const FieldVec4A& scale, s32 target)
+void FieldNamedActor::func_0024A3C0(float duration, const FieldVec4A& scale, s32 target)
 {
     restart_motion(duration, scale, target);
 }
@@ -533,9 +527,9 @@ void FieldClass153400::func_0024A3C0(float duration, const FieldVec4A& scale, s3
  * @brief Run the base reset, then clear the motion flag and state and detach the update-list helper.
  * @param value Release mode; the release ring passes zero.
  */
-void FieldClass153400::func_00204E40(s32 value)
+void FieldNamedActor::unload(s32 value)
 {
-    FieldClass153330::func_00204E40(value);
+    FieldRigidBody::unload(value);
     unk590_0 = 0;
     unk58c = 0;
 
@@ -545,31 +539,31 @@ void FieldClass153400::func_00204E40(s32 value)
     }
 }
 
-void func_0024A470(FieldClass153400* actor, float duration)
+void FieldNamedActor::func_0024A470(float duration)
 {
-    if (!(actor->unk4c0 & 0x400))
+    if (!(unk4c0 & 0x400))
     {
-        actor->func_00204EC0((void*)1);
-        actor->restart_motion(duration, FieldVec4A(4.0f, 4.0f, 4.0f, 4.0f), -1);
+        apply_blend_mode((void*)1);
+        restart_motion(duration, FieldVec4A(4.0f, 4.0f, 4.0f, 4.0f), -1);
 
         FieldClass152740* sound = new (0) FieldClass152740;
 
         if (sound != 0)
         {
-            func_0027A9D0(sound, -1, actor->get_position(), 0x25A, 0x7F, ((D_001B65B8 = 1664525L * D_001B65B8 + 1013904223L) & 0x7FF) - 0x400, 0);
-            reinterpret_cast<FieldClass1557B0*>(g_field_context_ref->context->unk58)->append_node(sound, -1);
+            sound->place_sound(-1, get_position(), 0x25A, 0x7F, ((g_random_seed = 1664525L * g_random_seed + 1013904223L) & 0x7FF) - 0x400, 0);
+            reinterpret_cast<FieldSoundList*>(g_field_context_ref->context->sounds)->append_node(sound, -1);
         }
     }
     else
     {
-        actor->func_00204EC0((void*)2);
-        actor->restart_motion(duration, FieldVec4A(1.0f, 1.0f, 1.0f, 0.0f), -1);
+        apply_blend_mode((void*)2);
+        restart_motion(duration, FieldVec4A(1.0f, 1.0f, 1.0f, 0.0f), -1);
     }
 }
 
-void func_0024A750(FieldClass153330* object, u32 flags)
+void reset_motion_state(FieldRigidBody* object, u32 flags)
 {
-    FieldClass153400* actor = static_cast<FieldClass153400*>(object);
+    FieldNamedActor* actor = static_cast<FieldNamedActor*>(object);
 
     if (flags & 1)
     {
@@ -577,7 +571,7 @@ void func_0024A750(FieldClass153330* object, u32 flags)
         actor->unk570 = 0.0f;
         actor->unk574 = 0.0f;
         actor->restart_motion(0.0f, FieldVec4A(0.0f, 0.0f, 0.0f, 0.0f), -1);
-        actor->unk20.y += 100000.0f;
+        actor->position.y += 100000.0f;
     }
     else
     {
@@ -588,14 +582,14 @@ void func_0024A750(FieldClass153330* object, u32 flags)
 
         actor->unk58d = 7;
         actor->unk570 = 40.0f;
-        func_0024A470(actor, 40.0f);
-        actor->func_00249E90();
+        actor->func_0024A470(40.0f);
+        actor->replace_update_helper();
     }
 
     actor->unk574 = 0.0f;
     actor->unk590_0 = 1;
     actor->unk590_1 = 1;
-    actor->func_00204EC0((void*)1);
+    actor->apply_blend_mode((void*)1);
 
     FieldPairAt08* pair = static_cast<FieldPairAt08*>(actor->unk448);
 
@@ -628,16 +622,15 @@ void func_0024A8A0(void* owner, FieldPairAt08* target, s8 first, s8 second)
 
 /**
  * @brief Set state bits 0 and 1, enter mode 4 and start the 70-frame motion.
- * @param actor Actor to update.
  */
-extern "C" void func_0024A8C0(FieldClass153400* actor)
+void FieldNamedActor::start_motion_mode4()
 {
-    actor->unk590_0 = 1;
-    actor->unk590_1 = 1;
-    actor->unk58d = 4;
-    actor->unk570 = 40.0f;
+    unk590_0 = 1;
+    unk590_1 = 1;
+    unk58d = 4;
+    unk570 = 40.0f;
 
-    FieldPairAt08* pair = static_cast<FieldPairAt08*>(actor->unk448);
+    FieldPairAt08* pair = static_cast<FieldPairAt08*>(unk448);
 
     if (pair != 0)
     {
@@ -645,24 +638,24 @@ extern "C" void func_0024A8C0(FieldClass153400* actor)
         pair->unk09 = 0;
     }
 
-    actor->func_00249E90();
-    func_0024A470(actor, 70.0f);
+    replace_update_helper();
+    func_0024A470(70.0f);
 }
 
-void FieldClass153400::func_001DE3D0()
+void FieldNamedActor::step_motion()
 {
-    if (func_00204420())
+    if (is_active())
     {
         u8 flags = unk590_0 | unk590_1;
 
         if (flags == 0)
         {
-            FieldClass153330::func_001DE3D0();
+            FieldRigidBody::step_motion();
         }
         else
         {
-            reinterpret_cast<FieldVec4B&>(unk190) =
-                FieldVec4B(0.0f, 0.0f, 0.0f, 0.0f) - reinterpret_cast<const FieldVec4B&>(unk180);
+            reinterpret_cast<FieldVec4B&>(correction) =
+                FieldVec4B(0.0f, 0.0f, 0.0f, 0.0f) - reinterpret_cast<const FieldVec4B&>(displacement);
         }
     }
 }
@@ -682,7 +675,7 @@ static inline void set_packed_flag(FieldRuntimeValues* values, s32 index, u32 va
  * @brief Set the actor's runtime flag, if it has one, and send its packet word at offset 0x57C.
  * @param actor Actor to update.
  */
-static inline void set_flag_and_notify(FieldClass153400* actor)
+static inline void set_flag_and_notify(FieldNamedActor* actor)
 {
     if (actor->unk584 != -1)
     {
@@ -693,8 +686,8 @@ static inline void set_flag_and_notify(FieldClass153400* actor)
 
     if (actor->unk57c != 0)
     {
-        reinterpret_cast<FieldClass151D40*>(g_field_context_ref->context->unk38)
-            ->func_0021DC60(actor->unk57c, (actor->unk70 << 16) | 0x203);
+        reinterpret_cast<FieldScript*>(g_field_context_ref->context->script)
+            ->select_packet(actor->unk57c, (actor->object_id << 16) | 0x203);
     }
 }
 
@@ -702,35 +695,35 @@ static inline void set_flag_and_notify(FieldClass153400* actor)
  * @brief Count down the timer at offset 0x570 and, once it runs out, enter mode 6 and drop the actor out of view.
  * @param actor Actor to update.
  */
-static inline void count_down_drop(FieldClass153400* actor)
+static inline void count_down_drop(FieldNamedActor* actor)
 {
     if ((actor->unk570 -= g_frame_ticks) <= 0.0f)
     {
         actor->unk58d = 6;
         actor->func_00247940();
-        actor->func_00249D40();
-        actor->unk20.y += 100000.0f;
+        actor->clear_update_helper();
+        actor->position.y += 100000.0f;
         actor->func_00249960();
     }
 }
 
 /** @brief Run the base update, then the actor's blink, countdown, motion and attachment state. */
 
-void FieldClass153400::update()
+void FieldNamedActor::update()
 {
-    FieldClass150F90::update();
+    FieldObject::update();
 
-    if (func_00204420())
+    if (is_active())
     {
         u8 flags = unk590_0 | unk590_1;
 
         if (flags == 0)
         {
-            FieldClass15AC40::update();
+            FieldNamedActorBase::update();
         }
         else
         {
-            reinterpret_cast<FieldClass1502A0*>(&unkc4)->update_nodes();
+            reinterpret_cast<FieldUpdateList*>(&commands)->update_nodes();
         }
 
         unk56c += g_frame_ticks;
@@ -741,7 +734,7 @@ void FieldClass153400::update()
 
             for (s32 i = 0; i < 0x18; i++)
             {
-                FieldClass153400* other = static_cast<FieldClass153400*>(unk500[i]);
+                FieldNamedActor* other = static_cast<FieldNamedActor*>(unk500[i]);
 
                 if (other && (other->unk4b5_0 || other->unk4b5_6))
                 {
@@ -799,7 +792,7 @@ void FieldClass153400::update()
             {
                 if ((unk574 -= g_frame_ticks) <= 0.0f)
                 {
-                    func_0024A750(this, 0);
+                    reset_motion_state(this, 0);
                     set_flag_and_notify(this);
                 }
             }
@@ -823,43 +816,43 @@ void FieldClass153400::update()
             if (unk560 >= unk564)
             {
                 unk590_2 = 0;
-                reinterpret_cast<FieldVec4B&>(unk50) = unk4f0;
+                reinterpret_cast<FieldVec4B&>(color) = unk4f0;
 
                 if (unk568 != -1)
                 {
-                    unk88 = unk568;
+                    blend_mode = unk568;
                 }
             }
             else
             {
                 float t = unk560 / unk564;
-                reinterpret_cast<FieldVec4B&>(unk50) = unk4e0 + (reinterpret_cast<const FieldVec4B&>(unk4f0) - unk4e0) * t;
-                unk50.w = unk4e0.w + (unk4f0.w - unk4e0.w) * (unk560 / unk564);
+                reinterpret_cast<FieldVec4B&>(color) = unk4e0 + (reinterpret_cast<const FieldVec4B&>(unk4f0) - unk4e0) * t;
+                color.w = unk4e0.w + (unk4f0.w - unk4e0.w) * (unk560 / unk564);
             }
         }
 
-        LibBlendTarget* model = static_cast<LibBlendTarget*>(func_0024B240(this, unk80));
+        LibBlendTarget* model = static_cast<LibBlendTarget*>(find_first_model_node(this, transform));
 
         if (model)
         {
             FieldVec4A* scale = &model->unk570;
 
-            if (scale->x != unk50.x || scale->y != unk50.y || scale->z != unk50.z || scale->w != unk50.w)
+            if (scale->x != color.x || scale->y != color.y || scale->z != color.z || scale->w != color.w)
             {
-                func_00204EC0((void*)-1);
+                apply_blend_mode((void*)-1);
             }
         }
 
         if (!unk4b5_0 && !unk590_6)
         {
-            func_00249B90(unk80, 0, false);
+            set_model_hidden(transform, 0, false);
             unk590_6 = 1;
         }
 
         if (!unk4b5_0 && !unk591_0)
         {
             unk591_0 = 1;
-            func_00249600(unk80);
+            set_model_draw_flag(transform);
         }
     }
 }
@@ -869,14 +862,14 @@ inline void* func_0024B490(const FieldObject24B490* object)
     return object->target;
 }
 
-inline void* func_0024B4A0(const ResidentContext08* context)
+inline void* func_0024B4A0(const ResidentContextLoader* context)
 {
     return context->current_object;
 }
 
-inline ResidentContext08* func_0024B4B0(ResidentContextRef* ref)
+inline ResidentContextLoader* func_0024B4B0(ResidentContextRef* ref)
 {
-    return ref->context->unk08;
+    return ref->context->loader;
 }
 
 inline s32 func_0024B4C0(const FieldObject24B4C0* object)
@@ -893,7 +886,7 @@ inline s32 func_0024B4C0(const FieldObject24B4C0* object)
  * @param node Node to start from.
  * @return The node found, or null.
  */
-inline void* func_0024B240(void* object, void* node)
+inline void* find_first_model_node(void* object, void* node)
 {
     if (func_0024B4C0(static_cast<const FieldObject24B4C0*>(node)) == 0x100)
     {
@@ -907,7 +900,7 @@ inline void* func_0024B240(void* object, void* node)
 
     for (s32 i = 0; i < count; i++)
     {
-        void* found = func_0024B240(object, lib_get_entry_child(scene, index, i));
+        void* found = find_first_model_node(object, lib_get_entry_child(scene, index, i));
 
         if (found)
         {
@@ -919,11 +912,11 @@ inline void* func_0024B240(void* object, void* node)
 }
 #pragma pop
 
-void func_0024B4D0(FieldObject24B6B0* object, void* target)
+void FieldObject24B6B0::func_0024B4D0(void* target)
 {
     char name[32];
-    FieldClass153400* actor = reinterpret_cast<FieldClass153400*>(object);
-    LibScene* scene = static_cast<LibScene*>(g_field_context_ref->context->unk08->current_object->unk7c);
+    FieldNamedActor* actor = reinterpret_cast<FieldNamedActor*>(this);
+    LibScene* scene = static_cast<LibScene*>(g_field_context_ref->context->loader->current_object->scene);
     s32 index = lib_find_entry_index(scene, target);
 
     if (scene->entries[index].unk00 == 0)
@@ -932,20 +925,20 @@ void func_0024B4D0(FieldObject24B6B0* object, void* target)
 
         if (model->type_id == 0x100 || ((u32)model->type_id >> 8) == 1)
         {
-            model->set_blend_mode(object->value);
+            model->set_blend_mode(value);
             lib_copy_entry_name(scene, lib_find_entry_index(scene, model), name);
 
             if (strncmp(name, D_31AA60, 6) == 0 || strncmp(name, D_31AA68, 6) == 0 || strncmp(name, D_31AA70, 5) == 0)
             {
-                FieldVec4A inverse(1.0f / actor->unk50.x, 1.0f / actor->unk50.y, 1.0f / actor->unk50.z,
-                                   1.0f / actor->unk50.w);
+                FieldVec4A inverse(1.0f / actor->color.x, 1.0f / actor->color.y, 1.0f / actor->color.z,
+                                   1.0f / actor->color.w);
 
                 copy_vector(&model->color_modulation, reinterpret_cast<const LibVector4*>(&inverse));
                 model->update_combined_color_factor();
             }
             else
             {
-                copy_vector(&model->color_modulation, reinterpret_cast<const LibVector4*>(&actor->unk50));
+                copy_vector(&model->color_modulation, reinterpret_cast<const LibVector4*>(&actor->color));
                 model->update_combined_color_factor();
             }
         }
@@ -955,61 +948,60 @@ void func_0024B4D0(FieldObject24B6B0* object, void* target)
 
     for (s32 i = 0; i < count; i++)
     {
-        func_0024B4D0(object, lib_get_entry_child(scene, index, i));
+        func_0024B4D0(lib_get_entry_child(scene, index, i));
     }
 }
 
-void func_0024B6B0(FieldObject24B6B0* object, s32 value)
+void FieldObject24B6B0::func_0024B6B0(s32 value)
 {
     if (value != -1)
     {
-        object->value = value;
+        this->value = value;
     }
 
-    if (object->target != 0)
+    if (target != 0)
     {
-        func_0024B4D0(object, object->target);
+        func_0024B4D0(target);
     }
 }
 
 /**
  * @brief Run slot 0x9C with flag 0x80 cleared, unless enabled is set and the actor's item at offset 0x584 is held.
- * @param actor Actor to update.
  * @param enabled Bit 0 allows flag 0x80 to stay.
  */
-extern "C" void func_0024B6F0(FieldClass153400* actor, u8 enabled)
+void FieldNamedActor::func_0024B6F0(u8 enabled)
 {
-    u32 flags = actor->unk4c0;
+    u32 flags = unk4c0;
 
-    actor->unk4c0 = flags & ~0x80;
+    unk4c0 = flags & ~0x80;
 
-    if ((enabled & 1) && actor->unk584 != -1 && func_00217600(g_field_context_ref->context->unk38, actor->unk584))
+    if ((enabled & 1) && unk584 != -1 && func_00217600(g_field_context_ref->context->script, unk584))
     {
-        actor->unk4c0 = flags;
+        unk4c0 = flags;
     }
 
-    actor->func_0023DE90(1);
-    actor->unk4c0 = flags;
+    func_0023DE90(1);
+    unk4c0 = flags;
 }
 
-void FieldClass153400::func_0023DE90(s32 flag)
+void FieldNamedActor::func_0023DE90(s32 flag)
 {
     if (flag)
     {
-        reinterpret_cast<FieldClass1502A0*>(&unkc4)->func_001DD730();
+        reinterpret_cast<FieldUpdateList*>(&commands)->release_nodes();
     }
 
     if (unk4c0 & 0x80)
     {
-        if (unk584 != -1 && func_00217600(g_field_context_ref->context->unk38, unk584))
+        if (unk584 != -1 && func_00217600(g_field_context_ref->context->script, unk584))
         {
-            func_0024A750(this, 1);
+            reset_motion_state(this, 1);
         }
 
         return;
     }
 
-    FieldClass153330::func_0023DE90(1);
+    FieldRigidBody::func_0023DE90(1);
     unk574 = unk578;
 
     if (unk4c0 & 1)
@@ -1043,74 +1035,72 @@ void FieldClass153400::func_0023DE90(s32 flag)
             unk588->unk24_2 = 1;
         }
 
-        unk588 = new FieldClass1533E0;
-        unk588->attach(this, 0, unk80, &unk592);
+        unk588 = new FieldLightingTask;
+        unk588->attach(this, 0, transform, &unk592);
         g_update_list->append_node(unk588, -1);
         unk590_4 = 0;
     }
 
     unk591_0 = 0;
-    func_00249600(unk80);
-    static_cast<LibTransformOwner*>(unk80)->update_transform_matrix();
+    set_model_draw_flag(transform);
+    static_cast<LibTransformOwner*>(transform)->update_transform_matrix();
     func_00433730(*reinterpret_cast<void**>(unk4a0), &unk44c[4], get_position());
     unk590_6 = 0;
-    func_00249B90(unk80, 1, false);
+    set_model_hidden(transform, 1, false);
 }
 
-void FieldClass153400::func_002485B0(void* arg0, void* arg1, void* arg2, float value)
+void FieldNamedActor::bind_source(void* arg0, void* arg1, void* arg2, float value)
 {
     if (!unk591_2)
     {
-        unk20 = static_cast<FieldClass150F90*>(arg0)->unk20;
-        unk30 = static_cast<FieldClass150F90*>(arg0)->unk30;
+        position = static_cast<FieldObject*>(arg0)->position;
+        rotation = static_cast<FieldObject*>(arg0)->rotation;
     }
 
-    FieldClass153330::func_002485B0(arg0, arg1, arg2, value);
-    func_0020D4C0(
-        reinterpret_cast<FieldClass151640*>(
-            static_cast<FieldClass152430*>(g_field_context_ref->context->unk08->current_object)->unkA8),
-        static_cast<FieldShapeOwner18*>(unk448));
+    FieldRigidBody::bind_source(arg0, arg1, arg2, value);
+    reinterpret_cast<FieldMapShapeChannel*>(static_cast<FieldActor*>(g_field_context_ref->context->loader->current_object)->shape_channel)
+        ->add_transform_attachment(static_cast<FieldShapeOwner18*>(unk448));
 
     if (!unk591_2)
     {
-        unk480 = unk20;
-        unk490 = unk30;
+        unk480 = position;
+        unk490 = rotation;
         unk591_2 = 1;
     }
 }
 
-s32 FieldClass153400::func_00205140()
+s32 FieldNamedActor::reload()
 {
-    FieldClass152430* current = current_field_object();
+    FieldActor* current = current_field_object();
 
     if (current == 0)
     {
         return 0;
     }
 
-    if (!(current->unk90 < 0.0f))
+    if (!(current->activation_delay < 0.0f))
     {
         return 0;
     }
 
     FieldNamedTransform24BE00* entry =
-        static_cast<FieldNamedTransform24BE00*>(lib_find_named_entry(static_cast<LibEntryManager*>(current->unk7c), unk4c4));
-    FieldNameRecord24BE00* record = find_name_record(reinterpret_cast<FieldNameGroup24BE00**>(current->unkA8));
+        static_cast<FieldNamedTransform24BE00*>(lib_find_named_entry(static_cast<LibEntryManager*>(current->scene), unk4c4));
+    FieldNameRecord24BE00* record = find_name_record(reinterpret_cast<FieldNameGroup24BE00**>(current->shape_channel));
 
     if (entry == 0 || record == 0)
     {
         return 1;
     }
 
-    func_002485B0(entry, record, *reinterpret_cast<void**>(current->unkA8), unk4a8);
-    func_00204EC0((void*)-1);
-    restart_motion(0.0f, unk50, -1);
-    FieldClass153330::func_00205140();
-    func_00249600(unk80);
+    bind_source(entry, record, *reinterpret_cast<void**>(current->shape_channel), unk4a8);
+    apply_blend_mode((void*)-1);
+    restart_motion(0.0f, color, -1);
+    FieldRigidBody::reload();
+    set_model_draw_flag(transform);
 
     if (unk590_1)
     {
-        unk20.y += 100000.0f;
+        position.y += 100000.0f;
 
         FieldPairAt08* pair = static_cast<FieldPairAt08*>(unk448);
 
@@ -1123,7 +1113,7 @@ s32 FieldClass153400::func_00205140()
 
     if (unk588 != 0)
     {
-        unk588->unk18 = unk80;
+        unk588->unk18 = transform;
         g_update_list->append_node(unk588, -1);
     }
 
@@ -1143,9 +1133,9 @@ struct FieldObjectFlags1E0
  * @param name Entry name.
  * @return The transform, or null.
  */
-static inline FieldNamedTransform24BE00* find_named_transform(FieldClass152430* current, const char* name)
+static inline FieldNamedTransform24BE00* find_named_transform(FieldActor* current, const char* name)
 {
-    return static_cast<FieldNamedTransform24BE00*>(lib_find_named_entry(static_cast<LibEntryManager*>(current->unk7c), name));
+    return static_cast<FieldNamedTransform24BE00*>(lib_find_named_entry(static_cast<LibEntryManager*>(current->scene), name));
 }
 
 /**
@@ -1156,27 +1146,27 @@ static inline FieldNamedTransform24BE00* find_named_transform(FieldClass152430* 
  * @param duration Duration setting.
  * @return One when found, zero otherwise.
  */
-s32 FieldClass153400::func_0024BE00(const char* name, float first, u32 mask, float duration)
+s32 FieldNamedActor::bind_resident_object(const char* name, float first, u32 mask, float duration)
 {
     strncpy_guess(unk4c4, name, 0x10);
     unk4c4[16] = 0;
-    FieldClass152430* current = current_field_object();
+    FieldActor* current = current_field_object();
     FieldNamedTransform24BE00* entry = find_named_transform(current, unk4c4);
-    FieldNameRecord24BE00* record = find_name_record(reinterpret_cast<FieldNameGroup24BE00**>(current->unkA8));
+    FieldNameRecord24BE00* record = find_name_record(reinterpret_cast<FieldNameGroup24BE00**>(current->shape_channel));
 
     if (entry == 0 || record == 0)
     {
         return 0;
     }
 
-    unk20 = entry->unk20;
-    unk30 = entry->unk30;
-    unk40 = entry->unk40;
-    func_002485B0(entry, record, *reinterpret_cast<void**>(current_field_object()->unkA8), first);
+    position = entry->unk20;
+    rotation = entry->unk30;
+    scale = entry->unk40;
+    bind_source(entry, record, *reinterpret_cast<void**>(current_field_object()->shape_channel), first);
     unk578 = duration;
     unk574 = duration;
     mask |= (reinterpret_cast<FieldObjectFlags1E0*>(current)->flags & 0x80) ? 0x200 : 0;
-    func_002CB100(reinterpret_cast<FieldStateCB100*>(this), mask);
+    reinterpret_cast<FieldStateCB100*>(this)->func_002CB100(mask);
     unk58e = static_cast<FieldNameRecord24BE00*>(unk448)->unk08;
     unk58f = static_cast<FieldNameRecord24BE00*>(unk448)->unk09;
     return 1;
@@ -1184,30 +1174,29 @@ s32 FieldClass153400::func_0024BE00(const char* name, float first, u32 mask, flo
 
 /**
  * @brief Get the actor's bounding sphere in world space.
- * @param actor Actor to measure.
  * @return Sphere centre, with the radius in w.
  */
-extern "C" FieldVec4B func_0024BFE0(FieldClass153400* actor)
+FieldVec4B FieldNamedActor::func_0024BFE0()
 {
-    if (!static_cast<LibTransform*>(actor->unk80)->matrix_ready)
+    if (!static_cast<LibTransform*>(this->transform)->matrix_ready)
     {
-        static_cast<LibTransform*>(actor->unk80)->update_transform_matrix();
+        static_cast<LibTransform*>(this->transform)->update_transform_matrix();
     }
 
-    LibTransform* transform = static_cast<LibTransform*>(actor->unk80);
+    LibTransform* transform = static_cast<LibTransform*>(this->transform);
     FieldVec4B sphere;
     sphere.x = transform->base_transform.m[0][3];
     sphere.y = transform->base_transform.m[1][3];
     sphere.z = transform->base_transform.m[2][3];
     sphere.w = 1.0f;
-    sphere += static_cast<FieldObject24A950*>(actor->unk448)->sphere;
-    sphere.w = static_cast<FieldObject24A950*>(actor->unk448)->sphere.w;
+    sphere += static_cast<FieldObject24A950*>(unk448)->sphere;
+    sphere.w = static_cast<FieldObject24A950*>(unk448)->sphere.w;
     return sphere;
 }
 
-FieldClass153400::FieldClass153400()
+FieldNamedActor::FieldNamedActor()
 {
-    func_00228DD0();
+    stop_motion();
     unk574 = -1.0f;
     unk4c0 = 0;
     unk57c = 0;
@@ -1223,16 +1212,16 @@ FieldClass153400::FieldClass153400()
     unk584 = -1;
     unk588 = 0;
     memset_guess(unk500, 0, sizeof(unk500));
-    unk78 |= 0x800;
+    type_flags |= 0x800;
 }
 
-FieldClass15AC40::~FieldClass15AC40()
+FieldNamedActorBase::~FieldNamedActorBase()
 {
 }
 
-void FieldClass153400::func_00228DD0()
+void FieldNamedActor::stop_motion()
 {
-    FieldClass153330::func_00228DD0();
+    FieldRigidBody::stop_motion();
     unk590_0 = 0;
     unk590_1 = 0;
     unk590_2 = 0;
@@ -1243,23 +1232,23 @@ void FieldClass153400::func_00228DD0()
 }
 
 /** @brief Run the base handler while state bits 0 and 1 are clear. */
-void FieldClass153400::func_00227CC0()
+void FieldNamedActor::resolve_collisions()
 {
     u8 flags = unk590_0 | unk590_1;
 
     if (flags == 0)
     {
-        FieldClass153330::func_00227CC0();
+        FieldRigidBody::resolve_collisions();
     }
 }
 
 /** @brief Run the base handler while state bits 0 and 1 are clear. */
-void FieldClass153400::func_001DE3C0()
+void FieldNamedActor::step_physics()
 {
     u8 flags = unk590_0 | unk590_1;
 
     if (flags == 0)
     {
-        FieldClass153330::func_001DE3C0();
+        FieldRigidBody::step_physics();
     }
 }

@@ -4,48 +4,13 @@
 #include "types.h"
 #include "overlays/1067-00/camera_commands.h"
 
-#ifdef __cplusplus
-class FieldClass1514D0;
+class FieldCameraMotion;
 struct FieldMotion3;
 struct FieldMotion4;
 struct FieldVec4A;
 struct FieldVec4B;
 class LibCamera;
 class LibLookAtTransform;
-#else
-typedef struct FieldClass1514D0 FieldClass1514D0;
-typedef struct FieldMotion3 FieldMotion3;
-typedef struct FieldMotion4 FieldMotion4;
-typedef struct FieldVec4A FieldVec4A;
-typedef struct FieldVec4B FieldVec4B;
-typedef struct LibCamera LibCamera;
-typedef struct LibLookAtTransform LibLookAtTransform;
-#endif
-
-/** Partial receiver containing float and aligned 16-byte copy fields. */
-typedef struct FieldCopyState
-{
-    u8 pad00[0x94]; float src94;
-    u8 pad98[4]; float dst9C;
-    u8 padA0[0x10]; float srcB0;
-    u8 padB4[4]; float dstB8;
-    u8 padBC[0xC]; float srcC8;
-    u8 padCC[4]; float dstD0;
-    u8 padD4[0x1C]; unsigned __int128 srcF0;
-    u8 pad100[0x10]; unsigned __int128 dst110;
-    u8 pad120[0x20]; unsigned __int128 src140;
-    unsigned __int128 dst150;
-} FieldCopyState;
-
-#ifdef __cplusplus
-extern "C" {
-#endif
-
-/**
- * @brief Copy the receiver's float and aligned vector fields.
- * @param object Receiver to update.
- */
-void func_00209B30(FieldCopyState* object);
 
 /**
  * @brief Set the second motion target and rate, substituting the fallback sentinel.
@@ -53,12 +18,7 @@ void func_00209B30(FieldCopyState* object);
  * @param target New value or sentinel.
  * @param duration Duration used for the rate.
  */
-void func_00209C20(FieldMotion3* object, float target, float duration);
-#ifdef __cplusplus
-}
-#endif
-
-#ifdef __cplusplus
+void set_second_target(FieldMotion3* object, float target, float duration);
 
 /**
  * @brief Start the camera motion's screen offset, or with a zero x stop it and clear the offsets and velocities.
@@ -66,7 +26,7 @@ void func_00209C20(FieldMotion3* object, float target, float duration);
  * @param x Horizontal offset; zero stops the offset.
  * @param y Vertical offset.
  */
-extern "C" void func_002097F0(FieldClass1514D0* motion, float x, float y);
+void start_screen_offset(FieldCameraMotion* motion, float x, float y);
 
 /**
  * @brief Turn the camera motion's yaw by an angle, wrapped to [0, 2pi): over a duration, or at once by rebuilding the
@@ -75,72 +35,23 @@ extern "C" void func_002097F0(FieldClass1514D0* motion, float x, float y);
  * @param angle Angle to add to the yaw.
  * @param duration Time the turn takes; zero or less applies it at once.
  */
-/**
- * @brief Set the camera motion's yaw, wrapped to [0, 2pi): over a duration, or at once by rebuilding the matrix and
- * placing the camera at the field origin plus its rotated offset.
- * @param object Camera motion.
- * @param angle New yaw.
- * @param duration Time the turn takes; zero or less applies it at once.
- */
-extern "C" void func_0020A470(FieldClass1514D0* object, float angle, float duration);
-
-/**
- * @brief Restore the saved scale, view offsets, field of view and offset, clear the motion flags, turn back to the
- * saved yaw and place the camera at the field camera's position plus its rotated offset.
- * @param object Camera motion.
- */
-extern "C" void func_002099B0(FieldClass1514D0* object);
-
-/**
- * @brief Measure the camera's look-at target: store the height and ground distance from the camera, and return the
- * heading of the target around the camera.
- * @param object Camera controller; receives the height in unkF0.y and the distance in unkF0.z.
- * @param camera Camera transform.
- * @return Heading in radians, or zero when the camera has no target.
- */
-extern "C" float func_0020A340(FieldClass1514D0* object, LibLookAtTransform* camera);
-
-/**
- * @brief Move the camera behind a followed object: read its position, add the camera offset rotated by its
- *        orientation, then turn toward the camera source and rebuild the yaw quaternion and matrix.
- * @param object Camera controller.
- * @param target Followed object.
- * @param position Receives the camera position.
- */
-extern "C" void func_0020A790(FieldClass1514D0* object, FieldClass152430* target, FieldVec4B* position);
-#endif
-
-#ifdef __cplusplus
-extern "C" {
-#endif
-
-/**
- * @brief Create the motion's eased-value object unless it already has one.
- * @param motion Motion state.
- * @return One when the motion has the object, zero when it could not be allocated.
- */
-s32 func_002094E0(FieldMotionF0* motion);
-#ifdef __cplusplus
-}
-#endif
-
-#ifdef __cplusplus
+class FieldActor;
 
 /** Motion with scale, orientation and a matrix, vtable D_1514D0 in main data. */
-class FieldClass1514D0 : public FieldClass151460
+class FieldCameraMotion : public FieldTransformMotion
 {
 public:
     /** @brief Set the default scale, view offset, axes and matrix. */
-    FieldClass1514D0();
+    FieldCameraMotion();
 
     /**
      * @brief Copy the motion state.
      * @param other Motion to copy.
      * @return This motion.
      */
-    FieldClass1514D0& operator=(const FieldClass1514D0& other)
+    FieldCameraMotion& operator=(const FieldCameraMotion& other)
     {
-        FieldClass151460::operator=(other);
+        FieldTransformMotion::operator=(other);
         unk90 = other.unk90;
         unk94 = other.unk94;
         unk98 = other.unk98;
@@ -194,26 +105,77 @@ public:
     }
 
     /** @brief Delete the eased-value object, then destroy the base motion. */
-    virtual ~FieldClass1514D0();
+    virtual ~FieldCameraMotion();
 
     /**
      * @brief Follow a new transform, then refresh the distance to the camera and the sound listener.
      * @param source Transform to follow, or null.
      * @param flags Bit 0 and bit 1 select extra updates.
      */
-    virtual void func_00209160(void* source, u32 flags);
+    virtual void follow_transform(void* source, u32 flags);
 
     /** @brief Update the camera motion. */
-    virtual void func_00208E60();
+    virtual void update_motion();
 
     /** @brief Reset the base motion, then the scale, the turn state and the motion flags. */
-    virtual void func_00208AB0();
+    virtual void reset_motion();
 
     /**
      * @brief Report whether the motion is busy.
      * @return True while interpolating or while one of the low four motion flags is set.
      */
-    virtual bool func_00208C80() const;
+    virtual bool is_busy() const;
+
+    /**
+     * @brief Restore the saved scale, view offsets, field of view and offset, clear the motion flags, turn back to the
+     * saved yaw and place the camera at the field camera's position plus its rotated offset.
+     */
+    void restore_saved_view();
+
+    /** @brief Save the scale, view offsets, field of view, offset and yaw for restore_saved_view. */
+    void save_view();
+
+    /**
+     * @brief Aim a camera controller over a duration.
+     * @param source Source passed to the controller's aim handler.
+     * @param duration Time the changes take.
+     */
+    void aim_controller(void* source, float duration);
+
+    /**
+     * @brief Measure the camera's look-at target: store the height and ground distance from the camera, and return the
+     * heading of the target around the camera.
+     * @param camera Camera transform.
+     * @return Heading in radians, or zero when the camera has no target.
+     */
+    float measure_look_at_target(LibLookAtTransform* camera);
+
+    /**
+     * @brief Set the camera motion's yaw, wrapped to [0, 2pi): over a duration, or at once by rebuilding the matrix and
+     * placing the camera at the field origin plus its rotated offset.
+     * @param angle New yaw.
+     * @param duration Time the turn takes; zero or less applies it at once.
+     */
+    void set_yaw(float angle, float duration);
+
+    /**
+     * @brief Move the camera behind a followed object: read its position, add the camera offset rotated by its
+     *        orientation, then turn toward the camera source and rebuild the yaw quaternion and matrix.
+     * @param target Followed object.
+     * @param position Receives the camera position.
+     */
+    void move_behind_target(FieldActor* target, FieldVec4B* position);
+
+    /**
+     * @brief Rebuild the yaw quaternion and matrix from the stored yaw, then place the object at the camera origin plus its rotated offset.
+     */
+    void update_placement();
+
+    /**
+     * @brief Store a rotation, turn its yaw by the turn rate wrapped to one revolution, and rebuild the yaw quaternion.
+     * @param rotation Rotation to store; its y component is the yaw.
+     */
+    void set_rotation(FieldVec4A rotation);
 
     class FieldObject1573D0* unk90;
     float unk94;
@@ -272,6 +234,5 @@ public:
     u8 unk210_4 : 1;
     u8 unk210_5_7 : 3;
 };
-#endif
 
 #endif

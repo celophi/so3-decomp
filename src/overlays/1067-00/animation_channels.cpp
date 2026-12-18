@@ -4,7 +4,7 @@
 #include "sdk/main/libc_guess_0013A4C0.h"
 #include "overlays/lib/tracks.h"
 
-void FieldClass150320::func_001E9050()
+void FieldClass150320::restore_saved_entries()
 {
     FieldSavedChannelEntry* entry = unk04;
 
@@ -16,7 +16,7 @@ void FieldClass150320::func_001E9050()
 
             if (channel)
             {
-                func_001E9390(channel);
+                free_channel_keys(channel);
                 channel->release();
             }
 
@@ -30,7 +30,7 @@ void FieldClass150320::func_001E9050()
 
 FieldClass150320::~FieldClass150320()
 {
-    func_001E9050();
+    restore_saved_entries();
 }
 
 /**
@@ -61,7 +61,7 @@ FieldClass150320::FieldClass150320(LibAnimation* animation, void* owner, float d
             saved->kind = entry->kind;
             saved->flags = entry->flags;
             saved->channel = original;
-            replacement = func_001E93E0(g_slerp_quaternion_track_pool);
+            replacement = allocate_pooled_channel(g_slerp_quaternion_track_pool);
             replacement->allocate_keys(original->get_key_capacity() + 1);
             LibVector4 value;
             original->evaluate(0.0f, &value);
@@ -95,16 +95,16 @@ FieldClass150320::FieldClass150320(LibAnimation* animation, void* owner, float d
     operator delete(temporary);
 }
 
-s16 func_001E9380(const FieldHalfword3A* object)
+s16 FieldHalfword3A::field_quaternion_track_get_key_capacity() const
 {
-    return object->unk3a;
+    return unk3a;
 }
 
 /**
  * @brief Release the vector channel's owned entry array and clear its array pointer.
  * @param channel Vector channel whose entry array is released.
  */
-extern "C" void func_001E9390(LibClass173180* channel)
+void free_channel_keys(LibClass173180* channel)
 {
     LibSlerpQuaternionTrackBase* vector = static_cast<LibSlerpQuaternionTrackBase*>(channel);
 
@@ -121,7 +121,7 @@ extern "C" void func_001E9390(LibClass173180* channel)
  * @param pool Channel pool; may be null.
  * @return Acquired channel, or null when there is no pool or none is available.
  */
-LibPooledSlerpQuaternionTrack* func_001E93E0(LibTrackPool<LibPooledSlerpQuaternionTrack>* pool)
+LibPooledSlerpQuaternionTrack* allocate_pooled_channel(LibTrackPool<LibPooledSlerpQuaternionTrack>* pool)
 {
     if (pool == 0)
     {
@@ -131,7 +131,7 @@ LibPooledSlerpQuaternionTrack* func_001E93E0(LibTrackPool<LibPooledSlerpQuaterni
     return pool->allocate();
 }
 
-void func_001E94F0(LibSlerpQuaternionTrackBase* object)
+void field_quaternion_track_reset(LibSlerpQuaternionTrackBase* object)
 {
     object->key_array = 0;
     object->state.before_mode = 1;

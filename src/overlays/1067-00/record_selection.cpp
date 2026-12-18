@@ -17,9 +17,9 @@ typedef struct FieldRecordSource
     FieldSourceContext* context;
 } FieldRecordSource;
 
-extern "C" FieldRecordSource* D_001B643C;
+extern FieldRecordSource* D_001B643C;
 
-extern "C" s32 func_0028E240(FieldRecordSelection* selection, s8 value)
+s32 find_record_by_byte(FieldRecordSelection* selection, s8 value)
 {
     s32 index;
     s32 result = -1;
@@ -42,7 +42,7 @@ extern "C" s32 func_0028E240(FieldRecordSelection* selection, s8 value)
  * @param selection Record selection.
  * @param forward Nonzero to move forward.
  */
-extern "C" void func_0028E2B0(FieldRecordSelection* selection, s32 forward)
+void advance_selection(FieldRecordSelection* selection, s32 forward)
 {
     s32 index;
     u8 found = 0;
@@ -104,7 +104,7 @@ extern "C" void func_0028E2B0(FieldRecordSelection* selection, s32 forward)
     selection->active = 1;
 }
 
-extern "C" s32 func_0028E3D0(FieldRecordSelection* selection)
+s32 select_nonzero_entries(FieldRecordSelection* selection)
 {
     s32 index;
     selection->records = D_001B643C->records;

@@ -17,70 +17,54 @@
 #include "overlays/lib/character.h"
 #include "overlays/lib/clip_region.h"
 
-#ifdef __cplusplus
 class LibCameraContext;
 class LibClass1748D0;
 struct LibPacketQueue;
 struct LibScreenVertex;
 class LibTextureCache;
 struct LibVramAllocator;
-#else
-typedef struct LibCameraContext LibCameraContext;
-typedef struct LibClass1748D0 LibClass1748D0;
-typedef struct LibPacketQueue LibPacketQueue;
-typedef struct LibScreenVertex LibScreenVertex;
-typedef struct LibTextureCache LibTextureCache;
-typedef struct LibVramAllocator LibVramAllocator;
-#endif
-
-#ifdef __cplusplus
 
 /**
  * @brief Store a word at receiver offset 0x14.
  * @param object Receiver.
  * @param value Word value.
  */
-extern "C" void func_003F3E60(void* object, u32 value);
+void func_003F3E60(void* object, u32 value);
 
 /**
  * @brief Read the word at receiver offset 0x3C78.
  * @param object Receiver.
  * @return Stored word.
  */
-extern "C" u32 func_003F3E70(const void* object);
+u32 func_003F3E70(const void* object);
 
 /**
  * @brief Store a word at receiver offset 0x4.
  * @param object Receiver.
  * @param value Word value.
  */
-extern "C" void func_003F3E80(void* object, u32 value);
+void func_003F3E80(void* object, u32 value);
 
 /**
  * @brief Store a word at receiver offset 0x8C.
  * @param object Receiver.
  * @param value Word value.
  */
-extern "C" void func_003F3E90(void* object, u32 value);
+void func_003F3E90(void* object, u32 value);
 
 /**
  * @brief Return the receiver address at offset 0x3C60.
  * @param object Receiver.
  * @return Address of the field.
  */
-extern "C" void* func_003F3EF0(void* object);
+void* func_003F3EF0(void* object);
 
 /**
  * @brief Store a word at receiver offset 0x3C7C.
  * @param object Receiver.
  * @param value Word value.
  */
-extern "C" void func_003F3F00(void* object, u32 value);
-#endif
-
-#ifdef __cplusplus
-extern "C" {
-#endif
+void func_003F3F00(void* object, u32 value);
 
 /** Release the resident category storage and clear its counters. */
 void func_003EF860(void);
@@ -95,14 +79,9 @@ void func_003EF8A0(void);
  * @return Selected allocated buffer, or null when allocation fails.
  */
 void* func_00433880(u32 size, u32 alignment);
-#ifdef __cplusplus
-}
-#endif
-
-#ifdef __cplusplus
 
 /** Mode byte the screen-space drawing reads; LibClass172080's quads scale texture v by 16/13 for 1 and 8/13 for 2. */
-extern "C" u8 D_001B655C;
+extern u8 D_001B655C;
 
 /**
  * @brief Add a textured triangle strip or fan, in screen coordinates relative to the display's centre, to the
@@ -115,7 +94,7 @@ extern "C" u8 D_001B655C;
  * @param blend Nonzero to alpha blend.
  * @param fan Nonzero for a triangle fan, zero for a strip.
  */
-extern "C" void func_0044D9C0(LibClass1748D0* object, s32 count, const LibScreenVertex* vertices, u32 depth, u32 color,
+void func_0044D9C0(LibClass1748D0* object, s32 count, const LibScreenVertex* vertices, u32 depth, u32 color,
                               s32 blend, s32 fan);
 
 /**
@@ -123,12 +102,7 @@ extern "C" void func_0044D9C0(LibClass1748D0* object, s32 count, const LibScreen
  * test, and the clamp mode.
  * @param object Object whose packet to extend.
  */
-extern "C" void func_0044E080(LibClass1748D0* object);
-#endif
-
-#ifdef __cplusplus
-extern "C" {
-#endif
+void func_0044E080(LibClass1748D0* object);
 
 /**
  * @brief Evaluate the degree-thirteen VU0 sine approximation.
@@ -136,48 +110,31 @@ extern "C" {
  * @return Approximated sine.
  */
 float lib_sine(float angle);
-#ifdef __cplusplus
-}
-#endif
-
-#ifdef __cplusplus
 
 /** The game's texture cache. */
-extern "C" LibTextureCache* g_texture_cache;
+extern LibTextureCache* g_texture_cache;
 
 /** Display Lib draws on. */
 extern LibCameraContext* g_display;
-#endif
-
-#ifdef __cplusplus
-extern "C" {
-#endif
 
 /** The game's VRAM allocator. */
 extern LibVramAllocator* g_vram_allocator;
 
 /** The game's packet queue. */
 extern LibPacketQueue* g_packet_queue;
-#ifdef __cplusplus
-}
-#endif
-
-#ifdef __cplusplus
 
 /** GS ALPHA register values; the first is the usual (Cs - Cd) * As + Cd blend. */
-extern "C" u64 D_004ED330[];
+extern u64 D_004ED330[];
 
 /**
  * @brief Rebuild Lib's frame packet, which resets the context-2 drawing state, and send it.
  */
-extern "C" void lib_begin_frame_packet(void);
-#endif
+void lib_begin_frame_packet(void);
 
 /** Buffer func_0040B760 allocates for the item catalog at D_001B64F0. */
-extern "C" u8* D_001B64EC;
+extern u8* D_001B64EC;
 
-extern "C" ItemCreationCategoryDefinition* D_001B64F4;
-#ifdef __cplusplus
+extern ItemCreationCategoryDefinition* D_001B64F4;
 /** List object with vtable D_171FD0 in main data; only its destructor is known. */
 class LibClass171FD0 : public LibListObject
 {
@@ -235,6 +192,5 @@ public:
      */
     virtual void on_packet_complete(u32 value);
 };
-#endif
 
 #endif

@@ -39,8 +39,6 @@ inline LibClass173490Entry::LibClass173490Entry()
 {
 }
 
-extern "C" {
-
 /**
  * @brief Virtual slot 0x1C, first after LibListObject's.
  * @return Always four.
@@ -103,7 +101,7 @@ s32 LibMemoryCard::func_004317B0(s32 value)
 }
 
 /** Separator between a card directory and a file name. */
-extern "C" char D_00505930[];
+extern char D_00505930[];
 
 /**
  * @brief Move a slot to its next step when its card command succeeded, or to status 0x10 when it failed.
@@ -123,10 +121,9 @@ static inline void lib_card_step(LibMemoryCardSlot* record)
 
 /**
  * @brief Advance a slot's file read: open, seek, read, close, then the next file of the request.
- * @param card Memory card object; a pending result index (unk54) receives the read size.
  * @param record Slot record to advance.
  */
-extern "C" void func_004317F0(LibMemoryCard* card, LibMemoryCardSlot* record)
+void LibMemoryCard::func_004317F0(LibMemoryCardSlot* record)
 {
     LibCardFileBuffer* file = &record->request->files[record->unk44];
     s32 config = record->config;
@@ -172,10 +169,10 @@ extern "C" void func_004317F0(LibMemoryCard* card, LibMemoryCardSlot* record)
         {
             if (record->result >= 0)
             {
-                if (card->unk54 > 0)
+                if (unk54 > 0)
                 {
-                    card->unk2c[card->unk54] = record->result;
-                    card->unk54 = 0;
+                    unk2c[unk54] = record->result;
+                    unk54 = 0;
                 }
 
                 record->result = sceMcClose(record->fd);
@@ -206,10 +203,9 @@ extern "C" void func_004317F0(LibMemoryCard* card, LibMemoryCardSlot* record)
 /**
  * @brief Advance a slot's file write: enter (or make) the request's directory, then open, seek, write, close each
  *        file; a file without data only has its size reserved by seeking.
- * @param card Memory card object; unk24 is the open mode, unk28 is set when the request finishes.
  * @param record Slot record to advance.
  */
-extern "C" void func_00431AB0(LibMemoryCard* card, LibMemoryCardSlot* record)
+void LibMemoryCard::func_00431AB0(LibMemoryCardSlot* record)
 {
     LibCardFileBuffer* file = &record->request->files[record->unk44];
     s32 config = record->config;
@@ -249,7 +245,7 @@ extern "C" void func_00431AB0(LibMemoryCard* card, LibMemoryCardSlot* record)
                 strcpy_guess(record->name, record->request->directory);
                 strcat(record->name, D_00505930);
                 strcat(record->name, file->name);
-                record->result = sceMcOpen(config >> 4, slot, record->name, card->unk24);
+                record->result = sceMcOpen(config >> 4, slot, record->name, unk24);
             }
 
             lib_card_step(record);
@@ -306,7 +302,7 @@ extern "C" void func_00431AB0(LibMemoryCard* card, LibMemoryCardSlot* record)
             if (record->unk44 == record->request->file_count - 1)
             {
                 record->status = 0x18;
-                card->unk28 = 1;
+                unk28 = 1;
             }
             else
             {
@@ -318,13 +314,6 @@ extern "C" void func_00431AB0(LibMemoryCard* card, LibMemoryCardSlot* record)
         break;
     }
 }
-
-/**
- * @brief Advance a slot's file read.
- * @param card Memory card object.
- * @param record Slot record to advance.
- */
-extern "C" void func_004317F0(LibMemoryCard* card, LibMemoryCardSlot* record);
 
 /** @brief Advance the current slot's command; a card command that fails to start sets the slot's status to 0x18. */
 void LibMemoryCard::update()
@@ -345,10 +334,10 @@ void LibMemoryCard::update()
 
         break;
     case 0x30:
-        func_004317F0(this, record);
+        func_004317F0(record);
         break;
     case 0x40:
-        func_00431AB0(this, record);
+        func_00431AB0(record);
         break;
     case 0x60:
         if (sceMcGetDir(record->config >> 4, slot, record->name, record->unk7C, record->unk78,
@@ -695,7 +684,7 @@ void LibMemoryCard::func_00432710(u32 value)
 }
 
 /** Static storage the card's slot records are carved from: both records plus room to align them. */
-extern "C" u8 lib_memory_card_slot_storage[];
+extern u8 lib_memory_card_slot_storage[];
 
 /**
  * @brief Set up the card library and the slot records, then add the card to an update list.
@@ -768,5 +757,4 @@ LibMemoryCard::LibMemoryCard()
     {
         unk2c[i] = -1;
     }
-}
 }

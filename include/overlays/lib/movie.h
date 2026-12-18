@@ -4,10 +4,6 @@
 #include "types.h"
 #include "main/item_category.h"
 
-#ifdef __cplusplus
-extern "C" {
-#endif
-
 /**
  * @brief libmpeg background callback; nothing to do.
  * @param mpeg libmpeg decoder; unused.
@@ -28,8 +24,5 @@ s32 func_004194F0(void* object);
  * @return Always 0.
  */
 s32 func_004152B0(void* mpeg, void* data, void* user);
-#ifdef __cplusplus
-}
-#endif
 
 #endif

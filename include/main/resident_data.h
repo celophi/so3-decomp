@@ -11,7 +11,7 @@
 
 typedef struct FieldRuntime FieldRuntime;
 
-struct FieldClass150F90;
+struct FieldObject;
 
 struct FieldClass150C10;
 
@@ -31,36 +31,36 @@ typedef struct ResidentHudSection1B4
 } ResidentHudSection1B4;
 
 /** Partial object at offset 0x8 of the field context. */
-typedef struct ResidentContext08
+typedef struct ResidentContextLoader
 {
     u8 unk00[0x54];
-    float unk54;
+    float policy_delay;
     u8 unk58[8];
-    u8 unk60;
+    u8 load_flags;
     u8 unk61[0x57];
-    s32 unkb8;
+    s32 map_index;
     u8 unkbc[0x20];
-    struct FieldClass150F90* current_object;
-    struct FieldClass153730* unke0;
+    struct FieldObject* current_object;
+    struct FieldMapWindow* map_window;
     u8 unke4[0xF];
-    u8 unkf3;
-    u8 unkf4;
+    u8 step_ground_kind;
+    u8 step_sound_bank;
     u8 unkf5_0 : 1;
-    u8 unkf5_1 : 1;
+    u8 policy_pending : 1;
     u8 unkf5_2 : 1;
-    u8 unkf5_3 : 1;
+    u8 shapes_hold_objects : 1;
     u8 unkf5_4 : 1;
-    u8 unkf5_5 : 1;
+    u8 map_ready : 1;
     u8 unkf5_6_7 : 2;
-} ResidentContext08;
+} ResidentContextLoader;
 
 /** Partial attached receiver reached through the field context at offset 0x44. */
-typedef struct ResidentContextObject52
+typedef struct ResidentContextMenuCamera
 {
     u8 unk00[0x20];
-    float unk20;
+    float close_delay;
     u8 unk24[4];
-    void* unk28;
+    void* preview;
     u8 unk2c[8];
     u32 unk34;
     u32 unk38;
@@ -68,60 +68,60 @@ typedef struct ResidentContextObject52
     u32 unk40;
     u8 unk44[0xD];
     u8 unk51_0 : 1;
-    u8 unk51_1 : 1;
+    u8 opened_from_save : 1;
     u8 unk51_2 : 1;
     u8 unk51_3_5 : 3;
     u8 unk51_6 : 1;
     u8 unk51_7 : 1;
     u8 unk52_0 : 1;
     u8 unk52_1_7 : 7;
-} ResidentContextObject52;
+} ResidentContextMenuCamera;
 
 /** Partial object at offset 0x38 of the field context. */
-typedef struct ResidentContextObject38
+typedef struct ResidentContextScript
 {
     u8 unk00[0x14];
-    float unk14;
+    float wait_timer;
     u8 unk18[0x40C];
-    s32 unk424;
-    s32 unk428;
+    s32 list_window_result;
+    s32 selected_slot;
     u8 unk42c[0x20];
-    s32 unk44c;
+    s32 grid_effect_enabled;
     u8 unk450[0x78];
-    u8 unk4c8_0 : 1;
+    u8 event_active : 1;
     u8 unk4c8_1_7 : 7;
     u8 unk4c9[0x103];
-    void* unk5cc;
-    void* unk5d0;
-    void* unk5d4;
-} ResidentContextObject38;
+    void* movie_player;
+    void* movie_slot;
+    void* list_opener;
+} ResidentContextScript;
 
 /** Record at field context offset 0xB0; script command func_0021E0B0 fills it from its operands. */
-typedef struct ResidentContextB0
+typedef struct ResidentScriptedBattle
 {
-    s16 unk00;
-    s16 unk02;
-    s16 unk04;
-    s16 unk06;
+    s16 music;
+    s16 resource_index;
+    s16 camera_degrees;
+    s16 player_degrees;
     u8 unk08[8];
-    float unk10;
-    float unk14;
-    float unk18;
+    float player_x;
+    float player_y;
+    float player_z;
     u8 unk1c[4];
-} ResidentContextB0;
+} ResidentScriptedBattle;
 
 /** Flag byte at field context offset 0xDD (a separate member: functions testing two of its bits keep its address). */
-typedef struct ResidentContextFlagsDD
+typedef struct ResidentContextStateFlags
 {
-    u8 unk0 : 1;
-    u8 unk1 : 1;
-    u8 unk2 : 1;
+    u8 credits_active : 1;
+    u8 restore_active : 1;
+    u8 movie_finished : 1;
     u8 time_step_hold_active : 1;
-    u8 unk4 : 1;
-    u8 unk5 : 1;
-    u8 unk6 : 1;
-    u8 unk7 : 1;
-} ResidentContextFlagsDD;
+    u8 battle_starting : 1;
+    u8 exit_pending : 1;
+    u8 menu_open : 1;
+    u8 menu_active : 1;
+} ResidentContextStateFlags;
 
 /** Partial polymorphic object attached to the field context. */
 typedef struct ResidentContextAttachment
@@ -134,37 +134,37 @@ typedef struct ResidentContextAttachment
 } ResidentContextAttachment;
 
 /** Partial object at field context offset 0x58. */
-typedef struct ResidentContextObject58
+typedef struct ResidentContextSounds
 {
     u8 unk00[0x1B4];
-    s32 unk1b4;
-    s32 unk1b8;
-    s32 unk1bc;
+    s32 music_track;
+    s32 previous_track;
+    s32 default_track;
     u8 unk1c0[4];
-    s32 unk1c4;
-    ResidentContextAttachment* unk1c8;
+    s32 fade_time;
+    ResidentContextAttachment* music_loader;
     u8 unk1cc[4];
-    float unk1d0;
-    float unk1d4;
-    float unk1d8;
-    float unk1dc;
-    float unk1e0;
-    s32 unk1e4;
+    float music_level;
+    float music_level_rate;
+    float music_level_duration;
+    float music_level_target;
+    float music_delay;
+    s32 reverb_mode;
     u8 unk1e8[2];
     u8 unk1ea_0 : 1;
     u8 music_stopped : 1;
-    u8 unk1ea_2 : 1;
+    u8 fade_queued : 1;
     u8 music_playing : 1;
-    u8 unk1ea_4 : 1;
+    u8 reverb_changed : 1;
     u8 unk1ea_5_7 : 3;
-} ResidentContextObject58;
+} ResidentContextSounds;
 
 /** Partial object at field context offset 0x64. */
-typedef struct ResidentContextObject64
+typedef struct ResidentContextItemPanel
 {
     u8 unk00[0x48];
-    void* unk48;
-} ResidentContextObject64;
+    void* action_prompt;
+} ResidentContextItemPanel;
 
 /** Partial input state exposing its unsigned control mask. */
 typedef struct ResidentContextInput10
@@ -177,38 +177,38 @@ typedef struct ResidentContextInput10
 typedef struct ResidentContext
 {
     u8 unk00[4];
-    void* unk04;
-    ResidentContext08* unk08;
-    struct LibCameraContext* unk0c;
+    void* object_manager;
+    ResidentContextLoader* loader;
+    struct LibCameraContext* display;
     ResidentContextInput10* input;
-    void* unk14;
-    void* unk18;
-    void* unk1c;
-    void* unk20;
-    void* unk24;
-    void* unk28;
-    struct FieldResourceList14* unk2c;
-    void* unk30;
-    void* unk34;
-    ResidentContextObject38* unk38;
-    void* unk3c;
-    void* unk40;
-    ResidentContextObject52* unk44;
-    struct LibListObject* unk48;
-    struct FieldClass154CC0* unk4c;
+    void* camera;
+    void* player;
+    void* battle_preloader;
+    void* disc_notice;
+    void* sound_banks;
+    void* status_panel;
+    struct FieldResourceList14* archives;
+    void* loader_list;
+    void* loader_manager;
+    ResidentContextScript* script;
+    void* event_shapes;
+    void* release_rings;
+    ResidentContextMenuCamera* menu_camera;
+    struct LibListObject* transform_list;
+    struct FieldContextLoaderList* context_loaders;
     struct FieldDisplayBlendNode* display_blend_node;
-    struct FieldListObject* unk54;
-    ResidentContextObject58* unk58;
-    void* unk5c;
+    struct FieldListObject* effects;
+    ResidentContextSounds* sounds;
+    void* transition_callback;
     struct FieldObjectSlotOwner* object_slots;
-    ResidentContextObject64* unk64;
-    struct FieldClass1502A0* unk68;
-    void* unk6c;
-    void* unk70;
-    struct ResidentHeap* unk74;
-    struct ResidentHeap* unk78;
-    void* unk7c;
-    void* unk80;
+    ResidentContextItemPanel* item_panel;
+    struct FieldUpdateList* occluders;
+    void* field_heap;
+    void* resident_heap;
+    struct ResidentHeap* battle_heap;
+    struct ResidentHeap* spare_heap;
+    void* battle_program;
+    void* exit_program;
     struct FieldClass150C10* update_callback;
     s32 render_count;
     u32 display_field;
@@ -218,38 +218,38 @@ typedef struct ResidentContext
     float time_step_hold;
     float unkA0;
     float time_scale;
-    s16 unka8;
-    s16 unkaa;
+    s16 battle_music;
+    s16 battle_area;
     u8 unkac[4];
-    ResidentContextB0 unkb0;
-    u32 unkd0;
+    ResidentScriptedBattle scripted_battle;
+    u32 battle_options;
     u32 unkd4;
     s32 wait_skip_count;
-    s8 unkdc;
-    ResidentContextFlagsDD unkdd;
+    s8 language;
+    ResidentContextStateFlags state_flags;
     u8 exit_requested : 1;
-    u8 unkde_1 : 1;
-    u8 unkde_2 : 1;
-    u8 unkde_3 : 1;
-    u8 unkde_4 : 1;
+    u8 is_suspended : 1;
+    u8 transition_active : 1;
+    u8 action_prompt_active : 1;
+    u8 action_prompt_disabled : 1;
     u8 unkde_5 : 1;
     u8 skip_render : 1;
-    u8 unkde_7 : 1;
+    u8 exit_requested_by_button : 1;
     u8 unkdf_0 : 1;
     u8 unkdf_1 : 1;
-    u8 unkdf_2 : 1;
+    u8 movie_skipped : 1;
     u8 unkdf_3_7 : 5;
 } ResidentContext;
 
 /** Partial resident record containing condition masks and checked Fol. */
 typedef struct ResidentCheckedRecord
 {
-    u16 unk00;
-    u16 unk02;
-    u16 unk04;
-    u16 unk06;
+    u16 action_button;
+    u16 walk_button;
+    u16 menu_button;
+    u16 cancel_button;
     u8 unk08[0x1B];
-    u8 unk23;
+    u8 map_mode;
     u8 unk24;
     u8 unk25_0_3 : 4;
     u8 unk25_4_5 : 2;
@@ -266,7 +266,7 @@ typedef struct ResidentCheckedRecord
 typedef struct ResidentContextRef
 {
     ResidentContext* context;
-    ResidentCheckedRecord* unk04;
+    ResidentCheckedRecord* settings_record;
 } ResidentContextRef;
 
 #ifdef __cplusplus

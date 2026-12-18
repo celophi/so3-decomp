@@ -13,6 +13,6 @@ struct BattleState7950
  * @brief Set the object's state byte to 10.
  * @param object Object whose state is changed.
  */
-extern "C" void func_003D7B70(BattleState7950* object);
+void func_003D7B70(BattleState7950* object);
 
 #endif

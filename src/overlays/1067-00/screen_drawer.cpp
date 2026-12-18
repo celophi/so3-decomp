@@ -11,6 +11,7 @@
 #include "overlays/lib/experience_table.h"
 #include "gs.h"
 #include "overlays/lib/panel.h"
+#include "overlays/lib/label_widgets.h"
 
 struct FieldGlobal643C
 {
@@ -20,12 +21,10 @@ struct FieldGlobal643C
     void* unk0c;
 };
 
-extern "C" FieldGlobal643C* D_001B643C;
-
-extern "C" void func_44B210(void* object);
+extern FieldGlobal643C* D_001B643C;
 
 /** @brief Delete the display. */
-FieldClass159AA0::~FieldClass159AA0()
+FieldMenuDisplay::~FieldMenuDisplay()
 {
     if (display)
     {
@@ -35,7 +34,7 @@ FieldClass159AA0::~FieldClass159AA0()
 }
 
 /** @brief Start with no display and every state clear. */
-FieldClass159AA0::FieldClass159AA0()
+FieldMenuDisplay::FieldMenuDisplay()
 {
     display = 0;
     unk04 = 0;
@@ -51,7 +50,7 @@ FieldClass159AA0::FieldClass159AA0()
  * @param width Rectangle width.
  * @param height Rectangle height.
  */
-void FieldClass159B50::set_scissor(s32 x, s32 y, s32 width, s32 height)
+void FieldScissorPacketBuilder::set_scissor(s32 x, s32 y, s32 width, s32 height)
 {
     scissor_enabled = 1;
     scissor_x = x;
@@ -74,9 +73,9 @@ void FieldClass159AB0::render()
 {
     dma_pending = 1;
 
-    if (FieldClass159B50::unk08 != 0)
+    if (FieldScissorPacketBuilder::unk08 != 0)
     {
-        resident_packet_submit(FieldClass159B50::unk08, static_cast<LibDmaCallbacks*>(this));
+        resident_packet_submit(FieldScissorPacketBuilder::unk08, static_cast<LibDmaCallbacks*>(this));
     }
 }
 
@@ -108,7 +107,7 @@ void FieldClass159AB0::func_0044B100(bool first, bool second, bool third)
     if (geometry_dirty)
     {
         unk00 = 0xFFFFFE - (unk04->unka0 << 4);
-        func_002BC4F0(0, unk00, 128.0f);
+        draw_packet(0, unk00, 128.0f);
     }
 
     unk63 = 1;
@@ -124,7 +123,7 @@ void FieldClass159AB0::func_0044B100(bool first, bool second, bool third)
  * @param z Third coordinate.
  * @return One.
  */
-s32 FieldClass159AB0::func_002BD190(s32 code, u32 first, u32 second, float x, float y, float z)
+s32 FieldClass159AB0::init_at_origin(s32 code, u32 first, u32 second, float x, float y, float z)
 {
     type_id = 0x6002;
     translation.x = 0.0f;
@@ -141,13 +140,13 @@ s32 FieldClass159AB0::func_002BD190(s32 code, u32 first, u32 second, float x, fl
 void FieldClass159AB0::destroy()
 {
     closed = 1;
-    func_44B210(this);
+    lib_callback_transform_detach(this);
     resident_enqueue_object(g_resident_release_queues, this);
 }
 
 // TODO: FieldClass159AB0's destructor inlines this one, yet it still has an out-of-line copy here, so it's only
 // inline in this unit.
-inline FieldClass159B50::~FieldClass159B50()
+inline FieldScissorPacketBuilder::~FieldScissorPacketBuilder()
 {
 }
 
@@ -207,7 +206,7 @@ static inline u64 field_gauge_xyz(s32 x, s32 y, u64 z_bits)
 }
 
 /** @brief Draw the character's HP, MP and level progress gauges into the packet. */
-void FieldClass159B50::func_002BD370()
+void FieldScissorPacketBuilder::func_002BD370()
 {
     LibExperienceTable* table = new (0) LibExperienceTable;
     ResidentPacket* packet = unk08;
@@ -404,9 +403,9 @@ void FieldClass159B50::func_002BD370()
  * @param depth Draw depth; unused.
  * @param value Draw value; unused.
  */
-void FieldClass159B50::func_002BC4F0(u32 first, u32 depth, float value)
+void FieldScissorPacketBuilder::draw_packet(u32 first, u32 depth, float value)
 {
-    FieldClass1525F0* packet = unk08;
+    FieldGsPacket* packet = unk08;
 
     if (packet == 0)
     {
@@ -459,7 +458,7 @@ void FieldClass159B50::func_002BC4F0(u32 first, u32 depth, float value)
  * @param first First float.
  * @param second Second float.
  */
-void FieldClass159B50::func_002BDF60(float first, float second)
+void FieldScissorPacketBuilder::func_002BDF60(float first, float second)
 {
     origin.x = first;
     origin.y = second;
@@ -472,7 +471,7 @@ void FieldClass159B50::func_002BDF60(float first, float second)
  * @param y Unused.
  * @return True when the value was accepted.
  */
-bool FieldClass159B50::func_002BDF70(u16 value, float x, float y)
+bool FieldScissorPacketBuilder::func_002BDF70(u16 value, float x, float y)
 {
     if (value == 0)
     {

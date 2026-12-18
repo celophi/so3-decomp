@@ -5,8 +5,6 @@
 
 typedef struct N54Owner64_00222EE0 N54Owner64_00222EE0;
 
-#ifdef __cplusplus
-extern "C" {
 void* func_0022D170(void* receiver);
 
 /** Initialize the receiver and select state 6. */
@@ -14,7 +12,6 @@ void* func_0022D330(void* object);
 
 /** Initialize the receiver and select state 5. */
 void* func_0022D5C0(void* object);
-#endif
 
 /** Forward the receiver to func_4EABF0. */
 void func_0022F760(void* object);
@@ -108,10 +105,8 @@ u32 func_00223900(const void* object);
 /** Return the word at receiver offset 0x4. */
 u32 func_00223A90(const void* object);
 
-
 /** Store the byte at receiver offset 0x41. */
 void func_0022E000(void* object, u8 value);
-
 
 /** Return the signed halfword at receiver offset 0x48. */
 s16 func_002231C0(const void* object);
@@ -131,14 +126,11 @@ const float* func_0022E030(const void* object);
 /** Clear four consecutive words at the start of the receiver. */
 void func_00223A20(void* object);
 
-
-#ifdef __cplusplus
 /** Set the high packed mode at its target field and record whether either mode equals four. */
 void func_00223150(void* object, u8 mode);
 
 /** Set the high packed mode at its target field and record whether either mode equals four. */
 void func_002238A0(void* object, u8 mode);
-
 
 /** Find a key in the receiver's fixed-size entry array. */
 s32 func_002232D0(void* object, float key);
@@ -151,9 +143,5 @@ s32 func_00223FA0(void* object, float key);
 
 /** Set the active byte and notify the embedded receiver. */
 void func_0022F780(N54Owner64_00222EE0* object);
-
-
-}
-#endif
 
 #endif

@@ -3,7 +3,6 @@
 
 #include "types.h"
 
-#ifdef __cplusplus
 #include "overlays/lib/animation.h"
 #include "overlays/lib/battle_setup.h"
 #include "overlays/lib/color_fade.h"
@@ -84,7 +83,7 @@ public:
     virtual ~CardMenuController();
 
     /** @brief Add this object to the resident queue. */
-    virtual void func_001DD7B0();
+    virtual void release();
 
     /**
      * @brief Bind a completed resource buffer and finish controller setup.
@@ -134,7 +133,7 @@ public:
 
     s32 resource_slot;
     CardTask* linked_object;
-    FieldClass15B9C0* unk3c;
+    FieldSaveData* unk3c;
     u8 unk40;
     u8 unk41[3];
     CmcClass189C20* unk44;
@@ -285,7 +284,7 @@ public:
     LibTextWidget* unkac;
     LibTextWidget* unkb0;
     LibTextWidget* unkb4;
-    FieldClass153130* selector;
+    FieldSelectionWidget* selector;
     FieldClass153170* marker;
 };
 
@@ -338,7 +337,7 @@ public:
     LibTextWidget* unkac;
     LibTextWidget* unkb0;
     LibTextWidget* unkb4;
-    FieldClass153130* selector;
+    FieldSelectionWidget* selector;
     FieldClass153170* marker;
 };
 
@@ -392,7 +391,7 @@ public:
 
     CardMenuController* unka8;
     CardTask* linked;
-    FieldClass153130* selector;
+    FieldSelectionWidget* selector;
     LibTextWidget* first_text;
     LibTextWidget* second_text;
     FieldClass153170* marker;
@@ -678,7 +677,7 @@ public:
     void func_0034F310();
 
     CardTask* unka8;
-    FieldObject23CEA0* grid;
+    FieldGridSelector* grid;
     u8 mode;
     u8 unkb1;
     s16 unkb2;
@@ -744,7 +743,7 @@ public:
     void func_003545C0();
 
     CardTask* unka8;
-    FieldObject23CEA0* grid;
+    FieldGridSelector* grid;
     LibTextWidget* first_text;
     LibTextWidget* second_text;
     s32 unkb8;
@@ -1270,7 +1269,7 @@ public:
     s32 func_0035AFD0(s16 index);
 
     LibMemoryCard* card;
-    FieldClass15B9C0* unk18;
+    FieldSaveData* unk18;
     s16 selected;
     s16 unk1e;
     s16 unk20;
@@ -1884,7 +1883,7 @@ public:
     void func_003568C0(s16 slot);
 
     CardTask* unka8;
-    FieldObject23CEA0* grid;
+    FieldGridSelector* grid;
     LibTextWidget* unkb0;
     LibTextWidget* unkb4;
     u8 unkb8;
@@ -1934,22 +1933,12 @@ struct FieldWindowRuntime
     FieldBufferSlots* slots;
 };
 
-#endif
-
 typedef struct CmcDrawParameters CmcDrawParameters;
-
-#ifdef __cplusplus
-extern "C" {
-#endif
 
 /**
  * @brief Initialize the drawing parameters to their defaults.
  * @param parameters Drawing parameters to initialize.
  */
 void cmc_initialize_drawing_parameters(CmcDrawParameters* parameters);
-
-#ifdef __cplusplus
-}
-#endif
 
 #endif

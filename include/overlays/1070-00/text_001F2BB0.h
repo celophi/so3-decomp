@@ -4,7 +4,6 @@
 #include "overlays/1070-00/text_001E2B40.h"
 #include "overlays/1070-00/text_00213F40.h"
 
-#ifdef __cplusplus
 /** Sixteen-byte vector whose out-of-line default constructor does nothing. */
 class FieldVector1FAD90
 {
@@ -27,7 +26,7 @@ public:
     };
 };
 
-extern "C" void func_100CB0(void* storage);
+void func_100CB0(void* storage);
 
 /** Release the allocation prefix preceding curve-entry storage. */
 static inline void release_curve_buffer(void* buffer)
@@ -89,7 +88,6 @@ public:
     u8 unk38_1 : 1;
     u8 unk38_2_7 : 6;
 };
-#endif
 
 /** Common node prefix used by the indexed lists; full extent is unknown. */
 typedef struct FieldIndexedListNode
@@ -142,9 +140,6 @@ typedef struct FieldFloatTransitions70
     float unk114;
     float unk118;
 } FieldFloatTransitions70;
-
-#ifdef __cplusplus
-extern "C" {
 
 /**
  * @brief Call the receiver's callback with 0xFF and 0x80, then return two.
@@ -208,8 +203,6 @@ void func_001F83E0(void* object);
  */
 void func_001F8400(void* object);
 
-#endif
-
 /**
  * @brief Store fixed word bits and set the byte on an optional target.
  * @param object Non-null receiver containing a nullable pointer to the writable target.
@@ -229,7 +222,6 @@ u32 func_001F9EE0(const void* object);
  * @return Stored word bits.
  */
 u32 func_001F9EF0(const void* object);
-
 
 /**
  * @brief Find a node by advancing from the first list element.
@@ -379,9 +371,5 @@ s32 func_001FE370(void* object);
  * @param object Receiver or first argument; unused.
  */
 void func_002010C0(void* object);
-
-#ifdef __cplusplus
-}
-#endif
 
 #endif

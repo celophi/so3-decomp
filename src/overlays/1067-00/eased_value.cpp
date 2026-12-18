@@ -2,7 +2,7 @@
 #include "overlays/1067-00/eased_value.h"
 
 /** @brief Delete the object through its virtual destructor. */
-void FieldObject1573D0::func_001DD7B0()
+void FieldObject1573D0::release()
 {
     delete this;
 }
@@ -48,7 +48,7 @@ void FieldObject1573D0::update()
         }
         else
         {
-            value = origin + range * func_00272820(&curve(), elapsed / duration);
+            value = origin + range * (&curve())->field_component_curve_evaluate(elapsed / duration);
         }
     }
 }

@@ -3,10 +3,6 @@
 
 #include "types.h"
 
-#ifdef __cplusplus
-extern "C" {
-#endif
-
 /** Return bits 0 and 2 when the byte fields at offsets 0x3C and 0x3D are set. */
 u32 func_003A5650(const u8* object);
 
@@ -16,9 +12,5 @@ u32 func_003A5650(const u8* object);
  * @return The initialized record.
  */
 void* func_0039ECA0(void* arg0);
-
-#ifdef __cplusplus
-}
-#endif
 
 #endif

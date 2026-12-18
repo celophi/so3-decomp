@@ -4,21 +4,12 @@
 #include "types.h"
 #include "overlays/lib/scene.h"
 
-#ifdef __cplusplus
 class FieldClass1515D0;
 struct FieldShapeOwner18;
 struct FieldShapeRecord20;
 class LibTransformOwner;
 class LibTransform;
 class LibMatrix44Value;
-#else
-typedef struct FieldClass1515D0 FieldClass1515D0;
-typedef struct FieldShapeOwner18 FieldShapeOwner18;
-typedef struct FieldShapeRecord20 FieldShapeRecord20;
-typedef struct LibTransformOwner LibTransformOwner;
-typedef struct LibTransform LibTransform;
-typedef struct LibMatrix44Value LibMatrix44Value;
-#endif
 
 #define LIB_SHAPE_ATTRIBUTE_MAGIC 0x415452
 #define LIB_SHAPE_DATA_BOUND 0x80
@@ -46,10 +37,6 @@ typedef struct LibShapeTestResult1C
     const void* unk30;
 } LibShapeTestResult1C;
 
-#ifdef __cplusplus
-extern "C" {
-#endif
-
 /** Last result selected by the Lib shape predicates. */
 extern LibShapeTestResult1C D_0050CB30;
 
@@ -60,37 +47,6 @@ extern LibShapeTestResult1C D_0050CB30;
  * @return Predicate status.
  */
 s32 func_0045BFB0(FieldShapeOwner18* shape, const LibVector4* query);
-
-/**
- * @brief Test whether a sphere, moved by vf1-vf4 or vf5-vf8, overlaps a box moved by a matrix.
- * @param centre Box centre.
- * @param half_extents Aligned half extents in xyz.
- * @param sphere Aligned sphere: centre in xyz, radius in w.
- * @param second Non-zero to move the sphere by vf5-vf8 and scale it by vf9.y rather than vf1-vf4 and vf9.x.
- * @param matrix Aligned matrix that moves the sphere into the box's space.
- * @return Whether they overlap.
- */
-bool func_0045E240(const LibVector4* centre, const void* half_extents, const LibVector4* sphere, s32 second,
-                  const void* matrix);
-
-/**
- * @brief Test whether two boxes, moved by the matrices in vf1-vf4 and vf5-vf8, overlap.
- * @param first_centre First box centre.
- * @param first_half_extents Aligned half extents of the first box in xyz.
- * @param second_centre Second box centre.
- * @param second_half_extents Aligned half extents of the second box in xyz.
- * @return Whether they overlap.
- */
-bool func_0045E400(const LibVector4* first_centre, const void* first_half_extents, const LibVector4* second_centre,
-                   const void* second_half_extents);
-
-/**
- * @brief Test whether two spheres, moved by the matrices in vf1-vf4 and vf5-vf8 and scaled by vf9.x and vf9.y, touch.
- * @param first First sphere: centre in xyz, radius in w.
- * @param second Second sphere.
- * @return Whether they overlap or touch.
- */
-bool func_0045E980(const LibVector4* first, const LibVector4* second);
 
 /**
  * @brief Publish the two bound shape record arrays for subsequent predicates.
@@ -120,35 +76,6 @@ s32 func_0045B920(FieldShapeOwner18* shape, const LibVector4* start, const LibVe
  * @return One while the interval is not empty, otherwise zero.
  */
 s32 func_0045C350(float* near_fraction, float* far_fraction, float direction, float distance);
-
-/**
- * @brief Test whether a segment touches a box moved by the matrix in vf1-vf4, its half extents grown by vf5.y,
- *        recording where it enters and leaves.
- * @param centre Aligned box centre.
- * @param half_extents Aligned half extents in xyz.
- * @param start Aligned segment start.
- * @param end Aligned segment end.
- * @return Whether the segment touches the box.
- */
-bool func_0045B360(const LibVector4* centre, const void* half_extents, const LibVector4* start,
-                   const LibVector4* end);
-
-/**
- * @brief Set the flag of the record with the given identifier, searching a sibling run of shapes and their children.
- * @param storage Shape resource storage.
- * @param shape First shape of the sibling run.
- * @param id Record identifier.
- * @param flag New flag value.
- */
-void func_0045AF10(FieldClass1515D0* storage, FieldShapeOwner18* shape, u16 id, s32 flag);
-
-/**
- * @brief Set the flag of the record with the given identifier anywhere in the shape data.
- * @param storage Shape resource storage.
- * @param id Record identifier.
- * @param flag New flag value.
- */
-void func_0045B0E0(FieldClass1515D0* storage, s32 id, s32 flag);
 
 /**
  * @brief Bind shape data: turn its offsets into pointers once and look up each shape's transform by name.
@@ -268,21 +195,6 @@ float func_0045DAC0(LibTransform* transform, LibMatrix44Value* transposed, LibMa
 s32 func_0045D140(FieldShapeOwner18* shape, const LibVector4* sphere, const void* matrix, float scale);
 
 /**
- * @brief Test a box against a shape, its records and its children, recording the first record it touches.
- *
- * The shape's bounding sphere is checked against the box's first, with the shape's transform in vf1-vf4 and the
- * box's matrix in vf5-vf8. The caller's vf1-vf9 come back only when nothing is hit.
- * @param shape Shape to test.
- * @param box Aligned box block: its bounding sphere (centred on the box) at index 2, its half extents at index 3.
- * @param matrix Aligned matrix that moves the box.
- * @param inverse Aligned inverse of the box's matrix.
- * @param scale Scale of the box.
- * @return One when a record touches the box, otherwise zero.
- */
-s32 func_0045D5C0(FieldShapeOwner18* shape, const LibVector4* box, const void* matrix, const void* inverse,
-                  float scale);
-
-/**
  * @brief Run func_0045EBD0 on the objects referenced by the first words of two objects.
  *
  * The word at offset 0xC of each referenced object is stored in a global first.
@@ -299,14 +211,8 @@ s32 func_0045F5A0(void* object, void* other);
  * @return One when the shape test succeeds, otherwise zero.
  */
 s32 func_0045EBD0(FieldShapeOwner18* first, FieldShapeOwner18* second);
-#ifdef __cplusplus
-}
-#endif
 
-#ifdef __cplusplus
-extern "C" {
     void func_0045F5E0();
-}
 
 /** Flags and identifier of a FieldShapeRecord20, at its offset 0xC. */
 struct FieldShapeRecordInfo
@@ -319,12 +225,21 @@ struct FieldShapeRecordInfo
     u16 unk02;
 };
 
+struct LibVector4;
+
 /**
  * 32-byte shape record. The first 16 bytes are read as a FieldVec4B of half
  * extents, so the flag byte at offset 0xC overlaps its fourth component.
  */
 struct FieldShapeRecord20
 {
+    /**
+     * @brief Test whether a point lies inside a collision shape; boxes are tested in the camera transform's space.
+     * @param point Aligned point to test.
+     * @return Whether the shape is enabled and contains the point.
+     */
+    bool func_0045BED0(const LibVector4* point);
+
     float unk00;
     float unk04;
     float unk08;
@@ -332,9 +247,30 @@ struct FieldShapeRecord20
     FieldVec4A unk10;
 };
 
-/** Partial owner of FieldClass150330 shapes: an object at offset 4, an index at 0xC and a vector at 0x10. */
+struct LibVector4;
+
+/** Partial owner of FieldWireframeShape shapes: an object at offset 4, an index at 0xC and a vector at 0x10. */
 struct FieldShapeOwner18
 {
+    /**
+     * @brief Test a box against a shape, its records and its children, recording the first record it touches.
+     *
+     * The shape's bounding sphere is checked against the box's first, with the shape's transform in vf1-vf4 and the
+     * box's matrix in vf5-vf8. The caller's vf1-vf9 come back only when nothing is hit.
+     * @param box Aligned box block: its bounding sphere (centred on the box) at index 2, its half extents at index 3.
+     * @param matrix Aligned matrix that moves the box.
+     * @param inverse Aligned inverse of the box's matrix.
+     * @param scale Scale of the box.
+     * @return One when a record touches the box, otherwise zero.
+     */
+    s32 func_0045D5C0(const LibVector4* box, const void* matrix, const void* inverse, float scale);
+
+    /**
+     * @brief Load two shapes' matrices into vf1-vf4 and vf5-vf8 and their largest axis scales into vf9.
+     * @param second Second shape.
+     */
+    void func_0045F2B0(FieldShapeOwner18* second);
+
     FieldShapeOwner18* unk00;
     LibTransformOwner* unk04;
     u8 unk08[2];
@@ -399,6 +335,29 @@ struct FieldShapeData30
 class FieldClass1515D0
 {
 public:
+    /**
+     * @brief Find a record of the shape with the given name in bound shape data.
+     * @param name Shape name, compared over sixteen characters.
+     * @param offset Record offset from the shape's first record.
+     * @return The record, or null when the data is not bound, no shape has the name or the shape has no records.
+     */
+    FieldShapeRecord20* func_0045AE10(const char* name, s32 offset);
+
+    /**
+     * @brief Set the flag of the record with the given identifier, searching a sibling run of shapes and their children.
+     * @param shape First shape of the sibling run.
+     * @param id Record identifier.
+     * @param flag New flag value.
+     */
+    void func_0045AF10(FieldShapeOwner18* shape, u16 id, s32 flag);
+
+    /**
+     * @brief Set the flag of the record with the given identifier anywhere in the shape data.
+     * @param id Record identifier.
+     * @param flag New flag value.
+     */
+    void func_0045B0E0(s32 id, s32 flag);
+
     /** @brief Initialize empty owned resource storage. */
     FieldClass1515D0()
     {
@@ -421,6 +380,5 @@ public:
         }
     }
 };
-#endif
 
 #endif

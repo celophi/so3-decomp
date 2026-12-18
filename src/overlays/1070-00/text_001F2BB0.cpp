@@ -1,21 +1,22 @@
 #include "include_asm.h"
 #include "overlays/1070-00/text_001F2BB0.h"
 #include "overlays/1070-00/text_00284BF0.h"
+#include "overlays/lib/render_channels.h"
+#include "main/resident_data.h"
 
-extern "C" void func_43ACC0(void* object);
+void func_43ACC0(void* object);
 
-extern "C" void func_002E63F0(void* first, void* second, s32 value);
+void func_002E63F0(void* first, void* second, s32 value);
 
-extern "C" void func_001F8420(void* object, s32 value);
+void func_001F8420(void* object, s32 value);
 
-extern "C" void __dl__FPv(void* object);
 
-extern "C" void* D_001B6620;
-extern "C" FieldContextRef* D_001B64B0;
+extern void* D_001B6620;
+extern FieldContextRef* D_001B64B0;
 
-extern "C" void func_121E80(void* owner, void* object);
+void func_121E80(void* owner, void* object);
 
-extern "C" void func_001FEC40(FieldFloatTransitions70* object, float target, float duration);
+void func_001FEC40(FieldFloatTransitions70* object, float target, float duration);
 
 /** Partial callback interface with a method at offset 0x1C. */
 class FieldCallbackDispatch1C
@@ -149,13 +150,13 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001F2BB0", func_001F41
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001F2BB0", func_001F4780);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001F2BB0", func_001F47E0);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001F2BB0", __ct__16FieldClass1545D0Fv);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001F2BB0", func_001F4860);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001F2BB0", func_001F4BC0);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001F2BB0", func_001F55B0);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001F2BB0", __dt__16FieldClass1546D0Fv);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001F2BB0", func_001F5650);
 
@@ -229,7 +230,7 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001F2BB0", func_001F8A
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001F2BB0", func_001F8EB0);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001F2BB0", func_001F8F20);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001F2BB0", __dt__16FieldClass1548D0Fv);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001F2BB0", func_001F8F90);
 
@@ -247,9 +248,9 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001F2BB0", func_001F9C
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001F2BB0", func_001F9CD0);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001F2BB0", func_001F9D00);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001F2BB0", __dt__16FieldClass154AD0Fv);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001F2BB0", func_001F9D70);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001F2BB0", __ct__16FieldClass154AD0Fv);
 
 void func_001F9E40(void* object)
 {
@@ -426,7 +427,7 @@ FieldVector1FAD90::FieldVector1FAD90()
  * @param object Receiver containing the target and duration floats.
  * @return One after initializing the transition.
  */
-extern "C" s32 func_001FADA0(const FieldFloatPair1C* object)
+s32 func_001FADA0(const FieldFloatPair1C* object)
 {
     func_001FE6D0(
         (FieldFloatTransitions70*)((u8*)D_001B64B0->context->unk14 + 0x30),
@@ -440,7 +441,7 @@ extern "C" s32 func_001FADA0(const FieldFloatPair1C* object)
  * @param object Receiver containing duration and target floats.
  * @return One after initializing the transition.
  */
-extern "C" s32 func_001FADE0(const FieldFloatPair1C* object)
+s32 func_001FADE0(const FieldFloatPair1C* object)
 {
     func_001FEBE0(
         (FieldFloatTransitions70*)((u8*)D_001B64B0->context->unk14 + 0x30),
@@ -451,7 +452,7 @@ extern "C" s32 func_001FADE0(const FieldFloatPair1C* object)
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001F2BB0", func_001FAE20);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001F2BB0", func_001FAED0);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001F2BB0", execute__16FieldClass151340Fv);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001F2BB0", func_001FAF30);
 
@@ -466,7 +467,7 @@ void func_001FAFC0(void* object)
  * @param object Receiver containing duration and target floats.
  * @return One after initializing the transition.
  */
-extern "C" s32 func_001FAFD0(const FieldFloatPair1C* object)
+s32 func_001FAFD0(const FieldFloatPair1C* object)
 {
     func_001FEC40(
         (FieldFloatTransitions70*)((u8*)D_001B64B0->context->unk14 + 0x30),
@@ -511,9 +512,25 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001F2BB0", func_001FBA
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001F2BB0", func_001FBB90);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001F2BB0", func_001FBC30);
+/** @brief Destroy the printer: free the font image unless it is shared, and the packet. */
+LibScreenText::~LibScreenText()
+{
+    if (!shared_font)
+    {
+        delete font_image;
+    }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001F2BB0", func_001FBCC0);
+    delete packet;
+}
+
+/** @brief Free the packet storage unless it is borrowed. */
+LibPacketBuffer::~LibPacketBuffer()
+{
+    if (!unk14)
+    {
+        delete unk04;
+    }
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001F2BB0", func_001FBD30);
 
@@ -578,7 +595,7 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001F2BB0", func_001FDC
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001F2BB0", func_001FDE00);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001F2BB0", func_001FDFA0);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001F2BB0", __dt__11FieldObjectFv);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001F2BB0", func_001FE050);
 
@@ -721,7 +738,7 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001F2BB0", func_001FF9
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001F2BB0", func_00200D70);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001F2BB0", func_00200DE0);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001F2BB0", __dt__17FieldCameraMotionFv);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001F2BB0", func_00200E70);
 
@@ -757,7 +774,7 @@ void func_00201760(void* object)
 {
     FieldDeleteTarget5F4* target = ((FieldDeleteOwner04*)object)->target;
     target->state = 5;
-    __dl__FPv(object);
+    operator delete(object);
 }
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001F2BB0", func_00201790);

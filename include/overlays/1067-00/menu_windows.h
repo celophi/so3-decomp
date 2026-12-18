@@ -6,7 +6,6 @@
 #include "overlays/1067-00/list_window.h"
 #include "overlays/1067-00/resource_widgets.h"
 
-#ifdef __cplusplus
 class FieldClass153ED0;
 class FieldClass1540B0;
 class FieldClass1542D0;
@@ -17,32 +16,15 @@ class FieldClass1548D0;
 class FieldClass154AD0;
 class ItemCreationClass1746A0;
 struct LibTextWidget;
-#else
-typedef struct FieldClass153ED0 FieldClass153ED0;
-typedef struct FieldClass1540B0 FieldClass1540B0;
-typedef struct FieldClass1542D0 FieldClass1542D0;
-typedef struct FieldClass1545D0 FieldClass1545D0;
-typedef struct FieldClass1546D0 FieldClass1546D0;
-typedef struct FieldClass1547D0 FieldClass1547D0;
-typedef struct FieldClass1548D0 FieldClass1548D0;
-typedef struct FieldClass154AD0 FieldClass154AD0;
-typedef struct ItemCreationClass1746A0 ItemCreationClass1746A0;
-typedef struct LibTextWidget LibTextWidget;
-#endif
-
-#ifdef __cplusplus
-extern "C" {
-#endif
 
 /** Partial field object using the D_15AD40 vtable. */
 typedef struct FieldObject15AD40
 {
+    void func_00265490(u8 value);
+
     u8 unk00[0x12C];
     u8 unk12C;
 } FieldObject15AD40;
-
-/** @brief Store the unsigned byte at offset 0x12C. */
-void func_00265490(FieldObject15AD40* object, u8 value);
 
 /**
  * @brief Follow count list links from the object's first node.
@@ -62,13 +44,13 @@ void* func_0026EBF0(void* object, s32 count);
  * @param item Receives the next object.
  * @return Nonzero while an object was returned.
  */
-s32 func_0026E5F0(void* list, struct FieldListObject** item);
+s32 iterator_next(void* list, struct FieldListObject** item);
 
 /**
  * @brief Reset a list.
  * @param list List to reset.
  */
-void func_0026E570(void* list);
+void reset_list(void* list);
 
 /**
  * @brief Delete every node after the head node and reset the count.
@@ -89,11 +71,6 @@ s32 func_0026E7E0(void* list, struct FieldListObject** item);
  * @param object Receiver or first argument; unused.
  */
 void func_0026E390(void* object);
-#ifdef __cplusplus
-}
-#endif
-
-#ifdef __cplusplus
 
 /** Field list window with vtable D_1541B0 in main data. Partial. */
 class FieldClass1541B0 : public FieldClass15AD40
@@ -143,16 +120,16 @@ public:
 };
 
 /** Field message window with vtable D_153FD0 in main data, notifying an attached window when its text ends. */
-class FieldClass153FD0 : public LibMessageWindow
+class FieldAttachedMessageWindow : public LibMessageWindow
 {
 public:
     /**
      * @brief Create the window attached to another window.
      * @param attached Window notified when the text ends.
      */
-    FieldClass153FD0(FieldClass15AE70* attached);
+    FieldAttachedMessageWindow(FieldClass15AE70* attached);
 
-    virtual ~FieldClass153FD0();
+    virtual ~FieldAttachedMessageWindow();
 
     /** @brief Play the menu sound and notify the attached window when the text ends. */
     virtual void func_00461970();
@@ -175,7 +152,7 @@ public:
 };
 
 /** Field menu controller created for menu 1, with vtables D_154AD0 and D_154AE0 in main data. Partial. */
-class FieldClass154AD0 : public FieldClass1DD400, public FieldClass153E30
+class FieldClass154AD0 : public FieldCallback, public FieldClass153E30
 {
     public:
         /** @brief Initialize both bases and clear the controller state. */
@@ -218,7 +195,7 @@ class FieldClass154AD0 : public FieldClass1DD400, public FieldClass153E30
         virtual void func_slot5c();
 
         /** @brief Submit the controller to the resident object queue. */
-        virtual void func_001DD7B0();
+        virtual void release();
 
         u32 resource_slot;
         u8 windows_ready_flag;
@@ -297,7 +274,7 @@ public:
     u8 character_count;
     u8 unkb1[3];
     s32 character_ids[8];
-    FieldClass1531D0* stepper;
+    FieldSteppedGridSelector* stepper;
     float step;
     float unkdc;
     s16 selected;
@@ -421,7 +398,6 @@ public:
     FieldObject23B950* row_marker;
     u8 unkdc;
 };
-#endif
 
 /**
  * @brief Read the settings' difficulty when the settings block passes its checksum.

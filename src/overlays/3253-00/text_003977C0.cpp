@@ -1,8 +1,8 @@
 #include "include_asm.h"
 #include "overlays/3253-00/text_003977C0.h"
 
-extern "C" u8 D_15A410[];
-extern "C" u8 D_1688D0[];
+extern u8 D_15A410[];
+extern u8 D_1688D0[];
 
 struct FieldArgumentStore12
 {
@@ -79,12 +79,12 @@ INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_003977C0", func_0039AF
 
 INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_003977C0", func_0039B280);
 
-extern "C" void* func_0039B530(void* value)
+void* func_0039B530(void* value)
 {
     return value;
 }
 
-extern "C" void* func_0039B540(void* value)
+void* func_0039B540(void* value)
 {
     return value;
 }
@@ -128,7 +128,7 @@ INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_003977C0", func_0039E9
 INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_003977C0", func_0039EA50);
 
 /** Return whether the receiver's word at offset 0x14 is nonzero. */
-extern "C" s32 func_0039EB00(void* receiver)
+s32 func_0039EB00(void* receiver)
 {
     FieldNonzeroWord14* object = (FieldNonzeroWord14*)receiver;
     return object->unk14 != 0;
@@ -153,7 +153,7 @@ INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_003977C0", func_0039EC
 
 INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_003977C0", func_0039EDD0);
 
-extern "C" u32 func_0039F070(void* receiver)
+u32 func_0039F070(void* receiver)
 {
     FieldWord1C* object = (FieldWord1C*)receiver;
     return object->unk1C;
@@ -287,7 +287,7 @@ INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_003977C0", func_003A66
 INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_003977C0", func_003A6720);
 
 /** Return whether the receiver's word at offset 0x14 is nonzero. */
-extern "C" s32 func_003A67D0(void* receiver)
+s32 func_003A67D0(void* receiver)
 {
     FieldNonzeroWord14* object = (FieldNonzeroWord14*)receiver;
     return object->unk14 != 0;

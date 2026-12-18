@@ -6,15 +6,9 @@
 #include "overlays/lib/grid_bitset.h"
 #include "overlays/lib/grid_emitter.h"
 
-#ifdef __cplusplus
 class LibClass173F38;
 struct LibColliderList;
 class LibGridCell170;
-#else
-typedef struct LibClass173F38 LibClass173F38;
-typedef struct LibColliderList LibColliderList;
-typedef struct LibGridCell170 LibGridCell170;
-#endif
 
 typedef struct WordNonzeroOwnertext_0043A920
 {
@@ -112,10 +106,6 @@ typedef struct TwoIndexTableAddressOwnertext_0043A920
     u8 pad14[0xC];
     TwoIndexTableEntryOwnertext_0043A920* entries;
 } TwoIndexTableAddressOwnertext_0043A920;
-
-#ifdef __cplusplus
-extern "C" {
-#endif
 
 /**
  * @brief Store the value at receiver offset 0x28.
@@ -255,17 +245,6 @@ void func_00447160(void* object, const void* source);
 
 /** Return the 64-byte table entry at row * (count - 1) + column. */
 void* func_00444EE0(void* object, s32 row, s32 column);
-#ifdef __cplusplus
-}
-#endif
-
-/**
- * @brief Move a grid's colliders with the transform it emits from.
- * @param list Colliders.
- * @param source Transform.
- */
-extern "C" void func_0043CCE0(LibColliderList* list, LibTransform* source);
-#ifdef __cplusplus
 
 /** Partial transform base with vtable D_173BB0 in main data; its subclasses fill in its two extra slots. */
 class LibClass173BB0 : public LibTransform
@@ -310,9 +289,17 @@ public:
     LibClass173490* ripple;
 };
 
+class LibTransform;
+
 /** Colliders a particle grid tests its moving particles against. */
 struct LibColliderList
 {
+    /**
+     * @brief Move a grid's colliders with the transform it emits from.
+     * @param source Transform.
+     */
+    void func_0043CCE0(LibTransform* source);
+
     u8 unk00[2];
     s16 count;
     LibClass173BB0** colliders;
@@ -354,6 +341,13 @@ class LibClass174240 : public LibClass173A40
         virtual void func_slot38();
 
         virtual void func_slotC0();
+
+    /**
+     * @brief Get a cell.
+     * @param index Cell index.
+     * @return The cell's address.
+     */
+    LibGridCell170* func_00444EC0(s32 index);
 
         LibGridCell170* unk14;
         LibGridCell170* unk18;
@@ -496,6 +490,9 @@ class LibClass174050 : public LibClass174240
         }
 };
 
+class LibTransform;
+struct LibGridParticleOutput20;
+
 /** Partial LibClass174050 with vtable D_174120 in main data. */
 class LibClass174120 : public LibClass174050
 {
@@ -514,6 +511,23 @@ class LibClass174120 : public LibClass174050
 
         virtual void func_slot18();
 
+    /**
+     * @brief Run each live particle's script and step it (force field, colliders, swirl, color jitter, trails) into
+     *        draw records.
+     * @param capacity Draw records available.
+     * @param output Draw records; each live particle fills one row of the grid's columns.
+     * @return Draw records used.
+     */
+    s32 func_00445950(s32 capacity, LibGridParticleOutput20* output);
+
+    /**
+     * @brief Set up a grid's particle pass: restart its index, copy the source's transposed matrix, refresh its colliders
+     *        and force field (vf18 from the force, else zero), and load the pass constants (vf17, the frame delta in vf5,
+     *        vf30 and the 255 colour limit in vf29). Vtable slot 0x0C of LibClass174120 and LibClass173F80.
+     * @param source Transform the grid is attached to.
+     */
+    void func_00446EA0(LibTransform* source);
+
         u8* unkb0;
         LibClass173490Entry* unkb4;
         void* unkb8;
@@ -524,7 +538,6 @@ class LibClass174120 : public LibClass174050
         u8 unkc9;
         u8 unkca[6];
 };
-#endif
 
 typedef struct ByteSourceStateOwnertext_0043A920 { u8 pad00[0x57]; u8 state57; u8 pad58[0x48]; const u8* sourceA0; u32 valueA4; } ByteSourceStateOwnertext_0043A920;
 

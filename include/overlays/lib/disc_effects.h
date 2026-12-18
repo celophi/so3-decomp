@@ -5,7 +5,7 @@
 #include "main/main.h"
 #include "overlays/lib/transform.h"
 
-#ifdef __cplusplus
+struct LibVector4;
 
 /**
  * Transform that draws one VIF1 packet of its own, with vtables D_1748D0 and D_174954 in main data; LibClass172080
@@ -44,6 +44,32 @@ public:
      * @param channel DMA channel; unused.
      */
     virtual void complete_dma(u32 channel);
+
+    /**
+     * @brief Write a Gouraud-shaded strip or fan of perspective-textured vertices into the object's packet: each vertex's
+     *        colour, its ST from the projected screen point, and its XYZF2, with the drawing kick suppressed for the
+     *        vertex and the two after it when a vertex falls outside the drawing area or the depth range.
+     * @param count Number of vertices.
+     * @param positions Vertex positions.
+     * @param attributes Per-vertex attribute vectors for the 0x958 microprogram.
+     * @param colors Packed RGBA colour of each vertex.
+     * @param blend Nonzero to alpha blend.
+     * @param fan Nonzero for a fan, zero for a strip.
+     */
+    void func_0044D1D0(s32 count, LibVector4* positions, LibVector4* attributes, u32* colors, u8 blend, s32 fan);
+
+    /**
+     * @brief Add a textured, perspective-projected triangle strip or fan to the object's packet: each point is
+     *        transformed by the matrix in vf1-vf4, its ST coordinates come from the screen position scaled by unk24c /
+     *        unk250, and a vertex whose last three points left the screen or depth range is drawn without a kick.
+     * @param count Number of vertices.
+     * @param positions Vertex positions.
+     * @param attributes Vertex vectors for microprogram 0x958.
+     * @param color Vertex color.
+     * @param blend Nonzero to alpha blend.
+     * @param fan Nonzero for a fan, zero for a strip.
+     */
+    void func_0044D600(s32 count, LibVector4* positions, LibVector4* attributes, u32 color, u8 blend, s32 fan);
 
     u8 unk214[0xC];
     LibVector4 bounding_sphere;
@@ -193,6 +219,5 @@ public:
     u32 alpha;
     u8 unk298[8];
 };
-#endif
 
 #endif

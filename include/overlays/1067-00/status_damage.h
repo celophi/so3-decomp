@@ -6,39 +6,16 @@
 #include "overlays/1067-00/script_actor_commands.h"
 #include "overlays/1067-00/row_containers.h"
 
-#ifdef __cplusplus
-class FieldClass15B800;
+class FieldStatusPanel;
 class ItemCreationClass1746A0;
 class LibContainer;
 struct LibObject174F20;
 struct LibTextWidget;
-#else
-typedef struct FieldClass15B800 FieldClass15B800;
-typedef struct ItemCreationClass1746A0 ItemCreationClass1746A0;
-typedef struct LibContainer LibContainer;
-typedef struct LibObject174F20 LibObject174F20;
-typedef struct LibTextWidget LibTextWidget;
-#endif
 
-#ifdef __cplusplus
-extern "C" {
-#endif
-
-void func_00218D80(FieldScriptObject151D40* object, u32 word, float value);
-
-/**
- * @brief Load the system resource, then create whichever of the batch, container and widgets don't exist yet.
- * @param object Object to set up.
- */
-void func_002D9990(FieldClass15B800* object);
-#ifdef __cplusplus
-}
-#endif
-
-#ifdef __cplusplus
+void func_00218D80(FieldScriptCommandState* object, u32 word, float value);
 
 /** Retained field attachment with a context callback. */
-class FieldClass15B800 : public FieldListObject, public FieldClass1DD400
+class FieldStatusPanel : public FieldListObject, public FieldCallback
 {
 public:
     static void* operator new(u32 size);
@@ -49,9 +26,9 @@ public:
      */
     static void operator delete(void* object);
 
-    FieldClass15B800();
+    FieldStatusPanel();
 
-    virtual ~FieldClass15B800();
+    virtual ~FieldStatusPanel();
 
     /**
      * @brief Report this object's default list kind.
@@ -60,7 +37,7 @@ public:
     virtual s32 get_default_list_kind();
 
     /** @brief Clear the attached resources, detach the object and delete it. */
-    virtual void func_001DD7B0();
+    virtual void release();
 
     virtual void update();
 
@@ -68,10 +45,15 @@ public:
      * @brief Point every widget that wants it at the table entry's image.
      * @param arg Packed image table; nothing changes while the object is inactive or the table has no data.
      */
-    virtual void func_001DDB30(void* arg);
+    virtual void on_notify(void* arg);
 
     /** @brief Deactivate the object and release its batch entry. */
     inline void release_batch_entry();
+
+    /**
+     * @brief Load the system resource, then create whichever of the batch, container and widgets don't exist yet.
+     */
+    void create_widgets();
 
     u32 unk18;
     FieldClass15B770* unk1c;
@@ -93,6 +75,5 @@ public:
     u8 unk70_3_7 : 5;
     u8 unk71[3];
 };
-#endif
 
 #endif

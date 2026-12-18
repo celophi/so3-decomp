@@ -6,5 +6,5 @@ __dt__16FieldClass173F80Fv
 // (LibClass172320 copy at 0x2D72B0); the kept copy is Lib's at 0x412930.
 __dt__14LibClass1723F0Fv
 // field_transition_unused_scale stands in for whatever used the double helpers
-// before FieldClass1524C0::update; nothing calls it, so the linker drops it.
+// before FieldTextureTransition::update; nothing calls it, so the linker drops it.
 field_transition_unused_scale__Ff

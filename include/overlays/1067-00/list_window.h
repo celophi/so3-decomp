@@ -4,13 +4,8 @@
 #include "types.h"
 #include "overlays/1067-00/window_base.h"
 
-#ifdef __cplusplus
 struct FieldObjectCE8D0;
 struct LibDrawWidget;
-#else
-typedef struct FieldObjectCE8D0 FieldObjectCE8D0;
-typedef struct LibDrawWidget LibDrawWidget;
-#endif
 
 /** Field list parameters preceding the callback base. */
 typedef struct FieldStateCE420
@@ -41,10 +36,6 @@ typedef struct FieldStateCE420
     u8 unk3d[3];
 } FieldStateCE420;
 
-#ifdef __cplusplus
-extern "C" {
-#endif
-
 /**
  * @brief Store two byte values and two halfwords, copy the current floats, and clear related state.
  * @param object Receiver to update.
@@ -68,11 +59,7 @@ u16 func_002CDFB0(FieldStateCE420* object);
  * @return One.
  */
 int func_002CD9E0(void* object);
-#ifdef __cplusplus
-}
-#endif
 
-#ifdef __cplusplus
 class FieldClass15AE60 : public FieldStateCE420
 {
 public:
@@ -95,6 +82,17 @@ public:
      * @param selected Relative selection index; stored as a byte.
      */
     void configure_selection(s32 count, s32 start, s32 selected);
+
+    /**
+     * @brief Move the list selection with the direction buttons and page with the shoulder buttons.
+     * @return True when the selection, scroll or page changed (a cursor sound is played).
+     */
+    bool handle_navigation();
+
+    /**
+     * @brief Step the list's row scroll and move the scroll indicator with it.
+     */
+    void step_scroll();
 
     FieldClass153170* selection_marker;
     LibWidget* unk48[15];
@@ -146,6 +144,5 @@ public:
      */
     virtual void func_slot110(u8 value);
 };
-#endif
 
 #endif

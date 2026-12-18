@@ -9,7 +9,7 @@
  */
 static inline u32 field_random()
 {
-    return D_001B65B8 = 1664525L * D_001B65B8 + 1013904223L;
+    return g_random_seed = 1664525L * g_random_seed + 1013904223L;
 }
 
 /**

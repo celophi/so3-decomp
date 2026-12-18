@@ -4,12 +4,11 @@
 #include "types.h"
 #include "overlays/lib/model.h"
 
-#ifdef __cplusplus
 /** Screen-to-texture scale of the captured frame (LibClass174840::build_packet); model packets' texture scrolls start from it. */
-extern "C" LibVector4 D_00508210[];
+extern LibVector4 D_00508210[];
 
 /** Texture offset of the captured frame (LibClass174840::build_packet); model packets' texture scrolls start from it. */
-extern "C" LibVector4 D_00508220[];
+extern LibVector4 D_00508220[];
 
 /** Partial view of the model's draw packet at unk220, written through the uncached accelerated segment. */
 typedef struct LibModelPacketHeader
@@ -65,6 +64,5 @@ static inline u32 lib_model_test_register(const LibColorModel* model, const LibC
 
     return datm | (date | (test & ~0xC000));
 }
-#endif
 
 #endif

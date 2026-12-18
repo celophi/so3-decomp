@@ -46,15 +46,11 @@ struct LibFieldPointer634
 
 LibMatrix44Value func_004CF7C0(const LibMatrix44Value& left, const LibMatrix44Value& right);
 
-void func_004D0260(LibImageRegistry* registry, LibRenderResource* resource);
-
-s32 func_004D02E0(LibImageRegistry* registry, LibRenderResource* resource);
-
 /**
  * @brief Hand the camera's view-projection matrix to the VU0 microprogram at 0x1F0.
  * @param camera Camera whose matrices are used.
  */
-extern "C" void lib_load_camera_screen_matrix(const LibCamera* camera)
+void lib_load_camera_screen_matrix(const LibCamera* camera)
 {
     LibMatrix44Value matrix = func_004CF7C0(camera->projection_matrix, camera->view_matrix);
     vu0_start_microprogram_1f0_vf5_vf8(&matrix);
@@ -111,7 +107,7 @@ void* LibResourceBuffer::find_child_data(s32 index)
     return 0;
 }
 
-extern "C" LibImageRegistry* g_image_registry;
+extern LibImageRegistry* g_image_registry;
 
 /** Header shared by a resource's part records: each one gives its own size. */
 struct LibResourceRecord
@@ -122,50 +118,47 @@ struct LibResourceRecord
 
 /**
  * @brief Borrow data for a resource and register it with the image registry.
- * @param resource Resource to fill.
  * @param data Data the resource doesn't own.
  */
-extern "C" void func_004D5A50(LibResourceBuffer* resource, void* data)
+void LibResourceBuffer::borrow_data(void* data)
 {
-    resource->data = data;
-    resource->external_data = 1;
-    func_004D02E0(g_image_registry, resource);
-    resource->registered = 1;
+    this->data = data;
+    external_data = 1;
+    g_image_registry->func_004D02E0(this);
+    registered = 1;
 }
 
 /**
  * @brief Return the record at a resource's second cursor and move that cursor to the next one.
- * @param resource Resource to read.
  * @return The record, or null at the end.
  */
-extern "C" void* func_004D5A90(LibResourceBuffer* resource)
+void* LibResourceBuffer::func_004D5A90()
 {
-    LibResourceRecord* record = static_cast<LibResourceRecord*>(resource->unk10);
+    LibResourceRecord* record = static_cast<LibResourceRecord*>(unk10);
 
     if (record->size == 0)
     {
         return 0;
     }
 
-    resource->unk10 = reinterpret_cast<u8*>(record) + record->size;
+    unk10 = reinterpret_cast<u8*>(record) + record->size;
     return record;
 }
 
 /**
  * @brief Return the record at a resource's cursor and move the cursor to the next one.
- * @param resource Resource to read.
  * @return The record, or null at the end.
  */
-extern "C" void* func_004D5AC0(LibResourceBuffer* resource)
+void* LibResourceBuffer::func_004D5AC0()
 {
-    LibResourceRecord* record = static_cast<LibResourceRecord*>(resource->record_cursor);
+    LibResourceRecord* record = static_cast<LibResourceRecord*>(record_cursor);
 
     if (record->size == 0)
     {
         return 0;
     }
 
-    resource->record_cursor = reinterpret_cast<u8*>(record) + record->size;
+    record_cursor = reinterpret_cast<u8*>(record) + record->size;
     return record;
 }
 
@@ -174,7 +167,7 @@ extern "C" void* func_004D5AC0(LibResourceBuffer* resource)
  * @param resource Resource to measure.
  * @return Size in bytes, or zero without storage.
  */
-extern "C" u32 func_004D5AF0(LibResourceBuffer* resource)
+u32 func_004D5AF0(LibResourceBuffer* resource)
 {
     LibResourceChunkHeader* chunk;
 
@@ -200,7 +193,7 @@ extern "C" u32 func_004D5AF0(LibResourceBuffer* resource)
  * @param resource Resource to read.
  * @return Payload pointer, or null without storage.
  */
-extern "C" u8* func_004D5B50(LibResourceBuffer* resource)
+u8* func_004D5B50(LibResourceBuffer* resource)
 {
     if (resource->external_data)
     {
@@ -214,7 +207,7 @@ extern "C" u8* func_004D5B50(LibResourceBuffer* resource)
  * @brief Point a resource's second cursor at its first record, 0x70 bytes into its storage.
  * @param resource Resource to rewind.
  */
-extern "C" void func_004D5BB0(LibResourceBuffer* resource)
+void func_004D5BB0(LibResourceBuffer* resource)
 {
     if (resource->external_data)
     {
@@ -232,7 +225,7 @@ extern "C" void func_004D5BB0(LibResourceBuffer* resource)
  * The records start 0x60 bytes into the payload, taken from the override when one is set.
  * @param resource Resource to rewind.
  */
-extern "C" void func_004D5C10(LibResourceBuffer* resource)
+void func_004D5C10(LibResourceBuffer* resource)
 {
     if (resource->payload_override != 0)
     {
@@ -255,7 +248,7 @@ void LibResourceBuffer::unregister()
     {
         registered = 0;
         release_textures();
-        func_004D0260(g_image_registry, this);
+        g_image_registry->func_004D0260(this);
     }
 }
 
@@ -265,7 +258,7 @@ LibResourceBuffer::~LibResourceBuffer()
     if (registered)
     {
         release_textures();
-        func_004D0260(g_image_registry, this);
+        g_image_registry->func_004D0260(this);
     }
 
     if (!external_data)
@@ -312,14 +305,13 @@ static inline s32 mesh_record_count(const LibMeshHeader& mesh)
 /**
  * @brief Find the model's render-data record for an index and report its image's two keys, resolving an offset
  * record to a pointer on the way.
- * @param model Model whose mesh holds the records.
  * @param index Record index.
  * @param first_key Receives the image's first key.
  * @param second_key Receives the image's second key.
  */
-extern "C" void func_004D5E10(LibModel* model, s32 index, u32* first_key, u32* second_key)
+void LibModel::func_004D5E10(s32 index, u32* first_key, u32* second_key)
 {
-    LibMeshHeader* mesh = reinterpret_cast<LibMeshHeader*>(lib_resource_payload(model->resource));
+    LibMeshHeader* mesh = reinterpret_cast<LibMeshHeader*>(lib_resource_payload(resource));
 
     if (mesh->unk38 == 0)
     {
@@ -374,12 +366,11 @@ extern "C" void func_004D5E10(LibModel* model, s32 index, u32* first_key, u32* s
 
 /**
  * @brief Return the size of a model's mesh payload: the size its header gives, or the chunk's payload size.
- * @param model Model to measure.
  * @return Size in bytes, or zero without a resource.
  */
-extern "C" u32 func_004D5F50(LibModelBase* model)
+u32 LibModelBase::payload_size()
 {
-    LibResourceBuffer* resource = model->resource;
+    LibResourceBuffer* resource = this->resource;
 
     if (!resource)
     {
@@ -467,7 +458,7 @@ void LibModelBase::set_fog_enabled(u8 enabled)
         {
             for (s32 i = 0; i < count; i++)
             {
-                LibMeshPartRecord* record = static_cast<LibMeshPartRecord*>(func_004D5AC0(resource));
+                LibMeshPartRecord* record = static_cast<LibMeshPartRecord*>(resource->func_004D5AC0());
 
                 if (record->unk14 & 1)
                 {
@@ -487,7 +478,7 @@ void LibModelBase::set_fog_enabled(u8 enabled)
         {
             for (s32 i = 0; i < count; i++)
             {
-                LibMeshPartRecord* record = static_cast<LibMeshPartRecord*>(func_004D5AC0(resource));
+                LibMeshPartRecord* record = static_cast<LibMeshPartRecord*>(resource->func_004D5AC0());
 
                 if (record->unk14 & 1)
                 {
@@ -509,7 +500,7 @@ void LibModelBase::set_fog_enabled(u8 enabled)
     }
 }
 
-extern "C" void* func_004D6230(void* receiver, u32 arg1, u32 arg2)
+void* func_004D6230(void* receiver, u32 arg1, u32 arg2)
 {
     LibFieldPointer634* object = (LibFieldPointer634*)receiver;
     return func_00448A10(object->unk634, arg1, arg2);
@@ -533,7 +524,7 @@ void LibModelBase::release_resource()
  */
 s32 LibModelBase::borrow_mesh(void* data)
 {
-    func_004D5A50(resource, data);
+    resource->borrow_data(data);
     resource->children = &get_render_channels()->sentinel;
     LibMeshHeader* header = reinterpret_cast<LibMeshHeader*>(lib_resource_active_payload(resource));
 

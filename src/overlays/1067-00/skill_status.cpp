@@ -9,6 +9,11 @@
 
 struct FieldState100
 {
+    /**
+     * @brief Clear an inactive state flag or activate once.
+     */
+    void func_002C0390();
+
     u8 pad[0x3B];
     u8 unk3b;
     u8 pad3c[0x34];
@@ -19,12 +24,15 @@ struct FieldState100
     s32 unk100;
 };
 
-extern "C" void func_4C74E0(FieldState100* state);
-
-extern "C" void func_462320(FieldState100* state, s32, s32);
+void func_462320(FieldState100* state, s32, s32);
 
 struct FieldProgressState
 {
+    /**
+     * @brief Advance a progress value while its mode is active.
+     */
+    void func_002BFF40();
+
     u8 pad00[0xCE];
     u8 changed;
     u8 padCF[0x11];
@@ -83,19 +91,19 @@ SkillStatusAttachment::~SkillStatusAttachment()
 {
 }
 
-extern "C" void func_002BFF40(FieldProgressState* self)
+void FieldProgressState::func_002BFF40()
 {
-    if (self->mode == 1)
+    if (mode == 1)
     {
-        self->progress += 128.0f * g_field_runtime->rate;
+        progress += 128.0f * g_field_runtime->rate;
 
-        if (self->progress >= 128.0f)
+        if (progress >= 128.0f)
         {
-            self->progress = 128.0f;
-            self->mode = 0;
+            progress = 128.0f;
+            mode = 0;
         }
 
-        self->changed = 1;
+        changed = 1;
     }
 }
 
@@ -220,19 +228,19 @@ void FieldClass159FE0::draw()
     }
 }
 
-extern "C" void func_002C0390(FieldState100* state)
+void FieldState100::func_002C0390()
 {
-    if (state->unk100 == 0)
+    if (unk100 == 0)
     {
-        state->unk3b = 0;
+        unk3b = 0;
         return;
     }
 
-    if (state->unk3b == 0)
+    if (unk3b == 0)
     {
         resident_heap_do_nothing();
-        func_4C74E0(state);
-        func_462320(state, state->unk70, state->unkB8);
-        state->unk3b = 1;
+        reinterpret_cast<LibTextWidget*>(this)->func_004C74E0();
+        func_462320(this, unk70, unkB8);
+        unk3b = 1;
     }
 }

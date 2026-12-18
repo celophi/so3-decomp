@@ -53,7 +53,7 @@ union FieldQuadColors
     LibWidgetColors4C5590 colors;
 } __attribute__((aligned(16)));
 
-extern "C" const FieldQuadColors D_30EC40;
+extern const FieldQuadColors D_30EC40;
 
 /**
  * @brief Set the quad's four colors from their low 24 bits and mark it for redraw.
@@ -123,7 +123,7 @@ static inline u32 gray(u8 level)
  * @param height Panel height.
  * @return One once the panel is set up, or zero without a parent.
  */
-extern "C" s32 func_002D5290(FieldClass15B200* object, u8 first, u8 second, const LibWidgetColors4C5590* colors,
+s32 create_coloured_panel(FieldClass15B200* object, u8 first, u8 second, const LibWidgetColors4C5590* colors,
                              float x, float y, float width, float height)
 {
     if (object->unk00 == 0)
@@ -488,7 +488,7 @@ void ItemCreationOptionResourceDisplay::func_00413D20()
 }
 
 /** @brief Clear the resource pointers, indices and trailing update flags. */
-void ItemCreationOptionResourceDisplay::func_002D6410()
+void ItemCreationOptionResourceDisplay::clear_resources()
 {
     unkcc = 0;
     unkd0 = 0;

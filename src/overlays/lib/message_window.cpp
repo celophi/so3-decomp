@@ -35,9 +35,9 @@ void func_0045F640(void* object);
 
 void func_0045F650(void* object);
 
-extern "C" void lib_multiline_text_set_resource(LibObject174D90* object, u32 source, s32 key, u32 mode, u32 flag);
+void lib_multiline_text_set_resource(LibObject174D90* object, u32 source, s32 key, u32 mode, u32 flag);
 
-extern "C" s32 lib_multiline_text_init_resource_rectangle(LibObject174D90* object, float x, float y, float width, float height, s32 slot, s32 key, u32 mode, bool flag);
+s32 lib_multiline_text_init_resource_rectangle(LibObject174D90* object, float x, float y, float width, float height, s32 slot, s32 key, u32 mode, bool flag);
 
 /** @brief Hook run when the text restarts; the base window does nothing. */
 void LibMessageWindow::func_00461960()
@@ -308,7 +308,6 @@ void LibMessageWindow::func_0044B100(bool first, bool second, bool third)
 /**
  * @brief Set the message window up at a position and size: its frame, cursor, two clipping widgets and its text,
  *        loaded from a keyed text.
- * @param window Window to set up.
  * @param source Resource source word.
  * @param key Text resource key.
  * @param mode Drawing mode; bit 17 hides the text, bit 18 keeps the cursor detached from it.
@@ -319,70 +318,69 @@ void LibMessageWindow::func_0044B100(bool first, bool second, bool third)
  * @param flag Resource state flag.
  * @return One on success, or zero when a widget can't be set up.
  */
-extern "C" s32 func_00461FA0(LibMessageWindow* window, u32 source, s32 key, u32 mode, float x, float y, float width,
-                             float height, bool flag)
+s32 LibMessageWindow::setup(u32 source, s32 key, u32 mode, float x, float y, float width, float height, bool flag)
 {
-    window->source = source;
-    window->key = key;
-    window->mode = mode;
-    lib_container_init(window, 4, x, y, 0, 0.0f, 0);
+    this->source = source;
+    this->key = key;
+    this->mode = mode;
+    lib_container_init(this, 4, x, y, 0, 0.0f, 0);
 
-    if (!window->frame.init_frame(width, height))
+    if (!frame.init_frame(width, height))
     {
         return 0;
     }
 
-    if (!func_00468230(&window->unk180, width - 28.0f, height - 8.0f))
+    if (!unk180.func_00468230(width - 28.0f, height - 8.0f))
     {
         return 0;
     }
 
-    if (!lib_scissor_init_rectangle(&window->unka18, 0.0f, 16.0f, width, height - 32.0f))
+    if (!lib_scissor_init_rectangle(&unka18, 0.0f, 16.0f, width, height - 32.0f))
     {
         return 0;
     }
 
-    if (!lib_scissor_init_reset(&window->unka6c, 1))
+    if (!lib_scissor_init_reset(&unka6c, 1))
     {
         return 0;
     }
 
-    if (!lib_multiline_text_init_resource_rectangle(&window->text, 16.0f, 16.0f, width - 32.0f, height - 32.0f,
-                                                     window->source, window->key, window->mode, flag))
+    if (!lib_multiline_text_init_resource_rectangle(&text, 16.0f, 16.0f, width - 32.0f, height - 32.0f,
+                                                     this->source, this->key, this->mode, flag))
     {
         return 0;
     }
 
-    window->text.owner = window;
-    window->frame.unk3d = 0;
-    window->unk180.unk3d = 0;
-    window->text.unk3d = 0;
+    text.owner = this;
+    frame.unk3d = 0;
+    unk180.unk3d = 0;
+    text.unk3d = 0;
 
-    if (window->mode & 0x20000)
+    if (this->mode & 0x20000)
     {
-        window->text.visible = 0;
+        text.visible = 0;
     }
 
-    if (!(window->mode & 0x40000))
+    if (!(this->mode & 0x40000))
     {
-        window->text.unk114 = &window->unk180;
+        text.unk114 = &unk180;
     }
 
-    lib_container_attach_widget(window, &window->frame);
-    lib_container_attach_widget(window, &window->unka18);
-    lib_container_attach_widget(window, &window->text);
-    lib_container_attach_widget(window, &window->unka6c);
-    lib_container_attach_widget(window, &window->unk180);
-    window->state = 0;
-    window->unk1064 = 0;
-    window->unk1063 = 0;
-    window->unk1062 = 0;
-    window->unk1061 = 0;
-    window->unk1060 = 0;
-    window->unk105f = 0;
-    window->unk105e = 0;
-    window->unk105d = 0;
-    window->unk105c = 0;
+    lib_container_attach_widget(this, &frame);
+    lib_container_attach_widget(this, &unka18);
+    lib_container_attach_widget(this, &text);
+    lib_container_attach_widget(this, &unka6c);
+    lib_container_attach_widget(this, &unk180);
+    state = 0;
+    unk1064 = 0;
+    unk1063 = 0;
+    unk1062 = 0;
+    unk1061 = 0;
+    unk1060 = 0;
+    unk105f = 0;
+    unk105e = 0;
+    unk105d = 0;
+    unk105c = 0;
     return 1;
 }
 

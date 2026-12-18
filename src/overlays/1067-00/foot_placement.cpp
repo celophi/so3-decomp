@@ -26,9 +26,9 @@ static inline float field_length(const FieldVec4B& v)
  * @param mask Flag bits.
  * @return Whether the actor has a surface record with any of the bits set.
  */
-static inline bool field_surface_flag(const FieldClass152F00* actor, u16 mask)
+static inline bool field_surface_flag(const FieldCharacterActor* actor, u16 mask)
 {
-    const u16* surface = static_cast<const u16*>(actor->unk388);
+    const u16* surface = static_cast<const u16*>(actor->key_table);
     return surface ? (surface[1] & mask) != 0 : 0;
 }
 
@@ -40,18 +40,18 @@ static inline bool field_surface_flag(const FieldClass152F00* actor, u16 mask)
  */
 s32 FieldFootPlacement::update(s32 planted)
 {
-    if (actor->unk7c == 0 || foot == 0)
+    if (actor->scene == 0 || foot == 0)
     {
         return 0;
     }
 
     float sink = 0.0f;
-    FieldClass152E90* tremor = static_cast<FieldClass152E90*>(
-        func_00217A90(reinterpret_cast<FieldClass151D40*>(g_field_context_ref->context->unk38), 5));
+    FieldCameraShake* tremor = static_cast<FieldCameraShake*>(
+        find_attached_object(reinterpret_cast<FieldScript*>(g_field_context_ref->context->script), 5));
 
     if (tremor)
     {
-        sink = tremor->unk60;
+        sink = tremor->light_offset_y;
     }
 
     if (!foot->matrix_ready)
@@ -62,7 +62,7 @@ s32 FieldFootPlacement::update(s32 planted)
     field_transform_position(foot, &foot_position);
     foot_position.y += step_distance - sink;
 
-    if (!(actor->unk20.y - 10.0f + unka4 <= foot_position.y))
+    if (!(actor->position.y - 10.0f + unka4 <= foot_position.y))
     {
         if (unkac_0 && unkac_1)
         {
@@ -115,7 +115,7 @@ s32 FieldFootPlacement::update(s32 planted)
         }
     }
 
-    if (reinterpret_cast<FieldClass1516A0*>(g_field_context_ref->context->unk38)->unk4c8_0)
+    if (reinterpret_cast<FieldDisplayScript*>(g_field_context_ref->context->script)->unk4c8_0)
     {
         return 0;
     }
@@ -124,12 +124,12 @@ s32 FieldFootPlacement::update(s32 planted)
     {
         unkac_4 = 0;
         FieldVec4B probe = FieldVec4A(foot_position.x, ground_height, foot_position.z, 1.0f);
-        FieldClass153CD0* scene = reinterpret_cast<FieldClass153CD0*>(g_field_context_ref->context->unk08);
-        D_001B6288 = actor->unk2e0 == 0 ? 2 : 1;
+        FieldLoader* scene = reinterpret_cast<FieldLoader*>(g_field_context_ref->context->loader);
+        D_001B6288 = actor->actor_kind == 0 ? 2 : 1;
         D_001B628C = 0xFF;
-        ground_height = func_00259040(scene, reinterpret_cast<const FieldVec4A*>(&probe));
+        ground_height = scene->nearest_ground_height(reinterpret_cast<const FieldVec4A*>(&probe));
 
-        if (field_surface_flag(actor, 4) && actor->unk564 < -0.3f && ground_height < foot_position.y - 8.0f)
+        if (field_surface_flag(actor, 4) && actor->slope < -0.3f && ground_height < foot_position.y - 8.0f)
         {
             probe.y -= step_distance - 2.0f;
             lib_solve_ik_chain(foot, reinterpret_cast<const LibVector4*>(&probe), 2, 5, 0, 0.4f);
@@ -148,8 +148,8 @@ s32 FieldFootPlacement::update(s32 planted)
         unkac_1 = unkac_3 = 1;
         ground_height = 0.0f;
         bool release = 1;
-        FieldClass1502E0* motion = actor->unk3a0;
-        FieldClass150280* node;
+        FieldMotionList* motion = actor->motion_list;
+        FieldMotionNode* node;
         LibAnimation* animation;
 
         if (motion && step && (node = motion->unk7c) && (animation = node->unk14))
@@ -200,12 +200,12 @@ s32 FieldFootPlacement::update(s32 planted)
  * @param toe_name Toe transform's name.
  * @param step_name Step marker's name.
  */
-FieldFootPlacement::FieldFootPlacement(FieldClass152F00* owner, const char* foot_name, const char* toe_name,
+FieldFootPlacement::FieldFootPlacement(FieldCharacterActor* owner, const char* foot_name, const char* toe_name,
                                        const char* step_name)
 {
     reset_targets();
     actor = owner;
-    LibEntryManager* entries = static_cast<LibEntryManager*>(actor->unk7c);
+    LibEntryManager* entries = static_cast<LibEntryManager*>(actor->scene);
     foot = static_cast<LibTransform*>(lib_find_named_entry(entries, foot_name));
     toe = static_cast<LibTransform*>(lib_find_named_entry(entries, toe_name));
     step = static_cast<LibTransform*>(lib_find_named_entry(entries, step_name));
@@ -238,7 +238,7 @@ FieldFootPlacement::FieldFootPlacement(FieldClass152F00* owner, const char* foot
         step_distance = field_length(offset);
     }
 
-    unk90 = ground_height = actor->unk554;
+    unk90 = ground_height = actor->ground_height;
     unka8 = 0;
     unkac_0 = 0;
     unkac_1 = 1;

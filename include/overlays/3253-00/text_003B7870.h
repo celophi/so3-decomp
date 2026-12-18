@@ -3,10 +3,6 @@
 
 #include "types.h"
 
-#ifdef __cplusplus
-extern "C" {
-#endif
-
 /**
  * @brief Return the address of the nested state word at offset 0x60.
  * @param object Object containing the nested state pointer at offset 0x50.
@@ -172,7 +168,6 @@ void func_003C5010(void* object);
  * @param object Receiver whose byte at +0x36C is updated.
  */
 void func_003C5430(void* object);
-
 
 /**
  * @brief Perform no work.
@@ -362,9 +357,5 @@ s32 func_003C7490(void* object);
  * @return Always 1.
  */
 s32 func_003C74C0(void* object);
-
-#ifdef __cplusplus
-}
-#endif
 
 #endif

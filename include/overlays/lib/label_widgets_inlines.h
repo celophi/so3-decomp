@@ -5,7 +5,6 @@
 #include "overlays/lib/panel.h"
 #include "overlays/lib/text_widget.h"
 
-#ifdef __cplusplus
 inline ItemCreationClass1746A0::~ItemCreationClass1746A0()
 {
 }
@@ -15,6 +14,5 @@ inline ItemCreationClass1746A0::~ItemCreationClass1746A0()
 inline LibCallbackTransform::~LibCallbackTransform()
 {
 }
-#endif
 
 #endif

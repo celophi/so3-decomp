@@ -1,15 +1,15 @@
 #include "include_asm.h"
 #include "overlays/3454-00/text_0021D990.h"
+#include "overlays/lib/movement_widget_inlines.h"
 
-extern "C" void func_4C4960(void* object);
+void func_4C4960(void* object);
 
-extern "C" u8 D_172870[];
-extern "C" u8 D_172600[];
-extern "C" u8 D_172410[];
+extern u8 D_172870[];
+extern u8 D_172600[];
+extern u8 D_172410[];
 
-extern "C" void func_464B10(void* object);
+void func_464B10(void* object);
 
-extern "C" {
 void func_4D00B0(void* object);
 
 void func_461830(void* embedded, void* adjusted);
@@ -19,8 +19,6 @@ typedef struct ByteSetterOwnertext_0021D990
     u8 unk00[0x3D];
     u8 unk3d;
 } ByteSetterOwnertext_0021D990;
-
-
 
 INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0021D990", func_0021D990);
 
@@ -112,15 +110,18 @@ INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0021D990", func_00224D
 
 INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0021D990", func_00224DD0);
 
-INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0021D990", func_00224ED0);
+INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0021D990", __dt__14LibClass172320Fv);
 
-INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0021D990", func_00224FD0);
+INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0021D990", __dt__14LibClass1722E0Fv);
 
 INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0021D990", func_00225060);
 
 INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0021D990", func_002250D0);
 
-INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0021D990", func_00225140);
+/** @brief Release the movement storage and destroy the widget base. */
+ItemCreationClass175030::~ItemCreationClass175030()
+{
+}
 
 INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0021D990", func_002251D0);
 
@@ -150,7 +151,7 @@ INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0021D990", func_002261
 
 INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0021D990", func_00226200);
 
-INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0021D990", func_002262D0);
+INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0021D990", __dt__14LibClass1723F0Fv);
 
 void* func_002264B0(void* receiver)
 {
@@ -168,7 +169,7 @@ INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0021D990", func_002265
 
 INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0021D990", func_00226610);
 
-extern "C" void* func_00226670(void* object)
+void* func_00226670(void* object)
 {
     func_4C4960(object);
     *(void**)object = D_172870;
@@ -177,19 +178,19 @@ extern "C" void* func_00226670(void* object)
     return object;
 }
 
-INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0021D990", func_002266B0);
+INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0021D990", __ct__23ItemCreationClass175030Fv);
 
-INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0021D990", func_00226720);
+INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0021D990", __dt__16LibMovementStateFv);
 
-INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0021D990", func_00226780);
+INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0021D990", __ct__14LibClass1722E0Fv);
 
 INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0021D990", func_002267F0);
 
-INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0021D990", func_00226850);
+INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0021D990", __ct__12LibContainerFv);
 
 INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0021D990", func_002268B0);
 
-extern "C" void* func_00226900(void* object)
+void* func_00226900(void* object)
 {
     func_4C4960(object);
     *(void**)object = D_172600;
@@ -340,4 +341,3 @@ INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0021D990", func_0022D8
 
 INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0021D990", func_0022D940);
 
-}

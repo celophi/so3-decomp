@@ -4,13 +4,7 @@
 #include "types.h"
 #include "overlays/1067-00/object_lists.h"
 
-#ifdef __cplusplus
 class FieldInputState;
-#else
-typedef struct FieldInputState FieldInputState;
-#endif
-
-#ifdef __cplusplus
 
 /** Field input object with eight transient control words. */
 class FieldInputState : public FieldListObject
@@ -28,7 +22,7 @@ public:
      */
     virtual s32 get_default_list_kind();
 
-    virtual void func_001DD7B0();
+    virtual void release();
 
     /** @brief Update this registered object. */
     virtual void update();
@@ -42,6 +36,5 @@ public:
     u32 button_masks[8];
     s32 axes[4];
 };
-#endif
 
 #endif

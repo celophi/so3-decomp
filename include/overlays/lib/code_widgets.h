@@ -5,13 +5,8 @@
 #include "main/item_category.h"
 #include "overlays/lib/draw_widget.h"
 
-#ifdef __cplusplus
 struct LibObject172410;
 struct LibObject172440;
-#else
-typedef struct LibObject172410 LibObject172410;
-typedef struct LibObject172440 LibObject172440;
-#endif
 
 /** Four-byte factor record of the D_00504AA0 table, indexed by factor ID minus one. */
 typedef struct LibRecord504AA0
@@ -23,10 +18,6 @@ typedef struct LibRecord504AA0
     u32 dropped : 1;
     u32 unk1d : 3;
 } LibRecord504AA0;
-
-#ifdef __cplusplus
-extern "C" {
-#endif
 
 /**
  * @brief Look up one of the eleven codes at D_00505620 by its one-based position.
@@ -69,16 +60,14 @@ s32 lib_item_code_init_rectangle(LibObject172410* object, float x, float y, floa
  * @return One on successful initialization, otherwise zero.
  */
 s32 lib_detail_code_init_rectangle(LibObject172440* object, u16 code, u8 variation, u8 flag, float x, float y, float width, float height);
-#ifdef __cplusplus
-}
-#endif
 
 /** Code lists that func_0040AFA0 points into its loaded resource. */
 
 /** Code tables that func_0040AFA0 points into its loaded resource. */
 
-extern "C" const LibRecord504AA0 D_00504AA0[];
-#ifdef __cplusplus
+extern const LibRecord504AA0 D_00504AA0[];
+struct LibTextExtent;
+
 /** Item code widget with MAIN vtable at 0x172410. */
 struct LibObject172410 : public LibDrawWidget
 {
@@ -92,6 +81,12 @@ struct LibObject172410 : public LibDrawWidget
 
     /** @brief Draw the code widget. */
     virtual void draw();
+
+    /**
+     * @brief Lay the item code widget's text out off screen and measure it.
+     * @return Extent of the laid-out text.
+     */
+    LibTextExtent* func_00413D30();
 
     u16 unkfc;
     u8 unkfe;
@@ -115,6 +110,5 @@ struct LibObject172440 : public LibDrawWidget
     u8 unkfe;
     u8 unkff;
 };
-#endif
 
 #endif

@@ -3,10 +3,6 @@
 
 #include "types.h"
 
-#ifdef __cplusplus
-extern "C" {
-#endif
-
 void func_0024AD60(void* object);
 
 /**
@@ -28,9 +24,5 @@ s32 func_0024A960(void* receiver, void* arg1, s32 arg2, s32 arg3);
  * @return Operation result.
  */
 s32 func_0024A980(void* receiver, void* arg1, s32 arg2, s32 arg3);
-
-#ifdef __cplusplus
-}
-#endif
 
 #endif

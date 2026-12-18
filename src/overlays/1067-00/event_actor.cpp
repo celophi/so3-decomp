@@ -15,27 +15,19 @@
 #include "overlays/lib/save_data.h"
 #include "main/utility.h"
 #include "overlays/lib/field_runtime.h"
-
-extern "C" void func_002CB1D0(FieldClass15AC40* actor, const FieldVec4A* position, float strength);
-
-extern "C" void func_0027F3E0(void* effects, const FieldVec4B* origin, const FieldVec4B* direction, s32 count);
-
-extern "C" s32 func_002789F0(FieldClass154D20* channel, void* resource);
+#include "overlays/1067-00/grid_effect.h"
 
 /** "COVER", the name of the scene entry the actor turns. */
-extern "C" const char D_31AAA8[];
-
-extern "C" s32 func_461FA0(LibMessageWindow* window, u32 source, s32 key, u32 mode, float x, float y, float width,
-                           float height, bool flag);
+extern const char D_31AAA8[];
 
 /**
  * @brief Test the field's message hold flag.
  * @param object Field context object holding the flag.
  * @return True when a window holds it.
  */
-static inline bool message_hold_taken(const ResidentContextObject38* object)
+static inline bool message_hold_taken(const ResidentContextScript* object)
 {
-    return object->unk4c8_0;
+    return object->event_active;
 }
 
 /** @brief Destroy the window base; its members are destroyed by out-of-line calls. */
@@ -48,15 +40,15 @@ inline LibMessageWindow::~LibMessageWindow()
 #pragma push
 #pragma inline_depth(1)
 /** @brief Destroy the window. */
-FieldClass1537F0::~FieldClass1537F0()
+FieldNotifyingMessageWindow::~FieldNotifyingMessageWindow()
 {
 }
 #pragma pop
 
 /** @brief Cut the text short the first time the field asks for it, then run the window's states. */
-void FieldClass1537F0::func_00412C40()
+void FieldNotifyingMessageWindow::func_00412C40()
 {
-    if (g_field_context_ref->context->unkde_2)
+    if (g_field_context_ref->context->transition_active)
     {
         if (!cut)
         {
@@ -80,24 +72,24 @@ void FieldClass1537F0::func_00412C40()
  * @param matrix Packet matrix.
  * @param context Packet context.
  */
-void FieldClass1537F0::build_packet(const void* matrix, void* context)
+void FieldNotifyingMessageWindow::build_packet(const void* matrix, void* context)
 {
     LibCallbackTransform::build_packet(matrix, context);
 }
 
 /** @brief Destroy the window, then tell the receiver it closed. */
-void FieldClass1537F0::func_004619B0()
+void FieldNotifyingMessageWindow::func_004619B0()
 {
     destroy();
 
     if (receiver)
     {
-        receiver->func_001DDB30((void*)2);
+        receiver->on_notify((void*)2);
     }
 }
 
 /** @brief Rise into place, cut the text short the first time the field asks for it, then run the window's states. */
-void FieldClass1538D0::func_00412C40()
+void FieldRisingMessageWindow::func_00412C40()
 {
     if (!(rise <= 0.0f))
     {
@@ -114,7 +106,7 @@ void FieldClass1538D0::func_00412C40()
         set_position(position.x, y);
     }
 
-    if (g_field_context_ref->context->unkde_2)
+    if (g_field_context_ref->context->transition_active)
     {
         cut_requested = true;
 
@@ -140,7 +132,7 @@ void FieldClass1538D0::func_00412C40()
  * @param matrix Packet matrix.
  * @param context Packet context.
  */
-void FieldClass1538D0::build_packet(const void* matrix, void* context)
+void FieldRisingMessageWindow::build_packet(const void* matrix, void* context)
 {
     LibCallbackTransform::build_packet(matrix, context);
 }
@@ -154,17 +146,17 @@ void FieldClass1538D0::build_packet(const void* matrix, void* context)
  * @param sound_type Opening sound: 0 and 1 are plain chimes, 2 and 0x7F are kept until the window closes.
  * @param hold Nonzero to take the field's message hold flag while the window is open.
  */
-void FieldClass1538D0::init(FieldClass1DD400* receiver, u32 source, s32 key, u32 play_sound, s8 sound_type, u32 hold)
+void FieldRisingMessageWindow::init(FieldCallback* receiver, u32 source, s32 key, u32 play_sound, s8 sound_type, u32 hold)
 {
     unk1085_0 = hold;
 
     if (unk1085_0)
     {
-        ResidentContextObject38* object = g_field_context_ref->context->unk38;
+        ResidentContextScript* object = g_field_context_ref->context->script;
 
         if (!message_hold_taken(object))
         {
-            object->unk4c8_0 = 1;
+            object->event_active = 1;
         }
         else
         {
@@ -202,37 +194,37 @@ void FieldClass1538D0::init(FieldClass1DD400* receiver, u32 source, s32 key, u32
 
     if (unk1085_3)
     {
-        ResidentContextObject58* music = g_field_context_ref->context->unk58;
+        ResidentContextSounds* music = g_field_context_ref->context->sounds;
 
-        if (music->unk1b4 >= 0)
+        if (music->music_track >= 0)
         {
             resident_sound_flush_command_18(g_sound);
         }
 
-        music->unk1b8 = music->unk1b4;
-        func_0027CB50(reinterpret_cast<FieldClass1557B0*>(g_field_context_ref->context->unk58), -1, 0, 0);
+        music->previous_track = music->music_track;
+        switch_music_track(reinterpret_cast<FieldSoundList*>(g_field_context_ref->context->sounds), -1, 0, 0);
     }
 
     y = 296.0f;
     rise = 16.0f;
     text.unk524 = text.unk52c = 0.001f;
     text.pad_index = 0;
-    func_461FA0(this, source, key, 0, 48.0f, 296.0f, 544.0f, 60.0f, false);
+    setup(source, key, 0, 48.0f, 296.0f, 544.0f, 60.0f, false);
 }
 
 /** @brief Destroy the window, tell the receiver how it closed and stop its sounds. */
-void FieldClass1538D0::func_004619B0()
+void FieldRisingMessageWindow::func_004619B0()
 {
     if (unk1085_0)
     {
-        g_field_context_ref->context->unk38->unk4c8_0 = 0;
+        g_field_context_ref->context->script->event_active = 0;
     }
 
     destroy();
 
     if (receiver)
     {
-        receiver->func_001DDB30((void*)cut_requested);
+        receiver->on_notify((void*)cut_requested);
     }
 
     if (sound >= 0)
@@ -242,17 +234,17 @@ void FieldClass1538D0::func_004619B0()
 
     if (unk1085_3)
     {
-        ResidentContextObject58* music = g_field_context_ref->context->unk58;
+        ResidentContextSounds* music = g_field_context_ref->context->sounds;
 
-        if (music->unk1b8 >= 0)
+        if (music->previous_track >= 0)
         {
             music->music_stopped = 0;
-            music->unk1ea_2 = 1;
-            music->unk1c4 = 60;
+            music->fade_queued = 1;
+            music->fade_time = 60;
         }
         else
         {
-            func_0027CB50(reinterpret_cast<FieldClass1557B0*>(music), -1, 60, 0);
+            switch_music_track(reinterpret_cast<FieldSoundList*>(music), -1, 60, 0);
         }
     }
 }
@@ -261,7 +253,7 @@ void FieldClass1538D0::func_004619B0()
  * @brief Set the owner's state to 8, 7 or 9 for result 0, 1 or 2.
  * @param arg Result code.
  */
-void FieldClass1539B0::func_001DDB30(void* arg)
+void FieldResultStateCallback::on_notify(void* arg)
 {
     switch ((s32)arg)
     {
@@ -281,7 +273,7 @@ void FieldClass1539B0::func_001DDB30(void* arg)
  * @brief Set the owner's state to 5, then delete this callback.
  * @param arg Unused.
  */
-void FieldClass1539C0::func_001DDB30(void* arg)
+void FieldOneShotFinishCallback::on_notify(void* arg)
 {
     owner->state = 5;
     delete this;
@@ -291,16 +283,16 @@ void FieldClass1539C0::func_001DDB30(void* arg)
  * @brief Take an optional position, then reset the saved position and the two motion vectors.
  * @param value New position, or null to keep the current one.
  */
-void FieldClass1539D0::func_00205710(const FieldVec4A* value)
+void FieldEventActor::set_position(const FieldVec4A* value)
 {
     if (value)
     {
-        unk20 = *value;
+        position = *value;
     }
 
-    unk170 = unk20;
-    unk180 = FieldVec4A(0.0f, 0.0f, 0.0f, 0.0f);
-    unk190 = FieldVec4A(0.0f, 0.0f, 0.0f, 0.0f);
+    previous_position = position;
+    displacement = FieldVec4A(0.0f, 0.0f, 0.0f, 0.0f);
+    correction = FieldVec4A(0.0f, 0.0f, 0.0f, 0.0f);
 }
 
 /**
@@ -310,15 +302,15 @@ void FieldClass1539D0::func_00205710(const FieldVec4A* value)
  * @param arg2 Passed to the base handler.
  * @param value Passed to the base handler.
  */
-void FieldClass1539D0::func_002485B0(void* arg0, void* arg1, void* arg2, float value)
+void FieldEventActor::bind_source(void* arg0, void* arg1, void* arg2, float value)
 {
-    FieldClass153330::func_002485B0(arg0, arg1, arg2, value);
+    FieldRigidBody::bind_source(arg0, arg1, arg2, value);
 
     if (!unk591_2)
     {
         unk591_2 = 1;
-        unk480 = unk20;
-        unk490 = unk30;
+        unk480 = position;
+        unk490 = rotation;
     }
 }
 
@@ -340,12 +332,12 @@ static inline float vector_length(const FieldVec4A* vector)
  * @param position Hit position.
  * @param vector Hit vector.
  */
-void FieldClass1539D0::func_0023D390(const FieldVec4A* position, const FieldVec4A* vector)
+void FieldEventActor::func_0023D390(const FieldVec4A* position, const FieldVec4A* vector)
 {
     if (!unk4b5_4)
     {
         float strength = vector_length(vector);
-        func_002CB1D0(this, position, strength);
+        func_002CB1D0(position, strength);
 
         if (g_field_class_1563c0)
         {
@@ -377,22 +369,22 @@ void FieldClass1539D0::func_0023D390(const FieldVec4A* position, const FieldVec4
                     count = 6;
                 }
 
-                func_0027F3E0(g_field_class_1563c0, &offset, &direction, count);
+                static_cast<FieldParticleEffect*>(g_field_class_1563c0)->launch_cells(&offset, &direction, count);
             }
         }
     }
 }
 
 /** @brief Create the channel, then bind its resource and scene. */
-void FieldClass1539D0::func_0020BE50()
+void FieldEventActor::bind_shape_channel()
 {
-    if (func_0020BF00())
+    if (allocate_shape_channel())
     {
-        FieldClass154D20* channel = unkA8;
+        FieldShapeChannel* channel = shape_channel;
 
-        if (func_002789F0(channel, unkB0))
+        if (static_cast<FieldBlobShapeChannel*>(channel)->bind_blob(static_cast<u8*>(shape_data)))
         {
-            func_0045B110(channel, static_cast<LibScene*>(unk7c));
+            func_0045B110(channel, static_cast<LibScene*>(scene));
         }
     }
 }
@@ -401,9 +393,9 @@ void FieldClass1539D0::func_0020BE50()
  * @brief Allocate the resource channel.
  * @return Always one.
  */
-s32 FieldClass1539D0::func_0020BF00()
+s32 FieldEventActor::allocate_shape_channel()
 {
-    unkA8 = new (0) FieldClass155560;
+    shape_channel = new (0) FieldBlobShapeChannel;
     return 1;
 }
 
@@ -411,7 +403,7 @@ s32 FieldClass1539D0::func_0020BF00()
  * @brief Load the script's text resource slot unless it is already loaded.
  * @param script Script that owns the slot.
  */
-static inline void load_text_slot(FieldClass1516A0* script)
+static inline void load_text_slot(FieldDisplayScript* script)
 {
     if ((s32)script->unk550 > 0)
     {
@@ -436,7 +428,7 @@ static inline void load_text_slot(FieldClass1516A0* script)
  */
 static inline u32 field_script_text_source()
 {
-    FieldClass1516A0* script = reinterpret_cast<FieldClass1516A0*>(g_field_context_ref->context->unk38);
+    FieldDisplayScript* script = reinterpret_cast<FieldDisplayScript*>(g_field_context_ref->context->script);
 
     if ((s32)script->unk550 <= 0 && script->script_data)
     {
@@ -453,11 +445,11 @@ static inline u32 field_script_text_source()
  * @param source Resource source word.
  * @param key Text resource key.
  */
-static inline void init_window(FieldClass1537F0* window, FieldClass1DD400* receiver, u32 source, s32 key)
+static inline void init_window(FieldNotifyingMessageWindow* window, FieldCallback* receiver, u32 source, s32 key)
 {
     window->receiver = receiver;
     window->text.pad_index = 0;
-    func_461FA0(window, source, key, 0, 150.0f, 152.0f, 366.0f, 138.0f, false);
+    window->setup(source, key, 0, 150.0f, 152.0f, 366.0f, 138.0f, false);
 }
 
 /**
@@ -481,17 +473,17 @@ static inline FieldVec4B scale_vector(const FieldVec4B& v, float s)
  * @param context Field context.
  * @return The player.
  */
-static inline FieldClass150EB0* field_player(const ResidentContext* context)
+static inline FieldAnimatedActor* field_player(const ResidentContext* context)
 {
-    return static_cast<FieldClass150EB0*>(context->unk18);
+    return static_cast<FieldAnimatedActor*>(context->player);
 }
 
 /** @brief Run the event's states: open the entry, show its messages, play the player's motion and let the field go. */
 
-void FieldClass1539D0::update()
+void FieldEventActor::update()
 {
-    FieldClass152430::update();
-    FieldClass153330::update();
+    FieldActor::update();
+    FieldRigidBody::update();
 
     if (!unk5f5_0)
     {
@@ -499,7 +491,7 @@ void FieldClass1539D0::update()
     }
 
     ResidentContext* context = g_field_context_ref->context;
-    FieldClass150EB0* player = field_player(context);
+    FieldAnimatedActor* player = field_player(context);
 
     switch (state)
     {
@@ -528,7 +520,7 @@ void FieldClass1539D0::update()
             else
             {
                 state = 2;
-                unk5e0 = new (0) FieldClass1538D0;
+                unk5e0 = new (0) FieldRisingMessageWindow;
                 s8 sound_type = (unk5a8 & 0x80000000) ? 0x7F : (s8)(unk5ac >> 24);
                 unk5e0->init(&finish, field_script_text_source(), unk5b4, 1, sound_type, 0);
                 static_cast<LibRenderer*>(g_renderer)->append_node(static_cast<LibCallbackTransform*>(unk5e0), -1);
@@ -567,12 +559,12 @@ void FieldClass1539D0::update()
     case 8:
         if (unk5ec < 0)
         {
-            void* data = func_00201EA0(context->unk2c, 0x535953, 0, 0);
+            void* data = context->archives->find_entry_data(0x535953, 0, 0);
 
             if (data)
             {
                 unk5f0 = lib_load_resource_slot(g_field_runtime, (void*)(((u32)data + 127) & ~127));
-                unk5e4 = new (0) FieldClass1537F0;
+                unk5e4 = new (0) FieldNotifyingMessageWindow;
                 init_window(unk5e4, &finish, unk5f0, 0x23);
                 static_cast<LibRenderer*>(g_renderer)->append_node(static_cast<LibCallbackTransform*>(unk5e4), -1);
                 state = 2;
@@ -590,10 +582,10 @@ void FieldClass1539D0::update()
     case 3:
         if (unk5f5_3)
         {
-            player->unk3a0->func_001E8E00(player->unk3ac | 0x3A0000, 7, 0.0f, 0.0f, 0.0f, 1.0f, -1.0f);
-            FieldClass1539C0* callback = new (0) FieldClass1539C0;
+            player->motion_list->set_parameters(player->motion_set | 0x3A0000, 7, 0.0f, 0.0f, 0.0f, 1.0f, -1.0f);
+            FieldOneShotFinishCallback* callback = new (0) FieldOneShotFinishCallback;
             callback->owner = this;
-            field_set_finish(player->unk3a0, callback, 1);
+            field_set_finish(player->motion_list, callback, 1);
             state = 4;
         }
         else
@@ -603,7 +595,7 @@ void FieldClass1539D0::update()
 
         if (unk5ac & 8)
         {
-            reinterpret_cast<FieldClass1516A0*>(g_field_context_ref->context->unk38)->func_0021DC60(unk5b4, (unk5b0 << 8) | 2);
+            reinterpret_cast<FieldDisplayScript*>(g_field_context_ref->context->script)->select_packet(unk5b4, (unk5b0 << 8) | 2);
             unk5f5_2 = 1;
         }
         else
@@ -616,11 +608,11 @@ void FieldClass1539D0::update()
     case 5:
         if (unk5f5_3)
         {
-            player->func_00202580();
+            player->play_idle_motion();
             player->func_00200110(0);
-            FieldClass155690* sound = new (0) FieldClass155690;
+            FieldSoundObject* sound = new (0) FieldSoundObject;
             func_0027A550(reinterpret_cast<FieldState2A550*>(sound), -1, reinterpret_cast<const FieldSource2A550*>(player), 0, 0x14B, 0x7F, 0, 0);
-            reinterpret_cast<FieldClass1557B0*>(g_field_context_ref->context->unk58)->append_node(sound, -1);
+            reinterpret_cast<FieldSoundList*>(g_field_context_ref->context->sounds)->append_node(sound, -1);
         }
 
         unk5c0 = 5.0f;
@@ -635,7 +627,7 @@ void FieldClass1539D0::update()
 
         if (!unk5f5_2)
         {
-            context->unk38->unk4c8_0 = 0;
+            context->script->event_active = 0;
         }
 
         state = 7;
@@ -674,35 +666,34 @@ void FieldClass1539D0::update()
 /**
  * @brief Finish the actor's event: hold the field, start its countdown and sound, then pay out its Fol reward or run
  * its reward script, and set its event flag.
- * @param actor Event actor.
  * @param short_wait Nonzero waits 20 ticks before finishing.
  */
-extern "C" void func_00256C20(FieldClass1539D0* actor, u8 short_wait)
+void FieldEventActor::finish_event(u8 short_wait)
 {
-    g_field_context_ref->context->unk38->unk4c8_0 = 1;
-    actor->unk5bc = 0.0f;
-    actor->unk5f5_0 = 1;
-    actor->unk5f5_1 = 1;
-    actor->unk5f5_3 = short_wait;
-    actor->state = 0;
+    g_field_context_ref->context->script->event_active = 1;
+    unk5bc = 0.0f;
+    unk5f5_0 = 1;
+    unk5f5_1 = 1;
+    unk5f5_3 = short_wait;
+    state = 0;
 
-    if (actor->unk5f5_3)
+    if (unk5f5_3)
     {
-        actor->unk5e8 = 20.0f;
+        unk5e8 = 20.0f;
     }
     else
     {
-        actor->unk5e8 = 0.0f;
+        unk5e8 = 0.0f;
     }
 
-    FieldClass155690* sound = new (0) FieldClass155690;
-    func_0027A550(reinterpret_cast<FieldState2A550*>(sound), -1, reinterpret_cast<const FieldSource2A550*>(actor), 0,
+    FieldSoundObject* sound = new (0) FieldSoundObject;
+    func_0027A550(reinterpret_cast<FieldState2A550*>(sound), -1, reinterpret_cast<const FieldSource2A550*>(this), 0,
                   0x25D, 0x7F, 0, 0);
-    reinterpret_cast<FieldClass1557B0*>(g_field_context_ref->context->unk58)->append_node(sound, -1);
-    FieldScriptObject151D40* script = reinterpret_cast<FieldScriptObject151D40*>(g_field_context_ref->context->unk38);
-    actor->unk5ec = 0;
+    reinterpret_cast<FieldSoundList*>(g_field_context_ref->context->sounds)->append_node(sound, -1);
+    FieldScriptCommandState* script = reinterpret_cast<FieldScriptCommandState*>(g_field_context_ref->context->script);
+    unk5ec = 0;
 
-    if (actor->unk5ac & 0x20)
+    if (unk5ac & 0x20)
     {
         ResidentCheckedRecord* record = reinterpret_cast<ResidentCheckedRecord*>(
             resident_find_entry(resident_get_entry_table(resident_get_system()), 1));
@@ -719,18 +710,18 @@ extern "C" void func_00256C20(FieldClass1539D0* actor, u8 short_wait)
             fol = record->encoded_fol ^ 0x7CE3C7F7;
         }
 
-        set_checked_fol(record, actor->unk5a8 + fol);
+        set_checked_fol(record, unk5a8 + fol);
     }
-    else if (actor->unk5a8)
+    else if (unk5a8)
     {
-        actor->unk5ec = func_00217320(script, actor->unk5a8, 1);
+        unk5ec = script->game_flag_command(unk5a8, 1);
     }
 
-    if (actor->unk5ec >= 0 && actor->unk5b8 >= 0)
+    if (unk5ec >= 0 && unk5b8 >= 0)
     {
         FieldNameSection* section =
             (FieldNameSection*)resident_find_entry(resident_get_entry_table(resident_get_system()), 4);
-        s32 index = actor->unk5b8;
+        s32 index = unk5b8;
 
         if (index < 0x800)
         {
@@ -747,7 +738,7 @@ extern "C" void func_00256C20(FieldClass1539D0* actor, u8 short_wait)
  * @brief Test the actor's event flag.
  * @return True when flag 0x10 is set or the event flag at offset 0x5B8 is set.
  */
-bool FieldClass1539D0::func_00257060()
+bool FieldEventActor::is_event_flag_set()
 {
     if (unk5ac & 0x10)
     {
@@ -776,14 +767,14 @@ bool FieldClass1539D0::func_00257060()
  * @brief Run the grandparent handler, then reload the actor resource.
  * @return Zero when the grandparent handler fails, otherwise one.
  */
-s32 FieldClass1539D0::func_00205140()
+s32 FieldEventActor::reload()
 {
-    if (!FieldClass153330::func_00205140())
+    if (!FieldRigidBody::reload())
     {
         return 0;
     }
 
-    func_00204A10(unk74);
+    load_resource(resource_key);
     return 1;
 }
 
@@ -791,28 +782,28 @@ s32 FieldClass1539D0::func_00205140()
  * @brief Run the base reset, then drop the named entry and clear state bit 1.
  * @param value Release mode; the release ring passes zero.
  */
-void FieldClass1539D0::func_00204E40(s32 value)
+void FieldEventActor::unload(s32 value)
 {
-    FieldClass153400::func_00204E40(value);
+    FieldNamedActor::unload(value);
     unk5c4 = 0;
     unk5f5_1 = 0;
 }
 
 /** @brief Run the base update, then take the attached object's draw bytes. */
-void FieldClass1539D0::func_00204210()
+void FieldEventActor::restore_visibility()
 {
-    FieldClass151510::func_00204210();
-    u8* group = *reinterpret_cast<u8**>(unkA8);
-    func_002485B0(unk80, group + 0x30, group, 0.9f);
+    FieldShapedObject::restore_visibility();
+    u8* group = *reinterpret_cast<u8**>(shape_channel);
+    bind_source(transform, group + 0x30, group, 0.9f);
     unk58e = static_cast<FieldNameRecord24BE00*>(unk448)->unk08;
     unk58f = static_cast<FieldNameRecord24BE00*>(unk448)->unk09;
 }
 
 /** @brief Once the event flag is set, turn the named entry from its saved orientation. */
 
-void FieldClass1539D0::func_00257230()
+void FieldEventActor::turn_named_entry()
 {
-    if (func_00257060() && !unk5f5_1)
+    if (is_event_flag_set() && !unk5f5_1)
     {
         FieldVec4B turn;
         FieldVec4B orientation;
@@ -836,19 +827,19 @@ void FieldClass1539D0::func_00257230()
  * @param other Passed to the base handler.
  * @return One when the base handler and the lookup succeed, otherwise zero.
  */
-s32 FieldClass1539D0::func_00204480(void* other)
+s32 FieldEventActor::copy_from(void* other)
 {
-    if (!FieldClass151510::func_00204480(other))
+    if (!FieldShapedObject::copy_from(other))
     {
         return 0;
     }
 
-    if (unkA8)
+    if (shape_channel)
     {
-        func_0045B110(unkA8, static_cast<LibScene*>(unk7c));
+        func_0045B110(shape_channel, static_cast<LibScene*>(scene));
     }
 
-    unk5c4 = static_cast<LibOrientedTransform*>(lib_find_named_entry(static_cast<LibEntryManager*>(unk7c), D_31AAA8));
+    unk5c4 = static_cast<LibOrientedTransform*>(lib_find_named_entry(static_cast<LibEntryManager*>(scene), D_31AAA8));
 
     if (!unk5c4)
     {
@@ -856,7 +847,7 @@ s32 FieldClass1539D0::func_00204480(void* other)
     }
 
     unk5d0 = reinterpret_cast<const FieldVec4B&>(unk5c4->orientation);
-    func_00257230();
+    turn_named_entry();
     return 1;
 }
 
@@ -865,14 +856,14 @@ s32 FieldClass1539D0::func_00204480(void* other)
  * @param key Passed to the base handler.
  * @return One when the base handler and the lookup succeed, otherwise zero.
  */
-s32 FieldClass1539D0::func_00204A10(s32 key)
+s32 FieldEventActor::load_resource(s32 key)
 {
-    if (!FieldClass152430::func_00204A10(key))
+    if (!FieldActor::load_resource(key))
     {
         return 0;
     }
 
-    unk5c4 = static_cast<LibOrientedTransform*>(lib_find_named_entry(static_cast<LibEntryManager*>(unk7c), D_31AAA8));
+    unk5c4 = static_cast<LibOrientedTransform*>(lib_find_named_entry(static_cast<LibEntryManager*>(scene), D_31AAA8));
 
     if (!unk5c4)
     {
@@ -880,7 +871,7 @@ s32 FieldClass1539D0::func_00204A10(s32 key)
     }
 
     unk5d0 = reinterpret_cast<const FieldVec4B&>(unk5c4->orientation);
-    func_00257230();
+    turn_named_entry();
     return 1;
 }
 
@@ -889,7 +880,7 @@ s32 FieldClass1539D0::func_00204A10(s32 key)
 #pragma push
 #pragma inline_depth(1)
 /** @brief Destroy the window. */
-FieldClass1538D0::~FieldClass1538D0()
+FieldRisingMessageWindow::~FieldRisingMessageWindow()
 {
 }
 #pragma pop
@@ -899,9 +890,9 @@ FieldClass1538D0::~FieldClass1538D0()
  * @param actor Actor to test.
  * @return True when it does.
  */
-static inline bool actor_has_model(const FieldClass1539D0* actor)
+static inline bool actor_has_model(const FieldEventActor* actor)
 {
-    if (!actor->unk80 || !actor->unk448 || actor->unk8c_5)
+    if (!actor->transform || !actor->unk448 || actor->is_hidden)
     {
         return false;
     }
@@ -913,9 +904,9 @@ static inline bool actor_has_model(const FieldClass1539D0* actor)
  * @brief Test whether the actor can be used.
  * @return True when the base test passes, the actor has a model and attachment, and the named entry exists.
  */
-bool FieldClass1539D0::func_00204420()
+bool FieldEventActor::is_active()
 {
-    if (!FieldClass150F90::func_00204420())
+    if (!FieldObject::is_active())
     {
         return false;
     }
@@ -933,7 +924,7 @@ bool FieldClass1539D0::func_00204420()
  * @param enable Passed to the base handler.
  * @param update Passed to the base handler.
  */
-void FieldClass1539D0::func_00204370(u8 enable, s32 update)
+void FieldEventActor::set_visible(u8 enable, s32 update)
 {
-    FieldClass150F90::func_00204370(enable, update);
+    FieldObject::set_visible(enable, update);
 }

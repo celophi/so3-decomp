@@ -17,6 +17,7 @@
 #include "overlays/lib/scene_objects.h"
 #include "overlays/lib/counted_list_inlines.h"
 #include "main/object_list.h"
+#include "overlays/lib/emission.h"
 
 typedef struct LibFlagState59C
 {
@@ -92,6 +93,11 @@ typedef struct LibByte790Counter
 /** Partial receiver with a flag byte at 0x8D. */
 typedef struct LibFlagState8D
 {
+    /**
+     * @brief Set bit 1 of the flag byte at receiver offset 0x8D.
+     */
+    void func_00478F90();
+
     u8 unk00[0x8D];
     u8 unk8d_0 : 1;
     u8 unk8d_1 : 1;
@@ -314,47 +320,20 @@ typedef struct LibRenderableEntryObject
     u8 unk798_2_7 : 6;
 } LibRenderableEntryObject;
 
-extern "C" {
-
-    void func_004A22C0(void* object);
-
-    s32 func_004A9000(void* object);
-
     /**
-     * @brief Attach a source to the emitter, set flag bit 0 of 0x499, clear 0x3F4 and count the emitter as a user.
+     * @brief Store a value at 0x42C of the emitter and clear flag bit 4 of 0x49C.
      * @param object Emitter.
-     * @param source Image model to draw from.
+     * @param value Value to store.
      */
     void func_0043ADF0(void* object, s32 value);
 
-    void func_0043B700(void* object, void* source);
-
     LibRenderDataRecord* func_00448910(u32 first_key, u32 second_key);
-
-    void lib_collect_entry_tree(LibEntryManager* manager, s32 index, LibEntryHandleCollection* collection);
-
-    void func_0046C3F0(LibEntryManager* scene, LibTransform* object, const LibSceneTransformRecord* record);
 
     void func_00472570(LibEntryManager* manager, s32 check);
 
-    void func_00472720(LibEntryManager* manager, s32 enable);
-
     void* func_00472C90(const LibEntryManager* manager, void* handle);
 
-    void* func_00472DA0(const LibEntryManager* manager, void* handle);
-
-    void* func_00473040(LibEntryManager* manager, const char* name);
-
     void* func_004731A0(const LibEntryManager* manager);
-
-    void func_00473E20(LibEntryManager* manager);
-
-    void func_00478F90(LibFlagState8D* object);
-
-    LibFloat4* func_004790A0(LibFloat4* vector, float x, float y, float z);
-
-    LibFloat4* func_004790E0(LibFloat4* vector, float x, float y, float z, float w);
-}
 
 /**
  * @brief Find the index of the entry that owns a handle.
@@ -487,11 +466,10 @@ void* LibScene::func_0046BA00(u8 shape, void* data)
 
 /**
  * @brief Set the primary animation link or register a supplemental link in a binding owner.
- * @param owner Binding owner.
  * @param animation Animation handle; null clears the primary link when mode is zero.
  * @param mode Zero selects the primary link; otherwise it is stored for a new supplemental link.
  */
-void lib_animation_register_binding(LibAnimationBindingOwner* owner, void* animation, s32 mode)
+void LibAnimationBindingOwner::lib_animation_register_binding(void* animation, s32 mode)
 {
     if (mode)
     {
@@ -499,7 +477,7 @@ void lib_animation_register_binding(LibAnimationBindingOwner* owner, void* anima
 
         for (index = 1; index < LIB_ANIMATION_BINDING_CAPACITY; index++)
         {
-            if (owner->animation_slots[index] == animation)
+            if (animation_slots[index] == animation)
             {
                 return;
             }
@@ -507,17 +485,17 @@ void lib_animation_register_binding(LibAnimationBindingOwner* owner, void* anima
 
         for (index = 1; index < LIB_ANIMATION_BINDING_CAPACITY; index++)
         {
-            if (!owner->animation_slots[index])
+            if (!animation_slots[index])
             {
-                owner->animation_slots[index] = animation;
-                owner->animation_modes[index] = mode;
+                animation_slots[index] = animation;
+                animation_modes[index] = mode;
                 return;
             }
         }
     }
     else
     {
-        owner->animation_slots[0] = animation;
+        animation_slots[0] = animation;
     }
 }
 
@@ -535,8 +513,6 @@ typedef struct LibLinkSystemRecord
     u8 has_unk30;
     u32 entries[1];
 } LibLinkSystemRecord;
-
-extern "C" void func_0046BAC0(LibScene* scene, LibClass173050* owner, LibLinkSystemRecord* record);
 
 /** One node of a link-system resource. */
 typedef struct LibLinkNodeRecord
@@ -593,11 +569,10 @@ typedef struct LibShortLinkRecord
 
 /**
  * @brief Build a link system's nodes, links and collision shapes from its resource record, then set the links up.
- * @param scene Scene whose entries the record's indices name.
  * @param owner Link system.
  * @param record Resource record.
  */
-extern "C" void func_0046BAC0(LibScene* scene, LibClass173050* owner, LibLinkSystemRecord* record)
+void LibScene::func_0046BAC0(LibClass173050* owner, LibLinkSystemRecord* record)
 {
     LibLinkNodeRecord* source = (LibLinkNodeRecord*)record->entries;
 
@@ -607,7 +582,7 @@ extern "C" void func_0046BAC0(LibScene* scene, LibClass173050* owner, LibLinkSys
 
         if (*entry)
         {
-            owner->unk30 = scene->entries[*entry].handle;
+            owner->unk30 = entries[*entry].handle;
         }
 
         source = (LibLinkNodeRecord*)(entry + 1);
@@ -619,7 +594,7 @@ extern "C" void func_0046BAC0(LibScene* scene, LibClass173050* owner, LibLinkSys
         LibClass173070* node = &owner->unk24[i];
         u8 flags;
 
-        node->transform = (LibTransform*)scene->entries[source->transform].handle;
+        node->transform = (LibTransform*)entries[source->transform].handle;
         node->fixed = source->fixed != 0;
         flags = source->flag01 != 0;
         flags |= (u8)(source->flag02 ? 2 : 0);
@@ -637,8 +612,8 @@ extern "C" void func_0046BAC0(LibScene* scene, LibClass173050* owner, LibLinkSys
 
         if (source->shape)
         {
-            node->unk08 = (LibClass172A20*)scene->entries[source->shape].handle;
-            ((LibClass172AB0*)scene->entries[source->shape].handle)->unk210 = 1;
+            node->unk08 = (LibClass172A20*)entries[source->shape].handle;
+            ((LibClass172AB0*)entries[source->shape].handle)->unk210 = 1;
         }
 
         if (source->link_count)
@@ -760,8 +735,8 @@ extern "C" void func_0046BAC0(LibScene* scene, LibClass173050* owner, LibLinkSys
 
         for (s32 i = 0; i < record->shape_count; i++)
         {
-            owner->unk28[i] = (LibClass172AB0*)scene->entries[*shapes].handle;
-            LibClass172AB0* shape = (LibClass172AB0*)scene->entries[*shapes++].handle;
+            owner->unk28[i] = (LibClass172AB0*)entries[*shapes].handle;
+            LibClass172AB0* shape = (LibClass172AB0*)entries[*shapes++].handle;
             shape->unk210 = 1;
         }
     }
@@ -771,35 +746,34 @@ extern "C" void func_0046BAC0(LibScene* scene, LibClass173050* owner, LibLinkSys
         owner->unk1a = 1;
     }
 
-    func_00428670(owner);
+    owner->func_00428670();
 }
 
 /**
  * @brief Detach a handle from its kind-10 entry and pass it to each enabled slot object.
- * @param manager Runtime entry table and slot objects.
  * @param handle Handle of the entry to detach.
  */
-void func_0046C090(LibEntryManager* manager, void* handle)
+void LibScene::func_0046C090(void* handle)
 {
     s32 index;
     s32 slot;
 
-    if (manager->entries == 0)
+    if (entries == 0)
     {
         return;
     }
 
-    for (index = 0; index < manager->header->count; index++)
+    for (index = 0; index < header->count; index++)
     {
-        if (manager->entries[index].unk00 == 0 && manager->entries[index].metadata->kind == 10 && manager->entries[index].handle == handle)
+        if (entries[index].unk00 == 0 && entries[index].metadata->kind == 10 && entries[index].handle == handle)
         {
-            manager->entries[index].handle = 0;
+            entries[index].handle = 0;
 
             for (slot = 0; slot < LIB_ENTRY_MANAGER_SLOT_COUNT; slot++)
             {
-                if (manager->unk34[slot] != 0 && !manager->unk9f[slot])
+                if (unk34[slot] != 0 && !unk9f[slot])
                 {
-                    func_004B3D80(manager->unk34[slot], handle);
+                    func_004B3D80(unk34[slot], handle);
                 }
             }
 
@@ -1127,18 +1101,17 @@ static inline void lib_set_offset_scale(LibTransform* object, float x, float y, 
 
 /**
  * @brief Set a transform up from a scene record: its parent entry, flags, transform and offset transform.
- * @param scene Scene holding the parent entry.
  * @param object Transform to set up.
  * @param record Transform record; a negative parent index leaves the parent alone.
  */
-void func_0046C3F0(LibEntryManager* scene, LibTransform* object, const LibSceneTransformRecord* record)
+void LibScene::func_0046C3F0(LibTransform* object, const LibSceneTransformRecord* record)
 {
     if (record->parent >= 0)
     {
-        object->parent_transform = static_cast<LibTransform*>(scene->entries[record->parent].handle);
+        object->parent_transform = static_cast<LibTransform*>(entries[record->parent].handle);
     }
 
-    object->unk20c = scene->unk9E ? record->unk14 : record->unk14 | 0x1C0;
+    object->unk20c = unk9E ? record->unk14 : record->unk14 | 0x1C0;
     object->set_translation(record->translation[0], record->translation[1], record->translation[2]);
     object->set_orientation_components(record->orientation[0], record->orientation[1], record->orientation[2],
                                        record->orientation[3]);
@@ -1546,7 +1519,7 @@ void* LibScene::func_0046C540(void* record)
 
             for (s32 i = 0; i < count; i++)
             {
-                func_00479F50(reinterpret_cast<LibKeyedVectorList*>(list), key->key,
+                reinterpret_cast<LibKeyedVectorList*>(list)->func_00479F50(key->key,
                               reinterpret_cast<const LibFloat4*>(&FieldVec4A(key->x, key->y, key->z, key->w)));
                 key++;
             }
@@ -1583,7 +1556,7 @@ void* LibScene::func_0046C540(void* record)
 
             for (s32 i = 0; i < count; i++)
             {
-                func_00479EF0(reinterpret_cast<LibKeyedVectorList*>(list), key->key,
+                reinterpret_cast<LibKeyedVectorList*>(list)->func_00479EF0(key->key,
                               reinterpret_cast<const LibFloat4*>(&FieldVec4A(key->x, key->y, key->z, key->w)));
                 key++;
             }
@@ -1771,7 +1744,7 @@ void* LibScene::func_0046DE90(void* unk1, void* unk2, void* record)
             object->unkae0 = source->unk6e;
         }
 
-        func_0043B700(emitter, object);
+        emitter->attach_source(object);
         object->light_mask = source->unk5c;
 
         if (source->unk6c)
@@ -1793,8 +1766,8 @@ void* LibScene::func_0046DE90(void* unk1, void* unk2, void* record)
 
     if (source->unk78)
     {
-        func_00435190(emitter, source->unk08);
-        func_004351A0(emitter, 1, source->unk79,
+        emitter->func_00435190(source->unk08);
+        emitter->func_004351A0(1, source->unk79,
                       (source->unk7a ? 1 : 0) | (source->unk7b ? 2 : 0) | (source->unk7c ? 4 : 0) |
                           (source->unk7d ? 8 : 0) | (source->unk7e ? 0x10 : 0) | (source->unk7f ? 0x20 : 0) |
                           (source->unk80 ? 0x40 : 0));
@@ -1805,17 +1778,17 @@ void* LibScene::func_0046DE90(void* unk1, void* unk2, void* record)
 
     if (source->unk1cf)
     {
-        func_004352B0(emitter, 1, source->unk208, source->unk20c);
+        emitter->func_004352B0(1, source->unk208, source->unk20c);
         emitter->unk3e8 = reinterpret_cast<u32>(this);
     }
 
     if (source->unk1d0 || source->unk1d1)
     {
-        func_00435270(emitter, source->unk1d0 ? true : false, source->unk1d1 ? true : false, source->unk1d2, source->unk210);
+        emitter->func_00435270(source->unk1d0 ? true : false, source->unk1d1 ? true : false, source->unk1d2, source->unk210);
 
         if (source->unk1d3)
         {
-            func_004351D0(emitter, 1, source->unk214, source->unk218);
+            emitter->func_004351D0(1, source->unk214, source->unk218);
         }
     }
 
@@ -2350,7 +2323,7 @@ static inline void lib_scene_set_layer_and_manager(LibScene* scene, LibTransform
  * @param with_transforms Nonzero also copies the entries of kind 9 (plain transforms).
  * @return 1 when every object copied cleanly, 0 when one didn't or an allocation failed.
  */
-extern "C" bool func_0046F910(LibScene* scene, LibScene* source, u8 with_transforms)
+bool func_0046F910(LibScene* scene, LibScene* source, u8 with_transforms)
 {
     u32* cursor;
     bool result;
@@ -2625,7 +2598,7 @@ extern "C" bool func_0046F910(LibScene* scene, LibScene* source, u8 with_transfo
 
                                     image->copy_image_state(emitter->source);
                                     scene->renderer->append_node(image, LibUpdateList::DEFAULT_NODE_KIND);
-                                    func_0043B700(emitter, image);
+                                    emitter->attach_source(image);
                                     lib_scene_set_layer_and_manager(scene, image, metadata->layer_mask);
                                     LibClass173A40* grid = static_cast<LibClass173A40*>(scene->func_0046C540(data));
 
@@ -2805,7 +2778,7 @@ extern "C" bool func_0046F910(LibScene* scene, LibScene* source, u8 with_transfo
                                         rays->append(ray);
                                     }
 
-                                    func_0046C3F0(scene, rays, reinterpret_cast<const LibSceneTransformRecord*>(metadata));
+                                    scene->func_0046C3F0(rays, reinterpret_cast<const LibSceneTransformRecord*>(metadata));
                                     rays->allocate_packet();
                                     scene->renderer->append_node(rays, LibUpdateList::DEFAULT_NODE_KIND);
                                     break;
@@ -2852,7 +2825,7 @@ extern "C" bool func_0046F910(LibScene* scene, LibScene* source, u8 with_transfo
                                     copy_vector(&shape->local_axis, reinterpret_cast<const LibVector4*>(&LibClass173490Entry(0.0f, -data[1], 0.0f, 1.0f)));
                                     shape->unk214 = data[2];
                                     shape->unk220 = data[0];
-                                    func_0046C3F0(scene, shape, reinterpret_cast<const LibSceneTransformRecord*>(metadata));
+                                    scene->func_0046C3F0(shape, reinterpret_cast<const LibSceneTransformRecord*>(metadata));
                                     scene->update_list->append_node(shape, LibUpdateList::DEFAULT_NODE_KIND);
                                     break;
                                 }
@@ -2869,7 +2842,7 @@ extern "C" bool func_0046F910(LibScene* scene, LibScene* source, u8 with_transfo
 
                                     shape->unk214 = data[1];
                                     shape->unk220 = data[0];
-                                    func_0046C3F0(scene, shape, reinterpret_cast<const LibSceneTransformRecord*>(metadata));
+                                    scene->func_0046C3F0(shape, reinterpret_cast<const LibSceneTransformRecord*>(metadata));
                                     scene->update_list->append_node(shape, LibUpdateList::DEFAULT_NODE_KIND);
                                     break;
                                 }
@@ -2883,7 +2856,7 @@ extern "C" bool func_0046F910(LibScene* scene, LibScene* source, u8 with_transfo
                                         return 0;
                                     }
 
-                                    func_0046C3F0(scene, shape, reinterpret_cast<const LibSceneTransformRecord*>(metadata));
+                                    scene->func_0046C3F0(shape, reinterpret_cast<const LibSceneTransformRecord*>(metadata));
                                     scene->update_list->append_node(shape, LibUpdateList::DEFAULT_NODE_KIND);
                                     break;
                                 }
@@ -2899,7 +2872,7 @@ extern "C" bool func_0046F910(LibScene* scene, LibScene* source, u8 with_transfo
                                     }
 
                                     shape->set_parameters(data[0], data[1], data[2], data[3]);
-                                    func_0046C3F0(scene, shape, reinterpret_cast<const LibSceneTransformRecord*>(metadata));
+                                    scene->func_0046C3F0(shape, reinterpret_cast<const LibSceneTransformRecord*>(metadata));
                                     D_507C40.append_node(shape, LibUpdateList::DEFAULT_NODE_KIND);
                                     break;
                                 }
@@ -2915,7 +2888,7 @@ extern "C" bool func_0046F910(LibScene* scene, LibScene* source, u8 with_transfo
                                     }
 
                                     shape->set_parameters(data[0], data[1], data[2]);
-                                    func_0046C3F0(scene, shape, reinterpret_cast<const LibSceneTransformRecord*>(metadata));
+                                    scene->func_0046C3F0(shape, reinterpret_cast<const LibSceneTransformRecord*>(metadata));
                                     D_507C40.append_node(shape, LibUpdateList::DEFAULT_NODE_KIND);
                                     break;
                                 }
@@ -2931,7 +2904,7 @@ extern "C" bool func_0046F910(LibScene* scene, LibScene* source, u8 with_transfo
                                     }
 
                                     shape->set_parameters(data[0], data[1]);
-                                    func_0046C3F0(scene, shape, reinterpret_cast<const LibSceneTransformRecord*>(metadata));
+                                    scene->func_0046C3F0(shape, reinterpret_cast<const LibSceneTransformRecord*>(metadata));
                                     D_507C40.append_node(shape, LibUpdateList::DEFAULT_NODE_KIND);
                                     break;
                                 }
@@ -2947,7 +2920,7 @@ extern "C" bool func_0046F910(LibScene* scene, LibScene* source, u8 with_transfo
                                     }
 
                                     copy_vector(&shape->extent, reinterpret_cast<const LibVector4*>(&LibClass173490Entry(data[1], data[3], data[2], 1.0f)));
-                                    func_0046C3F0(scene, shape, reinterpret_cast<const LibSceneTransformRecord*>(metadata));
+                                    scene->func_0046C3F0(shape, reinterpret_cast<const LibSceneTransformRecord*>(metadata));
                                     scene->update_list->append_node(shape, LibUpdateList::DEFAULT_NODE_KIND);
                                     break;
                                 }
@@ -2966,7 +2939,7 @@ extern "C" bool func_0046F910(LibScene* scene, LibScene* source, u8 with_transfo
                                     occluder->half_depth = data->half_depth;
                                     occluder->unk21c = data->unk08 != 0;
                                     func_00431020(occluder);
-                                    func_0046C3F0(scene, occluder, reinterpret_cast<const LibSceneTransformRecord*>(metadata));
+                                    scene->func_0046C3F0(occluder, reinterpret_cast<const LibSceneTransformRecord*>(metadata));
                                     scene->renderer->unk40d8.append_node(occluder, LibUpdateList::DEFAULT_NODE_KIND);
                                     break;
                                 }
@@ -2980,7 +2953,7 @@ extern "C" bool func_0046F910(LibScene* scene, LibScene* source, u8 with_transfo
                                         return 0;
                                     }
 
-                                    func_0046C3F0(scene, shape, reinterpret_cast<const LibSceneTransformRecord*>(metadata));
+                                    scene->func_0046C3F0(shape, reinterpret_cast<const LibSceneTransformRecord*>(metadata));
                                     scene->update_list->append_node(shape, LibUpdateList::DEFAULT_NODE_KIND);
                                     break;
                                 }
@@ -3031,7 +3004,7 @@ extern "C" bool func_0046F910(LibScene* scene, LibScene* source, u8 with_transfo
                 for (k = 0; k < count; k++)
                 {
                     controller->level_boundaries[k] = controller->object_count;
-                    lib_collect_entry_tree(scene, children[k], controller);
+                    scene->lib_collect_entry_tree(children[k], controller);
                 }
 
                 controller->level_boundaries[k] = controller->object_count;
@@ -3049,13 +3022,13 @@ extern "C" bool func_0046F910(LibScene* scene, LibScene* source, u8 with_transfo
                 break;
             }
             case 23:
-                func_0046BAC0(scene, static_cast<LibClass173050*>(entry->handle),
+                scene->func_0046BAC0(static_cast<LibClass173050*>(entry->handle),
                               reinterpret_cast<LibLinkSystemRecord*>(LIB_SCENE_ENTRY_DATA(scene, metadata)));
                 break;
         }
     }
 
-    func_00473E20(scene);
+    scene->func_00473E20();
 
     for (s32 i = 0; i < scene->header->count; i++)
     {
@@ -3380,37 +3353,36 @@ s32 lib_get_entry_child_count(LibEntryManager* manager, s32 index)
 
 /**
  * @brief Flag an entry and the entries below it (draw flag 0x8) and add their handles to a collection.
- * @param manager Scene holding the entries.
  * @param index Entry to start from; an entry with unk00 set is skipped with everything below it.
  * @param collection Collection that receives the handles.
  */
-void lib_collect_entry_tree(LibEntryManager* manager, s32 index, LibEntryHandleCollection* collection)
+void LibScene::lib_collect_entry_tree(s32 index, LibEntryHandleCollection* collection)
 {
-    LibManagedEntry* entry = &manager->entries[index];
+    LibManagedEntry* entry = &entries[index];
 
     if (entry->unk00 == 0)
     {
         static_cast<LibTransformOwner*>(entry->handle)->draw_flags |= LIB_DRAW_FLAG_0008;
-        lib_append_entry_handle(collection, manager->entries[index].handle);
-        LibEntryMetadata* metadata = manager->entries[index].metadata;
+        collection->lib_append_entry_handle(entries[index].handle);
+        LibEntryMetadata* metadata = entries[index].metadata;
         s32 count = metadata->child_count;
         s32 i;
-        s32* children = static_cast<s32*>(lib_get_entry_data_inline(manager, metadata));
+        s32* children = static_cast<s32*>(lib_get_entry_data_inline(this, metadata));
 
         for (i = 0; i < count; i++)
         {
             s32 child = children[i];
 
-            if (manager->entries[child].unk00 == 0)
+            if (entries[child].unk00 == 0)
             {
-                lib_object_add_flags(manager->entries[child].handle, LIB_DRAW_FLAG_0008);
-                lib_append_entry_handle(collection, manager->entries[child].handle);
-                s32 child_count = manager->entries[child].metadata->child_count;
-                s32* grandchildren = static_cast<s32*>(lib_get_entry_data(manager, manager->entries[child].metadata));
+                lib_object_add_flags(entries[child].handle, LIB_DRAW_FLAG_0008);
+                collection->lib_append_entry_handle(entries[child].handle);
+                s32 child_count = entries[child].metadata->child_count;
+                s32* grandchildren = static_cast<s32*>(lib_get_entry_data(entries[child].metadata));
 
                 for (s32 j = 0; j < child_count; j++)
                 {
-                    lib_collect_entry_tree(manager, grandchildren[j], collection);
+                    lib_collect_entry_tree(grandchildren[j], collection);
                 }
             }
         }
@@ -3430,26 +3402,24 @@ void lib_object_add_flags(void* object, u16 flags)
 
 /**
  * @brief Locate an entry's data after its optional sixteen-byte name.
- * @param manager Manager supplying the resource format flag.
  * @param metadata Source entry metadata.
  * @return Metadata-relative entry data, skipping the name when present.
  */
-void* lib_get_entry_data(LibEntryManager* manager, LibEntryMetadata* metadata)
+void* LibScene::lib_get_entry_data(LibEntryMetadata* metadata)
 {
-    return lib_get_entry_data_inline(manager, metadata);
+    return lib_get_entry_data_inline(this, metadata);
 }
 
 /**
  * @brief Update eligible renderable entries that pass the metadata flag filter.
- * @param manager Runtime resource-entry manager.
  */
-void lib_update_renderable_entries(LibEntryManager* manager)
+void LibScene::lib_update_renderable_entries()
 {
     s32 index;
 
-    for (index = 0; index < manager->header->count; index++)
+    for (index = 0; index < header->count; index++)
     {
-        LibManagedEntry* entry = &manager->entries[index];
+        LibManagedEntry* entry = &entries[index];
         void* handle = entry->handle;
 
         if (handle != 0 && entry->unk00 == 0)
@@ -3522,7 +3492,7 @@ void func_00472570(LibEntryManager* manager, s32 check)
 
                 if ((metadata->state == 2 || metadata->state == 0) && (metadata->kind == 1 || metadata->kind == 8))
                 {
-                    if (!func_004A9000(handle->unk5a4))
+                    if (!reinterpret_cast<LibClass177A20*>(handle->unk5a4)->has_flag40_entry())
                     {
                         handle->unk798_1 = 1;
                     }
@@ -3556,15 +3526,14 @@ void func_00472570(LibEntryManager* manager, s32 check)
 
 /**
  * @brief Pass every eligible renderable entry object to func_004A22C0, or clear bit 0 of its byte at 0xF.
- * @param manager Runtime resource-entry manager.
  * @param enable Nonzero to call func_004A22C0; zero to clear the bit.
  */
-void func_00472720(LibEntryManager* manager, s32 enable)
+void LibScene::func_00472720(s32 enable)
 {
     LibManagedEntry* entry;
     LibRenderableEntryObject* handle;
 
-    if (manager->entries == 0)
+    if (entries == 0)
     {
         return;
     }
@@ -3573,9 +3542,9 @@ void func_00472720(LibEntryManager* manager, s32 enable)
     {
         s32 index;
 
-        for (index = 0; index < manager->header->count; index++)
+        for (index = 0; index < header->count; index++)
         {
-            entry = &manager->entries[index];
+            entry = &entries[index];
             handle = (LibRenderableEntryObject*)entry->handle;
 
             if (handle != 0 && entry->unk00 == 0)
@@ -3584,7 +3553,7 @@ void func_00472720(LibEntryManager* manager, s32 enable)
 
                 if ((metadata->state == 2 || metadata->state == 0) && (metadata->kind == 1 || metadata->kind == 8))
                 {
-                    func_004A22C0(handle);
+                    reinterpret_cast<LibModelBase*>(handle)->set_kind_flag();
                 }
             }
         }
@@ -3593,9 +3562,9 @@ void func_00472720(LibEntryManager* manager, s32 enable)
     {
         s32 index;
 
-        for (index = 0; index < manager->header->count; index++)
+        for (index = 0; index < header->count; index++)
         {
-            entry = &manager->entries[index];
+            entry = &entries[index];
             handle = (LibRenderableEntryObject*)entry->handle;
 
             if (handle != 0 && entry->unk00 == 0)
@@ -3711,7 +3680,7 @@ static inline void lib_emitter_remove_draw_flags(LibClass173990* emitter, u16 fl
  * @param scene Scene whose entries change.
  * @param hidden Nonzero to hide, zero to show.
  */
-extern "C" void func_00472A00(LibEntryManager* scene, bool hidden)
+void func_00472A00(LibEntryManager* scene, bool hidden)
 {
     s32 index;
 
@@ -3860,21 +3829,20 @@ void* func_00472C90(const LibEntryManager* manager, void* handle)
 
 /**
  * @brief Find the next kind-10 entry after the entry that owns a handle.
- * @param manager Runtime entry table and source resource header.
  * @param handle Handle of the current entry.
  * @return The next entry of kind 10 that passes the state filter, or null.
  */
-void* func_00472DA0(const LibEntryManager* manager, void* handle)
+void* LibScene::func_00472DA0(void* handle) const
 {
     s32 found;
     s32 index;
 
-    if (manager->entries == 0)
+    if (entries == 0)
     {
         return 0;
     }
 
-    found = lib_find_entry_index_inline(manager, handle);
+    found = lib_find_entry_index_inline(this, handle);
 
     if (found >= 0)
     {
@@ -3884,15 +3852,15 @@ void* func_00472DA0(const LibEntryManager* manager, void* handle)
         {
             index++;
 
-            if (index >= manager->header->count || index == found)
+            if (index >= header->count || index == found)
             {
                 break;
             }
 
-            if (manager->entries[index].metadata != 0 && (manager->entries[index].metadata->state == 2 || manager->entries[index].metadata->state == 0) &&
-                manager->entries[index].metadata->kind == 10)
+            if (entries[index].metadata != 0 && (entries[index].metadata->state == 2 || entries[index].metadata->state == 0) &&
+                entries[index].metadata->kind == 10)
             {
-                return manager->entries[index].handle;
+                return entries[index].handle;
             }
         }
     }
@@ -3955,11 +3923,10 @@ s32 lib_find_entry_index(const LibEntryManager* manager, void* handle)
 
 /**
  * @brief Find a kind-10 entry whose metadata passes the state and name filters.
- * @param manager Runtime entry table and source resource header.
  * @param name Name to compare, or null or empty to accept any name.
  * @return The first matching handle, or null.
  */
-void* func_00473040(LibEntryManager* manager, const char* name)
+void* LibScene::func_00473040(const char* name)
 {
     u8 any_name = 0;
     s32 index;
@@ -3969,19 +3936,19 @@ void* func_00473040(LibEntryManager* manager, const char* name)
         any_name = 1;
     }
 
-    if (!(manager->header->flags & LIB_ENTRY_HAS_NAMES) && !any_name)
+    if (!(header->flags & LIB_ENTRY_HAS_NAMES) && !any_name)
     {
         return 0;
     }
 
-    if (manager->entries == 0)
+    if (entries == 0)
     {
         return 0;
     }
 
-    for (index = 0; index < manager->header->count; index++)
+    for (index = 0; index < header->count; index++)
     {
-        LibEntryMetadata* metadata = manager->entries[index].metadata;
+        LibEntryMetadata* metadata = entries[index].metadata;
 
         if (metadata != 0 && (metadata->state == 2 || metadata->state == 0) &&
             metadata->kind == 10)
@@ -3989,7 +3956,7 @@ void* func_00473040(LibEntryManager* manager, const char* name)
             if (any_name || lib_compare_bounded_strings(name, (const char*)metadata + metadata->data_offset,
                                                         LIB_ENTRY_NAME_COMPARE_LENGTH) == 0)
             {
-                return manager->entries[index].handle;
+                return entries[index].handle;
             }
         }
     }
@@ -4025,12 +3992,11 @@ void* func_004731A0(const LibEntryManager* manager)
 
 /**
  * @brief Find a named entry by searching circularly from the last successful index.
- * @param manager Runtime entry table and source metadata.
  * @param name Entry name; null returns no entry.
  * @param checksum Precomputed signed-byte name sum, or zero to calculate it from up to sixteen characters.
  * @return Matching entry handle, or null.
  */
-void* lib_find_named_entry_cached(LibEntryManager* manager, const char* name, s32 checksum)
+void* LibScene::lib_find_named_entry_cached(const char* name, s32 checksum)
 {
     s32 index;
     s32 scanned;
@@ -4057,22 +4023,22 @@ void* lib_find_named_entry_cached(LibEntryManager* manager, const char* name, s3
         }
     }
 
-    index = manager->cached_entry_index;
+    index = cached_entry_index;
 
-    for (scanned = 0; scanned < manager->header->count; scanned++)
+    for (scanned = 0; scanned < header->count; scanned++)
     {
-        LibEntryMetadata* metadata = manager->entries[index].metadata;
+        LibEntryMetadata* metadata = entries[index].metadata;
 
         if (metadata && checksum == metadata->name_checksum &&
             lib_compare_bounded_strings(name, (const char*)metadata + metadata->data_offset, LIB_ENTRY_NAME_COMPARE_LENGTH) == 0)
         {
-            manager->cached_entry_index = index;
-            return manager->entries[index].handle;
+            cached_entry_index = index;
+            return entries[index].handle;
         }
 
         index++;
 
-        if (index >= manager->header->count)
+        if (index >= header->count)
         {
             index = 0;
         }
@@ -4233,11 +4199,10 @@ void* lib_find_camera_entry(LibEntryManager* manager, const char* name)
 
 /**
  * @brief Find a light entry whose metadata passes the state and name filters.
- * @param manager Runtime entry table and source resource header.
  * @param name Name to compare, or null or empty to accept any name.
  * @return The first matching light handle, or null.
  */
-void* lib_find_light_entry(LibEntryManager* manager, const char* name)
+void* LibScene::lib_find_light_entry(const char* name)
 {
     u8 any_name = 0;
     s32 index;
@@ -4247,19 +4212,19 @@ void* lib_find_light_entry(LibEntryManager* manager, const char* name)
         any_name = 1;
     }
 
-    if (!(manager->header->flags & LIB_ENTRY_HAS_NAMES) && !any_name)
+    if (!(header->flags & LIB_ENTRY_HAS_NAMES) && !any_name)
     {
         return 0;
     }
 
-    if (manager->entries == 0)
+    if (entries == 0)
     {
         return 0;
     }
 
-    for (index = 0; index < manager->header->count; index++)
+    for (index = 0; index < header->count; index++)
     {
-        LibEntryMetadata* metadata = manager->entries[index].metadata;
+        LibEntryMetadata* metadata = entries[index].metadata;
 
         if (metadata != 0 && (metadata->state == 2 || metadata->state == 0) &&
             metadata->kind == LIB_ENTRY_KIND_LIGHT)
@@ -4267,7 +4232,7 @@ void* lib_find_light_entry(LibEntryManager* manager, const char* name)
             if (any_name || lib_compare_bounded_strings(name, (const char*)metadata + metadata->data_offset,
                                                         LIB_ENTRY_NAME_COMPARE_LENGTH) == 0)
             {
-                return manager->entries[index].handle;
+                return entries[index].handle;
             }
         }
     }
@@ -4434,12 +4399,12 @@ void lib_scene_release_entries(LibEntryManager* scene)
             if (scene->unk9f[slot])
             {
                 animation->secondary_binding_owner = 0;
-                lib_animation_clear_targets_by_kind(animation, 8);
+                animation->lib_animation_clear_targets_by_kind(8);
             }
             else
             {
                 animation->primary_binding_owner = 0;
-                lib_animation_clear_targets(animation);
+                animation->lib_animation_clear_targets();
             }
 
             scene->unk34[slot] = 0;
@@ -4454,20 +4419,19 @@ LibClass175390::~LibClass175390()
 
 /**
  * @brief Point each linked entry's objects at the entries they name in the linked manager.
- * @param manager Runtime entry table with its link names and linked manager.
  */
-void func_00473E20(LibEntryManager* manager)
+void LibScene::func_00473E20()
 {
     s32 count;
     s32 index;
 
-    if (manager->link_count != 0 && manager->linked != 0)
+    if (link_count != 0 && linked != 0)
     {
-        count = manager->header->count;
+        count = header->count;
 
         for (index = 0; index < count; index++)
         {
-            LibManagedEntry* entry = &manager->entries[index];
+            LibManagedEntry* entry = &this->entries[index];
 
             if (entry->unk00 == 0)
             {
@@ -4475,19 +4439,19 @@ void func_00473E20(LibEntryManager* manager)
 
                 if (link < 0 && entry->handle != 0)
                 {
-                    LibByte790Counter* target = (LibByte790Counter*)lib_find_named_entry_cached(manager->linked, manager->link_names[-1 - link], 0);
+                    LibByte790Counter* target = (LibByte790Counter*)linked->lib_find_named_entry_cached(link_names[-1 - link], 0);
 
                     if (target)
                     {
-                        switch (manager->entries[index].metadata->kind)
+                        switch (this->entries[index].metadata->kind)
                         {
                         case 23:
                             break;
 
                         case 1:
-                            if (manager->entries[index].metadata->flags & 0x80)
+                            if (this->entries[index].metadata->flags & 0x80)
                             {
-                                LibLinkTarget* object = (LibLinkTarget*)manager->entries[index].handle;
+                                LibLinkTarget* object = (LibLinkTarget*)this->entries[index].handle;
 
                                 if (object->unk6c == 0x110)
                                 {
@@ -4501,18 +4465,18 @@ void func_00473E20(LibEntryManager* manager)
                                 }
                             }
 
-                            if (manager->entries[index].metadata->flags & 0x4000)
+                            if (this->entries[index].metadata->flags & 0x4000)
                             {
-                                ((LibLinkTarget*)manager->entries[index].handle)->unk830 = target;
+                                ((LibLinkTarget*)this->entries[index].handle)->unk830 = target;
                                 target->unk790++;
                             }
 
-                            ((LibLinkTarget*)manager->entries[index].handle)->unk208 = target;
+                            ((LibLinkTarget*)this->entries[index].handle)->unk208 = target;
                             break;
 
                         case 10:
                         {
-                            LibLinkGroup* group = (LibLinkGroup*)manager->entries[index].handle;
+                            LibLinkGroup* group = (LibLinkGroup*)this->entries[index].handle;
 
                             if (group->object && group->unk499_1)
                             {
@@ -4523,13 +4487,13 @@ void func_00473E20(LibEntryManager* manager)
                         /* fall through */
 
                         default:
-                            ((LibLinkTarget*)manager->entries[index].handle)->unk208 = target;
+                            ((LibLinkTarget*)this->entries[index].handle)->unk208 = target;
                             break;
                         }
                     }
                     else
                     {
-                        ((LibLinkTarget*)manager->entries[index].handle)->unk208 = 0;
+                        ((LibLinkTarget*)this->entries[index].handle)->unk208 = 0;
                     }
                 }
             }
@@ -5070,17 +5034,17 @@ static inline u32* lib_scene_read_links(LibScene* scene, u32* cursor)
 
 #define LIB_SCENE_SHAPE_MAGIC 0x4CF139D0
 
-extern "C" u8 D_001B658C;
-extern "C" u8 D_001B6590;
-extern "C" u8 D_001B6594;
-extern "C" LibListObject* D_001B6598;
+extern u8 D_001B658C;
+extern u8 D_001B6590;
+extern u8 D_001B6594;
+extern LibListObject* g_active_renderer;
 
 // TODO: The game expands only the inline calls written directly in this function; the vector, dirty-flag and list
 // node helpers those call stay out-of-line copies. Inline depth 1 gives exactly that, but I don't know what the
 // original did.
 #pragma push
 #pragma inline_depth(1)
-extern "C" s32 lib_scene_build_objects(LibScene* scene, LibCameraContext* display, LibUpdateList* list, LibLightList* lights,
+s32 lib_scene_build_objects(LibScene* scene, LibCameraContext* display, LibUpdateList* list, LibLightList* lights,
                                         LibDisplayManager* manager, LibRenderer* renderer, u8 flag)
 {
     FieldVec4B quaternion;
@@ -5188,7 +5152,7 @@ extern "C" s32 lib_scene_build_objects(LibScene* scene, LibCameraContext* displa
                                     }
 
                                     object->object_kind |= 1;
-                                    func_0046C3F0(scene, static_cast<LibTransform*>(scene->entries[i].handle),
+                                    scene->func_0046C3F0(static_cast<LibTransform*>(scene->entries[i].handle),
                                                   reinterpret_cast<const LibSceneTransformRecord*>(metadata));
                                     list->append_node(scene->entries[i].handle, LibUpdateList::DEFAULT_NODE_KIND);
                                     break;
@@ -5204,7 +5168,7 @@ extern "C" s32 lib_scene_build_objects(LibScene* scene, LibCameraContext* displa
                                     }
 
                                     LibSceneLodRecord* data = reinterpret_cast<LibSceneLodRecord*>(LIB_SCENE_ENTRY_DATA(scene, metadata));
-                                    func_0046C3F0(scene, controller, reinterpret_cast<const LibSceneTransformRecord*>(metadata));
+                                    scene->func_0046C3F0(controller, reinterpret_cast<const LibSceneTransformRecord*>(metadata));
                                     controller->display_manager = manager;
                                     controller->level_count = data->level_count;
 
@@ -5302,7 +5266,7 @@ extern "C" s32 lib_scene_build_objects(LibScene* scene, LibCameraContext* displa
                                             lod->unk834 = metadata->unk8f;
                                             lod->unk848 = metadata->unk94;
                                             FieldVec4B vector(metadata->unk98[0], metadata->unk98[1], metadata->unk98[2], metadata->unk98[3]);
-                                            func_0042ABE0(lod, reinterpret_cast<LibVector4*>(&vector));
+                                            lod->func_0042ABE0(reinterpret_cast<LibVector4*>(&vector));
                                             lod->unk854 = metadata->unkb4;
                                             lod->unk858 = metadata->unkb8;
                                             lod->unk85c = metadata->unk91 | (metadata->unk92 << 8) | (metadata->unk93 << 16);
@@ -5347,9 +5311,9 @@ extern "C" s32 lib_scene_build_objects(LibScene* scene, LibCameraContext* displa
                                             }
                                             else
                                             {
-                                                if (D_001B6598)
+                                                if (g_active_renderer)
                                                 {
-                                                    renderer->insert_node_after(D_001B6598, model, LibUpdateList::DEFAULT_NODE_KIND);
+                                                    renderer->insert_node_after(g_active_renderer, model, LibUpdateList::DEFAULT_NODE_KIND);
                                                 }
                                                 else
                                                 {
@@ -5359,9 +5323,9 @@ extern "C" s32 lib_scene_build_objects(LibScene* scene, LibCameraContext* displa
                                                 lod_parent = static_cast<LibClass173380*>(model);
                                             }
                                         }
-                                        else if (D_001B6598)
+                                        else if (g_active_renderer)
                                         {
-                                            renderer->insert_node_after(D_001B6598, model, LibUpdateList::DEFAULT_NODE_KIND);
+                                            renderer->insert_node_after(g_active_renderer, model, LibUpdateList::DEFAULT_NODE_KIND);
                                         }
                                         else
                                         {
@@ -5381,7 +5345,7 @@ extern "C" s32 lib_scene_build_objects(LibScene* scene, LibCameraContext* displa
                                     lib_scene_set_layer_mask(model, metadata->layer_mask);
                                     func_004DA050(model, metadata->unk20);
                                     model->light_mask = metadata->unk10;
-                                    func_0046C3F0(scene, model, reinterpret_cast<const LibSceneTransformRecord*>(metadata));
+                                    scene->func_0046C3F0(model, reinterpret_cast<const LibSceneTransformRecord*>(metadata));
                                     model->create_render_channels();
 
                                     if (flag && owns_buffer)
@@ -5438,10 +5402,10 @@ extern "C" s32 lib_scene_build_objects(LibScene* scene, LibCameraContext* displa
                                     }
 
                                     LibFloat4 vector;
-                                    func_004790D0(reinterpret_cast<LibQuadword*>(&model->base),
-                                                  reinterpret_cast<LibQuadword*>(func_004790E0(&vector, metadata->translation[0], metadata->translation[1],
-                                                                                               metadata->translation[2], metadata->unk40)));
-                                    func_0046C3F0(scene, model, reinterpret_cast<const LibSceneTransformRecord*>(metadata));
+                                    reinterpret_cast<LibQuadword*>(&model->base)
+                                        ->func_004790D0(reinterpret_cast<LibQuadword*>(vector.func_004790E0(metadata->translation[0], metadata->translation[1],
+                                                                                                            metadata->translation[2], metadata->unk40)));
+                                    scene->func_0046C3F0(model, reinterpret_cast<const LibSceneTransformRecord*>(metadata));
                                     func_004DA050(model, metadata->unk20);
                                     model->light_mask = metadata->unk10;
                                     model->create_render_channels();
@@ -5631,7 +5595,7 @@ extern "C" s32 lib_scene_build_objects(LibScene* scene, LibCameraContext* displa
                                     }
 
                                     object->object_kind |= 1;
-                                    func_0046C3F0(scene, static_cast<LibTransform*>(scene->entries[i].handle),
+                                    scene->func_0046C3F0(static_cast<LibTransform*>(scene->entries[i].handle),
                                                   reinterpret_cast<const LibSceneTransformRecord*>(metadata));
                                     list->append_node(scene->entries[i].handle, LibUpdateList::DEFAULT_NODE_KIND);
                                     break;
@@ -5643,7 +5607,7 @@ extern "C" s32 lib_scene_build_objects(LibScene* scene, LibCameraContext* displa
 
                                     if (scene->entries[i].handle)
                                     {
-                                        func_0046C3F0(scene, static_cast<LibTransform*>(scene->entries[i].handle),
+                                        scene->func_0046C3F0(static_cast<LibTransform*>(scene->entries[i].handle),
                                                       reinterpret_cast<const LibSceneTransformRecord*>(metadata));
                                         LIB_SCENE_SET_EFFECT_KINDS(scene, i, metadata, 9)
 
@@ -5730,9 +5694,9 @@ extern "C" s32 lib_scene_build_objects(LibScene* scene, LibCameraContext* displa
                                     LibFloat4 vector;
                                     object->unk214 = data[2];
                                     object->unk210 = data[3];
-                                    func_00479090(&object->half_width, func_004790A0(&vector, data[0], 0.0f, data[1]));
+                                    func_00479090(&object->half_width, vector.func_004790A0(data[0], 0.0f, data[1]));
                                     lib_scene_set_bounce(object, reinterpret_cast<u8*>(data)[0x10] != 0, data[5]);
-                                    func_0046C3F0(scene, object, reinterpret_cast<const LibSceneTransformRecord*>(metadata));
+                                    scene->func_0046C3F0(object, reinterpret_cast<const LibSceneTransformRecord*>(metadata));
                                     list->append_node(object, LibUpdateList::DEFAULT_NODE_KIND);
                                     break;
                                 }
@@ -5750,7 +5714,7 @@ extern "C" s32 lib_scene_build_objects(LibScene* scene, LibCameraContext* displa
                                     object->unk214 = data[1];
                                     object->unk210 = data[2];
                                     object->radius = data[0];
-                                    func_0046C3F0(scene, object, reinterpret_cast<const LibSceneTransformRecord*>(metadata));
+                                    scene->func_0046C3F0(object, reinterpret_cast<const LibSceneTransformRecord*>(metadata));
                                     list->append_node(object, LibUpdateList::DEFAULT_NODE_KIND);
                                     break;
                                 }
@@ -5767,10 +5731,10 @@ extern "C" s32 lib_scene_build_objects(LibScene* scene, LibCameraContext* displa
 
                                     LibFloat4 first;
                                     LibFloat4 second;
-                                    LibFloat4* direction = func_004790A0(&second, data[3], data[4], data[5]);
-                                    func_00479090(&object->unk220, func_004790A0(&first, data[0], data[1], data[2]));
+                                    LibFloat4* direction = second.func_004790A0(data[3], data[4], data[5]);
+                                    func_00479090(&object->unk220, first.func_004790A0(data[0], data[1], data[2]));
                                     func_00479090(&object->unk240, direction);
-                                    func_0046C3F0(scene, object, reinterpret_cast<const LibSceneTransformRecord*>(metadata));
+                                    scene->func_0046C3F0(object, reinterpret_cast<const LibSceneTransformRecord*>(metadata));
                                     list->append_node(object, LibUpdateList::DEFAULT_NODE_KIND);
                                     break;
                                 }
@@ -5786,8 +5750,8 @@ extern "C" s32 lib_scene_build_objects(LibScene* scene, LibCameraContext* displa
                                     }
 
                                     LibFloat4 vector;
-                                    func_00479090(&object->unk220, func_004790A0(&vector, data[0], data[1], data[2]));
-                                    func_0046C3F0(scene, object, reinterpret_cast<const LibSceneTransformRecord*>(metadata));
+                                    func_00479090(&object->unk220, vector.func_004790A0(data[0], data[1], data[2]));
+                                    scene->func_0046C3F0(object, reinterpret_cast<const LibSceneTransformRecord*>(metadata));
                                     list->append_node(object, LibUpdateList::DEFAULT_NODE_KIND);
                                     break;
                                 }
@@ -5803,7 +5767,7 @@ extern "C" s32 lib_scene_build_objects(LibScene* scene, LibCameraContext* displa
                                     }
 
                                     lib_vector_set_xy(&object->unk230, data[0], data[1]);
-                                    func_0046C3F0(scene, object, reinterpret_cast<const LibSceneTransformRecord*>(metadata));
+                                    scene->func_0046C3F0(object, reinterpret_cast<const LibSceneTransformRecord*>(metadata));
                                     list->append_node(object, LibUpdateList::DEFAULT_NODE_KIND);
                                     break;
                                 }
@@ -5819,7 +5783,7 @@ extern "C" s32 lib_scene_build_objects(LibScene* scene, LibCameraContext* displa
                                     }
 
                                     object->unk230.x = 6.6725903e-07f * data[0];
-                                    func_0046C3F0(scene, object, reinterpret_cast<const LibSceneTransformRecord*>(metadata));
+                                    scene->func_0046C3F0(object, reinterpret_cast<const LibSceneTransformRecord*>(metadata));
                                     list->append_node(object, LibUpdateList::DEFAULT_NODE_KIND);
                                     break;
                                 }
@@ -5837,11 +5801,11 @@ extern "C" s32 lib_scene_build_objects(LibScene* scene, LibCameraContext* displa
                                     float extra = data[6];
                                     LibFloat4 first;
                                     LibFloat4 second;
-                                    LibFloat4* direction = func_004790A0(&second, data[3], data[4], data[5]);
-                                    func_00479090(&object->unk230, func_004790A0(&first, data[0], data[1], data[2]));
+                                    LibFloat4* direction = second.func_004790A0(data[3], data[4], data[5]);
+                                    func_00479090(&object->unk230, first.func_004790A0(data[0], data[1], data[2]));
                                     func_00479090(&object->unk260, direction);
                                     object->radius = extra;
-                                    func_0046C3F0(scene, object, reinterpret_cast<const LibSceneTransformRecord*>(metadata));
+                                    scene->func_0046C3F0(object, reinterpret_cast<const LibSceneTransformRecord*>(metadata));
                                     list->append_node(object, LibUpdateList::DEFAULT_NODE_KIND);
                                     break;
                                 }
@@ -5897,7 +5861,7 @@ extern "C" s32 lib_scene_build_objects(LibScene* scene, LibCameraContext* displa
                                     }
 
                                     LIB_SCENE_SET_EFFECT_KINDS(scene, i, metadata, 9)
-                                    func_0046C3F0(scene, sprite, reinterpret_cast<const LibSceneTransformRecord*>(metadata));
+                                    scene->func_0046C3F0(sprite, reinterpret_cast<const LibSceneTransformRecord*>(metadata));
                                     renderer->append_node(sprite, LibUpdateList::DEFAULT_NODE_KIND);
                                     break;
                                 }
@@ -5932,7 +5896,7 @@ extern "C" s32 lib_scene_build_objects(LibScene* scene, LibCameraContext* displa
                                     }
 
                                     LIB_SCENE_SET_EFFECT_KINDS(scene, i, metadata, 9)
-                                    func_0046C3F0(scene, grid, reinterpret_cast<const LibSceneTransformRecord*>(metadata));
+                                    scene->func_0046C3F0(grid, reinterpret_cast<const LibSceneTransformRecord*>(metadata));
                                     renderer->append_node(grid, LibUpdateList::DEFAULT_NODE_KIND);
                                     break;
                                 }
@@ -5961,7 +5925,7 @@ extern "C" s32 lib_scene_build_objects(LibScene* scene, LibCameraContext* displa
                                     object->unk2c6 = data->unk2d != 0;
                                     lib_image_object_set_anchor(object, 0.5f + data->unk18, 0.5f + data->unk1c);
                                     object->unk2c7 = data->unk2e != 0;
-                                    func_0046C3F0(scene, reinterpret_cast<LibTransform*>(object), reinterpret_cast<const LibSceneTransformRecord*>(metadata));
+                                    scene->func_0046C3F0(reinterpret_cast<LibTransform*>(object), reinterpret_cast<const LibSceneTransformRecord*>(metadata));
                                     D_001B6660->append_node(object, LibUpdateList::DEFAULT_NODE_KIND);
                                     break;
                                 }
@@ -5977,8 +5941,8 @@ extern "C" s32 lib_scene_build_objects(LibScene* scene, LibCameraContext* displa
                                     }
 
                                     LibFloat4 vector;
-                                    func_00479090(&object->unk210, func_004790A0(&vector, data[0], data[1], data[2]));
-                                    func_0046C3F0(scene, object, reinterpret_cast<const LibSceneTransformRecord*>(metadata));
+                                    func_00479090(&object->unk210, vector.func_004790A0(data[0], data[1], data[2]));
+                                    scene->func_0046C3F0(object, reinterpret_cast<const LibSceneTransformRecord*>(metadata));
                                                                         break;
                                 }
                                 case 22:
@@ -6104,7 +6068,7 @@ extern "C" s32 lib_scene_build_objects(LibScene* scene, LibCameraContext* displa
                                         rays->append(ray);
                                     }
 
-                                    func_0046C3F0(scene, rays, reinterpret_cast<const LibSceneTransformRecord*>(metadata));
+                                    scene->func_0046C3F0(rays, reinterpret_cast<const LibSceneTransformRecord*>(metadata));
                                     rays->allocate_packet();
                                     renderer->append_node(rays, LibUpdateList::DEFAULT_NODE_KIND);
                                     break;
@@ -6132,7 +6096,7 @@ extern "C" s32 lib_scene_build_objects(LibScene* scene, LibCameraContext* displa
                                     }
 
                                     LibFloat4 vector;
-                                    func_00479090(&object->unk40, func_004790A0(&vector, data->unk04, data->unk08, data->unk0c));
+                                    func_00479090(&object->unk40, vector.func_004790A0(data->unk04, data->unk08, data->unk0c));
 
                                     list->append_node(object, LibUpdateList::DEFAULT_NODE_KIND);
                                     break;
@@ -6150,11 +6114,11 @@ extern "C" s32 lib_scene_build_objects(LibScene* scene, LibCameraContext* displa
 
                                     LibFloat4 point;
                                     LibFloat4 axis;
-                                    func_00479090(&object->local_point, func_004790E0(&point, 0.0f, 0.0f, 0.0f, 1.0f));
-                                    func_00479090(&object->local_axis, func_004790E0(&axis, 0.0f, -data[1], 0.0f, 1.0f));
+                                    func_00479090(&object->local_point, point.func_004790E0(0.0f, 0.0f, 0.0f, 1.0f));
+                                    func_00479090(&object->local_axis, axis.func_004790E0(0.0f, -data[1], 0.0f, 1.0f));
                                     object->unk214 = data[2];
                                     object->unk220 = data[0];
-                                    func_0046C3F0(scene, object, reinterpret_cast<const LibSceneTransformRecord*>(metadata));
+                                    scene->func_0046C3F0(object, reinterpret_cast<const LibSceneTransformRecord*>(metadata));
                                     list->append_node(object, LibUpdateList::DEFAULT_NODE_KIND);
                                     break;
                                 }
@@ -6171,7 +6135,7 @@ extern "C" s32 lib_scene_build_objects(LibScene* scene, LibCameraContext* displa
 
                                     object->unk214 = data[1];
                                     object->unk220 = data[0];
-                                    func_0046C3F0(scene, object, reinterpret_cast<const LibSceneTransformRecord*>(metadata));
+                                    scene->func_0046C3F0(object, reinterpret_cast<const LibSceneTransformRecord*>(metadata));
                                     list->append_node(object, LibUpdateList::DEFAULT_NODE_KIND);
                                     break;
                                 }
@@ -6191,7 +6155,7 @@ extern "C" s32 lib_scene_build_objects(LibScene* scene, LibCameraContext* displa
                                         object->unk214 = data[1];
                                     }
 
-                                    func_0046C3F0(scene, object, reinterpret_cast<const LibSceneTransformRecord*>(metadata));
+                                    scene->func_0046C3F0(object, reinterpret_cast<const LibSceneTransformRecord*>(metadata));
                                     list->append_node(object, LibUpdateList::DEFAULT_NODE_KIND);
                                     break;
                                 }
@@ -6207,7 +6171,7 @@ extern "C" s32 lib_scene_build_objects(LibScene* scene, LibCameraContext* displa
                                     }
 
                                     object->set_parameters(data[0], data[1], data[2], data[3]);
-                                    func_0046C3F0(scene, object, reinterpret_cast<const LibSceneTransformRecord*>(metadata));
+                                    scene->func_0046C3F0(object, reinterpret_cast<const LibSceneTransformRecord*>(metadata));
                                     D_507C40.append_node(object, LibUpdateList::DEFAULT_NODE_KIND);
                                     break;
                                 }
@@ -6223,7 +6187,7 @@ extern "C" s32 lib_scene_build_objects(LibScene* scene, LibCameraContext* displa
                                     }
 
                                     object->set_parameters(data[0], data[1], data[2]);
-                                    func_0046C3F0(scene, object, reinterpret_cast<const LibSceneTransformRecord*>(metadata));
+                                    scene->func_0046C3F0(object, reinterpret_cast<const LibSceneTransformRecord*>(metadata));
                                     D_507C40.append_node(object, LibUpdateList::DEFAULT_NODE_KIND);
                                     break;
                                 }
@@ -6239,7 +6203,7 @@ extern "C" s32 lib_scene_build_objects(LibScene* scene, LibCameraContext* displa
                                     }
 
                                     object->set_parameters(data[0], data[1]);
-                                    func_0046C3F0(scene, object, reinterpret_cast<const LibSceneTransformRecord*>(metadata));
+                                    scene->func_0046C3F0(object, reinterpret_cast<const LibSceneTransformRecord*>(metadata));
                                     D_507C40.append_node(object, LibUpdateList::DEFAULT_NODE_KIND);
                                     break;
                                 }
@@ -6258,15 +6222,15 @@ extern "C" s32 lib_scene_build_objects(LibScene* scene, LibCameraContext* displa
                                     {
                                         LibFloat4 extent;
                                         object->unk214 = data[4];
-                                        func_00479090(&object->extent, func_004790A0(&extent, data[1], data[3], data[2]));
+                                        func_00479090(&object->extent, extent.func_004790A0(data[1], data[3], data[2]));
                                     }
                                     else
                                     {
                                         LibFloat4 extent;
-                                        func_00479090(&object->extent, func_004790A0(&extent, data[0], data[2], data[1]));
+                                        func_00479090(&object->extent, extent.func_004790A0(data[0], data[2], data[1]));
                                     }
 
-                                    func_0046C3F0(scene, object, reinterpret_cast<const LibSceneTransformRecord*>(metadata));
+                                    scene->func_0046C3F0(object, reinterpret_cast<const LibSceneTransformRecord*>(metadata));
                                     list->append_node(object, LibUpdateList::DEFAULT_NODE_KIND);
                                     break;
                                 }
@@ -6285,7 +6249,7 @@ extern "C" s32 lib_scene_build_objects(LibScene* scene, LibCameraContext* displa
                                     object->half_depth = data->half_depth;
                                     object->unk21c = data->unk08 != 0;
                                     func_00431020(object);
-                                    func_0046C3F0(scene, object, reinterpret_cast<const LibSceneTransformRecord*>(metadata));
+                                    scene->func_0046C3F0(object, reinterpret_cast<const LibSceneTransformRecord*>(metadata));
                                     renderer->unk40d8.append_node(object, LibUpdateList::DEFAULT_NODE_KIND);
                                     break;
                                 }
@@ -6306,7 +6270,7 @@ extern "C" s32 lib_scene_build_objects(LibScene* scene, LibCameraContext* displa
                                         lib_shape_set_extent(object, data[2], data[3]);
                                     }
 
-                                    func_0046C3F0(scene, object, reinterpret_cast<const LibSceneTransformRecord*>(metadata));
+                                    scene->func_0046C3F0(object, reinterpret_cast<const LibSceneTransformRecord*>(metadata));
                                     list->append_node(object, LibUpdateList::DEFAULT_NODE_KIND);
                                     break;
                                 }
@@ -6682,13 +6646,13 @@ extern "C" s32 lib_scene_build_objects(LibScene* scene, LibCameraContext* displa
                 s32 count = metadata->child_count;
                 LibLodController* controller;
                 s32 k;
-                s32* children = static_cast<s32*>(lib_get_entry_data(scene, metadata));
+                s32* children = static_cast<s32*>(scene->lib_get_entry_data(metadata));
                 controller = static_cast<LibLodController*>(scene->entries[i].handle);
 
                 for (k = 0; k < count; k++)
                 {
                     controller->level_boundaries[k] = controller->object_count;
-                    lib_collect_entry_tree(scene, children[k], controller);
+                    scene->lib_collect_entry_tree(children[k], controller);
                 }
 
                 controller->level_boundaries[k] = controller->object_count;
@@ -6707,7 +6671,7 @@ extern "C" s32 lib_scene_build_objects(LibScene* scene, LibCameraContext* displa
 
                 if ((s32)emitter->unk428 > 0)
                 {
-                    func_00435190(emitter, reinterpret_cast<u32>(scene->entries[emitter->unk428].handle));
+                    emitter->func_00435190(reinterpret_cast<u32>(scene->entries[emitter->unk428].handle));
                 }
 
                 if (data->unk10 > 0)
@@ -6723,7 +6687,7 @@ extern "C" s32 lib_scene_build_objects(LibScene* scene, LibCameraContext* displa
 
                     if (source)
                     {
-                        func_0043B700(emitter, source->source);
+                        emitter->attach_source(source->source);
                     }
                 }
                 else
@@ -6846,7 +6810,7 @@ extern "C" s32 lib_scene_build_objects(LibScene* scene, LibCameraContext* displa
                 break;
             }
             case 23:
-                func_0046BAC0(scene, static_cast<LibClass173050*>(entry->handle),
+                scene->func_0046BAC0(static_cast<LibClass173050*>(entry->handle),
                               reinterpret_cast<LibLinkSystemRecord*>(LIB_SCENE_ENTRY_DATA(scene, metadata)));
                 break;
             case 0x40:
@@ -6863,7 +6827,7 @@ extern "C" s32 lib_scene_build_objects(LibScene* scene, LibCameraContext* displa
                 if (object->header->has_second_set)
                 {
                     object->listed = 0;
-                    func_00478F90(reinterpret_cast<LibFlagState8D*>(object->list));
+                    reinterpret_cast<LibFlagState8D*>(object->list)->func_00478F90();
                     LibModel* model = object->list->model;
                     model->unk638 = reinterpret_cast<u32>(object);
                     model->unk59d_0 = 1;
@@ -6874,7 +6838,7 @@ extern "C" s32 lib_scene_build_objects(LibScene* scene, LibCameraContext* displa
         }
     }
 
-    func_00473E20(scene);
+    scene->func_00473E20();
 
     if (camera_table)
     {
@@ -6892,7 +6856,7 @@ extern "C" s32 lib_scene_build_objects(LibScene* scene, LibCameraContext* displa
                         LibClass178F30* layer = &renderer->unk4470[k - 1];
                         layer->append_node(camera, LibUpdateList::DEFAULT_NODE_KIND);
                         layer->current_display = camera;
-                        func_004D08D0(renderer, k, 1 << (camera_table->unk04 + 6), reinterpret_cast<LibDisplayManager*>(layer));
+                        renderer->func_004D08D0(k, 1 << (camera_table->unk04 + 6), reinterpret_cast<LibDisplayManager*>(layer));
                         break;
                     }
                     case 1:
@@ -6903,7 +6867,7 @@ extern "C" s32 lib_scene_build_objects(LibScene* scene, LibCameraContext* displa
                         lib_camera_follow(camera, static_cast<LibTransform*>(scene->entries[camera_table->index].handle));
                         layer->append_node(camera, LibUpdateList::DEFAULT_NODE_KIND);
                         layer->current_display = camera;
-                        func_004D08D0(renderer, k, 1 << (camera_table->unk04 + 6), reinterpret_cast<LibDisplayManager*>(layer));
+                        renderer->func_004D08D0(k, 1 << (camera_table->unk04 + 6), reinterpret_cast<LibDisplayManager*>(layer));
                         break;
                     }
                 }
@@ -7010,11 +6974,10 @@ u32 LibListReceiver::get_node_count() const
 
 /**
  * @brief Set bit 1 of the flag byte at receiver offset 0x8D.
- * @param object Receiver.
  */
-void func_00478F90(LibFlagState8D* object)
+void LibFlagState8D::func_00478F90()
 {
-    object->unk8d_1 = 1;
+    unk8d_1 = 1;
 }
 
 /**
@@ -7052,19 +7015,18 @@ void func_00479090(void* output, const void* input)
 
 /**
  * @brief Set a vector to (x, y, z, 1).
- * @param vector Vector to set.
  * @param x First component.
  * @param y Second component.
  * @param z Third component.
  * @return The vector.
  */
-LibFloat4* func_004790A0(LibFloat4* vector, float x, float y, float z)
+LibFloat4* LibFloat4::func_004790A0(float x, float y, float z)
 {
-    vector->x = x;
-    vector->y = y;
-    vector->z = z;
-    vector->w = 1.0f;
-    return vector;
+    this->x = x;
+    this->y = y;
+    this->z = z;
+    w = 1.0f;
+    return this;
 }
 
 /**
@@ -7077,27 +7039,26 @@ void lib_transform_set_dirty(void* object, u8 value)
     ((LibTransformByteState*)object)->transform_dirty = value;
 }
 
-LibQuadword func_004790D0(LibQuadword* destination, const LibQuadword* source)
+LibQuadword LibQuadword::func_004790D0(const LibQuadword* source)
 {
-    return *destination = *source;
+    return *this = *source;
 }
 
 /**
  * @brief Set the four components of a vector.
- * @param vector Vector to set.
  * @param x First component.
  * @param y Second component.
  * @param z Third component.
  * @param w Fourth component.
  * @return The vector.
  */
-LibFloat4* func_004790E0(LibFloat4* vector, float x, float y, float z, float w)
+LibFloat4* LibFloat4::func_004790E0(float x, float y, float z, float w)
 {
-    vector->x = x;
-    vector->y = y;
-    vector->z = z;
-    vector->w = w;
-    return vector;
+    this->x = x;
+    this->y = y;
+    this->z = z;
+    this->w = w;
+    return this;
 }
 
 /**

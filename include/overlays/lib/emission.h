@@ -4,11 +4,7 @@
 #include "overlays/lib/transform.h"
 #include "main/main.h"
 
-#ifdef __cplusplus
 class LibObject1751A0;
-#else
-typedef struct LibObject1751A0 LibObject1751A0;
-#endif
 
 /** Secondary polymorphic base of the Lib grid emitter. */
 class LibClass173A28 : public LibLink
@@ -113,6 +109,45 @@ public:
     void release_source();
 
     /**
+     * @brief Store unk428.
+     * @param value Word to store.
+     */
+    void func_00435190(u32 value);
+
+    /**
+     * @brief Store unk49c bit 2 and the bytes unk492 and unk493.
+     * @param flag Low bit goes to unk49c bit 2.
+     * @param first Stored in unk492.
+     * @param second Stored in unk493.
+     */
+    void func_004351A0(u32 flag, u8 first, u8 second);
+
+    /**
+     * @brief Store unk49c bit 1 and two angles, and cache the squared cosines of their halves.
+     * @param flag Low bit goes to unk49c bit 1.
+     * @param first Angle stored in unk410.
+     * @param second Angle stored in unk414.
+     */
+    void func_004351D0(u32 flag, float first, float second);
+
+    /**
+     * @brief Store unk49b bit 7, unk49c bit 0, unk491 and unk40c.
+     * @param first_flag Low bit goes to unk49b bit 7.
+     * @param second_flag Low bit goes to unk49c bit 0.
+     * @param value Stored in unk491.
+     * @param factor Stored in unk40c.
+     */
+    void func_00435270(bool first_flag, bool second_flag, u8 value, float factor);
+
+    /**
+     * @brief Store unk49b bit 6 and the floats unk404 and unk408.
+     * @param flag Low bit goes to unk49b bit 6.
+     * @param first Stored in unk404.
+     * @param second Stored in unk408.
+     */
+    void func_004352B0(u32 flag, float first, float second);
+
+    /**
      * @brief Store a point in the entry table, when there is one.
      * @param index Entry index.
      * @param value Point to store.
@@ -124,6 +159,12 @@ public:
             entries[index] = *value;
         }
     }
+
+    /**
+     * @brief Attach a source image model, clear the pending emissions and count the emitter as one of the source's users.
+     * @param source Image model to draw from.
+     */
+    void attach_source(LibObject1751A0* source);
 
     u8 unk214[0xC];
     FieldVec4A unk220;

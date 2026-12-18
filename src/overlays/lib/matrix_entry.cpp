@@ -13,8 +13,6 @@
 #include "overlays/lib/scene_objects.h"
 #include "overlays/lib/emission.h"
 
-extern "C" {
-
 /** @brief Start unattached, with no data. */
 LibClass1734B0::LibClass1734B0()
 {
@@ -41,22 +39,21 @@ void LibClass177A80::complete_dma(u32 channel)
 /**
  * @brief Build the bone matrices into the next of the two uncached matrix buffers: each bone's matrix times its bind
  *        matrix, relative to the root, through the VU0 microprogram at 0x898.
- * @param object Skin entry.
  * @param root Model transform the bones are relative to.
  */
-extern "C" void func_004ABAC0(LibClass177A80* object, LibTransform* root)
+void LibClass177A80::func_004ABAC0(LibTransform* root)
 {
-    if (object->second_matrices == 0)
+    if (second_matrices == 0)
     {
         return;
     }
 
-    object->unk50 ^= 1;
+    unk50 ^= 1;
     LibMatrix44Value* output;
-    s32 count = object->header->matrix_count;
-    LibClass177A20* list = object->list;
-    output = (LibMatrix44Value*)((u32)(object->second_matrices + count * object->unk50 + 1) | EE_UNCACHED_ACCELERATED);
-    LibTransform** bones = (LibTransform**)object->unk3c;
+    s32 count = header->matrix_count;
+    LibClass177A20* list = this->list;
+    output = (LibMatrix44Value*)((u32)(second_matrices + count * unk50 + 1) | EE_UNCACHED_ACCELERATED);
+    LibTransform** bones = (LibTransform**)unk3c;
 
     if (list->unk8d_3)
     {
@@ -73,7 +70,7 @@ extern "C" void func_004ABAC0(LibClass177A80* object, LibTransform* root)
         }
     }
 
-    object->cursor = object->records;
+    cursor = records;
 
     if (!root->matrix_ready)
     {
@@ -92,16 +89,16 @@ extern "C" void func_004ABAC0(LibClass177A80* object, LibTransform* root)
 
     const LibMatrix44Value* first = &bones[0]->transform;
     vu0_skin_load_root(&inverse);
-    vu0_skin_load_bone(first, &object->matrices[0]);
+    vu0_skin_load_bone(first, &matrices[0]);
     vu0_skin_start();
-    s32 total = object->header->matrix_count;
+    s32 total = header->matrix_count;
 
     if (total > 0)
     {
         for (s32 i = 1; i < total; i++)
         {
             const LibMatrix44Value* bone = &bones[i]->transform;
-            LibMatrix44Value* bind = &object->matrices[i];
+            LibMatrix44Value* bind = &matrices[i];
             ee_prefetch(bind);
             vu0_skin_load_bone(bone, bind);
             vu0_skin_store_previous(output);
@@ -308,5 +305,4 @@ LibClass177A80::LibClass177A80()
     unk50 = 0;
     unk19 = 1;
     unk0f = 1;
-}
 }

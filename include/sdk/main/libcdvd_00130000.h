@@ -75,6 +75,19 @@ s32 sceCdBreak(void);
  */
 s32 sceCdGetError(void);
 
+/**
+ * @brief Check whether the drive is ready for a command.
+ * @param mode 0 to wait until it is ready.
+ * @return 2 when ready, 6 when busy.
+ */
+s32 sceCdDiskReady(s32 mode);
+
+/**
+ * @brief Get the type of the disc in the drive.
+ * @return The disc type code.
+ */
+s32 sceCdGetDiskType(void);
+
 #ifdef __cplusplus
 }
 #endif

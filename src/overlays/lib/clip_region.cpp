@@ -31,6 +31,18 @@ public:
 
     virtual void draw();
 
+    /**
+     * @brief Place the image widget, allocate its drawing storage and queue an image to start.
+     * @param unkb4 Value for unkb4.
+     * @param resource Image resource to start.
+     * @param frame Frame to start from.
+     * @param paused Nonzero to start paused.
+     * @param x Horizontal position.
+     * @param y Vertical position.
+     * @return Nonzero once the storage is allocated.
+     */
+    s32 func_003EED40(u32 unkb4, void* resource, s32 frame, u8 paused, float x, float y);
+
     LibStorageBlock0C unk40;
     u8 unk4c[4];
     LibImageAnimation animation;
@@ -110,7 +122,6 @@ void LibClass171DA0::func_00413D20()
 
 /**
  * @brief Place the image widget, allocate its drawing storage and queue an image to start.
- * @param object Image widget.
  * @param unkb4 Value for unkb4.
  * @param resource Image resource to start.
  * @param frame Frame to start from.
@@ -119,23 +130,23 @@ void LibClass171DA0::func_00413D20()
  * @param y Vertical position.
  * @return Nonzero once the storage is allocated.
  */
-extern "C" s32 func_003EED40(LibClass171DA0* object, u32 unkb4, void* resource, s32 frame, u8 paused, float x, float y)
+s32 LibClass171DA0::func_003EED40(u32 unkb4, void* resource, s32 frame, u8 paused, float x, float y)
 {
-    object->unk18.unk00 = x;
-    object->unk18.unk04 = y;
+    unk18.unk00 = x;
+    unk18.unk04 = y;
 
-    if (!lib_allocate_drawing_storage(&object->unk40, 0x3A))
+    if (!lib_allocate_drawing_storage(&unk40, 0x3A))
     {
         return 0;
     }
 
-    object->unkb4 = unkb4;
-    object->pending_resource = resource;
-    object->pending_frame = frame;
-    object->paused = paused;
-    object->restart = 1;
-    object->unk34 = 6;
-    object->unk39 = 1;
+    this->unkb4 = unkb4;
+    pending_resource = resource;
+    pending_frame = frame;
+    this->paused = paused;
+    restart = 1;
+    unk34 = 6;
+    unk39 = 1;
     return 1;
 }
 
@@ -373,7 +384,7 @@ void LibClipRegion::build_packet(const void* matrix, void* context)
 
     if (display)
     {
-        *cursor++ = func_004DBCA0(display, 3);
+        *cursor++ = display->func_004DBCA0(3);
     }
     else
     {

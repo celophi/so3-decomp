@@ -2,15 +2,15 @@
 #include "overlays/1067-00/shape_channel.h"
 #include "overlays/1067-00/map_object.h"
 
-extern "C" void func_45B0E0(void*, void*, bool);
+void func_45B0E0(void*, void*, bool);
 
 /** @brief Delete the optional channel and destroy the inherited field object. */
-FieldClass151510::~FieldClass151510()
+FieldShapedObject::~FieldShapedObject()
 {
-    if (unkA8)
+    if (shape_channel)
     {
-        delete unkA8;
-        unkA8 = 0;
+        delete shape_channel;
+        shape_channel = 0;
     }
 }
 
@@ -19,24 +19,24 @@ FieldClass151510::~FieldClass151510()
  * @param other Source actor using the same channel protocol.
  * @return One on success; zero if either initialization fails.
  */
-s32 FieldClass151510::func_00204480(void* other)
+s32 FieldShapedObject::copy_from(void* other)
 {
-    if (!FieldClass150F90::func_00204480(other))
+    if (!FieldObject::copy_from(other))
     {
         return 0;
     }
 
-    FieldClass154D20* channel = ((FieldClass151510*)other)->unkA8;
+    FieldShapeChannel* channel = ((FieldShapedObject*)other)->shape_channel;
 
     if (channel)
     {
-        if (!func_0020BF00())
+        if (!allocate_shape_channel())
         {
             return 0;
         }
 
-        unkA8->func_0020BD00(channel);
-        unkA8->func_0020BCF0(unk80);
+        shape_channel->copy_channel(channel);
+        shape_channel->bind_transform(transform);
     }
 
     return 1;
@@ -46,7 +46,7 @@ s32 FieldClass151510::func_00204480(void* other)
  * @brief Default context handler.
  * @param context Unused context pointer.
  */
-void FieldClass154D20::func_0020BCF0(void* context)
+void FieldShapeChannel::bind_transform(void* context)
 {
 }
 
@@ -54,33 +54,33 @@ void FieldClass154D20::func_0020BCF0(void* context)
  * @brief Default copy handler.
  * @param other Unused source channel.
  */
-void FieldClass154D20::func_0020BD00(FieldClass154D20* other)
+void FieldShapeChannel::copy_channel(FieldShapeChannel* other)
 {
 }
 
 /** @brief Re-apply the inherited enable state, then load the channel if the resource is set but has none yet. */
-void FieldClass151510::func_00204210()
+void FieldShapedObject::restore_visibility()
 {
-    FieldClass150F90::func_00204210();
+    FieldObject::restore_visibility();
 
-    if (unkB0 && !unkA8)
+    if (shape_data && !shape_channel)
     {
-        func_0020BE50();
+        bind_shape_channel();
     }
 }
 
 /** @brief Update the inherited object and optional channel. */
-void FieldClass151510::update()
+void FieldShapedObject::update()
 {
-    FieldClass150F90::update();
+    FieldObject::update();
 
-    if (unkA8)
+    if (shape_channel)
     {
-        unkA8->func_0020BDA0();
+        shape_channel->update_channel();
     }
 }
 
-void FieldClass154D20::func_0020BDA0()
+void FieldShapeChannel::update_channel()
 {
 }
 
@@ -89,12 +89,12 @@ void FieldClass154D20::func_0020BDA0()
  * @param key Resource key, or -1.
  * @return One on success, zero otherwise.
  */
-s32 FieldClass151510::func_00204A10(s32 key)
+s32 FieldShapedObject::load_resource(s32 key)
 {
-    return FieldClass150F90::func_00204A10(key) != 0;
+    return FieldObject::load_resource(key) != 0;
 }
 
-extern "C" void func_0020BDD0(FieldCallbackState* object, void* context, u32 enabled)
+void func_0020BDD0(FieldCallbackState* object, void* context, u32 enabled)
 {
     if (object->active)
     {
@@ -106,26 +106,26 @@ extern "C" void func_0020BDD0(FieldCallbackState* object, void* context, u32 ena
  * @brief Clear the inherited resource, aligned payload pointer, and optional channel.
  * @param value Release mode; the release ring passes zero.
  */
-void FieldClass151510::func_00204E40(s32 value)
+void FieldShapedObject::unload(s32 value)
 {
-    FieldClass150F90::func_00204E40(value);
-    unkB0 = 0;
-    delete unkA8;
-    unkA8 = 0;
+    FieldObject::unload(value);
+    shape_data = 0;
+    delete shape_channel;
+    shape_channel = 0;
 }
 
 /** @brief Create the channel and bind it to the actor's context, resource and scene, then take its sizes. */
-void FieldClass151510::func_0020BE50()
+void FieldShapedObject::bind_shape_channel()
 {
-    if (func_0020BF00())
+    if (allocate_shape_channel())
     {
-        FieldClass153570* channel = static_cast<FieldClass153570*>(unkA8);
-        channel->func_0020BCF0(unk80);
-        func_0045B210(channel, unkB0);
-        func_0045B110(channel, static_cast<LibScene*>(unk7c));
+        FieldBoundShapeChannel* channel = static_cast<FieldBoundShapeChannel*>(shape_channel);
+        channel->bind_transform(transform);
+        func_0045B210(channel, shape_data);
+        func_0045B110(channel, static_cast<LibScene*>(scene));
         func_0024C6E0(channel);
-        unkA4 = 2.0f * channel->volume.bounds.half_size.y;
-        unkA0 = channel->volume.spheres[0].w;
+        height = 2.0f * channel->volume.bounds.half_size.y;
+        radius = channel->volume.spheres[0].w;
     }
 }
 
@@ -133,7 +133,7 @@ void FieldClass151510::func_0020BE50()
  * @brief Store the channel context.
  * @param context Context pointer.
  */
-void FieldClass153570::func_0020BCF0(void* context)
+void FieldBoundShapeChannel::bind_transform(void* context)
 {
     unkC4 = context;
 }
@@ -142,9 +142,9 @@ void FieldClass153570::func_0020BCF0(void* context)
  * @brief Allocate the optional channel.
  * @return Always one.
  */
-s32 FieldClass151510::func_0020BF00()
+s32 FieldShapedObject::allocate_shape_channel()
 {
-    unkA8 = new (0) FieldClass153570;
+    shape_channel = new (0) FieldBoundShapeChannel;
     return 1;
 }
 
@@ -152,19 +152,19 @@ s32 FieldClass151510::func_0020BF00()
  * @brief Store the resource pointer and its aligned payload address.
  * @param resource Resource address.
  */
-void FieldClass151510::func_0020BF50(void* resource)
+void FieldShapedObject::set_shape_resource(void* resource)
 {
-    unkAC = resource;
-    unkB0 = (void*)(((u32)resource + 0x7F) & ~0x7F);
+    shape_resource = resource;
+    shape_data = (void*)(((u32)resource + 0x7F) & ~0x7F);
 }
 
 /** @brief Clear the optional channel, set defaults 50 and 180, and set type bit one. */
-FieldClass151510::FieldClass151510()
+FieldShapedObject::FieldShapedObject()
 {
-    unkAC = 0;
-    unkB0 = 0;
-    unkA8 = 0;
-    unkA0 = 50.0f;
-    unkA4 = 180.0f;
-    unk78 |= 0x1;
+    shape_resource = 0;
+    shape_data = 0;
+    shape_channel = 0;
+    radius = 50.0f;
+    height = 180.0f;
+    type_flags |= 0x1;
 }

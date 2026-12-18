@@ -42,13 +42,10 @@ typedef struct LibIndexedResourceState
     s32 selected;
 } LibIndexedResourceState;
 
-extern "C" s32 func_00467800(ItemCreationClass175110* object, s32 resource, void* source, const LibImageFormat* format, u32 first, u8 second, float x,
+s32 func_00467800(ItemCreationClass175110* object, s32 resource, void* source, const LibImageFormat* format, u32 first, u8 second, float x,
                              float y);
-extern "C" ResidentDmaQueue* D_001B6604;
 
-extern "C" void func_00454E90(LibDrawBuffer* buffer);
-
-extern "C" void func_004D5A50(LibDrawBuffer* buffer, u32* commands);
+extern ResidentDmaQueue* D_001B6604;
 
 #pragma inline_depth(7)
 
@@ -57,7 +54,7 @@ extern "C" void func_004D5A50(LibDrawBuffer* buffer, u32* commands);
  * @param code Code.
  * @return Selected value.
  */
-extern "C" s32 func_00451B60(s32 code)
+s32 func_00451B60(s32 code)
 {
     return (code & 0xF) < 14 ? 0x200020 : 0x200030;
 }
@@ -67,7 +64,7 @@ extern "C" s32 func_00451B60(s32 code)
  * @param code Code to test.
  * @return 1 when it is.
  */
-extern "C" s32 func_00451B90(s32 code)
+s32 func_00451B90(s32 code)
 {
     if (code == 121 || code == 202)
     {
@@ -90,7 +87,7 @@ extern "C" s32 func_00451B90(s32 code)
  * @param count Number of blocks.
  * @return The data after the last uploaded block.
  */
-extern "C" u8* func_00451C00(LibResourceHeader* source, s32 start, s32 count)
+u8* lib_upload_image_blocks(LibResourceHeader* source, s32 start, s32 count)
 {
     u64* packet = static_cast<u64*>(memalign(0x80, (count << 7) + 0x110));
     u8* data = reinterpret_cast<u8*>(source) + source->offsets[3];
@@ -128,7 +125,7 @@ extern "C" u8* func_00451C00(LibResourceHeader* source, s32 start, s32 count)
 
     *cursor = DMA_TAG_ID_END;
     FlushCache(0);
-    func_004DC4F0(g_packet_queue, 3, 0, packet, 0, 0);
+    g_packet_queue->func_004DC4F0(3, 0, packet, 0, 0);
     func_004DBEE0(g_packet_queue, 0);
     free_guess(packet);
     FlushCache(0);
@@ -194,14 +191,14 @@ static inline float lib_grid_bilinear(const float* cells, s32 cell, s32 stride, 
  * @param value Receives the interpolated cell value; unchanged off the grid.
  * @return The first array's value, or zero off the grid.
  */
-extern "C" float func_00451E30(LibClass174C20* entry, const LibVector4* position, float* depth, FieldVec4B* value)
+float func_00451E30(LibClass174C20* entry, const LibVector4* position, float* depth, FieldVec4B* value)
 {
     s32 stride = entry->header->columns + 2;
     s32 cell;
     float x;
     float y;
 
-    if (!func_00452390(entry, position, &cell, &x, &y))
+    if (!entry->func_00452390(position, &cell, &x, &y))
     {
         *depth = 0.0f;
         return 0.0f;
@@ -228,14 +225,14 @@ extern "C" float func_00451E30(LibClass174C20* entry, const LibVector4* position
  * @param position Position to add at.
  * @param amount Amount to add.
  */
-extern "C" void func_00452270(LibClass174C20* entry, const LibVector4* position, float amount)
+void func_00452270(LibClass174C20* entry, const LibVector4* position, float amount)
 {
     s32 stride = entry->header->columns + 2;
     s32 cell;
     float x;
     float y;
 
-    if (func_00452390(entry, position, &cell, &x, &y))
+    if (entry->func_00452390(position, &cell, &x, &y))
     {
         float* cells = entry->unk44;
 
@@ -248,44 +245,43 @@ extern "C" void func_00452270(LibClass174C20* entry, const LibVector4* position,
 
 /**
  * @brief Find the grid cell a position falls in, in the space of the entry's transform, and where in the cell.
- * @param entry Grid entry.
  * @param position Position to look up.
  * @param cell Receives the cell index (one cell of border on every side).
  * @param x Receives the position across the cell, from 0 to 1.
  * @param y Receives the position down the cell, from 0 to 1.
  * @return One when the position is over the grid, otherwise zero.
  */
-extern "C" s32 func_00452390(LibClass174C20* entry, const LibVector4* position, s32* cell, float* x, float* y)
+s32 LibClass174C20::func_00452390(const LibVector4* position, s32* cell, float* x, float* y)
 {
     LibVector4 local;
 
-    if (entry->root == 0)
+    if (root == 0)
     {
         return 0;
     }
 
-    if (!entry->root->matrix_ready)
+    if (!root->matrix_ready)
     {
-        entry->root->update_transform_matrix();
-        mark_transpose_current(entry->root);
-        func_004D9E70(entry->root);
+        root->update_transform_matrix();
+        mark_transpose_current(root);
+        root->func_004D9E70();
     }
-    else if (!entry->root->unk20e_0)
+    else if (!root->unk20e_0)
     {
-        transpose_transform(entry->root);
-        func_004D9E70(entry->root);
+        transpose_transform(root);
+        root->func_004D9E70();
     }
-    else if (!entry->root->unk20e_2)
+    else if (!root->unk20e_2)
     {
-        func_004D9E70(entry->root);
+        root->func_004D9E70();
     }
 
-    entry->root->to_local(position, &local);
-    s32 width = entry->header->columns;
-    s32 height = entry->header->rows;
-    float size = entry->header->cell_size;
-    float left = entry->header->left;
-    float top = entry->header->top;
+    root->to_local(position, &local);
+    s32 width = header->columns;
+    s32 height = header->rows;
+    float size = header->cell_size;
+    float left = header->left;
+    float top = header->top;
     float right = left + size * (width - 1);
     float bottom = top + size * (height - 1);
 
@@ -546,7 +542,7 @@ void ItemCreationClass174C40::func_00413D20()
     if (unkd0 != unkcc)
     {
         unkcc = unkd0;
-        unkc0 = func_00464EF0(g_field_runtime, unkcc) + 0x22;
+        unkc0 = g_field_runtime->func_00464EF0(unkcc) + 0x22;
         unkc4 = 0;
         unkc9 = 1;
         needs_redraw = 1;
@@ -563,12 +559,12 @@ void ItemCreationClass174C40::func_00413D20()
  * @param index Resource index.
  * @return Initialization status.
  */
-extern "C" s32 lib_indexed_resource_init(ItemCreationClass174C40* object, float x, float y, s32 index)
+s32 lib_indexed_resource_init(ItemCreationClass174C40* object, float x, float y, s32 index)
 {
     LibIndexedResourceState* state = (LibIndexedResourceState*)object;
     state->selected = index;
     state->current = index;
-    return func_00467800(object, func_00464EF0(g_field_runtime, state->current) + 0x22, 0, 0, 0, 0, x, y);
+    return func_00467800(object, g_field_runtime->func_00464EF0(state->current) + 0x22, 0, 0, 0, 0, x, y);
 }
 
 /**
@@ -579,7 +575,7 @@ extern "C" s32 lib_indexed_resource_init(ItemCreationClass174C40* object, float 
  * @param output Receives the drawing format, or null to store it in the animation.
  * @return Nonzero when the upload was written.
  */
-extern "C" s32 func_00453150(LibImageAnimation* animation, u64** cursor, LibImageFormat* output)
+s32 func_00453150(LibImageAnimation* animation, u64** cursor, LibImageFormat* output)
 {
     if (!animation->unk00)
     {
@@ -743,7 +739,7 @@ static inline u64* lib_put_xyz(u64* p, float x, float y, u64 z)
  * @param scale Alpha scale, 128 for the animation's own alpha.
  * @param tint Colour scale, 128 for none, or null.
  */
-extern "C" void func_004535B0(LibImageAnimation* animation, u64** cursor, const LibVector4* origin, u32 depth, float scale,
+void func_004535B0(LibImageAnimation* animation, u64** cursor, const LibVector4* origin, u32 depth, float scale,
                               const LibVector4* tint)
 {
     if (animation->resource == 0)
@@ -950,7 +946,7 @@ void LibImageAnimation::set_resource(void* resource, const LibImageFormat* forma
  */
 void LibImageAnimation::set_display_chunk(s32 id)
 {
-    resource = func_004650B0(g_field_runtime, id);
+    resource = g_field_runtime->func_004650B0(id);
 
     if (id < 34)
     {
@@ -971,23 +967,22 @@ void LibImageAnimation::set_display_chunk(s32 id)
 
 /**
  * @brief Initialize resource pointers, drawing scales, colors, and descriptor defaults.
- * @param state State to initialize.
  */
-extern "C" void lib_draw_state_init(LibDrawState64* state)
+void LibImageAnimation::lib_draw_state_init()
 {
-    state->resource = 0;
-    state->unk00 = 0;
-    state->frame = 0;
-    state->unk18 = state->unk1c = 0.0f;
-    state->unk20 = state->unk24 = 0.0f;
-    state->unk28 = state->unk2c = 0.0f;
-    state->unk30 = state->unk34 = 1.0f;
-    state->unk38 = state->unk3c = 0.0f;
-    state->unk40 = 0.0f;
-    state->unk44 = state->unk48 = state->unk4c = state->unk50 = 128.0f;
-    state->unk5e = -1;
-    state->unk5f = 0;
-    state->unk60 = 0;
+    resource = 0;
+    unk00 = 0;
+    frame = 0;
+    unk18 = unk1c = 0.0f;
+    unk20 = unk24 = 0.0f;
+    unk28 = unk2c = 0.0f;
+    unk30 = unk34 = 1.0f;
+    unk38 = unk3c = 0.0f;
+    unk40 = 0.0f;
+    unk44 = unk48 = unk4c = unk50 = 128.0f;
+    unk5e = -1;
+    unk5f = 0;
+    unk60 = 0;
 }
 
 LibClass174C70::~LibClass174C70()
@@ -1149,7 +1144,7 @@ u8* LibClass174C70::read_record(u32 index, u32* size)
     return lib_entry_read_record(this, cursor, index, size);
 }
 
-extern "C" LibMatrix44Value D_0050CA50;
+extern LibMatrix44Value D_0050CA50;
 
 /**
  * @brief Note whether every bit is set and rewind the records. With a camera, rebuild the rotation from the root's
@@ -1235,7 +1230,7 @@ void LibClass174C70::set_borrowed_data(void* value)
 }
 
 /** Rotation that turns (x, y, z) into (x, -z, y), rebuilt whenever a LibClass174C70 is constructed. */
-extern "C" LibMatrix44Value D_0050CA50;
+extern LibMatrix44Value D_0050CA50;
 
 /** @brief Start as an entry of kind 3 and rebuild the axis-swap matrix at D_0050CA50. */
 LibClass174C70::LibClass174C70()
@@ -1402,7 +1397,7 @@ u8* LibClass174CB0::read_record(u32 index, u32* size)
 }
 
 /** Rotation that turns (x, y, z) into (x, -z, y), rebuilt whenever a LibClass174CB0 is constructed. */
-extern "C" LibMatrix44Value D_0050CA90;
+extern LibMatrix44Value D_0050CA90;
 
 /**
  * @brief Note whether every bit is set and rewind the records. With a camera, rebuild the rotation from the root's
@@ -1544,45 +1539,44 @@ void* LibResourceBuffer::resolve_offset(const u32* offset)
 /**
  * @brief Point the setup packet at the buffer's texture packets, then stage one packet per texture in the scratchpad
  *        (each linked to the next) and copy them into the block packets with DMA channel 8.
- * @param buffer Draw buffer whose textures to stage.
  */
-extern "C" void func_00454E90(LibDrawBuffer* buffer)
+void LibDrawBuffer::func_00454E90()
 {
-    s32 count = buffer->texture_count;
+    s32 count = this->texture_count;
 
     if (count == 0)
     {
-        buffer->setup_packet->texture_offset = 0;
-        buffer->setup_packet->texture_count = 0;
+        setup_packet->texture_offset = 0;
+        setup_packet->texture_count = 0;
         return;
     }
 
-    u8* packets = buffer->block_packets + 0x30;
+    u8* packets = block_packets + 0x30;
     LibDrawTexturePacket* staged = reinterpret_cast<LibDrawTexturePacket*>(LIB_DRAW_STAGED_PACKETS);
 
-    buffer->setup_packet->texture_count = count;
-    buffer->setup_packet->texture_offset = packets - reinterpret_cast<u8*>(buffer->command_begin);
+    setup_packet->texture_count = count;
+    setup_packet->texture_offset = packets - reinterpret_cast<u8*>(this->command_begin);
 
     s32 i;
 
-    for (i = 0; i < buffer->texture_count - 1; i++)
+    for (i = 0; i < this->texture_count - 1; i++)
     {
         // TODO: An unsigned next index is what stops the multiply turning into a running offset like the game.
         u32 next = i + 1;
 
-        staged[i].next_offset = packets + next * LIB_DRAW_TEXTURE_PACKET_SIZE - reinterpret_cast<u8*>(buffer->command_begin);
+        staged[i].next_offset = packets + next * LIB_DRAW_TEXTURE_PACKET_SIZE - reinterpret_cast<u8*>(this->command_begin);
     }
 
-    staged[buffer->texture_count - 1].next_offset = 0;
+    staged[this->texture_count - 1].next_offset = 0;
 
-    for (s32 j = 0; j < buffer->texture_count; j++)
+    for (s32 j = 0; j < this->texture_count; j++)
     {
         staged->unk04 = 0;
         staged->index = j;
         staged->unk08 = 0;
         staged->unk0c = 0;
         staged->unk20 = 0;
-        staged->texture = buffer->textures[j];
+        staged->texture = this->textures[j];
         staged++;
     }
 
@@ -1593,7 +1587,7 @@ extern "C" void func_00454E90(LibDrawBuffer* buffer)
     sceDmaSync(sceDmaGetChan(D_001B6604->channel), 0, 0);
     *D8_SADR = LIB_DRAW_STAGED_PACKETS;
     *D8_MADR = reinterpret_cast<u32>(packets);
-    *D8_QWC = (u32)(buffer->texture_count * LIB_DRAW_TEXTURE_PACKET_SIZE) / LIB_DRAW_QWORD_SIZE;
+    *D8_QWC = (u32)(this->texture_count * LIB_DRAW_TEXTURE_PACKET_SIZE) / LIB_DRAW_QWORD_SIZE;
     *D_STAT = D_STAT_CIS8;
     *D8_CHCR = DMA_CHCR_START | DMA_CHCR_DIR_FROM_MEMORY;
 }
@@ -1991,7 +1985,7 @@ void lib_draw_buffer_start_batch(LibDrawBuffer* buffer)
  * @param distance Stored in the setup packet at 0x18.
  * @param flag Stored in the setup packet at 0x3F.
  */
-extern "C" void lib_draw_buffer_end(LibDrawBuffer* buffer, s32 mode, float distance, s32 flag)
+void lib_draw_buffer_end(LibDrawBuffer* buffer, s32 mode, float distance, s32 flag)
 {
     if (buffer->vertex_count != 0)
     {
@@ -2026,11 +2020,11 @@ extern "C" void lib_draw_buffer_end(LibDrawBuffer* buffer, s32 mode, float dista
         }
 
         buffer->command_cursor += ((buffer->block_count + 1) * sizeof(u32) + 15) / 16 * (16 / sizeof(u32));
-        func_00454E90(buffer);
+        buffer->func_00454E90();
 
         if (buffer->unkcd)
         {
-            func_004D5A50(buffer, buffer->command_begin - 4);
+            buffer->borrow_data(buffer->command_begin - 4);
             buffer->unkcd = 0;
         }
         else
@@ -2172,8 +2166,8 @@ struct LibUvScrollRecord
     u8 indices[1];
 };
 
-extern "C" u32 D_0050CAE0[];
-extern "C" u32 D_0050CAE4[];
+extern u32 D_0050CAE0[];
+extern u32 D_0050CAE4[];
 
 /**
  * @brief Scroll the output's texture coordinates by the entry's offset on VU0.

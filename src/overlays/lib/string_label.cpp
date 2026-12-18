@@ -24,7 +24,7 @@
 #include "overlays/lib/indicators_inlines.h"
 #include "overlays/lib/marker_inlines.h"
 #include "sdk/main/libm_guess_0013F3E0.h"
-extern "C" s32 lib_allocate_drawing_storage(LibStorageBlock0C* storage, s32 word_count);
+s32 lib_allocate_drawing_storage(LibStorageBlock0C* storage, s32 word_count);
 
 /** @brief Release the widget storage and destroy its base. */
 ItemCreationClass175110::~ItemCreationClass175110()
@@ -100,7 +100,7 @@ void ItemCreationClass175110::func_00413D20()
  * @param y Vertical position.
  * @return One on success, or zero when the drawing storage can't be allocated.
  */
-extern "C" s32 func_00467800(ItemCreationClass175110* object, s32 resource, void* source, const LibImageFormat* format, u32 first, u8 second, float x, float y)
+s32 func_00467800(ItemCreationClass175110* object, s32 resource, void* source, const LibImageFormat* format, u32 first, u8 second, float x, float y)
 {
     object->unk18.unk00 = x;
     object->unk18.unk04 = y;
@@ -154,7 +154,7 @@ LibTextExtent* func_00467950(LibStringLabel* object)
 s32 func_004679B0(LibStringLabel* object)
 {
     u16 codes[0x80];
-    return func_00464040(object, codes, object->text);
+    return object->func_00464040(codes, object->text);
 }
 
 /** @brief Lay the text out in the scratchpad and draw it, once. */
@@ -364,27 +364,26 @@ void LibClass175170::func_00413D20()
 /**
  * @brief Place the widget and set up its animations: the main one from display chunk 0x43, then two rows of ten
  *        cells from chunk 0x44 in the two row colors.
- * @param object Widget to set up.
  * @param x Horizontal position.
  * @param y Vertical position.
  * @return 1 on success, 0 when the drawing storage can't be allocated.
  */
-extern "C" s32 func_00468230(LibClass175170* object, float x, float y)
+s32 LibClass175170::func_00468230(float x, float y)
 {
-    object->unk18.unk00 = x;
-    object->unk18.unk04 = y;
+    unk18.unk00 = x;
+    unk18.unk04 = y;
 
-    if (!lib_allocate_drawing_storage(&object->unk40, 0x138))
+    if (!lib_allocate_drawing_storage(&unk40, 0x138))
     {
         return 0;
     }
 
-    object->unk50.set_display_chunk(0x43);
-    object->unk50.start(0);
-    object->unk50.unk20 = 12.0f;
-    object->unk50.unk24 = 12.0f;
+    unk50.set_display_chunk(0x43);
+    unk50.start(0);
+    unk50.unk20 = 12.0f;
+    unk50.unk24 = 12.0f;
 
-    LibImageAnimation* cell = object->cells[0];
+    LibImageAnimation* cell = cells[0];
 
     for (s32 row = 0; row < 2; row++)
     {
@@ -410,10 +409,10 @@ extern "C" s32 func_00468230(LibClass175170* object, float x, float y)
         }
     }
 
-    object->unk884 = 0;
-    object->unk890 = 0;
-    object->unk894 = 0;
-    object->unk34 = 7;
-    object->unk39 = 1;
+    unk884 = 0;
+    unk890 = 0;
+    unk894 = 0;
+    unk34 = 7;
+    unk39 = 1;
     return 1;
 }

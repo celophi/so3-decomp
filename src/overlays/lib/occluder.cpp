@@ -40,11 +40,8 @@ inline LibClass173490Entry::LibClass173490Entry()
 {
 }
 
-extern "C" {
-
 /** @brief Construct the transform. */
 LibClass1734D0::LibClass1734D0()
 {
     set_type_id(0x1100);
-}
 }

@@ -5,25 +5,16 @@
 #include "overlays/1067-00/field_message_windows.h"
 #include "overlays/1067-00/target_shapes.h"
 
-#ifdef __cplusplus
 struct FieldVec4A;
 class LibContainer;
 class LibDrawBuffer;
 class LibModel;
 struct LibObject174F20;
-#else
-typedef struct FieldVec4A FieldVec4A;
-typedef struct LibContainer LibContainer;
-typedef struct LibDrawBuffer LibDrawBuffer;
-typedef struct LibModel LibModel;
-typedef struct LibObject174F20 LibObject174F20;
-#endif
 
 extern LibDisplayManager* g_scene_display_manager;
-#ifdef __cplusplus
 
 /** Retained field attachment with a context callback; it owns a level table and its display objects. */
-class FieldClass15B0E0 : public FieldListObject, public FieldClass1DD400
+class FieldItemPanel : public FieldListObject, public FieldCallback
 {
     public:
         static void* operator new(u32 size);
@@ -34,9 +25,9 @@ class FieldClass15B0E0 : public FieldListObject, public FieldClass1DD400
          */
         static void operator delete(void* object);
 
-        FieldClass15B0E0();
+        FieldItemPanel();
 
-        virtual ~FieldClass15B0E0();
+        virtual ~FieldItemPanel();
 
         /**
          * @brief Report this object's list kind.
@@ -45,7 +36,7 @@ class FieldClass15B0E0 : public FieldListObject, public FieldClass1DD400
         virtual s32 get_default_list_kind();
 
         /** @brief Release the display objects and add the object to the resident release queue. */
-        virtual void func_001DD7B0();
+        virtual void release();
 
         virtual void update();
 
@@ -53,10 +44,10 @@ class FieldClass15B0E0 : public FieldListObject, public FieldClass1DD400
          * @brief Clear the display object at offset 0x20.
          * @param arg Unused.
          */
-        virtual void func_001DDB30(void* arg);
+        virtual void on_notify(void* arg);
 
         /** @brief Release the Lib container and clear its state bit. */
-        void func_002D1D70();
+        void release_lib_container();
 
         /**
          * @brief Pick a random entry pair from the level table.
@@ -68,13 +59,13 @@ class FieldClass15B0E0 : public FieldListObject, public FieldClass1DD400
         s32 func_002D1DE0(u32* first, s32* second, s32 level);
 
         /** @brief Load the level table resource. */
-        void func_002D1FD0();
+        void load_level_table();
 
         /** @brief Set flag 3 on the attached field object. */
         void func_002D2020();
 
         /** @brief Release the retained objects and reset the timer. */
-        void func_002D2170();
+        void release_retained_objects();
 
         /**
          * @brief Record the flag and the context's current value, and reset the timer.
@@ -83,21 +74,21 @@ class FieldClass15B0E0 : public FieldListObject, public FieldClass1DD400
         void func_002D2210(s32 flag);
 
         /**
-         * @brief Create and register a FieldClass15B090 at a position.
+         * @brief Create and register a FieldItemDrop at a position.
          * @param position Position for the new object.
          * @return One when it was created; zero without a table or on allocation failure.
          */
-        s32 func_002D22B0(const FieldVec4A* position);
+        s32 spawn_item_drop(const FieldVec4A* position);
 
         /** @brief Step the resident entry's timer down by three, to no less than one. */
-        void func_002D23B0();
+        void step_timer();
 
         /** @brief Clear the resident entry's timer state and reset the angle. */
-        void func_002D3920();
+        void reset_timer();
 
         u32 unk18;
         u16* table;
-        FieldClass1538D0* unk20;
+        FieldRisingMessageWindow* unk20;
         float unk24;
         float unk28;
         float unk2c;
@@ -107,7 +98,7 @@ class FieldClass15B0E0 : public FieldListObject, public FieldClass1DD400
         s32 shown_count;
         LibDrawBuffer* draw_buffer;
         LibModel* model;
-        FieldClass1504F0* unk48;
+        FieldActionPrompt* unk48;
         LibContainer* container;
         LibObject174F20* number;
         s8 unk54;
@@ -117,6 +108,5 @@ class FieldClass15B0E0 : public FieldListObject, public FieldClass1DD400
         u8 unk55_3 : 1;
         u8 unk55_4_7 : 4;
 };
-#endif
 
 #endif

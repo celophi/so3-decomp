@@ -1,9 +1,12 @@
 #include "include_asm.h"
 #include "overlays/lib/vector.h"
 #include "overlays/3454-00/text_0020D730.h"
+#include "overlays/boot/tracks.h"
+#include "overlays/lib/tracks.h"
+#include "overlays/1067-00/vector_curve.h"
 
 typedef struct N66Vector4Source { float x; float y; float z; float w; } N66Vector4Source;
-extern "C" {
+
 void func_4B1640(void* object);
 
 float func_4B16C0(void* object, float key);
@@ -60,8 +63,6 @@ typedef struct ConstantByteSetterOwnertext_0020D730
     u8 unk60;
 } ConstantByteSetterOwnertext_0020D730;
 
-
-
 typedef struct HalfwordGetterOwnertext_0020D730
 {
     u8 unk00[0x18];
@@ -80,8 +81,6 @@ typedef struct HalfwordGetterOwnertext_0020D730
     s16 unk48;
     s16 unk4a;
 } HalfwordGetterOwnertext_0020D730;
-
-
 
 typedef struct WordGetterOwnertext_0020D730
 {
@@ -112,9 +111,7 @@ typedef struct FourWordClearOwnertext_0020D730
     u32 words[4];
 } FourWordClearOwnertext_0020D730;
 
-
 typedef struct FlagQuadwordOwnertext_0020D730 { u8 unk00[0x20]; unsigned __int128 slots[3]; u8 ready; } FlagQuadwordOwnertext_0020D730;
-
 
 typedef struct FlagFloatQuadOwnertext_0020D730
 {
@@ -312,7 +309,7 @@ void func_002116B0(void* object, const unsigned __int128* value)
     receiver->slots[0] = *value;
 }
 
-INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0020D730", func_002116D0);
+INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0020D730", set_translation__19ResidentClass14FD30Ffff);
 
 void func_002116F0(void* object, float x, float y, float z, float w)
 {
@@ -583,61 +580,134 @@ void func_002122A0(void* object)
     receiver->unk60 = 0x9;
 }
 
-INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0020D730", func_002122B0);
+/**
+ * @brief Allocate the pool's tracks, mark them pooled and clear the used bitmap.
+ * @param pool Pool to fill.
+ * @param count Number of tracks.
+ * @return One on success, or zero when the tracks could not be allocated.
+ */
+s32 field_scalar_track_pool_init(BootTrackPool<BootPooledFloatTrack>* pool, s32 count)
+{
+    return pool->init(count);
+}
 
 INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0020D730", func_00212580);
 
-INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0020D730", func_00212600);
+INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0020D730", __ct__22FieldPooledScalarTrackFv);
 
 INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0020D730", func_00212660);
 
 INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0020D730", func_002126D0);
 
-INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0020D730", func_00212730);
+/**
+ * @brief Release every track in the pool and its storage.
+ * @param pool Pool to clear.
+ */
+void func_00212730(BootTrackPool<BootPooledFloatTrack>* pool)
+{
+    pool->release();
+}
 
-INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0020D730", func_002128D0);
+/**
+ * @brief Allocate the pool's tracks, mark them pooled and clear the used bitmap.
+ * @param pool Pool to fill.
+ * @param count Number of tracks.
+ * @return One on success, or zero when the tracks could not be allocated.
+ */
+s32 field_vector_track_pool_init(BootTrackPool<BootPooledVectorTrack>* pool, s32 count)
+{
+    return pool->init(count);
+}
 
 INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0020D730", func_00212BB0);
 
-INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0020D730", func_00212C30);
+INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0020D730", __ct__22FieldPooledVectorTrackFv);
 
 INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0020D730", func_00212C90);
 
 INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0020D730", func_00212D00);
 
-INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0020D730", func_00212D60);
+/**
+ * @brief Release every track in the pool and its storage.
+ * @param pool Pool to clear.
+ */
+void func_00212D60(BootTrackPool<BootPooledVectorTrack>* pool)
+{
+    pool->release();
+}
 
 INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0020D730", func_00212F00);
 
 INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0020D730", func_002131D0);
 
-INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0020D730", func_00213240);
+INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0020D730", __ct__26FieldPooledQuaternionTrackFv);
 
 INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0020D730", func_002132A0);
 
 INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0020D730", func_00213300);
 
-INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0020D730", func_002134A0);
+/**
+ * @brief Allocate the pool's tracks, mark them pooled and clear the used bitmap.
+ * @param pool Pool to fill.
+ * @param count Number of tracks.
+ * @return One on success, or zero when the tracks could not be allocated.
+ */
+s32 field_hermite_track_pool_init(BootTrackPool<BootPooledFloatCurveTrack>* pool, s32 count)
+{
+    return pool->init(count);
+}
 
 INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0020D730", func_00213780);
 
-INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0020D730", func_002137F0);
+INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0020D730", __ct__23FieldPooledHermiteTrackFv);
 
 INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0020D730", func_00213850);
 
-INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0020D730", func_002138B0);
+/**
+ * @brief Release every track in the pool and its storage.
+ * @param pool Pool to clear.
+ */
+void func_002138B0(BootTrackPool<BootPooledFloatCurveTrack>* pool)
+{
+    pool->release();
+}
 
-INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0020D730", func_00213A50);
+/**
+ * @brief Allocate the pool's tracks, mark them pooled and clear the used bitmap.
+ * @param pool Pool to fill.
+ * @param count Number of tracks.
+ * @return One on success, or zero when the tracks could not be allocated.
+ */
+s32 field_hermite_vector_track_pool_init(BootTrackPool<BootPooledVectorCurveTrack>* pool, s32 count)
+{
+    return pool->init(count);
+}
 
 INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0020D730", func_00213D30);
 
-INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0020D730", func_00213DA0);
+INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0020D730", __ct__29FieldPooledHermiteVectorTrackFv);
 
 INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0020D730", func_00213E00);
 
-INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0020D730", func_00213E60);
+/**
+ * @brief Release every track in the pool and its storage.
+ * @param pool Pool to clear.
+ */
+void func_00213E60(BootTrackPool<BootPooledVectorCurveTrack>* pool)
+{
+    pool->release();
+}
 
-INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0020D730", func_00214000);
+/**
+ * @brief Allocate the pool's tracks, mark them pooled and clear the used bitmap.
+ * @param pool Pool to fill.
+ * @param count Number of tracks.
+ * @return One on success, or zero when the tracks could not be allocated.
+ */
+s32 func_00214000(BootTrackPool<BootPooledFloatQuaternionTrack>* pool, s32 count)
+{
+    return pool->init(count);
+}
 
 INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0020D730", func_002142C0);
 
@@ -648,9 +718,25 @@ void* func_00214320(void* object)
     return object;
 }
 
-INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0020D730", func_00214360);
+/**
+ * @brief Release every track in the pool and its storage.
+ * @param pool Pool to clear.
+ */
+void func_00214360(BootTrackPool<BootPooledFloatQuaternionTrack>* pool)
+{
+    pool->release();
+}
 
-INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0020D730", func_002144F0);
+/**
+ * @brief Allocate the pool's tracks, mark them pooled and clear the used bitmap.
+ * @param pool Pool to fill.
+ * @param count Number of tracks.
+ * @return One on success, or zero when the tracks could not be allocated.
+ */
+s32 func_002144F0(BootTrackPool<BootPooledQuaternionCurveTrack>* pool, s32 count)
+{
+    return pool->init(count);
+}
 
 INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0020D730", func_002147C0);
 
@@ -661,9 +747,25 @@ void* func_00214820(void* object)
     return object;
 }
 
-INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0020D730", func_00214860);
+/**
+ * @brief Release every track in the pool and its storage.
+ * @param pool Pool to clear.
+ */
+void func_00214860(BootTrackPool<BootPooledQuaternionCurveTrack>* pool)
+{
+    pool->release();
+}
 
-INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0020D730", func_00214A00);
+/**
+ * @brief Allocate the pool's tracks, mark them pooled and clear the used bitmap.
+ * @param pool Pool to fill.
+ * @param count Number of tracks.
+ * @return One on success, or zero when the tracks could not be allocated.
+ */
+s32 field_packed_track_pool_init(BootTrackPool<BootPooledQuaternionTrack>* pool, s32 count)
+{
+    return pool->init(count);
+}
 
 INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0020D730", func_00214CE0);
 
@@ -674,7 +776,14 @@ void* func_00214D40(void* object)
     return object;
 }
 
-INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0020D730", func_00214D80);
+/**
+ * @brief Release every track in the pool and its storage.
+ * @param pool Pool to clear.
+ */
+void func_00214D80(BootTrackPool<BootPooledQuaternionTrack>* pool)
+{
+    pool->release();
+}
 
 void func_00214F20(void* object)
 {
@@ -717,7 +826,21 @@ void func_00215020(void* object)
 {
 }
 
-INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0020D730", func_00215030);
+/** @brief Return a pooled track to its pool, or delete an ordinary track. */
+void LibPooledVectorCurveTrack::release()
+{
+    if (this != 0)
+    {
+        if (state.pooled)
+        {
+            return_to_pool();
+        }
+        else
+        {
+            delete this;
+        }
+    }
+}
 
 INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0020D730", func_00215090);
 
@@ -726,7 +849,21 @@ float func_002150C0(void* object, float key)
     return func_4B16C0(object, key);
 }
 
-INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0020D730", func_002150E0);
+/** @brief Return a pooled track to its pool, or delete an ordinary track. */
+void LibPooledVectorTrack::release()
+{
+    if (this != 0)
+    {
+        if (state.pooled)
+        {
+            return_to_pool();
+        }
+        else
+        {
+            delete this;
+        }
+    }
+}
 
 INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0020D730", func_00215140);
 
@@ -740,9 +877,9 @@ void func_00215170(void* object)
 
 INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0020D730", func_002151B0);
 
-INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0020D730", func_002156A0);
+INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0020D730", get_end_delta__14LibVectorTrackCFPv);
 
-extern "C" void func_00215710(const void* object, FieldVec4B* output)
+void func_00215710(const void* object, FieldVec4B* output)
 {
     *output = *(const FieldVec4A*)((const u8*)object + 0xA0);
 }
@@ -785,11 +922,11 @@ void* func_002158B0(void* receiver)
     return receiver;
 }
 
-INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0020D730", func_002158F0);
+INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0020D730", on_append_key__17LibVectorKeyTrackFPC10FieldVec4Af);
 
-INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0020D730", func_00215990);
+INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0020D730", on_replace_key__17LibVectorKeyTrackFifPC10FieldVec4A);
 
-INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0020D730", func_00215A20);
+INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0020D730", read_key__17LibVectorKeyTrackCFiPfPvPvPv);
 
 struct ResetVectorB0_0020D730 { u8 pad[0xB0]; FieldVec4B value; };
 
@@ -801,28 +938,134 @@ void func_00215AA0(void* object)
 
 INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0020D730", func_00215AE0);
 
-INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0020D730", func_00216250);
+/**
+ * @brief Append a keyframe.
+ * @param value Keyframe value.
+ * @param in_tangent Tangent arriving at the key.
+ * @param out_tangent Tangent leaving the key.
+ * @param key Sort key.
+ * @return Nonzero when the keyframe was stored.
+ */
+bool LibVectorCurveTrack::append_curve_key(const FieldVec4A* value, const FieldVec4A* in_tangent, const FieldVec4A* out_tangent, float key)
+{
+    if (key_array == 0)
+    {
+        return 0;
+    }
 
-INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0020D730", func_00216330);
+    if (state.key_count >= state.key_capacity)
+    {
+        return 0;
+    }
 
-INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0020D730", func_002163A0);
+    static_cast<LibVectorCurveTrackKey*>(key_array)[state.key_count].value = *value;
+    static_cast<LibVectorCurveTrackKey*>(key_array)[state.key_count].in_tangent = *in_tangent;
+    static_cast<LibVectorCurveTrackKey*>(key_array)[state.key_count].out_tangent = *out_tangent;
+    static_cast<LibVectorCurveTrackKey*>(key_array)[state.key_count].value.w = key;
+    state.span = key - static_cast<LibVectorCurveTrackKey*>(key_array)[0].value.w;
+    state.key_count++;
+    return 1;
+}
 
-INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0020D730", func_00216450);
+INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0020D730", append_key__19LibVectorCurveTrackFPCvPCvPCvf);
 
-INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0020D730", func_002164C0);
+/**
+ * @brief Replace an indexed keyframe.
+ * @param index Keyframe index.
+ * @param key Sort key.
+ * @param value Keyframe value.
+ * @param in_tangent Tangent arriving at the key.
+ * @param out_tangent Tangent leaving the key.
+ * @return Nonzero when the keyframe was stored.
+ */
+bool LibVectorCurveTrack::replace_curve_key(s32 index, float key, const FieldVec4A* value, const FieldVec4A* in_tangent, const FieldVec4A* out_tangent)
+{
+    if (key_array == 0)
+    {
+        return 0;
+    }
 
-INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0020D730", func_00216530);
+    if (index >= state.key_capacity)
+    {
+        return 0;
+    }
 
-INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0020D730", func_002165A0);
+    static_cast<LibVectorCurveTrackKey*>(key_array)[index].value = *value;
+    static_cast<LibVectorCurveTrackKey*>(key_array)[index].in_tangent = *in_tangent;
+    static_cast<LibVectorCurveTrackKey*>(key_array)[index].out_tangent = *out_tangent;
+    static_cast<LibVectorCurveTrackKey*>(key_array)[index].value.w = key;
 
-INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0020D730", func_00216680);
+    if (index == state.key_count - 1)
+    {
+        state.span = key - static_cast<LibVectorCurveTrackKey*>(key_array)[0].value.w;
+    }
 
-extern "C" void func_002166C0(const void* object, FieldVec4B* output)
+    return 1;
+}
+
+INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0020D730", replace_key__19LibVectorCurveTrackFifPCvPCvPCv);
+
+INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0020D730", insert_key__19LibVectorCurveTrackFifPCvPCvPCv);
+
+INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0020D730", set_single_key__19LibVectorCurveTrackFPCvPCvPCvf);
+
+/**
+ * @brief Read an indexed keyframe.
+ * @param index Keyframe index.
+ * @param key Receives the sort key.
+ * @param value Receives the value.
+ * @param first Receives the first auxiliary vector.
+ * @param second Receives the second auxiliary vector.
+ * @return One when the index is within the capacity, otherwise zero.
+ */
+s32 LibVectorCurveTrack::read_key(s32 index, float* key, void* value, void* first, void* second) const
+{
+    if (key_array == 0)
+    {
+        return 0;
+    }
+
+    if (index >= state.key_capacity)
+    {
+        return 0;
+    }
+
+    if (key)
+    {
+        *key = static_cast<const LibVectorCurveTrackKey*>(key_array)[index].value.w;
+    }
+
+    if (value)
+    {
+        *static_cast<FieldVec4B*>(value) = static_cast<const LibVectorCurveTrackKey*>(key_array)[index].value;
+    }
+
+    if (first)
+    {
+        *static_cast<FieldVec4B*>(first) = static_cast<const LibVectorCurveTrackKey*>(key_array)[index].in_tangent;
+    }
+
+    if (second)
+    {
+        *static_cast<FieldVec4B*>(second) = static_cast<const LibVectorCurveTrackKey*>(key_array)[index].out_tangent;
+    }
+
+    return 1;
+}
+
+/** @brief Reset to a single zero keyframe at key zero. */
+void LibVectorCurveTrack::reset_keys()
+{
+    FieldVec4A zero(0.0f, 0.0f, 0.0f, 0.0f);
+    set_single_key(&zero, &zero, &zero, 0.0f);
+}
+
+void func_002166C0(const void* object, FieldVec4B* output)
 {
     *output = *(const FieldVec4A*)((const u8*)object + 0xC0);
 }
 
-INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0020D730", func_002166E0);
+INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0020D730", get_end_delta__19LibVectorCurveTrackCFPv);
 
 void func_00216760(void* object)
 {
@@ -831,15 +1074,15 @@ void func_00216760(void* object)
     func_00218270(object);
 }
 
-INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0020D730", func_00216780);
+INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0020D730", append_key__18LibFloatCurveTrackFPCvPCvPCvf);
 
-INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0020D730", func_002167E0);
+INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0020D730", replace_key__18LibFloatCurveTrackFifPCvPCvPCv);
 
-INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0020D730", func_00216840);
+INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0020D730", insert_key__18LibFloatCurveTrackFifPCvPCvPCv);
 
-INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0020D730", func_002168A0);
+INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0020D730", set_single_key__18LibFloatCurveTrackFPCvPCvPCvf);
 
-INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0020D730", func_00216900);
+INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0020D730", reset_keys__18LibFloatCurveTrackFv);
 
 void func_00216940(const void* object, float* value)
 {
@@ -859,7 +1102,31 @@ void func_00216950(const void* object, float* output)
 
 INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0020D730", func_00216980);
 
-INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0020D730", func_002169A0);
+/**
+ * @brief Set the segment from the keys, values and tangents at its two ends.
+ * @param from_key Key the segment starts at.
+ * @param to_key Key the segment ends at.
+ * @param from_value Value at the start key.
+ * @param from_tangent Tangent at the start key.
+ * @param to_value Value at the end key.
+ * @param to_tangent Tangent at the end key.
+ */
+void FieldHermiteVectorSegment::set_segment(float from_key, float to_key, const FieldVec4A* from_value, const FieldVec4A* from_tangent,
+                                            const FieldVec4A* to_value, const FieldVec4A* to_tangent)
+{
+    start_value = *from_value;
+    start_key = from_key;
+    start_tangent = *from_tangent;
+    end_value = *to_value;
+    end_key = to_key;
+    end_tangent = *to_tangent;
+    key_span = to_key - from_key;
+
+    if (key_span == 0.0f)
+    {
+        key_span = 1.0f;
+    }
+}
 
 INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0020D730", func_00216A00);
 
@@ -982,15 +1249,15 @@ u32 func_00216F70(const void* object)
 
 INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0020D730", func_00216F80);
 
-INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0020D730", func_00216FD0);
+INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0020D730", update_cycle_count__18LibVectorTrackBaseFf);
 
-INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0020D730", func_002170B0);
+INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0020D730", find_surrounding_keys__18LibVectorTrackBaseFfPiPi);
 
 INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0020D730", func_00217210);
 
-INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0020D730", func_00217280);
+INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0020D730", reset_state__18LibVectorTrackBaseFv);
 
-INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0020D730", func_00217310);
+INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0020D730", bind_keys__18LibVectorTrackBaseFiPv);
 
 /** Set the low packed mode at 0x32 and record whether either mode equals four. */
 void func_00217360(void* object, u8 mode)
@@ -1075,11 +1342,11 @@ float func_002174C0(void* object)
     return last - first;
 }
 
-INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0020D730", func_00217510);
+INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0020D730", find_key_value__18LibVectorTrackBaseFf);
 
 INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0020D730", func_00217570);
 
-INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0020D730", func_002175C0);
+INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0020D730", wrap_key__18LibVectorTrackBaseCFf);
 
 /** Return the word at receiver offset 0x4. */
 u32 func_00217650(const void* object)
@@ -1088,7 +1355,7 @@ u32 func_00217650(const void* object)
     return receiver->unk04;
 }
 
-INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0020D730", func_00217660);
+INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0020D730", free_keys__18LibVectorTrackBaseFv);
 
 INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0020D730", func_002176B0);
 
@@ -1158,15 +1425,127 @@ INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0020D730", func_002179
 
 INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0020D730", func_00217A50);
 
-INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0020D730", func_00217AA0);
+/**
+ * @brief Normalize a key across the cached span and store its signed period count.
+ * @param key Key whose period count is representable as a signed 32-bit integer.
+ * @return Normalized key, with odd-period reflection selected by the control fields.
+ */
+float LibVectorCurveTrackBase::update_cycle_count(float key)
+{
+    float first = static_cast<LibVectorCurveTrackKey*>(key_array)[0].value.w;
+    float quotient = (key - first) / state.span;
 
-INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0020D730", func_00217B90);
+    if (key < first)
+    {
+        quotient -= 1.0f;
+    }
+
+    state.cycle_count = quotient;
+
+    if (state.cycle_count)
+    {
+        float result = key - (float)state.cycle_count * state.span;
+
+        if ((state.before_mode == LIB_TRACK_END_PING_PONG && state.cycle_count < 0) || (state.after_mode == LIB_TRACK_END_PING_PONG && state.cycle_count > 0))
+        {
+            s32 last_index = state.key_count - 1;
+            LibVectorCurveTrackKey* last_entry = static_cast<LibVectorCurveTrackKey*>(key_array) + last_index;
+            float last = last_entry->value.w;
+
+            if (state.cycle_count & 1)
+            {
+                result = first + (last - result);
+            }
+        }
+
+        return result;
+    }
+
+    return key;
+}
+
+/**
+ * @brief Find the entries around a key, starting from the cached cursor.
+ * @param key Key to place.
+ * @param lower Receives the lower entry index.
+ * @param upper Receives the upper entry index.
+ * @return One when the active end mode extends the first or last segment, otherwise zero.
+ */
+u8 LibVectorCurveTrackBase::find_surrounding_keys(float key, s32* lower, s32* upper)
+{
+    s32 index;
+    s32 count;
+    s32 next;
+
+    if (state.extends_segment)
+    {
+        if (state.before_mode == LIB_TRACK_END_EXTEND_SEGMENT && state.cycle_count < 0)
+        {
+            *lower = 0;
+            *upper = 1;
+            state.search_index = 0;
+            return 1;
+        }
+
+        if (state.after_mode == LIB_TRACK_END_EXTEND_SEGMENT && state.cycle_count > 0)
+        {
+            *lower = state.key_count - 2;
+            *upper = state.key_count - 1;
+            state.search_index = state.key_count - 2;
+            return 1;
+        }
+    }
+
+    index = state.search_index;
+    count = state.key_count;
+
+    while (index > 0 && key < static_cast<LibVectorCurveTrackKey*>(key_array)[index].value.w)
+    {
+        index--;
+    }
+
+    index = clamp_low(index, 0);
+
+    while ((next = index + 1) < count && !(key < static_cast<LibVectorCurveTrackKey*>(key_array)[next].value.w))
+    {
+        index++;
+    }
+
+    if (index >= count - 1)
+    {
+        *lower = count - 2;
+        *upper = count - 1;
+    }
+    else
+    {
+        *lower = index;
+        *upper = index + 1;
+    }
+
+    state.search_index = index;
+    return 0;
+}
 
 INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0020D730", func_00217D00);
 
 INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0020D730", func_00217D70);
 
-INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0020D730", func_00217E00);
+/**
+ * @brief Bind external 48-byte records and cache their first-to-last key span.
+ * @param count Positive entry count representable in the receiver count fields.
+ * @param keys External storage containing the specified number of entries.
+ */
+void LibVectorCurveTrackBase::bind_keys(s32 count, void* keys)
+{
+    s32 last_index = count - 1;
+    LibVectorCurveTrackKey* last;
+    state.external_keys = 1;
+    key_array = static_cast<LibVectorCurveTrackKey*>(keys);
+    state.key_capacity = count;
+    state.key_count = count;
+    last = static_cast<LibVectorCurveTrackKey*>(key_array) + last_index;
+    state.span = last->value.w - static_cast<LibVectorCurveTrackKey*>(key_array)[0].value.w;
+}
 
 /** Set the low packed mode at 0x52 and record whether either mode equals four. */
 void func_00217E50(void* object, u8 mode)
@@ -1252,13 +1631,77 @@ void func_00217FD0(void* object)
     receiver->words[3] = 0;
 }
 
-INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0020D730", func_00217FF0);
+/**
+ * @brief Return the last-to-first key difference, or zero below two records.
+ * @return Difference between the last and first scalar keys, or zero.
+ */
+float LibVectorCurveTrackBase::get_key_span() const
+{
+    s32 last_index;
+    LibVectorCurveTrackKey* last_entry;
 
-INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0020D730", func_00218040);
+    if (state.key_count < 2)
+    {
+        return 0.0f;
+    }
+
+    last_index = state.key_count - 1;
+    last_entry = static_cast<LibVectorCurveTrackKey*>(key_array) + last_index;
+    return last_entry->value.w - static_cast<LibVectorCurveTrackKey*>(key_array)[0].value.w;
+}
+
+/**
+ * @brief Read the vector value associated with the first exactly equal key.
+ * @param key Key to find.
+ * @return Associated value, or a zero vector when no key matches.
+ */
+FieldVec4A LibVectorCurveTrackBase::find_key_value(float key)
+{
+    s32 index;
+
+    for (index = 0; index < state.key_count; index++)
+    {
+        if (key == static_cast<LibVectorCurveTrackKey*>(key_array)[index].value.w)
+        {
+            LibVectorCurveTrackKey* entry = static_cast<LibVectorCurveTrackKey*>(key_array) + index;
+            return *reinterpret_cast<const FieldVec4A*>(entry);
+        }
+    }
+
+    return FieldVec4A(0.0f, 0.0f, 0.0f, 0.0f);
+}
 
 INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0020D730", func_002180B0);
 
-INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0020D730", func_00218100);
+/**
+ * @brief Adjust a scalar key by whole spans determined from the endpoint records.
+ * @param key Scalar key whose normalized span quotient must fit in a signed word.
+ * @return Key minus the computed number of endpoint spans, or the key for zero spans.
+ */
+float LibVectorCurveTrackBase::wrap_key(float key) const
+{
+    s32 last_index = state.key_count - 1;
+    LibVectorCurveTrackKey* entries = static_cast<LibVectorCurveTrackKey*>(key_array);
+    LibVectorCurveTrackKey* last = entries + last_index;
+    float first = entries[0].value.w;
+    float span = last->value.w - first;
+    float quotient = (key - first) / span;
+    s32 periods;
+
+    if (quotient < 0.0f)
+    {
+        quotient -= 1.0f;
+    }
+
+    periods = quotient;
+
+    if (periods != 0)
+    {
+        return key - (float)periods * span;
+    }
+
+    return key;
+}
 
 /** Return the word at receiver offset 0x4. */
 u32 func_002181A0(const void* object)
@@ -1271,9 +1714,9 @@ INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0020D730", func_002181
 
 INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0020D730", func_00218200);
 
-INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0020D730", func_00218270);
+INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0020D730", reset_state__22LibFloatCurveTrackBaseFv);
 
-INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0020D730", func_00218300);
+INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0020D730", allocate_keys__22LibFloatCurveTrackBaseFi);
 
 /** Set the low packed mode at 0x2A and record whether either mode equals four. */
 void func_002183A0(void* object, u8 mode)
@@ -1350,15 +1793,31 @@ u32 func_00218510(const void* object)
     return receiver->unk04;
 }
 
-INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0020D730", func_00218520);
+INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0020D730", free_keys__22LibFloatCurveTrackBaseFv);
 
-INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0020D730", func_00218570);
+/**
+ * @brief Mark a track's pool slot as free.
+ * @param pool Pool that owns the track.
+ * @param track Track to release.
+ */
+void func_00218570(BootTrackPool<BootPooledVectorTrack>* pool, BootPooledVectorTrack* track)
+{
+    pool->free(track);
+}
 
-INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0020D730", func_002185C0);
+/**
+ * @brief Mark a track's pool slot as free.
+ * @param pool Pool that owns the track.
+ * @param track Track to release.
+ */
+void func_002185C0(BootTrackPool<BootPooledVectorCurveTrack>* pool, BootPooledVectorCurveTrack* track)
+{
+    pool->free(track);
+}
 
-INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0020D730", func_00218610);
+INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0020D730", wrap_key__22LibFloatCurveTrackBaseCFf);
 
-INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0020D730", func_002186A0);
+INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0020D730", find_key_value__22LibFloatCurveTrackBaseFf);
 
 /** Return the key span between the first and last entries. */
 float func_00218700(void* object)
@@ -1397,9 +1856,9 @@ s32 func_00218750(void* object, float key)
     return 0;
 }
 
-INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0020D730", func_002187A0);
+INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0020D730", bind_keys__22LibFloatCurveTrackBaseFiPv);
 
-INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0020D730", func_002187F0);
+INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0020D730", __ct__21FieldHermiteTrackBaseFv);
 
 INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0020D730", func_00218860);
 
@@ -1412,9 +1871,35 @@ INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0020D730", func_002189
 
 INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0020D730", func_00218990);
 
-INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0020D730", func_00218A00);
+/**
+ * @brief Wrap a key by whole spans between the first and last keys.
+ * @param key Key position.
+ * @return Wrapped key.
+ */
+float LibWordTrackBase::wrap_key(float key) const
+{
+    s32 last_index = state.key_count - 1;
+    float first = key_array[0].key;
+    float span = key_array[last_index].key - first;
+    float position = (key - first) / span;
+    s32 cycles;
 
-INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0020D730", func_00218A90);
+    if (position < 0.0f)
+    {
+        position -= 1.0f;
+    }
+
+    cycles = (s32)position;
+
+    if (cycles != 0)
+    {
+        return key - cycles * span;
+    }
+
+    return key;
+}
+
+INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0020D730", find_key_value__17LibFloatTrackBaseFf);
 
 /** Return the key span between the first and last entries. */
 float func_00218AF0(void* object)
@@ -1480,7 +1965,20 @@ s32 func_00218C80(void* object)
     return 0;
 }
 
-INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0020D730", func_00218C90);
+/**
+ * @brief Use external key storage and cache its key span.
+ * @param count Key count.
+ * @param keys External keys.
+ */
+void LibWordTrackBase::bind_keys(s32 count, void* keys)
+{
+    s32 last_index = count - 1;
+    state.external_keys = 1;
+    key_array = (LibWordTrackKey*)keys;
+    state.key_capacity = count;
+    state.key_count = count;
+    state.span = key_array[last_index].key - key_array[0].key;
+}
 
 INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0020D730", func_00218CE0);
 
@@ -1511,14 +2009,14 @@ s32 func_00218E40(void* object)
     return 0;
 }
 
-INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0020D730", func_00218E50);
+INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0020D730", allocate_keys__18LibVectorTrackBaseFi);
 
 void* func_00218F00(void* value)
 {
     return value;
 }
 
-INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0020D730", func_00218F10);
+INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0020D730", __ct__20FieldVectorTrackBaseFv);
 
 INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0020D730", func_00218F80);
 
@@ -1603,51 +2101,123 @@ INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0020D730", func_002193
 
 INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0020D730", func_00219400);
 
-INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0020D730", func_00219470);
+INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0020D730", read_key__18LibFloatCurveTrackCFiPfPvPvPv);
 
-INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0020D730", func_00219530);
+INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0020D730", set_single_curve_key__18LibFloatCurveTrackFPCfPCfPCff);
 
-INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0020D730", func_002195B0);
+INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0020D730", insert_curve_key__18LibFloatCurveTrackFifPCfPCfPCf);
 
-INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0020D730", func_002196D0);
+INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0020D730", replace_curve_key__18LibFloatCurveTrackFifPCfPCfPCf);
 
-INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0020D730", func_00219770);
+INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0020D730", append_curve_key__18LibFloatCurveTrackFPCfPCfPCff);
 
 INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0020D730", func_00219830);
 
-INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0020D730", func_00219C50);
+/**
+ * @brief Store a single keyframe in the cached vectors.
+ * @param value Keyframe value.
+ * @param in_tangent Tangent arriving at the key.
+ * @param out_tangent Tangent leaving the key.
+ * @param key Key, stored in the value's fourth component.
+ */
+void LibVectorCurveTrack::set_single_curve_key(const FieldVec4A* value, const FieldVec4A* in_tangent, const FieldVec4A* out_tangent, float key)
+{
+    set_before_mode(LIB_TRACK_END_USE_PRE_START_KEY);
+    single_key.value = *value;
+    single_key.in_tangent = *in_tangent;
+    single_key.out_tangent = *out_tangent;
+    single_key.value.w = key;
+}
 
-INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0020D730", func_00219CE0);
+/**
+ * @brief Insert a keyframe at an index.
+ * @param index Keyframe index.
+ * @param key Sort key.
+ * @param value Keyframe value.
+ * @param in_tangent Tangent arriving at the key.
+ * @param out_tangent Tangent leaving the key.
+ * @return Nonzero when the keyframe was stored.
+ */
+s32 LibVectorCurveTrack::insert_curve_key(s32 index, float key, const FieldVec4A* value, const FieldVec4A* in_tangent, const FieldVec4A* out_tangent)
+{
+    s32 count;
+    s32 i;
 
-INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0020D730", func_00219E20);
+    if (key_array == 0)
+    {
+        return 0;
+    }
 
-INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0020D730", func_00219E80);
+    count = state.key_count;
 
-INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0020D730", func_00219F00);
+    if (index >= count)
+    {
+        return 0;
+    }
 
-INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0020D730", func_0021A000);
+    if (count >= state.key_capacity)
+    {
+        return 0;
+    }
 
-INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0020D730", func_0021A090);
+    for (i = count; i > index; i--)
+    {
+        static_cast<LibVectorCurveTrackKey*>(key_array)[i] = static_cast<LibVectorCurveTrackKey*>(key_array)[i - 1];
+    }
 
-INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0020D730", func_0021A120);
+    static_cast<LibVectorCurveTrackKey*>(key_array)[index].value = *value;
+    static_cast<LibVectorCurveTrackKey*>(key_array)[index].in_tangent = *in_tangent;
+    static_cast<LibVectorCurveTrackKey*>(key_array)[index].out_tangent = *out_tangent;
+    static_cast<LibVectorCurveTrackKey*>(key_array)[index].value.w = key;
 
-INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0020D730", func_0021A180);
+    if (index == state.key_count - 1)
+    {
+        state.span = key - static_cast<LibVectorCurveTrackKey*>(key_array)[0].value.w;
+    }
 
-INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0020D730", func_0021A280);
+    state.key_count++;
+    return 1;
+}
 
-INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0020D730", func_0021A2E0);
+INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0020D730", on_set_single_key__16LibFloatKeyTrackFPCff);
 
-INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0020D730", func_0021A360);
+INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0020D730", read_key__16LibFloatKeyTrackCFiPfPvPvPv);
 
-INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0020D730", func_0021A460);
+INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0020D730", on_insert_key__16LibFloatKeyTrackFifPCf);
 
-INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0020D730", func_0021A4F0);
+INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0020D730", on_replace_key__16LibFloatKeyTrackFifPCf);
 
-INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0020D730", func_0021A590);
+INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0020D730", on_append_key__16LibFloatKeyTrackFPCff);
+
+/**
+ * @brief Store a single keyframe in the cached key, and use it before the first key.
+ * @param value Keyframe value.
+ * @param key Sort key, stored in the value's w.
+ */
+void LibVectorKeyTrack::on_set_single_key(const FieldVec4A* value, float key)
+{
+    set_before_mode(LIB_TRACK_END_USE_PRE_START_KEY);
+    single_key.value = *value;
+    single_key.value.w = key;
+}
+
+INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0020D730", on_insert_key__17LibVectorKeyTrackFifPC10FieldVec4A);
+
+INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0020D730", on_set_single_key__26LibSlerpQuaternionKeyTrackFPC10FieldVec4Af);
+
+INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0020D730", read_key__26LibSlerpQuaternionKeyTrackCFiPfPvPvPv);
+
+INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0020D730", on_insert_key__26LibSlerpQuaternionKeyTrackFifPC10FieldVec4A);
+
+INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0020D730", on_replace_key__26LibSlerpQuaternionKeyTrackFifPC10FieldVec4A);
+
+INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0020D730", on_append_key__26LibSlerpQuaternionKeyTrackFPC10FieldVec4Af);
+
+INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0020D730", reset_keys__13LibFloatTrackFv);
 
 INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0020D730", func_0021A5E0);
 
-INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0020D730", func_0021A980);
+INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0020D730", reset_keys__14LibVectorTrackFv);
 
 /** Set the low packed mode at 0x42 and record whether either mode equals four. */
 void func_0021A9E0(void* object, u8 mode)
@@ -1675,7 +2245,26 @@ void func_0021AAA0(void* object, u8 mode)
 
 INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0020D730", func_0021AB00);
 
-INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0020D730", func_0021AB80);
+/**
+ * @brief Store a value and key in the two-entry history and count it, up to two.
+ * @param value Value to store.
+ * @param key Key to store.
+ */
+void LibLinearFloatHistory::push_sample(const float* value, float key)
+{
+    values[next_index] = *value;
+    keys[next_index] = key;
+
+    if (++next_index >= 2)
+    {
+        next_index = 0;
+    }
+
+    if (++sample_count > 2)
+    {
+        sample_count = 2;
+    }
+}
 
 void func_0021AC00(void* object)
 {
@@ -1693,7 +2282,22 @@ INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0020D730", func_0021AC
 
 INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0020D730", func_0021ACC0);
 
-INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0020D730", func_0021AD60);
+/**
+ * @brief Bind an external keyframe array and cache its first-to-last key span.
+ * @param count Keyframe count.
+ * @param keys External keyframe storage.
+ */
+void LibQuaternionTrackBase::bind_keys(s32 count, void* keys)
+{
+    s32 last_index = count - 1;
+    LibQuaternionTrackKey* last;
+    state.external_keys = 1;
+    key_array = static_cast<LibQuaternionTrackKey*>(keys);
+    state.key_capacity = count;
+    state.key_count = count;
+    last = key_array + last_index;
+    state.span = (float)last->key - (float)key_array[0].key;
+}
 
 /** Set the high packed mode at 0x22 and record whether either mode equals four. */
 void func_0021ADC0(void* object, u8 mode)
@@ -1751,7 +2355,26 @@ void func_0021AF10(void* object)
 
 INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0020D730", func_0021AF20);
 
-INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0020D730", func_0021AF50);
+/**
+ * @brief Test whether the track has a keyframe at a key.
+ * @param key Key to find.
+ * @return One when a keyframe sits at the key, otherwise zero.
+ */
+s32 LibQuaternionTrackBase::has_key(float key) const
+{
+    s16 count = state.key_count;
+    s32 index;
+
+    for (index = 0; index < count; index++)
+    {
+        if (key == key_array[index].key)
+        {
+            return 1;
+        }
+    }
+
+    return 0;
+}
 
 void func_0021AFB0(void* object)
 {
@@ -1762,13 +2385,58 @@ void func_0021AFB0(void* object)
     receiver->words[3] = 0;
 }
 
-INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0020D730", func_0021AFD0);
+/**
+ * @brief Return the span between the first and last keys.
+ * @return Key span, or zero when fewer than two keys are stored.
+ */
+float LibQuaternionTrackBase::get_key_span() const
+{
+    s32 last_index;
+    LibQuaternionTrackKey* last;
 
-INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0020D730", func_0021B030);
+    if (state.key_count < 2)
+    {
+        return 0.0f;
+    }
+
+    last_index = state.key_count - 1;
+    last = key_array + last_index;
+    return (float)last->key - (float)key_array[0].key;
+}
+
+INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0020D730", quaternion_track_find_key_value__FP10FieldVec4AP22LibQuaternionTrackBasef);
 
 INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0020D730", func_0021B120);
 
-INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0020D730", func_0021B170);
+/**
+ * @brief Wrap a key by whole spans between the first and last keys.
+ * @param key Key position.
+ * @return Wrapped key.
+ */
+float LibQuaternionTrackBase::wrap_key(float key) const
+{
+    s32 last_index = state.key_count - 1;
+    LibQuaternionTrackKey* entries = key_array;
+    LibQuaternionTrackKey* last = entries + last_index;
+    float first = entries[0].key;
+    float span = last->key - first;
+    float position = (key - first) / span;
+    s32 cycles;
+
+    if (position < 0.0f)
+    {
+        position -= 1.0f;
+    }
+
+    cycles = (s32)position;
+
+    if (cycles != 0)
+    {
+        return key - cycles * span;
+    }
+
+    return key;
+}
 
 /** Return the word at receiver offset 0x4. */
 u32 func_0021B210(const void* object)
@@ -1781,7 +2449,22 @@ INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0020D730", func_0021B2
 
 INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0020D730", func_0021B2B0);
 
-INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0020D730", func_0021B360);
+/**
+ * @brief Bind external 48-byte records and cache their first-to-last key span.
+ * @param count Positive entry count representable in the receiver count fields.
+ * @param keys External storage containing the specified number of entries.
+ */
+void LibQuaternionCurveTrackBase::bind_keys(s32 count, void* keys)
+{
+    s32 last_index = count - 1;
+    LibQuaternionCurveTrackKey* last;
+    state.external_keys = 1;
+    key_array = static_cast<LibQuaternionCurveTrackKey*>(keys);
+    state.key_capacity = count;
+    state.key_count = count;
+    last = key_array + last_index;
+    state.span = last->key - key_array[0].key;
+}
 
 /** Set the high packed mode at 0x52 and record whether either mode equals four. */
 void func_0021B3B0(void* object, u8 mode)
@@ -1867,13 +2550,77 @@ void func_0021B590(void* object)
     receiver->words[3] = 0;
 }
 
-INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0020D730", func_0021B5B0);
+/**
+ * @brief Return the last-to-first key difference, or zero below two records.
+ * @return Difference between the last and first scalar keys, or zero.
+ */
+float LibQuaternionCurveTrackBase::get_key_span() const
+{
+    s32 last_index;
+    LibQuaternionCurveTrackKey* last_entry;
 
-INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0020D730", func_0021B600);
+    if (state.key_count < 2)
+    {
+        return 0.0f;
+    }
+
+    last_index = state.key_count - 1;
+    last_entry = key_array + last_index;
+    return last_entry->key - key_array[0].key;
+}
+
+/**
+ * @brief Read the vector value associated with the first exactly equal key.
+ * @param key Key to find.
+ * @return Associated value, or a zero vector when no key matches.
+ */
+FieldVec4A LibQuaternionCurveTrackBase::find_key_value(float key)
+{
+    s32 index;
+
+    for (index = 0; index < state.key_count; index++)
+    {
+        if (key == key_array[index].key)
+        {
+            LibQuaternionCurveTrackKey* entry = key_array + index;
+            return *reinterpret_cast<const FieldVec4A*>(&entry->value);
+        }
+    }
+
+    return FieldVec4A(0.0f, 0.0f, 0.0f, 0.0f);
+}
 
 INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0020D730", func_0021B670);
 
-INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0020D730", func_0021B6C0);
+/**
+ * @brief Adjust a scalar key by whole spans determined from the endpoint records.
+ * @param key Scalar key whose normalized span quotient must fit in a signed word.
+ * @return Key minus the computed number of endpoint spans, or the key for zero spans.
+ */
+float LibQuaternionCurveTrackBase::wrap_key(float key) const
+{
+    s32 last_index = state.key_count - 1;
+    LibQuaternionCurveTrackKey* entries = key_array;
+    LibQuaternionCurveTrackKey* last = entries + last_index;
+    float first = entries[0].key;
+    float span = last->key - first;
+    float quotient = (key - first) / span;
+    s32 periods;
+
+    if (quotient < 0.0f)
+    {
+        quotient -= 1.0f;
+    }
+
+    periods = quotient;
+
+    if (periods != 0)
+    {
+        return key - (float)periods * span;
+    }
+
+    return key;
+}
 
 /** Return the word at receiver offset 0x4. */
 u32 func_0021B760(const void* object)
@@ -1882,9 +2629,107 @@ u32 func_0021B760(const void* object)
     return receiver->unk04;
 }
 
-INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0020D730", func_0021B770);
+/**
+ * @brief Wrap a key across the span and store its signed cycle count.
+ * @param key Key position.
+ * @return Wrapped key, reflected on odd ping-pong cycles.
+ */
+float LibWordTrackBase::update_cycle_count(float key)
+{
+    float first = key_array[0].key;
+    float quotient = (key - first) / state.span;
 
-INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0020D730", func_0021B850);
+    if (key < first)
+    {
+        quotient -= 1.0f;
+    }
+
+    state.cycle_count = quotient;
+
+    if (state.cycle_count)
+    {
+        float result = key - (float)state.cycle_count * state.span;
+
+        if ((state.before_mode == LIB_TRACK_END_PING_PONG && state.cycle_count < 0) ||
+            (state.after_mode == LIB_TRACK_END_PING_PONG && state.cycle_count > 0))
+        {
+            s32 last_index = state.key_count - 1;
+            LibWordTrackKey* last_entry = key_array + last_index;
+            float last = last_entry->key;
+
+            if (state.cycle_count & 1)
+            {
+                result = first + (last - result);
+            }
+        }
+
+        return result;
+    }
+
+    return key;
+}
+
+/**
+ * @brief Find the keys around a position, starting from the cached search index.
+ * @param key Key position.
+ * @param lower Receives the lower key index.
+ * @param upper Receives the upper key index.
+ * @return One when an end mode extends the first or last segment, otherwise zero.
+ */
+u8 LibWordTrackBase::find_surrounding_keys(float key, s32* lower, s32* upper)
+{
+    s32 index;
+    s32 count;
+    s32 next;
+
+    if (state.extends_segment)
+    {
+        if (state.before_mode == LIB_TRACK_END_EXTEND_SEGMENT && state.cycle_count < 0)
+        {
+            *lower = 0;
+            *upper = 1;
+            state.search_index = 0;
+            return 1;
+        }
+
+        if (state.after_mode == LIB_TRACK_END_EXTEND_SEGMENT && state.cycle_count > 0)
+        {
+            *lower = state.key_count - 2;
+            *upper = state.key_count - 1;
+            state.search_index = state.key_count - 2;
+            return 1;
+        }
+    }
+
+    index = state.search_index;
+    count = state.key_count;
+
+    while (index > 0 && key < key_array[index].key)
+    {
+        index--;
+    }
+
+    index = clamp_low(index, 0);
+
+    while ((next = index + 1) < count && !(key < key_array[next].key))
+    {
+        index++;
+    }
+
+    if (index >= count - 1)
+    {
+        *lower = count - 2;
+        *upper = count - 1;
+    }
+    else
+    {
+        *lower = index;
+        *upper = index + 1;
+    }
+
+    state.search_index = index;
+    return 0;
+}
 
 INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0020D730", func_0021B9B0);
 
@@ -1972,9 +2817,9 @@ INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0020D730", func_0021BD
 
 INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0020D730", func_0021BD90);
 
-INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0020D730", func_0021BDC0);
+INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0020D730", update_cycle_count__22LibFloatCurveTrackBaseFf);
 
-INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0020D730", func_0021BEA0);
+INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0020D730", find_surrounding_keys__22LibFloatCurveTrackBaseFfPiPi);
 
 INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0020D730", func_0021C000);
 
@@ -2070,4 +2915,3 @@ INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0020D730", func_0021D1
 
 INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0020D730", func_0021D680);
 
-}

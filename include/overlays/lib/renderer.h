@@ -11,13 +11,7 @@
 #include "overlays/lib/occluder.h"
 #include "overlays/lib/render_channels.h"
 
-#ifdef __cplusplus
 class LibRenderer;
-#else
-typedef struct LibRenderer LibRenderer;
-#endif
-
-#ifdef __cplusplus
 
 #define LIB_RENDERER_BUFFER_SIZE 0x2000
 
@@ -25,77 +19,14 @@ typedef struct LibRenderer LibRenderer;
 extern LibCameraContext* D_001B6520;
 
 /**
- * @brief Set up one of the renderer's extra layers as a square render target, with its MLPS image header and info
- *        block built in place.
- * @param renderer Renderer.
- * @param layer Layer number, from 1.
- * @param size Width and height in pixels, a power of two.
- * @param manager Display manager the layer draws with.
- */
-extern "C" void func_004D08D0(class LibRenderer* renderer, s32 layer, s32 size, LibDisplayManager* manager);
-
-/**
- * @brief Run the renderer's per-frame packet passes.
- * @param renderer Renderer.
- */
-extern "C" void func_004D0F80(class LibRenderer* renderer);
-
-/**
- * @brief Third of the renderer's light steps.
- * @param renderer Renderer.
- */
-extern "C" void func_004D3290(class LibRenderer* renderer);
-
-/**
- * @brief Second of the renderer's light steps.
- * @param renderer Renderer.
- */
-extern "C" void func_004D3480(class LibRenderer* renderer);
-
-/**
  * @brief First of the renderer's light steps.
  * @param renderer Renderer.
  */
-/**
- * @brief Sort a renderer's objects into a draw list.
- * @param renderer Renderer.
- * @param list Receives the objects.
- * @param layer Layer to collect; zero for the main list.
- * @return Number of objects written.
- */
-extern "C" s32 func_004D1550(class LibRenderer* renderer, class LibTransformOwner** list, s32 layer);
-
-extern "C" void func_004D3780(class LibRenderer* renderer);
-
-/**
- * @brief Collect up to 128 occluders, upload the ones in view to VU0 (nine qwords each from qword 8) and note the
- *        nearest one's depth.
- * @param list Occluder list.
- * @param camera Camera to test against.
- * @param matrix Depth-scaled view matrix.
- * @return Number of occluders uploaded.
- */
-extern "C" s32 func_00430E00(LibClass178B30* list, class LibCamera* camera, const LibMatrix44Value* matrix);
-
-/**
- * @brief Build the packets of one of the renderer's extra layers.
- * @param renderer Renderer.
- * @param layer Layer number, from 1.
- */
-extern "C" s32 func_004D0B10(LibRenderer* renderer, u32 layer);
-
 /** Reciprocal of g_frame_ticks, refreshed each frame. */
 extern float g_inverse_frame_ticks;
 
-extern "C" LibBusyObject* D_001B65FC;
-extern "C" u64 D_001B65C8;
-
-extern "C" void func_004C8390(LibDisplayManager* manager);
-#endif
-
-#ifdef __cplusplus
-extern "C" {
-#endif
+extern LibBusyObject* D_001B65FC;
+extern u64 D_001B65C8;
 
 /**
  * @brief LibRenderer::begin_frame, for modules that only have an untyped view of the renderer.
@@ -110,11 +41,6 @@ void func_4D4BE0(void* object);
  * @param entries Entry handles.
  */
 void func_004D4010(void* manager, s32 count, void** entries);
-#ifdef __cplusplus
-}
-#endif
-
-#ifdef __cplusplus
 
 /** Partial renderer pass that draws to the display at 0x94. */
 struct LibRendererPass : public LibTransformOwner
@@ -313,6 +239,9 @@ struct LibDrawEnvPacket
     GsRegisterValue scissor;
 };
 
+class LibCameraContext;
+class LibDisplayManager;
+
 /** Partial Lib renderer (g_renderer); it alternates between two packet buffers each frame. */
 class LibRenderer : public LibUpdateList
 {
@@ -381,6 +310,65 @@ public:
     /** @brief Run the light steps and hand the spot lights to the light list. */
     void update_lights();
 
+    /**
+     * @brief Set up one of the renderer's extra layers as a square render target, with its MLPS image header and info
+     *        block built in place.
+     * @param layer Layer number, from 1.
+     * @param size Width and height in pixels, a power of two.
+     * @param manager Display manager the layer draws with.
+     */
+    void func_004D08D0(s32 layer, s32 size, LibDisplayManager* manager);
+
+    /**
+     * @brief Build the packets of one of the renderer's extra layers.
+     * @param layer Layer number, from 1.
+     */
+    s32 func_004D0B10(u32 layer);
+
+    /**
+     * @brief Run the renderer's per-frame packet passes.
+     */
+    void func_004D0F80();
+
+    /**
+     * @brief Sort a range of draw objects by depth, deepest first: an explicit-stack quicksort down to runs of ten,
+     *        then one insertion pass.
+     * @param items Objects to sort.
+     * @param first First index.
+     * @param last One past the last index.
+     */
+    void func_004D1360(LibTransformOwner** items, s32 first, s32 last);
+
+    /**
+     * @brief Sort a renderer's objects into a draw list.
+     * @param list Receives the objects.
+     * @param layer Layer to collect; zero for the main list.
+     * @return Number of objects written.
+     */
+    s32 func_004D1550(LibTransformOwner** list, s32 layer);
+
+    /**
+     * @brief Third of the renderer's light steps.
+     */
+    void func_004D3290();
+
+    /**
+     * @brief Second of the renderer's light steps.
+     */
+    void func_004D3480();
+
+    /**
+     * @brief First light step: test every model in the renderer against its display's camera, fade the ones flagged to
+     *        fade with distance, and list the visible ones with their depths.
+     */
+    void func_004D3780();
+
+    /**
+     * @brief Make the renderer, its passes and the global display pointers draw on a display.
+     * @param display Display to draw on.
+     */
+    void func_003F3EA0(LibCameraContext* display);
+
     u8* cursor;
     u8* unk7c;
     u8 buffers[2][LIB_RENDERER_BUFFER_SIZE];
@@ -441,9 +429,9 @@ public:
 
 inline void LibRenderer::update_lights()
 {
-    func_004D3780(this);
-    func_004D3480(this);
-    func_004D3290(this);
+    func_004D3780();
+    func_004D3480();
+    func_004D3290();
     light_list->assign_spot_lights(this);
 }
 
@@ -473,6 +461,5 @@ public:
 
     LibRenderer* renderer;
 };
-#endif
 
 #endif

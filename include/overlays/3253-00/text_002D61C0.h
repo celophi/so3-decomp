@@ -3,10 +3,6 @@
 
 #include "types.h"
 
-#ifdef __cplusplus
-extern "C" {
-#endif
-
 /** Return whether the helper reports a nonzero low byte. */
 s32 func_002E2170(void* object, s32 arg2, s32 arg3);
 
@@ -20,9 +16,5 @@ void func_002E4CF0(void* receiver);
 void func_002E4360(void* object);
 
 void func_002E4390(void* object);
-
-#ifdef __cplusplus
-}
-#endif
 
 #endif

@@ -12,7 +12,7 @@ typedef struct FieldFloatState28F00
     float unk34c;
 } FieldFloatState28F00;
 
-FieldClass155580::~FieldClass155580()
+FieldAttachedActor::~FieldAttachedActor()
 {
 }
 
@@ -20,7 +20,7 @@ FieldClass155580::~FieldClass155580()
  * @brief Give the target back its saved transform and destroy the attached one.
  * @param actor Actor holding the attached transform.
  */
-static inline void field_release_attached_transform(FieldClass155580* actor)
+static inline void field_release_attached_transform(FieldAttachedActor* actor)
 {
     if (actor->unk3c4)
     {
@@ -40,9 +40,9 @@ static inline void field_release_attached_transform(FieldClass155580* actor)
 }
 
 /** @brief Release through the base, restore the target's saved word and release both attached objects. */
-void FieldClass155580::func_001DD7B0()
+void FieldAttachedActor::release()
 {
-    FieldClass1535B0::func_001DD7B0();
+    FieldProxyActor::release();
     field_release_attached_transform(this);
 
     if (unk3a0)
@@ -54,21 +54,20 @@ void FieldClass155580::func_001DD7B0()
 
 /**
  * @brief Restore the actor's saved transform parts selected by the mask.
- * @param actor Actor to restore.
  * @param mask Bits selecting the parts to restore.
  */
-void func_00278B70(FieldClass152430* actor, u8 mask)
+void FieldActor::restore_saved_transform(u8 mask)
 {
-    FieldClass155580* saved = static_cast<FieldClass155580*>(actor);
+    FieldAttachedActor* saved = static_cast<FieldAttachedActor*>(this);
 
     if (mask & 1)
     {
-        saved->unk20 = saved->unk360;
+        saved->position = saved->unk360;
     }
 
     if (mask & 2)
     {
-        saved->unk30 = saved->unk370;
+        saved->rotation = saved->unk370;
     }
 
     if (mask & 4)
@@ -78,8 +77,8 @@ void func_00278B70(FieldClass152430* actor, u8 mask)
 
     if (mask & 8)
     {
-        saved->unk50 = reinterpret_cast<const FieldVec4A&>(saved->unk380);
-        saved->func_00204EC0(0);
+        saved->color = reinterpret_cast<const FieldVec4A&>(saved->unk380);
+        saved->apply_blend_mode(0);
     }
 }
 
@@ -87,7 +86,7 @@ void func_00278B70(FieldClass152430* actor, u8 mask)
  * @brief Reattach the light when flagged, run the base handler, then refresh the attached transform.
  * @return Zero when the base handler fails, otherwise one.
  */
-s32 FieldClass155580::func_00205140()
+s32 FieldAttachedActor::reload()
 {
     LibTransform* light = unk3a0;
 
@@ -97,23 +96,23 @@ s32 FieldClass155580::func_00205140()
         {
             g_light_list->append_node(light, -1);
             unk3a0 = light;
-            func_0024D730(light);
+            bind_transform(light);
             unk350_1 = 0;
         }
 
-        if (!FieldClass152430::func_00205140())
+        if (!FieldActor::reload())
         {
             return 0;
         }
     }
-    else if (!FieldClass1535B0::func_00205140())
+    else if (!FieldProxyActor::reload())
     {
         return 0;
     }
 
     if (unk3a4)
     {
-        func_00278D90(this, reinterpret_cast<FieldFlaggedListObject*>(unk3a4), &unk3b0);
+        follow_list_node_transform(this, reinterpret_cast<FieldObject*>(unk3a4), &unk3b0);
     }
 
     return 1;
@@ -123,9 +122,9 @@ s32 FieldClass155580::func_00205140()
  * @brief Run the base handler, detach the light, release the attached transform and flag the light for reattaching.
  * @param value Release mode; the release ring passes zero.
  */
-void FieldClass155580::func_00204E40(s32 value)
+void FieldAttachedActor::unload(s32 value)
 {
-    FieldClass1535B0::func_00204E40(value);
+    FieldProxyActor::unload(value);
 
     if (unk3a0)
     {
@@ -137,7 +136,7 @@ void FieldClass155580::func_00204E40(s32 value)
     unk350_1 = 1;
 }
 
-static inline bool field_attach_transform(FieldClass155580* actor)
+static inline bool field_attach_transform(FieldAttachedActor* actor)
 {
     if (actor->unk3c4 == 0)
     {
@@ -157,7 +156,7 @@ static inline bool field_attach_transform(FieldClass155580* actor)
     return true;
 }
 
-s32 func_00278D90(FieldClass155580* actor, FieldFlaggedListObject* node, const void* data)
+s32 follow_list_node_transform(FieldAttachedActor* actor, FieldObject* node, const void* data)
 {
     if (node)
     {
@@ -170,14 +169,14 @@ s32 func_00278D90(FieldClass155580* actor, FieldFlaggedListObject* node, const v
         reinterpret_cast<FieldVec4A&>(transform->offset_translation) = *static_cast<const FieldVec4A*>(data);
         lib_rebuild_offset_transform(transform);
         transform->transform_dirty = 1;
-        actor->unk3c4->set_translation_vector(reinterpret_cast<const LibVector4*>(&reinterpret_cast<FieldClass150F90*>(node)->unk20));
+        actor->unk3c4->set_translation_vector(reinterpret_cast<const LibVector4*>(&reinterpret_cast<FieldObject*>(node)->position));
     }
     else
     {
         field_release_attached_transform(actor);
     }
 
-    actor->unk3a4 = reinterpret_cast<FieldClass150F90*>(node);
+    actor->unk3a4 = reinterpret_cast<FieldObject*>(node);
     actor->unk3b0 = *static_cast<const FieldVec4A*>(data);
     return 1;
 }
@@ -186,12 +185,12 @@ s32 func_00278D90(FieldClass155580* actor, FieldFlaggedListObject* node, const v
  * @brief Copy the vector at 0x50 to the target object's vector at 0x220.
  * @param arg Unused.
  */
-void FieldClass155580::func_00204EC0(void* arg)
+void FieldAttachedActor::apply_blend_mode(void* arg)
 {
-    reinterpret_cast<FieldVectorTarget220*>(unk310)->unk220 = unk50;
+    reinterpret_cast<FieldVectorTarget220*>(unk310)->unk220 = color;
 }
 
-void func_00278F00(FieldFloatState28F00* object, float target, float duration)
+void set_float_timed(FieldFloatState28F00* object, float target, float duration)
 {
     if (duration == 0.0f)
     {
@@ -206,18 +205,18 @@ void func_00278F00(FieldFloatState28F00* object, float target, float duration)
 }
 
 /** @brief Run the base update, keep the attached transform on the followed object and step the value at 0x340. */
-void FieldClass155580::update()
+void FieldAttachedActor::update()
 {
-    FieldClass1535B0::update();
+    FieldProxyActor::update();
 
     if (!unk314)
     {
-        reinterpret_cast<FieldClass1502A0*>(&unkc4)->update_nodes();
+        reinterpret_cast<FieldUpdateList*>(&commands)->update_nodes();
     }
 
     if (unk3c4)
     {
-        unk3c4->set_translation_vector(reinterpret_cast<const LibVector4*>(&unk3a4->unk20));
+        unk3c4->set_translation_vector(reinterpret_cast<const LibVector4*>(&unk3a4->position));
         unk3c4->update_transform_matrix();
     }
 
@@ -238,14 +237,14 @@ void FieldClass155580::update()
 }
 
 /** @brief Copy the value at 0x340 into the target's vector at 0x220, then run the base handler. */
-void FieldClass155580::func_001DE3B0()
+void FieldAttachedActor::apply_motion()
 {
     if (unk310)
     {
         reinterpret_cast<FieldVectorTarget220*>(unk310)->unk220.w = unk340;
     }
 
-    FieldClass1535B0::func_001DE3B0();
+    FieldProxyActor::apply_motion();
 }
 
 /**
@@ -253,9 +252,9 @@ void FieldClass155580::func_001DE3B0()
  *        vector into this actor.
  * @param target Transform to follow.
  */
-void FieldClass155580::func_0024D730(LibTransform* target)
+void FieldAttachedActor::bind_transform(LibTransform* target)
 {
-    FieldClass1535B0::func_0024D730(target);
+    FieldProxyActor::bind_transform(target);
 
     if (!unk350_0)
     {
@@ -264,7 +263,7 @@ void FieldClass155580::func_0024D730(LibTransform* target)
         if (unk310)
         {
             unk2f0 = *reinterpret_cast<const FieldVec4A*>(&unk310->translation);
-            func_00205710(&unk2f0);
+            set_position(&unk2f0);
             LibTransform* bound = unk310;
             FieldVectorTarget220* view = reinterpret_cast<FieldVectorTarget220*>(bound);
             unk390 = view->unk220.w;
@@ -282,8 +281,8 @@ void FieldClass155580::func_0024D730(LibTransform* target)
     {
         unk340 = unk390;
         unk34c = unk390;
-        unk50.x = view->unk220.x;
-        unk50.y = view->unk220.y;
-        unk50.z = view->unk220.z;
+        color.x = view->unk220.x;
+        color.y = view->unk220.y;
+        color.z = view->unk220.z;
     }
 }

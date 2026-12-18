@@ -6,10 +6,10 @@
 #include "vu0.h"
 #include "overlays/1067-00/keyed_animation.h"
 
-extern "C" const char D_31A7D8[] = "Bip01";
+const char D_31A7D8[] = "Bip01";
 
 /** @brief Clear the animation pointers, flag bit 1 at offset 0x66 and the list owner. */
-void FieldClass150280::func_001E7560()
+void FieldMotionNode::clear_animation()
 {
     unk14 = 0;
     unk18 = 0;
@@ -20,7 +20,7 @@ void FieldClass150280::func_001E7560()
 /**
  * @brief Move the loaded animation to its last frame and reset the attached Lib vector state.
  */
-void FieldClass150280::func_001E7590()
+void FieldMotionNode::jump_to_last_frame()
 {
     if (unk14)
     {
@@ -60,7 +60,7 @@ void FieldClass150280::func_001E7590()
  * @brief Evaluate the attached channel at the current animation key.
  * @return Evaluated float, or zero when no channel is attached.
  */
-float FieldClass150280::func_001E7660()
+float FieldMotionNode::evaluate_channel()
 {
     if (unk28)
     {
@@ -77,13 +77,13 @@ float FieldClass150280::func_001E7660()
  * @param start First playback frame.
  * @param end Last playback frame.
  */
-void FieldClass150280::func_001E76B0(float start, float end)
+void FieldMotionNode::init_animation(float start, float end)
 {
     if (!flags.bit3)
     {
-        void* heap = resident_exchange_allocation_heap(g_field_context_ref->context->unk70);
+        void* heap = resident_exchange_allocation_heap(g_field_context_ref->context->resident_heap);
 
-        if (!lib_animation_bind_channels(unk14, unk1c->unk7c, 0))
+        if (!lib_animation_bind_channels(unk14, unk1c->scene, 0))
         {
             resident_exchange_allocation_heap(heap);
             return;
@@ -136,7 +136,7 @@ void FieldClass150280::func_001E76B0(float start, float end)
  * @param node Node to evaluate.
  * @return Evaluated value, or zero when no channel is attached.
  */
-static inline float node_value(FieldClass150280* node)
+static inline float node_value(FieldMotionNode* node)
 {
     if (node->unk28)
     {
@@ -150,13 +150,13 @@ static inline float node_value(FieldClass150280* node)
 
 /**
  * @brief Advance the node's animation by a time step and return its current vector.
- * @param arg Pointer argument passed through by FieldClass1502E0::func_001E81D0; not used here.
+ * @param arg Pointer argument passed through by FieldMotionList::func_001E81D0; not used here.
  * @param flag8 Flag bit 8 of the list's halfword at offset 0xB4.
  * @param flag9 Flag bit 9 of the list's halfword at offset 0xB4.
  * @param step Time step.
  * @return The node's vector.
  */
-FieldVec4A FieldClass150280::func_001E78B0(void* arg, bool flag8, bool flag9, float step)
+FieldVec4A FieldMotionNode::advance(void* arg, bool flag8, bool flag9, float step)
 {
     float zero;
     u8 suppressed = 0;
@@ -234,9 +234,9 @@ FieldVec4A FieldClass150280::func_001E78B0(void* arg, bool flag8, bool flag9, fl
 
         if (unk50 && unk5c >= 0)
         {
-            FieldClass1DD400* callback = unk50;
+            FieldCallback* callback = unk50;
             unk50 = 0;
-            callback->func_001DDB30(&residual);
+            callback->on_notify(&residual);
             unk58 = 1;
         }
         else if (flags.bit0)
@@ -313,33 +313,33 @@ FieldVec4A FieldClass150280::func_001E78B0(void* arg, bool flag8, bool flag9, fl
     return FieldVec4A(0.0f, 0.0f, 0.0f, 0.0f);
 }
 
-void func_001E7E90(FieldVectorSlots50* object, const unsigned __int128* value)
+void FieldVectorSlots50::set_translation_vector(const unsigned __int128* value)
 {
-    object->ready = 1;
-    object->slots[0] = *value;
+    ready = 1;
+    slots[0] = *value;
 }
 
-void func_001E7EB0(FieldVectorSlots50* object, const unsigned __int128* value)
+void FieldVectorSlots50::set_scale_vector(const unsigned __int128* value)
 {
-    object->ready = 1;
-    object->slots[2] = *value;
+    ready = 1;
+    slots[2] = *value;
 }
 
-void func_001E7ED0(FieldVectorSlots50* object, const unsigned __int128* value)
+void FieldVectorSlots50::set_orientation(const unsigned __int128* value)
 {
-    object->ready = 1;
-    object->slots[1] = *value;
+    ready = 1;
+    slots[1] = *value;
 }
 
-FieldClass150280::~FieldClass150280()
+FieldMotionNode::~FieldMotionNode()
 {
     if (flags.bit1)
     {
-        FieldClass1502E0* list = unk1c->unk3a0;
+        FieldMotionList* list = unk1c->motion_list;
 
         if (list && list->unk90 && unk14 == list->unk90->unk00)
         {
-            list->unk90->func_001E9050();
+            list->unk90->restore_saved_entries();
         }
 
         if (flags.bit3 && unk14)
@@ -363,7 +363,7 @@ FieldClass150280::~FieldClass150280()
     }
 }
 
-FieldClass150280::FieldClass150280()
+FieldMotionNode::FieldMotionNode()
 {
     unk14 = 0;
     unk18 = 0;
@@ -389,13 +389,13 @@ FieldClass150280::FieldClass150280()
     flags.bit6 = 0;
 }
 
-FieldVec4B FieldClass1502E0::func_001E81D0(void* arg, float step)
+FieldVec4B FieldMotionList::advance_selected(void* arg, float step)
 {
     FieldVec4B result(0.0f, 0.0f, 0.0f, 1.0f);
 
     if (unk7c && unkac <= 0.0f)
     {
-        result = unk7c->func_001E78B0(arg, unkb4 & 0x100 ? true : false, unkb4 & 0x200 ? true : false, step);
+        result = unk7c->advance(arg, unkb4 & 0x100 ? true : false, unkb4 & 0x200 ? true : false, step);
         unkb8 = unk7c->unk58;
 
         if (unk90 && !(unk7c->unk2c < 0.0f))
@@ -408,28 +408,28 @@ FieldVec4B FieldClass1502E0::func_001E81D0(void* arg, float step)
     return result;
 }
 
-s32 FieldClass1502E0::func_001E82B0(s32 key)
+s32 FieldMotionList::load_animation(s32 key)
 {
     if (find(key))
     {
         return 0;
     }
 
-    void* data = func_00201EA0(g_field_context_ref->context->unk2c, 'ANIM', key, 0);
+    void* data = g_field_context_ref->context->archives->find_entry_data('ANIM', key, 0);
 
     if (!data)
     {
         return 0;
     }
 
-    FieldClass150280* item = new(0) FieldClass150280;
+    FieldMotionNode* item = new(0) FieldMotionNode;
 
     if (!item)
     {
         return 0;
     }
 
-    FieldClass150EB0* owner = unk78;
+    FieldAnimatedActor* owner = unk78;
     item->unk14 = new(0) LibAnimation;
     item->unk18 = new(0) LibAnimationTarget;
     item->flags.bit1 = 1;
@@ -452,20 +452,20 @@ s32 FieldClass1502E0::func_001E82B0(s32 key)
 
     anim->resource_is_borrowed = 1;
     anim->resource_data = (void*)(((u32)data + 0x7F) & ~0x7F);
-    func_004BFE10(item->unk14, item->unk1c->unk7c);
+    func_004BFE10(item->unk14, item->unk1c->scene);
     append_node(item, -1);
     return 1;
 }
 
-FieldKeyedListNode54* func_001E8490(FieldKeyedListNode54* list, u32 key)
+FieldKeyedListNode54* FieldKeyedListNode54::find_by_key(u32 key)
 {
-    FieldKeyedListNode54* node = list;
+    FieldKeyedListNode54* node = this;
 
     for (;;)
     {
         node = node->next;
 
-        if (list == node)
+        if (this == node)
         {
             break;
         }
@@ -484,7 +484,7 @@ FieldKeyedListNode54* func_001E8490(FieldKeyedListNode54* list, u32 key)
  * @param item Cached node.
  * @return The node's key.
  */
-static inline s32 cached_key(const FieldClass150280* item)
+static inline s32 cached_key(const FieldMotionNode* item)
 {
     return item->unk54;
 }
@@ -494,9 +494,9 @@ static inline s32 cached_key(const FieldClass150280* item)
  * @param owner Animation owner.
  * @return The owner's target.
  */
-static inline void* owner_key(const FieldClass150EB0* owner)
+static inline void* owner_key(const FieldAnimatedActor* owner)
 {
-    return owner->unk7c;
+    return owner->scene;
 }
 
 /**
@@ -504,7 +504,7 @@ static inline void* owner_key(const FieldClass150EB0* owner)
  * @param item Animation node.
  * @return The node's animation.
  */
-static inline LibAnimation* item_animation(const FieldClass150280* item)
+static inline LibAnimation* item_animation(const FieldMotionNode* item)
 {
     return item->unk14;
 }
@@ -531,23 +531,23 @@ static inline bool field_list_ended(const void* head, const void* current)
  * @param key Resource key.
  * @return The node, or null.
  */
-static inline FieldClass150280* field_find_animation(FieldClass1502E0* list, u32 key)
+static inline FieldMotionNode* field_find_animation(FieldMotionList* list, u32 key)
 {
-    FieldClass150060* head = reinterpret_cast<FieldClass150060*>(&list->sentinel);
-    FieldClass150060* node = head;
+    FieldListLinks* head = reinterpret_cast<FieldListLinks*>(&list->sentinel);
+    FieldListLinks* node = head;
 
     for (;;)
     {
-        node = node->unk08;
+        node = node->next;
 
         if (field_list_ended(head, node))
         {
             break;
         }
 
-        if (key == static_cast<FieldClass150280*>(node)->unk54)
+        if (key == static_cast<FieldMotionNode*>(node)->unk54)
         {
-            return static_cast<FieldClass150280*>(node);
+            return static_cast<FieldMotionNode*>(node);
         }
     }
 
@@ -559,9 +559,9 @@ static inline FieldClass150280* field_find_animation(FieldClass1502E0* list, u32
  * @param item Animation node.
  * @return Whether the bind succeeded.
  */
-static inline bool field_bind_animation(FieldClass150280* item)
+static inline bool field_bind_animation(FieldMotionNode* item)
 {
-    if (!func_004BFE10(item->unk14, item->unk1c->unk7c))
+    if (!func_004BFE10(item->unk14, item->unk1c->scene))
     {
         return false;
     }
@@ -575,18 +575,18 @@ static inline bool field_bind_animation(FieldClass150280* item)
  * @param callback Callback object.
  * @param flags Callback flags.
  */
-static inline void field_set_callback(FieldClass150280* item, FieldClass1DD400* callback, s32 flags)
+static inline void field_set_callback(FieldMotionNode* item, FieldCallback* callback, s32 flags)
 {
     item->unk5c = flags;
     item->unk50 = callback;
 }
 
 /** @brief Select and prepare the requested animation, applying a transition from the previous node when requested. */
-void FieldClass1502E0::func_001E84E0()
+void FieldMotionList::select_animation()
 {
-    if (!(unkac <= 0.0f) && unk78->unk7c)
+    if (!(unkac <= 0.0f) && unk78->scene)
     {
-        FieldClass150280* previous = unk7c;
+        FieldMotionNode* previous = unk7c;
         delete unk90;
         unk90 = 0;
 
@@ -643,8 +643,8 @@ void FieldClass1502E0::func_001E84E0()
 
             if (slot >= 2)
             {
-                FieldResourceList14* context = g_field_context_ref->context->unk2c;
-                void* data = func_00201EA0(context, 'ANIM', unk98, 0);
+                FieldResourceList14* context = g_field_context_ref->context->archives;
+                void* data = context->find_entry_data('ANIM', unk98, 0);
 
                 if (!data)
                 {
@@ -658,7 +658,7 @@ void FieldClass1502E0::func_001E84E0()
 
                                 if (mapping[family] != -1)
                                 {
-                                    data = func_00201EA0(context, 'ANIM', (mapping[family] << 16) | (u16)unk98, 0);
+                                    data = context->find_entry_data('ANIM', (mapping[family] << 16) | (u16)unk98, 0);
 
                                     if (data)
                                     {
@@ -689,19 +689,19 @@ void FieldClass1502E0::func_001E84E0()
 
                 if (unk80[unkb6])
                 {
-                    unk80[unkb6]->func_001DD7B0();
+                    unk80[unkb6]->release();
                     unk80[unkb6] = 0;
                 }
 
-                unk80[unkb6] = new(0) FieldClass150280;
-                FieldClass150280* item = unk80[unkb6];
+                unk80[unkb6] = new(0) FieldMotionNode;
+                FieldMotionNode* item = unk80[unkb6];
 
                 if (!item)
                 {
                     return;
                 }
 
-                FieldClass150EB0* owner;
+                FieldAnimatedActor* owner;
                 u32 key;
                 key = unk98;
                 owner = unk78;
@@ -721,13 +721,13 @@ void FieldClass1502E0::func_001E84E0()
             unk7c = unk80[unkb6];
         }
 
-        unk7c->func_001E76B0(unk9c, unka4);
+        unk7c->init_animation(unk9c, unka4);
         unk7c->unk2c = unka0;
         field_set_callback(unk7c, unk88, unk94);
 
         if (unkb4 & 1)
         {
-            unk7c->func_001E7590();
+            unk7c->jump_to_last_frame();
         }
 
         if (unkb4 & 2)
@@ -738,7 +738,7 @@ void FieldClass1502E0::func_001E84E0()
         unk7c->unk60 = unkb0;
         unk7c->flags.bit0 = unkb4 & 4 ? true : false;
         unk7c->flags.bit4 = unkb4 & 8 ? true : false;
-        LibEntryManager* target = reinterpret_cast<LibEntryManager*>(unk78->unk7c);
+        LibEntryManager* target = reinterpret_cast<LibEntryManager*>(unk78->scene);
 
         if (!target)
         {
@@ -748,7 +748,7 @@ void FieldClass1502E0::func_001E84E0()
         {
             unk7c->unk20 = static_cast<LibOrientedTransform*>(lib_find_named_entry(target, D_31A7D8));
 
-            if (unk78->unk3b4 != 0xFF && unk78->unk3b4 != 0x10000)
+            if (unk78->move_state != 0xFF && unk78->move_state != 0x10000)
             {
                 LibTransformOwner* entry = static_cast<LibTransformOwner*>(lib_find_renderable_entry(target, 0));
                 float greatest = -3.4028235e38f;
@@ -782,7 +782,7 @@ void FieldClass1502E0::func_001E84E0()
 
         if (unk8c)
         {
-            FieldClass150280* item = unk7c;
+            FieldMotionNode* item = unk7c;
             LibAnimation* animation = item->unk14;
             u32 key = unk8c;
 
@@ -816,7 +816,7 @@ void FieldClass1502E0::func_001E84E0()
             unk7c->unk2c = frame;
         }
 
-        FieldClass150280* item = unk7c;
+        FieldMotionNode* item = unk7c;
         LibAnimation* animation = item->unk14;
         float total = animation->unk64;
         float frame = item->unk2c;
@@ -837,7 +837,7 @@ void FieldClass1502E0::func_001E84E0()
     }
 }
 
-void FieldClass1502E0::func_001E8E00(u32 key, u16 flags, float a, float b, float c, float d, float e)
+void FieldMotionList::set_parameters(u32 key, u16 flags, float a, float b, float c, float d, float e)
 {
     unkac = 300.0f;
     unk98 = key;
@@ -850,7 +850,7 @@ void FieldClass1502E0::func_001E8E00(u32 key, u16 flags, float a, float b, float
     unka4 = e;
 }
 
-FieldClass1502E0::~FieldClass1502E0()
+FieldMotionList::~FieldMotionList()
 {
     s32 i;
     delete unk90;
@@ -861,15 +861,15 @@ FieldClass1502E0::~FieldClass1502E0()
     {
         if (unk80[i])
         {
-            unk80[i]->func_001DD7B0();
+            unk80[i]->release();
             unk80[i] = 0;
         }
     }
 
-    func_001DD730();
+    release_nodes();
 }
 
-FieldClass1502E0::FieldClass1502E0()
+FieldMotionList::FieldMotionList()
 {
     unk7c = 0;
     unk8c = 0;

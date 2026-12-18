@@ -1,9 +1,13 @@
 #include "include_asm.h"
 #include "overlays/1070-00/text_00315E30.h"
+#include "overlays/1067-00/window_model.h"
+#include "overlays/1067-00/object_slots.h"
+#include "overlays/lib/object_registry.h"
+#include "overlays/1067-00/credits.h"
 
-extern "C" void func_4EABF0(void);
+void func_4EABF0(void);
 
-extern "C" void func_003189D0(void);
+void func_003189D0(void);
 
 /** Partial callback interface with a method at offset 0x10. */
 class FieldCallbackDispatch10
@@ -27,13 +31,53 @@ s32 func_00316440(void* object)
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00315E30", func_00316450);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00315E30", func_00316520);
+/**
+ * @brief Detach and release every occupied object slot.
+ */
+void FieldObjectSlotOwner::field_clear_object_slots()
+{
+    for (s32 i = 0; i < FieldObjectSlotOwner::SLOT_COUNT; i++)
+    {
+        if (objects[i] != 0)
+        {
+            field_release_slot_object(objects[i]);
+            pending_removal[i] = 0;
+        }
+    }
+}
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00315E30", func_003165B0);
+/**
+ * @brief Register every occupied object slot with the Lib object list.
+ */
+void FieldObjectSlotOwner::field_register_object_slots()
+{
+    for (s32 i = 0; i < FieldObjectSlotOwner::SLOT_COUNT; i++)
+    {
+        if (objects[i] != 0)
+        {
+            LibUpdateList& list = lib_object_list_00507c40;
+            list.append_node(objects[i], LibUpdateList::DEFAULT_NODE_KIND);
+        }
+    }
+}
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00315E30", func_00316610);
+/**
+ * @brief Detach every occupied object slot from its current list.
+ *
+ * Keep the stored pointers and removal flags for later registration.
+ */
+void FieldObjectSlotOwner::field_detach_object_slots()
+{
+    for (s32 i = 0; i < FieldObjectSlotOwner::SLOT_COUNT; i++)
+    {
+        if (objects[i] != 0)
+        {
+            lib_object_detach_owner(objects[i]);
+        }
+    }
+}
 
-void func_00316670(FieldMarkedObjectSlots* object, void* target)
+void field_request_object_slot_removal(FieldMarkedObjectSlots* object, void* target)
 {
     for (s32 index = 0; index < 32; index++)
     {
@@ -45,20 +89,64 @@ void func_00316670(FieldMarkedObjectSlots* object, void* target)
     }
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00315E30", func_003166C0);
+/**
+ * @brief Store and register an object in the first vacant slot.
+ *
+ * A full owner leaves the object with the caller.
+ * @param object Object to store and register.
+ * @return True if a vacant slot was found; false when all slots are occupied.
+ */
+bool FieldObjectSlotOwner::field_add_object_slot(LibListObject* object)
+{
+    for (s32 i = 0; i < FieldObjectSlotOwner::SLOT_COUNT; i++)
+    {
+        if (objects[i] == 0)
+        {
+            objects[i] = object;
+            LibUpdateList& list = lib_object_list_00507c40;
+            list.append_node(object, LibUpdateList::DEFAULT_NODE_KIND);
+            pending_removal[i] = 0;
+            return true;
+        }
+    }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00315E30", func_00316750);
+    return false;
+}
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00315E30", func_00316800);
+/** @brief Detach and release occupied slots marked for removal. */
+void FieldObjectSlotOwner::update()
+{
+    for (s32 i = 0; i < SLOT_COUNT; i++)
+    {
+        if (pending_removal[i] != 0 && objects[i] != 0)
+        {
+            field_release_slot_object(objects[i]);
+            pending_removal[i] = 0;
+        }
+    }
+}
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00315E30", func_003168F0);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00315E30", __dt__20FieldObjectSlotOwnerFv);
+
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00315E30", __ct__20FieldObjectSlotOwnerFv);
 
 void func_003169A0(FieldByteState60* object)
 {
     object->unk60 = 2;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00315E30", func_003169B0);
+/**
+ * @brief Send the packet to channel 1 (VIF1) in normal mode.
+ * @param channel DMA channel; unused.
+ */
+void FieldClass15BA90::submit_dma(u32 channel)
+{
+    dma_pending = 1;
+    *D1_QWC = quadwords;
+    *D1_MADR = resident_packet_get_address(packet);
+    *D_STAT = D_STAT_CIS1;
+    *D1_CHCR = DMA_CHCR_START | DMA_CHCR_DIR_FROM_MEMORY;
+}
 
 void func_00316A00(void)
 {
@@ -95,7 +183,7 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00315E30", func_00316E
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00315E30", func_003171A0);
 
-void func_003173D0(FieldHalfwordBuckets* object)
+void shop_clear_purchases(FieldHalfwordBuckets* object)
 {
     for (s32 index = 0; index < 750; index++)
     {
@@ -117,7 +205,7 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00315E30", func_003179
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00315E30", func_00317A30);
 
-u16 func_00317CD0(const FieldHalfwordBuckets* object, u8 category, u16 index)
+u16 shop_get_category_item(const FieldHalfwordBuckets* object, u8 category, u16 index)
 {
     u16 value = 0;
 
@@ -143,11 +231,38 @@ void func_00317FB0(void)
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00315E30", func_00317FD0);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00315E30", func_00318060);
+/**
+ * @brief Advance the category-one development target by one step.
+ * @return One when the step produced an item, otherwise zero.
+ */
+s32 FieldNewItemTarget::advance_step()
+{
+    func_002FB8A0();
+    s32 result = 0;
+
+    if (pay_cost())
+    {
+        s32 roll = resident_random_below(100);
+        s32 chance = unk68 - unk3bc;
+
+        if (roll < chance)
+        {
+            unk3b0++;
+            result = 1;
+        }
+
+        reduce_remaining_amounts();
+    }
+
+    finish_targets(result != 0);
+    unk60++;
+    unk88[1] = result;
+    return result;
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00315E30", func_00318100);
 
-extern "C" u8 func_003186B0(const FieldStateTargets* object, u8 key)
+u8 func_003186B0(const FieldStateTargets* object, u8 key)
 {
     const u8 count = object->unk87;
     u8 result = 0;
@@ -186,7 +301,21 @@ void func_00318A30(FieldStateTargets* object)
     }
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00315E30", func_00318A70);
+/**
+ * @brief Store the receiver's value at 0x70 and derive its Fol cost from it with a random markup.
+ * @param value Value to store.
+ */
+void FieldStateTargets::set_value_and_cost(u32 value)
+{
+    unk70 = value;
+    u32 base;
+    s32 total;
+    total = unk74;
+    base = unk70;
+    s32 percent = total + (resident_random_below(11) + 95);
+    s32 cost = 0.5f + base * (float)percent / 100.0f;
+    unk78 = cost > 0 ? cost : 1;
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00315E30", func_00318B40);
 
@@ -259,7 +388,39 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00315E30", func_0031A7
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00315E30", func_0031A7F0);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00315E30", func_0031A8C0);
+/**
+ * @brief Orbit the preview camera around the window's model and aim it at an offset point.
+ * @param object Model window containing the camera and its look-at transform.
+ * @param distance Distance from the model centre along the view direction.
+ * @param pitch Vertical view angle, inverted before use.
+ * @param yaw Horizontal view angle.
+ * @param side Sideways offset of the look-at point.
+ * @param height Vertical offset of the look-at point, inverted before use.
+ */
+void func_0031A8C0(FieldStatus14* object, float distance, float pitch, float yaw, float side, float height)
+{
+    if (object->display)
+    {
+        pitch *= -1.0f;
+        height *= -1.0f;
+        float forward_x = lib_cosine(yaw) * lib_cosine(pitch);
+        float forward_y = lib_sine(pitch);
+        float forward_z = lib_sine(yaw) * lib_cosine(pitch);
+        float lift = height * lib_sine(pitch);
+        float offset_y = height * lib_cosine(pitch);
+        float offset_x = side * lib_sine(yaw) - lift * lib_cosine(yaw);
+        float offset_z = side * -lib_cosine(yaw) - lift * lib_sine(yaw);
+        LibVector4 position;
+        position.x = offset_x + (object->unk80.x + forward_x * distance);
+        position.y = offset_y + (object->unk80.y + forward_y * distance);
+        position.z = offset_z + (object->unk80.z + forward_z * distance);
+        object->member.set_translation(offset_x, offset_y, offset_z);
+        object->member.transform_dirty = 1;
+        object->member.matrix_ready = 0;
+        object->member.unk51 = 0;
+        ((LibCamera*)object->display)->set_translation_vector(&position);
+    }
+}
 
 s32 func_0031AA60(const FieldSignedHalfAt14* object)
 {
@@ -286,6 +447,6 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00315E30", func_0031BA
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00315E30", func_0031BD50);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00315E30", func_0031BEA0);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00315E30", __dt__22FieldStatusModelWindowFv);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00315E30", func_0031BF40);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00315E30", __ct__22FieldStatusModelWindowFv);

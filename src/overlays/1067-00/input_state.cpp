@@ -1,6 +1,7 @@
 #include "include_asm.h"
 #include "main/resident_data.h"
 #include "overlays/1067-00/input_state.h"
+#include "overlays/lib/render_buffer.h"
 
 // TODO: The transitions inline all six Lib base destructors, and so does the unit's ~LibTransformOwner copy.
 #pragma inline_depth(6)
@@ -20,7 +21,7 @@ s32 FieldInputState::get_default_list_kind()
 }
 
 /** @brief Detach the input and queue it for release. */
-void FieldInputState::func_001DD7B0()
+void FieldInputState::release()
 {
     lib_object_detach_owner(this);
     resident_enqueue_object(g_resident_release_queues, this);
@@ -33,7 +34,7 @@ void FieldInputState::func_001DD7B0()
  * @param button Single button bit.
  * @return The button's pressure, 0 for no button or an unpressurised one, or -1 when the pad is not analog.
  */
-extern "C" s32 func_00224D10(void* object, s32 slot, u32 button)
+s32 func_00224D10(void* object, s32 slot, u32 button)
 {
     u8 pressures[12];
 
@@ -94,12 +95,6 @@ void FieldInputState::clear(s32 unused)
     button_masks[7] = 0;
 }
 
-/**
- * @brief Copy both pads' buttons into the runtime, or clear them while time is stopped.
- * @param runtime Field runtime.
- */
-extern "C" void func_464E40(FieldRuntime* runtime);
-
 /** @brief Read both pads' button masks and the first pad's sticks, then clear the latched presses. */
 void FieldInputState::update()
 {
@@ -127,7 +122,7 @@ void FieldInputState::update()
     button_masks[5] = resident_pad_get_pressed(g_input_system, 1);
     button_masks[7] = resident_pad_get_repeated(g_input_system, 1);
     resident_pad_get_sticks(g_input_system, 0, &axes[0], &axes[1], &axes[2], &axes[3]);
-    func_464E40(g_field_runtime);
+    g_field_runtime->func_00464E40();
     resident_pad_clear_latched(g_input_system, 0);
     resident_pad_clear_latched(g_input_system, 1);
 }

@@ -290,6 +290,13 @@ u8 resident_archive_select_counted(ResidentArchive* archive, s32 size, s32 key);
 s32 resident_archive_start_read(ResidentArchive* archive, void* buffer, s32 size);
 
 /**
+ * @brief Get the archive's last read result while idle or reading.
+ * @param archive Resource archive.
+ * @return The read result, or zero.
+ */
+s32 resident_archive_get_read_result(ResidentArchive* archive);
+
+/**
  * @brief Start reading the selected resource without checking the result.
  * @param archive Resource archive.
  * @param buffer Destination.

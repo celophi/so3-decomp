@@ -23,11 +23,10 @@ typedef struct ConfigNode
 {
     void* value;
     struct ConfigNode* next;
-#ifdef __cplusplus
+
     ~ConfigNode()
     {
     }
-#endif
 } ConfigNode;
 
 typedef struct
@@ -36,7 +35,6 @@ typedef struct
     s32 count;
 } ConfigListOwner;
 
-#ifdef __cplusplus
 #include "overlays/lib/field_runtime.h"
 #include "overlays/lib/indicators.h"
 #include "overlays/lib/string_label.h"
@@ -183,9 +181,6 @@ struct ConfigOptions : public FieldClass15AE70
     float unk29c;
     float unk2a0;
 };
-
-extern "C" {
-#endif
 
 /**
  * @brief Create the option row displays.
@@ -648,8 +643,6 @@ void func_00349070(ConfigColorWindow* object);
  */
 void func_003490C0(ConfigColorWindow* object);
 
-
-
 /**
  * @brief Perform no work.
  * @param object Receiver or first argument; unused.
@@ -858,7 +851,6 @@ void func_003520B0(void* object);
  * @return Always 1.
  */
 s32 func_003523F0(void* object);
-
 
 /**
  * @brief Return the fixed value 0.
@@ -1163,14 +1155,6 @@ ConfigNode* func_003529B0(ConfigListOwner* owner, s32 index);
  */
 ConfigNode* func_00352C00(ConfigListOwner* owner, s32 index);
 
-
-
-
-
-
-
-
-
 /**
  * @brief Append a value to the linked list.
  * @param list List to update.
@@ -1212,8 +1196,6 @@ void func_00352C40(ConfigListOwner* list, void* value);
  * @param value Value stored in the new node.
  */
 void func_00352CD0(ConfigListOwner* list, void* value);
-
-
 
 /**
  * @brief Cancel the active configuration selector.
@@ -1304,9 +1286,5 @@ void func_00351FD0(ConfigController* object);
  * @param key Message key in the range 0x1FA4 through 0x1FC7.
  */
 void func_00351610(ConfigMessageWindow* object, s32 key);
-
-#ifdef __cplusplus
-}
-#endif
 
 #endif

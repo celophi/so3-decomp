@@ -3,7 +3,6 @@
 
 #include "overlays/lib/transform.h"
 
-#ifdef __cplusplus
 /** Transform with a stored blend mode. */
 class LibBlendTransform : public LibTransform
 {
@@ -37,6 +36,5 @@ public:
     u8 blend_mode;
     u8 unk211;
 };
-#endif
 
 #endif

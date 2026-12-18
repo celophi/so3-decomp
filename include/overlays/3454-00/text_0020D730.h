@@ -3,10 +3,7 @@
 
 #include "types.h"
 
-#ifdef __cplusplus
-extern "C" {
 void func_002117B0(u8* object, float x, float y, float z);
-#endif
 
 /** Install the record's pointer at offset 0x1C, reset it, and return it. */
 void* func_00216A70(void* object);
@@ -492,7 +489,6 @@ u32 func_0021BB50(const void* object);
 /** Return the word at receiver offset 0x4. */
 u32 func_0021BCF0(const void* object);
 
-
 /** Return the signed halfword at receiver offset 0x38. */
 s16 func_00216EE0(const void* object);
 
@@ -540,7 +536,6 @@ s16 func_0021BB60(const void* object);
 
 /** Return the signed halfword at receiver offset 0x3A. */
 s16 func_0021BB70(const void* object);
-
 
 /** Store the byte constant at receiver offset 0x60. */
 void func_00211D10(void* object);
@@ -641,12 +636,8 @@ void func_0021B590(void* object);
 /** Clear four consecutive words at the start of the receiver. */
 void func_0021BC80(void* object);
 
-
-
 /** Set the receiver flag and store four float components beginning at 0x30. */
 void func_002116F0(void* object, float x, float y, float z, float w);
-
-#ifdef __cplusplus
 
 /** Set the low packed mode at 0x42 and record whether either mode equals four. */
 void func_00216E10(void* object, u8 mode);
@@ -693,7 +684,6 @@ void func_0021AA40(void* object, u8 mode);
 /** Set the low packed mode at its target field and record whether either mode equals four. */
 void func_0021AAA0(void* object, u8 mode);
 
-
 /** Set the high packed mode at its target field and record whether either mode equals four. */
 void func_002173C0(void* object, u8 mode);
 
@@ -714,7 +704,6 @@ void func_0021B3B0(void* object, u8 mode);
 
 /** Set the high packed mode at its target field and record whether either mode equals four. */
 void func_0021BAF0(void* object, u8 mode);
-
 
 /** Clear the vector at offset 0x90 and update the associated state. */
 void func_00215170(void* object);
@@ -741,8 +730,5 @@ s32 func_0021C200(void* object, float key);
 
 /** Initialize the object, vtable, and first word, then return it. */
 void* func_002158B0(void* receiver);
-
-}
-#endif
 
 #endif

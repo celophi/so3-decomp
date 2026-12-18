@@ -3,7 +3,6 @@
 
 #include "types.h"
 #include "overlays/citemcreation/item_creation_state.h"
-#ifdef __cplusplus
 #include "overlays/lib/render_channels.h"
 #include "overlays/lib/code_widgets.h"
 #include "overlays/lib/disc_effects.h"
@@ -17,7 +16,6 @@
 #include "overlays/lib/save_data.h"
 #include "overlays/1067-00/list_window.h"
 #include "overlays/1067-00/resource_widgets.h"
-#endif
 
 typedef struct ItemCreationCategoryRecord ItemCreationCategoryRecord;
 struct ItemCreationAllocationRecord;
@@ -31,7 +29,6 @@ typedef struct AssignedInventorGrid AssignedInventorGrid;
 
 typedef struct AvailableInventorGrid AvailableInventorGrid;
 
-#ifdef __cplusplus
 /** @brief List of individual inventory items of a selected catalog type. */
 class InventoryItemInstanceList : public FieldClass15AD40
 {
@@ -123,7 +120,7 @@ public:
     s32 item_type_id;
 };
 
-class FieldClass153130;
+class FieldSelectionWidget;
 class FieldClass153170;
 
 /** @brief Confirmation dialog for starting invention. */
@@ -205,7 +202,7 @@ public:
     ItemCreationSelectedDisplayState* selection_state;
     LibTextWidget* yes_label;
     LibTextWidget* no_label;
-    FieldClass153130* choice_selector;
+    FieldSelectionWidget* choice_selector;
     FieldClass153170* selection_marker;
     bool line_development_requests[3];
 };
@@ -439,7 +436,7 @@ public:
     ItemCreationOptionResourceDisplay* right_display;
 };
 
-struct FieldObject23CEA0;
+struct FieldGridSelector;
 struct FieldObject23BE00;
 
 /** @brief Main menu for inventing, facility expansion and inventor transfer. */
@@ -486,7 +483,7 @@ public:
     virtual s32 func_slotf4(u32 associated);
 
     ItemCreationSelectedDisplayState* selection_state;
-    FieldObject23CEA0* choice_selector;
+    FieldGridSelector* choice_selector;
     FieldObject23BE00* selection_marker;
     u8 transfer_available;
     u8 unkb5[3];
@@ -567,7 +564,7 @@ public:
     PlanItemGroupWindow* unk21c;
 };
 
-class FieldClass153130;
+class FieldSelectionWidget;
 class FieldClass153170;
 
 /** @brief Item-group selection window used while specifying a development plan. */
@@ -611,7 +608,7 @@ public:
     virtual s32 func_slotf4(u32 associated);
 
     ItemCreationSelectedDisplayState* unka8;
-    FieldClass153130* unkac;
+    FieldSelectionWidget* unkac;
     FieldClass153170* unkb0;
     u16 unkb4;
     u8 unkb6[2];
@@ -678,7 +675,7 @@ public:
     LibTextWidget* unkb4[2];
     float unkbc;
     float unkc0[3];
-    FieldClass153130* unkcc;
+    FieldSelectionWidget* unkcc;
     FieldClass153170* unkd0;
     u8 unkd4;
     u8 unkd5[0x3];
@@ -728,7 +725,7 @@ public:
     AssignedInventorGrid* unkac;
     LibPanel* panel;
     LibTextWidget* skill_labels[8];
-    FieldClass153130* skill_selector;
+    FieldSelectionWidget* skill_selector;
     FieldClass153170* skill_marker;
     u8 unkdc;
     u8 unkdd[3];
@@ -854,9 +851,9 @@ public:
     virtual s32 func_slotf4(u32 associated);
 
     ItemCreationSelectedDisplayState* unka8;
-    FieldObject23CEA0* unkac;
-    FieldObject23CEA0* unkb0;
-    FieldObject23CEA0* unkb4;
+    FieldGridSelector* unkac;
+    FieldGridSelector* unkb0;
+    FieldGridSelector* unkb4;
     struct ItemCreationOptionResourceDisplay* unkb8[9];
     ItemCreationOptionResourceDisplay* unkdc[12];
     ItemCreationOptionResourceDisplay* unk10c[12];
@@ -935,7 +932,7 @@ public:
     u8 unkd0[8];
     u16 unkd8;
     u8 unkda[2];
-    FieldObject23CEA0* unkdc;
+    FieldGridSelector* unkdc;
     FieldObject23BE00* unke0;
     LibObject174F20* unke4;
     LibTextWidget* unke8[9];
@@ -1040,18 +1037,13 @@ public:
     virtual s32 func_slotf4(u32 associated);
 
     ItemCreationSelectedDisplayState* unka8;
-    FieldObject23CEA0* unkac;
-    FieldObject23CEA0* unkb0;
-    FieldObject23CEA0* unkb4;
+    FieldGridSelector* unkac;
+    FieldGridSelector* unkb0;
+    FieldGridSelector* unkb4;
     ItemCreationOptionResourceDisplay* unkb8[14];
     ItemCreationOptionResourceDisplay* unkf0[14];
     FieldClass15B200* unk128;
 };
-#endif
-
-#ifdef __cplusplus
-extern "C" {
-#endif
 
 /**
  * @brief Update a checked item display and its quantity, or hide the displays for an empty item.
@@ -1188,7 +1180,6 @@ void func_00368370(ItemCreationMainMenu* object);
  */
 void func_0035D0C0(InventoryItemTypeList* object, s32 mode);
 
-#ifdef __cplusplus
 /**
  * @brief Test whether a record is empty, rejected by the selected mode, or already assigned.
  * @param object Owner of the selected mode and assigned identifier pairs.
@@ -1196,10 +1187,5 @@ void func_0035D0C0(InventoryItemTypeList* object, s32 mode);
  * @return True for an empty record, a failed mode predicate, or an assigned identifier.
  */
 bool func_0035B310(struct InventoryItemInstanceList* object, const struct ItemCreationAllocationRecord* record);
-#endif
-
-#ifdef __cplusplus
-}
-#endif
 
 #endif

@@ -5,8 +5,6 @@
 #include "main/resident_data.h"
 #include "overlays/lib/link_system.h"
 
-#ifdef __cplusplus
-
 /** Start delay and owner id that the field's collision shapes keep after their Lib shape. */
 struct FieldShapeDelay
 {
@@ -92,6 +90,5 @@ public:
     /** @brief Update the shape once the start delay has run out. */
     virtual void update();
 };
-#endif
 
 #endif

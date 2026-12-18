@@ -83,8 +83,8 @@ void LibClass172630::render()
     resident_dma_queue_push(g_vif1_dma_queue, this);
 }
 
-extern "C" u8 D_001B61AF[5];
-extern "C" const u8 D_004EC5F0[][4];
+extern u8 D_001B61AF[5];
+extern const u8 D_004EC5F0[][4];
 
 /**
  * @brief Build the glow packet: allocate a chain of halving VRAM images (retrying once after freeing unstamped
@@ -267,7 +267,7 @@ void LibClass172630::build_packet(const void* matrix, void* context)
 
         if (level == 0)
         {
-            u32 base = (u32)(func_004DBC70(display) << 13) >> 8;
+            u32 base = (u32)(display->func_004DBC70() << 13) >> 8;
             tex0 = (s64)(s32)(area->unk10 << 20 | (base | (area->width / 64) << 14) | 0x28000000) |
                    (0x8000ULL << 16 | 6ULL << 32);
         }
@@ -508,11 +508,11 @@ void LibClass172630::build_packet(const void* matrix, void* context)
     cursor++;
     *cursor++ = 0;
     *cursor++ = GS_REGISTER_TEXFLUSH;
-    *cursor++ = func_004DBCA0(display, 0);
+    *cursor++ = display->func_004DBCA0(0);
     *cursor++ = GS_REGISTER_FRAME_1;
-    *cursor++ = func_004DBCA0(display, 2);
+    *cursor++ = display->func_004DBCA0(2);
     *cursor++ = GS_REGISTER_XYOFFSET_1;
-    *cursor++ = func_004DBCA0(display, 3);
+    *cursor++ = display->func_004DBCA0(3);
     *cursor++ = GS_REGISTER_SCISSOR_1;
     *cursor++ = 0x48;
     *cursor++ = GS_REGISTER_ALPHA_1;
@@ -557,9 +557,9 @@ void LibClass172630::build_packet(const void* matrix, void* context)
     cursor++;
     *cursor++ = 0x44;
     *cursor++ = GS_REGISTER_ALPHA_1;
-    *cursor++ = func_004DBCA0(display, 4);
+    *cursor++ = display->func_004DBCA0(4);
     *cursor++ = GS_REGISTER_TEST_1;
-    *cursor++ = func_004DBCA0(display, 1);
+    *cursor++ = display->func_004DBCA0(1);
     *cursor++ = GS_REGISTER_ZBUF_1;
     *cursor++ = 0xFULL << 32 | 0xFFFFFFF0;
     *cursor++ = GS_REGISTER_CLAMP_1;
@@ -619,8 +619,8 @@ void LibClass1726C0::render()
     resident_dma_queue_push(g_vif1_dma_queue, this);
 }
 
-extern "C" u8 D_001B61A7[5];
-extern "C" u8 D_004EC5D0[][5];
+extern u8 D_001B61A7[5];
+extern u8 D_004EC5D0[][5];
 
 /**
  * @brief Build the glow packet: allocate a chain of halving VRAM images (retrying once after freeing unstamped
@@ -743,7 +743,7 @@ void LibClass1726C0::build_packet(const void* matrix, void* context)
 
         if (level == 0)
         {
-            u32 base = (u32)(func_004DBC70(display) << 13) >> 8;
+            u32 base = (u32)(display->func_004DBC70() << 13) >> 8;
             tex0 = (s64)(s32)(area->unk10 << 20 | (base | (area->width / 64) << 14) | 0x28000000) |
                    (0x8000ULL << 16 | 6ULL << 32);
         }
@@ -891,11 +891,11 @@ void LibClass1726C0::build_packet(const void* matrix, void* context)
     *cursor++ = GS_REGISTER_TEX1_1;
     *cursor++ = 0;
     *cursor++ = GS_REGISTER_TEXFLUSH;
-    *cursor++ = func_004DBCA0(display, 0);
+    *cursor++ = display->func_004DBCA0(0);
     *cursor++ = GS_REGISTER_FRAME_1;
-    *cursor++ = func_004DBCA0(display, 2);
+    *cursor++ = display->func_004DBCA0(2);
     *cursor++ = GS_REGISTER_XYOFFSET_1;
-    *cursor++ = func_004DBCA0(display, 3);
+    *cursor++ = display->func_004DBCA0(3);
     *cursor++ = GS_REGISTER_SCISSOR_1;
     *cursor++ = 0x44;
     *cursor++ = GS_REGISTER_ALPHA_1;
@@ -984,9 +984,9 @@ void LibClass1726C0::build_packet(const void* matrix, void* context)
     cursor++;
     *cursor++ = 0x44;
     *cursor++ = GS_REGISTER_ALPHA_1;
-    *cursor++ = func_004DBCA0(display, 4);
+    *cursor++ = display->func_004DBCA0(4);
     *cursor++ = GS_REGISTER_TEST_1;
-    *cursor++ = func_004DBCA0(display, 1);
+    *cursor++ = display->func_004DBCA0(1);
     *cursor++ = GS_REGISTER_ZBUF_1;
     *cursor++ = 0xFFFFFFFF0ULL;
     *cursor++ = GS_REGISTER_CLAMP_1;
@@ -1054,7 +1054,7 @@ void LibClass172750::render()
  */
 void LibClass172750::build_packet(const void* matrix, void* context)
 {
-    u64 frame = func_004DBCA0(display, 0) | ((u64)0xFFFFFF << 32);
+    u64 frame = display->func_004DBCA0(0) | ((u64)0xFFFFFF << 32);
 
     if (tex0 != frame)
     {
@@ -1106,11 +1106,11 @@ void LibClass172750::build_packet(const void* matrix, void* context)
         tag->tag = GIF_TAG_NREG(1) | GIF_TAG_EOP | 3;
         tag->registers = 0;
         tag->fields.register0 = GIF_REGISTER_AD;
-        cursor[2] = func_004DBCA0(display, 0);
+        cursor[2] = display->func_004DBCA0(0);
         cursor[3] = GS_REGISTER_FRAME_1;
-        cursor[4] = func_004DBCA0(display, 1);
+        cursor[4] = display->func_004DBCA0(1);
         cursor[5] = GS_REGISTER_ZBUF_1;
-        cursor[6] = func_004DBCA0(display, 4);
+        cursor[6] = display->func_004DBCA0(4);
         cursor[7] = GS_REGISTER_TEST_1;
         resident_packet_align_cursor(packet, reinterpret_cast<u8*>(cursor + 8));
         packet_quadwords = resident_packet_end_unmask_path3(packet);

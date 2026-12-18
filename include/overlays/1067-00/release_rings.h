@@ -4,31 +4,17 @@
 #include "types.h"
 #include "overlays/1067-00/object_lists.h"
 
-#ifdef __cplusplus
-class FieldClass153590;
-#else
-typedef struct FieldClass153590 FieldClass153590;
-#endif
-
-#ifdef __cplusplus
-
-/**
- * @brief Release and delete the queued objects: at most six in all when limited, otherwise every one, draining the
- *        resident release queues after each.
- * @param rings Release queue.
- * @param limited Nonzero stops after six objects.
- */
-extern "C" void func_0024CC40(FieldClass153590* rings, s32 limited);
+class FieldReleaseRings;
 
 /**
  * Field context release queue: one ring of objects to delete and one ring of objects to release, each with 0x80 slots
  * and a write index that starts one ahead of the read index.
  */
 /**
- * View of a release ring entry: FieldClass150F90's first virtual slots, with the slot 0x24 handler taking the word
+ * View of a release ring entry: FieldObject's first virtual slots, with the slot 0x24 handler taking the word
  * the ring passes it.
  */
-// TODO: The ring calls func_00204E40's slot with a zero word, but FieldClass150F90's overrides call their bases
+// TODO: The ring calls unload's slot with a zero word, but FieldObject's overrides call their bases
 // without one; I don't know the ring's real element type yet.
 class FieldReleaseEntry
 {
@@ -37,31 +23,31 @@ public:
 
     virtual s32 get_default_list_kind();
 
-    virtual void func_001DD7B0();
+    virtual void release();
 
     virtual void update();
 
-    virtual void func_001DD410();
+    virtual void reserved_slot_5();
 
-    virtual void func_00204210();
+    virtual void restore_visibility();
 
-    virtual s32 func_00204A10(s32 key);
+    virtual s32 load_resource(s32 key);
 
     /**
      * @brief Release the entry.
      * @param value Always zero from the ring.
      */
-    virtual void func_00204E40(s32 value);
+    virtual void unload(s32 value);
 };
 
-class FieldClass153590 : public FieldListObject
+class FieldReleaseRings : public FieldListObject
 {
 public:
     /** @brief Start both rings empty. */
-    FieldClass153590();
+    FieldReleaseRings();
 
     /** @brief Delete and release everything still queued, then destroy the queue. */
-    virtual ~FieldClass153590();
+    virtual ~FieldReleaseRings();
 
     /**
      * @brief Report the queue's list kind.
@@ -71,6 +57,13 @@ public:
 
     /** @brief Release or delete up to six queued objects. */
     virtual void update();
+
+    /**
+     * @brief Release and delete the queued objects: at most six in all when limited, otherwise every one, draining the
+     *        resident release queues after each.
+     * @param limited Nonzero stops after six objects.
+     */
+    void release_queued(s32 limited);
 
     s32 delete_write;
     s32 delete_read;
@@ -103,7 +96,7 @@ static inline s32 ring_next(s32 index)
  * @param rings Queue to test.
  * @return True when the delete or the release ring is not empty.
  */
-static inline bool rings_pending(const FieldClass153590* rings)
+static inline bool rings_pending(const FieldReleaseRings* rings)
 {
     if (rings->delete_write != ring_next(rings->delete_read))
     {
@@ -117,6 +110,5 @@ static inline bool rings_pending(const FieldClass153590* rings)
 
     return false;
 }
-#endif
 
 #endif

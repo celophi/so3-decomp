@@ -1,6 +1,8 @@
+#include "overlays/lib/character.h"
 #include "overlays/lib/code_widgets.h"
 #include "overlays/lib/field_runtime.h"
 #include "overlays/lib/game_state.h"
+#include "overlays/lib/equip_tooltip.h"
 #include "overlays/lib/indicators.h"
 #include "overlays/lib/multiline_text.h"
 #include "overlays/lib/moving_widget.h"
@@ -97,58 +99,15 @@ class EquipItemTypeNode
 
 extern EquipMenuRef* D_001B643C;
 
-extern ResidentObject1B64F8* D_001B64F8;
+extern ResidentObject1B64F8* g_game_state;
 
-extern "C" void optimize_equipment(EquipController* state, const EquipCharacterRecord* record, EquipCharacterEquipment* equipment, s8 slot);
+void optimize_equipment(EquipController* state, const EquipCharacterRecord* record, EquipCharacterEquipment* equipment, s8 slot);
 
-/**
- * @brief Recalculate a character's statistics from their equipment.
- * @param record Character record to update.
- * @param equipment Character equipment.
- * @param candidate Allocation to try in a slot instead of the equipped one, or null.
- * @param index Slot for the candidate, or -1 to use the equipment as it is.
- */
-extern "C" void lib_character_recalculate_stats(EquipCharacterRecord* record, EquipCharacterEquipment* equipment, const ItemCreationAllocationRecord* candidate,
-                                                s32 index);
+void refresh_equipment_slots(EquipSlotWindow* object);
 
-extern "C" void refresh_equipment_slots(EquipSlotWindow* object);
+void preview_item_stats(EquipStatComparisonWindow* window, s16 selected);
 
-extern "C" void preview_item_stats(EquipStatComparisonWindow* window, s16 selected);
-
-extern "C" void equip_item_in_active_slot(EquipSlotWindow* object, s16 identifier);
-
-/**
- * @brief Record which character has an allocation equipped and refresh its checksum and counts.
- * @param inventory Resident item inventory.
- * @param identifier One-based allocation ID.
- * @param owner One-based character number, or zero to unequip.
- * @return Result of the inventory update.
- */
-extern "C" s32 lib_allocation_set_equipped_owner(ResidentObject1B64F8* inventory, s16 identifier, s32 owner);
-
-/**
- * @brief Hide the factor tooltip.
- * @param tooltip Factor tooltip.
- */
-extern "C" void lib_factor_tooltip_hide(EquipFactorTooltip* tooltip);
-
-/**
- * @brief Show an item allocation's factors in the tooltip at a screen position.
- * @param tooltip Factor tooltip.
- * @param x Horizontal position.
- * @param y Vertical position.
- * @param z Display depth.
- * @param identifier One-based allocation ID.
- * @param flag Display flag stored with the tooltip.
- */
-extern "C" void lib_factor_tooltip_show(EquipFactorTooltip* tooltip, float x, float y, float z, s16 identifier, u32 flag);
-
-/**
- * @brief Create the tooltip frame and factor lines, starting hidden.
- * @param tooltip Factor tooltip.
- * @return One after initialization, otherwise zero.
- */
-extern "C" s32 lib_factor_tooltip_init(EquipFactorTooltip* tooltip);
+void equip_item_in_active_slot(EquipSlotWindow* object, s16 identifier);
 
 static inline void set_visibility(LibWidget* display, const u8& flag);
 
@@ -164,7 +123,7 @@ static inline void set_comparison_number(LibObject174F20*& widget, s32 value, s3
 
 static inline EquipCharacterRecord* copy_comparison_context(EquipStatComparisonWindow* window, const s16& selected);
 
-static inline u8 selector_inactive(FieldClass153130* selector);
+static inline u8 selector_inactive(FieldSelectionWidget* selector);
 
 static inline void initialize_equip_allocation(ItemCreationAllocationRecord* allocation, const ItemCreationCategoryRecord* item, const u16* factors);
 
@@ -256,7 +215,7 @@ static inline void equip_refresh_record_display(EquipCharacterWindow* associated
  */
 static inline ItemCreationCategoryRecord* equip_category_record(s32 value)
 {
-    ResidentObject1B64F8* base = D_001B64F8;
+    ResidentObject1B64F8* base = g_game_state;
     u16 index = value;
     bool valid = false;
 
@@ -290,7 +249,7 @@ static inline bool valid_record_index(s16 index)
  */
 static inline ItemCreationAllocationRecord* allocation_record(s32 value)
 {
-    ItemCreationAllocationRecord* records = reinterpret_cast<ItemCreationAllocationRecord*>(D_001B64F8);
+    ItemCreationAllocationRecord* records = reinterpret_cast<ItemCreationAllocationRecord*>(g_game_state);
     s16 index = value;
 
     if (valid_record_index(index))
@@ -701,7 +660,7 @@ s32 EquipExitConfirmWindow::func_slot10(u32 associated, float x, float y, s32 co
     LibTextWidget* first = new (0) LibTextWidget;
     LibTextWidget* second = new (0) LibTextWidget;
     LibTextWidget* title = new (0) LibTextWidget;
-    grid = new (0) FieldObject23CEA0;
+    grid = new (0) FieldGridSelector;
 
     if (first == 0 || second == 0 || title == 0 || grid == 0)
     {
@@ -935,7 +894,7 @@ u8 EquipItemInstanceListWindow::func_slotb0()
         return 3;
     }
 
-    s32 count = lib_collect_unequipped_allocations(D_001B64F8, records, static_cast<u16>(controller->selected_item_type));
+    s32 count = lib_collect_unequipped_allocations(g_game_state, records, static_cast<u16>(controller->selected_item_type));
     s32 selected = FieldStateCE420::unk24;
 
     if (count != 0 && selected >= 0)
@@ -988,7 +947,7 @@ void EquipItemInstanceListWindow::func_slot5c()
             nested->needs_redraw = 1;
         }
 
-        s32 count = lib_collect_unequipped_allocations(D_001B64F8, records, static_cast<u16>(controller->selected_item_type));
+        s32 count = lib_collect_unequipped_allocations(g_game_state, records, static_cast<u16>(controller->selected_item_type));
         s32 selected = FieldStateCE420::unk24;
         EquipStatComparisonWindow* detail = controller->comparison_window;
 
@@ -1068,7 +1027,7 @@ void EquipItemInstanceListWindow::refresh_rows(s32 start)
         records[index] = 0;
     }
 
-    FieldClass15AE60::unk88 = lib_collect_unequipped_allocations(D_001B64F8, records, category);
+    FieldClass15AE60::unk88 = lib_collect_unequipped_allocations(g_game_state, records, category);
 
     for (s32 row = 0; row < 9; row++)
     {
@@ -1103,7 +1062,7 @@ void EquipItemInstanceListWindow::recount_rows()
 {
     ItemCreationAllocationRecord* records[100];
     FieldClass15AE60::unk88 = 0;
-    FieldClass15AE60::unk88 = lib_collect_unequipped_allocations(D_001B64F8, records, static_cast<u16>(current_controller()->selected_item_type));
+    FieldClass15AE60::unk88 = lib_collect_unequipped_allocations(g_game_state, records, static_cast<u16>(current_controller()->selected_item_type));
     s32 count = FieldClass15AE60::unk88;
 
     if (count >= 8)
@@ -1474,7 +1433,7 @@ static inline s32 equip_category_allocations(ItemCreationCategoryRecord* categor
     {
         u16 id = category->catalog_index + 1;
         identifier = id;
-        count = lib_collect_unequipped_allocations(D_001B64F8, records, id);
+        count = lib_collect_unequipped_allocations(g_game_state, records, id);
     }
 
     return count;
@@ -1693,7 +1652,8 @@ static inline EquipCharacterRecord* copy_comparison_context(EquipStatComparisonW
     memcpy_guess(&window->preview_record, original, sizeof(window->preview_record));
     memcpy_guess(&window->preview_equipment, equipment, sizeof(window->preview_equipment));
     window->preview_equipment.set_equipment_id(window->slot, window->preview_item);
-    lib_character_recalculate_stats(&window->preview_record, &window->preview_equipment, 0, -1);
+    lib_character_recalculate_stats(reinterpret_cast<LibCharacterRecord*>(&window->preview_record),
+                                    reinterpret_cast<LibCharacterEquipment*>(&window->preview_equipment), 0, -1);
     return original;
 }
 
@@ -1702,7 +1662,7 @@ static inline EquipCharacterRecord* copy_comparison_context(EquipStatComparisonW
  * @param window Item comparison window.
  * @param selected Record index to compare, or zero to hide the comparison.
  */
-extern "C" void preview_item_stats(EquipStatComparisonWindow* window, s16 selected)
+void preview_item_stats(EquipStatComparisonWindow* window, s16 selected)
 {
     if (selected == 0)
     {
@@ -1853,15 +1813,15 @@ EquipStatComparisonWindow::EquipStatComparisonWindow(EquipController* state)
  * @param window Category window.
  * @param identifier Record index to equip, or zero to clear the slot.
  */
-extern "C" void equip_item_in_active_slot(EquipSlotWindow* window, s16 identifier)
+void equip_item_in_active_slot(EquipSlotWindow* window, s16 identifier)
 {
     if (window->selection != 0)
     {
-        lib_allocation_set_equipped_owner(D_001B64F8, selected_equipment(window->selection)->get_equipment_id(window->active_slot), 0);
+        lib_allocation_set_equipped_owner(g_game_state, selected_equipment(window->selection)->get_equipment_id(window->active_slot), 0);
 
         if (identifier)
         {
-            lib_allocation_set_equipped_owner(D_001B64F8, identifier, window->selection->slots[window->selection->current]);
+            lib_allocation_set_equipped_owner(g_game_state, identifier, window->selection->slots[window->selection->current]);
             selected_equipment(window->selection)->set_equipment_id(window->active_slot, identifier);
         }
         else
@@ -1870,7 +1830,8 @@ extern "C" void equip_item_in_active_slot(EquipSlotWindow* window, s16 identifie
         }
 
         FieldRecordSelection* selection = window->controller->selected_records();
-        lib_character_recalculate_stats(selected_character(selection), selected_equipment(selection), 0, -1);
+        lib_character_recalculate_stats(reinterpret_cast<LibCharacterRecord*>(selected_character(selection)),
+                                        reinterpret_cast<LibCharacterEquipment*>(selected_equipment(selection)), 0, -1);
     }
 
     refresh_equipment_slots(window);
@@ -1886,7 +1847,7 @@ extern "C" void equip_item_in_active_slot(EquipSlotWindow* window, s16 identifie
 
 void EquipSlotWindow::func_slot6c()
 {
-    if (static_cast<s16>(equipment_slot_selector->func_0023B3B0(1)) != 1)
+    if (static_cast<s16>(equipment_slot_selector->move_selection(1)) != 1)
     {
         s16 category = equipment_slot_selector->func_0023B3A0();
         item_list = static_cast<FieldClass15AD40*>(func_slot4c());
@@ -1912,7 +1873,7 @@ void EquipSlotWindow::func_slot6c()
 
 void EquipSlotWindow::func_slot68()
 {
-    if (static_cast<s16>(equipment_slot_selector->func_0023B3B0(0)) != 1)
+    if (static_cast<s16>(equipment_slot_selector->move_selection(0)) != 1)
     {
         s16 category = equipment_slot_selector->func_0023B3A0();
         item_list = static_cast<FieldClass15AD40*>(func_slot4c());
@@ -1987,7 +1948,7 @@ u8 EquipSlotWindow::func_slotb0()
     item_list->func_slot10c(1, 1);
     current_controller()->func_00263C70(item_list);
     active_slot = category;
-    FieldClass153130* selector = equipment_slot_selector;
+    FieldSelectionWidget* selector = equipment_slot_selector;
     selector->LibMovementState::alpha = 64.0f;
     selector->LibWidget::needs_redraw = 1;
     func_slot20(0);
@@ -2042,7 +2003,7 @@ void EquipSlotWindow::func_slot64()
     }
 
     equip_refresh_record_display(associated);
-    FieldClass153130* selector = equipment_slot_selector;
+    FieldSelectionWidget* selector = equipment_slot_selector;
     selector->LibMovementState::alpha = 128.0f;
     selector->LibWidget::needs_redraw = 1;
 }
@@ -2064,7 +2025,7 @@ u8 EquipSlotWindow::func_slotb8()
     EquipCharacterRecord* record = selected_character(selection);
     EquipCharacterEquipment* equipment = selected_equipment(selection);
     optimize_equipment(controller, record, equipment, selection->slots[selection->current]);
-    lib_character_recalculate_stats(record, equipment, 0, -1);
+    lib_character_recalculate_stats(reinterpret_cast<LibCharacterRecord*>(record), reinterpret_cast<LibCharacterEquipment*>(equipment), 0, -1);
     lib_factor_tooltip_hide(controller->tooltip);
     refresh_equipment_slots(this);
     s32 category = static_cast<u16>(equipment_slot_selector->func_0023B3A0());
@@ -2102,7 +2063,7 @@ u8 EquipSlotWindow::func_slotbc()
  * @param selector Selector state.
  * @return One when its control byte is clear.
  */
-static inline u8 selector_inactive(FieldClass153130* selector)
+static inline u8 selector_inactive(FieldSelectionWidget* selector)
 {
     return !(selector->LibMovementState::arrived != 0);
 }
@@ -2156,7 +2117,7 @@ s32 EquipSlotWindow::func_slotdc()
         if (state->selection != 0)
         {
             state->selection->active = 0;
-            func_0028E2B0(state->selection, 1);
+            advance_selection(state->selection, 1);
             equip_refresh_record_display(state->character_window);
             refresh_equipment_slots(state->slot_window);
             state->item_list_window->func_slot108(static_cast<u8>(state->selected_slot));
@@ -2184,7 +2145,7 @@ s32 EquipSlotWindow::func_slotd8()
         if (state->selection != 0)
         {
             state->selection->active = 0;
-            func_0028E2B0(state->selection, 0);
+            advance_selection(state->selection, 0);
             equip_refresh_record_display(state->character_window);
             refresh_equipment_slots(state->slot_window);
             state->item_list_window->func_slot108(static_cast<u8>(state->selected_slot));
@@ -2200,7 +2161,7 @@ s32 EquipSlotWindow::func_slotd8()
  * @brief Refresh the category window's equipment rows from the selected resource record.
  * @param object Category window.
  */
-extern "C" void refresh_equipment_slots(EquipSlotWindow* object)
+void refresh_equipment_slots(EquipSlotWindow* object)
 {
     object->usable_slot_count = selected_equipment(object->selection)->encoded_equipment_slot_count ^ EQUIP_STAT_HALFWORD_XOR_KEY;
 
@@ -2279,7 +2240,7 @@ s32 EquipSlotWindow::func_slotf4(u32 associated)
 
     lib_scissor_init_reset(overlay, 1);
     lib_container_attach_widget(unk10, overlay);
-    equipment_slot_selector = new (0) FieldClass153130;
+    equipment_slot_selector = new (0) FieldSelectionWidget;
     equipment_slot_selector->func_0023B530(1, 4, 1, 0, 1, 12.0f, 50.0f, 0.0f, row_spacing);
     lib_container_attach_widget(unk10, equipment_slot_selector);
     refresh_equipment_slots(this);
@@ -2323,9 +2284,6 @@ s32 EquipSlotPanel::func_slotf4(u32 associated)
 EquipSlotPanel::~EquipSlotPanel()
 {
 }
-
-extern "C" void lib_allocation_initialize(ItemCreationAllocationRecord* record, u16 item_code, u8 modification_number, const u16* factors, bool new_item,
-                                          bool suppress_allocation_id);
 
 /**
  * @brief Reset a temporary allocation and initialize it from a category record.
@@ -2648,7 +2606,7 @@ static inline s16 equipped_item(const EquipCharacterEquipment& equipment, s32 in
  * @param equipment Character equipment to update.
  * @param slot One-based character number, tested against each item's ten-bit character mask.
  */
-extern "C" void optimize_equipment(EquipController* state, const EquipCharacterRecord* record, EquipCharacterEquipment* equipment, s8 slot)
+void optimize_equipment(EquipController* state, const EquipCharacterRecord* record, EquipCharacterEquipment* equipment, s8 slot)
 {
     ItemCreationAllocationRecord* candidates[100];
     EquipCharacterRecord copy;
@@ -2678,13 +2636,15 @@ extern "C" void optimize_equipment(EquipController* state, const EquipCharacterR
                 {
                     case 0:
                     {
-                        count_first = lib_collect_unequipped_allocations(D_001B64F8, candidates, category);
+                        count_first = lib_collect_unequipped_allocations(g_game_state, candidates, category);
 
                         for (index_first = 0; index_first < count_first; ++index_first)
                         {
                             copy = *record;
                             copy_equipment = *equipment;
-                            lib_character_recalculate_stats(&copy, &copy_equipment, candidates[index_first], 0);
+                            lib_character_recalculate_stats(reinterpret_cast<LibCharacterRecord*>(&copy),
+                                                            reinterpret_cast<LibCharacterEquipment*>(&copy_equipment),
+                                                            const_cast<ItemCreationAllocationRecord*>(candidates[index_first]), 0);
 
                             if (!best_first || max_first < copy.get_attack())
                             {
@@ -2697,13 +2657,15 @@ extern "C" void optimize_equipment(EquipController* state, const EquipCharacterR
                     }
                     case 1:
                     {
-                        count_second = lib_collect_unequipped_allocations(D_001B64F8, candidates, category);
+                        count_second = lib_collect_unequipped_allocations(g_game_state, candidates, category);
 
                         for (index_second = 0; index_second < count_second; ++index_second)
                         {
                             copy = *record;
                             copy_equipment = *equipment;
-                            lib_character_recalculate_stats(&copy, &copy_equipment, candidates[index_second], 1);
+                            lib_character_recalculate_stats(reinterpret_cast<LibCharacterRecord*>(&copy),
+                                                            reinterpret_cast<LibCharacterEquipment*>(&copy_equipment),
+                                                            const_cast<ItemCreationAllocationRecord*>(candidates[index_second]), 1);
 
                             if (!best_second || max_second < copy.get_defense())
                             {
@@ -2721,7 +2683,7 @@ extern "C" void optimize_equipment(EquipController* state, const EquipCharacterR
 
     copy = *record;
     copy_equipment = *equipment;
-    lib_character_recalculate_stats(&copy, &copy_equipment, 0, -1);
+    lib_character_recalculate_stats(reinterpret_cast<LibCharacterRecord*>(&copy), reinterpret_cast<LibCharacterEquipment*>(&copy_equipment), 0, -1);
 
     if (best_first)
     {
@@ -2731,14 +2693,14 @@ extern "C" void optimize_equipment(EquipController* state, const EquipCharacterR
         {
             if (allocation_record(current) && copy.get_attack() < max_first)
             {
-                lib_allocation_set_equipped_owner(D_001B64F8, current, 0);
-                lib_allocation_set_equipped_owner(D_001B64F8, lib_allocation_get_identifier(best_first), slot);
+                lib_allocation_set_equipped_owner(g_game_state, current, 0);
+                lib_allocation_set_equipped_owner(g_game_state, lib_allocation_get_identifier(best_first), slot);
                 equipment->set_equipment_id(0, lib_allocation_get_identifier(best_first));
             }
         }
         else
         {
-            lib_allocation_set_equipped_owner(D_001B64F8, lib_allocation_get_identifier(best_first), slot);
+            lib_allocation_set_equipped_owner(g_game_state, lib_allocation_get_identifier(best_first), slot);
             equipment->set_equipment_id(0, lib_allocation_get_identifier(best_first));
         }
     }
@@ -2751,14 +2713,14 @@ extern "C" void optimize_equipment(EquipController* state, const EquipCharacterR
         {
             if (allocation_record(current) && copy.get_defense() < max_second)
             {
-                lib_allocation_set_equipped_owner(D_001B64F8, current, 0);
-                lib_allocation_set_equipped_owner(D_001B64F8, lib_allocation_get_identifier(best_second), slot);
+                lib_allocation_set_equipped_owner(g_game_state, current, 0);
+                lib_allocation_set_equipped_owner(g_game_state, lib_allocation_get_identifier(best_second), slot);
                 equipment->set_equipment_id(1, lib_allocation_get_identifier(best_second));
             }
         }
         else
         {
-            lib_allocation_set_equipped_owner(D_001B64F8, lib_allocation_get_identifier(best_second), slot);
+            lib_allocation_set_equipped_owner(g_game_state, lib_allocation_get_identifier(best_second), slot);
             equipment->set_equipment_id(1, lib_allocation_get_identifier(best_second));
         }
     }
@@ -2779,11 +2741,11 @@ void EquipController::func_slot5c()
     }
 
     lib_object_detach_owner(this);
-    func_001DD7B0();
+    release();
 }
 
 /** @brief Submit the State to the resident object queue. */
-void EquipController::func_001DD7B0()
+void EquipController::release()
 {
     resident_enqueue_object(g_resident_release_queues, this);
 }
@@ -2875,7 +2837,7 @@ s32 EquipController::on_resource_loaded(void* buffer)
     EquipAlignedResource* aligned = aligned_resource(buffer);
     s32 size = aligned->unk40 + 0x80;
     void* saved_heap = resident_get_allocation_heap();
-    void* heap = g_field_context_ref->context->unk70;
+    void* heap = g_field_context_ref->context->resident_heap;
     void* memory = resident_heap_allocate(heap, size);
 
     if (memory != 0)
@@ -2899,7 +2861,7 @@ s32 EquipController::on_resource_loaded(void* buffer)
 u8 EquipController::func_00264110()
 {
     selection = new (0) FieldRecordSelection;
-    u8 result = func_0028E3D0(selection);
+    u8 result = select_nonzero_entries(selection);
 
     if (selection == 0 || result == 0)
     {
@@ -2955,7 +2917,7 @@ EquipController::EquipController()
 }
 
 /** @brief Default handler that performs no work. */
-void FieldListObject::func_001DD410()
+void FieldListObject::reserved_slot_5()
 {
 }
 

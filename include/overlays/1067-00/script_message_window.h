@@ -3,22 +3,7 @@
 
 #include "types.h"
 
-#ifdef __cplusplus
 struct FieldStateCD390;
-#else
-typedef struct FieldStateCD390 FieldStateCD390;
-#endif
-
-#ifdef __cplusplus
-extern "C" {
-#endif
-
-/**
- * @brief Set the float at offset 0x14 to one when the state bit is set.
- * @param object Receiver containing the float and state bit.
- * @return Zero when the bit was set; one otherwise.
- */
-s32 func_002CD390(FieldStateCD390* object);
 
 /**
  * @brief Perform no action.
@@ -43,8 +28,5 @@ void func_002CD7A0(void* object);
  * @param object Receiver of the call.
  */
 void func_002CD7B0(void* object);
-#ifdef __cplusplus
-}
-#endif
 
 #endif

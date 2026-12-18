@@ -3,9 +3,9 @@
 #include "sdk/main/libc_guess_0013A4C0.h"
 #include "sdk/main/libc_guess_0013C948.h"
 #include "overlays/1067-00/window_model.h"
+#include "overlays/1067-00/record_selection.h"
 #include "overlays/1067-00/resource_widgets.h"
-
-extern "C" void field_record_selection_advance(FieldRecordSelection* selection, s32 forward);
+#include "overlays/lib/character.h"
 #include "overlays/lib/code_widgets.h"
 #include "overlays/lib/color_fade.h"
 #include "overlays/lib/disc_effects.h"
@@ -641,14 +641,10 @@ struct StatusWidgetList
 
 extern StatusRuntime* D_001B643C;
 
-
-/** @brief Apply an allocation to character statistics and equipment. */
-extern "C" s32 lib_character_recalculate_stats(StatusCharacterRecord*, StatusCharacterEquipment*, ItemCreationAllocationRecord*, s32);
-
 /** @brief Compute the experience remaining for the requested level and optionally return its threshold. */
-extern "C" s32 func_004028C0(StatusExperienceTable*, s32, StatusCharacterRecord*, s32*);
+s32 func_004028C0(StatusExperienceTable*, s32, StatusCharacterRecord*, s32*);
 
-extern "C" ItemCreationAllocationRecord* D_001B64F8;
+extern ItemCreationAllocationRecord* g_game_state;
 
 /**
  * @brief Read an assigned battle-skill index when its checksum is valid.
@@ -857,7 +853,7 @@ static inline void status_set_numeric(LibObject174F20* widget, u32 value)
  */
 static inline ItemCreationAllocationRecord* status_allocation(s16 index)
 {
-    ItemCreationAllocationRecord* base = D_001B64F8;
+    ItemCreationAllocationRecord* base = g_game_state;
     u8 valid = index >= 1 && index <= 3000;
 
     if (valid)
@@ -1605,7 +1601,7 @@ void status_append_selected_name_glyph(StatusNameWindow* object, u8 mode)
     }
 }
 
-extern "C" void status_select_alphanumeric_grid(StatusNameWindow* object, u8 mode)
+void status_select_alphanumeric_grid(StatusNameWindow* object, u8 mode)
 {
     object->grid_mode = STATUS_NAME_ALPHANUMERIC;
 
@@ -2377,12 +2373,13 @@ void StatusCharacterWindow::func_slot68()
  * @brief Refresh the selected character's name, statistics, equipment, and status captions.
  * @param object Status record window.
  */
-extern "C" void status_refresh_character_display(StatusCharacterWindow* object)
+void status_refresh_character_display(StatusCharacterWindow* object)
 {
     FieldRecordSelection* selection = object->selection;
     s8 current = selection->current;
-    lib_character_recalculate_stats(&reinterpret_cast<StatusCharacterRecord*>(selection->records)[current],
-                 &static_cast<StatusCharacterEquipment*>(selection->unk04)[current], 0, -1);
+    lib_character_recalculate_stats(
+        reinterpret_cast<LibCharacterRecord*>(&reinterpret_cast<StatusCharacterRecord*>(selection->records)[current]),
+        reinterpret_cast<LibCharacterEquipment*>(&static_cast<StatusCharacterEquipment*>(selection->unk04)[current]), 0, -1);
     LibStringLabel* record = object->character_name_widget;
     record->text = status_equipment(object->selection)->character_name;
     record->needs_redraw = 1;
@@ -2500,7 +2497,7 @@ void StatusCharacterWindow::func_slot5c()
     {
         if (this->character_model != 0)
         {
-            this->character_model->func_001DD7B0();
+            this->character_model->release();
             this->character_model = 0;
         }
 
@@ -2559,7 +2556,7 @@ s32 StatusCharacterWindow::func_slotdc()
 
     character_change_pending = 1;
     selection->active = 0;
-    field_record_selection_advance(selection, 1);
+    advance_selection(selection, 1);
 
     if (character_model != 0)
     {
@@ -2584,7 +2581,7 @@ s32 StatusCharacterWindow::func_slotd8()
 
     character_change_pending = 1;
     selection->active = 0;
-    field_record_selection_advance(selection, 0);
+    advance_selection(selection, 0);
 
     if (character_model != 0)
     {
@@ -2603,7 +2600,7 @@ void status_create_character_model(StatusCharacterWindow* object)
 {
     if (object->character_model == 0)
     {
-        object->character_model = new (0) FieldClass15BB90;
+        object->character_model = new (0) FieldStatusModelWindow;
         FieldRecordSelection* selection = object->selection;
         u16 identifier = selection->slots[selection->current];
         u16 variant = static_cast<StatusCharacterEquipment*>(selection->unk04)[selection->current].character_resource_variant;
@@ -2998,7 +2995,8 @@ s32 StatusCharacterWindow::func_slotf4(u32 associated)
     FieldRecordSelection* selected = selection;
     s8 current = selected->current;
     StatusCharacterRecord* character = &reinterpret_cast<StatusCharacterRecord*>(selected->records)[current];
-    lib_character_recalculate_stats(character, &static_cast<StatusCharacterEquipment*>(selected->unk04)[current], 0, -1);
+    lib_character_recalculate_stats(reinterpret_cast<LibCharacterRecord*>(character),
+                                    reinterpret_cast<LibCharacterEquipment*>(&static_cast<StatusCharacterEquipment*>(selected->unk04)[current]), 0, -1);
     s32 hp = status_character(selection)->get_hp();
     s32 mp = status_character(selection)->get_mp();
     s32 maximum_hp = status_character(selection)->get_max_hp();
@@ -3480,7 +3478,7 @@ void StatusResourceState::func_slot5c()
     }
 
     lib_object_detach_owner(object);
-    object->func_001DD7B0();
+    object->release();
     FieldBufferSlots* slots = D_001B643C->slots;
 
     for (s32 index = 15; index <= 22; index++)
@@ -3493,7 +3491,7 @@ void StatusResourceState::func_slot5c()
 }
 
 /** @brief Submit this receiver to the resident object queue. */
-void StatusResourceState::func_001DD7B0()
+void StatusResourceState::release()
 {
     resident_enqueue_object(g_resident_release_queues, this);
 }
@@ -3509,16 +3507,16 @@ void StatusResourceState::update()
         break;
     case STATUS_TRANSITION_START:
     {
-        func_0020F230(reinterpret_cast<FieldClass1516A0*>(g_field_context_ref->context->unk38), 0, 0, 0x80000000, 0, 0, 0, 10.0f, 0.0f, 0.0f);
+        func_0020F230(reinterpret_cast<FieldDisplayScript*>(g_field_context_ref->context->script), 0, 0, 0x80000000, 0, 0, 0, 10.0f, 0.0f, 0.0f);
         StatusTransitionEffect* effect;
-        (effect = reinterpret_cast<StatusTransitionOwner*>(g_field_context_ref->context->unk38)->effect)->depth = D_001B6694;
+        (effect = reinterpret_cast<StatusTransitionOwner*>(g_field_context_ref->context->script)->effect)->depth = D_001B6694;
         effect->mode = 10;
         object->transition_phase = STATUS_TRANSITION_SWITCH_WINDOW;
         break;
     }
     case STATUS_TRANSITION_SWITCH_WINDOW:
     {
-        if ((u8)func_0022A160(reinterpret_cast<StatusTransitionOwner*>(g_field_context_ref->context->unk38)->effect) != 0)
+        if ((u8)func_0022A160(reinterpret_cast<StatusTransitionOwner*>(g_field_context_ref->context->script)->effect) != 0)
         {
             return;
         }
@@ -3546,16 +3544,16 @@ void StatusResourceState::update()
         }
         }
 
-        func_0020F230(reinterpret_cast<FieldClass1516A0*>(g_field_context_ref->context->unk38), 0, 0x80000000, 0, 0, 0, 0, 10.0f, 0.0f, 0.0f);
+        func_0020F230(reinterpret_cast<FieldDisplayScript*>(g_field_context_ref->context->script), 0, 0x80000000, 0, 0, 0, 0, 10.0f, 0.0f, 0.0f);
         StatusTransitionEffect* effect;
-        (effect = reinterpret_cast<StatusTransitionOwner*>(g_field_context_ref->context->unk38)->effect)->depth = D_001B6694;
+        (effect = reinterpret_cast<StatusTransitionOwner*>(g_field_context_ref->context->script)->effect)->depth = D_001B6694;
         effect->mode = 10;
         object->transition_phase = STATUS_TRANSITION_FINISH;
         g_display->set_output(true, false);
         break;
     }
     case STATUS_TRANSITION_FINISH:
-        if ((u8)func_0022A160(reinterpret_cast<StatusTransitionOwner*>(g_field_context_ref->context->unk38)->effect) == 0)
+        if ((u8)func_0022A160(reinterpret_cast<StatusTransitionOwner*>(g_field_context_ref->context->script)->effect) == 0)
         {
             object->transition_phase = STATUS_TRANSITION_IDLE;
             D_001B643C->callbacks->input_enabled = 1;
@@ -3586,7 +3584,7 @@ s32 StatusResourceState::init_windows()
     object->character_window = new (0) StatusCharacterWindow;
     object->selection = new (0) FieldRecordSelection;
 
-    if ((u8)func_0028E3D0(object->selection) == 0)
+    if ((u8)select_nonzero_entries(object->selection) == 0)
     {
         return 0;
     }
@@ -3622,7 +3620,7 @@ s32 StatusResourceState::on_resource_loaded(void* buffer)
     StatusAlignedResource* aligned = aligned_status_resource(buffer);
     s32 size = aligned->size + 0x80;
     void* saved_heap = resident_get_allocation_heap();
-    void* heap = g_field_context_ref->context->unk70;
+    void* heap = g_field_context_ref->context->resident_heap;
     void* memory = resident_heap_allocate(heap, size);
 
     if (memory != 0)
@@ -3669,7 +3667,7 @@ StatusResourceState::StatusResourceState()
 }
 
 /** @brief Leave the status receiver unchanged. */
-void StatusResourceState::func_001DD410()
+void StatusResourceState::reserved_slot_5()
 {
 }
 

@@ -4,7 +4,6 @@
 #include "types.h"
 #include "overlays/citemcreation/item_creation_state.h"
 
-#ifdef __cplusplus
 #include "overlays/citemcreation/item_creation_windows.h"
 #include "overlays/lib/render_channels.h"
 #include "overlays/lib/code_widgets.h"
@@ -17,21 +16,13 @@
 #include "overlays/lib/moving_widget.h"
 #include "overlays/lib/model_entries.h"
 #include "overlays/lib/save_data.h"
-#endif
 
-#ifdef __cplusplus
 class AbortDevelopmentDialog;
 class ItemSubmissionDialog;
-#else
-struct AbortDevelopmentDialog;
-#endif
 /** Resource window with native primary vtable at 0x186770 and extent 0x1C4. */
 typedef struct ItemCreationClass186770
-#ifdef __cplusplus
     : public FieldClass15AE70
-#endif
 {
-#ifdef __cplusplus
     /** @brief Initialize the resource window and its owned arrays. */
     ItemCreationClass186770();
 
@@ -71,16 +62,14 @@ typedef struct ItemCreationClass186770
      * @return Initialization status.
      */
     virtual s32 func_slotf4(u32 associated);
-#else
-    u8 unk00[0xA8];
-#endif
+
     ItemCreationSelectedDisplayState* unka8;
     struct FieldClass15B200* unkac[12];
     struct ItemCreationOptionResourceDisplay* unkdc[9];
     u8 unk100[9];
     s8 unk109;
     u8 unk10a[2];
-    struct FieldObject23CEA0* unk10c;
+    struct FieldGridSelector* unk10c;
     struct ItemSubmissionDialog* unk110;
     struct ItemDetailsWindow* unk114;
     struct InadequateLineDialog* unk118;
@@ -98,13 +87,8 @@ typedef struct ItemCreationClass186770
     struct AbortDevelopmentDialog* unk1c0;
 } ItemCreationNineResourceView;
 
-#ifdef __cplusplus
 class InventorTransferWindow;
-#else
-typedef struct InventorTransferWindow InventorTransferWindow;
-#endif
 
-#ifdef __cplusplus
 /** @brief Workshop-map window base with twelve selectable workshop positions. */
 class ItemCreationClass185A60 : public FieldClass15AE70
 {
@@ -211,7 +195,7 @@ public:
     u8 unkaa[2];
     struct ItemCreationOptionResourceDisplay* unkac[6];
     ItemCreationSelectedDisplayState* unkc4;
-    struct FieldObject23CEA0* unkc8;
+    struct FieldGridSelector* unkc8;
     InventorTransferWindow* unkcc;
 };
 
@@ -465,7 +449,7 @@ public:
     /** @brief Move the selection in direction two. */
     virtual void func_slot74();
 
-    FieldObject23CEA0* unka8;
+    FieldGridSelector* unka8;
     ItemCreationOptionResourceDisplay* unkac;
     LibTextWidget* unkb0;
     LibTextWidget* unkb4;
@@ -555,7 +539,7 @@ public:
 
     ItemCreationSelectedDisplayState* selection_state;
     ItemCreationOptionResourceDisplay* inventor_portraits[6];
-    FieldObject23CEA0* inventor_grid;
+    FieldGridSelector* inventor_grid;
     u8 inventor_count;
     u8 workshop_id;
     s16 selected_inventor_index;
@@ -996,7 +980,7 @@ public:
     virtual s32 func_slotf4(u32 associated);
 
     ItemCreationSelectedDisplayState* selection_state;
-    FieldClass153130* choice_selector;
+    FieldSelectionWidget* choice_selector;
     FieldClass153170* selection_marker;
 };
 
@@ -1009,7 +993,7 @@ class InventorStatusList;
  * @param count Number of selectable options.
  * @return One on success, or zero when configuration or allocation fails.
  */
-extern "C" s32 func_00352020(InventorStatusList* object, u32 associated, s32 count);
+s32 func_00352020(InventorStatusList* object, u32 associated, s32 count);
 
 /** @brief Inventor status window showing contract, skill and work state. */
 class InventorStatusWindow : public FieldClass15AE70
@@ -1084,7 +1068,7 @@ public:
     virtual s32 func_slotf4(u32 associated);
 
     ItemCreationSelectedDisplayState* selection_state;
-    FieldClass153130* choice_selector;
+    FieldSelectionWidget* choice_selector;
     FieldClass153170* selection_marker;
     LibTextWidget* line_label;
 };
@@ -1256,9 +1240,6 @@ public:
     virtual s32 func_slotf4(u32 associated);
 };
 
-extern "C" {
-#endif
-
 /**
  * @brief Refresh the selected item's child window displays.
  * @param object Child window receiver.
@@ -1419,9 +1400,5 @@ void func_003527C0(struct LibCallbackTransform* object, u16 value);
  * @param object Object holding the nested pointers.
  */
 void func_0034DA30(InventorTransferWindow* object);
-
-#ifdef __cplusplus
-}
-#endif
 
 #endif

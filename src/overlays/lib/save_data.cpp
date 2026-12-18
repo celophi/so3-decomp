@@ -105,6 +105,77 @@ struct LibClass1721B0 : public LibListObject
     /** @brief Run the save. */
     virtual void update();
 
+    /**
+     * @brief Build the save data: clear its buffer, copy the options from the settings, and fill the header with the title
+     * and the CRCs of the options, icon.sys and the extra file (or the loaded ones when there's nothing to compute).
+     * @return One, or zero without settings.
+     */
+    s32 func_0040E3B0();
+
+    /**
+     * @brief Check the loaded save data, icon.sys and the 0xB3B0-byte buffer against the CRCs in the save data's header,
+     * keeping the last two CRCs.
+     * @return One when every CRC matches.
+     */
+    s32 func_0040E930();
+
+    /**
+     * @brief Copy the trophy flags, trophy key and checksum out of the loaded save data into the settings, record in the
+     * settings whether their checksum holds, and free the save data.
+     * @return Whether the checksum holds; zero when no save data is loaded.
+     */
+    s32 func_0040EC10();
+
+    /**
+     * @brief Copy the settings' trophy flags with their checksum seed and checksum into the trophy buffer when their
+     * checksum holds and their trophy key matches the save's; otherwise clear the flags.
+     * @return One when the buffer was filled.
+     */
+    s32 func_0040EE30();
+
+    /**
+     * @brief Append a value and its ID.
+     * @param value Value to append; null is refused.
+     * @param id ID, 0 to 299.
+     * @return One when both were added, otherwise zero.
+     */
+    s32 func_0040F020(void* value, s32 id);
+
+    /**
+     * @brief Point the file request at the save's files for writing: the two header blocks, one trophy record per listed
+     * ID, the trophy flags, the extra file and icon.sys.
+     * @return One, or zero without a memory card or when the trophy flags don't check out.
+     */
+    s32 func_0040F4F0();
+
+    /**
+     * @brief Build a fresh save: free the old buffers, fill a new save data buffer with the trophy key and 300 copies of
+     * an empty trophy record, and point the file request at the four save files.
+     * @return One, or zero without a memory card or when the allocation fails.
+     */
+    s32 func_0040F740();
+
+    /**
+     * @brief Advance the icon.sys write: start the transfer, then rewrite the icon file and transfer it, then wait for
+     *        it; a failure sets the step (unk1a) to -1.
+     * @return The last card call's result, or -1 without a card.
+     */
+    s16 func_004110C0();
+
+    /**
+     * @brief Advance the save directory check: read the card's directory, wait, look the save's entry up, wait, mark
+     *        the entry and write it back, wait.
+     * @return The last card call's result, or -1 without a card.
+     */
+    s16 func_00411250();
+
+    /**
+     * @brief Create the memory card object with both slots open, the icon buffers and the 300 save flags.
+     * @param mode Stored at unk90b.
+     * @return One, or zero when an allocation failed.
+     */
+    s32 func_00411420(u8 mode);
+
     LibMemoryCard* card;
     s16 unk18;
     s16 unk1a;
@@ -164,23 +235,23 @@ struct LibClass1721B0 : public LibListObject
 };
 
 /** The icon.sys file name. */
-extern "C" char D_004EC440[];
+extern char D_004EC440[];
 
-extern "C" char D_004EC3C0[];
+extern char D_004EC3C0[];
 
-extern "C" const char D_004EC340[];
+extern const char D_004EC340[];
 
-extern "C" const char D_005056E0[];
+extern const char D_005056E0[];
 
-extern "C" const u8 D_004EC480[];
+extern const u8 D_004EC480[];
 
-extern "C" const u8 D_004EC4C0[];
+extern const u8 D_004EC4C0[];
 
-extern "C" const u8 D_004EC4F0[];
+extern const u8 D_004EC4F0[];
 
-extern "C" const u8 D_004EC520[];
+extern const u8 D_004EC520[];
 
-extern "C" char D_004EC400[];
+extern char D_004EC400[];
 
 /**
  * @brief Free a byte array and clear the pointer to it.
@@ -204,7 +275,7 @@ s32 LibClass1721B0::get_default_list_kind()
     return 4;
 }
 
-extern "C" const char D_004EC300[];
+extern const char D_004EC300[];
 
 /**
  * @brief Read whether the settings' sealed record has its first byte set, when the record passes its checksum.
@@ -258,66 +329,65 @@ static inline u8 lib_settings_universe_unlocked(LibSystemSettings* settings)
 /**
  * @brief Build the save data: clear its buffer, copy the options from the settings, and fill the header with the title
  * and the CRCs of the options, icon.sys and the extra file (or the loaded ones when there's nothing to compute).
- * @param object Save data manager.
  * @return One, or zero without settings.
  */
-extern "C" s32 func_0040E3B0(LibClass1721B0* object)
+s32 LibClass1721B0::func_0040E3B0()
 {
-    if (!object->settings)
+    if (!settings)
     {
         return 0;
     }
 
-    if (!object->unk910)
+    if (!unk910)
     {
-        object->unk910 = new (0) u8[object->unk96c];
+        unk910 = new (0) u8[unk96c];
     }
 
-    memset_guess(object->unk910, 0, object->unk96c);
-    memset_guess(&object->options, 0, object->unk978);
-    object->options.widescreen = object->settings->widescreen;
-    object->options.sealed_flag = lib_settings_sealed_flag(object->settings);
-    object->options.extra_flag = lib_settings_extra_flag(object->settings);
-    object->options.universe_unlocked = lib_settings_universe_unlocked(object->settings);
-    object->options.unk18D = object->settings->unk18D;
-    object->options.sound_output = object->settings->sound_output;
-    object->options.speaker_angles[0] = object->settings->speaker_angles[0];
-    object->options.speaker_angles[1] = object->settings->speaker_angles[1];
-    object->options.speaker_angles[2] = object->settings->speaker_angles[2];
-    object->options.speaker_angles[3] = object->settings->speaker_angles[3];
-    memcpy_guess(object->unk910 + (u8)object->unk974, &object->options, object->unk978);
-    memset_guess(&object->header, 0, object->unk974);
-    strcpy_guess(object->header.title, D_004EC300);
-    object->header.extra_data_crc = lib_crc32(reinterpret_cast<u8*>(&object->options), object->unk978);
+    memset_guess(unk910, 0, unk96c);
+    memset_guess(&options, 0, unk978);
+    options.widescreen = settings->widescreen;
+    options.sealed_flag = lib_settings_sealed_flag(settings);
+    options.extra_flag = lib_settings_extra_flag(settings);
+    options.universe_unlocked = lib_settings_universe_unlocked(settings);
+    options.unk18D = settings->unk18D;
+    options.sound_output = settings->sound_output;
+    options.speaker_angles[0] = settings->speaker_angles[0];
+    options.speaker_angles[1] = settings->speaker_angles[1];
+    options.speaker_angles[2] = settings->speaker_angles[2];
+    options.speaker_angles[3] = settings->speaker_angles[3];
+    memcpy_guess(unk910 + (u8)unk974, &options, unk978);
+    memset_guess(&header, 0, unk974);
+    strcpy_guess(header.title, D_004EC300);
+    header.extra_data_crc = lib_crc32(reinterpret_cast<u8*>(&options), unk978);
 
-    if (object->icon_sys && object->unk98c == 1)
+    if (icon_sys && unk98c == 1)
     {
-        object->header.icon_sys_crc = lib_crc32(reinterpret_cast<u8*>(object->icon_sys), sizeof(LibIconSys));
+        header.icon_sys_crc = lib_crc32(reinterpret_cast<u8*>(icon_sys), sizeof(LibIconSys));
     }
-    else if (object->unk970)
+    else if (unk970)
     {
-        object->header.icon_sys_crc = object->unk984;
+        header.icon_sys_crc = unk984;
     }
     else
     {
-        object->header.icon_sys_crc = 0;
+        header.icon_sys_crc = 0;
     }
 
-    if (object->unk7c)
+    if (unk7c)
     {
-        object->header.unk980_crc = lib_crc32(object->unk7c, 0xB3B0);
+        header.unk980_crc = lib_crc32(unk7c, 0xB3B0);
     }
-    else if (object->unk970)
+    else if (unk970)
     {
-        object->header.unk980_crc = object->unk988;
+        header.unk980_crc = unk988;
     }
     else
     {
-        object->header.unk980_crc = 0;
+        header.unk980_crc = 0;
     }
 
-    object->header.data_crc = lib_crc32(reinterpret_cast<u8*>(&object->header), object->unk974);
-    memcpy_guess(object->unk910, &object->header, object->unk974);
+    header.data_crc = lib_crc32(reinterpret_cast<u8*>(&header), unk974);
+    memcpy_guess(unk910, &header, unk974);
     return 1;
 }
 
@@ -389,24 +459,23 @@ s32 func_0040E7F0(LibClass1721B0* object)
 /**
  * @brief Check the loaded save data, icon.sys and the 0xB3B0-byte buffer against the CRCs in the save data's header,
  * keeping the last two CRCs.
- * @param object Save data manager.
  * @return One when every CRC matches.
  */
-extern "C" s32 func_0040E930(LibClass1721B0* object)
+s32 LibClass1721B0::func_0040E930()
 {
-    LibSaveDataHeader* header = reinterpret_cast<LibSaveDataHeader*>(object->unk79c);
+    LibSaveDataHeader* header = reinterpret_cast<LibSaveDataHeader*>(unk79c);
 
     if (!header)
     {
         return 0;
     }
 
-    if (!object->icon_sys)
+    if (!icon_sys)
     {
         return 0;
     }
 
-    if (!object->unk980)
+    if (!unk980)
     {
         return 0;
     }
@@ -417,12 +486,12 @@ extern "C" s32 func_0040E930(LibClass1721B0* object)
     u32 unk980_crc = header->unk980_crc;
     header->data_crc = 0;
 
-    if (data_crc != lib_crc32(object->unk79c, object->unk974))
+    if (data_crc != lib_crc32(unk79c, unk974))
     {
         return 0;
     }
 
-    if (extra_data_crc != lib_crc32(object->unk79c + object->unk974, object->unk978))
+    if (extra_data_crc != lib_crc32(unk79c + unk974, unk978))
     {
         return 0;
     }
@@ -432,7 +501,7 @@ extern "C" s32 func_0040E930(LibClass1721B0* object)
         return 0;
     }
 
-    u32 icon_crc = lib_crc32(reinterpret_cast<u8*>(object->icon_sys), sizeof(LibIconSys));
+    u32 icon_crc = lib_crc32(reinterpret_cast<u8*>(icon_sys), sizeof(LibIconSys));
 
     if (icon_sys_crc != icon_crc)
     {
@@ -444,15 +513,15 @@ extern "C" s32 func_0040E930(LibClass1721B0* object)
         return 0;
     }
 
-    u32 unk980_check = lib_crc32(object->unk980, object->unk97c);
+    u32 unk980_check = lib_crc32(unk980, unk97c);
 
     if (unk980_crc != unk980_check)
     {
         return 0;
     }
 
-    object->unk984 = icon_crc;
-    object->unk988 = unk980_check;
+    unk984 = icon_crc;
+    unk988 = unk980_check;
     return 1;
 }
 
@@ -477,12 +546,11 @@ static inline void set_trophy_flags_valid(LibClass1721B0* object, bool value)
 /**
  * @brief Copy the trophy flags, trophy key and checksum out of the loaded save data into the settings, record in the
  * settings whether their checksum holds, and free the save data.
- * @param object Save data manager.
  * @return Whether the checksum holds; zero when no save data is loaded.
  */
-extern "C" s32 func_0040EC10(LibClass1721B0* object)
+s32 LibClass1721B0::func_0040EC10()
 {
-    u8* data = object->unk79c;
+    u8* data = unk79c;
 
     if (!data)
     {
@@ -498,7 +566,7 @@ extern "C" s32 func_0040EC10(LibClass1721B0* object)
     else
     {
         u8* source = data + 0x4B4;
-        LibTrophyFlags* flags = &object->settings->trophy_flags;
+        LibTrophyFlags* flags = &settings->trophy_flags;
         u8 bits[(LIB_TROPHY_COUNT + 7) / 8];
         memset_guess(bits, 0, sizeof(bits));
         memcpy_guess(bits, source, sizeof(bits));
@@ -528,17 +596,17 @@ extern "C" s32 func_0040EC10(LibClass1721B0* object)
 
     if (valid)
     {
-        set_trophy_flags_valid(object, true);
+        set_trophy_flags_valid(this, true);
     }
     else
     {
-        set_trophy_flags_valid(object, false);
+        set_trophy_flags_valid(this, false);
     }
 
-    if (object->unk79c)
+    if (unk79c)
     {
-        delete[] object->unk79c;
-        object->unk79c = 0;
+        delete[] unk79c;
+        unk79c = 0;
     }
 
     return valid;
@@ -560,12 +628,11 @@ static inline s32 lib_trophy_flags_checksum_holds(LibTrophyFlags* flags)
 /**
  * @brief Copy the settings' trophy flags with their checksum seed and checksum into the trophy buffer when their
  * checksum holds and their trophy key matches the save's; otherwise clear the flags.
- * @param object Save data manager.
  * @return One when the buffer was filled.
  */
-extern "C" s32 func_0040EE30(LibClass1721B0* object)
+s32 LibClass1721B0::func_0040EE30()
 {
-    LibTrophyFlags* flags = &object->settings->trophy_flags;
+    LibTrophyFlags* flags = &settings->trophy_flags;
 
     if (!flags)
     {
@@ -583,41 +650,40 @@ extern "C" s32 func_0040EE30(LibClass1721B0* object)
         return 0;
     }
 
-    memset_guess(object->unk2e4, 0, sizeof(object->unk2e4));
-    *reinterpret_cast<s32*>(object->unk2e4) = flags->trophy_key;
+    memset_guess(unk2e4, 0, sizeof(unk2e4));
+    *reinterpret_cast<s32*>(unk2e4) = flags->trophy_key;
 
-    if (*reinterpret_cast<s32*>(object->unk2e4) != *reinterpret_cast<s32*>(object->unk88c))
+    if (*reinterpret_cast<s32*>(unk2e4) != *reinterpret_cast<s32*>(unk88c))
     {
         return 0;
     }
 
-    object->unk888 = flags->flags.size;
+    unk888 = flags->flags.size;
     u32* seal = &flags->checksum_seed;
     u8* bytes = flags->flags.bytes;
 
-    if (object->unk884 == 0)
+    if (unk884 == 0)
     {
-        object->unk884 = new (0) u8[object->unk888 + 8];
+        unk884 = new (0) u8[unk888 + 8];
     }
 
-    if (!object->unk884)
+    if (!unk884)
     {
         return 0;
     }
 
-    memcpy_guess(object->unk884, bytes, object->unk888);
-    memcpy_guess(object->unk884 + object->unk888, seal, 8);
+    memcpy_guess(unk884, bytes, unk888);
+    memcpy_guess(unk884 + unk888, seal, 8);
     return 1;
 }
 
 /**
  * @brief Append a value and its ID.
- * @param object Receiver.
  * @param value Value to append; null is refused.
  * @param id ID, 0 to 299.
  * @return One when both were added, otherwise zero.
  */
-extern "C" s32 func_0040F020(LibClass1721B0* object, void* value, s32 id)
+s32 LibClass1721B0::func_0040F020(void* value, s32 id)
 {
     if (id < 0)
     {
@@ -634,9 +700,9 @@ extern "C" s32 func_0040F020(LibClass1721B0* object, void* value, s32 id)
         return 0;
     }
 
-    func_00411CC0(&object->values, value);
-    object->ids[object->id_count] = id;
-    object->id_count++;
+    values.func_00411CC0(value);
+    ids[id_count] = id;
+    id_count++;
     return 1;
 }
 
@@ -860,59 +926,58 @@ s32 func_0040F3E0(LibClass1721B0* object)
 /**
  * @brief Point the file request at the save's files for writing: the two header blocks, one trophy record per listed
  * ID, the trophy flags, the extra file and icon.sys.
- * @param object Save data manager.
  * @return One, or zero without a memory card or when the trophy flags don't check out.
  */
-extern "C" s32 func_0040F4F0(LibClass1721B0* object)
+s32 LibClass1721B0::func_0040F4F0()
 {
-    if (!object->card)
+    if (!card)
     {
         return 0;
     }
 
-    u8 ready = func_0040EE30(object);
+    u8 ready = func_0040EE30();
 
     if (!ready)
     {
         return 0;
     }
 
-    object->card->func_00432710(2);
-    func_0040F940(object);
-    object->files[0].name = object->directory;
-    object->files[0].data = object->unk88c;
-    object->files[0].size = 0x40;
-    object->files[0].offset = 0;
-    object->files[1].name = object->directory;
-    object->files[1].data = object->unk884;
-    object->files[1].size = 0x2E;
-    object->files[1].offset = 0x4B4;
+    card->func_00432710(2);
+    func_0040F940(this);
+    files[0].name = directory;
+    files[0].data = unk88c;
+    files[0].size = 0x40;
+    files[0].offset = 0;
+    files[1].name = directory;
+    files[1].data = unk884;
+    files[1].size = 0x2E;
+    files[1].offset = 0x4B4;
 
-    for (s32 i = 0; i < object->id_count; i++)
+    for (s32 i = 0; i < id_count; i++)
     {
-        object->files[i + 2].name = object->directory;
-        object->files[i + 2].data = *static_cast<void**>(func_00411DD0(&object->values, i));
-        object->files[i + 2].size = LIB_TROPHY_RECORD_SIZE;
-        object->files[i + 2].offset = object->ids[i] * LIB_TROPHY_RECORD_SIZE + 0x4E2;
+        files[i + 2].name = directory;
+        files[i + 2].data = *static_cast<void**>(func_00411DD0(&values, i));
+        files[i + 2].size = LIB_TROPHY_RECORD_SIZE;
+        files[i + 2].offset = ids[i] * LIB_TROPHY_RECORD_SIZE + 0x4E2;
     }
 
-    object->files[object->id_count + 2].name = object->directory;
-    object->files[object->id_count + 2].data = object->unk2e4;
-    object->files[object->id_count + 2].size = sizeof(object->unk2e4);
-    object->files[object->id_count + 2].offset = 0;
-    object->files[object->id_count + 3].name = D_004EC400;
-    object->files[object->id_count + 3].data = object->unk7c;
-    object->files[object->id_count + 3].size = 0x7F16;
-    object->files[object->id_count + 3].offset = 0;
-    object->files[object->id_count + 4].name = D_004EC440;
-    object->files[object->id_count + 4].data = object->icon_sys;
-    object->files[object->id_count + 4].size = LIB_ICON_SYS_SIZE;
-    object->files[object->id_count + 4].offset = 0;
-    object->request.directory = object->directory;
-    object->request.file_count = object->id_count + 5;
-    object->request.unk08 = 0;
-    object->request.files = object->files;
-    object->unk1a = 0;
+    files[id_count + 2].name = directory;
+    files[id_count + 2].data = unk2e4;
+    files[id_count + 2].size = sizeof(unk2e4);
+    files[id_count + 2].offset = 0;
+    files[id_count + 3].name = D_004EC400;
+    files[id_count + 3].data = unk7c;
+    files[id_count + 3].size = 0x7F16;
+    files[id_count + 3].offset = 0;
+    files[id_count + 4].name = D_004EC440;
+    files[id_count + 4].data = icon_sys;
+    files[id_count + 4].size = LIB_ICON_SYS_SIZE;
+    files[id_count + 4].offset = 0;
+    request.directory = directory;
+    request.file_count = id_count + 5;
+    request.unk08 = 0;
+    request.files = files;
+    unk1a = 0;
     return 1;
 }
 
@@ -925,46 +990,45 @@ struct LibTrophyRecordBuffer
 /**
  * @brief Build a fresh save: free the old buffers, fill a new save data buffer with the trophy key and 300 copies of
  * an empty trophy record, and point the file request at the four save files.
- * @param object Save data manager.
  * @return One, or zero without a memory card or when the allocation fails.
  */
-extern "C" s32 func_0040F740(LibClass1721B0* object)
+s32 LibClass1721B0::func_0040F740()
 {
-    if (!object->card)
+    if (!card)
     {
         return 0;
     }
 
-    object->card->func_00432710(0x202);
-    func_0040F940(object);
+    card->func_00432710(0x202);
+    func_0040F940(this);
 
-    if (object->unk798 != 0)
+    if (unk798 != 0)
     {
-        delete_array(object->unk798);
+        delete_array(unk798);
     }
 
-    if (object->unk79c != 0)
+    if (unk79c != 0)
     {
-        delete_array(object->unk79c);
+        delete_array(unk79c);
     }
 
-    if (!object->unk798)
+    if (!unk798)
     {
-        object->unk798 = new (0) u8[0x11ABA2];
+        unk798 = new (0) u8[0x11ABA2];
     }
 
-    if (!object->unk798)
+    if (!unk798)
     {
         return 0;
     }
 
-    memset_guess(object->unk798, 0, 0x11ABA2);
-    s32 key = object->settings->trophy_flags.trophy_key;
-    memcpy_guess(object->unk798, &key, sizeof(key));
+    memset_guess(unk798, 0, 0x11ABA2);
+    s32 key = settings->trophy_flags.trophy_key;
+    memcpy_guess(unk798, &key, sizeof(key));
     LibTrophyRecordBuffer* record = new (0) LibTrophyRecordBuffer;
     memset_guess(record, 0, sizeof(*record));
     lib_trophy_record_encode(record);
-    u8* copy = object->unk798 + 0x4E2;
+    u8* copy = unk798 + 0x4E2;
 
     for (s32 i = 0; i < LIB_TROPHY_COUNT; i++)
     {
@@ -973,27 +1037,27 @@ extern "C" s32 func_0040F740(LibClass1721B0* object)
     }
 
     delete record;
-    object->files[0].name = D_004EC440;
-    object->files[0].data = object->unk8d8;
-    object->files[0].size = LIB_ICON_SYS_SIZE;
-    object->files[0].offset = 0;
-    object->files[1].name = object->directory;
-    object->files[1].data = object->unk798;
-    object->files[1].size = 0x11ABA2;
-    object->files[1].offset = 0;
-    object->files[2].name = D_004EC400;
-    object->files[2].data = object->unk7c;
-    object->files[2].size = 0x7F16;
-    object->files[2].offset = 0;
-    object->files[3].name = D_004EC440;
-    object->files[3].data = object->icon_sys;
-    object->files[3].size = LIB_ICON_SYS_SIZE;
-    object->files[3].offset = 0;
-    object->request.directory = object->directory;
-    object->request.file_count = 4;
-    object->request.unk08 = 0;
-    object->request.files = object->files;
-    object->unk1a = 0;
+    files[0].name = D_004EC440;
+    files[0].data = unk8d8;
+    files[0].size = LIB_ICON_SYS_SIZE;
+    files[0].offset = 0;
+    files[1].name = directory;
+    files[1].data = unk798;
+    files[1].size = 0x11ABA2;
+    files[1].offset = 0;
+    files[2].name = D_004EC400;
+    files[2].data = unk7c;
+    files[2].size = 0x7F16;
+    files[2].offset = 0;
+    files[3].name = D_004EC440;
+    files[3].data = icon_sys;
+    files[3].size = LIB_ICON_SYS_SIZE;
+    files[3].offset = 0;
+    request.directory = directory;
+    request.file_count = 4;
+    request.unk08 = 0;
+    request.files = files;
+    unk1a = 0;
     return 1;
 }
 
@@ -1002,7 +1066,7 @@ extern "C" s32 func_0040F740(LibClass1721B0* object)
  * @param object Save data manager.
  * @return One.
  */
-extern "C" s32 func_0040F940(LibClass1721B0* object)
+s32 func_0040F940(LibClass1721B0* object)
 {
     if (object->icon_sys)
     {
@@ -1058,18 +1122,14 @@ void func_0040FB00(void* object, u8 value)
     receiver->unk90a = value;
 }
 
-extern "C" s16 func_004110C0(LibClass1721B0* object);
-
-extern "C" s16 func_00411250(LibClass1721B0* object);
-
 /** Directory name the save data lives in. */
-extern "C" const char D_004EC2C0[];
+extern const char D_004EC2C0[];
 
 /** Suffix appended to the directory name. */
-extern "C" const char D_00505700[];
+extern const char D_00505700[];
 
 /** Suffix appended to the directory name for the save check. */
-extern "C" const char D_00505708[];
+extern const char D_00505708[];
 
 /**
  * @brief Join two strings into a buffer when they fit, leaving the buffer alone otherwise.
@@ -1141,7 +1201,7 @@ static inline bool lib_save_prepare_write(LibClass1721B0* object)
         return false;
     }
 
-    func_0040E3B0(object);
+    object->func_0040E3B0();
     object->files[0].name = object->directory;
     object->files[0].data = object->unk910;
     object->files[0].size = object->unk96c;
@@ -1252,7 +1312,7 @@ void LibClass1721B0::update()
                                 break;
                             }
 
-                            func_0040F740(this);
+                            func_0040F740();
                             unk18 = 8;
                             break;
                         }
@@ -1296,7 +1356,7 @@ void LibClass1721B0::update()
                                 break;
                             }
 
-                            func_0040F740(this);
+                            func_0040F740();
                             unk18 = 8;
                             break;
                         }
@@ -1341,12 +1401,12 @@ void LibClass1721B0::update()
                                 break;
                             }
 
-                            func_0040F740(this);
+                            func_0040F740();
                             unk18 = 8;
                             break;
                         }
 
-                        func_0040F740(this);
+                        func_0040F740();
                         unk18 = 8;
                     }
 
@@ -1427,7 +1487,7 @@ void LibClass1721B0::update()
         }
         case 8:
         {
-            s16 status = func_00411250(this);
+            s16 status = func_00411250();
 
             if (status != 1)
             {
@@ -1452,7 +1512,7 @@ void LibClass1721B0::update()
         case 0x70:
             if (lib_save_transfer(this) == 1)
             {
-                if ((u8)func_0040F4F0(this))
+                if ((u8)func_0040F4F0())
                 {
                     unk18 = 0x40;
                 }
@@ -1519,7 +1579,7 @@ void LibClass1721B0::update()
             break;
         }
         case 0x40:
-            if (func_00411250(this) == 1)
+            if (func_00411250() == 1)
             {
                 func_0040F210(this, result);
             }
@@ -1568,7 +1628,7 @@ void LibClass1721B0::update()
                 break;
             }
 
-            if ((u8)func_0040EC10(this) == 1)
+            if ((u8)func_0040EC10() == 1)
             {
                 func_0040F210(this, result);
                 break;
@@ -1630,7 +1690,7 @@ void LibClass1721B0::update()
                 }
                 else if (result >= 0)
                 {
-                    if ((u8)func_0040E930(this))
+                    if ((u8)func_0040E930())
                     {
                         func_0040F210(this, 4);
                     }
@@ -1648,7 +1708,7 @@ void LibClass1721B0::update()
             break;
         case 0x90:
         {
-            if (func_004110C0(this) != 1)
+            if (func_004110C0() != 1)
             {
                 break;
             }
@@ -1808,67 +1868,66 @@ void LibClass1721B0::update()
 /**
  * @brief Advance the icon.sys write: start the transfer, then rewrite the icon file and transfer it, then wait for
  *        it; a failure sets the step (unk1a) to -1.
- * @param object Save data manager.
  * @return The last card call's result, or -1 without a card.
  */
-extern "C" s16 func_004110C0(LibClass1721B0* object)
+s16 LibClass1721B0::func_004110C0()
 {
     s16 result = -1;
 
-    if (object->card != 0)
+    if (card != 0)
     {
-        switch (object->unk1a)
+        switch (unk1a)
         {
         case 0:
-            result = object->card->start_transfer(object->unk1c, &object->request);
+            result = card->start_transfer(unk1c, &request);
 
             if (result == 0)
             {
-                object->unk1a++;
+                unk1a++;
             }
 
             break;
         case 1:
-            result = object->card->get_result(object->unk1c, &object->result);
+            result = card->get_result(unk1c, &this->result);
 
             if (result != 0 && result == 1)
             {
-                if (object->result >= 0)
+                if (this->result >= 0)
                 {
-                    if (object->icon_sys)
+                    if (icon_sys)
                     {
-                        memset_guess(object->icon_sys, 0, sizeof(LibIconSys));
+                        memset_guess(icon_sys, 0, sizeof(LibIconSys));
                     }
 
-                    object->card->func_004317B0(2);
-                    object->files[0].name = D_004EC440;
-                    object->files[0].data = object->icon_sys;
-                    object->files[0].size = sizeof(LibIconSys);
-                    object->files[0].offset = 0;
-                    object->request.directory = object->directory;
-                    object->request.file_count = 1;
-                    object->request.unk08 = 0;
-                    object->request.files = object->files;
-                    result = object->card->start_transfer(object->unk1c, &object->request);
+                    card->func_004317B0(2);
+                    files[0].name = D_004EC440;
+                    files[0].data = icon_sys;
+                    files[0].size = sizeof(LibIconSys);
+                    files[0].offset = 0;
+                    request.directory = directory;
+                    request.file_count = 1;
+                    request.unk08 = 0;
+                    request.files = files;
+                    result = card->start_transfer(unk1c, &request);
 
                     if (result == 0)
                     {
-                        object->unk1a++;
+                        unk1a++;
                     }
                 }
                 else
                 {
-                    object->unk1a = -1;
+                    unk1a = -1;
                 }
             }
 
             break;
         case 2:
-            result = object->card->get_result(object->unk1c, &object->result);
+            result = card->get_result(unk1c, &this->result);
 
             if (result != 0 && result == 1)
             {
-                object->unk1a = -1;
+                unk1a = -1;
             }
 
             break;
@@ -1882,73 +1941,72 @@ extern "C" s16 func_004110C0(LibClass1721B0* object)
 /**
  * @brief Advance the save directory check: read the card's directory, wait, look the save's entry up, wait, mark
  *        the entry and write it back, wait.
- * @param object Save data manager.
  * @return The last card call's result, or -1 without a card.
  */
-extern "C" s16 func_00411250(LibClass1721B0* object)
+s16 LibClass1721B0::func_00411250()
 {
     s16 result = -1;
 
-    if (object->card != 0)
+    if (card != 0)
     {
-        switch (object->unk1a)
+        switch (unk1a)
         {
         case 0:
-            result = object->card->func_004324D0(object->unk1c, &object->request);
+            result = card->func_004324D0(unk1c, &request);
 
             if (result == 0)
             {
-                object->unk1a++;
+                unk1a++;
             }
 
             break;
         case 1:
-            result = object->card->get_result(object->unk1c, &object->result);
+            result = card->get_result(unk1c, &this->result);
 
             if (result != 0 && result == 1 && result >= 0)
             {
                 result = -1;
-                object->unk1a++;
+                unk1a++;
             }
 
             break;
         case 2:
-            result = object->card->probe_file(object->unk1c, object->directory, 0, 1,
-                                                reinterpret_cast<u8*>(object->entry));
+            result = card->probe_file(unk1c, directory, 0, 1,
+                                                reinterpret_cast<u8*>(entry));
 
             if (result != -1)
             {
-                object->unk1a++;
+                unk1a++;
             }
 
             break;
         case 3:
-            result = object->card->get_result(object->unk1c, &object->result);
+            result = card->get_result(unk1c, &this->result);
 
             if (result != 0 && result == 1 && result >= 0)
             {
                 result = -1;
-                object->unk1a++;
+                unk1a++;
             }
 
             break;
         case 4:
-            object->entry->attributes |= 8;
-            result = object->card->func_004323E0(object->unk1c, object->directory, 4,
-                                   reinterpret_cast<u8*>(object->entry));
+            entry->attributes |= 8;
+            result = card->func_004323E0(unk1c, directory, 4,
+                                   reinterpret_cast<u8*>(entry));
 
             if (result != -1)
             {
-                object->unk1a++;
+                unk1a++;
             }
 
             break;
         case 5:
-            result = object->card->get_result(object->unk1c, &object->result);
+            result = card->get_result(unk1c, &this->result);
 
             if (result != 0 && result == 1)
             {
-                object->unk1a++;
+                unk1a++;
             }
 
             break;
@@ -1959,50 +2017,49 @@ extern "C" s16 func_00411250(LibClass1721B0* object)
 }
 
 /** Lib's main update list. */
-extern "C" LibUpdateList* g_update_list;
+extern LibUpdateList* g_update_list;
 
 /**
  * @brief Create the memory card object with both slots open, the icon buffers and the 300 save flags.
- * @param object Save data manager.
  * @param mode Stored at unk90b.
  * @return One, or zero when an allocation failed.
  */
-extern "C" s32 func_00411420(LibClass1721B0* object, u8 mode)
+s32 LibClass1721B0::func_00411420(u8 mode)
 {
-    object->card = new (0) LibMemoryCard;
+    card = new (0) LibMemoryCard;
 
-    if (object->card == 0)
+    if (card == 0)
     {
         return 0;
     }
 
-    object->card->init(g_update_list);
-    object->card->open_slot(0, 0, 0);
-    object->card->open_slot(1, 1, 0);
-    object->unk18 = 0;
-    object->icon_sys = new (0) LibIconSys;
+    card->init(g_update_list);
+    card->open_slot(0, 0, 0);
+    card->open_slot(1, 1, 0);
+    unk18 = 0;
+    icon_sys = new (0) LibIconSys;
 
-    if (object->icon_sys == 0)
+    if (icon_sys == 0)
     {
         return 0;
     }
 
-    if (object->icon_sys)
+    if (icon_sys)
     {
-        memset_guess(object->icon_sys, 0, sizeof(LibIconSys));
+        memset_guess(icon_sys, 0, sizeof(LibIconSys));
     }
 
-    object->flags.resize(300);
-    object->flags.clear();
-    object->unk90b = mode;
-    object->unk8d8 = new (0) LibIconSys;
+    flags.resize(300);
+    flags.clear();
+    unk90b = mode;
+    unk8d8 = new (0) LibIconSys;
 
-    if (object->unk8d8 == 0)
+    if (unk8d8 == 0)
     {
         return 0;
     }
 
-    memset_guess(object->unk8d8, 0, sizeof(LibIconSys));
+    memset_guess(unk8d8, 0, sizeof(LibIconSys));
     return 1;
 }
 
@@ -2048,7 +2105,7 @@ static inline void lib_delete_array(u8*& block)
 /** @brief Free the buffers and the memory card object, then queue this object for release. */
 void LibClass1721B0::destroy()
 {
-    func_00411D50(&values);
+    values.func_00411D50();
 
     if (unk884)
     {
@@ -2194,7 +2251,7 @@ LibClass1721E0::LibClass1721E0()
 /** @brief Delete every node, then the head node. */
 LibClass1721E0::~LibClass1721E0()
 {
-    func_00411D50(this);
+    func_00411D50();
 
     if (head != 0)
     {
@@ -2205,10 +2262,9 @@ LibClass1721E0::~LibClass1721E0()
 
 /**
  * @brief Append a value at the tail of a list.
- * @param list List to extend.
  * @param value Value to append.
  */
-extern "C" void func_00411CC0(LibValueList* list, void* value)
+void LibValueList::func_00411CC0(void* value)
 {
     LibValueNode* node = new (0) LibValueNode;
 
@@ -2217,7 +2273,7 @@ extern "C" void func_00411CC0(LibValueList* list, void* value)
         LibValueNode* tail;
         node->value = value;
         node->next = 0;
-        tail = list->head;
+        tail = head;
 
         while (tail->next != 0)
         {
@@ -2225,17 +2281,16 @@ extern "C" void func_00411CC0(LibValueList* list, void* value)
         }
 
         tail->next = node;
-        list->count++;
+        count++;
     }
 }
 
 /**
  * @brief Delete every node after the head node and reset the count.
- * @param list List to clear.
  */
-extern "C" void func_00411D50(LibValueList* list)
+void LibValueList::func_00411D50()
 {
-    LibValueNode* node = list->head->next;
+    LibValueNode* node = head->next;
 
     if (node == 0)
     {
@@ -2249,11 +2304,11 @@ extern "C" void func_00411D50(LibValueList* list)
         node = next;
     }
 
-    list->head->next = 0;
-    list->count = 0;
+    head->next = 0;
+    count = 0;
 }
 
-extern "C" void* func_00411DD0(void* object, s32 count)
+void* func_00411DD0(void* object, s32 count)
 {
     void* node;
     s32 traversed;

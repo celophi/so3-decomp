@@ -5,10 +5,6 @@
 #include "overlays/lib/grid_types.h"
 #include "overlays/lib/particle_step.h"
 
-#ifdef __cplusplus
-extern "C" {
-#endif
-
 /** Return the mapped entry at the indexed 0x120-byte record's offset 0xF0. */
 void* func_0047A860(const void* object, s32 index);
 
@@ -220,7 +216,7 @@ s32 func_0047A120(void* object);
 void func_00479FB0(void* object);
 
 void func_0047A840(void* object);
-#ifdef __cplusplus
+
 /** Store a byte source and word, then set state 0x57 from the source byte. */
 void func_0047A790(void* object, const u8* source, u32 value);
 
@@ -229,7 +225,6 @@ void func_0047A7D0(void* object, s32 enabled);
 
 /** Clear the word at receiver offset 0x2C and copy four aligned values from the source. */
 void func_0047A810(void* object, const void* source);
-#endif
 
 /** Return the mapped entry at the indexed 0x90-byte record's offset 0x60. */
 void* func_0047C6D0(const void* object, s32 index);
@@ -976,7 +971,7 @@ void func_0047D5F0(void* object);
 void func_0047DD20(void* object);
 
 void func_0047DD40(void* object);
-#ifdef __cplusplus
+
 /** Store a byte source and word, then set state 0x57 from the source byte. */
 void func_0047AEF0(void* object, const u8* source, u32 value);
 
@@ -1042,9 +1037,6 @@ void* func_0047DD80(void* object, s32 row, s32 column);
 
 /** Return the table address at base + index * 320. */
 void* func_0047DD60(void* object, s32 index);
-
-}
-#endif
 
 /** Partial grid emitter with vtable D_175DE0 in main data; slot 0x18 is still pure here. */
 class LibClass175DE0 : public LibClass1774E0

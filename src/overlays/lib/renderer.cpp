@@ -39,7 +39,7 @@
 #include "overlays/lib/counted_list_inlines.h"
 
 #define LIB_TEXTURE_TAG_MLPS 0x4D6C5073
-extern "C" void lib_finish_packet(LibTransformOwner* object);
+void lib_finish_packet(LibTransformOwner* object);
 
 /**
  * @brief Start the object's DMA chain on channel 1 (VIF1).
@@ -82,10 +82,10 @@ void LibClass178B70::build_packet(const void* matrix, void* context)
 
     g_texture_cache->expire_texture(index + 0x100);
     u64* packet = reinterpret_cast<u64*>(reinterpret_cast<u32>(&renderer->draw_envs[1][index - 1]) | EE_UNCACHED_ACCELERATED);
-    packet[4] = func_004DBCA0(renderer->display, 0);
-    packet[6] = func_004DBCA0(renderer->display, 1);
-    packet[8] = func_004DBCA0(renderer->display, 2);
-    packet[10] = func_004DBCA0(renderer->display, 3);
+    packet[4] = renderer->display->func_004DBCA0(0);
+    packet[6] = renderer->display->func_004DBCA0(1);
+    packet[8] = renderer->display->func_004DBCA0(2);
+    packet[10] = renderer->display->func_004DBCA0(3);
     owner = static_cast<LibRenderer*>(g_renderer);
     u64* tags = reinterpret_cast<u64*>(reinterpret_cast<u32>(chain) | EE_UNCACHED_ACCELERATED);
     tags[0] = DMA_TAG(6, DMA_TAG_ID_REF, &static_cast<LibRenderer*>(owner)->draw_envs[1][layer - 1]);
@@ -143,7 +143,7 @@ void LibClass178C00::render()
  */
 void LibClass178C00::build_packet(const void* matrix, void* context)
 {
-    func_004D0B10(static_cast<LibRenderer*>(g_renderer), layer);
+    static_cast<LibRenderer*>(g_renderer)->func_004D0B10(layer);
     owner = static_cast<LibRenderer*>(g_renderer);
     u64* tags = reinterpret_cast<u64*>(reinterpret_cast<u32>(chain) | EE_UNCACHED_ACCELERATED);
     tags[0] = DMA_TAG(6, DMA_TAG_ID_REF, &static_cast<LibRenderer*>(owner)->draw_envs[0][layer - 1]);
@@ -161,28 +161,27 @@ LibClass178C00::LibClass178C00()
 /**
  * @brief Set up one of the renderer's extra layers as a square render target, with its MLPS image header and info
  *        block built in place.
- * @param renderer Renderer.
  * @param layer Layer number, from 1.
  * @param size Width and height in pixels, a power of two.
  * @param manager Display manager the layer draws with.
  */
-extern "C" void func_004D08D0(LibRenderer* renderer, s32 layer, s32 size, LibDisplayManager* manager)
+void LibRenderer::func_004D08D0(s32 layer, s32 size, LibDisplayManager* manager)
 {
-    renderer->layers[layer - 1].size = size;
-    renderer->layers[layer - 1].display_manager = manager;
-    renderer->layers[layer - 1].unk08 = 0;
-    renderer->layers[layer - 1].unk0c = 0;
-    renderer->layers[layer - 1].unk0e = 0x40;
-    renderer->layers[layer - 1].tag = LIB_TEXTURE_TAG_MLPS;
-    renderer->layers[layer - 1].index = layer;
-    renderer->layers[layer - 1].image = &renderer->layers[layer - 1].header;
-    *reinterpret_cast<u32*>(renderer->layers[layer - 1].header.name) = LIB_TEXTURE_TAG_MLPS;
-    renderer->layers[layer - 1].header.id = layer;
-    renderer->layers[layer - 1].header.unk02 = 0;
-    renderer->layers[layer - 1].header.image_offset = reinterpret_cast<u8*>(&renderer->layers[layer - 1].info) - reinterpret_cast<u8*>(&renderer->layers[layer - 1].header);
-    renderer->layers[layer - 1].info.data_size = size * size * 2;
-    renderer->layers[layer - 1].info.width = size;
-    renderer->layers[layer - 1].info.height = size;
+    layers[layer - 1].size = size;
+    layers[layer - 1].display_manager = manager;
+    layers[layer - 1].unk08 = 0;
+    layers[layer - 1].unk0c = 0;
+    layers[layer - 1].unk0e = 0x40;
+    layers[layer - 1].tag = LIB_TEXTURE_TAG_MLPS;
+    layers[layer - 1].index = layer;
+    layers[layer - 1].image = &layers[layer - 1].header;
+    *reinterpret_cast<u32*>(layers[layer - 1].header.name) = LIB_TEXTURE_TAG_MLPS;
+    layers[layer - 1].header.id = layer;
+    layers[layer - 1].header.unk02 = 0;
+    layers[layer - 1].header.image_offset = reinterpret_cast<u8*>(&layers[layer - 1].info) - reinterpret_cast<u8*>(&layers[layer - 1].header);
+    layers[layer - 1].info.data_size = size * size * 2;
+    layers[layer - 1].info.width = size;
+    layers[layer - 1].info.height = size;
 
     s32 bits = 0;
 
@@ -192,8 +191,8 @@ extern "C" void func_004D08D0(LibRenderer* renderer, s32 layer, s32 size, LibDis
         bits++;
     }
 
-    renderer->layers[layer - 1].info.width_log2 = bits - 1;
-    renderer->layers[layer - 1].info.height_log2 = bits - 1;
+    layers[layer - 1].info.width_log2 = bits - 1;
+    layers[layer - 1].info.height_log2 = bits - 1;
 }
 
 /** @brief Set up the packet's fixed words: its tags and the register each write goes to. */
@@ -227,13 +226,12 @@ LibSpritePacket::LibSpritePacket()
 /**
  * @brief Give a layer its colour and depth blocks in the texture cache and point the layer's draw environment and
  *        clear sprites at them.
- * @param renderer Renderer.
  * @param layer Layer number, from 1.
  * @return 1 when both blocks were found, 0 when the cache had no room.
  */
-extern "C" s32 func_004D0B10(LibRenderer* renderer, u32 layer)
+s32 LibRenderer::func_004D0B10(u32 layer)
 {
-    s32 size = renderer->layers[layer - 1].size;
+    s32 size = this->layers[layer - 1].size;
     s32 bits;
 
     for (bits = 0; (size >> bits) != 0; bits++)
@@ -292,14 +290,14 @@ extern "C" s32 func_004D0B10(LibRenderer* renderer, u32 layer)
 
     g_texture_cache->stamp = 0;
     LibDrawEnvPacket* environment =
-        reinterpret_cast<LibDrawEnvPacket*>(reinterpret_cast<u32>(&renderer->draw_envs[0][layer - 1]) | EE_UNCACHED_ACCELERATED);
+        reinterpret_cast<LibDrawEnvPacket*>(reinterpret_cast<u32>(&draw_envs[0][layer - 1]) | EE_UNCACHED_ACCELERATED);
     environment->frame.data = (u32)((address >> 11) | ((size / 64) << 16) | 0x2000000);
     s32 half = size >> 1;
     environment->zbuf.data = (u32)((depth >> 11) | 0x32000000);
     environment->xyoffset.data = ((2048 - half) << 4) | ((u64)(2048 - (s64)half) << 36);
     environment->scissor.data = ((size - 1) << 16) | ((u64)((s64)size - 1) << 48);
     LibSpritePacket* sprites =
-        reinterpret_cast<LibSpritePacket*>(reinterpret_cast<u32>(&renderer->sprite_packets[layer - 1]) | UNCACHED_SEGMENT);
+        reinterpret_cast<LibSpritePacket*>(reinterpret_cast<u32>(&sprite_packets[layer - 1]) | UNCACHED_SEGMENT);
     sprites->scissor.data = (s64)(((size - 2) << 16) | 1) | ((u64)1 << 32) | ((u64)((s64)size - 2) << 48);
     sprites->rgbaq.data = 0;
     s32 bottom = (half + 2048) << 4;
@@ -350,8 +348,8 @@ extern "C" s32 func_004D0B10(LibRenderer* renderer, u32 layer)
         x += strips != 0 ? width / strips : 0;
     }
 
-    sprites->restore_test.data = func_004DBCA0(renderer->display, 4);
-    LibCamera* camera = static_cast<LibCamera*>(renderer->layers[layer - 1].display_manager->current_display);
+    sprites->restore_test.data = this->display->func_004DBCA0(4);
+    LibCamera* camera = static_cast<LibCamera*>(this->layers[layer - 1].display_manager->current_display);
 
     if (camera != 0)
     {
@@ -369,9 +367,8 @@ extern "C" s32 func_004D0B10(LibRenderer* renderer, u32 layer)
  * @brief Bring the renderer in line with the active layer mask: (re)allocate or free the per-layer buffers when the
  *        mask changed, give every object that asked for layers a clone in each active one, and reset each active
  *        layer's camera to its square screen.
- * @param renderer Renderer.
  */
-extern "C" void func_004D0F80(LibRenderer* renderer)
+void LibRenderer::func_004D0F80()
 {
     if (D_001B65C0)
     {
@@ -379,11 +376,11 @@ extern "C" void func_004D0F80(LibRenderer* renderer)
 
         if (D_001B65BC)
         {
-            if (!renderer->unk43d4)
+            if (!unk43d4)
             {
-                renderer->unk43d4 = new (0) u8[0x2000];
+                unk43d4 = new (0) u8[0x2000];
 
-                if (!renderer->unk43d4)
+                if (!unk43d4)
                 {
                     return;
                 }
@@ -395,11 +392,11 @@ extern "C" void func_004D0F80(LibRenderer* renderer)
             {
                 if (D_001B65BC & bit)
                 {
-                    if (!renderer->unk43d8[i])
+                    if (!unk43d8[i])
                     {
-                        renderer->unk43d8[i] = new (0) u8[0x2000];
+                        unk43d8[i] = new (0) u8[0x2000];
 
-                        if (!renderer->unk43d8[i])
+                        if (!unk43d8[i])
                         {
                             return;
                         }
@@ -407,22 +404,22 @@ extern "C" void func_004D0F80(LibRenderer* renderer)
                 }
                 else
                 {
-                    delete[] renderer->unk43d8[i];
-                    renderer->unk43d8[i] = 0;
+                    delete[] unk43d8[i];
+                    unk43d8[i] = 0;
                 }
 
                 bit <<= 1;
             }
         }
-        else if (renderer->unk43d4)
+        else if (unk43d4)
         {
-            delete[] renderer->unk43d4;
-            renderer->unk43d4 = 0;
+            delete[] unk43d4;
+            unk43d4 = 0;
 
             for (s32 i = 0; i < 32; i++)
             {
-                delete[] renderer->unk43d8[i];
-                renderer->unk43d8[i] = 0;
+                delete[] unk43d8[i];
+                unk43d8[i] = 0;
             }
         }
     }
@@ -432,13 +429,13 @@ extern "C" void func_004D0F80(LibRenderer* renderer)
         return;
     }
 
-    LibListSentinel* node = &renderer->sentinel;
+    LibListSentinel* node = &sentinel;
 
     for (;;)
     {
         node = node->next;
 
-        if (&renderer->sentinel == node)
+        if (&sentinel == node)
         {
             break;
         }
@@ -475,12 +472,12 @@ extern "C" void func_004D0F80(LibRenderer* renderer)
                         D_001B65C0 = 1;
                     }
 
-                    if (renderer->layers[layer - 1].display_manager)
+                    if (layers[layer - 1].display_manager)
                     {
-                        copy->display_manager = renderer->layers[layer - 1].display_manager;
+                        copy->display_manager = layers[layer - 1].display_manager;
                     }
 
-                    renderer->append_node(copy, LibUpdateList::DEFAULT_NODE_KIND);
+                    append_node(copy, LibUpdateList::DEFAULT_NODE_KIND);
                 }
             }
 
@@ -503,7 +500,7 @@ extern "C" void func_004D0F80(LibRenderer* renderer)
     {
         if (active & 1)
         {
-            LibDisplayManager* manager = renderer->layers[index - 1].display_manager;
+            LibDisplayManager* manager = layers[index - 1].display_manager;
 
             if (manager)
             {
@@ -511,7 +508,7 @@ extern "C" void func_004D0F80(LibRenderer* renderer)
 
                 if (camera)
                 {
-                    s32 half = renderer->layers[index - 1].size / 2;
+                    s32 half = layers[index - 1].size / 2;
                     camera->screen_min.x = 2048 - half;
                     camera->screen_min.y = 2048 - half;
                     camera->screen_min.z = 20.0f;
@@ -538,7 +535,7 @@ extern "C" void func_004D0F80(LibRenderer* renderer)
 /** @brief Run the renderer's per-frame passes, then its light steps. */
 void LibClass178C90::update()
 {
-    func_004D0F80(renderer);
+    renderer->func_004D0F80();
     renderer->update_lights();
 }
 
@@ -553,7 +550,7 @@ void LibRenderer::func_slot3C()
  * @brief Run the renderer's light steps and hand the spot lights to the light list.
  * @param renderer Renderer.
  */
-extern "C" void func_004D1320(LibRenderer* renderer)
+void func_004D1320(LibRenderer* renderer)
 {
     renderer->update_lights();
 }
@@ -561,12 +558,11 @@ extern "C" void func_004D1320(LibRenderer* renderer)
 /**
  * @brief Sort a range of draw objects by depth, deepest first: an explicit-stack quicksort down to runs of ten,
  *        then one insertion pass.
- * @param renderer Renderer; unused.
  * @param items Objects to sort.
  * @param first First index.
  * @param last One past the last index.
  */
-extern "C" void func_004D1360(LibRenderer* renderer, LibTransformOwner** items, s32 first, s32 last)
+void LibRenderer::func_004D1360(LibTransformOwner** items, s32 first, s32 last)
 {
     s32 low_stack[32];
     s32 high_stack[32];
@@ -668,12 +664,11 @@ extern "C" void func_004D1360(LibRenderer* renderer, LibTransformOwner** items, 
 /**
  * @brief Sort a renderer's objects for one layer into a draw list: bucket them by draw bucket, sort four buckets by
  *        depth, then lay the buckets and the renderer's own passes out in drawing order.
- * @param renderer Renderer.
  * @param list Receives the objects.
  * @param layer Layer to collect; zero for the main list.
  * @return Number of objects written.
  */
-extern "C" s32 func_004D1550(LibRenderer* renderer, LibTransformOwner** list, s32 layer)
+s32 LibRenderer::func_004D1550(LibTransformOwner** list, s32 layer)
 {
     s32 counts[11];
 
@@ -683,14 +678,14 @@ extern "C" s32 func_004D1550(LibRenderer* renderer, LibTransformOwner** list, s3
     }
 
     s32 total = 0;
-    LibTransformOwner*** buckets = renderer->buckets;
-    s32 count = renderer->visible_count;
+    LibTransformOwner*** buckets = this->buckets;
+    s32 count = visible_count;
 
-    if (!renderer->unk40ce)
+    if (!unk40ce)
     {
         for (s32 i = 0; i < count; i++)
         {
-            LibTransformOwner* object = reinterpret_cast<LibTransformOwner**>(renderer->unk7c)[i];
+            LibTransformOwner* object = reinterpret_cast<LibTransformOwner**>(unk7c)[i];
 
             if (object->layer != layer)
             {
@@ -718,7 +713,7 @@ extern "C" s32 func_004D1550(LibRenderer* renderer, LibTransformOwner** list, s3
     {
         for (s32 i = 0; i < count; i++)
         {
-            LibTransformOwner* object = reinterpret_cast<LibTransformOwner**>(renderer->unk7c)[i];
+            LibTransformOwner* object = reinterpret_cast<LibTransformOwner**>(unk7c)[i];
 
             if (object->layer != layer)
             {
@@ -748,18 +743,18 @@ extern "C" s32 func_004D1550(LibRenderer* renderer, LibTransformOwner** list, s3
         }
     }
 
-    func_004D1360(renderer, renderer->buckets[2], 0, counts[2]);
-    func_004D1360(renderer, renderer->buckets[3], 0, counts[3]);
-    func_004D1360(renderer, renderer->buckets[5], 0, counts[5]);
-    func_004D1360(renderer, renderer->buckets[7], 0, counts[7]);
+    func_004D1360(this->buckets[2], 0, counts[2]);
+    func_004D1360(this->buckets[3], 0, counts[3]);
+    func_004D1360(this->buckets[5], 0, counts[5]);
+    func_004D1360(this->buckets[7], 0, counts[7]);
 
     // TODO: The bucket loops are written `<= last` because that's what gives the target's `slti at` loop tests.
-    if (renderer->unk40cc)
+    if (this->unk40cc)
     {
         for (s32 bucket = 0; bucket <= 3; bucket++)
         {
             s32 size = counts[bucket];
-            LibTransformOwner** source = renderer->buckets[bucket];
+            LibTransformOwner** source = this->buckets[bucket];
 
             for (s32 k = 0; k < size; k++)
             {
@@ -769,16 +764,16 @@ extern "C" s32 func_004D1550(LibRenderer* renderer, LibTransformOwner** list, s3
             total += size;
         }
 
-        if (renderer->extra->enabled)
+        if (this->extra->enabled)
         {
-            renderer->extra->unk63 = 0;
-            list[total++] = renderer->extra;
+            this->extra->unk63 = 0;
+            list[total++] = this->extra;
         }
 
-        if (renderer->unk40cd)
+        if (this->unk40cd)
         {
             s32 size = counts[4];
-            LibTransformOwner** source = renderer->buckets[4];
+            LibTransformOwner** source = this->buckets[4];
 
             for (s32 k = 0; k < size; k++)
             {
@@ -789,27 +784,27 @@ extern "C" s32 func_004D1550(LibRenderer* renderer, LibTransformOwner** list, s3
 
             if (layer == 0)
             {
-                renderer->unk4458->unk63 = 0;
-                list[total++] = renderer->unk4458;
+                this->unk4458->unk63 = 0;
+                list[total++] = this->unk4458;
             }
 
             for (s32 k = 0; k < counts[8]; k++)
             {
-                list[k + total] = renderer->buckets[8][k];
+                list[k + total] = this->buckets[8][k];
             }
 
             total += counts[8];
 
             if (layer == 0)
             {
-                renderer->unk445c->unk63 = 0;
-                list[total++] = renderer->unk445c;
+                this->unk445c->unk63 = 0;
+                list[total++] = this->unk445c;
             }
 
             for (s32 bucket = 5; bucket <= 6; bucket++)
             {
                 s32 size = counts[bucket];
-                LibTransformOwner** source = renderer->buckets[bucket];
+                LibTransformOwner** source = this->buckets[bucket];
 
                 for (s32 k = 0; k < size; k++)
                 {
@@ -824,7 +819,7 @@ extern "C" s32 func_004D1550(LibRenderer* renderer, LibTransformOwner** list, s3
             for (s32 bucket = 4; bucket <= 6; bucket++)
             {
                 s32 size = counts[bucket];
-                LibTransformOwner** source = renderer->buckets[bucket];
+                LibTransformOwner** source = this->buckets[bucket];
 
                 for (s32 k = 0; k < size; k++)
                 {
@@ -837,12 +832,12 @@ extern "C" s32 func_004D1550(LibRenderer* renderer, LibTransformOwner** list, s3
     }
     else
     {
-        if (renderer->unk40cd)
+        if (this->unk40cd)
         {
             for (s32 bucket = 0; bucket <= 4; bucket++)
             {
                 s32 size = counts[bucket];
-                LibTransformOwner** source = renderer->buckets[bucket];
+                LibTransformOwner** source = this->buckets[bucket];
 
                 for (s32 k = 0; k < size; k++)
                 {
@@ -854,27 +849,27 @@ extern "C" s32 func_004D1550(LibRenderer* renderer, LibTransformOwner** list, s3
 
             if (layer == 0)
             {
-                renderer->unk4458->unk63 = 0;
-                list[total++] = renderer->unk4458;
+                this->unk4458->unk63 = 0;
+                list[total++] = this->unk4458;
             }
 
             for (s32 k = 0; k < counts[8]; k++)
             {
-                list[k + total] = renderer->buckets[8][k];
+                list[k + total] = this->buckets[8][k];
             }
 
             total += counts[8];
 
             if (layer == 0)
             {
-                renderer->unk445c->unk63 = 0;
-                list[total++] = renderer->unk445c;
+                this->unk445c->unk63 = 0;
+                list[total++] = this->unk445c;
             }
 
             for (s32 bucket = 5; bucket <= 6; bucket++)
             {
                 s32 size = counts[bucket];
-                LibTransformOwner** source = renderer->buckets[bucket];
+                LibTransformOwner** source = this->buckets[bucket];
 
                 for (s32 k = 0; k < size; k++)
                 {
@@ -889,7 +884,7 @@ extern "C" s32 func_004D1550(LibRenderer* renderer, LibTransformOwner** list, s3
             for (s32 bucket = 0; bucket <= 6; bucket++)
             {
                 s32 size = counts[bucket];
-                LibTransformOwner** source = renderer->buckets[bucket];
+                LibTransformOwner** source = this->buckets[bucket];
 
                 for (s32 k = 0; k < size; k++)
                 {
@@ -900,83 +895,83 @@ extern "C" s32 func_004D1550(LibRenderer* renderer, LibTransformOwner** list, s3
             }
         }
 
-        if (renderer->extra->enabled)
+        if (this->extra->enabled)
         {
-            renderer->extra->unk63 = 0;
-            list[total++] = renderer->extra;
+            this->extra->unk63 = 0;
+            list[total++] = this->extra;
         }
     }
 
     if (layer == 0)
     {
-        if (renderer->unk4464->unkaf && !renderer->unk4464->unkae)
+        if (this->unk4464->unkaf && !this->unk4464->unkae)
         {
-            renderer->unk4464->unk63 = 0;
-            list[total++] = renderer->unk4464;
+            this->unk4464->unk63 = 0;
+            list[total++] = this->unk4464;
         }
 
-        if ((renderer->unk4464->unkaf && renderer->unk4464->unkae) ||
-            (renderer->unk4468->unkaf && renderer->unk4468->unkae))
+        if ((this->unk4464->unkaf && this->unk4464->unkae) ||
+            (this->unk4468->unkaf && this->unk4468->unkae))
         {
-            renderer->unk4460->unk63 = 0;
-            list[total++] = renderer->unk4460;
+            this->unk4460->unk63 = 0;
+            list[total++] = this->unk4460;
         }
     }
 
     for (s32 k = 0; k < counts[7]; k++)
     {
-        list[k + total] = renderer->buckets[7][k];
+        list[k + total] = this->buckets[7][k];
     }
 
     total += counts[7];
 
     if (layer == 0)
     {
-        if (renderer->unk4464->unkaf && renderer->unk4464->unkae && counts[7] != 0)
+        if (this->unk4464->unkaf && this->unk4464->unkae && counts[7] != 0)
         {
-            renderer->unk4464->unk63 = 0;
-            list[total++] = renderer->unk4464;
+            this->unk4464->unk63 = 0;
+            list[total++] = this->unk4464;
         }
 
-        if (renderer->unk4468->unkaf)
+        if (this->unk4468->unkaf)
         {
-            renderer->unk4468->unk63 = 0;
-            list[total++] = renderer->unk4468;
+            this->unk4468->unk63 = 0;
+            list[total++] = this->unk4468;
         }
     }
 
-    if (!renderer->unk40cd)
+    if (!this->unk40cd)
     {
         if (layer == 0)
         {
-            renderer->unk4458->unk63 = 0;
-            list[total++] = renderer->unk4458;
+            this->unk4458->unk63 = 0;
+            list[total++] = this->unk4458;
         }
 
         for (s32 k = 0; k < counts[8]; k++)
         {
-            list[k + total] = renderer->buckets[8][k];
+            list[k + total] = this->buckets[8][k];
         }
 
         total += counts[8];
 
         if (layer == 0)
         {
-            renderer->unk445c->unk63 = 0;
-            list[total++] = renderer->unk445c;
+            this->unk445c->unk63 = 0;
+            list[total++] = this->unk445c;
         }
     }
 
     for (s32 k = 0; k < counts[9]; k++)
     {
-        list[k + total] = renderer->buckets[9][k];
+        list[k + total] = this->buckets[9][k];
     }
 
     total += counts[9];
 
     for (s32 k = 0; k < counts[10]; k++)
     {
-        list[k + total] = renderer->buckets[10][k];
+        list[k + total] = this->buckets[10][k];
     }
 
     total += counts[10];
@@ -1008,7 +1003,7 @@ void LibRenderer::func_004D2C70()
             firsts[layer] = 0;
         }
 
-        count = func_004D1550(this, reinterpret_cast<LibTransformOwner**>(unk43d4), 0);
+        count = func_004D1550(reinterpret_cast<LibTransformOwner**>(unk43d4), 0);
 
         for (s32 i = 0; i < count; i++)
         {
@@ -1050,7 +1045,7 @@ void LibRenderer::func_004D2C70()
                 continue;
             }
 
-            layer_counts[layer] = func_004D1550(this, reinterpret_cast<LibTransformOwner**>(unk43d8[layer]), layer + 1);
+            layer_counts[layer] = func_004D1550(reinterpret_cast<LibTransformOwner**>(unk43d8[layer]), layer + 1);
 
             if (layer_counts[layer] == 0)
             {
@@ -1102,33 +1097,32 @@ void LibRenderer::func_004D2C70()
     }
     else
     {
-        list_counts[buffer_index] = func_004D1550(this, reinterpret_cast<LibTransformOwner**>(buffers[buffer_index]), 0);
+        list_counts[buffer_index] = func_004D1550(reinterpret_cast<LibTransformOwner**>(buffers[buffer_index]), 0);
     }
 }
 
 /**
  * @brief Last light step: drop every listed model that sits behind one of the renderer's occluders, then free the
  *        sphere buffer func_004D3780 filled.
- * @param renderer Renderer.
  */
-extern "C" void func_004D3290(LibRenderer* renderer)
+void LibRenderer::func_004D3290()
 {
-    if (renderer->sphere_buffer == 0)
+    if (this->sphere_buffer == 0)
     {
         return;
     }
 
-    LibCamera* camera = static_cast<LibCamera*>(renderer->manager->current_display);
-    u32 occluders = renderer->unk40d8.node_count;
+    LibCamera* camera = static_cast<LibCamera*>(manager->current_display);
+    u32 occluders = this->unk40d8.node_count;
 
     if (occluders == 0 || camera == 0)
     {
-        delete renderer->sphere_buffer;
-        renderer->sphere_buffer = 0;
+        delete this->sphere_buffer;
+        this->sphere_buffer = 0;
         return;
     }
 
-    s32 occluder_count = func_00430E00(&renderer->unk40d8, camera, &renderer->unk4360);
+    s32 occluder_count = this->unk40d8.func_00430E00(camera, &unk4360);
 
     if (occluder_count != 0)
     {
@@ -1136,12 +1130,12 @@ extern "C" void func_004D3290(LibRenderer* renderer)
         // TODO: count is declared before kept for the target's register order.
         s32 count;
         s32 kept = 0;
-        float nearest = renderer->unk40d8.nearest_depth;
-        count = renderer->visible_count;
+        float nearest = this->unk40d8.nearest_depth;
+        count = this->visible_count;
 
         for (s32 i = 0; i < count; i++)
         {
-            LibModel** visible = reinterpret_cast<LibModel**>(renderer->unk7c);
+            LibModel** visible = reinterpret_cast<LibModel**>(this->unk7c);
             LibModel* model = visible[i];
             visible[kept++] = model;
             u16 flags = model->draw_flags;
@@ -1157,9 +1151,9 @@ extern "C" void func_004D3290(LibRenderer* renderer)
                 continue;
             }
 
-            vu0_load_vf1(reinterpret_cast<LibVector4*>(renderer->sphere_buffer) + sphere_index++);
+            vu0_load_vf1(reinterpret_cast<LibVector4*>(this->sphere_buffer) + sphere_index++);
             vu0_first_occluder();
-            LibOccluder* first = renderer->unk40d8.nodes[0];
+            LibOccluder* first = this->unk40d8.nodes[0];
             float depth = model->depth;
 
             for (s32 j = 0; j < occluder_count; j++)
@@ -1172,7 +1166,7 @@ extern "C" void func_004D3290(LibRenderer* renderer)
 
                 vu0_start_microprogram_d58();
                 // TODO: Never read; the game still loads it here.
-                LibOccluder* next = renderer->unk40d8.nodes[j + 1];
+                LibOccluder* next = this->unk40d8.nodes[j + 1];
 
                 if (vu0_read_vi2() == 0)
                 {
@@ -1188,27 +1182,26 @@ extern "C" void func_004D3290(LibRenderer* renderer)
             }
         }
 
-        renderer->visible_count = kept;
+        this->visible_count = kept;
     }
 
-    delete renderer->sphere_buffer;
-    renderer->sphere_buffer = 0;
+    delete this->sphere_buffer;
+    this->sphere_buffer = 0;
 }
 
 /**
  * @brief Second light step: drop every listed model whose oriented box misses the camera's view volume, along with its
  *        sphere in the sphere buffer.
- * @param renderer Renderer.
  */
-extern "C" void func_004D3480(LibRenderer* renderer)
+void LibRenderer::func_004D3480()
 {
-    if (!renderer->box_cull_enabled)
+    if (!box_cull_enabled)
     {
         return;
     }
 
-    LibCamera* camera = static_cast<LibCamera*>(renderer->manager->current_display);
-    s32 count = renderer->visible_count;
+    LibCamera* camera = static_cast<LibCamera*>(manager->current_display);
+    s32 count = this->visible_count;
 
     if (camera == 0)
     {
@@ -1221,11 +1214,11 @@ extern "C" void func_004D3480(LibRenderer* renderer)
     LibCullBox box;
     LibMatrix44Value matrix;
     LibVector4 center;
-    s32 spheres = renderer->visible_count;
+    s32 spheres = this->visible_count;
 
     for (s32 i = 0; i < count; i++)
     {
-        LibModel** visible = reinterpret_cast<LibModel**>(renderer->unk7c);
+        LibModel** visible = reinterpret_cast<LibModel**>(unk7c);
         LibModel* model = visible[i];
         visible[kept++] = model;
         u16 flags = model->draw_flags;
@@ -1264,7 +1257,7 @@ extern "C" void func_004D3480(LibRenderer* renderer)
         copy_vector(&box.axes[1], matrix_row(&matrix, 1));
         copy_vector(&box.axes[2], matrix_row(&matrix, 2));
 
-        if (func_004CAB20(&volume, &box) != 0)
+        if (volume.func_004CAB20(&box) != 0)
         {
             continue;
         }
@@ -1274,15 +1267,15 @@ extern "C" void func_004D3480(LibRenderer* renderer)
             model->update_render_channels();
         }
 
-        if (renderer->sphere_buffer != 0)
+        if (this->sphere_buffer != 0)
         {
             spheres--;
 
             for (s32 k = kept - 1; k < spheres; k++)
             {
                 // TODO: Reading the buffer pointer once per operand is what gives the target's registers.
-                copy_vector(&reinterpret_cast<LibVector4*>(renderer->sphere_buffer)[k],
-                            &reinterpret_cast<LibVector4*>(renderer->sphere_buffer)[k + 1]);
+                copy_vector(&reinterpret_cast<LibVector4*>(this->sphere_buffer)[k],
+                            &reinterpret_cast<LibVector4*>(this->sphere_buffer)[k + 1]);
             }
         }
 
@@ -1290,11 +1283,11 @@ extern "C" void func_004D3480(LibRenderer* renderer)
         kept--;
     }
 
-    renderer->visible_count = kept;
+    this->visible_count = kept;
 }
 
-extern "C" s8 D_001B65D4;
-extern "C" float D_00507250[4];
+extern s8 D_001B65D4;
+extern float D_00507250[4];
 
 /**
  * @brief Load a camera's view-projection and depth-scaled view matrices for the sphere test.
@@ -1319,25 +1312,24 @@ static inline u8 lib_camera_fog_on(const LibCamera* camera)
     return camera->fog_enabled;
 }
 
-extern "C" s8 D_001B65D8;
-extern "C" float D_00507260[4];
+extern s8 D_001B65D8;
+extern float D_00507260[4];
 
 /**
  * @brief First light step: test every model in the renderer against its display's camera, fade the ones flagged to
  *        fade with distance, and list the visible ones with their depths.
- * @param renderer Renderer.
  */
-extern "C" void func_004D3780(LibRenderer* renderer)
+void LibRenderer::func_004D3780()
 {
     float far_factor;
     float near_factor;
 
-    if (renderer->light_list != 0)
+    if (light_list != 0)
     {
-        func_004E9290(renderer->light_list);
+        light_list->func_004E9290();
     }
 
-    LibCamera* camera = static_cast<LibCamera*>(renderer->manager->current_display);
+    LibCamera* camera = static_cast<LibCamera*>(manager->current_display);
 
     if (camera == 0)
     {
@@ -1346,12 +1338,12 @@ extern "C" void func_004D3780(LibRenderer* renderer)
 
     float distance = camera->projection_distance;
     camera->upload_clip_geometry();
-    renderer->unk4360.set_identity();
-    renderer->unk4360.m[0][0] = distance;
-    renderer->unk4360.m[1][1] = distance;
-    vu0_multiply_matrix(&renderer->unk4360, &renderer->unk4360, &camera->view_matrix);
-    ee_transpose_matrix(&renderer->unk4360, &renderer->unk4360);
-    vu0_load_vf24_vf27(&renderer->unk4360);
+    this->unk4360.set_identity();
+    this->unk4360.m[0][0] = distance;
+    this->unk4360.m[1][1] = distance;
+    vu0_multiply_matrix(&this->unk4360, &this->unk4360, &camera->view_matrix);
+    ee_transpose_matrix(&this->unk4360, &this->unk4360);
+    vu0_load_vf24_vf27(&this->unk4360);
 
     bool fogged = lib_camera_fog_on(camera) ? true : false;
     float cull_depth = camera->near_fog_distance + camera->near_fog_fraction * (camera->far_fog_distance - camera->near_fog_distance);
@@ -1389,21 +1381,21 @@ extern "C" void func_004D3780(LibRenderer* renderer)
     bool keep_spheres = false;
     unsigned __int128* spheres;
 
-    if (renderer->unk40d8.node_count != 0 && (renderer->unk40d2 == 1 || renderer->unk40d2 == 0))
+    if (this->unk40d8.node_count != 0 && (this->unk40d2 == 1 || this->unk40d2 == 0))
     {
         keep_spheres = true;
-        renderer->sphere_buffer = new (0) u8[0x8000];
-        spheres = reinterpret_cast<unsigned __int128*>(renderer->sphere_buffer);
+        this->sphere_buffer = new (0) u8[0x8000];
+        spheres = reinterpret_cast<unsigned __int128*>(this->sphere_buffer);
     }
 
     s32 count = 0;
-    LibListSentinel* node = &renderer->sentinel;
+    LibListSentinel* node = &this->sentinel;
 
     for (;;)
     {
         node = node->next;
 
-        if (at_list_end(&renderer->sentinel, node))
+        if (at_list_end(&this->sentinel, node))
         {
             break;
         }
@@ -1433,7 +1425,7 @@ extern "C" void func_004D3780(LibRenderer* renderer)
             model->depth = model->translation.z;
             model->draw_flags &= 0xFFEF;
             model->unk66 = 1;
-            reinterpret_cast<LibModel**>(renderer->unk7c)[count++] = model;
+            reinterpret_cast<LibModel**>(this->unk7c)[count++] = model;
             continue;
         }
 
@@ -1483,7 +1475,7 @@ extern "C" void func_004D3780(LibRenderer* renderer)
         }
         else if (loaded)
         {
-            lib_load_cull_camera(camera, &renderer->unk4360);
+            lib_load_cull_camera(camera, &this->unk4360);
             loaded = 0;
         }
 
@@ -1513,7 +1505,7 @@ extern "C" void func_004D3780(LibRenderer* renderer)
             position.z = matrix_row(matrix, 2)->w;
             vu0_load_position_vf5(&position);
             vu0_start_microprogram_d0_vf8(D_00507260);
-            float fade_distance = renderer->fade_distance;
+            float fade_distance = this->fade_distance;
             float fade_scale = 1.0f / fade_distance;
             vu0_wait_microprogram();
             vu0_read_vf6(&view_depth);
@@ -1601,7 +1593,7 @@ extern "C" void func_004D3780(LibRenderer* renderer)
             model->unk66 = outside;
         }
 
-        reinterpret_cast<LibModel**>(renderer->unk7c)[count++] = model;
+        reinterpret_cast<LibModel**>(this->unk7c)[count++] = model;
 
         if (fogged)
         {
@@ -1622,7 +1614,7 @@ extern "C" void func_004D3780(LibRenderer* renderer)
         }
     }
 
-    renderer->visible_count = count;
+    this->visible_count = count;
 }
 
 /**
@@ -1631,7 +1623,7 @@ extern "C" void func_004D3780(LibRenderer* renderer)
  * @param count Number of objects.
  * @param entries Objects to test.
  */
-extern "C" void func_004D4010(void* object, s32 count, void** entries)
+void func_004D4010(void* object, s32 count, void** entries)
 {
     LibRenderer* renderer = static_cast<LibRenderer*>(object);
     LibCamera* camera = static_cast<LibCamera*>(renderer->manager->current_display);
@@ -1803,7 +1795,7 @@ void LibRenderer::func_004D4560()
 
         if (main_packet != 0)
         {
-            func_004DC420(g_packet_queue, 0);
+            g_packet_queue->func_004DC420(0);
         }
     }
 
@@ -1982,7 +1974,7 @@ void LibRenderer::func_004D4700()
 /** @brief Start a frame: swap packet buffers and, with a list and a camera, build the frame's packets. */
 void LibRenderer::begin_frame()
 {
-    func_004D9A80(D_001B65FC, 0);
+    D_001B65FC->func_004D9A80(0);
     g_inverse_frame_ticks = 1.0f / g_frame_ticks;
 
     if (manager == 0)
@@ -1993,7 +1985,7 @@ void LibRenderer::begin_frame()
 
     func_004D99B0(D_001B65FC);
     manager->prepare_camera();
-    func_004C8390(manager);
+    manager->func_004C8390();
     unk40cb = 0;
     unk40a0 = 0;
     unk408c = 0;
@@ -2006,7 +1998,7 @@ void LibRenderer::begin_frame()
 
     if (current_count != 0 && manager->current_display != 0)
     {
-        D_001B65C8 = func_004DBCA0(display, 0);
+        D_001B65C8 = display->func_004DBCA0(0);
         unk40b0 = 0;
         func_004D4700();
         func_004D4560();
@@ -2053,7 +2045,7 @@ LibClass178B70::~LibClass178B70()
 }
 #pragma pop
 
-extern "C" s16 D_004ED300[11];
+extern s16 D_004ED300[11];
 
 /**
  * @brief Build the renderer's members, passes and per-layer cameras, then draw on a display.
@@ -2168,12 +2160,7 @@ inline u32 LibListReceiver::get_node_count() const
 }
 #pragma pop
 
-extern "C" void func_004D99B0(LibBusyObject* object);
-
-extern "C" s32 func_004D9A80(LibBusyObject* object, u8 channel);
-
-extern "C" u64 func_004DBCA0(LibCameraContext* display, s32 index);
+void func_004D99B0(LibBusyObject* object);
 
 s32 func_004DBEE0(LibPacketQueue* queue, s32 flag);
 
-void func_004DC420(LibPacketQueue* queue, s32 enable);

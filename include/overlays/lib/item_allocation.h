@@ -7,6 +7,13 @@
 /** Packed sixteen-byte item allocation record. */
 struct ItemCreationAllocationRecord
 {
+    /**
+     * @brief Store one of an allocation's eight factor codes after validating its checksum.
+     * @param slot Factor slot, 0 to 7; other slots change nothing.
+     * @param factor Factor code.
+     */
+    void func_0040DD20(u32 slot, s32 factor);
+
     union
     {
         u16 halves[2];

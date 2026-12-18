@@ -4,15 +4,8 @@
 #include "types.h"
 #include "overlays/1067-00/character_actor.h"
 
-#ifdef __cplusplus
 struct LibBlendSubTarget;
 class LibModel;
-#else
-typedef struct LibBlendSubTarget LibBlendSubTarget;
-typedef struct LibModel LibModel;
-#endif
-
-#ifdef __cplusplus
 
 /** Map effect that pulses a model's colour and glow and scrolls its second texture coordinates, with vtable D_157080. */
 class FieldColorPulseEffect : public FieldMapEffect
@@ -73,6 +66,5 @@ public:
     float cycle;
     LibBlendSubTarget* target;
 };
-#endif
 
 #endif

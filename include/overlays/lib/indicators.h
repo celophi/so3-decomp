@@ -5,27 +5,11 @@
 #include "main/decode.h"
 #include "overlays/lib/panel.h"
 
-#ifdef __cplusplus
 class ItemCreationClass172600;
 class LibListIndicator;
-#else
-typedef struct ItemCreationClass172600 ItemCreationClass172600;
-typedef struct LibListIndicator LibListIndicator;
-#endif
-
-#ifdef __cplusplus
 
 typedef ItemCreationClass172600 LibClass172600;
 typedef LibListIndicator LibClass1725D0;
-#endif
-#ifndef __cplusplus
-typedef struct ItemCreationClass172600 ItemCreationClass172600;
-typedef struct LibListIndicator LibListIndicator;
-#endif
-
-#ifdef __cplusplus
-extern "C" {
-#endif
 
 /**
  * @brief Place a list indicator and set its scroll extent and position.
@@ -49,11 +33,7 @@ s32 lib_list_indicator_init(LibListIndicator* object, float x, float y, float he
  * @return One on success, or zero when storage initialization fails.
  */
 s32 func_0041AD10(ItemCreationClass172600* object, float x, float y, float width, float height);
-#ifdef __cplusplus
-}
-#endif
 
-#ifdef __cplusplus
 /** Partial 0x58-byte list indicator with vtable D_1725D0: a bar showing how far a list is scrolled. */
 class LibListIndicator : public LibWidget
 {
@@ -131,7 +111,6 @@ static inline float lib_widget_container_alpha(const LibContainer* container)
 {
     return container->unkE0;
 }
-#endif
 
 /**
  * @brief Pack a screen position for a GS XYZ register.

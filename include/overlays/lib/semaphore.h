@@ -5,11 +5,6 @@
 #include "sdk/main/libkernl_00121940.h"
 #include "ee.h"
 
-#ifdef __cplusplus
-extern "C" s32 DIntr(void);
-
-extern "C" s32 EIntr(void);
-
 /** Lib's own copy of the resident interrupt lock, with vtable D_001724D8 in main data. */
 class LibInterruptLock
 {
@@ -140,6 +135,5 @@ public:
         }
     }
 };
-#endif
 
 #endif

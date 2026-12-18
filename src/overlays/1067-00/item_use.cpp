@@ -128,7 +128,7 @@ static inline s32 equipment_tactical_state(LibCharacterEquipment* equipment, s32
  */
 static inline u16 item_character_mask(ItemCreationAllocationRecord* allocation)
 {
-    return D_001B64F0[func_002E1870(allocation)].equipment_mask;
+    return D_001B64F0[catalog_index(allocation)].equipment_mask;
 }
 
 /**
@@ -149,7 +149,7 @@ static inline bool item_fits_character(s32 id, ItemCreationAllocationRecord* all
  * @param index Party position to use it on, or negative for none.
  * @return Whether any of its effects applies.
  */
-bool func_002DDB50(ItemCreationAllocationRecord* allocation, s32 index)
+bool can_use_item(ItemCreationAllocationRecord* allocation, s32 index)
 {
     ResidentEntryTable* table = resident_get_entry_table(resident_get_system());
     LibCharacterRecord* records = (LibCharacterRecord*)resident_find_entry(table, 2);
@@ -1697,14 +1697,12 @@ bool func_002DDB50(ItemCreationAllocationRecord* allocation, s32 index)
     return usable;
 }
 
-extern "C" {
-
 /**
  * @brief Read the catalog definition index from a valid allocation.
  * @param record Allocation record to read.
  * @return Definition index, or zero when the checksum differs.
  */
-u16 func_002E1870(ItemCreationAllocationRecord* record)
+u16 catalog_index(ItemCreationAllocationRecord* record)
 {
     return record->definition_index();
 }
@@ -1717,7 +1715,7 @@ u16 func_002E1870(ItemCreationAllocationRecord* record)
  * @param count Number of bytes.
  * @return Checksum.
  */
-extern "C" u32 func_002E18E0(void* object, const u8* data, s32 count)
+u32 func_002E18E0(void* object, const u8* data, s32 count)
 {
     u32 checksum = 0x8D3C43F9;
     s32 i;
@@ -1731,31 +1729,31 @@ extern "C" u32 func_002E18E0(void* object, const u8* data, s32 count)
     return checksum;
 }
 
-extern "C" u32 func_002E88F0(LibCharacterRecord* record);
+u32 decode_base_mp(LibCharacterRecord* record);
 
-extern "C" u32 func_002E8BC0(LibCharacterRecord* record);
+u32 decode_max_mp(LibCharacterRecord* record);
 
-extern "C" u32 func_002E8D00(LibCharacterRecord* record);
+u32 decode_base_hp(LibCharacterRecord* record);
 
-extern "C" u32 func_002E8DA0(LibCharacterRecord* record);
+u32 decode_max_hp(LibCharacterRecord* record);
 
-extern "C" void func_002E8EE0(LibCharacterRecord* records, s32 index, s32 item);
+void use_recovery_item(LibCharacterRecord* records, s32 index, s32 item);
 
-extern "C" s32 lib_character_set_hit(LibCharacterRecord* record, s32 hit);
+s32 lib_character_set_hit(LibCharacterRecord* record, s32 hit);
 
-extern "C" s32 lib_character_limit_hit(const LibCharacterRecord* record, s32 hit);
+s32 lib_character_limit_hit(const LibCharacterRecord* record, s32 hit);
 
-extern "C" s32 lib_character_set_defense(LibCharacterRecord* record, s32 defense);
+s32 lib_character_set_defense(LibCharacterRecord* record, s32 defense);
 
-extern "C" s32 lib_character_limit_defense(const LibCharacterRecord* record, s32 defense);
+s32 lib_character_limit_defense(const LibCharacterRecord* record, s32 defense);
 
-extern "C" s32 lib_character_set_intelligence(LibCharacterRecord* record, s32 intelligence);
+s32 lib_character_set_intelligence(LibCharacterRecord* record, s32 intelligence);
 
-extern "C" s32 lib_character_limit_intelligence(const LibCharacterRecord* record, s32 intelligence);
+s32 lib_character_limit_intelligence(const LibCharacterRecord* record, s32 intelligence);
 
-extern "C" s32 lib_character_set_attack(LibCharacterRecord* record, s32 attack);
+s32 lib_character_set_attack(LibCharacterRecord* record, s32 attack);
 
-extern "C" s32 lib_character_limit_attack(const LibCharacterRecord* record, s32 attack);
+s32 lib_character_limit_attack(const LibCharacterRecord* record, s32 attack);
 
 /**
  * @brief Give back a percentage of the maximum HP.
@@ -1764,7 +1762,7 @@ extern "C" s32 lib_character_limit_attack(const LibCharacterRecord* record, s32 
  */
 static inline void restore_hp(LibCharacterRecord* record, s32 percent)
 {
-    lower_hp(record, lib_character_get_hp(record) + (s32)func_002E8DA0(record) * percent / 100);
+    lower_hp(record, lib_character_get_hp(record) + (s32)decode_max_hp(record) * percent / 100);
 }
 
 /**
@@ -1774,7 +1772,7 @@ static inline void restore_hp(LibCharacterRecord* record, s32 percent)
  */
 static inline void restore_mp(LibCharacterRecord* record, s32 percent)
 {
-    lower_mp(record, lib_character_get_mp(record) + (s32)func_002E8BC0(record) * percent / 100);
+    lower_mp(record, lib_character_get_mp(record) + (s32)decode_max_mp(record) * percent / 100);
 }
 
 /**
@@ -1790,7 +1788,7 @@ static inline void change_effective_attack(LibCharacterRecord* record, s32 value
         record->encoded_effective_attack = value ^ 0x7DE3F7E3;
         record->attack_checksum = record->checksum_salt ^ (record->encoded_attack ^ (record->encoded_base_attack + record->encoded_effective_attack));
 
-        if (value < func_002E8600(record))
+        if (value < decode_attack(record))
         {
             lib_character_set_attack(record, value);
         }
@@ -1846,7 +1844,7 @@ static inline void change_effective_intelligence(LibCharacterRecord* record, s32
         record->encoded_effective_intelligence = value ^ 0x7DE3F7E3;
         record->hit_checksum = record->checksum_salt ^ (record->encoded_hit ^ (record->encoded_base_hit + record->encoded_effective_hit));
 
-        if (value < func_002E8440(record))
+        if (value < decode_intelligence(record))
         {
             lib_character_set_intelligence(record, value);
         }
@@ -1902,7 +1900,7 @@ static inline void change_effective_defense(LibCharacterRecord* record, s32 valu
         record->encoded_effective_defense = value ^ 0x7DE3F7E3;
         record->defense_checksum = record->checksum_salt ^ (record->encoded_defense ^ (record->encoded_base_defense + record->encoded_effective_defense));
 
-        if (value < func_002E8270(record))
+        if (value < decode_defense(record))
         {
             lib_character_set_defense(record, value);
         }
@@ -1958,7 +1956,7 @@ static inline void change_effective_hit(LibCharacterRecord* record, s32 value)
         record->encoded_effective_hit = value ^ 0x7DE3F7E3;
         record->hit_checksum = record->checksum_salt ^ (record->encoded_hit ^ (record->encoded_base_hit + record->encoded_effective_hit));
 
-        if (value < func_002E80A0(record))
+        if (value < decode_hit(record))
         {
             lib_character_set_hit(record, value);
         }
@@ -2122,14 +2120,14 @@ static inline void store_tactical_state(LibCharacterEquipment* equipment, s32 in
  * @param character Party position.
  * @return -1 or 0 when it can't be used, 1 when it was used up, 2 when it was used and kept.
  */
-s32 func_002E19D0(ItemCreationAllocationRecord* record, s32 character)
+s32 use_item_on_member(ItemCreationAllocationRecord* record, s32 character)
 {
     if (record == 0)
     {
         return -1;
     }
 
-    if (func_002DDB50(record, character) == 0)
+    if (can_use_item(record, character) == 0)
     {
         return 0;
     }
@@ -2151,7 +2149,7 @@ s32 func_002E19D0(ItemCreationAllocationRecord* record, s32 character)
 
         if (effect != 0)
         {
-            func_002E8EE0(records, character, effect);
+            use_recovery_item(records, character, effect);
 
             switch (effect)
             {
@@ -2160,7 +2158,7 @@ s32 func_002E19D0(ItemCreationAllocationRecord* record, s32 character)
 
                 if (resident_next_random_word() % 10 == 0)
                 {
-                    raise_base_hp(&records[character], func_002E8D00(&records[character]) - 1);
+                    raise_base_hp(&records[character], decode_base_hp(&records[character]) - 1);
                 }
 
                 break;
@@ -2169,7 +2167,7 @@ s32 func_002E19D0(ItemCreationAllocationRecord* record, s32 character)
 
                 if (resident_next_random_word() % 20 == 0)
                 {
-                    raise_base_hp(&records[character], func_002E8D00(&records[character]) - 1);
+                    raise_base_hp(&records[character], decode_base_hp(&records[character]) - 1);
                 }
 
                 break;
@@ -2178,7 +2176,7 @@ s32 func_002E19D0(ItemCreationAllocationRecord* record, s32 character)
 
                 if (resident_next_random_word() % 50 == 0)
                 {
-                    raise_base_hp(&records[character], func_002E8D00(&records[character]) - 1);
+                    raise_base_hp(&records[character], decode_base_hp(&records[character]) - 1);
                 }
 
                 break;
@@ -2188,7 +2186,7 @@ s32 func_002E19D0(ItemCreationAllocationRecord* record, s32 character)
 
                 if (resident_next_random_word() % 10 == 0)
                 {
-                    raise_base_hp(&records[character], func_002E8D00(&records[character]) - 5);
+                    raise_base_hp(&records[character], decode_base_hp(&records[character]) - 5);
                 }
 
                 break;
@@ -2198,7 +2196,7 @@ s32 func_002E19D0(ItemCreationAllocationRecord* record, s32 character)
 
                 if (resident_next_random_word() % 20 == 0)
                 {
-                    raise_base_hp(&records[character], func_002E8D00(&records[character]) - 5);
+                    raise_base_hp(&records[character], decode_base_hp(&records[character]) - 5);
                 }
 
                 break;
@@ -2208,7 +2206,7 @@ s32 func_002E19D0(ItemCreationAllocationRecord* record, s32 character)
 
                 if (resident_next_random_word() % 50 == 0)
                 {
-                    raise_base_hp(&records[character], func_002E8D00(&records[character]) - 5);
+                    raise_base_hp(&records[character], decode_base_hp(&records[character]) - 5);
                 }
 
                 break;
@@ -2225,15 +2223,15 @@ s32 func_002E19D0(ItemCreationAllocationRecord* record, s32 character)
 
                 break;
             case 0x143:
-                lower_mp(&records[character], lib_character_get_mp(&records[character]) - (s32)func_002E8BC0(&records[character]) * 90 / 100);
+                lower_mp(&records[character], lib_character_get_mp(&records[character]) - (s32)decode_max_mp(&records[character]) * 90 / 100);
                 break;
             case 0x14A:
-                raise_max_hp(&records[character], func_002E8DA0(&records[character]) + (s32)func_002E8D00(&records[character]) * 10 / 100);
-                raise_base_hp(&records[character], (s32)func_002E8D00(&records[character]) * 110 / 100);
+                raise_max_hp(&records[character], decode_max_hp(&records[character]) + (s32)decode_base_hp(&records[character]) * 10 / 100);
+                raise_base_hp(&records[character], (s32)decode_base_hp(&records[character]) * 110 / 100);
                 break;
             case 0x14B:
-                raise_max_mp(&records[character], func_002E8BC0(&records[character]) + (s32)func_002E88F0(&records[character]) * 10 / 100);
-                raise_base_mp(&records[character], (s32)func_002E88F0(&records[character]) * 110 / 100);
+                raise_max_mp(&records[character], decode_max_mp(&records[character]) + (s32)decode_base_mp(&records[character]) * 10 / 100);
+                raise_base_mp(&records[character], (s32)decode_base_mp(&records[character]) * 110 / 100);
                 break;
             case 0x14C:
                 change_effective_attack(&records[character], character_effective_attack(&records[character]) + 2);
@@ -2261,12 +2259,12 @@ s32 func_002E19D0(ItemCreationAllocationRecord* record, s32 character)
                 change_agility(&records[character], character_agility(&records[character]) + 2);
                 break;
             case 0x151:
-                raise_max_hp(&records[character], func_002E8DA0(&records[character]) + (s32)func_002E8D00(&records[character]) * 15 / 100);
-                raise_base_hp(&records[character], func_002E8D00(&records[character]) + (s32)func_002E8D00(&records[character]) * 15 / 100);
+                raise_max_hp(&records[character], decode_max_hp(&records[character]) + (s32)decode_base_hp(&records[character]) * 15 / 100);
+                raise_base_hp(&records[character], decode_base_hp(&records[character]) + (s32)decode_base_hp(&records[character]) * 15 / 100);
                 break;
             case 0x152:
-                raise_max_mp(&records[character], func_002E8BC0(&records[character]) + (s32)func_002E88F0(&records[character]) * 15 / 100);
-                raise_base_mp(&records[character], func_002E88F0(&records[character]) + (s32)func_002E88F0(&records[character]) * 15 / 100);
+                raise_max_mp(&records[character], decode_max_mp(&records[character]) + (s32)decode_base_mp(&records[character]) * 15 / 100);
+                raise_base_mp(&records[character], decode_base_mp(&records[character]) + (s32)decode_base_mp(&records[character]) * 15 / 100);
                 break;
             case 0x153:
                 change_effective_attack(&records[character], character_effective_attack(&records[character]) + 4);
@@ -2343,15 +2341,15 @@ s32 func_002E19D0(ItemCreationAllocationRecord* record, s32 character)
                 break;
             case 0x107:
                 find_values()->unk188[14] = 180;
-                static_cast<FieldClass152350*>(g_field_context_ref->context->unk18)->unk638 = 1800.0f;
+                static_cast<FieldPlayerActor*>(g_field_context_ref->context->player)->repel_time = 1800.0f;
                 break;
             case 0x108:
                 find_values()->unk188[14] = 360;
-                static_cast<FieldClass152350*>(g_field_context_ref->context->unk18)->unk638 = 3600.0f;
+                static_cast<FieldPlayerActor*>(g_field_context_ref->context->player)->repel_time = 3600.0f;
                 break;
             case 0x109:
                 find_values()->unk188[14] = 720;
-                static_cast<FieldClass152350*>(g_field_context_ref->context->unk18)->unk638 = 7200.0f;
+                static_cast<FieldPlayerActor*>(g_field_context_ref->context->player)->repel_time = 7200.0f;
                 break;
             case 0x16C:
                 chance += 1;
@@ -2668,7 +2666,7 @@ s32 func_002E19D0(ItemCreationAllocationRecord* record, s32 character)
  * @param agility Effective agility.
  * @return Stored effective agility, or zero for an invalid checksum.
  */
-extern "C" s32 lib_character_set_effective_agility(LibCharacterRecord* record, s32 agility)
+s32 lib_character_set_effective_agility(LibCharacterRecord* record, s32 agility)
 {
     if (record->agility_checksum != (record->checksum_salt ^ (record->encoded_agility ^ (record->encoded_base_agility + record->encoded_effective_agility))))
     {
@@ -2710,7 +2708,7 @@ s32 lib_character_get_effective_agility(const LibCharacterRecord* record)
  * @param agility Agility to limit.
  * @return Limited agility.
  */
-extern "C" s32 lib_character_limit_agility(const LibCharacterRecord* record, s32 agility)
+s32 lib_character_limit_agility(const LibCharacterRecord* record, s32 agility)
 {
     return limit_by_type(record, agility, 9999, 9999);
 }
@@ -2721,7 +2719,7 @@ extern "C" s32 lib_character_limit_agility(const LibCharacterRecord* record, s32
  * @param hit HIT to store.
  * @return Stored HIT, or zero for an invalid checksum.
  */
-extern "C" s32 lib_character_set_hit(LibCharacterRecord* record, s32 hit)
+s32 lib_character_set_hit(LibCharacterRecord* record, s32 hit)
 {
     if (record->hit_checksum != (record->checksum_salt ^ (record->encoded_hit ^ (record->encoded_base_hit + record->encoded_effective_hit))))
     {
@@ -2745,7 +2743,7 @@ extern "C" s32 lib_character_set_hit(LibCharacterRecord* record, s32 hit)
  * @param record Character record.
  * @return HIT, or zero for an invalid checksum.
  */
-s32 func_002E80A0(const LibCharacterRecord* record)
+s32 decode_hit(const LibCharacterRecord* record)
 {
     u32 check = record->checksum_salt ^ (record->encoded_hit ^ (record->encoded_base_hit + record->encoded_effective_hit));
 
@@ -2763,7 +2761,7 @@ s32 func_002E80A0(const LibCharacterRecord* record)
  * @param hit HIT to limit.
  * @return Limited HIT.
  */
-extern "C" s32 lib_character_limit_hit(const LibCharacterRecord* record, s32 hit)
+s32 lib_character_limit_hit(const LibCharacterRecord* record, s32 hit)
 {
     return limit_by_type(record, hit, 9999, 9999);
 }
@@ -2774,7 +2772,7 @@ extern "C" s32 lib_character_limit_hit(const LibCharacterRecord* record, s32 hit
  * @param defense Defense to store.
  * @return Stored defense, or zero for an invalid checksum.
  */
-extern "C" s32 lib_character_set_defense(LibCharacterRecord* record, s32 defense)
+s32 lib_character_set_defense(LibCharacterRecord* record, s32 defense)
 {
     if (record->defense_checksum != (record->checksum_salt ^ (record->encoded_defense ^ (record->encoded_base_defense + record->encoded_effective_defense))))
     {
@@ -2798,7 +2796,7 @@ extern "C" s32 lib_character_set_defense(LibCharacterRecord* record, s32 defense
  * @param record Character record.
  * @return Defense, or zero for an invalid checksum.
  */
-s32 func_002E8270(const LibCharacterRecord* record)
+s32 decode_defense(const LibCharacterRecord* record)
 {
     u32 check = record->checksum_salt ^ (record->encoded_defense ^ (record->encoded_base_defense + record->encoded_effective_defense));
 
@@ -2816,7 +2814,7 @@ s32 func_002E8270(const LibCharacterRecord* record)
  * @param defense Defense to limit.
  * @return Limited defense.
  */
-extern "C" s32 lib_character_limit_defense(const LibCharacterRecord* record, s32 defense)
+s32 lib_character_limit_defense(const LibCharacterRecord* record, s32 defense)
 {
     return limit_by_type_above(record, defense, 9999, 9999, 99999, 99999);
 }
@@ -2827,7 +2825,7 @@ extern "C" s32 lib_character_limit_defense(const LibCharacterRecord* record, s32
  * @param intelligence Intelligence to store.
  * @return Stored intelligence, or zero for an invalid checksum.
  */
-extern "C" s32 lib_character_set_intelligence(LibCharacterRecord* record, s32 intelligence)
+s32 lib_character_set_intelligence(LibCharacterRecord* record, s32 intelligence)
 {
     if (record->hit_checksum != (record->checksum_salt ^ (record->encoded_hit ^ (record->encoded_base_hit + record->encoded_effective_hit))))
     {
@@ -2851,7 +2849,7 @@ extern "C" s32 lib_character_set_intelligence(LibCharacterRecord* record, s32 in
  * @param record Character record.
  * @return Intelligence, or zero for an invalid checksum.
  */
-s32 func_002E8440(const LibCharacterRecord* record)
+s32 decode_intelligence(const LibCharacterRecord* record)
 {
     u32 check = record->checksum_salt ^ (record->encoded_hit ^ (record->encoded_base_hit + record->encoded_effective_hit));
 
@@ -2869,7 +2867,7 @@ s32 func_002E8440(const LibCharacterRecord* record)
  * @param intelligence Intelligence to limit.
  * @return Limited intelligence.
  */
-extern "C" s32 lib_character_limit_intelligence(const LibCharacterRecord* record, s32 intelligence)
+s32 lib_character_limit_intelligence(const LibCharacterRecord* record, s32 intelligence)
 {
     return limit_by_type(record, intelligence, 9999, 9999);
 }
@@ -2880,7 +2878,7 @@ extern "C" s32 lib_character_limit_intelligence(const LibCharacterRecord* record
  * @param attack Attack to store.
  * @return Stored attack, or zero for an invalid checksum.
  */
-extern "C" s32 lib_character_set_attack(LibCharacterRecord* record, s32 attack)
+s32 lib_character_set_attack(LibCharacterRecord* record, s32 attack)
 {
     if (record->attack_checksum != (record->checksum_salt ^ (record->encoded_attack ^ (record->encoded_base_attack + record->encoded_effective_attack))))
     {
@@ -2904,7 +2902,7 @@ extern "C" s32 lib_character_set_attack(LibCharacterRecord* record, s32 attack)
  * @param record Character record.
  * @return Attack, or zero for an invalid checksum.
  */
-s32 func_002E8600(const LibCharacterRecord* record)
+s32 decode_attack(const LibCharacterRecord* record)
 {
     u32 check = record->checksum_salt ^ (record->encoded_attack ^ (record->encoded_base_attack + record->encoded_effective_attack));
 
@@ -2922,7 +2920,7 @@ s32 func_002E8600(const LibCharacterRecord* record)
  * @param attack Attack to limit.
  * @return Limited attack.
  */
-extern "C" s32 lib_character_limit_attack(const LibCharacterRecord* record, s32 attack)
+s32 lib_character_limit_attack(const LibCharacterRecord* record, s32 attack)
 {
     return limit_by_type(record, attack, 9999, 99999);
 }
@@ -2935,7 +2933,7 @@ extern "C" s32 lib_character_limit_attack(const LibCharacterRecord* record, s32 
  * @param mp MP to store.
  * @return Stored MP, or zero for an invalid checksum.
  */
-extern "C" s32 lib_character_set_mp(LibCharacterRecord* record, s32 mp)
+s32 lib_character_set_mp(LibCharacterRecord* record, s32 mp)
 {
     if (record->mp_checksum != (record->checksum_salt ^ (record->encoded_mp ^ (record->encoded_base_mp + record->encoded_max_mp))))
     {
@@ -2971,7 +2969,7 @@ extern "C" s32 lib_character_set_mp(LibCharacterRecord* record, s32 mp)
  * @param record Character record.
  * @return Base MP, or zero for an invalid checksum.
  */
-extern "C" u32 func_002E88F0(LibCharacterRecord* record)
+u32 decode_base_mp(LibCharacterRecord* record)
 {
     u32 first = record->encoded_base_mp;
     u32 salt = record->encoded_max_mp;
@@ -3005,7 +3003,7 @@ extern "C" u32 func_002E88F0(LibCharacterRecord* record)
  * @param hp HP to store.
  * @return Stored HP, or zero for an invalid checksum.
  */
-extern "C" s32 lib_character_set_hp(LibCharacterRecord* record, s32 hp)
+s32 lib_character_set_hp(LibCharacterRecord* record, s32 hp)
 {
     if (record->hp_checksum != (record->checksum_salt ^ (record->encoded_hp ^ (record->encoded_base_hp + record->encoded_max_hp))))
     {
@@ -3040,7 +3038,7 @@ extern "C" s32 lib_character_set_hp(LibCharacterRecord* record, s32 hp)
  * @param record Character record.
  * @return Maximum MP, or zero for an invalid checksum.
  */
-extern "C" u32 func_002E8BC0(LibCharacterRecord* record)
+u32 decode_max_mp(LibCharacterRecord* record)
 {
     u32 first = record->encoded_base_mp;
     u32 salt = record->encoded_max_mp;
@@ -3071,7 +3069,7 @@ extern "C" u32 func_002E8BC0(LibCharacterRecord* record)
  * @param record Character record.
  * @return Current MP, or zero for an invalid checksum.
  */
-extern "C" u32 lib_character_get_mp(LibCharacterRecord* record)
+u32 lib_character_get_mp(LibCharacterRecord* record)
 {
     u32 first = record->encoded_base_mp;
     u32 salt = record->encoded_max_mp;
@@ -3102,7 +3100,7 @@ extern "C" u32 lib_character_get_mp(LibCharacterRecord* record)
  * @param record Character record.
  * @return Base HP, or zero for an invalid checksum.
  */
-extern "C" u32 func_002E8D00(LibCharacterRecord* record)
+u32 decode_base_hp(LibCharacterRecord* record)
 {
     u32 first = record->encoded_base_hp;
     u32 salt = record->encoded_max_hp;
@@ -3133,7 +3131,7 @@ extern "C" u32 func_002E8D00(LibCharacterRecord* record)
  * @param record Character record.
  * @return Maximum HP, or zero for an invalid checksum.
  */
-extern "C" u32 func_002E8DA0(LibCharacterRecord* record)
+u32 decode_max_hp(LibCharacterRecord* record)
 {
     u32 first = record->encoded_base_hp;
     u32 salt = record->encoded_max_hp;
@@ -3164,7 +3162,7 @@ extern "C" u32 func_002E8DA0(LibCharacterRecord* record)
  * @param record Character record.
  * @return Current HP, or zero for an invalid checksum.
  */
-extern "C" u32 lib_character_get_hp(LibCharacterRecord* record)
+u32 lib_character_get_hp(LibCharacterRecord* record)
 {
     u32 first = record->encoded_base_hp;
     u32 salt = record->encoded_max_hp;
@@ -3196,7 +3194,7 @@ extern "C" u32 lib_character_get_hp(LibCharacterRecord* record)
  * @param index Character the single-target items apply to.
  * @param item Item type.
  */
-extern "C" void func_002E8EE0(LibCharacterRecord* records, s32 index, s32 item)
+void use_recovery_item(LibCharacterRecord* records, s32 index, s32 item)
 {
     switch (item)
     {
@@ -3468,5 +3466,4 @@ extern "C" void func_002E8EE0(LibCharacterRecord* records, s32 index, s32 item)
 
         break;
     }
-}
 }

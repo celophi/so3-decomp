@@ -34,8 +34,6 @@ extern const u8 D_3E3FE8[];
 extern const u8 D_3E3FF8[];
 extern const u8 D_3E41A8[];
 
-
-
 INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_003806E0", func_003806E0);
 
 INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_003806E0", func_00380700);
@@ -58,7 +56,7 @@ INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_003806E0", func_003811
 
 void func_00381280(void* object)
 {
-    NestedWordResultOwnertext_003806E0* receiver = object;
+    NestedWordResultOwnertext_003806E0* receiver = (NestedWordResultOwnertext_003806E0*)object;
     receiver->unk460 = func_473390(receiver->unk50, D_3E3FE8);
 }
 
@@ -113,7 +111,7 @@ INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_003806E0", func_00382D
 
 void func_00382E30(void* object)
 {
-    NestedWordResultOwnertext_003806E0* receiver = object;
+    NestedWordResultOwnertext_003806E0* receiver = (NestedWordResultOwnertext_003806E0*)object;
     receiver->unk464 = func_4737E0(receiver->unk50, D_3E3FF8);
 }
 
@@ -189,7 +187,7 @@ INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_003806E0", func_003874
 /** Store 0x2 at receiver offset 0x1AC. */
 void func_00387650(void* object)
 {
-    ConstantByteSetterOwnertext_003806E0* receiver = object;
+    ConstantByteSetterOwnertext_003806E0* receiver = (ConstantByteSetterOwnertext_003806E0*)object;
     receiver->unk1ac = 0x2;
 }
 
@@ -298,7 +296,7 @@ INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_003806E0", func_0038F8
 
 void func_0038FA20(void* object)
 {
-    NestedWordResultOwnertext_003806E0* receiver = object;
+    NestedWordResultOwnertext_003806E0* receiver = (NestedWordResultOwnertext_003806E0*)object;
     receiver->unk494 = func_473040(receiver->unk50, D_3E41A8);
 }
 

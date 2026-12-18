@@ -1,5 +1,7 @@
 #include "include_asm.h"
 #include "types.h"
+#include "overlays/lib/shadow_caster.h"
+#include "vu0.h"
 
 typedef struct ByteClearOwnertext_0024DBF0
 {
@@ -111,7 +113,7 @@ INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0024DBF0", func_002587
 
 void func_00258880(void* object)
 {
-    ByteClearOwnertext_0024DBF0* receiver = object;
+    ByteClearOwnertext_0024DBF0* receiver = (ByteClearOwnertext_0024DBF0*)object;
     receiver->unk64a = 0;
 }
 
@@ -147,7 +149,13 @@ INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0024DBF0", func_00259A
 
 INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0024DBF0", func_00259B40);
 
-INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0024DBF0", func_00259C90);
+/**
+ * @brief Recompute the RGBA factor from the stored base and modulation factors.
+ */
+void LibTextBufferState::lib_update_color_factor()
+{
+    vu0_multiply_xyzw(&combined_color_factor, &base_color_factor, &color_modulation);
+}
 
 INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0024DBF0", func_00259CB0);
 
@@ -157,7 +165,7 @@ INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0024DBF0", func_0025A6
 
 INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0024DBF0", func_0025A650);
 
-INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0024DBF0", func_0025A750);
+INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0024DBF0", destroy__12LibModelBaseFv);
 
 INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0024DBF0", func_0025A7A0);
 

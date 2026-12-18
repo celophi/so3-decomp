@@ -37,11 +37,11 @@
 
 class LibCameraContext;
 
-extern "C" u64 D_001B6560;
+extern u64 D_001B6560;
 
 #pragma inline_depth(7)
 
-extern "C" float D_001B6554;
+extern float D_001B6554;
 
 /** @brief Update the transform and mark the renderer's first pass ready. */
 void LibClass1748D0::update()
@@ -93,7 +93,6 @@ struct LibScreenPoint
  * @brief Write a Gouraud-shaded strip or fan of perspective-textured vertices into the object's packet: each vertex's
  *        colour, its ST from the projected screen point, and its XYZF2, with the drawing kick suppressed for the
  *        vertex and the two after it when a vertex falls outside the drawing area or the depth range.
- * @param object Object whose packet is written.
  * @param count Number of vertices.
  * @param positions Vertex positions.
  * @param attributes Per-vertex attribute vectors for the 0x958 microprogram.
@@ -101,15 +100,14 @@ struct LibScreenPoint
  * @param blend Nonzero to alpha blend.
  * @param fan Nonzero for a fan, zero for a strip.
  */
-extern "C" void func_0044D1D0(LibClass1748D0* object, s32 count, LibVector4* positions, LibVector4* attributes,
-                              u32* colors, u8 blend, s32 fan)
+void LibClass1748D0::func_0044D1D0(s32 count, LibVector4* positions, LibVector4* attributes, u32* colors, u8 blend, s32 fan)
 {
-    if (object->packet == 0)
+    if (this->packet == 0)
     {
         return;
     }
 
-    u64* cursor = reinterpret_cast<u64*>(resident_packet_reserve(object->packet, 0));
+    u64* cursor = reinterpret_cast<u64*>(resident_packet_reserve(this->packet, 0));
     LibCameraContext* display = static_cast<LibRenderer*>(g_renderer)->display;
     LibDisplayArea& area = display->display_area;
     // TODO: Left over from the 2D sibling; only their loads survive, but the game has them.
@@ -119,8 +117,8 @@ extern "C" void func_0044D1D0(LibClass1748D0* object, s32 count, LibVector4* pos
     float half_height = 0.5f * (float)area.height;
     float right = (float)area.width + (2048.0f - half_width);
     float bottom = (float)area.height + (2048.0f - half_height);
-    s32 nearest = object->unk238;
-    s32 farthest = object->unk23c;
+    s32 nearest = this->unk238;
+    s32 farthest = this->unk23c;
     *cursor++ = GIF_TAG_NREG(1) | 1;
     *cursor = 0;
     reinterpret_cast<GsGifTag*>(cursor - 1)->fields.register0 = GIF_REGISTER_AD;
@@ -160,8 +158,8 @@ extern "C" void func_0044D1D0(LibClass1748D0* object, s32 count, LibVector4* pos
         cursor[3] = (u64)((colors[i] & 0xFF0000) >> 16) | (u64)(colors[i] & 0xFF000000) << 8;
         vu0_scale_by_q();
         vu0_store_point_start_958(&attributes[i], &screen);
-        s = s_scale * (half_width + (screen.x - 2048.0f) * object->unk24c);
-        t = t_scale * (half_height + (screen.y - 2048.0f) * object->unk250);
+        s = s_scale * (half_width + (screen.x - 2048.0f) * this->unk24c);
+        t = t_scale * (half_height + (screen.y - 2048.0f) * this->unk250);
         cursor[0] = ((s64)*reinterpret_cast<s32*>(&s) & 0xFFFFFFFF) | (s64)*reinterpret_cast<s32*>(&t) << 32;
         cursor[1] = 0x3F800000;
         cursor += 4;
@@ -203,14 +201,13 @@ extern "C" void func_0044D1D0(LibClass1748D0* object, s32 count, LibVector4* pos
         cursor += 2;
     }
 
-    resident_packet_align_cursor(object->packet, reinterpret_cast<u8*>(cursor));
+    resident_packet_align_cursor(this->packet, reinterpret_cast<u8*>(cursor));
 }
 
 /**
  * @brief Add a textured, perspective-projected triangle strip or fan to the object's packet: each point is
  *        transformed by the matrix in vf1-vf4, its ST coordinates come from the screen position scaled by unk24c /
  *        unk250, and a vertex whose last three points left the screen or depth range is drawn without a kick.
- * @param object Object whose packet to extend.
  * @param count Number of vertices.
  * @param positions Vertex positions.
  * @param attributes Vertex vectors for microprogram 0x958.
@@ -218,15 +215,14 @@ extern "C" void func_0044D1D0(LibClass1748D0* object, s32 count, LibVector4* pos
  * @param blend Nonzero to alpha blend.
  * @param fan Nonzero for a fan, zero for a strip.
  */
-extern "C" void func_0044D600(LibClass1748D0* object, s32 count, LibVector4* positions, LibVector4* attributes,
-                              u32 color, u8 blend, s32 fan)
+void LibClass1748D0::func_0044D600(s32 count, LibVector4* positions, LibVector4* attributes, u32 color, u8 blend, s32 fan)
 {
-    if (object->packet == 0)
+    if (this->packet == 0)
     {
         return;
     }
 
-    u64* cursor = reinterpret_cast<u64*>(resident_packet_reserve(object->packet, 0));
+    u64* cursor = reinterpret_cast<u64*>(resident_packet_reserve(this->packet, 0));
     LibCameraContext* display = static_cast<LibRenderer*>(g_renderer)->display;
     LibDisplayArea& area = display->display_area;
     // TODO: Left over from the 2D sibling; only their loads survive, but the game has them.
@@ -236,8 +232,8 @@ extern "C" void func_0044D600(LibClass1748D0* object, s32 count, LibVector4* pos
     float half_height = 0.5f * (float)area.height;
     float right = (float)area.width + (2048.0f - half_width);
     float bottom = (float)area.height + (2048.0f - half_height);
-    s32 nearest = object->unk238;
-    s32 farthest = object->unk23c;
+    s32 nearest = this->unk238;
+    s32 farthest = this->unk23c;
     *cursor++ = GIF_TAG_NREG(1) | 2;
     *cursor = 0;
     reinterpret_cast<GsGifTag*>(cursor - 1)->fields.register0 = GIF_REGISTER_AD;
@@ -275,8 +271,8 @@ extern "C" void func_0044D600(LibClass1748D0* object, s32 count, LibVector4* pos
         vu0_transform_point(&positions[i]);
         vu0_start_divide_by_w();
         vu0_store_projected_start_958(&attributes[i], &screen);
-        s = s_scale * (half_width + (screen.x - 2048.0f) * object->unk24c);
-        t = t_scale * (half_height + (screen.y - 2048.0f) * object->unk250);
+        s = s_scale * (half_width + (screen.x - 2048.0f) * this->unk24c);
+        t = t_scale * (half_height + (screen.y - 2048.0f) * this->unk250);
         cursor[0] = ((s64)*reinterpret_cast<s32*>(&s) & 0xFFFFFFFF) | (s64)*reinterpret_cast<s32*>(&t) << 32;
 
         if (!unclipped)
@@ -317,7 +313,7 @@ extern "C" void func_0044D600(LibClass1748D0* object, s32 count, LibVector4* pos
         cursor += 2;
     }
 
-    resident_packet_align_cursor(object->packet, reinterpret_cast<u8*>(cursor));
+    resident_packet_align_cursor(this->packet, reinterpret_cast<u8*>(cursor));
 }
 
 /**
@@ -331,7 +327,7 @@ extern "C" void func_0044D600(LibClass1748D0* object, s32 count, LibVector4* pos
  * @param blend Nonzero to alpha blend.
  * @param fan Nonzero for a triangle fan, zero for a strip.
  */
-extern "C" void func_0044D9C0(LibClass1748D0* object, s32 count, const LibScreenVertex* vertices, u32 depth, u32 color,
+void func_0044D9C0(LibClass1748D0* object, s32 count, const LibScreenVertex* vertices, u32 depth, u32 color,
                               s32 blend, s32 fan)
 {
     if (object->packet == 0)
@@ -392,7 +388,7 @@ struct LibDepthStatePacket
  * test, and the clamp mode.
  * @param object Object whose packet to extend.
  */
-extern "C" void func_0044E080(LibClass1748D0* object)
+void func_0044E080(LibClass1748D0* object)
 {
     if (object->packet == 0)
     {
@@ -413,7 +409,7 @@ extern "C" void func_0044E080(LibClass1748D0* object)
 }
 
 /** TEX0_1 value LibClass1748D0 draws with. */
-extern "C" u64 D_001B6560;
+extern u64 D_001B6560;
 
 /**
  * @brief Read the renderer's ZBUF_1 value.
@@ -533,12 +529,9 @@ LibClass1748D0::LibClass1748D0()
     set_default_draw_bucket();
 }
 
-extern "C" LibVector4 D_00508250[];
+extern LibVector4 D_00508250[];
 
-extern "C" LibVector4 D_0050A250[];
-
-extern "C" void func_0044D600(LibClass1748D0* object, s32 count, LibVector4* vertices, LibVector4* offsets, u32 unk,
-                              u8 blend, s32 unk2);
+extern LibVector4 D_0050A250[];
 
 /**
  * @brief Build a waving grid: each row of the strip is offset by a row sine wave that flips sign every column, and
@@ -617,7 +610,7 @@ void LibClass174970::build_packet(const void* matrix, void* context)
                 x += step;
             }
 
-            func_0044D600(this, column_count * 2, D_00508250, D_0050A250, unk298, blend, 0);
+            func_0044D600(column_count * 2, D_00508250, D_0050A250, unk298, blend, 0);
         }
         else
         {
@@ -640,7 +633,7 @@ void LibClass174970::build_packet(const void* matrix, void* context)
                 x += step;
             }
 
-            func_0044D600(this, column_count * 2, D_00508250, D_0050A250, unk298, blend, 0);
+            func_0044D600(column_count * 2, D_00508250, D_0050A250, unk298, blend, 0);
         }
 
         y = next_y;
@@ -676,7 +669,7 @@ LibClass174970::LibClass174970()
     packet = 0;
 }
 
-extern "C" u32 D_0050C250[];
+extern u32 D_0050C250[];
 
 /**
  * @brief Build a waving disc: rows of rings from the inner to the outer radius, each ring turned by its own sine
@@ -787,7 +780,7 @@ void LibClass174AC0::build_packet(const void* matrix, void* context)
                     *colors++ = color;
                 }
 
-                func_0044D1D0(this, column_count + 1, fan_positions, fan_offsets, fan_colors, blend, 1);
+                func_0044D1D0(column_count + 1, fan_positions, fan_offsets, fan_colors, blend, 1);
             }
             else
             {
@@ -815,7 +808,7 @@ void LibClass174AC0::build_packet(const void* matrix, void* context)
                     colors += 2;
                 }
 
-                func_0044D1D0(this, column_count * 2, D_00508250, D_0050A250, D_0050C250, blend, 0);
+                func_0044D1D0(column_count * 2, D_00508250, D_0050A250, D_0050C250, blend, 0);
             }
 
             break;
@@ -858,7 +851,7 @@ void LibClass174AC0::build_packet(const void* matrix, void* context)
                 colors += 2;
             }
 
-            func_0044D1D0(this, column_count * 2, D_00508250, D_0050A250, D_0050C250, blend, 0);
+            func_0044D1D0(column_count * 2, D_00508250, D_0050A250, D_0050C250, blend, 0);
             break;
         }
 
@@ -1036,7 +1029,7 @@ void LibClass174B70::build_packet(const void* matrix, void* context)
                         *colors++ = color;
                     }
 
-                    func_0044D1D0(this, column_count + 1, fan_positions, fan_offsets, fan_colors, blend, 1);
+                    func_0044D1D0(column_count + 1, fan_positions, fan_offsets, fan_colors, blend, 1);
                 }
                 else
                 {
@@ -1061,7 +1054,7 @@ void LibClass174B70::build_packet(const void* matrix, void* context)
                         colors += 2;
                     }
 
-                    func_0044D1D0(this, column_count * 2, D_00508250, D_0050A250, D_0050C250, blend, 0);
+                    func_0044D1D0(column_count * 2, D_00508250, D_0050A250, D_0050C250, blend, 0);
                 }
 
                 break;
@@ -1103,7 +1096,7 @@ void LibClass174B70::build_packet(const void* matrix, void* context)
                     colors += 2;
                 }
 
-                func_0044D1D0(this, column_count * 2, D_00508250, D_0050A250, D_0050C250, blend, 0);
+                func_0044D1D0(column_count * 2, D_00508250, D_0050A250, D_0050C250, blend, 0);
                 break;
             }
         }
@@ -1139,7 +1132,7 @@ void LibClass174B70::build_packet(const void* matrix, void* context)
                         *colors++ = color;
                     }
 
-                    func_0044D1D0(this, column_count + 1, fan_positions, fan_offsets, fan_colors, blend, 1);
+                    func_0044D1D0(column_count + 1, fan_positions, fan_offsets, fan_colors, blend, 1);
                 }
                 else
                 {
@@ -1168,7 +1161,7 @@ void LibClass174B70::build_packet(const void* matrix, void* context)
                         colors += 2;
                     }
 
-                    func_0044D1D0(this, column_count * 2, D_00508250, D_0050A250, D_0050C250, blend, 0);
+                    func_0044D1D0(column_count * 2, D_00508250, D_0050A250, D_0050C250, blend, 0);
                 }
 
                 break;
@@ -1211,7 +1204,7 @@ void LibClass174B70::build_packet(const void* matrix, void* context)
                     colors += 2;
                 }
 
-                func_0044D1D0(this, column_count * 2, D_00508250, D_0050A250, D_0050C250, blend, 0);
+                func_0044D1D0(column_count * 2, D_00508250, D_0050A250, D_0050C250, blend, 0);
                 break;
             }
         }

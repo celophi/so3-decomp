@@ -1,7 +1,7 @@
 #include "include_asm.h"
 #include "overlays/3253-00/text_001F2D50.h"
 
-extern "C" void func_4EABF0(void* object);
+void func_4EABF0(void* object);
 
 /** Partial receiver with a word at offset 0x0C. */
 struct FieldWordAt0C
@@ -93,7 +93,7 @@ void* func_001FCC80(void* receiver, s32 value)
     return object;
 }
 
-extern "C" RecordClear4* func_001FCC90(RecordClear4* record)
+RecordClear4* func_001FCC90(RecordClear4* record)
 {
     record->unk00 = -1;
     record->unk04 = -1;
@@ -109,7 +109,7 @@ void* func_001FCCB0(void* receiver, s32 value)
     return object;
 }
 
-extern "C" RecordClear4* func_001FCCC0(RecordClear4* record)
+RecordClear4* func_001FCCC0(RecordClear4* record)
 {
     record->unk00 = -1;
     record->unk04 = -1;
@@ -130,7 +130,7 @@ void* func_001FCCF0(void* receiver, s32 value)
     return object;
 }
 
-extern "C" RecordClear4* func_001FCD00(RecordClear4* record)
+RecordClear4* func_001FCD00(RecordClear4* record)
 {
     record->unk00 = -1;
     record->unk04 = -1;
@@ -146,7 +146,7 @@ void* func_001FCD20(void* receiver, s32 value)
     return object;
 }
 
-extern "C" RecordClear4* func_001FCD30(RecordClear4* record)
+RecordClear4* func_001FCD30(RecordClear4* record)
 {
     record->unk00 = -1;
     record->unk04 = -1;
@@ -162,7 +162,7 @@ void* func_001FCD50(void* receiver, s32 value)
     return object;
 }
 
-extern "C" RecordClear4* func_001FCD60(RecordClear4* record)
+RecordClear4* func_001FCD60(RecordClear4* record)
 {
     record->unk00 = -1;
     record->unk04 = -1;
@@ -183,7 +183,7 @@ void* func_001FCD90(void* receiver, s32 value)
     return object;
 }
 
-extern "C" RecordClear4* func_001FCDA0(RecordClear4* record)
+RecordClear4* func_001FCDA0(RecordClear4* record)
 {
     record->unk00 = -1;
     record->unk04 = -1;
@@ -199,7 +199,7 @@ void* func_001FCDC0(void* receiver, s32 value)
     return object;
 }
 
-extern "C" RecordClear4* func_001FCDD0(RecordClear4* record)
+RecordClear4* func_001FCDD0(RecordClear4* record)
 {
     record->unk00 = -1;
     record->unk04 = -1;
@@ -224,7 +224,7 @@ void* func_001FCE20(void* receiver, s32 value)
     return object;
 }
 
-extern "C" RecordClear4* func_001FCE30(RecordClear4* record)
+RecordClear4* func_001FCE30(RecordClear4* record)
 {
     record->unk00 = -1;
     record->unk04 = -1;
@@ -233,7 +233,7 @@ extern "C" RecordClear4* func_001FCE30(RecordClear4* record)
     return record;
 }
 
-extern "C" RecordClear4* func_001FCE50(RecordClear4* record)
+RecordClear4* func_001FCE50(RecordClear4* record)
 {
     record->unk00 = -1;
     record->unk04 = -1;

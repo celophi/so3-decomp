@@ -46,23 +46,22 @@ void FieldClass15B270::update_transform_matrix()
 
 /**
  * @brief Build the second extra matrix's rotation from three angles and mark the transform dirty.
- * @param object Transform to update.
  * @param angles Angles in radians about x, y and z.
  */
-extern "C" void func_002D68F0(FieldClass15B270* object, const float* angles)
+void FieldClass15B270::func_002D68F0(const float* angles)
 {
     FieldVec4B quaternion;
 
     lib_quaternion_from_euler(&quaternion, angles);
     vu0_start_microprogram_720_vf5(&quaternion);
-    matrix_row_vector(object->unk250, 3).x = 0.0f;
-    matrix_row_vector(object->unk250, 3).y = 0.0f;
-    matrix_row_vector(object->unk250, 3).z = 0.0f;
-    matrix_row_vector(object->unk250, 3).w = 1.0f;
+    matrix_row_vector(unk250, 3).x = 0.0f;
+    matrix_row_vector(unk250, 3).y = 0.0f;
+    matrix_row_vector(unk250, 3).z = 0.0f;
+    matrix_row_vector(unk250, 3).w = 1.0f;
     vu0_wait_microprogram();
-    vu0_store_rows_vf8_vf10(&object->unk250);
-    object->unk290_1 = 1;
-    object->transform_dirty = 1;
+    vu0_store_rows_vf8_vf10(&unk250);
+    unk290_1 = 1;
+    transform_dirty = 1;
 }
 
 /** @brief Initialize the transform and its two extra matrices. */

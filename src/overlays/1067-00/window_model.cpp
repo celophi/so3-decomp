@@ -7,7 +7,7 @@
 #include "main/resource_queue.h"
 #include "overlays/lib/animation_channels.h"
 
-extern "C" void func_002FD1B0(FieldFloatState5C* object, float first, float second, float third, float fourth, float fifth)
+void func_002FD1B0(FieldFloatState5C* object, float first, float second, float third, float fourth, float fifth)
 {
     object->enabled = 1;
     object->values[0] = first;
@@ -21,14 +21,14 @@ extern "C" void func_002FD1B0(FieldFloatState5C* object, float first, float seco
  * @brief Attach the window's auxiliary display to the resident display manager.
  * @param object Window containing the display.
  */
-extern "C" void field_attach_model_display(FieldStatus14* object)
+void field_attach_model_display(FieldStatus14* object)
 {
     g_display_manager->append_node(object->display, -1);
     g_display_manager->current_display = object->display;
     object->display_attached = 1;
 }
 
-extern "C" void field_replace_model_camera(FieldStatus14* object, void* attached)
+void field_replace_model_camera(FieldStatus14* object, void* attached)
 {
     if (object->display != 0)
     {
@@ -53,7 +53,7 @@ extern "C" void field_replace_model_camera(FieldStatus14* object, void* attached
  * @param side Sideways offset of the look-at point.
  * @param height Vertical offset of the look-at point, inverted before use.
  */
-extern "C" void func_002FD2E0(FieldStatus14* object, float distance, float pitch, float yaw, float side, float height)
+void func_002FD2E0(FieldStatus14* object, float distance, float pitch, float yaw, float side, float height)
 {
     if (object->display)
     {
@@ -78,7 +78,7 @@ extern "C" void func_002FD2E0(FieldStatus14* object, float distance, float pitch
     }
 }
 
-extern "C" s32 func_002FD480(const FieldStatus14* object)
+s32 func_002FD480(const FieldStatus14* object)
 {
     return object->status == 0;
 }
@@ -128,130 +128,127 @@ static inline u8 play_model_frame(FieldStatus14* object, float frame)
 
 /**
  * @brief Advance the window's model animation; at the end of a loop switch to a random animation set.
- * @param object Model window.
  */
-extern "C" void func_002FD490(FieldStatus14* object)
+void FieldStatusModelWindow::advance_animation()
 {
-    if (play_model_frame(object, object->unk2c4 += g_frame_ticks))
+    if (play_model_frame(this, unk2c4 += g_frame_ticks))
     {
-        play_model_frame(object, object->unk2c4 = func_002FD640(object, resident_random_below(2), 0.0f));
+        play_model_frame(this, unk2c4 = switch_animation_set(resident_random_below(2), 0.0f));
     }
 }
 
 /**
  * @brief Switch the window's model to one of its two animation sets.
- * @param object Model window.
  * @param index Animation set, zero or one.
  * @param blend Blend duration from the previous set, or zero to restart without blending.
  * @return Starting frame after the switch, or zero when nothing changed.
  */
-extern "C" float func_002FD640(FieldStatus14* object, s32 index, float blend)
+float FieldStatusModelWindow::switch_animation_set(s32 index, float blend)
 {
     if (index < 0 || index > 1)
     {
         return 0.0f;
     }
 
-    if (!object->unk44[index])
+    if (!unk44[index])
     {
         return 0.0f;
     }
 
-    s32 previous = object->unk2c0;
-    object->unk2c0 = index;
+    s32 previous = unk2c0;
+    unk2c0 = index;
 
-    if (object->unk44[object->unk2c0])
+    if (unk44[unk2c0])
     {
-        object->unk44[object->unk2c0]->started = 0;
+        unk44[unk2c0]->started = 0;
     }
 
-    if (object->unk44[object->unk2c0 + 2])
+    if (unk44[unk2c0 + 2])
     {
-        object->unk44[object->unk2c0 + 2]->started = 0;
+        unk44[unk2c0 + 2]->started = 0;
     }
 
-    if (object->unk44[object->unk2c0])
+    if (unk44[unk2c0])
     {
-        object->unk78 = object->unk44[object->unk2c0]->unk64;
+        unk78 = unk44[unk2c0]->unk64;
     }
 
-    if (object->unk44[object->unk2c0 + 2] && object->unk78 < object->unk44[object->unk2c0 + 2]->unk64)
+    if (unk44[unk2c0 + 2] && unk78 < unk44[unk2c0 + 2]->unk64)
     {
-        object->unk78 = object->unk44[object->unk2c0 + 2]->unk64;
+        unk78 = unk44[unk2c0 + 2]->unk64;
     }
 
-    if (object->unk2c0 == previous)
+    if (unk2c0 == previous)
     {
         return 0.0f;
     }
 
     if (blend == 0.0f)
     {
-        object->unk2c4 = 0.0f;
+        unk2c4 = 0.0f;
         return 0.0f;
     }
 
-    if (object->unk44[object->unk2c0] && object->unk44[previous])
+    if (unk44[unk2c0] && unk44[previous])
     {
-        object->unk2c4 = func_004BDE00(object->unk44[object->unk2c0], object->unk3c, object->unk44[previous], blend);
+        unk2c4 = func_004BDE00(unk44[unk2c0], unk3c, unk44[previous], blend);
     }
 
-    if (object->unk44[object->unk2c0 + 2] && object->unk44[previous + 2])
+    if (unk44[unk2c0 + 2] && unk44[previous + 2])
     {
-        func_004BDE00(object->unk44[object->unk2c0 + 2], object->unk40, object->unk44[previous + 2], blend);
+        func_004BDE00(unk44[unk2c0 + 2], unk40, unk44[previous + 2], blend);
     }
 
-    return object->unk2c4;
+    return unk2c4;
 }
 
 /**
  * @brief Release the window's animations, resource buffers, model objects and allocations.
- * @param object Model window.
  */
-extern "C" void func_002FD800(FieldStatus14* object)
+void FieldStatusModelWindow::release_model()
 {
-    FieldModelRequests* requests = (FieldModelRequests*)object;
+    FieldModelRequests* requests = (FieldModelRequests*)this;
 
     for (s32 index = 0; index < 4; index++)
     {
-        if (object->unk44[index])
+        if (unk44[index])
         {
-            object->unk44[index]->destroy();
-            object->unk44[index] = 0;
+            unk44[index]->destroy();
+            unk44[index] = 0;
         }
     }
 
     for (s32 index = 0; index < 4; index++)
     {
-        if (object->unk2c[index])
+        if (unk2c[index])
         {
-            delete[] object->unk2c[index];
-            object->unk2c[index] = 0;
+            delete[] unk2c[index];
+            unk2c[index] = 0;
         }
     }
 
-    if (object->unk3c)
+    if (unk3c)
     {
-        object->unk3c->destroy();
-        object->unk3c = 0;
+        unk3c->destroy();
+        unk3c = 0;
     }
 
-    if (object->unk24)
+    if (unk24)
     {
-        resident_queue_allocation_release(g_resident_release_queues, object->unk24);
-        object->unk24 = 0;
+        resident_queue_allocation_release(g_resident_release_queues, unk24);
+        unk24 = 0;
     }
 
-    if (object->unk40)
+    if (unk40)
     {
-        object->unk40->destroy();
-        object->unk40 = 0;
+        unk40->destroy();
+        unk40 = 0;
     }
 
-    if (object->unk28)
+    if (unk28)
     {
-        resident_queue_allocation_release(g_resident_release_queues, object->unk28);
-        object->unk28 = 0;
+        resident_queue_allocation_release(g_resident_release_queues, unk28);
+        unk28 = 0;
     }
 
     if (requests->first_buffer_address)
@@ -266,7 +263,7 @@ extern "C" void func_002FD800(FieldStatus14* object)
         requests->second_buffer_address = 0;
     }
 
-    object->unk54 = 0;
+    unk54 = 0;
 }
 
 /**
@@ -323,7 +320,7 @@ void field_cancel_model_request(FieldStatus14* object)
  * @param second_key Resident resource key of the second resource.
  * @return One when both requests are accepted, or zero when busy, an allocation fails or a submission fails.
  */
-extern "C" s32 func_002FDA70(FieldStatus14* object, s32 first_key, s32 second_key)
+s32 func_002FDA70(FieldStatus14* object, s32 first_key, s32 second_key)
 {
     FieldModelRequests* state = (FieldModelRequests*)object;
 
@@ -414,7 +411,7 @@ s32 field_request_model_resource(FieldStatus14* object, s32 key)
  * @param object Model window whose resources finished loading.
  * @return One on success, or zero when an object couldn't be created.
  */
-extern "C" s32 func_002FDCD0(FieldStatus14* object)
+s32 build_model_scenes(FieldStatus14* object)
 {
     FieldModelRequests* requests = (FieldModelRequests*)object;
     delete (u8*)requests->first_buffer_address;
@@ -511,7 +508,7 @@ extern "C" s32 func_002FDCD0(FieldStatus14* object)
  * @brief Decode the next block of the window's loaded model resources.
  * @param object Model window whose resources are being decoded.
  */
-extern "C" void func_002FE020(FieldStatus14* object)
+void decode_next_block(FieldStatus14* object)
 {
     FieldModelRequests* requests = (FieldModelRequests*)object;
 

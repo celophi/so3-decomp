@@ -2,14 +2,7 @@
 #define SO3_OVERLAYS_1070_00_TEXT_00284BF0_H
 
 #include "types.h"
-
-
-/** Partial list node; the leading bytes and full object extent are unknown. */
-typedef struct FieldListNode
-{
-    u8 unk00[8];
-    struct FieldListNode* next;
-} FieldListNode;
+#include "overlays/1067-00/resource_list.h"
 
 /** Four adjacent floating-point components observed in vector operations. */
 typedef struct FieldVector
@@ -62,7 +55,7 @@ typedef struct FieldAllocatedState
 typedef struct FieldContext38
 {
     u8 unk00[0x4C4];
-    FieldListNode unk4c4;
+    FieldResourceListNode unk4c4;
     u8 unk4d0[0xC8];
     FieldSlotObject* unk598[8];
     void* unk5b8;
@@ -94,7 +87,7 @@ typedef struct FieldContext58Entry
 typedef struct FieldContext58
 {
     u8 unk00[0x14];
-    FieldListNode unk14;
+    FieldResourceListNode unk14;
     u8 unk20[0x90];
     FieldContext58Entry unkb0[8];
     s32 unk1b0;
@@ -302,7 +295,6 @@ typedef struct FieldTargetLink
     FieldTargetValues* unk7c;
 } FieldTargetLink;
 
-
 /** Partial receiver containing a target link and a word value. */
 typedef struct FieldValueSource
 {
@@ -392,7 +384,6 @@ typedef struct FieldFloatSource10
     float unk1c;
 } FieldFloatSource10;
 
-
 /** Partial word array beginning at offset 0x24. */
 typedef struct FieldIndexedWords24
 {
@@ -413,10 +404,6 @@ typedef struct FieldIndexedRef
     FieldIndexedSource10* source;
 } FieldIndexedRef;
 
-#ifdef __cplusplus
-extern "C" {
-#endif
-
 /**
  * @brief Store the helper result in the receiver's word at offset 0x424.
  * @param object Receiver containing the output word.
@@ -430,8 +417,6 @@ s32 func_0028E900(void* object);
  * @return One after the helper call.
  */
 s32 func_00290520(const void* object);
-
-
 
 /**
  * @brief Initialize the receiver, then pass it to the shared owner.
@@ -541,7 +526,6 @@ s32 func_0028F980(FieldUnsignedFloatSource540* object);
  */
 s32 func_00291530(const void* object);
 
-
 /**
  * @brief Copy a floating-point value into the linked target.
  * @param object Receiver containing the target and value.
@@ -556,7 +540,6 @@ s32 func_00292690(const FieldFloatSource10* object);
  * @return Selected word.
  */
 u32 func_00289CC0(const FieldIndexedRef* object, s32 index);
-
 
 /**
  * @brief Copy one 128-bit value into another location.
@@ -619,8 +602,6 @@ s32 func_002914F0(FieldFlagCallback10* object);
  */
 s32 func_0028F9C0(void* object);
 
-
-
 /**
  * @brief Copy the receiver's word into the linked target at offset 0x1FC.
  * @param object Receiver containing the link and word.
@@ -644,7 +625,7 @@ s32 func_00288650(const void* sentinel, const void* node);
  * @param node Current node or list sentinel.
  * @return Next node, which may be the list sentinel.
  */
-FieldListNode* func_00288660(const FieldListNode* node);
+FieldResourceListNode* func_00288660(const FieldResourceListNode* node);
 
 /**
  * @brief Get the referenced Field context.
@@ -870,7 +851,6 @@ FieldFlaggedObject* func_0028B210(const FieldFlaggedObjectRef* object);
  */
 void func_0028B240(FieldContext38* object);
 
-
 /**
  * @brief Test whether the state word at offset 0x8098 is zero.
  * @param object Large target object.
@@ -982,7 +962,6 @@ void func_0028A130(FieldLargeState* object, float first, float second);
  */
 void func_0028A0A0(FieldLargeState* object, s32 first, s32 second, s32 third);
 
-
 /**
  * @brief Read the receiver word at offset 0x134.
  * @param object Receiver reached through its owner.
@@ -1009,7 +988,7 @@ void func_00288820(FieldReceiver78* object, s32 value);
  * @param object Receiver containing the pointer passed to the helper.
  * @return One when the helper returns a nonzero value, otherwise zero.
  */
-s32 func_0028B040(void* object);
+s32 resident_sound_is_stream_state_set(void* object);
 
 /**
  * @brief Set the state word at offset 0x0C.
@@ -1088,7 +1067,6 @@ s32 func_0028B4E0(void* object);
  * @return Always 3.
  */
 s32 func_0028F9F0(void* object);
-
 
 /**
  * @brief Configure the linked target's float transition.
@@ -1222,11 +1200,5 @@ s32 func_00233D70(const FieldWordSource540* object);
  * @return Always 1.
  */
 s32 func_00233EA0(const FieldWordSource540* object);
-
-
-
-#ifdef __cplusplus
-}
-#endif
 
 #endif

@@ -23,9 +23,9 @@ struct FieldGlobal643CRequest
     FieldGlobal643CState* unk10;
 };
 
-extern "C" FieldGlobal643CRequest* D_001B643C;
+extern FieldGlobal643CRequest* D_001B643C;
 
-extern "C" void* D_001B5FC0[];
+extern void* D_001B5FC0[];
 
 /**
  * @brief Report this object's default list kind.
@@ -36,46 +36,45 @@ s32 FieldResourceRequestHandler::get_default_list_kind()
     return 4;
 }
 
-void FieldResourceRequestHandler::func_001DD7B0()
+void FieldResourceRequestHandler::release()
 {
     resident_enqueue_object(g_resident_release_queues, this);
 }
 
 /**
  * @brief Cancel listed kind-eight loaders, initialize the request, and append its new loader.
- * @param handler Request handler receiving completion.
  * @param file_key File key to request.
  * @param mode One decodes into the shared buffer first; other values retain the completed loader.
  * @return Created loader, or null when allocation fails.
  */
-FieldKeyedResourceLoader* field_start_keyed_resource_request(FieldResourceRequestHandler* handler, s32 file_key, u8 mode)
+FieldKeyedResourceLoader* FieldResourceRequestHandler::field_start_keyed_resource_request(s32 file_key, u8 mode)
 {
-    field_request_loader_removal(static_cast<FieldResourceLoaderList*>(g_field_context_ref->context->unk30), 8);
-    handler->notification_pending = 1;
-    handler->file_key = file_key;
-    handler->unk1c = 0;
-    handler->request_mode = mode;
+    static_cast<FieldResourceLoaderList*>(g_field_context_ref->context->loader_list)->field_request_loader_removal(8);
+    notification_pending = 1;
+    this->file_key = file_key;
+    unk1c = 0;
+    request_mode = mode;
 
     if (mode == 1)
     {
-        handler->unk1e = 0;
+        unk1e = 0;
     }
     else
     {
-        handler->unk1e = 1;
-        handler->unk20 = 1;
+        unk1e = 1;
+        unk20 = 1;
     }
 
-    handler->request_loader = new(0) FieldKeyedResourceLoader(handler->file_key);
+    request_loader = new(0) FieldKeyedResourceLoader(this->file_key);
 
-    if (!handler->request_loader)
+    if (!request_loader)
     {
         return 0;
     }
 
-    handler->request_loader->completion_callback = static_cast<FieldClass1DD400*>(handler);
-    static_cast<FieldResourceLoaderList*>(g_field_context_ref->context->unk30)->append_node(handler->request_loader, -1);
-    return handler->request_loader;
+    request_loader->completion_callback = static_cast<FieldCallback*>(this);
+    static_cast<FieldResourceLoaderList*>(g_field_context_ref->context->loader_list)->append_node(request_loader, -1);
+    return request_loader;
 }
 
 /**
@@ -83,8 +82,8 @@ FieldKeyedResourceLoader* field_start_keyed_resource_request(FieldResourceReques
  */
 void FieldResourceRequestHandler::update()
 {
-    FieldResourceLoaderList* manager = static_cast<FieldResourceLoaderList*>(g_field_context_ref->context->unk30);
-    FieldClass150060* node = reinterpret_cast<FieldClass150060*>(&static_cast<LibUpdateList&>(*manager));
+    FieldResourceLoaderList* manager = static_cast<FieldResourceLoaderList*>(g_field_context_ref->context->loader_list);
+    FieldListLinks* node = reinterpret_cast<FieldListLinks*>(&static_cast<LibUpdateList&>(*manager));
     bool found = false;
 
     if (unk1c != 1 && (unk1c != 0 || request_mode != 1 || unk1e != 1))
@@ -95,7 +94,7 @@ void FieldResourceRequestHandler::update()
         {
             for (;;)
             {
-                node = node->unk08;
+                node = node->next;
 
                 if (null_node(node) || static_cast<void*>(&static_cast<LibUpdateList&>(*manager)) == node)
                 {
@@ -222,7 +221,7 @@ static inline s32 field_decode_resource(FieldResourceLoader* loader, u8* allocat
  * @param loader Completed record loader.
  * @return 1 when loading completes, or 0 when the loader or decoding fails.
  */
-s32 FieldResourceRequestHandler::func_001E1830(FieldResourceLoader* loader)
+s32 FieldResourceRequestHandler::attach_resource_group(FieldResourceLoader* loader)
 {
     if (!loader)
     {
@@ -258,7 +257,7 @@ s32 FieldResourceRequestHandler::func_001E1830(FieldResourceLoader* loader)
             return 0;
         }
 
-        u8 attached = field_attach_allocation(buffer_slots, allocation, 0);
+        u8 attached = buffer_slots->field_attach_allocation(allocation, 0);
 
         if (!attached)
         {
@@ -295,7 +294,7 @@ s32 FieldResourceRequestHandler::func_001E1830(FieldResourceLoader* loader)
             return 0;
         }
 
-        u8 attached = field_attach_allocation(buffer_slots, allocation, 11);
+        u8 attached = buffer_slots->field_attach_allocation(allocation, 11);
 
         if (!attached)
         {
@@ -334,7 +333,7 @@ s32 FieldResourceRequestHandler::func_001E1830(FieldResourceLoader* loader)
                 return 0;
             }
 
-            u8 attached = field_attach_allocation(buffer_slots, allocation, slot + 1);
+            u8 attached = buffer_slots->field_attach_allocation(allocation, slot + 1);
 
             if (!attached)
             {
@@ -372,7 +371,7 @@ s32 FieldResourceRequestHandler::func_001E1830(FieldResourceLoader* loader)
             return 0;
         }
 
-        u8 attached = field_attach_allocation(buffer_slots, allocation, 12);
+        u8 attached = buffer_slots->field_attach_allocation(allocation, 12);
 
         if (!attached)
         {
@@ -429,7 +428,7 @@ s32 FieldResourceRequestHandler::func_001E1830(FieldResourceLoader* loader)
             return 0;
         }
 
-        u8 attached = field_attach_resource_chain(buffer_slots, allocation, size);
+        u8 attached = buffer_slots->field_attach_resource_chain(allocation, size);
 
         if (!attached)
         {
@@ -475,7 +474,7 @@ s32 FieldResourceRequestHandler::func_001E1830(FieldResourceLoader* loader)
                 return 0;
             }
 
-            u8 attached = field_attach_buffer_slot(buffer_slots, allocation, size, slot);
+            u8 attached = buffer_slots->field_attach_buffer_slot(allocation, size, slot);
 
             if (!attached)
             {
@@ -521,7 +520,7 @@ s32 FieldResourceRequestHandler::func_001E1830(FieldResourceLoader* loader)
                 return 0;
             }
 
-            u8 attached = field_attach_allocation(buffer_slots, allocation, slot + 49);
+            u8 attached = buffer_slots->field_attach_allocation(allocation, slot + 49);
 
             if (!attached)
             {
@@ -561,7 +560,7 @@ s32 FieldResourceRequestHandler::func_001E1830(FieldResourceLoader* loader)
                 return 0;
             }
 
-            u8 attached = field_attach_allocation(buffer_slots, allocation, slot + 9);
+            u8 attached = buffer_slots->field_attach_allocation(allocation, slot + 9);
 
             if (!attached)
             {
@@ -601,7 +600,7 @@ s32 FieldResourceRequestHandler::func_001E1830(FieldResourceLoader* loader)
                 return 0;
             }
 
-            u8 attached = field_attach_allocation(buffer_slots, allocation, slot + 57);
+            u8 attached = buffer_slots->field_attach_allocation(allocation, slot + 57);
 
             if (!attached)
             {
@@ -618,7 +617,7 @@ s32 FieldResourceRequestHandler::func_001E1830(FieldResourceLoader* loader)
  * @param loader Completed record loader.
  * @return One when the required resources have been processed, otherwise zero.
  */
-s32 FieldResourceRequestHandler::func_001E2E40(FieldResourceLoader* loader)
+s32 FieldResourceRequestHandler::attach_resource_buffers(FieldResourceLoader* loader)
 {
     if (!loader)
     {
@@ -644,7 +643,7 @@ s32 FieldResourceRequestHandler::func_001E2E40(FieldResourceLoader* loader)
                 return 0;
             }
 
-            u8 attached = field_attach_allocation(buffer_slots, allocation, 0);
+            u8 attached = buffer_slots->field_attach_allocation(allocation, 0);
 
             if (!attached)
             {
@@ -672,7 +671,7 @@ s32 FieldResourceRequestHandler::func_001E2E40(FieldResourceLoader* loader)
                 return 0;
             }
 
-            u8 attached = field_attach_allocation(buffer_slots, allocation, 11);
+            u8 attached = buffer_slots->field_attach_allocation(allocation, 11);
 
             if (!attached)
             {
@@ -700,7 +699,7 @@ s32 FieldResourceRequestHandler::func_001E2E40(FieldResourceLoader* loader)
                 return 0;
             }
 
-            u8 attached = field_attach_allocation(buffer_slots, allocation, 13);
+            u8 attached = buffer_slots->field_attach_allocation(allocation, 13);
 
             if (!attached)
             {
@@ -747,7 +746,7 @@ s32 FieldResourceRequestHandler::func_001E2E40(FieldResourceLoader* loader)
             return 0;
         }
 
-        u8 attached = field_attach_resource_chain(buffer_slots, allocation, size);
+        u8 attached = buffer_slots->field_attach_resource_chain(allocation, size);
 
         if (!attached)
         {
@@ -771,7 +770,7 @@ s32 FieldResourceRequestHandler::func_001E2E40(FieldResourceLoader* loader)
             return 0;
         }
 
-        u8 attached = field_attach_allocation(buffer_slots, allocation, (u8)(slot + 21));
+        u8 attached = buffer_slots->field_attach_allocation(allocation, (u8)(slot + 21));
 
         if (!attached)
         {
@@ -798,7 +797,7 @@ s32 FieldResourceRequestHandler::func_001E2E40(FieldResourceLoader* loader)
                 return 0;
             }
 
-            u8 attached = field_attach_allocation(buffer_slots, allocation, 14);
+            u8 attached = buffer_slots->field_attach_allocation(allocation, 14);
 
             if (!attached)
             {
@@ -815,7 +814,7 @@ s32 FieldResourceRequestHandler::func_001E2E40(FieldResourceLoader* loader)
  * @param loader Completed record loader.
  * @return 1 when loading completes, or 0 when the loader or decoding fails.
  */
-s32 FieldResourceRequestHandler::func_001E3580(FieldResourceLoader* loader)
+s32 FieldResourceRequestHandler::attach_additional_resources(FieldResourceLoader* loader)
 {
     if (!loader)
     {
@@ -847,7 +846,7 @@ s32 FieldResourceRequestHandler::func_001E3580(FieldResourceLoader* loader)
                     return 0;
                 }
 
-                u8 attached = field_attach_allocation(buffer_slots, allocation, index + 15);
+                u8 attached = buffer_slots->field_attach_allocation(allocation, index + 15);
 
                 if (!attached)
                 {
@@ -877,7 +876,7 @@ s32 FieldResourceRequestHandler::func_001E3580(FieldResourceLoader* loader)
                     return 0;
                 }
 
-                u8 attached = field_attach_allocation(buffer_slots, allocation, slot);
+                u8 attached = buffer_slots->field_attach_allocation(allocation, slot);
                 secondary_index++;
 
                 if (!attached)
@@ -909,7 +908,7 @@ s32 FieldResourceRequestHandler::func_001E3580(FieldResourceLoader* loader)
                 return 0;
             }
 
-            u8 attached = field_attach_allocation(buffer_slots, allocation, index + 23);
+            u8 attached = buffer_slots->field_attach_allocation(allocation, index + 23);
 
             if (!attached)
             {
@@ -926,7 +925,7 @@ s32 FieldResourceRequestHandler::func_001E3580(FieldResourceLoader* loader)
  * @param loader Completed record loader.
  * @return One after processing the resource slots, or zero on decode failure.
  */
-s32 FieldResourceRequestHandler::func_001E39A0(FieldResourceLoader* loader)
+s32 FieldResourceRequestHandler::fill_aligned_slots(FieldResourceLoader* loader)
 {
     if (!loader)
     {
@@ -950,7 +949,7 @@ s32 FieldResourceRequestHandler::func_001E39A0(FieldResourceLoader* loader)
             return 0;
         }
 
-        u8 attached = field_attach_allocation(buffer_slots, allocation, 11);
+        u8 attached = buffer_slots->field_attach_allocation(allocation, 11);
 
         if (!attached)
         {
@@ -977,7 +976,7 @@ s32 FieldResourceRequestHandler::func_001E39A0(FieldResourceLoader* loader)
                 return 0;
             }
 
-            u8 attached = field_attach_allocation(buffer_slots, allocation, slot + 1);
+            u8 attached = buffer_slots->field_attach_allocation(allocation, slot + 1);
 
             if (!attached)
             {
@@ -1007,7 +1006,7 @@ s32 FieldResourceRequestHandler::func_001E39A0(FieldResourceLoader* loader)
             return 0;
         }
 
-        u8 attached = field_attach_resource_chain(buffer_slots, allocation, size);
+        u8 attached = buffer_slots->field_attach_resource_chain(allocation, size);
 
         if (!attached)
         {
@@ -1041,7 +1040,7 @@ s32 FieldResourceRequestHandler::func_001E39A0(FieldResourceLoader* loader)
                 return 0;
             }
 
-            u8 attached = field_attach_buffer_slot(buffer_slots, allocation, size, slot);
+            u8 attached = buffer_slots->field_attach_buffer_slot(allocation, size, slot);
 
             if (!attached)
             {
@@ -1071,7 +1070,7 @@ s32 FieldResourceRequestHandler::func_001E39A0(FieldResourceLoader* loader)
                 return 0;
             }
 
-            u8 attached = field_attach_allocation(buffer_slots, allocation, slot + 9);
+            u8 attached = buffer_slots->field_attach_allocation(allocation, slot + 9);
 
             if (!attached)
             {
@@ -1099,7 +1098,7 @@ s32 FieldResourceRequestHandler::func_001E39A0(FieldResourceLoader* loader)
                 return 0;
             }
 
-            u8 attached = field_attach_allocation(buffer_slots, allocation, slot + 49);
+            u8 attached = buffer_slots->field_attach_allocation(allocation, slot + 49);
 
             if (!attached)
             {
@@ -1116,7 +1115,7 @@ s32 FieldResourceRequestHandler::func_001E39A0(FieldResourceLoader* loader)
  * @param loader Completed record loader.
  * @return One when the required buffers are available, otherwise zero.
  */
-s32 FieldResourceRequestHandler::func_001E4220(FieldResourceLoader* loader)
+s32 FieldResourceRequestHandler::attach_decoded_resources(FieldResourceLoader* loader)
 {
     if (!loader)
     {
@@ -1141,7 +1140,7 @@ s32 FieldResourceRequestHandler::func_001E4220(FieldResourceLoader* loader)
             return 0;
         }
 
-        u8 attached = field_attach_allocation(buffer_slots, allocation, 0);
+        u8 attached = buffer_slots->field_attach_allocation(allocation, 0);
 
         if (!attached)
         {
@@ -1167,7 +1166,7 @@ s32 FieldResourceRequestHandler::func_001E4220(FieldResourceLoader* loader)
             return 0;
         }
 
-        u8 attached = field_attach_allocation(buffer_slots, allocation, 11);
+        u8 attached = buffer_slots->field_attach_allocation(allocation, 11);
 
         if (!attached)
         {
@@ -1195,7 +1194,7 @@ s32 FieldResourceRequestHandler::func_001E4220(FieldResourceLoader* loader)
                 return 0;
             }
 
-            u8 attached = field_attach_allocation(buffer_slots, allocation, slot + 1);
+            u8 attached = buffer_slots->field_attach_allocation(allocation, slot + 1);
 
             if (!attached)
             {
@@ -1242,7 +1241,7 @@ s32 FieldResourceRequestHandler::func_001E4220(FieldResourceLoader* loader)
             return 0;
         }
 
-        u8 attached = field_attach_resource_chain(buffer_slots, allocation, size);
+        u8 attached = buffer_slots->field_attach_resource_chain(allocation, size);
 
         if (!attached)
         {
@@ -1271,7 +1270,7 @@ s32 FieldResourceRequestHandler::func_001E4220(FieldResourceLoader* loader)
                 return 0;
             }
 
-            u8 attached = field_attach_allocation(buffer_slots, allocation, slot + 9);
+            u8 attached = buffer_slots->field_attach_allocation(allocation, slot + 9);
 
             if (!attached)
             {
@@ -1313,7 +1312,7 @@ static inline u8 field_load_block_chain(FieldResourceRequestHandler* handler, Fi
             return 0;
         }
 
-        u8 attached = field_attach_allocation(handler->buffer_slots, allocation, 14);
+        u8 attached = handler->buffer_slots->field_attach_allocation(allocation, 14);
 
         if (!attached)
         {
@@ -1340,7 +1339,7 @@ static inline s32 field_load_mode_resources(FieldResourceRequestHandler* handler
         case 1:
             if (static_cast<FieldKeyedResourceLoader*>(loader)->file_key != 0x4C)
             {
-                loaded = handler->func_001E1830(loader);
+                loaded = handler->attach_resource_group(loader);
             }
 
             break;
@@ -1348,7 +1347,7 @@ static inline s32 field_load_mode_resources(FieldResourceRequestHandler* handler
             loaded = field_load_block_chain(handler, loader);
             break;
         case 3:
-            loaded = handler->func_001E3580(loader);
+            loaded = handler->attach_additional_resources(loader);
             break;
         case 4:
         case 9:
@@ -1361,16 +1360,16 @@ static inline s32 field_load_mode_resources(FieldResourceRequestHandler* handler
             loaded = 1;
             break;
         case 7:
-            loaded = handler->func_001E39A0(loader);
+            loaded = handler->fill_aligned_slots(loader);
             break;
         case 8:
-            loaded = handler->func_001E4220(loader);
+            loaded = handler->attach_decoded_resources(loader);
             break;
         case 11:
-            loaded = handler->func_001E1830(loader);
+            loaded = handler->attach_resource_group(loader);
             break;
         case 12:
-            loaded = handler->func_001E2E40(loader);
+            loaded = handler->attach_resource_buffers(loader);
             break;
         default:
             loaded = 0;
@@ -1390,7 +1389,7 @@ u8* FieldResourceRequestHandler::decode_request_resources(FieldResourceLoader* l
 {
     s32 index;
     ResidentResourceHeader* source;
-    FieldClass150060* node;
+    FieldListLinks* node;
     u32 mode;
     u8* allocation;
 
@@ -1427,12 +1426,12 @@ u8* FieldResourceRequestHandler::decode_request_resources(FieldResourceLoader* l
 
     if (!allocation)
     {
-        FieldResourceLoaderList* manager = static_cast<FieldResourceLoaderList*>(g_field_context_ref->context->unk30);
-        node = reinterpret_cast<FieldClass150060*>(&manager->sentinel);
+        FieldResourceLoaderList* manager = static_cast<FieldResourceLoaderList*>(g_field_context_ref->context->loader_list);
+        node = reinterpret_cast<FieldListLinks*>(&manager->sentinel);
 
         for (;;)
         {
-            node = node->unk08;
+            node = node->next;
 
             if (static_cast<void*>(&manager->sentinel) == node)
             {
@@ -1511,7 +1510,7 @@ void FieldResourceRequestHandler::deliver_completed_request()
         if (loader)
         {
             lib_object_detach_owner(loader);
-            loader->func_001DD7B0();
+            loader->release();
         }
 
         FlushCache(0);
@@ -1522,7 +1521,7 @@ void FieldResourceRequestHandler::deliver_completed_request()
  * @brief Dispatch a completed request buffer or retain its loader for later processing.
  * @param arg Completed record loader.
  */
-void FieldResourceRequestHandler::func_001DDB30(void* arg)
+void FieldResourceRequestHandler::on_notify(void* arg)
 {
     if (request_mode == 1)
     {
@@ -1542,7 +1541,7 @@ void FieldResourceRequestHandler::func_001DDB30(void* arg)
         if (loader)
         {
             lib_object_detach_owner(loader);
-            loader->func_001DD7B0();
+            loader->release();
         }
 
         unk20 = 1;
@@ -1550,7 +1549,7 @@ void FieldResourceRequestHandler::func_001DDB30(void* arg)
 
         if (next_file_key)
         {
-            field_start_keyed_resource_request(this, next_file_key, next_request_mode);
+            field_start_keyed_resource_request(next_file_key, next_request_mode);
         }
     }
     else
@@ -1562,14 +1561,13 @@ void FieldResourceRequestHandler::func_001DDB30(void* arg)
 
 /**
  * @brief Store the file key and mode for the request that follows direct-buffer decoding.
- * @param handler Request handler retaining the next request.
  * @param file_key Next file key; zero leaves no request queued.
  * @param mode Mode passed to the next keyed request.
  */
-void field_set_next_resource_request(FieldResourceRequestHandler* handler, u32 file_key, u8 mode)
+void FieldResourceRequestHandler::field_set_next_resource_request(u32 file_key, u8 mode)
 {
-    handler->next_file_key = file_key;
-    handler->next_request_mode = mode;
+    next_file_key = file_key;
+    next_request_mode = mode;
 }
 
 /** @brief Release the owned buffers and destroy the request handler. */
@@ -1621,7 +1619,7 @@ FieldResourceRequestHandler::FieldResourceRequestHandler()
 /**
  * @brief Queue the loader on the resident object queue without detaching it.
  */
-void FieldKeyedResourceLoader::func_001DD7B0()
+void FieldKeyedResourceLoader::release()
 {
     resident_enqueue_object(g_resident_release_queues, this);
 }
@@ -1650,15 +1648,15 @@ void FieldKeyedResourceLoader::update_requests(s32 cancel_request)
 
                 if (state == 12 || state == 7)
                 {
-                    FieldResourceLoaderList* manager = static_cast<FieldResourceLoaderList*>(g_field_context_ref->context->unk30);
-                    FieldClass150060* node = reinterpret_cast<FieldClass150060*>(&manager->sentinel);
+                    FieldResourceLoaderList* manager = static_cast<FieldResourceLoaderList*>(g_field_context_ref->context->loader_list);
+                    FieldListLinks* node = reinterpret_cast<FieldListLinks*>(&manager->sentinel);
                     u8 busy = 0;
 
                     for (;;)
                     {
-                        node = node->unk08;
+                        node = node->next;
 
-                        if (reinterpret_cast<FieldClass150060*>(&manager->sentinel) == node)
+                        if (reinterpret_cast<FieldListLinks*>(&manager->sentinel) == node)
                         {
                             break;
                         }
@@ -1688,15 +1686,15 @@ void FieldKeyedResourceLoader::update_requests(s32 cancel_request)
             }
             else
             {
-                FieldResourceLoaderList* manager = static_cast<FieldResourceLoaderList*>(g_field_context_ref->context->unk30);
-                FieldClass150060* node = reinterpret_cast<FieldClass150060*>(&manager->sentinel);
+                FieldResourceLoaderList* manager = static_cast<FieldResourceLoaderList*>(g_field_context_ref->context->loader_list);
+                FieldListLinks* node = reinterpret_cast<FieldListLinks*>(&manager->sentinel);
                 u8 busy = 0;
 
                 for (;;)
                 {
-                    node = node->unk08;
+                    node = node->next;
 
-                    if (reinterpret_cast<FieldClass150060*>(&manager->sentinel) == node)
+                    if (reinterpret_cast<FieldListLinks*>(&manager->sentinel) == node)
                     {
                         break;
                     }
@@ -1720,7 +1718,7 @@ void FieldKeyedResourceLoader::update_requests(s32 cancel_request)
 
             FieldResourceRequest* record = &requests[current_request];
             record->buffer_base = (u32)buffer_allocation;
-            record->unk08_0 = 0;
+            record->borrows_buffer = 0;
             start_current_read();
         }
     }
@@ -1751,7 +1749,7 @@ void FieldKeyedResourceLoader::advance_requests()
         {
             current_request++;
 
-            if (!requests[current_request].unk16_0)
+            if (!requests[current_request].is_loaded)
             {
                 break;
             }
@@ -1763,7 +1761,7 @@ void FieldKeyedResourceLoader::advance_requests()
 
             if (completion_callback)
             {
-                completion_callback->func_001DDB30(this);
+                completion_callback->on_notify(this);
             }
         }
         else
@@ -1779,7 +1777,7 @@ void FieldKeyedResourceLoader::advance_requests()
  * @brief Flush the cache once for this loader.
  * @param arg Unused secondary-interface argument.
  */
-void FieldKeyedResourceLoader::func_001DDB30(void* arg)
+void FieldKeyedResourceLoader::on_notify(void* arg)
 {
     if (!completion_ready)
     {
@@ -1804,10 +1802,10 @@ void FieldKeyedResourceLoader::reset_requests()
             record->file_key = -1;
             record->buffer_base = 0;
             record->request_address = 0;
-            record->unk16_0 = 0;
-            record->unk16_1 = 1;
-            record->unk08_0 = 0;
-            record->unk16_2 = 0;
+            record->is_loaded = 0;
+            record->release_when_done = 1;
+            record->borrows_buffer = 0;
+            record->is_unaligned = 0;
             record->slot_index = 0;
             record->kind = 0;
         }
@@ -1850,7 +1848,7 @@ FieldKeyedResourceLoader::FieldKeyedResourceLoader(s32 key)
     }
     else
     {
-        void* heap = resident_exchange_allocation_heap(g_field_context_ref->context->unk6c);
+        void* heap = resident_exchange_allocation_heap(g_field_context_ref->context->field_heap);
 
         if (requests)
         {
@@ -1863,7 +1861,7 @@ FieldKeyedResourceLoader::FieldKeyedResourceLoader(s32 key)
 
     request_capacity = 50;
     file_key = key;
-    FieldResourceRequest* record = field_append_resource_request(this, file_key, 0);
+    FieldResourceRequest* record = field_append_resource_request(file_key, 0);
     initial_request_slot = record->slot_index;
     resident_get_resource_size(g_resource_archive, file_key);
     u32 aligned_size = (resident_get_resource_size(g_resource_archive, file_key) + 0x7FF) & ~0x7FF;
@@ -1886,10 +1884,10 @@ void FieldResourceLoader::reset_requests()
             record->file_key = -1;
             record->buffer_base = 0;
             record->request_address = 0;
-            record->unk16_0 = 0;
-            record->unk16_1 = 1;
-            record->unk08_0 = 0;
-            record->unk16_2 = 0;
+            record->is_loaded = 0;
+            record->release_when_done = 1;
+            record->borrows_buffer = 0;
+            record->is_unaligned = 0;
             record->slot_index = 0;
             record->kind = 0;
         }
@@ -1910,7 +1908,7 @@ void FieldResourceLoader::start_current_read()
 
     if (record->buffer_address())
     {
-        FieldClass1DD400* owner = this;
+        FieldCallback* owner = this;
         u32 submitted_byte_count = record->byte_capacity;
         resident_queue_resource_request(g_resource_queue, record->file_key, (void*)record->buffer_address(), 0x80000000, request_priority, owner, submitted_byte_count, 0, 1);
         u32 byte_count = record->byte_capacity;
@@ -1951,7 +1949,7 @@ void FieldResourceLoader::advance_requests()
         {
             current_request++;
 
-            if (!requests[current_request].unk16_0)
+            if (!requests[current_request].is_loaded)
             {
                 break;
             }
@@ -1996,12 +1994,12 @@ void FieldResourceLoader::update_requests(s32 cancel_request)
         {
             FlushCache(0);
             FieldResourceRequest* record = &requests[current_request];
-            void* result = field_allocate_request_buffer(this, (record->byte_capacity + 0x7FF) & ~0x7FF, 1);
+            void* result = field_allocate_request_buffer((record->byte_capacity + 0x7FF) & ~0x7FF, 1);
 
             if (result)
             {
                 record->buffer_base = (u32)result;
-                record->unk08_0 = 0;
+                record->borrows_buffer = 0;
                 start_current_read();
             }
         }
@@ -2028,7 +2026,7 @@ void FieldResourceLoader::update_requests(s32 cancel_request)
 
             if (!resident_find_resource_request(g_resource_queue, record->file_key, buffer_address, 0x80000000, byte_count, 0) && !field_records_blocked())
             {
-                func_001DDB30(0);
+                on_notify(0);
             }
         }
 
@@ -2100,7 +2098,7 @@ void FieldResourceLoader::update_requests(s32 cancel_request)
 
         if (done)
         {
-            func_001DD7B0();
+            release();
         }
 
         break;
@@ -2127,7 +2125,7 @@ s32 FieldResourceLoader::poll_request_release()
         {
             const FieldResourceRequest* record = records + i;
 
-            if (!record->unk08_0)
+            if (!record->borrows_buffer)
             {
                 u32 byte_count = record->byte_capacity;
                 u32 buffer_address = record->buffer_address();
@@ -2202,7 +2200,7 @@ s32 FieldResourceLoader::request_removal()
         {
             const FieldResourceRequest* entry = record;
 
-            if (!entry->unk08_0)
+            if (!entry->borrows_buffer)
             {
                 u32 byte_count = entry->byte_capacity;
                 u32 buffer_address = entry->buffer_address();
@@ -2220,7 +2218,7 @@ s32 FieldResourceLoader::request_removal()
     case 7:
         break;
     default:
-        func_001DD7B0();
+        release();
         return 1;
     }
 
@@ -2242,7 +2240,7 @@ void FieldResourceLoader::release_requests()
  * @brief Mark a record request as ready to advance.
  * @param arg Callback argument; unused.
  */
-void FieldResourceLoader::func_001DDB30(void* arg)
+void FieldResourceLoader::on_notify(void* arg)
 {
     if (!callback_ready)
     {
@@ -2253,46 +2251,44 @@ void FieldResourceLoader::func_001DDB30(void* arg)
 
 /**
  * @brief Append a file-backed resource request when a slot remains.
- * @param loader Loader owning the request array.
  * @param file_key File key used to look up the resource size.
  * @param kind Resource kind stored in the request.
  * @return Appended request, or null when the array is full.
  */
-extern "C" FieldResourceRequest* field_append_resource_request(FieldResourceLoader* loader, s32 file_key, u8 kind)
+FieldResourceRequest* FieldResourceLoader::field_append_resource_request(s32 file_key, u8 kind)
 {
-    if (loader->request_count >= loader->request_capacity)
+    if (request_count >= request_capacity)
     {
         return 0;
     }
 
-    FieldResourceRequest* record = loader->requests + loader->request_count;
+    FieldResourceRequest* record = requests + request_count;
     record->file_key = -1;
     record->buffer_base = 0;
     record->request_address = 0;
-    record->unk16_0 = 0;
-    record->unk16_1 = 1;
-    record->unk08_0 = 0;
-    record->unk16_2 = 0;
+    record->is_loaded = 0;
+    record->release_when_done = 1;
+    record->borrows_buffer = 0;
+    record->is_unaligned = 0;
     record->slot_index = 0;
     record->kind = 0;
-    loader->requests[loader->request_count].file_key = file_key;
-    loader->requests[loader->request_count].set_capacity(resident_get_resource_size(g_resource_archive, loader->requests[loader->request_count].file_key));
-    loader->requests[loader->request_count].slot_index = loader->request_count;
-    loader->requests[loader->request_count].kind = kind;
-    loader->request_count++;
-    return loader->requests + (loader->request_count - 1);
+    requests[request_count].file_key = file_key;
+    requests[request_count].set_capacity(resident_get_resource_size(g_resource_archive, requests[request_count].file_key));
+    requests[request_count].slot_index = request_count;
+    requests[request_count].kind = kind;
+    request_count++;
+    return requests + (request_count - 1);
 }
 
 /**
  * @brief Allocate a 128-byte-aligned buffer, retrying after other loaders release storage.
- * @param loader Loader attached to the resource list.
  * @param size Requested buffer size in bytes.
  * @param mode Nonzero for the library allocator, zero for the resident allocator.
  * @return Allocated buffer, or null when allocation or recovery fails after at most eight attempts.
  */
-void* field_allocate_request_buffer(FieldListObject* loader, u32 size, s32 mode)
+void* FieldListObject::field_allocate_request_buffer(u32 size, s32 mode)
 {
-    FieldResourceLoaderList* manager = static_cast<FieldResourceLoaderList*>(loader->owner);
+    FieldResourceLoaderList* manager = static_cast<FieldResourceLoaderList*>(owner);
 
     for (s32 attempt = 0; attempt < 8; attempt++)
     {
@@ -2313,7 +2309,7 @@ void* field_allocate_request_buffer(FieldListObject* loader, u32 size, s32 mode)
             return result;
         }
 
-        if (manager->node_count == 1 || !field_reclaim_loader_buffers(manager, loader))
+        if (manager->node_count == 1 || !field_reclaim_loader_buffers(manager, this))
         {
             break;
         }

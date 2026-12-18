@@ -65,9 +65,6 @@ typedef struct FieldFloatSequenceState2C
     u8 flags2b_2_7 : 6;
 } FieldFloatSequenceState2C;
 
-#ifdef __cplusplus
-extern "C" {
-
 /**
  * @brief Advance the receiver's word cursor and pass its values to a helper.
  * @param object Receiver containing the cursor at offset 0x540.
@@ -81,8 +78,6 @@ s32 func_00233B40(void* object);
  * @param source Source of the words to copy.
  */
 void func_0022FD50(void* object, const void* source);
-
-#endif
 
 /**
  * @brief Invoke the receiver's callback at vtable offset 0x64.
@@ -136,7 +131,6 @@ void func_00230570(void);
  */
 s32 func_00230680(void);
 
-
 /**
  * @brief Set the four vector components.
  * @param vector Destination vector.
@@ -162,7 +156,6 @@ float func_00224180(const FieldFloatValueSequence20* object);
  * @param entries Float values stored at the start of each 16-byte entry.
  */
 void func_00224220(FieldFloatSequenceState2C* object, s32 count, FieldFloatValueEntry16* entries);
-
 
 /**
  * @brief Set the word at offset 0x30 and its adjacent state byte.
@@ -249,7 +242,6 @@ u32 func_00224030(const void* object);
  * @return Always 4.
  */
 s32 func_00224DF0(void* object);
-
 
 /**
  * @brief Set the receiver's byte at offset 0x48 to one.
@@ -663,12 +655,7 @@ s32 func_002304F0(void* object);
  */
 s32 func_00230500(void* object);
 
-#ifdef __cplusplus
 /** Find a key in the receiver's fixed-size entry array. */
 s32 func_002241D0(void* object, float key);
-
-
-}
-#endif
 
 #endif

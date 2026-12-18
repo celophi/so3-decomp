@@ -3,13 +3,10 @@
 
 #include "overlays/lib/marker.h"
 
-#ifdef __cplusplus
 /** @brief Initialize the widget storage and select kind 6. */
 inline ItemCreationClass172870::ItemCreationClass172870()
 {
     unk38 = 6;
 }
-
-#endif
 
 #endif

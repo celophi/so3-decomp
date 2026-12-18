@@ -4,17 +4,9 @@
 #include "types.h"
 #include "overlays/1067-00/buffer_slots.h"
 
-#ifdef __cplusplus
 class FieldClass15B200;
 struct ItemCreationOptionResourceDisplay;
 class LibContainer;
-#else
-typedef struct FieldClass15B200 FieldClass15B200;
-typedef struct ItemCreationOptionResourceDisplay ItemCreationOptionResourceDisplay;
-typedef struct LibContainer LibContainer;
-#endif
-
-#ifdef __cplusplus
 
 /**
  * @brief Store two floats and mark the attached state updated when present.
@@ -22,7 +14,7 @@ typedef struct LibContainer LibContainer;
  * @param first First float to store.
  * @param second Second float to store.
  */
-extern "C" void func_002D5260(FieldClass15B200* object, float first, float second);
+void func_002D5260(FieldClass15B200* object, float first, float second);
 
 /**
  * @brief Store the owner's bounds and flags, then create its colored child panel.
@@ -36,13 +28,9 @@ extern "C" void func_002D5260(FieldClass15B200* object, float first, float secon
  * @param height Panel height.
  * @return One once the panel is set up, or zero without a parent.
  */
-extern "C" s32 func_002D5290(FieldClass15B200* object, u8 first, u8 second, const LibWidgetColors4C5590* colors,
+s32 create_coloured_panel(FieldClass15B200* object, u8 first, u8 second, const LibWidgetColors4C5590* colors,
                              float x, float y, float width, float height);
-#endif
 
-#ifdef __cplusplus
-extern "C" {
-#endif
 /**
  * @brief Replace non-null resource pointers and a nonzero index, then mark the display for refresh.
  * @param object Resource display to update.
@@ -53,12 +41,6 @@ extern "C" {
 void func_002D5CF0(ItemCreationOptionResourceDisplay* object, void* allocation, FieldResourceRecord* record, u32 index);
 
 /**
- * @brief Clear the known fields in this receiver's state.
- * @param object Receiver to reset.
- */
-void func_002D6410(ItemCreationOptionResourceDisplay* object);
-
-/**
  * @brief Set the resource record and its displayed position.
  * @param object Resource display to update.
  * @param x Horizontal coordinate.
@@ -67,11 +49,6 @@ void func_002D6410(ItemCreationOptionResourceDisplay* object);
  * @return One on success, or zero when allocation fails.
  */
 s32 func_002D6440(ItemCreationOptionResourceDisplay* object, float x, float y, FieldResourceRecord* record);
-#ifdef __cplusplus
-}
-#endif
-
-#ifdef __cplusplus
 
 /** Resource owner with MAIN vtable at 0x15B200. */
 class FieldClass15B200
@@ -111,7 +88,7 @@ struct ItemCreationOptionResourceDisplay : public ItemCreationClass175110
         unk120 = 0;
         unk11c = 0;
         unk118 = 0;
-        func_002D6410();
+        clear_resources();
     }
 
     /**
@@ -123,7 +100,7 @@ struct ItemCreationOptionResourceDisplay : public ItemCreationClass175110
     void func_002D5CF0(void* allocation, FieldResourceRecord* record, u32 index);
 
     /** @brief Clear the resource pointers, indices and trailing update flags. */
-    void func_002D6410();
+    void clear_resources();
 
     /**
      * @brief Allocate the resource drawing storage and set its record and position.
@@ -159,6 +136,5 @@ struct ItemCreationOptionResourceDisplay : public ItemCreationClass175110
     u32 unk120;
     u32 unk124;
 };
-#endif
 
 #endif

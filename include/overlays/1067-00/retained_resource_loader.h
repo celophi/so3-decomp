@@ -4,8 +4,6 @@
 #include "types.h"
 #include "overlays/1067-00/context_resource_loader.h"
 
-#ifdef __cplusplus
-
 /** Context resource loader with vtable D_157240 in main data, created by FieldClass15B830. */
 class FieldClass157240 : public FieldContextResourceLoader
 {
@@ -24,6 +22,5 @@ public:
 
     u8 unk4c;
 };
-#endif
 
 #endif

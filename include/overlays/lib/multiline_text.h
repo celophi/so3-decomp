@@ -6,15 +6,7 @@
 #include "overlays/lib/string_label.h"
 #include "overlays/lib/text_widget.h"
 
-#ifdef __cplusplus
 struct LibObject174D90;
-#else
-typedef struct LibObject174D90 LibObject174D90;
-#endif
-
-#ifdef __cplusplus
-extern "C" {
-#endif
 
 /**
  * @brief Select the multiline text resource and drawing mode, then request a redraw.
@@ -25,16 +17,6 @@ extern "C" {
  * @param flag Resource state flag.
  */
 void lib_multiline_text_set_resource(LibObject174D90* object, u32 source, s32 key, u32 mode, u32 flag);
-
-/**
- * @brief Reset the multiline widget rectangle, allocation, and scrolling state.
- * @param object Multiline text widget.
- * @param x Rectangle origin x.
- * @param y Rectangle origin y.
- * @param width Rectangle width.
- * @param height Rectangle height.
- */
-void lib_multiline_text_init_rectangle(LibObject174D90* object, float x, float y, float width, float height);
 
 /**
  * @brief Initialize the multiline text rectangle and load its resource.
@@ -62,11 +44,8 @@ void func_0045F630(void* object);
 void func_0045F640(void* object);
 
 void func_0045F650(void* object);
-#ifdef __cplusplus
-}
-#endif
 
-#ifdef __cplusplus
+struct LibDrawRecord;
 
 /** 0x57C-byte multiline text widget with trailing scroll state. */
 struct LibObject174D90 : public LibTextWidget
@@ -75,7 +54,7 @@ struct LibObject174D90 : public LibTextWidget
     LibObject174D90()
     {
         unk38 = 12;
-        lib_multiline_text_init_rectangle(this, 0.0f, 0.0f, 0.0f, 0.0f);
+        lib_multiline_text_init_rectangle(0.0f, 0.0f, 0.0f, 0.0f);
     }
 
     /** @brief Release the multiline allocation and destroy the text widget. */
@@ -171,6 +150,49 @@ struct LibObject174D90 : public LibTextWidget
     s32 func_0045F660();
 
     /**
+     * @brief Find where a laid-out line may break: walk back from the last record while the glyph classes on either side
+     *        must stay together.
+     * @param first First record of the line.
+     * @param last Record the line would break at.
+     * @return Record to break at.
+     */
+    LibDrawRecord* func_004602B0(LibDrawRecord* first, LibDrawRecord* last);
+
+    /**
+     * @brief Decode the next page of text into scratchpad records, then lay them out line by line, wrapping a line
+     *        that runs past the widget's width at the start of its run or the break func_004602B0 picks. Up to 12 lines
+     *        wrap; each laid-out line's height goes into line_heights.
+     */
+    void func_00460750();
+
+    /**
+     * @brief Measure the widget's text page by page: per page, count the glyphs found in its resource (or the runtime's
+     *        first slot) and missing ones, the space control codes add, line breaks, quoted string bytes and button
+     *        glyphs, and keep the largest page's counts.
+     */
+    void func_00461230();
+
+    /**
+     * @brief Point the multiline widget at a keyed text of a resource slot: measure it and allocate its drawing storage,
+     *        glyph states and line table.
+     * @param slot Resource slot index.
+     * @param key Key of the text in the slot's index.
+     * @param mode Drawing mode mask.
+     * @param flag Nonzero to reset the drawing state and the scroll speed first.
+     * @return One, or zero when an allocation failed.
+     */
+    s32 func_004614E0(s32 slot, s32 key, u32 mode, u8 flag);
+
+    /**
+     * @brief Reset the multiline widget rectangle, allocation, and scrolling state.
+     * @param x Rectangle origin x.
+     * @param y Rectangle origin y.
+     * @param width Rectangle width.
+     * @param height Rectangle height.
+     */
+    void lib_multiline_text_init_rectangle(float x, float y, float width, float height);
+
+    /**
      * @brief Test whether the text has run to its end.
      * @return One when it has, otherwise zero.
      */
@@ -179,6 +201,5 @@ struct LibObject174D90 : public LibTextWidget
         return unk550 < 0;
     }
 };
-#endif
 
 #endif

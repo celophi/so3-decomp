@@ -13,10 +13,6 @@ typedef struct FieldFloatState5C
     float values[5];
 } FieldFloatState5C;
 
-#ifdef __cplusplus
-extern "C" {
-#endif
-
 /**
  * @brief Enable the receiver and store five float values.
  * @param object Receiver containing the enable byte and values.
@@ -63,15 +59,6 @@ void field_cancel_model_request(FieldStatus14* object);
 s32 func_002FD480(const FieldStatus14* object);
 
 /**
- * @brief Switch the window's model to one of its two animation sets.
- * @param object Model window.
- * @param index Animation set, zero or one.
- * @param blend Blend duration from the previous set, or zero to restart without blending.
- * @return Starting frame after the switch, or zero when nothing changed.
- */
-float func_002FD640(FieldStatus14* object, s32 index, float blend);
-
-/**
  * @brief Allocate aligned buffers and request two model resources for an idle window.
  * @param object Model window receiving the resources.
  * @param first_key Resident resource key of the first resource.
@@ -79,8 +66,5 @@ float func_002FD640(FieldStatus14* object, s32 index, float blend);
  * @return One when both requests are accepted, or zero when busy, an allocation fails or a submission fails.
  */
 s32 func_002FDA70(FieldStatus14* object, s32 first_key, s32 second_key);
-#ifdef __cplusplus
-}
-#endif
 
 #endif

@@ -4,15 +4,9 @@
 #include "types.h"
 #include "overlays/1067-00/menu_controller.h"
 
-#ifdef __cplusplus
 class FieldBufferSlots;
 class FieldKeyedResourceLoader;
 class FieldResourceRequestHandler;
-#else
-typedef struct FieldBufferSlots FieldBufferSlots;
-typedef struct FieldKeyedResourceLoader FieldKeyedResourceLoader;
-typedef struct FieldResourceRequestHandler FieldResourceRequestHandler;
-#endif
 
 /** Partial 28-byte record reset by func_001E5690 and reset_requests. */
 typedef struct FieldSlotRecord1C
@@ -51,41 +45,10 @@ typedef struct FieldSlotRecordOwner1C
     s32 unk3c;
 } FieldSlotRecordOwner1C;
 
-#ifdef __cplusplus
-extern "C" {
+class FieldResourceRequest;
 
-/**
- * @brief Allocate a 128-byte-aligned buffer, retrying after other loaders release storage.
- * @param loader Loader whose owner pointer identifies its context list.
- * @param size Requested size in bytes.
- * @param mode Nonzero for the Lib allocator, zero for the resident allocator.
- * @return Allocated buffer, or null when allocation or recovery fails after at most eight attempts.
- */
-void* field_allocate_request_buffer(FieldListObject* loader, u32 size, s32 mode);
-
-/**
- * @brief Cancel listed kind-eight loaders, initialize the request, and append its new loader.
- * @param handler Request handler receiving completion.
- * @param file_key File key to request.
- * @param mode One decodes into the shared buffer first; other values retain the completed loader.
- * @return Created loader, or null when allocation fails.
- */
-FieldKeyedResourceLoader* field_start_keyed_resource_request(FieldResourceRequestHandler* handler, s32 file_key, u8 mode);
-
-/**
- * @brief Store the file key and mode for the request that follows direct-buffer decoding.
- * @param handler Request handler retaining the next request.
- * @param file_key Next file key; zero leaves no request queued.
- * @param mode Mode passed to the next keyed request.
- */
-void field_set_next_resource_request(FieldResourceRequestHandler* handler, u32 file_key, u8 mode);
-
-}
-#endif
-
-#ifdef __cplusplus
 /** Resource loader with 28-byte request slots and a secondary completion interface at offset 0x18. */
-class FieldResourceLoader : public FieldResourceLoadTask, public FieldClass1DD400
+class FieldResourceLoader : public FieldResourceLoadTask, public FieldCallback
 {
 public:
     /**
@@ -150,10 +113,18 @@ public:
      * @brief Flush the cache once and mark the current request ready to advance.
      * @param arg Unused callback argument.
      */
-    virtual void func_001DDB30(void* arg);
+    virtual void on_notify(void* arg);
+
+    /**
+     * @brief Append a file-backed resource request when a slot remains.
+     * @param file_key File key used to look up the resource size.
+     * @param kind Resource kind stored in the request.
+     * @return Appended request, or null when the array is full.
+     */
+    FieldResourceRequest* field_append_resource_request(s32 file_key, u8 kind);
 
     FieldResourceRequest* requests;
-    FieldClass1DD400* completion_callback;
+    FieldCallback* completion_callback;
     s32 request_capacity;
     s32 request_priority;
     u8 unk2c;
@@ -184,13 +155,13 @@ public:
     /**
      * @brief Queue the loader on the resident object queue without detaching it.
      */
-    virtual void func_001DD7B0();
+    virtual void release();
 
     /**
      * @brief Flush the cache once for this loader.
      * @param arg Unused secondary-interface argument.
      */
-    virtual void func_001DDB30(void* arg);
+    virtual void on_notify(void* arg);
 
     /**
      * @brief Advance the keyed loader's record requests.
@@ -218,7 +189,7 @@ public:
 };
 
 /** Handler for keyed resource requests, decoded buffer delivery, and attachment slots. */
-class FieldResourceRequestHandler : public FieldListObject, public FieldClass1DD400
+class FieldResourceRequestHandler : public FieldListObject, public FieldCallback
 {
 public:
     /**
@@ -226,35 +197,35 @@ public:
      * @param loader Completed record loader.
      * @return Resource loading result.
      */
-    s32 func_001E1830(FieldResourceLoader* loader);
+    s32 attach_resource_group(FieldResourceLoader* loader);
 
     /**
      * @brief Attach additional resources from a completed record loader.
      * @param loader Completed record loader.
      * @return Resource attachment result.
      */
-    s32 func_001E3580(FieldResourceLoader* loader);
+    s32 attach_additional_resources(FieldResourceLoader* loader);
 
     /**
      * @brief Attach resource buffers from a completed record loader.
      * @param loader Completed record loader.
      * @return Resource attachment result.
      */
-    s32 func_001E2E40(FieldResourceLoader* loader);
+    s32 attach_resource_buffers(FieldResourceLoader* loader);
 
     /**
      * @brief Fill the aligned resource slots from a completed record loader.
      * @param loader Completed record loader.
      * @return Resource loading result.
      */
-    s32 func_001E39A0(FieldResourceLoader* loader);
+    s32 fill_aligned_slots(FieldResourceLoader* loader);
 
     /**
      * @brief Attach decoded resources from a completed loader to the buffer slots.
      * @param loader Completed record loader.
      * @return Attachment result.
      */
-    s32 func_001E4220(FieldResourceLoader* loader);
+    s32 attach_decoded_resources(FieldResourceLoader* loader);
 
     /**
      * @brief Decode the completed request, notify its receiver, and release the temporary buffer and loader.
@@ -287,7 +258,7 @@ public:
     /**
      * @brief Queue the object on the resident object queue without detaching it.
      */
-    virtual void func_001DD7B0();
+    virtual void release();
 
     /**
      * @brief Reuse a matching keyed loader or create and append one when needed.
@@ -298,7 +269,22 @@ public:
      * @brief Decode into the shared buffer or retain the loader for later resource processing.
      * @param arg Completed resource loader.
      */
-    virtual void func_001DDB30(void* arg);
+    virtual void on_notify(void* arg);
+
+    /**
+     * @brief Cancel listed kind-eight loaders, initialize the request, and append its new loader.
+     * @param file_key File key to request.
+     * @param mode One decodes into the shared buffer first; other values retain the completed loader.
+     * @return Created loader, or null when allocation fails.
+     */
+    FieldKeyedResourceLoader* field_start_keyed_resource_request(s32 file_key, u8 mode);
+
+    /**
+     * @brief Store the file key and mode for the request that follows direct-buffer decoding.
+     * @param file_key Next file key; zero leaves no request queued.
+     * @param mode Mode passed to the next keyed request.
+     */
+    void field_set_next_resource_request(u32 file_key, u8 mode);
 
     s32 file_key;
     u8 unk1c;
@@ -323,6 +309,5 @@ public:
     FieldKeyedResourceLoader* request_loader;
     FieldKeyedResourceLoader* unk9c;
 };
-#endif
 
 #endif

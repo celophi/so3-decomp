@@ -5,74 +5,30 @@
 #include "overlays/1067-00/field_context.h"
 #include "overlays/1067-00/grid_effect.h"
 
-#ifdef __cplusplus
-class FieldClass1505F0;
-class FieldClass150DB0;
-class FieldClass151640;
+class FieldEventShapeList;
+class FieldSavedState;
+class FieldMapShapeChannel;
 struct FieldVec4A;
 struct LibUpdateList;
-struct ResidentContextObject64;
+struct ResidentContextItemPanel;
 struct ResidentHeap;
-#else
-typedef struct FieldClass1505F0 FieldClass1505F0;
-typedef struct FieldClass150DB0 FieldClass150DB0;
-typedef struct FieldClass151640 FieldClass151640;
-typedef struct FieldVec4A FieldVec4A;
-typedef struct LibUpdateList LibUpdateList;
-typedef struct ResidentContextObject64 ResidentContextObject64;
-typedef struct ResidentHeap ResidentHeap;
-#endif
-
-#ifdef __cplusplus
-extern "C" {
-#endif
-
-/**
- * @brief Release the selected character and animation resources.
- * @param object Resource list to process.
- * @param character_key Key of character resources to process.
- * @param animation_key Key of animation resources to process.
- */
-void func_00201870(FieldResourceList14* object, s32 character_key, u32 animation_key);
-
-/**
- * @brief Decrement counters for matching resource entries that pass their flag checks.
- * @param object Resource list to update.
- * @param first Low-halfword key for kinds 0x43484152 and 0x41545243.
- * @param second Low-halfword key for kind 0x414E494D.
- */
-void func_002016F0(FieldResourceList14* object, s32 first, u32 second);
-
-/**
- * @brief Increment counters for matching resource entries that pass their flag checks.
- * @param object Resource list to update.
- * @param first Low-halfword key for kinds 0x43484152 and 0x41545243.
- * @param second Low-halfword key for kind 0x414E494D.
- */
-void func_002017B0(FieldResourceList14* object, s32 first, s32 second);
 
 /**
  * @brief Move the inherited shape nodes into a destination list.
  * @param object Source shape list owner.
  * @param destination Destination list.
  */
-void func_0020DF80(struct FieldClass151640* object, struct LibUpdateList* destination);
-#ifdef __cplusplus
-}
-#endif
-
-extern "C" void func_00200970(FieldClass150DB0* resource);
-#ifdef __cplusplus
+void func_0020DF80(struct FieldMapShapeChannel* object, struct LibUpdateList* destination);
 
 /** Registered field object list. */
-class FieldClass150E10 : public FieldListObject, public LibUpdateList
+class FieldArchiveList : public FieldListObject, public LibUpdateList
 {
 public:
-    FieldClass150E10()
+    FieldArchiveList()
     {
     }
 
-    virtual ~FieldClass150E10();
+    virtual ~FieldArchiveList();
 
     /**
      * @brief Report this object's default list kind.
@@ -80,7 +36,7 @@ public:
      */
     virtual s32 get_default_list_kind();
 
-    virtual void func_001DD7B0();
+    virtual void release();
 
     /** @brief Update inherited nodes when the field context permits it. */
     virtual void update();
@@ -112,24 +68,24 @@ struct FieldScriptVector
 };
 
 /** Script context base containing the stack, variable registers and command flags. */
-class FieldClass150DC0 : public FieldListObject
+class FieldScriptContext : public FieldListObject
 {
 public:
     /** @brief Initialize the script base state. */
-    FieldClass150DC0();
+    FieldScriptContext();
 
     /**
      * @brief Copy the list links, the registers, the stack and the command flags.
      * @param other Script context to copy.
      * @return This script context.
      */
-    FieldClass150DC0& operator=(const FieldClass150DC0& other)
+    FieldScriptContext& operator=(const FieldScriptContext& other)
     {
-        unk04 = other.unk04;
-        unk08 = other.unk08;
+        previous = other.previous;
+        next = other.next;
         list_kind = other.list_kind;
         is_listed = other.is_listed;
-        unk0f = other.unk0f;
+        list_flags = other.list_flags;
         owner = other.owner;
         number = other.number;
         instruction_index = other.instruction_index;
@@ -151,9 +107,9 @@ public:
     virtual s32 get_default_list_kind();
 
     /** @brief Queue the script object for release. */
-    virtual void func_001DD7B0();
+    virtual void release();
 
-    virtual ~FieldClass150DC0()
+    virtual ~FieldScriptContext()
     {
     }
 
@@ -167,7 +123,13 @@ public:
      * @brief Return the current context scale.
      * @return Context scale.
      */
-    virtual float func_00201530();
+    virtual float current_scale();
+
+    /**
+     * @brief Find the field object that owns the script.
+     * @return The owning field object, or null if none matches.
+     */
+    FieldObject* find_owner();
 
     float number;
     u32 instruction_index;
@@ -210,7 +172,7 @@ struct FieldSavedMarker
 
 // TODO: The game allocates 0x900 bytes for this, so some member must be 16-byte aligned; I haven't found which yet.
 /** Retained field resource containing script state, object lists and context attachments. */
-class FieldClass150DB0
+class FieldSavedState
 {
 public:
     /**
@@ -221,7 +183,7 @@ public:
     static void* operator new(u32 size);
 
     /** @brief Construct the script context and object lists and copy the field context's links. */
-    FieldClass150DB0();
+    FieldSavedState();
 
     /**
      * @brief Release through the Lib heap.
@@ -230,14 +192,14 @@ public:
     static void operator delete(void* object);
 
     u32 unk00;
-    FieldClass150DC0 script;
+    FieldScriptContext script;
     FieldSavedReceiverState receiver;
-    FieldClass1502A0 list0;
-    FieldClass1502A0 list1;
-    FieldClass1502A0 list2;
-    FieldClass1502A0 list3;
-    FieldClass1502A0 list4;
-    FieldClass1502A0 list5;
+    FieldUpdateList list0;
+    FieldUpdateList list1;
+    FieldUpdateList list2;
+    FieldUpdateList list3;
+    FieldUpdateList list4;
+    FieldUpdateList list5;
     FieldVec4A unk7b0;
     FieldVec4A unk7c0;
     FieldVec4A unk7d0;
@@ -250,18 +212,18 @@ public:
     float unk870;
     s32 resource_index;
     void* context14;
-    FieldClass14FE30* context04;
+    FieldObjectManager* context04;
     ResidentHeap* context6c;
-    FieldClass1522C0* context34;
-    FieldClass1505F0* context3c;
-    FieldClass154CC0* context4c;
-    FieldClass154E90* context54;
+    FieldLoaderManager* context34;
+    FieldEventShapeList* context3c;
+    FieldContextLoaderList* context4c;
+    FieldEffectList* context54;
     void* context58;
     FieldObjectSlotOwner* object_slots;
-    ResidentContextObject64* context64;
+    ResidentContextItemPanel* context64;
     FieldSavedMarker* unk8a0;
     void* context24;
-    FieldClass159010* context68;
+    FieldOccluderList* context68;
     void* context28;
     void* unk8b0;
     ResidentHeap* context74;
@@ -295,8 +257,24 @@ public:
     u8 unk8ef;
 
     /** @brief Clear the first two object lists, then destroy the lists and the script context. */
-    virtual ~FieldClass150DB0();
+    virtual ~FieldSavedState();
+
+    /**
+     * @brief Release the retained resource's buffers, clear its object lists and detach it from the context.
+     */
+    void release_retained_resource();
+
+    /**
+     * @brief Hand the retained resource's object lists back to the field: each node is detached and appended to the
+     * context list it came from.
+     */
+    void return_object_lists();
+
+    /**
+     * @brief Take the field's objects into the retained resource: each node of the context lists is detached and
+     * appended to the resource's matching list.
+     */
+    void take_object_lists();
 } __attribute__((aligned(16)));
-#endif
 
 #endif

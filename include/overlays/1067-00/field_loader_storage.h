@@ -5,7 +5,6 @@
 #include "overlays/lib/battle_setup.h"
 #include "overlays/lib/vector.h"
 
-#ifdef __cplusplus
 /** Partial resident entry 6: the retained loader commands and the object positions. */
 struct FieldLoaderStorage
 {
@@ -20,6 +19,5 @@ struct FieldLoaderStorage
     u8 state;
     u8 unk17e4;
 };
-#endif
 
 #endif

@@ -5,17 +5,10 @@
 #include "main/decode.h"
 #include "overlays/lib/label_widgets.h"
 
-#ifdef __cplusplus
 class LibContainer;
 struct LibPanel;
 struct N54Owner84_004BD360;
 struct ResidentResourceHeader;
-#else
-typedef struct LibContainer LibContainer;
-typedef struct LibPanel LibPanel;
-typedef struct N54Owner84_004BD360 N54Owner84_004BD360;
-typedef struct ResidentResourceHeader ResidentResourceHeader;
-#endif
 
 #define LIB_ENTRY_SHARED_FONT 0x25466887
 
@@ -24,17 +17,6 @@ typedef struct LibWidgetColors4C5590
 {
     u32 values[4];
 } LibWidgetColors4C5590;
-
-#ifdef __cplusplus
-extern "C" {
-#endif
-
-/**
- * @brief Unlink a widget from the container and clear its owner.
- * @param object Container receiver.
- * @param child Widget to detach.
- */
-void func_004C6120(LibContainer* object, LibWidget* child);
 
 /**
  * @brief Detach the widget from its associated object.
@@ -69,7 +51,6 @@ s32 lib_panel_init_rectangle(LibPanel* object, s32 mode, float x, float y, float
  * @param colors Four packed colors.
  */
 void lib_panel_set_colors(LibPanel* object, const LibWidgetColors4C5590* colors);
-#ifdef __cplusplus
 
 /** Set the active byte and notify the embedded receiver. */
 void func_004C61F0(N54Owner84_004BD360* object);
@@ -82,11 +63,9 @@ void func_004C61F0(N54Owner84_004BD360* object);
  */
 s32 lib_load_shared_font(struct LibFontChunk* chunks, struct ResidentResourceHeader* source);
 
-}
-#endif
+void func_00461830(void* embedded, void* adjusted);
 
-extern "C" void func_00461830(void* embedded, void* adjusted);
-#ifdef __cplusplus
+struct LibWidget;
 
 /** 0xF0-byte container, with a list base and a secondary transform base. */
 class LibContainer : public LibListReceiver, public LibCallbackTransform
@@ -160,6 +139,19 @@ public:
 
     /** @brief Run the default container state hook. */
     virtual void func_00412C40();
+
+    /**
+     * @brief Unlink a widget from the container and clear its owner.
+     * @param child Widget to detach.
+     */
+    void func_004C6120(LibWidget* child);
+
+    /**
+     * @brief Link a widget into the container after a position and record its owner.
+     * @param position Node the widget follows.
+     * @param child Widget to insert.
+     */
+    void func_004C6150(void* position, LibWidget* child);
 
     LibStorageBlock0C unkD0;
     u8 unkDC[4];
@@ -260,8 +252,7 @@ struct LibPanelDrawArgs
  * @param args What to draw.
  * @return The end of the packet.
  */
-extern "C" u8* func_004C4B90(LibPanel* panel, u8* packet, const LibPanelDrawArgs* args);
-#endif
+u8* func_004C4B90(LibPanel* panel, u8* packet, const LibPanelDrawArgs* args);
 
 /**
  * @brief Read a container's alpha, which scales its widgets' alpha.

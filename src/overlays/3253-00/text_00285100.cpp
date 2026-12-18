@@ -1,13 +1,13 @@
 #include "include_asm.h"
 #include "overlays/3253-00/text_00285100.h"
 
-extern "C" s32 func_002B08B0(void* object);
+s32 func_002B08B0(void* object);
 
-extern "C" s32 func_002983E0(void* object);
+s32 func_002983E0(void* object);
 
-extern "C" s32 func_002A4B00(void* object);
+s32 func_002A4B00(void* object);
 
-extern "C" void func_002A5B60(void* object, s32 value);
+void func_002A5B60(void* object, s32 value);
 
 struct BattleObject2E0B
 {

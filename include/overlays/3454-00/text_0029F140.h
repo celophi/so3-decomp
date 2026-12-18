@@ -3,10 +3,6 @@
 
 #include "types.h"
 
-#ifdef __cplusplus
-extern "C" {
-#endif
-
 typedef struct ObjAAAA0 ObjAAAA0;
 typedef struct ObjAE500 ObjAE500;
 typedef struct ObjAE810 ObjAE810;
@@ -106,9 +102,5 @@ s32 func_002AED30(void* object);
 
 /** Return the selected child's byte at offset 0x206, or zero when absent. */
 s32 func_002AEEE0(void* object);
-
-#ifdef __cplusplus
-}
-#endif
 
 #endif

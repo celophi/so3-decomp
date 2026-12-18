@@ -35,6 +35,7 @@
 #include "overlays/lib/label_widgets_inlines.h"
 #include "overlays/lib/text_widget_inlines.h"
 #include "overlays/lib/look_at_transform_inlines.h"
+#include "overlays/lib/model_entries.h"
 
 /** Partial widget view with its retained container owner. */
 struct LibWidgetContainerLink
@@ -75,7 +76,7 @@ LibWidget::~LibWidget()
 {
     if (container)
     {
-        func_004C6120(container, this);
+        container->func_004C6120(this);
     }
 }
 
@@ -105,7 +106,7 @@ LibWidget::LibWidget()
 // it was an inline candidate there; scoped auto_inline is the only way I've found to get that.
 #pragma push
 #pragma auto_inline on
-extern "C" void lib_panel_detach(LibPanel* object)
+void lib_panel_detach(LibPanel* object)
 {
     LibPanelAssociationState* state = (LibPanelAssociationState*)object;
 
@@ -142,14 +143,14 @@ public:
     u8 unka1[0xF];
 };
 
-extern "C" s32 func_002F99F0(FieldClass15BA90*, LibPanel*);
+s32 attach_panel(FieldClass15BA90* object, LibPanel* panel);
 
-extern "C" s32 lib_panel_init_transform(LibPanel* object, float z)
+s32 lib_panel_init_transform(LibPanel* object, float z)
 {
     object->unk60 = new (0) FieldClass15BA90;
     if (object->unk60 == 0)
         return 0;
-    if (func_002F99F0((FieldClass15BA90*)object->unk60, object) == 0)
+    if (attach_panel((FieldClass15BA90*)object->unk60, object) == 0)
         return 0;
     ((FieldClass15BA90*)object->unk60)->set_translation(0.0f, 0.0f, z);
 
@@ -176,7 +177,7 @@ struct LibPanelSprite
     s16 y1;
 };
 
-extern "C" LibPanelSprite D_00507110[8];
+extern LibPanelSprite D_00507110[8];
 
 struct LibScreenPoint32
 {
@@ -197,7 +198,7 @@ struct LibScreenPoint32
  * @param args What to draw.
  * @return The end of the packet.
  */
-extern "C" u8* func_004C4B90(LibPanel* panel, u8* packet, const LibPanelDrawArgs* args)
+u8* func_004C4B90(LibPanel* panel, u8* packet, const LibPanelDrawArgs* args)
 {
     LibScreenPoint32 points[6];
     u64* cursor = reinterpret_cast<u64*>(packet);
@@ -327,7 +328,7 @@ typedef struct LibPanelColorState
  * @param object Panel widget.
  * @param colors Packed colors whose low 24 bits are stored.
  */
-extern "C" void lib_panel_set_colors(LibPanel* object, const LibWidgetColors4C5590* colors)
+void lib_panel_set_colors(LibPanel* object, const LibWidgetColors4C5590* colors)
 {
     LibPanelColorState* state = (LibPanelColorState*)object;
     state->colors[0] = colors->values[0] & 0xFFFFFF;
@@ -530,7 +531,7 @@ struct LibPanelInitState
  * @param extra Additional drawing coordinate.
  * @return One on successful setup, or zero if storage cannot be allocated.
  */
-extern "C" s32 lib_panel_init_rectangle(LibPanel* object, s32 mode, float x, float y, float width, float height, float extra)
+s32 lib_panel_init_rectangle(LibPanel* object, s32 mode, float x, float y, float width, float height, float extra)
 {
     object->unk18.unk00 = x;
     object->unk18.unk04 = y;
@@ -583,15 +584,6 @@ enum
     LIB_FONT_CHUNK1_PALETTE_BLOCK = 0x3FF8,
     LIB_FONT_CHUNK1_IMAGE_BLOCK = 0x400
 };
-
-/**
- * @brief Upload a font resource's glyph pages to VRAM.
- * @param source Decoded font resource.
- * @param start First VRAM page.
- * @param count Number of glyph pages to upload.
- * @return First byte after the uploaded pages.
- */
-extern "C" u8* func_00451C00(void* source, s32 start, s32 count);
 
 /** Stored image transfer packet: tags and transfer registers, with the pixels after them. */
 struct LibImagePacket
@@ -673,7 +665,7 @@ static inline void upload_font_texture(void* block, u16 palette_block, u16 image
                              (palette->trxreg.data >> GS_TRXREG_RRH_SHIFT) & GS_TRXREG_SIZE_MASK);
         upload.pixels = palette->pixels;
         FlushCache(0);
-        func_004DC4F0(g_packet_queue, LIB_PACKET_LOAD_IMAGE, 0, &upload, 0, 0);
+        g_packet_queue->func_004DC4F0(LIB_PACKET_LOAD_IMAGE, 0, &upload, 0, 0);
     }
 
     LibFontImage* image = (LibFontImage*)((u8*)header + header->image_offset);
@@ -684,7 +676,7 @@ static inline void upload_font_texture(void* block, u16 palette_block, u16 image
                          0, 0, image->width, image->height);
     upload.pixels = packet->pixels;
     FlushCache(0);
-    func_004DC4F0(g_packet_queue, LIB_PACKET_LOAD_IMAGE, 0, &upload, 0, 0);
+    g_packet_queue->func_004DC4F0(LIB_PACKET_LOAD_IMAGE, 0, &upload, 0, 0);
     func_004DBEE0(g_packet_queue, 0);
 }
 
@@ -694,7 +686,7 @@ static inline void upload_font_texture(void* block, u16 palette_block, u16 image
  * @param source Loaded texture block; read from the archive when data_chunks is null.
  * @return One when the font is loaded, or zero when an allocation or decode fails.
  */
-extern "C" s32 lib_load_shared_font(LibFontChunk* data_chunks, ResidentResourceHeader* source)
+s32 lib_load_shared_font(LibFontChunk* data_chunks, ResidentResourceHeader* source)
 {
     LibSharedFont* font = (LibSharedFont*)memalign(LIB_SHARED_FONT_ALIGNMENT, sizeof(LibSharedFont));
 
@@ -801,7 +793,7 @@ extern "C" s32 lib_load_shared_font(LibFontChunk* data_chunks, ResidentResourceH
             upload_font_texture(chunk_block, palette_block, image_block);
             break;
         case 2:
-            func_00451C00(chunk_block, 0, ((LibFontGlyphHeader*)chunk_block)->glyph_count);
+            lib_upload_image_blocks(static_cast<LibResourceHeader*>(chunk_block), 0, ((LibFontGlyphHeader*)chunk_block)->glyph_count);
             data = font->glyph_data;
             memcpy_guess(data, chunk_block, ((LibFontGlyphHeader*)chunk_block)->table_size);
             font->glyphs = data;
@@ -834,25 +826,23 @@ extern "C" s32 lib_load_shared_font(LibFontChunk* data_chunks, ResidentResourceH
 
 /**
  * @brief Unlink a widget from the container and clear its owner.
- * @param object Container receiver.
  * @param child Widget to detach.
  */
-extern "C" void func_004C6120(LibContainer* object, LibWidget* child)
+void LibContainer::func_004C6120(LibWidget* child)
 {
-    object->LibListReceiver::unlink(child);
+    this->LibListReceiver::unlink(child);
     child->container = 0;
 }
 
 /**
  * @brief Link a widget into the container after a position and record its owner.
- * @param object Container receiver.
  * @param position Node the widget follows.
  * @param child Widget to insert.
  */
-extern "C" void func_004C6150(LibContainer* object, void* position, LibWidget* child)
+void LibContainer::func_004C6150(void* position, LibWidget* child)
 {
-    object->LibListReceiver::insert_after(position, child);
-    child->container = object;
+    this->LibListReceiver::insert_after(position, child);
+    child->container = this;
 }
 
 /**
@@ -860,13 +850,13 @@ extern "C" void func_004C6150(LibContainer* object, void* position, LibWidget* c
  * @param object Container receiver.
  * @param child Widget to attach.
  */
-extern "C" void lib_container_attach_widget(LibContainer* object, LibWidget* child)
+void lib_container_attach_widget(LibContainer* object, LibWidget* child)
 {
     object->LibListReceiver::append(child);
     reinterpret_cast<LibWidgetContainerLink*>(child)->container = object;
 }
 
-extern "C" void func_004C61D0(void* object)
+void func_004C61D0(void* object)
 {
     lib_finish_packet(reinterpret_cast<LibTransformOwner*>((u8*)object + 0x20));
 }
@@ -1024,7 +1014,7 @@ void LibContainer::func_0044B100(bool first, bool second, bool third)
  * @param z Third coordinate.
  * @return One on success, or zero if storage cannot be allocated.
  */
-extern "C" s32 lib_container_init(LibContainer* object, s32 code, float x, float y, s32 first, float z, s32 second)
+s32 lib_container_init(LibContainer* object, s32 code, float x, float y, s32 first, float z, s32 second)
 {
     if (!lib_allocate_drawing_storage(&object->unkD0, 12))
     {

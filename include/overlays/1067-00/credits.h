@@ -6,7 +6,6 @@
 #include "overlays/1067-00/field_packet.h"
 #include "overlays/1067-00/selection_widgets.h"
 
-#ifdef __cplusplus
 class FieldClass15BA90;
 class ItemCreationClass1746A0;
 class LibCameraContext;
@@ -18,24 +17,9 @@ class LibMoviePlayer;
 struct LibPanel;
 struct LibTextWidget;
 struct ResidentHeap;
-#else
-typedef struct FieldClass15BA90 FieldClass15BA90;
-typedef struct ItemCreationClass1746A0 ItemCreationClass1746A0;
-typedef struct LibCameraContext LibCameraContext;
-typedef struct LibContainer LibContainer;
-typedef struct LibDrawBuffer LibDrawBuffer;
-typedef struct LibListObject LibListObject;
-typedef struct LibModel LibModel;
-typedef struct LibMoviePlayer LibMoviePlayer;
-typedef struct LibPanel LibPanel;
-typedef struct LibTextWidget LibTextWidget;
-typedef struct ResidentHeap ResidentHeap;
-#endif
-
-#ifdef __cplusplus
 
 /** One line's fade: alpha, time left, fade time, drift, home position and step. */
-typedef struct FieldLineFade15BA70
+typedef struct FieldCreditsLineFade
 {
     float alpha;
     float time;
@@ -44,13 +28,13 @@ typedef struct FieldLineFade15BA70
     float x;
     float y;
     s32 step;
-} FieldLineFade15BA70;
+} FieldCreditsLineFade;
 
 /**
  * @brief Initialize the settings record to its default values.
  * @param settings Settings record to initialize.
  */
-extern "C" void func_002BE0A0(struct LibDrawSettings* settings);
+void func_002BE0A0(struct LibDrawSettings* settings);
 
 /**
  * @brief Attach the panel and allocate the transform's packet.
@@ -58,7 +42,7 @@ extern "C" void func_002BE0A0(struct LibDrawSettings* settings);
  * @param panel Owning panel.
  * @return 1 when the packet was allocated, else 0.
  */
-extern "C" s32 func_002F99F0(FieldClass15BA90* object, LibPanel* panel);
+s32 attach_panel(FieldClass15BA90* object, LibPanel* panel);
 
 /** Partial Field object with vtable D_15BA10 in main data and an owned child at offset 0x14. */
 
@@ -71,7 +55,7 @@ public:
     virtual ~FieldClass15BA10();
 
     /** @brief Detach and delete the child, then delete this object. */
-    virtual void func_001DD7B0();
+    virtual void release();
 
     virtual void update();
 
@@ -101,17 +85,17 @@ public:
 };
 
 /** Field image with vtable D_15BA50 in main data: a textured quad drawn through its own draw buffer and model. */
-class FieldClass15BA50 : public FieldListObject
+class FieldImageQuad : public FieldListObject
 {
 public:
     /** @brief Start with no draw buffer or model, uncentred. */
-    inline FieldClass15BA50();
+    inline FieldImageQuad();
 
     /** @brief Destroy the object. */
-    virtual ~FieldClass15BA50();
+    virtual ~FieldImageQuad();
 
     /** @brief Detach this object, delete the child when present, then delete this object. */
-    virtual void func_001DD7B0();
+    virtual void release();
 
     /**
      * @brief Build the image's quad from a rectangle of its texture and queue the model for drawing.
@@ -142,12 +126,12 @@ public:
 };
 
 /** Field object with vtable D_15BA70 in main data, created by FieldClass15BA30 with the display context. */
-class FieldClass15BA70 : public LibListObject
+class FieldCredits : public LibListObject
 {
 public:
-    FieldClass15BA70(LibCameraContext* display);
+    FieldCredits(LibCameraContext* display);
 
-    virtual ~FieldClass15BA70();
+    virtual ~FieldCredits();
 
     virtual void update();
 
@@ -199,6 +183,53 @@ public:
      */
     void add_raised_line(s32 key, u8 small);
 
+    /**
+     * @brief Add a credits model from the credits texture below the screen, with a shadow copy for the music credits, and
+     * clip it to the scrolling area unless the screen is widescreen.
+     * @param model Index of the model's rectangle in the credits texture.
+     * @param scale Model scale.
+     */
+    void add_credits_model(s32 model, float scale);
+
+    /**
+     * @brief Add a two-line credits title, with the music version's words beside it.
+     * @param key Message key of the first line; the second follows it, the music version's words are key + 2 on.
+     * @param tinted Nonzero to add the word after the second line.
+     */
+    void add_title(s32 key, s32 tinted);
+
+    /**
+     * @brief Add a credits heading line: an optional small line before it, and an optional third word after it.
+     * @param key Message key of the heading; the music variant's words follow it.
+     * @param small Nonzero to add the small line before the heading.
+     * @param tinted Nonzero to add the word after the heading.
+     */
+    void add_heading(s32 key, s32 small, s32 tinted);
+
+    /**
+     * @brief Add one name of a credits row, fading in after a delay.
+     * @param key Message key of the name; the music version's words are key + 2 and key + 3.
+     * @param column Column of this name in its row.
+     * @param count Names in the row.
+     * @param delay Time before the name fades in.
+     * @param style 0 for the name alone, 1 or 2 to add the word before it, 2 shifted half a column.
+     */
+    void add_name(s32 key, s32 column, s32 count, float delay, s32 style);
+
+    /**
+     * @brief Run the credits script until it waits or ends.
+     * @return True once the script has ended.
+     */
+    bool run_script();
+
+    /**
+     * @brief Measure a credits script: sum its pauses, fixed gaps and model heights, then work out the scroll rate.
+     * @param command Script of float words, each command followed by its operands.
+     * @param duration Time the scroll should take.
+     * @return Scroll rate.
+     */
+    float measure_script(const float* command, float duration);
+
     LibContainer* unk14;
     LibContainer* unk18;
     LibContainer* unk1c;
@@ -206,12 +237,12 @@ public:
     LibTextWidget* lines[200];
     ItemCreationClass1746A0* unk344;
     ItemCreationClass1746A0* unk348;
-    FieldClass15BA50* models[10];
+    FieldImageQuad* models[10];
     LibClipRegion* unk374[10];
     LibClipRegion* unk39c[10];
     ResidentHeap* movie_heap;
     LibMoviePlayer* movie;
-    FieldLineFade15BA70 fades[200];
+    FieldCreditsLineFade fades[200];
     float line_y[200];
     float model_y[10];
     float unk1cf4;
@@ -275,12 +306,11 @@ public:
      */
     virtual void submit_dma(u32 channel);
 
-    FieldClass1525F0* packet;
+    FieldGsPacket* packet;
     u32 quadwords;
     LibPanel* panel;
     u8 pending;
     u8 unka1[0xF];
 };
-#endif
 
 #endif

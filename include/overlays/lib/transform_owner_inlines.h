@@ -3,8 +3,6 @@
 
 #include "overlays/lib/animation.h"
 
-#ifdef __cplusplus
-
 /**
  * @brief Read the draw flags (LIB_DRAW_*).
  * @return Flags.
@@ -48,7 +46,5 @@ inline LibTransformOwner::LibTransformOwner()
     unk8c = 0;
     object_kind = LIB_OBJECT_KIND_TRANSFORM;
 }
-
-#endif
 
 #endif

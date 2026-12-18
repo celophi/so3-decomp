@@ -9,10 +9,8 @@
 #include "overlays/1070-00/text_00244310.h"
 #include "overlays/1070-00/text_002E55F0.h"
 
-#ifdef __cplusplus
 /** Global word copied into several particle receivers. */
-extern "C" u32 D_001B64B8;
-#endif
+extern u32 D_001B64B8;
 
 /** Aligned vector with floating-point and raw-word views. */
 typedef union FieldQuad128
@@ -20,7 +18,7 @@ typedef union FieldQuad128
     unsigned __int128 raw;
     float value[4];
     u32 word[4];
-#ifdef __cplusplus
+
     /** Access the vector's four floating-point components. */
     float* data()
     {
@@ -37,7 +35,6 @@ typedef union FieldQuad128
         raw = other.raw;
         return *this;
     }
-#endif
 } FieldQuad128;
 /** Source record with position and attribute vectors. */
 typedef struct FieldHistorySource170
@@ -306,10 +303,9 @@ typedef struct FieldInitialWordPair
 {
     float delay;
     s32 key;
-#ifdef __cplusplus
+
     /** Start the countdown at 5 with no key. */
     FieldInitialWordPair();
-#endif
 } FieldInitialWordPair;
 
 /** Partial receiver for the 0029B860 field-access family. */
@@ -473,7 +469,6 @@ typedef struct FieldEntryArray295A10
     s32 unk24;
 } FieldEntryArray295A10;
 
-#ifdef __cplusplus
 /** Partial data-first receiver with its virtual table at offset 0x90. */
 class FieldClass173568
 {
@@ -485,7 +480,6 @@ public:
     /** Release the buffer's allocation and destroy the receiver. */
     virtual ~FieldClass173568();
 };
-
 
 /** Observed receiver prefix with primary vtable at 0x179470. */
 class FieldClass179470 : public FieldClass16AB90
@@ -1210,17 +1204,12 @@ typedef struct FieldEntryOwner29B830
     u8 unk00[0x14];
     FieldEntry29B830* unk14;
 } FieldEntryOwner29B830;
-#endif
-
-#ifdef __cplusplus
-extern "C" {
 
 /**
  * @brief Request kind 0x11 through the receiver's creation interface.
  * @param object Receiver that creates the requested object.
  */
 void func_00298B40(LibReceiver4A71F0* object);
-#endif
 
 /**
  * @brief Copy selected group histories and extend the caller's VU0 bounds.
@@ -1382,7 +1371,6 @@ void func_00298800(FieldScaleOwnerB0* object, s32 count, FieldScaleEntry296670* 
  */
 void func_00298980(FieldScaleOwnerB0* object, s32 count, FieldScaleEntry296670* entries);
 
-
 /**
  * @brief Store the value, clear the receiver flag, and set context flag 6.
  * @param object Receiver containing the value and control flag.
@@ -1480,14 +1468,11 @@ void func_00298C80(FieldClass1736B0* object, FieldVector1FAD90* value);
  */
 FieldVector1FAD90* func_00298C90(FieldClass1736B0* object);
 
-#ifdef __cplusplus
 /**
  * @brief Submit the selected read entry and register its state notification.
  * @param object Receiver holding the entry array and selected entry index.
  */
 void func_00294DA0(FieldRequestState294DA0* object);
-#endif
-
 
 /**
  * @brief Consume the control bit and advance past marked entries.
@@ -1564,7 +1549,6 @@ s32 func_00295AA0(FieldRetryState295AA0* object, u32 value, s32 mode);
  * @param object Receiver holding the array and its unk24 count.
  */
 void func_00295A10(FieldEntryArray295A10* object);
-
 
 /**
  * @brief Return the fixed value 5.
@@ -1709,7 +1693,6 @@ void func_002A1FE0(void* object);
  */
 s32 func_002A4AC0(void* object);
 
-#ifdef __cplusplus
 /**
  * @brief Return the base at offset 0x140 of an array entry.
  * @param object Receiver holding the entry array.
@@ -1717,7 +1700,6 @@ s32 func_002A4AC0(void* object);
  * @return The entry's FieldEntryTail29B830 base, or null if the entry address is null.
  */
 FieldEntryTail29B830* func_0029B830(FieldEntryOwner29B830* object, s32 index);
-#endif
 
 /**
  * @brief Set the unk28 float value.
@@ -2246,9 +2228,5 @@ void func_0029ECA0(FieldState29EA90* object, const FieldCopySource29ECA0* source
  * @param source Source of the quadword values.
  */
 void func_002A1FB0(FieldState2A1DA0* object, const FieldCopySource2A1FB0* source);
-
-#ifdef __cplusplus
-}
-#endif
 
 #endif

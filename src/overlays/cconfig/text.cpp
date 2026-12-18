@@ -212,7 +212,7 @@ struct ConfigGridWindow : public FieldClass15AE70
 
     s16 selected;
     u8 unkaa[2];
-    FieldObject23CEA0* grid;
+    FieldGridSelector* grid;
 };
 
 /** Partial binding selector with its grid, four codes, and associated entries. */
@@ -246,7 +246,7 @@ struct ConfigBindingWindow : public FieldClass15AE70
     }
 
     u32 source;
-    FieldObject23CEA0* grid;
+    FieldGridSelector* grid;
     u8 unkb0[2];
     u16 values[4];
     u8 unkba[2];
@@ -296,7 +296,7 @@ struct ConfigColorWindow : public FieldClass15AE70
     u8 saved_blue;
     s16 corner;
     LibWidgetColors4C5590* colors;
-    FieldObject23CEA0* selection;
+    FieldGridSelector* selection;
     LibPanel* preview;
     LibWidgetColors4C5590 preview_colors;
 };
@@ -327,7 +327,7 @@ struct ConfigCornerWindow : public FieldClass15AE70
     }
 
     LibPanel* frame;
-    FieldObject23CEA0* grid;
+    FieldGridSelector* grid;
     s16 selected;
     u8 unkb2[2];
     float x;
@@ -335,7 +335,6 @@ struct ConfigCornerWindow : public FieldClass15AE70
     float width;
     float height;
 };
-
 
 typedef struct
 {
@@ -419,12 +418,11 @@ typedef struct
 extern ConfigRuntime* D_001B643C;
 
 /** Four-corner gradient for the corner selector's background panel. */
-extern "C" LibWidgetColors4C5590 g_config_corner_panel_colors;
+extern LibWidgetColors4C5590 g_config_corner_panel_colors;
 
-extern "C" LibCameraContext* g_display;
+extern LibCameraContext* g_display;
 
-extern "C" void func_2642D0(void* object);
-
+void func_2642D0(void* object);
 
 /**
  * @brief Read the extra-row flag when its protected bytes pass the checksum.
@@ -583,11 +581,10 @@ static inline void set_preview_scale(ItemCreationOptionResourceDisplay* display,
  * @param selection Color selector whose activity byte is tested.
  * @return One when inactive, or zero when active.
  */
-static inline u8 config_selection_inactive(const FieldObject23CEA0* selection)
+static inline u8 config_selection_inactive(const FieldGridSelector* selection)
 {
     return !selection->arrived;
 }
-
 
 /**
  * @brief Pack red, green, and blue bytes into a panel color word with a zero top byte.
@@ -659,7 +656,6 @@ static inline void set_resource_level(ItemCreationOptionResourceDisplay* display
     display->draw_alpha = level;
     display->needs_redraw = 1;
 }
-
 
 /**
  * @brief Read the two-bit setting used by option row four.
@@ -1132,7 +1128,7 @@ s32 func_00348950(ConfigGridWindow* object, u32 associated, float x, float y, s3
     func_00352AF0(reinterpret_cast<ConfigListOwner*>(&object->unk2c), yes);
     func_00352AF0(reinterpret_cast<ConfigListOwner*>(&object->unk2c), no);
     func_00352AF0(reinterpret_cast<ConfigListOwner*>(&object->unk2c), prompt);
-    object->grid = new (0) FieldObject23CEA0;
+    object->grid = new (0) FieldGridSelector;
 
     if (object->grid == 0)
     {
@@ -1366,7 +1362,7 @@ s32 func_00349320(ConfigColorWindow* object, u32 associated, float x, float y)
     LibObject174F20* red_value = new (0) LibObject174F20;
     LibObject174F20* green_value = new (0) LibObject174F20;
     LibObject174F20* blue_value = new (0) LibObject174F20;
-    object->selection = new (0) FieldObject23CEA0;
+    object->selection = new (0) FieldGridSelector;
 
     if (red_value == 0 || green_value == 0 || blue_value == 0 || object->selection == 0)
     {
@@ -1486,7 +1482,7 @@ u8 func_003499F0(ConfigCornerWindow* object)
     color->func_slot40(object);
     D_001B643C->unk10->unk14->add_child(color);
     D_001B643C->unk10->unk14->func_00263C70(color);
-    FieldObject23CEA0* grid = static_cast<FieldObject23CEA0*>(func_00352690(reinterpret_cast<ConfigListOwner*>(&object->unk74), 0)->value);
+    FieldGridSelector* grid = static_cast<FieldGridSelector*>(func_00352690(reinterpret_cast<ConfigListOwner*>(&object->unk74), 0)->value);
     grid->LibMovementState::alpha = 64.0f;
     grid->geometry_dirty = 1;
     return 1;
@@ -1545,7 +1541,7 @@ s32 func_00349C70(ConfigCornerWindow* object, u32 associated)
         func_00352AF0(reinterpret_cast<ConfigListOwner*>(&object->unk2c), text);
     }
 
-    object->grid = new (0) FieldObject23CEA0;
+    object->grid = new (0) FieldGridSelector;
 
     if (object->grid == 0)
     {
@@ -1780,7 +1776,7 @@ s32 func_0034A4B0(ConfigBindingWindow* object, u32 associated)
     lib_container_attach_widget(object->unk10, function_heading);
     func_00352AF0(reinterpret_cast<ConfigListOwner*>(&object->unk2c), button_heading);
     func_00352AF0(reinterpret_cast<ConfigListOwner*>(&object->unk2c), function_heading);
-    object->grid = new (0) FieldObject23CEA0;
+    object->grid = new (0) FieldGridSelector;
 
     if (object->grid == 0)
     {
@@ -2817,7 +2813,7 @@ void func_0034C600(ConfigOptions* object, u16 input)
         settings->unk24_bit5 = 1;
         resident_pad_set_vibration_enabled(g_input_system, 0, 1);
         resident_pad_set_vibration_enabled(g_input_system, 1, 1);
-        func_0020F110(g_field_context_ref->context->unk38, 1, 128, 10.0f, 5.0f);
+        start_vibration(g_field_context_ref->context->script, 1, 128, 10.0f, 5.0f);
         first->set_tint(0x808080);
         second->set_tint(0x505050);
     }
@@ -3703,7 +3699,6 @@ s32 func_0034E330(ConfigOptions* object, u32 associated)
     return 1;
 }
 
-
 s32 func_0034E5D0(ConfigOptions* object, u32 associated)
 {
     if (associated == 0)
@@ -4541,7 +4536,6 @@ u8 ConfigOptions::func_slotb4()
     return 2;
 }
 
-
 s32 ConfigOptions::func_slotf4(u32 associated)
 {
     FieldClass15AE70::func_slot10(associated, 16.0f, 72.0f, 11);
@@ -4970,7 +4964,7 @@ void func_003520C0(ConfigControlReceiver* object)
     }
 
     lib_object_detach_owner(object);
-    object->func_001DD7B0();
+    object->release();
 }
 
 void func_00352110(void* object)
@@ -5013,7 +5007,7 @@ s32 func_00352330(ConfigControlReceiver* object, void* buffer)
     ConfigAlignedResource* aligned = aligned_config_resource(buffer);
     s32 size = aligned->size + 0x80;
     void* saved_heap = resident_get_allocation_heap();
-    void* heap = g_field_context_ref->context->unk70;
+    void* heap = g_field_context_ref->context->resident_heap;
     void* memory = resident_heap_allocate(heap, size);
 
     if (memory != 0)

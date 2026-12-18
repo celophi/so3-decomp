@@ -3,10 +3,6 @@
 
 #include "types.h"
 
-#ifdef __cplusplus
-extern "C" {
-#endif
-
 /**
  * @brief Set the update flag and set the matching flag when value equals 0xB88.
  * @param object Receiver containing the comparison word and flag bytes.
@@ -65,9 +61,5 @@ s32 func_00365450(void* object);
 s32 func_00365AB0(void* object);
 
 s32 func_00366BD0(void* object);
-
-#ifdef __cplusplus
-}
-#endif
 
 #endif

@@ -9,10 +9,8 @@
 #include "sdk/main/libdma_0012B2C8.h"
 #include "overlays/lib/render_channels.h"
 
-#ifdef __cplusplus
-
 /** Depth new colour fades draw at. */
-extern "C" s32 D_001B6694;
+extern s32 D_001B6694;
 
 /** Rectangle of one colour that blends from a start colour to an end colour, then destroys itself (vtable D_179150). */
 class LibColorFade : public LibTransformOwner, public LibDmaCallbacks
@@ -74,6 +72,5 @@ public:
     s32 depth;
     LibPacketBuffer* packet;
 };
-#endif
 
 #endif

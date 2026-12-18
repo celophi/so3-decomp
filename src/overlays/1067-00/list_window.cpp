@@ -6,12 +6,6 @@
 #include "overlays/lib/marker.h"
 #include "overlays/lib/moving_widget.h"
 
-extern "C" void func_420D20(ItemCreationClass172870* object, u32 color);
-
-extern "C" bool func_002CDB20(FieldClass15AE60* object);
-
-extern "C" void func_002CE010(FieldClass15AE60* object);
-
 struct FieldListInputFlags
 {
     u16 unk00;
@@ -50,10 +44,10 @@ void FieldClass15AD40::func_slot5c()
                 this->FieldClass15AE60::unk24 = -1;
             }
 
-            func_002CDB20(&static_cast<FieldClass15AE60&>(*this));
+            (&static_cast<FieldClass15AE60&>(*this))->handle_navigation();
         }
 
-        func_002CE010(&static_cast<FieldClass15AE60&>(*this));
+        (&static_cast<FieldClass15AE60&>(*this))->step_scroll();
     }
     else if (this->FieldClass15AE60::unk85)
     {
@@ -88,7 +82,7 @@ void FieldClass15AD40::set_selection_marker(LibDrawWidget* target, u32 color)
             }
 
             func_0023B7E0((FieldObject23B950*)this->selection_marker, (FieldTarget23B850*)target);
-            func_420D20(this->selection_marker, color);
+            this->selection_marker->set_bright_color(color);
             func_0023B780((FieldObject23B950*)this->selection_marker);
         }
     }
@@ -98,7 +92,7 @@ void FieldClass15AD40::set_selection_marker(LibDrawWidget* target, u32 color)
     }
 }
 
-extern "C" int func_002CD9E0(void* object) { return 1; }
+int func_002CD9E0(void* object) { return 1; }
 
 /** @brief Release the list window and its base display lists. */
 FieldClass15AD40::~FieldClass15AD40()
@@ -129,12 +123,11 @@ FieldClass15AD40::FieldClass15AD40()
 
 /**
  * @brief Move the list selection with the direction buttons and page with the shoulder buttons.
- * @param object List state.
  * @return True when the selection, scroll or page changed (a cursor sound is played).
  */
-extern "C" bool func_002CDB20(FieldClass15AE60* object)
+bool FieldClass15AE60::handle_navigation()
 {
-    if (object->unk18 < 2)
+    if (unk18 < 2)
     {
         return false;
     }
@@ -142,7 +135,7 @@ extern "C" bool func_002CDB20(FieldClass15AE60* object)
     bool changed = false;
     bool enabled = true;
 
-    if (object->pad30[0])
+    if (pad30[0])
     {
         u16 first = g_field_runtime->inputs[0].unk00;
         u16 second = g_field_runtime->inputs[0].unk02;
@@ -163,48 +156,48 @@ extern "C" bool func_002CDB20(FieldClass15AE60* object)
         }
     }
 
-    s32 index = object->unk28;
+    s32 index = unk28;
     s32 scroll = 0;
     s32 page = 0;
     u16 buttons = g_field_runtime->inputs[0].unk04;
 
     if (buttons & 0x10)
     {
-        if ((object->unk2b & 1) && enabled)
+        if ((unk2b & 1) && enabled)
         {
-            if (index < object->unk26)
+            if (index < unk26)
             {
                 scroll--;
             }
             else
             {
-                index -= object->unk26;
+                index -= unk26;
             }
         }
     }
     else if (buttons & 0x40)
     {
-        if ((object->unk2b & 2) && enabled)
+        if ((unk2b & 2) && enabled)
         {
-            if (index >= object->unk26 * (object->unk27 - 1))
+            if (index >= unk26 * (unk27 - 1))
             {
                 scroll++;
             }
             else
             {
-                index += object->unk26;
+                index += unk26;
             }
         }
     }
     else if (buttons & 0x80)
     {
-        if ((object->unk2b & 4) && enabled)
+        if ((unk2b & 4) && enabled)
         {
-            if (object->unk26 > 1)
+            if (unk26 > 1)
             {
                 if (index == 0)
                 {
-                    index = object->unk26 - 1;
+                    index = unk26 - 1;
                     scroll--;
                 }
                 else
@@ -216,13 +209,13 @@ extern "C" bool func_002CDB20(FieldClass15AE60* object)
     }
     else if (buttons & 0x20)
     {
-        if ((object->unk2b & 8) && enabled)
+        if ((unk2b & 8) && enabled)
         {
-            if (object->unk26 > 1)
+            if (unk26 > 1)
             {
-                if (index == object->unk26 * object->unk27 - 1)
+                if (index == unk26 * unk27 - 1)
                 {
-                    index = object->unk26 * (object->unk27 - 1);
+                    index = unk26 * (unk27 - 1);
                     scroll++;
                 }
                 else
@@ -232,74 +225,74 @@ extern "C" bool func_002CDB20(FieldClass15AE60* object)
             }
         }
     }
-    else if ((buttons & 0x400) && object->unk2c == 0)
+    else if ((buttons & 0x400) && unk2c == 0)
     {
-        object->unk2c = 4;
+        unk2c = 4;
 
-        if (object->unk22 > 0)
+        if (unk22 > 0)
         {
             page--;
         }
         else
         {
-            index = index % object->unk26;
+            index = index % unk26;
         }
     }
-    else if ((buttons & 0x800) && object->unk2c == 0)
+    else if ((buttons & 0x800) && unk2c == 0)
     {
-        object->unk2c = 4;
+        unk2c = 4;
 
-        if (object->unk22 < object->unk20)
+        if (unk22 < unk20)
         {
             page++;
         }
         else
         {
-            index = index % object->unk26 + object->unk26 * (object->unk27 - 1);
+            index = index % unk26 + unk26 * (unk27 - 1);
         }
     }
 
-    if (index != object->unk28)
+    if (index != unk28)
     {
-        object->unk28 = index;
+        unk28 = index;
         float duration = scroll ? 0.06666667f : 0.05f;
-        ItemCreationClass175030* selector = (ItemCreationClass175030*)object->unk04;
-        selector->set_move_target(object->unk08 + (float)(object->unk1a * (index % object->unk26)),
-                                  object->unk0c + (float)(object->unk1c * (index / object->unk26)), duration);
+        ItemCreationClass175030* selector = (ItemCreationClass175030*)unk04;
+        selector->set_move_target(unk08 + (float)(unk1a * (index % unk26)),
+                                  unk0c + (float)(unk1c * (index / unk26)), duration);
         changed = true;
     }
 
-    if ((scroll < 0 && object->unk22 > 0) || (scroll > 0 && object->unk22 < object->unk20))
+    if ((scroll < 0 && unk22 > 0) || (scroll > 0 && unk22 < unk20))
     {
-        object->pad29[0] = scroll;
+        pad29[0] = scroll;
         changed = true;
-        object->pad29[1] = 1;
+        pad29[1] = 1;
     }
 
     if (page != 0)
     {
         if (page < 0)
         {
-            object->unk22 -= object->unk27;
+            unk22 -= unk27;
 
-            if (object->unk22 < 0)
+            if (unk22 < 0)
             {
-                object->unk22 = 0;
+                unk22 = 0;
             }
         }
         else
         {
-            object->unk22 += object->unk27;
+            unk22 += unk27;
 
-            if (object->unk22 > object->unk20)
+            if (unk22 > unk20)
             {
-                object->unk22 = object->unk20;
+                unk22 = unk20;
             }
         }
 
-        object->refresh_rows(object->unk22);
-        LibListIndicator* indicator = (LibListIndicator*)object->unk00;
-        indicator->position = 100.0f * (object->unk14 + (float)(object->unk22 * object->unk1c)) / (float)(object->unk1e * object->unk1c);
+        refresh_rows(unk22);
+        LibListIndicator* indicator = (LibListIndicator*)unk00;
+        indicator->position = 100.0f * (unk14 + (float)(unk22 * unk1c)) / (float)(unk1e * unk1c);
         indicator->needs_redraw = 1;
         changed = true;
     }
@@ -317,7 +310,7 @@ extern "C" bool func_002CDB20(FieldClass15AE60* object)
  * @param object List state.
  * @return 1 when the first word matches, 0xFFFF (index set to -1) when only the second does, otherwise 0.
  */
-extern "C" u16 func_002CDFB0(FieldStateCE420* object)
+u16 func_002CDFB0(FieldStateCE420* object)
 {
     object->unk24 = object->unk28 + object->unk22 * object->unk26;
     FieldListInputRuntime* runtime = (FieldListInputRuntime*)g_field_runtime;
@@ -340,58 +333,57 @@ extern "C" u16 func_002CDFB0(FieldStateCE420* object)
 
 /**
  * @brief Step the list's row scroll and move the scroll indicator with it.
- * @param object List state.
  */
-extern "C" void func_002CE010(FieldClass15AE60* object)
+void FieldClass15AE60::step_scroll()
 {
-    if (object->pad29[1] == 1)
+    if (pad29[1] == 1)
     {
-        object->unk14 = 0.0f;
-        object->pad29[1] = 2;
+        unk14 = 0.0f;
+        pad29[1] = 2;
 
-        if ((s8)object->pad29[0] < 0)
+        if ((s8)pad29[0] < 0)
         {
-            object->refresh_rows(object->unk22 - 1);
-            object->unk10 = -object->unk1c;
+            refresh_rows(unk22 - 1);
+            unk10 = -unk1c;
         }
     }
 
-    if (object->pad29[1] == 2)
+    if (pad29[1] == 2)
     {
-        float step = (float)(u32)object->unk1c / 4.0f * g_field_runtime->rate;
+        float step = (float)(u32)unk1c / 4.0f * g_field_runtime->rate;
 
-        if ((s8)object->pad29[0] < 0)
+        if ((s8)pad29[0] < 0)
         {
-            object->unk14 -= step;
-            object->unk10 += step;
+            unk14 -= step;
+            unk10 += step;
 
-            if (object->unk10 >= 0.0f)
+            if (unk10 >= 0.0f)
             {
-                object->unk10 = 0.0f;
-                object->unk14 = 0.0f;
-                object->unk22--;
-                object->pad29[1] = 0;
+                unk10 = 0.0f;
+                unk14 = 0.0f;
+                unk22--;
+                pad29[1] = 0;
             }
         }
         else
         {
-            object->unk14 += step;
-            float position = object->unk10 - step;
-            object->unk10 = position;
+            unk14 += step;
+            float position = unk10 - step;
+            unk10 = position;
 
-            if (position <= -(float)(u32)object->unk1c)
+            if (position <= -(float)(u32)unk1c)
             {
-                object->unk10 = 0.0f;
-                object->unk14 = 0.0f;
-                object->unk22++;
-                object->refresh_rows(object->unk22);
-                object->pad29[1] = 0;
+                unk10 = 0.0f;
+                unk14 = 0.0f;
+                unk22++;
+                refresh_rows(unk22);
+                pad29[1] = 0;
             }
         }
 
-        object->set_scroll_position(object->unk10);
-        LibListIndicator* indicator = (LibListIndicator*)object->unk00;
-        indicator->position = 100.0f * (object->unk14 + (float)(object->unk22 * object->unk1c)) / (float)(object->unk1e * object->unk1c);
+        set_scroll_position(unk10);
+        LibListIndicator* indicator = (LibListIndicator*)unk00;
+        indicator->position = 100.0f * (unk14 + (float)(unk22 * unk1c)) / (float)(unk1e * unk1c);
         indicator->needs_redraw = 1;
     }
 }
@@ -441,7 +433,7 @@ void FieldClass15AE60::configure_selection(s32 count, s32 start, s32 selected)
     indicator->needs_redraw = 1;
 }
 
-extern "C" void func_002CE420(FieldStateCE420* object, u8 first, u32 second, u16 third, u16 fourth)
+void func_002CE420(FieldStateCE420* object, u8 first, u32 second, u16 third, u16 fourth)
 {
     object->unk26 = first;
     object->unk27 = second;

@@ -3,7 +3,7 @@
 #include "overlays/3253-00/text_00285100.h"
 #include "overlays/3253-00/text_003069E0.h"
 
-extern "C" void func_0030ED50(void* object, s32 value);
+void func_0030ED50(void* object, s32 value);
 
 INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_003069E0", func_003069E0);
 
@@ -105,17 +105,17 @@ INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_003069E0", func_0030EB
 
 INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_003069E0", func_0030ED50);
 
-extern "C" void func_0030F060(void* object)
+void func_0030F060(void* object)
 {
     func_0030ED50(object, 2);
 }
 
-extern "C" void func_0030F080(void* object)
+void func_0030F080(void* object)
 {
     func_0030ED50(object, 1);
 }
 
-extern "C" void func_0030F0A0(void* object)
+void func_0030F0A0(void* object)
 {
     func_0030ED50(object, 0);
 }

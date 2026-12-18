@@ -5,12 +5,11 @@
 #include "overlays/lib/message_window.h"
 #include "overlays/1067-00/object_lists.h"
 
-#ifdef __cplusplus
 /** Message window that tells a receiver when it closes, with vtables D_1537F0, D_15380C and D_153880 in main data. */
-class FieldClass1537F0 : public LibMessageWindow
+class FieldNotifyingMessageWindow : public LibMessageWindow
 {
 public:
-    virtual ~FieldClass1537F0();
+    virtual ~FieldNotifyingMessageWindow();
 
     /**
      * @brief Build the transform's packet.
@@ -26,13 +25,13 @@ public:
     virtual void func_004619B0();
 
     /** @brief Start with no receiver. */
-    FieldClass1537F0()
+    FieldNotifyingMessageWindow()
     {
         receiver = 0;
         cut = false;
     }
 
-    FieldClass1DD400* receiver;
+    FieldCallback* receiver;
     u8 cut : 1;
 };
 
@@ -40,10 +39,10 @@ public:
  * Message window that rises into place, plays an opening sound and tells a receiver when it closes, with vtables
  * D_1538D0, D_1538EC and D_153960 in main data.
  */
-class FieldClass1538D0 : public LibMessageWindow
+class FieldRisingMessageWindow : public LibMessageWindow
 {
 public:
-    virtual ~FieldClass1538D0();
+    virtual ~FieldRisingMessageWindow();
 
     /**
      * @brief Build the transform's packet.
@@ -67,10 +66,10 @@ public:
      * @param sound_type Opening sound: 0 and 1 are plain chimes, 2 and 0x7F are kept until the window closes.
      * @param hold Nonzero to take the field's message hold flag while the window is open.
      */
-    void init(FieldClass1DD400* receiver, u32 source, s32 key, u32 play_sound, s8 sound_type, u32 hold);
+    void init(FieldCallback* receiver, u32 source, s32 key, u32 play_sound, s8 sound_type, u32 hold);
 
     /** @brief Start with no receiver and no sound. */
-    FieldClass1538D0()
+    FieldRisingMessageWindow()
     {
         receiver = 0;
         cut_requested = false;
@@ -80,7 +79,7 @@ public:
         sound = -1;
     }
 
-    FieldClass1DD400* receiver;
+    FieldCallback* receiver;
     float y;
     float rise;
     s32 sound;
@@ -91,6 +90,5 @@ public:
     u8 cut : 1;
     u8 unk1085_3 : 1;
 };
-#endif
 
 #endif

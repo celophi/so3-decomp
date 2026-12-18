@@ -2,11 +2,9 @@
 #include "overlays/cmc/cmc.h"
 #include "main/utility.h"
 
-extern "C" {
 extern FieldWindowRuntime* D_001B643C;
 
-extern void func_420D20(ItemCreationClass172870* object, u32 color);
-}
+void func_420D20(ItemCreationClass172870* object, u32 color);
 
 /**
  * @brief Return the stored resource source word.
@@ -147,7 +145,7 @@ void FieldClass15AE70::func_slot24(u8 value)
 /** @brief Move the selector in direction two and recolour the choices. */
 void TrophySkipConfirmWindow::func_slot74()
 {
-    if (selector->func_0023B3B0(2) != 1)
+    if (selector->move_selection(2) != 1)
     {
         u16 selected = selector->func_0023B3A0();
 
@@ -171,7 +169,7 @@ void TrophySkipConfirmWindow::func_slot74()
 /** @brief Move the selector in direction three and recolour the choices. */
 void TrophySkipConfirmWindow::func_slot70()
 {
-    if (selector->func_0023B3B0(3) != 1)
+    if (selector->move_selection(3) != 1)
     {
         u16 selected = selector->func_0023B3A0();
 
@@ -204,7 +202,7 @@ s32 TrophySkipConfirmWindow::func_slotf4(u32 associated)
     unkac = new (0) LibTextWidget;
     unkb0 = new (0) LibTextWidget;
     unkb4 = new (0) LibTextWidget;
-    selector = new (0) FieldClass153130;
+    selector = new (0) FieldSelectionWidget;
     marker = new (0) FieldClass153170;
     lib_panel_init_rectangle(panel, 0, 0.0f, 0.0f, 600.0f, 164.0f, 88.0f);
     lib_container_attach_widget(unk10, panel);
@@ -306,13 +304,13 @@ void* FieldClass153E30::func_00261150()
 /** @brief Move the child selector forward. */
 void TrophySlotSelectWindow::func_slot6c()
 {
-    selector->func_0023B3B0(1);
+    selector->move_selection(1);
 }
 
 /** @brief Move the child selector backward. */
 void TrophySlotSelectWindow::func_slot68()
 {
-    selector->func_0023B3B0(0);
+    selector->move_selection(0);
 }
 
 /**
@@ -391,7 +389,7 @@ s32 TrophySlotSelectWindow::func_slotf4(u32 associated)
     LibPanel* panel = new (0) LibPanel;
     first_text = new (0) LibTextWidget;
     second_text = new (0) LibTextWidget;
-    selector = new (0) FieldClass153130;
+    selector = new (0) FieldSelectionWidget;
     lib_panel_init_rectangle(panel, 0, 0.0f, 0.0f, 360.0f, 112.0f, 88.0f);
     lib_container_attach_widget(unk10, panel);
     unk14.append(panel);
@@ -531,7 +529,7 @@ u8 TrophyNoDataConfirmWindow::func_slotb0()
 /** @brief Move the selector in direction two and recolour the choices. */
 void TrophyNoDataConfirmWindow::func_slot74()
 {
-    if (selector->func_0023B3B0(2) != 1)
+    if (selector->move_selection(2) != 1)
     {
         u16 selected = selector->func_0023B3A0();
 
@@ -555,7 +553,7 @@ void TrophyNoDataConfirmWindow::func_slot74()
 /** @brief Move the selector in direction three and recolour the choices. */
 void TrophyNoDataConfirmWindow::func_slot70()
 {
-    if (selector->func_0023B3B0(3) != 1)
+    if (selector->move_selection(3) != 1)
     {
         u16 selected = selector->func_0023B3A0();
 
@@ -588,7 +586,7 @@ s32 TrophyNoDataConfirmWindow::func_slotf4(u32 associated)
     unkac = new (0) LibTextWidget;
     unkb0 = new (0) LibTextWidget;
     unkb4 = new (0) LibTextWidget;
-    selector = new (0) FieldClass153130;
+    selector = new (0) FieldSelectionWidget;
     marker = new (0) FieldClass153170;
     lib_panel_init_rectangle(panel, 0, 0.0f, 0.0f, 520.0f, 232.0f, 88.0f);
     lib_container_attach_widget(unk10, panel);

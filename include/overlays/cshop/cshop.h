@@ -21,10 +21,8 @@
 #include "overlays/1067-00/list_window.h"
 #include "overlays/1067-00/shop.h"
 
-#ifdef __cplusplus
-
 struct ItemCreationAllocationRecord;
-class FieldClass15BB90;
+class FieldStatusModelWindow;
 class ItemCreationClass172870;
 class ItemCreationOptionResourceDisplay;
 
@@ -305,7 +303,7 @@ struct ShopItemDetailWindow : public FieldClass15AE70
     LibObject172440* factors[8];
     LibPanel* panel;
     LibContainer* detail_container;
-    FieldClass15BB90* item_model;
+    FieldStatusModelWindow* item_model;
     u8 closing;
 };
 
@@ -372,7 +370,7 @@ struct ShopActionWindow : public FieldClass15AE70
      */
     virtual s32 func_slotf4(u32 associated);
 
-    FieldObject23CEA0* choice;
+    FieldGridSelector* choice;
     LibTextWidget* category_label;
     LibTextWidget* buy_label;
     LibTextWidget* sell_label;
@@ -536,7 +534,7 @@ struct ShopSellAllConfirmWindow : public FieldClass15AE70
      */
     virtual s32 func_slotf4(u32 associated);
 
-    FieldObject23CEA0* choice;
+    FieldGridSelector* choice;
     LibTextWidget* yes_label;
     LibTextWidget* no_label;
 };
@@ -582,7 +580,7 @@ struct ShopBuyConfirmWindow : public FieldClass15AE70
      */
     virtual s32 func_slotf4(u32 associated);
 
-    FieldObject23CEA0* choice;
+    FieldGridSelector* choice;
     LibTextWidget* yes_label;
     LibTextWidget* no_label;
 };
@@ -625,7 +623,7 @@ struct ShopSellConfirmWindow : public FieldClass15AE70
      */
     virtual s32 func_slotf4(u32 associated);
 
-    FieldObject23CEA0* choice;
+    FieldGridSelector* choice;
     LibTextWidget* yes_label;
     LibTextWidget* no_label;
 };
@@ -653,13 +651,13 @@ struct ShopState : FieldClass153E30
     virtual s32 get_default_list_kind();
 
     /** @brief Queue the shop receiver for resident processing. */
-    virtual void func_001DD7B0();
+    virtual void release();
 
     /** @brief Default shop receiver handler. */
     virtual void update();
 
     /** @brief Default shop receiver handler. */
-    virtual void func_001DD410();
+    virtual void reserved_slot_5();
 
     /**
      * @brief Initialize the selected records.
@@ -748,19 +746,10 @@ struct ShopState : FieldClass153E30
     ItemCreationAllocationRecord* selected_allocation;
     u8 mode;
 };
-#endif
-
-#ifdef __cplusplus
-extern "C"
-{
-#endif
 
     typedef struct ShopState ShopState;
     typedef struct ShopHelpWindow ShopScrollingWindow;
     typedef struct ShopFolWindow ShopValueDisplay;
-#ifndef __cplusplus
-    typedef struct ShopSaleItemWindow ShopSaleItemWindow;
-#endif
 
     /**
      * @brief Open confirmation for selling all instances of the selected item.
@@ -974,9 +963,5 @@ extern "C"
      * @param object Display containing list parameters and record count.
      */
     void shop_refresh_sale_item_range(ShopSaleItemWindow* object);
-
-#ifdef __cplusplus
-}
-#endif
 
 #endif

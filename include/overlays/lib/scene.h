@@ -12,7 +12,6 @@
 #include "overlays/lib/link_system.h"
 #include "overlays/lib/lod_controller.h"
 
-#ifdef __cplusplus
 class LibAnimation;
 class LibCamera;
 class LibCameraContext;
@@ -26,27 +25,10 @@ class LibRenderer;
 class LibScene;
 class LibUpdateList;
 struct ResidentResourceHeader;
-#else
-typedef struct LibAnimation LibAnimation;
-typedef struct LibCamera LibCamera;
-typedef struct LibCameraContext LibCameraContext;
-typedef struct LibClass1728E0 LibClass1728E0;
-typedef struct LibDisplayManager LibDisplayManager;
-typedef struct LibEntryMetadata LibEntryMetadata;
-typedef struct LibGridBase LibGridBase;
-typedef struct LibLightList LibLightList;
-typedef struct LibObject1751A0 LibObject1751A0;
-typedef struct LibRenderer LibRenderer;
-typedef struct LibScene LibScene;
-typedef struct LibUpdateList LibUpdateList;
-typedef struct ResidentResourceHeader ResidentResourceHeader;
-#endif
 
 #define LIB_ENTRY_MANAGER_SLOT_COUNT 16
-#ifdef __cplusplus
 /** Scene that owns the runtime resource-entry table. */
 typedef LibScene LibEntryManager;
-#endif
 
 enum
 {
@@ -76,6 +58,13 @@ typedef struct LibEntryTableHeader
 /** One 16-byte value, copied as a quadword. */
 typedef struct LibQuadword
 {
+    /**
+     * @brief Copy one 16-byte value and return the copy.
+     * @param source Source value.
+     * @return The copied value.
+     */
+    LibQuadword func_004790D0(const LibQuadword* source);
+
     unsigned __int128 value;
 } LibQuadword;
 
@@ -98,6 +87,25 @@ typedef struct WordGetterOwnertext_0046AE20
 /** Four aligned floats; the C view of a Lib vector. */
 typedef struct LibFloat4
 {
+    /**
+     * @brief Set a vector to (x, y, z, 1).
+     * @param x First component.
+     * @param y Second component.
+     * @param z Third component.
+     * @return The vector.
+     */
+    LibFloat4* func_004790A0(float x, float y, float z);
+
+    /**
+     * @brief Set the four components of a vector.
+     * @param x First component.
+     * @param y Second component.
+     * @param z Third component.
+     * @param w Fourth component.
+     * @return The vector.
+     */
+    LibFloat4* func_004790E0(float x, float y, float z, float w);
+
     float x;
     float y;
     float z;
@@ -107,6 +115,20 @@ typedef struct LibFloat4
 /** Partial fixed-capacity list of key bytes with a parallel array of vectors. */
 typedef struct LibKeyedVectorList
 {
+    /**
+     * @brief Append a key and an optional value to a fixed-capacity keyed list; full lists ignore it.
+     * @param key Key byte.
+     * @param value Value to copy, or null to leave the slot's value unchanged.
+     */
+    void func_00479EF0(u8 key, const LibFloat4* value);
+
+    /**
+     * @brief Append a key and an optional value to a fixed-capacity keyed list; full lists ignore it.
+     * @param key Key byte.
+     * @param value Value to copy, or null to leave the slot's value unchanged.
+     */
+    void func_00479F50(u8 key, const LibFloat4* value);
+
     u8 unk00[0xB0];
     u8* keys;
     LibFloat4* values;
@@ -126,24 +148,22 @@ typedef struct LibKeyedVectorList
  * @param flag Nonzero to build the model packets straight away; boot always passes one.
  * @return One, or zero when the data has no object block or an object couldn't be created.
  */
-extern "C" s32 lib_scene_build_objects(LibScene* scene, LibCameraContext* display, LibUpdateList* list, LibLightList* lights,
+s32 lib_scene_build_objects(LibScene* scene, LibCameraContext* display, LibUpdateList* list, LibLightList* lights,
                                         LibDisplayManager* manager, LibRenderer* renderer, u8 flag);
-
-#ifdef __cplusplus
 
 /**
  * @brief Add an object to the first retained set, reusing a free slot first.
  * @param object Object to retain.
  * @param kind Kind byte stored with it.
  */
-extern "C" void func_00428D20(LibListObject* object, u8 kind);
+void func_00428D20(LibListObject* object, u8 kind);
 
 /**
  * @brief Add an object to the second retained set, reusing a free slot first.
  * @param object Object to retain.
  * @param kind Kind byte stored with it.
  */
-extern "C" void func_00428A50(LibListObject* object, u8 kind);
+void func_00428A50(LibListObject* object, u8 kind);
 
 extern LibClass173080 D_507C40;
 
@@ -152,20 +172,7 @@ extern LibClass173080 D_507C40;
  *        random lengths per segment, tracking the longest.
  * @param builder Builder whose rays to allocate and fill.
  */
-extern "C" void func_00421D80(LibClass1728E0* builder);
-
-/**
- * @brief Set the links up from the nodes' current transforms: each node starts at its transform's position at rest
- *        with its orientation copied, each link's rest length becomes the current distance, the nodes are grouped
- *        along their links, and the group buffer is reallocated for the group count.
- * @param owner Link system.
- */
-extern "C" void func_00428670(LibClass173050* owner);
-#endif
-
-#ifdef __cplusplus
-extern "C" {
-#endif
+void func_00421D80(LibClass1728E0* builder);
 
 /**
  * @brief Store two pointers in the receiver at offsets 0x14 and 0x18.
@@ -202,14 +209,6 @@ void lib_scene_load_data(LibEntryManager* scene, struct ResidentResourceHeader* 
  * @return Matching entry handle, or null.
  */
 void* lib_find_camera_entry(LibEntryManager* object, const char* name);
-
-/**
- * @brief Find a light entry whose metadata passes the state and name filters.
- * @param manager Runtime entry table and source resource header.
- * @param name Name to compare, or null or empty to accept any name.
- * @return The first matching light handle, or null.
- */
-void* lib_find_light_entry(LibEntryManager* manager, const char* name);
 
 /**
  * @brief Add bits to the object's flags.
@@ -269,20 +268,6 @@ char* lib_copy_handle_entry_name(const LibEntryManager* manager, void* handle, c
 void func_004724A0(LibEntryManager* manager);
 
 /**
- * @brief Locate an entry's data after its optional sixteen-byte name.
- * @param manager Manager supplying the resource format flag.
- * @param metadata Source entry metadata.
- * @return Metadata-relative entry data, skipping the name when present.
- */
-void* lib_get_entry_data(LibEntryManager* manager, LibEntryMetadata* metadata);
-
-/**
- * @brief Update eligible renderable entries that pass the metadata flag filter.
- * @param manager Runtime resource-entry manager.
- */
-void lib_update_renderable_entries(LibEntryManager* manager);
-
-/**
  * @brief Turn fogging on or off for the scene's models and its emitters' image models.
  * @param manager Scene.
  * @param enabled Nonzero for fog.
@@ -329,14 +314,6 @@ void* lib_find_transform_entry(LibEntryManager* manager, const char* name);
  */
 void func_00472A00(LibEntryManager* scene, bool hidden);
 
-/**
- * @brief Copy one 16-byte value and return the copy.
- * @param destination Destination value.
- * @param source Source value.
- * @return The copied value.
- */
-LibQuadword func_004790D0(LibQuadword* destination, const LibQuadword* source);
-
 /** Return the word at receiver offset 0x8. */
 u32 func_00478F70(const void* object);
 
@@ -350,19 +327,11 @@ void func_00479160(void* object, u8 value);
 void func_00479180(void* object);
 
 /**
- * @brief Append a handle when the collection has fewer than sixty-four entries.
- * @param collection Destination collection.
- * @param object Handle to append.
- */
-void lib_append_entry_handle(LibEntryHandleCollection* collection, void* object);
-
-/**
  * @brief Copy a vector into the receiver's field at offset 0x850.
  * @param object Receiver to update.
  * @param value Source vector.
  */
 void func_004C94D0(void* object, const unsigned __int128* value);
-#ifdef __cplusplus
 
 /**
  * @brief Clear the populated entries bound to a target, when the animation has entries.
@@ -371,17 +340,12 @@ void func_004C94D0(void* object, const unsigned __int128* value);
  */
 void func_004B3D80(LibAnimation* object, const void* target);
 
-}
-#endif
-
-extern "C" {
-
-    void func_00479EF0(LibKeyedVectorList* list, u8 key, const LibFloat4* value);
-
-    void func_00479F50(LibKeyedVectorList* list, u8 key, const LibFloat4* value);
-
     void func_0046B480(LibObject1751A0* holder, LibGridBase* reference);
-}
+
+class LibClass173050;
+class LibTransform;
+struct LibLinkSystemRecord;
+struct LibSceneTransformRecord;
 
 /**
  * Scene built from a scene resource: the runtime table of its entries and the objects made for them, with vtable
@@ -427,6 +391,85 @@ public:
     /** @brief Virtual slot 0x30. */
     virtual void* func_0046C180(void* unk1, void* unk2, void* record);
 
+    /**
+     * @brief Build a link system's nodes, links and collision shapes from its resource record, then set the links up.
+     * @param owner Link system.
+     * @param record Resource record.
+     */
+    void func_0046BAC0(LibClass173050* owner, LibLinkSystemRecord* record);
+
+    /**
+     * @brief Detach a handle from its kind-10 entry and pass it to each enabled slot object.
+     * @param handle Handle of the entry to detach.
+     */
+    void func_0046C090(void* handle);
+
+    /**
+     * @brief Set a transform up from a scene record: its parent entry, flags, transform and offset transform.
+     * @param object Transform to set up.
+     * @param record Transform record; a negative parent index leaves the parent alone.
+     */
+    void func_0046C3F0(LibTransform* object, const LibSceneTransformRecord* record);
+
+    /**
+     * @brief Flag an entry and the entries below it (draw flag 0x8) and add their handles to a collection.
+     * @param index Entry to start from; an entry with unk00 set is skipped with everything below it.
+     * @param collection Collection that receives the handles.
+     */
+    void lib_collect_entry_tree(s32 index, LibEntryHandleCollection* collection);
+
+    /**
+     * @brief Locate an entry's data after its optional sixteen-byte name.
+     * @param metadata Source entry metadata.
+     * @return Metadata-relative entry data, skipping the name when present.
+     */
+    void* lib_get_entry_data(LibEntryMetadata* metadata);
+
+    /**
+     * @brief Update eligible renderable entries that pass the metadata flag filter.
+     */
+    void lib_update_renderable_entries();
+
+    /**
+     * @brief Pass every eligible renderable entry object to func_004A22C0, or clear bit 0 of its byte at 0xF.
+     * @param enable Nonzero to call func_004A22C0; zero to clear the bit.
+     */
+    void func_00472720(s32 enable);
+
+    /**
+     * @brief Find the next kind-10 entry after the entry that owns a handle.
+     * @param handle Handle of the current entry.
+     * @return The next entry of kind 10 that passes the state filter, or null.
+     */
+    void* func_00472DA0(void* handle) const;
+
+    /**
+     * @brief Find a kind-10 entry whose metadata passes the state and name filters.
+     * @param name Name to compare, or null or empty to accept any name.
+     * @return The first matching handle, or null.
+     */
+    void* func_00473040(const char* name);
+
+    /**
+     * @brief Find a named entry by searching circularly from the last successful index.
+     * @param name Entry name; null returns no entry.
+     * @param checksum Precomputed signed-byte name sum, or zero to calculate it from up to sixteen characters.
+     * @return Matching entry handle, or null.
+     */
+    void* lib_find_named_entry_cached(const char* name, s32 checksum);
+
+    /**
+     * @brief Find a light entry whose metadata passes the state and name filters.
+     * @param name Name to compare, or null or empty to accept any name.
+     * @return The first matching light handle, or null.
+     */
+    void* lib_find_light_entry(const char* name);
+
+    /**
+     * @brief Point each linked entry's objects at the entries they name in the linked manager.
+     */
+    void func_00473E20();
+
     u8* data;
     LibManagedEntry* entries;
     u32 unk1c;
@@ -447,7 +490,6 @@ public:
     u8 unk9E;
     u8 unk9f[LIB_ENTRY_MANAGER_SLOT_COUNT];
 };
-#ifdef __cplusplus
 
 /** Partial packet builder base with vtable D_1728C0 in main data; its two builder slots are pure. */
 class LibClass1728C0 : public LibListSentinel
@@ -557,6 +599,5 @@ public:
 
     u32 unk8c;
 };
-#endif
 
 #endif

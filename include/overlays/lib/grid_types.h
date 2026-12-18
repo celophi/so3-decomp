@@ -38,9 +38,6 @@ typedef struct SingleIndexTableAddressOwnertext_0047AE20
     u8 pad00[0x14];
     u8* base14;
 } SingleIndexTableAddressOwnertext_0047AE20;
-#ifdef __cplusplus
-extern "C" {
-#endif
 
 /** Return the word at receiver offset 0x1C. */
 u32 func_0047DE90(const void* object);
@@ -146,7 +143,6 @@ s32 func_0047E360(void* object);
 
 /** Return the fixed integer value 33. */
 s32 func_0047E450(void* object);
-#ifdef __cplusplus
 
 /** Return the 64-byte table entry at row * (count - 1) + column. */
 void* func_0047DE70(void* object, s32 row, s32 column);
@@ -180,11 +176,6 @@ void* func_0047E2F0(void* object, s32 index);
 
 /** Return the table address at base + index * 96. */
 void* func_0047E3E0(void* object, s32 index);
-
-}
-#endif
-
-#ifdef __cplusplus
 
 /** Partial grid with vtable D_1771A0 in main data. */
 class LibClass1771A0 : public LibClass173A40
@@ -479,6 +470,5 @@ class LibClass177680 : public LibClass173A40
         LibClass173F38* unk20;
         LibClass173F38* unk24;
 };
-#endif
 
 #endif

@@ -5,10 +5,6 @@
 #include "vu0.h"
 #include "overlays/lib/scene_objects.h"
 
-#ifdef __cplusplus
 class LibClass173490;
-#else
-typedef struct LibClass173490 LibClass173490;
-#endif
 
 #endif

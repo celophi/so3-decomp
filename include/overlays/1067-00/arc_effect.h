@@ -4,7 +4,6 @@
 #include "types.h"
 #include "overlays/1067-00/dust_effect.h"
 
-#ifdef __cplusplus
 class FieldClass15A1E0;
 struct FieldCollection50;
 struct FieldEntry50;
@@ -15,39 +14,6 @@ struct FieldWord10;
 struct FieldWord14;
 struct FieldWord1C;
 struct FieldWord28;
-#else
-typedef struct FieldClass15A1E0 FieldClass15A1E0;
-typedef struct FieldCollection50 FieldCollection50;
-typedef struct FieldEntry50 FieldEntry50;
-typedef struct FieldFloat2C FieldFloat2C;
-typedef struct FieldVec4A FieldVec4A;
-typedef struct FieldWord0C FieldWord0C;
-typedef struct FieldWord10 FieldWord10;
-typedef struct FieldWord14 FieldWord14;
-typedef struct FieldWord1C FieldWord1C;
-typedef struct FieldWord28 FieldWord28;
-#endif
-
-#ifdef __cplusplus
-
-/**
- * @brief Set up the object's placement, count, angle and colour.
- * @param object Object to set up.
- * @param x Value stored at 0x80.
- * @param y Value stored at 0x84.
- * @param count Count stored as a float at 0x90.
- * @param z Value stored at 0x88.
- * @param position Position copied to 0x30.
- * @param angle Angle in radians; its negated cosine and sine are stored too.
- * @param color Packed colour, one byte per channel.
- */
-extern "C" void func_002C1190(FieldClass15A1E0* object, float x, float y, u32 count, float z, const FieldVec4A* position,
-                              float angle, u32 color);
-#endif
-
-#ifdef __cplusplus
-extern "C" {
-#endif
 
 /**
  * @brief Return the fixed value 3.
@@ -55,12 +21,6 @@ extern "C" {
  * @return The fixed value.
  */
 int func_002C0550(void* object);
-
-/**
- * @brief Clear the word at offset 0x28.
- * @param self Receiver to update.
- */
-void func_002C0560(FieldWord28* self);
 
 /**
  * @brief Read the float at offset 0x2C.
@@ -75,15 +35,6 @@ float func_002C0570(const FieldFloat2C* self);
  * @return The fixed value.
  */
 int func_002C0580(void* object);
-
-/**
- * @brief Address an indexed 0x40-byte grid cell.
- * @param self Cell grid.
- * @param row Row index.
- * @param column Column index.
- * @return Indexed cell.
- */
-FieldCell40* func_002C0590(FieldGrid40* self, s32 row, s32 column);
 
 /**
  * @brief Address an indexed 0x50-byte record.
@@ -302,27 +253,6 @@ float func_002C1760(void* object);
 void func_002C1770(void* object);
 
 /**
- * @brief Read the word at offset 0x1C.
- * @param object Receiver to read.
- * @return The stored word.
- */
-u32 func_002C17E0(const FieldWord1C* object);
-
-/**
- * @brief Read the word at offset 0x0C.
- * @param object Receiver to read.
- * @return The stored word.
- */
-u32 func_002C17F0(const FieldWord0C* object);
-
-/**
- * @brief Read the word at offset 0x10.
- * @param object Receiver to read.
- * @return The stored word.
- */
-u32 func_002C1800(const FieldWord10* object);
-
-/**
  * @brief Return the fixed value 1.
  * @param object Receiver of the call.
  * @return The fixed value.
@@ -330,26 +260,14 @@ u32 func_002C1800(const FieldWord10* object);
 int func_002C1810(void* object);
 
 /**
- * @brief Test the word at offset 0x14.
- * @param object Receiver to test.
- * @return True when the word is nonzero.
- */
-bool func_002C1820(const FieldWord14* object);
-
-/**
  * @brief Return the fixed float value 1.0f.
  * @param object Receiver of the call.
  * @return The fixed float value.
  */
 float func_002C1F70(void* object);
-#ifdef __cplusplus
-}
-#endif
 
-#ifdef __cplusplus
-
-/** Partial FieldClass154E70 with vtable D_15A220 in main data; its only virtual is the destructor. */
-class FieldClass15A220 : public FieldClass154E70
+/** Partial FieldGridElement with vtable D_15A220 in main data; its only virtual is the destructor. */
+class FieldClass15A220 : public FieldGridElement
 {
 public:
     FieldClass15A220();
@@ -360,7 +278,7 @@ public:
 };
 
 /** Partial grid of FieldClass15A220 cells with vtable D_15A230 in main data. */
-class FieldClass15A230 : public FieldClass154D50
+class FieldClass15A230 : public FieldGrid
 {
 public:
     /** @brief Start with no storage. */
@@ -369,11 +287,24 @@ public:
     /** @brief Release the cells, the bit set and the secondary elements. */
     virtual ~FieldClass15A230();
 
+    /**
+     * @brief Copy another grid's size and reallocate this grid to match.
+     * @param other Grid whose size is copied.
+     */
+    void copy_settings(const FieldClass15A230* other);
+
+    /**
+     * @brief Reallocate the cells, the bit set and the secondary elements for a new size.
+     * @param rows Cell count.
+     * @param columns Secondary elements per cell plus one.
+     */
+    void resize(s32 rows, s32 columns);
+
     u8* unk14;
     FieldClass15A220* unk18;
-    FieldBitset154E80* unk1C;
+    FieldGridBitset* unk1C;
     u8* unk20;
-    FieldClass154E60* unk24;
+    FieldGridSubElement* unk24;
 };
 
 /** Partial FieldClass15A230 with vtable D_15A110 in main data. */
@@ -417,7 +348,7 @@ public:
 
     virtual ~FieldClass15A040();
 
-    // FieldClass154D50 slot overrides; their bodies are still free functions at the slot addresses.
+    // FieldGrid slot overrides; their bodies are still free functions at the slot addresses.
     virtual void func_slot0c();
 
     virtual s32 func_slot18(s32 capacity, void* output);
@@ -432,7 +363,7 @@ public:
 
     virtual void func_slot2c();
 
-    virtual FieldBitset154E80* func_slot30();
+    virtual FieldGridBitset* func_slot30();
 
     virtual void func_slot34();
 
@@ -453,8 +384,8 @@ public:
     virtual void resize(s32 rows, s32 columns);
 };
 
-/** Partial FieldClass154E20 object with vtable D_15A1E0 in main data. */
-class FieldClass15A1E0 : public FieldClass154E20
+/** Partial FieldParticleEffect object with vtable D_15A1E0 in main data. */
+class FieldClass15A1E0 : public FieldParticleEffect
 {
 public:
     /** @brief Start as kind 11 with the count and flag clear. */
@@ -479,6 +410,25 @@ public:
     /** @brief Create the grid for this object. */
     virtual void func_slot30();
 
+    /**
+     * @brief Spawn the object's particles on a random arc around its position.
+     *
+     * Stops early when the grid has no free cell.
+     */
+    void spawn_particles_on_arc();
+
+    /**
+     * @brief Set up the object's placement, count, angle and colour.
+     * @param x Value stored at 0x80.
+     * @param y Value stored at 0x84.
+     * @param count Count stored as a float at 0x90.
+     * @param z Value stored at 0x88.
+     * @param position Position copied to 0x30.
+     * @param angle Angle in radians; its negated cosine and sine are stored too.
+     * @param color Packed colour, one byte per channel.
+     */
+    void setup_placement(float x, float y, u32 count, float z, const FieldVec4A* position, float angle, u32 color);
+
     u8 unk28[8];
     FieldVec4A unk30;
     u8 unk40[0x40];
@@ -493,34 +443,91 @@ public:
     u32 unka0;
     u8 unka4;
 };
-#endif
 
 struct FieldWord1C
 {
+    /**
+     * @brief Read the word at offset 0x1C.
+     * @return The stored word.
+     */
+    u32 func_002C17E0() const;
+
+    /**
+     * @brief Read the word at offset 0x1C.
+     * @return The stored word.
+     */
+    u32 func_002CA420() const;
+
     u8 pad[0x1C];
     u32 value;
 };
 
 struct FieldWord0C
 {
+    /**
+     * @brief Read the word at offset 0x0C.
+     * @return The stored word.
+     */
+    u32 func_002C17F0() const;
+
+    /**
+     * @brief Read the word at offset 0xC.
+     * @return The stored word.
+     */
+    u32 func_002CA430() const;
+
     u8 pad[0xC];
     u32 value;
 };
 
 struct FieldWord10
 {
+    /**
+     * @brief Read the word at offset 0x10.
+     * @return The stored word.
+     */
+    u32 func_002C1800() const;
+
+    /**
+     * @brief Read the word at offset 0x10.
+     * @return The stored word.
+     */
+    u32 func_002CA440() const;
+
     u8 pad[0x10];
     u32 value;
 };
 
 struct FieldWord14
 {
+    /**
+     * @brief Test the word at offset 0x14.
+     * @return True when the word is nonzero.
+     */
+    bool func_002C1820() const;
+
+    /**
+     * @brief Test the word at offset 0x14.
+     * @return True when the word is nonzero.
+     */
+    bool func_002CA460() const;
+
     u8 pad[0x14];
     u32 value;
 };
 
 struct FieldWord28
 {
+    /**
+     * @brief Clear the word at offset 0x28.
+     */
+    void func_002C0560();
+
+    /**
+     * @brief Clear the word at offset 0x28.
+     */
+    void func_002C2010();
+
     u8 pad[0x28];
     u32 value;
 };

@@ -44,31 +44,32 @@ EquipFactorTooltip::~EquipFactorTooltip()
 {
 }
 
-extern "C" void lib_factor_tooltip_hide(void* object)
+void lib_factor_tooltip_hide(void* object)
 {
     ByteClearOwnertext_004DD440* receiver = static_cast<ByteClearOwnertext_004DD440*>(object);
     receiver->unkcb = 0;
 }
 
-extern "C" ResidentObject1B64F8* D_001B64F8;
+extern ResidentObject1B64F8* g_game_state;
 
 /**
  * @brief Show the factors of an allocation in the tooltip at a position, unless it's already showing; an invalid
  * allocation, one without the factor flag or one without factors hides it.
  * @param object Factor tooltip.
- * @param identifier One-based allocation ID.
  * @param x Horizontal position.
  * @param y Vertical position.
  * @param z Depth.
+ * @param identifier One-based allocation ID.
+ * @param flag Unused; the equipment menu passes zero.
  */
-extern "C" void lib_factor_tooltip_show(EquipFactorTooltip* object, s16 identifier, float x, float y, float z)
+void lib_factor_tooltip_show(EquipFactorTooltip* object, float x, float y, float z, s16 identifier, u32 flag)
 {
     if (object->unkab)
     {
         return;
     }
 
-    LibGameState* state = reinterpret_cast<LibGameState*>(D_001B64F8);
+    LibGameState* state = reinterpret_cast<LibGameState*>(g_game_state);
     bool valid = false;
 
     if (identifier > 0 && identifier <= LIB_ALLOCATION_COUNT)
@@ -250,7 +251,7 @@ static inline bool lib_tooltip_frame_init(EquipTooltipFrame* frame)
  * @param object Factor tooltip.
  * @return One, or zero when a drawing storage can't be allocated.
  */
-extern "C" s32 lib_factor_tooltip_init(EquipFactorTooltip* object)
+s32 lib_factor_tooltip_init(EquipFactorTooltip* object)
 {
     lib_container_init(object, 1, 0.0f, 0.0f, 0, 0.0f, 0);
 

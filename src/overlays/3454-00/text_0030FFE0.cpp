@@ -1,8 +1,6 @@
 #include "include_asm.h"
 #include "types.h"
 
-
-extern "C" {
 void func_0031DD20(void* object, s32 value);
 
 INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0030FFE0", func_0030FFE0);
@@ -204,4 +202,3 @@ INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0030FFE0", func_0031FA
 
 INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0030FFE0", func_0031FF80);
 
-}

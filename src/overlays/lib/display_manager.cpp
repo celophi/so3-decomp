@@ -107,8 +107,8 @@ void LibDisplayManager::set_display_effect(LibCameraContext* display, bool enabl
         effect_display = display;
         unk96 = second_flag;
         effect_level = level;
-        func_004DCDE0(display, true, first_flag, second_flag, level, mask, first_scale, second_scale);
-        func_004DE500(display);
+        display->func_004DCDE0(true, first_flag, second_flag, level, mask, first_scale, second_scale);
+        display->func_004DE500();
     }
     else
     {
@@ -196,8 +196,7 @@ void LibClass178F30::update()
             }
         }
 
-        func_004DE500(effect_display);
+        effect_display->func_004DE500();
     }
 }
 
-void func_004DCDE0(LibCameraContext* display, bool enabled, bool first_flag, bool second_flag, s32 level, u32 mask, float first_scale, float second_scale);

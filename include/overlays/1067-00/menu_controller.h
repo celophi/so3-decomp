@@ -5,66 +5,225 @@
 #include "overlays/1067-00/selection_widgets.h"
 #include "overlays/1067-00/record_selection.h"
 
-#ifdef __cplusplus
 class FieldClass153E30;
-#else
-typedef struct FieldClass153E30 FieldClass153E30;
-#endif
-
-#ifdef __cplusplus
-extern "C" {
-#endif
 
 /** Partial field object with two object pointers and a signed state byte. */
 typedef struct FieldObject153E20
 {
+    void func_00263C70(void* value);
+
+    void func_00263C80(void* value);
+
+    void* func_00263C90() const;
+
+    void func_00263CA0(s8 value);
+
+    s8 func_00263CB0() const;
+
     u8 unk00[0x20];
     void* unk20;
     void* unk24;
     s8 unk28;
 } FieldObject153E20;
-#ifdef __cplusplus
-}
-#endif
 
 /** Head or value node in a linked list of opaque display payloads. */
 typedef struct FieldListNode
 {
     void* value;
     struct FieldListNode* next;
-#ifdef __cplusplus
 
     ~FieldListNode()
     {
     }
-#endif
 } FieldListNode;
 
 /** Linked display list with its head node and value count. */
 typedef struct FieldCountedList
 {
+    /**
+     * @brief Append a value at the tail of the list.
+     * @param value Value to append.
+     */
+    void func_00264460(void* value);
+
+    /**
+     * @brief Delete every node after the head node and reset the count.
+     */
+    void func_002CEDA0();
+
+    /**
+     * @brief Unlink and free a node.
+     * @param node Node to remove.
+     * @return One when the node was found, otherwise zero.
+     */
+    s32 func_002644F0(FieldListNode* node);
+
+    /**
+     * @brief Delete every node after the head node and reset the count.
+     */
+    void func_002CEF20();
+
+    /**
+     * @brief Delete every node after the head node and reset the count.
+     */
+    void func_00264580();
+
+    /**
+     * @brief Remove the first value from the list.
+     * @param value Receives the removed value.
+     * @return One when a value was removed, otherwise zero.
+     */
+    s32 func_002CEFA0(void** value);
+
+    /**
+     * @brief Find the node holding a value.
+     * @param value Value to find.
+     * @param after Node to search after, or null to search from the start.
+     * @return The matching node, or null.
+     */
+    FieldListNode* func_00264600(void* value, FieldListNode* after);
+
+    /**
+     * @brief Remove the first value from the list.
+     * @param value Receives the removed value.
+     * @return One when a value was removed, otherwise zero.
+     */
+    s32 func_00264650(void** value);
+
+    /**
+     * @brief Delete every node after the head node and reset the count.
+     */
+    void func_002CF110();
+
+    /**
+     * @brief Remove the first value from the list.
+     * @param value Receives the removed value.
+     * @return One when a value was removed, otherwise zero.
+     */
+    s32 func_002CF190(void** value);
+
+    /**
+     * @brief Delete every node after the head node and reset the count.
+     */
+    void func_002CF300();
+
+    /**
+     * @brief Delete every node after the head node and reset the count.
+     */
+    void func_002CF480();
+
+    /**
+     * @brief Delete every node after the head node and reset the count.
+     */
+    void func_002CF600();
+
+    /**
+     * @brief Delete every node after the head node and reset the count.
+     */
+    void func_002CF780();
+
+    /**
+     * @brief Delete every node after the head node and reset the count.
+     */
+    void func_002CF900();
+
+    /**
+     * @brief Delete every node after the head node and reset the count.
+     */
+    void func_002CFA80();
+
+    /**
+     * @brief Delete every node after the head node and reset the count.
+     */
+    void func_002CFC00();
+
+    /**
+     * @brief Delete every node after the head node and reset the count.
+     */
+    void func_002CFD80();
+
+    /**
+     * @brief Append a value at the tail of the list.
+     * @param value Value to append.
+     */
+    void func_002F30A0(void* value);
+
+    /**
+     * @brief Unlink and delete the node at an index.
+     * @param index Zero-based node index.
+     * @return One when the node existed, otherwise zero.
+     */
+    s32 func_002F3130(s32 index);
+
+    /**
+     * @brief Delete every node after the head node and reset the count.
+     */
+    void func_002F31D0();
+
+    /**
+     * @brief Remove the first value from the list.
+     * @param value Receives the removed value.
+     * @return One when a value was removed, otherwise zero.
+     */
+    s32 func_002F3290(void** value);
+
+    /**
+     * @brief Append a value at the tail of a list.
+     * @param value Value to append.
+     */
+    void func_0026E4E0(void* value);
+
+    /**
+     * @brief Append a value at the tail of a list.
+     * @param value Value to append.
+     */
+    void func_0026E850(void* value);
+
+    /**
+     * @brief Append a value at the tail of a list.
+     * @param value Value to append.
+     */
+    void func_0026E8E0(void* value);
+
+    /**
+     * @brief Append a value at the tail of a list.
+     * @param value Value to append.
+     */
+    void func_0026E970(void* value);
+
+    /**
+     * @brief Append a value at the tail of a list.
+     * @param value Value to append.
+     */
+    void func_0026EA00(void* value);
+
+    /**
+     * @brief Append a value at the tail of a list.
+     * @param value Value to append.
+     */
+    void func_0026EA90(void* value);
+
+    /**
+     * @brief Append a value at the tail of a list.
+     * @param value Value to append.
+     */
+    void func_0026EB60(void* value);
+
+    /**
+     * @brief Append a value at the tail of a list.
+     * @param value Value to append.
+     */
+    void func_0026EC30(void* value);
+
+    /**
+     * @brief Append a value at the tail of a list.
+     * @param value Value to append.
+     */
+    void func_0026ECC0(void* value);
+
     FieldListNode* head;
     s32 count;
 } FieldCountedList;
-
-#ifdef __cplusplus
-extern "C" {
-#endif
-
-/** @brief Store the object pointer at offset 0x20. */
-void func_00263C70(FieldObject153E20* object, void* value);
-
-/** @brief Store the object pointer at offset 0x24. */
-void func_00263C80(FieldObject153E20* object, void* value);
-
-/** @brief Read the object pointer at offset 0x24. */
-void* func_00263C90(const FieldObject153E20* object);
-
-/** @brief Store the signed state byte at offset 0x28. */
-void func_00263CA0(FieldObject153E20* object, s8 value);
-
-/** @brief Read the signed state byte at offset 0x28. */
-s8 func_00263CB0(const FieldObject153E20* object);
 
 /**
  * @brief Return the fixed value 0.
@@ -151,26 +310,7 @@ s32 func_00263D70(void* object);
  * @param object Receiver or first argument; unused.
  */
 void func_00263E80(void* object);
-#ifdef __cplusplus
-}
-#endif
 
-#ifdef __cplusplus
-
-/**
- * @brief Release every child the receiver holds.
- * @param receiver Callback receiver.
- * @return Always one.
- */
-extern "C" s32 func_00264010(FieldClass153E30* receiver);
-#endif
-
-extern "C" void func_00264580(FieldCountedList* list);
-
-extern "C" void func_00264460(FieldCountedList* list, void* value);
-
-extern "C" s32 func_00264650(FieldCountedList* list, void** value);
-#ifdef __cplusplus
 /** Pointer list with vtable D_153EC0 in main data. */
 class FieldClass153EC0 : public FieldCountedList
 {
@@ -194,7 +334,7 @@ public:
     /**
      * @brief Release the callback receiver through its virtual handler.
      */
-    virtual void func_001DD7B0();
+    virtual void release();
 
     /**
      * @brief Report the receiver state.
@@ -348,6 +488,12 @@ public:
     /** @brief Default receiver hook. */
     virtual void func_slot88();
 
+    /**
+     * @brief Release every child the receiver holds.
+     * @return Always one.
+     */
+    s32 release_children();
+
     FieldClass153EC0 unk14;
     void* unk20;
     void* unk24;
@@ -357,6 +503,5 @@ public:
     void* unk2c;
     class FieldClass153270* unk30;
 };
-#endif
 
 #endif

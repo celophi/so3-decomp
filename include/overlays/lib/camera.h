@@ -10,31 +10,9 @@
 #include "overlays/lib/look_at_transform.h"
 #include "overlays/lib/matrix.h"
 
-#ifdef __cplusplus
 class LibCamera;
-#else
-typedef struct LibCamera LibCamera;
-#endif
-
-#ifdef __cplusplus
 
 #define LIB_CAMERA_MODE_FACE_CURRENT_CAMERA 1
-
-/**
- * @brief Build the projection and clip matrices for a screen grown by a step, keeping its aspect, and write the
- * camera's projection and clip matrices into its uncached step packet.
- * @param camera Camera.
- * @param step Pixels added to the screen width.
- * @param projection Receives the stepped projection matrix, converted by func_004CECD0.
- * @param clip Receives the stepped clip matrix, converted by func_004CECD0.
- */
-extern "C" void func_004E22B0(class LibCamera* camera, s32 step, LibMatrix44Value* projection, LibMatrix44Value* clip);
-
-/**
- * @brief Load the camera's transform into VU0 (microprogram 0x1F0) and build its screen clip data.
- * @param camera Camera to upload.
- */
-extern "C" void func_004E1670(LibCamera* camera);
 
 /** A packet sent on VIF1 through the VIF1 DMA queue, with vtable D_179130 in main data. */
 class LibClass179130 : public DmaSubmission
@@ -116,6 +94,8 @@ struct LibCameraPacket5C0
     u8 unk190[0x30];
     LibCameraStepPacket step;
 };
+
+class LibMatrix44Value;
 
 /** Scene and model-preview camera, with its submission callback interface at 0x220. */
 class LibCamera : public LibLookAtTransform, public DmaSubmission
@@ -263,6 +243,20 @@ public:
      * @return Perspective projection distance.
      */
     float compute_projection_distance() const;
+
+    /**
+     * @brief Load the camera's transform into VU0 (microprogram 0x1F0) and build its screen clip data.
+     */
+    void func_004E1670();
+
+    /**
+     * @brief Build the projection and clip matrices for a screen grown by a step, keeping its aspect, and write the
+     * camera's projection and clip matrices into its uncached step packet.
+     * @param step Pixels added to the screen width.
+     * @param projection Receives the stepped projection matrix, converted by func_004CECD0.
+     * @param clip Receives the stepped clip matrix, converted by func_004CECD0.
+     */
+    void func_004E22B0(s32 step, LibMatrix44Value* projection, LibMatrix44Value* clip);
 private:
     /**
      * @brief Recompute the perspective fog mapping.
@@ -339,7 +333,6 @@ public:
     LibClass179130* unk860;
     u8 unk864[0x1C];
 };
-#endif
 
 /**
  * @brief Read the matrix translation into a position vector.

@@ -8,12 +8,8 @@ struct BattleFieldD68;
 struct BattleHalfwordPair;
 struct BattleVectorSlot50;
 
-#ifdef __cplusplus
-extern "C" {
-#endif
-
 /** Validate the checksum for the record fields beginning at 0x4C. */
-s32 func_001EAEF0(const void* object);
+s32 lib_character_get_effective_agility(const void* object);
 
 /** Validate the checksum for the record fields beginning at 0x58. */
 s32 func_001EEDF0(const void* object);
@@ -95,9 +91,5 @@ s16 func_001ECC60(BattleHalfwordPair* object, s16 value);
  * @return Stored word.
  */
 u32 func_001F02B0(const BattleFieldD68* object);
-
-#ifdef __cplusplus
-}
-#endif
 
 #endif

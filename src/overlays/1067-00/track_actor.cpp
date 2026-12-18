@@ -98,7 +98,7 @@ struct FieldOwner291130
  * @param object Receiver whose first word is the owner.
  * @return One when the target exists and its state's first flag is set.
  */
-extern "C" s32 func_00291130(FieldOwner291130** object)
+s32 func_00291130(FieldOwner291130** object)
 {
     FieldTarget291130* target = (*object)->holder->target;
 
@@ -115,7 +115,7 @@ extern "C" s32 func_00291130(FieldOwner291130** object)
     return 0;
 }
 
-FieldClass1570D0::~FieldClass1570D0()
+FieldTrackActor::~FieldTrackActor()
 {
 }
 
@@ -124,7 +124,7 @@ FieldClass1570D0::~FieldClass1570D0()
  * @param setting Unused.
  * @param value Unused.
  */
-void FieldClass1570D0::func_002039B0(u8 setting, float value)
+void FieldTrackActor::set_motion_state(u8 setting, float value)
 {
     unk2f0 = 1;
 }
@@ -133,37 +133,37 @@ void FieldClass1570D0::func_002039B0(u8 setting, float value)
  * @brief Create the scalar track if it is missing and clear the two low flags at offset 0x8C, without loading.
  * @return Always one.
  */
-s32 FieldClass1570D0::func_00205140()
+s32 FieldTrackActor::reload()
 {
-    if (!unk144)
+    if (!motion_track)
     {
-        unk144 = new FieldClass15B890;
+        motion_track = new FieldActorMotionTrack;
     }
 
-    unk8c_0 = 0;
-    unk8c_1 = 0;
+    is_unloaded = 0;
+    unload_pending = 0;
     return 1;
 }
 
 /** @brief Save the position and, while moving, take the scalar track's next step as the velocity. */
-void FieldClass1570D0::func_001DE3D0()
+void FieldTrackActor::step_motion()
 {
     begin_motion_frame();
 
     if (unk2f0)
     {
-        FieldVec4B step(unk20);
+        FieldVec4B step(position);
 
-        bool finished = unk144->func_002DD5F0(&step, test_unk204(2));
+        bool finished = motion_track->advance(&step, has_actor_flags(2));
 
         if (finished)
         {
             step.set(FieldVec4B(0.0f, 0.0f, 0.0f, 1.0f));
             unk2f0 = 0;
-            unk144->func_002DDA70();
+            motion_track->clear();
         }
 
         step *= 138.8889f * g_frame_seconds;
-        reinterpret_cast<FieldVec4B&>(unk190) = step - reinterpret_cast<FieldVec4B&>(unk180);
+        reinterpret_cast<FieldVec4B&>(correction) = step - reinterpret_cast<FieldVec4B&>(displacement);
     }
 }

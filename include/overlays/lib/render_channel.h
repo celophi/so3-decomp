@@ -3,7 +3,6 @@
 
 #include "overlays/lib/transform.h"
 
-#ifdef __cplusplus
 class LibTransform;
 
 /** Intrusive rendering channel with packet and indexed-entry hooks. */
@@ -96,7 +95,5 @@ public:
     u8 unk40;
     u8 unk41;
 };
-
-#endif
 
 #endif

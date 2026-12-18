@@ -11,14 +11,7 @@
 #include "sdk/main/libgraph_0012EAC8.h"
 #include "overlays/lib/look_at_transform.h"
 
-#ifdef __cplusplus
 class LibLight;
-#else
-typedef struct LibLight LibLight;
-#endif
-
-#ifdef __cplusplus
-extern "C" {
 
 /**
  * @brief Compute degree-nine VU0 sine and cosine approximations.
@@ -27,47 +20,13 @@ extern "C" {
  */
 void lib_compute_sine_cosine_pair_degree9(LibVector4* output, float angle);
 
-}
-#endif
-
-#ifdef __cplusplus
-
-/**
- * @brief Read a spotlight's position, direction, and the cosine and sine of its cone angle.
- * @param light Spotlight; its transform matrix is updated first if it isn't ready.
- * @param frame Receives the position (w 1), the direction, and the cosine and sine in x and y.
- */
-extern "C" void lib_spot_light_get_frame(LibLight* light, LibVector4* frame);
-
-/**
- * @brief Read a light's direction (its transform's y axis) from its current transform matrix.
- * @param out Receives the direction, w one.
- * @param light Light.
- */
-extern "C" void lib_light_get_direction(LibVector4* out, LibLight* light);
-
-/**
- * @brief Return how strongly a spotlight lights a point: zero behind it, rising to one inside its inner cone.
- * @param light Spotlight.
- * @param point Point to light.
- * @return Falloff from zero to one.
- */
-extern "C" float func_004C9D80(LibLight* light, const LibVector4* point);
-
-/**
- * @brief Return the direction a light shines on a point: from the light's position for point and spot kinds when
- *        it has one, otherwise its own direction.
- * @param light Light.
- * @param out Receives the unit direction.
- * @param point Point being lit.
- */
-extern "C" void func_004C9E80(LibLight* light, LibVector4* out, const LibVector4* point);
-
 /**
  * @brief Cache the spotlight's cone falloff terms from the cosines of its two half-angles.
  * @param light Spotlight to update.
  */
-extern "C" void func_004C9BA0(LibLight* light);
+void func_004C9BA0(LibLight* light);
+
+struct LibVector4;
 
 /** Partial light, kept in g_light_list, with vtable 0x1789E0 in main data. */
 class LibLight : public LibLookAtTransform
@@ -91,6 +50,27 @@ public:
     void update_frame();
 
     inline void set_light_type(u32 type);
+
+    /**
+     * @brief Read a spotlight's position, direction, and the cosine and sine of its cone angle.
+     * @param frame Receives the position (w 1), the direction, and the cosine and sine in x and y.
+     */
+    void lib_spot_light_get_frame(LibVector4* frame);
+
+    /**
+     * @brief Return how strongly a spotlight lights a point: zero behind it, rising to one inside its inner cone.
+     * @param point Point to light.
+     * @return Falloff from zero to one.
+     */
+    float func_004C9D80(const LibVector4* point);
+
+    /**
+     * @brief Return the direction a light shines on a point: from the light's position for point and spot kinds when
+     *        it has one, otherwise its own direction.
+     * @param out Receives the unit direction.
+     * @param point Point being lit.
+     */
+    void func_004C9E80(LibVector4* out, const LibVector4* point);
 
     LibClass173490Entry color;
     LibClass173490Entry tinted_color;
@@ -119,6 +99,5 @@ public:
     s32 kind;
     u32 mask;
 };
-#endif
 
 #endif

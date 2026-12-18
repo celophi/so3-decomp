@@ -14,55 +14,40 @@
 #include "overlays/lib/model.h"
 #include "overlays/lib/render_channel.h"
 
-#ifdef __cplusplus
 struct LibImageSequenceHeader;
 struct LibScreenRect;
-#else
-typedef struct LibImageSequenceHeader LibImageSequenceHeader;
-typedef struct LibScreenRect LibScreenRect;
-#endif
-
-#ifdef __cplusplus
 
 #define LIB_VU1_PROGRAM_COUNT 11
 #define LIB_TEXTURE_CACHE_MAX_CLUTS 64
-#endif
 
 /** Partial object with a busy flag that something else clears; the rest is unknown. */
 typedef struct LibBusyObject
 {
+    /**
+     * @brief Queue the busy object on a channel.
+     * @param channel Channel number.
+     * @return Queue status.
+     */
+    s32 func_004D9A80(u8 channel);
+
     u8 unk00[0x50];
     volatile u8 busy;
     u8 channel;
 } LibBusyObject;
-#ifdef __cplusplus
 
 /** Data of each VU1 microprogram, for LibMicrocodeLoader::select_program. */
-extern "C" const void* const lib_vu1_programs[LIB_VU1_PROGRAM_COUNT];
+extern const void* const lib_vu1_programs[LIB_VU1_PROGRAM_COUNT];
 
 /** DMA chain that uploads Lib's resident VU1 microcode. */
-extern "C" u8 lib_vu1_upload_chain[];
-extern "C" ResidentDmaQueue* D_001B6608;
+extern u8 lib_vu1_upload_chain[];
+extern ResidentDmaQueue* D_001B6608;
 
 /**
  * @brief Stop the channel 8 queue and start a 0x291-quadword transfer from the scratchpad.
  * @param address Main memory address.
  * @param scratchpad Scratchpad address.
  */
-extern "C" void func_004D9030(void* address, void* scratchpad);
-
-/**
- * @brief Queue the busy object on a channel.
- * @param object Busy object.
- * @param channel Channel number.
- * @return Queue status.
- */
-extern "C" s32 func_004D9A80(LibBusyObject* object, u8 channel);
-#endif
-
-#ifdef __cplusplus
-extern "C" {
-#endif
+void func_004D9030(void* address, void* scratchpad);
 
 /**
  * @brief LibScreenText::begin, for modules that only have their own view of the printer.
@@ -112,24 +97,14 @@ void func_004D99B0(LibBusyObject* object);
  * @param channel Requested DMA channel.
  */
 void func_004D9AB0(LibBusyObject* object, u8 channel);
-#ifdef __cplusplus
-}
-#endif
-
-#ifdef __cplusplus
 
 /** Area new colour fades cover. */
 extern LibScreenRect D_0050CD40;
-#endif
-
-extern "C" {
 
 /** DMA queue of the VIF0 channel. */
-extern "C" ResidentDmaQueue* D_001B660C;
-}
+extern ResidentDmaQueue* D_001B660C;
 
-extern "C" void func_004D90B0(void* address, void* scratchpad);
-#ifdef __cplusplus
+void func_004D90B0(void* address, void* scratchpad);
 
 /**
  * One piece of the texture area. The records form a list in address order through previous_block and
@@ -453,7 +428,7 @@ struct LibScreenRect
  * @param rect Area in screen pixels.
  * @param depth Depth the fades draw at.
  */
-extern "C" void lib_set_color_fade_area(const LibScreenRect* rect, s32 depth);
+void lib_set_color_fade_area(const LibScreenRect* rect, s32 depth);
 
 /**
  * @brief Set the area and depth that new colour fades use.
@@ -508,6 +483,5 @@ public:
     /** @brief Destroy the printer. */
     virtual ~LibScreenText();
 };
-#endif
 
 #endif

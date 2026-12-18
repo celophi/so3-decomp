@@ -4,17 +4,8 @@
 #include "types.h"
 #include "overlays/1067-00/selection_widgets.h"
 
-#ifdef __cplusplus
 struct FieldObject23BE00;
 struct FieldObject23CEB0;
-#else
-typedef struct FieldObject23BE00 FieldObject23BE00;
-typedef struct FieldObject23CEB0 FieldObject23CEB0;
-#endif
-
-#ifdef __cplusplus
-extern "C" {
-#endif
 
 /**
  * @brief Set the display target, stored float values, and packed color.
@@ -37,9 +28,6 @@ s32 func_0023BB20(FieldObject23BE00* object, FieldObject23CEB0* target, u32 colo
  * @return One when updated; zero for no target, a nonpositive size, or a negative index.
  */
 s32 func_0023B9B0(FieldObject23BE00* object, s16 index, float size);
-#ifdef __cplusplus
-}
-#endif
 
 /** Partial field grid storage used by the position operations. */
 struct FieldObject23CEB0
@@ -70,7 +58,6 @@ struct FieldObject23CEB0
     u8 unk118;
     u8 unk119;
 };
-#ifdef __cplusplus
 /** Grid selection marker with resident table 0x1531A0. */
 struct FieldObject23BE00 : public ItemCreationClass172870
 {
@@ -93,7 +80,7 @@ struct FieldObject23BE00 : public ItemCreationClass172870
      * @return Zero for nonpositive width, otherwise one.
      */
     s32 func_0023BB20(float x, float y, float width, float scale,
-                     FieldObject23CEA0* target, u32 color);
+                     FieldGridSelector* target, u32 color);
 
     /**
      * @brief Position the marker at a grid entry.
@@ -103,12 +90,11 @@ struct FieldObject23BE00 : public ItemCreationClass172870
      */
     s32 func_0023B9B0(float size, s16 index);
 
-    FieldObject23CEA0* grid;
+    FieldGridSelector* grid;
     float origin_x;
     float origin_y;
     float entry_width;
     float vertical_scale;
 };
-#endif
 
 #endif

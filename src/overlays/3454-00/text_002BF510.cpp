@@ -25,8 +25,6 @@ extern u32 func_473390(u32 value, const void* data);
 extern const u8 D_3E08F0[];
 extern const u8 D_3E06E0[];
 
-
-
 INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_002BF510", func_002BF510);
 
 INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_002BF510", func_002BF560);
@@ -39,7 +37,7 @@ INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_002BF510", func_002C03
 
 INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_002BF510", func_002C04B0);
 
-INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_002BF510", func_002C0DB0);
+INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_002BF510", __dt__16FieldMenuRuntimeFv);
 
 INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_002BF510", func_002C0E00);
 
@@ -55,7 +53,7 @@ INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_002BF510", func_002C1A
 
 void func_002C1B40(void* object)
 {
-    NestedWordResultOwnertext_002BF510* receiver = object;
+    NestedWordResultOwnertext_002BF510* receiver = (NestedWordResultOwnertext_002BF510*)object;
     receiver->unk474 = func_473390(receiver->unk50, D_3E08F0);
 }
 
@@ -69,7 +67,7 @@ INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_002BF510", func_002C2C
 
 void func_002C2C60(void* object)
 {
-    NestedWordResultOwnertext_002BF510* receiver = object;
+    NestedWordResultOwnertext_002BF510* receiver = (NestedWordResultOwnertext_002BF510*)object;
     receiver->unk234 = func_473390(receiver->unk50, D_3E08F0);
 }
 
@@ -82,7 +80,7 @@ INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_002BF510", func_002C36
 /** Store 0x1 at receiver offset 0x39D. */
 void func_002C3710(void* object)
 {
-    ConstantByteSetterOwnertext_002BF510* receiver = object;
+    ConstantByteSetterOwnertext_002BF510* receiver = (ConstantByteSetterOwnertext_002BF510*)object;
     receiver->unk39d = 0x1;
 }
 
@@ -210,7 +208,7 @@ INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_002BF510", func_002CCD
 
 void func_002CCE00(void* object)
 {
-    NestedWordResultOwnertext_002BF510* receiver = object;
+    NestedWordResultOwnertext_002BF510* receiver = (NestedWordResultOwnertext_002BF510*)object;
     receiver->unk460 = func_473390(receiver->unk50, D_3E06E0);
 }
 

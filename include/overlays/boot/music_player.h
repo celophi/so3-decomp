@@ -3,7 +3,6 @@
 
 #include "types.h"
 
-#ifdef __cplusplus
 #include "overlays/boot/title_menu.h"
 
 class LibStringLabel;
@@ -246,7 +245,5 @@ class BootMusicPlayer : public LibListObject
         BootFft* fft;
         char number[12];
 };
-
-#endif
 
 #endif

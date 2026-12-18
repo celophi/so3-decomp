@@ -4,7 +4,6 @@
 #include "types.h"
 #include "sdk/main/libkernl_00121940.h"
 
-#ifdef __cplusplus
 /** The field's own copy of the kernel semaphore, with vtable D_153AB8 in main data. */
 class FieldSemaphore
 {
@@ -38,6 +37,5 @@ public:
         }
     }
 };
-#endif
 
 #endif

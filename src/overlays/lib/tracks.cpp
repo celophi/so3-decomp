@@ -46,8 +46,6 @@ void float_curve_track_pool_free(LibTrackPool<LibPooledFloatCurveTrack>* pool, L
  */
 void float_quaternion_track_pool_free(LibTrackPool<LibPooledFloatQuaternionTrack>* pool, LibPooledFloatQuaternionTrack* track);
 
-extern "C" {
-
 /** @brief Forget the stored samples. */
 void LibLinearFloatHistory::reset()
 {
@@ -1142,7 +1140,7 @@ extern "C" void sample_once__24LibPooledQuaternionTrackFf(FieldVec4A* out, LibPo
  * @param track Track to sample.
  * @param key Evaluation key.
  */
-extern "C" void pooled_quaternion_track_sample(FieldVec4A* out, LibPooledQuaternionTrack* track, float key)
+void pooled_quaternion_track_sample(FieldVec4A* out, LibPooledQuaternionTrack* track, float key)
 {
     s32 lower;
     s32 upper;
@@ -4562,5 +4560,4 @@ void LibSlerpQuaternionHistory::func_slot08()
 /** @brief Do nothing; the slot's purpose is unknown. */
 void LibLinearVectorHistory::func_slot08()
 {
-}
 }

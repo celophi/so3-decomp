@@ -1,7 +1,6 @@
 #include "include_asm.h"
 #include "overlays/1067-00/delayed_link_list.h"
-
-extern "C" void func_428670(void* object);
+#include "overlays/lib/link_system.h"
 
 /**
  * @brief Advance a nonnegative countdown and report whether it has expired.
@@ -72,7 +71,7 @@ void FieldClass157400::update()
     {
         if (previous > 0.0f)
         {
-            func_428670(this);
+            LibClass173050::func_00428670();
         }
 
         LibClass173050::update();

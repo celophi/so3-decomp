@@ -1,99 +1,95 @@
 #include "include_asm.h"
 #include "overlays/3253-00/text_002B5B00.h"
 
-extern "C" void func_0036ABF0(void* first, void* second, void* third, void* fourth, u32 flags);
+void func_0036ABF0(void* first, void* second, void* third, void* fourth, u32 flags);
 
-extern "C" void func_00298370(void* object);
+void func_00298370(void* object);
 
-extern "C" void func_002A6040(void);
+void func_002A6040(void);
 
-extern "C" void func_002A6780(void);
+void func_002A6780(void);
 
-extern "C" void func_002B3270(void* object);
+void func_002B3270(void* object);
 
-extern "C" void func_002825F0(void* object, s32 value);
+void func_002825F0(void* object, s32 value);
 
-extern "C" void func_002B3BC0(void* object, u8 value);
+void func_002B3BC0(void* object, u8 value);
 
-extern "C" void func_002B8FB0(void* receiver, s32 value);
+void func_002B8FB0(void* receiver, s32 value);
 
-extern "C" u8 func_003ADF00(void* object);
+u8 func_003ADF00(void* object);
 
-extern "C" u8 func_003C3B80(void* object);
+u8 func_003C3B80(void* object);
 
-extern "C" float func_4E70B0(float value);
+float func_4E70B0(float value);
 
-extern "C" void func_4D7EB0(void* object);
+void func_4D7EB0(void* object);
 
-extern "C" void func_003B09E0(void* object, s32 value);
+void func_003B09E0(void* object, s32 value);
 
-extern "C" void func_003B0E50(void* object, s32 value);
+void func_003B0E50(void* object, s32 value);
 
-extern "C" void func_002B39A0(void* object, s32 value);
+void func_002B39A0(void* object, s32 value);
 
-extern "C" void func_100D60(void* object);
+void func_0026D7A0(void* object, s32 value);
 
-extern "C" void func_0026D7A0(void* object, s32 value);
+void func_100CB0(void* object);
 
-extern "C" void func_100CB0(void* object);
+void func_00272990(void* object);
 
-extern "C" void func_00272990(void* object);
+void func_0026F920(void* object, s32 value);
 
-extern "C" void func_0026F920(void* object, s32 value);
+u32 func_4A1120(u32 value, const void* data);
 
-extern "C" u32 func_4A1120(u32 value, const void* data);
+extern const u8 D_3E27A8[];
+extern const u8 D_3E22A8[];
+extern const u8 D_3E26F8[];
+extern const u8 D_3E2388[];
+extern const u8 D_3E2398[];
+extern const u8 D_3E23B0[];
+extern const u8 D_15A5C0[];
+extern const u8 D_15A5E0[];
+extern const u8 D_15B3B0[];
+extern const u8 D_15B3D4[];
+extern const u8 D_15B250[];
+extern const u8 D_15B274[];
+extern const u8 D_169320[];
+extern const u8 D_169344[];
+extern const u8 D_169EF0[];
+extern const u8 D_169F14[];
+extern const u8 D_15B520[];
+extern const u8 D_15B544[];
+extern const u8 D_15A6F0[];
+extern const u8 D_15A710[];
+extern const u8 D_15A71C[];
+extern const u8 D_15A734[];
+extern const u8 D_15A8C0[];
+extern const u8 D_15A8E4[];
+extern const u8 D_15A920[];
+extern const u8 D_15A940[];
+extern const u8 D_15A964[];
+extern const u8 D_15A9A0[];
+extern const u8 D_15A3E0[];
+extern const u8 D_15B060[];
+extern const u8 D_15B084[];
+extern const u8 D_15B380[];
+extern const u8 D_15AC00[];
+extern const u8 D_15ACC0[];
+extern const u8 D_157610[];
+extern const u8 D_157600[];
+extern const u8 D_1575F0[];
+extern const u8 D_15B140[];
+extern const u8 D_15B410[];
 
-extern "C" const u8 D_3E27A8[];
-extern "C" const u8 D_3E22A8[];
-extern "C" const u8 D_3E26F8[];
-extern "C" const u8 D_3E2388[];
-extern "C" const u8 D_3E2398[];
-extern "C" const u8 D_3E23B0[];
-extern "C" const u8 D_15A5C0[];
-extern "C" const u8 D_15A5E0[];
-extern "C" const u8 D_15B3B0[];
-extern "C" const u8 D_15B3D4[];
-extern "C" const u8 D_15B250[];
-extern "C" const u8 D_15B274[];
-extern "C" const u8 D_169320[];
-extern "C" const u8 D_169344[];
-extern "C" const u8 D_169EF0[];
-extern "C" const u8 D_169F14[];
-extern "C" const u8 D_15B520[];
-extern "C" const u8 D_15B544[];
-extern "C" const u8 D_15A6F0[];
-extern "C" const u8 D_15A710[];
-extern "C" const u8 D_15A71C[];
-extern "C" const u8 D_15A734[];
-extern "C" const u8 D_15A8C0[];
-extern "C" const u8 D_15A8E4[];
-extern "C" const u8 D_15A920[];
-extern "C" const u8 D_15A940[];
-extern "C" const u8 D_15A964[];
-extern "C" const u8 D_15A9A0[];
-extern "C" const u8 D_15A3E0[];
-extern "C" const u8 D_15B060[];
-extern "C" const u8 D_15B084[];
-extern "C" const u8 D_15B380[];
-extern "C" const u8 D_15AC00[];
-extern "C" const u8 D_15ACC0[];
-extern "C" const u8 D_157610[];
-extern "C" const u8 D_157600[];
-extern "C" const u8 D_1575F0[];
-extern "C" const u8 D_15B140[];
-extern "C" const u8 D_15B410[];
+u32 func_4A0B70(u32 value, const void* data);
 
-extern "C" u32 func_4A0B70(u32 value, const void* data);
+extern const u8 D_3E28A8[];
 
-extern "C" const u8 D_3E28A8[];
+float func_4E1F10(s32 value);
 
-extern "C" float func_4E1F10(s32 value);
+void func_003C37C0(void* object, s32 value);
 
-extern "C" void func_003C37C0(void* object, s32 value);
-
-extern "C" void func_100D60(void* object);
-
-extern "C" void func_002826F0(void);
+void func_002826F0(void);
 
 struct FieldValue194
 {
@@ -167,7 +163,7 @@ void* func_002B5CE0(void* receiver, s16 value)
 
         if (value > 0)
         {
-            func_100D60(receiver);
+            operator delete(receiver);
         }
     }
 
@@ -210,7 +206,7 @@ void* func_002B5D80(void* receiver, s16 value)
 
         if (value > 0)
         {
-            func_100D60(receiver);
+            operator delete(receiver);
         }
     }
 
@@ -271,7 +267,7 @@ void* func_002B5F30(void* receiver, s16 value)
 
         if (value > 0)
         {
-            func_100D60(receiver);
+            operator delete(receiver);
         }
     }
 
@@ -329,7 +325,7 @@ void* func_002B5FD0(void* receiver, s16 value)
 
         if (value > 0)
         {
-            func_100D60(receiver);
+            operator delete(receiver);
         }
     }
 
@@ -391,7 +387,7 @@ void* func_002B6100(void* receiver, s16 value)
 
         if (value > 0)
         {
-            func_100D60(receiver);
+            operator delete(receiver);
         }
     }
 
@@ -443,7 +439,7 @@ void* func_002B6270(void* receiver, s16 value)
 
         if (value > 0)
         {
-            func_100D60(receiver);
+            operator delete(receiver);
         }
     }
 
@@ -765,7 +761,7 @@ void* func_002B68C0(void* receiver, s16 value)
 
         if (value > 0)
         {
-            func_100D60(receiver);
+            operator delete(receiver);
         }
     }
 
@@ -927,7 +923,7 @@ void* func_002BB780(void* receiver, s16 value)
 
         if (value > 0)
         {
-            func_100D60(receiver);
+            operator delete(receiver);
         }
     }
 
@@ -994,7 +990,7 @@ void* func_002BC470(void* receiver, s16 value)
 
         if (value > 0)
         {
-            func_100D60(receiver);
+            operator delete(receiver);
         }
     }
 
@@ -1053,7 +1049,7 @@ void* func_002BDF20(void* receiver, s16 value)
 
         if (value > 0)
         {
-            func_100D60(receiver);
+            operator delete(receiver);
         }
     }
 
@@ -1233,7 +1229,7 @@ void* func_002C0AE0(void* receiver, s16 value)
 
         if (value > 0)
         {
-            func_100D60(receiver);
+            operator delete(receiver);
         }
     }
 
@@ -1283,7 +1279,7 @@ void* func_002C2070(void* receiver, s16 value)
 
         if (value > 0)
         {
-            func_100D60(receiver);
+            operator delete(receiver);
         }
     }
 
@@ -1375,7 +1371,7 @@ void* func_002C3FE0(void* receiver, s16 value)
 
         if (value > 0)
         {
-            func_100D60(receiver);
+            operator delete(receiver);
         }
     }
 

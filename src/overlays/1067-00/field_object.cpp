@@ -21,7 +21,7 @@
  * @brief Report this object's default list kind.
  * @return Always 4.
  */
-s32 FieldClass150F90::get_default_list_kind()
+s32 FieldObject::get_default_list_kind()
 {
     return 4;
 }
@@ -58,17 +58,17 @@ struct FieldEntryValues2040E0
  */
 void FieldClass150F50::update()
 {
-    FieldClass150F90* object = reinterpret_cast<FieldClass150F90*>(
-        func_001DEE30(static_cast<FieldFlaggedListObject*>(g_field_context_ref->context->unk04), unk14, -1));
+    FieldObject* object = reinterpret_cast<FieldObject*>(
+        static_cast<FieldObjectManager*>(g_field_context_ref->context->object_manager)->find_object_by_id(unk14, -1));
 
     if (object)
     {
-        if (!(object->unk90 < 0.0f))
+        if (!(object->activation_delay < 0.0f))
         {
             return;
         }
 
-        LibEntryManager* manager = static_cast<LibEntryManager*>(object->unk7c);
+        LibEntryManager* manager = static_cast<LibEntryManager*>(object->scene);
 
         if (manager)
         {
@@ -105,7 +105,7 @@ void FieldClass150F50::update()
     }
 
     lib_object_detach_owner(this);
-    func_001DD7B0();
+    release();
 }
 
 /** Request that reloads its owner object once the field allows it, with vtable D_150F70 in main data. */
@@ -122,33 +122,33 @@ public:
     virtual s32 get_default_list_kind();
 
     /** @brief Detach the request and queue it for release. */
-    virtual void func_001DD7B0();
+    virtual void release();
 
     /** @brief Reload the owner when it is still listed and the field allows it, then release the request. */
     virtual void update();
 
-    FieldClass150F90* unk14;
+    FieldObject* unk14;
 };
 
 /** @brief Reload the owner when it is still listed and the field allows it, then release the request. */
 void FieldClass150F70::update()
 {
     bool found;
-    FieldClass150060* head;
+    FieldListLinks* head;
     ResidentContext* context = g_field_context_ref->context;
-    ResidentContextFlagsDD* flags = &context->unkdd;
-    u8 held = flags->unk4;
-    FieldClass150060* node;
+    ResidentContextStateFlags* flags = &context->state_flags;
+    u8 held = flags->battle_starting;
+    FieldListLinks* node;
 
     if (!held)
     {
-        head = static_cast<FieldClass150060*>(context->unk04);
+        head = static_cast<FieldListLinks*>(context->object_manager);
         node = head;
         found = false;
 
         for (;;)
         {
-            node = node->unk08;
+            node = node->next;
 
             if (head == node)
             {
@@ -164,11 +164,11 @@ void FieldClass150F70::update()
 
         if (found)
         {
-            if (unk14->unk8c_0)
+            if (unk14->is_unloaded)
             {
-                if (!held && !flags->unk6 && context->unk08->unkf5_5)
+                if (!held && !flags->menu_open && context->loader->map_ready)
                 {
-                    if (!unk14->func_00205140())
+                    if (!unk14->reload())
                     {
                         return;
                     }
@@ -181,18 +181,18 @@ void FieldClass150F70::update()
                 }
             }
 
-            FieldClass150F90* owner = unk14;
-            owner->unk8c_0 = false;
-            owner->unk8c_1 = false;
+            FieldObject* owner = unk14;
+            owner->is_unloaded = false;
+            owner->unload_pending = false;
         }
     }
 
     lib_object_detach_owner(this);
-    func_001DD7B0();
+    release();
 }
 
 /** @brief Detach the request and queue it for release. */
-void FieldClass150F70::func_001DD7B0()
+void FieldClass150F70::release()
 {
     lib_object_detach_owner(this);
     resident_enqueue_object(g_resident_release_queues, this);
@@ -237,7 +237,7 @@ struct FieldItemState
     FieldItemCount* unk20;
 };
 
-/** Partial owner of the item table at offset 0x7C (FieldClass150F90 layout). */
+/** Partial owner of the item table at offset 0x7C (FieldObject layout). */
 struct FieldItemOwner
 {
     u8 unk00[0x7C];
@@ -249,7 +249,7 @@ struct FieldItemOwner
  * @param object Owner of the item table.
  * @param enabled True to set the bit, false to clear it.
  */
-extern "C" void func_00203E20(FieldItemOwner* object, bool enabled)
+void func_00203E20(FieldItemOwner* object, bool enabled)
 {
     if (!object->unk7c)
     {
@@ -279,16 +279,15 @@ extern "C" void func_00203E20(FieldItemOwner* object, bool enabled)
 
 /**
  * @brief Store a byte at offset 0x83C of every kind-0x120 renderable entry of the object.
- * @param object Object owning the renderable entries.
  * @param value Byte to store.
  */
-extern "C" void func_00203EB0(FieldClass150F90* object, u8 value)
+void FieldObject::func_00203EB0(u8 value)
 {
     for (LibTransformOwner* entry =
-             static_cast<LibTransformOwner*>(lib_find_renderable_entry(static_cast<LibEntryManager*>(object->unk7c), 0));
+             static_cast<LibTransformOwner*>(lib_find_renderable_entry(static_cast<LibEntryManager*>(scene), 0));
          entry != 0;
          entry = static_cast<LibTransformOwner*>(
-             lib_find_next_renderable_entry(static_cast<LibEntryManager*>(object->unk7c), entry)))
+             lib_find_next_renderable_entry(static_cast<LibEntryManager*>(scene), entry)))
     {
         if (entry->type_id == 0x120)
         {
@@ -299,21 +298,20 @@ extern "C" void func_00203EB0(FieldClass150F90* object, u8 value)
 
 /**
  * @brief Store a flag at offset 0x83E of every kind-0x120 renderable entry of the object, and make each rebuild.
- * @param object Object owning the renderable entries.
  * @param enabled Flag to store.
  */
-extern "C" void func_00203F30(FieldClass150F90* object, u8 enabled)
+void FieldObject::func_00203F30(u8 enabled)
 {
-    if (object->unk7c == 0)
+    if (scene == 0)
     {
         return;
     }
 
     for (LibTransformOwner* entry =
-             static_cast<LibTransformOwner*>(lib_find_renderable_entry(static_cast<LibEntryManager*>(object->unk7c), 0));
+             static_cast<LibTransformOwner*>(lib_find_renderable_entry(static_cast<LibEntryManager*>(scene), 0));
          entry != 0;
          entry = static_cast<LibTransformOwner*>(
-             lib_find_next_renderable_entry(static_cast<LibEntryManager*>(object->unk7c), entry)))
+             lib_find_next_renderable_entry(static_cast<LibEntryManager*>(scene), entry)))
     {
         if (entry->type_id == 0x120)
         {
@@ -338,30 +336,29 @@ extern "C" void func_00203F30(FieldClass150F90* object, u8 enabled)
 }
 
 /** @brief Detach the object and drop its pending requests from the field context. */
-void FieldClass150F90::func_001DD7B0()
+void FieldObject::release()
 {
     lib_object_detach_owner(this);
-    func_0027B640(g_field_context_ref->context->unk58, unk70);
-    func_0024CE80(g_field_context_ref->context->unk40, this);
+    reinterpret_cast<FieldSoundList*>(g_field_context_ref->context->sounds)->stop_sounds_with_key(object_id);
+    append_to_ring(g_field_context_ref->context->release_rings, this);
 }
 
 /**
  * @brief Set the light mask of every renderable entry of the object.
- * @param object Object owning the renderable entries.
  * @param value Light mask.
  */
-extern "C" void func_00204070(FieldClass150F90* object, u32 value)
+void FieldObject::set_light_mask(u32 value)
 {
-    if (object->unk7c == 0)
+    if (scene == 0)
     {
         return;
     }
 
     for (LibColorModel* entry =
-             static_cast<LibColorModel*>(lib_find_renderable_entry(static_cast<LibEntryManager*>(object->unk7c), 0));
+             static_cast<LibColorModel*>(lib_find_renderable_entry(static_cast<LibEntryManager*>(scene), 0));
          entry != 0;
          entry = static_cast<LibColorModel*>(
-             lib_find_next_renderable_entry(static_cast<LibEntryManager*>(object->unk7c), entry)))
+             lib_find_next_renderable_entry(static_cast<LibEntryManager*>(scene), entry)))
     {
         entry->light_mask = value;
     }
@@ -370,13 +367,13 @@ extern "C" void func_00204070(FieldClass150F90* object, u32 value)
 /**
  * @brief Store a float on the scene entries of kinds 0x17-0x1A and 0x1E, recording in bit 7 at 0x8C whether it is
  * negative.
- * @param object FieldClass150F90 receiver with the scene.
+ * @param object FieldObject receiver with the scene.
  * @param value Float to apply.
  */
 void func_002040E0(void* object, float value)
 {
-    FieldClass150F90* owner = static_cast<FieldClass150F90*>(object);
-    LibEntryManager* manager = static_cast<LibEntryManager*>(owner->unk7c);
+    FieldObject* owner = static_cast<FieldObject*>(object);
+    LibEntryManager* manager = static_cast<LibEntryManager*>(owner->scene);
 
     if (!manager)
     {
@@ -385,11 +382,11 @@ void func_002040E0(void* object, float value)
 
     if (value < 0.0f)
     {
-        owner->unk8c_7 = 1;
+        owner->emitters_reversed = 1;
     }
     else
     {
-        owner->unk8c_7 = 0;
+        owner->emitters_reversed = 0;
     }
 
     s32 count = manager->header->count;
@@ -418,18 +415,18 @@ void func_002040E0(void* object, float value)
 }
 
 /** @brief Re-apply the enable state stored in bits 5 and 6 at offset 0x8C to a loaded scene. */
-void FieldClass150F90::func_00204210()
+void FieldObject::restore_visibility()
 {
-    if (unk7c && unk78 != 0x80)
+    if (scene && type_flags != 0x80)
     {
-        if (!unk8c_5)
+        if (!is_hidden)
         {
-            func_00204370(1, 0);
+            set_visible(1, 0);
         }
 
-        if (unk8c_6)
+        if (models_hidden)
         {
-            func_002042A0(0);
+            set_models_visible(0);
         }
     }
 }
@@ -438,17 +435,17 @@ void FieldClass150F90::func_00204210()
  * @brief Store !enable in bit 6 at offset 0x8C, then show or hide the scene's kind-1 models of type 0x110 or 0x120.
  * @param enable Nonzero to show.
  */
-void FieldClass150F90::func_002042A0(u8 enable)
+void FieldObject::set_models_visible(u8 enable)
 {
-    unk8c_6 = !enable;
+    models_hidden = !enable;
 
-    if (unk7c)
+    if (scene)
     {
-        s32 count = static_cast<LibEntryManager*>(unk7c)->header->count;
+        s32 count = static_cast<LibEntryManager*>(scene)->header->count;
 
         for (s32 i = 0; i < count; i++)
         {
-            LibManagedEntry* entries = static_cast<LibEntryManager*>(unk7c)->entries;
+            LibManagedEntry* entries = static_cast<LibEntryManager*>(scene)->entries;
 
             if (entries[i].metadata->kind == 1)
             {
@@ -475,57 +472,55 @@ void FieldClass150F90::func_002042A0(u8 enable)
  * @param enable Nonzero to show.
  * @param update Nonzero to store !enable in bit 5 at offset 0x8C.
  */
-void FieldClass150F90::func_00204370(u8 enable, s32 update)
+void FieldObject::set_visible(u8 enable, s32 update)
 {
-    if (unk7c)
+    if (scene)
     {
-        func_00472A00(static_cast<LibEntryManager*>(unk7c), !enable);
+        func_00472A00(static_cast<LibEntryManager*>(scene), !enable);
 
         if (enable)
         {
-            func_002042A0(!unk8c_6);
+            set_models_visible(!models_hidden);
         }
     }
 
     if (update)
     {
-        unk8c_5 = !enable;
+        is_hidden = !enable;
     }
 }
 
-bool FieldClass150F90::func_00204420()
+bool FieldObject::is_active()
 {
-    if (unk7c == 0)
+    if (scene == 0)
     {
         return false;
     }
 
-    if (unk8c_0)
+    if (is_unloaded)
     {
         return false;
     }
 
-    return !(unk90 > 0.0f);
+    return !(activation_delay > 0.0f);
 }
 
-extern "C" s32 func_46F910(LibEntryManager* scene, LibEntryManager* source, s32 flag);
+s32 func_46F910(LibEntryManager* scene, LibEntryManager* source, s32 flag);
 
-extern "C" void func_4A3A30(LibTransformOwner* object);
-
-extern "C" const char D_31A828[];
+extern const char D_31A828[];
 
 /**
  * @brief Create the object's scene if it has none.
  * @param object Object to check.
  * @return True when the object has a scene.
  */
-static inline bool field_object_ensure_scene(FieldClass150F90* object)
+static inline bool field_object_ensure_scene(FieldObject* object)
 {
-    if (!object->unk7c)
+    if (!object->scene)
     {
-        object->unk7c = new (0) FieldClass158820;
+        object->scene = new (0) FieldClass158820;
 
-        if (!object->unk7c)
+        if (!object->scene)
         {
             return false;
         }
@@ -539,24 +534,24 @@ static inline bool field_object_ensure_scene(FieldClass150F90* object)
  * @param object Object to bind.
  * @return True when the scene has the transform.
  */
-static inline bool field_object_bind_transform(FieldClass150F90* object)
+static inline bool field_object_bind_transform(FieldObject* object)
 {
-    object->unk80 = lib_find_transform_entry(static_cast<LibEntryManager*>(object->unk7c), D_31A828);
+    object->transform = lib_find_transform_entry(static_cast<LibEntryManager*>(object->scene), D_31A828);
 
-    if (object->unk80)
+    if (object->transform)
     {
-        static_cast<LibTransformOwner*>(object->unk80)->set_orientation(
-            reinterpret_cast<const LibVector4*>(&object->unk30));
-        object->unk20.w = 1.0f;
-        static_cast<LibTransformOwner*>(object->unk80)->set_translation_vector(
-            reinterpret_cast<const LibVector4*>(&object->unk20));
+        static_cast<LibTransformOwner*>(object->transform)->set_orientation(
+            reinterpret_cast<const LibVector4*>(&object->rotation));
+        object->position.w = 1.0f;
+        static_cast<LibTransformOwner*>(object->transform)->set_translation_vector(
+            reinterpret_cast<const LibVector4*>(&object->position));
 
-        if (object->unk40.x != 1.0f || object->unk40.y != 1.0f || object->unk40.z != 1.0f)
+        if (object->scale.x != 1.0f || object->scale.y != 1.0f || object->scale.z != 1.0f)
         {
-            object->unk8c_4 = 1;
+            object->scale_changed = 1;
         }
 
-        static_cast<LibTransformOwner*>(object->unk80)->update_transform_matrix();
+        static_cast<LibTransformOwner*>(object->transform)->update_transform_matrix();
     }
     else
     {
@@ -571,20 +566,20 @@ static inline bool field_object_bind_transform(FieldClass150F90* object)
  * @param other Object whose scene is copied.
  * @return One on success, zero when the scene cannot be created, copied or bound.
  */
-s32 FieldClass150F90::func_00204480(void* other)
+s32 FieldObject::copy_from(void* other)
 {
-    FieldClass150F90* source = static_cast<FieldClass150F90*>(other);
+    FieldObject* source = static_cast<FieldObject*>(other);
 
     if (!field_object_ensure_scene(this))
     {
         return 0;
     }
 
-    unk74 = source->unk74;
+    resource_key = source->resource_key;
     LibRenderer* renderer = new (0) LibRenderer(g_display);
-    static_cast<LibScene*>(source->unk7c)->renderer = renderer;
+    static_cast<LibScene*>(source->scene)->renderer = renderer;
 
-    if (!func_46F910(static_cast<LibEntryManager*>(unk7c), static_cast<LibEntryManager*>(source->unk7c), 1))
+    if (!func_46F910(static_cast<LibEntryManager*>(scene), static_cast<LibEntryManager*>(source->scene), 1))
     {
         return 0;
     }
@@ -606,36 +601,36 @@ s32 FieldClass150F90::func_00204480(void* other)
     }
 
     delete renderer;
-    static_cast<LibScene*>(unk7c)->renderer = static_cast<LibRenderer*>(g_renderer);
-    static_cast<LibScene*>(source->unk7c)->renderer = static_cast<LibRenderer*>(g_renderer);
+    static_cast<LibScene*>(scene)->renderer = static_cast<LibRenderer*>(g_renderer);
+    static_cast<LibScene*>(source->scene)->renderer = static_cast<LibRenderer*>(g_renderer);
 
-    s32 count = static_cast<LibEntryManager*>(unk7c)->header->count;
+    s32 count = static_cast<LibEntryManager*>(scene)->header->count;
 
     for (s32 i = 0; i < count; i++)
     {
         LibTransformOwner* object =
-            static_cast<LibTransformOwner*>(static_cast<LibEntryManager*>(unk7c)->entries[i].handle);
+            static_cast<LibTransformOwner*>(static_cast<LibEntryManager*>(scene)->entries[i].handle);
 
         if (object && object->type_id == 0x100)
         {
-            func_4A3A30(object);
+            static_cast<LibModel*>(object)->create_render_channels();
         }
     }
 
     for (LibTransformOwner* object = static_cast<LibTransformOwner*>(
-             lib_find_renderable_entry(static_cast<LibEntryManager*>(unk7c), 0));
+             lib_find_renderable_entry(static_cast<LibEntryManager*>(scene), 0));
          object != 0;
          object = static_cast<LibTransformOwner*>(
-             lib_find_next_renderable_entry(static_cast<LibEntryManager*>(unk7c), object)))
+             lib_find_next_renderable_entry(static_cast<LibEntryManager*>(scene), object)))
     {
-        func_4A3A30(object);
+        static_cast<LibModel*>(object)->create_render_channels();
     }
 
-    unk84 = source;
-    unk8c_2 = 1;
-    unk8c_3 = 1;
-    func_004728A0(static_cast<LibEntryManager*>(unk7c),
-                  static_cast<FieldClass152410*>(g_field_context_ref->context->unk14)->unk308->fog_enabled, 0);
+    copy_source = source;
+    is_copy = 1;
+    color_changed = 1;
+    func_004728A0(static_cast<LibEntryManager*>(scene),
+                  static_cast<FieldCamera*>(g_field_context_ref->context->camera)->unk308->fog_enabled, 0);
 
     if (!field_object_bind_transform(this))
     {
@@ -645,19 +640,18 @@ s32 FieldClass150F90::func_00204480(void* other)
     return 1;
 }
 
-extern LibRenderer* D_001B6598;
+extern LibRenderer* g_active_renderer;
 
 /**
  * @brief Build an object's scene objects, either straight into the main renderer or through a temporary one.
  *
  * With a temporary renderer the build runs in the resident heap when the field heap has less than 256 KB free, and
  * the built objects are moved into the main renderer afterwards. Kind-0x120 entries then get mode 2.
- * @param object Object whose scene is built.
  * @param separate True to build through a temporary renderer.
  * @param flag Build flag.
  * @return 1 on success, 0 when the renderer or the build fails.
  */
-extern "C" s32 func_002047D0(FieldClass150F90* object, bool separate, s32 flag)
+s32 FieldObject::build_scene_objects(bool separate, s32 flag)
 {
     FlushCache(0);
 
@@ -675,25 +669,25 @@ extern "C" s32 func_002047D0(FieldClass150F90* object, bool separate, s32 flag)
         heap = resident_get_allocation_heap();
         s32 free_bytes;
         s32 used_bytes;
-        resident_heap_measure(static_cast<ResidentHeap*>(g_field_context_ref->context->unk70), &free_bytes, &used_bytes);
+        resident_heap_measure(static_cast<ResidentHeap*>(g_field_context_ref->context->resident_heap), &free_bytes, &used_bytes);
 
         if (free_bytes < 0x40000)
         {
             resident_exchange_allocation_heap(0);
         }
 
-        D_001B6598 = renderer;
+        g_active_renderer = renderer;
 
-        if (!lib_scene_build_objects(static_cast<LibScene*>(object->unk7c), g_display, g_update_list, g_light_list,
+        if (!lib_scene_build_objects(static_cast<LibScene*>(scene), g_display, g_update_list, g_light_list,
                                      g_display_manager, renderer, flag != 0))
         {
-            D_001B6598 = 0;
+            g_active_renderer = 0;
             resident_exchange_allocation_heap(heap);
             return 0;
         }
 
         resident_exchange_allocation_heap(heap);
-        D_001B6598 = 0;
+        g_active_renderer = 0;
 
         LibListSentinel* entry;
         LibListSentinel* next = renderer->sentinel.previous;
@@ -711,22 +705,22 @@ extern "C" s32 func_002047D0(FieldClass150F90* object, bool separate, s32 flag)
             static_cast<LibRenderer*>(g_renderer)->insert_node_after(g_renderer, entry, -1);
         }
 
-        static_cast<LibScene*>(object->unk7c)->renderer = static_cast<LibRenderer*>(g_renderer);
+        static_cast<LibScene*>(scene)->renderer = static_cast<LibRenderer*>(g_renderer);
         delete renderer;
     }
-    else if (!lib_scene_build_objects(static_cast<LibScene*>(object->unk7c), g_display, g_update_list, g_light_list,
+    else if (!lib_scene_build_objects(static_cast<LibScene*>(scene), g_display, g_update_list, g_light_list,
                                       g_display_manager, static_cast<LibRenderer*>(g_renderer), flag != 0))
     {
         return 0;
     }
 
-    func_472720(static_cast<LibEntryManager*>(object->unk7c), 1);
+    (static_cast<LibEntryManager*>(scene))->func_00472720(1);
 
     for (LibColorModel* model =
-             static_cast<LibColorModel*>(lib_find_renderable_entry(static_cast<LibEntryManager*>(object->unk7c), 0));
+             static_cast<LibColorModel*>(lib_find_renderable_entry(static_cast<LibEntryManager*>(scene), 0));
          model != 0;
          model = static_cast<LibColorModel*>(
-             lib_find_next_renderable_entry(static_cast<LibEntryManager*>(object->unk7c), model)))
+             lib_find_next_renderable_entry(static_cast<LibEntryManager*>(scene), model)))
     {
         if (model->type_id == 0x120)
         {
@@ -738,20 +732,18 @@ extern "C" s32 func_002047D0(FieldClass150F90* object, bool separate, s32 flag)
     return 1;
 }
 
-extern "C" void func_473AA0(LibEntryManager* scene);
-
-extern FieldClass150F90* D_001B6434;
+extern FieldObject* D_001B6434;
 
 /**
  * @brief Set the scene's fog setting, when the object has a scene.
  * @param object Object to update.
  * @param enabled Nonzero to enable fog.
  */
-static inline void field_object_apply_fog(FieldClass150F90* object, s32 enabled)
+static inline void field_object_apply_fog(FieldObject* object, s32 enabled)
 {
-    if (object->unk7c)
+    if (object->scene)
     {
-        func_004728A0(static_cast<LibEntryManager*>(object->unk7c), enabled != 0, 0);
+        func_004728A0(static_cast<LibEntryManager*>(object->scene), enabled != 0, 0);
     }
 }
 
@@ -762,21 +754,21 @@ static inline void field_object_apply_fog(FieldClass150F90* object, s32 enabled)
  * @param key Resource key, or -1 for no resource.
  * @return One on success or for key -1, zero when the resource, the scene build or the binding fails.
  */
-s32 FieldClass150F90::func_00204A10(s32 key)
+s32 FieldObject::load_resource(s32 key)
 {
-    if (unk7c)
+    if (scene)
     {
-        func_473AA0(static_cast<LibEntryManager*>(unk7c));
+        lib_scene_release_entries(static_cast<LibEntryManager*>(scene));
     }
 
-    unk74 = key;
+    resource_key = key;
 
-    if (unk74 == -1)
+    if (resource_key == -1)
     {
         return 1;
     }
 
-    void* resource = func_00201EA0(g_field_context_ref->context->unk2c, 0x43484152, key, 0);
+    void* resource = g_field_context_ref->context->archives->find_entry_data(0x43484152, key, 0);
 
     if (!resource)
     {
@@ -788,26 +780,26 @@ s32 FieldClass150F90::func_00204A10(s32 key)
         return 0;
     }
 
-    lib_scene_use_data(static_cast<LibEntryManager*>(unk7c), (u8*)RESIDENT_ALIGN_RESOURCE(resource));
+    lib_scene_use_data(static_cast<LibEntryManager*>(scene), (u8*)RESIDENT_ALIGN_RESOURCE(resource));
     float red = g_light_list->unk310.x;
     float green = g_light_list->unk310.y;
     float blue = g_light_list->unk310.z;
     u8 saved = D_001B655C;
-    s32 flag = (unk78 & 0x90) != 0;
+    s32 flag = (type_flags & 0x90) != 0;
     D_001B6434 = this;
 
-    if (!func_002047D0(this, !(unk78 & 0x10), flag))
+    if (!build_scene_objects(!(type_flags & 0x10), flag))
     {
         return 0;
     }
 
-    if (!(unk78 & 0x10))
+    if (!(type_flags & 0x10))
     {
-        func_00204370(0, 0);
+        set_visible(0, 0);
     }
 
     D_001B6434 = 0;
-    unk8c_3 = 1;
+    color_changed = 1;
     LibLightList* lights = g_light_list;
 
     if (red < 0.0f)
@@ -829,13 +821,13 @@ s32 FieldClass150F90::func_00204A10(s32 key)
     lights->unk310.y = green;
     lights->unk310.z = blue;
     static_cast<LibRenderer*>(g_renderer)->unk4458->unk9d = saved;
-    field_object_apply_fog(this, static_cast<FieldClass152410*>(g_field_context_ref->context->unk14)->unk308->fog_enabled);
+    field_object_apply_fog(this, static_cast<FieldCamera*>(g_field_context_ref->context->camera)->unk308->fog_enabled);
 
-    FieldClass154C10* focus = static_cast<FieldClass154C10*>(g_field_context_ref->context->unk08->current_object);
+    FieldMapObject* focus = static_cast<FieldMapObject*>(g_field_context_ref->context->loader->current_object);
 
-    if (focus && (focus->unk1e0 & 0x10) && !(unk78 & 0x10))
+    if (focus && (focus->unk1e0 & 0x10) && !(type_flags & 0x10))
     {
-        func_004724A0(static_cast<LibEntryManager*>(unk7c));
+        func_004724A0(static_cast<LibEntryManager*>(scene));
     }
 
     ResidentContext* context = g_field_context_ref->context;
@@ -845,8 +837,8 @@ s32 FieldClass150F90::func_00204A10(s32 key)
         context->wait_skip_count = 2;
     }
 
-    func_004728A0(static_cast<LibEntryManager*>(unk7c),
-                  static_cast<FieldClass152410*>(g_field_context_ref->context->unk14)->unk308->fog_enabled, 0);
+    func_004728A0(static_cast<LibEntryManager*>(scene),
+                  static_cast<FieldCamera*>(g_field_context_ref->context->camera)->unk308->fog_enabled, 0);
 
     if (!field_object_bind_transform(this))
     {
@@ -857,15 +849,15 @@ s32 FieldClass150F90::func_00204A10(s32 key)
 }
 
 /** @brief Create the object's scene if it has none. */
-extern "C" u32 func_00204DC0(void* object)
+u32 func_00204DC0(void* object)
 {
-    FieldClass150F90* owner = static_cast<FieldClass150F90*>(object);
+    FieldObject* owner = static_cast<FieldObject*>(object);
 
-    if (!owner->unk7c)
+    if (!owner->scene)
     {
-        owner->unk7c = new (0) FieldClass158820;
+        owner->scene = new (0) FieldClass158820;
 
-        if (!owner->unk7c)
+        if (!owner->scene)
         {
             return 0;
         }
@@ -878,18 +870,18 @@ extern "C" u32 func_00204DC0(void* object)
  * @brief Destroy the scene, mark the object as unloaded, clear bit 3 and reset the timer to 3.0.
  * @param value Release mode; the release ring passes zero.
  */
-void FieldClass150F90::func_00204E40(s32 value)
+void FieldObject::unload(s32 value)
 {
-    if (unk7c)
+    if (scene)
     {
-        static_cast<LibEntryManager*>(unk7c)->destroy();
-        unk7c = 0;
+        static_cast<LibEntryManager*>(scene)->destroy();
+        scene = 0;
     }
 
-    unk8c_0 = 1;
-    unk8c_3 = false;
-    unk80 = 0;
-    unk90 = 3.0f;
+    is_unloaded = 1;
+    color_changed = false;
+    transform = 0;
+    activation_delay = 3.0f;
 }
 
 /**
@@ -897,29 +889,29 @@ void FieldClass150F90::func_00204E40(s32 value)
  *        entry of the scene; LibClass1788B0 entries only take the color's w.
  * @param arg Blend mode, or -1 to keep the stored one.
  */
-void FieldClass150F90::func_00204EC0(void* arg)
+void FieldObject::apply_blend_mode(void* arg)
 {
     if ((s32)arg != -1)
     {
-        unk88 = (u32)arg;
+        blend_mode = (u32)arg;
     }
 
-    if (unk7c)
+    if (scene)
     {
         for (LibColorModel* model =
-                 static_cast<LibColorModel*>(lib_find_renderable_entry(static_cast<LibEntryManager*>(unk7c), 0));
+                 static_cast<LibColorModel*>(lib_find_renderable_entry(static_cast<LibEntryManager*>(scene), 0));
              model;
              model = static_cast<LibColorModel*>(
-                 lib_find_next_renderable_entry(static_cast<LibEntryManager*>(unk7c), model)))
+                 lib_find_next_renderable_entry(static_cast<LibEntryManager*>(scene), model)))
         {
             if (model->type_id == 0x110)
             {
-                static_cast<LibClass1788B0*>(model)->unk834 = unk50.w;
+                static_cast<LibClass1788B0*>(model)->unk834 = color.w;
             }
             else
             {
-                model->set_blend_mode(unk88);
-                copy_vector(&model->color_modulation, reinterpret_cast<const LibVector4*>(&unk50));
+                model->set_blend_mode(blend_mode);
+                copy_vector(&model->color_modulation, reinterpret_cast<const LibVector4*>(&color));
                 model->update_combined_color_factor();
             }
         }
@@ -934,35 +926,34 @@ void LibColorModel::update_combined_color_factor()
 
 /**
  * @brief Push the object's position, rotation and scale to its bound transform.
- * @param object Object to sync.
  */
-void func_00204FC0(FieldClass150F90* object)
+void FieldObject::push_transform()
 {
-    if (object->unk80)
+    if (transform)
     {
-        static_cast<LibTransformOwner*>(object->unk80)->set_orientation(
-            reinterpret_cast<const LibVector4*>(&object->unk30));
-        object->unk20.w = 1.0f;
-        static_cast<LibTransformOwner*>(object->unk80)->set_translation_vector(
-            reinterpret_cast<const LibVector4*>(&object->unk20));
+        static_cast<LibTransformOwner*>(transform)->set_orientation(
+            reinterpret_cast<const LibVector4*>(&rotation));
+        position.w = 1.0f;
+        static_cast<LibTransformOwner*>(transform)->set_translation_vector(
+            reinterpret_cast<const LibVector4*>(&position));
 
-        if (object->unk8d_0)
+        if (transform_locked)
         {
-            static_cast<LibTransformOwner*>(object->unk80)->set_scale_vector(
-                reinterpret_cast<const LibVector4*>(&object->unk40));
+            static_cast<LibTransformOwner*>(transform)->set_scale_vector(
+                reinterpret_cast<const LibVector4*>(&scale));
         }
-        else if (object->unk8c_4 && object->unk7c)
+        else if (scale_changed && scene)
         {
-            if (object->unk40.x == 1.0f && object->unk40.y == 1.0f && object->unk40.z == 1.0f)
+            if (scale.x == 1.0f && scale.y == 1.0f && scale.z == 1.0f)
             {
-                object->unk8c_4 = 0;
+                scale_changed = 0;
             }
 
-            s32 count = static_cast<LibEntryManager*>(object->unk7c)->header->count;
+            s32 count = static_cast<LibEntryManager*>(scene)->header->count;
 
             for (s32 i = 0; i < count; i++)
             {
-                LibManagedEntry* entries = static_cast<LibEntryManager*>(object->unk7c)->entries;
+                LibManagedEntry* entries = static_cast<LibEntryManager*>(scene)->entries;
 
                 if (entries[i].metadata->kind == 1)
                 {
@@ -970,7 +961,7 @@ void func_00204FC0(FieldClass150F90* object)
 
                     if (entry)
                     {
-                        entry->set_scale_vector(reinterpret_cast<const LibVector4*>(&object->unk40));
+                        entry->set_scale_vector(reinterpret_cast<const LibVector4*>(&scale));
                     }
                 }
             }
@@ -983,38 +974,38 @@ void func_00204FC0(FieldClass150F90* object)
  *        resource key otherwise, then re-apply the stored blend mode and visibility settings.
  * @return One on success, zero when the source is not ready or loading fails.
  */
-s32 FieldClass150F90::func_00205140()
+s32 FieldObject::reload()
 {
-    if (unk8c_2)
+    if (is_copy)
     {
-        if (!(unk84->unk90 <= 0.0f))
+        if (!(copy_source->activation_delay <= 0.0f))
         {
             return 0;
         }
 
-        if (!func_00204480(unk84))
+        if (!copy_from(copy_source))
         {
             return 0;
         }
     }
-    else if (!func_00204A10(unk74))
+    else if (!load_resource(resource_key))
     {
         return 0;
     }
 
-    func_00204EC0((void*)unk88);
+    apply_blend_mode((void*)blend_mode);
 
-    if (unk8c_5)
+    if (is_hidden)
     {
-        func_00204370(0, 0);
+        set_visible(0, 0);
     }
 
-    if (unk8c_6)
+    if (models_hidden)
     {
-        func_002042A0(0);
+        set_models_visible(0);
     }
 
-    if (unk8c_7)
+    if (emitters_reversed)
     {
         func_002040E0(this, -1.0f);
     }
@@ -1026,69 +1017,69 @@ s32 FieldClass150F90::func_00205140()
  * @brief Queue a reload request once the object is marked unloaded, then count the timer at offset 0x90 down and run
  *        slot 5 when it runs out.
  */
-void FieldClass150F90::update()
+void FieldObject::update()
 {
-    if (unk8c_0 && !unk8c_1 && !unk8d_1 && !g_field_context_ref->context->unkdd.unk6 &&
-        !g_field_context_ref->context->unkdd.unk5)
+    if (is_unloaded && !unload_pending && !keep_unloaded && !g_field_context_ref->context->state_flags.menu_open &&
+        !g_field_context_ref->context->state_flags.exit_pending)
     {
-        unk8c_1 = 1;
+        unload_pending = 1;
         FieldClass150F70* request = new (0) FieldClass150F70;
         request->unk14 = this;
         g_update_list->append_node(request, -1);
     }
 
-    if (unk8c_3)
+    if (color_changed)
     {
-        if (unk90 > 0.0f)
+        if (activation_delay > 0.0f)
         {
-            unk90 -= g_frame_ticks;
+            activation_delay -= g_frame_ticks;
 
-            if (unk90 <= 0.0f)
+            if (activation_delay <= 0.0f)
             {
-                unk90 = 0.0f;
-                func_00204210();
+                activation_delay = 0.0f;
+                restore_visibility();
             }
         }
         else
         {
-            unk90 -= g_frame_ticks;
+            activation_delay -= g_frame_ticks;
         }
     }
 }
 
 /** @brief Destroy the scene, then the list object. */
-FieldClass150F90::~FieldClass150F90()
+FieldObject::~FieldObject()
 {
-    if (unk7c)
+    if (scene)
     {
-        static_cast<LibEntryManager*>(unk7c)->destroy();
-        unk7c = 0;
+        static_cast<LibEntryManager*>(scene)->destroy();
+        scene = 0;
     }
 }
 
-FieldClass150F90::FieldClass150F90()
+FieldObject::FieldObject()
 {
-    unk7c = 0;
-    unk80 = 0;
-    unk84 = 0;
-    unk20 = FieldVec4A(0.0f, 0.0f, 0.0f, 1.0f);
-    unk40 = FieldVec4A(1.0f, 1.0f, 1.0f, 1.0f);
-    unk30 = FieldVec4A(0.0f, 0.0f, 0.0f, 1.0f);
-    unk60 = unk50 = FieldVec4A(1.0f, 1.0f, 1.0f, 1.0f);
-    unk88 = 0;
-    unk78 = 0;
-    unk74 = -1;
-    unk90 = 3.0f;
-    unk8c_2 = 0;
-    unk8c_0 = 0;
-    unk8c_1 = 0;
-    unk8c_3 = false;
-    unk8c_4 = 0;
-    unk8c_5 = 0;
-    unk8c_6 = 0;
-    unk8c_7 = 0;
-    unk8d_0 = 0;
-    unk8d_1 = 0;
+    scene = 0;
+    transform = 0;
+    copy_source = 0;
+    position = FieldVec4A(0.0f, 0.0f, 0.0f, 1.0f);
+    scale = FieldVec4A(1.0f, 1.0f, 1.0f, 1.0f);
+    rotation = FieldVec4A(0.0f, 0.0f, 0.0f, 1.0f);
+    initial_color = color = FieldVec4A(1.0f, 1.0f, 1.0f, 1.0f);
+    blend_mode = 0;
+    type_flags = 0;
+    resource_key = -1;
+    activation_delay = 3.0f;
+    is_copy = 0;
+    is_unloaded = 0;
+    unload_pending = 0;
+    color_changed = false;
+    scale_changed = 0;
+    is_hidden = 0;
+    models_hidden = 0;
+    emitters_reversed = 0;
+    transform_locked = 0;
+    keep_unloaded = 0;
 }
 
 /** @brief Destroy the request. */
@@ -1109,7 +1100,7 @@ s32 FieldClass150F70::get_default_list_kind()
  * @brief Copy a vector to offset 0x20.
  * @param value Vector to copy.
  */
-void FieldClass150F90::func_00205710(const FieldVec4A* value)
+void FieldObject::set_position(const FieldVec4A* value)
 {
-    unk20 = *value;
+    position = *value;
 }

@@ -9,7 +9,7 @@ typedef union LibQuad128
     unsigned __int128 raw;
     float value[4];
     u32 word[4];
-#ifdef __cplusplus
+
     /**
      * @brief Access the vector's four floating-point components.
      * @return The components.
@@ -38,7 +38,6 @@ typedef union LibQuad128
         raw = other.raw;
         return *this;
     }
-#endif
 } LibQuad128;
 
 /** Bit mask selecting which groups a history receiver copies. */
@@ -131,6 +130,14 @@ typedef struct LibHistorySource80
 /** Receiver prefix the history copier at 0x4984C0 reads; its sources are 0x140-byte records. */
 typedef struct LibHistoryReceiver4984C0
 {
+    /**
+     * @brief Copy selected group histories and extend the caller's VU0 bounds.
+     * @param capacity Output-record count at which processing stops before the next group.
+     * @param output Destination array of three-vector records.
+     * @param stamp Nonzero to copy the receiver's raw word at 0x28 into control records.
+     */
+    void func_004984C0(s32 capacity, LibHistoryOutput30* output, u32 stamp);
+
     u8 unk00[0xC];
     s32 limit;
     s32 samples;
@@ -158,6 +165,14 @@ typedef struct LibHistoryReceiver4984C0
 /** Receiver prefix the history copier at 0x492010 reads; its sources are 0xF0-byte records. */
 typedef struct LibHistoryReceiver492010
 {
+    /**
+     * @brief Copy selected group histories and extend the caller's VU0 bounds.
+     * @param capacity Output-record count at which processing stops before the next group.
+     * @param output Destination array of three-vector records.
+     * @param stamp Nonzero to copy the receiver's raw word at 0x28 into control records.
+     */
+    void func_00492010(s32 capacity, LibHistoryOutput30* output, u32 stamp);
+
     u8 unk00[0xC];
     s32 limit;
     s32 samples;
@@ -185,6 +200,14 @@ typedef struct LibHistoryReceiver492010
 /** Receiver prefix the history copier at 0x48BAB0 reads; its sources are 0x80-byte records. */
 typedef struct LibHistoryReceiver48BAB0
 {
+    /**
+     * @brief Copy selected group histories and extend the caller's VU0 bounds.
+     * @param capacity Output-record count at which processing stops before the next group.
+     * @param output Destination array of three-vector records.
+     * @param stamp Nonzero to copy the receiver's raw word at 0x28 into control records.
+     */
+    void func_0048BAB0(s32 capacity, LibHistoryOutput30* output, u32 stamp);
+
     u8 unk00[0xC];
     s32 limit;
     s32 samples;
@@ -220,6 +243,46 @@ typedef struct LibHistorySource30
 /** Receiver prefix the history copier at 0x43EA10 reads; its sources are 0x30-byte records. */
 typedef struct LibHistoryReceiver43EA10
 {
+    /**
+     * @brief Copy selected group histories and extend the caller's VU0 bounds.
+     * @param capacity Output-record count at which processing stops before the next group.
+     * @param output Destination array of three-vector records.
+     * @param stamp Nonzero to copy the receiver's raw word at 0x28 into control records.
+     */
+    void func_0043EA10(s32 capacity, LibHistoryOutput30* output, u32 stamp);
+
+    /**
+     * @brief Copy the active 0x30-byte sources' position and attributes into an output batch, growing the vf26/vf27 bounds.
+     * @param capacity Output budget, counted in steps of the receiver's sample count.
+     * @param output Output records, one per sample.
+     * @return Entries used.
+     */
+    s32 func_0049AF90(s32 capacity, LibHistoryOutput30* output);
+
+    /**
+     * @brief Copy the active 0x60-byte sources' position and attributes into an output batch, growing the vf26/vf27 bounds.
+     * @param capacity Output budget, counted in steps of the receiver's sample count.
+     * @param output Output records, one per sample.
+     * @return Entries used.
+     */
+    s32 func_0049B060(s32 capacity, LibHistoryOutput30* output);
+
+    /**
+     * @brief Copy the active 0x30-byte sources' position and attributes, with the receiver's unk28 as the control w, into an output batch.
+     * @param capacity Output budget, counted in steps of the receiver's sample count.
+     * @param output Output records, one per sample.
+     * @return Entries used.
+     */
+    s32 func_0049B130(s32 capacity, LibHistoryOutput30* output);
+
+    /**
+     * @brief Copy the active 0x60-byte sources' position and attributes, with the receiver's unk28 as the control w, into an output batch.
+     * @param capacity Output budget, counted in steps of the receiver's sample count.
+     * @param output Output records, one per sample.
+     * @return Entries used.
+     */
+    s32 func_0049B200(s32 capacity, LibHistoryOutput30* output);
+
     u8 unk00[0xC];
     s32 limit;
     s32 samples;
@@ -247,6 +310,14 @@ typedef struct LibHistoryReceiver43EA10
 /** Receiver prefix the history copier at 0x441C40 reads; its sources are 0x170-byte records. */
 typedef struct LibHistoryReceiver441C40
 {
+    /**
+     * @brief Copy selected group histories and extend the caller's VU0 bounds.
+     * @param capacity Output-record count at which processing stops before the next group.
+     * @param output Destination array of three-vector records.
+     * @param stamp Nonzero to copy the receiver's raw word at 0x28 into control records.
+     */
+    void func_00441C40(s32 capacity, LibHistoryOutput30* output, u32 stamp);
+
     u8 unk00[0xC];
     s32 limit;
     s32 samples;
@@ -274,6 +345,14 @@ typedef struct LibHistoryReceiver441C40
 /** Receiver prefix the history copier at 0x48ECB0 reads; its sources are 0xB0-byte records. */
 typedef struct LibHistoryReceiver48ECB0
 {
+    /**
+     * @brief Copy selected group histories and extend the caller's VU0 bounds.
+     * @param capacity Output-record count at which processing stops before the next group.
+     * @param output Destination array of three-vector records.
+     * @param stamp Nonzero to copy the receiver's raw word at 0x28 into control records.
+     */
+    void func_0048ECB0(s32 capacity, LibHistoryOutput30* output, u32 stamp);
+
     u8 unk00[0xC];
     s32 limit;
     s32 samples;
@@ -301,6 +380,14 @@ typedef struct LibHistoryReceiver48ECB0
 /** Receiver prefix the history copier at 0x4952D0 reads; its sources are 0x120-byte records. */
 typedef struct LibHistoryReceiver4952D0
 {
+    /**
+     * @brief Copy selected group histories and extend the caller's VU0 bounds.
+     * @param capacity Output-record count at which processing stops before the next group.
+     * @param output Destination array of three-vector records.
+     * @param stamp Nonzero to copy the receiver's raw word at 0x28 into control records.
+     */
+    void func_004952D0(s32 capacity, LibHistoryOutput30* output, u32 stamp);
+
     u8 unk00[0xC];
     s32 limit;
     s32 samples;
@@ -337,42 +424,6 @@ static inline u64 history_source_active(const LibHistoryMask* mask, u32 index)
     return (mask->bits[index >> 6] >> bit) & 1;
 }
 
-#ifdef __cplusplus
-extern "C" {
-#endif
-
-/**
- * @brief Copy selected group histories and extend the caller's VU0 bounds.
- * @param object Receiver containing selection masks, source records, and histories.
- * @param capacity Output-record count at which processing stops before the next group.
- * @param output Destination array of three-vector records.
- * @param stamp Nonzero to copy the receiver's raw word at 0x28 into control records.
- */
-void func_00441C40(LibHistoryReceiver441C40* object, s32 capacity, LibHistoryOutput30* output, u32 stamp);
-
-/**
- * @brief Copy selected group histories and extend the caller's VU0 bounds.
- * @param object Receiver containing selection masks, source records, and histories.
- * @param capacity Output-record count at which processing stops before the next group.
- * @param output Destination array of three-vector records.
- * @param stamp Nonzero to copy the receiver's raw word at 0x28 into control records.
- */
-void func_0048ECB0(LibHistoryReceiver48ECB0* object, s32 capacity, LibHistoryOutput30* output, u32 stamp);
-
-/**
- * @brief Copy selected group histories and extend the caller's VU0 bounds.
- * @param object Receiver containing selection masks, source records, and histories.
- * @param capacity Output-record count at which processing stops before the next group.
- * @param output Destination array of three-vector records.
- * @param stamp Nonzero to copy the receiver's raw word at 0x28 into control records.
- */
-void func_004952D0(LibHistoryReceiver4952D0* object, s32 capacity, LibHistoryOutput30* output, u32 stamp);
-
-#ifdef __cplusplus
-}
-#endif
-
-#ifdef __cplusplus
 /** Aligned vector with floating-point and raw-word views. */
 union HistoryQuad
 {
@@ -445,6 +496,22 @@ typedef struct HistorySource60
 /** Observed receiver prefix for selected-group history output. */
 typedef struct HistoryReceiver60
 {
+    /**
+     * @brief Write the history samples of each selected group into consecutive output records.
+     * @param capacity Output-record budget.
+     * @param output First output record.
+     * @param stamp Nonzero to stamp each group's control word with the receiver's value at offset 0x28.
+     */
+    void func_004822B0(s32 capacity, HistoryOutput* output, u32 stamp);
+
+    /**
+     * @brief Write the history samples of each selected group into consecutive output records.
+     * @param capacity Output-record budget.
+     * @param output First output record.
+     * @param stamp Nonzero to stamp each group's control word with the receiver's value at offset 0x28.
+     */
+    void func_00485570(s32 capacity, HistoryOutput* output, u32 stamp);
+
     u8 unk00[0xC];
     s32 limit;
     s32 samples;
@@ -481,6 +548,14 @@ typedef struct HistorySource90
 /** Observed receiver prefix for selected-group history output. */
 typedef struct HistoryReceiver90
 {
+    /**
+     * @brief Write the history samples of each selected group into consecutive output records.
+     * @param capacity Output-record budget.
+     * @param output First output record.
+     * @param stamp Nonzero to stamp each group's control word with the receiver's value at offset 0x28.
+     */
+    void func_00488830(s32 capacity, HistoryOutput* output, u32 stamp);
+
     u8 unk00[0xC];
     s32 limit;
     s32 samples;
@@ -504,6 +579,5 @@ typedef struct HistoryReceiver90
     u8 unk4e[8];
     u8 policy;
 } HistoryReceiver90;
-#endif
 
 #endif

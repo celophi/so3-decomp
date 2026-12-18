@@ -17,7 +17,6 @@
 #include "overlays/lib/light_list.h"
 #include "overlays/lib/render_buffer.h"
 
-#ifdef __cplusplus
 class FieldVec4B;
 class LibClass173380;
 struct LibClass173490Entry;
@@ -26,23 +25,12 @@ class LibModel;
 struct LibShadowLightList;
 class LibTextureCache;
 struct LibTextureUser;
-#else
-typedef struct FieldVec4B FieldVec4B;
-typedef struct LibClass173380 LibClass173380;
-typedef struct LibClass173490Entry LibClass173490Entry;
-typedef struct LibClass174C20 LibClass174C20;
-typedef struct LibModel LibModel;
-typedef struct LibShadowLightList LibShadowLightList;
-typedef struct LibTextureCache LibTextureCache;
-typedef struct LibTextureUser LibTextureUser;
-#endif
 
 #define LIB_MODEL_PACKET_SET_COUNT 2
 
 #define LIB_LIST_KIND_LATE_MODEL 9
 
 #define LIB_MODEL_PART_SIZE 0xF0
-#ifdef __cplusplus
 
 #define LIB_TEXTURE_CACHE_ENTRY_COUNT 256
 
@@ -68,29 +56,20 @@ enum LibTextureBlockState
     /** Record 0: the head of the block list. */
     LIB_TEXTURE_BLOCK_HEAD = 3
 };
-#endif
 
 /** VU1 microprogram a model's draw packet starts. */
-extern "C" u8 D_238[];
+extern u8 D_238[];
 
 /** VU1 microprogram entry a model's first part call starts. */
-extern "C" u8 D_6E0[];
+extern u8 D_6E0[];
 
 /** VU1 microprogram entry an image model's later cell calls start. */
-extern "C" u8 D_818[];
+extern u8 D_818[];
 
 /** Initial unk59d_1 of a new color model. */
-extern "C" u8 D_001B6550;
+extern u8 D_001B6550;
 
-#ifdef __cplusplus
-extern "C" {
 void func_004A4510(void* receiver);
-}
-
-#endif
-#ifdef __cplusplus
-extern "C" {
-#endif
 
 /**
  * @brief Clear the 0x2E part markers of a model flagged for it, in every payload it draws, and reset its state.
@@ -107,20 +86,6 @@ s32 func_004A29D0(void* object);
 
 /** Return the floating-point value 1.0f. */
 float func_004A22B0(void* object);
-#ifdef __cplusplus
-}
-#endif
-
-/**
- * @brief Find the grid cell under a position and the position's fractions inside it.
- * @param entry Grid entry.
- * @param position Position to look up.
- * @param cell Receives the cell index.
- * @param x Receives the horizontal fraction.
- * @param y Receives the vertical fraction.
- * @return Nonzero when the position is on the grid.
- */
-extern "C" s32 func_00452390(LibClass174C20* entry, const LibVector4* position, s32* cell, float* x, float* y);
 
 /**
  * @brief Add an amount at a position, spread bilinearly over the four cells around it.
@@ -128,32 +93,10 @@ extern "C" s32 func_00452390(LibClass174C20* entry, const LibVector4* position, 
  * @param position Position to add at.
  * @param amount Amount to add.
  */
-extern "C" void func_00452270(LibClass174C20* entry, const LibVector4* position, float amount);
+void func_00452270(LibClass174C20* entry, const LibVector4* position, float amount);
 
 /** VU1 microprogram that uploads a model's textures. */
-extern "C" u8 D_678[];
-
-/**
- * @brief Store unk820.
- * @param model Model to update.
- * @param value 16-byte aligned value to store.
- */
-extern "C" void func_0042ABE0(LibClass173380* model, const LibVector4* value);
-
-/**
- * @brief Refresh the model's packet header from its flags and the camera's TEST register.
- * @param model Model.
- * @param camera Camera.
- */
-extern "C" void func_004A7AC0(LibModel* model, const LibCamera* camera);
-
-/**
- * @brief Run the model's per-packet step that build_packet skips after unk797_2 was set.
- * @param model Model.
- * @param context Opaque caller context.
- */
-extern "C" void func_004A59D0(LibModel* model, void* context);
-#ifdef __cplusplus
+extern u8 D_678[];
 
 /**
  * @brief Load a texture the cache missed.
@@ -167,16 +110,11 @@ extern "C" void func_004A59D0(LibModel* model, void* context);
  * @return VRAM word address of the texture, 0 when no spare block record is left, or 1 when no block is large
  *         enough.
  */
-extern "C" u32 func_004A7100(LibTextureCache* cache, LibTextureRequest* request, u32 tag, s32 id, s32 slot, u16 flags,
+u32 func_004A7100(LibTextureCache* cache, LibTextureRequest* request, u32 tag, s32 id, s32 slot, u16 flags,
                              LibTextureUser* user);
 
 /** Resident hit-test flags; bit 0 is set when a hit-test node is removed. */
-extern "C" u8 g_hit_test_restart;
-#endif
-
-#ifdef __cplusplus
-extern "C" {
-#endif
+extern u8 g_hit_test_restart;
 
 /**
  * @brief Pass the pointer at offset 0x634 and the remaining arguments to a helper.
@@ -186,35 +124,6 @@ extern "C" {
  * @return What the helper returns.
  */
 void* func_004D6230(void* receiver, u32 arg1, u32 arg2);
-#ifdef __cplusplus
-}
-#endif
-
-#ifdef __cplusplus
-
-/**
- * @brief Light a model with the list's directional lights.
- * @param lights Light list.
- * @param color Model colour, lit in place.
- * @param position Model position.
- * @param mask Model's light mask.
- * @param shadow_lights Model's shadow light list to fill, or null.
- */
-extern "C" void func_004E8510(LibLightList* lights, LibVector4* color, FieldVec4B* position, u32 mask,
-                              LibShadowLightList* shadow_lights);
-
-/**
- * @brief Light a model with the list's local lights.
- * @param lights Light list.
- * @param sphere Model's bounding sphere.
- * @param color Model colour, lit in place.
- * @param position Model position.
- * @param mask Model's light mask.
- * @param shadow_lights Model's shadow light list to fill, or null.
- */
-extern "C" void func_004E7AA0(LibLightList* lights, LibVector4* sphere, LibVector4* color, FieldVec4B* position,
-                              u32 mask, LibShadowLightList* shadow_lights);
-#endif
 
 // TODO: My guess for why LibColorModel's constructor calls this constructor; it may really be LibMatrix44Value.
 /** Matrix in a model's draw packet; its constructor is only defined after LibColorModel's. */
@@ -442,6 +351,8 @@ public:
     }
 };
 
+class LibUpdateList;
+
 /** Partial 0x90-byte list member of every LibModelBase, with vtable D_177A20 in main data. */
 class LibClass177A20 : public LibListReceiver, public LibListObject, public DmaSubmission
 {
@@ -506,6 +417,25 @@ public:
     void allocate_payload(s32 set);
 
     /**
+     * @brief Build a payload set's DMA chain from the model's parts.
+     * @param count Child slots per part.
+     */
+    void func_004AA420(s32 count);
+
+    /**
+     * @brief Build a packet set's payload in its buffer.
+     * @param set Packet set.
+     */
+    void func_004AAFF0(s32 set);
+
+    /**
+     * @brief Bind a child list to a model and add it to a display list.
+     * @param model Model the list's payloads are drawn by.
+     * @param links Display list the list is added to.
+     */
+    void func_004AB360(LibModel* model, LibUpdateList* links);
+
+    /**
      * @brief Test whether the list has the payloads it needs.
      * @return Whether it has.
      */
@@ -518,6 +448,12 @@ public:
 
         return payload_buffers[0] != 0 && payload_buffers[1] != 0;
     }
+
+    /**
+     * @brief Test whether any entry in the list has type flag 0x40.
+     * @return 1 when one has.
+     */
+    s32 has_flag40_entry();
 
     LibResourceBitset unk2c;
     LibResourceBitset unk40;
@@ -607,6 +543,12 @@ public:
      */
     void attach(class LibModel* model, LibUpdateList* links);
 
+    /**
+     * @brief Set a render channel entry's flag, marking its list dirty when the value changes.
+     * @param value New flag.
+     */
+    void func_004BD380(u8 value);
+
     u8 data_is_borrowed;
     u8 listed;
     u8 unk0e;
@@ -642,6 +584,8 @@ struct LibClass177A80Header
     u8 has_second_set;
     u8 unk0d[3];
 };
+
+class LibTransform;
 
 /** LibClass1734B0 entry of type 99 with matrix arrays and a DMA interface, with vtables D_177A80 and D_177AA0 in main data. */
 class LibClass177A80 : public LibClass1734B0, public DmaSubmission
@@ -689,6 +633,12 @@ public:
      */
     virtual void complete_dma(u32 channel);
 
+    /**
+     * @brief Build the bone matrices into the next of the two uncached matrix buffers.
+     * @param root Model transform the bones are relative to.
+     */
+    void func_004ABAC0(LibTransform* root);
+
     LibClass177A80Header* header;
     u8* unk38;
     u32* unk3c;
@@ -713,7 +663,6 @@ struct LibClass174C20Header
     u8 unmasked;
     u8 unk1e[2];
 };
-#ifdef __cplusplus
 
 /** Shape a morph target blends toward, with the weight range it may use. */
 struct LibMorphShape
@@ -728,7 +677,6 @@ struct LibMorphShape
     float max_weight;
     u32 words[1];
 };
-#endif
 
 /** LibClass1734B0 entry with vtable D_1789C0 in main data; only its constructor and destructor are known. */
 class LibClass1789C0 : public LibClass1734B0
@@ -777,6 +725,8 @@ public:
     u8 unk58[8];
 };
 
+struct LibVector4;
+
 /** LibClass1734B0 entry of type 35 with per-cell word arrays, with vtable D_174C20 in main data. */
 class LibClass174C20 : public LibClass1734B0
 {
@@ -814,6 +764,16 @@ public:
 
     /** @brief Zero both cell arrays over the grid, including its border. */
     void clear_cells();
+
+    /**
+     * @brief Find the grid cell under a position and the position's fractions inside it.
+     * @param position Position to look up.
+     * @param cell Receives the cell index.
+     * @param x Receives the horizontal fraction.
+     * @param y Receives the vertical fraction.
+     * @return Nonzero when the position is on the grid.
+     */
+    s32 func_00452390(const LibVector4* position, s32* cell, float* x, float* y);
 
     LibClass174C20Header* header;
     u32* unk34;
@@ -928,6 +888,18 @@ public:
      */
     virtual LibListReceiver* get_render_channels();
 
+    /**
+     * @brief Set bit 0 of the model's object kind, unless its mesh has flag 0x1 or 0x2, it's a clone, or it follows
+     *        or faces the camera or has draw flag 0x20.
+     */
+    void set_kind_flag();
+
+    /**
+     * @brief Return the size of a model's mesh payload: the size its header gives, or the chunk's payload size.
+     * @return Size in bytes, or zero without a resource.
+     */
+    u32 payload_size();
+
     u8 owns_resource;
     u8 unk5a1;
     u8 unk5a2[2];
@@ -1024,6 +996,9 @@ struct LibShadowLightList
     u8 unk18[0x10];
     float weights[4];
 };
+
+class LibCamera;
+class ResidentImageObject;
 
 /** Partial 0x820-byte Lib model with vtable D_177820 in main data. */
 class LibModel : public LibModelBase, public DmaSubmission
@@ -1233,6 +1208,78 @@ public:
     virtual void func_slotF0(s32 count, const void* matrix);
 
     /**
+     * @brief Make the model's flagged parts draw textured triangle strips with three registers, blended and fogged as
+     *        the model is.
+     */
+    void func_0042AEC0();
+
+    /**
+     * @brief Find the model's render-data record for an index and report its image's two keys.
+     * @param index Record index.
+     * @param first_key Receives the image's first key.
+     * @param second_key Receives the image's second key.
+     */
+    void func_004D5E10(s32 index, u32* first_key, u32* second_key);
+
+    /**
+     * @brief Make the model's flagged parts draw textured triangle strips with four registers.
+     */
+    void func_0042B000();
+
+    /**
+     * @brief Bind a resident image object's texture to the model: claim a shared image slot or load the image and its
+     *        palette into the texture cache, then point the draw packet at slot 0x1F's texture.
+     * @param source Resident image object holding the image record or shared image number.
+     * @return One when the texture cache has no room yet, otherwise zero.
+     */
+    s32 func_004A3140(ResidentImageObject* source);
+
+    /**
+     * @brief Fill the model's part table: each mesh part record, the part it draws and its view depth, with opaque parts
+     *        first and blended ones (or every part while the model blends) at the end; on the first pass the blended
+     *        ones are sorted by depth. While the model blends, switch the blended parts to its ALPHA setting and keep
+     *        their old values for apply_part_settings.
+     * @param matrix Camera the model is drawn with.
+     * @param first Nonzero for the pass of a mesh without unk3c.
+     * @return Zero when a table couldn't be allocated.
+     */
+    s32 func_004A4710(const void* matrix, s32 first);
+
+    /**
+     * @brief Run the model's per-packet step that build_packet skips after unk797_2 was set.
+     * @param context Opaque caller context.
+     */
+    void func_004A59D0(void* context);
+
+    /**
+     * @brief Write the packet data for a mesh with unk38 set or with a count from func_004A76D0.
+     * @param count Value func_004A76D0 returned for the mesh, or zero.
+     */
+    void func_004A62D0(s32 count);
+
+    /**
+     * @brief Count what a mesh with unk54 set adds to the packet.
+     * @return The count build_packet passes on to func_004A62D0.
+     */
+    s32 func_004A76D0();
+
+    /**
+     * @brief Refresh the model's packet header from its flags and the camera's TEST register.
+     * @param camera Camera.
+     */
+    void func_004A7AC0(const LibCamera* camera);
+
+    /**
+     * @brief Fill the model's part table from its mesh.
+     */
+    void func_004A7C20();
+
+    /**
+     * @brief Copy the mesh's parts into the model's part table.
+     */
+    void func_004A7D50();
+
+    /**
      * @brief Extra quadwords to reserve in the model's draw packet; this model needs none.
      * @return Quadword count.
      */
@@ -1309,6 +1356,8 @@ public:
     virtual float get_height(const FieldVec4B* point, LibModel* model) = 0;
 };
 
+struct LibVector4;
+
 /**
  * LibModel of type 0x120 with three owned child objects and its own update list, with vtable D_173380 in main data.
  * What it draws isn't known yet.
@@ -1384,6 +1433,31 @@ public:
     /** @brief Finish the packet, or mark the transfer done when unk838 is set. */
     virtual void func_slot4C();
 
+    /**
+     * @brief Store unk820.
+     * @param value 16-byte aligned value to store.
+     */
+    void func_0042ABE0(const LibVector4* value);
+
+    /**
+     * @brief Set the shadow model up for one of the caster's lights: the shadow plane (a plane under the caster when the
+     *        light is steep, otherwise the ground), the shadow's fade, then the packet.
+     * @param index Light number in the caster's shadow light list.
+     * @param matrix Camera.
+     * @param context Packet building context.
+     * @param weight Light weight.
+     */
+    void func_0042C5C0(s32 index, const void* matrix, void* context, float weight);
+
+    /**
+     * @brief Build the shadow model's packet for one of the caster's lights: the light's shadow matrix times the model's
+     *        transform, the screen scale, and the caster's texture.
+     * @param index Light number in the caster's shadow light list.
+     * @param matrix Camera.
+     * @param context Packet building context; unused.
+     */
+    void func_0042CC80(s32 index, const void* matrix, void* context);
+
     LibVector4 unk820;
     LibModel* unk830;
     u8 unk834;
@@ -1412,7 +1486,6 @@ public:
     LibTransformOwner* children[3];
     LibUpdateList objects;
 };
-#ifdef __cplusplus
 
 /** Partial object that owns a cached texture. */
 struct LibTextureUser
@@ -1428,6 +1501,5 @@ struct LibTextureClut
     u32 tag;
     u64 tex0;
 };
-#endif
 
 #endif

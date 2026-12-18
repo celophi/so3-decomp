@@ -4,33 +4,23 @@
 #include "types.h"
 #include "overlays/lib/vector.h"
 
-#ifdef __cplusplus
-class FieldClass159970;
+class FieldHermiteVectorSegment;
 struct FieldVec4A;
 struct FieldVec4B;
-#else
-typedef struct FieldClass159970 FieldClass159970;
-typedef struct FieldVec4A FieldVec4A;
-typedef struct FieldVec4B FieldVec4B;
-#endif
 
-#ifdef __cplusplus
-
-extern "C" {
 /**
  * @brief Lib's Hermite segment evaluation.
  * @param segment Segment to evaluate.
  * @param key Evaluation key.
  * @return Value at the key.
  */
-FieldVec4B func_4B1640(FieldClass159970* segment, float key);
-}
+FieldVec4B func_4B1640(FieldHermiteVectorSegment* segment, float key);
 
 /**
  * Cubic Hermite segment between two vector keys, with vtable D_159970 in main data. Its vtable
  * pointer follows its data at offset 0x4C; slot 0x0C is pure virtual.
  */
-class FieldClass159970
+class FieldHermiteVectorSegment
 {
 public:
     FieldVec4B start_value;
@@ -41,7 +31,7 @@ public:
     float end_key;
     float key_span;
 
-    FieldClass159970();
+    FieldHermiteVectorSegment();
 
     /**
      * @brief Set the segment from the keys, values and tangents at its two ends.
@@ -52,7 +42,7 @@ public:
      * @param to_value Value at the end key.
      * @param to_tangent Tangent at the end key.
      */
-    virtual void func_00239460(float from_key, float to_key, const FieldVec4A* from_value, const FieldVec4A* from_tangent, const FieldVec4A* to_value,
+    virtual void set_segment(float from_key, float to_key, const FieldVec4A* from_value, const FieldVec4A* from_tangent, const FieldVec4A* to_value,
                                const FieldVec4A* to_tangent);
 
     /**
@@ -63,26 +53,25 @@ public:
     virtual FieldVec4B func_slot0c(float key) = 0;
 };
 
-/** 16-byte keyframe of FieldClass159780; the value's fourth component is its key. */
-struct FieldTrackKey159780
+/** 16-byte keyframe of FieldVectorTrackBase; the value's fourth component is its key. */
+struct FieldVectorKey
 {
-    FieldTrackKey159780()
+    FieldVectorKey()
     {
     }
 
     FieldVec4B value;
 };
 
-/** 48-byte vector keyframe of FieldClass1595D0: a FieldClass159780 keyframe and its in and out tangents. */
-struct FieldTrackKey1595D0 : public FieldTrackKey159780
+/** 48-byte vector keyframe of FieldHermiteVectorTrackBase: a FieldVectorTrackBase keyframe and its in and out tangents. */
+struct FieldHermiteVectorKey : public FieldVectorKey
 {
-    FieldTrackKey1595D0()
+    FieldHermiteVectorKey()
     {
     }
 
     FieldVec4B in_tangent;
     FieldVec4B out_tangent;
 };
-#endif
 
 #endif

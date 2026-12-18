@@ -6,6 +6,7 @@
 #include "vu0.h"
 #include "overlays/1067-00/field_delta.h"
 #include "overlays/1067-00/field_frame.h"
+#include "overlays/1067-00/character_actor.h"
 
 /**
  * @brief Test bits of the actor's word at offset 0x204.
@@ -13,30 +14,25 @@
  * @param mask Bits to test.
  * @return One when any bit in mask is set, otherwise zero.
  */
-static inline u8 has_unk204_bits(FieldClass152F00* actor, u32 mask)
+static inline u8 has_unk204_bits(FieldCharacterActor* actor, u32 mask)
 {
-    return (actor->unk204 & mask) ? 1 : 0;
+    return (actor->actor_flags & mask) ? 1 : 0;
 }
-
-extern "C" void func_00235E80(FieldClass152F00* actor);
-
-extern "C" void func_00238530(FieldClass152F00* actor, s32 mode);
 
 /**
  * @brief Mark the actor's third flag, then run the base slot 0x24 handler.
- * @param actor Actor receiver.
  * @param mode Mode passed through to the base handler.
  */
-extern "C" void func_00239940(FieldClass152FE0* actor, s32 mode)
+void FieldEnemyActor::func_00239940(s32 mode)
 {
-    actor->unk69f_2 = 1;
-    func_00238530(actor, mode);
+    reload_started = 1;
+    FieldCharacterActor::unload(mode);
 }
 
 /** @brief Destroy the object, clearing the list at unk5d0 first. */
-FieldClass152FE0::~FieldClass152FE0()
+FieldEnemyActor::~FieldEnemyActor()
 {
-    unk5d0.func_001DD730();
+    patrol_points.release_nodes();
 }
 
 /**
@@ -44,13 +40,13 @@ FieldClass152FE0::~FieldClass152FE0()
  * @param actor Actor containing the flag byte.
  * @param enabled Nonzero to set the bit; zero to clear it.
  */
-void func_00239A10(FieldClass152FE0* actor, u32 enabled)
+void func_00239A10(FieldEnemyActor* actor, u32 enabled)
 {
-    actor->unk69f_0 = enabled;
+    actor->ignores_player_contact = enabled;
 }
 
 /** List node holding one point, with vtable D_153080 in main data. */
-class FieldClass153080 : public FieldListObject
+class FieldPatrolPoint : public FieldListObject
 {
 public:
     /**
@@ -67,7 +63,7 @@ public:
     static void operator delete(void* object);
 
     /** @brief Destroy the object. */
-    virtual ~FieldClass153080();
+    virtual ~FieldPatrolPoint();
 
     u8 unk14[0xC];
     FieldVec4A point;
@@ -82,21 +78,21 @@ public:
  * @param count Number of three-word integer points.
  * @param points Integer points converted to vectors.
  */
-void func_00239A30(FieldClass152FE0* actor, float first, float second, float third, s32 count, const u32* points)
+void set_point_list(FieldEnemyActor* actor, float first, float second, float third, s32 count, const u32* points)
 {
-    actor->unk5d0.func_001DD730();
-    actor->unk680 = first;
-    actor->unk688 = second;
-    actor->unk68c = third;
+    actor->patrol_points.release_nodes();
+    actor->sight_range = first;
+    actor->chase_interval = second;
+    actor->chase_speed = third;
 
     for (s32 i = 0; i < count; i++)
     {
-        FieldClass153080* node = new FieldClass153080;
+        FieldPatrolPoint* node = new FieldPatrolPoint;
         node->point.x = (s32)points[0];
         node->point.y = (s32)points[1];
         node->point.z = (s32)points[2];
         points += 3;
-        actor->unk5d0.append_node(node, LibUpdateList::DEFAULT_NODE_KIND);
+        actor->patrol_points.append_node(node, LibUpdateList::DEFAULT_NODE_KIND);
     }
 }
 
@@ -107,24 +103,24 @@ void func_00239A30(FieldClass152FE0* actor, float first, float second, float thi
  * @param second Value for the float at 0x688.
  * @param third Value for the float at 0x68C.
  */
-void func_00239B60(FieldClass152FE0* actor, float first, float second, float third)
+void func_00239B60(FieldEnemyActor* actor, float first, float second, float third)
 {
-    actor->unk650.set(actor->unk20);
-    actor->unk680 = first;
-    actor->unk688 = second;
-    actor->unk68c = third;
+    actor->home.set(actor->position);
+    actor->sight_range = first;
+    actor->chase_interval = second;
+    actor->chase_speed = third;
 }
 
 s32 func_00239B80(void* object, s32 key)
 {
-    return func_002351F0(object, key) != 0;
+    return load_alternative_models(object, key) != 0;
 }
 
 /** One of the two nearest listed actors behind the receiver, kept while searching. */
 struct FieldNearActor20
 {
     float distance;
-    FieldClass152430* actor;
+    FieldActor* actor;
     FieldVec4B offset;
 };
 
@@ -134,7 +130,7 @@ struct FieldNearActor20
  * @param node Current node.
  * @return True at the sentinel.
  */
-static inline bool at_sentinel(const FieldClass1502A0* list, const LibListSentinel* node)
+static inline bool at_sentinel(const FieldUpdateList* list, const LibListSentinel* node)
 {
     return (&list->sentinel == node) ? true : false;
 }
@@ -154,9 +150,9 @@ static inline void reset_unit(FieldVec4A* out)
  * @param actor Actor to read.
  * @return Position.
  */
-static inline const FieldVec4B& actor_position(const FieldClass152FE0* actor)
+static inline const FieldVec4B& actor_position(const FieldEnemyActor* actor)
 {
-    return reinterpret_cast<const FieldVec4B&>(actor->unk20);
+    return reinterpret_cast<const FieldVec4B&>(actor->position);
 }
 
 /**
@@ -174,14 +170,13 @@ static inline float offset_length(const FieldVec4A& offset)
 }
 
 /**
- * @brief Chase or flee the player while it is within range, otherwise run FieldClass152F00's movement.
- * @param actor Actor receiver.
+ * @brief Chase or flee the player while it is within range, otherwise run FieldCharacterActor's movement.
  */
-extern "C" void func_00239BA0(FieldClass152FE0* actor)
+void FieldEnemyActor::chase_or_flee()
 {
     FieldVec4B velocity;
 
-    if (actor->unk5cd_2 && (!actor->unk5cd_3 || !actor->unk5cd_4))
+    if (is_streamed && (!load_requested || !load_finished))
     {
         return;
     }
@@ -190,49 +185,49 @@ extern "C" void func_00239BA0(FieldClass152FE0* actor)
     {
         const FieldVec4A* still = &FieldVec4A(0.0f);
         velocity.set(*still);
-        actor->unk1c0 = reinterpret_cast<const FieldVec4A&>(velocity);
-        reinterpret_cast<FieldVec4B&>(actor->unk190) = actor->func_00202CF0(velocity, 0) - reinterpret_cast<const FieldVec4B&>(actor->unk180);
+        this->velocity = reinterpret_cast<const FieldVec4A&>(velocity);
+        reinterpret_cast<FieldVec4B&>(correction) = move_by_velocity(velocity, 0) - reinterpret_cast<const FieldVec4B&>(displacement);
         return;
     }
 
     ResidentContext* context = g_field_context_ref->context;
 
-    if (context->unk38->unk4c8_0)
+    if (context->script->event_active)
     {
-        func_00235E80(actor);
+        FieldCharacterActor::update_movement();
         return;
     }
 
-    FieldClass152350* player = static_cast<FieldClass152350*>(context->unk18);
+    FieldPlayerActor* player = static_cast<FieldPlayerActor*>(context->player);
     u8 active = 0;
 
-    if (actor->unk69d && player->unk638 <= 0.0f)
+    if (behavior && player->repel_time <= 0.0f)
     {
         u8 busy = has_unk204_bits(player, 0x200);
 
         if (!busy)
         {
-            if ((actor->unk684 -= field_frame_ticks()) <= 0.0f)
+            if ((chase_timer -= field_frame_ticks()) <= 0.0f)
             {
-                actor->unk660.set(player->unk20);
-                actor->unk684 = actor->unk688;
+                last_player_position.set(player->position);
+                chase_timer = chase_interval;
 
-                switch (actor->unk69d)
+                switch (behavior)
                 {
                 case 1:
-                    velocity = actor->unk660 - actor->unk650;
+                    velocity = last_player_position - home;
                     break;
                 case 2:
-                    velocity = actor->unk660 - reinterpret_cast<const FieldVec4B&>(actor->unk20);
+                    velocity = last_player_position - reinterpret_cast<const FieldVec4B&>(position);
                     break;
                 }
 
-                if (field_vector_length(reinterpret_cast<const FieldVec4A&>(velocity)) <= actor->unk680)
+                if (field_vector_length(reinterpret_cast<const FieldVec4A&>(velocity)) <= sight_range)
                 {
-                    if (actor->unk5c4 != 4)
+                    if (move_mode != 4)
                     {
-                        actor->unk69e = actor->unk5c4;
-                        actor->unk5c4 = 4;
+                        idle_move_mode = move_mode;
+                        move_mode = 4;
                     }
 
                     active = 1;
@@ -245,27 +240,27 @@ extern "C" void func_00239BA0(FieldClass152FE0* actor)
         }
     }
 
-    if (!active && actor->unk5c4 == 4)
+    if (!active && move_mode == 4)
     {
-        actor->unk5c4 = actor->unk69e;
+        move_mode = idle_move_mode;
     }
 
-    if (actor->unk5c4 != 4)
+    if (move_mode != 4)
     {
-        func_00235E80(actor);
+        FieldCharacterActor::update_movement();
         return;
     }
 
-    actor->unk170 = actor->unk20;
-    reset_unit(&actor->unk190);
+    previous_position = position;
+    reset_unit(&correction);
     const FieldVec4A* zero = &FieldVec4A(0.0f);
     velocity.set(*zero);
 
-    switch (actor->unk69d)
+    switch (behavior)
     {
     case 1:
     {
-        velocity = actor->unk660 - actor_position(actor);
+        velocity = last_player_position - actor_position(this);
 
         if (offset_length(reinterpret_cast<const FieldVec4A&>(velocity)) < 50.0f)
         {
@@ -276,16 +271,16 @@ extern "C" void func_00239BA0(FieldClass152FE0* actor)
         {
             velocity.w = 1.0f;
             func_004CF640(&velocity.x);
-            velocity *= actor->unk68c;
+            velocity *= chase_speed;
         }
 
         break;
     }
     case 2:
-        if (actor->unk5d0.node_count)
+        if (patrol_points.node_count)
         {
             FieldNearActor20 nearest[2];
-            LibListSentinel* node = &actor->unk5d0.sentinel;
+            LibListSentinel* node = &patrol_points.sentinel;
 
             for (s32 i = 0; i < 2; i++)
             {
@@ -294,20 +289,20 @@ extern "C" void func_00239BA0(FieldClass152FE0* actor)
             }
 
             FieldVec4B to_player;
-            to_player = actor->unk660 - reinterpret_cast<const FieldVec4B&>(actor->unk20);
+            to_player = last_player_position - reinterpret_cast<const FieldVec4B&>(position);
 
             for (;;)
             {
                 node = node->next;
 
-                if (at_sentinel(&actor->unk5d0, node))
+                if (at_sentinel(&patrol_points, node))
                 {
                     break;
                 }
 
-                FieldClass152430* other = reinterpret_cast<FieldClass152430*>(node);
+                FieldActor* other = reinterpret_cast<FieldActor*>(node);
                 FieldVec4B offset;
-                offset = reinterpret_cast<const FieldVec4B&>(other->unk20) - reinterpret_cast<const FieldVec4B&>(actor->unk20);
+                offset = reinterpret_cast<const FieldVec4B&>(other->position) - reinterpret_cast<const FieldVec4B&>(position);
 
                 if (dot_xyz(offset, to_player) <= 0.0f)
                 {
@@ -370,61 +365,60 @@ extern "C" void func_00239BA0(FieldClass152FE0* actor)
                 velocity.set(nearest[pick].offset);
                 velocity.w = 1.0f;
                 func_004CF640(&velocity.x);
-                velocity *= actor->unk68c;
+                velocity *= chase_speed;
             }
         }
 
         if (field_vector_length(reinterpret_cast<const FieldVec4A&>(velocity)) == 0.0f)
         {
-            velocity = reinterpret_cast<const FieldVec4B&>(actor->unk20) - actor->unk660;
+            velocity = reinterpret_cast<const FieldVec4B&>(position) - last_player_position;
             velocity.w = 1.0f;
             func_004CF640(&velocity.x);
-            velocity *= actor->unk68c;
+            velocity *= chase_speed;
         }
 
         break;
     }
 
-    if (!has_unk204_bits(actor, 2))
+    if (!has_unk204_bits(this, 2))
     {
         velocity.y = 0.0f;
     }
 
-    reinterpret_cast<FieldVec4B&>(actor->unk1c0) = velocity;
-    reinterpret_cast<FieldVec4B&>(actor->unk190) = actor->func_00202CF0(velocity, 0) - reinterpret_cast<const FieldVec4B&>(actor->unk180);
+    reinterpret_cast<FieldVec4B&>(this->velocity) = velocity;
+    reinterpret_cast<FieldVec4B&>(correction) = move_by_velocity(velocity, 0) - reinterpret_cast<const FieldVec4B&>(displacement);
 }
 
 /**
  * @brief Update the actor, then while it can act: write its pending key and level back to its script record
  * once, and mark its animation.
  */
-void FieldClass152FE0::update()
+void FieldEnemyActor::update()
 {
-    FieldClass152F00::update();
+    FieldCharacterActor::update();
 
-    if (func_002377D0(this) && unk7c != 0 && !unk3bb_0)
+    if (update_unless_paused() && scene != 0 && !motions_pending)
     {
-        if (unk69f_2 && unk69f_1)
+        if (reload_started && battle_set)
         {
-            unk69f_2 = 0;
+            reload_started = 0;
 
-            u32* record = const_cast<u32*>(func_0020EF20(
-                reinterpret_cast<FieldClass151D40*>(g_field_context_ref->context->unk38), unk200, 0x38));
+            u32* record = const_cast<u32*>(reinterpret_cast<FieldScript*>(g_field_context_ref->context->script)->find_next_record(touch_script, 0x38));
 
             if (record != 0)
             {
-                record[1] = (record[1] & 0xFFFF0000) | (u16)unk690;
-                record[2] = (record[2] & 0xFFFFFF) | (unk69c << 24);
+                record[1] = (record[1] & 0xFFFF0000) | (u16)battle_group;
+                record[2] = (record[2] & 0xFFFFFF) | (battle_kind << 24);
             }
         }
 
-        if (unk3a0 != 0)
+        if (motion_list != 0)
         {
-            unk3a0->unkb4 |= 0x200;
+            motion_list->unkb4 |= 0x200;
         }
     }
 }
 
-FieldClass153080::~FieldClass153080()
+FieldPatrolPoint::~FieldPatrolPoint()
 {
 }

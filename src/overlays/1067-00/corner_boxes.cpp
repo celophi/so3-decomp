@@ -3,21 +3,21 @@
 #include "overlays/lib/heap_probe.h"
 #include "vu0.h"
 
-FieldClass1501F0::~FieldClass1501F0()
+FieldBoundingSphere::~FieldBoundingSphere()
 {
 }
 
-void FieldClass150220::func_001E6CF0(FieldRecord150220* source)
+void FieldBoundingShape::set_source_record(FieldRecord150220* source)
 {
     unk18 = source;
 }
 
-void FieldClass150220::func_001E6D00()
+void FieldBoundingShape::clear_transformed_flag()
 {
     unk20_0 = 0;
 }
 
-void FieldClass1501F0::func_001E73D0(const FieldMatrix44* matrix)
+void FieldBoundingSphere::func_001E73D0(const FieldMatrix44* matrix)
 {
     if (unk20_0)
     {
@@ -39,7 +39,7 @@ void FieldClass1501F0::func_001E73D0(const FieldMatrix44* matrix)
  * @param i Point index in the ring.
  * @return A copy of the point.
  */
-static inline FieldVec4B reset_ring_point(FieldClass1501F0* object, s32& n, s32 ring, s32 i)
+static inline FieldVec4B reset_ring_point(FieldBoundingSphere* object, s32& n, s32 ring, s32 i)
 {
     FieldVec4A origin(0.0f, 0.0f, 0.0f, 1.0f);
     n = ring * 8 + i + 1;
@@ -64,7 +64,7 @@ static inline void add_center(FieldVec4B& center, const FieldVec4A& offset)
  * @param matrix Optional 4x4 matrix.
  * @param scale Scale applied to the radius stored at offset 0x1E0.
  */
-void FieldClass1501F0::func_001E6D80(FieldRecord150220* source, const FieldMatrix44* matrix, float scale)
+void FieldBoundingSphere::build_from_record(FieldRecord150220* source, const FieldMatrix44* matrix, float scale)
 {
     unk18 = source;
     unk1e0 = scale * source->unk00;
@@ -108,7 +108,7 @@ void FieldClass1501F0::func_001E6D80(FieldRecord150220* source, const FieldMatri
     }
 }
 
-FieldVec4A* FieldClass150250::func_001E6FC0(s32 face)
+FieldVec4A* FieldBoundingBox::func_001E6FC0(s32 face)
 {
     if (unk130[face].w == 0.0f)
     {
@@ -148,13 +148,13 @@ FieldVec4A* FieldClass150250::func_001E6FC0(s32 face)
             break;
         }
 
-        func_0023E2F0(points, &unk130[face]);
+        triangle_plane(points, &unk130[face]);
     }
 
     return &unk130[face];
 }
 
-void FieldClass150250::func_001E73D0(const FieldMatrix44* matrix)
+void FieldBoundingBox::func_001E73D0(const FieldMatrix44* matrix)
 {
     s32 i;
 
@@ -174,7 +174,7 @@ void FieldClass150250::func_001E73D0(const FieldMatrix44* matrix)
     unk20_0 = 1;
 }
 
-void FieldClass150250::func_001E6D80(FieldRecord150220* source, const FieldMatrix44* matrix, float scale)
+void FieldBoundingBox::build_from_record(FieldRecord150220* source, const FieldMatrix44* matrix, float scale)
 {
     const FieldVec4A* center = &source->unk10;
     unk18 = source;
@@ -222,16 +222,16 @@ void FieldClass150250::func_001E6D80(FieldRecord150220* source, const FieldMatri
     }
 }
 
-void FieldClass150220::func_001E73D0(const FieldMatrix44* matrix)
+void FieldBoundingShape::func_001E73D0(const FieldMatrix44* matrix)
 {
     unk20_0 = 1;
 }
 
-FieldClass150250::~FieldClass150250()
+FieldBoundingBox::~FieldBoundingBox()
 {
 }
 
-void FieldClass150250::func_001E6D00()
+void FieldBoundingBox::clear_transformed_flag()
 {
     s32 i;
     unk20_0 = 0;

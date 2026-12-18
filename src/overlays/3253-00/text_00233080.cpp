@@ -1,9 +1,9 @@
 #include "include_asm.h"
 #include "overlays/3253-00/text_00233080.h"
 
-extern "C" void func_494D80(void* object);
+void func_494D80(void* object);
 
-extern "C" u8 D_179B40[];
+extern u8 D_179B40[];
 
 typedef struct ByteGetterOwnertext_00233080
 {
@@ -11,8 +11,6 @@ typedef struct ByteGetterOwnertext_00233080
     u8 unkce2;
     u8 unkce3;
 } ByteGetterOwnertext_00233080;
-
-
 
 INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_00233080", func_00233080);
 
@@ -52,7 +50,7 @@ INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_00233080", func_00235F
 
 INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_00233080", func_00235FF0);
 
-extern "C" void* func_00236090(void* object)
+void* func_00236090(void* object)
 {
     func_494D80(object);
     *(void**)object = D_179B40;
@@ -107,7 +105,7 @@ INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_00233080", func_0023A2
 
 INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_00233080", func_0023A300);
 
-extern "C" void func_0023A380(void* object)
+void func_0023A380(void* object)
 {
     u8* bytes = (u8*)object;
 

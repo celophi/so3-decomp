@@ -5,19 +5,13 @@
 #include "overlays/1067-00/field_list.h"
 #include "overlays/1067-00/object_lists.h"
 
-#ifdef __cplusplus
 struct LibAnimation;
-#else
-typedef struct LibAnimation LibAnimation;
-#endif
-
-#ifdef __cplusplus
 
 /**
  * Keyed animation entry with vtable D_151240 in main data. It loads its
  * animation once the current object's unk90 has run out, then plays it.
  */
-class FieldClass151240 : public FieldListObject
+class FieldKeyedAnimationEntry : public FieldListObject
 {
 public:
     /**
@@ -25,10 +19,10 @@ public:
      * @param data Animation resource, aligned to 128 bytes when loaded.
      * @param key Key the owner looks this entry up by.
      */
-    FieldClass151240(void* data, u32 key);
+    FieldKeyedAnimationEntry(void* data, u32 key);
 
     /** @brief Destroy the animation. */
-    virtual ~FieldClass151240();
+    virtual ~FieldKeyedAnimationEntry();
 
     /** @brief Load the animation when it is due, then advance it until it ends. */
     virtual void update();
@@ -44,7 +38,7 @@ public:
 };
 
 /** Field list object that owns a node list and plays one animation, with vtable D_151260 in main data. */
-class FieldClass151260 : public FieldListObject, public FieldClass1502A0
+class FieldClass151260 : public FieldListObject, public FieldUpdateList
 {
 public:
     /** @brief Start with no animation, at frame zero. */
@@ -71,11 +65,10 @@ public:
      * @param data Animation resource, aligned to 128 bytes before use.
      * @param scene Scene the animation channels bind to.
      */
-    void func_002078F0(void* data, void* scene);
+    void load_and_play_animation(void* data, void* scene);
 
     LibAnimation* animation;
     float frame;
 };
-#endif
 
 #endif

@@ -3,10 +3,8 @@
 
 #include "overlays/lib/string_label.h"
 
-#ifdef __cplusplus
 inline LibClass175170::~LibClass175170()
 {
 }
-#endif
 
 #endif

@@ -3,9 +3,8 @@
 
 #include "overlays/1070-00/text_00284BF0.h"
 
-#ifdef __cplusplus
 /** Detach a receiver through the external owner interface. */
-extern "C" void func_4D7EB0(void* object);
+void func_4D7EB0(void* object);
 
 /** Secondary callback interface with its dispatch table at 0x16AB60. */
 class FieldClass16AB60
@@ -91,9 +90,6 @@ public:
     u8 unk0f;
     u32 unk10;
 };
-
-#endif
-
 
 /** Partial receiver with an aligned value at 0x30 and a byte at 0x50. */
 typedef struct FieldCopy79A0
@@ -322,7 +318,7 @@ typedef struct FieldTimeState
 /** Partial keyed list element containing float state and a flag byte. */
 typedef struct FieldKeyedFlagElement28
 {
-    FieldListNode link;
+    FieldResourceListNode link;
     u8 unk0c[0x10];
     float unk1c;
     u32 unk20;
@@ -331,10 +327,6 @@ typedef struct FieldKeyedFlagElement28
     u8 unk2c_0 : 1;
     u8 unk2c_1_7 : 7;
 } FieldKeyedFlagElement28;
-
-#ifdef __cplusplus
-extern "C" {
-#endif
 
 /** Initialize the receiver from the shared base, then select state 4. */
 void* func_001EF980(void* object);
@@ -627,7 +619,6 @@ void func_001ED5A0(FieldDimensionState* object, s32 first, s32 second);
  */
 s32 func_001ED5D0(FieldDimensionUpdateState* object, float first, float second);
 
-
 /**
  * @brief Set the state byte at offset 0xAD.
  * @param object Receiver to update.
@@ -772,7 +763,6 @@ void func_001E2DD0(void* object);
  * @param enabled Value reduced to a boolean for the processor.
  */
 void func_001E2E00(void* object, void* value, s32 enabled);
-
 
 /**
  * @brief Return the fixed value 3.
@@ -1176,7 +1166,6 @@ void func_001EE3D0(void* object);
  */
 void func_001EE490(void* object);
 
-
 /**
  * @brief Store the low byte of the supplied bits.
  * @param object Non-null receiver containing the writable byte.
@@ -1530,10 +1519,5 @@ void func_001E5DA0(void* object);
 
 /** @brief Forward the receiver and shared owner to the common helper. */
 void func_001E6D40(void* object);
-
-
-#ifdef __cplusplus
-}
-#endif
 
 #endif
