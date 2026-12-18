@@ -1,12 +1,15 @@
 #include "include_asm.h"
 #include "overlays/1070-00/text_00305890.h"
+#include "overlays/lib/save_data.h"
+#include "overlays/lib/memory_card.h"
+#include "overlays/1067-00/save_data.h"
 
-extern "C" void func_137F40(void* object, s32 start, s32 size);
+void func_137F40(void* object, s32 start, s32 size);
 
-extern "C" void func_4781A0(void* object);
+void func_4781A0(void* object);
 
-extern "C" void* D_001B64BC;
-extern "C" u8 D_178930[];
+extern void* D_001B64BC;
+extern u8 D_178930[];
 
 struct FieldStatus140
 {
@@ -37,7 +40,7 @@ struct FieldSharedUpdateState514
     u32 unk518;
 };
 
-extern "C" FieldSharedUpdateState514* D_001B65B4;
+extern FieldSharedUpdateState514* D_001B65B4;
 
 /** Partial receiver containing the object passed to func_137F40 at offset 0x180. */
 struct FieldHelperObjectAt180
@@ -138,7 +141,7 @@ struct FieldInitializedState3C077E0
  * @param object Receiver to initialize.
  * @return The initialized receiver.
  */
-extern "C" void* func_003077E0(void* object)
+void* func_003077E0(void* object)
 {
     FieldInitializedState3C077E0* state = (FieldInitializedState3C077E0*)object;
     func_4781A0(object);
@@ -249,7 +252,7 @@ void func_0030A1B0(FieldTwoSlotState* object, s16 index)
     object->unk66 = 0;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00305890", func_0030A1F0);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00305890", get_ready_slots__20BootBattleTrophyCardFv);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00305890", func_0030A250);
 
@@ -359,15 +362,62 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00305890", func_0030E0
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00305890", func_0030E5F0);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00305890", func_0030E8C0);
+/**
+ * @brief Set up a one-segment write of the save header under the object's save name.
+ * @param object Field object to save.
+ * @return Always 1.
+ */
+u8 func_0030E8C0(FieldSaveData* object)
+{
+    object->unkF88[0].name = object->unk100b;
+    object->unkF88[0].data = &object->unk80;
+    object->unkF88[0].size = sizeof(object->unk80);
+    object->unkF88[0].offset = 0;
+    object->unkFF8.directory = object->unk100b;
+    object->unkFF8.file_count = 1;
+    object->unkFF8.unk08 = 0;
+    object->unkFF8.files = object->unkF88;
+    return 1;
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00305890", func_0030E900);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00305890", func_0030EC00);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00305890", func_0030F0E0);
+/**
+ * @brief Reset the list cursor and find the largest value at 0x3C among the list entries.
+ */
+void FieldSaveData::find_largest_value()
+{
+    unk105c = -1;
+    unk1064 = 0;
+    unk1068 = 0;
+    s32 count = unk104c.count;
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00305890", func_0030F180);
+    if (count)
+    {
+        for (s32 index = 0; index < count; index++)
+        {
+            FieldClass15B9C0Entry* entry = *(FieldClass15B9C0Entry**)func_002F3250(&unk104c, index);
+
+            if (entry && entry->unk3c > unk1068)
+            {
+                unk1068 = entry->unk3c;
+            }
+        }
+    }
+}
+
+/**
+ * @brief Store a name, with an optional suffix, in the object's 64-byte name buffer.
+ * @param object Object owning the buffer.
+ * @param name Name to copy; ignored when null or too long.
+ * @param suffix Text appended after the name, or null.
+ */
+void func_0030F180(FieldSaveData* object, const char* name, const char* suffix)
+{
+    field_save_set_name(object, name, suffix);
+}
 
 void func_0030F200(void* object)
 {
@@ -384,11 +434,11 @@ u8 func_0030F690(void)
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00305890", func_0030F6A0);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00305890", func_0030F710);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00305890", __dt__13FieldSaveDataFv);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00305890", func_0030F930);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00305890", func_0030FCD0);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00305890", __dt__14LibTrophyFlagsFv);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00305890", func_0030FD40);
 
@@ -398,7 +448,37 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00305890", func_0030FE
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00305890", func_0030FED0);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00305890", func_0030FF90);
+/**
+ * @brief Unlink and delete the node at an index.
+ * @param index Zero-based node index.
+ * @return One when the node existed, otherwise zero.
+ */
+s32 FieldCountedList::func_002F3130(s32 index)
+{
+    FieldListNode* previous = head;
+    FieldListNode* node = previous->next;
+
+    if (node == 0)
+    {
+        return 0;
+    }
+
+    for (s32 i = 0; i < index; i++)
+    {
+        if (node->next == 0)
+        {
+            return 0;
+        }
+
+        previous = node;
+        node = node->next;
+    }
+
+    previous->next = node->next;
+    delete node;
+    count--;
+    return 1;
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00305890", func_00310030);
 
@@ -446,11 +526,11 @@ void func_003108C0(void* object)
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00305890", func_003108D0);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00305890", func_00310940);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00305890", release__14FieldImageQuadFv);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00305890", func_003109B0);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00305890", func_003110D0);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00305890", __dt__14FieldImageQuadFv);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00305890", func_00311180);
 

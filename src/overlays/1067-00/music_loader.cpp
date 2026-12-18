@@ -9,7 +9,7 @@ void FieldClass15B040::update_requests(s32 cancel_request)
 {
     ResidentContext* context = g_field_context_ref->context;
 
-    if (context->unkdd.unk4 || context->unkdd.unk6)
+    if (context->state_flags.battle_starting || context->state_flags.menu_open)
     {
         return;
     }
@@ -21,7 +21,7 @@ void FieldClass15B040::update_requests(s32 cancel_request)
             return;
         }
 
-        if (!(context->unk58->unk1e0 <= 0.0f))
+        if (!(context->sounds->music_delay <= 0.0f))
         {
             return;
         }
@@ -33,7 +33,7 @@ void FieldClass15B040::update_requests(s32 cancel_request)
 
         while (current_request < request_count)
         {
-            if (!requests[current_request].unk16_0)
+            if (!requests[current_request].is_loaded)
             {
                 break;
             }
@@ -49,14 +49,14 @@ void FieldClass15B040::update_requests(s32 cancel_request)
         if (buffer == 0)
         {
             FieldResourceLoaderList* manager = static_cast<FieldResourceLoaderList*>(owner);
-            FieldClass150060* node = reinterpret_cast<FieldClass150060*>(&manager->sentinel);
+            FieldListLinks* node = reinterpret_cast<FieldListLinks*>(&manager->sentinel);
             u8 busy = 0;
 
             for (;;)
             {
-                node = node->unk08;
+                node = node->next;
 
-                if (reinterpret_cast<FieldClass150060*>(&manager->sentinel) == node)
+                if (reinterpret_cast<FieldListLinks*>(&manager->sentinel) == node)
                 {
                     break;
                 }
@@ -86,7 +86,7 @@ void FieldClass15B040::update_requests(s32 cancel_request)
         {
             FieldResourceRequest* record = &requests[current_request];
             record->buffer_base = (u32)buffer;
-            record->unk08_0 = 0;
+            record->borrows_buffer = 0;
             start_current_read();
         }
     }
@@ -100,6 +100,6 @@ FieldClass15B040::~FieldClass15B040()
 {
     if (!unk34_0)
     {
-        g_field_context_ref->context->unk58->unk1c8 = 0;
+        g_field_context_ref->context->sounds->music_loader = 0;
     }
 }

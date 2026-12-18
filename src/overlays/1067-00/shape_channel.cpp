@@ -12,20 +12,18 @@
  * @param channel Channel receiving the copy.
  * @param source Channel to copy.
  */
-static inline void field_copy_volume(FieldClass153570* channel, const FieldClass153570* source)
+static inline void field_copy_volume(FieldBoundShapeChannel* channel, const FieldBoundShapeChannel* source)
 {
     channel->volume = source->volume;
 }
 
-extern "C" {
-
 /** @brief Destroy the object. */
-FieldClass153570::~FieldClass153570()
+FieldBoundShapeChannel::~FieldBoundShapeChannel()
 {
 }
 
 /** @brief Do nothing. */
-void FieldClass153570::func_0020BDA0()
+void FieldBoundShapeChannel::update_channel()
 {
 }
 
@@ -36,9 +34,9 @@ void FieldClass153570::func_0020BDA0()
  * @brief Copy the source channel.
  * @param other Source channel.
  */
-void FieldClass153570::func_0020BD00(FieldClass154D20* other)
+void FieldBoundShapeChannel::copy_channel(FieldShapeChannel* other)
 {
-    FieldClass153570* source = static_cast<FieldClass153570*>(other);
+    FieldBoundShapeChannel* source = static_cast<FieldBoundShapeChannel*>(other);
     field_copy_volume(this, source);
     unk90.prefix.unk00 = source->unk90.prefix.unk00;
     unk90.prefix.flags = source->unk90.prefix.flags;
@@ -118,7 +116,7 @@ static inline FieldVec4B* field_sphere_at(FieldVec4B* spheres, s32 index)
  * @param channel Channel to update.
  * @param sphere Centre with the radius as w.
  */
-static inline void field_store_sphere(FieldClass153570* channel, const FieldVec4B& sphere)
+static inline void field_store_sphere(FieldBoundShapeChannel* channel, const FieldVec4B& sphere)
 {
     reinterpret_cast<FieldVec4B&>(channel->unkD0) = sphere;
 }
@@ -141,10 +139,10 @@ static inline void field_reset_spheres(FieldVec4B* spheres, float radius)
  *        around all three.
  * @param channel Channel to update.
  */
-void func_0024C6E0(FieldClass153570* channel)
+void func_0024C6E0(FieldBoundShapeChannel* channel)
 {
     FieldShapeData30* shape = channel->unk00;
-    func_0024CA20(&channel->volume.bounds, reinterpret_cast<const FieldVec4A*>(&shape->min),
+    channel->volume.bounds.set_box(reinterpret_cast<const FieldVec4A*>(&shape->min),
                   reinterpret_cast<const FieldVec4A*>(&shape->max));
 
     float radius = channel->volume.bounds.half_size.x > channel->volume.bounds.half_size.z ? channel->volume.bounds.half_size.x
@@ -215,23 +213,22 @@ static inline void field_set_bounds_sphere(FieldBounds40* bounds, float scale)
 
 /**
  * @brief Set a box's corners, then derive the sphere around it and its half size.
- * @param bounds Box to set.
  * @param min Minimum corner.
  * @param max Maximum corner.
  */
-void func_0024CA20(FieldBounds40* bounds, const FieldVec4A* min, const FieldVec4A* max)
+void FieldBounds40::set_box(const FieldVec4A* min, const FieldVec4A* max)
 {
-    reinterpret_cast<FieldVec4B&>(bounds->min) = *min;
-    reinterpret_cast<FieldVec4B&>(bounds->max) = *max;
-    field_set_bounds_sphere(bounds, 0.5f);
-    bounds->half_size.x = 0.5f * (bounds->max.x - bounds->min.x);
-    bounds->half_size.y = 0.5f * (bounds->max.y - bounds->min.y);
-    bounds->half_size.z = 0.5f * (bounds->max.z - bounds->min.z);
-    bounds->half_size.w = 1.0f;
+    reinterpret_cast<FieldVec4B&>(this->min) = *min;
+    reinterpret_cast<FieldVec4B&>(this->max) = *max;
+    field_set_bounds_sphere(this, 0.5f);
+    half_size.x = 0.5f * (this->max.x - this->min.x);
+    half_size.y = 0.5f * (this->max.y - this->min.y);
+    half_size.z = 0.5f * (this->max.z - this->min.z);
+    half_size.w = 1.0f;
 }
 
 /** @brief Set up the embedded single-shape data. */
-FieldClass153570::FieldClass153570()
+FieldBoundShapeChannel::FieldBoundShapeChannel()
 {
     unkC8 = 3;
     unkCB = 0;
@@ -249,5 +246,4 @@ FieldClass153570::FieldClass153570()
     unkC9 = unkC8;
     unkCA = 0x20;
     unkCE = 0;
-}
 }

@@ -34,7 +34,6 @@
 #include "ee.h"
 #include "main/resident_data.h"
 
-extern "C" {
 extern LibResidentUpdateList* D_001B6660;
 extern LibListObject* D_001B665C;
 extern LibListObject* g_image_registry;
@@ -61,7 +60,6 @@ extern LibTrackPool<LibPooledFloatQuaternionTrack>* g_float_quaternion_track_poo
 extern LibTrackPool<LibPooledQuaternionCurveTrack>* g_quaternion_curve_track_pool;
 extern LibTrackPool<LibPooledQuaternionTrack>* g_quaternion_track_pool;
 extern void* g_display_callbacks;
-}
 
 /**
  * @brief Detach a list object from its owner.
@@ -73,7 +71,7 @@ static inline void lib_detach(LibListObject& object)
 }
 
 /** @brief Destroy Lib's global objects, free their storage and clear the pointers. */
-extern "C" void lib_shutdown(void)
+void lib_shutdown(void)
 {
     lib_detach(*D_001B6660);
     D_001B6660->destroy();
@@ -205,7 +203,7 @@ class LibClass1791E0 : public LibListObject
  * @param first First extra renderer argument; with second, both nonzero turn the extra renderer state on.
  * @param second Second extra renderer argument.
  */
-extern "C" void lib_initialize(LibCameraContext* display, s32 depth_far, s32 texture_cache_size, s32 texture_cache_blocks,
+void lib_initialize(LibCameraContext* display, s32 depth_far, s32 texture_cache_size, s32 texture_cache_blocks,
                                s32 node_count, s32 first, s32 second)
 {
     ResidentSystem* system = resident_get_system();
@@ -302,7 +300,7 @@ extern "C" void lib_initialize(LibCameraContext* display, s32 depth_far, s32 tex
     if (first && second)
     {
         LibRendererExtra* extra = static_cast<LibRenderer*>(g_renderer)->extra;
-        func_004209C0(reinterpret_cast<LibClass1727E0*>(extra), first, second);
+        reinterpret_cast<LibClass1727E0*>(extra)->func_004209C0(first, second);
         extra->enabled = 1;
         D_001B6550 = 1;
     }

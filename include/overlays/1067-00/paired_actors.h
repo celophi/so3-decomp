@@ -5,7 +5,6 @@
 #include "overlays/1067-00/field_object.h"
 #include "overlays/1067-00/arc_effect.h"
 
-#ifdef __cplusplus
 class FieldClass15A6B0;
 class FieldClass15AAB0;
 struct FieldFloat48;
@@ -18,47 +17,21 @@ struct FieldState28;
 struct FieldTable14;
 struct FieldThing;
 struct FieldVec4A;
-#else
-typedef struct FieldClass15A6B0 FieldClass15A6B0;
-typedef struct FieldClass15AAB0 FieldClass15AAB0;
-typedef struct FieldFloat48 FieldFloat48;
-typedef struct FieldGrid20 FieldGrid20;
-typedef struct FieldList FieldList;
-typedef struct FieldMotion FieldMotion;
-typedef struct FieldPair FieldPair;
-typedef struct FieldSelector FieldSelector;
-typedef struct FieldState28 FieldState28;
-typedef struct FieldTable14 FieldTable14;
-typedef struct FieldThing FieldThing;
-typedef struct FieldVec4A FieldVec4A;
-#endif
 
 /** A 16-byte script-resource record with a signed key and opaque payload. */
-typedef struct FieldScriptRecord217590
+typedef struct FieldScriptRecord
 {
     s32 unk00;
     u32 offset;
     u32 packet;
     u8 unk0c[4];
-} FieldScriptRecord217590;
-
-#ifdef __cplusplus
-extern "C" {
-#endif
-
-/**
- * @brief Find a record in the script resource's sentinel-terminated table.
- * @param object Script receiver containing the resource header.
- * @param key Record key to find, or -1 to return the first record.
- * @return Matching record, or null when the table is absent or the key is missing.
- */
-FieldScriptRecord217590* func_00217590(FieldScriptObject151D40* object, s32 key);
+} FieldScriptRecord;
 
 /**
  * @brief Decrease a positive float by the current field time step.
  * @param object Receiver containing the float at offset 0x48.
  */
-void func_002C95B0(FieldFloat48* object);
+void decrease_by_time_step(FieldFloat48* object);
 
 /**
  * @brief Set the motion selector, rate and flag.
@@ -67,7 +40,7 @@ void func_002C95B0(FieldFloat48* object);
  * @param index Selector, or -1 to reuse the current selector.
  * @param rate New rate.
  */
-void func_002C5640(FieldMotion* object, u8 value, s16 index, float rate);
+void set_motion_selector(FieldMotion* object, u8 value, s16 index, float rate);
 
 /**
  * @brief Start a motion when its flags permit it.
@@ -82,7 +55,7 @@ void func_002C5A10(FieldMotion* object, s32 value, s32 mode, float rate);
  * @brief Mark matching linked-list nodes and clear the owner state.
  * @param object List owner to update.
  */
-void func_002C7780(FieldList* object);
+void mark_matching_nodes(FieldList* object);
 
 /**
  * @brief Return the fixed value 3.
@@ -345,27 +318,6 @@ void* func_002CA3F0(FieldTable14* object, u32 index);
 void* func_002CA400(FieldGrid20* object, u32 column, u32 row);
 
 /**
- * @brief Read the word at offset 0x1C.
- * @param object Receiver to read.
- * @return The stored word.
- */
-u32 func_002CA420(const FieldWord1C* object);
-
-/**
- * @brief Read the word at offset 0xC.
- * @param object Receiver to read.
- * @return The stored word.
- */
-u32 func_002CA430(const FieldWord0C* object);
-
-/**
- * @brief Read the word at offset 0x10.
- * @param object Receiver to read.
- * @return The stored word.
- */
-u32 func_002CA440(const FieldWord10* object);
-
-/**
  * @brief Return the fixed value one.
  * @param object Receiver of the call.
  * @return One.
@@ -373,26 +325,14 @@ u32 func_002CA440(const FieldWord10* object);
 int func_002CA450(void* object);
 
 /**
- * @brief Test the word at offset 0x14.
- * @param object Receiver to test.
- * @return True when the word is nonzero.
- */
-bool func_002CA460(const FieldWord14* object);
-
-/**
  * @brief Return the float value one.
  * @param object Receiver of the call.
  * @return One as a float.
  */
 float func_002CABA0(void* object);
-#ifdef __cplusplus
-}
-#endif
-
-#ifdef __cplusplus
 
 /** Partial 0x40-byte grid element with vtable D_15AB58 in main data. */
-class FieldClass15AB58 : public FieldClass154E70
+class FieldClass15AB58 : public FieldGridElement
 {
 public:
     /** @brief Start with a 60.0 extent. */
@@ -406,7 +346,7 @@ public:
 };
 
 /** Partial grid of FieldClass15AB58 cells with vtable D_15AB70 in main data. */
-class FieldClass15AB70 : public FieldClass154D50
+class FieldClass15AB70 : public FieldGrid
 {
 public:
     /** @brief Start with no storage. */
@@ -415,11 +355,24 @@ public:
     /** @brief Release the cells, the bit set and the secondary elements. */
     virtual ~FieldClass15AB70();
 
+    /**
+     * @brief Copy another grid's size and reallocate this grid to match.
+     * @param other Grid whose size is copied.
+     */
+    void copy_settings(const FieldClass15AB70* other);
+
+    /**
+     * @brief Reallocate the cells, the bit set and the secondary elements for a new size.
+     * @param rows Cell count.
+     * @param columns Secondary elements per cell plus one.
+     */
+    void resize(s32 rows, s32 columns);
+
     u8* unk14;
     FieldClass15AB58* unk18;
-    FieldBitset154E80* unk1C;
+    FieldGridBitset* unk1C;
     u8* unk20;
-    FieldClass154E60* unk24;
+    FieldGridSubElement* unk24;
 };
 
 /** Partial FieldClass15AB70 with vtable D_15A8D0 in main data. */
@@ -459,10 +412,10 @@ public:
      * @param output FieldGridOutputRecord records, each cell written at the start of its row.
      * @param preserve_row_vector Nonzero to keep the first secondary element's vector.
      */
-    virtual void func_002729A0(s32 capacity, void* output, s32 preserve_row_vector);
+    virtual void advance_into_batch(s32 capacity, void* output, s32 preserve_row_vector);
 
-    FieldResourceHeader273720* frame_header;
-    FieldResourceRecord273720* frame_records;
+    FieldGridFrameHeader* frame_header;
+    FieldGridFrameRecord* frame_records;
     u8 skip_frame_playback;
 };
 
@@ -476,7 +429,7 @@ class FieldClass15A800 : public FieldClass15A9A0
 public:
     virtual ~FieldClass15A800();
 
-    // FieldClass154D50 slot overrides; their bodies are still free functions at the slot addresses.
+    // FieldGrid slot overrides; their bodies are still free functions at the slot addresses.
     virtual void func_slot0c();
 
     virtual s32 func_slot18(s32 capacity, void* output);
@@ -491,7 +444,7 @@ public:
 
     virtual void func_slot2c();
 
-    virtual FieldBitset154E80* func_slot30();
+    virtual FieldGridBitset* func_slot30();
 
     virtual void func_slot34();
 
@@ -577,7 +530,7 @@ public:
     u8 unk24[0xC];
     FieldVec4A unk30;
     FieldClass15A6B0* parts[5];
-    FieldClass150F90* unk54;
+    FieldObject* unk54;
     float unk58;
     s8 unk5c;
     u8 unk5d;
@@ -735,7 +688,7 @@ public:
     virtual ~FieldClass15AAB0();
 
     /** @brief Delete the child, then detach this object and queue it for release. */
-    virtual void func_001DD7B0();
+    virtual void release();
 
     /** @brief Run the node's turn, swap, lift, drop and return steps, then count its timer down. */
     virtual void update();
@@ -764,6 +717,5 @@ public:
     u8 unk47_6 : 1;
     u8 unk47_7 : 1;
 };
-#endif
 
 #endif

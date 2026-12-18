@@ -10,8 +10,6 @@
 #include "sdk/main/libgraph_0012EAC8.h"
 #include "overlays/lib/transform.h"
 
-#ifdef __cplusplus
-
 /** Transform that faces an optional target with a roll about the viewing direction. */
 class LibLookAtTransform : public LibTransform
 {
@@ -33,6 +31,5 @@ public:
     LibTransform* look_at_target;
     float roll_angle;
 };
-#endif
 
 #endif

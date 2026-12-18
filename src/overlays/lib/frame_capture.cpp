@@ -39,7 +39,7 @@
 
 class LibCameraContext;
 
-extern "C" u64 D_001B6560;
+extern u64 D_001B6560;
 
 #pragma inline_depth(7)
 
@@ -58,7 +58,7 @@ void LibClass1747C0::render()
 {
 }
 
-extern "C" float D_00508230[];
+extern float D_00508230[];
 
 /**
  * @brief Return the shared bounding sphere every object of this class uses.
@@ -102,13 +102,13 @@ void LibClass174840::complete_dma(u32 channel)
 }
 
 /** @brief Queue the receiver's DMA callback interface. */
-extern "C" s32 func_0044C110(LibCallbackTransform* object)
+s32 LibCallbackTransform::func_0044C110()
 {
-    LibDmaCallbacks* submission = static_cast<LibDmaCallbacks*>(object);
+    LibDmaCallbacks* submission = static_cast<LibDmaCallbacks*>(this);
     return resident_dma_queue_push(g_vif1_dma_queue, reinterpret_cast<DmaSubmission*>(submission));
 }
 
-extern "C" float D_001B6554;
+extern float D_001B6554;
 
 /**
  * @brief Copy the current frame into a texture: draw it into a reserved area in vertical strips, then restore the
@@ -250,7 +250,7 @@ void LibClass174840::build_packet(const void* matrix, void* context)
     *cursor++ = GS_REGISTER_TEST_1;
     *cursor++ = unk9d == 0 ? 1ULL : 0x61ULL;
     *cursor++ = GS_REGISTER_TEX1_1;
-    u32 base = (u32)(func_004DBC70(static_cast<LibCameraContext*>(unk94)) << 13) >> 8;
+    u32 base = (u32)(static_cast<LibCameraContext*>(unk94)->func_004DBC70() << 13) >> 8;
     *cursor++ = (s64)(s32)(area->unk10 << 20 | (base | (area->width / 64) << 14) | 0x28000000) |
                 (0x8000ULL << 16 | 2ULL << 32);
     *cursor++ = GS_REGISTER_TEX0_1;
@@ -353,15 +353,15 @@ void LibClass174840::build_packet(const void* matrix, void* context)
     *cursor++ = GS_REGISTER_TEX1_1;
     *cursor++ = 0;
     *cursor++ = GS_REGISTER_TEXFLUSH;
-    *cursor++ = func_004DBCA0(static_cast<LibCameraContext*>(unk94), 0);
+    *cursor++ = static_cast<LibCameraContext*>(unk94)->func_004DBCA0(0);
     *cursor++ = GS_REGISTER_FRAME_1;
-    *cursor++ = func_004DBCA0(static_cast<LibCameraContext*>(unk94), 1);
+    *cursor++ = static_cast<LibCameraContext*>(unk94)->func_004DBCA0(1);
     *cursor++ = GS_REGISTER_ZBUF_1;
-    *cursor++ = func_004DBCA0(static_cast<LibCameraContext*>(unk94), 2);
+    *cursor++ = static_cast<LibCameraContext*>(unk94)->func_004DBCA0(2);
     *cursor++ = GS_REGISTER_XYOFFSET_1;
-    *cursor++ = func_004DBCA0(static_cast<LibCameraContext*>(unk94), 3);
+    *cursor++ = static_cast<LibCameraContext*>(unk94)->func_004DBCA0(3);
     *cursor++ = GS_REGISTER_SCISSOR_1;
-    *cursor++ = func_004DBCA0(static_cast<LibCameraContext*>(unk94), 4);
+    *cursor++ = static_cast<LibCameraContext*>(unk94)->func_004DBCA0(4);
     *cursor++ = GS_REGISTER_TEST_1;
     resident_packet_align_cursor(packet, reinterpret_cast<u8*>(cursor));
     qwc = resident_packet_end_unmask_path3(packet);
@@ -405,34 +405,32 @@ LibClass174840::LibClass174840(void* unk94)
 
 /**
  * @brief Set the receiver's byte at offset 0x60 to 8.
- * @param object Receiver to update.
  */
-extern "C" void func_0044D070(LibObjectByte60* object)
+void LibObjectByte60::func_0044D070()
 {
-    object->unk60 = 8;
+    unk60 = 8;
 }
 
 /**
  * @brief Return the address of D_00508230.
  * @return The data symbol's address.
  */
-extern "C" const void* func_0044D080(void)
+const void* func_0044D080(void)
 {
     return D_00508230;
 }
 
 /**
  * @brief Clear the intrusive owner and invoke the base transform release.
- * @param object Transform owner to detach.
  */
-extern "C" void func_0044D090(LibTransformOwner* object)
+void LibTransformOwner::func_0044D090()
 {
-    object->owner = 0;
-    object->LibTransformOwner::destroy();
+    owner = 0;
+    this->LibTransformOwner::destroy();
 }
 
 /** TEX0_1 value LibClass1748D0 draws with. */
-extern "C" u64 D_001B6560;
+extern u64 D_001B6560;
 
 // TODO: The resource widget's destructor inlines its base's, which other modules keep out of line, so the base
 // destructor is only inline in this unit.

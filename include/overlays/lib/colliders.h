@@ -5,8 +5,6 @@
 #include "vu0.h"
 #include "overlays/lib/grid_cells.h"
 
-#ifdef __cplusplus
-
 /** Partial transform with vtable D_173B10 in main data. */
 class LibClass173B10 : public LibClass173BB0
 {
@@ -72,6 +70,5 @@ public:
     LibMatrix44Value previous_transform;
     LibMatrix44Value unk340;
 };
-#endif
 
 #endif

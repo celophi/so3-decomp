@@ -1,7 +1,6 @@
 #include "include_asm.h"
 #include "overlays/3454-00/text_001ED3E0.h"
-
-extern "C" {
+#include "overlays/lib/clip_region.h"
 
 void* func_001F30E0(void* object);
 
@@ -311,7 +310,14 @@ INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_001ED3E0", func_001F85
 
 INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_001ED3E0", func_001F8B70);
 
-INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_001ED3E0", func_001F8C90);
+/** @brief Free the packet storage unless it is borrowed. */
+LibPacketBuffer::~LibPacketBuffer()
+{
+    if (!unk14)
+    {
+        delete unk04;
+    }
+}
 
 INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_001ED3E0", func_001F8D00);
 
@@ -347,4 +353,3 @@ INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_001ED3E0", func_001FBC
 
 INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_001ED3E0", func_001FBD50);
 
-}

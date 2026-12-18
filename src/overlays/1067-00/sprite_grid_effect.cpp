@@ -16,7 +16,7 @@
 #include "sdk/main/libm_guess_0013F3E0.h"
 #include "overlays/1067-00/field_class_154E20_inlines.h"
 
-extern "C" void func_004D1320(LibRenderer* renderer);
+void func_004D1320(LibRenderer* renderer);
 
 FieldClass154F30::~FieldClass154F30()
 {
@@ -27,10 +27,10 @@ u32 func_002737A0(void* object)
     return 0x3;
 }
 
-void func_002737B0(FieldClass154F30* object, const FieldFloatSourceAF0* source)
+void FieldClass154F30::func_002737B0(const FieldFloatSourceAF0* source)
 {
-    object->unk28 = 0;
-    object->unkE4 = source->unkAF0;
+    unk28 = 0;
+    unkE4 = source->unkAF0;
 }
 
 float func_002737C0(void* object)
@@ -69,11 +69,11 @@ void FieldClass154F30::resize(s32 rows, s32 columns)
     if (g_field_allocation_heap != 0)
     {
         resident_exchange_allocation_heap(g_field_allocation_heap);
-        unk1C = new (0) FieldBitset154E80(rows);
+        unk1C = new (0) FieldGridBitset(rows);
     }
     else
     {
-        unk1C = new (0) FieldBitset154E80(rows);
+        unk1C = new (0) FieldGridBitset(rows);
 
         if (unk1C == 0)
         {
@@ -268,10 +268,10 @@ void FieldClass1552A0::func_slot20()
         count = 1;
     }
 
-    FieldClass152410* owner = static_cast<FieldClass152410*>(g_field_context_ref->context->unk14);
-    FieldClass153CD0* loader = reinterpret_cast<FieldClass153CD0*>(g_field_context_ref->context->unk08);
-    FieldClass1514D0* eye = &owner->unk30;
-    FieldClass151460* focus = &owner->unk250;
+    FieldCamera* owner = static_cast<FieldCamera*>(g_field_context_ref->context->camera);
+    FieldLoader* loader = reinterpret_cast<FieldLoader*>(g_field_context_ref->context->loader);
+    FieldCameraMotion* eye = &owner->unk30;
+    FieldTransformMotion* focus = &owner->unk250;
     FieldClass1550E8* cell = 0;
     float drift_x = 100.0f * (-unk30.w * lib_cosine_degree9(unk40));
     float drift_z = 100.0f * (-unk30.w * lib_sine_degree9(unk40));
@@ -296,7 +296,7 @@ void FieldClass1552A0::func_slot20()
         pitch = ee_abs(pitch);
     }
 
-    FieldVec4B offset(static_cast<FieldClass152430*>(g_field_context_ref->context->unk18)->unk180);
+    FieldVec4B offset(static_cast<FieldActor*>(g_field_context_ref->context->player)->displacement);
     offset *= 400.0f;
     offset.y = 0.0f;
     // TODO: The target keeps height_at's area loop as dead code reading a null point; a null argument is the only way
@@ -344,7 +344,7 @@ void FieldClass1552A0::func_slot20()
             float frame_seconds = 1.0f / 60.0f;
             FieldGridFrameState* frame = &motion->frame;
             *reinterpret_cast<FieldQword*>(frame) = 0;
-            FieldResourceRecord273720* records = unk18->image ? reinterpret_cast<FieldResourceRecord273720*>(unk18->image->pixels) : 0;
+            FieldGridFrameRecord* records = unk18->image ? reinterpret_cast<FieldGridFrameRecord*>(unk18->image->pixels) : 0;
             frame->remaining_time = frame_seconds * records->duration_frames;
 
             const FieldVec4A* viewer = &eye->unk10;
@@ -362,7 +362,7 @@ void FieldClass1552A0::func_slot20()
             if (unk68_1)
             {
                 position.y = floor;
-                float ground = func_00258F80(loader, &position);
+                float ground = loader->lowest_ground_height(&position);
 
                 if (ground < floor)
                 {
@@ -397,7 +397,7 @@ void FieldClass1552A0::update()
 {
     if (!unk20_2)
     {
-        if (g_field_context_ref->context->unk08->current_object)
+        if (g_field_context_ref->context->loader->current_object)
         {
             func_slot34();
             unk20_2 = 1;
@@ -475,7 +475,7 @@ void FieldClass1552A0::func_slot1c(LibObject1751A0* target)
     target->unkae0 = 1;
     target->unkaa4 = 1.0f;
 
-    void* data = func_00201EA0(g_field_context_ref->context->unk2c, LIB_IMAGE_SET_CHUNK_MAGIC, 0, 0);
+    void* data = g_field_context_ref->context->archives->find_entry_data(LIB_IMAGE_SET_CHUNK_MAGIC, 0, 0);
 
     if (data)
     {
@@ -667,7 +667,7 @@ void FieldClass1552A0::func_slot3c(s32 enabled)
  * @param output FieldGridOutputRecord records, each cell written at the start of its row.
  * @param preserve_row_vector Nonzero to keep the first secondary element's vector.
  */
-void FieldClass1551D0::func_002729A0(s32 capacity, void* output, s32 preserve_row_vector)
+void FieldClass1551D0::advance_into_batch(s32 capacity, void* output, s32 preserve_row_vector)
 {
     if (frame_header == 0)
     {
@@ -926,18 +926,18 @@ void FieldClass1551D0::func_002729A0(s32 capacity, void* output, s32 preserve_ro
     }
 }
 
-void func_00275AD0(FieldResourceOwner273720* object, FieldResourceHeader273720* header, FieldResourceRecord273720* records)
+void FieldResourceOwner273720::func_00275AD0(FieldGridFrameHeader* header, FieldGridFrameRecord* records)
 {
-    object->unk2C = header;
-    object->unk30 = records;
+    unk2C = header;
+    unk30 = records;
 
-    if (object->unk2C->frame_count == 1)
+    if (unk2C->frame_count == 1)
     {
-        object->unk34 = 1;
+        unk34 = 1;
     }
     else
     {
-        object->unk34 = 0;
+        unk34 = 0;
     }
 }
 
@@ -946,52 +946,48 @@ s32 func_00275B10(void* object)
     return 0;
 }
 
-void func_00275B20(FieldClass1552E0* object)
+void FieldClass1552E0::func_00275B20()
 {
 }
 
-float func_00275B30(FieldClass1552E0* object)
+float FieldClass1552E0::func_00275B30()
 {
     return 100.0f;
 }
 
 /**
  * @brief Leave the receiver unchanged for the default scalar callback.
- * @param object Callback receiver.
  * @param value Scalar value supplied by the caller.
  */
-void func_00275B40(FieldClass1552E0* object, float value)
+void FieldClass1552E0::func_00275B40(float value)
 {
 }
 
-void func_00275B50(void* object, FieldResourceHeader273720* header, FieldResourceRecord273720* records)
-{
-}
-
-/**
- * @brief Leave the receiver unchanged for the default scalar callback.
- * @param object Callback receiver.
- * @param value Scalar value supplied by the caller.
- */
-void func_00275B60(FieldClass1552E0* object, u8 value)
+void func_00275B50(void* object, FieldGridFrameHeader* header, FieldGridFrameRecord* records)
 {
 }
 
 /**
  * @brief Leave the receiver unchanged for the default scalar callback.
- * @param object Callback receiver.
  * @param value Scalar value supplied by the caller.
  */
-void func_00275B70(FieldClass1552E0* object, float value)
+void FieldClass1552E0::func_00275B60(u8 value)
 {
 }
 
 /**
  * @brief Leave the receiver unchanged for the default scalar callback.
- * @param object Callback receiver.
  * @param value Scalar value supplied by the caller.
  */
-void func_00275B80(FieldClass1552E0* object, float value)
+void FieldClass1552E0::func_00275B70(float value)
+{
+}
+
+/**
+ * @brief Leave the receiver unchanged for the default scalar callback.
+ * @param value Scalar value supplied by the caller.
+ */
+void FieldClass1552E0::func_00275B80(float value)
 {
 }
 
@@ -999,26 +995,24 @@ void func_00275B90(void* object)
 {
 }
 
-s32 func_00275BA0(FieldClass1552E0* object)
+s32 FieldClass1552E0::func_00275BA0()
 {
     return 0;
 }
 
 /**
  * @brief Leave the receiver unchanged for the default scalar callback.
- * @param object Callback receiver.
  * @param value Scalar value supplied by the caller.
  */
-void func_00275BB0(FieldClass1552E0* object, u8 value)
+void FieldClass1552E0::func_00275BB0(u8 value)
 {
 }
 
 /**
  * @brief Leave the receiver unchanged for the default scalar callback.
- * @param object Callback receiver.
  * @param value Scalar value supplied by the caller.
  */
-void func_00275BC0(FieldClass1552E0* object, u8 value)
+void FieldClass1552E0::func_00275BC0(u8 value)
 {
 }
 
@@ -1026,44 +1020,40 @@ void func_00275BD0(void* object)
 {
 }
 
-s32 func_00275BE0(FieldClass1552E0* object)
+s32 FieldClass1552E0::func_00275BE0()
 {
     return 0;
 }
 
 /**
  * @brief Leave the receiver unchanged for the default scalar callback.
- * @param object Callback receiver.
  * @param value Scalar value supplied by the caller.
  */
-void func_00275BF0(FieldClass1552E0* object, u8 value)
+void FieldClass1552E0::func_00275BF0(u8 value)
 {
 }
 
 /**
  * @brief Leave the receiver unchanged for the default scalar callback.
- * @param object Callback receiver.
  * @param value Scalar value supplied by the caller.
  */
-void func_00275C00(FieldClass1552E0* object, float value)
+void FieldClass1552E0::func_00275C00(float value)
 {
 }
 
 /**
  * @brief Leave the receiver unchanged for the default scalar callback.
- * @param object Callback receiver.
  * @param value Scalar value supplied by the caller.
  */
-void func_00275C10(FieldClass1552E0* object, float value)
+void FieldClass1552E0::func_00275C10(float value)
 {
 }
 
 /**
  * @brief Leave the receiver unchanged for the default scalar callback.
- * @param object Callback receiver.
  * @param value Scalar value supplied by the caller.
  */
-void func_00275C20(FieldClass1552E0* object, u8 value)
+void FieldClass1552E0::func_00275C20(u8 value)
 {
 }
 
@@ -1091,10 +1081,9 @@ void func_00275C70(void* object, float value)
 
 /**
  * @brief Report the default floating-point value.
- * @param object Callback receiver.
  * @return Always zero.
  */
-float func_00275C80(FieldClass1552E0* object)
+float FieldClass1552E0::func_00275C80()
 {
     return 0.0f;
 }
@@ -1107,45 +1096,41 @@ void func_00275CA0(void* object)
 {
 }
 
-u8 func_00275CB0(FieldClass1552E0* object)
+u8 FieldClass1552E0::func_00275CB0()
 {
     return 0;
 }
 
 /**
  * @brief Leave the receiver unchanged for the default scalar callback.
- * @param object Callback receiver.
  * @param value Scalar value supplied by the caller.
  */
-void func_00275CC0(FieldClass1552E0* object, u8 value)
+void FieldClass1552E0::func_00275CC0(u8 value)
 {
 }
 
 /**
  * @brief Report the default byte value.
- * @param object Callback receiver.
  * @return Always zero.
  */
-u8 func_00275CD0(FieldClass1552E0* object)
+u8 FieldClass1552E0::func_00275CD0()
 {
     return 0;
 }
 
 /**
  * @brief Leave the receiver unchanged for the default scalar callback.
- * @param object Callback receiver.
  * @param value Scalar value supplied by the caller.
  */
-void func_00275CE0(FieldClass1552E0* object, float value)
+void FieldClass1552E0::func_00275CE0(float value)
 {
 }
 
 /**
  * @brief Report the default floating-point value.
- * @param object Callback receiver.
  * @return Always zero.
  */
-float func_00275CF0(FieldClass1552E0* object)
+float FieldClass1552E0::func_00275CF0()
 {
     return 0.0f;
 }
@@ -1164,92 +1149,90 @@ FieldClass1552E0::FieldClass1552E0()
     unk24 = 0;
 }
 
-FieldClass1550E8* func_00275D70(FieldClass1552E0* object, s32 index)
+FieldClass1550E8* FieldClass1552E0::func_00275D70(s32 index)
 {
-    return &object->unk14[index];
+    return &unk14[index];
 }
 
-FieldObject154E60* func_00275D80(FieldClass1552E0* object, s32 row, s32 column)
+FieldObject154E60* FieldClass1552E0::func_00275D80(s32 row, s32 column)
 {
-    return &object->unk20[row * (object->unk10 - 1) + column];
+    return &unk20[row * (unk10 - 1) + column];
 }
 
-FieldBitset154E80* func_00275DA0(FieldClass1552E0* object)
+FieldGridBitset* FieldClass1552E0::func_00275DA0()
 {
-    return object->unk1C;
+    return unk1C;
 }
 
-s32 func_00275DB0(FieldClass1552E0* object)
+s32 FieldClass1552E0::func_00275DB0()
 {
-    return object->unk0C;
+    return unk0C;
 }
 
-s32 func_00275DC0(FieldClass1552E0* object)
+s32 FieldClass1552E0::func_00275DC0()
 {
-    return object->unk10;
+    return unk10;
 }
 
-u32 func_00275DD0(FieldClass1552E0* object)
+u32 FieldClass1552E0::func_00275DD0()
 {
     return 0x20;
 }
 
-bool func_00275DE0(FieldClass1552E0* object)
+bool FieldClass1552E0::func_00275DE0()
 {
-    return object->unk14 != 0;
+    return unk14 != 0;
 }
 
 /**
  * @brief Copy another grid's size and reallocate this grid to match.
- * @param object Grid to resize.
  * @param other Grid whose size is copied.
  */
-void func_00275DF0(FieldClass1552E0* object, const FieldClass1552E0* other)
+void FieldClass1552E0::copy_settings(const FieldClass1552E0* other)
 {
-    object->unk0C = other->unk0C;
-    object->unk10 = other->unk10;
-    object->resize(object->unk0C, object->unk10);
+    unk0C = other->unk0C;
+    unk10 = other->unk10;
+    resize(unk0C, unk10);
 }
 
 /**
  * @brief Reallocate the cells, the bit set and the secondary elements for a new size.
- * @param object Grid to resize.
  * @param rows Cell count.
  * @param columns Secondary elements per cell plus one.
  */
-void func_00275E30(FieldClass1552E0* object, s32 rows, s32 columns)
+void FieldClass1552E0::resize(s32 rows, s32 columns)
 {
-    object->unk14 = 0;
-    object->unk20 = 0;
-    delete[] object->unk18;
-    object->unk18 = new (0) FieldClass1550E8[rows + 2];
+    unk14 = 0;
+    unk20 = 0;
+    delete[] unk18;
+    unk18 = new (0) FieldClass1550E8[rows + 2];
 
-    if (object->unk18 == 0)
+    if (unk18 == 0)
     {
         return;
     }
 
-    delete object->unk1C;
+    delete unk1C;
 
     if (g_field_allocation_heap != 0)
     {
         void* heap = resident_exchange_allocation_heap(g_field_allocation_heap);
-        object->unk1C = new (0) FieldBitset154E80(rows);
+        unk1C = new (0) FieldGridBitset(rows);
 
-        if (object->unk1C == 0)
+        if (unk1C == 0)
         {
-            delete[] object->unk18;
-            object->unk18 = 0;
+            delete[] unk18;
+            unk18 = 0;
             resident_exchange_allocation_heap(heap);
             return;
         }
 
-        if (object->unk1C->unk08 == 0)
+        if (unk1C->unk08 == 0)
         {
-            delete[] object->unk18;
-            object->unk18 = 0;
-            delete object->unk1C;
-            object->unk1C = 0;
+            delete[] unk18;
+            unk18 = 0;
+            delete unk1C;
+            unk1C = 0;
             resident_exchange_allocation_heap(heap);
             return;
         }
@@ -1258,58 +1241,58 @@ void func_00275E30(FieldClass1552E0* object, s32 rows, s32 columns)
     }
     else
     {
-        object->unk1C = new (0) FieldBitset154E80(rows);
+        unk1C = new (0) FieldGridBitset(rows);
 
-        if (object->unk1C == 0)
+        if (unk1C == 0)
         {
-            delete[] object->unk18;
-            object->unk18 = 0;
+            delete[] unk18;
+            unk18 = 0;
             return;
         }
 
-        if (object->unk1C->unk08 == 0)
+        if (unk1C->unk08 == 0)
         {
-            delete[] object->unk18;
-            object->unk18 = 0;
-            delete object->unk1C;
-            object->unk1C = 0;
+            delete[] unk18;
+            unk18 = 0;
+            delete unk1C;
+            unk1C = 0;
             return;
         }
     }
 
     if (columns > 1)
     {
-        delete[] object->unk24;
-        object->unk24 = new (0) FieldClass154E60[rows * (columns - 1) + 2];
+        delete[] unk24;
+        unk24 = new (0) FieldGridSubElement[rows * (columns - 1) + 2];
 
-        if (object->unk24 == 0)
+        if (unk24 == 0)
         {
-            delete[] object->unk18;
-            object->unk18 = 0;
-            delete object->unk1C;
-            object->unk1C = 0;
+            delete[] unk18;
+            unk18 = 0;
+            delete unk1C;
+            unk1C = 0;
             return;
         }
     }
     else
     {
-        delete[] object->unk24;
-        object->unk24 = 0;
+        delete[] unk24;
+        unk24 = 0;
     }
 
-    if (object->unk18 != 0)
+    if (unk18 != 0)
     {
-        object->unk14 = object->unk18 + 1;
+        unk14 = unk18 + 1;
     }
 
-    if (object->unk24 != 0)
+    if (unk24 != 0)
     {
-        object->unk20 = (FieldObject154E60*)(object->unk24 + 1);
+        unk20 = (FieldObject154E60*)(unk24 + 1);
     }
 
-    object->unk0C = rows;
-    object->unk10 = columns;
-    object->unk1C->clear();
+    unk0C = rows;
+    unk10 = columns;
+    unk1C->clear();
 }
 
 FieldClass1552E0::~FieldClass1552E0()
@@ -1319,7 +1302,7 @@ FieldClass1552E0::~FieldClass1552E0()
     delete[] unk24;
 }
 
-float func_00276460(FieldClass1552E0* object)
+float FieldClass1552E0::func_00276460()
 {
     return 1.0f;
 }

@@ -18,10 +18,6 @@
 #include "overlays/lib/particle_grid_inlines.h"
 #include "main/utility.h"
 
-extern "C" void func_0042D9B0(LibClass173490* entry, const LibVector4* position, const LibVector4* amount);
-
-extern "C" {
-
 /** @brief Destroy the transform. */
 LibClass173B10::~LibClass173B10()
 {
@@ -217,7 +213,7 @@ bool LibClass173C40::collide(const LibVector4* previous, const LibVector4* posit
             amount.z = z;
             amount.w = 1.0f;
             LibVector4* spread = &amount;
-            func_0042D9B0(ripple, &point, spread);
+            ripple->func_0042D9B0(&point, spread);
         }
     }
 
@@ -418,10 +414,9 @@ bool func_0043CBF0(LibColliderList* list, const LibVector4* previous, const LibV
 /**
  * @brief Bring a transform's matrices up to date and run every collider in a list against it, passing a copy of its
  *        inverse with the rotation rows normalised.
- * @param list Colliders to run.
  * @param source Transform the colliders follow.
  */
-extern "C" void func_0043CCE0(LibColliderList* list, LibTransform* source)
+void LibColliderList::func_0043CCE0(LibTransform* source)
 {
     if (!source->matrix_ready)
     {
@@ -429,36 +424,35 @@ extern "C" void func_0043CCE0(LibColliderList* list, LibTransform* source)
         source->unk20e_0 = true;
         source->unk20e_1 = 0;
         ee_transpose_matrix(&source->transposed_transform, &source->transform);
-        func_004D9E70(source);
+        source->func_004D9E70();
     }
     else if (!source->unk20e_0)
     {
         source->unk20e_0 = 1;
         source->unk20e_1 = 0;
         ee_transpose_matrix(&source->transposed_transform, &source->transform);
-        func_004D9E70(source);
+        source->func_004D9E70();
     }
     else if (!source->unk20e_2)
     {
-        func_004D9E70(source);
+        source->func_004D9E70();
     }
 
     const LibMatrix44Value* inverse = &source->inverse_transform;
     LibMatrix44Value normalized = *inverse;
     vu0_normalize_rows_xyz(&normalized);
-    list->hit = 0;
-    s32 count = list->count;
+    hit = 0;
+    s32 count = this->count;
 
     for (s32 i = 0; i < count; i++)
     {
         const LibMatrix44Value* matrix = &source->transform;
-        list->colliders[i]->func_slot84(inverse, &normalized, matrix);
-        list->hit = 1;
+        colliders[i]->func_slot84(inverse, &normalized, matrix);
+        hit = 1;
     }
 }
 
 /** @brief Destroy the transform. */
 LibClass173C40::~LibClass173C40()
 {
-}
 }

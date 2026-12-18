@@ -39,13 +39,9 @@ typedef struct WordSetterOwnertext_0046AE20
 
 typedef struct ByteSourceStateOwnertext_0046AE20 { u8 pad00[0x57]; u8 state57; u8 pad58[0x48]; const u8* sourceA0; u32 valueA4; } ByteSourceStateOwnertext_0046AE20;
 
-extern "C" {
-    void func_0047A130(RowFillOwner* object, RowFillCell* cell, RowFillElement* row, s32 index, const RowFillVector* position_step, const RowFillVector* angle_pair, const RowFillVector* axis_radii, const RowFillVector* angle_step, const RowFillVector* radius_step);
-
     s32 func_00479C90(const ByteSourceStateOwnertext_0046AE20* object);
 
     s32 func_00479D30(const ByteSourceStateOwnertext_0046AE20* object);
-}
 
 /** @brief Set the vector to (0, 0, 0, 1). */
 inline void LibClass173490Entry::set_identity()
@@ -206,43 +202,41 @@ LibClass176D50::~LibClass176D50()
 
 /**
  * @brief Append a key and an optional value to a fixed-capacity keyed list; full lists ignore it.
- * @param list List to append to.
  * @param key Key byte.
  * @param value Value to copy, or null to leave the slot's value unchanged.
  */
-void func_00479EF0(LibKeyedVectorList* list, u8 key, const LibFloat4* value)
+void LibKeyedVectorList::func_00479EF0(u8 key, const LibFloat4* value)
 {
-    if (list->count < list->capacity)
+    if (count < capacity)
     {
-        list->keys[list->count] = key;
+        keys[count] = key;
 
         if (value)
         {
-            *(unsigned __int128*)&list->values[list->count] = *(const unsigned __int128*)value;
+            *(unsigned __int128*)&values[count] = *(const unsigned __int128*)value;
         }
 
-        list->count++;
+        count++;
     }
 }
 
 /**
  * @brief Append a key and an optional value to a fixed-capacity keyed list; full lists ignore it.
- * @param list List to append to.
  * @param key Key byte.
  * @param value Value to copy, or null to leave the slot's value unchanged.
  */
-void func_00479F50(LibKeyedVectorList* list, u8 key, const LibFloat4* value)
+void LibKeyedVectorList::func_00479F50(u8 key, const LibFloat4* value)
 {
-    if (list->count < list->capacity)
+    if (count < capacity)
     {
-        list->keys[list->count] = key;
+        keys[count] = key;
 
         if (value)
         {
-            *(unsigned __int128*)&list->values[list->count] = *(const unsigned __int128*)value;
+            *(unsigned __int128*)&values[count] = *(const unsigned __int128*)value;
         }
 
-        list->count++;
+        count++;
     }
 }
 
@@ -283,27 +277,25 @@ u32 func_0047A000(const void* object)
     return receiver->unkbc;
 }
 
-extern "C" void func_0047A010(RowFillOwner* object, RowFillCell* cell, RowFillElement* row, s32 index, const RowFillVector* position_step, const RowFillVector* angle_pair, const RowFillVector* axis_radii, const RowFillVector* angle_step, const RowFillVector* radius_step)
+void RowFillOwner::func_0047A010(RowFillCell* cell, RowFillElement* row, s32 index, const RowFillVector* position_step, const RowFillVector* angle_pair,
+                                 const RowFillVector* axis_radii, const RowFillVector* angle_step, const RowFillVector* radius_step)
 {
     u8* state = reinterpret_cast<u8*>(cell);
     state[0x130] = 0;
     state[0x132] = 0;
     state[0x131] = 0;
     state[0x133] = 0;
-    func_0047A130(object, cell, row, index, position_step, angle_pair, axis_radii, angle_step, radius_step);
+    func_0047A130(cell, row, index, position_step, angle_pair, axis_radii, angle_step, radius_step);
 }
 
-extern "C" {
-void func_0047A540(RowFillOwner* object, RowFillCell* cell, RowFillElement* row, s32 index, const RowFillVector* source);
-
-void func_0047A040(RowFillOwner* object, RowFillCell* cell, RowFillElement* row, s32 index, const RowFillVector* source)
+void RowFillOwner::func_0047A040(RowFillCell* cell, RowFillElement* row, s32 index, const RowFillVector* source)
 {
     u8* state = reinterpret_cast<u8*>(cell);
     state[0x130] = 0;
     state[0x132] = 0;
     state[0x131] = 0;
     state[0x133] = 0;
-    func_0047A540(object, cell, row, index, source);
+    func_0047A540(cell, row, index, source);
 }
 
 typedef struct ByteGetterOwnertext_0046AE20
@@ -433,7 +425,6 @@ s32 func_0047A120(void* object)
 
 /**
  * @brief Position a row using optional linear and angular steps.
- * @param object Grid settings whose count (minus one) gives the row length.
  * @param cell Cell supplying the initial position and secondary vector.
  * @param row First element of the row.
  * @param index Nonzero to initialize each stepped element's first auxiliary value.
@@ -443,18 +434,17 @@ s32 func_0047A120(void* object)
  * @param angle_step Change subtracted from the two angles per element.
  * @param radius_step Change subtracted from the three radii per element.
  */
-extern "C" void func_0047A130(RowFillOwner* object, RowFillCell* cell, RowFillElement* row, s32 index, const RowFillVector* position_step, const RowFillVector* angle_pair,
-                         const RowFillVector* axis_radii,
-                         const RowFillVector* angle_step, const RowFillVector* radius_step)
+void RowFillOwner::func_0047A130(RowFillCell* cell, RowFillElement* row, s32 index, const RowFillVector* position_step, const RowFillVector* angle_pair,
+                                 const RowFillVector* axis_radii, const RowFillVector* angle_step, const RowFillVector* radius_step)
 {
-    if (object->secondary_emitter != 0)
+    if (secondary_emitter != 0)
     {
-        cell->unk3c = object->unk3c;
+        cell->unk3c = unk3c;
     }
 
     bool copy_secondary_vector = false;
 
-    if (object->unk4d != 1 && object->unk4d != 3)
+    if (unk4d != 1 && unk4d != 3)
     {
         copy_secondary_vector = true;
     }
@@ -469,7 +459,7 @@ extern "C" void func_0047A130(RowFillOwner* object, RowFillCell* cell, RowFillEl
             RowFillVector angles;
             LibVector4 second_trig;
             LibVector4 first_trig;
-            s32 count = object->unk10 - 1;
+            s32 count = unk10 - 1;
             angles.packed = angle_pair->packed;
             radii.packed = axis_radii->packed;
             lib_compute_sine_cosine_pair(angles.floats[0], &first_trig);
@@ -512,7 +502,7 @@ extern "C" void func_0047A130(RowFillOwner* object, RowFillCell* cell, RowFillEl
 
                 if (index != 0)
                 {
-                    row->unk30.floats[0] = object->unk28;
+                    row->unk30.floats[0] = unk28;
                 }
 
                 row++;
@@ -520,7 +510,7 @@ extern "C" void func_0047A130(RowFillOwner* object, RowFillCell* cell, RowFillEl
         }
         else
         {
-            s32 count = object->unk10 - 1;
+            s32 count = unk10 - 1;
             RowFillVector position;
             position.packed = cell->position().packed;
 
@@ -540,7 +530,7 @@ extern "C" void func_0047A130(RowFillOwner* object, RowFillCell* cell, RowFillEl
 
                 if (index != 0)
                 {
-                    row->unk30.floats[0] = object->unk28;
+                    row->unk30.floats[0] = unk28;
                 }
 
                 row++;
@@ -549,7 +539,7 @@ extern "C" void func_0047A130(RowFillOwner* object, RowFillCell* cell, RowFillEl
     }
     else
     {
-        s32 count = object->unk10 - 1;
+        s32 count = unk10 - 1;
 
         for (s32 i = 0; i < count; i++)
         {
@@ -568,27 +558,26 @@ extern "C" void func_0047A130(RowFillOwner* object, RowFillCell* cell, RowFillEl
 
 /**
  * @brief Fill a row of elements from a cell, or from an explicit vector.
- * @param object Owner whose count (minus one) gives the row length.
  * @param cell Cell whose vectors are copied.
  * @param row First element of the row.
  * @param index Unused.
  * @param source Vector copied to each element, or null to use the cell's position.
  */
-extern "C" void func_0047A540(RowFillOwner* object, RowFillCell* cell, RowFillElement* row, s32 index, const RowFillVector* source)
+void RowFillOwner::func_0047A540(RowFillCell* cell, RowFillElement* row, s32 index, const RowFillVector* source)
 {
-    if (object->secondary_emitter != 0)
+    if (secondary_emitter != 0)
     {
-        cell->unk3c = object->unk3c;
+        cell->unk3c = unk3c;
     }
 
     bool blend = false;
 
-    if (object->unk4d != 1 && object->unk4d != 3)
+    if (unk4d != 1 && unk4d != 3)
     {
         blend = true;
     }
 
-    s32 count = object->unk10 - 1;
+    s32 count = unk10 - 1;
 
     if (source == 0)
     {
@@ -883,7 +872,6 @@ void* func_0047A860(const void* object, s32 index)
 
 /**
  * @brief Position a row using optional linear and angular steps.
- * @param object Grid settings whose count (minus one) gives the row length.
  * @param cell Cell supplying the initial position and secondary vector.
  * @param row First element of the row.
  * @param index Nonzero to initialize each stepped element's first auxiliary value.
@@ -893,18 +881,17 @@ void* func_0047A860(const void* object, s32 index)
  * @param angle_step Change subtracted from the two angles per element.
  * @param radius_step Change subtracted from the three radii per element.
  */
-extern "C" void func_0047A890(RowFillOwner* object, RowFillCell* cell, RowFillElement* row, s32 index, const RowFillVector* position_step, const RowFillVector* angle_pair,
-                         const RowFillVector* axis_radii,
-                         const RowFillVector* angle_step, const RowFillVector* radius_step)
+void RowFillOwner::func_0047A890(RowFillCell* cell, RowFillElement* row, s32 index, const RowFillVector* position_step, const RowFillVector* angle_pair,
+                                 const RowFillVector* axis_radii, const RowFillVector* angle_step, const RowFillVector* radius_step)
 {
-    if (object->secondary_emitter != 0)
+    if (secondary_emitter != 0)
     {
-        cell->unk3c = object->unk3c;
+        cell->unk3c = unk3c;
     }
 
     bool copy_secondary_vector = false;
 
-    if (object->unk4d != 1 && object->unk4d != 3)
+    if (unk4d != 1 && unk4d != 3)
     {
         copy_secondary_vector = true;
     }
@@ -919,7 +906,7 @@ extern "C" void func_0047A890(RowFillOwner* object, RowFillCell* cell, RowFillEl
             RowFillVector angles;
             LibVector4 second_trig;
             LibVector4 first_trig;
-            s32 count = object->unk10 - 1;
+            s32 count = unk10 - 1;
             angles.packed = angle_pair->packed;
             radii.packed = axis_radii->packed;
             lib_compute_sine_cosine_pair(angles.floats[0], &first_trig);
@@ -962,7 +949,7 @@ extern "C" void func_0047A890(RowFillOwner* object, RowFillCell* cell, RowFillEl
 
                 if (index != 0)
                 {
-                    row->unk30.floats[0] = object->unk28;
+                    row->unk30.floats[0] = unk28;
                 }
 
                 row++;
@@ -970,7 +957,7 @@ extern "C" void func_0047A890(RowFillOwner* object, RowFillCell* cell, RowFillEl
         }
         else
         {
-            s32 count = object->unk10 - 1;
+            s32 count = unk10 - 1;
             RowFillVector position;
             position.packed = cell->position().packed;
 
@@ -990,7 +977,7 @@ extern "C" void func_0047A890(RowFillOwner* object, RowFillCell* cell, RowFillEl
 
                 if (index != 0)
                 {
-                    row->unk30.floats[0] = object->unk28;
+                    row->unk30.floats[0] = unk28;
                 }
 
                 row++;
@@ -999,7 +986,7 @@ extern "C" void func_0047A890(RowFillOwner* object, RowFillCell* cell, RowFillEl
     }
     else
     {
-        s32 count = object->unk10 - 1;
+        s32 count = unk10 - 1;
 
         for (s32 i = 0; i < count; i++)
         {
@@ -1018,27 +1005,26 @@ extern "C" void func_0047A890(RowFillOwner* object, RowFillCell* cell, RowFillEl
 
 /**
  * @brief Fill a row of elements from a cell, or from an explicit vector.
- * @param object Owner whose count (minus one) gives the row length.
  * @param cell Cell whose vectors are copied.
  * @param row First element of the row.
  * @param index Unused.
  * @param source Vector copied to each element, or null to use the cell's position.
  */
-extern "C" void func_0047ACA0(RowFillOwner* object, RowFillCell* cell, RowFillElement* row, s32 index, const RowFillVector* source)
+void RowFillOwner::func_0047ACA0(RowFillCell* cell, RowFillElement* row, s32 index, const RowFillVector* source)
 {
-    if (object->secondary_emitter != 0)
+    if (secondary_emitter != 0)
     {
-        cell->unk3c = object->unk3c;
+        cell->unk3c = unk3c;
     }
 
     bool blend = false;
 
-    if (object->unk4d != 1 && object->unk4d != 3)
+    if (unk4d != 1 && unk4d != 3)
     {
         blend = true;
     }
 
-    s32 count = object->unk10 - 1;
+    s32 count = unk10 - 1;
 
     if (source == 0)
     {
@@ -1138,7 +1124,6 @@ u8 func_0047AE10(const void* object)
 {
     const ByteGetterOwnertext_0046AE20* receiver = (const ByteGetterOwnertext_0046AE20*)object;
     return receiver->unk56;
-}
 }
 
 typedef struct ByteGetterOwnertext_0047AE20
@@ -1398,7 +1383,7 @@ typedef struct MappedOwner0047B000
  * @param index Record index.
  * @return The mapped entry, or null when the record address is null.
  */
-extern "C" void* func_0047B000(const void* object, s32 index)
+void* func_0047B000(const void* object, s32 index)
 {
     const MappedOwner0047B000* owner = (const MappedOwner0047B000*)object;
     MappedEntry0047B000* item = &owner->entries[index];
@@ -1414,7 +1399,6 @@ extern "C" void* func_0047B000(const void* object, s32 index)
 
 /**
  * @brief Position a row using optional linear and angular steps.
- * @param object Grid settings whose count (minus one) gives the row length.
  * @param cell Cell supplying the initial position and secondary vector.
  * @param row First element of the row.
  * @param index Nonzero to initialize each stepped element's first auxiliary value.
@@ -1424,18 +1408,17 @@ extern "C" void* func_0047B000(const void* object, s32 index)
  * @param angle_step Change subtracted from the two angles per element.
  * @param radius_step Change subtracted from the three radii per element.
  */
-extern "C" void func_0047B030(RowFillOwner* object, RowFillCell* cell, RowFillElement* row, s32 index, const RowFillVector* position_step, const RowFillVector* angle_pair,
-                         const RowFillVector* axis_radii,
-                         const RowFillVector* angle_step, const RowFillVector* radius_step)
+void RowFillOwner::func_0047B030(RowFillCell* cell, RowFillElement* row, s32 index, const RowFillVector* position_step, const RowFillVector* angle_pair,
+                                 const RowFillVector* axis_radii, const RowFillVector* angle_step, const RowFillVector* radius_step)
 {
-    if (object->secondary_emitter != 0)
+    if (secondary_emitter != 0)
     {
-        cell->unk3c = object->unk3c;
+        cell->unk3c = unk3c;
     }
 
     bool copy_secondary_vector = false;
 
-    if (object->unk4d != 1 && object->unk4d != 3)
+    if (unk4d != 1 && unk4d != 3)
     {
         copy_secondary_vector = true;
     }
@@ -1450,7 +1433,7 @@ extern "C" void func_0047B030(RowFillOwner* object, RowFillCell* cell, RowFillEl
             RowFillVector angles;
             LibVector4 second_trig;
             LibVector4 first_trig;
-            s32 count = object->unk10 - 1;
+            s32 count = unk10 - 1;
             angles.packed = angle_pair->packed;
             radii.packed = axis_radii->packed;
             lib_compute_sine_cosine_pair(angles.floats[0], &first_trig);
@@ -1493,7 +1476,7 @@ extern "C" void func_0047B030(RowFillOwner* object, RowFillCell* cell, RowFillEl
 
                 if (index != 0)
                 {
-                    row->unk30.floats[0] = object->unk28;
+                    row->unk30.floats[0] = unk28;
                 }
 
                 row++;
@@ -1501,7 +1484,7 @@ extern "C" void func_0047B030(RowFillOwner* object, RowFillCell* cell, RowFillEl
         }
         else
         {
-            s32 count = object->unk10 - 1;
+            s32 count = unk10 - 1;
             RowFillVector position;
             position.packed = cell->position().packed;
 
@@ -1521,7 +1504,7 @@ extern "C" void func_0047B030(RowFillOwner* object, RowFillCell* cell, RowFillEl
 
                 if (index != 0)
                 {
-                    row->unk30.floats[0] = object->unk28;
+                    row->unk30.floats[0] = unk28;
                 }
 
                 row++;
@@ -1530,7 +1513,7 @@ extern "C" void func_0047B030(RowFillOwner* object, RowFillCell* cell, RowFillEl
     }
     else
     {
-        s32 count = object->unk10 - 1;
+        s32 count = unk10 - 1;
 
         for (s32 i = 0; i < count; i++)
         {
@@ -1549,27 +1532,26 @@ extern "C" void func_0047B030(RowFillOwner* object, RowFillCell* cell, RowFillEl
 
 /**
  * @brief Fill a row of elements from a cell, or from an explicit vector.
- * @param object Owner whose count (minus one) gives the row length.
  * @param cell Cell whose vectors are copied.
  * @param row First element of the row.
  * @param index Unused.
  * @param source Vector copied to each element, or null to use the cell's position.
  */
-extern "C" void func_0047B440(RowFillOwner* object, RowFillCell* cell, RowFillElement* row, s32 index, const RowFillVector* source)
+void RowFillOwner::func_0047B440(RowFillCell* cell, RowFillElement* row, s32 index, const RowFillVector* source)
 {
-    if (object->secondary_emitter != 0)
+    if (secondary_emitter != 0)
     {
-        cell->unk3c = object->unk3c;
+        cell->unk3c = unk3c;
     }
 
     bool blend = false;
 
-    if (object->unk4d != 1 && object->unk4d != 3)
+    if (unk4d != 1 && unk4d != 3)
     {
         blend = true;
     }
 
-    s32 count = object->unk10 - 1;
+    s32 count = unk10 - 1;
 
     if (source == 0)
     {
@@ -1872,7 +1854,7 @@ typedef struct MappedOwner0047B7A0
  * @param index Record index.
  * @return The mapped entry, or null when the record address is null.
  */
-extern "C" void* func_0047B7A0(const void* object, s32 index)
+void* func_0047B7A0(const void* object, s32 index)
 {
     const MappedOwner0047B7A0* owner = (const MappedOwner0047B7A0*)object;
     MappedEntry0047B7A0* item = &owner->entries[index];
@@ -1888,7 +1870,6 @@ extern "C" void* func_0047B7A0(const void* object, s32 index)
 
 /**
  * @brief Position a row using optional linear and angular steps.
- * @param object Grid settings whose count (minus one) gives the row length.
  * @param cell Cell supplying the initial position and secondary vector.
  * @param row First element of the row.
  * @param index Nonzero to initialize each stepped element's first auxiliary value.
@@ -1898,18 +1879,17 @@ extern "C" void* func_0047B7A0(const void* object, s32 index)
  * @param angle_step Change subtracted from the two angles per element.
  * @param radius_step Change subtracted from the three radii per element.
  */
-extern "C" void func_0047B7D0(RowFillOwner* object, RowFillCell* cell, RowFillElement* row, s32 index, const RowFillVector* position_step, const RowFillVector* angle_pair,
-                         const RowFillVector* axis_radii,
-                         const RowFillVector* angle_step, const RowFillVector* radius_step)
+void RowFillOwner::func_0047B7D0(RowFillCell* cell, RowFillElement* row, s32 index, const RowFillVector* position_step, const RowFillVector* angle_pair,
+                                 const RowFillVector* axis_radii, const RowFillVector* angle_step, const RowFillVector* radius_step)
 {
-    if (object->secondary_emitter != 0)
+    if (secondary_emitter != 0)
     {
-        cell->unk3c = object->unk3c;
+        cell->unk3c = unk3c;
     }
 
     bool copy_secondary_vector = false;
 
-    if (object->unk4d != 1 && object->unk4d != 3)
+    if (unk4d != 1 && unk4d != 3)
     {
         copy_secondary_vector = true;
     }
@@ -1924,7 +1904,7 @@ extern "C" void func_0047B7D0(RowFillOwner* object, RowFillCell* cell, RowFillEl
             RowFillVector angles;
             LibVector4 second_trig;
             LibVector4 first_trig;
-            s32 count = object->unk10 - 1;
+            s32 count = unk10 - 1;
             angles.packed = angle_pair->packed;
             radii.packed = axis_radii->packed;
             lib_compute_sine_cosine_pair(angles.floats[0], &first_trig);
@@ -1967,7 +1947,7 @@ extern "C" void func_0047B7D0(RowFillOwner* object, RowFillCell* cell, RowFillEl
 
                 if (index != 0)
                 {
-                    row->unk30.floats[0] = object->unk28;
+                    row->unk30.floats[0] = unk28;
                 }
 
                 row++;
@@ -1975,7 +1955,7 @@ extern "C" void func_0047B7D0(RowFillOwner* object, RowFillCell* cell, RowFillEl
         }
         else
         {
-            s32 count = object->unk10 - 1;
+            s32 count = unk10 - 1;
             RowFillVector position;
             position.packed = cell->position().packed;
 
@@ -1995,7 +1975,7 @@ extern "C" void func_0047B7D0(RowFillOwner* object, RowFillCell* cell, RowFillEl
 
                 if (index != 0)
                 {
-                    row->unk30.floats[0] = object->unk28;
+                    row->unk30.floats[0] = unk28;
                 }
 
                 row++;
@@ -2004,7 +1984,7 @@ extern "C" void func_0047B7D0(RowFillOwner* object, RowFillCell* cell, RowFillEl
     }
     else
     {
-        s32 count = object->unk10 - 1;
+        s32 count = unk10 - 1;
 
         for (s32 i = 0; i < count; i++)
         {
@@ -2023,27 +2003,26 @@ extern "C" void func_0047B7D0(RowFillOwner* object, RowFillCell* cell, RowFillEl
 
 /**
  * @brief Fill a row of elements from a cell, or from an explicit vector.
- * @param object Owner whose count (minus one) gives the row length.
  * @param cell Cell whose vectors are copied.
  * @param row First element of the row.
  * @param index Unused.
  * @param source Vector copied to each element, or null to use the cell's position.
  */
-extern "C" void func_0047BBE0(RowFillOwner* object, RowFillCell* cell, RowFillElement* row, s32 index, const RowFillVector* source)
+void RowFillOwner::func_0047BBE0(RowFillCell* cell, RowFillElement* row, s32 index, const RowFillVector* source)
 {
-    if (object->secondary_emitter != 0)
+    if (secondary_emitter != 0)
     {
-        cell->unk3c = object->unk3c;
+        cell->unk3c = unk3c;
     }
 
     bool blend = false;
 
-    if (object->unk4d != 1 && object->unk4d != 3)
+    if (unk4d != 1 && unk4d != 3)
     {
         blend = true;
     }
 
-    s32 count = object->unk10 - 1;
+    s32 count = unk10 - 1;
 
     if (source == 0)
     {
@@ -2346,7 +2325,7 @@ typedef struct MappedOwner0047BF40
  * @param index Record index.
  * @return The mapped entry, or null when the record address is null.
  */
-extern "C" void* func_0047BF40(const void* object, s32 index)
+void* func_0047BF40(const void* object, s32 index)
 {
     const MappedOwner0047BF40* owner = (const MappedOwner0047BF40*)object;
     MappedEntry0047BF40* item = &owner->entries[index];
@@ -2362,7 +2341,6 @@ extern "C" void* func_0047BF40(const void* object, s32 index)
 
 /**
  * @brief Position a row using optional linear and angular steps.
- * @param object Grid settings whose count (minus one) gives the row length.
  * @param cell Cell supplying the initial position and secondary vector.
  * @param row First element of the row.
  * @param index Nonzero to initialize each stepped element's first auxiliary value.
@@ -2372,18 +2350,17 @@ extern "C" void* func_0047BF40(const void* object, s32 index)
  * @param angle_step Change subtracted from the two angles per element.
  * @param radius_step Change subtracted from the three radii per element.
  */
-extern "C" void func_0047BF60(RowFillOwner* object, RowFillCell* cell, RowFillElement* row, s32 index, const RowFillVector* position_step, const RowFillVector* angle_pair,
-                         const RowFillVector* axis_radii,
-                         const RowFillVector* angle_step, const RowFillVector* radius_step)
+void RowFillOwner::func_0047BF60(RowFillCell* cell, RowFillElement* row, s32 index, const RowFillVector* position_step, const RowFillVector* angle_pair,
+                                 const RowFillVector* axis_radii, const RowFillVector* angle_step, const RowFillVector* radius_step)
 {
-    if (object->secondary_emitter != 0)
+    if (secondary_emitter != 0)
     {
-        cell->unk3c = object->unk3c;
+        cell->unk3c = unk3c;
     }
 
     bool copy_secondary_vector = false;
 
-    if (object->unk4d != 1 && object->unk4d != 3)
+    if (unk4d != 1 && unk4d != 3)
     {
         copy_secondary_vector = true;
     }
@@ -2398,7 +2375,7 @@ extern "C" void func_0047BF60(RowFillOwner* object, RowFillCell* cell, RowFillEl
             RowFillVector angles;
             LibVector4 second_trig;
             LibVector4 first_trig;
-            s32 count = object->unk10 - 1;
+            s32 count = unk10 - 1;
             angles.packed = angle_pair->packed;
             radii.packed = axis_radii->packed;
             lib_compute_sine_cosine_pair(angles.floats[0], &first_trig);
@@ -2441,7 +2418,7 @@ extern "C" void func_0047BF60(RowFillOwner* object, RowFillCell* cell, RowFillEl
 
                 if (index != 0)
                 {
-                    row->unk30.floats[0] = object->unk28;
+                    row->unk30.floats[0] = unk28;
                 }
 
                 row++;
@@ -2449,7 +2426,7 @@ extern "C" void func_0047BF60(RowFillOwner* object, RowFillCell* cell, RowFillEl
         }
         else
         {
-            s32 count = object->unk10 - 1;
+            s32 count = unk10 - 1;
             RowFillVector position;
             position.packed = cell->position().packed;
 
@@ -2469,7 +2446,7 @@ extern "C" void func_0047BF60(RowFillOwner* object, RowFillCell* cell, RowFillEl
 
                 if (index != 0)
                 {
-                    row->unk30.floats[0] = object->unk28;
+                    row->unk30.floats[0] = unk28;
                 }
 
                 row++;
@@ -2478,7 +2455,7 @@ extern "C" void func_0047BF60(RowFillOwner* object, RowFillCell* cell, RowFillEl
     }
     else
     {
-        s32 count = object->unk10 - 1;
+        s32 count = unk10 - 1;
 
         for (s32 i = 0; i < count; i++)
         {
@@ -2497,27 +2474,26 @@ extern "C" void func_0047BF60(RowFillOwner* object, RowFillCell* cell, RowFillEl
 
 /**
  * @brief Fill a row of elements from a cell, or from an explicit vector.
- * @param object Owner whose count (minus one) gives the row length.
  * @param cell Cell whose vectors are copied.
  * @param row First element of the row.
  * @param index Unused.
  * @param source Vector copied to each element, or null to use the cell's position.
  */
-extern "C" void func_0047C370(RowFillOwner* object, RowFillCell* cell, RowFillElement* row, s32 index, const RowFillVector* source)
+void RowFillOwner::func_0047C370(RowFillCell* cell, RowFillElement* row, s32 index, const RowFillVector* source)
 {
-    if (object->secondary_emitter != 0)
+    if (secondary_emitter != 0)
     {
-        cell->unk3c = object->unk3c;
+        cell->unk3c = unk3c;
     }
 
     bool blend = false;
 
-    if (object->unk4d != 1 && object->unk4d != 3)
+    if (unk4d != 1 && unk4d != 3)
     {
         blend = true;
     }
 
-    s32 count = object->unk10 - 1;
+    s32 count = unk10 - 1;
 
     if (source == 0)
     {
@@ -2822,7 +2798,6 @@ void* func_0047C6D0(const void* object, s32 index)
 
 /**
  * @brief Position a row using optional linear and angular steps.
- * @param object Grid settings whose count (minus one) gives the row length.
  * @param cell Cell supplying the initial position and secondary vector.
  * @param row First element of the row.
  * @param index Nonzero to initialize each stepped element's first auxiliary value.
@@ -2832,18 +2807,17 @@ void* func_0047C6D0(const void* object, s32 index)
  * @param angle_step Change subtracted from the two angles per element.
  * @param radius_step Change subtracted from the three radii per element.
  */
-extern "C" void func_0047C700(RowFillOwner* object, RowFillCell* cell, RowFillElement* row, s32 index, const RowFillVector* position_step, const RowFillVector* angle_pair,
-                         const RowFillVector* axis_radii,
-                         const RowFillVector* angle_step, const RowFillVector* radius_step)
+void RowFillOwner::func_0047C700(RowFillCell* cell, RowFillElement* row, s32 index, const RowFillVector* position_step, const RowFillVector* angle_pair,
+                                 const RowFillVector* axis_radii, const RowFillVector* angle_step, const RowFillVector* radius_step)
 {
-    if (object->secondary_emitter != 0)
+    if (secondary_emitter != 0)
     {
-        cell->unk3c = object->unk3c;
+        cell->unk3c = unk3c;
     }
 
     bool copy_secondary_vector = false;
 
-    if (object->unk4d != 1 && object->unk4d != 3)
+    if (unk4d != 1 && unk4d != 3)
     {
         copy_secondary_vector = true;
     }
@@ -2858,7 +2832,7 @@ extern "C" void func_0047C700(RowFillOwner* object, RowFillCell* cell, RowFillEl
             RowFillVector angles;
             LibVector4 second_trig;
             LibVector4 first_trig;
-            s32 count = object->unk10 - 1;
+            s32 count = unk10 - 1;
             angles.packed = angle_pair->packed;
             radii.packed = axis_radii->packed;
             lib_compute_sine_cosine_pair(angles.floats[0], &first_trig);
@@ -2901,7 +2875,7 @@ extern "C" void func_0047C700(RowFillOwner* object, RowFillCell* cell, RowFillEl
 
                 if (index != 0)
                 {
-                    row->unk30.floats[0] = object->unk28;
+                    row->unk30.floats[0] = unk28;
                 }
 
                 row++;
@@ -2909,7 +2883,7 @@ extern "C" void func_0047C700(RowFillOwner* object, RowFillCell* cell, RowFillEl
         }
         else
         {
-            s32 count = object->unk10 - 1;
+            s32 count = unk10 - 1;
             RowFillVector position;
             position.packed = cell->position().packed;
 
@@ -2929,7 +2903,7 @@ extern "C" void func_0047C700(RowFillOwner* object, RowFillCell* cell, RowFillEl
 
                 if (index != 0)
                 {
-                    row->unk30.floats[0] = object->unk28;
+                    row->unk30.floats[0] = unk28;
                 }
 
                 row++;
@@ -2938,7 +2912,7 @@ extern "C" void func_0047C700(RowFillOwner* object, RowFillCell* cell, RowFillEl
     }
     else
     {
-        s32 count = object->unk10 - 1;
+        s32 count = unk10 - 1;
 
         for (s32 i = 0; i < count; i++)
         {
@@ -2957,27 +2931,26 @@ extern "C" void func_0047C700(RowFillOwner* object, RowFillCell* cell, RowFillEl
 
 /**
  * @brief Fill a row of elements from a cell, or from an explicit vector.
- * @param object Owner whose count (minus one) gives the row length.
  * @param cell Cell whose vectors are copied.
  * @param row First element of the row.
  * @param index Unused.
  * @param source Vector copied to each element, or null to use the cell's position.
  */
-extern "C" void func_0047CB10(RowFillOwner* object, RowFillCell* cell, RowFillElement* row, s32 index, const RowFillVector* source)
+void RowFillOwner::func_0047CB10(RowFillCell* cell, RowFillElement* row, s32 index, const RowFillVector* source)
 {
-    if (object->secondary_emitter != 0)
+    if (secondary_emitter != 0)
     {
-        cell->unk3c = object->unk3c;
+        cell->unk3c = unk3c;
     }
 
     bool blend = false;
 
-    if (object->unk4d != 1 && object->unk4d != 3)
+    if (unk4d != 1 && unk4d != 3)
     {
         blend = true;
     }
 
-    s32 count = object->unk10 - 1;
+    s32 count = unk10 - 1;
 
     if (source == 0)
     {
@@ -3282,7 +3255,6 @@ void* func_0047CE70(const void* object, s32 index)
 
 /**
  * @brief Position a row using optional linear and angular steps.
- * @param object Grid settings whose count (minus one) gives the row length.
  * @param cell Cell supplying the initial position and secondary vector.
  * @param row First element of the row.
  * @param index Nonzero to initialize each stepped element's first auxiliary value.
@@ -3292,18 +3264,17 @@ void* func_0047CE70(const void* object, s32 index)
  * @param angle_step Change subtracted from the two angles per element.
  * @param radius_step Change subtracted from the three radii per element.
  */
-extern "C" void func_0047CEA0(RowFillOwner* object, RowFillCell* cell, RowFillElement* row, s32 index, const RowFillVector* position_step, const RowFillVector* angle_pair,
-                         const RowFillVector* axis_radii,
-                         const RowFillVector* angle_step, const RowFillVector* radius_step)
+void RowFillOwner::func_0047CEA0(RowFillCell* cell, RowFillElement* row, s32 index, const RowFillVector* position_step, const RowFillVector* angle_pair,
+                                 const RowFillVector* axis_radii, const RowFillVector* angle_step, const RowFillVector* radius_step)
 {
-    if (object->secondary_emitter != 0)
+    if (secondary_emitter != 0)
     {
-        cell->unk3c = object->unk3c;
+        cell->unk3c = unk3c;
     }
 
     bool copy_secondary_vector = false;
 
-    if (object->unk4d != 1 && object->unk4d != 3)
+    if (unk4d != 1 && unk4d != 3)
     {
         copy_secondary_vector = true;
     }
@@ -3318,7 +3289,7 @@ extern "C" void func_0047CEA0(RowFillOwner* object, RowFillCell* cell, RowFillEl
             RowFillVector angles;
             LibVector4 second_trig;
             LibVector4 first_trig;
-            s32 count = object->unk10 - 1;
+            s32 count = unk10 - 1;
             angles.packed = angle_pair->packed;
             radii.packed = axis_radii->packed;
             lib_compute_sine_cosine_pair(angles.floats[0], &first_trig);
@@ -3361,7 +3332,7 @@ extern "C" void func_0047CEA0(RowFillOwner* object, RowFillCell* cell, RowFillEl
 
                 if (index != 0)
                 {
-                    row->unk30.floats[0] = object->unk28;
+                    row->unk30.floats[0] = unk28;
                 }
 
                 row++;
@@ -3369,7 +3340,7 @@ extern "C" void func_0047CEA0(RowFillOwner* object, RowFillCell* cell, RowFillEl
         }
         else
         {
-            s32 count = object->unk10 - 1;
+            s32 count = unk10 - 1;
             RowFillVector position;
             position.packed = cell->position().packed;
 
@@ -3389,7 +3360,7 @@ extern "C" void func_0047CEA0(RowFillOwner* object, RowFillCell* cell, RowFillEl
 
                 if (index != 0)
                 {
-                    row->unk30.floats[0] = object->unk28;
+                    row->unk30.floats[0] = unk28;
                 }
 
                 row++;
@@ -3398,7 +3369,7 @@ extern "C" void func_0047CEA0(RowFillOwner* object, RowFillCell* cell, RowFillEl
     }
     else
     {
-        s32 count = object->unk10 - 1;
+        s32 count = unk10 - 1;
 
         for (s32 i = 0; i < count; i++)
         {
@@ -3417,27 +3388,26 @@ extern "C" void func_0047CEA0(RowFillOwner* object, RowFillCell* cell, RowFillEl
 
 /**
  * @brief Fill a row of elements from a cell, or from an explicit vector.
- * @param object Owner whose count (minus one) gives the row length.
  * @param cell Cell whose vectors are copied.
  * @param row First element of the row.
  * @param index Unused.
  * @param source Vector copied to each element, or null to use the cell's position.
  */
-extern "C" void func_0047D2B0(RowFillOwner* object, RowFillCell* cell, RowFillElement* row, s32 index, const RowFillVector* source)
+void RowFillOwner::func_0047D2B0(RowFillCell* cell, RowFillElement* row, s32 index, const RowFillVector* source)
 {
-    if (object->secondary_emitter != 0)
+    if (secondary_emitter != 0)
     {
-        cell->unk3c = object->unk3c;
+        cell->unk3c = unk3c;
     }
 
     bool blend = false;
 
-    if (object->unk4d != 1 && object->unk4d != 3)
+    if (unk4d != 1 && unk4d != 3)
     {
         blend = true;
     }
 
-    s32 count = object->unk10 - 1;
+    s32 count = unk10 - 1;
 
     if (source == 0)
     {
@@ -3742,7 +3712,6 @@ void* func_0047D610(const void* object, s32 index)
 
 /**
  * @brief Position a row using optional linear and angular steps.
- * @param object Grid settings whose count (minus one) gives the row length.
  * @param cell Cell supplying the initial position and secondary vector.
  * @param row First element of the row.
  * @param index Nonzero to initialize each stepped element's first auxiliary value.
@@ -3752,18 +3721,17 @@ void* func_0047D610(const void* object, s32 index)
  * @param angle_step Change subtracted from the two angles per element.
  * @param radius_step Change subtracted from the three radii per element.
  */
-extern "C" void func_0047D640(RowFillOwner* object, RowFillCell* cell, RowFillElement* row, s32 index, const RowFillVector* position_step, const RowFillVector* angle_pair,
-                         const RowFillVector* axis_radii,
-                         const RowFillVector* angle_step, const RowFillVector* radius_step)
+void RowFillOwner::func_0047D640(RowFillCell* cell, RowFillElement* row, s32 index, const RowFillVector* position_step, const RowFillVector* angle_pair,
+                                 const RowFillVector* axis_radii, const RowFillVector* angle_step, const RowFillVector* radius_step)
 {
-    if (object->secondary_emitter != 0)
+    if (secondary_emitter != 0)
     {
-        cell->unk3c = object->unk3c;
+        cell->unk3c = unk3c;
     }
 
     bool copy_secondary_vector = false;
 
-    if (object->unk4d != 1 && object->unk4d != 3)
+    if (unk4d != 1 && unk4d != 3)
     {
         copy_secondary_vector = true;
     }
@@ -3778,7 +3746,7 @@ extern "C" void func_0047D640(RowFillOwner* object, RowFillCell* cell, RowFillEl
             RowFillVector angles;
             LibVector4 second_trig;
             LibVector4 first_trig;
-            s32 count = object->unk10 - 1;
+            s32 count = unk10 - 1;
             angles.packed = angle_pair->packed;
             radii.packed = axis_radii->packed;
             lib_compute_sine_cosine_pair(angles.floats[0], &first_trig);
@@ -3821,7 +3789,7 @@ extern "C" void func_0047D640(RowFillOwner* object, RowFillCell* cell, RowFillEl
 
                 if (index != 0)
                 {
-                    row->unk30.floats[0] = object->unk28;
+                    row->unk30.floats[0] = unk28;
                 }
 
                 row++;
@@ -3829,7 +3797,7 @@ extern "C" void func_0047D640(RowFillOwner* object, RowFillCell* cell, RowFillEl
         }
         else
         {
-            s32 count = object->unk10 - 1;
+            s32 count = unk10 - 1;
             RowFillVector position;
             position.packed = cell->position().packed;
 
@@ -3849,7 +3817,7 @@ extern "C" void func_0047D640(RowFillOwner* object, RowFillCell* cell, RowFillEl
 
                 if (index != 0)
                 {
-                    row->unk30.floats[0] = object->unk28;
+                    row->unk30.floats[0] = unk28;
                 }
 
                 row++;
@@ -3858,7 +3826,7 @@ extern "C" void func_0047D640(RowFillOwner* object, RowFillCell* cell, RowFillEl
     }
     else
     {
-        s32 count = object->unk10 - 1;
+        s32 count = unk10 - 1;
 
         for (s32 i = 0; i < count; i++)
         {
@@ -3877,27 +3845,26 @@ extern "C" void func_0047D640(RowFillOwner* object, RowFillCell* cell, RowFillEl
 
 /**
  * @brief Fill a row of elements from a cell, or from an explicit vector.
- * @param object Owner whose count (minus one) gives the row length.
  * @param cell Cell whose vectors are copied.
  * @param row First element of the row.
  * @param index Unused.
  * @param source Vector copied to each element, or null to use the cell's position.
  */
-extern "C" void func_0047DA50(RowFillOwner* object, RowFillCell* cell, RowFillElement* row, s32 index, const RowFillVector* source)
+void RowFillOwner::func_0047DA50(RowFillCell* cell, RowFillElement* row, s32 index, const RowFillVector* source)
 {
-    if (object->secondary_emitter != 0)
+    if (secondary_emitter != 0)
     {
-        cell->unk3c = object->unk3c;
+        cell->unk3c = unk3c;
     }
 
     bool blend = false;
 
-    if (object->unk4d != 1 && object->unk4d != 3)
+    if (unk4d != 1 && unk4d != 3)
     {
         blend = true;
     }
 
-    s32 count = object->unk10 - 1;
+    s32 count = unk10 - 1;
 
     if (source == 0)
     {

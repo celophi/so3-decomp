@@ -16,19 +16,16 @@ union FieldLocalVector4
     FieldLocalQword packed;
 };
 
-extern "C" bool func_00227280(FieldState3BA*);
-
-u32 func_00202240(const FieldPackedKeySource* object)
+u32 FieldPackedKeySource::func_00202240() const
 {
-    return (object->unk14 << 19) | (((u32)*object->unk0c << 16) | object->unk08->unk3ac);
+    return (unk14 << 19) | (((u32)*unk0c << 16) | unk08->motion_set);
 }
 
 /**
  * @brief Start the actor's keyed animation from an optional start time, then store the key's parts on the actor.
- * @param object Packed key source.
  * @param start Start time, or null for zero.
  */
-extern "C" void func_00202270(FieldPackedKeySource* object, const float* start)
+void FieldPackedKeySource::on_notify(const float* start)
 {
     float time = 0.0f;
 
@@ -37,74 +34,73 @@ extern "C" void func_00202270(FieldPackedKeySource* object, const float* start)
         time = *start;
     }
 
-    object->unk08->unk3a0->func_001E8E00((object->unk14 << 19) | (((u32)*object->unk0c << 16) | object->unk08->unk3ac), 4,
-                                         0.0f, time, object->unk10, 1.0f, -1.0f);
-    object->unk08->unk388 = object->unk0c;
-    object->unk08->func_00200110(object->unk14);
+    unk08->motion_list->set_parameters((unk14 << 19) | (((u32)*unk0c << 16) | unk08->motion_set), 4,
+                                         0.0f, time, unk10, 1.0f, -1.0f);
+    unk08->key_table = unk0c;
+    unk08->func_00200110(unk14);
 }
 
-extern "C" const char D_31A820[];
+extern const char D_31A820[];
 
 /**
  * @brief Load the actor's next batch of up to four animations from the -2-terminated key table, then, once the table
  *        is done, start the kept animation node or the idle animation.
- * @param actor Actor whose animations are loaded.
  * @return One once every animation is loaded, zero while some remain or when the actor has no motion list.
  */
-extern "C" s32 func_00202310(FieldClass150EB0* actor)
+s32 FieldAnimatedActor::load_next_animations()
 {
-    if (!actor->unk3a0)
+    if (!motion_list)
     {
         return 0;
     }
 
-    s32 index = actor->unk3ba;
+    s32 index = next_load_index;
     s32 count = 0;
     const s16* entry = &D_301100[index];
 
     for (; *entry != -2 && count < 4; entry++, index++)
     {
-        if (actor->unk3a0->func_001E82B0(actor->unk3ac | ((s16)*entry << 16)))
+        if (motion_list->load_animation(motion_set | ((s16)*entry << 16)))
         {
             count++;
         }
     }
 
-    actor->unk3ba = index;
+    next_load_index = index;
 
     if (D_301100[index] == -2)
     {
-        actor->unk3bb_0 = 0;
-        actor->unk3bb_1 = 1;
-        s32 key = actor->unk310.unk54;
+        motions_pending = 0;
+        base_motions_loaded = 1;
+        s32 key = saved_motion.unk54;
 
         if (key == -1)
         {
-            if (func_001E8490(reinterpret_cast<FieldKeyedListNode54*>(actor->unk3a0), actor->unk3ac | 0x200000))
+            if (reinterpret_cast<FieldKeyedListNode54*>(motion_list)->find_by_key(motion_set | 0x200000))
             {
-                actor->unk3bb_2 = 1;
-                actor->unk388 = D_3014A0;
+                uses_alternate_idle = 1;
+                key_table = D_3014A0;
             }
 
-            actor->unk3a0->func_001E8E00(actor->unk3ac | ((actor->unk3bb_2 ? 0x20 : 0) << 16), 4, 0.0f, 0.0f, 0.0f,
+            motion_list->set_parameters(motion_set | ((uses_alternate_idle ? 0x20 : 0) << 16), 4, 0.0f, 0.0f, 0.0f,
                                          1.0f, -1.0f);
         }
         else if (key != -1)
         {
-            void* resource = func_00201EA0(g_field_context_ref->context->unk2c, 0x414E494D, key, 0);
-            u16 flags = actor->unk3b8 & ~0xC;
-            flags |= (u16)((actor->unk310.flags.bit0 ? 4 : 0) | (actor->unk310.flags.bit4 ? 8 : 0));
+            void* resource = g_field_context_ref->context->archives->find_entry_data(0x414E494D, key, 0);
+            u16 flags = saved_motion_flags & ~0xC;
+            flags |= (u16)((saved_motion.flags.bit0 ? 4 : 0) | (saved_motion.flags.bit4 ? 8 : 0));
 
             if (resource)
             {
-                actor->unk310.unk54 = -1;
-                actor->unk3a0->func_001E8E00(key, flags, actor->unk310.unk30, actor->unk310.unk2c, 0.0f,
-                                             actor->unk310.unk60, actor->unk310.unk34);
+                saved_motion.unk54 = -1;
+                motion_list->set_parameters(key, flags, saved_motion.unk30, saved_motion.unk2c, 0.0f,
+                                             saved_motion.unk60, saved_motion.unk34);
 
-                if (!actor->unk310.unk50)
+                if (!saved_motion.unk50)
                 {
-                    FieldClass1502E0* list = actor->unk3a0;
-                    list->unk94 = actor->unk310.unk5c;
+                    FieldMotionList* list = motion_list;
+                    list->unk94 = saved_motion.unk5c;
                     list->unk88 = 0;
                 }
             }
@@ -117,17 +113,17 @@ extern "C" s32 func_00202310(FieldClass150EB0* actor)
 }
 
 /** @brief Reset actor state using its selected resource key. */
-void FieldClass150EB0::func_00202580()
+void FieldAnimatedActor::play_idle_motion()
 {
-    unk3a4 = 0.0f;
+    speed = 0.0f;
 
-    if (unk3a0)
+    if (motion_list)
     {
-        unk3a0->func_001E8E00(unk3ac | ((unk3bb_2 ? 0x20 : 0) << 16), 4, 0.0f, 0.0f, 0.0f, 1.0f, -1.0f);
-        FieldClass1502E0* list = unk3a0;
+        motion_list->set_parameters(motion_set | ((uses_alternate_idle ? 0x20 : 0) << 16), 4, 0.0f, 0.0f, 0.0f, 1.0f, -1.0f);
+        FieldMotionList* list = motion_list;
         list->unk94 = -1;
         list->unk88 = 0;
-        unk3a0->unkb4 |= 0x100;
+        motion_list->unkb4 |= 0x100;
     }
 }
 
@@ -136,27 +132,27 @@ void FieldClass150EB0::func_00202580()
  * @param other Other object.
  * @return One on success, zero when the list handler fails.
  */
-s32 FieldClass150EB0::func_00204480(void* other)
+s32 FieldAnimatedActor::copy_from(void* other)
 {
-    if (!FieldClass151510::func_00204480(other))
+    if (!FieldShapedObject::copy_from(other))
     {
         return 0;
     }
 
-    if (!unk3a0)
+    if (!motion_list)
     {
-        unk3a0 = new (0) FieldClass1502E0;
+        motion_list = new (0) FieldMotionList;
     }
 
-    unk3a0->unk78 = this;
-    unk380 = reinterpret_cast<u32>(lib_find_named_entry(static_cast<LibEntryManager*>(unk7c), D_31A820));
-    bind_motion_target(unk3a0, unk380);
-    unk3a0->unkb4 = unk3b8;
+    motion_list->unk78 = this;
+    root_entry = reinterpret_cast<u32>(lib_find_named_entry(static_cast<LibEntryManager*>(scene), D_31A820));
+    bind_motion_target(motion_list, root_entry);
+    motion_list->unkb4 = saved_motion_flags;
 
-    if (!unk384)
+    if (!idle_commands)
     {
-        unk384 = new (0) FieldClass150D50;
-        static_cast<FieldClass150D50*>(unk384)->unk84 = this;
+        idle_commands = new (0) FieldIdleCommandList;
+        static_cast<FieldIdleCommandList*>(idle_commands)->unk84 = this;
     }
 
     return 1;
@@ -170,31 +166,31 @@ s32 FieldClass150EB0::func_00204480(void* other)
  * @brief Mark the actor unloaded, keep its current animation node for the reload and delete its lists.
  * @param value Release mode; the release ring passes zero.
  */
-void FieldClass150EB0::func_00204E40(s32 value)
+void FieldAnimatedActor::unload(s32 value)
 {
-    FieldClass152430::func_00204E40(value);
+    FieldActor::unload(value);
 
-    if (unk3a0)
+    if (motion_list)
     {
-        unk3b8 = unk3a0->unkb4;
-        FieldClass150280* node = unk3a0->unk7c;
+        saved_motion_flags = motion_list->unkb4;
+        FieldMotionNode* node = motion_list->unk7c;
 
         if (node)
         {
-            unk310 = *node;
-            unk310.func_001E7560();
+            saved_motion = *node;
+            saved_motion.clear_animation();
         }
         else
         {
-            unk310.unk54 = -1;
+            saved_motion.unk54 = -1;
         }
     }
 
-    delete unk384;
-    unk384 = 0;
-    delete unk3a0;
-    unk3a0 = 0;
-    unk380 = 0;
+    delete idle_commands;
+    idle_commands = 0;
+    delete motion_list;
+    motion_list = 0;
+    root_entry = 0;
 }
 #pragma pop
 
@@ -204,49 +200,49 @@ void FieldClass150EB0::func_00204E40(s32 value)
  * @param key Resource key, or -1.
  * @return One on success, zero when the base load fails.
  */
-s32 FieldClass150EB0::func_00204A10(s32 key)
+s32 FieldAnimatedActor::load_resource(s32 key)
 {
-    if (!FieldClass152430::func_00204A10(key))
+    if (!FieldActor::load_resource(key))
     {
         return 0;
     }
 
-    if (!unk3a0)
+    if (!motion_list)
     {
-        unk3a0 = new (0) FieldClass1502E0;
+        motion_list = new (0) FieldMotionList;
     }
 
-    unk3a0->unk78 = this;
-    unk380 = reinterpret_cast<u32>(lib_find_named_entry(static_cast<LibEntryManager*>(unk7c), D_31A820));
-    bind_motion_target(unk3a0, unk380);
-    unk3a0->unkb4 = unk3b8;
+    motion_list->unk78 = this;
+    root_entry = reinterpret_cast<u32>(lib_find_named_entry(static_cast<LibEntryManager*>(scene), D_31A820));
+    bind_motion_target(motion_list, root_entry);
+    motion_list->unkb4 = saved_motion_flags;
 
-    if (!unk384)
+    if (!idle_commands)
     {
-        unk384 = new (0) FieldClass150D50;
-        static_cast<FieldClass150D50*>(unk384)->unk84 = this;
+        idle_commands = new (0) FieldIdleCommandList;
+        static_cast<FieldIdleCommandList*>(idle_commands)->unk84 = this;
     }
 
     return 1;
 }
 
-extern "C" void func_00202BF0(FieldTransform* obj)
+void FieldTransform::init_vectors()
 {
-    reinterpret_cast<FieldClass152430*>(obj)->FieldClass152430::func_00228DD0();
+    reinterpret_cast<FieldActor*>(this)->FieldActor::stop_motion();
     FieldLocalVector4 first;
     first.words[0] = 0;
     first.words[1] = 0;
     first.words[2] = 0;
     first.words[3] = 0x3F800000;
-    obj->unk1a0 = first.packed;
+    unk1a0 = first.packed;
     FieldLocalVector4 second;
     second.words[0] = 0;
     second.words[1] = 0;
     second.words[2] = 0;
     second.words[3] = 0x3F800000;
-    obj->unk1c0 = second.packed;
-    obj->unk3a8 = 0;
-    obj->unk3a4 = 0;
+    unk1c0 = second.packed;
+    unk3a8 = 0;
+    unk3a4 = 0;
 }
 
 /** Entry of an actor's key table: a key, its value and the table it leads to. */
@@ -259,16 +255,15 @@ struct FieldKeyTableEntry
 
 /**
  * @brief Look a key up in the actor's current key table.
- * @param actor Actor whose table to search.
  * @param key Key to find.
  * @param value Receives the entry's value.
  * @param unused Unused.
  * @param fallback Nonzero to use the table's first entry when the key is missing.
  * @return The table the entry leads to, or null when it is missing or leads back to the current table.
  */
-extern "C" void* func_00202C50(FieldClass150EB0* actor, s32 key, u16* value, s32 unused, s32 fallback)
+void* FieldAnimatedActor::find_key(s32 key, u16* value, s32 unused, s32 fallback)
 {
-    FieldKeyTableEntry* table = static_cast<FieldKeyTableEntry*>(actor->unk388);
+    FieldKeyTableEntry* table = static_cast<FieldKeyTableEntry*>(key_table);
     s32 i;
 
     for (i = 1; table[i].key != 0xFFFF; i++)
@@ -294,7 +289,7 @@ extern "C" void* func_00202C50(FieldClass150EB0* actor, s32 key, u16* value, s32
     void* next = table[i].next;
     *value = table[i].value;
 
-    if (actor->unk388 == next)
+    if (key_table == next)
     {
         return 0;
     }
@@ -324,7 +319,7 @@ static inline bool component_differs(const float& value, float zero)
  * @param turn Turn amount.
  * @param state Movement state word.
  */
-static inline void set_key(FieldClass150E70& key, FieldClass150EB0* actor, u16* table, u32 flags, float turn, s32 state)
+static inline void set_key(FieldMotionKeyCallback& key, FieldAnimatedActor* actor, u16* table, u32 flags, float turn, s32 state)
 {
     key.actor = actor;
     key.unk0c = table;
@@ -337,9 +332,9 @@ static inline void set_key(FieldClass150E70& key, FieldClass150EB0* actor, u16* 
  * @brief Return the field object that owns the screen effects.
  * @return Field display object.
  */
-static inline FieldClass1516A0* field_display()
+static inline FieldDisplayScript* field_display()
 {
-    return reinterpret_cast<FieldClass1516A0*>(g_field_context_ref->context->unk38);
+    return reinterpret_cast<FieldDisplayScript*>(g_field_context_ref->context->script);
 }
 
 /**
@@ -360,54 +355,54 @@ static inline float vector_length(const FieldVec4B& v)
  * @param mode Movement mode; the player's input passes one.
  * @return The velocity actually applied.
  */
-FieldVec4B FieldClass150EB0::func_00202CF0(const FieldVec4B& velocity, s32 mode)
+FieldVec4B FieldAnimatedActor::move_by_velocity(const FieldVec4B& velocity, s32 mode)
 {
     u16 value;
     s32 state;
     float turn;
 
-    if (!unk3a0)
+    if (!motion_list)
     {
         return FieldVec4B(0.0f, 0.0f, 0.0f, 1.0f);
     }
 
     if (component_differs(velocity.x, 0.0f) || component_differs(velocity.y, 0.0f) || component_differs(velocity.z, 0.0f))
     {
-        func_002276F0(this, &velocity, reinterpret_cast<float*>(&unk390), 0.0f);
+        func_002276F0(this, &velocity, reinterpret_cast<float*>(&root_rotation), 0.0f);
     }
 
-    if (unk3b4 == 0xFF)
+    if (move_state == 0xFF)
     {
-        FieldVec4B step = unk3a0->func_001E81D0(0, 1.0f);
+        FieldVec4B step = motion_list->advance_selected(0, 1.0f);
         FieldVec4B moved(0.0f, 0.0f, 0.0f, 0.0f);
 
-        if (unk308 & 2)
+        if (motion_options & 2)
         {
-            LibMatrix44Value rotation = func_004CE930(reinterpret_cast<FieldVec4B&>(unk30));
-            func_00433730(&rotation, &step, &moved);
+            LibMatrix44Value rotation_matrix = func_004CE930(reinterpret_cast<FieldVec4B&>(rotation));
+            func_00433730(&rotation_matrix, &step, &moved);
         }
 
         return moved;
     }
 
-    float speed = vector_length(velocity);
+    float target_speed = vector_length(velocity);
     u16 flags = 0;
-    state = unk3b4;
-    void* home_next = static_cast<FieldKeyTableEntry*>(unk388)->next;
+    state = move_state;
+    void* home_next = static_cast<FieldKeyTableEntry*>(key_table)->next;
     bool turned = false;
-    u8* home = unk3bb_2 ? D_3014A0 : D_3013A0;
+    u8* home = uses_alternate_idle ? D_3014A0 : D_3013A0;
 
-    if (unk3b4 != 0x10000)
+    if (move_state != 0x10000)
     {
-        if (speed == 0.0f)
+        if (target_speed == 0.0f)
         {
-            if (!actor_flags_set(this, 0x100000) && unk1f0 != 0.0f && !g_field_context_ref->context->unkde_2)
+            if (!actor_flags_set(this, 0x100000) && turn_duration != 0.0f && !g_field_context_ref->context->transition_active)
             {
-                LibMatrix44Value rotation = func_004CE930(reinterpret_cast<FieldVec4B&>(unk30));
-                LibMatrix44Value target_rotation = func_004CE930(reinterpret_cast<FieldVec4B&>(unk1d0));
+                LibMatrix44Value rotation_matrix = func_004CE930(reinterpret_cast<FieldVec4B&>(rotation));
+                LibMatrix44Value target_rotation = func_004CE930(reinterpret_cast<FieldVec4B&>(turn_target));
                 FieldVec4B forward(0.0f, 0.0f, 1.0f, 1.0f);
                 FieldVec4B target_forward(0.0f, 0.0f, 1.0f, 1.0f);
-                func_00433730(&rotation, &forward, &forward);
+                func_00433730(&rotation_matrix, &forward, &forward);
                 func_00433730(&target_rotation, &target_forward, &target_forward);
                 float heading = func_00142148(forward.z, forward.x);
                 float difference = heading - func_00142148(target_forward.z, target_forward.x);
@@ -436,7 +431,7 @@ FieldVec4B FieldClass150EB0::func_00202CF0(const FieldVec4B& velocity, s32 mode)
         }
         else
         {
-            if (speed > 1.25f)
+            if (target_speed > 1.25f)
             {
                 state = 1;
             }
@@ -445,12 +440,12 @@ FieldVec4B FieldClass150EB0::func_00202CF0(const FieldVec4B& velocity, s32 mode)
                 state = 0;
             }
 
-            if (component_differs(speed, 0.0f) && home_next == home)
+            if (component_differs(target_speed, 0.0f) && home_next == home)
             {
                 flags |= 2;
             }
 
-            func_00203500(&state);
+            update_movement_state(&state);
         }
     }
     else
@@ -472,7 +467,7 @@ FieldVec4B FieldClass150EB0::func_00202CF0(const FieldVec4B& velocity, s32 mode)
         flags |= 0x4000;
     }
 
-    FieldClass150E90* animation = unk3a0->unk7c ? static_cast<FieldClass150E90*>(unk3a0->unk7c->unk50) : 0;
+    FieldIdleCallback* animation = motion_list->unk7c ? static_cast<FieldIdleCallback*>(motion_list->unk7c->unk50) : 0;
     u32 current = 0xFFFF;
     u16 animation_flags;
 
@@ -482,27 +477,28 @@ FieldVec4B FieldClass150EB0::func_00202CF0(const FieldVec4B& velocity, s32 mode)
         animation_flags = animation->unk04;
     }
 
-    if (unk80 && (!home_next || !animation || (animation_flags & 0x4001)))
+    if (transform && (!home_next || !animation || (animation_flags & 0x4001)))
     {
-        u16* next = static_cast<u16*>(func_00202C50(this, flags, &value, state, 1));
+        u16* next = static_cast<u16*>(find_key(flags, &value, state, 1));
 
         if (next)
         {
-            u32 key = (state << 19) | (unk3ac | (*next << 16));
+            u32 key = (state << 19) | (motion_set | (*next << 16));
 
             if (key != current)
             {
-                if (unk3a0->unk7c)
+                if (motion_list->unk7c)
                 {
-                    unk3a0->unk7c->flags.bit0 = 0;
+                    motion_list->unk7c->flags.bit0 = 0;
                 }
 
                 turn = 0.0f;
 
                 // TODO: The target tests unk2e0 twice in a row, which is what this redundant form compiles to.
                 if ((value & 2) || turned ||
-                    (*static_cast<u16*>(home_next) && unk3b4 != state && (unk2e0 || !(unk2e0 || field_display()->unk4c8_0)) && !(unk204 & 0x40000000)) ||
-                    ((static_cast<FieldKeyTableEntry*>(unk388)->value & 4) && !(next[1] & 4)))
+                    (*static_cast<u16*>(home_next) && move_state != state && (actor_kind || !(actor_kind || field_display()->unk4c8_0)) &&
+                     !(actor_flags & 0x40000000)) ||
+                    ((static_cast<FieldKeyTableEntry*>(key_table)->value & 4) && !(next[1] & 4)))
                 {
                     turn = 8.0f;
                 }
@@ -512,7 +508,7 @@ FieldVec4B FieldClass150EB0::func_00202CF0(const FieldVec4B& velocity, s32 mode)
                     state = 0;
                 }
 
-                set_key(unk2f0, this, next, flags, turn, state);
+                set_key(key_callback, this, next, flags, turn, state);
 
                 if (value & 1)
                 {
@@ -520,9 +516,9 @@ FieldVec4B FieldClass150EB0::func_00202CF0(const FieldVec4B& velocity, s32 mode)
                     // gives.
                     float* amount = &turn;
                     turn = -turn;
-                    unk2f0.func_001DDB30(amount);
+                    key_callback.on_notify(amount);
 
-                    FieldClass150280* node = unk3a0->unk7c;
+                    FieldMotionNode* node = motion_list->unk7c;
 
                     if (node)
                     {
@@ -539,12 +535,12 @@ FieldVec4B FieldClass150EB0::func_00202CF0(const FieldVec4B& velocity, s32 mode)
                         delay = resident_random_range(4, 10);
                     }
 
-                    FieldClass150280* node = unk3a0->unk7c;
+                    FieldMotionNode* node = motion_list->unk7c;
 
                     if (node)
                     {
                         node->unk5c = delay;
-                        node->unk50 = &unk2f0;
+                        node->unk50 = &key_callback;
                     }
                 }
             }
@@ -552,66 +548,66 @@ FieldVec4B FieldClass150EB0::func_00202CF0(const FieldVec4B& velocity, s32 mode)
     }
     else if (flags & 2)
     {
-        speed = 0.0f;
+        target_speed = 0.0f;
     }
 
-    unk3a4 = speed;
+    speed = target_speed;
     FieldVec4B moved = vector_ref(FieldVec4A(0.0f, 0.0f, 0.0f, 1.0f));
 
-    if (speed == 0.0f)
+    if (target_speed == 0.0f)
     {
-        speed = 1.0f;
+        target_speed = 1.0f;
     }
     else
     {
-        s32 motion_key = unk3a0->unk7c ? unk3a0->unk7c->unk54 : -1;
+        s32 motion_key = motion_list->unk7c ? motion_list->unk7c->unk54 : -1;
         u8 kind = (u32)motion_key >> 16;
 
         if (kind != 0xFF && (kind & 8))
         {
-            speed -= 1.0f;
+            target_speed -= 1.0f;
 
-            if (speed < 0.5f)
+            if (target_speed < 0.5f)
             {
-                speed = 0.5f;
+                target_speed = 0.5f;
             }
         }
     }
 
-    FieldVec4B step = unk3a0->func_001E81D0(0, speed);
+    FieldVec4B step = motion_list->advance_selected(0, target_speed);
 
     if (!(__s_abs(step.z) < 0.001f))
     {
-        if (unk3a4 == 0.0f)
+        if (speed == 0.0f)
         {
             float ticks = g_frame_ticks;
-            step.z = unk3a8 = unk3a8 - unk3a8 / 8.0f * ticks;
+            step.z = coast_speed = coast_speed - coast_speed / 8.0f * ticks;
 
-            if (unk3a8 < 0.001f)
+            if (coast_speed < 0.001f)
             {
-                unk3a8 = 0.0f;
+                coast_speed = 0.0f;
             }
         }
 
-        LibMatrix44Value rotation = func_004CE930(reinterpret_cast<FieldVec4B&>(unk390));
+        LibMatrix44Value rotation_matrix = func_004CE930(reinterpret_cast<FieldVec4B&>(root_rotation));
         step.w = 1.0f;
         step.y = 0.0f;
         step.x = 0.0f;
-        func_00433730(&rotation, &step, &moved);
-        moved.y = step.z * (velocity.y / unk3a4);
+        func_00433730(&rotation_matrix, &step, &moved);
+        moved.y = step.z * (velocity.y / speed);
 
-        if (!(unk3a4 <= 0.0f))
+        if (!(speed <= 0.0f))
         {
-            unk1a0 = reinterpret_cast<const FieldVec4A&>(velocity);
+            facing = reinterpret_cast<const FieldVec4A&>(velocity);
         }
         else if (!(step.z < 0.001f))
         {
-            unk1a0 = reinterpret_cast<FieldVec4A&>(moved);
+            facing = reinterpret_cast<FieldVec4A&>(moved);
         }
     }
-    else if (!(unk3a4 <= 0.0f))
+    else if (!(speed <= 0.0f))
     {
-        unk1a0 = reinterpret_cast<const FieldVec4A&>(velocity);
+        facing = reinterpret_cast<const FieldVec4A&>(velocity);
     }
 
     return moved;
@@ -621,93 +617,93 @@ FieldVec4B FieldClass150EB0::func_00202CF0(const FieldVec4B& velocity, s32 mode)
  * @brief Leave the movement state unchanged; the base actor has no state rules.
  * @param state Movement state word.
  */
-void FieldClass150EB0::func_00203500(s32* state)
+void FieldAnimatedActor::update_movement_state(s32* state)
 {
 }
 
 /** @brief Advance the actor and its lists, then start the pending animation once its resource is loaded. */
-void FieldClass150EB0::update()
+void FieldAnimatedActor::update()
 {
-    FieldClass152430::update();
+    FieldActor::update();
 
-    if (unk384)
+    if (idle_commands)
     {
-        unk384->update_nodes();
+        idle_commands->update_nodes();
     }
 
-    if (unk3a0)
+    if (motion_list)
     {
-        unk3a0->func_001E84E0();
+        motion_list->select_animation();
     }
 
-    s32 key = unk310.unk54;
+    s32 key = saved_motion.unk54;
 
     if (key != -1)
     {
-        void* resource = func_00201EA0(g_field_context_ref->context->unk2c, 0x414E494D, key, 0);
-        u16 flags = unk3b8 & ~0xC;
-        flags |= (u16)((unk310.flags.bit0 ? 4 : 0) | (unk310.flags.bit4 ? 8 : 0));
+        void* resource = g_field_context_ref->context->archives->find_entry_data(0x414E494D, key, 0);
+        u16 flags = saved_motion_flags & ~0xC;
+        flags |= (u16)((saved_motion.flags.bit0 ? 4 : 0) | (saved_motion.flags.bit4 ? 8 : 0));
 
         if (resource)
         {
-            unk310.unk54 = -1;
-            unk3a0->func_001E8E00(key, flags, unk310.unk30, unk310.unk2c, 0.0f, unk310.unk60, unk310.unk34);
+            saved_motion.unk54 = -1;
+            motion_list->set_parameters(key, flags, saved_motion.unk30, saved_motion.unk2c, 0.0f, saved_motion.unk60, saved_motion.unk34);
 
-            if (!unk310.unk50)
+            if (!saved_motion.unk50)
             {
-                FieldClass1502E0* list = unk3a0;
-                list->unk94 = unk310.unk5c;
+                FieldMotionList* list = motion_list;
+                list->unk94 = saved_motion.unk5c;
                 list->unk88 = 0;
             }
         }
     }
 }
 
-FieldClass150EB0::~FieldClass150EB0()
+FieldAnimatedActor::~FieldAnimatedActor()
 {
-    delete unk384;
-    unk384 = 0;
-    delete unk3a0;
-    unk3a0 = 0;
+    delete idle_commands;
+    idle_commands = 0;
+    delete motion_list;
+    motion_list = 0;
 }
 
 /** @brief Set type bit 0x4. */
-FieldClass150EB0::FieldClass150EB0()
+FieldAnimatedActor::FieldAnimatedActor()
 {
-    unk3a0 = 0;
-    unk384 = 0;
-    unk3a4 = 0.0f;
-    unk3a8 = 0;
-    unk390 = FieldVec4B(0.0f, 0.0f, 0.0f, 1.0f);
-    unk388 = D_3013A0;
-    unk3b4 = 0;
-    unk380 = 0;
-    unk3bb_2 = 0;
-    unk3bb_0 = 1;
-    unk3bb_1 = 0;
-    unk308 = 0;
-    unk3ba = 0;
-    unk3b8 = 0x100;
+    motion_list = 0;
+    idle_commands = 0;
+    speed = 0.0f;
+    coast_speed = 0;
+    root_rotation = FieldVec4B(0.0f, 0.0f, 0.0f, 1.0f);
+    key_table = D_3013A0;
+    move_state = 0;
+    root_entry = 0;
+    uses_alternate_idle = 0;
+    motions_pending = 1;
+    base_motions_loaded = 0;
+    motion_options = 0;
+    next_load_index = 0;
+    saved_motion_flags = 0x100;
 
-    if (!unk384)
+    if (!idle_commands)
     {
-        unk384 = new (0) FieldClass150D50;
-        static_cast<FieldClass150D50*>(unk384)->unk84 = this;
+        idle_commands = new (0) FieldIdleCommandList;
+        static_cast<FieldIdleCommandList*>(idle_commands)->unk84 = this;
     }
 
     set_type_bits(4);
 }
 
-extern "C" bool func_00203930(FieldState3BA* obj)
+bool FieldState3BA::func_00203930()
 {
-    if (!func_00227280(obj)) { return false; }
+    if (!reinterpret_cast<FieldActor*>(this)->FieldActor::reload()) { return false; }
 
-    obj->unk3bb_0 = 1;
-    obj->unk3ba = 0;
+    unk3bb_0 = 1;
+    unk3ba = 0;
     return true;
 }
 
-s32 FieldClass152430::func_00203990()
+s32 FieldActor::run_contact_handler()
 {
     return 0;
 }
@@ -722,27 +718,27 @@ s32 FieldClass152430::func_00203990()
  * @param target Receives null.
  * @return Always zero.
  */
-s32 FieldClass152430::func_002039A0(FieldClass154D20* channel, FieldClass1515D0* other, const FieldVec4A* position,
-                                    const FieldVec4A* offset, FieldVec4A* out, FieldClass152430** target)
+s32 FieldActor::query_move(FieldShapeChannel* channel, FieldClass1515D0* other, const FieldVec4A* position,
+                                    const FieldVec4A* offset, FieldVec4A* out, FieldActor** target)
 {
     *target = 0;
     return 0;
 }
 
-void FieldClass152430::func_002039B0(u8 setting, float value)
+void FieldActor::set_motion_state(u8 setting, float value)
 {
 }
 
-bool FieldClass152430::func_002039C0() const
+bool FieldActor::is_moving() const
 {
-    return unk180.x != 0.0f || unk180.y != 0.0f || unk180.z != 0.0f;
+    return displacement.x != 0.0f || displacement.y != 0.0f || displacement.z != 0.0f;
 }
 
 // TODO: The ctor never builds a list at 0xC4, but this calls through a vtable there, so I've left it as raw bytes
-// viewed as a FieldClass1502A0 until I find what fills it in.
+// viewed as a FieldUpdateList until I find what fills it in.
 /** @brief Clear the list at offset 0xC4 and the word after it. */
-void FieldClass152430::func_00203A30()
+void FieldActor::clear_commands()
 {
-    reinterpret_cast<FieldClass1502A0*>(&unkc4)->func_001DD730();
-    unkc4.unk78 = 0;
+    reinterpret_cast<FieldUpdateList*>(&commands)->release_nodes();
+    commands.unk78 = 0;
 }

@@ -100,30 +100,29 @@ s32 func_0026EED0(const void* object)
 #pragma auto_inline on
 /**
  * @brief Query a height entry's grid at a point inside its band.
- * @param entry Entry to query.
  * @param point Point to query.
  * @param height Receives the grid height.
  * @param range Margin added to the band; zero skips the band test.
  * @return True with the height written, false outside the band or the grid.
  */
-bool func_0026EEE0(FieldHeightEntry* entry, const FieldVec4A* point, float* height, s16 range)
+bool FieldHeightEntry::query_height(const FieldVec4A* point, float* height, s16 range)
 {
     if (range)
     {
-        if (entry->top + range < point->y)
+        if (top + range < point->y)
         {
             return false;
         }
 
-        if (entry->bottom - range > point->y)
+        if (bottom - range > point->y)
         {
             return false;
         }
     }
 
-    float ground = func_004E7250(entry->grid, reinterpret_cast<const LibVector4*>(point));
+    float ground = func_004E7250(grid, reinterpret_cast<const LibVector4*>(point));
 
-    if (entry->grid->out_of_range)
+    if (grid->out_of_range)
     {
         return false;
     }
@@ -136,12 +135,11 @@ bool func_0026EEE0(FieldHeightEntry* entry, const FieldVec4A* point, float* heig
 /**
  * @brief Point a height entry at a grid and work out its band: the heights of the grid's highest and lowest cells,
  *        holes skipped, in world space.
- * @param entry Entry to fill.
  * @param grid Grid transform.
  */
-void func_0026EFA0(FieldHeightEntry* entry, LibClass175530* grid)
+void FieldHeightEntry::bind_grid(LibClass175530* grid)
 {
-    entry->grid = grid;
+    this->grid = grid;
     s16 highest = -0x7FFE;
     s16 lowest = 0x7FFE;
     LibHeightGrid* cells = grid->grid;
@@ -180,8 +178,8 @@ void func_0026EFA0(FieldHeightEntry* entry, LibClass175530* grid)
     vu0_start_microprogram_7f0_rows(&grid->transform);
     vu0_wait_microprogram();
     vu0_read_vf6(&scales);
-    entry->top = translation.y + highest * scales.y;
-    entry->bottom = translation.y + lowest * scales.y;
+    top = translation.y + highest * scales.y;
+    bottom = translation.y + lowest * scales.y;
 }
 
 /** @brief Step the intensity, and pick a new random target and duration when the current one runs out. */
@@ -202,11 +200,10 @@ void FieldClass154BB0::update()
 
 /**
  * @brief Turn on the light flag of every type-0x100 model in the object's entry table that isn't already set up.
- * @param object Object owning the entry table.
  */
-extern "C" void func_0026F1F0(FieldClass150F90* object)
+void FieldObject::enable_model_lights()
 {
-    LibEntryManager* table = static_cast<LibEntryManager*>(object->unk7c);
+    LibEntryManager* table = static_cast<LibEntryManager*>(scene);
 
     if (!table)
     {
@@ -228,70 +225,69 @@ extern "C" void func_0026F1F0(FieldClass150F90* object)
  * @brief Hand the scene over to a fader that releases it in two frames, restore the camera, then run the base reset.
  * @param value Release mode; the release ring passes zero.
  */
-void FieldClass154C10::func_00204E40(s32 value)
+void FieldMapObject::unload(s32 value)
 {
-    if (unk7c)
+    if (scene)
     {
         FieldClass154BF0* fader = new (0) FieldClass154BF0;
-        fader->target = static_cast<FieldListObject*>(unk7c);
+        fader->target = static_cast<FieldListObject*>(scene);
         fader->delay = 2.0f;
         g_update_list->append_node(fader, -1);
-        unk7c = 0;
+        scene = 0;
     }
 
-    func_00226340(static_cast<FieldClass152410*>(g_field_context_ref->context->unk14));
-    FieldClass151510::func_00204E40(value);
+    static_cast<FieldCamera*>(g_field_context_ref->context->camera)->reattach_motion_states();
+    FieldShapedObject::unload(value);
 }
 
 /**
  * @brief Reset the actor and release its child, both node lists, its height entries and the buffer at 0x1F4.
- * @param object Actor to release.
  */
-void func_0026F3A0(FieldClass154C10* object)
+void FieldMapObject::reset_and_release()
 {
-    object->func_00204E40(0);
-    object->unk8c_0 = 0;
+    unload(0);
+    is_unloaded = 0;
 
-    if (object->unkd8)
+    if (animations)
     {
-        lib_object_detach_owner(object->unkd8);
-        object->unkd8->func_001DD7B0();
-        object->unkd8 = 0;
+        lib_object_detach_owner(animations);
+        animations->release();
+        animations = 0;
     }
 
-    object->unkdc.func_001DD730();
-    object->unk154.func_001DD730();
-    delete[] object->height_entries;
-    object->height_entries = 0;
-    delete[] object->cell_masks;
-    object->cell_masks = 0;
+    unkdc.release_nodes();
+    unk154.release_nodes();
+    delete[] height_entries;
+    height_entries = 0;
+    delete[] cell_masks;
+    cell_masks = 0;
 }
 
-extern "C" const char D_31ACF8[];
+extern const char D_31ACF8[];
 
 /**
  * @brief Attach a random flicker to each light entry named RNDLIGHT.
  * @param actor Actor whose scene is searched.
  */
-extern "C" void func_0026F460(FieldClass154C10* actor)
+void func_0026F460(FieldMapObject* actor)
 {
     char name[32];
 
-    if (!actor->unk7c)
+    if (!actor->scene)
     {
         return;
     }
 
-    s32 count = static_cast<LibEntryManager*>(actor->unk7c)->header->count;
+    s32 count = static_cast<LibEntryManager*>(actor->scene)->header->count;
 
     for (s32 i = 0; i < count; i++)
     {
-        if (static_cast<LibEntryManager*>(actor->unk7c)->entries[i].metadata->kind != 2)
+        if (static_cast<LibEntryManager*>(actor->scene)->entries[i].metadata->kind != 2)
         {
             continue;
         }
 
-        lib_copy_entry_name(static_cast<LibEntryManager*>(actor->unk7c), i, name);
+        lib_copy_entry_name(static_cast<LibEntryManager*>(actor->scene), i, name);
 
         if (lib_compare_bounded_strings(name, D_31ACF8, 8) != 0)
         {
@@ -299,7 +295,7 @@ extern "C" void func_0026F460(FieldClass154C10* actor)
         }
 
         FieldClass154BB0* flicker = new (0) FieldClass154BB0;
-        flicker->light = static_cast<LibLight*>(static_cast<LibEntryManager*>(actor->unk7c)->entries[i].handle);
+        flicker->light = static_cast<LibLight*>(static_cast<LibEntryManager*>(actor->scene)->entries[i].handle);
         flicker->intensity = flicker->base = flicker->light->color.w;
         flicker->scale = flicker->base;
         flicker->timer = resident_random_range(4, 20);
@@ -320,10 +316,8 @@ extern "C" void func_0026F460(FieldClass154C10* actor)
     }
 }
 
-extern "C" void func_0020BF50(void* object, void* resource);
-
 /**
- * @brief Forward to the FieldClass151510 handler at 0x20BF50.
+ * @brief Forward to the FieldShapedObject handler at 0x20BF50.
  * @param object Receiver, passed through unchanged.
  * @param resource Resource, passed through unchanged.
  * @param first Unused.
@@ -331,7 +325,7 @@ extern "C" void func_0020BF50(void* object, void* resource);
  */
 void func_0026F670(void* object, void* resource, s32 first, s32 second)
 {
-    func_0020BF50(object, resource);
+    static_cast<FieldShapedObject*>(object)->FieldShapedObject::set_shape_resource(resource);
 }
 
 /** Keyed context entry linked from the context's entry list. */
@@ -358,13 +352,6 @@ struct FieldKeyedContext
 {
     u8 unk00[0xD8];
     FieldKeyedContextList* list;
-};
-
-/** Partial owner of the keyed animation list at offset 0xD8. */
-struct FieldAnimationListOwner
-{
-    u8 unk00[0xD8];
-    FieldClass154CC0* list;
 };
 
 /**
@@ -454,16 +441,15 @@ void field_context_apply_entry_value(void* context, u32 key, s32 value)
 }
 
 /**
- * @brief Add a keyed animation entry to the owner's animation list, when it has one.
- * @param owner Owner of the list.
+ * @brief Add a keyed animation entry to the map's animation list, when it has one.
  * @param data Animation resource.
  * @param key Key the entry is looked up by.
  */
-extern "C" void func_0026F780(FieldAnimationListOwner* owner, void* data, u32 key)
+void FieldMapObject::add_animation(void* data, u32 key)
 {
-    if (owner->list)
+    if (animations)
     {
-        owner->list->append_node(new (0) FieldClass151240(data, key), -1);
+        animations->append_node(new (0) FieldKeyedAnimationEntry(data, key), -1);
     }
 }
 
@@ -501,7 +487,7 @@ struct FieldKeyedStateOwner26F870
  * @param name Name to look for.
  * @return The element, or null.
  */
-extern "C" void* func_0026F800(FieldKeyedStateOwner26F870* object, const char* name)
+void* find_state_by_name(FieldKeyedStateOwner26F870* object, const char* name)
 {
     FieldKeyedLink26F870* node = &object->head;
 
@@ -531,7 +517,7 @@ extern "C" void* func_0026F800(FieldKeyedStateOwner26F870* object, const char* n
  * @param selector Key to look for.
  * @return One when such an element exists, otherwise zero.
  */
-s32 func_0026F870(void* context, s32 selector)
+s32 test_context_entry(void* context, s32 selector)
 {
     const FieldKeyedStateOwner26F870* object = static_cast<const FieldKeyedStateOwner26F870*>(context);
     const FieldKeyedLink26F870* node = &object->head;
@@ -617,11 +603,11 @@ struct FieldActor26F8F0
  * @param value Value passed to each element.
  * @return Always 0.
  */
-s32 func_0026F8F0(void* context, s32 selector, u32 value)
+s32 apply_context_entry(void* context, s32 selector, u32 value)
 {
     FieldKeyedStateOwner26F870* object = static_cast<FieldKeyedStateOwner26F870*>(context);
     FieldActor26F8F0* actor = reinterpret_cast<FieldActor26F8F0*>(
-        func_001DEE30(static_cast<FieldFlaggedListObject*>(g_field_context_ref->context->unk04), selector, 8));
+        static_cast<FieldObjectManager*>(g_field_context_ref->context->object_manager)->find_object_by_id(selector, 8));
 
     if (!actor->unk578)
     {
@@ -667,7 +653,7 @@ s32 func_0026F8F0(void* context, s32 selector, u32 value)
 
         if (field_vector_length(reinterpret_cast<const FieldVec4A&>(delta)) <= 200.0f)
         {
-            func_00289EF0(reinterpret_cast<FieldFadeState289EF0*>(element), value, 0.0f);
+            fade_out(reinterpret_cast<FieldFadeState289EF0*>(element), value, 0.0f);
             return 0;
         }
     }
@@ -682,10 +668,10 @@ s32 func_0026F8F0(void* context, s32 selector, u32 value)
  * @param value Value passed to the element.
  * @return 1 when an element is started; otherwise 0.
  */
-s32 func_0026FA40(void* context, s32 selector, u32 value)
+s32 start_nearest_unkeyed_element(void* context, s32 selector, u32 value)
 {
     FieldActor26F8F0* actor = reinterpret_cast<FieldActor26F8F0*>(
-        func_001DEE30(static_cast<FieldFlaggedListObject*>(g_field_context_ref->context->unk04), selector, 8));
+        static_cast<FieldObjectManager*>(g_field_context_ref->context->object_manager)->find_object_by_id(selector, 8));
 
     if (!actor->unk578)
     {
@@ -730,7 +716,7 @@ s32 func_0026FA40(void* context, s32 selector, u32 value)
             continue;
         }
 
-        func_0028B0E0(reinterpret_cast<FieldFadeState289EF0*>(element));
+        setup_geometry(reinterpret_cast<FieldFadeState289EF0*>(element));
         FieldVec4B delta(actor->position);
         field_subtract_assign(delta, element->position);
         float distance = field_vector_length(reinterpret_cast<const FieldVec4A&>(delta));
@@ -745,8 +731,8 @@ s32 func_0026FA40(void* context, s32 selector, u32 value)
 
     if (nearest)
     {
-        func_0028A260(reinterpret_cast<FieldFadeState289EF0*>(nearest), &nearest_delta,
-                      reinterpret_cast<FieldClass152430*>(actor), selector, value);
+        start_actor_drive(reinterpret_cast<FieldFadeState289EF0*>(nearest), &nearest_delta,
+                      reinterpret_cast<FieldActor*>(actor), selector, value);
         return 1;
     }
 
@@ -781,11 +767,9 @@ public:
     u8 unk14[0xEC];
 };
 
-extern "C" {
 extern const char D_31AD08[];
 extern const char D_31AD18[];
 extern const char D_31AD28[];
-}
 
 /** Per-door setting matched by name. */
 struct FieldDoorSetting
@@ -798,16 +782,15 @@ struct FieldDoorSetting
 
 /**
  * @brief Create a door state for each door node, apply its named settings, then free the settings table.
- * @param actor Actor whose scene is searched.
  */
-extern "C" void func_0026FC00(FieldClass154C10* actor)
+void FieldMapObject::create_door_states()
 {
     char name[32];
 
-    for (void* node = lib_find_renderable_entry(static_cast<LibEntryManager*>(actor->unk7c), 0); node != 0;
-         node = lib_find_next_renderable_entry(static_cast<LibEntryManager*>(actor->unk7c), node))
+    for (void* node = lib_find_renderable_entry(static_cast<LibEntryManager*>(scene), 0); node != 0;
+         node = lib_find_next_renderable_entry(static_cast<LibEntryManager*>(scene), node))
     {
-        lib_copy_handle_entry_name(static_cast<LibEntryManager*>(actor->unk7c), node, name);
+        lib_copy_handle_entry_name(static_cast<LibEntryManager*>(scene), node, name);
         bool door = false;
 
         if (lib_compare_bounded_strings(name, D_31AD08, 10) == 0)
@@ -830,18 +813,18 @@ extern "C" void func_0026FC00(FieldClass154C10* actor)
 
         FieldClass156F60* object = new (0) FieldClass156F60;
 
-        if (func_0028BA70(reinterpret_cast<FieldFadeState289EF0*>(object), node, static_cast<LibEntryManager*>(actor->unk7c), static_cast<FieldClass151260*>(actor->unkd8)->animation))
+        if (bind_door_node(reinterpret_cast<FieldFadeState289EF0*>(object), node, static_cast<LibEntryManager*>(scene), animations->animation))
         {
-            actor->unkdc.append_node(object, -1);
+            unkdc.append_node(object, -1);
 
-            if (actor->unk1cc)
+            if (unk1cc)
             {
                 for (s32 i = 0; i < 16; i++)
                 {
-                    if (strcmp(name, reinterpret_cast<FieldDoorSetting*>(actor->unk1cc)[i].name) == 0)
+                    if (strcmp(name, reinterpret_cast<FieldDoorSetting*>(unk1cc)[i].name) == 0)
                     {
-                        reinterpret_cast<FieldFadeState289EF0*>(object)->unke8 = reinterpret_cast<FieldDoorSetting*>(actor->unk1cc)[i].unk00;
-                        reinterpret_cast<FieldFadeState289EF0*>(object)->state = reinterpret_cast<FieldDoorSetting*>(actor->unk1cc)[i].state;
+                        reinterpret_cast<FieldFadeState289EF0*>(object)->unke8 = reinterpret_cast<FieldDoorSetting*>(unk1cc)[i].unk00;
+                        reinterpret_cast<FieldFadeState289EF0*>(object)->state = reinterpret_cast<FieldDoorSetting*>(unk1cc)[i].state;
                         break;
                     }
                 }
@@ -853,8 +836,8 @@ extern "C" void func_0026FC00(FieldClass154C10* actor)
         }
     }
 
-    delete[] reinterpret_cast<FieldDoorSetting*>(actor->unk1cc);
-    actor->unk1cc = 0;
+    delete[] reinterpret_cast<FieldDoorSetting*>(unk1cc);
+    unk1cc = 0;
 }
 
 FieldClass156F60::~FieldClass156F60()
@@ -914,63 +897,61 @@ void func_0026FF10(void* context, u16 key)
 
         if (current->key == key)
         {
-            func_0020E090(reinterpret_cast<FieldClass151640*>(list), reinterpret_cast<FieldListObject*>(current));
+            reinterpret_cast<FieldMapShapeChannel*>(list)->delete_shape_node(reinterpret_cast<FieldListObject*>(current));
             break;
         }
     }
 }
 
-void func_0026FF70(FieldRoot26FF70* root)
+void FieldRoot26FF70::func_0026FF70()
 {
-    struct FieldClass151640* object = root->unkA8;
+    struct FieldMapShapeChannel* object = unkA8;
     FieldContext26FF70* context;
-    func_0045B210(object, root->unkB0);
-    func_0045B110(object, static_cast<LibScene*>(root->unk7C));
-    context = root->unkD8;
+    func_0045B210(object, unkB0);
+    func_0045B110(object, static_cast<LibScene*>(unk7C));
+    context = unkD8;
 
     if (context->unk8c != 0)
     {
-        func_0020DDD0(object, context);
+        object->create_shape_nodes_with_animation(context);
     }
 }
 
 /**
  * @brief Create the root's shape resource unless it has one.
- * @param root Field receiver that owns the resource.
  * @return Always 1.
  */
-extern "C" s32 func_0026FFD0(FieldRoot26FF70* root)
+s32 FieldRoot26FF70::create_shape_resource()
 {
-    if (root->unkA8)
+    if (unkA8)
     {
         return 1;
     }
 
-    root->unkA8 = new (0) FieldClass151640;
+    unkA8 = new (0) FieldMapShapeChannel;
     return 1;
 }
 
 /**
  * @brief Set the colour modulation of every renderable entry, then remember it.
- * @param root Object owning the renderable entries.
  * @param color Colour modulation.
  */
-void func_00270100(FieldRoot26FF70* root, const LibVector4* color)
+void FieldRoot26FF70::set_colour_modulation(const LibVector4* color)
 {
     for (LibColorModel* entry =
-             static_cast<LibColorModel*>(lib_find_renderable_entry(static_cast<LibEntryManager*>(root->unk7C), 0));
+             static_cast<LibColorModel*>(lib_find_renderable_entry(static_cast<LibEntryManager*>(unk7C), 0));
          entry != 0;
          entry = static_cast<LibColorModel*>(
-             lib_find_next_renderable_entry(static_cast<LibEntryManager*>(root->unk7C), entry)))
+             lib_find_next_renderable_entry(static_cast<LibEntryManager*>(unk7C), entry)))
     {
         copy_vector(&entry->color_modulation, color);
         entry->update_combined_color_factor();
     }
 
-    copy_vector(&root->unkC0, color);
+    copy_vector(&unkC0, color);
 }
 
-extern "C" s32 func_0045DCC0(LibVector4* points);
+s32 func_0045DCC0(LibVector4* points);
 
 /**
  * @brief Find a point's cell in a grid of 1000-unit cells.
@@ -994,34 +975,33 @@ struct FieldHeightRay
 /**
  * @brief Collect the ground heights under a point: from the height entries of the point's grid cell (or every entry
  *        when there is no cell grid), then from the shape lists when asked to.
- * @param object Object owning the height entries and the shape lists.
  * @param point Point to test; without a cell grid its w is set to one.
  * @param heights Receives up to eight heights.
  * @param range Margin added to each entry's band; zero skips the band test.
  * @param use_shapes Nonzero to also cast a ray down through the shape lists.
  * @return How many heights were stored.
  */
-extern "C" s32 func_00270190(FieldClass154C10* object, const FieldVec4A* point, float* heights, s16 range, bool use_shapes)
+s32 FieldMapObject::collect_heights(const FieldVec4A* point, float* heights, s16 range, bool use_shapes)
 {
     s32 count = 0;
     float height;
 
-    if (object->height_entries)
+    if (height_entries)
     {
-        if (object->cell_masks)
+        if (cell_masks)
         {
-            if (point->x < object->cell_bounds.min_x || !(point->x < object->cell_bounds.max_x))
+            if (point->x < cell_bounds.min_x || !(point->x < cell_bounds.max_x))
             {
                 goto shapes;
             }
 
-            if (point->z < object->cell_bounds.min_z || !(point->z < object->cell_bounds.max_z))
+            if (point->z < cell_bounds.min_z || !(point->z < cell_bounds.max_z))
             {
                 goto shapes;
             }
 
-            u32 mask = object->cell_masks[field_cell_index(object->cell_columns, point->x - object->cell_bounds.min_x,
-                                                           point->z - object->cell_bounds.min_z)];
+            u32 mask = cell_masks[field_cell_index(cell_columns, point->x - cell_bounds.min_x,
+                                                           point->z - cell_bounds.min_z)];
 
             if (mask)
             {
@@ -1029,7 +1009,7 @@ extern "C" s32 func_00270190(FieldClass154C10* object, const FieldVec4A* point, 
                 {
                     if (mask & (1 << i))
                     {
-                        if (func_0026EEE0(&object->height_entries[i], point, &height, range))
+                        if (height_entries[i].query_height(point, &height, range))
                         {
                             heights[count++] = height;
                         }
@@ -1041,9 +1021,9 @@ extern "C" s32 func_00270190(FieldClass154C10* object, const FieldVec4A* point, 
         {
             const_cast<FieldVec4A*>(point)->w = 1.0f;
 
-            for (s32 i = 0; i < object->height_entry_count && count < 8; i++)
+            for (s32 i = 0; i < height_entry_count && count < 8; i++)
             {
-                if (func_0026EEE0(&object->height_entries[i], point, &height, range))
+                if (height_entries[i].query_height(point, &height, range))
                 {
                     heights[count++] = height;
                 }
@@ -1052,7 +1032,7 @@ extern "C" s32 func_00270190(FieldClass154C10* object, const FieldVec4A* point, 
     }
 
 shapes:
-    if (object->unk1fa_1 && object->unkA8 && use_shapes)
+    if (unk1fa_1 && shape_channel && use_shapes)
     {
         FieldHeightRay ray;
         FieldVec4A down(0.0f, -1.0f, 0.0f, 1.0f);
@@ -1067,16 +1047,16 @@ shapes:
 
             if (i == 0)
             {
-                if (!object->unkA8->unk00)
+                if (!shape_channel->unk00)
                 {
                     continue;
                 }
 
-                hit = func_0045D030(object->unkA8, &ray);
+                hit = func_0045D030(shape_channel, &ray);
             }
             else
             {
-                hit = func_0020D060(reinterpret_cast<FieldShapeListOwner20*>(object->unkA8), &ray);
+                hit = reinterpret_cast<FieldShapeListOwner20*>(shape_channel)->test_with_borrowed_attributes(&ray);
             }
 
             if (!hit)
@@ -1107,29 +1087,29 @@ shapes:
 }
 
 /** @brief Under the field heap, re-add the child, rebuild its scene data, reset the actor and its shapes, and refresh. */
-void FieldClass154C10::func_00204210()
+void FieldMapObject::restore_visibility()
 {
-    void* heap = resident_exchange_allocation_heap(g_field_context_ref->context->unk70);
+    void* heap = resident_exchange_allocation_heap(g_field_context_ref->context->resident_heap);
 
-    if (unkd8)
+    if (animations)
     {
-        g_update_list->append_node(unkd8, -1);
+        g_update_list->append_node(animations, -1);
     }
 
     if (unk1d4)
     {
-        static_cast<FieldClass151260*>(unkd8)->func_002078F0(unk1d4, unk7c);
-        func_0026FC00(this);
+        animations->load_and_play_animation(unk1d4, scene);
+        create_door_states();
     }
 
-    if (unkB0)
+    if (shape_data)
     {
-        func_0020BE50();
+        bind_shape_channel();
     }
 
-    if (unkA8)
+    if (shape_channel)
     {
-        func_001DEE90(static_cast<FieldFlaggedListObject*>(g_field_context_ref->context->unk04));
+        static_cast<FieldObjectManager*>(g_field_context_ref->context->object_manager)->create_character_shadows();
     }
 
     func_0026F460(this);
@@ -1137,31 +1117,27 @@ void FieldClass154C10::func_00204210()
 }
 
 /** @brief Apply a pending scene show request once the gate allows it, then update the actor and both lists. */
-void FieldClass154C10::update()
+void FieldMapObject::update()
 {
-    if (unk1fa_2 && func_00204420())
+    if (unk1fa_2 && is_active())
     {
         unk1fa_2 = false;
-        func_00472A00(static_cast<LibEntryManager*>(unk7c), false);
+        func_00472A00(static_cast<LibEntryManager*>(scene), false);
     }
 
-    FieldClass151510::update();
+    FieldShapedObject::update();
     unkdc.update_nodes();
     unk154.update_nodes();
 }
 
-extern "C" {
 extern u8 D_001B65A0;
 extern const char D_31AD38[];
-}
 
-extern "C" s32 func_002047D0(FieldClass150F90* object, bool separate, s32 flag);
+void func_00472570(LibEntryManager* manager, s32 check);
 
-extern "C" void func_00472570(LibEntryManager* manager, s32 check);
+void* func_00472C90(const LibEntryManager* manager, void* handle);
 
-extern "C" void* func_00472C90(const LibEntryManager* manager, void* handle);
-
-extern "C" void* func_004731A0(const LibEntryManager* manager);
+void* func_004731A0(const LibEntryManager* manager);
 
 /** Partial kind-8 scene entry part at 0x5A4: its byte at 0x88. */
 struct FieldModelPart5A4
@@ -1198,7 +1174,7 @@ struct FieldHeightGridFlags
  * @param z_end Row past the last one.
  * @param bit Bit to set.
  */
-static inline void field_mark_cells(FieldClass154C10* object, s32 x_start, s32 z, s32 x_end, s32 z_end, u32 bit)
+static inline void field_mark_cells(FieldMapObject* object, s32 x_start, s32 z, s32 x_end, s32 z_end, u32 bit)
 {
     for (; z < z_end; z++)
     {
@@ -1212,37 +1188,36 @@ static inline void field_mark_cells(FieldClass154C10* object, s32 x_start, s32 z
 /**
  * @brief Load the object's scene, then build its height entries and the cell grid that says which entries cover
  *        each 1000-unit cell.
- * @param object Object to set up.
  */
-extern "C" void func_00270770(FieldClass154C10* object)
+void FieldMapObject::load_scene_and_heights()
 {
     D_001B65A0 = 0;
 
-    if (!func_002047D0(object, 0, 1))
+    if (!build_scene_objects(0, 1))
     {
         D_001B65A0 = g_field_context_ref->context->unkdf_0 != 0;
         return;
     }
 
     D_001B65A0 = g_field_context_ref->context->unkdf_0 != 0;
-    func_00472570(static_cast<LibEntryManager*>(object->unk7c), 0);
+    func_00472570(static_cast<LibEntryManager*>(scene), 0);
 
-    if (object->unk1e0 & 8)
+    if (unk1e0 & 8)
     {
-        func_004724A0(static_cast<LibEntryManager*>(object->unk7c));
+        func_004724A0(static_cast<LibEntryManager*>(scene));
     }
 
-    object->unk80 = lib_find_transform_entry(static_cast<LibEntryManager*>(object->unk7c), D_31AD38);
-    func_00203F30(object, 1);
-    func_00472A00(static_cast<LibEntryManager*>(object->unk7c), 1);
-    s32 count = static_cast<LibEntryManager*>(object->unk7c)->header->count;
+    transform = lib_find_transform_entry(static_cast<LibEntryManager*>(scene), D_31AD38);
+    func_00203F30(1);
+    func_00472A00(static_cast<LibEntryManager*>(scene), 1);
+    s32 count = static_cast<LibEntryManager*>(scene)->header->count;
 
     for (s32 i = 0; i < count; i++)
     {
 
-        if (static_cast<LibEntryManager*>(object->unk7c)->entries[i].metadata->kind == 8)
+        if (static_cast<LibEntryManager*>(scene)->entries[i].metadata->kind == 8)
         {
-            FieldModelEntry* model = static_cast<FieldModelEntry*>(static_cast<LibEntryManager*>(object->unk7c)->entries[i].handle);
+            FieldModelEntry* model = static_cast<FieldModelEntry*>(static_cast<LibEntryManager*>(scene)->entries[i].handle);
             FieldModelPart5A4* part = &model->unk5a4;
 
             if (part)
@@ -1254,30 +1229,30 @@ extern "C" void func_00270770(FieldClass154C10* object)
         }
     }
 
-    LibClass175530* grid = static_cast<LibClass175530*>(func_004731A0(static_cast<LibEntryManager*>(object->unk7c)));
-    object->height_entry_count = 0;
+    LibClass175530* grid = static_cast<LibClass175530*>(func_004731A0(static_cast<LibEntryManager*>(scene)));
+    height_entry_count = 0;
 
     while (grid)
     {
-        object->height_entry_count++;
-        grid = static_cast<LibClass175530*>(func_00472C90(static_cast<LibEntryManager*>(object->unk7c), grid));
+        height_entry_count++;
+        grid = static_cast<LibClass175530*>(func_00472C90(static_cast<LibEntryManager*>(scene), grid));
     }
 
-    if (object->height_entry_count)
+    if (height_entry_count)
     {
-        object->height_entries = new (0) FieldHeightEntry[object->height_entry_count];
-        grid = static_cast<LibClass175530*>(func_004731A0(static_cast<LibEntryManager*>(object->unk7c)));
+        height_entries = new (0) FieldHeightEntry[height_entry_count];
+        grid = static_cast<LibClass175530*>(func_004731A0(static_cast<LibEntryManager*>(scene)));
         s32 found = 0;
         FieldHeightBounds total;
         total.min_x = 3.4028235e38f;
         total.min_z = 3.4028235e38f;
         total.max_x = -3.4028235e38f;
         total.max_z = -3.4028235e38f;
-        FieldHeightBounds* bounds = new (0) FieldHeightBounds[object->height_entry_count];
+        FieldHeightBounds* bounds = new (0) FieldHeightBounds[height_entry_count];
 
         while (grid)
         {
-            func_0026EFA0(&object->height_entries[found], grid);
+            height_entries[found].bind_grid(grid);
             s32* extent = &grid->grid->min_x;
             grid->update_transform_matrix();
             LibVector4 corner;
@@ -1336,30 +1311,30 @@ extern "C" void func_00270770(FieldClass154C10* object)
             reinterpret_cast<FieldHeightGridFlags*>(grid)->unk61 = 0;
             reinterpret_cast<FieldHeightGridFlags*>(grid)->unk51 = 0;
             found++;
-            grid = static_cast<LibClass175530*>(func_00472C90(static_cast<LibEntryManager*>(object->unk7c), grid));
+            grid = static_cast<LibClass175530*>(func_00472C90(static_cast<LibEntryManager*>(scene), grid));
         }
 
-        if (object->height_entry_count <= 32)
+        if (height_entry_count <= 32)
         {
-            object->cell_bounds = total;
-            object->cell_columns = (1000.0f + (total.max_x - total.min_x) - 1.0f) / 1000.0f;
-            object->cell_rows = (1000.0f + (total.max_z - total.min_z) - 1.0f) / 1000.0f;
+            cell_bounds = total;
+            cell_columns = (1000.0f + (total.max_x - total.min_x) - 1.0f) / 1000.0f;
+            cell_rows = (1000.0f + (total.max_z - total.min_z) - 1.0f) / 1000.0f;
 
-            if (!object->cell_columns)
+            if (!cell_columns)
             {
-                object->cell_columns = 1;
+                cell_columns = 1;
             }
 
-            if (!object->cell_rows)
+            if (!cell_rows)
             {
-                object->cell_rows = 1;
+                cell_rows = 1;
             }
 
-            object->cell_masks = new (0) u32[object->cell_columns * object->cell_rows];
+            cell_masks = new (0) u32[cell_columns * cell_rows];
 
-            if (object->cell_masks)
+            if (cell_masks)
             {
-                memset_guess(object->cell_masks, 0, object->cell_columns * sizeof(u32) * object->cell_rows);
+                memset_guess(cell_masks, 0, cell_columns * sizeof(u32) * cell_rows);
 
                 for (s32 j = 0; j < found; j++)
                 {
@@ -1369,17 +1344,17 @@ extern "C" void func_00270770(FieldClass154C10* object)
                     s32 x_end = 1.0f + (box->max_x - total.min_x) / 1000.0f;
                     s32 z_end = 1.0f + (box->max_z - total.min_z) / 1000.0f;
 
-                    if (object->cell_columns < x_end)
+                    if (cell_columns < x_end)
                     {
-                        x_end = object->cell_columns;
+                        x_end = cell_columns;
                     }
 
-                    if (object->cell_rows < z_end)
+                    if (cell_rows < z_end)
                     {
-                        z_end = object->cell_rows;
+                        z_end = cell_rows;
                     }
 
-                    field_mark_cells(object, x_start, z, x_end, z_end, 1 << j);
+                    field_mark_cells(this, x_start, z, x_end, z_end, 1 << j);
                 }
             }
         }
@@ -1387,8 +1362,8 @@ extern "C" void func_00270770(FieldClass154C10* object)
         delete[] bounds;
     }
 
-    object->unk1fa_2 = 1;
-    object->unk8c_3 = 1;
+    unk1fa_2 = 1;
+    color_changed = 1;
 }
 
 void func_00270EB0(FieldState270EE0* object, u32 flags)
@@ -1412,45 +1387,45 @@ void func_00270EE0(FieldState270EE0* object, u32 value, u32 flags)
  * @param mode Mode passed to the field script.
  * @param skip_script Nonzero to leave the field script alone.
  */
-extern "C" void func_00270F30(FieldClass154C10* object, s32 mode, s32 skip_script)
+void func_00270F30(FieldMapObject* object, s32 mode, s32 skip_script)
 {
-    object->unk7c = new (0) FieldClass158820;
-    lib_scene_use_data(static_cast<LibScene*>(object->unk7c), (u8*)RESIDENT_ALIGN_RESOURCE(object->unk1d0));
-    func_00270770(object);
+    object->scene = new (0) FieldClass158820;
+    lib_scene_use_data(static_cast<LibScene*>(object->scene), (u8*)RESIDENT_ALIGN_RESOURCE(object->unk1d0));
+    object->load_scene_and_heights();
 
     if (!skip_script)
     {
-        reinterpret_cast<FieldClass151D40*>(g_field_context_ref->context->unk38)
+        reinterpret_cast<FieldScript*>(g_field_context_ref->context->script)
             ->func_00217AD0((void*)RESIDENT_ALIGN_RESOURCE(object->unk1d8),
                             (void*)RESIDENT_ALIGN_RESOURCE(object->unk1dc), mode);
     }
 
-    if (!object->func_0020BF00())
+    if (!object->allocate_shape_channel())
     {
         return;
     }
 
-    object->unkB0 = (void*)RESIDENT_ALIGN_RESOURCE(object->unkAC);
-    object->unkd8 = new (0) FieldClass151260;
+    object->shape_data = (void*)RESIDENT_ALIGN_RESOURCE(object->shape_resource);
+    object->animations = new (0) FieldClass151260;
 
-    // TODO: This check does nothing, but the game reads unkd8 back here; I think code after it was removed.
-    if (!object->unkd8)
+    // TODO: This check does nothing, but the game reads the list back here; I think code after it was removed.
+    if (!object->animations)
     {
         return;
     }
 }
 
-void FieldClass154C10::func_001DD7B0()
+void FieldMapObject::release()
 {
-    if (unkd8 != 0)
+    if (animations != 0)
     {
-        lib_object_detach_owner(unkd8);
-        unkd8->func_001DD7B0();
-        unkd8 = 0;
+        lib_object_detach_owner(animations);
+        animations->release();
+        animations = 0;
     }
 
-    FieldClass150F90::func_001DD7B0();
-    func_00226340(static_cast<FieldClass152410*>(g_field_context_ref->context->unk14));
+    FieldObject::release();
+    static_cast<FieldCamera*>(g_field_context_ref->context->camera)->reattach_motion_states();
 }
 
 /** Field list object that owns an allocation, with vtable D_154BD0 in main data. */
@@ -1472,16 +1447,16 @@ public:
 };
 
 /** @brief Release the lists, buffers and scene, hand the pending allocation to a release object, then destroy the actor. */
-FieldClass154C10::~FieldClass154C10()
+FieldMapObject::~FieldMapObject()
 {
-    unkdc.func_001DD730();
-    unk154.func_001DD730();
+    unkdc.release_nodes();
+    unk154.release_nodes();
     delete[] height_entries;
     height_entries = 0;
     delete[] cell_masks;
     cell_masks = 0;
-    delete static_cast<u8*>(unkAC);
-    unkAC = 0;
+    delete static_cast<u8*>(shape_resource);
+    shape_resource = 0;
 
     if (!unk1fa_3)
     {
@@ -1494,10 +1469,10 @@ FieldClass154C10::~FieldClass154C10()
     delete[] static_cast<u8*>(unk1d4);
     unk1d4 = 0;
 
-    if (unk7c)
+    if (scene)
     {
-        static_cast<LibEntryManager*>(unk7c)->destroy();
-        unk7c = 0;
+        static_cast<LibEntryManager*>(scene)->destroy();
+        scene = 0;
     }
 
     delete[] reinterpret_cast<u8*>(unk1cc);
@@ -1513,15 +1488,15 @@ FieldClass154C10::~FieldClass154C10()
 }
 
 /** @brief Clear the height entries, the owned child and the state, and set type bit 0x80. */
-FieldClass154C10::FieldClass154C10()
+FieldMapObject::FieldMapObject()
 {
     height_entries = 0;
-    unk7c = 0;
+    scene = 0;
     unk1d0 = 0;
     unk1d8 = 0;
     unk1dc = 0;
     unk1d4 = 0;
-    unkd8 = 0;
+    animations = 0;
     unk1cc = 0;
     unk1fa_0 = 0;
     height_entry_count = 0;
@@ -1531,7 +1506,7 @@ FieldClass154C10::FieldClass154C10()
     unk1fa_2 = 0;
     unk1fa_3 = 0;
     cell_masks = 0;
-    unk78 |= 0x80;
+    type_flags |= 0x80;
 }
 
 /** @brief Queue the owned allocation for release, then destroy the object. */
@@ -1547,7 +1522,7 @@ FieldClass154BD0::~FieldClass154BD0()
 void FieldClass154BD0::update()
 {
     lib_object_detach_owner(this);
-    func_001DD7B0();
+    release();
 }
 
 /** @brief Destroy the object. */
@@ -1566,11 +1541,11 @@ void FieldClass154BF0::update()
     {
         if (target)
         {
-            target->func_001DD7B0();
+            target->release();
         }
 
         lib_object_detach_owner(this);
-        func_001DD7B0();
+        release();
     }
 }
 

@@ -9,20 +9,18 @@
 #include "main/main.h"
 #include "sdk/main/libgraph_0012EAC8.h"
 
-#ifdef __cplusplus
-extern "C" {
-#endif
-
 /** @brief Upload the palette image at D_004EC600. */
 void lib_upload_default_palette(void);
 
 /** 16x16 CT32 image (256 colors) in Lib data. */
 extern const u32 D_004EC600[];
-#ifdef __cplusplus
-}
-#endif
 
 typedef struct {
+    /**
+     * @brief Recompute the RGBA factor from the stored base and modulation factors.
+     */
+    void lib_update_color_factor();
+
     u8 unk000[0x60];
     u8 unk60;
     u8 unk61;
@@ -49,18 +47,5 @@ typedef struct {
     u8 unk830[0x0C];
     u8 unk83C;
 } LibTextBufferState;
-
-#ifdef __cplusplus
-extern "C" {
-#endif
-
-/**
- * @brief Recompute the RGBA factor from the stored base and modulation factors.
- * @param object Rendering state whose combined factor is updated.
- */
-void lib_update_color_factor(LibTextBufferState* object);
-#ifdef __cplusplus
-}
-#endif
 
 #endif

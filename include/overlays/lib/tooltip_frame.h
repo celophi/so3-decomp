@@ -5,7 +5,6 @@
 #include "overlays/lib/panel.h"
 #include "overlays/lib/text_widget.h"
 
-#ifdef __cplusplus
 /** Contextual tooltip widget with its owned DMA storage and resident table, with vtable D_1797B0 in main data. */
 class EquipTooltipFrame : public LibWidget
 {
@@ -70,6 +69,5 @@ static inline u64 lib_frame_xyz(s32 x, s32 y, s32 z)
 {
     return (u64)z << 32 | ((u64)x | (u64)y << 16);
 }
-#endif
 
 #endif

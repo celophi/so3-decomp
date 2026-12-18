@@ -5,19 +5,17 @@
 #include "main/release_queue.h"
 #include "sdk/main/libkernl_00121940.h"
 
-extern "C" {
-
 /** @brief Release or delete up to six queued objects. */
-void FieldClass153590::update()
+void FieldReleaseRings::update()
 {
-    func_0024CC40(this, 1);
+    release_queued(1);
 }
 
 /**
  * @brief Report the queue's list kind.
  * @return Always 8.
  */
-s32 FieldClass153590::get_default_list_kind()
+s32 FieldReleaseRings::get_default_list_kind()
 {
     return 8;
 }
@@ -25,31 +23,30 @@ s32 FieldClass153590::get_default_list_kind()
 /**
  * @brief Release and delete the queued objects: at most six in all when limited, otherwise every one, draining the
  *        resident release queues after each.
- * @param rings Release queue.
  * @param limited Nonzero stops after six objects.
  */
-void func_0024CC40(FieldClass153590* rings, s32 limited)
+void FieldReleaseRings::release_queued(s32 limited)
 {
     s8 count = 0;
 
-    if (rings_pending(rings))
+    if (rings_pending(this))
     {
         FlushCache(0);
     }
 
     for (;;)
     {
-        s32 next = ring_next(rings->release_read);
+        s32 next = ring_next(release_read);
 
-        if (next == rings->release_write)
+        if (next == release_write)
         {
             break;
         }
 
-        void** slot = &rings->releases[next];
-        static_cast<FieldReleaseEntry*>(*slot)->func_00204E40(0);
+        void** slot = &releases[next];
+        static_cast<FieldReleaseEntry*>(*slot)->unload(0);
         *slot = 0;
-        rings->release_read = next;
+        release_read = next;
 
         if (limited)
         {
@@ -66,19 +63,19 @@ void func_0024CC40(FieldClass153590* rings, s32 limited)
 
     for (;;)
     {
-        s32 next = ring_next(rings->delete_read);
+        s32 next = ring_next(delete_read);
 
-        if (next == rings->delete_write)
+        if (next == delete_write)
         {
             break;
         }
 
-        FieldListObject** slot = &rings->deletes[next];
+        FieldListObject** slot = &deletes[next];
         delete *slot;
 
         *slot = 0;
-        rings->delete_read = next;
-        rings->delete_count--;
+        delete_read = next;
+        delete_count--;
 
         if (limited)
         {
@@ -99,7 +96,7 @@ void func_0024CC40(FieldClass153590* rings, s32 limited)
  * @param rings Queue to test.
  * @return True when the write index has caught up with the read index.
  */
-static inline bool release_full(const FieldClass153590* rings)
+static inline bool release_full(const FieldReleaseRings* rings)
 {
     return rings->release_read == rings->release_write;
 }
@@ -109,7 +106,7 @@ static inline bool release_full(const FieldClass153590* rings)
  * @param rings Queue to test.
  * @return True when the write index has caught up with the read index.
  */
-static inline bool delete_full(const FieldClass153590* rings)
+static inline bool delete_full(const FieldReleaseRings* rings)
 {
     return rings->delete_read == rings->delete_write;
 }
@@ -120,9 +117,9 @@ static inline bool delete_full(const FieldClass153590* rings)
  * @param object Object to queue; null succeeds without queueing.
  * @return One when queued or null, zero when the ring is full.
  */
-s32 func_0024CE10(void* queue, void* object)
+s32 field_release_queue_push(void* queue, void* object)
 {
-    FieldClass153590* rings = static_cast<FieldClass153590*>(queue);
+    FieldReleaseRings* rings = static_cast<FieldReleaseRings*>(queue);
 
     if (object == 0)
     {
@@ -150,9 +147,9 @@ s32 func_0024CE10(void* queue, void* object)
  * @param object Object to queue; null succeeds without queueing.
  * @return One when queued or null, zero when the ring is full.
  */
-s32 func_0024CE80(void* queue, void* object)
+s32 append_to_ring(void* queue, void* object)
 {
-    FieldClass153590* rings = static_cast<FieldClass153590*>(queue);
+    FieldReleaseRings* rings = static_cast<FieldReleaseRings*>(queue);
 
     if (object == 0)
     {
@@ -176,18 +173,17 @@ s32 func_0024CE80(void* queue, void* object)
 }
 
 /** @brief Delete and release everything still queued, then destroy the queue. */
-FieldClass153590::~FieldClass153590()
+FieldReleaseRings::~FieldReleaseRings()
 {
-    func_0024CC40(this, 0);
+    release_queued(0);
 }
 
 /** @brief Start both rings empty. */
-FieldClass153590::FieldClass153590()
+FieldReleaseRings::FieldReleaseRings()
 {
     delete_write = 1;
     delete_read = 0;
     release_write = 1;
     release_read = 0;
     delete_count = 0;
-}
 }

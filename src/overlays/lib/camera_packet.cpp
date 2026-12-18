@@ -27,7 +27,7 @@
 #include "ee.h"
 #include "main/resident_data.h"
 
-extern "C" u8 D_0050CD80[];
+extern u8 D_0050CD80[];
 
 /**
  * @brief Return the shared bounding sphere every object of this class uses.

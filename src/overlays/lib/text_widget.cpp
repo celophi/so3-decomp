@@ -33,6 +33,7 @@
 #include "overlays/lib/label_widgets_inlines.h"
 #include "overlays/lib/text_widget_inlines.h"
 #include "overlays/lib/look_at_transform_inlines.h"
+#include "overlays/lib/draw_widget.h"
 
 /** Partial text resource fields and the inherited redraw flag. */
 typedef struct LibTextResourceState
@@ -46,27 +47,24 @@ typedef struct LibTextResourceState
     u8 pending;
 } LibTextResourceState;
 
-extern "C" void func_004C74E0(LibTextWidget* object);
-
 /**
  * @brief Point the text widget at a keyed text of one of the runtime's resource slots and lay it out once.
- * @param object Text widget.
  * @param slot Resource slot index.
  * @param key Key of the text in the slot's index.
  */
-extern "C" void func_004C67C0(LibTextWidget* object, s32 slot, s32 key)
+void LibTextWidget::func_004C67C0(s32 slot, s32 key)
 {
-    object->resource_slot = &g_field_runtime->resource_slots[slot];
-    object->unk100 = func_00465340(g_field_runtime, slot, key);
-    object->unk70 = static_cast<u8*>(::operator new[](0x1000, 0));
+    resource_slot = &g_field_runtime->resource_slots[slot];
+    unk100 = g_field_runtime->func_00465340(slot, key);
+    unk70 = static_cast<u8*>(::operator new[](0x1000, 0));
 
-    if (object->unk70)
+    if (unk70)
     {
-        func_004C74E0(object);
-        delete[] object->unk70;
+        func_004C74E0();
+        delete[] unk70;
     }
 
-    object->needs_redraw = 1;
+    needs_redraw = 1;
 }
 
 /** @brief Lay the text out in the scratchpad and draw it, once. */
@@ -82,7 +80,7 @@ void LibClass178720::draw()
     {
         lib_restore_texture_cache(static_cast<LibRenderer*>(g_renderer));
         unk70 = reinterpret_cast<u8*>(0x70000000);
-        func_004C74E0(this);
+        func_004C74E0();
         draw_records(reinterpret_cast<LibDrawRecord*>(unk70), record_count);
         unk3b = 1;
     }
@@ -90,26 +88,25 @@ void LibClass178720::draw()
 
 /**
  * @brief Set the text widget up for free text: no resource slot, a 1024 by 1024 area and storage for the records.
- * @param object Text widget.
  * @param capacity Record capacity.
  * @return Nonzero once the storage is allocated.
  */
-extern "C" s32 func_004C6910(LibTextWidget* object, s32 capacity)
+s32 LibTextWidget::func_004C6910(s32 capacity)
 {
-    object->set_rectangle(0.0f, 0.0f, 0.0f, 0.0f);
-    object->unkfc = 0;
-    object->pending = 0;
+    set_rectangle(0.0f, 0.0f, 0.0f, 0.0f);
+    unkfc = 0;
+    pending = 0;
 
-    if (!object->allocate_storage(0, capacity, 0, 0))
+    if (!allocate_storage(0, capacity, 0, 0))
     {
         return 0;
     }
 
-    object->unk18.unk0c = 1024.0f;
-    object->unk18.unk08 = 1024.0f;
-    object->resource_slot = 0;
-    object->unk100 = 0;
-    object->unk39 = 1;
+    unk18.unk0c = 1024.0f;
+    unk18.unk08 = 1024.0f;
+    resource_slot = 0;
+    unk100 = 0;
+    unk39 = 1;
     return 1;
 }
 
@@ -128,20 +125,18 @@ typedef struct LibTextBoundsState
     u8 pending;
 } LibTextBoundsState;
 
-extern "C" s32 func_004C7D40(LibTextWidget* object, s32 source, u32 key, u8 flag);
-
 /**
  * @brief Refresh the text layout and return its measured bounds.
  * @param object Text widget.
  * @return Stored bounds, or null when resource loading or allocation fails.
  */
-extern "C" LibTextExtent* lib_text_measure_bounds(LibTextWidget* object)
+LibTextExtent* lib_text_measure_bounds(LibTextWidget* object)
 {
     LibTextBoundsState* state = (LibTextBoundsState*)object;
 
     if (state->pending)
     {
-        if (!func_004C7D40(object, state->source, state->key, state->flag))
+        if (!object->func_004C7D40(state->source, state->key, state->flag))
         {
             return 0;
         }
@@ -154,31 +149,30 @@ extern "C" LibTextExtent* lib_text_measure_bounds(LibTextWidget* object)
         return 0;
     }
 
-    func_004C74E0(object);
+    object->func_004C74E0();
     delete[] (u8*)state->drawing;
     return &state->bounds;
 }
 
-extern "C" ResidentObject1B64F8* D_001B64F8;
+extern ResidentObject1B64F8* g_game_state;
 
 /**
  * @brief Count the glyphs the widget's text lays out, expanding numbers, names and item names.
- * @param widget Text widget.
  * @return Number of glyphs.
  */
-extern "C" s32 func_004C6A40(LibTextWidget* widget)
+s32 LibTextWidget::func_004C6A40()
 {
     u16 codes[0x80];
     s32 count = 0;
     const u8* text;
 
-    if (widget->pending)
+    if (pending)
     {
-        text = static_cast<const u8*>(func_00465340(g_field_runtime, widget->source, widget->key));
+        text = static_cast<const u8*>(g_field_runtime->func_00465340(source, this->key));
     }
     else
     {
-        text = static_cast<const u8*>(widget->unk100);
+        text = static_cast<const u8*>(unk100);
     }
 
     while (*text)
@@ -210,7 +204,7 @@ extern "C" s32 func_004C6A40(LibTextWidget* widget)
                     text += 4;
                     break;
                 case 0x4012:
-                    count += widget->format_number_codes(codes, g_field_runtime->message_arguments[*text++]);
+                    count += format_number_codes(codes, g_field_runtime->message_arguments[*text++]);
                     break;
                 case 0x4013:
                 case 0x4021:
@@ -218,7 +212,7 @@ extern "C" s32 func_004C6A40(LibTextWidget* widget)
                     s32 index = *text++;
 
                     index = code == 0x4013 ? index : g_field_runtime->message_arguments[index];
-                    count += func_00464040(widget, codes, func_004642E0(widget, index));
+                    count += func_00464040(codes, func_004642E0(this, index));
                     break;
                 }
                 case 0x4022:
@@ -245,7 +239,7 @@ extern "C" s32 func_004C6A40(LibTextWidget* widget)
                     }
                     else
                     {
-                        LibGameState* state = reinterpret_cast<LibGameState*>(D_001B64F8);
+                        LibGameState* state = reinterpret_cast<LibGameState*>(g_game_state);
                         s16 identifier = value;
                         bool valid = false;
 
@@ -274,7 +268,7 @@ extern "C" s32 func_004C6A40(LibTextWidget* widget)
 
                     if (id)
                     {
-                        count += func_00463E60(widget, codes, id, variant);
+                        count += func_00463E60(codes, id, variant);
                     }
 
                     break;
@@ -312,7 +306,7 @@ extern "C" s32 func_004C6A40(LibTextWidget* widget)
     return count;
 }
 
-extern "C" void lib_text_set_resource(LibTextWidget* object, s32 slot, u32 key, u8 flag)
+void lib_text_set_resource(LibTextWidget* object, s32 slot, u32 key, u8 flag)
 {
     LibTextResourceState* state = (LibTextResourceState*)object;
     state->source = slot;
@@ -351,7 +345,7 @@ void LibTextWidget::draw()
             unk70 = reinterpret_cast<u8*>(0x70000000);
         }
 
-        func_004C74E0(this);
+        func_004C74E0();
         draw_records(reinterpret_cast<LibDrawRecord*>(unk70), record_count);
         func_004C7010();
 
@@ -394,7 +388,7 @@ static inline bool step_glyphs(LibTextWidget* object)
 /** @brief Load the pending text resource, then step the glyph animations and redraw when one moved. */
 void LibTextWidget::func_00413D20()
 {
-    if (pending && !func_004C7D40(this, source, key, flag))
+    if (pending && !func_004C7D40(source, key, flag))
     {
         return;
     }
@@ -463,12 +457,11 @@ void LibTextWidget::func_004C7010()
 
 /**
  * @brief Step the animation of every glyph that is animated and started before the widget's time.
- * @param object Text widget.
  * @return Whether a glyph was stepped.
  */
-extern "C" bool func_004C71E0(LibTextWidget* object)
+bool LibTextWidget::func_004C71E0()
 {
-    return step_glyphs(object);
+    return step_glyphs(this);
 }
 
 /**
@@ -476,46 +469,45 @@ extern "C" bool func_004C71E0(LibTextWidget* object)
  * @param code Code.
  * @return Selected value.
  */
-extern "C" s32 func_00451B60(s32 code);
+s32 func_00451B60(s32 code);
 
 /**
  * @brief Lay out a pad-button glyph as a record at the pen and bind an animated glyph slot of the widget's batch to
  *        it, reusing the slot already bound to this text position.
- * @param widget Text widget.
  * @param text Text position of the glyph code.
  */
-extern "C" void func_004C7290(LibTextWidget* widget, const u8* text)
+void LibTextWidget::layout_button_glyph(const u8* text)
 {
     LibGlyphDraw6C* candidate;
     LibClass178780* batch;
-    LibDrawRecord* record = widget->next_record;
-    s32 glyph = func_00464EF0(g_field_runtime, *text);
+    LibDrawRecord* record = next_record;
+    s32 glyph = g_field_runtime->func_00464EF0(*text);
 
     record->code = 0x401D;
-    record->left = widget->pen_x;
-    record->top = widget->pen_y;
-    record->unk14.scale = widget->draw_scale;
-    record->scale_y = widget->draw_scale_y;
+    record->left = pen_x;
+    record->top = pen_y;
+    record->unk14.scale = draw_scale;
+    record->scale_y = draw_scale_y;
     u32 size = func_00451B60(glyph);
-    record->right = widget->pen_x + (float)(size & 0xFFFF) * widget->draw_scale;
-    float height = (float)(size >> 16) * widget->draw_scale_y;
-    record->bottom = widget->pen_y + height;
-    widget->line_height = height;
+    record->right = pen_x + (float)(size & 0xFFFF) * draw_scale;
+    float height = (float)(size >> 16) * draw_scale_y;
+    record->bottom = pen_y + height;
+    line_height = height;
 
-    if (height < widget->min_height)
+    if (height < min_height)
     {
-        widget->min_height = height;
+        min_height = height;
     }
 
-    if (height > widget->max_height)
+    if (height > max_height)
     {
-        widget->max_height = height;
+        max_height = height;
     }
 
-    widget->pen_x = widget->unk90 + (widget->next_record->right + widget->unk88);
-    widget->next_record++;
-    widget->record_count++;
-    batch = static_cast<LibClass178780*>(widget->unkfc);
+    pen_x = unk90 + (next_record->right + unk88);
+    next_record++;
+    record_count++;
+    batch = static_cast<LibClass178780*>(unkfc);
 
     if (batch == 0)
     {
@@ -561,31 +553,28 @@ extern "C" void func_004C7290(LibTextWidget* widget, const u8* text)
     slot->unk64 = reinterpret_cast<u32>(record);
 }
 
-extern "C" void func_00463DD0(LibDrawWidget* widget, u16 id, s32 variant);
-
 /**
  * @brief Lay the widget's text out line by line into its records, applying the style codes, and restore the style the
  *        text started with.
- * @param widget Text widget.
  */
-extern "C" void func_004C74E0(LibTextWidget* widget)
+void LibTextWidget::func_004C74E0()
 {
-    u32 tint = widget->tint;
-    float scale = widget->draw_scale;
-    float scale_y = widget->draw_scale_y;
-    s32 align = widget->horizontal_align;
-    float spacing = widget->unk88;
-    float line_spacing = widget->unk8c;
+    u32 tint = this->tint;
+    float scale = this->draw_scale;
+    float scale_y = this->draw_scale_y;
+    s32 align = this->horizontal_align;
+    float spacing = this->unk88;
+    float line_spacing = this->unk8c;
     s32 total = 0;
     bool more = true;
 
-    widget->pen_y = 0.0f;
-    const u8* text = static_cast<const u8*>(widget->unk100);
-    LibDrawRecord* records = reinterpret_cast<LibDrawRecord*>(widget->unk70);
+    pen_y = 0.0f;
+    const u8* text = static_cast<const u8*>(unk100);
+    LibDrawRecord* records = reinterpret_cast<LibDrawRecord*>(this->unk70);
 
     do
     {
-        widget->begin_layout(records, widget->pen_y);
+        begin_layout(records, pen_y);
 
         for (;;)
         {
@@ -610,10 +599,10 @@ extern "C" void func_004C74E0(LibTextWidget* widget)
                     case 0x4001:
                         goto line_end;
                     case 0x4002:
-                        widget->horizontal_align = *text++;
+                        this->horizontal_align = *text++;
                         break;
                     case 0x4003:
-                        widget->horizontal_align = align;
+                        this->horizontal_align = align;
                         break;
                     case 0x4005:
                     case 0x4006:
@@ -627,10 +616,10 @@ extern "C" void func_004C74E0(LibTextWidget* widget)
                         text++;
                         break;
                     case 0x4008:
-                        widget->tint = widget->get_palette_color(*text++);
+                        this->tint = this->get_palette_color(*text++);
                         break;
                     case 0x4009:
-                        widget->tint = tint;
+                        this->tint = tint;
                         break;
                     case 0x400A:
                     {
@@ -642,17 +631,17 @@ extern "C" void func_004C74E0(LibTextWidget* widget)
                         bytes[2] = text[2];
                         bytes[3] = text[3];
                         text += 4;
-                        widget->draw_scale = factor * scale;
-                        widget->draw_scale_y = factor * scale_y;
+                        this->draw_scale = factor * scale;
+                        this->draw_scale_y = factor * scale_y;
                         break;
                     }
                     case 0x400B:
-                        widget->draw_scale = scale;
-                        widget->draw_scale_y = scale_y;
+                        this->draw_scale = scale;
+                        this->draw_scale_y = scale_y;
                         break;
                     case 0x400C:
                     {
-                        u8* bytes = reinterpret_cast<u8*>(&widget->unk88);
+                        u8* bytes = reinterpret_cast<u8*>(&this->unk88);
 
                         bytes[0] = text[0];
                         bytes[1] = text[1];
@@ -662,11 +651,11 @@ extern "C" void func_004C74E0(LibTextWidget* widget)
                         break;
                     }
                     case 0x400D:
-                        widget->unk88 = spacing;
+                        this->unk88 = spacing;
                         break;
                     case 0x400E:
                     {
-                        u8* bytes = reinterpret_cast<u8*>(&widget->unk8c);
+                        u8* bytes = reinterpret_cast<u8*>(&this->unk8c);
 
                         bytes[0] = text[0];
                         bytes[1] = text[1];
@@ -676,10 +665,10 @@ extern "C" void func_004C74E0(LibTextWidget* widget)
                         break;
                     }
                     case 0x400F:
-                        widget->unk8c = line_spacing;
+                        this->unk8c = line_spacing;
                         break;
                     case 0x4010:
-                        widget->begin_run();
+                        this->begin_run();
                         break;
                     case 0x4011:
                     {
@@ -690,12 +679,12 @@ extern "C" void func_004C74E0(LibTextWidget* widget)
                             text++;
                         }
 
-                        widget->end_run(const_cast<u8*>(start), text - start);
+                        this->end_run(const_cast<u8*>(start), text - start);
                         text++;
                         break;
                     }
                     case 0x4012:
-                        widget->add_number(g_field_runtime->message_arguments[*text++]);
+                        this->add_number(g_field_runtime->message_arguments[*text++]);
                         break;
                     case 0x4013:
                     case 0x4021:
@@ -703,7 +692,7 @@ extern "C" void func_004C74E0(LibTextWidget* widget)
                         s32 index = *text++;
 
                         index = code == 0x4013 ? index : g_field_runtime->message_arguments[index];
-                        widget->add_text(func_004642E0(widget, index));
+                        this->add_text(func_004642E0(this, index));
                         break;
                     }
                     case 0x4022:
@@ -719,7 +708,7 @@ extern "C" void func_004C74E0(LibTextWidget* widget)
                         }
                         else
                         {
-                            LibGameState* state = reinterpret_cast<LibGameState*>(D_001B64F8);
+                            LibGameState* state = reinterpret_cast<LibGameState*>(g_game_state);
                             s16 identifier = value;
                             bool valid = false;
 
@@ -746,7 +735,7 @@ extern "C" void func_004C74E0(LibTextWidget* widget)
                             }
                         }
 
-                        func_00463DD0(widget, id, variant);
+                        layout_code(id, variant);
                         break;
                     }
                     case 0x401C:
@@ -758,12 +747,12 @@ extern "C" void func_004C74E0(LibTextWidget* widget)
                             text++;
                         }
 
-                        widget->add_number_record(const_cast<u8*>(start), text - start);
+                        this->add_number_record(const_cast<u8*>(start), text - start);
                         text++;
                         break;
                     }
                     case 0x401D:
-                        func_004C7290(widget, text++);
+                        layout_button_glyph(text++);
                         break;
                     }
 
@@ -771,43 +760,42 @@ extern "C" void func_004C74E0(LibTextWidget* widget)
                 }
             }
 
-            widget->add_glyph(code);
+            this->add_glyph(code);
         }
 
     line_end:
-        if (widget->record_count > 0)
+        if (this->record_count > 0)
         {
-            widget->func_004637A0(records, widget->record_count);
-            records += widget->record_count;
-            total += widget->record_count;
+            this->func_004637A0(records, this->record_count);
+            records += this->record_count;
+            total += this->record_count;
         }
     } while (more);
 
-    widget->align_records_vertically(reinterpret_cast<LibDrawRecord*>(widget->unk70), total);
-    widget->unk74 = reinterpret_cast<u8*>(records);
-    widget->record_count = total;
-    widget->tint = tint;
-    widget->draw_scale = scale;
-    widget->draw_scale_y = scale_y;
-    widget->unk88 = spacing;
-    widget->unk8c = line_spacing;
-    widget->horizontal_align = align;
+    this->align_records_vertically(reinterpret_cast<LibDrawRecord*>(this->unk70), total);
+    this->unk74 = reinterpret_cast<u8*>(records);
+    this->record_count = total;
+    this->tint = tint;
+    this->draw_scale = scale;
+    this->draw_scale_y = scale_y;
+    this->unk88 = spacing;
+    this->unk8c = line_spacing;
+    this->horizontal_align = align;
 }
 
 /**
  * @brief Count what the widget's text holds: glyphs found in its resource (or the runtime's first slot) and
  *        missing ones, the space control codes add, line breaks, quoted string bytes and button glyphs.
- * @param widget Text widget.
  */
-extern "C" void func_004C79C0(LibTextWidget* widget)
+void LibTextWidget::func_004C79C0()
 {
-    widget->unkb0 = 0;
-    widget->unkac = 0;
-    widget->unka8 = 0;
-    widget->unka4 = 0;
-    widget->glyph_count = 0;
-    widget->unkb4 = 0;
-    const u8* text = static_cast<const u8*>(widget->unk100);
+    unkb0 = 0;
+    unkac = 0;
+    unka8 = 0;
+    unka4 = 0;
+    glyph_count = 0;
+    unkb4 = 0;
+    const u8* text = static_cast<const u8*>(unk100);
 
     while (*text)
     {
@@ -839,47 +827,47 @@ extern "C" void func_004C79C0(LibTextWidget* widget)
                     break;
                 case 0x4012:
                     text++;
-                    widget->unka4 += 11;
+                    unka4 += 11;
                     break;
                 case 0x4013:
                 case 0x4021:
                     text++;
-                    widget->unka4 += 0x20;
+                    unka4 += 0x20;
                     break;
                 case 0x4022:
                 case 0x4023:
                     text++;
-                    widget->unka8 += 0x40;
+                    unka8 += 0x40;
                     break;
                 case 0x4010:
-                    widget->unkb4++;
-                    widget->unkac++;
+                    unkb4++;
+                    unkac++;
                     break;
                 case 0x4011:
                     while (*text)
                     {
                         text++;
-                        widget->unkb0++;
+                        unkb0++;
                     }
 
                     text++;
                     break;
                 case 0x401C:
-                    widget->unkb4++;
-                    widget->unkac++;
+                    unkb4++;
+                    unkac++;
 
                     while (*text)
                     {
                         text++;
-                        widget->unkb0++;
+                        unkb0++;
                     }
 
                     text++;
                     break;
                 case 0x401D:
                     text++;
-                    widget->unkb4++;
-                    widget->glyph_count++;
+                    unkb4++;
+                    glyph_count++;
                     break;
                 }
 
@@ -890,7 +878,7 @@ extern "C" void func_004C79C0(LibTextWidget* widget)
         s32 index;
         LibManagedResourceSlot* slot;
 
-        slot = widget->resource_slot;
+        slot = resource_slot;
         index = code - 1;
 
         if (slot->flag)
@@ -907,15 +895,15 @@ extern "C" void func_004C79C0(LibTextWidget* widget)
 
         if (index < slot->loaded)
         {
-            widget->unka4++;
+            unka4++;
         }
         else
         {
-            widget->unka8++;
+            unka8++;
         }
     }
 
-    widget->unkb4 += widget->unka4 + widget->unka8;
+    unkb4 += unka4 + unka8;
 }
 
 /**
@@ -935,11 +923,10 @@ static inline void lib_text_release_glyphs(LibTextWidget* widget)
 
 /**
  * @brief Hand the widget's attached object to the resident release queue, then release its drawing storage.
- * @param widget Widget to clear.
  */
-extern "C" void func_004C7D00(LibTextWidget* widget)
+void LibTextWidget::func_004C7D00()
 {
-    lib_text_release_glyphs(widget);
+    lib_text_release_glyphs(this);
 }
 
 /**
@@ -1000,67 +987,60 @@ s32 LibClass178780::init(s32 count)
 }
 
 /**
- * @brief Measure the widget's text.
- * @param object Text widget.
- */
-extern "C" void func_004C79C0(LibTextWidget* object);
-
-/**
  * @brief Point the text widget at a keyed text of a resource slot: measure it, allocate its drawing storage and its
  *        glyph states. Slot or key zero leaves the widget without text.
- * @param object Text widget.
  * @param slot Resource slot index.
  * @param key Key of the text in the slot's index.
  * @param flag Nonzero to reset the drawing state first.
  * @return One, or zero when an allocation failed.
  */
-extern "C" s32 func_004C7D40(LibTextWidget* object, s32 slot, u32 key, u8 flag)
+s32 LibTextWidget::func_004C7D40(s32 slot, u32 key, u8 flag)
 {
-    object->unk39 = 0;
-    lib_text_release_glyphs(object);
+    this->unk39 = 0;
+    lib_text_release_glyphs(this);
 
     if (flag)
     {
-        object->reset_drawing_state();
+        reset_drawing_state();
     }
 
     // TODO: The game sign-extends the slot before testing it, which a compare with a long zero gives; I don't know
     // what the original compared against.
     if (slot == 0L || key == 0)
     {
-        object->unk100 = 0;
+        this->unk100 = 0;
     }
     else
     {
-        object->resource_slot = &g_field_runtime->resource_slots[slot];
-        object->unk100 = func_00465340(g_field_runtime, slot, key);
-        func_004C79C0(object);
+        this->resource_slot = &g_field_runtime->resource_slots[slot];
+        this->unk100 = g_field_runtime->func_00465340(slot, key);
+        func_004C79C0();
 
-        if (!object->allocate_storage(object->unka4, object->unka8, object->unkac, object->unkb0))
+        if (!this->allocate_storage(this->unka4, this->unka8, this->unkac, this->unkb0))
         {
             return 0;
         }
 
-        if (object->glyph_count > 0)
+        if (this->glyph_count > 0)
         {
-            object->unkfc = new (0) LibClass178780;
+            this->unkfc = new (0) LibClass178780;
 
-            if (object->unkfc == 0)
+            if (this->unkfc == 0)
             {
                 return 0;
             }
 
-            s32 count = object->glyph_count;
+            s32 count = this->glyph_count;
 
-            if (!lib_glyph_batch_init(static_cast<LibClass178780*>(object->unkfc), count))
+            if (!lib_glyph_batch_init(static_cast<LibClass178780*>(this->unkfc), count))
             {
                 return 0;
             }
         }
     }
 
-    object->pending = 0;
-    object->unk39 = 1;
+    this->pending = 0;
+    this->unk39 = 1;
     return 1;
 }
 
@@ -1089,7 +1069,7 @@ typedef struct LibTextRectangleState
  * @param width Rectangle width.
  * @param height Rectangle height.
  */
-extern "C" void lib_text_init_rectangle(LibTextWidget* object, float x, float y, float width, float height)
+void lib_text_init_rectangle(LibTextWidget* object, float x, float y, float width, float height)
 {
     LibTextRectangleState* state = (LibTextRectangleState*)object;
     object->set_rectangle(x, y, width, height);
@@ -1109,14 +1089,14 @@ extern "C" void lib_text_init_rectangle(LibTextWidget* object, float x, float y,
  * @param height Rectangle height.
  * @return Resource initialization status.
  */
-extern "C" s32 lib_text_init_resource_rectangle(LibTextWidget* object, s32 slot, s32 key, u8 flag, float x, float y, float width, float height)
+s32 lib_text_init_resource_rectangle(LibTextWidget* object, s32 slot, s32 key, u8 flag, float x, float y, float width, float height)
 {
     LibTextRectangleState* state = (LibTextRectangleState*)object;
     state->flag = flag;
     object->set_rectangle(x, y, width, height);
     state->allocation = 0;
     state->pending = 0;
-    return func_004C7D40(object, slot, key, 0);
+    return object->func_004C7D40(slot, key, 0);
 }
 
 /** @brief Destroy the text widget. */

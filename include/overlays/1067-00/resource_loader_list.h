@@ -4,15 +4,8 @@
 #include "types.h"
 #include "overlays/1067-00/object_lists.h"
 
-#ifdef __cplusplus
 class FieldResourceLoaderList;
 struct LibUpdateList;
-#else
-typedef struct FieldResourceLoaderList FieldResourceLoaderList;
-typedef struct LibUpdateList LibUpdateList;
-#endif
-
-#ifdef __cplusplus
 
 /**
  * @brief Coordinate resource loaders registered with the field context.
@@ -46,6 +39,13 @@ public:
     virtual ~FieldResourceLoaderList();
 
     /**
+     * @brief Request removal of registered loaders with the selected load kind.
+     * @param list Loader list.
+     * @param load_kind Load kind's low byte, or -1 to include every loader.
+     */
+    void field_request_loader_removal(s16 load_kind);
+
+    /**
      * @brief Prepend a node using its default list kind.
      * @param node Node to register.
      */
@@ -56,6 +56,5 @@ public:
         list.insert_node_after(self, node, LibUpdateList::DEFAULT_NODE_KIND);
     }
 };
-#endif
 
 #endif

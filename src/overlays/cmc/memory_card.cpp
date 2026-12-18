@@ -11,48 +11,46 @@ struct CmcSystemRecord
     u32 unk188;
 };
 
-extern "C" {
 extern FieldWindowRuntime* D_001B643C;
 
-extern void func_002F2890(FieldClass15B9C0* object);
+void func_002F2890(FieldSaveData* object);
 
-extern u8 func_002EFFF0(FieldClass15B9C0* object);
+u8 func_002EFFF0(FieldSaveData* object);
 
-extern LibCardFileRequest* func_002EF000(FieldClass15B9C0* object);
+LibCardFileRequest* func_002EF000(FieldSaveData* object);
 
-extern u8 func_002EF6B0(FieldClass15B9C0* object);
+u8 func_002EF6B0(FieldSaveData* object);
 
-extern u8 func_002F1E60(FieldClass15B9C0* object);
+u8 func_002F1E60(FieldSaveData* object);
 
-extern u8 func_002F1B20(FieldClass15B9C0* object);
+u8 func_002F1B20(FieldSaveData* object);
 
-extern void func_002EEE00(FieldClass15B9C0* object, CmcRowRecord* entry);
+void func_002EEE00(FieldSaveData* object, CmcRowRecord* entry);
 
-extern u8 func_002EEE90(FieldClass15B9C0* object, s16 index);
+u8 func_002EEE90(FieldSaveData* object, s16 index);
 
-extern void func_002F23E0(FieldClass15B9C0* object, const char* game, const char* suffix);
+void func_002F23E0(FieldSaveData* object, const char* game, const char* suffix);
 
-extern void func_002EF010(FieldClass15B9C0* object, s16 value);
+void func_002EF010(FieldSaveData* object, s16 value);
 
-extern u8 func_002EF520(FieldClass15B9C0* object);
+u8 func_002EF520(FieldSaveData* object);
 
-extern u8 func_002EEC90(FieldClass15B9C0* object);
+u8 func_002EEC90(FieldSaveData* object);
 
-extern s32 func_002EEB30(FieldClass15B9C0* object);
+s32 func_002EEB30(FieldSaveData* object);
 
-extern void func_002EE9E0(FieldClass15B9C0* object);
+void func_002EE9E0(FieldSaveData* object);
 
-extern void func_431770(LibMemoryCard* card, s32 value);
+void func_431770(LibMemoryCard* card, s32 value);
 
 extern const char g_cmc_save_directory_wildcard[];
 extern const char g_cmc_trophy_directory_suffix[];
 
 extern const char g_cmc_product_code[];
 
-extern u8 func_002F2470(FieldClass15B9C0* object, s32 mode);
+u8 func_002F2470(FieldSaveData* object, s32 mode);
 
 extern LibUpdateList* g_update_list;
-}
 
 /**
  * @brief Return the handler's list kind.
@@ -1087,7 +1085,7 @@ u8 CardTask::func_0035AFF0()
     card->init(g_update_list);
     card->open_slot(0, 0, 0);
     card->open_slot(1, 1, 0);
-    unk18 = new (0) FieldClass15B9C0;
+    unk18 = new (0) FieldSaveData;
 
     if (unk18 == 0)
     {

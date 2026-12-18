@@ -2,7 +2,7 @@
 #include "overlays/3253-00/text_00285100.h"
 #include "overlays/3253-00/text_00336C40.h"
 
-extern "C" void func_00286130(void* object);
+void func_00286130(void* object);
 
 INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_00336C40", func_00336C40);
 

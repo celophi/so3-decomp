@@ -27,10 +27,10 @@ struct ItemCreationAllocationRecord;
 struct ItemCreationCategoryRecord;
 struct ItemCreationClass172870;
 struct ItemCreationOptionResourceDisplay;
-class FieldClass153130;
+class FieldSelectionWidget;
 class FieldClass153170;
-class FieldClass15BB90;
-class FieldObject23CEA0;
+class FieldStatusModelWindow;
+class FieldGridSelector;
 class ItemCategoryWindow;
 class ItemControlHelpWindow;
 class ItemHelpWindow;
@@ -221,7 +221,7 @@ class ItemController : public LibDmaCallbacks, public FieldClass153E30
         virtual s32 get_default_list_kind();
 
         /** @brief Release the party selection and queue the controller's Field receiver. */
-        virtual void func_001DD7B0();
+        virtual void release();
 
         /** @brief Release the loaded resources, detach the controller, and queue its receiver. */
         virtual void func_slot5c();
@@ -298,7 +298,7 @@ class ItemDropConfirmWindow : public FieldClass15AE70
          */
         virtual s32 func_slotf4(u32 associated);
 
-        FieldObject23CEA0* grid;
+        FieldGridSelector* grid;
         LibTextWidget* yes_text;
         LibTextWidget* no_text;
 };
@@ -317,7 +317,7 @@ struct ItemGaugeOrigin
 };
 
 /** Draws one party member's HP and MP gauges. */
-class ItemHpMpGaugeDrawer : public FieldClass159A70
+class ItemHpMpGaugeDrawer : public FieldPacketBuilder
 {
     public:
         /** @brief Clear the origin, spacing and character link. */
@@ -338,7 +338,7 @@ class ItemHpMpGaugeDrawer : public FieldClass159A70
          * @param depth Unused drawing depth.
          * @param value Unused drawing value.
          */
-        virtual void func_002BC4F0(u32 first, u32 depth, float value);
+        virtual void draw_packet(u32 first, u32 depth, float value);
 
         /** @brief Build the paired HP and MP gauge drawing packet. */
         void build_packet();
@@ -584,7 +584,7 @@ class ItemCategoryWindow : public FieldClass15AE70
          */
         virtual s32 func_slotf4(u32 associated);
 
-        FieldClass153130* selector;
+        FieldSelectionWidget* selector;
         FieldClass153170* highlight;
         ItemTypeListWindow* type_list;
         ItemController* controller;
@@ -967,7 +967,7 @@ class ItemInstanceListWindow : public FieldClass15AD40
         LibObject172410* selected_item;
         u8 details_shown;
         u8 unk1b1[7];
-        FieldClass15BB90* model;
+        FieldStatusModelWindow* model;
         u8 closing_details;
 };
 

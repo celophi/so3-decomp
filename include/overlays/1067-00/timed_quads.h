@@ -5,17 +5,9 @@
 #include "overlays/1067-00/context_resource_loader.h"
 #include "overlays/1067-00/field_vector4.h"
 
-#ifdef __cplusplus
 class FieldTimedQuadController;
 class LibDrawBuffer;
 class LibTransform;
-#else
-typedef struct FieldTimedQuadController FieldTimedQuadController;
-typedef struct LibDrawBuffer LibDrawBuffer;
-typedef struct LibTransform LibTransform;
-#endif
-
-#ifdef __cplusplus
 
 /** Four vertices retained for a fixed interval, then faded from base_alpha. */
 struct FieldTimedQuad
@@ -33,6 +25,8 @@ struct FieldTimedQuad
     u8 unk45_1_7 : 7;
 };
 
+class FieldActor;
+
 /**
  * @brief Own a fixed pool of timed, fading textured quads.
  *
@@ -40,7 +34,7 @@ struct FieldTimedQuad
  * fades until the record is released. Rendering resources are initialized
  * when the controller first updates.
  */
-class FieldTimedQuadController : public FieldClass1553B0
+class FieldTimedQuadController : public FieldController
 {
 public:
     enum
@@ -55,19 +49,19 @@ public:
     virtual ~FieldTimedQuadController();
 
     /** @brief Release resources, detach the controller and queue it for release. */
-    virtual void func_001DD7B0();
+    virtual void release();
 
     /** @brief Advance the quad lifetimes and render surviving records. */
     virtual void update();
 
     /** @brief Release the quad records and rendering resources. */
-    virtual void func_00272220();
+    virtual void release_resources();
 
     /** @brief Set the low flag bit on the attached object. */
-    virtual void func_00272130();
+    virtual void set_attached_flag();
 
     /** @brief Clear the low flag bit on the attached object. */
-    virtual void func_002721A0();
+    virtual void clear_attached_flag();
 
     /**
      * @brief Accept any source for quad generation.
@@ -87,6 +81,13 @@ public:
      */
     void add_quad(const FieldVector4* vertices, u8 side, u8 alpha);
 
+    /**
+     * @brief Add a shadow quad under the first planted foot of an actor.
+     * @param object Actor casting the shadow.
+     * @param height Height added to each corner.
+     */
+    void func_002AFDD0(FieldActor* object, float height);
+
     FieldTimedQuad* records[RECORD_COUNT];
     LibDrawBuffer* renderer;
     LibTransform* attached_object;
@@ -95,6 +96,5 @@ public:
     u8 renderer_external : 1;
     u8 unk1C0_1_7 : 7;
 };
-#endif
 
 #endif

@@ -4,8 +4,6 @@
 #include "types.h"
 #include "overlays/lib/display_manager.h"
 
-#ifdef __cplusplus
-
 /** List object that copies its first display manager's camera state to the others, with vtable D_174D70 in main data. */
 class LibClass174D70 : public LibListObject
 {
@@ -31,6 +29,5 @@ public:
     LibDisplayManager* managers[9];
     u8* unk3c;
 };
-#endif
 
 #endif

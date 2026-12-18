@@ -41,15 +41,15 @@ void FieldClass155810::func_slot20()
 {
     FieldClass152740::func_slot20();
     lib_object_detach_owner(this);
-    func_001DD7B0();
+    release();
 }
 
-void FieldClass155810::func_001DD7B0()
+void FieldClass155810::release()
 {
     if (unk14 != 0)
     {
         FieldCountedObject4D5* found = reinterpret_cast<FieldCountedObject4D5*>(
-            func_001DEE30((FieldFlaggedListObject*)g_field_context_ref->context->unk04, unk270, 0x10000));
+            static_cast<FieldObjectManager*>(g_field_context_ref->context->object_manager)->find_object_by_id(unk270, 0x10000));
 
         if (found != 0 && found->unk4d5 > 0)
         {
@@ -210,14 +210,14 @@ void FieldClass155B40::func_slot20()
 
     if (!has_set_bits())
     {
-        func_001DD7B0();
+        release();
     }
 }
 
 /** @brief Update the base, then place the target at this object's position. */
 void FieldClass155B40::update()
 {
-    FieldClass154EF0::update();
+    FieldEffect::update();
 
     if (unk20_2)
     {
@@ -241,7 +241,7 @@ void FieldClass155B40::func_slot1c(LibObject1751A0* target)
     target->unkae0 = 1;
     target->unkaa4 = 1.0f;
 
-    void* data = func_00201EA0(g_field_context_ref->context->unk2c, LIB_IMAGE_SET_CHUNK_MAGIC, 0, 0);
+    void* data = g_field_context_ref->context->archives->find_entry_data(LIB_IMAGE_SET_CHUNK_MAGIC, 0, 0);
 
     if (data)
     {
@@ -377,7 +377,7 @@ void FieldClass155D20::func_slot20()
     }
     else if (!has_set_bits())
     {
-        func_001DD7B0();
+        release();
     }
 }
 
@@ -403,9 +403,9 @@ void FieldClass155D20::update()
 {
     if (!unk20_2)
     {
-        FieldClass150F90* focus = static_cast<FieldClass150F90*>(g_field_context_ref->context->unk18);
+        FieldObject* focus = static_cast<FieldObject*>(g_field_context_ref->context->player);
         FieldVec4B offset(0.0f, -150.0f, 30.0f, 1.0f);
-        FieldVec4A rotation = focus->unk30;
+        FieldVec4A rotation = focus->rotation;
         LibMatrix44Value matrix;
         vu0_start_microprogram_720_vf5(&rotation);
         matrix_row_vector(matrix, 3).x = 0.0f;
@@ -415,10 +415,10 @@ void FieldClass155D20::update()
         vu0_wait_microprogram();
         vu0_store_rows_vf8_vf10(&matrix);
         func_00433730(&matrix, &offset, &offset);
-        reinterpret_cast<FieldVec4B&>(unk30) = field_add_xyz(offset, focus->unk20);
+        reinterpret_cast<FieldVec4B&>(unk30) = field_add_xyz(offset, focus->position);
     }
 
-    FieldClass154EF0::update();
+    FieldEffect::update();
 
     if (unk20_2)
     {
@@ -476,6 +476,12 @@ public:
 /** Partial receiver of func_0027E350. */
 struct FieldDriftEffect27E350
 {
+    /**
+     * @brief Point the effect's image at the field camera, make its tracker follow the camera position, then give the
+     *        image two new random drift values unless the frame is paused.
+     */
+    void func_0027E350();
+
     u8 unk00[0x20];
     FieldDriftImage27E350* image;
     u8 unk24[0xC];
@@ -487,18 +493,17 @@ struct FieldDriftEffect27E350
 /**
  * @brief Point the effect's image at the field camera, make its tracker follow the camera position, then give the
  *        image two new random drift values unless the frame is paused.
- * @param object Effect to update.
  */
-extern "C" void func_0027E350(FieldDriftEffect27E350* object)
+void FieldDriftEffect27E350::func_0027E350()
 {
-    if (!object->unk250 || !object->image)
+    if (!unk250 || !this->image)
     {
         return;
     }
 
-    resident_image_object_set_unk2b8(object->image, 1,
-        reinterpret_cast<u32>(static_cast<FieldClass152410*>(g_field_context_ref->context->unk14)->unk308));
-    object->tracker.follow(&static_cast<FieldClass152410*>(g_field_context_ref->context->unk14)->unk250.unk10);
+    resident_image_object_set_unk2b8(this->image, 1,
+        reinterpret_cast<u32>(static_cast<FieldCamera*>(g_field_context_ref->context->camera)->unk308));
+    tracker.follow(&static_cast<FieldCamera*>(g_field_context_ref->context->camera)->unk250.unk10);
 
     if (field_frame_ticks() == 0.0f)
     {
@@ -507,23 +512,23 @@ extern "C" void func_0027E350(FieldDriftEffect27E350* object)
 
     u32 drift_x = field_random() % 100;
     u32 drift_y = field_random() % 100;
-    FieldDriftImage27E350* image = object->image;
+    FieldDriftImage27E350* image = this->image;
     image->unk220 = 0.01f * drift_x;
     image->unk224 = 0.01f * drift_y;
     image->unk50 = 1;
 }
 
-void func_0027E520(FieldHeldObject20* object)
+void FieldHeldObject20::release_reference()
 {
-    object->unk250--;
+    unk250--;
 
-    if (object->unk250 == 0)
+    if (unk250 == 0)
     {
-        if (object->unk20 != 0)
+        if (unk20 != 0)
         {
-            lib_object_detach_owner(object->unk20);
-            object->unk20->destroy();
-            object->unk20 = 0;
+            lib_object_detach_owner(unk20);
+            unk20->destroy();
+            unk20 = 0;
         }
     }
 }
@@ -539,43 +544,42 @@ struct FieldContextObject14
 
 /**
  * @brief Create the held object's image on first use, then count one more user.
- * @param object Held object.
  */
-void func_0027E580(FieldHeldObject20* object)
+void FieldHeldObject20::acquire_image_reference()
 {
-    if (object->unk250 == 0)
+    if (unk250 == 0)
     {
-        if (object->unk20 == 0)
+        if (unk20 == 0)
         {
-            object->unk20 = new (0) ResidentImageObject;
-            object->unk20->unk218 = 100.0f;
-            object->unk20->unk21c = 64.0f;
-            object->unk20->hit_mask = 0x80000000;
-            object->unk20->unk2be = 2;
-            resident_image_object_set_animated(object->unk20, 0);
-            object->unk20->hit_volume = &object->unk30;
-            object->unk20->unk2c1 = 0;
-            object->unk20->faces_target = 0;
-            object->unk20->unk2c5 = 0;
-            object->unk20->unk2c6 = 1;
+            unk20 = new (0) ResidentImageObject;
+            unk20->unk218 = 100.0f;
+            unk20->unk21c = 64.0f;
+            unk20->hit_mask = 0x80000000;
+            unk20->unk2be = 2;
+            resident_image_object_set_animated(unk20, 0);
+            unk20->hit_volume = &unk30;
+            unk20->unk2c1 = 0;
+            unk20->faces_target = 0;
+            unk20->unk2c5 = 0;
+            unk20->unk2c6 = 1;
 
-            void* data = func_00201EA0(g_field_context_ref->context->unk2c, 0x50534946, 1, 0);
+            void* data = g_field_context_ref->context->archives->find_entry_data(0x50534946, 1, 0);
 
             if (data)
             {
-                resident_image_object_attach(object->unk20, (u8*)(((u32)data + 0x7F) & ~0x7F));
+                resident_image_object_attach(unk20, (u8*)(((u32)data + 0x7F) & ~0x7F));
             }
         }
 
-        if (object->unk20)
+        if (unk20)
         {
-            resident_image_object_set_unk2b8(object->unk20, 1,
-                                             static_cast<FieldContextObject14*>(g_field_context_ref->context->unk14)->unk308);
-            D_001B6660->append_node(object->unk20, -1);
+            resident_image_object_set_unk2b8(unk20, 1,
+                                             static_cast<FieldContextObject14*>(g_field_context_ref->context->camera)->unk308);
+            D_001B6660->append_node(unk20, -1);
         }
     }
 
-    object->unk250++;
+    unk250++;
 }
 
 /** Partial LibTransform with vtable D_155840 in main data. */
@@ -751,7 +755,7 @@ public:
 };
 
 /** Field object with vtable D_155D60 in main data, holding an image object and a hit box transform. */
-class FieldClass155D60 : public FieldClass1553B0
+class FieldClass155D60 : public FieldController
 {
 public:
     FieldClass155D60();
@@ -780,13 +784,13 @@ FieldClass155D60::~FieldClass155D60()
     }
 }
 
-void func_0027E7D0(FieldHeldObject20* object)
+void FieldHeldObject20::field_held_object_release()
 {
-    if (object->unk20 != 0)
+    if (unk20 != 0)
     {
-        lib_object_detach_owner(object->unk20);
-        object->unk20->destroy();
-        object->unk20 = 0;
+        lib_object_detach_owner(unk20);
+        unk20->destroy();
+        unk20 = 0;
     }
 }
 
@@ -874,19 +878,18 @@ s32 FieldClass155D90::func_slot18(s32 capacity, void* output)
 /**
  * @brief Claim up to count grid cells at a position and give each a random grey colour, the strength and a random
  * scale.
- * @param owner Owner of the grid.
  * @param position Position of the cells.
  * @param count Cells to claim.
  * @param strength Value stored on each claimed cell.
  */
-void func_0027EB80(FieldClass154E20* owner, const LibVector4* position, s32 count, float strength)
+void FieldParticleEffect::claim_grey_cells(const LibVector4* position, s32 count, float strength)
 {
     for (s32 i = 0; i < count; i++)
     {
         LibClass174228* cell;
         s32 index = 0;
 
-        if (owner->unk18->claim_cell(position, &cell, &index) != -1)
+        if (unk18->claim_cell(position, &cell, &index) != -1)
         {
             float shade = resident_random_range(0x80, 0xFF);
             reinterpret_cast<FieldVec4A&>(cell->unk20) = FieldVec4A(shade, shade, shade, 24.0f);
@@ -896,8 +899,8 @@ void func_0027EB80(FieldClass154E20* owner, const LibVector4* position, s32 coun
     }
 }
 
-/** Partial FieldClass154E20 object with vtable D_155F30 in main data, tracked by g_field_class_155f30. */
-class FieldClass155F30 : public FieldClass154E20
+/** Partial FieldParticleEffect object with vtable D_155F30 in main data, tracked by g_field_class_155f30. */
+class FieldClass155F30 : public FieldParticleEffect
 {
 public:
     /** @brief Clear g_field_class_155f30 if it refers to this object, then destroy the object. */
@@ -919,7 +922,7 @@ public:
 /** @brief Run the base update. */
 void FieldClass155F30::update()
 {
-    FieldClass154EF0::update();
+    FieldEffect::update();
 
     if (unk20_2)
     {
@@ -940,7 +943,7 @@ void FieldClass155F30::func_slot1c(LibObject1751A0* target)
     target->unkae0 = 1;
     target->unkaa4 = 1.0f;
 
-    void* data = func_00201EA0(g_field_context_ref->context->unk2c, LIB_IMAGE_SET_CHUNK_MAGIC, 0, 0);
+    void* data = g_field_context_ref->context->archives->find_entry_data(LIB_IMAGE_SET_CHUNK_MAGIC, 0, 0);
 
     if (data)
     {
@@ -956,43 +959,8 @@ FieldClass155F30::~FieldClass155F30()
     }
 }
 
-/** Partial FieldClass154E20 object with vtable D_156C40 in main data. */
-class FieldClass156C40 : public FieldClass154E20
-{
-public:
-    virtual ~FieldClass156C40()
-    {
-    }
-
-    /** @brief Run the base update, then slot 0x20 while bit 2 is set. */
-    virtual void update();
-
-    /**
-     * @brief Set up the linked image model: primitive, fog off, flags, and the field's FISP image 2.
-     * @param target Linked image model.
-     */
-    virtual void func_slot1c(LibObject1751A0* target);
-
-    /** @brief Do nothing. */
-    virtual void func_slot20();
-
-    /** @brief Create the grid for this object. */
-    virtual void func_slot30();
-};
-
-/** Partial FieldClass156C40 with vtable D_155F70 in main data, tracked by D_001B6454. */
-class FieldClass155F70 : public FieldClass156C40
-{
-public:
-    /** @brief Clear D_001B6454 if it refers to this object, then destroy the object. */
-    virtual ~FieldClass155F70();
-
-    /** @brief Run the FieldClass156C40 update. */
-    virtual void update();
-};
-
 /** @brief Run the FieldClass156C40 update. */
-void FieldClass155F70::update()
+void FieldSparkEffect::update()
 {
     FieldClass156C40::update();
 }
@@ -1032,11 +1000,10 @@ static inline void set_spark_size(FieldParticleCell* cell, float size)
 /**
  * @brief Claim up to 32 particle cells around a position, one per unit of the vector's length, and launch each with a
  *        random reddish colour, size and upward velocity that grows with the length.
- * @param object Effect owning the grid.
  * @param position Centre of the burst.
  * @param vector Vector whose length sets the cell count and launch speed.
  */
-extern "C" void func_0027EE30(FieldClass155F70* object, const FieldVec4A* position, const FieldVec4A* vector)
+void FieldSparkEffect::burst(const FieldVec4A* position, const FieldVec4A* vector)
 {
     FieldVec4A origin = *position;
     float length = spark_length(vector);
@@ -1057,13 +1024,13 @@ extern "C" void func_0027EE30(FieldClass155F70* object, const FieldVec4A* positi
         point.x += 2.0f * resident_random_range(-8, 8);
         point.z += 2.0f * resident_random_range(-8, 8);
 
-        if (object->unk18->claim_cell(reinterpret_cast<LibVector4*>(&point), reinterpret_cast<LibClass174228**>(&cell), &index) != -1)
+        if (unk18->claim_cell(reinterpret_cast<LibVector4*>(&point), reinterpret_cast<LibClass174228**>(&cell), &index) != -1)
         {
             FieldGridFrameMotion* motion = &cell->motion;
             float frame_seconds = 1.0f / 60.0f;
             FieldGridFrameState* frame = &motion->frame;
             *reinterpret_cast<FieldQword*>(frame) = 0;
-            FieldResourceRecord273720* records = object->unk18->image ? reinterpret_cast<FieldResourceRecord273720*>(object->unk18->image->pixels) : 0;
+            FieldGridFrameRecord* records = unk18->image ? reinterpret_cast<FieldGridFrameRecord*>(unk18->image->pixels) : 0;
             frame->remaining_time = frame_seconds * records->duration_frames;
             float red = resident_random_range(0x80, 0xFF);
             float alpha = resident_random_range(0x40, 0x80);
@@ -1078,12 +1045,12 @@ extern "C" void func_0027EE30(FieldClass155F70* object, const FieldVec4A* positi
     }
 }
 
-/** @brief Clear D_001B6454 if it refers to this object, then destroy the object. */
-FieldClass155F70::~FieldClass155F70()
+/** @brief Clear g_spark_effect if it refers to this object, then destroy the object. */
+FieldSparkEffect::~FieldSparkEffect()
 {
-    if (D_001B6454 == this)
+    if (g_spark_effect == this)
     {
-        D_001B6454 = 0;
+        g_spark_effect = 0;
     }
 }
 
@@ -1145,20 +1112,18 @@ void func_0027F3D0(void* object)
 /**
  * @brief Claim particle cells at a position and launch each with a random grey colour, a size and the direction
  *        scaled and jittered per axis.
- * @param object Effect owning the grid.
  * @param origin Position to claim the cells at.
  * @param direction Base launch velocity.
  * @param count Number of cells to claim.
  */
-extern "C" void func_0027F3E0(FieldClass154E20* object, const FieldVec4B* origin, const FieldVec4B* direction,
-                              s32 count)
+void FieldParticleEffect::launch_cells(const FieldVec4B* origin, const FieldVec4B* direction, s32 count)
 {
     for (s32 i = 0; i < count; i++)
     {
         FieldParticleCell* cell;
         s32 index = 0;
 
-        if (object->unk18->claim_cell(reinterpret_cast<const LibVector4*>(origin),
+        if (unk18->claim_cell(reinterpret_cast<const LibVector4*>(origin),
                                       reinterpret_cast<LibClass174228**>(&cell), &index) != -1)
         {
             float shade = field_random() % 64 + 64;
@@ -1174,8 +1139,8 @@ extern "C" void func_0027F3E0(FieldClass154E20* object, const FieldVec4B* origin
     }
 }
 
-/** Partial FieldClass154E20 object with vtable D_1563C0 in main data, tracked by g_field_class_1563c0. */
-class FieldClass1563C0 : public FieldClass154E20
+/** Partial FieldParticleEffect object with vtable D_1563C0 in main data, tracked by g_field_class_1563c0. */
+class FieldClass1563C0 : public FieldParticleEffect
 {
 public:
     /** @brief Clear g_field_class_1563c0 if it refers to this object, then destroy the object. */
@@ -1197,7 +1162,7 @@ public:
 /** @brief Run the base update. */
 void FieldClass1563C0::update()
 {
-    FieldClass154EF0::update();
+    FieldEffect::update();
 
     if (unk20_2)
     {
@@ -1218,7 +1183,7 @@ void FieldClass1563C0::func_slot1c(LibObject1751A0* target)
     target->unkae0 = 1;
     target->unkaa4 = 1.0f;
 
-    void* data = func_00201EA0(g_field_context_ref->context->unk2c, LIB_IMAGE_SET_CHUNK_MAGIC, 0, 0);
+    void* data = g_field_context_ref->context->archives->find_entry_data(LIB_IMAGE_SET_CHUNK_MAGIC, 0, 0);
 
     if (data)
     {
@@ -1365,25 +1330,23 @@ struct FieldDropCell
 /**
  * @brief Claim count particle cells at a position, each resting on the ground below it with a random scale and a
  *        randomly scaled and shifted copy of a velocity.
- * @param object Effect owning the grid.
  * @param origin Position of the cells.
  * @param direction Velocity each cell starts from.
  * @param count Cells to claim.
  * @param bounces Flag stored on each cell.
  */
-extern "C" void func_0027FF50(FieldClass154E20* object, const FieldVec4A* origin, const FieldVec4A* direction, s32 count,
-                              s32 bounces)
+void FieldParticleEffect::scatter_cells(const FieldVec4A* origin, const FieldVec4A* direction, s32 count, u8 bounces)
 {
     for (s32 i = 0; i < count; i++)
     {
         FieldDropCell* cell;
         s32 index = 0;
 
-        if (object->unk18->claim_cell(reinterpret_cast<const LibVector4*>(origin), reinterpret_cast<LibClass174228**>(&cell),
+        if (unk18->claim_cell(reinterpret_cast<const LibVector4*>(origin), reinterpret_cast<LibClass174228**>(&cell),
                                       &index) != -1)
         {
-            FieldClass153CD0* scene = reinterpret_cast<FieldClass153CD0*>(g_field_context_ref->context->unk08);
-            cell->ground = 10.0f + func_00259040(scene, origin);
+            FieldLoader* scene = reinterpret_cast<FieldLoader*>(g_field_context_ref->context->loader);
+            cell->ground = 10.0f + scene->nearest_ground_height(origin);
             cell->scale = (field_random_spread(400) + 100) / 100.0f;
             FieldVec4A velocity = *direction;
             velocity.x = velocity.x * (field_random_spread(350) + 50) + (field_random_spread(100) - 50);
@@ -1395,8 +1358,8 @@ extern "C" void func_0027FF50(FieldClass154E20* object, const FieldVec4A* origin
     }
 }
 
-/** Partial FieldClass154E20 object with vtable D_1565A0 in main data, tracked by g_field_class_1565a0. */
-class FieldClass1565A0 : public FieldClass154E20
+/** Partial FieldParticleEffect object with vtable D_1565A0 in main data, tracked by g_field_class_1565a0. */
+class FieldClass1565A0 : public FieldParticleEffect
 {
 public:
     /** @brief Clear g_field_class_1565a0 if it refers to this object, then destroy the object. */
@@ -1418,7 +1381,7 @@ public:
 /** @brief Run the base update. */
 void FieldClass1565A0::update()
 {
-    FieldClass154EF0::update();
+    FieldEffect::update();
 
     if (unk20_2)
     {
@@ -1463,17 +1426,17 @@ FieldClass1558D0::~FieldClass1558D0()
 {
 }
 
-u32 func_00280620(FieldObject1559A0* object)
+u32 FieldObject1559A0::func_00280620()
 {
     return 3;
 }
 
-void func_00280630(FieldObject1559A0* object, FieldFloatSourceAF0* actor)
+void FieldObject1559A0::func_00280630(FieldFloatSourceAF0* actor)
 {
-    object->unk28 = 0;
+    unk28 = 0;
 }
 
-float func_00280640(FieldObject1559A0* object)
+float FieldObject1559A0::func_00280640()
 {
     return 2500.0f;
 }
@@ -1504,17 +1467,17 @@ FieldClass155B80::~FieldClass155B80()
 {
 }
 
-u32 func_002808F0(FieldObject155B80* object)
+u32 FieldObject155B80::func_002808F0()
 {
     return 3;
 }
 
-void func_00280900(FieldObject155B80* object, FieldFloatSourceAF0* actor)
+void FieldObject155B80::func_00280900(FieldFloatSourceAF0* actor)
 {
-    object->unk28 = 0;
+    unk28 = 0;
 }
 
-float func_00280910(FieldObject155B80* object)
+float FieldObject155B80::func_00280910()
 {
     return 2500.0f;
 }
@@ -1546,33 +1509,33 @@ s32 func_00280AE0(void* object)
     return 4;
 }
 
-void func_00280AF0(FieldHeldObject20* object)
+void FieldHeldObject20::func_00280AF0()
 {
-    if (object->unk20 != 0)
+    if (unk20 != 0)
     {
-        lib_object_detach_owner(object->unk20);
-        object->unk20->destroy();
-        object->unk20 = 0;
+        lib_object_detach_owner(unk20);
+        unk20->destroy();
+        unk20 = 0;
     }
 
-    object->unk250 = 0;
+    unk250 = 0;
 }
 
 FieldClass155D90::~FieldClass155D90()
 {
 }
 
-u32 func_00280BC0(FieldObject155D90* object)
+u32 FieldObject155D90::func_00280BC0()
 {
     return 3;
 }
 
-void func_00280BD0(FieldObject155D90* object, FieldFloatSourceAF0* actor)
+void FieldObject155D90::func_00280BD0(FieldFloatSourceAF0* actor)
 {
-    object->unk28 = 0;
+    unk28 = 0;
 }
 
-float func_00280BE0(FieldObject155D90* object)
+float FieldObject155D90::func_00280BE0()
 {
     return 2500.0f;
 }
@@ -1611,17 +1574,17 @@ FieldClass156150::~FieldClass156150()
 {
 }
 
-u32 func_00280F70(FieldObject156150* object)
+u32 FieldObject156150::func_00280F70()
 {
     return 3;
 }
 
-void func_00280F80(FieldObject156150* object, FieldFloatSourceAF0* actor)
+void FieldObject156150::func_00280F80(FieldFloatSourceAF0* actor)
 {
-    object->unk28 = 0;
+    unk28 = 0;
 }
 
-float func_00280F90(FieldObject156150* object)
+float FieldObject156150::func_00280F90()
 {
     return 2500.0f;
 }
@@ -1643,17 +1606,17 @@ FieldClass156400::~FieldClass156400()
 {
 }
 
-u32 func_002811D0(FieldObject156400* object)
+u32 FieldObject156400::func_002811D0()
 {
     return 3;
 }
 
-void func_002811E0(FieldObject156400* object, FieldFloatSourceAF0* actor)
+void FieldObject156400::func_002811E0(FieldFloatSourceAF0* actor)
 {
-    object->unk28 = 0;
+    unk28 = 0;
 }
 
-float func_002811F0(FieldObject156400* object)
+float FieldObject156400::func_002811F0()
 {
     return 2500.0f;
 }
@@ -1677,7 +1640,7 @@ void FieldClass1565A0::func_slot30()
  * @param output FieldGridOutputRecord records, each cell written at the start of its row.
  * @param preserve_row_vector Nonzero to keep the first secondary element's vector.
  */
-void FieldClass155A70::func_002729A0(s32 capacity, void* output, s32 preserve_row_vector)
+void FieldClass155A70::advance_into_batch(s32 capacity, void* output, s32 preserve_row_vector)
 {
     if (frame_header == 0)
     {
@@ -1939,6 +1902,27 @@ void FieldClass155A70::func_002729A0(s32 capacity, void* output, s32 preserve_ro
 /** Partial receiver holding a byte pointer, a word and a flag byte. */
 struct FieldState281980
 {
+    /**
+     * @brief Store the byte pointer and word, then record whether the pointed byte is one.
+     * @param bytes Byte pointer to store.
+     * @param value Word to store.
+     */
+    void func_00281980(const u8* bytes, s32 value);
+
+    /**
+     * @brief Store the byte pointer and word, then record whether the pointed byte is one.
+     * @param bytes Byte pointer to store.
+     * @param value Word to store.
+     */
+    void func_00282000(const u8* bytes, s32 value);
+
+    /**
+     * @brief Store the byte pointer and word, then record whether the pointed byte is one.
+     * @param bytes Byte pointer to store.
+     * @param value Word to store.
+     */
+    void func_00282680(const u8* bytes, s32 value);
+
     u8 unk00[0x2C];
     const u8* unk2C;
     s32 unk30;
@@ -1947,22 +1931,21 @@ struct FieldState281980
 
 /**
  * @brief Store the byte pointer and word, then record whether the pointed byte is one.
- * @param object Receiver.
  * @param bytes Byte pointer to store.
  * @param value Word to store.
  */
-extern "C" void func_00281980(FieldState281980* object, const u8* bytes, s32 value)
+void FieldState281980::func_00281980(const u8* bytes, s32 value)
 {
-    object->unk2C = bytes;
-    object->unk30 = value;
+    unk2C = bytes;
+    unk30 = value;
 
-    if (*object->unk2C == 1)
+    if (*unk2C == 1)
     {
-        object->unk34 = 1;
+        unk34 = 1;
     }
     else
     {
-        object->unk34 = 0;
+        unk34 = 0;
     }
 }
 
@@ -1972,7 +1955,7 @@ extern "C" void func_00281980(FieldState281980* object, const u8* bytes, s32 val
  * @param output FieldGridOutputRecord records, each cell written at the start of its row.
  * @param preserve_row_vector Nonzero to keep the first secondary element's vector.
  */
-void FieldClass1562F0::func_002729A0(s32 capacity, void* output, s32 preserve_row_vector)
+void FieldClass1562F0::advance_into_batch(s32 capacity, void* output, s32 preserve_row_vector)
 {
     if (frame_header == 0)
     {
@@ -2233,22 +2216,21 @@ void FieldClass1562F0::func_002729A0(s32 capacity, void* output, s32 preserve_ro
 
 /**
  * @brief Store the byte pointer and word, then record whether the pointed byte is one.
- * @param object Receiver.
  * @param bytes Byte pointer to store.
  * @param value Word to store.
  */
-extern "C" void func_00282000(FieldState281980* object, const u8* bytes, s32 value)
+void FieldState281980::func_00282000(const u8* bytes, s32 value)
 {
-    object->unk2C = bytes;
-    object->unk30 = value;
+    unk2C = bytes;
+    unk30 = value;
 
-    if (*object->unk2C == 1)
+    if (*unk2C == 1)
     {
-        object->unk34 = 1;
+        unk34 = 1;
     }
     else
     {
-        object->unk34 = 0;
+        unk34 = 0;
     }
 }
 
@@ -2258,7 +2240,7 @@ extern "C" void func_00282000(FieldState281980* object, const u8* bytes, s32 val
  * @param output FieldGridOutputRecord records, each cell written at the start of its row.
  * @param preserve_row_vector Nonzero to keep the first secondary element's vector.
  */
-void FieldClass155FB0::func_002729A0(s32 capacity, void* output, s32 preserve_row_vector)
+void FieldClass155FB0::advance_into_batch(s32 capacity, void* output, s32 preserve_row_vector)
 {
     if (frame_header == 0)
     {
@@ -2519,22 +2501,21 @@ void FieldClass155FB0::func_002729A0(s32 capacity, void* output, s32 preserve_ro
 
 /**
  * @brief Store the byte pointer and word, then record whether the pointed byte is one.
- * @param object Receiver.
  * @param bytes Byte pointer to store.
  * @param value Word to store.
  */
-extern "C" void func_00282680(FieldState281980* object, const u8* bytes, s32 value)
+void FieldState281980::func_00282680(const u8* bytes, s32 value)
 {
-    object->unk2C = bytes;
-    object->unk30 = value;
+    unk2C = bytes;
+    unk30 = value;
 
-    if (*object->unk2C == 1)
+    if (*unk2C == 1)
     {
-        object->unk34 = 1;
+        unk34 = 1;
     }
     else
     {
-        object->unk34 = 0;
+        unk34 = 0;
     }
 }
 
@@ -2543,11 +2524,11 @@ s32 func_002826C0(void* object)
     return 0;
 }
 
-void func_002826D0(FieldObject1559A0* object)
+void FieldObject1559A0::func_002826D0()
 {
 }
 
-float func_002826E0(FieldObject1559A0* object)
+float FieldObject1559A0::func_002826E0()
 {
     return 100.0f;
 }
@@ -2556,7 +2537,7 @@ void func_002826F0(void* object)
 {
 }
 
-void func_00282700(FieldObject1559A0* object, FieldResourceHeader273720* header, FieldResourceRecord273720* records)
+void FieldObject1559A0::func_00282700(FieldGridFrameHeader* header, FieldGridFrameRecord* records)
 {
 }
 
@@ -2576,7 +2557,7 @@ void func_00282740(void* object)
 {
 }
 
-s32 func_00282750(FieldObject1559A0* object)
+s32 FieldObject1559A0::func_00282750()
 {
     return 0;
 }
@@ -2593,7 +2574,7 @@ void func_00282780(void* object)
 {
 }
 
-s32 func_00282790(FieldObject1559A0* object)
+s32 FieldObject1559A0::func_00282790()
 {
     return 0;
 }
@@ -2632,11 +2613,11 @@ s32 func_00282810(void* object)
     return 0;
 }
 
-void func_00282820(FieldObject1559A0* object, float value)
+void FieldObject1559A0::func_00282820(float value)
 {
 }
 
-float func_00282830(FieldObject1559A0* object)
+float FieldObject1559A0::func_00282830()
 {
     return 0.0f;
 }
@@ -2649,7 +2630,7 @@ void func_00282850(void* object)
 {
 }
 
-u8 func_00282860(FieldObject1559A0* object)
+u8 FieldObject1559A0::func_00282860()
 {
     return 0;
 }
@@ -2667,7 +2648,7 @@ void func_00282890(void* object)
 {
 }
 
-float func_002828A0(FieldObject1559A0* object)
+float FieldObject1559A0::func_002828A0()
 {
     return 0.0f;
 }
@@ -2695,7 +2676,7 @@ void func_002828F0(void* object)
 {
 }
 
-void func_00282900(FieldObject155C50* object, FieldResourceHeader273720* header, FieldResourceRecord273720* records)
+void func_00282900(FieldObject155C50* object, FieldGridFrameHeader* header, FieldGridFrameRecord* records)
 {
 
 }
@@ -2836,7 +2817,7 @@ void func_00282AF0(void* object)
 {
 }
 
-void func_00282B00(FieldObject155E60* object, FieldResourceHeader273720* header, FieldResourceRecord273720* records)
+void func_00282B00(FieldObject155E60* object, FieldGridFrameHeader* header, FieldGridFrameRecord* records)
 {
 
 }
@@ -2977,7 +2958,7 @@ void func_00282CF0(void* object)
 {
 }
 
-void func_00282D00(FieldObject156220* object, FieldResourceHeader273720* header, FieldResourceRecord273720* records)
+void func_00282D00(FieldObject156220* object, FieldGridFrameHeader* header, FieldGridFrameRecord* records)
 {
 
 }
@@ -3118,7 +3099,7 @@ void func_00282EF0(void* object)
 {
 }
 
-void func_00282F00(FieldObject1564D0* object, FieldResourceHeader273720* header, FieldResourceRecord273720* records)
+void func_00282F00(FieldObject1564D0* object, FieldGridFrameHeader* header, FieldGridFrameRecord* records)
 {
 
 }
@@ -3259,7 +3240,7 @@ void func_002830F0(void* object)
 {
 }
 
-void func_00283100(FieldObject156080* object, FieldResourceHeader273720* header, FieldResourceRecord273720* records)
+void func_00283100(FieldObject156080* object, FieldGridFrameHeader* header, FieldGridFrameRecord* records)
 {
 
 }
@@ -3391,51 +3372,50 @@ FieldClass156A50::FieldClass156A50()
     unk24 = 0;
 }
 
-void* func_00283320(FieldClass156A50* object, s32 index)
+void* FieldClass156A50::row_at(s32 index)
 {
-    return object->base14 + index * 128;
+    return base14 + index * 128;
 }
 
-void* func_00283330(FieldClass156A50* object, s32 row, s32 column)
+void* FieldClass156A50::cell_at(s32 row, s32 column)
 {
-    return object->base20 + (row * (object->unk10 - 1) + column) * 0x40;
+    return base20 + (row * (unk10 - 1) + column) * 0x40;
 }
 
-FieldBitset154E80* func_00283350(FieldClass156A50* object)
+FieldGridBitset* FieldClass156A50::func_00283350()
 {
-    return object->unk1C;
+    return unk1C;
 }
 
-s32 func_00283360(FieldClass156A50* object)
+s32 FieldClass156A50::func_00283360()
 {
-    return object->unk0C;
+    return unk0C;
 }
 
-s32 func_00283370(FieldClass156A50* object)
+s32 FieldClass156A50::func_00283370()
 {
-    return object->unk10;
+    return unk10;
 }
 
-u32 func_00283380(FieldClass156A50* object)
+u32 FieldClass156A50::func_00283380()
 {
     return 0x20;
 }
 
-s32 func_00283390(FieldClass156A50* object)
+s32 FieldClass156A50::func_00283390()
 {
-    return object->base14 != 0;
+    return base14 != 0;
 }
 
 /**
  * @brief Copy another grid's size and reallocate this grid to match.
- * @param object Grid to resize.
  * @param other Grid whose size is copied.
  */
-void func_002833A0(FieldClass156A50* object, const FieldClass156A50* other)
+void FieldClass156A50::copy_settings(const FieldClass156A50* other)
 {
-    object->unk0C = other->unk0C;
-    object->unk10 = other->unk10;
-    object->resize(object->unk0C, object->unk10);
+    unk0C = other->unk0C;
+    unk10 = other->unk10;
+    resize(unk0C, unk10);
 }
 
 FieldClass156980::FieldClass156980()
@@ -3448,51 +3428,50 @@ FieldClass156980::FieldClass156980()
     unk24 = 0;
 }
 
-void* func_00283440(FieldClass156980* object, s32 index)
+void* FieldClass156980::row_at(s32 index)
 {
-    return object->base14 + index * 80;
+    return base14 + index * 80;
 }
 
-void* func_00283460(FieldClass156980* object, s32 row, s32 column)
+void* FieldClass156980::cell_at(s32 row, s32 column)
 {
-    return object->base20 + (row * (object->unk10 - 1) + column) * 0x40;
+    return base20 + (row * (unk10 - 1) + column) * 0x40;
 }
 
-FieldBitset154E80* func_00283480(FieldClass156980* object)
+FieldGridBitset* FieldClass156980::func_00283480()
 {
-    return object->unk1C;
+    return unk1C;
 }
 
-s32 func_00283490(FieldClass156980* object)
+s32 FieldClass156980::func_00283490()
 {
-    return object->unk0C;
+    return unk0C;
 }
 
-s32 func_002834A0(FieldClass156980* object)
+s32 FieldClass156980::func_002834A0()
 {
-    return object->unk10;
+    return unk10;
 }
 
-u32 func_002834B0(FieldClass156980* object)
+u32 FieldClass156980::func_002834B0()
 {
     return 1;
 }
 
-s32 func_002834C0(FieldClass156980* object)
+s32 FieldClass156980::func_002834C0()
 {
-    return object->base14 != 0;
+    return base14 != 0;
 }
 
 /**
  * @brief Copy another grid's size and reallocate this grid to match.
- * @param object Grid to resize.
  * @param other Grid whose size is copied.
  */
-void func_002834D0(FieldClass156980* object, const FieldClass156980* other)
+void FieldClass156980::copy_settings(const FieldClass156980* other)
 {
-    object->unk0C = other->unk0C;
-    object->unk10 = other->unk10;
-    object->resize(object->unk0C, object->unk10);
+    unk0C = other->unk0C;
+    unk10 = other->unk10;
+    resize(unk0C, unk10);
 }
 
 FieldClass1568B0::FieldClass1568B0()
@@ -3505,51 +3484,50 @@ FieldClass1568B0::FieldClass1568B0()
     unk24 = 0;
 }
 
-void* func_00283570(FieldClass1568B0* object, s32 index)
+void* FieldClass1568B0::row_at(s32 index)
 {
-    return object->base14 + index * 112;
+    return base14 + index * 112;
 }
 
-void* func_00283590(FieldClass1568B0* object, s32 row, s32 column)
+void* FieldClass1568B0::cell_at(s32 row, s32 column)
 {
-    return object->base20 + (row * (object->unk10 - 1) + column) * 0x40;
+    return base20 + (row * (unk10 - 1) + column) * 0x40;
 }
 
-FieldBitset154E80* func_002835B0(FieldClass1568B0* object)
+FieldGridBitset* FieldClass1568B0::func_002835B0()
 {
-    return object->unk1C;
+    return unk1C;
 }
 
-s32 func_002835C0(FieldClass1568B0* object)
+s32 FieldClass1568B0::func_002835C0()
 {
-    return object->unk0C;
+    return unk0C;
 }
 
-s32 func_002835D0(FieldClass1568B0* object)
+s32 FieldClass1568B0::func_002835D0()
 {
-    return object->unk10;
+    return unk10;
 }
 
-u32 func_002835E0(FieldClass1568B0* object)
+u32 FieldClass1568B0::func_002835E0()
 {
     return 0x20;
 }
 
-s32 func_002835F0(FieldClass1568B0* object)
+s32 FieldClass1568B0::func_002835F0()
 {
-    return object->base14 != 0;
+    return base14 != 0;
 }
 
 /**
  * @brief Copy another grid's size and reallocate this grid to match.
- * @param object Grid to resize.
  * @param other Grid whose size is copied.
  */
-void func_00283600(FieldClass1568B0* object, const FieldClass1568B0* other)
+void FieldClass1568B0::copy_settings(const FieldClass1568B0* other)
 {
-    object->unk0C = other->unk0C;
-    object->unk10 = other->unk10;
-    object->resize(object->unk0C, object->unk10);
+    unk0C = other->unk0C;
+    unk10 = other->unk10;
+    resize(unk0C, unk10);
 }
 
 FieldClass1567E0::FieldClass1567E0()
@@ -3562,51 +3540,50 @@ FieldClass1567E0::FieldClass1567E0()
     unk24 = 0;
 }
 
-void* func_002836A0(FieldClass1567E0* object, s32 index)
+void* FieldClass1567E0::row_at(s32 index)
 {
-    return object->base14 + index * 128;
+    return base14 + index * 128;
 }
 
-void* func_002836B0(FieldClass1567E0* object, s32 row, s32 column)
+void* FieldClass1567E0::cell_at(s32 row, s32 column)
 {
-    return object->base20 + (row * (object->unk10 - 1) + column) * 0x40;
+    return base20 + (row * (unk10 - 1) + column) * 0x40;
 }
 
-FieldBitset154E80* func_002836D0(FieldClass1567E0* object)
+FieldGridBitset* FieldClass1567E0::func_002836D0()
 {
-    return object->unk1C;
+    return unk1C;
 }
 
-s32 func_002836E0(FieldClass1567E0* object)
+s32 FieldClass1567E0::func_002836E0()
 {
-    return object->unk0C;
+    return unk0C;
 }
 
-s32 func_002836F0(FieldClass1567E0* object)
+s32 FieldClass1567E0::func_002836F0()
 {
-    return object->unk10;
+    return unk10;
 }
 
-u32 func_00283700(FieldClass1567E0* object)
+u32 FieldClass1567E0::func_00283700()
 {
     return 0x20;
 }
 
-s32 func_00283710(FieldClass1567E0* object)
+s32 FieldClass1567E0::func_00283710()
 {
-    return object->base14 != 0;
+    return base14 != 0;
 }
 
 /**
  * @brief Copy another grid's size and reallocate this grid to match.
- * @param object Grid to resize.
  * @param other Grid whose size is copied.
  */
-void func_00283720(FieldClass1567E0* object, const FieldClass1567E0* other)
+void FieldClass1567E0::copy_settings(const FieldClass1567E0* other)
 {
-    object->unk0C = other->unk0C;
-    object->unk10 = other->unk10;
-    object->resize(object->unk0C, object->unk10);
+    unk0C = other->unk0C;
+    unk10 = other->unk10;
+    resize(unk0C, unk10);
 }
 
 FieldClass156710::FieldClass156710()
@@ -3619,51 +3596,50 @@ FieldClass156710::FieldClass156710()
     unk24 = 0;
 }
 
-void* func_002837C0(FieldClass156710* object, s32 index)
+void* FieldClass156710::row_at(s32 index)
 {
-    return object->base14 + index * 96;
+    return base14 + index * 96;
 }
 
-void* func_002837E0(FieldClass156710* object, s32 row, s32 column)
+void* FieldClass156710::cell_at(s32 row, s32 column)
 {
-    return object->base20 + (row * (object->unk10 - 1) + column) * 0x40;
+    return base20 + (row * (unk10 - 1) + column) * 0x40;
 }
 
-FieldBitset154E80* func_00283800(FieldClass156710* object)
+FieldGridBitset* FieldClass156710::func_00283800()
 {
-    return object->unk1C;
+    return unk1C;
 }
 
-s32 func_00283810(FieldClass156710* object)
+s32 FieldClass156710::func_00283810()
 {
-    return object->unk0C;
+    return unk0C;
 }
 
-s32 func_00283820(FieldClass156710* object)
+s32 FieldClass156710::func_00283820()
 {
-    return object->unk10;
+    return unk10;
 }
 
-u32 func_00283830(FieldClass156710* object)
+u32 FieldClass156710::func_00283830()
 {
     return 1;
 }
 
-s32 func_00283840(FieldClass156710* object)
+s32 FieldClass156710::func_00283840()
 {
-    return object->base14 != 0;
+    return base14 != 0;
 }
 
 /**
  * @brief Copy another grid's size and reallocate this grid to match.
- * @param object Grid to resize.
  * @param other Grid whose size is copied.
  */
-void func_00283850(FieldClass156710* object, const FieldClass156710* other)
+void FieldClass156710::copy_settings(const FieldClass156710* other)
 {
-    object->unk0C = other->unk0C;
-    object->unk10 = other->unk10;
-    object->resize(object->unk0C, object->unk10);
+    unk0C = other->unk0C;
+    unk10 = other->unk10;
+    resize(unk0C, unk10);
 }
 
 FieldClass156640::FieldClass156640()
@@ -3676,92 +3652,90 @@ FieldClass156640::FieldClass156640()
     unk24 = 0;
 }
 
-void* func_002838F0(FieldClass156640* object, s32 index)
+void* FieldClass156640::row_at(s32 index)
 {
-    return object->base14 + index * 128;
+    return base14 + index * 128;
 }
 
-void* func_00283900(FieldClass156640* object, s32 row, s32 column)
+void* FieldClass156640::cell_at(s32 row, s32 column)
 {
-    return object->base20 + (row * (object->unk10 - 1) + column) * 0x40;
+    return base20 + (row * (unk10 - 1) + column) * 0x40;
 }
 
-FieldBitset154E80* func_00283920(FieldClass156640* object)
+FieldGridBitset* FieldClass156640::func_00283920()
 {
-    return object->unk1C;
+    return unk1C;
 }
 
-s32 func_00283930(FieldClass156640* object)
+s32 FieldClass156640::func_00283930()
 {
-    return object->unk0C;
+    return unk0C;
 }
 
-s32 func_00283940(FieldClass156640* object)
+s32 FieldClass156640::func_00283940()
 {
-    return object->unk10;
+    return unk10;
 }
 
-u32 func_00283950(FieldClass156640* object)
+u32 FieldClass156640::func_00283950()
 {
     return 0x20;
 }
 
-s32 func_00283960(FieldClass156640* object)
+s32 FieldClass156640::func_00283960()
 {
-    return object->base14 != 0;
+    return base14 != 0;
 }
 
 /**
  * @brief Copy another grid's size and reallocate this grid to match.
- * @param object Grid to resize.
  * @param other Grid whose size is copied.
  */
-void func_00283970(FieldClass156640* object, const FieldClass156640* other)
+void FieldClass156640::copy_settings(const FieldClass156640* other)
 {
-    object->unk0C = other->unk0C;
-    object->unk10 = other->unk10;
-    object->resize(object->unk0C, object->unk10);
+    unk0C = other->unk0C;
+    unk10 = other->unk10;
+    resize(unk0C, unk10);
 }
 
 /**
  * @brief Reallocate the cells, the bit set and the secondary elements for a new size.
- * @param object Grid to resize.
  * @param rows Cell count.
  * @param columns Secondary elements per cell plus one.
  */
-void func_002839B0(FieldClass156640* object, s32 rows, s32 columns)
+void FieldClass156640::resize(s32 rows, s32 columns)
 {
-    object->base14 = 0;
-    object->base20 = 0;
-    delete[] object->unk18;
-    object->unk18 = new (0) FieldClass156630[rows + 2];
+    base14 = 0;
+    base20 = 0;
+    delete[] unk18;
+    unk18 = new (0) FieldClass156630[rows + 2];
 
-    if (object->unk18 == 0)
+    if (unk18 == 0)
     {
         return;
     }
 
-    delete object->unk1C;
+    delete unk1C;
 
     if (g_field_allocation_heap != 0)
     {
         void* heap = resident_exchange_allocation_heap(g_field_allocation_heap);
-        object->unk1C = new (0) FieldBitset154E80(rows);
+        unk1C = new (0) FieldGridBitset(rows);
 
-        if (object->unk1C == 0)
+        if (unk1C == 0)
         {
-            delete[] object->unk18;
-            object->unk18 = 0;
+            delete[] unk18;
+            unk18 = 0;
             resident_exchange_allocation_heap(heap);
             return;
         }
 
-        if (object->unk1C->unk08 == 0)
+        if (unk1C->unk08 == 0)
         {
-            delete[] object->unk18;
-            object->unk18 = 0;
-            delete object->unk1C;
-            object->unk1C = 0;
+            delete[] unk18;
+            unk18 = 0;
+            delete unk1C;
+            unk1C = 0;
             resident_exchange_allocation_heap(heap);
             return;
         }
@@ -3770,58 +3744,58 @@ void func_002839B0(FieldClass156640* object, s32 rows, s32 columns)
     }
     else
     {
-        object->unk1C = new (0) FieldBitset154E80(rows);
+        unk1C = new (0) FieldGridBitset(rows);
 
-        if (object->unk1C == 0)
+        if (unk1C == 0)
         {
-            delete[] object->unk18;
-            object->unk18 = 0;
+            delete[] unk18;
+            unk18 = 0;
             return;
         }
 
-        if (object->unk1C->unk08 == 0)
+        if (unk1C->unk08 == 0)
         {
-            delete[] object->unk18;
-            object->unk18 = 0;
-            delete object->unk1C;
-            object->unk1C = 0;
+            delete[] unk18;
+            unk18 = 0;
+            delete unk1C;
+            unk1C = 0;
             return;
         }
     }
 
     if (columns > 1)
     {
-        delete[] object->unk24;
-        object->unk24 = new (0) FieldClass154E60[rows * (columns - 1) + 2];
+        delete[] unk24;
+        unk24 = new (0) FieldGridSubElement[rows * (columns - 1) + 2];
 
-        if (object->unk24 == 0)
+        if (unk24 == 0)
         {
-            delete[] object->unk18;
-            object->unk18 = 0;
-            delete object->unk1C;
-            object->unk1C = 0;
+            delete[] unk18;
+            unk18 = 0;
+            delete unk1C;
+            unk1C = 0;
             return;
         }
     }
     else
     {
-        delete[] object->unk24;
-        object->unk24 = 0;
+        delete[] unk24;
+        unk24 = 0;
     }
 
-    if (object->unk18 != 0)
+    if (unk18 != 0)
     {
-        object->base14 = (u8*)(object->unk18 + 1);
+        base14 = (u8*)(unk18 + 1);
     }
 
-    if (object->unk24 != 0)
+    if (unk24 != 0)
     {
-        object->base20 = (u8*)(object->unk24 + 1);
+        base20 = (u8*)(unk24 + 1);
     }
 
-    object->unk0C = rows;
-    object->unk10 = columns;
-    object->unk1C->clear();
+    unk0C = rows;
+    unk10 = columns;
+    unk1C->clear();
 }
 
 FieldClass156630::FieldClass156630()
@@ -3843,43 +3817,42 @@ FieldClass156640::~FieldClass156640()
 
 /**
  * @brief Reallocate the cells, the bit set and the secondary elements for a new size.
- * @param object Grid to resize.
  * @param rows Cell count.
  * @param columns Secondary elements per cell plus one.
  */
-void func_002840B0(FieldClass156710* object, s32 rows, s32 columns)
+void FieldClass156710::resize(s32 rows, s32 columns)
 {
-    object->base14 = 0;
-    object->base20 = 0;
-    delete[] object->unk18;
-    object->unk18 = new (0) FieldClass156620[rows + 2];
+    base14 = 0;
+    base20 = 0;
+    delete[] unk18;
+    unk18 = new (0) FieldClass156620[rows + 2];
 
-    if (object->unk18 == 0)
+    if (unk18 == 0)
     {
         return;
     }
 
-    delete object->unk1C;
+    delete unk1C;
 
     if (g_field_allocation_heap != 0)
     {
         void* heap = resident_exchange_allocation_heap(g_field_allocation_heap);
-        object->unk1C = new (0) FieldBitset154E80(rows);
+        unk1C = new (0) FieldGridBitset(rows);
 
-        if (object->unk1C == 0)
+        if (unk1C == 0)
         {
-            delete[] object->unk18;
-            object->unk18 = 0;
+            delete[] unk18;
+            unk18 = 0;
             resident_exchange_allocation_heap(heap);
             return;
         }
 
-        if (object->unk1C->unk08 == 0)
+        if (unk1C->unk08 == 0)
         {
-            delete[] object->unk18;
-            object->unk18 = 0;
-            delete object->unk1C;
-            object->unk1C = 0;
+            delete[] unk18;
+            unk18 = 0;
+            delete unk1C;
+            unk1C = 0;
             resident_exchange_allocation_heap(heap);
             return;
         }
@@ -3888,58 +3861,58 @@ void func_002840B0(FieldClass156710* object, s32 rows, s32 columns)
     }
     else
     {
-        object->unk1C = new (0) FieldBitset154E80(rows);
+        unk1C = new (0) FieldGridBitset(rows);
 
-        if (object->unk1C == 0)
+        if (unk1C == 0)
         {
-            delete[] object->unk18;
-            object->unk18 = 0;
+            delete[] unk18;
+            unk18 = 0;
             return;
         }
 
-        if (object->unk1C->unk08 == 0)
+        if (unk1C->unk08 == 0)
         {
-            delete[] object->unk18;
-            object->unk18 = 0;
-            delete object->unk1C;
-            object->unk1C = 0;
+            delete[] unk18;
+            unk18 = 0;
+            delete unk1C;
+            unk1C = 0;
             return;
         }
     }
 
     if (columns > 1)
     {
-        delete[] object->unk24;
-        object->unk24 = new (0) FieldClass154E60[rows * (columns - 1) + 2];
+        delete[] unk24;
+        unk24 = new (0) FieldGridSubElement[rows * (columns - 1) + 2];
 
-        if (object->unk24 == 0)
+        if (unk24 == 0)
         {
-            delete[] object->unk18;
-            object->unk18 = 0;
-            delete object->unk1C;
-            object->unk1C = 0;
+            delete[] unk18;
+            unk18 = 0;
+            delete unk1C;
+            unk1C = 0;
             return;
         }
     }
     else
     {
-        delete[] object->unk24;
-        object->unk24 = 0;
+        delete[] unk24;
+        unk24 = 0;
     }
 
-    if (object->unk18 != 0)
+    if (unk18 != 0)
     {
-        object->base14 = (u8*)(object->unk18 + 1);
+        base14 = (u8*)(unk18 + 1);
     }
 
-    if (object->unk24 != 0)
+    if (unk24 != 0)
     {
-        object->base20 = (u8*)(object->unk24 + 1);
+        base20 = (u8*)(unk24 + 1);
     }
 
-    object->unk0C = rows;
-    object->unk10 = columns;
-    object->unk1C->clear();
+    unk0C = rows;
+    unk10 = columns;
+    unk1C->clear();
 }
 
 FieldClass156620::FieldClass156620()
@@ -3962,43 +3935,42 @@ FieldClass156710::~FieldClass156710()
 
 /**
  * @brief Reallocate the cells, the bit set and the secondary elements for a new size.
- * @param object Grid to resize.
  * @param rows Cell count.
  * @param columns Secondary elements per cell plus one.
  */
-void func_002847F0(FieldClass1567E0* object, s32 rows, s32 columns)
+void FieldClass1567E0::resize(s32 rows, s32 columns)
 {
-    object->base14 = 0;
-    object->base20 = 0;
-    delete[] object->unk18;
-    object->unk18 = new (0) FieldClass156610[rows + 2];
+    base14 = 0;
+    base20 = 0;
+    delete[] unk18;
+    unk18 = new (0) FieldClass156610[rows + 2];
 
-    if (object->unk18 == 0)
+    if (unk18 == 0)
     {
         return;
     }
 
-    delete object->unk1C;
+    delete unk1C;
 
     if (g_field_allocation_heap != 0)
     {
         void* heap = resident_exchange_allocation_heap(g_field_allocation_heap);
-        object->unk1C = new (0) FieldBitset154E80(rows);
+        unk1C = new (0) FieldGridBitset(rows);
 
-        if (object->unk1C == 0)
+        if (unk1C == 0)
         {
-            delete[] object->unk18;
-            object->unk18 = 0;
+            delete[] unk18;
+            unk18 = 0;
             resident_exchange_allocation_heap(heap);
             return;
         }
 
-        if (object->unk1C->unk08 == 0)
+        if (unk1C->unk08 == 0)
         {
-            delete[] object->unk18;
-            object->unk18 = 0;
-            delete object->unk1C;
-            object->unk1C = 0;
+            delete[] unk18;
+            unk18 = 0;
+            delete unk1C;
+            unk1C = 0;
             resident_exchange_allocation_heap(heap);
             return;
         }
@@ -4007,58 +3979,58 @@ void func_002847F0(FieldClass1567E0* object, s32 rows, s32 columns)
     }
     else
     {
-        object->unk1C = new (0) FieldBitset154E80(rows);
+        unk1C = new (0) FieldGridBitset(rows);
 
-        if (object->unk1C == 0)
+        if (unk1C == 0)
         {
-            delete[] object->unk18;
-            object->unk18 = 0;
+            delete[] unk18;
+            unk18 = 0;
             return;
         }
 
-        if (object->unk1C->unk08 == 0)
+        if (unk1C->unk08 == 0)
         {
-            delete[] object->unk18;
-            object->unk18 = 0;
-            delete object->unk1C;
-            object->unk1C = 0;
+            delete[] unk18;
+            unk18 = 0;
+            delete unk1C;
+            unk1C = 0;
             return;
         }
     }
 
     if (columns > 1)
     {
-        delete[] object->unk24;
-        object->unk24 = new (0) FieldClass154E60[rows * (columns - 1) + 2];
+        delete[] unk24;
+        unk24 = new (0) FieldGridSubElement[rows * (columns - 1) + 2];
 
-        if (object->unk24 == 0)
+        if (unk24 == 0)
         {
-            delete[] object->unk18;
-            object->unk18 = 0;
-            delete object->unk1C;
-            object->unk1C = 0;
+            delete[] unk18;
+            unk18 = 0;
+            delete unk1C;
+            unk1C = 0;
             return;
         }
     }
     else
     {
-        delete[] object->unk24;
-        object->unk24 = 0;
+        delete[] unk24;
+        unk24 = 0;
     }
 
-    if (object->unk18 != 0)
+    if (unk18 != 0)
     {
-        object->base14 = (u8*)(object->unk18 + 1);
+        base14 = (u8*)(unk18 + 1);
     }
 
-    if (object->unk24 != 0)
+    if (unk24 != 0)
     {
-        object->base20 = (u8*)(object->unk24 + 1);
+        base20 = (u8*)(unk24 + 1);
     }
 
-    object->unk0C = rows;
-    object->unk10 = columns;
-    object->unk1C->clear();
+    unk0C = rows;
+    unk10 = columns;
+    unk1C->clear();
 }
 
 FieldClass156610::FieldClass156610()
@@ -4079,43 +4051,42 @@ FieldClass1567E0::~FieldClass1567E0()
 
 /**
  * @brief Reallocate the cells, the bit set and the secondary elements for a new size.
- * @param object Grid to resize.
  * @param rows Cell count.
  * @param columns Secondary elements per cell plus one.
  */
-void func_00284EE0(FieldClass1568B0* object, s32 rows, s32 columns)
+void FieldClass1568B0::resize(s32 rows, s32 columns)
 {
-    object->base14 = 0;
-    object->base20 = 0;
-    delete[] object->unk18;
-    object->unk18 = new (0) FieldClass156600[rows + 2];
+    base14 = 0;
+    base20 = 0;
+    delete[] unk18;
+    unk18 = new (0) FieldClass156600[rows + 2];
 
-    if (object->unk18 == 0)
+    if (unk18 == 0)
     {
         return;
     }
 
-    delete object->unk1C;
+    delete unk1C;
 
     if (g_field_allocation_heap != 0)
     {
         void* heap = resident_exchange_allocation_heap(g_field_allocation_heap);
-        object->unk1C = new (0) FieldBitset154E80(rows);
+        unk1C = new (0) FieldGridBitset(rows);
 
-        if (object->unk1C == 0)
+        if (unk1C == 0)
         {
-            delete[] object->unk18;
-            object->unk18 = 0;
+            delete[] unk18;
+            unk18 = 0;
             resident_exchange_allocation_heap(heap);
             return;
         }
 
-        if (object->unk1C->unk08 == 0)
+        if (unk1C->unk08 == 0)
         {
-            delete[] object->unk18;
-            object->unk18 = 0;
-            delete object->unk1C;
-            object->unk1C = 0;
+            delete[] unk18;
+            unk18 = 0;
+            delete unk1C;
+            unk1C = 0;
             resident_exchange_allocation_heap(heap);
             return;
         }
@@ -4124,58 +4095,58 @@ void func_00284EE0(FieldClass1568B0* object, s32 rows, s32 columns)
     }
     else
     {
-        object->unk1C = new (0) FieldBitset154E80(rows);
+        unk1C = new (0) FieldGridBitset(rows);
 
-        if (object->unk1C == 0)
+        if (unk1C == 0)
         {
-            delete[] object->unk18;
-            object->unk18 = 0;
+            delete[] unk18;
+            unk18 = 0;
             return;
         }
 
-        if (object->unk1C->unk08 == 0)
+        if (unk1C->unk08 == 0)
         {
-            delete[] object->unk18;
-            object->unk18 = 0;
-            delete object->unk1C;
-            object->unk1C = 0;
+            delete[] unk18;
+            unk18 = 0;
+            delete unk1C;
+            unk1C = 0;
             return;
         }
     }
 
     if (columns > 1)
     {
-        delete[] object->unk24;
-        object->unk24 = new (0) FieldClass154E60[rows * (columns - 1) + 2];
+        delete[] unk24;
+        unk24 = new (0) FieldGridSubElement[rows * (columns - 1) + 2];
 
-        if (object->unk24 == 0)
+        if (unk24 == 0)
         {
-            delete[] object->unk18;
-            object->unk18 = 0;
-            delete object->unk1C;
-            object->unk1C = 0;
+            delete[] unk18;
+            unk18 = 0;
+            delete unk1C;
+            unk1C = 0;
             return;
         }
     }
     else
     {
-        delete[] object->unk24;
-        object->unk24 = 0;
+        delete[] unk24;
+        unk24 = 0;
     }
 
-    if (object->unk18 != 0)
+    if (unk18 != 0)
     {
-        object->base14 = (u8*)(object->unk18 + 1);
+        base14 = (u8*)(unk18 + 1);
     }
 
-    if (object->unk24 != 0)
+    if (unk24 != 0)
     {
-        object->base20 = (u8*)(object->unk24 + 1);
+        base20 = (u8*)(unk24 + 1);
     }
 
-    object->unk0C = rows;
-    object->unk10 = columns;
-    object->unk1C->clear();
+    unk0C = rows;
+    unk10 = columns;
+    unk1C->clear();
 }
 
 FieldClass156600::FieldClass156600()
@@ -4197,43 +4168,42 @@ FieldClass1568B0::~FieldClass1568B0()
 
 /**
  * @brief Reallocate the cells, the bit set and the secondary elements for a new size.
- * @param object Grid to resize.
  * @param rows Cell count.
  * @param columns Secondary elements per cell plus one.
  */
-void func_002855F0(FieldClass156980* object, s32 rows, s32 columns)
+void FieldClass156980::resize(s32 rows, s32 columns)
 {
-    object->base14 = 0;
-    object->base20 = 0;
-    delete[] object->unk18;
-    object->unk18 = new (0) FieldClass1565F0[rows + 2];
+    base14 = 0;
+    base20 = 0;
+    delete[] unk18;
+    unk18 = new (0) FieldClass1565F0[rows + 2];
 
-    if (object->unk18 == 0)
+    if (unk18 == 0)
     {
         return;
     }
 
-    delete object->unk1C;
+    delete unk1C;
 
     if (g_field_allocation_heap != 0)
     {
         void* heap = resident_exchange_allocation_heap(g_field_allocation_heap);
-        object->unk1C = new (0) FieldBitset154E80(rows);
+        unk1C = new (0) FieldGridBitset(rows);
 
-        if (object->unk1C == 0)
+        if (unk1C == 0)
         {
-            delete[] object->unk18;
-            object->unk18 = 0;
+            delete[] unk18;
+            unk18 = 0;
             resident_exchange_allocation_heap(heap);
             return;
         }
 
-        if (object->unk1C->unk08 == 0)
+        if (unk1C->unk08 == 0)
         {
-            delete[] object->unk18;
-            object->unk18 = 0;
-            delete object->unk1C;
-            object->unk1C = 0;
+            delete[] unk18;
+            unk18 = 0;
+            delete unk1C;
+            unk1C = 0;
             resident_exchange_allocation_heap(heap);
             return;
         }
@@ -4242,58 +4212,58 @@ void func_002855F0(FieldClass156980* object, s32 rows, s32 columns)
     }
     else
     {
-        object->unk1C = new (0) FieldBitset154E80(rows);
+        unk1C = new (0) FieldGridBitset(rows);
 
-        if (object->unk1C == 0)
+        if (unk1C == 0)
         {
-            delete[] object->unk18;
-            object->unk18 = 0;
+            delete[] unk18;
+            unk18 = 0;
             return;
         }
 
-        if (object->unk1C->unk08 == 0)
+        if (unk1C->unk08 == 0)
         {
-            delete[] object->unk18;
-            object->unk18 = 0;
-            delete object->unk1C;
-            object->unk1C = 0;
+            delete[] unk18;
+            unk18 = 0;
+            delete unk1C;
+            unk1C = 0;
             return;
         }
     }
 
     if (columns > 1)
     {
-        delete[] object->unk24;
-        object->unk24 = new (0) FieldClass154E60[rows * (columns - 1) + 2];
+        delete[] unk24;
+        unk24 = new (0) FieldGridSubElement[rows * (columns - 1) + 2];
 
-        if (object->unk24 == 0)
+        if (unk24 == 0)
         {
-            delete[] object->unk18;
-            object->unk18 = 0;
-            delete object->unk1C;
-            object->unk1C = 0;
+            delete[] unk18;
+            unk18 = 0;
+            delete unk1C;
+            unk1C = 0;
             return;
         }
     }
     else
     {
-        delete[] object->unk24;
-        object->unk24 = 0;
+        delete[] unk24;
+        unk24 = 0;
     }
 
-    if (object->unk18 != 0)
+    if (unk18 != 0)
     {
-        object->base14 = (u8*)(object->unk18 + 1);
+        base14 = (u8*)(unk18 + 1);
     }
 
-    if (object->unk24 != 0)
+    if (unk24 != 0)
     {
-        object->base20 = (u8*)(object->unk24 + 1);
+        base20 = (u8*)(unk24 + 1);
     }
 
-    object->unk0C = rows;
-    object->unk10 = columns;
-    object->unk1C->clear();
+    unk0C = rows;
+    unk10 = columns;
+    unk1C->clear();
 }
 
 FieldClass1565F0::FieldClass1565F0()
@@ -4315,43 +4285,42 @@ FieldClass156980::~FieldClass156980()
 
 /**
  * @brief Reallocate the cells, the bit set and the secondary elements for a new size.
- * @param object Grid to resize.
  * @param rows Cell count.
  * @param columns Secondary elements per cell plus one.
  */
-void func_00285D10(FieldClass156A50* object, s32 rows, s32 columns)
+void FieldClass156A50::resize(s32 rows, s32 columns)
 {
-    object->base14 = 0;
-    object->base20 = 0;
-    delete[] object->unk18;
-    object->unk18 = new (0) FieldClass1565E0[rows + 2];
+    base14 = 0;
+    base20 = 0;
+    delete[] unk18;
+    unk18 = new (0) FieldClass1565E0[rows + 2];
 
-    if (object->unk18 == 0)
+    if (unk18 == 0)
     {
         return;
     }
 
-    delete object->unk1C;
+    delete unk1C;
 
     if (g_field_allocation_heap != 0)
     {
         void* heap = resident_exchange_allocation_heap(g_field_allocation_heap);
-        object->unk1C = new (0) FieldBitset154E80(rows);
+        unk1C = new (0) FieldGridBitset(rows);
 
-        if (object->unk1C == 0)
+        if (unk1C == 0)
         {
-            delete[] object->unk18;
-            object->unk18 = 0;
+            delete[] unk18;
+            unk18 = 0;
             resident_exchange_allocation_heap(heap);
             return;
         }
 
-        if (object->unk1C->unk08 == 0)
+        if (unk1C->unk08 == 0)
         {
-            delete[] object->unk18;
-            object->unk18 = 0;
-            delete object->unk1C;
-            object->unk1C = 0;
+            delete[] unk18;
+            unk18 = 0;
+            delete unk1C;
+            unk1C = 0;
             resident_exchange_allocation_heap(heap);
             return;
         }
@@ -4360,58 +4329,58 @@ void func_00285D10(FieldClass156A50* object, s32 rows, s32 columns)
     }
     else
     {
-        object->unk1C = new (0) FieldBitset154E80(rows);
+        unk1C = new (0) FieldGridBitset(rows);
 
-        if (object->unk1C == 0)
+        if (unk1C == 0)
         {
-            delete[] object->unk18;
-            object->unk18 = 0;
+            delete[] unk18;
+            unk18 = 0;
             return;
         }
 
-        if (object->unk1C->unk08 == 0)
+        if (unk1C->unk08 == 0)
         {
-            delete[] object->unk18;
-            object->unk18 = 0;
-            delete object->unk1C;
-            object->unk1C = 0;
+            delete[] unk18;
+            unk18 = 0;
+            delete unk1C;
+            unk1C = 0;
             return;
         }
     }
 
     if (columns > 1)
     {
-        delete[] object->unk24;
-        object->unk24 = new (0) FieldClass154E60[rows * (columns - 1) + 2];
+        delete[] unk24;
+        unk24 = new (0) FieldGridSubElement[rows * (columns - 1) + 2];
 
-        if (object->unk24 == 0)
+        if (unk24 == 0)
         {
-            delete[] object->unk18;
-            object->unk18 = 0;
-            delete object->unk1C;
-            object->unk1C = 0;
+            delete[] unk18;
+            unk18 = 0;
+            delete unk1C;
+            unk1C = 0;
             return;
         }
     }
     else
     {
-        delete[] object->unk24;
-        object->unk24 = 0;
+        delete[] unk24;
+        unk24 = 0;
     }
 
-    if (object->unk18 != 0)
+    if (unk18 != 0)
     {
-        object->base14 = (u8*)(object->unk18 + 1);
+        base14 = (u8*)(unk18 + 1);
     }
 
-    if (object->unk24 != 0)
+    if (unk24 != 0)
     {
-        object->base20 = (u8*)(object->unk24 + 1);
+        base20 = (u8*)(unk24 + 1);
     }
 
-    object->unk0C = rows;
-    object->unk10 = columns;
-    object->unk1C->clear();
+    unk0C = rows;
+    unk10 = columns;
+    unk1C->clear();
 }
 
 FieldClass1565E0::FieldClass1565E0()
@@ -4429,32 +4398,32 @@ FieldClass156A50::~FieldClass156A50()
     delete[] unk24;
 }
 
-float func_00286400(FieldClass156A50* object)
+float FieldClass156A50::func_00286400()
 {
     return 1.0f;
 }
 
-float func_00286410(FieldClass156980* object)
+float FieldClass156980::func_00286410()
 {
     return 1.0f;
 }
 
-float func_00286420(FieldClass1568B0* object)
+float FieldClass1568B0::func_00286420()
 {
     return 1.0f;
 }
 
-float func_00286430(FieldClass1567E0* object)
+float FieldClass1567E0::func_00286430()
 {
     return 1.0f;
 }
 
-float func_00286440(FieldClass156710* object)
+float FieldClass156710::func_00286440()
 {
     return 1.0f;
 }
 
-float func_00286450(FieldClass156640* object)
+float FieldClass156640::func_00286450()
 {
     return 1.0f;
 }

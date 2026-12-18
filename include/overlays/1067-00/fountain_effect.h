@@ -4,17 +4,8 @@
 #include "types.h"
 #include "overlays/1067-00/arc_effect.h"
 
-#ifdef __cplusplus
 struct FieldCollection;
 struct FieldVec4A;
-#else
-typedef struct FieldCollection FieldCollection;
-typedef struct FieldVec4A FieldVec4A;
-#endif
-
-#ifdef __cplusplus
-extern "C" {
-#endif
 
 /**
  * @brief Return the fixed value 3.
@@ -22,12 +13,6 @@ extern "C" {
  * @return The fixed value.
  */
 int func_002C2000(void* object);
-
-/**
- * @brief Clear the word at offset 0x28.
- * @param object Receiver to update.
- */
-void func_002C2010(FieldWord28* object);
 
 /**
  * @brief Return the fixed float value 2500.0f.
@@ -317,14 +302,9 @@ bool func_002C2CF0(FieldCollection* object);
  * @return The fixed float value.
  */
 float func_002C3AC0(void* object);
-#ifdef __cplusplus
-}
-#endif
-
-#ifdef __cplusplus
 
 /** 160-byte grid element with vtable D_15A5B0 in main data; its frame motion state is at 0x30. */
-class FieldClass15A5B0 : public FieldClass154E70, public FieldCellVectors1550E8, public FieldGridFrameMotion
+class FieldClass15A5B0 : public FieldGridElement, public FieldCellVectors1550E8, public FieldGridFrameMotion
 {
 public:
     FieldClass15A5B0();
@@ -335,7 +315,7 @@ public:
 };
 
 /** Partial grid of FieldClass15A5B0 cells with vtable D_15A5C0 in main data. */
-class FieldClass15A5C0 : public FieldClass154D50
+class FieldClass15A5C0 : public FieldGrid
 {
 public:
     /** @brief Start with no storage. */
@@ -344,11 +324,24 @@ public:
     /** @brief Release the cells, the bit set and the secondary elements. */
     virtual ~FieldClass15A5C0();
 
+    /**
+     * @brief Copy another grid's size and reallocate this grid to match.
+     * @param other Grid whose size is copied.
+     */
+    void copy_settings(const FieldClass15A5C0* other);
+
+    /**
+     * @brief Reallocate the cells, the bit set and the secondary elements for a new size.
+     * @param rows Cell count.
+     * @param columns Secondary elements per cell plus one.
+     */
+    void resize(s32 rows, s32 columns);
+
     u8* unk14;
     FieldClass15A5B0* unk18;
-    FieldBitset154E80* unk1C;
+    FieldGridBitset* unk1C;
     u8* unk20;
-    FieldClass154E60* unk24;
+    FieldGridSubElement* unk24;
 };
 
 /** Partial FieldClass15A5C0 with vtable D_15A3D0 in main data. */
@@ -388,10 +381,10 @@ public:
      * @param output FieldGridOutputRecord records, each cell written at the start of its row.
      * @param preserve_row_vector Nonzero to keep the first secondary element's vector.
      */
-    virtual void func_002729A0(s32 capacity, void* output, s32 preserve_row_vector);
+    virtual void advance_into_batch(s32 capacity, void* output, s32 preserve_row_vector);
 
-    FieldResourceHeader273720* frame_header;
-    FieldResourceRecord273720* frame_records;
+    FieldGridFrameHeader* frame_header;
+    FieldGridFrameRecord* frame_records;
     u8 skip_frame_playback;
 };
 
@@ -405,7 +398,7 @@ class FieldClass15A300 : public FieldClass15A4A0
 public:
     virtual ~FieldClass15A300();
 
-    // FieldClass154D50 slot overrides; their bodies are still free functions at the slot addresses.
+    // FieldGrid slot overrides; their bodies are still free functions at the slot addresses.
     virtual void func_slot0c();
 
     virtual s32 func_slot18(s32 capacity, void* output);
@@ -420,7 +413,7 @@ public:
 
     virtual void func_slot2c();
 
-    virtual FieldBitset154E80* func_slot30();
+    virtual FieldGridBitset* func_slot30();
 
     virtual void func_slot34();
 
@@ -458,8 +451,8 @@ struct FieldEffectSettings15A570
     s32 unk2c;
 };
 
-/** Partial FieldClass154E20 object with vtable D_15A570 in main data; its rotation matrix starts at 0x30. */
-class FieldClass15A570 : public FieldClass154E20
+/** Partial FieldParticleEffect object with vtable D_15A570 in main data; its rotation matrix starts at 0x30. */
+class FieldClass15A570 : public FieldParticleEffect
 {
 public:
     /** @brief Use key 14 with the word at 0xC0 clear. */
@@ -494,6 +487,5 @@ public:
     float unkc0;
     u8 unkc4[0xC];
 };
-#endif
 
 #endif

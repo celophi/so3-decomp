@@ -13,10 +13,6 @@
 #include "sdk/main/libdma_0012B2C8.h"
 #include "overlays/lib/camera_context.h"
 
-#ifdef __cplusplus
-extern "C" {
-#endif
-
 /**
  * @brief Create Lib's global objects, link them into the update lists and set up the scene camera.
  * @param display Display Lib draws to.
@@ -32,11 +28,6 @@ void lib_initialize(LibCameraContext* display, s32 depth_far, s32 texture_cache_
 
 /** @brief Destroy Lib's global objects, free their storage and clear the pointers. */
 void lib_shutdown(void);
-#ifdef __cplusplus
-}
-#endif
-
-#ifdef __cplusplus
 
 /** DMA callbacks object g_display_callbacks that records the display (vtable D_0014FDE0 in main data). */
 class LibDebugListener : public LibDmaCallbacks
@@ -64,6 +55,5 @@ public:
 
     LibCameraContext* display;
 };
-#endif
 
 #endif

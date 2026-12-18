@@ -4,72 +4,59 @@
 #include "types.h"
 #include "overlays/lib/transform.h"
 
-#ifdef __cplusplus
 class LibClass173070;
 struct LibClass173070Link;
 class LibClass1730D8;
-#else
-typedef struct LibClass173070 LibClass173070;
-typedef struct LibClass173070Link LibClass173070Link;
-typedef struct LibClass1730D8 LibClass1730D8;
-#endif
-
-#ifdef __cplusplus
 
 #define LIB_LINK_NODE_GRAVITY 0x01
 #define LIB_LINK_NODE_DAMPING 0x02
 #define LIB_LINK_NODE_FORCE 0x40
 
 /** Number of slots in use in the first retained set; trailing empty slots are trimmed. */
-extern "C" u8 D_001B650C;
+extern u8 D_001B650C;
 
 /** First retained set: objects, and the byte tag each was added with. */
-extern "C" LibListObject* D_00507CD0[64];
-extern "C" u8 D_00507DD0[64];
+extern LibListObject* D_00507CD0[64];
+extern u8 D_00507DD0[64];
 
 /** Number of slots in use in the second retained set; trailing empty slots are trimmed. */
-extern "C" u8 D_001B6514;
+extern u8 D_001B6514;
 
 /** Second retained set: objects, and the byte tag each was added with. */
-extern "C" LibListObject* D_00507E50[64];
-extern "C" u8 D_00507E10[64];
+extern LibListObject* D_00507E50[64];
+extern u8 D_00507E10[64];
 
 /**
  * @brief Take an object out of the first retained set, trimming the set when it was the last one.
  * @param object Object to remove.
  */
-extern "C" void func_00428C80(LibListObject* object);
+void func_00428C80(LibListObject* object);
 
 /**
  * @brief Take an object out of the second retained set, trimming the set when it was the last one.
  * @param object Object to remove.
  */
-extern "C" void func_004289B0(LibListObject* object);
+void func_004289B0(LibListObject* object);
 
 /** Point (0, 0, 0, 1): the transforms' local origin. */
-extern "C" LibClass173490Entry D_00507F60;
+extern LibClass173490Entry D_00507F60;
 
 /** Link solver constants: x and y unused here, z the share a fixed point's partner takes when its weight is tiny, w a scale for the correction. */
-extern "C" LibClass173490Entry D_00507F50;
+extern LibClass173490Entry D_00507F50;
 
 /** Direction (0, -1, 0, 1): the transforms' local down axis. */
-extern "C" LibClass173490Entry D_00507F70;
+extern LibClass173490Entry D_00507F70;
 
 /** Field mask new LibClass172BD0 fields start with. */
-extern "C" u32 D_001B6508;
+extern u32 D_001B6508;
 
 /** Word new LibClass173050 objects start with at 0x1C. */
-extern "C" u32 D_001B6504;
+extern u32 D_001B6504;
 
 /** Flag byte new LibClass173050 objects start with at 0x1B. */
-extern "C" u8 D_001B6510;
+extern u8 D_001B6510;
 
 extern LibClass1730D8 D_001B6500;
-#endif
-
-#ifdef __cplusplus
-extern "C" {
-#endif
 
 /** Detach and release the retained objects with the supplied byte tag. */
 void func_00428B90(u8 tag);
@@ -88,11 +75,6 @@ s32 func_00428AF0(void);
  * @return Number of occupied slots.
  */
 s32 func_00428B40(void);
-#ifdef __cplusplus
-}
-#endif
-
-#ifdef __cplusplus
 
 /** Partial Lib transform with vtable D_172A20 in main data, kept in the second retained set. */
 class LibClass172A20 : public LibTransform
@@ -541,6 +523,8 @@ public:
     virtual void update();
 };
 
+struct LibVector4;
+
 /** Node with a table of links to other nodes, built in arrays by the scene loader; 0xA0 bytes, vtable D_173070. */
 class LibClass173070
 {
@@ -572,6 +556,41 @@ public:
     /** @brief Release the buffer's allocation. */
     virtual ~LibClass173070();
 
+    /**
+     * @brief Pull a link's two nodes together along a direction, splitting the move by weight unless one end is fixed.
+     * @param link Link from the first node to the second.
+     * @param direction Aligned correction direction.
+     * @param weight Share of the move the second node takes.
+     * @param amount Length of the correction.
+     */
+    void func_00425B40(LibClass173070Link* link, const LibVector4* direction, float weight, float amount);
+
+    /**
+     * @brief Pull two linked nodes towards the link's rest length, a stiffness times the step of the way, sharing the
+     *        move by the nodes' weights (all of it to the free one when the other is fixed).
+     * @param link Link between them.
+     * @param other Second node.
+     * @param step Time step.
+     */
+    void func_004261E0(LibClass173070Link* link, LibClass173070* other, float step);
+
+    /**
+     * @brief Pull two linked nodes all the way to the link's rest length, sharing the move by the nodes' weights (all of
+     *        it to the free one when the other is fixed).
+     * @param link Link between them.
+     * @param other Second node.
+     * @param step Unused; the solver passes it to both link functions.
+     */
+    void func_00426370(LibClass173070Link* link, LibClass173070* other, float step);
+
+    /**
+     * @brief Step a node: a fixed node follows its transform, a free one moves by its velocity plus gravity and a force
+     *        and minus damping, as its flags ask.
+     * @param force Aligned force for LIB_LINK_NODE_FORCE.
+     * @param step Time step.
+     */
+    void func_004264F0(const LibVector4* force, float step);
+
     u8 unk94[0xC];
 };
 
@@ -593,6 +612,30 @@ public:
 
     virtual void update();
 
+    /**
+     * @brief Turn each linked parent so its child's position points at the linked node, ease the nodes' orientations
+     *        toward their stored targets, move every free node's transform to its simulated position, then read the
+     *        positions back from the updated transforms.
+     * @param rate Rate the orientation easing is scaled by.
+     */
+    void func_00426650(float rate);
+
+    /**
+     * @brief Give a group number to every node reachable over unblocked links whose target's transform hangs off the
+     * node's own transform, stopping at a link between two nodes that are both grouped already.
+     * @param node Node to spread from.
+     * @param group Group number.
+     * @return Whether any node was grouped.
+     */
+    bool func_00428570(LibClass173070* node, s32 group);
+
+    /**
+     * @brief Set the links up from the nodes' current transforms: each node starts at its transform's position at rest
+     *        with its orientation copied, each link's rest length becomes the current distance, the nodes are grouped
+     *        along their links, and the group buffer is reallocated for the group count.
+     */
+    void func_00428670();
+
     s16 node_count;
     s16 unk16;
     s16 group_count;
@@ -610,15 +653,7 @@ public:
     u32 unk48;
     u32 unk4c;
 };
-#endif
 
-#ifdef __cplusplus
-extern "C" {
-
-}
-#endif
-
-#ifdef __cplusplus
 /** Contact test with vtable D_1730D8 in main data; its one global (D_001B6500) is made by the static initialiser. */
 class LibClass1730D8
 {
@@ -632,6 +667,5 @@ public:
      */
     virtual s32 func_004284A0(const void* value, float* zero_output, float* small_output);
 };
-#endif
 
 #endif

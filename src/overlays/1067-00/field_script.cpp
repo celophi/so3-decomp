@@ -17,94 +17,94 @@ typedef struct FieldAttached217CE0
 
 struct FieldObject217CE0
 {
+    void func_00217CE0(u8 value);
+
     u8 unk00[0x554];
     FieldAttached217CE0* slots[16];
     FieldAttached217CE0* special;
 };
 
-extern "C" u32 D_001B65B4;
+extern u32 D_001B65B4;
 
 /**
  * @brief Set the command flag from the next script word when its low nibble is below two, otherwise store the flag as
  * the script result.
- * @param object Script command receiver.
  * @param count Number of command operand words.
  * @return Always 1.
  */
-s32 func_00212560(FieldScriptObject151D40* object, u32 count)
+s32 FieldScriptCommandState::set_command_flag(u32 count)
 {
-    s32 word = *object->unk548;
+    s32 word = *unk548;
 
     if ((word & 0xF) < 2)
     {
-        reinterpret_cast<FieldClass151D40*>(object)->func_slot3B8(word);
+        reinterpret_cast<FieldScript*>(this)->func_slot3B8(word);
     }
     else
     {
-        object->unk424 = object->unk4C8_0;
+        unk424 = unk4C8_0;
     }
 
     return 1;
 }
 
-void func_002125C0(FieldScriptObject151D40* object, u32 value)
+void FieldScriptCommandState::func_002125C0(u32 value)
 {
-    object->unk4C8_0 = (value & 1) != 0;
+    unk4C8_0 = (value & 1) != 0;
 }
 
 /**
  * @brief Read a key, a mode, five parameters, a position and a colour, and start them on the script's effect object,
  * creating it first; nothing happens when the object already exists.
- * @param object Script command receiver.
  * @param count Number of command operand words.
  * @return Always 1.
  */
-s32 func_002125E0(FieldScriptObject151D40* object, u32 count)
+s32 FieldScriptCommandState::start_effect(u32 count)
 {
-    FieldClass1516A0* script = reinterpret_cast<FieldClass1516A0*>(object);
+    FieldDisplayScript* script = reinterpret_cast<FieldDisplayScript*>(this);
     FieldVec4A position;
     FieldVec4A colour;
-    s32 key = *object->unk548++;
-    s32 mode = *object->unk548++;
-    float a = *reinterpret_cast<const float*>(object->unk548++);
-    float b = *reinterpret_cast<const float*>(object->unk548++);
-    float c = *reinterpret_cast<const float*>(object->unk548++);
-    float d = *reinterpret_cast<const float*>(object->unk548++);
-    float e = *reinterpret_cast<const float*>(object->unk548++);
-    position.x = *reinterpret_cast<const float*>(object->unk548++);
-    position.y = *reinterpret_cast<const float*>(object->unk548++);
-    position.z = *reinterpret_cast<const float*>(object->unk548++);
+    s32 key = *unk548++;
+    s32 mode = *unk548++;
+    float a = *reinterpret_cast<const float*>(unk548++);
+    float b = *reinterpret_cast<const float*>(unk548++);
+    float c = *reinterpret_cast<const float*>(unk548++);
+    float d = *reinterpret_cast<const float*>(unk548++);
+    float e = *reinterpret_cast<const float*>(unk548++);
+    position.x = *reinterpret_cast<const float*>(unk548++);
+    position.y = *reinterpret_cast<const float*>(unk548++);
+    position.z = *reinterpret_cast<const float*>(unk548++);
     position.w = 1.0f;
-    colour.x = *reinterpret_cast<const float*>(object->unk548++);
-    colour.y = *reinterpret_cast<const float*>(object->unk548++);
-    colour.z = *reinterpret_cast<const float*>(object->unk548++);
-    colour.w = *reinterpret_cast<const float*>(object->unk548++);
+    colour.x = *reinterpret_cast<const float*>(unk548++);
+    colour.y = *reinterpret_cast<const float*>(unk548++);
+    colour.z = *reinterpret_cast<const float*>(unk548++);
+    colour.w = *reinterpret_cast<const float*>(unk548++);
 
     if (!script->unk5d0)
     {
-        script->unk5d0 = new (0) FieldClass157020;
+        script->unk5d0 = new (0) FieldMovieSlot;
 
         if (script->unk5d0)
         {
             g_update_list->append_node(script->unk5d0, -1);
-            func_0028CD10(script->unk5d0, key, mode, a, d, e, b, c, &position, &colour);
+            script->unk5d0->setup_movie(key, mode, a, d, e, b, c, &position, &colour);
         }
     }
 
     return 1;
 }
 
-s32 func_002127C0(FieldScriptObject151D40* object, u32 count)
+s32 FieldScriptCommandState::func_002127C0(u32 count)
 {
     return 1;
 }
 
-s32 func_002127D0(FieldScriptObject151D40* object, u32 count)
+s32 FieldScriptCommandState::func_002127D0(u32 count)
 {
     return 1;
 }
 
-/** Partial view of the script's FieldClass157020 movie slot. */
+/** Partial view of the script's FieldMovieSlot movie slot. */
 struct FieldMovieSlot157020
 {
     u8 unk00[0x18];
@@ -172,20 +172,19 @@ static inline s32 player_frame(const FieldClass157040* player, const LibMoviePla
 /**
  * @brief Wait on the script's movie: a negative operand stores its frame as the result, zero waits for it to end,
  * and a positive operand waits until it reaches that frame unless skipping is flagged.
- * @param object Script command receiver.
  * @param count Number of command operand words.
  * @return Zero to run the command again, otherwise one.
  */
-s32 func_002127E0(FieldScriptObject151D40* object, u32 count)
+s32 FieldScriptCommandState::wait_for_movie(u32 count)
 {
-    FieldClass1516A0* script = reinterpret_cast<FieldClass1516A0*>(object);
+    FieldDisplayScript* script = reinterpret_cast<FieldDisplayScript*>(this);
     s32 target = 0;
     s32 frame;
     LibMoviePlayer* movie;
 
     if (count)
     {
-        target = *object->unk548;
+        target = *unk548;
     }
 
     FieldMovieSlot157020* slot = reinterpret_cast<FieldMovieSlot157020*>(script->unk5d0);
@@ -197,7 +196,7 @@ s32 func_002127E0(FieldScriptObject151D40* object, u32 count)
 
         if (!movie)
         {
-            object->unk14 = 1.0f;
+            unk14 = 1.0f;
             return 0;
         }
 
@@ -212,7 +211,7 @@ s32 func_002127E0(FieldScriptObject151D40* object, u32 count)
 
         if (!movie)
         {
-            object->unk14 = 1.0f;
+            unk14 = 1.0f;
             return 0;
         }
 
@@ -223,26 +222,26 @@ s32 func_002127E0(FieldScriptObject151D40* object, u32 count)
     {
         if (movie)
         {
-            object->unk424 = frame;
+            unk424 = frame;
         }
         else
         {
-            object->unk424 = 0;
+            unk424 = 0;
         }
     }
     else if (target == 0)
     {
         if (movie)
         {
-            object->unk14 = 1.0f;
+            unk14 = 1.0f;
             return 0;
         }
 
-        g_field_context_ref->context->unkdf_2 = false;
+        g_field_context_ref->context->movie_skipped = false;
     }
-    else if (movie && !g_field_context_ref->context->unkdf_2 && movie_frame(movie) < target)
+    else if (movie && !g_field_context_ref->context->movie_skipped && movie_frame(movie) < target)
     {
-        object->unk14 = 1.0f;
+        unk14 = 1.0f;
         return 0;
     }
 
@@ -251,13 +250,12 @@ s32 func_002127E0(FieldScriptObject151D40* object, u32 count)
 
 /**
  * @brief Create the script's FieldClass157040 once, add it to the update list and give it the next two script words.
- * @param object Script command receiver.
  * @param count Number of command operand words.
  * @return Always 1.
  */
-s32 func_002129A0(FieldScriptObject151D40* object, u32 count)
+s32 FieldScriptCommandState::start_movie(u32 count)
 {
-    FieldClass1516A0* script = reinterpret_cast<FieldClass1516A0*>(object);
+    FieldDisplayScript* script = reinterpret_cast<FieldDisplayScript*>(this);
 
     if (script->unk5cc)
     {
@@ -268,1020 +266,1020 @@ s32 func_002129A0(FieldScriptObject151D40* object, u32 count)
 
     if (!script->unk5cc)
     {
-        object->unk14 = 1.0f;
+        unk14 = 1.0f;
         return 1;
     }
 
     g_update_list->append_node(script->unk5cc, -1);
-    s32 first = *object->unk548++;
-    func_0028DF10((FieldClass157040*)script->unk5cc, first, *object->unk548);
-    object->unk14 = 2.0f;
+    s32 first = *unk548++;
+    ((FieldClass157040*)script->unk5cc)->set_key_pair(first, *unk548);
+    unk14 = 2.0f;
     return 1;
 }
 
-s32 func_00212A50(FieldScriptObject151D40* object, u32 count)
+s32 FieldScriptCommandState::func_00212A50(u32 count)
 {
     return 1;
 }
 
-s32 func_00212A60(FieldScriptObject151D40* object, u32 count)
+s32 FieldScriptCommandState::func_00212A60(u32 count)
 {
     return 1;
 }
 
-s32 func_00212A70(FieldScriptObject151D40* object, u32 count)
+s32 FieldScriptCommandState::func_00212A70(u32 count)
 {
     return 1;
 }
 
-s32 func_00212A80(FieldScriptObject151D40* object, u32 count)
+s32 FieldScriptCommandState::func_00212A80(u32 count)
 {
     return 1;
 }
 
-s32 func_00212A90(FieldScriptObject151D40* object, u32 count)
+s32 FieldScriptCommandState::func_00212A90(u32 count)
 {
     return 1;
 }
 
-s32 func_00212AA0(FieldScriptObject151D40* object, u32 count)
+s32 FieldScriptCommandState::func_00212AA0(u32 count)
 {
     return 1;
 }
 
-s32 func_00212AB0(FieldScriptObject151D40* object, u32 count)
+s32 FieldScriptCommandState::func_00212AB0(u32 count)
 {
     return 1;
 }
 
-s32 func_00212AC0(FieldScriptObject151D40* object, u32 count)
+s32 FieldScriptCommandState::func_00212AC0(u32 count)
 {
     return 1;
 }
 
-s32 func_00212AD0(FieldScriptObject151D40* object, u32 count)
+s32 FieldScriptCommandState::func_00212AD0(u32 count)
 {
     return 1;
 }
 
-s32 func_00212AE0(FieldScriptObject151D40* object, u32 count)
+s32 FieldScriptCommandState::func_00212AE0(u32 count)
 {
     return 1;
 }
 
-s32 func_00212AF0(FieldScriptObject151D40* object, u32 count)
+s32 FieldScriptCommandState::func_00212AF0(u32 count)
 {
     return 1;
 }
 
-s32 func_00212B00(FieldScriptObject151D40* object, u32 count)
+s32 FieldScriptCommandState::func_00212B00(u32 count)
 {
     return 1;
 }
 
-s32 func_00212B10(FieldScriptObject151D40* object, u32 count)
+s32 FieldScriptCommandState::func_00212B10(u32 count)
 {
     return 1;
 }
 
-s32 func_00212B20(FieldScriptObject151D40* object, u32 count)
+s32 FieldScriptCommandState::func_00212B20(u32 count)
 {
     return 1;
 }
 
-s32 func_00212B30(FieldScriptObject151D40* object, u32 count)
+s32 FieldScriptCommandState::func_00212B30(u32 count)
 {
     return 1;
 }
 
-s32 func_00212B40(FieldScriptObject151D40* object, u32 count)
+s32 FieldScriptCommandState::func_00212B40(u32 count)
 {
     return 1;
 }
 
-s32 func_00212B50(FieldScriptObject151D40* object, u32 count)
+s32 FieldScriptCommandState::func_00212B50(u32 count)
 {
     return 1;
 }
 
-s32 func_00212B60(FieldScriptObject151D40* object, u32 count)
+s32 FieldScriptCommandState::func_00212B60(u32 count)
 {
     return 1;
 }
 
-s32 func_00212B70(FieldScriptObject151D40* object, u32 count)
+s32 FieldScriptCommandState::func_00212B70(u32 count)
 {
     return 1;
 }
 
-s32 func_00212B80(FieldScriptObject151D40* object, u32 count)
+s32 FieldScriptCommandState::func_00212B80(u32 count)
 {
     return 1;
 }
 
-s32 func_00212B90(FieldScriptObject151D40* object, u32 count)
+s32 FieldScriptCommandState::func_00212B90(u32 count)
 {
     return 1;
 }
 
-s32 func_00212BA0(FieldScriptObject151D40* object, u32 count)
+s32 FieldScriptCommandState::func_00212BA0(u32 count)
 {
     return 1;
 }
 
-s32 func_00212BB0(FieldScriptObject151D40* object, u32 count)
+s32 FieldScriptCommandState::func_00212BB0(u32 count)
 {
     return 1;
 }
 
-s32 func_00212BC0(FieldScriptObject151D40* object, u32 count)
+s32 FieldScriptCommandState::func_00212BC0(u32 count)
 {
     return 1;
 }
 
-s32 func_00212BD0(FieldScriptObject151D40* object, u32 count)
+s32 FieldScriptCommandState::func_00212BD0(u32 count)
 {
     return 1;
 }
 
-s32 func_00212BE0(FieldScriptObject151D40* object, u32 count)
+s32 FieldScriptCommandState::func_00212BE0(u32 count)
 {
     return 1;
 }
 
-s32 func_00212BF0(FieldScriptObject151D40* object, u32 count)
+s32 FieldScriptCommandState::func_00212BF0(u32 count)
 {
     return 1;
 }
 
-s32 func_00212C00(FieldScriptObject151D40* object, u32 count)
+s32 FieldScriptCommandState::func_00212C00(u32 count)
 {
     return 1;
 }
 
-s32 func_00212C10(FieldScriptObject151D40* object, u32 count)
+s32 FieldScriptCommandState::func_00212C10(u32 count)
 {
     return 1;
 }
 
-s32 func_00212C20(FieldScriptObject151D40* object, u32 count)
+s32 FieldScriptCommandState::func_00212C20(u32 count)
 {
     return 1;
 }
 
-s32 func_00212C30(FieldScriptObject151D40* object, u32 count)
+s32 FieldScriptCommandState::func_00212C30(u32 count)
 {
     return 1;
 }
 
-s32 func_00212C40(FieldScriptObject151D40* object, u32 count)
+s32 FieldScriptCommandState::func_00212C40(u32 count)
 {
     return 1;
 }
 
-s32 func_00212C50(FieldScriptObject151D40* object, u32 count)
+s32 FieldScriptCommandState::func_00212C50(u32 count)
 {
     return 1;
 }
 
-s32 func_00212C60(FieldScriptObject151D40* object, u32 count)
+s32 FieldScriptCommandState::func_00212C60(u32 count)
 {
     return 1;
 }
 
-s32 func_00212C70(FieldScriptObject151D40* object, u32 count)
+s32 FieldScriptCommandState::func_00212C70(u32 count)
 {
     return 1;
 }
 
-s32 func_00212C80(FieldScriptObject151D40* object, u32 count)
+s32 FieldScriptCommandState::func_00212C80(u32 count)
 {
     return 1;
 }
 
-s32 func_00212C90(FieldScriptObject151D40* object, u32 count)
+s32 FieldScriptCommandState::func_00212C90(u32 count)
 {
     return 1;
 }
 
-s32 func_00212CA0(FieldScriptObject151D40* object, u32 count)
+s32 FieldScriptCommandState::func_00212CA0(u32 count)
 {
     return 1;
 }
 
-s32 func_00212CB0(FieldScriptObject151D40* object, u32 count)
+s32 FieldScriptCommandState::func_00212CB0(u32 count)
 {
     return 1;
 }
 
-s32 func_00212CC0(FieldScriptObject151D40* object, u32 count)
+s32 FieldScriptCommandState::func_00212CC0(u32 count)
 {
     return 1;
 }
 
-s32 func_00212CD0(FieldScriptObject151D40* object, u32 count)
+s32 FieldScriptCommandState::func_00212CD0(u32 count)
 {
     return 1;
 }
 
-s32 func_00212CE0(FieldScriptObject151D40* object, u32 count)
+s32 FieldScriptCommandState::func_00212CE0(u32 count)
 {
     return 1;
 }
 
-s32 func_00212CF0(FieldScriptObject151D40* object, u32 count)
+s32 FieldScriptCommandState::func_00212CF0(u32 count)
 {
     return 1;
 }
 
-s32 func_00212D00(FieldScriptObject151D40* object, u32 count)
+s32 FieldScriptCommandState::func_00212D00(u32 count)
 {
     return 1;
 }
 
-s32 func_00212D10(FieldScriptObject151D40* object, u32 count)
+s32 FieldScriptCommandState::func_00212D10(u32 count)
 {
     return 1;
 }
 
-s32 func_00212D20(FieldScriptObject151D40* object, u32 count)
+s32 FieldScriptCommandState::func_00212D20(u32 count)
 {
     return 1;
 }
 
-s32 func_00212D30(FieldScriptObject151D40* object, u32 count)
+s32 FieldScriptCommandState::func_00212D30(u32 count)
 {
     return 1;
 }
 
-s32 func_00212D40(FieldScriptObject151D40* object, u32 count)
+s32 FieldScriptCommandState::func_00212D40(u32 count)
 {
     return 1;
 }
 
-s32 func_00212D50(FieldScriptObject151D40* object, u32 count)
+s32 FieldScriptCommandState::func_00212D50(u32 count)
 {
     return 1;
 }
 
-s32 func_00212D60(FieldScriptObject151D40* object, u32 count)
+s32 FieldScriptCommandState::func_00212D60(u32 count)
 {
     return 1;
 }
 
-s32 func_00212D70(FieldScriptObject151D40* object, u32 count)
+s32 FieldScriptCommandState::func_00212D70(u32 count)
 {
     return 1;
 }
 
-s32 func_00212D80(FieldScriptObject151D40* object, u32 count)
+s32 FieldScriptCommandState::func_00212D80(u32 count)
 {
     return 1;
 }
 
-s32 func_00212D90(FieldScriptObject151D40* object, u32 count)
+s32 FieldScriptCommandState::func_00212D90(u32 count)
 {
     return 1;
 }
 
-s32 func_00212DA0(FieldScriptObject151D40* object, u32 count)
+s32 FieldScriptCommandState::func_00212DA0(u32 count)
 {
     return 1;
 }
 
-s32 func_00212DB0(FieldScriptObject151D40* object, u32 count)
+s32 FieldScriptCommandState::func_00212DB0(u32 count)
 {
     return 1;
 }
 
-s32 func_00212DC0(FieldScriptObject151D40* object, u32 count)
+s32 FieldScriptCommandState::func_00212DC0(u32 count)
 {
     return 1;
 }
 
-s32 func_00212DD0(FieldScriptObject151D40* object, u32 count)
+s32 FieldScriptCommandState::func_00212DD0(u32 count)
 {
     return 1;
 }
 
-s32 func_00212DE0(FieldScriptObject151D40* object, u32 count)
+s32 FieldScriptCommandState::func_00212DE0(u32 count)
 {
     return 1;
 }
 
-s32 func_00212DF0(FieldScriptObject151D40* object, u32 count)
+s32 FieldScriptCommandState::func_00212DF0(u32 count)
 {
     return 1;
 }
 
-s32 func_00212E00(FieldScriptObject151D40* object, u32 count)
+s32 FieldScriptCommandState::func_00212E00(u32 count)
 {
     return 1;
 }
 
-s32 func_00212E10(FieldScriptObject151D40* object, u32 count)
+s32 FieldScriptCommandState::func_00212E10(u32 count)
 {
     return 1;
 }
 
-s32 func_00212E20(FieldScriptObject151D40* object, u32 count)
+s32 FieldScriptCommandState::func_00212E20(u32 count)
 {
     return 1;
 }
 
-s32 func_00212E30(FieldScriptObject151D40* object, u32 count)
+s32 FieldScriptCommandState::func_00212E30(u32 count)
 {
     return 1;
 }
 
-s32 func_00212E40(FieldScriptObject151D40* object, u32 count)
+s32 FieldScriptCommandState::func_00212E40(u32 count)
 {
     return 1;
 }
 
-s32 func_00212E50(FieldScriptObject151D40* object, u32 count)
+s32 FieldScriptCommandState::func_00212E50(u32 count)
 {
     return 1;
 }
 
-s32 func_00212E60(FieldScriptObject151D40* object, u32 count)
+s32 FieldScriptCommandState::func_00212E60(u32 count)
 {
     return 1;
 }
 
-s32 func_00212E70(FieldScriptObject151D40* object, u32 count)
+s32 FieldScriptCommandState::func_00212E70(u32 count)
 {
     return 1;
 }
 
-s32 func_00212E80(FieldScriptObject151D40* object, u32 count)
+s32 FieldScriptCommandState::func_00212E80(u32 count)
 {
     return 1;
 }
 
-s32 func_00212E90(FieldScriptObject151D40* object, u32 count)
+s32 FieldScriptCommandState::func_00212E90(u32 count)
 {
     return 1;
 }
 
-s32 func_00212EA0(FieldScriptObject151D40* object, u32 count)
+s32 FieldScriptCommandState::func_00212EA0(u32 count)
 {
     return 1;
 }
 
-s32 func_00212EB0(FieldScriptObject151D40* object, u32 count)
+s32 FieldScriptCommandState::func_00212EB0(u32 count)
 {
     return 1;
 }
 
-s32 func_00212EC0(FieldScriptObject151D40* object, u32 count)
+s32 FieldScriptCommandState::func_00212EC0(u32 count)
 {
     return 1;
 }
 
-s32 func_00212ED0(FieldScriptObject151D40* object, u32 count)
+s32 FieldScriptCommandState::func_00212ED0(u32 count)
 {
     return 1;
 }
 
-s32 func_00212EE0(FieldScriptObject151D40* object, u32 count)
+s32 FieldScriptCommandState::func_00212EE0(u32 count)
 {
     return 1;
 }
 
-s32 func_00212EF0(FieldScriptObject151D40* object, u32 count)
+s32 FieldScriptCommandState::func_00212EF0(u32 count)
 {
     return 1;
 }
 
-s32 func_00212F00(FieldScriptObject151D40* object, u32 count)
+s32 FieldScriptCommandState::func_00212F00(u32 count)
 {
     return 1;
 }
 
-s32 func_00212F10(FieldScriptObject151D40* object, u32 count)
+s32 FieldScriptCommandState::func_00212F10(u32 count)
 {
     return 1;
 }
 
-s32 func_00212F20(FieldScriptObject151D40* object, u32 count)
+s32 FieldScriptCommandState::func_00212F20(u32 count)
 {
     return 1;
 }
 
-s32 func_00212F30(FieldScriptObject151D40* object, u32 count)
+s32 FieldScriptCommandState::func_00212F30(u32 count)
 {
     return 1;
 }
 
-s32 func_00212F40(FieldScriptObject151D40* object, u32 count)
+s32 FieldScriptCommandState::func_00212F40(u32 count)
 {
     return 1;
 }
 
-s32 func_00212F50(FieldScriptObject151D40* object, u32 count)
+s32 FieldScriptCommandState::func_00212F50(u32 count)
 {
     return 1;
 }
 
-s32 func_00212F60(FieldScriptObject151D40* object, u32 count)
+s32 FieldScriptCommandState::func_00212F60(u32 count)
 {
     return 1;
 }
 
-s32 func_00212F70(FieldScriptObject151D40* object, u32 count)
+s32 FieldScriptCommandState::func_00212F70(u32 count)
 {
     return 1;
 }
 
-s32 func_00212F80(FieldScriptObject151D40* object, u32 count)
+s32 FieldScriptCommandState::func_00212F80(u32 count)
 {
     return 1;
 }
 
-s32 func_00212F90(FieldScriptObject151D40* object, u32 count)
+s32 FieldScriptCommandState::func_00212F90(u32 count)
 {
     return 1;
 }
 
-s32 func_00212FA0(FieldScriptObject151D40* object, u32 count)
+s32 FieldScriptCommandState::func_00212FA0(u32 count)
 {
     return 1;
 }
 
-s32 func_00212FB0(FieldScriptObject151D40* object, u32 count)
+s32 FieldScriptCommandState::func_00212FB0(u32 count)
 {
     return 1;
 }
 
-s32 func_00212FC0(FieldScriptObject151D40* object, u32 count)
+s32 FieldScriptCommandState::func_00212FC0(u32 count)
 {
     return 1;
 }
 
-s32 func_00212FD0(FieldScriptObject151D40* object, u32 count)
+s32 FieldScriptCommandState::func_00212FD0(u32 count)
 {
     return 1;
 }
 
-s32 func_00212FE0(FieldScriptObject151D40* object, u32 count)
+s32 FieldScriptCommandState::func_00212FE0(u32 count)
 {
     return 1;
 }
 
-s32 func_00212FF0(FieldScriptObject151D40* object, u32 count)
+s32 FieldScriptCommandState::func_00212FF0(u32 count)
 {
     return 1;
 }
 
-s32 func_00213000(FieldScriptObject151D40* object, u32 count)
+s32 FieldScriptCommandState::func_00213000(u32 count)
 {
     return 1;
 }
 
-s32 func_00213010(FieldScriptObject151D40* object, u32 count)
+s32 FieldScriptCommandState::func_00213010(u32 count)
 {
     return 1;
 }
 
-s32 func_00213020(FieldScriptObject151D40* object, u32 count)
+s32 FieldScriptCommandState::func_00213020(u32 count)
 {
     return 1;
 }
 
-s32 func_00213030(FieldScriptObject151D40* object, u32 count)
+s32 FieldScriptCommandState::func_00213030(u32 count)
 {
     return 1;
 }
 
-s32 func_00213040(FieldScriptObject151D40* object, u32 count)
+s32 FieldScriptCommandState::func_00213040(u32 count)
 {
     return 1;
 }
 
-s32 func_00213050(FieldScriptObject151D40* object, u32 count)
+s32 FieldScriptCommandState::func_00213050(u32 count)
 {
     return 1;
 }
 
-s32 func_00213060(FieldScriptObject151D40* object, u32 count)
+s32 FieldScriptCommandState::func_00213060(u32 count)
 {
     return 1;
 }
 
-s32 func_00213070(FieldScriptObject151D40* object, u32 count)
+s32 FieldScriptCommandState::func_00213070(u32 count)
 {
     return 1;
 }
 
-s32 func_00213080(FieldScriptObject151D40* object, u32 count)
+s32 FieldScriptCommandState::func_00213080(u32 count)
 {
     return 1;
 }
 
-s32 func_00213090(FieldScriptObject151D40* object, u32 count)
+s32 FieldScriptCommandState::func_00213090(u32 count)
 {
     return 1;
 }
 
-s32 func_002130A0(FieldScriptObject151D40* object, u32 count)
+s32 FieldScriptCommandState::func_002130A0(u32 count)
 {
     return 1;
 }
 
-s32 func_002130B0(FieldScriptObject151D40* object, u32 count)
+s32 FieldScriptCommandState::func_002130B0(u32 count)
 {
     return 1;
 }
 
-s32 func_002130C0(FieldScriptObject151D40* object, u32 count)
+s32 FieldScriptCommandState::func_002130C0(u32 count)
 {
     return 1;
 }
 
-s32 func_002130D0(FieldScriptObject151D40* object, u32 count)
+s32 FieldScriptCommandState::func_002130D0(u32 count)
 {
-    D_001B65B4 = *object->unk548;
+    D_001B65B4 = *unk548;
     return 1;
 }
 
-s32 func_002130F0(FieldScriptObject151D40* object, u32 count)
+s32 FieldScriptCommandState::func_002130F0(u32 count)
 {
     return 1;
 }
 
-s32 func_00213100(FieldScriptObject151D40* object, u32 count)
+s32 FieldScriptCommandState::func_00213100(u32 count)
 {
     return 1;
 }
 
-s32 func_00213110(FieldScriptObject151D40* object, u32 count)
+s32 FieldScriptCommandState::func_00213110(u32 count)
 {
     return 1;
 }
 
-s32 func_00213120(FieldScriptObject151D40* object, u32 count)
+s32 FieldScriptCommandState::func_00213120(u32 count)
 {
     return 1;
 }
 
-s32 func_00213130(FieldScriptObject151D40* object, u32 count)
+s32 FieldScriptCommandState::func_00213130(u32 count)
 {
     return 1;
 }
 
-s32 func_00213140(FieldScriptObject151D40* object, u32 count)
+s32 FieldScriptCommandState::func_00213140(u32 count)
 {
     return 1;
 }
 
-s32 func_00213150(FieldScriptObject151D40* object, u32 count)
+s32 FieldScriptCommandState::func_00213150(u32 count)
 {
     return 1;
 }
 
-s32 func_00213160(FieldScriptObject151D40* object, u32 count)
+s32 FieldScriptCommandState::func_00213160(u32 count)
 {
     return 1;
 }
 
-s32 func_00213170(FieldScriptObject151D40* object, u32 count)
+s32 FieldScriptCommandState::func_00213170(u32 count)
 {
     return 1;
 }
 
-s32 func_00213180(FieldScriptObject151D40* object, u32 count)
+s32 FieldScriptCommandState::func_00213180(u32 count)
 {
     return 1;
 }
 
-s32 func_00213190(FieldScriptObject151D40* object, u32 count)
+s32 FieldScriptCommandState::func_00213190(u32 count)
 {
     return 1;
 }
 
-s32 func_002131A0(FieldScriptObject151D40* object, u32 count)
+s32 FieldScriptCommandState::func_002131A0(u32 count)
 {
     return 1;
 }
 
-s32 func_002131B0(FieldScriptObject151D40* object, u32 count)
+s32 FieldScriptCommandState::func_002131B0(u32 count)
 {
     return 1;
 }
 
-s32 func_002131C0(FieldScriptObject151D40* object, u32 count)
+s32 FieldScriptCommandState::func_002131C0(u32 count)
 {
     return 1;
 }
 
-s32 func_002131D0(FieldScriptObject151D40* object, u32 count)
+s32 FieldScriptCommandState::func_002131D0(u32 count)
 {
     return 1;
 }
 
-s32 func_002131E0(FieldScriptObject151D40* object, u32 count)
+s32 FieldScriptCommandState::func_002131E0(u32 count)
 {
     return 1;
 }
 
-s32 func_002131F0(FieldScriptObject151D40* object, u32 count)
+s32 FieldScriptCommandState::func_002131F0(u32 count)
 {
     return 1;
 }
 
-s32 func_00213200(FieldScriptObject151D40* object, u32 count)
+s32 FieldScriptCommandState::func_00213200(u32 count)
 {
     return 1;
 }
 
-s32 func_00213210(FieldScriptObject151D40* object, u32 count)
+s32 FieldScriptCommandState::func_00213210(u32 count)
 {
     return 1;
 }
 
-s32 func_00213220(FieldScriptObject151D40* object, u32 count)
+s32 FieldScriptCommandState::func_00213220(u32 count)
 {
     return 1;
 }
 
-s32 func_00213230(FieldScriptObject151D40* object, u32 count)
+s32 FieldScriptCommandState::func_00213230(u32 count)
 {
     return 1;
 }
 
-s32 func_00213240(FieldScriptObject151D40* object, u32 count)
+s32 FieldScriptCommandState::func_00213240(u32 count)
 {
     return 1;
 }
 
-s32 func_00213250(FieldScriptObject151D40* object, u32 count)
+s32 FieldScriptCommandState::func_00213250(u32 count)
 {
     return 1;
 }
 
-s32 func_00213260(FieldScriptObject151D40* object, u32 count)
+s32 FieldScriptCommandState::func_00213260(u32 count)
 {
     return 1;
 }
 
-s32 func_00213270(FieldScriptObject151D40* object, u32 count)
+s32 FieldScriptCommandState::func_00213270(u32 count)
 {
     return 1;
 }
 
-s32 func_00213280(FieldScriptObject151D40* object, u32 count)
+s32 FieldScriptCommandState::func_00213280(u32 count)
 {
     return 1;
 }
 
-s32 func_00213290(FieldScriptObject151D40* object, u32 count)
+s32 FieldScriptCommandState::func_00213290(u32 count)
 {
     return 1;
 }
 
-s32 func_002132A0(FieldScriptObject151D40* object, u32 count)
+s32 FieldScriptCommandState::func_002132A0(u32 count)
 {
     return 1;
 }
 
-s32 func_002132B0(FieldScriptObject151D40* object, u32 count)
+s32 FieldScriptCommandState::func_002132B0(u32 count)
 {
     return 1;
 }
 
-s32 func_002132C0(FieldScriptObject151D40* object, u32 count)
+s32 FieldScriptCommandState::func_002132C0(u32 count)
 {
     return 1;
 }
 
-s32 func_002132D0(FieldScriptObject151D40* object, u32 count)
+s32 FieldScriptCommandState::func_002132D0(u32 count)
 {
     return 1;
 }
 
-s32 func_002132E0(FieldScriptObject151D40* object, u32 count)
+s32 FieldScriptCommandState::func_002132E0(u32 count)
 {
     return 1;
 }
 
-s32 func_002132F0(FieldScriptObject151D40* object, u32 count)
+s32 FieldScriptCommandState::func_002132F0(u32 count)
 {
     return 1;
 }
 
-s32 func_00213300(FieldScriptObject151D40* object, u32 count)
+s32 FieldScriptCommandState::func_00213300(u32 count)
 {
     return 1;
 }
 
-s32 func_00213310(FieldScriptObject151D40* object, u32 count)
+s32 FieldScriptCommandState::func_00213310(u32 count)
 {
     return 1;
 }
 
-s32 func_00213320(FieldScriptObject151D40* object, u32 count)
+s32 FieldScriptCommandState::func_00213320(u32 count)
 {
     return 1;
 }
 
-s32 func_00213330(FieldScriptObject151D40* object, u32 count)
+s32 FieldScriptCommandState::func_00213330(u32 count)
 {
     return 1;
 }
 
-s32 func_00213340(FieldScriptObject151D40* object, u32 count)
+s32 FieldScriptCommandState::func_00213340(u32 count)
 {
     return 1;
 }
 
-s32 func_00213350(FieldScriptObject151D40* object, u32 count)
+s32 FieldScriptCommandState::func_00213350(u32 count)
 {
     return 1;
 }
 
-s32 func_00213360(FieldScriptObject151D40* object, u32 count)
+s32 FieldScriptCommandState::func_00213360(u32 count)
 {
     return 1;
 }
 
-s32 func_00213370(FieldScriptObject151D40* object, u32 count)
+s32 FieldScriptCommandState::func_00213370(u32 count)
 {
     return 1;
 }
 
-s32 func_00213380(FieldScriptObject151D40* object, u32 count)
+s32 FieldScriptCommandState::func_00213380(u32 count)
 {
     return 1;
 }
 
-s32 func_00213390(FieldScriptObject151D40* object, u32 count)
+s32 FieldScriptCommandState::func_00213390(u32 count)
 {
     return 1;
 }
 
-s32 func_002133A0(FieldScriptObject151D40* object, u32 count)
+s32 FieldScriptCommandState::func_002133A0(u32 count)
 {
     return 1;
 }
 
-s32 func_002133B0(FieldScriptObject151D40* object, u32 count)
+s32 FieldScriptCommandState::func_002133B0(u32 count)
 {
     return 1;
 }
 
-s32 func_002133C0(FieldScriptObject151D40* object, u32 count)
+s32 FieldScriptCommandState::func_002133C0(u32 count)
 {
     return 1;
 }
 
-s32 func_002133D0(FieldScriptObject151D40* object, u32 count)
+s32 FieldScriptCommandState::func_002133D0(u32 count)
 {
     return 1;
 }
 
-s32 func_002133E0(FieldScriptObject151D40* object, u32 count)
+s32 FieldScriptCommandState::func_002133E0(u32 count)
 {
     return 1;
 }
 
-s32 func_002133F0(FieldScriptObject151D40* object, u32 count)
+s32 FieldScriptCommandState::func_002133F0(u32 count)
 {
     return 1;
 }
 
-s32 func_00213400(FieldScriptObject151D40* object, u32 count)
+s32 FieldScriptCommandState::func_00213400(u32 count)
 {
     return 1;
 }
 
-s32 func_00213410(FieldScriptObject151D40* object, u32 count)
+s32 FieldScriptCommandState::func_00213410(u32 count)
 {
     return 1;
 }
 
-s32 func_00213420(FieldScriptObject151D40* object, u32 count)
+s32 FieldScriptCommandState::func_00213420(u32 count)
 {
     return 1;
 }
 
-s32 func_00213430(FieldScriptObject151D40* object, u32 count)
+s32 FieldScriptCommandState::func_00213430(u32 count)
 {
     return 1;
 }
 
-s32 func_00213440(FieldScriptObject151D40* object, u32 count)
+s32 FieldScriptCommandState::func_00213440(u32 count)
 {
     return 1;
 }
 
-s32 func_00213450(FieldScriptObject151D40* object, u32 count)
+s32 FieldScriptCommandState::func_00213450(u32 count)
 {
     return 1;
 }
 
-s32 func_00213460(FieldScriptObject151D40* object, u32 count)
+s32 FieldScriptCommandState::func_00213460(u32 count)
 {
     return 1;
 }
 
-s32 func_00213470(FieldScriptObject151D40* object, u32 count)
+s32 FieldScriptCommandState::func_00213470(u32 count)
 {
     return 1;
 }
 
-s32 func_00213480(FieldScriptObject151D40* object, u32 count)
+s32 FieldScriptCommandState::func_00213480(u32 count)
 {
     return 1;
 }
 
-s32 func_00213490(FieldScriptObject151D40* object, u32 count)
+s32 FieldScriptCommandState::func_00213490(u32 count)
 {
     return 1;
 }
 
-s32 func_002134A0(FieldScriptObject151D40* object, u32 count)
+s32 FieldScriptCommandState::func_002134A0(u32 count)
 {
     return 1;
 }
 
-s32 func_002134B0(FieldScriptObject151D40* object, u32 count)
+s32 FieldScriptCommandState::func_002134B0(u32 count)
 {
     return 1;
 }
 
-s32 func_002134C0(FieldScriptObject151D40* object, u32 count)
+s32 FieldScriptCommandState::func_002134C0(u32 count)
 {
     return 1;
 }
 
-s32 func_002134D0(FieldScriptObject151D40* object, u32 count)
+s32 FieldScriptCommandState::func_002134D0(u32 count)
 {
     return 1;
 }
 
-s32 func_002134E0(FieldScriptObject151D40* object, u32 count)
+s32 FieldScriptCommandState::func_002134E0(u32 count)
 {
     return 1;
 }
 
-s32 func_002134F0(FieldScriptObject151D40* object, u32 count)
+s32 FieldScriptCommandState::func_002134F0(u32 count)
 {
     return 1;
 }
 
-s32 func_00213500(FieldScriptObject151D40* object, u32 count)
+s32 FieldScriptCommandState::func_00213500(u32 count)
 {
     return 1;
 }
 
-s32 func_00213510(FieldScriptObject151D40* object, u32 count)
+s32 FieldScriptCommandState::func_00213510(u32 count)
 {
     return 1;
 }
 
-s32 func_00213520(FieldScriptObject151D40* object, u32 count)
+s32 FieldScriptCommandState::func_00213520(u32 count)
 {
     return 1;
 }
 
-s32 func_00213530(FieldScriptObject151D40* object, u32 count)
+s32 FieldScriptCommandState::func_00213530(u32 count)
 {
     return 1;
 }
 
-s32 func_00213540(FieldScriptObject151D40* object, u32 count)
+s32 FieldScriptCommandState::func_00213540(u32 count)
 {
     return 1;
 }
 
-s32 func_00213550(FieldScriptObject151D40* object, u32 count)
+s32 FieldScriptCommandState::func_00213550(u32 count)
 {
     return 1;
 }
 
-s32 func_00213560(FieldScriptObject151D40* object, u32 count)
+s32 FieldScriptCommandState::func_00213560(u32 count)
 {
     return 1;
 }
 
-s32 func_00213570(FieldScriptObject151D40* object, u32 count)
+s32 FieldScriptCommandState::func_00213570(u32 count)
 {
     return 1;
 }
 
-s32 func_00213580(FieldScriptObject151D40* object, u32 count)
+s32 FieldScriptCommandState::func_00213580(u32 count)
 {
     return 1;
 }
 
-s32 func_00213590(FieldScriptObject151D40* object, u32 count)
+s32 FieldScriptCommandState::func_00213590(u32 count)
 {
     return 1;
 }
 
-s32 func_002135A0(FieldScriptObject151D40* object, u32 count)
+s32 FieldScriptCommandState::func_002135A0(u32 count)
 {
     return 1;
 }
 
-s32 func_002135B0(FieldScriptObject151D40* object, u32 count)
+s32 FieldScriptCommandState::func_002135B0(u32 count)
 {
     return 1;
 }
 
-s32 func_002135C0(FieldScriptObject151D40* object, u32 count)
+s32 FieldScriptCommandState::func_002135C0(u32 count)
 {
     return 1;
 }
 
-s32 func_002135D0(FieldScriptObject151D40* object, u32 count)
+s32 FieldScriptCommandState::func_002135D0(u32 count)
 {
     return 1;
 }
 
-s32 func_002135E0(FieldScriptObject151D40* object, u32 count)
+s32 FieldScriptCommandState::func_002135E0(u32 count)
 {
     return 1;
 }
 
-s32 func_002135F0(FieldScriptObject151D40* object, u32 count)
+s32 FieldScriptCommandState::func_002135F0(u32 count)
 {
     return 1;
 }
 
-s32 func_00213600(FieldScriptObject151D40* object, u32 count)
+s32 FieldScriptCommandState::func_00213600(u32 count)
 {
     return 1;
 }
 
-s32 func_00213610(FieldScriptObject151D40* object, u32 count)
+s32 FieldScriptCommandState::func_00213610(u32 count)
 {
     return 1;
 }
 
-s32 func_00213620(FieldScriptObject151D40* object, u32 count)
+s32 FieldScriptCommandState::func_00213620(u32 count)
 {
     return 1;
 }
 
-s32 func_00213630(FieldScriptObject151D40* object, u32 count)
+s32 FieldScriptCommandState::func_00213630(u32 count)
 {
     return 1;
 }
 
-s32 func_00213640(FieldScriptObject151D40* object, u32 count)
+s32 FieldScriptCommandState::func_00213640(u32 count)
 {
     return 1;
 }
 
-s32 func_00213650(FieldScriptObject151D40* object, u32 count)
+s32 FieldScriptCommandState::func_00213650(u32 count)
 {
     return 1;
 }
 
-s32 func_00213660(FieldScriptObject151D40* object, u32 count)
+s32 FieldScriptCommandState::func_00213660(u32 count)
 {
     return 1;
 }
 
-s32 func_00213670(FieldScriptObject151D40* object, u32 count)
+s32 FieldScriptCommandState::func_00213670(u32 count)
 {
     return 1;
 }
 
-s32 func_00213680(FieldScriptObject151D40* object, u32 count)
+s32 FieldScriptCommandState::func_00213680(u32 count)
 {
     return 1;
 }
 
-s32 func_00213690(FieldScriptObject151D40* object, u32 count)
+s32 FieldScriptCommandState::func_00213690(u32 count)
 {
     return 1;
 }
 
-s32 func_002136A0(FieldScriptObject151D40* object, u32 count)
+s32 FieldScriptCommandState::func_002136A0(u32 count)
 {
     return 1;
 }
 
-s32 func_002136B0(FieldScriptObject151D40* object, u32 count)
+s32 FieldScriptCommandState::func_002136B0(u32 count)
 {
     return 1;
 }
 
-s32 func_002136C0(FieldScriptObject151D40* object, u32 count)
+s32 FieldScriptCommandState::func_002136C0(u32 count)
 {
     return 1;
 }
 
-s32 func_002136D0(FieldScriptObject151D40* object, u32 count)
+s32 FieldScriptCommandState::func_002136D0(u32 count)
 {
     return 1;
 }
 
 /** Script command handler, called with the number of operand words; returns zero to wait. */
-typedef s32 (FieldClass151D40::*FieldScriptHandler)(u32 count);
+typedef s32 (FieldScript::*FieldScriptHandler)(u32 count);
 
 // TODO: The game assigns member-function constants here; ours are read back from the data they compiled to.
 struct FieldScriptHandlerConstant
@@ -1289,14 +1287,13 @@ struct FieldScriptHandlerConstant
     FieldScriptHandler handler;
 } __attribute__((aligned(16)));
 
-extern "C" FieldScriptHandler D_32A900[253];
-extern "C" const FieldScriptHandlerConstant D_3015A0[248];
+extern FieldScriptHandler D_32A900[253];
+extern const FieldScriptHandlerConstant D_3015A0[248];
 
 /**
  * @brief Fill the script command handler table.
- * @param script Unused.
  */
-extern "C" void func_002136E0(FieldClass151D40* script)
+void FieldScript::fill_command_tables()
 {
     D_32A900[0] = D_3015A0[0].handler;
     D_32A900[1] = D_3015A0[1].handler;
@@ -1548,9 +1545,7 @@ extern "C" void func_002136E0(FieldClass151D40* script)
     D_32A900[252] = D_3015A0[247].handler;
 }
 
-extern "C" ResidentObject1B64F8* D_001B64F8;
-
-extern "C" s32 func_40C8F0(ResidentObject1B64F8* inventory, u16 item_type);
+extern ResidentObject1B64F8* g_game_state;
 
 /**
  * @brief Find an item type's record.
@@ -1605,12 +1600,11 @@ static inline u8 read_flag(FieldRuntimeValues* values, s32 bit)
  *
  * With bit 31 of first set, the rest of first numbers a flag after the first 1900: a positive second sets it, a
  * negative one clears it. Otherwise second items of type first are added (positive) or removed (negative).
- * @param object Script command receiver; unused.
  * @param first Flag number with bit 31 set, or item type.
  * @param second Signed change.
  * @return The flag's state, or the type's inventory count (-1 when an item can't be added).
  */
-s32 func_00217320(FieldScriptObject151D40* object, u32 first, u32 second)
+s32 FieldScriptCommandState::game_flag_command(u32 first, u32 second)
 {
     FieldRuntimeValues* values = (FieldRuntimeValues*)resident_find_entry(resident_get_entry_table(resident_get_system()), 4);
 
@@ -1639,7 +1633,7 @@ s32 func_00217320(FieldScriptObject151D40* object, u32 first, u32 second)
 
         for (s32 i = 0; i < count; i++)
         {
-            if (!(result = func_40CC70(D_001B64F8, first, 0, 0, 0, true)))
+            if (!(result = reinterpret_cast<LibGameState*>(g_game_state)->func_0040CC70(first, 0, 0, 0, true)))
             {
                 break;
             }
@@ -1654,20 +1648,20 @@ s32 func_00217320(FieldScriptObject151D40* object, u32 first, u32 second)
     {
         for (s32 i = 0; i > count; i--)
         {
-            func_40C8F0(D_001B64F8, first);
+            reinterpret_cast<LibGameState*>(g_game_state)->func_0040C8F0(first);
         }
     }
 
-    return item_type_record(D_001B64F8, first)->inventory_count;
+    return item_type_record(g_game_state, first)->inventory_count;
 }
 
-FieldScriptRecord217590* func_00217590(FieldScriptObject151D40* object, s32 key)
+FieldScriptRecord* FieldScriptCommandState::find_resource_record(s32 key)
 {
-    FieldScriptRecord217590* record;
+    FieldScriptRecord* record;
     u32 offset;
-    FieldScriptData217590* data;
+    FieldScriptData* data;
 
-    data = object->unk544;
+    data = unk544;
     offset = data->unk08;
 
     if (offset == 0)
@@ -1675,7 +1669,7 @@ FieldScriptRecord217590* func_00217590(FieldScriptObject151D40* object, s32 key)
         return 0;
     }
 
-    record = (FieldScriptRecord217590*)((u8*)data + offset);
+    record = (FieldScriptRecord*)((u8*)data + offset);
 
     if (key == -1)
     {
@@ -1704,7 +1698,7 @@ FieldScriptRecord217590* func_00217590(FieldScriptObject151D40* object, s32 key)
  * @param key Encoded storage selector and index, or 0xFFFF for the current word.
  * @return Stored word or normalized flag value; zero for an unknown selector.
  */
-static inline u32 read_script_value(FieldScriptObject151D40* object, s32 key)
+static inline u32 read_script_value(FieldScriptCommandState* object, s32 key)
 {
     FieldRuntimeValues* values;
     s32 index;
@@ -1741,19 +1735,18 @@ static inline u32 read_script_value(FieldScriptObject151D40* object, s32 key)
  * @param key Key tested after conversion to a halfword.
  * @return Nonzero when the key is set.
  */
-s32 func_00217600(ResidentContextObject38* object, s32 key)
+s32 func_00217600(ResidentContextScript* object, s32 key)
 {
-    FieldScriptObject151D40* script = (FieldScriptObject151D40*)object;
+    FieldScriptCommandState* script = (FieldScriptCommandState*)object;
     return read_script_value(script, (u16)key + 0x2000) != 0;
 }
 
 /**
  * @brief Write a script variable word or packed runtime flag.
- * @param object Script receiver containing local variable words.
  * @param key Encoded storage selector and index, or 0xFFFF for the current word.
  * @param value Value to write; packed flags use its truth value.
  */
-void func_00217780(FieldScriptObject151D40* object, s32 key, u32 value)
+void FieldScriptCommandState::write_script_variable(s32 key, u32 value)
 {
     FieldRuntimeValues* values;
     s32 index;
@@ -1761,7 +1754,7 @@ void func_00217780(FieldScriptObject151D40* object, s32 key, u32 value)
 
     if (key == 0xFFFF)
     {
-        object->unk424 = value;
+        unk424 = value;
         return;
     }
 
@@ -1770,7 +1763,7 @@ void func_00217780(FieldScriptObject151D40* object, s32 key, u32 value)
     switch (key & 0xF000)
     {
     case 0:
-        object->unk428[key & 0xFFF] = value;
+        unk428[key & 0xFFF] = value;
         break;
     case 0x1000:
         values->unk188[key & 0xFFF] = value;
@@ -1794,7 +1787,7 @@ void func_00217780(FieldScriptObject151D40* object, s32 key, u32 value)
  * @param key Encoded storage selector and index, or 0xFFFF for the current word.
  * @return Stored word or normalized flag value; zero for an unknown selector.
  */
-u32 func_00217920(FieldScriptObject151D40* object, s32 key)
+u32 read_script_variable(FieldScriptCommandState* object, s32 key)
 {
     return read_script_value(object, key);
 }
@@ -1805,9 +1798,9 @@ u32 func_00217920(FieldScriptObject151D40* object, s32 key)
  * @param key Key stored in the object.
  * @return The object, or null when none has the key.
  */
-FieldClass1507A0* func_00217A90(FieldClass151D40* script, s32 key)
+FieldClass1507A0* find_attached_object(FieldScript* script, s32 key)
 {
-    LibListSentinel* node = &script->FieldClass1502A0::sentinel;
+    LibListSentinel* node = &script->FieldUpdateList::sentinel;
     LibListSentinel* head = node;
 
     for (;;)
@@ -1835,7 +1828,7 @@ FieldClass1507A0* func_00217A90(FieldClass151D40* script, s32 key)
  * @brief Destroy the script's attachments and its special attachment.
  * @param script Script context.
  */
-static inline void release_attachments(FieldClass151D40* script)
+static inline void release_attachments(FieldScript* script)
 {
     for (s32 i = 0; i < 16; i++)
     {
@@ -1860,7 +1853,7 @@ static inline void release_attachments(FieldClass151D40* script)
  * @param second_data Fallback resource data.
  * @param mode Nonzero keeps the instruction index, the number and the stack.
  */
-void FieldClass151D40::func_00217AD0(void* first_data, void* second_data, s32 mode)
+void FieldScript::func_00217AD0(void* first_data, void* second_data, s32 mode)
 {
     if (static_cast<s32>(unk550) > 0)
     {
@@ -1869,7 +1862,7 @@ void FieldClass151D40::func_00217AD0(void* first_data, void* second_data, s32 mo
     }
 
     release_attachments(this);
-    func_001DD730();
+    release_nodes();
     script_data = 0;
     unk54c = 0;
     unk59d_0 = false;
@@ -1915,13 +1908,13 @@ void FieldClass151D40::func_00217AD0(void* first_data, void* second_data, s32 mo
     }
 }
 
-void func_00217CE0(FieldObject217CE0* object, u8 value)
+void FieldObject217CE0::func_00217CE0(u8 value)
 {
     s32 i;
 
     for (i = 0; i < 16; i++)
     {
-        FieldAttached217CE0* attached = object->slots[i];
+        FieldAttached217CE0* attached = slots[i];
 
         if (attached != 0)
         {
@@ -1929,26 +1922,25 @@ void func_00217CE0(FieldObject217CE0* object, u8 value)
         }
     }
 
-    if (object->special != 0)
+    if (special != 0)
     {
-        object->special->flag = value;
+        special->flag = value;
     }
 }
 
 /**
  * @brief Destroy the script's attachments and its special attachment.
- * @param script Script context.
  */
-void func_00217D20(FieldClass151D40* script)
+void FieldScript::destroy_attachments()
 {
-    release_attachments(script);
+    release_attachments(this);
 }
 
 /** @brief Destroy the attachments and the listed objects. */
-FieldClass151D40::~FieldClass151D40()
+FieldScript::~FieldScript()
 {
     release_attachments(this);
-    func_001DD730();
+    release_nodes();
 }
 
 /**
@@ -1965,7 +1957,7 @@ static inline void set_message_argument(u32 index, u32 value)
  * @brief Run the script's commands until one waits or a delay is running, then copy its variables to the message
  * arguments and update the node list.
  */
-void FieldClass151D40::update()
+void FieldScript::update()
 {
     if (script_data && func_00201520())
     {
@@ -1973,7 +1965,7 @@ void FieldClass151D40::update()
         {
             if (number > 0.0f)
             {
-                number -= func_00201530();
+                number -= current_scale();
                 break;
             }
 

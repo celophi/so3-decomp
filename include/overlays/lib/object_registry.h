@@ -3,9 +3,7 @@
 
 #include "overlays/lib/update_list.h"
 
-#ifdef __cplusplus
 /** Base-list view of the native Lib object registry at 0x00507C40. */
-extern "C" LibUpdateList lib_object_list_00507c40;
-#endif
+extern LibUpdateList lib_object_list_00507c40;
 
 #endif

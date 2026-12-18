@@ -4,22 +4,8 @@
 #include "types.h"
 #include "overlays/1067-00/selection_widgets.h"
 
-#ifdef __cplusplus
 class FieldClass15B270;
 class LibTransform;
-#else
-typedef struct FieldClass15B270 FieldClass15B270;
-typedef struct LibTransform LibTransform;
-#endif
-
-#ifdef __cplusplus
-
-/**
- * @brief Build the second extra matrix's rotation from three angles and mark the transform dirty.
- * @param object Transform to update.
- * @param angles Angles in radians about x, y and z.
- */
-extern "C" void func_002D68F0(FieldClass15B270* object, const float* angles);
 
 /** Partial LibTransform with vtable D_15B270 in main data. */
 class FieldClass15B270 : public LibTransform
@@ -187,12 +173,17 @@ public:
     /** @brief Update the object transformation and its additional matrices. */
     virtual void update_transform_matrix();
 
+    /**
+     * @brief Build the second extra matrix's rotation from three angles and mark the transform dirty.
+     * @param angles Angles in radians about x, y and z.
+     */
+    void func_002D68F0(const float* angles);
+
     LibMatrix44Value unk210;
     LibMatrix44Value unk250;
     u8 unk290_0 : 1;
     u8 unk290_1 : 1;
     u8 unk290_2_7 : 6;
 };
-#endif
 
 #endif

@@ -32,7 +32,6 @@ typedef struct FieldContextDF
     u8 rest : 6;
 } FieldContextDF;
 
-extern "C" {
     extern FieldLinkGround* D_001B61B4;
 
     /**
@@ -45,33 +44,7 @@ extern "C" {
      * @brief Run slot 0x24 on every listed object.
      * @param object Owner of the list.
      */
-    void func_0027B2C0(ResidentContextObject58* object);
-
-    /**
-     * @brief Fit the camera's screen bounds to the display.
-     * @param owner Camera controller.
-     */
-    void func_00225040(FieldClass152410* owner);
-
-    /**
-     * @brief Set a camera's pixel aspect from the display size.
-     * @param owner Camera controller.
-     * @param camera Camera to update, or null for the controller's own.
-     */
-    void func_002252D0(FieldClass152410* owner, LibCamera* camera);
-
-    /**
-     * @brief Run slot 0x24 on every listed object.
-     * @param object Owner of the list.
-     */
     void func_002720C0(void* object);
-
-    /**
-     * @brief Run slot 0x28 on every listed object.
-     * @param object Owner of the list.
-     */
-    void func_0027B350(ResidentContextObject58* object);
-}
 
 static inline s32 menu_flags()
 {
@@ -82,13 +55,13 @@ static inline s32 menu_flags()
  * @brief Report this object's default list kind.
  * @return Always 3.
  */
-s32 FieldClass1537C0::get_default_list_kind()
+s32 FieldMenuCamera::get_default_list_kind()
 {
     return 3;
 }
 
 /** @brief Detach from the owning list and queue the object for release. */
-void FieldClass1537C0::func_001DD7B0()
+void FieldMenuCamera::release()
 {
     lib_object_detach_owner(this);
     resident_enqueue_object(g_resident_release_queues, this);
@@ -101,8 +74,8 @@ struct FieldPartyRecord
     u8 unk02[0xC2];
 };
 
-/** Partial resident entry 4: the saved field state. */
-struct FieldSavedState
+/** Partial resident entry 4: the progress record the menus read. */
+struct FieldMenuRecord
 {
     u8 unk00[0x10B];
     u8 unk10b;
@@ -135,7 +108,7 @@ static inline bool add_position(FieldLoaderStorage* storage, const FieldVec4A& p
  */
 void func_00254230(void* object, s32 first, s32 second, float third)
 {
-    FieldClass1537C0* camera = static_cast<FieldClass1537C0*>(object);
+    FieldMenuCamera* camera = static_cast<FieldMenuCamera*>(object);
 
     if (third <= 0.0f)
     {
@@ -145,12 +118,12 @@ void func_00254230(void* object, s32 first, s32 second, float third)
     else
     {
         camera->unk24 = 5.0f + third;
-        FieldClass152600* fade = func_0020F230(reinterpret_cast<FieldClass1516A0*>(g_field_context_ref->context->unk38), 0, 0,
+        FieldClass152600* fade = func_0020F230(reinterpret_cast<FieldDisplayScript*>(g_field_context_ref->context->script), 0, 0,
                                                0x80000000, 1, 0, 0, third, 0.0f, 0.0f);
 
         if (fade)
         {
-            reinterpret_cast<ResidentContext08*>(fade)->unkf5_0 = 1;
+            reinterpret_cast<ResidentContextLoader*>(fade)->unkf5_0 = 1;
         }
 
         camera->unk51_4 = 1;
@@ -158,7 +131,7 @@ void func_00254230(void* object, s32 first, s32 second, float third)
         field_update_time_step(g_field_context_ref->context, 0.0f);
     }
 
-    g_field_context_ref->context->unkdd.unk6 = 1;
+    g_field_context_ref->context->state_flags.menu_open = 1;
     camera->unk2c = first;
     camera->unk30 = second;
     void* directory = resident_get_entry_table(resident_get_system());
@@ -179,24 +152,24 @@ void func_00254230(void* object, s32 first, s32 second, float third)
     storage->unk17e4 = 0;
     storage->buffer.func_003F5AC0();
 
-    FieldClass150060* list = reinterpret_cast<FieldClass150060*>(g_field_context_ref->context->unk04);
-    FieldClass150060* link = list;
+    FieldListLinks* list = reinterpret_cast<FieldListLinks*>(g_field_context_ref->context->object_manager);
+    FieldListLinks* link = list;
 
     for (;;)
     {
-        link = link->unk08;
+        link = link->next;
 
         if (object_list_end(list, link))
         {
             break;
         }
 
-        FieldClass150F90* actor = static_cast<FieldClass150F90*>(link);
+        FieldObject* actor = static_cast<FieldObject*>(link);
 
-        if (actor->unk78 & 8)
+        if (actor->type_flags & 8)
         {
-            FieldVec4A position = actor->unk20;
-            *reinterpret_cast<s32*>(&position.w) = actor->unk70;
+            FieldVec4A position = actor->position;
+            *reinterpret_cast<s32*>(&position.w) = actor->object_id;
 
             if (!add_position(storage, position))
             {
@@ -205,11 +178,11 @@ void func_00254230(void* object, s32 first, s32 second, float third)
         }
     }
 
-    FieldSavedState* saved = reinterpret_cast<FieldSavedState*>(resident_find_entry(directory, 4));
-    FieldClass152430* focus = static_cast<FieldClass152430*>(g_field_context_ref->context->unk18);
+    FieldMenuRecord* saved = reinterpret_cast<FieldMenuRecord*>(resident_find_entry(directory, 4));
+    FieldActor* focus = static_cast<FieldActor*>(g_field_context_ref->context->player);
     LibMatrix44Value matrix;
     FieldVec4A placement;
-    vu0_start_microprogram_720_vf5(&focus->unk30);
+    vu0_start_microprogram_720_vf5(&focus->rotation);
     matrix_row_vector(matrix, 3).x = 0.0f;
     matrix_row_vector(matrix, 3).y = 0.0f;
     matrix_row_vector(matrix, 3).z = 0.0f;
@@ -222,32 +195,32 @@ void func_00254230(void* object, s32 first, s32 second, float third)
     placement.w = 1.0f;
     func_00433730(&matrix, &placement, &placement);
     float heading = func_00142148(placement.z, placement.x);
-    placement = focus->unk20;
+    placement = focus->position;
     placement.w = heading;
     saved->unkC7B0 = placement;
-    saved->unkC7C0 = focus->unk50;
+    saved->unkC7C0 = focus->color;
 
-    if (g_field_context_ref->context->unk08->current_object)
+    if (g_field_context_ref->context->loader->current_object)
     {
-        saved->unkC7A4 = static_cast<FieldClass154C10*>(g_field_context_ref->context->unk08->current_object)->unk1e0 & 0x3FFF;
+        saved->unkC7A4 = static_cast<FieldMapObject*>(g_field_context_ref->context->loader->current_object)->unk1e0 & 0x3FFF;
     }
     else
     {
         saved->unkC7A4 = 0;
     }
 
-    func_001FEDF0(reinterpret_cast<FieldClass1516A0*>(g_field_context_ref->context->unk38));
+    func_001FEDF0(reinterpret_cast<FieldDisplayScript*>(g_field_context_ref->context->script));
 
     if (!camera->unk51_1)
     {
-        FieldResourceLoaderList* owner = static_cast<FieldResourceLoaderList*>(g_field_context_ref->context->unk30);
+        FieldResourceLoaderList* owner = static_cast<FieldResourceLoaderList*>(g_field_context_ref->context->loader_list);
         FieldResourceLoadTask* task = reinterpret_cast<FieldResourceLoadTask*>(&owner->sentinel);
 
         for (;;)
         {
-            task = static_cast<FieldResourceLoadTask*>(task->unk08);
+            task = static_cast<FieldResourceLoadTask*>(task->next);
 
-            if (object_list_end(reinterpret_cast<FieldClass150060*>(&owner->sentinel), task))
+            if (object_list_end(reinterpret_cast<FieldListLinks*>(&owner->sentinel), task))
             {
                 break;
             }
@@ -259,16 +232,16 @@ void func_00254230(void* object, s32 first, s32 second, float third)
         }
     }
 
-    saved->unkC7A8 = static_cast<FieldClass152410*>(g_field_context_ref->context->unk14)->unk30.unk140.y -
-                     static_cast<FieldClass152410*>(g_field_context_ref->context->unk14)->unk30.unk130;
+    saved->unkC7A8 = static_cast<FieldCamera*>(g_field_context_ref->context->camera)->unk30.unk140.y -
+                     static_cast<FieldCamera*>(g_field_context_ref->context->camera)->unk30.unk130;
 
-    if (g_field_context_ref->context->unk08->unke0)
+    if (g_field_context_ref->context->loader->map_window)
     {
-        func_0024E7C0(reinterpret_cast<FieldOwner24E860*>(g_field_context_ref->context->unk08->unke0));
+        func_0024E7C0(reinterpret_cast<FieldOwner24E860*>(g_field_context_ref->context->loader->map_window));
     }
 
-    camera->menu = new (0) FieldClass153E00(camera->unk2c, camera->unk30);
-    func_00261810(reinterpret_cast<FieldObject261810*>(camera->menu), static_cast<FieldClass1DD400*>(camera), 0);
+    camera->menu = new (0) FieldMenuOwner(camera->unk2c, camera->unk30);
+    func_00261810(reinterpret_cast<FieldObject261810*>(camera->menu), static_cast<FieldCallback*>(camera), 0);
     g_update_list->append_node(camera->menu, -1);
 }
 
@@ -305,18 +278,18 @@ static inline void restore_fog(const LibRendererPass* saved, LibRendererPass* pa
  * @param arg Restore flags: bit 0 starts the post-menu object, bit 1 resets the field state, bit 3 fades in, with
  *        bit 2 marking resident entry 4.
  */
-void FieldClass1537C0::func_001DDB30(void* arg)
+void FieldMenuCamera::on_notify(void* arg)
 {
     u32 flags = reinterpret_cast<u32>(arg);
     unk51_5 = 1;
-    func_00258170(g_field_context_ref->context->unk08);
-    D_001B61B4 = &reinterpret_cast<FieldClass153CD0*>(g_field_context_ref->context->unk08)->ground;
+    create_screen_text_drawer(g_field_context_ref->context->loader);
+    D_001B61B4 = &reinterpret_cast<FieldLoader*>(g_field_context_ref->context->loader)->ground;
     g_texture_cache->reset();
     menu = 0;
 
     if (unk3c)
     {
-        reinterpret_cast<FieldClass1516A0*>(g_field_context_ref->context->unk38)->func_0021DC60(unk3c, unk40);
+        reinterpret_cast<FieldDisplayScript*>(g_field_context_ref->context->script)->select_packet(unk3c, unk40);
     }
 
     ResidentContext* context = g_field_context_ref->context;
@@ -340,54 +313,54 @@ void FieldClass1537C0::func_001DDB30(void* arg)
 
     if (flags & 2)
     {
-        if (g_field_context_ref->context->unk64)
+        if (g_field_context_ref->context->item_panel)
         {
-            reinterpret_cast<FieldClass15B0E0*>(g_field_context_ref->context->unk64)->func_002D3920();
+            reinterpret_cast<FieldItemPanel*>(g_field_context_ref->context->item_panel)->reset_timer();
         }
 
-        func_0027CB50(reinterpret_cast<FieldClass1557B0*>(g_field_context_ref->context->unk58), -1, 0x3C, 0);
-        g_field_context_ref->context->unkde_3 = false;
+        switch_music_track(reinterpret_cast<FieldSoundList*>(g_field_context_ref->context->sounds), -1, 0x3C, 0);
+        g_field_context_ref->context->action_prompt_active = false;
 
         if (D_001B6428)
         {
-            D_001B6428->func_001EB590();
+            D_001B6428->reset_target();
         }
     }
 
     if (flags & 8)
     {
-        func_0020F230(reinterpret_cast<FieldClass1516A0*>(g_field_context_ref->context->unk38), 0, 0x80000000, 0x80000000, 0, 0, 0,
+        func_0020F230(reinterpret_cast<FieldDisplayScript*>(g_field_context_ref->context->script), 0, 0x80000000, 0x80000000, 0, 0, 0,
                       0.0f, 0.0f, 0.0f);
 
         if (flags & 4)
         {
-            FieldSavedState* saved = reinterpret_cast<FieldSavedState*>(resident_find_entry(resident_get_entry_table(resident_get_system()), 4));
+            FieldMenuRecord* saved = reinterpret_cast<FieldMenuRecord*>(resident_find_entry(resident_get_entry_table(resident_get_system()), 4));
             saved->unk10b = (saved->unk10b & ~0x40) | 0x40;
         }
     }
 
     if (!unk51_1)
     {
-        func_00258750(reinterpret_cast<FieldClass153CD0*>(g_field_context_ref->context->unk08), 1);
-        reinterpret_cast<FieldClass154E90*>(g_field_context_ref->context->unk54)->enable_objects(0);
-        func_001DD9A0(reinterpret_cast<FieldClass150060*>(g_field_context_ref->context->unk04), 2, 0);
+        reinterpret_cast<FieldLoader*>(g_field_context_ref->context->loader)->set_scene_visible(1);
+        reinterpret_cast<FieldEffectList*>(g_field_context_ref->context->effects)->enable_objects(0);
+        reinterpret_cast<FieldListLinks*>(g_field_context_ref->context->object_manager)->field_set_actors_visible(2, 0);
 
         if (!(flags & 0xA))
         {
-            func_0020F230(reinterpret_cast<FieldClass1516A0*>(g_field_context_ref->context->unk38), 0, 0x80000000, 0, 0, 0, 0, 8.0f,
+            func_0020F230(reinterpret_cast<FieldDisplayScript*>(g_field_context_ref->context->script), 0, 0x80000000, 0, 0, 0, 0, 8.0f,
                           0.0f, 0.0f);
-            func_0027B2C0(g_field_context_ref->context->unk58);
+            reinterpret_cast<FieldSoundList*>(g_field_context_ref->context->sounds)->resume_sounds();
         }
     }
 
-    g_field_context_ref->context->unkdd.unk1 = false;
-    func_00272140(g_field_context_ref->context->unk4c);
-    func_002252D0(static_cast<FieldClass152410*>(g_field_context_ref->context->unk14), 0);
-    func_00225040(static_cast<FieldClass152410*>(g_field_context_ref->context->unk14));
+    g_field_context_ref->context->state_flags.restore_active = false;
+    func_00272140(g_field_context_ref->context->context_loaders);
+    static_cast<FieldCamera*>(g_field_context_ref->context->camera)->set_pixel_aspect(0);
+    static_cast<FieldCamera*>(g_field_context_ref->context->camera)->fit_screen_bounds();
 
     if (unk51_3)
     {
-        FieldBattleResourcePreloader* preloader = static_cast<FieldBattleResourcePreloader*>(g_field_context_ref->context->unk1c);
+        FieldBattleResourcePreloader* preloader = static_cast<FieldBattleResourcePreloader*>(g_field_context_ref->context->battle_preloader);
 
         if (preloader)
         {
@@ -403,7 +376,7 @@ void FieldClass1537C0::func_001DDB30(void* arg)
     {
         ResidentCheckedRecord* record =
             reinterpret_cast<ResidentCheckedRecord*>(resident_find_entry(resident_get_entry_table(resident_get_system()), 1));
-        record->unk23 = unk50;
+        record->map_mode = unk50;
         unk52_0 = false;
     }
 }
@@ -425,18 +398,18 @@ enum FieldDrawDepth
 };
 
 /** @brief Run the menu fade in and out, and open the menu when its button is pressed. */
-void FieldClass1537C0::update()
+void FieldMenuCamera::update()
 {
     if (unk51_5 && !unk51_6)
     {
-        g_field_context_ref->context->unkdd.unk7 = false;
-        g_field_context_ref->context->unkdd.unk6 = false;
+        g_field_context_ref->context->state_flags.menu_active = false;
+        g_field_context_ref->context->state_flags.menu_open = false;
         unk51_5 = false;
     }
 
     ResidentContext* context = g_field_context_ref->context;
 
-    if (context->unkdd.unk4)
+    if (context->state_flags.battle_starting)
     {
         if (unk18)
         {
@@ -453,8 +426,8 @@ void FieldClass1537C0::update()
         return;
     }
 
-    if (context->unkde_1 || context->unkdd.unk5 || func_002B0BC0(reinterpret_cast<FieldFlagOwner2B0BC0*>(context)) || func_00291110(g_field_context_ref) ||
-        g_field_context_ref->context->unkde_2 || g_field_context_ref->context->unkdd.unk7)
+    if (context->is_suspended || context->state_flags.exit_pending || reinterpret_cast<FieldStateTargetOwner*>(context)->field_is_state_target_active() ||
+        func_00291110(g_field_context_ref) || g_field_context_ref->context->transition_active || g_field_context_ref->context->state_flags.menu_active)
     {
         return;
     }
@@ -471,13 +444,13 @@ void FieldClass1537C0::update()
 
     context = g_field_context_ref->context;
 
-    if (context->unkdd.unk6)
+    if (context->state_flags.menu_open)
     {
         bool done = false;
 
         if (unk51_4)
         {
-            void* transition = reinterpret_cast<FieldClass1516A0*>(context->unk38)->effects.transition;
+            void* transition = reinterpret_cast<FieldDisplayScript*>(context->script)->effects.transition;
 
             if (transition)
             {
@@ -503,15 +476,15 @@ void FieldClass1537C0::update()
 
         if (done)
         {
-            g_field_context_ref->context->unkdd.unk7 = 1;
+            g_field_context_ref->context->state_flags.menu_active = 1;
             menu->unk2e = 1;
-            func_001DD9A0(reinterpret_cast<FieldClass150060*>(g_field_context_ref->context->unk04), 0, 0);
-            func_00258750(reinterpret_cast<FieldClass153CD0*>(g_field_context_ref->context->unk08), 0);
+            reinterpret_cast<FieldListLinks*>(g_field_context_ref->context->object_manager)->field_set_actors_visible(0, 0);
+            reinterpret_cast<FieldLoader*>(g_field_context_ref->context->loader)->set_scene_visible(0);
             D_001B61B4 = 0;
-            reinterpret_cast<FieldClass154E90*>(g_field_context_ref->context->unk54)->enable_objects(1);
+            reinterpret_cast<FieldEffectList*>(g_field_context_ref->context->effects)->enable_objects(1);
             // TODO: My guess is that the depth has its own type; a plain s32 swaps two registers.
             FieldDrawDepth depth;
-            FieldScreenTransition* transition = reinterpret_cast<FieldClass1516A0*>(g_field_context_ref->context->unk38)->effects.transition;
+            FieldScreenTransition* transition = reinterpret_cast<FieldDisplayScript*>(g_field_context_ref->context->script)->effects.transition;
 
             if (transition)
             {
@@ -522,15 +495,15 @@ void FieldClass1537C0::update()
 
             g_field_context_ref->context->time_scale = 1.0f;
             field_update_time_step(g_field_context_ref->context, 0.0f);
-            func_002720C0(g_field_context_ref->context->unk4c);
-            func_0027B350(g_field_context_ref->context->unk58);
+            func_002720C0(g_field_context_ref->context->context_loaders);
+            reinterpret_cast<FieldSoundList*>(g_field_context_ref->context->sounds)->suspend_sounds();
 
             if (unk52_0)
             {
                 ResidentCheckedRecord* record =
                     reinterpret_cast<ResidentCheckedRecord*>(resident_find_entry(resident_get_entry_table(resident_get_system()), 1));
-                unk50 = record->unk23;
-                record->unk23 = 1;
+                unk50 = record->map_mode;
+                record->map_mode = 1;
             }
 
             if (!unk51_7)
@@ -542,13 +515,13 @@ void FieldClass1537C0::update()
             }
 
             unk51_7 = false;
-            static_cast<FieldClass156B50*>(g_field_context_ref->context->unk20)->unk34_4 = 1;
+            static_cast<FieldDiscNotice*>(g_field_context_ref->context->disc_notice)->unk34_4 = 1;
         }
 
         return;
     }
 
-    if (reinterpret_cast<FieldClass1516A0*>(context->unk38)->unk4c8_0 || unk51_0)
+    if (reinterpret_cast<FieldDisplayScript*>(context->script)->unk4c8_0 || unk51_0)
     {
         unk51_2 = false;
         return;
@@ -561,14 +534,14 @@ void FieldClass1537C0::update()
     }
     else
     {
-        FieldClass152430* focus = static_cast<FieldClass152430*>(context->unk18);
-        u32 pressed = reinterpret_cast<FieldInputWord*>(context->input)->held & (g_field_context_ref->unk04->unk04 & 0xFFFF);
+        FieldActor* focus = static_cast<FieldActor*>(context->player);
+        u32 pressed = reinterpret_cast<FieldInputWord*>(context->input)->held & (g_field_context_ref->settings_record->menu_button & 0xFFFF);
 
-        if (pressed && focus->func_00204420() && !focus->test_unk204(0x200))
+        if (pressed && focus->is_active() && !focus->has_actor_flags(0x200))
         {
             if (unk34)
             {
-                reinterpret_cast<FieldClass1516A0*>(g_field_context_ref->context->unk38)->func_0021DC60(unk34, *reinterpret_cast<u32*>(unk38));
+                reinterpret_cast<FieldDisplayScript*>(g_field_context_ref->context->script)->select_packet(unk34, *reinterpret_cast<u32*>(unk38));
             }
 
             unk51_2 = 1;
@@ -586,7 +559,7 @@ void FieldClass1537C0::update()
 }
 
 /** @brief Release both owned list objects, then destroy the controller. */
-FieldClass1537C0::~FieldClass1537C0()
+FieldMenuCamera::~FieldMenuCamera()
 {
     if (unk18)
     {
@@ -602,7 +575,7 @@ FieldClass1537C0::~FieldClass1537C0()
 }
 
 /** @brief Clear the owned objects, the counters and the state bits, and set the distance to ten. */
-FieldClass1537C0::FieldClass1537C0()
+FieldMenuCamera::FieldMenuCamera()
 {
     unk34 = 0;
     unk3c = 0;

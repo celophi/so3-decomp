@@ -1,12 +1,16 @@
 #include "include_asm.h"
 #include "overlays/1070-00/text_002A4F10.h"
+#include "overlays/lib/particle_history.h"
+#include "vu0.h"
+#include "ee.h"
+#include "overlays/lib/grid_cells.h"
 
-extern "C" void* __vt__16FieldClass16AB70;
-extern "C" u8 D_16CF78[];
-extern "C" u8 D_16D0B0[];
-extern "C" u8 D_1737F8[];
+extern void* __vt__16FieldClass16AB70;
+extern u8 D_16CF78[];
+extern u8 D_16D0B0[];
+extern u8 D_1737F8[];
 
-extern "C" void func_002B0AD0(void* object, void* cell, void* row, s32 index, void* extra4, void* extra5, void* extra6, void* extra7, void* extra8);
+void func_002B0AD0(void* object, void* cell, void* row, s32 index, void* extra4, void* extra5, void* extra6, void* extra7, void* extra8);
 
 /** Partial callback interface with a method at offset 0x58. */
 class FieldCallbackDispatch58
@@ -55,12 +59,12 @@ public:
     virtual void callback(u32 first, u32 second);
 };
 
-extern "C" void func_002B0EE0(void* object, void* output);
+void func_002B0EE0(void* object, void* output);
 
-extern "C" u8 D_173E50[];
-extern "C" void* D_001B6620;
+extern u8 D_173E50[];
+extern void* D_001B6620;
 
-extern "C" void func_121E80(void* owner, void* object);
+void func_121E80(void* owner, void* object);
 
 /** Partial receiver with a state byte at offset 0x60. */
 typedef struct FieldState602B4510
@@ -669,7 +673,7 @@ s32 func_002A88D0(u8* object)
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002A4F10", func_002A88E0);
 
-extern "C" void* func_002A8E50(void* receiver)
+void* func_002A8E50(void* receiver)
 {
     *(void**)receiver = &__vt__16FieldClass16AB70;
     *(void**)receiver = D_16CF78;
@@ -736,9 +740,68 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002A4F10", func_002AC8
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002A4F10", func_002AC920);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002A4F10", func_002AD0C0);
+/**
+ * @brief Copy the active 0x60-byte sources' position and attributes into an output batch, growing the vf26/vf27 bounds.
+ * @param capacity Output budget, counted in steps of the receiver's sample count.
+ * @param output Output records, one per sample.
+ * @return Entries used.
+ */
+s32 LibHistoryReceiver43EA10::func_0049B060(s32 capacity, LibHistoryOutput30* output)
+{
+    s32 processed = 0;
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002A4F10", func_002AD190);
+    while (processed < capacity && index < limit)
+    {
+        if (!history_source_active(mask, index))
+        {
+            index++;
+            continue;
+        }
+
+        LibHistorySource60* source = &((LibHistorySource60*)this->source)[index];
+        output->position = source->position;
+        vu0_load_vf1(&output->position);
+        output->attributes.raw = *(const unsigned __int128*)source->attributes.data();
+        vu0_extend_bounds_vf1();
+        index++;
+        output += samples;
+        processed += samples;
+    }
+
+    return processed;
+}
+
+/**
+ * @brief Copy the active 0x60-byte sources' position and attributes, with the receiver's unk28 as the control w, into an output batch.
+ * @param capacity Output budget, counted in steps of the receiver's sample count.
+ * @param output Output records, one per sample.
+ * @return Entries used.
+ */
+s32 LibHistoryReceiver43EA10::func_0049B200(s32 capacity, LibHistoryOutput30* output)
+{
+    s32 processed = 0;
+
+    while (processed < capacity && index < limit)
+    {
+        if (!history_source_active(mask, index))
+        {
+            index++;
+            continue;
+        }
+
+        LibHistorySource60* source = &((LibHistorySource60*)this->source)[index];
+        output->position = source->position;
+        vu0_load_vf1(&output->position);
+        output->attributes.raw = *(const unsigned __int128*)source->attributes.data();
+        vu0_extend_bounds_vf1();
+        output->control.value[3] = unk28.value;
+        output += samples;
+        index++;
+        processed += samples;
+    }
+
+    return processed;
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002A4F10", func_002AD260);
 
@@ -752,13 +815,60 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002A4F10", func_002AE7
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002A4F10", func_002AEE50);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002A4F10", func_002AEF40);
+/**
+ * @brief Copy another grid's size, emission settings and storage settings.
+ * @param source Grid to copy.
+ */
+void LibClass174120::copy_settings(const LibClass173A40* source)
+{
+    const LibClass174120* other = static_cast<const LibClass174120*>(source);
+
+    unk0c = other->unk0c;
+    unk10 = other->unk10;
+    resize(unk0c, unk10);
+    unk28 = other->unk28;
+    unk30 = other->unk30;
+    unk34 = other->unk34;
+    unk38 = other->unk38;
+    unk48 = other->unk48;
+    unk4c = other->unk4c;
+    unk4d = other->unk4d;
+    unk4e = other->unk4e;
+    unk4f = other->unk4f;
+    unk50 = other->unk50;
+    unk54 = other->unk54;
+    unk55 = other->unk55;
+    unk3c = other->unk3c;
+    unka0 = other->unka0;
+    unka4 = other->unka4;
+    unkb8 = other->unkb8;
+    unkbc = other->unkbc;
+    unkc0 = other->unkc0;
+    unkc4 = other->unkc4;
+    unkc8 = other->unkc8;
+    // TODO: As in LibClass177090::copy_settings, the copy marks its own storage borrowed by storing the same pointers
+    // back; I haven't found a helper form that loads unkb0 and unkb4 in this order.
+    u8* first = unkb0;
+    LibClass173490Entry* second = unkb4;
+    unkc9 = 1;
+    unkb0 = first;
+    unkb4 = second;
+    unkc4 = 0;
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002A4F10", func_002AF050);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002A4F10", func_002B05D0);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002A4F10", __dt__16FieldClass1736B0Fv);
+/** @brief Free the storage unless it's borrowed, then destroy the grid. */
+LibClass174120::~LibClass174120()
+{
+    if (!unkc9)
+    {
+        delete[] unkb0;
+        delete[] unkb4;
+    }
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002A4F10", __ct__16FieldClass1736B0Fv);
 
@@ -813,7 +923,7 @@ void func_002B0A10(void* object, const void* source)
     ((FieldCallbackDispatch58*)object)->callback(destinationWords[3], destinationWords[4]);
 }
 
-void func_002B0A50(void* object, void* cell, void* row, s32 index, void* extra4, void* extra5, void* extra6, void* extra7, void* extra8)
+void field_prepare_cell_row(void* object, void* cell, void* row, s32 index, void* extra4, void* extra5, void* extra6, void* extra7, void* extra8)
 {
     u8* state = (u8*)cell;
     state[0x130] = 0;
@@ -823,7 +933,7 @@ void func_002B0A50(void* object, void* cell, void* row, s32 index, void* extra4,
     func_002B0AD0(object, cell, row, index, extra4, extra5, extra6, extra7, extra8);
 }
 
-void func_002B0A80(void* object, void* output)
+void field_prepare_cell_row_from_vector(void* object, void* output)
 {
     FieldParticleOutput130* state = (FieldParticleOutput130*)output;
     state->state[0] = 0;
@@ -936,7 +1046,7 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002A4F10", func_002B28
 
 s32 func_002B2950(FieldResourceList14* object, s32 first, s32 second)
 {
-    FieldListNode* node = &object->unk14;
+    FieldResourceListNode* node = &object->unk14;
     s32 count = 0;
 
     for (;;)
@@ -964,7 +1074,7 @@ s32 func_002B2950(FieldResourceList14* object, s32 first, s32 second)
 
 void func_002B29F0(FieldResourceList14* object, s32 first, s32 second)
 {
-    FieldListNode* node = &object->unk14;
+    FieldResourceListNode* node = &object->unk14;
 
     for (;;)
     {
@@ -990,7 +1100,7 @@ void func_002B29F0(FieldResourceList14* object, s32 first, s32 second)
 
 void func_002B2AB0(FieldResourceList14* object, s32 first, s32 second)
 {
-    FieldListNode* node = &object->unk14;
+    FieldResourceListNode* node = &object->unk14;
 
     for (;;)
     {
@@ -1024,8 +1134,8 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002A4F10", func_002B30
 
 u32 func_002B3140(FieldResourceList14* object, u32 kind, u32 key)
 {
-    FieldListNode* node = &object->unk14;
-    FieldListNode* sentinel = node;
+    FieldResourceListNode* node = &object->unk14;
+    FieldResourceListNode* sentinel = node;
 
     for (;;)
     {
@@ -1068,11 +1178,11 @@ s32 func_002B3440(void* object)
     return 12;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002A4F10", func_002B3450);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002A4F10", __dt__16FieldArchiveListFv);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002A4F10", func_002B3550);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002A4F10", func_002B3560);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002A4F10", __dt__24FieldTimedQuadControllerFv);
 
 s32 func_002B3640(void* object)
 {
@@ -1083,7 +1193,7 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002A4F10", func_002B36
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002A4F10", func_002B3710);
 
-extern "C" void func_002B3800(void* receiver)
+void func_002B3800(void* receiver)
 {
     FieldChildState1B4* object = (FieldChildState1B4*)receiver;
 
@@ -1093,7 +1203,7 @@ extern "C" void func_002B3800(void* receiver)
     }
 }
 
-extern "C" void func_002B3820(void* receiver)
+void func_002B3820(void* receiver)
 {
     FieldChildState1B4* object = (FieldChildState1B4*)receiver;
 
@@ -1109,7 +1219,7 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002A4F10", func_002B3B
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002A4F10", func_002B3C90);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002A4F10", func_002B43C0);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002A4F10", __ct__24FieldTimedQuadControllerFv);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002A4F10", func_002B44A0);
 
@@ -1143,7 +1253,7 @@ void func_002B4570(void* object)
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002A4F10", func_002B4580);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002A4F10", func_002B4620);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002A4F10", __ct__16FieldClass1599E0Fv);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002A4F10", func_002B4680);
 
@@ -1172,9 +1282,9 @@ void func_002B4810(void* object)
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002A4F10", func_002B4820);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002A4F10", func_002B4830);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002A4F10", __dt__26FieldContextResourceLoaderFv);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002A4F10", func_002B48C0);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002A4F10", finish_requests__26FieldContextResourceLoaderFv);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002A4F10", func_002B4910);
 

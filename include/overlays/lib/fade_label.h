@@ -6,8 +6,6 @@
 #include "overlays/lib/quad_widget.h"
 #include "overlays/lib/text_widget.h"
 
-#ifdef __cplusplus
-
 /** Container with a quad frame and a text line that fade in, wait and fade out; vtable D_1746D0 in main data. */
 class LibClass1746D0 : public LibContainer
 {
@@ -38,6 +36,5 @@ public:
     float timer;
     s32 state;
 };
-#endif
 
 #endif

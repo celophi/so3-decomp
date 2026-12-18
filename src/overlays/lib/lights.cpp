@@ -41,8 +41,6 @@ inline LibClass173490Entry::LibClass173490Entry()
 {
 }
 
-extern "C" {
-
 /** @brief Destroy the light. */
 LibClass173630::~LibClass173630()
 {
@@ -125,7 +123,6 @@ void LibClass173630::func_slot84(const LibMatrix44Value* matrix, const LibMatrix
     view_position.w = radius * radius;
     vu0_light_store_normalized_vf1(&axis);
 }
-}
 
 /**
  * @brief Work out the vector from a point to the light, falling off with distance.
@@ -175,20 +172,16 @@ const LibVector4* LibClass1737E0::func_slot88(const LibVector4* point, const Lib
     return &unk220;
 }
 
-extern "C" {
-
 /**
  * @brief Pick a random point: unk260 plus unk230 plus a random fraction of axis, per component.
- * @param light Light whose unk270 receives the point.
  * @return The point (unk270).
  */
-extern "C" LibVector4* func_00434330(LibClass173630* light)
+LibVector4* LibClass173630::func_00434330()
 {
-    light->unk270.x = light->unk260.x + (light->unk230.x + light->axis.x * lib_light_random_fraction());
-    light->unk270.y = light->unk260.y + (light->unk230.y + light->axis.y * lib_light_random_fraction());
-    light->unk270.z = light->unk260.z + (light->unk230.z + light->axis.z * lib_light_random_fraction());
-    return &light->unk270;
-}
+    unk270.x = unk260.x + (unk230.x + axis.x * lib_light_random_fraction());
+    unk270.y = unk260.y + (unk230.y + axis.y * lib_light_random_fraction());
+    unk270.z = unk260.z + (unk230.z + axis.z * lib_light_random_fraction());
+    return &unk270;
 }
 
 /**
@@ -236,34 +229,20 @@ void LibClass173900::func_slot84(const LibMatrix44Value* matrix, const LibMatrix
     vu0_light_transform_direction(rotation, &direction, &unk230);
 }
 
-extern "C" {
-
-/** Partial pointer list of lights; its data comes before the vptr. */
-typedef struct LibLightPointerList
-{
-    s16 capacity;
-    s16 count;
-    LibClass1736C0** lights;
-    u8 unk08[8];
-    LibVector4 ambient;
-    u8 has_positional;
-} LibLightPointerList;
-
 /**
  * @brief Add up the light vectors the list's switched-on lights give at a point.
- * @param list Lights.
  * @param point Point being lit.
  * @param normal Normal at the point.
  * @param result Receives the sum.
  */
-void func_004348E0(LibLightPointerList* list, const LibVector4* point, const LibVector4* normal, LibVector4* result)
+void LibLightPointerList::sum_lights(const LibVector4* point, const LibVector4* normal, LibVector4* result)
 {
     clear_vector(result);
-    s32 count = list->count;
+    s32 count = this->count;
 
     for (s32 i = 0; i < count; i++)
     {
-        LibClass1736C0* light = list->lights[i];
+        LibClass1736C0* light = lights[i];
 
         if (light->kind)
         {
@@ -278,10 +257,9 @@ void func_004348E0(LibLightPointerList* list, const LibVector4* point, const Lib
 /**
  * @brief Bring a transform's matrices up to date, put every light in the list into its space, and sum the lights of
  *        kind zero, which don't depend on the point, into the list's ambient vector.
- * @param list Lights.
  * @param source Transform the lights are brought into.
  */
-void func_004349D0(LibLightPointerList* list, LibTransform* source)
+void LibLightPointerList::transform_into(LibTransform* source)
 {
     if (!source->matrix_ready)
     {
@@ -289,43 +267,43 @@ void func_004349D0(LibLightPointerList* list, LibTransform* source)
         source->unk20e_0 = true;
         source->unk20e_1 = 0;
         ee_transpose_matrix(&source->transposed_transform, &source->transform);
-        func_004D9E70(source);
+        source->func_004D9E70();
     }
     else if (!source->unk20e_0)
     {
         source->unk20e_0 = 1;
         source->unk20e_1 = 0;
         ee_transpose_matrix(&source->transposed_transform, &source->transform);
-        func_004D9E70(source);
+        source->func_004D9E70();
     }
     else if (!source->unk20e_2)
     {
-        func_004D9E70(source);
+        source->func_004D9E70();
     }
 
     const LibMatrix44Value* inverse = &source->inverse_transform;
     LibMatrix44Value normalized = *inverse;
     vu0_normalize_rows_xyz(&normalized);
     const FieldVec4A& zero = FieldVec4A(0.0f, 0.0f, 0.0f, 0.0f);
-    copy_vector(&list->ambient, (const LibVector4*)&zero);
-    list->has_positional = 0;
-    s32 count = list->count;
+    copy_vector(&ambient, (const LibVector4*)&zero);
+    has_positional = 0;
+    s32 count = this->count;
 
     for (s32 i = 0; i < count; i++)
     {
-        LibClass1736C0* light = list->lights[i];
+        LibClass1736C0* light = lights[i];
         light->func_slot84(inverse, &normalized);
 
         if (!light->kind)
         {
             const LibVector4* vector = light->func_slot88(0, 0);
-            list->ambient.x += vector->x;
-            list->ambient.y += vector->y;
-            list->ambient.z += vector->z;
+            ambient.x += vector->x;
+            ambient.y += vector->y;
+            ambient.z += vector->z;
         }
         else
         {
-            list->has_positional = 1;
+            has_positional = 1;
         }
     }
 }
@@ -333,5 +311,4 @@ void func_004349D0(LibLightPointerList* list, LibTransform* source)
 s32 func_00434F20(void* object)
 {
     return 6;
-}
 }

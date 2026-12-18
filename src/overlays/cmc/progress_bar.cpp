@@ -1,4 +1,5 @@
 #include "include_asm.h"
+#include "overlays/lib/model_entries.h"
 #include "overlays/cmc/cmc.h"
 #include "overlays/lib/model.h"
 
@@ -23,11 +24,7 @@ struct CmcDrawParameters
     u8 unk1c;
 };
 
-extern "C" {
-extern void lib_draw_buffer_end(LibDrawBuffer* buffer, u8 mode, float distance, s32 flag);
-
 extern LibDisplayManager* g_scene_display_manager;
-}
 
 /**
  * @brief Return the list kind the object goes into by default.

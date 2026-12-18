@@ -9,7 +9,7 @@
 #include "overlays/lib/sound_effects.h"
 #include "overlays/lib/system_settings.h"
 
-extern "C" ResidentObject1B64F8* D_001B64F8;
+extern ResidentObject1B64F8* g_game_state;
 
 /**
  * @brief Read whether the settings' sealed record has its first byte set, when the record passes its checksum.
@@ -98,7 +98,7 @@ static inline void script_add_recent_key(FieldNameSection* section, s16 key)
  */
 static inline void script_set_inventor_state(u8 inventor_id, u8 value)
 {
-    LibGameState* state = reinterpret_cast<LibGameState*>(D_001B64F8);
+    LibGameState* state = reinterpret_cast<LibGameState*>(g_game_state);
     u8 valid = inventor_id > 0 && inventor_id < 39;
 
     if (valid)
@@ -112,10 +112,9 @@ static inline void script_set_inventor_state(u8 inventor_id, u8 value)
 /**
  * @brief Add the character to the first free party slot, restoring its stored inventor record when there is one or
  * setting it up fresh otherwise, then refresh the character state if the first three slots changed.
- * @param object Script command receiver.
  * @param slot Character ID to add.
  */
-void func_0021C570(FieldScriptObject151D40* object, s32 slot)
+void FieldScriptCommandState::add_to_party(s32 slot)
 {
     LibCharacterRecord* records;
     s32 free_index;
@@ -190,26 +189,25 @@ void func_0021C570(FieldScriptObject151D40* object, s32 slot)
 
     if (changed)
     {
-        reinterpret_cast<FieldClass151D40*>(object)->refresh_field_character_state();
+        reinterpret_cast<FieldScript*>(this)->refresh_field_character_state();
     }
 }
 
 /**
  * @brief Run func_0021C570 for the inventor slot in the next script word and set its inventor state to three.
- * @param object Script command receiver.
  * @param count Number of command operand words.
  * @return Always 1.
  */
-s32 func_0021C800(FieldScriptObject151D40* object, u32 count)
+s32 FieldScriptCommandState::func_0021C800(u32 count)
 {
-    s32 slot = *object->unk548;
+    s32 slot = *unk548;
 
     if (slot <= 0 || slot > 10)
     {
         return 1;
     }
 
-    func_0021C570(object, slot);
+    add_to_party(slot);
     script_set_inventor_state(slot + 28, 3);
     return 1;
 }
@@ -217,45 +215,43 @@ s32 func_0021C800(FieldScriptObject151D40* object, u32 count)
 /**
  * @brief Add the next script word (or variable 0 when bit 0 of a second word is set) to the stored Fol and store the
  * sum as the script result.
- * @param object Script command receiver.
  * @param count Number of command operand words.
  * @return Always 1.
  */
-s32 func_0021C8B0(FieldScriptObject151D40* object, u32 count)
+s32 FieldScriptCommandState::add_fol(u32 count)
 {
-    s32 amount = *object->unk548++;
+    s32 amount = *unk548++;
 
-    if (count > 1 && (*object->unk548 & 1))
+    if (count > 1 && (*unk548 & 1))
     {
-        amount = object->unk428[0];
+        amount = unk428[0];
     }
 
     LibSystemSettings* settings = (LibSystemSettings*)resident_find_entry(resident_get_entry_table(resident_get_system()), LIB_ENTRY_SYSTEM_SETTINGS);
 
     amount += script_settings_fol(settings);
     script_set_settings_fol(settings, amount);
-    object->unk424 = amount;
+    unk424 = amount;
     return 1;
 }
 
 /**
  * @brief Store whether the character in the next script word is in the party as the script result.
- * @param object Script command receiver.
  * @param count Number of command operand words.
  * @return Always 1.
  */
-s32 func_0021CA20(FieldScriptObject151D40* object, u32 count)
+s32 FieldScriptCommandState::is_character_in_party(u32 count)
 {
-    s32 character_id = *object->unk548;
+    s32 character_id = *unk548;
     LibCharacterRecord* record = (LibCharacterRecord*)resident_find_entry(resident_get_entry_table(resident_get_system()), 2);
 
-    object->unk424 = 0;
+    unk424 = 0;
 
     for (s32 i = 0; i < 8; i++, record++)
     {
         if (record->stat_limit_type == 0 && character_id == record->character_id)
         {
-            object->unk424 = 1;
+            unk424 = 1;
             break;
         }
     }
@@ -268,99 +264,96 @@ s32 func_0021CA20(FieldScriptObject151D40* object, u32 count)
  *
  * The next word holds the column in its low byte and the row in the byte above; the word after it holds the amount as
  * a float.
- * @param object Script command receiver.
  * @param count Number of command operand words.
  * @return One, or zero when the settings are missing.
  */
-s32 func_0021CAB0(FieldScriptObject151D40* object, u32 count)
+s32 FieldScriptCommandState::func_0021CAB0(u32 count)
 {
     LibSystemSettings* settings = (LibSystemSettings*)resident_find_entry(resident_get_entry_table(resident_get_system()), LIB_ENTRY_SYSTEM_SETTINGS);
 
     if (!settings)
     {
-        object->unk14 = 1.0f;
+        unk14 = 1.0f;
         return 0;
     }
 
-    u8 column = *object->unk548;
-    u32 word = *object->unk548++;
+    u8 column = *unk548;
+    u32 word = *unk548++;
     u8 row = word >> 8;
-    s32 amount = (s8)*(float*)object->unk548;
+    s32 amount = (s8)*(float*)unk548;
 
     func_004577A0(settings, row, column, func_00457980(settings, row, column) + amount);
-    object->unk424 = func_00457980(settings, row, column);
+    unk424 = func_00457980(settings, row, column);
     return 1;
 }
 
-s32 func_0021CBA0(FieldScriptObject151D40* object, u32 count)
+s32 FieldScriptCommandState::func_0021CBA0(u32 count)
 {
     return 1;
 }
 
-s32 func_0021CBB0(FieldScriptObject151D40* object, u32 count)
+s32 FieldScriptCommandState::func_0021CBB0(u32 count)
 {
     return 1;
 }
 
-s32 func_0021CBC0(FieldScriptObject151D40* object, u32 count)
+s32 FieldScriptCommandState::func_0021CBC0(u32 count)
 {
     return 1;
 }
 
-s32 func_0021CBD0(FieldScriptObject151D40* object, u32 count)
+s32 FieldScriptCommandState::func_0021CBD0(u32 count)
 {
     return 1;
 }
 
-s32 func_0021CBE0(FieldScriptObject151D40* object, u32 count)
+s32 FieldScriptCommandState::func_0021CBE0(u32 count)
 {
     return 1;
 }
 
-s32 func_0021CBF0(FieldScriptObject151D40* object, u32 count)
+s32 FieldScriptCommandState::func_0021CBF0(u32 count)
 {
     return 1;
 }
 
-s32 func_0021CC00(FieldScriptObject151D40* object, u32 count)
+s32 FieldScriptCommandState::func_0021CC00(u32 count)
 {
     return 1;
 }
 
-s32 func_0021CC10(FieldScriptObject151D40* object, u32 count)
+s32 FieldScriptCommandState::func_0021CC10(u32 count)
 {
     return 1;
 }
 
 /**
  * @brief Set the state of the inventor in the next script word to two.
- * @param object Script command receiver.
  * @param count Number of command operand words.
  * @return Always 1.
  */
-s32 func_0021CC20(FieldScriptObject151D40* object, u32 count)
+s32 FieldScriptCommandState::set_inventor_state_two(u32 count)
 {
-    script_set_inventor_state(*object->unk548, 2);
+    script_set_inventor_state(*unk548, 2);
     return 1;
 }
 
 /**
  * @brief Store the settings' sealed flag, plus two when widescreen is on, masked by the next word if any, as the script
  * result.
- * @param object Script command receiver.
  * @param count Number of command operand words.
  * @return Always 1.
  */
-s32 func_0021CC90(FieldScriptObject151D40* object, u32 count)
+s32 FieldScriptCommandState::store_sealed_flag(u32 count)
 {
     LibSystemSettings* settings = (LibSystemSettings*)resident_find_entry(resident_get_entry_table(resident_get_system()), LIB_ENTRY_SYSTEM_SETTINGS);
 
-    object->unk424 = script_settings_sealed_flag(settings);
-    object->unk424 |= settings->widescreen ? 2 : 0;
+    unk424 = script_settings_sealed_flag(settings);
+    unk424 |= settings->widescreen ? 2 : 0;
 
     if (count)
     {
-        object->unk424 &= *object->unk548;
+        unk424 &= *unk548;
     }
 
     return 1;
@@ -368,18 +361,17 @@ s32 func_0021CC90(FieldScriptObject151D40* object, u32 count)
 
 /**
  * @brief Add each script key that isn't set yet to the recent key list.
- * @param object Script command receiver.
  * @param count Number of command operand words, one key each.
  * @return Always 1.
  */
-s32 func_0021CD70(FieldScriptObject151D40* object, u32 count)
+s32 FieldScriptCommandState::add_recent_keys(u32 count)
 {
-    for (u32 i = 0; i < count; i++, object->unk548++)
+    for (u32 i = 0; i < count; i++, unk548++)
     {
-        if (!func_00217600((ResidentContextObject38*)object, *object->unk548))
+        if (!func_00217600((ResidentContextScript*)this, *unk548))
         {
             FieldNameSection* section = (FieldNameSection*)resident_find_entry(resident_get_entry_table(resident_get_system()), 4);
-            script_add_recent_key(section, *object->unk548);
+            script_add_recent_key(section, *unk548);
         }
     }
 

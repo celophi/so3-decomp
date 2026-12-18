@@ -11,13 +11,7 @@
 #include "overlays/lib/display_manager.h"
 #include "overlays/lib/render_buffer.h"
 
-#ifdef __cplusplus
 class LibRenderResource;
-#else
-typedef struct LibRenderResource LibRenderResource;
-#endif
-
-#ifdef __cplusplus
 
 /** One 0x68-byte layer record of a scene. */
 struct LibSceneLayer
@@ -44,6 +38,5 @@ struct LibSceneLayerTable
     u8 unk00[0xB30C];
     LibSceneLayer layers[1];
 };
-#endif
 
 #endif

@@ -43,8 +43,6 @@ inline LibClass173490Entry::LibClass173490Entry()
 {
 }
 
-extern "C" {
-
 /** @brief Free the shared font (archive resources 8 and 9) and remove it from the entry table. */
 void lib_release_shared_font(void)
 {
@@ -98,7 +96,7 @@ static inline void lib_free_block(void* block)
  * @param reserve Bytes to leave free, besides 0x20.
  * @return The block, or null when the reserve doesn't fit.
  */
-extern "C" void* func_00433790(s32 reserve)
+void* func_00433790(s32 reserve)
 {
     s32 step = 0x2000000;
     s32 size = step;
@@ -204,7 +202,7 @@ void* func_00433880(u32 size, u32 alignment)
  * @brief Find, to within a few bytes, the largest block the heap can hand out below 0x1FE0000.
  * @return Block size.
  */
-extern "C" s32 func_004339F0(void)
+s32 func_004339F0(void)
 {
     s32 step = 0x1000000;
     s32 size = step;
@@ -288,4 +286,3 @@ void func_00433AA0(void)
 }
 
 void* func_00433BE0(u32 alignment, u32 size) { return memalign(alignment, size); }
-}

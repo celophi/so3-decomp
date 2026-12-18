@@ -123,6 +123,21 @@ public:
     s32 func_00461BA0(u32 source, s32 key, u32 mode, u32 flag);
 
     /**
+     * @brief Set the message window up at a position and size: its frame, cursor, two clipping widgets and its text,
+     *        loaded from a keyed text.
+     * @param source Resource source word.
+     * @param key Text resource key.
+     * @param mode Drawing mode; bit 17 hides the text, bit 18 keeps the cursor detached from it.
+     * @param x Horizontal position.
+     * @param y Vertical position.
+     * @param width Window width.
+     * @param height Window height.
+     * @param flag Resource state flag.
+     * @return One on success, or zero when a widget can't be set up.
+     */
+    s32 setup(u32 source, s32 key, u32 mode, float x, float y, float width, float height, bool flag);
+
+    /**
      * @brief Test whether the window holds once its text has finished, waiting for new text.
      * @return True when it holds.
      */

@@ -5,11 +5,11 @@
 #include "overlays/lib/renderer.h"
 #include "overlays/1067-00/grid_effect.h"
 
-void FieldClass154D50::func_002729A0(s32 capacity, void* output, s32 preserve_row_vector)
+void FieldGrid::advance_into_batch(s32 capacity, void* output, s32 preserve_row_vector)
 {
 }
 
-void FieldClass154D50::func_002729B0()
+void FieldGrid::func_002729B0()
 {
 }
 
@@ -17,12 +17,12 @@ void FieldClass154D50::func_002729B0()
  * @brief Report this object's default list kind.
  * @return Always 4.
  */
-s32 FieldClass154EF0::get_default_list_kind()
+s32 FieldEffect::get_default_list_kind()
 {
     return 4;
 }
 
-void FieldClass154EF0::func_001DD7B0()
+void FieldEffect::release()
 {
     lib_object_detach_owner(this);
 
@@ -34,12 +34,12 @@ void FieldClass154EF0::func_001DD7B0()
     }
 }
 
-s32 FieldClass154EF0::func_slot24()
+s32 FieldEffect::func_slot24()
 {
     return 300;
 }
 
-void FieldClass154EF0::func_slot28()
+void FieldEffect::func_slot28()
 {
     if (unk18 != 0)
     {
@@ -66,13 +66,13 @@ void LibObject1751A0::destroy()
     LibColorModel::destroy();
 }
 
-void FieldClass154EF0::func_slot2c()
+void FieldEffect::func_slot2c()
 {
     unk20_2 = 0;
     unk20_0 = unk20_1;
 }
 
-void FieldClass154EF0::func_slot38()
+void FieldEffect::func_slot38()
 {
     if (unk1c != 0)
     {
@@ -80,7 +80,7 @@ void FieldClass154EF0::func_slot38()
     }
 }
 
-void FieldClass154EF0::func_slot3c(s32 enabled)
+void FieldEffect::func_slot3c(s32 enabled)
 {
     if (unk18 != 0)
     {
@@ -95,33 +95,33 @@ void FieldClass154EF0::func_slot3c(s32 enabled)
     }
 }
 
-s32 FieldClass154D50::func_00272D60()
+s32 FieldGrid::selected_cell()
 {
     return -1;
 }
 
 /** @brief Destroy the object. */
-FieldClass154E20::~FieldClass154E20()
+FieldParticleEffect::~FieldParticleEffect()
 {
 }
 
-void FieldClass154EF0::func_slot1c(LibObject1751A0* target)
+void FieldEffect::func_slot1c(LibObject1751A0* target)
 {
 }
 
-void FieldClass154EF0::func_slot20()
+void FieldEffect::func_slot20()
 {
 }
 
-FieldClass154E60::FieldClass154E60()
+FieldGridSubElement::FieldGridSubElement()
 {
 }
 
-FieldClass154E60::~FieldClass154E60()
+FieldGridSubElement::~FieldGridSubElement()
 {
 }
 
-FieldBitset154E80::~FieldBitset154E80()
+FieldGridBitset::~FieldGridBitset()
 {
     if (!unk0C)
     {
@@ -133,74 +133,74 @@ FieldBitset154E80::~FieldBitset154E80()
  * @brief Report this object's default list kind.
  * @return Always 4.
  */
-s32 FieldClass154E90::get_default_list_kind()
+s32 FieldEffectList::get_default_list_kind()
 {
     return 4;
 }
 
 /** @brief Release the listed objects, detach this node and queue it for release. */
-void FieldClass154E90::func_001DD7B0()
+void FieldEffectList::release()
 {
-    func_001DD730();
+    release_nodes();
     lib_object_detach_owner(this);
     resident_enqueue_object(g_resident_release_queues, this);
 }
 
 /** @brief Destroy the field node and its secondary list. */
-FieldClass154E90::~FieldClass154E90()
+FieldEffectList::~FieldEffectList()
 {
 }
 
 /** @brief Run every listed object's slot 0x2C handler. */
-void FieldClass154E90::reset_objects()
+void FieldEffectList::reset_objects()
 {
-    FieldClass150060* node = reinterpret_cast<FieldClass150060*>(&sentinel);
+    FieldListLinks* node = reinterpret_cast<FieldListLinks*>(&sentinel);
 
     for (;;)
     {
-        node = node->unk08;
+        node = node->next;
 
-        if (reinterpret_cast<FieldClass150060*>(&sentinel) == node)
+        if (reinterpret_cast<FieldListLinks*>(&sentinel) == node)
         {
             break;
         }
 
-        static_cast<FieldClass154EF0*>(node)->func_slot2c();
+        static_cast<FieldEffect*>(node)->func_slot2c();
     }
 }
 
 /** @brief Run every listed object's slot 0x38 handler. */
-void FieldClass154E90::clear_objects()
+void FieldEffectList::clear_objects()
 {
-    FieldClass150060* node = reinterpret_cast<FieldClass150060*>(&sentinel);
+    FieldListLinks* node = reinterpret_cast<FieldListLinks*>(&sentinel);
 
     for (;;)
     {
-        node = node->unk08;
+        node = node->next;
 
-        if (reinterpret_cast<FieldClass150060*>(&sentinel) == node)
+        if (reinterpret_cast<FieldListLinks*>(&sentinel) == node)
         {
             break;
         }
 
-        static_cast<FieldClass154EF0*>(node)->func_slot38();
+        static_cast<FieldEffect*>(node)->func_slot38();
     }
 }
 
 /** @brief Release every listed object: flagged ones through slot 0x28, the rest through their release handler. */
-void FieldClass154E90::release_objects()
+void FieldEffectList::release_objects()
 {
-    FieldClass150060* node = reinterpret_cast<FieldClass150060*>(&sentinel)->unk08;
+    FieldListLinks* node = reinterpret_cast<FieldListLinks*>(&sentinel)->next;
 
     for (;;)
     {
-        if (reinterpret_cast<FieldClass150060*>(&sentinel) == node)
+        if (reinterpret_cast<FieldListLinks*>(&sentinel) == node)
         {
             break;
         }
 
-        FieldClass154EF0* object = static_cast<FieldClass154EF0*>(node);
-        node = node->unk08;
+        FieldEffect* object = static_cast<FieldEffect*>(node);
+        node = node->next;
 
         if (object->unk20_4)
         {
@@ -208,7 +208,7 @@ void FieldClass154E90::release_objects()
         }
         else
         {
-            object->func_001DD7B0();
+            object->release();
         }
     }
 }
@@ -217,20 +217,20 @@ void FieldClass154E90::release_objects()
  * @brief Pass a flag to every listed object's slot 0x3C handler.
  * @param enabled Flag to pass.
  */
-void FieldClass154E90::enable_objects(s32 enabled)
+void FieldEffectList::enable_objects(s32 enabled)
 {
-    FieldClass150060* node = reinterpret_cast<FieldClass150060*>(&sentinel);
+    FieldListLinks* node = reinterpret_cast<FieldListLinks*>(&sentinel);
 
     for (;;)
     {
-        node = node->unk08;
+        node = node->next;
 
-        if (reinterpret_cast<FieldClass150060*>(&sentinel) == node)
+        if (reinterpret_cast<FieldListLinks*>(&sentinel) == node)
         {
             break;
         }
 
-        static_cast<FieldClass154EF0*>(node)->func_slot3c(enabled);
+        static_cast<FieldEffect*>(node)->func_slot3c(enabled);
     }
 }
 
@@ -240,13 +240,13 @@ void FieldClass154E90::enable_objects(s32 enabled)
  * @param after Object to continue after, or null to search from the start.
  * @return The object found, or null.
  */
-FieldClass154EF0* FieldClass154E90::find_object(u32 key, FieldClass154EF0* after)
+FieldEffect* FieldEffectList::find_object(u32 key, FieldEffect* after)
 {
-    FieldClass150060* node;
+    FieldListLinks* node;
 
     if (after == 0)
     {
-        node = reinterpret_cast<FieldClass150060*>(&sentinel);
+        node = reinterpret_cast<FieldListLinks*>(&sentinel);
     }
     else
     {
@@ -255,16 +255,16 @@ FieldClass154EF0* FieldClass154E90::find_object(u32 key, FieldClass154EF0* after
 
     for (;;)
     {
-        node = node->unk08;
+        node = node->next;
 
-        if (reinterpret_cast<FieldClass150060*>(&sentinel) == node)
+        if (reinterpret_cast<FieldListLinks*>(&sentinel) == node)
         {
             break;
         }
 
-        if (key == static_cast<FieldClass154EF0*>(node)->key)
+        if (key == static_cast<FieldEffect*>(node)->key)
         {
-            return static_cast<FieldClass154EF0*>(node);
+            return static_cast<FieldEffect*>(node);
         }
     }
 
@@ -272,11 +272,11 @@ FieldClass154EF0* FieldClass154E90::find_object(u32 key, FieldClass154EF0* after
 }
 
 /** @brief Update the listed objects while a field object is current and the context isn't paused. */
-void FieldClass154E90::update()
+void FieldEffectList::update()
 {
     ResidentContext* context = g_field_context_ref->context;
 
-    if (context->unk08->current_object == 0 || context->unkdd.unk6 || context->unkdd.unk4)
+    if (context->loader->current_object == 0 || context->state_flags.menu_open || context->state_flags.battle_starting)
     {
         return;
     }
@@ -288,11 +288,11 @@ void FieldClass154E90::update()
  * @brief Report whether any bit of the attached shape's bitset is set.
  * @return One when a bit is set, otherwise zero.
  */
-s32 FieldClass154EF0::has_set_bits()
+s32 FieldEffect::has_set_bits()
 {
     if (unk1c != 0)
     {
-        FieldBitset154E80* bits = unk1c->func_slot30();
+        FieldGridBitset* bits = unk1c->func_slot30();
         s32 words = bits->unk04;
         u64* word = bits->unk08;
 
@@ -311,11 +311,11 @@ s32 FieldClass154EF0::has_set_bits()
 }
 
 /** @brief Create the linked object once the field has a current object, then run the queued steps. */
-void FieldClass154EF0::update()
+void FieldEffect::update()
 {
     if (!unk20_2)
     {
-        if (!g_field_context_ref->context->unk08->current_object)
+        if (!g_field_context_ref->context->loader->current_object)
         {
             return;
         }
@@ -344,7 +344,7 @@ void FieldClass154EF0::update()
  * @brief Create the grid, then a Lib image model on it, add the model to the renderer and set it up.
  * @return The linked object.
  */
-LibObject1751A0* FieldClass154EF0::func_slot34()
+LibObject1751A0* FieldEffect::func_slot34()
 {
     func_slot30();
     unk18 = new (0) LibObject1751A0;
@@ -354,13 +354,13 @@ LibObject1751A0* FieldClass154EF0::func_slot34()
     return unk18;
 }
 
-FieldClass154EF0::~FieldClass154EF0()
+FieldEffect::~FieldEffect()
 {
     func_slot28();
 }
 
 /** @brief Start with no target or owner and every state bit clear. */
-FieldClass154EF0::FieldClass154EF0()
+FieldEffect::FieldEffect()
 {
     unk18 = 0;
     unk1c = 0;

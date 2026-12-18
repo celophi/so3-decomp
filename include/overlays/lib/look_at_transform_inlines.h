@@ -3,7 +3,6 @@
 
 #include "overlays/lib/look_at_transform.h"
 
-#ifdef __cplusplus
 /** @brief Initialize the transform without a look-at target or roll. */
 inline LibLookAtTransform::LibLookAtTransform()
 {
@@ -16,6 +15,5 @@ inline LibLookAtTransform::LibLookAtTransform()
 inline LibLookAtTransform::~LibLookAtTransform()
 {
 }
-#endif
 
 #endif

@@ -8,7 +8,6 @@
 #include "overlays/1067-00/field_transition.h"
 #include "overlays/1067-00/script_object.h"
 
-#ifdef __cplusplus
 inline FieldHeapSceneResourceLoader::FieldHeapSceneResourceLoader()
 {
 }
@@ -17,6 +16,5 @@ inline FieldHeapSceneResourceLoader::FieldHeapSceneResourceLoader()
 inline FieldHeapSceneResourceLoader::~FieldHeapSceneResourceLoader()
 {
 }
-#endif
 
 #endif

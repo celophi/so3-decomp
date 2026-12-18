@@ -21,7 +21,7 @@
  * @param value Word stored at offset 0xD8.
  * @param time Fade time; zero stops the state at once.
  */
-void func_00289EF0(FieldFadeState289EF0* object, s32 value, float time)
+void fade_out(FieldFadeState289EF0* object, s32 value, float time)
 {
     object->actor = 0;
     object->key = -1;
@@ -29,7 +29,7 @@ void func_00289EF0(FieldFadeState289EF0* object, s32 value, float time)
 
     if (time == 0.0f)
     {
-        func_0028A030(object, object->unkbc, 0.0f, 1);
+        pose_scene_node(object, object->unkbc, 0.0f, 1);
         object->state = 0;
     }
     else if (object->unke0 > 0.0f)
@@ -49,7 +49,7 @@ void func_00289EF0(FieldFadeState289EF0* object, s32 value, float time)
 
         if (object->unke6 == 2)
         {
-            func_0028A410(object);
+            restart_fade(object);
         }
     }
 }
@@ -60,7 +60,7 @@ void func_00289EF0(FieldFadeState289EF0* object, s32 value, float time)
  * @param value Word stored at offset 0xD4.
  * @param time Fade time; zero stops the state.
  */
-void func_00289FB0(FieldFadeState289EF0* object, s32 value, float time)
+void fade_in(FieldFadeState289EF0* object, s32 value, float time)
 {
     object->actor = 0;
     object->key = -1;
@@ -83,12 +83,12 @@ void func_00289FB0(FieldFadeState289EF0* object, s32 value, float time)
     object->state = 8;
     object->unkdc = time;
     object->unke8 = 0.0f;
-    func_0028A6C0(object);
+    start_fade_in(object);
 }
 
 #include "overlays/lib/vector_inlines.h"
 
-extern "C" const char D_31AD50[];
+extern const char D_31AD50[];
 
 // TODO: The game inlines this recursion three times into itself before it calls itself, which only auto-inlining to
 // depth three reproduces.
@@ -102,7 +102,7 @@ extern "C" const char D_31AD50[];
  * @param time Animation time.
  * @param flag Mode passed to the animation.
  */
-void func_0028A030(FieldFadeState289EF0* object, u32 node, float time, s32 flag)
+void pose_scene_node(FieldFadeState289EF0* object, u32 node, float time, s32 flag)
 {
     func_004B46E0(object->animation, reinterpret_cast<LibAnimationTarget*>(node), time, flag);
     s32 index = lib_find_entry_index(object->entries, (void*)node);
@@ -110,7 +110,7 @@ void func_0028A030(FieldFadeState289EF0* object, u32 node, float time, s32 flag)
 
     for (s32 i = 0; i < count; i++)
     {
-        func_0028A030(object, (u32)lib_get_entry_child(object->entries, index, i), time, flag);
+        pose_scene_node(object, (u32)lib_get_entry_child(object->entries, index, i), time, flag);
     }
 }
 #pragma pop
@@ -125,7 +125,7 @@ void func_0028A030(FieldFadeState289EF0* object, u32 node, float time, s32 flag)
  * @param key Key stored with the state.
  * @param value Word stored at offset 0xD4.
  */
-extern "C" void func_0028A260(FieldFadeState289EF0* object, const FieldVec4A* position, FieldClass152430* actor, s32 key, s32 value)
+void start_actor_drive(FieldFadeState289EF0* object, const FieldVec4A* position, FieldActor* actor, s32 key, s32 value)
 {
     object->actor = actor;
     object->key = key;
@@ -163,22 +163,22 @@ extern "C" void func_0028A260(FieldFadeState289EF0* object, const FieldVec4A* po
         }
 
         local = reinterpret_cast<const FieldVec4A&>(*target);
-        actor->unk204 |= 8;
-        actor->unk204 &= ~0x6000;
-        FieldClass15B950* list = actor->unk144;
+        actor->actor_flags |= 8;
+        actor->actor_flags &= ~0x6000;
+        FieldMotionTrack* list = actor->motion_track;
         FieldVec4A one(1.0f);
-        func_002DD990(list, &local, &one, &one, 2.0f);
-        list->func_002DD870(&actor->unk20.x, 0);
-        actor->func_002039B0(0, 0.0f);
+        list->field_motion_track_append(&local, &one, &one, 2.0f);
+        list->rebuild(&actor->position.x, 0);
+        actor->set_motion_state(0, 0.0f);
         object->state = 1;
     }
     else
     {
         object->state = 4;
-        func_0028A6C0(object);
+        start_fade_in(object);
     }
 
-    actor->unk204 |= 0x10000;
+    actor->actor_flags |= 0x10000;
 }
 
 // TODO: The game inlines the whole FieldClass1556C0 constructor chain here, two levels more than the unit's
@@ -189,7 +189,7 @@ extern "C" void func_0028A260(FieldFadeState289EF0* object, const FieldVec4A* po
  * @brief Start the state's fade-out sound, unless its sound word is -1, and add it to the field's sound list.
  * @param object State whose sound to start.
  */
-extern "C" void func_0028A410(FieldFadeState289EF0* object)
+void restart_fade(FieldFadeState289EF0* object)
 {
     if (object->unkd8 == -1)
     {
@@ -223,14 +223,14 @@ extern "C" void func_0028A410(FieldFadeState289EF0* object)
         func_0027A6F0(reinterpret_cast<FieldState2A550*>(sound), -1, object->unkbc, 0, object->unkd8, 0x7F, 0, 0);
     }
 
-    reinterpret_cast<FieldClass1557B0*>(g_field_context_ref->context->unk58)->append_node(sound, -1);
+    reinterpret_cast<FieldSoundList*>(g_field_context_ref->context->sounds)->append_node(sound, -1);
 }
 
 /**
  * @brief Start the state's fade-in sound, unless its sound word is -1, and add it to the field's sound list.
  * @param object State whose sound to start.
  */
-extern "C" void func_0028A6C0(FieldFadeState289EF0* object)
+void start_fade_in(FieldFadeState289EF0* object)
 {
     if (object->unkd4 == -1)
     {
@@ -264,7 +264,7 @@ extern "C" void func_0028A6C0(FieldFadeState289EF0* object)
         func_0027A6F0(reinterpret_cast<FieldState2A550*>(sound), -1, object->unkbc, 0, object->unkd4, 0x7F, 0, 0);
     }
 
-    reinterpret_cast<FieldClass1557B0*>(g_field_context_ref->context->unk58)->append_node(sound, -1);
+    reinterpret_cast<FieldSoundList*>(g_field_context_ref->context->sounds)->append_node(sound, -1);
 }
 
 /**
@@ -273,9 +273,9 @@ extern "C" void func_0028A6C0(FieldFadeState289EF0* object)
  * door at the stored speed.
  * @param object Door state to step.
  */
-extern "C" void func_0028A970(FieldFadeState289EF0* object)
+void func_0028A970(FieldFadeState289EF0* object)
 {
-    void func_0028A030(FieldFadeState289EF0* object, u32 node, float time, s32 flag);
+    void pose_scene_node(FieldFadeState289EF0* object, u32 node, float time, s32 flag);
 
     switch (object->state)
     {
@@ -284,7 +284,7 @@ extern "C" void func_0028A970(FieldFadeState289EF0* object)
         break;
     case 1:
     {
-        if (static_cast<FieldClass152F00*>(object->actor)->unk5c4 == 3)
+        if (static_cast<FieldCharacterActor*>(object->actor)->move_mode == 3)
         {
             break;
         }
@@ -324,9 +324,9 @@ extern "C" void func_0028A970(FieldFadeState289EF0* object)
             local.w = 1.0f;
         }
 
-        local -= reinterpret_cast<const FieldVec4B&>(object->actor->unk20);
+        local -= reinterpret_cast<const FieldVec4B&>(object->actor->position);
         local.y = 0.0f;
-        object->actor->unk1c0 = reinterpret_cast<const FieldVec4A&>(local);
+        object->actor->velocity = reinterpret_cast<const FieldVec4A&>(local);
         object->state = 2;
         break;
     }
@@ -346,10 +346,10 @@ extern "C" void func_0028A970(FieldFadeState289EF0* object)
         }
 
         object->state = 3;
-        FieldClass1502E0* motion = static_cast<FieldClass150EB0*>(object->actor)->unk3a0;
-        bind_motion_target(motion, static_cast<FieldClass152F00*>(object->actor)->unk578);
+        FieldMotionList* motion = static_cast<FieldAnimatedActor*>(object->actor)->motion_list;
+        bind_motion_target(motion, static_cast<FieldCharacterActor*>(object->actor)->head_entry);
 
-        FieldClass150280* node = motion->unk7c;
+        FieldMotionNode* node = motion->unk7c;
 
         if (node)
         {
@@ -381,11 +381,11 @@ extern "C" void func_0028A970(FieldFadeState289EF0* object)
             }
         }
 
-        FieldClass150D30* command =
-            new FieldClass150D30(key, static_cast<FieldClass150EB0*>(object->actor)->unk3ac, 1, 1.0f, 0.0f, -1.0f, 10.0f, 0);
-        static_cast<FieldClass150EB0*>(object->actor)->unk384->append_node(command, -1);
-        func_002004E0(static_cast<FieldClass150D50*>(static_cast<FieldClass150EB0*>(object->actor)->unk384), 2);
-        static_cast<FieldClass150EB0*>(object->actor)->unk308 = 2;
+        FieldStartAnimationCommand* command =
+            new FieldStartAnimationCommand(key, static_cast<FieldAnimatedActor*>(object->actor)->motion_set, 1, 1.0f, 0.0f, -1.0f, 10.0f, 0);
+        static_cast<FieldAnimatedActor*>(object->actor)->idle_commands->append_node(command, -1);
+        start_queued_commands(static_cast<FieldIdleCommandList*>(static_cast<FieldAnimatedActor*>(object->actor)->idle_commands), 2);
+        static_cast<FieldAnimatedActor*>(object->actor)->motion_options = 2;
         break;
     }
     case 3:
@@ -396,8 +396,8 @@ extern "C" void func_0028A970(FieldFadeState289EF0* object)
             break;
         }
 
-        FieldClass1502E0* motion = static_cast<FieldClass150EB0*>(object->actor)->unk3a0;
-        float value = motion->unk7c ? motion->unk7c->func_001E7660() : 0.0f;
+        FieldMotionList* motion = static_cast<FieldAnimatedActor*>(object->actor)->motion_list;
+        float value = motion->unk7c ? motion->unk7c->evaluate_channel() : 0.0f;
 
         if (value == 0.0f)
         {
@@ -421,9 +421,9 @@ extern "C" void func_0028A970(FieldFadeState289EF0* object)
             break;
         }
 
-        object->unkcc = object->actor->unk7c ? reinterpret_cast<u32>(lib_find_named_entry(static_cast<LibScene*>(object->actor->unk7c), D_31AD50)) : 0;
+        object->unkcc = object->actor->scene ? reinterpret_cast<u32>(lib_find_named_entry(static_cast<LibScene*>(object->actor->scene), D_31AD50)) : 0;
         object->state = 4;
-        func_0028A6C0(object);
+        start_fade_in(object);
     }
     case 4:
     {
@@ -439,7 +439,7 @@ extern "C" void func_0028A970(FieldFadeState289EF0* object)
             weight = 1.0f;
         }
 
-        func_0028A030(object, object->unkbc, object->unke8, 1);
+        pose_scene_node(object, object->unkbc, object->unke8, 1);
 
         if (weight < 1.0f)
         {
@@ -470,17 +470,17 @@ extern "C" void func_0028A970(FieldFadeState289EF0* object)
     }
     case 5:
     {
-        FieldClass1502E0* motion = static_cast<FieldClass150EB0*>(object->actor)->unk3a0;
+        FieldMotionList* motion = static_cast<FieldAnimatedActor*>(object->actor)->motion_list;
 
         if (motion->unk7c && static_cast<u32>(motion->unk7c->unk54) >> 16 < 0x3C)
         {
-            bind_motion_target(motion, static_cast<FieldClass150EB0*>(object->actor)->unk380);
-            object->actor->unk204 &= ~0x10000;
+            bind_motion_target(motion, static_cast<FieldAnimatedActor*>(object->actor)->root_entry);
+            object->actor->actor_flags &= ~0x10000;
             object->state = 6;
         }
     }
     case 6:
-        func_0028A030(object, object->unkbc, object->unke8, 0);
+        pose_scene_node(object, object->unkbc, object->unke8, 0);
 
         if (object->unke0 > 0.0f)
         {
@@ -497,7 +497,7 @@ extern "C" void func_0028A970(FieldFadeState289EF0* object)
             object->state = 6;
         }
 
-        func_0028A030(object, object->unkbc, object->unke8, 1);
+        pose_scene_node(object, object->unkbc, object->unke8, 1);
 
         if (object->unke0 > 0.0f)
         {
@@ -515,11 +515,11 @@ extern "C" void func_0028A970(FieldFadeState289EF0* object)
 
             if (object->unke6 != 2)
             {
-                func_0028A410(object);
+                restart_fade(object);
             }
         }
 
-        func_0028A030(object, object->unkbc, object->unke8, 1);
+        pose_scene_node(object, object->unkbc, object->unke8, 1);
         break;
     }
 
@@ -587,7 +587,7 @@ static inline void copy_vector(FieldVec4B* output, const FieldVec4B* value)
  * the door's positive x side.
  * @param object Door state to set up.
  */
-void func_0028B0E0(FieldFadeState289EF0* object)
+void setup_geometry(FieldFadeState289EF0* object)
 {
     if (object->unke7_0)
     {
@@ -738,12 +738,10 @@ void func_0028B0E0(FieldFadeState289EF0* object)
     }
 }
 
-extern "C" {
 extern const char D_31AD88[];
 extern const char D_31AD98[];
 extern const char D_31ADA8[];
 extern const char D_31ADB8[];
-}
 
 /**
  * @brief Bind the state to a door node, read the door kind from its name and find its knobs.
@@ -753,7 +751,7 @@ extern const char D_31ADB8[];
  * @param animation Animation driving the node.
  * @return One when the door is automatic or has a knob, otherwise zero.
  */
-s32 func_0028BA70(FieldFadeState289EF0* object, void* node, LibEntryManager* entries, LibAnimation* animation)
+s32 bind_door_node(FieldFadeState289EF0* object, void* node, LibEntryManager* entries, LibAnimation* animation)
 {
     char name[32];
 

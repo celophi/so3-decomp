@@ -41,8 +41,6 @@ extern LibCharacterTableEntry* D_001B64E8;
 /** Pairs of scaled byte values, ten rows of three. */
 extern u8 D_4EC260[10][3][2];
 
-extern "C" void func_00409A10(LibCharacterEquipment* equipment);
-
 /**
  * @brief Store MP, limited by type and to the maximum MP, and update the down flag.
  *
@@ -51,7 +49,7 @@ extern "C" void func_00409A10(LibCharacterEquipment* equipment);
  * @param mp MP to store.
  * @return Stored MP, or zero for an invalid checksum.
  */
-extern "C" s32 lib_character_set_mp(LibCharacterRecord* record, s32 mp)
+s32 lib_character_set_mp(LibCharacterRecord* record, s32 mp)
 {
     if (record->mp_checksum != (record->checksum_salt ^ (record->encoded_mp ^ (record->encoded_base_mp + record->encoded_max_mp))))
     {
@@ -86,7 +84,7 @@ extern "C" s32 lib_character_set_mp(LibCharacterRecord* record, s32 mp)
  * @param record Character record.
  * @return Current MP, or zero for an invalid checksum.
  */
-extern "C" u32 lib_character_get_mp(LibCharacterRecord* record)
+u32 lib_character_get_mp(LibCharacterRecord* record)
 {
     u32 first = record->encoded_base_mp;
     u32 salt = record->encoded_max_mp;
@@ -118,7 +116,7 @@ extern "C" u32 lib_character_get_mp(LibCharacterRecord* record)
  * @param mp MP to limit.
  * @return Limited MP.
  */
-extern "C" s32 lib_character_limit_mp(const LibCharacterRecord* record, s32 mp)
+s32 lib_character_limit_mp(const LibCharacterRecord* record, s32 mp)
 {
     return limit_by_type(record, mp, 99999, 99999999);
 }
@@ -129,7 +127,7 @@ extern "C" s32 lib_character_limit_mp(const LibCharacterRecord* record, s32 mp)
  * @param bits Bits to keep.
  * @return Updated flags, or five for an invalid checksum.
  */
-extern "C" u32 lib_character_mask_flags(LibCharacterRecord* record, u32 bits)
+u32 lib_character_mask_flags(LibCharacterRecord* record, u32 bits)
 {
     if (record->flags_experience_checksum != (((record->encoded_flags + record->checksum_salt) ^ record->encoded_experience) ^ record->checksum_salt))
     {
@@ -150,7 +148,7 @@ extern "C" u32 lib_character_mask_flags(LibCharacterRecord* record, u32 bits)
  * @param hp HP to store.
  * @return Stored HP, or zero for an invalid checksum.
  */
-extern "C" s32 lib_character_set_hp(LibCharacterRecord* record, s32 hp)
+s32 lib_character_set_hp(LibCharacterRecord* record, s32 hp)
 {
     if (record->hp_checksum != (record->checksum_salt ^ (record->encoded_hp ^ (record->encoded_base_hp + record->encoded_max_hp))))
     {
@@ -185,7 +183,7 @@ extern "C" s32 lib_character_set_hp(LibCharacterRecord* record, s32 hp)
  * @param record Character record.
  * @return Current HP, or zero for an invalid checksum.
  */
-extern "C" u32 lib_character_get_hp(LibCharacterRecord* record)
+u32 lib_character_get_hp(LibCharacterRecord* record)
 {
     u32 first = record->encoded_base_hp;
     u32 salt = record->encoded_max_hp;
@@ -217,7 +215,7 @@ extern "C" u32 lib_character_get_hp(LibCharacterRecord* record)
  * @param hp HP to limit.
  * @return Limited HP.
  */
-extern "C" s32 lib_character_limit_hp(const LibCharacterRecord* record, s32 hp)
+s32 lib_character_limit_hp(const LibCharacterRecord* record, s32 hp)
 {
     return limit_by_type(record, hp, 99999, 99999999);
 }
@@ -228,7 +226,7 @@ extern "C" s32 lib_character_limit_hp(const LibCharacterRecord* record, s32 hp)
  * @param bits Bits to set.
  * @return Updated flags, or five for an invalid checksum.
  */
-extern "C" u32 lib_character_add_flags(LibCharacterRecord* record, u32 bits)
+u32 lib_character_add_flags(LibCharacterRecord* record, u32 bits)
 {
     if (record->flags_experience_checksum != (((record->encoded_flags + record->checksum_salt) ^ record->encoded_experience) ^ record->checksum_salt))
     {
@@ -248,7 +246,7 @@ extern "C" u32 lib_character_add_flags(LibCharacterRecord* record, u32 bits)
  * @param first Value for the first array.
  * @param second Value for the second array.
  */
-extern "C" void func_003F9860(void* object, s32 index, s32 first, s32 second)
+void func_003F9860(void* object, s32 index, s32 first, s32 second)
 {
     s32* values = (s32*)object;
 
@@ -265,7 +263,7 @@ extern "C" void func_003F9860(void* object, s32 index, s32 first, s32 second)
  * @param attack Attack to limit.
  * @return Limited attack.
  */
-extern "C" s32 lib_character_limit_attack(const LibCharacterRecord* record, s32 attack);
+s32 lib_character_limit_attack(const LibCharacterRecord* record, s32 attack);
 
 /**
  * @brief Store attack, limited by type to 9999 or 99999 and to the effective attack.
@@ -273,7 +271,7 @@ extern "C" s32 lib_character_limit_attack(const LibCharacterRecord* record, s32 
  * @param attack Attack to store.
  * @return Stored attack, or zero for an invalid checksum.
  */
-extern "C" s32 lib_character_set_attack(LibCharacterRecord* record, s32 attack);
+s32 lib_character_set_attack(LibCharacterRecord* record, s32 attack);
 
 /**
  * @brief Limit intelligence by type to 9999.
@@ -281,14 +279,7 @@ extern "C" s32 lib_character_set_attack(LibCharacterRecord* record, s32 attack);
  * @param intelligence Intelligence to limit.
  * @return Limited intelligence.
  */
-extern "C" s32 lib_character_limit_intelligence(const LibCharacterRecord* record, s32 intelligence);
-
-/**
- * @brief Decode intelligence after validating the HIT checksum.
- * @param record Character record.
- * @return Intelligence, or zero for an invalid checksum.
- */
-extern "C" s32 lib_character_get_intelligence(const LibCharacterRecord* record);
+s32 lib_character_limit_intelligence(const LibCharacterRecord* record, s32 intelligence);
 
 /**
  * @brief Store intelligence, limited by type to 9999 and to the effective intelligence.
@@ -296,7 +287,7 @@ extern "C" s32 lib_character_get_intelligence(const LibCharacterRecord* record);
  * @param intelligence Intelligence to store.
  * @return Stored intelligence, or zero for an invalid checksum.
  */
-extern "C" s32 lib_character_set_intelligence(LibCharacterRecord* record, s32 intelligence);
+s32 lib_character_set_intelligence(LibCharacterRecord* record, s32 intelligence);
 
 /**
  * @brief Limit HIT by type to 9999.
@@ -304,7 +295,7 @@ extern "C" s32 lib_character_set_intelligence(LibCharacterRecord* record, s32 in
  * @param hit HIT to limit.
  * @return Limited HIT.
  */
-extern "C" s32 lib_character_limit_hit(const LibCharacterRecord* record, s32 hit);
+s32 lib_character_limit_hit(const LibCharacterRecord* record, s32 hit);
 
 /**
  * @brief Store HIT, limited by type to 9999 and to the effective HIT.
@@ -312,7 +303,7 @@ extern "C" s32 lib_character_limit_hit(const LibCharacterRecord* record, s32 hit
  * @param hit HIT to store.
  * @return Stored HIT, or zero for an invalid checksum.
  */
-extern "C" s32 lib_character_set_hit(LibCharacterRecord* record, s32 hit);
+s32 lib_character_set_hit(LibCharacterRecord* record, s32 hit);
 
 /**
  * @brief Limit defense by type to 9999 or 99999.
@@ -320,7 +311,7 @@ extern "C" s32 lib_character_set_hit(LibCharacterRecord* record, s32 hit);
  * @param defense Defense to limit.
  * @return Limited defense.
  */
-extern "C" s32 lib_character_limit_defense(const LibCharacterRecord* record, s32 defense);
+s32 lib_character_limit_defense(const LibCharacterRecord* record, s32 defense);
 
 /**
  * @brief Store defense, limited by type to 9999 or 99999 and to the effective defense.
@@ -328,15 +319,7 @@ extern "C" s32 lib_character_limit_defense(const LibCharacterRecord* record, s32
  * @param defense Defense to store.
  * @return Stored defense, or zero for an invalid checksum.
  */
-extern "C" s32 lib_character_set_defense(LibCharacterRecord* record, s32 defense);
-
-/**
- * @brief Limit stamina to zero through 9999.
- * @param equipment Unused equipment record.
- * @param stamina Stamina to limit.
- * @return Limited stamina.
- */
-extern "C" s32 lib_equipment_limit_stamina(const LibCharacterEquipment* equipment, s32 stamina);
+s32 lib_character_set_defense(LibCharacterRecord* record, s32 defense);
 
 /**
  * @brief Store stamina, limited to zero through 9999 and the effective stamina.
@@ -344,31 +327,7 @@ extern "C" s32 lib_equipment_limit_stamina(const LibCharacterEquipment* equipmen
  * @param stamina Stamina to store.
  * @return Stored stamina, or zero for an invalid checksum.
  */
-extern "C" s32 lib_equipment_set_stamina(LibCharacterEquipment* equipment, s32 stamina);
-
-/**
- * @brief Limit the knockback resistance by type to 255.
- * @param record Character record.
- * @param resistance Knockback resistance to limit.
- * @return Limited resistance.
- */
-extern "C" s32 lib_character_limit_knockback_resistance(const LibCharacterRecord* record, s32 resistance);
-
-/**
- * @brief Limit the knockback power by type to 255.
- * @param record Character record.
- * @param power Knockback power to limit.
- * @return Limited power.
- */
-extern "C" s32 lib_character_limit_knockback_power(const LibCharacterRecord* record, s32 power);
-
-/**
- * @brief Limit the critical rate to zero through 255.
- * @param record Unused character record.
- * @param rate Critical rate to limit.
- * @return Limited rate.
- */
-extern "C" s32 lib_character_limit_critical_rate(const LibCharacterRecord* record, s32 rate);
+s32 lib_equipment_set_stamina(LibCharacterEquipment* equipment, s32 stamina);
 
 /**
  * @brief Store the critical rate, limited to zero through 255 and the effective rate.
@@ -376,7 +335,7 @@ extern "C" s32 lib_character_limit_critical_rate(const LibCharacterRecord* recor
  * @param rate Critical rate to store.
  * @return Stored rate, or zero for an invalid checksum.
  */
-extern "C" s32 lib_character_set_critical_rate(LibCharacterRecord* record, s32 rate);
+s32 lib_character_set_critical_rate(LibCharacterRecord* record, s32 rate);
 
 /**
  * @brief Store the knockback power, limited by type to 255 and to the effective power.
@@ -384,7 +343,7 @@ extern "C" s32 lib_character_set_critical_rate(LibCharacterRecord* record, s32 r
  * @param power Knockback power to store.
  * @return Stored power, or zero for an invalid checksum.
  */
-extern "C" s32 lib_character_set_knockback_power(LibCharacterRecord* record, s32 power);
+s32 lib_character_set_knockback_power(LibCharacterRecord* record, s32 power);
 
 /**
  * @brief Store the knockback resistance, limited by type to 255 and to the effective resistance.
@@ -392,15 +351,7 @@ extern "C" s32 lib_character_set_knockback_power(LibCharacterRecord* record, s32
  * @param resistance Knockback resistance to store.
  * @return Stored resistance, or zero for an invalid checksum.
  */
-extern "C" s32 lib_character_set_knockback_resistance(LibCharacterRecord* record, s32 resistance);
-
-/**
- * @brief Limit luck to zero through 255.
- * @param equipment Unused equipment record.
- * @param luck Luck to limit.
- * @return Limited luck.
- */
-extern "C" s32 lib_equipment_limit_luck(const LibCharacterEquipment* equipment, s32 luck);
+s32 lib_character_set_knockback_resistance(LibCharacterRecord* record, s32 resistance);
 
 /**
  * @brief Store luck, limited to zero through 255 and the effective luck.
@@ -408,9 +359,9 @@ extern "C" s32 lib_equipment_limit_luck(const LibCharacterEquipment* equipment, 
  * @param luck Luck to store.
  * @return Stored luck, or zero for an invalid checksum.
  */
-extern "C" s32 lib_equipment_set_luck(LibCharacterEquipment* equipment, s32 luck);
+s32 lib_equipment_set_luck(LibCharacterEquipment* equipment, s32 luck);
 
-extern "C" ResidentObject1B64F8* D_001B64F8;
+extern ResidentObject1B64F8* g_game_state;
 
 /**
  * @brief Store the effective attack through the out-of-line helpers, lowering the current value to it.
@@ -425,7 +376,7 @@ static inline void raise_effective_attack(LibCharacterRecord* record, s32 value)
         record->encoded_effective_attack = value ^ 0x7DE3F7E3;
         record->attack_checksum = (record->checksum_salt ^ (record->encoded_attack ^ (record->encoded_base_attack + record->encoded_effective_attack)));
 
-        if (value < func_003FFE50(record))
+        if (value < record->func_003FFE50())
         {
             lib_character_set_attack(record, value);
         }
@@ -445,7 +396,7 @@ static inline void raise_effective_intelligence(LibCharacterRecord* record, s32 
         record->encoded_effective_intelligence = value ^ 0x7DE3F7E3;
         record->hit_checksum = (record->checksum_salt ^ (record->encoded_hit ^ (record->encoded_base_hit + record->encoded_effective_hit)));
 
-        if (value < lib_character_get_intelligence(record))
+        if (value < record->lib_character_get_intelligence())
         {
             lib_character_set_intelligence(record, value);
         }
@@ -465,7 +416,7 @@ static inline void raise_effective_hit(LibCharacterRecord* record, s32 value)
         record->encoded_effective_hit = value ^ 0x7DE3F7E3;
         record->hit_checksum = (record->checksum_salt ^ (record->encoded_hit ^ (record->encoded_base_hit + record->encoded_effective_hit)));
 
-        if (value < func_003FF8F0(record))
+        if (value < record->func_003FF8F0())
         {
             lib_character_set_hit(record, value);
         }
@@ -485,7 +436,7 @@ static inline void raise_effective_defense(LibCharacterRecord* record, s32 value
         record->encoded_effective_defense = value ^ 0x7DE3F7E3;
         record->defense_checksum = (record->checksum_salt ^ (record->encoded_defense ^ (record->encoded_base_defense + record->encoded_effective_defense)));
 
-        if (value < func_003FFAC0(record))
+        if (value < record->func_003FFAC0())
         {
             lib_character_set_defense(record, value);
         }
@@ -551,10 +502,10 @@ static inline void raise_effective_stamina(LibCharacterEquipment* equipment, s32
 {
     if (equipment->stamina_checksum == (equipment->checksum_salt ^ (equipment->encoded_stamina ^ (equipment->encoded_base_stamina + equipment->encoded_effective_stamina))))
     {
-        value = lib_equipment_limit_stamina(equipment, value);
+        value = equipment->lib_equipment_limit_stamina(value);
         equipment->encoded_effective_stamina = value ^ 0x7E93;
 
-        if (func_003FF0C0(equipment) > (equipment->encoded_effective_stamina ^ 0x7E93))
+        if (equipment->func_003FF0C0() > (equipment->encoded_effective_stamina ^ 0x7E93))
         {
             lib_equipment_set_stamina(equipment, equipment->encoded_effective_stamina ^ 0x7E93);
         }
@@ -576,7 +527,7 @@ static inline s32 lower_knockback_resistance(LibCharacterRecord* record, s32 res
         return 0;
     }
 
-    resistance = lib_character_limit_knockback_resistance(record, resistance);
+    resistance = record->lib_character_limit_knockback_resistance(resistance);
 
     if (resistance > (record->encoded_effective_knockback_resistance ^ 0x7E93))
     {
@@ -601,7 +552,7 @@ static inline s32 lower_knockback_power(LibCharacterRecord* record, s32 power)
         return 0;
     }
 
-    power = lib_character_limit_knockback_power(record, power);
+    power = record->lib_character_limit_knockback_power(power);
 
     if (power > (record->encoded_effective_knockback_power ^ 0x7E93))
     {
@@ -688,11 +639,11 @@ static inline void raise_effective_critical_rate(LibCharacterRecord* record, s32
 {
     if (record->critical_rate_checksum == (record->checksum_salt ^ (record->encoded_critical_rate ^ (record->encoded_base_critical_rate + record->encoded_effective_critical_rate))))
     {
-        value = lib_character_limit_critical_rate(record, value);
+        value = record->lib_character_limit_critical_rate(value);
         record->encoded_effective_critical_rate = value ^ 0x7E93;
         record->critical_rate_checksum = (record->checksum_salt ^ (record->encoded_critical_rate ^ (record->encoded_base_critical_rate + record->encoded_effective_critical_rate)));
 
-        if (value < func_003FF500(record))
+        if (value < record->func_003FF500())
         {
             lib_character_set_critical_rate(record, value);
         }
@@ -723,11 +674,11 @@ static inline void raise_effective_knockback_power(LibCharacterRecord* record, s
 {
     if (record->knockback_power_checksum == (record->checksum_salt ^ (record->encoded_knockback_power ^ (record->encoded_base_knockback_power + record->encoded_effective_knockback_power))))
     {
-        value = lib_character_limit_knockback_power(record, value);
+        value = record->lib_character_limit_knockback_power(value);
         record->encoded_effective_knockback_power = value ^ 0x7E93;
         record->knockback_power_checksum = (record->checksum_salt ^ (record->encoded_knockback_power ^ (record->encoded_base_knockback_power + record->encoded_effective_knockback_power)));
 
-        if (value < func_003FF3A0(record))
+        if (value < record->func_003FF3A0())
         {
             lib_character_set_knockback_power(record, value);
         }
@@ -759,11 +710,11 @@ static inline void raise_effective_knockback_resistance(LibCharacterRecord* reco
 {
     if (record->knockback_resistance_checksum == (record->checksum_salt ^ (record->encoded_knockback_resistance ^ (record->encoded_base_knockback_resistance + record->encoded_effective_knockback_resistance))))
     {
-        value = lib_character_limit_knockback_resistance(record, value);
+        value = record->lib_character_limit_knockback_resistance(value);
         record->encoded_effective_knockback_resistance = value ^ 0x7E93;
         record->knockback_resistance_checksum = (record->checksum_salt ^ (record->encoded_knockback_resistance ^ (record->encoded_base_knockback_resistance + record->encoded_effective_knockback_resistance)));
 
-        if (value < func_003FF210(record))
+        if (value < record->func_003FF210())
         {
             lib_character_set_knockback_resistance(record, value);
         }
@@ -809,11 +760,11 @@ static inline void raise_effective_luck(LibCharacterEquipment* equipment, s32 va
 {
     if (equipment->luck_checksum == (equipment->checksum_salt ^ (equipment->encoded_luck ^ (equipment->encoded_base_luck + equipment->encoded_effective_luck))))
     {
-        value = lib_equipment_limit_luck(equipment, value);
+        value = equipment->lib_equipment_limit_luck(value);
         equipment->encoded_effective_luck = value ^ 0x7E93;
         equipment->luck_checksum = (equipment->checksum_salt ^ (equipment->encoded_luck ^ (equipment->encoded_base_luck + equipment->encoded_effective_luck)));
 
-        if (value < func_003FEFA0(equipment))
+        if (value < equipment->func_003FEFA0())
         {
             lib_equipment_set_luck(equipment, value);
         }
@@ -953,7 +904,7 @@ static inline u16 item_definition_index(ItemCreationAllocationRecord* item)
  * @param candidate_slot Equipment slot the candidate replaces.
  * @return One, or zero when either record is null.
  */
-extern "C" s32 lib_character_recalculate_stats(LibCharacterRecord* record, LibCharacterEquipment* equipment,
+s32 lib_character_recalculate_stats(LibCharacterRecord* record, LibCharacterEquipment* equipment,
                                                ItemCreationAllocationRecord* candidate, s32 candidate_slot)
 {
     if (!record || !equipment)
@@ -1012,7 +963,7 @@ extern "C" s32 lib_character_recalculate_stats(LibCharacterRecord* record, LibCh
                 continue;
             }
 
-            LibGameState* state = reinterpret_cast<LibGameState*>(D_001B64F8);
+            LibGameState* state = reinterpret_cast<LibGameState*>(g_game_state);
 
             if (lib_allocation_id_valid(item_id))
             {
@@ -1497,7 +1448,7 @@ extern "C" s32 lib_character_recalculate_stats(LibCharacterRecord* record, LibCh
     set_equipment_stamina(equipment, equipment_effective_stamina(equipment));
     raise_effective_luck(equipment, luck_rate * equipment_effective_luck(equipment) / 100);
     set_equipment_luck(equipment, equipment_effective_luck(equipment));
-    func_00409A10(equipment);
+    equipment->func_00409A10();
     return 1;
 }
 
@@ -1507,7 +1458,7 @@ extern "C" s32 lib_character_recalculate_stats(LibCharacterRecord* record, LibCh
  * @param luck Luck to store.
  * @return Stored luck, or zero for an invalid checksum.
  */
-extern "C" s32 lib_equipment_set_luck(LibCharacterEquipment* equipment, s32 luck)
+s32 lib_equipment_set_luck(LibCharacterEquipment* equipment, s32 luck)
 {
     if (equipment->luck_checksum != (equipment->checksum_salt ^ (equipment->encoded_luck ^ (equipment->encoded_base_luck + equipment->encoded_effective_luck))))
     {
@@ -1528,26 +1479,24 @@ extern "C" s32 lib_equipment_set_luck(LibCharacterEquipment* equipment, s32 luck
 
 /**
  * @brief Decode luck after validating its checksum.
- * @param equipment Character equipment record.
  * @return Luck, or zero for an invalid checksum.
  */
-s32 func_003FEFA0(const LibCharacterEquipment* equipment)
+s32 LibCharacterEquipment::func_003FEFA0() const
 {
-    if (equipment->luck_checksum != (equipment->checksum_salt ^ (equipment->encoded_luck ^ (equipment->encoded_base_luck + equipment->encoded_effective_luck))))
+    if (luck_checksum != (checksum_salt ^ (encoded_luck ^ (encoded_base_luck + encoded_effective_luck))))
     {
         return 0;
     }
 
-    return equipment->encoded_luck ^ 0x7E93;
+    return encoded_luck ^ 0x7E93;
 }
 
 /**
  * @brief Limit luck to zero through 255.
- * @param equipment Unused equipment record.
  * @param luck Luck to limit.
  * @return Limited luck.
  */
-extern "C" s32 lib_equipment_limit_luck(const LibCharacterEquipment* equipment, s32 luck)
+s32 LibCharacterEquipment::lib_equipment_limit_luck(s32 luck) const
 {
     return limit_value(luck, 0, 255);
 }
@@ -1558,7 +1507,7 @@ extern "C" s32 lib_equipment_limit_luck(const LibCharacterEquipment* equipment, 
  * @param stamina Stamina to store.
  * @return Stored stamina, or zero for an invalid checksum.
  */
-extern "C" s32 lib_equipment_set_stamina(LibCharacterEquipment* equipment, s32 stamina)
+s32 lib_equipment_set_stamina(LibCharacterEquipment* equipment, s32 stamina)
 {
     if (equipment->stamina_checksum != (equipment->checksum_salt ^ (equipment->encoded_stamina ^ (equipment->encoded_base_stamina + equipment->encoded_effective_stamina))))
     {
@@ -1579,27 +1528,25 @@ extern "C" s32 lib_equipment_set_stamina(LibCharacterEquipment* equipment, s32 s
 
 /**
  * @brief Decode stamina after validating its checksum.
- * @param equipment Character equipment record.
  * @return Stamina, or zero for an invalid checksum.
  */
-s32 func_003FF0C0(const LibCharacterEquipment* equipment)
+s32 LibCharacterEquipment::func_003FF0C0() const
 {
-    if (equipment->stamina_checksum
-        != (equipment->checksum_salt ^ (equipment->encoded_stamina ^ (equipment->encoded_base_stamina + equipment->encoded_effective_stamina))))
+    if (stamina_checksum
+        != (checksum_salt ^ (encoded_stamina ^ (encoded_base_stamina + encoded_effective_stamina))))
     {
         return 0;
     }
 
-    return equipment->encoded_stamina ^ 0x7E93;
+    return encoded_stamina ^ 0x7E93;
 }
 
 /**
  * @brief Limit stamina to zero through 9999.
- * @param equipment Unused equipment record.
  * @param stamina Stamina to limit.
  * @return Limited stamina.
  */
-extern "C" s32 lib_equipment_limit_stamina(const LibCharacterEquipment* equipment, s32 stamina)
+s32 LibCharacterEquipment::lib_equipment_limit_stamina(s32 stamina) const
 {
     return limit_value(stamina, 0, 9999);
 }
@@ -1610,7 +1557,7 @@ extern "C" s32 lib_equipment_limit_stamina(const LibCharacterEquipment* equipmen
  * @param resistance Knockback resistance to store.
  * @return Stored resistance, or zero for an invalid checksum.
  */
-extern "C" s32 lib_character_set_knockback_resistance(LibCharacterRecord* record, s32 resistance)
+s32 lib_character_set_knockback_resistance(LibCharacterRecord* record, s32 resistance)
 {
     if (record->knockback_resistance_checksum != (record->checksum_salt ^ (record->encoded_knockback_resistance ^ (record->encoded_base_knockback_resistance + record->encoded_effective_knockback_resistance))))
     {
@@ -1631,30 +1578,28 @@ extern "C" s32 lib_character_set_knockback_resistance(LibCharacterRecord* record
 
 /**
  * @brief Decode knockback resistance after validating its checksum.
- * @param record Character record.
  * @return Knockback resistance, or zero for an invalid checksum.
  */
-s32 func_003FF210(const LibCharacterRecord* record)
+s32 LibCharacterRecord::func_003FF210() const
 {
-    if (record->knockback_resistance_checksum
-        != (record->checksum_salt
-            ^ (record->encoded_knockback_resistance ^ (record->encoded_base_knockback_resistance + record->encoded_effective_knockback_resistance))))
+    if (knockback_resistance_checksum
+        != (checksum_salt
+            ^ (encoded_knockback_resistance ^ (encoded_base_knockback_resistance + encoded_effective_knockback_resistance))))
     {
         return 0;
     }
 
-    return record->encoded_knockback_resistance ^ 0x7E93;
+    return encoded_knockback_resistance ^ 0x7E93;
 }
 
 /**
  * @brief Limit the knockback resistance by type to 255.
- * @param record Character record.
  * @param resistance Knockback resistance to limit.
  * @return Limited resistance.
  */
-extern "C" s32 lib_character_limit_knockback_resistance(const LibCharacterRecord* record, s32 resistance)
+s32 LibCharacterRecord::lib_character_limit_knockback_resistance(s32 resistance) const
 {
-    return limit_by_type(record, resistance, 255, 255);
+    return limit_by_type(this, resistance, 255, 255);
 }
 
 /**
@@ -1663,7 +1608,7 @@ extern "C" s32 lib_character_limit_knockback_resistance(const LibCharacterRecord
  * @param power Knockback power to store.
  * @return Stored power, or zero for an invalid checksum.
  */
-extern "C" s32 lib_character_set_knockback_power(LibCharacterRecord* record, s32 power)
+s32 lib_character_set_knockback_power(LibCharacterRecord* record, s32 power)
 {
     if (record->knockback_power_checksum != (record->checksum_salt ^ (record->encoded_knockback_power ^ (record->encoded_base_knockback_power + record->encoded_effective_knockback_power))))
     {
@@ -1684,29 +1629,27 @@ extern "C" s32 lib_character_set_knockback_power(LibCharacterRecord* record, s32
 
 /**
  * @brief Decode knockback power after validating its checksum.
- * @param record Character record.
  * @return Knockback power, or zero for an invalid checksum.
  */
-s32 func_003FF3A0(const LibCharacterRecord* record)
+s32 LibCharacterRecord::func_003FF3A0() const
 {
-    if (record->knockback_power_checksum
-        != (record->checksum_salt ^ (record->encoded_knockback_power ^ (record->encoded_base_knockback_power + record->encoded_effective_knockback_power))))
+    if (knockback_power_checksum
+        != (checksum_salt ^ (encoded_knockback_power ^ (encoded_base_knockback_power + encoded_effective_knockback_power))))
     {
         return 0;
     }
 
-    return record->encoded_knockback_power ^ 0x7E93;
+    return encoded_knockback_power ^ 0x7E93;
 }
 
 /**
  * @brief Limit the knockback power by type to 255.
- * @param record Character record.
  * @param power Knockback power to limit.
  * @return Limited power.
  */
-extern "C" s32 lib_character_limit_knockback_power(const LibCharacterRecord* record, s32 power)
+s32 LibCharacterRecord::lib_character_limit_knockback_power(s32 power) const
 {
-    return limit_by_type(record, power, 255, 255);
+    return limit_by_type(this, power, 255, 255);
 }
 
 /**
@@ -1715,7 +1658,7 @@ extern "C" s32 lib_character_limit_knockback_power(const LibCharacterRecord* rec
  * @param rate Critical rate to store.
  * @return Stored rate, or zero for an invalid checksum.
  */
-extern "C" s32 lib_character_set_critical_rate(LibCharacterRecord* record, s32 rate)
+s32 lib_character_set_critical_rate(LibCharacterRecord* record, s32 rate)
 {
     if (record->critical_rate_checksum != (record->checksum_salt ^ (record->encoded_critical_rate ^ (record->encoded_base_critical_rate + record->encoded_effective_critical_rate))))
     {
@@ -1736,27 +1679,25 @@ extern "C" s32 lib_character_set_critical_rate(LibCharacterRecord* record, s32 r
 
 /**
  * @brief Decode the critical rate after validating its checksum.
- * @param record Character record.
  * @return Critical rate, or zero for an invalid checksum.
  */
-s32 func_003FF500(const LibCharacterRecord* record)
+s32 LibCharacterRecord::func_003FF500() const
 {
-    if (record->critical_rate_checksum
-        != (record->checksum_salt ^ (record->encoded_critical_rate ^ (record->encoded_base_critical_rate + record->encoded_effective_critical_rate))))
+    if (critical_rate_checksum
+        != (checksum_salt ^ (encoded_critical_rate ^ (encoded_base_critical_rate + encoded_effective_critical_rate))))
     {
         return 0;
     }
 
-    return record->encoded_critical_rate ^ 0x7E93;
+    return encoded_critical_rate ^ 0x7E93;
 }
 
 /**
  * @brief Limit the critical rate to zero through 255.
- * @param record Unused character record.
  * @param rate Critical rate to limit.
  * @return Limited rate.
  */
-extern "C" s32 lib_character_limit_critical_rate(const LibCharacterRecord* record, s32 rate)
+s32 LibCharacterRecord::lib_character_limit_critical_rate(s32 rate) const
 {
     return limit_value(rate, 0, 255);
 }
@@ -1770,7 +1711,7 @@ extern "C" s32 lib_character_limit_critical_rate(const LibCharacterRecord* recor
  * @param agility Effective agility.
  * @return Stored effective agility, or zero for an invalid checksum.
  */
-extern "C" s32 lib_character_set_effective_agility(LibCharacterRecord* record, s32 agility)
+s32 lib_character_set_effective_agility(LibCharacterRecord* record, s32 agility)
 {
     if (record->agility_checksum != (record->checksum_salt ^ (record->encoded_agility ^ (record->encoded_base_agility + record->encoded_effective_agility))))
     {
@@ -1812,7 +1753,7 @@ s32 lib_character_get_effective_agility(const LibCharacterRecord* record)
  * @param agility Agility to limit.
  * @return Limited agility.
  */
-extern "C" s32 lib_character_limit_agility(const LibCharacterRecord* record, s32 agility)
+s32 lib_character_limit_agility(const LibCharacterRecord* record, s32 agility)
 {
     return limit_by_type(record, agility, 9999, 9999);
 }
@@ -1823,7 +1764,7 @@ extern "C" s32 lib_character_limit_agility(const LibCharacterRecord* record, s32
  * @param hit HIT to store.
  * @return Stored HIT, or zero for an invalid checksum.
  */
-extern "C" s32 lib_character_set_hit(LibCharacterRecord* record, s32 hit)
+s32 lib_character_set_hit(LibCharacterRecord* record, s32 hit)
 {
     if (record->hit_checksum != (record->checksum_salt ^ (record->encoded_hit ^ (record->encoded_base_hit + record->encoded_effective_hit))))
     {
@@ -1844,19 +1785,18 @@ extern "C" s32 lib_character_set_hit(LibCharacterRecord* record, s32 hit)
 
 /**
  * @brief Decode HIT after validating its checksum.
- * @param record Character record.
  * @return HIT, or zero for an invalid checksum.
  */
-s32 func_003FF8F0(const LibCharacterRecord* record)
+s32 LibCharacterRecord::func_003FF8F0() const
 {
-    u32 check = record->checksum_salt ^ (record->encoded_hit ^ (record->encoded_base_hit + record->encoded_effective_hit));
+    u32 check = checksum_salt ^ (encoded_hit ^ (encoded_base_hit + encoded_effective_hit));
 
-    if (record->hit_checksum != check)
+    if (hit_checksum != check)
     {
         return 0;
     }
 
-    return record->encoded_hit ^ 0x7DE3F7E3;
+    return encoded_hit ^ 0x7DE3F7E3;
 }
 
 /**
@@ -1865,7 +1805,7 @@ s32 func_003FF8F0(const LibCharacterRecord* record)
  * @param hit HIT to limit.
  * @return Limited HIT.
  */
-extern "C" s32 lib_character_limit_hit(const LibCharacterRecord* record, s32 hit)
+s32 lib_character_limit_hit(const LibCharacterRecord* record, s32 hit)
 {
     return limit_by_type(record, hit, 9999, 9999);
 }
@@ -1876,7 +1816,7 @@ extern "C" s32 lib_character_limit_hit(const LibCharacterRecord* record, s32 hit
  * @param defense Defense to store.
  * @return Stored defense, or zero for an invalid checksum.
  */
-extern "C" s32 lib_character_set_defense(LibCharacterRecord* record, s32 defense)
+s32 lib_character_set_defense(LibCharacterRecord* record, s32 defense)
 {
     if (record->defense_checksum != (record->checksum_salt ^ (record->encoded_defense ^ (record->encoded_base_defense + record->encoded_effective_defense))))
     {
@@ -1897,19 +1837,18 @@ extern "C" s32 lib_character_set_defense(LibCharacterRecord* record, s32 defense
 
 /**
  * @brief Decode defense after validating its checksum.
- * @param record Character record.
  * @return Defense, or zero for an invalid checksum.
  */
-s32 func_003FFAC0(const LibCharacterRecord* record)
+s32 LibCharacterRecord::func_003FFAC0() const
 {
-    u32 check = record->checksum_salt ^ (record->encoded_defense ^ (record->encoded_base_defense + record->encoded_effective_defense));
+    u32 check = checksum_salt ^ (encoded_defense ^ (encoded_base_defense + encoded_effective_defense));
 
-    if (record->defense_checksum != check)
+    if (defense_checksum != check)
     {
         return 0;
     }
 
-    return record->encoded_defense ^ 0x7DE3F7E3;
+    return encoded_defense ^ 0x7DE3F7E3;
 }
 
 /**
@@ -1918,7 +1857,7 @@ s32 func_003FFAC0(const LibCharacterRecord* record)
  * @param defense Defense to limit.
  * @return Limited defense.
  */
-extern "C" s32 lib_character_limit_defense(const LibCharacterRecord* record, s32 defense)
+s32 lib_character_limit_defense(const LibCharacterRecord* record, s32 defense)
 {
     return limit_by_type_above(record, defense, 9999, 9999, 99999, 99999);
 }
@@ -1929,7 +1868,7 @@ extern "C" s32 lib_character_limit_defense(const LibCharacterRecord* record, s32
  * @param intelligence Intelligence to store.
  * @return Stored intelligence, or zero for an invalid checksum.
  */
-extern "C" s32 lib_character_set_intelligence(LibCharacterRecord* record, s32 intelligence)
+s32 lib_character_set_intelligence(LibCharacterRecord* record, s32 intelligence)
 {
     if (record->hit_checksum != (record->checksum_salt ^ (record->encoded_hit ^ (record->encoded_base_hit + record->encoded_effective_hit))))
     {
@@ -1950,19 +1889,18 @@ extern "C" s32 lib_character_set_intelligence(LibCharacterRecord* record, s32 in
 
 /**
  * @brief Decode intelligence after validating the HIT checksum.
- * @param record Character record.
  * @return Intelligence, or zero for an invalid checksum.
  */
-extern "C" s32 lib_character_get_intelligence(const LibCharacterRecord* record)
+s32 LibCharacterRecord::lib_character_get_intelligence() const
 {
-    u32 check = record->checksum_salt ^ (record->encoded_hit ^ (record->encoded_base_hit + record->encoded_effective_hit));
+    u32 check = checksum_salt ^ (encoded_hit ^ (encoded_base_hit + encoded_effective_hit));
 
-    if (record->hit_checksum != check)
+    if (hit_checksum != check)
     {
         return 0;
     }
 
-    return record->encoded_intelligence ^ 0x7DE3F7E3;
+    return encoded_intelligence ^ 0x7DE3F7E3;
 }
 
 /**
@@ -1971,7 +1909,7 @@ extern "C" s32 lib_character_get_intelligence(const LibCharacterRecord* record)
  * @param intelligence Intelligence to limit.
  * @return Limited intelligence.
  */
-extern "C" s32 lib_character_limit_intelligence(const LibCharacterRecord* record, s32 intelligence)
+s32 lib_character_limit_intelligence(const LibCharacterRecord* record, s32 intelligence)
 {
     return limit_by_type(record, intelligence, 9999, 9999);
 }
@@ -1982,7 +1920,7 @@ extern "C" s32 lib_character_limit_intelligence(const LibCharacterRecord* record
  * @param attack Attack to store.
  * @return Stored attack, or zero for an invalid checksum.
  */
-extern "C" s32 lib_character_set_attack(LibCharacterRecord* record, s32 attack)
+s32 lib_character_set_attack(LibCharacterRecord* record, s32 attack)
 {
     if (record->attack_checksum != (record->checksum_salt ^ (record->encoded_attack ^ (record->encoded_base_attack + record->encoded_effective_attack))))
     {
@@ -2003,19 +1941,18 @@ extern "C" s32 lib_character_set_attack(LibCharacterRecord* record, s32 attack)
 
 /**
  * @brief Decode attack after validating its checksum.
- * @param record Character record.
  * @return Attack, or zero for an invalid checksum.
  */
-s32 func_003FFE50(const LibCharacterRecord* record)
+s32 LibCharacterRecord::func_003FFE50() const
 {
-    u32 check = record->checksum_salt ^ (record->encoded_attack ^ (record->encoded_base_attack + record->encoded_effective_attack));
+    u32 check = checksum_salt ^ (encoded_attack ^ (encoded_base_attack + encoded_effective_attack));
 
-    if (record->attack_checksum != check)
+    if (attack_checksum != check)
     {
         return 0;
     }
 
-    return record->encoded_attack ^ 0x7DE3F7E3;
+    return encoded_attack ^ 0x7DE3F7E3;
 }
 
 /**
@@ -2024,7 +1961,7 @@ s32 func_003FFE50(const LibCharacterRecord* record)
  * @param attack Attack to limit.
  * @return Limited attack.
  */
-extern "C" s32 lib_character_limit_attack(const LibCharacterRecord* record, s32 attack)
+s32 lib_character_limit_attack(const LibCharacterRecord* record, s32 attack)
 {
     return limit_by_type(record, attack, 9999, 99999);
 }
@@ -2107,7 +2044,7 @@ static inline s32 lib_record_level(LibCharacterRecord* record)
  * @param equipment Character equipment record.
  * @return The skill's index plus one, or zero when none was learned or the level table fails its check.
  */
-extern "C" s32 func_003FFF10(void* object, LibCharacterRecord* record, LibCharacterEquipment* equipment)
+s32 func_003FFF10(void* object, LibCharacterRecord* record, LibCharacterEquipment* equipment)
 {
     u8* levels;
     s32 learned = -1;
@@ -2157,7 +2094,7 @@ extern "C" s32 func_003FFF10(void* object, LibCharacterRecord* record, LibCharac
  * @param equipment Character equipment record.
  * @return The symbology's code, or zero when none was learned or the level list fails its check.
  */
-extern "C" s32 func_00400350(void* object, const LibCharacterRecord* record, LibCharacterEquipment* equipment)
+s32 func_00400350(void* object, const LibCharacterRecord* record, LibCharacterEquipment* equipment)
 {
     LibCodeList* list;
     const u8* level;
@@ -2202,7 +2139,7 @@ extern "C" s32 func_00400350(void* object, const LibCharacterRecord* record, Lib
  * @param equipment Character equipment record.
  * @return The battle skill's code, or zero when none was learned or the level table fails its check.
  */
-extern "C" s32 func_004005C0(void* object, const LibCharacterRecord* record, LibCharacterEquipment* equipment)
+s32 func_004005C0(void* object, const LibCharacterRecord* record, LibCharacterEquipment* equipment)
 {
     LibCodeTable* table;
     const u8* level;
@@ -2300,9 +2237,29 @@ static inline void store_equipment_cp(LibCharacterEquipment* equipment, s32 cp)
     }
 }
 
+struct LibCharacterEquipment;
+struct LibCharacterRecord;
+
 /** Level-up report; func_00400830 adds the SP and CP it gave. */
 struct LibLevelUpReport
 {
+    /**
+     * @brief Grow a character's HP, MP, SP and CP for reaching a level, by character type.
+     * @param record Character record.
+     * @param equipment Character equipment record.
+     * @param level New level.
+     */
+    void func_00400830(LibCharacterRecord* record, LibCharacterEquipment* equipment, s32 level);
+
+    /**
+     * @brief Level a character up while its experience reaches the next threshold: HP and MP every pass of a full level
+     *        up, then attack, intelligence, hit, defense, stamina and agility by the type's growth row.
+     * @param record Character record.
+     * @param equipment Character equipment record.
+     * @return Number of levels gained.
+     */
+    s32 func_00401780(LibCharacterRecord* record, LibCharacterEquipment* equipment);
+
     u8 unk000[0x4FC];
     u32 unk4fc;
     s32 sp_gained;
@@ -2311,12 +2268,11 @@ struct LibLevelUpReport
 
 /**
  * @brief Grow a character's HP, MP, SP and CP for reaching a level, by character type.
- * @param report Level-up report; the SP and CP given are added to it.
  * @param record Character record.
  * @param equipment Character equipment record.
  * @param level New level.
  */
-extern "C" void func_00400830(LibLevelUpReport* report, LibCharacterRecord* record, LibCharacterEquipment* equipment, s32 level)
+void LibLevelUpReport::func_00400830(LibCharacterRecord* record, LibCharacterEquipment* equipment, s32 level)
 {
     s32 type = record->character_id;
     s32 hp_growth;
@@ -2436,7 +2392,7 @@ extern "C" void func_00400830(LibLevelUpReport* report, LibCharacterRecord* reco
 
     s32 current = equipment_sp(equipment);
     store_equipment_sp(equipment, current + sp);
-    report->sp_gained += sp;
+    this->sp_gained += sp;
     const u8* table = D_001B64DC + (type - 1) * 32;
     s32 cp = -1;
     s32 level_sum = 0;
@@ -2459,7 +2415,7 @@ extern "C" void func_00400830(LibLevelUpReport* report, LibCharacterRecord* reco
         cp = 0;
     }
 
-    report->cp_gained += cp;
+    this->cp_gained += cp;
     store_equipment_cp(equipment, equipment_cp(equipment) + cp);
 }
 
@@ -2556,15 +2512,14 @@ static inline s32 character_experience(const LibCharacterRecord* record)
 /**
  * @brief Level a character up while its experience reaches the next threshold: HP and MP every pass of a full level
  *        up, then attack, intelligence, hit, defense, stamina and agility by the type's growth row.
- * @param report Level-up report; its SP and CP totals are cleared first.
  * @param record Character record.
  * @param equipment Character equipment record.
  * @return Number of levels gained.
  */
-extern "C" s32 func_00401780(LibLevelUpReport* report, LibCharacterRecord* record, LibCharacterEquipment* equipment)
+s32 LibLevelUpReport::func_00401780(LibCharacterRecord* record, LibCharacterEquipment* equipment)
 {
-    report->sp_gained = 0;
-    report->cp_gained = 0;
+    sp_gained = 0;
+    cp_gained = 0;
 
     // TODO: The game writes every level-255 test as an offset compare like this one.
     if (lib_record_level(record) + 0x1AF == 0x2AE || lib_character_base_level(record) + 0x18F == 0x28E)
@@ -2576,7 +2531,7 @@ extern "C" s32 func_00401780(LibLevelUpReport* report, LibCharacterRecord* recor
 
     for (s32 i = 0; i < 0x13F; i++)
     {
-        sum += reinterpret_cast<s32*>(report)[i];
+        sum += reinterpret_cast<s32*>(this)[i];
     }
 
     s32 count;
@@ -2597,7 +2552,7 @@ extern "C" s32 func_00401780(LibLevelUpReport* report, LibCharacterRecord* recor
 
     s32 bonus = count / 3;
     s32 levels = 0;
-    s32* thresholds = reinterpret_cast<s32*>(report) + (report->unk4fc ^ 0x400013B);
+    s32* thresholds = reinterpret_cast<s32*>(this) + (this->unk4fc ^ 0x400013B);
     s32 type = record->character_id - 1;
     u8* row = D_001B64C0 + type * 13;
 
@@ -2612,7 +2567,7 @@ extern "C" s32 func_00401780(LibLevelUpReport* report, LibCharacterRecord* recor
 
         if (count == 3)
         {
-            func_00400830(report, record, equipment, lib_record_level(record) + 1);
+            func_00400830(record, equipment, lib_record_level(record) + 1);
         }
 
         s32 row_sum = 0;
@@ -2637,7 +2592,7 @@ extern "C" s32 func_00401780(LibLevelUpReport* report, LibCharacterRecord* recor
             case 0:
                 if (count != 3)
                 {
-                    growth = (D_001B65B8 = 1664525L * D_001B65B8 + 1013904223L) % 6 - 3;
+                    growth = (g_random_seed = 1664525L * g_random_seed + 1013904223L) % 6 - 3;
                 }
 
                 raise_base_attack(record, growth + character_base_attack(record));
@@ -2703,7 +2658,7 @@ extern "C" s32 func_00401780(LibLevelUpReport* report, LibCharacterRecord* recor
  * @param total Optional destination for the level's experience total.
  * @return Remaining experience, zero below level two, or 999999999 from level 256.
  */
-extern "C" s32 func_004028C0(LibExperienceTable* table, s32 level, LibCharacterRecord* record, s32* total)
+s32 func_004028C0(LibExperienceTable* table, s32 level, LibCharacterRecord* record, s32* total)
 {
     u8 out_of_range = 0;
     s32 result;
@@ -2795,105 +2750,67 @@ LibExperienceTable::LibExperienceTable()
     encoded_offset = offset ^ 0x400013B;
 }
 
-extern "C" s32 func_00404CC0(LibCharacterEquipment* equipment, s32 value);
+u32 func_00405440(void* object, const u8* data, s32 count);
 
-extern "C" s32 func_00404CD0(LibCharacterEquipment* equipment, s32 strategy);
+u32 func_00405530(void* object, const s16* data, s32 size);
 
-extern "C" s32 func_00404CE0(LibCharacterEquipment* equipment, s32 strategy);
+s32 func_00407640(LibCharacterRecord* record, s32 flags);
 
-extern "C" u32 func_00405440(void* object, const u8* data, s32 count);
+s32 lib_character_set_agility(LibCharacterRecord* record, s32 agility);
 
-extern "C" u32 func_00405530(void* object, const s16* data, s32 size);
+s32 lib_character_set_base_agility(LibCharacterRecord* record, s32 agility);
 
-extern "C" float func_00406AB0(LibCharacterRecord* record, float value);
+s32 lib_character_set_base_attack(LibCharacterRecord* record, s32 attack);
 
-extern "C" s32 func_00406C60(LibCharacterRecord* record, s32 base_mp);
+s32 lib_character_set_base_critical_rate(LibCharacterRecord* record, s32 rate);
 
-extern "C" s32 func_00407050(LibCharacterRecord* record, s32 base_hp);
+s32 lib_character_set_base_defense(LibCharacterRecord* record, s32 defense);
 
-extern "C" s32 func_00407640(LibCharacterRecord* record, s32 flags);
+s32 lib_character_set_base_hit(LibCharacterRecord* record, s32 hit);
 
-extern "C" s16 func_004076B0(LibCharacterRecord* record, s16 type);
+s32 lib_character_set_base_intelligence(LibCharacterRecord* record, s32 intelligence);
 
-extern "C" s16 func_004076C0(LibCharacterRecord* record, s16 id);
+s32 lib_character_set_base_knockback_power(LibCharacterRecord* record, s32 power);
 
-extern "C" s32 lib_character_set_agility(LibCharacterRecord* record, s32 agility);
+s32 lib_character_set_base_knockback_resistance(LibCharacterRecord* record, s32 resistance);
 
-extern "C" s32 lib_character_set_base_agility(LibCharacterRecord* record, s32 agility);
+s32 lib_character_set_base_level(LibCharacterRecord* record, s32 level);
 
-extern "C" s32 lib_character_set_base_attack(LibCharacterRecord* record, s32 attack);
+s32 lib_character_set_effective_attack(LibCharacterRecord* record, s32 attack);
 
-extern "C" s32 lib_character_set_base_critical_rate(LibCharacterRecord* record, s32 rate);
+s32 lib_character_set_effective_critical_rate(LibCharacterRecord* record, s32 rate);
 
-extern "C" s32 lib_character_set_base_defense(LibCharacterRecord* record, s32 defense);
+s32 lib_character_set_effective_defense(LibCharacterRecord* record, s32 defense);
 
-extern "C" s32 lib_character_set_base_hit(LibCharacterRecord* record, s32 hit);
+s32 lib_character_set_effective_hit(LibCharacterRecord* record, s32 hit);
 
-extern "C" s32 lib_character_set_base_intelligence(LibCharacterRecord* record, s32 intelligence);
+s32 lib_character_set_effective_intelligence(LibCharacterRecord* record, s32 intelligence);
 
-extern "C" s32 lib_character_set_base_knockback_power(LibCharacterRecord* record, s32 power);
+s32 lib_character_set_effective_knockback_power(LibCharacterRecord* record, s32 power);
 
-extern "C" s32 lib_character_set_base_knockback_resistance(LibCharacterRecord* record, s32 resistance);
+s32 lib_character_set_effective_knockback_resistance(LibCharacterRecord* record, s32 resistance);
 
-extern "C" s32 lib_character_set_base_level(LibCharacterRecord* record, s32 level);
+s32 lib_character_set_experience(LibCharacterRecord* record, s32 experience);
 
-extern "C" s32 lib_character_set_base_mp(LibCharacterRecord* record, s32 base_mp);
+s32 lib_character_set_level(LibCharacterRecord* record, s32 level);
 
-extern "C" s32 lib_character_set_effective_attack(LibCharacterRecord* record, s32 attack);
+void lib_equipment_clear_battle_skill_index(LibCharacterEquipment* equipment, s32 index);
 
-extern "C" s32 lib_character_set_effective_critical_rate(LibCharacterRecord* record, s32 rate);
+s32 lib_equipment_set_base_luck(LibCharacterEquipment* equipment, s32 luck);
 
-extern "C" s32 lib_character_set_effective_defense(LibCharacterRecord* record, s32 defense);
+s32 lib_equipment_set_base_stamina(LibCharacterEquipment* equipment, s32 stamina);
 
-extern "C" s32 lib_character_set_effective_hit(LibCharacterRecord* record, s32 hit);
+void lib_equipment_set_cp(LibCharacterEquipment* equipment, s32 cp);
 
-extern "C" s32 lib_character_set_effective_intelligence(LibCharacterRecord* record, s32 intelligence);
+s32 lib_equipment_set_effective_luck(LibCharacterEquipment* equipment, s32 luck);
 
-extern "C" s32 lib_character_set_effective_knockback_power(LibCharacterRecord* record, s32 power);
+s32 lib_equipment_set_effective_stamina(LibCharacterEquipment* equipment, s32 stamina);
 
-extern "C" s32 lib_character_set_effective_knockback_resistance(LibCharacterRecord* record, s32 resistance);
+s32 lib_equipment_set_sp(LibCharacterEquipment* equipment, s32 sp);
 
-extern "C" s32 lib_character_set_experience(LibCharacterRecord* record, s32 experience);
+s32 lib_equipment_set_status_skill_level(LibCharacterEquipment* equipment, s32 index, s32 level);
 
-extern "C" float lib_character_set_fury(LibCharacterRecord* record, float fury);
-
-extern "C" s32 lib_character_set_level(LibCharacterRecord* record, s32 level);
-
-extern "C" float lib_character_set_max_fury(LibCharacterRecord* record, float max_fury);
-
-extern "C" s32 lib_character_set_max_hp(LibCharacterRecord* record, s32 max_hp);
-
-extern "C" s32 lib_character_set_max_mp(LibCharacterRecord* record, s32 max_mp);
-
-extern "C" void lib_equipment_clear_battle_skill_index(LibCharacterEquipment* equipment, s32 index);
-
-extern "C" s32 lib_equipment_set_base_luck(LibCharacterEquipment* equipment, s32 luck);
-
-extern "C" s32 lib_equipment_set_base_stamina(LibCharacterEquipment* equipment, s32 stamina);
-
-extern "C" s32 lib_equipment_set_battle_skill_mastery(LibCharacterEquipment* equipment, s32 index, s32 mastery);
-
-extern "C" void lib_equipment_set_cp(LibCharacterEquipment* equipment, s32 cp);
-
-extern "C" s32 lib_equipment_set_effective_luck(LibCharacterEquipment* equipment, s32 luck);
-
-extern "C" s32 lib_equipment_set_effective_stamina(LibCharacterEquipment* equipment, s32 stamina);
-
-extern "C" void lib_equipment_set_elemental_response(LibCharacterEquipment* equipment, s32 element, u8 response);
-
-extern "C" s32 lib_equipment_set_equipment_id(LibCharacterEquipment* equipment, s32 slot, s32 item_id);
-
-extern "C" s32 lib_equipment_set_slot_count(LibCharacterEquipment* equipment, s32 count);
-
-extern "C" s32 lib_equipment_set_slot_limit(LibCharacterEquipment* equipment, s32 limit);
-
-extern "C" s32 lib_equipment_set_sp(LibCharacterEquipment* equipment, s32 sp);
-
-extern "C" s32 lib_equipment_set_status_skill_level(LibCharacterEquipment* equipment, s32 index, s32 level);
-
-extern "C" s32 lib_equipment_set_symbology_mastery(LibCharacterEquipment* equipment, s32 index, s32 mastery);
-
-extern "C" s32 lib_equipment_set_tactical_skill_state(LibCharacterEquipment* equipment, s32 index, s32 state);
+s32 lib_equipment_set_tactical_skill_state(LibCharacterEquipment* equipment, s32 index, s32 state);
 
 /**
  * @brief Store the base critical rate, limited to zero through 255, when the record's checksum holds.
@@ -2997,21 +2914,21 @@ static inline void clear_character_records(LibCharacterRecord* record, LibCharac
     record->knockback_power_checksum = knockback_power_checksum(record);
     record->knockback_resistance_checksum = knockback_resistance_checksum(record);
     record->critical_rate_checksum = critical_rate_checksum(record);
-    func_004076C0(record, 0);
-    func_004076B0(record, 0);
+    record->func_004076C0(0);
+    record->func_004076B0(0);
     func_00407640(record, 0);
     lib_character_set_level(record, 0);
     lib_character_set_base_level(record, 0);
     lib_character_set_experience(record, 0);
     lib_character_set_hp(record, 0);
-    lib_character_set_max_hp(record, 0);
-    func_00407050(record, 0);
+    record->lib_character_set_max_hp(0);
+    record->func_00407050(0);
     lib_character_set_mp(record, 0);
-    lib_character_set_max_mp(record, 0);
-    func_00406C60(record, 0);
-    lib_character_set_fury(record, 0.0f);
-    lib_character_set_max_fury(record, 0.0f);
-    func_00406AB0(record, 0.0f);
+    record->lib_character_set_max_mp(0);
+    record->func_00406C60(0);
+    record->lib_character_set_fury(0.0f);
+    record->lib_character_set_max_fury(0.0f);
+    record->func_00406AB0(0.0f);
     lib_character_set_attack(record, 0);
     lib_character_set_effective_attack(record, 0);
     lib_character_set_base_attack(record, 0);
@@ -3055,27 +2972,27 @@ static inline void clear_character_records(LibCharacterRecord* record, LibCharac
     lib_equipment_set_base_stamina(equipment, 0);
     lib_equipment_set_effective_stamina(equipment, 0);
     lib_equipment_set_stamina(equipment, 0);
-    lib_equipment_set_slot_count(equipment, 4);
-    lib_equipment_set_slot_limit(equipment, 4);
+    equipment->lib_equipment_set_slot_count(4);
+    equipment->lib_equipment_set_slot_limit(4);
 
     for (i = 0; i < 4; i++)
     {
-        lib_equipment_set_equipment_id(equipment, i, 0);
+        equipment->lib_equipment_set_equipment_id(i, 0);
     }
 
     lib_equipment_set_sp(equipment, 0);
     lib_equipment_set_cp(equipment, 0);
-    lib_character_set_base_mp(reinterpret_cast<LibCharacterRecord*>(equipment), 0);
+    reinterpret_cast<LibCharacterRecord*>(equipment)->lib_character_set_base_mp(0);
 
     for (s32 j = 0; j < 24; j++)
     {
         equipment->character_name[j] = 0;
     }
 
-    func_00404CE0(equipment, 0);
-    func_00404CD0(equipment, 0);
-    func_00404CC0(equipment, 0);
-    func_00404CA0(equipment, 0);
+    equipment->func_00404CE0(0);
+    equipment->func_00404CD0(0);
+    equipment->func_00404CC0(0);
+    equipment->func_00404CA0(0);
 
     for (i = 0; i < 5; i++)
     {
@@ -3094,34 +3011,33 @@ static inline void clear_character_records(LibCharacterRecord* record, LibCharac
 
     for (i = 0; i < 32; i++)
     {
-        lib_equipment_set_symbology_mastery(equipment, i, 0);
+        equipment->lib_equipment_set_symbology_mastery(i, 0);
     }
 
     for (i = 0; i < 42; i++)
     {
-        lib_equipment_set_battle_skill_mastery(equipment, i, 0);
+        equipment->lib_equipment_set_battle_skill_mastery(i, 0);
     }
 
     for (i = 0; i < 4; i++)
     {
-        lib_equipment_set_elemental_response(equipment, i, 0);
+        equipment->lib_equipment_set_elemental_response(i, 0);
     }
 
-    func_00404560(equipment, 0);
+    equipment->func_00404560(0);
 }
 
 /**
  * @brief Set up a character's base stats from the class table: level, critical rate, HP and MP, the attack through
  *        intelligence stats, stamina and luck, knockback, SP and CP; a table entry whose checksum doesn't match
  *        clears both records instead.
- * @param record Character record.
  * @param equipment The character's equipment record.
  */
-extern "C" void func_00402B30(LibCharacterRecord* record, LibCharacterEquipment* equipment)
+void LibCharacterRecord::func_00402B30(LibCharacterEquipment* equipment)
 {
     s32 seed;
     u8* data;
-    s32 id = record->character_id;
+    s32 id = character_id;
 
     if (D_001B64A8)
     {
@@ -3137,45 +3053,45 @@ extern "C" void func_00402B30(LibCharacterRecord* record, LibCharacterEquipment*
     u16 expected = *(u16*)data;
     data += 2;
     u8 level = *data++;
-    store_character_base_level(record, level);
-    store_character_level(record, level);
+    store_character_base_level(this, level);
+    store_character_level(this, level);
     seed += level * 147;
     s32 points;
     s32 sum = 0;
     u8 rate = *data++;
-    store_base_critical_rate(record, rate);
+    store_base_critical_rate(this, rate);
     sum += rate;
     points = *(s32*)data;
     data += 4;
-    raise_base_hp(record, points);
-    raise_max_hp(record, points);
-    lower_hp(record, points);
+    raise_base_hp(this, points);
+    raise_max_hp(this, points);
+    lower_hp(this, points);
     sum += points;
     points = *(s32*)data;
     data += 4;
-    raise_base_mp(record, points);
-    raise_max_mp(record, points);
-    lower_mp(record, points);
+    raise_base_mp(this, points);
+    raise_max_mp(this, points);
+    lower_mp(this, points);
     sum += points;
     u16 value = *(u16*)data;
     data += 2;
-    raise_base_attack(record, value);
+    raise_base_attack(this, value);
     sum += value;
     value = *(u16*)data;
     data += 2;
-    raise_base_defense(record, value);
+    raise_base_defense(this, value);
     sum += value;
     value = *(u16*)data;
     data += 2;
-    raise_base_agility(record, value);
+    raise_base_agility(this, value);
     sum += value;
     value = *(u16*)data;
     data += 2;
-    raise_base_hit(record, value);
+    raise_base_hit(this, value);
     sum += value;
     value = *(u16*)data;
     data += 2;
-    raise_base_intelligence(record, value);
+    raise_base_intelligence(this, value);
     sum += value;
     value = *(u16*)data;
     data += 2;
@@ -3186,16 +3102,16 @@ extern "C" void func_00402B30(LibCharacterRecord* record, LibCharacterEquipment*
     store_base_luck(equipment, value);
     sum += value;
     u8 power = *data++;
-    store_base_knockback_power(record, power);
+    store_base_knockback_power(this, power);
     sum += power;
     u8 resistance = *data++;
-    store_base_knockback_resistance(record, resistance);
+    store_base_knockback_resistance(this, resistance);
     sum += resistance;
     u8 sp = *data++;
     store_equipment_sp(equipment, sp);
     sum += sp;
     store_aura_mask(equipment, *data++);
-    func_00409A10(equipment);
+    equipment->func_00409A10();
     u8 cp = *data;
     store_equipment_cp(equipment, cp);
     sum += cp;
@@ -3205,17 +3121,17 @@ extern "C" void func_00402B30(LibCharacterRecord* record, LibCharacterEquipment*
         store_status_skill_level(equipment, i, 1);
     }
 
-    store_character_flags(record, 0);
-    store_character_unk28(record, 100.0f);
-    store_character_max_fury(record, 100.0f);
-    set_character_fury(record, 100.0f);
+    store_character_flags(this, 0);
+    store_character_unk28(this, 100.0f);
+    store_character_max_fury(this, 100.0f);
+    set_character_fury(this, 100.0f);
 
     sum = (sum + 1381) * 15;
     seed += sum;
 
     if ((u16)seed != expected)
     {
-        clear_character_records(record, equipment);
+        clear_character_records(this, equipment);
     }
 
     set_equipment_slot_limit(equipment, 4);
@@ -3224,19 +3140,19 @@ extern "C" void func_00402B30(LibCharacterRecord* record, LibCharacterEquipment*
 
     if (table != 0)
     {
-        set_character_experience(record, func_004028C0(table, lib_character_base_level(record), record, 0));
+        set_character_experience(this, func_004028C0(table, lib_character_base_level(this), this, 0));
 
         if (!D_001B64A8)
         {
-            while (func_004005C0(table, record, equipment))
+            while (func_004005C0(table, this, equipment))
             {
             }
 
-            while (func_00400350(table, record, equipment))
+            while (func_00400350(table, this, equipment))
             {
             }
 
-            while (func_003FFF10(table, record, equipment))
+            while (func_003FFF10(table, this, equipment))
             {
             }
         }
@@ -3247,40 +3163,37 @@ extern "C" void func_00402B30(LibCharacterRecord* record, LibCharacterEquipment*
 
 /**
  * @brief Store the attack element mask.
- * @param equipment Character equipment record.
  * @param mask Element mask.
  */
-void func_00404560(LibCharacterEquipment* equipment, u8 mask)
+void LibCharacterEquipment::func_00404560(u8 mask)
 {
-    equipment->attack_element_mask = mask;
+    attack_element_mask = mask;
 }
 
 /**
  * @brief Store one elemental damage response.
- * @param equipment Character equipment record.
  * @param element Element index, ignored outside zero through three.
  * @param response Damage response.
  */
-extern "C" void lib_equipment_set_elemental_response(LibCharacterEquipment* equipment, s32 element, u8 response)
+void LibCharacterEquipment::lib_equipment_set_elemental_response(s32 element, u8 response)
 {
     if (element < 0 || element >= 4)
     {
         return;
     }
 
-    equipment->elemental_damage_responses[element] = response;
+    elemental_damage_responses[element] = response;
 }
 
 /**
  * @brief Store a battle skill mastery, limited to 0 through 9999, after validating the mastery checksum.
- * @param equipment Character equipment record.
  * @param index Skill index, from zero through 41.
  * @param mastery Mastery to store.
  * @return Stored mastery, or -1 for an invalid checksum or index.
  */
-extern "C" s32 lib_equipment_set_battle_skill_mastery(LibCharacterEquipment* equipment, s32 index, s32 mastery)
+s32 LibCharacterEquipment::lib_equipment_set_battle_skill_mastery(s32 index, s32 mastery)
 {
-    if (equipment->battle_skill_mastery_checksum != halfwords_checksum(equipment->encoded_battle_skill_mastery, sizeof(equipment->encoded_battle_skill_mastery)))
+    if (battle_skill_mastery_checksum != halfwords_checksum(encoded_battle_skill_mastery, sizeof(encoded_battle_skill_mastery)))
     {
         return -1;
     }
@@ -3305,21 +3218,20 @@ extern "C" s32 lib_equipment_set_battle_skill_mastery(LibCharacterEquipment* equ
         mastery = 9999;
     }
 
-    equipment->encoded_battle_skill_mastery[index] = mastery ^ 0x7E93;
-    equipment->battle_skill_mastery_checksum = halfwords_checksum(equipment->encoded_battle_skill_mastery, sizeof(equipment->encoded_battle_skill_mastery));
+    encoded_battle_skill_mastery[index] = mastery ^ 0x7E93;
+    battle_skill_mastery_checksum = halfwords_checksum(encoded_battle_skill_mastery, sizeof(encoded_battle_skill_mastery));
     return mastery;
 }
 
 /**
  * @brief Store a symbology mastery, limited to -9999 through 9999, after validating the mastery checksum.
- * @param equipment Character equipment record.
  * @param index Symbology index, from zero through 31.
  * @param mastery Mastery to store.
  * @return Stored mastery, zero for an invalid checksum, or -1 for an invalid index.
  */
-extern "C" s32 lib_equipment_set_symbology_mastery(LibCharacterEquipment* equipment, s32 index, s32 mastery)
+s32 LibCharacterEquipment::lib_equipment_set_symbology_mastery(s32 index, s32 mastery)
 {
-    if (equipment->symbology_mastery_checksum != halfwords_checksum(equipment->encoded_symbology_mastery, sizeof(equipment->encoded_symbology_mastery)))
+    if (symbology_mastery_checksum != halfwords_checksum(encoded_symbology_mastery, sizeof(encoded_symbology_mastery)))
     {
         return 0;
     }
@@ -3335,8 +3247,8 @@ extern "C" s32 lib_equipment_set_symbology_mastery(LibCharacterEquipment* equipm
     }
 
     mastery = limit_value(mastery, -9999, 9999);
-    equipment->encoded_symbology_mastery[index] = mastery ^ 0x7E93;
-    equipment->symbology_mastery_checksum = halfwords_checksum(equipment->encoded_symbology_mastery, sizeof(equipment->encoded_symbology_mastery));
+    encoded_symbology_mastery[index] = mastery ^ 0x7E93;
+    symbology_mastery_checksum = halfwords_checksum(encoded_symbology_mastery, sizeof(encoded_symbology_mastery));
     return mastery;
 }
 
@@ -3347,7 +3259,7 @@ extern "C" s32 lib_equipment_set_symbology_mastery(LibCharacterEquipment* equipm
  * @param state State to store.
  * @return state, zero for an invalid checksum, or -1 for an invalid index.
  */
-extern "C" s32 lib_equipment_set_tactical_skill_state(LibCharacterEquipment* equipment, s32 index, s32 state)
+s32 lib_equipment_set_tactical_skill_state(LibCharacterEquipment* equipment, s32 index, s32 state)
 {
     if (equipment->tactical_skill_states_checksum != tactical_skill_states_checksum(equipment->encoded_tactical_skill_states))
     {
@@ -3374,7 +3286,7 @@ extern "C" s32 lib_equipment_set_tactical_skill_state(LibCharacterEquipment* equ
  * @param equipment Character equipment record.
  * @param index Entry index, from zero through five.
  */
-extern "C" void lib_equipment_clear_battle_skill_index(LibCharacterEquipment* equipment, s32 index)
+void lib_equipment_clear_battle_skill_index(LibCharacterEquipment* equipment, s32 index)
 {
     // TODO: Indices from six up get through. This reads index < 0 && index >= 6
     // where the other setters reject either, which looks like a bug in the game.
@@ -3399,7 +3311,7 @@ extern "C" void lib_equipment_clear_battle_skill_index(LibCharacterEquipment* eq
  * @param level Level to store.
  * @return Stored level, zero for an invalid checksum, or -1 for an invalid index.
  */
-extern "C" s32 lib_equipment_set_status_skill_level(LibCharacterEquipment* equipment, s32 index, s32 level)
+s32 lib_equipment_set_status_skill_level(LibCharacterEquipment* equipment, s32 index, s32 level)
 {
     if (equipment->status_skill_levels_checksum != status_skill_levels_checksum(equipment->encoded_status_skill_levels))
     {
@@ -3424,61 +3336,56 @@ extern "C" s32 lib_equipment_set_status_skill_level(LibCharacterEquipment* equip
 
 /**
  * @brief Store the encoded anti-attack aura mask.
- * @param equipment Character equipment record.
  * @param mask Aura mask.
  * @return mask.
  */
-s32 func_00404CA0(LibCharacterEquipment* equipment, s32 mask)
+s32 LibCharacterEquipment::func_00404CA0(s32 mask)
 {
-    equipment->encoded_anti_attack_aura_mask = (u8)mask ^ 0x77;
+    encoded_anti_attack_aura_mask = (u8)mask ^ 0x77;
     return mask;
 }
 
 /**
  * @brief Store the byte at offset 0x3A.
- * @param equipment Character equipment record.
  * @param value Byte value.
  * @return value.
  */
-extern "C" s32 func_00404CC0(LibCharacterEquipment* equipment, s32 value)
+s32 LibCharacterEquipment::func_00404CC0(s32 value)
 {
-    equipment->unk3a = value;
+    unk3a = value;
     return value;
 }
 
 /**
  * @brief Store the previous battle strategy.
- * @param equipment Character equipment record.
  * @param strategy Battle strategy.
  * @return strategy.
  */
-extern "C" s32 func_00404CD0(LibCharacterEquipment* equipment, s32 strategy)
+s32 LibCharacterEquipment::func_00404CD0(s32 strategy)
 {
-    equipment->previous_battle_strategy = strategy;
+    previous_battle_strategy = strategy;
     return strategy;
 }
 
 /**
  * @brief Store the battle strategy.
- * @param equipment Character equipment record.
  * @param strategy Battle strategy.
  * @return strategy.
  */
-extern "C" s32 func_00404CE0(LibCharacterEquipment* equipment, s32 strategy)
+s32 LibCharacterEquipment::func_00404CE0(s32 strategy)
 {
-    equipment->battle_strategy = strategy;
+    battle_strategy = strategy;
     return strategy;
 }
 
 /**
  * @brief Store the encoded base MP.
- * @param record Character record.
  * @param base_mp Base MP.
  * @return base_mp.
  */
-extern "C" s32 lib_character_set_base_mp(LibCharacterRecord* record, s32 base_mp)
+s32 LibCharacterRecord::lib_character_set_base_mp(s32 base_mp)
 {
-    record->encoded_base_mp = base_mp ^ 0x7DE3F7E3;
+    encoded_base_mp = base_mp ^ 0x7DE3F7E3;
     return base_mp;
 }
 
@@ -3487,7 +3394,7 @@ extern "C" s32 lib_character_set_base_mp(LibCharacterRecord* record, s32 base_mp
  * @param equipment Character equipment record.
  * @param cp CP to store.
  */
-extern "C" void lib_equipment_set_cp(LibCharacterEquipment* equipment, s32 cp)
+void lib_equipment_set_cp(LibCharacterEquipment* equipment, s32 cp)
 {
     if (equipment->sp_cp_checksum == (equipment->checksum_salt ^ (equipment->encoded_sp ^ (equipment->encoded_cp + equipment->checksum_salt))))
     {
@@ -3503,7 +3410,7 @@ extern "C" void lib_equipment_set_cp(LibCharacterEquipment* equipment, s32 cp)
  * @param sp SP to store.
  * @return Stored SP, or zero for an invalid checksum.
  */
-extern "C" s32 lib_equipment_set_sp(LibCharacterEquipment* equipment, s32 sp)
+s32 lib_equipment_set_sp(LibCharacterEquipment* equipment, s32 sp)
 {
     if (equipment->sp_cp_checksum != (equipment->checksum_salt ^ (equipment->encoded_sp ^ (equipment->encoded_cp + equipment->checksum_salt))))
     {
@@ -3518,15 +3425,14 @@ extern "C" s32 lib_equipment_set_sp(LibCharacterEquipment* equipment, s32 sp)
 
 /**
  * @brief Store an equipped item after validating the equipment checksum.
- * @param equipment Character equipment record.
  * @param slot Slot index, from zero through the slot limit.
  * @param item_id Item ID.
  * @return item_id, or zero for an invalid checksum or slot.
  */
-extern "C" s32 lib_equipment_set_equipment_id(LibCharacterEquipment* equipment, s32 slot, s32 item_id)
+s32 LibCharacterEquipment::lib_equipment_set_equipment_id(s32 slot, s32 item_id)
 {
-    if (equipment->equipment_checksum
-        != (equipment->checksum_salt ^ ((equipment->encoded_equipment_ids[1] + equipment->encoded_equipment_ids[2]) ^ (equipment->encoded_equipment_ids[3] + equipment->encoded_equipment_ids[0]))))
+    if (equipment_checksum
+        != (checksum_salt ^ ((encoded_equipment_ids[1] + encoded_equipment_ids[2]) ^ (encoded_equipment_ids[3] + encoded_equipment_ids[0]))))
     {
         return 0;
     }
@@ -3536,24 +3442,23 @@ extern "C" s32 lib_equipment_set_equipment_id(LibCharacterEquipment* equipment, 
         return 0;
     }
 
-    if (slot > (equipment->encoded_slot_limit ^ 0x7E93))
+    if (slot > (encoded_slot_limit ^ 0x7E93))
     {
         return 0;
     }
 
-    equipment->encoded_equipment_ids[slot] = (s16)item_id ^ 0x7E93;
-    equipment->equipment_checksum =
-        equipment->checksum_salt ^ ((equipment->encoded_equipment_ids[1] + equipment->encoded_equipment_ids[2]) ^ (equipment->encoded_equipment_ids[3] + equipment->encoded_equipment_ids[0]));
+    encoded_equipment_ids[slot] = (s16)item_id ^ 0x7E93;
+    equipment_checksum =
+        checksum_salt ^ ((encoded_equipment_ids[1] + encoded_equipment_ids[2]) ^ (encoded_equipment_ids[3] + encoded_equipment_ids[0]));
     return item_id;
 }
 
 /**
  * @brief Store the slot limit, limited to one through four.
- * @param equipment Character equipment record.
  * @param limit Slot limit.
  * @return Stored slot limit.
  */
-extern "C" s32 lib_equipment_set_slot_limit(LibCharacterEquipment* equipment, s32 limit)
+s32 LibCharacterEquipment::lib_equipment_set_slot_limit(s32 limit)
 {
     if (limit <= 0)
     {
@@ -3565,17 +3470,16 @@ extern "C" s32 lib_equipment_set_slot_limit(LibCharacterEquipment* equipment, s3
         limit = 4;
     }
 
-    equipment->encoded_slot_limit = limit ^ 0x7E93;
-    return equipment->encoded_slot_limit ^ 0x7E93;
+    encoded_slot_limit = limit ^ 0x7E93;
+    return encoded_slot_limit ^ 0x7E93;
 }
 
 /**
  * @brief Store the equipment slot count, limited to one through four.
- * @param equipment Character equipment record.
  * @param count Slot count.
  * @return Stored slot count.
  */
-extern "C" s32 lib_equipment_set_slot_count(LibCharacterEquipment* equipment, s32 count)
+s32 LibCharacterEquipment::lib_equipment_set_slot_count(s32 count)
 {
     if (count <= 0)
     {
@@ -3587,8 +3491,8 @@ extern "C" s32 lib_equipment_set_slot_count(LibCharacterEquipment* equipment, s3
         count = 4;
     }
 
-    equipment->encoded_equipment_slot_count = count ^ 0x7E93;
-    return equipment->encoded_equipment_slot_count ^ 0x7E93;
+    encoded_equipment_slot_count = count ^ 0x7E93;
+    return encoded_equipment_slot_count ^ 0x7E93;
 }
 
 /**
@@ -3597,7 +3501,7 @@ extern "C" s32 lib_equipment_set_slot_count(LibCharacterEquipment* equipment, s3
  * @param stamina Effective stamina.
  * @return Stored effective stamina, or zero for an invalid checksum.
  */
-extern "C" s32 lib_equipment_set_effective_stamina(LibCharacterEquipment* equipment, s32 stamina)
+s32 lib_equipment_set_effective_stamina(LibCharacterEquipment* equipment, s32 stamina)
 {
     if (equipment->stamina_checksum != (equipment->checksum_salt ^ (equipment->encoded_stamina ^ (equipment->encoded_base_stamina + equipment->encoded_effective_stamina))))
     {
@@ -3624,7 +3528,7 @@ extern "C" s32 lib_equipment_set_effective_stamina(LibCharacterEquipment* equipm
  * @param stamina Base stamina.
  * @return Stored base stamina, or zero for an invalid checksum.
  */
-extern "C" s32 lib_equipment_set_base_stamina(LibCharacterEquipment* equipment, s32 stamina)
+s32 lib_equipment_set_base_stamina(LibCharacterEquipment* equipment, s32 stamina)
 {
     if (equipment->stamina_checksum != (equipment->checksum_salt ^ (equipment->encoded_stamina ^ (equipment->encoded_base_stamina + equipment->encoded_effective_stamina))))
     {
@@ -3643,7 +3547,7 @@ extern "C" s32 lib_equipment_set_base_stamina(LibCharacterEquipment* equipment, 
  * @param luck Effective luck.
  * @return Stored effective luck, or zero for an invalid checksum.
  */
-extern "C" s32 lib_equipment_set_effective_luck(LibCharacterEquipment* equipment, s32 luck)
+s32 lib_equipment_set_effective_luck(LibCharacterEquipment* equipment, s32 luck)
 {
     if (equipment->luck_checksum != (equipment->checksum_salt ^ (equipment->encoded_luck ^ (equipment->encoded_base_luck + equipment->encoded_effective_luck))))
     {
@@ -3668,7 +3572,7 @@ extern "C" s32 lib_equipment_set_effective_luck(LibCharacterEquipment* equipment
  * @param luck Base luck.
  * @return Stored base luck, or zero for an invalid checksum.
  */
-extern "C" s32 lib_equipment_set_base_luck(LibCharacterEquipment* equipment, s32 luck)
+s32 lib_equipment_set_base_luck(LibCharacterEquipment* equipment, s32 luck)
 {
     if (equipment->luck_checksum != (equipment->checksum_salt ^ (equipment->encoded_luck ^ (equipment->encoded_base_luck + equipment->encoded_effective_luck))))
     {
@@ -3688,7 +3592,7 @@ extern "C" s32 lib_equipment_set_base_luck(LibCharacterEquipment* equipment, s32
  * @param count Number of bytes.
  * @return Checksum.
  */
-extern "C" u32 func_00405440(void* object, const u8* data, s32 count)
+u32 func_00405440(void* object, const u8* data, s32 count)
 {
     u32 checksum = 0x8D3C43F9;
     s32 i;
@@ -3709,7 +3613,7 @@ extern "C" u32 func_00405440(void* object, const u8* data, s32 count)
  * @param size Size of the array in bytes.
  * @return Checksum.
  */
-extern "C" u32 func_00405530(void* object, const s16* data, s32 size)
+u32 func_00405530(void* object, const s16* data, s32 size)
 {
     return halfwords_checksum(data, size);
 }
@@ -3720,7 +3624,7 @@ extern "C" u32 func_00405530(void* object, const s16* data, s32 size)
  * @param rate Base critical rate.
  * @return Stored base rate, or zero for an invalid checksum.
  */
-extern "C" s32 lib_character_set_base_critical_rate(LibCharacterRecord* record, s32 rate)
+s32 lib_character_set_base_critical_rate(LibCharacterRecord* record, s32 rate)
 {
     if (record->critical_rate_checksum != (record->checksum_salt ^ (record->encoded_critical_rate ^ (record->encoded_base_critical_rate + record->encoded_effective_critical_rate))))
     {
@@ -3739,7 +3643,7 @@ extern "C" s32 lib_character_set_base_critical_rate(LibCharacterRecord* record, 
  * @param rate Effective critical rate.
  * @return Stored effective rate, or zero for an invalid checksum.
  */
-extern "C" s32 lib_character_set_effective_critical_rate(LibCharacterRecord* record, s32 rate)
+s32 lib_character_set_effective_critical_rate(LibCharacterRecord* record, s32 rate)
 {
     if (record->critical_rate_checksum != (record->checksum_salt ^ (record->encoded_critical_rate ^ (record->encoded_base_critical_rate + record->encoded_effective_critical_rate))))
     {
@@ -3769,7 +3673,7 @@ extern "C" s32 lib_character_set_effective_critical_rate(LibCharacterRecord* rec
  * @param resistance Effective knockback resistance.
  * @return Stored effective resistance, or zero for an invalid checksum.
  */
-extern "C" s32 lib_character_set_effective_knockback_resistance(LibCharacterRecord* record, s32 resistance)
+s32 lib_character_set_effective_knockback_resistance(LibCharacterRecord* record, s32 resistance)
 {
     if (record->knockback_resistance_checksum != (record->checksum_salt ^ (record->encoded_knockback_resistance ^ (record->encoded_base_knockback_resistance + record->encoded_effective_knockback_resistance))))
     {
@@ -3794,7 +3698,7 @@ extern "C" s32 lib_character_set_effective_knockback_resistance(LibCharacterReco
  * @param resistance Base knockback resistance.
  * @return Stored base resistance, or zero for an invalid checksum.
  */
-extern "C" s32 lib_character_set_base_knockback_resistance(LibCharacterRecord* record, s32 resistance)
+s32 lib_character_set_base_knockback_resistance(LibCharacterRecord* record, s32 resistance)
 {
     if (record->knockback_resistance_checksum != (record->checksum_salt ^ (record->encoded_knockback_resistance ^ (record->encoded_base_knockback_resistance + record->encoded_effective_knockback_resistance))))
     {
@@ -3813,7 +3717,7 @@ extern "C" s32 lib_character_set_base_knockback_resistance(LibCharacterRecord* r
  * @param power Effective knockback power.
  * @return Stored effective power, or zero for an invalid checksum.
  */
-extern "C" s32 lib_character_set_effective_knockback_power(LibCharacterRecord* record, s32 power)
+s32 lib_character_set_effective_knockback_power(LibCharacterRecord* record, s32 power)
 {
     if (record->knockback_power_checksum != (record->checksum_salt ^ (record->encoded_knockback_power ^ (record->encoded_base_knockback_power + record->encoded_effective_knockback_power))))
     {
@@ -3838,7 +3742,7 @@ extern "C" s32 lib_character_set_effective_knockback_power(LibCharacterRecord* r
  * @param power Base knockback power.
  * @return Stored base power, or zero for an invalid checksum.
  */
-extern "C" s32 lib_character_set_base_knockback_power(LibCharacterRecord* record, s32 power)
+s32 lib_character_set_base_knockback_power(LibCharacterRecord* record, s32 power)
 {
     if (record->knockback_power_checksum != (record->checksum_salt ^ (record->encoded_knockback_power ^ (record->encoded_base_knockback_power + record->encoded_effective_knockback_power))))
     {
@@ -3857,7 +3761,7 @@ extern "C" s32 lib_character_set_base_knockback_power(LibCharacterRecord* record
  * @param intelligence Effective intelligence.
  * @return Stored effective intelligence, or zero for an invalid checksum.
  */
-extern "C" s32 lib_character_set_effective_intelligence(LibCharacterRecord* record, s32 intelligence)
+s32 lib_character_set_effective_intelligence(LibCharacterRecord* record, s32 intelligence)
 {
     if (record->hit_checksum != (record->checksum_salt ^ (record->encoded_hit ^ (record->encoded_base_hit + record->encoded_effective_hit))))
     {
@@ -3882,7 +3786,7 @@ extern "C" s32 lib_character_set_effective_intelligence(LibCharacterRecord* reco
  * @param intelligence Base intelligence.
  * @return Stored base intelligence, or zero for an invalid checksum.
  */
-extern "C" s32 lib_character_set_base_intelligence(LibCharacterRecord* record, s32 intelligence)
+s32 lib_character_set_base_intelligence(LibCharacterRecord* record, s32 intelligence)
 {
     if (record->hit_checksum != (record->checksum_salt ^ (record->encoded_hit ^ (record->encoded_base_hit + record->encoded_effective_hit))))
     {
@@ -3901,7 +3805,7 @@ extern "C" s32 lib_character_set_base_intelligence(LibCharacterRecord* record, s
  * @param hit Effective HIT.
  * @return Stored effective HIT, or zero for an invalid checksum.
  */
-extern "C" s32 lib_character_set_effective_hit(LibCharacterRecord* record, s32 hit)
+s32 lib_character_set_effective_hit(LibCharacterRecord* record, s32 hit)
 {
     if (record->hit_checksum != (record->checksum_salt ^ (record->encoded_hit ^ (record->encoded_base_hit + record->encoded_effective_hit))))
     {
@@ -3926,7 +3830,7 @@ extern "C" s32 lib_character_set_effective_hit(LibCharacterRecord* record, s32 h
  * @param hit Base HIT.
  * @return Stored base HIT, or zero for an invalid checksum.
  */
-extern "C" s32 lib_character_set_base_hit(LibCharacterRecord* record, s32 hit)
+s32 lib_character_set_base_hit(LibCharacterRecord* record, s32 hit)
 {
     if (record->hit_checksum != (record->checksum_salt ^ (record->encoded_hit ^ (record->encoded_base_hit + record->encoded_effective_hit))))
     {
@@ -3945,7 +3849,7 @@ extern "C" s32 lib_character_set_base_hit(LibCharacterRecord* record, s32 hit)
  * @param agility Base agility.
  * @return Stored base agility, or zero for an invalid checksum.
  */
-extern "C" s32 lib_character_set_base_agility(LibCharacterRecord* record, s32 agility)
+s32 lib_character_set_base_agility(LibCharacterRecord* record, s32 agility)
 {
     if (record->agility_checksum != (record->checksum_salt ^ (record->encoded_agility ^ (record->encoded_base_agility + record->encoded_effective_agility))))
     {
@@ -3964,7 +3868,7 @@ extern "C" s32 lib_character_set_base_agility(LibCharacterRecord* record, s32 ag
  * @param agility Agility to store.
  * @return Stored agility, or zero for an invalid checksum.
  */
-extern "C" s32 lib_character_set_agility(LibCharacterRecord* record, s32 agility)
+s32 lib_character_set_agility(LibCharacterRecord* record, s32 agility)
 {
     if (record->agility_checksum != (record->checksum_salt ^ (record->encoded_agility ^ (record->encoded_base_agility + record->encoded_effective_agility))))
     {
@@ -3989,7 +3893,7 @@ extern "C" s32 lib_character_set_agility(LibCharacterRecord* record, s32 agility
  * @param defense Effective defense.
  * @return Stored effective defense, or zero for an invalid checksum.
  */
-extern "C" s32 lib_character_set_effective_defense(LibCharacterRecord* record, s32 defense)
+s32 lib_character_set_effective_defense(LibCharacterRecord* record, s32 defense)
 {
     if (record->defense_checksum != (record->checksum_salt ^ (record->encoded_defense ^ (record->encoded_base_defense + record->encoded_effective_defense))))
     {
@@ -4014,7 +3918,7 @@ extern "C" s32 lib_character_set_effective_defense(LibCharacterRecord* record, s
  * @param defense Base defense.
  * @return Stored base defense, or zero for an invalid checksum.
  */
-extern "C" s32 lib_character_set_base_defense(LibCharacterRecord* record, s32 defense)
+s32 lib_character_set_base_defense(LibCharacterRecord* record, s32 defense)
 {
     if (record->defense_checksum != (record->checksum_salt ^ (record->encoded_defense ^ (record->encoded_base_defense + record->encoded_effective_defense))))
     {
@@ -4033,7 +3937,7 @@ extern "C" s32 lib_character_set_base_defense(LibCharacterRecord* record, s32 de
  * @param attack Base attack.
  * @return Stored base attack, or zero for an invalid checksum.
  */
-extern "C" s32 lib_character_set_base_attack(LibCharacterRecord* record, s32 attack)
+s32 lib_character_set_base_attack(LibCharacterRecord* record, s32 attack)
 {
     if (record->attack_checksum != (record->checksum_salt ^ (record->encoded_attack ^ (record->encoded_base_attack + record->encoded_effective_attack))))
     {
@@ -4052,7 +3956,7 @@ extern "C" s32 lib_character_set_base_attack(LibCharacterRecord* record, s32 att
  * @param attack Effective attack.
  * @return Stored effective attack, or zero for an invalid checksum.
  */
-extern "C" s32 lib_character_set_effective_attack(LibCharacterRecord* record, s32 attack)
+s32 lib_character_set_effective_attack(LibCharacterRecord* record, s32 attack)
 {
     if (record->attack_checksum != (record->checksum_salt ^ (record->encoded_attack ^ (record->encoded_base_attack + record->encoded_effective_attack))))
     {
@@ -4073,31 +3977,29 @@ extern "C" s32 lib_character_set_effective_attack(LibCharacterRecord* record, s3
 
 /**
  * @brief Store the value at offset 0x28, limited to zero through one hundred.
- * @param record Character record.
  * @param value Displayed value.
  * @return Stored value.
  */
-extern "C" float func_00406AB0(LibCharacterRecord* record, float value)
+float LibCharacterRecord::func_00406AB0(float value)
 {
     value = clamp_fury(value);
-    record->unk28 = 16.0f * value;
+    unk28 = 16.0f * value;
     return value;
 }
 
 /**
  * @brief Store the maximum fury and lower the current fury to it.
- * @param record Character record.
  * @param max_fury Displayed maximum fury.
  * @return Stored maximum fury.
  */
-extern "C" float lib_character_set_max_fury(LibCharacterRecord* record, float max_fury)
+float LibCharacterRecord::lib_character_set_max_fury(float max_fury)
 {
     max_fury = clamp_fury(max_fury);
-    record->scaled_max_fury = 16.0f * max_fury;
+    scaled_max_fury = 16.0f * max_fury;
 
-    if (!(character_fury(record) <= max_fury))
+    if (!(character_fury(this) <= max_fury))
     {
-        set_character_fury(record, max_fury);
+        set_character_fury(this, max_fury);
     }
 
     return max_fury;
@@ -4105,56 +4007,53 @@ extern "C" float lib_character_set_max_fury(LibCharacterRecord* record, float ma
 
 /**
  * @brief Store fury, limited to zero through the maximum.
- * @param record Character record.
  * @param fury Displayed fury.
  * @return Stored fury.
  */
-extern "C" float lib_character_set_fury(LibCharacterRecord* record, float fury)
+float LibCharacterRecord::lib_character_set_fury(float fury)
 {
-    return set_character_fury(record, fury);
+    return set_character_fury(this, fury);
 }
 
 /**
  * @brief Store the base MP, limited by type to 99999 or 99999999.
- * @param record Character record.
  * @param base_mp Base MP.
  * @return Stored base MP, or zero (setting the down flag) for an invalid checksum.
  */
-extern "C" s32 func_00406C60(LibCharacterRecord* record, s32 base_mp)
+s32 LibCharacterRecord::func_00406C60(s32 base_mp)
 {
-    if (record->mp_checksum != (record->checksum_salt ^ (record->encoded_mp ^ (record->encoded_base_mp + record->encoded_max_mp))))
+    if (mp_checksum != (checksum_salt ^ (encoded_mp ^ (encoded_base_mp + encoded_max_mp))))
     {
-        add_character_flags(record, 1);
+        add_character_flags(this, 1);
         return 0;
     }
 
-    base_mp = limit_by_type(record, base_mp, 99999, 99999999);
-    record->encoded_base_mp = base_mp ^ 0x7DE3F7E3;
-    record->mp_checksum = record->checksum_salt ^ (record->encoded_mp ^ (record->encoded_base_mp + record->encoded_max_mp));
+    base_mp = limit_by_type(this, base_mp, 99999, 99999999);
+    encoded_base_mp = base_mp ^ 0x7DE3F7E3;
+    mp_checksum = checksum_salt ^ (encoded_mp ^ (encoded_base_mp + encoded_max_mp));
     return base_mp;
 }
 
 /**
  * @brief Store the maximum MP, limited by type, and lower the MP to it.
- * @param record Character record.
  * @param max_mp Maximum MP.
  * @return Stored maximum MP, or zero (setting the down flag) for an invalid checksum.
  */
-extern "C" s32 lib_character_set_max_mp(LibCharacterRecord* record, s32 max_mp)
+s32 LibCharacterRecord::lib_character_set_max_mp(s32 max_mp)
 {
-    if (record->mp_checksum != (record->checksum_salt ^ (record->encoded_mp ^ (record->encoded_base_mp + record->encoded_max_mp))))
+    if (mp_checksum != (checksum_salt ^ (encoded_mp ^ (encoded_base_mp + encoded_max_mp))))
     {
-        add_character_flags(record, 1);
+        add_character_flags(this, 1);
         return 0;
     }
 
-    max_mp = limit_by_type(record, max_mp, 99999, 99999999);
-    record->encoded_max_mp = max_mp ^ 0x7DE3F7E3;
-    record->mp_checksum = record->checksum_salt ^ (record->encoded_mp ^ (record->encoded_base_mp + record->encoded_max_mp));
+    max_mp = limit_by_type(this, max_mp, 99999, 99999999);
+    encoded_max_mp = max_mp ^ 0x7DE3F7E3;
+    mp_checksum = checksum_salt ^ (encoded_mp ^ (encoded_base_mp + encoded_max_mp));
 
-    if (max_mp < character_mp(record))
+    if (max_mp < character_mp(this))
     {
-        lower_mp(record, max_mp);
+        lower_mp(this, max_mp);
     }
 
     return max_mp;
@@ -4162,57 +4061,55 @@ extern "C" s32 lib_character_set_max_mp(LibCharacterRecord* record, s32 max_mp)
 
 /**
  * @brief Store the base HP, limited by type to 99999 or 99999999.
- * @param record Character record.
  * @param base_hp Base HP.
  * @return Stored base HP, or zero (setting the down flag) for an invalid checksum.
  */
-extern "C" s32 func_00407050(LibCharacterRecord* record, s32 base_hp)
+s32 LibCharacterRecord::func_00407050(s32 base_hp)
 {
-    if (record->hp_checksum != (record->checksum_salt ^ (record->encoded_hp ^ (record->encoded_base_hp + record->encoded_max_hp))))
+    if (hp_checksum != (checksum_salt ^ (encoded_hp ^ (encoded_base_hp + encoded_max_hp))))
     {
-        add_character_flags(record, 1);
+        add_character_flags(this, 1);
         return 0;
     }
 
-    base_hp = limit_by_type(record, base_hp, 99999, 99999999);
+    base_hp = limit_by_type(this, base_hp, 99999, 99999999);
 
     if (base_hp < 0)
     {
         base_hp = 0;
     }
 
-    record->encoded_base_hp = base_hp ^ 0x7DE3F7E3;
-    record->hp_checksum = record->checksum_salt ^ (record->encoded_hp ^ (record->encoded_base_hp + record->encoded_max_hp));
+    encoded_base_hp = base_hp ^ 0x7DE3F7E3;
+    hp_checksum = checksum_salt ^ (encoded_hp ^ (encoded_base_hp + encoded_max_hp));
     return base_hp;
 }
 
 /**
  * @brief Store the maximum HP, limited by type and at least zero, and lower the HP to it.
- * @param record Character record.
  * @param max_hp Maximum HP.
  * @return Stored maximum HP, or zero (setting the down flag) for an invalid checksum.
  */
-extern "C" s32 lib_character_set_max_hp(LibCharacterRecord* record, s32 max_hp)
+s32 LibCharacterRecord::lib_character_set_max_hp(s32 max_hp)
 {
-    if (record->hp_checksum != (record->checksum_salt ^ (record->encoded_hp ^ (record->encoded_base_hp + record->encoded_max_hp))))
+    if (hp_checksum != (checksum_salt ^ (encoded_hp ^ (encoded_base_hp + encoded_max_hp))))
     {
-        add_character_flags(record, 1);
+        add_character_flags(this, 1);
         return 0;
     }
 
-    max_hp = limit_by_type(record, max_hp, 99999, 99999999);
+    max_hp = limit_by_type(this, max_hp, 99999, 99999999);
 
     if (max_hp < 0)
     {
         max_hp = 0;
     }
 
-    record->encoded_max_hp = max_hp ^ 0x7DE3F7E3;
-    record->hp_checksum = record->checksum_salt ^ (record->encoded_hp ^ (record->encoded_base_hp + record->encoded_max_hp));
+    encoded_max_hp = max_hp ^ 0x7DE3F7E3;
+    hp_checksum = checksum_salt ^ (encoded_hp ^ (encoded_base_hp + encoded_max_hp));
 
-    if (max_hp < character_hp(record))
+    if (max_hp < character_hp(this))
     {
-        lower_hp(record, max_hp);
+        lower_hp(this, max_hp);
     }
 
     return max_hp;
@@ -4224,7 +4121,7 @@ extern "C" s32 lib_character_set_max_hp(LibCharacterRecord* record, s32 max_hp)
  * @param experience Experience to store.
  * @return Stored experience, or zero for an invalid checksum.
  */
-extern "C" s32 lib_character_set_experience(LibCharacterRecord* record, s32 experience)
+s32 lib_character_set_experience(LibCharacterRecord* record, s32 experience)
 {
     if (record->flags_experience_checksum != (record->checksum_salt ^ (record->encoded_experience ^ (record->encoded_flags + record->checksum_salt))))
     {
@@ -4243,7 +4140,7 @@ extern "C" s32 lib_character_set_experience(LibCharacterRecord* record, s32 expe
  * @param level Base level.
  * @return Stored base level, or one for an invalid checksum.
  */
-extern "C" s32 lib_character_set_base_level(LibCharacterRecord* record, s32 level)
+s32 lib_character_set_base_level(LibCharacterRecord* record, s32 level)
 {
     if (record->level_checksum != (record->checksum_salt ^ (record->encoded_level ^ (record->encoded_base_level + record->checksum_salt))))
     {
@@ -4262,7 +4159,7 @@ extern "C" s32 lib_character_set_base_level(LibCharacterRecord* record, s32 leve
  * @param level Level to store.
  * @return Stored level, or one for an invalid checksum.
  */
-extern "C" s32 lib_character_set_level(LibCharacterRecord* record, s32 level)
+s32 lib_character_set_level(LibCharacterRecord* record, s32 level)
 {
     if (record->level_checksum != (record->checksum_salt ^ (record->encoded_level ^ (record->encoded_base_level + record->checksum_salt))))
     {
@@ -4281,7 +4178,7 @@ extern "C" s32 lib_character_set_level(LibCharacterRecord* record, s32 level)
  * @param flags Flags to store.
  * @return Stored flags, or five for an invalid checksum.
  */
-extern "C" s32 func_00407640(LibCharacterRecord* record, s32 flags)
+s32 func_00407640(LibCharacterRecord* record, s32 flags)
 {
     if (record->flags_experience_checksum != (record->checksum_salt ^ (record->encoded_experience ^ (record->encoded_flags + record->checksum_salt))))
     {
@@ -4295,38 +4192,36 @@ extern "C" s32 func_00407640(LibCharacterRecord* record, s32 flags)
 
 /**
  * @brief Store the stat limit type.
- * @param record Character record.
  * @param type Limit type.
  * @return Stored limit type.
  */
-extern "C" s16 func_004076B0(LibCharacterRecord* record, s16 type)
+s16 LibCharacterRecord::func_004076B0(s16 type)
 {
-    record->stat_limit_type = type;
-    return record->stat_limit_type;
+    stat_limit_type = type;
+    return stat_limit_type;
 }
 
 /**
  * @brief Store the character ID.
- * @param record Character record.
  * @param id Character ID.
  * @return Stored character ID.
  */
-extern "C" s16 func_004076C0(LibCharacterRecord* record, s16 id)
+s16 LibCharacterRecord::func_004076C0(s16 id)
 {
-    record->character_id = id;
-    return record->character_id;
+    character_id = id;
+    return character_id;
 }
 
-extern "C" const char D_00501CF0[];
-extern "C" const char D_00501CE8[];
-extern "C" const char D_00501CE0[];
-extern "C" const char D_00501CD8[];
-extern "C" const char D_00501CD0[];
-extern "C" const char D_00501CC8[];
-extern "C" const char D_00501CC0[];
-extern "C" const char D_00501CB8[];
-extern "C" const char D_00501CB0[];
-extern "C" const char D_00501CA8[];
+extern const char D_00501CF0[];
+extern const char D_00501CE8[];
+extern const char D_00501CE0[];
+extern const char D_00501CD8[];
+extern const char D_00501CD0[];
+extern const char D_00501CC8[];
+extern const char D_00501CC0[];
+extern const char D_00501CB8[];
+extern const char D_00501CB0[];
+extern const char D_00501CA8[];
 
  /**
  * @brief Clear a character's records to zero under fresh checksum salts, then give a party member its starting
@@ -4352,21 +4247,21 @@ void func_004076D0(LibCharacterRecord* record, LibCharacterEquipment* equipment,
     record->knockback_power_checksum = knockback_power_checksum(record);
     record->knockback_resistance_checksum = knockback_resistance_checksum(record);
     record->critical_rate_checksum = critical_rate_checksum(record);
-    func_004076C0(record, 0);
-    func_004076B0(record, 0);
+    record->func_004076C0(0);
+    record->func_004076B0(0);
     func_00407640(record, 0);
     lib_character_set_level(record, 0);
     lib_character_set_base_level(record, 0);
     lib_character_set_experience(record, 0);
     lib_character_set_hp(record, 0);
-    lib_character_set_max_hp(record, 0);
-    func_00407050(record, 0);
+    record->lib_character_set_max_hp(0);
+    record->func_00407050(0);
     lib_character_set_mp(record, 0);
-    lib_character_set_max_mp(record, 0);
-    func_00406C60(record, 0);
-    lib_character_set_fury(record, 0.0f);
-    lib_character_set_max_fury(record, 0.0f);
-    func_00406AB0(record, 0.0f);
+    record->lib_character_set_max_mp(0);
+    record->func_00406C60(0);
+    record->lib_character_set_fury(0.0f);
+    record->lib_character_set_max_fury(0.0f);
+    record->func_00406AB0(0.0f);
     lib_character_set_attack(record, 0);
     lib_character_set_effective_attack(record, 0);
     lib_character_set_base_attack(record, 0);
@@ -4410,28 +4305,28 @@ void func_004076D0(LibCharacterRecord* record, LibCharacterEquipment* equipment,
     lib_equipment_set_base_stamina(equipment, 0);
     lib_equipment_set_effective_stamina(equipment, 0);
     lib_equipment_set_stamina(equipment, 0);
-    lib_equipment_set_slot_count(equipment, 4);
-    lib_equipment_set_slot_limit(equipment, 4);
+    equipment->lib_equipment_set_slot_count(4);
+    equipment->lib_equipment_set_slot_limit(4);
 
     for (i = 0; i < 4; i++)
     {
-        lib_equipment_set_equipment_id(equipment, i, 0);
+        equipment->lib_equipment_set_equipment_id(i, 0);
     }
 
     lib_equipment_set_sp(equipment, 0);
     lib_equipment_set_cp(equipment, 0);
     // TODO: The game passes the equipment record here; the store lands in its unk1c.
-    lib_character_set_base_mp(reinterpret_cast<LibCharacterRecord*>(equipment), 0);
+    reinterpret_cast<LibCharacterRecord*>(equipment)->lib_character_set_base_mp(0);
 
     for (i = 0; i < 24; i++)
     {
         equipment->character_name[i] = 0;
     }
 
-    func_00404CE0(equipment, 0);
-    func_00404CD0(equipment, 0);
-    func_00404CC0(equipment, 0);
-    func_00404CA0(equipment, 0);
+    equipment->func_00404CE0(0);
+    equipment->func_00404CD0(0);
+    equipment->func_00404CC0(0);
+    equipment->func_00404CA0(0);
 
     for (i = 0; i < 5; i++)
     {
@@ -4450,26 +4345,26 @@ void func_004076D0(LibCharacterRecord* record, LibCharacterEquipment* equipment,
 
     for (i = 0; i < 32; i++)
     {
-        lib_equipment_set_symbology_mastery(equipment, i, 0);
+        equipment->lib_equipment_set_symbology_mastery(i, 0);
     }
 
     for (i = 0; i < 42; i++)
     {
-        lib_equipment_set_battle_skill_mastery(equipment, i, 0);
+        equipment->lib_equipment_set_battle_skill_mastery(i, 0);
     }
 
     for (i = 0; i < 4; i++)
     {
-        lib_equipment_set_elemental_response(equipment, i, 0);
+        equipment->lib_equipment_set_elemental_response(i, 0);
     }
 
-    func_00404560(equipment, 0);
+    equipment->func_00404560(0);
     record->character_id = id;
     record->stat_limit_type = 0;
 
     if (id > 0)
     {
-        func_00402B30(record, equipment);
+        record->func_00402B30(equipment);
     }
 
     switch (id)
@@ -4509,28 +4404,27 @@ void func_004076D0(LibCharacterRecord* record, LibCharacterEquipment* equipment,
 
 /**
  * @brief Read one of a character's four table values after validating its checksum.
- * @param record Character record, or null.
  * @param index One-based value index, limited to one through four.
  * @return Table value, or 16 without a record, for limit type one, or for an invalid checksum.
  */
-extern "C" u8 func_00407FC0(const LibCharacterRecord* record, s32 index)
+u8 LibCharacterRecord::func_00407FC0(s32 index) const
 {
     LibCharacterTableEntry* entry;
     s32 sum;
     s32 i;
     u16 check;
 
-    if (record == 0)
+    if (this == 0)
     {
         return 16;
     }
 
-    if (record->stat_limit_type == 1)
+    if (stat_limit_type == 1)
     {
         return 16;
     }
 
-    entry = &D_001B64E8[record->character_id - 1];
+    entry = &D_001B64E8[character_id - 1];
     sum = 0;
 
     for (i = 0; i < 4; i++)
@@ -4538,7 +4432,7 @@ extern "C" u8 func_00407FC0(const LibCharacterRecord* record, s32 index)
         sum += entry->values[i];
     }
 
-    check = sum * (record->character_id * 14) - record->character_id * 7 + 2974;
+    check = sum * (character_id * 14) - character_id * 7 + 2974;
 
     if (check != entry->checksum)
     {
@@ -4560,7 +4454,7 @@ extern "C" u8 func_00407FC0(const LibCharacterRecord* record, s32 index)
 }
 
 /** Set each party member's aura bits from story flags 0x1C6 through 0x1CB. */
-extern "C" void func_00408090(void)
+void func_00408090(void)
 {
     ResidentEntryTable* table = resident_get_entry_table(resident_get_system());
     u8* settings = (u8*)resident_find_entry(table, 1);
@@ -4610,7 +4504,7 @@ extern "C" void func_00408090(void)
     for (i = 0; i < 8; i++)
     {
         equipment->encoded_anti_attack_aura_mask = ((equipment->encoded_anti_attack_aura_mask ^ 0x77) | mask) ^ 0x77;
-        func_00409A10(equipment);
+        equipment->func_00409A10();
         equipment++;
     }
 }
@@ -4620,7 +4514,7 @@ extern "C" void func_00408090(void)
  * @param id One-based entry ID, from one through 703.
  * @return Entry byte, or zero for an invalid ID.
  */
-extern "C" u8 func_004081D0(s32 id)
+u8 func_004081D0(s32 id)
 {
     if (id <= 0 || id > 0x2BF)
     {
@@ -4646,7 +4540,7 @@ struct LibPowerEntry
     u16 unk12;
 };
 
-extern "C" LibPowerEntry* D_001B64BC;
+extern LibPowerEntry* D_001B64BC;
 
 /**
  * @brief Look up a power, scale it by level and intelligence and limit it to -99999 through 99999.
@@ -4666,7 +4560,7 @@ extern "C" LibPowerEntry* D_001B64BC;
  * @param scaled Receives the power scaled by unk12 / 2048, or null.
  * @return 1 when the flag bit for the mode is set, otherwise 0.
  */
-extern "C" s32 func_00408200(s32 id, s32 mode, s32 level, const LibCharacterRecord* record, s32* power, s32* kind, s32* unk10, u32* unk00, float* unk04,
+s32 func_00408200(s32 id, s32 mode, s32 level, const LibCharacterRecord* record, s32* power, s32* kind, s32* unk10, u32* unk00, float* unk04,
                              s32* unk0d, s32* scaled)
 {
     LibPowerEntry* entry;
@@ -4843,7 +4737,7 @@ extern u16* D_001B64E4;
  * @param record Record number, 1 or 2.
  * @return The value, or zero for a bad index, record or checksum.
  */
-extern "C" s32 func_004086D0(void* object, s32 index, s32 record)
+s32 func_004086D0(void* object, s32 index, s32 record)
 {
     if (index <= 1 || index > 10 || (record != 1 && record != 2))
     {
@@ -4884,7 +4778,7 @@ extern u8* D_001B64B4;
  * @param index Value index, 1 to 9.
  * @return The value, -1 for a bad index, or 250 when the record's checksum is wrong.
  */
-extern "C" s32 func_004087A0(s32 record, s32 index)
+s32 func_004087A0(s32 record, s32 index)
 {
     if (index <= 0 || index >= 10)
     {
@@ -4923,7 +4817,7 @@ extern "C" s32 func_004087A0(s32 record, s32 index)
  * @param remainder Optional destination for the remaining value.
  * @return Signed lookup result, or zero when the entry is unavailable.
  */
-extern "C" s32 func_00408850(void* detail, s32 code, s32 index, s32* kind, s32* value, s32* result_index, s32* remainder)
+s32 func_00408850(void* detail, s32 code, s32 index, s32* kind, s32* value, s32* result_index, s32* remainder)
 {
     LibCharacterEquipment* equipment = static_cast<LibCharacterEquipment*>(detail);
 
@@ -5056,7 +4950,7 @@ extern "C" s32 func_00408850(void* detail, s32 code, s32 index, s32* kind, s32* 
  * @param seed Value mixed into the sum.
  * @return One when the checksum matches, otherwise zero.
  */
-extern "C" s32 func_00408E20(u8* data, s32 seed)
+s32 func_00408E20(u8* data, s32 seed)
 {
     s32 sum = 0;
     s32 i;
@@ -5084,15 +4978,14 @@ extern "C" s32 func_00408E20(u8* data, s32 seed)
 }
 
 /** Three codes the combined code 0x90 stands for. */
-extern "C" u8 D_001B6198[3];
+extern u8 D_001B6198[3];
 
 /** Three codes the combined code 0x91 stands for. */
-extern "C" u8 D_001B619C[3];
+extern u8 D_001B619C[3];
 
 /**
  * @brief Resolve a symbology entry and its mastery step. Parts of the combined codes 0x90 and 0x91 only count while
  *        the combined symbology is unlearned, or, in mode zero, while it's set in battle skill slot four or five.
- * @param equipment Character equipment record.
  * @param code Code list ID, from one through ten.
  * @param index Entry index, from zero through thirty-one.
  * @param kind Optional destination for the entry's code.
@@ -5102,8 +4995,7 @@ extern "C" u8 D_001B619C[3];
  * @param mode Nonzero to skip the battle skill slot check.
  * @return 1 or -1 by the sign of the mastery, or zero when the entry is unavailable.
  */
-extern "C" s32 func_00408EA0(LibCharacterEquipment* equipment, s32 code, s32 index, s32* kind, s32* value, s32* result_index,
-                             s32* remainder, s32 mode)
+s32 LibCharacterEquipment::func_00408EA0(s32 code, s32 index, s32* kind, s32* value, s32* result_index, s32* remainder, s32 mode)
 {
     s32 sign = 0;
 
@@ -5134,7 +5026,7 @@ extern "C" s32 func_00408EA0(LibCharacterEquipment* equipment, s32 code, s32 ind
         *kind = entry;
     }
 
-    s32 mastery = lib_equipment_symbology_mastery(equipment, index);
+    s32 mastery = lib_equipment_symbology_mastery(this, index);
 
     if (entry == 0)
     {
@@ -5195,7 +5087,7 @@ extern "C" s32 func_00408EA0(LibCharacterEquipment* equipment, s32 code, s32 ind
                     continue;
                 }
 
-                if (lib_equipment_battle_skill_mastery(equipment, func_0040AE00(code, combined)) == 0)
+                if (lib_equipment_battle_skill_mastery(this, func_0040AE00(code, combined)) == 0)
                 {
                     sign = 0;
                     continue;
@@ -5211,12 +5103,12 @@ extern "C" s32 func_00408EA0(LibCharacterEquipment* equipment, s32 code, s32 ind
 
                 for (s32 slot = 0; slot < 2; slot++)
                 {
-                    s32 skill = lib_battle_skill_index(equipment, slot + 4);
+                    s32 skill = lib_battle_skill_index(this, slot + 4);
 
                     if (skill > 0)
                     {
                         s32 skill_kind;
-                        func_00408850(equipment, code, skill - 1, &skill_kind, 0, 0, 0);
+                        func_00408850(this, code, skill - 1, &skill_kind, 0, 0, 0);
 
                         if (skill_kind == combined)
                         {
@@ -5299,12 +5191,12 @@ done:
 #define LIB_CODE_LIST_COUNT 10
 
 /** Three codes checked by func_0040A9B0. */
-extern "C" u8 D_001B6198[3];
+extern u8 D_001B6198[3];
 
 /** Three codes checked by func_0040A970. */
-extern "C" u8 D_001B619C[3];
+extern u8 D_001B619C[3];
 
-extern "C" LibProtectedStatEntry* D_001B64B8;
+extern LibProtectedStatEntry* D_001B64B8;
 
 /**
  * @brief Read a code's record from the table at D_001B64B8, replacing it with random values when its checksum fails,
@@ -5460,12 +5352,11 @@ u8 func_004095C0(s32 code, FieldRecord* entry, void* detail, s32* first, s32* se
  * A state already naming an allowed aura is kept. Otherwise the lowest allowed
  * aura is chosen, keeping the old state's sign, or the state is cleared when no
  * aura is allowed.
- * @param equipment Character equipment record.
  */
-extern "C" void func_00409A10(LibCharacterEquipment* equipment)
+void LibCharacterEquipment::func_00409A10()
 {
-    u32 mask = (u8)(equipment->encoded_anti_attack_aura_mask ^ 0x77);
-    s32 state = tactical_skill_state(equipment, 4);
+    u32 mask = (u8)(encoded_anti_attack_aura_mask ^ 0x77);
+    s32 state = tactical_skill_state(this, 4);
     bool negative;
     s32 aura;
 
@@ -5473,7 +5364,7 @@ extern "C" void func_00409A10(LibCharacterEquipment* equipment)
     {
         if (state != 0)
         {
-            set_tactical_skill_state(equipment, 4, 0);
+            set_tactical_skill_state(this, 4, 0);
         }
 
         return;
@@ -5501,7 +5392,7 @@ extern "C" void func_00409A10(LibCharacterEquipment* equipment)
                 aura = -aura;
             }
 
-            set_tactical_skill_state(equipment, 4, aura);
+            set_tactical_skill_state(this, 4, aura);
             return;
         }
     }
@@ -5511,7 +5402,6 @@ extern "C" void func_00409A10(LibCharacterEquipment* equipment)
  * @brief Change a character's symbology mastery; outside code lists 2 and 9, adding to it also unlocks the 0x90 and 0x91
  * battle skills for codes in their tables once the character has both masteries. In code lists 2 and 9 the battle skill
  * mastery changes too.
- * @param equipment Character equipment record.
  * @param id One-based code list ID.
  * @param code Code.
  * @param amount Amount to add, or the new mastery.
@@ -5519,13 +5409,13 @@ extern "C" void func_00409A10(LibCharacterEquipment* equipment)
  * @return The changed mastery index (the battle skill's in code lists 2 and 9), or -1 when the list doesn't have the
  *         code.
  */
-extern "C" s32 func_00409DA0(LibCharacterEquipment* equipment, s32 id, s32 code, s32 amount, s32 replace)
+s32 LibCharacterEquipment::func_00409DA0(s32 id, s32 code, s32 amount, s32 replace)
 {
-    s32 result = func_0040A9F0(equipment, id, code, 0, amount, replace);
+    s32 result = func_0040A9F0(id, code, 0, amount, replace);
 
     if (id == 2 || id == 9)
     {
-        result = func_0040A9F0(equipment, id, code, 1, amount, replace);
+        result = func_0040A9F0(id, code, 1, amount, replace);
     }
     else if (replace == 0)
     {
@@ -5535,10 +5425,10 @@ extern "C" s32 func_00409DA0(LibCharacterEquipment* equipment, s32 id, s32 code,
         {
             s32 skill = func_0040AE00(id, 0x90);
 
-            if (skill >= 0 && lib_equipment_symbology_mastery(equipment, index) != 0 &&
-                lib_equipment_battle_skill_mastery(equipment, skill) != 0)
+            if (skill >= 0 && lib_equipment_symbology_mastery(this, index) != 0 &&
+                lib_equipment_battle_skill_mastery(this, skill) != 0)
             {
-                func_0040A520(reinterpret_cast<FieldRecord*>(equipment), id, 0x90, amount, 0);
+                func_0040A520(reinterpret_cast<FieldRecord*>(this), id, 0x90, amount, 0);
             }
         }
 
@@ -5546,10 +5436,10 @@ extern "C" s32 func_00409DA0(LibCharacterEquipment* equipment, s32 id, s32 code,
         {
             s32 skill = func_0040AE00(id, 0x91);
 
-            if (skill >= 0 && lib_equipment_symbology_mastery(equipment, index) != 0 &&
-                lib_equipment_battle_skill_mastery(equipment, skill) != 0)
+            if (skill >= 0 && lib_equipment_symbology_mastery(this, index) != 0 &&
+                lib_equipment_battle_skill_mastery(this, skill) != 0)
             {
-                func_0040A520(reinterpret_cast<FieldRecord*>(equipment), id, 0x91, amount, 0);
+                func_0040A520(reinterpret_cast<FieldRecord*>(this), id, 0x91, amount, 0);
             }
         }
     }
@@ -5565,7 +5455,7 @@ extern "C" s32 func_00409DA0(LibCharacterEquipment* equipment, s32 id, s32 code,
  * @param level Level before learning; the new level is one more, at least one.
  * @return func_00409DA0's result, or -1 when the symbology already has mastery.
  */
-extern "C" s32 func_0040A370(LibCharacterEquipment* equipment, s32 id, s32 code, s32 level)
+s32 func_0040A370(LibCharacterEquipment* equipment, s32 id, s32 code, s32 level)
 {
     s32 index = func_0040AF10(id, code);
 
@@ -5581,7 +5471,7 @@ extern "C" s32 func_0040A370(LibCharacterEquipment* equipment, s32 id, s32 code,
         level = 1;
     }
 
-    return func_00409DA0(equipment, id, code, level, 1);
+    return equipment->func_00409DA0(id, code, level, 1);
 }
 
 /**
@@ -5594,11 +5484,11 @@ extern "C" s32 func_0040A370(LibCharacterEquipment* equipment, s32 id, s32 code,
  */
 void func_0040A520(FieldRecord* entry, s32 list_id, s32 code, s32 first, s32 second)
 {
-    func_0040A9F0(reinterpret_cast<LibCharacterEquipment*>(entry), list_id, code, 1, first, second);
+    reinterpret_cast<LibCharacterEquipment*>(entry)->func_0040A9F0(list_id, code, 1, first, second);
 
     if ((list_id == 2 || list_id == 9) && code > 0 && code < 30)
     {
-        func_0040A9F0(reinterpret_cast<LibCharacterEquipment*>(entry), list_id, code, 0, first, second);
+        reinterpret_cast<LibCharacterEquipment*>(entry)->func_0040A9F0(list_id, code, 0, first, second);
     }
 }
 
@@ -5609,7 +5499,7 @@ void func_0040A520(FieldRecord* entry, s32 list_id, s32 code, s32 first, s32 sec
  * @param code Symbology code.
  * @param level Level before learning; the new level is one more, at least one.
  */
-extern "C" void func_0040A5C0(LibCharacterEquipment* equipment, s32 id, s32 code, s32 level)
+void func_0040A5C0(LibCharacterEquipment* equipment, s32 id, s32 code, s32 level)
 {
     u32 i;
 
@@ -5626,7 +5516,7 @@ extern "C" void func_0040A5C0(LibCharacterEquipment* equipment, s32 id, s32 code
         {
             if (lib_equipment_symbology_mastery(equipment, func_0040AF10(id, D_001B6198[i])) == 0)
             {
-                func_0040A9F0(equipment, id, D_001B6198[i], 0, level, 1);
+                equipment->func_0040A9F0(id, D_001B6198[i], 0, level, 1);
             }
         }
     }
@@ -5636,7 +5526,7 @@ extern "C" void func_0040A5C0(LibCharacterEquipment* equipment, s32 id, s32 code
         {
             if (lib_equipment_symbology_mastery(equipment, func_0040AF10(id, D_001B619C[i])) == 0)
             {
-                func_0040A9F0(equipment, id, D_001B619C[i], 0, level, 1);
+                equipment->func_0040A9F0(id, D_001B619C[i], 0, level, 1);
             }
         }
     }
@@ -5683,7 +5573,6 @@ s32 func_0040A9B0(s32 code)
 /**
  * @brief Change a character's mastery of a code: a symbology (flag zero) or a battle skill. The mastery is set to the
  * amount, or moved away from zero by it.
- * @param equipment Character equipment record.
  * @param list_id One-based code list ID.
  * @param code Code.
  * @param flag Zero for a symbology, nonzero for a battle skill.
@@ -5691,7 +5580,7 @@ s32 func_0040A9B0(s32 code)
  * @param replace Nonzero to set the mastery to the amount.
  * @return The code's mastery index, or -1 when the list doesn't have the code.
  */
-s32 func_0040A9F0(LibCharacterEquipment* equipment, s32 list_id, s32 code, s32 flag, s32 amount, s32 replace)
+s32 LibCharacterEquipment::func_0040A9F0(s32 list_id, s32 code, s32 flag, s32 amount, s32 replace)
 {
     s32 index;
     s32 mastery;
@@ -5705,7 +5594,7 @@ s32 func_0040A9F0(LibCharacterEquipment* equipment, s32 list_id, s32 code, s32 f
             return -1;
         }
 
-        mastery = lib_equipment_symbology_mastery(equipment, index);
+        mastery = lib_equipment_symbology_mastery(this, index);
     }
     else
     {
@@ -5716,7 +5605,7 @@ s32 func_0040A9F0(LibCharacterEquipment* equipment, s32 list_id, s32 code, s32 f
             return -1;
         }
 
-        mastery = lib_equipment_battle_skill_mastery(equipment, index);
+        mastery = lib_equipment_battle_skill_mastery(this, index);
     }
 
     if (replace != 0)
@@ -5734,11 +5623,11 @@ s32 func_0040A9F0(LibCharacterEquipment* equipment, s32 list_id, s32 code, s32 f
 
     if (flag == 0)
     {
-        store_symbology_mastery(equipment, index, mastery);
+        store_symbology_mastery(this, index, mastery);
     }
     else
     {
-        store_battle_skill_mastery(equipment, index, mastery);
+        store_battle_skill_mastery(this, index, mastery);
     }
 
     return index;

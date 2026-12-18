@@ -14,7 +14,6 @@
 #include "overlays/lib/character_names.h"
 #include "overlays/lib/image_header.h"
 
-#ifdef __cplusplus
 class FieldRuntime;
 class LibDrawBuffer;
 struct LibDrawSettings;
@@ -23,18 +22,6 @@ class LibListSentinel;
 struct LibRenderDataRecord;
 class LibResourceBuffer;
 struct LibResourceChunkHeader;
-#else
-typedef struct FieldRuntime FieldRuntime;
-typedef struct LibDrawBuffer LibDrawBuffer;
-typedef struct LibDrawSettings LibDrawSettings;
-typedef struct LibImageResource LibImageResource;
-typedef struct LibListSentinel LibListSentinel;
-typedef struct LibRenderDataRecord LibRenderDataRecord;
-typedef struct LibResourceBuffer LibResourceBuffer;
-typedef struct LibResourceChunkHeader LibResourceChunkHeader;
-#endif
-
-#ifdef __cplusplus
 
 #define LIB_IMAGE_CHUNK_MAGIC 0x00534946
 
@@ -71,41 +58,27 @@ enum
 };
 
 /**
- * @brief Return the record at a resource's second cursor and move that cursor to the next one.
- * @param resource Resource to read.
- * @return The record, or null at the end.
- */
-extern "C" void* func_004D5A90(LibResourceBuffer* resource);
-
-/**
  * @brief Point a resource's second cursor at its first record, 0x70 bytes into its storage.
  * @param resource Resource to rewind.
  */
-extern "C" void func_004D5BB0(LibResourceBuffer* resource);
+void func_004D5BB0(LibResourceBuffer* resource);
 
 /**
  * @brief Point a resource's record cursor at its first part record.
  * @param resource Resource to rewind.
  */
-extern "C" void func_004D5C10(LibResourceBuffer* resource);
-
-/**
- * @brief Return the record at a resource's cursor and move the cursor to the next one.
- * @param resource Resource to read.
- * @return The record, or null at the end.
- */
-extern "C" void* func_004D5AC0(LibResourceBuffer* resource);
+void func_004D5C10(LibResourceBuffer* resource);
 
 /**
  * @brief Return a resource's own payload, after the chunk header.
  * @param resource Resource to read.
  * @return Payload pointer, or null without storage.
  */
-extern "C" u8* func_004D5B50(LibResourceBuffer* resource);
+u8* func_004D5B50(LibResourceBuffer* resource);
 
 /** ALPHA_1 value for each blend mode. */
-extern "C" const u64 D_004ED320[];
-extern "C" {
+extern const u64 D_004ED320[];
+
     /**
      * @brief Start a primitive of some vertices, flushing the buffer first when they wouldn't fit in 40.
      * @param buffer Draw buffer.
@@ -152,26 +125,6 @@ extern "C" {
      * @param buffer Draw buffer.
      */
     void lib_draw_buffer_start_batch(LibDrawBuffer* buffer);
-}
-
-#endif
-
-#ifdef __cplusplus
-extern "C" {
-#endif
-
-/**
- * @brief Find one of the field runtime's display chunks.
- * @param runtime Field runtime.
- * @param index Chunk index.
- * @return Chunk, or null when the list is shorter.
- */
-struct LibResourceChunkHeader* func_004650B0(FieldRuntime* runtime, s32 index);
-#ifdef __cplusplus
-}
-#endif
-
-#ifdef __cplusplus
 
 /** Partially known payload header with an offset to its data. */
 struct LibResourcePayloadHeader
@@ -270,6 +223,24 @@ public:
      * @return Entry pointer, or null when no child supplies the index.
      */
     virtual void* find_child_data(s32 index);
+
+    /**
+     * @brief Return the record at a resource's second cursor and move that cursor to the next one.
+     * @return The record, or null at the end.
+     */
+    void* func_004D5A90();
+
+    /**
+     * @brief Return the record at a resource's cursor and move the cursor to the next one.
+     * @return The record, or null at the end.
+     */
+    void* func_004D5AC0();
+
+    /**
+     * @brief Borrow data for a resource and register it with the image registry.
+     * @param data Data the resource doesn't own.
+     */
+    void borrow_data(void* data);
 
     void* data;
     void* record_cursor;
@@ -597,6 +568,12 @@ public:
      */
     bool allocate_storage(s32 buffer_count, s32 word_capacity, s32 block_capacity, s32 staging_blocks);
 
+    /**
+     * @brief Point the setup packet at the buffer's texture packets, then stage one packet per texture in the scratchpad
+     *        (each linked to the next) and copy them into the block packets with DMA channel 8.
+     */
+    void func_00454E90();
+
     u32* command_buffers[2];
     u32* command_begin;
     u32* command_cursor;
@@ -676,6 +653,8 @@ struct LibManagedResourceSlot
     u8 flag;
     u8 active;
 };
+struct LibResourceGap;
+
 /**
  * The display runtime reached through g_field_runtime: sixteen resource slots, the display list and the numbers that
  * formatted messages print. Resident vtable at 0x174F50.
@@ -707,6 +686,57 @@ public:
 
     /** @brief Update the runtime once per frame. */
     virtual void update();
+
+    /**
+     * @brief Copy both pads' held, pressed and repeated buttons into the runtime, or clear them while time is stopped.
+     */
+    void func_00464E40();
+
+    /**
+     * @brief Turn a button glyph code into the glyph of the pad button the player has mapped to it.
+     * @param code Glyph code.
+     * @return Glyph index.
+     */
+    s32 func_00464EF0(s32 code);
+
+    /**
+     * @brief Find one of the field runtime's display chunks.
+     * @param index Chunk index.
+     * @return Chunk, or null when the list is shorter.
+     */
+    LibResourceChunkHeader* func_004650B0(s32 index);
+
+    /**
+     * @brief Count the 0x401E control codes in a keyed text and copy their four-byte arguments.
+     * @param slot Resource slot index.
+     * @param key Key of the text in the slot's index.
+     * @param arguments Receives four bytes per code, or null.
+     * @return Number of 0x401E codes.
+     */
+    s32 func_00465100(s32 slot, s32 key, u8* arguments);
+
+    /**
+     * @brief Look a key up in a resource slot's sorted index by halving steps.
+     * @param slot_index Resource slot index.
+     * @param key Key to find.
+     * @return The key's data in the slot's second section, or the placeholder text when it isn't there.
+     */
+    void* func_00465340(u32 slot_index, s32 key);
+
+    /**
+     * @brief List the free space after each loaded resource slot and find a free slot.
+     * @param gaps Sixteen entries, one per slot; each receives the gap between its slot's end and the next loaded
+     *             slot's start (or the end of the resource area) and is marked available when the gap is not empty.
+     * @return The first inactive slot, or null when every slot is active.
+     */
+    LibManagedResourceSlot* func_004659B0(LibResourceGap* gaps);
+
+    /**
+     * @brief Remove a transform receiver from the runtime display queue and detach it from its update list.
+     * @param object Transform receiver.
+     * @return One when it was queued, otherwise zero.
+     */
+    s32 remove_display_object(LibTransformOwner* object);
 
     LibManagedResourceSlot resource_slots[16];
     struct TextBank
@@ -751,6 +781,5 @@ public:
     u8 release_queued;
     u8 unk602[2];
 };
-#endif
 
 #endif

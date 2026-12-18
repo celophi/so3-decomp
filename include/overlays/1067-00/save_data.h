@@ -10,39 +10,21 @@
 #include "sdk/main/libc_guess_0013C948.h"
 #include "overlays/1067-00/menu_controller.h"
 
-#ifdef __cplusplus
-class FieldClass15B9C0;
-class FieldObject15B9A0;
+class FieldSaveData;
+class FieldSaveLoadTask;
 struct FieldOuter14;
 struct FieldSaveHeader;
 struct FieldVec4A;
-#else
-typedef struct FieldClass15B9C0 FieldClass15B9C0;
-typedef struct FieldObject15B9A0 FieldObject15B9A0;
-typedef struct FieldOuter14 FieldOuter14;
-typedef struct FieldSaveHeader FieldSaveHeader;
-typedef struct FieldVec4A FieldVec4A;
-#endif
 
-#ifdef __cplusplus
-
-/** Copy of a save header that the Field object keeps at 0x180. */
-typedef FieldSaveHeader FieldClass15B9C0Record;
-
-/** Save header copy in FieldClass15B9C0's pointer list at 0x104C. */
+/** Save header copy in FieldSaveData's pointer list at 0x104C. */
 typedef FieldSaveHeader FieldClass15B9C0Entry;
-#endif
-
-#ifdef __cplusplus
-extern "C" {
-#endif
 
 /**
  * @brief Read the entry count of the pointer list at 0x104C.
  * @param object List owner.
  * @return Entry count.
  */
-u16 func_002EE9B0(const FieldClass15B9C0* object);
+u16 func_002EE9B0(const FieldSaveData* object);
 
 /**
  * @brief Store a nonnull pointer in the receiver.
@@ -50,51 +32,21 @@ u16 func_002EE9B0(const FieldClass15B9C0* object);
  * @param value Pointer to store.
  * @return One if stored, or zero when value is null.
  */
-s32 func_002EE9C0(FieldClass15B9C0* object, void* value);
-
-/**
- * @brief Select a halfword slot and clear the receiver's related state.
- * @param object Receiver containing the indexed state.
- * @param index Slot to select.
- */
-void func_002ECFA0(FieldObject15B9A0* object, s16 index);
+s32 func_002EE9C0(FieldSaveData* object, void* value);
 
 /**
  * @brief Report which of two attached status words equal two.
  * @param object Receiver with the nested status object.
  * @return Bit 0 for the first word and bit 1 for the second, or zero when inactive.
  */
-u16 func_002ECFE0(const FieldOuter14* object);
-
-/**
- * @brief Read the receiver's state byte.
- * @param object Receiver containing the state.
- * @return Value stored in unk68.
- */
-u8 func_002ECF80(FieldObject15B9A0* object);
-
-/**
- * @brief Read one of the receiver's two signed halfword values.
- * @param object Receiver containing the values.
- * @param index Element index; no bounds check is performed.
- * @return Selected signed halfword.
- */
-s32 func_002ECF90(FieldObject15B9A0* object, s32 index);
-
-/**
- * @brief Create the memory card object and the save data object, and set the directory name.
- * @param object Card access object.
- * @param mode 1 to also allocate the second data buffer.
- * @return 1 once set up, 0 when an allocation failed.
- */
-u8 func_002EDB20(FieldObject15B9A0* object, u8 mode);
+u16 get_ready_slots(const FieldOuter14* object);
 
 /**
  * @brief Read the receiver's byte at offset 0x121E.
  * @param object Receiver containing the byte.
  * @return Stored byte.
  */
-u8 func_002EED90(const FieldClass15B9C0* object);
+u8 func_002EED90(const FieldSaveData* object);
 
 /**
  * @brief Store the halfword and byte state values.
@@ -102,14 +54,14 @@ u8 func_002EED90(const FieldClass15B9C0* object);
  * @param value Value to store in unk105e.
  * @param flag Value to store in unk1060.
  */
-void func_002EEE20(FieldClass15B9C0* object, s16 value, u8 flag);
+void func_002EEE20(FieldSaveData* object, s16 value, u8 flag);
 
 /**
  * @brief Store the selection limit without clamping it.
  * @param object State receiver.
  * @param value New selection limit.
  */
-void func_002EF010(FieldClass15B9C0* object, s16 value);
+void func_002EF010(FieldSaveData* object, s16 value);
 
 /**
  * @brief Select an index within the stored inclusive limit.
@@ -117,7 +69,7 @@ void func_002EF010(FieldClass15B9C0* object, s16 value);
  * @param index Requested index.
  * @return One if selected, or zero if outside the range.
  */
-s32 func_002EF030(FieldClass15B9C0* object, s16 index);
+s32 select_within_limit(FieldSaveData* object, s16 index);
 
 /**
  * @brief Follow count list links from the object's first node.
@@ -131,105 +83,26 @@ void* func_002F3250(void* object, s32 count);
  * @return The target byte at offset 0x140.
  */
 u8 func_002F2880(void* object);
-#ifdef __cplusplus
-/**
- * @brief Delete every node after the head node and reset the count.
- * @param list List to clear.
- */
-void func_002F31D0(FieldCountedList* list);
 
 /**
  * @brief Delete every entry of the object's pointer list and empty it.
  * @param object Object owning the list.
  */
-void func_002F2890(FieldClass15B9C0* object);
-
-/**
- * @brief Append a value at the tail of the list.
- * @param list List to extend.
- * @param value Value to append.
- */
-void func_002F30A0(FieldCountedList* list, void* value);
-
-/**
- * @brief Unlink and delete the node at an index.
- * @param list List to remove from.
- * @param index Zero-based node index.
- * @return One when the node existed, otherwise zero.
- */
-s32 func_002F3130(FieldCountedList* list, s32 index);
-
-/**
- * @brief Remove the first value from the list.
- * @param list List to take from.
- * @param value Receives the removed value.
- * @return One when a value was removed, otherwise zero.
- */
-s32 func_002F3290(FieldCountedList* list, void** value);
-
-/**
- * @brief Look up the resident entries and game state the object works with.
- * @param object Field object receiving the entries.
- * @return One when every entry was found, otherwise zero.
- */
-s32 func_002F2740(FieldClass15B9C0* object);
-
-/**
- * @brief Reset the list cursor and find the largest value at 0x3C among the list entries.
- * @param object Object owning the list.
- */
-void func_002F2340(FieldClass15B9C0* object);
+void func_002F2890(FieldSaveData* object);
 
 /**
  * @brief Get the object's memory card request.
  * @param object Field object.
  * @return Address of the request.
  */
-LibCardFileRequest* func_002EF000(FieldClass15B9C0* object);
+LibCardFileRequest* func_002EF000(FieldSaveData* object);
 
 /**
  * @brief Load step run before a card transfer.
  * @param object Field object.
  * @return Nonzero when the transfer can start.
  */
-u8 func_002EFFF0(FieldClass15B9C0* object);
-
-/**
- * @brief Pack the object's data for saving: header with CRCs, a header copy, the save name and the write segments.
- * @param object Field object to save.
- * @return Always 1.
- */
-u8 func_002F1B60(FieldClass15B9C0* object);
-
-/**
- * @brief Fill the save header and write the save data after it.
- * @param object Field object to save.
- * @param data Save data buffer.
- * @return Byte count written.
- */
-s32 func_002F17F0(FieldClass15B9C0* object, u8* data);
-
-/**
- * @brief Fill the icon.sys buffer before saving with the extra files.
- * @param object Field object to save.
- * @return One.
- */
-s32 func_002F0EF0(FieldClass15B9C0* object);
-
-/**
- * @brief Encode or decode the save data in place (zero-run packing plus a seeded scramble).
- * @param object Field object to save.
- * @param data Save data buffer.
- * @param length Buffer size.
- * @param encode One to encode with a new seed, zero to decode with the stored one.
- * @return Resulting byte count, or -1 when the work buffer cannot be allocated.
- */
-s32 func_002F0750(FieldClass15B9C0* object, u8* data, u32 length, u8 encode);
-
-}
-#endif
-
-#ifdef __cplusplus
+u8 func_002EFFF0(FieldSaveData* object);
 
 /** Pointer list with vtable D_15B9F8 in main data. */
 class FieldClass15B9F8 : public FieldCountedList
@@ -242,14 +115,14 @@ public:
     virtual ~FieldClass15B9F8();
 };
 
-/** Listed field object that owns a FieldClass15B9C0, with vtable D_15B9A0 in main data. */
-class FieldObject15B9A0 : public FieldListObject
+/** Listed field object that owns a FieldSaveData, with vtable D_15B9A0 in main data. */
+class FieldSaveLoadTask : public FieldListObject
 {
 public:
     /** @brief Reset the slots and state, and read the system settings entry. */
-    FieldObject15B9A0();
+    FieldSaveLoadTask();
 
-    virtual ~FieldObject15B9A0();
+    virtual ~FieldSaveLoadTask();
 
     /**
      * @brief Report the list kind this object goes in.
@@ -258,9 +131,54 @@ public:
     virtual s32 get_default_list_kind();
 
     /** @brief Delete the owned object, destroy the child object and queue this object for release. */
-    virtual void func_001DD7B0();
+    virtual void release();
 
     virtual void update();
+
+    /**
+     * @brief Read the receiver's state byte.
+     * @return Value stored in unk68.
+     */
+    u8 func_002ECF80();
+
+    /**
+     * @brief Read one of the receiver's two signed halfword values.
+     * @param index Element index; no bounds check is performed.
+     * @return Selected signed halfword.
+     */
+    s32 func_002ECF90(s32 index);
+
+    /**
+     * @brief Select a halfword slot and clear the receiver's related state.
+     * @param index Slot to select.
+     */
+    void func_002ECFA0(s16 index);
+
+    /**
+     * @brief Advance the load: run the load step, start the card transfer, then wait for its result.
+     * @return -1 when the load step fails, 1 once the result arrived, otherwise 0 or the transfer's start result.
+     */
+    s32 advance_load();
+
+    /**
+     * @brief Advance the save: pack the data, start the card write, then wait for its result.
+     * @return -1 when packing fails, otherwise the write's start or result code.
+     */
+    s32 advance_save();
+
+    /**
+     * @brief Record a slot's result and pick the slot to use next.
+     * @param index Slot that reported.
+     * @param value Slot result.
+     */
+    void record_slot_result(s32 index, s16 value);
+
+    /**
+     * @brief Create the memory card object and the save data object, and set the directory name.
+     * @param mode 1 to also allocate the second data buffer.
+     * @return 1 once set up, 0 when an allocation failed.
+     */
+    u8 create_card_objects(u8 mode);
 
     LibMemoryCard* unk14;
     s16 unk18;
@@ -282,7 +200,7 @@ public:
     u32 unk7c;
     s32 unk80;
     s32 unk84;
-    FieldClass15B9C0* unk88;
+    FieldSaveData* unk88;
     u8 unk8c;
     u8 unk8d[3];
     s32 unk90;
@@ -327,14 +245,14 @@ struct FieldRandomTable
  * Partial 0x1280-byte Field object, with vtable D_15B9C0 in main data. It names characters for the
  * message code through its FieldCharacterNames base.
  */
-class FieldClass15B9C0 : public FieldCharacterNames, public FieldClass1DD400
+class FieldSaveData : public FieldCharacterNames, public FieldCallback
 {
 public:
     /** @brief Clear the buffers and state, and allocate the 300-bit trophy flags. */
-    FieldClass15B9C0();
+    FieldSaveData();
 
     /** @brief Free the buffers and the list entries. */
-    virtual ~FieldClass15B9C0();
+    virtual ~FieldSaveData();
 
     /**
      * @brief Get a character's name from the field runtime's name table.
@@ -347,12 +265,91 @@ public:
      * @brief Perform no work.
      * @param arg Unused.
      */
-    virtual void func_001DDB30(void* arg);
+    virtual void on_notify(void* arg);
+
+    /**
+     * @brief Convert ASCII text in place to full-width Shift-JIS.
+     * @param text Text to convert.
+     * @return Zero when the work buffer cannot be allocated.
+     */
+    s32 ascii_to_full_width(char* text);
+
+    /**
+     * @brief Validate the loaded header and its data's CRC, then decode the data.
+     * @return Whether the decoder consumed the whole buffer.
+     */
+    u8 validate_and_decode();
+
+    /**
+     * @brief Validate the loaded header and the second buffer's CRC, then decode it; the buffer is freed on failure.
+     * @param mode Unused.
+     * @return One when the data decoded completely, zero otherwise.
+     */
+    u8 validate_and_decode_second(s32 mode);
+
+    /**
+     * @brief Seed the object's subtractive random sequence used to scramble the save data.
+     * @param seed Seed.
+     */
+    void seed_random(u32 seed);
+
+    /**
+     * @brief Encode or decode the save data in place (zero-run packing plus a seeded scramble).
+     * @param data Save data buffer.
+     * @param length Buffer size.
+     * @param encode One to encode with a new seed, zero to decode with the stored one.
+     * @return Resulting byte count, or -1 when the work buffer cannot be allocated.
+     */
+    s32 scramble_save_data(u8* data, u32 length, u8 encode);
+
+    /**
+     * @brief Fill the icon.sys buffer before saving with the extra files.
+     * @return One.
+     */
+    s32 fill_icon_sys();
+
+    /**
+     * @brief Write the save data that follows the header: the system settings, character records, party data, the
+     * resident entries and the loader positions. When saving over a loaded game, the loaded settings and entries come
+     * back first.
+     * @param data Save data buffer.
+     * @return Byte count written, or -1 when the work buffer cannot be allocated.
+     */
+    s32 write_save_body(u8* data);
+
+    /**
+     * @brief Fill the save header and write the save data after it.
+     * @param data Save data buffer.
+     * @return Byte count written.
+     */
+    s32 write_save(u8* data);
+
+    /**
+     * @brief Pack the object's data for saving: header with CRCs, a header copy, the save name and the write segments.
+     * @return Always 1.
+     */
+    u8 pack_save_data();
+
+    /**
+     * @brief Reset the list cursor and find the largest value at 0x3C among the list entries.
+     */
+    void find_largest_value();
+
+    /**
+     * @brief Look up the resident entries and game state the object works with.
+     * @return One when every entry was found, otherwise zero.
+     */
+    s32 look_up_resident_entries();
+
+    /**
+     * @brief Clear the card file header.
+     */
+    void clear_file_header();
 
     u8 unk08[0x78];
     FieldSaveHeader unk80;
     FieldSaveHeader unk100;
-    FieldClass15B9C0Record* unk180;
+    FieldSaveHeader* file_header;
     u8 unk184[0x7C];
     FieldSaveHeader unk200;
     LibSystemSettings* unk280;
@@ -435,7 +432,7 @@ public:
  * @brief Clear the file list and the memory card request.
  * @param object Object to clear.
  */
-static inline void field_save_clear_files(FieldClass15B9C0* object)
+static inline void field_save_clear_files(FieldSaveData* object)
 {
     object->unkF88[0].name = 0;
     object->unkF88[0].data = 0;
@@ -477,7 +474,7 @@ static inline void field_save_clear_files(FieldClass15B9C0* object)
  * @param name Name to copy; ignored when null or too long.
  * @param suffix Text appended after the name, or null.
  */
-static inline void field_save_set_name(FieldClass15B9C0* object, const char* name, const char* suffix)
+static inline void field_save_set_name(FieldSaveData* object, const char* name, const char* suffix)
 {
     if (strlen(name) + 1 <= sizeof(object->unk100b) && name)
     {
@@ -520,6 +517,5 @@ static inline u32 save_crc32(const u8* data, s32 size)
 
     return ~crc;
 }
-#endif
 
 #endif

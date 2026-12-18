@@ -9,23 +9,12 @@
 #include "overlays/lib/quaternion_track.h"
 #include "overlays/lib/shape.h"
 
-#ifdef __cplusplus
 struct FieldShapeRecord20;
 struct LibAimRecord;
 class LibAnimation;
 struct LibAnimationEntry14;
 class LibAnimationTarget;
 struct ResidentResourceHeader;
-#else
-typedef struct FieldShapeRecord20 FieldShapeRecord20;
-typedef struct LibAimRecord LibAimRecord;
-typedef struct LibAnimation LibAnimation;
-typedef struct LibAnimationEntry14 LibAnimationEntry14;
-typedef struct LibAnimationTarget LibAnimationTarget;
-typedef struct ResidentResourceHeader ResidentResourceHeader;
-#endif
-
-#ifdef __cplusplus
 
 /** Values of LibListObject::object_kind. */
 enum
@@ -36,10 +25,6 @@ enum
     /** Added by LibAnimation's constructor. */
     LIB_OBJECT_KIND_ANIMATION = 4
 };
-#endif
-
-#ifdef __cplusplus
-extern "C" {
 
 /** Entry kinds of a target's pose channels; the axis kinds keep one component per channel. */
 enum
@@ -71,25 +56,6 @@ enum
     /** Low nibble of an entry's flags: the axis of a per-axis channel, zero for a whole vector. */
     LIB_ANIMATION_ENTRY_AXIS_MASK = 0xF
 };
-#endif
-
-/**
- * @brief Find a record of the shape with the given name in bound shape data.
- * @param storage Shape resource storage.
- * @param name Shape name, compared over sixteen characters.
- * @param offset Record offset from the shape's first record.
- * @return The record, or null when the data is not bound, no shape has the name or the shape has no records.
- */
-FieldShapeRecord20* func_0045AE10(FieldClass1515D0* storage, const char* name, s32 offset);
-
-/**
- * @brief Find a named entry by searching circularly from the last successful index.
- * @param manager Runtime entry table and source metadata.
- * @param name Entry name; null returns no entry.
- * @param checksum Precomputed signed-byte name sum, or zero to calculate it from up to sixteen characters.
- * @return Matching entry handle, or null.
- */
-void* lib_find_named_entry_cached(LibEntryManager* manager, const char* name, s32 checksum);
 
 /**
  * @brief Find an entry by name.
@@ -100,20 +66,6 @@ void* lib_find_named_entry_cached(LibEntryManager* manager, const char* name, s3
 void* lib_find_named_entry(const LibEntryManager* manager, const char* name);
 
 /**
- * @brief Set the primary animation link or register a supplemental link in a binding owner.
- * @param owner Binding owner.
- * @param animation Animation handle; null clears the primary link when mode is zero.
- * @param mode Zero selects the primary link; otherwise it is stored for a new supplemental link.
- */
-void lib_animation_register_binding(LibAnimationBindingOwner* owner, void* animation, s32 mode);
-#ifdef __cplusplus
-}
-#endif
-
-#ifdef __cplusplus
-extern "C" {
-
-/**
  * @brief Apply every eligible animation entry at a frame.
  * @param object Animation object.
  * @param frame Requested frame; a negative frame leaves the animation marked as restarting.
@@ -122,23 +74,6 @@ extern "C" {
  */
 s32 lib_animation_apply_frame(LibAnimation* object, float frame, s32 mode);
 
-/**
- * @brief Apply one animation entry.
- * @param object Animation object.
- * @param entry Entry to apply.
- * @param frame Frame to apply it at.
- * @param mode Mode passed to lib_animation_apply_frame.
- * @param status Status so far.
- * @return The new status.
- */
-s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, float frame, s32 mode, s32 status);
-}
-
-#endif
-
-#ifdef __cplusplus
-extern "C" {
-#endif
 /**
  * @brief Store a float in an indexed array slot.
  * @param values Float array.
@@ -159,42 +94,8 @@ s32 func_004C3AC0(void* object);
 
 /** Return the fixed value 0. */
 s32 func_004C3AD0(void* object);
-#ifdef __cplusplus
-}
-#endif
 
-#ifdef __cplusplus
-
-extern "C" void lib_animation_release_channels(LibAnimation* object);
-
-/**
- * @brief Return the parent transform's base matrix, updating it first if it isn't ready.
- * @param transform Transform.
- * @return The parent's base matrix, or null without a parent.
- */
-extern "C" const LibMatrix44Value* func_004BD420(LibTransform* transform);
-
-/**
- * @brief Build the rotation that turns a record's aim axis towards its target, seen from an origin in a matrix's
- * space, then rolls it about that axis.
- * @param record Record with the aim settings, roll angle and target transform.
- * @param key Unused; the animation passes its frame.
- * @param matrix Matrix whose inverse takes the target's position into the origin's space.
- * @param origin Position the axis turns from.
- * @return Quaternion roll, then flip, then turn; the identity when the axis already points at the target.
- */
-extern "C" FieldVec4B func_004C3590(LibAimRecord* record, float key, const LibMatrix44Value* matrix, const FieldVec4B* origin);
-
-/**
- * @brief Set a render channel entry's flag, marking its list dirty when the value changes.
- * @param entry Entry.
- * @param value New flag.
- */
-extern "C" void func_004BD380(LibClass1779F0* entry, u8 value);
-#endif
-
-#ifdef __cplusplus
-extern "C" {
+void lib_animation_release_channels(LibAnimation* object);
 
 /**
  * @brief Find the channel bound to a target with the requested kind and axis, and cache its entry.
@@ -260,43 +161,15 @@ LibClass173180* lib_animation_channel_at(LibAnimation* object, s32 index, u8 nib
 void lib_animation_set_entry_channel(LibAnimation* object, s32 index, LibClass173180* channel, u8 kind, s16 type, u8 flags);
 
 /**
- * @brief Clear populated animation entries' targets and mark their bindings incomplete.
- * @param object Animation object.
- */
-void lib_animation_clear_targets(LibAnimation* object);
-
-/**
- * @brief Clear targets for populated animation entries of the requested kind.
- * @param object Animation object.
- * @param kind Entry kind to clear.
- */
-void lib_animation_clear_targets_by_kind(LibAnimation* object, u8 kind);
-
-/**
- * @brief Clear populated animation entries referencing a particular target.
- * @param object Animation object.
- * @param target Bound target to remove.
- */
-void lib_animation_clear_matching_target(LibAnimation* object, const void* target);
-
-/**
- * @brief Replace the animation data with a decoded resource buffer.
- * @param object Animation object.
- * @param source Resource header to decode.
- */
-void lib_animation_load_resource(LibAnimation* object, struct ResidentResourceHeader* source);
-
-/**
  * @brief Delete populated channels and unregister their binding-owner links.
  * @param object Animation object.
  */
 void lib_animation_release_channels(LibAnimation* object);
-#endif
 
 /**
  * @brief Bind a LibAnimation to a second object.
  * @param object Object to update.
- * @param target Object to bind; FieldClass150EB0 passes its object at offset 0x7C.
+ * @param target Object to bind; FieldAnimatedActor passes its object at offset 0x7C.
  * @return Binding status.
  */
 s32 func_004BFE10(void* object, void* target);
@@ -312,15 +185,10 @@ const void* func_004BD4A0(const void* object);
 
 /** Return the receiver address at byte offset 0x20. */
 const void* func_004BD4B0(const void* object);
-#ifdef __cplusplus
+
 void func_004C3AE0(void* object);
 
 void func_004C3AF0(void* object);
-
-}
-#endif
-
-#ifdef __cplusplus
 
 /** Morph target, one of a face model's children; object_kind is two for a morph target. */
 struct LibMorphTarget : public LibListObject
@@ -744,6 +612,49 @@ public:
     void play(LibUpdateList* list, float* frame);
 
     /**
+     * @brief Apply one animation entry at a frame (func_004B4840's counterpart for func_004B43C0).
+     * @param entry Entry to apply.
+     * @param frame Frame.
+     * @param mode Mode passed through.
+     * @param status Status so far.
+     * @return The entry's status.
+     */
+    s32 func_004BD4F0(LibAnimationEntry14* entry, float frame, s32 mode, s32 status);
+
+    /**
+     * @brief Apply one animation entry.
+     * @param entry Entry to apply.
+     * @param frame Frame to apply it at.
+     * @param mode Mode passed to lib_animation_apply_frame.
+     * @param status Status so far.
+     * @return The new status.
+     */
+    s32 func_004B4840(LibAnimationEntry14* entry, float frame, s32 mode, s32 status);
+
+    /**
+     * @brief Clear populated animation entries' targets and mark their bindings incomplete.
+     */
+    void lib_animation_clear_targets();
+
+    /**
+     * @brief Clear targets for populated animation entries of the requested kind.
+     * @param kind Entry kind to clear.
+     */
+    void lib_animation_clear_targets_by_kind(u8 kind);
+
+    /**
+     * @brief Clear populated animation entries referencing a particular target.
+     * @param target Bound target to remove.
+     */
+    void lib_animation_clear_matching_target(const void* target);
+
+    /**
+     * @brief Replace the animation data with a decoded resource buffer.
+     * @param source Resource header to decode.
+     */
+    void lib_animation_load_resource(ResidentResourceHeader* source);
+
+    /**
      * @brief Release the current channels and resource, then play from borrowed data.
      * @param data Animation data the caller keeps.
      */
@@ -886,9 +797,22 @@ struct LibAimSettings
     s32 axis;
 };
 
+class FieldVec4B;
+class LibMatrix44Value;
+
 /** Partial record func_004C3590 aims. */
 struct LibAimRecord
 {
+    /**
+     * @brief Build the rotation that turns a record's aim axis towards its target, seen from an origin in a matrix's
+     * space, then rolls it about that axis.
+     * @param key Unused; the animation passes its frame.
+     * @param matrix Matrix whose inverse takes the target's position into the origin's space.
+     * @param origin Position the axis turns from.
+     * @return Quaternion roll, then flip, then turn; the identity when the axis already points at the target.
+     */
+    FieldVec4B func_004C3590(float key, const LibMatrix44Value* matrix, const FieldVec4B* origin);
+
     u8 unk00[4];
     LibAimSettings* settings;
     u8 unk08[0x1C];
@@ -978,9 +902,6 @@ public:
     u8 unkc3[0xD];
 };
 
-// Some units include this header inside an extern "C" block, where these overloads wouldn't be allowed.
-extern "C++"
-{
 /**
  * @brief Copy a vector into a FieldVec4B as one 128-bit value, like copy_vector does for LibVector4.
  * @param destination Vector receiving the copy.
@@ -1009,11 +930,6 @@ static inline void clear_vector(FieldVec4B* vector)
 {
     *(unsigned __int128*)vector = 0;
 }
-}
-#endif
-
-#ifdef __cplusplus
-extern "C" {
 
 /**
  * @brief Find the channel bound to a target with the requested kind and axis, and cache its entry.
@@ -1045,9 +961,5 @@ static inline LibClass173180* lib_animation_find_channel_inline(LibAnimation* ob
     object->cached_entry = 0;
     return 0;
 }
-#endif
-#ifdef __cplusplus
-}
-#endif
 
 #endif

@@ -227,16 +227,15 @@ bool LibClass1723F0::func_00413020()
 
 /**
  * @brief Read the result of a running selection from the pad and record the chosen entry.
- * @param aggregate Widget aggregate.
  * @return Positive when an entry was chosen, negative when the selection was cancelled, otherwise zero.
  */
-extern "C" s32 func_00413460(LibClass1723F0* aggregate)
+s32 LibClass1723F0::func_00413460()
 {
     // TODO: a goto is the only way I've found to leave the loop from inside the switch without an extra test.
     s32 result = 0;
-    aggregate->unk308 = aggregate->unk312 + aggregate->unk304 * aggregate->unk310 + 1;
-    u32 mask = aggregate->unk2f4;
-    u16 pressed = g_field_runtime->inputs[aggregate->unk315].unk02;
+    this->unk308 = this->unk312 + this->unk304 * this->unk310 + 1;
+    u32 mask = this->unk2f4;
+    u16 pressed = g_field_runtime->inputs[this->unk315].unk02;
 
     for (s32 i = 0; i < 4; i++, mask >>= 1)
     {
@@ -286,15 +285,15 @@ extern "C" s32 func_00413460(LibClass1723F0* aggregate)
 done:
     if (result < 0)
     {
-        aggregate->unk30c = 0;
-        aggregate->unk316 = 0;
+        this->unk30c = 0;
+        this->unk316 = 0;
     }
     else if (result > 0)
     {
-        if (aggregate->unk308 <= aggregate->unk2f8)
+        if (this->unk308 <= this->unk2f8)
         {
-            aggregate->unk30c = aggregate->unk308;
-            aggregate->unk316 = result;
+            this->unk30c = this->unk308;
+            this->unk316 = result;
         }
         else
         {
@@ -307,16 +306,15 @@ done:
 
 /**
  * @brief Test whether the aggregate takes input this frame, and place the markers when it does.
- * @param aggregate Widget aggregate.
  * @return One when the cursor has arrived and no scroll is running, otherwise zero.
  */
-extern "C" u8 func_004135D0(LibClass1723F0* aggregate)
+u8 LibClass1723F0::func_004135D0()
 {
-    u8 ready = aggregate->unk190.arrived && aggregate->unk314 == 0;
+    u8 ready = unk190.arrived && unk314 == 0;
 
     if (ready)
     {
-        aggregate_place_markers(aggregate);
+        aggregate_place_markers(this);
     }
 
     return ready;
@@ -324,108 +322,104 @@ extern "C" u8 func_004135D0(LibClass1723F0* aggregate)
 
 /**
  * @brief Run a pending row scroll and update the scroll indicator.
- * @param aggregate Widget aggregate.
  */
-extern "C" void func_00413750(LibClass1723F0* aggregate)
+void LibClass1723F0::func_00413750()
 {
-    if (aggregate->unk314 == 1)
+    if (unk314 == 1)
     {
-        aggregate->unk2f0 = 0.0f;
-        aggregate->unk314 = 2;
+        unk2f0 = 0.0f;
+        unk314 = 2;
 
-        if (aggregate->unk313 < 0)
+        if (unk313 < 0)
         {
-            aggregate->func_00412C10(aggregate->unk304 - 1);
-            aggregate->unk2ec = -aggregate->unk2c4;
+            func_00412C10(unk304 - 1);
+            unk2ec = -unk2c4;
         }
     }
 
-    if (aggregate->unk314 == 2)
+    if (unk314 == 2)
     {
-        float per_frame = aggregate->unk2c4 / aggregate->unk2c8;
+        float per_frame = unk2c4 / unk2c8;
         float step = per_frame * g_field_runtime->rate;
 
-        if (aggregate->unk313 < 0)
+        if (unk313 < 0)
         {
-            aggregate->unk2f0 -= step;
-            aggregate->unk2ec += step;
+            unk2f0 -= step;
+            unk2ec += step;
 
-            if (!(aggregate->unk2ec < 0.0f))
+            if (!(unk2ec < 0.0f))
             {
-                aggregate->unk2f0 = 0.0f;
-                aggregate->unk2ec = 0.0f;
-                aggregate->unk304--;
-                aggregate->unk314 = 0;
+                unk2f0 = 0.0f;
+                unk2ec = 0.0f;
+                unk304--;
+                unk314 = 0;
             }
         }
         else
         {
-            aggregate->unk2f0 += step;
-            aggregate->unk2ec -= step;
+            unk2f0 += step;
+            unk2ec -= step;
 
-            if (aggregate->unk2ec <= -aggregate->unk2c4)
+            if (unk2ec <= -unk2c4)
             {
-                aggregate->unk2f0 = 0.0f;
-                aggregate->unk2ec = 0.0f;
-                aggregate->unk304++;
-                aggregate->func_00412C10(aggregate->unk304);
-                aggregate->unk314 = 0;
+                unk2f0 = 0.0f;
+                unk2ec = 0.0f;
+                unk304++;
+                func_00412C10(unk304);
+                unk314 = 0;
             }
         }
 
-        aggregate->func_00412C20(aggregate->unk2ec);
-        aggregate_update_indicator(aggregate);
+        func_00412C20(unk2ec);
+        aggregate_update_indicator(this);
     }
 }
 
 /**
  * @brief Start a selection: set the entry count and position, refresh the rows and place the cursor and markers.
- * @param aggregate Widget aggregate.
  * @param first First entry index shown.
  * @param selected Selected row.
  * @param count Number of entries.
  */
-extern "C" void func_004138E0(LibClass1723F0* aggregate, s32 first, s32 selected, s32 count)
+void LibClass1723F0::func_004138E0(s32 first, s32 selected, s32 count)
 {
-    aggregate->unk2f8 = count;
-    aggregate->unk2fc = (aggregate->unk2f8 + aggregate->unk310 - 1) / aggregate->unk310;
-    aggregate->unk300 = aggregate->unk2fc - aggregate->unk311;
+    unk2f8 = count;
+    unk2fc = (unk2f8 + unk310 - 1) / unk310;
+    unk300 = unk2fc - unk311;
 
-    if (aggregate->unk300 < 0)
+    if (unk300 < 0)
     {
-        aggregate->unk300 = 0;
+        unk300 = 0;
     }
 
-    aggregate->unk304 = first;
-    aggregate->unk312 = selected;
-    aggregate->unk308 = selected + first * aggregate->unk310 + 1;
-    aggregate->unk30c = -1;
-    aggregate->func_00412C10(aggregate->unk304);
-    aggregate->unk2f0 = 0.0f;
-    aggregate->unk2ec = 0.0f;
-    aggregate->unk314 = 0;
-    aggregate->func_00412C20(aggregate->unk2ec);
-    aggregate->unk190.snap_to(aggregate->unk2cc + aggregate->unk2c0 * (float)(aggregate->unk312 % aggregate->unk310),
-                              aggregate->unk2d0 + aggregate->unk2c4 * (float)(aggregate->unk312 / aggregate->unk310));
-    aggregate_place_markers(aggregate);
-    aggregate->unk138.set_extent(100.0f * (float)aggregate->unk311 / (float)aggregate->unk2fc);
-    aggregate_update_indicator(aggregate);
-    aggregate->page_repeat_delay[1] = 0.0f;
-    aggregate->page_repeat_delay[0] = 0.0f;
+    unk304 = first;
+    unk312 = selected;
+    unk308 = selected + first * unk310 + 1;
+    unk30c = -1;
+    func_00412C10(unk304);
+    unk2f0 = 0.0f;
+    unk2ec = 0.0f;
+    unk314 = 0;
+    func_00412C20(unk2ec);
+    unk190.snap_to(unk2cc + unk2c0 * (float)(unk312 % unk310),
+                              unk2d0 + unk2c4 * (float)(unk312 / unk310));
+    aggregate_place_markers(this);
+    unk138.set_extent(100.0f * (float)unk311 / (float)unk2fc);
+    aggregate_update_indicator(this);
+    page_repeat_delay[1] = 0.0f;
+    page_repeat_delay[0] = 0.0f;
 }
 
 /**
  * @brief Point the aggregate's list indicator at its scroll position, as a percentage.
- * @param aggregate Widget aggregate.
  */
-extern "C" void func_00413BB0(LibClass1723F0* aggregate)
+void LibClass1723F0::func_00413BB0()
 {
-    aggregate_update_indicator(aggregate);
+    aggregate_update_indicator(this);
 }
 
 /**
  * @brief Set the aggregate's list up for a number of entries and pages, and remember where its parts start.
- * @param aggregate Widget aggregate.
  * @param count Entry count.
  * @param per_page Entries per page.
  * @param visible Pages shown at once.
@@ -433,38 +427,38 @@ extern "C" void func_00413BB0(LibClass1723F0* aggregate)
  * @param y Second value for unk2c4.
  * @param z Third value for unk2c8.
  */
-extern "C" void func_00413C00(LibClass1723F0* aggregate, s32 count, s32 per_page, s32 visible, float x, float y, float z)
+void LibClass1723F0::func_00413C00(s32 count, s32 per_page, s32 visible, float x, float y, float z)
 {
-    aggregate->unk2f8 = count;
-    aggregate->unk310 = per_page;
-    aggregate->unk311 = visible;
-    aggregate->unk2c0 = x;
-    aggregate->unk2c4 = y;
-    aggregate->unk2c8 = z;
-    aggregate->unk2fc = (count + per_page - 1) / per_page;
-    aggregate->unk300 = aggregate->unk2fc - visible;
+    unk2f8 = count;
+    unk310 = per_page;
+    unk311 = visible;
+    unk2c0 = x;
+    unk2c4 = y;
+    unk2c8 = z;
+    unk2fc = (count + per_page - 1) / per_page;
+    unk300 = unk2fc - visible;
 
-    if (aggregate->unk300 < 0)
+    if (unk300 < 0)
     {
-        aggregate->unk300 = 0;
+        unk300 = 0;
     }
 
-    aggregate->unk304 = 0;
-    aggregate->unk312 = 0;
-    aggregate->unk30c = -1;
-    aggregate->unk308 = -1;
-    aggregate->unk2cc = aggregate->unk190.position.x;
-    aggregate->unk2d0 = aggregate->unk190.position.y;
-    aggregate->unk2d4 = aggregate->unk20c.unk18.unk00;
-    aggregate->unk2d8 = aggregate->unk20c.unk18.unk04;
-    aggregate->unk2dc = aggregate->unk20c.unk18.unk08;
-    aggregate->unk2e0 = aggregate->unk260.unk18.unk00;
-    aggregate->unk2e4 = aggregate->unk260.unk18.unk04;
-    aggregate->unk2e8 = aggregate->unk260.unk18.unk08;
-    aggregate->unk315 = 0;
-    aggregate->unk2f4 = 3;
-    aggregate->unk317 = 0;
-    aggregate->unk318 = 0;
+    unk304 = 0;
+    unk312 = 0;
+    unk30c = -1;
+    unk308 = -1;
+    unk2cc = unk190.position.x;
+    unk2d0 = unk190.position.y;
+    unk2d4 = unk20c.unk18.unk00;
+    unk2d8 = unk20c.unk18.unk04;
+    unk2dc = unk20c.unk18.unk08;
+    unk2e0 = unk260.unk18.unk00;
+    unk2e4 = unk260.unk18.unk04;
+    unk2e8 = unk260.unk18.unk08;
+    unk315 = 0;
+    unk2f4 = 3;
+    unk317 = 0;
+    unk318 = 0;
 }
 
 // TODO: the compiler emits its out-of-line copies of inline destructors with whatever inline depth is set here at

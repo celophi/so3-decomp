@@ -3,7 +3,6 @@
 
 #include "overlays/lib/light_glare.h"
 
-#ifdef __cplusplus
 /** @brief Detach and destroy the image capture, if there is one. */
 inline void LibClass1728A0::release_capture()
 {
@@ -14,6 +13,5 @@ inline void LibClass1728A0::release_capture()
         capture = 0;
     }
 }
-#endif
 
 #endif

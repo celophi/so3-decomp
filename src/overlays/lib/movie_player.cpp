@@ -1,4 +1,5 @@
 #include "include_asm.h"
+#include "overlays/lib/sdk/libmpeg_003E6900.h"
 #include "overlays/lib/movie_player.h"
 #include "sdk/main/libkernl_00121940.h"
 #include "overlays/lib/transform_owner_inlines.h"
@@ -25,9 +26,7 @@
 #include "overlays/lib/light_glare_inlines.h"
 #include "overlays/lib/counted_list_inlines.h"
 
-extern "C" s32 func_004159E0(LibMovieDecoder* decoder);
-
-extern "C" s32 func_00418540(LibMovieState* state);
+s32 func_00418540(LibMovieState* state);
 
 /**
  * @brief Stop the movie and its stream.
@@ -82,7 +81,7 @@ s32 lib_movie_play(LibMoviePlayer* player, s32 movie, s32 loop)
     resident_archive_start_ring_read(g_resource_archive, reinterpret_cast<void*>((reinterpret_cast<u32>(player->decoder.input.data) + 63) & ~63),
                   LIB_MOVIE_STREAM_BUFFER_SIZE, 0);
     player->decoder.stopped = 0;
-    func_004159E0(&player->decoder);
+    player->decoder.func_004159E0();
     player->movie = movie;
     player->is_playing = 1;
     player->unk15E795 = 1;
@@ -117,12 +116,6 @@ LibMoviePlayer::~LibMoviePlayer()
     g_movie_player = 0;
 }
 
-/**
- * @brief Clear the state's two shown-frame flags, counting down its pending frames for each one set.
- * @param state Playback state.
- */
-extern "C" void func_004184D0(LibMovieState* state);
-
 /** Decoder callback types (sceMpegCbType). */
 enum
 {
@@ -131,29 +124,6 @@ enum
 };
 
 #define LIB_TYPE_ID_MOVIE_PLAYER 0xC00
-
-extern "C" {
-    /** @brief Initialize the MPEG library (libmpeg). */
-    void sceMpegInit(void);
-
-    /** @brief Set the decoder up for a frame size. */
-    void func_004162F0(LibMovieDecoder* decoder, s32 width, s32 height);
-
-    /** @brief Set the playback state up for a frame size. */
-    void func_00419330(LibMovieState* state, s32 width, s32 height);
-
-    /** @brief Register a decoder callback of a sceMpegCbType at an index. */
-    void func_00416200(LibMovieDecoder* decoder, s32 type, s32 index, s32 (*callback)(void*, void*, void*), void* data);
-
-    /** @brief Decoder error callback. */
-    s32 func_00414DB0(void* decoder, void* data, void* user);
-
-    /** @brief First background callback; feeds the stream. */
-    s32 func_00414AC0(void* decoder, void* data, void* user);
-
-    /** @brief Second background callback; feeds the stream. */
-    s32 func_004149B0(void* decoder, void* data, void* user);
-}
 
 /**
  * @brief Initialize the player and its decoder for a frame size.
@@ -165,11 +135,11 @@ LibMoviePlayer::LibMoviePlayer(s32 width, s32 height)
     sceMpegInit();
     this->width = width;
     this->height = height;
-    func_004162F0(&decoder, width, height);
-    func_00419330(decoder.state, width, height);
-    func_00416200(&decoder, LIB_MPEG_CALLBACK_ERROR, 0, func_00414DB0, &decoder);
-    func_00416200(&decoder, LIB_MPEG_CALLBACK_BACKGROUND, 0, func_00414AC0, &stream);
-    func_00416200(&decoder, LIB_MPEG_CALLBACK_BACKGROUND, 1, func_004149B0, &stream);
+    decoder.func_004162F0(width, height);
+    decoder.state->func_00419330(width, height);
+    decoder.func_00416200(LIB_MPEG_CALLBACK_ERROR, 0, reinterpret_cast<LibMpegStreamCallback>(func_00414DB0), &decoder);
+    decoder.func_00416200(LIB_MPEG_CALLBACK_BACKGROUND, 0, reinterpret_cast<LibMpegStreamCallback>(func_00414AC0), &stream);
+    decoder.func_00416200(LIB_MPEG_CALLBACK_BACKGROUND, 1, reinterpret_cast<LibMpegStreamCallback>(func_004149B0), &stream);
     stream.buffer = &decoder.input;
     stream.sound = resident_system_get_sound(resident_get_system());
     stream.player = this;
@@ -210,7 +180,7 @@ void LibMoviePlayer::submit_dma(u32 channel)
  */
 void LibMoviePlayer::complete_dma(u32 channel)
 {
-    func_004184D0(decoder.state);
+    decoder.state->func_004184D0();
     lib_finish_packet(this);
 }
 

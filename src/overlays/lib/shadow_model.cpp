@@ -128,20 +128,19 @@ s32 LibClass1788B0::get_after_packet_size()
     return 1;
 }
 
-extern "C" u8 D_001B65B0;
-extern "C" s32 D_001B65B4;
-extern "C" LibMatrix44Value D_0050CBC0;
-extern "C" LibMatrix44Value D_0050CC00;
+extern u8 D_001B65B0;
+extern s32 D_001B65B4;
+extern LibMatrix44Value D_0050CBC0;
+extern LibMatrix44Value D_0050CC00;
 
 /**
  * @brief Step the manager's current camera with Lib's two camera work buffers when the step is enabled.
- * @param manager Display manager whose camera to step.
  */
-void func_004C8390(LibDisplayManager* manager)
+void LibDisplayManager::func_004C8390()
 {
-    if (D_001B65B0 && manager->current_display != 0)
+    if (D_001B65B0 && current_display != 0)
     {
-        func_004E22B0(static_cast<LibCamera*>(manager->current_display), D_001B65B4, &D_0050CBC0, &D_0050CC00);
+        static_cast<LibCamera*>(current_display)->func_004E22B0(D_001B65B4, &D_0050CBC0, &D_0050CC00);
     }
 }
 
@@ -366,7 +365,7 @@ const LibVector4* LibClass1788B0::get_bounding_sphere()
 }
 
 /** Ground the second kind of shadow model is cast on, or null for none. */
-extern "C" LibShadowGround* D_001B65AC;
+extern LibShadowGround* g_floor_query;
 
 /**
  * @brief Set this shadow model up for one of the caster's lights: the shadow plane (case 1: a flat plane through the
@@ -399,7 +398,7 @@ void LibClass1788B0::func_004C8860(s32 index, void* matrix, void* context, float
     }
     case 2:
     {
-        if (D_001B65AC == 0)
+        if (g_floor_query == 0)
         {
             break;
         }
@@ -422,7 +421,7 @@ void LibClass1788B0::func_004C8860(s32 index, void* matrix, void* context, float
         unk850.x = 0.0f;
         unk850.y = -1.0f;
         unk850.z = 0.0f;
-        unk850.w = D_001B65AC->get_height(&origin, this);
+        unk850.w = g_floor_query->get_height(&origin, this);
         LibLight* light = lights->lights[index];
 
         if (light->kind & 3)
@@ -463,9 +462,9 @@ void LibClass1788B0::func_004C8860(s32 index, void* matrix, void* context, float
             third.z = first.z - direction.x * unk864;
         }
 
-        first.y = D_001B65AC->get_height(&first, this) - unk860;
-        second.y = D_001B65AC->get_height(&second, this) - unk860;
-        third.y = D_001B65AC->get_height(&third, this) - unk860;
+        first.y = g_floor_query->get_height(&first, this) - unk860;
+        second.y = g_floor_query->get_height(&second, this) - unk860;
+        third.y = g_floor_query->get_height(&third, this) - unk860;
         func_004CC7A0(&unk850.x, &first.x, &second.x, &third.x);
 
         if (unk850.y < 0.0f)
@@ -563,10 +562,10 @@ void LibClass1788B0::destroy()
 }
 
 /** Most lights a LibClass1788B0 shadow draws shadows for. */
-extern "C" u8 D_001B6294;
+extern u8 D_001B6294;
 
 /** Frames a LibClass1788B0 shadow's extra child lives without being chosen again. */
-extern "C" s32 D_001B6298;
+extern s32 D_001B6298;
 
 /**
  * @brief Pick the caster's strongest lights (up to unk825), keep one child shadow model per extra light, and build the
@@ -588,7 +587,7 @@ void LibClass1788B0::build_packet(const void* matrix, void* context)
 
     if (!unk838->unk63)
     {
-        func_004A59D0(unk838, context);
+        unk838->func_004A59D0(context);
     }
 
     LibModel* caster = unk838;
@@ -764,7 +763,7 @@ void LibClass1788B0::build_packet(const void* matrix, void* context)
     }
 }
 
-extern "C" void func_004C94D0(void* object, const unsigned __int128* value)
+void func_004C94D0(void* object, const unsigned __int128* value)
 {
     LibVectorField850View* state = (LibVectorField850View*)object;
     copy_vector(&state->value850, (const LibVector4*)value);
@@ -794,8 +793,8 @@ LibClass1788B0::LibClass1788B0()
     }
 }
 
-extern "C" void func_004CC7A0(float* plane, const float* origin, const float* first, const float* second);
+void func_004CC7A0(float* plane, const float* origin, const float* first, const float* second);
 
-extern "C" void lib_build_directional_shadow_matrix(LibMatrix44Value* output, const FieldVec4A* direction, const FieldVec4A* plane);
+void lib_build_directional_shadow_matrix(LibMatrix44Value* output, const FieldVec4A* direction, const FieldVec4A* plane);
 
-extern "C" void lib_build_projective_shadow_matrix(LibMatrix44Value* output, const FieldVec4A* light, const FieldVec4A* plane);
+void lib_build_projective_shadow_matrix(LibMatrix44Value* output, const FieldVec4A* light, const FieldVec4A* plane);

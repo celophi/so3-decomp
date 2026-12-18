@@ -8,7 +8,6 @@
 #include "overlays/1067-00/script_windows.h"
 #include "overlays/1067-00/timed_command_list.h"
 
-#ifdef __cplusplus
 struct FieldCallback22B8F0;
 struct FieldCallback22BC30;
 struct FieldCallback22BC90;
@@ -23,14 +22,14 @@ struct FieldCallback22CA10;
 struct FieldCallback22D150;
 struct FieldCallback22D180;
 struct FieldCallback22D680;
-class FieldClass150D50;
-class FieldClass150EB0;
-class FieldClass152430;
-class FieldClass152F00;
-class FieldClass152FE0;
-class FieldClass153330;
-class FieldClass1535B0;
-class FieldClass155580;
+class FieldIdleCommandList;
+class FieldAnimatedActor;
+class FieldActor;
+class FieldCharacterActor;
+class FieldEnemyActor;
+class FieldRigidBody;
+class FieldProxyActor;
+class FieldAttachedActor;
 struct FieldFlagCallback22D110;
 struct FieldFloatState28F00;
 struct FieldObject22DD50;
@@ -39,55 +38,23 @@ struct FieldObject232640;
 struct FieldObject233470;
 struct FieldObject31E30;
 struct FieldSource2A550;
-struct FieldState28F8F0;
+struct FieldFaceBlendState;
 struct FieldState2A550;
 struct FieldVec4A;
 struct FieldVec4B;
 struct LibBlendSubTarget;
 class LibModel;
 struct LibMorphTarget;
-#else
-typedef struct FieldCallback22B8F0 FieldCallback22B8F0;
-typedef struct FieldCallback22BC30 FieldCallback22BC30;
-typedef struct FieldCallback22BC90 FieldCallback22BC90;
-typedef struct FieldCallback22BCE0 FieldCallback22BCE0;
-typedef struct FieldCallback22BDD0 FieldCallback22BDD0;
-typedef struct FieldCallback22BDF0 FieldCallback22BDF0;
-typedef struct FieldCallback22BEC0 FieldCallback22BEC0;
-typedef struct FieldCallback22C7D0 FieldCallback22C7D0;
-typedef struct FieldCallback22C860 FieldCallback22C860;
-typedef struct FieldCallback22C9E0 FieldCallback22C9E0;
-typedef struct FieldCallback22CA10 FieldCallback22CA10;
-typedef struct FieldCallback22D150 FieldCallback22D150;
-typedef struct FieldCallback22D180 FieldCallback22D180;
-typedef struct FieldCallback22D680 FieldCallback22D680;
-typedef struct FieldClass150D50 FieldClass150D50;
-typedef struct FieldClass150EB0 FieldClass150EB0;
-typedef struct FieldClass152430 FieldClass152430;
-typedef struct FieldClass152F00 FieldClass152F00;
-typedef struct FieldClass152FE0 FieldClass152FE0;
-typedef struct FieldClass153330 FieldClass153330;
-typedef struct FieldClass1535B0 FieldClass1535B0;
-typedef struct FieldClass155580 FieldClass155580;
-typedef struct FieldFlagCallback22D110 FieldFlagCallback22D110;
-typedef struct FieldFloatState28F00 FieldFloatState28F00;
-typedef struct FieldObject22DD50 FieldObject22DD50;
-typedef struct FieldObject2320D0 FieldObject2320D0;
-typedef struct FieldObject232640 FieldObject232640;
-typedef struct FieldObject233470 FieldObject233470;
-typedef struct FieldObject31E30 FieldObject31E30;
-typedef struct FieldSource2A550 FieldSource2A550;
-typedef struct FieldState2A550 FieldState2A550;
-typedef struct FieldVec4A FieldVec4A;
-typedef struct FieldVec4B FieldVec4B;
-typedef struct LibBlendSubTarget LibBlendSubTarget;
-typedef struct LibModel LibModel;
-typedef struct LibMorphTarget LibMorphTarget;
-#endif
 
 /** Partial receiver with a bit flag at byte offset 0x4B5. */
 typedef struct FieldFlags4B5
 {
+    /**
+     * @brief Set bit zero of the receiver byte at offset 0x4B5.
+     * @param value Value to assign to the bit.
+     */
+    void func_0023D3C0(u8 value);
+
     u8 unk00[0x4B5];
     u8 bit0 : 1;
     u8 rest : 7;
@@ -106,7 +73,7 @@ typedef struct FieldCellTarget
 typedef struct FieldBlendTarget28F710
 {
     u8 unk00[0x10];
-    FieldClass150F90* unk10;
+    FieldObject* unk10;
     u8 unk14[4];
     u8 unk18;
     u8 unk19[0x27];
@@ -118,9 +85,40 @@ typedef struct FieldBlendTarget28F710
  * 0x80-byte blend state an actor keeps at offset 0x584, whose mode and rates func_0028F8F0 sets. unk40[i] holds the
  * current coordinates (x, y) and the frames left (w); unk60[i] holds the per-frame rates (x, y) and the goals (z, w).
  */
-typedef struct FieldState28F8F0
+typedef struct FieldFaceBlendState
 {
-    FieldClass150EB0* actor;
+    /**
+     * @brief Move both coordinate pairs toward new goals over a number of frames, or apply them at once.
+     * @param second_x Second pair's x goal.
+     * @param second_y Second pair's y goal.
+     * @param first_x First pair's x goal.
+     * @param first_y First pair's y goal.
+     * @param frames Frames to take, or zero to apply the goals at once.
+     */
+    void move_coordinates(float second_x, float second_y, float first_x, float first_y, float frames);
+
+    /**
+     * @brief Set the state's mode and rates.
+     * @param rate Rate, or zero for one.
+     * @param target Target value.
+     * @param mode New mode byte.
+     */
+    void set_mode_and_rates(float rate, float target, s32 mode);
+
+    /**
+     * @brief Advance the blend state by a frame: move both coordinate pairs and apply them, pass the stored value to the
+     * child, run the blink weight and pick the eye cell.
+     */
+    void advance_frame();
+
+    /**
+     * @brief Construct the blend state for an actor.
+     * @param actor Owning actor.
+     * @return The constructed state.
+     */
+    FieldFaceBlendState* init_for_actor(FieldAnimatedActor* actor);
+
+    FieldAnimatedActor* actor;
     struct LibMorphTarget* morph;
     FieldCellTarget* cells;
     LibModel* model;
@@ -139,14 +137,13 @@ typedef struct FieldState28F8F0
     u8 unk38[8];
     FieldVec4A unk40[2];
     FieldVec4A unk60[2];
-} FieldState28F8F0;
-#ifdef __cplusplus
+} FieldFaceBlendState;
 
 /**
  * @brief Refresh the command list's state from its actor.
  * @param list Command list to refresh.
  */
-extern "C" void func_00200300(FieldClass150D50* list);
+void refresh_command_list_state(FieldIdleCommandList* list);
 
 /**
  * @brief Start running the queued commands with the given options.
@@ -154,177 +151,14 @@ extern "C" void func_00200300(FieldClass150D50* list);
  * @param flags Options: bit 0 keeps the actor's animation, bit 1 sets animation flag 0x100, bit 2 hands the
  *        animation to the list, bits 3 and 4 select pending state.
  */
-extern "C" void func_002004E0(FieldClass150D50* list, u32 flags);
-
-extern "C" {
-
-    /**
-     * @brief Find the next script record of a kind, starting at a byte offset.
-     * @param script Script context to search.
-     * @param offset Byte offset into the script, rounded down to a word boundary.
-     * @param kind Record kind to find.
-     * @return The record, or null when an end or kind-6 record comes first.
-     */
-    const u32* func_0020EF20(FieldClass151D40* script, u32 offset, u32 kind);
-}
-
-#endif
-
-#ifdef __cplusplus
-extern "C" {
-#endif
-
-/**
- * @brief Forward the callback word to the attached entry selector.
- * @param object Callback receiver.
- * @return Always 1.
- */
-s32 func_0022B990(struct FieldCallback22B8F0* object);
-
-/**
- * @brief Create the object attached to the callback target.
- * @param object Callback receiver.
- * @return Always 1.
- */
-s32 func_0022BE10(struct FieldCallback22B8F0* object);
-
-/**
- * @brief Forward the callback word to the attached selector.
- * @param object Callback receiver.
- * @return Always 1.
- */
-s32 func_0022BC30(struct FieldCallback22BC30* object);
-
-/**
- * @brief Copy the callback value into an attached node and update its child if below the limit.
- * @param object Callback receiver.
- * @return Always 1.
- */
-s32 func_0022BC90(struct FieldCallback22BC90* object);
-
-/**
- * @brief Forward five callback floats when an attached node exists.
- * @param object Callback receiver.
- * @return Always 1.
- */
-s32 func_0022BCE0(struct FieldCallback22BCE0* object);
-
-/**
- * @brief Apply the callback values to the selected resident entry.
- * @param object Callback receiver.
- * @return Always 1.
- */
-s32 func_0022BEC0(struct FieldCallback22BEC0* object);
-
-/**
- * @brief Apply a callback word to the selected resident entry.
- * @param object Callback receiver.
- * @return Always 1.
- */
-s32 func_0022BF00(struct FieldCallback22BEC0* object);
-
-/**
- * @brief Store the callback value at target offset 0x580.
- * @param object Callback receiver.
- * @return Always 1.
- */
-s32 func_0022BDD0(struct FieldCallback22BDD0* object);
-
-/**
- * @brief Store the callback value at target offset 0x57C.
- * @param object Callback receiver.
- * @return Always 1.
- */
-s32 func_0022BDF0(struct FieldCallback22BDF0* object);
-
-/**
- * @brief Forward the callback float and duration to the attached state.
- * @param object Callback receiver.
- * @return Always 1.
- */
-s32 func_0022C860(struct FieldCallback22C860* object);
-
-/**
- * @brief Apply the selected field state, or set a fallback value when it fails.
- * @param object Callback receiver.
- * @return 1 on success; otherwise 0.
- */
-s32 func_0022C7D0(struct FieldCallback22C7D0* object);
-
-/**
- * @brief Set the handle value when target flag 0x100 is set.
- * @param object Callback receiver.
- * @return Zero when set; otherwise 1.
- */
-s32 func_0022D110(struct FieldFlagCallback22D110* object);
-
-/**
- * @brief Set the handle value when target flag 0x400 is set.
- * @param object Callback receiver.
- * @return Zero when set; otherwise 1.
- */
-s32 func_0022CF90(struct FieldFlagCallback22D110* object);
-
-/**
- * @brief Forward three callback floats to the attached target.
- * @param object Callback receiver.
- * @return Always 1.
- */
-s32 func_0022D150(struct FieldCallback22D150* object);
-
-/**
- * @brief Copy a callback byte to an attached child, or set the handle fallback value.
- * @param object Callback receiver.
- * @return 1 when the child exists; otherwise 0.
- */
-s32 func_0022D680(struct FieldCallback22D680* object);
-
-/**
- * @brief Forward packed callback options and three floats to an attached node.
- * @param object Callback receiver.
- * @return Always 1.
- */
-s32 func_0022CA10(struct FieldCallback22CA10* object);
-
-/**
- * @brief Apply a field-context entry using the callback word.
- * @param object Callback receiver.
- * @return Always 1.
- */
-s32 func_0022D180(struct FieldCallback22D180* object);
-
-/**
- * @brief Check the selected field-context entry and set a fallback float if active.
- * @param object Callback receiver.
- * @return Zero when active; otherwise 1.
- */
-s32 func_0022D1C0(struct FieldCallback22D180* object);
-
-/**
- * @brief Apply a field-context entry using the callback word in an alternate mode.
- * @param object Callback receiver.
- * @return Always 1.
- */
-s32 func_0022D230(struct FieldCallback22D180* object);
-
-/**
- * @brief Store a selected target value, using its current value for -1.
- * @param object Callback receiver.
- * @return Always 1.
- */
-s32 func_0022C9E0(struct FieldCallback22C9E0* object);
-#ifdef __cplusplus
-}
-#endif
-
-#ifdef __cplusplus
+void start_queued_commands(FieldIdleCommandList* list, u32 flags);
 
 /**
  * @brief Start the actor's selected reaction when it has one.
  * @param actor Actor to update.
  * @return One when the reaction started, otherwise zero.
  */
-extern "C" s32 func_00232890(FieldClass150EB0* actor);
+s32 start_selected_reaction(FieldAnimatedActor* actor);
 
 /**
  * @brief Store three supplied floats and replace the actor's point list.
@@ -335,7 +169,7 @@ extern "C" s32 func_00232890(FieldClass150EB0* actor);
  * @param count Number of three-word integer points.
  * @param points Integer points converted to vectors.
  */
-extern "C" void func_00239A30(FieldClass152FE0* actor, float first, float second, float third, s32 count,
+void set_point_list(FieldEnemyActor* actor, float first, float second, float third, s32 count,
                               const u32* points);
 
 /**
@@ -345,39 +179,28 @@ extern "C" void func_00239A30(FieldClass152FE0* actor, float first, float second
  * @param second Value for the float at 0x688.
  * @param third Value for the float at 0x68C.
  */
-extern "C" void func_00239B60(FieldClass152FE0* actor, float first, float second, float third);
+void func_00239B60(FieldEnemyActor* actor, float first, float second, float third);
 
 /**
  * @brief Set or clear bit 0 of the actor byte at 0x69F.
  * @param actor Actor containing the flag byte.
  * @param enabled Nonzero to set the bit; zero to clear it.
  */
-extern "C" void func_00239A10(FieldClass152FE0* actor, u32 enabled);
-#endif
-#ifdef __cplusplus
-extern "C" {
-#endif
+void func_00239A10(FieldEnemyActor* actor, u32 enabled);
 
 /**
  * @brief Make one of the actor's model nodes current: the one with the key, or with key -1 the last flagged one.
  * @param actor Actor to update.
  * @param key Node key, or -1.
  */
-void func_00232360(struct FieldClass152F00* actor, u32 key);
+void select_model_node(struct FieldCharacterActor* actor, u32 key);
 
 /**
  * @brief Queue the actor's 0x2E animation on its command list, then switch the list to mode 2, pick the actor's idle
  * table and mark its player.
  * @param actor Actor to update.
  */
-void func_00232730(FieldClass150EB0* actor);
-
-/**
- * @brief Pass this object's float to its attached object.
- * @param object Receiver holding the float and attachment.
- * @return Always 1.
- */
-s32 func_0022DD50(FieldObject22DD50* object);
+void queue_idle_animation(FieldAnimatedActor* actor);
 
 /**
  * @brief Store a float on the receiver and its attached object when present.
@@ -385,13 +208,8 @@ s32 func_0022DD50(FieldObject22DD50* object);
  * @param value Float to store.
  */
 void func_00231E30(FieldObject31E30* object, float value);
-#ifdef __cplusplus
+
 void func_002320D0(FieldObject2320D0* object, bool value);
-#endif
-#ifndef __cplusplus
-/* Boolean value passed through the C ABI. */
-void func_002320D0(FieldObject2320D0* object, u8 value);
-#endif
 
 /**
  * @brief Store three floats when state bit 8 is clear, then set that bit.
@@ -407,14 +225,7 @@ void func_00233470(FieldObject233470* object, float first, float second, float t
  * @param object Receiver holding the table and mode bit.
  * @param flags Bits controlling whether to update it.
  */
-void func_00232640(FieldObject232640* object, u8 flags);
-
-/**
- * @brief Set bit zero of the receiver byte at offset 0x4B5.
- * @param object Receiver containing the flag byte.
- * @param value Value to assign to the bit.
- */
-void func_0023D3C0(FieldFlags4B5* object, u8 value);
+void select_field_table(FieldObject232640* object, u8 flags);
 
 /**
  * @brief Select the target word, retaining it for sentinel -2.
@@ -422,18 +233,13 @@ void func_0023D3C0(FieldFlags4B5* object, u8 value);
  * @param value Word to select.
  */
 void func_00249AB0(void* object, s32 value);
-#ifdef __cplusplus
-}
-#endif
-
-#ifdef __cplusplus
 
 /**
  * @brief Reset the actor's motion state.
  * @param actor Actor to reset.
  * @param flags Bit 0 selects the full reset.
  */
-extern "C" void func_0024A750(FieldClass153330* actor, u32 flags);
+void reset_motion_state(FieldRigidBody* actor, u32 flags);
 
 /**
  * @brief Add a scaled direction to the vector at offset 0x2F0.
@@ -441,12 +247,7 @@ extern "C" void func_0024A750(FieldClass153330* actor, u32 flags);
  * @param direction Direction to add.
  * @param amount Scale, multiplied by the actor's rate at offset 0x4AC over 60.
  */
-extern "C" void func_0023DE30(FieldClass153330* actor, const FieldVec4A* direction, float amount);
-#endif
-
-#ifdef __cplusplus
-extern "C" {
-#endif
+void add_scaled_direction(FieldRigidBody* actor, const FieldVec4A* direction, float amount);
 
 /**
  * @brief Start or stop the actor's animation over a duration, then refresh its nodes unless it was started.
@@ -454,7 +255,7 @@ extern "C" {
  * @param enabled Nonzero to start the animation.
  * @param duration Animation duration; a negative one also sets state bit 3.
  */
-void func_0024DE80(FieldClass1535B0* actor, u8 enabled, float duration);
+void set_animation_running(FieldProxyActor* actor, u8 enabled, float duration);
 
 /**
  * @brief Test a field-context entry by selector.
@@ -462,7 +263,7 @@ void func_0024DE80(FieldClass1535B0* actor, u8 enabled, float duration);
  * @param selector Entry selector.
  * @return Nonzero when a matching entry is active.
  */
-s32 func_0026F870(void* context, s32 selector);
+s32 test_context_entry(void* context, s32 selector);
 
 /**
  * @brief Apply a selected field-context entry and callback word.
@@ -471,7 +272,7 @@ s32 func_0026F870(void* context, s32 selector);
  * @param value Callback word.
  * @return Zero.
  */
-s32 func_0026F8F0(void* context, s32 selector, u32 value);
+s32 apply_context_entry(void* context, s32 selector, u32 value);
 
 /**
  * @brief Start the nearest unkeyed element within 300 units of the object with a key.
@@ -480,7 +281,7 @@ s32 func_0026F8F0(void* context, s32 selector, u32 value);
  * @param value Callback word.
  * @return 1 when an entry is applied; otherwise 0.
  */
-s32 func_0026FA40(void* context, s32 selector, u32 value);
+s32 start_nearest_unkeyed_element(void* context, s32 selector, u32 value);
 
 /**
  * @brief Set a float immediately or start a timed change toward it.
@@ -488,7 +289,7 @@ s32 func_0026FA40(void* context, s32 selector, u32 value);
  * @param target Value to store or move toward.
  * @param duration Time divisor; zero stores the value immediately.
  */
-void func_00278F00(FieldFloatState28F00* object, float target, float duration);
+void set_float_timed(FieldFloatState28F00* object, float target, float duration);
 
 /**
  * @brief Follow a list node with an attached transform offset by the data, or release the transform.
@@ -497,7 +298,7 @@ void func_00278F00(FieldFloatState28F00* object, float target, float duration);
  * @param data Sixteen-byte offset, also kept in the actor.
  * @return Zero when the actor has no target for a new transform, otherwise 1.
  */
-s32 func_00278D90(FieldClass155580* actor, FieldFlaggedListObject* node, const void* data);
+s32 follow_list_node_transform(FieldAttachedActor* actor, FieldObject* node, const void* data);
 
 /**
  * @brief Store caller values, copy or clear 16 bytes, and reset two flags.
@@ -522,7 +323,7 @@ void func_0027A550(FieldState2A550* object, u32 value14, const FieldSource2A550*
  * @param second Second value to store.
  * @param third Third value to store.
  */
-void func_0027C0D0(void* context, s32 id, u32 first, u32 mode, u32 second, u32 third);
+void set_selected_entry_values(void* context, s32 id, u32 first, u32 mode, u32 second, u32 third);
 
 /**
  * @brief Update the selected entry with one caller value.
@@ -530,69 +331,14 @@ void func_0027C0D0(void* context, s32 id, u32 first, u32 mode, u32 second, u32 t
  * @param id Selected entry identifier.
  * @param extra Additional caller value.
  */
-void func_0027C130(void* context, s32 id, u32 extra);
-#ifdef __cplusplus
-}
-#endif
-
-#ifdef __cplusplus
-
-/**
- * @brief Restore the actor's saved transform parts selected by the mask.
- * @param actor Actor to restore.
- * @param mask Bits selecting the parts to restore.
- */
-extern "C" void func_00278B70(FieldClass152430* actor, u8 mask);
-
-/**
- * @brief Place the sound object's transform and store its operand words.
- * @param object Sound object to initialize.
- * @param value14 Word stored at offset 0x14.
- * @param position Position passed to the embedded transform.
- * @param value18 Word stored at offset 0x18.
- * @param value28 Word stored at offset 0x28.
- * @param value2c Word stored at offset 0x2C.
- * @param value30 Word stored at offset 0x30.
- */
-extern "C" void func_0027A9D0(FieldClass152740* object, u32 value14, const FieldVec4A* position, u32 value18,
-                              u32 value28, u32 value2c, u32 value30);
-#endif
-
-#ifdef __cplusplus
-extern "C" {
-#endif
-
-/**
- * @brief Set the state's mode and rates.
- * @param blend State to update.
- * @param rate Rate, or zero for one.
- * @param target Target value.
- * @param mode New mode byte.
- */
-void func_0028F8F0(FieldState28F8F0* blend, float rate, float target, s32 mode);
-
-/**
- * @brief Move both coordinate pairs toward new goals over a number of frames, or apply them at once.
- * @param blend Blend state to update.
- * @param second_x Second pair's x goal.
- * @param second_y Second pair's y goal.
- * @param first_x First pair's x goal.
- * @param first_y First pair's y goal.
- * @param frames Frames to take, or zero to apply the goals at once.
- */
-void func_0028F710(FieldState28F8F0* blend, float second_x, float second_y, float first_x, float first_y, float frames);
-#ifdef __cplusplus
-}
-#endif
-
-#ifdef __cplusplus
+void set_selected_entry_value(void* context, s32 id, u32 extra);
 
 /** Command node retaining a copied record buffer. */
-class FieldClass152C70 : public FieldClass150440
+class FieldRecordBufferCommand : public FieldCommandNode
 {
 public:
     /** @brief Clear the record buffer and count. */
-    FieldClass152C70()
+    FieldRecordBufferCommand()
     {
         unk18 = 0x1001A;
         unk1c = 0;
@@ -600,7 +346,7 @@ public:
     }
 
     /** @brief Release the retained record buffer and destroy the node. */
-    virtual ~FieldClass152C70();
+    virtual ~FieldRecordBufferCommand();
 
     /**
      * @brief Apply the retained records.
@@ -613,7 +359,7 @@ public:
 };
 
 /** @brief Release the retained record buffer and destroy the command node. */
-inline FieldClass152C70::~FieldClass152C70()
+inline FieldRecordBufferCommand::~FieldRecordBufferCommand()
 {
     if (unk1c)
     {
@@ -622,16 +368,16 @@ inline FieldClass152C70::~FieldClass152C70()
 }
 
 /** Command node waiting for the owning actor's state bit. */
-class FieldClass152DD0 : public FieldClass150440
+class FieldWaitStateBitCommand : public FieldCommandNode
 {
 public:
     /** @brief Set the command kind. */
-    FieldClass152DD0()
+    FieldWaitStateBitCommand()
     {
         unk18 = 0x10014;
     }
 
-    virtual ~FieldClass152DD0();
+    virtual ~FieldWaitStateBitCommand();
 
     /**
      * @brief Wait for the owning actor's state.
@@ -641,7 +387,7 @@ public:
 };
 
 /** Command interpolating a scalar component of its owning actor. */
-class FieldClass152DF0 : public FieldClass150440
+class FieldScalarInterpolateCommand : public FieldCommandNode
 {
 public:
     /**
@@ -650,9 +396,9 @@ public:
      * @param word Word passed to the actor callback.
      * @param duration Duration.
      */
-    FieldClass152DF0(float value, u32 word, float duration);
+    FieldScalarInterpolateCommand(float value, u32 word, float duration);
 
-    virtual ~FieldClass152DF0();
+    virtual ~FieldScalarInterpolateCommand();
 
     /**
      * @brief Update the owning actor.
@@ -668,16 +414,16 @@ public:
 };
 
 /** Command node requesting removal of its owning actor. */
-class FieldClass152E10 : public FieldClass150440
+class FieldRemoveActorCommand : public FieldCommandNode
 {
 public:
     /** @brief Set the command kind. */
-    FieldClass152E10()
+    FieldRemoveActorCommand()
     {
         unk18 = 0x10012;
     }
 
-    virtual ~FieldClass152E10();
+    virtual ~FieldRemoveActorCommand();
 
     /**
      * @brief Remove the owning actor.
@@ -687,20 +433,20 @@ public:
 };
 
 /** Command node that sets its owning command-list timer. */
-class FieldClass152E30 : public FieldClass150440
+class FieldSetTimerCommand : public FieldCommandNode
 {
 public:
     /**
      * @brief Set the command kind and timer.
      * @param timer Timer value.
      */
-    FieldClass152E30(float timer)
+    FieldSetTimerCommand(float timer)
     {
         unk18 = 0x10011;
         unk1c = timer;
     }
 
-    virtual ~FieldClass152E30();
+    virtual ~FieldSetTimerCommand();
 
     /**
      * @brief Set the owning command-list timer.
@@ -712,22 +458,22 @@ public:
 };
 
 /** Actor command list retaining its owning receiver. */
-class FieldClass152E50 : public FieldClass152FA0
+class FieldActorCommandList : public FieldCommandList
 {
 public:
-    virtual ~FieldClass152E50();
+    virtual ~FieldActorCommandList();
 
     /**
      * @brief Test the timer and remaining nodes, ignoring a lone command 0x100AB.
      * @return One when the timer is active or a node other than a lone 0x100AB command remains.
      */
-    virtual s32 func_00239880();
+    virtual s32 is_finished();
 
-    FieldClass152430* unk7c;
+    FieldActor* unk7c;
 };
 
-/** FieldClass155690 variant with vtable D_1526E0, allocated from the Lib heap. */
-class FieldClass1526E0 : public FieldClass155690
+/** FieldSoundObject variant with vtable D_1526E0, allocated from the Lib heap. */
+class FieldClass1526E0 : public FieldSoundObject
 {
 public:
     /**
@@ -771,7 +517,7 @@ public:
 };
 
 /** Command retaining a byte setting, a float and the current context mode. */
-class FieldClass152C90 : public FieldClass150440
+class FieldByteSettingCommand : public FieldCommandNode
 {
 public:
     /**
@@ -779,9 +525,9 @@ public:
      * @param setting Byte setting to apply.
      * @param value Scalar passed to the actor.
      */
-    FieldClass152C90(u8 setting, float value);
+    FieldByteSettingCommand(u8 setting, float value);
 
-    virtual ~FieldClass152C90();
+    virtual ~FieldByteSettingCommand();
 
     /**
      * @brief Apply the actor setting when ready.
@@ -797,7 +543,7 @@ public:
 };
 
 /** Queued command copying a 16-byte resource key and one enable bit. */
-class FieldClass1526C0 : public FieldClass150440
+class FieldResourceKeyCommand : public FieldCommandNode
 {
 public:
     /**
@@ -805,7 +551,7 @@ public:
      * @param enable Setting to apply.
      * @param words Resource key bytes.
      */
-    FieldClass1526C0(bool enable, const u32* words)
+    FieldResourceKeyCommand(bool enable, const u32* words)
     {
         unk18 = 0x100EC;
         unk2d_0 = enable;
@@ -813,7 +559,7 @@ public:
         unk2c = 0;
     }
 
-    virtual ~FieldClass1526C0();
+    virtual ~FieldResourceKeyCommand();
 
     /**
      * @brief Apply the resource setting.
@@ -828,20 +574,20 @@ public:
 };
 
 /** Queued command storing a word for the selected target. */
-class FieldClass152770 : public FieldClass150440
+class FieldStoreWordCommand : public FieldCommandNode
 {
 public:
     /**
      * @brief Store the target word.
      * @param value Word to apply.
      */
-    FieldClass152770(u32 value)
+    FieldStoreWordCommand(u32 value)
     {
         unk18 = 0x100E1;
         unk1c = value;
     }
 
-    virtual ~FieldClass152770();
+    virtual ~FieldStoreWordCommand();
 
     /**
      * @brief Apply the stored word.
@@ -853,20 +599,20 @@ public:
 };
 
 /** Queued command storing a float for the selected target. */
-class FieldClass152790 : public FieldClass150440
+class FieldStoreFloatCommand : public FieldCommandNode
 {
 public:
     /**
      * @brief Store the target float.
      * @param value Float to apply.
      */
-    FieldClass152790(float value)
+    FieldStoreFloatCommand(float value)
     {
         unk18 = 0x100E0;
         unk1c = value;
     }
 
-    virtual ~FieldClass152790();
+    virtual ~FieldStoreFloatCommand();
 
     /**
      * @brief Apply the stored float.
@@ -877,8 +623,8 @@ public:
     float unk1c;
 };
 
-/** Partial FieldClass150440 command with vtable D_1527B0 in main data. */
-class FieldClass1527B0 : public FieldClass150440
+/** Partial FieldCommandNode command with vtable D_1527B0 in main data. */
+class FieldClass1527B0 : public FieldCommandNode
 {
 public:
     /**
@@ -902,8 +648,8 @@ public:
     u32 unk1c;
 };
 
-/** Partial FieldClass150440 command with vtable D_1527D0 in main data. */
-class FieldClass1527D0 : public FieldClass150440
+/** Partial FieldCommandNode command with vtable D_1527D0 in main data. */
+class FieldClass1527D0 : public FieldCommandNode
 {
 public:
     /**
@@ -928,14 +674,14 @@ public:
 };
 
 /** Queued command handing an object to the actor's update list once the list exists. */
-class FieldClass1527F0 : public FieldClass150440
+class FieldHandToUpdateListCommand : public FieldCommandNode
 {
 public:
     /**
      * @brief Hold an object to append to the actor's update list.
      * @param object Object the command appends.
      */
-    FieldClass1527F0(FieldListObject* object)
+    FieldHandToUpdateListCommand(FieldListObject* object)
     {
         unk18 = 0x10024;
         this->object = object;
@@ -943,7 +689,7 @@ public:
     }
 
     /** @brief Delete the object unless the list took it. */
-    virtual ~FieldClass1527F0();
+    virtual ~FieldHandToUpdateListCommand();
 
     /**
      * @brief Append the object to the actor's update list.
@@ -957,7 +703,7 @@ public:
 };
 
 /** Queued command storing four packed bytes into the actor's sub-objects, selected by a mask. */
-class FieldClass152810 : public FieldClass150440
+class FieldPackedBytesCommand : public FieldCommandNode
 {
 public:
     /**
@@ -965,14 +711,14 @@ public:
      * @param value Four packed bytes, lowest first.
      * @param mask Bits selecting which bytes to apply.
      */
-    FieldClass152810(u32 value, u32 mask)
+    FieldPackedBytesCommand(u32 value, u32 mask)
     {
         unk18 = 0x1009F;
         unk1c = value;
         unk20 = mask;
     }
 
-    virtual ~FieldClass152810();
+    virtual ~FieldPackedBytesCommand();
 
     /**
      * @brief Apply each byte whose mask bit is set and whose target exists.
@@ -984,8 +730,8 @@ public:
     u32 unk20;
 };
 
-/** Partial FieldClass150440 command with vtable D_152830 in main data. */
-class FieldClass152830 : public FieldClass150440
+/** Partial FieldCommandNode command with vtable D_152830 in main data. */
+class FieldClass152830 : public FieldCommandNode
 {
 public:
     /**
@@ -1010,20 +756,20 @@ public:
 };
 
 /** Queued command restoring the actor's saved transform parts. */
-class FieldClass152850 : public FieldClass150440
+class FieldRestoreTransformCommand : public FieldCommandNode
 {
 public:
     /**
      * @brief Store the restore mask.
      * @param mask Bits selecting the transform parts to restore.
      */
-    FieldClass152850(u32 mask)
+    FieldRestoreTransformCommand(u32 mask)
     {
         unk18 = 0x100BF;
         unk1c = mask;
     }
 
-    virtual ~FieldClass152850();
+    virtual ~FieldRestoreTransformCommand();
 
     /**
      * @brief Restore the selected transform parts.
@@ -1034,8 +780,8 @@ public:
     u32 unk1c;
 };
 
-/** Partial FieldClass150440 command with vtable D_152870 in main data. */
-class FieldClass152870 : public FieldClass150440
+/** Partial FieldCommandNode command with vtable D_152870 in main data. */
+class FieldClass152870 : public FieldCommandNode
 {
 public:
     /**
@@ -1059,8 +805,8 @@ public:
     u32 unk1c;
 };
 
-/** Partial FieldClass150440 command with vtable D_152890 in main data. */
-class FieldClass152890 : public FieldClass150440
+/** Partial FieldCommandNode command with vtable D_152890 in main data. */
+class FieldClass152890 : public FieldCommandNode
 {
 public:
     /**
@@ -1097,7 +843,7 @@ public:
 };
 
 /** Queued command attaching the actor to a keyed object, optionally by name. */
-class FieldClass1528B0 : public FieldClass150440
+class FieldAttachActorCommand : public FieldCommandNode
 {
 public:
     /**
@@ -1105,7 +851,7 @@ public:
      * @param key Key word.
      * @param source Name bytes, or null to clear the name.
      */
-    FieldClass1528B0(u32 key, const char* source)
+    FieldAttachActorCommand(u32 key, const char* source)
     {
         unk18 = 0x100B6;
         unk1c = key;
@@ -1120,7 +866,7 @@ public:
         }
     }
 
-    virtual ~FieldClass1528B0();
+    virtual ~FieldAttachActorCommand();
 
     /**
      * @brief Look up the keyed object and attach the actor to it.
@@ -1133,8 +879,8 @@ public:
     u8 unk31[3];
 };
 
-/** Partial FieldClass150440 command with vtable D_1528D0 in main data. */
-class FieldClass1528D0 : public FieldClass150440
+/** Partial FieldCommandNode command with vtable D_1528D0 in main data. */
+class FieldClass1528D0 : public FieldCommandNode
 {
 public:
     /**
@@ -1158,8 +904,8 @@ public:
     u32 unk1c;
 };
 
-/** Partial FieldClass150440 command with vtable D_1528F0 in main data. */
-class FieldClass1528F0 : public FieldClass150440
+/** Partial FieldCommandNode command with vtable D_1528F0 in main data. */
+class FieldClass1528F0 : public FieldCommandNode
 {
 public:
     /**
@@ -1183,8 +929,8 @@ public:
     u32 unk1c;
 };
 
-/** Partial FieldClass150440 command with vtable D_152910 in main data. */
-class FieldClass152910 : public FieldClass150440
+/** Partial FieldCommandNode command with vtable D_152910 in main data. */
+class FieldClass152910 : public FieldCommandNode
 {
 public:
     FieldClass152910()
@@ -1202,16 +948,16 @@ public:
 };
 
 /** Queued command waiting for the actor to stop, then starting its reaction. */
-class FieldClass152930 : public FieldClass150440
+class FieldWaitThenReactCommand : public FieldCommandNode
 {
 public:
     /** @brief Set the command kind. */
-    FieldClass152930()
+    FieldWaitThenReactCommand()
     {
         unk18 = 0x100B2;
     }
 
-    virtual ~FieldClass152930();
+    virtual ~FieldWaitThenReactCommand();
 
     /**
      * @brief Wait until the actor stops turning, then start its reaction.
@@ -1220,8 +966,8 @@ public:
     virtual s32 execute();
 };
 
-/** Partial FieldClass150440 command with vtable D_152950 in main data. */
-class FieldClass152950 : public FieldClass150440
+/** Partial FieldCommandNode command with vtable D_152950 in main data. */
+class FieldClass152950 : public FieldCommandNode
 {
 public:
     /**
@@ -1254,8 +1000,8 @@ public:
     u32 unk28;
 };
 
-/** Partial FieldClass150440 command with vtable D_152970 in main data. */
-class FieldClass152970 : public FieldClass150440
+/** Partial FieldCommandNode command with vtable D_152970 in main data. */
+class FieldClass152970 : public FieldCommandNode
 {
 public:
     /**
@@ -1282,8 +1028,8 @@ public:
     u32 unk20;
 };
 
-/** Partial FieldClass150440 command with vtable D_152990 in main data. */
-class FieldClass152990 : public FieldClass150440
+/** Partial FieldCommandNode command with vtable D_152990 in main data. */
+class FieldClass152990 : public FieldCommandNode
 {
 public:
     /**
@@ -1331,8 +1077,8 @@ public:
     char name[17];
 };
 
-/** Partial FieldClass150440 command with vtable D_1529B0 in main data. */
-class FieldClass1529B0 : public FieldClass150440
+/** Partial FieldCommandNode command with vtable D_1529B0 in main data. */
+class FieldClass1529B0 : public FieldCommandNode
 {
 public:
     /**
@@ -1362,8 +1108,8 @@ public:
     float target;
 };
 
-/** Partial FieldClass150440 command with vtable D_1529D0 in main data. */
-class FieldClass1529D0 : public FieldClass150440
+/** Partial FieldCommandNode command with vtable D_1529D0 in main data. */
+class FieldClass1529D0 : public FieldCommandNode
 {
 public:
     /**
@@ -1393,8 +1139,8 @@ public:
     float unk24;
 };
 
-/** Partial FieldClass150440 command with vtable D_1529F0 in main data. */
-class FieldClass1529F0 : public FieldClass150440
+/** Partial FieldCommandNode command with vtable D_1529F0 in main data. */
+class FieldClass1529F0 : public FieldCommandNode
 {
 public:
     /**
@@ -1421,8 +1167,8 @@ public:
     FieldVec4A unk20;
 };
 
-/** Partial FieldClass150440 command with vtable D_152A10 in main data. */
-class FieldClass152A10 : public FieldClass150440
+/** Partial FieldCommandNode command with vtable D_152A10 in main data. */
+class FieldClass152A10 : public FieldCommandNode
 {
 public:
     /**
@@ -1450,12 +1196,12 @@ public:
 };
 
 /** Queued command setting an actor flag and, when clearing it, pushing the actor along a direction. */
-class FieldClass152A30 : public FieldClass150440
+class FieldFlagPushCommand : public FieldCommandNode
 {
 public:
-    inline FieldClass152A30(bool flag, float amount, const FieldVec4A& direction);
+    inline FieldFlagPushCommand(bool flag, float amount, const FieldVec4A& direction);
 
-    virtual ~FieldClass152A30();
+    virtual ~FieldFlagPushCommand();
 
     /**
      * @brief Apply the flag and the push.
@@ -1470,20 +1216,20 @@ public:
 };
 
 /** Queued command resetting an actor's motion state. */
-class FieldClass152A50 : public FieldClass150440
+class FieldResetMotionCommand : public FieldCommandNode
 {
 public:
     /**
      * @brief Store the flags.
      * @param flags Flag word.
      */
-    FieldClass152A50(u32 flags)
+    FieldResetMotionCommand(u32 flags)
     {
         unk18 = 0x100A5;
         this->flags = flags;
     }
 
-    virtual ~FieldClass152A50();
+    virtual ~FieldResetMotionCommand();
 
     /**
      * @brief Reset the motion through slot 37 when bit 1 is set, otherwise through func_0024A750.
@@ -1494,8 +1240,8 @@ public:
     u32 flags;
 };
 
-/** Partial FieldClass150440 command with vtable D_152A70 in main data. */
-class FieldClass152A70 : public FieldClass150440
+/** Partial FieldCommandNode command with vtable D_152A70 in main data. */
+class FieldClass152A70 : public FieldCommandNode
 {
 public:
     /**
@@ -1519,8 +1265,8 @@ public:
     u32 unk1c;
 };
 
-/** Partial FieldClass150440 command with vtable D_152A90 in main data. */
-class FieldClass152A90 : public FieldClass150440
+/** Partial FieldCommandNode command with vtable D_152A90 in main data. */
+class FieldClass152A90 : public FieldCommandNode
 {
 public:
     /**
@@ -1553,8 +1299,8 @@ public:
     float unk28;
 };
 
-/** Partial FieldClass150440 command with vtable D_152AB0 in main data. */
-class FieldClass152AB0 : public FieldClass150440
+/** Partial FieldCommandNode command with vtable D_152AB0 in main data. */
+class FieldClass152AB0 : public FieldCommandNode
 {
 public:
     /**
@@ -1584,8 +1330,8 @@ public:
     bool unk24;
 };
 
-/** Partial FieldClass150440 command with vtable D_152AD0 in main data. */
-class FieldClass152AD0 : public FieldClass150440
+/** Partial FieldCommandNode command with vtable D_152AD0 in main data. */
+class FieldClass152AD0 : public FieldCommandNode
 {
 public:
     FieldClass152AD0()
@@ -1602,8 +1348,8 @@ public:
     virtual s32 execute();
 };
 
-/** Partial FieldClass150440 command with vtable D_152AF0 in main data. */
-class FieldClass152AF0 : public FieldClass150440
+/** Partial FieldCommandNode command with vtable D_152AF0 in main data. */
+class FieldClass152AF0 : public FieldCommandNode
 {
 public:
     /**
@@ -1637,8 +1383,8 @@ public:
     float elapsed;
 };
 
-/** Partial FieldClass150440 command with vtable D_152B10 in main data. */
-class FieldClass152B10 : public FieldClass150440
+/** Partial FieldCommandNode command with vtable D_152B10 in main data. */
+class FieldClass152B10 : public FieldCommandNode
 {
 public:
     FieldClass152B10()
@@ -1655,8 +1401,8 @@ public:
     virtual s32 execute();
 };
 
-/** Partial FieldClass150440 command with vtable D_152B30 in main data. */
-class FieldClass152B30 : public FieldClass150440
+/** Partial FieldCommandNode command with vtable D_152B30 in main data. */
+class FieldClass152B30 : public FieldCommandNode
 {
 public:
     /**
@@ -1686,8 +1432,8 @@ public:
     float unk24;
 };
 
-/** Partial FieldClass150440 command with vtable D_152B50 in main data. */
-class FieldClass152B50 : public FieldClass150440
+/** Partial FieldCommandNode command with vtable D_152B50 in main data. */
+class FieldClass152B50 : public FieldCommandNode
 {
 public:
     /**
@@ -1711,8 +1457,8 @@ public:
     u32 unk1c;
 };
 
-/** Partial FieldClass150440 command with vtable D_152B70 in main data. */
-class FieldClass152B70 : public FieldClass150440
+/** Partial FieldCommandNode command with vtable D_152B70 in main data. */
+class FieldClass152B70 : public FieldCommandNode
 {
 public:
     FieldClass152B70()
@@ -1729,8 +1475,8 @@ public:
     virtual s32 execute();
 };
 
-/** Partial FieldClass150440 command with vtable D_152B90 in main data. */
-class FieldClass152B90 : public FieldClass150440
+/** Partial FieldCommandNode command with vtable D_152B90 in main data. */
+class FieldClass152B90 : public FieldCommandNode
 {
 public:
     /**
@@ -1754,8 +1500,8 @@ public:
     u32 unk1c;
 };
 
-/** Partial FieldClass150440 command with vtable D_152BB0 in main data. */
-class FieldClass152BB0 : public FieldClass150440
+/** Partial FieldCommandNode command with vtable D_152BB0 in main data. */
+class FieldClass152BB0 : public FieldCommandNode
 {
 public:
     /**
@@ -1779,8 +1525,8 @@ public:
     u32 unk1c;
 };
 
-/** Partial FieldClass150440 command with vtable D_152BD0 in main data. */
-class FieldClass152BD0 : public FieldClass150440
+/** Partial FieldCommandNode command with vtable D_152BD0 in main data. */
+class FieldClass152BD0 : public FieldCommandNode
 {
 public:
     /**
@@ -1804,8 +1550,8 @@ public:
     u32 unk1c;
 };
 
-/** Partial FieldClass150440 command with vtable D_152BF0 in main data. */
-class FieldClass152BF0 : public FieldClass150440
+/** Partial FieldCommandNode command with vtable D_152BF0 in main data. */
+class FieldClass152BF0 : public FieldCommandNode
 {
 public:
     FieldClass152BF0()
@@ -1822,8 +1568,8 @@ public:
     virtual s32 execute();
 };
 
-/** Partial FieldClass150440 command with vtable D_152C10 in main data. */
-class FieldClass152C10 : public FieldClass150440
+/** Partial FieldCommandNode command with vtable D_152C10 in main data. */
+class FieldClass152C10 : public FieldCommandNode
 {
 public:
     FieldClass152C10()
@@ -1840,8 +1586,8 @@ public:
     virtual s32 execute();
 };
 
-/** Partial FieldClass150440 command with vtable D_152C30 in main data. */
-class FieldClass152C30 : public FieldClass150440
+/** Partial FieldCommandNode command with vtable D_152C30 in main data. */
+class FieldClass152C30 : public FieldCommandNode
 {
 public:
     /**
@@ -1865,8 +1611,8 @@ public:
     u32 unk1c;
 };
 
-/** Partial FieldClass150440 command with vtable D_152C50 in main data. */
-class FieldClass152C50 : public FieldClass150440
+/** Partial FieldCommandNode command with vtable D_152C50 in main data. */
+class FieldClass152C50 : public FieldCommandNode
 {
 public:
     /**
@@ -1890,8 +1636,8 @@ public:
     u8 unk1c;
 };
 
-/** Partial FieldClass150440 command with vtable D_152CB0 in main data. */
-class FieldClass152CB0 : public FieldClass150440
+/** Partial FieldCommandNode command with vtable D_152CB0 in main data. */
+class FieldClass152CB0 : public FieldCommandNode
 {
 public:
     /**
@@ -1930,8 +1676,8 @@ public:
     u32* unk30;
 };
 
-/** Partial FieldClass150440 command with vtable D_152CD0 in main data. */
-class FieldClass152CD0 : public FieldClass150440
+/** Partial FieldCommandNode command with vtable D_152CD0 in main data. */
+class FieldClass152CD0 : public FieldCommandNode
 {
 public:
     /**
@@ -1966,8 +1712,8 @@ public:
     float unk44;
 };
 
-/** Partial FieldClass150440 command with vtable D_152CF0 in main data. */
-class FieldClass152CF0 : public FieldClass150440
+/** Partial FieldCommandNode command with vtable D_152CF0 in main data. */
+class FieldClass152CF0 : public FieldCommandNode
 {
 public:
     /**
@@ -1998,7 +1744,7 @@ public:
 };
 
 /** Queued command turning the actor towards a heading or a direction. */
-class FieldClass152D10 : public FieldClass150440
+class FieldTurnCommand : public FieldCommandNode
 {
 public:
     /**
@@ -2006,7 +1752,7 @@ public:
      * @param heading Heading in radians.
      * @param duration Turn duration.
      */
-    FieldClass152D10(float heading, float duration)
+    FieldTurnCommand(float heading, float duration)
     {
         unk18 = 0x10020;
         this->heading = heading;
@@ -2019,7 +1765,7 @@ public:
      * @param direction Direction to copy.
      * @param duration Turn duration.
      */
-    FieldClass152D10(const FieldVec4A& direction, float duration)
+    FieldTurnCommand(const FieldVec4A& direction, float duration)
     {
         unk18 = 0x10020;
         this->direction.set(direction);
@@ -2027,7 +1773,7 @@ public:
         use_direction = 1;
     }
 
-    virtual ~FieldClass152D10();
+    virtual ~FieldTurnCommand();
 
     /**
      * @brief Start the turn and clear the actor's vector at offset 0x1A0.
@@ -2043,8 +1789,8 @@ public:
     u8 unk40_1_7 : 7;
 };
 
-/** Partial FieldClass150440 command with vtable D_152D30 in main data. */
-class FieldClass152D30 : public FieldClass150440
+/** Partial FieldCommandNode command with vtable D_152D30 in main data. */
+class FieldClass152D30 : public FieldCommandNode
 {
 public:
     /**
@@ -2069,7 +1815,7 @@ public:
 };
 
 /** Queued command setting the actor's vector through slot 0x44. */
-class FieldClass152D50 : public FieldClass150440
+class FieldSetVectorCommand : public FieldCommandNode
 {
 public:
     /**
@@ -2078,7 +1824,7 @@ public:
      * @param y Second component.
      * @param z Third component.
      */
-    FieldClass152D50(float x, float y, float z)
+    FieldSetVectorCommand(float x, float y, float z)
     {
         unk18 = 0x1001E;
         value.x = x;
@@ -2086,10 +1832,10 @@ public:
         value.z = z;
     }
 
-    virtual ~FieldClass152D50();
+    virtual ~FieldSetVectorCommand();
 
     /**
-     * @brief Pass the vector to the actor; FieldClass152F00 actors also get the value 10.
+     * @brief Pass the vector to the actor; FieldCharacterActor actors also get the value 10.
      * @return Always one.
      */
     virtual s32 execute();
@@ -2098,20 +1844,20 @@ public:
 };
 
 /** Queued command selecting a script event for the actor. */
-class FieldClass152D70 : public FieldClass150440
+class FieldSelectEventCommand : public FieldCommandNode
 {
 public:
     /**
      * @brief Store the offset.
      * @param offset Offset word.
      */
-    FieldClass152D70(u32 offset)
+    FieldSelectEventCommand(u32 offset)
     {
         unk18 = 0x1001D;
         this->offset = offset;
     }
 
-    virtual ~FieldClass152D70();
+    virtual ~FieldSelectEventCommand();
 
     /**
      * @brief Pass the script offset and the actor's event word to the field script.
@@ -2123,14 +1869,14 @@ public:
 };
 
 /** Queued command switching the actor's movement mode and its parameters. */
-class FieldClass152D90 : public FieldClass150440
+class FieldMovementModeCommand : public FieldCommandNode
 {
 public:
     /**
      * @brief Select a mode without parameters.
      * @param mode Mode.
      */
-    FieldClass152D90(s32 mode)
+    FieldMovementModeCommand(s32 mode)
     {
         unk18 = 0x1001C;
         this->mode = mode;
@@ -2147,7 +1893,7 @@ public:
      * @param first First optional scalar.
      * @param second Second optional scalar.
      */
-    FieldClass152D90(s32 mode, float scalar, float x, float y, float z, float w, float first, float second)
+    FieldMovementModeCommand(s32 mode, float scalar, float x, float y, float z, float w, float first, float second)
     {
         unk18 = 0x1001C;
         this->mode = mode;
@@ -2167,7 +1913,7 @@ public:
      * @param second Second mode-two scalar.
      * @param vector Mode-two vector.
      */
-    FieldClass152D90(s32 mode, float scalar, u32 word, float first, float second, const FieldVec4A& vector)
+    FieldMovementModeCommand(s32 mode, float scalar, u32 word, float first, float second, const FieldVec4A& vector)
     {
         unk18 = 0x1001C;
         this->mode = mode;
@@ -2178,7 +1924,7 @@ public:
         unk30 = vector;
     }
 
-    virtual ~FieldClass152D90();
+    virtual ~FieldMovementModeCommand();
 
     /**
      * @brief Store the mode and copy the parameters that mode uses.
@@ -2198,21 +1944,21 @@ public:
 };
 
 /** Queued command waiting until the actor's selected movement states have ended. */
-class FieldClass152DB0 : public FieldClass150440
+class FieldWaitMovementCommand : public FieldCommandNode
 {
 public:
     /**
      * @brief Store the flags and clear the started bit.
      * @param flags Flag word.
      */
-    FieldClass152DB0(u32 flags)
+    FieldWaitMovementCommand(u32 flags)
     {
         unk18 = 0x1001B;
         this->flags = flags;
         unk20_0 = 0;
     }
 
-    virtual ~FieldClass152DB0();
+    virtual ~FieldWaitMovementCommand();
 
     /**
      * @brief Test the states selected by the flags.
@@ -2229,6 +1975,11 @@ public:
 /** Actor sub-object at 0x5A0 that picks a cell for its target from a mode, a row and an expression. */
 struct FieldState5A0
 {
+    /**
+     * @brief Store the cell the face state's mode, row, expression and blink stage select into its target.
+     */
+    void apply_face_cell();
+
     struct FieldCellTarget* target;
     float timer;
     u8 mode;
@@ -2240,6 +1991,5 @@ struct FieldState5A0
     u8 unk0d_1 : 1;
     u8 unk0d_2_7 : 6;
 };
-#endif
 
 #endif

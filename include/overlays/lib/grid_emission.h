@@ -15,7 +15,6 @@ enum LibEmissionInputFlags
     LIB_EMISSION_COLOR_SCALE = 0x08
 };
 
-#ifdef __cplusplus
 /**
  * @brief Emit entries through a grid's primary linked emitter.
  * @param grid Grid owning the emitter, its settings and its transform.
@@ -160,6 +159,5 @@ static inline void lib_grid_emit_secondary(LibGridEmitter* grid, const LibVector
         first_offset->w = grid->unk3C;
     }
 }
-#endif
 
 #endif

@@ -4,70 +4,42 @@
 #include "types.h"
 #include "overlays/1067-00/character_resources.h"
 
-#ifdef __cplusplus
-class FieldClass154CC0;
+class FieldContextLoaderList;
 class FieldContextResourceLoader;
-#else
-typedef struct FieldClass154CC0 FieldClass154CC0;
-typedef struct FieldContextResourceLoader FieldContextResourceLoader;
-#endif
-
-#ifdef __cplusplus
-extern "C" {
-    /**
-     * @brief Append a file-backed resource request when a slot remains.
-     * @param loader Resource loader.
-     * @param file_key File key used to look up the resource size.
-     * @param kind Resource kind stored in the request.
-     * @return Appended request, or null when the request array is full.
-     */
-    FieldSceneResourceRequest* field_append_file_request(FieldContextResourceLoader* loader, s32 file_key, s32 kind);
-
-    /**
-     * @brief Select the retained resource and auxiliary-file policy for a loader.
-     * @param loader Resource loader.
-     * @param resource_index Resource index stored in the loader.
-     * @param policy Auxiliary-file policy stored in the loader.
-     */
-    void func_00271C60(FieldContextResourceLoader* loader, s32 resource_index, u8 policy);
 
     s32 func_002D4B30(s32 resource_index, s32 flag);
 
-}
+void func_002721B0(void* object);
 
-#endif
-
-extern "C" void func_002721B0(void* object);
-#ifdef __cplusplus
 /** 0x20-byte Field controller base with native table 0x1553B0. */
-class FieldClass1553B0 : public FieldListObject
+class FieldController : public FieldListObject
 {
 public:
     /** @brief Initialize the controller state. */
-    FieldClass1553B0()
+    FieldController()
     {
         unk1C_0 = 0;
         unk18 = 0;
     }
 
-    virtual ~FieldClass1553B0()
+    virtual ~FieldController()
     {
     }
 
     /** @brief Detach the controller and queue it for release. */
-    virtual void func_001DD7B0();
+    virtual void release();
 
     /** @brief Default reset handler. */
-    virtual void func_00272220();
+    virtual void release_resources();
 
     /** @brief Clear the controller's state bit. */
-    virtual void func_00272290();
+    virtual void clear_state_bit();
 
     /** @brief Default handler that performs no work. */
-    virtual void func_00272130();
+    virtual void set_attached_flag();
 
     /** @brief Default handler that performs no work. */
-    virtual void func_002721A0();
+    virtual void clear_attached_flag();
 
     /**
      * @brief Allocate through the Lib heap.
@@ -89,7 +61,7 @@ public:
 };
 
 /** 0x90-byte field list with its secondary list base at offset 0x14. */
-class FieldClass154CC0 : public FieldListObject, public FieldClass1502A0
+class FieldContextLoaderList : public FieldListObject, public FieldUpdateList
 {
 public:
     /**
@@ -108,11 +80,11 @@ public:
         func_004DB570(object);
     }
 
-    FieldClass154CC0()
+    FieldContextLoaderList()
     {
     }
 
-    virtual ~FieldClass154CC0();
+    virtual ~FieldContextLoaderList();
 
     /**
      * @brief Report this object's default list kind.
@@ -121,13 +93,15 @@ public:
     virtual s32 get_default_list_kind();
 
     /** @brief Detach this node and queue it for release. */
-    virtual void func_001DD7B0();
+    virtual void release();
 
     /** @brief Advance the list's objects when their update conditions hold. */
     virtual void update();
 
     u8 unk8c[4];
 };
+
+class FieldSceneResourceRequest;
 
 /** Field resource loader that restores retained requests. */
 class FieldContextResourceLoader : public FieldHeapSceneResourceLoader
@@ -162,6 +136,29 @@ public:
      */
     virtual void reset_requests();
 
+    /**
+     * @brief Select the retained resource and auxiliary-file policy for a loader.
+     * @param resource_index Resource index stored in the loader.
+     * @param policy Auxiliary-file policy stored in the loader.
+     */
+    void select_retain_policy(s32 resource_index, u8 policy);
+
+    /**
+     * @brief Append a file-backed resource request when a slot remains.
+     * @param file_key File key used to look up the resource size.
+     * @param kind Resource kind stored in the request.
+     * @return Appended request, or null when the request array is full.
+     */
+    FieldSceneResourceRequest* field_append_file_request(s32 file_key, s32 kind);
+
+    /**
+     * @brief Append an already loaded resource when a request slot remains.
+     * @param buffer_address Address of the existing resource buffer.
+     * @param kind Resource kind stored in the request.
+     * @param release_buffer Low bit selects whether to free the buffer when releasing the request.
+     */
+    void field_append_loaded_resource(u32 buffer_address, u8 kind, u32 release_buffer);
+
     u8 unk34[4];
     void* unk38;
     s32 start_delay;
@@ -172,6 +169,5 @@ public:
     u8 unk46[2];
     s32 resource_index;
 };
-#endif
 
 #endif

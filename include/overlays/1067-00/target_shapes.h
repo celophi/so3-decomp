@@ -6,9 +6,8 @@
 #include "overlays/1067-00/input_state.h"
 #include "overlays/1067-00/player_actor.h"
 
-#ifdef __cplusplus
 class FieldClass1504C0;
-class FieldClass1504F0;
+class FieldActionPrompt;
 class FieldClass178A90;
 struct FieldModelMatrix90;
 struct FieldShapeData10;
@@ -21,26 +20,12 @@ struct LibObject174F20;
 struct LibPanel;
 struct LibTextWidget;
 struct LibUpdateList;
-#else
-typedef struct FieldClass1504C0 FieldClass1504C0;
-typedef struct FieldClass1504F0 FieldClass1504F0;
-typedef struct FieldClass178A90 FieldClass178A90;
-typedef struct FieldModelMatrix90 FieldModelMatrix90;
-typedef struct FieldShapeData10 FieldShapeData10;
-typedef struct FieldShapeOwner18 FieldShapeOwner18;
-typedef struct FieldVec4A FieldVec4A;
-typedef struct FieldVec4B FieldVec4B;
-typedef struct LibContainer LibContainer;
-typedef struct LibDrawWidget LibDrawWidget;
-typedef struct LibObject174F20 LibObject174F20;
-typedef struct LibPanel LibPanel;
-typedef struct LibTextWidget LibTextWidget;
-typedef struct LibUpdateList LibUpdateList;
-#endif
 
 /** Partial receiver with pointers at offsets 0x80 and 0x448 and a disabling bit 5 at offset 0x8C. */
 typedef struct FieldGatedObject448
 {
+    s32 func_001ECF10() const;
+
     u8 unk00[0x80];
     void* unk80;
     u8 unk84[8];
@@ -54,6 +39,28 @@ typedef struct FieldGatedObject448
 /** Partial receiver with three four-float values and a byte flag. */
 typedef struct FieldVectorState50
 {
+    void copy_translation(const FieldQword* input);
+
+    void set_translation(float x, float y, float z);
+
+    void set_orientation_components(float x, float y, float z, float w);
+
+    void copy_orientation(const FieldQword* input);
+
+    void convert_rotation(const float* input);
+
+    void set_rotation_vector(const float* input);
+
+    void set_rotation(float x, float y, float z);
+
+    void copy_scale(const FieldQword* input);
+
+    void set_scale(float x, float y, float z);
+
+    void func_001EE210(const FieldQword* input);
+
+    void func_001EE220(const FieldQword* input);
+
     u8 unk00[0x20];
     FieldVector4 unk20;
     FieldVector4 unk30;
@@ -64,6 +71,8 @@ typedef struct FieldVectorState50
 /** Partial receiver with a byte flag at offset 0x60. */
 typedef struct FieldByteState60
 {
+    void set_default_draw_bucket();
+
     u8 unk00[0x60];
     u8 unk60;
 } FieldByteState60;
@@ -71,6 +80,8 @@ typedef struct FieldByteState60
 /** Partial receiver with four floats at offset 0x20. */
 typedef struct FieldFloat4At20
 {
+    void func_001EE230(float x, float y, float z);
+
     u8 unk00[0x20];
     float unk20[4];
 } FieldFloat4At20;
@@ -89,22 +100,9 @@ typedef struct FieldObject220150
     u8 unk6D3_2 : 1;
     u8 unk6D3_3_7 : 5;
 } FieldObject220150;
-#ifdef __cplusplus
 
-/**
- * @brief Read the receiver's embedded transformation matrix.
- * @param object Matrix-owning receiver.
- * @return Pointer to the stored matrix; no update is performed.
- */
-extern "C" const FieldMatrix44* field_get_transform_matrix(const FieldModelMatrix90* object);
-
-extern "C" u32 D_001B65BC;
-extern "C" u8 D_001B65C0;
-#endif
-
-#ifdef __cplusplus
-extern "C" {
-#endif
+extern u32 D_001B65BC;
+extern u8 D_001B65C0;
 
 /**
  * @brief Advance to the next owner descriptor.
@@ -133,105 +131,6 @@ FieldShapeOwner18* func_001EB2D0(const FieldShapeOwner18* record);
  * @return The stored halfword.
  */
 s16 func_001EB2E0(const FieldShapeOwner18* record);
-
-/**
- * @brief Test that both pointers at offsets 0x80 and 0x448 are set and bit 5 at offset 0x8C is clear.
- * @param object Receiver to inspect.
- * @return 1 when all conditions hold, otherwise 0.
- */
-s32 func_001ECF10(const FieldGatedObject448* object);
-
-/**
- * @brief Mark the vector state and copy a 16-byte value into its first vector.
- * @param state Receiver to update.
- * @param input Value to copy.
- */
-void func_001EDE60(FieldVectorState50* state, const FieldQword* input);
-
-/**
- * @brief Mark the vector state and copy a 16-byte value into its second vector.
- * @param state Receiver to update.
- * @param input Value to copy.
- */
-void func_001EDEC0(FieldVectorState50* state, const FieldQword* input);
-
-/**
- * @brief Mark the vector state and copy a 16-byte value into its third vector.
- * @param state Receiver to update.
- * @param input Value to copy.
- */
-void func_001EDF80(FieldVectorState50* state, const FieldQword* input);
-
-/**
- * @brief Copy a 16-byte value into the first vector.
- * @param state Receiver to update.
- * @param input Value to copy.
- */
-void func_001EE210(FieldVectorState50* state, const FieldQword* input);
-
-/**
- * @brief Copy a 16-byte value into the first vector.
- * @param state Receiver to update.
- * @param input Value to copy.
- */
-void func_001EE220(FieldVectorState50* state, const FieldQword* input);
-
-/**
- * @brief Mark the vector state and set its first four-float value with a final component of one.
- * @param state Receiver to update.
- * @param x First component.
- * @param y Second component.
- * @param z Third component.
- */
-void func_001EDE80(FieldVectorState50* state, float x, float y, float z);
-
-/**
- * @brief Mark the vector state and set its second four-float value.
- * @param state Receiver to update.
- * @param x First component.
- * @param y Second component.
- * @param z Third component.
- * @param w Fourth component.
- */
-void func_001EDEA0(FieldVectorState50* state, float x, float y, float z, float w);
-
-/**
- * @brief Mark the vector state and transform an input into its second value.
- * @param state Receiver to update.
- * @param input Four-float input to transform.
- */
-void func_001EDEE0(FieldVectorState50* state, const float* input);
-
-/**
- * @brief Mark the vector state and transform an input into its second value.
- * @param state Receiver to update.
- * @param input Four-float input to transform.
- */
-void func_001EDF10(FieldVectorState50* state, const float* input);
-
-/**
- * @brief Mark the vector state and transform a three-float input with a final component of one.
- * @param state Receiver to update.
- * @param x First component.
- * @param y Second component.
- * @param z Third component.
- */
-void func_001EDF40(FieldVectorState50* state, float x, float y, float z);
-
-/**
- * @brief Mark the vector state and set the first three components of its third value.
- * @param state Receiver to update.
- * @param x First component.
- * @param y Second component.
- * @param z Third component.
- */
-void func_001EDFA0(FieldVectorState50* state, float x, float y, float z);
-
-/**
- * @brief Clear the byte flag at offset 0x60.
- * @param state Receiver to update.
- */
-void func_001EE150(FieldByteState60* state);
 
 /**
  * @brief Perform no action for this receiver.
@@ -279,32 +178,17 @@ s32 func_001EE1C0(void* object);
  */
 void func_001EE1D0(void* object);
 
-/**
- * @brief Set four floats at offset 0x20, using one as the last component.
- * @param state Receiver to update.
- * @param x First component.
- * @param y Second component.
- * @param z Third component.
- */
-void func_001EE230(FieldFloat4At20* state, float x, float y, float z);
-#ifdef __cplusplus
-}
-#endif
-
-#ifdef __cplusplus
-
-/**
- * @brief Check whether the actor may act on the field action button now.
- * @param actor Field actor.
- * @param confirm Nonzero to only check the conditions; zero also needs the button and calls func_001E95B0.
- * @return 1 when allowed (or func_001E95B0's result), otherwise 0. A pending one-shot block is cleared and
- * returns 0.
- */
-extern "C" s32 func_00220630(FieldClass152350* actor, s32 confirm);
+struct FieldMatrix44;
 
 /** Partial transform receiver with an embedded matrix at offset 0x90. */
 struct FieldModelMatrix90
 {
+    /**
+     * @brief Read the receiver's embedded transformation matrix.
+     * @return Pointer to the stored matrix; no update is performed.
+     */
+    const FieldMatrix44* field_get_transform_matrix() const;
+
     u8 unk00[0x90];
     FieldMatrix44 transform;
 };
@@ -330,17 +214,17 @@ struct FieldIndexPair
 };
 
 /** Partial class derived from FieldListObject, with vtable D_150330 in main data. */
-class FieldClass150330 : public FieldListObject
+class FieldWireframeShape : public FieldListObject
 {
 public:
     /** @brief Clear the words, array pointers and halfwords, and set flag bit 1 at offset 0x3C. */
-    FieldClass150330();
+    FieldWireframeShape();
 
     /** @brief Delete the three arrays at offsets 0x24-0x2C, then destroy the object. */
-    virtual ~FieldClass150330();
+    virtual ~FieldWireframeShape();
 
     /** @brief Detach the object and queue it on the resident object queue. */
-    virtual void func_001DD7B0();
+    virtual void release();
 
     /**
      * @brief Append one line segment between two vertices to a packet.
@@ -349,10 +233,10 @@ public:
      * @param to Second vertex.
      * @param color Packed colour, alpha in the top byte.
      */
-    void func_001E9690(ResidentPacket* packet, const FieldVec4B* from, const FieldVec4B* to, u32 color);
+    void append_segment(ResidentPacket* packet, const FieldVec4B* from, const FieldVec4B* to, u32 color);
 
     /** @brief Transform the shape vertices when its shape mode or owner permits it, then mark them ready. */
-    void func_001E9A50();
+    void transform_vertices();
 
     /**
      * @brief Set up the shape from its owner and record, build its vertices, and move them to the record's centre.
@@ -361,20 +245,20 @@ public:
      * @param color Packed colour stored at offset 0x14.
      * @param flag Stored in flag bit 2 at offset 0x3C; enlarges the shape by 5%.
      */
-    void func_001EA2E0(FieldShapeOwner18* owner, FieldShapeRecord20* record, u32 color, s32 flag);
+    void setup_shape(FieldShapeOwner18* owner, FieldShapeRecord20* record, u32 color, s32 flag);
 
     /**
      * @brief Allocate and build the eight vertices and twelve edges of the box between two corners.
      * @param low Lower corner.
      * @param high Upper corner.
      */
-    void func_001E9B80(const FieldVec4B* low, const FieldVec4B* high);
+    void build_box(const FieldVec4B* low, const FieldVec4B* high);
 
     /**
      * @brief Build the vertices and segments of a round shape.
      * @param radius Shape radius.
      */
-    void func_001E9EA0(float radius);
+    void build_round_shape(float radius);
 
     u32 unk14;
     FieldShapeOwner18* unk18;
@@ -398,31 +282,31 @@ public:
  * Partial 0x50-byte class derived from FieldListObject, with vtable D_1504F0
  * in main data. At most one exists at a time, in D_001B6428.
  */
-class FieldClass1504F0 : public FieldListObject
+class FieldActionPrompt : public FieldListObject
 {
 public:
     /** @brief Construct the object with its state cleared. */
-    FieldClass1504F0();
+    FieldActionPrompt();
 
     /**
      * @brief Release the Lib slot at offset 0x3C and the object at offset 0x40, reset the target's
      * state flags (resetting its scale first unless flag bit 0 or 1 is set), then destroy the object.
      */
-    virtual ~FieldClass1504F0();
+    virtual ~FieldActionPrompt();
 
     /** @brief Create and attach the interface widgets for the current target. */
-    void func_001ED160();
+    void create_widgets();
 
     /** @brief Reset the target's scale and flags, detach the receiver, and mark the resident context. */
-    void func_001EB590();
+    void reset_target();
 
     /** @brief Detach and queue the receiver once, request container detachment, and clear the current instance. */
-    virtual void func_001DD7B0();
+    virtual void release();
 
     /** @brief Pick the object the player can act on, mark it, and run the action the player starts on it. */
     virtual void update();
 
-    FieldClass153400* unk14;
+    FieldNamedActor* unk14;
     LibContainer* unk18;
     LibPanel* unk1c;
     LibTextWidget* unk20;
@@ -511,7 +395,7 @@ public:
      * @brief Add the object's GS register writes to a packet; this class adds none.
      * @param packet Packet to append to.
      */
-    virtual void func_001EAC90(ResidentPacket* packet);
+    virtual void add_gs_registers(ResidentPacket* packet);
 };
 
 /**
@@ -537,7 +421,7 @@ public:
     virtual ~FieldClass1504C0();
 
     /** @brief Detach the object and queue it on the resident object queue. */
-    virtual void func_001DD7B0();
+    virtual void release();
 
     /** @brief Advance the counter at offset 0xC0, then call func_001EA730 when the pointer at offset 0x30 and flag bit 1 at offset 0xC4 are set. */
     virtual void update();
@@ -547,28 +431,28 @@ public:
      * @param owner Shape owner.
      * @param record First shape record.
      */
-    void func_001EAE60(FieldShapeOwner18* owner, FieldShapeRecord20* record);
+    void create_shapes_until_terminal(FieldShapeOwner18* owner, FieldShapeRecord20* record);
 
     /**
      * @brief Create and attach shapes from the owner's indexed record array.
      * @param owner Shape owner containing the record index.
      * @param data Shape state and record arrays.
      */
-    void func_001EAF60(FieldShapeOwner18* owner, FieldShapeData10* data);
+    void create_indexed_shapes(FieldShapeOwner18* owner, FieldShapeData10* data);
 
     /**
      * @brief Create shapes for an owner array and its nested child arrays.
      * @param owner First owner descriptor.
      * @param data Shape records and state entries.
      */
-    void func_001EB070(FieldShapeOwner18* owner, FieldShapeData10* data);
+    void create_nested_shapes(FieldShapeOwner18* owner, FieldShapeData10* data);
 
     /**
      * @brief Bind shape data, create the owner's indexed shapes and process its children.
      * @param owner Owner descriptor.
      * @param data Shape records and state entries.
      */
-    void func_001EB2F0(FieldShapeOwner18* owner, FieldShapeData10* data);
+    void bind_shape_data(FieldShapeOwner18* owner, FieldShapeData10* data);
 
     /**
      * @brief Allocate a shape, append it to the list and bind its owner's state and record.
@@ -577,10 +461,10 @@ public:
      */
     void append_shape(FieldShapeOwner18* owner, FieldShapeRecord20* record)
     {
-        FieldClass150330* shape = new(0) FieldClass150330;
+        FieldWireframeShape* shape = new(0) FieldWireframeShape;
         unk38.append_node(shape, LibUpdateList::DEFAULT_NODE_KIND);
         shape->unk34 = &unk34->unk08[owner->unk0c].unk04;
-        shape->func_001EA2E0(owner, record, 0x8040FF40, unkc4_5);
+        shape->setup_shape(owner, record, 0x8040FF40, unkc4_5);
     }
 
     /** @brief Update the object; update calls it after advancing the counter when the gating flags are set. */
@@ -591,7 +475,7 @@ public:
      * offset 0x15 and wrap func_001EAA10's output in GS register writes.
      * @param packet Packet to append to.
      */
-    virtual void func_001EAC90(ResidentPacket* packet);
+    virtual void add_gs_registers(ResidentPacket* packet);
 
     /**
      * @brief Append the object's own GS data to a packet.
@@ -613,7 +497,6 @@ public:
     u8 unkc4_5 : 1;
     u8 unkc4_6_7 : 2;
 };
-#endif
 
 /**
  * @brief Read which of some buttons were just pressed.

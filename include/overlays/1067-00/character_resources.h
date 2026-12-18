@@ -4,40 +4,13 @@
 #include "types.h"
 #include "main/decode_stream.h"
 #include "overlays/1067-00/field_list.h"
+#include "overlays/1067-00/resource_list.h"
 #include "overlays/1067-00/script_field_commands.h"
 
-#ifdef __cplusplus
 class FieldClass152270;
-class FieldClass1522C0;
+class FieldLoaderManager;
 struct FieldLateNodes;
 class FieldSceneResourceRequest;
-#else
-typedef struct FieldClass152270 FieldClass152270;
-typedef struct FieldClass1522C0 FieldClass1522C0;
-typedef struct FieldLateNodes FieldLateNodes;
-typedef struct FieldSceneResourceRequest FieldSceneResourceRequest;
-#endif
-
-#ifdef __cplusplus
-extern "C" {
-#endif
-#ifdef __cplusplus
-}
-#endif
-
-/** Partial resource-list link; the complete node extent is unknown. */
-typedef struct FieldResourceListNode
-{
-    u8 unk00[8];
-    struct FieldResourceListNode* next;
-} FieldResourceListNode;
-
-/** Partial resource-list owner with an embedded sentinel. */
-typedef struct FieldResourceList14
-{
-    u8 unk00[0x14];
-    FieldResourceListNode unk14;
-} FieldResourceList14;
 
 /** Resource sizes, base file key, auxiliary file offset and file ranges for a field selection. */
 typedef struct FieldResourceDescriptor
@@ -53,42 +26,13 @@ typedef struct FieldResourceDescriptor
     s8 unk13;
 } FieldResourceDescriptor;
 
-#ifdef __cplusplus
-extern "C" {
-#endif
-
-/**
- * @brief Release resources in every allocated request slot.
- * @param object Loader view containing the request array and slot capacity.
- */
-void field_release_scene_resource_requests(FieldLateNodes* object);
-
-/**
- * @brief Destroy every listed object whose key matches.
- * @param list Resource list to walk.
- * @param key Key of the objects to destroy.
- */
-void func_00201CF0(FieldResourceList14* list, s32 key);
-
-/**
- * @brief Release the requests of every loader in the manager's list.
- * @param manager Loader manager.
- */
-void func_0021F760(FieldClass1522C0* manager);
-
-/**
- * @brief Release every loader's requests and move the loaders to the field's loader list.
- * @param manager Loader manager.
- */
-void func_0021F860(FieldClass1522C0* manager);
-
 /**
  * @brief Point a scene-resource loader at one file range of the current field's resource.
  * @param loader Loader to set up.
  * @param key Range index, also kept as the loader's key.
  * @return Always 1.
  */
-s32 func_0021F530(FieldClass152270* loader, s32 key);
+s32 point_loader_at_file(FieldClass152270* loader, s32 key);
 
 /**
  * @brief Find a node by key and invoke its release handler.
@@ -96,7 +40,7 @@ s32 func_0021F530(FieldClass152270* loader, s32 key);
  * @param key Key to search.
  * @param unused Unused third argument.
  */
-void func_0021F900(void* manager, u32 key, u32 unused);
+void release_node_by_key(void* manager, u32 key, u32 unused);
 
 /**
  * @brief Report the state byte of the callback registered for a key.
@@ -105,15 +49,7 @@ void func_0021F900(void* manager, u32 key, u32 unused);
  * @param unused Unused.
  * @return The callback's state byte at offset 0x15, or 0xFE when no callback has the key.
  */
-u8 func_0021F960(void* manager, u32 key, u32 unused);
-
-/**
- * @brief Find the first record of a kind whose buffer address is nonzero.
- * @param loader Loader whose records are searched.
- * @param kind Record kind to find.
- * @return The record, or null when none qualifies.
- */
-struct FieldSceneResourceRequest* func_0025F240(struct FieldSceneResourceLoader* loader, u8 kind);
+u8 callback_state_for_key(void* manager, u32 key, u32 unused);
 
 extern FieldResourceDescriptor D_303CB0[];
 
@@ -123,11 +59,7 @@ extern FieldResourceDescriptor D_303CB0[];
  * @return Scaled value, or 0x400 when the calculation is smaller.
  */
 s32 func_002910D0(const ResidentContextRef* object);
-#ifdef __cplusplus
-}
-#endif
 
-#ifdef __cplusplus
 struct FieldLateNodePrefix
 {
     u8 unk00[0x18];
@@ -146,6 +78,26 @@ struct FieldLateNode20 : FieldLateNodePrefix
 
 struct FieldLateNodes
 {
+    /**
+     * @brief Release resources in every allocated request slot.
+     */
+    void func_00292B60();
+
+    /**
+     * @brief Release resources in every allocated request slot.
+     */
+    void field_release_scene_resource_requests();
+
+    /**
+     * @brief Release resources in every allocated request slot.
+     */
+    void func_0025ED00();
+
+    /**
+     * @brief Release resources in every allocated request slot.
+     */
+    void func_0025F170();
+
     u8 unk00[0x1C];
     FieldLateNode20* nodes;
     u8 unk20[4];
@@ -153,7 +105,7 @@ struct FieldLateNodes
 };
 
 /** 0x94-byte field list with its secondary list base at offset 0x14. */
-class FieldClass1522C0 : public FieldListObject, public FieldClass1502A0
+class FieldLoaderManager : public FieldListObject, public FieldUpdateList
 {
 public:
     /**
@@ -173,12 +125,12 @@ public:
     }
 
     /** @brief Initialize the inherited node and list. */
-    FieldClass1522C0()
+    FieldLoaderManager()
     {
         unk90 = 0;
     }
 
-    virtual ~FieldClass1522C0();
+    virtual ~FieldLoaderManager();
 
     /**
      * @brief Report this object's default list kind.
@@ -187,7 +139,7 @@ public:
     virtual s32 get_default_list_kind();
 
     /** @brief Detach this node and queue it for release. */
-    virtual void func_001DD7B0();
+    virtual void release();
 
     /** @brief Update the loaders, then run and drop the completion callback once every loader has finished. */
     virtual void update();
@@ -199,8 +151,18 @@ public:
      */
     FieldClass152270* find_loader(u32 key);
 
+    /**
+     * @brief Release the requests of every loader in the manager's list.
+     */
+    void release_all_requests();
+
+    /**
+     * @brief Release every loader's requests and move the loaders to the field's loader list.
+     */
+    void retire_loaders();
+
     u8 unk8c[4];
-    FieldClass1DD400* unk90;
+    FieldCallback* unk90;
 };
 
 /** Scene-loader record whose native array stride is 32 bytes. */
@@ -208,6 +170,12 @@ class FieldSceneResourceRequest : public FieldResourceRequest
 {
 public:
     FieldSceneResourceRequest();
+
+    /**
+     * @brief Initialize a scene-resource request's record state.
+     * @return The request.
+     */
+    FieldSceneResourceRequest* init_record();
 
     u8 unk1c[4];
 };
@@ -253,15 +221,15 @@ public:
  * @param key Loader key.
  * @return The loader, or null when none has the key.
  */
-inline FieldClass152270* FieldClass1522C0::find_loader(u32 key)
+inline FieldClass152270* FieldLoaderManager::find_loader(u32 key)
 {
-    FieldClass150060* node = reinterpret_cast<FieldClass150060*>(&sentinel);
+    FieldListLinks* node = reinterpret_cast<FieldListLinks*>(&sentinel);
 
     for (;;)
     {
-        node = node->unk08;
+        node = node->next;
 
-        if (reinterpret_cast<FieldClass150060*>(&sentinel) == node)
+        if (reinterpret_cast<FieldListLinks*>(&sentinel) == node)
         {
             break;
         }
@@ -276,22 +244,29 @@ inline FieldClass152270* FieldClass1522C0::find_loader(u32 key)
 }
 
 /** 0x64-byte loader created by the script command at 0x1F2B00. */
-class FieldClass152220 : public FieldClass152270
+class FieldScriptResourceLoader : public FieldClass152270
 {
 public:
     /** @brief Initialize the byte-buffer loader. */
-    FieldClass152220()
+    FieldScriptResourceLoader()
     {
         load_kind = 0;
     }
 
-    virtual ~FieldClass152220();
+    virtual ~FieldScriptResourceLoader();
 
     /**
      * @brief Advance resource-block decoding or handle a cancellation request.
      * @param cancel_request One requests cancellation; zero advances loading.
      */
     virtual void update_requests(s32 cancel_request);
+
+    /**
+     * @brief Add a 'CHAR' block loader for the loader's current bundle block to the field's resource list.
+     * @param data Block data: the part buffer when streamed, else the finished allocation.
+     * @param streamed Nonzero marks the block as a stream to decode.
+     */
+    void add_char_block_loader(void* data, s32 streamed);
 
     u8* unk40;
     s32 unk44;
@@ -316,6 +291,5 @@ public:
      */
     virtual void update_requests(s32 cancel_request);
 };
-#endif
 
 #endif

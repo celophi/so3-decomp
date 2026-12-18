@@ -5,9 +5,8 @@
 #include "overlays/1067-00/character_resources.h"
 #include "overlays/1067-00/resource_requests.h"
 
-#ifdef __cplusplus
 class FieldClass152740;
-class FieldClass1557B0;
+class FieldSoundList;
 struct FieldLookupList2BF70;
 struct FieldLookupNode2BF70;
 struct FieldQword27A9A0;
@@ -18,41 +17,7 @@ struct FieldState2BAF0;
 struct FieldVec4A;
 struct FieldVec4B;
 class LibTransform;
-struct ResidentContextObject58;
-#else
-typedef struct FieldClass152740 FieldClass152740;
-typedef struct FieldClass1557B0 FieldClass1557B0;
-typedef struct FieldLookupList2BF70 FieldLookupList2BF70;
-typedef struct FieldLookupNode2BF70 FieldLookupNode2BF70;
-typedef struct FieldQword27A9A0 FieldQword27A9A0;
-typedef struct FieldState27A9A0 FieldState27A9A0;
-typedef struct FieldState27B2A0 FieldState27B2A0;
-typedef struct FieldState2A550 FieldState2A550;
-typedef struct FieldState2BAF0 FieldState2BAF0;
-typedef struct FieldVec4A FieldVec4A;
-typedef struct FieldVec4B FieldVec4B;
-typedef struct LibTransform LibTransform;
-typedef struct ResidentContextObject58 ResidentContextObject58;
-#endif
-
-/** Partial resource entry with size words, keys, a counter and flags. */
-typedef struct FieldResourceListEntry
-{
-    FieldResourceListNode link;
-    u8 unk0c[8];
-    u32 unk14;
-    u32 unk18;
-    u32 unk1c;
-    u32 unk20;
-    u8 unk24[0x1C];
-    s32 unk40;
-    u8 unk44[5];
-    u8 unk49_0 : 1;
-    u8 unk49_1 : 1;
-    u8 unk49_2 : 1;
-    u8 unk49_3 : 1;
-    u8 unk49_4_7 : 4;
-} FieldResourceListEntry;
+struct ResidentContextSounds;
 
 /** Resident save section holding the recent script keys and the fixed-width character names. */
 typedef struct FieldNameSection
@@ -73,19 +38,6 @@ typedef struct FieldNameSection
     s16 unkC7E4;
     u8 unkC7E6;
 } FieldNameSection;
-
-#ifdef __cplusplus
-extern "C" {
-
-/**
- * @brief Append a file-backed resource request when a slot remains.
- * @param loader Loader owning the request array.
- * @param file_key File key used to look up the resource size.
- * @param kind Resource kind stored in the request.
- * @return Appended request, or null when the array is full.
- */
-FieldResourceRequest* field_append_resource_request(FieldResourceLoader* loader, s32 file_key, u8 kind);
-#endif
 
 /**
  * @brief Store caller values, copy or clear 16 bytes, and reset two flags.
@@ -135,14 +87,14 @@ void func_0027B2A0(FieldState27B2A0* object, u32 value14, u32 value18,
  * @param value Word to store.
  * @param force Also update when the stored word already equals value.
  */
-void func_0027B390(ResidentContextObject58* object, u32 value, s32 force);
+void func_0027B390(ResidentContextSounds* object, u32 value, s32 force);
 
 /**
  * @brief Test the state byte of the receiver's attached object.
  * @param object Field-context object to inspect.
  * @return One when the attachment exists and its byte at +0x15 is 5.
  */
-s32 func_0027B710(ResidentContextObject58* object);
+s32 func_0027B710(ResidentContextSounds* object);
 
 /**
  * @brief Store a word and mark the receiver ready.
@@ -153,19 +105,12 @@ s32 func_0027B710(ResidentContextObject58* object);
 void func_0027BAF0(FieldState2BAF0* object, u32 value, s32 unused);
 
 /**
- * @brief Start loading a music track unless it's the one already loaded, replacing the current music loader.
- * @param list Sound list holding the music loader.
- * @param index Music table index, below 90.
- */
-void func_0027B7D0(FieldClass1557B0* list, s32 index);
-
-/**
  * @brief Find a list node by its stored key.
  * @param object Receiver holding the sentinel list.
  * @param key Word compared with each node's value at offset 0x14.
  * @return Matching node, or null when the list ends.
  */
-FieldLookupNode2BF70* func_0027BF70(FieldLookupList2BF70* object, u32 key);
+FieldLookupNode2BF70* find_node_by_key(FieldLookupList2BF70* object, u32 key);
 
 /**
  * @brief Switch to another music track, releasing the current loader unless the track is -2.
@@ -175,98 +120,27 @@ FieldLookupNode2BF70* func_0027BF70(FieldLookupList2BF70* object, u32 key);
  * @param second Second transition value.
  * @return Zero when the track is unchanged, otherwise 1.
  */
-s32 func_0027CB50(FieldClass1557B0* list, s32 identifier, s32 first, s32 second);
+s32 switch_music_track(FieldSoundList* list, s32 identifier, s32 first, s32 second);
 
 /**
  * @brief Apply the stored context identifier using the supplied transition value.
  * @param object Field-context object containing the identifier.
  * @param value Second transition value.
  */
-void func_0027CB20(ResidentContextObject58* object, s32 value);
+void func_0027CB20(ResidentContextSounds* object, s32 value);
 
-/** Run the shutdown hook on each object in the retained list. */
-void func_0027C020(struct ResidentContextObject58* object);
-#ifdef __cplusplus
-}
-#endif
+s32 func_465100(FieldRuntime* runtime, u32 slot, s32 key, u8* arguments);
 
-#ifdef __cplusplus
-
-extern "C" {
-
-/**
- * @brief Stop the music if it's playing, then ask the music loader to remove itself and forget it.
- * @param list List holding the loader.
- */
-void func_0027B740(FieldClass1557B0* list);
-
-/**
- * @brief Request a music track and switch to the sound bank the track needs.
- * @param list List holding the music state.
- * @param music Music number; negative values are ignored.
- * @param second Second request value; negative values are ignored.
- */
-void func_0027B3D0(FieldClass1557B0* list, s32 music, s32 second);
-
-/**
- * @brief Read a text's music cues and switch to the sound bank of the first valid one.
- * @param list List receiving the cues and their count.
- * @param slot Resource slot of the text.
- * @param key Key of the text in the slot.
- */
-void func_0027B4C0(FieldClass1557B0* list, s32 slot, u32 key);
-
-/**
- * @brief Report whether a voice request is playing or waiting.
- * @param list List holding the requests.
- * @param index Request slot.
- * @return 1 while playing, 2 while waiting, otherwise 0.
- */
-s32 func_0027BB00(FieldClass1557B0* list, s8 index);
-
-/**
- * @brief Report a voice request's playback state.
- * @param list List holding the requests.
- * @param index Request slot.
- * @return The voice level state while playing, -1 for a free slot, otherwise 0.
- */
-s32 func_0027BB50(FieldClass1557B0* list, s8 index);
-
-/**
- * @brief Stop and free one voice request, or all of them.
- * @param list List holding the requests.
- * @param index Request slot, or -1 for all slots.
- */
-void func_0027BC80(FieldClass1557B0* list, s8 index);
-
-/**
- * @brief Queue a voice request in the next slot of the ring and switch to its sound bank.
- * @param list List holding the requests.
- * @param number Sound number, also the music number whose bank is needed.
- * @param second Value stored at offset 0x0C.
- * @param third Value stored at offset 0x10.
- * @param fourth Value stored at offset 0x1A.
- * @param attachment Attached object, or null.
- * @param flag Nonzero to set bit 1 of the request flags.
- * @return The request slot, or -1 when the number has no sound bank.
- */
-s32 func_0027BDD0(FieldClass1557B0* list, s32 number, s32 second, s32 third, s32 fourth, void* attachment, u32 flag);
-}
-
-#endif
-
-extern "C" s32 func_465100(FieldRuntime* runtime, u32 slot, s32 key, u8* arguments);
-#ifdef __cplusplus
 /**
  * Partial Field object with vtable D_155780 in main data. Its destructor
  * releases the resource handle at offset 0x24. It adds the vtable slots at
  * 0x1C, 0x20 and 0x24.
  */
-class FieldClass155780 : public FieldListObject
+class FieldSound : public FieldListObject
 {
 public:
     /** @brief Clear the handle, state bits and word at offset 0x20, and set flag bit 0. */
-    FieldClass155780()
+    FieldSound()
     {
         unk24 = -1;
         unk1c = 1;
@@ -280,7 +154,7 @@ public:
     }
 
     /** @brief Release the handle at offset 0x24, then destroy the object. */
-    virtual ~FieldClass155780()
+    virtual ~FieldSound()
     {
         if (unk24 != -1 && resident_sound_is_active(g_sound, unk24))
         {
@@ -339,7 +213,7 @@ public:
 };
 
 /** Partial Field object with vtable D_155750 in main data. */
-class FieldClass155750 : public FieldClass155780
+class FieldClass155750 : public FieldSound
 {
 public:
     /** @brief Clear the object at offset 0x50 and set flag bit 2. */
@@ -386,15 +260,26 @@ public:
     /** @brief Point offset 0x50 at the embedded Lib object, clear state bit 3 and set the handle to -3. */
     virtual void func_slot24();
 
+    /**
+     * @brief Place the sound object's transform and store its operand words.
+     * @param value14 Word stored at offset 0x14.
+     * @param position Position passed to the embedded transform.
+     * @param value18 Word stored at offset 0x18.
+     * @param value28 Word stored at offset 0x28.
+     * @param value2c Word stored at offset 0x2C.
+     * @param value30 Word stored at offset 0x30.
+     */
+    void place_sound(u32 value14, const FieldVec4A* position, u32 value18, u32 value28, u32 value2c, u32 value30);
+
     LibTransform unk60;
 };
 
 /** Sound object with vtable D_155690. */
-class FieldClass155690 : public FieldClass155750
+class FieldSoundObject : public FieldClass155750
 {
 public:
     /** @brief Clear the object at offset 0x50 and the state bits, and set flag bit 1. */
-    FieldClass155690()
+    FieldSoundObject()
     {
         unk50 = 0;
         unk69_0 = 0;
@@ -402,7 +287,7 @@ public:
         unk1c |= 2;
     }
 
-    virtual ~FieldClass155690();
+    virtual ~FieldSoundObject();
 
     /** @brief Update the object's sound. */
     virtual void update();
@@ -425,7 +310,7 @@ struct FieldTextMusicCue
     s16 second;
 };
 
-/** Queued voice request in FieldClass1557B0's ring of eight. */
+/** Queued voice request in FieldSoundList's ring of eight. */
 struct FieldVoiceRequest
 {
     FieldVoiceRequest()
@@ -453,7 +338,7 @@ struct FieldVoiceRequest
 };
 
 /** Retained field object list that also owns the field's music resource loader. */
-class FieldClass1557B0 : public FieldListObject, public FieldClass1502A0
+class FieldSoundList : public FieldListObject, public FieldUpdateList
 {
 public:
     static void* operator new(u32 size);
@@ -464,10 +349,10 @@ public:
      */
     static void operator delete(void* object);
 
-    FieldClass1557B0();
+    FieldSoundList();
 
     /** @brief Delete the listed objects, release the music loader and free the decode buffer. */
-    virtual ~FieldClass1557B0();
+    virtual ~FieldSoundList();
 
     /**
      * @brief Report this object's default list kind.
@@ -476,7 +361,7 @@ public:
     virtual s32 get_default_list_kind();
 
     /** @brief Delete this object. */
-    virtual void func_001DD7B0();
+    virtual void release();
 
     virtual void update();
 
@@ -486,6 +371,90 @@ public:
      * @param kind List kind, or DEFAULT_NODE_KIND to use the node's virtual kind.
      */
     virtual void append_node(void* object, s32 kind);
+
+    /**
+     * @brief Request a music track and switch to the sound bank the track needs.
+     * @param music Music number; negative values are ignored.
+     * @param second Second request value; negative values are ignored.
+     */
+    void request_music(s32 music, s32 second);
+
+    /**
+     * @brief Read a text's music cues and switch to the sound bank of the first valid one.
+     * @param slot Resource slot of the text.
+     * @param key Key of the text in the slot.
+     */
+    void apply_text_music_cues(s32 slot, u32 key);
+
+    /**
+     * @brief Stop the music if it's playing, then ask the music loader to remove itself and forget it.
+     */
+    void stop_music();
+
+    /**
+     * @brief Start loading a music track unless it's the one already loaded, replacing the current music loader.
+     * @param index Music table index, below 90.
+     */
+    void load_music(s32 index);
+
+    /**
+     * @brief Report whether a voice request is playing or waiting.
+     * @param index Request slot.
+     * @return 1 while playing, 2 while waiting, otherwise 0.
+     */
+    s32 is_voice_active(s8 index);
+
+    /**
+     * @brief Report a voice request's playback state.
+     * @param index Request slot.
+     * @return The voice level state while playing, -1 for a free slot, otherwise 0.
+     */
+    s32 voice_state(s8 index);
+
+    /**
+     * @brief Stop and free one voice request, or all of them.
+     * @param index Request slot, or -1 for all slots.
+     */
+    void stop_voice(s8 index);
+
+    /**
+     * @brief Queue a voice request in the next slot of the ring and switch to its sound bank.
+     * @param number Sound number, also the music number whose bank is needed.
+     * @param second Value stored at offset 0x0C.
+     * @param third Value stored at offset 0x10.
+     * @param fourth Value stored at offset 0x1A.
+     * @param attachment Attached object, or null.
+     * @param flag Nonzero to set bit 1 of the request flags.
+     * @return The request slot, or -1 when the number has no sound bank.
+     */
+    s32 queue_voice(s32 number, s32 second, s32 third, s32 fourth, void* attachment, u32 flag);
+
+    /** @brief Resume every suspended sound. */
+    void resume_sounds();
+
+    /** @brief Suspend every sound: each stops playing but stays listed. */
+    void suspend_sounds();
+
+    /**
+     * @brief Report whether any listed sound has a live handle.
+     * @return One when such a sound exists, otherwise zero.
+     */
+    s32 any_sound_playing() const;
+
+    /**
+     * @brief Stop and release every sound attached to the object with a key.
+     * @param key Key of the object the sounds belong to.
+     */
+    void stop_sounds_with_key(s32 key);
+
+    /** @brief Stop and release every sound. */
+    void stop_sounds();
+
+    /** @brief Resume every sound, reading each link before the call. */
+    void restart_sounds();
+
+    /** @brief Stop every sound, or suspend the ones that ask to be kept, reading each link before the call. */
+    void stop_or_suspend_sounds();
 
     /** @brief Stop the music if it's playing, then ask the music loader to remove itself and forget it. */
     void release_music_loader()
@@ -650,7 +619,6 @@ public:
 
     FieldVec4B unk280[2];
 };
-#endif
 
 /**
  * @brief Find the resident save section.

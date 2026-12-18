@@ -87,6 +87,14 @@ typedef struct GridCell00481B90
 
 typedef struct GridOwner00481B90
 {
+    /**
+     * @brief Advance active cells' frame vectors and playback state into an output batch.
+     * @param capacity Output-entry budget, counted in steps of the grid column count.
+     * @param output Output records, with each cell written at the start of its row.
+     * @param preserve_row_vector Nonzero to retain the saved xyz components in the first row element.
+     */
+    void func_00481B90(s32 capacity, GridOutputRecord* output, s32 preserve_row_vector);
+
     u8 unk00[0xC];
     s32 unk0C;
     s32 unk10;
@@ -131,6 +139,14 @@ typedef struct GridCell00488110
 
 typedef struct GridOwner00488110
 {
+    /**
+     * @brief Advance active cells' frame vectors and playback state into an output batch.
+     * @param capacity Output-entry budget, counted in steps of the grid column count.
+     * @param output Output records, with each cell written at the start of its row.
+     * @param preserve_row_vector Nonzero to retain the saved xyz components in the first row element.
+     */
+    void func_00488110(s32 capacity, GridOutputRecord* output, s32 preserve_row_vector);
+
     u8 unk00[0xC];
     s32 unk0C;
     s32 unk10;
@@ -175,6 +191,14 @@ typedef struct GridCell00494BB0
 
 typedef struct GridOwner00494BB0
 {
+    /**
+     * @brief Advance active cells' frame vectors and playback state into an output batch.
+     * @param capacity Output-entry budget, counted in steps of the grid column count.
+     * @param output Output records, with each cell written at the start of its row.
+     * @param preserve_row_vector Nonzero to retain the saved xyz components in the first row element.
+     */
+    void func_00494BB0(s32 capacity, GridOutputRecord* output, s32 preserve_row_vector);
+
     u8 unk00[0xC];
     s32 unk0C;
     s32 unk10;
@@ -219,6 +243,14 @@ typedef struct GridCell00497DA0
 
 typedef struct GridOwner00497DA0
 {
+    /**
+     * @brief Advance active cells' frame vectors and playback state into an output batch.
+     * @param capacity Output-entry budget, counted in steps of the grid column count.
+     * @param output Output records, with each cell written at the start of its row.
+     * @param preserve_row_vector Nonzero to retain the saved xyz components in the first row element.
+     */
+    void func_00497DA0(s32 capacity, GridOutputRecord* output, s32 preserve_row_vector);
+
     u8 unk00[0xC];
     s32 unk0C;
     s32 unk10;
@@ -266,6 +298,14 @@ typedef struct GridCell004918F0
 
 typedef struct GridOwner004918F0
 {
+    /**
+     * @brief Advance active cells' frame vectors and playback state into an output batch.
+     * @param capacity Output-entry budget, counted in steps of the grid column count.
+     * @param output Output records, with each cell written at the start of its row.
+     * @param preserve_row_vector Nonzero to retain the saved xyz components in the first row element.
+     */
+    void func_004918F0(s32 capacity, GridOutputRecord* output, s32 preserve_row_vector);
+
     u8 unk00[0xC];
     s32 unk0C;
     s32 unk10;
@@ -313,6 +353,14 @@ typedef struct GridCell0048B3D0
 
 typedef struct GridOwner0048B3D0
 {
+    /**
+     * @brief Advance active cells' frame vectors and playback state into an output batch.
+     * @param capacity Output-entry budget, counted in steps of the grid column count.
+     * @param output Output records, with each cell written at the start of its row.
+     * @param preserve_row_vector Nonzero to retain the saved xyz components in the first row element.
+     */
+    void func_0048B3D0(s32 capacity, GridOutputRecord* output, s32 preserve_row_vector);
+
     u8 unk00[0xC];
     s32 unk0C;
     s32 unk10;
@@ -360,6 +408,14 @@ typedef struct GridCell0043E2F0
 
 typedef struct GridOwner0043E2F0
 {
+    /**
+     * @brief Advance active cells' frame vectors and playback state into an output batch.
+     * @param capacity Output-entry budget, counted in steps of the grid column count.
+     * @param output Output records, with each cell written at the start of its row.
+     * @param preserve_row_vector Nonzero to retain the saved xyz components in the first row element.
+     */
+    void func_0043E2F0(s32 capacity, GridOutputRecord* output, s32 preserve_row_vector);
+
     u8 unk00[0xC];
     s32 unk0C;
     s32 unk10;
@@ -419,6 +475,15 @@ typedef struct GridCell00441660
 
 typedef struct GridOwner00441660
 {
+    /**
+     * @brief Advance active cells' frame vectors and playback state into an output batch; a cell with flag 2 set keeps its
+     *        frame time, and each cell keeps a copy of its boundary count.
+     * @param capacity Output-entry budget, counted in steps of the grid column count.
+     * @param output Output records, with each cell written at the start of its row.
+     * @param preserve_row_vector Nonzero to retain the saved xyz components in the first row element.
+     */
+    void func_00441660(s32 capacity, GridOutputRecord* output, s32 preserve_row_vector);
+
     u8 unk00[0xC];
     s32 unk0C;
     s32 unk10;

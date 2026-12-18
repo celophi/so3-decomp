@@ -4,13 +4,8 @@
 #include "types.h"
 #include "overlays/lib/clip_region.h"
 
-#ifdef __cplusplus
 class LibContainer;
 struct LibWidget;
-#else
-typedef struct LibContainer LibContainer;
-typedef struct LibWidget LibWidget;
-#endif
 
 /** Four ordinary scalar components of a widget rectangle. */
 typedef struct LibUiRect16
@@ -20,7 +15,6 @@ typedef struct LibUiRect16
     float unk08;
     float unk0c;
 } LibUiRect16;
-#ifdef __cplusplus
 /** Partial 0x40-byte widget base, with MAIN vtable D_178600. */
 struct LibWidget : public LibListObject
 {
@@ -110,6 +104,5 @@ public:
     void* aligned;
     u32 dma_address;
 };
-#endif
 
 #endif

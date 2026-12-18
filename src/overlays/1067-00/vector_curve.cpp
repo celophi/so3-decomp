@@ -52,9 +52,9 @@ static inline FieldVec4B sum(const FieldVec4B& left, const FieldVec4B& right)
  * @param track Track with at least one keyframe.
  * @return The last keyframe.
  */
-static inline FieldTrackKey1595D0& last_entry(FieldClass1595D0* track)
+static inline FieldHermiteVectorKey& last_entry(FieldHermiteVectorTrackBase* track)
 {
-    return static_cast<FieldTrackKey1595D0*>(track->unk04)[track->state.key_count - 1];
+    return static_cast<FieldHermiteVectorKey*>(track->keys)[track->state.key_count - 1];
 }
 
 /**
@@ -62,7 +62,7 @@ static inline FieldTrackKey1595D0& last_entry(FieldClass1595D0* track)
  * @param entry Keyframe.
  * @return The key, stored in the value's fourth component.
  */
-static inline float key_of(const FieldTrackKey1595D0* entry)
+static inline float key_of(const FieldHermiteVectorKey* entry)
 {
     return entry->value.w;
 }
@@ -72,7 +72,7 @@ static inline float key_of(const FieldTrackKey1595D0* entry)
  * @param key Evaluation key.
  * @return Evaluated vector.
  */
-FieldVec4A FieldClass159090::func_slot80(float key)
+FieldVec4A FieldHermiteVectorTrack::evaluate(float key)
 {
     s32 lower;
     s32 upper;
@@ -80,7 +80,7 @@ FieldVec4A FieldClass159090::func_slot80(float key)
     u8 extrapolate;
     FieldVec4B result;
 
-    if (!unk04 || !state.key_count)
+    if (!keys || !state.key_count)
     {
         return FieldVec4A(0.0f, 0.0f, 0.0f, 0.0f);
     }
@@ -90,14 +90,14 @@ FieldVec4A FieldClass159090::func_slot80(float key)
         state.search_index = 0;
     }
 
-    if (state.key_count == 1 && (!(key < static_cast<FieldTrackKey1595D0*>(unk04)[0].value.w) || state.before_mode != 6))
+    if (state.key_count == 1 && (!(key < static_cast<FieldHermiteVectorKey*>(keys)[0].value.w) || state.before_mode != 6))
     {
-        return *reinterpret_cast<FieldVec4A*>(&static_cast<FieldTrackKey1595D0*>(unk04)[0].value);
+        return *reinterpret_cast<FieldVec4A*>(&static_cast<FieldHermiteVectorKey*>(keys)[0].value);
     }
 
     extrapolate = 0;
 
-    if (key < static_cast<FieldTrackKey1595D0*>(unk04)[0].value.w && state.before_mode == 6)
+    if (key < static_cast<FieldHermiteVectorKey*>(keys)[0].value.w && state.before_mode == 6)
     {
         upper = 0;
         wrapped_key = key;
@@ -105,22 +105,22 @@ FieldVec4A FieldClass159090::func_slot80(float key)
     }
     else
     {
-        wrapped_key = func_002394C0(key);
+        wrapped_key = update_cycle_count(key);
 
         if (state.cycle_count)
         {
             if (state.before_mode == 0 && state.cycle_count < 0)
             {
-                return *reinterpret_cast<FieldVec4A*>(&static_cast<FieldTrackKey1595D0*>(unk04)[0].value);
+                return *reinterpret_cast<FieldVec4A*>(&static_cast<FieldHermiteVectorKey*>(keys)[0].value);
             }
 
             if (state.after_mode == 0 && state.cycle_count > 0)
             {
-                return *reinterpret_cast<FieldVec4A*>(&static_cast<FieldTrackKey1595D0*>(unk04)[state.key_count - 1].value);
+                return *reinterpret_cast<FieldVec4A*>(&static_cast<FieldHermiteVectorKey*>(keys)[state.key_count - 1].value);
             }
         }
 
-        extrapolate = func_002395B0(wrapped_key, &lower, &upper);
+        extrapolate = find_surrounding_keys(wrapped_key, &lower, &upper);
 
         if (extrapolate)
         {
@@ -134,29 +134,29 @@ FieldVec4A FieldClass159090::func_slot80(float key)
         {
             state.segment_lower = lower;
             state.segment_upper = upper;
-            FieldTrackKey1595D0* first = lower >= 0 ? static_cast<FieldTrackKey1595D0*>(unk04) + lower : &single_key;
+            FieldHermiteVectorKey* first = lower >= 0 ? static_cast<FieldHermiteVectorKey*>(keys) + lower : &single_key;
             s32 last = state.key_count - 1;
 
-            if (upper == last && ((!(key < static_cast<FieldTrackKey1595D0*>(unk04)[0].value.w) && state.after_mode == 2) ||
-                                  (key < static_cast<FieldTrackKey1595D0*>(unk04)[0].value.w && state.before_mode == 2)))
+            if (upper == last && ((!(key < static_cast<FieldHermiteVectorKey*>(keys)[0].value.w) && state.after_mode == 2) ||
+                                  (key < static_cast<FieldHermiteVectorKey*>(keys)[0].value.w && state.before_mode == 2)))
             {
-                FieldTrackKey1595D0* entries = static_cast<FieldTrackKey1595D0*>(unk04);
-                FieldTrackKey1595D0* second = entries + upper;
-                segment.func_00239460(first->value.w, second->value.w, reinterpret_cast<const FieldVec4A*>(&first->value),
+                FieldHermiteVectorKey* entries = static_cast<FieldHermiteVectorKey*>(keys);
+                FieldHermiteVectorKey* second = entries + upper;
+                segment.set_segment(first->value.w, second->value.w, reinterpret_cast<const FieldVec4A*>(&first->value),
                                       reinterpret_cast<const FieldVec4A*>(&first->out_tangent), reinterpret_cast<const FieldVec4A*>(&entries[0].value),
                                       reinterpret_cast<const FieldVec4A*>(&entries[0].in_tangent));
             }
             else if (lower < upper)
             {
-                FieldTrackKey1595D0* second = static_cast<FieldTrackKey1595D0*>(unk04) + upper;
-                segment.func_00239460(first->value.w, second->value.w, reinterpret_cast<const FieldVec4A*>(&first->value),
+                FieldHermiteVectorKey* second = static_cast<FieldHermiteVectorKey*>(keys) + upper;
+                segment.set_segment(first->value.w, second->value.w, reinterpret_cast<const FieldVec4A*>(&first->value),
                                       reinterpret_cast<const FieldVec4A*>(&first->out_tangent), reinterpret_cast<const FieldVec4A*>(&second->value),
                                       reinterpret_cast<const FieldVec4A*>(&second->in_tangent));
             }
             else
             {
-                FieldTrackKey1595D0* second = static_cast<FieldTrackKey1595D0*>(unk04) + last;
-                segment.func_00239460(first->value.w, second->value.w, reinterpret_cast<const FieldVec4A*>(&first->value),
+                FieldHermiteVectorKey* second = static_cast<FieldHermiteVectorKey*>(keys) + last;
+                segment.set_segment(first->value.w, second->value.w, reinterpret_cast<const FieldVec4A*>(&first->value),
                                       reinterpret_cast<const FieldVec4A*>(&first->out_tangent), reinterpret_cast<const FieldVec4A*>(&second->value),
                                       reinterpret_cast<const FieldVec4A*>(&second->in_tangent));
             }
@@ -167,7 +167,8 @@ FieldVec4A FieldClass159090::func_slot80(float key)
         if (state.cycle_count && ((state.before_mode == 5 && state.cycle_count < 0) ||
             (state.after_mode == 5 && state.cycle_count > 0)))
         {
-            FieldVec4B delta = difference(static_cast<FieldTrackKey1595D0*>(unk04)[state.key_count - 1].value, static_cast<FieldTrackKey1595D0*>(unk04)[0].value);
+            FieldVec4B delta =
+                difference(static_cast<FieldHermiteVectorKey*>(keys)[state.key_count - 1].value, static_cast<FieldHermiteVectorKey*>(keys)[0].value);
             result += scaled((float)state.cycle_count, delta);
         }
     }
@@ -177,18 +178,20 @@ FieldVec4A FieldClass159090::func_slot80(float key)
 
         if (wrapped_key < key)
         {
-            slope = scaled(1.0f / (last_entry(this).value.w - key_of(static_cast<FieldTrackKey1595D0*>(unk04) + (state.key_count - 2))), static_cast<FieldTrackKey1595D0*>(unk04)[state.key_count - 1].in_tangent);
-            result = sum(static_cast<FieldTrackKey1595D0*>(unk04)[state.key_count - 1].value, scaled(key - last_entry(this).value.w, slope));
+            slope = scaled(1.0f / (last_entry(this).value.w - key_of(static_cast<FieldHermiteVectorKey*>(keys) + (state.key_count - 2))),
+                           static_cast<FieldHermiteVectorKey*>(keys)[state.key_count - 1].in_tangent);
+            result = sum(static_cast<FieldHermiteVectorKey*>(keys)[state.key_count - 1].value, scaled(key - last_entry(this).value.w, slope));
         }
         else
         {
-            slope = scaled(1.0f / (key_of(static_cast<FieldTrackKey1595D0*>(unk04) + 1) - key_of(static_cast<FieldTrackKey1595D0*>(unk04))), static_cast<FieldTrackKey1595D0*>(unk04)[0].out_tangent);
-            result = sum(static_cast<FieldTrackKey1595D0*>(unk04)[0].value, scaled(key - static_cast<FieldTrackKey1595D0*>(unk04)[0].value.w, slope));
+            slope = scaled(1.0f / (key_of(static_cast<FieldHermiteVectorKey*>(keys) + 1) - key_of(static_cast<FieldHermiteVectorKey*>(keys))),
+                           static_cast<FieldHermiteVectorKey*>(keys)[0].out_tangent);
+            result = sum(static_cast<FieldHermiteVectorKey*>(keys)[0].value, scaled(key - static_cast<FieldHermiteVectorKey*>(keys)[0].value.w, slope));
         }
     }
 
-    unkC0 = scaled(g_inverse_frame_ticks, difference(result, unkB0));
-    unkB0 = result;
+    rate = scaled(g_inverse_frame_ticks, difference(result, last_value));
+    last_value = result;
     return *reinterpret_cast<FieldVec4A*>(&result);
 }
 
@@ -201,8 +204,8 @@ FieldVec4A FieldClass159090::func_slot80(float key)
  * @param to_value Value at the end key.
  * @param to_tangent Tangent at the end key.
  */
-void FieldClass159970::func_00239460(float from_key, float to_key, const FieldVec4A* from_value, const FieldVec4A* from_tangent, const FieldVec4A* to_value,
-                                     const FieldVec4A* to_tangent)
+void FieldHermiteVectorSegment::set_segment(float from_key, float to_key, const FieldVec4A* from_value, const FieldVec4A* from_tangent,
+                                            const FieldVec4A* to_value, const FieldVec4A* to_tangent)
 {
     start_value = *from_value;
     start_key = from_key;
@@ -223,9 +226,9 @@ void FieldClass159970::func_00239460(float from_key, float to_key, const FieldVe
  * @param key Key to wrap.
  * @return Wrapped key, reflected on odd cycles in ping-pong mode.
  */
-float FieldClass1595D0::func_002394C0(float key)
+float FieldHermiteVectorTrackBase::update_cycle_count(float key)
 {
-    float first = static_cast<FieldTrackKey1595D0*>(unk04)[0].value.w;
+    float first = static_cast<FieldHermiteVectorKey*>(keys)[0].value.w;
     float quotient = (key - first) / state.span;
 
     if (key < first)
@@ -242,7 +245,7 @@ float FieldClass1595D0::func_002394C0(float key)
         if ((state.before_mode == 3 && state.cycle_count < 0) || (state.after_mode == 3 && state.cycle_count > 0))
         {
             s32 last_index = state.key_count - 1;
-            FieldTrackKey1595D0* last_entry = static_cast<FieldTrackKey1595D0*>(unk04) + last_index;
+            FieldHermiteVectorKey* last_entry = static_cast<FieldHermiteVectorKey*>(keys) + last_index;
             float last = last_entry->value.w;
 
             if (state.cycle_count & 1)
@@ -264,7 +267,7 @@ float FieldClass1595D0::func_002394C0(float key)
  * @param upper Receives the upper key index.
  * @return One when an end mode extends the first or last segment, otherwise zero.
  */
-u8 FieldClass1595D0::func_002395B0(float key, s32* lower, s32* upper)
+u8 FieldHermiteVectorTrackBase::find_surrounding_keys(float key, s32* lower, s32* upper)
 {
     s32 index;
     s32 count;
@@ -292,14 +295,14 @@ u8 FieldClass1595D0::func_002395B0(float key, s32* lower, s32* upper)
     index = state.search_index;
     count = state.key_count;
 
-    while (index > 0 && key < static_cast<FieldTrackKey1595D0*>(unk04)[index].value.w)
+    while (index > 0 && key < static_cast<FieldHermiteVectorKey*>(keys)[index].value.w)
     {
         index--;
     }
 
     index = clamp_low(index, 0);
 
-    while ((next = index + 1) < count && !(key < static_cast<FieldTrackKey1595D0*>(unk04)[next].value.w))
+    while ((next = index + 1) < count && !(key < static_cast<FieldHermiteVectorKey*>(keys)[next].value.w))
     {
         index++;
     }

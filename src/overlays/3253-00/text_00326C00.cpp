@@ -1,7 +1,7 @@
 #include "include_asm.h"
 #include "overlays/3253-00/text_00326C00.h"
 
-extern "C" void func_003AF250(void* object);
+void func_003AF250(void* object);
 
 struct N53Flags54B_00326C00 { u8 pad[0x54B]; u8 first; u8 second; };
 
@@ -23,7 +23,7 @@ INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_00326C00", func_003280
 
 INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_00326C00", func_00328190);
 
-extern "C" void func_00328240(void* object)
+void func_00328240(void* object)
 {
     u8* receiver = static_cast<u8*>(object);
     func_003AF250(receiver + 0x290);

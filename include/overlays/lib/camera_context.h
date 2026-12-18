@@ -14,15 +14,8 @@
 #include "sdk/main/libdma_0012B2C8.h"
 #include "overlays/lib/transitions.h"
 
-#ifdef __cplusplus
 class LibCameraContext;
 struct LibPacketQueue;
-#else
-typedef struct LibCameraContext LibCameraContext;
-typedef struct LibPacketQueue LibPacketQueue;
-#endif
-
-#ifdef __cplusplus
 
 #define LIB_SCREEN_CLEAR_STRIP_COUNT 30
 
@@ -34,21 +27,14 @@ typedef struct LibPacketQueue LibPacketQueue;
 #define LIB_DISPLAY_PACKET_LIST_COUNT (LIB_DISPLAY_PACKET_SET_COUNT * 2)
 
 #define LIB_DISPLAY_SCREEN_COUNT 4
-#endif
 
 /** Number of A+D register writes that fill an object after its GIF tag. */
 #define LIB_AD_WRITE_COUNT(type) ((sizeof(type) - sizeof(GsGifTag)) / sizeof(unsigned __int128))
 #define LIB_VRAM_NEW_SLOT -1
-#ifdef __cplusplus
 
 #define LIB_PACKET_ENTRY_LIVE 0x8000
 
 #define LIB_PACKET_LOAD_IMAGE 1
-#endif
-
-#ifdef __cplusplus
-extern "C" {
-#endif
 
 /** VRAM allocator: hands out texture space after the display's buffers. */
 typedef struct LibVramAllocator
@@ -62,7 +48,6 @@ typedef struct LibVramAllocator
     s16 allocation_capacity;
     u32 unk14;
 
-#ifdef __cplusplus
     /**
      * @brief Allocate the two tables, with the end address at 0x100000 words.
      * @param first_capacity Entries in unk04.
@@ -72,13 +57,56 @@ typedef struct LibVramAllocator
 
     /** @brief Free the allocation tables. */
     virtual ~LibVramAllocator();
-#endif
-} LibVramAllocator;
-#ifdef __cplusplus
-}
-#endif
 
-#ifdef __cplusplus
+    /**
+     * @brief Build the CLUT half of a TEX0 value for a VRAM slot.
+     * @param slot VRAM slot.
+     * @param entry CLUT entry offset (CSA).
+     * @param mode CLUT load mode.
+     * @return CBP, CSA and CLD bits of TEX0.
+     */
+    u64 func_004DC800(s16 slot, s16 entry, s32 mode);
+
+    /**
+     * @brief Allocate an area from the CLUT side of the VRAM allocator.
+     * @param size Size in bytes.
+     * @param slot Slot to reuse, or LIB_VRAM_NEW_SLOT.
+     * @return Slot of the area, or -1 when VRAM is full.
+     */
+    s16 func_004DC8B0(u32 size, s16 slot);
+
+    /**
+     * @brief Allocate VRAM for a CLUT after the allocator's base address and record its TEX0 CBP and CPSM in a slot.
+     *
+     * A slot holds the upper word of TEX0: CBP (the address in 64-word blocks) at bit 37 and CPSM at bit 51.
+     * @param format CLUT pixel format (CPSM); a nonzero format takes two words per entry.
+     * @param size Entry count.
+     * @param slot Slot to record the allocation in, or LIB_VRAM_NEW_SLOT for the next free one.
+     * @return The slot, or -1 when there's no slot or room left.
+     */
+    s16 func_004DC970(s16 format, s16 size, s32 slot);
+
+    /**
+     * @brief Allocate an aligned area from the texture side of the VRAM allocator.
+     * @param size Size in bytes.
+     * @param alignment Alignment in bytes.
+     * @param slot Slot to reuse, or LIB_VRAM_NEW_SLOT.
+     * @return Slot of the area, or -1 when VRAM is full.
+     */
+    s16 func_004DCA70(u32 size, u32 alignment, s16 slot);
+
+    /**
+     * @brief Reserve VRAM for a width x height image and record it in the image table.
+     *
+     * An image slot holds the lower word of TEX0: TBP0 (the address in 64-word blocks), TBW and PSM.
+     * @param format Pixel format (PSM).
+     * @param width Image width in pixels.
+     * @param height Image height in pixels.
+     * @param slot Slot to record the allocation in, or LIB_VRAM_NEW_SLOT for the next free one.
+     * @return The slot, or -1 when there's no slot or room left.
+     */
+    s16 func_004DCB30(s16 format, s16 width, s16 height, s32 slot);
+} LibVramAllocator;
 
 enum
 {
@@ -88,11 +116,6 @@ enum
     /** Release the record's pixels once its operation finishes. */
     LIB_PACKET_FREE_PIXELS = 2
 };
-#endif
-
-#ifdef __cplusplus
-extern "C" {
-#endif
 
 /**
  * @brief Evaluate the degree-nine VU0 cosine approximation.
@@ -107,25 +130,6 @@ float lib_cosine_degree9(float angle);
  * @return Approximated sine.
  */
 float lib_sine_degree9(float angle);
-#ifdef __cplusplus
-}
-#endif
-
-#ifdef __cplusplus
-
-/**
- * @brief Return the frame buffer page of the draw buffer the display is on.
- * @param display Display to read.
- * @return FRAME base pointer of the second drawing context of draw buffer 0 or 1.
- */
-extern "C" s32 func_004DBC70(LibCameraContext* display);
-
-extern "C" u64 func_004DBCA0(LibCameraContext* display, s32 index);
-#endif
-
-#ifdef __cplusplus
-extern "C" {
-#endif
 
 /**
  * @brief Release heap storage, choosing between two resident heap release routines by a resident flag.
@@ -137,16 +141,6 @@ extern "C" {
 void func_004DB570(void* object);
 
 /**
- * @brief Build the CLUT half of a TEX0 value for a VRAM slot.
- * @param vram Allocator holding the slot's CLUT address.
- * @param slot VRAM slot.
- * @param entry CLUT entry offset (CSA).
- * @param mode CLUT load mode.
- * @return CBP, CSA and CLD bits of TEX0.
- */
-u64 func_004DC800(LibVramAllocator* vram, s16 slot, s16 entry, s32 mode);
-
-/**
  * @brief Measure how far the allocator's unk14 address is past its base address.
  * @param vram VRAM allocator.
  * @return Distance in words.
@@ -154,41 +148,11 @@ u64 func_004DC800(LibVramAllocator* vram, s16 slot, s16 entry, s32 mode);
 u32 func_004DC7F0(LibVramAllocator* vram);
 
 /**
- * @brief Allocate an aligned area from the texture side of the VRAM allocator.
- * @param vram Allocator.
- * @param size Size in bytes.
- * @param alignment Alignment in bytes.
- * @param slot Slot to reuse, or -1 for a new one.
- * @return Slot of the area, or -1 when VRAM is full.
- */
-s16 func_004DCA70(LibVramAllocator* vram, u32 size, u32 alignment, s16 slot);
-
-/**
  * @brief Empty the allocator and make it start allocating at a VRAM page.
  * @param vram Allocator.
  * @param page First VRAM page to hand out.
  */
 void lib_vram_reset(LibVramAllocator* vram, u32 page);
-#ifdef __cplusplus
-}
-#endif
-
-extern "C" s16 func_004DC970(LibVramAllocator* vram, s16 format, s16 size, s32 slot);
-
-extern "C" s16 func_004DCB30(LibVramAllocator* vram, s16 format, s16 width, s16 height, s32 slot);
-
-/**
- * @brief Allocate an area from the CLUT side of the VRAM allocator.
- * @param vram Allocator.
- * @param size Size in bytes.
- * @param slot Slot to reuse, or LIB_VRAM_NEW_SLOT.
- * @return Slot of the area, or -1 when VRAM is full.
- */
-extern "C" s16 func_004DC8B0(LibVramAllocator* vram, u32 size, s16 slot);
-
-#ifdef __cplusplus
-extern "C" {
-#endif
 
 /**
  * @brief Clear the display's halfword at 0x3E78 and toggle the one at 0x3E7A.
@@ -198,13 +162,6 @@ void func_004DBB70(struct LibCameraContext* display);
 
 /** The queue the DMA channel 2 interrupt handler serves; set by the newest queue's constructor. */
 extern LibPacketQueue* g_interrupt_packet_queue;
-
-/**
- * @brief Finish the packet operation at the queue's head: release an image upload's buffers when asked and tell
- * the operation's completion object.
- * @param queue Packet queue.
- */
-void func_004DBFB0(LibPacketQueue* queue);
 
 /**
  * @brief DMA channel 2 interrupt handler: finish the current packet operation and start the next.
@@ -220,102 +177,6 @@ s32 func_004DC140(s32 channel);
  * @return The sync result, or 0x8000 when the queue had room.
  */
 s32 func_004DBEE0(LibPacketQueue* queue, s32 flag);
-
-/**
- * @brief Start the next queued packet operation when the queue has work and is enabled.
- * @param queue Packet queue.
- * @param value Passed on by the DMA completion path; func_004DC420 passes zero.
- */
-void func_004DC200(LibPacketQueue* queue, s32 value);
-
-/**
- * @brief Test whether a live entry holds an operation for a packet.
- * @param queue Packet queue.
- * @param operation Operation number.
- * @param packet Packet or object the operation is for.
- * @return One when such an entry is queued.
- */
-s32 func_004DC180(LibPacketQueue* queue, u16 operation, const void* packet);
-
-/**
- * @brief Let queued packets start, or hold them back.
- * @param queue Packet queue.
- * @param enable Nonzero lets packets start.
- */
-void func_004DC420(LibPacketQueue* queue, s32 enable);
-
-/**
- * @brief Test whether the packet queue is full.
- * @param queue Packet queue.
- * @return Nonzero when no more operations fit.
- */
-s32 func_004DBD80(LibPacketQueue* queue);
-
-/**
- * @brief Queue a packet operation, and start the queue if it's idle.
- * @param queue Packet queue.
- * @param operation Operation number.
- * @param flags Operation flags.
- * @param packet Packet to send, or the object the operation is for.
- * @param value Operation value, such as a quadword count.
- * @param completion Object told when the operation finishes, or null.
- * @return One when queued, zero when the queue is full.
- */
-u8 func_004DC4F0(LibPacketQueue* queue, u32 operation, u32 flags, const void* packet, u32 value, void* completion);
-#ifdef __cplusplus
-}
-#endif
-
-#ifdef __cplusplus
-
-/**
- * @brief Set up the display's effect with the scales its level picked.
- * @param display Display.
- * @param enabled Turn the effect on.
- * @param first_flag Effect flag.
- * @param second_flag Effect flag.
- * @param level Effect level.
- * @param mask Effect mask.
- * @param first_scale First scale.
- * @param second_scale Second scale.
- */
-extern "C" void func_004DCDE0(LibCameraContext* display, bool enabled, bool first_flag, bool second_flag, s32 level,
-                              u32 mask, float first_scale, float second_scale);
-
-/**
- * @brief Apply the display's effect once it's been set up.
- * @param display Display.
- */
-extern "C" void func_004DE500(LibCameraContext* display);
-
-/**
- * @brief Build a packet that draws a rectangle of one of the display's buffers back into it as 32-pixel textured
- * sprite strips, scaled from the buffer size to the draw size, optionally offset and alpha blended.
- * @param display Display.
- * @param packet Packet to fill.
- * @param field Interlaced field the packet draws.
- * @param frame_base Frame buffer page.
- * @param pixel_format Frame buffer pixel format.
- * @param width Width drawn.
- * @param height Height drawn.
- * @param base_width Width of the buffer drawn from.
- * @param base_height Height of the buffer drawn from.
- * @param depth_mask Depth the sprites are drawn at.
- * @param blend Nonzero to blend with the texture's alpha.
- * @param alpha Blend alpha, 0x80 for one.
- * @param unk12 Horizontal offset in 1/16 pixels.
- * @param unk13 Vertical offset in 1/16 pixels, halved.
- * @param unk14 Alpha test reference, or zero for no alpha test.
- * @param unk15 Nonzero to end the packet with an EOP tag.
- * @param x Rectangle left edge.
- * @param y Rectangle top edge.
- * @param rect_width Rectangle width, or -1 for the draw width.
- * @param rect_height Rectangle height, or -1 for the draw height.
- * @return Packet size in quadwords.
- */
-extern "C" u32 func_004DEA70(LibCameraContext* display, u8* packet, u8 field, u32 frame_base, s16 pixel_format, s16 width,
-                             s16 height, s16 base_width, s16 base_height, u32 depth_mask, u8 blend, s32 alpha,
-                             s32 unk12, s32 unk13, s32 unk14, u8 unk15, s32 x, s32 y, s32 rect_width, s32 rect_height);
 
 /** Ring of 256 0x80-byte packet slots that are written through the uncached accelerated segment. */
 class LibPacketRing
@@ -403,7 +264,6 @@ struct LibDisplayScreen
     s16 view_height;
     u8 unkA66[0xA];
 };
-#endif
 
 /**
  * @brief Start an A+D register list that ends the transfer.
@@ -416,7 +276,6 @@ static inline void lib_start_register_list(GsGifTag* tag, u32 count)
     tag->tag = GIF_TAG_NREG(1) | GIF_TAG_EOP | count;
     tag->fields.register0 = GIF_REGISTER_AD;
 }
-#ifdef __cplusplus
 
 /** A LIB_PACKET_LOAD_IMAGE operation's packet: the GS image transfer and the pixels it sends. */
 struct LibImageUpload
@@ -458,6 +317,49 @@ struct LibPacketQueue
 
     /** @brief Destroy the queue. */
     virtual ~LibPacketQueue();
+
+    /**
+     * @brief Test whether the packet queue is full.
+     * @return Nonzero when no more operations fit.
+     */
+    s32 func_004DBD80();
+
+    /**
+     * @brief Finish the packet operation at the queue's head: release an image upload's buffers when asked and tell
+     * the operation's completion object.
+     */
+    void func_004DBFB0();
+
+    /**
+     * @brief Test whether a live entry holds an operation for a packet.
+     * @param operation Operation number.
+     * @param packet Packet or object the operation is for.
+     * @return One when such an entry is queued.
+     */
+    s32 func_004DC180(u16 operation, const void* packet);
+
+    /**
+     * @brief Start the next queued packet operation when the queue has work and is enabled.
+     * @param value Passed on by the DMA completion path; func_004DC420 passes zero.
+     */
+    void func_004DC200(s32 value);
+
+    /**
+     * @brief Let queued packets start, or hold them back.
+     * @param enable Nonzero lets packets start.
+     */
+    void func_004DC420(s32 enable);
+
+    /**
+     * @brief Queue a packet operation, and start the queue if it's idle.
+     * @param operation Operation number.
+     * @param flags Operation flags.
+     * @param packet Packet to send, or the object the operation is for.
+     * @param value Operation value, such as a quadword count.
+     * @param completion Object told when the operation finishes, or null.
+     * @return One when queued, zero when the queue is full.
+     */
+    u8 func_004DC4F0(u32 operation, u32 flags, const void* packet, u32 value, void* completion);
 };
 
 /** Temporary object-node buffer. */
@@ -473,6 +375,8 @@ public:
     u32 unk1c;
     u8 unk20[4];
 };
+
+struct LibAlphaFillHead;
 
 /** Partial 0x3F10-byte Lib display, with vtable D_178FB0 in main data; its data comes before the vptr. */
 class LibCameraContext
@@ -774,6 +678,91 @@ public:
 
     /** @brief Destroy the display. */
     virtual ~LibCameraContext();
+
+    /**
+     * @brief Queue the packets that draw a rectangle into both draw buffers, using the next free pair of packets.
+     * @param x Rectangle left edge.
+     * @param y Rectangle top edge.
+     * @param width Rectangle width.
+     * @param height Rectangle height.
+     * @return Nonzero when the packets were queued; zero when all six pairs are in use or the rectangle is empty.
+     */
+    s32 func_004DB9E0(s32 x, s32 y, s32 width, s32 height);
+
+    /**
+     * @brief Return the frame buffer page of the draw buffer the display is on.
+     * @return FRAME base pointer of the second drawing context of draw buffer 0 or 1.
+     */
+    s32 func_004DBC70();
+
+    /**
+     * @brief Read one register of the first drawing context of the draw buffer the display is on, as its raw word.
+     * @param index 0 FRAME, 1 ZBUF, 2 XYOFFSET, 3 SCISSOR, 4 TEST.
+     * @return The register, or zero for another index.
+     */
+    u64 func_004DBCA0(s32 index);
+
+    /**
+     * @brief Store a new unk3E40 and rewrite the word the context's unk3E38 points at from its top half and unk3E44.
+     * @param value New unk3E40.
+     */
+    void func_004DCDA0(s32 value);
+
+    /**
+     * @brief Set up the display's effect with the scales its level picked.
+     * @param enabled Turn the effect on.
+     * @param first_flag Effect flag.
+     * @param second_flag Effect flag.
+     * @param level Effect level.
+     * @param mask Effect mask.
+     * @param first_scale First scale.
+     * @param second_scale Second scale.
+     */
+    void func_004DCDE0(bool enabled, bool first_flag, bool second_flag, s32 level, u32 mask, float first_scale, float second_scale);
+
+    /**
+     * @brief Apply the display's effect once it's been set up.
+     */
+    void func_004DE500();
+
+    /**
+     * @brief Build a packet that draws a rectangle of one of the display's buffers back into it as 32-pixel textured
+     * sprite strips, scaled from the buffer size to the draw size, optionally offset and alpha blended.
+     * @param packet Packet to fill.
+     * @param field Interlaced field the packet draws.
+     * @param frame_base Frame buffer page.
+     * @param pixel_format Frame buffer pixel format.
+     * @param width Width drawn.
+     * @param height Height drawn.
+     * @param base_width Width of the buffer drawn from.
+     * @param base_height Height of the buffer drawn from.
+     * @param depth_mask Depth the sprites are drawn at.
+     * @param blend Nonzero to blend with the texture's alpha.
+     * @param alpha Blend alpha, 0x80 for one.
+     * @param unk12 Horizontal offset in 1/16 pixels.
+     * @param unk13 Vertical offset in 1/16 pixels, halved.
+     * @param unk14 Alpha test reference, or zero for no alpha test.
+     * @param unk15 Nonzero to end the packet with an EOP tag.
+     * @param x Rectangle left edge.
+     * @param y Rectangle top edge.
+     * @param rect_width Rectangle width, or -1 for the draw width.
+     * @param rect_height Rectangle height, or -1 for the draw height.
+     * @return Packet size in quadwords.
+     */
+    u32 func_004DEA70(u8* packet, u8 field, u32 frame_base, s16 pixel_format, s16 width, s16 height, s16 base_width, s16 base_height, u32 depth_mask, u8 blend,
+                      s32 alpha, s32 unk12, s32 unk13, s32 unk14, u8 unk15, s32 x, s32 y, s32 rect_width, s32 rect_height);
+
+    /**
+     * @brief Build a packet that writes an alpha value into the frame buffer wherever the depth test against a depth
+     * passes, with sprites 64 pixels wide over a centred area. Only the alpha channel and no depth are written.
+     * @param head Packet to build.
+     * @param width Area width in pixels.
+     * @param height Area height in pixels.
+     * @param alpha Alpha value to write.
+     * @param depth Depth the sprites are drawn at.
+     * @return Packet size in quadwords.
+     */
+    u32 func_004DF270(LibAlphaFillHead* head, s32 width, s32 height, s32 alpha, u32 depth);
 };
 
 /** Screen-space rectangle of the display area, centred on the GS 0x800 origin. */
@@ -797,6 +786,5 @@ static inline void lib_screen_bounds(LibScreenBounds* bounds, LibCameraContext* 
     bounds->right = display->display_area.width / 2 + 0x800;
     bounds->bottom = display->display_area.height / 2 + 0x800;
 }
-#endif
 
 #endif

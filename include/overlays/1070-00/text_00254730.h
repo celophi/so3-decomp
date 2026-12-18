@@ -42,7 +42,7 @@ typedef struct FieldPointerReset66
 /** Partial receiver with a circular-list sentinel and keyed float state. */
 typedef struct FieldKeyedFloatState98
 {
-    FieldListNode link;
+    FieldResourceListNode link;
     u8 unk0c[0x7C];
     void* unk88;
     u8 unk8c[8];
@@ -62,7 +62,7 @@ typedef struct FieldKeyedFloatState98
 /** Partial circular-list element carrying a packed key at offset 0x54. */
 typedef struct FieldKeyedListElement54
 {
-    FieldListNode link;
+    FieldResourceListNode link;
     u8 unk0c[0x48];
     u32 unk54;
 } FieldKeyedListElement54;
@@ -71,7 +71,7 @@ typedef struct FieldKeyedListElement54
 typedef struct FieldKeyedFlagList14
 {
     u8 unk00[0x14];
-    FieldListNode unk14;
+    FieldResourceListNode unk14;
 } FieldKeyedFlagList14;
 
 /** Partial receiver containing a list owner at 0xD8 and a second sentinel at 0xDC. */
@@ -79,14 +79,8 @@ typedef struct FieldKeyedFlagOwnerD8
 {
     u8 unk00[0xD8];
     FieldKeyedFlagList14* unkd8;
-    FieldListNode unkdc;
+    FieldResourceListNode unkdc;
 } FieldKeyedFlagOwnerD8;
-
-
-
-#ifdef __cplusplus
-extern "C" {
-
 
 /**
  * @brief Forward the receiver's interface at offset 0x20 to the shared helper.
@@ -112,15 +106,13 @@ void func_00257130(void* object);
  */
 void func_0025C360(void* object);
 
-#endif
-
 /**
  * @brief Find the first list element with the supplied key and return its word at offset 0x14.
  * @param object Receiver containing the non-null list owner.
  * @param key Key to find.
  * @return The stored word, or zero when the key is absent.
  */
-u32 func_00259E70(const FieldKeyedFlagOwnerD8* object, u32 key);
+u32 field_context_get_entry_value(const FieldKeyedFlagOwnerD8* object, u32 key);
 
 /**
  * @brief Test whether the receiver's word at offset 0x0C is nonzero.
@@ -288,7 +280,7 @@ FieldKeyedListElement54* func_00263230(FieldKeyedFloatState98* object, u32 key);
  * @param key Word key to find.
  * @return The matching element's bit zero, or zero when no element matches.
  */
-s32 func_00259E20(const FieldKeyedFlagOwnerD8* object, u32 key);
+s32 field_context_test_entry_flag(const FieldKeyedFlagOwnerD8* object, u32 key);
 
 /**
  * @brief Test whether a matching signed key has a state byte from one through five.
@@ -304,7 +296,7 @@ s32 func_0025A040(const FieldKeyedFlagOwnerD8* object, s32 key);
  * @param key Key to find.
  * @param value Signed value forwarded to the matching element.
  */
-void func_00259EC0(FieldKeyedFlagOwnerD8* object, u32 key, s32 value);
+void field_context_apply_entry_value(FieldKeyedFlagOwnerD8* object, u32 key, s32 value);
 
 /**
  * @brief Return the fixed value 16.
@@ -340,10 +332,5 @@ s32 func_0025C390(void* object);
  * @return Always 3.
  */
 s32 func_00261490(void* object);
-
-
-#ifdef __cplusplus
-}
-#endif
 
 #endif

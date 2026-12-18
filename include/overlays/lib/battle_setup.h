@@ -6,8 +6,6 @@
 #include "main/packet.h"
 #include "overlays/lib/character.h"
 
-#ifdef __cplusplus
-
 #define LIB_PROTECTED_OFFSET_KEY 0x4E92
 #define LIB_PROTECTED_WORD_KEY 0x72EF77
 #define LIB_PROTECTED_CHECK_KEY 0x6319F6
@@ -244,6 +242,5 @@ public:
     u8 unk00[0x790];
     LibClass3F5B80Buffer* buffer;
 };
-#endif
 
 #endif

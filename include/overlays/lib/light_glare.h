@@ -5,8 +5,6 @@
 #include "overlays/lib/scene.h"
 #include "overlays/lib/image_capture.h"
 
-#ifdef __cplusplus
-
 /** Partial Lib object with vtable D_1728A0 in main data that owns an image capture. */
 class LibClass1728A0 : public LibListObject
 {
@@ -390,6 +388,5 @@ public:
     u8 unk23f;
     LibClass1728A0* unk240;
 };
-#endif
 
 #endif

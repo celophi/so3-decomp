@@ -29,10 +29,6 @@ typedef struct FieldStatus44
 
 typedef struct FieldClampState FieldClampState;
 
-#ifdef __cplusplus
-extern "C" {
-#endif
-
 /**
  * @brief Clear a word and halfword, and set three halfwords to minus one.
  * @param object Receiver to reset.
@@ -67,9 +63,5 @@ float func_00305700(void);
  * @param value Selected unsigned position.
  */
 void func_00305830(FieldClampState* object, u16 value);
-
-#ifdef __cplusplus
-}
-#endif
 
 #endif

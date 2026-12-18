@@ -22,10 +22,8 @@
 #include "ee.h"
 #include "main/resident_data.h"
 
-extern "C" {
 extern LibTrackPool<LibPooledVectorTrack>* g_vector_track_pool;
 extern LibTrackPool<LibPooledVectorCurveTrack>* g_vector_curve_track_pool;
-}
 
 /**
  * @brief Mark a track's g_vector_track_pool slot as free.

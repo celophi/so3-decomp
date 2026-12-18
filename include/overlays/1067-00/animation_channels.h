@@ -4,15 +4,8 @@
 #include "types.h"
 #include "overlays/lib/tracks.h"
 
-#ifdef __cplusplus
 struct LibAnimation;
 class LibClass173180;
-#else
-typedef struct LibAnimation LibAnimation;
-typedef struct LibClass173180 LibClass173180;
-#endif
-
-#ifdef __cplusplus
 
 /** Saved 12-byte animation entry descriptor used while its channel is replaced. */
 struct FieldSavedChannelEntry
@@ -48,13 +41,8 @@ public:
     virtual ~FieldClass150320();
 
     /** @brief Release replacement channels, restore the saved animation entries, then delete the saved entry array. */
-    void func_001E9050();
+    void restore_saved_entries();
 };
-#endif
-
-#ifdef __cplusplus
-extern "C" {
-#endif
 
 /** Shared animation channel pool. */
 extern LibTrackPool<LibPooledSlerpQuaternionTrack>* g_slerp_quaternion_track_pool;
@@ -64,9 +52,6 @@ extern LibTrackPool<LibPooledSlerpQuaternionTrack>* g_slerp_quaternion_track_poo
  * @param pool Channel pool.
  * @return Acquired channel, or null when none is available.
  */
-LibPooledSlerpQuaternionTrack* func_001E93E0(LibTrackPool<LibPooledSlerpQuaternionTrack>* pool);
-#ifdef __cplusplus
-}
-#endif
+LibPooledSlerpQuaternionTrack* allocate_pooled_channel(LibTrackPool<LibPooledSlerpQuaternionTrack>* pool);
 
 #endif

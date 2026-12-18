@@ -1,21 +1,19 @@
 #include "include_asm.h"
 #include "overlays/3253-00/text_002750F0.h"
 
-extern "C" s32 func_002B08B0(void* object);
+s32 func_002B08B0(void* object);
 
-extern "C" s32 func_002983E0(void* object);
+s32 func_002983E0(void* object);
 
-extern "C" s32 func_002A4B00(void* object);
+s32 func_002A4B00(void* object);
 
-extern "C" void func_002A5B60(void* object, s32 value);
+void func_002A5B60(void* object, s32 value);
 
 typedef struct ByteGetterOwnertext_002750F0
 {
     u8 unk00[0xCE6];
     u8 unkce6;
 } ByteGetterOwnertext_002750F0;
-
-
 
 INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_002750F0", func_002750F0);
 

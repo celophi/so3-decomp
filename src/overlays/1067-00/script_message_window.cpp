@@ -10,6 +10,12 @@
 /** Partial receiver with a float at 0x14 and a state bit at 0x604. */
 struct FieldStateCD390
 {
+    /**
+     * @brief Set the float at offset 0x14 to one when the state bit is set.
+     * @return Zero when the bit was set; one otherwise.
+     */
+    s32 func_002CD390();
+
     u8 pad00[0x14];
     float value;
     u8 pad18[0x5EC];
@@ -17,11 +23,11 @@ struct FieldStateCD390
     u8 other : 7;
 };
 
-extern "C" s32 func_002CD390(FieldStateCD390* object)
+s32 FieldStateCD390::func_002CD390()
 {
-    if (object->enabled)
+    if (enabled)
     {
-        object->value = 1.0f;
+        value = 1.0f;
         return 0;
     }
 
@@ -29,7 +35,7 @@ extern "C" s32 func_002CD390(FieldStateCD390* object)
 }
 
 /** One-shot callback that clears the script flags at 0x4C8 (when it set it) and 0x604, then deletes itself. */
-class FieldClass15AD30 : public FieldClass1DD400
+class FieldClass15AD30 : public FieldCallback
 {
 public:
     /**
@@ -39,17 +45,17 @@ public:
     /** @brief Take the script's message flags, remembering whether the hold flag at 0x4C8 was free. */
     FieldClass15AD30()
     {
-        restore = !reinterpret_cast<FieldClass1516A0*>(g_field_context_ref->context->unk38)->unk4c8_0;
+        restore = !reinterpret_cast<FieldDisplayScript*>(g_field_context_ref->context->script)->unk4c8_0;
 
         if (restore)
         {
-            reinterpret_cast<FieldClass1516A0*>(g_field_context_ref->context->unk38)->unk4c8_0 = 1;
+            reinterpret_cast<FieldDisplayScript*>(g_field_context_ref->context->script)->unk4c8_0 = 1;
         }
 
-        reinterpret_cast<FieldClass1516A0*>(g_field_context_ref->context->unk38)->unk604_0 = 1;
+        reinterpret_cast<FieldDisplayScript*>(g_field_context_ref->context->script)->unk604_0 = 1;
     }
 
-    virtual void func_001DDB30(void* arg);
+    virtual void on_notify(void* arg);
 
     u8 restore : 1;
 };
@@ -58,14 +64,14 @@ public:
  * @brief Clear the flags set when the object was created, then delete this object.
  * @param arg Unused.
  */
-void FieldClass15AD30::func_001DDB30(void* arg)
+void FieldClass15AD30::on_notify(void* arg)
 {
     if (restore)
     {
-        reinterpret_cast<FieldClass1516A0*>(g_field_context_ref->context->unk38)->unk4c8_0 = 0;
+        reinterpret_cast<FieldDisplayScript*>(g_field_context_ref->context->script)->unk4c8_0 = 0;
     }
 
-    reinterpret_cast<FieldClass1516A0*>(g_field_context_ref->context->unk38)->unk604_0 = 0;
+    reinterpret_cast<FieldDisplayScript*>(g_field_context_ref->context->script)->unk604_0 = 0;
     delete this;
 }
 
@@ -73,7 +79,7 @@ void FieldClass15AD30::func_001DDB30(void* arg)
  * @brief Load the script's text resource slot unless it is already loaded.
  * @param script Script that owns the slot.
  */
-static inline void load_text_slot(FieldClass1516A0* script)
+static inline void load_text_slot(FieldDisplayScript* script)
 {
     if ((s32)script->unk550 > 0)
     {
@@ -96,9 +102,9 @@ static inline void load_text_slot(FieldClass1516A0* script)
  * @brief Allocate a message window.
  * @return The window, or null.
  */
-static inline FieldClass1538D0* create_window()
+static inline FieldRisingMessageWindow* create_window()
 {
-    return new (0) FieldClass1538D0;
+    return new (0) FieldRisingMessageWindow;
 }
 
 /**
@@ -107,7 +113,7 @@ static inline FieldClass1538D0* create_window()
  */
 static inline u32 field_script_text_source()
 {
-    FieldClass1516A0* script = reinterpret_cast<FieldClass1516A0*>(g_field_context_ref->context->unk38);
+    FieldDisplayScript* script = reinterpret_cast<FieldDisplayScript*>(g_field_context_ref->context->script);
 
     if ((s32)script->unk550 <= 0 && script->script_data)
     {
@@ -119,16 +125,15 @@ static inline u32 field_script_text_source()
 
 /**
  * @brief Script command: open a rising message window for a text key, taking the field's message hold flag.
- * @param object Script command receiver.
  * @param count Number of argument words.
  * @return Zero when the command can't run yet, otherwise one.
  */
-extern "C" s32 func_002CD440(FieldScriptObject151D40* object, u32 count)
+s32 FieldScriptCommandState::open_rising_message(u32 count)
 {
-    if (func_00218D30(object, count))
+    if (check_resident_flag(count))
     {
-        u32 flags = object->unk548[2];
-        s32 lines = object->unk548[1];
+        u32 flags = unk548[2];
+        s32 lines = unk548[1];
 
         if (!(flags & 2) && lines > 0)
         {
@@ -136,10 +141,10 @@ extern "C" s32 func_002CD440(FieldScriptObject151D40* object, u32 count)
 
             if (count > 3)
             {
-                key = object->unk548[3];
+                key = unk548[3];
             }
 
-            FieldClass1538D0* window = create_window();
+            FieldRisingMessageWindow* window = create_window();
             FieldClass15AD30* callback = new (0) FieldClass15AD30;
 
             if (!window || !callback)
@@ -147,10 +152,10 @@ extern "C" s32 func_002CD440(FieldScriptObject151D40* object, u32 count)
                 return 1;
             }
 
-            s8 sound_type = (object->unk548[0] & 0x80000000) ? 0x7F : (s8)(flags >> 24);
+            s8 sound_type = (unk548[0] & 0x80000000) ? 0x7F : (s8)(flags >> 24);
             window->init(callback, field_script_text_source(), key, 1, sound_type, 1);
             static_cast<LibRenderer*>(g_renderer)->append_node(static_cast<LibCallbackTransform*>(window), -1);
-            object->unk14 = 1.0f;
+            unk14 = 1.0f;
         }
 
         return 1;
@@ -164,16 +169,16 @@ extern "C" s32 func_002CD440(FieldScriptObject151D40* object, u32 count)
  * @param object Script command receiver; unused.
  * @return Always 1.
  */
-extern "C" s32 func_002CD740(void* object)
+s32 func_002CD740(void* object)
 {
-    func_00254230(g_field_context_ref->context->unk44, 8, 2, 0.0f);
+    func_00254230(g_field_context_ref->context->menu_camera, 8, 2, 0.0f);
     return 1;
 }
 
-extern "C" void func_002CD780(void* object) {}
+void func_002CD780(void* object) {}
 
-extern "C" void func_002CD790(void* object) {}
+void func_002CD790(void* object) {}
 
-extern "C" void func_002CD7A0(void* object) {}
+void func_002CD7A0(void* object) {}
 
-extern "C" void func_002CD7B0(void* object) {}
+void func_002CD7B0(void* object) {}

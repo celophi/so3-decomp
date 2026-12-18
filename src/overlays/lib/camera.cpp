@@ -90,50 +90,49 @@ void LibCamera::upload_clip_geometry() const
 
 /**
  * @brief Load the camera's transform into VU0 (microprogram 0x1F0) and build its screen clip data.
- * @param camera Camera to upload.
  */
-extern "C" void func_004E1670(LibCamera* camera)
+void LibCamera::func_004E1670()
 {
-    vu0_start_microprogram_1f0_vf5_vf8(&camera->transform);
+    vu0_start_microprogram_1f0_vf5_vf8(&transform);
     FieldVec4B points[10];
-    float inverse_aspect = 1.0f / camera->pixel_aspect;
-    float half_width = 0.5f * (camera->screen_max.x - camera->screen_min.x);
-    float half_height = inverse_aspect * (0.5f * (camera->screen_max.y - camera->screen_min.y));
+    float inverse_aspect = 1.0f / pixel_aspect;
+    float half_width = 0.5f * (screen_max.x - screen_min.x);
+    float half_height = inverse_aspect * (0.5f * (screen_max.y - screen_min.y));
     float edge = 2040.0f * inverse_aspect;
 
     points[0].x = -half_width;
     points[0].y = -half_height;
-    points[0].z = camera->projection_distance;
+    points[0].z = projection_distance;
     points[1].x = half_width;
     points[1].y = -half_height;
-    points[1].z = camera->projection_distance;
+    points[1].z = projection_distance;
     points[2].x = half_width;
     points[2].y = half_height;
-    points[2].z = camera->projection_distance;
+    points[2].z = projection_distance;
     points[3].x = -half_width;
     points[3].y = half_height;
-    points[3].z = camera->projection_distance;
+    points[3].z = projection_distance;
     points[4].set(points[0]);
-    points[4].z = camera->screen_min.z;
+    points[4].z = screen_min.z;
     points[5].x = 0.0f;
     points[5].y = 0.0f;
-    points[5].z = camera->screen_max.z;
+    points[5].z = screen_max.z;
     points[6].x = -2040.0f;
     points[6].y = -edge;
-    points[6].z = camera->projection_distance;
+    points[6].z = projection_distance;
     points[7].x = 2040.0f;
     points[7].y = -edge;
-    points[7].z = camera->projection_distance;
+    points[7].z = projection_distance;
     points[8].x = 2040.0f;
     points[8].y = edge;
-    points[8].z = camera->projection_distance;
+    points[8].z = projection_distance;
     points[9].x = -2040.0f;
     points[9].y = edge;
-    points[9].z = camera->projection_distance;
+    points[9].z = projection_distance;
     vu0_transform_clip_points(points);
-    vu0_store_clip_points(camera->clip_points);
-    vu0_build_side_clip_normals(camera->clip_normals);
-    vu0_build_end_clip_normals(camera->clip_normals);
+    vu0_store_clip_points(clip_points);
+    vu0_build_side_clip_normals(clip_normals);
+    vu0_build_end_clip_normals(clip_normals);
 }
 
 /**
@@ -379,7 +378,7 @@ void LibCamera::func_004E2120()
     ((unsigned __int128*)&packet->unk0e0)[2] = ((const unsigned __int128*)&unk380)[2];
     ((unsigned __int128*)&packet->unk0e0)[3] = ((const unsigned __int128*)&unk380)[3];
     const LibVector4* rotation = &orientation;
-    func_004CDA40(&angles, rotation);
+    angles.func_004CDA40(rotation);
     float z = -angles.z;
     packet->roll = z;
     roll = z;
@@ -397,29 +396,28 @@ void LibCamera::func_004E2120()
 /**
  * @brief Build the projection and clip matrices for a screen grown by a step, keeping its aspect, and write the
  * camera's projection and clip matrices into its uncached step packet.
- * @param camera Camera.
  * @param step Pixels added to the screen width.
  * @param projection Receives the stepped projection matrix, converted by func_004CECD0.
  * @param clip Receives the stepped clip matrix, converted by func_004CECD0.
  */
-extern "C" void func_004E22B0(LibCamera* camera, s32 step, LibMatrix44Value* projection, LibMatrix44Value* clip)
+void LibCamera::func_004E22B0(s32 step, LibMatrix44Value* projection, LibMatrix44Value* clip)
 {
-    s32 width = camera->unk3c8 + step;
-    s32 height = (s64)camera->unk3cc * width / camera->unk3c8;
+    s32 width = unk3c8 + step;
+    s32 height = (s64)unk3cc * width / unk3c8;
     LibMatrix44Value matrix;
-    func_004CFD80(&matrix, camera->projection_distance, camera->pixel_aspect, camera->centre_x - camera->unk3e0,
-                  camera->centre_y - camera->unk3e4, width, height, camera->screen_min.z, camera->screen_max.z);
+    matrix.func_004CFD80(projection_distance, pixel_aspect, centre_x - unk3e0,
+                  centre_y - unk3e4, width, height, screen_min.z, screen_max.z);
     *projection = func_004CECD0(matrix);
-    func_004CFA30(&matrix, reinterpret_cast<const FieldVec4A*>(&camera->screen_min),
-                  reinterpret_cast<const FieldVec4A*>(&camera->screen_max), camera->projection_distance,
-                  camera->pixel_aspect, camera->centre_x - camera->unk3e0, camera->centre_y - camera->unk3e4, width, height);
+    matrix.func_004CFA30(reinterpret_cast<const FieldVec4A*>(&screen_min),
+                  reinterpret_cast<const FieldVec4A*>(&screen_max), projection_distance,
+                  pixel_aspect, centre_x - unk3e0, centre_y - unk3e4, width, height);
     *clip = func_004CECD0(matrix);
-    LibCameraStepPacket* packet = (LibCameraStepPacket*)((u32)&camera->unk5c0.step | EE_UNCACHED_ACCELERATED);
-    ee_transpose_matrix(&packet->projection, &camera->projection_matrix);
-    ((unsigned __int128*)&packet->clip)[0] = ((const unsigned __int128*)&camera->unk380)[0];
-    ((unsigned __int128*)&packet->clip)[1] = ((const unsigned __int128*)&camera->unk380)[1];
-    ((unsigned __int128*)&packet->clip)[2] = ((const unsigned __int128*)&camera->unk380)[2];
-    ((unsigned __int128*)&packet->clip)[3] = ((const unsigned __int128*)&camera->unk380)[3];
+    LibCameraStepPacket* packet = (LibCameraStepPacket*)((u32)&unk5c0.step | EE_UNCACHED_ACCELERATED);
+    ee_transpose_matrix(&packet->projection, &projection_matrix);
+    ((unsigned __int128*)&packet->clip)[0] = ((const unsigned __int128*)&unk380)[0];
+    ((unsigned __int128*)&packet->clip)[1] = ((const unsigned __int128*)&unk380)[1];
+    ((unsigned __int128*)&packet->clip)[2] = ((const unsigned __int128*)&unk380)[2];
+    ((unsigned __int128*)&packet->clip)[3] = ((const unsigned __int128*)&unk380)[3];
 }
 
 #define LIB_FACE_CAMERA_FOV 1.5707964f
@@ -468,21 +466,21 @@ void LibCamera::update_projection()
         screen_min.z = projection_distance / 16.0f;
     }
 
-    func_004CFD80(&projection_matrix, projection_distance, pixel_aspect, centre_x - unk3e0, centre_y - unk3e4, unk3c8, unk3cc, screen_min.z,
+    projection_matrix.func_004CFD80(projection_distance, pixel_aspect, centre_x - unk3e0, centre_y - unk3e4, unk3c8, unk3cc, screen_min.z,
                   screen_max.z);
     vu0_start_microprogram_1f0_vf5_vf8(&projection_matrix);
     FieldVec4A centre(0.0f, 0.0f, projection_distance * unk270, 1.0f);
     vu0_start_microprogram_vf5(&centre);
     FieldVec4A low(screen_min.x, screen_min.y, screen_min.z, 1.0f);
     FieldVec4A high(screen_max.x, screen_max.y, screen_max.z, 1.0f);
-    func_004CF930(&unk340, &low, &high, projection_distance, pixel_aspect);
+    unk340.func_004CF930(&low, &high, projection_distance, pixel_aspect);
     vu0_wait_microprogram();
     vu0_read_vf6(&centre);
     centre_depth = centre.z;
     LibMatrix44Value clip;
-    func_004CFA30(&clip, &low, &high, projection_distance, pixel_aspect, centre_x - unk3e0, centre_y - unk3e4, unk3c8, unk3cc);
+    clip.func_004CFA30(&low, &high, projection_distance, pixel_aspect, centre_x - unk3e0, centre_y - unk3e4, unk3c8, unk3cc);
     unk380 = func_004CECD0(clip);
-    func_004E1670(this);
+    func_004E1670();
 }
 
 /**

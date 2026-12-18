@@ -68,7 +68,7 @@ struct FieldCommandOwner80
 {
     u8 unk00[0x78];
     float unk78;
-    FieldClass151460* unk7c;
+    FieldTransformMotion* unk7c;
 };
 
 /** Partial context containing the rotation state and completion byte. */
@@ -81,7 +81,7 @@ struct FieldContextRotation
 };
 
 /** @brief Destroy the command and detach its inherited node. */
-FieldClass1512C0::~FieldClass1512C0()
+FieldFloatPairsCommand::~FieldFloatPairsCommand()
 {
 }
 
@@ -89,29 +89,29 @@ FieldClass1512C0::~FieldClass1512C0()
  * @brief Build the borrowed curve and begin its float transition.
  * @return Always one.
  */
-s32 FieldClass1512C0::execute()
+s32 FieldFloatPairsCommand::execute()
 {
-    FieldContextMotion* object = (FieldContextMotion*)g_field_context_ref->context->unk14;
+    FieldContextMotion* object = (FieldContextMotion*)g_field_context_ref->context->camera;
     s32 count = unk1c + 2;
     FieldObject1573D0* motion = object->motion.unk90;
     FieldFloatPair8* pair;
     s32 index;
     FieldMotionF0* channel = &object->motion;
-    motion->FieldClass1514F8::unk00 = 0;
-    delete[] motion->FieldClass1514F8::unk04;
-    motion->FieldClass1514F8::unk04 = 0;
-    motion->FieldClass1514F8::unk04 = new (0) FieldVec4B[count];
-    func_00272950(&motion->curve(), 0.0f, 0.0f);
+    motion->FieldComponentCurve::count = 0;
+    delete[] motion->FieldComponentCurve::points;
+    motion->FieldComponentCurve::points = 0;
+    motion->FieldComponentCurve::points = new (0) FieldVec4B[count];
+    (&motion->curve())->field_component_curve_append(0.0f, 0.0f);
     pair = unk28;
 
     for (index = 0; index < unk1c; index++)
     {
-        func_00272950(&motion->curve(), pair->unk00, pair->unk04);
+        (&motion->curve())->field_component_curve_append(pair->unk00, pair->unk04);
         pair++;
     }
 
-    func_00272950(&motion->curve(), 1.0f, 1.0f);
-    func_002723E0(&motion->curve());
+    (&motion->curve())->field_component_curve_append(1.0f, 1.0f);
+    (&motion->curve())->field_component_curve_build();
     motion->start(channel->unkb0, unk20, unk24);
     return 1;
 }
@@ -120,10 +120,10 @@ s32 FieldClass1512C0::execute()
  * @brief Set the motion target and duration, then complete the command.
  * @return One.
  */
-s32 FieldClass1512E0::execute()
+s32 FieldFloatDurationCommand::execute()
 {
-    FieldContextMotion* state = (FieldContextMotion*)g_field_context_ref->context->unk14;
-    func_00209780(&state->motion, unk1c, unk20);
+    FieldContextMotion* state = (FieldContextMotion*)g_field_context_ref->context->camera;
+    state->motion.set_target(unk1c, unk20);
     return 1;
 }
 
@@ -131,10 +131,10 @@ s32 FieldClass1512E0::execute()
  * @brief Set or apply the motion target and complete the command.
  * @return One.
  */
-s32 FieldClass151300::execute()
+s32 FieldTargetDurationCommand::execute()
 {
-    FieldContextMotion4* state = (FieldContextMotion4*)g_field_context_ref->context->unk14;
-    func_00209C90(&state->motion, unk20, unk1c);
+    FieldContextMotion4* state = (FieldContextMotion4*)g_field_context_ref->context->camera;
+    state->motion.set_motion_target(unk20, unk1c);
     return 1;
 }
 
@@ -142,15 +142,15 @@ s32 FieldClass151300::execute()
  * @brief Apply a queued planar movement at the current angle.
  * @return Always one.
  */
-s32 FieldClass151320::execute()
+s32 FieldPlanarMagnitudeCommand::execute()
 {
-    FieldContextMotion2* object = (FieldContextMotion2*)g_field_context_ref->context->unk14;
+    FieldContextMotion2* object = (FieldContextMotion2*)g_field_context_ref->context->camera;
     FieldMotion2* channel = &object->motion;
     float angle = func_00142148(channel->unkf4, channel->current);
     float first = unk20 * lib_cosine(angle);
     float second = unk20 * lib_sine_degree9(angle);
-    func_00209BB0(channel, first, unk1c);
-    ((FieldClass151460*)channel)->func_00207EE0(second, unk1c);
+    channel->func_00209BB0(first, unk1c);
+    ((FieldTransformMotion*)channel)->func_00207EE0(second, unk1c);
     object->unk36e = 0;
     return 1;
 }
@@ -159,9 +159,9 @@ s32 FieldClass151320::execute()
  * @brief Wait for the command list's owning motion.
  * @return Zero while active, otherwise one.
  */
-s32 FieldClass151340::execute()
+s32 FieldWaitMotionCommand::execute()
 {
-    if (reinterpret_cast<FieldCommandOwner80*>(owner)->unk7c->func_00208C80())
+    if (reinterpret_cast<FieldCommandOwner80*>(owner)->unk7c->is_busy())
     {
         reinterpret_cast<FieldCommandOwner80*>(owner)->unk78 = 1.0f;
         return 0;
@@ -176,8 +176,8 @@ s32 FieldClass151340::execute()
  */
 s32 FieldClass151360::execute()
 {
-    FieldContextMotion2* object = (FieldContextMotion2*)g_field_context_ref->context->unk14;
-    func_00209BB0(&object->motion, unk20, unk1c);
+    FieldContextMotion2* object = (FieldContextMotion2*)g_field_context_ref->context->camera;
+    object->motion.func_00209BB0(unk20, unk1c);
     object->unk36e = 0;
     return 1;
 }
@@ -189,11 +189,11 @@ s32 FieldClass151360::execute()
 s32 FieldClass151380::execute()
 {
     reinterpret_cast<FieldCommandOwner80*>(owner)->unk7c->func_00207EE0(unk20, unk1c);
-    ((FieldContextMotion2*)g_field_context_ref->context->unk14)->unk36e = 0;
+    ((FieldContextMotion2*)g_field_context_ref->context->camera)->unk36e = 0;
     return 1;
 }
 
-extern "C" void func_00207EE0(void* object)
+void func_00207EE0(void* object)
 {
 }
 
@@ -203,8 +203,8 @@ extern "C" void func_00207EE0(void* object)
  */
 s32 FieldClass1513A0::execute()
 {
-    FieldContextAngle* object = (FieldContextAngle*)g_field_context_ref->context->unk14;
-    func_00209CF0(&object->motion, unk20, unk1c);
+    FieldContextAngle* object = (FieldContextAngle*)g_field_context_ref->context->camera;
+    object->motion.set_angle_target(unk20, unk1c);
     return 1;
 }
 
@@ -214,8 +214,8 @@ s32 FieldClass1513A0::execute()
  */
 s32 FieldClass1513C0::execute()
 {
-    FieldContextRotation* object = (FieldContextRotation*)g_field_context_ref->context->unk14;
-    func_0020A600(reinterpret_cast<FieldClass1514D0*>(&object->motion), unk20, unk1c);
+    FieldContextRotation* object = (FieldContextRotation*)g_field_context_ref->context->camera;
+    func_0020A600(reinterpret_cast<FieldCameraMotion*>(&object->motion), unk20, unk1c);
     object->unk36e = 0;
     return 1;
 }
@@ -224,14 +224,14 @@ s32 FieldClass1513C0::execute()
  * @brief Wait for readiness, then apply the owner timer.
  * @return One when ready, otherwise zero.
  */
-s32 FieldClass1513E0::execute()
+s32 FieldReadyTimerCommand::execute()
 {
-    if (!g_field_context_ref->context->unk38->unk4c8_0)
+    if (!g_field_context_ref->context->script->event_active)
     {
         return 0;
     }
 
-    static_cast<FieldClass151490*>(owner)->unk78 = (float)unk1c;
+    static_cast<FieldMotionCommandList*>(owner)->unk78 = (float)unk1c;
     return 1;
 }
 
@@ -239,18 +239,18 @@ s32 FieldClass1513E0::execute()
  * @brief Wait for readiness, then invoke the owner motion callback.
  * @return One when ready, otherwise zero.
  */
-s32 FieldClass151400::execute()
+s32 FieldReadyInvokeCommand::execute()
 {
-    if (!g_field_context_ref->context->unk38->unk4c8_0)
+    if (!g_field_context_ref->context->script->event_active)
     {
         return 0;
     }
 
-    static_cast<FieldClass151460*>(static_cast<FieldClass151490*>(owner)->unk7c)->func_00208C30();
+    static_cast<FieldTransformMotion*>(static_cast<FieldMotionCommandList*>(owner)->unk7c)->start_interpolation();
     return 1;
 }
 
-/** Record of three points FieldClass151420 appends to a track under its key. */
+/** Record of three points FieldSecondBufferCommand appends to a track under its key. */
 struct FieldTrackRecord151420
 {
     u32 key;
@@ -267,29 +267,29 @@ struct FieldTrackRecord151420
  * @param third Third vector.
  * @param key Node key.
  */
-static inline void append_track_key(FieldClass15B950* track, const FieldVec4A& first, const FieldVec4A& second,
+static inline void append_track_key(FieldMotionTrack* track, const FieldVec4A& first, const FieldVec4A& second,
                                     const FieldVec4A& third, float key)
 {
-    func_002DD990(track, &first, &second, &third, key);
+    track->field_motion_track_append(&first, &second, &third, key);
 }
 
 /**
  * @brief Rebuild the owner's track from the retained records, then apply the second buffer.
  * @return One when complete, zero while the field holds its messages back or the owner has no track.
  */
-s32 FieldClass151420::execute()
+s32 FieldSecondBufferCommand::execute()
 {
     FieldTrackRecord151420* record;
     s32 i;
 
-    if (!g_field_context_ref->context->unk38->unk4c8_0)
+    if (!g_field_context_ref->context->script->event_active)
     {
         return 0;
     }
 
-    static_cast<FieldContextVector371*>(g_field_context_ref->context->unk14)->unk36e = 1;
-    FieldClass15B900* track = static_cast<FieldClass151460*>(static_cast<FieldClass151490*>(owner)->unk7c)->unk08;
-    track->func_002DDA70();
+    static_cast<FieldContextVector371*>(g_field_context_ref->context->camera)->unk36e = 1;
+    FieldCameraMotionTrack* track = static_cast<FieldTransformMotion*>(static_cast<FieldMotionCommandList*>(owner)->unk7c)->unk08;
+    track->clear();
 
     if (track)
     {
@@ -310,13 +310,13 @@ s32 FieldClass151420::execute()
 
         if (unk24)
         {
-            func_002DCCF0(reinterpret_cast<FieldFloatState2DCCF0*>(track), unk24, unk30, unk28, unk2c);
+            field_camera_track_set_timing(reinterpret_cast<FieldCameraTrackTiming*>(track), unk24, unk30, unk28, unk2c);
         }
 
         return 1;
     }
 
-    static_cast<FieldClass151490*>(owner)->unk78 = 1.0f;
+    static_cast<FieldMotionCommandList*>(owner)->unk78 = 1.0f;
     return 0;
 }
 
@@ -324,16 +324,16 @@ s32 FieldClass151420::execute()
  * @brief Apply the retained motion vector when resident state is ready.
  * @return Always one.
  */
-s32 FieldClass151440::execute()
+s32 FieldMotionVectorCommand::execute()
 {
-    if (!g_field_context_ref->context->unk38->unk4c8_0)
+    if (!g_field_context_ref->context->script->event_active)
     {
         return 1;
     }
 
-    FieldContextVector371* context = (FieldContextVector371*)g_field_context_ref->context->unk14;
+    FieldContextVector371* context = (FieldContextVector371*)g_field_context_ref->context->camera;
     context->unk36e = 1;
-    FieldMotionVector81* motion = static_cast<FieldMotionVector81*>(static_cast<FieldClass151490*>(owner)->unk7c);
+    FieldMotionVector81* motion = static_cast<FieldMotionVector81*>(static_cast<FieldMotionCommandList*>(owner)->unk7c);
     motion->unk30 = unk20;
 
     if (motion->unk80 == 1)
@@ -352,22 +352,22 @@ s32 FieldClass151440::execute()
 }
 
 /** @brief Destroy the command node. */
-FieldClass1512E0::~FieldClass1512E0()
+FieldFloatDurationCommand::~FieldFloatDurationCommand()
 {
 }
 
 /** @brief Destroy the command node. */
-FieldClass151300::~FieldClass151300()
+FieldTargetDurationCommand::~FieldTargetDurationCommand()
 {
 }
 
 /** @brief Destroy the command node. */
-FieldClass151320::~FieldClass151320()
+FieldPlanarMagnitudeCommand::~FieldPlanarMagnitudeCommand()
 {
 }
 
 /** @brief Destroy the command node. */
-FieldClass151340::~FieldClass151340()
+FieldWaitMotionCommand::~FieldWaitMotionCommand()
 {
 }
 
@@ -392,29 +392,29 @@ FieldClass1513C0::~FieldClass1513C0()
 }
 
 /** @brief Destroy the timer command and its inherited node. */
-FieldClass1513E0::~FieldClass1513E0()
+FieldReadyTimerCommand::~FieldReadyTimerCommand()
 {
 }
 
 /** @brief Destroy the command and its inherited node. */
-FieldClass151400::~FieldClass151400()
+FieldReadyInvokeCommand::~FieldReadyInvokeCommand()
 {
 }
 
 /** @brief Destroy the command node and its inherited record buffer. */
-FieldClass151420::~FieldClass151420()
+FieldSecondBufferCommand::~FieldSecondBufferCommand()
 {
 }
 
 /** @brief Destroy the vector command and its inherited node. */
-FieldClass151440::~FieldClass151440()
+FieldMotionVectorCommand::~FieldMotionVectorCommand()
 {
 }
 
 /** @brief Start the interpolation from the current position and mark it running. */
-void FieldClass151460::func_00208C30()
+void FieldTransformMotion::start_interpolation()
 {
-    unk08->func_002DD870(&unk10.x, 0);
+    unk08->rebuild(&unk10.x, 0);
     unk81_0 = 1;
 }
 
@@ -422,7 +422,7 @@ void FieldClass151460::func_00208C30()
  * @brief Report whether the interpolation is running.
  * @return True while it runs.
  */
-bool FieldClass151460::func_00208C80() const
+bool FieldTransformMotion::is_busy() const
 {
     return unk81_0 != 0;
 }
@@ -435,11 +435,11 @@ bool FieldClass151460::func_00208C80() const
  * @param speed Step scale.
  * @return True when the value moved and has not reached the target yet.
  */
-bool FieldClass151460::func_00208C90(float target, float* value, float threshold, float speed)
+bool FieldTransformMotion::approach_value(float target, float* value, float threshold, float speed)
 {
     float divisor;
 
-    if (g_field_context_ref->context->unk38->unk4c8_0)
+    if (g_field_context_ref->context->script->event_active)
     {
         divisor = 10.0f;
     }
@@ -474,13 +474,13 @@ bool FieldClass151460::func_00208C90(float target, float* value, float threshold
 #pragma auto_inline on
 
 /** @brief Create the interpolation and command lists once, on the field's allocation heap. */
-void FieldClass151460::func_00208D40()
+void FieldTransformMotion::create_lists()
 {
     if (!unk81_1)
     {
-        void* heap = resident_exchange_allocation_heap(g_field_context_ref->context->unk6c);
-        unk08 = new (0) FieldClass15B900;
-        unk04 = new (0) FieldClass151490;
+        void* heap = resident_exchange_allocation_heap(g_field_context_ref->context->field_heap);
+        unk08 = new (0) FieldCameraMotionTrack;
+        unk04 = new (0) FieldMotionCommandList;
         resident_exchange_allocation_heap(heap);
         unk04->unk7c = this;
         unk81_1 = 1;
@@ -489,9 +489,9 @@ void FieldClass151460::func_00208D40()
 #pragma pop
 
 /** @brief Create the lists if needed, update the command list, then step the position toward its interpolated target. */
-void FieldClass151460::func_00208E60()
+void FieldTransformMotion::update_motion()
 {
-    func_00208D40();
+    create_lists();
     unk04->update_nodes();
 
     if (unk81_2)
@@ -501,20 +501,20 @@ void FieldClass151460::func_00208E60()
 
     if (unk81_0 && unk08)
     {
-        if (!g_field_context_ref->context->unk38->unk4c8_0)
+        if (!g_field_context_ref->context->script->event_active)
         {
-            unk08->func_002DDA70();
+            unk08->clear();
             unk81_0 = 0;
         }
         else
         {
             FieldVec4B position = unk10;
-            bool finished = unk08->func_002DD5F0(&position, 0);
+            bool finished = unk08->advance(&position, 0);
             reinterpret_cast<FieldVec4B*>(&unk30)->set(position);
 
             if (finished)
             {
-                unk08->func_002DDA70();
+                unk08->clear();
                 unk81_0 = 0;
             }
         }
@@ -522,9 +522,9 @@ void FieldClass151460::func_00208E60()
 
     FieldVec4B target = reinterpret_cast<const FieldVec4B&>(unk30) + reinterpret_cast<const FieldVec4B&>(unk20)
         + reinterpret_cast<const FieldVec4B&>(unk40);
-    func_00208C90(target.x, &unk10.x, 0.1f, 1.0f);
-    func_00208C90(target.y, &unk10.y, 0.1f, 1.0f);
-    func_00208C90(target.z, &unk10.z, 0.1f, 1.0f);
+    approach_value(target.x, &unk10.x, 0.1f, 1.0f);
+    approach_value(target.y, &unk10.y, 0.1f, 1.0f);
+    approach_value(target.z, &unk10.z, 0.1f, 1.0f);
     unk10.w = 1.0f;
 }
 
@@ -533,7 +533,7 @@ void FieldClass151460::func_00208E60()
  * @param source Transform to follow, or null.
  * @param flags Unused.
  */
-void FieldClass151460::func_00209160(void* source, u32 flags)
+void FieldTransformMotion::follow_transform(void* source, u32 flags)
 {
     if (unk81_2)
     {
@@ -553,7 +553,7 @@ void FieldClass151460::func_00209160(void* source, u32 flags)
     }
 }
 
-FieldClass151460::~FieldClass151460()
+FieldTransformMotion::~FieldTransformMotion()
 {
     delete unk08;
     unk08 = 0;
@@ -561,18 +561,18 @@ FieldClass151460::~FieldClass151460()
     unk04 = 0;
 }
 
-FieldClass151490::~FieldClass151490()
+FieldMotionCommandList::~FieldMotionCommandList()
 {
 }
 
 /** @brief Release interpolation storage, then destroy the inherited list. */
-FieldClass15B900::~FieldClass15B900()
+FieldCameraMotionTrack::~FieldCameraMotionTrack()
 {
-    func_002DCD20();
+    release_timing();
 }
 
 /** @brief Clear the source, the lists, the motion vectors and the state bits. */
-FieldClass151460::FieldClass151460()
+FieldTransformMotion::FieldTransformMotion()
 {
     unk00 = 0;
     unk10 = FieldVec4A(0.0f, 0.0f, 0.0f, 0.0f);

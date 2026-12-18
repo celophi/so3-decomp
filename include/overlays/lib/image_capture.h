@@ -8,17 +8,11 @@
 #include "overlays/lib/clip_region.h"
 #include "overlays/lib/semaphore.h"
 
-#ifdef __cplusplus
 class LibClass173580;
 class LibImageCapture;
-#else
-typedef struct LibClass173580 LibClass173580;
-typedef struct LibImageCapture LibImageCapture;
-#endif
 
 extern LibClass173580 D_005081D0;
 
-extern "C" {
     /**
      * @brief Queue a copy of a VRAM rectangle into memory, in the next of the capture's two store packets.
      * @param capture Capture object.
@@ -33,14 +27,6 @@ extern "C" {
      */
     void lib_image_capture_store(LibImageCapture* capture, void* destination, s16 base_pointer, s16 buffer_width,
                                  s16 pixel_format, s16 x, s16 y, s16 width, s16 height);
-
-    /**
-     * @brief Packet-queue handler for a capture that render handed over: let queued packets start, then queue the
-     *        capture's DMA.
-     * @param capture Capture object.
-     */
-    void func_004332F0(LibImageCapture* capture);
-}
 
 /**
  * Partial 0x210-byte object that copies a rectangle of VRAM back to main memory, with vtable D_1735A0 in main data.
@@ -81,6 +67,12 @@ public:
      * @param channel DMA channel number.
      */
     virtual void complete_dma(u32 channel);
+
+    /**
+     * @brief Packet-queue handler for a capture that render handed over: let queued packets start, then queue the
+     *        capture's DMA.
+     */
+    void func_004332F0();
 
     u8 default_draw_bucket;
     u8 current;

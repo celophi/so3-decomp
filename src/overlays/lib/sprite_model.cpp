@@ -71,7 +71,7 @@ void* LibObject1751A0::get_data()
 }
 
 /** Next phase handed out by LibObject1751A0::set_phase_period. */
-extern "C" u8 D_001B6580;
+extern u8 D_001B6580;
 
 /**
  * @brief Take the next phase of a shared counter that cycles through a period.
@@ -775,16 +775,16 @@ void LibObject1751A0::build_dma_chain()
 // TODO: The bounds starts and their two flags look like function-local statics and their guards; they are written
 // out because the guards sit at fixed addresses in sbss.
 /** Set once D_0050CB90 holds the bounds minimum start. */
-extern "C" s8 D_001B6584;
+extern s8 D_001B6584;
 
 /** Set once D_0050CBA0 holds the bounds maximum start. */
-extern "C" s8 D_001B6588;
+extern s8 D_001B6588;
 
 /** Bounds minimum start: positive infinity, with w = 1. */
-extern "C" LibVector4 D_0050CB90;
+extern LibVector4 D_0050CB90;
 
 /** Bounds maximum start: negative infinity, with w = 0.5 to halve the sum into the centre. */
-extern "C" LibVector4 D_0050CBA0;
+extern LibVector4 D_0050CBA0;
 
 /**
  * @brief Flag a renderer pass ready to draw.
@@ -1270,7 +1270,7 @@ void LibObject1751A0::build_packet(const void* matrix, void* context)
                 {
                     LibVector4 ambient;
 
-                    func_004E8510(lights, &color, &position, light_mask, 0);
+                    lights->func_004E8510(&color, &position, light_mask, 0);
 
                     const unsigned __int128* rows = reinterpret_cast<const unsigned __int128*>(&lights->unk90);
                     packet->light_matrix[0] = rows[0];
@@ -1284,7 +1284,7 @@ void LibObject1751A0::build_packet(const void* matrix, void* context)
 
                 if (lights->has_local_lights)
                 {
-                    func_004E7AA0(lights, &bounding_sphere, &color, &position, light_mask, 0);
+                    lights->func_004E7AA0(&bounding_sphere, &color, &position, light_mask, 0);
 
                     s32 any = 0;
 
@@ -1537,7 +1537,7 @@ void LibObject1751A0::clear_image()
     record.next_offset = 0;
 }
 
-extern "C" LibImageRegistry* g_image_registry;
+extern LibImageRegistry* g_image_registry;
 
 /**
  * @brief Point the model at one image of a resource's FISP chunk.
@@ -1592,7 +1592,7 @@ found:
     width += height;
     diagonal = ee_sqrt(width);
     registered = 1;
-    func_004D02E0(g_image_registry, this);
+    g_image_registry->func_004D02E0(this);
 }
 
 /** @brief Size and allocate the packet buffers for the grid, and point the DMA chains at them. */
@@ -1697,7 +1697,7 @@ LibObject1751A0::~LibObject1751A0()
 
     if (registered)
     {
-        func_004D0260(g_image_registry, this);
+        g_image_registry->func_004D0260(this);
     }
 
     delete packet;

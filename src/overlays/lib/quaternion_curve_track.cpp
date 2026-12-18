@@ -436,7 +436,7 @@ FieldVec4A LibPooledQuaternionCurveTrack::sample_once(float key)
 
     lower = lower_key;
     upper = upper_key;
-    func_004CCE10(&result, &lower->value, &upper->value, &lower->control, &upper->control, (key - lower->key) / (upper->key - lower->key));
+    result.func_004CCE10(&lower->value, &upper->value, &lower->control, &upper->control, (key - lower->key) / (upper->key - lower->key));
     last_key = key;
     value_rate = quaternion_scaled(g_inverse_frame_ticks, quaternion_difference(result, last_value));
     last_value = result;
@@ -524,7 +524,7 @@ FieldVec4A LibPooledQuaternionCurveTrack::sample(float key)
             second = key_array + last;
         }
 
-        func_004CCE10(&result, &first->value, &second->value, &first->control, &second->control, (wrapped_key - first->key) / (second->key - first->key));
+        result.func_004CCE10(&first->value, &second->value, &first->control, &second->control, (wrapped_key - first->key) / (second->key - first->key));
 
         if (state.cycle_count != 0 && ((state.before_mode == LIB_TRACK_END_OFFSET_CYCLE && state.cycle_count < 0) ||
                                        (state.after_mode == LIB_TRACK_END_OFFSET_CYCLE && state.cycle_count > 0)))
@@ -537,11 +537,11 @@ FieldVec4A LibPooledQuaternionCurveTrack::sample(float key)
     {
         LibQuaternionCurveTrackKey* first = &key_array[state.key_count - 2];
         LibQuaternionCurveTrackKey* second = &key_array[state.key_count - 1];
-        func_004CCE10(&result, &first->value, &second->value, &first->control, &second->control, (wrapped_key - first->key) / (second->key - first->key));
+        result.func_004CCE10(&first->value, &second->value, &first->control, &second->control, (wrapped_key - first->key) / (second->key - first->key));
     }
     else
     {
-        func_004CCE10(&result, &key_array[0].value, &key_array[1].value, &key_array[0].control, &key_array[1].control,
+        result.func_004CCE10(&key_array[0].value, &key_array[1].value, &key_array[0].control, &key_array[1].control,
                       (wrapped_key - key_array[0].key) / (key_array[1].key - key_array[0].key));
     }
 

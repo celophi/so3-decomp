@@ -6,7 +6,6 @@
 #include "overlays/lib/particle_grid.h"
 #include "main/object_list.h"
 
-#ifdef __cplusplus
 /** GS state an image entry carries: texture registers and the blend register. */
 struct LibImageSetupPacket
 {
@@ -368,7 +367,5 @@ public:
     u8 unkae6;
     u8 copied;
 };
-
-#endif
 
 #endif

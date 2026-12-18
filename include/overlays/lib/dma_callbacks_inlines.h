@@ -3,12 +3,8 @@
 
 #include "overlays/lib/transitions.h"
 
-#ifdef __cplusplus
-
 inline LibDmaCallbacks::LibDmaCallbacks()
 {
 }
-
-#endif
 
 #endif

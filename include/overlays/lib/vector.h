@@ -11,13 +11,8 @@
 #include "main/main.h"
 #include "sdk/main/libgraph_0012EAC8.h"
 
-#ifdef __cplusplus
 struct LibVector4;
-#else
-typedef struct LibVector4 LibVector4;
-#endif
 
-#ifdef __cplusplus
 /**
  * 16-byte aligned four-float vector. Assignment copies all 16 bytes with one
  * 128-bit load and store.
@@ -158,6 +153,31 @@ public:
 
     /** @brief Clear all four components. */
     inline void clear();
+
+    /**
+     * @brief Compute the inverse-rotated positive z direction of a unit quaternion.
+     * @param output Vector receiving the direction in xyz and 1 in w.
+     */
+    void lib_quaternion_inverse_z_direction(FieldVec4A* output) const;
+
+    /**
+     * @brief Interpolate between two rotations along the curve their control rotations shape.
+     * @param from Rotation at the start of the segment.
+     * @param to Rotation at the end of the segment.
+     * @param from_control Control rotation of the start key.
+     * @param to_control Control rotation of the end key.
+     * @param t Position in the segment, zero to one.
+     */
+    void func_004CCE10(const FieldVec4B* from, const FieldVec4B* to, const FieldVec4B* from_control, const FieldVec4B* to_control, float t);
+
+    /**
+     * @brief Start a spherical interpolation between two rotations (linear when they're within about 18 degrees of
+     *        parallel); the result is left in vf16 with its normalization pending in Q, for vu0_quaternion_norm_finish.
+     * @param from Rotation at t = 0.
+     * @param to Rotation at t = 1.
+     * @param t Interpolation position.
+     */
+    void func_004CCEE0(const FieldVec4B* from, const FieldVec4B* to, float t);
 
     /**
      * @brief Copy all four components from a FieldVec4A.
@@ -386,9 +406,174 @@ static inline FieldVec4B operator+(const FieldVec4B& left, const FieldVec4B& rig
     return result;
 }
 
+class LibLight;
+class LibMatrix44Value;
+
 /** Four aligned floating-point vector components. */
 struct LibVector4
 {
+    /**
+     * @brief Find the squared distance from a point to a segment and the fraction along it of the closest point.
+     * @param point Aligned point.
+     * @param fraction Receives the fraction along the axis.
+     * @return The squared distance.
+     */
+    float func_004CA180(const LibVector4* point, float* fraction) const;
+
+    /**
+     * @brief Find the squared distance between two segments and the fractions along them of the closest points.
+     * @param second Aligned second segment: start, then axis.
+     * @param first_fraction Receives the fraction along the first segment.
+     * @param second_fraction Receives the fraction along the second segment.
+     * @return The squared distance.
+     */
+    float func_004CA270(const LibVector4* second, float* first_fraction, float* second_fraction) const;
+
+    /**
+     * @brief Copy a complete local vector.
+     * @param input Source vector.
+     */
+    void func_004DA040(const LibVector4* input);
+
+    /**
+     * @brief Extract rotation angles from a quaternion, through its rotation matrix.
+     * @param quaternion Source quaternion.
+     */
+    void func_004CD8C0(const LibVector4* quaternion);
+
+    /**
+     * @brief Read a light's direction (its transform's y axis) from its current transform matrix.
+     * @param light Light.
+     */
+    void lib_light_get_direction(LibLight* light);
+
+    /**
+     * @brief Extract rotation components from a quaternion.
+     * @param quaternion Source quaternion.
+     */
+    void func_004CDA40(const LibVector4* quaternion);
+
+    /**
+     * @brief Convert rotation angles to an orientation quaternion.
+     * @param angles Rotation angles in xyz.
+     */
+    void func_004CDBC0(const LibVector4* angles);
+
+    /**
+     * @brief Test whether a segment touches a box moved by the matrix in vf1-vf4, its half extents grown by vf5.y,
+     *        recording where it enters and leaves.
+     * @param half_extents Aligned half extents in xyz.
+     * @param start Aligned segment start.
+     * @param end Aligned segment end.
+     * @return Whether the segment touches the box.
+     */
+    bool func_0045B360(const void* half_extents, const LibVector4* start, const LibVector4* end) const;
+
+    /**
+     * @brief Build a rotation quaternion from three angles.
+     * @param angles Angles in radians in x, y and z.
+     */
+    void func_004CE040(const LibVector4* angles);
+
+    /**
+     * @brief Test whether a segment touches a sphere moved by the matrix in vf1-vf4, its radius scaled by vf5.x and grown
+     *        by vf5.y, recording where it enters and leaves.
+     * @param start Aligned segment start.
+     * @param end Aligned segment end.
+     * @return Whether the segment touches the sphere.
+     */
+    bool func_0045B740(const LibVector4* start, const LibVector4* end) const;
+
+    /**
+     * @brief Test whether a point moved by a matrix lies inside an axis-aligned box whose half extents are scaled by vf5.x.
+     * @param half_extents Aligned half extents in xyz.
+     * @param point Aligned point to test.
+     * @param matrix Aligned matrix that moves the point into the box's space.
+     * @return Whether the point is inside (or on) the box.
+     */
+    bool func_0045BD50(const void* half_extents, const LibVector4* point, const LibMatrix44Value* matrix) const;
+
+    /**
+     * @brief Replace a position with direction angles toward a target, using the XY plane for heading.
+     * @param target Target position; only x, y, and z are read.
+     * @param y_angle Angle to store in the y component.
+     */
+    void lib_direction_angles_xy(const LibVector4* target, float y_angle);
+
+    /**
+     * @brief Test whether a point is inside a sphere moved by the matrix in vf1-vf4 and scaled by vf5.x.
+     * @param point Point to test.
+     * @return Whether the point is inside (or on) the sphere.
+     */
+    bool func_0045BE60(const LibVector4* point) const;
+
+    /**
+     * @brief Clip a ray against a box moved by the matrix in vf1-vf4 and store where it enters and leaves.
+     * @param half_extents Box half extents.
+     * @param ray Aligned ray: origin, then direction.
+     * @param points Receives the entry point, then the exit point when the ray leaves the box.
+     * @return How many points were stored.
+     */
+    s32 func_0045C420(const float* half_extents, const LibVector4* ray, LibVector4* points) const;
+
+    /**
+     * @brief Find where a ray, from its origin on, enters and leaves a sphere moved by the matrix in vf1-vf4.
+     * @param ray Aligned ray: origin, then direction.
+     * @param points Receives the entry point, then the exit point when both lie ahead of the origin.
+     * @return How many points were stored.
+     */
+    s32 func_0045C770(const LibVector4* ray, LibVector4* points) const;
+
+    /**
+     * @brief Test whether a ray passes through a box moved by the matrix in vf1-vf4, by its separating axes.
+     * @param half_extents Aligned half extents in xyz.
+     * @param ray Aligned ray: origin, then direction.
+     * @return Whether no axis separates them.
+     */
+    bool func_0045C910(const void* half_extents, const LibVector4* ray) const;
+
+    /**
+     * @brief Test whether a ray, from its origin on, passes through a sphere moved by the matrix in vf1-vf4 and scaled
+     *        by vf5.x.
+     * @param ray Ray: origin, then unit direction.
+     * @return Whether the ray touches the sphere.
+     */
+    bool func_0045CB40(const LibVector4* ray) const;
+
+    /**
+     * @brief Compute dot(point - origin, direction) over the xyz components.
+     * @param direction Aligned vector supplying the dot-product coefficients.
+     * @param origin Aligned vector subtracted from point.
+     * @return The xyz dot product.
+     */
+    float lib_dot_point_offset(const LibVector4* direction, const LibVector4* origin) const;
+
+    /**
+     * @brief Test whether a sphere, moved by vf1-vf4 or vf5-vf8, overlaps a box moved by a matrix.
+     * @param half_extents Aligned half extents in xyz.
+     * @param sphere Aligned sphere: centre in xyz, radius in w.
+     * @param second Non-zero to move the sphere by vf5-vf8 and scale it by vf9.y rather than vf1-vf4 and vf9.x.
+     * @param matrix Aligned matrix that moves the sphere into the box's space.
+     * @return Whether they overlap.
+     */
+    bool func_0045E240(const void* half_extents, const LibVector4* sphere, s32 second, const void* matrix) const;
+
+    /**
+     * @brief Test whether two boxes, moved by the matrices in vf1-vf4 and vf5-vf8, overlap.
+     * @param first_half_extents Aligned half extents of the first box in xyz.
+     * @param second_centre Second box centre.
+     * @param second_half_extents Aligned half extents of the second box in xyz.
+     * @return Whether they overlap.
+     */
+    bool func_0045E400(const void* first_half_extents, const LibVector4* second_centre, const void* second_half_extents) const;
+
+    /**
+     * @brief Test whether two spheres, moved by the matrices in vf1-vf4 and vf5-vf8 and scaled by vf9.x and vf9.y, touch.
+     * @param second Second sphere.
+     * @return Whether they overlap or touch.
+     */
+    bool func_0045E980(const LibVector4* second) const;
+
     float x;
     float y;
     float z;
@@ -510,6 +695,5 @@ static inline void copy_vector(LibVector4* destination, const LibClass173490Entr
 {
     *(unsigned __int128*)destination = *(const unsigned __int128*)source;
 }
-#endif
 
 #endif

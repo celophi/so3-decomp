@@ -2,7 +2,7 @@
 #include "overlays/3253-00/text_002A5AE0.h"
 #include "overlays/3253-00/text_002B5B00.h"
 
-extern "C" void func_002B3F20(void* object);
+void func_002B3F20(void* object);
 
 struct BattleFloat714
 {
@@ -276,7 +276,7 @@ INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_002A5AE0", func_002B33
 
 INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_002A5AE0", func_002B3490);
 
-extern "C" void func_002B3600(void* object)
+void func_002B3600(void* object)
 {
     func_002B3F20((u8*)object + 0x1F0);
 }
@@ -420,19 +420,19 @@ INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_002A5AE0", func_002B54
 
 INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_002A5AE0", func_002B5490);
 
-INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_002A5AE0", func_002B54F0);
+INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_002A5AE0", set_translation__18LibAnimationTargetFfff);
 
 INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_002A5AE0", func_002B5550);
 
 INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_002A5AE0", func_002B5670);
 
-INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_002A5AE0", func_002B5790);
+INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_002A5AE0", set_orientation_components__18LibAnimationTargetFffff);
 
 INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_002A5AE0", func_002B58A0);
 
 INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_002A5AE0", func_002B5900);
 
-INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_002A5AE0", func_002B5960);
+INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_002A5AE0", set_scale__18LibAnimationTargetFfff);
 
 void func_002B59C0(void* object)
 {

@@ -5,20 +5,11 @@
 #include "overlays/lib/battle_setup.h"
 #include "overlays/1067-00/timed_quads.h"
 
-#ifdef __cplusplus
-extern "C" {
-#endif
-
 /**
  * @brief Sum the two resource sizes rounded up to 2,048-byte boundaries.
  * @return Combined aligned size.
  */
-u32 func_002CBAE0();
-#ifdef __cplusplus
-}
-#endif
-
-#ifdef __cplusplus
+u32 sum_aligned_resource_sizes();
 
 /**
  * @brief Prepare the battle overlay, archive and selected resources while in the field.
@@ -110,8 +101,8 @@ public:
     u8 unk7d6_2_7 : 6;
 };
 
-/** Partial FieldClass1553B0 object with vtable D_155610 in main data. */
-class FieldClass155610 : public FieldClass1553B0
+/** Partial FieldController object with vtable D_155610 in main data. */
+class FieldClass155610 : public FieldController
 {
 public:
     /** @brief Create the timed quad controller and add it to the context's object list. */
@@ -124,6 +115,5 @@ public:
 
     FieldTimedQuadController* unk20;
 };
-#endif
 
 #endif

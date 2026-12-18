@@ -43,8 +43,6 @@ inline LibClass173490Entry::LibClass173490Entry()
 {
 }
 
-extern "C" {
-
 /** @brief Delete the semaphore, then the thread. */
 LibClass173580::~LibClass173580()
 {
@@ -57,9 +55,9 @@ void LibImageCapture::on_store_complete()
     lib_finish_packet(this);
 }
 
-extern "C" const char D_00505960[];
-extern "C" const char D_00505990[];
-extern "C" unsigned __int128 D_004ED120;
+extern const char D_00505960[];
+extern const char D_00505990[];
+extern unsigned __int128 D_004ED120;
 
 /**
  * @brief Turn a pointer into a DMA source or destination: the physical address, with the scratchpad flag for
@@ -332,7 +330,7 @@ void LibClass173580::run()
 
         if (capture->unk65 == 1)
         {
-            func_004DC420(g_packet_queue, 1);
+            g_packet_queue->func_004DC420(1);
         }
     }
 }
@@ -369,12 +367,11 @@ void LibImageCapture::submit_dma(u32 channel)
 /**
  * @brief Packet-queue handler for a capture that render handed over: let queued packets start, then queue the
  *        capture's DMA.
- * @param capture Capture object.
  */
-void func_004332F0(LibImageCapture* capture)
+void LibImageCapture::func_004332F0()
 {
-    func_004DC420(g_packet_queue, 0);
-    resident_dma_queue_push(g_vif1_dma_queue, capture);
+    g_packet_queue->func_004DC420(0);
+    resident_dma_queue_push(g_vif1_dma_queue, this);
 }
 
 /** @brief Queue the capture's DMA, or hand it to the packet queue when unk65 is set. */
@@ -386,7 +383,7 @@ void LibImageCapture::render()
     }
     else
     {
-        func_004DC4F0(g_packet_queue, 6, 0, this, 0, 0);
+        g_packet_queue->func_004DC4F0(6, 0, this, 0, 0);
     }
 }
 
@@ -452,5 +449,4 @@ LibImageCapture::LibImageCapture()
 void LibImageCapture::set_default_draw_bucket()
 {
     draw_bucket = default_draw_bucket;
-}
 }

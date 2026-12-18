@@ -6,8 +6,7 @@
 #include "overlays/lib/animation.h"
 #include "overlays/lib/grid_bitset.h"
 
-#ifdef __cplusplus
-struct FieldFloatSpan1C;
+struct FieldHermiteCoefficients;
 class LibPooledFloatCurveTrack;
 class LibPooledFloatQuaternionTrack;
 class LibPooledFloatTrack;
@@ -15,31 +14,9 @@ class LibPooledQuaternionCurveTrack;
 class LibPooledQuaternionTrack;
 class LibPooledSlerpQuaternionTrack;
 class LibQuaternionTrackBase;
-#else
-typedef struct FieldFloatSpan1C FieldFloatSpan1C;
-typedef struct LibPooledFloatCurveTrack LibPooledFloatCurveTrack;
-typedef struct LibPooledFloatQuaternionTrack LibPooledFloatQuaternionTrack;
-typedef struct LibPooledFloatTrack LibPooledFloatTrack;
-typedef struct LibPooledQuaternionCurveTrack LibPooledQuaternionCurveTrack;
-typedef struct LibPooledQuaternionTrack LibPooledQuaternionTrack;
-typedef struct LibPooledSlerpQuaternionTrack LibPooledSlerpQuaternionTrack;
-typedef struct LibQuaternionTrackBase LibQuaternionTrackBase;
-#endif
 
 /** Basis weights of the last vector segment evaluated, kept where VU0 can load them. */
 extern float g_vector_segment_weights[4];
-
-/**
- * @brief Interpolate between two rotations along the curve their control rotations shape.
- * @param output Receives the rotation.
- * @param from Rotation at the start of the segment.
- * @param to Rotation at the end of the segment.
- * @param from_control Control rotation of the start key.
- * @param to_control Control rotation of the end key.
- * @param t Position in the segment, zero to one.
- */
-extern "C" void func_004CCE10(FieldVec4B* output, const FieldVec4B* from, const FieldVec4B* to, const FieldVec4B* from_control, const FieldVec4B* to_control,
-                              float t);
 
 /**
  * @brief LibQuaternionTrackBase's find_key_value (slot 0x7C): find the keyframe with a key and decode its rotation.
@@ -48,8 +25,6 @@ extern "C" void func_004CCE10(FieldVec4B* output, const FieldVec4B* from, const 
  * @param key Key to find.
  */
 void quaternion_track_find_key_value(FieldVec4A* out, LibQuaternionTrackBase* track, float key);
-#ifdef __cplusplus
-extern "C" {
 
 /**
  * @brief Evaluate four interpolation coefficients over their cached key range.
@@ -57,10 +32,7 @@ extern "C" {
  * @param key Sort value.
  * @return Interpolated value.
  */
-float func_4B16C0(FieldFloatSpan1C* span, float key);
-}
-
-#endif
+float func_4B16C0(FieldHermiteCoefficients* span, float key);
 
 /** Fixed pool of tracks with a bitmap of used slots; its data comes before the vptr. */
 template <class T> class LibTrackPool

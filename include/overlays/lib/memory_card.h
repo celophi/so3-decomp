@@ -5,13 +5,8 @@
 #include "main/thread.h"
 #include "overlays/lib/clip_region.h"
 
-#ifdef __cplusplus
 struct LibCardFileRequest;
 class LibMemoryCard;
-#else
-typedef struct LibCardFileRequest LibCardFileRequest;
-typedef struct LibMemoryCard LibMemoryCard;
-#endif
 
 #define LIB_MEMORY_CARD_SLOT_COUNT 2
 #define LIB_MEMORY_CARD_SLOT_OPEN 0x2
@@ -176,6 +171,19 @@ class LibMemoryCard : public LibListObject
          * @param value New value.
          */
         void func_00432710(u32 value);
+
+    /**
+     * @brief Advance a slot's file read.
+     * @param record Slot record to advance.
+     */
+    void func_004317F0(LibMemoryCardSlot* record);
+
+    /**
+     * @brief Advance a slot's file write: enter (or make) the request's directory, then open, seek, write, close each
+     *        file; a file without data only has its size reserved by seeking.
+     * @param record Slot record to advance.
+     */
+    void func_00431AB0(LibMemoryCardSlot* record);
 
         LibMemoryCardSlot* slots;
         u8* slot_storage;

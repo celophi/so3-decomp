@@ -5,21 +5,12 @@
 #include "vu0.h"
 #include "overlays/lib/grid_cells.h"
 
-#ifdef __cplusplus
 class LibClass177168;
 struct LibColliderList;
 class LibGridCell170;
 class LibGridCollider;
 class LibGridEmitter;
 class LibGridGround;
-#else
-typedef struct LibClass177168 LibClass177168;
-typedef struct LibColliderList LibColliderList;
-typedef struct LibGridCell170 LibGridCell170;
-typedef struct LibGridCollider LibGridCollider;
-typedef struct LibGridEmitter LibGridEmitter;
-typedef struct LibGridGround LibGridGround;
-#endif
 
 /** A vector whose fourth word can hold a frame index. */
 typedef union LibGridFrameVector
@@ -69,7 +60,6 @@ typedef struct LibGridFrameMotion
 /** Common grid element base: a cell's position and second vector, and a scale at 0x3C. */
 typedef struct LibGridElement40
 {
-#ifdef __cplusplus
     /**
      * @brief Get the cell position.
      * @return The position vector.
@@ -79,7 +69,6 @@ typedef struct LibGridElement40
         return unk10;
     }
 
-#endif
     void* vtable;
     u8 unk04[0xC];
     LibGridVector4 unk10;
@@ -97,15 +86,6 @@ typedef struct LibGridRow40
     LibGridVector4 unk20;
     LibGridFrameVector unk30;
 } LibGridRow40;
-#ifndef __cplusplus
-/** Bit set of the grid's active cells. */
-typedef struct LibGridBitset
-{
-    s32 count;
-    s32 words;
-    u64* bits;
-} LibGridBitset;
-#endif
 
 /** Output record containing an updated vector and an optional frame index. */
 typedef struct LibGridOutputRecord
@@ -129,10 +109,17 @@ typedef struct LibGridFrameRecord
     float duration_frames;
     u8 unk10[0x40];
 } LibGridFrameRecord;
-#ifdef __cplusplus
 /** Grid receiver the frame-vector updater at 0x48E550 reads: 0x447500's layout over LibClass177168 cells. */
 typedef struct LibGridReceiver48E550
 {
+    /**
+     * @brief Advance active cells' frame vectors and playback state into an output batch.
+     * @param capacity Output-entry budget, counted in steps of the grid column count.
+     * @param output Output records, with each cell written at the start of its row.
+     * @param preserve_row_vector Nonzero to retain the saved xyz components in the first secondary element.
+     */
+    void func_0048E550(s32 capacity, LibGridOutputRecord* output, s32 preserve_row_vector);
+
     u8 unk00[0xC];
     s32 cell_count;
     s32 columns;
@@ -155,6 +142,14 @@ typedef struct LibGridReceiver48E550
 /** Grid receiver the frame-vector updater at 0x447500 reads; the same layout as the field's grid emitters. */
 typedef struct LibGridReceiver447500
 {
+    /**
+     * @brief Advance active cells' frame vectors and playback state into an output batch.
+     * @param capacity Output-entry budget, counted in steps of the grid column count.
+     * @param output Output records, with each cell written at the start of its row.
+     * @param preserve_row_vector Nonzero to retain the saved xyz components in the first secondary element.
+     */
+    void func_00447500(s32 capacity, LibGridOutputRecord* output, s32 preserve_row_vector);
+
     u8 unk00[0xC];
     s32 cell_count;
     s32 columns;
@@ -174,60 +169,6 @@ typedef struct LibGridReceiver447500
     LibGridFrameHeader* frame_header;
     LibGridFrameRecord* frame_records;
 } LibGridReceiver447500;
-#endif
-
-#ifdef __cplusplus
-extern "C" {
-#endif
-
-/**
- * @brief Copy another grid's size and settings, reallocating this grid to match.
- * @param object Grid to update.
- * @param other Grid to copy.
- */
-void func_00494AE0(LibGridEmitter* object, const LibGridEmitter* other);
-
-/**
- * @brief Copy another grid's size and settings, reallocating this grid to match.
- * @param object Grid to update.
- * @param other Grid to copy.
- */
-void func_00491820(LibGridEmitter* object, const LibGridEmitter* other);
-
-/**
- * @brief Copy another grid's size and settings, reallocating this grid to match.
- * @param object Grid to update.
- * @param other Grid to copy.
- */
-void func_0048E480(LibGridEmitter* object, const LibGridEmitter* other);
-
-/**
- * @brief Copy another grid's size and settings, reallocating this grid to match.
- * @param object Grid to update.
- * @param other Grid to copy.
- */
-void func_0048B300(LibGridEmitter* object, const LibGridEmitter* other);
-
-/**
- * @brief Copy another grid's size and settings, reallocating this grid to match.
- * @param object Grid to update.
- * @param other Grid to copy.
- */
-void func_00488040(LibGridEmitter* object, const LibGridEmitter* other);
-
-/**
- * @brief Copy another grid's size and settings, reallocating this grid to match.
- * @param object Grid to update.
- * @param other Grid to copy.
- */
-void func_00484D80(LibGridEmitter* object, const LibGridEmitter* other);
-
-/**
- * @brief Copy another grid's size and settings, reallocating this grid to match.
- * @param object Grid to update.
- * @param other Grid to copy.
- */
-void func_00481AC0(LibGridEmitter* object, const LibGridEmitter* other);
 
 /**
  * @brief Copy another grid's size and settings, reallocating this grid to match.
@@ -236,33 +177,9 @@ void func_00481AC0(LibGridEmitter* object, const LibGridEmitter* other);
  */
 void func_0043E220(LibGridEmitter* object, const LibGridEmitter* other);
 
-/**
- * @brief Fill a row of secondary elements from a cell, or from an explicit vector.
- * @param object Grid owning the row.
- * @param cell Cell whose vectors are copied.
- * @param row First secondary element of the row.
- * @param index Unused.
- * @param source Vector copied to each element, or null to use the cell's position.
- */
-void func_00444BF0(LibGridEmitter* object, LibGridElement40* cell, LibGridRow40* row, s32 index, const LibGridVector4* source);
+extern LibGridCollider* g_grid_collider;
 
-/**
- * @brief Advance active cells' frame vectors and playback state into an output batch.
- * @param object Grid owning the cells and frame resource.
- * @param capacity Output-entry budget, counted in steps of the grid column count.
- * @param output Output records, with each cell written at the start of its row.
- * @param preserve_row_vector Nonzero to retain the saved xyz components in the first secondary element.
- */
-void func_00447500(LibGridReceiver447500* object, s32 capacity, LibGridOutputRecord* output, s32 preserve_row_vector);
-#ifdef __cplusplus
-}
-#endif
-
-#ifdef __cplusplus
-
-extern "C" LibGridCollider* D_001B6540;
-
-extern "C" LibGridGround* D_001B654C;
+extern LibGridGround* D_001B654C;
 
 /**
  * @brief Run a moving point through every collider in a list.
@@ -274,13 +191,8 @@ extern "C" LibGridGround* D_001B654C;
  * @param out_position Receives the corrected position.
  * @return Whether any collider was hit.
  */
-extern "C" bool func_0043CBF0(LibColliderList* list, const LibVector4* previous, const LibVector4* position,
+bool func_0043CBF0(LibColliderList* list, const LibVector4* previous, const LibVector4* position,
                               const LibVector4* velocity, LibVector4* out_velocity, LibVector4* out_position);
-#endif
-
-#ifdef __cplusplus
-extern "C" {
-#endif
 
 void func_00441BE0(void* object, void* cell, void* row, s32 index, void* extra4, void* extra5, void* extra6, void* extra7, void* extra8);
 
@@ -448,11 +360,7 @@ void* func_0043D9A0(void* object, s32 row, s32 column);
 
 /** Return the table address at base + index * 48. */
 void* func_0043D980(void* object, s32 index);
-#ifdef __cplusplus
-}
-#endif
 
-#ifdef __cplusplus
 /**
  * Root of the grid element classes and the 0x30-byte cell of LibClass173E70, with vtable D_173F48 in main data; its
  * only virtual is the destructor.
@@ -785,10 +693,280 @@ class LibGridBase
         s32 columns;
 };
 
+struct LibGridParticleOutput20;
+struct LibVector4;
+
 /** Settings every Lib particle grid emitter shares; the cell and row arrays' element types vary by grid. */
 class LibGridEmitter : public LibGridBase
 {
     public:
+    /**
+     * @brief Copy another grid's size and settings, reallocating this grid to match.
+     * @param other Grid to copy.
+     */
+    void func_00481AC0(const LibGridEmitter* other);
+
+    /**
+     * @brief Step the live particles of a grid with 0x60-byte cells (colliders, trails, no color fade) into draw
+     *        records.
+     * @param capacity Draw records available.
+     * @param output Draw records; each live particle fills one row of the grid's columns.
+     * @return Draw records used.
+     */
+    s32 func_0049B2D0(s32 capacity, LibGridParticleOutput20* output);
+
+    /**
+     * @brief Step the live particles of a grid with 0x90-byte cells (colliders, trails, no color fade) into draw
+     *        records.
+     * @param capacity Draw records available.
+     * @param output Draw records; each live particle fills one row of the grid's columns.
+     * @return Draw records used.
+     */
+    s32 func_0049B820(s32 capacity, LibGridParticleOutput20* output);
+
+    /**
+     * @brief Fill a row of secondary elements from a cell, or from an explicit vector.
+     * @param cell Cell whose vectors are copied.
+     * @param row First secondary element of the row.
+     * @param index Unused.
+     * @param source Vector copied to each element, or null to use the cell's position.
+     */
+    void func_0043D670(LibGridElement40* cell, LibGridRow40* row, s32 index, const LibGridVector4* source);
+
+    /**
+     * @brief Step the live particles of a grid with 0x80-byte cells (color fade, colliders, trails) into draw
+     *        records.
+     * @param capacity Draw records available.
+     * @param output Draw records; each live particle fills one row of the grid's columns.
+     * @return Draw records used.
+     */
+    s32 func_0049BD70(s32 capacity, LibGridParticleOutput20* output);
+
+    /**
+     * @brief Step the live particles of a grid with 0xB0-byte cells (color fade, colliders, trails) into draw
+     *        records.
+     * @param capacity Draw records available.
+     * @param output Draw records; each live particle fills one row of the grid's columns.
+     * @return Draw records used.
+     */
+    s32 func_0049C3E0(s32 capacity, LibGridParticleOutput20* output);
+
+    /**
+     * @brief Step the live particles of a grid with 0xF0-byte cells (swirl, color fade, colliders, trails) into
+     *        draw records.
+     * @param capacity Draw records available.
+     * @param output Draw records; each live particle fills one row of the grid's columns.
+     * @return Draw records used.
+     */
+    s32 func_0049CA60(s32 capacity, LibGridParticleOutput20* output);
+
+    /**
+     * @brief Step the live particles of a grid with 0x120-byte cells (swirl, color fade, colliders, trails) into
+     *        draw records.
+     * @param capacity Draw records available.
+     * @param output Draw records; each live particle fills one row of the grid's columns.
+     * @return Draw records used.
+     */
+    s32 func_0049D260(s32 capacity, LibGridParticleOutput20* output);
+
+    /**
+     * @brief Fill a row of secondary elements from a cell, or from an explicit vector.
+     * @param cell Cell whose vectors are copied.
+     * @param row First secondary element of the row.
+     * @param index Unused.
+     * @param source Vector copied to each element, or null to use the cell's position.
+     */
+    void func_00444BF0(LibGridElement40* cell, LibGridRow40* row, s32 index, const LibGridVector4* source);
+
+    /**
+     * @brief Emit entries through the grid's primary linked emitter.
+     * @param position Position transformed when the position flag is set.
+     * @param first_offset First offset, transformed when its flag is set.
+     * @param second_offset Second offset, transformed when its flag is set.
+     * @param color_scale Color multiplier used when its flag is set.
+     */
+    void func_004A08F0(const LibVector4* position, const LibVector4* first_offset, const LibVector4* second_offset, const LibVector4* color_scale);
+
+    /**
+     * @brief Copy another grid's size and settings, reallocating this grid to match.
+     * @param other Grid to copy.
+     */
+    void func_00484D80(const LibGridEmitter* other);
+
+    /**
+     * @brief Emit entries through the grid's secondary linked emitter, if it has one.
+     * @param position Position transformed when the position flag is set.
+     * @param first_offset First offset, transformed when its flag is set; its fourth component receives the grid's unk3C.
+     * @param second_offset Second offset, transformed when its flag is set.
+     * @param color_scale Color multiplier used when its flag is set.
+     */
+    void func_004A0A70(const LibVector4* position, LibVector4* first_offset, const LibVector4* second_offset, const LibVector4* color_scale);
+
+    /**
+     * @brief Emit entries through the grid's primary linked emitter.
+     * @param position Position transformed when the position flag is set.
+     * @param first_offset First offset, transformed when its flag is set.
+     * @param second_offset Second offset, transformed when its flag is set.
+     * @param color_scale Color multiplier used when its flag is set.
+     */
+    void func_004A0C80(const LibVector4* position, const LibVector4* first_offset, const LibVector4* second_offset, const LibVector4* color_scale);
+
+    /**
+     * @brief Emit entries through the grid's secondary linked emitter, if it has one.
+     * @param position Position transformed when the position flag is set.
+     * @param first_offset First offset, transformed when its flag is set; its fourth component receives the grid's unk3C.
+     * @param second_offset Second offset, transformed when its flag is set.
+     * @param color_scale Color multiplier used when its flag is set.
+     */
+    void func_004A0E00(const LibVector4* position, LibVector4* first_offset, const LibVector4* second_offset, const LibVector4* color_scale);
+
+    /**
+     * @brief Emit entries through the grid's primary linked emitter.
+     * @param position Position transformed when the position flag is set.
+     * @param first_offset First offset, transformed when its flag is set.
+     * @param second_offset Second offset, transformed when its flag is set.
+     * @param color_scale Color multiplier used when its flag is set.
+     */
+    void func_004A0FD0(const LibVector4* position, const LibVector4* first_offset, const LibVector4* second_offset, const LibVector4* color_scale);
+
+    /**
+     * @brief Emit entries through the grid's secondary linked emitter, if it has one.
+     * @param position Position transformed when the position flag is set.
+     * @param first_offset First offset, transformed when its flag is set; its fourth component receives the grid's unk3C.
+     * @param second_offset Second offset, transformed when its flag is set.
+     * @param color_scale Color multiplier used when its flag is set.
+     */
+    void func_004A1150(const LibVector4* position, LibVector4* first_offset, const LibVector4* second_offset, const LibVector4* color_scale);
+
+    /**
+     * @brief Emit entries through the grid's primary linked emitter.
+     * @param position Position transformed when the position flag is set.
+     * @param first_offset First offset, transformed when its flag is set.
+     * @param second_offset Second offset, transformed when its flag is set.
+     * @param color_scale Color multiplier used when its flag is set.
+     */
+    void func_004A1320(const LibVector4* position, const LibVector4* first_offset, const LibVector4* second_offset, const LibVector4* color_scale);
+
+    /**
+     * @brief Emit entries through the grid's secondary linked emitter, if it has one.
+     * @param position Position transformed when the position flag is set.
+     * @param first_offset First offset, transformed when its flag is set; its fourth component receives the grid's unk3C.
+     * @param second_offset Second offset, transformed when its flag is set.
+     * @param color_scale Color multiplier used when its flag is set.
+     */
+    void func_004A14A0(const LibVector4* position, LibVector4* first_offset, const LibVector4* second_offset, const LibVector4* color_scale);
+
+    /**
+     * @brief Emit entries through the grid's primary linked emitter.
+     * @param position Position transformed when the position flag is set.
+     * @param first_offset First offset, transformed when its flag is set.
+     * @param second_offset Second offset, transformed when its flag is set.
+     * @param color_scale Color multiplier used when its flag is set.
+     */
+    void func_004A1670(const LibVector4* position, const LibVector4* first_offset, const LibVector4* second_offset, const LibVector4* color_scale);
+
+    /**
+     * @brief Emit entries through the grid's secondary linked emitter, if it has one.
+     * @param position Position transformed when the position flag is set.
+     * @param first_offset First offset, transformed when its flag is set; its fourth component receives the grid's unk3C.
+     * @param second_offset Second offset, transformed when its flag is set.
+     * @param color_scale Color multiplier used when its flag is set.
+     */
+    void func_004A17F0(const LibVector4* position, LibVector4* first_offset, const LibVector4* second_offset, const LibVector4* color_scale);
+
+    /**
+     * @brief Emit entries through the grid's primary linked emitter.
+     * @param position Position transformed when the position flag is set.
+     * @param first_offset First offset, transformed when its flag is set.
+     * @param second_offset Second offset, transformed when its flag is set.
+     * @param color_scale Color multiplier used when its flag is set.
+     */
+    void func_004A19C0(const LibVector4* position, const LibVector4* first_offset, const LibVector4* second_offset, const LibVector4* color_scale);
+
+    /**
+     * @brief Emit entries through the grid's secondary linked emitter, if it has one.
+     * @param position Position transformed when the position flag is set.
+     * @param first_offset First offset, transformed when its flag is set; its fourth component receives the grid's unk3C.
+     * @param second_offset Second offset, transformed when its flag is set.
+     * @param color_scale Color multiplier used when its flag is set.
+     */
+    void func_004A1B40(const LibVector4* position, LibVector4* first_offset, const LibVector4* second_offset, const LibVector4* color_scale);
+
+    /**
+     * @brief Emit entries through the grid's primary linked emitter.
+     * @param position Position transformed when the position flag is set.
+     * @param first_offset First offset, transformed when its flag is set.
+     * @param second_offset Second offset, transformed when its flag is set.
+     * @param color_scale Color multiplier used when its flag is set.
+     */
+    void func_004A1D10(const LibVector4* position, const LibVector4* first_offset, const LibVector4* second_offset, const LibVector4* color_scale);
+
+    /**
+     * @brief Emit entries through the grid's secondary linked emitter, if it has one.
+     * @param position Position transformed when the position flag is set.
+     * @param first_offset First offset, transformed when its flag is set; its fourth component receives the grid's unk3C.
+     * @param second_offset Second offset, transformed when its flag is set.
+     * @param color_scale Color multiplier used when its flag is set.
+     */
+    void func_004A1E90(const LibVector4* position, LibVector4* first_offset, const LibVector4* second_offset, const LibVector4* color_scale);
+
+    void func_00441B30(LibGridElement40* cell, LibGridRow40* row, s32 index, const LibGridVector4* source);
+
+    /**
+     * @brief Clear the cell word at offset 0x1C, then reset the cell through func_00441C10.
+     * @param state Cell.
+     * @param row Row passed on.
+     */
+    void func_00441C10(LibGridElement40* cell, LibGridRow40* row, s32 index, const LibGridVector4* source);
+
+    /**
+     * @brief Emit entries through the grid's primary linked emitter.
+     * @param position Position transformed when the position flag is set.
+     * @param first_offset First offset, transformed when its flag is set.
+     * @param second_offset Second offset, transformed when its flag is set.
+     * @param color_scale Color multiplier used when its flag is set.
+     */
+    void func_004471B0(const LibVector4* position, const LibVector4* first_offset, const LibVector4* second_offset, const LibVector4* color_scale);
+
+    /**
+     * @brief Emit entries through the grid's secondary linked emitter, if it has one.
+     * @param position Position transformed when the position flag is set.
+     * @param first_offset First offset, transformed when its flag is set; its fourth component receives the grid's unk3C.
+     * @param second_offset Second offset, transformed when its flag is set.
+     * @param color_scale Color multiplier used when its flag is set.
+     */
+    void func_00447330(const LibVector4* position, LibVector4* first_offset, const LibVector4* second_offset, const LibVector4* color_scale);
+
+    /**
+     * @brief Copy another grid's size and settings, reallocating this grid to match.
+     * @param other Grid to copy.
+     */
+    void func_00488040(const LibGridEmitter* other);
+
+    /**
+     * @brief Copy another grid's size and settings, reallocating this grid to match.
+     * @param other Grid to copy.
+     */
+    void func_0048B300(const LibGridEmitter* other);
+
+    /**
+     * @brief Copy another grid's size and settings, reallocating this grid to match.
+     * @param other Grid to copy.
+     */
+    void func_0048E480(const LibGridEmitter* other);
+
+    /**
+     * @brief Copy another grid's size and settings, reallocating this grid to match.
+     * @param other Grid to copy.
+     */
+    void func_00491820(const LibGridEmitter* other);
+
+    /**
+     * @brief Copy another grid's size and settings, reallocating this grid to match.
+     * @param other Grid to copy.
+     */
+    void func_00494AE0(const LibGridEmitter* other);
+
         void* cells;
         void* unk18;
         LibGridBitset* active;
@@ -821,10 +999,57 @@ class LibGridEmitter : public LibGridBase
         LibGridFrameRecord* frame_records;
 };
 
+class LibTransform;
+struct LibGridParticleOutput20;
+
 /** Grid emitter with two more words at 0xB0 that its settings copy carries over. */
 class LibGridEmitterB0 : public LibGridEmitter
 {
     public:
+    /**
+     * @brief Copy another grid's size, emission settings, frame data and the two words at 0xB0: the settings copy of
+     *        LibClass175900 (vtable slot 0xB4, also inherited by LibClass175830).
+     * @param other Grid to copy.
+     */
+    void func_0049DA60(const LibGridEmitterB0* other);
+
+    /**
+     * @brief Step the live particles of a grid with 0x80-byte cells (force field, colliders, trails) into draw records.
+     * @param capacity Draw records available.
+     * @param output Draw records; each live particle fills one row of the grid's columns.
+     * @return Draw records used.
+     */
+    s32 func_0049DB40(s32 capacity, LibGridParticleOutput20* output);
+
+    /**
+     * @brief Start a grid's emission pass: reset its cursor, copy the source's transposed transform, update its colliders
+     *        and force, and load the force, frame time and color limit into VU0.
+     * @param source Transform the grid emits from.
+     */
+    void func_0049E270(LibTransform* source);
+
+    /**
+     * @brief Copy another grid's size, emission settings, frame data and the two words at 0xB0: the settings copy of
+     *        LibClass175760 (vtable slot 0xB4, also inherited by LibClass175690).
+     * @param other Grid to copy.
+     */
+    void func_0049E360(const LibGridEmitterB0* other);
+
+    /**
+     * @brief Step the live particles of a grid with 0xB0-byte cells (force field, colliders, trails) into draw records.
+     * @param capacity Draw records available.
+     * @param output Draw records; each live particle fills one row of the grid's columns.
+     * @return Draw records used.
+     */
+    s32 func_0049E440(s32 capacity, LibGridParticleOutput20* output);
+
+    /**
+     * @brief Start a grid's emission pass: reset its cursor, copy the source's transposed transform, update its colliders
+     *        and force, and load the force, frame time and color limit into VU0.
+     * @param source Transform the grid emits from.
+     */
+    void func_0049EB80(LibTransform* source);
+
         void* unkb0;
         void* unkb4;
 };
@@ -1126,6 +1351,8 @@ class LibClass173F80 : public LibClass174120
         virtual ~LibClass173F80();
 };
 
+struct LibHistoryOutput30;
+
 /** Partial grid with vtable D_173CD0 in main data. */
 class LibClass173CD0 : public LibClass173DA0
 {
@@ -1137,7 +1364,14 @@ public:
     virtual ~LibClass173CD0();
 
     virtual void func_slot18();
+
+    /**
+     * @brief Copy the active cells' two vectors into an output batch, growing the vf26/vf27 bounds by each position.
+     * @param capacity Output-entry budget, counted in steps of the grid column count.
+     * @param output Output records.
+     * @return Entries used.
+     */
+    s32 func_0043D0D0(s32 capacity, LibHistoryOutput30* output);
 };
-#endif
 
 #endif

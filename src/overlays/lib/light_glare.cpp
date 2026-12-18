@@ -334,7 +334,7 @@ void* LibClass1728E0::func_00421650(void* cursor, float x, float y, u32 color, f
  *        random lengths per segment, tracking the longest.
  * @param builder Builder whose rays to allocate and fill.
  */
-extern "C" void func_00421D80(LibClass1728E0* builder)
+void func_00421D80(LibClass1728E0* builder)
 {
     builder->rays = new (0) LibLightRay[builder->unk1c];
 
@@ -1264,9 +1264,9 @@ void LibClass172960::build_packet(const void* matrix, void* context)
     cursor++;
     *cursor++ = 0x44;
     *cursor++ = GS_REGISTER_ALPHA_1;
-    *cursor++ = func_004DBCA0(display, 4);
+    *cursor++ = display->func_004DBCA0(4);
     *cursor++ = GS_REGISTER_TEST_1;
-    *cursor++ = func_004DBCA0(display, 1);
+    *cursor++ = display->func_004DBCA0(1);
     *cursor++ = GS_REGISTER_ZBUF_1;
     resident_packet_align_cursor(packet, reinterpret_cast<u8*>(cursor));
     packet_quadwords = resident_packet_end_unmask_path3(packet);

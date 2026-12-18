@@ -39,15 +39,9 @@
 
 void lib_quaternion_from_axis_angle(FieldVec4B* output, const LibVector4* axis_angle);
 
-void func_004CDA40(LibVector4* angles, const LibVector4* quaternion);
+void func_004CF1C0(const LibMatrix44Value* input, LibMatrix44Value* output);
 
-extern "C" void func_004CEF20(const LibMatrix44Value* input, LibMatrix44Value* output);
-
-void func_004CEFD0(const LibMatrix44Value* input, LibMatrix44Value* output);
-
-extern "C" void func_004CF1C0(const LibMatrix44Value* input, LibMatrix44Value* output);
-
-extern "C" void func_004CFF80(LibMatrix44Value* matrix);
+void func_004CFF80(LibMatrix44Value* matrix);
 
 // TODO: The target unrolls the recursion eight calls deep and calls the node count getter's out-of-line copy (kept
 // in text_0046AE20) at the last level, so the getter is inline in this unit and auto inlining runs at depth eight.
@@ -90,7 +84,7 @@ void LibTransform::update()
 
             LibVector4 angles;
             const float* camera_angles = camera->rotation_angles;
-            func_004CDA40(&angles, &orientation);
+            angles.func_004CDA40(&orientation);
 
             if (draw_flags & LIB_DRAW_FACE_CAMERA_X)
             {
@@ -117,25 +111,24 @@ void LibTransform::update()
 /**
  * @brief Mark the inverse as rebuilt and invert the transposed matrix, with the cheaper routine when the transform
  *        has no scale.
- * @param transform Transform whose inverse is rebuilt.
  */
-void func_004D9E70(LibTransform* transform)
+void LibTransform::func_004D9E70()
 {
     LibVector4 error;
 
-    vu0_start_microprogram_7f0_rows(&transform->transform);
-    transform->unk20e_2 = 1;
+    vu0_start_microprogram_7f0_rows(&this->transform);
+    unk20e_2 = 1;
     vu0_wait_microprogram();
     vu0_scale_error_vf6();
     vu0_read_vf6(&error);
 
     if (error.x < 1e-6f && error.y < 1e-6f && error.z < 1e-6f)
     {
-        func_004CEF20(&transform->transposed_transform, &transform->inverse_transform);
+        transposed_transform.func_004CEF20(&inverse_transform);
     }
     else
     {
-        func_004CF1C0(&transform->transposed_transform, &transform->inverse_transform);
+        func_004CF1C0(&transposed_transform, &inverse_transform);
     }
 }
 
@@ -154,7 +147,7 @@ void LibTransform::copy_offset_transform_state(const LibTransform* source)
     func_00479090(&offset_translation, source->get_offset_translation());
     lib_rebuild_offset_transform(this);
     lib_transform_set_dirty(this, 1);
-    func_004DA040(&offset_rotation, source->get_offset_rotation());
+    offset_rotation.func_004DA040(source->get_offset_rotation());
     lib_rebuild_offset_transform(this);
     lib_transform_set_dirty(this, 1);
     func_00479090(&offset_scale, source->get_offset_scale());
@@ -167,12 +160,11 @@ void LibTransform::copy_offset_transform_state(const LibTransform* source)
 
 /**
  * @brief Copy a complete local vector.
- * @param output Destination vector.
  * @param input Source vector.
  */
-extern "C" void func_004DA040(LibVector4* output, const LibVector4* input)
+void LibVector4::func_004DA040(const LibVector4* input)
 {
-    copy_vector(output, input);
+    copy_vector(this, input);
 }
 
 /**
@@ -189,7 +181,7 @@ void func_004DA050(LibTransform* object, float value)
 
     if ((object->unk20c & 0x200) && object->parent_transform != 0)
     {
-        value *= func_004DA0F0(object);
+        value *= object->func_004DA0F0();
     }
 
     if (object->get_draw_flags() & LIB_DRAW_FLAG_0020)
@@ -223,22 +215,21 @@ inline u16 func_004DA2B0(const LibTransform* object)
 
 /**
  * @brief Multiply the transform's factor by its parents' while they have flag 0x200 set.
- * @param transform Transform.
  * @return Combined factor.
  */
-extern "C" float func_004DA0F0(LibTransform* transform)
+float LibTransform::func_004DA0F0()
 {
-    if (func_004DA2B0(transform) & 0x200)
+    if (func_004DA2B0(this) & 0x200)
     {
-        if (transform->parent_transform != 0)
+        if (parent_transform != 0)
         {
-            return transform->unk200 * func_004DA0F0(transform->parent_transform);
+            return unk200 * parent_transform->func_004DA0F0();
         }
 
-        return transform->unk200;
+        return unk200;
     }
 
-    return transform->unk200;
+    return unk200;
 }
 #pragma pop
 
@@ -246,7 +237,7 @@ extern "C" float func_004DA0F0(LibTransform* transform)
  * @brief Mark each transform in the parent chain dirty.
  * @param object First transform, or null.
  */
-extern "C" void lib_invalidate_transform_chain(LibTransform* object)
+void lib_invalidate_transform_chain(LibTransform* object)
 {
     for (; object != 0; object = object->parent_transform)
     {
@@ -266,7 +257,7 @@ extern "C" void lib_invalidate_transform_chain(LibTransform* object)
  * @param include_root Nonzero to also turn the chain's root.
  * @param weight Fraction of each joint's full correction to apply.
  */
-extern "C" void lib_solve_ik_chain(LibTransform* end, const LibVector4* target, s32 links, s32 iterations, s32 include_root, float weight)
+void lib_solve_ik_chain(LibTransform* end, const LibVector4* target, s32 links, s32 iterations, s32 include_root, float weight)
 {
     LibVector4 position;
     LibVector4 start;
@@ -305,7 +296,7 @@ extern "C" void lib_solve_ik_chain(LibTransform* end, const LibVector4* target, 
                 break;
             }
 
-            func_004CEFD0(lib_get_parent_matrix(child), &inverse);
+            (lib_get_parent_matrix(child))->func_004CEFD0(&inverse);
             position.x = end->base_transform.m[0][3];
             position.y = end->base_transform.m[1][3];
             position.z = end->base_transform.m[2][3];
@@ -353,15 +344,14 @@ extern "C" void lib_solve_ik_chain(LibTransform* end, const LibVector4* target, 
 
 /**
  * @brief Extract the transform's translation column.
- * @param object Transform owner.
  * @return Translation coordinates with homogeneous component one.
  */
-extern "C" FieldVec4B func_004DA6F0(const LibTransform* object)
+FieldVec4B LibTransform::func_004DA6F0() const
 {
     FieldVec4B result;
-    result.x = object->transform.m[0][3];
-    result.y = object->transform.m[1][3];
-    result.z = object->transform.m[2][3];
+    result.x = transform.m[0][3];
+    result.y = transform.m[1][3];
+    result.z = transform.m[2][3];
     result.w = 1.0f;
     return result;
 }
@@ -371,41 +361,40 @@ extern "C" FieldVec4B func_004DA6F0(const LibTransform* object)
 /**
  * @brief Work out a transform's world position from its scale, rotation, translation, parent and offset, without
  *        touching its cached matrices.
- * @param object Transform.
  * @param position Receives the position, with w set to one.
  */
-extern "C" void func_004DA730(LibTransform* object, LibVector4* position)
+void LibTransform::func_004DA730(LibVector4* position)
 {
-    LibTransform* parent = object->parent_transform;
+    LibTransform* parent = parent_transform;
     const LibMatrix44Value* parent_matrix = parent != 0 ? &parent->base_transform : 0;
     LibMatrix44Value result;
 
-    vu0_load_scale_vf17(&object->scale);
-    vu0_load_rotation_vf5(&object->orientation);
-    vu0_load_translation_vf16(&object->translation);
+    vu0_load_scale_vf17(&scale);
+    vu0_load_rotation_vf5(&orientation);
+    vu0_load_translation_vf16(&translation);
     vu0_start_microprogram_728();
 
     if (parent_matrix != 0)
     {
         vu0_load_rows_vf1_vf3(parent_matrix);
-        ee_prefetch(&object->offset_transform);
+        ee_prefetch(&offset_transform);
         vu0_start_microprogram_ae8();
 
-        if (!(object->unk20c & LIB_TRANSFORM_FLAGS_01C0))
+        if (!(unk20c & LIB_TRANSFORM_FLAGS_01C0))
         {
             vu0_wait_microprogram();
             vu0_start_microprogram_830_scale_rows();
         }
 
         LibMatrix44Value* output = &result;
-        vu0_load_matrix_vf5_vf7_vf4(&object->offset_transform);
+        vu0_load_matrix_vf5_vf7_vf4(&offset_transform);
         vu0_multiply_store_result_vf4(output);
     }
     else
     {
         vu0_scale_rotation_rows();
         LibMatrix44Value* output = &result;
-        vu0_load_matrix_vf5_vf8(&object->offset_transform);
+        vu0_load_matrix_vf5_vf8(&offset_transform);
         vu0_multiply_store_result_vf8(output);
     }
 

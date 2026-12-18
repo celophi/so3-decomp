@@ -3,7 +3,6 @@
 
 #include "overlays/1070-00/text_001E2B40.h"
 
-#ifdef __cplusplus
 struct FieldEntry1C;
 
 /** Partial request base with three abstract handlers and a type byte. */
@@ -68,13 +67,11 @@ public:
     u8 unk34_0 : 1;
     u8 unk34_1_7 : 7;
 };
-#endif
-
 
 /** Partial element in the context-0x58 circular list. */
 typedef struct FieldFlagListElement
 {
-    FieldListNode link;
+    FieldResourceListNode link;
     u8 unk0c[8];
     u32 unk14;
     u32 unk18;
@@ -113,8 +110,6 @@ typedef struct FieldSource1BC
     u8 unk00[0x1BC];
     s32 unk1bc;
 } FieldSource1BC;
-
-
 
 /** Partial list element with an additional flag byte at offset 0x6D. */
 typedef struct FieldFlagElement6D
@@ -265,7 +260,7 @@ typedef struct FieldAlignedValue20
 /** Partial element of the context-0x34 list, with state and a signed key. */
 typedef struct FieldStateListElement3C
 {
-    FieldListNode link;
+    FieldResourceListNode link;
     u8 unk0c[9];
     u8 unk15;
     u8 unk16[0x26];
@@ -276,7 +271,7 @@ typedef struct FieldStateListElement3C
 typedef struct FieldContext34
 {
     u8 unk00[0x14];
-    FieldListNode unk14;
+    FieldResourceListNode unk14;
 } FieldContext34;
 
 /** A 28-byte queue record with byte flags and neutral word fields. */
@@ -374,8 +369,6 @@ typedef struct FieldVectorProduct560
     unsigned __int128 unk580;
 } FieldVectorProduct560;
 
-
-#ifdef __cplusplus
 /**
  * @brief Consume the queue update flag and advance past flagged records.
  * @param object Queue whose pending update and index state are processed.
@@ -416,8 +409,6 @@ static inline void advance_record_queue(Queue* object)
         }
     }
 }
-
-extern "C" {
 
 /**
  * @brief Store a supplied word unless it is the sentinel, then update the child.
@@ -482,7 +473,6 @@ void func_00206BF0(void);
  * @return First nonzero helper result, or zero when retries stop.
  */
 s32 func_002069A0(FieldClass16AB90* owner, u32 value, s32 mode);
-#endif
 
 /**
  * @brief Clear bit six of the receiver's flag word at offset 0x204.
@@ -593,7 +583,6 @@ void func_00209FA0(FieldContext58* object, u32 key, u32 value38, u32 value44, u3
  * @param source 16-byte aligned vector data to copy.
  */
 void func_0020CBF0(FieldVectorProduct560* object, const unsigned __int128* source);
-
 
 /**
  * @brief Multiply all four components of two aligned vectors.
@@ -783,7 +772,6 @@ FieldFlagListElement* func_00209E40(FieldContext58* object, u32 key);
  */
 s32 func_00203900(void* object);
 
-
 /**
  * @brief Clear the output value supplied as the seventh argument.
  * @param arg1 Unused argument.
@@ -850,7 +838,6 @@ void func_00206BE0(void* object);
  */
 s32 func_0020B400(void* object);
 
-
 /**
  * @brief Initialize the list element's self-relative pointer and state fields.
  * @param object List element to initialize.
@@ -865,7 +852,6 @@ void func_0020B1A0(FieldInitializedListElement* object);
  */
 s32 func_0020A9D0(const FieldSource1BC* object, s32 value);
 
-
 /**
  * @brief Return the fixed value 2.
  * @param object Receiver or first argument; unused.
@@ -879,9 +865,5 @@ s32 func_0020C480(void* object);
  * @return Address of the subobject at offset 0x120.
  */
 void* func_00206AA0(void* object);
-
-#ifdef __cplusplus
-}
-#endif
 
 #endif

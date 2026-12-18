@@ -4,7 +4,6 @@
 #include "types.h"
 #include "main/main.h"
 
-#ifdef __cplusplus
 /** Bit set of the grid's active cells, with vtable D_173F58 in main data after its data. */
 class LibGridBitset
 {
@@ -78,6 +77,5 @@ public:
         }
     }
 };
-#endif
 
 #endif

@@ -1,21 +1,19 @@
 #include "include_asm.h"
 #include "overlays/3253-00/text_003770D0.h"
 
-extern "C" void func_003AD020(void* object);
+void func_003AD020(void* object);
 
-extern "C" u32 func_4A0FC0(u32 value, const void* data);
+u32 func_4A0FC0(u32 value, const void* data);
 
-extern "C" void func_003AF250(void* object);
+void func_003AF250(void* object);
 
-extern "C" const u8 D_3E8618[];
+extern const u8 D_3E8618[];
 
 typedef struct ConstantByteSetterOwnertext_003770D0
 {
     u8 unk00[0x1AC];
     u8 unk1ac;
 } ConstantByteSetterOwnertext_003770D0;
-
-
 
 INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_003770D0", func_003770D0);
 
@@ -33,7 +31,7 @@ INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_003770D0", func_00377B
 
 INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_003770D0", func_00377BD0);
 
-extern "C" void func_00377D00(void* object)
+void func_00377D00(void* object)
 {
     struct NestedWordResultOwnertext_003770D0
     {
@@ -87,7 +85,7 @@ INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_003770D0", func_0037B7
 
 INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_003770D0", func_0037C060);
 
-extern "C" void func_0037C150(void* object)
+void func_0037C150(void* object)
 {
     u8* receiver = static_cast<u8*>(object);
     func_003AF250(receiver + 0xD0);

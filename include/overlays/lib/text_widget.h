@@ -7,15 +7,7 @@
 #include "overlays/lib/draw_widget.h"
 #include "overlays/lib/image_animation.h"
 
-#ifdef __cplusplus
 struct LibTextWidget;
-#else
-typedef struct LibTextWidget LibTextWidget;
-#endif
-
-#ifdef __cplusplus
-extern "C" {
-#endif
 
 /**
  * @brief Configure a text slot and its rectangle.
@@ -41,27 +33,6 @@ s32 lib_text_init_resource_rectangle(LibTextWidget* object, s32 slot, s32 key, u
 void lib_text_set_resource(LibTextWidget* object, s32 slot, u32 key, u8 flag);
 
 void lib_text_init_rectangle(LibTextWidget* object, float x, float y, float width, float height);
-#ifdef __cplusplus
-}
-#endif
-
-#ifdef __cplusplus
-
-/**
- * @brief Hand the widget's attached object to the resident release queue, then release its drawing storage.
- * @param widget Widget to clear.
- */
-extern "C" void func_004C7D00(LibTextWidget* widget);
-#endif
-
-/**
- * @brief Turn a button glyph code into the glyph of the pad button the player has mapped to it.
- * @param runtime Runtime holding the button map.
- * @param code Glyph code.
- * @return Glyph index.
- */
-extern "C" s32 func_00464EF0(FieldRuntime* runtime, s32 code);
-#ifdef __cplusplus
 
 /** One glyph's drawing state in a LibClass178780 batch. */
 struct LibGlyphDraw6C : public LibDrawState64
@@ -166,6 +137,66 @@ struct LibTextWidget : public LibDrawWidget
     /** @brief Finish drawing: lay out and draw the attached unkfc object's text. */
     void func_004C7010();
 
+    /**
+     * @brief Point the text widget at a keyed text of one of the runtime's resource slots and lay it out once.
+     * @param slot Resource slot index.
+     * @param key Key of the text in the slot's index.
+     */
+    void func_004C67C0(s32 slot, s32 key);
+
+    /**
+     * @brief Set the text widget up for free text: no resource slot, a 1024 by 1024 area and storage for the records.
+     * @param capacity Record capacity.
+     * @return Nonzero once the storage is allocated.
+     */
+    s32 func_004C6910(s32 capacity);
+
+    /**
+     * @brief Count the glyphs the widget's text lays out, expanding numbers, names and item names.
+     * @return Number of glyphs.
+     */
+    s32 func_004C6A40();
+
+    /**
+     * @brief Step the animation of every glyph that is animated and started before the widget's time.
+     * @return Whether a glyph was stepped.
+     */
+    bool func_004C71E0();
+
+    /**
+     * @brief Lay the widget's text out line by line into its records, applying the style codes, and restore the style the
+     *        text started with.
+     */
+    void func_004C74E0();
+
+    /**
+     * @brief Measure the widget's text.
+     * @param object Text widget.
+     */
+    void func_004C79C0();
+
+    /**
+     * @brief Hand the widget's attached object to the resident release queue, then release its drawing storage.
+     */
+    void func_004C7D00();
+
+    /**
+     * @brief Point the text widget at a keyed text of a resource slot: measure it, allocate its drawing storage and its
+     *        glyph states. Slot or key zero leaves the widget without text.
+     * @param slot Resource slot index.
+     * @param key Key of the text in the slot's index.
+     * @param flag Nonzero to reset the drawing state first.
+     * @return One, or zero when an allocation failed.
+     */
+    s32 func_004C7D40(s32 slot, u32 key, u8 flag);
+
+    /**
+     * @brief Lay out a pad-button glyph as a record at the pen and bind an animated glyph slot of the widget's batch to
+     *        it, reusing the slot already bound to this text position.
+     * @param text Text position of the glyph code.
+     */
+    void layout_button_glyph(const u8* text);
+
     LibListObject* unkfc;
     void* unk100;
     s32 glyph_count;
@@ -184,6 +215,5 @@ struct LibClass178720 : public LibTextWidget
     /** @brief Lay the text out and draw its records once, waiting for the texture upload when one is queued. */
     virtual void draw();
 };
-#endif
 
 #endif

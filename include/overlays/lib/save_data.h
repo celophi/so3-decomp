@@ -6,17 +6,11 @@
 #include "main/main.h"
 #include "overlays/lib/character.h"
 
-#ifdef __cplusplus
 struct LibClass1721B0;
 struct LibTrophyFlags;
-#else
-typedef struct LibClass1721B0 LibClass1721B0;
-typedef struct LibTrophyFlags LibTrophyFlags;
-#endif
 
 #define LIB_TROPHY_COUNT 300
 #define LIB_TROPHY_RECORD_SIZE 0xF10
-#ifdef __cplusplus
 
 #define LIB_SETTINGS_GRID_SIZE 10
 /** Node of a linked list of values; the head node holds no value. */
@@ -33,6 +27,17 @@ typedef struct LibValueNode
 /** Linked value list with its head node and value count. */
 typedef struct LibValueList
 {
+    /**
+     * @brief Append a value at the tail of a list.
+     * @param value Value to append.
+     */
+    void func_00411CC0(void* value);
+
+    /**
+     * @brief Delete every node after the head node and reset the count.
+     */
+    void func_00411D50();
+
     LibValueNode* head;
     s32 count;
 } LibValueList;
@@ -53,6 +58,11 @@ enum LibSealedRecordConstants
  */
 typedef struct LibSealedRecord
 {
+    /**
+     * @brief Encode a saved record and seal it with a fresh checksum; a damaged record is wiped instead.
+     */
+    void lib_seal_record();
+
     u8 unk00;
     u16 unk02;
     u32 unk04;
@@ -93,7 +103,6 @@ enum
     LIB_ENTRY_08 = 8,
     LIB_ENTRY_PADDING = 9
 };
-#endif
 
 typedef struct ByteSetterOwnertext_004095C0
 {
@@ -112,10 +121,6 @@ typedef struct ByteSetterOwnertext_004095C0
     u8 unk8d5[0x35];
     u8 unk90a;
 } ByteSetterOwnertext_004095C0;
-
-#ifdef __cplusplus
-extern "C" {
-#endif
 
 /**
  * @brief Follow count list links from the object's first node.
@@ -187,32 +192,6 @@ void func_0040FB00(void* object, u8 value);
  * @return The halfword at receiver offset 0x20.
  */
 s16 func_0040FAE0(void* object);
-#ifdef __cplusplus
-}
-#endif
-
-#ifdef __cplusplus
-
-extern "C" {
-/**
- * @brief Append a value at the tail of a list.
- * @param list List to extend.
- * @param value Value to append.
- */
-void func_00411CC0(LibValueList* list, void* value);
-
-/**
- * @brief Delete every node after the head node and reset the count.
- * @param list List to clear.
- */
-void func_00411D50(LibValueList* list);
-}
-
-#endif
-
-#ifdef __cplusplus
-extern "C" {
-#endif
 
 /**
  * @brief Compute the trophy flags' checksum from a seed: each flag, flipped by the seed's low bit, weighted by the
@@ -222,14 +201,12 @@ extern "C" {
  * @param checksum Receives the checksum.
  */
 void lib_trophy_flags_checksum(LibTrophyFlags* flags, const u32* seed, u32* checksum);
-#ifdef __cplusplus
 
 /**
  * @brief Store a trophy record's checksum in its first word, then encode the record in place.
  * @param record Decoded record (LIB_TROPHY_RECORD_SIZE bytes).
  */
 void lib_trophy_record_encode(void* record);
-#endif
 
 /**
  * @brief Compute the seeded checksum over a byte range.
@@ -239,11 +216,6 @@ void lib_trophy_record_encode(void* record);
  * @return Low sixteen bits of the resulting checksum.
  */
 u16 lib_compute_checksum(u16 seed, const void* data, s32 size);
-#ifdef __cplusplus
-}
-#endif
-
-#ifdef __cplusplus
 
 /** Value list with vtable D_001721E0 in main data. */
 class LibClass1721E0 : public LibValueList
@@ -325,6 +297,12 @@ struct LibTrophyFlags
 /** Partial 0x1C8-byte system settings (resident entry 1), with option bits and two checksummed blocks. */
 struct LibSystemSettings
 {
+    /**
+     * @brief Give the system settings their defaults: buttons, options, sealed record, trophy flags, protected values,
+     *        speaker angles from the sound system, colours, the settings grid and the factor counts.
+     */
+    void func_004588E0();
+
     LibSystemSettings()
     {
     }
@@ -379,6 +357,5 @@ struct LibSystemSettings
     u16 extra_key;
     LibTrophyFlags trophy_flags;
 };
-#endif
 
 #endif

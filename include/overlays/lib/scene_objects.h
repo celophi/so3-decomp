@@ -10,23 +10,18 @@
 #include "sdk/main/libgraph_0012EAC8.h"
 #include "overlays/lib/model.h"
 
-#ifdef __cplusplus
 class LibClass1734D0;
-#else
-typedef struct LibClass1734D0 LibClass1734D0;
-#endif
-
-#ifdef __cplusplus
 
 /** The renderer's occluders are LibClass1734D0 rectangles. */
 typedef LibClass1734D0 LibOccluder;
-#endif
 
 /**
  * @brief Work out the four corners of the rectangle from its half extents, in the xz plane at y zero.
  * @param object Rectangle; the corners' w is left alone.
  */
-extern "C" void func_00431020(LibClass1734D0* object);
+void func_00431020(LibClass1734D0* object);
+
+struct LibVector4;
 
 /** LibClass1734B0 entry of type 34 with two element arrays, with vtable D_173490 in main data. */
 class LibClass173490 : public LibClass1734B0
@@ -73,6 +68,23 @@ public:
 
     /** @brief Clear both element arrays and the two flags. */
     void clear_entries();
+
+    /**
+     * @brief Add a vector at a position, spread bilinearly over the four cells around it.
+     * @param position Position to add at.
+     * @param amount Vector to add.
+     */
+    void func_0042D9B0(const LibVector4* position, const LibVector4* amount);
+
+    /**
+     * @brief Find the grid cell a position falls in, in the space of the entry's transform, and where in the cell.
+     * @param position Position to look up.
+     * @param cell Receives the cell index (one cell of border on every side).
+     * @param x Receives the position across the cell, from 0 to 1.
+     * @param y Receives the position down the cell, from 0 to 1.
+     * @return One when the position is over the grid, otherwise zero.
+     */
+    s32 func_0042DCE0(const LibVector4* position, s32* cell, float* x, float* y);
 
     u32* unk30;
     u32* unk34;
@@ -184,6 +196,8 @@ public:
     LibVector4 unk230;
 };
 
+struct LibVector4;
+
 /** Light of type 0x704 with a position, a radius and two directions, with vtable D_173630 in main data. */
 class LibClass173630 : public LibClass1736C0
 {
@@ -211,6 +225,12 @@ public:
      * @return Light vector at unk290; zero for points out of reach.
      */
     virtual const LibVector4* func_slot88(const LibVector4* point, const LibVector4* normal);
+
+    /**
+     * @brief Pick a random point: unk260 plus unk230 plus a random fraction of axis, per component.
+     * @return The point (unk270).
+     */
+    LibVector4* func_00434330();
 
     LibVector4 view_position;
     LibVector4 unk230;
@@ -289,6 +309,8 @@ public:
     LibVector4 unk230;
 };
 
+struct LibVector4;
+
 /**
  * LibTransform of type 0x1100, with vtable D_1734D0 in main data: a rectangle in its local xz plane, given by its half
  * extents; I think these are occluders.
@@ -298,6 +320,14 @@ class LibClass1734D0 : public LibTransform
 public:
     /** @brief Construct the transform. */
     LibClass1734D0();
+
+    /**
+     * @brief Upload an occluder to VU0 data memory at a slot if it's in view.
+     * @param position Camera position, w one.
+     * @param slot First VU0 data qword to write.
+     * @return Nonzero when the occluder was uploaded.
+     */
+    s32 func_00431090(const LibVector4* position, s32 slot);
 
     float half_width;
     float half_depth;

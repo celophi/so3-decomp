@@ -28,12 +28,11 @@
 #include "overlays/lib/experience_table.h"
 #include "overlays/1067-00/hp_mp_gauge.h"
 #include "overlays/lib/item_allocation.h"
+#include "overlays/1067-00/selection_widgets.h"
+#include "overlays/lib/character.h"
+#include "overlays/lib/marker.h"
 
-extern "C" u16 func_00266B90(FieldClass1542D0* window, u16 category);
-
-extern "C" u8 func_0023B3B0(FieldState23B3A0* selector, u16 direction);
-
-extern "C" s32 func_0023B530(FieldClass153130* selector, u8 columns, u8 rows, u8 snap, u16 value, u8 wrap, float x, float y,
+s32 func_0023B530(FieldSelectionWidget* selector, u8 columns, u8 rows, u8 snap, u16 value, u8 wrap, float x, float y,
                              float x_step, float y_step);
 
 /** Menu manager prefix holding the active window directory. */
@@ -70,7 +69,7 @@ struct FieldWindowRuntime
     FieldBufferSlots* buffers;
 };
 
-extern "C" FieldWindowRuntime* D_001B643C;
+extern FieldWindowRuntime* D_001B643C;
 
 /** Header of a loaded menu resource. */
 struct FieldAlignedResource
@@ -86,9 +85,9 @@ struct FieldCodeRange
     s16 last;
 };
 
-extern "C" FieldCodeRange D_303C80[5];
+extern FieldCodeRange D_303C80[5];
 
-extern "C" s32 func_0026E2E0(s32 code);
+s32 func_0026E2E0(s32 code);
 
 /**
  * @brief Round a resource buffer up to its 128-byte aligned header.
@@ -407,36 +406,6 @@ void FieldClass15AE70::func_slotf0()
 {
 }
 
-extern "C" void func_0026ECC0(FieldCountedList* list, void* value);
-
-extern "C" void func_0026EB60(FieldCountedList* list, void* value);
-
-extern "C" void func_0026E970(FieldCountedList* list, void* value);
-
-extern "C" void func_0026E850(FieldCountedList* list, void* value);
-
-extern "C" void func_0026EC30(FieldCountedList* list, void* value);
-
-extern "C" void func_0026EA90(FieldCountedList* list, void* value);
-
-extern "C" void func_0026EA00(FieldCountedList* list, void* value);
-
-extern "C" void func_0026E8E0(FieldCountedList* list, void* value);
-
-extern "C" void func_0026E4E0(FieldCountedList* list, void* value);
-
-extern "C" s32 func_0023BE70(FieldClass1531D0* grid, s16 value, s8 limit, float x, float y);
-
-/**
- * @brief Work out a character's statistics again from the level, skills and equipment.
- * @param record Character record to update.
- * @param equipment Character equipment record.
- * @param candidate Item to try on in place of an equipped one, or null.
- * @param slot Slot the candidate goes in, or -1.
- * @return One, or zero when either record is null.
- */
-extern "C" s32 lib_character_recalculate_stats(LibCharacterRecord* record, LibCharacterEquipment* equipment, ItemCreationAllocationRecord* candidate, s32 slot);
-
 /** Partial FieldClass15AE70 window with vtable D_153ED0 in main data. */
 class FieldClass153ED0 : public FieldClass15AE70
 {
@@ -524,10 +493,10 @@ s32 FieldClass153ED0::func_slotf4(u32 slot)
     panel->unk8a = 1;
     panel->needs_redraw = 1;
     lib_container_attach_widget(FieldClass15AE70::unk10, panel);
-    func_0026ECC0(&unk14, panel);
+    unk14.func_0026ECC0(panel);
     LibTextWidget* text = new (0) LibTextWidget;
     text->init_resource_rectangle(16.0f, 12.0f, 500.0f, 100.0f, slot, 0xBE7, 0);
-    func_0026EB60(&unk2c, text);
+    unk2c.func_0026EB60(text);
     lib_container_attach_widget(FieldClass15AE70::unk10, text);
     return 1;
 }
@@ -537,13 +506,13 @@ FieldClass153ED0::~FieldClass153ED0()
 }
 
 /** @brief Queue the window for release through its callback-transform base. */
-void FieldClass153FD0::destroy()
+void FieldAttachedMessageWindow::destroy()
 {
     resident_enqueue_object(g_resident_release_queues, static_cast<LibCallbackTransform*>(this));
 }
 
 /** @brief Play the menu sound and notify the attached window when the text ends. */
-void FieldClass153FD0::func_00461970()
+void FieldAttachedMessageWindow::func_00461970()
 {
     if (window != 0)
     {
@@ -561,7 +530,7 @@ inline LibMessageWindow::~LibMessageWindow()
 #pragma push
 #pragma inline_depth(1)
 /** @brief Destroy the window. */
-FieldClass153FD0::~FieldClass153FD0()
+FieldAttachedMessageWindow::~FieldAttachedMessageWindow()
 {
 }
 
@@ -569,7 +538,7 @@ FieldClass153FD0::~FieldClass153FD0()
  * @brief Create the window attached to another window.
  * @param attached Window notified when the text ends.
  */
-FieldClass153FD0::FieldClass153FD0(FieldClass15AE70* attached) : window(0)
+FieldAttachedMessageWindow::FieldAttachedMessageWindow(FieldClass15AE70* attached) : window(0)
 {
     window = attached;
 }
@@ -616,6 +585,19 @@ public:
      */
     virtual s32 func_slotf4(u32 slot);
 
+    /**
+     * @brief Step the category selector and refill the list window for the new category.
+     * @param direction Direction passed to the selector.
+     */
+    void func_00266820(u16 direction);
+
+    /**
+     * @brief Fill the controller's item list with the recently used items, or with the owned items of one category.
+     * @param category Zero for the recent items, 1 to 4 for a category table.
+     * @return Number of items in the list.
+     */
+    u16 func_00266B90(u16 category);
+
     FieldState23B3A0* selector;
     FieldObject23B950* marker;
     u16 count;
@@ -658,7 +640,7 @@ static inline void fill_list(FieldClass1542D0* window)
 {
     u16 category = func_0023B3A0(window->selector);
     memset_guess(window->controller->unk58, 0, sizeof(window->controller->unk58));
-    u16 count = func_00266B90(window, category);
+    u16 count = window->func_00266B90(category);
     FieldClass1541B0* list = static_cast<FieldClass1541B0*>(window->func_slot4c());
 
     if (list != 0)
@@ -674,13 +656,10 @@ union FieldPanelColors
     LibWidgetColors4C5590 colors;
 } __attribute__((aligned(16)));
 
-extern "C" const FieldPanelColors D_303CA0;
+extern const FieldPanelColors D_303CA0;
 
-extern "C" void func_44B210(LibCallbackTransform* object);
-
-// TODO: the other units declare key and mode before the floats; only this order matches the call here.
-extern "C" s32 func_461FA0(LibMessageWindow* window, u32 source, float x, float y, float width, float height, s32 key,
-                           u32 mode, bool flag);
+// TODO: LibMessageWindow::setup takes key and mode before the floats, but this call only matches with them after.
+s32 func_461FA0(LibMessageWindow* window, u32 source, float x, float y, float width, float height, s32 key, u32 mode, bool flag);
 
 /** Field item detail window with vtable D_1540B0 in main data: name, description and a message window. Partial. */
 class FieldClass1540B0 : public FieldClass15AE70
@@ -732,7 +711,7 @@ public:
     FieldClass154AD0* controller;
     LibTextWidget* name;
     LibTextWidget* description;
-    FieldClass153FD0* message;
+    FieldAttachedMessageWindow* message;
     u16 index;
     u8 unkba[2];
     float x;
@@ -742,7 +721,7 @@ public:
     void* unkc8;
 };
 
-extern "C" u16 D_302AA0[];
+extern u16 D_302AA0[];
 
 /**
  * @brief Put a key at the front of the recent key list unless it's already listed, dropping the oldest.
@@ -901,7 +880,7 @@ void FieldClass1540B0::show_details(u32 visible)
         code = controller->unk58[index];
         lib_text_set_resource(name, func_slot54(), code + 40000, 0);
         lib_text_set_resource(description, func_slot54(), code + 20000, 0);
-        message = new (0) FieldClass153FD0(this);
+        message = new (0) FieldAttachedMessageWindow(this);
         func_461FA0(message, func_slot54(), 28.0f, 132.0f, 584.0f, 324.0f, code + 30000, 0x10000, false);
         LibMessageWindowText& text = message->text;
         text.unk524 = text.unk52c = 0.0f;
@@ -909,7 +888,7 @@ void FieldClass1540B0::show_details(u32 visible)
     }
     else if (message)
     {
-        func_44B210(&static_cast<LibCallbackTransform&>(*message));
+        lib_callback_transform_detach(&static_cast<LibCallbackTransform&>(*message));
         message->destroy();
         message = 0;
         func_00264ED0();
@@ -937,9 +916,9 @@ u8 FieldClass1540B0::func_slotb4()
     return 2;
 }
 
-void func_00265490(FieldObject15AD40* object, u8 value)
+void FieldObject15AD40::func_00265490(u8 value)
 {
-    object->unk12C = value;
+    unk12C = value;
 }
 
 /**
@@ -1413,42 +1392,41 @@ FieldClass1541B0::FieldClass1541B0(FieldClass154AD0* owner)
 
 /**
  * @brief Step the category selector and refill the list window for the new category.
- * @param window Category window.
  * @param direction Direction passed to the selector.
  */
-extern "C" void func_00266820(FieldClass1542D0* window, u16 direction)
+void FieldClass1542D0::func_00266820(u16 direction)
 {
-    if (window->selector == 0)
+    if (selector == 0)
     {
         return;
     }
 
-    if (func_0023B3B0(window->selector, direction) == 1)
+    if (reinterpret_cast<FieldSelectionWidget*>(selector)->move_selection(direction) == 1)
     {
         return;
     }
 
-    u16 selected = func_0023B3A0(window->selector);
-    highlight_category(window, selected);
-    FieldClass1541B0* list = static_cast<FieldClass1541B0*>(window->func_slot4c());
+    u16 selected = func_0023B3A0(selector);
+    highlight_category(this, selected);
+    FieldClass1541B0* list = static_cast<FieldClass1541B0*>(func_slot4c());
 
     if (list == 0)
     {
         return;
     }
 
-    fill_list(window);
+    fill_list(this);
     list->func_slot108(selected);
 }
 
 void FieldClass1542D0::func_slot6c()
 {
-    func_00266820(this, 1);
+    func_00266820(1);
 }
 
 void FieldClass1542D0::func_slot68()
 {
-    func_00266820(this, 0);
+    func_00266820(0);
 }
 
 u8 FieldClass1542D0::func_slotb4()
@@ -1483,10 +1461,10 @@ u8 FieldClass1542D0::func_slotb0()
     return 1;
 }
 
-extern "C" u16 D_3026C0[];
-extern "C" u16 D_3027B0[];
-extern "C" u16 D_3028D0[];
-extern "C" u16 D_302940[];
+extern u16 D_3026C0[];
+extern u16 D_3027B0[];
+extern u16 D_3028D0[];
+extern u16 D_302940[];
 
 /**
  * @brief Check whether the resident entry's bit for an item code is set.
@@ -1518,13 +1496,12 @@ static inline void store_code(FieldClass154AD0* controller, u16 index, u16 code)
 // TODO: Only matches at optimization level 4; I don't know what the rest of the file does differently.
 /**
  * @brief Fill the controller's item list with the recently used items, or with the owned items of one category.
- * @param window Category window.
  * @param category Zero for the recent items, 1 to 4 for a category table.
  * @return Number of items in the list.
  */
-extern "C" u16 func_00266B90(FieldClass1542D0* window, u16 category)
+u16 FieldClass1542D0::func_00266B90(u16 category)
 {
-    if (!window->controller)
+    if (!controller)
     {
         return 0;
     }
@@ -1536,7 +1513,7 @@ extern "C" u16 func_00266B90(FieldClass1542D0* window, u16 category)
     {
     case 0:
     {
-        FieldNameSection* section = static_cast<FieldNameSection*>(window->entry);
+        FieldNameSection* section = static_cast<FieldNameSection*>(entry);
 
         if (section)
         {
@@ -1549,7 +1526,7 @@ extern "C" u16 func_00266B90(FieldClass1542D0* window, u16 category)
 
                 if (code != 0 && code != 0x26B)
                 {
-                    store_code(window->controller, count, code);
+                    store_code(controller, count, code);
                     count++;
                 }
             }
@@ -1568,9 +1545,9 @@ extern "C" u16 func_00266B90(FieldClass1542D0* window, u16 category)
                 break;
             }
 
-            if (owns_item(window, code))
+            if (owns_item(this, code))
             {
-                store_code(window->controller, count, D_3026C0[index]);
+                store_code(controller, count, D_3026C0[index]);
                 count++;
             }
 
@@ -1589,9 +1566,9 @@ extern "C" u16 func_00266B90(FieldClass1542D0* window, u16 category)
                 break;
             }
 
-            if (owns_item(window, code))
+            if (owns_item(this, code))
             {
-                store_code(window->controller, count, D_3027B0[index]);
+                store_code(controller, count, D_3027B0[index]);
                 count++;
             }
 
@@ -1610,9 +1587,9 @@ extern "C" u16 func_00266B90(FieldClass1542D0* window, u16 category)
                 break;
             }
 
-            if (owns_item(window, code))
+            if (owns_item(this, code))
             {
-                store_code(window->controller, count, D_3028D0[index]);
+                store_code(controller, count, D_3028D0[index]);
                 count++;
             }
 
@@ -1631,9 +1608,9 @@ extern "C" u16 func_00266B90(FieldClass1542D0* window, u16 category)
                 break;
             }
 
-            if (owns_item(window, code))
+            if (owns_item(this, code))
             {
-                store_code(window->controller, count, D_302940[index]);
+                store_code(controller, count, D_302940[index]);
                 count++;
             }
 
@@ -1672,7 +1649,7 @@ struct FieldSelectorPoint
  * @param x_step Horizontal spacing.
  * @param y_step Vertical spacing.
  */
-static inline void setup_column_selector(FieldClass153130* selector, u8 rows, u16 value, const FieldSelectorPoint& origin, float x_step, float y_step)
+static inline void setup_column_selector(FieldSelectionWidget* selector, u8 rows, u16 value, const FieldSelectorPoint& origin, float x_step, float y_step)
 {
     func_0023B530(selector, 1, rows, 1, value, 1, origin.x, origin.y, x_step, y_step);
 }
@@ -1685,7 +1662,7 @@ static inline void setup_column_selector(FieldClass153130* selector, u8 rows, u1
  * @param origin Position of the first row.
  * @param step Spacing between rows.
  */
-static inline void setup_column_selector(FieldClass153130* selector, u8 rows, u16 value, const FieldSelectorPoint& origin, const FieldSelectorPoint& step)
+static inline void setup_column_selector(FieldSelectionWidget* selector, u8 rows, u16 value, const FieldSelectorPoint& origin, const FieldSelectorPoint& step)
 {
     setup_column_selector(selector, rows, value, origin, step.x, step.y);
 }
@@ -1710,7 +1687,7 @@ s32 FieldClass1542D0::func_slotf4(u32 slot)
         text->init_resource_rectangle(54.0f, y, 0.0f, 0.0f, slot, i + 0xBDF, 0);
         text->set_scale(0.9f, 0.9f);
         lib_container_attach_widget(FieldClass15AE70::unk10, text);
-        func_0026EB60(reinterpret_cast<FieldCountedList*>(&unk2c), text);
+        reinterpret_cast<FieldCountedList*>(&unk2c)->func_0026EB60(text);
         ItemCreationOptionResourceDisplay* display = new (0) ItemCreationOptionResourceDisplay;
 
         if (display)
@@ -1722,9 +1699,9 @@ s32 FieldClass1542D0::func_slotf4(u32 slot)
         }
     }
 
-    selector = reinterpret_cast<FieldState23B3A0*>(new (0) FieldClass153130);
-    setup_column_selector(reinterpret_cast<FieldClass153130*>(selector), count, 0, FieldSelectorPoint(12.0f, 28.0f), 0.0f, 32.0f);
-    lib_container_attach_widget(FieldClass15AE70::unk10, reinterpret_cast<FieldClass153130*>(selector));
+    selector = reinterpret_cast<FieldState23B3A0*>(new (0) FieldSelectionWidget);
+    setup_column_selector(reinterpret_cast<FieldSelectionWidget*>(selector), count, 0, FieldSelectorPoint(12.0f, 28.0f), 0.0f, 32.0f);
+    lib_container_attach_widget(FieldClass15AE70::unk10, reinterpret_cast<FieldSelectionWidget*>(selector));
     LibTextWidget* first = static_cast<LibTextWidget*>(static_cast<FieldListNode*>(func_0026EBF0(&unk2c, 0))->value);
     marker = reinterpret_cast<FieldObject23B950*>(new (0) FieldClass153170);
     func_0023B850(reinterpret_cast<FieldObject23B850*>(marker), reinterpret_cast<FieldTarget23B850*>(first), 0x288080);
@@ -1805,7 +1782,7 @@ public:
      */
     s32 create_resource_displays();
 
-    FieldObject23CEA0* grid;
+    FieldGridSelector* grid;
     LibSelectionCursor* cursor;
     FieldObject23BE00* marker;
     LibPoint2 origin;
@@ -1964,8 +1941,8 @@ s32 FieldClass1543D0::func_slotf4(u32 slot)
     LibTextWidget* first = new (0) LibTextWidget;
     LibTextWidget* second = new (0) LibTextWidget;
     LibTextWidget* third = new (0) LibTextWidget;
-    grid = new (0) FieldObject23CEA0;
-    cursor = new (0) FieldObject23CEA0;
+    grid = new (0) FieldGridSelector;
+    cursor = new (0) FieldGridSelector;
     marker = new (0) FieldObject23BE00;
 
     if (!panel || !grid || !first || !second || !third || !cursor)
@@ -1975,7 +1952,7 @@ s32 FieldClass1543D0::func_slotf4(u32 slot)
 
     lib_panel_init_rectangle(panel, 1, 0.0f, 0.0f, 170.0f, 128.0f, 88.0f);
     lib_container_attach_widget(FieldClass15AE70::unk10, panel);
-    func_0026ECC0(&unk14, panel);
+    unk14.func_0026ECC0(panel);
     first->init_resource_rectangle(58.0f, 19.0f, 0.0f, 0.0f, slot, 0xBD8, 0);
     second->init_resource_rectangle(58.0f, 51.0f, 0.0f, 0.0f, slot, 0xBD9, 0);
     third->init_resource_rectangle(58.0f, 83.0f, 0.0f, 0.0f, slot, 0xBDA, 0);
@@ -1985,20 +1962,20 @@ s32 FieldClass1543D0::func_slotf4(u32 slot)
     lib_container_attach_widget(FieldClass15AE70::unk10, first);
     lib_container_attach_widget(FieldClass15AE70::unk10, second);
     lib_container_attach_widget(FieldClass15AE70::unk10, third);
-    func_0026EB60(&unk2c, first);
-    func_0026EB60(&unk2c, second);
-    func_0026EB60(&unk2c, third);
+    unk2c.func_0026EB60(first);
+    unk2c.func_0026EB60(second);
+    unk2c.func_0026EB60(third);
     func_0023CE80(reinterpret_cast<FieldObject23CE80*>(grid), 1, 3);
     func_0023CE60(reinterpret_cast<FieldObject23CE80*>(grid), 0.0f, 32.0f);
     grid->unkF2 = 0;
     func_0023CF50(reinterpret_cast<FieldObject23CEB0*>(grid), 0, 184.0f, 301.0f);
-    func_0026E970(&unk74, grid);
+    unk74.func_0026E970(grid);
     func_0023CEB0(reinterpret_cast<FieldObject23CEB0*>(cursor), -128.0f, -128.0f);
-    func_0026E970(&unk74, cursor);
+    unk74.func_0026E970(cursor);
     cursor->unkad = 0;
     func_0023BB20(marker, reinterpret_cast<FieldObject23CEB0*>(grid), 0x288080, 58.0f, 19.0f, 48.0f, 1.0f);
     lib_container_attach_widget(FieldClass15AE70::unk10, marker);
-    func_0026E850(&unk8c, marker);
+    unk8c.func_0026E850(marker);
     create_resource_displays();
     s32 index = 0;
     s32 selected = grid->unk114;
@@ -2096,7 +2073,7 @@ public:
      */
     virtual s32 func_slotf4(u32 slot);
 
-    FieldObject23CEA0* grid;
+    FieldGridSelector* grid;
     LibSelectionCursor* cursor;
     s16 selected;
     u8 unkb2[2];
@@ -2280,8 +2257,8 @@ s32 FieldClass1544D0::func_slotf4(u32 slot)
     LibPanel* panel = new (0) LibPanel;
     LibTextWidget* first = new (0) LibTextWidget;
     LibTextWidget* second = new (0) LibTextWidget;
-    grid = new (0) FieldObject23CEA0;
-    cursor = new (0) FieldObject23CEA0;
+    grid = new (0) FieldGridSelector;
+    cursor = new (0) FieldGridSelector;
 
     if (!panel || !first || !second || ((grid == 0) | (cursor == 0)))
     {
@@ -2289,7 +2266,7 @@ s32 FieldClass1544D0::func_slotf4(u32 slot)
     }
 
     lib_panel_init_rectangle(panel, 1, 0.0f, 0.0f, 128.0f, 92.0f, 88.0f);
-    func_0026ECC0(&unk14, panel);
+    unk14.func_0026ECC0(panel);
     lib_container_attach_widget(FieldClass15AE70::unk10, panel);
     first->init_resource_rectangle(58.0f, 16.0f, 0.0f, 0.0f, slot, 0xBD6, 0);
     second->init_resource_rectangle(58.0f, 48.0f, 0.0f, 0.0f, slot, 0xBD7, 0);
@@ -2303,13 +2280,13 @@ s32 FieldClass1544D0::func_slotf4(u32 slot)
     second->set_scale(0.9f, 0.9f);
     lib_container_attach_widget(FieldClass15AE70::unk10, first);
     lib_container_attach_widget(FieldClass15AE70::unk10, second);
-    func_0026EB60(&unk2c, first);
-    func_0026EB60(&unk2c, second);
+    unk2c.func_0026EB60(first);
+    unk2c.func_0026EB60(second);
     marker = new (0) FieldObject23BE00;
     selected_width = 43.2f;
     func_0023BB20(marker, reinterpret_cast<FieldObject23CEB0*>(grid), 0x288080, 58.0f, 16.0f, selected_width, 1.0f);
     lib_container_attach_widget(FieldClass15AE70::unk10, marker);
-    func_0026E850(&unk8c, marker);
+    unk8c.func_0026E850(marker);
     func_0023CE80(reinterpret_cast<FieldObject23CE80*>(grid), 1, 2);
     func_0023CE60(reinterpret_cast<FieldObject23CE80*>(grid), 0.0f, 32.0f);
     grid->unkF2 = 0;
@@ -2324,10 +2301,10 @@ s32 FieldClass1544D0::func_slotf4(u32 slot)
         func_0023CF50(reinterpret_cast<FieldObject23CEB0*>(grid), 0, 184.0f, 364.0f);
     }
 
-    func_0026E970(&unk74, grid);
+    unk74.func_0026E970(grid);
     func_0023CEB0(reinterpret_cast<FieldObject23CEB0*>(cursor), -128.0f, -128.0f);
     cursor->unkad = 0;
-    func_0026E970(&unk74, cursor);
+    unk74.func_0026E970(cursor);
     return static_cast<u8>(create_resource_displays()) != 0;
 }
 
@@ -2482,11 +2459,11 @@ s32 FieldClass1545D0::func_slotf4(u32 slot)
     LibTextWidget* help = new (0) LibTextWidget;
     title->init_resource_rectangle(16.0f, 6.0f, 0.0f, 0.0f, slot, 0xBB8, 0);
     lib_container_attach_widget(FieldClass15AE70::unk10, title);
-    func_0026EB60(&unk2c, title);
+    unk2c.func_0026EB60(title);
     help->init_resource_rectangle(36.0f, 40.0f, 0.0f, 0.0f, slot, 0xBDE, 0);
     help->set_scale(0.65f, 0.65f);
     lib_container_attach_widget(FieldClass15AE70::unk10, help);
-    func_0026EB60(&unk2c, help);
+    unk2c.func_0026EB60(help);
     unkd4 = lib_text_measure_bounds(title)->width;
     left = 18.0f + unkd4;
     float margin = 32.0f;
@@ -2503,13 +2480,13 @@ s32 FieldClass1545D0::func_slotf4(u32 slot)
 
     lib_scissor_init_rectangle(clip, left, 0.0f, span, 56.0f);
     lib_container_attach_widget(FieldClass15AE70::unk10, clip);
-    func_0026EC30(&unk20, clip);
+    unk20.func_0026EC30(clip);
     text->init_resource_rectangle(start_x, 6.0f, 0.0f, 0.0f, slot, 0xBBA, 0);
     lib_container_attach_widget(FieldClass15AE70::unk10, text);
-    func_0026EB60(&unk2c, text);
+    unk2c.func_0026EB60(text);
     lib_scissor_init_reset(reset, 1);
     lib_container_attach_widget(FieldClass15AE70::unk10, reset);
-    func_0026EC30(&unk20, reset);
+    unk20.func_0026EC30(reset);
     func_slot60(0xBBA);
     indicator = new (0) LibListIndicator;
     upper_label = new (0) LibTextWidget;
@@ -2527,8 +2504,8 @@ s32 FieldClass1545D0::func_slotf4(u32 slot)
     lower_label->init_resource_rectangle(right - 12.0f, 370.0f, 0.0f, 0.0f, slot, 0x7EB, 0);
     lib_container_attach_widget(FieldClass15AE70::unk10, upper_label);
     lib_container_attach_widget(FieldClass15AE70::unk10, lower_label);
-    func_0026EB60(&unk2c, upper_label);
-    func_0026EB60(&unk2c, lower_label);
+    unk2c.func_0026EB60(upper_label);
+    unk2c.func_0026EB60(lower_label);
     upper_label->set_scale(1.1f, 1.1f);
     lower_label->set_scale(1.1f, 1.1f);
     unkd0 = 0;
@@ -2620,7 +2597,7 @@ static inline s32 checked_unk30(LibSystemSettings* settings)
  */
 s32 FieldClass1546D0::func_002691A0()
 {
-    LibSystemSettings* settings = reinterpret_cast<LibSystemSettings*>(g_field_context_ref->unk04);
+    LibSystemSettings* settings = reinterpret_cast<LibSystemSettings*>(g_field_context_ref->settings_record);
     u8 sealed;
 
     if ((u8)settings->unk25_bit6 == false || checked_difficulty(settings) == false)
@@ -2665,7 +2642,7 @@ s32 FieldClass1546D0::func_002691A0()
     }
     else
     {
-        value = checked_unk30(reinterpret_cast<LibSystemSettings*>(g_field_context_ref->unk04));
+        value = checked_unk30(reinterpret_cast<LibSystemSettings*>(g_field_context_ref->settings_record));
     }
 
     return value;
@@ -2709,7 +2686,7 @@ void FieldClass1546D0::func_slot5c()
         return;
     }
 
-    duration->set_unk00(checked_unk2c(reinterpret_cast<LibSystemSettings*>(g_field_context_ref->unk04)));
+    duration->set_unk00(checked_unk2c(reinterpret_cast<LibSystemSettings*>(g_field_context_ref->settings_record)));
     duration->set_seconds(duration->get_play_seconds());
     u32 hours = duration->hour_digit(0);
     LibObject174F20* number = static_cast<LibObject174F20*>(static_cast<FieldListNode*>(func_0026EB20(&unk38, 0))->value);
@@ -2731,7 +2708,7 @@ void FieldClass1546D0::func_slot5c()
     number = static_cast<LibObject174F20*>(static_cast<FieldListNode*>(func_0026EB20(&unk38, 4))->value);
     number->numeric_value = seconds_units;
     number->needs_redraw = 1;
-    u32 fol = checked_fol(reinterpret_cast<LibSystemSettings*>(g_field_context_ref->unk04));
+    u32 fol = checked_fol(reinterpret_cast<LibSystemSettings*>(g_field_context_ref->settings_record));
     number = static_cast<LibObject174F20*>(static_cast<FieldListNode*>(func_0026EB20(&unk38, 5))->value);
     number->numeric_value = fol;
     number->needs_redraw = 1;
@@ -2805,7 +2782,7 @@ s32 FieldClass1546D0::func_slotf4(u32 slot)
         label->init_resource_rectangle(16.0f + x, 12.0f, 0.0f, 0.0f, slot, i + 0xBD2, 0);
         label->set_tint(0x806080);
         lib_container_attach_widget(FieldClass15AE70::unk10, label);
-        func_0026EB60(&unk2c, label);
+        unk2c.func_0026EB60(label);
         label->set_scale(0.95f, 0.95f);
         label->visible = 0;
         ItemCreationOptionResourceDisplay* display = new (0) ItemCreationOptionResourceDisplay;
@@ -2853,11 +2830,11 @@ s32 FieldClass1546D0::func_slotf4(u32 slot)
         }
 
         lib_container_attach_widget(FieldClass15AE70::unk10, separator);
-        func_0026EB60(&unk2c, separator);
+        unk2c.func_0026EB60(separator);
         separator->set_scale(0.95f, 0.95f);
     }
 
-    duration->set_unk00(checked_unk2c(reinterpret_cast<LibSystemSettings*>(g_field_context_ref->unk04)));
+    duration->set_unk00(checked_unk2c(reinterpret_cast<LibSystemSettings*>(g_field_context_ref->settings_record)));
     duration->set_seconds(duration->get_play_seconds());
 
     for (s32 i = 0; i < 5; i++)
@@ -2889,7 +2866,7 @@ s32 FieldClass1546D0::func_slotf4(u32 slot)
         }
 
         lib_container_attach_widget(FieldClass15AE70::unk10, digit);
-        func_0026EA90(&unk38, digit);
+        unk38.func_0026EA90(digit);
         digit->set_scale(0.95f, 0.95f);
     }
 
@@ -2900,9 +2877,10 @@ s32 FieldClass1546D0::func_slotf4(u32 slot)
         return 0;
     }
 
-    lib_numeric_widget_init_rectangle(fol, checked_fol(reinterpret_cast<LibSystemSettings*>(g_field_context_ref->unk04)), slot, 0, 250.0f, 12.0f, 126.0f, 24.0f);
+    lib_numeric_widget_init_rectangle(fol, checked_fol(reinterpret_cast<LibSystemSettings*>(g_field_context_ref->settings_record)), slot, 0, 250.0f, 12.0f,
+                                      126.0f, 24.0f);
     lib_container_attach_widget(FieldClass15AE70::unk10, fol);
-    func_0026EA90(&unk38, fol);
+    unk38.func_0026EA90(fol);
     fol->set_scale(0.95f, 0.95f);
     LibObject174F20* counter = new (0) LibObject174F20;
 
@@ -2913,7 +2891,7 @@ s32 FieldClass1546D0::func_slotf4(u32 slot)
 
     lib_numeric_widget_init_rectangle(counter, func_002691A0(), slot, 0, 450.0f, 12.0f, 126.0f, 24.0f);
     lib_container_attach_widget(FieldClass15AE70::unk10, counter);
-    func_0026EA90(&unk38, counter);
+    unk38.func_0026EA90(counter);
     counter->set_scale(0.95f, 0.95f);
     return 1;
 }
@@ -3246,7 +3224,7 @@ static inline s32 character_flags(const LibCharacterRecord* record)
 static inline bool create_stepper(FieldClass1547D0* window)
 {
     float y = 78.0f + window->step / 2.0f;
-    window->stepper = new (0) FieldClass1531D0;
+    window->stepper = new (0) FieldSteppedGridSelector;
 
     if (!window->stepper)
     {
@@ -3257,9 +3235,9 @@ static inline bool create_stepper(FieldClass1547D0* window)
     func_0023CE60(reinterpret_cast<FieldObject23CE80*>(window->stepper), 0.0f, window->step);
     window->stepper->unkF2 = 0;
     window->stepper->unk119 = 0;
-    func_0023BE70(window->stepper, 0, 8, 204.0f, y);
+    window->stepper->func_0023BE70(0, 8, 204.0f, y);
     window->stepper->step = 1;
-    func_0026E8E0(&window->unk80, window->stepper);
+    window->unk80.func_0026E8E0(window->stepper);
     return true;
 }
 
@@ -3304,7 +3282,7 @@ s32 FieldClass1547D0::func_slotf4(u32 slot)
 
         lib_panel_init_rectangle(panel, 0, 0.0f, step * row, unkdc, step, 88.0f);
         lib_container_attach_widget(FieldClass15AE70::unk10, panel);
-        func_0026ECC0(&unk14, panel);
+        unk14.func_0026ECC0(panel);
         s32 id = lib_character_id(&records[row]);
 
         if (records[row].stat_limit_type == 0 && id != 0)
@@ -3332,7 +3310,7 @@ s32 FieldClass1547D0::func_slotf4(u32 slot)
             name->set_vertical_align(1);
             name->set_scale(0.85f, 0.85f);
             lib_container_attach_widget(FieldClass15AE70::unk10, name);
-            func_0026EA00(&unk44, name);
+            unk44.func_0026EA00(name);
 
             if (character_flags(&records[row]) & 5)
             {
@@ -3374,7 +3352,7 @@ s32 FieldClass1547D0::func_slotf4(u32 slot)
 
                 label->set_tint(0x806080);
                 lib_container_attach_widget(FieldClass15AE70::unk10, label);
-                func_0026EB60(&unk2c, label);
+                unk2c.func_0026EB60(label);
             }
 
             lib_character_recalculate_stats(&records[row], &record_inputs[row], 0, -1);
@@ -3482,14 +3460,14 @@ s32 FieldClass1547D0::func_slotf4(u32 slot)
 
             FieldClass159AB0* gauge = new (0) FieldClass159AB0;
             gauge->func_002BDF70(id, 0.0f, 0.0f);
-            gauge->func_002BD190(1, 0, 0, 0.0f, 0.0f, 0.0f);
+            gauge->init_at_origin(1, 0, 0, 0.0f, 0.0f, 0.0f);
             gauge->func_002BDF60(298.0f, 16.0f + (50.0f + step * row));
             gauge->row_spacing = 28.0f;
-            gauge->func_002BC370(0x80);
-            gauge->FieldClass159A70::unk04 = FieldClass15AE70::unk10;
+            gauge->allocate_packet(0x80);
+            gauge->FieldPacketBuilder::unk04 = FieldClass15AE70::unk10;
             gauge->set_scissor(172, 78, (s32)unkdc, (s32)(3.0f * step));
             lib_queue_display_object(g_field_runtime, gauge);
-            func_0026E4E0(&objects, gauge);
+            objects.func_0026E4E0(gauge);
             void* icons = field_get_aligned_allocation(D_001B643C->buffers, 0);
             s32 count = 0;
 
@@ -3560,7 +3538,7 @@ s32 FieldClass1547D0::func_slotf4(u32 slot)
             empty->set_horizontal_align(1);
             empty->set_vertical_align(1);
             lib_container_attach_widget(FieldClass15AE70::unk10, empty);
-            func_0026EB60(&unk2c, empty);
+            unk2c.func_0026EB60(empty);
         }
     }
 
@@ -3572,7 +3550,7 @@ s32 FieldClass1547D0::func_slotf4(u32 slot)
     func_slot18(0, 4);
     lib_scissor_init_reset(reset, 1);
     lib_container_attach_widget(FieldClass15AE70::unk10, reset);
-    func_0026EC30(&unk20, reset);
+    unk20.func_0026EC30(reset);
     return 1;
 }
 #pragma pop
@@ -3610,12 +3588,12 @@ void FieldClass1547D0::func_slot0c()
 {
     FieldListObject* item = 0;
 
-    while (func_0026E5F0(&objects, &item))
+    while (iterator_next(&objects, &item))
     {
-        item->func_001DD7B0();
+        item->release();
     }
 
-    func_0026E570(&objects);
+    reset_list(&objects);
     FieldClass15AE70::func_slot0c();
 }
 
@@ -3664,8 +3642,6 @@ void FieldClass1548D0::func_slot64()
     }
 }
 
-extern "C" void func_420D20(FieldObject23B950* object, u32 color);
-
 /**
  * @brief Highlight the selected row and dim the others, skipping row 8 in modes 2 and 3.
  * @param selected Selected row index.
@@ -3677,7 +3653,7 @@ void FieldClass1548D0::highlight_row(s32 selected)
 
     if (row_marker)
     {
-        func_420D20(row_marker, 0x288080);
+        reinterpret_cast<ItemCreationClass172870*>(row_marker)->set_bright_color(0x288080);
     }
 
     for (; node; node = node->next, index++)
@@ -3691,7 +3667,7 @@ void FieldClass1548D0::highlight_row(s32 selected)
                 if (row_marker)
                 {
                     func_0023B7E0(row_marker, reinterpret_cast<FieldTarget23B850*>(row));
-                    func_420D20(row_marker, 0x505050);
+                    reinterpret_cast<ItemCreationClass172870*>(row_marker)->set_bright_color(0x505050);
                 }
             }
             else
@@ -3785,7 +3761,7 @@ u8 FieldClass1548D0::func_slotb0()
 
         set_marker_brightness(marker, 64.0f);
         const LibPoint2& point = marker->position;
-        FieldObject23CEA0* grid = static_cast<FieldObject23CEA0*>(D_001B643C->unk10->unk14->unk2c);
+        FieldGridSelector* grid = static_cast<FieldGridSelector*>(D_001B643C->unk10->unk14->unk2c);
         snap_cursor(grid, point.x, point.y);
         snap_cursor(grid, 204.0f, 64.0f + (78.0f + 128.0f * party->selected_index));
         D_001B643C->unk10->unk14->unk29 = 1;
@@ -3866,7 +3842,7 @@ u8 FieldClass1548D0::func_slotb0()
  * @param grid Grid the cursor belongs to.
  * @param from Starting position.
  */
-static inline void open_cursor(LibSelectionCursor* cursor, FieldObject23CEA0* grid, const LibPoint2& from)
+static inline void open_cursor(LibSelectionCursor* cursor, FieldGridSelector* grid, const LibPoint2& from)
 {
     snap_cursor(cursor, from.x, from.y);
     snap_cursor(cursor, grid->position.x, grid->position.y);
@@ -4087,7 +4063,7 @@ void FieldClass1548D0::move_selection(u16 direction)
         return;
     }
 
-    if (func_0023B3B0(reinterpret_cast<FieldState23B3A0*>(marker), direction) == 1)
+    if (reinterpret_cast<FieldSelectionWidget*>(reinterpret_cast<FieldState23B3A0*>(marker))->move_selection(direction) == 1)
     {
         return;
     }
@@ -4250,7 +4226,7 @@ s32 FieldClass1548D0::func_slotf4(u32 slot)
         text->set_scale(0.9f * 0.95f, 0.9f * 0.95f);
         text->set_glyph_spacing(-1.0f);
         lib_container_attach_widget(FieldClass15AE70::unk10, text);
-        func_0026EB60(&unk2c, text);
+        unk2c.func_0026EB60(text);
 
         if (i == 8 && unkc6 == 0)
         {
@@ -4273,9 +4249,9 @@ s32 FieldClass1548D0::func_slotf4(u32 slot)
     }
 
     unka8 = D_001B643C->unk10->unk2a;
-    marker = reinterpret_cast<FieldWindowMarker*>(new (0) FieldClass153130);
-    setup_column_selector(reinterpret_cast<FieldClass153130*>(marker), 10, unka8, FieldSelectorPoint(16.0f, 28.0f), FieldSelectorPoint(0.0f, 32.0f));
-    lib_container_attach_widget(FieldClass15AE70::unk10, reinterpret_cast<FieldClass153130*>(marker));
+    marker = reinterpret_cast<FieldWindowMarker*>(new (0) FieldSelectionWidget);
+    setup_column_selector(reinterpret_cast<FieldSelectionWidget*>(marker), 10, unka8, FieldSelectorPoint(16.0f, 28.0f), FieldSelectorPoint(0.0f, 32.0f));
+    lib_container_attach_widget(FieldClass15AE70::unk10, reinterpret_cast<FieldSelectionWidget*>(marker));
     row_marker = reinterpret_cast<FieldObject23B950*>(new (0) FieldClass153170);
     LibTextWidget* row = static_cast<LibTextWidget*>(static_cast<FieldListNode*>(func_0026EBF0(&unk2c, unka8))->value);
     func_0023B850(reinterpret_cast<FieldObject23B850*>(row_marker), reinterpret_cast<FieldTarget23B850*>(row), 0x288080);
@@ -4290,7 +4266,7 @@ void FieldClass1548D0::func_slot0c()
 
     while (func_0026E7E0(&objects, &item))
     {
-        item->func_001DD7B0();
+        item->release();
     }
 }
 
@@ -4309,14 +4285,14 @@ FieldClass1548D0::FieldClass1548D0(FieldClass154AD0* owner)
     unkc6 = 0;
 
     // TODO: guessed shape; the game compares the flag's truth value against 1 and stores the controller twice.
-    if ((func_00217600(g_field_context_ref->context->unk38, 0x66A) != 0) == true)
+    if ((func_00217600(g_field_context_ref->context->script, 0x66A) != 0) == true)
     {
         unkc6 = 1;
     }
 
     ResidentContext* context = g_field_context_ref->context;
 
-    if (unkc6 && (context->unkd0 & 1))
+    if (unkc6 && (context->battle_options & 1))
     {
         unkc6 = 3;
     }
@@ -4495,7 +4471,7 @@ s32 FieldClass154AD0::on_resource_loaded(void* buffer)
     FieldAlignedResource* aligned = aligned_resource(buffer);
     s32 size = aligned->size + 0x80;
     void* previous = resident_get_allocation_heap();
-    void* heap = g_field_context_ref->context->unk70;
+    void* heap = g_field_context_ref->context->resident_heap;
     void* probe = resident_heap_allocate(heap, size);
 
     if (probe != 0)
@@ -4527,7 +4503,7 @@ u8 FieldClass154AD0::func_00264110()
 
     if (D_001B643C->session->refresh_characters)
     {
-        reinterpret_cast<FieldClass1516A0*>(g_field_context_ref->context->unk38)->refresh_field_character_state();
+        reinterpret_cast<FieldDisplayScript*>(g_field_context_ref->context->script)->refresh_field_character_state();
         D_001B643C->session->refresh_characters = 0;
     }
 
@@ -4538,7 +4514,7 @@ void FieldClass154AD0::func_slot5c()
 {
     if (unk1f8 != 0)
     {
-        unk1f8->func_001DD7B0();
+        unk1f8->release();
     }
 
     if (resource_slot != 0)
@@ -4548,12 +4524,12 @@ void FieldClass154AD0::func_slot5c()
 
     FieldClass153E30& receiver = *this;
     lib_object_detach_owner(&receiver);
-    func_001DD7B0();
+    release();
     FieldClass153E30::func_slot5c();
 }
 
 /** @brief Submit the receiver to the resident object queue. */
-void FieldClass154AD0::func_001DD7B0()
+void FieldClass154AD0::release()
 {
     FieldClass153E30* entry = this;
     resident_enqueue_object(g_resident_release_queues, entry);
@@ -4592,7 +4568,7 @@ FieldClass154AD0::FieldClass154AD0()
  * @param code Item code; three codes are first remapped to their replacements.
  * @return Index across the ranges, or -1 when the code is in none of them.
  */
-extern "C" s32 func_0026E2E0(s32 code)
+s32 func_0026E2E0(s32 code)
 {
     if (code == 0x2BB)
     {
@@ -4680,7 +4656,7 @@ FieldClass154BA0::FieldClass154BA0()
 
 FieldClass154BA0::~FieldClass154BA0()
 {
-    func_0026E570(this);
+    reset_list(this);
 
     if (head != 0)
     {
@@ -4691,10 +4667,9 @@ FieldClass154BA0::~FieldClass154BA0()
 
 /**
  * @brief Append a value at the tail of a list.
- * @param list List to extend.
  * @param value Value to append.
  */
-extern "C" void func_0026E4E0(FieldCountedList* list, void* value)
+void FieldCountedList::func_0026E4E0(void* value)
 {
     FieldListNode* node = new (0) FieldListNode;
 
@@ -4703,7 +4678,7 @@ extern "C" void func_0026E4E0(FieldCountedList* list, void* value)
         FieldListNode* tail;
         node->value = value;
         node->next = 0;
-        tail = list->head;
+        tail = head;
 
         while (tail->next != 0)
         {
@@ -4711,7 +4686,7 @@ extern "C" void func_0026E4E0(FieldCountedList* list, void* value)
         }
 
         tail->next = node;
-        list->count++;
+        count++;
     }
 }
 
@@ -4719,7 +4694,7 @@ extern "C" void func_0026E4E0(FieldCountedList* list, void* value)
  * @brief Delete every node after the head node and reset the count.
  * @param object List to clear.
  */
-extern "C" void func_0026E570(void* object)
+void reset_list(void* object)
 {
     FieldCountedList* list = (FieldCountedList*)object;
     FieldListNode* node = list->head->next;
@@ -4746,7 +4721,7 @@ extern "C" void func_0026E570(void* object)
  * @param item Receives the removed object.
  * @return One when an object was removed, otherwise zero.
  */
-extern "C" s32 func_0026E5F0(void* object, FieldListObject** item)
+s32 iterator_next(void* object, FieldListObject** item)
 {
     FieldCountedList* list = (FieldCountedList*)object;
     FieldListNode* node = list->head->next;
@@ -4794,7 +4769,7 @@ FieldClass154B90::~FieldClass154B90()
  * @brief Delete every node after the head node and reset the count.
  * @param object List to clear.
  */
-extern "C" void func_0026E760(void* object)
+void func_0026E760(void* object)
 {
     FieldCountedList* list = (FieldCountedList*)object;
     FieldListNode* node = list->head->next;
@@ -4821,7 +4796,7 @@ extern "C" void func_0026E760(void* object)
  * @param item Receives the removed object.
  * @return One when an object was removed, otherwise zero.
  */
-extern "C" s32 func_0026E7E0(void* object, FieldListObject** item)
+s32 func_0026E7E0(void* object, FieldListObject** item)
 {
     FieldCountedList* list = (FieldCountedList*)object;
     FieldListNode* node = list->head->next;
@@ -4843,10 +4818,9 @@ extern "C" s32 func_0026E7E0(void* object, FieldListObject** item)
 
 /**
  * @brief Append a value at the tail of a list.
- * @param list List to extend.
  * @param value Value to append.
  */
-extern "C" void func_0026E850(FieldCountedList* list, void* value)
+void FieldCountedList::func_0026E850(void* value)
 {
     FieldListNode* node = new (0) FieldListNode;
 
@@ -4855,7 +4829,7 @@ extern "C" void func_0026E850(FieldCountedList* list, void* value)
         FieldListNode* tail;
         node->value = value;
         node->next = 0;
-        tail = list->head;
+        tail = head;
 
         while (tail->next != 0)
         {
@@ -4863,16 +4837,15 @@ extern "C" void func_0026E850(FieldCountedList* list, void* value)
         }
 
         tail->next = node;
-        list->count++;
+        count++;
     }
 }
 
 /**
  * @brief Append a value at the tail of a list.
- * @param list List to extend.
  * @param value Value to append.
  */
-extern "C" void func_0026E8E0(FieldCountedList* list, void* value)
+void FieldCountedList::func_0026E8E0(void* value)
 {
     FieldListNode* node = new (0) FieldListNode;
 
@@ -4881,7 +4854,7 @@ extern "C" void func_0026E8E0(FieldCountedList* list, void* value)
         FieldListNode* tail;
         node->value = value;
         node->next = 0;
-        tail = list->head;
+        tail = head;
 
         while (tail->next != 0)
         {
@@ -4889,16 +4862,15 @@ extern "C" void func_0026E8E0(FieldCountedList* list, void* value)
         }
 
         tail->next = node;
-        list->count++;
+        count++;
     }
 }
 
 /**
  * @brief Append a value at the tail of a list.
- * @param list List to extend.
  * @param value Value to append.
  */
-extern "C" void func_0026E970(FieldCountedList* list, void* value)
+void FieldCountedList::func_0026E970(void* value)
 {
     FieldListNode* node = new (0) FieldListNode;
 
@@ -4907,7 +4879,7 @@ extern "C" void func_0026E970(FieldCountedList* list, void* value)
         FieldListNode* tail;
         node->value = value;
         node->next = 0;
-        tail = list->head;
+        tail = head;
 
         while (tail->next != 0)
         {
@@ -4915,16 +4887,15 @@ extern "C" void func_0026E970(FieldCountedList* list, void* value)
         }
 
         tail->next = node;
-        list->count++;
+        count++;
     }
 }
 
 /**
  * @brief Append a value at the tail of a list.
- * @param list List to extend.
  * @param value Value to append.
  */
-extern "C" void func_0026EA00(FieldCountedList* list, void* value)
+void FieldCountedList::func_0026EA00(void* value)
 {
     FieldListNode* node = new (0) FieldListNode;
 
@@ -4933,7 +4904,7 @@ extern "C" void func_0026EA00(FieldCountedList* list, void* value)
         FieldListNode* tail;
         node->value = value;
         node->next = 0;
-        tail = list->head;
+        tail = head;
 
         while (tail->next != 0)
         {
@@ -4941,16 +4912,15 @@ extern "C" void func_0026EA00(FieldCountedList* list, void* value)
         }
 
         tail->next = node;
-        list->count++;
+        count++;
     }
 }
 
 /**
  * @brief Append a value at the tail of a list.
- * @param list List to extend.
  * @param value Value to append.
  */
-extern "C" void func_0026EA90(FieldCountedList* list, void* value)
+void FieldCountedList::func_0026EA90(void* value)
 {
     FieldListNode* node = new (0) FieldListNode;
 
@@ -4959,7 +4929,7 @@ extern "C" void func_0026EA90(FieldCountedList* list, void* value)
         FieldListNode* tail;
         node->value = value;
         node->next = 0;
-        tail = list->head;
+        tail = head;
 
         while (tail->next != 0)
         {
@@ -4967,7 +4937,7 @@ extern "C" void func_0026EA90(FieldCountedList* list, void* value)
         }
 
         tail->next = node;
-        list->count++;
+        count++;
     }
 }
 
@@ -4994,10 +4964,9 @@ void* func_0026EB20(void* object, s32 count)
 
 /**
  * @brief Append a value at the tail of a list.
- * @param list List to extend.
  * @param value Value to append.
  */
-extern "C" void func_0026EB60(FieldCountedList* list, void* value)
+void FieldCountedList::func_0026EB60(void* value)
 {
     FieldListNode* node = new (0) FieldListNode;
 
@@ -5006,7 +4975,7 @@ extern "C" void func_0026EB60(FieldCountedList* list, void* value)
         FieldListNode* tail;
         node->value = value;
         node->next = 0;
-        tail = list->head;
+        tail = head;
 
         while (tail->next != 0)
         {
@@ -5014,7 +4983,7 @@ extern "C" void func_0026EB60(FieldCountedList* list, void* value)
         }
 
         tail->next = node;
-        list->count++;
+        count++;
     }
 }
 
@@ -5041,10 +5010,9 @@ void* func_0026EBF0(void* object, s32 count)
 
 /**
  * @brief Append a value at the tail of a list.
- * @param list List to extend.
  * @param value Value to append.
  */
-extern "C" void func_0026EC30(FieldCountedList* list, void* value)
+void FieldCountedList::func_0026EC30(void* value)
 {
     FieldListNode* node = new (0) FieldListNode;
 
@@ -5053,7 +5021,7 @@ extern "C" void func_0026EC30(FieldCountedList* list, void* value)
         FieldListNode* tail;
         node->value = value;
         node->next = 0;
-        tail = list->head;
+        tail = head;
 
         while (tail->next != 0)
         {
@@ -5061,16 +5029,15 @@ extern "C" void func_0026EC30(FieldCountedList* list, void* value)
         }
 
         tail->next = node;
-        list->count++;
+        count++;
     }
 }
 
 /**
  * @brief Append a value at the tail of a list.
- * @param list List to extend.
  * @param value Value to append.
  */
-extern "C" void func_0026ECC0(FieldCountedList* list, void* value)
+void FieldCountedList::func_0026ECC0(void* value)
 {
     FieldListNode* node = new (0) FieldListNode;
 
@@ -5079,7 +5046,7 @@ extern "C" void func_0026ECC0(FieldCountedList* list, void* value)
         FieldListNode* tail;
         node->value = value;
         node->next = 0;
-        tail = list->head;
+        tail = head;
 
         while (tail->next != 0)
         {
@@ -5087,6 +5054,6 @@ extern "C" void func_0026ECC0(FieldCountedList* list, void* value)
         }
 
         tail->next = node;
-        list->count++;
+        count++;
     }
 }

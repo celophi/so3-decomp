@@ -4,10 +4,6 @@
 #include "types.h"
 #include "overlays/lib/particle_grid.h"
 
-#ifdef __cplusplus
-extern "C" {
-#endif
-
 /** Return the mapped entry after the indexed 0x140-byte record. */
 void* func_004A08C0(const void* object, s32 index);
 
@@ -49,11 +45,6 @@ void func_004A0C60(void* object);
 
 /** Clear the word at receiver offset 0x2C and copy four aligned values from the source. */
 void func_004A06B0(void* object, const void* source);
-#ifdef __cplusplus
-}
-#endif
-
-#ifdef __cplusplus
 
 /** Partial grid with vtable D_177750 in main data. */
 class LibClass177750 : public LibClass173A40
@@ -231,6 +222,9 @@ class LibClass176FC0 : public LibClass177750
         }
 };
 
+class LibTransform;
+struct LibGridParticleOutput20;
+
 /** Partial LibClass176FC0 with vtable D_177090 in main data. */
 class LibClass177090 : public LibClass176FC0
 {
@@ -248,6 +242,22 @@ class LibClass177090 : public LibClass176FC0
         virtual void copy_settings(const LibClass173A40* source);
 
         virtual void func_slot18();
+
+    /**
+     * @brief Run each live particle's script and step it (force field, colliders, swirl, color jitter, trails) into
+     *        draw records.
+     * @param capacity Draw records available.
+     * @param output Draw records; each live particle fills one row of the grid's columns.
+     * @return Draw records used.
+     */
+    s32 func_0049ED80(s32 capacity, LibGridParticleOutput20* output);
+
+    /**
+     * @brief Start the grid's emission pass: reset its cursor, copy the source's transposed transform, update its
+     *        colliders and force, and load the force, frame time and color limit into VU0.
+     * @param source Transform the grid emits from.
+     */
+    void func_004A02D0(LibTransform* source);
 
         u8* unkb0;
         LibClass173490Entry* unkb4;
@@ -392,6 +402,5 @@ static inline LibGridVector4* lib_grid_cell_color(LibGridCell120View* cell)
 {
     return &cell->color;
 }
-#endif
 
 #endif

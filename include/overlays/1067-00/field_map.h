@@ -4,8 +4,7 @@
 #include "types.h"
 #include "overlays/1067-00/screen_transitions.h"
 
-#ifdef __cplusplus
-class FieldClass153730;
+class FieldMapWindow;
 struct LibAnimation;
 class LibCamera;
 class LibClass178F30;
@@ -14,19 +13,6 @@ class LibLightList;
 class LibScene;
 struct LibTextWidget;
 class LibTransform;
-#else
-typedef struct FieldClass153730 FieldClass153730;
-typedef struct LibAnimation LibAnimation;
-typedef struct LibCamera LibCamera;
-typedef struct LibClass178F30 LibClass178F30;
-typedef struct LibContainer LibContainer;
-typedef struct LibLightList LibLightList;
-typedef struct LibScene LibScene;
-typedef struct LibTextWidget LibTextWidget;
-typedef struct LibTransform LibTransform;
-#endif
-
-#ifdef __cplusplus
 
 /** Image file the overlay draws from: the texture key sits 0x24 bytes in. */
 typedef struct FieldValues24
@@ -53,7 +39,7 @@ struct FieldRecord302610
     u8 unk5;
 };
 
-/** Optional packet hook of FieldClass153730; build_packet calls slot 0xC with the image. */
+/** Optional packet hook of FieldMapWindow; build_packet calls slot 0xC with the image. */
 class FieldImageHook
 {
 public:
@@ -63,17 +49,17 @@ public:
      * @brief Add to the image's packet.
      * @param image Image whose packet is being built.
      */
-    virtual void build(FieldClass153730* image);
+    virtual void build(FieldMapWindow* image);
 };
 
 /** Packet batch drawn from one image file, with its completion callback at 0x90 (0x13E0 bytes). */
-class FieldClass153730 : public LibClass172000, public FieldClass1DD400
+class FieldMapWindow : public LibClass172000, public FieldCallback
 {
 public:
-    FieldClass153730();
+    FieldMapWindow();
 
     /** @brief Free the buffer and the packet buffer. */
-    virtual ~FieldClass153730();
+    virtual ~FieldMapWindow();
 
     /**
      * @brief Report this object's default list kind.
@@ -96,20 +82,64 @@ public:
      * @brief Release the image's texture and finish the packet.
      * @param argument Unused.
      */
-    virtual void func_001DDB30(void* argument);
+    virtual void on_notify(void* argument);
 
     /**
      * @brief Set the packet size and allocate the packet buffer.
      * @param quadwords Packet size in quadwords.
      */
-    void func_00253580(s32 quadwords);
+    void allocate_packet(s32 quadwords);
 
     /**
      * @brief Set up the image buffer, then count the current area's scene flags and find its D_302610 record.
      * @param buffer Image buffer; values points at its first 128-byte boundary.
      * @param unused Unused.
      */
-    void func_00253600(void* buffer, u32 unused);
+    void setup_image(void* buffer, u32 unused);
+
+    /**
+     * @brief Mark every visible event shape on the map with a triangle, coloured by the shape's kind; on maps with
+     *        hidden areas, only shapes in explored cells are shown.
+     */
+    void draw_event_markers();
+
+    /**
+     * @brief Draw a marker for every visible actor on the map: enemies fade with distance, exits and items pulse, and each
+     *        marker gets a dark outline. On maps with hidden areas only explored cells are shown.
+     */
+    void draw_actor_markers();
+
+    /**
+     * @brief Draw the player on the map: a cone showing the camera's heading and field of view, then a pulsing arrow with
+     *        a shadow that points where the player faces.
+     * @param camera Camera the cone follows.
+     */
+    void draw_player_marker(const LibCamera* camera);
+
+    /**
+     * @brief Fit a requested view rectangle to the image: centre the image when it is smaller than the view, otherwise
+     * scroll it to the image's origin plus its offset, clamped to the image.
+     * @param x Requested left edge.
+     * @param y Requested top edge.
+     * @param width Requested width.
+     * @param height Requested height.
+     */
+    void fit_view(s32 x, s32 y, s32 width, s32 height);
+
+    /**
+     * @brief Build the field map's packet: upload the image blocks in view, draw them, then draw the markers.
+     *
+     * Maps with flag bit 0 only show the cells whose bit is set in the save data's section, joined into horizontal runs.
+     * @param matrix Camera passed on to the marker pass.
+     */
+    void build_map_packet(const void* matrix);
+
+    /**
+     * @brief Build the image's fade colour from its alpha.
+     * @param highlighted Nonzero for the highlighted colour.
+     * @return Packed colour with the scaled alpha in the top byte; undefined for modes other than 0 and 1.
+     */
+    u32 update_fade_colour(s32 highlighted);
 
     u8 unk94[0xC];
     float matrix[4][4];
@@ -129,7 +159,7 @@ public:
     s32 request_height;
     u8* unk118;
     FieldValues24* values;
-    FieldClass1525F0* packet;
+    FieldGsPacket* packet;
     FieldImageHook* hook;
     const FieldRecord302610* unk128;
     LibContainer* container;
@@ -183,7 +213,6 @@ public:
     u8 unk13db;
     u8 unk13dc[4];
 };
-#endif
 
 /**
  * @brief Build a UV value that points at a texel's centre.

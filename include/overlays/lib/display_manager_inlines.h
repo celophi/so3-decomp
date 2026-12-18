@@ -3,8 +3,6 @@
 
 #include "overlays/lib/display_manager.h"
 
-#ifdef __cplusplus
-
 /** @brief Start with nothing displayed and object kind bit 2 set. */
 inline LibClass178F30::LibClass178F30()
 {
@@ -13,7 +11,5 @@ inline LibClass178F30::LibClass178F30()
     effect_enabled = 0;
     object_kind |= 4;
 }
-
-#endif
 
 #endif

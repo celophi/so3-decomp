@@ -8,13 +8,13 @@
  * @brief Report this object's default list kind.
  * @return Always 3.
  */
-s32 FieldClass157160::get_default_list_kind()
+s32 FieldListWindowOpener::get_default_list_kind()
 {
     return 3;
 }
 
 /** @brief Detach the object and queue it on the resident release queue. */
-void FieldClass157160::func_001DD7B0()
+void FieldListWindowOpener::release()
 {
     lib_object_detach_owner(this);
     resident_enqueue_object(g_resident_release_queues, this);
@@ -37,42 +37,41 @@ inline LibClass1722E0::LibClass1722E0()
 #pragma inline_depth(1)
 /**
  * @brief Load the window's resource slot, then create and open the two-line list window, widening it to its text.
- * @param object Owner of the window.
  * @return One once the window exists, or zero when the resource or the window can't be created.
  */
-extern "C" s32 func_00291450(FieldClass157160* object)
+s32 FieldListWindowOpener::open_list_window()
 {
-    if (!object->resource_slot)
+    if (!resource_slot)
     {
-        void* data = func_00201EA0(g_field_context_ref->context->unk2c, 0x535953, 0, 0);
+        void* data = g_field_context_ref->context->archives->find_entry_data(0x535953, 0, 0);
 
         if (!data)
         {
             return 0;
         }
 
-        object->resource_slot = lib_load_resource_slot(g_field_runtime, (void*)(((u32)data + 127) & ~127));
+        resource_slot = lib_load_resource_slot(g_field_runtime, (void*)(((u32)data + 127) & ~127));
 
-        if (!object->resource_slot)
+        if (!resource_slot)
         {
             return 0;
         }
     }
 
-    if (!object->window)
+    if (!this->window)
     {
-        object->window = new (0) FieldClass157180;
+        this->window = new (0) FieldListWindow;
 
-        if (!object->window)
+        if (!this->window)
         {
             return 0;
         }
 
-        object->window->init(120.0f, 190.0f, 400.0f, 84.0f, 2, 0, 0);
-        object->window->unk13fc = 0;
-        object->window->add_item(object->resource_slot, 5);
-        object->window->add_item(object->resource_slot, 4);
-        FieldClass157180* window = object->window;
+        this->window->init(120.0f, 190.0f, 400.0f, 84.0f, 2, 0, 0);
+        this->window->unk13fc = 0;
+        this->window->add_item(resource_slot, 5);
+        this->window->add_item(resource_slot, 4);
+        FieldListWindow* window = this->window;
         float widest = 0.0f;
 
         for (s32 i = 0; i < window->item_count; i++)
@@ -92,8 +91,8 @@ extern "C" s32 func_00291450(FieldClass157160* object)
             window->unk16c.set_width(widest);
         }
 
-        object->window->unkab = 1;
-        lib_queue_display_object(g_field_runtime, object->window);
+        this->window->unkab = 1;
+        lib_queue_display_object(g_field_runtime, this->window);
     }
 
     return 1;
@@ -101,9 +100,9 @@ extern "C" s32 func_00291450(FieldClass157160* object)
 #pragma pop
 
 /** @brief Run the list window and release this object once it has closed. */
-void FieldClass157160::update()
+void FieldListWindowOpener::update()
 {
-    FieldClass157180* list = window;
+    FieldListWindow* list = window;
 
     if (!list)
     {
@@ -114,23 +113,23 @@ void FieldClass157160::update()
     {
     case 0:
     {
-        ResidentContextObject38* state = g_field_context_ref->context->unk38;
+        ResidentContextScript* state = g_field_context_ref->context->script;
 
         switch (list->unk13f4)
         {
         case -1:
-            state->unk14 = 10.0f;
+            state->wait_timer = 10.0f;
             return;
         case 0:
         case 2:
-            state->unk424 = 0;
+            state->list_window_result = 0;
             break;
         default:
-            state->unk424 = 1;
+            state->list_window_result = 1;
             break;
         }
 
-        state->unk14 = 0.0f;
+        state->wait_timer = 0.0f;
         unk1c = 2;
         break;
     }
@@ -146,7 +145,7 @@ void FieldClass157160::update()
                 window = 0;
             }
 
-            func_001DD7B0();
+            release();
         }
 
         break;
@@ -155,7 +154,7 @@ void FieldClass157160::update()
 }
 
 /** @brief Release the window's resource slot and clear the context's reference. */
-FieldClass157160::~FieldClass157160()
+FieldListWindowOpener::~FieldListWindowOpener()
 {
     if (resource_slot)
     {
@@ -163,16 +162,16 @@ FieldClass157160::~FieldClass157160()
         resource_slot = 0;
     }
 
-    g_field_context_ref->context->unk38->unk5d4 = 0;
+    g_field_context_ref->context->script->list_opener = 0;
 }
 
 /** @brief Start with no window or resource slot, then open the window. */
-FieldClass157160::FieldClass157160()
+FieldListWindowOpener::FieldListWindowOpener()
 {
     window = 0;
     resource_slot = 0;
     unk1c = 0;
-    func_00291450(this);
+    open_list_window();
 }
 
 // TODO: Lib keeps this destructor out of line, but the field inlines it here, so it is only inline in this unit.
@@ -182,7 +181,7 @@ inline LibClass174F70::~LibClass174F70()
 }
 
 /** @brief Destroy the list window. */
-FieldClass157180::~FieldClass157180()
+FieldListWindow::~FieldListWindow()
 {
 }
 
@@ -190,6 +189,6 @@ FieldClass157180::~FieldClass157180()
  * @brief Ignore the chosen item.
  * @param result Chosen item number; unused.
  */
-void FieldClass157180::func_004662A0(s32 result)
+void FieldListWindow::func_004662A0(s32 result)
 {
 }

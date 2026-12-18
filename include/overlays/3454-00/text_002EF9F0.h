@@ -3,10 +3,6 @@
 
 #include "types.h"
 
-#ifdef __cplusplus
-extern "C" {
-#endif
-
 void func_002F5480(void* object);
 
 /** Initialize the object and store the resolved field value at offset 0x600. */
@@ -69,7 +65,6 @@ void func_002F4E30(void* object);
  */
 void func_002F4E40(void* object);
 
-
 /** Store the byte constant at receiver offset 0x39D. */
 void func_002F41D0(void* object);
 
@@ -77,9 +72,5 @@ void func_002F41D0(void* object);
 void func_002F44B0(void* object);
 
 void func_002F4680(void* object);
-
-#ifdef __cplusplus
-}
-#endif
 
 #endif

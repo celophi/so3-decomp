@@ -5,7 +5,6 @@ s32 func_00291A40(void* object);
 
 void func_002A0720(void* object, s32 state);
 
-
 struct Obj27E060
 {
     u8 unk000[0x561];

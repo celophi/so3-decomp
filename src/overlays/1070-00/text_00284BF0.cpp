@@ -2,69 +2,73 @@
 #include "overlays/1070-00/text_002649B0.h"
 #include "overlays/1070-00/text_001E2B40.h"
 #include "include_asm.h"
+#include "overlays/1067-00/movie_player.h"
+#include "overlays/1067-00/foot_placement.h"
+#include "overlays/1067-00/script_list_window.h"
+#include "overlays/1067-00/retained_resource_loader.h"
 
-extern "C" void* D_001B6620;
+extern void* D_001B6620;
 
-extern "C" void func_121E80(void* owner, void* object);
+void func_121E80(void* owner, void* object);
 
-extern "C" u64 D_4FC540[];
-extern "C" float D_001B66B4;
-extern "C" FieldContextRef* D_001B64B0;
+extern u64 D_4FC540[];
+extern float D_001B66B4;
+extern FieldContextRef* D_001B64B0;
 
-extern "C" void func_4EA1E0(void);
+void func_4EA1E0(void);
 
-extern "C" void* g_renderer;
+extern void* g_renderer;
 
-extern "C" u32 func_120ED0(void* object);
+u32 func_120ED0(void* object);
 
-extern "C" void func_441010(void* object);
+void func_441010(void* object);
 
-extern "C" void func_441070(void* object);
+void func_441070(void* object);
 
-extern "C" void func_4DC5C0(void);
+void func_4DC5C0(void);
 
-extern "C" void func_002776B0(void* object);
+void func_002776B0(void* object);
 
-extern "C" void func_002881D0(void* object);
+void func_002881D0(void* object);
 
-extern "C" s32 func_002064D0(void* object);
+s32 func_002064D0(void* object);
 
-extern "C" void func_00248FD0(void* object, u32 value, u32 nextValue);
+void func_00248FD0(void* object, u32 value, u32 nextValue);
 
-extern "C" void func_002783E0(void* object, float first, float second, float third);
+void func_002783E0(void* object, float first, float second, float third);
 
-extern "C" void func_002772B0(void* object, u32 value);
+void func_002772B0(void* object, u32 value);
 
-extern "C" void func_0020CE90(void* object, u32 value);
+void func_0020CE90(void* object, u32 value);
 
-extern "C" void func_001FCB70(void* object, float value);
+void func_001FCB70(void* object, float value);
 
-extern "C" void func_001FCB00(void* object, u32 value);
+void func_001FCB00(void* object, u32 value);
 
-extern "C" void func_00273B00(void* object, u32 value);
+void func_00273B00(void* object, u32 value);
 
-extern "C" void func_00276D80(void* object, float value);
+void func_00276D80(void* object, float value);
 
-extern "C" void func_0020A000(FieldContext58* context, u32 first, u32 second);
+void func_0020A000(FieldContext58* context, u32 first, u32 second);
 
-extern "C" void func_00223580(void* owner, void* object);
+void func_00223580(void* owner, void* object);
 
-extern "C" void* __vt__16FieldClass16AB80;
+extern void* __vt__16FieldClass16AB80;
 
-extern "C" void func_4441E0(void* object);
+void func_4441E0(void* object);
 
-extern "C" u8 D_171680[];
-extern "C" u8 D_171690[];
+extern u8 D_171680[];
+extern u8 D_171690[];
 
-extern "C" void func_123230(void);
+void func_123230(void);
 
-extern "C" u8 D_16C380[];
+extern u8 D_16C380[];
 
-extern "C" void func_0025A0C0(void* target, u32 nested_value, u32 receiver_value);
+void func_0025A0C0(void* target, u32 nested_value, u32 receiver_value);
 
-extern "C" void func_0025A230(void* target, u32 nested_value, u32 receiver_value);
+void func_0025A230(void* target, u32 nested_value, u32 receiver_value);
 
-extern "C" s32 func_108030(void* object, u32 first, u32 second, u32 third, u32 fourth);
+s32 func_108030(void* object, u32 first, u32 second, u32 third, u32 fourth);
 
 /** Partial receiver initialized by func_00288210. */
 struct FieldClassStateAB80
@@ -149,8 +153,6 @@ struct FieldThreeFloatValueSource
     float unk20;
     float unk24;
 };
-
-
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", func_00284BF0);
 
@@ -252,7 +254,7 @@ s32 func_00288180(const FieldReceiver78* object)
  * @param object Receiver to initialize.
  * @return The initialized receiver.
  */
-extern "C" FieldClassStateAB80* func_00288190(FieldClassStateAB80* object)
+FieldClassStateAB80* func_00288190(FieldClassStateAB80* object)
 {
     func_002881D0(object);
     object->vtable = D_171690;
@@ -272,7 +274,7 @@ void* func_00288210(void* object)
     return object;
 }
 
-extern "C" void* __vt__16FieldClass16AB70;
+extern void* __vt__16FieldClass16AB70;
 
 void* func_00288250(void* object)
 {
@@ -294,7 +296,7 @@ s32 func_00288650(const void* sentinel, const void* node)
     return sentinel == node;
 }
 
-FieldListNode* func_00288660(const FieldListNode* node)
+FieldResourceListNode* func_00288660(const FieldResourceListNode* node)
 {
     return node->next;
 }
@@ -614,7 +616,7 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", func_0028A8
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", func_0028AFB0);
 
-s32 func_0028B040(void* object)
+s32 resident_sound_is_stream_state_set(void* object)
 {
     void* target = *(void**)object;
     return func_108030(target, 0, 0, 0, 1) != 0;
@@ -708,11 +710,25 @@ void func_0028B240(FieldContext38* object)
     object->unk5c0 = 0;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", func_0028B250);
+/**
+ * @brief Set the object's key pair, unless the first key is already set, and mark it changed.
+ * @param first New first key.
+ * @param second New second key.
+ */
+void FieldClass157040::set_key_pair(s32 first, u32 second)
+{
+    if (unk20 != first)
+    {
+        unk20 = first;
+        unk24 = second;
+        unk30_0 = 1;
+        unk30_2 = 0;
+    }
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", func_0028B2A0);
 
-extern "C" void* __vt__16FieldClass16AB60;
+extern void* __vt__16FieldClass16AB60;
 
 void* func_0028B380(void* object)
 {
@@ -748,7 +764,7 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", func_0028B5
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", func_0028B6B0);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", func_0028B760);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", __dt__20FieldRecordSelectionFv);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", func_0028B7B0);
 
@@ -760,17 +776,111 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", func_0028BB
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", func_0028BB60);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", func_0028C830);
+/**
+ * @brief Apply a packed mode, flags, and three floats to the look-at helper.
+ * @param index Selected index, or -1.
+ * @param mode Mode byte; a low nibble of 0xF only replaces the high nibble.
+ * @param flags Flag byte; a change in bit 0 clears the vector at offset 0x20.
+ * @param x First float.
+ * @param y Second float.
+ * @param z Third float.
+ */
+void FieldLookAt588::apply_look_at_settings(s32 index, u8 mode, u8 flags, float x, float y, float z)
+{
+    if ((this->flags & 1) != (flags & 1))
+    {
+        unk20.set(FieldVec4A(0.0f, 0.0f, 0.0f, 0.0f));
+    }
+
+    if ((mode & 0xF) != 0xF)
+    {
+        this->mode = mode;
+
+        if (index >= 0)
+        {
+            this->index = index;
+        }
+    }
+    else
+    {
+        this->mode = (this->mode & 0xF) | (mode & 0xF0);
+    }
+
+    this->flags = flags;
+    unk50 = x;
+    unk58 = 0;
+    unk5c = 0;
+    unk60 = y;
+    unk64 = z;
+    unk6e_0 = 0;
+    unk6e_1 = 0;
+    unk6e_2 = 0;
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", func_0028C910);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", func_0028C990);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", func_0028CBE0);
+/**
+ * @brief Set the state's mode and rates.
+ * @param rate Rate, or zero for one.
+ * @param target Target value.
+ * @param mode New mode byte.
+ */
+void FieldFaceBlendState::set_mode_and_rates(float rate, float target, s32 mode)
+{
+    unk28 = rate == 0.0f ? 1.0f : rate;
+    unk2c = target;
+
+    if (this->mode == 9)
+    {
+        unk24 = -unk30;
+    }
+
+    if (this->mode != 9 || mode != 8)
+    {
+        if (mode == 0 || mode >= 8)
+        {
+            unk24 = 0.0f;
+        }
+    }
+
+    this->mode = mode;
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", func_0028CC60);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", func_0028D2C0);
+/**
+ * @brief Construct the blend state for an actor.
+ * @param actor Owning actor.
+ * @return The constructed state.
+ */
+FieldFaceBlendState* FieldFaceBlendState::init_for_actor(FieldAnimatedActor* actor)
+{
+    this->actor = actor;
+    morph = 0;
+    cells = 0;
+    unk10 = 0;
+    model = 0;
+    unk14 = 0;
+    unk18 = 0;
+    child = 0;
+    unk28 = 1.0f;
+    unk24 = -200.0f;
+    unk2c = 0.0f;
+    mode = 4;
+    unk35[0] = 0;
+    unk35[1] = 0;
+    unk37 = 0;
+
+    for (s32 i = 0; i < 2; i++)
+    {
+        unk40[i] = FieldVec4A(0.0f, 0.0f, 0.0f, 0.0f);
+        unk60[i] = FieldVec4A(0.0f, 0.0f, 0.0f, 0.0f);
+    }
+
+    return this;
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", func_0028D390);
 
@@ -784,7 +894,7 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", func_0028D9
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", func_0028D990);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", func_0028E090);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", __ct__18FieldFootPlacementFP19FieldCharacterActorPCcPCcPCc);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", func_0028E350);
 
@@ -838,7 +948,7 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", func_0028E9
  * @param object Receiver containing the word cursor at offset 0x540.
  * @return One after the helper call.
  */
-extern "C" s32 func_0028EA40(void* object)
+s32 func_0028EA40(void* object)
 {
     FieldWordCursor540* state = (FieldWordCursor540*)object;
     u32* cursor = state->cursor;
@@ -925,7 +1035,7 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", func_0028FC
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", func_0028FCF0);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", func_0028FDB0);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", __ct__21FieldListWindowOpenerFv);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", func_0028FE30);
 
@@ -951,11 +1061,60 @@ s32 func_00290010(const FieldValueSource* object)
     return 1;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", func_00290040);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", __dt__28FieldHandToUpdateListCommandFv);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", func_00290120);
+/**
+ * @brief Append the object to the actor's update list.
+ * @return One once appended, zero while the actor has no list.
+ */
+s32 FieldHandToUpdateListCommand::execute()
+{
+    FieldActorCommandList* list = static_cast<FieldActorCommandList*>(owner);
+    FieldUpdateList* nodes = static_cast<FieldAnimatedActor*>(list->unk7c)->idle_commands;
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", func_002901A0);
+    if (nodes != 0)
+    {
+        nodes->append_node(object, LibUpdateList::DEFAULT_NODE_KIND);
+        appended = 1;
+        return 1;
+    }
+
+    list->unk78 = 1.0f;
+    return 0;
+}
+
+/**
+ * @brief Apply each byte whose mask bit is set and whose target exists.
+ * @return Always one.
+ */
+s32 FieldPackedBytesCommand::execute()
+{
+    FieldCharacterActor* actor = static_cast<FieldCharacterActor*>(static_cast<FieldActorCommandList*>(owner)->unk7c);
+    FieldFaceBlendState* blend = actor->eye_blend;
+    FieldState5A0* part = actor->face;
+
+    if ((unk20 & 1) && blend != 0)
+    {
+        blend->unk37 = unk1c;
+    }
+
+    if ((unk20 & 2) && part != 0)
+    {
+        part->unk09 = unk1c >> 8;
+    }
+
+    if ((unk20 & 4) && blend != 0)
+    {
+        blend->set_mode_and_rates(0.0f, (u8)(unk1c >> 16), 9);
+    }
+
+    if ((unk20 & 8) && part != 0)
+    {
+        part->unk0a = unk1c >> 24;
+    }
+
+    return 1;
+}
 
 s32 func_002902B0(const FieldValueSource* object)
 {
@@ -1021,7 +1180,7 @@ struct FieldWordState1C20
  * @param object Receiver containing the words at offsets 0x1C and 0x20.
  * @return One after the helper call.
  */
-extern "C" s32 func_00290560(void* object)
+s32 func_00290560(void* object)
 {
     FieldWordState1C20* state = (FieldWordState1C20*)object;
     func_0020A000(D_001B64B0->context->unk58, state->unk1c, state->unk20);
@@ -1032,7 +1191,22 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", func_002905
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", func_002909B0);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", func_00290AF0);
+/**
+ * @brief Set the owning actor's blend mode and rates when it has a blend state.
+ * @return Always one.
+ */
+s32 FieldClass1529B0::execute()
+{
+    FieldCharacterActor* actor = static_cast<FieldCharacterActor*>(static_cast<FieldActorCommandList*>(owner)->unk7c);
+    FieldFaceBlendState* blend = actor->eye_blend;
+
+    if (blend != 0)
+    {
+        blend->set_mode_and_rates(rate, target, mode);
+    }
+
+    return 1;
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", func_00290B30);
 
@@ -1139,11 +1313,11 @@ s32 func_00291890(const FieldValueSource* object)
     return 1;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", func_002918B0);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", execute__16FieldClass152BF0Fv);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", func_00291970);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", execute__16FieldClass152C10Fv);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", func_002919F0);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", execute__16FieldClass152C30Fv);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", func_00291A70);
 
@@ -1157,7 +1331,32 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", func_00291D
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", func_00291E90);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", func_00291F90);
+/**
+ * @brief Start the turn and clear the actor's vector at offset 0x1A0.
+ * @return Always one.
+ */
+s32 FieldTurnCommand::execute()
+{
+    FieldActor* actor = static_cast<FieldActorCommandList*>(owner)->unk7c;
+
+    if (use_direction)
+    {
+        if (!actor->has_actor_flags(2))
+        {
+            direction.y = 0.0f;
+        }
+
+        actor->apply_scaled_vector(&direction, duration / 60.0f);
+        actor->facing = FieldVec4A(0.0f, 0.0f, 0.0f, 0.0f);
+    }
+    else
+    {
+        update_heading(actor, heading, duration / 60.0f);
+        actor->facing = FieldVec4A(0.0f, 0.0f, 0.0f, 0.0f);
+    }
+
+    return 1;
+}
 
 s32 func_00292070(const FieldTwoFloatValueSource* object)
 {
@@ -1165,13 +1364,142 @@ s32 func_00292070(const FieldTwoFloatValueSource* object)
     return 1;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", func_002920A0);
+/**
+ * @brief Pass the vector to the actor; FieldCharacterActor actors also get the value 10.
+ * @return Always one.
+ */
+s32 FieldSetVectorCommand::execute()
+{
+    FieldActor* actor = static_cast<FieldActorCommandList*>(owner)->unk7c;
+
+    actor->set_position(&value);
+
+    if (actor->type_flags & 8)
+    {
+        func_002040E0(actor, 10.0f);
+        static_cast<FieldCharacterActor*>(actor)->landing_timer = 10.0f;
+    }
+
+    return 1;
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", func_00292110);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", func_00292160);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", execute__16FieldClass152D90Fv);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", func_00292230);
+/**
+ * @brief Test the states selected by the flags.
+ * @return Zero while the actor is still busy, otherwise one.
+ */
+s32 FieldWaitMovementCommand::execute()
+{
+    FieldActorCommandList* list = static_cast<FieldActorCommandList*>(owner);
+    FieldActor* actor = list->unk7c;
+
+    if (actor->type_flags & 8)
+    {
+        FieldCharacterActor* mover = static_cast<FieldCharacterActor*>(actor);
+        u32 busy;
+        u32 wanted;
+
+        if (!unk20_0)
+        {
+            if (mover->has_actor_flags(0x40))
+            {
+                started_with_0x40 = 1;
+            }
+            else
+            {
+                started_with_0x40 = 0;
+            }
+        }
+
+        if (!started_with_0x40 && mover->has_actor_flags(0x40))
+        {
+            list->unk78 = 10.0f;
+            return 0;
+        }
+
+        wanted = 0;
+        busy = 0;
+
+        if (flags & 1)
+        {
+            wanted |= 1;
+
+            if (mover->move_mode != 0)
+            {
+                busy |= 1;
+            }
+        }
+
+        if (flags & 2)
+        {
+            wanted |= 2;
+
+            if (mover->move_mode == 2 && mover->has_actor_flags(0x8000))
+            {
+                busy |= 2;
+            }
+        }
+
+        if (flags & 4)
+        {
+            wanted |= 4;
+
+            if (!mover->has_actor_flags(0x20003000))
+            {
+                busy |= 4;
+            }
+        }
+
+        if (flags & 8)
+        {
+            wanted |= 8;
+
+            if (!mover->has_actor_flags(0x4000))
+            {
+                busy |= 8;
+            }
+        }
+
+        if (flags & 0x10)
+        {
+            wanted |= 0x10;
+
+            const FieldVec4A* motion = &mover->displacement;
+
+            if (motion->x != 0.0f || motion->y != 0.0f || motion->z != 0.0f)
+            {
+                busy |= 0x10;
+            }
+        }
+
+        if (flags & 0x80000000)
+        {
+            if (busy != 0)
+            {
+                list->unk78 = 1.0f;
+                return 0;
+            }
+        }
+        else if (wanted != 0 && busy == wanted)
+        {
+            list->unk78 = 1.0f;
+            return 0;
+        }
+    }
+    else if (actor->type_flags & 0x2000)
+    {
+        if (actor->is_moving())
+        {
+            list->unk78 = 1.0f;
+            return 0;
+        }
+    }
+
+    return 1;
+}
 
 s32 func_00292480(FieldFlagCallback10* object)
 {
@@ -1188,7 +1516,7 @@ s32 func_00292480(FieldFlagCallback10* object)
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", func_002924C0);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", func_002925E0);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", __ct__29FieldScalarInterpolateCommandFfUif);
 
 /** Partial receiver with an object pointer at offset 0x7C. */
 struct FieldPointerAt7C
@@ -1209,7 +1537,7 @@ struct FieldPointerAt10
  * @param object Receiver containing the nested object pointer.
  * @return One after the helper call.
  */
-extern "C" s32 func_00292660(void* object)
+s32 func_00292660(void* object)
 {
     FieldPointerAt10* state = (FieldPointerAt10*)object;
     func_00223580(D_001B64B0->context->unk04, state->object->value7c);
@@ -1222,7 +1550,31 @@ s32 func_00292690(const FieldFloatSource10* object)
     return 1;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", func_002926B0);
+/**
+ * @brief Test the timer and remaining nodes, ignoring a lone command 0x100AB.
+ * @return One when the timer is active or a node other than a lone 0x100AB command remains.
+ */
+s32 FieldActorCommandList::is_finished()
+{
+    s32 count = node_count;
+
+    if (1 < count)
+    {
+        return FieldCommandList::is_finished();
+    }
+
+    if (unk78 > 0.0f)
+    {
+        return 1;
+    }
+
+    if (count == 0)
+    {
+        return 0;
+    }
+
+    return static_cast<FieldCommandNode*>(reinterpret_cast<FieldListLinks*>(sentinel.next))->unk18 != 0x100AB;
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", func_00292730);
 
@@ -1336,13 +1688,13 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", func_002949
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", func_00294A80);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", func_00294AF0);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", __dt__16FieldClass157240Fv);
 
 /**
  * @brief Store ten in the receiver word when its predicate returns one.
  * @param object Receiver checked by the predicate.
  */
-extern "C" void func_00294BA0(FieldConditionalWord40* object)
+void func_00294BA0(FieldConditionalWord40* object)
 {
     if (func_002064D0(object) == 1)
     {

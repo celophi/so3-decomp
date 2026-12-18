@@ -2,24 +2,24 @@
 #include "overlays/1070-00/text_00244310.h"
 #include "overlays/1070-00/text_002E55F0.h"
 #include "overlays/1070-00/text_001E2B40.h"
+#include "overlays/lib/movie_player.h"
+#include "overlays/1067-00/field_loader.h"
 
-extern "C" void func_4F87D0(void);
+void func_4F87D0(void);
 
-extern "C" void func_0025A770(void* target, u16 value);
+void func_0025A770(void* target, u16 value);
 
-extern "C" void func_00259EC0(void* target, u32 key, s32 value);
+void field_context_apply_entry_value(void* target, u32 key, s32 value);
 
-extern "C" s32 func_0025C620(void* object);
+s32 func_0025C620(void* object);
 
-extern "C" FieldContextRef* D_001B64B0;
-extern "C" u32 D_001B65CC;
-extern "C" u8 D_001B64CC;
-extern "C" u8 D_001B6568;
-extern "C" void* D_001B6620;
+extern FieldContextRef* D_001B64B0;
+extern u32 D_001B65CC;
+extern u8 g_fixed_frame_time_flag;
+extern u8 D_001B6568;
+extern void* D_001B6620;
 
-extern "C" void func_121E80(void* owner, void* object);
-
-
+void func_121E80(void* owner, void* object);
 
 s32 func_00244310(void* object)
 {
@@ -965,14 +965,52 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00244310", func_00248D
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00244310", func_00248E50);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00244310", func_00248FD0);
+/**
+ * @brief Write a script variable word or packed runtime flag.
+ * @param key Encoded storage selector and index, or 0xFFFF for the current word.
+ * @param value Value to write; packed flags use its truth value.
+ */
+void FieldScriptCommandState::write_script_variable(s32 key, u32 value)
+{
+    FieldRuntimeValues* values;
+    s32 index;
+    s32 flag;
+
+    if (key == 0xFFFF)
+    {
+        unk424 = value;
+        return;
+    }
+
+    values = (FieldRuntimeValues*)resident_find_entry(resident_get_entry_table(resident_get_system()), 4);
+
+    switch (key & 0xF000)
+    {
+    case 0:
+        unk428[key & 0xFFF] = value;
+        break;
+    case 0x1000:
+        values->unk188[key & 0xFFF] = value;
+        break;
+    case 0x2000:
+    case 0x3000:
+    case 0x4000:
+        index = (key & 0xFFFF) - 0x2000;
+        values->unk04[index / 8] = (values->unk04[index / 8] & ~(1 << (index % 8))) | ((value != 0) << (index % 8));
+        break;
+    case 0x5000:
+        flag = key & 0xFFF;
+        values->flags_5000[flag / 8] = (values->flags_5000[flag / 8] & ~(1 << (flag % 8))) | ((value != 0) << (flag % 8));
+        break;
+    }
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00244310", func_00249170);
 
 FieldKeyedListElement18* func_002492E0(FieldContext38* object, u32 key)
 {
-    FieldListNode* node = &object->unk4c4;
-    FieldListNode* sentinel = node;
+    FieldResourceListNode* node = &object->unk4c4;
+    FieldResourceListNode* sentinel = node;
 
     for (;;)
     {
@@ -1141,7 +1179,7 @@ s32 func_0024C130(void* object)
     u32 key = current[0];
     s32 value = (*cursor)[0];
     void* target = *(void**)((u8*)D_001B64B0->context->unk08 + 0xDC);
-    func_00259EC0(target, key, value);
+    field_context_apply_entry_value(target, key, value);
     return 1;
 }
 
@@ -1245,13 +1283,37 @@ s32 func_0024DBD0(void* object)
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00244310", func_0024DBE0);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00244310", func_0024DDB0);
+/**
+ * @brief Give each party slot the character in its variable, or clear it back to the party member, then refresh the
+ *        character state.
+ * @return Always 1.
+ */
+s32 FieldScriptCommandState::assign_party_slots()
+{
+    u32* slots = unk428;
+    LibCharacterRecord* records = (LibCharacterRecord*)resident_find_entry(resident_get_entry_table(resident_get_system()), 2);
+
+    for (s32 i = 0; i < 3; i++)
+    {
+        if (!slots[i])
+        {
+            remove_from_party(records[i].character_id);
+        }
+        else
+        {
+            swap_party_slot(i, slots[i]);
+        }
+    }
+
+    reinterpret_cast<FieldScript*>(this)->refresh_field_character_state();
+    return 1;
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00244310", func_0024DE70);
 
 s32 func_0024DED0(const FieldConditionalFlag591* object)
 {
-    D_001B64CC = (object->unk428 & 1) != 0;
+    g_fixed_frame_time_flag = (object->unk428 & 1) != 0;
     return 1;
 }
 
@@ -1289,13 +1351,23 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00244310", func_0024E8
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00244310", func_0024EB90);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00244310", func_0024EBE0);
+/** @brief Destroy the thread. */
+LibMovieThread::~LibMovieThread()
+{
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00244310", func_0024EC40);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00244310", func_0024EF10);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00244310", func_0024F020);
+/**
+ * @brief Delete the loader's worker thread.
+ */
+void FieldLoader::delete_worker_thread()
+{
+    delete thread;
+    thread = 0;
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00244310", func_0024F070);
 
@@ -1325,7 +1397,7 @@ struct FieldPointerAtE0
  * @param object Receiver containing the optional pointer.
  * @return Zero when the pointer is null, otherwise the helper result.
  */
-extern "C" s32 func_0024F760(void* object)
+s32 func_0024F760(void* object)
 {
     FieldPointerAtE0* state = (FieldPointerAtE0*)object;
 
@@ -1359,7 +1431,15 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00244310", func_0024FB
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00244310", func_0024FC90);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00244310", func_0024FD50);
+/**
+ * @brief Handle a completed request and set state bit 2 at offset 0x60.
+ * @param request Completed request.
+ */
+void FieldLoader::on_notify(void* request)
+{
+    start_scene(static_cast<FieldContextResourceLoader*>(request), 0, 0, 0.0f);
+    request_complete = true;
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00244310", func_0024FDA0);
 
@@ -1371,7 +1451,23 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00244310", func_002501
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00244310", func_002503C0);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00244310", func_00250440);
+/**
+ * @brief Find a named camera entry in the current field object's scene.
+ * @param loader Loader holding the current field object.
+ * @param name Entry name.
+ * @return The entry, or null when there is no current object or scene.
+ */
+void* func_00250440(FieldLoader* loader, const char* name)
+{
+    FieldObject* current = loader->current_object;
+
+    if (current != 0 && current->scene != 0)
+    {
+        return lib_find_camera_entry(static_cast<LibEntryManager*>(current->scene), name);
+    }
+
+    return 0;
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00244310", func_00250490);
 
@@ -1389,7 +1485,19 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00244310", func_00250C
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00244310", func_00251480);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00244310", func_00252650);
+/**
+ * @brief Read the loader's buffers through its record handler, then free the buffer table.
+ * @param record Request whose buffer is read.
+ * @param unused Second argument for func_00259700.
+ * @param flag Flag argument for func_00259700.
+ */
+void FieldLoader::read_buffers(FieldSceneResourceRequest* record, u32 unused, u8 flag)
+{
+    read_record_buffers(record, 0, 1);
+    func_00259700((void*)record->buffer_address(), unused, flag, 0);
+    delete[] buffers;
+    buffers = 0;
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00244310", func_00252710);
 

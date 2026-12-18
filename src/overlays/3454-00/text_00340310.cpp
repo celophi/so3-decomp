@@ -2,9 +2,7 @@
 #include "overlays/3454-00/text_00340310.h"
 #include "overlays/3454-00/text_0027E060.h"
 
-extern "C" {
 void func_0027E740(void* object);
-
 
 #include "include_asm.h"
 
@@ -240,7 +238,6 @@ void func_0034C9C0(Obj27E060* object, u8 first_code, u8 second_code)
     func_0028BDB0(object, first_code, second_code);
 }
 
-
 INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_00340310", func_0034C9E0);
 
 INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_00340310", func_0034CB90);
@@ -311,4 +308,3 @@ INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_00340310", func_003500
 
 INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_00340310", func_00350230);
 
-}

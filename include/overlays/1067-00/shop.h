@@ -5,11 +5,7 @@
 #include "overlays/lib/item_allocation.h"
 #include "overlays/lib/character.h"
 
-#ifdef __cplusplus
 struct ItemCreationAllocationRecord;
-#else
-typedef struct ItemCreationAllocationRecord ItemCreationAllocationRecord;
-#endif
 
 /** Item codes in one shop category, with a signed used count. */
 typedef struct ShopItemList
@@ -33,10 +29,6 @@ typedef struct ShopTransaction
     u8 discount_percent;
     u8 unk31fe[2];
 } ShopTransaction;
-
-#ifdef __cplusplus
-extern "C" {
-#endif
 
 /**
  * @brief Clear pending purchase quantities and totals.
@@ -115,15 +107,10 @@ s32 shop_get_buy_price(ShopTransaction* transaction, u32 code);
  * @return One on success, or zero for an invalid shop identifier.
  */
 s32 shop_init_transaction(ShopTransaction* transaction, u8 shop_id, u8 discount_percent);
-#ifdef __cplusplus
-}
-#endif
 
-extern "C" u32 func_414130(ItemCreationCategoryRecord* item);
+u32 func_414130(ItemCreationCategoryRecord* item);
 
-extern "C" u32 func_40D760(ItemCreationAllocationRecord* allocation);
-
-extern "C" s32 func_40C9F0(ResidentObject1B64F8* inventory, s16 identifier);
+s32 func_40C9F0(ResidentObject1B64F8* inventory, s16 identifier);
 
 /**
  * @brief Find an allocation by its one-based instance identifier.

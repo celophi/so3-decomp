@@ -46,12 +46,11 @@ struct LibMarkerState
 
 /**
  * @brief Set the marker color to a packed RGB color brightened by 1.8, and mark the marker for redraw.
- * @param object Marker widget.
  * @param color Packed RGB color; each channel is clamped to 255 after brightening.
  */
-void func_00420D20(ItemCreationClass172870* object, u32 color)
+void ItemCreationClass172870::set_bright_color(u32 color)
 {
-    LibMarkerState* state = reinterpret_cast<LibMarkerState*>(object);
+    LibMarkerState* state = reinterpret_cast<LibMarkerState*>(this);
     float red = (color & 0xFF) * 1.8f;
     float green;
     float blue;

@@ -6,8 +6,6 @@
 #include "overlays/lib/label_widgets.h"
 #include "overlays/lib/moving_widget.h"
 
-#ifdef __cplusplus
-
 /** Selection cursor: a callback transform with a movement state that slides it between positions; vtable D_175070. */
 class LibSelectionCursor : public LibCallbackTransform, public LibMovementState
 {
@@ -48,6 +46,5 @@ public:
      */
     void init(s32 code, u32 first, u32 second, float x, float y, float z);
 };
-#endif
 
 #endif

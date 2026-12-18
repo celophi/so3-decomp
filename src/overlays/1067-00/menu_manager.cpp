@@ -17,28 +17,6 @@
 
 // This overlay only has an untyped view of the Lib entry tables these take.
 
-extern "C" void func_002CEDA0(FieldCountedList* list);
-
-extern "C" void func_002CEF20(FieldCountedList* list);
-
-extern "C" void func_002CF110(FieldCountedList* list);
-
-extern "C" void func_002CF300(FieldCountedList* list);
-
-extern "C" void func_002CF480(FieldCountedList* list);
-
-extern "C" void func_002CF600(FieldCountedList* list);
-
-extern "C" void func_002CF780(FieldCountedList* list);
-
-extern "C" void func_002CF900(FieldCountedList* list);
-
-extern "C" void func_002CFA80(FieldCountedList* list);
-
-extern "C" void func_002CFC00(FieldCountedList* list);
-
-extern "C" void func_002CFD80(FieldCountedList* list);
-
 /** Partial runtime directory containing the deferred window-removal list. */
 struct FieldWindowRemovalContext
 {
@@ -61,7 +39,7 @@ class FieldMenuManager : public FieldListObject
         virtual s32 get_default_list_kind();
 
         /** @brief Detach the manager and add it to the resident release queue. */
-        virtual void func_001DD7B0();
+        virtual void release();
 
         /**
          * @brief Pass the pad's buttons to the active window and play the sound for its result.
@@ -77,7 +55,7 @@ class FieldMenuManager : public FieldListObject
         u8 menu;
         u8 unk19;
         u16 argument;
-        FieldClass153E00* owner;
+        FieldMenuOwner* owner;
         FieldResourceRequestHandler* request;
         s32 resource_key;
         u8 phase;
@@ -113,9 +91,9 @@ class FieldMenuManager : public FieldListObject
  * @param argument Menu argument.
  * @return The menu's keyed resource, or -1 when it has none.
  */
-static inline s32 menu_resource_key(FieldClass153E00* const& owner, s32 menu, s32 argument)
+static inline s32 menu_resource_key(FieldMenuOwner* const& owner, s32 menu, s32 argument)
 {
-    return func_00261160(owner, menu, argument);
+    return owner->select_menu_resources(menu, argument);
 }
 
 /** Partial resident object reached through the menu runtime. */
@@ -133,7 +111,7 @@ struct FieldMenuRuntime
     FieldMenuManager* manager;
 };
 
-extern "C" FieldMenuRuntime* D_001B643C;
+extern FieldMenuRuntime* D_001B643C;
 
 /** Partial pad state with its button masks. */
 struct FieldMenuPad
@@ -161,16 +139,16 @@ static inline FieldMenuPad* menu_pad()
  */
 static inline u16* menu_buttons()
 {
-    return reinterpret_cast<u16*>(g_field_context_ref->unk04);
+    return reinterpret_cast<u16*>(g_field_context_ref->settings_record);
 }
 
 /**
  * @brief Return the field object that owns the screen effects.
  * @return Field display object.
  */
-static inline FieldClass1516A0* field_display()
+static inline FieldDisplayScript* field_display()
 {
-    return reinterpret_cast<FieldClass1516A0*>(g_field_context_ref->context->unk38);
+    return reinterpret_cast<FieldDisplayScript*>(g_field_context_ref->context->script);
 }
 
 enum FieldMenuId
@@ -202,7 +180,7 @@ FieldClass15B008::FieldClass15B008()
 
 FieldClass15B008::~FieldClass15B008()
 {
-    func_002CEDA0(this);
+    func_002CEDA0();
 
     if (head != 0)
     {
@@ -213,11 +191,10 @@ FieldClass15B008::~FieldClass15B008()
 
 /**
  * @brief Delete every node after the head node and reset the count.
- * @param list List to clear.
  */
-extern "C" void func_002CEDA0(FieldCountedList* list)
+void FieldCountedList::func_002CEDA0()
 {
-    FieldListNode* node = list->head->next;
+    FieldListNode* node = head->next;
 
     if (node == 0)
     {
@@ -231,8 +208,8 @@ extern "C" void func_002CEDA0(FieldCountedList* list)
         node = next;
     }
 
-    list->head->next = 0;
-    list->count = 0;
+    head->next = 0;
+    count = 0;
 }
 
 FieldClass15AFF8::FieldClass15AFF8()
@@ -250,7 +227,7 @@ FieldClass15AFF8::FieldClass15AFF8()
 
 FieldClass15AFF8::~FieldClass15AFF8()
 {
-    func_002CEF20(this);
+    func_002CEF20();
 
     if (head != 0)
     {
@@ -261,11 +238,10 @@ FieldClass15AFF8::~FieldClass15AFF8()
 
 /**
  * @brief Delete every node after the head node and reset the count.
- * @param list List to clear.
  */
-extern "C" void func_002CEF20(FieldCountedList* list)
+void FieldCountedList::func_002CEF20()
 {
-    FieldListNode* node = list->head->next;
+    FieldListNode* node = head->next;
 
     if (node == 0)
     {
@@ -279,19 +255,18 @@ extern "C" void func_002CEF20(FieldCountedList* list)
         node = next;
     }
 
-    list->head->next = 0;
-    list->count = 0;
+    head->next = 0;
+    count = 0;
 }
 
 /**
  * @brief Remove the first value from the list.
- * @param list List to take from.
  * @param value Receives the removed value.
  * @return One when a value was removed, otherwise zero.
  */
-extern "C" s32 func_002CEFA0(FieldCountedList* list, void** value)
+s32 FieldCountedList::func_002CEFA0(void** value)
 {
-    FieldListNode* node = list->head->next;
+    FieldListNode* node = head->next;
 
     if (node != 0)
     {
@@ -302,9 +277,9 @@ extern "C" s32 func_002CEFA0(FieldCountedList* list, void** value)
         return 0;
     }
 
-    list->head->next = node->next;
+    head->next = node->next;
     delete node;
-    list->count--;
+    count--;
     return 1;
 }
 
@@ -323,7 +298,7 @@ FieldClass15AFE8::FieldClass15AFE8()
 
 FieldClass15AFE8::~FieldClass15AFE8()
 {
-    func_002CF110(this);
+    func_002CF110();
 
     if (head != 0)
     {
@@ -334,11 +309,10 @@ FieldClass15AFE8::~FieldClass15AFE8()
 
 /**
  * @brief Delete every node after the head node and reset the count.
- * @param list List to clear.
  */
-extern "C" void func_002CF110(FieldCountedList* list)
+void FieldCountedList::func_002CF110()
 {
-    FieldListNode* node = list->head->next;
+    FieldListNode* node = head->next;
 
     if (node == 0)
     {
@@ -352,19 +326,18 @@ extern "C" void func_002CF110(FieldCountedList* list)
         node = next;
     }
 
-    list->head->next = 0;
-    list->count = 0;
+    head->next = 0;
+    count = 0;
 }
 
 /**
  * @brief Remove the first value from the list.
- * @param list List to take from.
  * @param value Receives the removed value.
  * @return One when a value was removed, otherwise zero.
  */
-extern "C" s32 func_002CF190(FieldCountedList* list, void** value)
+s32 FieldCountedList::func_002CF190(void** value)
 {
-    FieldListNode* node = list->head->next;
+    FieldListNode* node = head->next;
 
     if (node != 0)
     {
@@ -375,9 +348,9 @@ extern "C" s32 func_002CF190(FieldCountedList* list, void** value)
         return 0;
     }
 
-    list->head->next = node->next;
+    head->next = node->next;
     delete node;
-    list->count--;
+    count--;
     return 1;
 }
 
@@ -396,7 +369,7 @@ FieldClass15AFD8::FieldClass15AFD8()
 
 FieldClass15AFD8::~FieldClass15AFD8()
 {
-    func_002CF300(this);
+    func_002CF300();
 
     if (head != 0)
     {
@@ -407,11 +380,10 @@ FieldClass15AFD8::~FieldClass15AFD8()
 
 /**
  * @brief Delete every node after the head node and reset the count.
- * @param list List to clear.
  */
-extern "C" void func_002CF300(FieldCountedList* list)
+void FieldCountedList::func_002CF300()
 {
-    FieldListNode* node = list->head->next;
+    FieldListNode* node = head->next;
 
     if (node == 0)
     {
@@ -425,8 +397,8 @@ extern "C" void func_002CF300(FieldCountedList* list)
         node = next;
     }
 
-    list->head->next = 0;
-    list->count = 0;
+    head->next = 0;
+    count = 0;
 }
 
 FieldClass15AFC8::FieldClass15AFC8()
@@ -444,7 +416,7 @@ FieldClass15AFC8::FieldClass15AFC8()
 
 FieldClass15AFC8::~FieldClass15AFC8()
 {
-    func_002CF480(this);
+    func_002CF480();
 
     if (head != 0)
     {
@@ -455,11 +427,10 @@ FieldClass15AFC8::~FieldClass15AFC8()
 
 /**
  * @brief Delete every node after the head node and reset the count.
- * @param list List to clear.
  */
-extern "C" void func_002CF480(FieldCountedList* list)
+void FieldCountedList::func_002CF480()
 {
-    FieldListNode* node = list->head->next;
+    FieldListNode* node = head->next;
 
     if (node == 0)
     {
@@ -473,8 +444,8 @@ extern "C" void func_002CF480(FieldCountedList* list)
         node = next;
     }
 
-    list->head->next = 0;
-    list->count = 0;
+    head->next = 0;
+    count = 0;
 }
 
 FieldClass15AFB8::FieldClass15AFB8()
@@ -492,7 +463,7 @@ FieldClass15AFB8::FieldClass15AFB8()
 
 FieldClass15AFB8::~FieldClass15AFB8()
 {
-    func_002CF600(this);
+    func_002CF600();
 
     if (head != 0)
     {
@@ -503,11 +474,10 @@ FieldClass15AFB8::~FieldClass15AFB8()
 
 /**
  * @brief Delete every node after the head node and reset the count.
- * @param list List to clear.
  */
-extern "C" void func_002CF600(FieldCountedList* list)
+void FieldCountedList::func_002CF600()
 {
-    FieldListNode* node = list->head->next;
+    FieldListNode* node = head->next;
 
     if (node == 0)
     {
@@ -521,8 +491,8 @@ extern "C" void func_002CF600(FieldCountedList* list)
         node = next;
     }
 
-    list->head->next = 0;
-    list->count = 0;
+    head->next = 0;
+    count = 0;
 }
 
 FieldClass15AFA8::FieldClass15AFA8()
@@ -540,7 +510,7 @@ FieldClass15AFA8::FieldClass15AFA8()
 
 FieldClass15AFA8::~FieldClass15AFA8()
 {
-    func_002CF780(this);
+    func_002CF780();
 
     if (head != 0)
     {
@@ -551,11 +521,10 @@ FieldClass15AFA8::~FieldClass15AFA8()
 
 /**
  * @brief Delete every node after the head node and reset the count.
- * @param list List to clear.
  */
-extern "C" void func_002CF780(FieldCountedList* list)
+void FieldCountedList::func_002CF780()
 {
-    FieldListNode* node = list->head->next;
+    FieldListNode* node = head->next;
 
     if (node == 0)
     {
@@ -569,8 +538,8 @@ extern "C" void func_002CF780(FieldCountedList* list)
         node = next;
     }
 
-    list->head->next = 0;
-    list->count = 0;
+    head->next = 0;
+    count = 0;
 }
 
 FieldClass15AF98::FieldClass15AF98()
@@ -588,7 +557,7 @@ FieldClass15AF98::FieldClass15AF98()
 
 FieldClass15AF98::~FieldClass15AF98()
 {
-    func_002CF900(this);
+    func_002CF900();
 
     if (head != 0)
     {
@@ -599,11 +568,10 @@ FieldClass15AF98::~FieldClass15AF98()
 
 /**
  * @brief Delete every node after the head node and reset the count.
- * @param list List to clear.
  */
-extern "C" void func_002CF900(FieldCountedList* list)
+void FieldCountedList::func_002CF900()
 {
-    FieldListNode* node = list->head->next;
+    FieldListNode* node = head->next;
 
     if (node == 0)
     {
@@ -617,8 +585,8 @@ extern "C" void func_002CF900(FieldCountedList* list)
         node = next;
     }
 
-    list->head->next = 0;
-    list->count = 0;
+    head->next = 0;
+    count = 0;
 }
 
 FieldClass15AF88::FieldClass15AF88()
@@ -636,7 +604,7 @@ FieldClass15AF88::FieldClass15AF88()
 
 FieldClass15AF88::~FieldClass15AF88()
 {
-    func_002CFA80(this);
+    func_002CFA80();
 
     if (head != 0)
     {
@@ -647,11 +615,10 @@ FieldClass15AF88::~FieldClass15AF88()
 
 /**
  * @brief Delete every node after the head node and reset the count.
- * @param list List to clear.
  */
-extern "C" void func_002CFA80(FieldCountedList* list)
+void FieldCountedList::func_002CFA80()
 {
-    FieldListNode* node = list->head->next;
+    FieldListNode* node = head->next;
 
     if (node == 0)
     {
@@ -665,8 +632,8 @@ extern "C" void func_002CFA80(FieldCountedList* list)
         node = next;
     }
 
-    list->head->next = 0;
-    list->count = 0;
+    head->next = 0;
+    count = 0;
 }
 
 FieldClass15AF78::FieldClass15AF78()
@@ -684,7 +651,7 @@ FieldClass15AF78::FieldClass15AF78()
 
 FieldClass15AF78::~FieldClass15AF78()
 {
-    func_002CFC00(this);
+    func_002CFC00();
 
     if (head != 0)
     {
@@ -695,11 +662,10 @@ FieldClass15AF78::~FieldClass15AF78()
 
 /**
  * @brief Delete every node after the head node and reset the count.
- * @param list List to clear.
  */
-extern "C" void func_002CFC00(FieldCountedList* list)
+void FieldCountedList::func_002CFC00()
 {
-    FieldListNode* node = list->head->next;
+    FieldListNode* node = head->next;
 
     if (node == 0)
     {
@@ -713,8 +679,8 @@ extern "C" void func_002CFC00(FieldCountedList* list)
         node = next;
     }
 
-    list->head->next = 0;
-    list->count = 0;
+    head->next = 0;
+    count = 0;
 }
 
 FieldClass15AF68::FieldClass15AF68()
@@ -732,7 +698,7 @@ FieldClass15AF68::FieldClass15AF68()
 
 FieldClass15AF68::~FieldClass15AF68()
 {
-    func_002CFD80(this);
+    func_002CFD80();
 
     if (head != 0)
     {
@@ -743,11 +709,10 @@ FieldClass15AF68::~FieldClass15AF68()
 
 /**
  * @brief Delete every node after the head node and reset the count.
- * @param list List to clear.
  */
-extern "C" void func_002CFD80(FieldCountedList* list)
+void FieldCountedList::func_002CFD80()
 {
-    FieldListNode* node = list->head->next;
+    FieldListNode* node = head->next;
 
     if (node == 0)
     {
@@ -761,8 +726,8 @@ extern "C" void func_002CFD80(FieldCountedList* list)
         node = next;
     }
 
-    list->head->next = 0;
-    list->count = 0;
+    head->next = 0;
+    count = 0;
 }
 
 s32 FieldMenuManager::get_default_list_kind()
@@ -774,7 +739,7 @@ void field_queue_window_removal(FieldWindowRemovalContext* context, FieldClass15
 {
     if (window != 0)
     {
-        func_00264460(&context->pending_removals, window);
+        context->pending_removals.func_00264460(window);
     }
 }
 
@@ -817,7 +782,7 @@ static inline s32 play_menu_sound(FieldMenuManager* manager, s16 sound)
  * @param sound Sound slot.
  * @return One when the sound was started; zero for a slot out of range.
  */
-extern "C" s32 field_play_menu_sound(FieldMenuManager* manager, s16 sound)
+s32 field_play_menu_sound(FieldMenuManager* manager, s16 sound)
 {
     return play_menu_sound(manager, sound);
 }
@@ -1072,7 +1037,7 @@ play:
  * @param menu Menu to open.
  * @return True when the controller's record selection was created; false for an unknown menu.
  */
-extern "C" s32 field_launch_menu(FieldMenuManager* manager, u8 menu)
+s32 field_launch_menu(FieldMenuManager* manager, u8 menu)
 {
     u8 result = 0;
 
@@ -1169,7 +1134,7 @@ extern "C" s32 field_launch_menu(FieldMenuManager* manager, u8 menu)
  * @param manager Menu manager.
  * @return Load state after this step, or zero while waiting on resources or when the launch fails.
  */
-extern "C" u8 field_advance_menu_load(FieldMenuManager* manager)
+u8 field_advance_menu_load(FieldMenuManager* manager)
 {
     switch (manager->load_state)
     {
@@ -1181,12 +1146,12 @@ extern "C" u8 field_advance_menu_load(FieldMenuManager* manager)
 
             if (manager->resource_key != -1)
             {
-                field_start_keyed_resource_request(manager->request, manager->resource_key, 1);
-                field_set_next_resource_request(manager->request, manager->owner->menu_resource_key, 0);
+                manager->request->field_start_keyed_resource_request(manager->resource_key, 1);
+                manager->request->field_set_next_resource_request(manager->owner->menu_resource_key, 0);
             }
             else
             {
-                field_start_keyed_resource_request(manager->request, manager->owner->menu_resource_key, 0);
+                manager->request->field_start_keyed_resource_request(manager->owner->menu_resource_key, 0);
             }
 
             if (manager->skip_transition != 0)
@@ -1216,7 +1181,7 @@ extern "C" u8 field_advance_menu_load(FieldMenuManager* manager)
         case 3:
             if (manager->state != 0)
             {
-                func_00264010(manager->state);
+                manager->state->release_children();
                 manager->state->func_slot5c();
                 manager->state = 0;
             }
@@ -1242,7 +1207,7 @@ extern "C" u8 field_advance_menu_load(FieldMenuManager* manager)
             manager->load_state = 5;
         case 5:
         {
-            FieldClass153E00* owner = manager->owner;
+            FieldMenuOwner* owner = manager->owner;
 
             if (owner->unk3c->unk09 == 0)
             {
@@ -1407,12 +1372,12 @@ void FieldMenuManager::update()
             {
                 void* value = 0;
 
-                while (func_00264650(&removals, &value))
+                while (removals.func_00264650(&value))
                 {
                     state->remove_child(value);
                 }
 
-                func_00264580(&removals);
+                removals.func_00264580();
             }
 
             if (shown == 0)
@@ -1446,7 +1411,7 @@ void FieldMenuManager::update()
                     D_001B643C->unk0c->unk40 = 1;
                 }
 
-                func_00264010(state);
+                state->release_children();
                 state->func_slot5c();
                 state = 0;
             }
@@ -1484,7 +1449,7 @@ s32 func_002D1440(FieldMenuManager* object, s32 value, u32 flags)
     return 1;
 }
 
-void FieldMenuManager::func_001DD7B0()
+void FieldMenuManager::release()
 {
     lib_object_detach_owner(this);
     resident_enqueue_object(g_resident_release_queues, this);

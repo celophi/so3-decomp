@@ -6,7 +6,7 @@
 @4@windows_ready__14ItemControllerFv = 0x00354AF0;
 @4@get_resource_slot__14ItemControllerFv = 0x00354B00;
 @4@func_00264110__14ItemControllerFv = 0x00354B10;
-@4@func_001DD7B0__14ItemControllerFv = 0x00354B20;
+@4@release__14ItemControllerFv = 0x00354B20;
 @4@__dt__14ItemControllerFv = 0x00354B30;
 @168@set_scroll_position__18ItemTypeListWindowFf = 0x00354B40;
 @168@refresh_rows__18ItemTypeListWindowFi = 0x00354B50;

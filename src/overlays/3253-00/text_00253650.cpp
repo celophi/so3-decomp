@@ -167,7 +167,7 @@ INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_00253650", func_002616
 
 INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_00253650", func_00261720);
 
-INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_00253650", func_00261820);
+INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_00253650", destroy__12LibModelBaseFv);
 
 INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_00253650", func_00261870);
 

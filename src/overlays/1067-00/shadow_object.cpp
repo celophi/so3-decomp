@@ -48,16 +48,6 @@ struct FieldItem10 {
 
 struct FieldListAC { u8 pad[0xA4]; FieldItem10* items; s32 count; };
 
-extern "C" s32 func_00206280(FieldClass1511F0* object);
-
-/**
- * @brief Test whether a point stands on or inside a shape node's cylinder.
- * @param node Shape node supplying the descriptor and record.
- * @param query Point to test; w is set to 1 for a floor hit, 2 for a body hit, otherwise 0.
- * @return The node's transform for a floor hit, its parent for a body hit, otherwise null.
- */
-extern "C" LibTransformOwner* func_0020C4C0(FieldClass1515B0* node, FieldVec4B* query);
-
 /** Model drawn only while its source is ready, with vtables D_150FE0 and D_151094 in main data. */
 class FieldClass150FE0 : public LibClass1788B0
 {
@@ -141,7 +131,7 @@ void LibBlendTransform::copy_blend_state(const LibBlendTransform* source)
     LibTransform::copy_offset_transform_state(source);
 }
 
-extern "C" LibShadowGround* D_001B65AC;
+extern LibShadowGround* g_floor_query;
 
 /**
  * @brief Return the shadow ground's height under a point, less an offset.
@@ -152,7 +142,7 @@ extern "C" LibShadowGround* D_001B65AC;
  */
 static inline float ground_height(FieldVec4B* point, LibModel* model, float offset)
 {
-    return D_001B65AC->get_height(point, model) - offset;
+    return g_floor_query->get_height(point, model) - offset;
 }
 
 // TODO: The rate local and the helper order the fade product's operands and FPRs; check for a nicer shape.
@@ -198,7 +188,7 @@ void FieldClass150FE0::func_004C8860(s32 index, void* matrix, void* context, flo
     }
     case 2:
     {
-        if (D_001B65AC == 0)
+        if (g_floor_query == 0)
         {
             break;
         }
@@ -224,7 +214,7 @@ void FieldClass150FE0::func_004C8860(s32 index, void* matrix, void* context, flo
         plane.x = 0.0f;
         plane.y = -1.0f;
         plane.z = 0.0f;
-        plane.w = D_001B65AC->get_height(&origin, this);
+        plane.w = g_floor_query->get_height(&origin, this);
         LibLight* light = lights->lights[index];
 
         if (light->kind & 3)
@@ -365,7 +355,7 @@ void FieldClass150FE0::func_004C8860(s32 index, void* matrix, void* context, flo
  */
 void FieldClass150FE0::build_packet(const void* matrix, void* context)
 {
-    if (unk838->resource && func_00206280(static_cast<FieldClass1511F0*>(unk870)))
+    if (unk838->resource && static_cast<FieldShadowObject*>(unk870)->follow_ground())
     {
         LibClass1788B0::build_packet(matrix, context);
     }
@@ -375,11 +365,11 @@ void FieldClass150FE0::build_packet(const void* matrix, void* context)
  * @brief Set the blend mode, then apply it and the modulation color to every active item's model.
  * @param arg New blend mode, or -1 to keep the current one.
  */
-void FieldClass1511F0::func_00204EC0(void* arg)
+void FieldShadowObject::apply_blend_mode(void* arg)
 {
     if ((s32)arg != -1)
     {
-        unk88 = (u32)arg;
+        blend_mode = (u32)arg;
     }
 
     for (int i = 0; i < count; i++)
@@ -390,12 +380,12 @@ void FieldClass1511F0::func_00204EC0(void* arg)
 
             if (model->type_id == 0x4008)
             {
-                static_cast<LibClass1788B0*>(model)->unk834 = unk50.w;
+                static_cast<LibClass1788B0*>(model)->unk834 = color.w;
             }
             else
             {
-                model->set_blend_mode(unk88);
-                copy_vector(&model->color_modulation, reinterpret_cast<const LibVector4*>(&unk50));
+                model->set_blend_mode(blend_mode);
+                copy_vector(&model->color_modulation, reinterpret_cast<const LibVector4*>(&color));
                 model->update_combined_color_factor();
             }
         }
@@ -406,7 +396,7 @@ void FieldClass1511F0::func_00204EC0(void* arg)
  * @brief Show or hide the targets of the active items with a mode.
  * @param enable Nonzero clears the targets' hidden bit; zero sets it.
  */
-void FieldClass1511F0::func_002042A0(u8 enable)
+void FieldShadowObject::set_models_visible(u8 enable)
 {
     for (int i = 0; i < count; i++)
     {
@@ -426,7 +416,7 @@ void FieldClass1511F0::func_002042A0(u8 enable)
     }
 }
 
-extern "C" void func_00206200(FieldListAC* object, bool value)
+void update_marked_target_flags(FieldListAC* object, bool value)
 {
     for (int i = 0; i < object->count; i++)
     {
@@ -461,38 +451,37 @@ static inline bool query_missed(const FieldVec4B* query)
  *        from the floor and flip the scale, on a body copy the body's matrix to the bound transform and mirror the
  *        position in its plane; then copy the source's transforms to the item targets. Without a shape, hide the item
  *        targets again.
- * @param object Item owner.
  * @return Whether the owner is showing its items.
  */
-extern "C" s32 func_00206280(FieldClass1511F0* object)
+s32 FieldShadowObject::follow_ground()
 {
-    if (object->unkad_0)
+    if (unkad_0)
     {
-        return object->unkac != 0;
+        return unkac != 0;
     }
 
-    object->unkad_0 = 1;
-    FieldClass154C10* focus = static_cast<FieldClass154C10*>(g_field_context_ref->context->unk08->current_object);
+    unkad_0 = 1;
+    FieldMapObject* focus = static_cast<FieldMapObject*>(g_field_context_ref->context->loader->current_object);
 
-    if (focus && focus->unkA8)
+    if (focus && focus->shape_channel)
     {
-        FieldClass1502A0* list = &static_cast<FieldClass151640*>(focus->unkA8)->unk100;
-        FieldClass151600* node = reinterpret_cast<FieldClass151600*>(list);
-        LibTransform* source = static_cast<LibTransform*>(static_cast<FieldClass150F90*>(object->unka0)->unk80);
+        FieldUpdateList* list = &static_cast<FieldMapShapeChannel*>(focus->shape_channel)->unk100;
+        FieldPlaneShapeNode* node = reinterpret_cast<FieldPlaneShapeNode*>(list);
+        LibTransform* source = static_cast<LibTransform*>(static_cast<FieldObject*>(unka0)->transform);
 
         if (!source)
         {
             return 0;
         }
 
-        FieldClass151600* hit;
+        FieldPlaneShapeNode* hit;
         FieldVec4B query;
 
         do
         {
-            node = static_cast<FieldClass151600*>(node->unk08);
+            node = static_cast<FieldPlaneShapeNode*>(node->next);
 
-            if (reinterpret_cast<FieldClass151600*>(list) == node)
+            if (reinterpret_cast<FieldPlaneShapeNode*>(list) == node)
             {
                 break;
             }
@@ -502,74 +491,73 @@ extern "C" s32 func_00206280(FieldClass1511F0* object)
             query.y = matrix_row_vector(source->base_transform, 1).w;
             query.z = matrix_row_vector(source->base_transform, 2).w;
             query.w = 1.0f;
-            func_0020C4C0(node, &query);
+            node->is_point_in_cylinder(&query);
         } while (query_missed(&query));
 
         if (query.w)
         {
-            switch (object->unkac)
+            switch (unkac)
             {
             case 0:
-                object->unkac++;
+                unkac++;
                 break;
             case 1:
-                for (s32 i = 0; i < object->count; i++)
+                for (s32 i = 0; i < count; i++)
                 {
-                    if (object->items[i].state.unk2)
+                    if (items[i].state.unk2)
                     {
-                        object->items[i].target->flags &= ~1;
+                        items[i].target->flags &= ~1;
                     }
                 }
 
-                object->unkac = 2;
+                unkac = 2;
                 break;
             }
 
-            FieldClass150F90* owner = static_cast<FieldClass150F90*>(object->unka0);
+            FieldObject* owner = static_cast<FieldObject*>(unka0);
 
             if (owner)
             {
-                object->unk30 = owner->unk30;
-                object->unk40 = static_cast<FieldClass150F90*>(object->unka0)->unk40;
-                object->unk8c_4 = 1;
+                rotation = owner->rotation;
+                scale = static_cast<FieldObject*>(unka0)->scale;
+                scale_changed = 1;
 
                 switch ((s32)query.w)
                 {
                 case 1:
-                    object->unk20.x = matrix_row_vector(source->base_transform, 0).w;
-                    object->unk20.y = matrix_row_vector(source->base_transform, 1).w;
-                    object->unk20.z = matrix_row_vector(source->base_transform, 2).w;
-                    object->unk20.w = 1.0f;
-                    object->unk20.y += query.y - object->unk20.y;
-                    object->unk40.y *= -1.0f;
+                    position.x = matrix_row_vector(source->base_transform, 0).w;
+                    position.y = matrix_row_vector(source->base_transform, 1).w;
+                    position.z = matrix_row_vector(source->base_transform, 2).w;
+                    position.w = 1.0f;
+                    position.y += query.y - position.y;
+                    scale.y *= -1.0f;
                     break;
                 case 2:
-                    FieldClass15B270* bound = static_cast<FieldClass15B270*>(object->unk80);
+                    FieldClass15B270* bound = static_cast<FieldClass15B270*>(transform);
 
                     if (bound)
                     {
                         bound->unk210.set(hit->unk20);
                         bound->unk290_0 = 1;
-                        object->unk30.y *= -1.0f;
-                        reinterpret_cast<FieldVec4B&>(object->unk20) =
-                            func_0020C360(reinterpret_cast<const FieldPlaneOwner60*>(hit),
-                                          static_cast<FieldClass150F90*>(object->unka0)->unk20);
+                        rotation.y *= -1.0f;
+                        reinterpret_cast<FieldVec4B&>(position) =
+                            reinterpret_cast<const FieldPlaneOwner60*>(hit)->mirror_point(static_cast<FieldObject*>(unka0)->position);
                     }
 
                     break;
                 }
 
-                static_cast<LibTransformOwner*>(object->unk80)->set_orientation(
-                    reinterpret_cast<const LibVector4*>(&object->unk30));
-                static_cast<LibTransformOwner*>(object->unk80)->set_translation_vector(
-                    reinterpret_cast<const LibVector4*>(&object->unk20));
-                static_cast<LibTransformOwner*>(object->unk80)->set_scale_vector(
-                    reinterpret_cast<const LibVector4*>(&object->unk40));
+                static_cast<LibTransformOwner*>(transform)->set_orientation(
+                    reinterpret_cast<const LibVector4*>(&rotation));
+                static_cast<LibTransformOwner*>(transform)->set_translation_vector(
+                    reinterpret_cast<const LibVector4*>(&position));
+                static_cast<LibTransformOwner*>(transform)->set_scale_vector(
+                    reinterpret_cast<const LibVector4*>(&scale));
             }
 
-            for (s32 i = 1; i < object->count; i++)
+            for (s32 i = 1; i < count; i++)
             {
-                FieldItem10* item = &object->items[i];
+                FieldItem10* item = &items[i];
                 FieldItem10Flags* state = &item->state;
 
                 if (state->unk2)
@@ -608,32 +596,32 @@ extern "C" s32 func_00206280(FieldClass1511F0* object)
                 }
             }
 
-            return object->unkac != 0;
+            return unkac != 0;
         }
     }
 
-    if (object->unkac)
+    if (unkac)
     {
-        for (s32 i = 0; i < object->count; i++)
+        for (s32 i = 0; i < count; i++)
         {
-            if (object->items[i].state.unk2)
+            if (items[i].state.unk2)
             {
-                object->items[i].target->flags |= 1;
+                items[i].target->flags |= 1;
             }
         }
 
-        object->unkac = 0;
+        unkac = 0;
     }
 
-    return object->unkac != 0;
+    return unkac != 0;
 }
 
 /** @brief Run the item helper and clear the pending bit when an item source is present. */
-void FieldClass1511F0::update()
+void FieldShadowObject::update()
 {
     if (unka0)
     {
-        func_00206280(this);
+        follow_ground();
         unkad_0 = 0;
     }
 }
@@ -641,13 +629,12 @@ void FieldClass1511F0::update()
 /**
  * @brief Add a scene entry and its children to the item table, depth first, skipping unnamed entries and kinds
  * 0x17-0x1E.
- * @param owner Owner of the item table.
  * @param manager Scene whose entries to walk.
  * @param handle Entry to add, or null.
  * @param count Items already in the table.
  * @return Items in the table afterwards.
  */
-extern "C" s32 func_00206840(FieldClass1511F0* owner, LibEntryManager* manager, void* handle, s32 count)
+s32 FieldShadowObject::add_entry_tree(LibEntryManager* manager, void* handle, s32 count)
 {
     if (!handle)
     {
@@ -676,15 +663,15 @@ extern "C" s32 func_00206840(FieldClass1511F0* owner, LibEntryManager* manager, 
         return count;
     }
 
-    owner->items[count].handle = handle;
-    owner->items[count].target = reinterpret_cast<FieldFlagTarget*>(new (0) FieldClass15B270);
-    owner->items[count].index = index;
-    s32 children = lib_get_entry_child_count(manager, owner->items[count].index);
+    items[count].handle = handle;
+    items[count].target = reinterpret_cast<FieldFlagTarget*>(new (0) FieldClass15B270);
+    items[count].index = index;
+    s32 children = lib_get_entry_child_count(manager, items[count].index);
     count++;
 
     for (s32 i = 0; i < children; i++)
     {
-        count = func_00206840(owner, manager, lib_get_entry_child(manager, index, i), count);
+        count = add_entry_tree(manager, lib_get_entry_child(manager, index, i), count);
     }
 
     return count;
@@ -715,7 +702,7 @@ public:
     u8 unk824[0xC];
 };
 
-extern "C" const char D_31A830[];
+extern const char D_31A830[];
 
 // TODO: The game inlines this function into itself four levels deep, so I think auto-inlining was on for it.
 #pragma push
@@ -727,7 +714,7 @@ extern "C" const char D_31A830[];
  * @param entry Entry whose descendants are counted.
  * @return Number of entries below the entry.
  */
-extern "C" s32 func_002069D0(void* object, LibEntryManager* manager, s32 entry)
+s32 func_002069D0(void* object, LibEntryManager* manager, s32 entry)
 {
     s32 total = lib_get_entry_child_count(manager, entry);
     s32 count = total;
@@ -746,52 +733,51 @@ extern "C" s32 func_002069D0(void* object, LibEntryManager* manager, s32 entry)
 /**
  * @brief Build the item table from a source object's scene: one item per named entry, then a drawable copy of each
  * renderable entry, linked to its parent's copy.
- * @param object Owner of the item table.
  * @param source Object whose scene (0x7C) and root entry (0x80) are copied.
  */
-extern "C" void func_00206C10(FieldClass1511F0* object, FieldClass150F90* source)
+void FieldShadowObject::build_items(FieldObject* source)
 {
     s32 func_002069D0(void* object, LibEntryManager* manager, s32 entry);
 
-    object->unka0 = source;
-    LibEntryManager* manager = static_cast<LibEntryManager*>(static_cast<FieldClass150F90*>(object->unka0)->unk7c);
-    object->count = func_002069D0(object, manager, 0) + 1;
+    unka0 = source;
+    LibEntryManager* manager = static_cast<LibEntryManager*>(static_cast<FieldObject*>(unka0)->scene);
+    count = func_002069D0(this, manager, 0) + 1;
 
-    if (object->count == 0)
+    if (count == 0)
     {
         return;
     }
 
     void* heap = resident_exchange_allocation_heap(0);
-    object->items = new (0) FieldItem10[object->count];
+    items = new (0) FieldItem10[count];
     resident_exchange_allocation_heap(heap);
 
-    for (s32 i = 0; i < object->count; i++)
+    for (s32 i = 0; i < count; i++)
     {
-        object->items[i].target = 0;
-        object->items[i].handle = 0;
-        object->items[i].state.unk2 = 0;
-        object->items[i].state.unk0_1 = 0;
-        object->items[i].state.unk3 = 0;
-        object->items[i].index = -1;
+        items[i].target = 0;
+        items[i].handle = 0;
+        items[i].state.unk2 = 0;
+        items[i].state.unk0_1 = 0;
+        items[i].state.unk3 = 0;
+        items[i].index = -1;
     }
 
-    func_00206840(object, manager, source->unk80, 0);
-    object->unk80 = object->items[0].target;
+    add_entry_tree(manager, source->transform, 0);
+    transform = items[0].target;
 
     for (LibModel* entry = static_cast<LibModel*>(lib_find_renderable_entry(manager, 0)); entry;
          entry = static_cast<LibModel*>(lib_find_next_renderable_entry(manager, entry)))
     {
         s32 index = lib_find_entry_index(manager, entry);
 
-        for (s32 i = 0; i < object->count; i++)
+        for (s32 i = 0; i < count; i++)
         {
-            if (object->items[i].handle && object->items[i].target && index == object->items[i].index)
+            if (items[i].handle && items[i].target && index == items[i].index)
             {
-                if (object->items[i].target)
+                if (items[i].target)
                 {
-                    object->items[i].target->func_001DD7B0();
-                    object->items[i].target = 0;
+                    items[i].target->release();
+                    items[i].target = 0;
                 }
 
                 LibModel* model;
@@ -808,8 +794,8 @@ extern "C" void func_00206C10(FieldClass1511F0* object, FieldClass150F90* source
                     }
 
                     copy->func_004C8720(static_cast<LibUpdateList*>(g_renderer), static_cast<LibClass1788B0*>(entry));
-                    copy->unk870 = object;
-                    object->items[i].state.unk0_1 = 1;
+                    copy->unk870 = this;
+                    items[i].state.unk0_1 = 1;
                     model = copy;
                     break;
                 }
@@ -821,7 +807,7 @@ extern "C" void func_00206C10(FieldClass1511F0* object, FieldClass150F90* source
                 {
                     FieldClass1510F0* copy = new (0) FieldClass1510F0;
                     copy->build_from(static_cast<LibUpdateList*>(g_renderer), entry);
-                    copy->unk820 = object;
+                    copy->unk820 = this;
                     model = copy;
                     break;
                 }
@@ -829,68 +815,68 @@ extern "C" void func_00206C10(FieldClass1511F0* object, FieldClass150F90* source
 
                 model->unk797_0 = 1;
                 model->unk59d_0 = 1;
-                object->items[i].target = reinterpret_cast<FieldFlagTarget*>(model);
-                object->items[i].state.unk2 = 1;
+                items[i].target = reinterpret_cast<FieldFlagTarget*>(model);
+                items[i].state.unk2 = 1;
                 break;
             }
         }
     }
 
-    for (s32 i = 0; i < object->count; i++)
+    for (s32 i = 0; i < count; i++)
     {
-        if (object->items[i].handle && object->items[i].target)
+        if (items[i].handle && items[i].target)
         {
             char name[0x11];
-            lib_copy_handle_entry_name(manager, object->items[i].handle, name);
+            lib_copy_handle_entry_name(manager, items[i].handle, name);
 
             if (strcmp(name, D_31A830) == 0)
             {
-                object->items[i].state.unk3 = 1;
+                items[i].state.unk3 = 1;
 
-                if (object->items[i].target)
+                if (items[i].target)
                 {
-                    object->items[i].target->func_001DD7B0();
-                    object->items[i].target = 0;
+                    items[i].target->release();
+                    items[i].target = 0;
                 }
             }
         }
     }
 
-    for (s32 i = 0; i < object->count; i++)
+    for (s32 i = 0; i < count; i++)
     {
-        if (object->items[i].handle && object->items[i].target)
+        if (items[i].handle && items[i].target)
         {
-            LibModel* model = reinterpret_cast<LibModel*>(object->items[i].target);
+            LibModel* model = reinterpret_cast<LibModel*>(items[i].target);
             model->transform_dirty = 1;
             model->matrix_ready = 0;
             model->unk51 = 0;
 
             if (i == 0)
             {
-                reinterpret_cast<LibModel*>(object->items[0].target)->parent_transform = 0;
+                reinterpret_cast<LibModel*>(items[0].target)->parent_transform = 0;
             }
             else
             {
-                reinterpret_cast<LibModel*>(object->items[i].target)->parent_transform =
-                    static_cast<LibTransform*>(object->unk80);
+                reinterpret_cast<LibModel*>(items[i].target)->parent_transform =
+                    static_cast<LibTransform*>(transform);
                 s32 j;
-                LibTransform* parent = static_cast<LibModel*>(object->items[i].handle)->parent_transform;
+                LibTransform* parent = static_cast<LibModel*>(items[i].handle)->parent_transform;
 
                 if (parent)
                 {
-                    for (j = 0; j < object->count; j++)
+                    for (j = 0; j < count; j++)
                     {
-                        if (parent == object->items[j].handle)
+                        if (parent == items[j].handle)
                         {
-                            reinterpret_cast<LibModel*>(object->items[i].target)->parent_transform =
-                                reinterpret_cast<LibModel*>(object->items[j].target);
+                            reinterpret_cast<LibModel*>(items[i].target)->parent_transform =
+                                reinterpret_cast<LibModel*>(items[j].target);
                             break;
                         }
                     }
                 }
             }
 
-            FieldItem10Flags* state = &object->items[i].state;
+            FieldItem10Flags* state = &items[i].state;
 
             if (state->unk2)
             {
@@ -899,13 +885,13 @@ extern "C" void func_00206C10(FieldClass1511F0* object, FieldClass150F90* source
                 switch (mode)
                 {
                 case 1:
-                    for (s32 j = 0; j < object->count; j++)
+                    for (s32 j = 0; j < count; j++)
                     {
-                        if (object->items[j].handle && object->items[j].target &&
-                            object->items[j].handle == static_cast<LibClass1788B0*>(object->items[i].handle)->unk838)
+                        if (items[j].handle && items[j].target &&
+                            items[j].handle == static_cast<LibClass1788B0*>(items[i].handle)->unk838)
                         {
-                            LibModel* linked = reinterpret_cast<LibModel*>(object->items[j].target);
-                            reinterpret_cast<LibClass1788B0*>(object->items[i].target)->unk838 = linked;
+                            LibModel* linked = reinterpret_cast<LibModel*>(items[j].target);
+                            reinterpret_cast<LibClass1788B0*>(items[i].target)->unk838 = linked;
                             linked->unk790++;
                             break;
                         }
@@ -913,13 +899,13 @@ extern "C" void func_00206C10(FieldClass1511F0* object, FieldClass150F90* source
 
                     break;
                 case 2:
-                    for (s32 j = 0; j < object->count; j++)
+                    for (s32 j = 0; j < count; j++)
                     {
-                        if (object->items[j].handle && object->items[j].target &&
-                            object->items[j].handle == static_cast<LibClass173380*>(object->items[i].handle)->unk830)
+                        if (items[j].handle && items[j].target &&
+                            items[j].handle == static_cast<LibClass173380*>(items[i].handle)->unk830)
                         {
-                            LibModel* linked = reinterpret_cast<LibModel*>(object->items[j].target);
-                            reinterpret_cast<LibClass173380*>(object->items[i].target)->unk830 = linked;
+                            LibModel* linked = reinterpret_cast<LibModel*>(items[j].target);
+                            reinterpret_cast<LibClass173380*>(items[i].target)->unk830 = linked;
                             linked->unk790++;
                             break;
                         }
@@ -930,7 +916,7 @@ extern "C" void func_00206C10(FieldClass1511F0* object, FieldClass150F90* source
             }
             else
             {
-                g_update_list->insert_node_after(g_update_list, object->items[i].target, -1);
+                g_update_list->insert_node_after(g_update_list, items[i].target, -1);
             }
         }
     }
@@ -948,27 +934,27 @@ FieldClass1510F0::~FieldClass1510F0()
  */
 void FieldClass1510F0::build_packet(const void* matrix, void* context)
 {
-    if (func_00206280(static_cast<FieldClass1511F0*>(unk820)))
+    if (static_cast<FieldShadowObject*>(unk820)->follow_ground())
     {
         LibModel::build_packet(matrix, context);
     }
 }
 
 /** @brief Destroy the model. */
-FieldClass1511F0::~FieldClass1511F0()
+FieldShadowObject::~FieldShadowObject()
 {
 }
 
 /** @brief Release the base object, then release every item target and free the item array. */
-void FieldClass1511F0::func_001DD7B0()
+void FieldShadowObject::release()
 {
-    FieldClass150F90::func_001DD7B0();
+    FieldObject::release();
 
     for (int i = 0; i < count; i++)
     {
         if (items[i].target)
         {
-            items[i].target->func_001DD7B0();
+            items[i].target->release();
             items[i].target = 0;
         }
     }

@@ -3,18 +3,10 @@
 
 #include "types.h"
 
-#ifdef __cplusplus
-extern "C" {
-#endif
-
 /** Forward the receiver to func_4EABF0. */
 void func_00206FE0(void* object);
 
 /** Forward the receiver to func_4EABF0. */
 void func_00207110(void* object);
-
-#ifdef __cplusplus
-}
-#endif
 
 #endif

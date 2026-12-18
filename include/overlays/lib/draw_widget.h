@@ -5,20 +5,12 @@
 #include "main/item_category.h"
 #include "overlays/lib/label_widgets.h"
 
-#ifdef __cplusplus
 struct LibDrawWidget;
 struct LibObject174F20;
-#else
-typedef struct LibDrawWidget LibDrawWidget;
-typedef struct LibObject174F20 LibObject174F20;
-#endif
-
-#ifdef __cplusplus
 
 #define LIB_DRAW_RECORD_CONTROL 0x4000
 #define LIB_DRAW_RECORD_RUN 0x4010
 #define LIB_DRAW_RECORD_NUMBER 0x401C
-#endif
 
 enum
 {
@@ -26,10 +18,6 @@ enum
     DRAWING_STORAGE_PREFIX = 64,
     DRAWING_STORAGE_DMA_ADDRESS_TAG = 0x30000000
 };
-
-#ifdef __cplusplus
-extern "C" {
-#endif
 
 /**
  * @brief Read the five-bit unk14 field of a D_00504AA0 factor record.
@@ -46,15 +34,6 @@ s32 func_0040B2F0(s32 id);
 LibTextExtent* func_00464C20(LibObject174F20* object);
 
 /**
- * @brief Look a key up in a resource slot's sorted index by halving steps.
- * @param runtime Runtime that owns the slot table.
- * @param slot_index Resource slot index.
- * @param key Key to find.
- * @return The key's data in the slot's second section, or the placeholder text when it isn't there.
- */
-void* func_00465340(FieldRuntime* runtime, u32 slot_index, s32 key);
-
-/**
  * @brief Initialize the numeric widget rectangle, resource slot, and displayed value.
  * @param object Numeric widget.
  * @param value Initial numeric value.
@@ -67,16 +46,8 @@ void* func_00465340(FieldRuntime* runtime, u32 slot_index, s32 key);
  * @return Configuration status.
  */
 s32 lib_numeric_widget_init_rectangle(LibObject174F20* object, u32 value, s32 slot, u8 flag, float x, float y, float width, float height);
-#ifdef __cplusplus
-}
-#endif
 
-extern "C" char* func_004642E0(void* context, s32 index);
-
-extern "C" s32 func_00464040(LibDrawWidget* widget, u16* codes, const char* text);
-
-extern "C" s32 func_00463E60(LibDrawWidget* widget, u16* codes, u16 id, s32 variant);
-#ifdef __cplusplus
+char* func_004642E0(void* context, s32 index);
 
 /** One 0x20-byte record a drawing widget lays out: a glyph, or the head of a run of glyphs. */
 struct LibDrawRecord
@@ -258,6 +229,55 @@ struct LibDrawWidget : public LibWidget
      */
     void add_glyph(s32 code);
 
+    /**
+     * @brief Count the glyphs a text lays out, expanding numbers, names and item names, up to its end code.
+     * @param source Encoded text.
+     * @return Number of glyphs.
+     */
+    s32 func_0045FE90(const u8* source);
+
+    /**
+     * @brief Work out the extra spacing that spreads a run of draw records to the widget's width.
+     * @param first First record of the run.
+     * @param last Last record of the run.
+     * @return Extra spacing per glyph record, at most three, or zero when the run already fills the width.
+     */
+    float func_004601F0(LibDrawRecord* first, LibDrawRecord* last);
+
+    /**
+     * @brief Lay out the text for a 16-bit ID glyph by glyph.
+     * @param id ID passed to the code lookup.
+     * @param variant Second lookup argument.
+     */
+    void func_00463C00(s32 id, u8 variant);
+
+    /**
+     * @brief Convert the second text bank's text for an ID to glyph codes, with the item's count box appended on request.
+     * @param codes Receives the codes and a terminating zero.
+     * @param id One-based text ID, below 0x2C0.
+     * @param variant Whether to append the count box when func_0040B2F0 gives a count for the ID.
+     * @return Number of codes written before the terminator, or zero.
+     */
+    s32 func_00463C90(u16* codes, s32 id, u8 variant);
+
+    /**
+     * @brief Convert the first text bank's text for an ID to glyph codes, with a number appended when one is given.
+     * @param codes Receives the codes and a terminating zero.
+     * @param id One-based text ID, below 0x2EF.
+     * @param variant Number to append after a separator, or zero for none.
+     * @return Number of codes written before the terminator, or zero.
+     */
+    s32 func_00463E60(u16* codes, u16 id, s32 variant);
+
+    /**
+     * @brief Convert ASCII and half-width katakana text to glyph codes. A '~' switches between hiragana and katakana;
+     *        a following dakuten or handakuten mark is merged into the kana.
+     * @param codes Receives the glyph codes, ending with zero.
+     * @param text Text to convert.
+     * @return Number of glyphs written.
+     */
+    s32 func_00464040(u16* codes, const char* text);
+
     void* allocation;
     void* aligned;
     u32 unk48;
@@ -398,6 +418,13 @@ struct LibDrawWidget : public LibWidget
         horizontal_align = align;
         needs_redraw = 1;
     }
+
+    /**
+     * @brief Lay out the text for a 16-bit ID glyph by glyph.
+     * @param id ID passed to the code lookup.
+     * @param variant Second lookup argument.
+     */
+    void layout_code(u16 id, s32 variant);
 };
 
 /** Partial 0x100-byte numeric widget, with MAIN vtable D_174F20. */
@@ -435,6 +462,5 @@ struct LibObject174F20 : public LibDrawWidget
 
     u32 numeric_value;
 };
-#endif
 
 #endif

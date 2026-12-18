@@ -5,7 +5,6 @@
 #include "main/decode_stream.h"
 #include "overlays/1067-00/object_lists.h"
 
-#ifdef __cplusplus
 /** One 16-byte block record in a loaded resource archive. */
 struct FieldArchiveEntry
 {
@@ -35,11 +34,11 @@ struct FieldArchive
 };
 
 /** Stream loader with vtable D_150DF0 in main data, decoded a part per update. */
-class FieldClass150DF0 : public FieldListObject
+class FieldArchiveLoader : public FieldListObject
 {
 public:
     /** @brief Clear the buffers and flags and tag the loader as a 'CHAR' block. */
-    FieldClass150DF0()
+    FieldArchiveLoader()
     {
         allocation = 0;
         buffer = 0;
@@ -55,10 +54,10 @@ public:
     }
 
     /** @brief Release the loaded allocation unless it was handed over, and free the part buffer. */
-    virtual ~FieldClass150DF0();
+    virtual ~FieldArchiveLoader();
 
     /** @brief Detach the loader and queue it for release. */
-    virtual void func_001DD7B0();
+    virtual void release();
 
     /** @brief Decode the next part of the stream once it is started and ready, until it is decoded. */
     virtual void update();
@@ -87,6 +86,5 @@ public:
     u8 handed_over : 1;
     u8 unk49_5_7 : 3;
 };
-#endif
 
 #endif

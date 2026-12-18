@@ -18,7 +18,7 @@ struct FieldRegistry1B66A0
     LibContainer* unka0[32];
 };
 
-extern "C" FieldRegistry1B66A0* D_001B66A0;
+extern FieldRegistry1B66A0* D_001B66A0;
 
 /** Partial scalar transition interface; the two callbacks occupy its original table slots. */
 class FieldScalarTransition2D6AF0
@@ -54,6 +54,12 @@ public:
      * @param value Byte to store.
      */
     virtual void func_slot0c(u8 value) = 0;
+
+    /**
+     * @brief Advance the flagged scalar transition and dispatch its updated value.
+     * @return One when a transition flag is set, otherwise zero.
+     */
+    s32 func_002D6AF0();
 };
 
 /** Field row container with its secondary scalar transition state, with vtable D_15B300 in main data. Partial. */
@@ -99,6 +105,8 @@ public:
     u32 unk4c0;
 };
 
+struct LibTextWidget;
+
 /** Field container with a panel and its secondary scalar transition state, with vtable D_15B670 in main data. */
 class FieldClass15B670 : public LibContainer, public FieldScalarTransition2D6AF0
 {
@@ -124,15 +132,28 @@ public:
     /** @brief Remove the container from the first registry list and queue it for release. */
     virtual void destroy();
 
+    /**
+     * @brief Configure the container transform and panel, then attach the panel and store the supplied value.
+     * @param value Word to store after panel setup succeeds.
+     * @param mode Signed byte passed to the container transform setup.
+     * @param transform Third transform setup argument.
+     * @param x Container horizontal position.
+     * @param y Container vertical position.
+     * @param width Panel width.
+     * @param height Panel height.
+     * @return One on panel setup success, otherwise zero.
+     */
+    s32 func_002D7820(u32 value, s8 mode, s32 transform, float x, float y, float width, float height);
+
+    /**
+     * @brief Fit the panel around a text line, centred on the screen, shrinking the text when it is too wide.
+     * @param text Text line to measure and place.
+     */
+    void func_002D7540(LibTextWidget* text);
+
     LibPanel unk100;
     u32 unk190;
 };
-
-/**
- * @brief Refresh the aggregate's scalar display.
- * @param object Widget aggregate.
- */
-extern "C" void func_413BB0(LibClass1723F0* object);
 
 /**
  * @brief Set the movement target.
@@ -141,7 +162,7 @@ extern "C" void func_413BB0(LibClass1723F0* object);
  * @param y Vertical coordinate.
  * @param duration Movement duration.
  */
-extern "C" void func_466E40(LibMovementState* object, float x, float y, float duration);
+void func_466E40(LibMovementState* object, float x, float y, float duration);
 
 // TODO: The base widget's destructor is out of line in other units but inlined here, so it is only inline in this unit.
 /** @brief Destroy the widget. */
@@ -188,55 +209,54 @@ void FieldClass15B300::func_slot08(float value)
 
 /**
  * @brief Advance the flagged scalar transition and dispatch its updated value.
- * @param object Scalar transition state.
  * @return One when a transition flag is set, otherwise zero.
  */
-s32 func_002D6AF0(FieldScalarTransition2D6AF0* object)
+s32 FieldScalarTransition2D6AF0::func_002D6AF0()
 {
-    if (object->unk08_0)
+    if (unk08_0)
     {
-        object->unk00 -= 16.0f * g_frame_ticks;
+        unk00 -= 16.0f * g_frame_ticks;
 
-        if (object->unk00 <= object->unk04)
+        if (unk00 <= unk04)
         {
-            object->unk00 = object->unk04;
-            object->unk08_0 = 0;
+            unk00 = unk04;
+            unk08_0 = 0;
 
-            if (object->unk04 == 0.0f)
+            if (unk04 == 0.0f)
             {
-                object->func_slot0c(0);
+                func_slot0c(0);
             }
         }
 
-        object->func_slot08(object->unk00);
+        func_slot08(unk00);
         return 1;
     }
 
-    if (object->unk08_1)
+    if (unk08_1)
     {
-        object->unk00 += 16.0f * g_frame_ticks;
+        unk00 += 16.0f * g_frame_ticks;
 
-        if (!(object->unk00 < 128.0f))
+        if (!(unk00 < 128.0f))
         {
-            object->unk00 = 128.0f;
-            object->unk08_1 = 0;
+            unk00 = 128.0f;
+            unk08_1 = 0;
         }
 
-        object->func_slot08(object->unk00);
+        func_slot08(unk00);
         return 1;
     }
 
-    if (object->unk08_2)
+    if (unk08_2)
     {
-        object->unk00 -= 16.0f * g_frame_ticks;
+        unk00 -= 16.0f * g_frame_ticks;
 
-        if (object->unk00 <= 0.0f)
+        if (unk00 <= 0.0f)
         {
-            object->unk00 = 0.0f;
-            object->unk08_3 = 1;
+            unk00 = 0.0f;
+            unk08_3 = 1;
         }
 
-        object->func_slot08(object->unk00);
+        func_slot08(unk00);
         return 1;
     }
 
@@ -350,7 +370,7 @@ bool FieldClass15B300::func_00413020()
         if (wrapped)
         {
             func_00412C10(unk304);
-            func_413BB0(&static_cast<LibClass1723F0&>(*this));
+            (&static_cast<LibClass1723F0&>(*this))->func_00413BB0();
             changed = true;
         }
     }
@@ -404,7 +424,7 @@ bool FieldClass15B300::func_00413020()
         }
 
         func_00412C10(unk304);
-        func_413BB0(&static_cast<LibClass1723F0&>(*this));
+        (&static_cast<LibClass1723F0&>(*this))->func_00413BB0();
         changed = true;
     }
 
@@ -496,17 +516,16 @@ static inline void set_widget_x(LibWidget* widget, float x)
 
 /**
  * @brief Fit the panel around a text line, centred on the screen, shrinking the text when it is too wide.
- * @param object Container whose panel frames the text.
  * @param text Text line to measure and place.
  */
-extern "C" void func_002D7540(FieldClass15B670* object, LibTextWidget* text)
+void FieldClass15B670::func_002D7540(LibTextWidget* text)
 {
     LibTextExtent* bounds = lib_text_measure_bounds(text);
 
     if (64.0f + bounds->width > 576.0f)
     {
-        object->unk100.set_width(576.0f);
-        set_widget_x(&object->unk100, 32.0f);
+        unk100.set_width(576.0f);
+        set_widget_x(&unk100, 32.0f);
         float scale = 512.0f / bounds->width;
 
         set_widget_x(text, 64.0f);
@@ -517,10 +536,10 @@ extern "C" void func_002D7540(FieldClass15B670* object, LibTextWidget* text)
         float width = bounds->width;
 
         width += 64.0f;
-        object->unk100.set_width(width);
+        unk100.set_width(width);
         float x = 0.5f * (640.0f - width);
 
-        set_widget_x(&object->unk100, x);
+        set_widget_x(&unk100, x);
         set_widget_x(text, 32.0f + x);
     }
 }
@@ -566,7 +585,6 @@ FieldClass15B670::FieldClass15B670()
 
 /**
  * @brief Configure the container transform and panel, then attach the panel and store the supplied value.
- * @param object Container to initialize.
  * @param value Word to store after panel setup succeeds.
  * @param mode Signed byte passed to the container transform setup.
  * @param transform Third transform setup argument.
@@ -576,20 +594,19 @@ FieldClass15B670::FieldClass15B670()
  * @param height Panel height.
  * @return One on panel setup success, otherwise zero.
  */
-s32 func_002D7820(FieldClass15B670* object, u32 value, s8 mode, s32 transform,
-                  float x, float y, float width, float height)
+s32 FieldClass15B670::func_002D7820(u32 value, s8 mode, s32 transform, float x, float y, float width, float height)
 {
-    lib_container_init(object, mode, x, y, 9, 0.0f, transform);
-    object->type_id = 0x400E;
+    lib_container_init(this, mode, x, y, 9, 0.0f, transform);
+    type_id = 0x400E;
 
-    if (lib_panel_init_rectangle(&object->unk100, 0, 0.0f, 0.0f, width, height, 88.0f) == 0)
+    if (lib_panel_init_rectangle(&unk100, 0, 0.0f, 0.0f, width, height, 88.0f) == 0)
     {
         return 0;
     }
 
-    object->unk100.unk3d = 1;
-    lib_container_attach_widget(object, &object->unk100);
-    object->unk190 = value;
+    unk100.unk3d = 1;
+    lib_container_attach_widget(this, &unk100);
+    unk190 = value;
     return 1;
 }
 
@@ -650,7 +667,7 @@ void FieldClass15B740::func_002D79C0(u64** cursor, u32 depth)
  * @param output Eight-byte destination for the unpacked fields.
  * @return One when data is available, otherwise zero.
  */
-s32 FieldClass15B770::func_002D79D0(s32 index, FieldPackedValues2D79D0* output)
+s32 FieldClass15B770::unpack_entry(s32 index, FieldPackedValues2D79D0* output)
 {
     if (!drawn)
     {
@@ -674,7 +691,7 @@ s32 FieldClass15B770::func_002D79D0(s32 index, FieldPackedValues2D79D0* output)
  * @param second Second pointer to store.
  * @return Slot index, or -1 when the table is full.
  */
-s32 FieldClass15B770::func_002D7A50(void* first, void* second)
+s32 FieldClass15B770::store_in_empty_slot(void* first, void* second)
 {
     for (s32 index = 0; index < 32; index++)
     {
@@ -693,7 +710,7 @@ s32 FieldClass15B770::func_002D7A50(void* first, void* second)
  * @brief Mark the batch drawn and finish its packet.
  * @param argument Unused.
  */
-void FieldClass15B770::func_001DDB30(void* argument)
+void FieldClass15B770::on_notify(void* argument)
 {
     drawn = 1;
     lib_finish_packet(this);
@@ -706,14 +723,14 @@ void FieldClass15B770::render()
 
     for (s32 index = 0; index < packet_count; index++)
     {
-        FieldClass1DD400* completion = index == packet_count - 1 ? static_cast<FieldClass1DD400*>(this) : 0;
+        FieldCallback* completion = index == packet_count - 1 ? static_cast<FieldCallback*>(this) : 0;
         func_4DC4F0(g_packet_queue, 3, 0, packet_addresses[index], 0, completion);
     }
 }
 
 struct LibRingPacket;
 
-extern "C" LibRingPacket* func_004DB410(LibPacketRing* ring, const LibRingPacket* packet, u64 value);
+LibRingPacket* func_004DB410(LibPacketRing* ring, const LibRingPacket* packet, u64 value);
 
 extern LibPacketRing* D_001B6644;
 

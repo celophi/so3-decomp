@@ -1,32 +1,40 @@
 #include "include_asm.h"
 #include "overlays/1070-00/text_002B4F20.h"
 #include "overlays/1070-00/text_001E2B40.h"
+#include "overlays/boot/title_menu.h"
+#include "overlays/1067-00/ray_sphere_vu0.h"
+#include "overlays/1067-00/segment_closest_vu0.h"
+#include "overlays/1067-00/tangent_vu0.h"
+#include "overlays/1067-00/hp_mp_gauge.h"
+#include "overlays/1067-00/arc_effect.h"
+#include "overlays/1067-00/rigid_body.h"
+#include "overlays/1067-00/field_delta.h"
 
-extern "C" void* __vt__16FieldClass16AB70;
-extern "C" u8 D_16CF78[];
-extern "C" u8 D_16D0B0[];
-extern "C" u8 D_174660[];
-extern "C" u8 D_174280[];
+extern void* __vt__16FieldClass16AB70;
+extern u8 D_16CF78[];
+extern u8 D_16D0B0[];
+extern u8 D_174660[];
+extern u8 D_174280[];
 
-extern "C" u8 D_173ED0[];
-extern "C" u8 D_335C88[];
-extern "C" u8 D_335C90[];
-extern "C" FieldContextRef* D_001B64B0;
-extern "C" void* D_001B6620;
+extern u8 D_173ED0[];
+extern u8 D_335C88[];
+extern u8 D_335C90[];
+extern FieldContextRef* D_001B64B0;
+extern void* D_001B6620;
 
-extern "C" void func_121E80(void* owner, void* object);
+void func_121E80(void* owner, void* object);
 
-extern "C" void func_43AC90(void* object);
+void func_43AC90(void* object);
 
-extern "C" void func_002B5200(void* object, u16 value);
+void func_002B5200(void* object, u16 value);
 
-extern "C" void func_4F4740(void* object, u32 value, u32 flags);
+void func_4F4740(void* object, u32 value, u32 flags);
 
-extern "C" void* g_quaternion_curve_track_pool;
+extern void* g_quaternion_curve_track_pool;
 
-extern "C" void func_139C10(void* context, const void* table, ...);
+void func_139C10(void* context, const void* table, ...);
 
-extern "C" void func_002BB300(void* context, u32 first, u32 second, void* object);
+void func_002BB300(void* context, u32 first, u32 second, void* object);
 
 /** Partial callback interface with a method at offset 0x58. */
 class FieldCallbackDispatch58
@@ -111,7 +119,7 @@ struct FieldFlagByte4B5
     u8 unk4b5_1_7 : 7;
 };
 
-extern "C" void func_4EABF0(void);
+void func_4EABF0(void);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002B4F20", func_002B4F20);
 
@@ -139,7 +147,7 @@ struct FieldCallbackInput5180
  * @brief Update the receiver's state and invoke its callback.
  * @param object Receiver providing the state and callback fields.
  */
-extern "C" void func_002B5180(FieldCallbackInput5180* object)
+void func_002B5180(FieldCallbackInput5180* object)
 {
     func_002B5200(object->state, object->value);
     ((FieldCallbackDispatch58*)object)->slot10();
@@ -151,7 +159,7 @@ extern "C" void func_002B5180(FieldCallbackInput5180* object)
  * @param value Value forwarded to the shared update.
  * @return One when the shared state exists, otherwise zero.
  */
-extern "C" s32 func_002B51C0(void* object, u32 value)
+s32 func_002B51C0(void* object, u32 value)
 {
     if (g_quaternion_curve_track_pool == 0) {
         return 0;
@@ -197,7 +205,16 @@ void func_002B5CD0(void)
     func_4EABF0();
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002B4F20", func_002B5CF0);
+/** @brief Mark the window pending and submit its packet for DMA notification. */
+void FieldClass159AB0::render()
+{
+    dma_pending = 1;
+
+    if (FieldScissorPacketBuilder::unk08 != 0)
+    {
+        resident_packet_submit(FieldScissorPacketBuilder::unk08, static_cast<LibDmaCallbacks*>(this));
+    }
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002B4F20", func_002B5D30);
 
@@ -207,7 +224,7 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002B4F20", func_002B5D
  * @brief Mark the receiver active, initialize it, and pass it to the owner.
  * @param object Receiver to initialize and process.
  */
-extern "C" void func_002B5E20(void* object)
+void func_002B5E20(void* object)
 {
     ((u8*)object)[0x11C] = 1;
     func_43AC90(object);
@@ -236,7 +253,29 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002B4F20", func_002B6C
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002B4F20", func_002B6CF0);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002B4F20", func_002B6D00);
+/**
+ * @brief Initialize the settings record to its default values.
+ * @param settings Settings record to initialize.
+ */
+void func_002B6D00(LibDrawSettings* settings)
+{
+    settings->prim = 0xC;
+    settings->texture_index = 0;
+    settings->blend_mode = 0;
+    settings->unk04 = 0;
+    settings->unk05 = 0;
+    settings->unk06 = 1;
+    settings->unk07 = 1;
+    settings->unk08 = 1.0f;
+    settings->unk0C = 1.0f;
+    settings->unk10 = 0.5f;
+    settings->unk18 = 0;
+    settings->unk19 = 0;
+    settings->unk1A = 0;
+    settings->unk1B = 0;
+    settings->unk1C = 0;
+    settings->unk14 = 0.0f;
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002B4F20", func_002B6D60);
 
@@ -245,12 +284,12 @@ s32 func_002B6DE0(void* object)
     return 3;
 }
 
-extern "C" void func_002B6DF0(void* object)
+void func_002B6DF0(void* object)
 {
     *(u32*)((u8*)object + 0x28) = 0;
 }
 
-extern "C" float func_002B6E00(void* object)
+float func_002B6E00(void* object)
 {
     return 2500.0f;
 }
@@ -307,7 +346,7 @@ void func_002B8040(FieldPointerValueState2C* object, const u8* source, u32 value
     }
 }
 
-extern "C" s32 func_002B8080(void* object)
+s32 func_002B8080(void* object)
 {
     return 0;
 }
@@ -316,7 +355,7 @@ void func_002B8090(void* object)
 {
 }
 
-extern "C" float func_002B80A0(void* object)
+float func_002B80A0(void* object)
 {
     return 100.0f;
 }
@@ -341,7 +380,7 @@ void func_002B80F0(void* object)
 {
 }
 
-extern "C" void func_002B8100(void* object)
+void func_002B8100(void* object)
 {
 }
 
@@ -405,7 +444,7 @@ void func_002B81E0(void* object)
 {
 }
 
-extern "C" float func_002B81F0(void* object)
+float func_002B81F0(void* object)
 {
     return 0.0f;
 }
@@ -436,7 +475,7 @@ void func_002B8250(void* object)
 {
 }
 
-extern "C" float func_002B8260(void* object)
+float func_002B8260(void* object)
 {
     return 0.0f;
 }
@@ -458,17 +497,17 @@ u8* func_002B8300(const FieldIndexedStorage20* object, s32 row, s32 column)
     return object->data + (index << 6);
 }
 
-extern "C" u32 func_002B8320(void* object)
+u32 func_002B8320(void* object)
 {
     return *(u32*)((u8*)object + 0x1C);
 }
 
-extern "C" u32 func_002B8330(void* object)
+u32 func_002B8330(void* object)
 {
     return *(u32*)((u8*)object + 0xC);
 }
 
-extern "C" u32 func_002B8340(void* object)
+u32 func_002B8340(void* object)
 {
     return *(u32*)((u8*)object + 0x10);
 }
@@ -478,7 +517,7 @@ s32 func_002B8350(void* object)
     return 32;
 }
 
-extern "C" s32 func_002B8360(void* object)
+s32 func_002B8360(void* object)
 {
     return *(u32*)((u8*)object + 0x14) != 0;
 }
@@ -494,7 +533,7 @@ void func_002B8370(void* object, const void* source)
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002B4F20", func_002B83B0);
 
-extern "C" void* func_002B8920(void* receiver)
+void* func_002B8920(void* receiver)
 {
     *(void**)receiver = &__vt__16FieldClass16AB70;
     *(void**)receiver = D_16CF78;
@@ -507,7 +546,7 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002B4F20", func_002B89
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002B4F20", func_002B89E0);
 
-extern "C" float func_002B8AC0(void* object)
+float func_002B8AC0(void* object)
 {
     return 1.0f;
 }
@@ -535,12 +574,12 @@ s32 func_002B91D0(void* object)
     return 3;
 }
 
-extern "C" void func_002B91E0(void* object)
+void func_002B91E0(void* object)
 {
     *(u32*)((u8*)object + 0x28) = 0;
 }
 
-extern "C" float func_002B91F0(void* object)
+float func_002B91F0(void* object)
 {
     return *(float*)((u8*)object + 0x2C);
 }
@@ -567,7 +606,28 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002B4F20", func_002B97
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002B4F20", func_002B9A10);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002B4F20", func_002B9E10);
+/**
+ * @brief Set up the object's placement, count, angle and colour.
+ * @param x Value stored at 0x80.
+ * @param y Value stored at 0x84.
+ * @param count Count stored as a float at 0x90.
+ * @param z Value stored at 0x88.
+ * @param position Position copied to 0x30.
+ * @param angle Angle in radians; its negated cosine and sine are stored too.
+ * @param color Packed colour, one byte per channel.
+ */
+void FieldClass15A1E0::setup_placement(float x, float y, u32 count, float z, const FieldVec4A* position, float angle, u32 color)
+{
+    unk80 = x;
+    unk84 = y;
+    unk90 = count;
+    unk88 = z;
+    unk30 = *position;
+    unk8c = angle;
+    unka0 = color;
+    unk98 = -lib_cosine_degree9(angle);
+    unk9c = lib_sine_degree9(angle);
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002B4F20", func_002B9EB0);
 
@@ -590,7 +650,7 @@ void func_002BA200(void* object)
 {
 }
 
-extern "C" float func_002BA210(void* object)
+float func_002BA210(void* object)
 {
     return 100.0f;
 }
@@ -679,7 +739,7 @@ void func_002BA350(void* object)
 {
 }
 
-extern "C" float func_002BA360(void* object)
+float func_002BA360(void* object)
 {
     return 0.0f;
 }
@@ -710,7 +770,7 @@ void func_002BA3C0(void* object)
 {
 }
 
-extern "C" float func_002BA3D0(void* object)
+float func_002BA3D0(void* object)
 {
     return 0.0f;
 }
@@ -721,17 +781,17 @@ void func_002BA3E0(void* object)
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002B4F20", func_002BA3F0);
 
-extern "C" u32 func_002BA450(void* object)
+u32 func_002BA450(void* object)
 {
     return *(u32*)((u8*)object + 0x1C);
 }
 
-extern "C" u32 func_002BA460(void* object)
+u32 func_002BA460(void* object)
 {
     return *(u32*)((u8*)object + 0xC);
 }
 
-extern "C" u32 func_002BA470(void* object)
+u32 func_002BA470(void* object)
 {
     return *(u32*)((u8*)object + 0x10);
 }
@@ -741,7 +801,7 @@ s32 func_002BA480(void* object)
     return 1;
 }
 
-extern "C" s32 func_002BA490(void* object)
+s32 func_002BA490(void* object)
 {
     return *(u32*)((u8*)object + 0x14) != 0;
 }
@@ -757,7 +817,7 @@ void func_002BA4A0(void* object, const void* source)
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002B4F20", func_002BA4E0);
 
-extern "C" void* func_002BAA50(void* receiver)
+void* func_002BAA50(void* receiver)
 {
     *(void**)receiver = &__vt__16FieldClass16AB70;
     *(void**)receiver = D_16CF78;
@@ -770,7 +830,7 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002B4F20", func_002BAA
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002B4F20", func_002BAB10);
 
-extern "C" float func_002BABF0(void* object)
+float func_002BABF0(void* object)
 {
     return 1.0f;
 }
@@ -787,7 +847,7 @@ void func_002BAC90(void* object)
     func_121E80(D_001B6620, object);
 }
 
-extern "C" s16 func_002BACC0(void* object)
+s16 func_002BACC0(void* object)
 {
     return *(s16*)((u8*)object + 0x14);
 }
@@ -822,7 +882,7 @@ struct FieldLookupState24
  * @param object Receiver holding the lookup values at offsets 0x18 through 0x20.
  * @param context Context passed to the lookup helper.
  */
-extern "C" void func_002BAEF0(FieldLookupState24* object, void* context)
+void func_002BAEF0(FieldLookupState24* object, void* context)
 {
     func_139C10(context, D_335C90, object->first, object->second, object->third);
 }
@@ -869,7 +929,7 @@ s32 func_002BEEE0(void* object)
     return 2;
 }
 
-extern "C" void func_002BEEF0(void* object)
+void func_002BEEF0(void* object)
 {
     ((u8*)object)[0x60] = 10;
 }
@@ -896,11 +956,150 @@ void func_002BEF40(void* receiver, u32 enabled)
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002B4F20", func_002BEF60);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002B4F20", func_002BF0F0);
+/**
+ * @brief Report whether a row holds at least two values of a reference triple before its first 0xFF.
+ * @param set Reference triple index.
+ * @param row Row index.
+ * @return One when at least two matches are found, otherwise zero.
+ */
+s32 FieldRows66::row_has_triple(s32 set, s32 row)
+{
+    s32 count = 0;
+    s32 i;
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002B4F20", func_002BF1A0);
+    for (i = 0; i < 6; i++)
+    {
+        s8 value = rows[row][i];
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002B4F20", func_002BF270);
+        if (value == 0xFF)
+        {
+            break;
+        }
+
+        if (value == D_3025B0[set][0])
+        {
+            count++;
+        }
+
+        if (value == D_3025B0[set][1])
+        {
+            count++;
+        }
+
+        if (value == D_3025B0[set][2])
+        {
+            count++;
+        }
+
+        if (count >= 2)
+        {
+            return 1;
+        }
+    }
+
+    return 0;
+}
+
+/**
+ * @brief Report whether two rows together hold at least four values of a reference pair before their first 0xFF.
+ * @param rows Index of the pair of rows to search.
+ * @param pair Index of the reference pair.
+ * @return True when at least four matches are found.
+ */
+bool FieldRows66::rows_have_pair(s32 rows, s32 pair)
+{
+    s8 count = 0;
+    s8 first = D_302570[pair][0];
+    s8 second = D_302570[pair][1];
+
+    for (s32 i = 0; i < 2; i++)
+    {
+        for (s32 j = 0; j < 6; j++)
+        {
+            s8 value = this->rows[D_302570[rows][i]][j];
+
+            if (value == 0xFF)
+            {
+                break;
+            }
+
+            if (first == value)
+            {
+                count++;
+            }
+            else if (second == value)
+            {
+                count++;
+            }
+        }
+    }
+
+    return count >= 4;
+}
+
+/**
+ * @brief Set each corner flag whose three adjoining face flags are all set; clear flags are left as they are.
+ */
+void FieldBoxFlags8A::set_corner_flags()
+{
+    if (faces[0])
+    {
+        if (faces[1])
+        {
+            if (faces[3])
+            {
+                corners[0] = 1;
+            }
+
+            if (faces[4])
+            {
+                corners[1] = 1;
+            }
+        }
+
+        if (faces[2])
+        {
+            if (faces[3])
+            {
+                corners[4] = 1;
+            }
+
+            if (faces[4])
+            {
+                corners[5] = 1;
+            }
+        }
+    }
+
+    if (faces[5])
+    {
+        if (faces[1])
+        {
+            if (faces[3])
+            {
+                corners[2] = 1;
+            }
+
+            if (faces[4])
+            {
+                corners[3] = 1;
+            }
+        }
+
+        if (faces[2])
+        {
+            if (faces[3])
+            {
+                corners[6] = 1;
+            }
+
+            if (faces[4])
+            {
+                corners[7] = 1;
+            }
+        }
+    }
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002B4F20", func_002BF350);
 
@@ -914,9 +1113,65 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002B4F20", func_002BF9
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002B4F20", func_002BF9B0);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002B4F20", func_002BFBE0);
+/**
+ * @brief Intersect a ray with a sphere.
+ * @param object Unused.
+ * @param center Sphere centre.
+ * @param direction Ray direction.
+ * @param origin Ray origin.
+ * @param radius Sphere radius.
+ * @param hits Receives the two intersection points.
+ * @return One when the ray meets the sphere, otherwise zero.
+ */
+s32 func_002BFBE0(void* object, const FieldVec4A* center, const FieldVec4A* direction, const FieldVec4A* origin,
+                             float radius, FieldVec4A* hits)
+{
+    FieldVec4A terms;
+    FieldVec4A distances;
+    float root;
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002B4F20", func_002BFCD0);
+    vu0_ray_sphere_terms(origin, center, direction, &terms);
+    root = terms.y * terms.y - 2.0f * terms.x * (terms.z - radius * radius);
+
+    if (root < 0.0f)
+    {
+        return 0;
+    }
+
+    root = ee_sqrt_in_place(root);
+    distances.x = (-terms.y + root) / terms.x;
+    distances.y = (-terms.y - root) / terms.x;
+    vu0_ray_sphere_points(&distances, &hits[0], &hits[1]);
+    return 1;
+}
+
+/**
+ * @brief Find the closest points between two segments.
+ * @param object Unused.
+ * @param points The two segments' end points: a0, a1, b0 and b1.
+ * @param closest Receives the point on the first segment, then the point on the second.
+ */
+void func_002BFCD0(void* object, const FieldVec4A* const* points, FieldVec4A* closest)
+{
+    const FieldVec4A* a0 = points[0];
+    const FieldVec4A* a1 = points[1];
+    const FieldVec4A* b0 = points[2];
+    const FieldVec4A* b1 = points[3];
+    FieldVec4A determinant;
+
+    vu0_segment_closest_setup(a0, a1, b0, b1, &determinant);
+
+    if (determinant.x != 0.0f)
+    {
+        vu0_segment_closest_parameter();
+    }
+    else
+    {
+        vu0_segment_closest_parallel();
+    }
+
+    vu0_segment_closest_points(&closest[0], &closest[1]);
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002B4F20", func_002BFDC0);
 
@@ -924,11 +1179,88 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002B4F20", func_002BFE
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002B4F20", func_002BFEF0);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002B4F20", func_002C0000);
+/**
+ * @brief Find a free contact record, unless an active one is within 2.5 of the point.
+ * @param point Point to test, or null to skip the distance check.
+ * @return First inactive record, or null when a contact is too close or none is free.
+ */
+FieldContact* FieldRigidBody::find_free_contact(const FieldVec4A* point)
+{
+    FieldContact* records = contacts->records;
+
+    if (point)
+    {
+        for (s32 i = 0; i < 8; i++)
+        {
+            if (records[i].active)
+            {
+                FieldVec4A delta = *point;
+                float x = delta.x;
+                delta.x = x - records[i].position.x;
+                delta.y -= records[i].position.y;
+                delta.z -= records[i].position.z;
+                // TODO: The self-assignment keeps the game's reload and store of w; probably an element-wise vector copy originally.
+                delta.w = delta.w;
+
+                if (field_vector_length(delta) < 2.5f)
+                {
+                    return 0;
+                }
+            }
+        }
+    }
+
+    for (s32 i = 0; i < 8; i++)
+    {
+        if (!records[i].active)
+        {
+            return &records[i];
+        }
+    }
+
+    return 0;
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002B4F20", func_002C0130);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002B4F20", func_002C0500);
+/**
+ * @brief Project a vector onto a plane and scale it to length -amount * scale against the vector; a vector along
+ * the normal leaves the normalized (x, y, z, 1) scaled by the same factor instead.
+ * @param object Unused.
+ * @param vector Vector to project.
+ * @param normal Plane normal.
+ * @param scale Scale factor.
+ * @param output Receives the scaled projection.
+ * @param amount Length before scaling.
+ */
+void func_002C0500(void* object, const FieldVec4A* vector, const FieldVec4A* normal, float scale,
+                              FieldVec4A* output, float amount)
+{
+    FieldVec4A length_squared;
+    float length;
+    float factor;
+
+    vu0_plane_tangent(vector, normal, output, &length_squared);
+    length = length_squared.x;
+
+    if (length > 0.0f)
+    {
+        factor = ee_sqrt(length);
+        factor = -amount * scale / factor;
+        output->x *= factor;
+        output->y *= factor;
+        output->z *= factor;
+    }
+    else
+    {
+        output->w = 1.0f;
+        func_004CF640(&output->x);
+        float unit_factor = -amount * scale;
+        output->x *= unit_factor;
+        output->y *= unit_factor;
+        output->z *= unit_factor;
+    }
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002B4F20", func_002C0600);
 

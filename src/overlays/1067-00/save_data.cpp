@@ -15,8 +15,6 @@
 #include "sdk/main/libc_0013C6D0.h"
 #include "sdk/main/libc_0013CA60.h"
 
-extern "C" {
-
 extern const char D_30ED00[];
 extern u8 D_30ED80[];
 extern const char D_31B118[];
@@ -35,20 +33,12 @@ extern const char D_30EE40[];
 s32 func_004339F0();
 
 /**
- * @brief Record a slot's result and pick the slot to use next.
- * @param object Card access object.
- * @param index Slot that reported.
- * @param value Slot result.
- */
-void func_002ED8D0(FieldObject15B9A0* object, s32 index, s16 value);
-
-/**
  * @brief Get an entry of the object's pointer list.
  * @param object List owner.
  * @param index Zero-based entry index.
  * @return The entry, or null when the index is negative or past the count.
  */
-void* func_002EEDA0(FieldClass15B9C0* object, s16 index);
+void* func_002EEDA0(FieldSaveData* object, s16 index);
 
 /**
  * @brief Set up a one-file request that reads a listed save's 0x80-byte header.
@@ -56,7 +46,7 @@ void* func_002EEDA0(FieldClass15B9C0* object, s16 index);
  * @param index Index of the save in the directory list at unkF7C.
  * @return 1 once set up, 0 when the index is out of range.
  */
-u8 func_002EEE90(FieldClass15B9C0* object, s16 index);
+u8 func_002EEE90(FieldSaveData* object, s16 index);
 
 /**
  * @brief Check a save header's signature and CRC.
@@ -64,23 +54,16 @@ u8 func_002EEE90(FieldClass15B9C0* object, s16 index);
  * @param record Header to check.
  * @return Whether both hold.
  */
-bool func_002F0D90(FieldClass15B9C0* object, FieldClass15B9C0Record* record);
-
-/**
- * @brief Validate the loaded header and its data's CRC, then decode the data.
- * @param object Save state.
- * @return Whether the decoder consumed the whole buffer.
- */
-u8 func_002EF070(FieldClass15B9C0* object);
+bool func_002F0D90(FieldSaveData* object, FieldSaveHeader* record);
 
 /**
  * @brief Append a value to the object's pointer list at 0x104C.
  * @param object List owner.
  * @param value Value to append.
  */
-void func_002EEE00(FieldClass15B9C0* object, void* value);
+void func_002EEE00(FieldSaveData* object, void* value);
 
-extern u8 func_002F2470(FieldClass15B9C0* object, u8 mode);
+extern u8 func_002F2470(FieldSaveData* object, u8 mode);
 
 /** Partial attached state with two status words. */
 typedef struct FieldAttached148
@@ -126,45 +109,42 @@ static inline u32 character_flags(const LibCharacterRecord* record)
  * @brief Report the list kind this object goes in.
  * @return Always 4.
  */
-s32 FieldObject15B9A0::get_default_list_kind()
+s32 FieldSaveLoadTask::get_default_list_kind()
 {
     return 4;
 }
 
 /**
  * @brief Read the receiver's state byte.
- * @param object Receiver containing the state.
  * @return Value stored in unk68.
  */
-u8 func_002ECF80(FieldObject15B9A0* object)
+u8 FieldSaveLoadTask::func_002ECF80()
 {
-    return object->unk68;
+    return unk68;
 }
 
 /**
  * @brief Read one of the receiver's two signed halfword values.
- * @param object Receiver containing the values.
  * @param index Element index; no bounds check is performed.
  * @return Selected signed halfword.
  */
-s32 func_002ECF90(FieldObject15B9A0* object, s32 index)
+s32 FieldSaveLoadTask::func_002ECF90(s32 index)
 {
-    return object->unk5E[index];
+    return unk5E[index];
 }
 
 /**
  * @brief Select a halfword slot and clear the receiver's related state.
- * @param object Receiver containing the indexed state.
  * @param index Slot to select.
  */
-void func_002ECFA0(FieldObject15B9A0* object, s16 index)
+void FieldSaveLoadTask::func_002ECFA0(s16 index)
 {
-    object->unk64 = index;
-    object->unk5E[object->unk64] = -1;
-    object->unk5C[object->unk64] = 0;
-    object->unk80 = 0;
-    object->unk84 = 0;
-    object->unk68 = 0;
+    unk64 = index;
+    unk5E[unk64] = -1;
+    unk5C[unk64] = 0;
+    unk80 = 0;
+    unk84 = 0;
+    unk68 = 0;
 }
 
 /**
@@ -172,7 +152,7 @@ void func_002ECFA0(FieldObject15B9A0* object, s16 index)
  * @param object Receiver with the nested status object.
  * @return Bit 0 for the first word and bit 1 for the second, or zero when inactive.
  */
-u16 func_002ECFE0(const FieldOuter14* object)
+u16 get_ready_slots(const FieldOuter14* object)
 {
     FieldAttached148* attached;
     u16 flags;
@@ -200,19 +180,18 @@ u16 func_002ECFE0(const FieldOuter14* object)
 
 /**
  * @brief Advance the load: run the load step, start the card transfer, then wait for its result.
- * @param object Load object.
  * @return -1 when the load step fails, 1 once the result arrived, otherwise 0 or the transfer's start result.
  */
-s32 func_002ED040(FieldObject15B9A0* object)
+s32 FieldSaveLoadTask::advance_load()
 {
     s32 result = 0;
 
-    switch (object->unk70)
+    switch (unk70)
     {
     case 0:
-        if (!object->unk88->unk1009)
+        if (!unk88->unk1009)
         {
-            result = func_002EFFF0(object->unk88);
+            result = func_002EFFF0(unk88);
         }
 
         if (!result)
@@ -220,18 +199,18 @@ s32 func_002ED040(FieldObject15B9A0* object)
             return -1;
         }
 
-        result = object->unk14->start_transfer(object->unk64, func_002EF000(object->unk88));
+        result = unk14->start_transfer(unk64, func_002EF000(unk88));
 
         if (result == 0)
         {
-            object->unk70++;
+            unk70++;
         }
 
         break;
     case 1:
-        if (object->unk14->get_result(object->unk64, &object->unk98))
+        if (unk14->get_result(unk64, &unk98))
         {
-            object->unk70++;
+            unk70++;
             result = 1;
         }
 
@@ -245,21 +224,20 @@ s32 func_002ED040(FieldObject15B9A0* object)
 
 /**
  * @brief Advance the save: pack the data, start the card write, then wait for its result.
- * @param object Save object.
  * @return -1 when packing fails, otherwise the write's start or result code.
  */
-s32 func_002ED130(FieldObject15B9A0* object)
+s32 FieldSaveLoadTask::advance_save()
 {
     s32 result = 0;
 
-    switch (object->unk70)
+    switch (unk70)
     {
     case 0:
-        if (!object->unk88->unk1008)
+        if (!unk88->unk1008)
         {
-            object->unk14->func_00432710(2);
-            object->unk88->unk1244 = 0;
-            result = func_002F1B60(object->unk88);
+            unk14->func_00432710(2);
+            unk88->unk1244 = 0;
+            result = unk88->pack_save_data();
         }
 
         if (!result)
@@ -267,21 +245,21 @@ s32 func_002ED130(FieldObject15B9A0* object)
             return -1;
         }
 
-        result = object->unk14->func_004324D0(object->unk64, func_002EF000(object->unk88));
+        result = unk14->func_004324D0(unk64, func_002EF000(unk88));
 
         if (result == 0)
         {
-            object->unk70++;
+            unk70++;
         }
 
         break;
     case 1:
-        result = object->unk14->get_result(object->unk64, &object->unk98);
+        result = unk14->get_result(unk64, &unk98);
 
         if (result && result == 1)
         {
-            object->unk70++;
-            object->unk14->func_00432710(0x202);
+            unk70++;
+            unk14->func_00432710(0x202);
         }
 
         break;
@@ -291,7 +269,7 @@ s32 func_002ED130(FieldObject15B9A0* object)
 }
 
 /** @brief Run the card load state machine: probe the card, read every save header, then load the chosen save. */
-void FieldObject15B9A0::update()
+void FieldSaveLoadTask::update()
 {
     if (unk14 && unk14->ready && unk64 != -1)
     {
@@ -319,13 +297,13 @@ void FieldObject15B9A0::update()
         case 1:
             if (card_state != 2)
             {
-                func_002ED8D0(this, unk64, -10);
+                record_slot_result(unk64, -10);
                 break;
             }
 
             if (!unk14->slots[unk64].formatted)
             {
-                func_002ED8D0(this, unk64, -2);
+                record_slot_result(unk64, -2);
                 break;
             }
 
@@ -347,7 +325,7 @@ void FieldObject15B9A0::update()
 
             if (result == 0)
             {
-                func_002ED8D0(this, unk64, -12);
+                record_slot_result(unk64, -12);
                 break;
             }
 
@@ -355,7 +333,7 @@ void FieldObject15B9A0::update()
             {
                 if (!unk62)
                 {
-                    func_002ED8D0(this, unk64, 1);
+                    record_slot_result(unk64, 1);
                     break;
                 }
 
@@ -367,7 +345,7 @@ void FieldObject15B9A0::update()
 
                 if (func_002EEE90(unk88, unk80) == 0)
                 {
-                    func_002ED8D0(this, unk64, -1);
+                    record_slot_result(unk64, -1);
                     break;
                 }
 
@@ -377,11 +355,11 @@ void FieldObject15B9A0::update()
                     break;
                 }
 
-                func_002ED8D0(this, unk64, -1);
+                record_slot_result(unk64, -1);
                 break;
             }
 
-            func_002ED8D0(this, unk64, -1);
+            record_slot_result(unk64, -1);
             break;
         }
 
@@ -393,7 +371,7 @@ void FieldObject15B9A0::update()
 
             if (result == 0)
             {
-                FieldClass15B9C0Record* header = new (0) FieldClass15B9C0Record;
+                FieldSaveHeader* header = new (0) FieldSaveHeader;
                 memset_guess(header, 0, sizeof(*header));
                 memcpy_guess(header, unk88->unkF88[0].data, sizeof(*header));
                 func_002EEE00(unk88, header);
@@ -411,7 +389,7 @@ void FieldObject15B9A0::update()
                 {
                     if (func_002EEE90(unk88, unk80) == 0)
                     {
-                        func_002ED8D0(this, unk64, -1);
+                        record_slot_result(unk64, -1);
                         return;
                     }
 
@@ -421,7 +399,7 @@ void FieldObject15B9A0::update()
                     }
                     else
                     {
-                        func_002ED8D0(this, unk64, -1);
+                        record_slot_result(unk64, -1);
                         return;
                     }
 
@@ -432,20 +410,20 @@ void FieldObject15B9A0::update()
                 {
                     if (unk8c)
                     {
-                        if (func_002F0D90(unk88, (FieldClass15B9C0Record*)func_002EEDA0(unk88, unk94)) != 0)
+                        if (func_002F0D90(unk88, (FieldSaveHeader*)func_002EEDA0(unk88, unk94)) != 0)
                         {
-                            func_002EF030(unk88, unk94);
+                            select_within_limit(unk88, unk94);
                             unk88->unk1009 = 0;
                             unk70 = 0;
                             unk18 = 5;
                             return;
                         }
 
-                        func_002ED8D0(this, unk64, -8);
+                        record_slot_result(unk64, -8);
                         return;
                     }
 
-                    func_002ED8D0(this, unk64, -7);
+                    record_slot_result(unk64, -7);
                     return;
                 }
 
@@ -454,7 +432,7 @@ void FieldObject15B9A0::update()
 
             if (result == -4)
             {
-                FieldClass15B9C0Record* header = new (0) FieldClass15B9C0Record;
+                FieldSaveHeader* header = new (0) FieldSaveHeader;
                 memset_guess(header, 0, sizeof(*header));
                 func_002EEE00(unk88, header);
                 unk80++;
@@ -463,7 +441,7 @@ void FieldObject15B9A0::update()
                 {
                     if (func_002EEE90(unk88, unk80) == 0)
                     {
-                        func_002ED8D0(this, unk64, -1);
+                        record_slot_result(unk64, -1);
                         return;
                     }
 
@@ -473,7 +451,7 @@ void FieldObject15B9A0::update()
                     }
                     else
                     {
-                        func_002ED8D0(this, unk64, -1);
+                        record_slot_result(unk64, -1);
                         return;
                     }
 
@@ -484,54 +462,54 @@ void FieldObject15B9A0::update()
                 {
                     if (unk8c)
                     {
-                        if (func_002F0D90(unk88, (FieldClass15B9C0Record*)func_002EEDA0(unk88, unk94)) != 0)
+                        if (func_002F0D90(unk88, (FieldSaveHeader*)func_002EEDA0(unk88, unk94)) != 0)
                         {
-                            func_002EF030(unk88, unk94);
+                            select_within_limit(unk88, unk94);
                             unk88->unk1009 = 0;
                             unk70 = 0;
                             unk18 = 5;
                             return;
                         }
 
-                        func_002ED8D0(this, unk64, -8);
+                        record_slot_result(unk64, -8);
                         return;
                     }
 
-                    func_002ED8D0(this, unk64, -7);
+                    record_slot_result(unk64, -7);
                     return;
                 }
 
-                func_002ED8D0(this, unk64, -1);
+                record_slot_result(unk64, -1);
                 return;
             }
 
-            func_002ED8D0(this, unk64, -1);
+            record_slot_result(unk64, -1);
             return;
 
         case 4:
-            if (!func_002ED130(this))
+            if (!advance_save())
             {
                 break;
             }
 
             if (unk98 >= 0)
             {
-                func_002ED8D0(this, unk64, 1);
+                record_slot_result(unk64, 1);
                 break;
             }
 
-            func_002ED8D0(this, unk64, -1);
+            record_slot_result(unk64, -1);
             break;
 
         case 5:
-            if (!func_002ED040(this))
+            if (!advance_load())
             {
                 break;
             }
 
             if (unk98 >= 0)
             {
-                if (func_002EF070(unk88) != 0)
+                if (unk88->validate_and_decode() != 0)
                 {
                     unk88->unk1008 = 0;
                     unk88->unk124c = 1;
@@ -542,11 +520,11 @@ void FieldObject15B9A0::update()
                     break;
                 }
 
-                func_002ED8D0(this, unk64, -1);
+                record_slot_result(unk64, -1);
                 break;
             }
 
-            func_002ED8D0(this, unk64, -1);
+            record_slot_result(unk64, -1);
             return;
         }
     }
@@ -557,7 +535,7 @@ void FieldObject15B9A0::update()
  * @param object Card access object.
  * @param index Slot that reported.
  */
-static inline void check_slot_results(FieldObject15B9A0* object, s32 index)
+static inline void check_slot_results(FieldSaveLoadTask* object, s32 index)
 {
     if (index == 1)
     {
@@ -611,51 +589,49 @@ static inline void check_slot_results(FieldObject15B9A0* object, s32 index)
 
 /**
  * @brief Record a slot's result and pick the slot to use next.
- * @param object Card access object.
  * @param index Slot that reported.
  * @param value Slot result.
  */
-void func_002ED8D0(FieldObject15B9A0* object, s32 index, s16 value)
+void FieldSaveLoadTask::record_slot_result(s32 index, s16 value)
 {
-    object->unk5E[index] = value;
-    object->unk5C[index] = 1;
+    unk5E[index] = value;
+    unk5C[index] = 1;
 
-    if (!object->unk62)
+    if (!unk62)
     {
-        check_slot_results(object, index);
+        check_slot_results(this, index);
     }
-    else if (!object->unk74)
+    else if (!unk74)
     {
-        check_slot_results(object, index);
+        check_slot_results(this, index);
     }
     else
     {
-        object->unk18 = 0;
-        object->unk68 = 1;
+        unk18 = 0;
+        unk68 = 1;
     }
 }
 
 /**
  * @brief Create the memory card object and the save data object, and set the directory name.
- * @param object Card access object.
  * @param mode 1 to also allocate the second data buffer.
  * @return 1 once set up, 0 when an allocation failed.
  */
-u8 func_002EDB20(FieldObject15B9A0* object, u8 mode)
+u8 FieldSaveLoadTask::create_card_objects(u8 mode)
 {
-    object->unk14 = new (0) LibMemoryCard;
+    unk14 = new (0) LibMemoryCard;
 
-    if (!object->unk14)
+    if (!unk14)
     {
         return 0;
     }
 
-    object->unk14->init(g_update_list);
-    object->unk14->open_slot(0, 0, 0);
-    object->unk14->open_slot(1, 1, 0);
-    object->unk88 = new (0) FieldClass15B9C0;
+    unk14->init(g_update_list);
+    unk14->open_slot(0, 0, 0);
+    unk14->open_slot(1, 1, 0);
+    unk88 = new (0) FieldSaveData;
 
-    if (!object->unk88)
+    if (!unk88)
     {
         return 0;
     }
@@ -667,29 +643,29 @@ u8 func_002EDB20(FieldObject15B9A0* object, u8 mode)
         second = 1;
     }
 
-    s32 ok = func_002F2470(object->unk88, second);
+    s32 ok = func_002F2470(unk88, second);
 
     if (!ok)
     {
         return 0;
     }
 
-    object->unk18 = 0;
-    object->unk62 = mode;
+    unk18 = 0;
+    unk62 = mode;
 
     for (s32 i = 0; i < 0x40; i++)
     {
-        object->unk1c[i] = 0;
+        unk1c[i] = 0;
     }
 
-    strcpy_guess(object->unk1c, D_30ED00);
-    strcat(object->unk1c, D_31B118);
-    object->unk64 = 0;
+    strcpy_guess(unk1c, D_30ED00);
+    strcat(unk1c, D_31B118);
+    unk64 = 0;
     return 1;
 }
 
 /** @brief Delete the owned object, destroy the child object and queue this object for release. */
-void FieldObject15B9A0::func_001DD7B0()
+void FieldSaveLoadTask::release()
 {
     if (unk88)
     {
@@ -709,12 +685,12 @@ void FieldObject15B9A0::func_001DD7B0()
     resident_enqueue_object(g_resident_release_queues, this);
 }
 
-FieldObject15B9A0::~FieldObject15B9A0()
+FieldSaveLoadTask::~FieldSaveLoadTask()
 {
 }
 
 /** @brief Reset the slots and state, and read the system settings entry. */
-FieldObject15B9A0::FieldObject15B9A0()
+FieldSaveLoadTask::FieldSaveLoadTask()
 {
     unk14 = 0;
     unk18 = 0;
@@ -748,7 +724,7 @@ FieldObject15B9A0::FieldObject15B9A0()
  * @param object List owner.
  * @param entry Entry to add.
  */
-void func_002EDEC0(FieldClass15B9C0* object, FieldClass15B9C0Entry* entry)
+void func_002EDEC0(FieldSaveData* object, FieldClass15B9C0Entry* entry)
 {
     s32 found = -1;
     u16 count = object->unk104c.count;
@@ -772,26 +748,18 @@ void func_002EDEC0(FieldClass15B9C0* object, FieldClass15B9C0Entry* entry)
             delete replaced;
         }
 
-        func_002F3130(&object->unk104c, found);
+        object->unk104c.func_002F3130(found);
     }
 
-    func_002F30A0(&object->unk104c, entry);
+    object->unk104c.func_002F30A0(entry);
 }
 
-/** Partial owner of a 128-byte work buffer. */
-struct FieldBufferOwner180
-{
-    u8 unk00[0x180];
-    u8* buffer;
-};
-
 /**
- * @brief Clear the owner's 128-byte work buffer.
- * @param object Buffer owner.
+ * @brief Clear the card file header.
  */
-extern "C" void func_002EDFA0(FieldBufferOwner180* object)
+void FieldSaveData::clear_file_header()
 {
-    memset_guess(object->buffer, 0, 0x80);
+    memset_guess(file_header, 0, sizeof(FieldSaveHeader));
 }
 
 extern const char D_31B120[];
@@ -891,11 +859,10 @@ extern const char D_31B408[];
 
 /**
  * @brief Convert ASCII text in place to full-width Shift-JIS.
- * @param object Unused receiver.
  * @param text Text to convert.
  * @return Zero when the work buffer cannot be allocated.
  */
-s32 func_002EDFD0(FieldClass15B9C0* object, char* text)
+s32 FieldSaveData::ascii_to_full_width(char* text)
 {
     char* write;
     char* read;
@@ -1314,7 +1281,7 @@ s32 func_002EDFD0(FieldClass15B9C0* object, char* text)
  * @param object Receiver containing the halfword.
  * @return Stored halfword.
  */
-u16 func_002EE9B0(const FieldClass15B9C0* object)
+u16 func_002EE9B0(const FieldSaveData* object)
 {
     return object->unk104c.count;
 }
@@ -1325,7 +1292,7 @@ u16 func_002EE9B0(const FieldClass15B9C0* object)
  * @param value Pointer to store.
  * @return One if stored, or zero when value is null.
  */
-s32 func_002EE9C0(FieldClass15B9C0* object, void* value)
+s32 func_002EE9C0(FieldSaveData* object, void* value)
 {
     if (value == 0)
     {
@@ -1364,7 +1331,7 @@ static inline void set_trophy_flag(LibTrophyFlags* flags, u32 index, s32 enabled
  * @brief Copy the trophy flags read from the card into the system settings.
  * @param object Field object holding the loaded trophy data at unk1220.
  */
-void func_002EE9E0(FieldClass15B9C0* object)
+void func_002EE9E0(FieldSaveData* object)
 {
     if (object->unk1220)
     {
@@ -1395,7 +1362,7 @@ void func_002EE9E0(FieldClass15B9C0* object)
  * @param object Field object holding the loaded trophy data at unk1220.
  * @return One when the loaded flags pass their checksum, otherwise zero.
  */
-s32 func_002EEB30(FieldClass15B9C0* object)
+s32 func_002EEB30(FieldSaveData* object)
 {
     if (*(s32*)object->unk1220 == 0)
     {
@@ -1436,7 +1403,7 @@ s32 func_002EEB30(FieldClass15B9C0* object)
  * @param object Field object.
  * @return 1 once set up, 0 when the buffer can't be allocated.
  */
-u8 func_002EEC90(FieldClass15B9C0* object)
+u8 func_002EEC90(FieldSaveData* object)
 {
     field_save_set_name(object, D_30ED40, D_31B588);
 
@@ -1468,7 +1435,7 @@ u8 func_002EEC90(FieldClass15B9C0* object)
  * @param object Receiver containing the byte.
  * @return Stored byte.
  */
-u8 func_002EED90(const FieldClass15B9C0* object)
+u8 func_002EED90(const FieldSaveData* object)
 {
     return object->unk121e;
 }
@@ -1479,7 +1446,7 @@ u8 func_002EED90(const FieldClass15B9C0* object)
  * @param index Zero-based entry index.
  * @return The entry, or null when the index is negative or past the count.
  */
-void* func_002EEDA0(FieldClass15B9C0* object, s16 index)
+void* func_002EEDA0(FieldSaveData* object, s16 index)
 {
     s32 count = object->unk104c.count;
 
@@ -1496,9 +1463,9 @@ void* func_002EEDA0(FieldClass15B9C0* object, s16 index)
  * @param object List owner.
  * @param value Value to append.
  */
-void func_002EEE00(FieldClass15B9C0* object, void* value)
+void func_002EEE00(FieldSaveData* object, void* value)
 {
-    func_002F30A0(&object->unk104c, value);
+    object->unk104c.func_002F30A0(value);
 }
 
 /**
@@ -1507,7 +1474,7 @@ void func_002EEE00(FieldClass15B9C0* object, void* value)
  * @param value Value to store in unk105e.
  * @param flag Value to store in unk1060.
  */
-void func_002EEE20(FieldClass15B9C0* object, s16 value, u8 flag)
+void func_002EEE20(FieldSaveData* object, s16 value, u8 flag)
 {
     object->unk105e = value;
     object->unk1060 = flag;
@@ -1518,7 +1485,7 @@ void func_002EEE20(FieldClass15B9C0* object, s16 value, u8 flag)
  * @param index One-based character slot.
  * @return Stored name, one 24-byte record in resource section four.
  */
-char* FieldClass15B9C0::get_character_name(s32 index)
+char* FieldSaveData::get_character_name(s32 index)
 {
     ResidentSystem* system;
     FieldRuntimeSections* sections;
@@ -1535,7 +1502,7 @@ char* FieldClass15B9C0::get_character_name(s32 index)
  * @param index Index of the save in the directory list at unkF7C.
  * @return 1 once set up, 0 when the index is out of range.
  */
-u8 func_002EEE90(FieldClass15B9C0* object, s16 index)
+u8 func_002EEE90(FieldSaveData* object, s16 index)
 {
     if (index < 0 || index > object->unk105a)
     {
@@ -1545,10 +1512,10 @@ u8 func_002EEE90(FieldClass15B9C0* object, s16 index)
     memset_guess(object->unk100b, 0, sizeof(object->unk100b));
     field_save_set_name(object, (const char*)(object->unkF7C + index * 0x40 + 0x20), 0);
     field_save_clear_files(object);
-    memset_guess(object->unk180, 0, sizeof(FieldClass15B9C0Record));
+    memset_guess(object->file_header, 0, sizeof(FieldSaveHeader));
     object->unkF88[0].name = object->unk100b;
-    object->unkF88[0].data = object->unk180;
-    object->unkF88[0].size = sizeof(FieldClass15B9C0Record);
+    object->unkF88[0].data = object->file_header;
+    object->unkF88[0].size = sizeof(FieldSaveHeader);
     object->unkF88[0].offset = 0;
     object->unkFF8.directory = object->unk100b;
     object->unkFF8.file_count = 1;
@@ -1563,7 +1530,7 @@ u8 func_002EEE90(FieldClass15B9C0* object, s16 index)
  * @param object Field object.
  * @return Address of the request.
  */
-LibCardFileRequest* func_002EF000(FieldClass15B9C0* object)
+LibCardFileRequest* func_002EF000(FieldSaveData* object)
 {
     return &object->unkFF8;
 }
@@ -1573,7 +1540,7 @@ LibCardFileRequest* func_002EF000(FieldClass15B9C0* object)
  * @param object State receiver.
  * @param value New selection limit.
  */
-void func_002EF010(FieldClass15B9C0* object, s16 value)
+void func_002EF010(FieldSaveData* object, s16 value)
 {
     if (value > 50)
     {
@@ -1589,7 +1556,7 @@ void func_002EF010(FieldClass15B9C0* object, s16 value)
  * @param index Requested index.
  * @return One if selected, or zero if outside the range.
  */
-s32 func_002EF030(FieldClass15B9C0* object, s16 index)
+s32 select_within_limit(FieldSaveData* object, s16 index)
 {
     if (index < 0 || index > object->unk105a)
     {
@@ -1630,7 +1597,7 @@ static inline s32 header_compare(const char* a, const char* b, s32 size)
  * @param header Save header.
  * @return Whether both hold.
  */
-static inline bool header_valid(FieldClass15B9C0Record* header)
+static inline bool header_valid(FieldSaveHeader* header)
 {
     bool ok = false;
 
@@ -1662,66 +1629,64 @@ static inline bool header_valid(FieldClass15B9C0Record* header)
 
 /**
  * @brief Validate the loaded header and its data's CRC, then decode the data.
- * @param object Save state.
  * @return Whether the decoder consumed the whole buffer.
  */
-u8 func_002EF070(FieldClass15B9C0* object)
+u8 FieldSaveData::validate_and_decode()
 {
-    if (header_valid(&object->unk100) == 0)
+    if (header_valid(&unk100) == 0)
     {
         return 0;
     }
 
-    u32 crc = object->unk100.data_crc;
-    u32 actual = save_crc32(object->unk2b8, object->unk100.data_size);
+    u32 crc = unk100.data_crc;
+    u32 actual = save_crc32(unk2b8, unk100.data_size);
 
     if (actual != crc)
     {
         return 0;
     }
 
-    object->unk120c = object->unk100.unk50;
-    s32 size = func_002F0750(object, object->unk2b8, object->unk2a4, 0);
-    return size == object->unk2a4;
+    unk120c = unk100.unk50;
+    s32 size = scramble_save_data(unk2b8, unk2a4, 0);
+    return size == unk2a4;
 }
 
 /**
  * @brief Validate the loaded header and the second buffer's CRC, then decode it; the buffer is freed on failure.
- * @param object Save state.
  * @param mode Unused.
  * @return One when the data decoded completely, zero otherwise.
  */
-u8 func_002EF2B0(FieldClass15B9C0* object, s32 mode)
+u8 FieldSaveData::validate_and_decode_second(s32 mode)
 {
-    if (header_valid(&object->unk100) == 0)
+    if (header_valid(&unk100) == 0)
     {
         return 0;
     }
 
-    u32 crc = object->unk100.data_crc;
-    u32 actual = save_crc32(object->unk2b0, object->unk100.data_size);
+    u32 crc = unk100.data_crc;
+    u32 actual = save_crc32(unk2b0, unk100.data_size);
 
     if (actual != crc)
     {
-        if (object->unk2b0)
+        if (unk2b0)
         {
-            delete[] object->unk2b0;
-            object->unk2b0 = 0;
+            delete[] unk2b0;
+            unk2b0 = 0;
         }
 
         return 0;
     }
 
-    object->unk120c = object->unk100.unk50;
+    unk120c = unk100.unk50;
 
-    s32 size = func_002F0750(object, object->unk2b0, object->unk2a4, 0);
+    s32 size = scramble_save_data(unk2b0, unk2a4, 0);
 
-    if (size != object->unk2a4)
+    if (size != unk2a4)
     {
-        if (object->unk2b0)
+        if (unk2b0)
         {
-            delete[] object->unk2b0;
-            object->unk2b0 = 0;
+            delete[] unk2b0;
+            unk2b0 = 0;
         }
 
         return 0;
@@ -1735,14 +1700,14 @@ u8 func_002EF2B0(FieldClass15B9C0* object, s32 mode)
  * @param object Save state.
  * @return One when the header is valid, zero otherwise.
  */
-u8 func_002EF520(FieldClass15B9C0* object)
+u8 func_002EF520(FieldSaveData* object)
 {
-    if (header_valid(object->unk180) == 0)
+    if (header_valid(object->file_header) == 0)
     {
         return 0;
     }
 
-    object->unk180->unk4c = 0x65;
+    object->file_header->unk4c = 0x65;
     return 1;
 }
 
@@ -1823,9 +1788,7 @@ struct FieldSaveMenu
     u8 unk2d;
 };
 
-extern "C" FieldSaveMenuRuntime* D_001B643C;
-
-extern "C" void func_4587C0(LibSystemSettings* settings);
+extern FieldSaveMenuRuntime* D_001B643C;
 
 /**
  * @brief Seal a record: encode its fields, then give it a new key and checksum. A record already sealed is kept, and
@@ -1916,7 +1879,7 @@ static inline u32 checked_seconds(LibSystemSettings* settings)
  * @brief Reset resident entry 6 and add back the positions saved with it.
  * @param object Save state.
  */
-static inline void restore_positions(FieldClass15B9C0* object)
+static inline void restore_positions(FieldSaveData* object)
 {
     ((FieldSaveEntry6*)object->unk290)->reset();
     FieldSaveEntry6* saved = (FieldSaveEntry6*)object->unk2b0;
@@ -1934,7 +1897,7 @@ static inline void restore_positions(FieldClass15B9C0* object)
  * @param object Save state.
  * @return One when the data was loaded, zero when it failed to decode.
  */
-u8 func_002EF6B0(FieldClass15B9C0* object)
+u8 func_002EF6B0(FieldSaveData* object)
 {
     s32 i;
     LibSealedRecord* record;
@@ -1946,7 +1909,7 @@ u8 func_002EF6B0(FieldClass15B9C0* object)
     s32 j;
     s32 party_offset;
 
-    if (func_002EF2B0(object, 0) == 0)
+    if (object->validate_and_decode_second(0) == 0)
     {
         return 0;
     }
@@ -2031,7 +1994,7 @@ u8 func_002EF6B0(FieldClass15B9C0* object)
     }
 
     object->unk280->unk188 = object->unk100.unk58;
-    func_4587C0(object->unk280);
+    func_004587C0(object->unk280);
     return 1;
 }
 
@@ -2040,7 +2003,7 @@ u8 func_002EF6B0(FieldClass15B9C0* object)
  * @param object Field object.
  * @return Nonzero when the transfer can start.
  */
-u8 func_002EFFF0(FieldClass15B9C0* object)
+u8 func_002EFFF0(FieldSaveData* object)
 {
     if (object->unk1058 < 0 || object->unk1058 > 48)
     {
@@ -2111,26 +2074,25 @@ static inline void refresh_random_table(FieldRandomTable* random)
 
 /**
  * @brief Seed the object's subtractive random sequence used to scramble the save data.
- * @param object Field object.
  * @param seed Seed.
  */
-void func_002F0190(FieldClass15B9C0* object, u32 seed)
+void FieldSaveData::seed_random(u32 seed)
 {
-    object->unk1128.table[55] = seed;
+    unk1128.table[55] = seed;
     u32 value = 1;
 
     for (s32 i = 1; i <= 54; i++)
     {
         s32 index = (21 * i) % 55;
-        object->unk1128.table[index] = value;
+        unk1128.table[index] = value;
         value = seed - value;
-        seed = object->unk1128.table[index];
+        seed = unk1128.table[index];
     }
 
-    refresh_random_table(&object->unk1128);
-    refresh_random_table(&object->unk1128);
-    refresh_random_table(&object->unk1128);
-    object->unk1128.index = 55;
+    refresh_random_table(&unk1128);
+    refresh_random_table(&unk1128);
+    refresh_random_table(&unk1128);
+    unk1128.index = 55;
 }
 
 /**
@@ -2163,34 +2125,33 @@ static inline u8 next_scramble_byte(FieldRandomTable* random)
 /**
  * @brief Encode or decode the save data: zero runs are packed as (0, 0, length - 2) and every byte is scrambled
  * with the seeded random sequence. Data that would not shrink is kept unpacked.
- * @param object Field object to save.
  * @param data Save data buffer, rewritten in place.
  * @param length Buffer size.
  * @param encode One to encode with a new seed, zero to decode with the stored one.
  * @return Resulting byte count, or -1 when the work buffer cannot be allocated.
  */
-s32 func_002F0750(FieldClass15B9C0* object, u8* data, u32 length, u8 encode)
+s32 FieldSaveData::scramble_save_data(u8* data, u32 length, u8 encode)
 {
     func_004339F0();
 
     if (encode == 1)
     {
-        object->unk120c = resident_next_random_word();
-        func_002F0190(object, object->unk120c);
+        unk120c = resident_next_random_word();
+        seed_random(unk120c);
     }
     else
     {
-        func_002F0190(object, object->unk120c);
+        seed_random(unk120c);
     }
 
-    u8* buffer = new (0) u8[object->unk2a4];
+    u8* buffer = new (0) u8[unk2a4];
 
     if (buffer == 0)
     {
         return -1;
     }
 
-    memset_guess(buffer, 0, object->unk2a4);
+    memset_guess(buffer, 0, unk2a4);
     s32 count = 0;
     s32 size = length;
 
@@ -2261,19 +2222,19 @@ s32 func_002F0750(FieldClass15B9C0* object, u8* data, u32 length, u8 encode)
 
         for (s32 i = 0; i < size; i++)
         {
-            u8 mask = next_scramble_byte(&object->unk1128);
+            u8 mask = next_scramble_byte(&unk1128);
             data[i] = mask ^ buffer[i];
         }
 
-        object->unk80.unk7c = packed;
+        unk80.unk7c = packed;
     }
     else
     {
-        bool packed = object->unk100.unk7c != 0;
+        bool packed = unk100.unk7c != 0;
 
         for (s32 i = 0; i < size; i++)
         {
-            u8 mask = next_scramble_byte(&object->unk1128);
+            u8 mask = next_scramble_byte(&unk1128);
             buffer[i] = mask ^ data[i];
         }
 
@@ -2328,37 +2289,36 @@ s32 func_002F0750(FieldClass15B9C0* object, u8* data, u32 length, u8 encode)
  * @param record Header to check.
  * @return Whether both hold.
  */
-bool func_002F0D90(FieldClass15B9C0* object, FieldClass15B9C0Record* record)
+bool func_002F0D90(FieldSaveData* object, FieldSaveHeader* record)
 {
     return header_valid(record);
 }
 
 /**
  * @brief Fill the icon.sys buffer: header, title with the slot number, play time and area name, lights and icons.
- * @param object Field object to save.
  * @return One.
  */
-s32 func_002F0EF0(FieldClass15B9C0* object)
+s32 FieldSaveData::fill_icon_sys()
 {
-    memset_guess(object->unkF80, 0, sizeof(LibIconSys));
-    object->unkF80->magic[0] = 'P';
-    object->unkF80->magic[1] = 'S';
-    object->unkF80->magic[2] = '2';
-    object->unkF80->magic[3] = 'D';
-    char title[sizeof(object->unkF80->title)];
-    char text[sizeof(object->unkF80->title)];
+    memset_guess(unkF80, 0, sizeof(LibIconSys));
+    unkF80->magic[0] = 'P';
+    unkF80->magic[1] = 'S';
+    unkF80->magic[2] = '2';
+    unkF80->magic[3] = 'D';
+    char title[sizeof(unkF80->title)];
+    char text[sizeof(unkF80->title)];
     memset_guess(title, 0, sizeof(title));
     memset_guess(text, 0, sizeof(text));
     strcpy_guess(title, D_30EDC0);
     memset_guess(text, 0, sizeof(text));
-    sprintf_guess(text, D_31B590, object->unk105e);
-    func_002EDFD0(object, text);
+    sprintf_guess(text, D_31B590, unk105e);
+    ascii_to_full_width(text);
     strcat(title, text);
     memset_guess(text, 0, sizeof(text));
     FieldDuration duration;
     u32 seconds = resident_input_get_seconds(g_input_system);
     duration.set_seconds(seconds);
-    LibSystemSettings* settings = object->unk280;
+    LibSystemSettings* settings = unk280;
     u16 checksum = settings->checksum;
     s32 size = (u8*)&settings->checksum - &settings->checksum_start;
 
@@ -2372,19 +2332,19 @@ s32 func_002F0EF0(FieldClass15B9C0* object)
     s16 hours = duration.hour_digit(0);
     s16 minutes = duration.minute_digit(0);
     sprintf_guess(text, D_31B598, hours, minutes);
-    func_002EDFD0(object, text);
+    ascii_to_full_width(text);
     strcat(title, text);
-    strcat(title, D_30EF70[(s16)g_field_context_ref->context->unk08->unkb8]);
-    strcpy_guess(object->unkF80->title, title);
-    object->unkF80->title_line_offset = 0x1E;
-    object->unkF80->background_alpha = 0x40;
-    memcpy_guess(object->unkF80->background_colors, D_30EEC0, sizeof(object->unkF80->background_colors));
-    memcpy_guess(object->unkF80->light_directions, D_30EF00, sizeof(object->unkF80->light_directions));
-    memcpy_guess(object->unkF80->light_colors, D_30EF30, sizeof(object->unkF80->light_colors));
-    memcpy_guess(object->unkF80->ambient_color, D_30EF60, sizeof(object->unkF80->ambient_color));
-    memcpy_guess(object->unkF80->list_icon, D_30EE40, strlen(D_30EE40));
-    memcpy_guess(object->unkF80->copy_icon, D_30EE40, strlen(D_30EE40));
-    memcpy_guess(object->unkF80->delete_icon, D_30EE40, strlen(D_30EE40));
+    strcat(title, D_30EF70[(s16)g_field_context_ref->context->loader->map_index]);
+    strcpy_guess(unkF80->title, title);
+    unkF80->title_line_offset = 0x1E;
+    unkF80->background_alpha = 0x40;
+    memcpy_guess(unkF80->background_colors, D_30EEC0, sizeof(unkF80->background_colors));
+    memcpy_guess(unkF80->light_directions, D_30EF00, sizeof(unkF80->light_directions));
+    memcpy_guess(unkF80->light_colors, D_30EF30, sizeof(unkF80->light_colors));
+    memcpy_guess(unkF80->ambient_color, D_30EF60, sizeof(unkF80->ambient_color));
+    memcpy_guess(unkF80->list_icon, D_30EE40, strlen(D_30EE40));
+    memcpy_guess(unkF80->copy_icon, D_30EE40, strlen(D_30EE40));
+    memcpy_guess(unkF80->delete_icon, D_30EE40, strlen(D_30EE40));
     return 1;
 }
 
@@ -2454,7 +2414,7 @@ static inline u32 save_settings_seconds(LibSystemSettings* settings)
  * @brief Reset resident entry 6 and add back the positions saved with it.
  * @param object Save state.
  */
-static inline void restore_saved_positions(FieldClass15B9C0* object)
+static inline void restore_saved_positions(FieldSaveData* object)
 {
     ((FieldSaveEntry6*)object->unk290)->reset();
     FieldSaveEntry6* saved = (FieldSaveEntry6*)object->unk2b8;
@@ -2470,11 +2430,10 @@ static inline void restore_saved_positions(FieldClass15B9C0* object)
  * @brief Write the save data that follows the header: the system settings, character records, party data, the
  * resident entries and the loader positions. When saving over a loaded game, the loaded settings and entries come
  * back first.
- * @param object Field object to save.
  * @param data Save data buffer.
  * @return Byte count written, or -1 when the work buffer cannot be allocated.
  */
-s32 func_002F11F0(FieldClass15B9C0* object, u8* data)
+s32 FieldSaveData::write_save_body(u8* data)
 {
     u16 sealed;
     u8* cursor;
@@ -2485,14 +2444,14 @@ s32 func_002F11F0(FieldClass15B9C0* object, u8* data)
     u32 seconds;
     s32 size;
 
-    if ((u16)g_field_context_ref->context->unk08->unkb8 == 0x321 && !save_entry4()->test_flags(8))
+    if ((u16)g_field_context_ref->context->loader->map_index == 0x321 && !save_entry4()->test_flags(8))
     {
         // TODO: Only matches with the cursor reused here; find the real local.
         cursor = (u8*)save_entry4();
         ((FieldSaveEntry4*)cursor)->flags = (((FieldSaveEntry4*)cursor)->flags & ~8) | 8;
     }
 
-    void* block = new (0) u8[object->unk2a4];
+    void* block = new (0) u8[this->unk2a4];
     buffer = static_cast<u8*>(block);
 
     if (!buffer)
@@ -2500,49 +2459,49 @@ s32 func_002F11F0(FieldClass15B9C0* object, u8* data)
         return -1;
     }
 
-    memset_guess(block, 0, object->unk2a4);
+    memset_guess(block, 0, this->unk2a4);
     cursor = data;
 
-    if (object->unk124c && object->unk2b8)
+    if (this->unk124c && this->unk2b8)
     {
-        sealed = save_sealed_halfword(&object->unk280->sealed_record);
-        LibSystemSettings* loaded = (LibSystemSettings*)object->unk2b8;
-        memcpy_guess(object->unk280, loaded, 0x1A8);
+        sealed = save_sealed_halfword(&this->unk280->sealed_record);
+        LibSystemSettings* loaded = (LibSystemSettings*)this->unk2b8;
+        memcpy_guess(this->unk280, loaded, 0x1A8);
         resident_input_set_seconds(g_input_system, save_settings_seconds(loaded));
-        object->unk2b8 += 0x1A8;
+        this->unk2b8 += 0x1A8;
 
         for (s32 i = 0; i < 8; i++)
         {
-            memcpy_guess(&object->unk284[i], object->unk2b8, 0xC4);
-            object->unk2b8 += 0xC4;
+            memcpy_guess(&this->unk284[i], this->unk2b8, 0xC4);
+            this->unk2b8 += 0xC4;
         }
 
         for (s32 i = 0; i < 8; i++)
         {
-            memcpy_guess((u8*)object->unk288 + i * 0x114, object->unk2b8, 0x114);
-            object->unk2b8 += 0x114;
+            memcpy_guess((u8*)this->unk288 + i * 0x114, this->unk2b8, 0x114);
+            this->unk2b8 += 0x114;
         }
 
-        memcpy_guess((void*)object->unk28c, object->unk2b8, 0xDAE0);
-        object->unk2b8 += 0xDAE0;
-        restore_saved_positions(object);
-        object->unk2b8 += 0x17F0;
-        memcpy_guess((void*)object->unk294, object->unk2b8, 0x5C);
-        object->unk2b8 += 0x5C;
-        memcpy_guess(object->unk298, object->unk2b8, 0x117C4);
-        object->unk2b8 += 0x117C4;
-        memcpy_guess((void*)object->unk29c, object->unk2b8, 0xA0);
-        object->unk2b8 += 0xA0;
+        memcpy_guess((void*)this->unk28c, this->unk2b8, 0xDAE0);
+        this->unk2b8 += 0xDAE0;
+        restore_saved_positions(this);
+        this->unk2b8 += 0x17F0;
+        memcpy_guess((void*)this->unk294, this->unk2b8, 0x5C);
+        this->unk2b8 += 0x5C;
+        memcpy_guess(this->unk298, this->unk2b8, 0x117C4);
+        this->unk2b8 += 0x117C4;
+        memcpy_guess((void*)this->unk29c, this->unk2b8, 0xA0);
+        this->unk2b8 += 0xA0;
     }
 
-    if (!object->unk2a0)
+    if (!this->unk2a0)
     {
-        object->unk2a0 = 0x1A8;
+        this->unk2a0 = 0x1A8;
     }
 
-    if (object->unk124c)
+    if (this->unk124c)
     {
-        settings = object->unk280;
+        settings = this->unk280;
 
         if (settings->sealed_record.checksum == lib_compute_checksum(settings->sealed_record.key * LIB_RECORD_CHECKSUM_KEY_FACTOR, &settings->sealed_record,
                                                                      (u8*)&settings->sealed_record.checksum - (u8*)&settings->sealed_record))
@@ -2553,7 +2512,7 @@ s32 func_002F11F0(FieldClass15B9C0* object, u8* data)
                                                                     (u8*)&settings->sealed_record.checksum - (u8*)&settings->sealed_record);
         }
 
-        record = &object->unk280->sealed_record;
+        record = &this->unk280->sealed_record;
 
         if (record->checksum == lib_compute_checksum(record->key * LIB_RECORD_CHECKSUM_KEY_FACTOR, record, (u8*)&record->checksum - (u8*)record))
         {
@@ -2564,7 +2523,7 @@ s32 func_002F11F0(FieldClass15B9C0* object, u8* data)
     }
 
     seconds = resident_input_get_seconds(g_input_system);
-    current = object->unk280;
+    current = this->unk280;
     u16 checksum = current->checksum;
     size = (u8*)&current->checksum - &current->checksum_start;
 
@@ -2575,30 +2534,30 @@ s32 func_002F11F0(FieldClass15B9C0* object, u8* data)
         current->checksum = lib_compute_checksum(current->key, &current->checksum_start, size);
     }
 
-    memcpy_guess(cursor, object->unk280, object->unk2a0);
-    cursor += object->unk2a0;
+    memcpy_guess(cursor, this->unk280, this->unk2a0);
+    cursor += this->unk2a0;
 
     for (s32 i = 0; i < 8; i++)
     {
-        memcpy_guess(cursor, &object->unk284[i], 0xC4);
+        memcpy_guess(cursor, &this->unk284[i], 0xC4);
         cursor += 0xC4;
     }
 
     for (s32 i = 0; i < 8; i++)
     {
-        memcpy_guess(cursor, (u8*)object->unk288 + i * 0x114, 0x114);
+        memcpy_guess(cursor, (u8*)this->unk288 + i * 0x114, 0x114);
         cursor += 0x114;
     }
 
-    memcpy_guess(cursor, (void*)object->unk28c, 0xDAE0);
+    memcpy_guess(cursor, (void*)this->unk28c, 0xDAE0);
     cursor += 0xDAE0;
-    memcpy_guess(cursor, (void*)object->unk290, 0x17F0);
+    memcpy_guess(cursor, (void*)this->unk290, 0x17F0);
     cursor += 0x17F0;
-    memcpy_guess(cursor, (void*)object->unk294, 0x5C);
+    memcpy_guess(cursor, (void*)this->unk294, 0x5C);
     cursor += 0x5C;
-    memcpy_guess(cursor, object->unk298, 0x117C4);
+    memcpy_guess(cursor, this->unk298, 0x117C4);
     cursor += 0x117C4;
-    memcpy_guess(cursor, (void*)object->unk29c, 0xA0);
+    memcpy_guess(cursor, (void*)this->unk29c, 0xA0);
     cursor += 0xA0;
     s32 written = cursor - data;
 
@@ -2613,19 +2572,18 @@ s32 func_002F11F0(FieldClass15B9C0* object, u8* data)
 /**
  * @brief Fill the save header (signature, leader name, seed, slot, play time, party codes and file CRCs) and write
  * the save data after it.
- * @param object Field object to save.
  * @param data Save data buffer.
  * @return Byte count written.
  */
-s32 func_002F17F0(FieldClass15B9C0* object, u8* data)
+s32 FieldSaveData::write_save(u8* data)
 {
     FieldDuration duration;
     duration.load_play_time();
-    strcpy_guess(object->unk80.signature, (const char*)D_30ED80);
-    strcpy_guess(object->unk80.name, object->get_character_name(1));
-    object->unk80.header_crc = 0;
-    object->unk80.data_crc = 0;
-    object->unk80.unk30 = 0;
+    strcpy_guess(unk80.signature, (const char*)D_30ED80);
+    strcpy_guess(unk80.name, get_character_name(1));
+    unk80.header_crc = 0;
+    unk80.data_crc = 0;
+    unk80.unk30 = 0;
     u32 seed;
     u8 code;
 
@@ -2634,20 +2592,20 @@ s32 func_002F17F0(FieldClass15B9C0* object, u8* data)
         seed = resident_next_random_word();
     } while (seed == 0);
 
-    object->unk280->unk188 = seed;
-    object->unk80.unk58 = seed;
-    object->unk80.unk34 = object->unk105e;
-    object->unk1064 = object->unk80.unk34;
-    object->unk80.unk38 = duration.get_seconds();
-    object->unk80.unk3c = object->unk1068;
+    unk280->unk188 = seed;
+    unk80.unk58 = seed;
+    unk80.unk34 = unk105e;
+    unk1064 = unk80.unk34;
+    unk80.unk38 = duration.get_seconds();
+    unk80.unk3c = unk1068;
 
-    if (!object->unk124c)
+    if (!unk124c)
     {
-        object->unk80.unk40 = g_field_context_ref->context->unk08->unkb8;
+        unk80.unk40 = g_field_context_ref->context->loader->map_index;
 
         for (s32 i = 0; i < 8; i++)
         {
-            LibCharacterRecord* record = &object->unk284[i];
+            LibCharacterRecord* record = &unk284[i];
             s32 id = record->character_id;
 
             if (record->stat_limit_type == 0 && id != 0)
@@ -2664,47 +2622,46 @@ s32 func_002F17F0(FieldClass15B9C0* object, u8* data)
                 code += 0x10;
             }
 
-            object->unk80.unk60[i] = code;
+            unk80.unk60[i] = code;
         }
     }
     else
     {
-        object->unk80.unk40 = object->unk100.unk40;
-        object->unk80.unk38 = object->unk100.unk38;
-        memcpy_guess(object->unk80.name, object->unk100.name, sizeof(object->unk80.name));
+        unk80.unk40 = unk100.unk40;
+        unk80.unk38 = unk100.unk38;
+        memcpy_guess(unk80.name, unk100.name, sizeof(unk80.name));
 
         for (s32 i = 0; i < 8; i++)
         {
-            object->unk80.unk60[i] = object->unk100.unk60[i];
+            unk80.unk60[i] = unk100.unk60[i];
         }
     }
 
-    object->unk80.header_size = sizeof(object->unk80);
+    unk80.header_size = sizeof(unk80);
     u8* cursor = data;
-    s32 size = func_002F11F0(object, cursor);
-    object->unk80.unk30 = size;
+    s32 size = write_save_body(cursor);
+    unk80.unk30 = size;
     cursor += size;
     s32 written = cursor - data;
 
-    if (!object->unk124c)
+    if (!unk124c)
     {
-        object->unk80.unk44 = save_crc32((u8*)object->unkF84, 0x3C4);
-        object->unk80.unk48 = save_crc32((u8*)object->unk1120, object->unk1124);
+        unk80.unk44 = save_crc32((u8*)unkF84, 0x3C4);
+        unk80.unk48 = save_crc32((u8*)unk1120, unk1124);
     }
 
     return written;
-}
 }
 
 /**
  * @brief Delete every entry of the object's pointer list and empty it.
  * @param object Object owning the list.
  */
-static inline void delete_entries(FieldClass15B9C0* object)
+static inline void delete_entries(FieldSaveData* object)
 {
     void* entry = 0;
 
-    while (func_002F3290(&object->unk104c, &entry))
+    while (object->unk104c.func_002F3290(&entry))
     {
         if (entry)
         {
@@ -2713,7 +2670,7 @@ static inline void delete_entries(FieldClass15B9C0* object)
         }
     }
 
-    func_002F31D0(&object->unk104c);
+    object->unk104c.func_002F31D0();
 }
 
 /**
@@ -2734,17 +2691,17 @@ static inline u8 settings_sealed_flag(LibSystemSettings* settings)
     return (settings->sealed_record.unk00 ^ LIB_RECORD_XOR_BYTE) != 0;
 }
 
-extern "C" void* D_001B64F8;
-extern "C" const char D_31B5B0[];
-extern "C" const char D_31B5A8[];
-extern "C" char D_30EE80[];
+extern void* g_game_state;
+extern const char D_31B5B0[];
+extern const char D_31B5A8[];
+extern char D_30EE80[];
 
 /**
  * @brief Set up a one-segment write of the save header under the object's save name.
  * @param object Field object to save.
  * @return Always 1.
  */
-extern "C" u8 func_002F1B20(FieldClass15B9C0* object)
+u8 func_002F1B20(FieldSaveData* object)
 {
     object->unkF88[0].name = object->unk100b;
     object->unkF88[0].data = &object->unk80;
@@ -2759,71 +2716,70 @@ extern "C" u8 func_002F1B20(FieldClass15B9C0* object)
 
 /**
  * @brief Pack the object's data for saving: header with CRCs, a header copy, the save name and the write segments.
- * @param object Field object to save.
  * @return Always 1.
  */
-extern "C" u8 func_002F1B60(FieldClass15B9C0* object)
+u8 FieldSaveData::pack_save_data()
 {
-    func_002F2340(object);
-    object->unk1064++;
-    object->unk1068++;
-    memset_guess(&object->unk80, 0, sizeof(object->unk80));
-    func_002F17F0(object, object->unk2ac);
-    s32 size = func_002F0750(object, object->unk2ac, object->unk2a4, 1);
-    object->unk80.data_size = size;
-    object->unk80.unk50 = object->unk120c;
-    object->unk80.unk7d = 1;
-    object->unk80.data_crc = save_crc32(object->unk2ac, size);
-    object->unk80.header_crc = save_crc32((u8*)&object->unk80, sizeof(object->unk80));
-    memcpy_guess(&object->unk200, &object->unk80, sizeof(object->unk80));
-    object->unk200.unk58 = 0;
-    object->unk200.header_crc = 0;
-    object->unk200.unk7d = 0;
+    find_largest_value();
+    unk1064++;
+    unk1068++;
+    memset_guess(&unk80, 0, sizeof(unk80));
+    write_save(unk2ac);
+    s32 size = scramble_save_data(unk2ac, unk2a4, 1);
+    unk80.data_size = size;
+    unk80.unk50 = unk120c;
+    unk80.unk7d = 1;
+    unk80.data_crc = save_crc32(unk2ac, size);
+    unk80.header_crc = save_crc32((u8*)&unk80, sizeof(unk80));
+    memcpy_guess(&unk200, &unk80, sizeof(unk80));
+    unk200.unk58 = 0;
+    unk200.header_crc = 0;
+    unk200.unk7d = 0;
 
     u8 suffix[0x40];
     memset_guess(suffix, 0, sizeof(suffix));
     suffix[0] = '-';
-    sprintf_guess((char*)suffix + 1, D_31B5A8, object->unk105e);
-    field_save_set_name(object, D_30ED40, (const char*)suffix);
+    sprintf_guess((char*)suffix + 1, D_31B5A8, unk105e);
+    field_save_set_name(this, D_30ED40, (const char*)suffix);
 
-    object->unkF88[0].name = object->unk100b;
-    object->unkF88[0].data = &object->unk200;
-    object->unkF88[0].size = sizeof(object->unk200);
-    object->unkF88[0].offset = 0;
+    unkF88[0].name = unk100b;
+    unkF88[0].data = &unk200;
+    unkF88[0].size = sizeof(unk200);
+    unkF88[0].offset = 0;
 
-    if (size < object->unk2a4)
+    if (size < unk2a4)
     {
-        object->unkF88[1].name = object->unk100b;
-        object->unkF88[1].data = object->unk2ac;
-        object->unkF88[1].size = size;
-        object->unkF88[1].offset = sizeof(object->unk200);
-        object->unkF88[2].name = object->unk100b;
-        object->unkF88[2].data = 0;
-        object->unkF88[2].size = object->unk2a4 - size;
-        object->unkF88[2].offset = size + sizeof(object->unk200);
-        object->unkF88[3].name = object->unk100b;
-        object->unkF88[3].data = &object->unk80;
-        object->unkF88[3].size = sizeof(object->unk80);
-        object->unkF88[3].offset = 0;
-        object->unkFF8.directory = object->unk100b;
-        object->unkFF8.file_count = 4;
-        object->unkFF8.unk08 = 0;
-        object->unkFF8.files = object->unkF88;
+        unkF88[1].name = unk100b;
+        unkF88[1].data = unk2ac;
+        unkF88[1].size = size;
+        unkF88[1].offset = sizeof(unk200);
+        unkF88[2].name = unk100b;
+        unkF88[2].data = 0;
+        unkF88[2].size = unk2a4 - size;
+        unkF88[2].offset = size + sizeof(unk200);
+        unkF88[3].name = unk100b;
+        unkF88[3].data = &unk80;
+        unkF88[3].size = sizeof(unk80);
+        unkF88[3].offset = 0;
+        unkFF8.directory = unk100b;
+        unkFF8.file_count = 4;
+        unkFF8.unk08 = 0;
+        unkFF8.files = unkF88;
     }
     else
     {
-        object->unkF88[1].name = object->unk100b;
-        object->unkF88[1].data = object->unk2ac;
-        object->unkF88[1].size = object->unk2a4;
-        object->unkF88[1].offset = sizeof(object->unk200);
-        object->unkF88[2].name = object->unk100b;
-        object->unkF88[2].data = &object->unk80;
-        object->unkF88[2].size = sizeof(object->unk80);
-        object->unkF88[2].offset = 0;
-        object->unkFF8.directory = object->unk100b;
-        object->unkFF8.file_count = 3;
-        object->unkFF8.unk08 = 0;
-        object->unkFF8.files = object->unkF88;
+        unkF88[1].name = unk100b;
+        unkF88[1].data = unk2ac;
+        unkF88[1].size = unk2a4;
+        unkF88[1].offset = sizeof(unk200);
+        unkF88[2].name = unk100b;
+        unkF88[2].data = &unk80;
+        unkF88[2].size = sizeof(unk80);
+        unkF88[2].offset = 0;
+        unkFF8.directory = unk100b;
+        unkFF8.file_count = 3;
+        unkFF8.unk08 = 0;
+        unkFF8.files = unkF88;
     }
 
     return 1;
@@ -2834,26 +2790,26 @@ extern "C" u8 func_002F1B60(FieldClass15B9C0* object)
  * @param object Field object to save.
  * @return Always 1.
  */
-extern "C" u8 func_002F1E60(FieldClass15B9C0* object)
+u8 func_002F1E60(FieldSaveData* object)
 {
     object->unk1250 = 0;
-    func_002F0EF0(object);
+    object->fill_icon_sys();
     memcpy_guess(object->unkF84, object->unkF80, 0x3C4);
-    object->unk1120 = field_get_aligned_buffer_slot(D_001B643C->buffer_slots, 0);
-    object->unk1124 = field_get_buffer_slot_size(D_001B643C->buffer_slots, 0);
-    func_002F2340(object);
+    object->unk1120 = D_001B643C->buffer_slots->field_get_aligned_buffer_slot(0);
+    object->unk1124 = D_001B643C->buffer_slots->field_get_buffer_slot_size(0);
+    object->find_largest_value();
     object->unk1064++;
     object->unk1068++;
-    memset_guess(object->unk180, 0, sizeof(FieldClass15B9C0Record));
+    memset_guess(object->file_header, 0, sizeof(FieldSaveHeader));
     memset_guess(&object->unk80, 0, sizeof(object->unk80));
-    func_002F17F0(object, object->unk2ac);
-    s32 size = func_002F0750(object, object->unk2ac, object->unk2a4, 1);
+    object->write_save(object->unk2ac);
+    s32 size = object->scramble_save_data(object->unk2ac, object->unk2a4, 1);
     object->unk80.data_size = size;
     object->unk80.unk50 = object->unk120c;
     object->unk80.unk7d = settings_sealed_flag(object->unk280);
     object->unk80.data_crc = save_crc32(object->unk2ac, size);
     object->unk80.header_crc = save_crc32((u8*)&object->unk80, sizeof(object->unk80));
-    memcpy_guess(object->unk180, &object->unk80, sizeof(object->unk80));
+    memcpy_guess(object->file_header, &object->unk80, sizeof(object->unk80));
 
     u8 suffix[0x40];
     memset_guess(suffix, 0, sizeof(suffix));
@@ -2949,24 +2905,23 @@ extern "C" u8 func_002F1E60(FieldClass15B9C0* object)
 
 /**
  * @brief Reset the list cursor and find the largest value at 0x3C among the list entries.
- * @param object Object owning the list.
  */
-extern "C" void func_002F2340(FieldClass15B9C0* object)
+void FieldSaveData::find_largest_value()
 {
-    object->unk105c = -1;
-    object->unk1064 = 0;
-    object->unk1068 = 0;
-    s32 count = object->unk104c.count;
+    unk105c = -1;
+    unk1064 = 0;
+    unk1068 = 0;
+    s32 count = unk104c.count;
 
     if (count)
     {
         for (s32 index = 0; index < count; index++)
         {
-            FieldClass15B9C0Entry* entry = *(FieldClass15B9C0Entry**)func_002F3250(&object->unk104c, index);
+            FieldClass15B9C0Entry* entry = *(FieldClass15B9C0Entry**)func_002F3250(&unk104c, index);
 
-            if (entry && entry->unk3c > object->unk1068)
+            if (entry && entry->unk3c > unk1068)
             {
-                object->unk1068 = entry->unk3c;
+                unk1068 = entry->unk3c;
             }
         }
     }
@@ -2978,7 +2933,7 @@ extern "C" void func_002F2340(FieldClass15B9C0* object)
  * @param name Name to copy; ignored when null or too long.
  * @param suffix Text appended after the name, or null.
  */
-extern "C" void func_002F23E0(FieldClass15B9C0* object, const char* name, const char* suffix)
+void func_002F23E0(FieldSaveData* object, const char* name, const char* suffix)
 {
     field_save_set_name(object, name, suffix);
 }
@@ -2987,7 +2942,7 @@ extern "C" void func_002F23E0(FieldClass15B9C0* object, const char* name, const 
  * @brief Perform no work.
  * @param arg Unused.
  */
-void FieldClass15B9C0::func_001DDB30(void* arg)
+void FieldSaveData::on_notify(void* arg)
 {
 }
 
@@ -2997,9 +2952,9 @@ void FieldClass15B9C0::func_001DDB30(void* arg)
  * @param mode Nonzero to also allocate the second data buffer.
  * @return One when the resident entries were found, otherwise zero.
  */
-extern "C" u8 func_002F2470(FieldClass15B9C0* object, u8 mode)
+u8 func_002F2470(FieldSaveData* object, u8 mode)
 {
-    u8 found = func_002F2740(object);
+    u8 found = object->look_up_resident_entries();
 
     object->unk2a4 = 0;
     object->unk2a0 = 0;
@@ -3021,7 +2976,7 @@ extern "C" u8 func_002F2470(FieldClass15B9C0* object, u8 mode)
     object->unkF80 = new (0) LibIconSys;
     object->unkF84 = new (0) u8[0x3C4];
     object->unk2a8 = new (0) u8[object->unk2a4];
-    object->unk180 = new (0) FieldClass15B9C0Record;
+    object->file_header = new (0) FieldSaveHeader;
 
     if (mode)
     {
@@ -3038,30 +2993,29 @@ extern "C" u8 func_002F2470(FieldClass15B9C0* object, u8 mode)
     field_save_clear_files(object);
     delete_entries(object);
     field_save_set_name(object, D_30ED40, D_31B5B0);
-    memset_guess(object->unk180, 0, sizeof(FieldClass15B9C0Record));
+    memset_guess(object->file_header, 0, sizeof(FieldSaveHeader));
     return 1;
 }
 
 /**
  * @brief Look up the resident entries and game state the object works with.
- * @param object Field object receiving the entries.
  * @return One when every entry was found, otherwise zero.
  */
-extern "C" s32 func_002F2740(FieldClass15B9C0* object)
+s32 FieldSaveData::look_up_resident_entries()
 {
     ResidentEntryTable* table = resident_get_entry_table(resident_get_system());
 
-    object->unk280 = (LibSystemSettings*)resident_find_entry(table, LIB_ENTRY_SYSTEM_SETTINGS);
-    object->unk284 = (LibCharacterRecord*)resident_find_entry(table, 2);
-    object->unk288 = resident_find_entry(table, 3);
-    object->unk28c = resident_find_entry(table, 4);
-    object->unk290 = resident_find_entry(table, 6);
-    object->unk294 = resident_find_entry(table, 0x9525090);
-    object->unk298 = D_001B64F8;
-    object->unk29c = resident_find_entry(resident_get_entry_table(resident_get_system()), 0x76505730);
+    unk280 = (LibSystemSettings*)resident_find_entry(table, LIB_ENTRY_SYSTEM_SETTINGS);
+    unk284 = (LibCharacterRecord*)resident_find_entry(table, 2);
+    unk288 = resident_find_entry(table, 3);
+    unk28c = resident_find_entry(table, 4);
+    unk290 = resident_find_entry(table, 6);
+    unk294 = resident_find_entry(table, 0x9525090);
+    unk298 = g_game_state;
+    unk29c = resident_find_entry(resident_get_entry_table(resident_get_system()), 0x76505730);
 
-    if (object->unk280 == 0 || object->unk284 == 0 || object->unk288 == 0 || object->unk28c == 0 ||
-        object->unk290 == 0 || object->unk294 == 0 || object->unk298 == 0 || object->unk29c == 0)
+    if (unk280 == 0 || unk284 == 0 || unk288 == 0 || unk28c == 0 ||
+        unk290 == 0 || unk294 == 0 || unk298 == 0 || unk29c == 0)
     {
         return 0;
     }
@@ -3069,7 +3023,7 @@ extern "C" s32 func_002F2740(FieldClass15B9C0* object)
     return 1;
 }
 
-extern "C" u8 func_002F2880(void* object)
+u8 func_002F2880(void* object)
 {
     return D_001B643C->buffer_slots->unk140;
 }
@@ -3078,13 +3032,13 @@ extern "C" u8 func_002F2880(void* object)
  * @brief Delete every entry of the object's pointer list and empty it.
  * @param object Object owning the list.
  */
-extern "C" void func_002F2890(FieldClass15B9C0* object)
+void func_002F2890(FieldSaveData* object)
 {
     delete_entries(object);
 }
 
 /** @brief Free the buffers and the list entries. */
-FieldClass15B9C0::~FieldClass15B9C0()
+FieldSaveData::~FieldSaveData()
 {
     if (unkF80)
     {
@@ -3151,12 +3105,12 @@ FieldClass15B9C0::~FieldClass15B9C0()
         }
     }
 
-    if (unk180)
+    if (file_header)
     {
-        if (unk180)
+        if (file_header)
         {
-            delete unk180;
-            unk180 = 0;
+            delete file_header;
+            file_header = 0;
         }
     }
 
@@ -3171,7 +3125,7 @@ FieldClass15B9C0::~FieldClass15B9C0()
 }
 
 /** @brief Clear the buffers and state, and allocate the 300-bit trophy flags. */
-FieldClass15B9C0::FieldClass15B9C0()
+FieldSaveData::FieldSaveData()
 {
     memset_guess(&unk80, 0, sizeof(unk80));
     unk280 = 0;
@@ -3229,7 +3183,7 @@ FieldClass15B9C0::FieldClass15B9C0()
     unk111c = 0;
     unk1120 = 0;
     unk1124 = 0;
-    unk180 = 0;
+    file_header = 0;
     unk1210 = 0;
     unk1214 = 0;
     unk1218 = 0;
@@ -3267,7 +3221,7 @@ FieldClass15B9F8::FieldClass15B9F8()
 /** @brief Release the list nodes and head node storage. */
 FieldClass15B9F8::~FieldClass15B9F8()
 {
-    func_002F31D0(this);
+    func_002F31D0();
 
     if (head != 0)
     {
@@ -3278,10 +3232,9 @@ FieldClass15B9F8::~FieldClass15B9F8()
 
 /**
  * @brief Append a value at the tail of the list.
- * @param list List to extend.
  * @param value Value to append.
  */
-extern "C" void func_002F30A0(FieldCountedList* list, void* value)
+void FieldCountedList::func_002F30A0(void* value)
 {
     FieldListNode* node = new (0) FieldListNode;
 
@@ -3290,7 +3243,7 @@ extern "C" void func_002F30A0(FieldCountedList* list, void* value)
         FieldListNode* tail;
         node->value = value;
         node->next = 0;
-        tail = list->head;
+        tail = head;
 
         while (tail->next != 0)
         {
@@ -3298,19 +3251,18 @@ extern "C" void func_002F30A0(FieldCountedList* list, void* value)
         }
 
         tail->next = node;
-        list->count++;
+        count++;
     }
 }
 
 /**
  * @brief Unlink and delete the node at an index.
- * @param list List to remove from.
  * @param index Zero-based node index.
  * @return One when the node existed, otherwise zero.
  */
-extern "C" s32 func_002F3130(FieldCountedList* list, s32 index)
+s32 FieldCountedList::func_002F3130(s32 index)
 {
-    FieldListNode* previous = list->head;
+    FieldListNode* previous = head;
     FieldListNode* node = previous->next;
 
     if (node == 0)
@@ -3331,17 +3283,16 @@ extern "C" s32 func_002F3130(FieldCountedList* list, s32 index)
 
     previous->next = node->next;
     delete node;
-    list->count--;
+    count--;
     return 1;
 }
 
 /**
  * @brief Delete every node after the head node and reset the count.
- * @param list List to clear.
  */
-extern "C" void func_002F31D0(FieldCountedList* list)
+void FieldCountedList::func_002F31D0()
 {
-    FieldListNode* node = list->head->next;
+    FieldListNode* node = head->next;
 
     if (node == 0)
     {
@@ -3355,11 +3306,11 @@ extern "C" void func_002F31D0(FieldCountedList* list)
         node = next;
     }
 
-    list->head->next = 0;
-    list->count = 0;
+    head->next = 0;
+    count = 0;
 }
 
-extern "C" void* func_002F3250(void* object, s32 count)
+void* func_002F3250(void* object, s32 count)
 {
     void* node;
     s32 traversed;
@@ -3382,13 +3333,12 @@ extern "C" void* func_002F3250(void* object, s32 count)
 
 /**
  * @brief Remove the first value from the list.
- * @param list List to take from.
  * @param value Receives the removed value.
  * @return One when a value was removed, otherwise zero.
  */
-extern "C" s32 func_002F3290(FieldCountedList* list, void** value)
+s32 FieldCountedList::func_002F3290(void** value)
 {
-    FieldListNode* node = list->head->next;
+    FieldListNode* node = head->next;
 
     if (node != 0)
     {
@@ -3399,8 +3349,8 @@ extern "C" s32 func_002F3290(FieldCountedList* list, void** value)
         return 0;
     }
 
-    list->head->next = node->next;
+    head->next = node->next;
     delete node;
-    list->count--;
+    count--;
     return 1;
 }

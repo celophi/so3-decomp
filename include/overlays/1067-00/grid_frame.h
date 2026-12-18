@@ -5,13 +5,9 @@
 #include "overlays/lib/vector.h"
 #include "overlays/1067-00/field_vector4.h"
 
-#ifdef __cplusplus
-struct FieldResourceHeader273720;
-struct FieldResourceRecord273720;
+struct FieldGridFrameHeader;
+struct FieldGridFrameRecord;
 struct FieldVec4A;
-#else
-typedef struct FieldVec4A FieldVec4A;
-#endif
 
 /** A vector whose fourth word can hold a frame index. */
 typedef union FieldGridFrameVector
@@ -59,20 +55,20 @@ typedef struct FieldGridOutputRecord
 } FieldGridOutputRecord;
 
 /** Leading frame count and end behavior of a grid frame resource. */
-typedef struct FieldResourceHeader273720
+typedef struct FieldGridFrameHeader
 {
     u8 frame_count;
     u8 unk01[2];
     u8 loop_mode;
-} FieldResourceHeader273720;
+} FieldGridFrameHeader;
 
 /** Complete 0x50-byte frame record with its duration measured in frames. */
-typedef struct FieldResourceRecord273720
+typedef struct FieldGridFrameRecord
 {
     u8 unk00[0xC];
     float duration_frames;
     u8 unk10[0x40];
-} FieldResourceRecord273720;
+} FieldGridFrameRecord;
 
 /** Complete 64-byte polymorphic secondary-array element. */
 typedef struct FieldObject154E60
@@ -83,7 +79,6 @@ typedef struct FieldObject154E60
     FieldVector4 unk20;
     FieldGridFrameVector unk30;
 } FieldObject154E60;
-#ifdef __cplusplus
 
 /** The two vectors at 0x10 in a FieldClass1550E8 cell. */
 struct FieldCellVectors1550E8
@@ -91,6 +86,5 @@ struct FieldCellVectors1550E8
     FieldVec4A unk10;
     FieldVec4A unk20;
 };
-#endif
 
 #endif

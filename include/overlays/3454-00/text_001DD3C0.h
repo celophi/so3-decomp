@@ -3,12 +3,8 @@
 
 #include "types.h"
 
-#ifdef __cplusplus
-extern "C" {
-#endif
-
 /** Validate the checksum for the record fields beginning at 0x4C. */
-s32 func_001E3BA0(const void* object);
+s32 lib_character_get_effective_agility(const void* object);
 
 /** Validate the checksum for the record fields beginning at 0x58. */
 s32 func_001E7B20(const void* object);
@@ -59,15 +55,10 @@ void func_001EC6F0(void* object);
 /** Return the word at receiver offset 0xD58. */
 u32 func_001E8DD0(const void* object);
 
-
 /** Store the word at receiver offset 0x70. */
 void func_001DE6B0(void* object, u32 value);
 
 /** Set the ready byte and copy one 128-bit value into receiver slot 0. */
 void func_001E0CB0(void* object, const unsigned __int128* value);
-
-#ifdef __cplusplus
-}
-#endif
 
 #endif

@@ -4,7 +4,7 @@
 #include "types.h"
 
 /** Seed of the 1664525/1013904223 linear congruential sequence Lib's lights draw from. */
-extern "C" u32 D_001B65B8;
+extern u32 g_random_seed;
 
 /**
  * @brief Advance the light random seed.
@@ -12,8 +12,8 @@ extern "C" u32 D_001B65B8;
  */
 static inline u32 lib_light_random()
 {
-    D_001B65B8 = 1664525L * D_001B65B8 + 1013904223L;
-    return D_001B65B8;
+    g_random_seed = 1664525L * g_random_seed + 1013904223L;
+    return g_random_seed;
 }
 
 /**

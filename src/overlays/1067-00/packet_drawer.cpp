@@ -68,14 +68,14 @@ FieldClass1599E0::FieldClass1599E0()
  * @param size Packet size in quadwords.
  * @return One when the packet was allocated, otherwise zero.
  */
-s32 FieldClass159A70::func_002BC370(s32 size)
+s32 FieldPacketBuilder::allocate_packet(s32 size)
 {
     if (size < 0)
     {
         return 0;
     }
 
-    unk08 = new (0) FieldClass1525F0(size);
+    unk08 = new (0) FieldGsPacket(size);
 
     if (!unk08)
     {
@@ -85,7 +85,7 @@ s32 FieldClass159A70::func_002BC370(s32 size)
     return 1;
 }
 
-FieldClass159A70::~FieldClass159A70()
+FieldPacketBuilder::~FieldPacketBuilder()
 {
     if (unk08 != 0)
     {
@@ -94,7 +94,7 @@ FieldClass159A70::~FieldClass159A70()
     }
 }
 
-FieldClass159A70::FieldClass159A70()
+FieldPacketBuilder::FieldPacketBuilder()
 {
     unk00 = 0;
     unk1c = 0;
@@ -110,6 +110,6 @@ FieldClass159A70::FieldClass159A70()
     unk10 = 5.0f;
 }
 
-void FieldClass159A70::func_002BC4F0(u32 first, u32 depth, float value)
+void FieldPacketBuilder::draw_packet(u32 first, u32 depth, float value)
 {
 }

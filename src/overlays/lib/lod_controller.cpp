@@ -190,14 +190,13 @@ void LibLodController::update()
 
 /**
  * @brief Append a handle when the collection has fewer than sixty-four entries.
- * @param collection Destination collection.
  * @param object Handle to append.
  */
-void lib_append_entry_handle(LibEntryHandleCollection* collection, void* object)
+void LibLodController::lib_append_entry_handle(void* object)
 {
-    if (collection->object_count < LIB_LOD_OBJECT_CAPACITY)
+    if (object_count < LIB_LOD_OBJECT_CAPACITY)
     {
-        collection->objects[collection->object_count++] = object;
+        objects[object_count++] = object;
     }
 }
 

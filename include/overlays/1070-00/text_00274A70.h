@@ -3,7 +3,6 @@
 
 #include "types.h"
 
-
 /** Partial receiver whose word value is at offset 0x18. */
 typedef struct FieldWordState18
 {
@@ -60,11 +59,6 @@ typedef struct FieldUpdateComplete20
     u8 unk20_3_7 : 5;
 } FieldUpdateComplete20;
 
-
-#ifdef __cplusplus
-extern "C" {
-
-
 /**
  * @brief Initialize the receiver, then pass it to the shared owner.
  * @param object Receiver to initialize and process.
@@ -79,7 +73,6 @@ void func_0027DB50(void* object);
 
 /** @brief Copy the receiver's pointed-to word into shared context state. */
 s32 func_0027EA30(void* object);
-#endif
 
 /**
  * @brief Set the word value at offset 0x18.
@@ -414,10 +407,5 @@ void func_0027D2F0(void* object);
  * @return Always 1.
  */
 s32 func_0027EA60(void* object);
-
-
-#ifdef __cplusplus
-}
-#endif
 
 #endif

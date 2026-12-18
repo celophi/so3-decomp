@@ -19,7 +19,6 @@ struct LibHeightGrid
     s16 heights[1];
 };
 
-#ifdef __cplusplus
 /** Transform carrying a height grid, with vtable D_175530 in main data. */
 class LibClass175530 : public LibTransform
 {
@@ -47,7 +46,6 @@ public:
  * @param position World position.
  * @return World height at the position, or the transform's height when the position is off the grid or on a hole.
  */
-extern "C" float func_004E7250(LibClass175530* object, const LibVector4* position);
-#endif
+float func_004E7250(LibClass175530* object, const LibVector4* position);
 
 #endif

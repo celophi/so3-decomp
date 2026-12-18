@@ -8,20 +8,11 @@
 #include "overlays/lib/model_base.h"
 #include "overlays/lib/ui_object.h"
 
-#ifdef __cplusplus
 class ItemCreationClass1746A0;
 class LibCallbackTransform;
 class LibContainer;
 struct LibTextExtent;
 struct LibTextWidget;
-#else
-typedef struct ItemCreationClass1746A0 ItemCreationClass1746A0;
-typedef struct LibCallbackTransform LibCallbackTransform;
-typedef struct LibContainer LibContainer;
-typedef struct LibTextWidget LibTextWidget;
-#endif
-
-#ifdef __cplusplus
 
 typedef ItemCreationClass1746A0 LibClass1746A0;
 
@@ -33,30 +24,14 @@ typedef struct LibTextExtent
     float width;
     float height;
 } LibTextExtent;
-#endif
-
-#ifdef __cplusplus
-extern "C" {
-#endif
 
 void func_00412C40(void* object);
-
-/**
- * @brief Detach the transform once and mark it released.
- * @param object Transform receiver.
- */
-void func_0044B1C0(LibCallbackTransform* object);
 
 /**
  * @brief Detach the transform receiver from its parent container when attached.
  * @param object Transform receiver to detach.
  */
-void func_0044B210(LibCallbackTransform* object);
-#ifdef __cplusplus
-}
-#endif
-
-#ifdef __cplusplus
+void lib_callback_transform_detach(LibCallbackTransform* object);
 
 /**
  * @brief Initialize storage that restores the runtime clipping bounds.
@@ -64,7 +39,7 @@ void func_0044B210(LibCallbackTransform* object);
  * @param code Unused initialization argument.
  * @return True when drawing storage was allocated.
  */
-extern "C" bool lib_scissor_init_reset(ItemCreationClass1746A0* object, s32 code);
+bool lib_scissor_init_reset(ItemCreationClass1746A0* object, s32 code);
 
 /**
  * @brief Initialize clipping rectangle geometry and drawing storage.
@@ -75,12 +50,7 @@ extern "C" bool lib_scissor_init_reset(ItemCreationClass1746A0* object, s32 code
  * @param height Drawing height.
  * @return True when drawing storage was allocated.
  */
-extern "C" bool lib_scissor_init_rectangle(ItemCreationClass1746A0* object, float x, float y, float width, float height);
-#endif
-
-#ifdef __cplusplus
-extern "C" {
-#endif
+bool lib_scissor_init_rectangle(ItemCreationClass1746A0* object, float x, float y, float width, float height);
 
 /**
  * @brief Attach a widget to the container.
@@ -88,11 +58,6 @@ extern "C" {
  * @param child Widget to attach.
  */
 void lib_container_attach_widget(LibContainer* object, LibWidget* child);
-#ifdef __cplusplus
-}
-#endif
-
-#ifdef __cplusplus
 
 /**
  * @brief Configure the container transform and modes.
@@ -116,12 +81,7 @@ void lib_container_attach_widget(LibContainer* object, LibWidget* child);
  * @param z Third coordinate.
  * @return One on success, or zero if storage cannot be allocated.
  */
-extern "C" s32 lib_container_init(LibContainer* object, s32 code, float x, float y, s32 first, float z, s32 second);
-#endif
-
-#ifdef __cplusplus
-extern "C" {
-#endif
+s32 lib_container_init(LibContainer* object, s32 code, float x, float y, s32 first, float z, s32 second);
 
 /**
  * @brief Rebuild the receiver's data and return its scalar bounds.
@@ -129,11 +89,6 @@ extern "C" {
  * @return Bounds at offset 0xE8, or null when rebuilding fails.
  */
 LibTextExtent* lib_text_measure_bounds(LibTextWidget* object);
-#ifdef __cplusplus
-}
-#endif
-
-#ifdef __cplusplus
 
 /** Clipping widget with resident vtable at 0x1746A0. */
 class ItemCreationClass1746A0 : public LibWidget
@@ -247,6 +202,17 @@ public:
      */
     void set_position(float x, float y);
 
+    /**
+     * @brief Queue the receiver's DMA callback interface.
+     * @return Queue insertion result.
+     */
+    s32 func_0044C110();
+
+    /**
+     * @brief Detach the transform once and mark it released.
+     */
+    void func_0044B1C0();
+
     void* unk94;
     u8 unk98[8];
     s32 unka0;
@@ -260,6 +226,5 @@ public:
     u8 geometry_dirty;
     u8 unkaf;
 };
-#endif
 
 #endif

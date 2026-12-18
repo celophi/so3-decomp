@@ -9,11 +9,10 @@ typedef struct SkillListNode
 {
     void* value;
     struct SkillListNode* next;
-#ifdef __cplusplus
+
     ~SkillListNode()
     {
     }
-#endif
 } SkillListNode;
 
 /** Float components stored by the paired-value lists. */
@@ -21,9 +20,8 @@ typedef struct SkillPairValue
 {
     float first;
     float second;
-#ifdef __cplusplus
+
     SkillPairValue(float first, float second) : first(first), second(second) {}
-#endif
 } SkillPairValue;
 
 /** List storage begins with an anchor node. */
@@ -46,15 +44,9 @@ typedef struct SkillTacticalDetailWindow SkillTacticalDetailWindow;
 typedef struct SkillGridChoice SkillGridChoice;
 typedef struct FieldClass15AE70 FieldClass15AE70;
 typedef struct SkillCharacterStats SkillCharacterStats;
-#ifdef __cplusplus
 class FieldClass153E30;
 class LibOrientedTransform;
 class LibContainer;
-#else
-typedef struct FieldClass153E30 FieldClass153E30;
-typedef struct LibOrientedTransform LibOrientedTransform;
-typedef struct LibContainer LibContainer;
-#endif
 typedef struct SkillTacticalPromptWindow SkillTacticalPromptWindow;
 typedef struct SkillCostWindow SkillCostWindow;
 typedef struct SkillVector4 SkillVector4;
@@ -67,11 +59,8 @@ typedef struct SkillHelpWindow SkillHelpWindow;
 typedef struct SkillCharacterWindow SkillCharacterWindow;
 typedef struct SkillHpMpGaugeDrawer SkillHpMpGaugeDrawer;
 typedef struct SkillHpMpGauge SkillHpMpGauge;
-#ifdef __cplusplus
 class ItemCreationClass175110;
-#endif
 
-#ifdef __cplusplus
 #include "overlays/lib/animation.h"
 #include "overlays/lib/color_fade.h"
 #include "overlays/lib/disc_effects.h"
@@ -170,7 +159,7 @@ struct SkillController : public LibDmaCallbacks, public FieldClass153E30
     virtual s32 get_default_list_kind();
 
     /** @brief Submit the Field receiver to the resident object queue. */
-    virtual void func_001DD7B0();
+    virtual void release();
 
     /**
      * @brief Allocate and initialize the character record selection.
@@ -237,12 +226,6 @@ struct SkillController : public LibDmaCallbacks, public FieldClass153E30
     u16 state;
     u8 unkac[0xC];
 };
-
-#endif
-
-#ifdef __cplusplus
-extern "C" {
-#endif
 
 /**
  * @brief Append a pair of float values when node allocation succeeds.
@@ -745,9 +728,5 @@ void skill_set_status_skill_visibility(SkillStatusSkillWindow* object, u32 flag,
  * @param remaining Progress to the next level, or -1 to hide.
  */
 void skill_refresh_mastery_display(SkillCharacterWindow* owner, s32 level, s32 mastery, s32 remaining);
-
-#ifdef __cplusplus
-}
-#endif
 
 #endif

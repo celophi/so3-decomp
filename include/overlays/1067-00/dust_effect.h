@@ -6,7 +6,6 @@
 #include "overlays/1067-00/grid_effect.h"
 #include "overlays/1067-00/grid_frame.h"
 
-#ifdef __cplusplus
 struct FieldCell40;
 struct FieldCollection90;
 struct FieldEntry90;
@@ -16,43 +15,23 @@ struct FieldPointer14;
 struct FieldSignedWord0C;
 struct FieldSignedWord10;
 struct FieldSignedWord1C;
-#else
-typedef struct FieldCell40 FieldCell40;
-typedef struct FieldCollection90 FieldCollection90;
-typedef struct FieldEntry90 FieldEntry90;
-typedef struct FieldGrid40 FieldGrid40;
-typedef struct FieldInputBlock FieldInputBlock;
-typedef struct FieldPointer14 FieldPointer14;
-typedef struct FieldSignedWord0C FieldSignedWord0C;
-typedef struct FieldSignedWord10 FieldSignedWord10;
-typedef struct FieldSignedWord1C FieldSignedWord1C;
-#endif
 
 /** Partial D_159B60 field object with its current entry index. */
 typedef struct FieldObject159B60
 {
+    s32 func_002BE180() const;
+
+    void func_002BE190();
+
+    float func_002BE1A0() const;
+
+    u8 func_002BE1C0() const;
+
+    void func_002BE410();
+
     u8 unk00[0x28];
     u32 current;
 } FieldObject159B60;
-
-#ifdef __cplusplus
-extern "C" {
-#endif
-
-/** @brief Return the signed category for the D_159B60 callback table. */
-s32 func_002BE180(const FieldObject159B60* object);
-
-/** @brief Reset the current entry index. */
-void func_002BE190(FieldObject159B60* object);
-
-/** @brief Return the fixed distance limit for the field object. */
-float func_002BE1A0(const FieldObject159B60* object);
-
-/** @brief Report that the field object is active. */
-u8 func_002BE1C0(const FieldObject159B60* object);
-
-/** @brief Default callback for the field object. */
-void func_002BE410(FieldObject159B60* object);
 
 /**
  * @brief Store input range and whether its first byte is 1.
@@ -273,15 +252,6 @@ void func_002BF620(void* object);
 FieldEntry90* func_002BF690(FieldCollection90* self, s32 index);
 
 /**
- * @brief Address an indexed 0x40-byte grid cell.
- * @param self Cell grid.
- * @param row Row index.
- * @param column Column index.
- * @return Indexed cell.
- */
-FieldCell40* func_002BF6B0(FieldGrid40* self, s32 row, s32 column);
-
-/**
  * @brief Read the signed word at offset 0x1C.
  * @param self Receiver.
  * @return Stored word.
@@ -322,14 +292,9 @@ bool func_002BF710(const FieldPointer14* self);
  * @return The fixed float value.
  */
 float func_002BFE60(void* object);
-#ifdef __cplusplus
-}
-#endif
 
-#ifdef __cplusplus
-
-/** Partial FieldClass154E20 object with vtable D_159DD0 in main data. */
-class FieldClass159DD0 : public FieldClass154E20
+/** Partial FieldParticleEffect object with vtable D_159DD0 in main data. */
+class FieldClass159DD0 : public FieldParticleEffect
 {
 public:
     /** @brief Start with key 10. */
@@ -351,7 +316,7 @@ public:
 };
 
 /** 144-byte grid element with vtable D_159E40 in main data; its frame motion state is at 0x30. */
-class FieldClass159E40 : public FieldClass154E70, public FieldCellVectors1550E8, public FieldGridFrameMotion
+class FieldClass159E40 : public FieldGridElement, public FieldCellVectors1550E8, public FieldGridFrameMotion
 {
 public:
     FieldClass159E40();
@@ -362,7 +327,7 @@ public:
 };
 
 /** Partial grid of FieldClass159E40 cells with vtable D_159E50 in main data. */
-class FieldClass159E50 : public FieldClass154D50
+class FieldClass159E50 : public FieldGrid
 {
 public:
     /** @brief Start with no storage. */
@@ -371,11 +336,24 @@ public:
     /** @brief Release the cells, the bit set and the secondary elements. */
     virtual ~FieldClass159E50();
 
+    /**
+     * @brief Copy another grid's size and reallocate this grid to match.
+     * @param other Grid whose size is copied.
+     */
+    void copy_settings(const FieldClass159E50* other);
+
+    /**
+     * @brief Reallocate the cells, the bit set and the secondary elements for a new size.
+     * @param rows Cell count.
+     * @param columns Secondary elements per cell plus one.
+     */
+    void resize(s32 rows, s32 columns);
+
     u8* unk14;
     FieldClass159E40* unk18;
-    FieldBitset154E80* unk1C;
+    FieldGridBitset* unk1C;
     u8* unk20;
-    FieldClass154E60* unk24;
+    FieldGridSubElement* unk24;
 };
 
 /** Partial FieldClass159E50 with vtable D_159C30 in main data. */
@@ -415,10 +393,10 @@ public:
      * @param output FieldGridOutputRecord records, each cell written at the start of its row.
      * @param preserve_row_vector Nonzero to keep the first secondary element's vector.
      */
-    virtual void func_002729A0(s32 capacity, void* output, s32 preserve_row_vector);
+    virtual void advance_into_batch(s32 capacity, void* output, s32 preserve_row_vector);
 
-    FieldResourceHeader273720* frame_header;
-    FieldResourceRecord273720* frame_records;
+    FieldGridFrameHeader* frame_header;
+    FieldGridFrameRecord* frame_records;
     u8 skip_frame_playback;
 };
 
@@ -432,7 +410,7 @@ class FieldClass159B60 : public FieldClass159D00
 public:
     virtual ~FieldClass159B60();
 
-    // FieldClass154D50 slot overrides; their bodies are still free functions at the slot addresses.
+    // FieldGrid slot overrides; their bodies are still free functions at the slot addresses.
     virtual void func_slot0c();
 
     virtual s32 func_slot18(s32 capacity, void* output);
@@ -447,7 +425,7 @@ public:
 
     virtual void func_slot2c();
 
-    virtual FieldBitset154E80* func_slot30();
+    virtual FieldGridBitset* func_slot30();
 
     virtual void func_slot34();
 
@@ -468,8 +446,8 @@ public:
     virtual void resize(s32 rows, s32 columns);
 };
 
-/** Partial FieldClass1553B0 object with vtable D_159E10 in main data. */
-class FieldClass159E10 : public FieldClass1553B0
+/** Partial FieldController object with vtable D_159E10 in main data. */
+class FieldClass159E10 : public FieldController
 {
 public:
     /** @brief Start with no object attached. */
@@ -487,11 +465,10 @@ public:
     virtual void update();
 
     /** @brief Clear the controller's state bit. */
-    virtual void func_00272290();
+    virtual void clear_state_bit();
 
-    FieldClass154EF0* unk20;
+    FieldEffect* unk20;
 };
-#endif
 
 struct FieldCell40
 {
@@ -500,6 +477,22 @@ struct FieldCell40
 
 struct FieldGrid40
 {
+    /**
+     * @brief Address an indexed 0x40-byte grid cell.
+     * @param row Row index.
+     * @param column Column index.
+     * @return Indexed cell.
+     */
+    FieldCell40* func_002C0590(s32 row, s32 column);
+
+    /**
+     * @brief Address an indexed 0x40-byte grid cell.
+     * @param row Row index.
+     * @param column Column index.
+     * @return Indexed cell.
+     */
+    FieldCell40* func_002BF6B0(s32 row, s32 column);
+
     u8 pad[0x10];
     s32 width;
     u8 pad14[0xC];

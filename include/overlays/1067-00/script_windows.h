@@ -5,17 +5,8 @@
 #include "overlays/lib/message_window.h"
 #include "overlays/1067-00/retained_field.h"
 
-#ifdef __cplusplus
-class FieldClass151D40;
+class FieldScript;
 class ItemCreationClass1746A0;
-#else
-typedef struct FieldClass151D40 FieldClass151D40;
-typedef struct ItemCreationClass1746A0 ItemCreationClass1746A0;
-#endif
-
-#ifdef __cplusplus
-extern "C" {
-#endif
 
 /**
  * @brief Return whether the current field context has a nonzero word at offset 0x50.
@@ -23,17 +14,6 @@ extern "C" {
  * @return Nonzero if the context word is nonzero.
  */
 s32 func_0020E4C0(void* object);
-#ifdef __cplusplus
-}
-#endif
-
-#ifdef __cplusplus
-
-/**
- * @brief Fill the static script command handler tables.
- * @param script Script context being constructed.
- */
-extern "C" void func_002136E0(FieldClass151D40* script);
 
 /** One choice of a FieldClass151B40 list. */
 struct FieldListChoice151B40
@@ -56,7 +36,7 @@ struct FieldScriptWindow
         unk08 = 0;
     }
 
-    FieldClass151D40* script;
+    FieldScript* script;
     s32 key;
     s32 unk08;
     u8 needs_placement : 1;
@@ -196,10 +176,10 @@ public:
      * @brief Move the speaker's mouth: follow the voice line's progress while one plays, otherwise flap at random
      *        while text is printing.
      */
-    void func_002103D0();
+    void move_mouth();
 
     /** @brief Cut the text short once it has started, the first time the window is asked to. */
-    void func_00210770();
+    void cut_text_short();
 
     s16 slot;
     float unk1084;
@@ -216,10 +196,10 @@ public:
 };
 
 /** One-shot field object that clears a display area on its next update, with vtable D_151C00 in main data. */
-class FieldClass151C00 : public FieldListObject
+class FieldDisplayClearer : public FieldListObject
 {
 public:
-    virtual ~FieldClass151C00();
+    virtual ~FieldDisplayClearer();
 
     /** @brief Clear the area on the display, then detach and delete this object. */
     virtual void update();
@@ -237,11 +217,11 @@ public:
 };
 
 /** Script context with an object list, context callbacks and word-count command handlers. */
-class FieldClass151D40 : public FieldClass150DC0, public FieldClass1502A0
+class FieldScript : public FieldScriptContext, public FieldUpdateList
 {
 public:
     /** @brief Clear the attachments and command flags, then fill the command handler tables. */
-    FieldClass151D40()
+    FieldScript()
     {
         script_data = 0;
         unk550 = 0;
@@ -258,11 +238,11 @@ public:
         unk59d_1 = false;
         unk59d_2 = false;
         unk59d_3 = false;
-        func_002136E0(this);
+        fill_command_tables();
     }
 
     /** @brief Destroy the object list and inherited script state. */
-    virtual ~FieldClass151D40();
+    virtual ~FieldScript();
 
     /** @brief Advance the registered script context. */
     virtual void update();
@@ -281,7 +261,7 @@ public:
      * @param offset Script byte offset.
      * @param packet Packed event value.
      */
-    virtual void func_0021DC60(u32 offset, u32 packet);
+    virtual void select_packet(u32 offset, u32 packet);
 
     /**
      * @brief Resolve display coordinates for a keyed field object.
@@ -348,7 +328,7 @@ public:
      * @param slot Resource slot of the text.
      * @param key Key of the text in the slot.
      */
-    virtual void func_0020E560(s32 slot, u32 key) = 0;
+    virtual void pass_voice(s32 slot, u32 key) = 0;
 
     virtual s32 func_0020E4C0() = 0;
 
@@ -857,6 +837,38 @@ public:
      */
     void set_window_text_delay(s16 slot, float delay);
 
+    /**
+     * @brief Find the next script record of a kind, starting at a byte offset.
+     * @param offset Byte offset into the script, rounded down to a word boundary.
+     * @param kind Record kind to find.
+     * @return The record, or null when an end or kind-6 record comes first.
+     */
+    const u32* find_next_record(u32 offset, u32 kind);
+
+    /**
+     * @brief Fill the static script command handler tables.
+     */
+    void fill_command_tables();
+
+    /**
+     * @brief Script command: find or create the script's key-0x39 object, then start it with the next word and the
+     * argument count.
+     * @return 1.
+     */
+    s32 start_key39_object();
+
+    /**
+     * @brief Destroy the script's attachments and its special attachment.
+     */
+    void destroy_attachments();
+
+    /**
+     * @brief Run the base message-window command unless message windows are blocked.
+     * @param count Number of command operand words.
+     * @return 1 while blocked, otherwise the base command's result.
+     */
+    s32 run_message_window(u32 count);
+
     void* script_data;
     const u32* current;
     void* unk54c;
@@ -872,6 +884,5 @@ public:
     u8 unk59d_4_7 : 4;
     u8 unk59e[2];
 };
-#endif
 
 #endif

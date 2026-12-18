@@ -3,7 +3,6 @@
 
 #include "overlays/lib/camera_context.h"
 
-#ifdef __cplusplus
 /**
  * @brief Body of set_scale, which initialize also inlines.
  * @param unk3C77 Stored at 0x3C77.
@@ -29,6 +28,5 @@ inline void LibCameraContext::apply_scale(u8 unk3C77, float scale_x, float scale
 
     resize_display_area();
 }
-#endif
 
 #endif

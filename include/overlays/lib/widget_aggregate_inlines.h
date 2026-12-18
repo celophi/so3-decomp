@@ -3,7 +3,6 @@
 
 #include "overlays/lib/widget_aggregate.h"
 
-#ifdef __cplusplus
 inline LibClass1722E0::~LibClass1722E0()
 {
 }
@@ -17,6 +16,5 @@ inline LibClass172320::~LibClass172320()
 {
 }
 #pragma pop
-#endif
 
 #endif

@@ -29,7 +29,7 @@ typedef struct FieldContext29310
 } FieldContext29310;
 
 /** @brief Free the buffer and release the transition's texture. */
-FieldClass1524C0::~FieldClass1524C0()
+FieldTextureTransition::~FieldTextureTransition()
 {
     ::operator delete(buffer);
     buffer = 0;
@@ -52,10 +52,10 @@ void FieldClass152600::set_default_draw_bucket()
 }
 
 /** @brief Allocate the transition's packet from the field context's heap. */
-void FieldClass1524C0::allocate_packet()
+void FieldTextureTransition::allocate_packet()
 {
-    void* heap = resident_exchange_allocation_heap(g_field_context_ref->context->unk6c);
-    packet = new (0) FieldClass1525F0(0x100);
+    void* heap = resident_exchange_allocation_heap(g_field_context_ref->context->field_heap);
+    packet = new (0) FieldGsPacket(0x100);
     resident_exchange_allocation_heap(heap);
 }
 
@@ -63,13 +63,13 @@ void FieldClass1524C0::allocate_packet()
  * @brief Finish the transition's packet.
  * @param arg Unused.
  */
-void FieldClass1524C0::func_001DDB30(void* arg)
+void FieldTextureTransition::on_notify(void* arg)
 {
     lib_finish_packet(this);
 }
 
 /** @brief Clear the field object's link to this transition. */
-void FieldClass1524C0::unlink()
+void FieldTextureTransition::unlink()
 {
     FieldContext29310* context = (FieldContext29310*)g_field_context_ref->context;
     FieldOwner29310* owner = context->owner;
@@ -81,7 +81,7 @@ void FieldClass1524C0::unlink()
 }
 
 /** @brief Mark the transition drawn and queue its packet chunks, with the completion callback on the last one. */
-void FieldClass1524C0::render()
+void FieldTextureTransition::render()
 {
     FieldTransitionChunk* chunk = chunks;
     u32* extra = extra_packets;
@@ -100,15 +100,8 @@ void FieldClass1524C0::render()
         chunk++;
     }
 
-    func_4DC4F0(g_packet_queue, 2, 0, chunk->address & 0x0FFFFFFF, chunk->size, static_cast<FieldClass1DD400*>(this));
+    func_4DC4F0(g_packet_queue, 2, 0, chunk->address & 0x0FFFFFFF, chunk->size, static_cast<FieldCallback*>(this));
 }
-
-/**
- * @brief Add the drawing state packet to the transition's packet: TEXFLUSH, TEXCLUT, TEX1_2, ALPHA_2, TEST_2, TEXA
- * and the display's depth buffer as ZBUF_2.
- * @param transition Transition whose packet to extend.
- */
-extern "C" void func_0022A1E0(FieldClass152600* transition);
 
 /** Screen strip in the transition's buffer: its texture request, its upload packet and its pixels. */
 struct FieldCaptureStrip
@@ -124,7 +117,7 @@ struct FieldCaptureStrip
 
 struct LibRingPacket;
 
-extern "C" LibRingPacket* func_004DB410(LibPacketRing* ring, const LibRingPacket* packet, u64 value);
+LibRingPacket* func_004DB410(LibPacketRing* ring, const LibRingPacket* packet, u64 value);
 
 extern LibPacketRing* D_001B6644;
 
@@ -134,7 +127,7 @@ extern LibPacketRing* D_001B6644;
  * @param matrix View matrix; unused.
  * @param context Packet building context; unused.
  */
-void FieldClass1524C0::build_packet(const void* matrix, void* context)
+void FieldTextureTransition::build_packet(const void* matrix, void* context)
 {
     unk63 = 0;
     dma_pending = 0;
@@ -262,7 +255,7 @@ void FieldClass1524C0::build_packet(const void* matrix, void* context)
         strip = reinterpret_cast<FieldCaptureStrip*>(reinterpret_cast<u8*>(strip) + (unk9c8 & ~0xF));
     }
 
-    func_0022A1E0(this);
+    add_drawing_state();
     cursor = reinterpret_cast<u64*>(resident_packet_reserve(packet, 0));
     cursor[0] = GIF_TAG_EOP;
     cursor[1] = 0;
@@ -307,14 +300,14 @@ public:
  */
 static float field_transition_unused_scale(float value)
 {
-    // TODO: FieldClass1524C0::update only gets its registers when an earlier function in this file has called a
+    // TODO: FieldTextureTransition::update only gets its registers when an earlier function in this file has called a
     // two-argument double helper. Nothing before it in the game does, so I think the original had one the linker
     // removed; this stands in for it.
     return (float)(0.5 * value);
 }
 
 /** @brief Capture the screen into the buffer in 64-pixel strips, then run the transition once they're stored. */
-void FieldClass1524C0::update()
+void FieldTextureTransition::update()
 {
     if (!g_texture_cache)
     {
@@ -407,7 +400,7 @@ void FieldClass1524C0::update()
  * @param third Third start value.
  * @return Nonzero when the transition started.
  */
-s32 FieldClass1524C0::start(u32 first, u32 second, float duration, s8 mode, u32 flag, float angle, float third)
+s32 FieldTextureTransition::start(u32 first, u32 second, float duration, s8 mode, u32 flag, float angle, float third)
 {
     float scale_x;
     float scale_y;
@@ -455,7 +448,7 @@ inline void FieldClass152600::reset()
 }
 
 /** @brief Reset as the base does, one step deeper, without a buffer. */
-void FieldClass1524C0::reset()
+void FieldTextureTransition::reset()
 {
     FieldClass152600::reset();
     depth = D_001B6694 - 0x3E;
@@ -464,7 +457,7 @@ void FieldClass1524C0::reset()
 }
 
 /** @brief Clear the attached objects and the buffer. */
-FieldClass1524C0::FieldClass1524C0()
+FieldTextureTransition::FieldTextureTransition()
 {
     type_id = 0x400A;
     draw_bucket_default = 10;
@@ -503,7 +496,7 @@ struct FieldTimer2A160
  * @param object Timed object.
  * @return One while running, zero otherwise.
  */
-extern "C" s32 func_0022A160(void* object)
+s32 func_0022A160(void* object)
 {
     FieldTimer2A160* timer = static_cast<FieldTimer2A160*>(object);
 
@@ -524,7 +517,7 @@ extern "C" s32 func_0022A160(void* object)
  * @brief Finish the transition's packet.
  * @param arg Unused.
  */
-void FieldClass152600::func_001DDB30(void* arg)
+void FieldClass152600::on_notify(void* arg)
 {
     lib_finish_packet(this);
 }
@@ -539,12 +532,11 @@ struct FieldTransitionStatePacket
 /**
  * @brief Add the drawing state packet to the transition's packet: TEXFLUSH, TEXCLUT, TEX1_2, ALPHA_2, TEST_2, TEXA
  * and the display's depth buffer as ZBUF_2.
- * @param transition Transition whose packet to extend.
  */
-extern "C" void func_0022A1E0(FieldClass152600* transition)
+void FieldClass152600::add_drawing_state()
 {
     FieldTransitionStatePacket* state =
-        reinterpret_cast<FieldTransitionStatePacket*>(resident_packet_reserve(transition->packet, 8));
+        reinterpret_cast<FieldTransitionStatePacket*>(resident_packet_reserve(packet, 8));
 
     if (state == 0)
     {
@@ -568,14 +560,14 @@ extern "C" void func_0022A1E0(FieldClass152600* transition)
     state->registers[5].address = GS_REGISTER_TEXA;
     state->registers[6].data = g_display->get_depth_buffer(0);
     state->registers[6].address = GS_REGISTER_ZBUF_2;
-    resident_packet_align_cursor(transition->packet, reinterpret_cast<u8*>(state + 1));
+    resident_packet_align_cursor(packet, reinterpret_cast<u8*>(state + 1));
 }
 
 /** @brief Mark the transition drawn and submit its packet. */
 void FieldClass152600::render()
 {
     dma_pending = 1;
-    resident_packet_submit(packet, static_cast<FieldClass1DD400*>(this));
+    resident_packet_submit(packet, static_cast<FieldCallback*>(this));
 }
 
 /**
@@ -619,9 +611,9 @@ void FieldClass152600::build_packet(const void* matrix, void* context)
     }
 
     resident_packet_rewind(packet);
-    FieldClass1525F0* buffer = packet;
+    FieldGsPacket* buffer = packet;
     buffer->unk15 = 1;
-    func_0022A1E0(this);
+    add_drawing_state();
     LibCameraContext* display = g_display;
     bounds.left = 0x800 - display->display_area.width / 2;
     bounds.top = 0x800 - display->display_area.height / 2;
@@ -816,7 +808,7 @@ void FieldClass152600::unlink()
  */
 void FieldClass152600::update()
 {
-    if (g_field_context_ref->context->unkdd.unk4)
+    if (g_field_context_ref->context->state_flags.battle_starting)
     {
         destroy();
         return;
@@ -916,7 +908,7 @@ FieldClass152600::~FieldClass152600()
     packet = 0;
 }
 
-FieldClass1525F0::~FieldClass1525F0()
+FieldGsPacket::~FieldGsPacket()
 {
     if (!unk14)
     {
@@ -927,8 +919,8 @@ FieldClass1525F0::~FieldClass1525F0()
 /** @brief Allocate the transition's packet from the field context's heap. */
 void FieldClass152600::allocate_packet()
 {
-    void* heap = resident_exchange_allocation_heap(g_field_context_ref->context->unk6c);
-    packet = new (0) FieldClass1525F0(0x80);
+    void* heap = resident_exchange_allocation_heap(g_field_context_ref->context->field_heap);
+    packet = new (0) FieldGsPacket(0x80);
     resident_exchange_allocation_heap(heap);
 }
 

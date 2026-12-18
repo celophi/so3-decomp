@@ -5,8 +5,6 @@
 #include "main/object.h"
 #include "main/packet.h"
 
-#ifdef __cplusplus
-
 /** Virtual intrusive-link root. */
 class LibLink
 {
@@ -90,6 +88,5 @@ static inline bool at_list_end(const LibListSentinel* list, const LibListSentine
 
     return false;
 }
-#endif
 
 #endif

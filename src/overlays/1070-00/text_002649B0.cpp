@@ -1,29 +1,34 @@
 #include "include_asm.h"
 #include "overlays/1070-00/text_00234310.h"
 #include "overlays/1070-00/text_002649B0.h"
+#include "overlays/1067-00/particle_effects.h"
+#include "overlays/1067-00/script_sound_commands.h"
+#include "overlays/lib/transform_vu0.h"
+#include "overlays/lib/heap_probe.h"
+#include "sdk/main/libm_guess_0013F3E0.h"
 
-extern "C" void* __vt__16FieldClass16AB70;
-extern "C" u8 D_16CF78[];
-extern "C" u8 D_16D0B0[];
-extern "C" u8 D_1708B0[];
+extern void* __vt__16FieldClass16AB70;
+extern u8 D_16CF78[];
+extern u8 D_16D0B0[];
+extern u8 D_1708B0[];
 
-extern "C" void func_4DC5C0(void);
+void func_4DC5C0(void);
 
-extern "C" FieldContextRef* D_001B64B0;
+extern FieldContextRef* D_001B64B0;
 
-extern "C" void func_00209330(void* object);
+void func_00209330(void* object);
 
-extern "C" void func_002093C0(void* context, u32 value);
+void func_002093C0(void* context, u32 value);
 
-extern "C" void func_00207050(void* object);
+void func_00207050(void* object);
 
-extern "C" void func_00208F60(void* context, u32 value, u32 flags);
+void func_00208F60(void* context, u32 value, u32 flags);
 
-extern "C" void func_00208FC0(void* context, u32 first, u32 second);
+void func_00208FC0(void* context, u32 first, u32 second);
 
-extern "C" void func_0020A000(void* context, u32 first, u32 second);
+void func_0020A000(void* context, u32 first, u32 second);
 
-extern "C" void func_00205840(void* context, u32 value, u32 flags);
+void func_00205840(void* context, u32 value, u32 flags);
 
 /** Partial callback interface with a method at offset 0x20. */
 class FieldCallbackDispatch20
@@ -98,7 +103,19 @@ struct FieldWordCursor540
     u32* cursor;
 };
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002649B0", func_002649B0);
+/** @brief Update the base, then place the target at this object's position. */
+void FieldClass155B40::update()
+{
+    FieldEffect::update();
+
+    if (unk20_2)
+    {
+        FieldVec4A position = unk30;
+        position.w = 10000.0f;
+        *reinterpret_cast<FieldVec4B*>(&unk18->bounding_sphere) = position;
+        func_slot20();
+    }
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002649B0", func_00264A20);
 
@@ -112,21 +129,64 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002649B0", func_002651
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002649B0", func_00265240);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002649B0", func_00265410);
+void FieldHeldObject20::release_reference()
+{
+    unk250--;
+
+    if (unk250 == 0)
+    {
+        if (unk20 != 0)
+        {
+            lib_object_detach_owner(unk20);
+            unk20->destroy();
+            unk20 = 0;
+        }
+    }
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002649B0", func_00265470);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002649B0", func_002655C0);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002649B0", func_002656C0);
+void FieldHeldObject20::field_held_object_release()
+{
+    if (unk20 != 0)
+    {
+        lib_object_detach_owner(unk20);
+        unk20->destroy();
+        unk20 = 0;
+    }
+}
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002649B0", func_00265710);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002649B0", __ct__16FieldClass155D60Fv);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002649B0", func_00265800);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002649B0", func_00265860);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002649B0", func_00265A70);
+/**
+ * @brief Claim up to count grid cells at a position and give each a random grey colour, the strength and a random
+ * scale.
+ * @param position Position of the cells.
+ * @param count Cells to claim.
+ * @param strength Value stored on each claimed cell.
+ */
+void FieldParticleEffect::claim_grey_cells(const LibVector4* position, s32 count, float strength)
+{
+    for (s32 i = 0; i < count; i++)
+    {
+        LibClass174228* cell;
+        s32 index = 0;
+
+        if (unk18->claim_cell(position, &cell, &index) != -1)
+        {
+            float shade = resident_random_range(0x80, 0xFF);
+            reinterpret_cast<FieldVec4A&>(cell->unk20) = FieldVec4A(shade, shade, shade, 24.0f);
+            static_cast<LibClass174218*>(cell)->unk60 = strength;
+            static_cast<LibClass174218*>(cell)->unk64 = 0.01f * resident_random_range(50, 100);
+        }
+    }
+}
 
 void func_00265B90(FieldFlagAt20* object)
 {
@@ -261,7 +321,17 @@ s32 func_002679D0(void* object)
     return 4;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002649B0", func_002679E0);
+void FieldHeldObject20::func_00280AF0()
+{
+    if (unk20 != 0)
+    {
+        lib_object_detach_owner(unk20);
+        unk20->destroy();
+        unk20 = 0;
+    }
+
+    unk250 = 0;
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002649B0", func_00267A40);
 
@@ -1527,7 +1597,7 @@ void func_0026A8E0(void* object, const void* source)
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002649B0", func_0026A920);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002649B0", func_0026AE80);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002649B0", __ct__16FieldClass156630Fv);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002649B0", func_0026AED0);
 
@@ -1535,7 +1605,7 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002649B0", func_0026AF
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002649B0", func_0026B030);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002649B0", func_0026B5A0);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002649B0", __ct__16FieldClass156620Fv);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002649B0", func_0026B620);
 
@@ -1543,7 +1613,7 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002649B0", func_0026B6
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002649B0", func_0026B780);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002649B0", func_0026BCE0);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002649B0", __ct__16FieldClass156610Fv);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002649B0", func_0026BD20);
 
@@ -1551,7 +1621,7 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002649B0", func_0026BD
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002649B0", func_0026BE80);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002649B0", func_0026C3F0);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002649B0", __ct__16FieldClass156600Fv);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002649B0", func_0026C440);
 
@@ -1559,7 +1629,7 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002649B0", func_0026C4
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002649B0", func_0026C5A0);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002649B0", func_0026CB10);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002649B0", __ct__16FieldClass1565F0Fv);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002649B0", func_0026CB70);
 
@@ -1567,7 +1637,7 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002649B0", func_0026CB
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002649B0", func_0026CCD0);
 
-extern "C" void* func_0026D230(void* receiver)
+void* func_0026D230(void* receiver)
 {
     *(void**)receiver = &__vt__16FieldClass16AB70;
     *(void**)receiver = D_16CF78;
@@ -1780,7 +1850,7 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002649B0", func_0026E8
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002649B0", func_0026EBF0);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002649B0", func_0026F2E0);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002649B0", __ct__15FieldDiscNoticeFv);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002649B0", func_0026F3E0);
 
@@ -1810,15 +1880,19 @@ void func_0026F690(void* object)
 {
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002649B0", func_0026F6A0);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002649B0", update__16FieldClass156C40Fv);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002649B0", func_0026F6F0);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002649B0", func_0026F7A0);
 
-u32 func_0026F810(FieldPackedKeySource* object)
+/**
+ * @brief Combine the actor's motion set with the halfword and word key fragments.
+ * @return The combined packed key.
+ */
+u32 FieldPackedKeySource::func_00202240() const
 {
-    return (object->unk14 << 19) | (((u32)*object->unk0c << 16) | object->unk08->unk3ac);
+    return (unk14 << 19) | (((u32)*unk0c << 16) | unk08->motion_set);
 }
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002649B0", func_0026F840);
@@ -1865,11 +1939,18 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002649B0", func_002704
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002649B0", func_00270D70);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002649B0", func_00270E90);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002649B0", __dt__18FieldAnimatedActorFv);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002649B0", func_00270F50);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002649B0", func_002711D0);
+bool FieldState3BA::func_00203930()
+{
+    if (!reinterpret_cast<FieldActor*>(this)->FieldActor::reload()) { return false; }
+
+    unk3bb_0 = 1;
+    unk3ba = 0;
+    return true;
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002649B0", func_00271230);
 
@@ -1954,7 +2035,7 @@ struct FieldCallbackInput71940
  * @brief Dispatch receiver fields through the shared callback.
  * @param object Receiver containing the callback arguments.
  */
-extern "C" void func_00271940(const FieldCallbackInput71940* object)
+void func_00271940(const FieldCallbackInput71940* object)
 {
     FieldCallbackContext38TwoArgs* context =
         (FieldCallbackContext38TwoArgs*)D_001B64B0->context;
@@ -1981,9 +2062,46 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002649B0", func_00271B
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002649B0", func_00271C90);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002649B0", func_00271D20);
+/**
+ * @brief Return the receiver's heading.
+ * @return Heading in radians, from its rotation applied to the x axis.
+ */
+float FieldActor::get_heading()
+{
+    LibMatrix44Value matrix;
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002649B0", func_00271DD0);
+    vu0_start_microprogram_720_vf5(&rotation);
+    matrix_row_vector(matrix, 3).x = 0.0f;
+    matrix_row_vector(matrix, 3).y = 0.0f;
+    matrix_row_vector(matrix, 3).z = 0.0f;
+    matrix_row_vector(matrix, 3).w = 1.0f;
+    vu0_wait_microprogram();
+    vu0_store_rows_vf8_vf10(&matrix);
+    FieldVec4B forward(1.0f, 0.0f, 0.0f, 1.0f);
+    func_00433730(&matrix, &forward, &forward);
+    return func_00142148(forward.z, forward.x);
+}
+
+/**
+ * @brief Copy the position, drop it to the ground unless held, then reset the cached position and motion.
+ * @param value Vector to copy, or null to keep the current one.
+ */
+void FieldActor::set_position(const FieldVec4A* value)
+{
+    if (value)
+    {
+        position = *value;
+    }
+
+    if (!has_actor_flags(0x202))
+    {
+        position.y = query_ground_height();
+    }
+
+    previous_position = position;
+    displacement = FieldVec4A(0.0f, 0.0f, 0.0f, 0.0f);
+    correction = FieldVec4A(0.0f, 0.0f, 0.0f, 0.0f);
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002649B0", func_00271E60);
 
@@ -1991,7 +2109,44 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002649B0", func_00271F
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002649B0", func_00272060);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002649B0", func_002720B0);
+/**
+ * @brief Turn the actor to face a direction, optionally interpolating it.
+ * @param vector Direction to face.
+ * @param duration Interpolation duration; zero updates immediately.
+ */
+void FieldActor::apply_scaled_vector(const FieldVec4B* vector, float duration)
+{
+    FieldVec4A direction = *reinterpret_cast<const FieldVec4A*>(vector);
+    FieldVec4A angles;
+    direction.w = 1.0f;
+
+    if (has_actor_flags(0x2) && has_actor_flags(0x800000))
+    {
+        direction.y = 0.0f;
+    }
+
+    float z_angle = vector->w;
+    angles.x = 0.0f;
+    angles.y = 0.0f;
+    angles.z = 0.0f;
+    angles.w = 1.0f;
+    lib_direction_angles_xz(reinterpret_cast<LibVector4*>(&angles), reinterpret_cast<LibVector4*>(&direction), z_angle);
+    lib_quaternion_from_euler(reinterpret_cast<FieldVec4B*>(&turn_target), &angles.x);
+    facing = *reinterpret_cast<const FieldVec4A*>(vector);
+
+    if (duration == 0.0f)
+    {
+        turn_duration = 0.0f;
+        rotation = turn_target;
+        func_002040E0(this, 2.0f);
+    }
+    else
+    {
+        turn_start = rotation;
+        turn_duration = duration * turn_duration_scale;
+        turn_time = 0.0f;
+    }
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002649B0", func_002721B0);
 
@@ -2005,7 +2160,7 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002649B0", func_002736
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002649B0", func_00273750);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002649B0", func_00273880);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002649B0", __ct__10FieldActorFv);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002649B0", func_002739B0);
 

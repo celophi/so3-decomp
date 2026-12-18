@@ -3,10 +3,6 @@
 
 #include "types.h"
 
-#ifdef __cplusplus
-extern "C" {
-#endif
-
 /**
  * @brief Return the object pointer.
  * @param object Pointer to return.
@@ -88,9 +84,5 @@ s32 func_003AB950(u8* object);
  * @return The stored word.
  */
 u32 func_003AF360(void* object);
-
-#ifdef __cplusplus
-}
-#endif
 
 #endif

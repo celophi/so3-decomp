@@ -4,20 +4,20 @@
 #include "overlays/lib/save_data.h"
 
 /** @brief Stop the pad vibration. */
-FieldClass1526A0::~FieldClass1526A0()
+FieldPadVibration::~FieldPadVibration()
 {
     resident_pad_set_vibration(g_input_system, 0, 0, 0);
 }
 
 /** @brief Detach the effect and add it to the resident release queue. */
-void FieldClass1526A0::func_001DD7B0()
+void FieldPadVibration::release()
 {
     lib_object_detach_owner(this);
     resident_enqueue_object(g_resident_release_queues, this);
 }
 
 /** @brief Advance the timers and send the current motor levels to the pad. */
-void FieldClass1526A0::update()
+void FieldPadVibration::update()
 {
     s32 level;
 
@@ -26,7 +26,7 @@ void FieldClass1526A0::update()
     if (!(elapsed < duration))
     {
         lib_object_detach_owner(this);
-        func_001DD7B0();
+        release();
         return;
     }
 
@@ -60,7 +60,7 @@ void FieldClass1526A0::update()
  * @param duration Time before the effect ends.
  * @param ramp_duration Time to reach the large motor level, or zero to set it at once.
  */
-void FieldClass1526A0::start(u8 small_motor, u8 large_motor, float duration, float ramp_duration)
+void FieldPadVibration::start(u8 small_motor, u8 large_motor, float duration, float ramp_duration)
 {
     this->small_motor = 0;
     large_motor_start = 0;
@@ -81,7 +81,7 @@ void FieldClass1526A0::start(u8 small_motor, u8 large_motor, float duration, flo
 }
 
 /** @brief Clear the motor levels and timers. */
-void FieldClass1526A0::reset()
+void FieldPadVibration::reset()
 {
     small_motor = 0;
     large_motor_start = 0;

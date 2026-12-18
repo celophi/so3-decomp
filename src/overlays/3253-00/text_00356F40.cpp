@@ -2,26 +2,26 @@
 #include "types.h"
 #include "overlays/3253-00/text_00356F40.h"
 
-extern "C" void func_00350720(void* object, s32 value);
+void func_00350720(void* object, s32 value);
 
-extern "C" void func_0032A150(void* object, s32 value);
+void func_0032A150(void* object, s32 value);
 
-extern "C" void func_00326C00(void* object, s32 value);
+void func_00326C00(void* object, s32 value);
 
-extern "C" void func_0031FA50(void* object, s32 value);
+void func_0031FA50(void* object, s32 value);
 
-extern "C" void func_003AF250(void* object);
+void func_003AF250(void* object);
 
-extern "C" s32 func_00285E20(void);
+s32 func_00285E20(void);
 #include "overlays/3253-00/text_00356F40.h"
 
-extern "C" void func_00309800(void* object);
+void func_00309800(void* object);
 
-extern "C" void func_003452D0(void* object);
+void func_003452D0(void* object);
 
-extern "C" void func_00286130(void* object);
+void func_00286130(void* object);
 
-extern "C" void func_002864B0(void* object);
+void func_002864B0(void* object);
 
 struct FloatField6B0_00356F40 { u8 pad[0x6B0]; float value; };
 
@@ -331,12 +331,12 @@ INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_00356F40", func_003644
 
 INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_00356F40", func_00364550);
 
-extern "C" void func_003645C0(void* object)
+void func_003645C0(void* object)
 {
     func_0031FA50(object, 0);
 }
 
-extern "C" void func_003645E0(void* object)
+void func_003645E0(void* object)
 {
     func_0031FA50(object, 1);
 }
@@ -359,12 +359,12 @@ INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_00356F40", func_003649
 
 INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_00356F40", func_003649F0);
 
-extern "C" void func_00364A30(void* object)
+void func_00364A30(void* object)
 {
     func_00326C00(object, 0);
 }
 
-extern "C" void func_00364A50(void* object)
+void func_00364A50(void* object)
 {
     func_00326C00(object, 1);
 }
@@ -407,12 +407,12 @@ INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_00356F40", func_00364C
 
 INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_00356F40", func_00364D00);
 
-extern "C" void func_00364D70(void* object)
+void func_00364D70(void* object)
 {
     func_0032A150(object, 2);
 }
 
-extern "C" void func_00364D90(void* object)
+void func_00364D90(void* object)
 {
     func_0032A150(object, 5);
 }
@@ -604,12 +604,12 @@ INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_00356F40", func_00366A
 
 INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_00356F40", func_00366A80);
 
-extern "C" void func_00366AF0(void* object)
+void func_00366AF0(void* object)
 {
     func_00350720(object, 0);
 }
 
-extern "C" void func_00366B10(void* object)
+void func_00366B10(void* object)
 {
     func_00350720(object, 1);
 }

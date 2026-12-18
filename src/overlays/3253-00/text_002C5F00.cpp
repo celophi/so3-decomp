@@ -2,9 +2,9 @@
 #include "types.h"
 #include "overlays/3253-00/text_002C5F00.h"
 
-extern "C" u32 func_4A0B70(u32 value, const void* data);
+u32 func_4A0B70(u32 value, const void* data);
 
-extern "C" const u8 D_3E2B38[];
+extern const u8 D_3E2B38[];
 
 /** Packed four-component value initialized to the identity quaternion. */
 union BattleQuaternionView
@@ -59,31 +59,31 @@ struct BattleObject7760View
     u8 flags;
 };
 
-extern "C" void func_4DD1F0(void* object);
+void func_4DD1F0(void* object);
 
-extern "C" u32 D_17C610[];
+extern u32 D_17C610[];
 
-extern "C" void func_003AE200(void* object);
+void func_003AE200(void* object);
 
-extern "C" u32 D_15B600[];
-extern "C" u32 D_15B624[];
+extern u32 D_15B600[];
+extern u32 D_15B624[];
 
-extern "C" u8 func_003C3B80(void* object);
+u8 func_003C3B80(void* object);
 
 INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_002C5F00", func_002C5F00);
 
-extern "C" void func_002C5F60(BattleQuaternionView* value)
+void func_002C5F60(BattleQuaternionView* value)
 {
     value->packed = 0;
     value->components[3] = 0x3F800000;
 }
 
-extern "C" void func_002C5F70(BattleHalfword6EView* object, u16 value)
+void func_002C5F70(BattleHalfword6EView* object, u16 value)
 {
     object->value = value;
 }
 
-extern "C" BattleVector4View* func_002C5F80(BattleVector4View* value, float component)
+BattleVector4View* func_002C5F80(BattleVector4View* value, float component)
 {
     value->x = component;
     value->y = component;
@@ -92,7 +92,7 @@ extern "C" BattleVector4View* func_002C5F80(BattleVector4View* value, float comp
     return value;
 }
 
-extern "C" BattleObject5FA0View* func_002C5FA0(BattleObject5FA0View* object)
+BattleObject5FA0View* func_002C5FA0(BattleObject5FA0View* object)
 {
     func_4DD1F0(object);
     object->methods = D_17C610;
@@ -107,7 +107,7 @@ INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_002C5F00", func_002C62
 
 INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_002C5F00", func_002C66B0);
 
-extern "C" BattleObject67A0View* func_002C67A0(BattleObject67A0View* object)
+BattleObject67A0View* func_002C67A0(BattleObject67A0View* object)
 {
     func_003AE200(object);
     object->methods = D_15B600;
@@ -132,7 +132,7 @@ INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_002C5F00", func_002C75
 
 INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_002C5F00", func_002C7630);
 
-extern "C" s32 func_002C7760(BattleObject7760View* object)
+s32 func_002C7760(BattleObject7760View* object)
 {
     if (func_003C3B80(object) == 0)
     {
@@ -153,7 +153,7 @@ INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_002C5F00", func_002C87
 
 INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_002C5F00", func_002C8850);
 
-INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_002C5F00", func_002C93E0);
+INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_002C5F00", __dt__16FieldMenuRuntimeFv);
 
 INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_002C5F00", func_002C9430);
 
@@ -169,7 +169,7 @@ INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_002C5F00", func_002CA1
 
 INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_002C5F00", func_002CA2F0);
 
-extern "C" void func_002CA3A0(void* object)
+void func_002CA3A0(void* object)
 {
     struct NestedWordResultOwnertext_002C5F00
     {
@@ -191,7 +191,7 @@ INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_002C5F00", func_002CB2
 
 INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_002C5F00", func_002CB4A0);
 
-extern "C" void func_002CB4F0(void* object)
+void func_002CB4F0(void* object)
 {
     struct NestedWordResultOwnertext_002C5F00
     {

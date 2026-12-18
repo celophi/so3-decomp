@@ -4,21 +4,10 @@
 #include "types.h"
 #include "overlays/lib/marker.h"
 
-#ifdef __cplusplus
 struct FieldObject23B850;
 struct FieldObject23B950;
 struct FieldTarget23B850;
 struct LibTextWidget;
-#else
-typedef struct FieldObject23B850 FieldObject23B850;
-typedef struct FieldObject23B950 FieldObject23B950;
-typedef struct FieldTarget23B850 FieldTarget23B850;
-typedef struct LibTextWidget LibTextWidget;
-#endif
-
-#ifdef __cplusplus
-extern "C" {
-#endif
 
 /**
  * @brief Store a target and refresh the display receiver's position.
@@ -34,9 +23,6 @@ void func_0023B7E0(FieldObject23B950* object, FieldTarget23B850* target);
  * @param color Packed color passed to the final helper.
  */
 void func_0023B850(FieldObject23B850* object, FieldTarget23B850* target, u32 color);
-#ifdef __cplusplus
-}
-#endif
 
 /** Partial storage for the field target display receiver. */
 struct FieldObject23B950
@@ -55,7 +41,6 @@ struct FieldObject23B950
     void* target;
     u8 unk5C;
 };
-#ifdef __cplusplus
 /** Field text marker with primary vtable at 0x153170. */
 class FieldClass153170 : public ItemCreationClass172870
 {
@@ -84,6 +69,5 @@ public:
     void* unk58;
     u8 unk5c;
 };
-#endif
 
 #endif

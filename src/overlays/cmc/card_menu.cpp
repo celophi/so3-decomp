@@ -24,12 +24,11 @@ struct CmcResourceBuffer
  * @brief Return the field object that owns the screen effects.
  * @return Field display object.
  */
-static inline FieldClass1516A0* field_display()
+static inline FieldDisplayScript* field_display()
 {
-    return reinterpret_cast<FieldClass1516A0*>(g_field_context_ref->context->unk38);
+    return reinterpret_cast<FieldDisplayScript*>(g_field_context_ref->context->script);
 }
 
-extern "C" {
 extern FieldWindowRuntime* D_001B643C;
 
 extern LibVector4 g_default_bounding_sphere;
@@ -37,32 +36,30 @@ extern LibVector4 g_default_bounding_sphere;
 extern const char g_cmc_row_placeholder_text[];
 extern const char g_cmc_field_camera_name[];
 
-extern void func_420D20(ItemCreationClass172870* object, u32 color);
+void func_420D20(ItemCreationClass172870* object, u32 color);
 
-extern CmcRowRecord* func_002EEDA0(FieldClass15B9C0* object, s16 index);
+CmcRowRecord* func_002EEDA0(FieldSaveData* object, s16 index);
 
-extern void func_002EEE20(FieldClass15B9C0* object, s16 value, u8 flag);
+void func_002EEE20(FieldSaveData* object, s16 value, u8 flag);
 
-extern s32 func_002EE9C0(FieldClass15B9C0* object, void* value);
+s32 func_002EE9C0(FieldSaveData* object, void* value);
 
-extern void func_002F0D90(FieldClass15B9C0* object, FieldClass15B9C0Record* record);
+void func_002F0D90(FieldSaveData* object, FieldSaveHeader* record);
 
-extern void func_002EDEC0(FieldClass15B9C0* object, FieldClass15B9C0Record* record);
+void func_002EDEC0(FieldSaveData* object, FieldSaveHeader* record);
 
-extern void func_002EDFA0(FieldClass15B9C0* object);
 
 extern LibUpdateList* g_update_list;
 
-extern u8 func_4135D0(LibClass1723F0* aggregate);
+u8 func_4135D0(LibClass1723F0* aggregate);
 
-extern s32 func_413460(LibClass1723F0* aggregate);
+s32 func_413460(LibClass1723F0* aggregate);
 
-extern void func_413750(LibClass1723F0* aggregate);
+void func_413750(LibClass1723F0* aggregate);
 
-extern void func_413C00(LibClass1723F0* object, s32 count, s32 columns, s32 rows, float width, float row_height, float timing);
+void func_413C00(LibClass1723F0* object, s32 count, s32 columns, s32 rows, float width, float row_height, float timing);
 
-extern void func_4138E0(LibClass1723F0* object, s32 first, s32 second, s32 count);
-}
+void func_4138E0(LibClass1723F0* object, s32 first, s32 second, s32 count);
 
 /**
  * @brief Find the save entry for a slot number among the card's entries.
@@ -1227,7 +1224,7 @@ u8 CardVerifyWindow::func_slotb0()
 
             if (unka8 != 0)
             {
-                func_002EF030(unka8->unk18, slot);
+                select_within_limit(unka8->unk18, slot);
                 unka8->unk18->unk1009 = 0;
                 unka8->func_0035AF60(0x30);
                 unka8->func_0035ADA0(0, 1);
@@ -1281,7 +1278,7 @@ s32 CardVerifyWindow::func_slotf8(u32 associated)
     LibTextWidget* message = new (0) LibTextWidget;
     first_text = new (0) LibTextWidget;
     second_text = new (0) LibTextWidget;
-    grid = new (0) FieldObject23CEA0;
+    grid = new (0) FieldGridSelector;
 
     if (header == 0 || panel == 0 || title == 0 || message == 0 || first_text == 0 || second_text == 0 || grid == 0)
     {
@@ -2466,7 +2463,7 @@ u8 CardSavedWindow::func_slotb0()
     }
 
     CardTask* card = reinterpret_cast<CardTask*>(D_001B643C->unk10->unk14->func_slot60());
-    FieldClass15B9C0* field = 0;
+    FieldSaveData* field = 0;
 
     if (card != 0)
     {
@@ -2476,17 +2473,17 @@ u8 CardSavedWindow::func_slotb0()
 
     if (field != 0)
     {
-        FieldClass15B9C0Record* copy;
-        FieldClass15B9C0Record* record = field->unk180;
+        FieldSaveHeader* copy;
+        FieldSaveHeader* record = field->file_header;
 
         if (record != 0)
         {
             func_002F0D90(field, record);
-            copy = new (0) FieldClass15B9C0Record;
+            copy = new (0) FieldSaveHeader;
             memset_guess(copy, 0, 0x80);
             memcpy_guess(copy, record, 0x80);
             func_002EDEC0(field, copy);
-            func_002EDFA0(field);
+            field->clear_file_header();
             unka8->unk48 = func_002EE9B0(field);
             // TODO: the parent could be CardLoadListWindow as well; both keep their slot list at 0xB0.
             static_cast<CardSaveListWindow*>(func_slot44())->list->func_0034C460();
@@ -3517,7 +3514,7 @@ s32 CardFormatPromptWindow::func_slotf4(u32 associated)
     LibTextWidget* text = new (0) LibTextWidget;
     first_text = new (0) LibTextWidget;
     second_text = new (0) LibTextWidget;
-    grid = new (0) FieldObject23CEA0;
+    grid = new (0) FieldGridSelector;
 
     if (panel == 0 || text == 0 || first_text == 0 || second_text == 0 || grid == 0)
     {
@@ -4281,7 +4278,7 @@ s32 CardSlotSelectWindow::func_slotf4(u32 associated)
     LibPanel* panel = new (0) LibPanel;
     unkb0 = new (0) LibTextWidget;
     unkb4 = new (0) LibTextWidget;
-    grid = new (0) FieldObject23CEA0;
+    grid = new (0) FieldGridSelector;
 
     if (panel == 0 || unkb0 == 0 || unkb4 == 0 || grid == 0)
     {
@@ -4769,7 +4766,7 @@ void CardMenuController::func_003583B0()
     FieldScreenTransition* transition;
     (transition = field_display()->effects.transition)->depth = D_001B6694;
     transition->unkf0 = 10;
-    FieldClass15B9C0* field = unk3c;
+    FieldSaveData* field = unk3c;
     float angle = 360.0f * field->unk1090 / 2.0f / 3.1415927f;
 
     if (angle < 0.0f)
@@ -4779,7 +4776,7 @@ void CardMenuController::func_003583B0()
 
     FieldVec4A* position = &field->unk1080;
     float height = field->unk1094;
-    FieldClass15BBB0* camera = new (0) FieldClass15BBB0;
+    FieldMarkerOverlay* camera = new (0) FieldMarkerOverlay;
 
     if (camera == 0)
     {
@@ -4795,7 +4792,7 @@ void CardMenuController::func_003583B0()
     camera->unk9e8 = value;
     strcpy_guess(camera->name, g_cmc_field_camera_name);
     camera->unk9fd_0 = 1;
-    camera->unk9ca = reinterpret_cast<ResidentCheckedRecord*>(resident_find_entry(resident_get_entry_table(resident_get_system()), 1))->unk23;
+    camera->unk9ca = reinterpret_cast<ResidentCheckedRecord*>(resident_find_entry(resident_get_entry_table(resident_get_system()), 1))->map_mode;
     static_cast<LibUpdateList*>(g_renderer)->append_node(camera, -1);
     D_001B643C->unk0c->unk9b = 1;
     LibProtectedValues* values = reinterpret_cast<LibProtectedValues*>(resident_find_entry(resident_get_entry_table(resident_get_system()), 7));
@@ -4820,11 +4817,11 @@ void CardMenuController::func_slot5c()
     }
 
     lib_object_detach_owner(this);
-    func_001DD7B0();
+    release();
 }
 
 /** @brief Add this object to the resident queue. */
-void CardMenuController::func_001DD7B0()
+void CardMenuController::release()
 {
     resident_enqueue_object(g_resident_release_queues, this);
 }
@@ -4915,7 +4912,7 @@ s32 CardMenuController::on_resource_loaded(void* buffer)
     resource = reinterpret_cast<CmcResourceBuffer*>((reinterpret_cast<u32>(resource) + 0x7F) & ~0x7F);
     s32 allocation_size = resource->byte_count + 0x80;
     void* previous_heap = resident_get_allocation_heap();
-    void* resource_heap = g_field_context_ref->context->unk70;
+    void* resource_heap = g_field_context_ref->context->resident_heap;
     void* allocation = resident_heap_allocate(resource_heap, allocation_size);
 
     if (allocation)

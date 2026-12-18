@@ -24,135 +24,131 @@ static inline FieldVec4B operator/(const FieldVec4B& left, float right)
     return result;
 }
 
-/**
- * @brief Apply a shake offset to the field camera, its follow target and the scene lights.
- * @param object Shake effect holding the current offset.
- */
-extern "C" void func_002307D0(FieldClass152E90* object)
+/** @brief Move the field camera, its follow target and the scene lights by the current offset. */
+void FieldCameraShake::apply_offset()
 {
     ResidentContext*& root = g_field_context_ref->context;
-    FieldClass152410* camera = static_cast<FieldClass152410*>(root->unk14);
-    FieldClass150D00* follow = &camera->unk250;
+    FieldCamera* camera = static_cast<FieldCamera*>(root->camera);
+    FieldFollowMotion* follow = &camera->unk250;
     FieldVec4B value;
     FieldVec4B light;
-    value = reinterpret_cast<const FieldVec4B&>(object->unk30) * 0.2f;
+    value = reinterpret_cast<const FieldVec4B&>(offset) * 0.2f;
     camera->unk30.unk40 = reinterpret_cast<FieldVec4A&>(value);
     const FieldVec4B& follow_position = reinterpret_cast<const FieldVec4B&>(follow->unk30);
     value = reinterpret_cast<const FieldVec4B&>(camera->unk30.unk30) - follow_position;
-    value = reinterpret_cast<const FieldVec4B&>(object->unk30) * 0.4f *
+    value = reinterpret_cast<const FieldVec4B&>(offset) * 0.4f *
             (40.0f + field_vector_length(reinterpret_cast<const FieldVec4A&>(value))) / 40.0f;
     follow->unk40 = reinterpret_cast<FieldVec4A&>(value);
-    light = reinterpret_cast<const FieldVec4B&>(object->unk30) * -0.2f;
+    light = reinterpret_cast<const FieldVec4B&>(offset) * -0.2f;
     ResidentContext*& context = g_field_context_ref->context;
 
-    if (context->unk08 && context->unk08->current_object)
+    if (context->loader && context->loader->current_object)
     {
-        static_cast<LibTransform*>(context->unk08->current_object->unk80)
+        static_cast<LibTransform*>(context->loader->current_object->transform)
             ->set_translation_vector(reinterpret_cast<LibVector4*>(&light));
     }
 
-    FieldClass14FE30* scene = static_cast<FieldClass14FE30*>(g_field_context_ref->context->unk04);
+    FieldObjectManager* scene = static_cast<FieldObjectManager*>(g_field_context_ref->context->object_manager);
 
     if (scene)
     {
-        scene->unkA0.set_translation_vector(reinterpret_cast<LibVector4*>(&light));
+        scene->root_transform.set_translation_vector(reinterpret_cast<LibVector4*>(&light));
     }
 
-    object->unk60 = light.y;
+    light_offset_y = light.y;
 }
 
 /**
  * @brief Ramp the strength in (or fade it out and release the object once it reaches zero), pick a new random
- *        offset scaled by the strength every four time units, and drift the second vector towards it.
+ *        target offset scaled by the strength every four time units, and drift the offset towards it.
  */
-void FieldClass152E90::update()
+void FieldCameraShake::update()
 {
-    float strength;
+    float level;
 
-    if (unk4c != 0.0f && !(unk50 < unk4c))
+    if (duration != 0.0f && !(elapsed < duration))
     {
-        unk44 -= 0.1f * g_frame_ticks;
+        strength -= 0.1f * g_frame_ticks;
 
-        if (unk44 <= 0.0f)
+        if (strength <= 0.0f)
         {
             lib_object_detach_owner(this);
-            func_001DD7B0();
+            release();
             return;
         }
 
-        strength = unk44;
+        level = strength;
     }
     else
     {
-        unk50 += g_frame_ticks;
+        elapsed += g_frame_ticks;
 
-        if (unk54 == 0.0f)
+        if (ramp_duration == 0.0f)
         {
-            strength = unk44;
+            level = strength;
         }
-        else if (!(unk58 < unk54))
+        else if (!(ramp_elapsed < ramp_duration))
         {
-            strength = unk44;
+            level = strength;
         }
         else
         {
-            unk58 += g_frame_ticks;
-            strength = unk48 + (unk44 - unk48) * unk58 / unk54;
+            ramp_elapsed += g_frame_ticks;
+            level = previous_strength + (strength - previous_strength) * ramp_elapsed / ramp_duration;
         }
     }
 
-    unk40 -= unk5c * g_frame_ticks;
+    retarget_timer -= speed * g_frame_ticks;
 
-    if (unk40 <= 0.0f)
+    if (retarget_timer <= 0.0f)
     {
         s32 seed = field_random();
         FieldVec4B target;
-        target.x = 0.075f * ((seed & 0xFF) % 20 - 10) * strength;
-        target.y = 0.075f * ((seed >> 8 & 0xFF) % 20 - 10) * strength;
-        target.z = 0.075f * ((seed >> 16 & 0xFF) % 20 - 10) * strength;
-        target -= reinterpret_cast<const FieldVec4B&>(unk30);
-        reinterpret_cast<FieldVec4B&>(unk20) = target * (1.0f / (unk40 = 4.0f));
+        target.x = 0.075f * ((seed & 0xFF) % 20 - 10) * level;
+        target.y = 0.075f * ((seed >> 8 & 0xFF) % 20 - 10) * level;
+        target.z = 0.075f * ((seed >> 16 & 0xFF) % 20 - 10) * level;
+        target -= reinterpret_cast<const FieldVec4B&>(offset);
+        reinterpret_cast<FieldVec4B&>(offset_step) = target * (1.0f / (retarget_timer = 4.0f));
     }
 
-    reinterpret_cast<FieldVec4B&>(unk30) += reinterpret_cast<const FieldVec4B&>(unk20) * unk5c * g_frame_ticks;
-    unk30.w = 1.0f;
-    func_002307D0(this);
+    reinterpret_cast<FieldVec4B&>(offset) += reinterpret_cast<const FieldVec4B&>(offset_step) * speed * g_frame_ticks;
+    offset.w = 1.0f;
+    apply_offset();
 }
 
-/** @brief Clear the second vector, run one last step, then add this object to the resident queue. */
-void FieldClass152E90::func_001DD7B0()
+/** @brief Clear the offset, apply it once more, then add this object to the resident queue. */
+void FieldCameraShake::release()
 {
-    unk30 = FieldVec4A(0.0f, 0.0f, 0.0f, 0.0f);
-    func_002307D0(this);
+    offset = FieldVec4A(0.0f, 0.0f, 0.0f, 0.0f);
+    apply_offset();
     lib_object_detach_owner(this);
     resident_enqueue_object(g_resident_release_queues, this);
 }
 
 /**
- * @brief Keep the first value as the previous one, clear the object's state, then set four new values.
- * @param object Object to update.
- * @param first First value.
- * @param second Second value.
- * @param third Third value.
- * @param fourth Fourth value.
+ * @brief Restart the shake, ramping from the current strength to a new one.
+ * @param strength Strength to shake at.
+ * @param duration Time before the shake fades out, or zero to shake until stopped.
+ * @param ramp_duration Time to reach the new strength, or zero to switch at once.
+ * @param speed How fast the offset moves and picks new targets.
  */
-extern "C" void func_00230EB0(FieldClass152E90* object, float first, float second, float third, float fourth)
+void FieldCameraShake::start(float strength, float duration, float ramp_duration, float speed)
 {
-    object->unk48 = object->unk44;
-    object->reset();
-    object->unk44 = first;
-    object->unk4c = second;
-    object->unk54 = third;
-    object->unk5c = fourth;
+    previous_strength = this->strength;
+    reset();
+    this->strength = strength;
+    this->duration = duration;
+    this->ramp_duration = ramp_duration;
+    this->speed = speed;
 }
 
 /** @brief Destroy the object. */
-FieldClass152E90::~FieldClass152E90()
+FieldCameraShake::~FieldCameraShake()
 {
 }
 
 /** @brief Clear the queued object's state. */
-FieldClass152E90::FieldClass152E90()
+FieldCameraShake::FieldCameraShake()
 {
     unk18 = 5;
     reset();

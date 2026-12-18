@@ -5,7 +5,6 @@
 #include "ee.h"
 #include "vu0.h"
 
-#ifdef __cplusplus
 /**
  * @brief Report whether the transform's transposed matrix is up to date.
  * @param transform Transform to check.
@@ -84,6 +83,5 @@ inline void LibTransform::to_local(const LibVector4* world, LibVector4* local)
 {
     vu0_apply_matrix(&inverse_transform, world, local);
 }
-#endif
 
 #endif

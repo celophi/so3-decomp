@@ -9,8 +9,6 @@
 #include "sdk/main/libdma_0012B2C8.h"
 #include "overlays/lib/model_base.h"
 
-#ifdef __cplusplus
-
 /** Transform owner with an intrusive list and DMA notification interface. */
 class LibClass178FC0 : public LibClass172000, public LibUpdateList, public LibDmaCallbacks
 {
@@ -55,6 +53,5 @@ public:
     void* context;
     LibPacketBuffer* unk114;
 };
-#endif
 
 #endif

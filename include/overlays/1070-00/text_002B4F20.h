@@ -68,8 +68,6 @@ typedef struct FieldFourValueState48
     s32 unk54;
 } FieldFourValueState48;
 
-#ifdef __cplusplus
-extern "C" {
 void* func_002BAA50(void* receiver);
 
 void* func_002B8920(void* receiver);
@@ -87,7 +85,6 @@ void func_002B8370(void* object, const void* source);
  * @param source Source of the words to copy.
  */
 void func_002BA4A0(void* object, const void* source);
-#endif
 
 /**
  * @brief Pass the shared context field and constants to the receiver helper.
@@ -100,7 +97,6 @@ void func_002BAE90(void* object);
  * @param object Receiver to initialize and process.
  */
 void func_002BAC90(void* object);
-
 
 /** @brief Forward the receiver and shared owner to the common helper. */
 void func_002B5160(void* object);
@@ -590,7 +586,6 @@ void func_002BEF20(void* object);
  */
 void func_002BEF30(void* object);
 
-
 /**
  * @brief Clear the word at offset 0x28.
  * @param object Receiver to update.
@@ -818,9 +813,5 @@ void func_002BEF40(void* object, u32 enabled);
  * @param value Word to store at offset 0x30.
  */
 void func_002B8040(FieldPointerValueState2C* object, const u8* source, u32 value);
-
-#ifdef __cplusplus
-}
-#endif
 
 #endif

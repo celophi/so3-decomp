@@ -42,7 +42,7 @@ func_23CE80 = 0x0023CE80; // type:func allow_duplicated:True
 func_23CE60 = 0x0023CE60; // type:func allow_duplicated:True
 func_23CF50 = 0x0023CF50; // type:func allow_duplicated:True
 func_2CEAF0 = 0x002CEAF0; // type:func allow_duplicated:True
-func_0023B9B0 = 0x0023B9B0; // type:func
+func_0023B9B0__FP17FieldObject23BE00sf = 0x0023B9B0; // type:func
 func_23CB30 = 0x0023CB30; // type:func allow_duplicated:True
 func_23CEE0 = 0x0023CEE0; // type:func allow_duplicated:True
 func_23BE00 = 0x0023BE00; // type:func allow_duplicated:True
@@ -51,14 +51,14 @@ func_2CEBE0 = 0x002CEBE0; // type:func allow_duplicated:True
 func_002D6410 = 0x002D6410; // type:func absolute:True allow_duplicated:True
 func_002D3D80 = 0x002D3D80; // type:func absolute:True allow_duplicated:True
 func_002D3CC0 = 0x002D3CC0; // type:func absolute:True allow_duplicated:True
-func_002D6440 = 0x002D6440; // type:func absolute:True allow_duplicated:True
+func_002D6440__FP33ItemCreationOptionResourceDisplayffP19FieldResourceRecord = 0x002D6440; // type:func absolute:True allow_duplicated:True
 func_2D3EB0 = 0x002D3EB0; // type:func allow_duplicated:True
-func_0023B1D0 = 0x0023B1D0; // type:func
+func_0023B1D0__FP24FieldCoordinateSelectionii = 0x0023B1D0; // type:func
 func_2D5CF0 = 0x002D5CF0; // type:func absolute:True allow_duplicated:True
 func_263FD0 = 0x00263FD0; // type:func allow_duplicated:True
 add_child__16FieldClass153E30FPv = 0x00263FD0; // type:func absolute:True allow_duplicated:True
 __ct__20FieldRecordSelectionFv = 0x0028E4D0; // type:func absolute:True
-func_0028E3D0 = 0x0028E3D0; // type:func
+select_nonzero_entries__FP20FieldRecordSelection = 0x0028E3D0; // type:func
 func_264230 = 0x00264230; // type:func allow_duplicated:True
 __dt__16FieldClass153E30Fv = 0x00264230; // type:func absolute:True allow_duplicated:True
 func_2642D0 = 0x002642D0; // type:func allow_duplicated:True
@@ -89,7 +89,7 @@ __dt__9LibWidgetFv = 0x004C48B0; // type:func absolute:True
 __dt__17LibStorageBlock0CFv = 0x004618F0; // type:func absolute:True
 __vt__23ItemCreationClass175110 = 0x00175110; // size:0x24 absolute:True
 __vt__33ItemCreationOptionResourceDisplay = 0x0015B240; // size:0x24 absolute:True
-lib_draw_state_init = 0x00453FF0; // type:func absolute:True
+lib_draw_state_init__17LibImageAnimationFv = 0x00453FF0; // type:func absolute:True
 __dt__23ItemCreationClass175110Fv = 0x0034AE50; // type:func
 
 on_resource_loaded__17TacticsControllerFPv = 0x00350D20; // type:func
@@ -203,8 +203,8 @@ func_slotb0__20TacticsReplaceWindowFv = 0x0034B390; // type:func
 func_slotb4__20TacticsReplaceWindowFv = 0x0034B1E0; // type:func
 func_slotf4__20TacticsReplaceWindowFUi = 0x0034C120; // type:func
 
-func_002D6410__33ItemCreationOptionResourceDisplayFv = 0x002D6410; // type:func absolute:True allow_duplicated:True
-func_002D5CF0 = 0x002D5CF0; // type:func absolute:True allow_duplicated:True
+clear_resources__33ItemCreationOptionResourceDisplayFv = 0x002D6410; // type:func absolute:True allow_duplicated:True
+func_002D5CF0__FP33ItemCreationOptionResourceDisplayPvP19FieldResourceRecordUi = 0x002D5CF0; // type:func absolute:True allow_duplicated:True
 
 __vt__16LibMovementState = 0x0018B010; // size:0x10 absolute:True
 __vt__23ItemCreationClass175030 = 0x00175030; // size:0x34 absolute:True
@@ -218,23 +218,23 @@ __dt__25TacticsCoordinateSelectorFv = 0x00350F60; // type:func
 get_default_list_kind__25TacticsCoordinateSelectorFv = 0x00351030; // type:func
 update__25TacticsCoordinateSelectorFv = 0x00348400; // type:func
 render__25TacticsCoordinateSelectorFv = 0x00351040; // type:func allow_duplicated:True
-func_001DD410__15FieldListObjectFv = 0x00351040; // type:func absolute:True allow_duplicated:True
+reserved_slot_5__15FieldListObjectFv = 0x00351040; // type:func absolute:True allow_duplicated:True
 __dt__16LibMovementStateFv = 0x0034D990; // type:func
 on_arrived__16LibMovementStateFv = 0x00351020; // type:func
 
 __vt__8LibPanel = 0x00178630; // size:0x24 absolute:True allow_duplicated:True
 __ct__13LibDrawWidgetFv = 0x00464B10; // type:func absolute:True allow_duplicated:True
 __vt__13LibTextWidget = 0x00178750; // size:0x24 absolute:True allow_duplicated:True
-__ct__17FieldObject23CEA0Fv = 0x0023D170; // type:func absolute:True allow_duplicated:True
+__ct__17FieldGridSelectorFv = 0x0023D170; // type:func absolute:True allow_duplicated:True
 __vt__23ItemCreationClass172600 = 0x00172600; // size:0x24 absolute:True allow_duplicated:True
 __ct__17FieldObject23BE00Fv = 0x0023BE00; // type:func absolute:True allow_duplicated:True
-lib_panel_set_colors = 0x004C5590; // type:func absolute:True allow_duplicated:True
-func_0023CE80__17FieldObject23CEA0FUcUc = 0x0023CE80; // type:func absolute:True allow_duplicated:True
-func_0023CE60__17FieldObject23CEA0Fff = 0x0023CE60; // type:func absolute:True allow_duplicated:True
-func_0023CF50__17FieldObject23CEA0Fsff = 0x0023CF50; // type:func absolute:True allow_duplicated:True
-func_0023CB30 = 0x0023CB30; // type:func absolute:True allow_duplicated:True
-func_0023CEE0 = 0x0023CEE0; // type:func absolute:True allow_duplicated:True
-func_0023BB20__17FieldObject23BE00FffffP17FieldObject23CEA0Ui = 0x0023BB20; // type:func absolute:True allow_duplicated:True
+lib_panel_set_colors__FP8LibPanelPC21LibWidgetColors4C5590 = 0x004C5590; // type:func absolute:True allow_duplicated:True
+func_0023CE80__17FieldGridSelectorFUcUc = 0x0023CE80; // type:func absolute:True allow_duplicated:True
+func_0023CE60__17FieldGridSelectorFff = 0x0023CE60; // type:func absolute:True allow_duplicated:True
+func_0023CF50__17FieldGridSelectorFsff = 0x0023CF50; // type:func absolute:True allow_duplicated:True
+func_0023CB30__FP17FieldGridSelector = 0x0023CB30; // type:func absolute:True allow_duplicated:True
+func_0023CEE0__FP17FieldObject23CEB0 = 0x0023CEE0; // type:func absolute:True allow_duplicated:True
+func_0023BB20__17FieldObject23BE00FffffP17FieldGridSelectorUi = 0x0023BB20; // type:func absolute:True allow_duplicated:True
 __dt__13LibDrawWidgetFv = 0x00464A80; // type:func absolute:True allow_duplicated:True
 
 set_character__21TacticsStrategyWindowFsUc = 0x0034E0E0; // type:func
@@ -242,10 +242,10 @@ set_character__21TacticsStrategyWindowFsUc = 0x0034E0E0; // type:func
 get_strategy_text_key__19TacticsChangeWindowFsi = 0x0034F0E0; // type:func
 func_00261150__16FieldClass153E30Fv = 0x003484C0; // type:func
 func_00263C70__16FieldClass153E30FPv = 0x00348630; // type:func
-position_formation_characters = 0x00349EB0; // type:func
+position_formation_characters__FP22TacticsFormationWindow = 0x00349EB0; // type:func
 func_00263C90__16FieldClass153E30Fv = 0x0034DD00; // type:func
-highlight_strategy = 0x0034DD10; // type:func
-func_001DD7B0__17TacticsControllerFv = 0x00350790; // type:func
+highlight_strategy__FP21TacticsStrategyWindow = 0x0034DD10; // type:func
+release__17TacticsControllerFv = 0x00350790; // type:func
 update__15FieldListObjectFv = 0x003507B0; // type:func
 
 __vt__17TacticsController = 0x0018B820; // size:0x8C absolute:True
@@ -261,35 +261,35 @@ func_00467AD0 = 0x00467AD0; // type:func absolute:True allow_duplicated:True
 resident_exchange_allocation_heap = 0x00100C80; // type:func absolute:True
 resident_get_allocation_heap = 0x00100C90; // type:func absolute:True
 resident_enqueue_object = 0x0011ED90; // type:func absolute:True
-lib_text_set_resource = 0x004C6DF0; // type:func absolute:True
+lib_text_set_resource__FP13LibTextWidgetiUiUc = 0x004C6DF0; // type:func absolute:True
 lib_multiline_text_set_resource = 0x0045F690; // type:func absolute:True
 lib_panel_detach = 0x004C4A90; // type:func absolute:True
 
 remove_child__16FieldClass153E30FPv = 0x00263F50; // type:func absolute:True
 
-field_queue_window_removal = 0x002CFE10; // type:func absolute:True
+field_queue_window_removal__FP25FieldWindowRemovalContextP16FieldClass15AE70 = 0x002CFE10; // type:func absolute:True
 
-lib_container_attach_widget = 0x004C6190; // type:func absolute:True allow_duplicated:True
+lib_container_attach_widget__FP12LibContainerP9LibWidget = 0x004C6190; // type:func absolute:True allow_duplicated:True
 
-lib_text_init_rectangle = 0x004C7FB0; // type:func absolute:True allow_duplicated:True
+lib_text_init_rectangle__FP13LibTextWidgetffff = 0x004C7FB0; // type:func absolute:True allow_duplicated:True
 
 lib_multiline_text_init_rectangle = 0x004616D0; // type:func absolute:True allow_duplicated:True
 
-lib_moving_widget_init_position = 0x00467360; // type:func absolute:True allow_duplicated:True
+lib_moving_widget_init_position__FP23ItemCreationClass175030ff = 0x00467360; // type:func absolute:True allow_duplicated:True
 
-lib_text_measure_bounds = 0x004C69B0; // type:func absolute:True allow_duplicated:True
+lib_text_measure_bounds__FP13LibTextWidget = 0x004C69B0; // type:func absolute:True allow_duplicated:True
 
 lib_list_indicator_init = 0x0041A930; // type:func absolute:True allow_duplicated:True
 lib_object_detach_owner = 0x004D65C0; // type:func absolute:True
-lib_text_init_resource_rectangle = 0x004C7FE0; // type:func absolute:True allow_duplicated:True
-lib_release_resource_slot = 0x00465430; // type:func absolute:True
+lib_text_init_resource_rectangle__FP13LibTextWidgetiiUcffff = 0x004C7FE0; // type:func absolute:True allow_duplicated:True
+lib_release_resource_slot__FPvi = 0x00465430; // type:func absolute:True
 lib_multiline_text_init_resource_rectangle = 0x00461720; // type:func absolute:True
 lib_numeric_widget_init_rectangle = 0x00464D90; // type:func absolute:True
 resident_next_random_word = 0x0010CF80; // type:func absolute:True
-lib_scissor_init_reset = 0x0044B510; // type:func absolute:True
-lib_scissor_init_rectangle = 0x0044B570; // type:func absolute:True
+lib_scissor_init_reset__FP23ItemCreationClass1746A0i = 0x0044B510; // type:func absolute:True
+lib_scissor_init_rectangle__FP23ItemCreationClass1746A0ffff = 0x0044B570; // type:func absolute:True
 
-lib_panel_init_rectangle = 0x004C5A80; // type:func size:0xD8 absolute:True allow_duplicated:True
+lib_panel_init_rectangle__FP8LibPanelifffff = 0x004C5A80; // type:func size:0xD8 absolute:True allow_duplicated:True
 
 func_slot5c__16FieldClass15AD40Fv = 0x002CD7C0; // type:func absolute:True allow_duplicated:True
 
@@ -311,19 +311,19 @@ resident_heap_allocate = 0x00113710; // type:func absolute:True allow_duplicated
 
 resident_sound_play = 0x00112400; // type:func absolute:True allow_duplicated:True
 
-lib_load_resource_slot = 0x004656B0; // type:func absolute:True allow_duplicated:True
+lib_load_resource_slot__FP12FieldRuntimePv = 0x004656B0; // type:func absolute:True allow_duplicated:True
 
 D_00174C40 = 0x00174C40; // type:u32 absolute:True allow_duplicated:True
 __vt__23ItemCreationClass174C40 = 0x00174C40; // type:u32 absolute:True allow_duplicated:True
 func_004530E0 = 0x004530E0; // type:func absolute:True allow_duplicated:True
-lib_indexed_resource_init = 0x004530E0; // type:func absolute:True allow_duplicated:True
+lib_indexed_resource_init__FP23ItemCreationClass174C40ffi = 0x004530E0; // type:func absolute:True allow_duplicated:True
 init_resource_rectangle__13LibTextWidgetFffffiUiUc = 0x004C7FE0; // type:func absolute:True allow_duplicated:True
 func_002D3EB0 = 0x002D3EB0; // type:func absolute:True allow_duplicated:True
 __vt__15LibObject174F20 = 0x00174F20; // size:0x24 absolute:True
 init_numeric_resource_rectangle__15LibObject174F20FffffUiiUc = 0x00464D90; // type:func absolute:True allow_duplicated:True
-set_leader = 0x0034A120; // type:func
-refresh_formation_display = 0x0034A200; // type:func
-set_strategy_text_position = 0x0034F190; // type:func
+set_leader__FP22TacticsFormationWindowUi = 0x0034A120; // type:func
+refresh_formation_display__FP22TacticsFormationWindow = 0x0034A200; // type:func
+set_strategy_text_position__FP19TacticsChangeWindowi = 0x0034F190; // type:func
 windows_ready__17TacticsControllerFv = 0x00351320; // type:func
 get_resource_slot__17TacticsControllerFv = 0x00351330; // type:func
 get_default_list_kind__17TacticsControllerFv = 0x00351340; // type:func
@@ -340,24 +340,24 @@ func_slot78__16FieldClass153E30Fv = 0x003513E0; // type:func
 func_slot7c__16FieldClass153E30Fv = 0x003513F0; // type:func
 func_slot80__16FieldClass153E30Fv = 0x00351400; // type:func
 func_slot84__16FieldClass153E30Fv = 0x00351410; // type:func
-clear_character_name_widget_list = 0x00351520; // type:func
-append_cursor_widget_node = 0x003515A0; // type:func
-append_grid_widget_node = 0x00351630; // type:func
-append_icon_widget_node = 0x003516C0; // type:func
-get_widget_node_at_index = 0x00351750; // type:func
-append_stat_value_node = 0x00351890; // type:func
-clear_stat_value_list = 0x00351920; // type:func
-get_stat_value_node = 0x003519A0; // type:func
-append_text_widget_node = 0x00351AE0; // type:func
-clear_text_widget_list = 0x00351B70; // type:func
-get_text_widget_node = 0x00351BF0; // type:func
-append_clip_widget_node = 0x00351C30; // type:func
-append_panel_widget_node = 0x00351CC0; // type:func
-clear_coordinate_widget_list = 0x00351DD0; // type:func
-append_coordinate_pair = 0x00351E50; // type:func
-field_find_resource_record = 0x002D3CC0; // type:func absolute:True allow_duplicated:True
-field_get_aligned_allocation = 0x002D3D80; // type:func absolute:True allow_duplicated:True
-field_get_builtin_resource_data = 0x002D3EB0; // type:func absolute:True allow_duplicated:True
+clear_character_name_widget_list__FP30TacticsCharacterNameWidgetList = 0x00351520; // type:func
+append_cursor_widget_node__FP16FieldCountedListPv = 0x003515A0; // type:func
+append_grid_widget_node__FP16FieldCountedListPv = 0x00351630; // type:func
+append_icon_widget_node__FP16FieldCountedListPv = 0x003516C0; // type:func
+get_widget_node_at_index__FP16FieldCountedListi = 0x00351750; // type:func
+append_stat_value_node__FP16FieldCountedListPv = 0x00351890; // type:func
+clear_stat_value_list__FP26TacticsStatValueWidgetList = 0x00351920; // type:func
+get_stat_value_node__FP16FieldCountedListi = 0x003519A0; // type:func
+append_text_widget_node__FP16FieldCountedListPv = 0x00351AE0; // type:func
+clear_text_widget_list__FP21TacticsTextWidgetList = 0x00351B70; // type:func
+get_text_widget_node__FP16FieldCountedListi = 0x00351BF0; // type:func
+append_clip_widget_node__FP16FieldCountedListPv = 0x00351C30; // type:func
+append_panel_widget_node__FP16FieldCountedListPv = 0x00351CC0; // type:func
+clear_coordinate_widget_list__FP29TacticsCoordinatePositionList = 0x00351DD0; // type:func
+append_coordinate_pair__FP29TacticsCoordinatePositionList21TacticsPresetPosition = 0x00351E50; // type:func
+field_find_resource_record__FPC16FieldBufferSlotsi = 0x002D3CC0; // type:func absolute:True allow_duplicated:True
+field_get_aligned_allocation__FPC16FieldBufferSlotsUi = 0x002D3D80; // type:func absolute:True allow_duplicated:True
+field_get_builtin_resource_data__FPvUi = 0x002D3EB0; // type:func absolute:True allow_duplicated:True
 memcpy_guess = 0x0013A4C0; // type:func absolute:True
 memset_guess = 0x0013A678; // type:func absolute:True
 g_display = 0x001B6650; // absolute:True
@@ -374,3 +374,8 @@ resident_stream_is_mid_side = 0x00109FD0; // absolute:True
 g_program_running = 0x001B6420; // absolute:True
 resident_set_program_running = 0x00100A40; // absolute:True
 g_field_context_ref = 0x001B6430; // absolute:True
+
+// Methods converted from extern "C" functions.
+func_00408600__FiiPfPf = 0x00408600; // type:func absolute:True
+func_0041AD10__FP23ItemCreationClass172600ffff = 0x0041AD10; // type:func absolute:True
+func_00467950__FP14LibStringLabel = 0x00467950; // type:func absolute:True

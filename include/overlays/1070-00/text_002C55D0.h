@@ -46,12 +46,6 @@ typedef struct FieldFloat4C
     float unk4c;
 } FieldFloat4C;
 
-
-#ifdef __cplusplus
-extern "C" {
-
-#endif
-
 /**
  * @brief Invoke the callback at offset 0x10 on the receiver's field at 0x4C.
  * @param object Receiver containing the callback interface at offset 0x4C.
@@ -64,16 +58,8 @@ void func_002CB7A0(void* object);
  */
 void func_002CE640(void* object);
 
-/**
- * @brief Initialize the receiver's constructor state and return it.
- * @param object Object to initialize.
- * @return The receiver.
- */
-void* func_002CCB60(void* object);
-
 /** @brief Pass the shared state object to its reset helper. */
 void func_002D1C50(void);
-
 
 /**
  * @brief Call the shared no-argument helper at 0x004815A0.
@@ -114,7 +100,7 @@ void func_002CB620(void* object);
  * @brief Call the helper on the receiver's subobject at 0x184 with range 0..4.
  * @param object Receiver containing the subobject.
  */
-void func_002D1B70(void* object);
+void field_clear_flags_5000(void* object);
 
 /**
  * @brief Clear the receiver word at offset 0x48, then update the receiver.
@@ -329,9 +315,5 @@ void func_002D4F60(void* object);
  * @param object Receiver to clean up.
  */
 void func_002CEEB0(void* object);
-
-#ifdef __cplusplus
-}
-#endif
 
 #endif

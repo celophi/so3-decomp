@@ -4,23 +4,9 @@
 #include "types.h"
 #include "overlays/lib/ui_object.h"
 
-#ifdef __cplusplus
 class ItemCreationClass175030;
-#else
-typedef struct ItemCreationClass175030 ItemCreationClass175030;
-#endif
-
-#ifndef __cplusplus
-typedef struct ItemCreationClass175030 LibClass175030;
-#endif
-#ifdef __cplusplus
 
 typedef ItemCreationClass175030 LibClass175030;
-#endif
-
-#ifdef __cplusplus
-extern "C" {
-#endif
 
 /**
  * @brief Initialize the moving widget's storage and position.
@@ -30,11 +16,7 @@ extern "C" {
  * @return One on successful setup, otherwise zero.
  */
 s32 lib_moving_widget_init_position(LibClass175030* object, float x, float y);
-#ifdef __cplusplus
-}
-#endif
 
-#ifdef __cplusplus
 /** Two-dimensional screen position. */
 struct LibPoint2
 {
@@ -145,6 +127,5 @@ public:
         needs_redraw = 1;
     }
 };
-#endif
 
 #endif

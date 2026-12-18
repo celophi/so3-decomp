@@ -50,10 +50,6 @@ s32 LibClass173490::func_slot14()
     return 34;
 }
 
-extern "C" {
-
-s32 func_0042DCE0(LibClass173490* entry, const LibVector4* position, s32* cell, float* x, float* y);
-
 /**
  * @brief Multiply the first three components of a vector by another vector's.
  * @param vector Vector to scale.
@@ -71,21 +67,20 @@ static inline FieldVec4B scale_components(const FieldVec4B& vector, const LibVec
 
 /**
  * @brief Add a vector at a position, spread bilinearly over the four cells around it.
- * @param entry Grid entry.
  * @param position Position to add at.
  * @param amount Vector to add.
  */
-void func_0042D9B0(LibClass173490* entry, const LibVector4* position, const LibVector4* amount)
+void LibClass173490::func_0042D9B0(const LibVector4* position, const LibVector4* amount)
 {
-    s32 stride = entry->unk30[0] + 2;
+    s32 stride = unk30[0] + 2;
     s32 cell;
     float x;
     float y;
 
-    if (func_0042DCE0(entry, position, &cell, &x, &y))
+    if (func_0042DCE0(position, &cell, &x, &y))
     {
         // TODO: The second cell array holds vectors here; LibClass173490Entry may really be a FieldVec4B.
-        FieldVec4B* cells = reinterpret_cast<FieldVec4B*>(entry->unk44);
+        FieldVec4B* cells = reinterpret_cast<FieldVec4B*>(this->unk44);
         float weight;
 
         weight = (1.0f - x) * (1.0f - y);
@@ -101,44 +96,43 @@ void func_0042D9B0(LibClass173490* entry, const LibVector4* position, const LibV
 
 /**
  * @brief Find the grid cell a position falls in, in the space of the entry's transform, and where in the cell.
- * @param entry Grid entry.
  * @param position Position to look up.
  * @param cell Receives the cell index (one cell of border on every side).
  * @param x Receives the position across the cell, from 0 to 1.
  * @param y Receives the position down the cell, from 0 to 1.
  * @return One when the position is over the grid, otherwise zero.
  */
-s32 func_0042DCE0(LibClass173490* entry, const LibVector4* position, s32* cell, float* x, float* y)
+s32 LibClass173490::func_0042DCE0(const LibVector4* position, s32* cell, float* x, float* y)
 {
     LibVector4 local;
 
-    if (entry->unk3c == 0)
+    if (unk3c == 0)
     {
         return 0;
     }
 
-    if (!entry->unk3c->matrix_ready)
+    if (!unk3c->matrix_ready)
     {
-        entry->unk3c->update_transform_matrix();
-        mark_transpose_current(entry->unk3c);
-        func_004D9E70(entry->unk3c);
+        unk3c->update_transform_matrix();
+        mark_transpose_current(unk3c);
+        unk3c->func_004D9E70();
     }
-    else if (!entry->unk3c->unk20e_0)
+    else if (!unk3c->unk20e_0)
     {
-        transpose_transform(entry->unk3c);
-        func_004D9E70(entry->unk3c);
+        transpose_transform(unk3c);
+        unk3c->func_004D9E70();
     }
-    else if (!entry->unk3c->unk20e_2)
+    else if (!unk3c->unk20e_2)
     {
-        func_004D9E70(entry->unk3c);
+        unk3c->func_004D9E70();
     }
 
-    entry->unk3c->to_local(position, &local);
-    s32 width = entry->unk30[0];
-    s32 height = entry->unk30[1];
-    float size = *(float*)&entry->unk30[4];
-    float left = *(float*)&entry->unk30[2];
-    float top = *(float*)&entry->unk30[3];
+    unk3c->to_local(position, &local);
+    s32 width = unk30[0];
+    s32 height = unk30[1];
+    float size = *(float*)&unk30[4];
+    float left = *(float*)&unk30[2];
+    float top = *(float*)&unk30[3];
     float right = left + size * (width - 1);
     float bottom = top + size * (height - 1);
 
@@ -443,7 +437,6 @@ void LibClass173490::set_borrowed_data(void* value)
     }
 
     clear_entries();
-}
 }
 
 /** @brief Free both entry arrays, then destroy the entry. */

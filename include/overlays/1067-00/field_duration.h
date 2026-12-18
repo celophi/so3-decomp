@@ -3,7 +3,6 @@
 
 #include "types.h"
 
-#ifdef __cplusplus
 /** Sixteen-byte duration decoder with its MAIN vtable at 0x153E20 and its vtable pointer at offset 0xC. */
 class FieldDuration
 {
@@ -100,6 +99,5 @@ public:
      */
     s16 second_digit(s32 position);
 };
-#endif
 
 #endif

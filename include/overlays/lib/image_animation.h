@@ -5,28 +5,9 @@
 #include "main/main.h"
 #include "overlays/lib/clip_region.h"
 
-#ifdef __cplusplus
 struct LibImageAnimation;
-#else
-typedef struct LibImageAnimation LibImageAnimation;
-#endif
 
 typedef struct LibImageAnimation LibDrawState64;
-
-#ifdef __cplusplus
-extern "C" {
-#endif
-
-/**
- * @brief Initialize resource pointers, drawing scales, colors, and descriptor defaults.
- * @param state State to initialize.
- */
-void lib_draw_state_init(LibDrawState64* state);
-#ifdef __cplusplus
-}
-#endif
-
-#ifdef __cplusplus
 
 /** One 16-byte entry of an image resource's animation frame list. */
 struct LibImageFrame
@@ -53,7 +34,7 @@ struct LibImageAnimation
     /** @brief Initialize resource pointers, drawing scales, colours and format defaults. */
     LibImageAnimation()
     {
-        lib_draw_state_init(this);
+        lib_draw_state_init();
     }
 
     /**
@@ -80,6 +61,11 @@ struct LibImageAnimation
      * @param id Chunk index; below 34 and from 34 on use different defaults.
      */
     void set_display_chunk(s32 id);
+
+    /**
+     * @brief Initialize resource pointers, drawing scales, colors, and descriptor defaults.
+     */
+    void lib_draw_state_init();
 
     /**
      * @brief Set the drawing position.
@@ -121,6 +107,5 @@ struct LibImageAnimation
     u8 unk60;
     u8 unk61[3];
 };
-#endif
 
 #endif

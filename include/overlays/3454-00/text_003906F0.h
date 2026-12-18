@@ -3,10 +3,7 @@
 
 #include "types.h"
 
-#ifdef __cplusplus
-extern "C" {
 void func_00391E20(void* object);
-#endif
 
 /** Return bits 0 and 2 when the byte fields at offsets 0x38 and 0x39 are set. */
 u32 func_0039A340(const u8* object);
@@ -456,7 +453,6 @@ void func_00395220(void* object, void* source);
 /** Return the floating-point value 1.0f. */
 float func_00394C70(void* object);
 
-
 /** Initialize the receiver and optionally register it with the owner. */
 void* func_00394CE0(void* object, s16 count);
 
@@ -468,9 +464,5 @@ void* func_00394E00(void* object, s16 count);
 
 /** Return the first pointer argument unchanged. */
 void* func_0039C0D0(void* value);
-
-#ifdef __cplusplus
-}
-#endif
 
 #endif

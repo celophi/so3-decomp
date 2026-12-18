@@ -5,16 +5,15 @@
 #include "overlays/lib/screen_transitions.h"
 #include "overlays/1067-00/object_lists.h"
 
-#ifdef __cplusplus
 /** Completion receiver that only records that it was called, with vtable D_15AD20 in main data. */
-class FieldClass15AD20 : public FieldClass1DD400
+class FieldCalledFlagCallback : public FieldCallback
 {
 public:
     /**
      * @brief Record the completion.
      * @param arg Unused.
      */
-    virtual void func_001DDB30(void* arg);
+    virtual void on_notify(void* arg);
 
     u8 done : 1;
     u8 unk04_1_7 : 7;
@@ -23,10 +22,10 @@ public:
 /**
  * @brief Field list object with a completion receiver member, with vtable D_15ACF0 in main data.
  *
- * Its FieldClass1DD400 base at offset 0x14 receives the stop request, and the
- * FieldClass15AD20 member at 0x18 is handed to the work it starts.
+ * Its FieldCallback base at offset 0x14 receives the stop request, and the
+ * FieldCalledFlagCallback member at 0x18 is handed to the work it starts.
  */
-class FieldClass15ACF0 : public FieldListObject, public FieldClass1DD400
+class FieldClass15ACF0 : public FieldListObject, public FieldCallback
 {
 public:
     /**
@@ -48,7 +47,7 @@ public:
     virtual s32 get_default_list_kind();
 
     /** @brief Detach the object and add it to the resident release queue. */
-    virtual void func_001DD7B0();
+    virtual void release();
 
     virtual void update();
 
@@ -56,9 +55,9 @@ public:
      * @brief Request a stop by setting flag bit one.
      * @param arg Unused.
      */
-    virtual void func_001DDB30(void* arg);
+    virtual void on_notify(void* arg);
 
-    FieldClass15AD20 receiver;
+    FieldCalledFlagCallback receiver;
     LibClass172120* transition;
     s32 id;
     s32 level;
@@ -72,7 +71,6 @@ public:
     bool buffers_created : 1;
     u8 unk39_4_7 : 4;
 };
-#endif
 
 /**
  * @brief Read how far the music has got.

@@ -26,24 +26,24 @@ static inline bool is_list_head(const void* head, const void* node)
 }
 
 /** @brief Report whether area equals the item's area word, or the context default when it is -1. */
-static inline bool same_area(s32 area, const FieldClass152FE0* item)
+static inline bool same_area(s32 area, const FieldEnemyActor* item)
 {
-    s32 item_area = item->unk694 == -1 ? g_field_context_ref->context->unkaa : item->unk694;
+    s32 item_area = item->battle_area == -1 ? g_field_context_ref->context->battle_area : item->battle_area;
     return item_area == area;
 }
 
 /** @brief Report whether kind equals the item's kind byte at offset 0x69C. */
-static inline bool same_kind(u8 kind, const FieldClass152FE0* item)
+static inline bool same_kind(u8 kind, const FieldEnemyActor* item)
 {
-    return item->unk69c == kind;
+    return item->battle_kind == kind;
 }
 
-void FieldClass1DD400::func_001DD400()
+void FieldCallback::reserved_callback()
 {
 }
 
 /** @brief Default handler that performs no work. */
-void FieldListObject::func_001DD410()
+void FieldListObject::reserved_slot_5()
 {
 }
 
@@ -51,55 +51,58 @@ void FieldListObject::func_001DD410()
  * @brief Report this object's default list kind.
  * @return Always 4.
  */
-s32 FieldClass14FE30::get_default_list_kind()
+s32 FieldObjectManager::get_default_list_kind()
 {
     return 4;
 }
 
-FieldClass14FE30::~FieldClass14FE30()
+FieldObjectManager::~FieldObjectManager()
 {
-    lib_object_detach_owner(&unkA0);
+    lib_object_detach_owner(&root_transform);
 }
 
-void func_001DD570(FieldFlaggedListObject* list)
+/** @brief Ask every listed character to unload. */
+void FieldObjectManager::request_character_unloads()
 {
-    FieldFlaggedListObject* node = list;
+    FieldListLinks* node = reinterpret_cast<FieldListLinks*>(&sentinel);
 
     for (;;)
     {
         node = node->next;
 
-        if (!node || list == node)
+        if (!node || reinterpret_cast<FieldListLinks*>(&sentinel) == node)
         {
             break;
         }
 
-        if (node->unk78 & 8)
+        FieldObject* object = static_cast<FieldObject*>(node);
+
+        if (object->type_flags & 8)
         {
-            func_002379A0(reinterpret_cast<FieldClass152F00*>(node), 1);
+            field_character_request_unload(static_cast<FieldCharacterActor*>(object), 1);
         }
     }
 }
 
-void func_001DD5E0(FieldClass150060* list)
+void FieldListLinks::field_submit_character_entries()
 {
     void* entries[0x20];
-    FieldClass150060* link = list;
+    FieldListLinks* link = this;
 
     for (;;)
     {
-        link = link->unk08;
+        link = link->next;
 
-        if (!link || list == link)
+        if (!link || this == link)
         {
             break;
         }
 
-        FieldClass150F90* object = static_cast<FieldClass150F90*>(link);
+        FieldObject* object = static_cast<FieldObject*>(link);
 
-        if ((object->unk78 & 0x8) && object->func_00204420())
+        if ((object->type_flags & 0x8) && object->is_active())
         {
-            LibEntryManager* table = (LibEntryManager*)object->unk7c;
+            LibEntryManager* table = (LibEntryManager*)object->scene;
 
             if (table)
             {
@@ -121,31 +124,34 @@ void func_001DD5E0(FieldClass150060* list)
     }
 }
 
-void func_001DD6E0(FieldFlaggedListObject* list)
+/** @brief Clear the tint flags of every listed actor. */
+void FieldObjectManager::clear_actor_tint_flags()
 {
-    FieldFlaggedListObject* node = list;
+    FieldListLinks* node = reinterpret_cast<FieldListLinks*>(&sentinel);
 
     for (;;)
     {
         node = node->next;
 
-        if (!node || list == node)
+        if (!node || reinterpret_cast<FieldListLinks*>(&sentinel) == node)
         {
             break;
         }
 
-        if (node->unk78 & 2)
+        FieldObject* object = static_cast<FieldObject*>(node);
+
+        if (object->type_flags & 2)
         {
-            node->unk208 = 0;
+            static_cast<FieldActor*>(object)->tint_flags = 0;
         }
     }
 }
 
-void FieldClass1502A0::func_001DD730()
+void FieldUpdateList::release_nodes()
 {
-    FieldClass150060* list = reinterpret_cast<FieldClass150060*>(&sentinel);
-    FieldClass150060* current;
-    FieldClass150060* node = list->unk08;
+    FieldListLinks* list = reinterpret_cast<FieldListLinks*>(&sentinel);
+    FieldListLinks* current;
+    FieldListLinks* node = list->next;
 
     for (;;)
     {
@@ -156,50 +162,50 @@ void FieldClass1502A0::func_001DD730()
             break;
         }
 
-        node = node->unk08;
+        node = node->next;
         lib_object_detach_owner(current);
-        static_cast<FieldListObject*>(current)->func_001DD7B0();
+        static_cast<FieldListObject*>(current)->release();
     }
 }
 
 /** @brief Delete the node through its virtual destructor. */
-void FieldListObject::func_001DD7B0()
+void FieldListObject::release()
 {
     delete this;
 }
 
-void func_001DD860(FieldClass150060* list)
+void FieldListLinks::field_reset_object_states()
 {
-    FieldClass150F90* current;
-    FieldClass150060* node = list->unk08;
+    FieldObject* current;
+    FieldListLinks* node = next;
 
     for (;;)
     {
-        current = static_cast<FieldClass150F90*>(node);
+        current = static_cast<FieldObject*>(node);
 
-        if (!node || list == node)
+        if (!node || this == node)
         {
             break;
         }
 
-        node = node->unk08;
+        node = node->next;
 
-        if (current->unk78 & 0x400)
+        if (current->type_flags & 0x400)
         {
-            static_cast<FieldClass153330*>(current)->func_0023DE90(1);
+            static_cast<FieldRigidBody*>(current)->func_0023DE90(1);
         }
-        else if (current->unk78 & 0x20000)
+        else if (current->type_flags & 0x20000)
         {
             lib_object_detach_owner(current);
-            current->func_001DD7B0();
+            current->release();
         }
-        else if (current->unk78 & 0x20)
+        else if (current->type_flags & 0x20)
         {
-            FieldClass152FE0* actor = static_cast<FieldClass152FE0*>(current);
+            FieldEnemyActor* actor = static_cast<FieldEnemyActor*>(current);
 
-            if (!actor->test_unk148())
+            if (!actor->has_parent())
             {
-                actor->func_00205710(reinterpret_cast<const FieldVec4A*>(&actor->unk670));
+                actor->set_position(reinterpret_cast<const FieldVec4A*>(&actor->spawn_position));
             }
         }
     }
@@ -208,43 +214,43 @@ void func_001DD860(FieldClass150060* list)
 
     if (holder)
     {
-        func_0027E7D0(holder);
+        holder->field_held_object_release();
         holder->unk250 = 0;
     }
 }
 
-void FieldClass152F00::func_00205710(const FieldVec4A* value)
+void FieldCharacterActor::set_position(const FieldVec4A* value)
 {
-    FieldClass150EB0::func_00205710(value);
-    unk530 = *value;
+    FieldAnimatedActor::set_position(value);
+    home_position = *value;
 }
 
-void func_001DD9A0(FieldClass150060* list, s8 mode, s32 arg)
+void FieldListLinks::field_set_actors_visible(s8 mode, s32 arg)
 {
-    FieldClass150060* link = list;
+    FieldListLinks* link = this;
 
     if (mode >= 2)
     {
         for (;;)
         {
-            link = link->unk08;
+            link = link->next;
 
-            if (list == link)
+            if (this == link)
             {
                 break;
             }
 
-            FieldClass150F90* object = static_cast<FieldClass150F90*>(link);
+            FieldObject* object = static_cast<FieldObject*>(link);
 
-            if ((object->unk78 & 0x20002) && !object->test_unk70(0x80000000))
+            if ((object->type_flags & 0x20002) && !object->has_id_flags(0x80000000))
             {
-                object->func_00204370(!object->unk8c_5, 0);
-                object->func_002042A0(!object->unk8c_6);
+                object->set_visible(!object->is_hidden, 0);
+                object->set_models_visible(!object->models_hidden);
 
-                if (object->unk78 & 0x10)
+                if (object->type_flags & 0x10)
                 {
-                    FieldClass152350* actor = static_cast<FieldClass152350*>(object);
-                    func_00220150(actor, actor->unk6d2_4);
+                    FieldPlayerActor* actor = static_cast<FieldPlayerActor*>(object);
+                    func_00220150(actor, actor->outline_enabled);
                 }
             }
         }
@@ -253,40 +259,41 @@ void func_001DD9A0(FieldClass150060* list, s8 mode, s32 arg)
     {
         for (;;)
         {
-            link = link->unk08;
+            link = link->next;
 
-            if (!link || list == link)
+            if (!link || this == link)
             {
                 break;
             }
 
-            FieldClass150F90* object = static_cast<FieldClass150F90*>(link);
+            FieldObject* object = static_cast<FieldObject*>(link);
 
-            if ((object->unk78 & 0x20002) && !object->test_unk70(0x80000000))
+            if ((object->type_flags & 0x20002) && !object->has_id_flags(0x80000000))
             {
-                object->func_00204370(mode, arg);
+                object->set_visible(mode, arg);
             }
         }
     }
 }
 
-void FieldClass14FE30::func_001DDB30(void* arg)
+void FieldObjectManager::on_notify(void* arg)
 {
-    FieldFlaggedListObject* list = reinterpret_cast<FieldFlaggedListObject*>(this);
-    FieldFlaggedListObject* node = list;
+    FieldListLinks* node = reinterpret_cast<FieldListLinks*>(&sentinel);
 
     for (;;)
     {
         node = node->next;
 
-        if (!node || list == node)
+        if (!node || reinterpret_cast<FieldListLinks*>(&sentinel) == node)
         {
             break;
         }
 
-        if (node->unk78 & 2)
+        FieldObject* object = static_cast<FieldObject*>(node);
+
+        if (object->type_flags & 2)
         {
-            func_00227130(node);
+            field_object_reload_resource(object);
         }
     }
 }
@@ -294,29 +301,28 @@ void FieldClass14FE30::func_001DDB30(void* arg)
 /**
  * @brief Test the listed type-0x1 objects other than self with func_0045BD20.
  *
- * Objects with type bit 0x10000 but not 0x200, failing func_00204420, with bit 3
+ * Objects with type bit 0x10000 but not 0x200, failing is_active, with bit 3
  * at offset 0x204 set, or without an object at offset 0xA8 are skipped.
- * @param list Head of a circular object list; traversal stops on return to it or at a null link.
  * @param self Object to skip; nothing is tested when bit 22 at its offset 0x204 is set.
  * @param arg0 First argument passed to func_0045BD20.
  * @param arg1 Second argument passed to func_0045BD20.
  * @return 1 when a test succeeds, otherwise 0.
  */
-s32 func_001DDBA0(FieldClass150060* list, FieldClass152430* self, void* arg0, void* arg1)
+s32 FieldListLinks::field_test_listed_shapes(FieldActor* self, void* arg0, void* arg1)
 {
-    if (self->test_unk204(0x400000))
+    if (self->has_actor_flags(0x400000))
     {
         return 0;
     }
 
-    FieldClass150060* link = list;
-    FieldClass150060* skip = self;
+    FieldListLinks* link = this;
+    FieldListLinks* skip = self;
 
     for (;;)
     {
-        link = link->unk08;
+        link = link->next;
 
-        if (!link || list == link)
+        if (!link || this == link)
         {
             break;
         }
@@ -326,8 +332,8 @@ s32 func_001DDBA0(FieldClass150060* list, FieldClass152430* self, void* arg0, vo
             continue;
         }
 
-        FieldClass150F90* object = static_cast<FieldClass150F90*>(link);
-        u32 flags = object->unk78;
+        FieldObject* object = static_cast<FieldObject*>(link);
+        u32 flags = object->type_flags;
 
         if (!(flags & 0x1))
         {
@@ -339,21 +345,21 @@ s32 func_001DDBA0(FieldClass150060* list, FieldClass152430* self, void* arg0, vo
             continue;
         }
 
-        FieldClass152430* body = static_cast<FieldClass152430*>(object);
+        FieldActor* body = static_cast<FieldActor*>(object);
 
-        if (!body->func_00204420())
+        if (!body->is_active())
         {
             continue;
         }
 
-        if (body->test_unk204(0x8))
+        if (body->has_actor_flags(0x8))
         {
             continue;
         }
 
-        FieldClass154D20* shape = body->unkA8;
+        FieldShapeChannel* shape = body->shape_channel;
 
-        if (shape && func_0045BD20(shape->func_001DDCD0(), arg0, arg1))
+        if (shape && func_0045BD20(shape->get_shape(), arg0, arg1))
         {
             return 1;
         }
@@ -362,7 +368,7 @@ s32 func_001DDBA0(FieldClass150060* list, FieldClass152430* self, void* arg0, vo
     return 0;
 }
 
-FieldClass1515D0* FieldClass154D20::func_001DDCD0()
+FieldClass1515D0* FieldShapeChannel::get_shape()
 {
     return this;
 }
@@ -371,14 +377,14 @@ FieldClass1515D0* FieldClass154D20::func_001DDCD0()
  * @brief Test the actor gate and require its disable flag to be clear.
  * @return Whether the actor passes both tests.
  */
-bool FieldClass152430::func_00204420()
+bool FieldActor::is_active()
 {
-    if (!FieldClass150F90::func_00204420())
+    if (!FieldObject::is_active())
     {
         return false;
     }
 
-    return unk8c_5 ? false : true;
+    return is_hidden ? false : true;
 }
 
 /**
@@ -386,37 +392,36 @@ bool FieldClass152430::func_00204420()
  *
  * Objects equal to the target, with type bit 0x10000 but not 0x200, type-0x10
  * objects with a positive float at offset 0x638, objects failing
- * func_00204420, with bit 3 at offset 0x204 set, or without an object at offset
+ * is_active, with bit 3 at offset 0x204 set, or without an object at offset
  * 0xA8 are skipped. When the target is a type-0x20 object with bit 0 at offset
  * 0x69F set, type-0x10 objects are skipped; type-0x20 objects are skipped when
  * their own bit 0 at offset 0x69F is set or the target is a type-0x10 object
  * with a positive float at offset 0x638.
- * @param list Head of a circular object list; traversal stops on return to it or at a null link.
  * @param target In: object whose shape is tested; nothing is tested when bit 22 at its offset 0x204 is set. Out: the object found.
  * @return True when an object is found; it is also stored at the list's offset 0x94.
  */
-bool func_001DDD30(FieldListOwner94* list, FieldClass152430** target)
+bool FieldListOwner94::field_find_overlapping_object(FieldActor** target)
 {
-    if ((*target)->test_unk204(0x400000))
+    if ((*target)->has_actor_flags(0x400000))
     {
         return false;
     }
 
     bool active = false;
 
-    if (((*target)->unk78 & 0x10) && static_cast<FieldClass152350*>(*target)->unk638 > 0.0f)
+    if (((*target)->type_flags & 0x10) && static_cast<FieldPlayerActor*>(*target)->repel_time > 0.0f)
     {
         active = true;
     }
 
-    FieldClass150060* link = list;
-    FieldClass154D20* own = (*target)->unkA8;
+    FieldListLinks* link = this;
+    FieldShapeChannel* own = (*target)->shape_channel;
 
     for (;;)
     {
-        link = link->unk08;
+        link = link->next;
 
-        if (!link || list == link)
+        if (!link || this == link)
         {
             break;
         }
@@ -426,8 +431,8 @@ bool func_001DDD30(FieldListOwner94* list, FieldClass152430** target)
             continue;
         }
 
-        FieldClass150F90* object = static_cast<FieldClass150F90*>(link);
-        u32 flags = object->unk78;
+        FieldObject* object = static_cast<FieldObject*>(link);
+        u32 flags = object->type_flags;
 
         if (!(flags & 0x1))
         {
@@ -439,38 +444,38 @@ bool func_001DDD30(FieldListOwner94* list, FieldClass152430** target)
             continue;
         }
 
-        if ((flags & 0x10) && static_cast<FieldClass152350*>(object)->unk638 > 0.0f)
+        if ((flags & 0x10) && static_cast<FieldPlayerActor*>(object)->repel_time > 0.0f)
         {
             continue;
         }
 
-        FieldClass152430* body = static_cast<FieldClass152430*>(object);
+        FieldActor* body = static_cast<FieldActor*>(object);
 
-        if (!body->func_00204420())
+        if (!body->is_active())
         {
             continue;
         }
 
-        if (body->test_unk204(0x8))
+        if (body->has_actor_flags(0x8))
         {
             continue;
         }
 
-        if (((*target)->unk78 & 0x20) && static_cast<FieldClass152FE0*>(*target)->unk69f_0 && (body->unk78 & 0x10))
+        if (((*target)->type_flags & 0x20) && static_cast<FieldEnemyActor*>(*target)->ignores_player_contact && (body->type_flags & 0x10))
         {
             continue;
         }
 
-        if ((body->unk78 & 0x20) && (static_cast<FieldClass152FE0*>(body)->unk69f_0 || active))
+        if ((body->type_flags & 0x20) && (static_cast<FieldEnemyActor*>(body)->ignores_player_contact || active))
         {
             continue;
         }
 
-        FieldClass154D20* shape = body->unkA8;
+        FieldShapeChannel* shape = body->shape_channel;
 
-        if (shape && func_0045F5A0(shape->func_001DDCD0(), own->func_001DDCD0()))
+        if (shape && func_0045F5A0(shape->get_shape(), own->get_shape()))
         {
-            list->unk94 = body;
+            last_match = body;
             *target = body;
             return true;
         }
@@ -479,27 +484,34 @@ bool func_001DDD30(FieldListOwner94* list, FieldClass152430** target)
     return false;
 }
 
-FieldClass1515D0* FieldClass153570::func_001DDCD0()
+FieldClass1515D0* FieldBoundShapeChannel::get_shape()
 {
     return &unk80;
 }
 
-FieldFlaggedListObject* func_001DDF50(FieldFlaggedListObject* list, s32 key)
+/**
+ * @brief Find a listed object, not a copy, that has a resource's scene loaded.
+ * @param key Resource key.
+ * @return The first matching object, or null if none matches.
+ */
+FieldObject* FieldObjectManager::find_loaded_object_by_resource(s32 key)
 {
-    FieldFlaggedListObject* node = list;
+    FieldListLinks* node = reinterpret_cast<FieldListLinks*>(&sentinel);
 
     for (;;)
     {
         node = node->next;
 
-        if (!node || list == node)
+        if (!node || reinterpret_cast<FieldListLinks*>(&sentinel) == node)
         {
             break;
         }
 
-        if (!node->unk8c_2 && key == node->unk74 && node->unk7c != 0)
+        FieldObject* object = static_cast<FieldObject*>(node);
+
+        if (!object->is_copy && key == object->resource_key && object->scene != 0)
         {
-            return node;
+            return object;
         }
     }
 
@@ -512,9 +524,9 @@ FieldFlaggedListObject* func_001DDF50(FieldFlaggedListObject* list, s32 key)
  * Keep snapshot entry zero in place. Skip detached nodes and nodes whose
  * 0x80000000 flag is set, then release the snapshot after all passes.
  */
-void FieldClass14FE30::update_nodes()
+void FieldObjectManager::update_nodes()
 {
-    if (g_field_context_ref->context->unkdd.unk7)
+    if (g_field_context_ref->context->state_flags.menu_active)
     {
         return;
     }
@@ -529,10 +541,10 @@ void FieldClass14FE30::update_nodes()
 
         for (s32 i = 1; i < active_node_count - 1; i++)
         {
-            FieldClass150F90* first = static_cast<FieldClass150F90*>(active_node_buffer[i]);
-            FieldClass150F90* second = static_cast<FieldClass150F90*>(active_node_buffer[i + 1]);
-            float first_key = (first->unk78 & 0x400) ? static_cast<FieldClass153330*>(first)->unk464 : first->unk20.y;
-            float second_key = (second->unk78 & 0x400) ? static_cast<FieldClass153330*>(second)->unk464 : second->unk20.y;
+            FieldObject* first = static_cast<FieldObject*>(active_node_buffer[i]);
+            FieldObject* second = static_cast<FieldObject*>(active_node_buffer[i + 1]);
+            float first_key = (first->type_flags & 0x400) ? static_cast<FieldRigidBody*>(first)->unk464 : first->position.y;
+            float second_key = (second->type_flags & 0x400) ? static_cast<FieldRigidBody*>(second)->unk464 : second->position.y;
 
             if (first_key > second_key)
             {
@@ -544,15 +556,15 @@ void FieldClass14FE30::update_nodes()
     }
 
     s32 count = active_node_count;
-    FieldClass150F90* focus = g_field_context_ref->context->unk08->current_object;
+    FieldObject* focus = g_field_context_ref->context->loader->current_object;
 
-    if (!focus || (focus && focus->unk90 <= 0.0f))
+    if (!focus || (focus && focus->activation_delay <= 0.0f))
     {
         for (active_node_index = 0; active_node_index < active_node_count; active_node_index++)
         {
-            FieldClass150F90* object = static_cast<FieldClass150F90*>(active_node_buffer[active_node_index]);
+            FieldObject* object = static_cast<FieldObject*>(active_node_buffer[active_node_index]);
 
-            if (object && object->is_listed && !object->test_unk70(0x80000000))
+            if (object && object->is_listed && !object->has_id_flags(0x80000000))
             {
                 lib_update_list_update_node(this, object);
             }
@@ -560,44 +572,44 @@ void FieldClass14FE30::update_nodes()
 
         for (s32 i = 0; i < count; i++)
         {
-            FieldClass150F90* object = static_cast<FieldClass150F90*>(active_node_buffer[i]);
+            FieldObject* object = static_cast<FieldObject*>(active_node_buffer[i]);
 
-            if (object && object->is_listed && !object->test_unk70(0x80000000) && (object->unk78 & 0x2))
+            if (object && object->is_listed && !object->has_id_flags(0x80000000) && (object->type_flags & 0x2))
             {
-                static_cast<FieldClass152430*>(object)->func_001DE3D0();
+                static_cast<FieldActor*>(object)->step_motion();
             }
         }
 
         for (s32 i = 0; i < count; i++)
         {
-            FieldClass150F90* object = static_cast<FieldClass150F90*>(active_node_buffer[i]);
+            FieldObject* object = static_cast<FieldObject*>(active_node_buffer[i]);
 
-            if (object && object->is_listed && !object->test_unk70(0x80000000) && (object->unk78 & 0x2)
-                && object->func_00204420())
+            if (object && object->is_listed && !object->has_id_flags(0x80000000) && (object->type_flags & 0x2)
+                && object->is_active())
             {
-                static_cast<FieldClass152430*>(object)->func_00227CC0();
+                static_cast<FieldActor*>(object)->resolve_collisions();
             }
         }
 
         for (s32 i = 0; i < count; i++)
         {
-            FieldClass150F90* object = static_cast<FieldClass150F90*>(active_node_buffer[i]);
+            FieldObject* object = static_cast<FieldObject*>(active_node_buffer[i]);
 
-            if (object && object->is_listed && !object->test_unk70(0x80000000) && (object->unk78 & 0x2)
-                && object->func_00204420())
+            if (object && object->is_listed && !object->has_id_flags(0x80000000) && (object->type_flags & 0x2)
+                && object->is_active())
             {
-                static_cast<FieldClass152430*>(object)->func_001DE3C0();
+                static_cast<FieldActor*>(object)->step_physics();
             }
         }
     }
 
     for (s32 j = 0; j < count; j++)
     {
-        FieldClass150F90* object = static_cast<FieldClass150F90*>(active_node_buffer[j]);
+        FieldObject* object = static_cast<FieldObject*>(active_node_buffer[j]);
 
-        if (object && object->is_listed && !object->test_unk70(0x80000000))
+        if (object && object->is_listed && !object->has_id_flags(0x80000000))
         {
-            object->func_001DE3B0();
+            object->apply_motion();
         }
     }
 
@@ -606,59 +618,69 @@ void FieldClass14FE30::update_nodes()
 }
 
 /** @brief Perform the default actor handler. */
-void FieldClass150F90::func_001DE3B0()
+void FieldObject::apply_motion()
 {
 }
 
 /** @brief Perform the default actor handler. */
-void FieldClass152430::func_001DE3C0()
+void FieldActor::step_physics()
 {
 }
 
 /** @brief Keep the current position as the previous one and clear the velocity. */
-void FieldClass152430::func_001DE3D0()
+void FieldActor::step_motion()
 {
     begin_motion_frame();
 }
 
-void func_001DE400(FieldFlaggedListObject* list, s32 flag)
+/**
+ * @brief Turn fog on or off in the scene of every listed object that has one.
+ * @param flag Nonzero for fog.
+ */
+void FieldObjectManager::set_scene_fog(s32 flag)
 {
-    FieldFlaggedListObject* node = list;
+    FieldListLinks* node = reinterpret_cast<FieldListLinks*>(&sentinel);
 
     for (;;)
     {
         node = node->next;
 
-        if (!node || list == node)
+        if (!node || reinterpret_cast<FieldListLinks*>(&sentinel) == node)
         {
             break;
         }
 
-        if (node->unk7c)
+        FieldObject* object = static_cast<FieldObject*>(node);
+
+        if (object->scene)
         {
-            func_004728A0((LibEntryManager*)node->unk7c, flag != 0, 0);
+            func_004728A0((LibEntryManager*)object->scene, flag != 0, 0);
         }
     }
 }
 
-void func_001DE470(FieldFlaggedListObject* list, s32 only_keyed)
+/**
+ * @brief Queue listed objects for release on the field context's rings.
+ * @param only_keyed Nonzero to skip objects whose id is zero.
+ */
+void FieldObjectManager::queue_object_releases(s32 only_keyed)
 {
-    FieldFlaggedListObject* node = list->next;
+    FieldListLinks* node = reinterpret_cast<FieldListLinks*>(&sentinel)->next;
 
     for (;;)
     {
-        FieldFlaggedListObject* current = node;
+        FieldListLinks* current = node;
 
-        if (!node || list == node)
+        if (!node || reinterpret_cast<FieldListLinks*>(&sentinel) == node)
         {
             break;
         }
 
         node = node->next;
 
-        if (!only_keyed || current->unk70)
+        if (!only_keyed || static_cast<FieldObject*>(current)->object_id)
         {
-            func_0024CE10(g_field_context_ref->context->unk40, current);
+            field_release_queue_push(g_field_context_ref->context->release_rings, current);
         }
     }
 }
@@ -672,67 +694,67 @@ void func_001DE470(FieldFlaggedListObject* list, s32 only_keyed)
  * 0x690. The context's FieldBattleResourcePreloader, created on first use, is updated
  * through set_resource_selection when its settings differ from that item's.
  */
-void FieldClass14FE30::update()
+void FieldObjectManager::update()
 {
     ResidentContext* ctx = g_field_context_ref->context;
 
-    if (ctx->unkdd.unk4 || func_002B0BC0((FieldFlagOwner2B0BC0*)ctx) || g_field_context_ref->context->unkde_1
-        || g_field_context_ref->context->unkdd.unk5 || !g_field_context_ref->context->unk08->current_object)
+    if (ctx->state_flags.battle_starting || ((FieldStateTargetOwner*)ctx)->field_is_state_target_active() || g_field_context_ref->context->is_suspended
+        || g_field_context_ref->context->state_flags.exit_pending || !g_field_context_ref->context->loader->current_object)
     {
         return;
     }
 
-    if (g_field_context_ref->context->unkdd.unk6)
+    if (g_field_context_ref->context->state_flags.menu_open)
     {
         return;
     }
 
     update_nodes();
-    FieldClass150F90* focus = g_field_context_ref->context->unk08->current_object;
+    FieldObject* focus = g_field_context_ref->context->loader->current_object;
 
     if (!focus)
     {
         return;
     }
 
-    if (!focus->func_00204420())
+    if (!focus->is_active())
     {
         return;
     }
 
-    if (g_field_context_ref->context->unk38->unk4c8_0)
+    if (g_field_context_ref->context->script->event_active)
     {
         return;
     }
 
-    if (g_field_context_ref->context->unk08->unkf5_3)
+    if (g_field_context_ref->context->loader->shapes_hold_objects)
     {
         return;
     }
 
-    const FieldVec4A* center = &static_cast<FieldClass150F90*>(g_field_context_ref->context->unk18)->unk20;
-    FieldClass152FE0* nearest = 0;
+    const FieldVec4A* center = &static_cast<FieldObject*>(g_field_context_ref->context->player)->position;
+    FieldEnemyActor* nearest = 0;
     float best = 3.4028235e38f;
-    FieldClass150060* node = reinterpret_cast<FieldClass150060*>(this);
+    FieldListLinks* node = reinterpret_cast<FieldListLinks*>(this);
 
     for (;;)
     {
-        node = node->unk08;
+        node = node->next;
 
         if (!node || is_list_head(this, node))
         {
             break;
         }
 
-        FieldClass152FE0* item = static_cast<FieldClass152FE0*>(node);
+        FieldEnemyActor* item = static_cast<FieldEnemyActor*>(node);
 
-        if (!(item->unk78 & 0x20) || item->test_unk70(0x80000000) || item->unk690 == -1)
+        if (!(item->type_flags & 0x20) || item->has_id_flags(0x80000000) || item->battle_group == -1)
         {
             continue;
         }
 
         FieldDelta delta;
-        delta = field_delta(item->unk20, *center);
+        delta = field_delta(item->position, *center);
         float distance = field_length(delta);
 
         if (distance < best)
@@ -747,28 +769,28 @@ void FieldClass14FE30::update()
         return;
     }
 
-    FieldBattleResourcePreloader* preloader = static_cast<FieldBattleResourcePreloader*>(g_field_context_ref->context->unk1c);
+    FieldBattleResourcePreloader* preloader = static_cast<FieldBattleResourcePreloader*>(g_field_context_ref->context->battle_preloader);
 
     if (!preloader)
     {
         preloader = new(0) FieldBattleResourcePreloader;
-        g_field_context_ref->context->unk1c = preloader;
-        static_cast<FieldResourceLoaderList*>(g_field_context_ref->context->unk30)->insert(preloader);
+        g_field_context_ref->context->battle_preloader = preloader;
+        static_cast<FieldResourceLoaderList*>(g_field_context_ref->context->loader_list)->insert(preloader);
     }
 
     s32 current_id = preloader->unk7c8;
 
-    if (nearest->unk690 != current_id || !same_area(preloader->unk7cc, nearest) || !same_kind(preloader->unk7d4, nearest))
+    if (nearest->battle_group != current_id || !same_area(preloader->unk7cc, nearest) || !same_kind(preloader->unk7d4, nearest))
     {
-        s32 id = nearest->unk690;
-        u8 kind = nearest->unk69c;
-        preloader->set_resource_selection(id, (nearest->unk694 == -1 ? g_field_context_ref->context->unkaa : nearest->unk694), kind, -1, 1);
+        s32 id = nearest->battle_group;
+        u8 kind = nearest->battle_kind;
+        preloader->set_resource_selection(id, (nearest->battle_area == -1 ? g_field_context_ref->context->battle_area : nearest->battle_area), kind, -1, 1);
     }
 }
 
 void FieldResourcePreloader::allocate_requests(s32 count)
 {
-    if (unk30_0)
+    if (uses_current_heap)
     {
         if (requests)
         {
@@ -779,7 +801,7 @@ void FieldResourcePreloader::allocate_requests(s32 count)
     }
     else
     {
-        void* heap = resident_exchange_allocation_heap(g_field_context_ref->context->unk6c);
+        void* heap = resident_exchange_allocation_heap(g_field_context_ref->context->field_heap);
 
         if (requests)
         {
@@ -811,10 +833,10 @@ void FieldResourcePreloader::reset_requests()
             record->file_key = -1;
             record->buffer_base = 0;
             record->request_address = 0;
-            record->unk16_0 = 0;
-            record->unk16_1 = 1;
-            record->unk08_0 = 0;
-            record->unk16_2 = 0;
+            record->is_loaded = 0;
+            record->release_when_done = 1;
+            record->borrows_buffer = 0;
+            record->is_unaligned = 0;
             record->slot_index = 0;
             record->kind = 0;
         }
@@ -833,20 +855,20 @@ FieldResourcePreloader::FieldResourcePreloader()
     request_priority = 0x34BC0;
     requests = 0;
     callback_ready = 0;
-    unk30_0 = 0;
+    uses_current_heap = 0;
     reset_requests();
 }
 
-bool FieldClass154C10::func_00204420()
+bool FieldMapObject::is_active()
 {
     ResidentContext* context = g_field_context_ref->context;
 
-    if (!context->unk08->unkf5_5 || context->unkdd.unk7 || context->unkde_1)
+    if (!context->loader->map_ready || context->state_flags.menu_active || context->is_suspended)
     {
         return false;
     }
 
-    return FieldClass150F90::func_00204420();
+    return FieldObject::is_active();
 }
 
 /**
@@ -854,137 +876,150 @@ bool FieldClass154C10::func_00204420()
  * @param list Unused interface argument.
  * @param object Field object to detach and remove.
  */
-void func_001DEDF0(void* list, void* object)
+void field_detach_and_release(void* list, void* object)
 {
     lib_object_detach_owner(object);
-    static_cast<FieldListObject*>(object)->func_001DD7B0();
+    static_cast<FieldListObject*>(object)->release();
 }
 
-FieldFlaggedListObject* func_001DEE30(FieldFlaggedListObject* list, s32 key, u32 mask)
+/**
+ * @brief Find a listed object by id among the types in a mask.
+ * @param key Object id.
+ * @param mask Type flags; the object must have at least one of them.
+ * @return The first matching object, or null if none matches.
+ */
+FieldObject* FieldObjectManager::find_object_by_id(s32 key, u32 mask)
 {
-    FieldFlaggedListObject* node = list;
+    FieldListLinks* node = reinterpret_cast<FieldListLinks*>(&sentinel);
 
     for (;;)
     {
         node = node->next;
 
-        if (!node || list == node)
+        if (!node || reinterpret_cast<FieldListLinks*>(&sentinel) == node)
         {
             break;
         }
 
-        if ((mask & node->unk78) && key == node->unk70)
+        FieldObject* object = static_cast<FieldObject*>(node);
+
+        if ((mask & object->type_flags) && key == object->object_id)
         {
-            return node;
+            return object;
         }
     }
 
     return 0;
 }
 
-void func_001DEE90(FieldFlaggedListObject* list)
+/** @brief Create the shadow of every listed character. */
+void FieldObjectManager::create_character_shadows()
 {
-    FieldFlaggedListObject* node = list;
+    FieldListLinks* node = reinterpret_cast<FieldListLinks*>(&sentinel);
 
     for (;;)
     {
         node = node->next;
 
-        if (!node || list == node)
+        if (!node || reinterpret_cast<FieldListLinks*>(&sentinel) == node)
         {
             break;
         }
 
-        if (node->unk78 & 8)
+        FieldObject* object = static_cast<FieldObject*>(node);
+
+        if (object->type_flags & 8)
         {
-            func_00234000(node);
+            field_character_create_shadow(object);
         }
     }
 }
 
-void func_001DEF00(FieldFlaggedListObject* list)
+/** @brief Release the shadow of every listed character. */
+void FieldObjectManager::release_character_shadows()
 {
-    FieldFlaggedListObject* node = list;
+    FieldListLinks* node = reinterpret_cast<FieldListLinks*>(&sentinel);
 
     for (;;)
     {
         node = node->next;
 
-        if (!node || list == node)
+        if (!node || reinterpret_cast<FieldListLinks*>(&sentinel) == node)
         {
             break;
         }
 
-        if (node->unk78 & 8)
+        FieldObject* object = static_cast<FieldObject*>(node);
+
+        if (object->type_flags & 8)
         {
-            func_00233620(node);
+            field_character_release_shadow(object);
         }
     }
 }
 
 /**
  * @brief Release listed objects, optionally preserving the focus object and clearing its track.
- * @param list Circular list sentinel; traversal also stops at a null link.
  * @param preserve_focus Nonzero to clear the focus object's track instead of releasing the object.
  */
-void func_001DEF70(FieldClass150060* list, s32 preserve_focus)
+void FieldListLinks::field_release_objects(s32 preserve_focus)
 {
-    FieldClass150060* node = list->unk08;
-    FieldClass152430* focus = static_cast<FieldClass152430*>(g_field_context_ref->context->unk18);
+    FieldListLinks* node = next;
+    FieldActor* focus = static_cast<FieldActor*>(g_field_context_ref->context->player);
 
     for (;;)
     {
-        FieldClass150060* current = node;
+        FieldListLinks* current = node;
 
-        if (!node || list == node)
+        if (!node || this == node)
         {
             break;
         }
 
-        node = node->unk08;
+        node = node->next;
 
         if (!preserve_focus || focus != current)
         {
             lib_object_detach_owner(current);
-            static_cast<FieldListObject*>(current)->func_001DD7B0();
+            static_cast<FieldListObject*>(current)->release();
         }
-        else if (focus->unk144)
+        else if (focus->motion_track)
         {
-            focus->unk144->func_002DDA70();
+            focus->motion_track->clear();
         }
     }
 }
 
 /** @brief Clear the listed nodes and release both owned tracks. */
-void FieldClass15B890::func_002DDA70()
+void FieldActorMotionTrack::clear()
 {
-    FieldClass15B950::func_002DDA70();
+    FieldMotionTrack::clear();
 
-    if (unk90)
+    if (speed_track)
     {
-        unk90->func_001DF230();
-        unk90 = 0;
+        speed_track->release_track();
+        speed_track = 0;
     }
 }
 
 /** @brief Destroy the keyframe object. */
-FieldClass177C70::~FieldClass177C70()
+FieldPooledHermiteTrack::~FieldPooledHermiteTrack()
 {
 }
 
 /** @brief Build the bases, flag the list object and register the transform with the update list. */
-FieldClass14FE30::FieldClass14FE30() : unk94(0)
+FieldObjectManager::FieldObjectManager() : unk94(0)
 {
-    unk0f |= 4;
-    g_update_list->append_node(&unkA0, -1);
+    list_flags |= 4;
+    g_update_list->append_node(&root_transform, -1);
 }
 
-void FieldClass150090::func_001DF220()
+void FieldHermiteTrackBase::func_001DF220()
 {
 }
 
 /** @brief Delete the object through its virtual destructor. */
-void FieldClass150090::func_001DF230()
+void FieldHermiteTrackBase::release_track()
 {
     delete this;
 }
@@ -1004,7 +1039,7 @@ s32 func_001DF2D0(const void* object)
     return 0;
 }
 
-s32 FieldClass150090::func_001DF2E0(s32 index, float* key, float* x, float* y, float* z) const
+s32 FieldHermiteTrackBase::read_key(s32 index, float* key, float* x, float* y, float* z) const
 {
     return 0;
 }
@@ -1013,7 +1048,7 @@ void func_001DF2F0(void* object)
 {
 }
 
-void FieldClass150090::func_001DF300()
+void FieldHermiteTrackBase::add_zero_key()
 {
 }
 
@@ -1026,7 +1061,7 @@ s32 FieldResourceLoadTask::get_default_list_kind()
     return 3;
 }
 
-void FieldResourceLoadTask::func_001DD7B0()
+void FieldResourceLoadTask::release()
 {
     lib_object_detach_owner(this);
     resident_enqueue_object(g_resident_release_queues, this);
@@ -1042,7 +1077,7 @@ void FieldListObject::update()
 {
 }
 
-void FieldClass1DD400::func_001DDB30(void* arg)
+void FieldCallback::on_notify(void* arg)
 {
 }
 
@@ -1068,7 +1103,7 @@ void FieldResourcePreloader::start_current_read()
 
     if (record->buffer_address())
     {
-        FieldClass1DD400* owner = this;
+        FieldCallback* owner = this;
         u32 submitted_byte_count = record->byte_capacity;
         resident_queue_resource_request(g_resource_queue, record->file_key, (void*)record->buffer_address(), 0x80000000, request_priority, owner, submitted_byte_count, 0, 1);
         u32 byte_count = record->byte_capacity;
@@ -1101,7 +1136,7 @@ s32 FieldResourcePreloader::request_removal()
         {
             const FieldResourceRequest* entry = record;
 
-            if (!entry->unk08_0)
+            if (!entry->borrows_buffer)
             {
                 u32 byte_count = entry->byte_capacity;
                 u32 buffer_address = entry->buffer_address();
@@ -1119,7 +1154,7 @@ s32 FieldResourcePreloader::request_removal()
     case 7:
         break;
     default:
-        func_001DD7B0();
+        release();
         return 1;
     }
 
@@ -1137,7 +1172,7 @@ void FieldResourcePreloader::release_requests()
     }
 }
 
-void FieldResourcePreloader::func_001DDB30(void* arg)
+void FieldResourcePreloader::on_notify(void* arg)
 {
     if (!callback_ready)
     {
@@ -1146,24 +1181,13 @@ void FieldResourcePreloader::func_001DDB30(void* arg)
     }
 }
 
-void FieldClass14FEB0::func_001DFAE0()
+void FieldHermiteTrack::reset()
 {
-    unk4c = 0.0f;
-    FieldClass150090::func_001DFAE0();
+    last_value = 0.0f;
+    FieldHermiteTrackBase::reset();
 }
 
-s32 FieldClass14FEB0::func_001E1470(const float* x, const float* y, const float* z, float key)
-{
-    float y_value;
-    float z_value;
-    z_value = (z == 0) ? 0.0f : *z;
-    z = &z_value;
-    y_value = (y == 0) ? 0.0f : *y;
-    y = &y_value;
-    return func_001E02C0(x, y, z, key);
-}
-
-s32 FieldClass14FEB0::func_001E14A0(s32 index, float key, const float* x, const float* y, const float* z)
+s32 FieldHermiteTrack::append_key(const float* x, const float* y, const float* z, float key)
 {
     float y_value;
     float z_value;
@@ -1171,10 +1195,10 @@ s32 FieldClass14FEB0::func_001E14A0(s32 index, float key, const float* x, const 
     z = &z_value;
     y_value = (y == 0) ? 0.0f : *y;
     y = &y_value;
-    return func_001E0220(index, key, x, y, z);
+    return append_tangent_key(x, y, z, key);
 }
 
-s32 FieldClass14FEB0::func_001E14D0(s32 index, float key, const float* x, const float* y, const float* z)
+s32 FieldHermiteTrack::set_key(s32 index, float key, const float* x, const float* y, const float* z)
 {
     float y_value;
     float z_value;
@@ -1182,10 +1206,10 @@ s32 FieldClass14FEB0::func_001E14D0(s32 index, float key, const float* x, const 
     z = &z_value;
     y_value = (y == 0) ? 0.0f : *y;
     y = &y_value;
-    return func_001E0100(index, key, x, y, z);
+    return set_tangent_key(index, key, x, y, z);
 }
 
-void FieldClass14FEB0::func_001E1500(const float* x, const float* y, const float* z, float key)
+s32 FieldHermiteTrack::insert_key(s32 index, float key, const float* x, const float* y, const float* z)
 {
     float y_value;
     float z_value;
@@ -1193,144 +1217,155 @@ void FieldClass14FEB0::func_001E1500(const float* x, const float* y, const float
     z = &z_value;
     y_value = (y == 0) ? 0.0f : *y;
     y = &y_value;
-    func_001E0080(x, y, z, key);
+    return insert_tangent_key(index, key, x, y, z);
 }
 
-void FieldClass14FEB0::func_001DF300()
+void FieldHermiteTrack::add_key(const float* x, const float* y, const float* z, float key)
+{
+    float y_value;
+    float z_value;
+    z_value = (z == 0) ? 0.0f : *z;
+    z = &z_value;
+    y_value = (y == 0) ? 0.0f : *y;
+    y = &y_value;
+    add_tangent_key(x, y, z, key);
+}
+
+void FieldHermiteTrack::add_zero_key()
 {
     float zero = 0.0f;
-    func_001E1500(&zero, &zero, &zero, 0.0f);
+    add_key(&zero, &zero, &zero, 0.0f);
 }
 
-void FieldClass14FEB0::func_001DFA30(float* out) const
+void FieldHermiteTrack::get_rate(float* out) const
 {
-    *out = unk50;
+    *out = rate;
 }
 
-void FieldClass14FEB0::func_001DFA40(float* out) const
+void FieldHermiteTrack::get_total_change(float* out) const
 {
-    FieldArrayEntry10* entries = unk04;
+    FieldHermiteKey* entries = keys;
 
     if (entries)
     {
-        *out = entries[unk20 - 1].unk04 - entries[0].unk04;
+        *out = entries[key_count - 1].value - entries[0].value;
     }
 }
 
-FieldClass150090::~FieldClass150090()
+FieldHermiteTrackBase::~FieldHermiteTrackBase()
 {
-    func_001DFD90();
+    free_keys();
 }
 
-void FieldClass150090::func_001DFAE0()
+void FieldHermiteTrackBase::reset()
 {
-    unk04 = 0;
-    unk2a_0_3 = 1;
-    unk2a_4_7 = 1;
-    unk22 = 0;
-    unk20 = 0;
-    unk24 = -1;
-    unk18 = 0;
-    unk26 = -1;
-    unk28 = -1;
-    unk2b_0 = 0;
-    unk2b_1 = 0;
+    keys = 0;
+    before_mode = 1;
+    after_mode = 1;
+    key_capacity = 0;
+    key_count = 0;
+    search_index = -1;
+    cycle_count = 0;
+    segment_lower = -1;
+    segment_upper = -1;
+    extends_segment = 0;
+    external_keys = 0;
 }
 
 /**
  * @brief Replace the owned entry array and record its capacity, or zero capacity on failure.
  * @param count Number of entries to allocate.
  */
-void FieldClass150090::func_001DFB70(s32 count)
+void FieldHermiteTrackBase::allocate_keys(s32 count)
 {
-    unk2b_1 = 0;
-    delete[] unk04;
-    unk04 = new(0) FieldArrayEntry10[count];
-    unk22 = count;
+    external_keys = 0;
+    delete[] keys;
+    keys = new(0) FieldHermiteKey[count];
+    key_capacity = count;
 
-    if (!unk04)
+    if (!keys)
     {
-        unk22 = 0;
+        key_capacity = 0;
     }
 }
 
-void FieldClass150090::func_001DFC10(s32 value)
+void FieldHermiteTrackBase::set_before_mode(s32 value)
 {
-    unk2a_0_3 = value;
-    unk2b_0 = unk2a_0_3 == 4 || unk2a_4_7 == 4;
+    before_mode = value;
+    extends_segment = before_mode == 4 || after_mode == 4;
 }
 
-void FieldClass150090::func_001DFC70(s32 value)
+void FieldHermiteTrackBase::set_after_mode(s32 value)
 {
-    unk2a_4_7 = value;
-    unk2b_0 = unk2a_0_3 == 4 || unk2a_4_7 == 4;
+    after_mode = value;
+    extends_segment = before_mode == 4 || after_mode == 4;
 }
 
-s32 FieldClass150090::func_001DFCD0() const
+s32 FieldHermiteTrackBase::get_cycle_count() const
 {
-    return unk18;
+    return cycle_count;
 }
 
-s16 FieldClass150090::func_001DFCE0() const
+s16 FieldHermiteTrackBase::get_key_count() const
 {
-    return unk20;
+    return key_count;
 }
 
-s16 FieldClass150090::func_001DFCF0() const
+s16 FieldHermiteTrackBase::get_key_capacity() const
 {
-    return unk22;
+    return key_capacity;
 }
 
-s32 FieldClass150090::func_001DFD00(const float* x, const float* y, const float* z, float key)
-{
-    return 0;
-}
-
-s32 FieldClass150090::func_001DFD10(s32 index, float key, const float* x, const float* y, const float* z)
+s32 FieldHermiteTrackBase::append_key_impl(const float* x, const float* y, const float* z, float key)
 {
     return 0;
 }
 
-s32 FieldClass150090::func_001DFD20(s32 index, float key, const float* x, const float* y, const float* z)
+s32 FieldHermiteTrackBase::set_key_impl(s32 index, float key, const float* x, const float* y, const float* z)
 {
     return 0;
 }
 
-void FieldClass150090::func_001DFD30(const float* x, const float* y, const float* z, float key)
+s32 FieldHermiteTrackBase::insert_key_impl(s32 index, float key, const float* x, const float* y, const float* z)
+{
+    return 0;
+}
+
+void FieldHermiteTrackBase::add_key_impl(const float* x, const float* y, const float* z, float key)
 {
 }
 
-float FieldClass150090::func_001DFD40() const
+float FieldHermiteTrackBase::get_zero_value() const
 {
     return 0.0f;
 }
 
-void FieldClass150090::func_001DFD50(float key, float* out)
+void FieldHermiteTrackBase::evaluate_to(float key, float* out)
 {
-    *out = func_001E0380(key);
+    *out = evaluate(key);
 }
 
-FieldArrayEntry10* FieldClass150090::func_001DFD80() const
+FieldHermiteKey* FieldHermiteTrackBase::get_keys() const
 {
-    return unk04;
+    return keys;
 }
 
-void FieldClass150090::func_001DFD90()
+void FieldHermiteTrackBase::free_keys()
 {
-    if (!unk2b_1)
+    if (!external_keys)
     {
-        delete[] unk04;
+        delete[] keys;
     }
 
-    unk04 = 0;
+    keys = 0;
 }
 
-float FieldClass150090::func_001DFDE0(float value) const
+float FieldHermiteTrackBase::wrap_key(float value) const
 {
-    FieldArrayEntry10* entries = unk04;
-    s32 last = unk20 - 1;
-    float first = entries[0].unk00;
-    float span = entries[last].unk00 - first;
+    FieldHermiteKey* entries = keys;
+    s32 last = key_count - 1;
+    float first = entries[0].key;
+    float span = entries[last].key - first;
     float cycles = (value - first) / span;
     s32 count;
 
@@ -1354,41 +1389,41 @@ float FieldClass150090::func_001DFDE0(float value) const
  * @param key Sort value to find.
  * @return The entry's first component, or zero when no entry matches.
  */
-float FieldClass150090::func_001DFE70(float key)
+float FieldHermiteTrackBase::find_value(float key)
 {
-    for (s32 index = 0; index < unk20; index++)
+    for (s32 index = 0; index < key_count; index++)
     {
-        if (unk04[index].unk00 == key)
+        if (keys[index].key == key)
         {
-            FieldArrayEntry10* entry = unk04 + index;
-            return entry->unk04;
+            FieldHermiteKey* entry = keys + index;
+            return entry->value;
         }
     }
 
     return 0.0f;
 }
 
-float FieldClass150090::func_001DFED0() const
+float FieldHermiteTrackBase::get_span() const
 {
     s32 last;
 
-    if (unk20 < 2)
+    if (key_count < 2)
     {
         return 0.0f;
     }
 
-    last = unk20 - 1;
-    return unk04[last].unk00 - unk04[0].unk00;
+    last = key_count - 1;
+    return keys[last].key - keys[0].key;
 }
 
-s32 FieldClass150090::func_001DFF20(float key) const
+s32 FieldHermiteTrackBase::has_key_at(float key) const
 {
-    s16 count = unk20;
+    s16 count = key_count;
     s32 i;
 
     for (i = 0; i < count; i++)
     {
-        if (key == unk04[i].unk00)
+        if (key == keys[i].key)
         {
             return 1;
         }
@@ -1397,144 +1432,144 @@ s32 FieldClass150090::func_001DFF20(float key) const
     return 0;
 }
 
-void FieldClass150090::func_001DFF70(s32 count, FieldArrayEntry10* entries)
+void FieldHermiteTrackBase::attach_keys(s32 count, FieldHermiteKey* entries)
 {
     s32 last = count - 1;
-    unk2b_1 = 1;
-    unk04 = entries;
-    unk22 = count;
-    unk20 = count;
-    unk1c = unk04[last].unk00 - unk04[0].unk00;
+    external_keys = 1;
+    keys = entries;
+    key_capacity = count;
+    key_count = count;
+    span = keys[last].key - keys[0].key;
 }
 
-s32 FieldClass14FEB0::func_001DF2E0(s32 index, float* key, float* x, float* y, float* z) const
+s32 FieldHermiteTrack::read_key(s32 index, float* key, float* x, float* y, float* z) const
 {
-    if (unk04 == 0)
+    if (keys == 0)
     {
         return 0;
     }
 
-    if (index >= unk22)
+    if (index >= key_capacity)
     {
         return 0;
     }
 
     if (key)
     {
-        *key = unk04[index].unk00;
+        *key = keys[index].key;
     }
 
     if (x)
     {
-        *x = unk04[index].unk04;
+        *x = keys[index].value;
     }
 
     if (y)
     {
-        *y = unk04[index].unk08;
+        *y = keys[index].in_tangent;
     }
 
     if (z)
     {
-        *z = unk04[index].unk0c;
+        *z = keys[index].out_tangent;
     }
 
     return 1;
 }
 
-void FieldClass14FEB0::func_001E0080(const float* x, const float* y, const float* z, float key)
+void FieldHermiteTrack::add_tangent_key(const float* x, const float* y, const float* z, float key)
 {
-    func_001DFC10(6);
-    unk08.unk04 = *x;
-    unk08.unk08 = *y;
-    unk08.unk0c = *z;
-    unk08.unk00 = key;
+    set_before_mode(6);
+    single_key.value = *x;
+    single_key.in_tangent = *y;
+    single_key.out_tangent = *z;
+    single_key.key = key;
 }
 
-s32 FieldClass14FEB0::func_001E0100(s32 index, float key, const float* x, const float* y, const float* z)
+s32 FieldHermiteTrack::insert_tangent_key(s32 index, float key, const float* x, const float* y, const float* z)
 {
     s16 count;
     s32 i;
 
-    if (unk04 == 0)
+    if (keys == 0)
     {
         return 0;
     }
 
-    count = unk20;
+    count = key_count;
 
     if (index >= count)
     {
         return 0;
     }
 
-    if (count >= unk22)
+    if (count >= key_capacity)
     {
         return 0;
     }
 
     for (i = count; i > index; i--)
     {
-        unk04[i] = unk04[i - 1];
+        keys[i] = keys[i - 1];
     }
 
-    unk04[index].unk04 = *x;
-    unk04[index].unk08 = *y;
-    unk04[index].unk0c = *z;
-    unk04[index].unk00 = key;
+    keys[index].value = *x;
+    keys[index].in_tangent = *y;
+    keys[index].out_tangent = *z;
+    keys[index].key = key;
 
-    if (index == unk20 - 1)
+    if (index == key_count - 1)
     {
-        unk1c = key - unk04[0].unk00;
+        span = key - keys[0].key;
     }
 
-    unk20++;
+    key_count++;
     return 1;
 }
 
-s32 FieldClass14FEB0::func_001E0220(s32 index, float key, const float* x, const float* y, const float* z)
+s32 FieldHermiteTrack::set_tangent_key(s32 index, float key, const float* x, const float* y, const float* z)
 {
-    if (unk04 == 0)
+    if (keys == 0)
     {
         return 0;
     }
 
-    if (index >= unk22)
+    if (index >= key_capacity)
     {
         return 0;
     }
 
-    unk04[index].unk04 = *x;
-    unk04[index].unk08 = *y;
-    unk04[index].unk0c = *z;
-    unk04[index].unk00 = key;
+    keys[index].value = *x;
+    keys[index].in_tangent = *y;
+    keys[index].out_tangent = *z;
+    keys[index].key = key;
 
-    if (index == unk20 - 1)
+    if (index == key_count - 1)
     {
-        unk1c = key - unk04[0].unk00;
+        span = key - keys[0].key;
     }
 
     return 1;
 }
 
-s32 FieldClass14FEB0::func_001E02C0(const float* x, const float* y, const float* z, float key)
+s32 FieldHermiteTrack::append_tangent_key(const float* x, const float* y, const float* z, float key)
 {
-    if (unk04 == 0)
+    if (keys == 0)
     {
         return 0;
     }
 
-    if (unk20 >= unk22)
+    if (key_count >= key_capacity)
     {
         return 0;
     }
 
-    unk04[unk20].unk04 = *x;
-    unk04[unk20].unk08 = *y;
-    unk04[unk20].unk0c = *z;
-    unk04[unk20].unk00 = key;
-    unk1c = key - unk04[0].unk00;
-    unk20++;
+    keys[key_count].value = *x;
+    keys[key_count].in_tangent = *y;
+    keys[key_count].out_tangent = *z;
+    keys[key_count].key = key;
+    span = key - keys[0].key;
+    key_count++;
     return 1;
 }
 
@@ -1543,7 +1578,7 @@ s32 FieldClass14FEB0::func_001E02C0(const float* x, const float* y, const float*
  * @param key Sort value.
  * @return Evaluated value; updates the cached value and its scaled change.
  */
-float FieldClass14FEB0::func_001E0380(float key)
+float FieldHermiteTrack::evaluate(float key)
 {
     s32 lower;
     s32 upper;
@@ -1551,24 +1586,24 @@ float FieldClass14FEB0::func_001E0380(float key)
     u8 extrapolate;
     float result;
 
-    if (!unk04 || !unk20)
+    if (!keys || !key_count)
     {
         return 0.0f;
     }
 
-    if (unk24 >= unk22)
+    if (search_index >= key_capacity)
     {
-        unk24 = 0;
+        search_index = 0;
     }
 
-    if (unk20 == 1 && (!(key < unk04[0].unk00) || unk2a_0_3 != 6))
+    if (key_count == 1 && (!(key < keys[0].key) || this->before_mode != 6))
     {
-        return unk04[0].unk04;
+        return keys[0].value;
     }
 
     extrapolate = 0;
 
-    if (key < unk04[0].unk00 && unk2a_0_3 == 6)
+    if (key < keys[0].key && this->before_mode == 6)
     {
         upper = 0;
         wrapped_key = key;
@@ -1576,22 +1611,22 @@ float FieldClass14FEB0::func_001E0380(float key)
     }
     else
     {
-        wrapped_key = func_001E1230(reinterpret_cast<FieldEntryArrayObject*>(this), key);
+        wrapped_key = reinterpret_cast<FieldHermiteTrackData*>(this)->field_hermite_track_fold_key(key);
 
-        if (unk18)
+        if (this->cycle_count)
         {
-            if (unk2a_0_3 == 0 && unk18 < 0)
+            if (this->before_mode == 0 && this->cycle_count < 0)
             {
-                return unk04[0].unk04;
+                return keys[0].value;
             }
 
-            if (unk2a_4_7 == 0 && unk18 > 0)
+            if (this->after_mode == 0 && this->cycle_count > 0)
             {
-                return unk04[unk20 - 1].unk04;
+                return keys[key_count - 1].value;
             }
         }
 
-        extrapolate = func_001E1310(reinterpret_cast<FieldEntryArrayObject*>(this), wrapped_key, &lower, &upper);
+        extrapolate = reinterpret_cast<FieldHermiteTrackData*>(this)->field_hermite_track_find_segment(wrapped_key, &lower, &upper);
 
         if (extrapolate)
         {
@@ -1601,60 +1636,60 @@ float FieldClass14FEB0::func_001E0380(float key)
 
     if (!extrapolate)
     {
-        if (unk26 != lower || unk28 != upper)
+        if (segment_lower != lower || segment_upper != upper)
         {
-            unk26 = lower;
-            unk28 = upper;
-            FieldArrayEntry10* first = lower >= 0 ? unk04 + lower : &unk08;
-            s32 last = unk20 - 1;
+            segment_lower = lower;
+            segment_upper = upper;
+            FieldHermiteKey* first = lower >= 0 ? keys + lower : &single_key;
+            s32 last = key_count - 1;
 
-            if (upper == last && ((!(key < unk04[0].unk00) && unk2a_4_7 == 2) ||
-                                (key < unk04[0].unk00 && unk2a_0_3 == 2)))
+            if (upper == last && ((!(key < keys[0].key) && after_mode == 2) ||
+                                (key < keys[0].key && before_mode == 2)))
             {
-                FieldArrayEntry10* entries = unk04;
-                unk2c.func_001E11E0(&first->unk04, &first->unk0c, &entries[0].unk04, &entries[0].unk08,
-                                   first->unk00, entries[upper].unk00);
+                FieldHermiteKey* entries = keys;
+                segment.set_segment(&first->value, &first->out_tangent, &entries[0].value, &entries[0].in_tangent,
+                                   first->key, entries[upper].key);
             }
             else if (lower < upper)
             {
-                FieldArrayEntry10* second = unk04 + upper;
-                unk2c.func_001E11E0(&first->unk04, &first->unk0c, &second->unk04, &second->unk08, first->unk00, second->unk00);
+                FieldHermiteKey* second = keys + upper;
+                segment.set_segment(&first->value, &first->out_tangent, &second->value, &second->in_tangent, first->key, second->key);
             }
             else
             {
-                FieldArrayEntry10* second = unk04 + last;
-                unk2c.func_001E11E0(&first->unk04, &first->unk0c, &second->unk04, &second->unk08, first->unk00, second->unk00);
+                FieldHermiteKey* second = keys + last;
+                segment.set_segment(&first->value, &first->out_tangent, &second->value, &second->in_tangent, first->key, second->key);
             }
         }
 
-        result = func_4B16C0(&unk2c, wrapped_key);
+        result = func_4B16C0(&segment, wrapped_key);
 
-        if (unk18 && ((unk2a_0_3 == 5 && unk18 < 0) || (unk2a_4_7 == 5 && unk18 > 0)))
+        if (this->cycle_count && ((before_mode == 5 && this->cycle_count < 0) || (after_mode == 5 && this->cycle_count > 0)))
         {
-            float delta = unk04[unk20 - 1].unk04 - unk04[0].unk04;
-            result += delta * unk18;
+            float delta = keys[key_count - 1].value - keys[0].value;
+            result += delta * cycle_count;
         }
     }
     else if (wrapped_key < key)
     {
-        s32 count = unk20;
-        FieldArrayEntry10* entries = unk04;
-        FieldArrayEntry10* last_entry = entries + (count - 1);
-        FieldArrayEntry10* previous_entry = entries + (count - 2);
-        float last_key = last_entry->unk00;
-        float previous_key = previous_entry->unk00;
-        float slope = entries[count - 1].unk08 / (last_key - previous_key);
-        result = entries[count - 1].unk04 + slope * (key - last_key);
+        s32 count = key_count;
+        FieldHermiteKey* entries = keys;
+        FieldHermiteKey* last_entry = entries + (count - 1);
+        FieldHermiteKey* previous_entry = entries + (count - 2);
+        float last_key = last_entry->key;
+        float previous_key = previous_entry->key;
+        float slope = entries[count - 1].in_tangent / (last_key - previous_key);
+        result = entries[count - 1].value + slope * (key - last_key);
     }
     else
     {
-        FieldArrayEntry10* entries = unk04;
-        float first_key = entries[0].unk00;
-        result = entries[0].unk04 + (entries[0].unk0c / (entries[1].unk00 - first_key)) * (key - first_key);
+        FieldHermiteKey* entries = keys;
+        float first_key = entries[0].key;
+        result = entries[0].value + (entries[0].out_tangent / (entries[1].key - first_key)) * (key - first_key);
     }
 
-    unk50 = g_inverse_frame_ticks * (result - unk4c);
-    unk4c = result;
+    rate = g_inverse_frame_ticks * (result - last_value);
+    last_value = result;
     return result;
 }
 
@@ -1675,7 +1710,7 @@ s32 FieldResourcePreloader::poll_request_release()
         {
             const FieldResourceRequest* record = records + i;
 
-            if (!record->unk08_0)
+            if (!record->borrows_buffer)
             {
                 u32 byte_count = record->byte_capacity;
                 u32 buffer_address = record->buffer_address();
@@ -1743,12 +1778,12 @@ void FieldResourcePreloader::update_requests(s32 flag)
         {
             FlushCache(0);
             FieldPreloadRequest* record = &requests[current_request];
-            void* buffer = field_allocate_preload_buffer(this, (record->byte_capacity + 0x7FF) & ~0x7FF, 1);
+            void* buffer = field_allocate_preload_buffer((record->byte_capacity + 0x7FF) & ~0x7FF, 1);
 
             if (buffer)
             {
                 record->buffer_base = (u32)buffer;
-                record->unk08_0 = 0;
+                record->borrows_buffer = 0;
                 start_current_read();
             }
         }
@@ -1775,7 +1810,7 @@ void FieldResourcePreloader::update_requests(s32 flag)
 
             if (!resident_find_resource_request(g_resource_queue, record->file_key, buffer_address, 0x80000000, byte_count, 0) && !field_records_blocked())
             {
-                func_001DDB30(0);
+                on_notify(0);
             }
         }
 
@@ -1847,7 +1882,7 @@ void FieldResourcePreloader::update_requests(s32 flag)
 
         if (done)
         {
-            func_001DD7B0();
+            release();
         }
 
         break;
@@ -1884,7 +1919,7 @@ void FieldResourcePreloader::advance_requests()
         {
             current_request++;
 
-            if (!requests[current_request].unk16_0)
+            if (!requests[current_request].is_loaded)
             {
                 break;
             }
@@ -1905,14 +1940,13 @@ void FieldResourcePreloader::advance_requests()
 
 /**
  * @brief Allocate a 128-byte-aligned buffer, retrying after other listed loaders release storage.
- * @param loader Loader attached to the resource list.
  * @param size Requested buffer size in bytes.
  * @param mode Nonzero for the library allocator, zero for the resident allocator.
  * @return Allocated buffer, or null when allocation or recovery fails after at most eight attempts.
  */
-void* field_allocate_preload_buffer(FieldListObject* loader, u32 size, s32 mode)
+void* FieldListObject::field_allocate_preload_buffer(u32 size, s32 mode)
 {
-    FieldResourceLoaderList* manager = static_cast<FieldResourceLoaderList*>(loader->owner);
+    FieldResourceLoaderList* manager = static_cast<FieldResourceLoaderList*>(owner);
 
     for (s32 attempt = 0; attempt < 8; attempt++)
     {
@@ -1933,7 +1967,7 @@ void* field_allocate_preload_buffer(FieldListObject* loader, u32 size, s32 mode)
             return result;
         }
 
-        if (manager->node_count == 1 || !field_reclaim_loader_buffers(manager, loader))
+        if (manager->node_count == 1 || !field_reclaim_loader_buffers(manager, this))
         {
             break;
         }
@@ -1942,44 +1976,44 @@ void* field_allocate_preload_buffer(FieldListObject* loader, u32 size, s32 mode)
     return 0;
 }
 
-void FieldClass159960::func_001E11E0(const float* a, const float* b, const float* c, const float* d, float start, float end)
+void FieldHermiteSegment::set_segment(const float* a, const float* b, const float* c, const float* d, float start, float end)
 {
-    unk00 = *a;
-    unk10 = start;
-    unk08 = *b;
-    unk04 = *c;
-    unk14 = end;
-    unk0c = *d;
-    unk18 = end - start;
+    start_value = *a;
+    start_key = start;
+    start_tangent = *b;
+    end_value = *c;
+    end_key = end;
+    end_tangent = *d;
+    key_span = end - start;
 
-    if (unk18 == 0.0f)
+    if (key_span == 0.0f)
     {
-        unk18 = 1.0f;
+        key_span = 1.0f;
     }
 }
 
-float func_001E1230(FieldEntryArrayObject* object, float key)
+float FieldHermiteTrackData::field_hermite_track_fold_key(float key)
 {
-    float first = object->unk04[0].unk00;
-    float cycles = (key - first) / object->unk1c;
+    float first = keys[0].key;
+    float cycles = (key - first) / span;
 
     if (key < first)
     {
         cycles -= 1.0f;
     }
 
-    object->unk18 = cycles;
+    cycle_count = cycles;
 
-    if (object->unk18 != 0)
+    if (cycle_count != 0)
     {
-        float result = key - object->unk18 * object->unk1c;
+        float result = key - cycle_count * span;
 
-        if ((object->unk2a_0_3 == 3 && object->unk18 < 0) || (object->unk2a_4_7 == 3 && object->unk18 > 0))
+        if ((before_mode == 3 && cycle_count < 0) || (after_mode == 3 && cycle_count > 0))
         {
-            s32 index = object->unk20 - 1;
-            float last = object->unk04[index].unk00;
+            s32 index = key_count - 1;
+            float last = keys[index].key;
 
-            if (object->unk18 & 1)
+            if (cycle_count & 1)
             {
                 result = first + (last - result);
             }
@@ -1993,48 +2027,47 @@ float func_001E1230(FieldEntryArrayObject* object, float key)
 
 /**
  * @brief Find the segment containing a key, or select endpoint extrapolation.
- * @param object Keyframe track.
  * @param key Sort value.
  * @param lower Receives the lower entry index.
  * @param upper Receives the upper entry index.
  * @return Nonzero when the key requires endpoint extrapolation.
  */
-u8 func_001E1310(FieldEntryArrayObject* object, float key, s32* lower, s32* upper)
+u8 FieldHermiteTrackData::field_hermite_track_find_segment(float key, s32* lower, s32* upper)
 {
     s32 index;
     s32 count;
     s32 next;
 
-    if (object->unk2b_0)
+    if (extends_segment)
     {
-        if (object->unk2a_0_3 == 4 && object->unk18 < 0)
+        if (before_mode == 4 && cycle_count < 0)
         {
             *lower = 0;
             *upper = 1;
-            object->unk24 = 0;
+            search_index = 0;
             return 1;
         }
 
-        if (object->unk2a_4_7 == 4 && object->unk18 > 0)
+        if (after_mode == 4 && cycle_count > 0)
         {
-            *lower = object->unk20 - 2;
-            *upper = object->unk20 - 1;
-            object->unk24 = object->unk20 - 2;
+            *lower = key_count - 2;
+            *upper = key_count - 1;
+            search_index = key_count - 2;
             return 1;
         }
     }
 
-    index = object->unk24;
-    count = object->unk20;
+    index = search_index;
+    count = key_count;
 
-    while (index > 0 && key < object->unk04[index].unk00)
+    while (index > 0 && key < keys[index].key)
     {
         index--;
     }
 
     index = clamp_low(index, 0);
 
-    while ((next = index + 1) < count && !(key < object->unk04[next].unk00))
+    while ((next = index + 1) < count && !(key < keys[next].key))
     {
         index++;
     }
@@ -2050,26 +2083,26 @@ u8 func_001E1310(FieldEntryArrayObject* object, float key, s32* lower, s32* uppe
         *upper = index + 1;
     }
 
-    object->unk24 = index;
+    search_index = index;
     return 0;
 }
 
-s32 FieldClass150090::func_001E1470(const float* x, const float* y, const float* z, float key)
+s32 FieldHermiteTrackBase::append_key(const float* x, const float* y, const float* z, float key)
 {
-    return func_001DFD00(x, y, z, key);
+    return append_key_impl(x, y, z, key);
 }
 
-s32 FieldClass150090::func_001E14A0(s32 index, float key, const float* x, const float* y, const float* z)
+s32 FieldHermiteTrackBase::set_key(s32 index, float key, const float* x, const float* y, const float* z)
 {
-    return func_001DFD10(index, key, x, y, z);
+    return set_key_impl(index, key, x, y, z);
 }
 
-s32 FieldClass150090::func_001E14D0(s32 index, float key, const float* x, const float* y, const float* z)
+s32 FieldHermiteTrackBase::insert_key(s32 index, float key, const float* x, const float* y, const float* z)
 {
-    return func_001DFD20(index, key, x, y, z);
+    return insert_key_impl(index, key, x, y, z);
 }
 
-void FieldClass150090::func_001E1500(const float* x, const float* y, const float* z, float key)
+void FieldHermiteTrackBase::add_key(const float* x, const float* y, const float* z, float key)
 {
-    func_001DFD30(x, y, z, key);
+    add_key_impl(x, y, z, key);
 }

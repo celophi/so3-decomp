@@ -3,6 +3,7 @@
 
 #include "types.h"
 #include "overlays/1070-00/text_00244310.h"
+#include "overlays/1067-00/buffer_slots.h"
 
 /** Partial receiver whose flag byte is at offset 0x70. */
 typedef struct FieldByteFlags70
@@ -32,18 +33,6 @@ typedef struct FieldResetState40
     s16 unk4e;
     s16 unk50;
 } FieldResetState40;
-
-/** Partial receiver containing an allocation table and three buffer slots. */
-typedef struct FieldBufferSlots
-{
-    u8 unk00[0x14];
-    void* unk14[64];
-    void* unk114;
-    s32 unk118;
-    void* unk11c[3];
-    void* unk128[3];
-    s32 unk134[3];
-} FieldBufferSlots;
 
 /** One entry of the float-pair sequence. */
 typedef struct FieldFloatPairEntry
@@ -102,7 +91,6 @@ typedef struct FieldFlagOwner4C
     FieldFlagTarget4D* unk4c;
 } FieldFlagOwner4C;
 
-
 /** Partial receiver containing two pointers and halfword and byte state. */
 typedef struct FieldResetStateCC
 {
@@ -149,13 +137,6 @@ typedef struct FieldResourceStateValues
     u8 unk07;
 } FieldResourceStateValues;
 
-/** Partial header of a variable-length resource record. */
-typedef struct FieldResourceRecord
-{
-    u8 unk00[0xC];
-    u32 next_offset;
-} FieldResourceRecord;
-
 /** Partial target exposing the byte written by func_002E63D0. */
 typedef struct FieldByteTargetCB
 {
@@ -170,7 +151,6 @@ typedef struct FieldByteTargetOwner10
     FieldByteTargetCB* unk10;
 } FieldByteTargetOwner10;
 
-#ifdef __cplusplus
 /** Partial receiver of kind 0x4000 with primary vtable at 0x176230. */
 class FieldClass176230 : public LibReceiver4DD1F0
 {
@@ -183,10 +163,6 @@ public:
 
     u8 unk210[0x90];
 };
-#endif
-
-#ifdef __cplusplus
-extern "C" {
 
 /** Initialize the receiver and select state 3. */
 void* func_002EF540(void* object);
@@ -240,9 +216,6 @@ void func_002F43C0(void* object);
  */
 void func_002EC930(void* list, u32 key);
 
-#endif
-
-
 /**
  * @brief Call the shared no-argument helper at 0x001FDB60.
  */
@@ -271,8 +244,7 @@ void func_002EE2B0(void* object);
  * @param object Receiver containing the helper subobject.
  * @param enabled Nonzero selects the helper call.
  */
-void func_002E7E70(void* object, s32 enabled);
-
+void field_queue_window_removal(void* object, s32 enabled);
 
 /**
  * @brief Set bit zero of the receiver's flag byte at offset 0x28.
@@ -305,22 +277,6 @@ void func_002F2080(FieldByteFlags70* object);
  * @param object Receiver to reset.
  */
 void func_002F43F0(FieldResetState40* object);
-
-/**
- * @brief Read the size of an indexed buffer slot.
- * @param object Receiver containing the slots.
- * @param index Slot index, from 0 through 2.
- * @return The stored buffer size.
- */
-s32 func_002EBA80(const FieldBufferSlots* object, s32 index);
-
-/**
- * @brief Read the aligned pointer of an indexed buffer slot.
- * @param object Receiver containing the slots.
- * @param index Slot index, from 0 through 2.
- * @return The stored aligned buffer pointer.
- */
-void* func_002EBA90(const FieldBufferSlots* object, s32 index);
 
 /**
  * @brief Store reset parameters, restore two floats, and clear transient state.
@@ -362,21 +318,12 @@ void func_002EA0E0(FieldFlagOwner4C* object);
 void func_002F4550(FieldFloatSequenceState* object, FieldFloatPairEntry* values, s32 count, float first, float second);
 
 /**
- * @brief Store a size and install the allocation if the size is positive and the slot is empty.
- * @param object Receiver containing the allocation slot.
- * @param allocation Allocation to install.
- * @param size Allocation size to store.
- * @return One if the allocation was installed, otherwise zero.
- */
-u8 func_002EBBA0(FieldBufferSlots* object, void* allocation, s32 size);
-
-/**
  * @brief Read an allocation pointer rounded up to a 128-byte boundary.
  * @param object Receiver containing the allocation table.
  * @param index Allocation index.
  * @return The aligned pointer, or null if the index is outside the table.
  */
-void* func_002EBBE0(const FieldBufferSlots* object, u8 index);
+void* field_get_aligned_allocation(const FieldBufferSlots* object, u8 index);
 
 /**
  * @brief Clear two pointers and the associated halfword and byte state.
@@ -401,23 +348,6 @@ s32 func_002EFA70(const FieldResourceSlots* object, s32 index, FieldResourceStat
  * @return The slot index, or minus one if every slot is occupied.
  */
 s32 func_002EFAF0(FieldResourceSlots* object, void* resource, void* target);
-
-/**
- * @brief Find an indexed record by following relative offsets in the aligned resource allocation.
- * @param object Receiver containing the resource allocation.
- * @param index Zero-based record index.
- * @return The record header, or null if the allocation or indexed record is absent.
- */
-FieldResourceRecord* func_002EBB20(const FieldBufferSlots* object, s32 index);
-
-/**
- * @brief Install an allocation into an empty table entry.
- * @param object Receiver containing the allocation table.
- * @param allocation Non-null allocation to install.
- * @param index Table index, from 0 through 63.
- * @return One if the allocation was installed, otherwise zero.
- */
-u8 func_002EBCA0(FieldBufferSlots* object, void* allocation, u8 index);
 
 /**
  * @brief Perform no work.
@@ -571,9 +501,5 @@ s32 func_002F2280(void* object);
  * @return Always 14.
  */
 s32 func_002F34A0(void* object);
-
-#ifdef __cplusplus
-}
-#endif
 
 #endif

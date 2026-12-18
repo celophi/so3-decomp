@@ -4,9 +4,7 @@
 #include "types.h"
 #include "overlays/1067-00/development_line_target.h"
 #include "overlays/1067-00/menu_controller.h"
-#ifdef __cplusplus
-class FieldClass15BB90;
-#endif
+class FieldStatusModelWindow;
 
 struct FieldClass15AE70;
 struct FieldRecordSelection;
@@ -17,7 +15,6 @@ typedef FieldListNode ItemCreationListNode;
 
 typedef FieldCountedList ItemCreationCountedList;
 
-#ifdef __cplusplus
 /** @brief Counted display list owning its head and value nodes. */
 class ItemCreationClass187A60 : public ItemCreationCountedList
 {
@@ -28,15 +25,11 @@ public:
     /** @brief Release the list nodes and head node. */
     virtual ~ItemCreationClass187A60();
 };
-#endif
 
 /** Partial item creation state with inventor assignments, workshop selections and development lines. */
 typedef struct ItemCreationSelectedDisplayState
-#ifdef __cplusplus
     : public FieldClass153E30
-#endif
 {
-#ifdef __cplusplus
     /** @brief Initialize the selected-display windows and resource state. */
     ItemCreationSelectedDisplayState();
 
@@ -44,7 +37,7 @@ typedef struct ItemCreationSelectedDisplayState
     virtual ~ItemCreationSelectedDisplayState();
 
     /** @brief Save workshop lines and append the selection state to the resident queue. */
-    virtual void func_001DD7B0();
+    virtual void release();
 
     /**
      * @brief Report this object's default list kind.
@@ -128,9 +121,7 @@ typedef struct ItemCreationSelectedDisplayState
      * @return One.
      */
     virtual s32 init_windows();
-#else
-    u8 unk00[0x34];
-#endif
+
     u32 unk34;
     u8 window_setup_ready;
     u8 unk39[3];
@@ -216,12 +207,7 @@ typedef struct ItemCreationSelectedDisplayState
     s8 unk191[3][3];
     u8 development_processing_enabled;
     u8 contracted_inventor_tally;
-    /** @brief Window used to display keyed resources. */
-#ifdef __cplusplus
-    FieldClass15BB90* resource_window;
-#else
-    struct FieldStatus14* resource_window;
-#endif
+    FieldStatusModelWindow* resource_window;
     s32 pending_resource_key;
     s32 pending_secondary_resource_key;
     u8 resource_window_release_pending;
@@ -229,12 +215,7 @@ typedef struct ItemCreationSelectedDisplayState
     s32 inventor_resource_countdown;
     u8 dialog_line_index;
     u8 line_stopped[3];
-    /** @brief Development target for each workshop line, or null. */
-#ifdef __cplusplus
     ItemCreationClass184EF0* line_targets[3];
-#else
-    struct FieldStateTargets* line_targets[3];
-#endif
     u8 line_skill_ids[3];
     u8 line_plan_modes[3];
     u8 unk1c6[2];
@@ -254,29 +235,27 @@ typedef struct ItemCreationSelectedDisplayState
 typedef struct ItemCreationFloatPair
 {
     float unk00[2];
-#ifdef __cplusplus
+
     /** @brief Clear the two coordinates. */
     ItemCreationFloatPair()
     {
         unk00[1] = 0.0f;
         unk00[0] = 0.0f;
     }
-#endif
 } ItemCreationFloatPair;
 
 /** Partial selection state with twelve float pairs and a byte permutation. */
 typedef struct ItemCreationSelection
 {
-#ifdef __cplusplus
     /** @brief Initialize the selection coordinates and enabled slots. */
     ItemCreationSelection();
-#endif
+
     ItemCreationFloatPair workshop_map_positions[12];
     u8 workshop_selection_flags[12];
     u8 selected_workshop_id;
     u8 workshop_navigation_indices[12];
     u8 unk79;
-#ifdef __cplusplus
+
     virtual ~ItemCreationSelection()
     {
     }
@@ -289,14 +268,7 @@ typedef struct ItemCreationSelection
 
     /** @brief Initialize the float pairs and selection order. */
     virtual void func_slot10();
-#else
-    void* unk7c;
-#endif
 } ItemCreationSelection;
-
-#ifdef __cplusplus
-extern "C" {
-#endif
 
 /**
  * @brief Select or cancel an inventor slot, swapping inventor codes after the second selection.
@@ -637,9 +609,5 @@ void func_0036C080(ItemCreationSelectedDisplayState* object, s32 index, u32 valu
  * @param object Selection state containing development lines and assigned inventor codes.
  */
 void item_creation_schedule_inventor_resource(ItemCreationSelectedDisplayState* object);
-
-#ifdef __cplusplus
-}
-#endif
 
 #endif

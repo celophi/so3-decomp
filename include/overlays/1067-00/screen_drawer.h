@@ -3,18 +3,11 @@
 
 #include "types.h"
 
-#ifdef __cplusplus
-class FieldClass159AA0;
+class FieldMenuDisplay;
 class LibCameraContext;
-#else
-typedef struct FieldClass159AA0 FieldClass159AA0;
-typedef struct LibCameraContext LibCameraContext;
-#endif
-
-#ifdef __cplusplus
 
 /** Owner of a display context whose byte at 0x09 reports readiness, with vtable D_159AA0 in main data. */
-class FieldClass159AA0
+class FieldMenuDisplay
 {
 public:
     LibCameraContext* display;
@@ -24,11 +17,22 @@ public:
     u32 unk0c;
 
     /** @brief Start with no display and every state clear. */
-    FieldClass159AA0();
+    FieldMenuDisplay();
 
     /** @brief Delete the display. */
-    virtual ~FieldClass159AA0();
+    virtual ~FieldMenuDisplay();
+
+    /**
+     * @brief Clear the used VRAM to black, one 256x256 32-bit block per 0x40 pages, waiting for each upload.
+     */
+    void clear_vram();
+
+    /**
+     * @brief Replace the field display with a 640x224 one for the menu screen, then rebuild the texture cache, the field
+     *        runtime, the scene camera's screen bounds and the screen text.
+     * @return One on success, zero when the display cannot be created or the context has no character names.
+     */
+    u8 enter_menu_display();
 };
-#endif
 
 #endif

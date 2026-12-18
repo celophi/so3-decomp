@@ -5,43 +5,16 @@
 #include "overlays/1067-00/field_packet.h"
 #include "overlays/1067-00/selection_widgets.h"
 
-#ifdef __cplusplus
-class FieldClass15BBB0;
-struct FieldClass15BBB0Marker;
+class FieldMarkerOverlay;
+struct FieldScreenMarker;
 struct FieldVec4A;
-#else
-typedef struct FieldClass15BBB0 FieldClass15BBB0;
-typedef struct FieldClass15BBB0Marker FieldClass15BBB0Marker;
-typedef struct FieldVec4A FieldVec4A;
-#endif
 
-#ifdef __cplusplus
-extern "C" {
-
-/**
- * @brief Advance a marker's timer: count an expiring marker down, swing a pulsing one between 15 and 30, or fade a
- * plain one in up to 30.
- * @param marker Marker to advance.
- */
-void func_002FE8C0(FieldClass15BBB0Marker* marker);
-
-/**
- * @brief Add the texture state packet to the object's packet: TEXFLUSH, TEXCLUT, TEX1_2, ALPHA_2, TEST_2 and TEXA.
- * @param object Field camera overlay whose packet to extend.
- */
-void func_002FEC10(FieldClass15BBB0* object);
-
-}
-#endif
-
-#ifdef __cplusplus
-
-/** Stop receiver inside FieldClass15BBB0, with vtable D_15BC40 in main data. */
-class FieldClass15BC40 : public FieldClass1DD400
+/** Stop receiver inside FieldMarkerOverlay, with vtable D_15BC40 in main data. */
+class FieldMarkerStopReceiver : public FieldCallback
 {
 public:
     /** @brief Start with no stop request. */
-    FieldClass15BC40()
+    FieldMarkerStopReceiver()
     {
         requested = 0;
     }
@@ -50,17 +23,23 @@ public:
      * @brief Flag the stop request.
      * @param argument Unused.
      */
-    virtual void func_001DDB30(void* argument);
+    virtual void on_notify(void* argument);
 
     u8 requested;
     u8 unk05[3];
 };
 
 /** Timed screen marker drawn by the field camera overlay, keyed by a kind byte. */
-struct FieldClass15BBB0Marker
+struct FieldScreenMarker
 {
+    /**
+     * @brief Advance a marker's timer: count an expiring marker down, swing a pulsing one between 15 and 30, or fade a
+     * plain one in up to 30.
+     */
+    void advance_timer();
+
     /** @brief Start as a free slot. */
-    FieldClass15BBB0Marker()
+    FieldScreenMarker()
     {
         kind = -1;
         timer = 0.0f;
@@ -82,13 +61,13 @@ struct FieldClass15BBB0Marker
 };
 
 /** Camera transform that draws through its own packet buffer on VIF1. */
-class FieldClass15BBB0 : public LibTransformOwner, public DmaSubmission
+class FieldMarkerOverlay : public LibTransformOwner, public DmaSubmission
 {
 public:
-    FieldClass15BBB0();
+    FieldMarkerOverlay();
 
     /** @brief Free the buffers and the packet buffer, and clear the context's camera flag. */
-    virtual ~FieldClass15BBB0();
+    virtual ~FieldMarkerOverlay();
 
     /**
      * @brief Report this object's default list kind.
@@ -121,8 +100,20 @@ public:
      */
     virtual void submit_dma(u32 channel);
 
-    FieldClass15BC40 receiver;
-    FieldClass15BBB0Marker markers[4];
+    /**
+     * @brief Show a marker of the given kind unless one is already up, in the first free slot.
+     * @param kind Marker kind; picks the height.
+     * @param pulsing Whether the marker pulses.
+     */
+    void show_marker(s8 kind, bool pulsing);
+
+    /**
+     * @brief Add the texture state packet to the object's packet: TEXFLUSH, TEXCLUT, TEX1_2, ALPHA_2, TEST_2 and TEXA.
+     */
+    void add_texture_state();
+
+    FieldMarkerStopReceiver receiver;
+    FieldScreenMarker markers[4];
     u8 unkec[0x44];
     u8 chain[0x840];
     s32 left;
@@ -131,7 +122,7 @@ public:
     s32 bottom;
     u8* unk980[6];
     u32 unk998;
-    FieldClass1525F0* packet;
+    FieldGsPacket* packet;
     void* packet_start;
     DmaSourceTag* chain_cursor;
     u32* vif_flush;
@@ -157,6 +148,5 @@ public:
     u8 unk9fd_3_7 : 5;
     u8 unk9fe[2];
 };
-#endif
 
 #endif

@@ -25,7 +25,6 @@
 
 typedef struct ItemCreationCategoryRecord ItemCreationCategoryRecord;
 
-#ifdef __cplusplus
 struct ItemCreationAllocationRecord;
 class EquipController;
 class EquipItemListWindow;
@@ -160,7 +159,7 @@ class EquipExitConfirmWindow : public FieldClass15AE70
          */
         virtual void func_slotf4(s16 selected);
 
-        FieldObject23CEA0* grid;
+        FieldGridSelector* grid;
         s16 selected;
 };
 
@@ -628,7 +627,7 @@ class EquipController : public FieldClass153E30
         virtual s32 get_default_list_kind();
 
         /** @brief Submit the State to the resident object queue. */
-        virtual void func_001DD7B0();
+        virtual void release();
 
         /**
          * @brief Allocate and initialize the State's record selection.
@@ -793,7 +792,7 @@ class EquipSlotWindow : public FieldClass15AE70
         LibDrawWidget* empty_labels[4];
         void* unkf4;
         void* parameter_window;
-        FieldClass153130* equipment_slot_selector;
+        FieldSelectionWidget* equipment_slot_selector;
         FieldClass15AE70* comparison_window;
         FieldClass15AD40* item_list;
         u16 active_slot;
@@ -951,9 +950,6 @@ class EquipItemListWindow : public FieldClass15AD40
         FieldClass15AE70* comparison_window;
 };
 
-extern "C" {
-#endif
-
 /**
  * @brief Add an item type ID to the end of the list.
  * @param list List to append to.
@@ -1037,9 +1033,5 @@ void clear_new_item_types(EquipNewItemTypeList* list);
  * @param list List whose nodes should be released.
  */
 void clear_item_types(EquipItemTypeList* list);
-
-#ifdef __cplusplus
-}
-#endif
 
 #endif

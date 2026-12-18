@@ -11,5 +11,5 @@
 @4@windows_ready__15SkillControllerFv = 0x0035CC90;
 @4@get_resource_slot__15SkillControllerFv = 0x0035CCA0;
 @4@func_00264110__15SkillControllerFv = 0x0035CCB0;
-@4@func_001DD7B0__15SkillControllerFv = 0x0035CCC0;
+@4@release__15SkillControllerFv = 0x0035CCC0;
 @4@__dt__15SkillControllerFv = 0x0035CCD0;

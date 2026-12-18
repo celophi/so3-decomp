@@ -4,21 +4,10 @@
 #include "types.h"
 #include "overlays/1067-00/menu_manager.h"
 
-#ifdef __cplusplus
 struct FieldBytePtr10;
 class FieldClass15AE70;
 struct FieldObjectCE8D0;
 class LibContainer;
-#else
-typedef struct FieldBytePtr10 FieldBytePtr10;
-typedef struct FieldClass15AE70 FieldClass15AE70;
-typedef struct FieldObjectCE8D0 FieldObjectCE8D0;
-typedef struct LibContainer LibContainer;
-#endif
-
-#ifdef __cplusplus
-extern "C" {
-#endif
 
 /**
  * @brief Store a byte in the selected object when present.
@@ -51,14 +40,9 @@ s32 func_002CE760(FieldClass15AE70* object, u32 associated, s32 first, s32 secon
  * @return One when the nested display is present and the source word is nonzero, or zero otherwise.
  */
 s32 func_002CE8D0(FieldObjectCE8D0* object, u32 associated, float x, float y, s32 code);
-#ifdef __cplusplus
-}
-#endif
-
-#ifdef __cplusplus
 
 /** Partial interface of Field's window base, primary vtable 0x15AE70 (destructor in Field). */
-class FieldClass15AE70 : public FieldClass150050
+class FieldClass15AE70 : public FieldObjectRoot
 {
 public:
     /** Construct the window base and its members (out of line in Field). */
@@ -308,6 +292,5 @@ public:
     float unka0;
     float unka4;
 };
-#endif
 
 #endif

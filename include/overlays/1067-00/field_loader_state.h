@@ -5,7 +5,6 @@
 #include "overlays/lib/battle_setup.h"
 #include "sdk/main/libc_guess_0013A4C0.h"
 
-#ifdef __cplusplus
 /** Eight-byte retained resource-loader command. */
 struct FieldLoaderCommand
 {
@@ -52,6 +51,5 @@ struct FieldLoaderState
     u8 unk17e4;
     u8 unk17e5[0xB];
 };
-#endif
 
 #endif

@@ -4,14 +4,12 @@
 #include "types.h"
 #include "overlays/lib/camera_packet.h"
 
-#ifdef __cplusplus
-
 /** Transform list used by the field context. */
-class FieldClass1534B0 : public LibClass178FC0
+class FieldTransformList : public LibClass178FC0
 {
 public:
     /** @brief Initialize the transform list and its packet buffer. */
-    FieldClass1534B0()
+    FieldTransformList()
     {
         type_id = 0x4100;
 
@@ -21,7 +19,7 @@ public:
     }
 
     /** @brief Remove every object from the list. */
-    virtual ~FieldClass1534B0();
+    virtual ~FieldTransformList();
 
     /** @brief Centre the bounding sphere on the context object's position, then update the list. */
     virtual void update();
@@ -34,6 +32,5 @@ public:
 
     LibVector4 unk120;
 };
-#endif
 
 #endif

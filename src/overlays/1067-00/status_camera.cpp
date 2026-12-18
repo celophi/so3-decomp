@@ -1,5 +1,6 @@
 #include "include_asm.h"
 #include "main/resident_data.h"
+#include "sdk/main/libcdvd_00130000.h"
 #include "overlays/1067-00/status_camera.h"
 #include "overlays/1067-00/field_camera.h"
 #include "overlays/1067-00/field_change.h"
@@ -17,8 +18,6 @@
 #include "overlays/1067-00/field_random.h"
 #include "overlays/lib/color_fade.h"
 
-extern "C" void* D_001B6610;
-
 /** GS A+D packet that flushes the texture cache and sets context 2's texture, blend and test state. */
 struct FieldTextureStatePacket
 {
@@ -30,19 +29,19 @@ struct FieldTextureStatePacket
  * @brief Report this object's default list kind.
  * @return Always 3.
  */
-s32 FieldClass15BBB0::get_default_list_kind()
+s32 FieldMarkerOverlay::get_default_list_kind()
 {
     return 3;
 }
 
 /** @brief Draw in bucket 9. */
-void FieldClass15BBB0::set_default_draw_bucket()
+void FieldMarkerOverlay::set_default_draw_bucket()
 {
     draw_bucket = 9;
 }
 
 /** @brief Detach the object and add it to the resident release queue. */
-void FieldClass15BBB0::destroy()
+void FieldMarkerOverlay::destroy()
 {
     lib_object_detach_owner(this);
     resident_enqueue_object(g_resident_release_queues, this);
@@ -52,7 +51,7 @@ void FieldClass15BBB0::destroy()
  * @brief Free a marker slot.
  * @param marker Marker to clear.
  */
-static inline void clear_marker(FieldClass15BBB0Marker* marker)
+static inline void clear_marker(FieldScreenMarker* marker)
 {
     marker->kind = -1;
     marker->timer = 0.0f;
@@ -64,69 +63,67 @@ static inline void clear_marker(FieldClass15BBB0Marker* marker)
 /**
  * @brief Advance a marker's timer: count an expiring marker down, swing a pulsing one between 15 and 30, or fade a
  * plain one in up to 30.
- * @param marker Marker to advance.
  */
-extern "C" void func_002FE8C0(FieldClass15BBB0Marker* marker)
+void FieldScreenMarker::advance_timer()
 {
-    if (marker->kind == -1)
+    if (kind == -1)
     {
         return;
     }
 
-    if (marker->expiring)
+    if (expiring)
     {
-        marker->timer -= g_frame_ticks;
+        timer -= g_frame_ticks;
 
-        if (marker->timer <= 0.0f)
+        if (timer <= 0.0f)
         {
-            clear_marker(marker);
+            clear_marker(this);
         }
     }
-    else if (marker->pulsing)
+    else if (pulsing)
     {
-        if (marker->fading)
+        if (fading)
         {
-            marker->timer -= 0.25f * g_frame_ticks;
+            timer -= 0.25f * g_frame_ticks;
 
-            if (marker->timer <= 15.0f)
+            if (timer <= 15.0f)
             {
-                marker->timer = 15.0f;
-                marker->fading = 0;
+                timer = 15.0f;
+                fading = 0;
             }
         }
         else
         {
-            marker->timer += 0.25f * g_frame_ticks;
+            timer += 0.25f * g_frame_ticks;
 
-            if (marker->timer >= 30.0f)
+            if (timer >= 30.0f)
             {
-                marker->timer = 30.0f;
-                marker->fading = 1;
+                timer = 30.0f;
+                fading = 1;
             }
         }
     }
-    else if (marker->timer < 30.0f)
+    else if (timer < 30.0f)
     {
-        marker->timer += g_frame_ticks;
+        timer += g_frame_ticks;
 
-        if (marker->timer > 30.0f)
+        if (timer > 30.0f)
         {
-            marker->timer = 30.0f;
+            timer = 30.0f;
         }
     }
 }
 
 /**
  * @brief Show a marker of the given kind unless one is already up, in the first free slot.
- * @param object Window that owns the markers.
  * @param kind Marker kind; picks the height.
  * @param pulsing Whether the marker pulses.
  */
-extern "C" void func_002FEA60(FieldClass15BBB0* object, s8 kind, bool pulsing)
+void FieldMarkerOverlay::show_marker(s8 kind, bool pulsing)
 {
     for (s32 i = 0; i < 4; i++)
     {
-        if (object->markers[i].kind == kind)
+        if (markers[i].kind == kind)
         {
             return;
         }
@@ -134,32 +131,32 @@ extern "C" void func_002FEA60(FieldClass15BBB0* object, s8 kind, bool pulsing)
 
     for (s32 i = 0; i < 4; i++)
     {
-        if (object->markers[i].kind == -1)
+        if (markers[i].kind == -1)
         {
-            object->markers[i].kind = -1;
-            object->markers[i].timer = 0.0f;
-            object->markers[i].pulsing = false;
-            object->markers[i].fading = false;
-            object->markers[i].expiring = false;
-            object->markers[i].kind = kind;
-            object->markers[i].pulsing = pulsing;
+            markers[i].kind = -1;
+            markers[i].timer = 0.0f;
+            markers[i].pulsing = false;
+            markers[i].fading = false;
+            markers[i].expiring = false;
+            markers[i].kind = kind;
+            markers[i].pulsing = pulsing;
 
-            if (object->unk9c4 != 0x8D0)
+            if (unk9c4 != 0x8D0)
             {
                 switch (kind)
                 {
                 case 2:
-                    object->markers[i].x = 0x2C;
-                    object->markers[i].y = 0x144;
+                    markers[i].x = 0x2C;
+                    markers[i].y = 0x144;
                     return;
                 case 4:
                 case 5:
-                    object->markers[i].x = 0x2C;
-                    object->markers[i].y = 0x124;
+                    markers[i].x = 0x2C;
+                    markers[i].y = 0x124;
                     return;
                 default:
-                    object->markers[i].x = 0x2C;
-                    object->markers[i].y = 0x2C;
+                    markers[i].x = 0x2C;
+                    markers[i].y = 0x2C;
                     return;
                 }
             }
@@ -168,16 +165,16 @@ extern "C" void func_002FEA60(FieldClass15BBB0* object, s8 kind, bool pulsing)
                 switch (kind)
                 {
                 case 2:
-                    object->markers[i].x = 0x149;
-                    object->markers[i].y = 0x144;
+                    markers[i].x = 0x149;
+                    markers[i].y = 0x144;
                 case 4:
                 case 5:
-                    object->markers[i].x = 0x149;
-                    object->markers[i].y = 0x124;
+                    markers[i].x = 0x149;
+                    markers[i].y = 0x124;
                     return;
                 default:
-                    object->markers[i].x = 0x149;
-                    object->markers[i].y = 0x2C;
+                    markers[i].x = 0x149;
+                    markers[i].y = 0x2C;
                     return;
                 }
             }
@@ -189,11 +186,10 @@ extern "C" void func_002FEA60(FieldClass15BBB0* object, s8 kind, bool pulsing)
 
 /**
  * @brief Add the texture state packet to the object's packet: TEXFLUSH, TEXCLUT, TEX1_2, ALPHA_2, TEST_2 and TEXA.
- * @param object Field camera overlay whose packet to extend.
  */
-extern "C" void func_002FEC10(FieldClass15BBB0* object)
+void FieldMarkerOverlay::add_texture_state()
 {
-    FieldTextureStatePacket* state = reinterpret_cast<FieldTextureStatePacket*>(resident_packet_reserve(object->packet, 7));
+    FieldTextureStatePacket* state = reinterpret_cast<FieldTextureStatePacket*>(resident_packet_reserve(packet, 7));
 
     if (state == 0)
     {
@@ -215,14 +211,14 @@ extern "C" void func_002FEC10(FieldClass15BBB0* object)
     state->registers[4].address = GS_REGISTER_TEST_2;
     state->registers[5].data = 0x8000008080ULL;
     state->registers[5].address = GS_REGISTER_TEXA;
-    resident_packet_align_cursor(object->packet, reinterpret_cast<u8*>(state + 1));
+    resident_packet_align_cursor(packet, reinterpret_cast<u8*>(state + 1));
 }
 
 /**
  * @brief Start the object's DMA chain on channel 1 (VIF1).
  * @param channel DMA channel; unused.
  */
-void FieldClass15BBB0::submit_dma(u32 channel)
+void FieldMarkerOverlay::submit_dma(u32 channel)
 {
     dma_pending = 1;
     *D1_QWC = 0;
@@ -235,15 +231,15 @@ void FieldClass15BBB0::submit_dma(u32 channel)
  * @brief Finish the object's packet.
  * @param channel DMA channel; unused.
  */
-void FieldClass15BBB0::complete_dma(u32 channel)
+void FieldMarkerOverlay::complete_dma(u32 channel)
 {
     lib_finish_packet(this);
 }
 
 /** @brief Queue the object's DMA submission. */
-void FieldClass15BBB0::render()
+void FieldMarkerOverlay::render()
 {
-    resident_dma_queue_push(reinterpret_cast<ResidentDmaQueue*>(D_001B6610), this);
+    resident_dma_queue_push(g_vif1_dma_queue, this);
 }
 
 /** Glyph of the disc change prompt: its texture rectangle in 4096ths, packed as u and v halves, and its size. */
@@ -256,9 +252,9 @@ struct FieldPromptGlyph
     u32 unk0c;
 };
 
-extern "C" const FieldPromptGlyph D_31A5C4[];
+extern const FieldPromptGlyph D_31A5C4[];
 
-extern "C" const FieldPromptGlyph D_31A6A4[];
+extern const FieldPromptGlyph D_31A6A4[];
 
 /**
  * @brief Build a grey RGBAQ colour with the same level in every component.
@@ -327,7 +323,7 @@ static inline u32 find_prompt_texture(LibImageInfo* image, u32 name, s32 id, s32
  * @param matrix View matrix; unused.
  * @param context Packet building context; unused.
  */
-void FieldClass15BBB0::build_packet(const void* matrix, void* context)
+void FieldMarkerOverlay::build_packet(const void* matrix, void* context)
 {
     unk63 = 0;
     dma_pending = 0;
@@ -537,7 +533,7 @@ void FieldClass15BBB0::build_packet(const void* matrix, void* context)
         u32 color = prompt_colour(markers[i].timer, 0.5f);
         const FieldPromptGlyph* glyphs;
 
-        switch (g_field_context_ref->context->unkdc)
+        switch (g_field_context_ref->context->language)
         {
         case 0:
             glyphs = D_31A5C4;
@@ -602,7 +598,7 @@ void FieldClass15BBB0::build_packet(const void* matrix, void* context)
         resident_packet_align_cursor(packet, reinterpret_cast<u8*>(cursor + 8));
     }
 
-    func_002FEC10(this);
+    add_texture_state();
     cursor = reinterpret_cast<u64*>(resident_packet_reserve(packet, 0));
     cursor[0] = GIF_TAG_EOP;
     cursor[1] = 0;
@@ -622,20 +618,12 @@ void FieldClass15BBB0::build_packet(const void* matrix, void* context)
     }
 }
 
-extern "C" s32 sceCdDiskReady(s32 mode);
-
-extern "C" s32 sceCdGetDiskType(void);
-
-extern "C" void func_0027B6D0(FieldClass1557B0* list);
-
-extern "C" void func_00226110(FieldClass152410* owner, s32 flag);
-
 /**
  * @brief Start every marker of a kind counting down.
  * @param object Window that owns the markers.
  * @param kind Marker kind.
  */
-static inline void expire_markers(FieldClass15BBB0* object, s8 kind)
+static inline void expire_markers(FieldMarkerOverlay* object, s8 kind)
 {
     for (s32 i = 0; i < 4; i++)
     {
@@ -650,7 +638,7 @@ static inline void expire_markers(FieldClass15BBB0* object, s8 kind)
  * @brief Drop the animation player's current node and release its two cached nodes.
  * @param player Animation player.
  */
-static inline void release_motions(FieldClass1502E0* player)
+static inline void release_motions(FieldMotionList* player)
 {
     player->unk7c = 0;
 
@@ -658,7 +646,7 @@ static inline void release_motions(FieldClass1502E0* player)
     {
         if (player->unk80[i])
         {
-            player->unk80[i]->func_001DD7B0();
+            player->unk80[i]->release();
             player->unk80[i] = 0;
         }
     }
@@ -668,13 +656,13 @@ static inline void release_motions(FieldClass1502E0* player)
  * @brief Run the disc change screen: free the field, decode the prompt images, wait for the other disc, then start the
  * scene load.
  */
-void FieldClass15BBB0::update()
+void FieldMarkerOverlay::update()
 {
     ResidentCheckedRecord* record = reinterpret_cast<ResidentCheckedRecord*>(resident_find_entry(resident_get_entry_table(resident_get_system()), 1));
 
     for (s32 i = 0; i < 4; i++)
     {
-        func_002FE8C0(&markers[i]);
+        markers[i].advance_timer();
     }
 
     if (unk9c8 > 6 && unk9c8 < 0x60 && unk9bc < 20.0f)
@@ -687,7 +675,7 @@ void FieldClass15BBB0::update()
     case 0:
         if (unk9c0 >= 0)
         {
-            if (resident_archive_has_resource(g_resource_archive, record->unk23 + 1) == 1)
+            if (resident_archive_has_resource(g_resource_archive, record->map_mode + 1) == 1)
             {
                 unk9c8 = 0x7F;
             }
@@ -704,13 +692,13 @@ void FieldClass15BBB0::update()
         break;
     case 1:
     {
-        if (g_field_context_ref->context->unkdd.unk6)
+        if (g_field_context_ref->context->state_flags.menu_open)
         {
             break;
         }
 
         g_program_running = 0;
-        FieldClass1530A0* change = new FieldClass1530A0(-1, 2);
+        FieldChangeRequest* change = new FieldChangeRequest(-1, 2);
 
         if (!change)
         {
@@ -719,33 +707,33 @@ void FieldClass15BBB0::update()
 
         if (unk9ca < 0)
         {
-            unk9ca = record->unk23 == 0;
+            unk9ca = record->map_mode == 0;
         }
 
-        record->unk23 = unk9ca;
-        g_field_context_ref->context->unk4c->func_001DD730();
-        func_001DEF00(reinterpret_cast<FieldFlaggedListObject*>(g_field_context_ref->context->unk04));
-        func_001DEF70(reinterpret_cast<FieldClass150060*>(g_field_context_ref->context->unk04), 1);
-        static_cast<FieldClass154E90*>(g_field_context_ref->context->unk54)->func_001DD730();
+        record->map_mode = unk9ca;
+        g_field_context_ref->context->context_loaders->release_nodes();
+        static_cast<FieldObjectManager*>(g_field_context_ref->context->object_manager)->release_character_shadows();
+        reinterpret_cast<FieldListLinks*>(g_field_context_ref->context->object_manager)->field_release_objects(1);
+        static_cast<FieldEffectList*>(g_field_context_ref->context->effects)->release_nodes();
         change->unk18 = &receiver;
         g_update_list->append_node(change, -1);
-        func_00226110(static_cast<FieldClass152410*>(g_field_context_ref->context->unk14), 0);
-        FieldClass1557B0* music = reinterpret_cast<FieldClass1557B0*>(g_field_context_ref->context->unk58);
-        func_0027B6D0(music);
-        music->func_001DD730();
-        func_0027CB50(music, -1, 60, 0);
-        func_00258860(reinterpret_cast<FieldClass153CD0*>(g_field_context_ref->context->unk08), 0, unk9c0 < 0);
-        static_cast<FieldClass152430*>(g_field_context_ref->context->unk18)->func_00204370(0, 1);
-        static_cast<FieldClass1505F0*>(g_field_context_ref->context->unk3c)->func_001DD730();
-        func_001FEDF0(reinterpret_cast<FieldClass1516A0*>(g_field_context_ref->context->unk38));
-        reinterpret_cast<FieldClass15B0E0*>(g_field_context_ref->context->unk64)->func_002D1D70();
-        static_cast<FieldClass156B50*>(g_field_context_ref->context->unk20)->unk34_4 = 1;
+        (static_cast<FieldCamera*>(g_field_context_ref->context->camera))->reset_to_default(0);
+        FieldSoundList* music = reinterpret_cast<FieldSoundList*>(g_field_context_ref->context->sounds);
+        music->stop_sounds();
+        music->release_nodes();
+        switch_music_track(music, -1, 60, 0);
+        release_resource_buffers(reinterpret_cast<FieldLoader*>(g_field_context_ref->context->loader), 0, unk9c0 < 0);
+        static_cast<FieldActor*>(g_field_context_ref->context->player)->set_visible(0, 1);
+        static_cast<FieldEventShapeList*>(g_field_context_ref->context->event_shapes)->release_nodes();
+        func_001FEDF0(reinterpret_cast<FieldDisplayScript*>(g_field_context_ref->context->script));
+        reinterpret_cast<FieldItemPanel*>(g_field_context_ref->context->item_panel)->release_lib_container();
+        static_cast<FieldDiscNotice*>(g_field_context_ref->context->disc_notice)->unk34_4 = 1;
         unk9c8 = 2;
-        g_field_context_ref->context->unkdd.unk2 = 1;
+        g_field_context_ref->context->state_flags.movie_finished = 1;
 
         if (unk9c0 >= 0 && unk9fd_0)
         {
-            field_request_loader_removal(static_cast<FieldResourceLoaderList*>(g_field_context_ref->context->unk30), 1);
+            static_cast<FieldResourceLoaderList*>(g_field_context_ref->context->loader_list)->field_request_loader_removal(1);
         }
 
         break;
@@ -757,16 +745,16 @@ void FieldClass15BBB0::update()
             break;
         }
 
-        FieldClass150EB0* player = static_cast<FieldClass150EB0*>(g_field_context_ref->context->unk18);
-        player->func_00204E40(0);
-        player->func_00228DD0();
+        FieldAnimatedActor* player = static_cast<FieldAnimatedActor*>(g_field_context_ref->context->player);
+        player->unload(0);
+        player->stop_motion();
 
-        if (player->unk3a0)
+        if (player->motion_list)
         {
-            release_motions(player->unk3a0);
+            release_motions(player->motion_list);
         }
 
-        func_00201FF0(g_field_context_ref->context->unk2c, 0);
+        g_field_context_ref->context->archives->destroy_listed(0);
         unk9c4 = field_random_spread(3) + 0x8CF;
         unk9c8 = 3;
         break;
@@ -804,7 +792,7 @@ void FieldClass15BBB0::update()
 
         if (index == 5)
         {
-            index += g_field_context_ref->context->unkdc;
+            index += g_field_context_ref->context->language;
         }
 
         unk980[unk9c9] = resident_allocate_decode_buffer(g_resident_resource_decoder, reinterpret_cast<ResidentResourceHeader*>(unk998), index, 1);
@@ -830,7 +818,7 @@ void FieldClass15BBB0::update()
     }
     case 6:
     {
-        packet = new (0) FieldClass1525F0(0x400);
+        packet = new (0) FieldGsPacket(0x400);
 
         if (!packet)
         {
@@ -838,26 +826,26 @@ void FieldClass15BBB0::update()
         }
 
         s32 i;
-        FieldClass1516A0* field = reinterpret_cast<FieldClass1516A0*>(g_field_context_ref->context->unk38);
+        FieldDisplayScript* field = reinterpret_cast<FieldDisplayScript*>(g_field_context_ref->context->script);
 
         for (i = 0; i < 8; i++)
         {
             if (field->effects.objects[i])
             {
-                field->effects.objects[i]->func_001DD7B0();
+                field->effects.objects[i]->release();
                 field->effects.objects[i] = 0;
             }
         }
 
         if (field->unk5c4)
         {
-            field->unk5c4->func_001DD7B0();
+            field->unk5c4->release();
             field->unk5c4 = 0;
         }
 
         if (unk9c0 >= 0)
         {
-            reinterpret_cast<FieldClass1516A0*>(g_field_context_ref->context->unk38)->func_00217AD0(0, 0, 0);
+            reinterpret_cast<FieldDisplayScript*>(g_field_context_ref->context->script)->func_00217AD0(0, 0, 0);
         }
 
         func_002B0D80(g_field_context_ref->context, 1, 0x7F000000);
@@ -877,7 +865,7 @@ void FieldClass15BBB0::update()
             break;
         }
 
-        func_002FEA60(this, record->unk23, false);
+        show_marker(record->map_mode, false);
         unk9c8 = 8;
         break;
     case 8:
@@ -902,11 +890,11 @@ void FieldClass15BBB0::update()
 
         if (unk9b8 <= 0.0f)
         {
-            expire_markers(this, record->unk23);
+            expire_markers(this, record->map_mode);
             expire_markers(this, 2);
             expire_markers(this, 4);
             expire_markers(this, 5);
-            func_002FEA60(this, 3, false);
+            show_marker(3, false);
             unk9c8 = 11;
             unk9b8 = 40.0f;
         }
@@ -937,11 +925,11 @@ void FieldClass15BBB0::update()
 
             if (type == 0)
             {
-                func_002FEA60(this, 4, true);
+                show_marker(4, true);
             }
             else
             {
-                func_002FEA60(this, 2, true);
+                show_marker(2, true);
             }
 
             break;
@@ -959,7 +947,7 @@ void FieldClass15BBB0::update()
     {
         ResidentCheckedRecord* current = reinterpret_cast<ResidentCheckedRecord*>(resident_find_entry(resident_get_entry_table(resident_get_system()), 1));
 
-        if (resident_archive_has_resource(g_resource_archive, current->unk23 + 1) == 1)
+        if (resident_archive_has_resource(g_resource_archive, current->map_mode + 1) == 1)
         {
             unk9c8 = 0x7D;
             resident_sound_play(g_sound, 4, 0, 0, 0x7F, 0x40, 0);
@@ -968,7 +956,7 @@ void FieldClass15BBB0::update()
         {
             unk9c8 = 7;
             resident_sound_play(g_sound, 3, 0, 0, 0x7F, 0x40, 0);
-            func_002FEA60(this, 2, true);
+            show_marker(2, true);
         }
 
         break;
@@ -983,7 +971,7 @@ void FieldClass15BBB0::update()
 
         unk9c8 = 0x7F;
     case 0x7F:
-        if (g_field_context_ref->context->unkdd.unk6)
+        if (g_field_context_ref->context->state_flags.menu_open)
         {
             break;
         }
@@ -993,8 +981,8 @@ void FieldClass15BBB0::update()
             func_002B0D80(g_field_context_ref->context, 0, 0x7F000000);
         }
 
-        g_field_context_ref->context->unkdd.unk5 = 0;
-        reinterpret_cast<FieldClass1516A0*>(g_field_context_ref->context->unk38)->refresh_field_character_state();
+        g_field_context_ref->context->state_flags.exit_pending = 0;
+        reinterpret_cast<FieldDisplayScript*>(g_field_context_ref->context->script)->refresh_field_character_state();
 
         if (unk9c0 >= 0)
         {
@@ -1005,7 +993,7 @@ void FieldClass15BBB0::update()
                 break;
             }
 
-            func_001FC400(callback, unk9c0, reinterpret_cast<const FieldVec4B*>(&unk9d0), unk9e0, unk9e4, unk9e8, name, unk9fd_0);
+            callback->setup_update_callback(unk9c0, reinterpret_cast<const FieldVec4B*>(&unk9d0), unk9e0, unk9e4, unk9e8, name, unk9fd_0);
             field_set_update_callback(g_field_context_ref->context, callback);
         }
 
@@ -1013,13 +1001,13 @@ void FieldClass15BBB0::update()
         unk9b8 = 15.0f;
         unk9c8 = 0x7E;
     case 0x7E:
-        if (!g_field_context_ref->context->unkde_1)
+        if (!g_field_context_ref->context->is_suspended)
         {
             break;
         }
 
         g_program_running = 1;
-        g_field_context_ref->context->unkdd.unk2 = 0;
+        g_field_context_ref->context->state_flags.movie_finished = 0;
         destroy();
         break;
     }
@@ -1030,7 +1018,7 @@ void FieldClass15BBB0::update()
 #pragma inline_depth(6)
 
 /** @brief Free the buffers and the packet buffer, and clear the context's camera flag. */
-FieldClass15BBB0::~FieldClass15BBB0()
+FieldMarkerOverlay::~FieldMarkerOverlay()
 {
     for (s32 i = 0; i < 6; i++)
     {
@@ -1042,12 +1030,12 @@ FieldClass15BBB0::~FieldClass15BBB0()
     unk998 = 0;
     delete packet;
     packet = 0;
-    g_field_context_ref->context->unkdd.unk5 = 0;
+    g_field_context_ref->context->state_flags.exit_pending = 0;
 }
 #pragma pop
 
 /** @brief Set up the camera overlay with free marker slots, no buffers, and an origin translation. */
-FieldClass15BBB0::FieldClass15BBB0()
+FieldMarkerOverlay::FieldMarkerOverlay()
 {
     unk9c8 = 0;
 
@@ -1075,14 +1063,14 @@ FieldClass15BBB0::FieldClass15BBB0()
     origin.z = 0.0f;
     set_translation_vector(&origin);
     set_type_id(0x402C);
-    g_field_context_ref->context->unkdd.unk5 = 1;
+    g_field_context_ref->context->state_flags.exit_pending = 1;
 }
 
 /**
  * @brief Flag the stop request.
  * @param argument Unused.
  */
-void FieldClass15BC40::func_001DDB30(void* argument)
+void FieldMarkerStopReceiver::on_notify(void* argument)
 {
     requested = 1;
 }

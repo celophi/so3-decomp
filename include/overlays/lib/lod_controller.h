@@ -4,21 +4,9 @@
 #include "types.h"
 #include "overlays/lib/renderer.h"
 
-#ifdef __cplusplus
 class LibLodController;
-#else
-typedef struct LibLodController LibLodController;
-#endif
-
-#ifdef __cplusplus
 
 typedef LibLodController LibEntryHandleCollection;
-#endif
-#ifndef __cplusplus
-/** Opaque level-selection controller used by the C handle-collection interface. */
-typedef struct LibLodController LibEntryHandleCollection;
-#endif
-#ifdef __cplusplus
 
 enum
 {
@@ -56,6 +44,12 @@ public:
      */
     void apply_position_offset(const FieldVec4A& offset);
 
+    /**
+     * @brief Append a handle when the collection has fewer than sixty-four entries.
+     * @param object Handle to append.
+     */
+    void lib_append_entry_handle(void* object);
+
     u8 position_offset_applied;
     u8 unk211[3];
     s32 object_count;
@@ -88,6 +82,5 @@ public:
     u32 frame_start_time;
     LibRenderer* renderer;
 };
-#endif
 
 #endif

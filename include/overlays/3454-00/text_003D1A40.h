@@ -5,10 +5,6 @@
 
 typedef struct N50Owner98_003D1A40 N50Owner98_003D1A40;
 
-#ifdef __cplusplus
-extern "C" {
-#endif
-
 /** Forward the receiver to func_4D00B0. */
 void func_003DB530(void* object);
 
@@ -1375,7 +1371,6 @@ u8* func_003D4B20(u8* object, s32 row, s32 column);
  */
 s32 func_003D4410(u8* object);
 
-
 /** Store the byte constant at receiver offset 0x60. */
 void func_003DB1A0(void* object);
 
@@ -1384,9 +1379,5 @@ void func_003DC050(void* object);
 
 /** Set the active flag and forward the optional child pointer. */
 void func_003DB550(N50Owner98_003D1A40* object);
-
-#ifdef __cplusplus
-}
-#endif
 
 #endif

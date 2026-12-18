@@ -3,10 +3,8 @@
 
 #include "overlays/lib/marker.h"
 
-#ifdef __cplusplus
 inline ItemCreationClass172870::~ItemCreationClass172870()
 {
 }
-#endif
 
 #endif

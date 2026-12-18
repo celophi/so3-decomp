@@ -1,7 +1,7 @@
 #include "include_asm.h"
 #include "overlays/3253-00/text_00346CF0.h"
 
-extern "C" void func_00287170(void* object);
+void func_00287170(void* object);
 
 INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_00346CF0", func_00346CF0);
 

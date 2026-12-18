@@ -5,13 +5,8 @@
 #include "overlays/lib/label_widgets.h"
 #include "overlays/1067-00/field_packet.h"
 
-#ifdef __cplusplus
 class LibContainer;
-#else
-typedef struct LibContainer LibContainer;
-#endif
 
-#ifdef __cplusplus
 /** Transform and DMA notification receiver with MAIN tables D_1599E0 and D_159A54. */
 class FieldClass1599E0 : public LibCallbackTransform
 {
@@ -53,12 +48,12 @@ public:
 };
 
 /** Partial packet drawer with vtable D_159A70 in main data; its data comes before the vptr. */
-class FieldClass159A70
+class FieldPacketBuilder
 {
 public:
     u32 unk00;
     LibContainer* unk04;
-    FieldClass1525F0* unk08;
+    FieldGsPacket* unk08;
     float unk0c;
     float unk10;
     s16 unk14;
@@ -70,17 +65,17 @@ public:
     s32 unk28;
 
     /** @brief Start with no packet, a 96.0 width and a 5.0 height. */
-    FieldClass159A70();
+    FieldPacketBuilder();
 
     /**
      * @brief Allocate the packet storage.
      * @param size Packet size in quadwords.
      * @return One when the packet was allocated, otherwise zero.
      */
-    s32 func_002BC370(s32 size);
+    s32 allocate_packet(s32 size);
 
     /** @brief Release the packet. */
-    virtual ~FieldClass159A70();
+    virtual ~FieldPacketBuilder();
 
     /**
      * @brief Default packet draw hook.
@@ -88,8 +83,7 @@ public:
      * @param depth Drawing depth.
      * @param value Additional drawing value.
      */
-    virtual void func_002BC4F0(u32 first, u32 depth, float value);
+    virtual void draw_packet(u32 first, u32 depth, float value);
 };
-#endif
 
 #endif

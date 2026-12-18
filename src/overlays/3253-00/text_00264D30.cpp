@@ -1,13 +1,14 @@
 #include "include_asm.h"
 #include "overlays/3253-00/text_00264D30.h"
+#include "overlays/1067-00/delayed_link_list.h"
 
-extern "C" u8 D_15A5B0[];
+extern u8 D_15A5B0[];
 
-extern "C" void func_00269FB0(void* object);
+void func_00269FB0(void* object);
 
-extern "C" void func_4D9140(void* object);
+void func_4D9140(void* object);
 
-extern "C" u8 D_157590[];
+extern u8 D_157590[];
 
 struct N59Receiver78_00264D30
 {
@@ -59,14 +60,13 @@ struct BattleByteFlagState210
     u8 unk59d_4_7 : 4;
 };
 
-extern "C" void func_0026C550(void* object);
+void func_0026C550(void* object);
 
-extern "C" void func_44CC40(void);
+void func_44CC40(void);
 
-extern "C" void func_4EAB40(void* object);
+void func_4EAB40(void* object);
 
-extern "C" void func_4EABF0(void* object);
-
+void func_4EABF0(void* object);
 
 INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_00264D30", func_00264D30);
 
@@ -107,7 +107,10 @@ s32 func_00267690(void* object)
     return 0;
 }
 
-INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_00264D30", func_002676A0);
+/** @brief Destroy the link list. */
+FieldClass157400::~FieldClass157400()
+{
+}
 
 INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_00264D30", func_00267760);
 
@@ -258,7 +261,16 @@ INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_00264D30", func_002683
 
 INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_00264D30", func_002684D0);
 
-INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_00264D30", func_00268530);
+/**
+ * @brief Create an object of kind 0x11; the base scene ignores the shape and data.
+ * @param shape Emitter shape.
+ * @param data Shape data.
+ * @return The new object, or null.
+ */
+void* LibScene::func_0046BA00(u8 shape, void* data)
+{
+    return func_00471480(0x11);
+}
 
 INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_00264D30", func_00268560);
 
@@ -548,7 +560,7 @@ void func_0026A8F0(void* object)
 {
 }
 
-INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_00264D30", func_0026A900);
+INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_00264D30", __dt__16FieldClass1515D0Fv);
 
 void func_0026A970(void* object)
 {

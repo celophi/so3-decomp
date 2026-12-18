@@ -3,10 +3,6 @@
 
 #include "types.h"
 
-#ifdef __cplusplus
-extern "C" {
-#endif
-
 /**
  * @brief Multiply a vector by the 4x4 matrix whose rows are already loaded in vf1-vf4.
  *
@@ -30,8 +26,5 @@ void func_00433AA0(void);
 
 /** @brief Free the shared font (archive resources 8 and 9) and remove it from the entry table. */
 void lib_release_shared_font(void);
-#ifdef __cplusplus
-}
-#endif
 
 #endif

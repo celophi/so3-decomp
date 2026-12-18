@@ -26,7 +26,7 @@
 #include "overlays/lib/marker_inlines.h"
 #include "sdk/main/libm_guess_0013F3E0.h"
 
-extern "C" s32 lib_allocate_drawing_storage(LibStorageBlock0C* storage, s32 word_count);
+s32 lib_allocate_drawing_storage(LibStorageBlock0C* storage, s32 word_count);
 
 /**
  * @brief Set the movement target and reset its completion flags.
@@ -244,7 +244,7 @@ typedef struct LibFieldWidgetState
  * @param y Vertical position.
  * @return One on success, or zero when storage initialization fails.
  */
-extern "C" s32 lib_moving_widget_init_position(LibClass175030* object, float x, float y)
+s32 lib_moving_widget_init_position(LibClass175030* object, float x, float y)
 {
     LibFieldWidgetState* state = (LibFieldWidgetState*)object;
 

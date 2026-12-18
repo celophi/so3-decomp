@@ -9,8 +9,9 @@
 #include "overlays/lib/code_widgets.h"
 #include "overlays/lib/game_state.h"
 #include "overlays/lib/item_allocation.h"
+#include "overlays/lib/character.h"
 
-extern "C" ResidentObject1B64F8* D_001B64F8;
+extern ResidentObject1B64F8* g_game_state;
 
 /**
  * @brief Find an item type's category record by its one-based item type.
@@ -37,7 +38,7 @@ static inline ItemCreationCategoryRecord* script_item_type_record(ResidentObject
  */
 static inline void script_set_inventor_state(u8 inventor_id, u8 value)
 {
-    LibGameState* state = reinterpret_cast<LibGameState*>(D_001B64F8);
+    LibGameState* state = reinterpret_cast<LibGameState*>(g_game_state);
     u8 valid = inventor_id > 0 && inventor_id < 39;
 
     if (valid)
@@ -50,39 +51,37 @@ static inline void script_set_inventor_state(u8 inventor_id, u8 value)
 
 /**
  * @brief Store the catalog price of the item type in the next script word as the script result.
- * @param object Script command receiver.
  * @param count Number of command operand words.
  * @return Always 1.
  */
-s32 func_002180F0(FieldScriptObject151D40* object, u32 count)
+s32 FieldScriptCommandState::store_item_price(u32 count)
 {
-    ItemCreationCategoryRecord* record = script_item_type_record(D_001B64F8, *object->unk548);
+    ItemCreationCategoryRecord* record = script_item_type_record(g_game_state, *unk548);
 
     if (record)
     {
-        object->unk424 = func_00414130(record);
+        unk424 = func_00414130(record);
     }
     else
     {
-        object->unk424 = 0;
+        unk424 = 0;
     }
 
     return 1;
 }
 
-s32 func_00218190(FieldScriptObject151D40* object, u32 count)
+s32 FieldScriptCommandState::func_00218190(u32 count)
 {
-    object->unk424 = 0;
+    unk424 = 0;
     return 1;
 }
 
 /**
  * @brief Store the number of party characters with the first limit type as the script result.
- * @param object Script command receiver.
  * @param count Number of command operand words.
  * @return Always 1.
  */
-s32 func_002181A0(FieldScriptObject151D40* object, u32 count)
+s32 FieldScriptCommandState::func_002181A0(u32 count)
 {
     s32 total = 0;
     LibCharacterRecord* record = (LibCharacterRecord*)resident_find_entry(resident_get_entry_table(resident_get_system()), 2);
@@ -95,19 +94,9 @@ s32 func_002181A0(FieldScriptObject151D40* object, u32 count)
         }
     }
 
-    object->unk424 = total;
+    unk424 = total;
     return 1;
 }
-
-/**
- * @brief Work out a character's statistics again from the level, skills and equipment.
- * @param record Character record to update.
- * @param equipment Character equipment record.
- * @param candidate Item to try on in place of an equipped one, or null.
- * @param slot Slot the candidate goes in, or -1.
- * @return One, or zero when either record is null.
- */
-extern "C" s32 lib_character_recalculate_stats(LibCharacterRecord* record, LibCharacterEquipment* equipment, ItemCreationAllocationRecord* candidate, s32 slot);
 
 /**
  * @brief Find an item allocation by its one-based ID.
@@ -200,23 +189,22 @@ static inline s32 script_slot_limit(const LibCharacterEquipment* equipment)
  *
  * The operands are the character number (zero for everyone when checking), the equipment slot (negative for any slot
  * when checking), the item type (negative to take the slot's item off) and optionally flags; flag bit 0 only checks.
- * @param object Script command receiver.
  * @param count Number of command operand words.
  * @return Always 1.
  */
-extern "C" s32 func_00218230(FieldScriptObject151D40* object, u32 count)
+s32 FieldScriptCommandState::equip_item(u32 count)
 {
     u32 flags = 0;
-    s32 character = *object->unk548++;
-    s32 slot = *object->unk548++;
-    s32 item = *object->unk548++;
+    s32 character = *unk548++;
+    s32 slot = *unk548++;
+    s32 item = *unk548++;
 
     if (count > 3)
     {
-        flags = *object->unk548;
+        flags = *unk548;
     }
 
-    object->unk424 = 0;
+    unk424 = 0;
     void* table = resident_get_entry_table(resident_get_system());
     LibCharacterRecord* records = (LibCharacterRecord*)resident_find_entry(table, 2);
     s32 index = 0;
@@ -241,7 +229,7 @@ extern "C" s32 func_00218230(FieldScriptObject151D40* object, u32 count)
 
     if (flags & 1)
     {
-        object->unk424 = 0;
+        unk424 = 0;
 
         if (slot < 0)
         {
@@ -255,16 +243,16 @@ extern "C" s32 func_00218230(FieldScriptObject151D40* object, u32 count)
 
                         for (s32 j = 0; j < slots; j++)
                         {
-                            ItemCreationAllocationRecord* allocation = script_allocation(D_001B64F8, script_equipment_item_id(&equipment[index], j));
+                            ItemCreationAllocationRecord* allocation = script_allocation(g_game_state, script_equipment_item_id(&equipment[index], j));
 
                             if (allocation && item == (u16)(allocation->definition_index() + 1))
                             {
-                                object->unk424 = 1;
+                                unk424 = 1;
                                 break;
                             }
                         }
 
-                        if (object->unk424)
+                        if (unk424)
                         {
                             break;
                         }
@@ -277,11 +265,11 @@ extern "C" s32 func_00218230(FieldScriptObject151D40* object, u32 count)
 
                 for (s32 j = 0; j < slots; j++)
                 {
-                    ItemCreationAllocationRecord* allocation = script_allocation(D_001B64F8, script_equipment_item_id(&equipment[index], j));
+                    ItemCreationAllocationRecord* allocation = script_allocation(g_game_state, script_equipment_item_id(&equipment[index], j));
 
                     if (allocation && item == (u16)(allocation->definition_index() + 1))
                     {
-                        object->unk424 = 1;
+                        unk424 = 1;
                         break;
                     }
                 }
@@ -295,11 +283,11 @@ extern "C" s32 func_00218230(FieldScriptObject151D40* object, u32 count)
                 {
                     if (records[index].stat_limit_type == 0 && records[index].character_id)
                     {
-                        ItemCreationAllocationRecord* allocation = script_allocation(D_001B64F8, script_equipment_item_id(&equipment[index], slot));
+                        ItemCreationAllocationRecord* allocation = script_allocation(g_game_state, script_equipment_item_id(&equipment[index], slot));
 
                         if (allocation && item == (u16)(allocation->definition_index() + 1))
                         {
-                            object->unk424 = 1;
+                            unk424 = 1;
                             break;
                         }
                     }
@@ -307,21 +295,21 @@ extern "C" s32 func_00218230(FieldScriptObject151D40* object, u32 count)
             }
             else
             {
-                ItemCreationAllocationRecord* allocation = script_allocation(D_001B64F8, script_equipment_item_id(&equipment[index], slot));
+                ItemCreationAllocationRecord* allocation = script_allocation(g_game_state, script_equipment_item_id(&equipment[index], slot));
 
                 if (item == (u16)(allocation->definition_index() + 1))
                 {
-                    object->unk424 = 1;
+                    unk424 = 1;
                 }
             }
         }
     }
     else if (item >= 0)
     {
-        if (script_item_type_record(D_001B64F8, item)->inventory_count > 0)
+        if (script_item_type_record(g_game_state, item)->inventory_count > 0)
         {
             ItemCreationAllocationRecord* allocations[100];
-            lib_collect_unequipped_allocations(D_001B64F8, allocations, item);
+            lib_collect_unequipped_allocations(g_game_state, allocations, item);
             s16 identifier = lib_allocation_get_identifier(allocations[0]);
 
             if (identifier > 0)
@@ -330,11 +318,11 @@ extern "C" s32 func_00218230(FieldScriptObject151D40* object, u32 count)
 
                 if (previous > 0)
                 {
-                    lib_allocation_set_equipped_owner(D_001B64F8, previous, 0);
+                    lib_allocation_set_equipped_owner(g_game_state, previous, 0);
                 }
 
                 script_set_equipment_item_id(&equipment[index], slot, identifier);
-                lib_allocation_set_equipped_owner(D_001B64F8, identifier, character);
+                lib_allocation_set_equipped_owner(g_game_state, identifier, character);
                 lib_character_recalculate_stats(&records[index], &equipment[index], 0, -1);
             }
         }
@@ -345,7 +333,7 @@ extern "C" s32 func_00218230(FieldScriptObject151D40* object, u32 count)
 
         if (previous > 0)
         {
-            lib_allocation_set_equipped_owner(D_001B64F8, previous, 0);
+            lib_allocation_set_equipped_owner(g_game_state, previous, 0);
             script_set_equipment_item_id(&equipment[index], slot, 0);
             lib_character_recalculate_stats(&records[index], &equipment[index], 0, -1);
         }
@@ -356,19 +344,18 @@ extern "C" s32 func_00218230(FieldScriptObject151D40* object, u32 count)
 
 /**
  * @brief Store the result of the two-word resident-flag check as the script result.
- * @param object Script command receiver.
  * @param count Number of command operand words.
  * @return Always 1.
  */
-s32 func_00218D30(FieldScriptObject151D40* object, u32 count)
+s32 FieldScriptCommandState::check_resident_flag(u32 count)
 {
-    object->unk424 = func_00217320(object, object->unk548[0], object->unk548[1]);
+    unk424 = game_flag_command(unk548[0], unk548[1]);
     return 1;
 }
 
-s32 func_00218D70(FieldScriptObject151D40* object, u32 count)
+s32 FieldScriptCommandState::func_00218D70(u32 count)
 {
-    object->unk424 = 1;
+    unk424 = 1;
     return 1;
 }
 
@@ -395,7 +382,7 @@ static inline s32 character_flags(LibCharacterRecord* record)
  * @param word Recovery bits.
  * @param value Amount or percentage for HP and MP; zero means all of it.
  */
-void func_00218D80(FieldScriptObject151D40* object, u32 word, float value)
+void func_00218D80(FieldScriptCommandState* object, u32 word, float value)
 {
     LibCharacterRecord* records = (LibCharacterRecord*)resident_find_entry(resident_get_entry_table(resident_get_system()), 2);
     bool missing = false;
@@ -675,7 +662,7 @@ void func_00218D80(FieldScriptObject151D40* object, u32 word, float value)
  * @param mp MP to limit.
  * @return Limited MP.
  */
-extern "C" s32 lib_character_limit_mp(const LibCharacterRecord* record, s32 mp)
+s32 lib_character_limit_mp(const LibCharacterRecord* record, s32 mp)
 {
     return limit_by_type(record, mp, 99999, 99999999);
 }
@@ -686,7 +673,7 @@ extern "C" s32 lib_character_limit_mp(const LibCharacterRecord* record, s32 mp)
  * @param bits Bits to keep.
  * @return Updated flags, or five for an invalid checksum.
  */
-extern "C" u32 lib_character_mask_flags(LibCharacterRecord* record, u32 bits)
+u32 lib_character_mask_flags(LibCharacterRecord* record, u32 bits)
 {
     if (record->flags_experience_checksum != (((record->encoded_flags + record->checksum_salt) ^ record->encoded_experience) ^ record->checksum_salt))
     {
@@ -705,7 +692,7 @@ extern "C" u32 lib_character_mask_flags(LibCharacterRecord* record, u32 bits)
  * @param hp HP to limit.
  * @return Limited HP.
  */
-extern "C" s32 lib_character_limit_hp(const LibCharacterRecord* record, s32 hp)
+s32 lib_character_limit_hp(const LibCharacterRecord* record, s32 hp)
 {
     return limit_by_type(record, hp, 99999, 99999999);
 }
@@ -716,7 +703,7 @@ extern "C" s32 lib_character_limit_hp(const LibCharacterRecord* record, s32 hp)
  * @param bits Bits to set.
  * @return Updated flags, or five for an invalid checksum.
  */
-extern "C" u32 lib_character_add_flags(LibCharacterRecord* record, u32 bits)
+u32 lib_character_add_flags(LibCharacterRecord* record, u32 bits)
 {
     if (record->flags_experience_checksum != (((record->encoded_flags + record->checksum_salt) ^ record->encoded_experience) ^ record->checksum_salt))
     {
@@ -731,43 +718,41 @@ extern "C" u32 lib_character_add_flags(LibCharacterRecord* record, u32 bits)
 
 /**
  * @brief Run func_00218D80 with the next script word and, when a second word follows, its value as a float.
- * @param object Script command receiver.
  * @param count Number of command operand words.
  * @return Always 1.
  */
-s32 func_0021B740(FieldScriptObject151D40* object, u32 count)
+s32 FieldScriptCommandState::func_0021B740(u32 count)
 {
     float value = 0.0f;
-    u32 word = *object->unk548++;
+    u32 word = *unk548++;
 
     if (count > 1)
     {
-        value = (s32)*object->unk548;
+        value = (s32)*unk548;
     }
 
-    func_00218D80(object, word, value);
+    func_00218D80(this, word, value);
     return 1;
 }
 
 /**
  * @brief Undo func_0021B910: run func_0021B9F0 for each stored character, re-equip the party characters without one,
  * restore the settings byte unk21 and run func_0021BD60.
- * @param object Script command receiver.
  * @param count Number of command operand words.
  * @return Always 1.
  */
-s32 func_0021B790(FieldScriptObject151D40* object, u32 count)
+s32 FieldScriptCommandState::restore_party(u32 count)
 {
-    if (!object->unk4C8_1)
+    if (!unk4C8_1)
     {
         return 1;
     }
 
     for (s32 i = 0; i < 8; i++)
     {
-        if (object->unk428[32 + i] && func_0021B9F0(object, i, object->unk428[32 + i]))
+        if (unk428[32 + i] && swap_party_slot(i, unk428[32 + i]))
         {
-            reinterpret_cast<FieldClass151D40*>(object)->refresh_field_character_state();
+            reinterpret_cast<FieldScript*>(this)->refresh_field_character_state();
         }
     }
 
@@ -777,28 +762,27 @@ s32 func_0021B790(FieldScriptObject151D40* object, u32 count)
 
     for (s32 i = 0; i < 8; i++)
     {
-        if (records[i].stat_limit_type == 0 && records[i].character_id != 0 && object->unk428[32 + i] == 0)
+        if (records[i].stat_limit_type == 0 && records[i].character_id != 0 && unk428[32 + i] == 0)
         {
             func_004076D0(&records[i], &equipment[i], 0);
         }
     }
 
     LibSystemSettings* settings = (LibSystemSettings*)resident_find_entry(table, LIB_ENTRY_SYSTEM_SETTINGS);
-    settings->unk21 = reinterpret_cast<FieldClass151D40*>(object)->unk59c;
-    func_0021BD60(object);
-    object->unk4C8_1 = 0;
+    settings->unk21 = reinterpret_cast<FieldScript*>(this)->unk59c;
+    revive_party();
+    unk4C8_1 = 0;
     return 1;
 }
 
 /**
  * @brief Once per script, store the party's character IDs in variables 32 to 39 and the settings byte unk21.
- * @param object Script command receiver.
  * @param count Number of command operand words.
  * @return Always 1.
  */
-s32 func_0021B910(FieldScriptObject151D40* object, u32 count)
+s32 FieldScriptCommandState::save_party(u32 count)
 {
-    if (object->unk4C8_1)
+    if (unk4C8_1)
     {
         return 1;
     }
@@ -808,23 +792,22 @@ s32 func_0021B910(FieldScriptObject151D40* object, u32 count)
 
     for (s32 i = 0; i < 8; i++)
     {
-        object->unk428[32 + i] = records[i].character_id;
+        unk428[32 + i] = records[i].character_id;
     }
 
-    reinterpret_cast<FieldClass151D40*>(object)->unk59c = ((LibSystemSettings*)resident_find_entry(table, LIB_ENTRY_SYSTEM_SETTINGS))->unk21;
-    object->unk4C8_1 = 1;
+    reinterpret_cast<FieldScript*>(this)->unk59c = ((LibSystemSettings*)resident_find_entry(table, LIB_ENTRY_SYSTEM_SETTINGS))->unk21;
+    unk4C8_1 = 1;
     return 1;
 }
 
 /**
  * @brief Swap the party slot's record and equipment with the character's, searching the party first and then the
  * stored inventors.
- * @param object Script command receiver.
  * @param slot Party slot to fill.
  * @param character_id Character to move into the slot, 1 to 10.
  * @return 1 when the records were swapped, 0 when the ID is out of range, already in the slot or not found.
  */
-s32 func_0021B9F0(FieldScriptObject151D40* object, s32 slot, s32 character_id)
+s32 FieldScriptCommandState::swap_party_slot(s32 slot, s32 character_id)
 {
     if (character_id <= 0 || character_id > 10)
     {
@@ -881,17 +864,16 @@ s32 func_0021B9F0(FieldScriptObject151D40* object, s32 slot, s32 character_id)
 
 /**
  * @brief Run func_0021B9F0 with the next two script words and refresh the character state when it succeeds.
- * @param object Script command receiver.
  * @param count Number of command operand words.
  * @return Always 1.
  */
-s32 func_0021BD00(FieldScriptObject151D40* object, u32 count)
+s32 FieldScriptCommandState::swap_party_character(u32 count)
 {
-    s32 first = *object->unk548++;
+    s32 first = *unk548++;
 
-    if (func_0021B9F0(object, first, *object->unk548))
+    if (swap_party_slot(first, *unk548))
     {
-        reinterpret_cast<FieldClass151D40*>(object)->refresh_field_character_state();
+        reinterpret_cast<FieldScript*>(this)->refresh_field_character_state();
     }
 
     return 1;
@@ -899,9 +881,8 @@ s32 func_0021BD00(FieldScriptObject151D40* object, u32 count)
 
 /**
  * @brief Clear the status flags of every regular party character that has one, and give it at least 1 HP and 1 MP.
- * @param object Script command receiver.
  */
-void func_0021BD60(FieldScriptObject151D40* object)
+void FieldScriptCommandState::revive_party()
 {
     LibCharacterRecord* records = (LibCharacterRecord*)resident_find_entry(resident_get_entry_table(resident_get_system()), 2);
 
@@ -937,10 +918,9 @@ void func_0021BD60(FieldScriptObject151D40* object)
  * @brief Take the character out of the party: reset its stored inventor copies, store it in the first free inventor
  * slot, then, if no active character is left in the first three slots, move character 1 (or the first other active
  * one) into slot 0 and refresh the character state.
- * @param object Script command receiver.
  * @param slot Character ID to remove.
  */
-void func_0021C140(FieldScriptObject151D40* object, s32 slot)
+void FieldScriptCommandState::remove_from_party(s32 slot)
 {
     if (!slot)
     {
@@ -955,7 +935,7 @@ void func_0021C140(FieldScriptObject151D40* object, s32 slot)
     {
         if (records[i].stat_limit_type == 0 && records[i].character_id == slot)
         {
-            func_0021BD60(object);
+            revive_party();
             FieldInventorStore* inventors = (FieldInventorStore*)resident_find_entry(table, 4);
             s32 free_index = -1;
             LibCharacterRecord* saved_records = inventors->records;
@@ -1024,25 +1004,24 @@ void func_0021C140(FieldScriptObject151D40* object, s32 slot)
         func_004076D0(&records[replacement], &equipment[replacement], 0);
     }
 
-    reinterpret_cast<FieldClass151D40*>(object)->refresh_field_character_state();
+    reinterpret_cast<FieldScript*>(this)->refresh_field_character_state();
 }
 
 /**
  * @brief Run func_0021C140 for the inventor slot in the next script word and clear its inventor state.
- * @param object Script command receiver.
  * @param count Number of command operand words.
  * @return Always 1.
  */
-s32 func_0021C4C0(FieldScriptObject151D40* object, u32 count)
+s32 FieldScriptCommandState::release_inventor(u32 count)
 {
-    s32 slot = *object->unk548;
+    s32 slot = *unk548;
 
     if (slot <= 0 || slot > 10)
     {
         return 1;
     }
 
-    func_0021C140(object, slot);
+    remove_from_party(slot);
     script_set_inventor_state(slot + 28, 0);
     return 1;
 }

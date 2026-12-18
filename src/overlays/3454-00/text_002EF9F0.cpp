@@ -37,7 +37,6 @@ typedef struct N57Owner460text_002EF9F0
     u32 unk460;
 } N57Owner460text_002EF9F0;
 
-
 typedef struct ConstantByteSetterOwnertext_002EF9F0
 {
     u8 unk00[0x39D];
@@ -70,8 +69,6 @@ typedef struct ConditionalByteUpdate3020text_002EF9F0
     u8 matchFlag;
     u8 updateFlag;
 } ConditionalByteUpdate3020text_002EF9F0;
-
-
 
 INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_002EF9F0", func_002EF9F0);
 
@@ -177,7 +174,7 @@ void func_002F41C0(void* object)
 /** Store 0x1 at receiver offset 0x39D. */
 void func_002F41D0(void* object)
 {
-    ConstantByteSetterOwnertext_002EF9F0* receiver = object;
+    ConstantByteSetterOwnertext_002EF9F0* receiver = (ConstantByteSetterOwnertext_002EF9F0*)object;
     receiver->unk39d = 0x1;
 }
 
@@ -547,7 +544,7 @@ INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_002EF9F0", func_002F6D
 
 void func_002F6F20(void* object, u32 value)
 {
-    ConditionalByteUpdate2FE0text_002EF9F0* receiver = object;
+    ConditionalByteUpdate2FE0text_002EF9F0* receiver = (ConditionalByteUpdate2FE0text_002EF9F0*)object;
     receiver->updateFlag = 1;
 
     if (value == receiver->comparison)
@@ -638,7 +635,7 @@ INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_002EF9F0", func_002FD1
 
 void func_002FD1D0(void* object, u32 value)
 {
-    ConditionalByteUpdate3010text_002EF9F0* receiver = object;
+    ConditionalByteUpdate3010text_002EF9F0* receiver = (ConditionalByteUpdate3010text_002EF9F0*)object;
     receiver->updateFlag = 1;
 
     if (value == receiver->comparison)
@@ -675,7 +672,7 @@ INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_002EF9F0", func_002FF2
 
 void func_002FF350(void* object, u32 value)
 {
-    ConditionalByteUpdate3020text_002EF9F0* receiver = object;
+    ConditionalByteUpdate3020text_002EF9F0* receiver = (ConditionalByteUpdate3020text_002EF9F0*)object;
     receiver->updateFlag = 1;
 
     if (value == receiver->comparison)

@@ -4,27 +4,10 @@
 #include "types.h"
 #include "overlays/1067-00/map_object.h"
 
-#ifdef __cplusplus
 struct FieldBounds40;
 struct FieldClass1515D0;
 struct FieldVec4A;
 struct FieldVec4B;
-#else
-typedef struct FieldBounds40 FieldBounds40;
-typedef struct FieldClass1515D0 FieldClass1515D0;
-typedef struct FieldVec4A FieldVec4A;
-typedef struct FieldVec4B FieldVec4B;
-#endif
-
-#ifdef __cplusplus
-
-/**
- * @brief Set a box's corners, then derive the sphere around it and its half size.
- * @param bounds Box to set.
- * @param min Minimum corner.
- * @param max Maximum corner.
- */
-extern "C" void func_0024CA20(FieldBounds40* bounds, const FieldVec4A* min, const FieldVec4A* max);
 
 /** Box with the sphere around it and its half size. */
 struct FieldBounds40
@@ -35,6 +18,13 @@ struct FieldBounds40
      * @return This box.
      */
     FieldBounds40& operator=(const FieldBounds40& other);
+
+    /**
+     * @brief Set a box's corners, then derive the sphere around it and its half size.
+     * @param min Minimum corner.
+     * @param max Maximum corner.
+     */
+    void set_box(const FieldVec4A* min, const FieldVec4A* max);
 
     FieldVec4B min;
     FieldVec4B max;
@@ -64,37 +54,37 @@ struct FieldChannelVolume
 };
 
 /**
- * Partial 0x140-byte FieldClass154D20 with vtable D_153570 in main data and a
+ * Partial 0x140-byte FieldShapeChannel with vtable D_153570 in main data and a
  * FieldClass1515D0 member at offset 0x80. Its constructor is func_0024CB40.
  */
-class FieldClass153570 : public FieldClass154D20
+class FieldBoundShapeChannel : public FieldShapeChannel
 {
 public:
     /** @brief Set up the embedded single-shape data. */
-    FieldClass153570();
+    FieldBoundShapeChannel();
 
-    virtual ~FieldClass153570();
+    virtual ~FieldBoundShapeChannel();
 
     /** @brief Do nothing. */
-    virtual void func_0020BDA0();
+    virtual void update_channel();
 
     /**
      * @brief Copy the source channel.
      * @param other Source channel.
      */
-    virtual void func_0020BD00(FieldClass154D20* other);
+    virtual void copy_channel(FieldShapeChannel* other);
 
     /**
      * @brief Store the channel context.
      * @param context Context pointer.
      */
-    virtual void func_0020BCF0(void* context);
+    virtual void bind_transform(void* context);
 
     /**
      * @brief Return the FieldClass1515D0 member at offset 0x80.
      * @return The member.
      */
-    virtual FieldClass1515D0* func_001DDCD0();
+    virtual FieldClass1515D0* get_shape();
 
     FieldChannelVolume volume;
     FieldClass1515D0 unk80;
@@ -110,6 +100,5 @@ public:
     FieldVec4A unkD0;
     FieldShapeRecord20 unke0[3];
 };
-#endif
 
 #endif

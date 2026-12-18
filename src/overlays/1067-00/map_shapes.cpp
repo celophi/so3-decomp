@@ -18,7 +18,7 @@
 static const char D_31A840[] = "Camera%02d";
 
 /** @brief Clear the optional owner's attachment and destroy the inherited node. */
-FieldClass151570::~FieldClass151570()
+FieldTransformAttachment::~FieldTransformAttachment()
 {
     if (unk20)
     {
@@ -27,14 +27,14 @@ FieldClass151570::~FieldClass151570()
 }
 
 /** @brief Detach the node and enqueue it for deferred destruction. */
-void FieldClass151570::func_001DD7B0()
+void FieldTransformAttachment::release()
 {
     lib_object_detach_owner(this);
     resident_enqueue_object(g_resident_release_queues, this);
 }
 
 /** @brief Update both matrices from the attached transform. */
-void FieldClass151570::update()
+void FieldTransformAttachment::update()
 {
     if (!unk14)
     {
@@ -60,14 +60,13 @@ void FieldClass151570::update()
 
 /**
  * @brief Test a shape descriptor while its record range is inactive.
- * @param node Node supplying the descriptor and first record index.
  * @param other Other descriptor passed to the shape test.
  * @return Low byte of the shape-test result.
  */
-extern "C" s32 func_0020C230(FieldClass1515B0* node, FieldShapeOwner18* other)
+s32 FieldShapeNode::test_node(FieldShapeOwner18* other)
 {
-    FieldShapeRecord20* records = node->unk14->unk0c;
-    FieldShapeRecord20* record = &records[node->unk1c];
+    FieldShapeRecord20* records = unk14->unk0c;
+    FieldShapeRecord20* record = &records[unk1c];
 
     for (;;)
     {
@@ -81,8 +80,8 @@ extern "C" s32 func_0020C230(FieldClass1515B0* node, FieldShapeOwner18* other)
         ++record;
     }
 
-    s32 result = func_0045EBD0(node->unk18, other) & 0xFF;
-    record = &records[node->unk1c];
+    s32 result = func_0045EBD0(unk18, other) & 0xFF;
+    record = &records[unk1c];
 
     for (;;)
     {
@@ -110,7 +109,7 @@ extern "C" s32 func_0020C230(FieldClass1515B0* node, FieldShapeOwner18* other)
  * @param data Shape data supplying the records.
  * @param index Starting record index.
  */
-void FieldClass1515E0::func_0020DBC0(FieldShapeOwner18* shape, FieldShapeData10* data, s32 index)
+void FieldSpecializedShapeNode::bind_shape_data(FieldShapeOwner18* shape, FieldShapeData10* data, s32 index)
 {
     unk14 = data;
     unk18 = shape;
@@ -164,14 +163,13 @@ static inline float field_length_squared_xyz(const FieldVec4A& vector)
 
 /**
  * @brief Mirror a point in the owner's plane.
- * @param owner Object holding the plane: normal in x, y and z, distance in w.
  * @param point Point to mirror.
  * @return The mirrored point, with w = 1.
  */
-extern "C" FieldVec4B func_0020C360(const FieldPlaneOwner60* owner, const FieldVec4A& point)
+FieldVec4B FieldPlaneOwner60::mirror_point(const FieldVec4A& point) const
 {
     FieldVec4B result;
-    float distance = owner->plane.w + field_dot_xyz(point, owner->plane);
+    float distance = plane.w + field_dot_xyz(point, plane);
     bool front;
 
     if (distance > 0.0f)
@@ -184,19 +182,19 @@ extern "C" FieldVec4B func_0020C360(const FieldPlaneOwner60* owner, const FieldV
     }
 
     distance = ee_abs(distance);
-    float scale = field_length_squared_xyz(owner->plane);
+    float scale = field_length_squared_xyz(plane);
 
     if (front)
     {
-        result.x = point.x + 2.0f * (distance * -owner->plane.x / scale);
-        result.y = point.y + 2.0f * (distance * -owner->plane.y / scale);
-        result.z = point.z + 2.0f * (distance * -owner->plane.z / scale);
+        result.x = point.x + 2.0f * (distance * -plane.x / scale);
+        result.y = point.y + 2.0f * (distance * -plane.y / scale);
+        result.z = point.z + 2.0f * (distance * -plane.z / scale);
     }
     else
     {
-        result.x = point.x + 2.0f * (distance * owner->plane.x / scale);
-        result.y = point.y + 2.0f * (distance * owner->plane.y / scale);
-        result.z = point.z + 2.0f * (distance * owner->plane.z / scale);
+        result.x = point.x + 2.0f * (distance * plane.x / scale);
+        result.y = point.y + 2.0f * (distance * plane.y / scale);
+        result.z = point.z + 2.0f * (distance * plane.z / scale);
     }
 
     result.w = 1.0f;
@@ -209,16 +207,15 @@ extern "C" FieldVec4B func_0020C360(const FieldPlaneOwner60* owner, const FieldV
  * Nodes of kind 0x80 are floors: a point within the record's radius and between the bottom and ten units above the
  * top is snapped onto the top. Other nodes test the full height, and are skipped while their parent has
  * LIB_DRAW_FLAG_0010 set, unless the parent is the current object's.
- * @param node Shape node supplying the descriptor and record.
  * @param query Point to test; w is set to 1 for a floor hit, 2 for a body hit, otherwise 0.
  * @return The node's transform for a floor hit, its parent for a body hit, otherwise null.
  */
-extern "C" LibTransformOwner* func_0020C4C0(FieldClass1515B0* node, FieldVec4B* query)
+LibTransformOwner* FieldShapeNode::is_point_in_cylinder(FieldVec4B* query)
 {
     query->w = 0.0f;
-    LibTransformOwner* transform = node->unk18->unk04;
+    LibTransformOwner* transform = unk18->unk04;
 
-    if (transform != 0 && node->unk18->unk0e != -1)
+    if (transform != 0 && unk18->unk0e != -1)
     {
         if (!transform->matrix_ready)
         {
@@ -226,12 +223,12 @@ extern "C" LibTransformOwner* func_0020C4C0(FieldClass1515B0* node, FieldVec4B* 
         }
 
         LibMatrix44Value matrix(*transform->get_transform_matrix());
-        FieldShapeRecord20* record = &node->unk14->unk0c[node->unk1c];
+        FieldShapeRecord20* record = &unk14->unk0c[unk1c];
         FieldVec4B center(record->unk10);
         center.w = 1.0f;
         func_00433730(&matrix, &center, &center);
 
-        if (node->unk18->unk0b == 0x80)
+        if (unk18->unk0b == 0x80)
         {
             float top = center.y + record->unk04;
 
@@ -249,8 +246,8 @@ extern "C" LibTransformOwner* func_0020C4C0(FieldClass1515B0* node, FieldVec4B* 
         }
         else
         {
-            void* active = g_field_context_ref->context->unk08->current_object->unk80;
-            LibTransform* parent = static_cast<LibTransform*>(node->unk18->unk04)->parent_transform;
+            void* active = g_field_context_ref->context->loader->current_object->transform;
+            LibTransform* parent = static_cast<LibTransform*>(unk18->unk04)->parent_transform;
 
             if (parent != 0 && parent != active && (parent->draw_flags & LIB_DRAW_FLAG_0010))
             {
@@ -295,7 +292,7 @@ static inline FieldVec4A transform_vector(const LibMatrix44Value& matrix, const 
  * @param data Shape data supplying the record.
  * @param index Record index.
  */
-void FieldClass151600::func_0020DBC0(FieldShapeOwner18* shape, FieldShapeData10* data, s32 index)
+void FieldPlaneShapeNode::bind_shape_data(FieldShapeOwner18* shape, FieldShapeData10* data, s32 index)
 {
     unk14 = data;
     unk18 = shape;
@@ -343,26 +340,27 @@ void FieldClass151600::func_0020DBC0(FieldShapeOwner18* shape, FieldShapeData10*
  * @param name Source of the 17-byte name buffer.
  * @return Matching transform, or null.
  */
-extern "C" LibTransformOwner* func_0020CA10(FieldClass151620* entry, const char* name)
+LibTransformOwner* func_0020CA10(FieldShapeEntry* entry, const char* name)
 {
     memcpy_guess(entry->unk84, name, sizeof(entry->unk84));
-    LibTransformOwner* transform = (LibTransformOwner*)lib_find_named_entry(static_cast<LibEntryManager*>(g_field_context_ref->context->unk08->current_object->unk7c), entry->unk84);
+    LibTransformOwner* transform =
+        (LibTransformOwner*)lib_find_named_entry(static_cast<LibEntryManager*>(g_field_context_ref->context->loader->current_object->scene), entry->unk84);
     entry->shape.unk04 = transform;
     return transform;
 }
 
 /** @brief Detach the optional attachment and destroy the inherited list node. */
-FieldClass151620::~FieldClass151620()
+FieldShapeEntry::~FieldShapeEntry()
 {
     if (unk80)
     {
         lib_object_detach_owner(unk80);
-        unk80->func_001DD7B0();
+        unk80->release();
         unk80 = 0;
     }
 }
 
-extern "C" s32 func_0020CB20(FieldCbOwner* object, u16 kind)
+s32 func_0020CB20(FieldCbOwner* object, u16 kind)
 {
     FieldCbLink* node = &object->sentinel;
 
@@ -392,7 +390,7 @@ extern "C" s32 func_0020CB20(FieldCbOwner* object, u16 kind)
  * @param height Receives the matching transformed vertical offset.
  * @return Matching node, or null when the list has no match.
  */
-extern "C" FieldClass1515B0* func_0020CB70(FieldClass151640* object,
+FieldShapeNode* find_node_with_offset(FieldMapShapeChannel* object,
     FieldShapeOwner18* other, FieldShapeData10* data, float* height)
 {
     LibListNode* node = (LibListNode*)&object->unk1f0;
@@ -408,14 +406,14 @@ extern "C" FieldClass1515B0* func_0020CB70(FieldClass151640* object,
             break;
         }
 
-        if (func_0020C230((FieldClass1515B0*)node, other))
+        if (((FieldShapeNode*)node)->test_node(other))
         {
             FieldVec4A transformed;
             FieldVec4A* point = &((FieldShapeRecord20*)D_0050CB30.unk0c)->unk10;
             const void* matrix = D_0050CB30.unk14->get_transform_matrix();
             func_00433730(matrix, point, &transformed);
             *height = transformed.y - ((FieldShapeRecord20*)D_0050CB30.unk0c)->unk04;
-            return (FieldClass1515B0*)node;
+            return (FieldShapeNode*)node;
         }
     }
 
@@ -428,22 +426,22 @@ extern "C" FieldClass1515B0* func_0020CB70(FieldClass151640* object,
  * @param query Position supplied to the shape predicate.
  * @return Camera entry handle, or null when no matching name is found.
  */
-extern "C" void* func_0020CC50(FieldClass151640* object, FieldVec4A* query)
+void* find_camera_entry(FieldMapShapeChannel* object, FieldVec4A* query)
 {
-    FieldClass150F90* root = g_field_context_ref->context->unk08->current_object;
+    FieldObject* root = g_field_context_ref->context->loader->current_object;
 
     if (!root)
     {
         return 0;
     }
 
-    if (!root->unk7c)
+    if (!root->scene)
     {
         return 0;
     }
 
-    FieldClass1515D0* first = object->func_001DDCD0();
-    FieldClass1515D0* second = object->func_001DDCD0();
+    FieldClass1515D0* first = object->get_shape();
+    FieldClass1515D0* second = object->get_shape();
     func_0045F580(first, second);
     LibListNode* node = (LibListNode*)&object->unk178;
 
@@ -456,7 +454,7 @@ extern "C" void* func_0020CC50(FieldClass151640* object, FieldVec4A* query)
             break;
         }
 
-        FieldClass1515B0* shape = (FieldClass1515B0*)node;
+        FieldShapeNode* shape = (FieldShapeNode*)node;
         FieldShapeRecord20* records = shape->unk14->unk0c;
         s32 index = shape->unk18->unk0e;
 
@@ -500,7 +498,7 @@ extern "C" void* func_0020CC50(FieldClass151640* object, FieldVec4A* query)
         {
             char name[32];
             sprintf_guess(name, D_31A840, (u8)(shape->unk18->unk0b - 0x3f));
-            result = lib_find_camera_entry(static_cast<LibEntryManager*>(g_field_context_ref->context->unk08->current_object->unk7c), name);
+            result = lib_find_camera_entry(static_cast<LibEntryManager*>(g_field_context_ref->context->loader->current_object->scene), name);
         }
 
         if (result)
@@ -516,7 +514,7 @@ extern "C" void* func_0020CC50(FieldClass151640* object, FieldVec4A* query)
  * @brief Return this shape resource.
  * @return The inherited resource receiver.
  */
-FieldClass1515D0* FieldClass151640::func_001DDCD0()
+FieldClass1515D0* FieldMapShapeChannel::get_shape()
 {
     return this;
 }
@@ -528,10 +526,10 @@ FieldClass1515D0* FieldClass151640::func_001DDCD0()
  * @param point Point transformed in place when an attachment passes the test.
  * @return One when a test passes, otherwise zero.
  */
-extern "C" u8 func_0020CE40(FieldClass151640* object, FieldClass1515D0* other,
+u8 test_transform_attachments(FieldMapShapeChannel* object, FieldClass1515D0* other,
     FieldVec4A* point)
 {
-    func_0045F580(object->func_001DDCD0(), other);
+    func_0045F580(object->get_shape(), other);
     FieldShapeAttributeResource resource;
     LibListNode* node = (LibListNode*)&object->unk88;
     FieldClass1515D0 storage;
@@ -546,8 +544,8 @@ extern "C" u8 func_0020CE40(FieldClass151640* object, FieldClass1515D0* other,
             break;
         }
 
-        FieldClass151570* attachment = (FieldClass151570*)node;
-        FieldClass151620* entry = attachment->unk20;
+        FieldTransformAttachment* attachment = (FieldTransformAttachment*)node;
+        FieldShapeEntry* entry = attachment->unk20;
 
         if (entry)
         {
@@ -563,7 +561,7 @@ extern "C" u8 func_0020CE40(FieldClass151640* object, FieldClass1515D0* other,
         }
         else
         {
-            D_001B656C = ((FieldShapeData10*)object->func_001DDCD0()->unk00)->unk0c;
+            D_001B656C = ((FieldShapeData10*)object->get_shape()->unk00)->unk0c;
         }
 
         u8 passed = func_0045EBD0(attachment->unk1c,
@@ -583,25 +581,24 @@ extern "C" u8 func_0020CE40(FieldClass151640* object, FieldClass1515D0* other,
 
 /**
  * @brief Test the shape entries using a temporary borrowed attribute resource.
- * @param object Receiver containing the shape list.
  * @param query Input passed to the Lib shape predicate.
  * @return One when a shape passes the predicate, otherwise zero.
  */
-extern "C" s32 func_0020D060(FieldShapeListOwner20* object, void* query)
+s32 FieldShapeListOwner20::test_with_borrowed_attributes(void* query)
 {
-    if (object->count)
+    if (count)
     {
         FieldShapeAttributeResource resource;
         resource.tag = 0x415452;
         FieldClass1515D0 storage;
         func_0045B210(&storage, &resource);
-        FieldClass151620* node = (FieldClass151620*)&object->unk10;
+        FieldShapeEntry* node = (FieldShapeEntry*)&unk10;
 
         for (;;)
         {
-            node = static_cast<FieldClass151620*>(node->unk08);
+            node = static_cast<FieldShapeEntry*>(node->next);
 
-            if (node == 0 || (FieldClass151620*)&object->unk10 == node)
+            if (node == 0 || (FieldShapeEntry*)&unk10 == node)
             {
                 break;
             }
@@ -624,25 +621,24 @@ extern "C" s32 func_0020D060(FieldShapeListOwner20* object, void* query)
 
 /**
  * @brief Test the main shape and attached shapes against a vector pair.
- * @param object Receiver containing the shape list.
  * @param query Two contiguous vectors passed to the Lib shape predicate.
  * @return One when a shape passes the predicate, otherwise zero.
  */
-extern "C" s32 func_0020D1A0(FieldClass154D20* object, FieldVec4B* query)
+s32 FieldShapeChannel::test_vectors(FieldVec4B* query)
 {
-    if (object->unk00 == 0)
+    if (unk00 == 0)
     {
         return 0;
     }
 
-    u8 initial_result = func_0045BD20(object->func_001DDCD0(), query, &query[1]);
+    u8 initial_result = func_0045BD20(get_shape(), query, &query[1]);
 
     if (initial_result)
     {
         return 1;
     }
 
-    FieldShapeListOwner20* list = (FieldShapeListOwner20*)object;
+    FieldShapeListOwner20* list = (FieldShapeListOwner20*)this;
 
     if (list->count)
     {
@@ -650,13 +646,13 @@ extern "C" s32 func_0020D1A0(FieldClass154D20* object, FieldVec4B* query)
         resource.tag = 0x415452;
         FieldClass1515D0 storage;
         func_0045B210(&storage, &resource);
-        FieldClass151620* node = (FieldClass151620*)&list->unk10;
+        FieldShapeEntry* node = (FieldShapeEntry*)&list->unk10;
 
         for (;;)
         {
-            node = static_cast<FieldClass151620*>(node->unk08);
+            node = static_cast<FieldShapeEntry*>(node->next);
 
-            if (node == 0 || (FieldClass151620*)&list->unk10 == node)
+            if (node == 0 || (FieldShapeEntry*)&list->unk10 == node)
             {
                 break;
             }
@@ -680,25 +676,24 @@ extern "C" s32 func_0020D1A0(FieldClass154D20* object, FieldVec4B* query)
 
 /**
  * @brief Test the main shape and attached shapes against another resource.
- * @param object Receiver containing the shape list.
  * @param other Resource storage supplying the other shape descriptors.
  * @return One when a shape passes the predicate, otherwise zero.
  */
-extern "C" s32 func_0020D330(FieldClass154D20* object, FieldClass1515D0* other)
+s32 FieldShapeChannel::test_resource(FieldClass1515D0* other)
 {
-    if (object->unk00 == 0)
+    if (unk00 == 0)
     {
         return 0;
     }
 
-    u8 initial_result = func_0045F5A0(object->func_001DDCD0(), other);
+    u8 initial_result = func_0045F5A0(get_shape(), other);
 
     if (initial_result)
     {
         return 1;
     }
 
-    FieldShapeListOwner20* list = (FieldShapeListOwner20*)object;
+    FieldShapeListOwner20* list = (FieldShapeListOwner20*)this;
 
     if (list->count)
     {
@@ -706,13 +701,13 @@ extern "C" s32 func_0020D330(FieldClass154D20* object, FieldClass1515D0* other)
         resource.tag = 0x415452;
         FieldClass1515D0 storage;
         func_0045B210(&storage, &resource);
-        FieldClass151620* node = (FieldClass151620*)&list->unk10;
+        FieldShapeEntry* node = (FieldShapeEntry*)&list->unk10;
 
         for (;;)
         {
-            node = static_cast<FieldClass151620*>(node->unk08);
+            node = static_cast<FieldShapeEntry*>(node->next);
 
-            if (node == 0 || (FieldClass151620*)&list->unk10 == node)
+            if (node == 0 || (FieldShapeEntry*)&list->unk10 == node)
             {
                 break;
             }
@@ -735,16 +730,15 @@ extern "C" s32 func_0020D330(FieldClass154D20* object, FieldClass1515D0* other)
 
 /**
  * @brief Allocate a transform attachment and append it to the receiver's list.
- * @param object Receiver containing the attachment list.
  * @param shape Shape descriptor supplying the transform receiver.
  */
-extern "C" void func_0020D4C0(FieldClass151640* object, FieldShapeOwner18* shape)
+void FieldMapShapeChannel::add_transform_attachment(FieldShapeOwner18* shape)
 {
-    FieldClass151570* node = new (0) FieldClass151570;
+    FieldTransformAttachment* node = new (0) FieldTransformAttachment;
     node->unk18 = node->unk14 = shape->unk04;
     node->unk1c = shape;
     node->unk30 = *node->unk18->get_transform_matrix();
-    object->unk88.append_node(node, -1);
+    unk88.append_node(node, -1);
 }
 
 /**
@@ -754,14 +748,14 @@ extern "C" void func_0020D4C0(FieldClass151640* object, FieldShapeOwner18* shape
  * @param shape First descriptor in the terminated descriptor array.
  * @return Last attachment created in this array, or null.
  */
-extern "C" FieldClass151570* func_0020D5E0(FieldClass151640* object, LibAnimation* manager, FieldShapeOwner18* shape)
+FieldTransformAttachment* func_0020D5E0(FieldMapShapeChannel* object, LibAnimation* manager, FieldShapeOwner18* shape)
 {
     if (manager == 0)
     {
         return 0;
     }
 
-    FieldClass151570* node = 0;
+    FieldTransformAttachment* node = 0;
 
     for (;; shape++)
     {
@@ -788,7 +782,7 @@ extern "C" FieldClass151570* func_0020D5E0(FieldClass151640* object, LibAnimatio
 
             if (found)
             {
-                node = new (0) FieldClass151570;
+                node = new (0) FieldTransformAttachment;
                 node->unk14 = shape->unk04;
                 node->unk18 = transform;
                 node->unk1c = shape;
@@ -816,7 +810,7 @@ extern "C" FieldClass151570* func_0020D5E0(FieldClass151640* object, LibAnimatio
  * @param object Receiver supplying shape data and the destination list.
  * @param shape First descriptor in the terminated descriptor array.
  */
-extern "C" void func_0020D810(FieldClass151640* object, FieldShapeOwner18* shape)
+void create_descriptor_nodes(FieldMapShapeChannel* object, FieldShapeOwner18* shape)
 {
     FieldShapeRecord20* records = ((FieldShapeData10*)object->FieldClass1515D0::unk00)->unk0c;
 
@@ -826,14 +820,14 @@ extern "C" void func_0020D810(FieldClass151640* object, FieldShapeOwner18* shape
 
         if (shape->unk0b == 1 && shape->unk04 && index != -1)
         {
-            FieldClass1515E0* node = new (0) FieldClass1515E0;
+            FieldSpecializedShapeNode* node = new (0) FieldSpecializedShapeNode;
 
             if (node == 0)
             {
                 break;
             }
 
-            node->func_0020DBC0(shape, (FieldShapeData10*)object->FieldClass1515D0::unk00, index);
+            node->bind_shape_data(shape, (FieldShapeData10*)object->FieldClass1515D0::unk00, index);
             object->unk1f0.append_node(node, -1);
 
             for (;; index++)
@@ -849,7 +843,7 @@ extern "C" void func_0020D810(FieldClass151640* object, FieldShapeOwner18* shape
 
         if (shape->unk00)
         {
-            func_0020D810(object, shape->unk00);
+            create_descriptor_nodes(object, shape->unk00);
         }
 
         if (field_owner_is_last(shape))
@@ -861,12 +855,11 @@ extern "C" void func_0020D810(FieldClass151640* object, FieldShapeOwner18* shape
 
 /**
  * @brief Create range-kind nodes for descriptors and mark their associated records.
- * @param object Receiver supplying shape data and the destination list.
  * @param shape First descriptor in the terminated descriptor array.
  */
-extern "C" void func_0020DA30(FieldClass151640* object, FieldShapeOwner18* shape)
+void FieldMapShapeChannel::create_range_nodes(FieldShapeOwner18* shape)
 {
-    FieldShapeRecord20* records = ((FieldShapeData10*)object->FieldClass1515D0::unk00)->unk0c;
+    FieldShapeRecord20* records = ((FieldShapeData10*)this->FieldClass1515D0::unk00)->unk0c;
 
     for (;; shape++)
     {
@@ -874,9 +867,9 @@ extern "C" void func_0020DA30(FieldClass151640* object, FieldShapeOwner18* shape
 
         if (shape->unk0b >= 0x40 && shape->unk0b < 0x7F && shape->unk04 && index != -1)
         {
-            FieldClass151590* node = new (0) FieldClass151590;
-            node->func_0020DBC0(shape, (FieldShapeData10*)object->FieldClass1515D0::unk00, index);
-            object->unk178.append_node(node, -1);
+            FieldRangeShapeNode* node = new (0) FieldRangeShapeNode;
+            node->bind_shape_data(shape, (FieldShapeData10*)this->FieldClass1515D0::unk00, index);
+            unk178.append_node(node, -1);
 
             for (;; index++)
             {
@@ -891,7 +884,7 @@ extern "C" void func_0020DA30(FieldClass151640* object, FieldShapeOwner18* shape
 
         if (shape->unk00)
         {
-            func_0020DA30(object, shape->unk00);
+            create_range_nodes(shape->unk00);
         }
 
         if (field_owner_is_last(shape))
@@ -907,7 +900,7 @@ extern "C" void func_0020DA30(FieldClass151640* object, FieldShapeOwner18* shape
  * @param data Shape data supplying the records.
  * @param index Starting record index.
  */
-void FieldClass1515B0::func_0020DBC0(FieldShapeOwner18* shape, FieldShapeData10* data, s32 index)
+void FieldShapeNode::bind_shape_data(FieldShapeOwner18* shape, FieldShapeData10* data, s32 index)
 {
     unk14 = data;
     unk18 = shape;
@@ -917,12 +910,11 @@ void FieldClass1515B0::func_0020DBC0(FieldShapeOwner18* shape, FieldShapeData10*
 /**
  * @brief Create a node for every record of each kind 0x80/0x81 descriptor's range that no node in the second list
  * covers yet, marking those records, then recurse into child descriptors.
- * @param object Receiver supplying shape data and the destination list.
  * @param shape First descriptor in the terminated descriptor array.
  */
-extern "C" void func_0020DBD0(FieldClass151640* object, FieldShapeOwner18* shape)
+void FieldMapShapeChannel::create_shape_nodes(FieldShapeOwner18* shape)
 {
-    FieldShapeRecord20* records = ((FieldShapeData10*)object->FieldClass1515D0::unk00)->unk0c;
+    FieldShapeRecord20* records = ((FieldShapeData10*)this->FieldClass1515D0::unk00)->unk0c;
 
     for (;; shape++)
     {
@@ -933,14 +925,14 @@ extern "C" void func_0020DBD0(FieldClass151640* object, FieldShapeOwner18* shape
             for (;; index++)
             {
                 u8 missing = 1;
-                FieldClass1515B0* node = (FieldClass1515B0*)&object->unk100;
+                FieldShapeNode* node = (FieldShapeNode*)&unk100;
                 FieldShapeRecordInfo* info = &records[index].unk0c;
 
                 for (;;)
                 {
-                    node = (FieldClass1515B0*)node->unk08;
+                    node = (FieldShapeNode*)node->next;
 
-                    if (!node || (FieldClass1515B0*)&object->unk100 == node)
+                    if (!node || (FieldShapeNode*)&unk100 == node)
                     {
                         break;
                     }
@@ -954,9 +946,9 @@ extern "C" void func_0020DBD0(FieldClass151640* object, FieldShapeOwner18* shape
 
                 if (missing)
                 {
-                    FieldClass151600* created = new (0) FieldClass151600;
-                    created->func_0020DBC0(shape, (FieldShapeData10*)object->FieldClass1515D0::unk00, index);
-                    object->unk100.append_node(created, -1);
+                    FieldPlaneShapeNode* created = new (0) FieldPlaneShapeNode;
+                    created->bind_shape_data(shape, (FieldShapeData10*)this->FieldClass1515D0::unk00, index);
+                    unk100.append_node(created, -1);
                     info->unk00_4 = 1;
                 }
 
@@ -969,7 +961,7 @@ extern "C" void func_0020DBD0(FieldClass151640* object, FieldShapeOwner18* shape
 
         if (shape->unk00)
         {
-            func_0020DBD0(object, shape->unk00);
+            create_shape_nodes(shape->unk00);
         }
 
         if (field_owner_is_last(shape))
@@ -981,74 +973,72 @@ extern "C" void func_0020DBD0(FieldClass151640* object, FieldShapeOwner18* shape
 
 /**
  * @brief Create each kind of shape node and optional animation attachments.
- * @param object Shape resource and destination lists.
  * @param context Optional context supplying the animation manager.
  */
-extern "C" void func_0020DDD0(FieldClass151640* object, FieldContext26FF70* context)
+void FieldMapShapeChannel::create_shape_nodes_with_animation(FieldContext26FF70* context)
 {
-    if (object->FieldClass1515D0::unk00)
+    if (this->FieldClass1515D0::unk00)
     {
-        func_0020DBD0(object, (FieldShapeOwner18*)((FieldShapeData30*)object->FieldClass1515D0::unk00 + 1));
-        func_0020DA30(object, (FieldShapeOwner18*)((FieldShapeData30*)object->FieldClass1515D0::unk00 + 1));
-        func_0020D810(object, (FieldShapeOwner18*)((FieldShapeData30*)object->FieldClass1515D0::unk00 + 1));
+        create_shape_nodes((FieldShapeOwner18*)((FieldShapeData30*)this->FieldClass1515D0::unk00 + 1));
+        create_range_nodes((FieldShapeOwner18*)((FieldShapeData30*)this->FieldClass1515D0::unk00 + 1));
+        create_descriptor_nodes(this, (FieldShapeOwner18*)((FieldShapeData30*)this->FieldClass1515D0::unk00 + 1));
 
         if (context)
         {
-            func_0020D5E0(object, context->unk8c, (FieldShapeOwner18*)((FieldShapeData30*)object->FieldClass1515D0::unk00 + 1));
+            func_0020D5E0(this, context->unk8c, (FieldShapeOwner18*)((FieldShapeData30*)this->FieldClass1515D0::unk00 + 1));
         }
     }
 }
 
 /** @brief Update the attached shape-node list. */
-void FieldClass151640::func_0020BDA0()
+void FieldMapShapeChannel::update_channel()
 {
     unk88.update_nodes();
 }
 
 /**
  * @brief Refresh the named transforms of the receiver's attached shape entries.
- * @param object Shape resource containing the entries.
  */
-extern "C" void func_0020DE80(FieldClass151640* object)
+void FieldMapShapeChannel::refresh_named_transforms()
 {
-    FieldClass151620* node = reinterpret_cast<FieldClass151620*>(&object->FieldClass1502A0::sentinel);
+    FieldShapeEntry* node = reinterpret_cast<FieldShapeEntry*>(&this->FieldUpdateList::sentinel);
 
     for (;;)
     {
-        node = static_cast<FieldClass151620*>(node->unk08);
+        node = static_cast<FieldShapeEntry*>(node->next);
 
-        if (reinterpret_cast<FieldClass151620*>(&object->FieldClass1502A0::sentinel) == node)
+        if (reinterpret_cast<FieldShapeEntry*>(&this->FieldUpdateList::sentinel) == node)
         {
             break;
         }
 
         memcpy_guess(node->unk84, node->unk84, 0x11);
-        node->shape.unk04 = (LibTransformOwner*)lib_find_named_entry(static_cast<LibEntryManager*>(g_field_context_ref->context->unk08->current_object->unk7c), node->unk84);
+        node->shape.unk04 =
+            (LibTransformOwner*)lib_find_named_entry(static_cast<LibEntryManager*>(g_field_context_ref->context->loader->current_object->scene), node->unk84);
     }
 }
 
 /**
  * @brief Transfer every node from the source list into the shape resource's inherited list.
- * @param object Shape resource receiving the nodes.
  * @param source List supplying the nodes.
  */
-extern "C" void func_0020DEF0(FieldClass151640* object, LibUpdateList* source)
+void FieldMapShapeChannel::move_source_nodes(LibUpdateList* source)
 {
-    FieldClass150060* current;
-    FieldClass150060* node = ((FieldClass150060*)source)->unk08;
+    FieldListLinks* current;
+    FieldListLinks* node = ((FieldListLinks*)source)->next;
 
     for (;;)
     {
         current = node;
 
-        if (!node || (FieldClass150060*)source == node)
+        if (!node || (FieldListLinks*)source == node)
         {
             break;
         }
 
-        node = node->unk08;
+        node = node->next;
         lib_object_detach_owner(current);
-        object->append_node(current, -1);
+        append_node(current, -1);
     }
 }
 
@@ -1057,58 +1047,57 @@ extern "C" void func_0020DEF0(FieldClass151640* object, LibUpdateList* source)
  * @param object Shape resource supplying the nodes.
  * @param destination List receiving the nodes.
  */
-extern "C" void func_0020DF80(FieldClass151640* object, LibUpdateList* destination)
+void func_0020DF80(FieldMapShapeChannel* object, LibUpdateList* destination)
 {
-    FieldClass150060* current;
-    FieldClass150060* node = (reinterpret_cast<FieldClass150060*>(&object->FieldClass1502A0::sentinel))->unk08;
+    FieldListLinks* current;
+    FieldListLinks* node = (reinterpret_cast<FieldListLinks*>(&object->FieldUpdateList::sentinel))->next;
 
     for (;;)
     {
         current = node;
 
-        if (!node || reinterpret_cast<FieldClass150060*>(&object->FieldClass1502A0::sentinel) == node)
+        if (!node || reinterpret_cast<FieldListLinks*>(&object->FieldUpdateList::sentinel) == node)
         {
             break;
         }
 
-        node = node->unk08;
+        node = node->next;
         lib_object_detach_owner(current);
         destination->append_node(current, -1);
     }
 }
 
 /** @brief Detach and delete the nodes in the inherited shape list. */
-void FieldClass151640::func_001DD730()
+void FieldMapShapeChannel::release_nodes()
 {
-    FieldClass150060* current;
-    FieldClass150060* node = (reinterpret_cast<FieldClass150060*>(&this->FieldClass1502A0::sentinel))->unk08;
+    FieldListLinks* current;
+    FieldListLinks* node = (reinterpret_cast<FieldListLinks*>(&this->FieldUpdateList::sentinel))->next;
 
     for (;;)
     {
         current = node;
 
-        if (!node || reinterpret_cast<FieldClass150060*>(&this->FieldClass1502A0::sentinel) == node)
+        if (!node || reinterpret_cast<FieldListLinks*>(&this->FieldUpdateList::sentinel) == node)
         {
             break;
         }
 
-        node = node->unk08;
+        node = node->next;
         lib_object_detach_owner(current);
-        static_cast<FieldListObject*>(current)->func_001DD7B0();
+        static_cast<FieldListObject*>(current)->release();
     }
 }
 
 /**
  * @brief Detach and delete the optional shape node.
- * @param object Shape resource receiving the request.
  * @param node Node to remove, or null.
  */
-extern "C" void func_0020E090(FieldClass151640* object, FieldListObject* node)
+void FieldMapShapeChannel::delete_shape_node(FieldListObject* node)
 {
     if (node)
     {
         lib_object_detach_owner(node);
-        node->func_001DD7B0();
+        node->release();
     }
 }
 
@@ -1118,11 +1107,11 @@ extern "C" void func_0020E090(FieldClass151640* object, FieldListObject* node)
  * @param entry Entry supplying the descriptor and attachment back-pointer.
  * @return Created attachment, or null.
  */
-extern "C" FieldClass151570* func_0020E0D0(FieldClass151640* object, FieldClass151620* entry)
+FieldTransformAttachment* func_0020E0D0(FieldMapShapeChannel* object, FieldShapeEntry* entry)
 {
     object->append_node(entry, -1);
-    FieldClass151570* attachment = func_0020D5E0(object,
-        ((FieldRoot26FF70*)g_field_context_ref->context->unk08->current_object)->unkD8->unk8c, &entry->shape);
+    FieldTransformAttachment* attachment = func_0020D5E0(object,
+        ((FieldRoot26FF70*)g_field_context_ref->context->loader->current_object)->unkD8->unk8c, &entry->shape);
 
     if (attachment)
     {
@@ -1134,26 +1123,26 @@ extern "C" FieldClass151570* func_0020E0D0(FieldClass151640* object, FieldClass1
 }
 
 /** @brief Destroy the range-kind shape node and its inherited list state. */
-FieldClass151590::~FieldClass151590()
+FieldRangeShapeNode::~FieldRangeShapeNode()
 {
 }
 
 /** @brief Destroy the specialized node and its inherited list state. */
-FieldClass1515E0::~FieldClass1515E0()
+FieldSpecializedShapeNode::~FieldSpecializedShapeNode()
 {
 }
 
 /** @brief Destroy the matrix and plane shape node and its inherited list state. */
-FieldClass151600::~FieldClass151600()
+FieldPlaneShapeNode::~FieldPlaneShapeNode()
 {
 }
 
 /** @brief Destroy all shape lists and the inherited resource storage. */
-FieldClass151640::~FieldClass151640()
+FieldMapShapeChannel::~FieldMapShapeChannel()
 {
-    func_001DD730();
-    unk88.func_001DD730();
-    unk100.func_001DD730();
-    unk178.func_001DD730();
-    unk1f0.func_001DD730();
+    release_nodes();
+    unk88.release_nodes();
+    unk100.release_nodes();
+    unk178.release_nodes();
+    unk1f0.release_nodes();
 }

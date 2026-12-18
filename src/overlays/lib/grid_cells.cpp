@@ -16,34 +16,34 @@
 #include "overlays/lib/vector.h"
 #include "overlays/lib/grid_emission.h"
 #include "overlays/lib/particle_step_vu0.h"
+#include "overlays/lib/lights.h"
 
 /**
  * @brief Copy selected group histories and extend the caller's VU0 bounds.
- * @param object Receiver containing selection masks, source records, and histories.
  * @param capacity Output-record count at which processing stops before the next group.
  * @param output Destination array of three-vector records.
  * @param stamp Nonzero to copy the receiver's raw word at 0x28 into control records.
  */
-void func_00441C40(LibHistoryReceiver441C40* object, s32 capacity, LibHistoryOutput30* output, u32 stamp)
+void LibHistoryReceiver441C40::func_00441C40(s32 capacity, LibHistoryOutput30* output, u32 stamp)
 {
-    s32 samples = object->samples;
-    s32 index = object->index;
-    s32 limit = object->limit;
-    const u64* masks = object->mask->bits;
+    s32 samples = this->samples;
+    s32 index = this->index;
+    s32 limit = this->limit;
+    const u64* masks = this->mask->bits;
     u64 bit = (u64)1 << (index & 63);
     s32 mask_index = index / 64;
     s32 processed = 0;
     u64 mask = masks[mask_index++];
 
-    switch (object->policy)
+    switch (policy)
     {
         case 0:
         {
             if (stamp)
             {
-                u32 stamp_value = object->unk28.bits;
+                u32 stamp_value = unk28.bits;
 
-                switch (object->mode)
+                switch (mode)
                 {
                 case 3:
                 {
@@ -67,7 +67,7 @@ void func_00441C40(LibHistoryReceiver441C40* object, s32 capacity, LibHistoryOut
                             for (s32 sample = samples - 1; sample >= 2; sample--)
                             {
                                 LibHistoryOutput30* out = &output[sample];
-                                LibHistoryRecord40* current = &object->history[history_index--];
+                                LibHistoryRecord40* current = &history[history_index--];
                                 LibHistoryRecord40* previous = current - 1;
                                 LibQuad128* current_position = &current->position;
                                 LibQuad128* current_attributes = &current->attributes;
@@ -80,7 +80,7 @@ void func_00441C40(LibHistoryReceiver441C40* object, s32 capacity, LibHistoryOut
                                 current_control->raw = *(const unsigned __int128*)previous->control.data();
                                 out->control = *current_control;
                                 float value = out->attributes.value[3];
-                                value -= object->decrement * sample;
+                                value -= decrement * sample;
                                 value = ee_max(value, 0.0f);
                                 out->attributes.value[3] = value;
                                 ee_prefetch(previous - 1);
@@ -88,8 +88,8 @@ void func_00441C40(LibHistoryReceiver441C40* object, s32 capacity, LibHistoryOut
                             }
 
                             LibHistoryOutput30* out = &output[1];
-                            LibHistoryRecord40* current = &object->history[history_index];
-                            LibHistorySource170* source = &object->source[index - 1];
+                            LibHistoryRecord40* current = &history[history_index];
+                            LibHistorySource170* source = &this->source[index - 1];
                             LibQuad128* current_position = &current->position;
                             LibQuad128* current_attributes = &current->attributes;
                             current_position->raw = *(const unsigned __int128*)source->position.data();
@@ -97,7 +97,7 @@ void func_00441C40(LibHistoryReceiver441C40* object, s32 capacity, LibHistoryOut
                             vu0_load_vf1(&out->position);
                             current_attributes->value[3] = source->attributes.data()[3];
                             out->attributes = *current_attributes;
-                            out->attributes.value[3] = ee_max(out->attributes.value[3] - object->decrement, 0.0f);
+                            out->attributes.value[3] = ee_max(out->attributes.value[3] - decrement, 0.0f);
                             LibQuad128* current_control = &current->control;
                             out->control = *current_control;
                             out->control.word[0] = stamp_value;
@@ -134,7 +134,7 @@ void func_00441C40(LibHistoryReceiver441C40* object, s32 capacity, LibHistoryOut
                             for (s32 sample = samples - 1; sample >= 2; sample--)
                             {
                                 LibHistoryOutput30* out = &output[sample];
-                                LibHistoryRecord40* current = &object->history[history_index--];
+                                LibHistoryRecord40* current = &history[history_index--];
                                 LibHistoryRecord40* previous = current - 1;
                                 LibQuad128* current_position = &current->position;
                                 LibQuad128* current_attributes = &current->attributes;
@@ -144,7 +144,7 @@ void func_00441C40(LibHistoryReceiver441C40* object, s32 capacity, LibHistoryOut
                                 current_attributes->raw = *(const unsigned __int128*)previous->attributes.data();
                                 out->attributes = *current_attributes;
                                 float value = out->attributes.value[3];
-                                value -= object->decrement * sample;
+                                value -= decrement * sample;
                                 value = ee_max(value, 0.0f);
                                 out->attributes.value[3] = value;
                                 LibQuad128* current_control = &current->control;
@@ -155,8 +155,8 @@ void func_00441C40(LibHistoryReceiver441C40* object, s32 capacity, LibHistoryOut
                             }
 
                             LibHistoryOutput30* out = &output[1];
-                            LibHistoryRecord40* current = &object->history[history_index];
-                            LibHistorySource170* source = &object->source[index - 1];
+                            LibHistoryRecord40* current = &history[history_index];
+                            LibHistorySource170* source = &this->source[index - 1];
                             LibQuad128* current_position = &current->position;
                             LibQuad128* current_attributes = &current->attributes;
                             current_position->raw = *(const unsigned __int128*)source->position.data();
@@ -164,7 +164,7 @@ void func_00441C40(LibHistoryReceiver441C40* object, s32 capacity, LibHistoryOut
                             vu0_load_vf1(&out->position);
                             current_attributes->raw = *(const unsigned __int128*)source->attributes.data();
                             out->attributes = *current_attributes;
-                            out->attributes.value[3] = ee_max(out->attributes.value[3] - object->decrement, 0.0f);
+                            out->attributes.value[3] = ee_max(out->attributes.value[3] - decrement, 0.0f);
                             LibQuad128* current_control = &current->control;
                             out->control = *current_control;
                             out->control.word[0] = stamp_value;
@@ -201,7 +201,7 @@ void func_00441C40(LibHistoryReceiver441C40* object, s32 capacity, LibHistoryOut
                             for (s32 sample = samples - 1; sample >= 2; sample--)
                             {
                                 LibHistoryOutput30* out = &output[sample];
-                                LibHistoryRecord40* current = &object->history[history_index--];
+                                LibHistoryRecord40* current = &history[history_index--];
                                 LibHistoryRecord40* previous = current - 1;
                                 LibQuad128* current_position = &current->position;
                                 LibQuad128* current_attributes = &current->attributes;
@@ -217,8 +217,8 @@ void func_00441C40(LibHistoryReceiver441C40* object, s32 capacity, LibHistoryOut
                             }
 
                             LibHistoryOutput30* out = &output[1];
-                            LibHistoryRecord40* current = &object->history[history_index];
-                            LibHistorySource170* source = &object->source[index - 1];
+                            LibHistoryRecord40* current = &history[history_index];
+                            LibHistorySource170* source = &this->source[index - 1];
                             LibQuad128* current_position = &current->position;
                             LibQuad128* current_attributes = &current->attributes;
                             current_position->raw = *(const unsigned __int128*)source->position.data();
@@ -261,7 +261,7 @@ void func_00441C40(LibHistoryReceiver441C40* object, s32 capacity, LibHistoryOut
                             for (s32 sample = samples - 1; sample >= 2; sample--)
                             {
                                 LibHistoryOutput30* out = &output[sample];
-                                LibHistoryRecord40* current = &object->history[history_index--];
+                                LibHistoryRecord40* current = &history[history_index--];
                                 LibHistoryRecord40* previous = current - 1;
                                 LibQuad128* current_position = &current->position;
                                 LibQuad128* current_attributes = &current->attributes;
@@ -278,8 +278,8 @@ void func_00441C40(LibHistoryReceiver441C40* object, s32 capacity, LibHistoryOut
                             }
 
                             LibHistoryOutput30* out = &output[1];
-                            LibHistoryRecord40* current = &object->history[history_index];
-                            LibHistorySource170* source = &object->source[index - 1];
+                            LibHistoryRecord40* current = &history[history_index];
+                            LibHistorySource170* source = &this->source[index - 1];
                             LibQuad128* current_position = &current->position;
                             LibQuad128* current_attributes = &current->attributes;
                             current_position->raw = *(const unsigned __int128*)source->position.data();
@@ -305,7 +305,7 @@ void func_00441C40(LibHistoryReceiver441C40* object, s32 capacity, LibHistoryOut
             }
             else
             {
-                switch (object->mode)
+                switch (mode)
                 {
                 case 3:
                 {
@@ -329,7 +329,7 @@ void func_00441C40(LibHistoryReceiver441C40* object, s32 capacity, LibHistoryOut
                             for (s32 sample = samples - 1; sample >= 2; sample--)
                             {
                                 LibHistoryOutput30* out = &output[sample];
-                                LibHistoryRecord40* current = &object->history[history_index--];
+                                LibHistoryRecord40* current = &history[history_index--];
                                 LibHistoryRecord40* previous = current - 1;
                                 LibQuad128* current_position = &current->position;
                                 LibQuad128* current_attributes = &current->attributes;
@@ -342,7 +342,7 @@ void func_00441C40(LibHistoryReceiver441C40* object, s32 capacity, LibHistoryOut
                                 current_control->raw = *(const unsigned __int128*)previous->control.data();
                                 out->control = *current_control;
                                 float value = out->attributes.value[3];
-                                value -= object->decrement * sample;
+                                value -= decrement * sample;
                                 value = ee_max(value, 0.0f);
                                 out->attributes.value[3] = value;
                                 ee_prefetch(previous - 1);
@@ -350,8 +350,8 @@ void func_00441C40(LibHistoryReceiver441C40* object, s32 capacity, LibHistoryOut
                             }
 
                             LibHistoryOutput30* out = &output[1];
-                            LibHistoryRecord40* current = &object->history[history_index];
-                            LibHistorySource170* source = &object->source[index - 1];
+                            LibHistoryRecord40* current = &history[history_index];
+                            LibHistorySource170* source = &this->source[index - 1];
                             LibQuad128* current_position = &current->position;
                             LibQuad128* current_attributes = &current->attributes;
                             current_position->raw = *(const unsigned __int128*)source->position.data();
@@ -359,7 +359,7 @@ void func_00441C40(LibHistoryReceiver441C40* object, s32 capacity, LibHistoryOut
                             vu0_load_vf1(&out->position);
                             current_attributes->value[3] = source->attributes.data()[3];
                             out->attributes = *current_attributes;
-                            out->attributes.value[3] = ee_max(out->attributes.value[3] - object->decrement, 0.0f);
+                            out->attributes.value[3] = ee_max(out->attributes.value[3] - decrement, 0.0f);
                             LibQuad128* current_control = &current->control;
                             out->control = *current_control;
                             ee_prefetch(source - 1);
@@ -393,7 +393,7 @@ void func_00441C40(LibHistoryReceiver441C40* object, s32 capacity, LibHistoryOut
                             for (s32 sample = samples - 1; sample >= 2; sample--)
                             {
                                 LibHistoryOutput30* out = &output[sample];
-                                LibHistoryRecord40* current = &object->history[history_index--];
+                                LibHistoryRecord40* current = &history[history_index--];
                                 LibHistoryRecord40* previous = current - 1;
                                 LibQuad128* current_position = &current->position;
                                 LibQuad128* current_attributes = &current->attributes;
@@ -403,7 +403,7 @@ void func_00441C40(LibHistoryReceiver441C40* object, s32 capacity, LibHistoryOut
                                 current_attributes->raw = *(const unsigned __int128*)previous->attributes.data();
                                 out->attributes = *current_attributes;
                                 float value = out->attributes.value[3];
-                                value -= object->decrement * sample;
+                                value -= decrement * sample;
                                 value = ee_max(value, 0.0f);
                                 out->attributes.value[3] = value;
                                 LibQuad128* current_control = &current->control;
@@ -414,8 +414,8 @@ void func_00441C40(LibHistoryReceiver441C40* object, s32 capacity, LibHistoryOut
                             }
 
                             LibHistoryOutput30* out = &output[1];
-                            LibHistoryRecord40* current = &object->history[history_index];
-                            LibHistorySource170* source = &object->source[index - 1];
+                            LibHistoryRecord40* current = &history[history_index];
+                            LibHistorySource170* source = &this->source[index - 1];
                             LibQuad128* current_position = &current->position;
                             LibQuad128* current_attributes = &current->attributes;
                             current_position->raw = *(const unsigned __int128*)source->position.data();
@@ -423,7 +423,7 @@ void func_00441C40(LibHistoryReceiver441C40* object, s32 capacity, LibHistoryOut
                             vu0_load_vf1(&out->position);
                             current_attributes->raw = *(const unsigned __int128*)source->attributes.data();
                             out->attributes = *current_attributes;
-                            out->attributes.value[3] = ee_max(out->attributes.value[3] - object->decrement, 0.0f);
+                            out->attributes.value[3] = ee_max(out->attributes.value[3] - decrement, 0.0f);
                             LibQuad128* current_control = &current->control;
                             out->control = *current_control;
                             ee_prefetch(source - 1);
@@ -457,7 +457,7 @@ void func_00441C40(LibHistoryReceiver441C40* object, s32 capacity, LibHistoryOut
                             for (s32 sample = samples - 1; sample >= 2; sample--)
                             {
                                 LibHistoryOutput30* out = &output[sample];
-                                LibHistoryRecord40* current = &object->history[history_index--];
+                                LibHistoryRecord40* current = &history[history_index--];
                                 LibHistoryRecord40* previous = current - 1;
                                 LibQuad128* current_position = &current->position;
                                 LibQuad128* current_attributes = &current->attributes;
@@ -473,8 +473,8 @@ void func_00441C40(LibHistoryReceiver441C40* object, s32 capacity, LibHistoryOut
                             }
 
                             LibHistoryOutput30* out = &output[1];
-                            LibHistoryRecord40* current = &object->history[history_index];
-                            LibHistorySource170* source = &object->source[index - 1];
+                            LibHistoryRecord40* current = &history[history_index];
+                            LibHistorySource170* source = &this->source[index - 1];
                             LibQuad128* current_position = &current->position;
                             LibQuad128* current_attributes = &current->attributes;
                             current_position->raw = *(const unsigned __int128*)source->position.data();
@@ -514,7 +514,7 @@ void func_00441C40(LibHistoryReceiver441C40* object, s32 capacity, LibHistoryOut
                             for (s32 sample = samples - 1; sample >= 2; sample--)
                             {
                                 LibHistoryOutput30* out = &output[sample];
-                                LibHistoryRecord40* current = &object->history[history_index--];
+                                LibHistoryRecord40* current = &history[history_index--];
                                 LibHistoryRecord40* previous = current - 1;
                                 LibQuad128* current_position = &current->position;
                                 LibQuad128* current_attributes = &current->attributes;
@@ -531,8 +531,8 @@ void func_00441C40(LibHistoryReceiver441C40* object, s32 capacity, LibHistoryOut
                             }
 
                             LibHistoryOutput30* out = &output[1];
-                            LibHistoryRecord40* current = &object->history[history_index];
-                            LibHistorySource170* source = &object->source[index - 1];
+                            LibHistoryRecord40* current = &history[history_index];
+                            LibHistorySource170* source = &this->source[index - 1];
                             LibQuad128* current_position = &current->position;
                             LibQuad128* current_attributes = &current->attributes;
                             current_position->raw = *(const unsigned __int128*)source->position.data();
@@ -560,9 +560,9 @@ void func_00441C40(LibHistoryReceiver441C40* object, s32 capacity, LibHistoryOut
         {
             if (stamp)
             {
-                u32 stamp_value = object->unk28.bits;
+                u32 stamp_value = unk28.bits;
 
-                switch (object->mode)
+                switch (mode)
                 {
                 case 3:
                 {
@@ -586,7 +586,7 @@ void func_00441C40(LibHistoryReceiver441C40* object, s32 capacity, LibHistoryOut
                             for (s32 sample = samples - 1; sample >= 2; sample--)
                             {
                                 LibHistoryOutput30* out = &output[sample];
-                                LibHistoryRecord40* current = &object->history[history_index--];
+                                LibHistoryRecord40* current = &history[history_index--];
                                 LibHistoryRecord40* previous = current - 1;
                                 LibQuad128* current_position = &current->position;
                                 LibQuad128* current_attributes = &current->attributes;
@@ -598,7 +598,7 @@ void func_00441C40(LibHistoryReceiver441C40* object, s32 capacity, LibHistoryOut
                                 current_control->raw = *(const unsigned __int128*)previous->control.data();
                                 out->control = *current_control;
                                 float value = out->attributes.value[3];
-                                value -= object->decrement * sample;
+                                value -= decrement * sample;
                                 value = ee_max(value, 0.0f);
                                 out->attributes.value[3] = value;
                                 ee_prefetch(previous - 1);
@@ -606,15 +606,15 @@ void func_00441C40(LibHistoryReceiver441C40* object, s32 capacity, LibHistoryOut
                             }
 
                             LibHistoryOutput30* out = &output[1];
-                            LibHistoryRecord40* current = &object->history[history_index];
-                            LibHistorySource170* source = &object->source[index - 1];
+                            LibHistoryRecord40* current = &history[history_index];
+                            LibHistorySource170* source = &this->source[index - 1];
                             LibQuad128* current_position = &current->position;
                             LibQuad128* current_attributes = &current->attributes;
                             out->position = *current_position;
                             vu0_load_vf1(&out->position);
                             current_attributes->value[3] = source->attributes.data()[3];
                             out->attributes = *current_attributes;
-                            out->attributes.value[3] = ee_max(out->attributes.value[3] - object->decrement, 0.0f);
+                            out->attributes.value[3] = ee_max(out->attributes.value[3] - decrement, 0.0f);
                             LibQuad128* current_control = &current->control;
                             out->control = *current_control;
                             out->control.word[0] = stamp_value;
@@ -651,7 +651,7 @@ void func_00441C40(LibHistoryReceiver441C40* object, s32 capacity, LibHistoryOut
                             for (s32 sample = samples - 1; sample >= 2; sample--)
                             {
                                 LibHistoryOutput30* out = &output[sample];
-                                LibHistoryRecord40* current = &object->history[history_index--];
+                                LibHistoryRecord40* current = &history[history_index--];
                                 LibHistoryRecord40* previous = current - 1;
                                 LibQuad128* current_position = &current->position;
                                 LibQuad128* current_attributes = &current->attributes;
@@ -660,7 +660,7 @@ void func_00441C40(LibHistoryReceiver441C40* object, s32 capacity, LibHistoryOut
                                 current_attributes->raw = *(const unsigned __int128*)previous->attributes.data();
                                 out->attributes = *current_attributes;
                                 float value = out->attributes.value[3];
-                                value -= object->decrement * sample;
+                                value -= decrement * sample;
                                 value = ee_max(value, 0.0f);
                                 out->attributes.value[3] = value;
                                 LibQuad128* current_control = &current->control;
@@ -671,15 +671,15 @@ void func_00441C40(LibHistoryReceiver441C40* object, s32 capacity, LibHistoryOut
                             }
 
                             LibHistoryOutput30* out = &output[1];
-                            LibHistoryRecord40* current = &object->history[history_index];
-                            LibHistorySource170* source = &object->source[index - 1];
+                            LibHistoryRecord40* current = &history[history_index];
+                            LibHistorySource170* source = &this->source[index - 1];
                             LibQuad128* current_position = &current->position;
                             LibQuad128* current_attributes = &current->attributes;
                             out->position = *current_position;
                             vu0_load_vf1(&out->position);
                             current_attributes->raw = *(const unsigned __int128*)source->attributes.data();
                             out->attributes = *current_attributes;
-                            out->attributes.value[3] = ee_max(out->attributes.value[3] - object->decrement, 0.0f);
+                            out->attributes.value[3] = ee_max(out->attributes.value[3] - decrement, 0.0f);
                             LibQuad128* current_control = &current->control;
                             out->control = *current_control;
                             out->control.word[0] = stamp_value;
@@ -716,7 +716,7 @@ void func_00441C40(LibHistoryReceiver441C40* object, s32 capacity, LibHistoryOut
                             for (s32 sample = samples - 1; sample >= 2; sample--)
                             {
                                 LibHistoryOutput30* out = &output[sample];
-                                LibHistoryRecord40* current = &object->history[history_index--];
+                                LibHistoryRecord40* current = &history[history_index--];
                                 LibHistoryRecord40* previous = current - 1;
                                 LibQuad128* current_position = &current->position;
                                 LibQuad128* current_attributes = &current->attributes;
@@ -731,8 +731,8 @@ void func_00441C40(LibHistoryReceiver441C40* object, s32 capacity, LibHistoryOut
                             }
 
                             LibHistoryOutput30* out = &output[1];
-                            LibHistoryRecord40* current = &object->history[history_index];
-                            LibHistorySource170* source = &object->source[index - 1];
+                            LibHistoryRecord40* current = &history[history_index];
+                            LibHistorySource170* source = &this->source[index - 1];
                             LibQuad128* current_position = &current->position;
                             LibQuad128* current_attributes = &current->attributes;
                             out->position = *current_position;
@@ -774,7 +774,7 @@ void func_00441C40(LibHistoryReceiver441C40* object, s32 capacity, LibHistoryOut
                             for (s32 sample = samples - 1; sample >= 2; sample--)
                             {
                                 LibHistoryOutput30* out = &output[sample];
-                                LibHistoryRecord40* current = &object->history[history_index--];
+                                LibHistoryRecord40* current = &history[history_index--];
                                 LibHistoryRecord40* previous = current - 1;
                                 LibQuad128* current_position = &current->position;
                                 LibQuad128* current_attributes = &current->attributes;
@@ -790,8 +790,8 @@ void func_00441C40(LibHistoryReceiver441C40* object, s32 capacity, LibHistoryOut
                             }
 
                             LibHistoryOutput30* out = &output[1];
-                            LibHistoryRecord40* current = &object->history[history_index];
-                            LibHistorySource170* source = &object->source[index - 1];
+                            LibHistoryRecord40* current = &history[history_index];
+                            LibHistorySource170* source = &this->source[index - 1];
                             LibQuad128* current_position = &current->position;
                             LibQuad128* current_attributes = &current->attributes;
                             out->position = *current_position;
@@ -816,7 +816,7 @@ void func_00441C40(LibHistoryReceiver441C40* object, s32 capacity, LibHistoryOut
             }
             else
             {
-                switch (object->mode)
+                switch (mode)
                 {
                 case 3:
                 {
@@ -840,7 +840,7 @@ void func_00441C40(LibHistoryReceiver441C40* object, s32 capacity, LibHistoryOut
                             for (s32 sample = samples - 1; sample >= 2; sample--)
                             {
                                 LibHistoryOutput30* out = &output[sample];
-                                LibHistoryRecord40* current = &object->history[history_index--];
+                                LibHistoryRecord40* current = &history[history_index--];
                                 LibHistoryRecord40* previous = current - 1;
                                 LibQuad128* current_position = &current->position;
                                 LibQuad128* current_attributes = &current->attributes;
@@ -852,7 +852,7 @@ void func_00441C40(LibHistoryReceiver441C40* object, s32 capacity, LibHistoryOut
                                 current_control->raw = *(const unsigned __int128*)previous->control.data();
                                 out->control = *current_control;
                                 float value = out->attributes.value[3];
-                                value -= object->decrement * sample;
+                                value -= decrement * sample;
                                 value = ee_max(value, 0.0f);
                                 out->attributes.value[3] = value;
                                 ee_prefetch(previous - 1);
@@ -860,15 +860,15 @@ void func_00441C40(LibHistoryReceiver441C40* object, s32 capacity, LibHistoryOut
                             }
 
                             LibHistoryOutput30* out = &output[1];
-                            LibHistoryRecord40* current = &object->history[history_index];
-                            LibHistorySource170* source = &object->source[index - 1];
+                            LibHistoryRecord40* current = &history[history_index];
+                            LibHistorySource170* source = &this->source[index - 1];
                             LibQuad128* current_position = &current->position;
                             LibQuad128* current_attributes = &current->attributes;
                             out->position = *current_position;
                             vu0_load_vf1(&out->position);
                             current_attributes->value[3] = source->attributes.data()[3];
                             out->attributes = *current_attributes;
-                            out->attributes.value[3] = ee_max(out->attributes.value[3] - object->decrement, 0.0f);
+                            out->attributes.value[3] = ee_max(out->attributes.value[3] - decrement, 0.0f);
                             LibQuad128* current_control = &current->control;
                             out->control = *current_control;
                             ee_prefetch(source - 1);
@@ -902,7 +902,7 @@ void func_00441C40(LibHistoryReceiver441C40* object, s32 capacity, LibHistoryOut
                             for (s32 sample = samples - 1; sample >= 2; sample--)
                             {
                                 LibHistoryOutput30* out = &output[sample];
-                                LibHistoryRecord40* current = &object->history[history_index--];
+                                LibHistoryRecord40* current = &history[history_index--];
                                 LibHistoryRecord40* previous = current - 1;
                                 LibQuad128* current_position = &current->position;
                                 LibQuad128* current_attributes = &current->attributes;
@@ -911,7 +911,7 @@ void func_00441C40(LibHistoryReceiver441C40* object, s32 capacity, LibHistoryOut
                                 current_attributes->raw = *(const unsigned __int128*)previous->attributes.data();
                                 out->attributes = *current_attributes;
                                 float value = out->attributes.value[3];
-                                value -= object->decrement * sample;
+                                value -= decrement * sample;
                                 value = ee_max(value, 0.0f);
                                 out->attributes.value[3] = value;
                                 LibQuad128* current_control = &current->control;
@@ -922,15 +922,15 @@ void func_00441C40(LibHistoryReceiver441C40* object, s32 capacity, LibHistoryOut
                             }
 
                             LibHistoryOutput30* out = &output[1];
-                            LibHistoryRecord40* current = &object->history[history_index];
-                            LibHistorySource170* source = &object->source[index - 1];
+                            LibHistoryRecord40* current = &history[history_index];
+                            LibHistorySource170* source = &this->source[index - 1];
                             LibQuad128* current_position = &current->position;
                             LibQuad128* current_attributes = &current->attributes;
                             out->position = *current_position;
                             vu0_load_vf1(&out->position);
                             current_attributes->raw = *(const unsigned __int128*)source->attributes.data();
                             out->attributes = *current_attributes;
-                            out->attributes.value[3] = ee_max(out->attributes.value[3] - object->decrement, 0.0f);
+                            out->attributes.value[3] = ee_max(out->attributes.value[3] - decrement, 0.0f);
                             LibQuad128* current_control = &current->control;
                             out->control = *current_control;
                             ee_prefetch(source - 1);
@@ -964,7 +964,7 @@ void func_00441C40(LibHistoryReceiver441C40* object, s32 capacity, LibHistoryOut
                             for (s32 sample = samples - 1; sample >= 2; sample--)
                             {
                                 LibHistoryOutput30* out = &output[sample];
-                                LibHistoryRecord40* current = &object->history[history_index--];
+                                LibHistoryRecord40* current = &history[history_index--];
                                 LibHistoryRecord40* previous = current - 1;
                                 LibQuad128* current_position = &current->position;
                                 LibQuad128* current_attributes = &current->attributes;
@@ -979,8 +979,8 @@ void func_00441C40(LibHistoryReceiver441C40* object, s32 capacity, LibHistoryOut
                             }
 
                             LibHistoryOutput30* out = &output[1];
-                            LibHistoryRecord40* current = &object->history[history_index];
-                            LibHistorySource170* source = &object->source[index - 1];
+                            LibHistoryRecord40* current = &history[history_index];
+                            LibHistorySource170* source = &this->source[index - 1];
                             LibQuad128* current_position = &current->position;
                             LibQuad128* current_attributes = &current->attributes;
                             out->position = *current_position;
@@ -1019,7 +1019,7 @@ void func_00441C40(LibHistoryReceiver441C40* object, s32 capacity, LibHistoryOut
                             for (s32 sample = samples - 1; sample >= 2; sample--)
                             {
                                 LibHistoryOutput30* out = &output[sample];
-                                LibHistoryRecord40* current = &object->history[history_index--];
+                                LibHistoryRecord40* current = &history[history_index--];
                                 LibHistoryRecord40* previous = current - 1;
                                 LibQuad128* current_position = &current->position;
                                 LibQuad128* current_attributes = &current->attributes;
@@ -1035,8 +1035,8 @@ void func_00441C40(LibHistoryReceiver441C40* object, s32 capacity, LibHistoryOut
                             }
 
                             LibHistoryOutput30* out = &output[1];
-                            LibHistoryRecord40* current = &object->history[history_index];
-                            LibHistorySource170* source = &object->source[index - 1];
+                            LibHistoryRecord40* current = &history[history_index];
+                            LibHistorySource170* source = &this->source[index - 1];
                             LibQuad128* current_position = &current->position;
                             LibQuad128* current_attributes = &current->attributes;
                             out->position = *current_position;
@@ -1063,9 +1063,9 @@ void func_00441C40(LibHistoryReceiver441C40* object, s32 capacity, LibHistoryOut
         {
             if (stamp)
             {
-                u32 stamp_value = object->unk28.bits;
+                u32 stamp_value = unk28.bits;
 
-                switch (object->mode)
+                switch (mode)
                 {
                 case 3:
                 {
@@ -1085,18 +1085,18 @@ void func_00441C40(LibHistoryReceiver441C40* object, s32 capacity, LibHistoryOut
                         if (selected)
                         {
                             s32 history_index = index * (samples - 1) - 1;
-                            LibHistorySource170* source = &object->source[index - 1];
+                            LibHistorySource170* source = &this->source[index - 1];
                             LibQuad128 position;
                             position = source->position;
                             lib_normalize_vector3(position.data());
-                            position.value[0] *= object->scale;
-                            position.value[1] *= object->scale;
-                            position.value[2] *= object->scale;
+                            position.value[0] *= scale;
+                            position.value[1] *= scale;
+                            position.value[2] *= scale;
 
                             for (s32 sample = samples - 1; sample >= 2; sample--)
                             {
                                 LibHistoryOutput30* out = &output[sample];
-                                LibHistoryRecord40* current = &object->history[history_index--];
+                                LibHistoryRecord40* current = &history[history_index--];
                                 LibHistoryRecord40* previous = current - 1;
                                 LibQuad128* current_attributes = &current->attributes;
                                 out->position = position;
@@ -1107,7 +1107,7 @@ void func_00441C40(LibHistoryReceiver441C40* object, s32 capacity, LibHistoryOut
                                 current_control->raw = *(const unsigned __int128*)previous->control.data();
                                 out->control = *current_control;
                                 float value = out->attributes.value[3];
-                                value -= object->decrement * sample;
+                                value -= decrement * sample;
                                 value = ee_max(value, 0.0f);
                                 out->attributes.value[3] = value;
                                 ee_prefetch(previous - 1);
@@ -1115,13 +1115,13 @@ void func_00441C40(LibHistoryReceiver441C40* object, s32 capacity, LibHistoryOut
                             }
 
                             LibHistoryOutput30* out = &output[1];
-                            LibHistoryRecord40* current = &object->history[history_index];
+                            LibHistoryRecord40* current = &history[history_index];
                             LibQuad128* current_attributes = &current->attributes;
                             out->position = position;
                             vu0_load_vf1(&out->position);
                             current_attributes->value[3] = source->attributes.data()[3];
                             out->attributes = *current_attributes;
-                            out->attributes.value[3] = ee_max(out->attributes.value[3] - object->decrement, 0.0f);
+                            out->attributes.value[3] = ee_max(out->attributes.value[3] - decrement, 0.0f);
                             LibQuad128* current_control = &current->control;
                             out->control = *current_control;
                             out->control.word[0] = stamp_value;
@@ -1154,18 +1154,18 @@ void func_00441C40(LibHistoryReceiver441C40* object, s32 capacity, LibHistoryOut
                         if (selected)
                         {
                             s32 history_index = index * (samples - 1) - 1;
-                            LibHistorySource170* source = &object->source[index - 1];
+                            LibHistorySource170* source = &this->source[index - 1];
                             LibQuad128 position;
                             position = source->position;
                             lib_normalize_vector3(position.data());
-                            position.value[0] *= object->scale;
-                            position.value[1] *= object->scale;
-                            position.value[2] *= object->scale;
+                            position.value[0] *= scale;
+                            position.value[1] *= scale;
+                            position.value[2] *= scale;
 
                             for (s32 sample = samples - 1; sample >= 2; sample--)
                             {
                                 LibHistoryOutput30* out = &output[sample];
-                                LibHistoryRecord40* current = &object->history[history_index--];
+                                LibHistoryRecord40* current = &history[history_index--];
                                 LibHistoryRecord40* previous = current - 1;
                                 LibQuad128* current_attributes = &current->attributes;
                                 out->position = position;
@@ -1173,7 +1173,7 @@ void func_00441C40(LibHistoryReceiver441C40* object, s32 capacity, LibHistoryOut
                                 current_attributes->raw = *(const unsigned __int128*)previous->attributes.data();
                                 out->attributes = *current_attributes;
                                 float value = out->attributes.value[3];
-                                value -= object->decrement * sample;
+                                value -= decrement * sample;
                                 value = ee_max(value, 0.0f);
                                 out->attributes.value[3] = value;
                                 LibQuad128* current_control = &current->control;
@@ -1184,13 +1184,13 @@ void func_00441C40(LibHistoryReceiver441C40* object, s32 capacity, LibHistoryOut
                             }
 
                             LibHistoryOutput30* out = &output[1];
-                            LibHistoryRecord40* current = &object->history[history_index];
+                            LibHistoryRecord40* current = &history[history_index];
                             LibQuad128* current_attributes = &current->attributes;
                             out->position = position;
                             vu0_load_vf1(&out->position);
                             current_attributes->raw = *(const unsigned __int128*)source->attributes.data();
                             out->attributes = *current_attributes;
-                            out->attributes.value[3] = ee_max(out->attributes.value[3] - object->decrement, 0.0f);
+                            out->attributes.value[3] = ee_max(out->attributes.value[3] - decrement, 0.0f);
                             LibQuad128* current_control = &current->control;
                             out->control = *current_control;
                             out->control.word[0] = stamp_value;
@@ -1223,18 +1223,18 @@ void func_00441C40(LibHistoryReceiver441C40* object, s32 capacity, LibHistoryOut
                         if (selected)
                         {
                             s32 history_index = index * (samples - 1) - 1;
-                            LibHistorySource170* source = &object->source[index - 1];
+                            LibHistorySource170* source = &this->source[index - 1];
                             LibQuad128 position;
                             position = source->position;
                             lib_normalize_vector3(position.data());
-                            position.value[0] *= object->scale;
-                            position.value[1] *= object->scale;
-                            position.value[2] *= object->scale;
+                            position.value[0] *= scale;
+                            position.value[1] *= scale;
+                            position.value[2] *= scale;
 
                             for (s32 sample = samples - 1; sample >= 2; sample--)
                             {
                                 LibHistoryOutput30* out = &output[sample];
-                                LibHistoryRecord40* current = &object->history[history_index--];
+                                LibHistoryRecord40* current = &history[history_index--];
                                 LibHistoryRecord40* previous = current - 1;
                                 LibQuad128* current_attributes = &current->attributes;
                                 out->position = position;
@@ -1248,7 +1248,7 @@ void func_00441C40(LibHistoryReceiver441C40* object, s32 capacity, LibHistoryOut
                             }
 
                             LibHistoryOutput30* out = &output[1];
-                            LibHistoryRecord40* current = &object->history[history_index];
+                            LibHistoryRecord40* current = &history[history_index];
                             LibQuad128* current_attributes = &current->attributes;
                             out->position = position;
                             vu0_load_vf1(&out->position);
@@ -1285,18 +1285,18 @@ void func_00441C40(LibHistoryReceiver441C40* object, s32 capacity, LibHistoryOut
                         if (selected)
                         {
                             s32 history_index = index * (samples - 1) - 1;
-                            LibHistorySource170* source = &object->source[index - 1];
+                            LibHistorySource170* source = &this->source[index - 1];
                             LibQuad128 position;
                             position = source->position;
                             lib_normalize_vector3(position.data());
-                            position.value[0] *= object->scale;
-                            position.value[1] *= object->scale;
-                            position.value[2] *= object->scale;
+                            position.value[0] *= scale;
+                            position.value[1] *= scale;
+                            position.value[2] *= scale;
 
                             for (s32 sample = samples - 1; sample >= 2; sample--)
                             {
                                 LibHistoryOutput30* out = &output[sample];
-                                LibHistoryRecord40* current = &object->history[history_index--];
+                                LibHistoryRecord40* current = &history[history_index--];
                                 LibHistoryRecord40* previous = current - 1;
                                 LibQuad128* current_attributes = &current->attributes;
                                 out->position = position;
@@ -1311,7 +1311,7 @@ void func_00441C40(LibHistoryReceiver441C40* object, s32 capacity, LibHistoryOut
                             }
 
                             LibHistoryOutput30* out = &output[1];
-                            LibHistoryRecord40* current = &object->history[history_index];
+                            LibHistoryRecord40* current = &history[history_index];
                             LibQuad128* current_attributes = &current->attributes;
                             out->position = position;
                             vu0_load_vf1(&out->position);
@@ -1335,7 +1335,7 @@ void func_00441C40(LibHistoryReceiver441C40* object, s32 capacity, LibHistoryOut
             }
             else
             {
-                switch (object->mode)
+                switch (mode)
                 {
                 case 3:
                 {
@@ -1355,18 +1355,18 @@ void func_00441C40(LibHistoryReceiver441C40* object, s32 capacity, LibHistoryOut
                         if (selected)
                         {
                             s32 history_index = index * (samples - 1) - 1;
-                            LibHistorySource170* source = &object->source[index - 1];
+                            LibHistorySource170* source = &this->source[index - 1];
                             LibQuad128 position;
                             position = source->position;
                             lib_normalize_vector3(position.data());
-                            position.value[0] *= object->scale;
-                            position.value[1] *= object->scale;
-                            position.value[2] *= object->scale;
+                            position.value[0] *= scale;
+                            position.value[1] *= scale;
+                            position.value[2] *= scale;
 
                             for (s32 sample = samples - 1; sample >= 2; sample--)
                             {
                                 LibHistoryOutput30* out = &output[sample];
-                                LibHistoryRecord40* current = &object->history[history_index--];
+                                LibHistoryRecord40* current = &history[history_index--];
                                 LibHistoryRecord40* previous = current - 1;
                                 LibQuad128* current_attributes = &current->attributes;
                                 out->position = position;
@@ -1377,7 +1377,7 @@ void func_00441C40(LibHistoryReceiver441C40* object, s32 capacity, LibHistoryOut
                                 current_control->raw = *(const unsigned __int128*)previous->control.data();
                                 out->control = *current_control;
                                 float value = out->attributes.value[3];
-                                value -= object->decrement * sample;
+                                value -= decrement * sample;
                                 value = ee_max(value, 0.0f);
                                 out->attributes.value[3] = value;
                                 ee_prefetch(previous - 1);
@@ -1385,13 +1385,13 @@ void func_00441C40(LibHistoryReceiver441C40* object, s32 capacity, LibHistoryOut
                             }
 
                             LibHistoryOutput30* out = &output[1];
-                            LibHistoryRecord40* current = &object->history[history_index];
+                            LibHistoryRecord40* current = &history[history_index];
                             LibQuad128* current_attributes = &current->attributes;
                             out->position = position;
                             vu0_load_vf1(&out->position);
                             current_attributes->value[3] = source->attributes.data()[3];
                             out->attributes = *current_attributes;
-                            out->attributes.value[3] = ee_max(out->attributes.value[3] - object->decrement, 0.0f);
+                            out->attributes.value[3] = ee_max(out->attributes.value[3] - decrement, 0.0f);
                             LibQuad128* current_control = &current->control;
                             out->control = *current_control;
                             ee_prefetch(source - 1);
@@ -1420,19 +1420,19 @@ void func_00441C40(LibHistoryReceiver441C40* object, s32 capacity, LibHistoryOut
 
                         if (selected)
                         {
-                            LibHistorySource170* source = &object->source[index - 1];
+                            LibHistorySource170* source = &this->source[index - 1];
                             s32 history_index = index * (samples - 1) - 1;
                             LibQuad128 position;
                             position = source->position;
                             lib_normalize_vector3(position.data());
-                            position.value[0] *= object->scale;
-                            position.value[1] *= object->scale;
-                            position.value[2] *= object->scale;
+                            position.value[0] *= scale;
+                            position.value[1] *= scale;
+                            position.value[2] *= scale;
 
                             for (s32 sample = samples - 1; sample >= 2; sample--)
                             {
                                 LibHistoryOutput30* out = &output[sample];
-                                LibHistoryRecord40* current = &object->history[history_index--];
+                                LibHistoryRecord40* current = &history[history_index--];
                                 LibHistoryRecord40* previous = current - 1;
                                 LibQuad128* current_attributes = &current->attributes;
                                 out->position = position;
@@ -1440,7 +1440,7 @@ void func_00441C40(LibHistoryReceiver441C40* object, s32 capacity, LibHistoryOut
                                 current_attributes->raw = *(const unsigned __int128*)previous->attributes.data();
                                 out->attributes = *current_attributes;
                                 float value = out->attributes.value[3];
-                                value -= object->decrement * sample;
+                                value -= decrement * sample;
                                 value = ee_max(value, 0.0f);
                                 out->attributes.value[3] = value;
                                 LibQuad128* current_control = &current->control;
@@ -1451,13 +1451,13 @@ void func_00441C40(LibHistoryReceiver441C40* object, s32 capacity, LibHistoryOut
                             }
 
                             LibHistoryOutput30* out = &output[1];
-                            LibHistoryRecord40* current = &object->history[history_index];
+                            LibHistoryRecord40* current = &history[history_index];
                             LibQuad128* current_attributes = &current->attributes;
                             out->position = position;
                             vu0_load_vf1(&out->position);
                             current_attributes->raw = *(const unsigned __int128*)source->attributes.data();
                             out->attributes = *current_attributes;
-                            out->attributes.value[3] = ee_max(out->attributes.value[3] - object->decrement, 0.0f);
+                            out->attributes.value[3] = ee_max(out->attributes.value[3] - decrement, 0.0f);
                             LibQuad128* current_control = &current->control;
                             out->control = *current_control;
                             ee_prefetch(source - 1);
@@ -1487,18 +1487,18 @@ void func_00441C40(LibHistoryReceiver441C40* object, s32 capacity, LibHistoryOut
                         if (selected)
                         {
                             s32 history_index = index * (samples - 1) - 1;
-                            LibHistorySource170* source = &object->source[index - 1];
+                            LibHistorySource170* source = &this->source[index - 1];
                             LibQuad128 position;
                             position = source->position;
                             lib_normalize_vector3(position.data());
-                            position.value[0] *= object->scale;
-                            position.value[1] *= object->scale;
-                            position.value[2] *= object->scale;
+                            position.value[0] *= scale;
+                            position.value[1] *= scale;
+                            position.value[2] *= scale;
 
                             for (s32 sample = samples - 1; sample >= 2; sample--)
                             {
                                 LibHistoryOutput30* out = &output[sample];
-                                LibHistoryRecord40* current = &object->history[history_index--];
+                                LibHistoryRecord40* current = &history[history_index--];
                                 LibHistoryRecord40* previous = current - 1;
                                 LibQuad128* current_attributes = &current->attributes;
                                 out->position = position;
@@ -1512,7 +1512,7 @@ void func_00441C40(LibHistoryReceiver441C40* object, s32 capacity, LibHistoryOut
                             }
 
                             LibHistoryOutput30* out = &output[1];
-                            LibHistoryRecord40* current = &object->history[history_index];
+                            LibHistoryRecord40* current = &history[history_index];
                             LibQuad128* current_attributes = &current->attributes;
                             out->position = position;
                             vu0_load_vf1(&out->position);
@@ -1546,18 +1546,18 @@ void func_00441C40(LibHistoryReceiver441C40* object, s32 capacity, LibHistoryOut
                         if (selected)
                         {
                             s32 history_index = index * (samples - 1) - 1;
-                            LibHistorySource170* source = &object->source[index - 1];
+                            LibHistorySource170* source = &this->source[index - 1];
                             LibQuad128 position;
                             position = source->position;
                             lib_normalize_vector3(position.data());
-                            position.value[0] *= object->scale;
-                            position.value[1] *= object->scale;
-                            position.value[2] *= object->scale;
+                            position.value[0] *= scale;
+                            position.value[1] *= scale;
+                            position.value[2] *= scale;
 
                             for (s32 sample = samples - 1; sample >= 2; sample--)
                             {
                                 LibHistoryOutput30* out = &output[sample];
-                                LibHistoryRecord40* current = &object->history[history_index--];
+                                LibHistoryRecord40* current = &history[history_index--];
                                 LibHistoryRecord40* previous = current - 1;
                                 LibQuad128* current_attributes = &current->attributes;
                                 out->position = position;
@@ -1572,7 +1572,7 @@ void func_00441C40(LibHistoryReceiver441C40* object, s32 capacity, LibHistoryOut
                             }
 
                             LibHistoryOutput30* out = &output[1];
-                            LibHistoryRecord40* current = &object->history[history_index];
+                            LibHistoryRecord40* current = &history[history_index];
                             LibQuad128* current_attributes = &current->attributes;
                             out->position = position;
                             vu0_load_vf1(&out->position);
@@ -1617,24 +1617,29 @@ struct LibElement4447B0 : public LibElementHead4447B0, public LibElementPart4447
 /** Partial owner of an element array at offset 0x14. */
 struct LibOwner4447B0
 {
+    /**
+     * @brief Return an element's part at offset 0x140.
+     * @param index Element index.
+     * @return The element's part, or null when the element pointer is null.
+     */
+    LibElementPart4447B0* func_004447B0(s32 index) const;
+
     u8 unk00[0x14];
     LibElement4447B0* unk14;
 };
 
 /**
  * @brief Return an element's part at offset 0x140.
- * @param object Owner of the elements.
  * @param index Element index.
  * @return The element's part, or null when the element pointer is null.
  */
-extern "C" LibElementPart4447B0* func_004447B0(const LibOwner4447B0* object, s32 index)
+LibElementPart4447B0* LibOwner4447B0::func_004447B0(s32 index) const
 {
-    return &object->unk14[index];
+    return &unk14[index];
 }
 
 /**
  * @brief Position a row using optional linear and angular steps.
- * @param object Grid settings whose count (minus one) gives the row length.
  * @param cell Cell supplying the initial position and secondary vector.
  * @param row First element of the row.
  * @param index Nonzero to initialize each stepped element's first auxiliary value.
@@ -1644,18 +1649,17 @@ extern "C" LibElementPart4447B0* func_004447B0(const LibOwner4447B0* object, s32
  * @param angle_step Change subtracted from the two angles per element.
  * @param radius_step Change subtracted from the three radii per element.
  */
-extern "C" void func_004447E0(RowFillOwner* object, RowFillCell* cell, RowFillElement* row, s32 index, const RowFillVector* position_step, const RowFillVector* angle_pair,
-                         const RowFillVector* axis_radii,
-                         const RowFillVector* angle_step, const RowFillVector* radius_step)
+void RowFillOwner::position_row(RowFillCell* cell, RowFillElement* row, s32 index, const RowFillVector* position_step, const RowFillVector* angle_pair,
+                                const RowFillVector* axis_radii, const RowFillVector* angle_step, const RowFillVector* radius_step)
 {
-    if (object->secondary_emitter != 0)
+    if (secondary_emitter != 0)
     {
-        cell->unk3c = object->unk3c;
+        cell->unk3c = unk3c;
     }
 
     bool copy_secondary_vector = false;
 
-    if (object->unk4d != 1 && object->unk4d != 3)
+    if (unk4d != 1 && unk4d != 3)
     {
         copy_secondary_vector = true;
     }
@@ -1670,7 +1674,7 @@ extern "C" void func_004447E0(RowFillOwner* object, RowFillCell* cell, RowFillEl
             RowFillVector angles;
             LibVector4 second_trig;
             LibVector4 first_trig;
-            s32 count = object->unk10 - 1;
+            s32 count = unk10 - 1;
             angles.packed = angle_pair->packed;
             radii.packed = axis_radii->packed;
             lib_compute_sine_cosine_pair(angles.floats[0], &first_trig);
@@ -1713,7 +1717,7 @@ extern "C" void func_004447E0(RowFillOwner* object, RowFillCell* cell, RowFillEl
 
                 if (index != 0)
                 {
-                    row->unk30.floats[0] = object->unk28;
+                    row->unk30.floats[0] = unk28;
                 }
 
                 row++;
@@ -1721,7 +1725,7 @@ extern "C" void func_004447E0(RowFillOwner* object, RowFillCell* cell, RowFillEl
         }
         else
         {
-            s32 count = object->unk10 - 1;
+            s32 count = unk10 - 1;
             RowFillVector position;
             position.packed = cell->position().packed;
 
@@ -1741,7 +1745,7 @@ extern "C" void func_004447E0(RowFillOwner* object, RowFillCell* cell, RowFillEl
 
                 if (index != 0)
                 {
-                    row->unk30.floats[0] = object->unk28;
+                    row->unk30.floats[0] = unk28;
                 }
 
                 row++;
@@ -1750,7 +1754,7 @@ extern "C" void func_004447E0(RowFillOwner* object, RowFillCell* cell, RowFillEl
     }
     else
     {
-        s32 count = object->unk10 - 1;
+        s32 count = unk10 - 1;
 
         for (s32 i = 0; i < count; i++)
         {
@@ -1769,27 +1773,26 @@ extern "C" void func_004447E0(RowFillOwner* object, RowFillCell* cell, RowFillEl
 
 /**
  * @brief Fill a row of secondary elements from a cell, or from an explicit vector.
- * @param object Grid owning the row.
  * @param cell Cell whose vectors are copied.
  * @param row First secondary element of the row.
  * @param index Unused.
  * @param source Vector copied to each element, or null to use the cell's position.
  */
-void func_00444BF0(LibGridEmitter* object, LibGridElement40* cell, LibGridRow40* row, s32 index, const LibGridVector4* source)
+void LibGridEmitter::func_00444BF0(LibGridElement40* cell, LibGridRow40* row, s32 index, const LibGridVector4* source)
 {
-    if (object->secondary_emitter != 0)
+    if (secondary_emitter != 0)
     {
-        cell->unk3C = object->unk3C;
+        cell->unk3C = unk3C;
     }
 
     bool blend = false;
 
-    if (object->unk4D != 1 && object->unk4D != 3)
+    if (unk4D != 1 && unk4D != 3)
     {
         blend = true;
     }
 
-    s32 count = object->columns - 1;
+    s32 count = columns - 1;
 
     if (source == 0)
     {
@@ -2039,13 +2042,12 @@ void func_00444EB0(void* object, float value)
 
 /**
  * @brief Get a cell.
- * @param object Grid owning the cells.
  * @param index Cell index.
  * @return The cell's address.
  */
-extern "C" LibGridCell170* func_00444EC0(LibClass174240* object, s32 index)
+LibGridCell170* LibClass174240::func_00444EC0(s32 index)
 {
-    return &object->unk14[index];
+    return &unk14[index];
 }
 
 void* func_00444EE0(void* object, s32 row, s32 column)
@@ -2238,44 +2240,28 @@ void LibClass174120::copy_settings(const LibClass173A40* source)
 }
 
 /**
- * @brief Add up the force a grid's force field gives at a point.
- * @param force Force field.
- * @param point Point.
- * @param velocity Velocity at the point.
- * @param result Receives the force.
- */
-extern "C" void func_004348E0(void* force, const LibVector4* point, const LibVector4* velocity, LibVector4* result);
-
-extern "C" void func_004471B0(LibGridEmitter* grid, const LibVector4* position, const LibVector4* first_offset,
-                              const LibVector4* second_offset, const LibVector4* color_scale);
-
-extern "C" void func_00447330(LibGridEmitter* grid, const LibVector4* position, LibVector4* first_offset,
-                              const LibVector4* second_offset, const LibVector4* color_scale);
-
-/**
  * @brief Run each live particle's script and step it (force field, colliders, swirl, color jitter, trails) into
  *        draw records.
- * @param object Grid.
  * @param capacity Draw records available.
  * @param output Draw records; each live particle fills one row of the grid's columns.
  * @return Draw records used.
  */
-extern "C" s32 func_00445950(LibClass174120* object, s32 capacity, LibGridParticleOutput20* output)
+s32 LibClass174120::func_00445950(s32 capacity, LibGridParticleOutput20* output)
 {
     s32 consumed = 0;
     LibVector4 scratch;
     LibVector4 corrected;
-    s32 index = object->unk2c;
-    s32 columns = object->unk10;
-    u64* words = object->unk1c->bits;
+    s32 index = unk2c;
+    s32 columns = unk10;
+    u64* words = unk1c->bits;
     u64 mask = (u64)1 << (index & 63);
     s32 word_index = index / 64;
     u64 active_word;
     s32 cells;
     active_word = words[word_index++];
-    cells = object->unk0c;
-    float limit = object->unk30;
-    bool trail = object->unk38 != 0.0f ? true : false;
+    cells = unk0c;
+    float limit = unk30;
+    bool trail = unk38 != 0.0f ? true : false;
 
     while (consumed < capacity && index < cells)
     {
@@ -2298,7 +2284,7 @@ extern "C" s32 func_00445950(LibClass174120* object, s32 capacity, LibGridPartic
         LibVector4 first;
         LibVector4 delta;
         u8 stop_on_hit = 0;
-        LibGridCell170* element = &object->unk14[index];
+        LibGridCell170* element = &unk14[index];
         LibGridParticleCell* cell = reinterpret_cast<LibGridParticleCell*>(element);
         void* acceleration = &cell->acceleration;
         void* position = &cell->position;
@@ -2317,9 +2303,9 @@ extern "C" s32 func_00445950(LibClass174120* object, s32 capacity, LibGridPartic
 
                 while (state == 0)
                 {
-                    LibClass173490Entry* arg = &object->unkb4[pc];
+                    LibClass173490Entry* arg = &unkb4[pc];
 
-                    switch (object->unkb0[pc])
+                    switch (unkb0[pc])
                     {
                     case 1:
                         cell->velocity.packed = *(unsigned __int128*)arg;
@@ -2436,10 +2422,10 @@ extern "C" s32 func_00445950(LibClass174120* object, s32 capacity, LibGridPartic
                         cell->wait_value = arg->w;
                         break;
                     case 29:
-                        if (object->unk48)
+                        if (unk48)
                         {
-                            object->unk4f = (s32)arg->w;
-                            func_004471B0(reinterpret_cast<LibGridEmitter*>(object), (LibVector4*)position, (LibVector4*)velocity,
+                            unk4f = (s32)arg->w;
+                            reinterpret_cast<LibGridEmitter*>(this)->func_004471B0((LibVector4*)position, (LibVector4*)velocity,
                                           (LibVector4*)acceleration, (LibVector4*)color);
                         }
 
@@ -2539,7 +2525,7 @@ extern "C" s32 func_00445950(LibClass174120* object, s32 capacity, LibGridPartic
 
                     if (state == 2)
                     {
-                        object->unk1c->clear_bit(index);
+                        unk1c->clear_bit(index);
                     }
                     else
                     {
@@ -2613,7 +2599,7 @@ extern "C" s32 func_00445950(LibClass174120* object, s32 capacity, LibGridPartic
                 case 7:
                 {
                     LibVector4 local;
-                    vu0_particle_point_through(position, object->unk60, &local);
+                    vu0_particle_point_through(position, unk60, &local);
 
                     if (D_001B654C->height(&local, 0) <= local.y)
                     {
@@ -2626,7 +2612,7 @@ extern "C" s32 func_00445950(LibClass174120* object, s32 capacity, LibGridPartic
                 case 8:
                 {
                     LibVector4 local;
-                    vu0_particle_point_through(position, object->unk60, &local);
+                    vu0_particle_point_through(position, unk60, &local);
 
                     if (!(local.y < cell->wait_value))
                     {
@@ -2637,7 +2623,8 @@ extern "C" s32 func_00445950(LibClass174120* object, s32 capacity, LibGridPartic
                     break;
                 }
                 case 9:
-                    if (D_001B6540 && D_001B6540->collide(object->unk60, reinterpret_cast<const LibVector4*>(position), lib_grid_particle_color(cell), travel, limit))
+                    if (g_grid_collider &&
+                        g_grid_collider->collide(unk60, reinterpret_cast<const LibVector4*>(position), lib_grid_particle_color(cell), travel, limit))
                     {
                         wait = 0;
                     }
@@ -2654,7 +2641,7 @@ extern "C" s32 func_00445950(LibClass174120* object, s32 capacity, LibGridPartic
             }
         }
 
-        if (object->unkc8)
+        if (unkc8)
         {
             LibGridVector4* radius = &cell->radius;
             LibGridVector4* angle = &cell->angle;
@@ -2745,20 +2732,20 @@ extern "C" s32 func_00445950(LibClass174120* object, s32 capacity, LibGridPartic
         void* color_acceleration = &cell->color_acceleration;
         vu0_particle_load_color_acceleration(color_acceleration);
 
-        if (object->unkb8 && static_cast<u8*>(object->unkb8)[0x20])
+        if (unkb8 && static_cast<LibLightPointerList*>(unkb8)->has_positional)
         {
-            func_004348E0(object->unkb8, (LibVector4*)position, (LibVector4*)velocity, &scratch);
+            static_cast<LibLightPointerList*>(unkb8)->sum_lights((LibVector4*)position, (LibVector4*)velocity, &scratch);
             vu0_particle_load_script_force(&scratch);
         }
 
         vu0_particle_step_scripted(color_acceleration);
         vu0_particle_store_position(output);
 
-        if (object->unkbc)
+        if (unkbc)
         {
             vu0_particle_store_velocity(velocity);
 
-            if (func_0043CBF0(static_cast<LibColliderList*>(object->unkbc), (LibVector4*)position, (LibVector4*)output,
+            if (func_0043CBF0(static_cast<LibColliderList*>(unkbc), (LibVector4*)position, (LibVector4*)output,
                               (LibVector4*)velocity, &scratch, &corrected))
             {
                 if (stop_on_hit)
@@ -2784,7 +2771,7 @@ extern "C" s32 func_00445950(LibClass174120* object, s32 capacity, LibGridPartic
         if (trail)
         {
             vu0_particle_load_position(output);
-            vu0_particle_trail_start(object->unk38);
+            vu0_particle_trail_start(unk38);
 
             for (s32 i = 1; i < columns; i++)
             {
@@ -2792,9 +2779,9 @@ extern "C" s32 func_00445950(LibClass174120* object, s32 capacity, LibGridPartic
             }
         }
 
-        if (object->unk50 && reinterpret_cast<float*>(velocity)[3] <= 0.0f)
+        if (unk50 && reinterpret_cast<float*>(velocity)[3] <= 0.0f)
         {
-            func_00447330(reinterpret_cast<LibGridEmitter*>(object), (LibVector4*)position, (LibVector4*)velocity, (LibVector4*)acceleration, 0);
+            reinterpret_cast<LibGridEmitter*>(this)->func_00447330((LibVector4*)position, (LibVector4*)velocity, (LibVector4*)acceleration, 0);
         }
 
         output += columns;
@@ -2802,36 +2789,33 @@ extern "C" s32 func_00445950(LibClass174120* object, s32 capacity, LibGridPartic
         index++;
     }
 
-    object->unk2c = index;
+    unk2c = index;
     return consumed;
 }
-
-extern "C" void func_004349D0(void* force, LibTransform* source);
 
 /**
  * @brief Set up a grid's particle pass: restart its index, copy the source's transposed matrix, refresh its colliders
  *        and force field (vf18 from the force, else zero), and load the pass constants (vf17, the frame delta in vf5,
  *        vf30 and the 255 colour limit in vf29). Vtable slot 0x0C of LibClass174120 and LibClass173F80.
- * @param object Grid.
  * @param source Transform the grid is attached to.
  */
-extern "C" void func_00446EA0(LibClass174120* object, LibTransform* source)
+void LibClass174120::func_00446EA0(LibTransform* source)
 {
-    object->unk2c = 0;
-    *(unsigned __int128*)&object->unk60[0] = reinterpret_cast<const unsigned __int128*>(&source->transposed_transform)[0];
-    *(unsigned __int128*)&object->unk60[1] = reinterpret_cast<const unsigned __int128*>(&source->transposed_transform)[1];
-    *(unsigned __int128*)&object->unk60[2] = reinterpret_cast<const unsigned __int128*>(&source->transposed_transform)[2];
-    *(unsigned __int128*)&object->unk60[3] = reinterpret_cast<const unsigned __int128*>(&source->transposed_transform)[3];
+    unk2c = 0;
+    *(unsigned __int128*)&unk60[0] = reinterpret_cast<const unsigned __int128*>(&source->transposed_transform)[0];
+    *(unsigned __int128*)&unk60[1] = reinterpret_cast<const unsigned __int128*>(&source->transposed_transform)[1];
+    *(unsigned __int128*)&unk60[2] = reinterpret_cast<const unsigned __int128*>(&source->transposed_transform)[2];
+    *(unsigned __int128*)&unk60[3] = reinterpret_cast<const unsigned __int128*>(&source->transposed_transform)[3];
 
-    if (object->unkbc)
+    if (unkbc)
     {
-        func_0043CCE0(static_cast<LibColliderList*>(object->unkbc), source);
+        static_cast<LibColliderList*>(unkbc)->func_0043CCE0(source);
     }
 
-    if (object->unkb8)
+    if (unkb8)
     {
-        func_004349D0(object->unkb8, source);
-        vu0_load_grid_force_vf18(static_cast<u8*>(object->unkb8) + 0x10);
+        static_cast<LibLightPointerList*>(unkb8)->transform_into(source);
+        vu0_load_grid_force_vf18(&static_cast<LibLightPointerList*>(unkb8)->ambient);
     }
     else
     {
@@ -2906,50 +2890,45 @@ s32 func_004471A0(void* object)
 
 /**
  * @brief Emit entries through the grid's primary linked emitter.
- * @param grid Grid.
  * @param position Position transformed when the position flag is set.
  * @param first_offset First offset, transformed when its flag is set.
  * @param second_offset Second offset, transformed when its flag is set.
  * @param color_scale Color multiplier used when its flag is set.
  */
-extern "C" void func_004471B0(LibGridEmitter* grid, const LibVector4* position, const LibVector4* first_offset,
-                              const LibVector4* second_offset, const LibVector4* color_scale)
+void LibGridEmitter::func_004471B0(const LibVector4* position, const LibVector4* first_offset, const LibVector4* second_offset, const LibVector4* color_scale)
 {
-    lib_grid_emit_primary(grid, position, first_offset, second_offset, color_scale);
+    lib_grid_emit_primary(this, position, first_offset, second_offset, color_scale);
 }
 
 /**
  * @brief Emit entries through the grid's secondary linked emitter, if it has one.
- * @param grid Grid.
  * @param position Position transformed when the position flag is set.
  * @param first_offset First offset, transformed when its flag is set; its fourth component receives the grid's unk3C.
  * @param second_offset Second offset, transformed when its flag is set.
  * @param color_scale Color multiplier used when its flag is set.
  */
-extern "C" void func_00447330(LibGridEmitter* grid, const LibVector4* position, LibVector4* first_offset,
-                              const LibVector4* second_offset, const LibVector4* color_scale)
+void LibGridEmitter::func_00447330(const LibVector4* position, LibVector4* first_offset, const LibVector4* second_offset, const LibVector4* color_scale)
 {
-    lib_grid_emit_secondary(grid, position, first_offset, second_offset, color_scale);
+    lib_grid_emit_secondary(this, position, first_offset, second_offset, color_scale);
 }
 
 /**
  * @brief Advance active cells' frame vectors and playback state into an output batch.
- * @param object Grid owning the cells and frame resource.
  * @param capacity Output-entry budget, counted in steps of the grid column count.
  * @param output Output records, with each cell written at the start of its row.
  * @param preserve_row_vector Nonzero to retain the saved xyz components in the first secondary element.
  */
-void func_00447500(LibGridReceiver447500* object, s32 capacity, LibGridOutputRecord* output, s32 preserve_row_vector)
+void LibGridReceiver447500::func_00447500(s32 capacity, LibGridOutputRecord* output, s32 preserve_row_vector)
 {
-    s32 columns = object->columns;
-    s32 index = object->index;
-    s32 cells = object->cell_count;
-    u64* words = object->active->bits;
+    s32 columns = this->columns;
+    s32 index = this->index;
+    s32 cells = cell_count;
+    u64* words = this->active->bits;
     u64 mask = (u64)1 << (index & 63);
     s32 word_index = index / 64;
     u64 active_word = words[word_index++];
 
-    if (object->skip_frame_playback != 0)
+    if (skip_frame_playback != 0)
     {
         s32 consumed = 0;
         vu0_set_grid_frame_delta(g_frame_seconds);
@@ -2973,11 +2952,11 @@ void func_00447500(LibGridReceiver447500* object, s32 capacity, LibGridOutputRec
                     continue;
                 }
 
-                LibGridFrameMotion* state = &object->cells[index];
+                LibGridFrameMotion* state = &this->cells[index];
 
                 vu0_load_grid_frame_vectors(&state->value, &state->rate);
                 index++;
-                ee_prefetch(&object->cells[index]);
+                ee_prefetch(&this->cells[index]);
                 vu0_advance_grid_frame_vector();
                 consumed += columns;
                 vu0_store_grid_frame_vector(&output->frame_vector);
@@ -3004,9 +2983,9 @@ void func_00447500(LibGridReceiver447500* object, s32 capacity, LibGridOutputRec
                     continue;
                 }
 
-                LibGridFrameMotion* state = &object->cells[index];
+                LibGridFrameMotion* state = &this->cells[index];
 
-                LibGridFrameVector* previous = &object->rows[index * (columns - 1)].unk30;
+                LibGridFrameVector* previous = &rows[index * (columns - 1)].unk30;
 
                 if (preserve_row_vector == 0)
                 {
@@ -3016,7 +2995,7 @@ void func_00447500(LibGridReceiver447500* object, s32 capacity, LibGridOutputRec
                 vu0_load_grid_frame_vectors(&state->value, &state->rate);
                 previous->components.frame_index = 0;
                 index++;
-                ee_prefetch(&object->cells[index]);
+                ee_prefetch(&this->cells[index]);
                 vu0_advance_grid_frame_vector();
                 consumed += columns;
                 vu0_store_grid_frame_vector(&output->frame_vector);
@@ -3028,9 +3007,9 @@ void func_00447500(LibGridReceiver447500* object, s32 capacity, LibGridOutputRec
     else
     {
         s32 consumed = 0;
-        s32 frame_count = object->frame_header->frame_count;
-        s32 loop_mode = object->frame_header->loop_mode;
-        s32 boundary_limit = (s32)object->unk30;
+        s32 frame_count = frame_header->frame_count;
+        s32 loop_mode = frame_header->loop_mode;
+        s32 boundary_limit = (s32)unk30;
         float frame_seconds = 1.0f / 60.0f;
         vu0_set_grid_frame_delta(g_frame_seconds);
 
@@ -3053,13 +3032,13 @@ void func_00447500(LibGridReceiver447500* object, s32 capacity, LibGridOutputRec
                     continue;
                 }
 
-                LibGridFrameMotion* state = &object->cells[index];
+                LibGridFrameMotion* state = &this->cells[index];
 
                 LibGridFrameState* frame = &state->frame;
 
-                if (object->unk4C == 4 && boundary_limit < frame->boundary_count)
+                if (unk4C == 4 && boundary_limit < frame->boundary_count)
                 {
-                    lib_clear_grid_cell_bit(object->active, index);
+                    lib_clear_grid_cell_bit(this->active, index);
                     index++;
                     continue;
                 }
@@ -3099,11 +3078,11 @@ void func_00447500(LibGridReceiver447500* object, s32 capacity, LibGridOutputRec
                     }
 
                     frame->frame_index = frame_index;
-                    frame->remaining_time += frame_seconds * object->frame_records[frame_index].duration_frames;
+                    frame->remaining_time += frame_seconds * frame_records[frame_index].duration_frames;
                 }
 
                 index++;
-                ee_prefetch(&object->cells[index]);
+                ee_prefetch(&this->cells[index]);
                 vu0_advance_grid_frame_vector();
                 consumed += columns;
                 vu0_store_grid_frame_vector(&output->frame_vector);
@@ -3131,13 +3110,13 @@ void func_00447500(LibGridReceiver447500* object, s32 capacity, LibGridOutputRec
                     continue;
                 }
 
-                LibGridFrameMotion* state = &object->cells[index];
+                LibGridFrameMotion* state = &this->cells[index];
 
                 LibGridFrameState* frame = &state->frame;
 
-                if (object->unk4C == 4 && boundary_limit < frame->boundary_count)
+                if (unk4C == 4 && boundary_limit < frame->boundary_count)
                 {
-                    lib_clear_grid_cell_bit(object->active, index);
+                    lib_clear_grid_cell_bit(this->active, index);
                     index++;
                     continue;
                 }
@@ -3145,7 +3124,7 @@ void func_00447500(LibGridReceiver447500* object, s32 capacity, LibGridOutputRec
                 frame->remaining_time -= g_frame_seconds;
 
                 s32 frame_index = frame->frame_index;
-                LibGridFrameVector* previous = &object->rows[index * (columns - 1)].unk30;
+                LibGridFrameVector* previous = &rows[index * (columns - 1)].unk30;
 
                 if (preserve_row_vector == 0)
                 {
@@ -3185,11 +3164,11 @@ void func_00447500(LibGridReceiver447500* object, s32 capacity, LibGridOutputRec
                     }
 
                     frame->frame_index = frame_index;
-                    frame->remaining_time += frame_seconds * object->frame_records[frame_index].duration_frames;
+                    frame->remaining_time += frame_seconds * frame_records[frame_index].duration_frames;
                 }
 
                 index++;
-                ee_prefetch(&object->cells[index]);
+                ee_prefetch(&this->cells[index]);
                 vu0_advance_grid_frame_vector();
                 consumed += columns;
                 vu0_store_grid_frame_vector(&output->frame_vector);

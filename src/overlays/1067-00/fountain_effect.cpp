@@ -36,22 +36,22 @@ FieldClass15A300::~FieldClass15A300()
 {
 }
 
-extern "C" int func_002C2000(void* object)
+int func_002C2000(void* object)
 {
     return 3;
 }
 
-extern "C" void func_002C2010(FieldWord28* object)
+void FieldWord28::func_002C2010()
 {
-    object->value = 0;
+    value = 0;
 }
 
-extern "C" float func_002C2020(void* object)
+float func_002C2020(void* object)
 {
     return 2500.0f;
 }
 
-extern "C" int func_002C2040(void* object)
+int func_002C2040(void* object)
 {
     return 1;
 }
@@ -154,7 +154,7 @@ s32 FieldClass15A300::func_slot18(s32 capacity, void* output)
     return processed;
 }
 
-extern "C" void func_002C2240(void* object)
+void func_002C2240(void* object)
 {
 }
 
@@ -185,7 +185,7 @@ static inline void start_fading_cell(FieldFadingCell15A300* cell, const FieldVec
 /** @brief Update the base; until the lifetime runs out, claim a cell per interval and send it off in a random direction. */
 void FieldClass15A570::update()
 {
-    FieldClass154EF0::update();
+    FieldEffect::update();
 
     if (unk20_2)
     {
@@ -193,7 +193,7 @@ void FieldClass15A570::update()
         {
             if (!has_set_bits())
             {
-                func_001DD7B0();
+                release();
             }
 
             return;
@@ -257,7 +257,7 @@ void FieldClass15A570::func_slot1c(LibObject1751A0* target)
     target->unkae0 = 1;
     target->unkaa4 = 1.0f;
 
-    void* data = func_00201EA0(g_field_context_ref->context->unk2c, LIB_IMAGE_SET_CHUNK_MAGIC, 0, 0);
+    void* data = g_field_context_ref->context->archives->find_entry_data(LIB_IMAGE_SET_CHUNK_MAGIC, 0, 0);
 
     if (data)
     {
@@ -304,7 +304,7 @@ void FieldClass15A570::func_slot30()
     }
 }
 
-extern "C" void func_002C29D0(FieldInputMode2C29D0* state, u8* input, u32 unk30)
+void func_002C29D0(FieldInputMode2C29D0* state, u8* input, u32 unk30)
 {
     state->input = input;
     state->unk30 = unk30;
@@ -319,141 +319,141 @@ extern "C" void func_002C29D0(FieldInputMode2C29D0* state, u8* input, u32 unk30)
     }
 }
 
-extern "C" int func_002C2A10(void* object)
+int func_002C2A10(void* object)
 {
     return 0;
 }
 
-extern "C" void func_002C2A20(void* object)
+void func_002C2A20(void* object)
 {
 }
 
-extern "C" float func_002C2A30(void* object)
+float func_002C2A30(void* object)
 {
     return 100.0f;
 }
 
-extern "C" void func_002C2A40(void* object)
+void func_002C2A40(void* object)
 {
 }
 
-extern "C" void func_002C2A50(void* object)
+void func_002C2A50(void* object)
 {
 }
 
-extern "C" void func_002C2A60(void* object)
+void func_002C2A60(void* object)
 {
 }
 
-extern "C" void func_002C2A70(void* object)
+void func_002C2A70(void* object)
 {
 }
 
-extern "C" void func_002C2A80(void* object)
+void func_002C2A80(void* object)
 {
 }
 
-extern "C" void func_002C2A90(void* object)
+void func_002C2A90(void* object)
 {
 }
 
-extern "C" int func_002C2AA0(void* object)
-{
-    return 0;
-}
-
-extern "C" void func_002C2AB0(void* object)
-{
-}
-
-extern "C" void func_002C2AC0(void* object)
-{
-}
-
-extern "C" void func_002C2AD0(void* object)
-{
-}
-
-extern "C" int func_002C2AE0(void* object)
+int func_002C2AA0(void* object)
 {
     return 0;
 }
 
-extern "C" void func_002C2AF0(void* object)
+void func_002C2AB0(void* object)
 {
 }
 
-extern "C" void func_002C2B00(void* object)
+void func_002C2AC0(void* object)
 {
 }
 
-extern "C" void func_002C2B10(void* object)
+void func_002C2AD0(void* object)
 {
 }
 
-extern "C" void func_002C2B20(void* object)
-{
-}
-
-extern "C" void func_002C2B30(void* object)
-{
-}
-
-extern "C" int func_002C2B40(void* object)
+int func_002C2AE0(void* object)
 {
     return 0;
 }
 
-extern "C" void func_002C2B50(void* object)
+void func_002C2AF0(void* object)
 {
 }
 
-extern "C" int func_002C2B60(void* object)
+void func_002C2B00(void* object)
+{
+}
+
+void func_002C2B10(void* object)
+{
+}
+
+void func_002C2B20(void* object)
+{
+}
+
+void func_002C2B30(void* object)
+{
+}
+
+int func_002C2B40(void* object)
 {
     return 0;
 }
 
-extern "C" void func_002C2B70(void* object)
+void func_002C2B50(void* object)
 {
 }
 
-extern "C" float func_002C2B80(void* object)
+int func_002C2B60(void* object)
+{
+    return 0;
+}
+
+void func_002C2B70(void* object)
+{
+}
+
+float func_002C2B80(void* object)
 {
     return 0.0f;
 }
 
-extern "C" void func_002C2B90(void* object)
+void func_002C2B90(void* object)
 {
 }
 
-extern "C" void func_002C2BA0(void* object)
+void func_002C2BA0(void* object)
 {
 }
 
-extern "C" int func_002C2BB0(void* object)
-{
-    return 0;
-}
-
-extern "C" void func_002C2BC0(void* object)
-{
-}
-
-extern "C" int func_002C2BD0(void* object)
+int func_002C2BB0(void* object)
 {
     return 0;
 }
 
-extern "C" void func_002C2BE0(void* object)
+void func_002C2BC0(void* object)
 {
 }
 
-extern "C" float func_002C2BF0(void* object)
+int func_002C2BD0(void* object)
+{
+    return 0;
+}
+
+void func_002C2BE0(void* object)
+{
+}
+
+float func_002C2BF0(void* object)
 {
     return 0.0f;
 }
 
-extern "C" void func_002C2C00(void* object)
+void func_002C2C00(void* object)
 {
 }
 
@@ -468,92 +468,90 @@ FieldClass15A5C0::FieldClass15A5C0()
     unk24 = 0;
 }
 
-extern "C" char* func_002C2C70(FieldCollection* object, s32 index)
+char* func_002C2C70(FieldCollection* object, s32 index)
 {
     return object->unk14 + index * 160;
 }
 
-extern "C" char* func_002C2C90(FieldCollection* object, s32 row, s32 column)
+char* func_002C2C90(FieldCollection* object, s32 row, s32 column)
 {
     return object->unk20 + (column + row * (object->unk10 - 1)) * 64;
 }
 
-extern "C" s32 func_002C2CB0(FieldCollection* object)
+s32 func_002C2CB0(FieldCollection* object)
 {
     return object->unk1C;
 }
 
-extern "C" s32 func_002C2CC0(FieldCollection* object)
+s32 func_002C2CC0(FieldCollection* object)
 {
     return object->unk0C;
 }
 
-extern "C" s32 func_002C2CD0(FieldCollection* object)
+s32 func_002C2CD0(FieldCollection* object)
 {
     return object->unk10;
 }
 
-extern "C" int func_002C2CE0(void* object)
+int func_002C2CE0(void* object)
 {
     return 32;
 }
 
-extern "C" bool func_002C2CF0(FieldCollection* object)
+bool func_002C2CF0(FieldCollection* object)
 {
     return object->unk14 != 0;
 }
 
 /**
  * @brief Copy another grid's size and reallocate this grid to match.
- * @param object Grid to resize.
  * @param other Grid whose size is copied.
  */
-extern "C" void func_002C2D00(FieldClass15A5C0* object, const FieldClass15A5C0* other)
+void FieldClass15A5C0::copy_settings(const FieldClass15A5C0* other)
 {
-    object->unk0C = other->unk0C;
-    object->unk10 = other->unk10;
-    object->resize(object->unk0C, object->unk10);
+    unk0C = other->unk0C;
+    unk10 = other->unk10;
+    resize(unk0C, unk10);
 }
 
 /**
  * @brief Reallocate the cells, the bit set and the secondary elements for a new size.
- * @param object Grid to resize.
  * @param rows Cell count.
  * @param columns Secondary elements per cell plus one.
  */
-extern "C" void func_002C2D40(FieldClass15A5C0* object, s32 rows, s32 columns)
+void FieldClass15A5C0::resize(s32 rows, s32 columns)
 {
-    object->unk14 = 0;
-    object->unk20 = 0;
-    delete[] object->unk18;
-    object->unk18 = new (0) FieldClass15A5B0[rows + 2];
+    unk14 = 0;
+    unk20 = 0;
+    delete[] unk18;
+    unk18 = new (0) FieldClass15A5B0[rows + 2];
 
-    if (object->unk18 == 0)
+    if (unk18 == 0)
     {
         return;
     }
 
-    delete object->unk1C;
+    delete unk1C;
 
     if (g_field_allocation_heap != 0)
     {
         void* heap = resident_exchange_allocation_heap(g_field_allocation_heap);
-        object->unk1C = new (0) FieldBitset154E80(rows);
+        unk1C = new (0) FieldGridBitset(rows);
 
-        if (object->unk1C == 0)
+        if (unk1C == 0)
         {
-            delete[] object->unk18;
-            object->unk18 = 0;
+            delete[] unk18;
+            unk18 = 0;
             resident_exchange_allocation_heap(heap);
             return;
         }
 
-        if (object->unk1C->unk08 == 0)
+        if (unk1C->unk08 == 0)
         {
-            delete[] object->unk18;
-            object->unk18 = 0;
-            delete object->unk1C;
-            object->unk1C = 0;
+            delete[] unk18;
+            unk18 = 0;
+            delete unk1C;
+            unk1C = 0;
             resident_exchange_allocation_heap(heap);
             return;
         }
@@ -562,58 +560,58 @@ extern "C" void func_002C2D40(FieldClass15A5C0* object, s32 rows, s32 columns)
     }
     else
     {
-        object->unk1C = new (0) FieldBitset154E80(rows);
+        unk1C = new (0) FieldGridBitset(rows);
 
-        if (object->unk1C == 0)
+        if (unk1C == 0)
         {
-            delete[] object->unk18;
-            object->unk18 = 0;
+            delete[] unk18;
+            unk18 = 0;
             return;
         }
 
-        if (object->unk1C->unk08 == 0)
+        if (unk1C->unk08 == 0)
         {
-            delete[] object->unk18;
-            object->unk18 = 0;
-            delete object->unk1C;
-            object->unk1C = 0;
+            delete[] unk18;
+            unk18 = 0;
+            delete unk1C;
+            unk1C = 0;
             return;
         }
     }
 
     if (columns > 1)
     {
-        delete[] object->unk24;
-        object->unk24 = new (0) FieldClass154E60[rows * (columns - 1) + 2];
+        delete[] unk24;
+        unk24 = new (0) FieldGridSubElement[rows * (columns - 1) + 2];
 
-        if (object->unk24 == 0)
+        if (unk24 == 0)
         {
-            delete[] object->unk18;
-            object->unk18 = 0;
-            delete object->unk1C;
-            object->unk1C = 0;
+            delete[] unk18;
+            unk18 = 0;
+            delete unk1C;
+            unk1C = 0;
             return;
         }
     }
     else
     {
-        delete[] object->unk24;
-        object->unk24 = 0;
+        delete[] unk24;
+        unk24 = 0;
     }
 
-    if (object->unk18 != 0)
+    if (unk18 != 0)
     {
-        object->unk14 = (u8*)(object->unk18 + 1);
+        unk14 = (u8*)(unk18 + 1);
     }
 
-    if (object->unk24 != 0)
+    if (unk24 != 0)
     {
-        object->unk20 = (u8*)(object->unk24 + 1);
+        unk20 = (u8*)(unk24 + 1);
     }
 
-    object->unk0C = rows;
-    object->unk10 = columns;
-    object->unk1C->clear();
+    unk0C = rows;
+    unk10 = columns;
+    unk1C->clear();
 }
 
 /** @brief Construct the empty base. */
@@ -640,7 +638,7 @@ FieldClass15A5C0::~FieldClass15A5C0()
  * @param output FieldGridOutputRecord records, each cell written at the start of its row.
  * @param preserve_row_vector Nonzero to keep the first secondary element's vector.
  */
-void FieldClass15A4A0::func_002729A0(s32 capacity, void* output, s32 preserve_row_vector)
+void FieldClass15A4A0::advance_into_batch(s32 capacity, void* output, s32 preserve_row_vector)
 {
     if (frame_header == 0)
     {
@@ -899,7 +897,7 @@ void FieldClass15A4A0::func_002729A0(s32 capacity, void* output, s32 preserve_ro
     }
 }
 
-extern "C" float func_002C3AC0(void* object)
+float func_002C3AC0(void* object)
 {
     return 1.0f;
 }

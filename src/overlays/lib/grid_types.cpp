@@ -94,7 +94,7 @@ typedef struct MappedOwner0047DF40
  * @param index Record index.
  * @return The record address.
  */
-extern "C" void* func_0047DF40(const void* object, s32 index)
+void* func_0047DF40(const void* object, s32 index)
 {
     const MappedOwner0047DF40* owner = (const MappedOwner0047DF40*)object;
     return &owner->entries[index];
@@ -166,7 +166,7 @@ typedef struct MappedOwner0047E030
  * @param index Record index.
  * @return The record address.
  */
-extern "C" void* func_0047E030(const void* object, s32 index)
+void* func_0047E030(const void* object, s32 index)
 {
     const MappedOwner0047E030* owner = (const MappedOwner0047E030*)object;
     return &owner->entries[index];
@@ -238,7 +238,7 @@ typedef struct MappedOwner0047E120
  * @param index Record index.
  * @return The record address.
  */
-extern "C" void* func_0047E120(const void* object, s32 index)
+void* func_0047E120(const void* object, s32 index)
 {
     const MappedOwner0047E120* owner = (const MappedOwner0047E120*)object;
     return &owner->entries[index];

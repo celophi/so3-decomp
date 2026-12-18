@@ -26,15 +26,15 @@
 #include "sdk/main/libc_guess_0013C948.h"
 
 /** Bounding sphere objects without bounds report: centred on the origin, radius 1000000. */
-extern "C" LibVector4 g_default_bounding_sphere;
+extern LibVector4 g_default_bounding_sphere;
 
-extern "C" ResidentObject1B64F8* D_001B64F8;
+extern ResidentObject1B64F8* g_game_state;
 
 /** @brief Release the resident category storage and clear its counters. */
 void func_003EF860(void)
 {
-    delete D_001B64F8;
-    D_001B64F8 = 0;
+    delete g_game_state;
+    g_game_state = 0;
     delete D_001B64EC;
     D_001B64EC = 0;
     D_001B64F0 = 0;
@@ -627,33 +627,32 @@ LibClass172080::LibClass172080()
 /**
  * @brief Start a timed transition unless one is running: store its mode, duration and rate, and in mode 1 the step
  *        towards 208. When unkf9 is 1 it also starts the held object's own transition.
- * @param object Object to update.
  * @param mode Transition mode.
  * @param duration Duration.
  * @param rate Rate the step is derived from.
  */
-extern "C" void func_003F1160(LibClass172120* object, u8 mode, float duration, float rate)
+void LibClass172120::func_003F1160(u8 mode, float duration, float rate)
 {
-    if (!(object->unkc8 <= 0.0f && object->unkcc <= 0.0f))
+    if (!(unkc8 <= 0.0f && unkcc <= 0.0f))
     {
         return;
     }
 
-    object->unkfa = mode;
-    object->unkd0 = duration;
-    object->unkd4 = rate;
-    object->unkc8 = 1e-05f;
-    object->unkcc = 1e-05f;
+    unkfa = mode;
+    unkd0 = duration;
+    unkd4 = rate;
+    unkc8 = 1e-05f;
+    unkcc = 1e-05f;
 
     if (mode == 1)
     {
-        object->unkdc = (208.0f - object->unkc4) / duration;
+        unkdc = (208.0f - unkc4) / duration;
     }
 
-    if (object->unkf9 == 1)
+    if (unkf9 == 1)
     {
-        object->unkc0 = 1.0f;
-        LibClass172080* target = static_cast<LibClass172080*>(object->held);
+        unkc0 = 1.0f;
+        LibClass172080* target = static_cast<LibClass172080*>(held);
 
         if (target)
         {
@@ -665,7 +664,7 @@ extern "C" void func_003F1160(LibClass172120* object, u8 mode, float duration, f
         }
     }
 
-    object->unkd8 = -object->unkc0 / object->unkd4;
+    unkd8 = -unkc0 / unkd4;
 }
 
 /** GS A+D packet that flushes the texture cache and sets context 2's texture, blend and test state. */
@@ -677,11 +676,10 @@ struct LibTextureStatePacket
 
 /**
  * @brief Add the texture state packet to the region's packet: TEXFLUSH, TEXCLUT, TEX1_2, ALPHA_2, TEST_2 and TEXA.
- * @param object Region whose packet to extend.
  */
-extern "C" void func_003F1250(LibClipRegion* object)
+void LibClipRegion::func_003F1250()
 {
-    LibTextureStatePacket* state = reinterpret_cast<LibTextureStatePacket*>(resident_packet_reserve(object->packet, 7));
+    LibTextureStatePacket* state = reinterpret_cast<LibTextureStatePacket*>(resident_packet_reserve(packet, 7));
 
     if (state == 0)
     {
@@ -703,22 +701,21 @@ extern "C" void func_003F1250(LibClipRegion* object)
     state->registers[4].address = GS_REGISTER_TEST_2;
     state->registers[5].data = 0x8000008080ULL;
     state->registers[5].address = GS_REGISTER_TEXA;
-    resident_packet_align_cursor(object->packet, reinterpret_cast<u8*>(state + 1));
+    resident_packet_align_cursor(packet, reinterpret_cast<u8*>(state + 1));
 }
 
 /** Second entry of the ALPHA_2 table D_004ED320, which the original reads through its own label. */
-extern "C" u64 D_004ED328[];
+extern u64 D_004ED328[];
 
 /**
  * @brief Draw the captured screen strips. In mode 1 each strip's upload chain is sent straight to the GIF and the
  *        strip is drawn flat; in mode 0 the uploads are chained, each strip is drawn as two quads warped by the
  *        unka0 grid, and then the display's second frame buffer is drawn back over the screen in 64x32 tiles.
- * @param object Object whose capture to draw.
  * @param mode 1 for the flat pass, 0 for the warped pass.
  */
-extern "C" void func_003F1330(LibClass172120* object, s32 mode)
+void LibClass172120::func_003F1330(s32 mode)
 {
-    u32 buffer = reinterpret_cast<u32>(object->unk9c) + 0x7F & ~0x7F;
+    u32 buffer = reinterpret_cast<u32>(unk9c) + 0x7F & ~0x7F;
     // TODO: The original converts the width to float and sign-extends the height at run time, so they're locals.
     s32 width = 0x200;
     s16 height = 0x1A0;
@@ -746,41 +743,41 @@ extern "C" void func_003F1330(LibClass172120* object, s32 mode)
         step = 0x40;
     }
 
-    for (s32 i = 0; i < object->unk100; i++)
+    for (s32 i = 0; i < this->unk100; i++)
     {
         LibTextureRequest* request = reinterpret_cast<LibTextureRequest*>(buffer | 0x20000000);
         u64* cursor;
 
-        if (((reinterpret_cast<u32>(object->chain_cursor) & 0x0FFFFFFF) - reinterpret_cast<u32>(object->chain)) >> 4 <
+        if (((reinterpret_cast<u32>(this->chain_cursor) & 0x0FFFFFFF) - reinterpret_cast<u32>(this->chain)) >> 4 <
             0x7E)
         {
             u64* packet = reinterpret_cast<u64*>(request + 1);
             u32 qwords = request->size >> 4;
-            packet[4] = (packet[4] & ~(0x3FFFULL << 32)) | ((u64)object->unk104 >> 6) << 32;
+            packet[4] = (packet[4] & ~(0x3FFFULL << 32)) | ((u64)this->unk104 >> 6) << 32;
 
             if (mode)
             {
-                (object->chain_cursor++)->control =
+                (this->chain_cursor++)->control =
                     DMA_TAG(qwords + 7, DMA_TAG_ID_REF, reinterpret_cast<u32>(packet + 2) & 0x0FFFFFFF);
-                (object->chain_cursor++)->control = DMA_TAG_ID_END;
+                (this->chain_cursor++)->control = DMA_TAG_ID_END;
                 DmaChannel* dma = sceDmaGetChan(2);
                 dma->chcr.tag_transfer_enable = 0;
                 FlushCache(0);
-                sceDmaSend(dma, reinterpret_cast<void*>(reinterpret_cast<u32>(object->chain_cursor - 2) & 0x0FFFFFFF));
+                sceDmaSend(dma, reinterpret_cast<void*>(reinterpret_cast<u32>(this->chain_cursor - 2) & 0x0FFFFFFF));
             }
             else
             {
-                (object->chain_cursor++)->control =
+                (this->chain_cursor++)->control =
                     DMA_TAG(qwords + 8, DMA_TAG_ID_REF, reinterpret_cast<u32>(packet) & 0x0FFFFFFF);
             }
         }
 
-        resident_packet_add_register(object->packet, GS_REGISTER_TEXFLUSH, 0);
-        resident_packet_set_tex0_2(object->packet, g_texture_cache->entries[g_texture_cache->slot_entries[0x3F]].tex0);
+        resident_packet_add_register(this->packet, GS_REGISTER_TEXFLUSH, 0);
+        resident_packet_set_tex0_2(this->packet, g_texture_cache->entries[g_texture_cache->slot_entries[0x3F]].tex0);
 
         if (mode)
         {
-            cursor = reinterpret_cast<u64*>(resident_packet_reserve(object->packet, 4));
+            cursor = reinterpret_cast<u64*>(resident_packet_reserve(this->packet, 4));
 
             if (!cursor)
             {
@@ -796,20 +793,20 @@ extern "C" void func_003F1330(LibClass172120* object, s32 mode)
             cursor++;
             *cursor++ = 0;
             *cursor++ = ((s64)(bounds.top << 4) << 16 | ((bounds.left + i * step) << 4)) |
-                        (s64)(D_001B6694 - 1 - (s32)object->unke0) << 32;
+                        (s64)(D_001B6694 - 1 - (s32)this->unke0) << 32;
             *cursor++ = (s64)(s32)(request->width << 4 | (u16)request->height << 20);
             *cursor++ = ((s64)((strip_height + bounds.top) << 4) << 16 | ((bounds.left + (i + 1) * step) << 4)) |
-                        (s64)(D_001B6694 - 1 - (s32)object->unke0) << 32;
-            resident_packet_align_cursor(object->packet, reinterpret_cast<u8*>(cursor));
+                        (s64)(D_001B6694 - 1 - (s32)this->unke0) << 32;
+            resident_packet_align_cursor(this->packet, reinterpret_cast<u8*>(cursor));
             sceGsSyncPath(0, 0);
-            resident_packet_send(object->packet);
+            resident_packet_send(this->packet);
             sceGsSyncPath(0, 0);
         }
         else
         {
             for (s32 j = 0; j < 2; j++)
             {
-                LibClass172120Entry* points = &object->unka0[i * 4 + j * 2];
+                LibClass172120Entry* points = &this->unka0[i * 4 + j * 2];
                 float max_x;
                 float left = points[0].x;
                 max_x = ee_max(left, points[1].x);
@@ -841,7 +838,7 @@ extern "C" void func_003F1330(LibClass172120* object, s32 mode)
                         continue;
                     }
 
-                    cursor = reinterpret_cast<u64*>(resident_packet_reserve(object->packet, 5));
+                    cursor = reinterpret_cast<u64*>(resident_packet_reserve(this->packet, 5));
 
                     if (!cursor)
                     {
@@ -859,56 +856,56 @@ extern "C" void func_003F1330(LibClass172120* object, s32 mode)
                     reinterpret_cast<GsGifTag*>(cursor - 1)->fields.register6 = GIF_REGISTER_UV;
                     reinterpret_cast<GsGifTag*>(cursor - 1)->fields.register7 = GIF_REGISTER_XYZ2;
                     cursor++;
-                    *cursor++ = (s64)(s32)((s32)(((u32)object->unkc4 & 0xFFFF) << 20) | (j * request->width / 2) << 4);
+                    *cursor++ = (s64)(s32)((s32)(((u32)this->unkc4 & 0xFFFF) << 20) | (j * request->width / 2) << 4);
                     *cursor++ = (s64)(s32)(u16)(u32)points[0].x | (u64)((u32)points[0].y & 0xFFFF) << 16 |
-                                (s64)(D_001B6694 - 1 - (s32)object->unke0) << 32;
-                    *cursor++ = (s64)(s32)((s32)(((u16)request->height - ((u32)object->unkc4 & 0xFFFF)) << 20) |
+                                (s64)(D_001B6694 - 1 - (s32)this->unke0) << 32;
+                    *cursor++ = (s64)(s32)((s32)(((u16)request->height - ((u32)this->unkc4 & 0xFFFF)) << 20) |
                                            (j * request->width / 2) << 4);
                     *cursor++ = (s64)(s32)(u16)(u32)points[1].x | (u64)((u32)points[1].y & 0xFFFF) << 16 |
-                                (s64)(D_001B6694 - 1 - (s32)object->unke0) << 32;
+                                (s64)(D_001B6694 - 1 - (s32)this->unke0) << 32;
                     *cursor++ =
-                        (s64)(s32)((s32)(((u32)object->unkc4 & 0xFFFF) << 20) | ((j + 1) * request->width / 2) << 4);
+                        (s64)(s32)((s32)(((u32)this->unkc4 & 0xFFFF) << 20) | ((j + 1) * request->width / 2) << 4);
                     *cursor++ = (s64)(s32)(u16)(u32)points[2].x | (u64)((u32)points[2].y & 0xFFFF) << 16 |
-                                (s64)(D_001B6694 - 1 - (s32)object->unke0) << 32;
-                    *cursor++ = (s64)(s32)((s32)(((u16)request->height - ((u32)object->unkc4 & 0xFFFF)) << 20) |
+                                (s64)(D_001B6694 - 1 - (s32)this->unke0) << 32;
+                    *cursor++ = (s64)(s32)((s32)(((u16)request->height - ((u32)this->unkc4 & 0xFFFF)) << 20) |
                                            ((j + 1) * request->width / 2) << 4);
                     *cursor++ = (s64)(s32)(u16)(u32)points[3].x | (u64)((u32)points[3].y & 0xFFFF) << 16 |
-                                (s64)(D_001B6694 - 1 - (s32)object->unke0) << 32;
-                    resident_packet_align_cursor(object->packet, reinterpret_cast<u8*>(cursor));
+                                (s64)(D_001B6694 - 1 - (s32)this->unke0) << 32;
+                    resident_packet_align_cursor(this->packet, reinterpret_cast<u8*>(cursor));
                 }
             }
 
-            cursor = reinterpret_cast<u64*>(resident_packet_reserve(object->packet, 0));
+            cursor = reinterpret_cast<u64*>(resident_packet_reserve(this->packet, 0));
 
             if (!cursor)
             {
                 return;
             }
 
-            if (reinterpret_cast<u8*>(cursor) != reinterpret_cast<u8*>(object->unkf0) + 0x10)
+            if (reinterpret_cast<u8*>(cursor) != reinterpret_cast<u8*>(this->unkf0) + 0x10)
             {
                 *cursor++ = GIF_TAG_EOP;
                 *cursor++ = 0;
-                resident_packet_align_cursor(object->packet, reinterpret_cast<u8*>(cursor));
-                u32 start = reinterpret_cast<u32>(object->packet_start) & 0x0FFFFFFF;
+                resident_packet_align_cursor(this->packet, reinterpret_cast<u8*>(cursor));
+                u32 start = reinterpret_cast<u32>(this->packet_start) & 0x0FFFFFFF;
                 s32 qwords = ((reinterpret_cast<u32>(cursor) & 0x0FFFFFFF) - start) >> 4;
                 u64 address = (u64)start << 32;
-                (object->chain_cursor++)->control = (s64)qwords | DMA_TAG_ID_REF | address;
-                *object->unkec = VIF_DIRECTHL(qwords - 1);
-                object->packet_start = cursor;
-                object->unkf0 = reinterpret_cast<u32*>(cursor);
+                (this->chain_cursor++)->control = (s64)qwords | DMA_TAG_ID_REF | address;
+                *this->unkec = VIF_DIRECTHL(qwords - 1);
+                this->packet_start = cursor;
+                this->unkf0 = reinterpret_cast<u32*>(cursor);
                 *cursor = 0;
-                *object->unkf0 = 0x11000000;
+                *this->unkf0 = 0x11000000;
                 cursor++;
                 *cursor = 0;
                 *reinterpret_cast<u32*>(cursor) = 0x06008000;
-                object->unkec = reinterpret_cast<u32*>(cursor) + 1;
+                this->unkec = reinterpret_cast<u32*>(cursor) + 1;
                 cursor++;
-                resident_packet_align_cursor(object->packet, reinterpret_cast<u8*>(cursor));
+                resident_packet_align_cursor(this->packet, reinterpret_cast<u8*>(cursor));
             }
         }
 
-        buffer += object->unkfc & ~0xF;
+        buffer += this->unkfc & ~0xF;
     }
 
     if (mode)
@@ -916,23 +913,23 @@ extern "C" void func_003F1330(LibClass172120* object, s32 mode)
         return;
     }
 
-    LibPacketBuffer* packet = object->packet;
+    LibPacketBuffer* packet = this->packet;
     packet->unk15 = 1;
     u32 color;
 
-    if (object->unkf9 == 0)
+    if (this->unkf9 == 0)
     {
-        resident_packet_set_alpha_2(object->packet, D_004ED330[0]);
-        color = (u32)(128.0f * object->unkc0) << 24 | 0x848484;
+        resident_packet_set_alpha_2(this->packet, D_004ED330[0]);
+        color = (u32)(128.0f * this->unkc0) << 24 | 0x848484;
     }
     else
     {
         u64 alpha = D_004ED328[0];
-        resident_packet_set_alpha_2(object->packet, alpha);
-        color = (u32)(128.0f * object->unkc0) << 24 | 0x808080;
+        resident_packet_set_alpha_2(this->packet, alpha);
+        color = (u32)(128.0f * this->unkc0) << 24 | 0x808080;
     }
 
-    u64* cursor = reinterpret_cast<u64*>(resident_packet_reserve(object->packet, 8));
+    u64* cursor = reinterpret_cast<u64*>(resident_packet_reserve(this->packet, 8));
 
     if (!cursor)
     {
@@ -956,7 +953,7 @@ extern "C" void func_003F1330(LibClass172120* object, s32 mode)
     *cursor++ = GS_REGISTER_TEST_2;
     *cursor++ = 0x60;
     *cursor++ = GS_REGISTER_TEXA;
-    resident_packet_align_cursor(object->packet, reinterpret_cast<u8*>(cursor));
+    resident_packet_align_cursor(this->packet, reinterpret_cast<u8*>(cursor));
     s32 texture = g_display->buffers[1].environment.context1.frame.base_pointer << 5;
     LibScreenBounds screen;
     lib_screen_bounds(&screen, g_display);
@@ -970,7 +967,7 @@ extern "C" void func_003F1330(LibClass172120* object, s32 mode)
     {
         for (float x = 0.0f; x < 640.0f; x += 64.0f)
         {
-            cursor = reinterpret_cast<u64*>(resident_packet_reserve(object->packet, 4));
+            cursor = reinterpret_cast<u64*>(resident_packet_reserve(this->packet, 4));
 
             if (!cursor)
             {
@@ -988,15 +985,15 @@ extern "C" void func_003F1330(LibClass172120* object, s32 mode)
             cursor++;
             *cursor++ = (s64)texture | (0x58104000 | 5ULL << 32);
             *cursor++ = 0;
-            *cursor++ = (s64)(D_001B6694 - (s32)object->unke0) << 32 |
+            *cursor++ = (s64)(D_001B6694 - (s32)this->unke0) << 32 |
                         ((s64)(s32)(16.0f * (screen.left + x * scale_x)) |
                          (s64)(s32)(16.0f * (screen.top + y * scale_y / fields)) << 16);
             *cursor++ = 0x02000400;
-            *cursor++ = (s64)(D_001B6694 - (s32)object->unke0) << 32 |
+            *cursor++ = (s64)(D_001B6694 - (s32)this->unke0) << 32 |
                         ((s64)(s32)(16.0f * (screen.left + (64.0f + x) * scale_x)) |
                          (s64)(s32)(16.0f * (screen.top + (32.0f + y) * scale_y / fields)) << 16);
             *cursor++ = 0;
-            resident_packet_align_cursor(object->packet, reinterpret_cast<u8*>(cursor));
+            resident_packet_align_cursor(this->packet, reinterpret_cast<u8*>(cursor));
             texture += page_step;
         }
     }
@@ -1174,8 +1171,8 @@ void LibClass172120::build_packet(const void* matrix, void* context)
         x += 32.0f;
     }
 
-    func_003F1330(this, 0);
-    func_003F1250(reinterpret_cast<LibClipRegion*>(this));
+    func_003F1330(0);
+    reinterpret_cast<LibClipRegion*>(this)->func_003F1250();
     cursor = reinterpret_cast<u64*>(resident_packet_reserve(packet, 0));
     *cursor++ = GIF_TAG_EOP;
     *cursor++ = 0;
@@ -1212,14 +1209,7 @@ extern void* g_display_callbacks;
  * @param blue Blue component.
  * @param alpha Alpha component.
  */
-extern "C" void func_004DD310(LibCameraContext* display, s32 index, u8 red, u8 green, u8 blue, u8 alpha);
-
-/**
- * @brief Make the renderer, its passes and the global display pointers draw on a display.
- * @param renderer Renderer.
- * @param display Display to draw on.
- */
-extern "C" void func_003F3EA0(LibRenderer* renderer, LibCameraContext* display);
+void func_004DD310(LibCameraContext* display, s32 index, u8 red, u8 green, u8 blue, u8 alpha);
 
 /**
  * @brief Halve a value in double precision.
@@ -1338,7 +1328,7 @@ void LibClass172120::update()
         lib_begin_frame_packet();
         g_display->wait_for_field(0);
         g_display = screen;
-        func_003F3EA0(static_cast<LibRenderer*>(g_renderer), screen);
+        static_cast<LibRenderer*>(g_renderer)->func_003F3EA0(screen);
         func_003F3E90(g_display_manager, (u32)screen);
         func_003F3E80(g_display_callbacks, (u32)screen);
         resident_input_attach_display(g_input_system, screen, 1);
@@ -1449,7 +1439,7 @@ void LibClass172120::update()
         cursor[6] = g_display->get_depth_buffer(0) | 1ULL << 32;
         cursor[7] = GS_REGISTER_ZBUF_2;
         resident_packet_align_cursor(packet, reinterpret_cast<u8*>(cursor + 8));
-        func_003F1330(this, 1);
+        func_003F1330(1);
 
         if (resident_get_system()->progressive)
         {
@@ -1605,42 +1595,41 @@ void LibClass172120::update()
     }
 }
 
-extern "C" void func_003F3E60(void* object, u32 value)
+void func_003F3E60(void* object, u32 value)
 {
     *(u32*)((u8*)object + 0x14) = value;
 }
 
-extern "C" u32 func_003F3E70(const void* object)
+u32 func_003F3E70(const void* object)
 {
     return *(const u32*)((const u8*)object + 0x3C78);
 }
 
-extern "C" void func_003F3E80(void* object, u32 value)
+void func_003F3E80(void* object, u32 value)
 {
     *(u32*)((u8*)object + 0x4) = value;
 }
 
-extern "C" void func_003F3E90(void* object, u32 value)
+void func_003F3E90(void* object, u32 value)
 {
     *(u32*)((u8*)object + 0x8C) = value;
 }
 
 /**
  * @brief Make the renderer, its passes and the global display pointers draw on a display.
- * @param renderer Renderer.
  * @param display Display to draw on.
  */
-extern "C" void func_003F3EA0(LibRenderer* renderer, LibCameraContext* display)
+void LibRenderer::func_003F3EA0(LibCameraContext* display)
 {
-    renderer->set_display(display);
+    set_display(display);
 }
 
-extern "C" void* func_003F3EF0(void* object)
+void* func_003F3EF0(void* object)
 {
     return (u8*)object + 0x3C60;
 }
 
-extern "C" void func_003F3F00(void* object, u32 value)
+void func_003F3F00(void* object, u32 value)
 {
     *(u32*)((u8*)object + 0x3C7C) = value;
 }

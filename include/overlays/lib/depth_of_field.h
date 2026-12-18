@@ -11,23 +11,11 @@
 #include "overlays/lib/display_manager.h"
 #include "overlays/lib/image_capture.h"
 
-#ifdef __cplusplus
-
 #define LIB_CLASS_1745F0_STRIP_WORDS 64
 #define LIB_CLASS_1745F0_CAPTURE_COUNT 5
-#endif
-
-#ifdef __cplusplus
-extern "C" {
-#endif
 
 /** Return the fixed integer value 14. */
 s32 func_0044A5E0(void* object);
-#ifdef __cplusplus
-}
-#endif
-
-#ifdef __cplusplus
 
 /** List object that keeps up to five VRAM captures and their positions, with vtable D_1745F0 in main data. */
 class LibClass1745F0 : public LibListObject
@@ -125,6 +113,5 @@ public:
 
     LibDisplayManager* manager;
 };
-#endif
 
 #endif

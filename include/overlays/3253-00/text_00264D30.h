@@ -3,10 +3,7 @@
 
 #include "types.h"
 
-#ifdef __cplusplus
-extern "C" {
 void func_00270580(void* receiver);
-#endif
 
 /** Install the record's pointer at offset 0x1FC, reset it, and return it. */
 void* func_0026A0A0(void* object);
@@ -342,7 +339,6 @@ void func_00268D50(void* object);
  */
 void func_00268D60(void* object);
 
-
 /**
  * @brief Clear and reset the receiver fields at offsets 0x40 and 0x48 through 0x50.
  * @param object Receiver.
@@ -426,9 +422,5 @@ void func_00274AC0(void* object);
 
 /** Initialize the object, vtable, and word at offset 0x78, then return it. */
 void* func_0026B990(void* receiver);
-
-#ifdef __cplusplus
-}
-#endif
 
 #endif

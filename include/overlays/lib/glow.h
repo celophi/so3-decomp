@@ -4,8 +4,6 @@
 #include "types.h"
 #include "overlays/lib/camera_context.h"
 
-#ifdef __cplusplus
-
 /** Partial Lib transform owner with vtables D_172630 (primary) and D_1726A4 (DMA submission) in main data. */
 class LibClass172630 : public LibTransformOwner, public DmaSubmission
 {
@@ -171,7 +169,6 @@ public:
     u8 unka4[4];
     u64 tex0;
 };
-#endif
 
 /**
  * @brief Pack a GS XYZ2 value.

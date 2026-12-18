@@ -39,8 +39,6 @@ static inline s32 resource_bit(LibTrophyFlags* bits, u32 index)
     return (bits->flags.bytes[index / 8] >> (index % 8)) & 1;
 }
 
-#ifdef __cplusplus
-
 class LibStringLabel;
 
 /** Time a trophy was earned, laid out like the console clock: stat, second, minute, hour, pad, day, month, year. */
@@ -175,6 +173,5 @@ class BootBattleTrophyViewer : public LibListObject
         u32 palettes[3][32];
         u8 unk12CC[0x280];
 };
-#endif
 
 #endif

@@ -106,7 +106,7 @@ struct LibVectorField10View
     LibVector4 value10;
 };
 
-extern "C" void func_004BD360(void* object, const unsigned __int128* value)
+void func_004BD360(void* object, const unsigned __int128* value)
 {
     LibVectorField10View* state = (LibVectorField10View*)object;
     copy_vector(&state->value10, (const LibVector4*)value);
@@ -119,17 +119,16 @@ const void* func_004BD370(const void* object)
 
 /**
  * @brief Set an entry's unk18 byte; when it changes, flag the entry's list (unk8d_1).
- * @param entry List entry.
  * @param value New value.
  */
-extern "C" void func_004BD380(LibClass1779F0* entry, u8 value)
+void LibClass1779F0::func_004BD380(u8 value)
 {
-    if (entry->unk18 != value && entry->list != 0)
+    if (unk18 != value && list != 0)
     {
-        entry->list->unk8d_1 = 1;
+        list->unk8d_1 = 1;
     }
 
-    entry->unk18 = value;
+    unk18 = value;
 }
 
 /**
@@ -138,7 +137,7 @@ extern "C" void func_004BD380(LibClass1779F0* entry, u8 value)
  * @param index Slot index.
  * @param value Value to store.
  */
-extern "C" void func_004BD3C0(float* values, s32 index, float value)
+void func_004BD3C0(float* values, s32 index, float value)
 {
     values[index] = value;
 }
@@ -163,7 +162,7 @@ s32 LibClass1784E0::get_cycle_count() const
  * @param source Quadwords to copy.
  * @return The destination.
  */
-extern "C" void* func_004BD3F0(void* destination, const void* source)
+void* func_004BD3F0(void* destination, const void* source)
 {
     unsigned __int128* destination_words = (unsigned __int128*)destination;
     const unsigned __int128* source_words = (const unsigned __int128*)source;
@@ -178,27 +177,26 @@ extern "C" void* func_004BD3F0(void* destination, const void* source)
  * @brief Return the parent transform's base matrix, updating it first if it isn't ready.
  *
  * When that update changed the parent, the transform is marked dirty too.
- * @param transform Transform whose parent to read.
  * @return The parent's base matrix, or null without a parent.
  */
-extern "C" const LibMatrix44Value* func_004BD420(LibTransform* transform)
+const LibMatrix44Value* LibTransform::func_004BD420()
 {
-    if (transform->parent_transform == 0)
+    if (parent_transform == 0)
     {
         return 0;
     }
 
-    if (!transform->parent_transform->matrix_ready)
+    if (!parent_transform->matrix_ready)
     {
-        transform->parent_transform->update_transform_matrix();
+        parent_transform->update_transform_matrix();
 
-        if (transform->parent_transform->unk51)
+        if (parent_transform->unk51)
         {
-            transform->transform_dirty = 1;
+            transform_dirty = 1;
         }
     }
 
-    return &transform->parent_transform->base_transform;
+    return &parent_transform->base_transform;
 }
 
 /**
@@ -220,7 +218,7 @@ const void* func_004BD4B0(const void* object)
     return (const u8*)object + 0x20;
 }
 
-extern "C" void* func_004BD4C0(void* object, const unsigned __int128* value)
+void* func_004BD4C0(void* object, const unsigned __int128* value)
 {
     LibVector4* vector = (LibVector4*)object;
     copy_vector(vector, (const LibVector4*)value);
@@ -248,14 +246,13 @@ s32 LibVectorTrackBase::get_cycle_count() const
 /**
  * @brief Apply one transform entry at a frame: sample its channel and hand the value to the target's translation,
  *        orientation or scale. Other entry types go to func_004B4840.
- * @param object Animation object.
  * @param entry Entry to apply.
  * @param frame Frame.
  * @param mode Nonzero to return as soon as a channel runs longer than the status so far.
  * @param status Longest cycle count so far.
  * @return The longest cycle count, including this entry's.
  */
-extern "C" s32 func_004BD4F0(LibAnimation* object, LibAnimationEntry14* entry, float frame, s32 mode, s32 status)
+s32 LibAnimation::func_004BD4F0(LibAnimationEntry14* entry, float frame, s32 mode, s32 status)
 {
     LibAnimationTarget* target = static_cast<LibAnimationTarget*>(entry->target);
 
@@ -269,7 +266,7 @@ extern "C" s32 func_004BD4F0(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -290,7 +287,7 @@ extern "C" s32 func_004BD4F0(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -312,7 +309,7 @@ extern "C" s32 func_004BD4F0(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -332,7 +329,7 @@ extern "C" s32 func_004BD4F0(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -352,7 +349,7 @@ extern "C" s32 func_004BD4F0(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -373,7 +370,7 @@ extern "C" s32 func_004BD4F0(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -394,7 +391,7 @@ extern "C" s32 func_004BD4F0(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -415,7 +412,7 @@ extern "C" s32 func_004BD4F0(LibAnimation* object, LibAnimationEntry14* entry, f
 
             if (status < cycles)
             {
-                object->longest_channel = track;
+                longest_channel = track;
                 status = cycles;
 
                 if (mode)
@@ -428,7 +425,7 @@ extern "C" s32 func_004BD4F0(LibAnimation* object, LibAnimationEntry14* entry, f
         }
         else
         {
-            status = func_004B4840(object, entry, frame, mode, status);
+            status = func_004B4840(entry, frame, mode, status);
         }
 
         break;
@@ -500,7 +497,7 @@ void LibAnimation::play(LibUpdateList* list, float* frame)
  * @param type Entry type.
  * @param flags Entry flags.
  */
-extern "C" void lib_animation_set_entry_channel(LibAnimation* object, s32 index, LibClass173180* channel, u8 kind, s16 type, u8 flags)
+void lib_animation_set_entry_channel(LibAnimation* object, s32 index, LibClass173180* channel, u8 kind, s16 type, u8 flags)
 {
     if (index < object->entry_count)
     {
@@ -518,7 +515,7 @@ extern "C" void lib_animation_set_entry_channel(LibAnimation* object, s32 index,
  * @param nibble Flag value to match against the entry's low nibble.
  * @return Matching channel, or null.
  */
-extern "C" LibClass173180* lib_animation_channel_at(LibAnimation* object, s32 index, u8 nibble)
+LibClass173180* lib_animation_channel_at(LibAnimation* object, s32 index, u8 nibble)
 {
     if (!object->entries)
     {
@@ -543,7 +540,7 @@ extern "C" LibClass173180* lib_animation_channel_at(LibAnimation* object, s32 in
  * @param axis Axis to match against the entry flags' low nibble.
  * @return Matching channel, or null.
  */
-extern "C" LibClass173180* lib_animation_find_channel(LibAnimation* object, const void* target, u8 kind, u8 axis)
+LibClass173180* lib_animation_find_channel(LibAnimation* object, const void* target, u8 kind, u8 axis)
 {
     return lib_animation_find_channel_inline(object, target, kind, axis);
 }
@@ -554,7 +551,7 @@ extern "C" LibClass173180* lib_animation_find_channel(LibAnimation* object, cons
  * @param target Vector state to bind.
  * @param name State name to match.
  */
-extern "C" void lib_animation_bind_state(LibAnimation* object, LibAnimationTarget* target, const char* name)
+void lib_animation_bind_state(LibAnimation* object, LibAnimationTarget* target, const char* name)
 {
     s32 count = object->entry_count;
 
@@ -571,55 +568,52 @@ extern "C" void lib_animation_bind_state(LibAnimation* object, LibAnimationTarge
 
 /**
  * @brief Clear populated animation entries' targets and mark their bindings incomplete.
- * @param object Animation object.
  */
-extern "C" void lib_animation_clear_targets(LibAnimation* object)
+void LibAnimation::lib_animation_clear_targets()
 {
-    s32 count = object->entry_count;
+    s32 count = entry_count;
 
     for (s32 index = 0; index < count; index++)
     {
-        if (object->entries[index].channel)
+        if (entries[index].channel)
         {
-            object->entries[index].target = 0;
+            entries[index].target = 0;
         }
     }
 
-    object->targets_bound = 0;
+    targets_bound = 0;
 }
 
 /**
  * @brief Clear targets for populated animation entries of the requested kind.
- * @param object Animation object.
  * @param kind Entry kind to clear.
  */
-extern "C" void lib_animation_clear_targets_by_kind(LibAnimation* object, u8 kind)
+void LibAnimation::lib_animation_clear_targets_by_kind(u8 kind)
 {
-    s32 count = object->entry_count;
+    s32 count = entry_count;
 
     for (s32 index = 0; index < count; index++)
     {
-        if (object->entries[index].channel && kind == object->entries[index].kind)
+        if (entries[index].channel && kind == entries[index].kind)
         {
-            object->entries[index].target = 0;
+            entries[index].target = 0;
         }
     }
 }
 
 /**
  * @brief Clear populated animation entries referencing a particular target.
- * @param object Animation object.
  * @param target Bound target to remove.
  */
-extern "C" void lib_animation_clear_matching_target(LibAnimation* object, const void* target)
+void LibAnimation::lib_animation_clear_matching_target(const void* target)
 {
-    s32 count = object->entry_count;
+    s32 count = entry_count;
 
     for (s32 index = 0; index < count; index++)
     {
-        if (object->entries[index].channel && object->entries[index].target == target)
+        if (entries[index].channel && entries[index].target == target)
         {
-            object->entries[index].target = 0;
+            entries[index].target = 0;
         }
     }
 }
@@ -628,7 +622,7 @@ extern "C" void lib_animation_clear_matching_target(LibAnimation* object, const 
  * @brief Delete populated channels and unregister their binding-owner links.
  * @param object Animation object.
  */
-extern "C" void lib_animation_release_channels(LibAnimation* object)
+void lib_animation_release_channels(LibAnimation* object)
 {
     if (object->entries)
     {
@@ -645,7 +639,7 @@ extern "C" void lib_animation_release_channels(LibAnimation* object)
 
         if (object->primary_binding_owner)
         {
-            lib_animation_register_binding(object->primary_binding_owner, 0, 0);
+            object->primary_binding_owner->lib_animation_register_binding(0, 0);
             object->primary_binding_owner = 0;
         }
 
@@ -746,7 +740,7 @@ static inline LibClass173180* lib_animation_find_typed_channel(LibAnimation* obj
  * @param duration Transition duration.
  * @return The key the channels start from, -duration.
  */
-extern "C" float func_004BDE00(LibAnimation* object, void* target, LibAnimation* previous, float duration)
+float func_004BDE00(LibAnimation* object, void* target, LibAnimation* previous, float duration)
 {
     if (!object->entries)
     {
@@ -770,7 +764,7 @@ extern "C" float func_004BDE00(LibAnimation* object, void* target, LibAnimation*
         if (last_target != entry->target)
         {
             last_target = entry->target;
-            bound = static_cast<LibBlendTarget*>(lib_find_named_entry_cached(static_cast<LibEntryManager*>(target), entry->state_name,
+            bound = static_cast<LibBlendTarget*>(static_cast<LibEntryManager*>(target)->lib_find_named_entry_cached(entry->state_name,
                                                                            reinterpret_cast<const LibAnimationNode*>(entry->state_name)->checksum));
         }
 
@@ -1034,7 +1028,7 @@ extern "C" float func_004BDE00(LibAnimation* object, void* target, LibAnimation*
         case 13:
         {
             LibVector4 angles;
-            func_004CD8C0(&angles, &bound->orientation);
+            angles.func_004CD8C0(&bound->orientation);
             float value = (&angles.x)[entry->flags & LIB_ANIMATION_ENTRY_AXIS_MASK];
             channel->set_single_key(&value, 0, 0, -duration);
             // TODO: No break here in the original either, so these types also get the next two keys.
@@ -1990,7 +1984,7 @@ static inline void find_bound_entry(LibAnimation* object, LibEntryManager* scene
         if (linked)
         {
             *entry = lib_find_named_entry(linked, name);
-            lib_animation_register_binding(reinterpret_cast<LibAnimationBindingOwner*>(linked), object, 1);
+            reinterpret_cast<LibAnimationBindingOwner*>(linked)->lib_animation_register_binding(object, 1);
             object->secondary_binding_owner = reinterpret_cast<LibAnimationBindingOwner*>(linked);
         }
     }
@@ -2006,7 +2000,7 @@ static inline void find_bound_entry(LibAnimation* object, LibEntryManager* scene
  * @param slots Source of the slots that kinds 0xF0 to 0xF3 bind to, or null.
  * @return One on success, or zero when the resource is missing or invalid or a channel can't be made.
  */
-extern "C" s32 lib_animation_bind_channels(LibAnimation* object, void* scene, void* slots)
+s32 lib_animation_bind_channels(LibAnimation* object, void* scene, void* slots)
 {
     LibEntryManager* manager = static_cast<LibEntryManager*>(scene);
     LibAnimationChunk* chunk = static_cast<LibAnimationChunk*>(object->resource_data);
@@ -2068,7 +2062,7 @@ extern "C" s32 lib_animation_bind_channels(LibAnimation* object, void* scene, vo
 
     if (manager)
     {
-        lib_animation_register_binding(reinterpret_cast<LibAnimationBindingOwner*>(manager), object, 0);
+        reinterpret_cast<LibAnimationBindingOwner*>(manager)->lib_animation_register_binding(object, 0);
         object->primary_binding_owner = reinterpret_cast<LibAnimationBindingOwner*>(manager);
     }
 
@@ -2086,7 +2080,7 @@ extern "C" s32 lib_animation_bind_channels(LibAnimation* object, void* scene, vo
             {
                 if (manager)
                 {
-                    target = static_cast<LibModel*>(lib_find_named_entry_cached(manager, record->name, record->checksum));
+                    target = static_cast<LibModel*>(manager->lib_find_named_entry_cached(record->name, record->checksum));
 
                     if (!target && track->kind < LIB_ANIMATION_KIND_UNBOUND_FIRST)
                     {
@@ -2156,7 +2150,7 @@ extern "C" s32 lib_animation_bind_channels(LibAnimation* object, void* scene, vo
                             {
                                 u32 node_first;
                                 u32 node_second;
-                                func_004D5E10(target, static_cast<LibRenderChannel*>(channel_node)->unk38, &node_first, &node_second);
+                                target->func_004D5E10(static_cast<LibRenderChannel*>(channel_node)->unk38, &node_first, &node_second);
 
                                 if (node_first == first && node_second == second)
                                 {
@@ -2195,7 +2189,7 @@ extern "C" s32 lib_animation_bind_channels(LibAnimation* object, void* scene, vo
                             {
                                 u32 node_first;
                                 u32 node_second;
-                                func_004D5E10(target, static_cast<LibRenderChannel*>(channel_node)->unk38, &node_first, &node_second);
+                                target->func_004D5E10(static_cast<LibRenderChannel*>(channel_node)->unk38, &node_first, &node_second);
 
                                 if (node_first == first && node_second == second)
                                 {
@@ -2302,7 +2296,7 @@ extern "C" s32 lib_animation_bind_channels(LibAnimation* object, void* scene, vo
                             {
                                 u32 node_first;
                                 u32 node_second;
-                                func_004D5E10(target, static_cast<LibRenderChannel*>(channel_node)->unk38, &node_first, &node_second);
+                                target->func_004D5E10(static_cast<LibRenderChannel*>(channel_node)->unk38, &node_first, &node_second);
 
                                 if (node_first == first && node_second == second)
                                 {
@@ -2326,7 +2320,7 @@ extern "C" s32 lib_animation_bind_channels(LibAnimation* object, void* scene, vo
 
                 if (slots)
                 {
-                    u8* slot = reinterpret_cast<u8*>(func_0045AE10(static_cast<FieldClass1515D0*>(slots), record->name, index));
+                    u8* slot = reinterpret_cast<u8*>(static_cast<FieldClass1515D0*>(slots)->func_0045AE10(record->name, index));
 
                     switch (track->kind)
                     {
@@ -2493,7 +2487,7 @@ s32 func_004BFE10(void* object, void* target)
 
     if (owner)
     {
-        lib_animation_register_binding(owner, animation, 0);
+        owner->lib_animation_register_binding(animation, 0);
         animation->primary_binding_owner = owner;
     }
 
@@ -2506,7 +2500,7 @@ s32 func_004BFE10(void* object, void* target)
         void* part = 0;
 
         if (track->kind < 0xE0 &&
-            !(part = lib_find_named_entry_cached(static_cast<LibEntryManager*>(target), node->name, node->checksum)))
+            !(part = static_cast<LibEntryManager*>(target)->lib_find_named_entry_cached(node->name, node->checksum)))
         {
             for (s32 index = 0; index < track_count; index++)
             {
@@ -2534,30 +2528,29 @@ s32 func_004BFE10(void* object, void* target)
 
 /**
  * @brief Replace the animation data with a decoded resource buffer.
- * @param object Animation object.
  * @param source Resource header to decode.
  */
-extern "C" void lib_animation_load_resource(LibAnimation* object, ResidentResourceHeader* source)
+void LibAnimation::lib_animation_load_resource(ResidentResourceHeader* source)
 {
-    if (object->entries)
+    if (entries)
     {
-        lib_animation_release_channels(object);
-        delete[] object->entries;
+        lib_animation_release_channels(this);
+        delete[] entries;
     }
 
-    if (!object->resource_is_borrowed)
+    if (!resource_is_borrowed)
     {
-        delete (u8*)object->resource_data;
+        delete (u8*)resource_data;
     }
 
-    object->targets_bound = 0;
-    object->resource_is_borrowed = 0;
+    targets_bound = 0;
+    resource_is_borrowed = 0;
     u8* data = resident_allocate_decode_buffer(g_resident_resource_decoder, source, 0, 0);
 
     if (data)
     {
         resident_decode_resource_block(g_resident_resource_decoder, source, data, 0);
-        object->resource_data = data;
+        resource_data = data;
     }
 }
 
@@ -2584,7 +2577,7 @@ LibAnimation::~LibAnimation()
 
     if (primary_binding_owner)
     {
-        lib_animation_register_binding(primary_binding_owner, 0, 0);
+        primary_binding_owner->lib_animation_register_binding(0, 0);
     }
 
     s32 slot;
@@ -4062,20 +4055,19 @@ static inline void lib_cross3(LibVector4* output, const FieldVec4B* first, const
 /**
  * @brief Build the rotation that turns a record's aim axis towards its target, seen from an origin in a matrix's
  * space, then rolls it about that axis.
- * @param record Record with the aim settings, roll angle and target transform.
  * @param key Unused; the animation passes its frame.
  * @param matrix Matrix whose inverse takes the target's position into the origin's space.
  * @param origin Position the axis turns from.
  * @return Quaternion roll, then flip, then turn; the identity when the axis already points at the target.
  */
-extern "C" FieldVec4B func_004C3590(LibAimRecord* record, float key, const LibMatrix44Value* matrix, const FieldVec4B* origin)
+FieldVec4B LibAimRecord::func_004C3590(float key, const LibMatrix44Value* matrix, const FieldVec4B* origin)
 {
     LibVector4 axis_angle;
     axis_angle.x = 0.0f;
     axis_angle.y = 0.0f;
     axis_angle.z = 0.0f;
     axis_angle.w = 0.0f;
-    s32 axis = record->settings->axis;
+    s32 axis = settings->axis;
     axis_angle.w = 1.0f;
     LibVector4 flip;
     flip.x = 0.0f;
@@ -4084,7 +4076,7 @@ extern "C" FieldVec4B func_004C3590(LibAimRecord* record, float key, const LibMa
     flip.w = 0.0f;
     float sign = 1.0f;
 
-    if (record->settings->positive == 0)
+    if (settings->positive == 0)
     {
         sign = -1.0f;
     }
@@ -4124,14 +4116,14 @@ extern "C" FieldVec4B func_004C3590(LibAimRecord* record, float key, const LibMa
     }
 
     LibMatrix44Value inverse = func_004CF0B0(*matrix);
-    LibTransform* target = record->target;
+    LibTransform* target = this->target;
 
     if (!target->matrix_ready)
     {
         target->update_transform_matrix();
     }
 
-    target = record->target;
+    target = this->target;
     FieldVec4B direction;
     direction.x = target->transform.m[0][3];
     direction.y = target->transform.m[1][3];
@@ -4154,7 +4146,7 @@ extern "C" FieldVec4B func_004C3590(LibAimRecord* record, float key, const LibMa
         FieldVec4B flip_rotation;
         lib_quaternion_from_axis_angle(&turn_rotation, &turn);
         lib_quaternion_from_axis_angle(&flip_rotation, &flip);
-        axis_angle.w = record->roll + offset;
+        axis_angle.w = roll + offset;
         lib_quaternion_from_axis_angle(&roll_rotation, &axis_angle);
         return multiply_rotations(multiply_rotations(roll_rotation, flip_rotation), turn_rotation);
     }

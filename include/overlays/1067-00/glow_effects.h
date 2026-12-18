@@ -4,55 +4,25 @@
 #include "types.h"
 #include "overlays/1067-00/particle_effects.h"
 
-#ifdef __cplusplus
 class FieldClass156E60;
 class FieldClass156E90;
 struct FieldObject156D50;
 struct FieldVec4A;
-#else
-typedef struct FieldClass156E60 FieldClass156E60;
-typedef struct FieldClass156E90 FieldClass156E90;
-typedef struct FieldObject156D50 FieldObject156D50;
-typedef struct FieldVec4A FieldVec4A;
-#endif
 
 /** Partial receiver containing its signed iteration count. */
 typedef struct FieldObject156C80
 {
+    u32 func_00288640();
+
+    void func_00288650(FieldFloatSourceAF0* actor);
+
+    float func_00288660();
+
+    s32 func_00288680();
+
     u8 unk00[0x28];
     s32 unk28;
 } FieldObject156C80;
-#ifdef __cplusplus
-extern "C" {
-#endif
-
-/**
- * @brief Report the supported operation flags.
- * @param object Callback receiver.
- * @return Always 3.
- */
-u32 func_00288640(FieldObject156C80* object);
-
-/**
- * @brief Reset the signed iteration count.
- * @param object Callback receiver.
- * @param actor Actor supplied by the dispatcher.
- */
-void func_00288650(FieldObject156C80* object, FieldFloatSourceAF0* actor);
-
-/**
- * @brief Return the floating-point limit.
- * @param object Callback receiver.
- * @return Always 2500.0f.
- */
-float func_00288660(FieldObject156C80* object);
-
-/**
- * @brief Report the callback's default state.
- * @param object Callback receiver.
- * @return Always one.
- */
-s32 func_00288680(FieldObject156C80* object);
 
 /**
  * @brief Perform the default callback without changing the receiver.
@@ -79,7 +49,7 @@ void func_00289470(FieldObject156D50* object);
  * @param resource Resource descriptor supplied by the dispatcher.
  * @param records Resource records supplied by the dispatcher.
  */
-void func_00289480(FieldObject156D50* object, FieldResourceHeader273720* resource, FieldResourceRecord273720* records);
+void func_00289480(FieldObject156D50* object, FieldGridFrameHeader* resource, FieldGridFrameRecord* records);
 
 /**
  * @brief Get the first default element count.
@@ -122,65 +92,6 @@ float func_00289620(FieldObject156D50* object);
  * @return Always zero.
  */
 u8 func_002895E0(FieldObject156D50* object);
-
-/**
- * @brief Get the address of an element in the 112-byte-stride array.
- * @param object Receiver holding the array base.
- * @param index Element index.
- * @return Address of the indexed element.
- */
-void* func_002896A0(FieldClass156E90* object, s32 index);
-
-/**
- * @brief Get an address in the receiver's 64-byte-stride grid.
- * @param object Receiver holding the grid width and base.
- * @param row Row index.
- * @param column Column index.
- * @return Address selected by the row and column.
- */
-void* func_002896C0(FieldClass156E90* object, s32 row, s32 column);
-
-/**
- * @brief Get the associated bitset object.
- * @param object Callback receiver.
- * @return Stored bitset object pointer.
- */
-FieldBitset154E80* func_002896E0(FieldClass156E90* object);
-
-/**
- * @brief Get the first configured dimension.
- * @param object Callback receiver.
- * @return Signed dimension stored at offset 0xC.
- */
-s32 func_002896F0(FieldClass156E90* object);
-
-/**
- * @brief Get the second configured dimension.
- * @param object Callback receiver.
- * @return Signed dimension stored at offset 0x10.
- */
-s32 func_00289700(FieldClass156E90* object);
-
-/**
- * @brief Report the supported operation flags.
- * @param object Callback receiver.
- * @return Always 1.
- */
-u32 func_00289710(FieldClass156E90* object);
-
-/**
- * @brief Report whether the receiver has an array at offset 0x14.
- * @param object Receiver holding the optional array.
- * @return One when the array exists, otherwise zero.
- */
-s32 func_00289720(FieldClass156E90* object);
-
-/**
- * @brief Return the default floating-point value.
- * @param object Callback receiver.
- * @return Always 1.0f.
- */
-float func_00289EB0(FieldClass156E90* object);
 
 /**
  * @brief Perform no work.
@@ -331,28 +242,8 @@ void func_00289610(void* object);
  */
 void func_00289630(void* object);
 
-/**
- * @brief Reallocate the cells, the bit set and the secondary elements for a new size.
- * @param object Grid to resize.
- * @param rows Cell count.
- * @param columns Secondary elements per cell plus one.
- */
-void func_00289770(FieldClass156E90* object, s32 rows, s32 columns);
-
-/**
- * @brief Copy another grid's size and reallocate this grid to match.
- * @param object Grid to resize.
- * @param other Grid whose size is copied.
- */
-void func_00289730(FieldClass156E90* object, const FieldClass156E90* other);
-#ifdef __cplusplus
-}
-#endif
-
-#ifdef __cplusplus
-
 /** Partial 112-byte grid element with vtable D_156E80 in main data. */
-class FieldClass156E80 : public FieldClass154E70
+class FieldClass156E80 : public FieldGridElement
 {
 public:
     /** @brief Start with 15.0 extents and both flags clear. */
@@ -371,7 +262,7 @@ public:
 };
 
 /** Partial grid of FieldClass156E80 cells with vtable D_156E90 in main data. */
-class FieldClass156E90 : public FieldClass154D50
+class FieldClass156E90 : public FieldGrid
 {
 public:
     /** @brief Start with no storage. */
@@ -380,11 +271,40 @@ public:
     /** @brief Release the cells, the bit set and the secondary elements. */
     virtual ~FieldClass156E90();
 
+    void* row_at(s32 index);
+
+    void* cell_at(s32 row, s32 column);
+
+    FieldGridBitset* func_002896E0();
+
+    s32 func_002896F0();
+
+    s32 func_00289700();
+
+    u32 func_00289710();
+
+    s32 func_00289720();
+
+    /**
+     * @brief Copy another grid's size and reallocate this grid to match.
+     * @param other Grid whose size is copied.
+     */
+    void copy_settings(const FieldClass156E90* other);
+
+    /**
+     * @brief Reallocate the cells, the bit set and the secondary elements for a new size.
+     * @param rows Cell count.
+     * @param columns Secondary elements per cell plus one.
+     */
+    void resize(s32 rows, s32 columns);
+
+    float func_00289EB0();
+
     u8* base14;
     FieldClass156E80* unk18;
-    FieldBitset154E80* unk1C;
+    FieldGridBitset* unk1C;
     u8* base20;
-    FieldClass154E60* unk24;
+    FieldGridSubElement* unk24;
 };
 
 /** Partial FieldClass156E90 with vtable D_156D50 in main data. */
@@ -410,7 +330,7 @@ class FieldClass156C80 : public FieldClass156D50
 public:
     virtual ~FieldClass156C80();
 
-    // FieldClass154D50 slot overrides; their bodies are still free functions at the slot addresses.
+    // FieldGrid slot overrides; their bodies are still free functions at the slot addresses.
     virtual void func_slot0c();
 
     virtual s32 func_slot18(s32 capacity, void* output);
@@ -425,7 +345,7 @@ public:
 
     virtual void func_slot2c();
 
-    virtual FieldBitset154E80* func_slot30();
+    virtual FieldGridBitset* func_slot30();
 
     virtual void func_slot34();
 
@@ -456,7 +376,7 @@ public:
     virtual ~FieldClass156E60();
 
     /** @brief Detach and delete the child, then detach this object and queue it for release. */
-    virtual void func_001DD7B0();
+    virtual void release();
 
     /** @brief Release the object once the field exits; otherwise start the sound and fade, then follow the grid. */
     virtual void update();
@@ -471,6 +391,5 @@ public:
     u8 unk45_2_7 : 6;
     u8 unk46[2];
 };
-#endif
 
 #endif
