@@ -510,7 +510,7 @@ bool FieldActorMotionTrack::advance(FieldVec4B* output, s32 keep_height)
             {
                 time = end_time;
 
-                if (repeat_mode == 4)
+                if (repeat_mode == LIB_TRACK_END_EXTEND_SEGMENT)
                 {
                     time -= 0.01f;
                     target = track->evaluate(end_time);
@@ -519,12 +519,12 @@ bool FieldActorMotionTrack::advance(FieldVec4B* output, s32 keep_height)
                     break;
                 }
 
-                if (repeat_mode == 2)
+                if (repeat_mode == LIB_TRACK_END_CYCLE_TO_FIRST)
                 {
                     time -= end_time;
                     cycles++;
                 }
-                else if (repeat_mode == 3)
+                else if (repeat_mode == LIB_TRACK_END_PING_PONG)
                 {
                     time -= 1.0f;
                     this->finished = 1;
@@ -632,21 +632,21 @@ FieldPooledHermiteVectorTrack* field_take_hermite_vector_track(FieldTrackPool<Fi
 }
 
 /**
- * @brief Store the timing and target values and clear the counters.
- * @param object Receiver to set up.
- * @param value_a0 Pointer stored at 0xA0.
- * @param value_a4 Value stored at 0xA4.
- * @param value_90 Duration.
- * @param value_98 Total, stored per unit of duration.
+ * @brief Give a camera track its timing curve points, duration and length, and start it from the beginning.
+ * @param object Camera track to set up.
+ * @param pairs Timing curve points between (0, 0) and (1, 1), kept by reference.
+ * @param count Number of points.
+ * @param duration Time the motion takes.
+ * @param length Track length covered over the duration.
  */
-void field_camera_track_set_timing(FieldCameraTrackTiming* object, void* value_a0, s32 value_a4, float value_90, float value_98)
+void field_camera_track_set_timing(FieldCameraTrackTiming* object, void* pairs, s32 count, float duration, float length)
 {
-    object->duration = value_90;
-    object->length_scale = value_98 / value_90;
+    object->duration = duration;
+    object->length_scale = length / duration;
     object->travelled = 0;
     object->track_key = 0;
-    object->timing_count = value_a4;
-    object->timing_pairs = value_a0;
+    object->timing_count = count;
+    object->timing_pairs = pairs;
 }
 
 /** @brief Release the owned vector array and component allocation. */
@@ -686,16 +686,16 @@ void FieldCameraMotionTrack::build_track(float* key)
         delete[] array->points;
         array->points = 0;
         array->points = new(0) FieldVec4B[capacity];
-        timing_curve->field_component_curve_append(0.0f, 0.0f);
-        FieldFloatPair8* pair = timing_pairs;
+        timing_curve->add_point(0.0f, 0.0f);
+        FieldTimingPoint* pair = timing_pairs;
 
         for (s32 i = 0; i < timing_count; i++, pair++)
         {
-            timing_curve->field_component_curve_append(pair->unk00, pair->unk04);
+            timing_curve->add_point(pair->position, pair->value);
         }
 
-        timing_curve->field_component_curve_append(1.0f, 1.0f);
-        timing_curve->field_component_curve_build();
+        timing_curve->add_point(1.0f, 1.0f);
+        timing_curve->build_spline();
     }
 
     FieldMotionTrack::build_track(key);
@@ -821,7 +821,7 @@ bool FieldCameraMotionTrack::advance(FieldVec4B* output, s32 unused)
             cycles++;
         }
 
-        float t = timing_curve->field_component_curve_evaluate(time / duration);
+        float t = timing_curve->evaluate(time / duration);
         *output = sample_at_distance(duration * t);
         output->w = 1.0f;
 
@@ -918,16 +918,16 @@ bool FieldMotionTrack::advance(FieldVec4B* output, s32 unused)
         {
             switch (repeat_mode)
             {
-            case 4:
+            case LIB_TRACK_END_EXTEND_SEGMENT:
                 finished = true;
                 time = end_time - 0.1f;
                 cycles++;
                 break;
-            case 2:
+            case LIB_TRACK_END_CYCLE_TO_FIRST:
                 time -= end_time;
                 cycles++;
                 break;
-            case 3:
+            case LIB_TRACK_END_PING_PONG:
                 time -= g_frame_ticks;
                 this->finished = 1;
                 cycles++;

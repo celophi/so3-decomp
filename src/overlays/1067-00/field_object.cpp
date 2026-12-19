@@ -26,7 +26,7 @@ s32 FieldObject::get_default_list_kind()
     return 4;
 }
 
-FieldClass150F50::~FieldClass150F50()
+FieldEntryFastForwardRequest::~FieldEntryFastForwardRequest()
 {
 }
 
@@ -34,13 +34,19 @@ FieldClass150F50::~FieldClass150F50()
  * @brief Report this object's default list kind.
  * @return Always 5.
  */
-s32 FieldClass150F50::get_default_list_kind()
+s32 FieldEntryFastForwardRequest::get_default_list_kind()
 {
     return 5;
 }
 
-/** Partial scene entry handle with the float each entry kind takes from func_002040E0. */
-struct FieldEntryValues2040E0
+/** Bit of the fast-forward request's flags. */
+enum
+{
+    FAST_FORWARD_AT_60_FPS = 0x1
+};
+
+/** Partial scene entry object with the float each entry kind takes from func_002040E0. */
+struct FieldSceneEntryValues
 {
     u8 unk00[0x50];
     float unk50;
@@ -53,13 +59,13 @@ struct FieldEntryValues2040E0
 };
 
 /**
- * @brief Advance the keyed object's kind-0x17 scene entries by the stored time at 30 or 60 frames a second, then
- * detach and destroy this object; a non-negative float at 0x90 leaves it in place.
+ * @brief Run the object's kind-0x17 scene entries ahead by the stored ticks at 30 or 60 frames a second, then release
+ * the request; while the object's activation delay isn't negative yet, wait.
  */
-void FieldClass150F50::update()
+void FieldEntryFastForwardRequest::update()
 {
     FieldObject* object = reinterpret_cast<FieldObject*>(
-        static_cast<FieldObjectManager*>(g_field_context_ref->context->object_manager)->find_object_by_id(unk14, -1));
+        static_cast<FieldObjectManager*>(g_field_context_ref->context->object_manager)->find_object_by_id(object_id, -1));
 
     if (object)
     {
@@ -75,7 +81,7 @@ void FieldClass150F50::update()
             s32 count = manager->header->count;
             float frame_seconds = g_frame_seconds;
 
-            if (unk1c & 1)
+            if (flags & FAST_FORWARD_AT_60_FPS)
             {
                 g_frame_seconds = 1.0f / 60.0f;
             }
@@ -91,9 +97,9 @@ void FieldClass150F50::update()
                 if (entries[i].metadata->kind == 0x17)
                 {
                     FieldListObject* entry = static_cast<FieldListObject*>(entries[i].handle);
-                    static_cast<FieldEntryValues2040E0*>(entries[i].handle)->unk50 = 0.0f;
+                    static_cast<FieldSceneEntryValues*>(entries[i].handle)->unk50 = 0.0f;
 
-                    for (float remaining = unk18; remaining > 0.0f; remaining -= 60.0f * g_frame_seconds)
+                    for (float remaining = ticks; remaining > 0.0f; remaining -= 60.0f * g_frame_seconds)
                     {
                         entry->update();
                     }
@@ -109,11 +115,11 @@ void FieldClass150F50::update()
 }
 
 /** Request that reloads its owner object once the field allows it, with vtable D_150F70 in main data. */
-class FieldClass150F70 : public FieldListObject
+class FieldReloadRequest : public FieldListObject
 {
 public:
     /** @brief Destroy the request. */
-    virtual ~FieldClass150F70();
+    virtual ~FieldReloadRequest();
 
     /**
      * @brief Report this request's list kind.
@@ -127,20 +133,20 @@ public:
     /** @brief Reload the owner when it is still listed and the field allows it, then release the request. */
     virtual void update();
 
-    FieldObject* unk14;
+    FieldObject* target;
 };
 
 /** @brief Reload the owner when it is still listed and the field allows it, then release the request. */
-void FieldClass150F70::update()
+void FieldReloadRequest::update()
 {
     bool found;
     FieldListLinks* head;
     ResidentContext* context = g_field_context_ref->context;
     ResidentContextStateFlags* flags = &context->state_flags;
-    u8 held = flags->battle_starting;
+    u8 battle_starting = flags->battle_starting;
     FieldListLinks* node;
 
-    if (!held)
+    if (!battle_starting)
     {
         head = static_cast<FieldListLinks*>(context->object_manager);
         node = head;
@@ -155,7 +161,7 @@ void FieldClass150F70::update()
                 break;
             }
 
-            if (node == unk14)
+            if (node == target)
             {
                 found = true;
                 break;
@@ -164,11 +170,11 @@ void FieldClass150F70::update()
 
         if (found)
         {
-            if (unk14->is_unloaded)
+            if (target->is_unloaded)
             {
-                if (!held && !flags->menu_open && context->loader->map_ready)
+                if (!battle_starting && !flags->menu_open && context->loader->map_ready)
                 {
-                    if (!unk14->reload())
+                    if (!target->reload())
                     {
                         return;
                     }
@@ -181,7 +187,7 @@ void FieldClass150F70::update()
                 }
             }
 
-            FieldObject* owner = unk14;
+            FieldObject* owner = target;
             owner->is_unloaded = false;
             owner->unload_pending = false;
         }
@@ -192,27 +198,27 @@ void FieldClass150F70::update()
 }
 
 /** @brief Detach the request and queue it for release. */
-void FieldClass150F70::release()
+void FieldReloadRequest::release()
 {
     lib_object_detach_owner(this);
     resident_enqueue_object(g_resident_release_queues, this);
 }
 
-/** Partial item flags with the enable bit word at offset 0x6A. */
+/** Partial scene object with its draw flags. */
 struct FieldItemFlags
 {
     u8 unk00[0x6A];
     u16 unk6a;
 };
 
-/** Partial item kind with its mode byte at offset 0xF. */
+/** Partial scene entry metadata with its kind. */
 struct FieldItemKind
 {
     u8 unk00[0xF];
     u8 unk0f;
 };
 
-/** Sixteen-byte item record. */
+/** Scene entry: its state byte, object and metadata. */
 struct FieldItemRecord
 {
     u8 unk00;
@@ -221,14 +227,14 @@ struct FieldItemRecord
     FieldItemKind* unk0c;
 };
 
-/** Partial item count holder. */
+/** Partial scene entry table header with its count. */
 struct FieldItemCount
 {
     u32 unk00;
     s32 unk04;
 };
 
-/** Partial item table: records at offset 0x18 and their count holder at offset 0x20. */
+/** Partial scene: its entries and their table header. */
 struct FieldItemState
 {
     u8 unk00[0x18];
@@ -237,7 +243,7 @@ struct FieldItemState
     FieldItemCount* unk20;
 };
 
-/** Partial owner of the item table at offset 0x7C (FieldObject layout). */
+/** Partial FieldObject with its scene. */
 struct FieldItemOwner
 {
     u8 unk00[0x7C];
@@ -245,9 +251,9 @@ struct FieldItemOwner
 };
 
 /**
- * @brief Set or clear bit 12 of the flags of every unused mode-one item.
- * @param object Owner of the item table.
- * @param enabled True to set the bit, false to clear it.
+ * @brief Set or clear draw flag 0x1000 on every kind-1 entry of the object's scene whose state byte is zero.
+ * @param object Object with the scene.
+ * @param enabled True to set the flag, false to clear it.
  */
 void func_00203E20(FieldItemOwner* object, bool enabled)
 {
@@ -278,7 +284,7 @@ void func_00203E20(FieldItemOwner* object, bool enabled)
 }
 
 /**
- * @brief Store a byte at offset 0x83C of every kind-0x120 renderable entry of the object.
+ * @brief Store a byte on every type-0x120 renderable entry of the object.
  * @param value Byte to store.
  */
 void FieldObject::func_00203EB0(u8 value)
@@ -297,7 +303,7 @@ void FieldObject::func_00203EB0(u8 value)
 }
 
 /**
- * @brief Store a flag at offset 0x83E of every kind-0x120 renderable entry of the object, and make each rebuild.
+ * @brief Store a flag on every type-0x120 renderable entry of the object and make each rebuild.
  * @param enabled Flag to store.
  */
 void FieldObject::func_00203F30(u8 enabled)
@@ -335,7 +341,7 @@ void FieldObject::func_00203F30(u8 enabled)
     }
 }
 
-/** @brief Detach the object and drop its pending requests from the field context. */
+/** @brief Detach the object, stop its sounds and queue it on the release rings. */
 void FieldObject::release()
 {
     lib_object_detach_owner(this);
@@ -365,9 +371,9 @@ void FieldObject::set_light_mask(u32 value)
 }
 
 /**
- * @brief Store a float on the scene entries of kinds 0x17-0x1A and 0x1E, recording in bit 7 at 0x8C whether it is
+ * @brief Store a float on the scene entries of kinds 0x17-0x1A and 0x1E, recording in emitters_reversed whether it is
  * negative.
- * @param object FieldObject receiver with the scene.
+ * @param object FieldObject with the scene.
  * @param value Float to apply.
  */
 void func_002040E0(void* object, float value)
@@ -396,28 +402,28 @@ void func_002040E0(void* object, float value)
         switch (manager->entries[i].metadata->kind)
         {
         case 0x17:
-            static_cast<FieldEntryValues2040E0*>(manager->entries[i].handle)->unk50 = value;
+            static_cast<FieldSceneEntryValues*>(manager->entries[i].handle)->unk50 = value;
             break;
         case 0x18:
-            static_cast<FieldEntryValues2040E0*>(manager->entries[i].handle)->unk270 = value;
+            static_cast<FieldSceneEntryValues*>(manager->entries[i].handle)->unk270 = value;
             break;
         case 0x19:
-            static_cast<FieldEntryValues2040E0*>(manager->entries[i].handle)->unk240 = value;
+            static_cast<FieldSceneEntryValues*>(manager->entries[i].handle)->unk240 = value;
             break;
         case 0x1A:
-            static_cast<FieldEntryValues2040E0*>(manager->entries[i].handle)->unk240 = value;
+            static_cast<FieldSceneEntryValues*>(manager->entries[i].handle)->unk240 = value;
             break;
         case 0x1E:
-            static_cast<FieldEntryValues2040E0*>(manager->entries[i].handle)->unk230 = value;
+            static_cast<FieldSceneEntryValues*>(manager->entries[i].handle)->unk230 = value;
             break;
         }
     }
 }
 
-/** @brief Re-apply the enable state stored in bits 5 and 6 at offset 0x8C to a loaded scene. */
+/** @brief Re-apply the stored is_hidden and models_hidden settings to a loaded scene. */
 void FieldObject::restore_visibility()
 {
-    if (scene && type_flags != 0x80)
+    if (scene && type_flags != FIELD_TYPE_MAP_OBJECT)
     {
         if (!is_hidden)
         {
@@ -432,7 +438,7 @@ void FieldObject::restore_visibility()
 }
 
 /**
- * @brief Store !enable in bit 6 at offset 0x8C, then show or hide the scene's kind-1 models of type 0x110 or 0x120.
+ * @brief Store !enable in models_hidden, then show or hide the scene's kind-1 models of type 0x110 or 0x120.
  * @param enable Nonzero to show.
  */
 void FieldObject::set_models_visible(u8 enable)
@@ -455,11 +461,11 @@ void FieldObject::set_models_visible(u8 enable)
                 {
                     if (!enable)
                     {
-                        object->draw_flags |= 1;
+                        object->draw_flags |= LIB_DRAW_HIDDEN;
                     }
                     else
                     {
-                        object->draw_flags &= ~1;
+                        object->draw_flags &= ~LIB_DRAW_HIDDEN;
                     }
                 }
             }
@@ -468,9 +474,9 @@ void FieldObject::set_models_visible(u8 enable)
 }
 
 /**
- * @brief Show or hide the scene and, when showing, re-apply bit 6 at offset 0x8C; optionally store the setting in bit 5.
+ * @brief Show or hide the scene and, when showing, re-apply models_hidden; optionally store the setting.
  * @param enable Nonzero to show.
- * @param update Nonzero to store !enable in bit 5 at offset 0x8C.
+ * @param update Nonzero to store !enable in is_hidden.
  */
 void FieldObject::set_visible(u8 enable, s32 update)
 {
@@ -490,6 +496,10 @@ void FieldObject::set_visible(u8 enable, s32 update)
     }
 }
 
+/**
+ * @brief Test whether the object is loaded and its activation delay has run out.
+ * @return True when the object has a scene, isn't unloaded and its activation delay isn't positive.
+ */
 bool FieldObject::is_active()
 {
     if (scene == 0)
@@ -507,7 +517,7 @@ bool FieldObject::is_active()
 
 s32 func_46F910(LibEntryManager* scene, LibEntryManager* source, s32 flag);
 
-extern const char D_31A828[];
+extern const char g_root_name[];
 
 /**
  * @brief Create the object's scene if it has none.
@@ -518,7 +528,7 @@ static inline bool field_object_ensure_scene(FieldObject* object)
 {
     if (!object->scene)
     {
-        object->scene = new (0) FieldClass158820;
+        object->scene = new (0) FieldScene;
 
         if (!object->scene)
         {
@@ -530,13 +540,13 @@ static inline bool field_object_ensure_scene(FieldObject* object)
 }
 
 /**
- * @brief Bind the object to its scene's 'POS' transform and push its orientation and position to it.
+ * @brief Bind the object to its scene's 'Root' transform and push its orientation and position to it.
  * @param object Object to bind.
  * @return True when the scene has the transform.
  */
 static inline bool field_object_bind_transform(FieldObject* object)
 {
-    object->transform = lib_find_transform_entry(static_cast<LibEntryManager*>(object->scene), D_31A828);
+    object->transform = lib_find_transform_entry(static_cast<LibEntryManager*>(object->scene), g_root_name);
 
     if (object->transform)
     {
@@ -628,9 +638,9 @@ s32 FieldObject::copy_from(void* other)
 
     copy_source = source;
     is_copy = 1;
-    color_changed = 1;
+    is_loaded = 1;
     func_004728A0(static_cast<LibEntryManager*>(scene),
-                  static_cast<FieldCamera*>(g_field_context_ref->context->camera)->unk308->fog_enabled, 0);
+                  static_cast<FieldCamera*>(g_field_context_ref->context->camera)->active_camera->fog_enabled, 0);
 
     if (!field_object_bind_transform(this))
     {
@@ -768,7 +778,7 @@ s32 FieldObject::load_resource(s32 key)
         return 1;
     }
 
-    void* resource = g_field_context_ref->context->archives->find_entry_data(0x43484152, key, 0);
+    void* resource = g_field_context_ref->context->archives->find_entry_data('CHAR', key, 0);
 
     if (!resource)
     {
@@ -784,22 +794,22 @@ s32 FieldObject::load_resource(s32 key)
     float red = g_light_list->unk310.x;
     float green = g_light_list->unk310.y;
     float blue = g_light_list->unk310.z;
-    u8 saved = D_001B655C;
-    s32 flag = (type_flags & 0x90) != 0;
+    u8 saved_flag = D_001B655C;
+    s32 build_flag = (type_flags & (FIELD_TYPE_PLAYER | FIELD_TYPE_MAP_OBJECT)) != 0;
     D_001B6434 = this;
 
-    if (!build_scene_objects(!(type_flags & 0x10), flag))
+    if (!build_scene_objects(!(type_flags & FIELD_TYPE_PLAYER), build_flag))
     {
         return 0;
     }
 
-    if (!(type_flags & 0x10))
+    if (!(type_flags & FIELD_TYPE_PLAYER))
     {
         set_visible(0, 0);
     }
 
     D_001B6434 = 0;
-    color_changed = 1;
+    is_loaded = 1;
     LibLightList* lights = g_light_list;
 
     if (red < 0.0f)
@@ -820,12 +830,12 @@ s32 FieldObject::load_resource(s32 key)
     lights->unk310.x = red;
     lights->unk310.y = green;
     lights->unk310.z = blue;
-    static_cast<LibRenderer*>(g_renderer)->unk4458->unk9d = saved;
-    field_object_apply_fog(this, static_cast<FieldCamera*>(g_field_context_ref->context->camera)->unk308->fog_enabled);
+    static_cast<LibRenderer*>(g_renderer)->unk4458->unk9d = saved_flag;
+    field_object_apply_fog(this, static_cast<FieldCamera*>(g_field_context_ref->context->camera)->active_camera->fog_enabled);
 
     FieldMapObject* focus = static_cast<FieldMapObject*>(g_field_context_ref->context->loader->current_object);
 
-    if (focus && (focus->unk1e0 & 0x10) && !(type_flags & 0x10))
+    if (focus && (focus->map_flags & 0x10) && !(type_flags & FIELD_TYPE_PLAYER))
     {
         func_004724A0(static_cast<LibEntryManager*>(scene));
     }
@@ -838,7 +848,7 @@ s32 FieldObject::load_resource(s32 key)
     }
 
     func_004728A0(static_cast<LibEntryManager*>(scene),
-                  static_cast<FieldCamera*>(g_field_context_ref->context->camera)->unk308->fog_enabled, 0);
+                  static_cast<FieldCamera*>(g_field_context_ref->context->camera)->active_camera->fog_enabled, 0);
 
     if (!field_object_bind_transform(this))
     {
@@ -848,14 +858,18 @@ s32 FieldObject::load_resource(s32 key)
     return 1;
 }
 
-/** @brief Create the object's scene if it has none. */
-u32 func_00204DC0(void* object)
+/**
+ * @brief Create the object's scene if it has none.
+ * @param object FieldObject to give a scene.
+ * @return 1 when the object has a scene, 0 when it cannot be allocated.
+ */
+u32 create_object_scene(void* object)
 {
     FieldObject* owner = static_cast<FieldObject*>(object);
 
     if (!owner->scene)
     {
-        owner->scene = new (0) FieldClass158820;
+        owner->scene = new (0) FieldScene;
 
         if (!owner->scene)
         {
@@ -867,7 +881,7 @@ u32 func_00204DC0(void* object)
 }
 
 /**
- * @brief Destroy the scene, mark the object as unloaded, clear bit 3 and reset the timer to 3.0.
+ * @brief Destroy the scene, mark the object as unloaded and reset the activation delay to 3.0.
  * @param value Release mode; the release ring passes zero.
  */
 void FieldObject::unload(s32 value)
@@ -879,13 +893,13 @@ void FieldObject::unload(s32 value)
     }
 
     is_unloaded = 1;
-    color_changed = false;
+    is_loaded = false;
     transform = 0;
     activation_delay = 3.0f;
 }
 
 /**
- * @brief Store the blend mode unless it is -1, then apply the blend mode and color at offset 0x50 to every renderable
+ * @brief Store the blend mode unless it is -1, then apply the blend mode and the object's color to every renderable
  *        entry of the scene; LibClass1788B0 entries only take the color's w.
  * @param arg Blend mode, or -1 to keep the stored one.
  */
@@ -970,8 +984,8 @@ void FieldObject::push_transform()
 }
 
 /**
- * @brief Load the object again, from the source object at offset 0x84 when bit 2 at offset 0x8C is set or from its
- *        resource key otherwise, then re-apply the stored blend mode and visibility settings.
+ * @brief Load the object again, from its copy source when it is a copy or from its resource key otherwise, then
+ *        re-apply the stored blend mode and visibility settings.
  * @return One on success, zero when the source is not ready or loading fails.
  */
 s32 FieldObject::reload()
@@ -1014,8 +1028,8 @@ s32 FieldObject::reload()
 }
 
 /**
- * @brief Queue a reload request once the object is marked unloaded, then count the timer at offset 0x90 down and run
- *        slot 5 when it runs out.
+ * @brief Queue a reload request once the object is marked unloaded, then count the activation delay down and restore
+ *        the object's visibility when it runs out.
  */
 void FieldObject::update()
 {
@@ -1023,12 +1037,12 @@ void FieldObject::update()
         !g_field_context_ref->context->state_flags.exit_pending)
     {
         unload_pending = 1;
-        FieldClass150F70* request = new (0) FieldClass150F70;
-        request->unk14 = this;
+        FieldReloadRequest* request = new (0) FieldReloadRequest;
+        request->target = this;
         g_update_list->append_node(request, -1);
     }
 
-    if (color_changed)
+    if (is_loaded)
     {
         if (activation_delay > 0.0f)
         {
@@ -1057,6 +1071,7 @@ FieldObject::~FieldObject()
     }
 }
 
+/** @brief Set the default vectors, clear the scene pointers and flags, and set no resource and a 3.0 delay. */
 FieldObject::FieldObject()
 {
     scene = 0;
@@ -1073,7 +1088,7 @@ FieldObject::FieldObject()
     is_copy = 0;
     is_unloaded = 0;
     unload_pending = 0;
-    color_changed = false;
+    is_loaded = false;
     scale_changed = 0;
     is_hidden = 0;
     models_hidden = 0;
@@ -1083,7 +1098,7 @@ FieldObject::FieldObject()
 }
 
 /** @brief Destroy the request. */
-FieldClass150F70::~FieldClass150F70()
+FieldReloadRequest::~FieldReloadRequest()
 {
 }
 
@@ -1091,14 +1106,14 @@ FieldClass150F70::~FieldClass150F70()
  * @brief Report this request's list kind.
  * @return Fourteen.
  */
-s32 FieldClass150F70::get_default_list_kind()
+s32 FieldReloadRequest::get_default_list_kind()
 {
     return 14;
 }
 
 /**
- * @brief Copy a vector to offset 0x20.
- * @param value Vector to copy.
+ * @brief Move the object.
+ * @param value New position.
  */
 void FieldObject::set_position(const FieldVec4A* value)
 {

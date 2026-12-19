@@ -12,7 +12,7 @@ FieldShapeChannel::~FieldShapeChannel()
  *
  * The system is tridiagonal, so one forward pass eliminates the lower diagonal and one backward pass solves it.
  */
-void FieldComponentCurve::field_component_curve_build()
+void FieldComponentCurve::build_spline()
 {
     s32 count = this->count;
     float* widths = new (0) float[count * 2];
@@ -52,7 +52,7 @@ void FieldComponentCurve::field_component_curve_build()
  * @param position Input position.
  * @return Curve value, or zero when fewer than two points are stored.
  */
-float FieldComponentCurve::field_component_curve_evaluate(float position)
+float FieldComponentCurve::evaluate(float position)
 {
     s32 count = this->count;
 
@@ -96,7 +96,7 @@ float FieldComponentCurve::field_component_curve_evaluate(float position)
  * @param second Second component.
  * @return Index of the appended point.
  */
-s32 FieldComponentCurve::field_component_curve_append(float first, float second)
+s32 FieldComponentCurve::add_point(float first, float second)
 {
     points[count] = FieldVec4A(first, second, 0.0f, 1.0f);
     count++;

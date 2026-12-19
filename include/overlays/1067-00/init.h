@@ -14,7 +14,7 @@ typedef struct FieldModuleObject
     u8 unkdf;
 } FieldModuleObject;
 
-extern FieldModuleObject D_32B6B0;
+extern FieldModuleObject g_field_module;
 
 /** @brief Run the empty module initialization callback. */
 void func_0032A880(void);

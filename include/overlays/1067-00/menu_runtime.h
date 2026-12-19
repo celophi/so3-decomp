@@ -9,21 +9,48 @@
 class FieldMenuOwner;
 struct FieldMenuManager;
 struct FieldObject153E00;
-struct FieldObject261810;
+struct FieldMenuCallbackView;
 class LibLookAtTransform;
-class FieldClass153D20;
-class FieldClass153D50;
+class FieldDelayedDisplaySwitch;
+class FieldMenuDisplayCamera;
 class LibLight;
 class LibLightList;
 class LibListObject;
 class LibTransform;
 
 /**
- * @brief Set the active menu window's state to 0xFF with flags 0x40.
- * @param object Unused.
- * @return Zero when there is no menu runtime, one otherwise.
+ * Menus the field can open, each run by its own module (cequip.bin and the rest) except the main menu. A window's
+ * state names the menu to switch to, or FIELD_MENU_CLOSE.
  */
-s32 func_002610E0(void* object);
+enum FieldMenuId
+{
+    FIELD_MENU_NONE = 0,
+    FIELD_MENU_MAIN = 1,
+    FIELD_MENU_EQUIP = 2,
+    FIELD_MENU_STATUS = 3,
+    FIELD_MENU_SKILL = 4,
+    FIELD_MENU_ITEM = 5,
+    FIELD_MENU_CONFIG = 6,
+    FIELD_MENU_CARD = 7,
+    FIELD_MENU_TACTICS = 8,
+    FIELD_MENU_SHOP = 11,
+    FIELD_MENU_ITEM_CREATION = 12,
+    FIELD_MENU_CLOSE = 0xFF
+};
+
+/** Values of a window's menu argument: keep the current argument, or close without fading the field back in. */
+enum FieldMenuArgument
+{
+    FIELD_MENU_CLOSE_WITHOUT_FADE = 0x40,
+    FIELD_MENU_KEEP_ARGUMENT = 0x80
+};
+
+/**
+ * @brief Ask the active menu window to close without fading the field back in.
+ * @param object Unused.
+ * @return Zero when no menu is open, one otherwise.
+ */
+s32 field_close_menu_without_fade(void* object);
 
 /**
  * @brief Report the fixed type value for this receiver.
@@ -33,12 +60,12 @@ s32 func_002610E0(void* object);
 s32 func_00263680(FieldObject153E00* object);
 
 /**
- * @brief Store two pointers at receiver offsets 0x24 and 0x28.
- * @param object Receiver to update.
- * @param first Pointer stored at 0x24.
- * @param second Pointer stored at 0x28.
+ * @brief Set the callback a menu owner notifies with its result flags when the menu is gone, and a second value.
+ * @param owner Menu owner.
+ * @param callback FieldCallback to notify.
+ * @param second Value stored next to it.
  */
-void func_00261810(FieldObject261810* object, void* first, void* second);
+void field_set_menu_callback(FieldMenuCallbackView* owner, void* callback, void* second);
 
 /**
  * @brief Return the fixed value 0.
@@ -48,13 +75,13 @@ void func_00261810(FieldObject261810* object, void* first, void* second);
 s32 func_00261D20(void* object);
 
 /**
- * @brief Store a byte and flags on an object, then update its 0x88 byte from flag bit 3.
- * @param object Object to update.
- * @param value Value stored as a byte at offset 0x18.
- * @param flags Flags to store at offset 0x1A.
+ * @brief Set the menu the manager loads and its argument; argument bit 3 clears the manager's unk88.
+ * @param manager Menu manager.
+ * @param menu FieldMenuId to load.
+ * @param argument Menu argument.
  * @return Always 1.
  */
-s32 func_002D1440(FieldMenuManager* object, s32 value, u32 flags);
+s32 field_select_menu(FieldMenuManager* manager, s32 menu, u32 argument);
 
 /** Target rectangle of a screen transition in screen pixels: x, y, width, height. */
 struct FieldTransitionRect
@@ -72,27 +99,30 @@ struct FieldScreenTransition
     u8 unkf0;
 };
 
-/** Partial Field object with vtable D_153E00 in main data; it adds vtable slot 0x1C. */
+/**
+ * Opens a field menu: waits until the heap has room, creates the menu systems and the menu display, runs the menu and
+ * gives the field back its display, lights and heap when the menu closes.
+ */
 class FieldMenuOwner : public FieldListObject
 {
 public:
     /**
-     * @brief Initialize the menu owner.
-     * @param mode Menu mode; one sets the byte at 0x2D.
-     * @param flags Menu flags.
+     * @brief Set up the owner for a menu.
+     * @param requested_menu FieldMenuId to open; FIELD_MENU_MAIN sets is_main_menu.
+     * @param argument Menu argument.
      */
-    FieldMenuOwner(s32 mode, u32 flags);
+    FieldMenuOwner(s32 requested_menu, u32 argument);
 
     virtual ~FieldMenuOwner();
 
-    /** @brief Delete the attached object at offset 0x4C. */
+    /** @brief Release the display camera's look-at transform. */
     virtual void func_slot1c();
 
     /**
-     * @brief Create the display owner unless one exists.
+     * @brief Create the menu display unless one exists.
      * @return True when it was created.
      */
-    u8 create_display_owner();
+    u8 create_menu_display();
 
     /**
      * @brief Create the request handler, the menu manager, the buffer slots and the menu runtime.
@@ -128,10 +158,10 @@ public:
     u8 create_runtime();
 
     /**
-     * @brief Select the resources for a menu.
-     * @param menu Menu to open.
-     * @param argument Menu argument.
-     * @return The menu's keyed resource, or -1 when it has none.
+     * @brief Pick the menu's module resource and its text resource for the game's language.
+     * @param menu FieldMenuId to open.
+     * @param argument Menu argument; unused.
+     * @return The menu's module resource key, or -1 for the main menu, which has no module.
      */
     s32 select_menu_resources(s32 menu, s32 argument);
 
@@ -183,41 +213,42 @@ public:
     void close_menu();
 
     /**
-     * @brief Prepare a menu owner.
-     * @param mode Owner mode.
-     * @param flags Owner flags.
+     * @brief Reset the owner for a menu: save the allocation heap and the context's menu flag, then create the menu
+     *        display.
+     * @param requested_menu FieldMenuId to open.
+     * @param argument Menu argument.
      */
-    void prepare(s32 mode, u32 flags);
+    void prepare(s32 requested_menu, u32 argument);
 
     FieldResourceRequestHandler* request_handler;
     struct FieldMenuManager* menu_manager;
     s32 menu;
     u32 menu_argument;
-    u32 unk24;
+    u32 result_callback;
     u32 unk28;
     u8 unk2c;
-    u8 unk2d;
-    u8 unk2e;
+    u8 is_main_menu;
+    u8 field_hidden;
     u8 unk2f;
-    s32 unk30;
+    s32 module_key;
     u32 menu_resource_key;
-    u16 unk38;
+    u16 step;
     u8 unk3a[2];
-    FieldMenuDisplay* unk3c;
+    FieldMenuDisplay* menu_display;
     u8 unk40;
     u8 unk41[3];
-    FieldClass159A80* unk44;
-    float unk48;
+    FieldDisplayModeRequest* display_owner;
+    float close_delay;
     LibTransform* look_at;
-    FieldClass153D50* display;
-    FieldClass153D20* display_switch;
-    u32 unk58;
+    FieldMenuDisplayCamera* display;
+    FieldDelayedDisplaySwitch* display_switch;
+    u32 saved_heap;
     LibLight* light;
-    u8 unk60;
+    u8 saved_menu_flag;
     u8 unk61[3];
     LibLightList* previous_lights;
     LibLightList* lights;
-    u8 unk6c;
+    u8 started;
     u8 unk6d;
     u8 unk6e;
     u8 unk6f;
@@ -235,19 +266,19 @@ public:
     u8 unk8d[3];
     u16 unk90;
     u16 unk92;
-    u32 unk94;
+    u32 buffer;
     u8 unk98[2];
-    u8 unk9a;
+    u8 clear_new_items;
     u8 unk9b;
     u8 unk9c;
     u8 unk9d;
     u8 unk9e;
     u8 unk9f;
-    s32 unka0;
-    s16 unka4;
-    u8 unka6;
-    u8 unka7;
-    float unka8;
+    s32 heap_wait_frames;
+    s16 heap_step;
+    u8 systems_created;
+    u8 first_selection;
+    float open_delay;
 };
 
 #endif

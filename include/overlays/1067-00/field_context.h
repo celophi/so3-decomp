@@ -15,14 +15,14 @@ struct ResidentCheckedRecord;
 struct ResidentContext;
 struct ResidentContextItemPanel;
 
-    /**
-     * @brief Create the field camera and its look-at transform if they are missing, reset them to the default view
-     *        and show the camera.
-     * @param owner Camera controller.
-     */
-    void func_002263B0(FieldCamera* owner);
+/**
+ * @brief Create the field camera and its look-at transform if they are missing, reset them to the default view and
+ *        show the camera.
+ * @param owner Camera controller.
+ */
+void install_default_camera(FieldCamera* owner);
 
-    u32 func_00291B80();
+u32 create_field_block_entry();
 
 /**
  * @brief Store clamped Fol and refresh its checksum when the saved record is valid.
@@ -63,7 +63,14 @@ void field_adjust_time_step(struct ResidentContext* context, s32 overrun);
  */
 void field_initialize_and_run(struct ResidentContext* context);
 
-    void func_002B0D80(ResidentContext* context, s32 flag, u32 address);
+/**
+ * @brief Rebuild the field display at 640x224, then the texture cache, the field runtime and the scene camera's
+ *        screen bounds, and fill the VRAM.
+ * @param context Resident context that keeps the display.
+ * @param full_scale Nonzero for the full-height scale, the given clear colour and a smaller texture cache.
+ * @param clear_color Clear colour as 0xAABBGGRR; its low byte also fills the VRAM.
+ */
+void rebuild_field_display(ResidentContext* context, s32 full_scale, u32 clear_color);
 
 /** Partial motion state supplying the target and rate fields. */
 struct FieldMotionF0
@@ -84,13 +91,13 @@ struct FieldMotionF0
      * @param target New target value.
      * @param duration Duration used for the rate.
      */
-    void set_target(float target, float duration);
+    void set_fog_target(float target, float duration);
 
     FieldState544* source;
     u8 pad04[0x6C];
     u32 flags;
     u8 pad74[0x1C];
-    class FieldObject1573D0* unk90;
+    class FieldEasedValue* zoom_curve;
     u8 pad94[0x1C];
     float unkb0;
     u8 padb4[0x2C];
@@ -172,11 +179,11 @@ struct FieldState2D9F80
     /**
      * @brief Set state flag 2 on the object.
      */
-    void func_002D9F80();
+    void request_rebuild();
 
     u8 unk00[0x70];
     u8 unk70_0_1 : 2;
-    u8 unk70_2 : 1;
+    u8 rebuild_widgets : 1;
     u8 unk70_3_7 : 5;
 };
 

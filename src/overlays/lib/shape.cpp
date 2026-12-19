@@ -35,7 +35,7 @@
  */
 static inline FieldShapeRecord20* shape_record_at(FieldShapeOwner18* shape, FieldShapeRecord20* records, s32 offset)
 {
-    return shape->unk0e == -1 ? 0 : &records[shape->unk0e + offset];
+    return shape->record_index == -1 ? 0 : &records[shape->record_index + offset];
 }
 
 /**
@@ -46,7 +46,7 @@ static inline FieldShapeRecord20* shape_record_at(FieldShapeOwner18* shape, Fiel
 static inline s32 shape_child_count(FieldShapeOwner18* shape)
 {
     s32 count = 0;
-    FieldShapeOwner18* child = shape->unk00;
+    FieldShapeOwner18* child = shape->children;
 
     if (child == 0)
     {
@@ -76,7 +76,7 @@ static inline s32 shape_child_count(FieldShapeOwner18* shape)
  */
 static inline FieldShapeOwner18* shape_child_at(FieldShapeOwner18* shape, s32 index)
 {
-    FieldShapeOwner18* child = shape->unk00;
+    FieldShapeOwner18* child = shape->children;
 
     if (child == 0)
     {
@@ -107,9 +107,9 @@ static inline FieldShapeOwner18* shape_child_at(FieldShapeOwner18* shape, s32 in
  * @param offset Record offset from the shape's first record.
  * @return The record, or null when the data is not bound, no shape has the name or the shape has no records.
  */
-FieldShapeRecord20* FieldClass1515D0::func_0045AE10(const char* name, s32 offset)
+FieldShapeRecord20* FieldShapeResource::func_0045AE10(const char* name, s32 offset)
 {
-    FieldShapeData30* data = unk00;
+    FieldShapeData30* data = this->data;
 
     if (!(data->prefix.flags & LIB_SHAPE_DATA_BOUND))
     {
@@ -117,12 +117,12 @@ FieldShapeRecord20* FieldClass1515D0::func_0045AE10(const char* name, s32 offset
     }
 
     FieldShapeOwner18* shape = reinterpret_cast<FieldShapeOwner18*>(data + 1);
-    FieldShapeRecord20* records = data->prefix.unk0c;
+    FieldShapeRecord20* records = data->prefix.records;
     s32 count = data->prefix.shape_count;
 
     for (s32 i = 0; i < count; i++)
     {
-        if (lib_compare_bounded_strings(name, reinterpret_cast<const char*>(&unk00->prefix.unk08[shape->unk0c].unk04),
+        if (lib_compare_bounded_strings(name, reinterpret_cast<const char*>(&this->data->prefix.entries[shape->entry_index].state),
                                         LIB_SHAPE_NAME_LENGTH) == 0)
         {
             return shape_record_at(shape, records, offset);
@@ -140,27 +140,27 @@ FieldShapeRecord20* FieldClass1515D0::func_0045AE10(const char* name, s32 offset
  * @param id Record identifier.
  * @param flag New flag value.
  */
-void FieldClass1515D0::func_0045AF10(FieldShapeOwner18* shape, u16 id, s32 flag)
+void FieldShapeResource::func_0045AF10(FieldShapeOwner18* shape, u16 id, s32 flag)
 {
-    FieldShapeRecord20* records = unk00->prefix.unk0c;
+    FieldShapeRecord20* records = data->prefix.records;
 
     while (shape)
     {
-        if (shape->unk0e != -1)
+        if (shape->record_index != -1)
         {
-            FieldShapeRecord20* record = &records[shape->unk0e];
+            FieldShapeRecord20* record = &records[shape->record_index];
 
             for (;;)
             {
-                FieldShapeRecordInfo* info = &record->unk0c;
+                FieldShapeRecordInfo* info = &record->info;
 
-                if (record->unk0c.unk02 == id)
+                if (record->info.unk02 == id)
                 {
-                    info->unk00_4 = flag;
+                    info->every_third_frame = flag;
                     return;
                 }
 
-                if (info->unk00_5)
+                if (info->is_last)
                 {
                     break;
                 }
@@ -190,9 +190,9 @@ void FieldClass1515D0::func_0045AF10(FieldShapeOwner18* shape, u16 id, s32 flag)
  * @param id Record identifier.
  * @param flag New flag value.
  */
-void FieldClass1515D0::func_0045B0E0(s32 id, s32 flag)
+void FieldShapeResource::func_0045B0E0(s32 id, s32 flag)
 {
-    func_0045AF10(reinterpret_cast<FieldShapeOwner18*>(unk00 + 1), id, flag);
+    func_0045AF10(reinterpret_cast<FieldShapeOwner18*>(data + 1), id, flag);
 }
 
 /**
@@ -200,32 +200,32 @@ void FieldClass1515D0::func_0045B0E0(s32 id, s32 flag)
  * @param storage Shape resource storage.
  * @param manager Entry table searched for the shape names.
  */
-void func_0045B110(FieldClass1515D0* storage, LibScene* manager)
+void func_0045B110(FieldShapeResource* storage, LibScene* manager)
 {
-    if (!(storage->unk00->prefix.flags & LIB_SHAPE_DATA_BOUND))
+    if (!(storage->data->prefix.flags & LIB_SHAPE_DATA_BOUND))
     {
-        storage->unk00->prefix.unk08 =
-            reinterpret_cast<FieldShapeEntry14*>(reinterpret_cast<u8*>(storage->unk00) + reinterpret_cast<s32>(storage->unk00->prefix.unk08));
-        storage->unk00->prefix.unk0c =
-            reinterpret_cast<FieldShapeRecord20*>(reinterpret_cast<u8*>(storage->unk00) + reinterpret_cast<s32>(storage->unk00->prefix.unk0c));
+        storage->data->prefix.entries =
+            reinterpret_cast<FieldShapeEntry14*>(reinterpret_cast<u8*>(storage->data) + reinterpret_cast<s32>(storage->data->prefix.entries));
+        storage->data->prefix.records =
+            reinterpret_cast<FieldShapeRecord20*>(reinterpret_cast<u8*>(storage->data) + reinterpret_cast<s32>(storage->data->prefix.records));
     }
 
-    FieldShapeOwner18* shape = reinterpret_cast<FieldShapeOwner18*>(storage->unk00 + 1);
-    s32 count = storage->unk00->prefix.shape_count;
+    FieldShapeOwner18* shape = reinterpret_cast<FieldShapeOwner18*>(storage->data + 1);
+    s32 count = storage->data->prefix.shape_count;
 
     for (s32 i = 0; i < count; i++)
     {
-        if (!(storage->unk00->prefix.flags & LIB_SHAPE_DATA_BOUND) && shape->unk00)
+        if (!(storage->data->prefix.flags & LIB_SHAPE_DATA_BOUND) && shape->children)
         {
-            shape->unk00 = reinterpret_cast<FieldShapeOwner18*>(reinterpret_cast<u8*>(storage->unk00) + reinterpret_cast<s32>(shape->unk00));
+            shape->children = reinterpret_cast<FieldShapeOwner18*>(reinterpret_cast<u8*>(storage->data) + reinterpret_cast<s32>(shape->children));
         }
 
-        shape->unk04 = static_cast<LibTransformOwner*>(
-            manager->lib_find_named_entry_cached(reinterpret_cast<const char*>(&storage->unk00->prefix.unk08[shape->unk0c].unk04), 0));
+        shape->transform = static_cast<LibTransformOwner*>(
+            manager->lib_find_named_entry_cached(reinterpret_cast<const char*>(&storage->data->prefix.entries[shape->entry_index].state), 0));
         shape++;
     }
 
-    storage->unk00->prefix.flags |= LIB_SHAPE_DATA_BOUND;
+    storage->data->prefix.flags |= LIB_SHAPE_DATA_BOUND;
 }
 
 /**
@@ -235,15 +235,15 @@ void func_0045B110(FieldClass1515D0* storage, LibScene* manager)
  * @param resource Resource chunks; the storage borrows them.
  * @return One when an attribute chunk was found, otherwise zero.
  */
-s32 func_0045B210(FieldClass1515D0* storage, void* resource)
+s32 func_0045B210(FieldShapeResource* storage, void* resource)
 {
-    if (!storage->unk08)
+    if (!storage->borrowed)
     {
-        ::operator delete(storage->unk04);
+        ::operator delete(storage->buffer);
     }
 
-    storage->unk08 = 1;
-    storage->unk04 = resource;
+    storage->borrowed = 1;
+    storage->buffer = resource;
     LibResourceChunkHeader* chunk = static_cast<LibResourceChunkHeader*>(resource);
 
     for (;;)
@@ -261,7 +261,7 @@ s32 func_0045B210(FieldClass1515D0* storage, void* resource)
         }
     }
 
-    storage->unk00 = reinterpret_cast<FieldShapeData30*>(chunk + 1);
+    storage->data = reinterpret_cast<FieldShapeData30*>(chunk + 1);
     return 1;
 }
 
@@ -449,17 +449,17 @@ extern float D_001B6568;
  */
 static inline bool segment_hits_record(FieldShapeRecord20* record, const LibVector4* start, const LibVector4* end)
 {
-    if (record->unk0c.unk00_4)
+    if (record->info.every_third_frame)
     {
         return false;
     }
 
-    switch (record->unk0c.unk00_0_3)
+    switch (record->info.shape_type)
     {
     case LIB_SHAPE_KIND_BOX:
-        return ((const LibVector4*)&record->unk10)->func_0045B360(record, start, end);
+        return ((const LibVector4*)&record->centre)->func_0045B360(record, start, end);
     case LIB_SHAPE_KIND_SPHERE:
-        return ((const LibVector4*)&record->unk10)->func_0045B740(start, end);
+        return ((const LibVector4*)&record->centre)->func_0045B740(start, end);
     default:
         return false;
     }
@@ -472,7 +472,7 @@ s32 func_0045B920(FieldShapeOwner18* shape, const LibVector4* start, const LibVe
         return 0;
     }
 
-    LibTransform* transform = (LibTransform*)shape->unk04;
+    LibTransform* transform = (LibTransform*)shape->transform;
 
     if (transform == 0)
     {
@@ -491,7 +491,7 @@ s32 func_0045B920(FieldShapeOwner18* shape, const LibVector4* start, const LibVe
 
     refresh_shape_transpose(transform);
     refresh_shape_scale(transform);
-    const LibVector4* bound = (const LibVector4*)&shape->unk10;
+    const LibVector4* bound = (const LibVector4*)&shape->bounding_sphere;
     scale.x = transform->unk204;
     scale.y = D_001B6568;
     vu0_load_matrix_and_scale(&transform->transposed_transform, &scale);
@@ -502,7 +502,7 @@ s32 func_0045B920(FieldShapeOwner18* shape, const LibVector4* start, const LibVe
         return 0;
     }
 
-    s32 index = shape->unk0e;
+    s32 index = shape->record_index;
 
     if (index >= 0)
     {
@@ -529,7 +529,7 @@ s32 func_0045B920(FieldShapeOwner18* shape, const LibVector4* start, const LibVe
                 return 1;
             }
 
-            if (record->unk0c.unk00_5)
+            if (record->info.is_last)
             {
                 break;
             }
@@ -538,7 +538,7 @@ s32 func_0045B920(FieldShapeOwner18* shape, const LibVector4* start, const LibVe
         }
     }
 
-    FieldShapeOwner18* child = shape->unk00;
+    FieldShapeOwner18* child = shape->children;
 
     if (child == 0)
     {
@@ -648,12 +648,12 @@ bool LibVector4::func_0045BE60(const LibVector4* point) const
  */
 bool FieldShapeRecord20::func_0045BED0(const LibVector4* point)
 {
-    if (unk0c.unk00_4)
+    if (info.every_third_frame)
     {
         return false;
     }
 
-    switch (unk0c.unk00_0_3)
+    switch (info.shape_type)
     {
     case LIB_SHAPE_KIND_BOX:
         if (!D_001B6574->unk20e_2)
@@ -666,9 +666,9 @@ bool FieldShapeRecord20::func_0045BED0(const LibVector4* point)
             vu0_restore_vf6_vf8(registers);
         }
 
-        return ((const LibVector4*)&this->unk10)->func_0045BD50(this, point, &D_001B6574->inverse_transform);
+        return ((const LibVector4*)&this->centre)->func_0045BD50(this, point, &D_001B6574->inverse_transform);
     case LIB_SHAPE_KIND_SPHERE:
-        return ((const LibVector4*)&this->unk10)->func_0045BE60(point);
+        return ((const LibVector4*)&this->centre)->func_0045BE60(point);
     default:
         return false;
     }
@@ -690,7 +690,7 @@ s32 func_0045BFB0(FieldShapeOwner18* shape, const LibVector4* query)
         return 0;
     }
 
-    LibTransform* transform = (LibTransform*)shape->unk04;
+    LibTransform* transform = (LibTransform*)shape->transform;
 
     if (transform == 0)
     {
@@ -713,7 +713,7 @@ s32 func_0045BFB0(FieldShapeOwner18* shape, const LibVector4* query)
     refresh_shape_scale(transform);
 
     scale.x = transform->unk204;
-    vu0_sphere_point_margin_with(&transform->transposed_transform, &shape->unk10, &scale, query);
+    vu0_sphere_point_margin_with(&transform->transposed_transform, &shape->bounding_sphere, &scale, query);
     vu0_store_vf10(&margin);
 
     if (margin.w < 0.0f)
@@ -722,7 +722,7 @@ s32 func_0045BFB0(FieldShapeOwner18* shape, const LibVector4* query)
         return 0;
     }
 
-    s32 index = shape->unk0e;
+    s32 index = shape->record_index;
 
     if (index >= 0)
     {
@@ -748,7 +748,7 @@ s32 func_0045BFB0(FieldShapeOwner18* shape, const LibVector4* query)
                 return 1;
             }
 
-            if (record->unk0c.unk00_5)
+            if (record->info.is_last)
             {
                 break;
             }
@@ -757,7 +757,7 @@ s32 func_0045BFB0(FieldShapeOwner18* shape, const LibVector4* query)
         }
     }
 
-    FieldShapeOwner18* child = shape->unk00;
+    FieldShapeOwner18* child = shape->children;
 
     if (child == 0)
     {
@@ -1067,17 +1067,17 @@ bool LibVector4::func_0045CB40(const LibVector4* ray) const
  */
 static inline bool ray_hits_record(FieldShapeRecord20* record, const LibVector4* ray)
 {
-    if (record->unk0c.unk00_4)
+    if (record->info.every_third_frame)
     {
         return false;
     }
 
-    switch (record->unk0c.unk00_0_3)
+    switch (record->info.shape_type)
     {
     case LIB_SHAPE_KIND_BOX:
-        return ((const LibVector4*)&record->unk10)->func_0045C910(record, ray);
+        return ((const LibVector4*)&record->centre)->func_0045C910(record, ray);
     case LIB_SHAPE_KIND_SPHERE:
-        return ((const LibVector4*)&record->unk10)->func_0045CB40(ray);
+        return ((const LibVector4*)&record->centre)->func_0045CB40(ray);
     default:
         return false;
     }
@@ -1099,7 +1099,7 @@ s32 func_0045CBE0(FieldShapeOwner18* shape, const LibVector4* ray)
         return 0;
     }
 
-    LibTransform* transform = (LibTransform*)shape->unk04;
+    LibTransform* transform = (LibTransform*)shape->transform;
 
     if (transform == 0)
     {
@@ -1122,7 +1122,7 @@ s32 func_0045CBE0(FieldShapeOwner18* shape, const LibVector4* ray)
     refresh_shape_scale(transform);
 
     scale.x = transform->unk204;
-    vu0_sphere_ray_gap_with(&transform->transposed_transform, &shape->unk10, &scale, ray, ray + 1);
+    vu0_sphere_ray_gap_with(&transform->transposed_transform, &shape->bounding_sphere, &scale, ray, ray + 1);
     vu0_store_vf10(&gap);
 
     if (!(gap.w <= 0.0f))
@@ -1131,7 +1131,7 @@ s32 func_0045CBE0(FieldShapeOwner18* shape, const LibVector4* ray)
         return 0;
     }
 
-    s32 index = shape->unk0e;
+    s32 index = shape->record_index;
 
     if (index >= 0)
     {
@@ -1157,7 +1157,7 @@ s32 func_0045CBE0(FieldShapeOwner18* shape, const LibVector4* ray)
                 return 1;
             }
 
-            if (record->unk0c.unk00_5)
+            if (record->info.is_last)
             {
                 break;
             }
@@ -1166,7 +1166,7 @@ s32 func_0045CBE0(FieldShapeOwner18* shape, const LibVector4* ray)
         }
     }
 
-    FieldShapeOwner18* child = shape->unk00;
+    FieldShapeOwner18* child = shape->children;
 
     if (child == 0)
     {
@@ -1208,12 +1208,12 @@ s32 func_0045D030(void* object, void* query)
  */
 bool func_0045D060(FieldShapeRecord20* shape, const LibVector4* sphere, const void* matrix)
 {
-    if (shape->unk0c.unk00_4)
+    if (shape->info.every_third_frame)
     {
         return false;
     }
 
-    switch (shape->unk0c.unk00_0_3)
+    switch (shape->info.shape_type)
     {
     case LIB_SHAPE_KIND_BOX:
         if (!D_001B6574->unk20e_2)
@@ -1226,9 +1226,9 @@ bool func_0045D060(FieldShapeRecord20* shape, const LibVector4* sphere, const vo
             vu0_restore_vf6_vf8(registers);
         }
 
-        return ((const LibVector4*)&shape->unk10)->func_0045E240(shape, sphere, 1, &D_001B6574->inverse_transform);
+        return ((const LibVector4*)&shape->centre)->func_0045E240(shape, sphere, 1, &D_001B6574->inverse_transform);
     case LIB_SHAPE_KIND_SPHERE:
-        return ((const LibVector4*)&shape->unk10)->func_0045E980(sphere);
+        return ((const LibVector4*)&shape->centre)->func_0045E980(sphere);
     default:
         return false;
     }
@@ -1255,7 +1255,7 @@ s32 func_0045D140(FieldShapeOwner18* shape, const LibVector4* sphere, const void
         return 0;
     }
 
-    LibTransform* transform = (LibTransform*)shape->unk04;
+    LibTransform* transform = (LibTransform*)shape->transform;
 
     if (transform == 0)
     {
@@ -1279,7 +1279,7 @@ s32 func_0045D140(FieldShapeOwner18* shape, const LibVector4* sphere, const void
 
     scales.x = transform->unk204;
     scales.y = scale;
-    vu0_sphere_sphere_gap_with(&shape->unk10, &scales, &transform->transposed_transform, sphere, matrix);
+    vu0_sphere_sphere_gap_with(&shape->bounding_sphere, &scales, &transform->transposed_transform, sphere, matrix);
     vu0_store_vf12(&gap);
 
     if (!(gap.x <= 0.0f))
@@ -1288,7 +1288,7 @@ s32 func_0045D140(FieldShapeOwner18* shape, const LibVector4* sphere, const void
         return 0;
     }
 
-    s32 index = shape->unk0e;
+    s32 index = shape->record_index;
 
     if (index >= 0)
     {
@@ -1315,7 +1315,7 @@ s32 func_0045D140(FieldShapeOwner18* shape, const LibVector4* sphere, const void
                 return 1;
             }
 
-            if (record->unk0c.unk00_5)
+            if (record->info.is_last)
             {
                 break;
             }
@@ -1324,7 +1324,7 @@ s32 func_0045D140(FieldShapeOwner18* shape, const LibVector4* sphere, const void
         }
     }
 
-    FieldShapeOwner18* child = shape->unk00;
+    FieldShapeOwner18* child = shape->children;
 
     if (child == 0)
     {
@@ -1366,22 +1366,22 @@ s32 func_0045D590(void* object, const LibVector4* sphere, const void* matrix, fl
  */
 static inline bool box_hits_record(FieldShapeRecord20* record, const LibVector4* box, const void* inverse)
 {
-    if (record->unk0c.unk00_4)
+    if (record->info.every_third_frame)
     {
         return false;
     }
 
-    switch (record->unk0c.unk00_0_3)
+    switch (record->info.shape_type)
     {
     case LIB_SHAPE_KIND_BOX:
     {
         const LibVector4* box_extents = box + 3;
         const LibVector4* box_centre = box + 2;
-        return ((const LibVector4*)&record->unk10)->func_0045E400(record, box_centre, box_extents);
+        return ((const LibVector4*)&record->centre)->func_0045E400(record, box_centre, box_extents);
     }
     case LIB_SHAPE_KIND_SPHERE:
     {
-        const LibVector4* sphere = (const LibVector4*)&record->unk10;
+        const LibVector4* sphere = (const LibVector4*)&record->centre;
         const LibVector4* box_extents = box + 3;
         const LibVector4* box_centre = box + 2;
         return box_centre->func_0045E240(box_extents, sphere, 0, inverse);
@@ -1409,7 +1409,7 @@ s32 FieldShapeOwner18::func_0045D5C0(const LibVector4* box, const void* matrix, 
         return 0;
     }
 
-    LibTransform* transform = (LibTransform*)unk04;
+    LibTransform* transform = (LibTransform*)this->transform;
 
     if (transform == 0)
     {
@@ -1431,7 +1431,7 @@ s32 FieldShapeOwner18::func_0045D5C0(const LibVector4* box, const void* matrix, 
     refresh_shape_scale(transform);
     scales.x = transform->unk204;
     scales.y = scale;
-    vu0_sphere_sphere_gap_with(&unk10, &scales, &transform->transposed_transform, box + 2, matrix);
+    vu0_sphere_sphere_gap_with(&bounding_sphere, &scales, &transform->transposed_transform, box + 2, matrix);
     vu0_store_vf12(&gap);
 
     if (!(gap.x <= 0.0f))
@@ -1440,7 +1440,7 @@ s32 FieldShapeOwner18::func_0045D5C0(const LibVector4* box, const void* matrix, 
         return 0;
     }
 
-    s32 index = unk0e;
+    s32 index = record_index;
 
     if (index >= 0)
     {
@@ -1467,7 +1467,7 @@ s32 FieldShapeOwner18::func_0045D5C0(const LibVector4* box, const void* matrix, 
                 return 1;
             }
 
-            if (record->unk0c.unk00_5)
+            if (record->info.is_last)
             {
                 break;
             }
@@ -1476,7 +1476,7 @@ s32 FieldShapeOwner18::func_0045D5C0(const LibVector4* box, const void* matrix, 
         }
     }
 
-    FieldShapeOwner18* child = unk00;
+    FieldShapeOwner18* child = children;
 
     if (child == 0)
     {
@@ -1548,18 +1548,18 @@ s32 func_0045DCC0(LibVector4* points)
 {
     FieldShapeRecord20* first = (FieldShapeRecord20*)D_0050CB30.unk0c;
     FieldShapeRecord20* second = (FieldShapeRecord20*)D_0050CB30.unk10;
-    FieldShapeRecordInfo& first_info = first->unk0c;
-    FieldShapeRecordInfo& second_info = second->unk0c;
+    FieldShapeRecordInfo& first_info = first->info;
+    FieldShapeRecordInfo& second_info = second->info;
 
     if (D_0050CB30.unk00 == 3)
     {
-        switch (first_info.unk00_0_3)
+        switch (first_info.shape_type)
         {
         case LIB_SHAPE_KIND_BOX:
-            return ((const LibVector4*)&first->unk10)->func_0045C420((const float*)first,
+            return ((const LibVector4*)&first->centre)->func_0045C420((const float*)first,
                                  (const LibVector4*)D_0050CB30.unk24, points);
         case LIB_SHAPE_KIND_SPHERE:
-            return ((const LibVector4*)&first->unk10)->func_0045C770((const LibVector4*)D_0050CB30.unk24, points);
+            return ((const LibVector4*)&first->centre)->func_0045C770((const LibVector4*)D_0050CB30.unk24, points);
         }
     }
     else if (D_0050CB30.unk00 == 4)
@@ -1604,7 +1604,7 @@ s32 func_0045DCC0(LibVector4* points)
     const void* second_matrix;
     const void* second_position;
 
-    switch (first_info.unk00_0_3)
+    switch (first_info.shape_type)
     {
     case LIB_SHAPE_KIND_BOX:
         first_extents = *(const FieldVec4B*)first;
@@ -1623,11 +1623,11 @@ s32 func_0045DCC0(LibVector4* points)
     {
     case 0:
     {
-        second_position = &second->unk10;
+        second_position = &second->centre;
         LibTransform* second_transform = static_cast<LibTransform*>(D_0050CB30.unk18);
         second_matrix = &second_transform->transposed_transform;
 
-        switch (second_info.unk00_0_3)
+        switch (second_info.shape_type)
         {
         case LIB_SHAPE_KIND_BOX:
             second_extents = *(const FieldVec4B*)second;
@@ -1664,7 +1664,7 @@ s32 func_0045DCC0(LibVector4* points)
     }
     }
 
-    vu0_move_box_pair(&first_extents, &second_extents, &first->unk10,
+    vu0_move_box_pair(&first_extents, &second_extents, &first->centre,
                       &static_cast<LibTransform*>(D_0050CB30.unk14)->transposed_transform, second_position,
                       second_matrix);
     vu0_store_box_pair(&first_centre, &second_centre, &first_size, &second_size);
@@ -1929,23 +1929,23 @@ bool LibVector4::func_0045E980(const LibVector4* second) const
  */
 bool func_0045EA10(FieldShapeRecord20* first, FieldShapeRecord20* second)
 {
-    FieldShapeRecordInfo& first_info = first->unk0c;
-    FieldShapeRecordInfo& second_info = second->unk0c;
+    FieldShapeRecordInfo& first_info = first->info;
+    FieldShapeRecordInfo& second_info = second->info;
 
-    if (first_info.unk00_4 || second_info.unk00_4)
+    if (first_info.every_third_frame || second_info.every_third_frame)
     {
         return false;
     }
 
-    switch (first_info.unk00_0_3)
+    switch (first_info.shape_type)
     {
     case LIB_SHAPE_KIND_BOX:
-        switch (second_info.unk00_0_3)
+        switch (second_info.shape_type)
         {
         case LIB_SHAPE_KIND_BOX:
         {
-            const LibVector4* second_centre = (const LibVector4*)&second->unk10;
-            const LibVector4* first_centre = (const LibVector4*)&first->unk10;
+            const LibVector4* second_centre = (const LibVector4*)&second->centre;
+            const LibVector4* first_centre = (const LibVector4*)&first->centre;
             return first_centre->func_0045E400(first, second_centre, second);
         }
         case LIB_SHAPE_KIND_SPHERE:
@@ -1959,13 +1959,13 @@ bool func_0045EA10(FieldShapeRecord20* first, FieldShapeRecord20* second)
                 vu0_restore_vf6_vf8(registers);
             }
 
-            return ((const LibVector4*)&first->unk10)->func_0045E240(first, (const LibVector4*)&second->unk10, 1,
+            return ((const LibVector4*)&first->centre)->func_0045E240(first, (const LibVector4*)&second->centre, 1,
                                  &D_001B6574->inverse_transform);
         }
 
         break;
     case LIB_SHAPE_KIND_SPHERE:
-        switch (second_info.unk00_0_3)
+        switch (second_info.shape_type)
         {
         case LIB_SHAPE_KIND_BOX:
             if (!D_001B6578->unk20e_2)
@@ -1977,12 +1977,12 @@ bool func_0045EA10(FieldShapeRecord20* first, FieldShapeRecord20* second)
                 vu0_restore_vf6_vf8(registers);
             }
 
-            return ((const LibVector4*)&second->unk10)->func_0045E240(second, (const LibVector4*)&first->unk10, 0,
+            return ((const LibVector4*)&second->centre)->func_0045E240(second, (const LibVector4*)&first->centre, 0,
                                  &D_001B6578->inverse_transform);
         case LIB_SHAPE_KIND_SPHERE:
         {
-            const LibVector4* second_sphere = (const LibVector4*)&second->unk10;
-            const LibVector4* first_sphere = (const LibVector4*)&first->unk10;
+            const LibVector4* second_sphere = (const LibVector4*)&second->centre;
+            const LibVector4* first_sphere = (const LibVector4*)&first->centre;
             return first_sphere->func_0045E980(second_sphere);
         }
         }
@@ -2009,8 +2009,8 @@ s32 func_0045EBD0(FieldShapeOwner18* first, FieldShapeOwner18* second)
         return 0;
     }
 
-    LibTransform* first_transform = (LibTransform*)first->unk04;
-    LibTransform* second_transform = (LibTransform*)second->unk04;
+    LibTransform* first_transform = (LibTransform*)first->transform;
+    LibTransform* second_transform = (LibTransform*)second->transform;
 
     if (first_transform == 0)
     {
@@ -2045,7 +2045,7 @@ s32 func_0045EBD0(FieldShapeOwner18* first, FieldShapeOwner18* second)
 
     scales.x = first_transform->unk204;
     scales.y = second_transform->unk204;
-    vu0_sphere_sphere_gap_with(&first->unk10, &scales, &first_transform->transposed_transform, &second->unk10,
+    vu0_sphere_sphere_gap_with(&first->bounding_sphere, &scales, &first_transform->transposed_transform, &second->bounding_sphere,
                                &second_transform->transposed_transform);
     vu0_store_vf12(&gap);
 
@@ -2055,8 +2055,8 @@ s32 func_0045EBD0(FieldShapeOwner18* first, FieldShapeOwner18* second)
         return 0;
     }
 
-    s32 first_index = first->unk0e;
-    s16 second_index = second->unk0e;
+    s32 first_index = first->record_index;
+    s16 second_index = second->record_index;
 
     if (first_index >= 0 && second_index >= 0)
     {
@@ -2089,7 +2089,7 @@ s32 func_0045EBD0(FieldShapeOwner18* first, FieldShapeOwner18* second)
                     return 1;
                 }
 
-                if (second_record->unk0c.unk00_5)
+                if (second_record->info.is_last)
                 {
                     break;
                 }
@@ -2097,7 +2097,7 @@ s32 func_0045EBD0(FieldShapeOwner18* first, FieldShapeOwner18* second)
                 second_record++;
             }
 
-            if (first_record->unk0c.unk00_5)
+            if (first_record->info.is_last)
             {
                 break;
             }
@@ -2106,8 +2106,8 @@ s32 func_0045EBD0(FieldShapeOwner18* first, FieldShapeOwner18* second)
         }
     }
 
-    FieldShapeOwner18* first_child = first->unk00;
-    FieldShapeOwner18* second_child = second->unk00;
+    FieldShapeOwner18* first_child = first->children;
+    FieldShapeOwner18* second_child = second->children;
 
     if (first_child != 0 && second_child != 0)
     {
@@ -2210,8 +2210,8 @@ static inline void refresh_transform_transpose(LibTransform* transform)
  */
 void FieldShapeOwner18::func_0045F2B0(FieldShapeOwner18* second)
 {
-    LibTransform* first_transform = (LibTransform*)unk04;
-    LibTransform* second_transform = (LibTransform*)second->unk04;
+    LibTransform* first_transform = (LibTransform*)transform;
+    LibTransform* second_transform = (LibTransform*)second->transform;
 
     if (first_transform != 0 && second_transform != 0)
     {

@@ -9,12 +9,40 @@ struct FieldVec4A;
 struct ResidentContextSounds;
 struct ResidentHeap;
 
-    u32 func_00204DC0(void* object);
+/** Bits of FieldObject::type_flags; each derived class sets its own. */
+enum
+{
+    FIELD_TYPE_SHAPED = 0x1,
+    FIELD_TYPE_ACTOR = 0x2,
+    FIELD_TYPE_ANIMATED = 0x4,
+    FIELD_TYPE_CHARACTER = 0x8,
+    FIELD_TYPE_PLAYER = 0x10,
+    FIELD_TYPE_ENEMY = 0x20,
+    FIELD_TYPE_REFLECTION = 0x40,
+    FIELD_TYPE_MAP_OBJECT = 0x80,
+    FIELD_TYPE_PROXY = 0x100,
+    FIELD_TYPE_TREASURE_CHEST = 0x200,
+    FIELD_TYPE_RIGID_BODY = 0x400,
+    FIELD_TYPE_NAMED_ACTOR = 0x800,
+    FIELD_TYPE_LIGHT_ACTOR = 0x1000,
+    FIELD_TYPE_TRACK = 0x2000,
+    FIELD_TYPE_PIECE_FRAGMENT = 0x8000,
+    FIELD_TYPE_NAMED_ACTOR_BASE = 0x10000,
+    FIELD_TYPE_ITEM_DROP = 0x20000,
+    FIELD_TYPE_PROXIMITY_ACTOR = 0x40000
+};
 
 /**
- * @brief Store a float on the scene entries of kinds 0x17-0x1A and 0x1E, recording in bit 7 at 0x8C whether it is
+ * @brief Create the object's scene if it has none.
+ * @param object FieldObject to give a scene.
+ * @return 1 when the object has a scene, 0 when it cannot be allocated.
+ */
+u32 create_object_scene(void* object);
+
+/**
+ * @brief Store a float on the scene entries of kinds 0x17-0x1A and 0x1E, recording in emitters_reversed whether it is
  * negative.
- * @param object FieldObject receiver with the scene.
+ * @param object FieldObject with the scene.
  * @param value Float to apply.
  */
 void func_002040E0(void* object, float value);
@@ -30,11 +58,11 @@ s32 append_to_ring(void* queue, void* object);
 
 extern FieldObject* D_001B6434;
 
-/** Queued field object storing a channel index, float value and flags. */
-class FieldClass150F50 : public FieldListObject
+/** Request that runs a field object's kind-0x17 scene entries ahead by a number of ticks once the object is shown. */
+class FieldEntryFastForwardRequest : public FieldListObject
 {
 public:
-    virtual ~FieldClass150F50();
+    virtual ~FieldEntryFastForwardRequest();
 
     /**
      * @brief Report this object's default list kind.
@@ -43,25 +71,25 @@ public:
     virtual s32 get_default_list_kind();
 
     /**
-     * @brief Advance the keyed object's kind-0x17 scene entries by the stored time at 30 or 60 frames a second, then
-     * detach and destroy this object; a non-negative float at 0x90 leaves it in place.
+     * @brief Run the object's kind-0x17 scene entries ahead by the stored ticks at 30 or 60 frames a second, then
+     * release the request; while the object's activation delay isn't negative yet, wait.
      */
     virtual void update();
 
-    s32 unk14;
-    float unk18;
-    u32 unk1c;
+    s32 object_id;
+    float ticks;
+    u32 flags;
 };
 
 /**
  * Partial base of the field object classes, with vtable D_150F90 in main data.
- * Derived classes set a type bit in unk78 (0x1 FieldShapedObject, 0x2
- * FieldActor, 0x400 FieldRigidBody, 0x20000 FieldItemDrop).
+ * Derived classes set a bit in type_flags (FIELD_TYPE_SHAPED for FieldShapedObject, FIELD_TYPE_ACTOR for FieldActor,
+ * FIELD_TYPE_RIGID_BODY for FieldRigidBody, 0x20000 for FieldItemDrop).
  */
 class FieldObject : public FieldListObject
 {
 public:
-    /** @brief Set the default vectors, clear the table pointers and flags, and set unk74 to -1 and unk90 to 3.0. */
+    /** @brief Set the default vectors, clear the scene pointers and flags, and set no resource and a 3.0 delay. */
     FieldObject();
 
     /** @brief Destroy the object. */
@@ -73,57 +101,57 @@ public:
      */
     virtual s32 get_default_list_kind();
 
-    /** @brief Virtual handler slot 2. */
+    /** @brief Detach the object, stop its sounds and queue it on the release rings. */
     virtual void release();
 
-    /** @brief Virtual handler slot 3. */
+    /** @brief Queue a reload once the object is unloaded, then count the activation delay down. */
     virtual void update();
 
-    /** @brief Virtual handler slot 5. */
+    /** @brief Re-apply the stored is_hidden and models_hidden settings to a loaded scene. */
     virtual void restore_visibility();
 
     /**
-     * @brief Load the actor resource selected by its key.
-     * @param key Resource key, or -1 for the sentinel path.
+     * @brief Load the 'CHAR' resource selected by its key into the object's scene.
+     * @param key Resource key, or -1 for no resource.
      * @return One on success, zero when resource setup fails.
      */
     virtual s32 load_resource(s32 key);
 
     /**
-     * @brief Virtual handler slot 7.
+     * @brief Destroy the scene and mark the object as unloaded.
      * @param value Release mode; the release ring passes zero.
      */
     virtual void unload(s32 value);
 
     /**
-     * @brief Test or update the actor using another object.
-     * @param other Other object.
-     * @return Status result.
+     * @brief Copy another object's scene into this one.
+     * @param other FieldObject to copy.
+     * @return One on success, zero on failure.
      */
     virtual s32 copy_from(void* other);
 
     /**
-     * @brief Test the table pointer, bit 0 at offset 0x8C and the float at offset 0x90.
-     * @return True when the table at offset 0x7C is set, bit 0 at offset 0x8C is clear and the float is not positive.
+     * @brief Test whether the object is loaded and its activation delay has run out.
+     * @return True when the object has a scene, isn't unloaded and its activation delay isn't positive.
      */
     virtual bool is_active();
 
     /**
-     * @brief Virtual handler slot 10.
-     * @return A value whose meaning is not yet known.
+     * @brief Load the object again, from its copy source or its resource key, and re-apply its settings.
+     * @return One on success, zero when the object isn't ready to reload yet.
      */
     virtual s32 reload();
 
     /**
-     * @brief Virtual handler slot 11.
-     * @param arg Argument whose meaning is not yet known.
+     * @brief Store a blend mode and apply it and the object's colour to its scene's renderable entries.
+     * @param arg Blend mode, or -1 to keep the stored one.
      */
     virtual void apply_blend_mode(void* arg);
 
     /**
-     * @brief Update the table at offset 0x7C and, when enabling, run slot 14; optionally store the setting in bit 5 at offset 0x8C.
-     * @param enable Nonzero to enable.
-     * @param update Nonzero to store !enable in bit 5 at offset 0x8C.
+     * @brief Show or hide the scene and, when showing, re-apply models_hidden; optionally store the setting.
+     * @param enable Nonzero to show.
+     * @param update Nonzero to store !enable in is_hidden.
      */
     virtual void set_visible(u8 enable, s32 update);
 
@@ -131,21 +159,21 @@ public:
     virtual void apply_motion();
 
     /**
-     * @brief Store !enable in bit 6 at offset 0x8C, then update the matching table entries.
-     * @param enable Nonzero to enable.
+     * @brief Store !enable in models_hidden, then show or hide the scene's models.
+     * @param enable Nonzero to show.
      */
     virtual void set_models_visible(u8 enable);
 
     /**
-     * @brief Copy a 16-byte vector to offset 0x20.
-     * @param value Vector to copy.
+     * @brief Move the object.
+     * @param value New position.
      */
     virtual void set_position(const FieldVec4A* value);
 
     /**
-     * @brief Set the object's unk50 w to one, then run its slot 0x34 handler with no argument.
+     * @brief Make the object opaque again: set its colour's alpha to one and reapply its blend mode.
      */
-    void func_0021FE90();
+    void restore_opacity();
 
     /**
      * @brief Turn on the light flag of every type-0x100 model in the object's entry table that isn't already set up.
@@ -153,13 +181,13 @@ public:
     void enable_model_lights();
 
     /**
-     * @brief Store a byte at offset 0x83C of every kind-0x120 renderable entry of the object.
+     * @brief Store a byte on every type-0x120 renderable entry of the object.
      * @param value Byte to store.
      */
     void func_00203EB0(u8 value);
 
     /**
-     * @brief Store a flag at offset 0x83E of every kind-0x120 renderable entry of the object.
+     * @brief Store a flag on every type-0x120 renderable entry of the object and make each rebuild.
      * @param enabled Flag to store.
      */
     void func_00203F30(u8 enabled);
@@ -174,7 +202,7 @@ public:
      * @brief Build an object's scene objects, either straight into the main renderer or through a temporary one.
      *
      * With a temporary renderer the build runs in the resident heap when the field heap has less than 256 KB free, and
-     * the built objects are moved into the main renderer afterwards. Kind-0x120 entries then get mode 2.
+     * the built objects are moved into the main renderer afterwards. Type-0x120 entries then get mode 2.
      * @param separate True to build through a temporary renderer.
      * @param flag Build flag.
      * @return 1 on success, 0 when the renderer or the build fails.
@@ -187,8 +215,8 @@ public:
     void push_transform();
 
     /**
-     * @brief Set type bits in unk78.
-     * @param bits Bits to set.
+     * @brief Set type bits.
+     * @param bits FIELD_TYPE_ bits to set.
      */
     void set_type_bits(u32 bits)
     {
@@ -196,22 +224,22 @@ public:
     }
 
     /**
-     * @brief Move to a position, flagging the move when it differs from the current one.
-     * @param position New position.
+     * @brief Set the scale, flagging the change when it differs from the current one.
+     * @param value New scale.
      */
-    void set_scale(const FieldVec4A& position)
+    void set_scale(const FieldVec4A& value)
     {
-        if (reinterpret_cast<const u64*>(&scale)[0] != reinterpret_cast<const u64*>(&position)[0] ||
-            reinterpret_cast<const u64*>(&scale)[1] != reinterpret_cast<const u64*>(&position)[1])
+        if (reinterpret_cast<const u64*>(&scale)[0] != reinterpret_cast<const u64*>(&value)[0] ||
+            reinterpret_cast<const u64*>(&scale)[1] != reinterpret_cast<const u64*>(&value)[1])
         {
             scale_changed = 1;
         }
 
-        scale = position;
+        scale = value;
     }
 
     /**
-     * @brief Test bits of the word at offset 0x70.
+     * @brief Test bits of the object id.
      * @param mask Bits to test.
      * @return True when any bit in mask is set.
      */
@@ -241,7 +269,7 @@ public:
     u8 is_unloaded : 1;
     u8 unload_pending : 1;
     u8 is_copy : 1;
-    u8 color_changed : 1;
+    u8 is_loaded : 1;
     u8 scale_changed : 1;
     u8 is_hidden : 1;
     u8 models_hidden : 1;

@@ -29,7 +29,7 @@ struct ItemCreationOptionResourceDisplay;
 #include "overlays/lib/save_data.h"
 
 /** Status background window displaying the three resource panels. */
-struct StatusBackgroundWindow : public FieldClass15AE70
+struct StatusBackgroundWindow : public FieldMenuWindow
 {
     StatusBackgroundWindow()
     {
@@ -45,7 +45,7 @@ struct StatusBackgroundWindow : public FieldClass15AE70
     virtual s32 func_slotf4(u32 associated);
 };
 /** Status caption window with a timed scrolling text display. */
-struct StatusHelpWindow : public FieldClass15AE70
+struct StatusHelpWindow : public FieldMenuWindow
 {
     /** @brief Initialize the text links and scroll state. */
     StatusHelpWindow()
@@ -132,7 +132,7 @@ struct StatusTextWidgetList
 };
 
 /** Character status window displaying statistics, equipment, battle skills, and a model preview. */
-struct StatusCharacterWindow : public FieldClass15AE70
+struct StatusCharacterWindow : public FieldMenuWindow
 {
     /** @brief Initialize the character window and its three owned widget lists. */
     StatusCharacterWindow();
@@ -270,7 +270,7 @@ struct StatusCharacterWindow : public FieldClass15AE70
 };
 
 /** Character name editor with kana and alphanumeric grids and the ten default names. */
-struct StatusNameWindow : public FieldClass15AE70
+struct StatusNameWindow : public FieldMenuWindow
 {
     /** @brief Initialize the glyph grid and default character names. */
     StatusNameWindow();
@@ -364,7 +364,7 @@ struct StatusNameWindow : public FieldClass15AE70
 };
 
 /** Status resource receiver with its resident vtable at 0x188CC0. */
-struct StatusResourceState : public FieldClass153E30
+struct StatusResourceState : public FieldMenuController
 {
     /** @brief Initialize the resource handle, selection, and transition state. */
     StatusResourceState();
@@ -397,25 +397,25 @@ struct StatusResourceState : public FieldClass153E30
      * @brief Set the active window.
      * @param value Window pointer to store.
      */
-    virtual void func_00263C70(void* value);
+    virtual void set_focus_window(void* value);
 
     /**
      * @brief Get the active window.
      * @return Stored window pointer.
      */
-    virtual void* func_00261150();
+    virtual void* get_focus_window();
 
     /**
      * @brief Set the text window.
      * @param value Window pointer to store.
      */
-    virtual void func_00263C80(void* value);
+    virtual void set_help_window(void* value);
 
     /**
      * @brief Get the text window.
      * @return Stored text window pointer.
      */
-    virtual void* func_00263C90();
+    virtual void* get_help_window();
 
     /**
      * @brief Set the receiver byte.

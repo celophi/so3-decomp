@@ -3,7 +3,17 @@
 #include "overlays/1067-00/animation_entries.h"
 #include "overlays/1067-00/height_map_object.h"
 
-struct FieldState2C { u8 pad[0x1C]; u32 unk1c; u32 unk20; float unk24; u8 pad28[4]; u8 unk2c_0 : 1; u8 unk2c_rest : 7; };
+/** FieldKeyedAnimationEntry viewed for restarting it. */
+struct FieldAnimationEntryView
+{
+    u8 pad[0x1C];
+    u32 frame;
+    u32 unk20;
+    float unk24;
+    u8 pad28[4];
+    u8 playing : 1;
+    u8 unk2c_rest : 7;
+};
 
 /** @brief Destroy the animation. */
 FieldKeyedAnimationEntry::~FieldKeyedAnimationEntry()
@@ -29,7 +39,7 @@ void FieldKeyedAnimationEntry::update()
         if (current->activation_delay <= 0.0f)
         {
             animation = new (0) LibAnimation;
-            aligned = (void*)(((u32)data + 0x7F) & ~0x7F);
+            aligned = (void*)RESIDENT_ALIGN_RESOURCE(data);
             loaded = animation;
             loaded->set_resource(aligned);
             lib_animation_bind_channels(animation, current->scene, 0);
@@ -53,12 +63,17 @@ void FieldKeyedAnimationEntry::update()
     }
 }
 
-void func_002077B0(FieldState2C* object, int value)
+/**
+ * @brief Restart a keyed animation entry from frame zero.
+ * @param object Animation entry.
+ * @param value Integer the entry stores as a float.
+ */
+void restart_keyed_animation(FieldAnimationEntryView* object, int value)
 {
-    object->unk1c = 0;
+    object->frame = 0;
     object->unk20 = 0;
     object->unk24 = (float)value;
-    object->unk2c_0 = 1;
+    object->playing = 1;
 }
 
 /**
@@ -81,7 +96,8 @@ FieldKeyedAnimationEntry::FieldKeyedAnimationEntry(void* data, u32 key)
     pending = true;
 }
 
-void FieldClass151260::update()
+/** @brief Update the listed nodes, then advance the animation frame. */
+void FieldMapAnimationList::update()
 {
     LibUpdateList& list = *this;
     list.update_nodes();
@@ -97,15 +113,15 @@ void FieldClass151260::update()
  * @param data Animation resource, aligned to 128 bytes before use.
  * @param scene Scene the animation channels bind to.
  */
-void FieldClass151260::load_and_play_animation(void* data, void* scene)
+void FieldMapAnimationList::load_and_play_animation(void* data, void* scene)
 {
     animation = new (0) LibAnimation;
-    animation->set_resource((void*)(((u32)data + 0x7F) & ~0x7F));
+    animation->set_resource((void*)RESIDENT_ALIGN_RESOURCE(data));
     lib_animation_bind_channels(animation, scene, 0);
     animation->play(g_update_list, &frame);
 }
 
-FieldClass151260::~FieldClass151260()
+FieldMapAnimationList::~FieldMapAnimationList()
 {
     if (animation)
     {
@@ -121,7 +137,7 @@ FieldClass151260::~FieldClass151260()
     release_nodes();
 }
 
-s32 FieldClass151260::get_default_list_kind()
+s32 FieldMapAnimationList::get_default_list_kind()
 {
     return 4;
 }

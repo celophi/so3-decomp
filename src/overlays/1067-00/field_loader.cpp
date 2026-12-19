@@ -5,6 +5,7 @@
 #include "overlays/1067-00/item_panel.h"
 #include "overlays/1067-00/menu_camera.h"
 #include "overlays/1067-00/script_object.h"
+#include "overlays/1067-00/script_sound_commands.h"
 #include "overlays/1067-00/field_archive.h"
 #include "overlays/lib/scene.h"
 #include "main/decode.h"
@@ -37,7 +38,15 @@
 
 void* func_00433BE0(u32 alignment, u32 size);
 
-extern const char D_31AAB0[];
+extern const char g_smcd_library_signature[];
+
+static const float PRELOAD_PAUSE_TICKS = 30.0f;
+static const float NO_HEIGHT = 3.4028235e38f;
+
+enum
+{
+    BUFFER_TABLE_CAPACITY = 512
+};
 
 /** Partial holder of a field target. */
 struct FieldTargetHolderE0
@@ -46,10 +55,10 @@ struct FieldTargetHolderE0
      * @brief Test the first flag of the held target's state object.
      * @return One when the target and its state object exist and the flag is set.
      */
-    s32 func_002582F0();
+    s32 map_window_shows_explored_cells();
 
     u8 unk00[0xE0];
-    FieldOwner24E860* target;
+    FieldMapWindowTexts* target;
 };
 
 /** @brief Destroy the worker thread. */
@@ -61,8 +70,8 @@ FieldLoaderThread::~FieldLoaderThread()
  * @brief Load the loader's first usable record of a kind and store the result code.
  * @param loader Loader to load through.
  * @param kind Record kind to load.
- * @param unused Second argument for func_00259700.
- * @param flag Flag argument for func_00259700.
+ * @param unused Second argument for install_archive_blocks.
+ * @param flag Flag argument for install_archive_blocks.
  * @param loaded Result code when the load succeeds or there is no record.
  * @param failed Result code when the load fails.
  */
@@ -70,7 +79,7 @@ static inline void load_record(FieldLoader* loader, u8 kind, u32 unused, u8 flag
 {
     FieldSceneResourceRequest* record = loader->resource_loader->find_first_record_of_kind(kind);
 
-    if (record != 0 && !loader->func_00259700((void*)record->buffer_address(), unused, flag, loader->load_options))
+    if (record != 0 && !loader->install_archive_blocks((void*)record->buffer_address(), unused, flag, loader->load_options))
     {
         loader->load_stage = failed;
         loader->thread_active = false;
@@ -89,13 +98,13 @@ void FieldLoaderThread::run()
     switch (mode)
     {
     case 0:
-        load_record(loader, 2, 0, 1, 1, -2);
+        load_record(loader, FIELD_RECORD_AUXILIARY_FILE, 0, 1, 1, -2);
         break;
     case 1:
-        load_record(loader, 1, 0, 0, 3, -3);
+        load_record(loader, FIELD_RECORD_MAP_FILE, 0, 0, 3, -3);
         break;
     case 2:
-        load_record(loader, 0, 1, 0, 4, -4);
+        load_record(loader, FIELD_RECORD_BASE_FILE, 1, 0, 4, -4);
         break;
     }
 
@@ -159,8 +168,8 @@ void FieldLoader::delete_worker_thread()
 
 void func_004D1320(LibRenderer* renderer);
 
-/** Scene entry model with its image model at 0x3E4. */
-class FieldEntryModel3E4 : public LibTransformOwner
+/** Handle of a kind-10 scene entry: a transform owner with an image model. */
+class FieldSceneImageEntry : public LibTransformOwner
 {
 public:
     u8 unk90[0x354];
@@ -198,14 +207,14 @@ static inline FieldDisplayScript* field_display()
 void FieldLoaderStart::update()
 {
     g_field_context_ref->context->script->wait_timer = 1.0f;
-    unk14 -= g_frame_ticks;
+    delay -= g_frame_ticks;
 
-    if (unk14 > 0.0f)
+    if (delay > 0.0f)
     {
         return;
     }
 
-    if (!unk1c_2)
+    if (!warmup_done)
     {
         FieldObject* current;
 
@@ -220,7 +229,7 @@ void FieldLoaderStart::update()
 
         if (!current)
         {
-            unk1c_2 = 1;
+            warmup_done = 1;
             return;
         }
 
@@ -237,7 +246,7 @@ void FieldLoaderStart::update()
 
                 if (!entry->unk00 && entry->metadata->kind == 10)
                 {
-                    LibObject1751A0* image = static_cast<FieldEntryModel3E4*>(entry->handle)->image;
+                    LibObject1751A0* image = static_cast<FieldSceneImageEntry*>(entry->handle)->image;
 
                     if (image)
                     {
@@ -246,7 +255,7 @@ void FieldLoaderStart::update()
                 }
             }
 
-            for (s32 frame = unk18; frame < 128; frame++)
+            for (s32 frame = warmup_frame; frame < 128; frame++)
             {
                 func_004B43C0(animation, frame, 2);
 
@@ -261,7 +270,7 @@ void FieldLoaderStart::update()
 
                     if (!entry->unk00 && entry->metadata->kind == 10)
                     {
-                        FieldEntryModel3E4* model = static_cast<FieldEntryModel3E4*>(entry->handle);
+                        FieldSceneImageEntry* model = static_cast<FieldSceneImageEntry*>(entry->handle);
 
                         if (model)
                         {
@@ -286,13 +295,13 @@ void FieldLoaderStart::update()
 
                 if ((s32)(TIMER0_COUNT / (s8)(resident_get_system()->progressive ? 2 : 1)) > 240)
                 {
-                    unk18 = frame;
+                    warmup_frame = frame;
                     return;
                 }
             }
         }
 
-        unk1c_2 = 1;
+        warmup_done = 1;
     }
 
     FieldResourceLoaderList* owner = static_cast<FieldResourceLoaderList*>(g_field_context_ref->context->loader_list);
@@ -308,18 +317,18 @@ void FieldLoaderStart::update()
             break;
         }
 
-        if (task->get_load_kind() == 0)
+        if (task->get_load_kind() == FIELD_LOAD_KIND_SCRIPT)
         {
             return;
         }
     }
 
-    if (unk1c_1)
+    if (fade_in)
     {
-        func_0020F230(field_display(), 0, 0x80000000, 0, 0, 0, 0, 30.0f, 0.0f, 0.0f);
+        start_screen_transition(field_display(), 0, 0x80000000, 0, 0, 0, 0, 30.0f, 0.0f, 0.0f);
     }
 
-    g_field_context_ref->context->script->event_active = unk1c_0;
+    g_field_context_ref->context->script->event_active = saved_event_active;
     g_field_context_ref->context->loader->map_ready = 1;
 
     ResidentContext* context = g_field_context_ref->context;
@@ -349,13 +358,13 @@ FieldLoaderStart::~FieldLoaderStart()
 /** @brief Start the countdown and save then set the context's hold flag. */
 FieldLoaderStart::FieldLoaderStart()
 {
-    unk14 = 2.0f;
-    unk18 = 0;
-    unk1c_0 = g_field_context_ref->context->script->event_active != 0;
+    delay = 2.0f;
+    warmup_frame = 0;
+    saved_event_active = g_field_context_ref->context->script->event_active != 0;
     g_field_context_ref->context->script->event_active = 1;
     g_field_context_ref->context->script->wait_timer = 1.0f;
-    unk1c_2 = 0;
-    unk1c_1 = 0;
+    warmup_done = 0;
+    fade_in = 0;
 }
 #pragma pop
 
@@ -376,7 +385,7 @@ inline FieldPacketDrawer::FieldPacketDrawer(s32 quadwords)
  */
 void create_screen_text_drawer(ResidentContextLoader* object)
 {
-    void* font = g_field_context_ref->context->archives->find_entry_data(0x535953, 1, 0);
+    void* font = g_field_context_ref->context->archives->find_entry_data('SYS', 1, 0);
 
     if (font != 0 && g_screen_text == 0)
     {
@@ -413,40 +422,40 @@ void create_screen_text_drawer(ResidentContextLoader* object)
  * @brief Test the first flag of the held target's state object.
  * @return One when the target and its state object exist and the flag is set.
  */
-s32 FieldTargetHolderE0::func_002582F0()
+s32 FieldTargetHolderE0::map_window_shows_explored_cells()
 {
-    FieldOwner24E860* target = this->target;
+    FieldMapWindowTexts* target = this->target;
 
     if (target == 0)
     {
         return 0;
     }
 
-    return func_0024E830(target);
+    return field_map_shows_explored_cells(target);
 }
 
 /**
- * @brief Load the loader's record of kind 0 and store the result code.
+ * @brief Load the base file record and store the result code.
  */
-void FieldLoader::load_record_kind0()
+void FieldLoader::load_base_file()
 {
-    load_record(this, 0, 1, 0, 4, -4);
+    load_record(this, FIELD_RECORD_BASE_FILE, 1, 0, 4, -4);
 }
 
 /**
- * @brief Load the loader's record of kind 1 and store the result code.
+ * @brief Load the map file record and store the result code.
  */
-void FieldLoader::load_record_kind1()
+void FieldLoader::load_map_file()
 {
-    load_record(this, 1, 0, 0, 3, -3);
+    load_record(this, FIELD_RECORD_MAP_FILE, 0, 0, 3, -3);
 }
 
 /**
- * @brief Load the loader's record of kind 2 and store the result code.
+ * @brief Load the auxiliary file record and store the result code.
  */
-void FieldLoader::load_record_kind2()
+void FieldLoader::load_auxiliary_file()
 {
-    load_record(this, 2, 0, 1, 1, -2);
+    load_record(this, FIELD_RECORD_AUXILIARY_FILE, 0, 1, 1, -2);
 }
 
 /**
@@ -474,12 +483,12 @@ void FieldLoader::replace_packet_batch(void* buffer)
 }
 
 /**
- * @brief Set the target position, or start moving towards it over a duration.
- * @param loader Loader holding the position.
- * @param duration Time to reach the target; zero jumps there.
- * @param target Target position.
+ * @brief Set the map's light scale, or start moving it to a target over a duration.
+ * @param loader Field loader holding the light scale.
+ * @param duration Time to reach the target; zero sets it at once.
+ * @param target Light scale to reach.
  */
-void move_to_target(FieldLoader* loader, float duration, const FieldVec4B* target)
+void move_light_scale(FieldLoader* loader, float duration, const FieldVec4B* target)
 {
     if (duration == 0.0f)
     {
@@ -491,20 +500,6 @@ void move_to_target(FieldLoader* loader, float duration, const FieldVec4B* targe
     loader->light_scale_rate = (*target - loader->light_scale) * (1.0f / duration);
     loader->light_scale_target.set(*target);
 }
-
-/** Kind-10 scene entry: its draw state with flag word 0x6A. */
-struct FieldEntryDrawState6A
-{
-    u8 unk00[0x6A];
-    u16 flags;
-};
-
-/** Kind-10 scene entry object holding its draw state. */
-struct FieldEntryObject3E4
-{
-    u8 unk00[0x3E4];
-    FieldEntryDrawState6A* state;
-};
 
 /**
  * @brief Show or hide the current field object's scene, and clear or set flag 0 on its kind-10 entries.
@@ -527,23 +522,23 @@ void FieldLoader::set_scene_visible(s32 visible)
     {
         if (scene->entries[i].metadata->kind == 10)
         {
-            FieldEntryDrawState6A* state = static_cast<FieldEntryObject3E4*>(scene->entries[i].handle)->state;
+            LibObject1751A0* image = static_cast<FieldSceneImageEntry*>(scene->entries[i].handle)->image;
 
             if (!visible)
             {
-                state->flags |= 1;
+                image->draw_flags |= 1;
             }
             else
             {
-                state->flags &= ~1;
+                image->draw_flags &= ~1;
             }
         }
     }
 }
 
 /**
- * @brief Handle a completed request and set state bit 2 at offset 0x60.
- * @param request Completed request.
+ * @brief Start the scene of a completed context loader and mark the request complete.
+ * @param request Completed context resource loader.
  */
 void FieldLoader::on_notify(void* request)
 {
@@ -551,29 +546,17 @@ void FieldLoader::on_notify(void* request)
     request_complete = true;
 }
 
-/** Current field object view holding the buffers the loader can take over. */
-struct FieldReleasedBuffers1D8
-{
-    u8 unk00[0x1D8];
-    u8* unk1d8;
-    u8* unk1dc;
-    u8 unk1e0[0x1A];
-    u8 unk1fa_0_2 : 3;
-    u8 unk1fa_3 : 1;
-    u8 unk1fa_4_7 : 4;
-};
-
 /**
  * @brief Release the loader's current field object and its attached objects.
  * @param loader Loader to release.
- * @param option_a Nonzero only passes the current object to func_0026F3A0.
- * @param option_b Nonzero takes over the current object's two buffers after freeing the loader's own.
+ * @param reset_only Nonzero only resets and releases the current map object.
+ * @param take_scripts Nonzero takes over the current map object's script buffers after freeing the loader's own.
  */
-void release_resource_buffers(FieldLoader* loader, s32 option_a, s32 option_b)
+void release_resource_buffers(FieldLoader* loader, s32 reset_only, s32 take_scripts)
 {
     FieldObject* current = loader->current_object;
 
-    if (option_a)
+    if (reset_only)
     {
         if (current != 0)
         {
@@ -582,17 +565,17 @@ void release_resource_buffers(FieldLoader* loader, s32 option_a, s32 option_b)
     }
     else
     {
-        delete loader->ground_table;
-        loader->ground_table = 0;
-        delete loader->layer_table;
-        loader->layer_table = 0;
+        delete loader->taken_script_data;
+        loader->taken_script_data = 0;
+        delete loader->taken_script_messages;
+        loader->taken_script_messages = 0;
 
-        if (option_b && current != 0)
+        if (take_scripts && current != 0)
         {
-            FieldReleasedBuffers1D8* buffers = reinterpret_cast<FieldReleasedBuffers1D8*>(current);
-            buffers->unk1fa_3 = 1;
-            loader->ground_table = buffers->unk1d8;
-            loader->layer_table = buffers->unk1dc;
+            FieldMapObject* map_object = static_cast<FieldMapObject*>(current);
+            map_object->script_buffers_taken = 1;
+            loader->taken_script_data = reinterpret_cast<u8*>(map_object->script_data);
+            loader->taken_script_messages = reinterpret_cast<u8*>(map_object->script_messages);
         }
 
         for (s32 i = 0; i < 4; i++)
@@ -613,7 +596,7 @@ void release_resource_buffers(FieldLoader* loader, s32 option_a, s32 option_b)
     }
 
     loader->current_object = 0;
-    loader->occluder_rows = 0;
+    loader->map_variant_row = 0;
 }
 
 /**
@@ -641,7 +624,7 @@ FieldContextResourceLoader* FieldLoader::acquire_context_loader(s32 resource_ind
 
         next = static_cast<FieldResourceLoadTask*>(next->next);
 
-        if (task->get_load_kind() == 1)
+        if (task->get_load_kind() == FIELD_LOAD_KIND_CONTEXT)
         {
             FieldContextResourceLoader* context_loader = static_cast<FieldContextResourceLoader*>(task);
 
@@ -662,8 +645,8 @@ FieldContextResourceLoader* FieldLoader::acquire_context_loader(s32 resource_ind
     }
     else
     {
-        policy_pending = 1;
-        policy_delay = 30.0f;
+        preload_paused = 1;
+        preload_pause_time = PRELOAD_PAUSE_TICKS;
     }
 
     return found;
@@ -671,17 +654,17 @@ FieldContextResourceLoader* FieldLoader::acquire_context_loader(s32 resource_ind
 
 /**
  * @brief Start the battle transition: create the battle preloader if there is none, then select its resources.
- * @param manager Field manager whose transition flag and timer are set.
+ * @param loader Field loader whose preload pause is started.
  * @param id Battle resource id.
  * @param level Area level.
  * @param mode Resource kind.
  * @param offset Selection mode passed to the preloader.
  * @return The battle preloader, or null when it could not be created.
  */
-FieldBattleResourcePreloader* func_00258AC0(ResidentContextLoader* manager, u32 id, s32 level, u8 mode, s8 offset)
+FieldBattleResourcePreloader* preload_battle_resources(ResidentContextLoader* loader, u32 id, s32 level, u8 mode, s8 offset)
 {
-    manager->policy_pending = 1;
-    manager->policy_delay = 30.0f;
+    loader->preload_paused = 1;
+    loader->preload_pause_time = PRELOAD_PAUSE_TICKS;
     static_cast<FieldResourceLoaderList*>(g_field_context_ref->context->loader_list)->field_request_loader_removal(1);
     FieldBattleResourcePreloader* preloader =
         static_cast<FieldBattleResourcePreloader*>(g_field_context_ref->context->battle_preloader);
@@ -699,7 +682,7 @@ FieldBattleResourcePreloader* func_00258AC0(ResidentContextLoader* manager, u32 
         static_cast<FieldResourceLoaderList*>(g_field_context_ref->context->loader_list)->insert(preloader);
     }
 
-    if (id != preloader->unk7c8 || level != preloader->unk7cc || mode != preloader->unk7d4)
+    if (id != preloader->battle_id || level != preloader->battle_level || mode != preloader->battle_formation)
     {
         preloader->set_resource_selection(id, level, mode, offset, false);
     }
@@ -712,7 +695,7 @@ inline FieldContextResourceLoader::FieldContextResourceLoader()
 {
     resource_index = 0;
 
-    unk40 = 0;
+    load_options = 0;
 
     load_kind = 1;
 
@@ -720,20 +703,12 @@ inline FieldContextResourceLoader::FieldContextResourceLoader()
 }
 
 /**
- * @brief Start a field transition: create a context resource loader for a resource and queue it.
- * @param manager Field manager whose transition flag and timer are set.
- * @param value Resource index.
- * @param option_a Nonzero makes the manager the loader's completion callback.
- * @param policy Auxiliary-file policy.
- * @return The new loader, or null when it could not be created.
+ * @brief Replace a context loader's request array.
+ * @param loader Loader whose requests are replaced.
+ * @param count Number of requests.
  */
-void* start_field_transition(ResidentContextLoader* manager, u32 value, u32 option_a, u8 policy)
+static inline void allocate_requests(FieldContextResourceLoader* loader, s32 count)
 {
-    manager->policy_pending = 1;
-    manager->policy_delay = 30.0f;
-    static_cast<FieldResourceLoaderList*>(g_field_context_ref->context->loader_list)->field_request_loader_removal(1);
-    FieldContextResourceLoader* loader = new FieldContextResourceLoader;
-
     if (loader->unk30_0)
     {
         if (loader->requests != 0)
@@ -741,7 +716,7 @@ void* start_field_transition(ResidentContextLoader* manager, u32 value, u32 opti
             delete[] loader->requests;
         }
 
-        loader->requests = new (0) FieldSceneResourceRequest[3];
+        loader->requests = new (0) FieldSceneResourceRequest[count];
     }
     else
     {
@@ -752,20 +727,37 @@ void* start_field_transition(ResidentContextLoader* manager, u32 value, u32 opti
             delete[] loader->requests;
         }
 
-        loader->requests = new (0) FieldSceneResourceRequest[3];
+        loader->requests = new (0) FieldSceneResourceRequest[count];
         resident_exchange_allocation_heap(previous_heap);
     }
 
-    loader->request_capacity = 3;
-    loader->select_retain_policy(value, policy);
+    loader->request_capacity = count;
+}
 
-    if (option_a)
+/**
+ * @brief Start a field transition: create a context resource loader for a resource and queue it.
+ * @param loader Field loader whose preload pause is started.
+ * @param resource_index Field resource index.
+ * @param notify_loader Nonzero makes the field loader the new loader's completion callback.
+ * @param policy Auxiliary-file policy.
+ * @return The new loader, or null when it could not be created.
+ */
+void* start_field_transition(ResidentContextLoader* loader, u32 resource_index, u32 notify_loader, u8 policy)
+{
+    loader->preload_paused = 1;
+    loader->preload_pause_time = PRELOAD_PAUSE_TICKS;
+    static_cast<FieldResourceLoaderList*>(g_field_context_ref->context->loader_list)->field_request_loader_removal(1);
+    FieldContextResourceLoader* context_loader = new FieldContextResourceLoader;
+    allocate_requests(context_loader, FIELD_RECORD_KIND_COUNT);
+    context_loader->queue_field_requests(resource_index, policy);
+
+    if (notify_loader)
     {
-        loader->completion_callback = static_cast<FieldCallback*>(reinterpret_cast<FieldLoader*>(manager));
+        context_loader->completion_callback = static_cast<FieldCallback*>(reinterpret_cast<FieldLoader*>(loader));
     }
 
-    static_cast<FieldResourceLoaderList*>(g_field_context_ref->context->loader_list)->insert(loader);
-    return loader;
+    static_cast<FieldResourceLoaderList*>(g_field_context_ref->context->loader_list)->insert(context_loader);
+    return context_loader;
 }
 
 extern void* __vt__20FieldResourceRequest[];
@@ -791,7 +783,7 @@ FieldSceneResourceRequest* FieldSceneResourceRequest::init_record()
  * @param name Entry name.
  * @return The entry, or null when there is no current object or scene.
  */
-void* func_00258F30(FieldLoader* loader, const char* name)
+void* find_scene_camera_entry(FieldLoader* loader, const char* name)
 {
     FieldObject* current = loader->current_object;
 
@@ -818,14 +810,14 @@ float FieldLoader::lowest_ground_height(const FieldVec4A* position)
     float heights[8];
     FieldVec4A point = *position;
     s32 count = static_cast<FieldMapObject*>(current_object)->collect_heights(&point, heights, 0, 0);
-    float lowest = 3.4028235e38f;
+    float lowest = NO_HEIGHT;
 
     for (s32 i = 0; i < count; i++)
     {
         lowest = ee_min(lowest, heights[i]);
     }
 
-    if (lowest != 3.4028235e38f)
+    if (lowest != NO_HEIGHT)
     {
         return lowest;
     }
@@ -858,7 +850,7 @@ float FieldLoader::nearest_ground_height(const FieldVec4A* position)
     float heights[8];
     FieldVec4A point = *position;
     s32 count = static_cast<FieldMapObject*>(current_object)->collect_heights(&point, heights, 0, 1);
-    float nearest = 3.4028235e38f;
+    float nearest = NO_HEIGHT;
     float best = nearest;
 
     for (s32 i = 0; i < count; i++)
@@ -872,19 +864,19 @@ float FieldLoader::nearest_ground_height(const FieldVec4A* position)
         }
     }
 
-    if (nearest != 3.4028235e38f)
+    if (nearest != NO_HEIGHT)
     {
         return nearest;
     }
 
-    float lowest = 3.4028235e38f;
+    float lowest = NO_HEIGHT;
 
     for (s32 i = 0; i < count; i++)
     {
         lowest = ee_min(lowest, heights[i]);
     }
 
-    if (lowest != 3.4028235e38f)
+    if (lowest != NO_HEIGHT)
     {
         return lowest;
     }
@@ -916,7 +908,7 @@ bool FieldLoader::ground_height_within_step(const FieldVec4A* position, float* h
 
     if (count != 0)
     {
-        lowest = 3.4028235e38f;
+        lowest = NO_HEIGHT;
 
         for (i = 0; i < count; i++)
         {
@@ -926,7 +918,7 @@ bool FieldLoader::ground_height_within_step(const FieldVec4A* position, float* h
             }
         }
 
-        if (lowest != 3.4028235e38f)
+        if (lowest != NO_HEIGHT)
         {
             *height = lowest;
             found = true;
@@ -942,7 +934,7 @@ bool FieldLoader::ground_height_within_step(const FieldVec4A* position, float* h
  * @param object Model whose attachment decides the search, or null.
  * @return The chosen height, or zero without a current object.
  */
-float FieldLoader::func_00259270(const FieldVec4B* position, LibClass172000* object)
+float FieldLoader::ground_height_at(const FieldVec4B* position, LibClass172000* object)
 {
     FieldObject* current = current_object;
     float heights[8];
@@ -1008,7 +1000,7 @@ float FieldLoader::func_00259270(const FieldVec4B* position, LibClass172000* obj
     }
 
     s32 count = static_cast<FieldMapObject*>(current)->collect_heights(reinterpret_cast<FieldVec4A*>(&point), heights, 0, all);
-    float result = 3.4028235e38f;
+    float result = NO_HEIGHT;
 
     if (object && (((u32)object->type_id >> 4) & 0xF) == 1)
     {
@@ -1036,7 +1028,7 @@ float FieldLoader::func_00259270(const FieldVec4B* position, LibClass172000* obj
         }
     }
 
-    if (result != 3.4028235e38f)
+    if (result != NO_HEIGHT)
     {
         return result;
     }
@@ -1046,7 +1038,7 @@ float FieldLoader::func_00259270(const FieldVec4B* position, LibClass172000* obj
         result = ee_min(result, heights[i]);
     }
 
-    if (result != 3.4028235e38f)
+    if (result != NO_HEIGHT)
     {
         return result;
     }
@@ -1081,33 +1073,33 @@ static inline void load_program(void* owner, ResidentResourceHeader* source, s32
  * @param source Encoded resource.
  * @param index Overlay index; the slot used is index + 3.
  */
-void func_002595F0(void* owner, ResidentResourceHeader* source, s32 index)
+void load_program_overlay(void* owner, ResidentResourceHeader* source, s32 index)
 {
     load_program(owner, source, index);
 }
 
 /**
- * @brief Add every listed 'AAM' resource to the current map object's animations, under its key.
+ * @brief Add every listed 'MAA' resource to the current map object's animations, under its key.
  */
 void FieldLoader::register_aam_resources()
 {
-    FieldResourceList14* list = g_field_context_ref->context->archives;
-    FieldResourceListNode* node = &list->unk14;
+    FieldArchiveListView* list = g_field_context_ref->context->archives;
+    FieldResourceListNode* node = &list->sentinel;
 
     for (;;)
     {
         node = node->next;
 
-        if (&list->unk14 == node)
+        if (&list->sentinel == node)
         {
             break;
         }
 
         FieldResourceListEntry* entry = (FieldResourceListEntry*)node;
 
-        if (entry->unk1c == 0x4D4141)
+        if (entry->kind == 'MAA')
         {
-            static_cast<FieldMapObject*>(current_object)->add_animation(reinterpret_cast<void*>(RESIDENT_ALIGN_RESOURCE(entry->unk14)), entry->unk20);
+            static_cast<FieldMapObject*>(current_object)->add_animation(reinterpret_cast<void*>(RESIDENT_ALIGN_RESOURCE(entry->allocation)), entry->resource_key);
         }
     }
 }
@@ -1115,14 +1107,14 @@ void FieldLoader::register_aam_resources()
 /**
  * @brief Copy or decode every block of a loaded archive into the buffers set aside for it, and hand the blocks over.
  *
- * The buffers were allocated by func_0025A070 and are taken in the same order.
+ * The buffers were allocated by allocate_block_loaders and are taken in the same order.
  * @param resource Loaded archive.
  * @param unused Unused.
  * @param flag Zero copies 'ATRC' blocks packed, to be decoded later.
  * @param flags Scene load flags passed on with each map.
  * @return One, or zero when a block could not be decoded.
  */
-s32 FieldLoader::func_00259700(void* resource, u32 unused, u8 flag, u32 flags)
+s32 FieldLoader::install_archive_blocks(void* resource, u32 unused, u8 flag, u32 flags)
 {
     FieldArchive* archive = (FieldArchive*)resource;
     // TODO: The stack layout only matches with these shared by every case, so I guess the original declared them up here.
@@ -1154,7 +1146,7 @@ s32 FieldLoader::func_00259700(void* resource, u32 unused, u8 flag, u32 flags)
                     return 0;
                 }
 
-                func_00270EE0(reinterpret_cast<FieldState270EE0*>(objects[j]), reinterpret_cast<u32>(buffer), flags);
+                set_map_data(reinterpret_cast<FieldMapObjectDataView*>(objects[j]), reinterpret_cast<u32>(buffer), flags);
             }
 
             break;
@@ -1172,7 +1164,7 @@ s32 FieldLoader::func_00259700(void* resource, u32 unused, u8 flag, u32 flags)
                     return 0;
                 }
 
-                func_0026F670(objects[j], buffer, 0, 0);
+                set_map_shape_resource(objects[j], buffer, 0, 0);
             }
 
             break;
@@ -1190,7 +1182,7 @@ s32 FieldLoader::func_00259700(void* resource, u32 unused, u8 flag, u32 flags)
                     return 0;
                 }
 
-                static_cast<FieldMapObject*>(objects[j])->unk1d4 = buffer;
+                static_cast<FieldMapObject*>(objects[j])->animation_data = buffer;
             }
 
             break;
@@ -1299,7 +1291,7 @@ s32 FieldLoader::func_00259700(void* resource, u32 unused, u8 flag, u32 flags)
         {
             buffer = buffers[slot++];
             memcpy_guess((void*)RESIDENT_ALIGN_RESOURCE(buffer), archive->block(i), archive->entries[i].size);
-            func_0027BAF0(reinterpret_cast<FieldState2BAF0*>(g_field_context_ref->context->sounds), reinterpret_cast<u32>(buffer), 7);
+            upload_sound_file(reinterpret_cast<FieldSoundUploadView*>(g_field_context_ref->context->sounds), reinterpret_cast<u32>(buffer), 7);
             break;
         }
         case 'SCE':
@@ -1315,7 +1307,7 @@ s32 FieldLoader::func_00259700(void* resource, u32 unused, u8 flag, u32 flags)
                     return 0;
                 }
 
-                static_cast<FieldMapObject*>(objects[j])->unk1d8 = reinterpret_cast<u32>(buffer);
+                static_cast<FieldMapObject*>(objects[j])->script_data = reinterpret_cast<u32>(buffer);
             }
 
             FlushCache(0);
@@ -1336,9 +1328,9 @@ s32 FieldLoader::func_00259700(void* resource, u32 unused, u8 flag, u32 flags)
                         return 0;
                     }
 
-                    if (!lib_compare_bounded_strings((const char*)RESIDENT_ALIGN_RESOURCE(raw_buffer), D_31AAB0, 8))
+                    if (!lib_compare_bounded_strings((const char*)RESIDENT_ALIGN_RESOURCE(raw_buffer), g_smcd_library_signature, 8))
                     {
-                        static_cast<FieldMapObject*>(map_objects[j])->unk1dc = reinterpret_cast<u32>(raw_buffer);
+                        static_cast<FieldMapObject*>(map_objects[j])->script_messages = reinterpret_cast<u32>(raw_buffer);
                     }
                     else
                     {
@@ -1429,7 +1421,7 @@ s32 FieldLoader::allocate_block_loaders(FieldSceneResourceRequest* record, bool 
     s32 mapa_index;
     FieldArchive* archive = (FieldArchive*)record->buffer_address();
     FieldAnimatedActor* player = (FieldAnimatedActor*)g_field_context_ref->context->player;
-    FieldResourceList14* list = (FieldResourceList14*)g_field_context_ref->context->archives;
+    FieldArchiveListView* list = (FieldArchiveListView*)g_field_context_ref->context->archives;
 
     for (i = 0; i < archive->entry_count; i++)
     {
@@ -1566,7 +1558,7 @@ s32 FieldLoader::allocate_block_loaders(FieldSceneResourceRequest* record, bool 
                 block->allocation = buffer;
                 block->kind = block_kind;
                 block->resource_key = key & 0x0FFFFFFF;
-                block->unk49_0 = false;
+                block->persistent = false;
                 block->started = false;
                 block->key = -1;
                 this->buffers[this->buffer_count++] = (u8*)block;
@@ -1584,7 +1576,7 @@ s32 FieldLoader::allocate_block_loaders(FieldSceneResourceRequest* record, bool 
                 return 0;
             }
 
-            this->ground.unk48 = (u32)buffer;
+            this->ground.map_image = (u32)buffer;
             this->buffers[this->buffer_count++] = buffer;
             break;
         }
@@ -1650,7 +1642,7 @@ s32 FieldLoader::allocate_block_loaders(FieldSceneResourceRequest* record, bool 
 
             block->kind = block_kind;
             block->resource_key = block_key & 0x0FFFFFFF;
-            block->unk49_0 = first;
+            block->persistent = first;
             block->started = streamed;
             block->key = -1;
             this->buffers[this->buffer_count++] = (u8*)block;
@@ -1713,7 +1705,7 @@ s32 FieldLoader::allocate_block_loaders(FieldSceneResourceRequest* record, bool 
 
             block->kind = block_kind;
             block->resource_key = block_key & 0x0FFFFFFF;
-            block->unk49_0 = first;
+            block->persistent = first;
             block->started = streamed;
             block->key = -1;
             this->buffers[this->buffer_count++] = (u8*)block;
@@ -1781,7 +1773,7 @@ s32 FieldLoader::allocate_block_loaders(FieldSceneResourceRequest* record, bool 
             block->allocation = buffer;
             block->kind = block_kind;
             block->resource_key = block_key;
-            block->unk49_0 = first;
+            block->persistent = first;
             block->started = false;
             block->key = -1;
             this->buffers[this->buffer_count++] = (u8*)block;
@@ -1910,7 +1902,7 @@ s32 FieldLoader::allocate_block_loaders(FieldSceneResourceRequest* record, bool 
             block->allocation = buffer;
             block->kind = block_kind;
             block->resource_key = key & 0x0FFFFFFF;
-            block->unk49_0 = first;
+            block->persistent = first;
             block->started = false;
             block->key = -1;
             this->buffers[this->buffer_count++] = (u8*)block;
@@ -1978,7 +1970,7 @@ s32 FieldLoader::allocate_block_loaders(FieldSceneResourceRequest* record, bool 
             block->allocation = buffer;
             block->kind = block_kind;
             block->resource_key = block_key;
-            block->unk49_0 = first;
+            block->persistent = first;
             block->started = false;
             block->key = -1;
             this->buffers[this->buffer_count++] = (u8*)block;
@@ -1993,13 +1985,13 @@ s32 FieldLoader::allocate_block_loaders(FieldSceneResourceRequest* record, bool 
 /**
  * @brief Read the loader's buffers through its record handler, then free the buffer table.
  * @param record Request whose buffer is read.
- * @param unused Second argument for func_00259700.
- * @param flag Flag argument for func_00259700.
+ * @param unused Second argument for install_archive_blocks.
+ * @param flag Flag argument for install_archive_blocks.
  */
 void FieldLoader::read_buffers(FieldSceneResourceRequest* record, u32 unused, u8 flag)
 {
     read_record_buffers(record, 0, 1);
-    func_00259700((void*)record->buffer_address(), unused, flag, 0);
+    install_archive_blocks((void*)record->buffer_address(), unused, flag, 0);
     delete[] buffers;
     buffers = 0;
 }
@@ -2043,17 +2035,17 @@ s32 FieldLoader::read_record_buffers(FieldSceneResourceRequest* record, s8 mode,
 
     if (!buffers)
     {
-        buffers = (u8**)resident_heap_allocate(g_field_context_ref->context->field_heap, 0x800);
+        buffers = (u8**)resident_heap_allocate(g_field_context_ref->context->field_heap, BUFFER_TABLE_CAPACITY * sizeof(u8*));
     }
 
     if (!buffers)
     {
-        buffers = (u8**)resident_heap_allocate(g_field_context_ref->context->resident_heap, 0x800);
+        buffers = (u8**)resident_heap_allocate(g_field_context_ref->context->resident_heap, BUFFER_TABLE_CAPACITY * sizeof(u8*));
     }
 
     if (!buffers)
     {
-        buffers = (u8**)func_00433BE0(0x80, 0x800);
+        buffers = (u8**)func_00433BE0(0x80, BUFFER_TABLE_CAPACITY * sizeof(u8*));
     }
 
     if (!buffers)
@@ -2061,12 +2053,12 @@ s32 FieldLoader::read_record_buffers(FieldSceneResourceRequest* record, s8 mode,
         return 0;
     }
 
-    memset_guess(buffers, 0, 0x800);
+    memset_guess(buffers, 0, BUFFER_TABLE_CAPACITY * sizeof(u8*));
     buffer_count = 0;
 
     if (!allocate_block_loaders(record, mode == 0))
     {
-        for (s32 i = 0; i < 0x200; i++)
+        for (s32 i = 0; i < BUFFER_TABLE_CAPACITY; i++)
         {
             if (buffers[i])
             {
@@ -2088,7 +2080,7 @@ s32 FieldLoader::read_record_buffers(FieldSceneResourceRequest* record, s8 mode,
     return 1;
 }
 
-extern s16 D_30CE00[][4];
+extern s16 g_map_variant_rows[][4];
 extern LibShadowGround* g_floor_query;
 extern u8 D_001B6294;
 extern u8 D_001B61BC;
@@ -2096,23 +2088,12 @@ extern void* D_001B651C;
 extern void* D_001B6548;
 extern u32 D_001B6544;
 
-void func_00270F30(FieldMapObject* object, s32 mode, s32 skip_script);
+void setup_map_object(FieldMapObject* object, s32 mode, s32 skip_script);
 
 
-void func_00272230(void* object);
+void field_controllers_clear_state_bit(void* object);
 
 void func_32B880();
-
-/** Partial context object at offset 0x20: the flag bits at 0x34. */
-struct FieldContextOwner20
-{
-    u8 unk00[0x34];
-    u8 unk34_0_1 : 2;
-    u8 unk34_2 : 1;
-    u8 unk34_3 : 1;
-    u8 unk34_4 : 1;
-    u8 unk34_5_7 : 3;
-};
 
 /**
  * @brief Step the scene load: load each record in turn on the worker thread, build the scene objects, then restore the
@@ -2171,14 +2152,14 @@ void FieldLoader::step_scene_load()
     case 0:
         if (request->load_auxiliary)
         {
-            read_record_buffers(request->find_first_record_of_kind(2), 0, 0);
+            read_record_buffers(request->find_first_record_of_kind(FIELD_RECORD_AUXILIARY_FILE), 0, 0);
             return;
         }
 
         load_stage = 1;
     case 1:
     {
-        FieldSceneResourceRequest* record = resource_loader->find_first_record_of_kind(2);
+        FieldSceneResourceRequest* record = resource_loader->find_first_record_of_kind(FIELD_RECORD_AUXILIARY_FILE);
 
         if (record)
         {
@@ -2192,9 +2173,9 @@ void FieldLoader::step_scene_load()
             player->play_idle_motion();
         }
 
-        player->reset_state((load_options & 0x8000) != 0);
+        player->reset_state((load_options & LOAD_OPTION_KEEP_STATE) != 0);
 
-        if (!fades_in || (load_options & 0x4000000))
+        if (!fades_in || (load_options & LOAD_OPTION_RESTORED))
         {
             load_stage = 2;
         }
@@ -2208,13 +2189,13 @@ void FieldLoader::step_scene_load()
     {
         map_object_count = 1;
 
-        s16 id = D_30CE00[0][0];
+        s16 id = g_map_variant_rows[0][0];
 
-        for (s16* row = D_30CE00[0]; id != -1; row += 4, id = *row)
+        for (s16* row = g_map_variant_rows[0]; id != -1; row += 4, id = *row)
         {
             if (map_index == id)
             {
-                occluder_rows = (u32)row;
+                map_variant_row = (u32)row;
 
                 for (s32 j = 1; j < 4; j++)
                 {
@@ -2247,12 +2228,12 @@ void FieldLoader::step_scene_load()
         delete thread;
         thread = 0;
 
-        if (read_record_buffers(request->find_first_record_of_kind(1), 1, 0))
+        if (read_record_buffers(request->find_first_record_of_kind(FIELD_RECORD_MAP_FILE), 1, 0))
         {
             return;
         }
 
-        FieldListObject* capture = field_display()->unk5c4;
+        FieldListObject* capture = field_display()->texture_transition;
 
         if (capture)
         {
@@ -2261,19 +2242,19 @@ void FieldLoader::step_scene_load()
 
         request->release_requests();
         request->request_removal();
-        FieldClass150C10* callback = new FieldClass150C10;
+        FieldMapChange* callback = new FieldMapChange;
 
-        if (!(load_options & 0x8000))
+        if (!(load_options & LOAD_OPTION_KEEP_STATE))
         {
-            FieldClass150C10* current = g_field_context_ref->context->update_callback;
-            callback->setup_update_callback(current->unk1c, reinterpret_cast<const FieldVec4B*>(&current->unk20), current->unk30, current->unk34,
-                                            current->unk3c, current->unk08, 1);
+            FieldMapChange* current = g_field_context_ref->context->update_callback;
+            callback->start_map_change(current->map_index, reinterpret_cast<const FieldVec4B*>(&current->position), current->heading, current->start_heading,
+                                            current->mode, current->camera_name, 1);
         }
         else
         {
             FieldCamera* camera = static_cast<FieldCamera*>(g_field_context_ref->context->camera);
-            callback->setup_update_callback(map_index, reinterpret_cast<const FieldVec4B*>(&player->position),
-                          360.0f * (camera->unk30.unk140.y - camera->unk30.unk130) / TWO_PI, 0.0f, load_options, camera->camera_name, 1);
+            callback->start_map_change(map_index, reinterpret_cast<const FieldVec4B*>(&player->position),
+                          360.0f * (camera->motion.rotation.y - camera->motion.heading) / TWO_PI, 0.0f, load_options, camera->camera_name, 1);
         }
 
         field_set_update_callback(g_field_context_ref->context, callback);
@@ -2284,7 +2265,7 @@ void FieldLoader::step_scene_load()
     }
     case 3:
     {
-        FieldSceneResourceRequest* record = resource_loader->find_first_record_of_kind(1);
+        FieldSceneResourceRequest* record = resource_loader->find_first_record_of_kind(FIELD_RECORD_MAP_FILE);
 
         if (record)
         {
@@ -2294,7 +2275,7 @@ void FieldLoader::step_scene_load()
         delete thread;
         thread = 0;
 
-        if (read_record_buffers(request->find_first_record_of_kind(0), 2, 0))
+        if (read_record_buffers(request->find_first_record_of_kind(FIELD_RECORD_BASE_FILE), 2, 0))
         {
             return;
         }
@@ -2303,7 +2284,7 @@ void FieldLoader::step_scene_load()
     }
     case 4:
     {
-        FieldSceneResourceRequest* record = resource_loader->find_first_record_of_kind(0);
+        FieldSceneResourceRequest* record = resource_loader->find_first_record_of_kind(FIELD_RECORD_BASE_FILE);
 
         if (record)
         {
@@ -2319,8 +2300,8 @@ void FieldLoader::step_scene_load()
         request->release_requests();
         current_object = static_cast<FieldObject*>(map_objects[static_cast<s8>(map_object_index)]);
         FieldMapObject* object = static_cast<FieldMapObject*>(current_object);
-        func_00270F30(object, (load_options & 0x8000) != 0, 0);
-        void* ground = (void*)this->ground.unk48;
+        setup_map_object(object, (load_options & LOAD_OPTION_KEEP_STATE) != 0, 0);
+        void* ground = (void*)this->ground.map_image;
 
         if (ground)
         {
@@ -2338,28 +2319,28 @@ void FieldLoader::step_scene_load()
         }
 
         {
-            FieldResourceList14* list = g_field_context_ref->context->archives;
-            node = &list->unk14;
+            FieldArchiveListView* list = g_field_context_ref->context->archives;
+            node = &list->sentinel;
 
             for (;;)
             {
                 node = node->next;
 
-                if (&list->unk14 == node)
+                if (&list->sentinel == node)
                 {
                     break;
                 }
 
                 FieldResourceListEntry* entry = (FieldResourceListEntry*)node;
 
-                if (entry->unk1c == 0x4D4141)
+                if (entry->kind == 'MAA')
                 {
-                    static_cast<FieldMapObject*>(current_object)->add_animation(reinterpret_cast<void*>(RESIDENT_ALIGN_RESOURCE(entry->unk14)), entry->unk20);
+                    static_cast<FieldMapObject*>(current_object)->add_animation(reinterpret_cast<void*>(RESIDENT_ALIGN_RESOURCE(entry->allocation)), entry->resource_key);
                 }
             }
         }
 
-        if (load_options & 0x8000)
+        if (load_options & LOAD_OPTION_KEEP_STATE)
         {
             FieldMapShapeChannel* script = reinterpret_cast<FieldMapShapeChannel*>(object->shape_channel);
             script->move_source_nodes(&saved->list4);
@@ -2367,37 +2348,37 @@ void FieldLoader::step_scene_load()
 
             if (map_window)
             {
-                func_0024E860(reinterpret_cast<FieldOwner24E860*>(map_window), saved->unk8c0);
+                field_map_set_caption(reinterpret_cast<FieldMapWindowTexts*>(map_window), saved->map_caption_key);
             }
         }
 
         FieldCamera* camera = static_cast<FieldCamera*>(g_field_context_ref->context->camera);
 
-        if (load_options & 0x8000)
+        if (load_options & LOAD_OPTION_KEEP_STATE)
         {
-            func_00225790(camera, camera->camera_name, 3);
+            queue_named_camera_switch(camera, camera->camera_name, 3);
         }
         else
         {
-            func_00225790(camera, name, 3);
+            queue_named_camera_switch(camera, camera_name, 3);
         }
 
         reset_depth_range(camera);
-        FieldCameraMotion* motion = &camera->unk30;
+        FieldCameraMotion* motion = &camera->motion;
         motion->reset_motion();
-        FieldFollowMotion* follow = &camera->unk250;
+        FieldFollowMotion* follow = &camera->focus;
         follow->reset_motion();
 
-        if ((load_options & 0x4000) && object)
+        if ((load_options & LOAD_OPTION_START_AT_CAMERA) && object)
         {
-            u8* entry = (u8*)lib_find_camera_entry(static_cast<LibEntryManager*>(object->scene), name);
+            u8* entry = (u8*)lib_find_camera_entry(static_cast<LibEntryManager*>(object->scene), camera_name);
 
             if (entry && *(u8**)(entry + 0x210))
             {
                 player->set_position((const FieldVec4A*)(*(u8**)(entry + 0x210) + 0x20));
             }
         }
-        else if (!(load_options & 0x8000))
+        else if (!(load_options & LOAD_OPTION_KEEP_STATE))
         {
             player->set_position(&start_position);
             update_heading(player, start_heading, 0.0f);
@@ -2418,23 +2399,23 @@ void FieldLoader::step_scene_load()
         fade_from_black = true;
         show_title = fade_from_black;
 
-        if (load_options & 0x8000)
+        if (load_options & LOAD_OPTION_KEEP_STATE)
         {
             ResidentContext* context = g_field_context_ref->context;
             FieldCamera* controller = static_cast<FieldCamera*>(context->camera);
 
-            if (storage->unk17e4 == 1 && !(saved->unk8c8 & 0x100))
+            if (storage->battle_result == 1 && !(saved->unk8c8 & 0x100))
             {
-                func_00254230(context->menu_camera, 7, 2, 0.0f);
+                open_field_menu(context->menu_camera, 7, 2, 0.0f);
                 void* entries = resident_get_entry_table(resident_get_system());
                 LibSystemSettings* settings = reinterpret_cast<LibSystemSettings*>(resident_find_entry(entries, 1));
                 settings->continue_selected = 1;
                 resident_find_entry(entries, 3);
-                func_0020F230(field_display(), 0, 0x80000000, 0x80000000, 0, 0, 0, 0.0f, 0.0f, 0.0f);
+                start_screen_transition(field_display(), 0, 0x80000000, 0x80000000, 0, 0, 0, 0.0f, 0.0f, 0.0f);
 
                 if (g_field_context_ref->context->item_panel)
                 {
-                    *(float*)((u8*)g_field_context_ref->context->item_panel + 0x28) = -140.0f;
+                    reinterpret_cast<FieldItemPanel*>(g_field_context_ref->context->item_panel)->slide_x = -140.0f;
                 }
 
                 controller->mode = 0;
@@ -2444,11 +2425,11 @@ void FieldLoader::step_scene_load()
             else
             {
                 saved->return_object_lists();
-                g_field_context_ref->context->battle_area = saved->unk8d6;
+                g_field_context_ref->context->battle_area = saved->battle_area;
 
-                if (!(load_options & 0x4000000))
+                if (!(load_options & LOAD_OPTION_RESTORED))
                 {
-                    switch (storage->unk17e4)
+                    switch (storage->battle_result)
                     {
                     case 0:
                     {
@@ -2467,11 +2448,11 @@ void FieldLoader::step_scene_load()
                         break;
                     }
 
-                    LibClass3F5B80Buffer* battle = storage->buffer.buffer;
+                    LibClass3F5B80Buffer* battle = storage->battle_setup.buffer;
 
                     if (!(battle->unk0DC & 4))
                     {
-                        if (saved && saved->unk8d4 == -1)
+                        if (saved && saved->battle_music == -1)
                         {
                             ResidentContextSounds* music = g_field_context_ref->context->sounds;
 
@@ -2489,7 +2470,7 @@ void FieldLoader::step_scene_load()
                         else
                         {
                             g_field_context_ref->context->sounds->music_track = -1;
-                            func_0027CB20(g_field_context_ref->context->sounds, 120);
+                            restore_previous_music(g_field_context_ref->context->sounds, 120);
                         }
                     }
                     else if (!(battle->unk0DC & 2))
@@ -2507,74 +2488,74 @@ void FieldLoader::step_scene_load()
 
                     if (saved)
                     {
-                        static_cast<FieldContextOwner20*>(g_field_context_ref->context->disc_notice)->unk34_2 = saved->unk8ed_7;
+                        static_cast<FieldDiscNotice*>(g_field_context_ref->context->disc_notice)->unk34_2 = saved->unk8ed_7;
                     }
                 }
 
                 reinterpret_cast<FieldSoundList*>(g_field_context_ref->context->sounds)->restart_sounds();
-                step_ground_kind = saved->unk8ea;
-                step_sound_bank = saved->unk8eb;
+                step_ground_kind = saved->step_ground_kind;
+                step_sound_bank = saved->step_sound_bank;
                 field_display()->unk59c = saved->unk8ec;
-                reinterpret_cast<FieldRoot26FF70*>(object)->set_colour_modulation(reinterpret_cast<const LibVector4*>(&saved->unk7b0));
-                object->unk1cc = reinterpret_cast<u32>(saved->unk8a0);
-                object->unk1fa_1 = saved->unk8ee_1 != 0;
-                func_00270EB0(reinterpret_cast<FieldState270EE0*>(object), saved->unk8c4);
+                reinterpret_cast<FieldMapObjectShapeView*>(object)->set_colour_modulation(reinterpret_cast<const LibVector4*>(&saved->player_color_modulation));
+                object->door_settings = reinterpret_cast<u32>(saved->saved_markers);
+                object->shape_heights = saved->shape_heights != 0;
+                set_map_flags(reinterpret_cast<FieldMapObjectDataView*>(object), saved->player_map_flags);
 
                 if (controller->mode == 1)
                 {
-                    reinterpret_cast<LibUpdateList*>(controller->unk30.unk04)->append_node(new FieldMotionVectorCommand(0, saved->unk7d0), -1);
-                    reinterpret_cast<LibUpdateList*>(controller->unk250.unk04)->append_node(new FieldMotionVectorCommand(0, saved->unk7e0), -1);
+                    reinterpret_cast<LibUpdateList*>(controller->motion.commands)->append_node(new FieldSetTargetPositionCommand(0, saved->unk7d0), -1);
+                    reinterpret_cast<LibUpdateList*>(controller->focus.commands)->append_node(new FieldSetTargetPositionCommand(0, saved->unk7e0), -1);
                 }
-                else if (load_options & 0x4000000)
+                else if (load_options & LOAD_OPTION_RESTORED)
                 {
                     u32 flags = player->actor_flags;
                     player->actor_flags = flags | 2;
-                    player->set_position(&saved->unk7f0);
+                    player->set_position(&saved->player_position);
                     player->actor_flags = flags;
-                    memcpy_guess(player->shape_contacts, saved->unk830, 0x40);
-                    controller->unk250.move_to_target(1);
+                    memcpy_guess(player->shape_contacts, saved->player_shape_contacts, 0x40);
+                    controller->focus.move_to_target(1);
 
-                    if (saved->unk8e9 == 3)
+                    if (saved->camera_mode == 3)
                     {
                         controller->mode = 3;
-                        motion->unk50 = saved->unk800;
-                        follow->unk50 = saved->unk810;
+                        motion->target_offset = saved->unk800;
+                        follow->target_offset = saved->unk810;
                     }
 
-                    if (saved->unk8e9 == 1)
+                    if (saved->camera_mode == 1)
                     {
                         controller->mode = 1;
-                        reinterpret_cast<LibUpdateList*>(controller->unk30.unk04)->append_node(new FieldMotionVectorCommand(0, saved->unk7d0), -1);
-                        reinterpret_cast<LibUpdateList*>(controller->unk250.unk04)->append_node(new FieldMotionVectorCommand(0, saved->unk7e0), -1);
+                        reinterpret_cast<LibUpdateList*>(controller->motion.commands)->append_node(new FieldSetTargetPositionCommand(0, saved->unk7d0), -1);
+                        reinterpret_cast<LibUpdateList*>(controller->focus.commands)->append_node(new FieldSetTargetPositionCommand(0, saved->unk7e0), -1);
                     }
                 }
 
                 if (saved)
                 {
                     FieldDisplayScript* display = field_display();
-                    float unk600 = saved->unk870;
-                    display->unk5e0 = saved->unk7c0;
-                    display->unk5f0 = saved->unk820;
-                    display->unk600 = unk600;
-                    g_field_context_ref->context->action_prompt_disabled = saved->unk8ed_5;
+                    float unk600 = saved->return_camera_heading;
+                    display->return_position = saved->return_position;
+                    display->return_rotation = saved->return_rotation;
+                    display->return_camera_heading = unk600;
+                    g_field_context_ref->context->action_prompt_disabled = saved->action_prompt_disabled;
                 }
 
-                unkf5_4 = saved->unk8ed_6;
+                uses_scene_clear_color = saved->uses_scene_clear_color;
 
-                if (unkf5_4)
+                if (uses_scene_clear_color)
                 {
-                    u32 color = *(u32*)((u8*)object->scene + 0x98);
+                    u32 color = static_cast<LibScene*>(object->scene)->unk98;
                     g_display->set_clear_color(color & 0xFF, (color >> 8) & 0xFF, (color >> 16) & 0xFF, 0x7F);
                 }
 
-                g_field_context_ref->context->action_prompt_active = saved->unk8ee_0;
+                g_field_context_ref->context->action_prompt_active = saved->action_prompt_active;
 
-                if (load_options & 0x4000000)
+                if (load_options & LOAD_OPTION_RESTORED)
                 {
                     create_action_prompt(1);
                 }
 
-                func_0020F230(field_display(), 0, 0x80000000, 0x80000000, 0, 0, 0, 0.0f, 0.0f, 0.0f);
+                start_screen_transition(field_display(), 0, 0x80000000, 0x80000000, 0, 0, 0, 0.0f, 0.0f, 0.0f);
                 reinterpret_cast<FieldEffectList*>(g_field_context_ref->context->effects)->reset_objects();
                 static_cast<FieldLoaderManager*>(g_field_context_ref->context->loader_manager)->retire_loaders();
             }
@@ -2582,10 +2563,10 @@ void FieldLoader::step_scene_load()
             static_cast<LibRenderer*>(g_renderer)->unk4464->unkaf = saved->unk8ee_2;
             static_cast<LibRenderer*>(g_renderer)->unk4468->unkaf = saved->unk8ee_3;
             ResidentContextMenuCamera* fade = g_field_context_ref->context->menu_camera;
-            fade->unk34 = saved->receiver.unk00;
-            fade->unk38 = saved->receiver.unk04;
-            fade->unk3c = saved->receiver.unk08;
-            fade->unk40 = saved->receiver.unk0c;
+            fade->open_packet_offset = saved->receiver.unk00;
+            fade->open_packet = saved->receiver.unk04;
+            fade->close_packet_offset = saved->receiver.unk08;
+            fade->close_packet = saved->receiver.unk0c;
 
             if (saved)
             {
@@ -2596,10 +2577,10 @@ void FieldLoader::step_scene_load()
         else
         {
             ResidentContextMenuCamera* fade = g_field_context_ref->context->menu_camera;
-            fade->unk51_0 = 0;
+            fade->menu_locked = 0;
             fade->close_delay = 10.0f;
-            fade->unk34 = 0;
-            fade->unk3c = 0;
+            fade->open_packet_offset = 0;
+            fade->close_packet_offset = 0;
             fade->unk51_2 = 0;
             g_field_context_ref->context->battle_area = 0;
 
@@ -2610,17 +2591,17 @@ void FieldLoader::step_scene_load()
 
             step_ground_kind = 0;
             step_sound_bank = 0;
-            unkf5_4 = 0;
+            uses_scene_clear_color = 0;
             create_action_prompt(1);
 
-            if (current_object && static_cast<FieldMapObject*>(current_object)->unk1d8)
+            if (current_object && static_cast<FieldMapObject*>(current_object)->script_data)
             {
                 fade_from_black = false;
                 FieldDisplayScript* display = field_display();
 
                 if (!display->effects.transition)
                 {
-                    func_0020F230(display, 0, 0x80000000, 0x80000000, 0, 0, 0, 0.0f, 0.0f, 0.0f);
+                    start_screen_transition(display, 0, 0x80000000, 0x80000000, 0, 0, 0, 0.0f, 0.0f, 0.0f);
                 }
             }
         }
@@ -2631,7 +2612,7 @@ void FieldLoader::step_scene_load()
         {
             map_ready = 0;
             FieldLoaderStart* hold = new (0) FieldLoaderStart;
-            hold->unk1c_1 = fade_from_black;
+            hold->fade_in = fade_from_black;
             g_update_list->append_node(hold, -1);
         }
         else
@@ -2639,7 +2620,7 @@ void FieldLoader::step_scene_load()
             map_ready = 1;
         }
 
-        func_00272230(g_field_context_ref->context->context_loaders);
+        field_controllers_clear_state_bit(g_field_context_ref->context->controllers);
         static_cast<LibRenderer*>(g_renderer)->unk4458->unk9d = 1;
         ResidentContext* context = g_field_context_ref->context;
         g_frame_ticks = 1.0f;
@@ -2678,7 +2659,7 @@ void FieldLoader::step_scene_load()
 extern u8 D_001B65A0;
 extern u32 D_001B65B4;
 extern s32 D_001CFA64[];
-extern const char D_31AAC0[];
+extern const char g_loader_default_camera_name[];
 
 /**
  * @brief Start loading a scene: reset or restore the field context's state for it, stop sounds, flush the release
@@ -2686,9 +2667,9 @@ extern const char D_31AAC0[];
  * @param request Context resource loader for the scene.
  * @param position Start position, or null for the player's.
  * @param name Camera name, or null for the default.
- * @param value Value kept at offset 0x50.
+ * @param heading Start heading.
  */
-void FieldLoader::start_scene(FieldContextResourceLoader* request, const FieldVec4A* position, const char* name, float value)
+void FieldLoader::start_scene(FieldContextResourceLoader* request, const FieldVec4A* position, const char* name, float heading)
 {
     if (is_loading)
     {
@@ -2696,33 +2677,33 @@ void FieldLoader::start_scene(FieldContextResourceLoader* request, const FieldVe
     }
 
     func_004DBEE0(g_packet_queue, 0);
-    policy_pending = 0;
-    policy_delay = 0;
+    preload_paused = 0;
+    preload_pause_time = 0;
     map_index = request->resource_index;
-    ground.unk48 = 0;
+    ground.map_image = 0;
     FieldLoaderStorage* storage;
     FieldSavedState* saved;
     ResidentContext* context = g_field_context_ref->context;
     void* directory = resident_get_entry_table(resident_get_system());
     storage = reinterpret_cast<FieldLoaderStorage*>(resident_find_entry(directory, 6));
     saved = reinterpret_cast<FieldSavedState*>(resident_find_entry(directory, 5));
-    load_options = request->unk40;
-    map_object_index = D_303CB0[map_index].unk10;
+    load_options = request->load_options;
+    map_object_index = g_field_resources[map_index].map_variant;
     fades_in = 0;
 
     if (storage->state == 2 || storage->state == 6)
     {
         has_scripts = 0;
-        load_options |= 0x8000;
+        load_options |= LOAD_OPTION_KEEP_STATE;
 
         if (storage->state == 6)
         {
-            load_options |= 0x4000000;
+            load_options |= LOAD_OPTION_RESTORED;
             storage->state = 5;
         }
         else
         {
-            g_field_context_ref->context->script->list_window_result = storage->unk17e4;
+            g_field_context_ref->context->script->list_window_result = storage->battle_result;
         }
 
         D_001B65A0 = context->unkdf_0 != 0;
@@ -2735,17 +2716,17 @@ void FieldLoader::start_scene(FieldContextResourceLoader* request, const FieldVe
 
         g_field_context_ref->context->object_slots->field_register_object_slots();
         reinterpret_cast<FieldOccluder*>(g_field_context_ref->context->occluders)->rebuild_occluders();
-        g_fixed_frame_step = saved->unk8ed_0 != 0;
+        g_fixed_frame_step = saved->fixed_frame_step != 0;
         D_001B65B4 = saved->unk8bc;
         g_field_context_ref->context->unkd4 = saved->unk8bc;
-        g_field_context_ref->context->transition_callback = saved->unk8b0;
-        strcpy_guess(this->name, D_31AAC0);
+        g_field_context_ref->context->transition_callback = saved->transition_callback;
+        strcpy_guess(this->camera_name, g_loader_default_camera_name);
         g_field_context_ref->context->unkde_5 = saved->unk8ed_1;
         g_field_context_ref->context->unkdf_1 = saved->unk8ed_2;
     }
     else
     {
-        if ((request->unk40 >> 16) & 0xFF)
+        if ((request->load_options >> 16) & 0xFF)
         {
             fades_in = 1;
         }
@@ -2754,7 +2735,7 @@ void FieldLoader::start_scene(FieldContextResourceLoader* request, const FieldVe
             has_scripts = 0;
         }
 
-        load_options &= ~0x8000;
+        load_options &= ~LOAD_OPTION_KEEP_STATE;
         context->unkdf_0 = !(load_options & 1);
         D_001B65A0 = context->unkdf_0 != 0;
         static_cast<FieldEventShapeList*>(g_field_context_ref->context->event_shapes)->release_nodes();
@@ -2763,16 +2744,16 @@ void FieldLoader::start_scene(FieldContextResourceLoader* request, const FieldVe
         if (g_field_context_ref->context->item_panel)
         {
             reinterpret_cast<FieldItemPanel*>(g_field_context_ref->context->item_panel)
-                ->func_002D2210((load_options & 0x40) != 0);
+                ->on_map_load((load_options & 0x40) != 0);
         }
 
         g_field_context_ref->context->occluders->release_nodes();
-        g_field_context_ref->context->context_loaders->release_nodes();
+        g_field_context_ref->context->controllers->release_nodes();
         reinterpret_cast<FieldSoundList*>(g_field_context_ref->context->sounds)->release_nodes();
         ResidentContext* current = g_field_context_ref->context;
         ::operator delete(current->transition_callback);
         current->transition_callback = 0;
-        reinterpret_cast<FieldScript*>(g_field_context_ref->context->script)->func_00217AD0(0, 0, 0);
+        reinterpret_cast<FieldScript*>(g_field_context_ref->context->script)->load_script(0, 0, 0);
         field_set_display_blend(g_field_context_ref->context, 0.0f);
         g_field_context_ref->context->unkde_5 = 0;
         move_level(g_field_context_ref->context->sounds, 100.0f, 0.0f);
@@ -2787,11 +2768,11 @@ void FieldLoader::start_scene(FieldContextResourceLoader* request, const FieldVe
 
         if (name)
         {
-            strncpy_guess(this->name, name, 0x10);
+            strncpy_guess(this->camera_name, name, 0x10);
         }
         else
         {
-            strcpy_guess(this->name, D_31AAC0);
+            strcpy_guess(this->camera_name, g_loader_default_camera_name);
         }
 
         g_field_context_ref->context->unkdf_1 = 0;
@@ -2814,7 +2795,7 @@ void FieldLoader::start_scene(FieldContextResourceLoader* request, const FieldVe
         // TODO: The game passes the inverted flag as an int with no byte mask, which only this spelling gives; a plain
         // `!` adds one.
         g_field_context_ref->context->archives->destroy_listed((request->load_auxiliary != 0) ^ 1);
-        static_cast<FieldContextOwner20*>(g_field_context_ref->context->disc_notice)->unk34_4 = 1;
+        static_cast<FieldDiscNotice*>(g_field_context_ref->context->disc_notice)->hidden = 1;
     }
 
     s32 i;
@@ -2823,14 +2804,14 @@ void FieldLoader::start_scene(FieldContextResourceLoader* request, const FieldVe
 
     if (motion)
     {
-        motion->unk7c = 0;
+        motion->current = 0;
 
         for (i = 0; i < 2; i++)
         {
-            if (motion->unk80[i])
+            if (motion->cache[i])
             {
-                motion->unk80[i]->release();
-                motion->unk80[i] = 0;
+                motion->cache[i]->release();
+                motion->cache[i] = 0;
             }
         }
     }
@@ -2852,7 +2833,7 @@ void FieldLoader::start_scene(FieldContextResourceLoader* request, const FieldVe
 
     if (request->load_auxiliary)
     {
-        func_00204DC0(player);
+        create_object_scene(player);
     }
 
     if (position)
@@ -2864,7 +2845,7 @@ void FieldLoader::start_scene(FieldContextResourceLoader* request, const FieldVe
         start_position = player->position;
     }
 
-    start_heading = value;
+    start_heading = heading;
     resource_loader = request;
     is_loading = 1;
     request_complete = 0;
@@ -2937,38 +2918,6 @@ static inline float field_length(const FieldVec4B& v)
     return out.x;
 }
 
-/**
- * @brief Replace a context loader's request array.
- * @param loader Loader whose requests are replaced.
- * @param count Number of requests.
- */
-static inline void allocate_requests(FieldContextResourceLoader* loader, s32 count)
-{
-    if (loader->unk30_0)
-    {
-        if (loader->requests != 0)
-        {
-            delete[] loader->requests;
-        }
-
-        loader->requests = new (0) FieldSceneResourceRequest[count];
-    }
-    else
-    {
-        void* previous_heap = resident_exchange_allocation_heap(g_field_context_ref->context->field_heap);
-
-        if (loader->requests != 0)
-        {
-            delete[] loader->requests;
-        }
-
-        loader->requests = new (0) FieldSceneResourceRequest[count];
-        resident_exchange_allocation_heap(previous_heap);
-    }
-
-    loader->request_capacity = count;
-}
-
 /** @brief Run the loader: track the nearest preload area and keep its scene loaded, and fade the light colour. */
 void FieldLoader::update()
 {
@@ -2996,21 +2945,21 @@ void FieldLoader::update()
     {
         ResidentContextScript* script = context->script;
 
-        if (policy_pending && !(policy_delay <= 0.0f) && !script->event_active)
+        if (preload_paused && !(preload_pause_time <= 0.0f) && !script->event_active)
         {
             float ticks = g_frame_ticks;
-            policy_delay -= ticks;
+            preload_pause_time -= ticks;
 
-            if (policy_delay <= 0.0f)
+            if (preload_pause_time <= 0.0f)
             {
-                policy_delay = 0.0f;
-                policy_pending = 0;
+                preload_pause_time = 0.0f;
+                preload_paused = 0;
             }
         }
 
         FieldEventShapeList* shapes = static_cast<FieldEventShapeList*>(g_field_context_ref->context->event_shapes);
 
-        if (!policy_pending && shapes && shapes->node_count)
+        if (!preload_paused && shapes && shapes->node_count)
         {
             FieldVec4B player = static_cast<FieldObject*>(g_field_context_ref->context->player)->position;
             s32 count = shapes->node_count;
@@ -3055,8 +3004,8 @@ void FieldLoader::update()
                 float distance = field_length(offset);
                 bool inside = false;
 
-                if ((map_window && (map_window->values->flags & 1)) ||
-                    (static_cast<FieldMapObject*>(current_object)->unk1e0 & 0x1000))
+                if ((map_window && (map_window->map_image->flags & 1)) ||
+                    (static_cast<FieldMapObject*>(current_object)->map_flags & 0x1000))
                 {
                     inside = true;
                     bool marked = false;
@@ -3072,7 +3021,7 @@ void FieldLoader::update()
                             break;
                         }
 
-                        if (static_cast<FieldObject*>(object)->type_flags & 0x20)
+                        if (static_cast<FieldObject*>(object)->type_flags & FIELD_TYPE_ENEMY)
                         {
                             marked = true;
                             break;
@@ -3149,7 +3098,7 @@ void FieldLoader::update()
 
                     FieldResourceLoadTask* task = static_cast<FieldResourceLoadTask*>(static_cast<FieldListObject*>(node));
 
-                    if (task->get_load_kind() == 1 && index == static_cast<FieldContextResourceLoader*>(task)->resource_index)
+                    if (task->get_load_kind() == FIELD_LOAD_KIND_CONTEXT && index == static_cast<FieldContextResourceLoader*>(task)->resource_index)
                     {
                         lib_object_detach_owner(task);
                         // TODO: guessed. The walk's node is reused as the insert position; insert() gives other
@@ -3165,9 +3114,9 @@ void FieldLoader::update()
                 {
                     FieldContextResourceLoader* loader = new FieldContextResourceLoader;
 
-                    allocate_requests(loader, 3);
-                    loader->select_retain_policy(index, 0);
-                    loader->unk38 = areas[0];
+                    allocate_requests(loader, FIELD_RECORD_KIND_COUNT);
+                    loader->queue_field_requests(index, 0);
+                    loader->preload_area = areas[0];
                     node = reinterpret_cast<FieldListLinks*>(&static_cast<LibUpdateList&>(*loaders));
                     static_cast<LibUpdateList&>(*loaders).insert_node_after(node, loader, LibUpdateList::DEFAULT_NODE_KIND);
                 }
@@ -3189,7 +3138,7 @@ void FieldLoader::update()
 
                     FieldResourceLoadTask* task = static_cast<FieldResourceLoadTask*>(static_cast<FieldListObject*>(node));
 
-                    if (task->get_load_kind() == 2)
+                    if (task->get_load_kind() == FIELD_LOAD_KIND_BATTLE)
                     {
                         lib_object_detach_owner(task);
                         loaders->insert(task);
@@ -3247,10 +3196,10 @@ void FieldLoader::update()
 }
 
 /**
- * @brief Ask every listed type-1 loader to remove itself.
- * @return True when every type-1 loader was queued for removal.
+ * @brief Ask every listed context resource loader to remove itself.
+ * @return True when every context resource loader was queued for removal.
  */
-bool func_0025E420()
+bool remove_context_loaders()
 {
     FieldResourceLoaderList* manager = static_cast<FieldResourceLoaderList*>(g_field_context_ref->context->loader_list);
     FieldListLinks* current;
@@ -3268,7 +3217,7 @@ bool func_0025E420()
 
         node = node->next;
 
-        if (static_cast<FieldResourceLoadTask*>(current)->get_load_kind() == 1 &&
+        if (static_cast<FieldResourceLoadTask*>(current)->get_load_kind() == FIELD_LOAD_KIND_CONTEXT &&
             !static_cast<FieldResourceLoadTask*>(current)->request_removal())
         {
             result = false;
@@ -3300,29 +3249,29 @@ FieldLoader::FieldLoader()
 {
     current_object = 0;
     map_window = 0;
-    occluder_rows = 0;
-    ground_table = 0;
-    layer_table = 0;
+    map_variant_row = 0;
+    taken_script_data = 0;
+    taken_script_messages = 0;
     buffers = 0;
     thread = 0;
     map_objects[0] = 0;
     map_objects[1] = 0;
     map_objects[2] = 0;
     map_objects[3] = 0;
-    policy_pending = false;
+    preload_paused = false;
     has_scripts = false;
-    policy_pending = false;
+    preload_paused = false;
     unkf5_0 = false;
     is_loading = false;
     thread_active = false;
-    unkf5_4 = false;
+    uses_scene_clear_color = false;
     map_ready = false;
     map_index = 0;
     light_scale_time = 0;
     step_ground_kind = 0;
     step_sound_bank = 0;
     ground.unk44 = 0;
-    policy_delay = 0;
+    preload_pause_time = 0;
     map_object_count = 0;
     semaphore.create(1, 1);
     D_001B61B4 = &ground;

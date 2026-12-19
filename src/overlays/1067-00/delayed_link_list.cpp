@@ -39,7 +39,7 @@ inline LibClass173050::~LibClass173050()
 }
 
 /** @brief Destroy the link list. */
-FieldClass157400::~FieldClass157400()
+FieldDelayedLinkList::~FieldDelayedLinkList()
 {
 }
 
@@ -57,13 +57,13 @@ inline LibClass173070::~LibClass173070()
  * @brief Report the list kind.
  * @return Five.
  */
-s32 FieldClass157400::get_default_list_kind()
+s32 FieldDelayedLinkList::get_default_list_kind()
 {
     return 5;
 }
 
 /** @brief Count the start delay down, then update the links. */
-void FieldClass157400::update()
+void FieldDelayedLinkList::update()
 {
     float previous = delay;
 

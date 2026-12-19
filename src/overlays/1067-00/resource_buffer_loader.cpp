@@ -12,7 +12,7 @@
 #include "main/utility.h"
 
 /** @brief Destroy the object. */
-FieldClass15B1D0::~FieldClass15B1D0()
+FieldProgramExit::~FieldProgramExit()
 {
 }
 
@@ -20,13 +20,13 @@ FieldClass15B1D0::~FieldClass15B1D0()
  * @brief Report this object's default list kind.
  * @return Always 9.
  */
-s32 FieldClass15B1D0::get_default_list_kind()
+s32 FieldProgramExit::get_default_list_kind()
 {
     return 9;
 }
 
 /** @brief Detach the object and add it to the resident release queue. */
-void FieldClass15B1D0::release()
+void FieldProgramExit::release()
 {
     lib_object_detach_owner(this);
     resident_enqueue_object(g_resident_release_queues, this);
@@ -40,7 +40,7 @@ struct FieldContextOwner2D4D80
 };
 
 /** @brief Run the field shutdown once the load has finished and a stop was requested. */
-void FieldClass15B1D0::update()
+void FieldProgramExit::update()
 {
     resident_get_entry_table(resident_get_system());
     ResidentContext* context = g_field_context_ref->context;
@@ -70,11 +70,11 @@ void FieldClass15B1D0::update()
         reinterpret_cast<FieldSoundList*>(g_field_context_ref->context->sounds)->release_nodes();
         static_cast<FieldEffectList*>(g_field_context_ref->context->effects)->release_nodes();
         static_cast<FieldEventShapeList*>(g_field_context_ref->context->event_shapes)->release_nodes();
-        g_field_context_ref->context->context_loaders->release_nodes();
+        g_field_context_ref->context->controllers->release_nodes();
         g_field_context_ref->context->occluders->release_nodes();
         g_field_context_ref->context->object_slots->field_clear_object_slots();
         manager->release_all_requests();
-        reinterpret_cast<FieldOccluder*>(g_field_context_ref->context->occluders)->func_002D4A30();
+        reinterpret_cast<FieldOccluder*>(g_field_context_ref->context->occluders)->release_occluders();
 
         FieldContextOwner2D4D80* owner = static_cast<FieldContextOwner2D4D80*>(g_field_context_ref->context->camera);
 
@@ -101,7 +101,7 @@ void FieldClass15B1D0::update()
         break;
     }
 
-    if (stage > 2 && stop_requested && receiver.done)
+    if (stage > 2 && field_released && receiver.done)
     {
         lib_object_detach_owner(this);
         release();
@@ -111,16 +111,16 @@ void FieldClass15B1D0::update()
 }
 
 /**
- * @brief Request a stop.
+ * @brief Note that the field change has released the field.
  * @param arg Unused.
  */
-void FieldClass15B1D0::on_notify(void* arg)
+void FieldProgramExit::on_notify(void* arg)
 {
-    stop_requested = 1;
+    field_released = 1;
 }
 
 /** @brief Queue resource 2 into a new buffer, add a FieldChangeRequest reporting here and start the level fade. */
-FieldClass15B1D0::FieldClass15B1D0()
+FieldProgramExit::FieldProgramExit()
 {
     receiver.done = 0;
     u32 size = (resident_get_resource_size(g_resource_archive, 2) + 0x7FF) & ~0x7FF;
@@ -129,13 +129,13 @@ FieldClass15B1D0::FieldClass15B1D0()
     resident_exchange_allocation_heap(previous_heap);
     resident_queue_resource_request(g_resource_queue, 2, buffer, 0x80000001, 0x34BC1, &receiver, size, 0, 1);
 
-    FieldChangeRequest* fade = new FieldChangeRequest(-1, 2);
-    fade->unk18 = this;
+    FieldChangeRequest* fade = new FieldChangeRequest(-1, FIELD_CHANGE_RELEASE_LOADER_NODES);
+    fade->done_callback = this;
     g_update_list->append_node(fade, -1);
 
     move_level(g_field_context_ref->context->sounds, 100.0f, 0.0f);
-    switch_music_track(reinterpret_cast<FieldSoundList*>(g_field_context_ref->context->sounds), -1, 0, 0);
+    switch_music_track(reinterpret_cast<FieldSoundList*>(g_field_context_ref->context->sounds), FIELD_MUSIC_NONE, 0, 0);
     g_field_context_ref->context->state_flags.exit_pending = 1;
-    stop_requested = 0;
+    field_released = 0;
     stage = 0;
 }

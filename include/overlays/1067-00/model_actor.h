@@ -9,7 +9,7 @@ struct FieldVec4A;
 class LibClass173990;
 class LibTransform;
 
-/** Partial base actor; the native constructor is 0x0024E420. */
+/** Actor that drives a named node of the current map's scene: it moves, shows, colours and animates the node. */
 class FieldProxyActor : public FieldActor
 {
 public:
@@ -26,12 +26,12 @@ public:
      */
     static void operator delete(void* object);
 
-    /** @brief Initialize the inherited actor and named-object state. */
+    /** @brief Start flying, with no node bound and the motion and animation stopped. */
     FieldProxyActor();
 
     virtual ~FieldProxyActor();
 
-    /** @brief Hand the bound object's word at 0x208 to the target, destroy the bound object, then run the base. */
+    /** @brief Give the node back its parent transform, destroy the actor's transform, then run the base. */
     virtual void release();
 
     /** @brief Update as a plain object until a scene node is set, then as an actor, posing the node unless that is off. */
@@ -57,95 +57,95 @@ public:
     virtual void unload(s32 value);
 
     /**
-     * @brief Override of virtual slot 0x30.
-     * @return Handler result.
+     * @brief Bind the named node of the current object's scene again and re-apply the stored colour and visibility.
+     * @return One when bound, zero when the current object has no scene.
      */
     virtual s32 reload();
 
     /**
-     * @brief Run the base handler with an optional new value at offset 0x88, then refresh the bound target.
-     * @param arg New value, or -1 to keep the current one.
+     * @brief Store a new blend mode unless it is -1, then apply the blend mode and colour to the node.
+     * @param arg New blend mode, or -1 to keep the current one.
      */
     virtual void apply_blend_mode(void* arg);
 
     /**
-     * @brief Save the hidden state if asked, then show or hide the bound target.
-     * @param enable Nonzero shows the target.
-     * @param update Nonzero stores the hidden state in bit 5 at offset 0x8C.
+     * @brief Save the hidden state if asked, then show or hide the node.
+     * @param enable Nonzero shows the node.
+     * @param update Nonzero stores the hidden state.
      */
     virtual void set_visible(u8 enable, s32 update);
 
-    /** @brief Base handler for virtual slot 0x3C. */
+    /** @brief Apply the motion step, then move the node to the actor's position, rotation and scale. */
     virtual void apply_motion();
 
     /**
-     * @brief Switch to state 3 with a new value, keeping the old state.
-     * @param setting New value.
+     * @brief Start following the motion track, keeping the old state to return to.
+     * @param setting Track options; bit 1 also turns the actor along the track.
      * @param value Unused.
      */
     virtual void set_motion_state(u8 setting, float value);
 
     /**
-     * @brief Apply flags to the bound target's scene entry.
-     * @param flags Flags passed to the shared handler.
+     * @brief Put the node and its descendants in a draw layer.
+     * @param flags Bit 0 clears the layer; otherwise the lowest set bit above it selects layer 1 to 32.
      */
     virtual void set_draw_layers(u32 flags);
 
     /**
-     * @brief Bind a transform: follow it with a new transform of this actor's own, reset that one, and create the
-     *        shape list if there is none.
-     * @param target Transform to follow.
+     * @brief Bind a node: parent it to a new transform of this actor's own, reset that one, and create the motion
+     *        track if there is none.
+     * @param target Node to bind.
      */
     virtual void bind_transform(LibTransform* target);
 
     /**
-     * @brief Bind a named resident object and copy its transform.
-     * @param name Object name.
+     * @brief Bind the named node of the current object's scene and take its position, rotation and scale.
+     * @param name Node name.
      * @return One when found, zero otherwise.
      */
-    s32 func_0024D1C0(const char* name);
+    s32 bind_named_node(const char* name);
 
     /**
      * @brief Show or hide a scene node and all its children, skipping nodes whose entry is flagged.
      * @param node Node to update.
      * @param enable Nonzero clears the hidden draw flag, zero sets it.
      */
-    void func_0024D2A0(LibTransform* node, u8 enable);
+    void set_node_tree_visible(LibTransform* node, u8 enable);
 
     /**
      * @brief Apply the actor's blend mode and color to a scene node and all its children, skipping nodes whose entry is
      *        flagged.
      * @param node Node to update.
      */
-    void func_0024D8B0(LibTransform* node);
+    void apply_node_tree_color(LibTransform* node);
 
     /**
      * @brief Pose a scene node and all its children at the actor's animation frame.
      * @param node Node to pose.
      */
-    void func_0024DA50(LibTransform* node);
+    void pose_node_tree(LibTransform* node);
 
     /**
-     * @brief Start or stop the animation on a node and its children.
-     * @param node Node to start from.
-     * @param stop Nonzero to stop the animation.
+     * @brief Skip a scene node and all its children in the actor's animation, or stop skipping them.
+     * @param node Node to change.
+     * @param stop Nonzero to skip the nodes.
      */
-    void func_0024DC50(LibTransform* node, bool stop);
+    void set_node_tree_skipped(LibTransform* node, bool stop);
 
-    FieldVec4A unk2f0;
+    FieldVec4A node_origin;
     FieldVec4A unk300;
-    LibTransform* unk310;
-    void* unk314;
-    void* unk318;
-    float unk31c;
-    char unk320[0x11];
+    LibTransform* bound_node;
+    void* node_scene;
+    void* node_animation;
+    float animation_time;
+    char node_name[0x11];
     u8 state;
     u8 previous_state;
-    u8 state_value;
-    u8 unk334_0 : 1;
-    u8 unk334_1 : 1;
-    u8 unk334_2 : 1;
-    u8 unk334_3 : 1;
+    u8 track_options;
+    u8 track_finished : 1;
+    u8 animation_running : 1;
+    u8 shown_on_map : 1;
+    u8 pose_frozen : 1;
     u8 unk334_4_7 : 4;
 };
 

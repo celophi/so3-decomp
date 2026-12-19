@@ -4,21 +4,24 @@
 #include "types.h"
 #include "overlays/1067-00/object_lists.h"
 
-/** Partial object whose word at 0x874 is the source FieldObject1573A0 hands on. */
+/** Partial FieldSavedState: the resource index of the field to go back to. */
 struct FieldObject1573A0Source
 {
     u8 unk00[0x874];
-    s32 unk874;
+    s32 resource_index;
 };
 
-/** Listed field object that waits for a button press, then clears the field and hands over to a FieldClass15B860, with vtable D_1573A0 in main data. */
-class FieldObject1573A0 : public FieldListObject, public FieldCallback
+/**
+ * Listed object that runs the invention info scene until a button press, then clears it and hands over to a
+ * FieldInventionInfoReturn that brings the field back, with vtable D_1573A0 in main data.
+ */
+class FieldInventionInfoWait : public FieldListObject, public FieldCallback
 {
 public:
-    /** @brief Start in state 0 with a five-tick delay, and mark the script as busy. */
-    FieldObject1573A0();
+    /** @brief Start in state 0 with a five-tick delay before the field's load, and mark the script as busy. */
+    FieldInventionInfoWait();
 
-    virtual ~FieldObject1573A0();
+    virtual ~FieldInventionInfoWait();
 
     /**
      * @brief Report the list kind this object goes in.
@@ -29,28 +32,31 @@ public:
     /** @brief Delete the object through its virtual destructor. */
     virtual void release();
 
-    /** @brief Run the delay, then the press, clear, hand-over and finish states. */
+    /**
+     * @brief Start loading the field to go back to once the delay ends; on a button press fade out, clear the scene's
+     * objects and hand over to a FieldInventionInfoReturn, then finish once the field is back.
+     */
     virtual void update();
 
     /**
-     * @brief Open the menu object on the camera controller and mark the hand-over as done.
+     * @brief Reopen the main menu once the field is back, and mark the return as done.
      * @param arg Unused.
      */
     virtual void on_notify(void* arg);
 
     /**
-     * @brief Set the source and mark the field context as busy.
-     * @param source Source object.
+     * @brief Set the kept field state to go back to, and mark the exit as requested by a button.
+     * @param source Field state FieldInventionInfoEnter kept.
      */
     void set_source(FieldObject1573A0Source* source);
 
     FieldObject1573A0Source* source;
     float timer;
-    float delay;
-    s32 unk24;
+    float load_delay;
+    s32 music_track;
     u8 state;
-    u8 delay_done : 1;
-    u8 handed_over : 1;
+    u8 load_started : 1;
+    u8 return_done : 1;
 };
 
 #endif

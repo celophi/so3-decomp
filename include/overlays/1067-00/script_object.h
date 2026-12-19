@@ -39,7 +39,7 @@ struct FieldDisplayEffects
     {
         FieldScreenTransition* transition;
         FieldListObject* objects[8];
-        FieldClass152600* transitions[8];
+        FieldColorTransition* transitions[8];
     };
 };
 
@@ -53,15 +53,15 @@ public:
 
     virtual void resolve_field_object_display_position(float x, float z, float* first, float* second, s32 identifier);
 
-    virtual void set_field_object_value(u8 event, u32 identifier, float value);
+    virtual void send_object_face_event(u8 event, u32 identifier, float value);
 
-    virtual s32 queue_field_request(s32 first, s32 second, s32 third, s32 fourth, s32 identifier, u32 flag);
+    virtual s32 queue_voice_line(s32 music, s32 voice, s32 text_length, s32 window, s32 key, u32 positional);
 
-    virtual void clear_field_requests(s8 index, u32 release);
+    virtual void stop_voices(s8 index, u32 release);
 
-    virtual s32 get_field_request_progress(s8 index);
+    virtual s32 get_voice_state(s8 index);
 
-    virtual s32 get_field_request_state(s8 index);
+    virtual s32 is_voice_playing(s8 index);
 
     virtual bool has_no_pending_field_work();
 
@@ -69,7 +69,7 @@ public:
 
     virtual void pass_voice(s32 slot, u32 key);
 
-    virtual s32 func_0020E4C0();
+    virtual s32 has_display_blend_node();
 
     /**
      * @brief Run the current script command through the command table.
@@ -84,7 +84,7 @@ public:
      * @brief Report whether the field may run its scripts.
      * @return One when the context has a map and no flag or pending work blocks it.
      */
-    virtual s32 func_00201520();
+    virtual s32 can_run_scripts();
 
     /** @brief Advance the script context unless the field is paused or has no object list. */
     virtual void update();
@@ -124,20 +124,20 @@ public:
      */
     u8 return_from_call(u32 count);
 
-    s32 func_001FEE30();
+    s32 show_script_label();
 
     FieldDisplayEffects effects;
-    FieldListObject* unk5c4;
-    LibContainer* unk5c8;
-    LibListObject* unk5cc;
-    FieldMovieSlot* unk5d0;
-    FieldListWindowOpener* unk5d4;
+    FieldListObject* texture_transition;
+    LibContainer* label;
+    LibListObject* movie;
+    FieldMovieSlot* movie_slot;
+    FieldEventSkipPrompt* event_skip_prompt;
     s32 unk5d8;
     u8 unk5dc[4];
-    FieldVec4A unk5e0;
-    FieldVec4A unk5f0;
-    float unk600;
-    u8 unk604_0 : 1;
+    FieldVec4A return_position;
+    FieldVec4A return_rotation;
+    float return_camera_heading;
+    u8 rising_message_open : 1;
     u8 unk604_1_7 : 7;
     u8 unk605[0xB];
 };

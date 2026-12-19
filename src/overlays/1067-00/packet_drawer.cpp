@@ -75,9 +75,9 @@ s32 FieldPacketBuilder::allocate_packet(s32 size)
         return 0;
     }
 
-    unk08 = new (0) FieldGsPacket(size);
+    gs_packet = new (0) FieldGsPacket(size);
 
-    if (!unk08)
+    if (!gs_packet)
     {
         return 0;
     }
@@ -85,31 +85,39 @@ s32 FieldPacketBuilder::allocate_packet(s32 size)
     return 1;
 }
 
+/** @brief Release the packet. */
 FieldPacketBuilder::~FieldPacketBuilder()
 {
-    if (unk08 != 0)
+    if (gs_packet != 0)
     {
-        delete unk08;
-        unk08 = 0;
+        delete gs_packet;
+        gs_packet = 0;
     }
 }
 
+/** @brief Start with no packet, a 96.0 width and a 5.0 height. */
 FieldPacketBuilder::FieldPacketBuilder()
 {
-    unk00 = 0;
-    unk1c = 0;
-    unk20 = 0;
-    unk24 = 0;
-    unk28 = 0;
+    draw_depth = 0;
+    screen_left = 0;
+    screen_top = 0;
+    screen_right = 0;
+    screen_bottom = 0;
     unk18 = 0;
     unk16 = 0;
     unk14 = 0;
-    unk04 = 0;
-    unk08 = 0;
+    parent_container = 0;
+    gs_packet = 0;
     unk0c = 96.0f;
     unk10 = 5.0f;
 }
 
+/**
+ * @brief Default packet draw hook.
+ * @param first Draw flag.
+ * @param depth Drawing depth.
+ * @param value Additional drawing value.
+ */
 void FieldPacketBuilder::draw_packet(u32 first, u32 depth, float value)
 {
 }

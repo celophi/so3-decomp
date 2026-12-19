@@ -5,13 +5,13 @@
 #include "overlays/1067-00/script_actor_commands.h"
 
 /** Timed pad vibration with an optional ramp of the large motor level; vtable D_1526A0. */
-class FieldPadVibration : public FieldClass1507A0
+class FieldPadVibration : public FieldScriptAttachment
 {
 public:
     /** @brief Use list key 4 and clear the motor levels and timers. */
     FieldPadVibration()
     {
-        unk18 = 4;
+        key = 4;
         reset();
     }
 

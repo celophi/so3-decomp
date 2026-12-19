@@ -715,14 +715,14 @@ void func_0028B240(FieldContext38* object)
  * @param first New first key.
  * @param second New second key.
  */
-void FieldClass157040::set_key_pair(s32 first, u32 second)
+void FieldChangeMovie::queue_movie(s32 first, u32 second)
 {
-    if (unk20 != first)
+    if (movie_index != first)
     {
-        unk20 = first;
-        unk24 = second;
-        unk30_0 = 1;
-        unk30_2 = 0;
+        movie_index = first;
+        field_index = second;
+        play_pending = 1;
+        change_requested = 0;
     }
 }
 
@@ -785,11 +785,11 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", func_0028BB
  * @param y Second float.
  * @param z Third float.
  */
-void FieldLookAt588::apply_look_at_settings(s32 index, u8 mode, u8 flags, float x, float y, float z)
+void FieldLookAtState::apply_look_at_settings(s32 index, u8 mode, u8 flags, float x, float y, float z)
 {
     if ((this->flags & 1) != (flags & 1))
     {
-        unk20.set(FieldVec4A(0.0f, 0.0f, 0.0f, 0.0f));
+        look_angles.set(FieldVec4A(0.0f, 0.0f, 0.0f, 0.0f));
     }
 
     if ((mode & 0xF) != 0xF)
@@ -807,14 +807,14 @@ void FieldLookAt588::apply_look_at_settings(s32 index, u8 mode, u8 flags, float 
     }
 
     this->flags = flags;
-    unk50 = x;
-    unk58 = 0;
-    unk5c = 0;
-    unk60 = y;
-    unk64 = z;
-    unk6e_0 = 0;
-    unk6e_1 = 0;
-    unk6e_2 = 0;
+    max_distance = x;
+    gesture_time = 0;
+    gesture_angle = 0;
+    turn_speed = y;
+    gesture_speed = z;
+    tracking = 0;
+    nod_rising = 0;
+    nod_falling = 0;
 }
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", func_0028C910);
@@ -829,19 +829,19 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", func_0028C9
  */
 void FieldFaceBlendState::set_mode_and_rates(float rate, float target, s32 mode)
 {
-    unk28 = rate == 0.0f ? 1.0f : rate;
-    unk2c = target;
+    blink_rate = rate == 0.0f ? 1.0f : rate;
+    eyelid_goal = target;
 
     if (this->mode == 9)
     {
-        unk24 = -unk30;
+        blink_timer = -eyelid_weight;
     }
 
     if (this->mode != 9 || mode != 8)
     {
         if (mode == 0 || mode >= 8)
         {
-            unk24 = 0.0f;
+            blink_timer = 0.0f;
         }
     }
 
@@ -865,18 +865,18 @@ FieldFaceBlendState* FieldFaceBlendState::init_for_actor(FieldAnimatedActor* act
     unk14 = 0;
     unk18 = 0;
     child = 0;
-    unk28 = 1.0f;
-    unk24 = -200.0f;
-    unk2c = 0.0f;
+    blink_rate = 1.0f;
+    blink_timer = -200.0f;
+    eyelid_goal = 0.0f;
     mode = 4;
     unk35[0] = 0;
     unk35[1] = 0;
-    unk37 = 0;
+    eye_row = 0;
 
     for (s32 i = 0; i < 2; i++)
     {
-        unk40[i] = FieldVec4A(0.0f, 0.0f, 0.0f, 0.0f);
-        unk60[i] = FieldVec4A(0.0f, 0.0f, 0.0f, 0.0f);
+        coordinates[i] = FieldVec4A(0.0f, 0.0f, 0.0f, 0.0f);
+        coordinate_rates[i] = FieldVec4A(0.0f, 0.0f, 0.0f, 0.0f);
     }
 
     return this;
@@ -1035,7 +1035,7 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", func_0028FC
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", func_0028FCF0);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", __ct__21FieldListWindowOpenerFv);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", __ct__20FieldEventSkipPromptFv);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", func_0028FE30);
 
@@ -1070,7 +1070,7 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", __dt__28Fie
 s32 FieldHandToUpdateListCommand::execute()
 {
     FieldActorCommandList* list = static_cast<FieldActorCommandList*>(owner);
-    FieldUpdateList* nodes = static_cast<FieldAnimatedActor*>(list->unk7c)->idle_commands;
+    FieldUpdateList* nodes = static_cast<FieldAnimatedActor*>(list->actor)->idle_commands;
 
     if (nodes != 0)
     {
@@ -1079,7 +1079,7 @@ s32 FieldHandToUpdateListCommand::execute()
         return 1;
     }
 
-    list->unk78 = 1.0f;
+    list->delay = 1.0f;
     return 0;
 }
 
@@ -1089,28 +1089,28 @@ s32 FieldHandToUpdateListCommand::execute()
  */
 s32 FieldPackedBytesCommand::execute()
 {
-    FieldCharacterActor* actor = static_cast<FieldCharacterActor*>(static_cast<FieldActorCommandList*>(owner)->unk7c);
+    FieldCharacterActor* actor = static_cast<FieldCharacterActor*>(static_cast<FieldActorCommandList*>(owner)->actor);
     FieldFaceBlendState* blend = actor->eye_blend;
-    FieldState5A0* part = actor->face;
+    FieldFaceCells* part = actor->face;
 
-    if ((unk20 & 1) && blend != 0)
+    if ((mask & 1) && blend != 0)
     {
-        blend->unk37 = unk1c;
+        blend->eye_row = values;
     }
 
-    if ((unk20 & 2) && part != 0)
+    if ((mask & 2) && part != 0)
     {
-        part->unk09 = unk1c >> 8;
+        part->row = values >> 8;
     }
 
-    if ((unk20 & 4) && blend != 0)
+    if ((mask & 4) && blend != 0)
     {
-        blend->set_mode_and_rates(0.0f, (u8)(unk1c >> 16), 9);
+        blend->set_mode_and_rates(0.0f, (u8)(values >> 16), 9);
     }
 
-    if ((unk20 & 8) && part != 0)
+    if ((mask & 8) && part != 0)
     {
-        part->unk0a = unk1c >> 24;
+        part->expression = values >> 24;
     }
 
     return 1;
@@ -1195,9 +1195,9 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", func_002909
  * @brief Set the owning actor's blend mode and rates when it has a blend state.
  * @return Always one.
  */
-s32 FieldClass1529B0::execute()
+s32 FieldSetEyeBlendModeCommand::execute()
 {
-    FieldCharacterActor* actor = static_cast<FieldCharacterActor*>(static_cast<FieldActorCommandList*>(owner)->unk7c);
+    FieldCharacterActor* actor = static_cast<FieldCharacterActor*>(static_cast<FieldActorCommandList*>(owner)->actor);
     FieldFaceBlendState* blend = actor->eye_blend;
 
     if (blend != 0)
@@ -1313,11 +1313,11 @@ s32 func_00291890(const FieldValueSource* object)
     return 1;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", execute__16FieldClass152BF0Fv);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", execute__31FieldRestartIdleCommandsCommandFv);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", execute__16FieldClass152C10Fv);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", execute__28FieldWaitIdleCommandsCommandFv);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", execute__16FieldClass152C30Fv);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", execute__29FieldStartIdleCommandsCommandFv);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", func_00291A70);
 
@@ -1337,7 +1337,7 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", func_00291E
  */
 s32 FieldTurnCommand::execute()
 {
-    FieldActor* actor = static_cast<FieldActorCommandList*>(owner)->unk7c;
+    FieldActor* actor = static_cast<FieldActorCommandList*>(owner)->actor;
 
     if (use_direction)
     {
@@ -1346,7 +1346,7 @@ s32 FieldTurnCommand::execute()
             direction.y = 0.0f;
         }
 
-        actor->apply_scaled_vector(&direction, duration / 60.0f);
+        actor->face_direction(&direction, duration / 60.0f);
         actor->facing = FieldVec4A(0.0f, 0.0f, 0.0f, 0.0f);
     }
     else
@@ -1368,11 +1368,11 @@ s32 func_00292070(const FieldTwoFloatValueSource* object)
  * @brief Pass the vector to the actor; FieldCharacterActor actors also get the value 10.
  * @return Always one.
  */
-s32 FieldSetVectorCommand::execute()
+s32 FieldSetPositionCommand::execute()
 {
-    FieldActor* actor = static_cast<FieldActorCommandList*>(owner)->unk7c;
+    FieldActor* actor = static_cast<FieldActorCommandList*>(owner)->actor;
 
-    actor->set_position(&value);
+    actor->set_position(&position);
 
     if (actor->type_flags & 8)
     {
@@ -1394,7 +1394,7 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", execute__16
 s32 FieldWaitMovementCommand::execute()
 {
     FieldActorCommandList* list = static_cast<FieldActorCommandList*>(owner);
-    FieldActor* actor = list->unk7c;
+    FieldActor* actor = list->actor;
 
     if (actor->type_flags & 8)
     {
@@ -1406,17 +1406,17 @@ s32 FieldWaitMovementCommand::execute()
         {
             if (mover->has_actor_flags(0x40))
             {
-                started_with_0x40 = 1;
+                started_in_event = 1;
             }
             else
             {
-                started_with_0x40 = 0;
+                started_in_event = 0;
             }
         }
 
-        if (!started_with_0x40 && mover->has_actor_flags(0x40))
+        if (!started_in_event && mover->has_actor_flags(0x40))
         {
-            list->unk78 = 10.0f;
+            list->delay = 10.0f;
             return 0;
         }
 
@@ -1479,13 +1479,13 @@ s32 FieldWaitMovementCommand::execute()
         {
             if (busy != 0)
             {
-                list->unk78 = 1.0f;
+                list->delay = 1.0f;
                 return 0;
             }
         }
         else if (wanted != 0 && busy == wanted)
         {
-            list->unk78 = 1.0f;
+            list->delay = 1.0f;
             return 0;
         }
     }
@@ -1493,7 +1493,7 @@ s32 FieldWaitMovementCommand::execute()
     {
         if (actor->is_moving())
         {
-            list->unk78 = 1.0f;
+            list->delay = 1.0f;
             return 0;
         }
     }
@@ -1516,7 +1516,7 @@ s32 func_00292480(FieldFlagCallback10* object)
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", func_002924C0);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", __ct__29FieldScalarInterpolateCommandFfUif);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", __ct__21FieldAlphaFadeCommandFfUif);
 
 /** Partial receiver with an object pointer at offset 0x7C. */
 struct FieldPointerAt7C
@@ -1563,7 +1563,7 @@ s32 FieldActorCommandList::is_finished()
         return FieldCommandList::is_finished();
     }
 
-    if (unk78 > 0.0f)
+    if (delay > 0.0f)
     {
         return 1;
     }
@@ -1573,7 +1573,7 @@ s32 FieldActorCommandList::is_finished()
         return 0;
     }
 
-    return static_cast<FieldCommandNode*>(reinterpret_cast<FieldListLinks*>(sentinel.next))->unk18 != 0x100AB;
+    return static_cast<FieldCommandNode*>(reinterpret_cast<FieldListLinks*>(sentinel.next))->code != 0x100AB;
 }
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", func_00292730);
@@ -1688,7 +1688,7 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", func_002949
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", func_00294A80);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", __dt__16FieldClass157240Fv);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", __dt__24FieldInventionInfoLoaderFv);
 
 /**
  * @brief Store ten in the receiver word when its predicate returns one.

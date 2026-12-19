@@ -1,4 +1,5 @@
 #include "include_asm.h"
+#include "angle.h"
 #include "ee.h"
 #include "main/resident_data.h"
 #include "overlays/lib/quaternion.h"
@@ -26,8 +27,6 @@
 
 // TODO: The transitions inline all six Lib base destructors, and so does the unit's ~LibTransformOwner copy.
 #pragma inline_depth(6)
-
-void func_4CEE30(float* vector);
 
 /**
  * @brief Run the base handler.
@@ -57,9 +56,8 @@ void FieldActor::release()
 
         FieldActor* actor = static_cast<FieldActor*>(current);
 
-        if (actor->type_flags & 0x2)
+        if (actor->type_flags & FIELD_TYPE_ACTOR)
         {
-
             if (actor->has_parent() && this == actor->parent)
             {
                 actor->attach_to_parent(0, 0, 0, false);
@@ -74,13 +72,13 @@ void FieldActor::release()
  * @brief Put a scene entry's model and every descendant's model in a draw layer.
  * @param object Receiver, passed down unchanged.
  * @param bits Remaining flag bits, passed down unchanged.
- * @param bucket Draw layer; zero clears the display manager.
+ * @param layer Draw layer; zero clears the display manager.
  * @param index Entry index.
- * @param table Scene with the entries.
+ * @param scene Scene with the entries.
  */
-void func_00226A50(void* object, u32 bits, u8 bucket, s32 index, void* table)
+void set_entry_draw_layer(void* object, u32 bits, u8 layer, s32 index, void* scene)
 {
-    LibEntryManager* manager = static_cast<LibEntryManager*>(table);
+    LibEntryManager* manager = static_cast<LibEntryManager*>(scene);
     LibManagedEntry* entry = &manager->entries[index];
 
     if (entry->unk00)
@@ -94,11 +92,11 @@ void func_00226A50(void* object, u32 bits, u8 bucket, s32 index, void* table)
 
         if (((u32)model->type_id >> 8) == 1)
         {
-            model->layer = bucket;
+            model->layer = layer;
 
-            if (bucket)
+            if (layer)
             {
-                model->display_manager = reinterpret_cast<LibSceneLayerTable*>(g_renderer)->get_display_manager(bucket);
+                model->display_manager = reinterpret_cast<LibSceneLayerTable*>(g_renderer)->get_display_manager(layer);
             }
             else
             {
@@ -111,23 +109,22 @@ void func_00226A50(void* object, u32 bits, u8 bucket, s32 index, void* table)
 
     for (s32 i = 0; i < count; i++)
     {
-        func_00226A50(object, bits, bucket, lib_get_entry_child_index(manager, index, i), table);
+        set_entry_draw_layer(object, bits, layer, lib_get_entry_child_index(manager, index, i), scene);
     }
 }
 
 /**
- * @brief Forward a flag word to func_00226A50: bit 0 passes bucket zero, otherwise the lowest set bit above bit 0
- * gives a bucket from 1 to 32.
+ * @brief Put a scene entry's model and every descendant's model in the draw layer that a flag word selects.
  * @param object Receiver.
- * @param flags Flag word.
+ * @param flags Bit 0 clears the layer; otherwise the lowest set bit above it selects layer 1 to 32.
  * @param index Entry index.
- * @param table Entry table.
+ * @param scene Scene with the entries.
  */
-void func_00226B90(void* object, u32 flags, s32 index, void* table)
+void set_entry_draw_layers(void* object, u32 flags, s32 index, void* scene)
 {
     if (flags & 1)
     {
-        func_00226A50(object, 0, 0, index, table);
+        set_entry_draw_layer(object, 0, 0, index, scene);
         return;
     }
 
@@ -138,9 +135,9 @@ void func_00226B90(void* object, u32 flags, s32 index, void* table)
         return;
     }
 
-    u8 bucket;
+    u8 layer;
 
-    for (bucket = 1; bucket <= 32; bucket++)
+    for (layer = 1; layer <= 32; layer++)
     {
         if (bits & 1)
         {
@@ -150,22 +147,21 @@ void func_00226B90(void* object, u32 flags, s32 index, void* table)
         bits >>= 1;
     }
 
-    func_00226A50(object, flags >> 1, bucket, index, table);
+    set_entry_draw_layer(object, flags >> 1, layer, index, scene);
 }
 
 /**
- * @brief Forward a flag word to func_00226A50 with the actor's entry: bit 0 passes bucket zero, otherwise the lowest
- * set bit above bit 0 gives a bucket from 1 to 32.
- * @param flags Flag word.
+ * @brief Put the actor's scene entry and its descendants in a draw layer.
+ * @param flags Bit 0 clears the layer; otherwise the lowest set bit above it selects layer 1 to 32.
  */
 void FieldActor::set_draw_layers(u32 flags)
 {
-    void* table = scene;
-    s32 index = lib_find_entry_index(static_cast<LibEntryManager*>(table), transform);
+    void* entries = scene;
+    s32 index = lib_find_entry_index(static_cast<LibEntryManager*>(entries), transform);
 
     if (flags & 1)
     {
-        func_00226A50(this, 0, 0, index, table);
+        set_entry_draw_layer(this, 0, 0, index, entries);
         return;
     }
 
@@ -176,9 +172,9 @@ void FieldActor::set_draw_layers(u32 flags)
         return;
     }
 
-    u8 bucket;
+    u8 layer;
 
-    for (bucket = 1; bucket <= 32; bucket++)
+    for (layer = 1; layer <= 32; layer++)
     {
         if (bits & 1)
         {
@@ -188,7 +184,7 @@ void FieldActor::set_draw_layers(u32 flags)
         bits >>= 1;
     }
 
-    func_00226A50(this, flags >> 1, bucket, index, table);
+    set_entry_draw_layer(this, flags >> 1, layer, index, entries);
 }
 
 /**
@@ -338,20 +334,18 @@ s32 FieldActor::attach_to_parent(FieldObject* parent, const char* name, s32 forc
     return 1;
 }
 
-/**
- * @brief Pass the actor's display offset and a packet word built from its key to the field display.
- */
-void FieldActor::submit_display_offset()
+/** @brief Run the actor's touch script. */
+void FieldActor::run_touch_script()
 {
     reinterpret_cast<FieldScript*>(g_field_context_ref->context->script)->select_packet(touch_script, (object_id << 16) | 0x204);
 }
 
-/** @brief Jump the field script to the actor's script offset with its event packet, then set flag 0x40. */
+/** @brief Run the actor's talk script, then set the in-event flag. */
 void FieldActor::run_event_script()
 {
     reinterpret_cast<FieldScript*>(g_field_context_ref->context->script)
         ->select_packet(talk_script, (object_id << 16) | 0x203);
-    actor_flags |= 0x40;
+    actor_flags |= ACTOR_FLAG_IN_EVENT;
 }
 
 void field_object_reload_resource(void* object)
@@ -460,8 +454,8 @@ float FieldActor::get_heading()
 }
 
 /**
- * @brief Copy the position, drop it to the ground unless held, then reset the cached position and motion.
- * @param value Vector to copy, or null to keep the current one.
+ * @brief Copy the position, drop it to the ground unless held, then reset the previous position and the motion.
+ * @param value New position, or null to keep the current one.
  */
 void FieldActor::set_position(const FieldVec4A* value)
 {
@@ -470,7 +464,7 @@ void FieldActor::set_position(const FieldVec4A* value)
         position = *value;
     }
 
-    if (!has_actor_flags(0x202))
+    if (!has_actor_flags(ACTOR_FLAG_ON_EDGE | ACTOR_FLAG_FLYING))
     {
         position.y = query_ground_height();
     }
@@ -483,15 +477,15 @@ void FieldActor::set_position(const FieldVec4A* value)
 /**
  * @brief Set the actor's rotation, aim its facing along the rotated z axis, and optionally interpolate the turn.
  * @param object Actor to update.
- * @param vector New rotation.
+ * @param rotation New rotation.
  * @param duration Interpolation duration; zero updates immediately.
  */
-void set_rotation_and_facing(void* object, const FieldVector2624* vector, float duration)
+void set_rotation_and_facing(void* object, const FieldVector2624* rotation, float duration)
 {
     FieldActor* actor = static_cast<FieldActor*>(object);
     LibMatrix44Value matrix;
 
-    actor->turn_target = *reinterpret_cast<const FieldVec4A*>(vector);
+    actor->turn_target = *reinterpret_cast<const FieldVec4A*>(rotation);
     vu0_start_microprogram_720_vf5(&actor->turn_target);
     matrix_row_vector(matrix, 3).x = 0.0f;
     matrix_row_vector(matrix, 3).y = 0.0f;
@@ -553,47 +547,47 @@ void update_heading(FieldActor* actor, float heading, float duration)
 }
 
 /**
- * @brief Build a four-float value, pass it through the library helper, and copy it to output.
- * @param unused0 Unused first argument.
- * @param unused1 Unused second argument.
- * @param output Destination for the four floats.
- * @param unused2 Unused float argument.
+ * @brief Build the rotation that faces a direction.
+ * @param object Unused.
+ * @param direction Direction to face.
+ * @param rotation Receives the rotation quaternion.
+ * @param z_angle Roll around the direction.
  */
-void func_002276F0(void* unused0, const void* unused1, float* output, float unused2)
+void rotation_facing_direction(void* object, const void* direction, float* rotation, float z_angle)
 {
-    float vector[4];
-    vector[0] = 0.0f;
-    vector[1] = 0.0f;
-    vector[2] = 0.0f;
-    vector[3] = 1.0f;
-    func_4CEE30(vector);
-    lib_quaternion_from_euler(reinterpret_cast<FieldVec4B*>(output), vector);
+    float angles[4];
+    angles[0] = 0.0f;
+    angles[1] = 0.0f;
+    angles[2] = 0.0f;
+    angles[3] = 1.0f;
+    lib_direction_angles_xz(reinterpret_cast<LibVector4*>(angles), static_cast<const LibVector4*>(direction), z_angle);
+    lib_quaternion_from_euler(reinterpret_cast<FieldVec4B*>(rotation), angles);
 }
 
 /**
  * @brief Turn the actor to face a direction, optionally interpolating it.
- * @param vector Direction to face.
- * @param duration Interpolation duration; zero updates immediately.
+ * @param direction Direction to face; w is the roll around it.
+ * @param duration Turn duration; zero turns immediately.
  */
-void FieldActor::apply_scaled_vector(const FieldVec4B* vector, float duration)
+void FieldActor::face_direction(const FieldVec4B* direction, float duration)
 {
-    FieldVec4A direction = *reinterpret_cast<const FieldVec4A*>(vector);
+    FieldVec4A heading = *reinterpret_cast<const FieldVec4A*>(direction);
     FieldVec4A angles;
-    direction.w = 1.0f;
+    heading.w = 1.0f;
 
-    if (has_actor_flags(0x2) && has_actor_flags(0x800000))
+    if (has_actor_flags(ACTOR_FLAG_FLYING) && has_actor_flags(ACTOR_FLAG_LEVEL_FACING))
     {
-        direction.y = 0.0f;
+        heading.y = 0.0f;
     }
 
-    float z_angle = vector->w;
+    float z_angle = direction->w;
     angles.x = 0.0f;
     angles.y = 0.0f;
     angles.z = 0.0f;
     angles.w = 1.0f;
-    lib_direction_angles_xz(reinterpret_cast<LibVector4*>(&angles), reinterpret_cast<LibVector4*>(&direction), z_angle);
+    lib_direction_angles_xz(reinterpret_cast<LibVector4*>(&angles), reinterpret_cast<LibVector4*>(&heading), z_angle);
     lib_quaternion_from_euler(reinterpret_cast<FieldVec4B*>(&turn_target), &angles.x);
-    facing = *reinterpret_cast<const FieldVec4A*>(vector);
+    facing = *reinterpret_cast<const FieldVec4A*>(direction);
 
     if (duration == 0.0f)
     {
@@ -621,14 +615,14 @@ float FieldActor::query_ground_height()
     FieldVec4B probe = reinterpret_cast<const FieldVec4B&>(position);
     probe.w = 1.0f;
 
-    if (has_actor_flags(0x100))
+    if (has_actor_flags(ACTOR_FLAG_AIRBORNE))
     {
         probe.y += 25.0f;
-        return scene->func_00259270(&probe, 0);
+        return scene->ground_height_at(&probe, 0);
     }
     else
     {
-        return scene->func_00259270(&probe, 0);
+        return scene->ground_height_at(&probe, 0);
     }
 }
 
@@ -665,22 +659,22 @@ void FieldActor::apply_motion()
 
     if (!parent)
     {
-        if (!field_motion_flag(this, 0xA00))
+        if (!field_motion_flag(this, ACTOR_FLAG_ON_EDGE | ACTOR_FLAG_RIGID_BODY))
         {
             float ground;
 
             if (!field_motion_flag(this, 0x8000000) &&
-                (field_length_squared(step) || field_motion_flag(this, 0x180) || !actor_kind))
+                (field_length_squared(step) || field_motion_flag(this, ACTOR_FLAG_AIRBORNE | ACTOR_FLAG_SNAP_TO_GROUND) || !actor_kind))
             {
                 ground = query_ground_height();
-                actor_flags &= ~0x80;
+                actor_flags &= ~ACTOR_FLAG_SNAP_TO_GROUND;
             }
             else
             {
                 ground = position.y;
             }
 
-            if (field_motion_flag(this, 2))
+            if (field_motion_flag(this, ACTOR_FLAG_FLYING))
             {
                 if (ground < position.y)
                 {
@@ -689,13 +683,13 @@ void FieldActor::apply_motion()
             }
             else
             {
-                if (field_motion_flag(this, 0x100))
+                if (field_motion_flag(this, ACTOR_FLAG_AIRBORNE))
                 {
                     fall_speed += 0.05f * (980.665f * g_frame_seconds);
                     fall_speed -= 0.01f * fall_speed * field_ticks();
                     float height = previous_position.y + fall_speed * field_ticks();
 
-                    if (height < ground || field_motion_flag(this, 0x1000000))
+                    if (height < ground || field_motion_flag(this, ACTOR_FLAG_FALL_THROUGH))
                     {
                         ground = height;
                     }
@@ -705,7 +699,7 @@ void FieldActor::apply_motion()
 
                         if (fall_speed < 1.0f)
                         {
-                            actor_flags &= ~0x100;
+                            actor_flags &= ~ACTOR_FLAG_AIRBORNE;
                             fall_speed = 0.0f;
                         }
                     }
@@ -725,7 +719,7 @@ void FieldActor::apply_motion()
         const LibTransform* transform = static_cast<const LibTransform*>(carrier->transform);
         FieldVec4B carrier_position;
 
-        if ((carrier->type_flags & 0x2100) || !transform)
+        if ((carrier->type_flags & (FIELD_TYPE_PROXY | FIELD_TYPE_TRACK)) || !transform)
         {
             carrier_position.set(static_cast<FieldObject*>(parent)->position);
         }
@@ -757,7 +751,7 @@ static inline float field_vector_length(const FieldVec4B& v)
 }
 
 /**
- * @brief Test whether the actor's vector at offset 0x1C0 is nonzero.
+ * @brief Test whether the actor's velocity is nonzero.
  * @param actor Actor to test.
  * @return True when x, y or z is nonzero.
  */
@@ -783,15 +777,15 @@ void FieldActor::resolve_collisions()
 {
     memset_guess(&wall_contact, 0, sizeof(wall_contact));
 
-    if (actor_flags & 0x200)
+    if (actor_flags & ACTOR_FLAG_ON_EDGE)
     {
         return;
     }
 
-    actor_flags &= ~0x20007000;
+    actor_flags &= ~(ACTOR_FLAG_PUSHED_OUT | ACTOR_FLAG_DEFLECTED | ACTOR_FLAG_HIT_MAP | ACTOR_FLAG_HIT_OBJECT);
     FieldShapedObject* scene = static_cast<FieldShapedObject*>(g_field_context_ref->context->loader->current_object);
 
-    if (!shape_channel || !scene || field_motion_flag(this, 8))
+    if (!shape_channel || !scene || field_motion_flag(this, ACTOR_FLAG_NO_COLLISION))
     {
         return;
     }
@@ -805,7 +799,7 @@ void FieldActor::resolve_collisions()
     D_001B6288 = actor_kind == 0 ? 2 : 1;
     D_001B628C = 0xFF;
     FieldShapeChannel* channel = scene->shape_channel;
-    FieldClass1515D0* other = shape_channel->get_shape();
+    FieldShapeResource* other = shape_channel->get_shape();
     position.w = 1.0f;
     displacement.w = 1.0f;
     correction.w = 1.0f;
@@ -814,13 +808,13 @@ void FieldActor::resolve_collisions()
     FieldVec4B trial_correction(0.0f, 0.0f, 0.0f, 0.0f);
     FieldVec4B trial_position = reinterpret_cast<const FieldVec4B&>(position);
 
-    if (!field_motion_flag(this, 0x202))
+    if (!field_motion_flag(this, ACTOR_FLAG_ON_EDGE | ACTOR_FLAG_FLYING))
     {
         if (field_length_squared(motion))
         {
             FieldVec4B probe = trial_position + motion;
             ResidentContextRef* ref = g_field_context_ref;
-            motion.y = reinterpret_cast<FieldLoader*>(ref->context->loader)->func_00259270(&probe, 0) - trial_position.y;
+            motion.y = reinterpret_cast<FieldLoader*>(ref->context->loader)->ground_height_at(&probe, 0) - trial_position.y;
 
             if (!(ee_abs(motion.y) <= 100.0f))
             {
@@ -851,7 +845,7 @@ void FieldActor::resolve_collisions()
             trial_correction = trial_position - reinterpret_cast<const FieldVec4B&>(position);
         }
 
-        actor_flags |= 0x20000000;
+        actor_flags |= ACTOR_FLAG_PUSHED_OUT;
     }
 
     FieldVec4B moved = trial_position + motion;
@@ -867,7 +861,7 @@ void FieldActor::resolve_collisions()
     }
 
     found = 0;
-    FieldListOwner94* list = reinterpret_cast<FieldListOwner94*>(this->owner);
+    FieldObjectManagerView* list = reinterpret_cast<FieldObjectManagerView*>(this->owner);
 
     if (!blocked)
     {
@@ -881,7 +875,7 @@ void FieldActor::resolve_collisions()
     }
     else
     {
-        const FieldShapeContact60& last = reinterpret_cast<const FieldShapeContact60&>(D_0050CB30);
+        const FieldActorContact& last = reinterpret_cast<const FieldActorContact&>(D_0050CB30);
         ground_contact = last;
     }
 
@@ -889,14 +883,14 @@ void FieldActor::resolve_collisions()
     {
         const FieldVec4B* zero = &FieldVec4B(0.0f, 0.0f, 0.0f, 0.0f);
         reinterpret_cast<FieldVec4B&>(correction).set(*zero);
-        const FieldShapeContact60& last = reinterpret_cast<const FieldShapeContact60&>(D_0050CB30);
-        FieldShapeContact60 hit = last;
+        const FieldActorContact& last = reinterpret_cast<const FieldActorContact&>(D_0050CB30);
+        FieldActorContact hit = last;
         FieldVec4B destination = motion + trial_correction;
 
-        if (!field_motion_flag(this, 0x200) && query_move(channel, other, reinterpret_cast<const FieldVec4A*>(&trial_position),
+        if (!field_motion_flag(this, ACTOR_FLAG_ON_EDGE) && query_move(channel, other, reinterpret_cast<const FieldVec4A*>(&trial_position),
                                                              reinterpret_cast<const FieldVec4A*>(&destination), reinterpret_cast<FieldVec4A*>(&motion), &found))
         {
-            actor_flags |= 0x4000;
+            actor_flags |= ACTOR_FLAG_DEFLECTED;
             reinterpret_cast<FieldVec4B&>(displacement).set(motion);
             const FieldVec4B* zero = &FieldVec4B(0.0f, 0.0f, 0.0f, 0.0f);
             trial_correction.set(*zero);
@@ -905,24 +899,24 @@ void FieldActor::resolve_collisions()
         {
             if (found)
             {
-                actor_flags |= 0x1000;
+                actor_flags |= ACTOR_FLAG_HIT_OBJECT;
             }
             else
             {
-                actor_flags |= 0x2000;
+                actor_flags |= ACTOR_FLAG_HIT_MAP;
             }
 
             FieldVec4B step = motion;
             bool moved_any = false;
 
-            if (!field_motion_flag(this, 2))
+            if (!field_motion_flag(this, ACTOR_FLAG_FLYING))
             {
                 step.y = 0.0f;
             }
 
             LibVector4 saved[12];
             float length;
-            func_45F2B0(hit.owner, hit.unk08);
+            func_45F2B0(hit.owner, hit.other_owner);
 
             for (;;)
             {
@@ -959,7 +953,7 @@ void FieldActor::resolve_collisions()
 
                 destination = trial_position + step;
                 vu0_load_vf8(&destination);
-                blocked = func_0045EA10(hit.record, static_cast<FieldShapeRecord20*>(hit.unk10));
+                blocked = func_0045EA10(hit.record, static_cast<FieldShapeRecord20*>(hit.other_record));
 
                 if (blocked)
                 {
@@ -1006,10 +1000,10 @@ void FieldActor::resolve_collisions()
 
             if (still && blocked && stuck)
             {
-                const FieldShapeContact60& last = reinterpret_cast<const FieldShapeContact60&>(D_0050CB30);
-                reinterpret_cast<FieldShapeContact60&>(wall_contact) = last;
+                const FieldActorContact& last = reinterpret_cast<const FieldActorContact&>(D_0050CB30);
+                reinterpret_cast<FieldActorContact&>(wall_contact) = last;
 
-                if (found && !(found->type_flags & 0x200))
+                if (found && !(found->type_flags & FIELD_TYPE_TREASURE_CHEST))
                 {
                     step.set(found->position);
                     reinterpret_cast<FieldVec4B&>(displacement) = reinterpret_cast<const FieldVec4B&>(position) - step;
@@ -1025,7 +1019,7 @@ void FieldActor::resolve_collisions()
                         float heading = func_00142148(displacement.z, displacement.x);
                         float radius = i == 0 ? 60.0f : 200.0f;
 
-                        while (!(turn <= -6.2831855f))
+                        while (!(turn <= -TWO_PI))
                         {
                             float angle = heading + turn;
                             offset.x = radius * lib_cosine_degree9(angle);
@@ -1085,7 +1079,7 @@ void FieldActor::resolve_collisions()
     static_cast<LibTransform*>(transform)->update_transform_matrix();
     reinterpret_cast<FieldVec4B&>(displacement) += trial_correction;
 
-    if (!field_motion_flag(this, 2))
+    if (!field_motion_flag(this, ACTOR_FLAG_FLYING))
     {
         displacement.y = 0.0f;
     }
@@ -1113,17 +1107,14 @@ void FieldActor::update()
     }
 }
 
-/**
- * @brief Copy the vector at 0x20 to 0x170, set the vectors at 0x180 and 0x190 to (0, 0, 0, 1), clear 0x1F0 and
- * flag bit 0, then call slot 30.
- */
+/** @brief Keep the current position, clear the displacement, correction, turn and flag bit 0, then the commands. */
 void FieldActor::stop_motion()
 {
     previous_position = position;
     displacement = FieldVec4A(0.0f, 0.0f, 0.0f, 1.0f);
     correction = FieldVec4A(0.0f, 0.0f, 0.0f, 1.0f);
     turn_duration = 0.0f;
-    actor_flags &= ~1;
+    actor_flags &= ~ACTOR_FLAG_ALPHA_FADING;
     clear_commands();
 }
 
@@ -1148,7 +1139,7 @@ FieldActor::~FieldActor()
 
     if (camera)
     {
-        camera->unk250.release_target(this);
+        camera->focus.release_target(this);
     }
 }
 
@@ -1165,10 +1156,10 @@ FieldActorMotionTrack::~FieldActorMotionTrack()
     saved_keys = 0;
 }
 
-/** @brief Start with no motion, unit scale, the command list owned by this actor, and type bit 0x2 set. */
+/** @brief Start with no motion, unit turn scale, no parent, the command list owned by this actor, and the actor type set. */
 FieldActor::FieldActor()
 {
-    commands.unk7c = this;
+    commands.actor = this;
     stop_motion();
     actor_flags = 0;
     motion_track = 0;
@@ -1188,5 +1179,5 @@ FieldActor::FieldActor()
     owns_shape_resource = 0;
     memset_guess(&ground_contact, 0, sizeof(ground_contact));
     memset_guess(parent_entry_name, 0, 0x11);
-    type_flags |= 2;
+    type_flags |= FIELD_TYPE_ACTOR;
 }

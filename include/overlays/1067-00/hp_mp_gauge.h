@@ -31,21 +31,21 @@ struct FieldScissorFloatPair
 };
 
 /** Partial FieldPacketBuilder with vtable D_159B50 in main data. */
-class FieldScissorPacketBuilder : public FieldPacketBuilder
+class FieldStatusGaugeBuilder : public FieldPacketBuilder
 {
 public:
     /** @brief Start with both pairs, the stored values and the scissor flag cleared. */
-    FieldScissorPacketBuilder()
+    FieldStatusGaugeBuilder()
     {
         unk30.x = unk30.y = 0;
         origin.x = origin.y = 0.0f;
         row_spacing = 0.0f;
         character_id = 0;
-        characters = 0;
+        party_records = 0;
         scissor_enabled = 0;
     }
 
-    virtual ~FieldScissorPacketBuilder();
+    virtual ~FieldStatusGaugeBuilder();
 
     /**
      * @brief Rebuild the packet: the contents, clipped to the scissor rectangle when one is set.
@@ -64,29 +64,30 @@ public:
      */
     void set_scissor(s32 x, s32 y, s32 width, s32 height);
 
-    void func_002BD370();
+    /** @brief Draw the character's HP and MP gauges and, left of the MP gauge, the experience gauge into the packet. */
+    void draw_gauges();
 
     /**
-     * @brief Store two float values.
-     * @param first First float.
-     * @param second Second float.
+     * @brief Place the gauges.
+     * @param x Left edge of the HP and MP gauges.
+     * @param y Top of the HP gauge.
      */
-    void func_002BDF60(float first, float second);
+    void set_gauge_origin(float x, float y);
 
     /**
-     * @brief Store a value and the display's centred bounds.
-     * @param value Stored halfword; zero leaves the state unchanged.
+     * @brief Pick the party member whose gauges are drawn and take the screen bounds from the display.
+     * @param id Character id; zero is rejected.
      * @param x Unused.
      * @param y Unused.
-     * @return True when the value was accepted.
+     * @return True when the character was accepted.
      */
-    bool func_002BDF70(u16 value, float x, float y);
+    bool set_gauge_character(u16 id, float x, float y);
 
     FieldScissorWordPair unk30;
     FieldScissorFloatPair origin;
     float row_spacing;
     u16 character_id;
-    s32 characters;
+    s32 party_records;
     u8 scissor_enabled;
     s32 scissor_x;
     s32 scissor_y;
@@ -94,13 +95,13 @@ public:
     s32 scissor_height;
 };
 
-/** Callback transform that draws through a FieldScissorPacketBuilder packet drawer at 0xC0. */
-class FieldClass159AB0 : public FieldClass1599E0, public FieldScissorPacketBuilder
+/** Callback transform that draws through a FieldStatusGaugeBuilder packet drawer at 0xC0. */
+class FieldStatusGauges : public FieldClass1599E0, public FieldStatusGaugeBuilder
 {
 public:
-    FieldClass159AB0();
+    FieldStatusGauges();
 
-    virtual ~FieldClass159AB0();
+    virtual ~FieldStatusGauges();
 
     /** @brief Mark the transform closed, then queue it for release. */
     virtual void destroy();

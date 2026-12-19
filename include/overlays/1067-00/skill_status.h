@@ -3,7 +3,7 @@
 
 #include "types.h"
 
-struct FieldProgressState;
-struct FieldState100;
+struct SkillStatusFadeView;
+struct SkillStatusTextView;
 
 #endif

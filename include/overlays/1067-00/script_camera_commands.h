@@ -13,20 +13,20 @@ struct FieldScriptCursorU32;
  * @param count Number of command operands.
  * @return Always one.
  */
-s32 set_context_bounds(FieldScriptCursorF32* cursor, u32 count);
+s32 set_camera_depth_range(FieldScriptCursorF32* cursor, u32 count);
 
 /**
  * @brief Pass two float operands to the current resident field object.
  * @param cursor Cursor holding the operands.
  * @return One.
  */
-s32 func_001F0620(FieldScriptCursorF32* cursor);
+s32 set_camera_sway(FieldScriptCursorF32* cursor);
 
 /**
  * @brief Reset two parts of the current resident field object.
  * @param unused Callback argument; unused.
  * @return One.
  */
-s32 func_001F0E40(void* unused);
+s32 restore_camera_view(void* unused);
 
 #endif

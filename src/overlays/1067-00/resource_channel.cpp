@@ -2,6 +2,7 @@
 #include "sdk/main/libc_guess_00137290.h"
 #include "overlays/1067-00/resource_channel.h"
 #include "sdk/main/libc_guess_0013A4C0.h"
+#include "main/decode.h"
 
 /** Resource blob header; the blob's byte size is its second word. */
 struct FieldResourceBlob155560
@@ -13,10 +14,10 @@ struct FieldResourceBlob155560
 /** @brief Free the resource copy, then destroy the inherited storage. */
 FieldBlobShapeChannel::~FieldBlobShapeChannel()
 {
-    if (unk14)
+    if (blob_copy)
     {
-        ::operator delete(unk14);
-        unk14 = 0;
+        ::operator delete(blob_copy);
+        blob_copy = 0;
     }
 }
 
@@ -31,18 +32,18 @@ void FieldBlobShapeChannel::update_channel()
  */
 void FieldBlobShapeChannel::copy_channel(FieldShapeChannel* other)
 {
-    u8* data = static_cast<FieldBlobShapeChannel*>(other)->unk10;
+    u8* data = static_cast<FieldBlobShapeChannel*>(other)->source_blob;
 
-    unk10 = data;
+    source_blob = data;
 
-    FieldResourceBlob155560* blob = reinterpret_cast<FieldResourceBlob155560*>(((u32)data + 0x7F) & ~0x7F);
+    FieldResourceBlob155560* blob = reinterpret_cast<FieldResourceBlob155560*>(RESIDENT_ALIGN_RESOURCE(data));
 
-    unk14 = static_cast<u8*>(memalign(0x80, blob->size));
+    blob_copy = static_cast<u8*>(memalign(RESIDENT_RESOURCE_ALIGNMENT, blob->size));
 
-    if (unk14)
+    if (blob_copy)
     {
-        memcpy_guess(reinterpret_cast<void*>(((u32)unk14 + 0x7F) & ~0x7F), blob, blob->size);
-        func_0045B210(this, reinterpret_cast<void*>(((u32)unk14 + 0x7F) & ~0x7F));
+        memcpy_guess(reinterpret_cast<void*>(RESIDENT_ALIGN_RESOURCE(blob_copy)), blob, blob->size);
+        func_0045B210(this, reinterpret_cast<void*>(RESIDENT_ALIGN_RESOURCE(blob_copy)));
     }
 }
 
@@ -53,17 +54,17 @@ void FieldBlobShapeChannel::copy_channel(FieldShapeChannel* other)
  */
 s32 FieldBlobShapeChannel::bind_blob(u8* data)
 {
-    unk10 = data;
+    source_blob = data;
 
-    FieldResourceBlob155560* blob = reinterpret_cast<FieldResourceBlob155560*>(((u32)data + 0x7F) & ~0x7F);
+    FieldResourceBlob155560* blob = reinterpret_cast<FieldResourceBlob155560*>(RESIDENT_ALIGN_RESOURCE(data));
 
-    unk14 = static_cast<u8*>(memalign(0x80, blob->size));
+    blob_copy = static_cast<u8*>(memalign(RESIDENT_RESOURCE_ALIGNMENT, blob->size));
 
-    if (!unk14)
+    if (!blob_copy)
     {
         return 0;
     }
 
-    memcpy_guess(reinterpret_cast<void*>(((u32)unk14 + 0x7F) & ~0x7F), blob, blob->size);
-    return func_0045B210(this, reinterpret_cast<void*>(((u32)unk14 + 0x7F) & ~0x7F));
+    memcpy_guess(reinterpret_cast<void*>(RESIDENT_ALIGN_RESOURCE(blob_copy)), blob, blob->size);
+    return func_0045B210(this, reinterpret_cast<void*>(RESIDENT_ALIGN_RESOURCE(blob_copy)));
 }

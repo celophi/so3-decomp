@@ -8,18 +8,30 @@
 #include "overlays/lib/code_widgets.h"
 #include "overlays/lib/game_state.h"
 
+enum
+{
+    WORKSHOP_INVENTOR_COUNT = 38,
+    WORKSHOP_FIRST_PARTY_INVENTOR = 29,
+    WORKSHOP_LINE_INVENTORS = 3,
+    WORKSHOP_RECIPE_SLOTS = 200,
+    WORKSHOP_FACTOR_SLOTS = 8,
+    WORKSHOP_REFINEMENT_CHANGES = 20,
+    WORKSHOP_COUNT = 12,
+    WORKSHOP_SKILL_COUNT = 9
+};
+
 // Resident library ABI spellings used by the Field overlay.
 extern ResidentObject1B64F8* g_game_state;
 
-extern const u16 D_32348E[];
+extern const u16 g_creation_skill_items[];
 
 void func_40C690(ResidentObject1B64F8* inventory);
 
 extern const LibRecord504AA0 D_504AA0[];
 
-extern const s16 D_3234A0[][20];
+extern const s16 g_factor_refinements[][WORKSHOP_REFINEMENT_CHANGES];
 
-extern const u8 D_32A280[20];
+extern const u8 g_refinement_chances[WORKSHOP_REFINEMENT_CHANGES];
 
 void func_40D1E0(ResidentObject1B64F8* inventory, ItemCreationAllocationRecord* record);
 
@@ -28,17 +40,17 @@ void func_40D260(ResidentObject1B64F8* inventory, ItemCreationAllocationRecord* 
 void func_40D2E0(ItemCreationAllocationRecord* record, u16 item_code, u8 modification_number, const u16* factors, bool new_item,
                             bool suppress_allocation_id);
 
-extern const u16 D_32A2A0[];
+extern const u16 g_upgrade_factors[];
 
 extern const u16 D_501EE0[][200];
 
-extern const u16 D_31C730[][7][200];
+extern const u16 g_party_inventor_recipes[][7][200];
 
 /** Resident view of the 38 inventor records that follow the item types. */
 struct TransactionInventors
 {
     u8 unk00[0x10D88];
-    FieldByteState0A inventors[38];
+    FieldInventorRecord inventors[WORKSHOP_INVENTOR_COUNT];
 };
 
 /** Six-byte NPC inventor record with its talent and one-based creation skill. */
@@ -48,7 +60,7 @@ struct TransactionInventorTalent
     u8 unk01;
     u8 talent;
     u8 skill;
-    s8 unk04;
+    s8 cost_percent;
     s8 unk05;
 };
 
@@ -59,7 +71,7 @@ struct TransactionPartyTalents
     u8 unk08;
     u8 unk09;
     u8 unk0a;
-    s8 unk0b;
+    s8 cost_percent;
     s8 unk0c;
 };
 
@@ -68,21 +80,21 @@ extern const TransactionInventorTalent D_501DA0[];
 extern const TransactionPartyTalents D_501E50[];
 
 /**
- * @brief Test whether a target entry is still taking part (its state is not three).
- * @param entry Target entry.
- * @return One unless the entry is in state three.
+ * @brief Test whether an inventor is still taking part in the line.
+ * @param entry Line inventor.
+ * @return One unless the inventor dropped out.
  */
-static inline u8 target_entry_active(const FieldStateTargetEntry* entry)
+static inline u8 target_entry_active(const FieldLineInventor* entry)
 {
-    return entry->unk1f != 3;
+    return entry->state != WORKSHOP_INVENTOR_DROPPED;
 }
 
 /**
- * @brief Add to a target's amount, keeping it at most 99999999.
+ * @brief Add to an inventor's amount, keeping it at most 99999999.
  * @param amount Amount to add.
- * @param target Target to credit.
+ * @param target Inventor to credit.
  */
-static inline void add_target_amount(u32 amount, FieldByteState0A* target)
+static inline void add_target_amount(u32 amount, FieldInventorRecord* target)
 {
     amount += target->unk00;
     target->unk00 = amount < 100000000 ? amount : 99999999;
@@ -95,7 +107,7 @@ static inline void add_target_amount(u32 amount, FieldByteState0A* target)
  */
 static inline u8 is_party_inventor(u8 inventor_id)
 {
-    return inventor_id >= 29;
+    return inventor_id >= WORKSHOP_FIRST_PARTY_INVENTOR;
 }
 
 /**
@@ -127,25 +139,25 @@ static inline u8 inventor_unk01(u8 inventor_id)
 {
     if (is_party_inventor(inventor_id))
     {
-        return party_talent_record(inventor_id - 29)->unk09;
+        return party_talent_record(inventor_id - WORKSHOP_FIRST_PARTY_INVENTOR)->unk09;
     }
 
     return inventor_talent_record(inventor_id - 1)->unk01;
 }
 
 /**
- * @brief Read an inventor's signed byte at 0x4 (NPC table) or 0xB (party table).
+ * @brief Read the percentage an inventor adds to a development's Fol cost.
  * @param inventor_id Inventor ID.
- * @return The byte.
+ * @return Signed percentage.
  */
-static inline s32 inventor_unk04(u8 inventor_id)
+static inline s32 inventor_cost_percent(u8 inventor_id)
 {
     if (is_party_inventor(inventor_id))
     {
-        return party_talent_record(inventor_id - 29)->unk0b;
+        return party_talent_record(inventor_id - WORKSHOP_FIRST_PARTY_INVENTOR)->cost_percent;
     }
 
-    return inventor_talent_record(inventor_id - 1)->unk04;
+    return inventor_talent_record(inventor_id - 1)->cost_percent;
 }
 
 /**
@@ -157,7 +169,7 @@ static inline s32 inventor_unk05(u8 inventor_id)
 {
     if (is_party_inventor(inventor_id))
     {
-        return party_talent_record(inventor_id - 29)->unk0c;
+        return party_talent_record(inventor_id - WORKSHOP_FIRST_PARTY_INVENTOR)->unk0c;
     }
 
     return inventor_talent_record(inventor_id - 1)->unk05;
@@ -170,7 +182,7 @@ static inline s32 inventor_unk05(u8 inventor_id)
  */
 static inline u8 valid_inventor_id(u8 inventor_id)
 {
-    return inventor_id >= 1 && inventor_id < 39;
+    return inventor_id >= 1 && inventor_id < WORKSHOP_INVENTOR_COUNT + 1;
 }
 
 /**
@@ -180,7 +192,7 @@ static inline u8 valid_inventor_id(u8 inventor_id)
  */
 static inline u8 valid_skill(u8 skill)
 {
-    return skill >= 1 && skill < 10;
+    return skill >= 1 && skill <= WORKSHOP_SKILL_COUNT;
 }
 
 /**
@@ -189,7 +201,7 @@ static inline u8 valid_skill(u8 skill)
  * @param inventor_id One-based inventor ID.
  * @return Inventor record.
  */
-static inline FieldByteState0A* inventor_record(ResidentObject1B64F8* inventory, u8 inventor_id)
+static inline FieldInventorRecord* inventor_record(ResidentObject1B64F8* inventory, u8 inventor_id)
 {
     return &reinterpret_cast<TransactionInventors*>(inventory)->inventors[inventor_id - 1];
 }
@@ -222,9 +234,9 @@ static inline s32 split_share(s32& difficulty, u8 count)
 }
 
 /**
- * @brief Forward the object to func_002FB840.
+ * @brief Release the new-item target's inventors.
  */
-void FieldStateTargets::func_002FAE00()
+void FieldLineTargets::release_new_item_target()
 {
     clear_and_update();
 }
@@ -234,13 +246,13 @@ void FieldStateTargets::func_002FAE00()
  */
 void FieldNewItemTarget::finish_items()
 {
-    if (unk3b0 > 0)
+    if (made_count > 0)
     {
-        u8 creator = unk80[unk3c4];
+        u8 creator = inventor_ids[lead_entry];
 
-        for (s32 index = 0; index < unk3b0; index++)
+        for (s32 index = 0; index < made_count; index++)
         {
-            reinterpret_cast<LibGameState*>(g_game_state)->func_0040CC70(unk3c8, 0, creator, 0, true);
+            reinterpret_cast<LibGameState*>(g_game_state)->func_0040CC70(item_type, 0, creator, 0, true);
         }
     }
 
@@ -253,17 +265,17 @@ void FieldNewItemTarget::finish_items()
  */
 s32 FieldNewItemTarget::advance_step()
 {
-    func_002FB8A0();
+    set_inventors_working();
     s32 result = 0;
 
     if (pay_cost())
     {
         s32 roll = resident_random_below(100);
-        s32 chance = unk68 - unk3bc;
+        s32 chance = talent - difficulty;
 
         if (roll < chance)
         {
-            unk3b0++;
+            made_count++;
             result = 1;
         }
 
@@ -271,8 +283,8 @@ s32 FieldNewItemTarget::advance_step()
     }
 
     finish_targets(result != 0);
-    unk60++;
-    unk88[1] = result;
+    step_count++;
+    status[1] = result;
     return result;
 }
 
@@ -287,36 +299,36 @@ s32 FieldNewItemTarget::advance_step()
  * @param skill One-based creation skill, or zero.
  * @return One on success, or zero for an invalid argument or when no recipe applies.
  */
-u8 func_002FAF50(FieldNewItemTarget* object, u8 workshop, u8 line, u8 first, u8 second, u8 third, u8 skill)
+u8 setup_new_item_target(FieldNewItemTarget* object, u8 workshop, u8 line, u8 first, u8 second, u8 third, u8 skill)
 {
-    FieldNewItemPick* pick = object->unk90;
+    FieldNewItemPick* pick = object->picks;
 
-    for (s32 index = 0; index < 200; index++, pick++)
+    for (s32 index = 0; index < WORKSHOP_RECIPE_SLOTS; index++, pick++)
     {
         pick->item_type = 0;
         pick->entry = 0;
     }
 
-    object->unk3b0 = object->unk3b4 = object->unk3b8 = object->unk3bc = object->unk3c0 = object->unk3c4 = 0;
-    object->unk3c8 = 0;
+    object->made_count = object->pick_count = object->chosen_pick = object->difficulty = object->base_difficulty = object->lead_entry = 0;
+    object->item_type = 0;
 
-    if (!object->setup_workshop(1, workshop, line, first, second, third, skill))
+    if (!object->setup_workshop(WORKSHOP_KIND_NEW_ITEM, workshop, line, first, second, third, skill))
     {
         return 0;
     }
 
-    FieldStateTargetEntry* entry = object->entries;
+    FieldLineInventor* entry = object->entries;
 
-    for (s32 index = 0; index < object->unk87; index++, entry++)
+    for (s32 index = 0; index < object->inventor_count; index++, entry++)
     {
         if (target_entry_active(entry))
         {
-            u8 inventor_id = entry->target->inventor_id;
+            u8 inventor_id = entry->inventor->inventor_id;
             const u16* recipes;
 
             if (is_party_inventor(inventor_id))
             {
-                recipes = D_31C730[(s32)inventor_id - 29][object->unk86 - 1];
+                recipes = g_party_inventor_recipes[(s32)inventor_id - WORKSHOP_FIRST_PARTY_INVENTOR][object->skill - 1];
             }
             else
             {
@@ -329,7 +341,7 @@ u8 func_002FAF50(FieldNewItemTarget* object, u8 workshop, u8 line, u8 first, u8 
             {
                 s32 count = 0;
 
-                for (s32 slot = 0; slot < 200; slot++, recipes++)
+                for (s32 slot = 0; slot < WORKSHOP_RECIPE_SLOTS; slot++, recipes++)
                 {
                     if (*recipes > 0 && !D_001B64F0[*recipes - 1].unused)
                     {
@@ -337,21 +349,21 @@ u8 func_002FAF50(FieldNewItemTarget* object, u8 workshop, u8 line, u8 first, u8 
                     }
                 }
 
-                entry->unk1d = count;
+                entry->recipe_count = count;
             }
         }
     }
 
-    pick = object->unk90;
+    pick = object->picks;
 
-    for (s32 slot = 0; slot < 200; slot++)
+    for (s32 slot = 0; slot < WORKSHOP_RECIPE_SLOTS; slot++)
     {
         u16 best_type = 0;
         s32 best_entry = 0;
         u32 best_roll = 0;
-        FieldStateTargetEntry* candidate = object->entries;
+        FieldLineInventor* candidate = object->entries;
 
-        for (s32 index = 0; index < object->unk87; index++, candidate++)
+        for (s32 index = 0; index < object->inventor_count; index++, candidate++)
         {
             if (target_entry_active(candidate) && candidate->recipes)
             {
@@ -376,40 +388,40 @@ u8 func_002FAF50(FieldNewItemTarget* object, u8 workshop, u8 line, u8 first, u8 
             pick->item_type = best_type;
             pick->entry = best_entry;
             pick++;
-            object->unk3b4++;
-            object->entries[best_entry].unk1e++;
+            object->pick_count++;
+            object->entries[best_entry].pick_count++;
         }
     }
 
-    if (object->unk3b4 == 0)
+    if (object->pick_count == 0)
     {
         return 0;
     }
 
-    object->unk3b8 = resident_random_below(object->unk3b4);
-    FieldNewItemPick* chosen = &object->unk90[object->unk3b8];
-    object->unk3c8 = chosen->item_type;
-    object->unk3c4 = chosen->entry;
-    FieldStateTargetEntry* other = object->entries;
+    object->chosen_pick = resident_random_below(object->pick_count);
+    FieldNewItemPick* chosen = &object->picks[object->chosen_pick];
+    object->item_type = chosen->item_type;
+    object->lead_entry = chosen->entry;
+    FieldLineInventor* other = object->entries;
 
-    for (s32 index = 0; index < object->unk87; index++, other++)
+    for (s32 index = 0; index < object->inventor_count; index++, other++)
     {
-        if (target_entry_active(other) && index != object->unk3c4 && other->unk1e <= other->unk1d / 3)
+        if (target_entry_active(other) && index != object->lead_entry && other->pick_count <= other->recipe_count / 3)
         {
-            other->unk1f = 3;
-            object->unk88[0]--;
+            other->state = WORKSHOP_INVENTOR_DROPPED;
+            object->status[0]--;
         }
     }
 
     object->total_amounts();
-    object->set_value_and_cost(func_414130(&g_game_state->item_types[object->unk3c8 - 1]) / 10);
-    s32 difficulty = D_001B64F0[object->unk3c8 - 1].creation_difficulty;
-    object->unk3bc = difficulty;
-    object->unk3c0 = difficulty;
+    object->set_value_and_cost(func_414130(&g_game_state->item_types[object->item_type - 1]) / 10);
+    s32 difficulty = D_001B64F0[object->item_type - 1].creation_difficulty;
+    object->difficulty = difficulty;
+    object->base_difficulty = difficulty;
     s32 lead;
     s32 share;
 
-    if (object->unk88[0] == 3)
+    if (object->status[0] == 3)
     {
         s32 odd = difficulty % 2;
         lead = difficulty / 2 + odd;
@@ -418,7 +430,7 @@ u8 func_002FAF50(FieldNewItemTarget* object, u8 workshop, u8 line, u8 first, u8 
         lead += odd;
         share = difficulty / 2;
     }
-    else if (object->unk88[0] == 2)
+    else if (object->status[0] == 2)
     {
         share = difficulty / 3;
         lead = difficulty - share;
@@ -429,63 +441,69 @@ u8 func_002FAF50(FieldNewItemTarget* object, u8 workshop, u8 line, u8 first, u8 
         share = 0;
     }
 
-    FieldStateTargetEntry* member = object->entries;
+    FieldLineInventor* member = object->entries;
 
-    for (s32 index = 0; index < object->unk87; index++, member++)
+    for (s32 index = 0; index < object->inventor_count; index++, member++)
     {
         if (target_entry_active(member))
         {
-            member->unk18 = index == object->unk3c4 ? lead : share;
+            member->difficulty_share = index == object->lead_entry ? lead : share;
         }
     }
 
     return 1;
 }
 
-u8 func_002FB510(const FieldStateTargets* object, u8 key)
+/**
+ * @brief Get the state of the inventor in a column of the line.
+ * @param object Line targets.
+ * @param column Inventor column.
+ * @return The inventor's state, or zero if no inventor works in that column.
+ */
+u8 get_inventor_state(const FieldLineTargets* object, u8 column)
 {
-    const u8 count = object->unk87;
-    u8 result = 0;
-    const FieldStateTargetEntry* entry = object->entries;
+    const u8 count = object->inventor_count;
+    u8 state = 0;
+    const FieldLineInventor* entry = object->entries;
 
     for (s32 i = 0; i < count; i++, entry++)
     {
-        if (key == entry->unk1c)
+        if (column == entry->column)
         {
-            result = entry->unk1f;
+            state = entry->state;
             break;
         }
     }
 
-    return result;
+    return state;
 }
 
 /**
- * @brief Clear the state of every populated target that is not in state three.
- * @param object Receiver containing the target entries.
+ * @brief Clear the state of every inventor still taking part in the line.
+ * @param object Line targets.
  */
-void func_002FB560(FieldStateTargets* object)
+void reset_inventor_states(FieldLineTargets* object)
 {
-    FieldStateTargetEntry* entry = object->entries;
+    FieldLineInventor* entry = object->entries;
 
-    for (s32 index = 0; index < object->unk87; index++, entry++)
+    for (s32 index = 0; index < object->inventor_count; index++, entry++)
     {
         if (target_entry_active(entry))
         {
-            entry->unk1f = 0;
+            entry->state = WORKSHOP_INVENTOR_IDLE;
         }
     }
 }
 
 /**
- * @brief Finish every target that is not in state three, crediting each target's amount on success.
+ * @brief Give every inventor still taking part the step's result, crediting each one's difficulty share on success.
  * @param succeeded Whether the step succeeded.
  */
-void FieldStateTargets::finish_targets(bool succeeded)
+void FieldLineTargets::finish_targets(bool succeeded)
 {
-    FieldStateTargetEntry* entry = entries;
+    FieldLineInventor* entry = entries;
 
-    for (s32 index = 0; index < unk87; index++, entry++)
+    for (s32 index = 0; index < inventor_count; index++, entry++)
     {
         if (target_entry_active(entry))
         {
@@ -493,33 +511,34 @@ void FieldStateTargets::finish_targets(bool succeeded)
 
             if (succeeded)
             {
-                add_target_amount(entry->unk18, entry->target);
+                add_target_amount(entry->difficulty_share, entry->inventor);
 
-                state = 1;
+                state = WORKSHOP_INVENTOR_SUCCEEDED;
             }
             else
             {
-                state = 2;
+                state = WORKSHOP_INVENTOR_FAILED;
             }
 
-            entry->unk1f = state;
+            entry->state = state;
         }
     }
 }
 
 /**
- * @brief Randomly reduce the targets' remaining amount at 0x68 by up to a fifth of the per-target amount at 0x6C.
+ * @brief When a roll below 200 beats the inventors' average unk6c, take one to a fifth of that average off the
+ * talent.
  */
-void FieldStateTargets::reduce_remaining_amounts()
+void FieldLineTargets::reduce_remaining_amounts()
 {
     s32 roll = resident_random_below(200);
-    s32 share = unk6c / unk87;
+    s32 share = unk6c / inventor_count;
 
     if (share < roll)
     {
-        s32 remaining = unk68 - (resident_random_below(share / 5) + 1);
+        s32 remaining = talent - (resident_random_below(share / 5) + 1);
 
-        unk68 = remaining > 0 ? remaining : 0;
+        talent = remaining > 0 ? remaining : 0;
     }
 }
 
@@ -543,90 +562,94 @@ bool ItemCreationTargetPrefix::pay_cost()
         fol = record->encoded_fol ^ 0x7CE3C7F7;
     }
 
-    if (fol >= unk78)
+    if (fol >= cost)
     {
-        fol -= unk78;
+        fol -= cost;
         set_checked_fol(record, fol);
         paid = true;
     }
     else
     {
-        unk88[2] = 1;
+        status[2] = 1;
     }
 
     return paid;
 }
 
 /**
- * @brief Clear every populated target's byte at 0xA, then run the game state update.
+ * @brief Clear every inventor's work state, then run the game state update.
  */
-void FieldStateTargets::clear_and_update()
+void FieldLineTargets::clear_and_update()
 {
-    FieldStateTargetEntry* entry = entries;
+    FieldLineInventor* entry = entries;
 
-    for (s32 index = 0; index < unk87; index++)
+    for (s32 index = 0; index < inventor_count; index++)
     {
-        entry->target->unk0a = 0;
+        entry->inventor->work_state = 0;
         entry++;
     }
 
     func_40C690(g_game_state);
 }
 
-void FieldStateTargets::func_002FB8A0()
+/**
+ * @brief Set every inventor's work state to working.
+ */
+void FieldLineTargets::set_inventors_working()
 {
-    FieldStateTargetEntry* entry = entries;
+    FieldLineInventor* entry = entries;
 
-    for (s32 index = 0; index < unk87; index++)
+    for (s32 index = 0; index < inventor_count; index++)
     {
-        entry->target->unk0a = 2;
+        entry->inventor->work_state = 2;
         entry++;
     }
 }
 
 /**
- * @brief Store the receiver's value at 0x70 and derive its Fol cost from it with a random markup.
+ * @brief Store the development's value and derive its Fol cost from it: the inventors' cost percentage plus a random
+ * 95 to 105 percent.
  * @param value Value to store.
  */
-void FieldStateTargets::set_value_and_cost(u32 value)
+void FieldLineTargets::set_value_and_cost(u32 value)
 {
-    unk70 = value;
+    this->value = value;
     u32 base;
     s32 total;
-    total = unk74;
-    base = unk70;
+    total = cost_percent;
+    base = this->value;
     s32 percent = total + (resident_random_below(11) + 95);
     s32 cost = 0.5f + base * (float)percent / 100.0f;
-    unk78 = cost > 0 ? cost : 1;
+    this->cost = cost > 0 ? cost : 1;
 }
 
 /**
- * @brief Total the active targets' amounts and store them in the receiver's totals.
+ * @brief Total the talents and other values of the inventors still taking part; owning the skill's item adds 20 talent.
  */
-void FieldStateTargets::total_amounts()
+void FieldLineTargets::total_amounts()
 {
     s32 first = 0;
     s32 second = 0;
     s32 third = 0;
     s32 fourth = 0;
-    FieldStateTargetEntry* entry = entries;
+    FieldLineInventor* entry = entries;
 
-    for (s32 i = 0; i < unk87; i++, entry++)
+    for (s32 i = 0; i < inventor_count; i++, entry++)
     {
         if (target_entry_active(entry))
         {
-            first += entry->unk08;
+            first += entry->talent;
             second += entry->unk0c;
-            third += entry->unk10;
+            third += entry->cost_percent;
             fourth += entry->unk14;
         }
     }
 
-    u8 kind = unk86;
+    u8 kind = skill;
 
     if (kind > 0 && kind < 8)
     {
-        s32 index = D_32348E[kind] - 1;
+        s32 index = g_creation_skill_items[kind] - 1;
         ItemCreationCategoryRecord* item = &g_game_state->item_types[index];
 
         if (item->inventory_count > 0)
@@ -635,10 +658,10 @@ void FieldStateTargets::total_amounts()
         }
     }
 
-    unk68 = first;
-    unk64 = first;
+    talent = first;
+    base_talent = first;
     unk6c = second;
-    unk74 = third;
+    cost_percent = third;
     unk7c = fourth;
 }
 
@@ -655,26 +678,26 @@ void FieldStateTargets::total_amounts()
  */
 u8 ItemCreationTargetPrefix::setup_workshop(u8 kind, u8 workshop, u8 line, u8 first, u8 second, u8 third, u8 skill)
 {
-    for (s32 index = 0; index < 3; index++)
+    for (s32 index = 0; index < WORKSHOP_LINE_INVENTORS; index++)
     {
-        FieldStateTargetEntry* entry = &entries[index];
-        entry->target = 0;
+        FieldLineInventor* entry = &entries[index];
+        entry->inventor = 0;
         entry->recipes = 0;
-        entry->unk08 = entry->unk0c = entry->unk10 = entry->unk14 = entry->unk18 = 0;
-        entry->unk1c = entry->unk1d = entry->unk1e = entry->unk1f = 0;
+        entry->talent = entry->unk0c = entry->cost_percent = entry->unk14 = entry->difficulty_share = 0;
+        entry->column = entry->recipe_count = entry->pick_count = entry->state = 0;
     }
 
-    unk60 = unk64 = unk68 = unk70 = unk78 = unk6c = 0;
-    unk74 = unk7c = 0;
+    step_count = base_talent = talent = value = cost = unk6c = 0;
+    cost_percent = unk7c = 0;
 
-    for (s32 index = 0; index < 3; index++)
+    for (s32 index = 0; index < WORKSHOP_LINE_INVENTORS; index++)
     {
-        unk80[index] = 0;
+        inventor_ids[index] = 0;
     }
 
-    unk83 = unk84 = unk85 = unk86 = unk87 = unk88[0] = 0;
-    unk88[1] = unk88[2] = 0;
-    u8 valid = workshop > 0 && workshop < 13;
+    this->kind = this->workshop = this->line = this->skill = inventor_count = status[0] = 0;
+    status[1] = status[2] = 0;
+    u8 valid = workshop > 0 && workshop <= WORKSHOP_COUNT;
 
     if (!valid)
     {
@@ -706,26 +729,26 @@ u8 ItemCreationTargetPrefix::setup_workshop(u8 kind, u8 workshop, u8 line, u8 fi
         return 0;
     }
 
-    unk83 = kind;
-    unk84 = workshop;
-    unk85 = line;
-    unk80[0] = first;
-    unk80[1] = second;
-    unk80[2] = third;
-    unk86 = skill;
-    FieldStateTargetEntry* entry = entries;
+    this->kind = kind;
+    this->workshop = workshop;
+    this->line = line;
+    inventor_ids[0] = first;
+    inventor_ids[1] = second;
+    inventor_ids[2] = third;
+    this->skill = skill;
+    FieldLineInventor* entry = entries;
 
-    for (s32 index = 0; index < 3; index++)
+    for (s32 index = 0; index < WORKSHOP_LINE_INVENTORS; index++)
     {
-        s32 id = unk80[index];
+        s32 id = inventor_ids[index];
 
         if (id != 0)
         {
-            FieldByteState0A* inventor = inventor_record(g_game_state, id);
-            entry->unk1c = index;
-            entry->target = inventor;
+            FieldInventorRecord* inventor = inventor_record(g_game_state, id);
+            entry->column = index;
+            entry->inventor = inventor;
             u8 talent = 0;
-            u8 valid_skill = unk86 > 0 && unk86 < 10;
+            u8 valid_skill = this->skill > 0 && this->skill <= WORKSHOP_SKILL_COUNT;
 
             if (valid_skill)
             {
@@ -733,34 +756,34 @@ u8 ItemCreationTargetPrefix::setup_workshop(u8 kind, u8 workshop, u8 line, u8 fi
 
                 if (is_party_inventor(inventor_id))
                 {
-                    talent = party_talent_record(inventor_id - 29)->talents[unk86 - 1];
+                    talent = party_talent_record(inventor_id - WORKSHOP_FIRST_PARTY_INVENTOR)->talents[this->skill - 1];
                 }
                 else
                 {
                     const TransactionInventorTalent* record = inventor_talent_record(inventor_id - 1);
 
-                    if (unk86 == record->skill)
+                    if (this->skill == record->skill)
                     {
                         talent = record->talent;
                     }
                 }
             }
 
-            entry->unk08 = talent;
+            entry->talent = talent;
             entry->unk0c = inventor_unk01(inventor->inventor_id);
-            entry->unk10 = inventor_unk04(inventor->inventor_id);
+            entry->cost_percent = inventor_cost_percent(inventor->inventor_id);
             entry->unk14 = inventor_unk05(inventor->inventor_id);
 
-            if (skill > 0 && entry->unk08 == 0)
+            if (skill > 0 && entry->talent == 0)
             {
-                entry->unk1f = 3;
+                entry->state = WORKSHOP_INVENTOR_DROPPED;
             }
             else
             {
-                unk88[0]++;
+                status[0]++;
             }
 
-            unk87++;
+            inventor_count++;
             entry++;
         }
     }
@@ -773,7 +796,7 @@ u8 ItemCreationTargetPrefix::setup_workshop(u8 kind, u8 workshop, u8 line, u8 fi
  * @param identifier One-based allocation identifier.
  * @return One when such a factor exists, otherwise zero (also for an invalid or free instance).
  */
-u8 func_002FBED0(s16 identifier)
+u8 can_refine_item(s16 identifier)
 {
     ItemCreationAllocationRecord* allocation = transaction_allocation(g_game_state, identifier);
 
@@ -784,7 +807,7 @@ u8 func_002FBED0(s16 identifier)
 
     s32 count = 0;
 
-    for (s32 index = 0; index < 8; index++)
+    for (s32 index = 0; index < WORKSHOP_FACTOR_SLOTS; index++)
     {
         s32 factor = func_0040D930(allocation, index);
 
@@ -803,9 +826,9 @@ u8 func_002FBED0(s16 identifier)
 }
 
 /**
- * @brief Forward the object to func_002FB840.
+ * @brief Release the refinement target's inventors.
  */
-void FieldStateTargets::func_002FBFC0()
+void FieldLineTargets::release_refinement_target()
 {
     clear_and_update();
 }
@@ -815,9 +838,9 @@ void FieldStateTargets::func_002FBFC0()
  */
 void FieldRefinementTarget::apply_factor_changes()
 {
-    if (unkb4 > 0)
+    if (changes_done > 0)
     {
-        ItemCreationAllocationRecord* record = unk90;
+        ItemCreationAllocationRecord* record = this->item;
         ResidentObject1B64F8* inventory = g_game_state;
         func_40D1E0(inventory, record);
         u16 code = record->definition_index() + 1;
@@ -830,7 +853,7 @@ void FieldRefinementTarget::apply_factor_changes()
         }
 
         item->modification_count = count;
-        func_40D2E0(record, code, count, unk96, true, false);
+        func_40D2E0(record, code, count, factors, true, false);
         func_40D260(inventory, record);
         reinterpret_cast<LibGameState*>(inventory)->func_0040D050(code);
     }
@@ -844,22 +867,22 @@ void FieldRefinementTarget::apply_factor_changes()
  */
 s32 FieldRefinementTarget::advance_step()
 {
-    if (unk88[1] == 2)
+    if (status[1] == 2)
     {
-        return unk88[1];
+        return status[1];
     }
 
-    func_002FB8A0();
+    set_inventors_working();
     s32 result = 0;
 
     if (pay_cost())
     {
-        u16* factor = &unk96[unkac[unkb4]];
-        const s16* changes = D_3234A0[*factor - 1];
-        u8 candidates[20];
+        u16* factor = &factors[change_slots[changes_done]];
+        const s16* changes = g_factor_refinements[*factor - 1];
+        u8 candidates[WORKSHOP_REFINEMENT_CHANGES];
         s32 count = 0;
 
-        for (s32 index = 0; index < 20; index++)
+        for (s32 index = 0; index < WORKSHOP_REFINEMENT_CHANGES; index++)
         {
             if (changes[index] != 0)
             {
@@ -869,9 +892,9 @@ s32 FieldRefinementTarget::advance_step()
 
         u8 pick = candidates[resident_random_below(count)];
         s32 change = changes[pick];
-        s32 threshold = D_32A280[pick];
+        s32 threshold = g_refinement_chances[pick];
         s32 roll = resident_random_below(200);
-        s32 chance = threshold + unk68 / 10;
+        s32 chance = threshold + talent / 10;
 
         if (roll < chance)
         {
@@ -890,9 +913,9 @@ s32 FieldRefinementTarget::advance_step()
             }
             else
             {
-                u16* slot = unk96;
+                u16* slot = factors;
 
-                for (s32 index = 0; index < 8; index++, slot++)
+                for (s32 index = 0; index < WORKSHOP_FACTOR_SLOTS; index++, slot++)
                 {
                     if (*slot == 0)
                     {
@@ -902,7 +925,7 @@ s32 FieldRefinementTarget::advance_step()
                 }
             }
 
-            if (++unkb4 >= unkb0)
+            if (++changes_done >= change_count)
             {
                 result = 2;
             }
@@ -912,8 +935,8 @@ s32 FieldRefinementTarget::advance_step()
     }
 
     finish_targets(result != 0);
-    unk60++;
-    unk88[1] = result;
+    step_count++;
+    status[1] = result;
     return result;
 }
 
@@ -929,26 +952,26 @@ s32 FieldRefinementTarget::advance_step()
  * @param identifier One-based allocation identifier of the item to refine.
  * @return One on success, or zero for an invalid argument or an item without a qualifying factor.
  */
-u8 func_002FC310(FieldRefinementTarget* object, u8 workshop, u8 line, u8 first, u8 second, u8 third, u8 skill, s16 identifier)
+u8 setup_refinement_target(FieldRefinementTarget* object, u8 workshop, u8 line, u8 first, u8 second, u8 third, u8 skill, s16 identifier)
 {
-    object->unk90 = 0;
-    object->unk94 = 0;
+    object->item = 0;
+    object->item_id = 0;
 
-    for (s32 index = 0; index < 8; index++)
+    for (s32 index = 0; index < WORKSHOP_FACTOR_SLOTS; index++)
     {
-        object->unk96[index] = 0;
+        object->factors[index] = 0;
     }
 
-    object->unka8 = 0;
+    object->factor_count = 0;
 
     for (s32 index = 0; index < 3; index++)
     {
-        object->unkac[index] = 0;
+        object->change_slots[index] = 0;
     }
 
-    object->unkb0 = object->unkb4 = 0;
+    object->change_count = object->changes_done = 0;
 
-    if (!object->setup_workshop(2, workshop, line, first, second, third, skill))
+    if (!object->setup_workshop(WORKSHOP_KIND_REFINEMENT, workshop, line, first, second, third, skill))
     {
         return 0;
     }
@@ -961,19 +984,19 @@ u8 func_002FC310(FieldRefinementTarget* object, u8 workshop, u8 line, u8 first, 
         return 0;
     }
 
-    object->unk90 = allocation;
-    object->unk94 = identifier;
+    object->item = allocation;
+    object->item_id = identifier;
     s32 count = 0;
     u32 total = 0;
     u8 slots[8];
 
-    for (s32 index = 0; index < 8; index++)
+    for (s32 index = 0; index < WORKSHOP_FACTOR_SLOTS; index++)
     {
-        s32 factor = object->unk96[index] = func_0040D930(object->unk90, index);
+        s32 factor = object->factors[index] = func_0040D930(object->item, index);
 
         if (factor > 0 && factor != 700)
         {
-            object->unka8++;
+            object->factor_count++;
             const LibRecord504AA0* record = &D_504AA0[factor - 1];
 
             if (record->unk14 > 0)
@@ -990,13 +1013,13 @@ u8 func_002FC310(FieldRefinementTarget* object, u8 workshop, u8 line, u8 first, 
         return 0;
     }
 
-    object->set_value_and_cost(total / object->unka8);
-    object->unkb0 = resident_random_below(count < 4 ? count : 3) + 1;
+    object->set_value_and_cost(total / object->factor_count);
+    object->change_count = resident_random_below(count < 4 ? count : 3) + 1;
 
-    for (s32 index = 0; index < object->unkb0; index++)
+    for (s32 index = 0; index < object->change_count; index++)
     {
         s32 pick = resident_random_below(count);
-        object->unkac[index] = slots[pick];
+        object->change_slots[index] = slots[pick];
         count--;
 
         for (; pick < count; pick++)
@@ -1005,17 +1028,17 @@ u8 func_002FC310(FieldRefinementTarget* object, u8 workshop, u8 line, u8 first, 
         }
     }
 
-    u16 code = object->unk90->definition_index() + 1;
+    u16 code = object->item->definition_index() + 1;
     s32 difficulty = D_001B64F0[code - 1].creation_difficulty;
-    s32 share = split_share(difficulty, object->unk88[0]);
+    s32 share = split_share(difficulty, object->status[0]);
 
-    FieldStateTargetEntry* entry = object->entries;
+    FieldLineInventor* entry = object->entries;
 
-    for (s32 index = 0; index < object->unk87; index++, entry++)
+    for (s32 index = 0; index < object->inventor_count; index++, entry++)
     {
         if (target_entry_active(entry))
         {
-            entry->unk18 = index == 0 ? difficulty : share;
+            entry->difficulty_share = index == 0 ? difficulty : share;
         }
     }
 
@@ -1027,7 +1050,7 @@ u8 func_002FC310(FieldRefinementTarget* object, u8 workshop, u8 line, u8 first, 
  * @param identifier One-based allocation identifier.
  * @return One when it has an empty factor slot, otherwise zero (also for an invalid or free instance).
  */
-u8 func_002FC730(s16 identifier)
+u8 has_empty_factor_slot(s16 identifier)
 {
     ItemCreationAllocationRecord* allocation = transaction_allocation(g_game_state, identifier);
 
@@ -1038,7 +1061,7 @@ u8 func_002FC730(s16 identifier)
 
     s32 count = 0;
 
-    for (s32 index = 0; index < 8; index++)
+    for (s32 index = 0; index < WORKSHOP_FACTOR_SLOTS; index++)
     {
         if (func_0040D930(allocation, index) == 0)
         {
@@ -1054,7 +1077,7 @@ u8 func_002FC730(s16 identifier)
  * @param identifier One-based allocation identifier.
  * @return One when it has a factor, otherwise zero (also for an invalid or free instance).
  */
-u8 func_002FC880(s16 identifier)
+u8 is_factor_material(s16 identifier)
 {
     ItemCreationAllocationRecord* allocation = transaction_allocation(g_game_state, identifier);
 
@@ -1065,7 +1088,7 @@ u8 func_002FC880(s16 identifier)
 
     s32 count = 0;
 
-    for (s32 index = 0; index < 8; index++)
+    for (s32 index = 0; index < WORKSHOP_FACTOR_SLOTS; index++)
     {
         s32 factor = func_0040D930(allocation, index);
 
@@ -1079,9 +1102,9 @@ u8 func_002FC880(s16 identifier)
 }
 
 /**
- * @brief Forward the object to func_002FB840.
+ * @brief Release the upgrade target's inventors.
  */
-void FieldStateTargets::func_002FC9D0()
+void FieldLineTargets::release_upgrade_target()
 {
     clear_and_update();
 }
@@ -1091,9 +1114,9 @@ void FieldStateTargets::func_002FC9D0()
  */
 void FieldUpgradeTarget::apply_upgrade()
 {
-    if (unk104 > 0)
+    if (factors_added > 0)
     {
-        ItemCreationAllocationRecord* record = unkdc;
+        ItemCreationAllocationRecord* record = base;
         ResidentObject1B64F8* inventory = g_game_state;
         func_40D1E0(inventory, record);
         u16 code = record->definition_index() + 1;
@@ -1106,10 +1129,10 @@ void FieldUpgradeTarget::apply_upgrade()
         }
 
         item->modification_count = count;
-        func_40D2E0(record, code, count, unkf0, true, false);
+        func_40D2E0(record, code, count, factors, true, false);
         func_40D260(inventory, record);
         reinterpret_cast<LibGameState*>(inventory)->func_0040D050(code);
-        func_40C9F0(g_game_state, unk94);
+        func_40C9F0(g_game_state, material_id);
     }
 
     clear_and_update();
@@ -1121,36 +1144,36 @@ void FieldUpgradeTarget::apply_upgrade()
  */
 s32 FieldUpgradeTarget::advance_step()
 {
-    if (unk88[1] == 2)
+    if (status[1] == 2)
     {
-        return unk88[1];
+        return status[1];
     }
 
-    func_002FB8A0();
+    set_inventors_working();
     s32 result = 0;
 
     if (pay_cost())
     {
-        FieldUpgradeStep* step = &unk98[unk100++];
-        s32 index = step->unk04 - 1;
-        u16 factor = D_32A2A0[index];
+        FieldUpgradeStep* step = &steps[steps_done++];
+        s32 index = step->factor - 1;
+        u16 factor = g_upgrade_factors[index];
 
         if (factor != 0)
         {
-            unkf0[unke2[unk104++]] = factor;
+            factors[empty_slots[factors_added++]] = factor;
         }
 
         result = 1;
 
-        if (unk100 >= unkd8 || unk104 >= unkec)
+        if (steps_done >= upgrade_step_count || factors_added >= empty_count)
         {
             result = 2;
         }
     }
 
     finish_targets(result != 0);
-    unk60++;
-    unk88[1] = result;
+    step_count++;
+    status[1] = result;
     return result;
 }
 
@@ -1166,36 +1189,36 @@ s32 FieldUpgradeTarget::advance_step()
  * @param material One-based allocation identifier of the item whose factors are transferred.
  * @return One on success, or zero for an invalid argument or items without usable factors.
  */
-u8 func_002FCC50(FieldUpgradeTarget* object, u8 workshop, u8 line, u8 first, u8 second, u8 third, s16 base, s16 material)
+u8 setup_upgrade_target(FieldUpgradeTarget* object, u8 workshop, u8 line, u8 first, u8 second, u8 third, s16 base, s16 material)
 {
-    object->unk90 = 0;
-    object->unk94 = 0;
+    object->material = 0;
+    object->material_id = 0;
 
-    for (s32 index = 0; index < 8; index++)
+    for (s32 index = 0; index < WORKSHOP_FACTOR_SLOTS; index++)
     {
-        object->unk98[index].unk00 = 0;
-        object->unk98[index].unk04 = 0;
+        object->steps[index].price = 0;
+        object->steps[index].factor = 0;
     }
 
-    object->unkd8 = 0;
-    object->unkdc = 0;
-    object->unke0 = 0;
+    object->upgrade_step_count = 0;
+    object->base = 0;
+    object->base_id = 0;
 
-    for (s32 index = 0; index < 8; index++)
+    for (s32 index = 0; index < WORKSHOP_FACTOR_SLOTS; index++)
     {
-        object->unke2[index] = 0;
+        object->empty_slots[index] = 0;
     }
 
-    object->unkec = 0;
+    object->empty_count = 0;
 
-    for (s32 index = 0; index < 8; index++)
+    for (s32 index = 0; index < WORKSHOP_FACTOR_SLOTS; index++)
     {
-        object->unkf0[index] = 0;
+        object->factors[index] = 0;
     }
 
-    object->unk100 = object->unk104 = 0;
+    object->steps_done = object->factors_added = 0;
 
-    if (!object->setup_workshop(3, workshop, line, first, second, third, 0))
+    if (!object->setup_workshop(WORKSHOP_KIND_UPGRADE, workshop, line, first, second, third, 0))
     {
         return 0;
     }
@@ -1208,24 +1231,24 @@ u8 func_002FCC50(FieldUpgradeTarget* object, u8 workshop, u8 line, u8 first, u8 
         return 0;
     }
 
-    object->unk90 = allocation;
-    object->unk94 = material;
-    FieldUpgradeStep* step = object->unk98;
+    object->material = allocation;
+    object->material_id = material;
+    FieldUpgradeStep* step = object->steps;
 
-    for (s32 index = 0; index < 8; index++)
+    for (s32 index = 0; index < WORKSHOP_FACTOR_SLOTS; index++)
     {
-        u16 factor = func_0040D930(object->unk90, index);
+        u16 factor = func_0040D930(object->material, index);
 
         if (factor > 0 && factor != 700)
         {
-            step->unk00 = D_504AA0[factor - 1].price;
-            step->unk04 = factor;
+            step->price = D_504AA0[factor - 1].price;
+            step->factor = factor;
             step++;
-            object->unkd8++;
+            object->upgrade_step_count++;
         }
     }
 
-    if (object->unkd8 == 0)
+    if (object->upgrade_step_count == 0)
     {
         return 0;
     }
@@ -1237,49 +1260,49 @@ u8 func_002FCC50(FieldUpgradeTarget* object, u8 workshop, u8 line, u8 first, u8 
         return 0;
     }
 
-    object->unkdc = allocation;
-    object->unke0 = base;
+    object->base = allocation;
+    object->base_id = base;
 
-    for (s32 index = 0; index < 8; index++)
+    for (s32 index = 0; index < WORKSHOP_FACTOR_SLOTS; index++)
     {
-        u16 factor = object->unkf0[index] = func_0040D930(object->unkdc, index);
+        u16 factor = object->factors[index] = func_0040D930(object->base, index);
 
         if (factor == 0)
         {
-            object->unke2[object->unkec] = index;
-            object->unkec++;
+            object->empty_slots[object->empty_count] = index;
+            object->empty_count++;
         }
     }
 
-    s32 count = object->unkec;
+    s32 count = object->empty_count;
 
     if (count == 0)
     {
         return 0;
     }
 
-    count = count < object->unkd8 ? count : object->unkd8;
+    count = count < object->upgrade_step_count ? count : object->upgrade_step_count;
 
     u32 total = 0;
-    FieldUpgradeStep* source = object->unk98;
+    FieldUpgradeStep* source = object->steps;
 
     for (s32 index = 0; index < count; index++)
     {
-        total += source->unk00;
+        total += source->price;
         source++;
     }
 
-    object->set_value_and_cost((total + func_0040D760(object->unkdc)) / count);
-    u16 code = object->unkdc->definition_index() + 1;
+    object->set_value_and_cost((total + func_0040D760(object->base)) / count);
+    u16 code = object->base->definition_index() + 1;
     s32 difficulty = D_001B64F0[code - 1].creation_difficulty;
-    s32 share = split_share(difficulty, object->unk88[0]);
-    FieldStateTargetEntry* entry = object->entries;
+    s32 share = split_share(difficulty, object->status[0]);
+    FieldLineInventor* entry = object->entries;
 
-    for (s32 index = 0; index < object->unk87; index++, entry++)
+    for (s32 index = 0; index < object->inventor_count; index++, entry++)
     {
         if (target_entry_active(entry))
         {
-            entry->unk18 = index == 0 ? difficulty : share;
+            entry->difficulty_share = index == 0 ? difficulty : share;
         }
     }
 

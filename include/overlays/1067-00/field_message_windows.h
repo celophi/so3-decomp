@@ -74,8 +74,8 @@ public:
         receiver = 0;
         cut_requested = false;
         cut = false;
-        unk1085_3 = false;
-        unk1084 = -1;
+        pauses_music = false;
+        sound_type = -1;
         sound = -1;
     }
 
@@ -84,11 +84,11 @@ public:
     float rise;
     s32 sound;
     u8 unk1080[4];
-    s8 unk1084;
-    u8 unk1085_0 : 1;
+    s8 sound_type;
+    u8 holds_event : 1;
     u8 cut_requested : 1;
     u8 cut : 1;
-    u8 unk1085_3 : 1;
+    u8 pauses_music : 1;
 };
 
 #endif

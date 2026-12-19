@@ -6,16 +6,16 @@
 #include "overlays/1067-00/curve.h"
 
 /** Listed field object that eases a value along its curve, with vtable D_1573D0 in main data. */
-class FieldObject1573D0 : public FieldListObject, public FieldComponentCurve
+class FieldEasedValue : public FieldListObject, public FieldComponentCurve
 {
 public:
     /** @brief Start with no transition running. */
-    FieldObject1573D0()
+    FieldEasedValue()
     {
         running = 0;
     }
 
-    virtual ~FieldObject1573D0()
+    virtual ~FieldEasedValue()
     {
     }
 

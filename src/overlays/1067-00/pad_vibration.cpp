@@ -2,6 +2,7 @@
 #include "main/resident_data.h"
 #include "overlays/1067-00/pad_vibration.h"
 #include "overlays/lib/save_data.h"
+#include "overlays/1067-00/field_settings.h"
 
 /** @brief Stop the pad vibration. */
 FieldPadVibration::~FieldPadVibration()
@@ -47,7 +48,7 @@ void FieldPadVibration::update()
         level = large_motor_start;
     }
 
-    if (((LibSystemSettings*)resident_find_entry(resident_get_entry_table(resident_get_system()), 1))->vibration)
+    if (field_system_settings()->vibration)
     {
         resident_pad_set_vibration(g_input_system, 0, small_motor, level);
     }

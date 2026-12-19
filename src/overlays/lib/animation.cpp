@@ -2320,7 +2320,7 @@ s32 lib_animation_bind_channels(LibAnimation* object, void* scene, void* slots)
 
                 if (slots)
                 {
-                    u8* slot = reinterpret_cast<u8*>(static_cast<FieldClass1515D0*>(slots)->func_0045AE10(record->name, index));
+                    u8* slot = reinterpret_cast<u8*>(static_cast<FieldShapeResource*>(slots)->func_0045AE10(record->name, index));
 
                     switch (track->kind)
                     {

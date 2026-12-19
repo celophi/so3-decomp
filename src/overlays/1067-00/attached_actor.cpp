@@ -12,92 +12,92 @@ typedef struct FieldFloatState28F00
     float unk34c;
 } FieldFloatState28F00;
 
-FieldAttachedActor::~FieldAttachedActor()
+FieldLightActor::~FieldLightActor()
 {
 }
 
 /**
- * @brief Give the target back its saved transform and destroy the attached one.
- * @param actor Actor holding the attached transform.
+ * @brief Give the light back its saved look-at target and destroy the follow transform.
+ * @param actor Actor holding the follow transform.
  */
-static inline void field_release_attached_transform(FieldAttachedActor* actor)
+static inline void field_release_attached_transform(FieldLightActor* actor)
 {
-    if (actor->unk3c4)
+    if (actor->follow_transform)
     {
-        if (actor->unk310)
+        if (actor->bound_node)
         {
-            reinterpret_cast<FieldVectorTarget220*>(actor->unk310)->unk210 = actor->unk3c0;
+            reinterpret_cast<FieldLightView*>(actor->bound_node)->look_at_target = actor->saved_look_at_target;
         }
 
-        if (actor->unk3c4)
+        if (actor->follow_transform)
         {
-            actor->unk3c4->destroy();
-            actor->unk3c4 = 0;
+            actor->follow_transform->destroy();
+            actor->follow_transform = 0;
         }
 
-        actor->unk3c0 = 0;
+        actor->saved_look_at_target = 0;
     }
 }
 
-/** @brief Release through the base, restore the target's saved word and release both attached objects. */
-void FieldAttachedActor::release()
+/** @brief Release through the base, give the light back its look-at target, then destroy the follow transform and the light. */
+void FieldLightActor::release()
 {
     FieldProxyActor::release();
     field_release_attached_transform(this);
 
-    if (unk3a0)
+    if (light)
     {
-        unk3a0->destroy();
-        unk3a0 = 0;
+        light->destroy();
+        light = 0;
     }
 }
 
 /**
- * @brief Restore the actor's saved transform parts selected by the mask.
- * @param mask Bits selecting the parts to restore.
+ * @brief Restore the light actor's first position, rotation, intensity or colour.
+ * @param mask Bit 0 restores the position, bit 1 the rotation, bit 2 the intensity and bit 3 the colour.
  */
 void FieldActor::restore_saved_transform(u8 mask)
 {
-    FieldAttachedActor* saved = static_cast<FieldAttachedActor*>(this);
+    FieldLightActor* light_actor = static_cast<FieldLightActor*>(this);
 
     if (mask & 1)
     {
-        saved->position = saved->unk360;
+        light_actor->position = light_actor->initial_position;
     }
 
     if (mask & 2)
     {
-        saved->rotation = saved->unk370;
+        light_actor->rotation = light_actor->initial_rotation;
     }
 
     if (mask & 4)
     {
-        saved->unk340 = saved->unk34c = saved->unk390;
+        light_actor->intensity = light_actor->intensity_target = light_actor->initial_intensity;
     }
 
     if (mask & 8)
     {
-        saved->color = reinterpret_cast<const FieldVec4A&>(saved->unk380);
-        saved->apply_blend_mode(0);
+        light_actor->color = reinterpret_cast<const FieldVec4A&>(light_actor->initial_red);
+        light_actor->apply_blend_mode(0);
     }
 }
 
 /**
- * @brief Reattach the light when flagged, run the base handler, then refresh the attached transform.
+ * @brief Reattach the light when flagged, run the base handler, then follow the followed object again.
  * @return Zero when the base handler fails, otherwise one.
  */
-s32 FieldAttachedActor::reload()
+s32 FieldLightActor::reload()
 {
-    LibTransform* light = unk3a0;
+    LibTransform* current_light = light;
 
-    if (light)
+    if (current_light)
     {
-        if (unk350_1)
+        if (light_detached)
         {
-            g_light_list->append_node(light, -1);
-            unk3a0 = light;
-            bind_transform(light);
-            unk350_1 = 0;
+            g_light_list->append_node(current_light, -1);
+            light = current_light;
+            bind_transform(current_light);
+            light_detached = 0;
         }
 
         if (!FieldActor::reload())
@@ -110,53 +110,65 @@ s32 FieldAttachedActor::reload()
         return 0;
     }
 
-    if (unk3a4)
+    if (followed_object)
     {
-        follow_list_node_transform(this, reinterpret_cast<FieldObject*>(unk3a4), &unk3b0);
+        light_look_at_object(this, reinterpret_cast<FieldObject*>(followed_object), &follow_offset);
     }
 
     return 1;
 }
 
 /**
- * @brief Run the base handler, detach the light, release the attached transform and flag the light for reattaching.
+ * @brief Run the base handler, detach the light, release the follow transform and flag the light for reattaching.
  * @param value Release mode; the release ring passes zero.
  */
-void FieldAttachedActor::unload(s32 value)
+void FieldLightActor::unload(s32 value)
 {
     FieldProxyActor::unload(value);
 
-    if (unk3a0)
+    if (light)
     {
-        lib_object_detach_owner(unk3a0);
-        unk3a0->parent_transform = 0;
+        lib_object_detach_owner(light);
+        light->parent_transform = 0;
     }
 
     field_release_attached_transform(this);
-    unk350_1 = 1;
+    light_detached = 1;
 }
 
-static inline bool field_attach_transform(FieldAttachedActor* actor)
+/**
+ * @brief Make the light look at a new follow transform of the actor's own, saving its previous look-at target.
+ * @param actor Light actor.
+ * @return False when the actor has no light, otherwise true.
+ */
+static inline bool field_attach_transform(FieldLightActor* actor)
 {
-    if (actor->unk3c4 == 0)
+    if (actor->follow_transform == 0)
     {
-        FieldVectorTarget220* target = reinterpret_cast<FieldVectorTarget220*>(actor->unk310);
+        FieldLightView* light = reinterpret_cast<FieldLightView*>(actor->bound_node);
 
-        if (!target)
+        if (!light)
         {
             return false;
         }
 
-        void* saved = target->unk210;
-        actor->unk3c4 = new (0) LibTransform;
-        actor->unk3c0 = saved;
-        target->unk210 = actor->unk3c4;
+        void* previous_target = light->look_at_target;
+        actor->follow_transform = new (0) LibTransform;
+        actor->saved_look_at_target = previous_target;
+        light->look_at_target = actor->follow_transform;
     }
 
     return true;
 }
 
-s32 follow_list_node_transform(FieldAttachedActor* actor, FieldObject* node, const void* data)
+/**
+ * @brief Make the actor's light look at an object, or stop it.
+ * @param actor Light actor.
+ * @param node Object to look at, or null to stop.
+ * @param data Offset from the object, as a FieldVec4A.
+ * @return Zero when the actor has no light to aim, otherwise one.
+ */
+s32 light_look_at_object(FieldLightActor* actor, FieldObject* node, const void* data)
 {
     if (node)
     {
@@ -165,32 +177,38 @@ s32 follow_list_node_transform(FieldAttachedActor* actor, FieldObject* node, con
             return 0;
         }
 
-        LibTransform* transform = actor->unk3c4;
+        LibTransform* transform = actor->follow_transform;
         reinterpret_cast<FieldVec4A&>(transform->offset_translation) = *static_cast<const FieldVec4A*>(data);
         lib_rebuild_offset_transform(transform);
         transform->transform_dirty = 1;
-        actor->unk3c4->set_translation_vector(reinterpret_cast<const LibVector4*>(&reinterpret_cast<FieldObject*>(node)->position));
+        actor->follow_transform->set_translation_vector(reinterpret_cast<const LibVector4*>(&reinterpret_cast<FieldObject*>(node)->position));
     }
     else
     {
         field_release_attached_transform(actor);
     }
 
-    actor->unk3a4 = reinterpret_cast<FieldObject*>(node);
-    actor->unk3b0 = *static_cast<const FieldVec4A*>(data);
+    actor->followed_object = reinterpret_cast<FieldObject*>(node);
+    actor->follow_offset = *static_cast<const FieldVec4A*>(data);
     return 1;
 }
 
 /**
- * @brief Copy the vector at 0x50 to the target object's vector at 0x220.
+ * @brief Copy the actor's colour to the light.
  * @param arg Unused.
  */
-void FieldAttachedActor::apply_blend_mode(void* arg)
+void FieldLightActor::apply_blend_mode(void* arg)
 {
-    reinterpret_cast<FieldVectorTarget220*>(unk310)->unk220 = color;
+    reinterpret_cast<FieldLightView*>(bound_node)->color = color;
 }
 
-void set_float_timed(FieldFloatState28F00* object, float target, float duration)
+/**
+ * @brief Set the light actor's intensity at once, or fade it there over a duration.
+ * @param object Light actor.
+ * @param target Intensity to reach.
+ * @param duration Fade duration in ticks; zero sets it at once.
+ */
+void set_light_intensity(FieldFloatState28F00* object, float target, float duration)
 {
     if (duration == 0.0f)
     {
@@ -204,85 +222,84 @@ void set_float_timed(FieldFloatState28F00* object, float target, float duration)
     }
 }
 
-/** @brief Run the base update, keep the attached transform on the followed object and step the value at 0x340. */
-void FieldAttachedActor::update()
+/** @brief Run the base update, keep the follow transform on the followed object and step the intensity fade. */
+void FieldLightActor::update()
 {
     FieldProxyActor::update();
 
-    if (!unk314)
+    if (!node_scene)
     {
         reinterpret_cast<FieldUpdateList*>(&commands)->update_nodes();
     }
 
-    if (unk3c4)
+    if (follow_transform)
     {
-        unk3c4->set_translation_vector(reinterpret_cast<const LibVector4*>(&unk3a4->position));
-        unk3c4->update_transform_matrix();
+        follow_transform->set_translation_vector(reinterpret_cast<const LibVector4*>(&followed_object->position));
+        follow_transform->update_transform_matrix();
     }
 
-    if (unk348 > 0.0f)
+    if (intensity_time > 0.0f)
     {
-        unk348 -= g_frame_ticks;
+        intensity_time -= g_frame_ticks;
 
-        if (unk348 <= 0.0f)
+        if (intensity_time <= 0.0f)
         {
-            unk348 = 0.0f;
-            unk340 = unk34c;
+            intensity_time = 0.0f;
+            intensity = intensity_target;
         }
         else
         {
-            unk340 += unk344 * g_frame_ticks;
+            intensity += intensity_step * g_frame_ticks;
         }
     }
 }
 
-/** @brief Copy the value at 0x340 into the target's vector at 0x220, then run the base handler. */
-void FieldAttachedActor::apply_motion()
+/** @brief Copy the intensity to the light's colour, then run the base handler. */
+void FieldLightActor::apply_motion()
 {
-    if (unk310)
+    if (bound_node)
     {
-        reinterpret_cast<FieldVectorTarget220*>(unk310)->unk220.w = unk340;
+        reinterpret_cast<FieldLightView*>(bound_node)->color.w = intensity;
     }
 
     FieldProxyActor::apply_motion();
 }
 
 /**
- * @brief Bind a transform through the base, take its position and the target's vector once, then copy the target's
- *        vector into this actor.
- * @param target Transform to follow.
+ * @brief Bind a light through the base, save its first position, rotation and colour, then take its colour.
+ * @param target Light to drive.
  */
-void FieldAttachedActor::bind_transform(LibTransform* target)
+void FieldLightActor::bind_transform(LibTransform* target)
 {
     FieldProxyActor::bind_transform(target);
 
-    if (!unk350_0)
+    if (!initial_pose_saved)
     {
-        unk350_0 = 1;
+        initial_pose_saved = 1;
 
-        if (unk310)
+        if (bound_node)
         {
-            unk2f0 = *reinterpret_cast<const FieldVec4A*>(&unk310->translation);
-            set_position(&unk2f0);
-            LibTransform* bound = unk310;
-            FieldVectorTarget220* view = reinterpret_cast<FieldVectorTarget220*>(bound);
-            unk390 = view->unk220.w;
-            unk380 = view->unk220.x;
-            unk384 = view->unk220.y;
-            unk388 = view->unk220.z;
-            unk360 = *reinterpret_cast<const FieldVec4A*>(&bound->translation);
-            unk370 = *reinterpret_cast<const FieldVec4A*>(&bound->orientation);
+            node_origin = *reinterpret_cast<const FieldVec4A*>(&bound_node->translation);
+            set_position(&node_origin);
+            LibTransform* bound = bound_node;
+            FieldLightView* bound_light = reinterpret_cast<FieldLightView*>(bound);
+            initial_intensity = bound_light->color.w;
+            initial_red = bound_light->color.x;
+            initial_green = bound_light->color.y;
+            initial_blue = bound_light->color.z;
+            initial_position = *reinterpret_cast<const FieldVec4A*>(&bound->translation);
+            initial_rotation = *reinterpret_cast<const FieldVec4A*>(&bound->orientation);
         }
     }
 
-    FieldVectorTarget220* view = reinterpret_cast<FieldVectorTarget220*>(unk310);
+    FieldLightView* bound_light = reinterpret_cast<FieldLightView*>(bound_node);
 
-    if (view)
+    if (bound_light)
     {
-        unk340 = unk390;
-        unk34c = unk390;
-        color.x = view->unk220.x;
-        color.y = view->unk220.y;
-        color.z = view->unk220.z;
+        intensity = initial_intensity;
+        intensity_target = initial_intensity;
+        color.x = bound_light->color.x;
+        color.y = bound_light->color.y;
+        color.z = bound_light->color.z;
     }
 }

@@ -14,7 +14,10 @@ struct FieldLoaderCommand
     u8 unk06[2];
 };
 
-/** Retained field loader commands and their resource buffer. */
+/**
+ * Resident entry 6, kept while the field is away (in battle, for instance): the retained loader commands, the battle
+ * setup and the field's return state.
+ */
 struct FieldLoaderState
 {
     static void* operator new(u32 size);
@@ -25,30 +28,30 @@ struct FieldLoaderState
      */
     static void operator delete(void* object);
 
-    /** @brief Clear retained loader commands and reset their data buffer. */
+    /** @brief Clear the retained commands and positions and reset the battle setup. */
     FieldLoaderState()
     {
         memset_guess(commands, 0, sizeof(commands));
-        memset_guess(unk7e0, 0, sizeof(unk7e0));
-        unk17e0 = 0;
+        memset_guess(positions, 0, sizeof(positions));
+        position_count = 0;
         command_count = 0;
-        unk17e4 = 0;
-        buffer.func_003F5AC0();
-        unk798 = 0;
+        battle_result = 0;
+        battle_setup.func_003F5AC0();
+        transition = 0;
         state = 0;
-        unk17e4 = 0;
+        battle_result = 0;
     }
 
     u32 unk00;
-    LibClass3F5B80 buffer;
-    u32 unk798;
+    LibClass3F5B80 battle_setup;
+    u32 transition;
     FieldLoaderCommand commands[8];
     u8 unk7dc[4];
-    u8 unk7e0[0x1000];
-    u16 unk17e0;
+    u8 positions[0x1000];
+    u16 position_count;
     u8 command_count;
     u8 state;
-    u8 unk17e4;
+    u8 battle_result;
     u8 unk17e5[0xB];
 };
 

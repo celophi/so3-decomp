@@ -4,13 +4,30 @@
 #include "types.h"
 #include "overlays/1067-00/development_line_target.h"
 
+/** Development kinds of a workshop line target. */
+enum
+{
+    WORKSHOP_KIND_NEW_ITEM = 1,
+    WORKSHOP_KIND_REFINEMENT = 2,
+    WORKSHOP_KIND_UPGRADE = 3
+};
+
+/** States of an inventor working on a development line. */
+enum
+{
+    WORKSHOP_INVENTOR_IDLE = 0,
+    WORKSHOP_INVENTOR_SUCCEEDED = 1,
+    WORKSHOP_INVENTOR_FAILED = 2,
+    WORKSHOP_INVENTOR_DROPPED = 3
+};
+
 /**
- * @brief Find a target entry by its byte key and return its state.
- * @param object Receiver containing the target entries.
- * @param key Byte key to find.
- * @return The first matching entry state, or zero if no entry matches.
+ * @brief Get the state of the inventor in a column of the line.
+ * @param object Line targets.
+ * @param column Inventor column.
+ * @return The inventor's state, or zero if no inventor works in that column.
  */
-u8 func_002FB510(const FieldStateTargets* object, u8 key);
+u8 get_inventor_state(const FieldLineTargets* object, u8 column);
 
 /**
  * @brief Set up the new-item development target: draw candidate item types from the inventors' recipe lists.
@@ -23,13 +40,13 @@ u8 func_002FB510(const FieldStateTargets* object, u8 key);
  * @param skill One-based creation skill, or zero.
  * @return One on success, or zero for an invalid argument or when no recipe applies.
  */
-u8 func_002FAF50(FieldNewItemTarget* object, u8 workshop, u8 line, u8 first, u8 second, u8 third, u8 skill);
+u8 setup_new_item_target(FieldNewItemTarget* object, u8 workshop, u8 line, u8 first, u8 second, u8 third, u8 skill);
 
 /**
- * @brief Clear the state of every populated target that is not in state three.
- * @param object Receiver containing the target entries.
+ * @brief Clear the state of every inventor still taking part in the line.
+ * @param object Line targets.
  */
-void func_002FB560(FieldStateTargets* object);
+void reset_inventor_states(FieldLineTargets* object);
 
 /**
  * @brief Set up the refinement development target for an item instance.
@@ -43,7 +60,7 @@ void func_002FB560(FieldStateTargets* object);
  * @param identifier One-based allocation identifier of the item to refine.
  * @return One on success, or zero for an invalid argument or an item without a qualifying factor.
  */
-u8 func_002FC310(FieldRefinementTarget* object, u8 workshop, u8 line, u8 first, u8 second, u8 third, u8 skill, s16 identifier);
+u8 setup_refinement_target(FieldRefinementTarget* object, u8 workshop, u8 line, u8 first, u8 second, u8 third, u8 skill, s16 identifier);
 
 /**
  * @brief Set up the combination development target for a base item and a material item.
@@ -57,27 +74,27 @@ u8 func_002FC310(FieldRefinementTarget* object, u8 workshop, u8 line, u8 first, 
  * @param material One-based allocation identifier of the item whose factors are transferred.
  * @return One on success, or zero for an invalid argument or items without usable factors.
  */
-u8 func_002FCC50(FieldUpgradeTarget* object, u8 workshop, u8 line, u8 first, u8 second, u8 third, s16 base, s16 material);
+u8 setup_upgrade_target(FieldUpgradeTarget* object, u8 workshop, u8 line, u8 first, u8 second, u8 third, s16 base, s16 material);
 
 /**
  * @brief Test whether an item instance has a factor whose record has a nonzero five-bit field at bit 20.
  * @param identifier One-based allocation identifier.
  * @return One when such a factor exists, otherwise zero (also for an invalid or free instance).
  */
-u8 func_002FBED0(s16 identifier);
+u8 can_refine_item(s16 identifier);
 
 /**
  * @brief Test whether an item instance of category zero has an empty factor slot.
  * @param identifier One-based allocation identifier.
  * @return One when it has an empty factor slot, otherwise zero (also for an invalid or free instance).
  */
-u8 func_002FC730(s16 identifier);
+u8 has_empty_factor_slot(s16 identifier);
 
 /**
  * @brief Test whether an item instance that is a synthesis material has a factor.
  * @param identifier One-based allocation identifier.
  * @return One when it has a factor, otherwise zero (also for an invalid or free instance).
  */
-u8 func_002FC880(s16 identifier);
+u8 is_factor_material(s16 identifier);
 
 #endif

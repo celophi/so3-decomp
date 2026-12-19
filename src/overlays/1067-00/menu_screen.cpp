@@ -18,7 +18,7 @@
 #include "overlays/1067-00/menu_screen.h"
 #include "overlays/1067-00/menu_runtime.h"
 
-struct FieldGlobal643C
+struct FieldMenuRuntimeView
 {
     u8 unk00[4];
     s32 unk04;
@@ -26,9 +26,9 @@ struct FieldGlobal643C
     void* unk0c;
 };
 
-extern FieldGlobal643C* D_001B643C;
+extern FieldMenuRuntimeView* D_001B643C;
 
-FieldClass159A80::~FieldClass159A80()
+FieldDisplayModeRequest::~FieldDisplayModeRequest()
 {
 }
 
@@ -36,25 +36,31 @@ FieldClass159A80::~FieldClass159A80()
  * @brief Report this object's default list kind.
  * @return Always 9.
  */
-s32 FieldClass159A80::get_default_list_kind()
+s32 FieldDisplayModeRequest::get_default_list_kind()
 {
     return 9;
 }
 
 /** @brief Queue the object for release instead of deleting it. */
-void FieldClass159A80::release()
+void FieldDisplayModeRequest::release()
 {
     resident_enqueue_object(g_resident_release_queues, this);
 }
 
-/** @brief Reset the attached object's mode, then release this object. */
-void FieldClass159A80::update()
+/** @brief Switch the menu display's mode, then release this request. */
+void FieldDisplayModeRequest::update()
 {
-    set_display_mode(unk14, unk18);
+    set_display_mode(menu_display, mode);
     release();
 }
 
-bool func_002BC610(void* object, bool enabled)
+/**
+ * @brief Turn the display's video output on or off.
+ * @param object Unused.
+ * @param enabled Nonzero to show the picture.
+ * @return False when there is no display.
+ */
+bool set_display_output(void* object, bool enabled)
 {
     if (g_display == 0)
     {
@@ -78,11 +84,11 @@ void set_display_mode(void* object, u16 mode)
     switch (mode)
     {
     case 0:
-        owner->unk08 = owner->enter_menu_display();
+        owner->mode_done = owner->enter_menu_display();
 
-        if (owner->unk08)
+        if (owner->mode_done)
         {
-            owner->unk09 = 1;
+            owner->menu_display_ready = 1;
         }
 
         static_cast<FieldMenuOwner*>(D_001B643C->unk0c)->fit_display();
@@ -101,9 +107,9 @@ void set_display_mode(void* object, u16 mode)
         }
 
         void* heap = resident_exchange_allocation_heap(g_field_context_ref->context->resident_heap);
-        func_002B0D80(g_field_context_ref->context, 0, 0x7F000000);
+        rebuild_field_display(g_field_context_ref->context, 0, 0x7F000000);
         resident_exchange_allocation_heap(heap);
-        owner->unk08 = 1;
+        owner->mode_done = 1;
 
         if (g_field_context_ref->context->script)
         {
@@ -151,7 +157,7 @@ void func_004DD310(LibCameraContext* display, s32 index, u8 red, u8 green, u8 bl
 
 void func_004E02C0(LibCameraContext* display, float alpha);
 
-s32 func_002BCE60(void* object, u16 mode);
+s32 rebuild_screen_text(void* object, u16 mode);
 
 extern LibCamera* g_scene_camera;
 extern LibDebugListener* g_display_callbacks;
@@ -256,7 +262,7 @@ u8 FieldMenuDisplay::enter_menu_display()
     {
     }
 
-    func_002BCE60(this, 0);
+    rebuild_screen_text(this, 0);
     return 1;
 }
 
@@ -283,7 +289,7 @@ static inline void release_screen_text()
  * @param mode Rebuild mode.
  * @return Always 1.
  */
-s32 func_002BCE60(void* object, u16 mode)
+s32 rebuild_screen_text(void* object, u16 mode)
 {
     switch (mode)
     {
@@ -294,7 +300,7 @@ s32 func_002BCE60(void* object, u16 mode)
         }
 
         {
-            void* font = g_field_context_ref->context->archives->find_entry_data(0x535953, 1, 0);
+            void* font = g_field_context_ref->context->archives->find_entry_data('SYS', 1, 0);
 
             if (g_screen_text == 0)
             {

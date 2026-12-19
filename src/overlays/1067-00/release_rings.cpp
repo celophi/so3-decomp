@@ -133,7 +133,7 @@ s32 field_release_queue_push(void* queue, void* object)
 
     rings->releases[rings->release_write++] = object;
 
-    if (rings->release_write >= 0x80)
+    if (rings->release_write >= RELEASE_RING_SIZE)
     {
         rings->release_write = 0;
     }
@@ -163,7 +163,7 @@ s32 append_to_ring(void* queue, void* object)
 
     rings->deletes[rings->delete_write++] = static_cast<FieldListObject*>(object);
 
-    if (rings->delete_write >= 0x80)
+    if (rings->delete_write >= RELEASE_RING_SIZE)
     {
         rings->delete_write = 0;
     }

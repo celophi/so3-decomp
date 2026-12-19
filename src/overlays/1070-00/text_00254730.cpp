@@ -340,70 +340,26 @@ void func_00258A00(void* object)
     state->unk20_0 = 0;
 }
 
-void FieldBoundingSphere::func_001E73D0(const FieldMatrix44* matrix)
+void FieldBoundingSphere::apply_transform(const FieldMatrix44* matrix)
 {
-    if (unk20_0)
+    if (transformed)
     {
         return;
     }
 
-    func_00433730(matrix, &unk1c0, &unk1d0);
-    unk20_0 = 1;
+    func_00433730(matrix, &center, &world_center);
+    transformed = 1;
 }
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00254730", func_00258A80);
 
-FieldVec4A* FieldBoundingBox::func_001E6FC0(s32 face)
-{
-    if (unk130[face].w == 0.0f)
-    {
-        FieldVec4A points[3];
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00254730", func_00258CC0);
 
-        switch (face)
-        {
-        case 0:
-            points[0] = unkb0[0];
-            points[1] = unkb0[4];
-            points[2] = unkb0[5];
-            break;
-        case 1:
-            points[0] = unkb0[0];
-            points[1] = unkb0[1];
-            points[2] = unkb0[3];
-            break;
-        case 2:
-            points[0] = unkb0[5];
-            points[1] = unkb0[4];
-            points[2] = unkb0[6];
-            break;
-        case 3:
-            points[0] = unkb0[0];
-            points[1] = unkb0[2];
-            points[2] = unkb0[6];
-            break;
-        case 4:
-            points[0] = unkb0[1];
-            points[1] = unkb0[5];
-            points[2] = unkb0[7];
-            break;
-        case 5:
-            points[0] = unkb0[2];
-            points[1] = unkb0[3];
-            points[2] = unkb0[7];
-            break;
-        }
-
-        triangle_plane(points, &unk130[face]);
-    }
-
-    return &unk130[face];
-}
-
-void FieldBoundingBox::func_001E73D0(const FieldMatrix44* matrix)
+void FieldBoundingBox::apply_transform(const FieldMatrix44* matrix)
 {
     s32 i;
 
-    if (unk20_0)
+    if (transformed)
     {
         return;
     }
@@ -412,49 +368,49 @@ void FieldBoundingBox::func_001E73D0(const FieldMatrix44* matrix)
 
     for (i = 0; i < 8; i++)
     {
-        func_004336E0(&unk30[i], &unkb0[i]);
+        func_004336E0(&corners[i], &world_corners[i]);
     }
 
-    func_004336E0(&unk190, &unk1a0);
-    unk20_0 = 1;
+    func_004336E0(&center, &world_center);
+    transformed = 1;
 }
 
-void FieldBoundingBox::build_from_record(FieldRecord150220* source, const FieldMatrix44* matrix, float scale)
+void FieldBoundingBox::build_from_record(FieldShapeExtentRecord* source, const FieldMatrix44* matrix, float scale)
 {
-    const FieldVec4A* center = &source->unk10;
-    unk18 = source;
+    const FieldVec4A* record_center = &source->center;
+    source_record = source;
 
     for (s32 i = 0; i < 8; i++)
     {
-        unk30[i] = *center;
-        unk30[i].w = 1.0f;
+        corners[i] = *record_center;
+        corners[i].w = 1.0f;
     }
 
-    unk30[0].x += source->unk00;
-    unk30[0].y -= source->unk04;
-    unk30[0].z += source->unk08;
-    unk30[1].x += source->unk00;
-    unk30[1].y -= source->unk04;
-    unk30[1].z -= source->unk08;
-    unk30[2].x += source->unk00;
-    unk30[2].y += source->unk04;
-    unk30[2].z += source->unk08;
-    unk30[3].x += source->unk00;
-    unk30[3].y += source->unk04;
-    unk30[3].z -= source->unk08;
-    unk30[4].x -= source->unk00;
-    unk30[4].y -= source->unk04;
-    unk30[4].z += source->unk08;
-    unk30[5].x -= source->unk00;
-    unk30[5].y -= source->unk04;
-    unk30[5].z -= source->unk08;
-    unk30[6].x -= source->unk00;
-    unk30[6].y += source->unk04;
-    unk30[6].z += source->unk08;
-    unk30[7].x -= source->unk00;
-    unk30[7].y += source->unk04;
-    unk30[7].z -= source->unk08;
-    unk190 = *center;
+    corners[0].x += source->extent_x;
+    corners[0].y -= source->extent_y;
+    corners[0].z += source->extent_z;
+    corners[1].x += source->extent_x;
+    corners[1].y -= source->extent_y;
+    corners[1].z -= source->extent_z;
+    corners[2].x += source->extent_x;
+    corners[2].y += source->extent_y;
+    corners[2].z += source->extent_z;
+    corners[3].x += source->extent_x;
+    corners[3].y += source->extent_y;
+    corners[3].z -= source->extent_z;
+    corners[4].x -= source->extent_x;
+    corners[4].y -= source->extent_y;
+    corners[4].z += source->extent_z;
+    corners[5].x -= source->extent_x;
+    corners[5].y -= source->extent_y;
+    corners[5].z -= source->extent_z;
+    corners[6].x -= source->extent_x;
+    corners[6].y += source->extent_y;
+    corners[6].z += source->extent_z;
+    corners[7].x -= source->extent_x;
+    corners[7].y += source->extent_y;
+    corners[7].z -= source->extent_z;
+    center = *record_center;
 
     if (matrix)
     {
@@ -462,7 +418,7 @@ void FieldBoundingBox::build_from_record(FieldRecord150220* source, const FieldM
 
         for (s32 i = 0; i < 8; i++)
         {
-            func_004336E0(&unk30[i], &unk30[i]);
+            func_004336E0(&corners[i], &corners[i]);
         }
     }
 }
@@ -592,7 +548,7 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00254730", func_00259B
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00254730", func_00259DC0);
 
-s32 field_context_test_entry_flag(const FieldKeyedFlagOwnerD8* object, u32 key)
+s32 is_map_animation_playing(const FieldKeyedFlagOwnerD8* object, u32 key)
 {
     FieldResourceListNode* node;
     FieldKeyedFlagList14* list = object->unkd8;
@@ -619,7 +575,7 @@ s32 field_context_test_entry_flag(const FieldKeyedFlagOwnerD8* object, u32 key)
     return 0;
 }
 
-u32 field_context_get_entry_value(const FieldKeyedFlagOwnerD8* object, u32 key)
+u32 find_map_animation(const FieldKeyedFlagOwnerD8* object, u32 key)
 {
     FieldResourceListNode* node;
     FieldKeyedFlagList14* list = object->unkd8;
@@ -646,7 +602,7 @@ u32 field_context_get_entry_value(const FieldKeyedFlagOwnerD8* object, u32 key)
     return 0;
 }
 
-void field_context_apply_entry_value(FieldKeyedFlagOwnerD8* object, u32 key, s32 value)
+void start_map_animation(FieldKeyedFlagOwnerD8* object, u32 key, s32 value)
 {
     FieldResourceListNode* sentinel = &object->unkd8->unk14;
     FieldResourceListNode* node = sentinel;
@@ -724,15 +680,15 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00254730", func_0025A6
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00254730", func_0025A770);
 
-void FieldRoot26FF70::func_0026FF70()
+void FieldMapObjectShapeView::bind_map_shape_channel()
 {
-    struct FieldMapShapeChannel* object = unkA8;
-    FieldContext26FF70* context;
-    func_0045B210(object, unkB0);
-    func_0045B110(object, static_cast<LibScene*>(unk7C));
-    context = unkD8;
+    struct FieldMapShapeChannel* object = shape_channel;
+    FieldAnimationListView* context;
+    func_0045B210(object, shape_data);
+    func_0045B110(object, static_cast<LibScene*>(scene));
+    context = animations;
 
-    if (context->unk8c != 0)
+    if (context->animation != 0)
     {
         object->create_shape_nodes_with_animation(context);
     }
@@ -872,7 +828,7 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00254730", func_0025FD
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00254730", func_00260140);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00254730", __ct__16FieldClass153720Fv);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00254730", __ct__17FieldNotifiedFlagFv);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00254730", func_00260CA0);
 

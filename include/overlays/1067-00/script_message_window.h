@@ -3,7 +3,7 @@
 
 #include "types.h"
 
-struct FieldStateCD390;
+struct FieldRisingMessageWaitScript;
 
 /**
  * @brief Perform no action.

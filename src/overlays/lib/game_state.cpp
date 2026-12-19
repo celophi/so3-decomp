@@ -183,9 +183,7 @@ static inline void set_settings_fol(LibSystemSettings* settings, s32 value)
 
     if (checksum == lib_compute_checksum(settings->key, &settings->checksum_start, (u8*)&settings->checksum - &settings->checksum_start))
     {
-        value += 40597;
-        value = clamp(value, 40597, 100040596);
-        value -= 40597;
+        value = clamp_biased(value, 99999999);
         settings->encoded_fol = value ^ LIB_RECORD_XOR_WORD;
         settings->key = resident_next_random_word();
         settings->checksum = lib_compute_checksum(settings->key, &settings->checksum_start, (u8*)&settings->checksum - &settings->checksum_start);

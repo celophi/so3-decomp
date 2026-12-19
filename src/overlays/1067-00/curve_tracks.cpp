@@ -2,6 +2,7 @@
 #include "main/resident_data.h"
 #include "overlays/1067-00/character_actor.h"
 #include "overlays/lib/tracks.h"
+#include "overlays/lib/quaternion_track.h"
 #include "clamp.h"
 #include "vu0.h"
 #include "overlays/1067-00/curve_tracks.h"
@@ -837,7 +838,7 @@ void field_packed_track_pool_clear(FieldTrackPool<FieldPooledPackedTrack>* pool)
  * @param key Evaluation key.
  * @return Evaluated vector.
  */
-FieldVec4B FieldHermiteVectorEvaluator::func_slot0c(float key)
+FieldVec4B FieldHermiteVectorEvaluator::evaluate_segment(float key)
 {
     return func_4B1640(this, key);
 }
@@ -848,7 +849,7 @@ void FieldPooledHermiteVectorTrack::release_track()
     {
         if (state.pooled)
         {
-            func_slot94();
+            return_to_pool();
         }
         else
         {
@@ -857,7 +858,7 @@ void FieldPooledHermiteVectorTrack::release_track()
     }
 }
 
-void FieldPooledHermiteVectorTrack::func_slot94()
+void FieldPooledHermiteVectorTrack::return_to_pool()
 {
     field_hermite_vector_track_free_keys();
     field_hermite_vector_track_pool_free(g_vector_curve_track_pool, this);
@@ -874,7 +875,7 @@ void FieldPooledVectorTrack::release_track()
     {
         if (state.pooled)
         {
-            func_slot84();
+            return_to_pool();
         }
         else
         {
@@ -883,7 +884,7 @@ void FieldPooledVectorTrack::release_track()
     }
 }
 
-void FieldPooledVectorTrack::func_slot84()
+void FieldPooledVectorTrack::return_to_pool()
 {
     field_vector_track_free_keys();
     field_vector_track_pool_free(g_vector_track_pool, this);
@@ -917,12 +918,12 @@ FieldVec4A FieldVectorTrack::evaluate(float key)
         state.search_index = 0;
     }
 
-    if (state.key_count == 1 && (!(key < static_cast<FieldVectorKey*>(keys)[0].value.w) || state.before_mode != 6))
+    if (state.key_count == 1 && (!(key < static_cast<FieldVectorKey*>(keys)[0].value.w) || state.before_mode != LIB_TRACK_END_USE_PRE_START_KEY))
     {
         return *reinterpret_cast<FieldVec4A*>(&static_cast<FieldVectorKey*>(keys)[0].value);
     }
 
-    if (key < static_cast<FieldVectorKey*>(keys)[0].value.w && state.before_mode == 6)
+    if (key < static_cast<FieldVectorKey*>(keys)[0].value.w && state.before_mode == LIB_TRACK_END_USE_PRE_START_KEY)
     {
         upper = 0;
         wrapped_key = key;
@@ -932,12 +933,12 @@ FieldVec4A FieldVectorTrack::evaluate(float key)
     {
         wrapped_key = fold_key(key);
 
-        if (state.before_mode == 0 && state.cycle_count < 0)
+        if (state.before_mode == LIB_TRACK_END_HOLD && state.cycle_count < 0)
         {
             return *reinterpret_cast<FieldVec4A*>(&static_cast<FieldVectorKey*>(keys)[0].value);
         }
 
-        if (state.after_mode == 0 && state.cycle_count > 0)
+        if (state.after_mode == LIB_TRACK_END_HOLD && state.cycle_count > 0)
         {
             return *reinterpret_cast<FieldVec4A*>(&static_cast<FieldVectorKey*>(keys)[state.key_count - 1].value);
         }
@@ -960,8 +961,8 @@ FieldVec4A FieldVectorTrack::evaluate(float key)
         s32 last = state.key_count - 1;
         s32 upper_index = upper;
 
-        if (upper_index == last && ((!(key < static_cast<FieldVectorKey*>(keys)[0].value.w) && state.after_mode == 2) ||
-            (key < static_cast<FieldVectorKey*>(keys)[0].value.w && state.before_mode == 2)))
+        if (upper_index == last && ((!(key < static_cast<FieldVectorKey*>(keys)[0].value.w) && state.after_mode == LIB_TRACK_END_CYCLE_TO_FIRST) ||
+            (key < static_cast<FieldVectorKey*>(keys)[0].value.w && state.before_mode == LIB_TRACK_END_CYCLE_TO_FIRST)))
         {
             FieldVectorKey* entries = static_cast<FieldVectorKey*>(keys);
             FieldVectorKey* second = entries + upper_index;
@@ -979,9 +980,9 @@ FieldVec4A FieldVectorTrack::evaluate(float key)
         }
     }
 
-    FieldVec4B result = history.func_slot0c(wrapped_key);
+    FieldVec4B result = history.sample(wrapped_key);
 
-    if ((state.before_mode == 5 && state.cycle_count < 0) || (state.after_mode == 5 && state.cycle_count > 0))
+    if ((state.before_mode == LIB_TRACK_END_OFFSET_CYCLE && state.cycle_count < 0) || (state.after_mode == LIB_TRACK_END_OFFSET_CYCLE && state.cycle_count > 0))
     {
         FieldVec4B delta = track_vector_difference(static_cast<FieldVectorKey*>(keys)[state.key_count - 1].value, static_cast<FieldVectorKey*>(keys)[0].value);
         result += track_vector_scaled((float)state.cycle_count, delta);
@@ -1374,13 +1375,13 @@ FieldQuaternionTrackBase::~FieldQuaternionTrackBase()
 void FieldQuaternionTrackBase::set_before_mode(s32 mode)
 {
     state.before_mode = mode;
-    state.extends_segment = state.before_mode == 4 || state.after_mode == 4;
+    state.extends_segment = state.before_mode == LIB_TRACK_END_EXTEND_SEGMENT || state.after_mode == LIB_TRACK_END_EXTEND_SEGMENT;
 }
 
 void FieldQuaternionTrackBase::set_after_mode(s32 mode)
 {
     state.after_mode = mode;
-    state.extends_segment = state.before_mode == 4 || state.after_mode == 4;
+    state.extends_segment = state.before_mode == LIB_TRACK_END_EXTEND_SEGMENT || state.after_mode == LIB_TRACK_END_EXTEND_SEGMENT;
 }
 
 s32 FieldSequenceState30::field_quaternion_track_get_cycle_count()
@@ -1438,7 +1439,7 @@ float FieldVectorTrackBase::fold_key(float key)
     {
         float result = key - (float)state.cycle_count * state.span;
 
-        if ((state.before_mode == 3 && state.cycle_count < 0) || (state.after_mode == 3 && state.cycle_count > 0))
+        if ((state.before_mode == LIB_TRACK_END_PING_PONG && state.cycle_count < 0) || (state.after_mode == LIB_TRACK_END_PING_PONG && state.cycle_count > 0))
         {
             s32 last_index = state.key_count - 1;
             FieldVectorKey* last_entry = static_cast<FieldVectorKey*>(this->keys) + last_index;
@@ -1471,7 +1472,7 @@ u8 FieldVectorTrackBase::find_segment(float key, s32* lower, s32* upper)
 
     if (state.extends_segment)
     {
-        if (state.before_mode == 4 && state.cycle_count < 0)
+        if (state.before_mode == LIB_TRACK_END_EXTEND_SEGMENT && state.cycle_count < 0)
         {
             *lower = 0;
             *upper = 1;
@@ -1479,7 +1480,7 @@ u8 FieldVectorTrackBase::find_segment(float key, s32* lower, s32* upper)
             return 1;
         }
 
-        if (state.after_mode == 4 && state.cycle_count > 0)
+        if (state.after_mode == LIB_TRACK_END_EXTEND_SEGMENT && state.cycle_count > 0)
         {
             *lower = state.key_count - 2;
             *upper = state.key_count - 1;
@@ -1526,8 +1527,8 @@ FieldVectorTrackBase::~FieldVectorTrackBase()
 void FieldVectorTrackBase::reset()
 {
     keys = 0;
-    state.before_mode = 1;
-    state.after_mode = 1;
+    state.before_mode = LIB_TRACK_END_CYCLE;
+    state.after_mode = LIB_TRACK_END_CYCLE;
     state.key_capacity = 0;
     state.key_count = 0;
     state.search_index = -1;
@@ -1555,13 +1556,13 @@ void FieldSequenceState20::field_vector_track_attach_keys(s32 count, void* entri
 void FieldSequenceState20::field_vector_track_set_before_mode(u8 mode)
 {
     state.before_mode = mode;
-    state.extends_segment = state.before_mode == 4 || state.after_mode == 4;
+    state.extends_segment = state.before_mode == LIB_TRACK_END_EXTEND_SEGMENT || state.after_mode == LIB_TRACK_END_EXTEND_SEGMENT;
 }
 
 void FieldSequenceState20::field_vector_track_set_after_mode(u8 mode)
 {
     state.after_mode = mode;
-    state.extends_segment = state.before_mode == 4 || state.after_mode == 4;
+    state.extends_segment = state.before_mode == LIB_TRACK_END_EXTEND_SEGMENT || state.after_mode == LIB_TRACK_END_EXTEND_SEGMENT;
 }
 
 s32 FieldSequenceState20::field_vector_track_get_cycle_count()
@@ -1706,8 +1707,8 @@ FieldScalarTrackBase::~FieldScalarTrackBase()
 void FieldScalarTrackBase::reset()
 {
     keys = 0;
-    state.before_mode = 1;
-    state.after_mode = 1;
+    state.before_mode = LIB_TRACK_END_CYCLE;
+    state.after_mode = LIB_TRACK_END_CYCLE;
     state.key_capacity = 0;
     state.key_count = 0;
     state.search_index = -1;
@@ -1738,13 +1739,13 @@ void FieldSequenceState10::field_scalar_track_allocate_keys(s32 count)
 void FieldSequenceState10::field_scalar_track_set_before_mode(u8 mode)
 {
     state.before_mode = mode;
-    state.extends_segment = state.before_mode == 4 || state.after_mode == 4;
+    state.extends_segment = state.before_mode == LIB_TRACK_END_EXTEND_SEGMENT || state.after_mode == LIB_TRACK_END_EXTEND_SEGMENT;
 }
 
 void FieldSequenceState10::field_scalar_track_set_after_mode(u8 mode)
 {
     state.after_mode = mode;
-    state.extends_segment = state.before_mode == 4 || state.after_mode == 4;
+    state.extends_segment = state.before_mode == LIB_TRACK_END_EXTEND_SEGMENT || state.after_mode == LIB_TRACK_END_EXTEND_SEGMENT;
 }
 
 s32 FieldSequenceState10::field_scalar_track_get_cycle_count()
@@ -1821,8 +1822,8 @@ FieldHermiteVectorTrackBase::~FieldHermiteVectorTrackBase()
 void FieldHermiteVectorTrackBase::reset()
 {
     keys = 0;
-    state.before_mode = 1;
-    state.after_mode = 1;
+    state.before_mode = LIB_TRACK_END_CYCLE;
+    state.after_mode = LIB_TRACK_END_CYCLE;
     state.key_capacity = 0;
     state.key_count = 0;
     state.search_index = -1;
@@ -1850,13 +1851,13 @@ void FieldSequenceState40::field_hermite_vector_track_attach_keys(s32 count, voi
 void FieldSequenceState40::field_hermite_vector_track_set_before_mode(u8 mode)
 {
     state.before_mode = mode;
-    state.extends_segment = state.before_mode == 4 || state.after_mode == 4;
+    state.extends_segment = state.before_mode == LIB_TRACK_END_EXTEND_SEGMENT || state.after_mode == LIB_TRACK_END_EXTEND_SEGMENT;
 }
 
 void FieldSequenceState40::field_hermite_vector_track_set_after_mode(u8 mode)
 {
     state.after_mode = mode;
-    state.extends_segment = state.before_mode == 4 || state.after_mode == 4;
+    state.extends_segment = state.before_mode == LIB_TRACK_END_EXTEND_SEGMENT || state.after_mode == LIB_TRACK_END_EXTEND_SEGMENT;
 }
 
 s32 FieldSequenceState40::field_hermite_vector_track_get_cycle_count()
@@ -2849,12 +2850,12 @@ float FieldScalarTrack::evaluate(float key)
         state.search_index = 0;
     }
 
-    if (state.key_count == 1 && (!(key < keys[0].key) || state.before_mode != 6))
+    if (state.key_count == 1 && (!(key < keys[0].key) || state.before_mode != LIB_TRACK_END_USE_PRE_START_KEY))
     {
         return keys[0].value;
     }
 
-    if (key < keys[0].key && state.before_mode == 6)
+    if (key < keys[0].key && state.before_mode == LIB_TRACK_END_USE_PRE_START_KEY)
     {
         upper = 0;
         wrapped_key = key;
@@ -2864,12 +2865,12 @@ float FieldScalarTrack::evaluate(float key)
     {
         wrapped_key = fold_key(key);
 
-        if (state.before_mode == 0 && state.cycle_count < 0)
+        if (state.before_mode == LIB_TRACK_END_HOLD && state.cycle_count < 0)
         {
             return keys[0].value;
         }
 
-        if (state.after_mode == 0 && state.cycle_count > 0)
+        if (state.after_mode == LIB_TRACK_END_HOLD && state.cycle_count > 0)
         {
             return keys[state.key_count - 1].value;
         }
@@ -2891,32 +2892,32 @@ float FieldScalarTrack::evaluate(float key)
         history.next_index = 0;
         history.unk08 = 0;
         history.unk0c = 0;
-        history.func_slot14(first->key, first->value);
+        history.push_sample(first->key, first->value);
         s32 last = state.key_count - 1;
         // Keep a separate index for the upper key to preserve register allocation.
         s32 upper_index = upper;
 
-        if (upper_index == last && ((!(key < keys[0].key) && state.after_mode == 2) ||
-            (key < keys[0].key && state.before_mode == 2)))
+        if (upper_index == last && ((!(key < keys[0].key) && state.after_mode == LIB_TRACK_END_CYCLE_TO_FIRST) ||
+            (key < keys[0].key && state.before_mode == LIB_TRACK_END_CYCLE_TO_FIRST)))
         {
             FieldScalarKey* entries = keys;
-            history.func_slot14(entries[upper_index].key, entries[0].value);
+            history.push_sample(entries[upper_index].key, entries[0].value);
         }
         else if (lower < upper_index)
         {
             FieldScalarKey* second = keys + upper_index;
-            history.func_slot14(second->key, second->value);
+            history.push_sample(second->key, second->value);
         }
         else
         {
-            history.func_slot14(keys[last].key, keys[upper_index].value);
+            history.push_sample(keys[last].key, keys[upper_index].value);
         }
     }
 
-    result = history.func_slot0c(wrapped_key);
+    result = history.sample(wrapped_key);
 
-    if ((state.before_mode == 5 && state.cycle_count < 0) ||
-        (state.after_mode == 5 && state.cycle_count > 0))
+    if ((state.before_mode == LIB_TRACK_END_OFFSET_CYCLE && state.cycle_count < 0) ||
+        (state.after_mode == LIB_TRACK_END_OFFSET_CYCLE && state.cycle_count > 0))
     {
         float delta = keys[state.key_count - 1].value - keys[0].value;
         result += delta * state.cycle_count;
@@ -2937,19 +2938,19 @@ void FieldVectorTrack::add_zero_key()
 void FieldSequenceState10::field_packed_track_set_before_mode(u8 mode)
 {
     state.before_mode = mode;
-    state.extends_segment = state.before_mode == 4 || state.after_mode == 4;
+    state.extends_segment = state.before_mode == LIB_TRACK_END_EXTEND_SEGMENT || state.after_mode == LIB_TRACK_END_EXTEND_SEGMENT;
 }
 
 void FieldKeyFirstTrackBase::set_before_mode(s32 mode)
 {
     state.before_mode = mode;
-    state.extends_segment = state.before_mode == 4 || state.after_mode == 4;
+    state.extends_segment = state.before_mode == LIB_TRACK_END_EXTEND_SEGMENT || state.after_mode == LIB_TRACK_END_EXTEND_SEGMENT;
 }
 
 void FieldSequenceState40::field_wide_key_track_set_before_mode(u8 mode)
 {
     state.before_mode = mode;
-    state.extends_segment = state.before_mode == 4 || state.after_mode == 4;
+    state.extends_segment = state.before_mode == LIB_TRACK_END_EXTEND_SEGMENT || state.after_mode == LIB_TRACK_END_EXTEND_SEGMENT;
 }
 
 /**
@@ -3009,8 +3010,8 @@ void FieldScalarHistoryState::func_002BAE80()
 void FieldSequenceState40::field_wide_key_track_reset()
 {
     keys = 0;
-    state.before_mode = 1;
-    state.after_mode = 1;
+    state.before_mode = LIB_TRACK_END_CYCLE;
+    state.after_mode = LIB_TRACK_END_CYCLE;
     state.key_capacity = 0;
     state.key_count = 0;
     state.search_index = -1;
@@ -3055,7 +3056,7 @@ void FieldSequenceState40::field_wide_key_track_attach_keys(s32 count, void* ent
 void FieldSequenceState40::field_wide_key_track_set_after_mode(u8 mode)
 {
     state.after_mode = mode;
-    state.extends_segment = state.before_mode == 4 || state.after_mode == 4;
+    state.extends_segment = state.before_mode == LIB_TRACK_END_EXTEND_SEGMENT || state.after_mode == LIB_TRACK_END_EXTEND_SEGMENT;
 }
 
 s32 FieldSequenceState40::field_wide_key_track_get_cycle_count()
@@ -3243,7 +3244,7 @@ float FieldScalarTrackBase::fold_key(float key)
     {
         float result = key - (float)state.cycle_count * state.span;
 
-        if ((state.before_mode == 3 && state.cycle_count < 0) || (state.after_mode == 3 && state.cycle_count > 0))
+        if ((state.before_mode == LIB_TRACK_END_PING_PONG && state.cycle_count < 0) || (state.after_mode == LIB_TRACK_END_PING_PONG && state.cycle_count > 0))
         {
             s32 last_index = state.key_count - 1;
             FieldScalarKey* last_entry = keys + last_index;
@@ -3276,7 +3277,7 @@ u8 FieldScalarTrackBase::find_segment(float key, s32* lower, s32* upper)
 
     if (state.extends_segment)
     {
-        if (state.before_mode == 4 && state.cycle_count < 0)
+        if (state.before_mode == LIB_TRACK_END_EXTEND_SEGMENT && state.cycle_count < 0)
         {
             *lower = 0;
             *upper = 1;
@@ -3284,7 +3285,7 @@ u8 FieldScalarTrackBase::find_segment(float key, s32* lower, s32* upper)
             return 1;
         }
 
-        if (state.after_mode == 4 && state.cycle_count > 0)
+        if (state.after_mode == LIB_TRACK_END_EXTEND_SEGMENT && state.cycle_count > 0)
         {
             *lower = state.key_count - 2;
             *upper = state.key_count - 1;
@@ -3326,8 +3327,8 @@ u8 FieldScalarTrackBase::find_segment(float key, s32* lower, s32* upper)
 void field_key_first_track_reset(LibSlerpQuaternionTrackBase* object)
 {
     object->key_array = 0;
-    object->state.before_mode = 1;
-    object->state.after_mode = 1;
+    object->state.before_mode = LIB_TRACK_END_CYCLE;
+    object->state.after_mode = LIB_TRACK_END_CYCLE;
     object->state.key_capacity = 0;
     object->state.key_count = 0;
     object->state.search_index = -1;
@@ -3358,7 +3359,7 @@ void FieldSequenceState30::field_key_first_track_allocate_keys(s32 count)
 void FieldKeyFirstTrackBase::set_after_mode(s32 mode)
 {
     state.after_mode = mode;
-    state.extends_segment = state.before_mode == 4 || state.after_mode == 4;
+    state.extends_segment = state.before_mode == LIB_TRACK_END_EXTEND_SEGMENT || state.after_mode == LIB_TRACK_END_EXTEND_SEGMENT;
 }
 
 s32 FieldSequenceState30::field_key_first_track_get_cycle_count()
@@ -3471,8 +3472,8 @@ void FieldHermiteVectorTrackBase::field_hermite_vector_track_add_key(const Field
 void FieldSequenceState10::field_packed_track_reset()
 {
     keys = 0;
-    state.before_mode = 1;
-    state.after_mode = 1;
+    state.before_mode = LIB_TRACK_END_CYCLE;
+    state.after_mode = LIB_TRACK_END_CYCLE;
     state.key_capacity = 0;
     state.key_count = 0;
     state.search_index = -1;
@@ -3517,7 +3518,7 @@ void FieldSequenceState10::field_packed_track_attach_keys(s32 count, void* entri
 void FieldSequenceState10::field_packed_track_set_after_mode(u8 mode)
 {
     state.after_mode = mode;
-    state.extends_segment = state.before_mode == 4 || state.after_mode == 4;
+    state.extends_segment = state.before_mode == LIB_TRACK_END_EXTEND_SEGMENT || state.after_mode == LIB_TRACK_END_EXTEND_SEGMENT;
 }
 
 s32 FieldSequenceState10::field_packed_track_get_cycle_count()

@@ -50,7 +50,7 @@ public:
      * @param key Evaluation key.
      * @return Evaluated vector.
      */
-    virtual FieldVec4B func_slot0c(float key) = 0;
+    virtual FieldVec4B evaluate_segment(float key) = 0;
 };
 
 /** 16-byte keyframe of FieldVectorTrackBase; the value's fourth component is its key. */

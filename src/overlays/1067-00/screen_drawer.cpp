@@ -13,7 +13,7 @@
 #include "overlays/lib/panel.h"
 #include "overlays/lib/label_widgets.h"
 
-struct FieldGlobal643C
+struct FieldMenuRuntimeView
 {
     u8 unk00[4];
     s32 unk04;
@@ -21,7 +21,7 @@ struct FieldGlobal643C
     void* unk0c;
 };
 
-extern FieldGlobal643C* D_001B643C;
+extern FieldMenuRuntimeView* D_001B643C;
 
 /** @brief Delete the display. */
 FieldMenuDisplay::~FieldMenuDisplay()
@@ -37,10 +37,10 @@ FieldMenuDisplay::~FieldMenuDisplay()
 FieldMenuDisplay::FieldMenuDisplay()
 {
     display = 0;
-    unk04 = 0;
-    unk08 = 0;
-    unk09 = 0;
-    unk0c = 0;
+    field_camera = 0;
+    mode_done = 0;
+    menu_display_ready = 0;
+    saved_heap = 0;
 }
 
 /**
@@ -50,7 +50,7 @@ FieldMenuDisplay::FieldMenuDisplay()
  * @param width Rectangle width.
  * @param height Rectangle height.
  */
-void FieldScissorPacketBuilder::set_scissor(s32 x, s32 y, s32 width, s32 height)
+void FieldStatusGaugeBuilder::set_scissor(s32 x, s32 y, s32 width, s32 height)
 {
     scissor_enabled = 1;
     scissor_x = x;
@@ -63,19 +63,19 @@ void FieldScissorPacketBuilder::set_scissor(s32 x, s32 y, s32 width, s32 height)
  * @brief Finish the transform's packet.
  * @param value Notification value; unused.
  */
-void FieldClass159AB0::on_packet_complete(u32 value)
+void FieldStatusGauges::on_packet_complete(u32 value)
 {
     lib_finish_packet(this);
 }
 
 /** @brief Mark the window pending and submit its packet for DMA notification. */
-void FieldClass159AB0::render()
+void FieldStatusGauges::render()
 {
     dma_pending = 1;
 
-    if (FieldScissorPacketBuilder::unk08 != 0)
+    if (FieldStatusGaugeBuilder::gs_packet != 0)
     {
-        resident_packet_submit(FieldScissorPacketBuilder::unk08, static_cast<LibDmaCallbacks*>(this));
+        resident_packet_submit(FieldStatusGaugeBuilder::gs_packet, static_cast<LibDmaCallbacks*>(this));
     }
 }
 
@@ -85,7 +85,7 @@ void FieldClass159AB0::render()
  * @param second Nonzero marks the geometry dirty.
  * @param third Unused.
  */
-void FieldClass159AB0::func_0044B100(bool first, bool second, bool third)
+void FieldStatusGauges::func_0044B100(bool first, bool second, bool third)
 {
     if (closed)
     {
@@ -106,8 +106,8 @@ void FieldClass159AB0::func_0044B100(bool first, bool second, bool third)
 
     if (geometry_dirty)
     {
-        unk00 = 0xFFFFFE - (unk04->unka0 << 4);
-        draw_packet(0, unk00, 128.0f);
+        draw_depth = 0xFFFFFE - (parent_container->unka0 << 4);
+        draw_packet(0, draw_depth, 128.0f);
     }
 
     unk63 = 1;
@@ -123,7 +123,7 @@ void FieldClass159AB0::func_0044B100(bool first, bool second, bool third)
  * @param z Third coordinate.
  * @return One.
  */
-s32 FieldClass159AB0::init_at_origin(s32 code, u32 first, u32 second, float x, float y, float z)
+s32 FieldStatusGauges::init_at_origin(s32 code, u32 first, u32 second, float x, float y, float z)
 {
     type_id = 0x6002;
     translation.x = 0.0f;
@@ -137,26 +137,26 @@ s32 FieldClass159AB0::init_at_origin(s32 code, u32 first, u32 second, float x, f
 }
 
 /** @brief Mark the transform closed, then queue it for release. */
-void FieldClass159AB0::destroy()
+void FieldStatusGauges::destroy()
 {
     closed = 1;
     lib_callback_transform_detach(this);
     resident_enqueue_object(g_resident_release_queues, this);
 }
 
-// TODO: FieldClass159AB0's destructor inlines this one, yet it still has an out-of-line copy here, so it's only
+// TODO: FieldStatusGauges's destructor inlines this one, yet it still has an out-of-line copy here, so it's only
 // inline in this unit.
-inline FieldScissorPacketBuilder::~FieldScissorPacketBuilder()
+inline FieldStatusGaugeBuilder::~FieldStatusGaugeBuilder()
 {
 }
 
 /** @brief Destroy the packet drawer and the transform. */
-FieldClass159AB0::~FieldClass159AB0()
+FieldStatusGauges::~FieldStatusGauges()
 {
 }
 
 /** @brief Start open, with the packet drawer cleared. */
-FieldClass159AB0::FieldClass159AB0()
+FieldStatusGauges::FieldStatusGauges()
 {
     closed = 0;
 }
@@ -166,8 +166,8 @@ FieldClass159AB0::FieldClass159AB0()
 #define GAUGE_SHADOW_COLOR 0x70101010
 #define GAUGE_EMPTY_COLOR 0x80082550
 
-extern const u32 D_30E9C8[];
-extern const u32 D_30E9E0[][4];
+extern const u32 g_gauge_edge_colors[];
+extern const u32 g_gauge_fill_colors[][4];
 
 /** One corner of a gauge's filled part: RGBAQ, then XYZ2. */
 struct FieldGaugeVertex
@@ -205,11 +205,11 @@ static inline u64 field_gauge_xyz(s32 x, s32 y, u64 z_bits)
     return z_bits | ((s64)x | (s64)y << 16);
 }
 
-/** @brief Draw the character's HP, MP and level progress gauges into the packet. */
-void FieldScissorPacketBuilder::func_002BD370()
+/** @brief Draw the character's HP and MP gauges and, left of the MP gauge, the experience gauge into the packet. */
+void FieldStatusGaugeBuilder::draw_gauges()
 {
     LibExperienceTable* table = new (0) LibExperienceTable;
-    ResidentPacket* packet = unk08;
+    ResidentPacket* packet = gs_packet;
 
     if (packet == 0)
     {
@@ -222,9 +222,9 @@ void FieldScissorPacketBuilder::func_002BD370()
 
     for (s32 row = 0; row < 3; row++)
     {
-        s32 x = (s32)(origin.x + unk04->translation.x);
-        s32 y = (s32)(unk04->translation.y + (origin.y + row_spacing * row));
-        s32 depth = unk00 + 4;
+        s32 x = (s32)(origin.x + parent_container->translation.x);
+        s32 y = (s32)(parent_container->translation.y + (origin.y + row_spacing * row));
+        s32 depth = draw_depth + 4;
         s32 width = row == 2 ? 0x72 : 0x84;
 
         if (row == 1)
@@ -278,7 +278,7 @@ void FieldScissorPacketBuilder::func_002BD370()
         strip->tag.fields.register4 = GIF_REGISTER_XYZ2;
         strip->tag.fields.register5 = GIF_REGISTER_XYZ2;
         strip->prim = GAUGE_PRIM;
-        strip->rgba = D_30E9C8[row];
+        strip->rgba = g_gauge_edge_colors[row];
         strip->vertices[0] = field_gauge_xyz(x0, top, z_bits);
         strip->vertices[1] = field_gauge_xyz(x1, top, z_bits);
         strip->vertices[2] = field_gauge_xyz((s32)(offset_x + (x - 7) * scale_x), bottom, z_bits);
@@ -313,7 +313,7 @@ void FieldScissorPacketBuilder::func_002BD370()
         data->bar.tag.fields.register8 = GIF_REGISTER_XYZ2;
         data->bar.tag.fields.register9 = GIF_REGISTER_NOP;
 
-        LibCharacterRecord* entry = reinterpret_cast<LibCharacterRecord*>(characters);
+        LibCharacterRecord* entry = reinterpret_cast<LibCharacterRecord*>(party_records);
         LibCharacterRecord* record;
 
         for (s32 i = 0; i < 8; i++, entry++)
@@ -379,13 +379,13 @@ void FieldScissorPacketBuilder::func_002BD370()
 
         s32 pixels = (s32)filled;
         data->bar.prim = GAUGE_PRIM;
-        data->bar.vertices[0].rgba = D_30E9E0[row][0];
+        data->bar.vertices[0].rgba = g_gauge_fill_colors[row][0];
         data->bar.vertices[0].position = field_gauge_xyz(x0, top, z_bits);
-        data->bar.vertices[1].rgba = D_30E9E0[row][1];
+        data->bar.vertices[1].rgba = g_gauge_fill_colors[row][1];
         data->bar.vertices[1].position = field_gauge_xyz(x0 + pixels, top, z_bits);
-        data->bar.vertices[2].rgba = D_30E9E0[row][2];
+        data->bar.vertices[2].rgba = g_gauge_fill_colors[row][2];
         data->bar.vertices[2].position = field_gauge_xyz(x2, bottom, z_bits);
-        data->bar.vertices[3].rgba = D_30E9E0[row][3];
+        data->bar.vertices[3].rgba = g_gauge_fill_colors[row][3];
         data->bar.vertices[3].position = field_gauge_xyz(x2 + pixels, bottom, z_bits);
         data->bar.padding = 0;
         resident_packet_align_cursor(packet, reinterpret_cast<u8*>(data + 1));
@@ -403,9 +403,9 @@ void FieldScissorPacketBuilder::func_002BD370()
  * @param depth Draw depth; unused.
  * @param value Draw value; unused.
  */
-void FieldScissorPacketBuilder::draw_packet(u32 first, u32 depth, float value)
+void FieldStatusGaugeBuilder::draw_packet(u32 first, u32 depth, float value)
 {
-    FieldGsPacket* packet = unk08;
+    FieldGsPacket* packet = gs_packet;
 
     if (packet == 0)
     {
@@ -436,10 +436,10 @@ void FieldScissorPacketBuilder::draw_packet(u32 first, u32 depth, float value)
         s32 y1 = scale_y * (y + scissor_height);
         write->data = (s64)(x0 | (x1 << 16)) | ((s64)y0 << 32) | ((s64)y1 << 48);
         write->address = GS_REGISTER_SCISSOR_2;
-        resident_packet_align_cursor(unk08, reinterpret_cast<u8*>(write + 1));
+        resident_packet_align_cursor(gs_packet, reinterpret_cast<u8*>(write + 1));
     }
 
-    func_002BD370();
+    draw_gauges();
 
     if (scissor_enabled)
     {
@@ -449,41 +449,41 @@ void FieldScissorPacketBuilder::draw_packet(u32 first, u32 depth, float value)
         write->tag.fields.register0 = GIF_REGISTER_AD;
         write->data = ((u64)448 << 48) | (640 << 16);
         write->address = GS_REGISTER_SCISSOR_2;
-        resident_packet_align_cursor(unk08, reinterpret_cast<u8*>(write + 1));
+        resident_packet_align_cursor(gs_packet, reinterpret_cast<u8*>(write + 1));
     }
 }
 
 /**
- * @brief Store two float values.
- * @param first First float.
- * @param second Second float.
+ * @brief Place the gauges.
+ * @param x Left edge of the HP and MP gauges.
+ * @param y Top of the HP gauge.
  */
-void FieldScissorPacketBuilder::func_002BDF60(float first, float second)
+void FieldStatusGaugeBuilder::set_gauge_origin(float x, float y)
 {
-    origin.x = first;
-    origin.y = second;
+    origin.x = x;
+    origin.y = y;
 }
 
 /**
- * @brief Store a value and the display's centred bounds.
- * @param value Stored halfword; zero leaves the state unchanged.
+ * @brief Pick the party member whose gauges are drawn and take the screen bounds from the display.
+ * @param id Character id; zero is rejected.
  * @param x Unused.
  * @param y Unused.
- * @return True when the value was accepted.
+ * @return True when the character was accepted.
  */
-bool FieldScissorPacketBuilder::func_002BDF70(u16 value, float x, float y)
+bool FieldStatusGaugeBuilder::set_gauge_character(u16 id, float x, float y)
 {
-    if (value == 0)
+    if (id == 0)
     {
         return false;
     }
 
-    character_id = value;
-    characters = D_001B643C->unk04;
+    character_id = id;
+    party_records = D_001B643C->unk04;
     LibCameraContext* display = g_display;
-    unk1c = GS_COORDINATE_CENTRE - display->display_area.width / 2;
-    unk20 = GS_COORDINATE_CENTRE - display->display_area.height / 2;
-    unk24 = GS_COORDINATE_CENTRE + display->display_area.width / 2;
-    unk28 = GS_COORDINATE_CENTRE + display->display_area.height / 2;
+    screen_left = GS_COORDINATE_CENTRE - display->display_area.width / 2;
+    screen_top = GS_COORDINATE_CENTRE - display->display_area.height / 2;
+    screen_right = GS_COORDINATE_CENTRE + display->display_area.width / 2;
+    screen_bottom = GS_COORDINATE_CENTRE + display->display_area.height / 2;
     return true;
 }

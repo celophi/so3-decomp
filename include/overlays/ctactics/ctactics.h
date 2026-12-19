@@ -53,7 +53,7 @@ typedef struct TacticsPresetPosition
 } TacticsPresetPosition;
 
 /** Tactics menu controller: loads the menu resource and builds the windows for the chosen mode. */
-class TacticsController : public FieldClass153E30
+class TacticsController : public FieldMenuController
 {
 public:
     /** @brief Clear the resource slot, window initialization flag, and selection pointer. */
@@ -113,7 +113,7 @@ public:
 };
 
 /** Resource window owning three displays of resource 11. */
-class TacticsResourceWindow : public FieldClass15AE70
+class TacticsResourceWindow : public FieldMenuWindow
 {
 public:
     virtual ~TacticsResourceWindow();
@@ -127,7 +127,7 @@ public:
 };
 
 /** 0xC4-byte help bar with the menu title, the mode name, and a scrolling description. */
-class TacticsHelpWindow : public FieldClass15AE70
+class TacticsHelpWindow : public FieldMenuWindow
 {
 public:
     /** @brief Clear the scrolling text state and movement bounds. */
@@ -172,7 +172,7 @@ public:
 };
 
 /** 0xB0-byte Yes/No window that asks before leaving the current setup. */
-class TacticsExitConfirmWindow : public FieldClass15AE70
+class TacticsExitConfirmWindow : public FieldMenuWindow
 {
 public:
     /** @brief Clear the grid pointer and saved selection. */
@@ -228,7 +228,7 @@ public:
 };
 
 /** 0xD4-byte "Set Leader" window listing the party members by name. */
-class TacticsLeaderWindow : public FieldClass15AE70
+class TacticsLeaderWindow : public FieldMenuWindow
 {
 public:
     /** @brief Clear the record selection, saved character IDs, and grid origin. */
@@ -277,7 +277,7 @@ public:
 
     FieldRecordSelection* record_selection;
     struct FieldGridSelector* grid;
-    struct FieldObject23BE00* cursor;
+    struct FieldGridUnderline* cursor;
     struct ItemCreationClass172600* indicator;
     s16 selected;
     u8 candidate_count;
@@ -289,7 +289,7 @@ public:
 };
 
 /** 0xDC-byte "Formation" window: ten formations, the party's positions, and the leader's name. */
-class TacticsFormationWindow : public FieldClass15AE70
+class TacticsFormationWindow : public FieldMenuWindow
 {
 public:
     /** @brief Clear the displays and restore the resident grid selection. */
@@ -335,7 +335,7 @@ public:
     struct ItemCreationClass172600* indicator;
     class ItemCreationClass174C40* resource_widget;
     struct FieldGridSelector* grid;
-    struct FieldObject23BE00* cursor;
+    struct FieldGridUnderline* cursor;
     FieldRecordSelection* record_selection;
     struct ItemCreationOptionResourceDisplay* character_displays[3];
     u8 character_ids[3];
@@ -346,7 +346,7 @@ public:
 };
 
 /** 0xC8-byte "Change Tactics" window: eight character rows with each one's battle strategy. */
-class TacticsChangeWindow : public FieldClass15AE70
+class TacticsChangeWindow : public FieldMenuWindow
 {
 public:
     /** @brief Clear the resource links, coordinate selection, and preset position. */
@@ -415,7 +415,7 @@ public:
 };
 
 /** 0xF8-byte "Tactics Menu" window listing one character's six battle strategies. */
-class TacticsStrategyWindow : public FieldClass15AE70
+class TacticsStrategyWindow : public FieldMenuWindow
 {
 public:
     /** @brief Initialize the grid window's pointers and control fields. */
@@ -467,7 +467,7 @@ public:
     LibTextWidget* text[6];
     u8 unkd0[4];
     struct ItemCreationClass172600* selection_indicator;
-    struct FieldObject23BE00* cursor;
+    struct FieldGridUnderline* cursor;
     s32 keys[6];
     s16 character_id;
     u8 selected_entry;
@@ -521,7 +521,7 @@ public:
 };
 
 /** 0x17C-byte "Replace" window that swaps two party slots and shows each row's level, HP, and MP. */
-class TacticsReplaceWindow : public FieldClass15AE70
+class TacticsReplaceWindow : public FieldMenuWindow
 {
 public:
     /** @brief Construct the owned lists and clear the window control fields. */

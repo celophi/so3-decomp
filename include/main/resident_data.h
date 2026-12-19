@@ -13,7 +13,7 @@ typedef struct FieldRuntime FieldRuntime;
 
 struct FieldObject;
 
-struct FieldClass150C10;
+struct FieldMapChange;
 
 /** Partial resident resource storage containing the category entries. */
 typedef struct ResidentObject1B64F8
@@ -34,7 +34,7 @@ typedef struct ResidentHudSection1B4
 typedef struct ResidentContextLoader
 {
     u8 unk00[0x54];
-    float policy_delay;
+    float preload_pause_time;
     u8 unk58[8];
     u8 load_flags;
     u8 unk61[0x57];
@@ -46,10 +46,10 @@ typedef struct ResidentContextLoader
     u8 step_ground_kind;
     u8 step_sound_bank;
     u8 unkf5_0 : 1;
-    u8 policy_pending : 1;
+    u8 preload_paused : 1;
     u8 unkf5_2 : 1;
     u8 shapes_hold_objects : 1;
-    u8 unkf5_4 : 1;
+    u8 uses_scene_clear_color : 1;
     u8 map_ready : 1;
     u8 unkf5_6_7 : 2;
 } ResidentContextLoader;
@@ -62,17 +62,17 @@ typedef struct ResidentContextMenuCamera
     u8 unk24[4];
     void* preview;
     u8 unk2c[8];
-    u32 unk34;
-    u32 unk38;
-    u32 unk3c;
-    u32 unk40;
+    u32 open_packet_offset;
+    u32 open_packet;
+    u32 close_packet_offset;
+    u32 close_packet;
     u8 unk44[0xD];
-    u8 unk51_0 : 1;
-    u8 opened_from_save : 1;
+    u8 menu_locked : 1;
+    u8 invention_info_open : 1;
     u8 unk51_2 : 1;
     u8 unk51_3_5 : 3;
-    u8 unk51_6 : 1;
-    u8 unk51_7 : 1;
+    u8 keep_menu_active : 1;
+    u8 fog_cleared : 1;
     u8 unk52_0 : 1;
     u8 unk52_1_7 : 7;
 } ResidentContextMenuCamera;
@@ -187,7 +187,7 @@ typedef struct ResidentContext
     void* disc_notice;
     void* sound_banks;
     void* status_panel;
-    struct FieldResourceList14* archives;
+    struct FieldArchiveListView* archives;
     void* loader_list;
     void* loader_manager;
     ResidentContextScript* script;
@@ -195,7 +195,7 @@ typedef struct ResidentContext
     void* release_rings;
     ResidentContextMenuCamera* menu_camera;
     struct LibListObject* transform_list;
-    struct FieldContextLoaderList* context_loaders;
+    struct FieldControllerList* controllers;
     struct FieldDisplayBlendNode* display_blend_node;
     struct FieldListObject* effects;
     ResidentContextSounds* sounds;
@@ -209,7 +209,7 @@ typedef struct ResidentContext
     struct ResidentHeap* spare_heap;
     void* battle_program;
     void* exit_program;
-    struct FieldClass150C10* update_callback;
+    struct FieldMapChange* update_callback;
     s32 render_count;
     u32 display_field;
     s32 update_count;

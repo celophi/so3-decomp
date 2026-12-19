@@ -4,63 +4,63 @@
 #include "types.h"
 #include "overlays/1067-00/arc_effect.h"
 
-struct FieldCollection;
+struct FieldFountainArrayView;
 struct FieldVec4A;
 
 /**
- * @brief Return the fixed value 3.
+ * @brief Report the cell features the emitters may fill in.
  * @param object Receiver of the call.
- * @return The fixed value.
+ * @return The mask 3.
  */
-int func_002C2000(void* object);
+int fountain_feature_mask(void* object);
 
 /**
- * @brief Return the fixed float value 2500.0f.
+ * @brief Report how far the cells reach past their positions; image models add it to their bounds.
  * @param object Receiver of the call.
- * @return The fixed float value.
+ * @return Always 2500.
  */
-float func_002C2020(void* object);
+float fountain_bounds_padding(void* object);
 
 /**
- * @brief Return the fixed value 1.
+ * @brief Report whether the cells changed since the last pass.
  * @param object Receiver of the call.
- * @return The fixed value.
+ * @return Always one.
  */
-int func_002C2040(void* object);
+int fountain_cells_changed(void* object);
 
 /**
- * @brief Perform no action for this receiver.
+ * @brief Do nothing in place of writing the batch's second stream.
  * @param object Receiver of the call.
  */
-void func_002C2240(void* object);
+void fountain_skip_second_stream(void* object);
 
 /**
- * @brief Store an input pointer and word, then update the byte mode from its first byte.
- * @param state Receiver to update.
- * @param input Input byte sequence; at least one byte is required.
- * @param unk30 Word to store at offset 0x30.
+ * @brief Bind the frame header and records, playing the frames unless the header's first byte is one.
+ * @param batch Animated batch to bind.
+ * @param header Frame header to bind.
+ * @param records Frame records to bind.
  */
-void func_002C29D0(struct FieldInputMode2C29D0* state, u8* input, u32 unk30);
+void bind_fountain_frames(struct FieldAnimatedFountainBatchView* batch, u8* header, u32 records);
 
 /**
- * @brief Return the fixed value 0.
+ * @brief Report the value handed back with a claimed cell.
  * @param object Receiver of the call.
- * @return The fixed value.
+ * @return Always zero.
  */
-int func_002C2A10(void* object);
+int fountain_cell_value(void* object);
 
 /**
- * @brief Perform no action for this receiver.
+ * @brief Do nothing when an image model finishes a draw pass.
  * @param object Receiver of the call.
  */
-void func_002C2A20(void* object);
+void fountain_finish_pass(void* object);
 
 /**
- * @brief Return the fixed float value 100.0f.
+ * @brief Report how far the cells reach past their positions; image models add it to their bounds.
  * @param object Receiver of the call.
- * @return The fixed float value.
+ * @return Always 100.
  */
-float func_002C2A30(void* object);
+float fountain_batch_bounds_padding(void* object);
 
 /**
  * @brief Perform no action for this receiver.
@@ -69,10 +69,10 @@ float func_002C2A30(void* object);
 void func_002C2A40(void* object);
 
 /**
- * @brief Perform no action for this receiver.
+ * @brief Take a frame header and records without keeping them.
  * @param object Receiver of the call.
  */
-void func_002C2A50(void* object);
+void fountain_ignore_frames(void* object);
 
 /**
  * @brief Perform no action for this receiver.
@@ -239,96 +239,96 @@ void func_002C2BE0(void* object);
 float func_002C2BF0(void* object);
 
 /**
- * @brief Perform no action for this receiver.
+ * @brief Do nothing when the image model clears its image.
  * @param object Receiver of the call.
  */
-void func_002C2C00(void* object);
+void fountain_on_image_cleared(void* object);
 
 /**
- * @brief Find a 160-byte indexed entry.
- * @param object Collection owner.
- * @param index Entry index.
- * @return The entry address.
+ * @brief Find a fountain grid's cell.
+ * @param object The grid.
+ * @param index Cell index.
+ * @return The 160-byte cell.
  */
-char* func_002C2C70(FieldCollection* object, s32 index);
+char* get_cell(FieldFountainArrayView* object, s32 index);
 
 /**
- * @brief Find a 64-byte grid cell.
- * @param object Collection owner.
+ * @brief Find a fountain grid's secondary element by row and column.
+ * @param object The grid.
  * @param row Row index.
  * @param column Column index.
- * @return The cell address.
+ * @return The 64-byte element.
  */
-char* func_002C2C90(FieldCollection* object, s32 row, s32 column);
+char* get_row_element(FieldFountainArrayView* object, s32 row, s32 column);
 
 /**
- * @brief Read the word at offset 0x1C.
- * @param object Collection owner.
- * @return The stored word.
+ * @brief Get a fountain grid's live-cell bit set.
+ * @param object The grid.
+ * @return The bit set.
  */
-s32 func_002C2CB0(FieldCollection* object);
+s32 get_live_cells(FieldFountainArrayView* object);
 
 /**
- * @brief Read the word at offset 0xC.
- * @param object Collection owner.
- * @return The stored word.
+ * @brief Get a fountain grid's row count.
+ * @param object The grid.
+ * @return Rows allocated.
  */
-s32 func_002C2CC0(FieldCollection* object);
+s32 get_cell_count(FieldFountainArrayView* object);
 
 /**
- * @brief Read the word at offset 0x10.
- * @param object Collection owner.
- * @return The stored word.
+ * @brief Get a fountain grid's column count.
+ * @param object The grid.
+ * @return Secondary elements per cell plus one.
  */
-s32 func_002C2CD0(FieldCollection* object);
+s32 get_columns(FieldFountainArrayView* object);
 
 /**
- * @brief Return the fixed value 32.
+ * @brief Report the cell features the emitters may fill in.
+ * @param object The grid; unused.
+ * @return The mask 32.
+ */
+int fountain_array_feature_mask(void* object);
+
+/**
+ * @brief Report whether a fountain grid's cells are allocated.
+ * @param object The grid.
+ * @return Whether the cells exist.
+ */
+bool has_storage(FieldFountainArrayView* object);
+
+/**
+ * @brief Report how far the cells reach past their positions; image models add it to their bounds.
  * @param object Receiver of the call.
- * @return 32.
+ * @return Always one.
  */
-int func_002C2CE0(void* object);
+float fountain_array_bounds_padding(void* object);
 
-/**
- * @brief Test whether the pointer at offset 0x14 is present.
- * @param object Collection owner.
- * @return True when the pointer is nonnull.
- */
-bool func_002C2CF0(FieldCollection* object);
-
-/**
- * @brief Return the fixed float value 1.0f.
- * @param object Receiver of the call.
- * @return The fixed float value.
- */
-float func_002C3AC0(void* object);
-
-/** 160-byte grid element with vtable D_15A5B0 in main data; its frame motion state is at 0x30. */
-class FieldClass15A5B0 : public FieldGridElement, public FieldCellVectors1550E8, public FieldGridFrameMotion
+/** 160-byte fountain cell with vtable D_15A5B0 in main data; its frame motion state is at 0x30. */
+class FieldFountainParticle : public FieldGridElement, public FieldCellPositionColor, public FieldGridFrameMotion
 {
 public:
-    FieldClass15A5B0();
+    FieldFountainParticle();
 
-    virtual ~FieldClass15A5B0();
+    virtual ~FieldFountainParticle();
 
     u8 unk60[0x40];
 };
 
-/** Partial grid of FieldClass15A5B0 cells with vtable D_15A5C0 in main data. */
-class FieldClass15A5C0 : public FieldGrid
+/** Grid of FieldFountainParticle fountain cells with vtable D_15A5C0 in main data. */
+class FieldFountainParticleArray : public FieldGrid
 {
 public:
     /** @brief Start with no storage. */
-    FieldClass15A5C0();
+    FieldFountainParticleArray();
 
     /** @brief Release the cells, the bit set and the secondary elements. */
-    virtual ~FieldClass15A5C0();
+    virtual ~FieldFountainParticleArray();
 
     /**
      * @brief Copy another grid's size and reallocate this grid to match.
      * @param other Grid whose size is copied.
      */
-    void copy_settings(const FieldClass15A5C0* other);
+    void copy_settings(const FieldFountainParticleArray* other);
 
     /**
      * @brief Reallocate the cells, the bit set and the secondary elements for a new size.
@@ -337,43 +337,43 @@ public:
      */
     void resize(s32 rows, s32 columns);
 
-    u8* unk14;
-    FieldClass15A5B0* unk18;
-    FieldGridBitset* unk1C;
-    u8* unk20;
-    FieldGridSubElement* unk24;
+    u8* cells;
+    FieldFountainParticle* cell_storage;
+    FieldGridBitset* live_cells;
+    u8* sub_elements;
+    FieldGridSubElement* sub_element_storage;
 };
 
-/** Partial FieldClass15A5C0 with vtable D_15A3D0 in main data. */
-class FieldClass15A3D0 : public FieldClass15A5C0
+/** Partial FieldFountainParticleArray with vtable D_15A3D0 in main data. */
+class FieldFountainParticleBatch : public FieldFountainParticleArray
 {
 public:
-    /** @brief Clear the word at 0x28. */
-    FieldClass15A3D0()
+    /** @brief Start the batch cursor at the first row. */
+    FieldFountainParticleBatch()
     {
-        unk28 = 0;
+        cursor = 0;
     }
 
-    virtual ~FieldClass15A3D0()
+    virtual ~FieldFountainParticleBatch()
     {
     }
 
-    s32 unk28;
+    s32 cursor;
 };
 
-/** Partial FieldClass15A3D0 with vtable D_15A4A0 in main data. */
-class FieldClass15A4A0 : public FieldClass15A3D0
+/** Partial FieldFountainParticleBatch with vtable D_15A4A0 in main data. */
+class FieldAnimatedFountainParticleBatch : public FieldFountainParticleBatch
 {
 public:
-    /** @brief Clear the pointers and the flag byte. */
-    FieldClass15A4A0()
+    /** @brief Start with no frame resource bound. */
+    FieldAnimatedFountainParticleBatch()
     {
         frame_header = 0;
         frame_records = 0;
         skip_frame_playback = 0;
     }
 
-    virtual ~FieldClass15A4A0();
+    virtual ~FieldAnimatedFountainParticleBatch();
 
     /**
      * @brief Advance the active cells' frame vectors and playback state into an output batch.
@@ -388,15 +388,15 @@ public:
     u8 skip_frame_playback;
 };
 
-inline FieldClass15A4A0::~FieldClass15A4A0()
+inline FieldAnimatedFountainParticleBatch::~FieldAnimatedFountainParticleBatch()
 {
 }
 
-/** Partial FieldClass15A4A0 with vtable D_15A300 in main data. */
-class FieldClass15A300 : public FieldClass15A4A0
+/** Partial FieldAnimatedFountainParticleBatch with vtable D_15A300 in main data. */
+class FieldFountainParticles : public FieldAnimatedFountainParticleBatch
 {
 public:
-    virtual ~FieldClass15A300();
+    virtual ~FieldFountainParticles();
 
     // FieldGrid slot overrides; their bodies are still free functions at the slot addresses.
     virtual void func_slot0c();
@@ -434,57 +434,60 @@ public:
     virtual void resize(s32 rows, s32 columns);
 };
 
-/** Settings block a script command copies into FieldClass15A570. */
-struct FieldEffectSettings15A570
+/** Emission settings a script command copies into a FieldFountainEffect fountain; times are in ticks. */
+struct FieldFountainSettings
 {
-    float unk00;
-    float unk04;
-    float unk08;
-    float unk0c;
-    float unk10;
-    float unk14;
-    float unk18;
-    float unk1c;
-    float unk20;
-    float unk24;
-    s32 unk28;
-    s32 unk2c;
+    float emit_interval;
+    float lifetime;
+    float fade_delay;
+    float fade_time;
+    float speed;
+    float acceleration;
+    float size;
+    float growth;
+    float rise_speed;
+    float rise_acceleration;
+    s32 color;
+    s32 image_kind;
 };
 
-/** Partial FieldParticleEffect object with vtable D_15A570 in main data; its rotation matrix starts at 0x30. */
-class FieldClass15A570 : public FieldParticleEffect
+/**
+ * Fountain (key 14) with vtable D_15A570 in main data, placed by a script command: until its lifetime runs out it
+ * throws a cell up and out in a random direction every interval, turned by the rotation matrix at 0x30.
+ */
+class FieldFountainEffect : public FieldParticleEffect
 {
 public:
-    /** @brief Use key 14 with the word at 0xC0 clear. */
-    FieldClass15A570()
+    /** @brief Use key 14 and start the emission timer at zero. */
+    FieldFountainEffect()
     {
         key = 14;
-        unkc0 = 0;
+        emit_timer = 0;
     }
 
-    virtual ~FieldClass15A570();
+    virtual ~FieldFountainEffect();
 
-    /** @brief Update the base, then move the effect's cells and claim grid cells for them. */
+    /** @brief Update the base; until the lifetime runs out, claim a cell per interval and send it off in a random direction. */
     virtual void update();
 
     /**
-     * @brief Set up the linked image model's primitive and image.
-     * @param target Linked image model.
+     * @brief Set up the image model: primitive, fog off, flags, and the FISP image the settings select.
+     * @param target The image model.
      */
-    virtual void func_slot1c(LibObject1751A0* target);
+    virtual void setup_model(LibObject1751A0* target);
 
-    /** @brief Create the grid for this object. */
-    virtual void func_slot30();
+    /** @brief Create a grid big enough for every cell alive at once, capped at 500 cells. */
+    virtual void create_grid();
 
     u8 unk28[8];
-    FieldVec4A unk30;
-    FieldVec4A unk40;
-    FieldVec4A unk50;
-    FieldVec4A unk60;
+    FieldVec4A rotation_row0;
+    FieldVec4A rotation_row1;
+    FieldVec4A rotation_row2;
+    FieldVec4A rotation_row3;
     FieldVec4A position;
     FieldVec4A rotation;
-    FieldEffectSettings15A570 settings;
-    float unkc0;
+    FieldFountainSettings settings;
+    float emit_timer;
     u8 unkc4[0xC];
 };
 

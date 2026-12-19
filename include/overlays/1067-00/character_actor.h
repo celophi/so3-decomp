@@ -6,12 +6,12 @@
 #include "overlays/1067-00/event_shapes.h"
 
 class FieldCharacterActor;
-struct FieldListAC;
-struct FieldObject152EB0;
-struct FieldObject2320D0;
-struct FieldObject232640;
-struct FieldObject234B0;
-struct FieldObject32710;
+struct FieldReflectionView;
+struct FieldStreamRequestView;
+struct FieldCharacterReflectionView;
+struct FieldCharacterMotionView;
+struct FieldCharacterEventView;
+struct FieldCharacterLookAtView;
 struct FieldObject32710Result;
 struct FieldState634;
 struct FieldState820;
@@ -24,42 +24,49 @@ struct FieldVec4B;
  * @param object List owner.
  * @param value Selects whether to clear or set the flag.
  */
-void update_marked_target_flags(FieldListAC* object, bool value);
+void set_reflection_visible(FieldReflectionView* object, bool value);
 
 /**
- * @brief Release the actor's held motion state.
+ * @brief Free the helpers setup_actor_helpers creates (feet, eye blend, morphs, face state, map effect) and clear
+ * the look-at helper's two counters.
  * @param actor Actor to update.
  * @param mode Release mode; the actor's own release passes zero.
  */
-void release_held_motion(FieldCharacterActor* actor, s32 mode);
-
-void func_00232100(FieldObject2320D0* object, bool enable, s32 update);
+void release_actor_helpers(FieldCharacterActor* actor, s32 mode);
 
 /**
- * @brief Initialize the field state when its check succeeds.
- * @param object Receiver to initialize.
- * @return 1 when initialized; otherwise 0.
+ * @brief Show or hide the actor, then its shadow's marked entries.
+ * @param object Character actor.
+ * @param enable Whether the actor is visible.
+ * @param update Nonzero to store the setting on the actor.
  */
-s32 func_00232A10(void* object);
+void set_character_visible(FieldCharacterReflectionView* object, bool enable, s32 update);
 
 /**
- * @brief Initialize the receiver's field state.
- * @param object Receiver to initialize.
+ * @brief FieldCharacterActor's copy_from: run FieldAnimatedActor's and, when it succeeds, set up the actor's helpers.
+ * @param object Actor to set up.
+ * @return 1 when set up; otherwise 0.
  */
-void func_00234110(void* object);
+s32 character_actor_copy_from(void* object);
 
 /**
- * @brief Reset the attached field state and select the table for the receiver's mode.
- * @param object Receiver to reset.
+ * @brief Set up an actor's feet, look-at helper, blend state, morph fades, face state and map effect from its models.
+ * @param object Actor to set up.
  */
-void reset_attached_state(FieldObject232640* object);
+void setup_actor_helpers(void* object);
 
 /**
- * @brief Return the attached object's target when one is present.
- * @param object Receiver holding the optional attachment at 0x588.
- * @return Attached target pointer, or null when there is no attachment.
+ * @brief Play the actor's idle motion, then go back to its default (or alternate idle) key table and movement state 0.
+ * @param object Actor to reset.
  */
-FieldObject32710Result* get_attached_target(FieldObject32710* object);
+void reset_to_idle(FieldCharacterMotionView* object);
+
+/**
+ * @brief Get the head of the actor's look-at helper.
+ * @param object Actor.
+ * @return The head, or null when the actor has no look-at helper.
+ */
+FieldObject32710Result* get_look_at_head(FieldCharacterLookAtView* object);
 
 /**
  * @brief Load the 'CHAR' model of every alternative model node, then make sure the actor's own model has a flagged
@@ -71,17 +78,29 @@ FieldObject32710Result* get_attached_target(FieldObject32710* object);
 s32 load_alternative_models(void* object, s32 key);
 
 /**
- * @brief Report the fixed category for this object.
- * @param object Receiver.
+ * @brief Report the list kind a stream request goes in.
+ * @param object Request.
  * @return Always 9.
  */
-s32 func_00231110(FieldObject152EB0* object);
+s32 stream_request_list_kind(FieldStreamRequestView* object);
 
 /**
- * @brief Detach this object and add it to the resident object queue.
- * @param object Object to detach and queue.
+ * @brief Detach a stream request and add it to the resident release queue.
+ * @param object Request to release.
  */
-void release_to_resident_queue(FieldObject152EB0* object);
+void release_to_resident_queue(FieldStreamRequestView* object);
+
+/** How FieldCharacterActor::update_movement moves the actor. */
+enum FieldMoveMode
+{
+    MOVE_MODE_NONE = 0,
+    MOVE_MODE_WANDER = 1,
+    MOVE_MODE_FOLLOW = 2,
+    MOVE_MODE_TRACK = 3,
+    MOVE_MODE_CHASE = 4,
+    MOVE_MODE_PUSHED = 5,
+    MOVE_MODE_KNOCKBACK = 6
+};
 
 /** Shape the actor currently overlaps, with its still-touching flag. */
 struct FieldShapeContact
@@ -91,7 +110,7 @@ struct FieldShapeContact
     u8 unk05[3];
 };
 
-/** Lib-heap record in one of FieldCharacterActor's four slots at unk494. */
+/** Lib-heap record in one of FieldCharacterActor's four dangling slots: a scene entry that swings under gravity. */
 struct FieldDanglingSlot
 {
     /**
@@ -140,8 +159,9 @@ struct FieldDanglingSlot
 class LibScene;
 
 /**
- * Partial FieldAnimatedActor with one more virtual slot, with vtable D_152F00 in
- * main data. Its constructor (func_00238940) sets type bit 0x8 in unk78.
+ * FieldAnimatedActor that walks by itself (wander, follow, track, push), with feet, a face, a look-at helper, a shadow
+ * and dangling slots, and can be streamed in and out; vtable D_152F00 in main data. Its constructor sets
+ * FIELD_TYPE_CHARACTER.
  */
 class FieldCharacterActor : public FieldAnimatedActor
 {
@@ -182,7 +202,7 @@ public:
     virtual s32 reload();
 
     /**
-     * @brief Run the base handler, then pass the argument on to the attached object at offset 0x548.
+     * @brief Run the base handler, then give the shadow the actor's colour and pass the argument on to it.
      * @param arg Argument passed through.
      */
     virtual void apply_blend_mode(void* arg);
@@ -206,7 +226,7 @@ public:
     virtual void run_event_script();
 
     /**
-     * @brief Run FieldActor's handler, then copy the vector to offset 0x530.
+     * @brief Run FieldActor's handler, then make the position the actor's home position.
      * @param value Vector to copy.
      */
     virtual void set_position(const FieldVec4A* value);
@@ -225,14 +245,14 @@ public:
     void apply_lit_colour();
 
     /**
-     * @brief Fill the actor's slots from the scene entries whose name starts with the D_31A8D0 prefix, each with its first
-     * child named with the D_31A8D8 prefix.
+     * @brief Fill the actor's dangling slots from the scene entries whose name starts with "JOINT", each with its first
+     * child whose name starts with "GRAVITY".
      * @param create Nonzero to allocate each slot; zero to refill the existing ones, stopping at the first empty one.
      */
     void fill_slots_from_scene(s32 create);
 
     /**
-     * @brief Make a model the actor's current one (offset 0x7C) and bind its transform entries.
+     * @brief Make a model the actor's current scene and bind its transform entries.
      *
      * The motion list replays its current node on the new model, drops its nodes and rebinds its target.
      * @param model Model to switch to.
@@ -241,17 +261,17 @@ public:
     void set_current_model(LibScene* model, s32 flag);
 
     /**
-     * @brief Switch the actor to mode 5 and set its scaled push vector.
+     * @brief Switch the actor to MOVE_MODE_PUSHED, unless it is in an event, and set its scaled push vector.
      * @param direction Push direction.
      */
     void start_push(const FieldVec4B* direction);
 
     /**
-     * @brief Pass an event to the actor's face state, or to its four slot objects when it has none.
-     * @param event Event value; nonzero also sets the actor's timer at 0x478 to 5.
-     * @param value Value scaled by 100 for the slot numbered by the event.
+     * @brief Pass a mouth shape to the actor's face cells, or to its four mouth morphs when it has none.
+     * @param mouth_shape Mouth shape, or zero for closed; nonzero also sets blink_timer to 5.
+     * @param weight Weight from 0 to 1 for the morph numbered by the shape.
      */
-    void send_face_event(u8 event, float value);
+    void send_face_event(u8 mouth_shape, float weight);
 
     /**
      * @brief Per-frame step run after the actor's timers: update both feet, then play a step sound for each foot that
@@ -292,7 +312,8 @@ public:
     bool update_unless_paused();
 
     /**
-     * @brief Per-frame step run before the actor's slot and timer updates.
+     * @brief Stream a streamed actor: within range of the camera, load its resources and queue a reload request; once
+     * it has been out of range for a while, request an unload. Fades it in and out with alpha fade commands.
      */
     void pre_update();
 
@@ -302,8 +323,8 @@ public:
     void update_movement();
 
     /**
-     * @brief Run the base slot 0x24 handler, then let go of the actor's shape models, held request and motion state.
-     * @param mode Mode passed to the base handler; zero also clears the request's fourth state bit.
+     * @brief Run the base unload, then let go of the actor's shape models, held request and motion state.
+     * @param mode Release mode; zero also forgets that a streamed actor's resources finished loading.
      */
     void unload(s32 mode);
 
@@ -324,7 +345,7 @@ public:
     float wander_ground_offset;
     FieldDanglingSlot* dangling_slots[4];
     s8 slot_count;
-    u8 unload_queued : 1;
+    u8 rebuild_slots : 1;
     u8 ignores_load_range : 1;
     u8 in_base_update : 1;
     u8 is_lit : 1;
@@ -342,7 +363,7 @@ public:
     FieldVec4B home_position;
     float move_speed;
     float idle_time;
-    FieldListObject* shadow;
+    FieldListObject* reflection;
     float unk54c;
     float unk550;
     float ground_height;
@@ -361,7 +382,7 @@ public:
     void* look_at;
     void* map_effect;
     void* mouth_morphs[4];
-    FieldState5A0* face;
+    FieldFaceCells* face;
     void* expression_morphs[6];
     float pushed_distance;
     s32 step_sound;

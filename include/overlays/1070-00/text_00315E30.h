@@ -8,7 +8,7 @@
 typedef struct FieldByteState60
 {
     u8 unk00[0x60];
-    u8 unk60;
+    u8 draw_bucket;
 } FieldByteState60;
 
 /** Partial receiver containing object slots and their parallel marker bytes. */
@@ -126,13 +126,13 @@ u16 shop_get_category_item(const FieldHalfwordBuckets* object, u8 category, u16 
  * @param key Byte key to find.
  * @return The first matching entry state, or zero if no entry matches.
  */
-u8 func_003186B0(const FieldStateTargets* object, u8 key);
+u8 func_003186B0(const FieldLineTargets* object, u8 key);
 
 /**
  * @brief Set every populated target state to two.
  * @param object Receiver containing the target entries.
  */
-void func_00318A30(FieldStateTargets* object);
+void func_00318A30(FieldLineTargets* object);
 
 /**
  * @brief Return the fixed value 4.

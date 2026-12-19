@@ -8,82 +8,88 @@
 
 struct FieldListInputFlags
 {
-    u16 unk00;
-    u16 unk02;
+    u16 confirm;
+    u16 cancel;
 };
 
 struct FieldListInputRuntime
 {
     u8 pad00[0x554];
-    FieldListInputFlags* flags;
+    FieldListInputFlags* buttons;
     u8 pad558[0x9A];
-    u16 mask;
+    u16 pressed;
 };
 
-void FieldClass15AD40::func_slot5c()
+/** @brief Count down the page delay, then move the selection and scroll the rows, or redraw the rows when asked. */
+void FieldMenuListWindow::func_slot5c()
 {
-    if (this->FieldClass15AE60::unk2c)
+    if (this->FieldMenuListNavigator::page_delay)
     {
-        this->FieldClass15AE60::unk2c--;
+        this->FieldMenuListNavigator::page_delay--;
     }
 
-    if (this->FieldClass15AE60::unk84)
+    if (this->FieldMenuListNavigator::input_active)
     {
-        s32 active = ((FieldState23B3A0*)this->FieldClass15AE60::unk04)->unk75 != 0;
-        active = active ? this->FieldClass15AE60::pad29[1] == 0 : active;
+        s32 active = ((FieldSelectionIndexView*)this->FieldMenuListNavigator::list_cursor)->unk75 != 0;
+        active = active ? this->FieldMenuListNavigator::pad29[1] == 0 : active;
 
         if (active)
         {
-            this->FieldClass15AE60::unk24 = this->FieldClass15AE60::unk28 + this->FieldClass15AE60::unk22 * this->FieldClass15AE60::unk26;
+            this->FieldMenuListNavigator::selected_index = this->FieldMenuListNavigator::cursor_cell + this->FieldMenuListNavigator::top_row * this->FieldMenuListNavigator::columns;
             FieldListInputRuntime* runtime = (FieldListInputRuntime*)g_field_runtime;
-            FieldListInputFlags* flags = runtime->flags;
-            u16 mask = runtime->mask;
+            FieldListInputFlags* buttons = runtime->buttons;
+            u16 pressed = runtime->pressed;
 
-            if (!(mask & flags->unk00) && (mask & flags->unk02))
+            if (!(pressed & buttons->confirm) && (pressed & buttons->cancel))
             {
-                this->FieldClass15AE60::unk24 = -1;
+                this->FieldMenuListNavigator::selected_index = -1;
             }
 
-            (&static_cast<FieldClass15AE60&>(*this))->handle_navigation();
+            (&static_cast<FieldMenuListNavigator&>(*this))->handle_navigation();
         }
 
-        (&static_cast<FieldClass15AE60&>(*this))->step_scroll();
+        (&static_cast<FieldMenuListNavigator&>(*this))->step_scroll();
     }
-    else if (this->FieldClass15AE60::unk85)
+    else if (this->FieldMenuListNavigator::refresh_pending)
     {
-        this->refresh_rows(this->FieldClass15AE60::unk22);
-        this->FieldClass15AE60::unk85 = 0;
+        this->refresh_rows(this->FieldMenuListNavigator::top_row);
+        this->FieldMenuListNavigator::refresh_pending = 0;
     }
 }
 
-void FieldClass15AD40::set_selection_marker(LibDrawWidget* target, u32 color)
+/**
+ * @brief Move the selection marker under a widget, creating the marker on first use.
+ * @param target Widget to underline, or null to hide the marker.
+ * @param color Packed marker color.
+ */
+void FieldMenuListWindow::set_selection_marker(LibDrawWidget* target, u32 color)
 {
     if (!this->selection_marker)
     {
-        this->selection_marker = new (0) FieldClass153170;
-        func_0023B850((FieldObject23B850*)this->selection_marker, (FieldTarget23B850*)target, color);
-        lib_container_attach_widget(this->FieldClass15AE70::unk10, this->selection_marker);
+        this->selection_marker = new (0) FieldTextUnderline;
+        init_text_underline((FieldUnderlineInitView*)this->selection_marker, (FieldTextBoundsView*)target, color);
+        lib_container_attach_widget(this->FieldMenuWindow::window_container, this->selection_marker);
 
-        if (this->FieldClass15AE60::unk3c)
+        if (this->FieldMenuListNavigator::marker_tracks)
         {
-            this->selection_marker->unk5c = 1;
+            this->selection_marker->tracking = 1;
         }
     }
 
     if (target)
     {
-        if (this->FieldClass15AE60::pad29[1] == 0 || this->FieldClass15AE60::unk3c)
+        if (this->FieldMenuListNavigator::pad29[1] == 0 || this->FieldMenuListNavigator::marker_tracks)
         {
             this->selection_marker->visible = 1;
 
-            if (this->FieldClass15AE60::unk3c && this->FieldClass15AE60::pad29[1] == 2 && (s8)this->FieldClass15AE60::pad29[0] > 0)
+            if (this->FieldMenuListNavigator::marker_tracks && this->FieldMenuListNavigator::pad29[1] == 2 && (s8)this->FieldMenuListNavigator::pad29[0] > 0)
             {
                 this->selection_marker->visible = 0;
             }
 
-            func_0023B7E0((FieldObject23B950*)this->selection_marker, (FieldTarget23B850*)target);
+            set_underline_target((FieldTextUnderlineView*)this->selection_marker, (FieldTextBoundsView*)target);
             this->selection_marker->set_bright_color(color);
-            func_0023B780((FieldObject23B950*)this->selection_marker);
+            update_text_underline((FieldTextUnderlineView*)this->selection_marker);
         }
     }
     else
@@ -92,42 +98,47 @@ void FieldClass15AD40::set_selection_marker(LibDrawWidget* target, u32 color)
     }
 }
 
+/**
+ * @brief Default slot 0x104 implementation.
+ * @param object Unused.
+ * @return One.
+ */
 int func_002CD9E0(void* object) { return 1; }
 
 /** @brief Release the list window and its base display lists. */
-FieldClass15AD40::~FieldClass15AD40()
+FieldMenuListWindow::~FieldMenuListWindow()
 {
 }
 
 /** @brief Initialize the list window and its display slots. */
-FieldClass15AD40::FieldClass15AD40()
+FieldMenuListWindow::FieldMenuListWindow()
 {
-    FieldClass15AE60::unk04 = 0;
-    FieldClass15AE60::unk00 = 0;
+    FieldMenuListNavigator::list_cursor = 0;
+    FieldMenuListNavigator::scroll_indicator = 0;
     selection_marker = 0;
-    unk88 = 0;
-    FieldClass15AE60::unk2b = 0;
-    FieldClass15AE60::pad30[0] = 0;
-    unk84 = 0;
-    unk85 = 0;
-    FieldClass15AE60::unk8c = 0xFF;
+    list_entry_count = 0;
+    FieldMenuListNavigator::enabled_directions = 0;
+    FieldMenuListNavigator::pad30[0] = 0;
+    input_active = 0;
+    refresh_pending = 0;
+    FieldMenuListNavigator::list_category = 0xFF;
 
     for (s32 i = 0; i <= 14; i++)
     {
-        unk48[i] = 0;
+        row_texts[i] = 0;
     }
 
-    FieldClass15AE70();
-    FieldClass15AE60::unk3c = 0;
+    FieldMenuWindow();
+    FieldMenuListNavigator::marker_tracks = 0;
 }
 
 /**
  * @brief Move the list selection with the direction buttons and page with the shoulder buttons.
  * @return True when the selection, scroll or page changed (a cursor sound is played).
  */
-bool FieldClass15AE60::handle_navigation()
+bool FieldMenuListNavigator::handle_navigation()
 {
-    if (unk18 < 2)
+    if (entry_count < 2)
     {
         return false;
     }
@@ -137,67 +148,67 @@ bool FieldClass15AE60::handle_navigation()
 
     if (pad30[0])
     {
-        u16 first = g_field_runtime->inputs[0].unk00;
-        u16 second = g_field_runtime->inputs[0].unk02;
+        u16 held = g_field_runtime->inputs[0].unk00;
+        u16 released = g_field_runtime->inputs[0].unk02;
 
         if (g_field_runtime->inputs[0].unk04 & 0xFF00)
         {
             enabled = false;
         }
 
-        if (first & 0xFF00)
+        if (held & 0xFF00)
         {
             enabled = false;
         }
 
-        if (second & 0xFF00)
+        if (released & 0xFF00)
         {
             enabled = false;
         }
     }
 
-    s32 index = unk28;
+    s32 index = cursor_cell;
     s32 scroll = 0;
     s32 page = 0;
     u16 buttons = g_field_runtime->inputs[0].unk04;
 
     if (buttons & 0x10)
     {
-        if ((unk2b & 1) && enabled)
+        if ((enabled_directions & 1) && enabled)
         {
-            if (index < unk26)
+            if (index < columns)
             {
                 scroll--;
             }
             else
             {
-                index -= unk26;
+                index -= columns;
             }
         }
     }
     else if (buttons & 0x40)
     {
-        if ((unk2b & 2) && enabled)
+        if ((enabled_directions & 2) && enabled)
         {
-            if (index >= unk26 * (unk27 - 1))
+            if (index >= columns * (visible_rows - 1))
             {
                 scroll++;
             }
             else
             {
-                index += unk26;
+                index += columns;
             }
         }
     }
     else if (buttons & 0x80)
     {
-        if ((unk2b & 4) && enabled)
+        if ((enabled_directions & 4) && enabled)
         {
-            if (unk26 > 1)
+            if (columns > 1)
             {
                 if (index == 0)
                 {
-                    index = unk26 - 1;
+                    index = columns - 1;
                     scroll--;
                 }
                 else
@@ -209,13 +220,13 @@ bool FieldClass15AE60::handle_navigation()
     }
     else if (buttons & 0x20)
     {
-        if ((unk2b & 8) && enabled)
+        if ((enabled_directions & 8) && enabled)
         {
-            if (unk26 > 1)
+            if (columns > 1)
             {
-                if (index == unk26 * unk27 - 1)
+                if (index == columns * visible_rows - 1)
                 {
-                    index = unk26 * (unk27 - 1);
+                    index = columns * (visible_rows - 1);
                     scroll++;
                 }
                 else
@@ -225,44 +236,44 @@ bool FieldClass15AE60::handle_navigation()
             }
         }
     }
-    else if ((buttons & 0x400) && unk2c == 0)
+    else if ((buttons & 0x400) && page_delay == 0)
     {
-        unk2c = 4;
+        page_delay = 4;
 
-        if (unk22 > 0)
+        if (top_row > 0)
         {
             page--;
         }
         else
         {
-            index = index % unk26;
+            index = index % columns;
         }
     }
-    else if ((buttons & 0x800) && unk2c == 0)
+    else if ((buttons & 0x800) && page_delay == 0)
     {
-        unk2c = 4;
+        page_delay = 4;
 
-        if (unk22 < unk20)
+        if (top_row < max_scroll)
         {
             page++;
         }
         else
         {
-            index = index % unk26 + unk26 * (unk27 - 1);
+            index = index % columns + columns * (visible_rows - 1);
         }
     }
 
-    if (index != unk28)
+    if (index != cursor_cell)
     {
-        unk28 = index;
+        cursor_cell = index;
         float duration = scroll ? 0.06666667f : 0.05f;
-        ItemCreationClass175030* selector = (ItemCreationClass175030*)unk04;
-        selector->set_move_target(unk08 + (float)(unk1a * (index % unk26)),
-                                  unk0c + (float)(unk1c * (index / unk26)), duration);
+        ItemCreationClass175030* selector = (ItemCreationClass175030*)list_cursor;
+        selector->set_move_target(cursor_x + (float)(column_width * (index % columns)),
+                                  cursor_y + (float)(row_height * (index / columns)), duration);
         changed = true;
     }
 
-    if ((scroll < 0 && unk22 > 0) || (scroll > 0 && unk22 < unk20))
+    if ((scroll < 0 && top_row > 0) || (scroll > 0 && top_row < max_scroll))
     {
         pad29[0] = scroll;
         changed = true;
@@ -273,26 +284,26 @@ bool FieldClass15AE60::handle_navigation()
     {
         if (page < 0)
         {
-            unk22 -= unk27;
+            top_row -= visible_rows;
 
-            if (unk22 < 0)
+            if (top_row < 0)
             {
-                unk22 = 0;
+                top_row = 0;
             }
         }
         else
         {
-            unk22 += unk27;
+            top_row += visible_rows;
 
-            if (unk22 > unk20)
+            if (top_row > max_scroll)
             {
-                unk22 = unk20;
+                top_row = max_scroll;
             }
         }
 
-        refresh_rows(unk22);
-        LibListIndicator* indicator = (LibListIndicator*)unk00;
-        indicator->position = 100.0f * (unk14 + (float)(unk22 * unk1c)) / (float)(unk1e * unk1c);
+        refresh_rows(top_row);
+        LibListIndicator* indicator = (LibListIndicator*)scroll_indicator;
+        indicator->position = 100.0f * (scroll_progress + (float)(top_row * row_height)) / (float)(total_rows * row_height);
         indicator->needs_redraw = 1;
         changed = true;
     }
@@ -306,26 +317,26 @@ bool FieldClass15AE60::handle_navigation()
 }
 
 /**
- * @brief Recompute the selected index and test the runtime input mask against two input words.
+ * @brief Store the selected entry and report whether confirm or cancel was pressed.
  * @param object List state.
- * @return 1 when the first word matches, 0xFFFF (index set to -1) when only the second does, otherwise 0.
+ * @return 1 for confirm, 0xFFFF for cancel (the selected entry becomes -1), otherwise 0.
  */
-u16 func_002CDFB0(FieldStateCE420* object)
+u16 poll_list_choice(FieldMenuListState* object)
 {
-    object->unk24 = object->unk28 + object->unk22 * object->unk26;
+    object->selected_index = object->cursor_cell + object->top_row * object->columns;
     FieldListInputRuntime* runtime = (FieldListInputRuntime*)g_field_runtime;
-    FieldListInputFlags* flags = runtime->flags;
-    u16 mask = runtime->mask;
+    FieldListInputFlags* buttons = runtime->buttons;
+    u16 pressed = runtime->pressed;
     s32 result = 0;
 
-    if (mask & flags->unk00)
+    if (pressed & buttons->confirm)
     {
         result = 1;
     }
-    else if (mask & flags->unk02)
+    else if (pressed & buttons->cancel)
     {
         result = -1;
-        object->unk24 = result;
+        object->selected_index = result;
     }
 
     return result;
@@ -334,56 +345,56 @@ u16 func_002CDFB0(FieldStateCE420* object)
 /**
  * @brief Step the list's row scroll and move the scroll indicator with it.
  */
-void FieldClass15AE60::step_scroll()
+void FieldMenuListNavigator::step_scroll()
 {
     if (pad29[1] == 1)
     {
-        unk14 = 0.0f;
+        scroll_progress = 0.0f;
         pad29[1] = 2;
 
         if ((s8)pad29[0] < 0)
         {
-            refresh_rows(unk22 - 1);
-            unk10 = -unk1c;
+            refresh_rows(top_row - 1);
+            scroll_offset = -row_height;
         }
     }
 
     if (pad29[1] == 2)
     {
-        float step = (float)(u32)unk1c / 4.0f * g_field_runtime->rate;
+        float step = (float)(u32)row_height / 4.0f * g_field_runtime->rate;
 
         if ((s8)pad29[0] < 0)
         {
-            unk14 -= step;
-            unk10 += step;
+            scroll_progress -= step;
+            scroll_offset += step;
 
-            if (unk10 >= 0.0f)
+            if (scroll_offset >= 0.0f)
             {
-                unk10 = 0.0f;
-                unk14 = 0.0f;
-                unk22--;
+                scroll_offset = 0.0f;
+                scroll_progress = 0.0f;
+                top_row--;
                 pad29[1] = 0;
             }
         }
         else
         {
-            unk14 += step;
-            float position = unk10 - step;
-            unk10 = position;
+            scroll_progress += step;
+            float position = scroll_offset - step;
+            scroll_offset = position;
 
-            if (position <= -(float)(u32)unk1c)
+            if (position <= -(float)(u32)row_height)
             {
-                unk10 = 0.0f;
-                unk14 = 0.0f;
-                unk22++;
-                refresh_rows(unk22);
+                scroll_offset = 0.0f;
+                scroll_progress = 0.0f;
+                top_row++;
+                refresh_rows(top_row);
                 pad29[1] = 0;
             }
         }
 
-        set_scroll_position(unk10);
-        LibListIndicator* indicator = (LibListIndicator*)unk00;
-        indicator->position = 100.0f * (unk14 + (float)(unk22 * unk1c)) / (float)(unk1e * unk1c);
+        set_scroll_position(scroll_offset);
+        LibListIndicator* indicator = (LibListIndicator*)scroll_indicator;
+        indicator->position = 100.0f * (scroll_progress + (float)(top_row * row_height)) / (float)(total_rows * row_height);
         indicator->needs_redraw = 1;
     }
 }
@@ -402,46 +413,60 @@ static inline void set_selector_position(ItemCreationClass175030* selector, floa
     selector->needs_redraw = 1;
 }
 
-void FieldClass15AE60::configure_selection(s32 count, s32 start, s32 selected)
+/**
+ * @brief Set the entry count, scroll to a row and place the cursor on a cell.
+ * @param count Number of entries.
+ * @param start Top row.
+ * @param selected Cursor cell within the visible rows.
+ */
+void FieldMenuListNavigator::configure_selection(s32 count, s32 start, s32 selected)
 {
-    this->unk18 = count;
-    this->unk1e = (this->unk18 + this->unk26 - 1) / this->unk26;
-    this->unk20 = this->unk1e - this->unk27;
+    this->entry_count = count;
+    this->total_rows = (this->entry_count + this->columns - 1) / this->columns;
+    this->max_scroll = this->total_rows - this->visible_rows;
 
-    if (this->unk20 < 0)
+    if (this->max_scroll < 0)
     {
-        this->unk20 = 0;
+        this->max_scroll = 0;
     }
 
-    this->unk22 = start;
-    this->refresh_rows(this->unk22);
-    this->unk14 = 0.0f;
-    this->unk10 = 0.0f;
+    this->top_row = start;
+    this->refresh_rows(this->top_row);
+    this->scroll_progress = 0.0f;
+    this->scroll_offset = 0.0f;
     this->pad29[1] = 0;
-    this->set_scroll_position(this->unk10);
-    this->unk28 = selected;
-    ItemCreationClass175030* selector = (ItemCreationClass175030*)this->unk04;
+    this->set_scroll_position(this->scroll_offset);
+    this->cursor_cell = selected;
+    ItemCreationClass175030* selector = (ItemCreationClass175030*)this->list_cursor;
     set_selector_position(selector,
-                          this->unk08 + (float)(this->unk1a * (this->unk28 % this->unk26)),
-                          this->unk0c + (float)(this->unk1c * (this->unk28 / this->unk26)));
-    this->unk04->needs_redraw = 1;
-    LibListIndicator* indicator = (LibListIndicator*)this->unk00;
-    indicator->extent = 100.0f * (u32)this->unk27 / (u32)this->unk1e;
+                          this->cursor_x + (float)(this->column_width * (this->cursor_cell % this->columns)),
+                          this->cursor_y + (float)(this->row_height * (this->cursor_cell / this->columns)));
+    this->list_cursor->needs_redraw = 1;
+    LibListIndicator* indicator = (LibListIndicator*)this->scroll_indicator;
+    indicator->extent = 100.0f * (u32)this->visible_rows / (u32)this->total_rows;
     indicator->needs_redraw = 1;
-    indicator = (LibListIndicator*)this->unk00;
-    indicator->position = 100.0f * (this->unk14 + (float)(this->unk22 * this->unk1c)) / (float)(this->unk1e * this->unk1c);
+    indicator = (LibListIndicator*)this->scroll_indicator;
+    indicator->position = 100.0f * (this->scroll_progress + (float)(this->top_row * this->row_height)) / (float)(this->total_rows * this->row_height);
     indicator->needs_redraw = 1;
 }
 
-void func_002CE420(FieldStateCE420* object, u8 first, u32 second, u16 third, u16 fourth)
+/**
+ * @brief Set the list's grid layout and put the cursor on the first entry.
+ * @param object List state.
+ * @param columns Number of columns.
+ * @param visible_rows Number of rows shown at once; its low byte is stored.
+ * @param column_width Horizontal distance between columns.
+ * @param row_height Vertical distance between rows.
+ */
+void configure_list_layout(FieldMenuListState* object, u8 columns, u32 visible_rows, u16 column_width, u16 row_height)
 {
-    object->unk26 = first;
-    object->unk27 = second;
-    object->unk1a = third;
-    object->unk1c = fourth;
-    object->unk08 = object->unk34;
-    object->unk0c = object->unk38;
-    object->unk22 = 0;
-    object->unk28 = 0;
-    object->unk2c = 0;
+    object->columns = columns;
+    object->visible_rows = visible_rows;
+    object->column_width = column_width;
+    object->row_height = row_height;
+    object->cursor_x = object->cursor_origin_x;
+    object->cursor_y = object->cursor_origin_y;
+    object->top_row = 0;
+    object->cursor_cell = 0;
+    object->page_delay = 0;
 }

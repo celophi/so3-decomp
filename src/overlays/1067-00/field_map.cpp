@@ -37,31 +37,61 @@
 #include "overlays/lib/color_fade.h"
 #include "overlays/1067-00/field_map.h"
 
-extern const FieldRecord302610 D_302610[];
+extern const FieldMapCompletion g_map_completions[];
 
-/** Completion receiver with vtable D_153720 in main data and a request flag. */
-class FieldClass153720 : public FieldCallback
+#define MAP_UNITS_PER_PIXEL 19.53125f
+#define MAP_CELL_PIXELS 16
+
+/** Progress of the message the map shows once every cell of an area is explored. */
+enum FieldMapCompletionState
+{
+    MAP_COMPLETION_IDLE = 0,
+    MAP_COMPLETION_PENDING = 1,
+    MAP_COMPLETION_SHOWING = 2,
+    MAP_COMPLETION_CLOSED = 3
+};
+
+static const s32 MAP_TEXT_DELAY_FRAMES = 5;
+
+/** PRIM values of the map's blended markers, drawn in the second GS context. */
+enum
+{
+    MAP_PRIM_TRIANGLE = 3,
+    MAP_PRIM_CONTEXT2 = 0x200,
+    MAP_MARKER_PRIM = MAP_PRIM_TRIANGLE | GS_PRIM_ABE | MAP_PRIM_CONTEXT2,
+    MAP_MARKER_FAN_PRIM = GS_PRIM_TRIANGLE_FAN | GS_PRIM_ABE | MAP_PRIM_CONTEXT2
+};
+
+/** Texture cache slots of the map image and its palette. */
+enum
+{
+    MAP_PALETTE_SLOT = 0x3A,
+    MAP_TEXTURE_SLOT = 0x3B
+};
+
+/** Receiver that only records that it was notified; the map completion window cuts its text short once it is. */
+class FieldNotifiedFlag : public FieldCallback
 {
 public:
-    /** @brief Start with the request flag clear. */
-    FieldClass153720();
+    /** @brief Start not notified. */
+    FieldNotifiedFlag();
 
     /**
-     * @brief Flag the request.
+     * @brief Record the notification.
      * @param argument Unused.
      */
     virtual void on_notify(void* argument);
 
-    u8 requested : 1;
+    u8 notified : 1;
     u8 unk04_1 : 7;
 };
 
-/** Message window that sets the loader's batch state when it closes, with vtables D_153640, D_15365C and D_1536D0 in main data. */
-class FieldClass153640 : public LibMessageWindow
+/** Message window the map opens when an area is fully explored; closing it tells the map the message is done. */
+class FieldMapCompletionWindow : public LibMessageWindow
 {
 public:
     /** @brief Start with the text uncut and no context flag to clear. */
-    FieldClass153640()
+    FieldMapCompletionWindow()
     {
         cut = false;
         clear_context_flag = false;
@@ -69,7 +99,7 @@ public:
     }
 
     /** @brief Destroy the window. */
-    virtual ~FieldClass153640();
+    virtual ~FieldMapCompletionWindow();
 
     /**
      * @brief Build the transform's packet.
@@ -81,10 +111,10 @@ public:
     /** @brief Cut the text short the first time the field or the window asks for it, then run the window's states. */
     virtual void func_00412C40();
 
-    /** @brief Destroy the window, clear the context flag when asked to and set the loader's batch state to 3. */
+    /** @brief Destroy the window, give the pad back to the field when the window took it and mark the map's completion message closed. */
     virtual void func_004619B0();
 
-    FieldClass153720 receiver;
+    FieldNotifiedFlag receiver;
     s32 unk1078;
     u8 cut : 1;
     u8 clear_context_flag : 1;
@@ -100,7 +130,7 @@ inline LibMessageWindow::~LibMessageWindow()
 #pragma push
 #pragma inline_depth(1)
 /** @brief Destroy the window. */
-FieldClass153640::~FieldClass153640()
+FieldMapCompletionWindow::~FieldMapCompletionWindow()
 {
 }
 #pragma pop
@@ -142,9 +172,9 @@ inline void LibMessageWindow::func_004619E0()
 }
 
 /** @brief Cut the text short the first time the field or the window asks for it, then run the window's states. */
-void FieldClass153640::func_00412C40()
+void FieldMapCompletionWindow::func_00412C40()
 {
-    if (g_field_context_ref->context->transition_active || receiver.requested)
+    if (g_field_context_ref->context->transition_active || receiver.notified)
     {
         if (!cut)
         {
@@ -168,13 +198,13 @@ void FieldClass153640::func_00412C40()
  * @param matrix Packet matrix.
  * @param context Packet context.
  */
-void FieldClass153640::build_packet(const void* matrix, void* context)
+void FieldMapCompletionWindow::build_packet(const void* matrix, void* context)
 {
     LibCallbackTransform::build_packet(matrix, context);
 }
 
-/** @brief Destroy the window, clear the context flag when asked to and set the loader's batch state to 3. */
-void FieldClass153640::func_004619B0()
+/** @brief Destroy the window, give the pad back to the field when the window took it and mark the map's completion message closed. */
+void FieldMapCompletionWindow::func_004619B0()
 {
     destroy();
 
@@ -183,71 +213,65 @@ void FieldClass153640::func_004619B0()
         g_field_context_ref->context->script->event_active = 0;
     }
 
-    g_field_context_ref->context->loader->map_window->unk13c4 = 3;
+    g_field_context_ref->context->loader->map_window->completion_state = MAP_COMPLETION_CLOSED;
 }
 
-/** Partial state object with a flag halfword. */
-struct FieldFlags24E830
-{
-    u8 unk00[0x14];
-    u16 flags;
-};
-
-/** Partial field target with its owned container, child and effect handle. */
-struct FieldOwner24E860
+/** The fields of FieldMapWindow that its text helpers use. */
+struct FieldMapWindowTexts
 {
     u8 unk00[0x11C];
-    FieldFlags24E830* unk11c;
+    FieldMapImage* map_image;
     u8 unk120[0xC];
-    LibContainer* unk12c;
-    FieldListObject* child;
-    u32 unk134;
+    LibContainer* container;
+    FieldListObject* caption;
+    u32 progress_text;
     u8 unk138[0x10D4];
-    s32 unk120c;
-    u32 unk1210;
+    s32 resource_slot;
+    u32 caption_key;
     u8 unk1214[4];
-    s32 unk1218;
+    s32 text_delay;
 };
 
 /**
- * @brief Release the target's container and effect handle and set its state to five.
- * @param owner Target receiver.
+ * @brief Drop the map's caption and progress texts and release their container and the system text slot; they are
+ *        built again a few frames after the map is shown again.
+ * @param map Map window.
  */
-void func_0024E7C0(FieldOwner24E860* owner)
+void field_map_release_texts(FieldMapWindowTexts* map)
 {
-    owner->child = 0;
-    owner->unk134 = 0;
+    map->caption = 0;
+    map->progress_text = 0;
 
-    if (owner->unk12c != 0)
+    if (map->container != 0)
     {
-        owner->unk12c->destroy();
-        owner->unk12c = 0;
+        map->container->destroy();
+        map->container = 0;
     }
 
-    if (owner->unk120c >= 0)
+    if (map->resource_slot >= 0)
     {
-        lib_release_resource_slot(g_field_runtime, owner->unk120c);
+        lib_release_resource_slot(g_field_runtime, map->resource_slot);
     }
 
-    owner->unk120c = -1;
-    owner->unk1218 = 5;
+    map->resource_slot = -1;
+    map->text_delay = MAP_TEXT_DELAY_FRAMES;
 }
 
 /**
- * @brief Test the first flag of the target's state object.
- * @param owner Target receiver.
- * @return One when the state object exists and its first flag is set.
+ * @brief Test whether the map only shows the cells the player has explored.
+ * @param map Map window.
+ * @return One when the map image is loaded and flagged FIELD_MAP_IMAGE_EXPLORED_CELLS.
  */
-s32 func_0024E830(FieldOwner24E860* owner)
+s32 field_map_shows_explored_cells(FieldMapWindowTexts* map)
 {
-    FieldFlags24E830* state = owner->unk11c;
+    FieldMapImage* image = map->map_image;
 
-    if (state == 0)
+    if (image == 0)
     {
         return 0;
     }
 
-    if (state->flags & 1)
+    if (image->flags & FIELD_MAP_IMAGE_EXPLORED_CELLS)
     {
         return 1;
     }
@@ -256,19 +280,19 @@ s32 func_0024E830(FieldOwner24E860* owner)
 }
 
 /**
- * @brief Release the owner's child, then store a value.
- * @param owner Owner to update.
- * @param value Value to store at offset 0x1210.
+ * @brief Drop the map's caption and pick the script text shown in its place.
+ * @param map Map window.
+ * @param key Text key in the field script's text slot, or -1 for none.
  */
-void func_0024E860(FieldOwner24E860* owner, u32 value)
+void field_map_set_caption(FieldMapWindowTexts* map, u32 key)
 {
-    if (owner->child != 0)
+    if (map->caption != 0)
     {
-        owner->child->release();
-        owner->child = 0;
+        map->caption->release();
+        map->caption = 0;
     }
 
-    owner->unk1210 = value;
+    map->caption_key = key;
 }
 
 /** GS packet for one map marker: a GIF tag, PRIM, RGBAQ and three XYZ2 vertices. */
@@ -329,40 +353,40 @@ void FieldMapWindow::draw_event_markers()
 
         u8 kind;
 
-        if (shape->unk1c & 1)
+        if (shape->shape_kind & 1)
         {
             continue;
         }
 
-        if (shape->unk1c & 2)
+        if (shape->shape_kind & 2)
         {
             FieldScriptRectShape* box = static_cast<FieldScriptRectShape*>(shape);
 
-            if (!shape_shown(box->unk90) && !(box->unk90 & 0x20))
+            if (!shape_shown(box->triggers) && !(box->triggers & 0x20))
             {
                 continue;
             }
 
-            kind = box->unk91;
+            kind = box->script_flags;
         }
         else
         {
             FieldScriptCylinderShape* cylinder = static_cast<FieldScriptCylinderShape*>(shape);
 
-            if (!shape_shown(cylinder->unk50) && !(cylinder->unk50 & 0x20))
+            if (!shape_shown(cylinder->triggers) && !(cylinder->triggers & 0x20))
             {
                 continue;
             }
 
-            kind = cylinder->unk51;
+            kind = cylinder->script_flags;
         }
 
         FieldVec4A point;
-        func_00433730(matrix, &shape->unk20, &point);
-        s32 map_x = values->origin_x + (s32)(point.x / 19.53125f);
+        func_00433730(matrix, &shape->centre, &point);
+        s32 map_x = map_image->origin_x + (s32)(point.x / MAP_UNITS_PER_PIXEL);
         s32 scrolled_x = map_x - scroll_x;
         s32 x = scrolled_x + view_x;
-        s32 map_y = values->origin_y + (s32)(-point.z / 19.53125f);
+        s32 map_y = map_image->origin_y + (s32)(-point.z / MAP_UNITS_PER_PIXEL);
         s32 scrolled_y = map_y - scroll_y;
         s32 y = scrolled_y + view_y;
 
@@ -372,13 +396,13 @@ void FieldMapWindow::draw_event_markers()
             continue;
         }
 
-        if (values->flags & 1)
+        if (map_image->flags & FIELD_MAP_IMAGE_EXPLORED_CELLS)
         {
-            s32 columns = values->width / 16;
-            s32 base = D_303CB0[g_field_context_ref->context->loader->map_index].unk04;
+            s32 columns = map_image->width / MAP_CELL_PIXELS;
+            s32 first_cell = g_field_resources[g_field_context_ref->context->loader->map_index].first_map_cell;
             FieldNameSection* section =
                 (FieldNameSection*)resident_find_entry(resident_get_entry_table(resident_get_system()), 4);
-            s32 cell = base + (map_x / 16 + columns * (map_y / 16));
+            s32 cell = first_cell + (map_x / MAP_CELL_PIXELS + columns * (map_y / MAP_CELL_PIXELS));
 
             // TODO: Guessed address arithmetic; the game adds the byte index to the section before the field offset.
             if ((((1 << (cell % 8)) & ((FieldNameSection*)(cell / 8 + (u32)section))->bit_flags[0]) != 0) == false)
@@ -413,8 +437,8 @@ void FieldMapWindow::draw_event_markers()
 
         marker->tag = this->marker.tag;
         marker->registers = this->marker.registers;
-        marker->prim = 0x243;
-        marker->rgba = map_marker_colour(this->unk13d0, colour & 0xFF000000);
+        marker->prim = MAP_MARKER_PRIM;
+        marker->rgba = map_marker_colour(this->fade, colour & 0xFF000000);
         marker->vertices[0] = (depth << 32) | (((x + this->screen_left) << 4) | ((u64)((y + 5 + this->screen_top) << 4) << 16));
         marker->vertices[1] = (depth << 32) | (((x - 5 + this->screen_left) << 4) | ((u64)((y - 5 + this->screen_top) << 4) << 16));
         marker->vertices[2] = (depth << 32) | (((x + 5 + this->screen_left) << 4) | ((u64)((y - 5 + this->screen_top) << 4) << 16));
@@ -428,8 +452,8 @@ void FieldMapWindow::draw_event_markers()
 
         marker->tag = this->marker.tag;
         marker->registers = this->marker.registers;
-        marker->prim = 0x243;
-        marker->rgba = map_marker_colour(this->unk13d0, colour);
+        marker->prim = MAP_MARKER_PRIM;
+        marker->rgba = map_marker_colour(this->fade, colour);
         marker->vertices[0] = (depth << 32) | (((x + this->screen_left) << 4) | ((u64)((y + 4 + this->screen_top) << 4) << 16));
         marker->vertices[1] = (depth << 32) | (((x - 4 + this->screen_left) << 4) | ((u64)((y - 4 + this->screen_top) << 4) << 16));
         marker->vertices[2] = (depth << 32) | (((x + 4 + this->screen_left) << 4) | ((u64)((y - 4 + this->screen_top) << 4) << 16));
@@ -446,7 +470,7 @@ void FieldMapWindow::draw_event_markers()
 static inline void put_colour(u64*& cursor, const FieldMapWindow* map, u32 colour)
 {
     s32 alpha = colour >> 24;
-    alpha = alpha * map->unk13d0 / 128.0f;
+    alpha = alpha * map->fade / 128.0f;
     colour = (colour & 0xFFFFFF) | (alpha << 24);
     *reinterpret_cast<u32*>(cursor) = colour;
     cursor++;
@@ -550,7 +574,7 @@ static inline u64 map_vertex(const FieldMapWindow* map, s32 x, s32 y, s32 left, 
  */
 void FieldMapWindow::draw_actor_markers()
 {
-    u32 pulse = (s32)unk13c % 64;
+    u32 pulse = (s32)timer % 64;
 
     if (pulse > 32)
     {
@@ -558,7 +582,7 @@ void FieldMapWindow::draw_actor_markers()
     }
 
     pulse = (pulse * 2 + 64) << 24;
-    u32 fade = (s32)unk13c % 32;
+    u32 fade = (s32)timer % 32;
 
     if (fade > 16)
     {
@@ -589,13 +613,13 @@ void FieldMapWindow::draw_actor_markers()
         const FieldVec4A* position = &actor->position;
         func_00433730(matrix, position, &point);
 
-        if (actor->type_flags & 0x10)
+        if (actor->type_flags & FIELD_TYPE_PLAYER)
         {
             continue;
         }
 
-        float map_x = this->values->origin_x + point.x / 19.53125f;
-        float map_y = this->values->origin_y + -point.z / 19.53125f;
+        float map_x = this->map_image->origin_x + point.x / MAP_UNITS_PER_PIXEL;
+        float map_y = this->map_image->origin_y + -point.z / MAP_UNITS_PER_PIXEL;
         s32 view_x = this->view_x;
         s32 view_y = this->view_y;
         float scrolled_x = map_x - scroll_x;
@@ -608,15 +632,15 @@ void FieldMapWindow::draw_actor_markers()
             continue;
         }
 
-        if (this->values->flags & 1)
+        if (this->map_image->flags & FIELD_MAP_IMAGE_EXPLORED_CELLS)
         {
-            s32 columns = this->values->width / 16;
-            s32 base = D_303CB0[g_field_context_ref->context->loader->map_index].unk04;
+            s32 columns = this->map_image->width / MAP_CELL_PIXELS;
+            s32 first_cell = g_field_resources[g_field_context_ref->context->loader->map_index].first_map_cell;
             FieldNameSection* section =
                 (FieldNameSection*)resident_find_entry(resident_get_entry_table(resident_get_system()), 4);
 
             const u8* flags = section->bit_flags;
-            s32 cell = base + ((s32)map_x / 16 + columns * ((s32)map_y / 16));
+            s32 cell = first_cell + ((s32)map_x / MAP_CELL_PIXELS + columns * ((s32)map_y / MAP_CELL_PIXELS));
 
             if (!test_area_bit(flags, cell))
             {
@@ -627,14 +651,14 @@ void FieldMapWindow::draw_actor_markers()
         FieldNameSection* values = (FieldNameSection*)resident_find_entry(resident_get_entry_table(resident_get_system()), 4);
         u32 colour;
 
-        if (actor->type_flags & 0x20)
+        if (actor->type_flags & FIELD_TYPE_ENEMY)
         {
             if (has_actor_flag(actor, 4))
             {
                 continue;
             }
 
-            float distance = field_length(field_delta(*reinterpret_cast<FieldVec4A*>(&unke0), point));
+            float distance = field_length(field_delta(focus, point));
             float range;
 
             if (values->variables[12] > 0)
@@ -652,7 +676,7 @@ void FieldMapWindow::draw_actor_markers()
 
             colour = fade | distance_alpha(distance, range);
         }
-        else if (actor->type_flags & 8)
+        else if (actor->type_flags & FIELD_TYPE_CHARACTER)
         {
             if (has_actor_flag(actor, 0x80000) || has_actor_flag(actor, 4))
             {
@@ -661,27 +685,27 @@ void FieldMapWindow::draw_actor_markers()
 
             colour = pulse | 0x80FFFF;
         }
-        else if (actor->type_flags & 0x40000)
+        else if (actor->type_flags & FIELD_TYPE_PROXIMITY_ACTOR)
         {
             colour = pulse | 0x40FF40;
         }
-        else if (actor->type_flags & 0x100)
+        else if (actor->type_flags & FIELD_TYPE_PROXY)
         {
-            if (!static_cast<FieldProxyActor*>(actor)->unk334_2)
+            if (!static_cast<FieldProxyActor*>(actor)->shown_on_map)
             {
                 continue;
             }
 
             colour = pulse | 0xC0C0FF;
         }
-        else if (actor->type_flags & 0x200)
+        else if (actor->type_flags & FIELD_TYPE_TREASURE_CHEST)
         {
             if (values->variables[11] <= 0)
             {
                 continue;
             }
 
-            if (reinterpret_cast<FieldEventActor*>(actor)->is_event_flag_set())
+            if (reinterpret_cast<FieldTreasureChest*>(actor)->is_opened())
             {
                 colour = 0x80FF6060;
             }
@@ -702,22 +726,22 @@ void FieldMapWindow::draw_actor_markers()
             break;
         }
 
-        *cursor++ = unk11d8.tag;
+        *cursor++ = quad_marker.tag;
         x *= 16.0f;
         y *= 16.0f;
-        *cursor++ = unk11d8.registers;
-        *cursor++ = 0x245;
+        *cursor++ = quad_marker.registers;
+        *cursor++ = MAP_MARKER_FAN_PRIM;
 
-        if (actor->type_flags & 0x200)
+        if (actor->type_flags & FIELD_TYPE_TREASURE_CHEST)
         {
             put_colour(cursor, this, colour & 0xFF000000);
             *cursor++ = map_vertex(this, x, y, -6, 0, depth);
             *cursor++ = map_vertex(this, x, y, 0, -6, depth);
             *cursor++ = map_vertex(this, x, y, 6, 0, depth);
             *cursor++ = map_vertex(this, x, y, 0, 6, depth);
-            *cursor++ = unk11d8.tag;
-            *cursor++ = unk11d8.registers;
-            *cursor++ = 0x245;
+            *cursor++ = quad_marker.tag;
+            *cursor++ = quad_marker.registers;
+            *cursor++ = MAP_MARKER_FAN_PRIM;
             put_colour(cursor, this, colour);
             *cursor++ = map_vertex(this, x, y, -5, 0, depth);
             *cursor++ = map_vertex(this, x, y, 0, -5, depth);
@@ -731,7 +755,7 @@ void FieldMapWindow::draw_actor_markers()
             s32 top = left;
             s32 bottom = right;
 
-            if (actor->type_flags & 0x40000)
+            if (actor->type_flags & FIELD_TYPE_PROXIMITY_ACTOR)
             {
                 left = -3;
                 right = 3;
@@ -739,12 +763,12 @@ void FieldMapWindow::draw_actor_markers()
                 bottom = right;
             }
 
-            if (actor->type_flags & 0x20)
+            if (actor->type_flags & FIELD_TYPE_ENEMY)
             {
                 if (lib_factor_counted(&settings->factor_counts, 0xEC))
                 {
                     float reach = actor->radius;
-                    float radius = 0.6f * reach / 19.53125f;
+                    float radius = 0.6f * reach / MAP_UNITS_PER_PIXEL;
 
                     if (radius < 2.0f)
                     {
@@ -763,13 +787,13 @@ void FieldMapWindow::draw_actor_markers()
                 right = bottom;
             }
 
-            if ((actor->type_flags & 0x100) && shape_box(static_cast<FieldProxyActor*>(actor))->x != 0.0f)
+            if ((actor->type_flags & FIELD_TYPE_PROXY) && shape_box(static_cast<FieldProxyActor*>(actor))->x != 0.0f)
             {
                 const FieldVec4A* box = shape_box(static_cast<FieldProxyActor*>(actor));
-                x += 16.0f * (box->x / 19.53125f);
-                y += 16.0f * (box->z / 19.53125f);
-                right = (s32)(0.5f * (box->y / 19.53125f));
-                bottom = (s32)(0.5f * (box->w / 19.53125f));
+                x += 16.0f * (box->x / MAP_UNITS_PER_PIXEL);
+                y += 16.0f * (box->z / MAP_UNITS_PER_PIXEL);
+                right = (s32)(0.5f * (box->y / MAP_UNITS_PER_PIXEL));
+                bottom = (s32)(0.5f * (box->w / MAP_UNITS_PER_PIXEL));
                 left = -right;
                 top = -bottom;
             }
@@ -779,9 +803,9 @@ void FieldMapWindow::draw_actor_markers()
             *cursor++ = map_vertex(this, x, y, right + 1, top - 1, depth);
             *cursor++ = map_vertex(this, x, y, right + 1, bottom + 1, depth);
             *cursor++ = map_vertex(this, x, y, left - 1, bottom + 1, depth);
-            *cursor++ = unk11d8.tag;
-            *cursor++ = unk11d8.registers;
-            *cursor++ = 0x245;
+            *cursor++ = quad_marker.tag;
+            *cursor++ = quad_marker.registers;
+            *cursor++ = MAP_MARKER_FAN_PRIM;
             put_colour(cursor, this, colour);
             *cursor++ = map_vertex(this, x, y, left, top, depth);
             *cursor++ = map_vertex(this, x, y, right, top, depth);
@@ -851,8 +875,8 @@ void FieldMapWindow::draw_player_marker(const LibCamera* camera)
 {
     s32 view_x = this->view_x;
     s32 view_y = this->view_y;
-    s32 map_x = values->origin_x + (s32)(unke0 / 19.53125f) - scroll_x;
-    s32 map_y = values->origin_y + (s32)(-unke8 / 19.53125f) - scroll_y;
+    s32 map_x = map_image->origin_x + (s32)(focus.x / MAP_UNITS_PER_PIXEL) - scroll_x;
+    s32 map_y = map_image->origin_y + (s32)(-focus.z / MAP_UNITS_PER_PIXEL) - scroll_y;
     s32 x = map_x + view_x;
     s32 y = map_y + view_y;
     s32 depth = this->depth + 8;
@@ -967,8 +991,8 @@ void FieldMapWindow::draw_player_marker(const LibCamera* camera)
 
     *cursor++ = marker.tag;
     *cursor++ = marker.registers;
-    *cursor++ = 0x243;
-    u32 pulse = (s32)unk13c % 64;
+    *cursor++ = MAP_MARKER_PRIM;
+    u32 pulse = (s32)timer % 64;
 
     if (pulse > 32)
     {
@@ -988,7 +1012,7 @@ void FieldMapWindow::draw_player_marker(const LibCamera* camera)
 
     *cursor++ = marker.tag;
     *cursor++ = marker.registers;
-    *cursor++ = 0x243;
+    *cursor++ = MAP_MARKER_PRIM;
     colour = (pulse * 2 + 64) << 24 | 0xFFFFFF;
     put_arrow(cursor, this, x, y, depth, colour, tip, left, right);
     resident_packet_align_cursor(packet, reinterpret_cast<u8*>(cursor));
@@ -999,7 +1023,7 @@ void FieldMapWindow::draw_player_marker(const LibCamera* camera)
  * @param header Image header.
  * @return Width in pixels.
  */
-static inline s16 header_width(const FieldValues24* header)
+static inline s16 header_width(const FieldMapImage* header)
 {
     return header->width;
 }
@@ -1009,7 +1033,7 @@ static inline s16 header_width(const FieldValues24* header)
  * @param header Image header.
  * @return Height in pixels.
  */
-static inline s16 header_height(const FieldValues24* header)
+static inline s16 header_height(const FieldMapImage* header)
 {
     return header->height;
 }
@@ -1028,20 +1052,20 @@ void FieldMapWindow::fit_view(s32 x, s32 y, s32 width, s32 height)
     s32 view_y = y;
     s32 view_width = width;
     s32 view_height = height;
-    s32 image_width = header_width(values);
+    s32 image_width = header_width(map_image);
 
     if (image_width < width)
     {
         view_x += (width - image_width) / 2;
-        view_width = values->width;
+        view_width = map_image->width;
     }
 
-    s32 image_height = header_height(values);
+    s32 image_height = header_height(map_image);
 
     if (image_height < height)
     {
         view_y += (height - image_height) / 2;
-        view_height = values->height;
+        view_height = map_image->height;
     }
 
     s32 scroll_x;
@@ -1052,7 +1076,7 @@ void FieldMapWindow::fit_view(s32 x, s32 y, s32 width, s32 height)
     }
     else
     {
-        scroll_x = values->origin_x + unke0 / 19.53125f - width / 2.0f;
+        scroll_x = map_image->origin_x + focus.x / MAP_UNITS_PER_PIXEL - width / 2.0f;
 
         if (scroll_x < 0)
         {
@@ -1073,7 +1097,7 @@ void FieldMapWindow::fit_view(s32 x, s32 y, s32 width, s32 height)
     }
     else
     {
-        scroll_y = values->origin_y + -unke8 / 19.53125f - height / 2.0f;
+        scroll_y = map_image->origin_y + -focus.z / MAP_UNITS_PER_PIXEL - height / 2.0f;
 
         if (scroll_y < 0)
         {
@@ -1104,7 +1128,7 @@ void FieldMapWindow::fit_view(s32 x, s32 y, s32 width, s32 height)
  */
 void FieldMapWindow::on_notify(void* argument)
 {
-    g_texture_cache->release_texture(values->first, values->second);
+    g_texture_cache->release_texture(map_image->first, map_image->second);
     lib_finish_packet(this);
 }
 
@@ -1116,7 +1140,7 @@ void FieldMapWindow::render()
 
     dma_pending = 1;
 
-    if (unk13c5_0)
+    if (palette_queued)
     {
         func_4DC4F0(g_packet_queue, 3, 0, *extra, 0, 0);
         extra++;
@@ -1149,33 +1173,33 @@ extern LibPacketRing* D_001B6644;
  * @brief Build the map's line colour with the fade as its alpha.
  * @param map Map with the fade and the colour mode.
  * @param highlighted Nonzero for the highlighted colour.
- * @return Packed colour; undefined for modes other than 0 and 1.
+ * @return Packed colour; undefined for the hidden layout.
  */
 static inline u32 map_colour(const FieldMapWindow* map, s32 highlighted)
 {
     u32 colour;
 
-    switch (map->unk13db)
+    switch (map->drawn_layout)
     {
-    case 0:
+    case FIELD_MAP_LAYOUT_CORNER:
         if (highlighted)
         {
-            colour = (s32)(64.0f * map->unk13d0 / 128.0f) << 24 | 0xFFFF60;
+            colour = (s32)(64.0f * map->fade / 128.0f) << 24 | 0xFFFF60;
         }
         else
         {
-            colour = (s32)(64.0f * map->unk13d0 / 128.0f) << 24 | 0x808030;
+            colour = (s32)(64.0f * map->fade / 128.0f) << 24 | 0x808030;
         }
 
         break;
-    case 1:
+    case FIELD_MAP_LAYOUT_FULL:
         if (highlighted)
         {
-            colour = (s32)(40.0f * map->unk13d0 / 128.0f) << 24 | 0xFFFF60;
+            colour = (s32)(40.0f * map->fade / 128.0f) << 24 | 0xFFFF60;
         }
         else
         {
-            colour = (s32)(40.0f * map->unk13d0 / 128.0f) << 24 | 0x808030;
+            colour = (s32)(40.0f * map->fade / 128.0f) << 24 | 0x808030;
         }
 
         break;
@@ -1213,7 +1237,7 @@ static inline u64 map_point(s32 depth, s32 x, s32 y)
 void FieldMapWindow::build_map_packet(const void* matrix)
 {
     s32 columns;
-    s32 base;
+    s32 first_cell;
     const u8* flags;
     LibImageInfo* image;
     s32 u;
@@ -1221,21 +1245,21 @@ void FieldMapWindow::build_map_packet(const void* matrix)
     s32 width;
     s32 height;
     u32 colour = map_colour(this, 0);
-    LibImageHeader* header = reinterpret_cast<LibImageHeader*>(reinterpret_cast<u8*>(this->values) + 0x20);
+    LibImageHeader* header = reinterpret_cast<LibImageHeader*>(reinterpret_cast<u8*>(this->map_image) + 0x20);
     image = reinterpret_cast<LibImageInfo*>(reinterpret_cast<u8*>(header) + header->image_offset);
-    u32 texture = g_texture_cache->find_texture(reinterpret_cast<LibTextureRequest*>(image), *reinterpret_cast<u32*>(header->name), header->id, 0x3B,
+    u32 texture = g_texture_cache->find_texture(reinterpret_cast<LibTextureRequest*>(image), *reinterpret_cast<u32*>(header->name), header->id, MAP_TEXTURE_SLOT,
                                                 header->flags, 1, 0);
 
     if (texture < 2)
     {
         g_texture_cache->release_unstamped();
-        texture = g_texture_cache->find_texture(reinterpret_cast<LibTextureRequest*>(image), *reinterpret_cast<u32*>(header->name), header->id, 0x3B,
+        texture = g_texture_cache->find_texture(reinterpret_cast<LibTextureRequest*>(image), *reinterpret_cast<u32*>(header->name), header->id, MAP_TEXTURE_SLOT,
                                                 header->flags, 1, 0);
     }
 
     if (texture)
     {
-        unk13d4 = texture;
+        texture_address = texture;
     }
     else
     {
@@ -1246,7 +1270,7 @@ void FieldMapWindow::build_map_packet(const void* matrix)
     if (header->unk02)
     {
         LibImagePalette* palette = reinterpret_cast<LibImagePalette*>(reinterpret_cast<u8*>(header) + header->palette_offset);
-        u32 clut = g_texture_cache->func_004A6EA0(header, 0x3A, 0);
+        u32 clut = g_texture_cache->func_004A6EA0(header, MAP_PALETTE_SLOT, 0);
 
         if (clut)
         {
@@ -1261,31 +1285,31 @@ void FieldMapWindow::build_map_packet(const void* matrix)
             chain_cursor++;
             extra_packets[extra_count] = reinterpret_cast<u32>(chain_cursor - 3) & 0x0FFFFFFF;
             extra_count++;
-            unk13c5_0 = 1;
+            palette_queued = 1;
         }
     }
 
-    u64 tex0 = g_texture_cache->entries[g_texture_cache->slot_entries[0x3B]].tex0;
-    u64 clut_tex0 = g_texture_cache->get_clut_tex0(0x3A, 0, 1) | 0x621300000ULL;
-    tex0 |= g_texture_cache->get_clut_tex0(0x3A, 0, 2);
+    u64 tex0 = g_texture_cache->entries[g_texture_cache->slot_entries[MAP_TEXTURE_SLOT]].tex0;
+    u64 clut_tex0 = g_texture_cache->get_clut_tex0(MAP_PALETTE_SLOT, 0, 1) | 0x621300000ULL;
+    tex0 |= g_texture_cache->get_clut_tex0(MAP_PALETTE_SLOT, 0, 2);
     resident_packet_set_tex0_2(packet, clut_tex0);
     resident_packet_set_tex0_2(packet, tex0);
     u8* chunk = reinterpret_cast<u8*>(header) + image->pixel_offset;
     FieldNameSection* section = (FieldNameSection*)resident_find_entry(resident_get_entry_table(resident_get_system()), 4);
 
-    if (this->values->flags & 1)
+    if (this->map_image->flags & FIELD_MAP_IMAGE_EXPLORED_CELLS)
     {
-        columns = this->values->width / 16;
+        columns = this->map_image->width / MAP_CELL_PIXELS;
         flags = section->bit_flags;
-        base = D_303CB0[g_field_context_ref->context->loader->map_index].unk04;
+        first_cell = g_field_resources[g_field_context_ref->context->loader->map_index].first_map_cell;
     }
 
     for (;;)
     {
         FieldMapChunk* place = reinterpret_cast<FieldMapChunk*>(chunk + 8);
 
-        if (scroll_x > place->x + this->values->tile_width || place->x >= scroll_x + view_width ||
-            scroll_y > place->y + this->values->tile_height || scroll_y + view_height <= place->y)
+        if (scroll_x > place->x + this->map_image->tile_width || place->x >= scroll_x + view_width ||
+            scroll_y > place->y + this->map_image->tile_height || scroll_y + view_height <= place->y)
         {
             if (!place->next)
             {
@@ -1296,11 +1320,11 @@ void FieldMapWindow::build_map_packet(const void* matrix)
             continue;
         }
 
-        if ((((reinterpret_cast<u32>(chain_cursor) & 0x0FFFFFFF) - reinterpret_cast<u32>(unk190)) >> 4) < 0xFE)
+        if ((((reinterpret_cast<u32>(chain_cursor) & 0x0FFFFFFF) - reinterpret_cast<u32>(upload_chain)) >> 4) < 0xFE)
         {
             LibImagePalette* pixels = reinterpret_cast<LibImagePalette*>(chunk);
             u32 upload = reinterpret_cast<u32>(func_004DB410(D_001B6644, reinterpret_cast<const LibRingPacket*>(pixels),
-                                                             (pixels->bitbltbuf & ~(0x3FFFULL << 32)) | (((u64)unk13d4 >> 6) << 32)));
+                                                             (pixels->bitbltbuf & ~(0x3FFFULL << 32)) | (((u64)texture_address >> 6) << 32)));
             s32 blocks = (s32)(image->data_size + 15) / 16;
             (chain_cursor++)->control = DMA_TAG(7, DMA_TAG_ID_REF, upload + 0x10);
             (chain_cursor++)->control = DMA_TAG(blocks, DMA_TAG_ID_REF, pixels->colors);
@@ -1311,7 +1335,7 @@ void FieldMapWindow::build_map_packet(const void* matrix)
 
         resident_packet_add_register(packet, GS_REGISTER_TEXFLUSH, 0);
 
-        if (!(this->values->flags & 1))
+        if (!(this->map_image->flags & FIELD_MAP_IMAGE_EXPLORED_CELLS))
         {
             s32 x = place->x - scroll_x;
 
@@ -1339,7 +1363,7 @@ void FieldMapWindow::build_map_packet(const void* matrix)
                 y += view_y;
             }
 
-            const FieldValues24* values = this->values;
+            const FieldMapImage* values = this->map_image;
             s32 end = view_x + view_width;
 
             if (end < values->tile_width + (x - u))
@@ -1351,13 +1375,13 @@ void FieldMapWindow::build_map_packet(const void* matrix)
                 width = values->tile_width - u;
             }
 
-            if (view_y + view_height < this->values->tile_height + (y - v))
+            if (view_y + view_height < this->map_image->tile_height + (y - v))
             {
                 height = view_y + view_height - y;
             }
             else
             {
-                height = this->values->tile_height - v;
+                height = this->map_image->tile_height - v;
             }
 
             resident_packet_set_alpha_2(packet, D_4ED330[0]);
@@ -1420,20 +1444,20 @@ void FieldMapWindow::build_map_packet(const void* matrix)
             tag->fields.register3 = GIF_REGISTER_XYZ2;
             cursor += 2;
 
-            for (s32 y = place->y; y < place->y + this->values->tile_height; y += 16)
+            for (s32 y = place->y; y < place->y + this->map_image->tile_height; y += MAP_CELL_PIXELS)
             {
-                s32 row = y / 16;
+                s32 row = y / MAP_CELL_PIXELS;
 
                 if (y >= scroll_y + view_height)
                 {
                     break;
                 }
 
-                if (scroll_y <= y + 16)
+                if (scroll_y <= y + MAP_CELL_PIXELS)
                 {
                     s32 run;
 
-                    for (s32 x = place->x; x < place->x + this->values->tile_width; x += run * 16)
+                    for (s32 x = place->x; x < place->x + this->map_image->tile_width; x += run * MAP_CELL_PIXELS)
                     {
                         run = 1;
 
@@ -1442,19 +1466,19 @@ void FieldMapWindow::build_map_packet(const void* matrix)
                             break;
                         }
 
-                        if (scroll_x <= x + 16)
+                        if (scroll_x <= x + MAP_CELL_PIXELS)
                         {
                             s32 cell;
                             s32 tile;
-                            s32 column = x / 16;
-                            cell = base + (column + columns * row);
+                            s32 column = x / MAP_CELL_PIXELS;
+                            cell = first_cell + (column + columns * row);
 
                             if ((1 << (cell % 8)) & flags[cell / 8])
                             {
                                 s32 u = x - place->x;
                                 run = 0;
 
-                                for (tile = u / 16; column < columns && tile < this->values->tile_width / 16; tile++)
+                                for (tile = u / MAP_CELL_PIXELS; column < columns && tile < this->map_image->tile_width / MAP_CELL_PIXELS; tile++)
                                 {
                                     if (!((1 << (cell % 8)) & flags[cell / 8]))
                                     {
@@ -1466,7 +1490,7 @@ void FieldMapWindow::build_map_packet(const void* matrix)
                                     cell++;
                                 }
 
-                                s32 width = run * 16;
+                                s32 width = run * MAP_CELL_PIXELS;
                                 s32 scrolled_x = x - scroll_x;
                                 s32 draw_x = scrolled_x + view_x;
                                 s32 scrolled_y = y - scroll_y;
@@ -1476,7 +1500,7 @@ void FieldMapWindow::build_map_packet(const void* matrix)
                                 *cursor++ =
                                     ((s64)depth << 32) | ((s64)((draw_x + screen_left) << 4) | ((s64)((draw_y + screen_top) << 4) << 16));
                                 *cursor++ = (s64)(s32)((((v + 16) * 16 + 8) << 16) | ((u + width) * 16 + 8));
-                                *cursor++ = map_point(depth, draw_x + width + screen_left, draw_y + 16 + screen_top);
+                                *cursor++ = map_point(depth, draw_x + width + screen_left, draw_y + MAP_CELL_PIXELS + screen_top);
                                 count++;
                                 run++;
                             }
@@ -1510,7 +1534,7 @@ void FieldMapWindow::build_map_packet(const void* matrix)
     draw_event_markers();
     draw_actor_markers();
 
-    if (!unk13c5_2)
+    if (!hide_player)
     {
         draw_player_marker(static_cast<const LibCamera*>(matrix));
     }
@@ -1554,41 +1578,13 @@ void FieldMapWindow::build_map_packet(const void* matrix)
  */
 u32 FieldMapWindow::update_fade_colour(s32 highlighted)
 {
-    u32 color;
-
-    switch (unk13db)
-    {
-    case 0:
-        if (highlighted)
-        {
-            color = (s32)(64.0f * unk13d0 / 128.0f) << 24 | 0xFFFF60;
-        }
-        else
-        {
-            color = (s32)(64.0f * unk13d0 / 128.0f) << 24 | 0x808030;
-        }
-
-        break;
-    case 1:
-        if (highlighted)
-        {
-            color = (s32)(40.0f * unk13d0 / 128.0f) << 24 | 0xFFFF60;
-        }
-        else
-        {
-            color = (s32)(40.0f * unk13d0 / 128.0f) << 24 | 0x808030;
-        }
-
-        break;
-    }
-
-    return color;
+    return map_colour(this, highlighted);
 }
 
 /**
- * @brief Fade the image in or out, fit the view for its layout, then start the packet with the scissor rectangle and
- * let the hook and func_00250920 add the rest.
- * @param matrix Passed on to func_00250920.
+ * @brief Fade the map in or out, fit the view for its layout, then start the packet with the scissor rectangle and
+ * let the hook and build_map_packet add the rest.
+ * @param matrix Camera passed on to build_map_packet.
  * @param context Unused.
  */
 void FieldMapWindow::build_packet(const void* matrix, void* context)
@@ -1596,7 +1592,7 @@ void FieldMapWindow::build_packet(const void* matrix, void* context)
     unk63 = 0;
     dma_pending = 0;
 
-    if (!unk118 || !packet || g_field_context_ref->context->state_flags.battle_starting || g_field_context_ref->context->is_suspended ||
+    if (!image_buffer || !packet || g_field_context_ref->context->state_flags.battle_starting || g_field_context_ref->context->is_suspended ||
         g_field_context_ref->context->state_flags.menu_open)
     {
         return;
@@ -1605,33 +1601,33 @@ void FieldMapWindow::build_packet(const void* matrix, void* context)
     bool ready = false;
     u8 mode;
 
-    if (unk13d9 == 2)
+    if (layout == FIELD_MAP_LAYOUT_HIDDEN)
     {
-        if (unk13da != 2 && !(unk13d0 <= 0.0f))
+        if (previous_layout != FIELD_MAP_LAYOUT_HIDDEN && !(fade <= 0.0f))
         {
-            unk13d0 -= 8.0f * field_frame_ticks();
+            fade -= 8.0f * field_frame_ticks();
 
-            if (unk13d0 <= 0.0f)
+            if (fade <= 0.0f)
             {
-                unk13d0 = 0.0f;
+                fade = 0.0f;
             }
 
-            mode = unk13da;
+            mode = previous_layout;
             ready = true;
         }
     }
     else
     {
-        unk13d0 += 8.0f * field_frame_ticks();
+        fade += 8.0f * field_frame_ticks();
 
-        if (!(unk13d0 < 0.0f))
+        if (!(fade < 0.0f))
         {
-            if (!(unk13d0 < 128.0f))
+            if (!(fade < 128.0f))
             {
-                unk13d0 = 128.0f;
+                fade = 128.0f;
             }
 
-            mode = unk13d9;
+            mode = layout;
             ready = true;
         }
     }
@@ -1643,20 +1639,20 @@ void FieldMapWindow::build_packet(const void* matrix, void* context)
 
     switch (mode)
     {
-    case 0:
+    case FIELD_MAP_LAYOUT_CORNER:
         fit_view(screen_right - screen_left - 0xD4, screen_bottom - screen_top - 0xB4, 0xB4, 0x9C);
         break;
-    case 1:
+    case FIELD_MAP_LAYOUT_FULL:
         fit_view((screen_right - screen_left - 0x1C0) / 2, (screen_bottom - screen_top - 0x180) / 2, 0x1C0,
                       0x180);
         break;
     }
 
-    unk13db = mode;
-    chain_cursor = reinterpret_cast<DmaSourceTag*>(reinterpret_cast<u32>(unk190) | UNCACHED_SEGMENT);
+    drawn_layout = mode;
+    chain_cursor = reinterpret_cast<DmaSourceTag*>(reinterpret_cast<u32>(upload_chain) | UNCACHED_SEGMENT);
     chunk_count = 0;
     extra_count = 0;
-    unk13c5_0 = 0;
+    palette_queued = 0;
     resident_packet_rewind(packet);
     chunks[chunk_count].address = reinterpret_cast<u32>(resident_packet_reserve(packet, 0));
     resident_packet_add_register(packet, 0x3F, 0);
@@ -1677,8 +1673,8 @@ void FieldMapWindow::build_packet(const void* matrix, void* context)
     unk63 = 1;
 }
 
-extern const s16 D_3025D0[];
-extern const char D_31AA78[];
+extern const s16 g_map_completion_game_flags[];
+extern const char g_map_scene_root_name[];
 
 void func_4CEE30(float* vector, const void* target, float z_angle);
 
@@ -1749,7 +1745,7 @@ static inline float message_width()
  */
 static inline void load_text_slot(FieldDisplayScript* script)
 {
-    if ((s32)script->unk550 > 0)
+    if ((s32)script->resource_slot > 0)
     {
         return;
     }
@@ -1757,11 +1753,11 @@ static inline void load_text_slot(FieldDisplayScript* script)
     if (static_cast<u32*>(script->script_data)[1])
     {
         u8* data = static_cast<u8*>(script->script_data);
-        script->unk550 = lib_load_resource_slot(g_field_runtime, data + static_cast<u32*>(script->script_data)[1]);
+        script->resource_slot = lib_load_resource_slot(g_field_runtime, data + static_cast<u32*>(script->script_data)[1]);
     }
-    else if (script->unk59d_3 && script->unk54c)
+    else if (script->use_fallback_resources && script->fallback_resources)
     {
-        script->unk550 = lib_load_resource_slot(g_field_runtime, script->unk54c);
+        script->resource_slot = lib_load_resource_slot(g_field_runtime, script->fallback_resources);
     }
 }
 
@@ -1772,12 +1768,12 @@ static inline void load_text_slot(FieldDisplayScript* script)
  */
 static inline u32 script_text_source(FieldDisplayScript* script)
 {
-    if ((s32)script->unk550 <= 0 && script->script_data)
+    if ((s32)script->resource_slot <= 0 && script->script_data)
     {
         load_text_slot(script);
     }
 
-    return script->unk550;
+    return script->resource_slot;
 }
 
 /**
@@ -1796,7 +1792,7 @@ static inline u32 field_script_text_source()
  */
 static inline const FieldVec4B& motion_position(const FieldTransformMotion& motion)
 {
-    return reinterpret_cast<const FieldVec4B&>(motion.unk10);
+    return reinterpret_cast<const FieldVec4B&>(motion.current_position);
 }
 
 /**
@@ -1828,7 +1824,7 @@ static inline bool takes_input(const ResidentContextScript* state)
  */
 static inline void set_script_flag(FieldRuntimeValues* flags, s32 index, bool value)
 {
-    flags->unk04[index / 8] = (flags->unk04[index / 8] & ~(1 << (index % 8))) | (value << (index % 8));
+    flags->flags[index / 8] = (flags->flags[index / 8] & ~(1 << (index % 8))) | (value << (index % 8));
 }
 
 /** @brief Update the map: its display mode, visited cells, direction arrow scene, texts and completion message. */
@@ -1839,16 +1835,16 @@ void FieldMapWindow::update()
     FieldVec4B angles;
     FieldVec4B quaternion;
 
-    if ((g_field_context_ref->context->script->event_active && !unk13c5_1) || !unk118 || !packet || g_field_context_ref->context->state_flags.battle_starting ||
-        reinterpret_cast<FieldStateTargetOwner*>(g_field_context_ref->context)->field_is_state_target_active() || func_00291110(g_field_context_ref) ||
+    if ((g_field_context_ref->context->script->event_active && !show_during_events) || !image_buffer || !packet || g_field_context_ref->context->state_flags.battle_starting ||
+        reinterpret_cast<FieldDiscNoticeContext*>(g_field_context_ref->context)->field_is_disc_notice_shown() || field_list_window_open(g_field_context_ref) ||
         g_field_context_ref->context->is_suspended || g_field_context_ref->context->state_flags.menu_open)
     {
-        if (unk13d9 != 2)
+        if (layout != FIELD_MAP_LAYOUT_HIDDEN)
         {
-            unk13da = unk13d9;
+            previous_layout = layout;
         }
 
-        unk13d9 = 2;
+        layout = FIELD_MAP_LAYOUT_HIDDEN;
     }
     else
     {
@@ -1856,21 +1852,21 @@ void FieldMapWindow::update()
 
         if (pressed_buttons(reinterpret_cast<u16*>(g_field_context_ref->settings_record)[7]))
         {
-            unk13da = unk13d9;
-            u8 mode = section->unkC7E6 + 1;
+            previous_layout = layout;
+            u8 mode = section->map_layout + 1;
 
-            if (mode >= 3)
+            if (mode >= FIELD_MAP_LAYOUT_COUNT)
             {
-                mode = 0;
+                mode = FIELD_MAP_LAYOUT_CORNER;
             }
 
-            section->unkC7E6 = mode;
+            section->map_layout = mode;
         }
 
-        unk13d9 = section->unkC7E6;
+        layout = section->map_layout;
     }
 
-    if (resource_slot < 0 && state <= 0)
+    if (resource_slot < 0 && text_delay <= 0)
     {
         void* data = g_field_context_ref->context->archives->find_entry_data(0x535953, 0, 0);
 
@@ -1880,68 +1876,68 @@ void FieldMapWindow::update()
         }
     }
 
-    unk13c += field_frame_ticks();
+    timer += field_frame_ticks();
     angles.x = 0.0f;
     angles.y = 0.0f;
     angles.z = 0.0f;
     angles.w = 1.0f;
-    func_4CEE30(&angles.x, &static_cast<FieldCamera*>(g_field_context_ref->context->camera)->unk20, 0.0f);
+    func_4CEE30(&angles.x, &static_cast<FieldCamera*>(g_field_context_ref->context->camera)->view_direction, 0.0f);
     lib_quaternion_from_euler(&quaternion, &angles.x);
     quaternion_matrix(reinterpret_cast<LibMatrix44Value*>(matrix), &quaternion);
     invert_matrix(reinterpret_cast<LibMatrix44Value*>(matrix));
 
-    if (!unk13c5_2 && static_cast<FieldObject*>(g_field_context_ref->context->player)->transform)
+    if (!hide_player && static_cast<FieldObject*>(g_field_context_ref->context->player)->transform)
     {
         map_transform_position(static_cast<LibTransform*>(static_cast<FieldObject*>(g_field_context_ref->context->player)->transform),
                                reinterpret_cast<FieldVec4A*>(&angles));
-        func_00433730(matrix, &angles, &unke0);
+        func_00433730(matrix, &angles, &focus);
     }
     else
     {
-        angles.set(static_cast<FieldCamera*>(g_field_context_ref->context->camera)->unk250.unk10);
-        func_00433730(matrix, &angles, &unke0);
+        angles.set(static_cast<FieldCamera*>(g_field_context_ref->context->camera)->focus.current_position);
+        func_00433730(matrix, &angles, &focus);
     }
 
     s32 area_index = g_field_context_ref->context->loader->map_index;
-    FieldResourceDescriptor* resource = &D_303CB0[area_index];
+    FieldResourceDescriptor* resource = &g_field_resources[area_index];
 
-    if ((values->flags & 1) && !g_field_context_ref->context->script->event_active && !g_field_context_ref->context->state_flags.menu_open &&
-        !g_field_context_ref->context->state_flags.exit_pending && !g_field_context_ref->context->is_suspended && static_cast<s32>(resource->unk04) >= 0)
+    if ((map_image->flags & FIELD_MAP_IMAGE_EXPLORED_CELLS) && !g_field_context_ref->context->script->event_active && !g_field_context_ref->context->state_flags.menu_open &&
+        !g_field_context_ref->context->state_flags.exit_pending && !g_field_context_ref->context->is_suspended && static_cast<s32>(resource->first_map_cell) >= 0)
     {
-        s32 columns = values->width / 16;
-        s32 first = D_303CB0[g_field_context_ref->context->loader->map_index].unk04;
-        s32 end = first + D_303CB0[g_field_context_ref->context->loader->map_index].unk08;
+        s32 columns = map_image->width / MAP_CELL_PIXELS;
+        s32 first = g_field_resources[g_field_context_ref->context->loader->map_index].first_map_cell;
+        s32 end = first + g_field_resources[g_field_context_ref->context->loader->map_index].map_cell_count;
         FieldNameSection* section = field_name_section();
 
-        if (unk13c > 10.0f)
+        if (timer > 10.0f)
         {
-            s32 left = values->origin_x + (s32)(unke0 / 19.53125f);
-            s32 top = values->origin_y + (s32)(-unke8 / 19.53125f);
+            s32 left = map_image->origin_x + (s32)(focus.x / MAP_UNITS_PER_PIXEL);
+            s32 top = map_image->origin_y + (s32)(-focus.z / MAP_UNITS_PER_PIXEL);
             s32 cells = 3;
-            left -= 16;
-            top -= 16;
+            left -= MAP_CELL_PIXELS;
+            top -= MAP_CELL_PIXELS;
 
             for (s32 i = 0; i < cells; i++)
             {
-                s32 y = top + i * 16;
+                s32 y = top + i * MAP_CELL_PIXELS;
 
                 for (s32 j = 0; j < cells; j++)
                 {
-                    s32 x = left + j * 16;
+                    s32 x = left + j * MAP_CELL_PIXELS;
 
-                    if (x >= 0 && x < values->width && y >= 0 && y < values->height)
+                    if (x >= 0 && x < map_image->width && y >= 0 && y < map_image->height)
                     {
-                        s32 column = x / 16;
+                        s32 column = x / MAP_CELL_PIXELS;
 
                         if (column < columns)
                         {
-                            s32 index = first + (column + columns * (y / 16));
+                            s32 index = first + (column + columns * (y / MAP_CELL_PIXELS));
 
-                            if (index < end && static_cast<s8>(resource->unk13) >= -1)
+                            if (index < end && static_cast<s8>(resource->map_area) >= -1)
                             {
                                 if (!test_map_flag(section, index))
                                 {
-                                    set_flag_count++;
+                                    explored_cells++;
                                 }
 
                                 (void)set_map_flag(section, index);
@@ -1953,22 +1949,22 @@ void FieldMapWindow::update()
         }
     }
 
-    if (unk13c4 > 0)
+    if (completion_state > 0)
     {
-        switch (unk13c4)
+        switch (completion_state)
         {
-        case 1:
+        case MAP_COMPLETION_PENDING:
             if (g_field_context_ref->context->script->event_active || g_field_context_ref->context->state_flags.menu_open ||
                 g_field_context_ref->context->state_flags.battle_starting || resource_slot < 0)
             {
-                unk13c4 = 0;
+                completion_state = MAP_COMPLETION_IDLE;
             }
             else
             {
                 FieldRuntimeValues* flags = reinterpret_cast<FieldRuntimeValues*>(field_name_section());
-                set_script_flag(flags, unk128->unk0, true);
-                reinterpret_cast<FieldScriptCommandState*>(g_field_context_ref->context->script)->game_flag_command(D_3025D0[unk128->unk4], 1);
-                FieldClass153640* window = new (0) FieldClass153640;
+                set_script_flag(flags, completion->flag, true);
+                reinterpret_cast<FieldScriptCommandState*>(g_field_context_ref->context->script)->game_flag_command(g_map_completion_game_flags[completion->area], 1);
+                FieldMapCompletionWindow* window = new (0) FieldMapCompletionWindow;
                 s32 slot = resource_slot;
                 window->text.pad_index = 0;
 
@@ -1981,7 +1977,7 @@ void FieldMapWindow::update()
                 float width = message_width();
                 window->setup(slot, 0x24, 0xC0001, 0.5f * (640.0f - width), 96.0f, width, 109.0f, 0);
                 static_cast<LibRenderer*>(g_renderer)->append_node(static_cast<LibCallbackTransform*>(window), -1);
-                unk13c4 = 2;
+                completion_state = MAP_COMPLETION_SHOWING;
                 FieldRisingMessageWindow* reward = new (0) FieldRisingMessageWindow;
                 FieldCallback* receiver = &window->receiver;
                 reward->init(receiver, field_script_text_source(), 1000000, 1, 0x7F, 0);
@@ -1990,8 +1986,8 @@ void FieldMapWindow::update()
 
             break;
 
-        case 3:
-            unk13c4 = 0;
+        case MAP_COMPLETION_CLOSED:
+            completion_state = MAP_COMPLETION_IDLE;
             break;
         }
     }
@@ -2010,7 +2006,7 @@ void FieldMapWindow::update()
                                         static_cast<LibRenderer*>(g_renderer), 1))
             {
                 scene->func_00472720(1);
-                scene_node = static_cast<LibTransform*>(lib_find_transform_entry(scene, D_31AA78));
+                scene_node = static_cast<LibTransform*>(lib_find_transform_entry(scene, g_map_scene_root_name));
 
                 if (scene_node)
                 {
@@ -2045,23 +2041,23 @@ void FieldMapWindow::update()
             }
         }
     }
-    else if (unk13d9 == 2)
+    else if (layout == FIELD_MAP_LAYOUT_HIDDEN)
     {
-        if (unk13c5_4)
+        if (scene_visible)
         {
             func_00472A00(scene, true);
-            unk13c5_4 = false;
+            scene_visible = false;
         }
     }
     else
     {
-        if (!unk13c5_4)
+        if (!scene_visible)
         {
             func_00472A00(scene, false);
-            unk13c5_4 = 1;
+            scene_visible = 1;
         }
 
-        if (unk13d9 == 0)
+        if (layout == FIELD_MAP_LAYOUT_CORNER)
         {
             camera->set_centre(2272.0f, 2064.0f);
         }
@@ -2073,8 +2069,8 @@ void FieldMapWindow::update()
         FieldVec4B direction;
         ResidentContextRef* from_ref = g_field_context_ref;
         ResidentContextRef* to_ref = g_field_context_ref;
-        const FieldTransformMotion& from = static_cast<FieldCamera*>(from_ref->context->camera)->unk30;
-        const FieldTransformMotion& to = static_cast<FieldCamera*>(to_ref->context->camera)->unk250;
+        const FieldTransformMotion& from = static_cast<FieldCamera*>(from_ref->context->camera)->motion;
+        const FieldTransformMotion& to = static_cast<FieldCamera*>(to_ref->context->camera)->focus;
         direction = motion_position(from) - motion_position(to);
         float flat = ee_sqrt_in_place(direction.x * direction.x + direction.z * direction.z);
 
@@ -2093,7 +2089,7 @@ void FieldMapWindow::update()
         turn.y = 0.0f;
         turn.z = 0.0f;
         turn.w = 1.0f;
-        func_4CEE30(&turn.x, &viewer->unk20, 0.0f);
+        func_4CEE30(&turn.x, &viewer->view_direction, 0.0f);
         FieldVec4B rotation;
         lib_quaternion_from_euler(&rotation, &turn.x);
         LibMatrix44Value view;
@@ -2104,23 +2100,23 @@ void FieldMapWindow::update()
 
         if (animation)
         {
-            unk1238 += field_frame_ticks();
+            animation_frame += field_frame_ticks();
 
-            if (unk1238 > animation->unk64)
+            if (animation_frame > animation->unk64)
             {
-                unk1238 = 0.0f;
+                animation_frame = 0.0f;
             }
 
-            lib_animation_apply_frame(animation, unk1238, 0);
+            lib_animation_apply_frame(animation, animation_frame, 0);
         }
     }
 
     if (g_field_context_ref->context->state_flags.menu_open || g_field_context_ref->context->state_flags.battle_starting ||
         g_field_context_ref->context->state_flags.exit_pending || g_field_context_ref->context->state_flags.credits_active ||
-        func_00291080(g_field_context_ref) || g_field_context_ref->context->is_suspended)
+        field_movie_active(g_field_context_ref) || g_field_context_ref->context->is_suspended)
     {
-        child = 0;
-        unk134 = 0;
+        caption = 0;
+        progress_text = 0;
 
         if (container)
         {
@@ -2134,13 +2130,13 @@ void FieldMapWindow::update()
         }
 
         resource_slot = -1;
-        state = 5;
+        text_delay = MAP_TEXT_DELAY_FRAMES;
         return;
     }
 
-    if (state > 0)
+    if (text_delay > 0)
     {
-        state--;
+        text_delay--;
         return;
     }
 
@@ -2158,37 +2154,37 @@ void FieldMapWindow::update()
 
     FieldDisplayScript* script = reinterpret_cast<FieldDisplayScript*>(g_field_context_ref->context->script);
 
-    if (static_cast<s32>(unk1210) >= 0 && static_cast<s32>(script_text_source(script)) > 0 && !child)
+    if (static_cast<s32>(caption_key) >= 0 && static_cast<s32>(script_text_source(script)) > 0 && !caption)
     {
-        child = new (0) LibTextWidget;
-        lib_container_attach_widget(container, child);
+        caption = new (0) LibTextWidget;
+        lib_container_attach_widget(container, caption);
 
-        if (!child->init_resource_rectangle(160.0f, 440.0f, 320.0f, 48.0f, script_text_source(script), unk1210, 1))
+        if (!caption->init_resource_rectangle(160.0f, 440.0f, 320.0f, 48.0f, script_text_source(script), caption_key, 1))
         {
             return;
         }
 
-        child->set_horizontal_align(2);
-        child->set_scale(0.85f, 0.85f);
+        caption->set_horizontal_align(2);
+        caption->set_scale(0.85f, 0.85f);
     }
 
-    set_container_fade(container, unk13d0 <= 0.0f ? 0.0f : unk13d0);
+    set_container_fade(container, fade <= 0.0f ? 0.0f : fade);
     g_display->get_area_scale(&scale_x, &scale_y);
     float right = (float)(request_x + request_width) / scale_x;
     float bottom = 2.0f * ((float)(request_y + request_height) / scale_y);
 
-    if (child)
+    if (caption)
     {
-        child->set_position(right - 432.0f, 16.0f + bottom);
+        caption->set_position(right - 432.0f, 16.0f + bottom);
     }
 
-    FieldResourceDescriptor* area = &D_303CB0[g_field_context_ref->context->loader->map_index];
+    FieldResourceDescriptor* area = &g_field_resources[g_field_context_ref->context->loader->map_index];
 
-    if ((values->flags & 1) && static_cast<s8>(area->unk13) > 0 && unk128 && resource_slot >= 0)
+    if ((map_image->flags & FIELD_MAP_IMAGE_EXPLORED_CELLS) && static_cast<s8>(area->map_area) > 0 && completion && resource_slot >= 0)
     {
-        if (unk13c5_3 && !script->unk4c8_0)
+        if (counts_progress && !script->event_mode)
         {
-            float percent = (float)(set_flag_count * 100) / (float)unk128->unk2;
+            float percent = (float)(explored_cells * 100) / (float)completion->cell_count;
 
             if (percent >= 99.0f)
             {
@@ -2213,65 +2209,65 @@ void FieldMapWindow::update()
                 key = 0x28;
             }
 
-            if (!unk134)
+            if (!progress_text)
             {
-                unk134 = new (0) LibTextWidget;
-                lib_container_attach_widget(container, unk134);
+                progress_text = new (0) LibTextWidget;
+                lib_container_attach_widget(container, progress_text);
 
-                if (!unk134->init_resource_rectangle(right - 128.0f, 16.0f + bottom, 128.0f, 48.0f, resource_slot, key, 1))
+                if (!progress_text->init_resource_rectangle(right - 128.0f, 16.0f + bottom, 128.0f, 48.0f, resource_slot, key, 1))
                 {
                     return;
                 }
 
-                unk134->set_scale(0.85f, 0.85f);
-                unk134->set_horizontal_align(2);
-                unk1214 = key;
+                progress_text->set_scale(0.85f, 0.85f);
+                progress_text->set_horizontal_align(2);
+                progress_key = key;
             }
             else
             {
-                unk134->set_position(right - 128.0f, 16.0f + bottom);
+                progress_text->set_position(right - 128.0f, 16.0f + bottom);
             }
 
-            if (!unk134->unk3d)
+            if (!progress_text->unk3d)
             {
-                unk134->unk3d = 1;
+                progress_text->unk3d = 1;
             }
 
-            if (unk140 > 0.0f)
+            if (progress_delay > 0.0f)
             {
-                unk140 -= field_frame_ticks();
+                progress_delay -= field_frame_ticks();
             }
             else if (percent >= 100.0f && !g_field_context_ref->context->state_flags.menu_open &&
-                     !func_00217600(reinterpret_cast<ResidentContextScript*>(script), unk128->unk0))
+                     !test_script_flag(reinterpret_cast<ResidentContextScript*>(script), completion->flag))
             {
-                unk13c4 = 1;
+                completion_state = MAP_COMPLETION_PENDING;
             }
 
-            if (unk1214 != key && !unk13c4)
+            if (progress_key != key && !completion_state)
             {
-                lib_text_set_resource(unk134, resource_slot, key, 0);
-                unk1214 = key;
+                lib_text_set_resource(progress_text, resource_slot, key, 0);
+                progress_key = key;
             }
         }
         else
         {
-            if (unk134 && unk134->unk3d)
+            if (progress_text && progress_text->unk3d)
             {
-                unk134->unk3d = 0;
+                progress_text->unk3d = 0;
             }
 
-            if (script->unk4c8_0)
+            if (script->event_mode)
             {
-                unk140 = 30.0f;
+                progress_delay = 30.0f;
             }
         }
     }
 }
 
-/** @brief Start with the request flag clear. */
-FieldClass153720::FieldClass153720()
+/** @brief Start not notified. */
+FieldNotifiedFlag::FieldNotifiedFlag()
 {
-    requested = 0;
+    notified = 0;
 }
 
 #include "overlays/lib/transform_owner_inlines.h"
@@ -2306,44 +2302,44 @@ LibMessageWindow::LibMessageWindow()
  */
 void FieldMapWindow::allocate_packet(s32 quadwords)
 {
-    unk138 = quadwords;
+    packet_quadwords = quadwords;
     packet = new (0) FieldGsPacket(quadwords);
 }
 
 /**
- * @brief Set up the image buffer, then count the current area's scene flags and find its D_302610 record.
+ * @brief Set up the map image, then count the explored cells of the current area and find its completion record.
  *
- * Areas below -1, or resources without a flag range, clear state bit 3. Otherwise every distinct flag range of the
- * area's resources is counted into flag_count and set_flag_count.
- * @param buffer Image buffer; values points at its first 128-byte boundary.
+ * Maps of areas below -1, or without map cells, don't count progress. Otherwise the cells of every distinct map of the
+ * area are counted into flag_count and the explored ones into set_flag_count.
+ * @param buffer Image buffer; the image starts at its first 128-byte boundary.
  * @param unused Unused.
  */
 void FieldMapWindow::setup_image(void* buffer, u32 unused)
 {
-    unk118 = static_cast<u8*>(buffer);
-    values = reinterpret_cast<FieldValues24*>((reinterpret_cast<u32>(buffer) + 0x7F) & ~0x7F);
-    unk13d0 = -64.0f;
-    set_flag_count = 0;
+    image_buffer = static_cast<u8*>(buffer);
+    map_image = reinterpret_cast<FieldMapImage*>((reinterpret_cast<u32>(buffer) + 0x7F) & ~0x7F);
+    fade = -64.0f;
+    explored_cells = 0;
 
-    FieldResourceDescriptor* resource = &D_303CB0[g_field_context_ref->context->loader->map_index];
+    FieldResourceDescriptor* resource = &g_field_resources[g_field_context_ref->context->loader->map_index];
 
-    if (static_cast<s8>(resource->unk13) >= -1 && static_cast<s32>(resource->unk04) >= 0)
+    if (static_cast<s8>(resource->map_area) >= -1 && static_cast<s32>(resource->first_map_cell) >= 0)
     {
-        unk13c5_3 = 1;
+        counts_progress = 1;
 
         FieldResourceDescriptor* found[32];
         s32 count = 0;
-        u8 area = resource->unk13;
+        u8 area = resource->map_area;
 
-        for (s32 j = 0; D_303CB0[j].byte_count; j++)
+        for (s32 j = 0; g_field_resources[j].byte_count; j++)
         {
-            if (area == static_cast<s8>(D_303CB0[j].unk13))
+            if (area == static_cast<s8>(g_field_resources[j].map_area))
             {
                 bool listed = false;
 
                 for (s32 i = 0; i < count; i++)
                 {
-                    if (found[i]->unk04 == D_303CB0[j].unk04)
+                    if (found[i]->first_map_cell == g_field_resources[j].first_map_cell)
                     {
                         listed = true;
                         break;
@@ -2352,45 +2348,45 @@ void FieldMapWindow::setup_image(void* buffer, u32 unused)
 
                 if (!listed)
                 {
-                    found[count++] = &D_303CB0[j];
+                    found[count++] = &g_field_resources[j];
                 }
             }
         }
 
-        flag_count = 0;
-        set_flag_count = 0;
+        area_cells = 0;
+        explored_cells = 0;
         FieldNameSection* section =
             (FieldNameSection*)resident_find_entry(resident_get_entry_table(resident_get_system()), 4);
         u8* flags = section->bit_flags;
 
         for (s32 i = 0; i < count; i++)
         {
-            flag_count = found[i]->unk08 + flag_count;
+            area_cells = found[i]->map_cell_count + area_cells;
 
-            s32 bit = found[i]->unk04;
-            s32 end = bit + found[i]->unk08;
+            s32 bit = found[i]->first_map_cell;
+            s32 end = bit + found[i]->map_cell_count;
 
             for (; bit < end; bit++)
             {
                 if ((1 << (bit % 8)) & flags[bit / 8])
                 {
-                    set_flag_count++;
+                    explored_cells++;
                 }
             }
         }
 
-        for (s32 i = 0; D_302610[i].unk0 != -1; i++)
+        for (s32 i = 0; g_map_completions[i].flag != -1; i++)
         {
-            if (D_302610[i].unk4 == static_cast<s8>(resource->unk13))
+            if (g_map_completions[i].area == static_cast<s8>(resource->map_area))
             {
-                unk128 = &D_302610[i];
+                completion = &g_map_completions[i];
                 return;
             }
         }
     }
     else
     {
-        unk13c5_3 = 0;
+        counts_progress = 0;
     }
 }
 
@@ -2419,8 +2415,8 @@ void FieldMapWindow::destroy()
         lights = 0;
     }
 
-    child = 0;
-    unk134 = 0;
+    caption = 0;
+    progress_text = 0;
 
     if (container)
     {
@@ -2434,7 +2430,7 @@ void FieldMapWindow::destroy()
     }
 
     resource_slot = -1;
-    state = 5;
+    text_delay = MAP_TEXT_DELAY_FRAMES;
 
     if (scene)
     {
@@ -2460,8 +2456,8 @@ void FieldMapWindow::destroy()
 /** @brief Free the buffer and the packet buffer. */
 FieldMapWindow::~FieldMapWindow()
 {
-    delete[] unk118;
-    unk118 = 0;
+    delete[] image_buffer;
+    image_buffer = 0;
     delete packet;
     packet = 0;
 }
@@ -2513,45 +2509,45 @@ static inline void set_camera_screen(LibCamera* camera, s32 left, s32 top, s32 r
  */
 FieldMapWindow::FieldMapWindow()
 {
-    unk118 = 0;
-    values = 0;
+    image_buffer = 0;
+    map_image = 0;
     packet = 0;
     hook = 0;
-    unk128 = 0;
+    completion = 0;
     container = 0;
-    child = 0;
-    unk134 = 0;
+    caption = 0;
+    progress_text = 0;
     scene = 0;
     animation = 0;
     scene_node = 0;
-    unk13c = 0;
+    timer = 0;
     unk13d8 = 0;
-    unk13d9 = 2;
-    unk13da = unk13d9;
+    layout = FIELD_MAP_LAYOUT_HIDDEN;
+    previous_layout = layout;
     depth = 0xFED260;
-    unk13d0 = 0.0f;
-    unk13d4 = 0;
-    unk140 = 30.0f;
-    unk1238 = 0;
-    unk13c5_1 = 0;
-    unk13c5_2 = 0;
-    unk13c5_3 = 0;
-    unk13c5_4 = 1;
-    unk13c4 = 0;
+    fade = 0.0f;
+    texture_address = 0;
+    progress_delay = 30.0f;
+    animation_frame = 0;
+    show_during_events = 0;
+    hide_player = 0;
+    counts_progress = 0;
+    scene_visible = 1;
+    completion_state = MAP_COMPLETION_IDLE;
     resource_slot = -1;
-    unk1210 = -1;
-    unk1214 = -1;
-    state = 0;
+    caption_key = -1;
+    progress_key = -1;
+    text_delay = 0;
     LibVector4 position;
     set_vector(&position, 0.0f, 0.0f, 0.0f, (float)depth);
     set_translation_vector(&position);
-    unk11d8.tag = GIF_TAG_NREG(6) | GIF_TAG_FLG_REGLIST | GIF_TAG_EOP | 1;
-    unk11d8.fields.register0 = GIF_REGISTER_PRIM;
-    unk11d8.fields.register1 = GIF_REGISTER_RGBAQ;
-    unk11d8.fields.register2 = GIF_REGISTER_XYZ2;
-    unk11d8.fields.register3 = GIF_REGISTER_XYZ2;
-    unk11d8.fields.register4 = GIF_REGISTER_XYZ2;
-    unk11d8.fields.register5 = GIF_REGISTER_XYZ2;
+    quad_marker.tag = GIF_TAG_NREG(6) | GIF_TAG_FLG_REGLIST | GIF_TAG_EOP | 1;
+    quad_marker.fields.register0 = GIF_REGISTER_PRIM;
+    quad_marker.fields.register1 = GIF_REGISTER_RGBAQ;
+    quad_marker.fields.register2 = GIF_REGISTER_XYZ2;
+    quad_marker.fields.register3 = GIF_REGISTER_XYZ2;
+    quad_marker.fields.register4 = GIF_REGISTER_XYZ2;
+    quad_marker.fields.register5 = GIF_REGISTER_XYZ2;
     marker.tag = GIF_TAG_NREG(6) | GIF_TAG_FLG_REGLIST | GIF_TAG_EOP | 1;
     marker.fields.register0 = GIF_REGISTER_PRIM;
     marker.fields.register1 = GIF_REGISTER_RGBAQ;
@@ -2610,12 +2606,12 @@ FieldMapWindow::FieldMapWindow()
 }
 
 /**
- * @brief Flag the request.
+ * @brief Record the notification.
  * @param argument Unused.
  */
-void FieldClass153720::on_notify(void* argument)
+void FieldNotifiedFlag::on_notify(void* argument)
 {
-    requested = 1;
+    notified = 1;
 }
 
 /**

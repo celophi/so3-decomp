@@ -6,10 +6,11 @@
 
 class FieldReleaseRings;
 
-/**
- * Field context release queue: one ring of objects to delete and one ring of objects to release, each with 0x80 slots
- * and a write index that starts one ahead of the read index.
- */
+enum
+{
+    RELEASE_RING_SIZE = 128
+};
+
 /**
  * View of a release ring entry: FieldObject's first virtual slots, with the slot 0x24 handler taking the word
  * the ring passes it.
@@ -40,6 +41,10 @@ public:
     virtual void unload(s32 value);
 };
 
+/**
+ * Field context release queue: one ring of objects to delete and one ring of objects to release, each with
+ * RELEASE_RING_SIZE slots and a write index that starts one ahead of the read index.
+ */
 class FieldReleaseRings : public FieldListObject
 {
 public:
@@ -68,10 +73,10 @@ public:
     s32 delete_write;
     s32 delete_read;
     s32 delete_count;
-    FieldListObject* deletes[0x80];
+    FieldListObject* deletes[RELEASE_RING_SIZE];
     s32 release_write;
     s32 release_read;
-    void* releases[0x80];
+    void* releases[RELEASE_RING_SIZE];
 };
 
 /**
@@ -83,7 +88,7 @@ static inline s32 ring_next(s32 index)
 {
     s32 next = index + 1;
 
-    if (next >= 0x80)
+    if (next >= RELEASE_RING_SIZE)
     {
         next = 0;
     }

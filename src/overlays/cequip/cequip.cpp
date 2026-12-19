@@ -52,7 +52,7 @@ struct EquipAlignedResource
 struct EquipMenuCallbacks
 {
     u8 unk00[0x14];
-    FieldClass153E30* state;
+    FieldMenuController* state;
 };
 
 /** Partial runtime control state read when leaving the menu. */
@@ -185,7 +185,7 @@ static inline EquipCharacterRecord* selected_character(FieldRecordSelection* sel
  */
 static inline EquipCharacterEquipment* selected_equipment(FieldRecordSelection* selection)
 {
-    return &static_cast<EquipCharacterEquipment*>(selection->unk04)[selection->current];
+    return &static_cast<EquipCharacterEquipment*>(selection->equipment)[selection->current];
 }
 
 /**
@@ -292,228 +292,228 @@ static inline void equip_set_position(LibWidget* target, float x, float y, float
  * @brief Store the window byte at offset 0xC.
  * @param value Unsigned byte to store.
  */
-void FieldClass15AE70::func_slot24(u8 value)
+void FieldMenuWindow::func_slot24(u8 value)
 {
-    unk0c = value;
+    input_locked = value;
 }
 
 /**
  * @brief Read the window byte at offset 0xC.
  * @return Stored unsigned byte.
  */
-u8 FieldClass15AE70::func_slot28()
+u8 FieldMenuWindow::func_slot28()
 {
-    return unk0c;
+    return input_locked;
 }
 
 /**
  * @brief Store the window byte at offset 0x8.
  * @param value Unsigned byte to store.
  */
-void FieldClass15AE70::func_slot2c(u8 value)
+void FieldMenuWindow::func_slot2c(u8 value)
 {
-    unk08 = value;
+    next_menu = value;
 }
 
 /**
  * @brief Read the window byte at offset 0x8.
  * @return Stored unsigned byte.
  */
-u8 FieldClass15AE70::func_slot30()
+u8 FieldMenuWindow::func_slot30()
 {
-    return unk08;
+    return next_menu;
 }
 
 /**
  * @brief Store the window halfword at offset 0xA.
  * @param value Unsigned halfword to store.
  */
-void FieldClass15AE70::func_slot34(u16 value)
+void FieldMenuWindow::func_slot34(u16 value)
 {
-    unk0a = value;
+    menu_argument = value;
 }
 
 /**
  * @brief Read the window halfword at offset 0xA.
  * @return Stored unsigned halfword.
  */
-u16 FieldClass15AE70::func_slot38()
+u16 FieldMenuWindow::func_slot38()
 {
-    return unk0a;
+    return menu_argument;
 }
 
 /**
  * @brief Store the alternate associated pointer.
  * @param associated Pointer to store.
  */
-void FieldClass15AE70::func_slot48(void* associated)
+void FieldMenuWindow::func_slot48(void* associated)
 {
-    unk9c = associated;
+    next_window = associated;
 }
 
 /**
  * @brief Read the alternate associated pointer.
  * @return Stored pointer.
  */
-void* FieldClass15AE70::func_slot4c()
+void* FieldMenuWindow::func_slot4c()
 {
-    return unk9c;
+    return next_window;
 }
 
 /**
  * @brief Store the resource source word.
  * @param value Word to store.
  */
-void FieldClass15AE70::func_slot50(u32 value)
+void FieldMenuWindow::func_slot50(u32 value)
 {
-    unk04 = value;
+    resource_slot = value;
 }
 
 /**
  * @brief Return the resource source word.
  * @return Stored word.
  */
-u32 FieldClass15AE70::func_slot54()
+u32 FieldMenuWindow::func_slot54()
 {
-    return unk04;
+    return resource_slot;
 }
 
 /**
  * @brief Return the nested display container.
  * @return Stored container.
  */
-LibContainer* FieldClass15AE70::func_slot58()
+LibContainer* FieldMenuWindow::func_slot58()
 {
-    return unk10;
+    return window_container;
 }
 
-void FieldClass15AE70::func_slot60(s32 text_key)
-{
-}
-
-void FieldClass15AE70::func_slot64()
+void FieldMenuWindow::func_slot60(s32 text_key)
 {
 }
 
-void FieldClass15AE70::func_slot70()
+void FieldMenuWindow::func_slot64()
 {
 }
 
-void FieldClass15AE70::func_slot74()
+void FieldMenuWindow::func_slot70()
 {
 }
 
-void FieldClass15AE70::func_slot78()
+void FieldMenuWindow::func_slot74()
 {
 }
 
-void FieldClass15AE70::func_slot7c()
+void FieldMenuWindow::func_slot78()
 {
 }
 
-void FieldClass15AE70::func_slot80()
+void FieldMenuWindow::func_slot7c()
 {
 }
 
-void FieldClass15AE70::func_slot84()
+void FieldMenuWindow::func_slot80()
 {
 }
 
-void FieldClass15AE70::func_slot88()
+void FieldMenuWindow::func_slot84()
 {
 }
 
-void FieldClass15AE70::func_slot8c()
+void FieldMenuWindow::func_slot88()
 {
 }
 
-void FieldClass15AE70::func_slot90()
+void FieldMenuWindow::func_slot8c()
 {
 }
 
-void FieldClass15AE70::func_slot94()
+void FieldMenuWindow::func_slot90()
 {
 }
 
-void FieldClass15AE70::func_slot98()
+void FieldMenuWindow::func_slot94()
 {
 }
 
-void FieldClass15AE70::func_slot9c()
+void FieldMenuWindow::func_slot98()
 {
 }
 
-void FieldClass15AE70::func_slota0()
+void FieldMenuWindow::func_slot9c()
 {
 }
 
-void FieldClass15AE70::func_slota4()
+void FieldMenuWindow::func_slota0()
 {
 }
 
-void FieldClass15AE70::func_slota8()
+void FieldMenuWindow::func_slota4()
 {
 }
 
-void FieldClass15AE70::func_slotac()
+void FieldMenuWindow::func_slota8()
 {
 }
 
-u8 FieldClass15AE70::func_slotb8()
+void FieldMenuWindow::func_slotac()
 {
-    return 0;
 }
 
-u8 FieldClass15AE70::func_slotbc()
+u8 FieldMenuWindow::func_slotb8()
 {
     return 0;
 }
 
-s32 FieldClass15AE70::func_slotc0()
+u8 FieldMenuWindow::func_slotbc()
 {
     return 0;
 }
 
-s32 FieldClass15AE70::func_slotc4()
+s32 FieldMenuWindow::func_slotc0()
 {
     return 0;
 }
 
-s32 FieldClass15AE70::func_slotc8()
+s32 FieldMenuWindow::func_slotc4()
 {
     return 0;
 }
 
-s32 FieldClass15AE70::func_slotcc()
+s32 FieldMenuWindow::func_slotc8()
 {
     return 0;
 }
 
-s32 FieldClass15AE70::func_slotd0()
+s32 FieldMenuWindow::func_slotcc()
 {
     return 0;
 }
 
-s32 FieldClass15AE70::func_slotd4()
+s32 FieldMenuWindow::func_slotd0()
 {
     return 0;
 }
 
-s32 FieldClass15AE70::func_slotd8()
+s32 FieldMenuWindow::func_slotd4()
 {
     return 0;
 }
 
-s32 FieldClass15AE70::func_slotdc()
+s32 FieldMenuWindow::func_slotd8()
 {
     return 0;
 }
 
-void FieldClass15AE70::func_slote0()
+s32 FieldMenuWindow::func_slotdc()
+{
+    return 0;
+}
+
+void FieldMenuWindow::func_slote0()
 {
 }
 
-void FieldClass15AE70::func_slote4()
+void FieldMenuWindow::func_slote4()
 {
 }
 
@@ -521,28 +521,28 @@ void FieldClass15AE70::func_slote4()
  * @brief Read the window byte at offset 0xD.
  * @return Stored unsigned byte.
  */
-u8 FieldClass15AE70::func_slote8()
+u8 FieldMenuWindow::func_slote8()
 {
-    return unk0d;
+    return direction_presses;
 }
 
 /**
  * @brief Store the window byte at offset 0xD.
  * @param value Unsigned byte to store.
  */
-void FieldClass15AE70::func_slotec(u8 value)
+void FieldMenuWindow::func_slotec(u8 value)
 {
-    unk0d = value;
+    direction_presses = value;
 }
 
-void FieldClass15AE70::func_slotf0()
+void FieldMenuWindow::func_slotf0()
 {
 }
 
 void EquipExitConfirmWindow::func_slotf4(s16 selected)
 {
     s32 index = 0;
-    FieldListNode* node = unk2c.head->next;
+    FieldListNode* node = texts.head->next;
 
     if (node != 0)
     {
@@ -567,9 +567,9 @@ void EquipExitConfirmWindow::func_slotf4(s16 selected)
 
 void EquipExitConfirmWindow::func_slot5c()
 {
-    if (current_controller()->func_00261150() == this)
+    if (current_controller()->get_focus_window() == this)
     {
-        func_slotf4(grid->unk114);
+        func_slotf4(grid->selected);
     }
 }
 
@@ -577,9 +577,9 @@ void EquipExitConfirmWindow::func_slot5c()
  * @brief Return the stored window pointer.
  * @return Stored pointer.
  */
-void* FieldClass153E30::func_00261150()
+void* FieldMenuController::get_focus_window()
 {
-    return unk20;
+    return focus;
 }
 
 void EquipExitConfirmWindow::func_slot6c()
@@ -600,9 +600,9 @@ void EquipExitConfirmWindow::func_slot68()
 
 u8 EquipExitConfirmWindow::func_slotb4()
 {
-    FieldClass15AE70::func_slot18(0, 0x7F);
+    FieldMenuWindow::func_slot18(0, 0x7F);
     EquipController* state = current_controller();
-    state->func_00263C70(func_slot44());
+    state->set_focus_window(func_slot44());
     field_queue_window_removal(reinterpret_cast<FieldWindowRemovalContext*>(D_001B643C->callbacks), this);
     return 2;
 }
@@ -611,14 +611,14 @@ u8 EquipExitConfirmWindow::func_slotb4()
  * @brief Store the window pointer.
  * @param value Pointer to store.
  */
-void FieldClass153E30::func_00263C70(void* value)
+void FieldMenuController::set_focus_window(void* value)
 {
-    unk20 = value;
+    focus = value;
 }
 
 u8 EquipExitConfirmWindow::func_slotb0()
 {
-    selected = grid->unk114;
+    selected = grid->selected;
     u8 result = 0;
 
     if (selected == 0)
@@ -646,7 +646,7 @@ u8 EquipExitConfirmWindow::func_slotb0()
 
 s32 EquipExitConfirmWindow::func_slot10(u32 associated, float x, float y, s32 code)
 {
-    FieldClass15AE70::func_slot10(associated, x, y, code);
+    FieldMenuWindow::func_slot10(associated, x, y, code);
     LibPanel* frame = new (0) LibPanel;
 
     if (frame == 0)
@@ -655,8 +655,8 @@ s32 EquipExitConfirmWindow::func_slot10(u32 associated, float x, float y, s32 co
     }
 
     lib_panel_init_rectangle(frame, 1, 0.0f, 0.0f, 240.0f, 160.0f, 88.0f);
-    lib_container_attach_widget(unk10, frame);
-    append_panel_widget_node(&unk14, frame);
+    lib_container_attach_widget(window_container, frame);
+    append_panel_widget_node(&panels, frame);
     LibTextWidget* first = new (0) LibTextWidget;
     LibTextWidget* second = new (0) LibTextWidget;
     LibTextWidget* title = new (0) LibTextWidget;
@@ -670,17 +670,17 @@ s32 EquipExitConfirmWindow::func_slot10(u32 associated, float x, float y, s32 co
     first->init_resource_rectangle(84.0f, 84.0f, 0.0f, 0.0f, static_cast<s32>(associated), EQUIP_MSG_YES, 0);
     second->init_resource_rectangle(84.0f, 120.0f, 0.0f, 0.0f, static_cast<s32>(associated), EQUIP_MSG_NO, 0);
     title->init_resource_rectangle(24.0f, 16.0f, 0.0f, 0.0f, static_cast<s32>(associated), EQUIP_MSG_CONFIRM_EXIT, 0);
-    lib_container_attach_widget(unk10, first);
-    lib_container_attach_widget(unk10, second);
-    lib_container_attach_widget(unk10, title);
-    append_text_widget_node(&unk2c, first);
-    append_text_widget_node(&unk2c, second);
-    append_text_widget_node(&unk2c, title);
-    grid->func_0023CE80(1, 2);
-    grid->func_0023CE60(0.0f, 36.0f);
-    grid->unkF2 = 0;
-    grid->func_0023CF50(1, 84.0f + x, 16.0f + (84.0f + y));
-    append_grid_widget_node(&unk74, grid);
+    lib_container_attach_widget(window_container, first);
+    lib_container_attach_widget(window_container, second);
+    lib_container_attach_widget(window_container, title);
+    append_text_widget_node(&texts, first);
+    append_text_widget_node(&texts, second);
+    append_text_widget_node(&texts, title);
+    grid->set_grid_dimensions(1, 2);
+    grid->set_grid_spacing(0.0f, 36.0f);
+    grid->layout = 0;
+    grid->position_grid(1, 84.0f + x, 16.0f + (84.0f + y));
+    append_grid_widget_node(&grids, grid);
     return 1;
 }
 
@@ -733,7 +733,7 @@ void EquipHelpWindow::func_slot60(s32 text_key)
 
 s32 EquipHelpWindow::func_slotf4(u32 associated)
 {
-    FieldClass15AE70::func_slot10(associated, 16.0f, 16.0f, 19);
+    FieldMenuWindow::func_slot10(associated, 16.0f, 16.0f, 19);
     text = new (0) LibTextWidget;
     ItemCreationClass1746A0* frame = new (0) ItemCreationClass1746A0;
     ItemCreationClass1746A0* overlay = new (0) ItemCreationClass1746A0;
@@ -745,27 +745,27 @@ s32 EquipHelpWindow::func_slotf4(u32 associated)
 
     LibTextWidget* title = new (0) LibTextWidget;
     title->init_resource_rectangle(16.0f, 6.0f, 0.0f, 0.0f, static_cast<s32>(associated), EQUIP_MSG_TITLE, 0);
-    lib_container_attach_widget(unk10, title);
-    append_text_widget_node(&unk2c, title);
+    lib_container_attach_widget(window_container, title);
+    append_text_widget_node(&texts, title);
     LibTextWidget* label = new (0) LibTextWidget;
     label->init_resource_rectangle(36.0f, 40.0f, 0.0f, 0.0f, static_cast<s32>(associated), EQUIP_MSG_MENU_LABEL, 0);
     label->set_scale(0.65f, 0.65f);
-    lib_container_attach_widget(unk10, label);
-    append_text_widget_node(&unk2c, label);
+    lib_container_attach_widget(window_container, label);
+    append_text_widget_node(&texts, label);
     label_right_edge = lib_text_measure_bounds(title)->width;
     clip_x = 18.0f + label_right_edge;
     float right_margin = 32.0f;
     clip_width = 640.0f - (16.0f + (clip_x + right_margin));
     initial_text_x = 24.0f + label_right_edge;
     lib_scissor_init_rectangle(frame, clip_x, 0.0f, clip_width, 56.0f);
-    lib_container_attach_widget(unk10, frame);
-    append_clip_widget_node(&unk20, frame);
+    lib_container_attach_widget(window_container, frame);
+    append_clip_widget_node(&scissors, frame);
     text->init_resource_rectangle(initial_text_x, 6.0f, 0.0f, 0.0f, static_cast<s32>(associated), EQUIP_MSG_CHANGE_HELP, 0);
-    lib_container_attach_widget(unk10, text);
-    append_text_widget_node(&unk2c, text);
+    lib_container_attach_widget(window_container, text);
+    append_text_widget_node(&texts, text);
     lib_scissor_init_reset(overlay, 1);
-    lib_container_attach_widget(unk10, overlay);
-    append_clip_widget_node(&unk20, overlay);
+    lib_container_attach_widget(window_container, overlay);
+    append_clip_widget_node(&scissors, overlay);
     func_slot60(EQUIP_MSG_CHANGE_HELP);
     return 1;
 }
@@ -776,23 +776,23 @@ EquipHelpWindow::~EquipHelpWindow()
 
 s32 EquipResourceWindow::func_slotf4(u32 associated)
 {
-    FieldClass15AE70::func_slot10(associated, 16.0f, 16.0f, 20);
+    FieldMenuWindow::func_slot10(associated, 16.0f, 16.0f, 20);
     left_tile = new (0) ItemCreationOptionResourceDisplay;
     middle_tile = new (0) ItemCreationOptionResourceDisplay;
     right_tile = new (0) ItemCreationOptionResourceDisplay;
     void* allocation = field_get_aligned_allocation(D_001B643C->resources, 11);
-    left_tile->unkcc = allocation;
-    middle_tile->unkcc = allocation;
-    right_tile->unkcc = allocation;
-    left_tile->unkd0 = 11;
-    middle_tile->unkd0 = 11;
-    right_tile->unkd0 = 11;
-    left_tile->func_002D6440(0.0f, 0.0f, field_find_resource_record(D_001B643C->resources, 5));
-    middle_tile->func_002D6440(256.0f, 0.0f, field_find_resource_record(D_001B643C->resources, 6));
-    right_tile->func_002D6440(512.0f, 0.0f, field_find_resource_record(D_001B643C->resources, 7));
-    lib_container_attach_widget(unk10, left_tile);
-    lib_container_attach_widget(unk10, middle_tile);
-    lib_container_attach_widget(unk10, right_tile);
+    left_tile->image_buffer = allocation;
+    middle_tile->image_buffer = allocation;
+    right_tile->image_buffer = allocation;
+    left_tile->image_slot = 11;
+    middle_tile->image_slot = 11;
+    right_tile->image_slot = 11;
+    left_tile->init_image_display(0.0f, 0.0f, field_find_resource_record(D_001B643C->resources, 5));
+    middle_tile->init_image_display(256.0f, 0.0f, field_find_resource_record(D_001B643C->resources, 6));
+    right_tile->init_image_display(512.0f, 0.0f, field_find_resource_record(D_001B643C->resources, 7));
+    lib_container_attach_widget(window_container, left_tile);
+    lib_container_attach_widget(window_container, middle_tile);
+    lib_container_attach_widget(window_container, right_tile);
     return 1;
 }
 
@@ -830,27 +830,27 @@ void EquipItemInstanceListWindow::func_slot10c(u32 rows, u32 cursor)
         set_visibility(panel, flag);
     }
 
-    if (FieldStateCE420::unk04 != 0)
+    if (FieldMenuListState::list_cursor != 0)
     {
-        FieldStateCE420::unk04->visible = cursor;
+        FieldMenuListState::list_cursor->visible = cursor;
 
         if (cursor != 0)
         {
-            ItemCreationClass175030* nested = static_cast<ItemCreationClass175030*>(FieldStateCE420::unk04);
+            ItemCreationClass175030* nested = static_cast<ItemCreationClass175030*>(FieldMenuListState::list_cursor);
             nested->LibMovementState::alpha = 128.0f;
             nested->needs_redraw = 1;
         }
         else
         {
-            ItemCreationClass175030* nested = static_cast<ItemCreationClass175030*>(FieldStateCE420::unk04);
+            ItemCreationClass175030* nested = static_cast<ItemCreationClass175030*>(FieldMenuListState::list_cursor);
             nested->LibMovementState::alpha = 64.0f;
             nested->needs_redraw = 1;
         }
     }
 
-    if (FieldStateCE420::unk00 != 0)
+    if (FieldMenuListState::scroll_indicator != 0)
     {
-        FieldStateCE420::unk00->visible = cursor;
+        FieldMenuListState::scroll_indicator->visible = cursor;
     }
 }
 
@@ -877,9 +877,9 @@ u8 EquipItemInstanceListWindow::func_slotbc()
 u8 EquipItemInstanceListWindow::func_slotb4()
 {
     controller->remove_child(this);
-    FieldClass15AD40* associated = static_cast<FieldClass15AD40*>(func_slot44());
+    FieldMenuListWindow* associated = static_cast<FieldMenuListWindow*>(func_slot44());
     associated->func_slot10c(1, 1);
-    D_001B643C->callbacks->state->func_00263C70(associated);
+    D_001B643C->callbacks->state->set_focus_window(associated);
     preview_item_stats(controller->comparison_window, 0);
     lib_factor_tooltip_hide(tooltip);
     return 2;
@@ -889,13 +889,13 @@ u8 EquipItemInstanceListWindow::func_slotb0()
 {
     ItemCreationAllocationRecord* records[100];
 
-    if (FieldClass15AE60::unk88 == 0)
+    if (FieldMenuListNavigator::list_entry_count == 0)
     {
         return 3;
     }
 
     s32 count = lib_collect_unequipped_allocations(g_game_state, records, static_cast<u16>(controller->selected_item_type));
-    s32 selected = FieldStateCE420::unk24;
+    s32 selected = FieldMenuListState::selected_index;
 
     if (count != 0 && selected >= 0)
     {
@@ -904,15 +904,15 @@ u8 EquipItemInstanceListWindow::func_slotb0()
             lib_factor_tooltip_hide(tooltip);
         }
 
-        FieldClass15AE70* first = controller->slot_window;
-        FieldClass15AE70* second = controller->comparison_window;
+        FieldMenuWindow* first = controller->slot_window;
+        FieldMenuWindow* second = controller->comparison_window;
         equip_item_in_active_slot(static_cast<EquipSlotWindow*>(first), lib_allocation_get_identifier(records[selected]));
         first->func_slot20(1);
         first->func_slot64();
-        D_001B643C->callbacks->state->func_00263C70(first);
+        D_001B643C->callbacks->state->set_focus_window(first);
         preview_item_stats(static_cast<EquipStatComparisonWindow*>(second), 0);
         second->func_slot20(0);
-        FieldClass15AD40* associated = static_cast<FieldClass15AD40*>(func_slot44());
+        FieldMenuListWindow* associated = static_cast<FieldMenuListWindow*>(func_slot44());
         associated->func_slot108(static_cast<u8>(controller->selected_slot));
         associated->func_slot10c(0, 0);
         controller->remove_child(this);
@@ -930,36 +930,36 @@ void EquipItemInstanceListWindow::func_slot5c()
 {
     ItemCreationAllocationRecord* records[100];
 
-    if (D_001B643C->callbacks->state->func_00261150() == this)
+    if (D_001B643C->callbacks->state->get_focus_window() == this)
     {
-        FieldClass15AD40::func_slot5c();
+        FieldMenuListWindow::func_slot5c();
 
-        if (D_001B643C->callbacks->state->func_00261150() == this)
+        if (D_001B643C->callbacks->state->get_focus_window() == this)
         {
-            ItemCreationClass175030* nested = static_cast<ItemCreationClass175030*>(FieldStateCE420::unk04);
+            ItemCreationClass175030* nested = static_cast<ItemCreationClass175030*>(FieldMenuListState::list_cursor);
             nested->LibMovementState::alpha = 128.0f;
             nested->needs_redraw = 1;
         }
         else
         {
-            ItemCreationClass175030* nested = static_cast<ItemCreationClass175030*>(FieldStateCE420::unk04);
+            ItemCreationClass175030* nested = static_cast<ItemCreationClass175030*>(FieldMenuListState::list_cursor);
             nested->LibMovementState::alpha = 64.0f;
             nested->needs_redraw = 1;
         }
 
         s32 count = lib_collect_unequipped_allocations(g_game_state, records, static_cast<u16>(controller->selected_item_type));
-        s32 selected = FieldStateCE420::unk24;
+        s32 selected = FieldMenuListState::selected_index;
         EquipStatComparisonWindow* detail = controller->comparison_window;
 
         if (count != 0 && selected >= 0)
         {
             preview_item_stats(detail, lib_allocation_get_identifier(records[selected]));
-            LibObject172410* icon = item_icons[FieldStateCE420::unk28];
+            LibObject172410* icon = item_icons[FieldMenuListState::cursor_cell];
             set_selection_marker(icon, icon->tint);
-            const LibUiRect16* position = &item_icons[FieldStateCE420::unk28]->unk18;
+            const LibUiRect16* position = &item_icons[FieldMenuListState::cursor_cell]->unk18;
             s32 x = static_cast<s32>(283.0f + position->unk00);
             s32 y = static_cast<s32>(224.0f + (30.0f + position->unk04));
-            bool active = static_cast<ItemCreationClass175030*>(FieldStateCE420::unk04)->LibMovementState::arrived != 0 && FieldClass15AE60::pad29[1] == 0;
+            bool active = static_cast<ItemCreationClass175030*>(FieldMenuListState::list_cursor)->LibMovementState::arrived != 0 && FieldMenuListNavigator::pad29[1] == 0;
 
             if (active)
             {
@@ -1027,7 +1027,7 @@ void EquipItemInstanceListWindow::refresh_rows(s32 start)
         records[index] = 0;
     }
 
-    FieldClass15AE60::unk88 = lib_collect_unequipped_allocations(g_game_state, records, category);
+    FieldMenuListNavigator::list_entry_count = lib_collect_unequipped_allocations(g_game_state, records, category);
 
     for (s32 row = 0; row < 9; row++)
     {
@@ -1051,7 +1051,7 @@ void EquipItemInstanceListWindow::refresh_rows(s32 start)
                 }
             }
 
-            factor_marks[row]->func_002D5CF0(mark_allocation, field_find_resource_record(D_001B643C->resources, count + 60), 14);
+            factor_marks[row]->replace_image(mark_allocation, field_find_resource_record(D_001B643C->resources, count + 60), 14);
             item_icons[row]->unk3d = 1;
             factor_marks[row]->unk3d = 1;
         }
@@ -1061,20 +1061,20 @@ void EquipItemInstanceListWindow::refresh_rows(s32 start)
 void EquipItemInstanceListWindow::recount_rows()
 {
     ItemCreationAllocationRecord* records[100];
-    FieldClass15AE60::unk88 = 0;
-    FieldClass15AE60::unk88 = lib_collect_unequipped_allocations(g_game_state, records, static_cast<u16>(current_controller()->selected_item_type));
-    s32 count = FieldClass15AE60::unk88;
+    FieldMenuListNavigator::list_entry_count = 0;
+    FieldMenuListNavigator::list_entry_count = lib_collect_unequipped_allocations(g_game_state, records, static_cast<u16>(current_controller()->selected_item_type));
+    s32 count = FieldMenuListNavigator::list_entry_count;
 
     if (count >= 8)
     {
         count = 8;
     }
 
-    s32 start = FieldStateCE420::unk22;
+    s32 start = FieldMenuListState::top_row;
 
-    if (FieldClass15AE60::unk88 < start + 8)
+    if (FieldMenuListNavigator::list_entry_count < start + 8)
     {
-        start = FieldClass15AE60::unk88 - 8;
+        start = FieldMenuListNavigator::list_entry_count - 8;
     }
 
     if (start < 0)
@@ -1082,7 +1082,7 @@ void EquipItemInstanceListWindow::recount_rows()
         start = 0;
     }
 
-    s32 row = FieldStateCE420::unk28;
+    s32 row = FieldMenuListState::cursor_cell;
 
     if (row >= count)
     {
@@ -1094,8 +1094,8 @@ void EquipItemInstanceListWindow::recount_rows()
         row = 0;
     }
 
-    func_002CE420(&static_cast<FieldStateCE420&>(*this), 1, count, 312, 28);
-    FieldClass15AE60::configure_selection(FieldClass15AE60::unk88, start, row);
+    configure_list_layout(&static_cast<FieldMenuListState&>(*this), 1, count, 312, 28);
+    FieldMenuListNavigator::configure_selection(FieldMenuListNavigator::list_entry_count, start, row);
 }
 
 /**
@@ -1124,15 +1124,15 @@ static inline void set_resource_scale(ItemCreationOptionResourceDisplay* display
 
 s32 EquipItemInstanceListWindow::func_slot104(u32 associated)
 {
-    FieldClass15AE70::func_slot10(associated, 283.0f, 224.0f, 8);
-    FieldStateCE420::unk3c = 1;
+    FieldMenuWindow::func_slot10(associated, 283.0f, 224.0f, 8);
+    FieldMenuListState::marker_tracks = 1;
     ItemCreationClass1746A0* frame = new (0) ItemCreationClass1746A0;
     ItemCreationClass1746A0* overlay = new (0) ItemCreationClass1746A0;
     panel = new (0) LibPanel;
     lib_panel_init_rectangle(panel, 1, 0.0f, 0.0f, 340.0f, 248.0f, 88.0f);
-    lib_container_attach_widget(FieldClass15AE70::unk10, panel);
+    lib_container_attach_widget(FieldMenuWindow::window_container, panel);
     lib_scissor_init_rectangle(frame, 8.0f, 10.0f, 302.0f, 224.0f);
-    lib_container_attach_widget(FieldClass15AE70::unk10, frame);
+    lib_container_attach_widget(FieldMenuWindow::window_container, frame);
     mark_allocation = field_get_aligned_allocation(D_001B643C->resources, 14);
 
     for (s32 index = 0; index < 9; index++)
@@ -1143,32 +1143,32 @@ s32 EquipItemInstanceListWindow::func_slot104(u32 associated)
         item_icons[index]->set_scale(0.9f, 0.9f);
         equip_set_icon_enabled(item_icons[index], 1);
         set_display_depth(item_icons[index], -1.0f);
-        lib_container_attach_widget(FieldClass15AE70::unk10, item_icons[index]);
+        lib_container_attach_widget(FieldMenuWindow::window_container, item_icons[index]);
         factor_marks[index] = new (0) ItemCreationOptionResourceDisplay;
         FieldResourceRecord* record = field_find_resource_record(D_001B643C->resources, 60);
         void* allocation = mark_allocation;
-        factor_marks[index]->unkcc = allocation;
-        factor_marks[index]->unkd0 = 14;
-        factor_marks[index]->func_002D6440(13.0f, y, record);
+        factor_marks[index]->image_buffer = allocation;
+        factor_marks[index]->image_slot = 14;
+        factor_marks[index]->init_image_display(13.0f, y, record);
         set_resource_scale(factor_marks[index], 0.9f, 0.9f);
-        lib_container_attach_widget(FieldClass15AE70::unk10, factor_marks[index]);
+        lib_container_attach_widget(FieldMenuWindow::window_container, factor_marks[index]);
         factor_marks[index]->visible = 0;
     }
 
     lib_scissor_init_reset(overlay, 1);
-    lib_container_attach_widget(FieldClass15AE70::unk10, overlay);
-    FieldStateCE420::unk34 = 8.0f;
-    FieldStateCE420::unk38 = 24.0f;
-    FieldStateCE420::unk04 = new (0) ItemCreationClass175030;
-    lib_moving_widget_init_position(static_cast<ItemCreationClass175030*>(FieldStateCE420::unk04), 10.0f, 24.0f);
-    lib_container_attach_widget(FieldClass15AE70::unk10, FieldStateCE420::unk04);
-    FieldStateCE420::unk04->visible = 0;
-    FieldStateCE420::unk00 = new (0) LibListIndicator;
-    lib_list_indicator_init(static_cast<LibListIndicator*>(FieldStateCE420::unk00), 314.0f, 12.0f, 224.0f, 10.0f, 0);
-    lib_container_attach_widget(FieldClass15AE70::unk10, FieldStateCE420::unk00);
-    func_002CE420(&static_cast<FieldStateCE420&>(*this), 1, 8, 312, 28);
-    FieldStateCE420::unk2b = 3;
-    unk85 = 0;
+    lib_container_attach_widget(FieldMenuWindow::window_container, overlay);
+    FieldMenuListState::cursor_origin_x = 8.0f;
+    FieldMenuListState::cursor_origin_y = 24.0f;
+    FieldMenuListState::list_cursor = new (0) ItemCreationClass175030;
+    lib_moving_widget_init_position(static_cast<ItemCreationClass175030*>(FieldMenuListState::list_cursor), 10.0f, 24.0f);
+    lib_container_attach_widget(FieldMenuWindow::window_container, FieldMenuListState::list_cursor);
+    FieldMenuListState::list_cursor->visible = 0;
+    FieldMenuListState::scroll_indicator = new (0) LibListIndicator;
+    lib_list_indicator_init(static_cast<LibListIndicator*>(FieldMenuListState::scroll_indicator), 314.0f, 12.0f, 224.0f, 10.0f, 0);
+    lib_container_attach_widget(FieldMenuWindow::window_container, FieldMenuListState::scroll_indicator);
+    configure_list_layout(&static_cast<FieldMenuListState&>(*this), 1, 8, 312, 28);
+    FieldMenuListState::enabled_directions = 3;
+    refresh_pending = 0;
     func_slot110(1);
     func_slot10c(1, 1);
     recount_rows();
@@ -1179,16 +1179,16 @@ s32 EquipItemInstanceListWindow::func_slot104(u32 associated)
  * @brief Store the selection byte at offset 0x84.
  * @param value Byte to store.
  */
-void FieldClass15AD40::func_slot110(u8 value)
+void FieldMenuListWindow::func_slot110(u8 value)
 {
-    FieldClass15AE60::unk84 = value;
+    FieldMenuListNavigator::input_active = value;
 }
 
 EquipItemInstanceListWindow::EquipItemInstanceListWindow(EquipController* state)
 {
     for (s32 index = 0; index < 9; index++)
     {
-        unk48[index] = 0;
+        row_texts[index] = 0;
         item_icons[index] = 0;
         factor_marks[index] = 0;
     }
@@ -1196,7 +1196,7 @@ EquipItemInstanceListWindow::EquipItemInstanceListWindow(EquipController* state)
     controller = state;
     panel = 0;
     mark_allocation = 0;
-    FieldClass15AD40();
+    FieldMenuListWindow();
     tooltip = 0;
     tooltip = state->tooltip;
     tooltip_item = 0;
@@ -1216,16 +1216,16 @@ u8 EquipItemListWindow::func_slotbc()
 u8 EquipItemListWindow::func_slotb4()
 {
     func_slot10c(0, 0);
-    FieldClass15AE70* associated = static_cast<FieldClass15AE70*>(func_slot44());
+    FieldMenuWindow* associated = static_cast<FieldMenuWindow*>(func_slot44());
 
     if (associated != 0)
     {
         associated->func_slot20(1);
         associated->func_slot64();
-        D_001B643C->callbacks->state->func_00263C70(associated);
+        D_001B643C->callbacks->state->set_focus_window(associated);
     }
 
-    FieldClass15AE70* other = comparison_window;
+    FieldMenuWindow* other = comparison_window;
 
     if (other != 0)
     {
@@ -1237,7 +1237,7 @@ u8 EquipItemListWindow::func_slotb4()
 
 u8 EquipItemListWindow::func_slotb0()
 {
-    if (FieldClass15AE60::unk88 == 0)
+    if (FieldMenuListNavigator::list_entry_count == 0)
     {
         return 3;
     }
@@ -1247,18 +1247,18 @@ u8 EquipItemListWindow::func_slotb0()
         return 0;
     }
 
-    if (FieldStateCE420::unk24 == 0)
+    if (FieldMenuListState::selected_index == 0)
     {
-        FieldClass15AE70* associated = static_cast<FieldClass15AE70*>(func_slot44());
+        FieldMenuWindow* associated = static_cast<FieldMenuWindow*>(func_slot44());
 
         if (associated != 0)
         {
             equip_item_in_active_slot(static_cast<EquipSlotWindow*>(associated), 0);
             associated->func_slot20(1);
             associated->func_slot64();
-            FieldStateCE420::unk04->visible = 0;
-            D_001B643C->callbacks->state->func_00263C70(associated);
-            refresh_rows(FieldStateCE420::unk22);
+            FieldMenuListState::list_cursor->visible = 0;
+            D_001B643C->callbacks->state->set_focus_window(associated);
+            refresh_rows(FieldMenuListState::top_row);
         }
 
         if (comparison_window != 0)
@@ -1269,21 +1269,21 @@ u8 EquipItemListWindow::func_slotb0()
         return 1;
     }
 
-    if (FieldClass15AE60::unk88 != 0)
+    if (FieldMenuListNavigator::list_entry_count != 0)
     {
         EquipItemInstanceListWindow* window = new (0) EquipItemInstanceListWindow(controller);
         u32 associated = controller->get_resource_slot();
         window->func_slot104(associated);
         window->func_slot40(this);
         controller->add_child(window);
-        controller->func_00263C70(window);
+        controller->set_focus_window(window);
     }
     else
     {
         return 3;
     }
 
-    FieldStateCE420::unk04->visible = 0;
+    FieldMenuListState::list_cursor->visible = 0;
     return 1;
 }
 
@@ -1303,19 +1303,19 @@ u32 EquipController::get_resource_slot()
  */
 void EquipItemListWindow::func_slot10c(u32 unused, u32 cursor)
 {
-    if (FieldStateCE420::unk04 != 0)
+    if (FieldMenuListState::list_cursor != 0)
     {
-        FieldStateCE420::unk04->visible = cursor;
+        FieldMenuListState::list_cursor->visible = cursor;
 
         if (cursor != 0)
         {
-            ItemCreationClass175030* nested = static_cast<ItemCreationClass175030*>(FieldStateCE420::unk04);
+            ItemCreationClass175030* nested = static_cast<ItemCreationClass175030*>(FieldMenuListState::list_cursor);
             nested->LibMovementState::alpha = 128.0f;
             nested->needs_redraw = 1;
         }
         else
         {
-            ItemCreationClass175030* nested = static_cast<ItemCreationClass175030*>(FieldStateCE420::unk04);
+            ItemCreationClass175030* nested = static_cast<ItemCreationClass175030*>(FieldMenuListState::list_cursor);
             nested->LibMovementState::alpha = 64.0f;
             nested->needs_redraw = 1;
         }
@@ -1333,7 +1333,7 @@ void EquipItemListWindow::set_scroll_position(float offset)
         LibWidget* target_first;
         LibWidget* target_second;
         LibWidget* target_third;
-        target_first = unk48[index];
+        target_first = row_texts[index];
         target_first->unk18.unk04 = position;
         target_first->needs_redraw = 1;
         target_second = separators[index];
@@ -1381,26 +1381,26 @@ void EquipItemListWindow::refresh_rows(s32 start)
 
                     if (found)
                     {
-                        static_cast<LibDrawWidget*>(FieldClass15AE60::unk48[row])->set_tint(0x508050);
+                        static_cast<LibDrawWidget*>(FieldMenuListNavigator::row_texts[row])->set_tint(0x508050);
                     }
                     else
                     {
-                        static_cast<LibDrawWidget*>(FieldClass15AE60::unk48[row])->set_tint(0x808080);
+                        static_cast<LibDrawWidget*>(FieldMenuListNavigator::row_texts[row])->set_tint(0x808080);
                     }
 
-                    lib_text_set_resource(static_cast<LibTextWidget*>(FieldClass15AE60::unk48[row]), func_slot54(), key, 0);
+                    lib_text_set_resource(static_cast<LibTextWidget*>(FieldMenuListNavigator::row_texts[row]), func_slot54(), key, 0);
                     LibObject174F20* image = counts[row];
                     image->numeric_value = record->inventory_count;
                     image->needs_redraw = 1;
-                    FieldClass15AE60::unk48[row]->unk3d = 1;
+                    FieldMenuListNavigator::row_texts[row]->unk3d = 1;
                     separators[row]->unk3d = 1;
                     counts[row]->unk3d = 1;
                 }
                 else
                 {
-                    static_cast<LibDrawWidget*>(FieldClass15AE60::unk48[row])->set_tint(0x808080);
-                    lib_text_set_resource(static_cast<LibTextWidget*>(FieldClass15AE60::unk48[row]), func_slot54(), EQUIP_MSG_NONE, 0);
-                    FieldClass15AE60::unk48[row]->unk3d = 1;
+                    static_cast<LibDrawWidget*>(FieldMenuListNavigator::row_texts[row])->set_tint(0x808080);
+                    lib_text_set_resource(static_cast<LibTextWidget*>(FieldMenuListNavigator::row_texts[row]), func_slot54(), EQUIP_MSG_NONE, 0);
+                    FieldMenuListNavigator::row_texts[row]->unk3d = 1;
                     separators[row]->unk3d = 0;
                     counts[row]->unk3d = 0;
                 }
@@ -1409,7 +1409,7 @@ void EquipItemListWindow::refresh_rows(s32 start)
             }
             else
             {
-                FieldClass15AE60::unk48[row]->unk3d = 0;
+                FieldMenuListNavigator::row_texts[row]->unk3d = 0;
                 separators[row]->unk3d = 0;
                 counts[row]->unk3d = 0;
             }
@@ -1445,7 +1445,7 @@ void EquipItemListWindow::func_slot108(u8 category)
     ItemCreationAllocationRecord* records[100];
     clear_item_types(&item_types);
     clear_new_item_types(&new_item_types);
-    FieldClass15AE60::unk88 = 1;
+    FieldMenuListNavigator::list_entry_count = 1;
     append_item_type(&item_types, 0);
     FieldRecordSelection* selection = controller->selected_records();
     u8 slot = selection->slots[selection->current];
@@ -1479,14 +1479,14 @@ void EquipItemListWindow::func_slot108(u8 category)
                 }
 
                 append_item_type(&item_types, entry);
-                FieldClass15AE60::unk88++;
+                FieldMenuListNavigator::list_entry_count++;
             }
         }
     }
 
-    s32 rows = FieldClass15AE60::unk88 >= 8 ? 8 : FieldClass15AE60::unk88;
-    func_002CE420(&static_cast<FieldStateCE420&>(*this), 1, rows, 312, 28);
-    FieldClass15AE60::configure_selection(FieldClass15AE60::unk88, 0, 0);
+    s32 rows = FieldMenuListNavigator::list_entry_count >= 8 ? 8 : FieldMenuListNavigator::list_entry_count;
+    configure_list_layout(&static_cast<FieldMenuListState&>(*this), 1, rows, 312, 28);
+    FieldMenuListNavigator::configure_selection(FieldMenuListNavigator::list_entry_count, 0, 0);
 }
 
 /**
@@ -1500,10 +1500,10 @@ FieldRecordSelection* EquipController::selected_records()
 
 void EquipItemListWindow::func_slot5c()
 {
-    if (D_001B643C->callbacks->state->func_00261150() == this)
+    if (D_001B643C->callbacks->state->get_focus_window() == this)
     {
-        FieldClass15AD40::func_slot5c();
-        EquipItemTypeNode* selected = get_item_type_node(&item_types, FieldStateCE420::unk24);
+        FieldMenuListWindow::func_slot5c();
+        EquipItemTypeNode* selected = get_item_type_node(&item_types, FieldMenuListState::selected_index);
 
         if (selected != 0)
         {
@@ -1517,9 +1517,9 @@ void EquipItemListWindow::func_slot5c()
             }
         }
 
-        if (FieldStateCE420::unk24 >= 0 && FieldClass15AE60::unk88 != 0)
+        if (FieldMenuListState::selected_index >= 0 && FieldMenuListNavigator::list_entry_count != 0)
         {
-            LibDrawWidget* display = static_cast<LibDrawWidget*>(FieldClass15AE60::unk48[FieldStateCE420::unk28]);
+            LibDrawWidget* display = static_cast<LibDrawWidget*>(FieldMenuListNavigator::row_texts[FieldMenuListState::cursor_cell]);
             set_selection_marker(display, display->tint);
         }
         else
@@ -1537,44 +1537,44 @@ void EquipItemListWindow::func_slot5c()
 
 s32 EquipItemListWindow::func_slot104(u32 associated)
 {
-    FieldClass15AE70::func_slot10(associated, 283.0f, 224.0f, 9);
-    FieldStateCE420::unk3c = 1;
+    FieldMenuWindow::func_slot10(associated, 283.0f, 224.0f, 9);
+    FieldMenuListState::marker_tracks = 1;
     ItemCreationClass1746A0* frame = new (0) ItemCreationClass1746A0;
     ItemCreationClass1746A0* overlay = new (0) ItemCreationClass1746A0;
     lib_scissor_init_rectangle(frame, 10.0f, 10.0f, 312.0f, 224.0f);
-    lib_container_attach_widget(FieldClass15AE70::unk10, frame);
+    lib_container_attach_widget(FieldMenuWindow::window_container, frame);
 
     for (s32 index = 0; index < 9; index++)
     {
-        unk48[index] = new (0) LibTextWidget;
+        row_texts[index] = new (0) LibTextWidget;
         separators[index] = new (0) LibTextWidget;
         counts[index] = new (0) LibObject174F20;
         float y = 16.0f + 28.0f * static_cast<float>(index);
-        static_cast<LibTextWidget*>(unk48[index])->init_resource_rectangle(13.0f, y, 0.0f, 0.0f, static_cast<s32>(associated), EQUIP_MSG_ITEM_NAME_BASE, 0);
+        static_cast<LibTextWidget*>(row_texts[index])->init_resource_rectangle(13.0f, y, 0.0f, 0.0f, static_cast<s32>(associated), EQUIP_MSG_ITEM_NAME_BASE, 0);
         separators[index]->init_resource_rectangle(268.0f, y - 4.0f, 0.0f, 0.0f, static_cast<s32>(associated), EQUIP_MSG_LABEL_SEPARATOR, 1);
         counts[index]->init_numeric_resource_rectangle(276.0f, y, 28.0f, 24.0f, index, 0, 0);
-        set_display_depth(static_cast<LibTextWidget*>(unk48[index]), -1.0f);
-        static_cast<LibTextWidget*>(unk48[index])->set_scale(0.9f, 0.9f);
-        lib_container_attach_widget(FieldClass15AE70::unk10, unk48[index]);
-        lib_container_attach_widget(FieldClass15AE70::unk10, separators[index]);
-        lib_container_attach_widget(FieldClass15AE70::unk10, counts[index]);
+        set_display_depth(static_cast<LibTextWidget*>(row_texts[index]), -1.0f);
+        static_cast<LibTextWidget*>(row_texts[index])->set_scale(0.9f, 0.9f);
+        lib_container_attach_widget(FieldMenuWindow::window_container, row_texts[index]);
+        lib_container_attach_widget(FieldMenuWindow::window_container, separators[index]);
+        lib_container_attach_widget(FieldMenuWindow::window_container, counts[index]);
     }
 
     lib_scissor_init_reset(overlay, 1);
-    lib_container_attach_widget(FieldClass15AE70::unk10, overlay);
-    FieldStateCE420::unk34 = 8.0f;
-    FieldStateCE420::unk38 = 28.0f;
-    FieldStateCE420::unk04 = new (0) ItemCreationClass175030;
-    lib_moving_widget_init_position(static_cast<ItemCreationClass175030*>(FieldStateCE420::unk04), 8.0f, 28.0f);
-    lib_container_attach_widget(FieldClass15AE70::unk10, FieldStateCE420::unk04);
-    FieldStateCE420::unk04->visible = 0;
-    FieldStateCE420::unk00 = new (0) LibListIndicator;
-    lib_list_indicator_init(static_cast<LibListIndicator*>(FieldStateCE420::unk00), 314.0f, 16.0f, 220.0f, 10.0f, 0.0f);
-    lib_container_attach_widget(FieldClass15AE70::unk10, FieldStateCE420::unk00);
-    func_002CE420(&static_cast<FieldStateCE420&>(*this), 1, 8, 312, 28);
-    FieldStateCE420::unk2b = 3;
-    unk84 = 0;
-    unk85 = 0;
+    lib_container_attach_widget(FieldMenuWindow::window_container, overlay);
+    FieldMenuListState::cursor_origin_x = 8.0f;
+    FieldMenuListState::cursor_origin_y = 28.0f;
+    FieldMenuListState::list_cursor = new (0) ItemCreationClass175030;
+    lib_moving_widget_init_position(static_cast<ItemCreationClass175030*>(FieldMenuListState::list_cursor), 8.0f, 28.0f);
+    lib_container_attach_widget(FieldMenuWindow::window_container, FieldMenuListState::list_cursor);
+    FieldMenuListState::list_cursor->visible = 0;
+    FieldMenuListState::scroll_indicator = new (0) LibListIndicator;
+    lib_list_indicator_init(static_cast<LibListIndicator*>(FieldMenuListState::scroll_indicator), 314.0f, 16.0f, 220.0f, 10.0f, 0.0f);
+    lib_container_attach_widget(FieldMenuWindow::window_container, FieldMenuListState::scroll_indicator);
+    configure_list_layout(&static_cast<FieldMenuListState&>(*this), 1, 8, 312, 28);
+    FieldMenuListState::enabled_directions = 3;
+    input_active = 0;
+    refresh_pending = 0;
     func_slot10c(1, 0);
     func_slot108(0);
     return 1;
@@ -1584,14 +1584,14 @@ EquipItemListWindow::EquipItemListWindow(EquipController* state)
 {
     for (s32 index = 0; index < 9; index++)
     {
-        unk48[index] = 0;
+        row_texts[index] = 0;
         separators[index] = 0;
         counts[index] = 0;
     }
 
     controller = 0;
     controller = state;
-    FieldClass15AD40();
+    FieldMenuListWindow();
     unk184 = 0;
     unk194 = 0;
     comparison_window = 0;
@@ -1599,10 +1599,10 @@ EquipItemListWindow::EquipItemListWindow(EquipController* state)
 
 s32 EquipItemListPanel::func_slotf4(u32 associated)
 {
-    FieldClass15AE70::func_slot10(associated, 283.0f, 224.0f, 10);
+    FieldMenuWindow::func_slot10(associated, 283.0f, 224.0f, 10);
     LibPanel* widget = new (0) LibPanel;
     lib_panel_init_rectangle(widget, 1, 0.0f, 0.0f, 340.0f, 248.0f, 88.0f);
-    lib_container_attach_widget(unk10, widget);
+    lib_container_attach_widget(window_container, widget);
     return 1;
 }
 
@@ -1736,17 +1736,17 @@ void EquipStatComparisonWindow::refresh_item_details(u8 category, s16 selected)
 
 s32 EquipStatComparisonWindow::func_slotf4(u32 associated)
 {
-    FieldClass15AE70::func_slot10(associated, 16.0f, 220.0f, 18);
+    FieldMenuWindow::func_slot10(associated, 16.0f, 220.0f, 18);
     slot_label = new (0) LibTextWidget;
     slot_label->init_resource_rectangle(14.0f, 16.0f, 0.0f, 0.0f, static_cast<s32>(associated), EQUIP_MSG_SLOT_NAME_BASE, 1);
-    lib_container_attach_widget(unk10, slot_label);
+    lib_container_attach_widget(window_container, slot_label);
     slot_label->set_scale(0.8f, 0.8f);
     slot_label->set_tint(0x806080);
     item_icon = new (0) LibObject172410;
     lib_item_code_init_rectangle(item_icon, 12.0f, 38.0f, 244.0f, 24.0f, 0, 0, 0);
     equip_set_icon_enabled(item_icon, 1);
     item_icon->set_scale(0.9f, 0.9f);
-    lib_container_attach_widget(unk10, item_icon);
+    lib_container_attach_widget(window_container, item_icon);
 
     for (s32 index = 0; index < 5; index++)
     {
@@ -1754,24 +1754,24 @@ s32 EquipStatComparisonWindow::func_slotf4(u32 associated)
         stat_labels[index] = new (0) LibTextWidget;
         stat_labels[index]->init_resource_rectangle(28.0f, y - 2.0f, 0.0f, 0.0f, static_cast<s32>(associated), index + EQUIP_MSG_STAT_NAME_BASE, 0);
         stat_labels[index]->set_tint(0x805050);
-        lib_container_attach_widget(unk10, stat_labels[index]);
+        lib_container_attach_widget(window_container, stat_labels[index]);
         separators[index] = new (0) LibTextWidget;
         separators[index]->init_resource_rectangle(73.0f, y, 0.0f, 0.0f, static_cast<s32>(associated), EQUIP_MSG_LABEL_SEPARATOR, 0);
         separators[index]->set_tint(0x805050);
-        lib_container_attach_widget(unk10, separators[index]);
+        lib_container_attach_widget(window_container, separators[index]);
         current_values[index] = new (0) LibObject174F20;
         current_values[index]->init_numeric_resource_rectangle(92.0f, y, 48.0f, 22.8f, 9999, 0, 0);
         current_values[index]->set_scale(0.95f, 0.95f);
-        lib_container_attach_widget(unk10, current_values[index]);
+        lib_container_attach_widget(window_container, current_values[index]);
         arrows[index] = new (0) LibTextWidget;
         arrows[index]->init_resource_rectangle(158.0f, y, 0.0f, 0.0f, static_cast<s32>(associated), EQUIP_MSG_ARROW, 0);
         arrows[index]->set_scale(0.9f, 0.9f);
-        lib_container_attach_widget(unk10, arrows[index]);
+        lib_container_attach_widget(window_container, arrows[index]);
         preview_values[index] = new (0) LibObject174F20;
         preview_values[index]->init_numeric_resource_rectangle(196.0f, y, 48.0f, 22.8f, 9999, 0, 0);
         preview_values[index]->set_scale(0.95f, 0.95f);
         preview_values[index]->visible = 0;
-        lib_container_attach_widget(unk10, preview_values[index]);
+        lib_container_attach_widget(window_container, preview_values[index]);
     }
 
     func_slot20(0);
@@ -1849,8 +1849,8 @@ void EquipSlotWindow::func_slot6c()
 {
     if (static_cast<s16>(equipment_slot_selector->move_selection(1)) != 1)
     {
-        s16 category = equipment_slot_selector->func_0023B3A0();
-        item_list = static_cast<FieldClass15AD40*>(func_slot4c());
+        s16 category = equipment_slot_selector->get_selection();
+        item_list = static_cast<FieldMenuListWindow*>(func_slot4c());
 
         switch (category)
         {
@@ -1875,8 +1875,8 @@ void EquipSlotWindow::func_slot68()
 {
     if (static_cast<s16>(equipment_slot_selector->move_selection(0)) != 1)
     {
-        s16 category = equipment_slot_selector->func_0023B3A0();
-        item_list = static_cast<FieldClass15AD40*>(func_slot4c());
+        s16 category = equipment_slot_selector->get_selection();
+        item_list = static_cast<FieldMenuListWindow*>(func_slot4c());
 
         switch (category)
         {
@@ -1899,7 +1899,7 @@ void EquipSlotWindow::func_slot68()
 
 u8 EquipSlotWindow::func_slotb0()
 {
-    s32 category = static_cast<u16>(equipment_slot_selector->func_0023B3A0());
+    s32 category = static_cast<u16>(equipment_slot_selector->get_selection());
 
     if (usable_slot_count < category)
     {
@@ -1924,7 +1924,7 @@ u8 EquipSlotWindow::func_slotb0()
         associated->right_indicator->visible = 0;
     }
 
-    item_list = static_cast<FieldClass15AD40*>(func_slot4c());
+    item_list = static_cast<FieldMenuListWindow*>(func_slot4c());
 
     if (active_slot != category)
     {
@@ -1946,7 +1946,7 @@ u8 EquipSlotWindow::func_slotb0()
 
     item_list->func_slot110(1);
     item_list->func_slot10c(1, 1);
-    current_controller()->func_00263C70(item_list);
+    current_controller()->set_focus_window(item_list);
     active_slot = category;
     FieldSelectionWidget* selector = equipment_slot_selector;
     selector->LibMovementState::alpha = 64.0f;
@@ -1981,7 +1981,7 @@ u8 EquipSlotWindow::func_slotb4()
         window->func_slot10(func_slot54(), 200.0f, 160.0f, 13);
         window->func_slot40(this);
         D_001B643C->callbacks->state->add_child(window);
-        D_001B643C->callbacks->state->func_00263C70(window);
+        D_001B643C->callbacks->state->set_focus_window(window);
     }
 
     lib_factor_tooltip_hide(controller->tooltip);
@@ -2028,12 +2028,12 @@ u8 EquipSlotWindow::func_slotb8()
     lib_character_recalculate_stats(reinterpret_cast<LibCharacterRecord*>(record), reinterpret_cast<LibCharacterEquipment*>(equipment), 0, -1);
     lib_factor_tooltip_hide(controller->tooltip);
     refresh_equipment_slots(this);
-    s32 category = static_cast<u16>(equipment_slot_selector->func_0023B3A0());
+    s32 category = static_cast<u16>(equipment_slot_selector->get_selection());
 
     if (category == 0 || category == 1)
     {
         func_slot44();
-        item_list = static_cast<FieldClass15AD40*>(func_slot4c());
+        item_list = static_cast<FieldMenuListWindow*>(func_slot4c());
         item_list->func_slot108(category);
         item_list->func_slot110(1);
     }
@@ -2070,9 +2070,9 @@ static inline u8 selector_inactive(FieldSelectionWidget* selector)
 
 void EquipSlotWindow::func_slot5c()
 {
-    if (current_controller()->func_00261150() == this)
+    if (current_controller()->get_focus_window() == this)
     {
-        u16 selected = equipment_slot_selector->func_0023B3A0();
+        u16 selected = equipment_slot_selector->get_selection();
         ItemCreationAllocationRecord* record = allocation_record(equipped_items[selected]);
 
         if (record != 0)
@@ -2209,11 +2209,11 @@ s32 EquipSlotWindow::func_slotf4(u32 associated)
         return 0;
     }
 
-    FieldClass15AE70::func_slot10(associated, 16.0f, 220.0f, 18);
+    FieldMenuWindow::func_slot10(associated, 16.0f, 220.0f, 18);
     ItemCreationClass1746A0* frame = new (0) ItemCreationClass1746A0;
     ItemCreationClass1746A0* overlay = new (0) ItemCreationClass1746A0;
     lib_scissor_init_rectangle(frame, 12.0f, 12.0f, 270.0f, 224.0f);
-    lib_container_attach_widget(unk10, frame);
+    lib_container_attach_widget(window_container, frame);
     row_spacing = 58.0f;
 
     for (s32 index = 0; index < 4; index++)
@@ -2222,27 +2222,27 @@ s32 EquipSlotWindow::func_slotf4(u32 associated)
         slot_labels[index] = new (0) LibTextWidget;
         lib_text_init_resource_rectangle(static_cast<LibTextWidget*>(slot_labels[index]), static_cast<s32>(associated), index + EQUIP_MSG_SLOT_NAME_BASE, 1,
                                          14.0f, y, 0.0f, 0.0f);
-        lib_container_attach_widget(unk10, slot_labels[index]);
+        lib_container_attach_widget(window_container, slot_labels[index]);
         slot_labels[index]->set_scale(0.8f, 0.8f);
         slot_labels[index]->set_tint(0x806080);
         item_icons[index] = new (0) LibObject172410;
         lib_item_code_init_rectangle(item_icons[index], 12.0f, 38.0f + row_spacing * static_cast<float>(index), 244.0f, 24.0f, 0, 0, 0);
         equip_set_icon_enabled(item_icons[index], 1);
         item_icons[index]->set_scale(0.9f, 0.9f);
-        lib_container_attach_widget(unk10, item_icons[index]);
+        lib_container_attach_widget(window_container, item_icons[index]);
         empty_labels[index] = new (0) LibTextWidget;
         lib_text_init_resource_rectangle(static_cast<LibTextWidget*>(empty_labels[index]), static_cast<s32>(associated), EQUIP_MSG_NONE, 0, 12.0f,
                                          38.0f + row_spacing * static_cast<float>(index), 284.0f, 24.0f);
         empty_labels[index]->set_scale(0.9f, 0.9f);
         empty_labels[index]->visible = 0;
-        lib_container_attach_widget(unk10, empty_labels[index]);
+        lib_container_attach_widget(window_container, empty_labels[index]);
     }
 
     lib_scissor_init_reset(overlay, 1);
-    lib_container_attach_widget(unk10, overlay);
+    lib_container_attach_widget(window_container, overlay);
     equipment_slot_selector = new (0) FieldSelectionWidget;
-    equipment_slot_selector->func_0023B530(1, 4, 1, 0, 1, 12.0f, 50.0f, 0.0f, row_spacing);
-    lib_container_attach_widget(unk10, equipment_slot_selector);
+    equipment_slot_selector->setup_selection_grid(1, 4, 1, 0, 1, 12.0f, 50.0f, 0.0f, row_spacing);
+    lib_container_attach_widget(window_container, equipment_slot_selector);
     refresh_equipment_slots(this);
     return 1;
 }
@@ -2274,10 +2274,10 @@ EquipSlotWindow::EquipSlotWindow(EquipController* state)
 
 s32 EquipSlotPanel::func_slotf4(u32 associated)
 {
-    FieldClass15AE70::func_slot10(associated, 16.0f, 224.0f, 19);
+    FieldMenuWindow::func_slot10(associated, 16.0f, 224.0f, 19);
     LibPanel* widget = new (0) LibPanel;
     lib_panel_init_rectangle(widget, 0, 0.0f, 0.0f, 270.0f, 248.0f, 88.0f);
-    lib_container_attach_widget(unk10, widget);
+    lib_container_attach_widget(window_container, widget);
     return 1;
 }
 
@@ -2379,20 +2379,20 @@ s32 EquipParameterWindow::func_slotf4(u32 associated)
         return 0;
     }
 
-    FieldClass15AE70::func_slot10(associated, 220.0f, 80.0f, 18);
+    FieldMenuWindow::func_slot10(associated, 220.0f, 80.0f, 18);
     LibPanel* panel = new (0) LibPanel;
     lib_panel_init_rectangle(panel, 0, 0.0f, 0.0f, 404.0f, 145.0f, 88.0f);
-    lib_container_attach_widget(unk10, panel);
+    lib_container_attach_widget(window_container, panel);
     description = new (0) LibObject174D90;
     description->init_multiline_resource_rectangle(32.0f, 13.0f, 362.0f, 140.0f, static_cast<s32>(associated), EQUIP_MSG_CHANGE_HELP, 8, 0);
     reset_scroll(description);
-    lib_container_attach_widget(unk10, description);
+    lib_container_attach_widget(window_container, description);
     description->visible = 0;
     title = new (0) LibTextWidget;
     title->init_resource_rectangle(40.0f, 16.0f, 0.0f, 0.0f, static_cast<s32>(associated), EQUIP_MSG_PARAMETER_CHANGES, 0);
     title->set_tint(0x806080);
     title->set_scale(0.75f, 0.75f);
-    lib_container_attach_widget(unk10, title);
+    lib_container_attach_widget(window_container, title);
     title->visible = 0;
 
     for (s32 index = 0; index < 5; index++)
@@ -2402,16 +2402,16 @@ s32 EquipParameterWindow::func_slotf4(u32 associated)
         parameter_labels[index]->init_resource_rectangle(50.0f + 190 * (index % 2), y, 0.0f, 0.0f, static_cast<s32>(associated),
                                                          EQUIP_MSG_PARAMETER_NAME_BASE + index, 0);
         parameter_labels[index]->set_tint(0x805050);
-        lib_container_attach_widget(unk10, parameter_labels[index]);
+        lib_container_attach_widget(window_container, parameter_labels[index]);
         parameter_labels[index]->visible = 0;
         separators[index] = new (0) LibTextWidget;
         separators[index]->init_resource_rectangle(100.0f + 190 * (index % 2), y, 0.0f, 0.0f, static_cast<s32>(associated), EQUIP_MSG_LABEL_SEPARATOR, 0);
         separators[index]->set_tint(0x805050);
-        lib_container_attach_widget(unk10, separators[index]);
+        lib_container_attach_widget(window_container, separators[index]);
         separators[index]->visible = 0;
         parameter_values[index] = new (0) LibObject174F20;
         parameter_values[index]->init_numeric_resource_rectangle(90.0f + 190 * (index % 2), y, 80.0f, 30.0f, 0, static_cast<s32>(associated), 1);
-        lib_container_attach_widget(unk10, parameter_values[index]);
+        lib_container_attach_widget(window_container, parameter_values[index]);
         parameter_values[index]->visible = 0;
     }
 
@@ -2452,9 +2452,9 @@ void EquipCharacterWindow::show_current_portrait()
 void EquipCharacterWindow::func_slot5c()
 {
     EquipController* state = current_controller();
-    FieldClass15AE70* window = state->slot_window;
+    FieldMenuWindow* window = state->slot_window;
 
-    if (state->func_00261150() == window)
+    if (state->get_focus_window() == window)
     {
         optimize_prompt->visible = 1;
     }
@@ -2483,35 +2483,35 @@ s32 EquipCharacterWindow::func_slotf4(u32 associated)
     }
 
     character_slot = selection->slots[selection->current];
-    FieldClass15AE70::func_slot10(associated, 16.0f, 72.0f, 17);
+    FieldMenuWindow::func_slot10(associated, 16.0f, 72.0f, 17);
     LibPanel* panel = new (0) LibPanel;
     lib_panel_init_rectangle(panel, 0, 0.0f, 0.0f, 232.0f, 144.0f, 88.0f);
-    lib_container_attach_widget(unk10, panel);
-    append_panel_widget_node(&unk14, panel);
+    lib_container_attach_widget(window_container, panel);
+    append_panel_widget_node(&panels, panel);
     name_text = new (0) LibStringLabel;
     const char* text = selected_equipment(selection)->character_name;
     name_text->init_text_rectangle(40.0f, 24.0f, 0.0f, 0.0f, text, 0);
-    lib_container_attach_widget(unk10, name_text);
-    append_icon_widget_node(&unk44, name_text);
+    lib_container_attach_widget(window_container, name_text);
+    append_icon_widget_node(&string_labels, name_text);
     name_text->set_scale(0.8f, 0.8f);
     level_label = new (0) LibTextWidget;
     level_value = new (0) LibObject174F20;
     level_label->init_resource_rectangle(120.0f, 48.0f, 0.0f, 0.0f, static_cast<s32>(associated), EQUIP_MSG_LEVEL, 0);
     level_value->init_numeric_resource_rectangle(170.0f, 48.0f, 42.0f, 24.0f, selected_character(selection)->get_level(), 0, 0);
-    lib_container_attach_widget(unk10, level_label);
-    append_text_widget_node(&unk2c, level_label);
+    lib_container_attach_widget(window_container, level_label);
+    append_text_widget_node(&texts, level_label);
     level_label->set_tint(0x806080);
-    lib_container_attach_widget(unk10, level_value);
-    append_stat_value_node(&unk38, level_value);
+    lib_container_attach_widget(window_container, level_value);
+    append_stat_value_node(&numbers, level_value);
     level_value->set_scale(0.9f, 0.9f);
     optimize_prompt = new (0) LibTextWidget;
     optimize_prompt->init_resource_rectangle(105.0f, 80.0f, 0.0f, 0.0f, static_cast<s32>(associated), EQUIP_MSG_OPTIMIZE_PROMPT, 0);
     optimize_prompt->set_scale(0.8f, 0.8f);
-    lib_container_attach_widget(unk10, optimize_prompt);
+    lib_container_attach_widget(window_container, optimize_prompt);
     switch_prompt = new (0) LibTextWidget;
     switch_prompt->init_resource_rectangle(105.0f, 110.0f, 0.0f, 0.0f, static_cast<s32>(associated), EQUIP_MSG_SWITCH_PROMPT, 0);
     switch_prompt->set_scale(0.8f, 0.8f);
-    lib_container_attach_widget(unk10, switch_prompt);
+    lib_container_attach_widget(window_container, switch_prompt);
 
     if (selection->count > 1)
     {
@@ -2521,11 +2521,11 @@ s32 EquipCharacterWindow::func_slotf4(u32 associated)
         lib_indexed_resource_init(right_indicator, 196.0f, 8.0f, 11);
         left_indicator->set_scale(0.9f, 0.9f);
         right_indicator->set_scale(0.9f, 0.9f);
-        lib_container_attach_widget(unk10, left_indicator);
-        lib_container_attach_widget(unk10, right_indicator);
+        lib_container_attach_widget(window_container, left_indicator);
+        lib_container_attach_widget(window_container, right_indicator);
     }
 
-    FieldListNode* node = unk2c.head->next;
+    FieldListNode* node = texts.head->next;
 
     while (node != 0)
     {
@@ -2543,11 +2543,11 @@ s32 EquipCharacterWindow::func_slotf4(u32 associated)
             portraits[index] = new (0) ItemCreationOptionResourceDisplay;
             void* allocation = field_get_aligned_allocation(D_001B643C->resources, static_cast<u8>(slot));
             FieldResourceRecord* record = field_find_resource_record(D_001B643C->resources, 4);
-            portraits[index]->unkcc = allocation;
-            portraits[index]->unkd0 = slot;
-            portraits[index]->func_002D6440(20.0f, 50.0f, record);
+            portraits[index]->image_buffer = allocation;
+            portraits[index]->image_slot = slot;
+            portraits[index]->init_image_display(20.0f, 50.0f, record);
             portraits[index]->visible = 0;
-            lib_container_attach_widget(unk10, portraits[index]);
+            lib_container_attach_widget(window_container, portraits[index]);
         }
     }
 
@@ -2790,31 +2790,31 @@ s32 EquipController::init_windows()
     item_list_panel = new (0) EquipItemListPanel;
     item_list_window = new (0) EquipItemListWindow(this);
     options->func_slotf4(resource_slot);
-    FieldClass153E30::add_child(options);
+    FieldMenuController::add_child(options);
     options->func_slot40(scrolling);
     scrolling->func_slotf4(resource_slot);
-    FieldClass153E30::add_child(scrolling);
+    FieldMenuController::add_child(scrolling);
     scrolling->func_slot40(0);
     panel->func_slotf4(resource_slot);
-    FieldClass153E30::add_child(panel);
+    FieldMenuController::add_child(panel);
     parameter_window->func_slotf4(resource_slot);
-    FieldClass153E30::add_child(parameter_window);
+    FieldMenuController::add_child(parameter_window);
     character_window->func_slotf4(resource_slot);
-    FieldClass153E30::add_child(character_window);
+    FieldMenuController::add_child(character_window);
     attach_comparison(slot_window, parameter_window, comparison_window);
     slot_window->func_slot48(item_list_window);
     slot_window->func_slotf4(resource_slot);
-    FieldClass153E30::add_child(slot_window);
+    FieldMenuController::add_child(slot_window);
     slot_window->func_slot40(character_window);
     comparison_window->func_slotf4(resource_slot);
-    FieldClass153E30::add_child(comparison_window);
+    FieldMenuController::add_child(comparison_window);
     item_list_panel->func_slotf4(resource_slot);
-    FieldClass153E30::add_child(item_list_panel);
+    FieldMenuController::add_child(item_list_panel);
     item_list_window->func_slot40(slot_window);
     item_list_window->comparison_window = comparison_window;
     item_list_window->func_slot104(resource_slot);
-    FieldClass153E30::add_child(item_list_window);
-    unk20 = slot_window;
+    FieldMenuController::add_child(item_list_window);
+    focus = slot_window;
     windows_initialized = 1;
     return 1;
 }
@@ -2926,25 +2926,25 @@ void LibMovementState::on_arrived()
 {
 }
 
-void FieldClass15AE70::func_slot68()
+void FieldMenuWindow::func_slot68()
 {
 }
 
-void FieldClass15AE70::func_slot6c()
+void FieldMenuWindow::func_slot6c()
 {
 }
 
-u8 FieldClass15AE70::func_slotb0()
-{
-    return 0;
-}
-
-u8 FieldClass15AE70::func_slotb4()
+u8 FieldMenuWindow::func_slotb0()
 {
     return 0;
 }
 
-void FieldClass15AE70::func_slot5c()
+u8 FieldMenuWindow::func_slotb4()
+{
+    return 0;
+}
+
+void FieldMenuWindow::func_slot5c()
 {
 }
 
@@ -2990,43 +2990,43 @@ s32 EquipController::get_default_list_kind()
  * @brief Store the alternate associated object.
  * @param value Object to store.
  */
-void FieldClass153E30::func_00263C80(void* value)
+void FieldMenuController::set_help_window(void* value)
 {
-    unk24 = value;
+    help = value;
 }
 
 /**
  * @brief Return the alternate associated object.
  * @return Stored object.
  */
-void* FieldClass153E30::func_00263C90()
+void* FieldMenuController::get_help_window()
 {
-    return unk24;
+    return help;
 }
 
 /**
  * @brief Store the receiver state byte.
  * @param value State byte.
  */
-void FieldClass153E30::func_00263CA0(s8 value)
+void FieldMenuController::func_00263CA0(s8 value)
 {
-    unk28 = value;
+    menu_argument = value;
 }
 
 /**
  * @brief Return the receiver state byte.
  * @return State byte.
  */
-s8 FieldClass153E30::func_00263CB0()
+s8 FieldMenuController::func_00263CB0()
 {
-    return unk28;
+    return menu_argument;
 }
 
 /**
  * @brief Return the default receiver result.
  * @return Zero.
  */
-s32 FieldClass153E30::func_slot60()
+s32 FieldMenuController::func_slot60()
 {
     return 0;
 }
@@ -3035,28 +3035,28 @@ s32 FieldClass153E30::func_slot60()
  * @brief Return the default receiver result.
  * @return Zero.
  */
-s32 FieldClass153E30::func_slot64()
+s32 FieldMenuController::func_slot64()
 {
     return 0;
 }
 
 /** @brief Run the empty receiver hook. */
-void FieldClass153E30::func_slot68()
+void FieldMenuController::func_slot68()
 {
 }
 
 /** @brief Run the empty receiver hook. */
-void FieldClass153E30::func_slot70()
+void FieldMenuController::func_slot70()
 {
 }
 
 /** @brief Run the empty receiver hook. */
-void FieldClass153E30::func_slot74()
+void FieldMenuController::func_slot74()
 {
 }
 
 /** @brief Run the empty receiver hook. */
-void FieldClass153E30::func_slot78()
+void FieldMenuController::func_slot78()
 {
 }
 
@@ -3064,16 +3064,7 @@ void FieldClass153E30::func_slot78()
  * @brief Return the default receiver result.
  * @return Zero.
  */
-s32 FieldClass153E30::func_slot7c()
-{
-    return 0;
-}
-
-/**
- * @brief Return the default receiver result.
- * @return Zero.
- */
-s32 FieldClass153E30::func_slot80()
+s32 FieldMenuController::func_slot7c()
 {
     return 0;
 }
@@ -3082,7 +3073,16 @@ s32 FieldClass153E30::func_slot80()
  * @brief Return the default receiver result.
  * @return Zero.
  */
-s32 FieldClass153E30::func_slot84()
+s32 FieldMenuController::func_slot80()
+{
+    return 0;
+}
+
+/**
+ * @brief Return the default receiver result.
+ * @return Zero.
+ */
+s32 FieldMenuController::func_slot84()
 {
     return 0;
 }

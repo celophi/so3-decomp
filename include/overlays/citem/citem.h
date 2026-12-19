@@ -28,7 +28,7 @@ struct ItemCreationCategoryRecord;
 struct ItemCreationClass172870;
 struct ItemCreationOptionResourceDisplay;
 class FieldSelectionWidget;
-class FieldClass153170;
+class FieldTextUnderline;
 class FieldStatusModelWindow;
 class FieldGridSelector;
 class ItemCategoryWindow;
@@ -174,7 +174,7 @@ class ItemCoordinateList
 };
 
 /** Item menu State: owns the windows, the party selection, and what the player picked. */
-class ItemController : public LibDmaCallbacks, public FieldClass153E30
+class ItemController : public LibDmaCallbacks, public FieldMenuController
 {
     public:
         /** @brief Initialize the controller's bases and clear its window and selection state. */
@@ -257,7 +257,7 @@ class ItemController : public LibDmaCallbacks, public FieldClass153E30
 };
 
 /** "Confirm Drop" window that asks "Drop item?" with Yes and No. */
-class ItemDropConfirmWindow : public FieldClass15AE70
+class ItemDropConfirmWindow : public FieldMenuWindow
 {
     public:
         /** @brief Clear the grid and text links. */
@@ -438,7 +438,7 @@ class ItemCoordinateSelector : public LibClass175030
 };
 
 /** Background panel behind the item lists. */
-class ItemListPanel : public FieldClass15AE70
+class ItemListPanel : public FieldMenuWindow
 {
     public:
         ItemListPanel()
@@ -459,7 +459,7 @@ class ItemListPanel : public FieldClass15AE70
  * The item types in the selected category with how many of each the party holds. Types that
  * include a newly acquired item are tinted green. Valuables list the owned valuables instead.
  */
-class ItemTypeListWindow : public FieldClass15AD40
+class ItemTypeListWindow : public FieldMenuListWindow
 {
     public:
         /**
@@ -533,7 +533,7 @@ class ItemTypeListWindow : public FieldClass15AD40
 };
 
 /** Category selector: Weapons through New Items, each with an icon. */
-class ItemCategoryWindow : public FieldClass15AE70
+class ItemCategoryWindow : public FieldMenuWindow
 {
     public:
         /**
@@ -548,7 +548,7 @@ class ItemCategoryWindow : public FieldClass15AE70
             controller = owner;
             label_count = 0;
             unkbc = 0;
-            FieldClass15AE70();
+            FieldMenuWindow();
         }
 
         virtual ~ItemCategoryWindow();
@@ -585,7 +585,7 @@ class ItemCategoryWindow : public FieldClass15AE70
         virtual s32 func_slotf4(u32 associated);
 
         FieldSelectionWidget* selector;
-        FieldClass153170* highlight;
+        FieldTextUnderline* highlight;
         ItemTypeListWindow* type_list;
         ItemController* controller;
         u16 label_count;
@@ -594,7 +594,7 @@ class ItemCategoryWindow : public FieldClass15AE70
 };
 
 /** Button prompts under the list: Sort, Back and Select. */
-class ItemControlHelpWindow : public FieldClass15AE70
+class ItemControlHelpWindow : public FieldMenuWindow
 {
     public:
         /** @brief Clear the prompt links and layout. */
@@ -634,7 +634,7 @@ class ItemControlHelpWindow : public FieldClass15AE70
 };
 
 /** Help bar with the "Items" title and a help line that scrolls when it doesn't fit. */
-class ItemHelpWindow : public FieldClass15AE70
+class ItemHelpWindow : public FieldMenuWindow
 {
     public:
         /** @brief Clear the help line and its scrolling state. */
@@ -680,7 +680,7 @@ class ItemHelpWindow : public FieldClass15AE70
 };
 
 /** Three resource tiles placed 256 units apart. */
-class ItemResourceWindow : public FieldClass15AE70
+class ItemResourceWindow : public FieldMenuWindow
 {
     public:
         /** @brief Clear the tile links. */
@@ -707,7 +707,7 @@ class ItemResourceWindow : public FieldClass15AE70
 };
 
 /** Party panels for equipping the selected item, with ATK, DEF and INT comparisons. */
-class ItemEquipWindow : public FieldClass15AE70
+class ItemEquipWindow : public FieldMenuWindow
 {
     public:
         /** @brief Clear the selector links and comparison state. */
@@ -788,7 +788,7 @@ class ItemEquipWindow : public FieldClass15AE70
 };
 
 /** Party panels for using the selected item, with HP, MP, status and gauges. */
-class ItemUseWindow : public FieldClass15AE70
+class ItemUseWindow : public FieldMenuWindow
 {
     public:
         /** @brief Clear the selector links and state. */
@@ -864,7 +864,7 @@ class ItemUseWindow : public FieldClass15AE70
  * with the item's name, description and factors next to its 3D model. Valuables open straight into
  * the details.
  */
-class ItemInstanceListWindow : public FieldClass15AD40
+class ItemInstanceListWindow : public FieldMenuListWindow
 {
     public:
         /** @brief Clear the rows and the details state. */
@@ -878,7 +878,7 @@ class ItemInstanceListWindow : public FieldClass15AD40
             details_shown = 0;
             model = 0;
             closing_details = 0;
-            FieldClass15AD40();
+            FieldMenuListWindow();
         }
 
         /** @brief Detach the panel and destroy the window. */

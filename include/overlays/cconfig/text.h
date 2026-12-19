@@ -17,7 +17,7 @@ typedef struct ConfigFrameWindow ConfigFrameWindow;
 typedef struct LibListIndicator LibListIndicator;
 typedef struct ItemCreationOptionResourceDisplay ItemCreationOptionResourceDisplay;
 typedef struct ConfigPreviewWindow ConfigPreviewWindow;
-typedef struct FieldClass15AE70 FieldClass15AE70;
+typedef struct FieldMenuWindow FieldMenuWindow;
 
 typedef struct ConfigNode
 {
@@ -71,7 +71,7 @@ struct ConfigList182200
 };
 
 /** Configuration options window and its thirty-one owned display lists. */
-struct ConfigOptions : public FieldClass15AE70
+struct ConfigOptions : public FieldMenuWindow
 {
     /** @brief Initialize the options window and its owned lists. */
     ConfigOptions();
@@ -1202,21 +1202,21 @@ void func_00352CD0(ConfigListOwner* list, void* value);
  * @param object Configuration selector window.
  * @return Callback result indicating that input was handled.
  */
-s32 func_00348840(FieldClass15AE70* object);
+s32 func_00348840(FieldMenuWindow* object);
 
 /**
  * @brief Cancel the selector and refresh its parent window.
  * @param object Configuration selector window.
  * @return Callback result indicating that input was handled.
  */
-s32 func_00349190(FieldClass15AE70* object);
+s32 func_00349190(FieldMenuWindow* object);
 
 /**
  * @brief Cancel the selector and refresh its parent window.
  * @param object Configuration selector window.
  * @return Callback result indicating that input was handled.
  */
-s32 func_00349950(FieldClass15AE70* object);
+s32 func_00349950(FieldMenuWindow* object);
 
 /**
  * @brief Apply input to the active binding selector and refresh moved entries.

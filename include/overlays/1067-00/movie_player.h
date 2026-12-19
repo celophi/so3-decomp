@@ -7,7 +7,7 @@
 
 class FieldMoviePlayer;
 class FieldMovieSlot;
-class FieldClass157040;
+class FieldChangeMovie;
 struct FieldObject157020;
 struct FieldVec4A;
 class LibMoviePlayer;
@@ -27,11 +27,11 @@ s32 func_0028E130(FieldObject157020* object);
  */
 s32 func_0028E090(void* object);
 
-/** Movie slot with vtable D_157020 in main data. */
+/** Script movie played on a quad placed in the scene, with vtable D_157020 in main data. */
 class FieldMovieSlot : public FieldListObject
 {
 public:
-    /** @brief Clear the words and state bits, and set state bit 2. */
+    /** @brief Start with no movie, heap or player. */
     FieldMovieSlot();
 
     virtual ~FieldMovieSlot();
@@ -58,26 +58,26 @@ public:
     FieldMoviePlayer* player;
     s32 delay;
     s32 movie;
-    u8 unk24_0 : 1;
-    u8 unk24_1 : 1;
+    u8 play_pending : 1;
+    u8 playing : 1;
     u8 unk24_2 : 1;
-    u8 unk24_3 : 1;
-    u8 unk24_4 : 1;
+    u8 finished : 1;
+    u8 failed : 1;
     u8 unk24_5_7 : 3;
 };
 
 /**
- * @brief Field list object with vtable D_157040 in main data.
+ * @brief Script movie played full screen while the field changes, with vtable D_157040 in main data.
  *
- * The 0x34-byte object's FieldCallback base at offset 0x14 receives the stop request.
+ * Its FieldCallback base hears from the field change request once the old field is released.
  */
-class FieldClass157040 : public FieldListObject, public FieldCallback
+class FieldChangeMovie : public FieldListObject, public FieldCallback
 {
 public:
-    /** @brief Clear the links and flags; only flag bit two starts set. */
-    FieldClass157040();
+    /** @brief Start with no movie queued, no heaps and no player. */
+    FieldChangeMovie();
 
-    virtual ~FieldClass157040();
+    virtual ~FieldChangeMovie();
 
     /**
      * @brief Report this object's default list kind.
@@ -88,10 +88,14 @@ public:
     /** @brief Detach the object and add it to the resident release queue. */
     virtual void release();
 
+    /**
+     * @brief Run the movie: stop the field and request the next scene, build the player once the resources are free,
+     *        play the movie when the music has stopped, and release everything when it ends or is skipped.
+     */
     virtual void update();
 
     /**
-     * @brief Request a stop by setting flag bit six.
+     * @brief Note that the field change has released the old field, so the player can be built.
      * @param arg Unused.
      */
     virtual void on_notify(void* arg);
@@ -103,26 +107,26 @@ public:
     u32 create_heaps();
 
     /**
-     * @brief Set the object's key pair, unless the first key is already set, and mark it changed.
-     * @param first New first key.
-     * @param second New second key.
+     * @brief Queue a movie and the field to change to, unless that movie is already queued.
+     * @param index Movie table index.
+     * @param field_index Field resource index to change to.
      */
-    void set_key_pair(s32 first, u32 second);
+    void queue_movie(s32 index, u32 field_index);
 
     ResidentHeap* heap;
     LibMoviePlayer* player;
-    s32 unk20;
-    u32 unk24;
+    s32 movie_index;
+    u32 field_index;
     s32 heap_count;
-    float unk2c;
-    u8 unk30_0 : 1;
-    u8 unk30_1 : 1;
-    u8 unk30_2 : 1;
-    u8 unk30_3 : 1;
-    u8 unk30_4 : 1;
-    u8 unk30_5 : 1;
-    u8 stop_requested : 1;
-    u8 unk30_7 : 1;
+    float release_delay;
+    u8 play_pending : 1;
+    u8 playing : 1;
+    u8 change_requested : 1;
+    u8 unload_player : 1;
+    u8 finished : 1;
+    u8 failed : 1;
+    u8 field_released : 1;
+    u8 player_built : 1;
 };
 
 /** Field movie player with vtable D_156F90. */
@@ -130,7 +134,7 @@ class FieldMoviePlayer : public LibMoviePlayer
 {
 public:
     /**
-     * @brief Initialize the player for a frame size, drawn as type 0xC00.
+     * @brief Initialize the player for a frame size.
      * @param width Frame width.
      * @param height Frame height.
      */

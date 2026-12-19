@@ -70,21 +70,21 @@ typedef struct FieldGridFrameRecord
     u8 unk10[0x40];
 } FieldGridFrameRecord;
 
-/** Complete 64-byte polymorphic secondary-array element. */
-typedef struct FieldObject154E60
+/** Plain layout of FieldGridSubElement, for the effects that walk the secondary elements as raw storage. */
+typedef struct FieldGridSubElementData
 {
     void* vtable;
     u8 unk04[0xC];
-    FieldVector4 unk10;
-    FieldVector4 unk20;
-    FieldGridFrameVector unk30;
-} FieldObject154E60;
+    FieldVector4 position;
+    FieldVector4 color;
+    FieldGridFrameVector frame_vector;
+} FieldGridSubElementData;
 
-/** The two vectors at 0x10 in a FieldClass1550E8 cell. */
-struct FieldCellVectors1550E8
+/** Position and colour that the particle cells keep after their FieldGridElement base. */
+struct FieldCellPositionColor
 {
-    FieldVec4A unk10;
-    FieldVec4A unk20;
+    FieldVec4A position;
+    FieldVec4A color;
 };
 
 #endif

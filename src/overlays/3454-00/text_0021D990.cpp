@@ -118,10 +118,7 @@ INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0021D990", func_002250
 
 INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0021D990", func_002250D0);
 
-/** @brief Release the movement storage and destroy the widget base. */
-ItemCreationClass175030::~ItemCreationClass175030()
-{
-}
+INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0021D990", __dt__23ItemCreationClass175030Fv);
 
 INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0021D990", func_002251D0);
 

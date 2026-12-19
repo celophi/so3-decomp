@@ -7,28 +7,27 @@
 #include "overlays/1067-00/grid_frame.h"
 #include "overlays/1067-00/field_shapes.h"
 
-class FieldClass157AF0;
-class FieldClass157E30;
-class FieldClass158170;
-class FieldClass158720;
-class FieldClass158860;
-class FieldClass158930;
-class FieldClass1589F8;
-class FieldClass158A18;
-class FieldClass158A38;
-class FieldClass158A58;
-class FieldClass158A78;
-class FieldClass158A90;
-class FieldClass158B60;
-class FieldClass158C30;
-class FieldClass158D00;
-class FieldClass158DD0;
-struct FieldLinkedObject157F00;
+class FieldGridEmitter120;
+class FieldGridEmitterB0;
+class FieldGridEmitter90;
+class FieldGridEmitter60;
+class FieldGridEmitter170;
+class FieldScriptedParticles;
+class FieldGridCell170;
+class FieldGridCell120;
+class FieldGridCellB0;
+class FieldGridCell90;
+class FieldGridCell60;
+class FieldGrid60;
+class FieldGrid90;
+class FieldGridB0;
+class FieldGrid120;
+class FieldGrid170;
 struct FieldObject154D50;
-struct FieldObject1583E0;
-struct FieldObject158650;
-struct FieldObject175360;
-struct FieldObject175370;
+struct FieldKind0Shape4ParticlesView;
+struct FieldKind0ParticlesView;
+struct FieldGridLightList;
+struct FieldGridColliderList;
 struct FieldVec4B;
 class LibClass173990;
 class LibScene;
@@ -42,118 +41,152 @@ enum FieldEmissionInputFlags
     FIELD_EMISSION_COLOR_SCALE = 0x08
 };
 
-/** Partial scalar state of the distinct D_158240 hierarchy. */
-typedef struct FieldObject158240
+/** When a particle ends and fires its primary emission: an emitter's emission_kind, tested against emission_value. */
+enum FieldParticleEnd
 {
-    bool func_00295A90();
+    FIELD_PARTICLE_END_NEVER = 0,
+    FIELD_PARTICLE_END_AGE = 1,
+    FIELD_PARTICLE_END_DISTANCE = 2,
+    FIELD_PARTICLE_END_FADED = 3,
+    FIELD_PARTICLE_END_FRAME_LOOPS = 4,
+    FIELD_PARTICLE_END_HEIGHT = 5,
+    FIELD_PARTICLE_END_COLLISION = 6
+};
+
+/** How an emitter places a particle's trail samples (its trail_mode). */
+enum FieldTrailMode
+{
+    FIELD_TRAIL_FOLLOW = 0,
+    FIELD_TRAIL_HOLD = 1,
+    FIELD_TRAIL_FIXED_DIRECTION = 2
+};
+
+/** How a particle's trail samples take their colour from the samples ahead of them (an emitter's trail_color_mode). */
+enum FieldTrailColorMode
+{
+    FIELD_TRAIL_COLOR_INHERIT = 0,
+    FIELD_TRAIL_COLOR_KEEP = 1,
+    FIELD_TRAIL_COLOR_INHERIT_FADING = 2,
+    FIELD_TRAIL_COLOR_ALPHA_FADING = 3
+};
+
+/** A FieldGridEmitter60's settings, as the receiver of its slot accessors. */
+typedef struct FieldGridEmitter60View
+{
+    /**
+     * @brief Report whether the frame resource has more than one frame, so the draw buffers must be rebuilt every
+     *        frame.
+     * @return Whether the frames animate.
+     */
+    bool has_frame_animation();
 
     /**
-     * @brief Report the default enabled callback state.
+     * @brief Report whether the draw buffers must be rebuilt every frame.
      * @return Always true.
      */
-    bool func_002A4EC0();
+    bool always_rebuild();
 
     /**
-     * @brief Store the floating-point value at offset 0x28.
-     * @param value Value to store.
+     * @brief Set the particle size; it also pads the grid's bounding sphere.
+     * @param value Particle size.
      */
-    void func_002A5410(float value);
+    void set_particle_size(float value);
 
     /**
-     * @brief Store the floating-point value at offset 0x30.
-     * @param value Value to store.
+     * @brief Set the value that goes with the emission kind.
+     * @param value Emission value.
      */
-    void func_002A5420(float value);
+    void set_emission_value(float value);
 
     /**
-     * @brief Read the floating-point value at offset 0x30.
-     * @return Stored value.
+     * @brief Get the value that goes with the emission kind.
+     * @return Emission value.
      */
-    float func_002A5430();
+    float get_emission_value();
 
     /**
-     * @brief Store the byte state at offset 0x4D.
-     * @param value Value to store.
+     * @brief Set how trail samples take their colour from the samples ahead of them.
+     * @param value Trail colour mode, 0 to 3.
      */
-    void func_002A5440(u8 value);
+    void set_trail_color_mode(u8 value);
 
     /**
-     * @brief Read the byte state at offset 0x4D.
-     * @return Stored value.
+     * @brief Get how trail samples take their colour.
+     * @return Trail colour mode.
      */
-    u8 func_002A5450();
+    u8 get_trail_color_mode();
 
     /**
-     * @brief Store the floating-point value at offset 0x34.
-     * @param value Value to store.
+     * @brief Set the alpha each trail sample loses per step back along the trail.
+     * @param value Alpha step.
      */
-    void func_002A5460(float value);
+    void set_trail_alpha_step(float value);
 
     /**
-     * @brief Store the byte state at offset 0x56.
-     * @param value Value to store.
+     * @brief Set how trail samples are placed: following the history, held, or along a fixed direction.
+     * @param value Trail mode.
      */
-    void func_002A5470(u8 value);
+    void set_trail_mode(u8 value);
 
     /**
-     * @brief Read the byte state at offset 0x56.
-     * @return Stored value.
+     * @brief Get how trail samples are placed.
+     * @return Trail mode.
      */
-    u8 func_002A5480();
+    u8 get_trail_mode();
 
     /**
-     * @brief Store the floating-point value at offset 0x44.
-     * @param value Value to store.
+     * @brief Set the length used by fixed-direction trails.
+     * @param value Trail scale.
      */
-    void func_002A5490(float value);
+    void set_trail_scale(float value);
 
     /**
-     * @brief Read the floating-point value at offset 0x44.
-     * @return Stored value.
+     * @brief Get the length used by fixed-direction trails.
+     * @return Trail scale.
      */
-    float func_002A54A0();
+    float get_trail_scale();
 
     /**
-     * @brief Read the floating-point value at offset 0x28.
-     * @return Stored value.
+     * @brief Get the particle size.
+     * @return Particle size.
      */
-    float func_002A54B0();
+    float get_particle_size();
 
     /**
-     * @brief Store the byte state at offset 0x4F.
-     * @param value Value to store.
+     * @brief Set the entry count for primary emission.
+     * @param value Entry count.
      */
-    void func_002A54E0(u8 value);
+    void set_primary_emission_count(u8 value);
 
     /**
-     * @brief Store the byte state at offset 0x4E.
-     * @param value Value to store.
+     * @brief Select the vectors supplied to primary emission.
+     * @param value FieldEmissionInputFlags bits.
      */
-    void func_002A54F0(u8 value);
+    void set_primary_emission_flags(u8 value);
 
     /**
-     * @brief Store the byte state at offset 0x55.
-     * @param value Value to store.
+     * @brief Set the entry count for secondary emission.
+     * @param value Entry count.
      */
-    void func_002A5520(u8 value);
+    void set_secondary_emission_count(u8 value);
 
     /**
-     * @brief Store the floating-point value at offset 0x3C.
-     * @param value Value to store.
+     * @brief Set the time between a particle's secondary emissions.
+     * @param value Interval in seconds.
      */
-    void func_002A5530(float value);
+    void set_secondary_emission_interval(float value);
 
     /**
-     * @brief Store the byte state at offset 0x54.
-     * @param value Value to store.
+     * @brief Select the vectors supplied to secondary emission.
+     * @param value FieldEmissionInputFlags bits.
      */
-    void func_002A5540(u8 value);
+    void set_secondary_emission_flags(u8 value);
 
     /**
-     * @brief Store the floating-point value at offset 0x40.
-     * @param value Value to store.
+     * @brief Set the scale applied to the first secondary-emission offset.
+     * @param value Offset scale.
      */
-    void func_002A5550(float value);
+    void set_secondary_emission_scale(float value);
 
     /**
      * @brief Bind the resource bytes and records and set the mode from byte zero.
@@ -163,122 +196,172 @@ typedef struct FieldObject158240
     void bind_grid_frame_resource(u8* header, FieldGridFrameRecord* records);
 
     /**
-     * @brief Store the floating-point value at offset 0x38.
-     * @param value Value to store.
+     * @brief Set how far each trail point moves toward the next one; 1.0 leaves the trail as it is.
+     * @param value Trail spacing.
      */
-    void func_002A55D0(float value);
+    void set_trail_spacing(float value);
 
     u8 unk00[0x28];
-    float unk28;
-    s32 unk2C;
-    float unk30;
-    float unk34;
-    float unk38;
-    float unk3C;
-    float unk40;
-    float unk44;
+    float particle_size;
+    s32 cursor;
+    float emission_value;
+    float trail_alpha_step;
+    float trail_spacing;
+    float secondary_emission_interval;
+    float secondary_emission_scale;
+    float trail_scale;
     u8 unk48[4];
-    u8 unk4C;
-    u8 unk4D;
-    u8 unk4E;
-    u8 unk4F;
+    u8 emission_kind;
+    u8 trail_color_mode;
+    u8 primary_emission_flags;
+    u8 primary_emission_count;
     u8 unk50[4];
-    u8 unk54;
-    u8 unk55;
-    u8 unk56;
-    u8 unk57;
+    u8 secondary_emission_flags;
+    u8 secondary_emission_count;
+    u8 trail_mode;
+    u8 skip_frame_playback;
     u8 unk58[0x48];
-    u8* unkA0;
-    FieldGridFrameRecord* unkA4;
-} FieldObject158240;
+    u8* frame_header;
+    FieldGridFrameRecord* frame_records;
+} FieldGridEmitter60View;
 
-/** Partial receiver for the distinct D_1584B0 hierarchy. */
-typedef struct FieldObject1584B0
+/** A FieldScaledKind0Particles's frame resource, as the receiver of its rebuild check. */
+typedef struct FieldScaledKind0ParticlesView
 {
-    bool func_00295C10();
+    /**
+     * @brief Report whether the frame resource has more than one frame, so the draw buffers must be rebuilt every
+     *        frame.
+     * @return Whether the frames animate.
+     */
+    bool has_frame_animation();
 
     u8 unk00[0xA0];
-    u8* unkA0;
-} FieldObject1584B0;
+    u8* frame_header;
+} FieldScaledKind0ParticlesView;
 
 /** Partial scalar initializer receiver embedded at parent offset 0x50. */
-typedef struct FieldScalarPair293610
+typedef struct FieldListDelay
 {
     float delay;
     s32 owner_id;
 
     /** @brief Start with a five-tick delay and no owner. */
-    FieldScalarPair293610();
-} FieldScalarPair293610;
+    FieldListDelay();
+} FieldListDelay;
 
-/** Partial receiver containing two callback object links. */
-typedef struct FieldObject1577B0Links
+/** A FieldKind4Particles's light and collider lists, as the receiver of their accessors. */
+typedef struct FieldKind4ParticlesView
 {
-    void func_00295DF0(FieldObject175360* value);
+    void set_lights(FieldGridLightList* value);
 
-    FieldObject175360* func_00295E00();
+    FieldGridLightList* get_lights();
 
-    void func_00295E10(FieldObject175370* value);
+    void set_colliders(FieldGridColliderList* value);
 
-    FieldObject175370* func_00295E20();
+    FieldGridColliderList* get_colliders();
 
     u8 unk00[0xB0];
-    FieldObject175360* unkB0;
-    FieldObject175370* unkB4;
-} FieldObject1577B0Links;
+    FieldGridLightList* lights;
+    FieldGridColliderList* colliders;
+} FieldKind4ParticlesView;
 
-/** Partial receiver containing parallel byte and four-float buffers. */
-typedef struct FieldVectorBuffer293610
+/** A FieldScriptedParticles's script and light and collider lists, as the receiver of their accessors. */
+typedef struct FieldScriptedParticlesView
 {
-    void func_00295D90();
+    /** @brief Do nothing after a rebuilt draw buffer has been sent. */
+    void after_rebuild();
 
-    bool func_00295DA0();
+    /**
+     * @brief Report whether the draw buffers must be rebuilt every frame.
+     * @return Always true.
+     */
+    bool always_rebuild();
 
-    void func_00295DB0(FieldObject175360* value);
+    void set_lights(FieldGridLightList* value);
 
-    FieldObject175360* func_00295DC0();
+    FieldGridLightList* get_lights();
 
-    void func_00295DD0(FieldObject175370* value);
+    void set_colliders(FieldGridColliderList* value);
 
-    FieldObject175370* func_00295DE0();
+    FieldGridColliderList* get_colliders();
 
     u8 unk00[0xB0];
-    u8* unkB0;
-    FieldVector4* unkB4;
-    FieldObject175360* unkB8;
-    FieldObject175370* unkBC;
-    s32 unkC0;
-    s32 unkC4;
-} FieldVectorBuffer293610;
+    u8* script_opcodes;
+    FieldVector4* script_operands;
+    FieldGridLightList* lights;
+    FieldGridColliderList* colliders;
+    s32 script_capacity;
+    s32 script_length;
+} FieldScriptedParticlesView;
 
 struct FieldVectorSource150;
 
-/** Partial scalar state shared by the D_158860 and D_158930 class hierarchy. */
-typedef struct FieldObject158860
+/** A FieldGridEmitter170's settings, as the receiver of its slot accessors (shared with FieldScriptedParticles). */
+typedef struct FieldGridEmitter170View
 {
-    void func_002989F0(float value);
+    /**
+     * @brief Set the particle size; it also pads the grid's bounding sphere.
+     * @param value Particle size.
+     */
+    void set_particle_size(float value);
 
-    void func_00298A00(float value);
+    void set_emission_value(float value);
 
-    float func_00298A10();
+    float get_emission_value();
 
-    void func_00298A20(u8 value);
+    /**
+     * @brief Set how trail samples take their colour from the samples ahead of them.
+     * @param value Trail colour mode, 0 to 3.
+     */
+    void set_trail_color_mode(u8 value);
 
-    u8 func_00298A30();
+    /**
+     * @brief Get how trail samples take their colour.
+     * @return Trail colour mode.
+     */
+    u8 get_trail_color_mode();
 
-    void func_00298A40(float value);
+    /**
+     * @brief Set the alpha each trail sample loses per step back along the trail.
+     * @param value Alpha step.
+     */
+    void set_trail_alpha_step(float value);
 
-    void func_00298A50(u8 value);
+    /**
+     * @brief Set how trail samples are placed: following the history, held, or along a fixed direction.
+     * @param value Trail mode.
+     */
+    void set_trail_mode(u8 value);
 
-    u8 func_00298A60();
+    /**
+     * @brief Get how trail samples are placed.
+     * @return Trail mode.
+     */
+    u8 get_trail_mode();
 
-    void func_00298A70(float value);
+    /**
+     * @brief Set the length used by fixed-direction trails.
+     * @param value Trail scale.
+     */
+    void set_trail_scale(float value);
 
-    float func_00298A80();
+    /**
+     * @brief Get the length used by fixed-direction trails.
+     * @return Trail scale.
+     */
+    float get_trail_scale();
 
-    float func_00298A90();
+    /**
+     * @brief Get the particle size.
+     * @return Particle size.
+     */
+    float get_particle_size();
 
-    void func_00298B10(float value);
+    /**
+     * @brief Set the time between a particle's secondary emissions.
+     * @param value Interval in seconds.
+     */
+    void set_secondary_emission_interval(float value);
 
     /**
      * @brief Bind a frame resource, skipping playback when it contains one frame.
@@ -293,151 +376,264 @@ typedef struct FieldObject158860
      */
     void clear_grid_frame_resource(s32 skip_playback);
 
-    void func_00298BB0(float value);
-
     /**
-     * @brief Clear the index and copy four aligned values from the source.
-     * @param source Source of the four aligned values.
+     * @brief Set how far each trail point moves toward the next one; 1.0 leaves the trail as it is.
+     * @param value Trail spacing.
      */
-    void func_002AD830(const FieldVectorSource150* source);
+    void set_trail_spacing(float value);
 
     /**
-     * @brief Report the default enabled callback state.
+     * @brief Start an emission pass: reset the cursor and copy the source's transposed transform.
+     * @param source Transform the grid emits from.
+     */
+    void begin_emission_pass(const FieldVectorSource150* source);
+
+    /**
+     * @brief Report whether the draw buffers must be rebuilt every frame.
      * @return Always true.
      */
-    bool func_002AD9D0();
+    bool always_rebuild();
 
     u8 unk00[0x28];
-    float unk28;
-    s32 unk2C;
-    float unk30;
-    float unk34;
-    float unk38;
-    float unk3C;
+    float particle_size;
+    s32 cursor;
+    float emission_value;
+    float trail_alpha_step;
+    float trail_spacing;
+    float secondary_emission_interval;
     float secondary_emission_scale;
-    float unk44;
+    float trail_scale;
     LibClass173990* primary_emitter;
-    u8 unk4C;
-    u8 unk4D;
+    u8 emission_kind;
+    u8 trail_color_mode;
     u8 primary_emission_flags;
     u8 primary_emission_count;
     LibClass173990* secondary_emitter;
     u8 secondary_emission_flags;
     u8 secondary_emission_count;
-    u8 unk56;
+    u8 trail_mode;
     u8 skip_frame_playback;
     u8 unk58[8];
     FieldVector4 transform_rows[4];
     FieldGridFrameHeader* frame_header;
     FieldGridFrameRecord* frame_records;
-} FieldObject158860;
+} FieldGridEmitter170View;
 
 struct FieldVectorSource150;
 
-/** Partial scalar and vector state of the D_157AF0 class hierarchy. */
-typedef struct FieldObject157AF0
+/** A FieldGridEmitter120's settings, as the receiver of its slot accessors. */
+typedef struct FieldGridEmitter120View
 {
-    void func_00298BC0(const FieldVectorSource150* source);
+    void begin_emission_pass(const FieldVectorSource150* source);
 
-    void func_00298BF0();
+    /** @brief Do nothing after a rebuilt draw buffer has been sent. */
+    void after_rebuild();
 
-    bool func_0029B6D0();
+    /**
+     * @brief Report whether the draw buffers must be rebuilt every frame.
+     * @return Always true.
+     */
+    bool always_rebuild();
 
-    void func_0029BC20(float value);
+    /**
+     * @brief Set the particle size; it also pads the grid's bounding sphere.
+     * @param value Particle size.
+     */
+    void set_particle_size(float value);
 
-    void func_0029BC30(float value);
+    void set_emission_value(float value);
 
-    float func_0029BC40() const;
+    float get_emission_value() const;
 
-    void func_0029BC50(u8 value);
+    /**
+     * @brief Set how trail samples take their colour from the samples ahead of them.
+     * @param value Trail colour mode, 0 to 3.
+     */
+    void set_trail_color_mode(u8 value);
 
-    u8 func_0029BC60() const;
+    /**
+     * @brief Get how trail samples take their colour.
+     * @return Trail colour mode.
+     */
+    u8 get_trail_color_mode() const;
 
-    void func_0029BC70(float value);
+    /**
+     * @brief Set the alpha each trail sample loses per step back along the trail.
+     * @param value Alpha step.
+     */
+    void set_trail_alpha_step(float value);
 
-    void func_0029BC80(u8 value);
+    /**
+     * @brief Set how trail samples are placed: following the history, held, or along a fixed direction.
+     * @param value Trail mode.
+     */
+    void set_trail_mode(u8 value);
 
-    u8 func_0029BC90() const;
+    /**
+     * @brief Get how trail samples are placed.
+     * @return Trail mode.
+     */
+    u8 get_trail_mode() const;
 
-    void func_0029BCA0(float value);
+    /**
+     * @brief Set the length used by fixed-direction trails.
+     * @param value Trail scale.
+     */
+    void set_trail_scale(float value);
 
-    float func_0029BCB0() const;
+    /**
+     * @brief Get the length used by fixed-direction trails.
+     * @return Trail scale.
+     */
+    float get_trail_scale() const;
 
-    float func_0029BCC0() const;
+    /**
+     * @brief Get the particle size.
+     * @return Particle size.
+     */
+    float get_particle_size() const;
 
-    void func_0029BD40(float value);
+    /**
+     * @brief Set the time between a particle's secondary emissions.
+     * @param value Interval in seconds.
+     */
+    void set_secondary_emission_interval(float value);
 
     void bind_grid_frame_resource(u8* header, FieldGridFrameRecord* records);
 
     void clear_grid_frame_resource(s32 enabled);
 
-    void func_0029BDE0(float value);
+    /**
+     * @brief Set how far each trail point moves toward the next one; 1.0 leaves the trail as it is.
+     * @param value Trail spacing.
+     */
+    void set_trail_spacing(float value);
 
-    void func_0029BDF0(FieldObject175360* value);
+    /**
+     * @brief Set the light list the particles are lit by.
+     * @param value Light list.
+     */
+    void set_lights(FieldGridLightList* value);
 
-    FieldObject175360* func_0029BE00();
+    /**
+     * @brief Get the light list the particles are lit by.
+     * @return Light list.
+     */
+    FieldGridLightList* get_lights();
 
-    void func_0029BE10(FieldObject175370* value);
+    /**
+     * @brief Set the collider list the particles collide with.
+     * @param value Collider list.
+     */
+    void set_colliders(FieldGridColliderList* value);
 
-    FieldObject175370* func_0029BE20();
+    /**
+     * @brief Get the collider list the particles collide with.
+     * @return Collider list.
+     */
+    FieldGridColliderList* get_colliders();
 
     u8 unk00[0x28];
-    float unk28;
-    s32 unk2C;
-    float unk30;
-    float unk34;
-    float unk38;
-    float unk3C;
+    float particle_size;
+    s32 cursor;
+    float emission_value;
+    float trail_alpha_step;
+    float trail_spacing;
+    float secondary_emission_interval;
     float secondary_emission_scale;
-    float unk44;
+    float trail_scale;
     LibClass173990* primary_emitter;
-    u8 unk4C;
-    u8 unk4D;
+    u8 emission_kind;
+    u8 trail_color_mode;
     u8 primary_emission_flags;
     u8 primary_emission_count;
     LibClass173990* secondary_emitter;
     u8 secondary_emission_flags;
     u8 secondary_emission_count;
-    u8 unk56;
-    u8 unk57;
+    u8 trail_mode;
+    u8 skip_frame_playback;
     u8 unk58[8];
     FieldVector4 transform_rows[4];
-    u8* unkA0;
-    FieldGridFrameRecord* unkA4;
-} FieldObject157AF0;
+    u8* frame_header;
+    FieldGridFrameRecord* frame_records;
+} FieldGridEmitter120View;
 
 struct FieldVectorSource150;
 
-/** Partial scalar and vector state of the D_157BC0 class hierarchy. */
-typedef struct FieldObject157BC0
+/** A FieldGridEmitterB0's settings, as the receiver of its slot accessors. */
+typedef struct FieldGridEmitterB0View
 {
-    void func_0029BE30(const FieldVectorSource150* source);
+    void begin_emission_pass_120(const FieldVectorSource150* source);
 
-    bool func_0029E9E0();
+    /**
+     * @brief Report whether the draw buffers must be rebuilt every frame.
+     * @return Always true.
+     */
+    bool always_rebuild();
 
-    void func_0029EF30(float value);
+    /**
+     * @brief Set the particle size; it also pads the grid's bounding sphere.
+     * @param value Particle size.
+     */
+    void set_particle_size(float value);
 
-    void func_0029EF40(float value);
+    void set_emission_value(float value);
 
-    float func_0029EF50();
+    float get_emission_value();
 
-    void func_0029EF60(u8 value);
+    /**
+     * @brief Set how trail samples take their colour from the samples ahead of them.
+     * @param value Trail colour mode, 0 to 3.
+     */
+    void set_trail_color_mode(u8 value);
 
-    u8 func_0029EF70();
+    /**
+     * @brief Get how trail samples take their colour.
+     * @return Trail colour mode.
+     */
+    u8 get_trail_color_mode();
 
-    void func_0029EF80(float value);
+    /**
+     * @brief Set the alpha each trail sample loses per step back along the trail.
+     * @param value Alpha step.
+     */
+    void set_trail_alpha_step(float value);
 
-    void func_0029EF90(u8 value);
+    /**
+     * @brief Set how trail samples are placed: following the history, held, or along a fixed direction.
+     * @param value Trail mode.
+     */
+    void set_trail_mode(u8 value);
 
-    u8 func_0029EFA0();
+    /**
+     * @brief Get how trail samples are placed.
+     * @return Trail mode.
+     */
+    u8 get_trail_mode();
 
-    void func_0029EFB0(float value);
+    /**
+     * @brief Set the length used by fixed-direction trails.
+     * @param value Trail scale.
+     */
+    void set_trail_scale(float value);
 
-    float func_0029EFC0();
+    /**
+     * @brief Get the length used by fixed-direction trails.
+     * @return Trail scale.
+     */
+    float get_trail_scale();
 
-    float func_0029EFD0();
+    /**
+     * @brief Get the particle size.
+     * @return Particle size.
+     */
+    float get_particle_size();
 
-    void func_0029F050(float value);
+    /**
+     * @brief Set the time between a particle's secondary emissions.
+     * @param value Interval in seconds.
+     */
+    void set_secondary_emission_interval(float value);
 
     /**
      * @brief Bind the resource bytes and records and set the mode from byte zero.
@@ -446,77 +642,125 @@ typedef struct FieldObject157BC0
      */
     void bind_grid_frame_resource(u8* header, FieldGridFrameRecord* records);
 
-    void func_0029F0F0(float value);
+    /**
+     * @brief Set how far each trail point moves toward the next one; 1.0 leaves the trail as it is.
+     * @param value Trail spacing.
+     */
+    void set_trail_spacing(float value);
 
     /**
-     * @brief Clear the index and copy four aligned values from the source.
-     * @param source Source of the four aligned values.
+     * @brief Start an emission pass: reset the cursor and copy the source's transposed transform.
+     * @param source Transform the grid emits from.
      */
-    void func_0029F140(const FieldVectorSource150* source);
+    void begin_emission_pass(const FieldVectorSource150* source);
 
     u8 unk00[0x28];
-    float unk28;
-    s32 unk2C;
-    float unk30;
-    float unk34;
-    float unk38;
-    float unk3C;
+    float particle_size;
+    s32 cursor;
+    float emission_value;
+    float trail_alpha_step;
+    float trail_spacing;
+    float secondary_emission_interval;
     float secondary_emission_scale;
-    float unk44;
+    float trail_scale;
     LibClass173990* primary_emitter;
-    u8 unk4C;
-    u8 unk4D;
+    u8 emission_kind;
+    u8 trail_color_mode;
     u8 primary_emission_flags;
     u8 primary_emission_count;
     LibClass173990* secondary_emitter;
     u8 secondary_emission_flags;
     u8 secondary_emission_count;
-    u8 unk56;
-    u8 unk57;
+    u8 trail_mode;
+    u8 skip_frame_playback;
     u8 unk58[8];
     FieldVector4 transform_rows[4];
-    u8* unkA0;
-    FieldGridFrameRecord* unkA4;
-} FieldObject157BC0;
+    u8* frame_header;
+    FieldGridFrameRecord* frame_records;
+} FieldGridEmitterB0View;
 
 /** Partial source containing four aligned values starting at offset 0x150. */
 typedef struct FieldVectorSource150
 {
     u8 unk00[0x150];
-    FieldVector4 unk150;
-    FieldVector4 unk160;
-    FieldVector4 unk170;
-    FieldVector4 unk180;
+    FieldVector4 transposed_row0;
+    FieldVector4 transposed_row1;
+    FieldVector4 transposed_row2;
+    FieldVector4 transposed_row3;
 } FieldVectorSource150;
 
-/** Partial scalar state of the distinct D_157F00 class hierarchy. */
-typedef struct FieldObject157F00
+/** A FieldGridEmitter90's settings, as the receiver of its slot accessors. */
+typedef struct FieldGridEmitter90View
 {
-    bool func_002A1C50();
+    /**
+     * @brief Report whether the draw buffers must be rebuilt every frame.
+     * @return Always true.
+     */
+    bool always_rebuild();
 
-    void func_002A21A0(float value);
+    /**
+     * @brief Set the particle size; it also pads the grid's bounding sphere.
+     * @param value Particle size.
+     */
+    void set_particle_size(float value);
 
-    void func_002A21B0(float value);
+    void set_emission_value(float value);
 
-    float func_002A21C0();
+    float get_emission_value();
 
-    void func_002A21D0(u8 value);
+    /**
+     * @brief Set how trail samples take their colour from the samples ahead of them.
+     * @param value Trail colour mode, 0 to 3.
+     */
+    void set_trail_color_mode(u8 value);
 
-    u8 func_002A21E0();
+    /**
+     * @brief Get how trail samples take their colour.
+     * @return Trail colour mode.
+     */
+    u8 get_trail_color_mode();
 
-    void func_002A21F0(float value);
+    /**
+     * @brief Set the alpha each trail sample loses per step back along the trail.
+     * @param value Alpha step.
+     */
+    void set_trail_alpha_step(float value);
 
-    void func_002A2200(u8 value);
+    /**
+     * @brief Set how trail samples are placed: following the history, held, or along a fixed direction.
+     * @param value Trail mode.
+     */
+    void set_trail_mode(u8 value);
 
-    u8 func_002A2210();
+    /**
+     * @brief Get how trail samples are placed.
+     * @return Trail mode.
+     */
+    u8 get_trail_mode();
 
-    void func_002A2220(float value);
+    /**
+     * @brief Set the length used by fixed-direction trails.
+     * @param value Trail scale.
+     */
+    void set_trail_scale(float value);
 
-    float func_002A2230();
+    /**
+     * @brief Get the length used by fixed-direction trails.
+     * @return Trail scale.
+     */
+    float get_trail_scale();
 
-    float func_002A2240();
+    /**
+     * @brief Get the particle size.
+     * @return Particle size.
+     */
+    float get_particle_size();
 
-    void func_002A22C0(float value);
+    /**
+     * @brief Set the time between a particle's secondary emissions.
+     * @param value Interval in seconds.
+     */
+    void set_secondary_emission_interval(float value);
 
     /**
      * @brief Bind the resource bytes and records and set the mode from byte zero.
@@ -526,218 +770,218 @@ typedef struct FieldObject157F00
     void bind_grid_frame_resource(u8* header, FieldGridFrameRecord* records);
 
     /**
-     * @brief Store the floating-point value at offset 0x38.
-     * @param value Value to store.
+     * @brief Set how far each trail point moves toward the next one; 1.0 leaves the trail as it is.
+     * @param value Trail spacing.
      */
-    void func_002A2360(float value);
+    void set_trail_spacing(float value);
 
     /**
-     * @brief Clear the index and copy four aligned values from the source.
-     * @param source Source of the four aligned values.
+     * @brief Start an emission pass: reset the cursor and copy the source's transposed transform.
+     * @param source Transform the grid emits from.
      */
-    void func_002A23B0(const FieldVectorSource150* source);
+    void begin_emission_pass(const FieldVectorSource150* source);
 
     u8 unk00[0x28];
-    float unk28;
-    s32 unk2C;
-    float unk30;
-    float unk34;
-    float unk38;
-    float unk3C;
+    float particle_size;
+    s32 cursor;
+    float emission_value;
+    float trail_alpha_step;
+    float trail_spacing;
+    float secondary_emission_interval;
     float secondary_emission_scale;
-    float unk44;
+    float trail_scale;
     LibClass173990* primary_emitter;
-    u8 unk4C;
-    u8 unk4D;
+    u8 emission_kind;
+    u8 trail_color_mode;
     u8 primary_emission_flags;
     u8 primary_emission_count;
     LibClass173990* secondary_emitter;
     u8 secondary_emission_flags;
     u8 secondary_emission_count;
-    u8 unk56;
-    u8 unk57;
+    u8 trail_mode;
+    u8 skip_frame_playback;
     u8 unk58[8];
     FieldVector4 transform_rows[4];
-    u8* unkA0;
-    FieldGridFrameRecord* unkA4;
-} FieldObject157F00;
+    u8* frame_header;
+    FieldGridFrameRecord* frame_records;
+} FieldGridEmitter90View;
 
 /**
- * @brief Report the default callback state.
- * @param object Callback receiver.
- * @return Always false.
+ * @brief Report whether the draw buffers must be rebuilt every frame.
+ * @param object Grid; unused.
+ * @return Always false: the particles don't move.
  */
-bool func_00295E30(FieldObject1583E0* object);
+bool always_rebuild(FieldKind0Shape4ParticlesView* object);
 
 /**
- * @brief Report the default callback state.
- * @param object Callback receiver.
- * @return Always false.
+ * @brief Report whether the draw buffers must be rebuilt every frame.
+ * @param object Grid; unused.
+ * @return Always false: the particles don't move.
  */
-bool func_00295E40(FieldObject158650* object);
+bool always_rebuild(FieldKind0ParticlesView* object);
 
 /**
- * @brief Perform no work.
- * @param object Callback receiver.
+ * @brief Do nothing after a rebuilt draw buffer has been sent.
+ * @param object Grid; unused.
  */
-void func_0029BE60(void* object);
+void after_rebuild_b0(void* object);
 
 /**
- * @brief Perform no work.
- * @param object Receiver or first argument; unused.
+ * @brief Ignore a light list; this grid keeps none.
+ * @param object Grid; unused.
  */
-void func_0029F100(void* object);
+void ignore_lights_b0(void* object);
 
 /**
- * @brief Return the fixed value 0.
- * @param object Receiver or first argument; unused.
- * @return Always 0.
+ * @brief Report that the grid keeps no light list.
+ * @param object Grid; unused.
+ * @return Always null.
  */
-s32 func_0029F110(void* object);
+s32 no_lights_b0(void* object);
 
 /**
- * @brief Perform no work.
- * @param object Receiver or first argument; unused.
+ * @brief Ignore a collider list; this grid keeps none.
+ * @param object Grid; unused.
  */
-void func_0029F120(void* object);
+void ignore_colliders_b0(void* object);
 
 /**
- * @brief Return the fixed value 0.
- * @param object Receiver or first argument; unused.
- * @return Always 0.
+ * @brief Report that the grid keeps no collider list.
+ * @param object Grid; unused.
+ * @return Always null.
  */
-s32 func_0029F130(void* object);
+s32 no_colliders_b0(void* object);
 
 /**
- * @brief Perform no work.
- * @param object Receiver or first argument; unused.
+ * @brief Do nothing after a rebuilt draw buffer has been sent.
+ * @param object Grid; unused.
  */
-void func_0029F170(void* object);
+void after_rebuild_90(void* object);
 
 /**
- * @brief Perform no work.
- * @param object Receiver or first argument; unused.
+ * @brief Ignore a light list; this grid keeps none.
+ * @param object Grid; unused.
  */
-void func_002A2370(void* object);
+void ignore_lights_90(void* object);
 
 /**
- * @brief Return the fixed value 0.
- * @param object Receiver or first argument; unused.
- * @return Always 0.
+ * @brief Report that the grid keeps no light list.
+ * @param object Grid; unused.
+ * @return Always null.
  */
-s32 func_002A2380(void* object);
+s32 no_lights_90(void* object);
 
 /**
- * @brief Perform no work.
- * @param object Receiver or first argument; unused.
+ * @brief Ignore a collider list; this grid keeps none.
+ * @param object Grid; unused.
  */
-void func_002A2390(void* object);
+void ignore_colliders_90(void* object);
 
 /**
- * @brief Return the fixed value 0.
- * @param object Receiver or first argument; unused.
- * @return Always 0.
+ * @brief Report that the grid keeps no collider list.
+ * @param object Grid; unused.
+ * @return Always null.
  */
-s32 func_002A23A0(void* object);
+s32 no_colliders_90(void* object);
 
 /**
- * @brief Perform no work.
- * @param object Receiver or first argument; unused.
+ * @brief Do nothing after a rebuilt draw buffer has been sent.
+ * @param object Grid; unused.
  */
-void func_002A23E0(void* object);
+void after_rebuild_60(void* object);
 
 /**
- * @brief Perform no work.
- * @param object Receiver or first argument; unused.
+ * @brief Ignore a light list; this grid keeps none.
+ * @param object Grid; unused.
  */
-void func_002A55E0(void* object);
+void ignore_lights_60(void* object);
 
 /**
- * @brief Return the fixed value 0.
- * @param object Receiver or first argument; unused.
- * @return Always 0.
+ * @brief Report that the grid keeps no light list.
+ * @param object Grid; unused.
+ * @return Always null.
  */
-s32 func_002A55F0(void* object);
+s32 no_lights_60(void* object);
 
 /**
- * @brief Perform no work.
- * @param object Receiver or first argument; unused.
+ * @brief Ignore a collider list; this grid keeps none.
+ * @param object Grid; unused.
  */
-void func_002A5600(void* object);
+void ignore_colliders_60(void* object);
 
 /**
- * @brief Return the fixed value 0.
- * @param object Receiver or first argument; unused.
- * @return Always 0.
+ * @brief Report that the grid keeps no collider list.
+ * @param object Grid; unused.
+ * @return Always null.
  */
-s32 func_002A5610(void* object);
+s32 no_colliders_60(void* object);
 
 /**
- * @brief Perform no work.
- * @param object Receiver or first argument; unused.
+ * @brief Do nothing after a rebuilt draw buffer has been sent.
+ * @param object Grid; unused.
  */
-void func_002AD9C0(void* object);
+void after_rebuild_170(void* object);
 
 /**
- * @brief Perform no work.
- * @param object Receiver or first argument; unused.
+ * @brief Ignore a light list; this grid keeps none.
+ * @param object Grid; unused.
  */
-void func_002AE9A0(void* object);
+void ignore_lights_170(void* object);
 
 /**
- * @brief Return the fixed value 0.
- * @param object Receiver or first argument; unused.
- * @return Always 0.
+ * @brief Report that the grid keeps no light list.
+ * @param object Grid; unused.
+ * @return Always null.
  */
-s32 func_002AE9B0(void* object);
+s32 no_lights_170(void* object);
 
 /**
- * @brief Perform no work.
- * @param object Receiver or first argument; unused.
+ * @brief Ignore a collider list; this grid keeps none.
+ * @param object Grid; unused.
  */
-void func_002AE9C0(void* object);
+void ignore_colliders_170(void* object);
 
 /**
- * @brief Return the fixed value 0.
- * @param object Receiver or first argument; unused.
- * @return Always 0.
+ * @brief Report that the grid keeps no collider list.
+ * @param object Grid; unused.
+ * @return Always null.
  */
-s32 func_002AE9D0(void* object);
+s32 no_colliders_170(void* object);
 
 /**
- * @brief Return the default callback value.
- * @param object Callback receiver.
- * @return One.
+ * @brief Get the particle size of a grid without emitter settings.
+ * @param object Grid; unused.
+ * @return Always 1.0.
  */
-float func_002AF510(FieldObject154D50* object);
+float default_particle_size_120(FieldObject154D50* object);
 
 /**
- * @brief Return the default callback value.
- * @param object Callback receiver.
- * @return One.
+ * @brief Get the particle size of a grid without emitter settings.
+ * @param object Grid; unused.
+ * @return Always 1.0.
  */
-float func_002AF520(FieldObject154D50* object);
+float default_particle_size_b0(FieldObject154D50* object);
 
 /**
- * @brief Return the default callback value.
- * @param object Callback receiver.
- * @return One.
+ * @brief Get the particle size of a grid without emitter settings.
+ * @param object Grid; unused.
+ * @return Always 1.0.
  */
-float func_002AF530(FieldObject154D50* object);
+float default_particle_size_90(FieldObject154D50* object);
 
 /**
- * @brief Return the default callback value.
- * @param object Callback receiver.
- * @return One.
+ * @brief Get the particle size of a grid without emitter settings.
+ * @param object Grid; unused.
+ * @return Always 1.0.
  */
-float func_002AF540(FieldObject154D50* object);
+float default_particle_size_60(FieldObject154D50* object);
 
 /**
- * @brief Return the default callback value.
- * @param object Callback receiver.
- * @return One.
+ * @brief Get the particle size of a grid without emitter settings.
+ * @param object Grid; unused.
+ * @return Always 1.0.
  */
-float func_002AF590(FieldObject154D50* object);
+float default_particle_size_170(FieldObject154D50* object);
 
 /** Field LibClass172E10 shape that starts updating after a delay, with vtable D_157420 in main data. */
 class FieldClass157420 : public LibClass172E10, public FieldShapeDelay
@@ -759,11 +1003,11 @@ public:
     virtual void update();
 };
 
-/** Partial LibScene with vtable D_158820 in main data. */
-class FieldClass158820 : public LibScene
+/** The field's LibScene, with vtable D_158820 in main data: it adds the field's particle grids and object kinds. */
+class FieldScene : public LibScene
 {
 public:
-    virtual ~FieldClass158820();
+    virtual ~FieldScene();
 
     /**
      * @brief Create an object of the given kind.
@@ -812,14 +1056,14 @@ struct FieldEmitterScaleTrack
 };
 
 /** Partial FieldGridElement with vtable D_158A68 in main data: the common grid element base. */
-class FieldClass158A68 : public FieldGridElement
+class FieldGridCellBase : public FieldGridElement
 {
 public:
-    FieldClass158A68()
+    FieldGridCellBase()
     {
     }
 
-    virtual ~FieldClass158A68()
+    virtual ~FieldGridCellBase()
     {
     }
 
@@ -834,13 +1078,13 @@ public:
 
     u8 unk04[0xC];
     FieldVector4 unk10;
-    FieldVector4 unk20;
+    FieldVector4 color;
     u8 unk30[0xC];
-    float unk3C;
+    float secondary_emission_timer;
 };
 
-/** Partial FieldClass158A68 with vtable D_158A48 in main data; it adds no fields. */
-class FieldClass158A48 : public FieldClass158A68
+/** Partial FieldGridCellBase with vtable D_158A48 in main data; it adds no fields. */
+class FieldClass158A48 : public FieldGridCellBase
 {
 public:
     FieldClass158A48()
@@ -866,77 +1110,77 @@ public:
 };
 
 /** Complete 0x140-byte grid element base with vtable D_158A08 in main data. */
-class FieldClass158A08 : public FieldClass158A28
+class FieldGridCell140 : public FieldClass158A28
 {
 public:
-    FieldClass158A08()
+    FieldGridCell140()
     {
     }
 
-    virtual ~FieldClass158A08()
+    virtual ~FieldGridCell140()
     {
     }
 
     u8 unk40[0xF0];
-    u8 unk130;
-    u8 unk131;
-    u8 unk132;
-    u8 unk133;
+    u8 script_pc;
+    u8 flags;
+    u8 color_mode;
+    u8 wait_mode;
     u8 unk134[0xC];
 };
 
 /** Complete 0x90-byte grid element with vtable D_158A58 in main data. */
-class FieldClass158A58 : public FieldClass158A68
+class FieldGridCell90 : public FieldGridCellBase
 {
 public:
-    FieldClass158A58();
+    FieldGridCell90();
 
-    virtual ~FieldClass158A58();
+    virtual ~FieldGridCell90();
 
-    FieldVector4 unk40;
-    FieldVector4 unk50;
+    FieldVector4 acceleration;
+    FieldVector4 travel;
     u8 unk60[0x30];
 };
 
 /** Complete 0xB0-byte grid element with vtable D_158A38 in main data. */
-class FieldClass158A38 : public FieldClass158A48
+class FieldGridCellB0 : public FieldClass158A48
 {
 public:
-    FieldClass158A38();
+    FieldGridCellB0();
 
-    virtual ~FieldClass158A38();
+    virtual ~FieldGridCellB0();
 
     u8 unk40[0x70];
 };
 
 /** Complete 0x120-byte grid element with vtable D_158A18 in main data. */
-class FieldClass158A18 : public FieldClass158A28
+class FieldGridCell120 : public FieldClass158A28
 {
 public:
-    FieldClass158A18();
+    FieldGridCell120();
 
-    virtual ~FieldClass158A18();
+    virtual ~FieldGridCell120();
 
     u8 unk40[0xB0];
-    u8 unkF0[0x30];
+    u8 frame_motion[0x30];
 };
 
 /** Complete 0x170-byte grid element with vtable D_1589F8 in main data. */
-class FieldClass1589F8 : public FieldClass158A08, public FieldGridFrameMotion
+class FieldGridCell170 : public FieldGridCell140, public FieldGridFrameMotion
 {
 public:
-    FieldClass1589F8();
+    FieldGridCell170();
 
-    virtual ~FieldClass1589F8();
+    virtual ~FieldGridCell170();
 };
 
 /** Complete 0x60-byte grid element with vtable D_158A78 in main data. */
-class FieldClass158A78 : public FieldGridElement
+class FieldGridCell60 : public FieldGridElement
 {
 public:
-    FieldClass158A78();
+    FieldGridCell60();
 
-    virtual ~FieldClass158A78();
+    virtual ~FieldGridCell60();
 
     /**
      * @brief Get the cell position.
@@ -949,21 +1193,21 @@ public:
 
     u8 unk04[0xC];
     FieldVector4 unk10;
-    FieldVector4 unk20;
+    FieldVector4 color;
     u8 unk30[0xC];
-    float unk3C;
+    float secondary_emission_timer;
     u8 unk40[0x20];
 };
 
-/** Partial grid of FieldClass1589F8 cells with vtable D_158DD0 in main data. */
-class FieldClass158DD0 : public FieldGrid
+/** Partial grid of FieldGridCell170 cells with vtable D_158DD0 in main data. */
+class FieldGrid170 : public FieldGrid
 {
 public:
     /** @brief Start with no storage. */
-    FieldClass158DD0();
+    FieldGrid170();
 
     /** @brief Release the cells, the bit set and the secondary elements. */
-    virtual ~FieldClass158DD0();
+    virtual ~FieldGrid170();
 
     // Grid slot overrides; their bodies are still free functions at the slot addresses.
     virtual void* row_at(s32 index);
@@ -983,93 +1227,93 @@ public:
     virtual void resize(s32 rows, s32 columns);
 
     /**
-     * @brief Get an indexed primary array element.
-     * @param index Signed element index.
-     * @return Address of the indexed element.
+     * @brief Get a cell.
+     * @param index Cell index.
+     * @return The cell.
      */
-    FieldClass1589F8* func_002A5620(s32 index);
+    FieldGridCell170* get_cell(s32 index);
 
     /**
-     * @brief Get an element from a secondary array row.
-     * @param row Signed primary element index.
-     * @param column Signed index within its secondary row.
-     * @return Address of the indexed secondary element.
+     * @brief Get one of a cell's trail elements.
+     * @param row Cell index.
+     * @param column Element index within the cell's row.
+     * @return The trail element.
      */
-    FieldObject154E60* func_002A5640(s32 row, s32 column);
+    FieldGridSubElementData* get_row_element(s32 row, s32 column);
 
     /**
-     * @brief Get the associated bitset object.
-     * @return Stored value.
+     * @brief Get the bit set of active cells.
+     * @return The bit set.
      */
-    FieldGridBitset* func_002A5660();
+    FieldGridBitset* get_active();
 
     /**
-     * @brief Get the first signed dimension.
-     * @return Stored value.
+     * @brief Get the cell count.
+     * @return Cell count.
      */
-    s32 func_002A5670();
+    s32 get_cell_count();
 
     /**
-     * @brief Get the second signed dimension.
-     * @return Stored value.
+     * @brief Get the column count: the cell plus its trail elements.
+     * @return Column count.
      */
-    s32 func_002A5680();
+    s32 get_columns();
 
     /**
-     * @brief Report supported operation flags.
-     * @return Supported flags.
+     * @brief Report which cell features the grid's cells carry; each larger cell layout adds a bit.
+     * @return Feature bits.
      */
-    u32 func_002A5690();
+    u32 cell_features();
 
     /**
-     * @brief Test whether the primary array is present.
-     * @return Whether the array is present.
+     * @brief Test whether the cells are allocated.
+     * @return Whether the cells are allocated.
      */
-    bool func_002A56A0();
+    bool has_cells();
 
     /**
      * @brief Reallocate the cells, the bit set and the secondary elements for a new size.
-     * @param rows Cell count.
-     * @param columns Secondary elements per cell plus one.
+     * @param new_cell_count Cell count.
+     * @param new_columns Secondary elements per cell plus one.
      */
-    void func_002A78C0(s32 rows, s32 columns);
+    void reallocate(s32 new_cell_count, s32 new_columns);
 
     /**
      * @brief Copy another grid's size and reallocate this grid to match.
      * @param other Grid whose size is copied.
      */
-    void copy_settings(const FieldClass158DD0* other);
+    void copy_settings(const FieldGrid170* other);
 
-    FieldClass1589F8* unk14;
-    FieldClass1589F8* unk18;
-    FieldGridBitset* unk1C;
-    FieldObject154E60* unk20;
-    FieldGridSubElement* unk24;
+    FieldGridCell170* cells;
+    FieldGridCell170* cell_storage;
+    FieldGridBitset* active;
+    FieldGridSubElementData* rows;
+    FieldGridSubElement* row_storage;
 };
 
 class FieldGridSubElement;
 
-/** Partial FieldClass158DD0 with vtable D_158860 in main data. */
-class FieldClass158860 : public FieldClass158DD0
+/** Partial FieldGrid170 with vtable D_158860 in main data. */
+class FieldGridEmitter170 : public FieldGrid170
 {
 public:
     /** @brief Start with default emission settings. */
-    FieldClass158860()
+    FieldGridEmitter170()
     {
-        unk38 = 1.0f;
-        unk44 = 0;
+        trail_spacing = 1.0f;
+        trail_scale = 0;
         primary_emitter = 0;
-        unk4C = 0;
-        unk4D = 0;
+        emission_kind = 0;
+        trail_color_mode = 0;
         primary_emission_count = 1;
         secondary_emitter = 0;
         secondary_emission_count = 1;
-        unk56 = 0;
+        trail_mode = 0;
         skip_frame_playback = 0;
-        unk04 = 1;
+        track_bounds = 1;
     }
 
-    virtual ~FieldClass158860()
+    virtual ~FieldGridEmitter170()
     {
     }
 
@@ -1154,16 +1398,16 @@ public:
 
     /**
      * @brief Position a secondary row using optional linear and angular steps.
-     * @param cell Cell supplying the initial position and secondary vector.
+     * @param cell Cell supplying the initial position and color.
      * @param row First secondary element of the row.
-     * @param index Nonzero to initialize each stepped element's first auxiliary value.
+     * @param index Nonzero to put the particle size in each stepped element's control vector.
      * @param position_step Displacement subtracted per element, or null to copy the cell position.
      * @param angle_pair Initial two angles in radians, or null for linear stepping only.
      * @param axis_radii Initial per-axis radii used with the two angles.
      * @param angle_step Change subtracted from the two angles per element.
      * @param radius_step Change subtracted from the three radii per element.
      */
-    void position_secondary_row(FieldClass1589F8* cell, FieldGridSubElement* row, s32 index,
+    void position_secondary_row(FieldGridCell170* cell, FieldGridSubElement* row, s32 index,
                                 const FieldVector4* position_step, const FieldVector4* angle_pair, const FieldVector4* axis_radii,
                                 const FieldVector4* angle_step, const FieldVector4* radius_step);
 
@@ -1191,11 +1435,11 @@ public:
      * @brief Copy another grid's size and settings, reallocating this grid to match.
      * @param other Grid to copy.
      */
-    void copy_settings(const FieldClass158860* other);
+    void copy_settings(const FieldGridEmitter170* other);
 
     /**
-     * @brief Clear four trailing cell bytes and prepare the associated row.
-     * @param cell Cell whose trailing bytes are cleared.
+     * @brief Restart the cell's particle script, then position its trail row.
+     * @param cell Cell whose script is restarted.
      * @param row First secondary element of the row.
      * @param index Value passed through to the row handler.
      * @param position_step Displacement subtracted per row element.
@@ -1204,17 +1448,17 @@ public:
      * @param angle_step Per-row change to the angle pair.
      * @param radius_step Change subtracted from the radii per row element.
      */
-    void field_prepare_cell_row(FieldClass1589F8* cell, FieldGridSubElement* row, s32 index, const FieldVector4* position_step, const FieldVector4* angle_pair,
+    void field_prepare_cell_row(FieldGridCell170* cell, FieldGridSubElement* row, s32 index, const FieldVector4* position_step, const FieldVector4* angle_pair,
                                 const FieldVector4* axis_radii, const FieldVector4* angle_step, const FieldVector4* radius_step);
 
     /**
-     * @brief Clear four trailing cell bytes and prepare the row using a vector.
-     * @param cell Cell whose trailing bytes are cleared.
+     * @brief Restart the cell's particle script, then fill its trail row.
+     * @param cell Cell whose script is restarted.
      * @param row First secondary element of the row.
      * @param index Value passed through to the row handler.
      * @param source Vector supplied to the row handler.
      */
-    void field_prepare_cell_row_from_vector(FieldClass1589F8* cell, FieldGridSubElement* row, s32 index, const FieldVector4* source);
+    void field_prepare_cell_row_from_vector(FieldGridCell170* cell, FieldGridSubElement* row, s32 index, const FieldVector4* source);
 
     /**
      * @brief Advance active cells' frame vectors and playback state into an output batch.
@@ -1231,25 +1475,25 @@ public:
      * @param index Unused.
      * @param source Vector copied to each element, or null to use the cell's.
      */
-    void fill_secondary_row(FieldClass1589F8* cell, FieldGridSubElement* row, s32 index, const FieldVector4* source);
+    void fill_secondary_row(FieldGridCell170* cell, FieldGridSubElement* row, s32 index, const FieldVector4* source);
 
-    float unk28;
-    s32 unk2C;
-    float unk30;
-    float unk34;
-    float unk38;
-    float unk3C;
+    float particle_size;
+    s32 cursor;
+    float emission_value;
+    float trail_alpha_step;
+    float trail_spacing;
+    float secondary_emission_interval;
     float secondary_emission_scale;
-    float unk44;
+    float trail_scale;
     LibClass173990* primary_emitter;
-    u8 unk4C;
-    u8 unk4D;
+    u8 emission_kind;
+    u8 trail_color_mode;
     u8 primary_emission_flags;
     u8 primary_emission_count;
     LibClass173990* secondary_emitter;
     u8 secondary_emission_flags;
     u8 secondary_emission_count;
-    u8 unk56;
+    u8 trail_mode;
     u8 skip_frame_playback;
     u8 unk58[8];
     FieldVector4 transform_rows[4];
@@ -1257,15 +1501,15 @@ public:
     FieldGridFrameRecord* frame_records;
 };
 
-/** Partial FieldClass158860 with vtable D_158930 in main data; it owns two arrays unless they are borrowed. */
-class FieldClass158930 : public FieldClass158860
+/** Partial FieldGridEmitter170 with vtable D_158930 in main data: a grid run by a script of opcodes and vector operands, which it owns unless the script is borrowed. */
+class FieldScriptedParticles : public FieldGridEmitter170
 {
 public:
     /** @brief Start with no storage. */
-    FieldClass158930();
+    FieldScriptedParticles();
 
-    /** @brief Release the arrays unless they are borrowed. */
-    virtual ~FieldClass158930();
+    /** @brief Release the script unless it is borrowed. */
+    virtual ~FieldScriptedParticles();
 
     // Grid slot overrides; their bodies are still free functions at the slot addresses.
     virtual void func_slot0c();
@@ -1281,132 +1525,38 @@ public:
     virtual void func_slot44();
 
     /**
-     * @brief Append a byte and an optional vector while capacity remains.
-     * @param value Byte stored at the current count.
-     * @param vector Optional vector copied into the matching slot.
+     * @brief Append a script step while there is room for it.
+     * @param opcode Step opcode.
+     * @param operand Optional step operand.
      */
-    void append_entry(u8 value, const FieldVec4B* vector);
+    void append_script_step(u8 opcode, const FieldVec4B* operand);
 
     /**
-     * @brief Copy another grid's size, emission settings and storage settings: FieldClass158930's settings copy (vtable
+     * @brief Copy another grid's size, emission settings and storage settings: FieldScriptedParticles's settings copy (vtable
      *        slot 0xB4).
      * @param other Grid to copy.
      */
-    void copy_settings(const FieldClass158930* other);
+    void copy_settings(const FieldScriptedParticles* other);
 
-    u8* unkB0;
-    FieldVec4B* unkB4;
-    void* unkB8;
-    void* unkBC;
-    s32 unkC0;
-    s32 unkC4;
-    u8 unkC8;
-    bool unkC9;
+    u8* script_opcodes;
+    FieldVec4B* script_operands;
+    void* lights;
+    void* colliders;
+    s32 script_capacity;
+    s32 script_length;
+    u8 swirl;
+    bool borrowed_script;
 };
 
-/** Partial grid of FieldClass158A18 cells with vtable D_158D00 in main data. */
-class FieldClass158D00 : public FieldGrid
+/** Partial grid of FieldGridCell120 cells with vtable D_158D00 in main data. */
+class FieldGrid120 : public FieldGrid
 {
 public:
     /** @brief Start with no storage. */
-    FieldClass158D00();
+    FieldGrid120();
 
     /** @brief Release the cells, the bit set and the secondary elements. */
-    virtual ~FieldClass158D00();
-
-    // Grid slot overrides; their bodies are still free functions at the slot addresses.
-    virtual void* row_at(s32 index);
-
-    virtual void* cell_at(s32 row, s32 column);
-
-    virtual FieldGridBitset* func_slot30();
-
-    virtual void func_slot34();
-
-    virtual void func_slot38();
-
-    virtual s32 selected_cell();
-
-    virtual void func_slot48();
-
-    virtual void resize(s32 rows, s32 columns);
-
-    void* func_0029B6E0(s32 index);
-
-    /**
-     * @brief Get an indexed primary array element.
-     * @param index Signed element index.
-     * @return Address of the indexed element.
-     */
-    FieldClass158A18* func_002A5710(s32 index);
-
-    /**
-     * @brief Get an element from a secondary array row.
-     * @param row Signed primary element index.
-     * @param column Signed index within its secondary row.
-     * @return Address of the indexed secondary element.
-     */
-    FieldObject154E60* func_002A5730(s32 row, s32 column);
-
-    /**
-     * @brief Get the associated bitset object.
-     * @return Stored value.
-     */
-    FieldGridBitset* func_002A5750();
-
-    /**
-     * @brief Get the first signed dimension.
-     * @return Stored value.
-     */
-    s32 func_002A5760();
-
-    /**
-     * @brief Get the second signed dimension.
-     * @return Stored value.
-     */
-    s32 func_002A5770();
-
-    /**
-     * @brief Report supported operation flags.
-     * @return Supported flags.
-     */
-    u32 func_002A5780();
-
-    /**
-     * @brief Test whether the primary array is present.
-     * @return Whether the array is present.
-     */
-    bool func_002A5790();
-
-    /**
-     * @brief Copy another grid's size and reallocate this grid to match.
-     * @param other Grid whose size is copied.
-     */
-    void copy_settings(const FieldClass158D00* other);
-
-    /**
-     * @brief Reallocate the cells, the bit set and the secondary elements for a new size.
-     * @param rows Cell count.
-     * @param columns Secondary elements per cell plus one.
-     */
-    void func_002A70D0(s32 rows, s32 columns);
-
-    FieldClass158A18* unk14;
-    FieldClass158A18* unk18;
-    FieldGridBitset* unk1C;
-    FieldObject154E60* unk20;
-    FieldGridSubElement* unk24;
-};
-
-/** Partial grid of FieldClass158A38 cells with vtable D_158C30 in main data. */
-class FieldClass158C30 : public FieldGrid
-{
-public:
-    /** @brief Start with no storage. */
-    FieldClass158C30();
-
-    /** @brief Release the cells, the bit set and the secondary elements. */
-    virtual ~FieldClass158C30();
+    virtual ~FieldGrid120();
 
     // Grid slot overrides; their bodies are still free functions at the slot addresses.
     virtual void* row_at(s32 index);
@@ -1426,79 +1576,86 @@ public:
     virtual void resize(s32 rows, s32 columns);
 
     /**
-     * @brief Get an indexed primary array element.
-     * @param index Signed element index.
-     * @return Address of the indexed element.
+     * @brief Get a cell's frame motion, which ends the cell.
+     * @param index Cell index.
+     * @return The frame motion, or null when the cell address is null.
      */
-    FieldClass158A38* func_002A5800(s32 index);
+    void* get_frame_motion(s32 index);
 
     /**
-     * @brief Get an element from a secondary array row.
-     * @param row Signed primary element index.
-     * @param column Signed index within its secondary row.
-     * @return Address of the indexed secondary element.
+     * @brief Get a cell.
+     * @param index Cell index.
+     * @return The cell.
      */
-    FieldObject154E60* func_002A5820(s32 row, s32 column);
+    FieldGridCell120* get_cell(s32 index);
 
     /**
-     * @brief Get the associated bitset object.
-     * @return Stored value.
+     * @brief Get one of a cell's trail elements.
+     * @param row Cell index.
+     * @param column Element index within the cell's row.
+     * @return The trail element.
      */
-    FieldGridBitset* func_002A5840();
+    FieldGridSubElementData* get_row_element(s32 row, s32 column);
 
     /**
-     * @brief Get the first signed dimension.
-     * @return Stored value.
+     * @brief Get the bit set of active cells.
+     * @return The bit set.
      */
-    s32 func_002A5850();
+    FieldGridBitset* get_active();
 
     /**
-     * @brief Get the second signed dimension.
-     * @return Stored value.
+     * @brief Get the cell count.
+     * @return Cell count.
      */
-    s32 func_002A5860();
+    s32 get_cell_count();
 
     /**
-     * @brief Report supported operation flags.
-     * @return Supported flags.
+     * @brief Get the column count: the cell plus its trail elements.
+     * @return Column count.
      */
-    u32 func_002A5870();
+    s32 get_columns();
 
     /**
-     * @brief Test whether the primary array is present.
-     * @return Whether the array is present.
+     * @brief Report which cell features the grid's cells carry; each larger cell layout adds a bit.
+     * @return Feature bits.
      */
-    bool func_002A5880();
+    u32 cell_features();
+
+    /**
+     * @brief Test whether the cells are allocated.
+     * @return Whether the cells are allocated.
+     */
+    bool has_cells();
 
     /**
      * @brief Copy another grid's size and reallocate this grid to match.
      * @param other Grid whose size is copied.
      */
-    void copy_settings(const FieldClass158C30* other);
+    void copy_settings(const FieldGrid120* other);
 
     /**
      * @brief Reallocate the cells, the bit set and the secondary elements for a new size.
-     * @param rows Cell count.
-     * @param columns Secondary elements per cell plus one.
+     * @param new_cell_count Cell count.
+     * @param new_columns Secondary elements per cell plus one.
      */
-    void func_002A6910(s32 rows, s32 columns);
+    void reallocate(s32 new_cell_count, s32 new_columns);
 
-    FieldClass158A38* unk14;
-    FieldClass158A38* unk18;
-    FieldGridBitset* unk1C;
-    FieldObject154E60* unk20;
-    FieldGridSubElement* unk24;
+    FieldGridCell120* cells;
+    FieldGridCell120* cell_storage;
+    FieldGridBitset* active;
+    FieldGridSubElementData* rows;
+    FieldGridSubElement* row_storage;
 };
 
-/** Partial grid of FieldClass158A58 cells with vtable D_158B60 in main data. */
-class FieldClass158B60 : public FieldGrid
+/** Partial grid of FieldGridCellB0 cells with vtable D_158C30 in main data. */
+class FieldGridB0 : public FieldGrid
 {
 public:
     /** @brief Start with no storage. */
-    FieldClass158B60();
+    FieldGridB0();
 
     /** @brief Release the cells, the bit set and the secondary elements. */
-    virtual ~FieldClass158B60();
+    virtual ~FieldGridB0();
 
     // Grid slot overrides; their bodies are still free functions at the slot addresses.
     virtual void* row_at(s32 index);
@@ -1518,79 +1675,79 @@ public:
     virtual void resize(s32 rows, s32 columns);
 
     /**
-     * @brief Get an indexed primary array element.
-     * @param index Signed element index.
-     * @return Address of the indexed element.
+     * @brief Get a cell.
+     * @param index Cell index.
+     * @return The cell.
      */
-    FieldClass158A58* func_002A58F0(s32 index);
+    FieldGridCellB0* get_cell(s32 index);
 
     /**
-     * @brief Get an element from a secondary array row.
-     * @param row Signed primary element index.
-     * @param column Signed index within its secondary row.
-     * @return Address of the indexed secondary element.
+     * @brief Get one of a cell's trail elements.
+     * @param row Cell index.
+     * @param column Element index within the cell's row.
+     * @return The trail element.
      */
-    FieldObject154E60* func_002A5910(s32 row, s32 column);
+    FieldGridSubElementData* get_row_element(s32 row, s32 column);
 
     /**
-     * @brief Get the associated bitset object.
-     * @return Stored bitset object pointer.
+     * @brief Get the bit set of active cells.
+     * @return The bit set.
      */
-    FieldGridBitset* func_002A5930();
+    FieldGridBitset* get_active();
 
     /**
-     * @brief Get the first signed dimension.
-     * @return Stored value.
+     * @brief Get the cell count.
+     * @return Cell count.
      */
-    s32 func_002A5940();
+    s32 get_cell_count();
 
     /**
-     * @brief Get the second signed dimension.
-     * @return Stored value.
+     * @brief Get the column count: the cell plus its trail elements.
+     * @return Column count.
      */
-    s32 func_002A5950();
+    s32 get_columns();
 
     /**
-     * @brief Report supported operation flags.
-     * @return Supported flags.
+     * @brief Report which cell features the grid's cells carry; each larger cell layout adds a bit.
+     * @return Feature bits.
      */
-    u32 func_002A5960();
+    u32 cell_features();
 
     /**
-     * @brief Test whether the primary array is present.
-     * @return Whether the array is present.
+     * @brief Test whether the cells are allocated.
+     * @return Whether the cells are allocated.
      */
-    bool func_002A5970();
+    bool has_cells();
 
     /**
      * @brief Copy another grid's size and reallocate this grid to match.
      * @param other Grid whose size is copied.
      */
-    void copy_settings(const FieldClass158B60* other);
+    void copy_settings(const FieldGridB0* other);
 
     /**
      * @brief Reallocate the cells, the bit set and the secondary elements for a new size.
-     * @param rows Cell count.
-     * @param columns Secondary elements per cell plus one.
+     * @param new_cell_count Cell count.
+     * @param new_columns Secondary elements per cell plus one.
      */
-    void func_002A6170(s32 rows, s32 columns);
+    void reallocate(s32 new_cell_count, s32 new_columns);
 
-    FieldClass158A58* unk14;
-    FieldClass158A58* unk18;
-    FieldGridBitset* unk1C;
-    FieldObject154E60* unk20;
-    FieldGridSubElement* unk24;
+    FieldGridCellB0* cells;
+    FieldGridCellB0* cell_storage;
+    FieldGridBitset* active;
+    FieldGridSubElementData* rows;
+    FieldGridSubElement* row_storage;
 };
 
-/** Partial grid of FieldClass158A78 cells with vtable D_158A90 in main data. */
-class FieldClass158A90 : public FieldGrid
+/** Partial grid of FieldGridCell90 cells with vtable D_158B60 in main data. */
+class FieldGrid90 : public FieldGrid
 {
 public:
     /** @brief Start with no storage. */
-    FieldClass158A90();
+    FieldGrid90();
 
     /** @brief Release the cells, the bit set and the secondary elements. */
-    virtual ~FieldClass158A90();
+    virtual ~FieldGrid90();
 
     // Grid slot overrides; their bodies are still free functions at the slot addresses.
     virtual void* row_at(s32 index);
@@ -1610,93 +1767,185 @@ public:
     virtual void resize(s32 rows, s32 columns);
 
     /**
-     * @brief Get an indexed primary array element.
-     * @param index Signed element index.
-     * @return Address of the indexed element.
+     * @brief Get a cell.
+     * @param index Cell index.
+     * @return The cell.
      */
-    FieldClass158A78* func_002A59E0(s32 index);
+    FieldGridCell90* get_cell(s32 index);
 
     /**
-     * @brief Get an element from a secondary array row.
-     * @param row Signed primary element index.
-     * @param column Signed index within its secondary row.
-     * @return Address of the indexed secondary element.
+     * @brief Get one of a cell's trail elements.
+     * @param row Cell index.
+     * @param column Element index within the cell's row.
+     * @return The trail element.
      */
-    FieldObject154E60* func_002A5A00(s32 row, s32 column);
+    FieldGridSubElementData* get_row_element(s32 row, s32 column);
 
     /**
-     * @brief Get the associated bitset object.
-     * @return Stored bitset object pointer.
+     * @brief Get the bit set of active cells.
+     * @return The bit set.
      */
-    FieldGridBitset* func_002A5A20();
+    FieldGridBitset* get_active();
 
     /**
-     * @brief Get the first signed dimension.
-     * @return Stored value.
+     * @brief Get the cell count.
+     * @return Cell count.
      */
-    s32 func_002A5A30();
+    s32 get_cell_count();
 
     /**
-     * @brief Get the second signed dimension.
-     * @return Stored value.
+     * @brief Get the column count: the cell plus its trail elements.
+     * @return Column count.
      */
-    s32 func_002A5A40();
+    s32 get_columns();
 
     /**
-     * @brief Report supported operation flags.
-     * @return Supported flags.
+     * @brief Report which cell features the grid's cells carry; each larger cell layout adds a bit.
+     * @return Feature bits.
      */
-    u32 func_002A5A50();
+    u32 cell_features();
 
     /**
-     * @brief Test whether the primary array is present.
-     * @return Whether the array is present.
+     * @brief Test whether the cells are allocated.
+     * @return Whether the cells are allocated.
      */
-    bool func_002A5A60();
+    bool has_cells();
 
     /**
      * @brief Copy another grid's size and reallocate this grid to match.
      * @param other Grid whose size is copied.
      */
-    void copy_settings(const FieldClass158A90* other);
+    void copy_settings(const FieldGrid90* other);
 
     /**
      * @brief Reallocate the cells, the bit set and the secondary elements for a new size.
-     * @param rows Cell count.
-     * @param columns Secondary elements per cell plus one.
+     * @param new_cell_count Cell count.
+     * @param new_columns Secondary elements per cell plus one.
      */
-    void func_002A5A70(s32 rows, s32 columns);
+    void reallocate(s32 new_cell_count, s32 new_columns);
 
-    FieldClass158A78* unk14;
-    FieldClass158A78* unk18;
-    FieldGridBitset* unk1C;
-    FieldObject154E60* unk20;
-    FieldGridSubElement* unk24;
+    FieldGridCell90* cells;
+    FieldGridCell90* cell_storage;
+    FieldGridBitset* active;
+    FieldGridSubElementData* rows;
+    FieldGridSubElement* row_storage;
+};
+
+/** Partial grid of FieldGridCell60 cells with vtable D_158A90 in main data. */
+class FieldGrid60 : public FieldGrid
+{
+public:
+    /** @brief Start with no storage. */
+    FieldGrid60();
+
+    /** @brief Release the cells, the bit set and the secondary elements. */
+    virtual ~FieldGrid60();
+
+    // Grid slot overrides; their bodies are still free functions at the slot addresses.
+    virtual void* row_at(s32 index);
+
+    virtual void* cell_at(s32 row, s32 column);
+
+    virtual FieldGridBitset* func_slot30();
+
+    virtual void func_slot34();
+
+    virtual void func_slot38();
+
+    virtual s32 selected_cell();
+
+    virtual void func_slot48();
+
+    virtual void resize(s32 rows, s32 columns);
+
+    /**
+     * @brief Get a cell.
+     * @param index Cell index.
+     * @return The cell.
+     */
+    FieldGridCell60* get_cell(s32 index);
+
+    /**
+     * @brief Get one of a cell's trail elements.
+     * @param row Cell index.
+     * @param column Element index within the cell's row.
+     * @return The trail element.
+     */
+    FieldGridSubElementData* get_row_element(s32 row, s32 column);
+
+    /**
+     * @brief Get the bit set of active cells.
+     * @return The bit set.
+     */
+    FieldGridBitset* get_active();
+
+    /**
+     * @brief Get the cell count.
+     * @return Cell count.
+     */
+    s32 get_cell_count();
+
+    /**
+     * @brief Get the column count: the cell plus its trail elements.
+     * @return Column count.
+     */
+    s32 get_columns();
+
+    /**
+     * @brief Report which cell features the grid's cells carry; each larger cell layout adds a bit.
+     * @return Feature bits.
+     */
+    u32 cell_features();
+
+    /**
+     * @brief Test whether the cells are allocated.
+     * @return Whether the cells are allocated.
+     */
+    bool has_cells();
+
+    /**
+     * @brief Copy another grid's size and reallocate this grid to match.
+     * @param other Grid whose size is copied.
+     */
+    void copy_settings(const FieldGrid60* other);
+
+    /**
+     * @brief Reallocate the cells, the bit set and the secondary elements for a new size.
+     * @param new_cell_count Cell count.
+     * @param new_columns Secondary elements per cell plus one.
+     */
+    void reallocate(s32 new_cell_count, s32 new_columns);
+
+    FieldGridCell60* cells;
+    FieldGridCell60* cell_storage;
+    FieldGridBitset* active;
+    FieldGridSubElementData* rows;
+    FieldGridSubElement* row_storage;
 };
 
 class FieldGridSubElement;
 
-/** Partial FieldClass158D00 with vtable D_157AF0 in main data. */
-class FieldClass157AF0 : public FieldClass158D00
+/** Partial FieldGrid120 with vtable D_157AF0 in main data. */
+class FieldGridEmitter120 : public FieldGrid120
 {
 public:
     /** @brief Start with default emission settings. */
-    FieldClass157AF0()
+    FieldGridEmitter120()
     {
-        unk38 = 1.0f;
-        unk44 = 0;
+        trail_spacing = 1.0f;
+        trail_scale = 0;
         primary_emitter = 0;
-        unk4C = 0;
-        unk4D = 0;
+        emission_kind = 0;
+        trail_color_mode = 0;
         primary_emission_count = 1;
         secondary_emitter = 0;
         secondary_emission_count = 1;
-        unk56 = 0;
-        unk57 = 0;
-        unk04 = 1;
+        trail_mode = 0;
+        skip_frame_playback = 0;
+        track_bounds = 1;
     }
 
-    virtual ~FieldClass157AF0()
+    virtual ~FieldGridEmitter120()
     {
     }
 
@@ -1803,7 +2052,7 @@ public:
      * @brief Copy another grid's size and settings, reallocating this grid to match.
      * @param other Grid to copy.
      */
-    void copy_settings(const FieldClass157AF0* other);
+    void copy_settings(const FieldGridEmitter120* other);
 
     /**
      * @brief Fill a row of secondary elements from a cell (or an explicit vector).
@@ -1812,53 +2061,53 @@ public:
      * @param index Unused.
      * @param source Vector copied to each element, or null to use the cell's.
      */
-    void fill_secondary_row(FieldClass158A18* cell, FieldGridSubElement* row, s32 index, const FieldVector4* source);
+    void fill_secondary_row(FieldGridCell120* cell, FieldGridSubElement* row, s32 index, const FieldVector4* source);
 
-    float unk28;
-    s32 unk2C;
-    float unk30;
-    float unk34;
-    float unk38;
-    float unk3C;
+    float particle_size;
+    s32 cursor;
+    float emission_value;
+    float trail_alpha_step;
+    float trail_spacing;
+    float secondary_emission_interval;
     float secondary_emission_scale;
-    float unk44;
+    float trail_scale;
     LibClass173990* primary_emitter;
-    u8 unk4C;
-    u8 unk4D;
+    u8 emission_kind;
+    u8 trail_color_mode;
     u8 primary_emission_flags;
     u8 primary_emission_count;
     LibClass173990* secondary_emitter;
     u8 secondary_emission_flags;
     u8 secondary_emission_count;
-    u8 unk56;
-    u8 unk57;
+    u8 trail_mode;
+    u8 skip_frame_playback;
     u8 unk58[8];
     FieldVector4 transform_rows[4];
-    u8* unkA0;
-    FieldGridFrameRecord* unkA4;
+    u8* frame_header;
+    FieldGridFrameRecord* frame_records;
 };
 
-/** Partial FieldClass158C30 with vtable D_157E30 in main data. */
-class FieldClass157E30 : public FieldClass158C30
+/** Partial FieldGridB0 with vtable D_157E30 in main data. */
+class FieldGridEmitterB0 : public FieldGridB0
 {
 public:
     /** @brief Start with default emission settings. */
-    FieldClass157E30()
+    FieldGridEmitterB0()
     {
-        unk38 = 1.0f;
-        unk44 = 0;
+        trail_spacing = 1.0f;
+        trail_scale = 0;
         primary_emitter = 0;
-        unk4C = 0;
-        unk4D = 0;
+        emission_kind = 0;
+        trail_color_mode = 0;
         primary_emission_count = 1;
         secondary_emitter = 0;
         secondary_emission_count = 1;
-        unk56 = 0;
-        unk57 = 0;
-        unk04 = 1;
+        trail_mode = 0;
+        skip_frame_playback = 0;
+        track_bounds = 1;
     }
 
-    virtual ~FieldClass157E30()
+    virtual ~FieldGridEmitterB0()
     {
     }
 
@@ -1943,16 +2192,16 @@ public:
 
     /**
      * @brief Position a secondary row using optional linear and angular steps.
-     * @param cell Cell supplying the initial position and secondary vector.
+     * @param cell Cell supplying the initial position and color.
      * @param row First secondary element of the row.
-     * @param index Nonzero to initialize each stepped element's first auxiliary value.
+     * @param index Nonzero to put the particle size in each stepped element's control vector.
      * @param position_step Displacement subtracted per element, or null to copy the cell position.
      * @param angle_pair Initial two angles in radians, or null for linear stepping only.
      * @param axis_radii Initial per-axis radii used with the two angles.
      * @param angle_step Change subtracted from the two angles per element.
      * @param radius_step Change subtracted from the three radii per element.
      */
-    void position_secondary_row(FieldClass158A38* cell, FieldGridSubElement* row, s32 index,
+    void position_secondary_row(FieldGridCellB0* cell, FieldGridSubElement* row, s32 index,
                                 const FieldVector4* position_step, const FieldVector4* angle_pair, const FieldVector4* axis_radii,
                                 const FieldVector4* angle_step, const FieldVector4* radius_step);
 
@@ -1983,59 +2232,59 @@ public:
      * @param index Unused.
      * @param source Vector copied to each element, or null to use the cell's.
      */
-    void fill_secondary_row(FieldClass158A38* cell, FieldGridSubElement* row, s32 index, const FieldVector4* source);
+    void fill_secondary_row(FieldGridCellB0* cell, FieldGridSubElement* row, s32 index, const FieldVector4* source);
 
     /**
      * @brief Copy another grid's size and settings, reallocating this grid to match.
      * @param other Grid to copy.
      */
-    void copy_settings(const FieldClass157E30* other);
+    void copy_settings(const FieldGridEmitterB0* other);
 
-    float unk28;
-    s32 unk2C;
-    float unk30;
-    float unk34;
-    float unk38;
-    float unk3C;
+    float particle_size;
+    s32 cursor;
+    float emission_value;
+    float trail_alpha_step;
+    float trail_spacing;
+    float secondary_emission_interval;
     float secondary_emission_scale;
-    float unk44;
+    float trail_scale;
     LibClass173990* primary_emitter;
-    u8 unk4C;
-    u8 unk4D;
+    u8 emission_kind;
+    u8 trail_color_mode;
     u8 primary_emission_flags;
     u8 primary_emission_count;
     LibClass173990* secondary_emitter;
     u8 secondary_emission_flags;
     u8 secondary_emission_count;
-    u8 unk56;
-    u8 unk57;
+    u8 trail_mode;
+    u8 skip_frame_playback;
     u8 unk58[8];
     FieldVector4 transform_rows[4];
-    u8* unkA0;
-    FieldGridFrameRecord* unkA4;
+    u8* frame_header;
+    FieldGridFrameRecord* frame_records;
 };
 
-/** Partial FieldClass158B60 with vtable D_158170 in main data. */
-class FieldClass158170 : public FieldClass158B60
+/** Partial FieldGrid90 with vtable D_158170 in main data. */
+class FieldGridEmitter90 : public FieldGrid90
 {
 public:
     /** @brief Start with default emission settings. */
-    FieldClass158170()
+    FieldGridEmitter90()
     {
-        unk38 = 1.0f;
-        unk44 = 0;
+        trail_spacing = 1.0f;
+        trail_scale = 0;
         primary_emitter = 0;
-        unk4C = 0;
-        unk4D = 0;
+        emission_kind = 0;
+        trail_color_mode = 0;
         primary_emission_count = 1;
         secondary_emitter = 0;
         secondary_emission_count = 1;
-        unk56 = 0;
-        unk57 = 0;
-        unk04 = 1;
+        trail_mode = 0;
+        skip_frame_playback = 0;
+        track_bounds = 1;
     }
 
-    virtual ~FieldClass158170()
+    virtual ~FieldGridEmitter90()
     {
     }
 
@@ -2120,16 +2369,16 @@ public:
 
     /**
      * @brief Position a secondary row using optional linear and angular steps.
-     * @param cell Cell supplying the initial position and secondary vector.
+     * @param cell Cell supplying the initial position and color.
      * @param row First secondary element of the row.
-     * @param index Nonzero to initialize each stepped element's first auxiliary value.
+     * @param index Nonzero to put the particle size in each stepped element's control vector.
      * @param position_step Displacement subtracted per element, or null to copy the cell position.
      * @param angle_pair Initial two angles in radians, or null for linear stepping only.
      * @param axis_radii Initial per-axis radii used with the two angles.
      * @param angle_step Change subtracted from the two angles per element.
      * @param radius_step Change subtracted from the three radii per element.
      */
-    void position_secondary_row(FieldClass158A58* cell, FieldGridSubElement* row, s32 index,
+    void position_secondary_row(FieldGridCell90* cell, FieldGridSubElement* row, s32 index,
                                 const FieldVector4* position_step, const FieldVector4* angle_pair, const FieldVector4* axis_radii,
                                 const FieldVector4* angle_step, const FieldVector4* radius_step);
 
@@ -2160,59 +2409,59 @@ public:
      * @param index Unused.
      * @param source Vector copied to each element, or null to use the cell's.
      */
-    void fill_secondary_row(FieldClass158A58* cell, FieldGridSubElement* row, s32 index, const FieldVector4* source);
+    void fill_secondary_row(FieldGridCell90* cell, FieldGridSubElement* row, s32 index, const FieldVector4* source);
 
     /**
      * @brief Copy another grid's size and settings, reallocating this grid to match.
      * @param other Grid to copy.
      */
-    void copy_settings(const FieldClass158170* other);
+    void copy_settings(const FieldGridEmitter90* other);
 
-    float unk28;
-    s32 unk2C;
-    float unk30;
-    float unk34;
-    float unk38;
-    float unk3C;
+    float particle_size;
+    s32 cursor;
+    float emission_value;
+    float trail_alpha_step;
+    float trail_spacing;
+    float secondary_emission_interval;
     float secondary_emission_scale;
-    float unk44;
+    float trail_scale;
     LibClass173990* primary_emitter;
-    u8 unk4C;
-    u8 unk4D;
+    u8 emission_kind;
+    u8 trail_color_mode;
     u8 primary_emission_flags;
     u8 primary_emission_count;
     LibClass173990* secondary_emitter;
     u8 secondary_emission_flags;
     u8 secondary_emission_count;
-    u8 unk56;
-    u8 unk57;
+    u8 trail_mode;
+    u8 skip_frame_playback;
     u8 unk58[8];
     FieldVector4 transform_rows[4];
-    u8* unkA0;
-    FieldGridFrameRecord* unkA4;
+    u8* frame_header;
+    FieldGridFrameRecord* frame_records;
 };
 
-/** Partial FieldClass158A90 with vtable D_158720 in main data. */
-class FieldClass158720 : public FieldClass158A90
+/** Partial FieldGrid60 with vtable D_158720 in main data. */
+class FieldGridEmitter60 : public FieldGrid60
 {
 public:
     /** @brief Start with default emission settings. */
-    FieldClass158720()
+    FieldGridEmitter60()
     {
-        unk38 = 1.0f;
-        unk44 = 0;
-        unk48 = 0;
-        unk4C = 0;
-        unk4D = 0;
-        unk4F = 1;
-        unk50 = 0;
-        unk55 = 1;
-        unk56 = 0;
-        unk57 = 0;
-        unk04 = 1;
+        trail_spacing = 1.0f;
+        trail_scale = 0;
+        primary_emitter = 0;
+        emission_kind = 0;
+        trail_color_mode = 0;
+        primary_emission_count = 1;
+        secondary_emitter = 0;
+        secondary_emission_count = 1;
+        trail_mode = 0;
+        skip_frame_playback = 0;
+        track_bounds = 1;
     }
 
-    virtual ~FieldClass158720()
+    virtual ~FieldGridEmitter60()
     {
     }
 
@@ -2243,16 +2492,16 @@ public:
 
     /**
      * @brief Position a secondary row using optional linear and angular steps.
-     * @param cell Cell supplying the initial position and secondary vector.
+     * @param cell Cell supplying the initial position and color.
      * @param row First secondary element of the row.
-     * @param index Nonzero to initialize each stepped element's first auxiliary value.
+     * @param index Nonzero to put the particle size in each stepped element's control vector.
      * @param position_step Displacement subtracted per element, or null to copy the cell position.
      * @param angle_pair Initial two angles in radians, or null for linear stepping only.
      * @param axis_radii Initial per-axis radii used with the two angles.
      * @param angle_step Change subtracted from the two angles per element.
      * @param radius_step Change subtracted from the three radii per element.
      */
-    void position_secondary_row(FieldClass158A78* cell, FieldGridSubElement* row, s32 index,
+    void position_secondary_row(FieldGridCell60* cell, FieldGridSubElement* row, s32 index,
                                 const FieldVector4* position_step, const FieldVector4* angle_pair, const FieldVector4* axis_radii,
                                 const FieldVector4* angle_step, const FieldVector4* radius_step);
 
@@ -2263,53 +2512,50 @@ public:
      * @param index Unused.
      * @param source Vector copied to each element, or null to use the cell's.
      */
-    void fill_secondary_row(FieldClass158A78* cell, FieldGridSubElement* row, s32 index, const FieldVector4* source);
+    void fill_secondary_row(FieldGridCell60* cell, FieldGridSubElement* row, s32 index, const FieldVector4* source);
 
     /**
      * @brief Copy another grid's size and settings, reallocating this grid to match.
      * @param other Grid to copy.
      */
-    void copy_settings(const FieldClass158720* other);
+    void copy_settings(const FieldGridEmitter60* other);
 
-    float unk28;
-    s32 unk2C;
-    float unk30;
-    float unk34;
-    float unk38;
-    float unk3C;
-    float unk40;
-    float unk44;
-    FieldLinkedObject157F00* unk48;
-    u8 unk4C;
-    u8 unk4D;
-    u8 unk4E;
-    u8 unk4F;
-    FieldLinkedObject157F00* unk50;
-    u8 unk54;
-    u8 unk55;
-    u8 unk56;
-    u8 unk57;
+    float particle_size;
+    s32 cursor;
+    float emission_value;
+    float trail_alpha_step;
+    float trail_spacing;
+    float secondary_emission_interval;
+    float secondary_emission_scale;
+    float trail_scale;
+    LibClass173990* primary_emitter;
+    u8 emission_kind;
+    u8 trail_color_mode;
+    u8 primary_emission_flags;
+    u8 primary_emission_count;
+    LibClass173990* secondary_emitter;
+    u8 secondary_emission_flags;
+    u8 secondary_emission_count;
+    u8 trail_mode;
+    u8 skip_frame_playback;
     u8 unk58[8];
-    FieldVector4 unk60;
-    FieldVector4 unk70;
-    FieldVector4 unk80;
-    FieldVector4 unk90;
-    u8* unkA0;
-    FieldGridFrameRecord* unkA4;
+    FieldVector4 transform_rows[4];
+    u8* frame_header;
+    FieldGridFrameRecord* frame_records;
 };
 
-/** Partial FieldClass157E30 with vtable D_1577B0 in main data. */
-class FieldClass1577B0 : public FieldClass157E30
+/** Partial FieldGridEmitterB0 with vtable D_1577B0 in main data: kind-4 particles, pushed by the scene's lights and bounced off its colliders. */
+class FieldKind4Particles : public FieldGridEmitterB0
 {
 public:
     /** @brief Clear the two words. */
-    FieldClass1577B0()
+    FieldKind4Particles()
     {
-        unkB0 = 0;
-        unkB4 = 0;
+        lights = 0;
+        colliders = 0;
     }
 
-    virtual ~FieldClass1577B0()
+    virtual ~FieldKind4Particles()
     {
     }
 
@@ -2318,19 +2564,19 @@ public:
 
     virtual s32 func_slot18(s32 capacity, void* output);
 
-    u32 unkB0;
-    u32 unkB4;
+    u32 lights;
+    u32 colliders;
 };
 
-/** Partial FieldClass157AF0 with vtable D_157A20 in main data. */
-class FieldClass157A20 : public FieldClass157AF0
+/** Partial FieldGridEmitter120 with vtable D_157A20 in main data: kind-3 particles that swirl and fade their colour. */
+class FieldKind3Particles : public FieldGridEmitter120
 {
 public:
-    FieldClass157A20()
+    FieldKind3Particles()
     {
     }
 
-    virtual ~FieldClass157A20()
+    virtual ~FieldKind3Particles()
     {
     }
 
@@ -2338,15 +2584,15 @@ public:
     virtual s32 func_slot18(s32 capacity, void* output);
 };
 
-/** Partial FieldClass157E30 with vtable D_157D60 in main data. */
-class FieldClass157D60 : public FieldClass157E30
+/** Partial FieldGridEmitterB0 with vtable D_157D60 in main data: kind-2 particles that fade their colour. */
+class FieldKind2Particles : public FieldGridEmitterB0
 {
 public:
-    FieldClass157D60()
+    FieldKind2Particles()
     {
     }
 
-    virtual ~FieldClass157D60()
+    virtual ~FieldKind2Particles()
     {
     }
 
@@ -2354,15 +2600,15 @@ public:
     virtual s32 func_slot18(s32 capacity, void* output);
 };
 
-/** Partial FieldClass158170 with vtable D_1580A0 in main data. */
-class FieldClass1580A0 : public FieldClass158170
+/** Partial FieldGridEmitter90 with vtable D_1580A0 in main data: kind-1 particles that move without changing colour. */
+class FieldKind1Particles : public FieldGridEmitter90
 {
 public:
-    FieldClass1580A0()
+    FieldKind1Particles()
     {
     }
 
-    virtual ~FieldClass1580A0()
+    virtual ~FieldKind1Particles()
     {
     }
 
@@ -2370,33 +2616,15 @@ public:
     virtual s32 func_slot18(s32 capacity, void* output);
 };
 
-/** Partial FieldClass158720 with vtable D_1583E0 in main data. */
-class FieldClass1583E0 : public FieldClass158720
+/** Partial FieldGridEmitter60 with vtable D_1583E0 in main data: kind-0 particles of shape 4, which stay where they are emitted. */
+class FieldKind0Shape4Particles : public FieldGridEmitter60
 {
 public:
-    FieldClass1583E0()
+    FieldKind0Shape4Particles()
     {
     }
 
-    virtual ~FieldClass1583E0()
-    {
-    }
-
-    // Grid slot overrides; their bodies are still free functions at the slot addresses.
-    virtual s32 func_slot18(s32 capacity, void* output);
-
-    virtual void func_slot2c();
-};
-
-/** Partial FieldClass158720 with vtable D_158650 in main data. */
-class FieldClass158650 : public FieldClass158720
-{
-public:
-    FieldClass158650()
-    {
-    }
-
-    virtual ~FieldClass158650()
+    virtual ~FieldKind0Shape4Particles()
     {
     }
 
@@ -2406,75 +2634,93 @@ public:
     virtual void func_slot2c();
 };
 
-/** Partial FieldClass1577B0 with vtable D_1576E0 in main data. */
-class FieldClass1576E0 : public FieldClass1577B0
+/** Partial FieldGridEmitter60 with vtable D_158650 in main data: kind-0 particles, which stay where they are emitted. */
+class FieldKind0Particles : public FieldGridEmitter60
 {
 public:
-    FieldClass1576E0()
+    FieldKind0Particles()
     {
     }
 
-    virtual ~FieldClass1576E0()
+    virtual ~FieldKind0Particles()
+    {
+    }
+
+    // Grid slot overrides; their bodies are still free functions at the slot addresses.
+    virtual s32 func_slot18(s32 capacity, void* output);
+
+    virtual void func_slot2c();
+};
+
+/** Partial FieldKind4Particles with vtable D_1576E0 in main data. */
+class FieldScaledKind4Particles : public FieldKind4Particles
+{
+public:
+    FieldScaledKind4Particles()
+    {
+    }
+
+    virtual ~FieldScaledKind4Particles()
     {
     }
 
     FieldEmitterScaleTrack scale;
 };
 
-/** Partial FieldClass157A20 with vtable D_157950 in main data. */
-class FieldClass157950 : public FieldClass157A20
+/** Partial FieldKind3Particles with vtable D_157950 in main data. */
+class FieldScaledKind3Particles : public FieldKind3Particles
 {
 public:
-    FieldClass157950()
+    FieldScaledKind3Particles()
     {
     }
 
-    virtual ~FieldClass157950()
+    virtual ~FieldScaledKind3Particles()
     {
     }
 
     FieldEmitterScaleTrack scale;
 };
 
-/** Partial FieldClass157D60 with vtable D_157C90 in main data. */
-class FieldClass157C90 : public FieldClass157D60
+/** Partial FieldKind2Particles with vtable D_157C90 in main data. */
+class FieldScaledKind2Particles : public FieldKind2Particles
 {
 public:
-    FieldClass157C90()
+    FieldScaledKind2Particles()
     {
     }
 
-    virtual ~FieldClass157C90()
+    virtual ~FieldScaledKind2Particles()
     {
     }
 
     FieldEmitterScaleTrack scale;
 };
 
-/** Partial FieldClass1580A0 with vtable D_157FD0 in main data. */
-class FieldClass157FD0 : public FieldClass1580A0
+/** Partial FieldKind1Particles with vtable D_157FD0 in main data. */
+class FieldScaledKind1Particles : public FieldKind1Particles
 {
 public:
-    FieldClass157FD0()
+    FieldScaledKind1Particles()
     {
     }
 
-    virtual ~FieldClass157FD0()
+    virtual ~FieldScaledKind1Particles()
     {
     }
 
     FieldEmitterScaleTrack scale;
 };
 
-/** Partial FieldClass1583E0 with vtable D_158310 in main data. */
-class FieldClass158310 : public FieldClass1583E0
+/** Partial FieldKind0Shape4Particles with vtable D_158310 in main data. */
+class FieldScaledKind0Shape4Particles : public FieldKind0Shape4Particles
 {
 public:
-    FieldClass158310()
+    FieldScaledKind0Shape4Particles()
     {
     }
 
-    virtual ~FieldClass158310()
+    virtual ~FieldScaledKind0Shape4Particles()
     {
     }
 
@@ -2484,15 +2730,15 @@ public:
     FieldEmitterScaleTrack scale;
 };
 
-/** Partial FieldClass158650 with vtable D_158580 in main data. */
-class FieldClass158580 : public FieldClass158650
+/** Partial FieldKind0Particles with vtable D_158580 in main data. */
+class FieldScaledKind0Particles : public FieldKind0Particles
 {
 public:
-    FieldClass158580()
+    FieldScaledKind0Particles()
     {
     }
 
-    virtual ~FieldClass158580()
+    virtual ~FieldScaledKind0Particles()
     {
     }
 
@@ -2502,15 +2748,15 @@ public:
     FieldEmitterScaleTrack scale;
 };
 
-/** Partial FieldClass1576E0 with vtable D_157610 in main data. */
-class FieldClass157610 : public FieldClass1576E0
+/** Partial FieldScaledKind4Particles with vtable D_157610 in main data. */
+class FieldSceneKind4Particles : public FieldScaledKind4Particles
 {
 public:
-    FieldClass157610()
+    FieldSceneKind4Particles()
     {
     }
 
-    virtual ~FieldClass157610();
+    virtual ~FieldSceneKind4Particles();
 
     // Grid slot overrides; their bodies are still free functions at the slot addresses.
     virtual void advance_into_batch(s32 capacity, void* output, s32 preserve_row_vector);
@@ -2522,18 +2768,18 @@ public:
      * @param rows Cell count.
      * @param columns Secondary elements per cell plus one.
      */
-    void func_002954A0(s32 rows, s32 columns);
+    void resize_on_default_heap(s32 rows, s32 columns);
 };
 
-/** Partial FieldClass157950 with vtable D_157880 in main data. */
-class FieldClass157880 : public FieldClass157950
+/** Partial FieldScaledKind3Particles with vtable D_157880 in main data. */
+class FieldSceneKind3Particles : public FieldScaledKind3Particles
 {
 public:
-    FieldClass157880()
+    FieldSceneKind3Particles()
     {
     }
 
-    virtual ~FieldClass157880();
+    virtual ~FieldSceneKind3Particles();
 
     // Grid slot overrides; their bodies are still free functions at the slot addresses.
     virtual void advance_into_batch(s32 capacity, void* output, s32 preserve_row_vector);
@@ -2545,21 +2791,21 @@ public:
      * @param rows Cell count.
      * @param columns Secondary elements per cell plus one.
      */
-    void func_00295600(s32 rows, s32 columns);
+    void resize_on_default_heap(s32 rows, s32 columns);
 };
 
 /**
- * Partial FieldClass158930 with vtable D_173F80 in main data (a Lib-region vtable; its destructor
+ * Partial FieldScriptedParticles with vtable D_173F80 in main data (a Lib-region vtable; its destructor
  * slot points to the Lib copy at 0x441600).
  */
-class FieldClass173F80 : public FieldClass158930
+class FieldScaledScriptedParticles : public FieldScriptedParticles
 {
 public:
-    FieldClass173F80()
+    FieldScaledScriptedParticles()
     {
     }
 
-    virtual ~FieldClass173F80()
+    virtual ~FieldScaledScriptedParticles()
     {
     }
 
@@ -2571,15 +2817,15 @@ public:
     FieldEmitterScaleTrack scale;
 };
 
-/** Partial FieldClass173F80 with vtable D_157540 in main data. */
-class FieldClass157540 : public FieldClass173F80
+/** Partial FieldScaledScriptedParticles with vtable D_157540 in main data. */
+class FieldSceneScriptedParticles : public FieldScaledScriptedParticles
 {
 public:
-    FieldClass157540()
+    FieldSceneScriptedParticles()
     {
     }
 
-    virtual ~FieldClass157540();
+    virtual ~FieldSceneScriptedParticles();
 
     // Grid slot overrides; their bodies are still free functions at the slot addresses.
     virtual void advance_into_batch(s32 capacity, void* output, s32 preserve_row_vector);
@@ -2591,18 +2837,18 @@ public:
      * @param rows Cell count.
      * @param columns Secondary elements per cell plus one.
      */
-    void func_00295340(s32 rows, s32 columns);
+    void resize_on_default_heap(s32 rows, s32 columns);
 };
 
-/** Partial FieldClass157C90 with vtable D_157BC0 in main data. */
-class FieldClass157BC0 : public FieldClass157C90
+/** Partial FieldScaledKind2Particles with vtable D_157BC0 in main data. */
+class FieldSceneKind2Particles : public FieldScaledKind2Particles
 {
 public:
-    FieldClass157BC0()
+    FieldSceneKind2Particles()
     {
     }
 
-    virtual ~FieldClass157BC0();
+    virtual ~FieldSceneKind2Particles();
 
     // Grid slot overrides; their bodies are still free functions at the slot addresses.
     virtual void advance_into_batch(s32 capacity, void* output, s32 preserve_row_vector);
@@ -2614,18 +2860,18 @@ public:
      * @param rows Cell count.
      * @param columns Secondary elements per cell plus one.
      */
-    void func_00295760(s32 rows, s32 columns);
+    void resize_on_default_heap(s32 rows, s32 columns);
 };
 
-/** Partial FieldClass157FD0 with vtable D_157F00 in main data. */
-class FieldClass157F00 : public FieldClass157FD0
+/** Partial FieldScaledKind1Particles with vtable D_157F00 in main data. */
+class FieldSceneKind1Particles : public FieldScaledKind1Particles
 {
 public:
-    FieldClass157F00()
+    FieldSceneKind1Particles()
     {
     }
 
-    virtual ~FieldClass157F00();
+    virtual ~FieldSceneKind1Particles();
 
     // Grid slot overrides; their bodies are still free functions at the slot addresses.
     virtual void advance_into_batch(s32 capacity, void* output, s32 preserve_row_vector);
@@ -2637,18 +2883,18 @@ public:
      * @param rows Cell count.
      * @param columns Secondary elements per cell plus one.
      */
-    void func_002958C0(s32 rows, s32 columns);
+    void resize_on_default_heap(s32 rows, s32 columns);
 };
 
-/** Partial FieldClass158310 with vtable D_158240 in main data. */
-class FieldClass158240 : public FieldClass158310
+/** Partial FieldScaledKind0Shape4Particles with vtable D_158240 in main data. */
+class FieldSceneKind0Shape4Particles : public FieldScaledKind0Shape4Particles
 {
 public:
-    FieldClass158240()
+    FieldSceneKind0Shape4Particles()
     {
     }
 
-    virtual ~FieldClass158240();
+    virtual ~FieldSceneKind0Shape4Particles();
 
     // Grid slot overrides; their bodies are still free functions at the slot addresses.
     virtual void advance_into_batch(s32 capacity, void* output, s32 preserve_row_vector);
@@ -2660,18 +2906,18 @@ public:
      * @param rows Cell count.
      * @param columns Secondary elements per cell plus one.
      */
-    void func_00295A20(s32 rows, s32 columns);
+    void resize_on_default_heap(s32 rows, s32 columns);
 };
 
-/** Partial FieldClass158580 with vtable D_1584B0 in main data. */
-class FieldClass1584B0 : public FieldClass158580
+/** Partial FieldScaledKind0Particles with vtable D_1584B0 in main data. */
+class FieldSceneKind0Particles : public FieldScaledKind0Particles
 {
 public:
-    FieldClass1584B0()
+    FieldSceneKind0Particles()
     {
     }
 
-    virtual ~FieldClass1584B0();
+    virtual ~FieldSceneKind0Particles();
 
     // Grid slot overrides; their bodies are still free functions at the slot addresses.
     virtual void advance_into_batch(s32 capacity, void* output, s32 preserve_row_vector);
@@ -2683,7 +2929,7 @@ public:
      * @param rows Cell count.
      * @param columns Secondary elements per cell plus one.
      */
-    void func_00295BA0(s32 rows, s32 columns);
+    void resize_on_default_heap(s32 rows, s32 columns);
 };
 
 #endif

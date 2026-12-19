@@ -4,60 +4,65 @@
 #include "types.h"
 #include "overlays/1067-00/particle_effects.h"
 
-class FieldClass154F30;
-class FieldClass1550E8;
-class FieldClass1552E0;
+class FieldPrecipitationGrid;
+class FieldPrecipitationCell;
+class FieldPrecipitationCellArray;
 struct FieldVec4A;
 struct FieldVec4B;
 
 /** Partial receiver storing a resource descriptor and records. */
-typedef struct FieldResourceOwner273720
+typedef struct FieldAnimatedPrecipitationBatchView
 {
-    void func_00275AD0(FieldGridFrameHeader* header, FieldGridFrameRecord* records);
+    /**
+     * @brief Store a frame resource and note whether it has a single frame.
+     * @param header Frame header.
+     * @param records Frame records.
+     */
+    void bind_precipitation_frames(FieldGridFrameHeader* header, FieldGridFrameRecord* records);
 
     u8 unk00[0x2C];
-    FieldGridFrameHeader* unk2C;
-    FieldGridFrameRecord* unk30;
-    u8 unk34;
-} FieldResourceOwner273720;
+    FieldGridFrameHeader* frame_header;
+    FieldGridFrameRecord* frame_records;
+    u8 skip_frame_playback;
+} FieldAnimatedPrecipitationBatchView;
 
 /**
- * @brief Report the receiver's fixed classification mask.
+ * @brief Report the cell features the emitters may fill in.
  * @param object Receiver to inspect.
  * @return The mask 0x3.
  */
-u32 func_002737A0(void* object);
+u32 precipitation_feature_mask(void* object);
 
 /**
- * @brief Report the fixed float value for this receiver.
+ * @brief Report how far the cells reach past their positions; image models add it to their bounds.
  * @param object Receiver to inspect.
- * @return Always 2500.0f.
+ * @return Always 2500.
  */
-float func_002737C0(void* object);
+float precipitation_bounds_padding(void* object);
 
 /**
- * @brief Report that this receiver supports the callback condition.
+ * @brief Report whether the cells changed since the last pass.
  * @param object Receiver to inspect.
  * @return Always true.
  */
-bool func_002737E0(void* object);
+bool precipitation_cells_changed(void* object);
 
 /**
- * @brief Leave the callback's buffer unchanged.
+ * @brief Do nothing in place of writing the batch's second stream.
  * @param object Callback receiver.
  * @param count Number of entries supplied by the caller.
  * @param buffer Scratch buffer supplied by the caller.
  * @param flag Callback option flag.
  */
-void func_00273F20(void* object, s32 count, void* buffer, bool flag);
+void precipitation_skip_second_stream(void* object, s32 count, void* buffer, bool flag);
 
 /**
- * @brief Leave resource binding unchanged for the default callback.
+ * @brief Take a frame header and records without keeping them.
  * @param object Callback receiver.
  * @param header Resource header supplied by the caller.
  * @param records Resource records supplied by the caller.
  */
-void func_00275B50(void* object, FieldGridFrameHeader* header, FieldGridFrameRecord* records);
+void precipitation_ignore_frames(void* object, FieldGridFrameHeader* header, FieldGridFrameRecord* records);
 
 /**
  * @brief Leave the receiver unchanged for the scalar callback.
@@ -67,11 +72,11 @@ void func_00275B50(void* object, FieldGridFrameHeader* header, FieldGridFrameRec
 void func_00275C70(void* object, float value);
 
 /**
- * @brief Return the fixed value 0.
+ * @brief Report the value handed back with a claimed cell.
  * @param object Receiver or first argument; unused.
- * @return Always 0.
+ * @return Always zero.
  */
-s32 func_00275B10(void* object);
+s32 precipitation_cell_value(void* object);
 
 /**
  * @brief Perform no work.
@@ -124,140 +129,148 @@ void func_00275C90(void* object);
 void func_00275CA0(void* object);
 
 /**
- * @brief Perform no work.
+ * @brief Do nothing when the image model clears its image.
  * @param object Receiver or first argument; unused.
  */
-void func_00275D00(void* object);
+void precipitation_on_image_cleared(void* object);
 
-/** Complete 128-byte grid element with vtable D_1550E8 in main data; its frame motion state is at 0x30. */
-class FieldClass1550E8 : public FieldGridElement, public FieldCellVectors1550E8, public FieldGridFrameMotion
+/** Complete 128-byte falling sprite cell with vtable D_1550E8 in main data; its frame motion state is at 0x30. */
+class FieldPrecipitationCell : public FieldGridElement, public FieldCellPositionColor, public FieldGridFrameMotion
 {
 public:
     /** @brief Start with a zero vector and a zero scalar. */
-    FieldClass1550E8();
+    FieldPrecipitationCell();
 
-    virtual ~FieldClass1550E8();
+    virtual ~FieldPrecipitationCell();
 
-    FieldVec4A unk60;
-    float unk70;
-    float unk74;
-    float unk78;
-    u8 unk7C;
+    FieldVec4A velocity;
+    float floor;
+    float size;
+    float life;
+    u8 variant;
 };
 
-/** 0x30-byte output record of the FieldClass154F30 cell pass. */
-struct FieldCellOutput154F30
-{
-    FieldVec4B unk00;
-    FieldVec4B unk10;
-    FieldVec4B unk20;
-};
-
-/** Image model made by FieldClass1552A0, with a scale after the Lib model. */
-class FieldClass155000 : public LibObject1751A0
+/** Image model made by FieldPrecipitationEffect, with a scale after the Lib model. */
+class FieldScaledImageModel : public LibObject1751A0
 {
 public:
     /** @brief Construct the model with a unit scale. */
-    FieldClass155000()
+    FieldScaledImageModel()
     {
-        unkaf0 = 1.0f;
+        sprite_scale = 1.0f;
     }
 
-    virtual ~FieldClass155000();
+    virtual ~FieldScaledImageModel();
 
-    float unkaf0;
+    float sprite_scale;
 };
 
-/** Partial FieldParticleEffect with vtable D_1552A0 in main data and two extra linked image models. */
-class FieldClass1552A0 : public FieldParticleEffect
+enum
+{
+    GRID_EFFECT_EXTRA_MODEL_COUNT = 2
+};
+
+/**
+ * Partial FieldParticleEffect with vtable D_1552A0 in main data: sprites spawned around the camera focus, or a fixed
+ * centre, falling with wind drift and fading once below a floor height; drawn by a main and two extra image models.
+ */
+class FieldPrecipitationEffect : public FieldParticleEffect
 {
 public:
     /** @brief Start with one step, an unset position and no extra image models. */
-    FieldClass1552A0()
+    FieldPrecipitationEffect()
     {
-        unk28 = 1;
-        unk2c = 1.0f;
-        unk30.x = 0.0f;
-        unk30.y = 0.0f;
-        unk44 = 0.0f;
-        unk30.z = 5.0f;
-        unk48 = 0.0f;
-        unk68_0 = false;
-        unk68_1 = false;
-        unk60[0] = 0;
-        unk60[1] = 0;
+        spawn_count = 1;
+        primitive_scale = 1.0f;
+        ramp_and_wind.x = 0.0f;
+        ramp_and_wind.y = 0.0f;
+        floor_height = 0.0f;
+        ramp_and_wind.z = 5.0f;
+        start_delay = 0.0f;
+        use_fixed_centre = false;
+        land_on_ground = false;
+        extra_models[0] = 0;
+        extra_models[1] = 0;
         key = 0;
     }
 
     /** @brief Release both extra image models, then destroy the object. */
-    virtual ~FieldClass1552A0();
+    virtual ~FieldPrecipitationEffect();
 
     /** @brief Create the linked objects once the field has a current object, then run the queued steps after the delay. */
     virtual void update();
 
     /** @brief Step the effect: move its cells about with random spread and claim grid cells for them. */
-    virtual void func_slot20();
+    virtual void emit_step();
 
     /** @brief Create the grid for this object. */
-    virtual void func_slot30();
+    virtual void create_grid();
 
     /**
      * @brief Create and attach the linked image model and the two extra ones.
      * @return The linked image model.
      */
-    virtual LibObject1751A0* func_slot34();
+    virtual LibObject1751A0* create_model();
 
     /**
-     * @brief Set up the linked image model: primitive valued by the sign of unk2c, fog on, flags, and FISP image 0.
+     * @brief Set up the linked image model: primitive scaled by primitive_scale (its sign picks the mode), fog on, flags,
+     *        and FISP image 0.
      * @param target Linked image model.
      */
-    virtual void func_slot1c(LibObject1751A0* target);
+    virtual void setup_model(LibObject1751A0* target);
 
     /**
      * @brief Report the fixed value.
      * @return Always 240.
      */
-    virtual s32 func_slot24();
+    virtual s32 prewarm_step_count();
 
     /** @brief Release both extra image models, the linked image model and any unborrowed grid. */
-    virtual void func_slot28();
+    virtual void release_model_and_grid();
 
     /**
      * @brief Set or clear bit 0 of the draw flags of every linked image model.
      * @param enabled Nonzero to set the flag.
      */
-    virtual void func_slot3c(s32 enabled);
+    virtual void set_hidden(s32 enabled);
 
-    s32 unk28;
-    float unk2c;
-    FieldVec4A unk30;
-    float unk40;
-    float unk44;
-    float unk48;
+    s32 spawn_count;
+    float primitive_scale;
+    FieldVec4A ramp_and_wind;
+    float wind_heading;
+    float floor_height;
+    float start_delay;
     u8 unk4c[4];
-    FieldVec4A unk50;
-    LibObject1751A0* unk60[2];
-    u8 unk68_0 : 1;
-    u8 unk68_1 : 1;
+    FieldVec4A fixed_centre;
+    LibObject1751A0* extra_models[GRID_EFFECT_EXTRA_MODEL_COUNT];
+    u8 use_fixed_centre : 1;
+    u8 land_on_ground : 1;
     u8 unk68_2_7 : 6;
 };
 
-/** Partial grid of FieldClass1550E8 cells with vtable D_1552E0 in main data. */
-class FieldClass1552E0 : public FieldGrid
+/** Partial grid of FieldPrecipitationCell cells with vtable D_1552E0 in main data. */
+class FieldPrecipitationCellArray : public FieldGrid
 {
 public:
     /** @brief Start with no storage. */
-    FieldClass1552E0();
+    FieldPrecipitationCellArray();
 
     /** @brief Release the cells, the bit set and the secondary elements. */
-    virtual ~FieldClass1552E0();
+    virtual ~FieldPrecipitationCellArray();
 
     // FieldGrid slot override; its body is still a free function at the slot address.
     virtual s32 selected_cell();
 
-    void func_00275B20();
+    /**
+     * @brief Do nothing when an image model finishes a draw pass.
+     */
+    void finish_pass();
 
-    float func_00275B30();
+    /**
+     * @brief Report how far the cells reach past their positions; image models add it to their bounds.
+     * @return Always 100.
+     */
+    float batch_bounds_padding();
 
     /**
      * @brief Leave the receiver unchanged for the default scalar callback.
@@ -283,6 +296,10 @@ public:
      */
     void func_00275B80(float value);
 
+    /**
+     * @brief Report the default value.
+     * @return Always zero.
+     */
     s32 func_00275BA0();
 
     /**
@@ -297,6 +314,10 @@ public:
      */
     void func_00275BC0(u8 value);
 
+    /**
+     * @brief Report the default value.
+     * @return Always zero.
+     */
     s32 func_00275BE0();
 
     /**
@@ -329,6 +350,10 @@ public:
      */
     float func_00275C80();
 
+    /**
+     * @brief Report the default byte value.
+     * @return Always zero.
+     */
     u8 func_00275CB0();
 
     /**
@@ -355,25 +380,56 @@ public:
      */
     float func_00275CF0();
 
-    FieldClass1550E8* func_00275D70(s32 index);
+    /**
+     * @brief Return a cell.
+     * @param index Cell index.
+     * @return The cell.
+     */
+    FieldPrecipitationCell* cell(s32 index);
 
-    FieldObject154E60* func_00275D80(s32 row, s32 column);
+    /**
+     * @brief Return a secondary element of a cell.
+     * @param row Cell index.
+     * @param column Secondary element index within the cell.
+     * @return The element.
+     */
+    FieldGridSubElementData* sub_element_at(s32 row, s32 column);
 
-    FieldGridBitset* func_00275DA0();
+    /**
+     * @brief Return the bit set of live cells.
+     * @return The bit set.
+     */
+    FieldGridBitset* get_live_cells();
 
-    s32 func_00275DB0();
+    /**
+     * @brief Report the cell count.
+     * @return The row count.
+     */
+    s32 get_cell_count();
 
-    s32 func_00275DC0();
+    /**
+     * @brief Report the column count: secondary elements per cell plus one.
+     * @return The column count.
+     */
+    s32 get_columns();
 
-    u32 func_00275DD0();
+    /**
+     * @brief Report the cell features the emitters may fill in.
+     * @return The mask 0x20.
+     */
+    u32 feature_mask();
 
-    bool func_00275DE0();
+    /**
+     * @brief Report whether the cells are allocated.
+     * @return True once the grid has cells.
+     */
+    bool has_storage();
 
     /**
      * @brief Copy another grid's size and reallocate this grid to match.
      * @param other Grid whose size is copied.
      */
-    void copy_settings(const FieldClass1552E0* other);
+    void copy_settings(const FieldPrecipitationCellArray* other);
 
     /**
      * @brief Reallocate the cells, the bit set and the secondary elements for a new size.
@@ -382,45 +438,49 @@ public:
      */
     void resize(s32 rows, s32 columns);
 
-    float func_00276460();
+    /**
+     * @brief Report how far the cells reach past their positions; image models add it to their bounds.
+     * @return Always one.
+     */
+    float bounds_padding();
 
-    FieldClass1550E8* unk14;
-    FieldClass1550E8* unk18;
-    FieldGridBitset* unk1C;
-    FieldObject154E60* unk20;
-    FieldGridSubElement* unk24;
+    FieldPrecipitationCell* cells;
+    FieldPrecipitationCell* cell_storage;
+    FieldGridBitset* live_cells;
+    FieldGridSubElementData* sub_elements;
+    FieldGridSubElement* sub_element_storage;
 };
 
-/** Partial FieldClass1552E0 with vtable D_155100 in main data. */
-class FieldClass155100 : public FieldClass1552E0
+/** Partial FieldPrecipitationCellArray with vtable D_155100 in main data. */
+class FieldPrecipitationBatch : public FieldPrecipitationCellArray
 {
 public:
-    /** @brief Clear the count. */
-    FieldClass155100()
+    /** @brief Start the cursor at the first row. */
+    FieldPrecipitationBatch()
     {
-        unk28 = 0;
+        cursor = 0;
     }
 
-    virtual ~FieldClass155100()
+    virtual ~FieldPrecipitationBatch()
     {
     }
 
-    s32 unk28;
+    s32 cursor;
 };
 
-/** Partial FieldClass155100 with vtable D_1551D0 in main data. */
-class FieldClass1551D0 : public FieldClass155100
+/** Partial FieldPrecipitationBatch with vtable D_1551D0 in main data. */
+class FieldAnimatedPrecipitationBatch : public FieldPrecipitationBatch
 {
 public:
     /** @brief Start with no frame resource. */
-    FieldClass1551D0()
+    FieldAnimatedPrecipitationBatch()
     {
         frame_header = 0;
         frame_records = 0;
         skip_frame_playback = 0;
     }
 
-    virtual ~FieldClass1551D0()
+    virtual ~FieldAnimatedPrecipitationBatch()
     {
     }
 
@@ -437,20 +497,20 @@ public:
     u8 skip_frame_playback;
 };
 
-/** Complete 0xF0-byte FieldClass1551D0 with vtable D_154F30 in main data. */
-class FieldClass154F30 : public FieldClass1551D0
+/** Complete 0xF0-byte FieldAnimatedPrecipitationBatch with vtable D_154F30 in main data: falling sprite cells and floor areas. */
+class FieldPrecipitationGrid : public FieldAnimatedPrecipitationBatch
 {
 public:
     /** @brief Start enabled with a 128.0 extent. */
-    FieldClass154F30()
+    FieldPrecipitationGrid()
     {
-        unk04 = 1;
-        unk38 = 0.0f;
-        unkE0 = 0;
-        unkE4 = 128.0f;
+        track_bounds = 1;
+        default_height = 0.0f;
+        area_count = 0;
+        sprite_scale = 128.0f;
     }
 
-    virtual ~FieldClass154F30();
+    virtual ~FieldPrecipitationGrid();
 
     // FieldGrid slot overrides; their bodies are still free functions at the slot addresses.
     virtual void func_slot0c();
@@ -461,7 +521,7 @@ public:
      * @brief Move the live cells by their velocity, copy them into an output batch with the column offsets applied,
      *        grow the vf26/vf27 bounds and retire cells whose time runs out above their height limit.
      * @param capacity Output budget, counted in steps of the column count.
-     * @param output FieldCellOutput154F30 records, one per column.
+     * @param output FieldParticleOutput records, one per column.
      * @return Entries used.
      */
     virtual s32 func_slot18(s32 capacity, void* output);
@@ -498,7 +558,11 @@ public:
 
     virtual void resize(s32 rows, s32 columns);
 
-    void func_002737B0(const FieldFloatSourceAF0* source);
+    /**
+     * @brief Restart the row cursor and take the sprite scale from an image model.
+     * @param source Image model whose scale is copied.
+     */
+    void reset_cursor(const FieldScaledImageModelView* source);
 
     /**
      * @brief Find the height of the first area holding a point.
@@ -509,24 +573,24 @@ public:
     {
         if (point != 0)
         {
-            for (s32 i = 0; i < unkE0; i++)
+            for (s32 i = 0; i < area_count; i++)
             {
-                if (unk40[i].x <= point->x && unk40[i].y <= point->z && unk40[i].z > point->x && unk40[i].w > point->z)
+                if (this->area_bounds[i].x <= point->x && this->area_bounds[i].y <= point->z && this->area_bounds[i].z > point->x && area_bounds[i].w > point->z)
                 {
-                    return unkC0[i];
+                    return area_heights[i];
                 }
             }
         }
 
-        return unk38;
+        return default_height;
     }
 
-    float unk38;
+    float default_height;
     u8 unk3C[4];
-    FieldVec4A unk40[8];
-    float unkC0[8];
-    u8 unkE0;
-    float unkE4;
+    FieldVec4A area_bounds[8];
+    float area_heights[8];
+    u8 area_count;
+    float sprite_scale;
 };
 
 #endif

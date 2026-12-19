@@ -4,7 +4,7 @@
 #include "types.h"
 #include "overlays/lib/scene.h"
 
-class FieldClass1515D0;
+class FieldShapeResource;
 struct FieldShapeOwner18;
 struct FieldShapeRecord20;
 class LibTransformOwner;
@@ -82,7 +82,7 @@ s32 func_0045C350(float* near_fraction, float* far_fraction, float direction, fl
  * @param storage Shape resource storage.
  * @param manager Entry table searched for the shape names.
  */
-void func_0045B110(FieldClass1515D0* storage, LibScene* manager);
+void func_0045B110(FieldShapeResource* storage, LibScene* manager);
 
 /**
  * @brief Bind shape storage to a resource, freeing the previous one unless it was borrowed, and find its attribute
@@ -91,7 +91,7 @@ void func_0045B110(FieldClass1515D0* storage, LibScene* manager);
  * @param resource Resource chunks; the storage borrows them.
  * @return One when an attribute chunk was found, otherwise zero.
  */
-s32 func_0045B210(FieldClass1515D0* storage, void* resource);
+s32 func_0045B210(FieldShapeResource* storage, void* resource);
 
 /**
  * @brief Return one child of a shape.
@@ -217,9 +217,9 @@ s32 func_0045EBD0(FieldShapeOwner18* first, FieldShapeOwner18* second);
 /** Flags and identifier of a FieldShapeRecord20, at its offset 0xC. */
 struct FieldShapeRecordInfo
 {
-    u8 unk00_0_3 : 4;
-    u8 unk00_4 : 1;
-    u8 unk00_5 : 1;
+    u8 shape_type : 4;
+    u8 every_third_frame : 1;
+    u8 is_last : 1;
     u8 unk00_6 : 1;
     u16 unk00_7_15 : 9;
     u16 unk02;
@@ -243,8 +243,8 @@ struct FieldShapeRecord20
     float unk00;
     float unk04;
     float unk08;
-    FieldShapeRecordInfo unk0c;
-    FieldVec4A unk10;
+    FieldShapeRecordInfo info;
+    FieldVec4A centre;
 };
 
 struct LibVector4;
@@ -271,14 +271,14 @@ struct FieldShapeOwner18
      */
     void func_0045F2B0(FieldShapeOwner18* second);
 
-    FieldShapeOwner18* unk00;
-    LibTransformOwner* unk04;
+    FieldShapeOwner18* children;
+    LibTransformOwner* transform;
     u8 unk08[2];
-    u8 unk0a;
-    u8 unk0b;
-    s16 unk0c;
-    s16 unk0e;
-    FieldVec4A unk10;
+    u8 flags;
+    u8 kind;
+    s16 entry_index;
+    s16 record_index;
+    FieldVec4A bounding_sphere;
 
     /**
      * @brief Test whether this is the last shape of its sibling run.
@@ -286,7 +286,7 @@ struct FieldShapeOwner18
      */
     bool is_last() const
     {
-        if (unk0a & 0x20)
+        if (flags & 0x20)
         {
             return true;
         }
@@ -305,7 +305,7 @@ struct FieldShapeState10
 struct FieldShapeEntry14
 {
     u32 unk00;
-    FieldShapeState10 unk04;
+    FieldShapeState10 state;
 };
 
 /** Shape data header: the name entry array and the shape-record array, offsets until the data is bound. */
@@ -316,8 +316,8 @@ struct FieldShapeData10
     s16 shape_count;
     s16 unk04;
     u8 unk06[2];
-    FieldShapeEntry14* unk08;
-    FieldShapeRecord20* unk0c;
+    FieldShapeEntry14* entries;
+    FieldShapeRecord20* records;
 };
 
 /** Fixed attribute payload header; the shape descriptors follow it. */
@@ -332,7 +332,7 @@ struct FieldShapeData30
  * Partial 16-byte class with vtable D_1515D0 in main data. Its vtable pointer
  * follows its data at offset 0xC.
  */
-class FieldClass1515D0
+class FieldShapeResource
 {
 public:
     /**
@@ -359,24 +359,24 @@ public:
     void func_0045B0E0(s32 id, s32 flag);
 
     /** @brief Initialize empty owned resource storage. */
-    FieldClass1515D0()
+    FieldShapeResource()
     {
-        unk08 = 0;
-        unk04 = 0;
-        unk00 = 0;
+        borrowed = 0;
+        buffer = 0;
+        data = 0;
     }
 
-    FieldShapeData30* unk00;
-    void* unk04;
-    u8 unk08;
+    FieldShapeData30* data;
+    void* buffer;
+    u8 borrowed;
     u8 unk09[3];
 
     /** @brief Release the buffer when this object owns its storage. */
-    virtual ~FieldClass1515D0()
+    virtual ~FieldShapeResource()
     {
-        if (!unk08)
+        if (!borrowed)
         {
-            ::operator delete(unk04);
+            ::operator delete(buffer);
         }
     }
 };

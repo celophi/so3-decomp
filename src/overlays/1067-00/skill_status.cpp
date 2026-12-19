@@ -7,12 +7,11 @@
 #include "main/heap.h"
 #include "overlays/lib/tooltip_frame.h"
 
-struct FieldState100
+/** SkillStatusAttachment's text widget seen through its text and packet fields. */
+struct SkillStatusTextView
 {
-    /**
-     * @brief Clear an inactive state flag or activate once.
-     */
-    void func_002C0390();
+    /** @brief Build the text packet once while there is text; without text, mark it unbuilt. */
+    void build_text_packet();
 
     u8 pad[0x3B];
     u8 unk3b;
@@ -24,29 +23,28 @@ struct FieldState100
     s32 unk100;
 };
 
-void func_462320(FieldState100* state, s32, s32);
+void func_462320(SkillStatusTextView* state, s32, s32);
 
-struct FieldProgressState
+/** SkillStatusAttachment seen through its container alpha and fade state. */
+struct SkillStatusFadeView
 {
-    /**
-     * @brief Advance a progress value while its mode is active.
-     */
-    void func_002BFF40();
+    /** @brief While fading in, raise the alpha to opaque over one second. */
+    void step_fade_in();
 
     u8 pad00[0xCE];
-    u8 changed;
+    u8 alpha_changed;
     u8 padCF[0x11];
-    float progress;
+    float alpha;
     u8 padE4[0x174];
-    u16 mode;
+    u16 fade_state;
 };
 
 /** Partial LibWidget panel with vtable D_159FE0 in main data. */
-class FieldClass159FE0 : public LibWidget
+class SkillStatusPanel : public LibWidget
 {
 public:
     /** @brief Release the widget storage and destroy its base. */
-    virtual ~FieldClass159FE0()
+    virtual ~SkillStatusPanel()
     {
     }
 
@@ -57,11 +55,11 @@ public:
 };
 
 /** Partial LibTextWidget text widget with vtable D_15A010 in main data. */
-class FieldClass15A010 : public LibTextWidget
+class SkillStatusText : public LibTextWidget
 {
 public:
     /** @brief Destroy the object. */
-    virtual ~FieldClass15A010()
+    virtual ~SkillStatusText()
     {
     }
 };
@@ -80,10 +78,18 @@ public:
     u8 initialize();
 
     u32 resource_source;
-    FieldClass159FE0 panel;
+    SkillStatusPanel panel;
     u8 unk140[4];
-    FieldClass15A010 text;
+    SkillStatusText text;
     u16 fade_state;
+};
+
+static const float OPAQUE_ALPHA = 128.0f;
+
+enum SkillStatusFade
+{
+    SKILL_STATUS_STILL = 0,
+    SKILL_STATUS_FADING_IN = 1
 };
 
 /** @brief Release the embedded widgets and container. */
@@ -91,19 +97,19 @@ SkillStatusAttachment::~SkillStatusAttachment()
 {
 }
 
-void FieldProgressState::func_002BFF40()
+void SkillStatusFadeView::step_fade_in()
 {
-    if (mode == 1)
+    if (fade_state == SKILL_STATUS_FADING_IN)
     {
-        progress += 128.0f * g_field_runtime->rate;
+        alpha += OPAQUE_ALPHA * g_field_runtime->rate;
 
-        if (progress >= 128.0f)
+        if (alpha >= OPAQUE_ALPHA)
         {
-            progress = 128.0f;
-            mode = 0;
+            alpha = OPAQUE_ALPHA;
+            fade_state = SKILL_STATUS_STILL;
         }
 
-        changed = 1;
+        alpha_changed = 1;
     }
 }
 
@@ -112,7 +118,7 @@ void FieldProgressState::func_002BFF40()
  * @param panel Panel to set up.
  * @return Whether the storage was allocated.
  */
-static inline bool skill_status_panel_init(FieldClass159FE0* panel)
+static inline bool skill_status_panel_init(SkillStatusPanel* panel)
 {
     u8 allocated = lib_allocate_drawing_storage(&panel->unk40, 0x12);
 
@@ -172,14 +178,13 @@ u8 SkillStatusAttachment::initialize()
     text.set_scale(0.9f, 0.9f);
     text.set_glyph_spacing(-1.0f);
     lib_container_attach_widget(this, &text);
-    fade_state = 0;
+    fade_state = SKILL_STATUS_STILL;
     unkab = 0;
     return 1;
 }
 
 /** @brief Build the packet once: a background inset by two pixels, then a two-pixel border on each side. */
-
-void FieldClass159FE0::draw()
+void SkillStatusPanel::draw()
 {
     if (!unk3b)
     {
@@ -228,7 +233,7 @@ void FieldClass159FE0::draw()
     }
 }
 
-void FieldState100::func_002C0390()
+void SkillStatusTextView::build_text_packet()
 {
     if (unk100 == 0)
     {

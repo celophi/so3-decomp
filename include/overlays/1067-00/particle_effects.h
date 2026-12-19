@@ -7,42 +7,66 @@
 #include "overlays/1067-00/grid_frame.h"
 #include "overlays/1067-00/field_loader.h"
 
-class FieldClass156640;
-class FieldClass156710;
-class FieldClass1567E0;
-class FieldClass1568B0;
-class FieldClass156980;
-class FieldClass156A50;
-struct FieldFloatSourceAF0;
-struct FieldObject155C50;
-struct FieldObject155E60;
-struct FieldObject156080;
-struct FieldObject156220;
-struct FieldObject1564D0;
+class FieldSparkParticleArray;
+class FieldDebrisParticleArray;
+class FieldSmokeParticleArray;
+class FieldDustParticleArray;
+class FieldTrailParticleArray;
+class FieldBurstParticleArray;
+struct FieldScaledImageModelView;
+struct FieldTrailParticleBatchView;
+struct FieldDustParticleBatchView;
+struct FieldSparkParticleBatchView;
+struct FieldSmokeParticleBatchView;
+struct FieldDebrisParticleBatchView;
 struct FieldVec4A;
 struct FieldVec4B;
 
 /** Partial source for the receiver's copied float state. */
-typedef struct FieldFloatSourceAF0
+typedef struct FieldScaledImageModelView
 {
     u8 unk00[0xAF0];
-    float unkAF0;
-} FieldFloatSourceAF0;
+    float sprite_scale;
+} FieldScaledImageModelView;
 
-/** Partial receiver containing its signed iteration count. */
-typedef struct FieldObject1559A0
+/** Slot view of a particle batch, holding its cursor. */
+typedef struct FieldBurstParticleBatchView
 {
-    u32 func_00280620();
+    /**
+     * @brief Report the cell features the emitters may fill in.
+     * @return The mask 3.
+     */
+    u32 feature_mask();
 
-    void func_00280630(FieldFloatSourceAF0* actor);
+    /**
+     * @brief Restart the batch at the first row.
+     * @param model Image model starting the pass; unused.
+     */
+    void reset_cursor(FieldScaledImageModelView* model);
 
-    float func_00280640();
+    /**
+     * @brief Report how far the cells reach past their positions; image models add it to their bounds.
+     * @return Always 2500.
+     */
+    float bounds_padding();
 
-    void func_002826D0();
+    /**
+     * @brief Do nothing when an image model finishes a draw pass.
+     */
+    void finish_pass();
 
-    float func_002826E0();
+    /**
+     * @brief Report how far the cells reach past their positions; image models add it to their bounds.
+     * @return Always 100.
+     */
+    float batch_bounds_padding();
 
-    void func_00282700(FieldGridFrameHeader* header, FieldGridFrameRecord* records);
+    /**
+     * @brief Take a frame header and records without keeping them.
+     * @param header Frame header.
+     * @param records Frame records.
+     */
+    void ignore_frames(FieldGridFrameHeader* header, FieldGridFrameRecord* records);
 
     s32 func_00282750();
 
@@ -57,395 +81,443 @@ typedef struct FieldObject1559A0
     float func_002828A0();
 
     u8 unk00[0x28];
-    s32 unk28;
-} FieldObject1559A0;
+    s32 cursor;
+} FieldBurstParticleBatchView;
 
-/** Partial receiver containing its signed iteration count. */
-typedef struct FieldObject155B80
+/** Slot view of a particle batch, holding its cursor. */
+typedef struct FieldTrailParticlesView
 {
-    u32 func_002808F0();
+    /**
+     * @brief Report the cell features the emitters may fill in.
+     * @return The mask 3.
+     */
+    u32 feature_mask();
 
-    void func_00280900(FieldFloatSourceAF0* actor);
+    /**
+     * @brief Restart the batch at the first row.
+     * @param model Image model starting the pass; unused.
+     */
+    void reset_cursor(FieldScaledImageModelView* model);
 
-    float func_00280910();
+    /**
+     * @brief Report how far the cells reach past their positions; image models add it to their bounds.
+     * @return Always 2500.
+     */
+    float bounds_padding();
 
     u8 unk00[0x28];
-    s32 unk28;
-} FieldObject155B80;
+    s32 cursor;
+} FieldTrailParticlesView;
 
-/** Partial receiver containing its signed iteration count. */
-typedef struct FieldObject155D90
+/** Slot view of a particle batch, holding its cursor. */
+typedef struct FieldDustParticlesView
 {
-    u32 func_00280BC0();
+    /**
+     * @brief Report the cell features the emitters may fill in.
+     * @return The mask 3.
+     */
+    u32 feature_mask();
 
-    void func_00280BD0(FieldFloatSourceAF0* actor);
+    /**
+     * @brief Restart the batch at the first row.
+     * @param model Image model starting the pass; unused.
+     */
+    void reset_cursor(FieldScaledImageModelView* model);
 
-    float func_00280BE0();
+    /**
+     * @brief Report how far the cells reach past their positions; image models add it to their bounds.
+     * @return Always 2500.
+     */
+    float bounds_padding();
 
     u8 unk00[0x28];
-    s32 unk28;
-} FieldObject155D90;
+    s32 cursor;
+} FieldDustParticlesView;
 
-/** Partial receiver containing its signed iteration count. */
-typedef struct FieldObject156150
+/** Slot view of a particle batch, holding its cursor. */
+typedef struct FieldSmokeParticlesView
 {
-    u32 func_00280F70();
+    /**
+     * @brief Report the cell features the emitters may fill in.
+     * @return The mask 3.
+     */
+    u32 feature_mask();
 
-    void func_00280F80(FieldFloatSourceAF0* actor);
+    /**
+     * @brief Restart the batch at the first row.
+     * @param model Image model starting the pass; unused.
+     */
+    void reset_cursor(FieldScaledImageModelView* model);
 
-    float func_00280F90();
+    /**
+     * @brief Report how far the cells reach past their positions; image models add it to their bounds.
+     * @return Always 2500.
+     */
+    float bounds_padding();
 
     u8 unk00[0x28];
-    s32 unk28;
-} FieldObject156150;
+    s32 cursor;
+} FieldSmokeParticlesView;
 
-/** Partial receiver containing its signed iteration count. */
-typedef struct FieldObject156400
+/** Slot view of a particle batch, holding its cursor. */
+typedef struct FieldDebrisParticlesView
 {
-    u32 func_002811D0();
+    /**
+     * @brief Report the cell features the emitters may fill in.
+     * @return The mask 3.
+     */
+    u32 feature_mask();
 
-    void func_002811E0(FieldFloatSourceAF0* actor);
+    /**
+     * @brief Restart the batch at the first row.
+     * @param model Image model starting the pass; unused.
+     */
+    void reset_cursor(FieldScaledImageModelView* model);
 
-    float func_002811F0();
+    /**
+     * @brief Report how far the cells reach past their positions; image models add it to their bounds.
+     * @return Always 2500.
+     */
+    float bounds_padding();
 
     u8 unk00[0x28];
-    s32 unk28;
-} FieldObject156400;
+    s32 cursor;
+} FieldDebrisParticlesView;
 
 /**
- * @brief Leave the receiver unchanged after processing.
+ * @brief Do nothing when an image model finishes a draw pass.
  * @param object Callback receiver.
  */
-void func_002828D0(FieldObject155C50* object);
+void trail_finish_pass(FieldTrailParticleBatchView* object);
 
 /**
- * @brief Return the default floating-point limit.
+ * @brief Report how far the cells reach past their positions; image models add it to their bounds.
  * @param object Callback receiver.
- * @return Always 100.0f.
+ * @return Always 100.
  */
-float func_002828E0(FieldObject155C50* object);
+float trail_batch_bounds_padding(FieldTrailParticleBatchView* object);
 
 /**
- * @brief Leave resource binding unchanged.
+ * @brief Take a frame header and records without keeping them.
  * @param object Callback receiver.
- * @param header Resource descriptor supplied by the caller.
- * @param records Resource records supplied by the caller.
+ * @param header Frame header supplied by the caller.
+ * @param records Frame records supplied by the caller.
  */
-void func_00282900(FieldObject155C50* object, FieldGridFrameHeader* header, FieldGridFrameRecord* records);
+void trail_ignore_frames(FieldTrailParticleBatchView* object, FieldGridFrameHeader* header, FieldGridFrameRecord* records);
 
 /**
  * @brief Report the default count for callback slot 0x80.
  * @param object Callback receiver.
  * @return Zero entries.
  */
-s32 func_00282950(FieldObject155C50* object);
+s32 func_00282950(FieldTrailParticleBatchView* object);
 
 /**
  * @brief Report the default count for callback slot 0x90.
  * @param object Callback receiver.
  * @return Zero entries.
  */
-s32 func_00282990(FieldObject155C50* object);
+s32 func_00282990(FieldTrailParticleBatchView* object);
 
 /**
  * @brief Leave the receiver unchanged for the scalar callback.
  * @param object Callback receiver.
  * @param value Scalar value supplied by the caller.
  */
-void func_00282A20(FieldObject155C50* object, float value);
+void func_00282A20(FieldTrailParticleBatchView* object, float value);
 
 /**
  * @brief Return the default floating-point value.
  * @param object Callback receiver.
- * @return Always 0.0f.
+ * @return Always 0.
  */
-float func_00282A30(FieldObject155C50* object);
+float func_00282A30(FieldTrailParticleBatchView* object);
 
 /**
  * @brief Return the default floating-point value.
  * @param object Callback receiver.
- * @return Always 0.0f.
+ * @return Always 0.
  */
-float func_00282AA0(FieldObject155C50* object);
+float func_00282AA0(FieldTrailParticleBatchView* object);
 
 /**
  * @brief Report the default mode value.
  * @param object Callback receiver.
  * @return Always zero.
  */
-u8 func_00282A60(FieldObject155C50* object);
+u8 func_00282A60(FieldTrailParticleBatchView* object);
 
 /**
- * @brief Leave the receiver unchanged after processing.
+ * @brief Do nothing when an image model finishes a draw pass.
  * @param object Callback receiver.
  */
-void func_00282AD0(FieldObject155E60* object);
+void dust_finish_pass(FieldDustParticleBatchView* object);
 
 /**
- * @brief Return the default floating-point limit.
+ * @brief Report how far the cells reach past their positions; image models add it to their bounds.
  * @param object Callback receiver.
- * @return Always 100.0f.
+ * @return Always 100.
  */
-float func_00282AE0(FieldObject155E60* object);
+float dust_batch_bounds_padding(FieldDustParticleBatchView* object);
 
 /**
- * @brief Leave resource binding unchanged.
+ * @brief Take a frame header and records without keeping them.
  * @param object Callback receiver.
- * @param header Resource descriptor supplied by the caller.
- * @param records Resource records supplied by the caller.
+ * @param header Frame header supplied by the caller.
+ * @param records Frame records supplied by the caller.
  */
-void func_00282B00(FieldObject155E60* object, FieldGridFrameHeader* header, FieldGridFrameRecord* records);
+void dust_ignore_frames(FieldDustParticleBatchView* object, FieldGridFrameHeader* header, FieldGridFrameRecord* records);
 
 /**
  * @brief Report the default count for callback slot 0x80.
  * @param object Callback receiver.
  * @return Zero entries.
  */
-s32 func_00282B50(FieldObject155E60* object);
+s32 func_00282B50(FieldDustParticleBatchView* object);
 
 /**
  * @brief Report the default count for callback slot 0x90.
  * @param object Callback receiver.
  * @return Zero entries.
  */
-s32 func_00282B90(FieldObject155E60* object);
+s32 func_00282B90(FieldDustParticleBatchView* object);
 
 /**
  * @brief Leave the receiver unchanged for the scalar callback.
  * @param object Callback receiver.
  * @param value Scalar value supplied by the caller.
  */
-void func_00282C20(FieldObject155E60* object, float value);
+void func_00282C20(FieldDustParticleBatchView* object, float value);
 
 /**
  * @brief Return the default floating-point value.
  * @param object Callback receiver.
- * @return Always 0.0f.
+ * @return Always 0.
  */
-float func_00282C30(FieldObject155E60* object);
+float func_00282C30(FieldDustParticleBatchView* object);
 
 /**
  * @brief Return the default floating-point value.
  * @param object Callback receiver.
- * @return Always 0.0f.
+ * @return Always 0.
  */
-float func_00282CA0(FieldObject155E60* object);
+float func_00282CA0(FieldDustParticleBatchView* object);
 
 /**
  * @brief Report the default mode value.
  * @param object Callback receiver.
  * @return Always zero.
  */
-u8 func_00282C60(FieldObject155E60* object);
+u8 func_00282C60(FieldDustParticleBatchView* object);
 
 /**
- * @brief Leave the receiver unchanged after processing.
+ * @brief Do nothing when an image model finishes a draw pass.
  * @param object Callback receiver.
  */
-void func_00282CD0(FieldObject156220* object);
+void smoke_finish_pass(FieldSmokeParticleBatchView* object);
 
 /**
- * @brief Return the default floating-point limit.
+ * @brief Report how far the cells reach past their positions; image models add it to their bounds.
  * @param object Callback receiver.
- * @return Always 100.0f.
+ * @return Always 100.
  */
-float func_00282CE0(FieldObject156220* object);
+float smoke_batch_bounds_padding(FieldSmokeParticleBatchView* object);
 
 /**
- * @brief Leave resource binding unchanged.
+ * @brief Take a frame header and records without keeping them.
  * @param object Callback receiver.
- * @param header Resource descriptor supplied by the caller.
- * @param records Resource records supplied by the caller.
+ * @param header Frame header supplied by the caller.
+ * @param records Frame records supplied by the caller.
  */
-void func_00282D00(FieldObject156220* object, FieldGridFrameHeader* header, FieldGridFrameRecord* records);
+void smoke_ignore_frames(FieldSmokeParticleBatchView* object, FieldGridFrameHeader* header, FieldGridFrameRecord* records);
 
 /**
  * @brief Report the default count for callback slot 0x80.
  * @param object Callback receiver.
  * @return Zero entries.
  */
-s32 func_00282D50(FieldObject156220* object);
+s32 func_00282D50(FieldSmokeParticleBatchView* object);
 
 /**
  * @brief Report the default count for callback slot 0x90.
  * @param object Callback receiver.
  * @return Zero entries.
  */
-s32 func_00282D90(FieldObject156220* object);
+s32 func_00282D90(FieldSmokeParticleBatchView* object);
 
 /**
  * @brief Leave the receiver unchanged for the scalar callback.
  * @param object Callback receiver.
  * @param value Scalar value supplied by the caller.
  */
-void func_00282E20(FieldObject156220* object, float value);
+void func_00282E20(FieldSmokeParticleBatchView* object, float value);
 
 /**
  * @brief Return the default floating-point value.
  * @param object Callback receiver.
- * @return Always 0.0f.
+ * @return Always 0.
  */
-float func_00282E30(FieldObject156220* object);
+float func_00282E30(FieldSmokeParticleBatchView* object);
 
 /**
  * @brief Return the default floating-point value.
  * @param object Callback receiver.
- * @return Always 0.0f.
+ * @return Always 0.
  */
-float func_00282EA0(FieldObject156220* object);
+float func_00282EA0(FieldSmokeParticleBatchView* object);
 
 /**
  * @brief Report the default mode value.
  * @param object Callback receiver.
  * @return Always zero.
  */
-u8 func_00282E60(FieldObject156220* object);
+u8 func_00282E60(FieldSmokeParticleBatchView* object);
 
 /**
- * @brief Leave the receiver unchanged after processing.
+ * @brief Do nothing when an image model finishes a draw pass.
  * @param object Callback receiver.
  */
-void func_00282ED0(FieldObject1564D0* object);
+void debris_finish_pass(FieldDebrisParticleBatchView* object);
 
 /**
- * @brief Return the default floating-point limit.
+ * @brief Report how far the cells reach past their positions; image models add it to their bounds.
  * @param object Callback receiver.
- * @return Always 100.0f.
+ * @return Always 100.
  */
-float func_00282EE0(FieldObject1564D0* object);
+float debris_batch_bounds_padding(FieldDebrisParticleBatchView* object);
 
 /**
- * @brief Leave resource binding unchanged.
+ * @brief Take a frame header and records without keeping them.
  * @param object Callback receiver.
- * @param header Resource descriptor supplied by the caller.
- * @param records Resource records supplied by the caller.
+ * @param header Frame header supplied by the caller.
+ * @param records Frame records supplied by the caller.
  */
-void func_00282F00(FieldObject1564D0* object, FieldGridFrameHeader* header, FieldGridFrameRecord* records);
+void debris_ignore_frames(FieldDebrisParticleBatchView* object, FieldGridFrameHeader* header, FieldGridFrameRecord* records);
 
 /**
  * @brief Report the default count for callback slot 0x80.
  * @param object Callback receiver.
  * @return Zero entries.
  */
-s32 func_00282F50(FieldObject1564D0* object);
+s32 func_00282F50(FieldDebrisParticleBatchView* object);
 
 /**
  * @brief Report the default count for callback slot 0x90.
  * @param object Callback receiver.
  * @return Zero entries.
  */
-s32 func_00282F90(FieldObject1564D0* object);
+s32 func_00282F90(FieldDebrisParticleBatchView* object);
 
 /**
  * @brief Leave the receiver unchanged for the scalar callback.
  * @param object Callback receiver.
  * @param value Scalar value supplied by the caller.
  */
-void func_00283020(FieldObject1564D0* object, float value);
+void func_00283020(FieldDebrisParticleBatchView* object, float value);
 
 /**
  * @brief Return the default floating-point value.
  * @param object Callback receiver.
- * @return Always 0.0f.
+ * @return Always 0.
  */
-float func_00283030(FieldObject1564D0* object);
+float func_00283030(FieldDebrisParticleBatchView* object);
 
 /**
  * @brief Return the default floating-point value.
  * @param object Callback receiver.
- * @return Always 0.0f.
+ * @return Always 0.
  */
-float func_002830A0(FieldObject1564D0* object);
+float func_002830A0(FieldDebrisParticleBatchView* object);
 
 /**
  * @brief Report the default mode value.
  * @param object Callback receiver.
  * @return Always zero.
  */
-u8 func_00283060(FieldObject1564D0* object);
+u8 func_00283060(FieldDebrisParticleBatchView* object);
 
 /**
- * @brief Leave the receiver unchanged after processing.
+ * @brief Do nothing when an image model finishes a draw pass.
  * @param object Callback receiver.
  */
-void func_002830D0(FieldObject156080* object);
+void spark_finish_pass(FieldSparkParticleBatchView* object);
 
 /**
- * @brief Return the default floating-point limit.
+ * @brief Report how far the cells reach past their positions; image models add it to their bounds.
  * @param object Callback receiver.
- * @return Always 100.0f.
+ * @return Always 100.
  */
-float func_002830E0(FieldObject156080* object);
+float spark_batch_bounds_padding(FieldSparkParticleBatchView* object);
 
 /**
- * @brief Leave resource binding unchanged.
+ * @brief Take a frame header and records without keeping them.
  * @param object Callback receiver.
- * @param header Resource descriptor supplied by the caller.
- * @param records Resource records supplied by the caller.
+ * @param header Frame header supplied by the caller.
+ * @param records Frame records supplied by the caller.
  */
-void func_00283100(FieldObject156080* object, FieldGridFrameHeader* header, FieldGridFrameRecord* records);
+void spark_ignore_frames(FieldSparkParticleBatchView* object, FieldGridFrameHeader* header, FieldGridFrameRecord* records);
 
 /**
  * @brief Report the default count for callback slot 0x80.
  * @param object Callback receiver.
  * @return Zero entries.
  */
-s32 func_00283150(FieldObject156080* object);
+s32 func_00283150(FieldSparkParticleBatchView* object);
 
 /**
  * @brief Report the default count for callback slot 0x90.
  * @param object Callback receiver.
  * @return Zero entries.
  */
-s32 func_00283190(FieldObject156080* object);
+s32 func_00283190(FieldSparkParticleBatchView* object);
 
 /**
  * @brief Leave the receiver unchanged for the scalar callback.
  * @param object Callback receiver.
  * @param value Scalar value supplied by the caller.
  */
-void func_00283220(FieldObject156080* object, float value);
+void func_00283220(FieldSparkParticleBatchView* object, float value);
 
 /**
  * @brief Return the default floating-point value.
  * @param object Callback receiver.
- * @return Always 0.0f.
+ * @return Always 0.
  */
-float func_00283230(FieldObject156080* object);
+float func_00283230(FieldSparkParticleBatchView* object);
 
 /**
  * @brief Return the default floating-point value.
  * @param object Callback receiver.
- * @return Always 0.0f.
+ * @return Always 0.
  */
-float func_002832A0(FieldObject156080* object);
+float func_002832A0(FieldSparkParticleBatchView* object);
 
 /**
  * @brief Report the default mode value.
  * @param object Callback receiver.
  * @return Always zero.
  */
-u8 func_00283260(FieldObject156080* object);
+u8 func_00283260(FieldSparkParticleBatchView* object);
 
 /**
- * @brief Perform no work.
+ * @brief Do nothing in place of writing the batch's second stream.
  * @param object Receiver or first argument; unused.
  */
-void func_0027F3D0(void* object);
+void smoke_skip_second_stream(void* object);
 
 /**
- * @brief Return the fixed value 1.
+ * @brief Report whether the cells changed since the last pass.
  * @param object Receiver or first argument; unused.
- * @return Always 1.
+ * @return Always one.
  */
-s32 func_00280660(void* object);
+s32 burst_cells_changed(void* object);
 
 /**
- * @brief Return the fixed value 1.
+ * @brief Report whether the cells changed since the last pass.
  * @param object Receiver or first argument; unused.
- * @return Always 1.
+ * @return Always one.
  */
-s32 func_00280930(void* object);
+s32 trail_cells_changed(void* object);
 
 /**
  * @brief Return the fixed value 4.
@@ -455,32 +527,32 @@ s32 func_00280930(void* object);
 s32 func_00280AE0(void* object);
 
 /**
- * @brief Return the fixed value 1.
+ * @brief Report whether the cells changed since the last pass.
  * @param object Receiver or first argument; unused.
- * @return Always 1.
+ * @return Always one.
  */
-s32 func_00280C00(void* object);
+s32 dust_cells_changed(void* object);
 
 /**
- * @brief Return the fixed value 1.
+ * @brief Report whether the cells changed since the last pass.
  * @param object Receiver or first argument; unused.
- * @return Always 1.
+ * @return Always one.
  */
-s32 func_00280FB0(void* object);
+s32 smoke_cells_changed(void* object);
 
 /**
- * @brief Return the fixed value 1.
+ * @brief Report whether the cells changed since the last pass.
  * @param object Receiver or first argument; unused.
- * @return Always 1.
+ * @return Always one.
  */
-s32 func_00281210(void* object);
+s32 debris_cells_changed(void* object);
 
 /**
- * @brief Return the fixed value 0.
+ * @brief Report the value handed back with a claimed cell.
  * @param object Receiver or first argument; unused.
- * @return Always 0.
+ * @return Always zero.
  */
-s32 func_002826C0(void* object);
+s32 burst_cell_value(void* object);
 
 /**
  * @brief Perform no work.
@@ -612,17 +684,17 @@ s32 func_00282880(void* object);
 void func_00282890(void* object);
 
 /**
- * @brief Perform no work.
+ * @brief Do nothing when the image model clears its image.
  * @param object Receiver or first argument; unused.
  */
-void func_002828B0(void* object);
+void burst_on_image_cleared(void* object);
 
 /**
- * @brief Return the fixed value 0.
+ * @brief Report the value handed back with a claimed cell.
  * @param object Receiver or first argument; unused.
- * @return Always 0.
+ * @return Always zero.
  */
-s32 func_002828C0(void* object);
+s32 trail_cell_value(void* object);
 
 /**
  * @brief Perform no work.
@@ -754,17 +826,17 @@ s32 func_00282A80(void* object);
 void func_00282A90(void* object);
 
 /**
- * @brief Perform no work.
+ * @brief Do nothing when the image model clears its image.
  * @param object Receiver or first argument; unused.
  */
-void func_00282AB0(void* object);
+void trail_on_image_cleared(void* object);
 
 /**
- * @brief Return the fixed value 0.
+ * @brief Report the value handed back with a claimed cell.
  * @param object Receiver or first argument; unused.
- * @return Always 0.
+ * @return Always zero.
  */
-s32 func_00282AC0(void* object);
+s32 dust_cell_value(void* object);
 
 /**
  * @brief Perform no work.
@@ -896,17 +968,17 @@ s32 func_00282C80(void* object);
 void func_00282C90(void* object);
 
 /**
- * @brief Perform no work.
+ * @brief Do nothing when the image model clears its image.
  * @param object Receiver or first argument; unused.
  */
-void func_00282CB0(void* object);
+void dust_on_image_cleared(void* object);
 
 /**
- * @brief Return the fixed value 0.
+ * @brief Report the value handed back with a claimed cell.
  * @param object Receiver or first argument; unused.
- * @return Always 0.
+ * @return Always zero.
  */
-s32 func_00282CC0(void* object);
+s32 smoke_cell_value(void* object);
 
 /**
  * @brief Perform no work.
@@ -1038,17 +1110,17 @@ s32 func_00282E80(void* object);
 void func_00282E90(void* object);
 
 /**
- * @brief Perform no work.
+ * @brief Do nothing when the image model clears its image.
  * @param object Receiver or first argument; unused.
  */
-void func_00282EB0(void* object);
+void smoke_on_image_cleared(void* object);
 
 /**
- * @brief Return the fixed value 0.
+ * @brief Report the value handed back with a claimed cell.
  * @param object Receiver or first argument; unused.
- * @return Always 0.
+ * @return Always zero.
  */
-s32 func_00282EC0(void* object);
+s32 debris_cell_value(void* object);
 
 /**
  * @brief Perform no work.
@@ -1180,17 +1252,17 @@ s32 func_00283080(void* object);
 void func_00283090(void* object);
 
 /**
- * @brief Perform no work.
+ * @brief Do nothing when the image model clears its image.
  * @param object Receiver or first argument; unused.
  */
-void func_002830B0(void* object);
+void debris_on_image_cleared(void* object);
 
 /**
- * @brief Return the fixed value 0.
+ * @brief Report the value handed back with a claimed cell.
  * @param object Receiver or first argument; unused.
- * @return Always 0.
+ * @return Always zero.
  */
-s32 func_002830C0(void* object);
+s32 spark_cell_value(void* object);
 
 /**
  * @brief Perform no work.
@@ -1322,207 +1394,227 @@ s32 func_00283280(void* object);
 void func_00283290(void* object);
 
 /**
- * @brief Perform no work.
+ * @brief Do nothing when the image model clears its image.
  * @param object Receiver or first argument; unused.
  */
-void func_002832B0(void* object);
+void spark_on_image_cleared(void* object);
 
-/** Partial Field object with vtable D_155810 in main data. */
-class FieldClass155810 : public FieldClass152740
+/** Hit sound that counts against its actor's playing hit sounds (vtable D_155810 in main data). */
+class FieldImpactSound : public FieldPlacedSound
 {
 public:
     /** @brief Set flag bit 4 and clear the owner's actor ID. */
-    inline FieldClass155810();
+    inline FieldImpactSound();
 
-    virtual ~FieldClass155810();
+    virtual ~FieldImpactSound();
 
-    /** @brief Release one use of the keyed context object, then delete this object. */
+    /** @brief Drop the owner actor's playing hit sound count, then delete this object. */
     virtual void release();
 
     /** @brief Run the base handler, detach the object and delete it. */
-    virtual void func_slot20();
+    virtual void stop_or_suspend();
 
-    u32 unk270;
+    u32 owner_id;
 };
 
-/** Partial Field object with vtable D_155B40 in main data. */
-class FieldClass155B40 : public FieldEffect
+/** Burst of light-blue cells thrown out of a sphere around an actor (vtable D_155B40 in main data). */
+class FieldActorBurstEffect : public FieldEffect
 {
 public:
-    /** @brief Use key 0x13 and set offset 0x44 to 30. */
-    FieldClass155B40()
+    /** @brief Use key 0x13 and queue 30 cells. */
+    FieldActorBurstEffect()
     {
         key = 0x13;
-        unk44 = 0x1E;
+        pending_cells = 0x1E;
     }
 
-    virtual ~FieldClass155B40();
+    virtual ~FieldActorBurstEffect();
 
     /**
      * @brief Set up the linked image model: primitive, fog off, flags, and the field's FISP image 7.
      * @param target Linked image model.
      */
-    virtual void func_slot1c(LibObject1751A0* target);
+    virtual void setup_model(LibObject1751A0* target);
 
     /** @brief Spawn the queued burst cells around this object's position, then finish once no cell is live. */
-    virtual void func_slot20();
+    virtual void emit_step();
 
     /** @brief Create the grid for this object. */
-    virtual void func_slot30();
+    virtual void create_grid();
 
-    /** @brief Update the base, then place the target at this object's position. */
+    /** @brief Run the base update, then centre the image model's bounds on the burst and spawn the queued cells. */
     virtual void update();
 
     u8 unk28[8];
-    FieldVec4A unk30;
-    float unk40;
-    s32 unk44;
+    FieldVec4A centre;
+    float radius;
+    s32 pending_cells;
 };
 
-/** Partial FieldEffect with vtable D_155D20 in main data. */
-class FieldClass155D20 : public FieldEffect
+/** White trail cells emitted above and ahead of the player (vtable D_155D20 in main data). */
+class FieldPlayerTrailEffect : public FieldEffect
 {
 public:
-    /** @brief Start with 60 ticks to run. */
-    FieldClass155D20()
+    /** @brief Use key 8 and emit for 60 ticks. */
+    FieldPlayerTrailEffect()
     {
         key = 8;
-        unk40 = 60.0f;
+        emit_time = 60.0f;
     }
 
-    virtual ~FieldClass155D20();
+    virtual ~FieldPlayerTrailEffect();
 
-    /** @brief Place the effect at the field focus, then run the base update and finish when bit 2 is set. */
+    /** @brief Move the emit point above and ahead of the player, then run the base update and emit while live. */
     virtual void update();
 
     /**
      * @brief Set up the linked image model: primitive 2, fog on, flags.
      * @param target Linked image model.
      */
-    virtual void func_slot1c(LibObject1751A0* target);
+    virtual void setup_model(LibObject1751A0* target);
 
     /** @brief While time runs, emit a trail cell near the effect until its timer runs out, then finish once empty. */
-    virtual void func_slot20();
+    virtual void emit_step();
 
     /** @brief Create the grid for this object. */
-    virtual void func_slot30();
+    virtual void create_grid();
 
     u8 unk28[8];
-    FieldVec4A unk30;
-    float unk40;
+    FieldVec4A emit_position;
+    float emit_time;
 };
 
 /** 0x30-byte output record of a particle cell pass. */
 struct FieldParticleOutput
 {
-    FieldVec4B unk00;
-    FieldVec4B unk10;
-    FieldVec4B unk20;
+    FieldVec4B position;
+    FieldVec4B colour;
+    FieldVec4B size;
 };
 
 /** Partial FieldGridElement with vtable D_1565E0 in main data; its only virtual is the destructor. */
-class FieldClass1565E0 : public FieldGridElement
+class FieldBurstParticle : public FieldGridElement
 {
 public:
-    FieldClass1565E0();
+    FieldBurstParticle();
 
-    virtual ~FieldClass1565E0();
+    virtual ~FieldBurstParticle();
 
     u8 unk04[0x7C];
 };
 
 /** Partial 96-byte grid element with vtable D_156620 in main data. */
-class FieldClass156620 : public FieldGridElement
+class FieldDebrisParticle : public FieldGridElement
 {
 public:
-    /** @brief Start with a random delay from 60 to 120 and cleared state. */
-    FieldClass156620();
+    /** @brief Start with a random timer of 60 to 120 ticks, no ground height and the dim greys. */
+    FieldDebrisParticle();
 
-    virtual ~FieldClass156620();
+    virtual ~FieldDebrisParticle();
 
     u8 unk04[0x2C];
-    float unk30;
+    float timer;
     u8 unk34[4];
-    s32 unk38;
+    s32 ground;
     u8 unk3C[0x14];
-    u8 unk50;
+    u8 bright;
     u8 unk51[0xF];
 };
 
 /** Partial 128-byte grid element with vtable D_156610 in main data. */
-class FieldClass156610 : public FieldGridElement
+class FieldSmokeParticle : public FieldGridElement
 {
 public:
     /** @brief Start with a unit scale. */
-    FieldClass156610();
+    FieldSmokeParticle();
 
-    virtual ~FieldClass156610();
+    virtual ~FieldSmokeParticle();
 
     u8 unk04[0x5C];
-    float unk60;
+    float size;
     u8 unk64[0x1C];
 };
 
 /** Partial 112-byte grid element with vtable D_156600 in main data. */
-class FieldClass156600 : public FieldGridElement
+class FieldDustParticle : public FieldGridElement
 {
 public:
-    /** @brief Start with a cleared word and a unit scale. */
-    FieldClass156600();
+    /** @brief Start with a zero floor and a unit size. */
+    FieldDustParticle();
 
-    virtual ~FieldClass156600();
+    virtual ~FieldDustParticle();
 
     u8 unk04[0x5C];
-    s32 unk60;
-    float unk64;
+    s32 floor;
+    float size;
     u8 unk68[8];
 };
 
 /** Partial 80-byte grid element with vtable D_1565F0 in main data. */
-class FieldClass1565F0 : public FieldGridElement
+class FieldTrailParticle : public FieldGridElement
 {
 public:
-    /** @brief Start with a 64.0 extent and the first flag set. */
-    FieldClass1565F0();
+    /** @brief Start with a 64-tick timer, already started. */
+    FieldTrailParticle();
 
-    virtual ~FieldClass1565F0();
+    virtual ~FieldTrailParticle();
 
     u8 unk04[0x3C];
-    float unk40;
-    u8 unk44_0 : 1;
+    float timer;
+    u8 started : 1;
     u8 unk44_1_7 : 7;
     u8 unk45[0xB];
 };
 
-/** Partial grid of FieldClass156620 cells with vtable D_156710 in main data. */
-class FieldClass156710 : public FieldGrid
+/** Partial grid of FieldDebrisParticle cells with vtable D_156710 in main data. */
+class FieldDebrisParticleArray : public FieldGrid
 {
 public:
     /** @brief Start with no storage. */
-    FieldClass156710();
+    FieldDebrisParticleArray();
 
     /** @brief Release the cells, the bit set and the secondary elements. */
-    virtual ~FieldClass156710();
+    virtual ~FieldDebrisParticleArray();
 
     void* row_at(s32 index);
 
     void* cell_at(s32 row, s32 column);
 
-    FieldGridBitset* func_00283800();
+    /**
+     * @brief Get the live-cell bit set.
+     * @return The bit set.
+     */
+    FieldGridBitset* get_live_cells();
 
-    s32 func_00283810();
+    /**
+     * @brief Get the row count.
+     * @return Rows allocated.
+     */
+    s32 get_cell_count();
 
-    s32 func_00283820();
+    /**
+     * @brief Get the column count.
+     * @return Secondary elements per cell plus one.
+     */
+    s32 get_columns();
 
-    u32 func_00283830();
+    /**
+     * @brief Report the cell features the emitters may fill in.
+     * @return The mask 1.
+     */
+    u32 feature_mask();
 
-    s32 func_00283840();
+    /**
+     * @brief Report whether the cells are allocated.
+     * @return Nonzero once the cells exist.
+     */
+    s32 has_storage();
 
     /**
      * @brief Copy another grid's size and reallocate this grid to match.
      * @param other Grid whose size is copied.
      */
-    void copy_settings(const FieldClass156710* other);
+    void copy_settings(const FieldDebrisParticleArray* other);
 
     /**
      * @brief Reallocate the cells, the bit set and the secondary elements for a new size.
@@ -1531,44 +1623,68 @@ public:
      */
     void resize(s32 rows, s32 columns);
 
-    float func_00286440();
+    /**
+     * @brief Report how far the cells reach past their positions; image models add it to their bounds.
+     * @return Always one.
+     */
+    float bounds_padding();
 
-    u8* base14;
-    FieldClass156620* unk18;
-    FieldGridBitset* unk1C;
-    u8* base20;
-    FieldGridSubElement* unk24;
+    u8* cells;
+    FieldDebrisParticle* cell_storage;
+    FieldGridBitset* live_cells;
+    u8* sub_elements;
+    FieldGridSubElement* sub_element_storage;
 };
 
-/** Partial grid of FieldClass156610 cells with vtable D_1567E0 in main data. */
-class FieldClass1567E0 : public FieldGrid
+/** Partial grid of FieldSmokeParticle cells with vtable D_1567E0 in main data. */
+class FieldSmokeParticleArray : public FieldGrid
 {
 public:
     /** @brief Start with no storage. */
-    FieldClass1567E0();
+    FieldSmokeParticleArray();
 
     /** @brief Release the cells, the bit set and the secondary elements. */
-    virtual ~FieldClass1567E0();
+    virtual ~FieldSmokeParticleArray();
 
     void* row_at(s32 index);
 
     void* cell_at(s32 row, s32 column);
 
-    FieldGridBitset* func_002836D0();
+    /**
+     * @brief Get the live-cell bit set.
+     * @return The bit set.
+     */
+    FieldGridBitset* get_live_cells();
 
-    s32 func_002836E0();
+    /**
+     * @brief Get the row count.
+     * @return Rows allocated.
+     */
+    s32 get_cell_count();
 
-    s32 func_002836F0();
+    /**
+     * @brief Get the column count.
+     * @return Secondary elements per cell plus one.
+     */
+    s32 get_columns();
 
-    u32 func_00283700();
+    /**
+     * @brief Report the cell features the emitters may fill in.
+     * @return The mask 0x20.
+     */
+    u32 feature_mask();
 
-    s32 func_00283710();
+    /**
+     * @brief Report whether the cells are allocated.
+     * @return Nonzero once the cells exist.
+     */
+    s32 has_storage();
 
     /**
      * @brief Copy another grid's size and reallocate this grid to match.
      * @param other Grid whose size is copied.
      */
-    void copy_settings(const FieldClass1567E0* other);
+    void copy_settings(const FieldSmokeParticleArray* other);
 
     /**
      * @brief Reallocate the cells, the bit set and the secondary elements for a new size.
@@ -1577,44 +1693,68 @@ public:
      */
     void resize(s32 rows, s32 columns);
 
-    float func_00286430();
+    /**
+     * @brief Report how far the cells reach past their positions; image models add it to their bounds.
+     * @return Always one.
+     */
+    float bounds_padding();
 
-    u8* base14;
-    FieldClass156610* unk18;
-    FieldGridBitset* unk1C;
-    u8* base20;
-    FieldGridSubElement* unk24;
+    u8* cells;
+    FieldSmokeParticle* cell_storage;
+    FieldGridBitset* live_cells;
+    u8* sub_elements;
+    FieldGridSubElement* sub_element_storage;
 };
 
-/** Partial grid of FieldClass156600 cells with vtable D_1568B0 in main data. */
-class FieldClass1568B0 : public FieldGrid
+/** Partial grid of FieldDustParticle cells with vtable D_1568B0 in main data. */
+class FieldDustParticleArray : public FieldGrid
 {
 public:
     /** @brief Start with no storage. */
-    FieldClass1568B0();
+    FieldDustParticleArray();
 
     /** @brief Release the cells, the bit set and the secondary elements. */
-    virtual ~FieldClass1568B0();
+    virtual ~FieldDustParticleArray();
 
     void* row_at(s32 index);
 
     void* cell_at(s32 row, s32 column);
 
-    FieldGridBitset* func_002835B0();
+    /**
+     * @brief Get the live-cell bit set.
+     * @return The bit set.
+     */
+    FieldGridBitset* get_live_cells();
 
-    s32 func_002835C0();
+    /**
+     * @brief Get the row count.
+     * @return Rows allocated.
+     */
+    s32 get_cell_count();
 
-    s32 func_002835D0();
+    /**
+     * @brief Get the column count.
+     * @return Secondary elements per cell plus one.
+     */
+    s32 get_columns();
 
-    u32 func_002835E0();
+    /**
+     * @brief Report the cell features the emitters may fill in.
+     * @return The mask 0x20.
+     */
+    u32 feature_mask();
 
-    s32 func_002835F0();
+    /**
+     * @brief Report whether the cells are allocated.
+     * @return Nonzero once the cells exist.
+     */
+    s32 has_storage();
 
     /**
      * @brief Copy another grid's size and reallocate this grid to match.
      * @param other Grid whose size is copied.
      */
-    void copy_settings(const FieldClass1568B0* other);
+    void copy_settings(const FieldDustParticleArray* other);
 
     /**
      * @brief Reallocate the cells, the bit set and the secondary elements for a new size.
@@ -1623,44 +1763,68 @@ public:
      */
     void resize(s32 rows, s32 columns);
 
-    float func_00286420();
+    /**
+     * @brief Report how far the cells reach past their positions; image models add it to their bounds.
+     * @return Always one.
+     */
+    float bounds_padding();
 
-    u8* base14;
-    FieldClass156600* unk18;
-    FieldGridBitset* unk1C;
-    u8* base20;
-    FieldGridSubElement* unk24;
+    u8* cells;
+    FieldDustParticle* cell_storage;
+    FieldGridBitset* live_cells;
+    u8* sub_elements;
+    FieldGridSubElement* sub_element_storage;
 };
 
-/** Partial grid of FieldClass1565F0 cells with vtable D_156980 in main data. */
-class FieldClass156980 : public FieldGrid
+/** Partial grid of FieldTrailParticle cells with vtable D_156980 in main data. */
+class FieldTrailParticleArray : public FieldGrid
 {
 public:
     /** @brief Start with no storage. */
-    FieldClass156980();
+    FieldTrailParticleArray();
 
     /** @brief Release the cells, the bit set and the secondary elements. */
-    virtual ~FieldClass156980();
+    virtual ~FieldTrailParticleArray();
 
     void* row_at(s32 index);
 
     void* cell_at(s32 row, s32 column);
 
-    FieldGridBitset* func_00283480();
+    /**
+     * @brief Get the live-cell bit set.
+     * @return The bit set.
+     */
+    FieldGridBitset* get_live_cells();
 
-    s32 func_00283490();
+    /**
+     * @brief Get the row count.
+     * @return Rows allocated.
+     */
+    s32 get_cell_count();
 
-    s32 func_002834A0();
+    /**
+     * @brief Get the column count.
+     * @return Secondary elements per cell plus one.
+     */
+    s32 get_columns();
 
-    u32 func_002834B0();
+    /**
+     * @brief Report the cell features the emitters may fill in.
+     * @return The mask 1.
+     */
+    u32 feature_mask();
 
-    s32 func_002834C0();
+    /**
+     * @brief Report whether the cells are allocated.
+     * @return Nonzero once the cells exist.
+     */
+    s32 has_storage();
 
     /**
      * @brief Copy another grid's size and reallocate this grid to match.
      * @param other Grid whose size is copied.
      */
-    void copy_settings(const FieldClass156980* other);
+    void copy_settings(const FieldTrailParticleArray* other);
 
     /**
      * @brief Reallocate the cells, the bit set and the secondary elements for a new size.
@@ -1669,44 +1833,68 @@ public:
      */
     void resize(s32 rows, s32 columns);
 
-    float func_00286410();
+    /**
+     * @brief Report how far the cells reach past their positions; image models add it to their bounds.
+     * @return Always one.
+     */
+    float bounds_padding();
 
-    u8* base14;
-    FieldClass1565F0* unk18;
-    FieldGridBitset* unk1C;
-    u8* base20;
-    FieldGridSubElement* unk24;
+    u8* cells;
+    FieldTrailParticle* cell_storage;
+    FieldGridBitset* live_cells;
+    u8* sub_elements;
+    FieldGridSubElement* sub_element_storage;
 };
 
-/** Partial grid of FieldClass1565E0 cells with vtable D_156A50 in main data. */
-class FieldClass156A50 : public FieldGrid
+/** Partial grid of FieldBurstParticle cells with vtable D_156A50 in main data. */
+class FieldBurstParticleArray : public FieldGrid
 {
 public:
     /** @brief Start with no storage. */
-    FieldClass156A50();
+    FieldBurstParticleArray();
 
     /** @brief Release the cells, the bit set and the secondary elements. */
-    virtual ~FieldClass156A50();
+    virtual ~FieldBurstParticleArray();
 
     void* row_at(s32 index);
 
     void* cell_at(s32 row, s32 column);
 
-    FieldGridBitset* func_00283350();
+    /**
+     * @brief Get the live-cell bit set.
+     * @return The bit set.
+     */
+    FieldGridBitset* get_live_cells();
 
-    s32 func_00283360();
+    /**
+     * @brief Get the row count.
+     * @return Rows allocated.
+     */
+    s32 get_cell_count();
 
-    s32 func_00283370();
+    /**
+     * @brief Get the column count.
+     * @return Secondary elements per cell plus one.
+     */
+    s32 get_columns();
 
-    u32 func_00283380();
+    /**
+     * @brief Report the cell features the emitters may fill in.
+     * @return The mask 0x20.
+     */
+    u32 feature_mask();
 
-    s32 func_00283390();
+    /**
+     * @brief Report whether the cells are allocated.
+     * @return Nonzero once the cells exist.
+     */
+    s32 has_storage();
 
     /**
      * @brief Copy another grid's size and reallocate this grid to match.
      * @param other Grid whose size is copied.
      */
-    void copy_settings(const FieldClass156A50* other);
+    void copy_settings(const FieldBurstParticleArray* other);
 
     /**
      * @brief Reallocate the cells, the bit set and the secondary elements for a new size.
@@ -1715,59 +1903,83 @@ public:
      */
     void resize(s32 rows, s32 columns);
 
-    float func_00286400();
+    /**
+     * @brief Report how far the cells reach past their positions; image models add it to their bounds.
+     * @return Always one.
+     */
+    float bounds_padding();
 
-    u8* base14;
-    FieldClass1565E0* unk18;
-    FieldGridBitset* unk1C;
-    u8* base20;
-    FieldGridSubElement* unk24;
+    u8* cells;
+    FieldBurstParticle* cell_storage;
+    FieldGridBitset* live_cells;
+    u8* sub_elements;
+    FieldGridSubElement* sub_element_storage;
 };
 
 /** Partial 128-byte grid element with vtable D_156630 in main data. */
-class FieldClass156630 : public FieldGridElement
+class FieldSparkParticle : public FieldGridElement
 {
 public:
-    /** @brief Start with a unit scale and no flags. */
-    FieldClass156630();
+    /** @brief Start with a unit size and a zero floor. */
+    FieldSparkParticle();
 
-    virtual ~FieldClass156630();
+    virtual ~FieldSparkParticle();
 
     u8 unk04[0x5C];
-    float unk60;
-    s32 unk64;
+    float size;
+    s32 floor;
     u8 unk68[0x18];
 };
 
-/** Partial grid of FieldClass156630 cells with vtable D_156640 in main data. */
-class FieldClass156640 : public FieldGrid
+/** Partial grid of FieldSparkParticle cells with vtable D_156640 in main data. */
+class FieldSparkParticleArray : public FieldGrid
 {
 public:
     /** @brief Start with no storage. */
-    FieldClass156640();
+    FieldSparkParticleArray();
 
     /** @brief Release the cells, the bit set and the secondary elements. */
-    virtual ~FieldClass156640();
+    virtual ~FieldSparkParticleArray();
 
     void* row_at(s32 index);
 
     void* cell_at(s32 row, s32 column);
 
-    FieldGridBitset* func_00283920();
+    /**
+     * @brief Get the live-cell bit set.
+     * @return The bit set.
+     */
+    FieldGridBitset* get_live_cells();
 
-    s32 func_00283930();
+    /**
+     * @brief Get the row count.
+     * @return Rows allocated.
+     */
+    s32 get_cell_count();
 
-    s32 func_00283940();
+    /**
+     * @brief Get the column count.
+     * @return Secondary elements per cell plus one.
+     */
+    s32 get_columns();
 
-    u32 func_00283950();
+    /**
+     * @brief Report the cell features the emitters may fill in.
+     * @return The mask 0x20.
+     */
+    u32 feature_mask();
 
-    s32 func_00283960();
+    /**
+     * @brief Report whether the cells are allocated.
+     * @return Nonzero once the cells exist.
+     */
+    s32 has_storage();
 
     /**
      * @brief Copy another grid's size and reallocate this grid to match.
      * @param other Grid whose size is copied.
      */
-    void copy_settings(const FieldClass156640* other);
+    void copy_settings(const FieldSparkParticleArray* other);
 
     /**
      * @brief Reallocate the cells, the bit set and the secondary elements for a new size.
@@ -1776,130 +1988,134 @@ public:
      */
     void resize(s32 rows, s32 columns);
 
-    float func_00286450();
+    /**
+     * @brief Report how far the cells reach past their positions; image models add it to their bounds.
+     * @return Always one.
+     */
+    float bounds_padding();
 
-    u8* base14;
-    FieldClass156630* unk18;
-    FieldGridBitset* unk1C;
-    u8* base20;
-    FieldGridSubElement* unk24;
+    u8* cells;
+    FieldSparkParticle* cell_storage;
+    FieldGridBitset* live_cells;
+    u8* sub_elements;
+    FieldGridSubElement* sub_element_storage;
 };
 
-/** Partial FieldClass156A50 with vtable D_1559A0 in main data. */
-class FieldClass1559A0 : public FieldClass156A50
+/** Partial FieldBurstParticleArray with vtable D_1559A0 in main data. */
+class FieldBurstParticleBatch : public FieldBurstParticleArray
 {
 public:
-    /** @brief Clear the iteration count. */
-    FieldClass1559A0()
+    /** @brief Start the cursor at the first row. */
+    FieldBurstParticleBatch()
     {
-        unk28 = 0;
+        cursor = 0;
     }
 
-    virtual ~FieldClass1559A0()
+    virtual ~FieldBurstParticleBatch()
     {
     }
 
-    s32 unk28;
+    s32 cursor;
 };
 
-/** Partial FieldClass156980 with vtable D_155C50 in main data. */
-class FieldClass155C50 : public FieldClass156980
+/** Partial FieldTrailParticleArray with vtable D_155C50 in main data. */
+class FieldTrailParticleBatch : public FieldTrailParticleArray
 {
 public:
-    /** @brief Clear the iteration count. */
-    FieldClass155C50()
+    /** @brief Start the cursor at the first row. */
+    FieldTrailParticleBatch()
     {
-        unk28 = 0;
+        cursor = 0;
     }
 
-    virtual ~FieldClass155C50()
+    virtual ~FieldTrailParticleBatch()
     {
     }
 
-    s32 unk28;
+    s32 cursor;
 };
 
-/** Partial FieldClass1568B0 with vtable D_155E60 in main data. */
-class FieldClass155E60 : public FieldClass1568B0
+/** Partial FieldDustParticleArray with vtable D_155E60 in main data. */
+class FieldDustParticleBatch : public FieldDustParticleArray
 {
 public:
-    /** @brief Clear the iteration count. */
-    FieldClass155E60()
+    /** @brief Start the cursor at the first row. */
+    FieldDustParticleBatch()
     {
-        unk28 = 0;
+        cursor = 0;
     }
 
-    virtual ~FieldClass155E60()
+    virtual ~FieldDustParticleBatch()
     {
     }
 
-    s32 unk28;
+    s32 cursor;
 };
 
-/** Partial FieldClass156640 with vtable D_156080 in main data. */
-class FieldClass156080 : public FieldClass156640
+/** Partial FieldSparkParticleArray with vtable D_156080 in main data. */
+class FieldSparkParticleBatch : public FieldSparkParticleArray
 {
 public:
-    /** @brief Clear the iteration count. */
-    FieldClass156080()
+    /** @brief Start the cursor at the first row. */
+    FieldSparkParticleBatch()
     {
-        unk28 = 0;
+        cursor = 0;
     }
 
-    virtual ~FieldClass156080()
+    virtual ~FieldSparkParticleBatch()
     {
     }
 
-    s32 unk28;
+    s32 cursor;
 };
 
-/** Partial FieldClass1567E0 with vtable D_156220 in main data. */
-class FieldClass156220 : public FieldClass1567E0
+/** Partial FieldSmokeParticleArray with vtable D_156220 in main data. */
+class FieldSmokeParticleBatch : public FieldSmokeParticleArray
 {
 public:
-    /** @brief Clear the iteration count. */
-    FieldClass156220()
+    /** @brief Start the cursor at the first row. */
+    FieldSmokeParticleBatch()
     {
-        unk28 = 0;
+        cursor = 0;
     }
 
-    virtual ~FieldClass156220()
+    virtual ~FieldSmokeParticleBatch()
     {
     }
 
-    s32 unk28;
+    s32 cursor;
 };
 
-/** Partial FieldClass156710 with vtable D_1564D0 in main data. */
-class FieldClass1564D0 : public FieldClass156710
+/** Partial FieldDebrisParticleArray with vtable D_1564D0 in main data. */
+class FieldDebrisParticleBatch : public FieldDebrisParticleArray
 {
 public:
-    /** @brief Clear the iteration count. */
-    FieldClass1564D0()
+    /** @brief Start the cursor at the first row. */
+    FieldDebrisParticleBatch()
     {
-        unk28 = 0;
+        cursor = 0;
     }
 
-    virtual ~FieldClass1564D0()
+    virtual ~FieldDebrisParticleBatch()
     {
     }
 
-    s32 unk28;
+    s32 cursor;
 };
 
-/** Partial FieldClass1559A0 with vtable D_155A70 in main data. */
-class FieldClass155A70 : public FieldClass1559A0
+/** Partial FieldBurstParticleBatch with vtable D_155A70 in main data. */
+class FieldAnimatedBurstParticleBatch : public FieldBurstParticleBatch
 {
 public:
-    /** @brief Clear the two words and the flag. */
-    FieldClass155A70()
+    /** @brief Start with no frames bound and playback on. */
+    FieldAnimatedBurstParticleBatch()
     {
         frame_header = 0;
         frame_records = 0;
         skip_frame_playback = 0;
     }
 
-    virtual ~FieldClass155A70()
+    virtual ~FieldAnimatedBurstParticleBatch()
     {
     }
 
@@ -1916,17 +2132,17 @@ public:
     u8 skip_frame_playback;
 };
 
-/** Partial FieldClass155C50 with vtable D_155B80 in main data. */
-class FieldClass155B80 : public FieldClass155C50
+/** Partial FieldTrailParticleBatch with vtable D_155B80 in main data. */
+class FieldTrailParticles : public FieldTrailParticleBatch
 {
 public:
     /** @brief Clear state bit 0. */
-    FieldClass155B80()
+    FieldTrailParticles()
     {
-        unk2c_0 = 0;
+        fading = 0;
     }
 
-    virtual ~FieldClass155B80();
+    virtual ~FieldTrailParticles();
 
     // FieldGrid slot overrides; their bodies are still free functions at the slot addresses.
     virtual void func_slot0c();
@@ -1963,16 +2179,16 @@ public:
 
     virtual void resize(s32 rows, s32 columns);
 
-    u8 unk2c_0 : 1;
+    u8 fading : 1;
     u8 unk2c_1_7 : 7;
     u8 unk2d[3];
 };
 
-/** Partial FieldClass155E60 with vtable D_155D90 in main data. */
-class FieldClass155D90 : public FieldClass155E60
+/** Partial FieldDustParticleBatch with vtable D_155D90 in main data. */
+class FieldDustParticles : public FieldDustParticleBatch
 {
 public:
-    virtual ~FieldClass155D90();
+    virtual ~FieldDustParticles();
 
     // FieldGrid slot overrides; their bodies are still free functions at the slot addresses.
     virtual void func_slot0c();
@@ -2010,19 +2226,19 @@ public:
     virtual void resize(s32 rows, s32 columns);
 };
 
-/** Partial FieldClass156080 with vtable D_155FB0 in main data. */
-class FieldClass155FB0 : public FieldClass156080
+/** Partial FieldSparkParticleBatch with vtable D_155FB0 in main data. */
+class FieldAnimatedSparkParticleBatch : public FieldSparkParticleBatch
 {
 public:
-    /** @brief Clear the two words and the flag. */
-    FieldClass155FB0()
+    /** @brief Start with no frames bound and playback on. */
+    FieldAnimatedSparkParticleBatch()
     {
         frame_header = 0;
         frame_records = 0;
         skip_frame_playback = 0;
     }
 
-    virtual ~FieldClass155FB0()
+    virtual ~FieldAnimatedSparkParticleBatch()
     {
     }
 
@@ -2039,19 +2255,19 @@ public:
     u8 skip_frame_playback;
 };
 
-/** Partial FieldClass156220 with vtable D_1562F0 in main data. */
-class FieldClass1562F0 : public FieldClass156220
+/** Partial FieldSmokeParticleBatch with vtable D_1562F0 in main data. */
+class FieldAnimatedSmokeParticleBatch : public FieldSmokeParticleBatch
 {
 public:
-    /** @brief Clear the two words and the flag. */
-    FieldClass1562F0()
+    /** @brief Start with no frames bound and playback on. */
+    FieldAnimatedSmokeParticleBatch()
     {
         frame_header = 0;
         frame_records = 0;
         skip_frame_playback = 0;
     }
 
-    virtual ~FieldClass1562F0()
+    virtual ~FieldAnimatedSmokeParticleBatch()
     {
     }
 
@@ -2068,11 +2284,11 @@ public:
     u8 skip_frame_playback;
 };
 
-/** Partial FieldClass1564D0 with vtable D_156400 in main data. */
-class FieldClass156400 : public FieldClass1564D0
+/** Partial FieldDebrisParticleBatch with vtable D_156400 in main data. */
+class FieldDebrisParticles : public FieldDebrisParticleBatch
 {
 public:
-    virtual ~FieldClass156400();
+    virtual ~FieldDebrisParticles();
 
     // FieldGrid slot overrides; their bodies are still free functions at the slot addresses.
     virtual void func_slot0c();
@@ -2110,11 +2326,11 @@ public:
     virtual void resize(s32 rows, s32 columns);
 };
 
-/** Partial FieldClass155A70 with vtable D_1558D0 in main data. */
-class FieldClass1558D0 : public FieldClass155A70
+/** Partial FieldAnimatedBurstParticleBatch with vtable D_1558D0 in main data. */
+class FieldBurstParticles : public FieldAnimatedBurstParticleBatch
 {
 public:
-    virtual ~FieldClass1558D0();
+    virtual ~FieldBurstParticles();
 
     // FieldGrid slot overrides; their bodies are still free functions at the slot addresses.
     virtual void func_slot0c();
@@ -2152,11 +2368,11 @@ public:
     virtual void resize(s32 rows, s32 columns);
 };
 
-/** Partial FieldClass1562F0 with vtable D_156150 in main data. */
-class FieldClass156150 : public FieldClass1562F0
+/** Partial FieldAnimatedSmokeParticleBatch with vtable D_156150 in main data. */
+class FieldSmokeParticles : public FieldAnimatedSmokeParticleBatch
 {
 public:
-    virtual ~FieldClass156150();
+    virtual ~FieldSmokeParticles();
 
     // FieldGrid slot overrides; their bodies are still free functions at the slot addresses.
     virtual void func_slot0c();
@@ -2207,18 +2423,18 @@ struct FieldParticleCell
     FieldVec4B velocity;
 };
 
-/** Partial FieldParticleEffect object with vtable D_156C40 in main data. */
-class FieldClass156C40 : public FieldParticleEffect
+/** Base of FieldSparkEffect: key 3 with a 300-cell FieldSparkParticles grid (vtable D_156C40 in main data). */
+class FieldSparkEffectBase : public FieldParticleEffect
 {
 public:
     /** @brief Use key 3 and clear the word at 0x28. */
-    FieldClass156C40()
+    FieldSparkEffectBase()
     {
         key = 3;
         unk28 = 0;
     }
 
-    virtual ~FieldClass156C40()
+    virtual ~FieldSparkEffectBase()
     {
     }
 
@@ -2229,30 +2445,30 @@ public:
      * @brief Set up the linked image model: primitive, fog off, flags, and the field's FISP image 2.
      * @param target Linked image model.
      */
-    virtual void func_slot1c(LibObject1751A0* target);
+    virtual void setup_model(LibObject1751A0* target);
 
     /** @brief Do nothing. */
-    virtual void func_slot20();
+    virtual void emit_step();
 
     /** @brief Create the grid for this object. */
-    virtual void func_slot30();
+    virtual void create_grid();
 
     u32 unk28;
 };
 
 /** The field's spark burst effect (vtable D_155F70 in main data); g_spark_effect holds the one instance. */
-class FieldSparkEffect : public FieldClass156C40
+class FieldSparkEffect : public FieldSparkEffectBase
 {
 public:
     /** @brief Clear g_spark_effect if it refers to this object, then destroy the object. */
     virtual ~FieldSparkEffect();
 
-    /** @brief Run the FieldClass156C40 update. */
+    /** @brief Run the FieldSparkEffectBase update. */
     virtual void update();
 
     /**
-     * @brief Claim up to 32 particle cells around a position, one per unit of the vector's length, and launch each with a
-     *        random reddish colour, size and upward velocity that grows with the length.
+     * @brief Claim up to 32 particle cells around a position, one per unit of the vector's length, and launch each
+     *        with a random pale cyan colour, size and upward velocity that grows with the length.
      * @param position Centre of the burst.
      * @param vector Vector whose length sets the cell count and launch speed.
      */

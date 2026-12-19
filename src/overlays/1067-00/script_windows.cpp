@@ -8,12 +8,19 @@
 #include "overlays/lib/field_runtime.h"
 #include "overlays/1067-00/script_windows.h"
 
+/** Script message window flags (FieldScriptMessageWindow::flags); the low byte comes from the show-message command. */
+enum
+{
+    MESSAGE_WINDOW_NO_MOUTH = 0x100,
+    MESSAGE_WINDOW_VOICED = 0x400
+};
+
 inline LibClass174F70::~LibClass174F70()
 {
 }
 
 /** @brief Destroy the list window. */
-FieldClass151B40::~FieldClass151B40()
+FieldScriptChoiceWindow::~FieldScriptChoiceWindow()
 {
 }
 
@@ -29,7 +36,7 @@ ItemCreationClass172870::~ItemCreationClass172870()
 {
 }
 
-void FieldClass151B40::mark_closed()
+void FieldScriptChoiceWindow::mark_closed()
 {
     closed = true;
 }
@@ -43,13 +50,13 @@ static inline void field_redraw_if_only_window(FieldScript* script, void* window
 {
     for (s32 i = 0; i < 16; i++)
     {
-        if (script->attachments[i] != window && script->attachments[i] != 0)
+        if (script->windows[i] != window && script->windows[i] != 0)
         {
             return;
         }
     }
 
-    if (script->special != 0 && script->special != window)
+    if (script->choice_window != 0 && script->choice_window != window)
     {
         return;
     }
@@ -57,7 +64,7 @@ static inline void field_redraw_if_only_window(FieldScript* script, void* window
     func_004DBB70(g_display);
 }
 
-void FieldClass151B40::func_00412C40()
+void FieldScriptChoiceWindow::func_00412C40()
 {
     if (!script->has_no_pending_field_work())
     {
@@ -66,9 +73,9 @@ void FieldClass151B40::func_00412C40()
 
     LibClass174F70::func_00412C40();
 
-    if (!unk14f0_0 && unk13f8 == 8)
+    if (!redrawn && unk13f8 == 8)
     {
-        unk14f0_0 = true;
+        redrawn = true;
         field_redraw_if_only_window(script, this);
     }
 }
@@ -82,7 +89,7 @@ bool FieldScript::has_no_pending_field_work()
     return true;
 }
 
-void FieldClass151B40::build_packet(const void* matrix, void* context)
+void FieldScriptChoiceWindow::build_packet(const void* matrix, void* context)
 {
     if (needs_placement)
     {
@@ -98,12 +105,12 @@ void FieldClass151B40::build_packet(const void* matrix, void* context)
     LibCallbackTransform::build_packet(matrix, context);
 }
 
-void FieldClass151B40::render()
+void FieldScriptChoiceWindow::render()
 {
     LibContainer::render();
 }
 
-void FieldClass151B40::func_004662A0(s32 result)
+void FieldScriptChoiceWindow::func_004662A0(s32 result)
 {
     if (closed)
     {
@@ -113,28 +120,28 @@ void FieldClass151B40::func_004662A0(s32 result)
     closed = true;
     // TODO: The game keeps result on the stack for the whole function, which only reading it through another type
     // reproduces; I don't know what the original did here.
-    script->unk424 = reinterpret_cast<u32&>(result);
+    script->result = reinterpret_cast<u32&>(result);
 
     if (result == 0)
     {
-        if (cancel_choice.unk04 != 0)
+        if (cancel_choice.offset != 0)
         {
-            script->select_packet(cancel_choice.unk04, cancel_choice.unk00 << 8);
+            script->select_packet(cancel_choice.offset, cancel_choice.packet << 8);
         }
     }
     else
     {
         result--;
 
-        if (result >= 0 && choices[result].unk04 != 0)
+        if (result >= 0 && choices[result].offset != 0)
         {
-            script->select_packet(choices[result].unk04, choices[result].unk00 << 8);
+            script->select_packet(choices[result].offset, choices[result].packet << 8);
         }
     }
 
-    if (this == script->special)
+    if (this == script->choice_window)
     {
-        script->special = 0;
+        script->choice_window = 0;
         destroy();
     }
 
@@ -143,11 +150,11 @@ void FieldClass151B40::func_004662A0(s32 result)
 
 #pragma push
 #pragma inline_depth(1)
-FieldClass151B40::FieldClass151B40()
+FieldScriptChoiceWindow::FieldScriptChoiceWindow()
 {
     type_id = 0x4101;
-    unk14ec = 0;
-    unk14f0_0 = false;
+    choice_count = 0;
+    redrawn = false;
 }
 #pragma pop
 
@@ -165,20 +172,20 @@ inline LibClass1722E0::LibClass1722E0()
  * @brief Move the speaker's mouth: follow the voice line's progress while one plays, otherwise flap at random while
  *        text is printing.
  */
-void FieldClass151C60::move_mouth()
+void FieldScriptMessageWindow::move_mouth()
 {
-    if (FieldScriptWindow::key < 0 || (flags & 0x100))
+    if (FieldScriptWindow::key < 0 || (flags & MESSAGE_WINDOW_NO_MOUTH))
     {
         return;
     }
 
-    s8 progress = script->get_field_request_progress(request);
-    float amount = unk1084;
+    s8 progress = script->get_voice_state(voice_slot);
+    float amount = mouth_amount;
     LibSystemSettings* settings = field_system_settings();
 
-    if (((progress <= 0 || progress == 6) && !(flags & 0x400)) || field_voice_mode(settings) == 2)
+    if (((progress <= 0 || progress == 6) && !(flags & MESSAGE_WINDOW_VOICED)) || field_voice_mode(settings) == 2)
     {
-        if (FieldScriptWindow::unk08 > 0)
+        if (FieldScriptWindow::text_printing > 0)
         {
             mouth_timer -= g_frame_ticks;
 
@@ -195,7 +202,7 @@ void FieldClass151C60::move_mouth()
     }
     else
     {
-        if (request < 0)
+        if (voice_slot < 0)
         {
             return;
         }
@@ -220,7 +227,7 @@ void FieldClass151C60::move_mouth()
             mouth_shape = 0;
             break;
         case 7:
-            amount = 0.5f * unk1084;
+            amount = 0.5f * mouth_amount;
             break;
         default:
             mouth_shape = 0;
@@ -228,61 +235,61 @@ void FieldClass151C60::move_mouth()
         }
     }
 
-    script->set_field_object_value(mouth_shape, FieldScriptWindow::key, amount);
+    script->send_object_face_event(mouth_shape, FieldScriptWindow::key, amount);
 }
 
 extern u16 g_field_request_serial;
 
 /**
- * @brief Start the script request a text code asks for.
- * @param first First code value; negative waits that many frames instead.
- * @param second Request serial, or -1 for the next one; negative waits instead.
- * @param third Code word.
+ * @brief Start the voice line a text code asks for.
+ * @param music Music number whose bank holds the voice; negative waits that many frames instead.
+ * @param voice Voice number, or -1 for the one after the last; negative waits instead.
+ * @param text_length Length of the text the voice speaks.
  */
-void FieldClass151C60::func_00461980(s16 first, s16 second, u32 third)
+void FieldScriptMessageWindow::func_00461980(s16 music, s16 voice, u32 text_length)
 {
-    if (request >= 0)
+    if (voice_slot >= 0)
     {
-        if ((flags & 0x4000) && script->get_field_request_state(request))
+        if ((flags & 0x4000) && script->is_voice_playing(voice_slot))
         {
-            unk1098 = first;
-            unk109a = second;
-            unk1094 = third;
+            pending_music = music;
+            pending_voice = voice;
+            pending_text_length = text_length;
             events.code_pending = true;
             return;
         }
 
-        script->clear_field_requests(request, 0);
-        request = -1;
+        script->stop_voices(voice_slot, 0);
+        voice_slot = -1;
     }
 
-    if (second == -1)
+    if (voice == -1)
     {
         g_field_request_serial++;
     }
     else
     {
-        g_field_request_serial = second;
+        g_field_request_serial = voice;
     }
 
-    unk108c = 0.0f;
+    wait_timer = 0.0f;
 
-    if (first < 0 || second < 0)
+    if (music < 0 || voice < 0)
     {
-        if (first < 0)
+        if (music < 0)
         {
-            unk108c = -first;
+            wait_timer = -music;
         }
         else
         {
-            unk108c = -second;
+            wait_timer = -voice;
         }
 
-        request = -2;
+        voice_slot = -2;
     }
     else
     {
-        request = script->queue_field_request(first, g_field_request_serial, third, slot, FieldScriptWindow::key,
+        voice_slot = script->queue_voice_line(music, g_field_request_serial, text_length, slot, FieldScriptWindow::key,
                                               (flags & 0x200) != 0);
     }
 }
@@ -292,11 +299,11 @@ void FieldClass151C60::func_00461980(s16 first, s16 second, u32 third)
 #pragma push
 #pragma auto_inline on
 /** @brief Cut the text short once it has started, the first time the window is asked to. */
-void FieldClass151C60::cut_text_short()
+void FieldScriptMessageWindow::cut_text_short()
 {
-    if (!unk0c_2)
+    if (!cut_requested)
     {
-        unk0c_2 = true;
+        cut_requested = true;
 
         if (unkab && state >= 3)
         {
@@ -310,7 +317,7 @@ void FieldClass151C60::cut_text_short()
 #pragma pop
 
 /** @brief Render the container. */
-void FieldClass151C60::render()
+void FieldScriptMessageWindow::render()
 {
     LibContainer::render();
 }
@@ -319,7 +326,7 @@ void FieldClass151C60::render()
  * @brief Run the window's states; while it waits at a page end, turn the page on a button press, or after the voice
  *        line and its delay, then pass on a deferred script request.
  */
-void FieldClass151C60::func_00412C40()
+void FieldScriptMessageWindow::func_00412C40()
 {
     LibMessageWindow::func_00412C40();
     LibSystemSettings* settings = field_system_settings();
@@ -335,16 +342,16 @@ void FieldClass151C60::func_00412C40()
         case 2:
             if (flags & 0x20)
             {
-                if (flags & 0x400)
+                if (flags & MESSAGE_WINDOW_VOICED)
                 {
-                    unk108c -= g_frame_ticks;
+                    wait_timer -= g_frame_ticks;
 
-                    if (!(unk108c <= 0.0f))
+                    if (!(wait_timer <= 0.0f))
                     {
                         break;
                     }
 
-                    unk108c = 0.0f;
+                    wait_timer = 0.0f;
                 }
             }
             else if (!(pressed & settings->confirm_buttons) && !(pressed & settings->cancel_buttons))
@@ -358,21 +365,21 @@ void FieldClass151C60::func_00412C40()
             break;
         case 1:
         case 3:
-            if (flags & 0x400)
+            if (flags & MESSAGE_WINDOW_VOICED)
             {
-                if (request >= 0 && script->get_field_request_state(request))
+                if (voice_slot >= 0 && script->is_voice_playing(voice_slot))
                 {
                     break;
                 }
 
-                unk108c -= g_frame_ticks;
+                wait_timer -= g_frame_ticks;
 
-                if (!(unk108c <= 0.0f))
+                if (!(wait_timer <= 0.0f))
                 {
                     break;
                 }
 
-                unk108c = 0.0f;
+                wait_timer = 0.0f;
             }
             else if (!(pressed & settings->confirm_buttons) && !(pressed & settings->cancel_buttons))
             {
@@ -386,23 +393,23 @@ void FieldClass151C60::func_00412C40()
         }
     }
 
-    if ((field_voice_mode(settings) == 1 || field_voice_mode(settings) == 3) && (flags & 0x400) && events.custom_delay)
+    if ((field_voice_mode(settings) == 1 || field_voice_mode(settings) == 3) && (flags & MESSAGE_WINDOW_VOICED) && events.custom_delay)
     {
         text.unk524 = text.unk52c = text_delay;
     }
 
-    FieldScriptWindow::unk08 = text.func_0045F660();
+    FieldScriptWindow::text_printing = text.func_0045F660();
     move_mouth();
 
-    if (unk0c_2 && unkab && state < 7 && state >= 3)
+    if (cut_requested && unkab && state < 7 && state >= 3)
     {
-        unk0c_2 = false;
+        cut_requested = false;
         cut_text_short();
     }
 
     if (events.code_pending)
     {
-        func_00461980(unk1098, unk109a, unk1094);
+        func_00461980(pending_music, pending_voice, pending_text_length);
         events.code_pending = false;
     }
 }
@@ -413,9 +420,9 @@ void FieldClass151C60::func_00412C40()
  * @param matrix Packet matrix.
  * @param context Packet context.
  */
-void FieldClass151C60::build_packet(const void* matrix, void* context)
+void FieldScriptMessageWindow::build_packet(const void* matrix, void* context)
 {
-    if (field_voice_mode(field_system_settings()) != 1 || !(flags & 0x400))
+    if (field_voice_mode(field_system_settings()) != 1 || !(flags & MESSAGE_WINDOW_VOICED))
     {
         if (needs_placement)
         {
@@ -452,14 +459,14 @@ void FieldClass151C60::build_packet(const void* matrix, void* context)
 }
 
 /** @brief Mark the window as closed, then destroy it. */
-void FieldClass151C60::func_004619B0()
+void FieldScriptMessageWindow::func_004619B0()
 {
     closed = true;
     destroy();
 }
 
 /** @brief Set the third text-code flag. */
-void FieldClass151C60::func_004619E0()
+void FieldScriptMessageWindow::func_004619E0()
 {
     events.page_wait = true;
 }
@@ -485,32 +492,32 @@ inline ItemCreationClass1746A0::~ItemCreationClass1746A0()
 // reproduces; I don't know what the original did here.
 #pragma push
 #pragma inline_depth(1)
-FieldClass151C60::~FieldClass151C60()
+FieldScriptMessageWindow::~FieldScriptMessageWindow()
 {
     FieldScript* parent = script;
 
-    if (this == parent->attachments[slot])
+    if (this == parent->windows[slot])
     {
-        parent->attachments[slot] = 0;
+        parent->windows[slot] = 0;
     }
 
     resident_find_entry(resident_get_entry_table(resident_get_system()), 1);
 
-    if (!(flags & 0xC000) && (flags & 0x400))
+    if (!(flags & 0xC000) && (flags & MESSAGE_WINDOW_VOICED))
     {
-        script->clear_field_requests(request, 0);
+        script->stop_voices(voice_slot, 0);
     }
 
-    if (FieldScriptWindow::key >= 0 && !(flags & 0x100))
+    if (FieldScriptWindow::key >= 0 && !(flags & MESSAGE_WINDOW_NO_MOUTH))
     {
-        script->set_field_object_value(0, FieldScriptWindow::key, 1.0f);
+        script->send_object_face_event(0, FieldScriptWindow::key, 1.0f);
     }
 
     text.unk524 = text.unk52c = ((FieldMessageResident*)resident_find_entry(resident_get_entry_table(resident_get_system()), 4))->text_delay;
     field_redraw_if_only_window(script, this);
 }
 
-FieldClass151C60::FieldClass151C60()
+FieldScriptMessageWindow::FieldScriptMessageWindow()
 {
     type_id = 0x4100;
     events.event1 = false;
@@ -520,8 +527,8 @@ FieldClass151C60::FieldClass151C60()
     events.code_pending = false;
     mouth_timer = 0.0f;
     mouth_shape = 1;
-    unk1084 = 1.0f;
-    request = -1;
+    mouth_amount = 1.0f;
+    voice_slot = -1;
     text_delay = 0.05f;
 }
 #pragma pop
@@ -546,7 +553,7 @@ inline LibClass175170::LibClass175170()
  */
 void FieldScript::set_window_text_delay(s16 slot, float delay)
 {
-    FieldClass151C60* window = (FieldClass151C60*)attachments[slot];
+    FieldScriptMessageWindow* window = (FieldScriptMessageWindow*)windows[slot];
 
     if (window && !(window->flags & 0x8000))
     {
@@ -561,9 +568,9 @@ void FieldScript::set_window_text_delay(s16 slot, float delay)
  * @param count Number of argument words.
  * @return Always 1.
  */
-s32 FieldScript::func_slot3A4(u32 count)
+s32 FieldScript::show_choices(u32 count)
 {
-    if (unk550 == 0)
+    if (resource_slot == 0)
     {
         return 1;
     }
@@ -587,10 +594,10 @@ s32 FieldScript::func_slot3A4(u32 count)
         return 1;
     }
 
-    if (special)
+    if (choice_window)
     {
-        lib_callback_transform_detach(&static_cast<LibCallbackTransform&>(*(FieldClass151B40*)special));
-        ((FieldClass151B40*)special)->destroy();
+        lib_callback_transform_detach(&static_cast<LibCallbackTransform&>(*(FieldScriptChoiceWindow*)choice_window));
+        ((FieldScriptChoiceWindow*)choice_window)->destroy();
     }
 
     u32 mode = 0;
@@ -610,16 +617,16 @@ s32 FieldScript::func_slot3A4(u32 count)
         mode |= 0x2;
     }
 
-    special = new (0) FieldClass151B40;
-    ((FieldClass151B40*)special)->init(x, y, width, height, choice_count, mode, 0);
-    ((FieldClass151B40*)special)->script = this;
-    ((FieldClass151B40*)special)->unk13fc = 0;
-    ((FieldClass151B40*)special)->unkab = 0;
-    reinterpret_cast<ItemCreationClass172870*>(&((FieldClass151B40*)special)->unk250)->set_bright_color(0x288080);
+    choice_window = new (0) FieldScriptChoiceWindow;
+    ((FieldScriptChoiceWindow*)choice_window)->init(x, y, width, height, choice_count, mode, 0);
+    ((FieldScriptChoiceWindow*)choice_window)->script = this;
+    ((FieldScriptChoiceWindow*)choice_window)->unk13fc = 0;
+    ((FieldScriptChoiceWindow*)choice_window)->unkab = 0;
+    reinterpret_cast<ItemCreationClass172870*>(&((FieldScriptChoiceWindow*)choice_window)->unk250)->set_bright_color(0x288080);
 
     if (key != 0xFFFF)
     {
-        FieldScriptWindow& link = *(FieldClass151B40*)special;
+        FieldScriptWindow& link = *(FieldScriptChoiceWindow*)choice_window;
 
         if (placement == 1)
         {
@@ -629,9 +636,9 @@ s32 FieldScript::func_slot3A4(u32 count)
         link.key = key;
     }
 
-    lib_queue_display_object(g_field_runtime, (FieldClass151B40*)special);
+    lib_queue_display_object(g_field_runtime, (FieldScriptChoiceWindow*)choice_window);
 
-    if (!resident_get_system()->progressive && func_0020E4C0())
+    if (!resident_get_system()->progressive && has_display_blend_node())
     {
         FieldDisplayClearer* clear = new (0) FieldDisplayClearer;
         float scale_x;
@@ -648,12 +655,12 @@ s32 FieldScript::func_slot3A4(u32 count)
         g_update_list->append_node(clear, -1);
     }
 
-    ((FieldClass151B40*)special)->set_choice(-1, unk550, current[0], current[1], 0);
+    ((FieldScriptChoiceWindow*)choice_window)->set_choice(-1, resource_slot, current[0], current[1], 0);
     current += 2;
 
     for (s32 i = 0; i < choice_count; i++)
     {
-        ((FieldClass151B40*)special)->set_choice(i, unk550, current[1], current[2], current[0]);
+        ((FieldScriptChoiceWindow*)choice_window)->set_choice(i, resource_slot, current[1], current[2], current[0]);
         current += 3;
     }
 
@@ -666,7 +673,7 @@ s32 FieldScript::func_slot3A4(u32 count)
  * @param count Number of argument words.
  * @return One to continue, or zero to wait a frame.
  */
-s32 FieldScript::func_slot3A0(u32 count)
+s32 FieldScript::wait_message_event(u32 count)
 {
     s32 event = 0;
     s32 slot = *current;
@@ -684,14 +691,14 @@ s32 FieldScript::func_slot3A0(u32 count)
             return 1;
         }
 
-        if (special == 0)
+        if (choice_window == 0)
         {
             return 1;
         }
     }
     else
     {
-        FieldClass151C60* window = (FieldClass151C60*)attachments[slot];
+        FieldScriptMessageWindow* window = (FieldScriptMessageWindow*)windows[slot];
 
         if (!window)
         {
@@ -737,7 +744,7 @@ s32 FieldScript::func_slot3A0(u32 count)
         }
     }
 
-    number = 1.0f;
+    delay = 1.0f;
     return 0;
 }
 
@@ -756,9 +763,9 @@ s32 FieldScript::func_slot39C(u32 count)
  * @param count Number of argument words.
  * @return Always one.
  */
-s32 FieldScript::func_slot398(u32 count)
+s32 FieldScript::cut_message_short(u32 count)
 {
-    FieldClass151C60* window = (FieldClass151C60*)attachments[(s16)*current];
+    FieldScriptMessageWindow* window = (FieldScriptMessageWindow*)windows[(s16)*current];
 
     if (window)
     {
@@ -774,9 +781,9 @@ s32 FieldScript::func_slot398(u32 count)
  * @param count Number of argument words.
  * @return Always 1.
  */
-s32 FieldScript::func_slot394(u32 count)
+s32 FieldScript::show_message(u32 count)
 {
-    if (unk550 == 0)
+    if (resource_slot == 0)
     {
         return 1;
     }
@@ -834,15 +841,15 @@ s32 FieldScript::func_slot394(u32 count)
         wait = true;
     }
 
-    s32 lines = func_465100(g_field_runtime, unk550, text, 0);
+    s32 voice_cues = func_465100(g_field_runtime, resource_slot, text, 0);
 
-    if (lines < 9 && lines != 0)
+    if (voice_cues < 9 && voice_cues != 0)
     {
         LibSystemSettings* settings = field_system_settings();
 
         if (field_voice_mode(settings) != 2 && !unk59d_2)
         {
-            pass_voice(unk550, text);
+            pass_voice(resource_slot, text);
         }
 
         u8 voice = field_voice_mode(settings);
@@ -870,12 +877,12 @@ s32 FieldScript::func_slot394(u32 count)
         }
     }
 
-    FieldClass151C60* window = (FieldClass151C60*)attachments[slot];
+    FieldScriptMessageWindow* window = (FieldScriptMessageWindow*)windows[slot];
 
     if (window && window->holds_for_text())
     {
         window->events.custom_delay = false;
-        window->func_00461BA0(unk550, text, mode, 0);
+        window->func_00461BA0(resource_slot, text, mode, 0);
         window->closed = false;
     }
     else
@@ -895,14 +902,14 @@ s32 FieldScript::func_slot394(u32 count)
             mode |= 0x10000;
         }
 
-        window = new (0) FieldClass151C60;
-        attachments[slot] = window;
-        window->setup(unk550, text, mode, x, y, width, height, wait);
+        window = new (0) FieldScriptMessageWindow;
+        windows[slot] = window;
+        window->setup(resource_slot, text, mode, x, y, width, height, wait);
         window->slot = slot;
         window->script = this;
         window->text.pad_index = 0;
         window->unkab = 0;
-        window->unk1084 = delay;
+        window->mouth_amount = delay;
 
         if (key != 0xFFFF)
         {
@@ -916,7 +923,7 @@ s32 FieldScript::func_slot394(u32 count)
 
         lib_queue_display_object(g_field_runtime, window);
 
-        if (!resident_get_system()->progressive && !(mode & 0x10000) && func_0020E4C0())
+        if (!resident_get_system()->progressive && !(mode & 0x10000) && has_display_blend_node())
         {
             float scale_x;
             float scale_y;
@@ -938,11 +945,11 @@ s32 FieldScript::func_slot394(u32 count)
 
     if (func_465100(g_field_runtime, window->source, window->LibMessageWindow::key, 0))
     {
-        window->flags |= 0x400;
+        window->flags |= MESSAGE_WINDOW_VOICED;
     }
     else
     {
-        window->flags &= ~0x400;
+        window->flags &= ~MESSAGE_WINDOW_VOICED;
     }
 
     if (fast_text)
@@ -980,7 +987,7 @@ void LibMovementState::on_arrived()
 }
 
 /** @brief Mark the window as closed. */
-void FieldClass151C60::func_00461990()
+void FieldScriptMessageWindow::func_00461990()
 {
     closed = true;
 }
@@ -989,7 +996,7 @@ void FieldClass151C60::func_00461990()
  * @brief Set the first text-code flag.
  * @param value Unused code value.
  */
-void FieldClass151C60::func_004619C0(u32 value)
+void FieldScriptMessageWindow::func_004619C0(u32 value)
 {
     events.event1 = true;
 }
@@ -998,7 +1005,7 @@ void FieldClass151C60::func_004619C0(u32 value)
  * @brief Set the second text-code flag.
  * @param value Unused code value.
  */
-void FieldClass151C60::func_004619D0(u32 value)
+void FieldScriptMessageWindow::func_004619D0(u32 value)
 {
     events.event2 = true;
 }

@@ -16,7 +16,7 @@
 #include "overlays/1067-00/resource_widgets.h"
 
 /** Partial configuration callback receiver with its resource slot at offset 0x34. */
-struct ConfigControlReceiver : public FieldClass153E30
+struct ConfigControlReceiver : public FieldMenuController
 {
     s32 resource;
 };
@@ -95,7 +95,7 @@ struct ConfigRuntime
 };
 
 /** Configuration preview window, its resource widgets, and saved display flag. */
-struct ConfigPreviewWindow : public FieldClass15AE70
+struct ConfigPreviewWindow : public FieldMenuWindow
 {
     /**
      * @brief Create the window displays.
@@ -126,7 +126,7 @@ struct ConfigPreviewSection
 };
 
 /** Partial configuration text window with its message state and bounds. */
-struct ConfigMessageWindow : public FieldClass15AE70
+struct ConfigMessageWindow : public FieldMenuWindow
 {
     /**
      * @brief Create the window displays.
@@ -171,7 +171,7 @@ struct ConfigMessageWindow : public FieldClass15AE70
 };
 
 /** Partial configuration window containing its panel widget. */
-struct ConfigFrameWindow : public FieldClass15AE70
+struct ConfigFrameWindow : public FieldMenuWindow
 {
     /**
      * @brief Create the window displays.
@@ -192,7 +192,7 @@ struct ConfigFrameWindow : public FieldClass15AE70
 };
 
 /** Partial configuration selector window with a signed grid selection. */
-struct ConfigGridWindow : public FieldClass15AE70
+struct ConfigGridWindow : public FieldMenuWindow
 {
     /**
      * @brief Update the row highlights.
@@ -216,7 +216,7 @@ struct ConfigGridWindow : public FieldClass15AE70
 };
 
 /** Partial binding selector with its grid, four codes, and associated entries. */
-struct ConfigBindingWindow : public FieldClass15AE70
+struct ConfigBindingWindow : public FieldMenuWindow
 {
     /**
      * @brief Create the window displays.
@@ -258,7 +258,7 @@ struct ConfigBindingWindow : public FieldClass15AE70
 };
 
 /** Window-color editor for one corner: red, green, and blue values with a preview panel. */
-struct ConfigColorWindow : public FieldClass15AE70
+struct ConfigColorWindow : public FieldMenuWindow
 {
     /**
      * @brief Create the component rows, value widgets, grid, and preview panel.
@@ -302,7 +302,7 @@ struct ConfigColorWindow : public FieldClass15AE70
 };
 
 /** Window-color corner selector: a two-by-two grid whose entries open the color editor. */
-struct ConfigCornerWindow : public FieldClass15AE70
+struct ConfigCornerWindow : public FieldMenuWindow
 {
     /**
      * @brief Create the window displays.
@@ -527,7 +527,7 @@ static inline u8 config_four_mode(ConfigSettings* settings)
 /** @brief Initialize a resource widget. */
 static inline void initialize_preview_resource(ItemCreationOptionResourceDisplay* display, FieldResourceRecord* record, float x, float y)
 {
-    func_002D6440(display, x, y, record);
+    init_image_display(display, x, y, record);
 }
 
 /** @brief Set an option icon's packed color and mark it active. */
@@ -1041,8 +1041,8 @@ void func_003486E0(void* object, s16 selected)
 
 void func_00348750(ConfigGridWindow* object)
 {
-    if (D_001B643C->unk10->unk14->func_00261150() == object)
-        object->func_slotf4(object->grid->unk114);
+    if (D_001B643C->unk10->unk14->get_focus_window() == object)
+        object->func_slotf4(object->grid->selected);
 }
 
 u32 func_003487B0(void* object)
@@ -1066,11 +1066,11 @@ void func_00348800(ConfigGridWindow* object)
     }
 }
 
-s32 func_00348840(FieldClass15AE70* object)
+s32 func_00348840(FieldMenuWindow* object)
 {
-    object->FieldClass15AE70::func_slot18(0, 0x7F);
-    FieldClass153E30* state = D_001B643C->unk10->unk14;
-    state->func_00263C70(object->func_slot44());
+    object->FieldMenuWindow::func_slot18(0, 0x7F);
+    FieldMenuController* state = D_001B643C->unk10->unk14;
+    state->set_focus_window(object->func_slot44());
     field_queue_window_removal(reinterpret_cast<FieldWindowRemovalContext*>(D_001B643C->unk10), object);
     return 2;
 }
@@ -1083,7 +1083,7 @@ void func_003488C0(void* object, u32 value)
 s32 func_003488D0(ConfigGridWindow* object)
 {
     u8 handled = 0;
-    object->selected = object->grid->unk114;
+    object->selected = object->grid->selected;
 
     if (object->selected == 0)
     {
@@ -1099,7 +1099,7 @@ s32 func_003488D0(ConfigGridWindow* object)
 
 s32 func_00348950(ConfigGridWindow* object, u32 associated, float x, float y, s32 code)
 {
-    object->FieldClass15AE70::func_slot10(associated, x, y, code);
+    object->FieldMenuWindow::func_slot10(associated, x, y, code);
     LibPanel* panel = new (0) LibPanel;
 
     if (panel == 0)
@@ -1108,8 +1108,8 @@ s32 func_00348950(ConfigGridWindow* object, u32 associated, float x, float y, s3
     }
 
     lib_panel_init_rectangle(panel, 1, 0.0f, 0.0f, 316.0f, 160.0f, 88.0f);
-    lib_container_attach_widget(object->unk10, panel);
-    func_00352CD0(reinterpret_cast<ConfigListOwner*>(&object->unk14), panel);
+    lib_container_attach_widget(object->window_container, panel);
+    func_00352CD0(reinterpret_cast<ConfigListOwner*>(&object->panels), panel);
     LibTextWidget* yes = new (0) LibTextWidget;
     LibTextWidget* no = new (0) LibTextWidget;
     LibTextWidget* prompt = new (0) LibTextWidget;
@@ -1122,12 +1122,12 @@ s32 func_00348950(ConfigGridWindow* object, u32 associated, float x, float y, s3
     lib_text_init_resource_rectangle(yes, associated, 0x7E8, 0, 124.0f, 84.0f, 0.0f, 0.0f);
     lib_text_init_resource_rectangle(no, associated, 0x7E9, 0, 124.0f, 120.0f, 0.0f, 0.0f);
     lib_text_init_resource_rectangle(prompt, associated, 0x1FE4, 0, 24.0f, 16.0f, 0.0f, 0.0f);
-    lib_container_attach_widget(object->unk10, yes);
-    lib_container_attach_widget(object->unk10, no);
-    lib_container_attach_widget(object->unk10, prompt);
-    func_00352AF0(reinterpret_cast<ConfigListOwner*>(&object->unk2c), yes);
-    func_00352AF0(reinterpret_cast<ConfigListOwner*>(&object->unk2c), no);
-    func_00352AF0(reinterpret_cast<ConfigListOwner*>(&object->unk2c), prompt);
+    lib_container_attach_widget(object->window_container, yes);
+    lib_container_attach_widget(object->window_container, no);
+    lib_container_attach_widget(object->window_container, prompt);
+    func_00352AF0(reinterpret_cast<ConfigListOwner*>(&object->texts), yes);
+    func_00352AF0(reinterpret_cast<ConfigListOwner*>(&object->texts), no);
+    func_00352AF0(reinterpret_cast<ConfigListOwner*>(&object->texts), prompt);
     object->grid = new (0) FieldGridSelector;
 
     if (object->grid == 0)
@@ -1135,11 +1135,11 @@ s32 func_00348950(ConfigGridWindow* object, u32 associated, float x, float y, s3
         return 0;
     }
 
-    object->grid->func_0023CE80(1, 2);
-    object->grid->func_0023CE60(0.0f, 36.0f);
-    object->grid->unkF2 = 0;
-    object->grid->func_0023CF50(1, 124.0f + x, 16.0f + (84.0f + y));
-    func_00352600(reinterpret_cast<ConfigListOwner*>(&object->unk74), object->grid);
+    object->grid->set_grid_dimensions(1, 2);
+    object->grid->set_grid_spacing(0.0f, 36.0f);
+    object->grid->layout = 0;
+    object->grid->position_grid(1, 124.0f + x, 16.0f + (84.0f + y));
+    func_00352600(reinterpret_cast<ConfigListOwner*>(&object->grids), object->grid);
     return 1;
 }
 
@@ -1149,11 +1149,11 @@ ConfigGridWindow::~ConfigGridWindow()
 
 void func_00348D20(ConfigColorWindow* object)
 {
-    if (D_001B643C->unk10->unk14->func_00261150() == object && object->corner != -1)
+    if (D_001B643C->unk10->unk14->get_focus_window() == object && object->corner != -1)
     {
-        set_component_value(static_cast<LibObject174F20*>(func_003529B0(reinterpret_cast<ConfigListOwner*>(&object->unk38), 0)->value), object->red);
-        set_component_value(static_cast<LibObject174F20*>(func_003529B0(reinterpret_cast<ConfigListOwner*>(&object->unk38), 1)->value), object->green);
-        set_component_value(static_cast<LibObject174F20*>(func_003529B0(reinterpret_cast<ConfigListOwner*>(&object->unk38), 2)->value), object->blue);
+        set_component_value(static_cast<LibObject174F20*>(func_003529B0(reinterpret_cast<ConfigListOwner*>(&object->numbers), 0)->value), object->red);
+        set_component_value(static_cast<LibObject174F20*>(func_003529B0(reinterpret_cast<ConfigListOwner*>(&object->numbers), 1)->value), object->green);
+        set_component_value(static_cast<LibObject174F20*>(func_003529B0(reinterpret_cast<ConfigListOwner*>(&object->numbers), 2)->value), object->blue);
         lib_panel_set_colors(object->preview, &object->preview_colors);
         ConfigCornerWindow* corners = static_cast<ConfigCornerWindow*>(object->func_slot44());
         s16 corner = object->corner;
@@ -1242,7 +1242,7 @@ void func_00348FE0(ConfigColorWindow* object)
 {
     if (config_selection_inactive(object->selection) != 1)
     {
-        func_00348E60(object, object->selection->unk114, 5);
+        func_00348E60(object, object->selection->selected, 5);
     }
 }
 
@@ -1250,7 +1250,7 @@ void func_00349030(ConfigColorWindow* object)
 {
     if (config_selection_inactive(object->selection) != 1)
     {
-        func_00348E60(object, object->selection->unk114, 1);
+        func_00348E60(object, object->selection->selected, 1);
     }
 }
 
@@ -1258,7 +1258,7 @@ void func_00349070(ConfigColorWindow* object)
 {
     if (config_selection_inactive(object->selection) != 1)
     {
-        func_00348E60(object, object->selection->unk114, -5);
+        func_00348E60(object, object->selection->selected, -5);
     }
 }
 
@@ -1266,7 +1266,7 @@ void func_003490C0(ConfigColorWindow* object)
 {
     if (config_selection_inactive(object->selection) != 1)
     {
-        func_00348E60(object, object->selection->unk114, -1);
+        func_00348E60(object, object->selection->selected, -1);
     }
 }
 
@@ -1286,13 +1286,13 @@ void func_00349150(ConfigColorWindow* object)
     }
 }
 
-s32 func_00349190(FieldClass15AE70* object)
+s32 func_00349190(FieldMenuWindow* object)
 {
-    object->FieldClass15AE70::func_slot18(0, 0x7F);
-    FieldClass153E30* state = D_001B643C->unk10->unk14;
-    state->func_00263C70(object->func_slot44());
+    object->FieldMenuWindow::func_slot18(0, 0x7F);
+    FieldMenuController* state = D_001B643C->unk10->unk14;
+    state->set_focus_window(object->func_slot44());
     field_queue_window_removal(reinterpret_cast<FieldWindowRemovalContext*>(D_001B643C->unk10), object);
-    static_cast<FieldClass15AE70*>(object->func_slot44())->func_slot64();
+    static_cast<FieldMenuWindow*>(object->func_slot44())->func_slot64();
     return 2;
 }
 
@@ -1325,7 +1325,7 @@ u8 func_00349230(ConfigColorWindow* object)
 
 s32 func_00349320(ConfigColorWindow* object, u32 associated, float x, float y)
 {
-    object->FieldClass15AE70::func_slot10(associated, x, y, 7);
+    object->FieldMenuWindow::func_slot10(associated, x, y, 7);
     object->preview = new (0) LibPanel;
 
     if (object->preview == 0 || object->corner == -1)
@@ -1334,8 +1334,8 @@ s32 func_00349320(ConfigColorWindow* object, u32 associated, float x, float y)
     }
 
     lib_panel_init_rectangle(object->preview, 1, 0.0f, 0.0f, 128.0f, 96.0f, 88.0f);
-    func_00352CD0(reinterpret_cast<ConfigListOwner*>(&object->unk14), object->preview);
-    lib_container_attach_widget(object->unk10, object->preview);
+    func_00352CD0(reinterpret_cast<ConfigListOwner*>(&object->panels), object->preview);
+    lib_container_attach_widget(object->window_container, object->preview);
 
     for (s32 i = 0; i < 3; i++)
     {
@@ -1347,8 +1347,8 @@ s32 func_00349320(ConfigColorWindow* object, u32 associated, float x, float y)
         }
 
         lib_text_init_resource_rectangle(text, associated, 0x1FDE + i, 0, 12.0f, 12.0f + 24.0f * i, 0.0f, 0.0f);
-        func_00352AF0(reinterpret_cast<ConfigListOwner*>(&object->unk2c), text);
-        lib_container_attach_widget(object->unk10, text);
+        func_00352AF0(reinterpret_cast<ConfigListOwner*>(&object->texts), text);
+        lib_container_attach_widget(object->window_container, text);
     }
 
     object->colors = &D_001B643C->settings->window_colors;
@@ -1372,17 +1372,17 @@ s32 func_00349320(ConfigColorWindow* object, u32 associated, float x, float y)
     red_value->init_numeric_resource_rectangle(40.0f, 12.0f, 72.0f, 24.0f, object->red, 0, 0);
     green_value->init_numeric_resource_rectangle(40.0f, 36.0f, 72.0f, 24.0f, object->green, 0, 0);
     blue_value->init_numeric_resource_rectangle(40.0f, 60.0f, 72.0f, 24.0f, object->blue, 0, 0);
-    func_00352920(reinterpret_cast<ConfigListOwner*>(&object->unk38), red_value);
-    func_00352920(reinterpret_cast<ConfigListOwner*>(&object->unk38), green_value);
-    func_00352920(reinterpret_cast<ConfigListOwner*>(&object->unk38), blue_value);
-    lib_container_attach_widget(object->unk10, red_value);
-    lib_container_attach_widget(object->unk10, green_value);
-    lib_container_attach_widget(object->unk10, blue_value);
-    object->selection->func_0023CE80(1, 3);
-    object->selection->func_0023CE60(0.0f, 24.0f);
-    object->selection->unkF2 = 0;
-    object->selection->func_0023CF50(0, 8.0f + x, 12.0f + y);
-    func_00352600(reinterpret_cast<ConfigListOwner*>(&object->unk74), object->selection);
+    func_00352920(reinterpret_cast<ConfigListOwner*>(&object->numbers), red_value);
+    func_00352920(reinterpret_cast<ConfigListOwner*>(&object->numbers), green_value);
+    func_00352920(reinterpret_cast<ConfigListOwner*>(&object->numbers), blue_value);
+    lib_container_attach_widget(object->window_container, red_value);
+    lib_container_attach_widget(object->window_container, green_value);
+    lib_container_attach_widget(object->window_container, blue_value);
+    object->selection->set_grid_dimensions(1, 3);
+    object->selection->set_grid_spacing(0.0f, 24.0f);
+    object->selection->layout = 0;
+    object->selection->position_grid(0, 8.0f + x, 12.0f + y);
+    func_00352600(reinterpret_cast<ConfigListOwner*>(&object->grids), object->selection);
     object->preview_colors.values[0] = color;
     object->preview_colors.values[1] = color;
     object->preview_colors.values[2] = color;
@@ -1403,7 +1403,7 @@ void func_003497F0(void* object)
 
 void func_00349810(ConfigCornerWindow* object)
 {
-    if (D_001B643C->unk10->unk14->func_00261150() == object)
+    if (D_001B643C->unk10->unk14->get_focus_window() == object)
     {
         return;
     }
@@ -1441,19 +1441,19 @@ void func_00349910(ConfigCornerWindow* object)
     }
 }
 
-s32 func_00349950(FieldClass15AE70* object)
+s32 func_00349950(FieldMenuWindow* object)
 {
-    object->FieldClass15AE70::func_slot18(0, 0x7F);
-    FieldClass153E30* state = D_001B643C->unk10->unk14;
-    state->func_00263C70(object->func_slot44());
+    object->FieldMenuWindow::func_slot18(0, 0x7F);
+    FieldMenuController* state = D_001B643C->unk10->unk14;
+    state->set_focus_window(object->func_slot44());
     field_queue_window_removal(reinterpret_cast<FieldWindowRemovalContext*>(D_001B643C->unk10), object);
-    static_cast<FieldClass15AE70*>(object->func_slot44())->func_slot64();
+    static_cast<FieldMenuWindow*>(object->func_slot44())->func_slot64();
     return 2;
 }
 
 u8 func_003499F0(ConfigCornerWindow* object)
 {
-    object->selected = object->grid->unk114;
+    object->selected = object->grid->selected;
     ConfigColorWindow* color = new (0) ConfigColorWindow;
 
     if (color == 0)
@@ -1481,8 +1481,8 @@ u8 func_003499F0(ConfigCornerWindow* object)
 
     color->func_slot40(object);
     D_001B643C->unk10->unk14->add_child(color);
-    D_001B643C->unk10->unk14->func_00263C70(color);
-    FieldGridSelector* grid = static_cast<FieldGridSelector*>(func_00352690(reinterpret_cast<ConfigListOwner*>(&object->unk74), 0)->value);
+    D_001B643C->unk10->unk14->set_focus_window(color);
+    FieldGridSelector* grid = static_cast<FieldGridSelector*>(func_00352690(reinterpret_cast<ConfigListOwner*>(&object->grids), 0)->value);
     grid->LibMovementState::alpha = 64.0f;
     grid->geometry_dirty = 1;
     return 1;
@@ -1494,7 +1494,7 @@ s32 func_00349C70(ConfigCornerWindow* object, u32 associated)
     object->y = 264.0f;
     object->width = 320.0f;
     object->height = 160.0f;
-    object->FieldClass15AE70::func_slot10(associated, object->x, object->y, 8);
+    object->FieldMenuWindow::func_slot10(associated, object->x, object->y, 8);
     LibPanel* background = new (0) LibPanel;
     object->frame = new (0) LibPanel;
 
@@ -1507,10 +1507,10 @@ s32 func_00349C70(ConfigCornerWindow* object, u32 associated)
     LibWidgetColors4C5590 colors = g_config_corner_panel_colors;
     lib_panel_set_colors(background, &colors);
     lib_panel_init_rectangle(object->frame, 1, 64.0f, 40.0f, 192.0f, 84.0f, 88.0f);
-    func_00352CD0(reinterpret_cast<ConfigListOwner*>(&object->unk14), background);
-    func_00352CD0(reinterpret_cast<ConfigListOwner*>(&object->unk14), object->frame);
-    lib_container_attach_widget(object->unk10, background);
-    lib_container_attach_widget(object->unk10, object->frame);
+    func_00352CD0(reinterpret_cast<ConfigListOwner*>(&object->panels), background);
+    func_00352CD0(reinterpret_cast<ConfigListOwner*>(&object->panels), object->frame);
+    lib_container_attach_widget(object->window_container, background);
+    lib_container_attach_widget(object->window_container, object->frame);
 
     for (s32 i = 0; i < 4; i++)
     {
@@ -1537,8 +1537,8 @@ s32 func_00349C70(ConfigCornerWindow* object, u32 associated)
             break;
         }
 
-        lib_container_attach_widget(object->unk10, text);
-        func_00352AF0(reinterpret_cast<ConfigListOwner*>(&object->unk2c), text);
+        lib_container_attach_widget(object->window_container, text);
+        func_00352AF0(reinterpret_cast<ConfigListOwner*>(&object->texts), text);
     }
 
     object->grid = new (0) FieldGridSelector;
@@ -1552,12 +1552,12 @@ s32 func_00349C70(ConfigCornerWindow* object, u32 associated)
     float y;
     y = 16.0f + object->y;
     x = 16.0f + object->x;
-    object->grid->func_0023CE80(2, 2);
-    object->grid->func_0023CE60(240.0f, 112.0f);
-    object->grid->unkF2 = 1;
-    object->grid->unk119 = 1;
-    object->grid->func_0023CF50(0, x, y);
-    func_00352600(reinterpret_cast<ConfigListOwner*>(&object->unk74), object->grid);
+    object->grid->set_grid_dimensions(2, 2);
+    object->grid->set_grid_spacing(240.0f, 112.0f);
+    object->grid->layout = 1;
+    object->grid->wrap = 1;
+    object->grid->position_grid(0, x, y);
+    func_00352600(reinterpret_cast<ConfigListOwner*>(&object->grids), object->grid);
     return 1;
 }
 
@@ -1567,7 +1567,7 @@ ConfigCornerWindow::~ConfigCornerWindow()
 
 void func_0034A0E0(ConfigBindingWindow* object)
 {
-    if (D_001B643C->unk10->unk14->func_00261150() == object)
+    if (D_001B643C->unk10->unk14->get_focus_window() == object)
     {
         u16 mask = g_field_context_ref->context->input->mask;
 
@@ -1607,7 +1607,7 @@ void func_0034A0E0(ConfigBindingWindow* object)
 void func_0034A270(ConfigBindingWindow* object, u32 value)
 {
     u16 code = static_cast<u16>(value);
-    value = static_cast<u16>(object->grid->unk114);
+    value = static_cast<u16>(object->grid->selected);
     u16 previous = object->values[value];
     s32 found;
 
@@ -1630,14 +1630,14 @@ void func_0034A270(ConfigBindingWindow* object, u32 value)
 void func_0034A300(ConfigBindingWindow* object)
 {
     D_001B643C->unk10->unk14->remove_child(object);
-    FieldClass153E30* state = D_001B643C->unk10->unk14;
-    state->func_00263C70(object->func_slot44());
-    static_cast<FieldClass15AE70*>(object->func_slot44())->func_slot64();
+    FieldMenuController* state = D_001B643C->unk10->unk14;
+    state->set_focus_window(object->func_slot44());
+    static_cast<FieldMenuWindow*>(object->func_slot44())->func_slot64();
     D_001B643C->settings->bindings[0] = object->values[0];
     D_001B643C->settings->bindings[1] = object->values[1];
     D_001B643C->settings->bindings[2] = object->values[2];
     D_001B643C->settings->bindings[3] = object->values[3];
-    static_cast<FieldClass15AE70*>(D_001B643C->unk10->unk14->func_00263C90())->func_slot60(0x1FBC);
+    static_cast<FieldMenuWindow*>(D_001B643C->unk10->unk14->get_help_window())->func_slot60(0x1FBC);
     field_play_menu_sound(reinterpret_cast<FieldMenuManager*>(D_001B643C->unk10), 2);
 }
 
@@ -1664,7 +1664,7 @@ void func_0034A470(ConfigBindingWindow* object)
 
 s32 func_0034A4B0(ConfigBindingWindow* object, u32 associated)
 {
-    object->FieldClass15AE70::func_slot10(associated, 240.0f, 208.0f, 8);
+    object->FieldMenuWindow::func_slot10(associated, 240.0f, 208.0f, 8);
     LibPanel* panel = new (0) LibPanel;
 
     if (panel == 0)
@@ -1673,8 +1673,8 @@ s32 func_0034A4B0(ConfigBindingWindow* object, u32 associated)
     }
 
     lib_panel_init_rectangle(panel, 1, 0.0f, 0.0f, 360.0f, 216.0f, 88.0f);
-    func_00352CD0(reinterpret_cast<ConfigListOwner*>(&object->unk14), panel);
-    lib_container_attach_widget(object->unk10, panel);
+    func_00352CD0(reinterpret_cast<ConfigListOwner*>(&object->panels), panel);
+    lib_container_attach_widget(object->window_container, panel);
     object->source = associated;
     object->values[0] = D_001B643C->settings->bindings[0];
     object->values[1] = D_001B643C->settings->bindings[1];
@@ -1709,8 +1709,8 @@ s32 func_0034A4B0(ConfigBindingWindow* object, u32 associated)
         }
 
         lib_text_init_resource_rectangle(entry, associated, key, 0, object->x, 16.0f + object->spacing * i, 0.0f, 0.0f);
-        lib_container_attach_widget(object->unk10, entry);
-        func_00352AF0(reinterpret_cast<ConfigListOwner*>(&object->unk2c), entry);
+        lib_container_attach_widget(object->window_container, entry);
+        func_00352AF0(reinterpret_cast<ConfigListOwner*>(&object->texts), entry);
         object->entries[i] = entry;
     }
 
@@ -1753,8 +1753,8 @@ s32 func_0034A4B0(ConfigBindingWindow* object, u32 associated)
                 break;
             }
 
-            lib_container_attach_widget(object->unk10, text);
-            func_00352AF0(reinterpret_cast<ConfigListOwner*>(&object->unk2c), text);
+            lib_container_attach_widget(object->window_container, text);
+            func_00352AF0(reinterpret_cast<ConfigListOwner*>(&object->texts), text);
         }
     }
 
@@ -1772,10 +1772,10 @@ s32 func_0034A4B0(ConfigBindingWindow* object, u32 associated)
     function_heading->init_resource_rectangle(80.0f, -12.0f, 0.0f, 0.0f, associated, 0x1FE1, 1);
     function_heading->set_scale(0.9f, 0.9f);
     function_heading->set_tint(0x806080);
-    lib_container_attach_widget(object->unk10, button_heading);
-    lib_container_attach_widget(object->unk10, function_heading);
-    func_00352AF0(reinterpret_cast<ConfigListOwner*>(&object->unk2c), button_heading);
-    func_00352AF0(reinterpret_cast<ConfigListOwner*>(&object->unk2c), function_heading);
+    lib_container_attach_widget(object->window_container, button_heading);
+    lib_container_attach_widget(object->window_container, function_heading);
+    func_00352AF0(reinterpret_cast<ConfigListOwner*>(&object->texts), button_heading);
+    func_00352AF0(reinterpret_cast<ConfigListOwner*>(&object->texts), function_heading);
     object->grid = new (0) FieldGridSelector;
 
     if (object->grid == 0)
@@ -1783,15 +1783,15 @@ s32 func_0034A4B0(ConfigBindingWindow* object, u32 associated)
         return 0;
     }
 
-    object->grid->func_0023CE80(1, 4);
-    object->grid->func_0023CE60(0.0f, object->spacing);
-    object->grid->unkF2 = 0;
-    object->grid->func_0023CF50(0, 268.0f, 224.0f);
-    func_00352600(reinterpret_cast<ConfigListOwner*>(&object->unk74), object->grid);
+    object->grid->set_grid_dimensions(1, 4);
+    object->grid->set_grid_spacing(0.0f, object->spacing);
+    object->grid->layout = 0;
+    object->grid->position_grid(0, 268.0f, 224.0f);
+    func_00352600(reinterpret_cast<ConfigListOwner*>(&object->grids), object->grid);
     LibTextWidget* hint = new (0) LibTextWidget;
     lib_text_init_resource_rectangle(hint, associated, 0x1FE3, 0, 96.0f, 16.0f + (16.0f + (1.0f + 4.0f * object->spacing)), 0.0f, 0.0f);
-    lib_container_attach_widget(object->unk10, hint);
-    func_00352AF0(reinterpret_cast<ConfigListOwner*>(&object->unk2c), hint);
+    lib_container_attach_widget(object->window_container, hint);
+    func_00352AF0(reinterpret_cast<ConfigListOwner*>(&object->texts), hint);
     return 1;
 }
 
@@ -1801,7 +1801,7 @@ ConfigBindingWindow::~ConfigBindingWindow()
 
 void ConfigOptions::func_slot5c()
 {
-    if (D_001B643C->unk10->unk14->func_00261150() == this)
+    if (D_001B643C->unk10->unk14->get_focus_window() == this)
     {
         func_0034AD30(this);
     }
@@ -1893,7 +1893,7 @@ void func_0034AEC0(ConfigOptions* object, u16 direction, s32 amount)
 
         if (key != object->unkb8)
         {
-            static_cast<FieldClass15AE70*>(D_001B643C->unk10->unk14->func_00263C90())->func_slot60(key);
+            static_cast<FieldMenuWindow*>(D_001B643C->unk10->unk14->get_help_window())->func_slot60(key);
             object->unkb8 = key;
         }
 
@@ -3223,7 +3223,7 @@ void func_0034D180(ConfigOptions* object, u32 index, u16 bits)
 
     if (key != object->unkb8)
     {
-        static_cast<FieldClass15AE70*>(D_001B643C->unk10->unk14->func_00263C90())->func_slot60(key);
+        static_cast<FieldMenuWindow*>(D_001B643C->unk10->unk14->get_help_window())->func_slot60(key);
         object->unkb8 = key;
     }
 }
@@ -3273,7 +3273,7 @@ void ConfigOptions::func_slot64()
 
     if (key != unkb8)
     {
-        static_cast<FieldClass15AE70*>(D_001B643C->unk10->unk14->func_00263C90())->func_slot60(key);
+        static_cast<FieldMenuWindow*>(D_001B643C->unk10->unk14->get_help_window())->func_slot60(key);
         unkb8 = key;
     }
 }
@@ -3287,12 +3287,12 @@ u8 ConfigOptions::func_slotb0()
     case 9:
         if (unkfc == 0x1fbc)
         {
-            static_cast<FieldClass15AE70*>(D_001B643C->unk10->unk14->func_00263C90())->func_slot60(0x1fc7);
+            static_cast<FieldMenuWindow*>(D_001B643C->unk10->unk14->get_help_window())->func_slot60(0x1fc7);
             ConfigBindingWindow* window = new (0) ConfigBindingWindow;
             window->func_slotf4(controller->get_resource_slot());
             window->func_slot40(this);
             controller->add_child(window);
-            D_001B643C->unk10->unk14->func_00263C70(window);
+            D_001B643C->unk10->unk14->set_focus_window(window);
             opened = true;
         }
         else
@@ -3312,7 +3312,7 @@ u8 ConfigOptions::func_slotb0()
     case 10:
     {
         s32 key = func_00350270(this, selected);
-        static_cast<FieldClass15AE70*>(D_001B643C->unk10->unk14->func_00263C90())->func_slot60(key);
+        static_cast<FieldMenuWindow*>(D_001B643C->unk10->unk14->get_help_window())->func_slot60(key);
 
         if (unkf8 == 0x1fbe)
         {
@@ -3320,7 +3320,7 @@ u8 ConfigOptions::func_slotb0()
             window->func_slotf4(controller->get_resource_slot());
             window->func_slot40(this);
             controller->add_child(window);
-            D_001B643C->unk10->unk14->func_00263C70(window);
+            D_001B643C->unk10->unk14->set_focus_window(window);
             opened = true;
         }
         else
@@ -3361,8 +3361,8 @@ s32 func_0034D8B0(ConfigOptions* object, u32 associated)
         return 0;
     }
 
-    object->unka4 = 0.0f;
-    object->unka4 = object->positions[13];
+    object->container_y = 0.0f;
+    object->container_y = object->positions[13];
     s32 key = func_00350270(object, 13);
 
     for (s32 i = 0; i < 2; i++)
@@ -3375,8 +3375,8 @@ s32 func_0034D8B0(ConfigOptions* object, u32 associated)
         case 0:
         {
             float x = object->unk104;
-            text->init_resource_rectangle(x, object->unka4, 0.0f, 0.0f, static_cast<s32>(associated), 0x2037, 0);
-            func_0041AD10(marker, x, object->unka4, lib_text_measure_bounds(text)->width, 24.0f);
+            text->init_resource_rectangle(x, object->container_y, 0.0f, 0.0f, static_cast<s32>(associated), 0x2037, 0);
+            func_0041AD10(marker, x, object->container_y, lib_text_measure_bounds(text)->width, 24.0f);
 
             if (key == 0x1fc5)
             {
@@ -3394,8 +3394,8 @@ s32 func_0034D8B0(ConfigOptions* object, u32 associated)
         case 1:
         {
             float x = object->unk104 + object->unk108;
-            text->init_resource_rectangle(x, object->unka4, 0.0f, 0.0f, static_cast<s32>(associated), 0x2038, 0);
-            func_0041AD10(marker, x, object->unka4, lib_text_measure_bounds(text)->width, 24.0f);
+            text->init_resource_rectangle(x, object->container_y, 0.0f, 0.0f, static_cast<s32>(associated), 0x2038, 0);
+            func_0041AD10(marker, x, object->container_y, lib_text_measure_bounds(text)->width, 24.0f);
 
             if (key == 0x1fc6)
             {
@@ -3412,8 +3412,8 @@ s32 func_0034D8B0(ConfigOptions* object, u32 associated)
         }
         }
 
-        lib_container_attach_widget(object->unk10, text);
-        lib_container_attach_widget(object->unk10, marker);
+        lib_container_attach_widget(object->window_container, text);
+        lib_container_attach_widget(object->window_container, marker);
         func_00352AF0(reinterpret_cast<ConfigListOwner*>(&object->list14_first), text);
         func_003527D0(reinterpret_cast<ConfigListOwner*>(&object->list14_second), marker);
         func_00352AF0(reinterpret_cast<ConfigListOwner*>(&object->list0_first), text);
@@ -3430,8 +3430,8 @@ s32 func_0034DB50(ConfigOptions* object, u32 associated)
         return 0;
     }
 
-    object->unka4 = 0.0f;
-    object->unka4 = object->positions[12];
+    object->container_y = 0.0f;
+    object->container_y = object->positions[12];
     s32 key = func_00350270(object, 12);
 
     for (s32 i = 0; i < 2; i++)
@@ -3444,8 +3444,8 @@ s32 func_0034DB50(ConfigOptions* object, u32 associated)
         case 0:
         {
             float x = object->unk104;
-            text->init_resource_rectangle(x, object->unka4, 0.0f, 0.0f, static_cast<s32>(associated), 0x2033, 0);
-            func_0041AD10(marker, x, object->unka4, lib_text_measure_bounds(text)->width, 24.0f);
+            text->init_resource_rectangle(x, object->container_y, 0.0f, 0.0f, static_cast<s32>(associated), 0x2033, 0);
+            func_0041AD10(marker, x, object->container_y, lib_text_measure_bounds(text)->width, 24.0f);
 
             if (key == 0x1fc1)
             {
@@ -3463,8 +3463,8 @@ s32 func_0034DB50(ConfigOptions* object, u32 associated)
         case 1:
         {
             float x = object->unk104 + object->unk108;
-            text->init_resource_rectangle(x, object->unka4, 0.0f, 0.0f, static_cast<s32>(associated), 0x2034, 0);
-            func_0041AD10(marker, x, object->unka4, lib_text_measure_bounds(text)->width, 24.0f);
+            text->init_resource_rectangle(x, object->container_y, 0.0f, 0.0f, static_cast<s32>(associated), 0x2034, 0);
+            func_0041AD10(marker, x, object->container_y, lib_text_measure_bounds(text)->width, 24.0f);
 
             if (key == 0x1fc2)
             {
@@ -3481,8 +3481,8 @@ s32 func_0034DB50(ConfigOptions* object, u32 associated)
         }
         }
 
-        lib_container_attach_widget(object->unk10, text);
-        lib_container_attach_widget(object->unk10, marker);
+        lib_container_attach_widget(object->window_container, text);
+        lib_container_attach_widget(object->window_container, marker);
         func_00352AF0(reinterpret_cast<ConfigListOwner*>(&object->list13_first), text);
         func_003527D0(reinterpret_cast<ConfigListOwner*>(&object->list13_second), marker);
         func_00352AF0(reinterpret_cast<ConfigListOwner*>(&object->list0_first), text);
@@ -3499,8 +3499,8 @@ s32 func_0034DDF0(ConfigOptions* object, u32 associated)
         return 0;
     }
 
-    object->unka4 = 0.0f;
-    object->unka4 = object->positions[11];
+    object->container_y = 0.0f;
+    object->container_y = object->positions[11];
     s32 key = func_00350270(object, 11);
 
     for (s32 i = 0; i < 2; i++)
@@ -3513,8 +3513,8 @@ s32 func_0034DDF0(ConfigOptions* object, u32 associated)
         case 0:
         {
             float x = object->unk104;
-            text->init_resource_rectangle(x, object->unka4, 0.0f, 0.0f, static_cast<s32>(associated), 0x2031, 0);
-            func_0041AD10(marker, x, object->unka4, lib_text_measure_bounds(text)->width, 24.0f);
+            text->init_resource_rectangle(x, object->container_y, 0.0f, 0.0f, static_cast<s32>(associated), 0x2031, 0);
+            func_0041AD10(marker, x, object->container_y, lib_text_measure_bounds(text)->width, 24.0f);
 
             if (key == 0x1fbf)
             {
@@ -3532,8 +3532,8 @@ s32 func_0034DDF0(ConfigOptions* object, u32 associated)
         case 1:
         {
             float x = object->unk104 + object->unk108;
-            text->init_resource_rectangle(x, object->unka4, 0.0f, 0.0f, static_cast<s32>(associated), 0x2032, 0);
-            func_0041AD10(marker, x, object->unka4, lib_text_measure_bounds(text)->width, 24.0f);
+            text->init_resource_rectangle(x, object->container_y, 0.0f, 0.0f, static_cast<s32>(associated), 0x2032, 0);
+            func_0041AD10(marker, x, object->container_y, lib_text_measure_bounds(text)->width, 24.0f);
 
             if (key == 0x1fc0)
             {
@@ -3550,8 +3550,8 @@ s32 func_0034DDF0(ConfigOptions* object, u32 associated)
         }
         }
 
-        lib_container_attach_widget(object->unk10, text);
-        lib_container_attach_widget(object->unk10, marker);
+        lib_container_attach_widget(object->window_container, text);
+        lib_container_attach_widget(object->window_container, marker);
         func_00352AF0(reinterpret_cast<ConfigListOwner*>(&object->list12_first), text);
         func_003527D0(reinterpret_cast<ConfigListOwner*>(&object->list12_second), marker);
         func_00352AF0(reinterpret_cast<ConfigListOwner*>(&object->list0_first), text);
@@ -3568,8 +3568,8 @@ s32 func_0034E090(ConfigOptions* object, u32 associated)
         return 0;
     }
 
-    object->unka4 = 0.0f;
-    object->unka4 = object->positions[10];
+    object->container_y = 0.0f;
+    object->container_y = object->positions[10];
     s32 key = func_00350270(object, 10);
 
     for (s32 i = 0; i < 2; i++)
@@ -3582,8 +3582,8 @@ s32 func_0034E090(ConfigOptions* object, u32 associated)
         case 0:
         {
             float x = object->unk104;
-            text->init_resource_rectangle(x, object->unka4, 0.0f, 0.0f, static_cast<s32>(associated), 0x202f, 0);
-            func_0041AD10(marker, x, object->unka4, lib_text_measure_bounds(text)->width, 24.0f);
+            text->init_resource_rectangle(x, object->container_y, 0.0f, 0.0f, static_cast<s32>(associated), 0x202f, 0);
+            func_0041AD10(marker, x, object->container_y, lib_text_measure_bounds(text)->width, 24.0f);
 
             if (key == 0x1fbd)
             {
@@ -3601,8 +3601,8 @@ s32 func_0034E090(ConfigOptions* object, u32 associated)
         case 1:
         {
             float x = object->unk104 + object->unk108;
-            text->init_resource_rectangle(x, object->unka4, 0.0f, 0.0f, static_cast<s32>(associated), 0x2030, 0);
-            func_0041AD10(marker, x, object->unka4, lib_text_measure_bounds(text)->width, 24.0f);
+            text->init_resource_rectangle(x, object->container_y, 0.0f, 0.0f, static_cast<s32>(associated), 0x2030, 0);
+            func_0041AD10(marker, x, object->container_y, lib_text_measure_bounds(text)->width, 24.0f);
 
             if (key == 0x1fbe)
             {
@@ -3619,8 +3619,8 @@ s32 func_0034E090(ConfigOptions* object, u32 associated)
         }
         }
 
-        lib_container_attach_widget(object->unk10, text);
-        lib_container_attach_widget(object->unk10, marker);
+        lib_container_attach_widget(object->window_container, text);
+        lib_container_attach_widget(object->window_container, marker);
         func_00352AF0(reinterpret_cast<ConfigListOwner*>(&object->list11_first), text);
         func_003527D0(reinterpret_cast<ConfigListOwner*>(&object->list11_second), marker);
         func_00352AF0(reinterpret_cast<ConfigListOwner*>(&object->list0_first), text);
@@ -3637,8 +3637,8 @@ s32 func_0034E330(ConfigOptions* object, u32 associated)
         return 0;
     }
 
-    object->unka4 = 0.0f;
-    object->unka4 = object->positions[9];
+    object->container_y = 0.0f;
+    object->container_y = object->positions[9];
     s32 key = func_00350270(object, 9);
 
     for (s32 i = 0; i < 2; i++)
@@ -3651,8 +3651,8 @@ s32 func_0034E330(ConfigOptions* object, u32 associated)
         case 0:
         {
             float x = object->unk104;
-            text->init_resource_rectangle(x, object->unka4, 0.0f, 0.0f, static_cast<s32>(associated), 0x202d, 0);
-            func_0041AD10(marker, x, object->unka4, lib_text_measure_bounds(text)->width, 24.0f);
+            text->init_resource_rectangle(x, object->container_y, 0.0f, 0.0f, static_cast<s32>(associated), 0x202d, 0);
+            func_0041AD10(marker, x, object->container_y, lib_text_measure_bounds(text)->width, 24.0f);
 
             if (key == 0x1fbb)
             {
@@ -3670,8 +3670,8 @@ s32 func_0034E330(ConfigOptions* object, u32 associated)
         case 1:
         {
             float x = object->unk104 + object->unk108;
-            text->init_resource_rectangle(x, object->unka4, 0.0f, 0.0f, static_cast<s32>(associated), 0x202e, 0);
-            func_0041AD10(marker, x, object->unka4, lib_text_measure_bounds(text)->width, 24.0f);
+            text->init_resource_rectangle(x, object->container_y, 0.0f, 0.0f, static_cast<s32>(associated), 0x202e, 0);
+            func_0041AD10(marker, x, object->container_y, lib_text_measure_bounds(text)->width, 24.0f);
 
             if (key == 0x1fbc)
             {
@@ -3688,8 +3688,8 @@ s32 func_0034E330(ConfigOptions* object, u32 associated)
         }
         }
 
-        lib_container_attach_widget(object->unk10, text);
-        lib_container_attach_widget(object->unk10, marker);
+        lib_container_attach_widget(object->window_container, text);
+        lib_container_attach_widget(object->window_container, marker);
         func_00352AF0(reinterpret_cast<ConfigListOwner*>(&object->list10_first), text);
         func_003527D0(reinterpret_cast<ConfigListOwner*>(&object->list10_second), marker);
         func_00352AF0(reinterpret_cast<ConfigListOwner*>(&object->list0_first), text);
@@ -3706,8 +3706,8 @@ s32 func_0034E5D0(ConfigOptions* object, u32 associated)
         return 0;
     }
 
-    object->unka4 = 0.0f;
-    object->unka4 = object->positions[8];
+    object->container_y = 0.0f;
+    object->container_y = object->positions[8];
     s32 key = func_00350270(object, 8);
 
     for (s32 i = 0; i < 4; i++)
@@ -3722,8 +3722,8 @@ s32 func_0034E5D0(ConfigOptions* object, u32 associated)
         case 0:
         {
             float x = object->unk104;
-            text->init_resource_rectangle(x, object->unka4, 0.0f, 0.0f, static_cast<s32>(associated), 0x2029, 0);
-            func_0041AD10(marker, x, object->unka4, lib_text_measure_bounds(text)->width, 24.0f);
+            text->init_resource_rectangle(x, object->container_y, 0.0f, 0.0f, static_cast<s32>(associated), 0x2029, 0);
+            func_0041AD10(marker, x, object->container_y, lib_text_measure_bounds(text)->width, 24.0f);
 
             if (key == 0x1FB6)
             {
@@ -3741,8 +3741,8 @@ s32 func_0034E5D0(ConfigOptions* object, u32 associated)
         case 1:
         {
             float x = object->unk104 + object->unk108;
-            text->init_resource_rectangle(x, object->unka4, 0.0f, 0.0f, static_cast<s32>(associated), 0x202A, 0);
-            func_0041AD10(marker, x, object->unka4, lib_text_measure_bounds(text)->width, 24.0f);
+            text->init_resource_rectangle(x, object->container_y, 0.0f, 0.0f, static_cast<s32>(associated), 0x202A, 0);
+            func_0041AD10(marker, x, object->container_y, lib_text_measure_bounds(text)->width, 24.0f);
 
             if (key == 0x1FB7)
             {
@@ -3760,9 +3760,9 @@ s32 func_0034E5D0(ConfigOptions* object, u32 associated)
         case 2:
         {
             float x = object->unk104;
-            object->unka4 += object->unk10c;
-            text->init_resource_rectangle(x, object->unka4, 0.0f, 0.0f, static_cast<s32>(associated), 0x202C, 0);
-            func_0041AD10(marker, x, object->unka4, lib_text_measure_bounds(text)->width, 24.0f);
+            object->container_y += object->unk10c;
+            text->init_resource_rectangle(x, object->container_y, 0.0f, 0.0f, static_cast<s32>(associated), 0x202C, 0);
+            func_0041AD10(marker, x, object->container_y, lib_text_measure_bounds(text)->width, 24.0f);
 
             if (key == 0x1FB9)
             {
@@ -3780,15 +3780,15 @@ s32 func_0034E5D0(ConfigOptions* object, u32 associated)
         case 3:
         {
             float x = object->unk104 + object->unk108;
-            text->init_resource_rectangle(x, object->unka4, 0.0f, 0.0f, static_cast<s32>(associated), 0x202B, 0);
-            func_0041AD10(marker, x, object->unka4, lib_text_measure_bounds(text)->width, 24.0f);
+            text->init_resource_rectangle(x, object->container_y, 0.0f, 0.0f, static_cast<s32>(associated), 0x202B, 0);
+            func_0041AD10(marker, x, object->container_y, lib_text_measure_bounds(text)->width, 24.0f);
             object->unkf4 = new (0) ItemCreationOptionResourceDisplay;
             void* allocation = field_get_aligned_allocation(D_001B643C->resources, 0);
             FieldResourceRecord* record = field_find_resource_record(D_001B643C->resources, 13);
-            object->unkf4->unkcc = allocation;
-            object->unkf4->unkd0 = 0;
-            initialize_preview_resource(object->unkf4, record, x, object->unka4);
-            lib_container_attach_widget(object->unk10, object->unkf4);
+            object->unkf4->image_buffer = allocation;
+            object->unkf4->image_slot = 0;
+            initialize_preview_resource(object->unkf4, record, x, object->container_y);
+            lib_container_attach_widget(object->window_container, object->unkf4);
 
             if (key == 0x1FB8)
             {
@@ -3809,8 +3809,8 @@ s32 func_0034E5D0(ConfigOptions* object, u32 associated)
         }
         }
 
-        lib_container_attach_widget(object->unk10, text);
-        lib_container_attach_widget(object->unk10, marker);
+        lib_container_attach_widget(object->window_container, text);
+        lib_container_attach_widget(object->window_container, marker);
         func_00352AF0(reinterpret_cast<ConfigListOwner*>(&object->list9_first), text);
         func_003527D0(reinterpret_cast<ConfigListOwner*>(&object->list9_second), marker);
         func_00352AF0(reinterpret_cast<ConfigListOwner*>(&object->list0_first), text);
@@ -3831,8 +3831,8 @@ s32 func_0034EB40(ConfigOptions* object, u32 associated)
         return 0;
     }
 
-    object->unka4 = 0.0f;
-    object->unka4 = object->positions[7];
+    object->container_y = 0.0f;
+    object->container_y = object->positions[7];
     s32 key = func_00350270(object, 7);
 
     for (s32 i = 0; i < 2; i++)
@@ -3845,8 +3845,8 @@ s32 func_0034EB40(ConfigOptions* object, u32 associated)
         case 0:
         {
             float x = object->unk104;
-            text->init_resource_rectangle(x, object->unka4, 0.0f, 0.0f, static_cast<s32>(associated), 0x2027, 0);
-            func_0041AD10(marker, x, object->unka4, lib_text_measure_bounds(text)->width, 24.0f);
+            text->init_resource_rectangle(x, object->container_y, 0.0f, 0.0f, static_cast<s32>(associated), 0x2027, 0);
+            func_0041AD10(marker, x, object->container_y, lib_text_measure_bounds(text)->width, 24.0f);
 
             if (key == 0x1fb4)
             {
@@ -3864,8 +3864,8 @@ s32 func_0034EB40(ConfigOptions* object, u32 associated)
         case 1:
         {
             float x = object->unk104 + object->unk108;
-            text->init_resource_rectangle(x, object->unka4, 0.0f, 0.0f, static_cast<s32>(associated), 0x2028, 0);
-            func_0041AD10(marker, x, object->unka4, lib_text_measure_bounds(text)->width, 24.0f);
+            text->init_resource_rectangle(x, object->container_y, 0.0f, 0.0f, static_cast<s32>(associated), 0x2028, 0);
+            func_0041AD10(marker, x, object->container_y, lib_text_measure_bounds(text)->width, 24.0f);
 
             if (key == 0x1fb5)
             {
@@ -3882,8 +3882,8 @@ s32 func_0034EB40(ConfigOptions* object, u32 associated)
         }
         }
 
-        lib_container_attach_widget(object->unk10, text);
-        lib_container_attach_widget(object->unk10, marker);
+        lib_container_attach_widget(object->window_container, text);
+        lib_container_attach_widget(object->window_container, marker);
         func_00352AF0(reinterpret_cast<ConfigListOwner*>(&object->list8_first), text);
         func_003527D0(reinterpret_cast<ConfigListOwner*>(&object->list8_second), marker);
         func_00352AF0(reinterpret_cast<ConfigListOwner*>(&object->list0_first), text);
@@ -3900,8 +3900,8 @@ s32 func_0034EDE0(ConfigOptions* object, u32 associated)
         return 0;
     }
 
-    object->unka4 = 0.0f;
-    object->unka4 = object->positions[6];
+    object->container_y = 0.0f;
+    object->container_y = object->positions[6];
     s32 key = func_00350270(object, 6);
 
     for (s32 i = 0; i < 2; i++)
@@ -3914,8 +3914,8 @@ s32 func_0034EDE0(ConfigOptions* object, u32 associated)
         case 0:
         {
             float x = object->unk104;
-            text->init_resource_rectangle(x, object->unka4, 0.0f, 0.0f, static_cast<s32>(associated), 0x2025, 0);
-            func_0041AD10(marker, x, object->unka4, lib_text_measure_bounds(text)->width, 32.0f);
+            text->init_resource_rectangle(x, object->container_y, 0.0f, 0.0f, static_cast<s32>(associated), 0x2025, 0);
+            func_0041AD10(marker, x, object->container_y, lib_text_measure_bounds(text)->width, 32.0f);
 
             if (key == 0x1FB2)
             {
@@ -3935,8 +3935,8 @@ s32 func_0034EDE0(ConfigOptions* object, u32 associated)
         case 1:
         {
             float x = 264.0f + object->unk104;
-            text->init_resource_rectangle(x, object->unka4, 0.0f, 0.0f, static_cast<s32>(associated), 0x2026, 0);
-            func_0041AD10(marker, x, object->unka4, lib_text_measure_bounds(text)->width, 32.0f);
+            text->init_resource_rectangle(x, object->container_y, 0.0f, 0.0f, static_cast<s32>(associated), 0x2026, 0);
+            func_0041AD10(marker, x, object->container_y, lib_text_measure_bounds(text)->width, 32.0f);
 
             if (key == 0x1FB3)
             {
@@ -3953,8 +3953,8 @@ s32 func_0034EDE0(ConfigOptions* object, u32 associated)
         }
         }
 
-        lib_container_attach_widget(object->unk10, text);
-        lib_container_attach_widget(object->unk10, marker);
+        lib_container_attach_widget(object->window_container, text);
+        lib_container_attach_widget(object->window_container, marker);
         func_00352AF0(reinterpret_cast<ConfigListOwner*>(&object->list7_first), text);
         func_003527D0(reinterpret_cast<ConfigListOwner*>(&object->list7_second), marker);
         func_00352AF0(reinterpret_cast<ConfigListOwner*>(&object->list0_first), text);
@@ -3971,8 +3971,8 @@ s32 func_0034F0A0(ConfigOptions* object, u32 associated)
         return 0;
     }
 
-    object->unka4 = 0.0f;
-    object->unka4 = object->positions[5];
+    object->container_y = 0.0f;
+    object->container_y = object->positions[5];
     s32 key = func_00350270(object, 5);
 
     for (s32 i = 0; i < 2; i++)
@@ -3985,8 +3985,8 @@ s32 func_0034F0A0(ConfigOptions* object, u32 associated)
         case 0:
         {
             float x = object->unk104;
-            text->init_resource_rectangle(x, object->unka4, 0.0f, 0.0f, static_cast<s32>(associated), 0x2023, 0);
-            func_0041AD10(marker, x, object->unka4, lib_text_measure_bounds(text)->width, 24.0f);
+            text->init_resource_rectangle(x, object->container_y, 0.0f, 0.0f, static_cast<s32>(associated), 0x2023, 0);
+            func_0041AD10(marker, x, object->container_y, lib_text_measure_bounds(text)->width, 24.0f);
 
             if (key == 0x1fb0)
             {
@@ -4004,8 +4004,8 @@ s32 func_0034F0A0(ConfigOptions* object, u32 associated)
         case 1:
         {
             float x = object->unk104 + object->unk108;
-            text->init_resource_rectangle(x, object->unka4, 0.0f, 0.0f, static_cast<s32>(associated), 0x2024, 0);
-            func_0041AD10(marker, x, object->unka4, lib_text_measure_bounds(text)->width, 24.0f);
+            text->init_resource_rectangle(x, object->container_y, 0.0f, 0.0f, static_cast<s32>(associated), 0x2024, 0);
+            func_0041AD10(marker, x, object->container_y, lib_text_measure_bounds(text)->width, 24.0f);
 
             if (key == 0x1fb1)
             {
@@ -4022,8 +4022,8 @@ s32 func_0034F0A0(ConfigOptions* object, u32 associated)
         }
         }
 
-        lib_container_attach_widget(object->unk10, text);
-        lib_container_attach_widget(object->unk10, marker);
+        lib_container_attach_widget(object->window_container, text);
+        lib_container_attach_widget(object->window_container, marker);
         func_00352AF0(reinterpret_cast<ConfigListOwner*>(&object->list6_first), text);
         func_003527D0(reinterpret_cast<ConfigListOwner*>(&object->list6_second), marker);
         func_00352AF0(reinterpret_cast<ConfigListOwner*>(&object->list0_first), text);
@@ -4040,8 +4040,8 @@ s32 func_0034F340(ConfigOptions* object, u32 associated)
         return 0;
     }
 
-    object->unka4 = 0.0f;
-    object->unka4 = object->positions[3];
+    object->container_y = 0.0f;
+    object->container_y = object->positions[3];
     s32 key = func_00350270(object, 3);
 
     for (s32 i = 0; i < 2; i++)
@@ -4054,8 +4054,8 @@ s32 func_0034F340(ConfigOptions* object, u32 associated)
         case 0:
         {
             float x = object->unk104;
-            text->init_resource_rectangle(x, object->unka4, 0.0f, 0.0f, static_cast<s32>(associated), 0x201f, 0);
-            func_0041AD10(marker, x, object->unka4, lib_text_measure_bounds(text)->width, 24.0f);
+            text->init_resource_rectangle(x, object->container_y, 0.0f, 0.0f, static_cast<s32>(associated), 0x201f, 0);
+            func_0041AD10(marker, x, object->container_y, lib_text_measure_bounds(text)->width, 24.0f);
 
             if (key == 0x1fac)
             {
@@ -4073,8 +4073,8 @@ s32 func_0034F340(ConfigOptions* object, u32 associated)
         case 1:
         {
             float x = object->unk104 + object->unk108;
-            text->init_resource_rectangle(x, object->unka4, 0.0f, 0.0f, static_cast<s32>(associated), 0x2020, 0);
-            func_0041AD10(marker, x, object->unka4, lib_text_measure_bounds(text)->width, 24.0f);
+            text->init_resource_rectangle(x, object->container_y, 0.0f, 0.0f, static_cast<s32>(associated), 0x2020, 0);
+            func_0041AD10(marker, x, object->container_y, lib_text_measure_bounds(text)->width, 24.0f);
 
             if (key == 0x1fad)
             {
@@ -4091,8 +4091,8 @@ s32 func_0034F340(ConfigOptions* object, u32 associated)
         }
         }
 
-        lib_container_attach_widget(object->unk10, text);
-        lib_container_attach_widget(object->unk10, marker);
+        lib_container_attach_widget(object->window_container, text);
+        lib_container_attach_widget(object->window_container, marker);
         func_00352AF0(reinterpret_cast<ConfigListOwner*>(&object->list4_first), text);
         func_003527D0(reinterpret_cast<ConfigListOwner*>(&object->list4_second), marker);
         func_00352AF0(reinterpret_cast<ConfigListOwner*>(&object->list0_first), text);
@@ -4109,8 +4109,8 @@ s32 func_0034F5E0(ConfigOptions* object, u32 associated)
         return 0;
     }
 
-    object->unka4 = 0.0f;
-    object->unka4 = object->positions[2];
+    object->container_y = 0.0f;
+    object->container_y = object->positions[2];
     s32 key = func_00350270(object, 2);
 
     for (s32 i = 0; i < 2; i++)
@@ -4123,8 +4123,8 @@ s32 func_0034F5E0(ConfigOptions* object, u32 associated)
         case 0:
         {
             float x = object->unk104;
-            text->init_resource_rectangle(x, object->unka4, 0.0f, 0.0f, static_cast<s32>(associated), 0x201d, 0);
-            func_0041AD10(marker, x, object->unka4, lib_text_measure_bounds(text)->width, 24.0f);
+            text->init_resource_rectangle(x, object->container_y, 0.0f, 0.0f, static_cast<s32>(associated), 0x201d, 0);
+            func_0041AD10(marker, x, object->container_y, lib_text_measure_bounds(text)->width, 24.0f);
 
             if (key == 0x1faa)
             {
@@ -4142,8 +4142,8 @@ s32 func_0034F5E0(ConfigOptions* object, u32 associated)
         case 1:
         {
             float x = object->unk104 + object->unk108;
-            text->init_resource_rectangle(x, object->unka4, 0.0f, 0.0f, static_cast<s32>(associated), 0x201e, 0);
-            func_0041AD10(marker, x, object->unka4, lib_text_measure_bounds(text)->width, 24.0f);
+            text->init_resource_rectangle(x, object->container_y, 0.0f, 0.0f, static_cast<s32>(associated), 0x201e, 0);
+            func_0041AD10(marker, x, object->container_y, lib_text_measure_bounds(text)->width, 24.0f);
 
             if (key == 0x1fab)
             {
@@ -4160,8 +4160,8 @@ s32 func_0034F5E0(ConfigOptions* object, u32 associated)
         }
         }
 
-        lib_container_attach_widget(object->unk10, text);
-        lib_container_attach_widget(object->unk10, marker);
+        lib_container_attach_widget(object->window_container, text);
+        lib_container_attach_widget(object->window_container, marker);
         func_00352AF0(reinterpret_cast<ConfigListOwner*>(&object->list3_first), text);
         func_003527D0(reinterpret_cast<ConfigListOwner*>(&object->list3_second), marker);
         func_00352AF0(reinterpret_cast<ConfigListOwner*>(&object->list0_first), text);
@@ -4178,8 +4178,8 @@ s32 func_0034F880(ConfigOptions* object, u32 associated)
         return 0;
     }
 
-    object->unka4 = 0.0f;
-    object->unka4 = object->positions[1];
+    object->container_y = 0.0f;
+    object->container_y = object->positions[1];
     s32 key = func_00350270(object, 1);
 
     for (s32 i = 0; i < 4; i++)
@@ -4192,8 +4192,8 @@ s32 func_0034F880(ConfigOptions* object, u32 associated)
         case 0:
         {
             float x = object->unk104;
-            text->init_resource_rectangle(x, object->unka4, 0.0f, 0.0f, static_cast<s32>(associated), 0x2019, 0);
-            func_0041AD10(marker, x, object->unka4, lib_text_measure_bounds(text)->width, 24.0f);
+            text->init_resource_rectangle(x, object->container_y, 0.0f, 0.0f, static_cast<s32>(associated), 0x2019, 0);
+            func_0041AD10(marker, x, object->container_y, lib_text_measure_bounds(text)->width, 24.0f);
 
             if (key == 0x1FA6)
             {
@@ -4211,8 +4211,8 @@ s32 func_0034F880(ConfigOptions* object, u32 associated)
         case 1:
         {
             float x = object->unk104 + object->unk108;
-            text->init_resource_rectangle(x, object->unka4, 0.0f, 0.0f, static_cast<s32>(associated), 0x201A, 0);
-            func_0041AD10(marker, x, object->unka4, lib_text_measure_bounds(text)->width, 24.0f);
+            text->init_resource_rectangle(x, object->container_y, 0.0f, 0.0f, static_cast<s32>(associated), 0x201A, 0);
+            func_0041AD10(marker, x, object->container_y, lib_text_measure_bounds(text)->width, 24.0f);
 
             if (key == 0x1FA7)
             {
@@ -4230,9 +4230,9 @@ s32 func_0034F880(ConfigOptions* object, u32 associated)
         case 2:
         {
             float x = object->unk104;
-            object->unka4 += object->unk10c;
-            text->init_resource_rectangle(x, object->unka4, 0.0f, 0.0f, static_cast<s32>(associated), 0x201B, 0);
-            func_0041AD10(marker, x, object->unka4, lib_text_measure_bounds(text)->width, 24.0f);
+            object->container_y += object->unk10c;
+            text->init_resource_rectangle(x, object->container_y, 0.0f, 0.0f, static_cast<s32>(associated), 0x201B, 0);
+            func_0041AD10(marker, x, object->container_y, lib_text_measure_bounds(text)->width, 24.0f);
 
             if (key == 0x1FA8)
             {
@@ -4250,8 +4250,8 @@ s32 func_0034F880(ConfigOptions* object, u32 associated)
         case 3:
         {
             float x = object->unk104 + object->unk108;
-            text->init_resource_rectangle(x, object->unka4, 0.0f, 0.0f, static_cast<s32>(associated), 0x201C, 0);
-            func_0041AD10(marker, x, object->unka4, lib_text_measure_bounds(text)->width, 24.0f);
+            text->init_resource_rectangle(x, object->container_y, 0.0f, 0.0f, static_cast<s32>(associated), 0x201C, 0);
+            func_0041AD10(marker, x, object->container_y, lib_text_measure_bounds(text)->width, 24.0f);
 
             if (key == 0x1FA9)
             {
@@ -4268,8 +4268,8 @@ s32 func_0034F880(ConfigOptions* object, u32 associated)
         }
         }
 
-        lib_container_attach_widget(object->unk10, text);
-        lib_container_attach_widget(object->unk10, marker);
+        lib_container_attach_widget(object->window_container, text);
+        lib_container_attach_widget(object->window_container, marker);
         func_00352AF0(reinterpret_cast<ConfigListOwner*>(&object->list2_first), text);
         func_003527D0(reinterpret_cast<ConfigListOwner*>(&object->list2_second), marker);
         func_00352AF0(reinterpret_cast<ConfigListOwner*>(&object->list0_first), text);
@@ -4286,8 +4286,8 @@ s32 func_0034FC70(ConfigOptions* object, u32 associated)
         return 0;
     }
 
-    object->unka4 = 0.0f;
-    object->unka4 = object->positions[0];
+    object->container_y = 0.0f;
+    object->container_y = object->positions[0];
     s32 key = func_00350270(object, 0);
 
     for (s32 i = 0; i < 2; i++)
@@ -4300,8 +4300,8 @@ s32 func_0034FC70(ConfigOptions* object, u32 associated)
         case 0:
         {
             float x = object->unk104;
-            text->init_resource_rectangle(x, object->unka4, 0.0f, 0.0f, static_cast<s32>(associated), 0x2017, 0);
-            func_0041AD10(marker, x, object->unka4, lib_text_measure_bounds(text)->width, 24.0f);
+            text->init_resource_rectangle(x, object->container_y, 0.0f, 0.0f, static_cast<s32>(associated), 0x2017, 0);
+            func_0041AD10(marker, x, object->container_y, lib_text_measure_bounds(text)->width, 24.0f);
 
             if (key == 0x1fa4)
             {
@@ -4319,8 +4319,8 @@ s32 func_0034FC70(ConfigOptions* object, u32 associated)
         case 1:
         {
             float x = object->unk104 + object->unk108;
-            text->init_resource_rectangle(x, object->unka4, 0.0f, 0.0f, static_cast<s32>(associated), 0x2018, 0);
-            func_0041AD10(marker, x, object->unka4, lib_text_measure_bounds(text)->width, 24.0f);
+            text->init_resource_rectangle(x, object->container_y, 0.0f, 0.0f, static_cast<s32>(associated), 0x2018, 0);
+            func_0041AD10(marker, x, object->container_y, lib_text_measure_bounds(text)->width, 24.0f);
 
             if (key == 0x1fa5)
             {
@@ -4337,8 +4337,8 @@ s32 func_0034FC70(ConfigOptions* object, u32 associated)
         }
         }
 
-        lib_container_attach_widget(object->unk10, text);
-        lib_container_attach_widget(object->unk10, marker);
+        lib_container_attach_widget(object->window_container, text);
+        lib_container_attach_widget(object->window_container, marker);
         func_00352AF0(reinterpret_cast<ConfigListOwner*>(&object->list1_first), text);
         func_003527D0(reinterpret_cast<ConfigListOwner*>(&object->list1_second), marker);
         func_00352AF0(reinterpret_cast<ConfigListOwner*>(&object->list0_first), text);
@@ -4355,8 +4355,8 @@ s32 func_0034FF10(ConfigOptions* object, u32 associated)
         return 0;
     }
 
-    object->unka4 = 0.0f;
-    object->unka4 = object->positions[4];
+    object->container_y = 0.0f;
+    object->container_y = object->positions[4];
     s32 key = func_00350270(object, 4);
 
     for (s32 i = 0; i < 2; i++)
@@ -4369,8 +4369,8 @@ s32 func_0034FF10(ConfigOptions* object, u32 associated)
         case 0:
         {
             float x = object->unk104;
-            text->init_resource_rectangle(x, object->unka4, 0.0f, 0.0f, static_cast<s32>(associated), 0x2021, 0);
-            func_0041AD10(marker, x, object->unka4, lib_text_measure_bounds(text)->width, 24.0f);
+            text->init_resource_rectangle(x, object->container_y, 0.0f, 0.0f, static_cast<s32>(associated), 0x2021, 0);
+            func_0041AD10(marker, x, object->container_y, lib_text_measure_bounds(text)->width, 24.0f);
 
             if (key == 0x1fae)
             {
@@ -4388,8 +4388,8 @@ s32 func_0034FF10(ConfigOptions* object, u32 associated)
         case 1:
         {
             float x = object->unk104 + object->unk108;
-            text->init_resource_rectangle(x, object->unka4, 0.0f, 0.0f, static_cast<s32>(associated), 0x2022, 0);
-            func_0041AD10(marker, x, object->unka4, lib_text_measure_bounds(text)->width, 24.0f);
+            text->init_resource_rectangle(x, object->container_y, 0.0f, 0.0f, static_cast<s32>(associated), 0x2022, 0);
+            func_0041AD10(marker, x, object->container_y, lib_text_measure_bounds(text)->width, 24.0f);
 
             if (key == 0x1faf)
             {
@@ -4406,8 +4406,8 @@ s32 func_0034FF10(ConfigOptions* object, u32 associated)
         }
         }
 
-        lib_container_attach_widget(object->unk10, text);
-        lib_container_attach_widget(object->unk10, marker);
+        lib_container_attach_widget(object->window_container, text);
+        lib_container_attach_widget(object->window_container, marker);
         func_00352AF0(reinterpret_cast<ConfigListOwner*>(&object->list5_first), text);
         func_003527D0(reinterpret_cast<ConfigListOwner*>(&object->list5_second), marker);
         func_00352AF0(reinterpret_cast<ConfigListOwner*>(&object->list0_first), text);
@@ -4530,7 +4530,7 @@ u8 ConfigOptions::func_slotb4()
         window->func_slot10(func_slot54(), 156.0f, 160.0f, 13);
         window->func_slot40(this);
         D_001B643C->unk10->unk14->add_child(window);
-        D_001B643C->unk10->unk14->func_00263C70(window);
+        D_001B643C->unk10->unk14->set_focus_window(window);
     }
 
     return 2;
@@ -4538,14 +4538,14 @@ u8 ConfigOptions::func_slotb4()
 
 s32 ConfigOptions::func_slotf4(u32 associated)
 {
-    FieldClass15AE70::func_slot10(associated, 16.0f, 72.0f, 11);
+    FieldMenuWindow::func_slot10(associated, 16.0f, 72.0f, 11);
     unk28c = new (0) LibClass1725D0;
     lib_list_indicator_init(unk28c, 586.0f, 16.0f, 368.0f, unk290, unk294);
-    lib_container_attach_widget(unk10, unk28c);
+    lib_container_attach_widget(window_container, unk28c);
     LibClass1746A0* frame = new (0) LibClass1746A0;
     LibClass1746A0* cover = new (0) LibClass1746A0;
     lib_scissor_init_rectangle(frame, 8.0f, 8.0f, 576.0f, 384.0f);
-    lib_container_attach_widget(unk10, frame);
+    lib_container_attach_widget(window_container, frame);
     last_index = 13;
     s32 extra_key;
 
@@ -4601,7 +4601,7 @@ s32 ConfigOptions::func_slotf4(u32 associated)
         text->set_tint(0x806080);
         text->unk88 = -1.0f;
         text->needs_redraw = 1;
-        lib_container_attach_widget(unk10, text);
+        lib_container_attach_widget(window_container, text);
         func_00352AF0(reinterpret_cast<ConfigListOwner*>(&list0_first), text);
         func_00352AF0(reinterpret_cast<ConfigListOwner*>(&list), text);
     }
@@ -4645,7 +4645,7 @@ s32 ConfigOptions::func_slotf4(u32 associated)
         text->set_tint(0x806080);
         text->unk88 = -1.0f;
         text->needs_redraw = 1;
-        lib_container_attach_widget(unk10, text);
+        lib_container_attach_widget(window_container, text);
         func_00352AF0(reinterpret_cast<ConfigListOwner*>(&list0_first), text);
         func_00352AF0(reinterpret_cast<ConfigListOwner*>(&list), text);
     }
@@ -4690,17 +4690,17 @@ s32 ConfigOptions::func_slotf4(u32 associated)
     }
 
     lib_scissor_init_reset(cover, 1);
-    lib_container_attach_widget(unk10, cover);
+    lib_container_attach_widget(window_container, cover);
     unk110 = 24.0f;
     scroll = new (0) LibClass175030;
     lib_moving_widget_init_position(scroll, unk110, 12.0f + positions[0]);
-    lib_container_attach_widget(unk10, scroll);
+    lib_container_attach_widget(window_container, scroll);
     func_0034B180(this, 0);
     s32 key = func_00350270(this, selected);
 
     if (key != unkb8)
     {
-        static_cast<FieldClass15AE70*>(D_001B643C->unk10->unk14->func_00263C90())->func_slot60(key);
+        static_cast<FieldMenuWindow*>(D_001B643C->unk10->unk14->get_help_window())->func_slot60(key);
         unkb8 = key;
     }
 
@@ -4757,7 +4757,7 @@ s32 func_003514E0(ConfigFrameWindow* object, u32 associated)
     func_002CE8D0(reinterpret_cast<FieldObjectCE8D0*>(object), associated, 16.0f, 72.0f, 11);
     object->frame = new (0) LibPanel;
     lib_panel_init_rectangle(object->frame, 0, 0.0f, 0.0f, 608.0f, 400.0f, 88.0f);
-    lib_container_attach_widget(object->unk10, object->frame);
+    lib_container_attach_widget(object->window_container, object->frame);
     return 1;
 }
 
@@ -4841,7 +4841,7 @@ s32 func_00351820(ConfigMessageWindow* object, u32 associated)
         return 0;
     }
 
-    object->FieldClass15AE70::func_slot10(associated, 16.0f, 16.0f, 19);
+    object->FieldMenuWindow::func_slot10(associated, 16.0f, 16.0f, 19);
     object->text = new (0) LibTextWidget;
     ItemCreationClass1746A0* clip = new (0) ItemCreationClass1746A0;
     ItemCreationClass1746A0* reset_clip = new (0) ItemCreationClass1746A0;
@@ -4853,26 +4853,26 @@ s32 func_00351820(ConfigMessageWindow* object, u32 associated)
 
     LibTextWidget* label = new (0) LibTextWidget;
     lib_text_init_resource_rectangle(label, associated, 0x1F40, 0, 16.0f, 6.0f, 0.0f, 0.0f);
-    lib_container_attach_widget(object->unk10, label);
-    func_00352AF0(reinterpret_cast<ConfigListOwner*>(&object->unk2c), label);
+    lib_container_attach_widget(object->window_container, label);
+    func_00352AF0(reinterpret_cast<ConfigListOwner*>(&object->texts), label);
     LibTextWidget* hint = new (0) LibTextWidget;
     lib_text_init_resource_rectangle(hint, associated, 0x1F41, 0, 36.0f, 40.0f, 0.0f, 0.0f);
     hint->set_scale(0.65f, 0.65f);
-    lib_container_attach_widget(object->unk10, hint);
-    func_00352AF0(reinterpret_cast<ConfigListOwner*>(&object->unk2c), hint);
+    lib_container_attach_widget(object->window_container, hint);
+    func_00352AF0(reinterpret_cast<ConfigListOwner*>(&object->texts), hint);
     object->label_width = lib_text_measure_bounds(label)->width;
     object->clip_x = 18.0f + object->label_width;
     object->clip_width = 640.0f - (16.0f + shifted_position(object->clip_x, 32.0f));
     object->initial_text_x = 24.0f + object->label_width;
     lib_scissor_init_rectangle(clip, object->clip_x, 0.0f, object->clip_width, 56.0f);
-    lib_container_attach_widget(object->unk10, clip);
-    func_00352C40(reinterpret_cast<ConfigListOwner*>(&object->unk20), clip);
+    lib_container_attach_widget(object->window_container, clip);
+    func_00352C40(reinterpret_cast<ConfigListOwner*>(&object->scissors), clip);
     lib_text_init_resource_rectangle(object->text, associated, 0x1FA4, 0, object->initial_text_x, 6.0f, 0.0f, 0.0f);
-    lib_container_attach_widget(object->unk10, object->text);
-    func_00352AF0(reinterpret_cast<ConfigListOwner*>(&object->unk2c), object->text);
+    lib_container_attach_widget(object->window_container, object->text);
+    func_00352AF0(reinterpret_cast<ConfigListOwner*>(&object->texts), object->text);
     lib_scissor_init_reset(reset_clip, 1);
-    lib_container_attach_widget(object->unk10, reset_clip);
-    func_00352C40(reinterpret_cast<ConfigListOwner*>(&object->unk20), reset_clip);
+    lib_container_attach_widget(object->window_container, reset_clip);
+    func_00352C40(reinterpret_cast<ConfigListOwner*>(&object->scissors), reset_clip);
     object->func_slot60(0x1FA4);
     return 1;
 }
@@ -4888,27 +4888,27 @@ s32 func_00351C30(ConfigPreviewWindow* object, u32 associated)
     object->resources[1] = new (0) ItemCreationOptionResourceDisplay;
     object->resources[2] = new (0) ItemCreationOptionResourceDisplay;
     void* allocation = field_get_aligned_allocation(D_001B643C->resources, 11);
-    object->resources[0]->unkcc = allocation;
-    object->resources[1]->unkcc = allocation;
-    object->resources[2]->unkcc = allocation;
-    object->resources[0]->unkd0 = 11;
-    object->resources[1]->unkd0 = 11;
-    object->resources[2]->unkd0 = 11;
+    object->resources[0]->image_buffer = allocation;
+    object->resources[1]->image_buffer = allocation;
+    object->resources[2]->image_buffer = allocation;
+    object->resources[0]->image_slot = 11;
+    object->resources[1]->image_slot = 11;
+    object->resources[2]->image_slot = 11;
     initialize_preview_resource(object->resources[0], field_find_resource_record(D_001B643C->resources, 5), 0.0f, 0.0f);
     initialize_preview_resource(object->resources[1], field_find_resource_record(D_001B643C->resources, 6), 256.0f, 0.0f);
     initialize_preview_resource(object->resources[2], field_find_resource_record(D_001B643C->resources, 7), 512.0f, 0.0f);
-    lib_container_attach_widget(object->unk10, object->resources[0]);
-    lib_container_attach_widget(object->unk10, object->resources[1]);
-    lib_container_attach_widget(object->unk10, object->resources[2]);
+    lib_container_attach_widget(object->window_container, object->resources[0]);
+    lib_container_attach_widget(object->window_container, object->resources[1]);
+    lib_container_attach_widget(object->window_container, object->resources[2]);
     object->display = new (0) ItemCreationOptionResourceDisplay;
-    object->display->unkcc = field_get_aligned_allocation(D_001B643C->resources, 12);
-    object->display->unkd0 = 12;
+    object->display->image_buffer = field_get_aligned_allocation(D_001B643C->resources, 12);
+    object->display->image_slot = 12;
     initialize_preview_resource(object->display, field_find_resource_record(D_001B643C->resources, 0), 120.0f, 104.0f);
     ItemCreationOptionResourceDisplay* display = object->display;
     display->unk50.unk34 = 1.4f;
     display->unk50.unk30 = 1.4f;
     display->needs_redraw = 1;
-    lib_container_attach_widget(object->unk10, object->display);
+    lib_container_attach_widget(object->window_container, object->display);
     return 1;
 }
 
@@ -4981,18 +4981,18 @@ s32 func_00352130(ConfigController* object)
     object->preview_window = preview;
     preview->func_slotf4(object->resource);
     preview->func_slot40(0);
-    object->FieldClass153E30::add_child(preview);
+    object->FieldMenuController::add_child(preview);
     message->func_slotf4(object->resource);
     message->func_slot40(preview);
-    object->unk24 = message;
-    object->FieldClass153E30::add_child(message);
+    object->help = message;
+    object->FieldMenuController::add_child(message);
     object->frame_window->func_slotf4(object->resource);
-    object->FieldClass153E30::add_child(object->frame_window);
+    object->FieldMenuController::add_child(object->frame_window);
     options->controller = object;
     options->func_slotf4(object->resource);
     options->func_slot40(message);
-    object->FieldClass153E30::add_child(options);
-    object->unk20 = options;
+    object->FieldMenuController::add_child(options);
+    object->focus = options;
     object->ready = 1;
     return 1;
 }

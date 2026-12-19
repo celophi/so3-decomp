@@ -24,7 +24,7 @@ s32 FieldResourceRequest::release_buffer()
  * @param owner Resource-loader list to traverse.
  * @param load_kind Load kind's low byte, or -1 to include every loader.
  */
-void func_0023AD60(FieldResourceLoaderList* owner, s16 load_kind)
+void field_release_loader_buffers(FieldResourceLoaderList* owner, s16 load_kind)
 {
     FieldResourceLoadTask* loader = reinterpret_cast<FieldResourceLoadTask*>(&owner->sentinel);
 
@@ -108,7 +108,7 @@ u8 field_reclaim_loader_buffers(FieldResourceLoaderList* owner, FieldListObject*
  */
 void FieldResourceLoaderList::update_nodes()
 {
-    if (reinterpret_cast<FieldStateTargetOwner*>(g_field_context_ref->context)->field_is_state_target_active())
+    if (reinterpret_cast<FieldDiscNoticeContext*>(g_field_context_ref->context)->field_is_disc_notice_shown())
     {
         return;
     }

@@ -346,7 +346,7 @@ void func_002AAF90(void* object, s32 count, FieldScaleEntry296670* entries);
  * @param key Resource key to match.
  * @return The selected size, or zero when no matching entry exists.
  */
-u32 func_002B3140(FieldResourceList14* object, u32 kind, u32 key);
+u32 func_002B3140(FieldArchiveListView* object, u32 kind, u32 key);
 
 /**
  * @brief Count flagged resource entries matching either of two kind and key conditions.
@@ -355,7 +355,7 @@ u32 func_002B3140(FieldResourceList14* object, u32 kind, u32 key);
  * @param second Low-halfword key for kind 0x414E494D.
  * @return Number of flagged entries with a matching kind and key.
  */
-s32 func_002B2950(FieldResourceList14* object, s32 first, s32 second);
+s32 func_002B2950(FieldArchiveListView* object, s32 first, s32 second);
 
 /**
  * @brief Decrement counters for matching resource entries that pass their flag checks.
@@ -363,7 +363,7 @@ s32 func_002B2950(FieldResourceList14* object, s32 first, s32 second);
  * @param first Low-halfword key for kinds 0x43484152 and 0x41545243.
  * @param second Low-halfword key for kind 0x414E494D.
  */
-void func_002B29F0(FieldResourceList14* object, s32 first, s32 second);
+void func_002B29F0(FieldArchiveListView* object, s32 first, s32 second);
 
 /**
  * @brief Increment counters for matching resource entries that pass their flag checks.
@@ -371,7 +371,7 @@ void func_002B29F0(FieldResourceList14* object, s32 first, s32 second);
  * @param first Low-halfword key for kinds 0x43484152 and 0x41545243.
  * @param second Low-halfword key for kind 0x414E494D.
  */
-void func_002B2AB0(FieldResourceList14* object, s32 first, s32 second);
+void func_002B2AB0(FieldArchiveListView* object, s32 first, s32 second);
 
 /**
  * @brief Write the float field at offset 0x28.

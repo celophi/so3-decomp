@@ -5,6 +5,12 @@
 #include "overlays/lib/heap_probe.h"
 #include "overlays/1067-00/context_resource_loader.h"
 
+/** Request state between FIELD_REQUEST_READING and FIELD_REQUEST_COMPLETE: every request is read, the callback is due. */
+enum
+{
+    CONTEXT_REQUESTS_READ = 2
+};
+
 /** @brief Destroy the context loader. */
 FieldContextResourceLoader::~FieldContextResourceLoader()
 {
@@ -36,7 +42,7 @@ void FieldContextResourceLoader::finish_requests()
         child->on_notify(this);
     }
 
-    request_state = 5;
+    request_state = FIELD_REQUEST_COMPLETE;
 }
 
 /**
@@ -50,7 +56,7 @@ void FieldContextResourceLoader::update_requests(s32 cancel_request)
 {
     switch (request_state)
     {
-    case 0:
+    case FIELD_REQUEST_IDLE:
         if (g_field_context_ref->context->state_flags.menu_open)
         {
             break;
@@ -86,7 +92,7 @@ void FieldContextResourceLoader::update_requests(s32 cancel_request)
 
                     FieldResourceLoadTask* loader = reinterpret_cast<FieldResourceLoadTask*>(node);
 
-                    if ((loader->get_load_kind() == 1 || loader->get_load_kind() == 2) && this != loader && loader->poll_request_release() == 2)
+                    if ((loader->get_load_kind() == FIELD_LOAD_KIND_CONTEXT || loader->get_load_kind() == FIELD_LOAD_KIND_BATTLE) && this != loader && loader->poll_request_release() == 2)
                     {
                         busy = true;
                     }
@@ -108,7 +114,7 @@ void FieldContextResourceLoader::update_requests(s32 cancel_request)
 
             if (current_request >= request_count)
             {
-                request_state = 2;
+                request_state = CONTEXT_REQUESTS_READ;
                 return;
             }
 
@@ -132,14 +138,14 @@ void FieldContextResourceLoader::update_requests(s32 cancel_request)
         }
 
         return;
-    case 1:
+    case FIELD_REQUEST_READING:
         if (g_field_context_ref->context->state_flags.menu_open)
         {
             return;
         }
 
         break;
-    case 2:
+    case CONTEXT_REQUESTS_READ:
         if (field_records_blocked())
         {
             return;
@@ -154,11 +160,11 @@ void FieldContextResourceLoader::update_requests(s32 cancel_request)
             }
         }
 
-        request_state = 5;
+        request_state = FIELD_REQUEST_COMPLETE;
         break;
     }
 
-    if (request_state != 0 && request_state != 2)
+    if (request_state != FIELD_REQUEST_IDLE && request_state != CONTEXT_REQUESTS_READ)
     {
         FieldSceneResourceLoader::update_requests(cancel_request);
     }
@@ -172,7 +178,7 @@ void FieldContextResourceLoader::advance_requests()
         return;
     }
 
-    if (request_state == 1)
+    if (request_state == FIELD_REQUEST_READING)
     {
         if (field_records_blocked())
         {
@@ -186,11 +192,11 @@ void FieldContextResourceLoader::advance_requests()
 
         if (current_request >= request_count)
         {
-            request_state = 2;
+            request_state = CONTEXT_REQUESTS_READ;
         }
         else
         {
-            request_state = 0;
+            request_state = FIELD_REQUEST_IDLE;
         }
     }
 
@@ -198,11 +204,12 @@ void FieldContextResourceLoader::advance_requests()
 }
 
 /**
- * @brief Queue the scene, data and optional auxiliary file requests for a field resource.
+ * @brief Queue the base file (when it holds more than one sector), map file and optional auxiliary file requests for a
+ *        field resource.
  * @param resource_index Field resource index.
- * @param policy 0 loads the auxiliary file when it differs from the current one's, 1 always, 2 never.
+ * @param policy 0 loads the auxiliary file when it differs from the current field's, 1 always, 2 never.
  */
-void FieldContextResourceLoader::select_retain_policy(s32 resource_index, u8 policy)
+void FieldContextResourceLoader::queue_field_requests(s32 resource_index, u8 policy)
 {
     this->resource_index = resource_index;
     auxiliary_policy = policy;
@@ -210,7 +217,7 @@ void FieldContextResourceLoader::select_retain_policy(s32 resource_index, u8 pol
     switch (policy)
     {
     case 0:
-        if (D_303CB0[resource_index].auxiliary_file_offset != D_303CB0[g_field_context_ref->context->loader->map_index].auxiliary_file_offset)
+        if (g_field_resources[resource_index].auxiliary_file_offset != g_field_resources[g_field_context_ref->context->loader->map_index].auxiliary_file_offset)
         {
             load_auxiliary = 1;
         }
@@ -228,17 +235,17 @@ void FieldContextResourceLoader::select_retain_policy(s32 resource_index, u8 pol
         break;
     }
 
-    if ((s32)resident_get_resource_size(g_resource_archive, D_303CB0[this->resource_index].file_key) > 0x800)
+    if ((s32)resident_get_resource_size(g_resource_archive, g_field_resources[this->resource_index].file_key) > 0x800)
     {
-        field_append_file_request(D_303CB0[this->resource_index].file_key, 0);
+        field_append_file_request(g_field_resources[this->resource_index].file_key, FIELD_RECORD_BASE_FILE);
     }
 
-    FieldSceneResourceRequest* record = field_append_file_request(D_303CB0[this->resource_index].file_key + 1, 1);
-    record->byte_capacity = (D_303CB0[this->resource_index].byte_count + 0x7FF) & ~0x7FF;
+    FieldSceneResourceRequest* record = field_append_file_request(g_field_resources[this->resource_index].file_key + 1, FIELD_RECORD_MAP_FILE);
+    record->byte_capacity = (g_field_resources[this->resource_index].byte_count + 0x7FF) & ~0x7FF;
 
     if (load_auxiliary)
     {
-        field_append_file_request(func_002D4B30(this->resource_index, 0), 2);
+        field_append_file_request(field_auxiliary_file_key(this->resource_index, 0), FIELD_RECORD_AUXILIARY_FILE);
     }
 }
 
@@ -265,7 +272,7 @@ FieldSceneResourceRequest* FieldContextResourceLoader::field_append_file_request
 }
 
 /** @brief Destroy the field node and its secondary list. */
-FieldContextLoaderList::~FieldContextLoaderList()
+FieldControllerList::~FieldControllerList()
 {
 }
 
@@ -273,45 +280,32 @@ FieldContextLoaderList::~FieldContextLoaderList()
  * @brief Report this object's default list kind.
  * @return Always 3.
  */
-s32 FieldContextLoaderList::get_default_list_kind()
+s32 FieldControllerList::get_default_list_kind()
 {
     return 3;
 }
 
 /** @brief Detach this node and queue it for release. */
-void FieldContextLoaderList::release()
+void FieldControllerList::release()
 {
     lib_object_detach_owner(this);
     resident_enqueue_object(g_resident_release_queues, this);
 }
 
-/** List object with four hook slots after the FieldListObject ones. */
-class FieldListHooks2720C0 : public FieldListObject
-{
-public:
-    virtual void func_slot1c();
-
-    virtual void func_slot20();
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-};
-
-/** Owner of a hook list whose sentinel starts at offset 0x14. */
-struct FieldHookList2720C0
+/** View of FieldControllerList as the controller ring its update pass walks. */
+struct FieldControllerRing
 {
     u8 unk00[0x14];
     FieldListLinks head;
 };
 
 /**
- * @brief Run slot 0x24 on every listed object, reading each link before the call.
- * @param object Owner of the list.
+ * @brief Call set_attached_flag on every controller in a list, reading each controller's link before the call.
+ * @param controllers The context's controller list.
  */
-void func_002720C0(void* object)
+void field_controllers_set_attached_flag(void* controllers)
 {
-    FieldHookList2720C0* list = static_cast<FieldHookList2720C0*>(object);
+    FieldControllerRing* list = static_cast<FieldControllerRing*>(controllers);
     FieldListLinks* node = list->head.next;
 
     for (;;)
@@ -324,7 +318,7 @@ void func_002720C0(void* object)
         }
 
         node = node->next;
-        static_cast<FieldListHooks2720C0*>(current)->func_slot24();
+        static_cast<FieldController*>(current)->set_attached_flag();
     }
 }
 
@@ -334,12 +328,12 @@ void FieldController::set_attached_flag()
 }
 
 /**
- * @brief Run slot 0x28 on every listed object.
- * @param object Owner of the list.
+ * @brief Call clear_attached_flag on every controller in a list.
+ * @param controllers The context's controller list.
  */
-void func_00272140(void* object)
+void field_controllers_clear_attached_flag(void* controllers)
 {
-    FieldHookList2720C0* list = static_cast<FieldHookList2720C0*>(object);
+    FieldControllerRing* list = static_cast<FieldControllerRing*>(controllers);
     FieldListLinks* node = &list->head;
 
     for (;;)
@@ -351,7 +345,7 @@ void func_00272140(void* object)
             break;
         }
 
-        static_cast<FieldListHooks2720C0*>(node)->func_slot28();
+        static_cast<FieldController*>(node)->clear_attached_flag();
     }
 }
 
@@ -361,12 +355,12 @@ void FieldController::clear_attached_flag()
 }
 
 /**
- * @brief Run slot 0x1C on every listed object, reading each link before the call.
- * @param object Owner of the list.
+ * @brief Call release_resources on every controller in a list, reading each controller's link before the call.
+ * @param controllers The context's controller list.
  */
-void func_002721B0(void* object)
+void field_controllers_release_resources(void* controllers)
 {
-    FieldHookList2720C0* list = static_cast<FieldHookList2720C0*>(object);
+    FieldControllerRing* list = static_cast<FieldControllerRing*>(controllers);
     FieldListLinks* node = list->head.next;
 
     for (;;)
@@ -379,7 +373,7 @@ void func_002721B0(void* object)
         }
 
         node = node->next;
-        static_cast<FieldListHooks2720C0*>(current)->func_slot1c();
+        static_cast<FieldController*>(current)->release_resources();
     }
 }
 
@@ -389,12 +383,12 @@ void FieldController::release_resources()
 }
 
 /**
- * @brief Run slot 0x20 on every listed object.
- * @param object Owner of the list.
+ * @brief Call clear_state_bit on every controller in a list.
+ * @param controllers The context's controller list.
  */
-void func_00272230(void* object)
+void field_controllers_clear_state_bit(void* controllers)
 {
-    FieldHookList2720C0* list = static_cast<FieldHookList2720C0*>(object);
+    FieldControllerRing* list = static_cast<FieldControllerRing*>(controllers);
     FieldListLinks* node = &list->head;
 
     for (;;)
@@ -406,7 +400,7 @@ void func_00272230(void* object)
             break;
         }
 
-        static_cast<FieldListHooks2720C0*>(node)->func_slot20();
+        static_cast<FieldController*>(node)->clear_state_bit();
     }
 }
 
@@ -417,7 +411,7 @@ void FieldController::clear_state_bit()
 }
 
 /** @brief Advance the list's objects when their update conditions hold. */
-void FieldContextLoaderList::update()
+void FieldControllerList::update()
 {
     ResidentContext* ctx = g_field_context_ref->context;
 

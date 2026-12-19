@@ -42,9 +42,9 @@ typedef struct SkillOptionsWindow SkillOptionsWindow;
 typedef struct SkillSymbologyWindow SkillSymbologyWindow;
 typedef struct SkillTacticalDetailWindow SkillTacticalDetailWindow;
 typedef struct SkillGridChoice SkillGridChoice;
-typedef struct FieldClass15AE70 FieldClass15AE70;
+typedef struct FieldMenuWindow FieldMenuWindow;
 typedef struct SkillCharacterStats SkillCharacterStats;
-class FieldClass153E30;
+class FieldMenuController;
 class LibOrientedTransform;
 class LibContainer;
 typedef struct SkillTacticalPromptWindow SkillTacticalPromptWindow;
@@ -132,7 +132,7 @@ struct SkillPairList184258
 };
 
 /** Menu controller with DMA notification and Field callback interfaces. */
-struct SkillController : public LibDmaCallbacks, public FieldClass153E30
+struct SkillController : public LibDmaCallbacks, public FieldMenuController
 {
     /** @brief Initialize the controller and clear its window links. */
     SkillController();
@@ -197,7 +197,7 @@ struct SkillController : public LibDmaCallbacks, public FieldClass153E30
     FieldRecordSelection* record_selection;
     u16 selected;
     u8 unk4a[2];
-    FieldClass15AE70* window;
+    FieldMenuWindow* window;
     SkillCharacterWindow* status;
     SkillStatusMessageWindow* status_message;
     SkillStatusSkillWindow* status_skills;
@@ -643,7 +643,7 @@ void skill_set_battle_setup_visibility(SkillBattleSetupWindow* object, u32 flag,
  * @brief Refresh the selected skill's costs and damage multiplier.
  * @param object Skill cost window.
  */
-void skill_refresh_costs(FieldClass15AE70* object);
+void skill_refresh_costs(FieldMenuWindow* object);
 
 /**
  * @brief Set mode-window display and selection activity.

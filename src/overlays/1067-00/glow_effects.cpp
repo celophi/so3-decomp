@@ -12,29 +12,33 @@
 #include "overlays/lib/heap_probe.h"
 #include "overlays/1067-00/glow_effects.h"
 
-// TODO: The game inlines the whole FieldClass152740 constructor chain here, two levels more than the unit's
+// TODO: The game inlines the whole FieldPlacedSound constructor chain here, two levels more than the unit's
 // default depth, so this function gets inline_depth(6).
 
-FieldClass156C80::~FieldClass156C80()
+FieldGlowParticles::~FieldGlowParticles()
 {
 }
 
-u32 FieldObject156C80::func_00288640()
+u32 FieldGlowParticlesView::feature_mask()
 {
     return 3;
 }
 
-void FieldObject156C80::func_00288650(FieldFloatSourceAF0* actor)
+/**
+ * @brief Restart the batch at the first row.
+ * @param model Image model starting the pass; unused.
+ */
+void FieldGlowParticlesView::reset_cursor(FieldScaledImageModelView* model)
 {
-    unk28 = 0;
+    cursor = 0;
 }
 
-float FieldObject156C80::func_00288660()
+float FieldGlowParticlesView::bounds_padding()
 {
-    return 2500.0f;
+    return FIELD_PARTICLE_BOUNDS_PADDING;
 }
 
-s32 FieldObject156C80::func_00288680()
+s32 FieldGlowParticlesView::cells_changed()
 {
     return 1;
 }
@@ -74,20 +78,20 @@ static inline FieldVec4B* field_glow_velocity(FieldGlowCell* cell)
  * @param output FieldParticleOutput records, two per glow.
  * @return Entries used.
  */
-s32 FieldClass156C80::func_slot18(s32 capacity, void* output)
+s32 FieldGlowParticles::func_slot18(s32 capacity, void* output)
 {
     FieldParticleOutput* record = static_cast<FieldParticleOutput*>(output);
     s32 processed = 0;
 
-    while (processed < capacity && unk28 < unk0C)
+    while (processed < capacity && cursor < cell_count)
     {
-        if (!unk1C->test(unk28))
+        if (!live_cells->test(cursor))
         {
-            unk28++;
+            cursor++;
             continue;
         }
 
-        FieldGlowCell* cell = reinterpret_cast<FieldGlowCell*>(base14 + unk28 * 112);
+        FieldGlowCell* cell = reinterpret_cast<FieldGlowCell*>(cells + cursor * sizeof(FieldGlowCell));
 
         if (cell->trailing)
         {
@@ -106,16 +110,16 @@ s32 FieldClass156C80::func_slot18(s32 capacity, void* output)
             *field_glow_velocity(cell) *= 0.75f;
         }
 
-        record[0].unk00.set(cell->position);
-        vu0_load_vf1(&record[0].unk00);
+        record[0].position.set(cell->position);
+        vu0_load_vf1(&record[0].position);
         FieldVec4B* attributes = &cell->colour;
-        record[0].unk10.set(*attributes);
-        field_copy_vector(&record[0].unk20, FieldVec4B(cell->size, 0.0f, 0.0f, 1.0f));
+        record[0].colour.set(*attributes);
+        field_copy_vector(&record[0].size, FieldVec4B(cell->size, 0.0f, 0.0f, 1.0f));
         vu0_extend_bounds_vf1();
         FieldVec4B* tail = &cell->tail;
-        record[1].unk00.set(*tail);
-        field_copy_vector(&record[1].unk10, FieldVec4B(0.0f, 0.0f, 0.0f, 0.0f));
-        field_copy_vector(&record[1].unk20, FieldVec4B(cell->size, 0.0f, 0.0f, 1.0f));
+        record[1].position.set(*tail);
+        field_copy_vector(&record[1].colour, FieldVec4B(0.0f, 0.0f, 0.0f, 0.0f));
+        field_copy_vector(&record[1].size, FieldVec4B(cell->size, 0.0f, 0.0f, 1.0f));
         FieldVec4B* colour = &cell->colour;
         float duration = cell->duration;
         colour->w = 128.0f * cell->timer / duration;
@@ -124,12 +128,12 @@ s32 FieldClass156C80::func_slot18(s32 capacity, void* output)
 
         if (cell->timer <= 0.0f)
         {
-            unk1C->reset(unk28);
+            live_cells->reset(cursor);
         }
 
-        record += unk10;
-        unk28++;
-        processed += unk10;
+        record += columns;
+        cursor++;
+        processed += columns;
     }
 
     return processed;
@@ -170,7 +174,7 @@ void FieldEffect::burst_glows(FieldVec4A* position, FieldVec4A* target)
 
     for (s32 i = 0; i < 64; i++, angle += 0.09817477f)
     {
-        if (unk18->claim_cell(reinterpret_cast<LibVector4*>(position), reinterpret_cast<LibClass174228**>(&cell), &index) != -1)
+        if (image_model->claim_cell(reinterpret_cast<LibVector4*>(position), reinterpret_cast<LibClass174228**>(&cell), &index) != -1)
         {
             reinterpret_cast<FieldVec4A&>(cell->tail) = *position;
             float radius = resident_random_range(50, 100);
@@ -188,7 +192,7 @@ void FieldEffect::burst_glows(FieldVec4A* position, FieldVec4A* target)
 
     for (s32 i = 0; i < 32; i++)
     {
-        if (unk18->claim_cell(reinterpret_cast<LibVector4*>(position), reinterpret_cast<LibClass174228**>(&cell), &index) != -1)
+        if (image_model->claim_cell(reinterpret_cast<LibVector4*>(position), reinterpret_cast<LibClass174228**>(&cell), &index) != -1)
         {
             cell->timer = 20.0f;
             cell->duration = 20.0f;
@@ -206,38 +210,38 @@ void FieldEffect::burst_glows(FieldVec4A* position, FieldVec4A* target)
     }
 }
 
-/** Partial FieldParticleEffect object with vtable D_156E20 in main data. */
-class FieldClass156E20 : public FieldParticleEffect
+/** Effect whose 150-cell FieldGlowParticles grid holds the glows burst_glows throws (vtable D_156E20 in main data). */
+class FieldGlowEffect : public FieldParticleEffect
 {
 public:
     /** @brief Start with key 7. */
-    FieldClass156E20()
+    FieldGlowEffect()
     {
         key = 7;
     }
 
     /** @brief Destroy the object. */
-    virtual ~FieldClass156E20();
+    virtual ~FieldGlowEffect();
 
     /**
      * @brief Set up the linked image model: primitive 2, fog off, flags.
      * @param target Linked image model.
      */
-    virtual void func_slot1c(LibObject1751A0* target);
+    virtual void setup_model(LibObject1751A0* target);
 
     /** @brief Create the grid for this object. */
-    virtual void func_slot30();
+    virtual void create_grid();
 
     /** @brief Run the base update. */
     virtual void update();
 };
 
 /** @brief Run the base update. */
-void FieldClass156E20::update()
+void FieldGlowEffect::update()
 {
     FieldEffect::update();
 
-    if (unk20_2)
+    if (model_created)
     {
         return;
     }
@@ -247,7 +251,7 @@ void FieldClass156E20::update()
  * @brief Set up the linked image model: primitive 2, fog off, flags.
  * @param target Linked image model.
  */
-void FieldClass156E20::func_slot1c(LibObject1751A0* target)
+void FieldGlowEffect::setup_model(LibObject1751A0* target)
 {
     target->set_primitive(2, 1, 1, 0.5f);
     target->set_fog_enabled(0);
@@ -257,12 +261,15 @@ void FieldClass156E20::func_slot1c(LibObject1751A0* target)
     target->unkaa4 = 1.0f;
 }
 
-// TODO: The game inlines the whole FieldClass152740 constructor chain here, two levels more than the unit's
+// TODO: The game inlines the whole FieldPlacedSound constructor chain here, two levels more than the unit's
 // default depth, so this function gets inline_depth(6).
 #pragma push
 #pragma inline_depth(6)
-/** @brief Release the object once the field exits; otherwise start the sound and fade, then follow the grid. */
-void FieldClass156E60::update()
+/**
+ * @brief Release the object once the field is suspended; otherwise start the sound and fade, burst the glows once the
+ *        child is live, and release the object when its glows are gone.
+ */
+void FieldGlowBurst::update()
 {
     if (g_field_context_ref->context->is_suspended)
     {
@@ -270,36 +277,36 @@ void FieldClass156E60::update()
         return;
     }
 
-    switch (unk44)
+    switch (step)
     {
     case 0:
-        unk44++;
+        step++;
 
-        if (!unk45_1)
+        if (!silent)
         {
-            FieldClass152740* sound = new (0) FieldClass152740;
+            FieldPlacedSound* sound = new (0) FieldPlacedSound;
 
             if (!sound)
             {
                 return;
             }
 
-            sound->place_sound(-1, &unk20, 0x168, 0x7F, -0x180, 0);
+            sound->place_sound(-1, &position, 0x168, 0x7F, -0x180, 0);
             reinterpret_cast<FieldSoundList*>(g_field_context_ref->context->sounds)->append_node(sound, -1);
         }
 
-        func_0020F230(reinterpret_cast<FieldDisplayScript*>(g_field_context_ref->context->script), 0, 0x20FFFFFF, 0xFFFFFF, 0, 0, 0, 20.0f, 0.0f, 0.0f);
+        start_screen_transition(reinterpret_cast<FieldDisplayScript*>(g_field_context_ref->context->script), 0, 0x20FFFFFF, 0xFFFFFF, 0, 0, 0, 20.0f, 0.0f, 0.0f);
         break;
     case 1:
-        if (unk40 != 0 && static_cast<FieldEffect*>(unk40)->unk20_2)
+        if (glow_effect != 0 && static_cast<FieldEffect*>(glow_effect)->model_created)
         {
-            static_cast<FieldEffect*>(unk40)->burst_glows(&unk20, &unk30);
-            unk44++;
+            static_cast<FieldEffect*>(glow_effect)->burst_glows(&position, &angles);
+            step++;
         }
 
         break;
     case 2:
-        if (unk45_0 && !static_cast<FieldEffect*>(unk40)->has_set_bits())
+        if (release_when_done && !static_cast<FieldEffect*>(glow_effect)->has_set_bits())
         {
             release();
         }
@@ -309,36 +316,36 @@ void FieldClass156E60::update()
 }
 #pragma pop
 
-void FieldClass156E60::release()
+void FieldGlowBurst::release()
 {
-    if (unk40 != 0)
+    if (glow_effect != 0)
     {
-        lib_object_detach_owner(unk40);
-        unk40->release();
-        unk40 = 0;
+        lib_object_detach_owner(glow_effect);
+        glow_effect->release();
+        glow_effect = 0;
     }
 
     lib_object_detach_owner(this);
     resident_enqueue_object(g_resident_release_queues, this);
 }
 
-/** @brief Create the child and add it to the context's object list. */
-FieldClass156E60::FieldClass156E60()
+/** @brief Create the glow effect child and add it to the context's effect list. */
+FieldGlowBurst::FieldGlowBurst()
 {
-    unk40 = new FieldClass156E20;
+    glow_effect = new FieldGlowEffect;
 
-    if (unk40 == 0)
+    if (glow_effect == 0)
     {
         return;
     }
 
-    static_cast<FieldEffectList*>(g_field_context_ref->context->effects)->append_node(unk40, -1);
-    unk44 = 0;
-    unk45_0 = 1;
-    unk45_1 = 0;
+    static_cast<FieldEffectList*>(g_field_context_ref->context->effects)->append_node(glow_effect, -1);
+    step = 0;
+    release_when_done = 1;
+    silent = 0;
 }
 
-FieldClass156E20::~FieldClass156E20()
+FieldGlowEffect::~FieldGlowEffect()
 {
 }
 
@@ -347,18 +354,18 @@ void func_002892C0(void* object)
 }
 
 /** @brief Create the grid for this object. */
-void FieldClass156E20::func_slot30()
+void FieldGlowEffect::create_grid()
 {
-    FieldClass156C80* grid = new (0) FieldClass156C80;
+    FieldGlowParticles* grid = new (0) FieldGlowParticles;
 
     if (grid)
     {
         grid->resize(150, 2);
-        unk1c = grid;
+        particle_grid = grid;
     }
 }
 
-FieldClass156E60::~FieldClass156E60()
+FieldGlowBurst::~FieldGlowBurst()
 {
 }
 
@@ -367,27 +374,27 @@ s32 func_00289430(void* object)
     return 4;
 }
 
-s32 func_00289440(void* object)
+s32 glow_cell_value(void* object)
 {
     return 0;
 }
 
-void func_00289450(FieldObject156D50* object)
+void glow_finish_pass(FieldGlowParticleBatchView* object)
 {
 
 }
 
-float func_00289460(FieldObject156D50* object)
+float glow_batch_bounds_padding(FieldGlowParticleBatchView* object)
 {
-    return 100.0f;
+    return FIELD_PARTICLE_BATCH_BOUNDS_PADDING;
 }
 
-void func_00289470(FieldObject156D50* object)
+void func_00289470(FieldGlowParticleBatchView* object)
 {
 
 }
 
-void func_00289480(FieldObject156D50* object, FieldGridFrameHeader* resource, FieldGridFrameRecord* records)
+void glow_ignore_frames(FieldGlowParticleBatchView* object, FieldGridFrameHeader* header, FieldGridFrameRecord* records)
 {
 
 }
@@ -408,7 +415,7 @@ void func_002894C0(void* object)
 {
 }
 
-s32 func_002894D0(FieldObject156D50* object)
+s32 func_002894D0(FieldGlowParticleBatchView* object)
 {
     return 0;
 }
@@ -425,7 +432,7 @@ void func_00289500(void* object)
 {
 }
 
-s32 func_00289510(FieldObject156D50* object)
+s32 func_00289510(FieldGlowParticleBatchView* object)
 {
     return 0;
 }
@@ -464,12 +471,12 @@ s32 func_00289590(void* object)
     return 0;
 }
 
-void func_002895A0(FieldObject156D50* object, float value)
+void func_002895A0(FieldGlowParticleBatchView* object, float value)
 {
 
 }
 
-float func_002895B0(FieldObject156D50* object)
+float func_002895B0(FieldGlowParticleBatchView* object)
 {
     return 0.0f;
 }
@@ -482,7 +489,7 @@ void func_002895D0(void* object)
 {
 }
 
-u8 func_002895E0(FieldObject156D50* object)
+u8 func_002895E0(FieldGlowParticleBatchView* object)
 {
     return 0;
 }
@@ -500,69 +507,85 @@ void func_00289610(void* object)
 {
 }
 
-float func_00289620(FieldObject156D50* object)
+float func_00289620(FieldGlowParticleBatchView* object)
 {
     return 0.0f;
 }
 
-void func_00289630(void* object)
+void glow_on_image_cleared(void* object)
 {
 }
 
-FieldClass156E90::FieldClass156E90()
+FieldGlowParticleArray::FieldGlowParticleArray()
 {
-    unk04 = 0;
-    base14 = 0;
-    unk18 = 0;
-    unk1C = 0;
-    base20 = 0;
-    unk24 = 0;
+    track_bounds = 0;
+    cells = 0;
+    cell_storage = 0;
+    live_cells = 0;
+    sub_elements = 0;
+    sub_element_storage = 0;
 }
 
-void* FieldClass156E90::row_at(s32 index)
+void* FieldGlowParticleArray::row_at(s32 index)
 {
-    return base14 + index * 112;
+    return cells + index * sizeof(FieldGlowParticle);
 }
 
-void* FieldClass156E90::cell_at(s32 row, s32 column)
+void* FieldGlowParticleArray::cell_at(s32 row, s32 column)
 {
-    return base20 + (row * (unk10 - 1) + column) * 0x40;
+    return sub_elements + (row * (columns - 1) + column) * sizeof(FieldGridSubElement);
 }
 
-FieldGridBitset* FieldClass156E90::func_002896E0()
+/**
+ * @brief Get the live-cell bit set.
+ * @return The bit set.
+ */
+FieldGridBitset* FieldGlowParticleArray::get_live_cells()
 {
-    return unk1C;
+    return live_cells;
 }
 
-s32 FieldClass156E90::func_002896F0()
+/**
+ * @brief Get the row count.
+ * @return Rows allocated.
+ */
+s32 FieldGlowParticleArray::get_cell_count()
 {
-    return unk0C;
+    return cell_count;
 }
 
-s32 FieldClass156E90::func_00289700()
+/**
+ * @brief Get the column count.
+ * @return Secondary elements per cell plus one.
+ */
+s32 FieldGlowParticleArray::get_columns()
 {
-    return unk10;
+    return columns;
 }
 
-u32 FieldClass156E90::func_00289710()
+u32 FieldGlowParticleArray::feature_mask()
 {
     return 1;
 }
 
-s32 FieldClass156E90::func_00289720()
+/**
+ * @brief Report whether the cells are allocated.
+ * @return Nonzero once the cells exist.
+ */
+s32 FieldGlowParticleArray::has_storage()
 {
-    return base14 != 0;
+    return cells != 0;
 }
 
 /**
  * @brief Copy another grid's size and reallocate this grid to match.
  * @param other Grid whose size is copied.
  */
-void FieldClass156E90::copy_settings(const FieldClass156E90* other)
+void FieldGlowParticleArray::copy_settings(const FieldGlowParticleArray* other)
 {
-    unk0C = other->unk0C;
-    unk10 = other->unk10;
-    resize(unk0C, unk10);
+    cell_count = other->cell_count;
+    columns = other->columns;
+    resize(cell_count, columns);
 }
 
 /**
@@ -570,121 +593,31 @@ void FieldClass156E90::copy_settings(const FieldClass156E90* other)
  * @param rows Cell count.
  * @param columns Secondary elements per cell plus one.
  */
-void FieldClass156E90::resize(s32 rows, s32 columns)
+void FieldGlowParticleArray::resize(s32 rows, s32 columns)
 {
-    base14 = 0;
-    base20 = 0;
-    delete[] unk18;
-    unk18 = new (0) FieldClass156E80[rows + 2];
-
-    if (unk18 == 0)
-    {
-        return;
-    }
-
-    delete unk1C;
-
-    if (g_field_allocation_heap != 0)
-    {
-        void* heap = resident_exchange_allocation_heap(g_field_allocation_heap);
-        unk1C = new (0) FieldGridBitset(rows);
-
-        if (unk1C == 0)
-        {
-            delete[] unk18;
-            unk18 = 0;
-            resident_exchange_allocation_heap(heap);
-            return;
-        }
-
-        if (unk1C->unk08 == 0)
-        {
-            delete[] unk18;
-            unk18 = 0;
-            delete unk1C;
-            unk1C = 0;
-            resident_exchange_allocation_heap(heap);
-            return;
-        }
-
-        resident_exchange_allocation_heap(heap);
-    }
-    else
-    {
-        unk1C = new (0) FieldGridBitset(rows);
-
-        if (unk1C == 0)
-        {
-            delete[] unk18;
-            unk18 = 0;
-            return;
-        }
-
-        if (unk1C->unk08 == 0)
-        {
-            delete[] unk18;
-            unk18 = 0;
-            delete unk1C;
-            unk1C = 0;
-            return;
-        }
-    }
-
-    if (columns > 1)
-    {
-        delete[] unk24;
-        unk24 = new (0) FieldGridSubElement[rows * (columns - 1) + 2];
-
-        if (unk24 == 0)
-        {
-            delete[] unk18;
-            unk18 = 0;
-            delete unk1C;
-            unk1C = 0;
-            return;
-        }
-    }
-    else
-    {
-        delete[] unk24;
-        unk24 = 0;
-    }
-
-    if (unk18 != 0)
-    {
-        base14 = (u8*)(unk18 + 1);
-    }
-
-    if (unk24 != 0)
-    {
-        base20 = (u8*)(unk24 + 1);
-    }
-
-    unk0C = rows;
-    unk10 = columns;
-    unk1C->clear();
+    resize_particle_grid<FieldGlowParticle>(this, rows, columns);
 }
 
-FieldClass156E80::FieldClass156E80()
+FieldGlowParticle::FieldGlowParticle()
 {
-    unk60 = 15.0f;
-    unk64 = 15.0f;
-    unk6C_0 = 0;
-    unk6C_1 = 0;
+    timer = 15.0f;
+    duration = 15.0f;
+    trailing = 0;
+    floating = 0;
 }
 
-FieldClass156E80::~FieldClass156E80()
+FieldGlowParticle::~FieldGlowParticle()
 {
 }
 
-FieldClass156E90::~FieldClass156E90()
+FieldGlowParticleArray::~FieldGlowParticleArray()
 {
-    delete[] unk18;
-    delete unk1C;
-    delete[] unk24;
+    delete[] cell_storage;
+    delete live_cells;
+    delete[] sub_element_storage;
 }
 
-float FieldClass156E90::func_00289EB0()
+float FieldGlowParticleArray::bounds_padding()
 {
     return 1.0f;
 }

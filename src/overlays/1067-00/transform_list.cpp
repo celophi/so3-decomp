@@ -2,11 +2,11 @@
 #include "overlays/1067-00/transform_list.h"
 #include "main/resident_data.h"
 
-/** Partial object at the field context's offset 0x14, with a vector at 0x260. */
+/** Field camera viewed for the centre its range is measured from. */
 struct FieldContextObject14
 {
     u8 unk00[0x260];
-    LibVector4 unk260;
+    LibVector4 center;
 };
 
 // TODO: The search inlines these accessors and itself twice before calling them out of line, which only
@@ -23,7 +23,7 @@ struct FieldContextObject14
  */
 const LibVector4* FieldTransformList::get_bounding_sphere()
 {
-    return &unk120;
+    return &bounding_sphere;
 }
 
 /** @brief Remove every object from the list. */
@@ -49,7 +49,7 @@ FieldTransformList::~FieldTransformList()
 /** @brief Centre the bounding sphere on the context object's position, then update the list. */
 void FieldTransformList::update()
 {
-    copy_vector(&unk120, &static_cast<FieldContextObject14*>(g_field_context_ref->context->camera)->unk260);
-    unk120.w = 100000.0f;
+    copy_vector(&bounding_sphere, &static_cast<FieldContextObject14*>(g_field_context_ref->context->camera)->center);
+    bounding_sphere.w = 100000.0f;
     LibClass178FC0::update();
 }

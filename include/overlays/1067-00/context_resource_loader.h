@@ -4,14 +4,26 @@
 #include "types.h"
 #include "overlays/1067-00/character_resources.h"
 
-class FieldContextLoaderList;
+class FieldControllerList;
 class FieldContextResourceLoader;
 
-    s32 func_002D4B30(s32 resource_index, s32 flag);
+/** Request kinds a context resource loader queues for a field resource. */
+enum
+{
+    FIELD_RECORD_BASE_FILE = 0,
+    FIELD_RECORD_MAP_FILE = 1,
+    FIELD_RECORD_AUXILIARY_FILE = 2,
+    FIELD_RECORD_KIND_COUNT = 3
+};
 
-void func_002721B0(void* object);
+s32 field_auxiliary_file_key(s32 resource_index, s32 flag);
 
-/** 0x20-byte Field controller base with native table 0x1553B0. */
+void field_controllers_release_resources(void* controllers);
+
+/**
+ * 0x20-byte base of the objects in the context's controller list, with native table 0x1553B0. The field calls
+ * set_attached_flag on every controller when a menu opens and clear_attached_flag when it closes.
+ */
 class FieldController : public FieldListObject
 {
 public:
@@ -60,8 +72,8 @@ public:
     u8 unk1C_1_7 : 7;
 };
 
-/** 0x90-byte field list with its secondary list base at offset 0x14. */
-class FieldContextLoaderList : public FieldListObject, public FieldUpdateList
+/** 0x90-byte list of the context's FieldController objects, with its secondary list base at offset 0x14. */
+class FieldControllerList : public FieldListObject, public FieldUpdateList
 {
 public:
     /**
@@ -80,11 +92,11 @@ public:
         func_004DB570(object);
     }
 
-    FieldContextLoaderList()
+    FieldControllerList()
     {
     }
 
-    virtual ~FieldContextLoaderList();
+    virtual ~FieldControllerList();
 
     /**
      * @brief Report this object's default list kind.
@@ -137,11 +149,12 @@ public:
     virtual void reset_requests();
 
     /**
-     * @brief Select the retained resource and auxiliary-file policy for a loader.
-     * @param resource_index Resource index stored in the loader.
-     * @param policy Auxiliary-file policy stored in the loader.
+     * @brief Queue the base file (when it holds more than one sector), map file and optional auxiliary file requests for
+     *        a field resource.
+     * @param resource_index Field resource index.
+     * @param policy 0 loads the auxiliary file when it differs from the current field's, 1 always, 2 never.
      */
-    void select_retain_policy(s32 resource_index, u8 policy);
+    void queue_field_requests(s32 resource_index, u8 policy);
 
     /**
      * @brief Append a file-backed resource request when a slot remains.
@@ -160,9 +173,9 @@ public:
     void field_append_loaded_resource(u32 buffer_address, u8 kind, u32 release_buffer);
 
     u8 unk34[4];
-    void* unk38;
+    void* preload_area;
     s32 start_delay;
-    u32 unk40;
+    u32 load_options;
     u8 auxiliary_policy;
     u8 load_auxiliary : 1;
     u8 unk45_1_7 : 7;

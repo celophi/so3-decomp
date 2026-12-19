@@ -6,81 +6,92 @@
 #include "overlays/1067-00/map_shapes.h"
 #include "overlays/1067-00/field_camera.h"
 
-class FieldClass151260;
+class FieldMapAnimationList;
 class FieldMapObject;
 struct FieldHeightEntry;
 struct FieldShapeListOwner20;
-struct FieldState270EE0;
-struct FieldState2C;
+struct FieldMapObjectDataView;
+struct FieldAnimationEntryView;
 struct FieldVec4A;
 struct LibAnimation;
 
+/** Map flag bits a map object takes from its map data. */
+enum
+{
+    MAP_FLAG_SHAPE_HEIGHTS = 0x2
+};
+
 /**
- * @brief Reset two words, store a float value and set a bit.
- * @param object Receiver to update.
- * @param value Integer converted to the float value.
+ * @brief Restart a keyed animation entry from frame zero.
+ * @param object Animation entry.
+ * @param value Integer the entry stores as a float.
  */
-void func_002077B0(FieldState2C* object, int value);
-
-/** @brief Return the type value for the D_154BB0 callback table. */
-s32 func_0026EED0(const void* object);
+void restart_keyed_animation(FieldAnimationEntryView* object, int value);
 
 /**
- * @brief Detach and queue the receiver.
- * @param object Receiver to detach and queue.
+ * @brief The light flicker's list kind handler.
+ * @param object Light flicker; unused.
+ * @return Always 4.
  */
-void func_0026EEA0(void* object);
+s32 light_flicker_list_kind(const void* object);
 
 /**
- * @brief Forward to the FieldShapedObject handler at 0x20BF50.
- * @param object Receiver, passed through unchanged.
- * @param resource Resource, passed through unchanged.
+ * @brief The light flicker's release handler: detach it and queue it for release.
+ * @param object Light flicker.
+ */
+void release_light_flicker(void* object);
+
+/**
+ * @brief Give a map object its shape resource (its ATRM block) through FieldShapedObject's handler.
+ * @param object Map object.
+ * @param resource Shape resource.
  * @param first Unused.
  * @param second Unused.
  */
-void func_0026F670(void* object, void* resource, s32 first, s32 second);
+void set_map_shape_resource(void* object, void* resource, s32 first, s32 second);
 
 /**
- * @brief Clear flag bit 0, store two words, and update flag bit 1.
- * @param object Receiver to update.
- * @param value Word stored at offset 0x1D0.
- * @param flags Word stored at offset 0x1E0 and tested for bit 1.
+ * @brief Give a map object its map data (its MAP block), which it then releases itself, and its map flags.
+ * @param object Map object.
+ * @param map_data Map data buffer.
+ * @param flags Map flags, MAP_FLAG_ bits.
  */
-void func_00270EE0(FieldState270EE0* object, u32 value, u32 flags);
+void set_map_data(FieldMapObjectDataView* object, u32 map_data, u32 flags);
 
 /**
- * @brief Find a context entry by key and return its value pointer.
- * @param context Context containing entries.
- * @param key Entry key.
- * @return Value of the selected entry, or null when no entry has the key.
+ * @brief Find the animation of the map object's animation entry with a key.
+ * @param context Map object.
+ * @param key Animation key.
+ * @return The animation, or null when no entry has the key.
  */
-void* field_context_get_entry_value(void* context, u32 key);
+void* find_map_animation(void* context, u32 key);
 
 /**
- * @brief Start the state driving an actor from a position.
- * @param object State to start.
- * @param position Position to test, in the space of the state's matrix.
- * @param actor Actor to drive.
- * @param key Key stored with the state.
- * @param value Word stored at offset 0xD4.
+ * @brief Have an actor open a door: walk it to the door's stand point on its side, or start an automatic door at once.
+ * @param object Door to open.
+ * @param position Actor's position relative to the door.
+ * @param actor Actor opening the door.
+ * @param key ID of the actor, kept as the door's key.
+ * @param sound Open sound: a sound number, zero for the door kind's default, or -1 for none.
  */
-void start_actor_drive(FieldFadeState289EF0* object, const FieldVec4A* position, FieldActor* actor, s32 key, s32 value);
+void open_door_for_actor(FieldDoorState* object, const FieldVec4A* position, FieldActor* actor, s32 key, s32 sound);
 
 /**
- * @brief Set up the state's geometry from its linked objects the first time it is called.
- * @param object State to update.
+ * @brief Set up a door's geometry once: its centre, its world-to-door matrix, and the stand and face points of each
+ * side.
+ * @param object Door to set up.
  */
-void setup_geometry(FieldFadeState289EF0* object);
+void setup_door_geometry(FieldDoorState* object);
 
 /**
- * @brief Bind the state to a door node, read the door kind from its name and find its knobs.
- * @param object State to set up.
+ * @brief Bind the door to its scene node, read the door kind from the node's name and find its knobs.
+ * @param object Door to set up.
  * @param node Door node.
  * @param entries Entry manager that owns the node.
  * @param animation Animation driving the node.
  * @return One when the door is automatic or has a knob, otherwise zero.
  */
-s32 bind_door_node(FieldFadeState289EF0* object, void* node, LibEntryManager* entries, LibAnimation* animation);
+s32 bind_door_node(FieldDoorState* object, void* node, LibEntryManager* entries, LibAnimation* animation);
 
 class LibClass175530;
 
@@ -115,7 +126,6 @@ struct FieldHeightEntry
     s16 bottom;
 };
 
-/** Partial FieldShapedObject with vtable D_154C10 in main data, an owned child at offset 0xD8 and two node lists. */
 /** Area a height grid covers on the ground plane. */
 struct FieldHeightBounds
 {
@@ -133,21 +143,29 @@ struct FieldHeightBounds
     float max_z;
 };
 
+/**
+ * @brief One of a field's map objects: its scene, height grids, doors, light flickers, animations and script data,
+ *        with vtable D_154C10 in main data.
+ */
 class FieldMapObject : public FieldShapedObject
 {
 public:
+    /** @brief Start with no data, white colour modulation and every flag clear, and mark the type as a map object. */
     FieldMapObject();
 
     /** @brief Destroy the object. */
     virtual ~FieldMapObject();
 
-    /** @brief Detach and delete the child, release the base object and notify the field context. */
+    /** @brief Release the animation list and the base object, then put the camera's motion states back. */
     virtual void release();
 
-    /** @brief Apply a pending scene show request once the gate allows it, then update the actor and both lists. */
+    /** @brief Show the scene once it is loaded and the object is active, then update the object, doors and light flickers. */
     virtual void update();
 
-    /** @brief Under the field heap, re-add the child, rebuild its scene data, reset the actor and its shapes, and refresh. */
+    /**
+     * @brief Under the field heap, re-add the animation list, replay the map animation and recreate the doors, bind the
+     *        shapes and character shadows, and add the light flickers.
+     */
     virtual void restore_visibility();
 
     /**
@@ -172,7 +190,7 @@ public:
     virtual bool is_active();
 
     /**
-     * @brief Reset the actor and release its child, both node lists, its height entries and the buffer at 0x1F4.
+     * @brief Unload the object and release its animation list, doors, light flickers, height entries and cell grid.
      */
     void reset_and_release();
 
@@ -198,26 +216,26 @@ public:
      */
     s32 collect_heights(const FieldVec4A* point, float* heights, s16 range, bool use_shapes);
 
-    FieldVec4A unkc0;
+    FieldVec4A color_modulation;
     FieldHeightEntry* height_entries;
     s32 height_entry_count;
-    FieldClass151260* animations;
-    FieldUpdateList unkdc;
-    FieldUpdateList unk154;
-    u32 unk1cc;
-    u32 unk1d0;
-    void* unk1d4;
-    u32 unk1d8;
-    u32 unk1dc;
-    u32 unk1e0;
+    FieldMapAnimationList* animations;
+    FieldUpdateList doors;
+    FieldUpdateList light_flickers;
+    u32 door_settings;
+    u32 map_data;
+    void* animation_data;
+    u32 script_data;
+    u32 script_messages;
+    u32 map_flags;
     FieldHeightBounds cell_bounds;
     u32* cell_masks;
     s8 cell_columns;
     s8 cell_rows;
-    u8 unk1fa_0 : 1;
-    u8 unk1fa_1 : 1;
-    u8 unk1fa_2 : 1;
-    u8 unk1fa_3 : 1;
+    u8 keeps_map_data : 1;
+    u8 shape_heights : 1;
+    u8 show_scene_pending : 1;
+    u8 script_buffers_taken : 1;
     u8 unk1fa_4_7 : 4;
 };
 

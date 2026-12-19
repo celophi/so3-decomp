@@ -20,57 +20,57 @@ struct FieldRegistry1B66A0
 
 extern FieldRegistry1B66A0* D_001B66A0;
 
-/** Partial scalar transition interface; the two callbacks occupy its original table slots. */
-class FieldScalarTransition2D6AF0
+/** Alpha fade (0 to 128) mixed into a container; the two callbacks apply the alpha and the visibility. */
+class FieldAlphaFade
 {
 public:
-    float unk00;
-    float unk04;
-    u8 unk08_0 : 1;
-    u8 unk08_1 : 1;
-    u8 unk08_2 : 1;
-    u8 unk08_3 : 1;
-    u8 unk08_rest : 4;
-    u8 unk09[3];
+    float alpha;
+    float target_alpha;
+    u8 fading_to_target : 1;
+    u8 fading_in : 1;
+    u8 fading_out : 1;
+    u8 faded_out : 1;
+    u8 unused_bits : 4;
+    u8 pad09[3];
 
     /** @brief Start with no transition flagged. */
-    FieldScalarTransition2D6AF0()
+    FieldAlphaFade()
     {
-        unk08_0 = 0;
-        unk08_1 = 0;
-        unk08_2 = 0;
-        unk04 = 0;
-        unk08_3 = 0;
+        fading_to_target = 0;
+        fading_in = 0;
+        fading_out = 0;
+        target_alpha = 0;
+        faded_out = 0;
     }
 
     /**
-     * @brief Store the current scalar in the receiving object.
-     * @param value Scalar to store.
+     * @brief Apply the fade's alpha.
+     * @param value Alpha, 0 to 128.
      */
-    virtual void func_slot08(float value) = 0;
+    virtual void set_fade_alpha(float value) = 0;
 
     /**
-     * @brief Store the callback's byte value.
-     * @param value Byte to store.
+     * @brief Show or hide the faded object.
+     * @param value Nonzero to show.
      */
-    virtual void func_slot0c(u8 value) = 0;
+    virtual void set_fade_visible(u8 value) = 0;
 
     /**
-     * @brief Advance the flagged scalar transition and dispatch its updated value.
-     * @return One when a transition flag is set, otherwise zero.
+     * @brief Step the running fade by 16 alpha per frame tick and apply the new alpha.
+     * @return One while a fade is running, otherwise zero.
      */
-    s32 func_002D6AF0();
+    s32 step_fade();
 };
 
-/** Field row container with its secondary scalar transition state, with vtable D_15B300 in main data. Partial. */
-class FieldClass15B300 : public LibClass1721F0, public FieldScalarTransition2D6AF0
+/** Scrolling row container that can fade, registered in the second container registry list. */
+class FieldFadingRowContainer : public LibClass1721F0, public FieldAlphaFade
 {
 public:
     /** @brief Initialize the row container and add it to the second registry list. */
-    FieldClass15B300();
+    FieldFadingRowContainer();
 
     /** @brief Destroy the row container. */
-    virtual ~FieldClass15B300();
+    virtual ~FieldFadingRowContainer();
 
     /**
      * @brief Called when the selected index changes; does nothing here.
@@ -82,16 +82,16 @@ public:
     virtual void notify_cancel();
 
     /**
-     * @brief Store a float and mark it present.
-     * @param value Float to store.
+     * @brief Apply the fade's alpha to the container.
+     * @param value Alpha, 0 to 128.
      */
-    virtual void func_slot08(float value);
+    virtual void set_fade_alpha(float value);
 
     /**
-     * @brief Store the row container's transform byte.
-     * @param value Byte to store.
+     * @brief Show or hide the container.
+     * @param value Nonzero to show.
      */
-    virtual void func_slot0c(u8 value);
+    virtual void set_fade_visible(u8 value);
 
     /**
      * @brief Apply controller input to the selection and scrolling state.
@@ -102,38 +102,44 @@ public:
     /** @brief Remove the container from the second registry list and queue it for release. */
     virtual void destroy();
 
-    u32 unk4c0;
+    u32 options;
 };
 
 struct LibTextWidget;
 
-/** Field container with a panel and its secondary scalar transition state, with vtable D_15B670 in main data. */
-class FieldClass15B670 : public LibContainer, public FieldScalarTransition2D6AF0
+/** FieldFadingRowContainer option bits. */
+enum
+{
+    ROW_WRAP = 0x1
+};
+
+/** Fading container with a panel that can be fitted around a line of text (a banner). */
+class FieldTextBanner : public LibContainer, public FieldAlphaFade
 {
 public:
     /** @brief Initialize the container and its panel, and add it to the first registry list. */
-    FieldClass15B670();
+    FieldTextBanner();
 
     /** @brief Destroy the panel and the container. */
-    virtual ~FieldClass15B670();
+    virtual ~FieldTextBanner();
 
     /**
-     * @brief Store a float and mark it present.
-     * @param value Float to store.
+     * @brief Apply the fade's alpha to the container.
+     * @param value Alpha, 0 to 128.
      */
-    virtual void func_slot08(float value);
+    virtual void set_fade_alpha(float value);
 
     /**
-     * @brief Store a byte in the scalar state.
-     * @param value Byte to store.
+     * @brief Show or hide the container.
+     * @param value Nonzero to show.
      */
-    virtual void func_slot0c(u8 value);
+    virtual void set_fade_visible(u8 value);
 
     /** @brief Remove the container from the first registry list and queue it for release. */
     virtual void destroy();
 
     /**
-     * @brief Configure the container transform and panel, then attach the panel and store the supplied value.
+     * @brief Place the container and create its panel, then store the supplied value.
      * @param value Word to store after panel setup succeeds.
      * @param mode Signed byte passed to the container transform setup.
      * @param transform Third transform setup argument.
@@ -143,15 +149,15 @@ public:
      * @param height Panel height.
      * @return One on panel setup success, otherwise zero.
      */
-    s32 func_002D7820(u32 value, s8 mode, s32 transform, float x, float y, float width, float height);
+    s32 init_banner(u32 value, s8 mode, s32 transform, float x, float y, float width, float height);
 
     /**
      * @brief Fit the panel around a text line, centred on the screen, shrinking the text when it is too wide.
      * @param text Text line to measure and place.
      */
-    void func_002D7540(LibTextWidget* text);
+    void fit_banner_to_text(LibTextWidget* text);
 
-    LibPanel unk100;
+    LibPanel panel;
     u32 unk190;
 };
 
@@ -174,89 +180,89 @@ inline ItemCreationClass175110::~ItemCreationClass175110()
  * @brief Called when the selected index changes; does nothing here.
  * @param index Selected index; unused.
  */
-void FieldClass15B300::notify_index(s32 index)
+void FieldFadingRowContainer::notify_index(s32 index)
 {
 }
 
 /** @brief Called when the selection is cancelled; does nothing here. */
-void FieldClass15B300::notify_cancel()
+void FieldFadingRowContainer::notify_cancel()
 {
 }
 
 /** @brief Destroy the row container. */
-FieldClass15B300::~FieldClass15B300()
+FieldFadingRowContainer::~FieldFadingRowContainer()
 {
 }
 
 /**
- * @brief Store the row container's transform byte.
- * @param value Byte to store.
+ * @brief Show or hide the container.
+ * @param value Nonzero to show.
  */
-void FieldClass15B300::func_slot0c(u8 value)
+void FieldFadingRowContainer::set_fade_visible(u8 value)
 {
     unkab = value;
 }
 
 /**
- * @brief Store a float and mark it present.
- * @param value Float to store.
+ * @brief Apply the fade's alpha to the container.
+ * @param value Alpha, 0 to 128.
  */
-void FieldClass15B300::func_slot08(float value)
+void FieldFadingRowContainer::set_fade_alpha(float value)
 {
     unkE0 = value;
     geometry_dirty = 1;
 }
 
 /**
- * @brief Advance the flagged scalar transition and dispatch its updated value.
- * @return One when a transition flag is set, otherwise zero.
+ * @brief Step the running fade by 16 alpha per frame tick and apply the new alpha.
+ * @return One while a fade is running, otherwise zero.
  */
-s32 FieldScalarTransition2D6AF0::func_002D6AF0()
+s32 FieldAlphaFade::step_fade()
 {
-    if (unk08_0)
+    if (fading_to_target)
     {
-        unk00 -= 16.0f * g_frame_ticks;
+        alpha -= 16.0f * g_frame_ticks;
 
-        if (unk00 <= unk04)
+        if (alpha <= target_alpha)
         {
-            unk00 = unk04;
-            unk08_0 = 0;
+            alpha = target_alpha;
+            fading_to_target = 0;
 
-            if (unk04 == 0.0f)
+            if (target_alpha == 0.0f)
             {
-                func_slot0c(0);
+                set_fade_visible(0);
             }
         }
 
-        func_slot08(unk00);
+        set_fade_alpha(alpha);
         return 1;
     }
 
-    if (unk08_1)
+    if (fading_in)
     {
-        unk00 += 16.0f * g_frame_ticks;
+        alpha += 16.0f * g_frame_ticks;
 
-        if (!(unk00 < 128.0f))
+        if (!(alpha < 128.0f))
         {
-            unk00 = 128.0f;
-            unk08_1 = 0;
+            alpha = 128.0f;
+            fading_in = 0;
         }
 
-        func_slot08(unk00);
+        set_fade_alpha(alpha);
         return 1;
     }
 
-    if (unk08_2)
+    if (fading_out)
     {
-        unk00 -= 16.0f * g_frame_ticks;
+        alpha -= 16.0f * g_frame_ticks;
 
-        if (unk00 <= 0.0f)
+        if (alpha <= 0.0f)
         {
-            unk00 = 0.0f;
-            unk08_3 = 1;
+            alpha = 0.0f;
+            faded_out = 1;
         }
 
-        func_slot08(unk00);
+        set_fade_alpha(alpha);
         return 1;
     }
 
@@ -267,7 +273,7 @@ s32 FieldScalarTransition2D6AF0::func_002D6AF0()
  * @brief Apply controller input to the selection and scrolling state.
  * @return True when the selection or scrolling state changes.
  */
-bool FieldClass15B300::func_00413020()
+bool FieldFadingRowContainer::func_00413020()
 {
     bool changed = false;
     s32 selection = unk312;
@@ -350,7 +356,7 @@ bool FieldClass15B300::func_00413020()
         }
     }
 
-    if (unk4c0 & 1)
+    if (options & ROW_WRAP)
     {
         bool wrapped = false;
 
@@ -437,7 +443,7 @@ bool FieldClass15B300::func_00413020()
 }
 
 /** @brief Remove the container from the second registry list and queue it for release. */
-void FieldClass15B300::destroy()
+void FieldFadingRowContainer::destroy()
 {
     FieldRegistry1B66A0* registry = D_001B66A0;
 
@@ -464,7 +470,7 @@ inline LibClass1721F0::LibClass1721F0()
 }
 
 /** @brief Initialize the row container and add it to the second registry list. */
-FieldClass15B300::FieldClass15B300()
+FieldFadingRowContainer::FieldFadingRowContainer()
 {
     type_id = 0x4043;
     FieldRegistry1B66A0* registry = D_001B66A0;
@@ -481,7 +487,7 @@ FieldClass15B300::FieldClass15B300()
         }
     }
 
-    unk4c0 = 0;
+    options = 0;
     unk4a8 = 0;
     unk4a9 = 0;
 }
@@ -518,14 +524,14 @@ static inline void set_widget_x(LibWidget* widget, float x)
  * @brief Fit the panel around a text line, centred on the screen, shrinking the text when it is too wide.
  * @param text Text line to measure and place.
  */
-void FieldClass15B670::func_002D7540(LibTextWidget* text)
+void FieldTextBanner::fit_banner_to_text(LibTextWidget* text)
 {
     LibTextExtent* bounds = lib_text_measure_bounds(text);
 
     if (64.0f + bounds->width > 576.0f)
     {
-        unk100.set_width(576.0f);
-        set_widget_x(&unk100, 32.0f);
+        panel.set_width(576.0f);
+        set_widget_x(&panel, 32.0f);
         float scale = 512.0f / bounds->width;
 
         set_widget_x(text, 64.0f);
@@ -536,16 +542,16 @@ void FieldClass15B670::func_002D7540(LibTextWidget* text)
         float width = bounds->width;
 
         width += 64.0f;
-        unk100.set_width(width);
+        panel.set_width(width);
         float x = 0.5f * (640.0f - width);
 
-        set_widget_x(&unk100, x);
+        set_widget_x(&panel, x);
         set_widget_x(text, 32.0f + x);
     }
 }
 
 /** @brief Remove the container from the first registry list and queue it for release. */
-void FieldClass15B670::destroy()
+void FieldTextBanner::destroy()
 {
     FieldRegistry1B66A0* registry = D_001B66A0;
 
@@ -565,7 +571,7 @@ void FieldClass15B670::destroy()
 }
 
 /** @brief Initialize the container and its panel, and add it to the first registry list. */
-FieldClass15B670::FieldClass15B670()
+FieldTextBanner::FieldTextBanner()
 {
     type_id = 0x400E;
     FieldRegistry1B66A0* registry = D_001B66A0;
@@ -584,7 +590,7 @@ FieldClass15B670::FieldClass15B670()
 }
 
 /**
- * @brief Configure the container transform and panel, then attach the panel and store the supplied value.
+ * @brief Place the container and create its panel, then store the supplied value.
  * @param value Word to store after panel setup succeeds.
  * @param mode Signed byte passed to the container transform setup.
  * @param transform Third transform setup argument.
@@ -594,28 +600,28 @@ FieldClass15B670::FieldClass15B670()
  * @param height Panel height.
  * @return One on panel setup success, otherwise zero.
  */
-s32 FieldClass15B670::func_002D7820(u32 value, s8 mode, s32 transform, float x, float y, float width, float height)
+s32 FieldTextBanner::init_banner(u32 value, s8 mode, s32 transform, float x, float y, float width, float height)
 {
     lib_container_init(this, mode, x, y, 9, 0.0f, transform);
     type_id = 0x400E;
 
-    if (lib_panel_init_rectangle(&unk100, 0, 0.0f, 0.0f, width, height, 88.0f) == 0)
+    if (lib_panel_init_rectangle(&panel, 0, 0.0f, 0.0f, width, height, 88.0f) == 0)
     {
         return 0;
     }
 
-    unk100.unk3d = 1;
-    lib_container_attach_widget(this, &unk100);
+    panel.unk3d = 1;
+    lib_container_attach_widget(this, &panel);
     unk190 = value;
     return 1;
 }
 
 /** Resource widget with vtable D_15B740 in main data, with a hook that can add to its packet. Partial. */
-class FieldClass15B740 : public ItemCreationClass175110
+class FieldHookedImageWidget : public ItemCreationClass175110
 {
 public:
     /** @brief Destroy the resource widget. */
-    virtual ~FieldClass15B740();
+    virtual ~FieldHookedImageWidget();
 
     /** @brief Draw the resource image, then let the hook add to the packet. */
     virtual void draw();
@@ -625,11 +631,11 @@ public:
      * @param cursor Packet cursor.
      * @param depth Drawing depth.
      */
-    virtual void func_002D79C0(u64** cursor, u32 depth);
+    virtual void draw_extra(u64** cursor, u32 depth);
 };
 
 /** @brief Draw the resource image, then let the hook add to the packet. */
-void FieldClass15B740::draw()
+void FieldHookedImageWidget::draw()
 {
     if (unk3b)
     {
@@ -647,7 +653,7 @@ void FieldClass15B740::draw()
     LibCallbackTransform& transform = *owner;
 
     func_004535B0(&unk50, &cursor, &transform.translation, transform.unka4 + unk34, owner->unkE0, 0);
-    func_002D79C0(&cursor, container->unka4 + unk34);
+    draw_extra(&cursor, container->unka4 + unk34);
     *packet_tag = DMA_TAG((reinterpret_cast<u32>(cursor) - reinterpret_cast<u32>(packet_tag) - LIB_DRAW_QWORD_SIZE) / LIB_DRAW_QWORD_SIZE, DMA_TAG_ID_END, 0);
     unk3b = 1;
 }
@@ -657,48 +663,48 @@ void FieldClass15B740::draw()
  * @param cursor Packet cursor; unused.
  * @param depth Drawing depth; unused.
  */
-void FieldClass15B740::func_002D79C0(u64** cursor, u32 depth)
+void FieldHookedImageWidget::draw_extra(u64** cursor, u32 depth)
 {
 }
 
 /**
- * @brief Unpack one table entry once the batch has been drawn.
- * @param index Entry index to read.
- * @param output Eight-byte destination for the unpacked fields.
- * @return One when data is available, otherwise zero.
+ * @brief Read back an image's texture layout once the batch has been drawn.
+ * @param index Image slot.
+ * @param output Receives the texture layout.
+ * @return One when the batch has been drawn, otherwise zero.
  */
-s32 FieldClass15B770::unpack_entry(s32 index, FieldPackedValues2D79D0* output)
+s32 FieldImageUploadBatch::unpack_entry(s32 index, FieldTextureLayout* output)
 {
     if (!drawn)
     {
         return 0;
     }
 
-    u64 first = entries[index].unk00;
-    u64 second = entries[index].unk08;
-    output->unk04 = (first >> 14) & 0x3F;
-    output->unk05 = (first >> 20) & 0x3F;
-    output->unk06 = (first >> 26) & 0xF;
-    output->unk07 = (first >> 30) & 0xF;
-    output->unk00 = first & 0x3FFF;
-    output->unk02 = (second >> 37) & 0x3FFF;
+    u64 first = entries[index].tex0;
+    u64 second = entries[index].clut_tex0;
+    output->buffer_width = (first >> 14) & 0x3F;
+    output->pixel_format = (first >> 20) & 0x3F;
+    output->width_log2 = (first >> 26) & 0xF;
+    output->height_log2 = (first >> 30) & 0xF;
+    output->texture_base = first & 0x3FFF;
+    output->clut_base = (second >> 37) & 0x3FFF;
     return 1;
 }
 
 /**
- * @brief Store two pointers in the first empty slot.
- * @param first First pointer to store.
- * @param second Second pointer to store.
+ * @brief Add an image file to the first empty slot.
+ * @param image_buffer Image file buffer.
+ * @param hook Optional FieldImageBatchHook called after the image's uploads, or null.
  * @return Slot index, or -1 when the table is full.
  */
-s32 FieldClass15B770::store_in_empty_slot(void* first, void* second)
+s32 FieldImageUploadBatch::store_in_empty_slot(void* image_buffer, void* hook)
 {
     for (s32 index = 0; index < 32; index++)
     {
         if (entries[index].image_buffer == 0)
         {
-            entries[index].image_buffer = first;
-            entries[index].unk14 = second;
+            entries[index].image_buffer = image_buffer;
+            entries[index].hook = hook;
             return index;
         }
     }
@@ -710,14 +716,14 @@ s32 FieldClass15B770::store_in_empty_slot(void* first, void* second)
  * @brief Mark the batch drawn and finish its packet.
  * @param argument Unused.
  */
-void FieldClass15B770::on_notify(void* argument)
+void FieldImageUploadBatch::on_notify(void* argument)
 {
     drawn = 1;
     lib_finish_packet(this);
 }
 
 /** @brief Queue the prepared packets, with the completion callback on the last one. */
-void FieldClass15B770::render()
+void FieldImageUploadBatch::render()
 {
     dma_pending = 1;
 
@@ -739,7 +745,7 @@ extern LibPacketRing* D_001B6644;
  * @param matrix Unused.
  * @param context Unused.
  */
-void FieldClass15B770::build_packet(const void* matrix, void* context)
+void FieldImageUploadBatch::build_packet(const void* matrix, void* context)
 {
     unk63 = 0;
     dma_pending = 0;
@@ -761,12 +767,12 @@ void FieldClass15B770::build_packet(const void* matrix, void* context)
     packet_cursor = reinterpret_cast<u64*>(reinterpret_cast<u32>(packet_buffer) | UNCACHED_SEGMENT);
     packet_count = 0;
 
-    if (unk14ac_1)
+    if (stamp_textures_1)
     {
         g_texture_cache->stamp = 1;
     }
 
-    if (unk14ac_2)
+    if (stamp_textures_2)
     {
         g_texture_cache->stamp = 2;
     }
@@ -810,7 +816,7 @@ void FieldClass15B770::build_packet(const void* matrix, void* context)
             packet_cursor += 2;
             packet_addresses[packet_count] = reinterpret_cast<u32>(packet_cursor - 6) & 0x0FFFFFFF;
             packet_count++;
-            entries[index].unk00 = g_texture_cache->entries[g_texture_cache->slot_entries[slot]].tex0;
+            entries[index].tex0 = g_texture_cache->entries[g_texture_cache->slot_entries[slot]].tex0;
 
             if (header->unk02)
             {
@@ -833,19 +839,19 @@ void FieldClass15B770::build_packet(const void* matrix, void* context)
                     packet_cursor += 2;
                     packet_addresses[packet_count] = reinterpret_cast<u32>(packet_cursor - 6) & 0x0FFFFFFF;
                     packet_count++;
-                    entries[index].unk08 =
+                    entries[index].clut_tex0 =
                         g_texture_cache->cluts[g_texture_cache->clut_slot_entries[(s16)clut_slot]].tex0;
                 }
             }
 
-            if (entries[index].unk14)
+            if (entries[index].hook)
             {
-                static_cast<FieldBatchHook15B770*>(entries[index].unk14)->build(this);
+                static_cast<FieldImageBatchHook*>(entries[index].hook)->build(this);
             }
         }
     }
 
-    if (unk14ac_1 || unk14ac_2)
+    if (stamp_textures_1 || stamp_textures_2)
     {
         g_texture_cache->stamp = 0;
     }
@@ -888,31 +894,31 @@ void func_002D8010(void* object)
 }
 
 /** @brief Destroy the panel and the container. */
-FieldClass15B670::~FieldClass15B670()
+FieldTextBanner::~FieldTextBanner()
 {
 }
 
 /**
- * @brief Store a byte in the scalar state.
- * @param value Byte to store.
+ * @brief Show or hide the container.
+ * @param value Nonzero to show.
  */
-void FieldClass15B670::func_slot0c(u8 value)
+void FieldTextBanner::set_fade_visible(u8 value)
 {
     unkab = value;
 }
 
 /**
- * @brief Store a float and mark it present.
- * @param value Float to store.
+ * @brief Apply the fade's alpha to the container.
+ * @param value Alpha, 0 to 128.
  */
-void FieldClass15B670::func_slot08(float value)
+void FieldTextBanner::set_fade_alpha(float value)
 {
     unkE0 = value;
     geometry_dirty = 1;
 }
 
 /** @brief Destroy the resource widget. */
-FieldClass15B740::~FieldClass15B740()
+FieldHookedImageWidget::~FieldHookedImageWidget()
 {
 }
 
@@ -921,7 +927,7 @@ FieldClass15B740::~FieldClass15B740()
 #pragma inline_depth(7)
 
 /** @brief Release the textures of the loaded images. */
-FieldClass15B770::~FieldClass15B770()
+FieldImageUploadBatch::~FieldImageUploadBatch()
 {
     for (s32 index = 0; index < 32; index++)
     {
@@ -940,13 +946,13 @@ FieldClass15B770::~FieldClass15B770()
  * @brief Report this object's default list kind.
  * @return Always 5.
  */
-s32 FieldClass15B770::get_default_list_kind()
+s32 FieldImageUploadBatch::get_default_list_kind()
 {
     return 5;
 }
 
 /** @brief Draw in bucket 9. */
-void FieldClass15B770::set_default_draw_bucket()
+void FieldImageUploadBatch::set_default_draw_bucket()
 {
     draw_bucket = 9;
 }

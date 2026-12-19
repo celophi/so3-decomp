@@ -3,11 +3,11 @@
 
 #include "types.h"
 
-struct FieldFlagState271B0;
-struct FieldPartyState276F0;
+struct FieldVariableCommandScript;
+struct FieldPartyIdsScript;
 
 /**
- * @brief Set the first flag on the object attached to the field context.
+ * @brief Set the first flag of the field's menu camera.
  * @param object Callback receiver; unused.
  * @return Always 1.
  */
@@ -21,28 +21,28 @@ s32 func_00276DF0(void* object);
 s32 func_002771E0(void* object);
 
 /**
- * @brief Create a FieldClass155610 and add it to the context's object list.
+ * @brief Create a FieldFootprintController and add it to the context's object list.
  * @param object Script state; unused.
  * @return Always 1.
  */
 s32 create_effect_155610(void* object);
 
 /**
- * @brief Create a FieldClass15BA30 and add it to the update list.
+ * @brief Create a FieldCreditsScene and add it to the update list.
  * @param object Script state; unused.
  * @return Always 1.
  */
-s32 func_00277110(void* object);
+s32 start_credits(void* object);
 
 /**
- * @brief Create a FieldClass15BA10 and add it to the update list.
+ * @brief Create a FieldSavePrompt and add it to the update list.
  * @param object Script state; unused.
  * @return Always 1.
  */
-s32 func_00277160(void* object);
+s32 open_save_prompt(void* object);
 
 /**
- * @brief Create a FieldClass15B1D0 and add it to the update list.
+ * @brief Create a FieldProgramExit and add it to the update list.
  * @param object Script state; unused.
  * @return Always 1.
  */

@@ -6,103 +6,119 @@
 
 class FieldIdleCommandList;
 
-/** Partial class derived from FieldCommandNode, with vtable D_150420 in main data. */
-class FieldClass150420 : public FieldCommandNode
+/** Options of start_queued_commands. */
+enum FieldIdleCommandStartFlags
+{
+    IDLE_START_KEEP_MOTION = 0x1,
+    IDLE_START_MOTION_FLAG_100 = 0x2,
+    IDLE_START_NOTIFY_LIST = 0x4,
+    IDLE_START_ROOT_ROTATION = 0x8,
+    IDLE_START_ROOT_TRANSLATION = 0x10
+};
+
+/** Base of the commands an actor's idle command list plays, with code 0x20000 and vtable D_150420 in main data. */
+class FieldIdleCommand : public FieldCommandNode
 {
 public:
     /** @brief Set the command word to 0x20000. */
-    FieldClass150420()
+    FieldIdleCommand()
     {
-        unk18 = 0x20000;
+        code = 0x20000;
     }
 
-    virtual ~FieldClass150420()
+    virtual ~FieldIdleCommand()
     {
     }
 };
 
 /** Command node that starts an animation on the list owner's actor, with vtable D_150D30 in main data. */
-class FieldStartAnimationCommand : public FieldClass150420
+class FieldStartAnimationCommand : public FieldIdleCommand
 {
 public:
     /**
      * @brief Store the animation key and its playback settings.
-     * @param key Animation key; a low half of 0xFFFF takes the actor's own key.
-     * @param mode Playback mode; -2 plays without flag 4.
-     * @param speed Playback speed.
-     * @param start Start frame, or the negated end frame to play from zero.
-     * @param blend Blend value passed to the player.
-     * @param end End frame.
-     * @param value Word stored in the list at offset 4.
+     * @param anim_key Animation key; a low half of 0xFFFF takes the actor's motion set.
+     * @param loops Loop count the finished animation reports to the list; -2 plays it without repeating.
+     * @param play_speed Playback speed.
+     * @param first_frame Start frame; a negative value plays from zero and blends over that many frames.
+     * @param last_frame Last frame, or -1 to play to the end.
+     * @param blend Time to blend from the previous animation.
+     * @param flags Move flags the list reports while the animation plays.
      */
-    FieldStartAnimationCommand(u32 key, s32 mode, float speed, float start, float blend, float end, u32 value)
+    FieldStartAnimationCommand(u32 anim_key, s32 loops, float play_speed, float first_frame, float last_frame, float blend,
+                               u32 flags)
     {
-        unk18 = 0x20001;
-        unk24 = mode;
-        unk1c = key;
-        unk28 = speed;
-        unk2c = start;
-        unk30 = blend;
-        unk34 = end;
-        unk20 = value;
+        code = 0x20001;
+        loop_count = loops;
+        key = anim_key;
+        speed = play_speed;
+        start_frame = first_frame;
+        end_frame = last_frame;
+        blend_time = blend;
+        move_flags = flags;
     }
 
-    // TODO: func_0028A970 shifts the motion number at the key's store, after the mode, which only building the key
+    // TODO: step_door_state shifts the motion number at the key's store, after the mode, which only building the key
     // inside the constructor gives; I guessed this overload's shape.
     /**
-     * @brief Store an animation key built from a motion number and its owner's key, and its playback settings.
+     * @brief Store an animation key built from a motion number and a motion set, and its playback settings.
      * @param motion Motion number, stored in the key's high half.
-     * @param owner Owner's key, stored in the key's low half.
-     * @param mode Playback mode; -2 plays without flag 4.
-     * @param speed Playback speed.
-     * @param start Start frame, or the negated end frame to play from zero.
-     * @param blend Blend value passed to the player.
-     * @param end End frame.
-     * @param value Word stored in the list at offset 4.
+     * @param motion_set Motion set, stored in the key's low half.
+     * @param loops Loop count the finished animation reports to the list; -2 plays it without repeating.
+     * @param play_speed Playback speed.
+     * @param first_frame Start frame; a negative value plays from zero and blends over that many frames.
+     * @param last_frame Last frame, or -1 to play to the end.
+     * @param blend Time to blend from the previous animation.
+     * @param flags Move flags the list reports while the animation plays.
      */
-    FieldStartAnimationCommand(s32 motion, u32 owner, s32 mode, float speed, float start, float blend, float end, u32 value)
+    FieldStartAnimationCommand(s32 motion, u32 motion_set, s32 loops, float play_speed, float first_frame,
+                               float last_frame, float blend, u32 flags)
     {
-        unk18 = 0x20001;
-        unk24 = mode;
-        unk1c = (motion << 16) | owner;
-        unk28 = speed;
-        unk2c = start;
-        unk30 = blend;
-        unk34 = end;
-        unk20 = value;
+        code = 0x20001;
+        loop_count = loops;
+        key = (motion << 16) | motion_set;
+        speed = play_speed;
+        start_frame = first_frame;
+        end_frame = last_frame;
+        blend_time = blend;
+        move_flags = flags;
     }
 
     virtual ~FieldStartAnimationCommand();
 
     /**
-     * @brief Start the animation once the actor's current one has no callback.
+     * @brief Start the animation once the actor's current one has no callback; an animation that can't be found ends
+     * the list's commands instead.
      * @return Zero while the actor is busy, otherwise one.
      */
     virtual s32 execute();
 
-    u32 unk1c;
-    u32 unk20;
-    s32 unk24;
-    float unk28;
-    float unk2c;
-    float unk30;
-    float unk34;
+    u32 key;
+    u32 move_flags;
+    s32 loop_count;
+    float speed;
+    float start_frame;
+    float end_frame;
+    float blend_time;
 };
 
-/** Partial command list with vtable D_150D50 in main data and a FieldIdleCallback part at offset 0x7C. */
+/**
+ * An actor's idle_commands: animation commands played in turn while the actor is MOVE_STATE_SCRIPTED, then the actor
+ * goes back to its idle animation. Vtable D_150D50 in main data, with a FieldIdleCallback part at offset 0x7C.
+ */
 class FieldIdleCommandList : public FieldCommandList, public FieldIdleCallback
 {
 public:
-    /** @brief Clear the flags and the halfword at offset 0x8C. */
+    /** @brief Start stopped, with no wait frames. */
     FieldIdleCommandList()
     {
-        unk8e_0 = 0;
-        unk8e_3 = 0;
-        unk8e_1 = 0;
-        unk8e_2 = 0;
-        unk8e_4 = 0;
-        unk8e_5 = 0;
-        unk8c = 0;
+        restart_idle = 0;
+        running = 0;
+        use_root_rotation = 0;
+        use_root_translation = 0;
+        root_rotation_pending = 0;
+        root_translation_pending = 0;
+        wait_frames = 0;
     }
 
     /** @brief Delete the listed objects and destroy the command list. */
@@ -124,10 +140,10 @@ public:
     virtual void on_notify(void* arg);
 
     /**
-     * @brief Read the word at offset 0x88.
-     * @return The stored word.
+     * @brief Report the key of the animation the last start-animation command played.
+     * @return Animation key.
      */
-    virtual u32 func_002006E0();
+    virtual u32 animation_key();
 
     /**
      * @brief Restart the actor's idle animation.
@@ -135,19 +151,20 @@ public:
     void restart_idle_animation();
 
     /**
-     * @brief Apply the command list's pending state to its actor.
+     * @brief Take over the current animation's root rotation: combine it, turned a quarter turn about y, with the
+     * actor's rotation and face that way.
      */
-    void apply_pending_state();
+    void apply_root_rotation();
 
-    FieldAnimatedActor* unk84;
-    u32 unk88;
-    s16 unk8c;
-    u8 unk8e_0 : 1;
-    u8 unk8e_1 : 1;
-    u8 unk8e_2 : 1;
-    u8 unk8e_3 : 1;
-    u8 unk8e_4 : 1;
-    u8 unk8e_5 : 1;
+    FieldAnimatedActor* actor;
+    u32 current_key;
+    s16 wait_frames;
+    u8 restart_idle : 1;
+    u8 use_root_rotation : 1;
+    u8 use_root_translation : 1;
+    u8 running : 1;
+    u8 root_rotation_pending : 1;
+    u8 root_translation_pending : 1;
     u8 unk8e_6_7 : 2;
 };
 

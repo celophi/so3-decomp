@@ -12,9 +12,12 @@ class LibContainer;
 struct LibObject174F20;
 struct LibTextWidget;
 
-void func_00218D80(FieldScriptCommandState* object, u32 word, float value);
+void recover_party(FieldScriptCommandState* object, u32 word, float value);
 
-/** Retained field attachment with a context callback. */
+/**
+ * Field status panel: runs the party's timed field effects such as poison damage while walking, and slides in up to
+ * four notices, one of them with a Fol amount.
+ */
 class FieldStatusPanel : public FieldListObject, public FieldCallback
 {
 public:
@@ -56,22 +59,22 @@ public:
     void create_widgets();
 
     u32 unk18;
-    FieldClass15B770* unk1c;
-    LibContainer* unk20;
+    FieldImageUploadBatch* upload_batch;
+    LibContainer* container;
     ItemCreationClass175110* widgets[4];
     LibTextWidget* texts[2];
     LibObject174F20* number;
     ItemCreationClass1746A0* clips[2];
-    s32 unk48;
-    float unk4c[4];
-    float unk5c;
-    float unk60;
-    float unk64;
-    float unk68;
+    s32 system_slot;
+    float notice_timers[4];
+    float resume_delay;
+    float poison_timer;
+    float factor_133_timer;
+    float factor_142_timer;
     s32 entry_index;
     u8 active : 1;
-    u8 unk70_1 : 1;
-    u8 unk70_2 : 1;
+    u8 needs_image_entry : 1;
+    u8 rebuild_widgets : 1;
     u8 unk70_3_7 : 5;
     u8 unk71[3];
 };

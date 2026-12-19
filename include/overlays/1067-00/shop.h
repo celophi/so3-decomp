@@ -7,22 +7,36 @@
 
 struct ItemCreationAllocationRecord;
 
+/** Shop item categories, in the order of the category tabs. */
+enum ShopCategory
+{
+    SHOP_CATEGORY_WEAPONS = 0,
+    SHOP_CATEGORY_ARMOR = 1,
+    SHOP_CATEGORY_ACCESSORIES = 2,
+    SHOP_CATEGORY_USABLE_ITEMS = 3,
+    SHOP_CATEGORY_FOOD = 4,
+    SHOP_CATEGORY_OTHER_ITEMS = 5,
+    SHOP_CATEGORY_MATERIALS = 6,
+    SHOP_CATEGORY_ALL = 7,
+    SHOP_CATEGORY_COUNT = 8
+};
+
 /** Item codes in one shop category, with a signed used count. */
 typedef struct ShopItemList
 {
-    u16 item_codes[750];
+    u16 item_codes[ITEM_TYPE_COUNT];
     s32 count;
 } ShopItemList;
 
 /** Shop inventory lists, pending purchases and price adjustments. */
 typedef struct ShopTransaction
 {
-    ShopItemList category_items[8];
+    ShopItemList category_items[SHOP_CATEGORY_COUNT];
     u32 play_time_seconds;
     u32 purchase_total;
     u16 pending_unsellable_count;
     u16 pending_sellable_count;
-    u8 purchase_quantities[750];
+    u8 purchase_quantities[ITEM_TYPE_COUNT];
     u8 shop_id;
     u8 shop_index;
     u8 dynamic_inventory_slot;

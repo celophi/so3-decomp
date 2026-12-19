@@ -4,7 +4,7 @@
 #include "types.h"
 #include "overlays/1067-00/actor_base.h"
 
-/** 0x300-byte actor whose scalar track is retained at offset 0x144. */
+/** Actor that only moves along its motion track, flying and without collisions, once a script starts it. */
 class FieldTrackActor : public FieldActor
 {
 public:
@@ -21,41 +21,41 @@ public:
      */
     static void operator delete(void* object);
 
-    /** @brief Set the actor flags and create its scalar track. */
+    /** @brief Set the actor type and flags and create its motion track. */
     FieldTrackActor()
     {
-        type_flags |= 0x2000;
-        actor_flags |= 0x2 | 0x4 | 0x8;
+        type_flags |= FIELD_TYPE_TRACK;
+        actor_flags |= ACTOR_FLAG_FLYING | 0x4 | ACTOR_FLAG_NO_COLLISION;
         motion_track = new FieldActorMotionTrack;
-        unk2f0 = 0;
+        moving_on_track = 0;
         actor_kind = 1;
     }
 
     virtual ~FieldTrackActor();
 
     /**
-     * @brief Report the stored moving flag.
-     * @return Flag at offset 0x2F0.
+     * @brief Report whether the actor is moving along its track.
+     * @return True while it is.
      */
     virtual bool is_moving() const;
 
     /**
-     * @brief Start moving along the scalar track.
+     * @brief Start moving along the motion track.
      * @param setting Unused.
      * @param value Unused.
      */
     virtual void set_motion_state(u8 setting, float value);
 
     /**
-     * @brief Create the scalar track if it is missing and clear the two low flags at offset 0x8C, without loading.
+     * @brief Create the motion track if it is missing and mark the actor loaded, without loading anything.
      * @return Always one.
      */
     virtual s32 reload();
 
-    /** @brief Save the position and, while moving, take the scalar track's next step as the velocity. */
+    /** @brief Save the position and, while moving, take the motion track's next step as the correction. */
     virtual void step_motion();
 
-    bool unk2f0;
+    bool moving_on_track;
 };
 
 #endif

@@ -43,9 +43,13 @@ void FieldShutdownSequence::update()
     }
 }
 
-bool FieldStateTargetOwner::field_is_state_target_active()
+/**
+ * @brief Test whether the disc notice is showing either of its notices.
+ * @return True when either notice bit is set; false when both are clear or there is no disc notice.
+ */
+bool FieldDiscNoticeContext::field_is_disc_notice_shown()
 {
-    FieldStateTarget* target = this->target;
+    FieldDiscNoticeFlags* target = this->disc_notice;
 
     if (target == 0)
     {
@@ -62,19 +66,19 @@ struct FieldVramClearOwner
      * @brief Fill the used VRAM with one byte value, one 256x256 32-bit block per 0x40 pages, waiting for each upload.
      * @param value Byte to fill with.
      */
-    void func_002B0C00(u8 value);
+    void fill_vram(u8 value);
 
     u8 unk00[0xC];
     ResidentDisplayContext* display;
 };
 
-extern GsLoadImage D_32B790;
+extern GsLoadImage g_vram_fill_image;
 
 /**
  * @brief Fill the used VRAM with one byte value, one 256x256 32-bit block per 0x40 pages, waiting for each upload.
  * @param value Byte to fill with.
  */
-void FieldVramClearOwner::func_002B0C00(u8 value)
+void FieldVramClearOwner::fill_vram(u8 value)
 {
     sceGsSyncPath(0, 0);
     ResidentDisplayContext* display = this->display;
@@ -90,9 +94,9 @@ void FieldVramClearOwner::func_002B0C00(u8 value)
 
         for (s32 i = 0; i < count; i++)
         {
-            sceGsSetDefLoadImage(&D_32B790, (i * 0x10000) / 64, 4, 1, 0, 0, 0x100, 0x100);
+            sceGsSetDefLoadImage(&g_vram_fill_image, (i * 0x10000) / 64, 4, 1, 0, 0, 0x100, 0x100);
             FlushCache(0);
-            sceGsExecLoadImage(&D_32B790, pixels);
+            sceGsExecLoadImage(&g_vram_fill_image, pixels);
             sceGsSyncPath(0, 0);
         }
 
@@ -110,10 +114,10 @@ extern LibDebugListener* g_display_callbacks;
  * @brief Rebuild the field display at 640x224, then the texture cache, the field runtime and the scene camera's
  *        screen bounds, and fill the VRAM.
  * @param context Resident context that keeps the display.
- * @param flag Nonzero for the full-height scale, the given clear colour and a smaller texture cache.
- * @param address Clear colour as 0xAABBGGRR; its low byte also fills the VRAM.
+ * @param full_scale Nonzero for the full-height scale, the given clear colour and a smaller texture cache.
+ * @param clear_color Clear colour as 0xAABBGGRR; its low byte also fills the VRAM.
  */
-void func_002B0D80(ResidentContext* context, s32 flag, u32 address)
+void rebuild_field_display(ResidentContext* context, s32 full_scale, u32 clear_color)
 {
     delete context->display;
     context->display = 0;
@@ -131,7 +135,7 @@ void func_002B0D80(ResidentContext* context, s32 flag, u32 address)
     context->display->initialize(2);
     context->display->vram_base_page = 0;
 
-    if (flag)
+    if (full_scale)
     {
         context->display->set_scale(1, 1.0f, 2.0f, -1);
     }
@@ -145,11 +149,11 @@ void func_002B0D80(ResidentContext* context, s32 flag, u32 address)
     context->display->configure_screen(2, 0, 0, 0, 0, 0, 0, 0, 640, 224);
     context->display->configure_screen(3, 0, 0, 0, 0, 0, 0, 0, 640, 224);
 
-    if (flag)
+    if (full_scale)
     {
-        u32 blue = (address >> 16) & 0xFF;
-        u32 green = (address >> 8) & 0xFF;
-        u32 red = address & 0xFF;
+        u32 blue = (clear_color >> 16) & 0xFF;
+        u32 green = (clear_color >> 8) & 0xFF;
+        u32 red = clear_color & 0xFF;
         func_004DD310(context->display, 0, red, green, blue, 0x7F);
         func_004DD310(context->display, 1, red, green, blue, 0x7F);
     }
@@ -165,9 +169,9 @@ void func_002B0D80(ResidentContext* context, s32 flag, u32 address)
     context->display->set_screen_view(0, 0, 0, area->width, area->height);
     context->display->set_screen_view(1, 0, 0, area->width, area->height);
 
-    if (flag)
+    if (full_scale)
     {
-        context->display->set_clear_color(address, address >> 8, address >> 16, 0x7F);
+        context->display->set_clear_color(clear_color, clear_color >> 8, clear_color >> 16, 0x7F);
     }
     else
     {
@@ -175,7 +179,7 @@ void func_002B0D80(ResidentContext* context, s32 flag, u32 address)
     }
 
     context->display->refresh_scaled_packets();
-    s32 size = flag ? 0x20000 : 0x3D000;
+    s32 size = full_scale ? 0x20000 : 0x3D000;
     g_display = context->display;
     LibCameraContext* display = context->display;
     LibRenderer* renderer = static_cast<LibRenderer*>(g_renderer);
@@ -187,10 +191,10 @@ void func_002B0D80(ResidentContext* context, s32 flag, u32 address)
     g_texture_cache = new (0) LibTextureCache(size, 0x20);
     FieldDisplayScript* script = reinterpret_cast<FieldDisplayScript*>(context->script);
 
-    if (script && static_cast<s32>(script->unk550) > 0)
+    if (script && static_cast<s32>(script->resource_slot) > 0)
     {
-        lib_release_resource_slot(g_field_runtime, script->unk550);
-        script->unk550 = 0;
+        lib_release_resource_slot(g_field_runtime, script->resource_slot);
+        script->resource_slot = 0;
     }
 
     delete g_field_runtime;
@@ -201,17 +205,17 @@ void func_002B0D80(ResidentContext* context, s32 flag, u32 address)
 
     if (script)
     {
-        if (script->script_data && static_cast<s32>(script->unk550) <= 0)
+        if (script->script_data && static_cast<s32>(script->resource_slot) <= 0)
         {
             u32 offset = static_cast<u32*>(script->script_data)[1];
 
             if (offset)
             {
-                script->unk550 = lib_load_resource_slot(g_field_runtime, static_cast<u8*>(script->script_data) + offset);
+                script->resource_slot = lib_load_resource_slot(g_field_runtime, static_cast<u8*>(script->script_data) + offset);
             }
-            else if (script->unk59d_3 && script->unk54c)
+            else if (script->use_fallback_resources && script->fallback_resources)
             {
-                script->unk550 = lib_load_resource_slot(g_field_runtime, script->unk54c);
+                script->resource_slot = lib_load_resource_slot(g_field_runtime, script->fallback_resources);
             }
         }
 
@@ -223,7 +227,7 @@ void func_002B0D80(ResidentContext* context, s32 flag, u32 address)
 
     if (context->camera)
     {
-        func_00225790(context->camera, static_cast<u8*>(context->camera) + 0x35D, 0);
+        queue_named_camera_switch(context->camera, static_cast<u8*>(context->camera) + 0x35D, 0);
     }
 
     s32 half_height = context->display->display_area.height / 2;
@@ -243,13 +247,13 @@ void func_002B0D80(ResidentContext* context, s32 flag, u32 address)
     lib_set_color_fade_area(LibScreenRect(0, 0, 640, 224), 0xFFFFFA);
     FieldVramClearOwner* owner = reinterpret_cast<FieldVramClearOwner*>(context);
 
-    if (!flag)
+    if (!full_scale)
     {
-        owner->func_002B0C00(0);
+        owner->fill_vram(0);
     }
     else
     {
-        owner->func_002B0C00(address);
+        owner->fill_vram(clear_color);
     }
 
     for (; resident_input_wait_vblank(g_input_system, 0) == 0;)

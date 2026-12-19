@@ -6,29 +6,29 @@
 #include "overlays/1067-00/object_lists.h"
 
 /**
- * Partial class derived from FieldListObject, with vtable D_150440 in main
- * data. Its storage is released through the Lib heap.
+ * Command queued on a command list: the list runs it each frame until execute reports it finished. Vtable D_150440 in
+ * main data; its storage is released through the Lib heap.
  */
 class FieldCommandNode : public FieldListObject
 {
 public:
-    /** @brief Initialize the command word. */
+    /** @brief Start with a zero command code. */
     FieldCommandNode()
     {
-        unk18 = 0;
+        code = 0;
     }
 
     /**
-     * @brief Set the command word.
-     * @param code Command word.
+     * @brief Set the command code.
+     * @param code Command code, which remove_commands_with_code matches.
      */
     void set_code(u32 code)
     {
-        unk18 = code;
+        this->code = code;
     }
 
     u8 unk14[4];
-    u32 unk18;
+    u32 code;
 
     /**
      * @brief Allocate storage from the Lib heap.
@@ -61,13 +61,13 @@ public:
     static void operator delete(void* object);
 };
 
-/** Counted command list with a timer. */
+/** List of queued commands run in order, with a delay that holds them back. */
 class FieldCommandList : public FieldUpdateList
 {
 public:
     FieldCommandList()
     {
-        unk78 = 0;
+        delay = 0;
     }
 
     /** @brief Destroy the command list. */
@@ -82,7 +82,7 @@ public:
     /** @brief Wait out the delay, then run the queued commands in order, removing each one that finishes. */
     virtual void update_nodes();
 
-    float unk78;
+    float delay;
 };
 
 /**

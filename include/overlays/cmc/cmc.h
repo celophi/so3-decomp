@@ -38,7 +38,7 @@ class LibModel;
 class CardMessageWindow;
 
 /** Partial controller of the memory card menu: creates and drives every card window, with MAIN vtable at 0x18AF20. */
-class CardMenuController : public FieldClass153E30
+class CardMenuController : public FieldMenuController
 {
 public:
     /** @brief Initialize the callback controller and its retained object pointers. */
@@ -158,7 +158,7 @@ public:
 };
 
 /** Partial title and help window of the card menu ("Memory Card", Save / Load / Import Data, message 0x2328 on), with MAIN vtable at 0x18AD20. */
-class CardMessageWindow : public FieldClass15AE70
+class CardMessageWindow : public FieldMenuWindow
 {
 public:
     /** @brief Initialize the window, retained widgets, and animation state. */
@@ -203,7 +203,7 @@ public:
 };
 
 /** Partial 0xB0-byte window saying there's no Battle Trophies data on the card (message 0x234A), with MAIN vtable at 0x188F10. */
-class TrophyNoDataWindow : public FieldClass15AE70
+class TrophyNoDataWindow : public FieldMenuWindow
 {
 public:
     /**
@@ -236,7 +236,7 @@ public:
 };
 
 /** Partial 0xC0-byte yes/no dialog asking whether to go on without loading Battle Trophies data (message 0x2349), with MAIN vtable at 0x189010. */
-class TrophySkipConfirmWindow : public FieldClass15AE70
+class TrophySkipConfirmWindow : public FieldMenuWindow
 {
 public:
     /**
@@ -285,11 +285,11 @@ public:
     LibTextWidget* unkb0;
     LibTextWidget* unkb4;
     FieldSelectionWidget* selector;
-    FieldClass153170* marker;
+    FieldTextUnderline* marker;
 };
 
 /** Partial 0xC0-byte yes/no dialog for a card with no Battle Trophies data, asking whether to start anyway (message 0x2345), with MAIN vtable at 0x189310. */
-class TrophyNoDataConfirmWindow : public FieldClass15AE70
+class TrophyNoDataConfirmWindow : public FieldMenuWindow
 {
 public:
     /**
@@ -338,11 +338,11 @@ public:
     LibTextWidget* unkb0;
     LibTextWidget* unkb4;
     FieldSelectionWidget* selector;
-    FieldClass153170* marker;
+    FieldTextUnderline* marker;
 };
 
 /** Partial window choosing the MEMORY CARD slot to load Battle Trophies data from, with MAIN vtable at 0x189110. */
-class TrophySlotSelectWindow : public FieldClass15AE70
+class TrophySlotSelectWindow : public FieldMenuWindow
 {
 public:
     /**
@@ -394,11 +394,11 @@ public:
     FieldSelectionWidget* selector;
     LibTextWidget* first_text;
     LibTextWidget* second_text;
-    FieldClass153170* marker;
+    FieldTextUnderline* marker;
 };
 
 /** Partial 0xB0-byte window saying the Battle Trophies data is corrupted (message 0x2348), with MAIN vtable at 0x189210. */
-class TrophyCorruptWindow : public FieldClass15AE70
+class TrophyCorruptWindow : public FieldMenuWindow
 {
 public:
     /**
@@ -431,7 +431,7 @@ public:
 };
 
 /** Partial 0xB0-byte window saying the Battle Trophies data failed to load (message 0x2344), with MAIN vtable at 0x189410. */
-class TrophyLoadFailedWindow : public FieldClass15AE70
+class TrophyLoadFailedWindow : public FieldMenuWindow
 {
 public:
     /**
@@ -464,7 +464,7 @@ public:
 };
 
 /** Partial 0xB0-byte window saying the Battle Trophies data loaded (message 0x2343), with MAIN vtable at 0x189510. */
-class TrophyLoadedWindow : public FieldClass15AE70
+class TrophyLoadedWindow : public FieldMenuWindow
 {
 public:
     /**
@@ -497,7 +497,7 @@ public:
 };
 
 /** Partial 0xB0-byte window saying the chosen slot has no memory card, in the Battle Trophies flow (message 0x519), with MAIN vtable at 0x189710. */
-class TrophyNoCardWindow : public FieldClass15AE70
+class TrophyNoCardWindow : public FieldMenuWindow
 {
 public:
     /**
@@ -538,7 +538,7 @@ public:
 };
 
 /** Partial 0xB4-byte window shown while the Battle Trophies data is checked (message 0x2342), with MAIN vtable at 0x189610. */
-class TrophyCheckingWindow : public FieldClass15AE70
+class TrophyCheckingWindow : public FieldMenuWindow
 {
 public:
     /**
@@ -570,7 +570,7 @@ public:
 };
 
 /** Partial 0xB8-byte window with the three option resource displays, with MAIN vtable at 0x18AE20. */
-class CmcClass18AE20 : public FieldClass15AE70
+class CmcClass18AE20 : public FieldMenuWindow
 {
 public:
     virtual ~CmcClass18AE20();
@@ -590,7 +590,7 @@ public:
 };
 
 /** Partial 0xAC-byte window shown while a memory card is formatted (message 0x515), with MAIN vtable at 0x18A720. */
-class CardFormattingWindow : public FieldClass15AE70
+class CardFormattingWindow : public FieldMenuWindow
 {
 public:
     CardFormattingWindow() : unka8(0), unkac(0)
@@ -617,7 +617,7 @@ public:
 };
 
 /** Partial 0xE0-byte save or load verification dialog ("Create new data?", "Overwrite?", "Load data?" with Yes / No), with MAIN vtable at 0x189B20. */
-class CardVerifyWindow : public FieldClass15AE70
+class CardVerifyWindow : public FieldMenuWindow
 {
 public:
     CardVerifyWindow()
@@ -690,12 +690,12 @@ public:
     u8 unkd0;
     u8 unkd1[3];
     void* unkd4;
-    FieldClass153170* marker;
+    FieldTextUnderline* marker;
     u8 unkdc;
 };
 
 /** Partial 0xC4-byte yes/no dialog offering to format an unformatted memory card (message 0x50D), with MAIN vtable at 0x18A920. */
-class CardFormatPromptWindow : public FieldClass15AE70
+class CardFormatPromptWindow : public FieldMenuWindow
 {
 public:
     CardFormatPromptWindow()
@@ -747,7 +747,7 @@ public:
     LibTextWidget* first_text;
     LibTextWidget* second_text;
     s32 unkb8;
-    FieldClass153170* marker;
+    FieldTextUnderline* marker;
     u8 locked;
 };
 
@@ -768,7 +768,7 @@ struct CmcRowRecord
     u8 unk5c[4];
     u8 codes[8];
     u8 unk68[0x15];
-    u8 unk7d;
+    u8 sealed_flag;
 };
 
 /** Partial 0x5E0-byte list of the save files on a memory card, with MAIN vtable at 0x189810. */
@@ -913,7 +913,7 @@ public:
 };
 
 /** Partial 0xC4-byte window shown while saving, with a progress bar (message 0x531), with MAIN vtable at 0x18A520. */
-class CardSavingWindow : public FieldClass15AE70
+class CardSavingWindow : public FieldMenuWindow
 {
 public:
     CardSavingWindow()
@@ -953,7 +953,7 @@ public:
 };
 
 /** Partial window listing the card's save files to save over, with MAIN vtable at 0x189D20. */
-class CardSaveListWindow : public FieldClass15AE70
+class CardSaveListWindow : public FieldMenuWindow
 {
 public:
     CardSaveListWindow()
@@ -991,7 +991,7 @@ public:
     u16 unkb4;
     u8 unkb6;
     u8 unkb7;
-    FieldClass15AE70* unkb8;
+    FieldMenuWindow* unkb8;
     s32 unkbc;
     u8 unkc0;
     u8 unkc1;
@@ -999,7 +999,7 @@ public:
 };
 
 /** Partial window listing the card's save files to load, with MAIN vtable at 0x189E20. */
-class CardLoadListWindow : public FieldClass15AE70
+class CardLoadListWindow : public FieldMenuWindow
 {
 public:
     CardLoadListWindow()
@@ -1037,7 +1037,7 @@ public:
     u16 unkb4;
     u8 unkb6;
     u8 unkb7;
-    FieldClass15AE70* unkb8;
+    FieldMenuWindow* unkb8;
     s32 unkbc;
     u8 unkc0;
     u8 unkc1;
@@ -1045,7 +1045,7 @@ public:
 };
 
 /** Partial window shown while loading (message 0x532), with MAIN vtable at 0x18A420. */
-class CardLoadingWindow : public FieldClass15AE70
+class CardLoadingWindow : public FieldMenuWindow
 {
 public:
     /** @brief Start with no card handler and the runtime's controller. */
@@ -1396,7 +1396,7 @@ public:
 };
 
 /** Partial 0xB0-byte window saying MEMORY CARD slot 1 or 2 is empty (messages 0x535 and 0x536), with MAIN vtable at 0x189920. */
-class CardSlotEmptyWindow : public FieldClass15AE70
+class CardSlotEmptyWindow : public FieldMenuWindow
 {
 public:
     CardSlotEmptyWindow() : unka8(-1), unkac(0)
@@ -1430,7 +1430,7 @@ public:
 };
 
 /** Partial 0xA8-byte memory card error window (message 0x50F), with MAIN vtable at 0x189A20. */
-class CardErrorWindow : public FieldClass15AE70
+class CardErrorWindow : public FieldMenuWindow
 {
 public:
     virtual ~CardErrorWindow();
@@ -1457,7 +1457,7 @@ public:
 };
 
 /** Partial 0xA8-byte window saying the card has no Star Ocean data (message 0x527), with MAIN vtable at 0x189F20. */
-class CardNoDataWindow : public FieldClass15AE70
+class CardNoDataWindow : public FieldMenuWindow
 {
 public:
     virtual ~CardNoDataWindow();
@@ -1484,7 +1484,7 @@ public:
 };
 
 /** Partial 0xA8-byte "Load failed" window (message 0x511), with MAIN vtable at 0x18A020. */
-class CardLoadFailedWindow : public FieldClass15AE70
+class CardLoadFailedWindow : public FieldMenuWindow
 {
 public:
     virtual ~CardLoadFailedWindow();
@@ -1511,7 +1511,7 @@ public:
 };
 
 /** Partial 0xB0-byte "Load Successful" window (message 0x2341), with MAIN vtable at 0x18A120. */
-class CardLoadedWindow : public FieldClass15AE70
+class CardLoadedWindow : public FieldMenuWindow
 {
 public:
     /** @brief Clear the window and play the confirmation sound. */
@@ -1548,7 +1548,7 @@ public:
 };
 
 /** Partial 0xA8-byte "Save failed" window (message 0x510), with MAIN vtable at 0x18A220. */
-class CardSaveFailedWindow : public FieldClass15AE70
+class CardSaveFailedWindow : public FieldMenuWindow
 {
 public:
     virtual ~CardSaveFailedWindow();
@@ -1575,7 +1575,7 @@ public:
 };
 
 /** Partial 0xB0-byte "Save Successful" window (message 0x517), with MAIN vtable at 0x18A320. */
-class CardSavedWindow : public FieldClass15AE70
+class CardSavedWindow : public FieldMenuWindow
 {
 public:
     /** @brief Clear the window and play the confirmation sound. */
@@ -1619,7 +1619,7 @@ public:
 };
 
 /** Partial 0xA8-byte "Format failed" window (message 0x523), with MAIN vtable at 0x18A620. */
-class CardFormatFailedWindow : public FieldClass15AE70
+class CardFormatFailedWindow : public FieldMenuWindow
 {
 public:
     CardFormatFailedWindow()
@@ -1652,7 +1652,7 @@ public:
 };
 
 /** Partial 0xB0-byte window saying the card lacks free space (message 0x50E), with MAIN vtable at 0x18A820. */
-class CardNoSpaceWindow : public FieldClass15AE70
+class CardNoSpaceWindow : public FieldMenuWindow
 {
 public:
     CardNoSpaceWindow()
@@ -1690,7 +1690,7 @@ public:
 };
 
 /** Partial 0xCC-byte window interface, with MAIN vtable at 0x189C20. */
-class CmcClass189C20 : public FieldClass15AE70
+class CmcClass189C20 : public FieldMenuWindow
 {
 public:
     CmcClass189C20()
@@ -1726,7 +1726,7 @@ public:
 };
 
 /** Partial 0xB4-byte window shown while a memory card is checked (message 0x51A), with MAIN vtable at 0x18AA20. */
-class CardCheckingWindow : public FieldClass15AE70
+class CardCheckingWindow : public FieldMenuWindow
 {
 public:
     CardCheckingWindow()
@@ -1775,7 +1775,7 @@ public:
 };
 
 /** Partial 0xAC-byte window saying the chosen slot has no memory card (message 0x519), with MAIN vtable at 0x18AB20. */
-class CardNoCardWindow : public FieldClass15AE70
+class CardNoCardWindow : public FieldMenuWindow
 {
 public:
     CardNoCardWindow() : unka8(0)
@@ -1818,7 +1818,7 @@ public:
 };
 
 /** Partial 0xC0-byte window choosing MEMORY CARD slot 1 or 2, with MAIN vtable at 0x18AC20. */
-class CardSlotSelectWindow : public FieldClass15AE70
+class CardSlotSelectWindow : public FieldMenuWindow
 {
 public:
     CardSlotSelectWindow()
@@ -1889,14 +1889,14 @@ public:
     u8 unkb8;
     u8 unkb9[2];
     u8 unkbb;
-    FieldClass153170* marker;
+    FieldTextUnderline* marker;
 };
 
 /** Active window receiver directory reached through the Field runtime. */
 struct FieldWindowCallbacks
 {
     u8 unk00[0x14];
-    FieldClass153E30* unk14;
+    FieldMenuController* unk14;
     u8 unk18[2];
     u16 unk1a;
 };

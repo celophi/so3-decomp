@@ -5,14 +5,14 @@
 #include "overlays/1067-00/object_lists.h"
 
 struct FieldActorCommandState;
-class FieldClass1507A0;
+class FieldScriptAttachment;
 class FieldObject;
 class FieldActor;
 class FieldCharacterActor;
 struct FieldLateFlag30;
-struct FieldObject232090;
+struct FieldCharacterSlotsView;
 struct FieldRecords;
-struct FieldResourceList14;
+struct FieldArchiveListView;
 class FieldSceneResourceLoader;
 class FieldSceneResourceRequest;
 struct FieldScriptCursorF32;
@@ -47,12 +47,12 @@ typedef struct FieldScriptCommandState
     s32 store_elapsed_seconds(u32 count);
 
     /**
-     * @brief Set the command flag from the next script word when its low nibble is below two, otherwise store the flag as
-     * the script result.
+     * @brief Switch the event camera with the next script word when its low nibble is 0 or 1, otherwise store whether
+     * the event mode is on as the script result.
      * @param count Number of command operand words.
      * @return Always 1.
      */
-    s32 set_command_flag(u32 count);
+    s32 event_camera_command(u32 count);
 
     /**
      * @brief Store a random value between the next two script words as the script result.
@@ -61,13 +61,17 @@ typedef struct FieldScriptCommandState
      */
     s32 store_random_value(u32 count);
 
-    void func_002125C0(u32 value);
+    /**
+     * @brief The base script's event camera switch: only record the event mode.
+     * @param flags Bit 0 turns the event mode on.
+     */
+    void set_event_mode(u32 flags);
 
     /**
      * @brief Apply two script words to the field-context state.
      * @return One to advance to the following command.
      */
-    s32 func_00286460();
+    s32 request_music_command();
 
     /**
      * @brief Combine a script variable's truth value into the script result.
@@ -80,12 +84,13 @@ typedef struct FieldScriptCommandState
     s32 combine_variable_truth(u32 count);
 
     /**
-     * @brief Read a key, a mode, five parameters, a position and a colour, and start them on the script's effect object,
-     * creating it first; nothing happens when the object already exists.
+     * @brief Create the script's movie slot and set it up from the operands: the movie key, the colour it fades in
+     * to, the fade time, the frame width and height, the screen position, then the placement translation and rotation.
+     * Nothing happens when the slot already exists.
      * @param count Number of command operand words.
      * @return Always 1.
      */
-    s32 start_effect(u32 count);
+    s32 start_movie_slot(u32 count);
 
     /**
      * @brief Store the catalog price of the item type in the next script word as the script result.
@@ -95,9 +100,9 @@ typedef struct FieldScriptCommandState
     s32 store_item_price(u32 count);
 
     /** @brief Compare the resident resource count with the current script word. */
-    s32 compare_resource_count();
+    s32 wait_for_music_counter();
 
-    s32 func_00218190(u32 count);
+    s32 store_zero_result(u32 count);
 
     /**
      * @brief Set script variable 0x2000 plus the next word to the following word.
@@ -111,39 +116,39 @@ typedef struct FieldScriptCommandState
      * @param count Number of command operand words.
      * @return Always 1.
      */
-    s32 func_002181A0(u32 count);
+    s32 store_party_size(u32 count);
 
     /**
      * @brief Store the current script word in the field-context state.
      * @param count Number of command operand words; unused.
      * @return One to advance to the following command.
      */
-    s32 func_00286530(u32 count);
+    s32 set_reverb(u32 count);
 
-    s32 func_002127C0(u32 count);
+    s32 ignore_display_opcode_d9(u32 count);
 
     /**
      * @brief Release the current field-context attachment.
      * @param count Number of command operand words; unused.
      * @return One to advance to the following command.
      */
-    s32 func_00286570(u32 count);
+    s32 stop_music_command(u32 count);
 
-    s32 func_002127D0(u32 count);
+    s32 ignore_display_opcode_d8(u32 count);
 
     /**
      * @brief Check the field-context attachment and set the receiver value on failure.
      * @param count Number of command operand words; unused.
      * @return One when the attachment state matches, otherwise zero.
      */
-    s32 func_002865A0(u32 count);
+    s32 wait_for_music_load(u32 count);
 
     /**
      * @brief Apply the current script index to the field-context object.
      * @param count Number of command operand words; unused.
      * @return One to advance to the following command.
      */
-    s32 func_002865F0(u32 count);
+    s32 load_music_command(u32 count);
 
     s32 func_00286620(u32 count);
 
@@ -152,7 +157,7 @@ typedef struct FieldScriptCommandState
      * @param count Number of command operand words; unused.
      * @return One to advance to the following command.
      */
-    s32 func_00286630(u32 count);
+    s32 release_scene_loader(u32 count);
 
     /**
      * @brief Wait on the script's movie: a negative operand stores its frame as the result, zero waits for it to end,
@@ -170,14 +175,14 @@ typedef struct FieldScriptCommandState
     s32 create_scene_loader(u32 count);
 
     /**
-     * @brief Run func_0021C570 for the inventor slot in the next script word and set its inventor state to three.
+     * @brief Add the character in the next script word (1 to 10) to the party and set its inventor state to three.
      * @param count Number of command operand words.
      * @return Always 1.
      */
-    s32 func_0021C800(u32 count);
+    s32 add_character_to_party(u32 count);
 
     /**
-     * @brief Create the script's FieldClass157040 once, add it to the update list and give it the next two script words.
+     * @brief Create the script's FieldChangeMovie once, add it to the update list and give it the next two script words.
      * @param count Number of command operand words.
      * @return Always 1.
      */
@@ -200,27 +205,27 @@ typedef struct FieldScriptCommandState
 
     s32 func_00286880(u32 count);
 
-    s32 func_00212A50(u32 count);
+    s32 ignore_opcode_6c(u32 count);
 
     s32 func_00286890(u32 count);
 
-    s32 func_00212A60(u32 count);
+    s32 ignore_opcode_0c(u32 count);
 
     s32 func_002868A0(u32 count);
 
-    s32 func_00212A70(u32 count);
+    s32 ignore_opcode_02(u32 count);
 
-    s32 func_00212A80(u32 count);
+    s32 ignore_opcode_03(u32 count);
 
-    s32 func_00212A90(u32 count);
+    s32 ignore_opcode_04(u32 count);
 
     /**
      * @brief Read five script words and update the selected field-context entry.
      * @return One to advance to the following command.
      */
-    s32 func_002868B0();
+    s32 change_sound();
 
-    s32 func_00212AA0(u32 count);
+    s32 ignore_opcode_6d(u32 count);
 
     /**
      * @brief Store whether the character in the next script word is in the party as the script result.
@@ -229,13 +234,13 @@ typedef struct FieldScriptCommandState
      */
     s32 is_character_in_party(u32 count);
 
-    s32 func_00212AB0(u32 count);
+    s32 ignore_opcode_6e(u32 count);
 
-    s32 func_00212AC0(u32 count);
+    s32 ignore_opcode_fc(u32 count);
 
-    s32 func_00212AD0(u32 count);
+    s32 ignore_opcode_89(u32 count);
 
-    s32 func_00212AE0(u32 count);
+    s32 ignore_opcode_8a(u32 count);
 
     /**
      * @brief Push the current script word, then the next one tagged with bit 30, onto the script stack.
@@ -244,25 +249,25 @@ typedef struct FieldScriptCommandState
      */
     s32 push_tagged_pair(u32 count);
 
-    s32 func_00212AF0(u32 count);
+    s32 ignore_opcode_8b(u32 count);
 
-    s32 func_00212B00(u32 count);
+    s32 ignore_opcode_8c(u32 count);
 
-    s32 func_00212B10(u32 count);
+    s32 ignore_opcode_8d(u32 count);
 
-    s32 func_00212B20(u32 count);
+    s32 ignore_opcode_8e(u32 count);
 
     /**
      * @brief Read two script words and apply them to the field context.
      * @return One to advance to the following command.
      */
-    s32 func_00286920();
+    s32 stop_sound();
 
-    s32 func_00212B30(u32 count);
+    s32 ignore_opcode_bc(u32 count);
 
-    s32 func_00212B40(u32 count);
+    s32 ignore_opcode_8f(u32 count);
 
-    s32 func_00212B50(u32 count);
+    s32 ignore_opcode_c5(u32 count);
 
     /**
      * @brief Add a signed amount to a settings grid cell and store the new value as the script result.
@@ -272,7 +277,7 @@ typedef struct FieldScriptCommandState
      * @param count Number of command operand words.
      * @return One, or zero when the settings are missing.
      */
-    s32 func_0021CAB0(u32 count);
+    s32 add_relationship_value(u32 count);
 
     /**
      * @brief Push the current script word and the next one onto the script stack.
@@ -281,17 +286,17 @@ typedef struct FieldScriptCommandState
      */
     s32 push_pair(u32 count);
 
-    s32 func_00212B60(u32 count);
+    s32 ignore_opcode_c6(u32 count);
 
-    s32 func_00212B70(u32 count);
+    s32 ignore_opcode_e2(u32 count);
 
-    s32 func_00212B80(u32 count);
+    s32 ignore_opcode_40(u32 count);
 
-    s32 func_00212B90(u32 count);
+    s32 ignore_opcode_3f(u32 count);
 
-    s32 func_00212BA0(u32 count);
+    s32 ignore_opcode_3e(u32 count);
 
-    s32 func_00212BB0(u32 count);
+    s32 ignore_opcode_3d(u32 count);
 
     /**
      * @brief Create a sound object from six script words and add it to the field's sound list.
@@ -300,43 +305,43 @@ typedef struct FieldScriptCommandState
      */
     s32 create_sound_object(u32 count);
 
-    s32 func_00212BC0(u32 count);
+    s32 ignore_opcode_3c(u32 count);
 
     s32 func_0021CBA0(u32 count);
 
-    s32 func_00212BD0(u32 count);
+    s32 ignore_opcode_11(u32 count);
 
     s32 func_0021CBB0(u32 count);
 
-    s32 func_00212BE0(u32 count);
+    s32 ignore_opcode_12(u32 count);
 
     s32 func_0021CBC0(u32 count);
 
-    s32 func_00212BF0(u32 count);
+    s32 ignore_opcode_13(u32 count);
 
     s32 func_0021CBD0(u32 count);
 
-    s32 func_00212C00(u32 count);
+    s32 ignore_opcode_14(u32 count);
 
     s32 func_0021CBE0(u32 count);
 
-    s32 func_00212C10(u32 count);
+    s32 ignore_opcode_18(u32 count);
 
     s32 func_0021CBF0(u32 count);
 
-    s32 func_00212C20(u32 count);
+    s32 ignore_opcode_1a(u32 count);
 
     s32 func_0021CC00(u32 count);
 
-    s32 func_00212C30(u32 count);
+    s32 ignore_opcode_29(u32 count);
 
     s32 func_0021CC10(u32 count);
 
-    s32 func_00212C40(u32 count);
+    s32 ignore_opcode_1b(u32 count);
 
-    s32 func_00212C50(u32 count);
+    s32 ignore_opcode_1c(u32 count);
 
-    s32 func_00212C60(u32 count);
+    s32 ignore_opcode_1d(u32 count);
 
     /**
      * @brief Jump to one of two script targets, chosen by the guard at 0x424, skipping the command's operands.
@@ -345,7 +350,7 @@ typedef struct FieldScriptCommandState
      */
     s32 jump_on_guard(u32 count);
 
-    s32 func_00212C70(u32 count);
+    s32 ignore_opcode_1e(u32 count);
 
     /**
      * @brief Set the state of the inventor in the next script word to two.
@@ -354,7 +359,7 @@ typedef struct FieldScriptCommandState
      */
     s32 set_inventor_state_two(u32 count);
 
-    s32 func_00212C80(u32 count);
+    s32 ignore_opcode_1f(u32 count);
 
     /**
      * @brief Create a named sound object from five script words and the name that follows them, and add it to the
@@ -364,11 +369,11 @@ typedef struct FieldScriptCommandState
      */
     s32 create_named_sound_object(u32 count);
 
-    s32 func_00212C90(u32 count);
+    s32 ignore_opcode_20(u32 count);
 
-    s32 func_00212CA0(u32 count);
+    s32 ignore_opcode_21(u32 count);
 
-    s32 func_00212CB0(u32 count);
+    s32 ignore_opcode_22(u32 count);
 
     /**
      * @brief Store the settings' sealed flag, plus two when widescreen is on, masked by the next word if any, as the script
@@ -378,15 +383,15 @@ typedef struct FieldScriptCommandState
      */
     s32 store_sealed_flag(u32 count);
 
-    s32 func_00212CC0(u32 count);
+    s32 ignore_opcode_23(u32 count);
 
-    s32 func_00212CD0(u32 count);
+    s32 ignore_opcode_25(u32 count);
 
-    s32 func_00212CE0(u32 count);
+    s32 ignore_opcode_2d(u32 count);
 
-    s32 func_00212CF0(u32 count);
+    s32 ignore_opcode_36(u32 count);
 
-    s32 func_00212D00(u32 count);
+    s32 ignore_opcode_2e(u32 count);
 
     /**
      * @brief Jump to a script target, skipping the command's operands.
@@ -395,9 +400,9 @@ typedef struct FieldScriptCommandState
      */
     s32 jump(u32 count);
 
-    s32 func_00212D10(u32 count);
+    s32 ignore_opcode_2f(u32 count);
 
-    s32 func_00212D20(u32 count);
+    s32 ignore_opcode_a1(u32 count);
 
     /**
      * @brief Create a sound object with two vectors from eleven script words and add it to the field's sound list.
@@ -406,7 +411,7 @@ typedef struct FieldScriptCommandState
      */
     s32 create_sound_object_with_vectors(u32 count);
 
-    s32 func_00212D30(u32 count);
+    s32 ignore_opcode_a4(u32 count);
 
     /**
      * @brief Add each script key that isn't set yet to the recent key list.
@@ -415,61 +420,61 @@ typedef struct FieldScriptCommandState
      */
     s32 add_recent_keys(u32 count);
 
-    s32 func_00212D40(u32 count);
+    s32 ignore_opcode_a5(u32 count);
 
-    s32 func_0021DE20(u32 count);
+    s32 jump_to_instruction(u32 count);
 
-    s32 func_00212D50(u32 count);
+    s32 ignore_opcode_a6(u32 count);
 
-    s32 func_00212D60(u32 count);
+    s32 ignore_opcode_a9(u32 count);
 
-    s32 func_0021DE40(u32 count);
+    s32 jump_to_instruction_if_result(u32 count);
 
-    s32 func_00212D70(u32 count);
+    s32 ignore_opcode_aa(u32 count);
 
-    s32 func_00212D80(u32 count);
+    s32 ignore_opcode_ab(u32 count);
 
-    s32 func_00212D90(u32 count);
+    s32 ignore_opcode_ac(u32 count);
 
-    s32 func_00212DA0(u32 count);
+    s32 ignore_opcode_af(u32 count);
 
-    s32 func_00212DB0(u32 count);
+    s32 ignore_opcode_2b(u32 count);
 
-    s32 func_00212DC0(u32 count);
+    s32 ignore_opcode_2c(u32 count);
 
-    s32 func_00212DD0(u32 count);
+    s32 ignore_opcode_b1(u32 count);
 
-    s32 func_00212DE0(u32 count);
+    s32 ignore_opcode_b2(u32 count);
 
-    s32 func_0021DEF0(u32 count);
+    s32 wait_frames(u32 count);
 
-    s32 func_00212DF0(u32 count);
+    s32 ignore_opcode_b3(u32 count);
 
-    s32 func_00218D70(u32 count);
+    s32 store_one_result(u32 count);
 
-    s32 func_00212E00(u32 count);
+    s32 ignore_opcode_b5(u32 count);
 
-    s32 func_00212E10(u32 count);
+    s32 ignore_opcode_ba(u32 count);
 
-    s32 func_0021DF30(u32 count);
+    s32 halt(u32 count);
 
-    s32 func_00212E20(u32 count);
+    s32 ignore_opcode_b6(u32 count);
 
-    s32 func_00212E30(u32 count);
+    s32 ignore_opcode_b8(u32 count);
 
-    s32 func_0021DF60(u32 count);
+    s32 clear_second_flags(u32 count);
 
-    s32 func_00212E40(u32 count);
+    s32 ignore_opcode_b9(u32 count);
 
-    s32 func_00212E50(u32 count);
+    s32 ignore_opcode_bf(u32 count);
 
-    s32 func_00212E60(u32 count);
+    s32 ignore_opcode_9e(u32 count);
 
-    s32 func_0021DFB0(u32 count);
+    s32 set_second_flag(u32 count);
 
-    s32 func_00212E70(u32 count);
+    s32 ignore_opcode_9f(u32 count);
 
-    s32 func_00212E80(u32 count);
+    s32 ignore_opcode_cc(u32 count);
 
     /**
      * @brief Create a positioned sound object from eight script words and add it to the field's sound list.
@@ -478,31 +483,31 @@ typedef struct FieldScriptCommandState
      */
     s32 create_positioned_sound_object(u32 count);
 
-    s32 func_00212E90(u32 count);
+    s32 ignore_opcode_cd(u32 count);
 
-    s32 func_0021DFF0(u32 count);
+    s32 combine_second_flag_truth(u32 count);
 
-    s32 func_00212EA0(u32 count);
+    s32 ignore_opcode_ce(u32 count);
 
-    s32 func_00212EB0(u32 count);
+    s32 ignore_opcode_d5(u32 count);
 
-    s32 func_00212EC0(u32 count);
+    s32 ignore_opcode_e0(u32 count);
 
-    s32 func_00212ED0(u32 count);
+    s32 ignore_opcode_e1(u32 count);
 
-    s32 func_00212EE0(u32 count);
+    s32 ignore_opcode_ec(u32 count);
 
-    s32 func_00212EF0(u32 count);
+    s32 ignore_opcode_f4(u32 count);
 
-    s32 func_00212F00(u32 count);
+    s32 ignore_opcode_24(u32 count);
 
-    s32 func_00212F10(u32 count);
+    s32 ignore_opcode_30(u32 count);
 
-    s32 func_00212F20(u32 count);
+    s32 ignore_opcode_2a(u32 count);
 
-    s32 func_00212F30(u32 count);
+    s32 ignore_opcode_31(u32 count);
 
-    s32 func_00212F40(u32 count);
+    s32 ignore_opcode_32(u32 count);
 
     /**
      * @brief Read the camera setup operands: a mode, a three-component vector and one or two angles.
@@ -518,25 +523,25 @@ typedef struct FieldScriptCommandState
      */
     s32 queue_music_track(u32 count);
 
-    s32 func_00212F50(u32 count);
+    s32 ignore_opcode_10(u32 count);
 
-    s32 func_00212F60(u32 count);
+    s32 ignore_opcode_19(u32 count);
 
-    s32 func_00212F70(u32 count);
+    s32 ignore_opcode_87(u32 count);
 
-    s32 func_00212F80(u32 count);
+    s32 ignore_opcode_a2(u32 count);
 
-    s32 func_00212F90(u32 count);
+    s32 ignore_opcode_a8(u32 count);
 
-    s32 func_00212FA0(u32 count);
+    s32 ignore_opcode_bb(u32 count);
 
-    s32 func_00212FB0(u32 count);
+    s32 ignore_opcode_ad(u32 count);
 
-    s32 func_0021E160(u32 count);
+    s32 set_battle_options(u32 count);
 
-    s32 func_00212FC0(u32 count);
+    s32 ignore_opcode_ae(u32 count);
 
-    s32 func_00212FD0(u32 count);
+    s32 ignore_opcode_9b(u32 count);
 
     /**
      * @brief Flush the sound queue when a track is selected, then remember the selected track.
@@ -545,21 +550,21 @@ typedef struct FieldScriptCommandState
      */
     s32 select_music_track(u32 count);
 
-    s32 func_00212FE0(u32 count);
+    s32 ignore_opcode_15(u32 count);
 
-    s32 func_00212FF0(u32 count);
+    s32 ignore_opcode_16(u32 count);
 
-    s32 func_00213000(u32 count);
+    s32 ignore_opcode_17(u32 count);
 
-    s32 func_0021E1C0(u32 count);
+    s32 set_scripted_battle_music(u32 count);
 
-    s32 func_00213010(u32 count);
+    s32 ignore_opcode_b4(u32 count);
 
-    s32 func_00213020(u32 count);
+    s32 ignore_opcode_a3(u32 count);
 
-    s32 func_00213030(u32 count);
+    s32 ignore_opcode_26(u32 count);
 
-    s32 func_0021E1E0(u32 count);
+    s32 set_battle_music(u32 count);
 
     /**
      * @brief Read the script's music fade time and start the default track with it.
@@ -568,19 +573,19 @@ typedef struct FieldScriptCommandState
      */
     s32 start_default_track(u32 count);
 
-    s32 func_00213040(u32 count);
+    s32 ignore_opcode_27(u32 count);
 
-    s32 func_00213050(u32 count);
+    s32 ignore_opcode_28(u32 count);
 
-    s32 func_00213060(u32 count);
+    s32 ignore_opcode_cf(u32 count);
 
-    s32 func_00213070(u32 count);
+    s32 ignore_opcode_df(u32 count);
 
-    s32 func_00213080(u32 count);
+    s32 ignore_opcode_e9(u32 count);
 
-    s32 func_00213090(u32 count);
+    s32 ignore_opcode_f9(u32 count);
 
-    s32 func_002130A0(u32 count);
+    s32 ignore_opcode_33(u32 count);
 
     /**
      * @brief Read a music track and a fade time from the script and switch to the track.
@@ -589,218 +594,218 @@ typedef struct FieldScriptCommandState
      */
     s32 switch_music(u32 count);
 
-    s32 func_002130B0(u32 count);
+    s32 ignore_opcode_34(u32 count);
 
-    s32 func_002130C0(u32 count);
+    s32 ignore_opcode_35(u32 count);
 
-    s32 func_002130D0(u32 count);
+    s32 ignore_opcode_d1(u32 count);
 
-    s32 func_002130F0(u32 count);
+    s32 ignore_opcode_e3(u32 count);
 
-    s32 func_00213100(u32 count);
+    s32 ignore_opcode_ed(u32 count);
 
-    s32 func_00213110(u32 count);
+    s32 ignore_opcode_f6(u32 count);
 
-    s32 func_00213120(u32 count);
+    s32 ignore_opcode_a7(u32 count);
 
-    s32 func_00213130(u32 count);
+    s32 ignore_opcode_3b(u32 count);
 
-    s32 func_00213140(u32 count);
+    s32 ignore_opcode_49(u32 count);
 
-    s32 func_00213150(u32 count);
+    s32 ignore_opcode_4c(u32 count);
 
-    s32 func_0021E310(u32 count);
+    s32 set_battle_area(u32 count);
 
-    s32 func_00213160(u32 count);
+    s32 ignore_opcode_50(u32 count);
 
-    s32 func_00213170(u32 count);
+    s32 ignore_opcode_7e(u32 count);
 
-    s32 func_00213180(u32 count);
+    s32 ignore_opcode_7f(u32 count);
 
-    s32 func_00213190(u32 count);
+    s32 ignore_opcode_4f(u32 count);
 
-    s32 func_002131A0(u32 count);
+    s32 ignore_opcode_4e(u32 count);
 
-    s32 func_002131B0(u32 count);
+    s32 ignore_opcode_4d(u32 count);
 
-    s32 func_002131C0(u32 count);
+    s32 ignore_opcode_78(u32 count);
 
-    s32 func_002131D0(u32 count);
+    s32 ignore_opcode_51(u32 count);
 
-    s32 func_002131E0(u32 count);
+    s32 ignore_opcode_52(u32 count);
 
-    s32 func_002131F0(u32 count);
+    s32 ignore_opcode_76(u32 count);
 
-    s32 func_00213200(u32 count);
+    s32 ignore_opcode_77(u32 count);
 
-    s32 func_00213210(u32 count);
+    s32 ignore_opcode_79(u32 count);
 
-    s32 func_00213220(u32 count);
+    s32 ignore_opcode_7a(u32 count);
 
-    s32 func_00213230(u32 count);
+    s32 ignore_opcode_83(u32 count);
 
-    s32 func_00213240(u32 count);
+    s32 ignore_opcode_84(u32 count);
 
-    s32 func_00213250(u32 count);
+    s32 ignore_opcode_37(u32 count);
 
-    s32 func_00213260(u32 count);
+    s32 ignore_opcode_a0(u32 count);
 
-    s32 func_00213270(u32 count);
+    s32 ignore_opcode_92(u32 count);
 
-    s32 func_00213280(u32 count);
+    s32 ignore_opcode_93(u32 count);
 
-    s32 func_00213290(u32 count);
+    s32 ignore_opcode_94(u32 count);
 
-    s32 func_002132A0(u32 count);
+    s32 ignore_opcode_95(u32 count);
 
-    s32 func_002132B0(u32 count);
+    s32 ignore_opcode_9a(u32 count);
 
-    s32 func_002132C0(u32 count);
+    s32 ignore_opcode_c1(u32 count);
 
-    s32 func_002132D0(u32 count);
+    s32 ignore_opcode_9c(u32 count);
 
-    s32 func_002132E0(u32 count);
+    s32 ignore_opcode_d0(u32 count);
 
-    s32 func_002132F0(u32 count);
+    s32 ignore_opcode_e5(u32 count);
 
-    s32 func_00213300(u32 count);
+    s32 ignore_opcode_3a(u32 count);
 
-    s32 func_00213310(u32 count);
+    s32 ignore_opcode_39(u32 count);
 
-    s32 func_00213320(u32 count);
+    s32 ignore_opcode_5b(u32 count);
 
-    s32 func_00213330(u32 count);
+    s32 ignore_opcode_05(u32 count);
 
-    s32 func_00213340(u32 count);
+    s32 ignore_opcode_0a(u32 count);
 
-    s32 func_00213350(u32 count);
+    s32 ignore_opcode_7b(u32 count);
 
-    s32 func_00213360(u32 count);
+    s32 ignore_opcode_7c(u32 count);
 
-    s32 func_00213370(u32 count);
+    s32 ignore_opcode_7d(u32 count);
 
-    s32 func_00213380(u32 count);
+    s32 ignore_opcode_85(u32 count);
 
-    s32 func_00213390(u32 count);
+    s32 ignore_opcode_86(u32 count);
 
-    s32 func_002133A0(u32 count);
+    s32 ignore_opcode_88(u32 count);
 
-    s32 func_002133B0(u32 count);
+    s32 ignore_opcode_96(u32 count);
 
-    s32 func_002133C0(u32 count);
+    s32 ignore_opcode_97(u32 count);
 
-    s32 func_002133D0(u32 count);
+    s32 ignore_opcode_bd(u32 count);
 
-    s32 func_002133E0(u32 count);
+    s32 ignore_opcode_9d(u32 count);
 
-    s32 func_002133F0(u32 count);
+    s32 ignore_opcode_c8(u32 count);
 
-    s32 func_00213400(u32 count);
+    s32 ignore_opcode_c9(u32 count);
 
-    s32 func_00213410(u32 count);
+    s32 ignore_opcode_ca(u32 count);
 
-    s32 func_00213420(u32 count);
+    s32 ignore_opcode_d6(u32 count);
 
-    s32 func_00213430(u32 count);
+    s32 ignore_opcode_e7(u32 count);
 
-    s32 func_00213440(u32 count);
+    s32 ignore_opcode_e8(u32 count);
 
-    s32 func_00213450(u32 count);
+    s32 ignore_opcode_ee(u32 count);
 
-    s32 func_00213460(u32 count);
+    s32 ignore_opcode_ef(u32 count);
 
-    s32 func_00213470(u32 count);
+    s32 ignore_opcode_f7(u32 count);
 
-    s32 func_00213480(u32 count);
+    s32 ignore_opcode_f8(u32 count);
 
-    s32 func_00213490(u32 count);
+    s32 ignore_opcode_fb(u32 count);
 
-    s32 func_002134A0(u32 count);
+    s32 ignore_opcode_38(u32 count);
 
-    s32 func_002134B0(u32 count);
+    s32 ignore_opcode_5f(u32 count);
 
-    s32 func_002134C0(u32 count);
+    s32 ignore_opcode_71(u32 count);
 
-    s32 func_002134D0(u32 count);
+    s32 ignore_opcode_72(u32 count);
 
-    s32 func_002134E0(u32 count);
+    s32 ignore_opcode_73(u32 count);
 
-    s32 func_002134F0(u32 count);
+    s32 ignore_opcode_74(u32 count);
 
-    s32 func_00213500(u32 count);
+    s32 ignore_opcode_75(u32 count);
 
-    s32 func_00213510(u32 count);
+    s32 ignore_opcode_60(u32 count);
 
-    s32 func_00213520(u32 count);
+    s32 ignore_opcode_61(u32 count);
 
-    s32 func_00213530(u32 count);
+    s32 ignore_opcode_4a(u32 count);
 
-    s32 func_00213540(u32 count);
+    s32 ignore_opcode_45(u32 count);
 
-    s32 func_00213550(u32 count);
+    s32 ignore_opcode_47(u32 count);
 
-    s32 func_00213560(u32 count);
+    s32 ignore_opcode_da(u32 count);
 
-    s32 func_00213570(u32 count);
+    s32 ignore_opcode_cb(u32 count);
 
-    s32 func_00213580(u32 count);
+    s32 ignore_opcode_98(u32 count);
 
-    s32 func_00213590(u32 count);
+    s32 ignore_opcode_c2(u32 count);
 
-    s32 func_002135A0(u32 count);
+    s32 ignore_opcode_c3(u32 count);
 
-    s32 func_002135B0(u32 count);
+    s32 ignore_opcode_c4(u32 count);
 
-    s32 func_002135C0(u32 count);
+    s32 ignore_opcode_c7(u32 count);
 
-    s32 func_002135D0(u32 count);
+    s32 ignore_opcode_d2(u32 count);
 
-    s32 func_002135E0(u32 count);
+    s32 ignore_opcode_d3(u32 count);
 
-    s32 func_002135F0(u32 count);
+    s32 ignore_opcode_d4(u32 count);
 
-    s32 func_00213600(u32 count);
+    s32 ignore_opcode_d7(u32 count);
 
-    s32 func_00213610(u32 count);
+    s32 ignore_opcode_dc(u32 count);
 
     /**
-     * @brief Run func_00218D80 with the next script word and, when a second word follows, its value as a float.
+     * @brief Recover or check the party with the next script word's bits and, when a second word follows, its amount.
      * @param count Number of command operand words.
      * @return Always 1.
      */
-    s32 func_0021B740(u32 count);
+    s32 recover_party_command(u32 count);
 
-    s32 func_00213620(u32 count);
+    s32 ignore_opcode_dd(u32 count);
 
-    s32 func_00213630(u32 count);
+    s32 ignore_opcode_de(u32 count);
 
-    s32 func_00213640(u32 count);
+    s32 ignore_opcode_ea(u32 count);
 
-    s32 func_00213650(u32 count);
+    s32 ignore_opcode_eb(u32 count);
 
-    s32 func_00213660(u32 count);
+    s32 ignore_opcode_f5(u32 count);
 
-    s32 func_00213670(u32 count);
+    s32 ignore_opcode_5c(u32 count);
 
-    s32 func_00213680(u32 count);
+    s32 ignore_opcode_5e(u32 count);
 
     /**
-     * @brief Undo func_0021B910: run func_0021B9F0 for each stored character, re-equip the party characters without one,
-     * restore the settings byte unk21 and run func_0021BD60.
+     * @brief Undo save_party: move each saved character back into its party slot, re-equip the party characters
+     * without one, restore the settings byte unk21 and revive the party.
      * @param count Number of command operand words.
      * @return Always 1.
      */
     s32 restore_party(u32 count);
 
-    s32 func_00213690(u32 count);
+    s32 ignore_opcode_d8(u32 count);
 
-    s32 func_002136A0(u32 count);
+    s32 ignore_opcode_d9(u32 count);
 
-    s32 func_002136B0(u32 count);
+    s32 ignore_opcode_e4(u32 count);
 
-    s32 func_002136C0(u32 count);
+    s32 ignore_opcode_fa(u32 count);
 
-    s32 func_002136D0(u32 count);
+    s32 ignore_opcode_db(u32 count);
 
     /**
      * @brief Once per script, store the party's character IDs in variables 32 to 39 and the settings byte unk21.
@@ -810,18 +815,19 @@ typedef struct FieldScriptCommandState
     s32 save_party(u32 count);
 
     /**
-     * @brief Run func_0021B9F0 with the next two script words and refresh the character state when it succeeds.
+     * @brief Move the character in the second script word into the party slot in the first, refreshing the character
+     *        state when they swapped.
      * @param count Number of command operand words.
      * @return Always 1.
      */
     s32 swap_party_character(u32 count);
 
     /**
-     * @brief Run func_0021C140 for the inventor slot in the next script word and clear its inventor state.
+     * @brief Take the character in the next script word (1 to 10) out of the party and clear its inventor state.
      * @param count Number of command operand words.
      * @return Always 1.
      */
-    s32 release_inventor(u32 count);
+    s32 remove_character_from_party(u32 count);
 
     /**
      * @brief Pop the operands of the next script word's operator and push its result.
@@ -843,9 +849,9 @@ typedef struct FieldScriptCommandState
     /**
      * @brief Add the character to the first free party slot, restoring its stored inventor record when there is one or
      * setting it up fresh otherwise, then refresh the character state if the first three slots changed.
-     * @param slot Character ID to add.
+     * @param character_id Character to add.
      */
-    void add_to_party(s32 slot);
+    void add_to_party(s32 character_id);
 
     /**
      * @brief Wait while the keyed callback or a matching scene-resource loader is still busy.
@@ -896,7 +902,7 @@ typedef struct FieldScriptCommandState
      * @param count Operand count supplied by the dispatcher; unused.
      * @return Always 0.
      */
-    s32 pop_float_and_words(u32 count);
+    s32 pop_call_frame(u32 count);
 
     /**
      * @brief Store the result of the two-word resident-flag check as the script result.
@@ -926,7 +932,7 @@ typedef struct FieldScriptCommandState
     s32 request_resource(u32 count);
 
     /**
-     * @brief Add a FieldClass15A570 effect placed, rotated and set up from the script's float arguments.
+     * @brief Add a FieldFountainEffect effect placed, rotated and set up from the script's float arguments.
      * @return Always 1.
      */
     s32 add_rotated_effect();
@@ -982,9 +988,9 @@ typedef struct FieldScriptCommandState
      * @brief Take the character out of the party: reset its stored inventor copies, store it in the first free inventor
      * slot, then, if no active character is left in the first three slots, move character 1 (or the first other active
      * one) into slot 0 and refresh the character state.
-     * @param slot Character ID to remove.
+     * @param character_id Character to remove.
      */
-    void remove_from_party(s32 slot);
+    void remove_from_party(s32 character_id);
 
     /**
      * @brief Set, clear and read a game flag, or add or remove items of a type.
@@ -1003,7 +1009,7 @@ typedef struct FieldScriptCommandState
 
     /**
      * @brief Write a script variable word or packed runtime flag.
-     * @param key Encoded storage selector and index, or 0xFFFF for the current word.
+     * @param key Storage kind in the top nibble and index in the low 12 bits, or 0xFFFF for the result.
      * @param value Value to write; packed flags use its truth value.
      */
     void write_script_variable(s32 key, u32 value);
@@ -1014,19 +1020,19 @@ typedef struct FieldScriptCommandState
      * @param count Number of argument words.
      * @return Always 1.
      */
-    s32 start_update_callback(u32 count);
+    s32 change_map(u32 count);
 
     u8 unk00[0x14];
-    float unk14;
+    float delay;
     u8 unk18[0x40C];
-    u32 unk424;
-    u32 unk428[40];
-    unsigned char unk4C8_0 : 1;
-    unsigned char unk4C8_1 : 1;
+    u32 result;
+    u32 variables[40];
+    unsigned char event_mode : 1;
+    unsigned char party_saved : 1;
     unsigned char unk4C8_2 : 6;
     u8 unk4C9[0x7B];
-    FieldScriptData* unk544;
-    const u32* unk548;
+    FieldScriptData* script_data;
+    const u32* current;
 } FieldScriptCommandState;
 
 /**
@@ -1070,12 +1076,12 @@ s32 init_actor_from_script(FieldScriptCursorU32* cursor, FieldCharacterActor* ac
 s32 create_actor_after_previous(FieldScriptCursorU32* cursor, u32 count);
 
 /**
- * @brief Queue an actor command with optional byte and scalar settings.
+ * @brief Queue a restart of the selected actor's motion track with an optional setting byte and scalar.
  * @param cursor Script operands.
  * @param count Operand count.
  * @return Always one.
  */
-s32 queue_actor_command(FieldScriptCursorU32* cursor, u32 count);
+s32 queue_start_track(FieldScriptCursorU32* cursor, u32 count);
 
 /**
  * @brief Reset the actor command queue and attached scalar track.
@@ -1089,7 +1095,7 @@ s32 reset_actor_command_queue(FieldScriptCursorU32* cursor);
  * @param cursor Script cursor supplying the callback scalar and receiving the wait value.
  * @return Always one.
  */
-s32 queue_callback_while_pending(FieldScriptCursorU32* cursor);
+s32 wait_for_actor_commands(FieldScriptCursorU32* cursor);
 
 /**
  * @brief Clear the actor command queue and mark its state flag when required.
@@ -1098,32 +1104,32 @@ s32 queue_callback_while_pending(FieldScriptCursorU32* cursor);
 void clear_actor_command_queue(FieldActorCommandState* actor);
 
 /**
- * @brief Apply a script flag to the selected resident entries.
+ * @brief Show or hide the models of every enemy actor, as the operand's bit 0 says.
  * @param cursor Script flag operand.
  * @return One.
  */
-s32 apply_flag_to_selected(FieldScriptCursorU32* cursor);
+s32 set_enemy_models_visible(FieldScriptCursorU32* cursor);
 
 /**
  * @brief Queue the selected channel with a script value and flags.
  * @param cursor Script operands and channel selection.
  * @return One.
  */
-s32 queue_selected_channel(FieldScriptCursorU32* cursor);
+s32 queue_entry_fast_forward(FieldScriptCursorU32* cursor);
 
 /**
- * @brief Apply a script flag to each selected resident entry.
+ * @brief Show or hide every enemy actor, as the operand's bit 0 says.
  * @param cursor Script flag operand.
  * @return One.
  */
-s32 apply_flag_to_each_selected(FieldScriptCursorU32* cursor);
+s32 set_enemies_visible(FieldScriptCursorU32* cursor);
 
 /**
- * @brief Queue the resource-key setting on the selected object.
+ * @brief Queue enabling or disabling a named scene entry of the selected actor.
  * @param cursor Script operands and selection.
  * @return One.
  */
-s32 queue_resource_key(FieldScriptCursorU32* cursor);
+s32 queue_enable_scene_entry(FieldScriptCursorU32* cursor);
 
 /**
  * @brief Wait while the selected actor has command-list activity.
@@ -1133,39 +1139,39 @@ s32 queue_resource_key(FieldScriptCursorU32* cursor);
 s32 wait_for_actor(FieldScriptCursorU32* cursor);
 
 /**
- * @brief Queue a wait command on the selected actor.
+ * @brief Queue a wait for the selected actor's alpha fade.
  * @param cursor Actor selection.
  * @return One.
  */
-s32 queue_wait(FieldScriptCursorU32* cursor);
+s32 queue_wait_alpha_fade(FieldScriptCursorU32* cursor);
 
 /**
- * @brief Queue scalar interpolation on the selected actor.
+ * @brief Queue an alpha fade for the selected actor.
  * @param cursor Script operands and actor selection.
  * @return One.
  */
-s32 queue_scalar_interpolation(FieldScriptCursorU32* cursor);
+s32 queue_alpha_fade(FieldScriptCursorU32* cursor);
 
 /**
- * @brief Queue a script word on the selected object.
+ * @brief Queue a light mask change on the selected actor.
  * @param cursor Script operand and object selection.
  * @return One.
  */
-s32 queue_script_word(FieldScriptCursorU32* cursor);
+s32 queue_set_light_mask(FieldScriptCursorU32* cursor);
 
 /**
- * @brief Queue an actor removal request and set its state bit.
+ * @brief Queue removal of the selected actor and keep it unloaded meanwhile.
  * @param cursor Actor selection.
  * @return One.
  */
-s32 queue_actor_removal(FieldScriptCursorU32* cursor);
+s32 queue_remove_actor(FieldScriptCursorU32* cursor);
 
 /**
- * @brief Queue an unsigned script timer on the selected actor.
+ * @brief Queue a delay on the selected actor's command list.
  * @param cursor Actor selection and timer operand.
  * @return One.
  */
-s32 queue_timer(FieldScriptCursorU32* cursor);
+s32 queue_delay(FieldScriptCursorU32* cursor);
 
 /**
  * @brief Create an actor at script coordinates or a matching resident position.
@@ -1205,33 +1211,33 @@ s32 fill_actor_resource_slots(FieldScriptCursorU32* cursor, u32 count);
 s32 remove_resource_entries(FieldScriptCursorU32* cursor, u32 count);
 
 /**
- * @brief Copy script words into a command and append it to the selected receiver.
+ * @brief Queue appending the operand track keys (ten words each) to the selected actor's motion track.
  * @param cursor Script operands and selection.
  * @param word_count Number of words to copy.
  * @return One.
  */
-s32 append_command(FieldScriptCursorU32* cursor, s32 word_count);
+s32 queue_append_track_keys(FieldScriptCursorU32* cursor, s32 word_count);
 
 /**
- * @brief Copy the current float operand to two receiver objects.
- * @param cursor Operand cursor.
- * @return One.
+ * @brief Store the script float in both of the selected actor's foot placements.
+ * @param cursor Script operands.
+ * @return Always one.
  */
-s32 func_001F2070(FieldScriptCursorF32* cursor);
+s32 set_foot_value(FieldScriptCursorF32* cursor);
 
 /**
- * @brief Add the current cursor object to the resident list.
- * @param cursor Cursor used to fetch the object.
- * @return One.
+ * @brief Detach the selected object from the object manager and release it.
+ * @param cursor Script cursor selecting the object.
+ * @return Always one.
  */
-s32 func_001F7B40(void* cursor);
+s32 remove_selected_object(void* cursor);
 
 /**
- * @brief Store the current float operand in the receiver.
- * @param cursor Operand cursor.
- * @return One.
+ * @brief Set the selected actor's turn duration scale.
+ * @param cursor Script operands.
+ * @return Always one.
  */
-s32 func_001F23E0(FieldScriptCursorF32* cursor);
+s32 set_turn_duration_scale(FieldScriptCursorF32* cursor);
 
 /**
  * @brief Reset request slots, counts, and the completion callback.
@@ -1245,7 +1251,7 @@ void field_reset_scene_resource_requests(FieldRecords* state);
  * @param object Receiver of the call.
  * @return One.
  */
-s32 func_001F2EE0(void* object);
+s32 ignore_script_command(void* object);
 
 /**
  * @brief Copy the current script operand to the shared word and field context.
@@ -1260,64 +1266,65 @@ s32 func_001F2EB0(FieldScriptCursorU32* cursor, u32 count);
  * @param cursor Operand cursor.
  * @return One.
  */
-s32 func_001F2EF0(FieldScriptCursorS8* cursor);
+s32 set_actor_dangling_slots(FieldScriptCursorS8* cursor);
 
 /**
- * @brief Process a sentinel or a sequence of integer operands.
- * @param cursor Operand cursor.
- * @param count Maximum number of operands to process.
- * @return One.
+ * @brief Load an alternative model for each operand on the selected character, or release its attached resources
+ * when the first operand is -1.
+ * @param cursor Script operands.
+ * @param count Number of operand words.
+ * @return Always one.
  */
-s32 func_001F3120(FieldScriptCursorS32* cursor, u32 count);
+s32 load_alternative_models(FieldScriptCursorS32* cursor, u32 count);
 
 /**
- * @brief Store the low byte of the current operand.
- * @param cursor Operand cursor.
- * @return One.
+ * @brief Set the selected character's step sound kind.
+ * @param cursor Script operands.
+ * @return Always one.
  */
-s32 func_001F4840(FieldScriptCursorS32* cursor);
+s32 set_step_sound_kind(FieldScriptCursorS32* cursor);
 
 /**
- * @brief Set or clear receiver flags from two operands.
- * @param cursor Operand cursor.
- * @return One.
+ * @brief Set or clear the mask in the selected actor's tint flags, as the second operand's bit 0 says.
+ * @param cursor Script operands.
+ * @return Always one.
  */
-s32 func_001F49C0(FieldScriptCursorU32* cursor);
+s32 set_tint_flags(FieldScriptCursorU32* cursor);
 
 /**
- * @brief Copy three components and flags from the receiver to the cursor.
- * @param cursor Destination cursor.
- * @return One.
+ * @brief Store the selected object's position and object id in the script's vector result.
+ * @param cursor Script state receiving the vector.
+ * @return Always one.
  */
-s32 func_001F4CA0(FieldScriptVec* cursor);
+s32 store_selected_position(FieldScriptVec* cursor);
 
 /**
  * @brief Copy a receiver word and run the copy helper.
  * @param destination Destination receiver.
  * @param source Source receiver.
  */
-void func_001F8C40(FieldWordAt210* destination, const FieldWordAt210* source);
+void copy_look_at_transform_state(FieldWordAt210* destination, const FieldWordAt210* source);
 
 /**
  * @brief Find the subobject at offset 0x1D0.
  * @param object Containing object.
  * @return Subobject address.
  */
-void* func_001F8C60(void* object);
+void* transform_offset_translation(void* object);
 
 /**
  * @brief Find the subobject at offset 0x1E0.
  * @param object Containing object.
  * @return Subobject address.
  */
-void* func_001F8C70(void* object);
+void* transform_offset_rotation(void* object);
 
 /**
  * @brief Find the subobject at offset 0x1F0.
  * @param object Containing object.
  * @return Subobject address.
  */
-void* func_001F8C80(void* object);
+void* transform_offset_scale(void* object);
 
 /**
  * @brief Load the selected character and animation resources.
@@ -1327,16 +1334,16 @@ void* func_001F8C80(void* object);
  * @param mode Select synchronous loading when nonzero.
  * @return One when loading succeeds and the resident state permits it, otherwise zero.
  */
-u8 load_character_resources(FieldResourceList14* object, s32 character_key, s32 animation_key, u8 mode);
+u8 load_character_resources(FieldArchiveListView* object, s32 character_key, s32 animation_key, u8 mode);
 
 /**
- * @brief Destroy every listed object whose two words and key all match.
+ * @brief Destroy every listed object whose resource kind, resource key and key all match.
  * @param object Resource list to walk.
- * @param first Word to match at 0x1C.
- * @param second Word to match at 0x20.
+ * @param kind Resource kind to match.
+ * @param resource_key Resource key to match.
  * @param key Key to match.
  */
-void destroy_matching_listed(FieldResourceList14* object, u32 first, u32 second, u32 key);
+void destroy_matching_listed(FieldArchiveListView* object, u32 kind, u32 resource_key, u32 key);
 
 /**
  * @brief Set the actor's rotation, aim its facing along the rotated z axis, and optionally interpolate the turn.
@@ -1372,7 +1379,7 @@ void load_alternative_model(FieldCharacterActor* actor, u32 key);
  * @param object Receiver holding the byte and flag.
  * @param value Signed byte to store.
  */
-void func_00232090(FieldObject232090* object, s8 value);
+void set_dangling_slot_count(FieldCharacterSlotsView* object, s8 value);
 
 /**
  * @brief Create and register the field's singleton effect objects that don't exist yet.
@@ -1523,20 +1530,20 @@ public:
     u8 unk2c;
     u8 request_count;
     u8 current_request;
-    u8 unk2f;
+    u8 keep_buffer;
     u8 unk30_0 : 1;
     u8 callback_ready : 1;
     u8 unk30_2_7 : 6;
 };
 
 /** Partial queue object with the native 1507A0 virtual interface. */
-class FieldClass1507A0 : public FieldListObject
+class FieldScriptAttachment : public FieldListObject
 {
 public:
     /** @brief Clear the queue state word. */
-    FieldClass1507A0()
+    FieldScriptAttachment()
     {
-        unk18 = 0;
+        key = 0;
     }
 
     /**
@@ -1552,7 +1559,7 @@ public:
      */
     static void operator delete(void* object);
 
-    virtual ~FieldClass1507A0()
+    virtual ~FieldScriptAttachment()
     {
     }
 
@@ -1560,14 +1567,14 @@ public:
     virtual void release();
 
     u8 unk14[4];
-    u32 unk18;
+    u32 key;
 };
 
 /** Partial queue object whose callback examines resident entries. */
-class FieldClass150650 : public FieldClass1507A0
+class FieldWaitActorCommandsTask : public FieldScriptAttachment
 {
 public:
-    virtual ~FieldClass150650();
+    virtual ~FieldWaitActorCommandsTask();
 
     /** @brief Unlink and add this object to the resident queue. */
     virtual void release();
@@ -1579,7 +1586,7 @@ public:
 };
 
 /** Small callback object storing three byte flags and a word. */
-class FieldClass150630 : public FieldListObject
+class FieldDisplayEffectRequest : public FieldListObject
 {
 public:
     /**
@@ -1595,7 +1602,7 @@ public:
      */
     static void operator delete(void* object);
 
-    virtual ~FieldClass150630();
+    virtual ~FieldDisplayEffectRequest();
 
     /**
      * @brief Report this object's default list kind.
@@ -1610,10 +1617,10 @@ public:
     virtual void update();
 
     u8 unk14[4];
-    u8 unk18;
+    u8 enabled;
     u8 unk19;
     u8 unk1a;
-    s32 unk1c;
+    s32 level;
 };
 
 /** Partial objects used by field helpers. */

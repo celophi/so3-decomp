@@ -15,17 +15,18 @@
 #include "overlays/lib/matrix_vu0.h"
 #include "overlays/lib/quaternion.h"
 
-/** List object whose halfword at 0x6A holds a hidden bit. */
+/** List object with its draw flags. */
 struct FieldFlagTarget : public FieldListObject
 {
     u8 unk14[0x56];
     u16 flags;
 };
 
-struct FieldItem10Flags {
-    s8 unk0_1 : 2;
-    u8 unk2 : 1;
-    u8 unk3 : 1;
+/** What a reflection part copies and how. */
+struct FieldReflectionPartState {
+    s8 copy_kind : 2;
+    u8 is_model : 1;
+    u8 is_physique : 1;
     u8 unk4_7 : 4;
 
     /**
@@ -34,37 +35,48 @@ struct FieldItem10Flags {
      */
     s32 mode() const
     {
-        return unk0_1;
+        return copy_kind;
     }
 };
 
-struct FieldItem10 {
+/** One part of a reflection: the source scene entry and its copy. */
+struct FieldReflectionPart {
     FieldFlagTarget* target;
     void* handle;
     s32 index;
-    FieldItem10Flags state;
+    FieldReflectionPartState state;
     u8 pad0d[3];
 };
 
-struct FieldListAC { u8 pad[0xA4]; FieldItem10* items; s32 count; };
+struct FieldReflectionView { u8 pad[0xA4]; FieldReflectionPart* items; s32 count; };
 
-/** Model drawn only while its source is ready, with vtables D_150FE0 and D_151094 in main data. */
-class FieldClass150FE0 : public LibClass1788B0
+/** type_id values of the reflection's model copies. */
+enum
+{
+    REFLECTION_MODEL_TYPE = 0x4007,
+    REFLECTION_SHADOW_MODEL_TYPE = 0x4008
+};
+
+/**
+ * Reflection's copy of a shadow model, drawn only while the reflection is shown, with vtables D_150FE0 and D_151094 in
+ * main data.
+ */
+class FieldReflectionShadowModel : public LibClass1788B0
 {
 public:
-    /** @brief Mark the model as a field copy with no source yet. */
-    FieldClass150FE0()
+    /** @brief Mark the model as a reflection copy with no reflection yet. */
+    FieldReflectionShadowModel()
     {
-        unk870 = 0;
-        unk880.set_identity();
-        type_id = 0x4008;
+        reflection = 0;
+        mirror_matrix.set_identity();
+        type_id = REFLECTION_SHADOW_MODEL_TYPE;
     }
 
     /** @brief Destroy the model. */
-    virtual ~FieldClass150FE0();
+    virtual ~FieldReflectionShadowModel();
 
     /**
-     * @brief Build the model's packet when the shared model has a resource and the source is ready.
+     * @brief Build the model's packet when the shared model has a resource and the reflection is shown.
      * @param matrix Camera the model is drawn with.
      * @param context Draw context.
      */
@@ -79,16 +91,16 @@ public:
      */
     virtual void func_004C8860(s32 index, void* matrix, void* context, float scale);
 
-    void* unk870;
+    void* reflection;
     u8 unk874[0xC];
-    LibMatrix44Value unk880;
+    LibMatrix44Value mirror_matrix;
 };
 
 // TODO: The original calls the LibClass1788B0 destructor here instead of inlining it like Lib does.
 #pragma push
 #pragma dont_inline on
 /** @brief Destroy the model. */
-FieldClass150FE0::~FieldClass150FE0()
+FieldReflectionShadowModel::~FieldReflectionShadowModel()
 {
 }
 #pragma pop
@@ -164,7 +176,7 @@ static inline float scaled(float scale, float value)
  * @param context Context.
  * @param scale Light weight scale.
  */
-void FieldClass150FE0::func_004C8860(s32 index, void* matrix, void* context, float scale)
+void FieldReflectionShadowModel::func_004C8860(s32 index, void* matrix, void* context, float scale)
 {
     LibModel* caster = unk838;
     LibShadowLightList* lights = &caster->shadow_lights;
@@ -275,13 +287,13 @@ void FieldClass150FE0::func_004C8860(s32 index, void* matrix, void* context, flo
     if (light->kind & 3)
     {
         FieldVec4B position = *reinterpret_cast<const FieldVec4B*>(&light->position);
-        position = func_004CF6C0(unk880, reinterpret_cast<const FieldVec4A&>(position));
+        position = func_004CF6C0(mirror_matrix, reinterpret_cast<const FieldVec4A&>(position));
         lib_build_projective_shadow_matrix(&projection, (const FieldVec4A*)&position, (const FieldVec4A*)&plane);
     }
     else
     {
         FieldVec4B direction = *reinterpret_cast<const FieldVec4B*>(&light->direction);
-        direction = func_004CF6C0(unk880, reinterpret_cast<const FieldVec4A&>(direction));
+        direction = func_004CF6C0(mirror_matrix, reinterpret_cast<const FieldVec4A&>(direction));
         lib_build_directional_shadow_matrix(&projection, (const FieldVec4A*)&direction, (const FieldVec4A*)&plane);
     }
 
@@ -349,23 +361,23 @@ void FieldClass150FE0::func_004C8860(s32 index, void* matrix, void* context, flo
 }
 
 /**
- * @brief Build the model's packet when the shared model has a resource and the source is ready.
+ * @brief Build the model's packet when the shared model has a resource and the reflection is shown.
  * @param matrix Camera the model is drawn with.
  * @param context Draw context.
  */
-void FieldClass150FE0::build_packet(const void* matrix, void* context)
+void FieldReflectionShadowModel::build_packet(const void* matrix, void* context)
 {
-    if (unk838->resource && static_cast<FieldShadowObject*>(unk870)->follow_ground())
+    if (unk838->resource && static_cast<FieldReflectionObject*>(reflection)->update_reflection())
     {
         LibClass1788B0::build_packet(matrix, context);
     }
 }
 
 /**
- * @brief Set the blend mode, then apply it and the modulation color to every active item's model.
+ * @brief Set the blend mode, then apply it and the object's color to every model part.
  * @param arg New blend mode, or -1 to keep the current one.
  */
-void FieldShadowObject::apply_blend_mode(void* arg)
+void FieldReflectionObject::apply_blend_mode(void* arg)
 {
     if ((s32)arg != -1)
     {
@@ -374,11 +386,11 @@ void FieldShadowObject::apply_blend_mode(void* arg)
 
     for (int i = 0; i < count; i++)
     {
-        if (items[i].state.unk2)
+        if (items[i].state.is_model)
         {
             LibColorModel* model = reinterpret_cast<LibColorModel*>(items[i].target);
 
-            if (model->type_id == 0x4008)
+            if (model->type_id == REFLECTION_SHADOW_MODEL_TYPE)
             {
                 static_cast<LibClass1788B0*>(model)->unk834 = color.w;
             }
@@ -393,44 +405,49 @@ void FieldShadowObject::apply_blend_mode(void* arg)
 }
 
 /**
- * @brief Show or hide the targets of the active items with a mode.
- * @param enable Nonzero clears the targets' hidden bit; zero sets it.
+ * @brief Show or hide the model parts that copy shadow models.
+ * @param enable Nonzero to show.
  */
-void FieldShadowObject::set_models_visible(u8 enable)
+void FieldReflectionObject::set_models_visible(u8 enable)
 {
     for (int i = 0; i < count; i++)
     {
-        if (items[i].state.unk2 && items[i].state.mode())
+        if (items[i].state.is_model && items[i].state.mode())
         {
             FieldFlagTarget* target = items[i].target;
 
             if (enable)
             {
-                target->flags &= ~1;
+                target->flags &= ~LIB_DRAW_HIDDEN;
             }
             else
             {
-                target->flags |= 1;
+                target->flags |= LIB_DRAW_HIDDEN;
             }
         }
     }
 }
 
-void update_marked_target_flags(FieldListAC* object, bool value)
+/**
+ * @brief Show or hide every model part of a reflection.
+ * @param object Reflection.
+ * @param value True to show.
+ */
+void set_reflection_visible(FieldReflectionView* object, bool value)
 {
     for (int i = 0; i < object->count; i++)
     {
-        FieldItem10* item = &object->items[i];
+        FieldReflectionPart* item = &object->items[i];
 
-        if (item->state.unk2)
+        if (item->state.is_model)
         {
             if (value)
             {
-                item->target->flags &= ~1;
+                item->target->flags &= ~LIB_DRAW_HIDDEN;
             }
             else
             {
-                item->target->flags |= 1;
+                item->target->flags |= LIB_DRAW_HIDDEN;
             }
         }
     }
@@ -447,27 +464,26 @@ static inline bool query_missed(const FieldVec4B* query)
 }
 
 /**
- * @brief Once per frame, find the shape the source stands on or in and follow it: on a floor take the source's height
- *        from the floor and flip the scale, on a body copy the body's matrix to the bound transform and mirror the
- *        position in its plane; then copy the source's transforms to the item targets. Without a shape, hide the item
- *        targets again.
- * @return Whether the owner is showing its items.
+ * @brief Once per frame, find the mirror shape the source stands on or in and follow it: on a floor stand on the
+ *        floor upside down, in a wall copy the wall's mirror matrix and mirror the position in its plane; then copy
+ *        the source's transforms to the parts. Without a mirror, hide the model parts again.
+ * @return Whether the reflection is shown.
  */
-s32 FieldShadowObject::follow_ground()
+s32 FieldReflectionObject::update_reflection()
 {
-    if (unkad_0)
+    if (updated)
     {
-        return unkac != 0;
+        return show_state != 0;
     }
 
-    unkad_0 = 1;
+    updated = 1;
     FieldMapObject* focus = static_cast<FieldMapObject*>(g_field_context_ref->context->loader->current_object);
 
     if (focus && focus->shape_channel)
     {
-        FieldUpdateList* list = &static_cast<FieldMapShapeChannel*>(focus->shape_channel)->unk100;
+        FieldUpdateList* list = &static_cast<FieldMapShapeChannel*>(focus->shape_channel)->mirror_nodes;
         FieldPlaneShapeNode* node = reinterpret_cast<FieldPlaneShapeNode*>(list);
-        LibTransform* source = static_cast<LibTransform*>(static_cast<FieldObject*>(unka0)->transform);
+        LibTransform* source = static_cast<LibTransform*>(source_object->transform);
 
         if (!source)
         {
@@ -496,30 +512,30 @@ s32 FieldShadowObject::follow_ground()
 
         if (query.w)
         {
-            switch (unkac)
+            switch (show_state)
             {
             case 0:
-                unkac++;
+                show_state++;
                 break;
             case 1:
                 for (s32 i = 0; i < count; i++)
                 {
-                    if (items[i].state.unk2)
+                    if (items[i].state.is_model)
                     {
-                        items[i].target->flags &= ~1;
+                        items[i].target->flags &= ~LIB_DRAW_HIDDEN;
                     }
                 }
 
-                unkac = 2;
+                show_state = 2;
                 break;
             }
 
-            FieldObject* owner = static_cast<FieldObject*>(unka0);
+            FieldObject* object = source_object;
 
-            if (owner)
+            if (object)
             {
-                rotation = owner->rotation;
-                scale = static_cast<FieldObject*>(unka0)->scale;
+                rotation = object->rotation;
+                scale = source_object->scale;
                 scale_changed = 1;
 
                 switch ((s32)query.w)
@@ -533,15 +549,15 @@ s32 FieldShadowObject::follow_ground()
                     scale.y *= -1.0f;
                     break;
                 case 2:
-                    FieldClass15B270* bound = static_cast<FieldClass15B270*>(transform);
+                    FieldExtraMatrixTransform* bound = static_cast<FieldExtraMatrixTransform*>(transform);
 
                     if (bound)
                     {
-                        bound->unk210.set(hit->unk20);
-                        bound->unk290_0 = 1;
+                        bound->mirror_matrix.set(hit->mirror_matrix);
+                        bound->mirror_enabled = 1;
                         rotation.y *= -1.0f;
                         reinterpret_cast<FieldVec4B&>(position) =
-                            reinterpret_cast<const FieldPlaneOwner60*>(hit)->mirror_point(static_cast<FieldObject*>(unka0)->position);
+                            reinterpret_cast<const FieldPlaneOwner60*>(hit)->mirror_point(source_object->position);
                     }
 
                     break;
@@ -557,84 +573,84 @@ s32 FieldShadowObject::follow_ground()
 
             for (s32 i = 1; i < count; i++)
             {
-                FieldItem10* item = &items[i];
-                FieldItem10Flags* state = &item->state;
+                FieldReflectionPart* item = &items[i];
+                FieldReflectionPartState* state = &item->state;
 
-                if (state->unk2)
+                if (state->is_model)
                 {
                     s32 mode = state->mode();
 
                     switch (mode)
                     {
                     case 1:
-                        const LibMatrix44Value& matrix = hit->unk20;
-                        reinterpret_cast<FieldClass150FE0*>(item->target)->unk880.set(matrix);
+                        const LibMatrix44Value& matrix = hit->mirror_matrix;
+                        reinterpret_cast<FieldReflectionShadowModel*>(item->target)->mirror_matrix.set(matrix);
                         break;
                     }
                 }
                 else
                 {
-                    FieldClass15B270* copy;
-                    FieldClass15B270* target = reinterpret_cast<FieldClass15B270*>(item->target);
+                    FieldExtraMatrixTransform* copy;
+                    FieldExtraMatrixTransform* target = reinterpret_cast<FieldExtraMatrixTransform*>(item->target);
 
                     if (target)
                     {
-                        copy = static_cast<FieldClass15B270*>(item->handle);
+                        copy = static_cast<FieldExtraMatrixTransform*>(item->handle);
 
-                        if (copy && !item->state.unk3)
+                        if (copy && !item->state.is_physique)
                         {
                             target->unk20c = copy->unk20c;
                             func_004DA050(target, copy->unk200);
                             target->set_translation_vector(&copy->translation);
                             target->set_orientation(&copy->orientation);
                             target->set_scale_vector(&copy->scale);
-                            target->unk250.set(copy->unk250);
-                            target->unk290_1 = 1;
+                            target->look_rotation.set(copy->look_rotation);
+                            target->look_enabled = 1;
                             target->transform_dirty = 1;
                         }
                     }
                 }
             }
 
-            return unkac != 0;
+            return show_state != 0;
         }
     }
 
-    if (unkac)
+    if (show_state)
     {
         for (s32 i = 0; i < count; i++)
         {
-            if (items[i].state.unk2)
+            if (items[i].state.is_model)
             {
-                items[i].target->flags |= 1;
+                items[i].target->flags |= LIB_DRAW_HIDDEN;
             }
         }
 
-        unkac = 0;
+        show_state = 0;
     }
 
-    return unkac != 0;
+    return show_state != 0;
 }
 
-/** @brief Run the item helper and clear the pending bit when an item source is present. */
-void FieldShadowObject::update()
+/** @brief Follow the source object once this frame, then allow the next frame's update. */
+void FieldReflectionObject::update()
 {
-    if (unka0)
+    if (source_object)
     {
-        follow_ground();
-        unkad_0 = 0;
+        update_reflection();
+        updated = 0;
     }
 }
 
 /**
- * @brief Add a scene entry and its children to the item table, depth first, skipping unnamed entries and kinds
+ * @brief Add a scene entry and its children to the parts, depth first, skipping unnamed entries and kinds
  * 0x17-0x1E.
  * @param manager Scene whose entries to walk.
  * @param handle Entry to add, or null.
- * @param count Items already in the table.
- * @return Items in the table afterwards.
+ * @param count Parts already added.
+ * @return Parts added afterwards.
  */
-s32 FieldShadowObject::add_entry_tree(LibEntryManager* manager, void* handle, s32 count)
+s32 FieldReflectionObject::add_entry_tree(LibEntryManager* manager, void* handle, s32 count)
 {
     if (!handle)
     {
@@ -664,7 +680,7 @@ s32 FieldShadowObject::add_entry_tree(LibEntryManager* manager, void* handle, s3
     }
 
     items[count].handle = handle;
-    items[count].target = reinterpret_cast<FieldFlagTarget*>(new (0) FieldClass15B270);
+    items[count].target = reinterpret_cast<FieldFlagTarget*>(new (0) FieldExtraMatrixTransform);
     items[count].index = index;
     s32 children = lib_get_entry_child_count(manager, items[count].index);
     count++;
@@ -677,32 +693,32 @@ s32 FieldShadowObject::add_entry_tree(LibEntryManager* manager, void* handle, s3
     return count;
 }
 
-/** Model drawn only while its source is ready, with vtables D_1510F0 and D_1511A4 in main data. */
-class FieldClass1510F0 : public LibModel
+/** Reflection's copy of a model, drawn only while the reflection is shown, with vtables D_1510F0 and D_1511A4 in main data. */
+class FieldReflectionModel : public LibModel
 {
 public:
-    /** @brief Mark the model as a field copy with no source yet. */
-    FieldClass1510F0()
+    /** @brief Mark the model as a reflection copy with no reflection yet. */
+    FieldReflectionModel()
     {
-        unk820 = 0;
-        type_id = 0x4007;
+        reflection = 0;
+        type_id = REFLECTION_MODEL_TYPE;
     }
 
     /** @brief Destroy the model. */
-    virtual ~FieldClass1510F0();
+    virtual ~FieldReflectionModel();
 
     /**
-     * @brief Build the model's packet when the source is ready.
+     * @brief Build the model's packet when the reflection is shown.
      * @param matrix Camera the model is drawn with.
      * @param context Draw context.
      */
     virtual void build_packet(const void* matrix, void* context);
 
-    void* unk820;
+    void* reflection;
     u8 unk824[0xC];
 };
 
-extern const char D_31A830[];
+extern const char g_physique_name[];
 
 // TODO: The game inlines this function into itself four levels deep, so I think auto-inlining was on for it.
 #pragma push
@@ -714,34 +730,34 @@ extern const char D_31A830[];
  * @param entry Entry whose descendants are counted.
  * @return Number of entries below the entry.
  */
-s32 func_002069D0(void* object, LibEntryManager* manager, s32 entry)
+s32 count_entry_descendants(void* object, LibEntryManager* manager, s32 entry)
 {
     s32 total = lib_get_entry_child_count(manager, entry);
     s32 count = total;
 
     for (s32 i = 0; i < count; i++)
     {
-        total += func_002069D0(object, manager, lib_get_entry_child_index(manager, entry, i));
+        total += count_entry_descendants(object, manager, lib_get_entry_child_index(manager, entry, i));
     }
 
     return total;
 }
 #pragma pop
 
-// TODO: The game calls func_002069D0 here, and declaring it again inside the function is the only way I've found to
+// TODO: The game calls count_entry_descendants here, and declaring it again inside the function is the only way I've found to
 // keep it from being inlined.
 /**
- * @brief Build the item table from a source object's scene: one item per named entry, then a drawable copy of each
- * renderable entry, linked to its parent's copy.
- * @param source Object whose scene (0x7C) and root entry (0x80) are copied.
+ * @brief Build the parts from a source object's scene: one part per named entry, then a model copy of each
+ * renderable entry, linked to its parent's copy. 'Physique' entries keep no copy.
+ * @param source Object to reflect.
  */
-void FieldShadowObject::build_items(FieldObject* source)
+void FieldReflectionObject::build_items(FieldObject* source)
 {
-    s32 func_002069D0(void* object, LibEntryManager* manager, s32 entry);
+    s32 count_entry_descendants(void* object, LibEntryManager* manager, s32 entry);
 
-    unka0 = source;
-    LibEntryManager* manager = static_cast<LibEntryManager*>(static_cast<FieldObject*>(unka0)->scene);
-    count = func_002069D0(this, manager, 0) + 1;
+    source_object = source;
+    LibEntryManager* manager = static_cast<LibEntryManager*>(source_object->scene);
+    count = count_entry_descendants(this, manager, 0) + 1;
 
     if (count == 0)
     {
@@ -749,16 +765,16 @@ void FieldShadowObject::build_items(FieldObject* source)
     }
 
     void* heap = resident_exchange_allocation_heap(0);
-    items = new (0) FieldItem10[count];
+    items = new (0) FieldReflectionPart[count];
     resident_exchange_allocation_heap(heap);
 
     for (s32 i = 0; i < count; i++)
     {
         items[i].target = 0;
         items[i].handle = 0;
-        items[i].state.unk2 = 0;
-        items[i].state.unk0_1 = 0;
-        items[i].state.unk3 = 0;
+        items[i].state.is_model = 0;
+        items[i].state.copy_kind = 0;
+        items[i].state.is_physique = 0;
         items[i].index = -1;
     }
 
@@ -786,7 +802,7 @@ void FieldShadowObject::build_items(FieldObject* source)
                 {
                 case 0x110:
                 {
-                    FieldClass150FE0* copy = new (0) FieldClass150FE0;
+                    FieldReflectionShadowModel* copy = new (0) FieldReflectionShadowModel;
 
                     if (!copy)
                     {
@@ -794,8 +810,8 @@ void FieldShadowObject::build_items(FieldObject* source)
                     }
 
                     copy->func_004C8720(static_cast<LibUpdateList*>(g_renderer), static_cast<LibClass1788B0*>(entry));
-                    copy->unk870 = this;
-                    items[i].state.unk0_1 = 1;
+                    copy->reflection = this;
+                    items[i].state.copy_kind = 1;
                     model = copy;
                     break;
                 }
@@ -805,9 +821,9 @@ void FieldShadowObject::build_items(FieldObject* source)
                     continue;
                 default:
                 {
-                    FieldClass1510F0* copy = new (0) FieldClass1510F0;
+                    FieldReflectionModel* copy = new (0) FieldReflectionModel;
                     copy->build_from(static_cast<LibUpdateList*>(g_renderer), entry);
-                    copy->unk820 = this;
+                    copy->reflection = this;
                     model = copy;
                     break;
                 }
@@ -816,7 +832,7 @@ void FieldShadowObject::build_items(FieldObject* source)
                 model->unk797_0 = 1;
                 model->unk59d_0 = 1;
                 items[i].target = reinterpret_cast<FieldFlagTarget*>(model);
-                items[i].state.unk2 = 1;
+                items[i].state.is_model = 1;
                 break;
             }
         }
@@ -829,9 +845,9 @@ void FieldShadowObject::build_items(FieldObject* source)
             char name[0x11];
             lib_copy_handle_entry_name(manager, items[i].handle, name);
 
-            if (strcmp(name, D_31A830) == 0)
+            if (strcmp(name, g_physique_name) == 0)
             {
-                items[i].state.unk3 = 1;
+                items[i].state.is_physique = 1;
 
                 if (items[i].target)
                 {
@@ -876,9 +892,9 @@ void FieldShadowObject::build_items(FieldObject* source)
                 }
             }
 
-            FieldItem10Flags* state = &items[i].state;
+            FieldReflectionPartState* state = &items[i].state;
 
-            if (state->unk2)
+            if (state->is_model)
             {
                 s32 mode = state->mode();
 
@@ -923,30 +939,30 @@ void FieldShadowObject::build_items(FieldObject* source)
 }
 
 /** @brief Destroy the model. */
-FieldClass1510F0::~FieldClass1510F0()
+FieldReflectionModel::~FieldReflectionModel()
 {
 }
 
 /**
- * @brief Build the model's packet when the source is ready.
+ * @brief Build the model's packet when the reflection is shown.
  * @param matrix Camera the model is drawn with.
  * @param context Draw context.
  */
-void FieldClass1510F0::build_packet(const void* matrix, void* context)
+void FieldReflectionModel::build_packet(const void* matrix, void* context)
 {
-    if (static_cast<FieldShadowObject*>(unk820)->follow_ground())
+    if (static_cast<FieldReflectionObject*>(reflection)->update_reflection())
     {
         LibModel::build_packet(matrix, context);
     }
 }
 
 /** @brief Destroy the model. */
-FieldShadowObject::~FieldShadowObject()
+FieldReflectionObject::~FieldReflectionObject()
 {
 }
 
-/** @brief Release the base object, then release every item target and free the item array. */
-void FieldShadowObject::release()
+/** @brief Release the base object, then release every part's copy and free the parts. */
+void FieldReflectionObject::release()
 {
     FieldObject::release();
 

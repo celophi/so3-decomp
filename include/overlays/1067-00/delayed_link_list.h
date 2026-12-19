@@ -5,10 +5,10 @@
 #include "overlays/1067-00/scene_particles.h"
 
 /** Link system list with a start delay, with vtable D_157400 in main data. */
-class FieldClass157400 : public LibClass173050, public FieldScalarPair293610
+class FieldDelayedLinkList : public LibClass173050, public FieldListDelay
 {
 public:
-    virtual ~FieldClass157400();
+    virtual ~FieldDelayedLinkList();
 
     /**
      * @brief Report the list kind.

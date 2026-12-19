@@ -5,21 +5,26 @@
 #include "overlays/lib/shape.h"
 #include "overlays/1067-00/field_object.h"
 
-struct FieldClass1515D0;
+struct FieldShapeResource;
 class FieldBoundShapeChannel;
 class FieldShapeChannel;
 
-void func_0024C6E0(FieldBoundShapeChannel* channel);
+/**
+ * @brief Fit three spheres in the channel shape's box, describe them as shape records, then store the sphere around
+ *        all three.
+ * @param channel Channel to update.
+ */
+void fit_channel_spheres(FieldBoundShapeChannel* channel);
 
 class FieldVec4B;
 
-/** Partial FieldClass1515D0 with four more virtual slots, with vtable D_154D20 in main data. */
-class FieldShapeChannel : public FieldClass1515D0
+/** Collision and trigger shapes of a FieldShapedObject, with vtable D_154D20 in main data. */
+class FieldShapeChannel : public FieldShapeResource
 {
 public:
     virtual ~FieldShapeChannel();
 
-    /** @brief Virtual handler slot 1. */
+    /** @brief Update the channel once a frame; the default does nothing. */
     virtual void update_channel();
 
     /**
@@ -29,16 +34,16 @@ public:
     virtual void copy_channel(FieldShapeChannel* other);
 
     /**
-     * @brief Return the FieldClass1515D0 part to use.
-     * @return This object.
+     * @brief Return the shape to test.
+     * @return The channel's shape.
      */
-    virtual FieldClass1515D0* get_shape();
+    virtual FieldShapeResource* get_shape();
 
     /**
-     * @brief Bind the channel context.
-     * @param context Context pointer.
+     * @brief Bind the channel's shapes to the object's transform.
+     * @param transform Transform to bind.
      */
-    virtual void bind_transform(void* context);
+    virtual void bind_transform(void* transform);
 
     /**
      * @brief Test the attached shape and its listed entries against two vectors.
@@ -52,61 +57,60 @@ public:
      * @param other Resource storage supplying the other shape descriptors.
      * @return One when a predicate succeeds, otherwise zero.
      */
-    s32 test_resource(FieldClass1515D0* other);
+    s32 test_resource(FieldShapeResource* other);
 };
 
 /**
- * Partial FieldObject with three more virtual slots, with vtable D_151510
- * in main data. Its constructor (func_0020BF70) sets type bit 0x1 in unk78.
- * Overrides of earlier slots are not declared yet.
+ * FieldObject with a shape channel (collision and trigger shapes) and a collision radius and height, with vtable
+ * D_151510 in main data. It sets FIELD_TYPE_SHAPED.
  */
 class FieldShapedObject : public FieldObject
 {
 public:
-    /** @brief Clear the optional channel and set the default scalar values. */
+    /** @brief Start with no shape resource or channel, a radius of 50 and a height of 180. */
     FieldShapedObject();
 
-    /** @brief Delete the optional channel and destroy the inherited actor. */
+    /** @brief Delete the shape channel and destroy the object. */
     virtual ~FieldShapedObject();
 
-    /** @brief Update the actor. */
+    /** @brief Update the object and its shape channel. */
     virtual void update();
 
-    /** @brief Update the actor state. */
+    /** @brief Re-apply the visibility settings, then build the shape channel if there is shape data but no channel. */
     virtual void restore_visibility();
 
     /**
-     * @brief Load the actor resource selected by its key.
+     * @brief Load the 'CHAR' resource selected by its key.
      * @param key Resource key, or -1.
      * @return One on success, zero otherwise.
      */
     virtual s32 load_resource(s32 key);
 
     /**
-     * @brief Reset the attached channel.
+     * @brief Unload the object, then drop its shape data and channel.
      * @param value Release mode; the release ring passes zero.
      */
     virtual void unload(s32 value);
 
     /**
-     * @brief Test or update the actor using another object.
-     * @param other Other object.
-     * @return Status result.
+     * @brief Copy the source object's scene and shape channel.
+     * @param other FieldShapedObject to copy.
+     * @return One on success, zero on failure.
      */
     virtual s32 copy_from(void* other);
 
-    /** @brief Run the actor handler. */
+    /** @brief Create the shape channel and bind it to the transform, shape data and scene. */
     virtual void bind_shape_channel();
 
     /**
-     * @brief Allocate the optional channel.
+     * @brief Allocate the shape channel.
      * @return Always one.
      */
     virtual s32 allocate_shape_channel();
 
     /**
-     * @brief Store the resource and its 128-byte aligned payload pointer.
-     * @param resource Resource address.
+     * @brief Store the shape resource and its 128-byte aligned data.
+     * @param resource Shape resource.
      */
     virtual void set_shape_resource(void* resource);
 

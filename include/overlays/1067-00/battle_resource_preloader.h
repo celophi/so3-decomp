@@ -5,8 +5,20 @@
 #include "overlays/lib/battle_setup.h"
 #include "overlays/1067-00/timed_quads.h"
 
+/** Resources of the battle program, read into the preloader's first request. */
+enum
+{
+    FIELD_BATTLE_RESOURCE_MAIN = 0xD7E,
+    FIELD_BATTLE_RESOURCE_DATA = 0xD7F
+};
+
+enum
+{
+    BATTLE_PRELOAD_REQUEST_COUNT = 26
+};
+
 /**
- * @brief Sum the two resource sizes rounded up to 2,048-byte boundaries.
+ * @brief Sum the sizes of the two battle program resources, each rounded up to a 2,048-byte boundary.
  * @return Combined aligned size.
  */
 u32 sum_aligned_resource_sizes();
@@ -25,14 +37,14 @@ public:
     FieldBattleResourcePreloader()
     {
         FieldResourcePreloader::reset_requests();
-        allocate_requests(0x1A);
+        allocate_requests(BATTLE_PRELOAD_REQUEST_COUNT);
         refresh_pending = 0;
         include_optional_resource = 0;
-        load_kind = 2;
+        load_kind = FIELD_LOAD_KIND_BATTLE;
         start_delay = 0;
-        unk7c8 = -1;
-        unk7cc = -1;
-        unk7d5 = -1;
+        battle_id = -1;
+        battle_level = -1;
+        battle_mode = -1;
     }
 
     /** @brief Clear the field context's pointer to this object, then destroy it. */
@@ -63,57 +75,60 @@ public:
     void reconcile_requests(LibClass3F5B80* source);
 
     /**
-     * @brief Store the resource selection and rebuild its requests.
-     * @param id Setting stored at offset 0x7C8.
-     * @param area Setting stored at offset 0x7CC.
-     * @param kind Setting stored at offset 0x7D4.
-     * @param mode Setting stored at offset 0x7D5.
-     * @param flag Whether to include the optional resource in slot 2.
+     * @brief Select the battle to preload and rebuild the requests for it.
+     * @param id Battle id.
+     * @param level Battle level.
+     * @param formation Enemy formation.
+     * @param mode Battle mode, or -1 for none.
+     * @param include_optional Whether to load the optional resource in slot 2.
      */
-    void set_resource_selection(s32 id, s32 area, u8 kind, s8 mode, bool flag);
+    void set_resource_selection(s32 id, s32 level, u8 formation, s8 mode, bool include_optional);
 
     /**
-     * @brief Read the setting stored at offset 0x7C8.
+     * @brief Read the selected battle id.
      * @return Selected id.
      */
     s32 selected_id()
     {
-        return unk7c8;
+        return battle_id;
     }
 
     /**
-     * @brief Read the setting stored at offset 0x7CC.
+     * @brief Read the selected battle level.
      * @return Selected level.
      */
     s32 selected_level()
     {
-        return unk7cc;
+        return battle_level;
     }
 
     LibClass3F5B80 resource_plan;
-    s32 unk7c8;
-    s32 unk7cc;
+    s32 battle_id;
+    s32 battle_level;
     s32 start_delay;
-    u8 unk7d4;
-    s8 unk7d5;
+    u8 battle_formation;
+    s8 battle_mode;
     u8 refresh_pending : 1;
     bool include_optional_resource : 1;
     u8 unk7d6_2_7 : 6;
 };
 
-/** Partial FieldController object with vtable D_155610 in main data. */
-class FieldClass155610 : public FieldController
+/**
+ * Controller that leaves footprints: each update it has its timed quad controller put a quad under every flagged actor
+ * on the ground. Vtable D_155610 in main data.
+ */
+class FieldFootprintController : public FieldController
 {
 public:
     /** @brief Create the timed quad controller and add it to the context's object list. */
-    FieldClass155610();
+    FieldFootprintController();
 
-    virtual ~FieldClass155610();
+    virtual ~FieldFootprintController();
 
-    /** @brief Update the controller. */
+    /** @brief Have the quad controller put a footprint under every flagged actor on the ground. */
     virtual void update();
 
-    FieldTimedQuadController* unk20;
+    FieldTimedQuadController* quads;
 };
 
 #endif

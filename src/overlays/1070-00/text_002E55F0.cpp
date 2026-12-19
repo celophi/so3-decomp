@@ -121,7 +121,7 @@ s32 func_002E5890(void* object)
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002E55F0", func_002E58A0);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002E55F0", __ct__16FieldClass15AD40Fv);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002E55F0", __ct__19FieldMenuListWindowFv);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002E55F0", func_002E59D0);
 
@@ -146,7 +146,7 @@ void func_002E62E0(FieldFloatResetState* object, u8 first, u8 second, u16 third,
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002E55F0", func_002E6310);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002E55F0", set_state__16FieldClass15AE70FUcUs);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002E55F0", set_state__15FieldMenuWindowFUcUs);
 
 void func_002E63D0(FieldByteTargetOwner10* object, u8 value)
 {
@@ -166,9 +166,9 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002E55F0", func_002E67
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002E55F0", func_002E6920);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002E55F0", __dt__16FieldClass15AE70Fv);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002E55F0", __dt__15FieldMenuWindowFv);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002E55F0", __ct__16FieldClass15AE70Fv);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002E55F0", __ct__15FieldMenuWindowFv);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002E55F0", func_002E6BA0);
 
@@ -576,7 +576,7 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002E55F0", func_002EC7
 /**
  * @brief Detach and dispose of every node's occluder.
  */
-void FieldOccluder::func_002D4A30()
+void FieldOccluder::release_occluders()
 {
     FieldOccluder* current = this;
 
@@ -620,7 +620,7 @@ void FieldOccluder::release_by_id(s32 id)
 
         current = current->get_next();
 
-        if (id == node->unk44)
+        if (id == node->id)
         {
             lib_object_detach_owner(node);
             node->release();
@@ -673,9 +673,9 @@ void func_002ED110(const void* object, float first, float second)
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002E55F0", func_002ED140);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002E55F0", __dt__16FieldClass15B200Fv);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002E55F0", __dt__15FieldBevelPanelFv);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002E55F0", __ct__16FieldClass15B200FP12LibContainerUc);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002E55F0", __ct__15FieldBevelPanelFP12LibContainerUc);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002E55F0", func_002ED960);
 
@@ -716,27 +716,9 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002E55F0", func_002EE4
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002E55F0", func_002EE540);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002E55F0", update_transform_matrix__16FieldClass15B270Fv);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002E55F0", update_transform_matrix__25FieldExtraMatrixTransformFv);
 
-/**
- * @brief Build the second extra matrix's rotation from three angles and mark the transform dirty.
- * @param angles Angles in radians about x, y and z.
- */
-void FieldClass15B270::func_002D68F0(const float* angles)
-{
-    FieldVec4B quaternion;
-
-    lib_quaternion_from_euler(&quaternion, angles);
-    vu0_start_microprogram_720_vf5(&quaternion);
-    matrix_row_vector(unk250, 3).x = 0.0f;
-    matrix_row_vector(unk250, 3).y = 0.0f;
-    matrix_row_vector(unk250, 3).z = 0.0f;
-    matrix_row_vector(unk250, 3).w = 1.0f;
-    vu0_wait_microprogram();
-    vu0_store_rows_vf8_vf10(&unk250);
-    unk290_1 = 1;
-    transform_dirty = 1;
-}
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002E55F0", func_002EE7D0);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002E55F0", __ct__16FieldClass176230Fv);
 

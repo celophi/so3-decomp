@@ -6,7 +6,7 @@
 #include "overlays/1067-00/menu_controller.h"
 class FieldStatusModelWindow;
 
-struct FieldClass15AE70;
+struct FieldMenuWindow;
 struct FieldRecordSelection;
 struct FieldRuntimeValues;
 struct InventorInformationWindow;
@@ -28,7 +28,7 @@ public:
 
 /** Partial item creation state with inventor assignments, workshop selections and development lines. */
 typedef struct ItemCreationSelectedDisplayState
-    : public FieldClass153E30
+    : public FieldMenuController
 {
     /** @brief Initialize the selected-display windows and resource state. */
     ItemCreationSelectedDisplayState();
@@ -58,25 +58,25 @@ typedef struct ItemCreationSelectedDisplayState
      * @brief Store the associated state pointer.
      * @param value Pointer to store.
      */
-    virtual void func_00263C70(void* value);
+    virtual void set_focus_window(void* value);
 
     /**
      * @brief Return the associated state pointer.
      * @return Stored pointer.
      */
-    virtual void* func_00261150();
+    virtual void* get_focus_window();
 
     /**
      * @brief Store the alternate associated object.
      * @param value Object to store.
      */
-    virtual void func_00263C80(void* value);
+    virtual void set_help_window(void* value);
 
     /**
      * @brief Read the alternate associated object.
      * @return Stored object.
      */
-    virtual void* func_00263C90();
+    virtual void* get_help_window();
 
     /**
      * @brief Store the signed state byte.
@@ -215,7 +215,7 @@ typedef struct ItemCreationSelectedDisplayState
     s32 inventor_resource_countdown;
     u8 dialog_line_index;
     u8 line_stopped[3];
-    ItemCreationClass184EF0* line_targets[3];
+    FieldDevelopmentTarget* line_targets[3];
     u8 line_skill_ids[3];
     u8 line_plan_modes[3];
     u8 unk1c6[2];

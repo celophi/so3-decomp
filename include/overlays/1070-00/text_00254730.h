@@ -112,7 +112,7 @@ void func_0025C360(void* object);
  * @param key Key to find.
  * @return The stored word, or zero when the key is absent.
  */
-u32 field_context_get_entry_value(const FieldKeyedFlagOwnerD8* object, u32 key);
+u32 find_map_animation(const FieldKeyedFlagOwnerD8* object, u32 key);
 
 /**
  * @brief Test whether the receiver's word at offset 0x0C is nonzero.
@@ -280,7 +280,7 @@ FieldKeyedListElement54* func_00263230(FieldKeyedFloatState98* object, u32 key);
  * @param key Word key to find.
  * @return The matching element's bit zero, or zero when no element matches.
  */
-s32 field_context_test_entry_flag(const FieldKeyedFlagOwnerD8* object, u32 key);
+s32 is_map_animation_playing(const FieldKeyedFlagOwnerD8* object, u32 key);
 
 /**
  * @brief Test whether a matching signed key has a state byte from one through five.
@@ -296,7 +296,7 @@ s32 func_0025A040(const FieldKeyedFlagOwnerD8* object, s32 key);
  * @param key Key to find.
  * @param value Signed value forwarded to the matching element.
  */
-void field_context_apply_entry_value(FieldKeyedFlagOwnerD8* object, u32 key, s32 value);
+void start_map_animation(FieldKeyedFlagOwnerD8* object, u32 key, s32 value);
 
 /**
  * @brief Return the fixed value 16.

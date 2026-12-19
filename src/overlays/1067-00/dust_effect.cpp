@@ -13,32 +13,32 @@
 #include "overlays/lib/grid_frame_vu0.h"
 #include "ee.h"
 
-FieldClass159B60::~FieldClass159B60()
+FieldFootstepDustParticles::~FieldFootstepDustParticles()
 {
 }
 
-s32 FieldObject159B60::func_002BE180() const
+s32 FieldFootstepDustParticlesView::feature_mask() const
 {
     return 3;
 }
 
-void FieldObject159B60::func_002BE190()
+void FieldFootstepDustParticlesView::reset_cursor()
 {
-    current = 0;
+    cursor = 0;
 }
 
-float FieldObject159B60::func_002BE1A0() const
+float FieldFootstepDustParticlesView::bounds_padding() const
 {
-    return 2500.0f;
+    return FIELD_PARTICLE_BOUNDS_PADDING;
 }
 
-u8 FieldObject159B60::func_002BE1C0() const
+u8 FieldFootstepDustParticlesView::cells_changed() const
 {
     return 1;
 }
 
-/** Drifting cell that FieldClass159B60's slot 0x18 advances. */
-struct FieldDriftCell159B60
+/** The fields FieldFootstepDustParticles's pass reads from each 0x90-byte FieldFootstepDustParticle cell. */
+struct FieldFootstepDustCell
 {
     u8 unk00[0x10];
     FieldVec4B position;
@@ -60,25 +60,25 @@ struct FieldDriftCell159B60
  * @param output FieldParticleOutput records.
  * @return Entries used.
  */
-s32 FieldClass159B60::func_slot18(s32 capacity, void* output)
+s32 FieldFootstepDustParticles::func_slot18(s32 capacity, void* output)
 {
     FieldParticleOutput* record = static_cast<FieldParticleOutput*>(output);
     s32 processed = 0;
 
-    while (processed < capacity && unk28 < unk0C)
+    while (processed < capacity && cursor < cell_count)
     {
-        if (!unk1C->test(unk28))
+        if (!live_cells->test(cursor))
         {
-            unk28++;
+            cursor++;
             continue;
         }
 
-        FieldDriftCell159B60* cell = reinterpret_cast<FieldDriftCell159B60*>(unk14 + unk28 * 0x90);
-        record->unk00.set(cell->position);
-        record->unk10.set(cell->colour);
-        record->unk20.x = 0.0f;
-        record->unk20.y = record->unk20.z = cell->size;
-        record->unk20.w = 0.0f;
+        FieldFootstepDustCell* cell = reinterpret_cast<FieldFootstepDustCell*>(cells + cursor * sizeof(FieldFootstepDustCell));
+        record->position.set(cell->position);
+        record->colour.set(cell->colour);
+        record->size.x = 0.0f;
+        record->size.y = record->size.z = cell->size;
+        record->size.w = 0.0f;
         // TODO: Nothing loads vf1 first, so the bounds grow by whatever vf1 last held; I think the game dropped the load.
         vu0_extend_bounds_vf1();
         float alpha;
@@ -90,7 +90,7 @@ s32 FieldClass159B60::func_slot18(s32 capacity, void* output)
             if (alpha <= 0.0f)
             {
                 alpha = 0.0f;
-                unk1C->reset(unk28);
+                live_cells->reset(cursor);
             }
         }
         else
@@ -107,50 +107,50 @@ s32 FieldClass159B60::func_slot18(s32 capacity, void* output)
         }
 
         cell->alpha = alpha;
-        record->unk10.w = alpha;
+        record->colour.w = alpha;
         cell->position += cell->velocity * g_frame_seconds;
         float size = cell->size;
         size += 0.1f * g_frame_seconds;
         cell->size = size;
-        processed += unk10;
-        record += unk10;
-        unk28++;
+        processed += columns;
+        record += columns;
+        cursor++;
     }
 
     return processed;
 }
 
-void FieldObject159B60::func_002BE410()
+void FieldFootstepDustParticlesView::skip_second_stream()
 {
 }
 
-/** Grid cell fields func_002BE420 fills in. */
-struct FieldDriftCell2BE420
+/** The fields spawn_grey_cells fills in on each claimed 0x90-byte FieldFootstepDustParticle cell. */
+struct FieldGreyDriftCell
 {
     u8 unk00[0x20];
     FieldVec4A colour;
     u8 unk30[0x30];
-    float unk60;
-    s32 unk64;
-    float unk68;
+    float size;
+    float alpha;
+    float alpha_limit;
     u8 unk6c[4];
     FieldVec4A velocity;
-    u8 unk80_0 : 1;
+    u8 fading : 1;
     u8 unk80_1_7 : 7;
 };
 
 /**
- * @brief Give a claimed cell its colour, a full scale and a random life.
+ * @brief Give a claimed cell its colour, a full size and a random peak alpha, and start it fading in from transparent.
  * @param cell Claimed cell.
  * @param colour Cell colour.
  */
-static inline void fill_drift_cell(FieldDriftCell2BE420* cell, const FieldVec4A& colour)
+static inline void fill_drift_cell(FieldGreyDriftCell* cell, const FieldVec4A& colour)
 {
     cell->colour = colour;
-    cell->unk60 = 1.0f;
-    cell->unk68 = resident_random_range(0x40, 0x80);
-    cell->unk64 = 0;
-    cell->unk80_0 = false;
+    cell->size = 1.0f;
+    cell->alpha_limit = resident_random_range(64, 128);
+    cell->alpha = 0.0f;
+    cell->fading = false;
 }
 
 // TODO: The cast only matches one inline level down (the cell pointer has to be numbered after the hoisted vector
@@ -162,7 +162,7 @@ static inline void fill_drift_cell(FieldDriftCell2BE420* cell, const FieldVec4A&
  */
 static inline void start_drift_cell(LibClass174228* claimed, const FieldVec4A& colour)
 {
-    fill_drift_cell(reinterpret_cast<FieldDriftCell2BE420*>(claimed), colour);
+    fill_drift_cell(reinterpret_cast<FieldGreyDriftCell*>(claimed), colour);
 }
 
 /**
@@ -176,9 +176,9 @@ void FieldEffect::spawn_grey_cells(const FieldVec4A* position, const FieldVec4A*
     for (s32 i = 0; i < count; i++)
     {
         LibClass174228* claimed;
-        s32 value = 0;
+        s32 index = 0;
 
-        if (unk18->claim_cell(reinterpret_cast<const LibVector4*>(position), &claimed, &value) == -1)
+        if (image_model->claim_cell(reinterpret_cast<const LibVector4*>(position), &claimed, &index) == -1)
         {
             continue;
         }
@@ -191,8 +191,8 @@ void FieldEffect::spawn_grey_cells(const FieldVec4A* position, const FieldVec4A*
         velocity.x *= resident_random_range(3, 12);
         velocity.y = resident_random_range(0, 20) / 10.0f;
         velocity.z *= resident_random_range(3, 12);
-        reinterpret_cast<FieldDriftCell2BE420*>(claimed)->velocity = velocity;
-        reinterpret_cast<FieldDriftCell2BE420*>(claimed)->unk60 = resident_random_range(10, 60) / 100.0f;
+        reinterpret_cast<FieldGreyDriftCell*>(claimed)->velocity = velocity;
+        reinterpret_cast<FieldGreyDriftCell*>(claimed)->size = resident_random_range(10, 60) / 100.0f;
     }
 }
 
@@ -227,11 +227,11 @@ static inline float field_vector_length(const FieldVec4A* v)
 /**
  * @brief Test whether an actor is in a state that raises no dust.
  * @param actor Actor to test.
- * @return Nonzero when one of the blocking bits at offset 0x204 is set.
+ * @return Nonzero when one of the blocking actor flags is set.
  */
 static inline s32 field_actor_dust_blocked(const FieldCharacterActor* actor)
 {
-    if (actor->actor_flags & 0x80004)
+    if (actor->actor_flags & (ACTOR_FLAG_NO_DUST | ACTOR_FLAG_NO_FOOT_EFFECTS))
     {
         return 1;
     }
@@ -247,7 +247,7 @@ void FieldEffect::kick_up_dust()
 {
     this->FieldEffect::update();
 
-    if (!unk20_2)
+    if (!model_created)
     {
         return;
     }
@@ -266,13 +266,13 @@ void FieldEffect::kick_up_dust()
 
         FieldCharacterActor* actor = static_cast<FieldCharacterActor*>(current);
 
-        if (!(actor->type_flags & 0x8))
+        if (!(actor->type_flags & FIELD_TYPE_CHARACTER))
         {
             continue;
         }
 
         LibTransformOwner* attachment =
-            reinterpret_cast<LibTransformOwner*>(get_attached_target(reinterpret_cast<FieldObject32710*>(actor)));
+            reinterpret_cast<LibTransformOwner*>(get_look_at_head(reinterpret_cast<FieldCharacterLookAtView*>(actor)));
 
         u8 blocked = field_actor_dust_blocked(actor);
 
@@ -324,7 +324,7 @@ void FieldEffect::kick_up_dust()
  * @brief Set up the linked image model: primitive, fog off, flags, and the field's FISP image 1.
  * @param target Linked image model.
  */
-void FieldClass159DD0::func_slot1c(LibObject1751A0* target)
+void FieldFootstepDustEffect::setup_model(LibObject1751A0* target)
 {
     target->set_primitive(3, 1, 1, 0.5f);
     target->set_fog_enabled(0);
@@ -342,37 +342,37 @@ void FieldClass159DD0::func_slot1c(LibObject1751A0* target)
 }
 
 /**
- * @brief Update the controller: on the first update, create its grid object and add it to the field's list;
- * if the allocation fails, try again next update.
+ * @brief Update the controller: on the first update, create the footstep dust effect and add it to the field's
+ *        effect list; if the allocation fails, try again next update.
  */
-void FieldClass159E10::update()
+void FieldFootstepDustController::update()
 {
     if (unk1C_0)
     {
         return;
     }
 
-    if (unk20 == 0)
+    if (effect == 0)
     {
-        unk20 = new FieldClass159DD0;
+        effect = new FieldFootstepDustEffect;
 
-        if (unk20 == 0)
+        if (effect == 0)
         {
             return;
         }
 
-        static_cast<FieldEffectList*>(g_field_context_ref->context->effects)->append_node(unk20, -1);
+        static_cast<FieldEffectList*>(g_field_context_ref->context->effects)->append_node(effect, -1);
     }
 
     unk1C_0 = 1;
 }
 
-struct FieldInputBlock
+struct FieldAnimatedFootstepDustBatchView
 {
     u8 pad[0x2C];
-    const u8* data;
-    s32 count;
-    u8 unk34;
+    const u8* frame_header;
+    s32 frame_records;
+    u8 skip_frame_playback;
 };
 
 struct FieldEntry90
@@ -380,10 +380,10 @@ struct FieldEntry90
     u8 data[0x90];
 };
 
-struct FieldCollection90
+struct FieldFootstepDustArrayView
 {
     u8 pad[0x14];
-    FieldEntry90* entries;
+    FieldEntry90* cells;
 };
 
 struct FieldSignedWord1C
@@ -411,28 +411,28 @@ struct FieldPointer14
 };
 
 /** @brief Destroy the object. */
-FieldClass159DD0::~FieldClass159DD0()
+FieldFootstepDustEffect::~FieldFootstepDustEffect()
 {
 }
 
-/** @brief Create the grid for this object. */
-void FieldClass159DD0::func_slot30()
+/** @brief Create a grid of 200 single-column cells. */
+void FieldFootstepDustEffect::create_grid()
 {
-    FieldClass159B60* grid = new (0) FieldClass159B60;
+    FieldFootstepDustParticles* grid = new (0) FieldFootstepDustParticles;
 
     if (grid)
     {
         grid->resize(200, 1);
-        unk1c = grid;
+        particle_grid = grid;
     }
 }
 
-FieldClass159E10::~FieldClass159E10()
+FieldFootstepDustController::~FieldFootstepDustController()
 {
 }
 
 /** @brief Clear the controller's state bit. */
-void FieldClass159E10::clear_state_bit()
+void FieldFootstepDustController::clear_state_bit()
 {
     unk1C_0 = 0;
 }
@@ -443,299 +443,45 @@ void FieldClass159E10::clear_state_bit()
  * @param output FieldGridOutputRecord records, each cell written at the start of its row.
  * @param preserve_row_vector Nonzero to keep the first secondary element's vector.
  */
-void FieldClass159D00::advance_into_batch(s32 capacity, void* output, s32 preserve_row_vector)
+void FieldAnimatedFootstepDustParticleBatch::advance_into_batch(s32 capacity, void* output, s32 preserve_row_vector)
 {
-    if (frame_header == 0)
+    advance_frame_batch<FieldFootstepDustParticle>(this, capacity, output, preserve_row_vector);
+}
+
+void bind_footstep_dust_frames(FieldAnimatedFootstepDustBatchView* batch, const u8* header, s32 records)
+{
+    batch->frame_header = header;
+    batch->frame_records = records;
+
+    if (*batch->frame_header == 1)
     {
-        return;
-    }
-
-    FieldGridOutputRecord* record = static_cast<FieldGridOutputRecord*>(output);
-    s32 columns = unk10;
-    s32 index = unk28;
-    s32 cells = unk0C;
-    u64* words = unk1C->unk08;
-    u64 mask = (u64)1 << (index & 63);
-    s32 word_index = index / 64;
-    u64 active_word = words[word_index++];
-
-    if (skip_frame_playback != 0)
-    {
-        s32 consumed = 0;
-        vu0_set_grid_frame_delta(g_frame_seconds);
-
-        if (columns == 1)
-        {
-            while (consumed < capacity && index < cells)
-            {
-                u64 active = active_word & mask;
-                mask <<= 1;
-
-                if (mask == 0)
-                {
-                    mask = 1;
-                    active_word = words[word_index++];
-                }
-
-                if (active == 0)
-                {
-                    index++;
-                    continue;
-                }
-
-                FieldGridFrameMotion* state = &reinterpret_cast<FieldClass159E40*>(unk14)[index];
-                vu0_load_grid_frame_vectors(&state->value, &state->rate);
-                index++;
-                ee_prefetch(&reinterpret_cast<FieldClass159E40*>(unk14)[index]);
-                vu0_advance_grid_frame_vector();
-                consumed += columns;
-                vu0_store_grid_frame_vector(&record->frame_vector);
-                vu0_store_grid_frame_vector(&state->value);
-                record += columns;
-            }
-        }
-        else
-        {
-            while (consumed < capacity && index < cells)
-            {
-                u64 active = active_word & mask;
-                mask <<= 1;
-
-                if (mask == 0)
-                {
-                    mask = 1;
-                    active_word = words[word_index++];
-                }
-
-                if (active == 0)
-                {
-                    index++;
-                    continue;
-                }
-
-                FieldGridFrameMotion* state = &reinterpret_cast<FieldClass159E40*>(unk14)[index];
-
-                if (unk20 != 0)
-                {
-                    FieldGridFrameVector* previous = &reinterpret_cast<FieldObject154E60*>(unk20)[index * (columns - 1)].unk30;
-
-                    if (preserve_row_vector == 0)
-                    {
-                        previous->packed = state->value.packed;
-                    }
-
-                    previous->components.frame_index = 0;
-                }
-
-                vu0_load_grid_frame_vectors(&state->value, &state->rate);
-                index++;
-                ee_prefetch(&reinterpret_cast<FieldClass159E40*>(unk14)[index]);
-                vu0_advance_grid_frame_vector();
-                consumed += columns;
-                vu0_store_grid_frame_vector(&record->frame_vector);
-                vu0_store_grid_frame_vector(&state->value);
-                record += columns;
-            }
-        }
+        batch->skip_frame_playback = 1;
     }
     else
     {
-        s32 consumed = 0;
-        s32 frame_count = frame_header->frame_count;
-        s32 loop_mode = frame_header->loop_mode;
-        float frame_seconds = 1.0f / 60.0f;
-        vu0_set_grid_frame_delta(g_frame_seconds);
-
-        if (columns == 1)
-        {
-            while (consumed < capacity && index < cells)
-            {
-                u64 active = active_word & mask;
-                mask <<= 1;
-
-                if (mask == 0)
-                {
-                    mask = 1;
-                    active_word = words[word_index++];
-                }
-
-                if (active == 0)
-                {
-                    index++;
-                    continue;
-                }
-
-                FieldGridFrameMotion* state = &reinterpret_cast<FieldClass159E40*>(unk14)[index];
-                FieldGridFrameState* frame = &state->frame;
-                frame->remaining_time -= g_frame_seconds;
-                s32 frame_index = frame->frame_index;
-                vu0_load_grid_frame_vectors(&state->value, &state->rate);
-
-                while (frame->remaining_time <= 0.0f)
-                {
-                    frame_index += frame->reverse != 0 ? -1 : 1;
-
-                    if (frame_index >= frame_count)
-                    {
-                        switch (loop_mode)
-                        {
-                        case FIELD_GRID_FRAME_WRAP:
-                            frame_index = 0;
-                            break;
-
-                        case FIELD_GRID_FRAME_PING_PONG:
-                            frame->reverse = 1;
-                            frame_index--;
-                            break;
-
-                        case FIELD_GRID_FRAME_HOLD_LAST:
-                            frame_index--;
-                            break;
-                        }
-
-                        frame->boundary_count++;
-                    }
-                    else if (frame_index < 0)
-                    {
-                        frame->reverse = 0;
-                        frame_index = 0;
-                        frame->boundary_count++;
-                    }
-
-                    frame->frame_index = frame_index;
-                    frame->remaining_time += frame_seconds * frame_records[frame_index].duration_frames;
-                }
-
-                index++;
-                ee_prefetch(&reinterpret_cast<FieldClass159E40*>(unk14)[index]);
-                vu0_advance_grid_frame_vector();
-                consumed += columns;
-                vu0_store_grid_frame_vector(&record->frame_vector);
-                record->frame_vector.components.frame_index = frame_index;
-                vu0_store_grid_frame_vector(&state->value);
-                record += columns;
-            }
-        }
-        else
-        {
-            while (consumed < capacity && index < cells)
-            {
-                u64 active = active_word & mask;
-                mask <<= 1;
-
-                if (mask == 0)
-                {
-                    mask = 1;
-                    active_word = words[word_index++];
-                }
-
-                if (active == 0)
-                {
-                    index++;
-                    continue;
-                }
-
-                FieldGridFrameMotion* state = &reinterpret_cast<FieldClass159E40*>(unk14)[index];
-                FieldGridFrameState* frame = &state->frame;
-                frame->remaining_time -= g_frame_seconds;
-                s32 frame_index = frame->frame_index;
-
-                if (unk20 != 0)
-                {
-                    FieldGridFrameVector* previous = &reinterpret_cast<FieldObject154E60*>(unk20)[index * (columns - 1)].unk30;
-
-                    if (preserve_row_vector == 0)
-                    {
-                        previous->packed = state->value.packed;
-                    }
-
-                    previous->components.frame_index = frame_index;
-                }
-
-                vu0_load_grid_frame_vectors(&state->value, &state->rate);
-
-                while (frame->remaining_time <= 0.0f)
-                {
-                    frame_index += frame->reverse != 0 ? -1 : 1;
-
-                    if (frame_index >= frame_count)
-                    {
-                        switch (loop_mode)
-                        {
-                        case FIELD_GRID_FRAME_WRAP:
-                            frame_index = 0;
-                            break;
-
-                        case FIELD_GRID_FRAME_PING_PONG:
-                            frame->reverse = 1;
-                            frame_index--;
-                            break;
-
-                        case FIELD_GRID_FRAME_HOLD_LAST:
-                            frame_index--;
-                            break;
-                        }
-
-                        frame->boundary_count++;
-                    }
-                    else if (frame_index < 0)
-                    {
-                        frame->reverse = 0;
-                        frame_index = 0;
-                        frame->boundary_count++;
-                    }
-
-                    frame->frame_index = frame_index;
-                    frame->remaining_time += frame_seconds * frame_records[frame_index].duration_frames;
-                }
-
-                index++;
-                ee_prefetch(&reinterpret_cast<FieldClass159E40*>(unk14)[index]);
-                vu0_advance_grid_frame_vector();
-                consumed += columns;
-                vu0_store_grid_frame_vector(&record->frame_vector);
-                record->frame_vector.components.frame_index = frame_index;
-                vu0_store_grid_frame_vector(&state->value);
-                record += columns;
-            }
-        }
+        batch->skip_frame_playback = 0;
     }
 }
 
-void func_002BF3F0(FieldInputBlock* self, const u8* data, s32 count)
-{
-    self->data = data;
-    self->count = count;
-
-    if (*self->data == 1)
-    {
-        self->unk34 = 1;
-    }
-    else
-    {
-        self->unk34 = 0;
-    }
-}
-
-int func_002BF430(void* object)
+int footstep_dust_cell_value(void* object)
 {
     return 0;
 }
 
-void func_002BF440(void* object)
+void footstep_dust_finish_pass(void* object)
 {
 }
 
-float func_002BF450(void* object)
+float footstep_dust_batch_bounds_padding(void* object)
 {
-    return 100.0f;
+    return FIELD_PARTICLE_BATCH_BOUNDS_PADDING;
 }
 
 void func_002BF460(void* object)
 {
 }
 
-void func_002BF470(void* object)
+void footstep_dust_ignore_frames(void* object)
 {
 }
 
@@ -851,51 +597,51 @@ float func_002BF610(void* object)
     return 0.0f;
 }
 
-void func_002BF620(void* object)
+void footstep_dust_on_image_cleared(void* object)
 {
 }
 
-FieldClass159E50::FieldClass159E50()
+FieldFootstepDustParticleArray::FieldFootstepDustParticleArray()
 {
-    unk04 = 0;
-    unk14 = 0;
-    unk18 = 0;
-    unk1C = 0;
-    unk20 = 0;
-    unk24 = 0;
+    track_bounds = 0;
+    cells = 0;
+    cell_storage = 0;
+    live_cells = 0;
+    sub_elements = 0;
+    sub_element_storage = 0;
 }
 
-FieldEntry90* func_002BF690(FieldCollection90* self, s32 index)
+FieldEntry90* get_cell(FieldFootstepDustArrayView* self, s32 index)
 {
-    return &self->entries[index];
+    return &self->cells[index];
 }
 
-FieldCell40* FieldGrid40::func_002BF6B0(s32 row, s32 column)
+FieldCell40* FieldGrid40::get_footstep_dust_row_element(s32 row, s32 column)
 {
     return &cells[row * (width - 1) + column];
 }
 
-s32 func_002BF6D0(const FieldSignedWord1C* self)
+s32 get_live_cells(const FieldSignedWord1C* self)
 {
     return self->value;
 }
 
-s32 func_002BF6E0(const FieldSignedWord0C* self)
+s32 get_cell_count(const FieldSignedWord0C* self)
 {
     return self->value;
 }
 
-s32 func_002BF6F0(const FieldSignedWord10* self)
+s32 get_columns(const FieldSignedWord10* self)
 {
     return self->value;
 }
 
-s32 func_002BF700(void* self)
+s32 footstep_dust_array_feature_mask(void* self)
 {
     return 0x20;
 }
 
-bool func_002BF710(const FieldPointer14* self)
+bool has_storage(const FieldPointer14* self)
 {
     return self->value != 0;
 }
@@ -904,11 +650,11 @@ bool func_002BF710(const FieldPointer14* self)
  * @brief Copy another grid's size and reallocate this grid to match.
  * @param other Grid whose size is copied.
  */
-void FieldClass159E50::copy_settings(const FieldClass159E50* other)
+void FieldFootstepDustParticleArray::copy_settings(const FieldFootstepDustParticleArray* other)
 {
-    unk0C = other->unk0C;
-    unk10 = other->unk10;
-    resize(unk0C, unk10);
+    cell_count = other->cell_count;
+    columns = other->columns;
+    resize(cell_count, columns);
 }
 
 /**
@@ -916,117 +662,27 @@ void FieldClass159E50::copy_settings(const FieldClass159E50* other)
  * @param rows Cell count.
  * @param columns Secondary elements per cell plus one.
  */
-void FieldClass159E50::resize(s32 rows, s32 columns)
+void FieldFootstepDustParticleArray::resize(s32 rows, s32 columns)
 {
-    unk14 = 0;
-    unk20 = 0;
-    delete[] unk18;
-    unk18 = new (0) FieldClass159E40[rows + 2];
-
-    if (unk18 == 0)
-    {
-        return;
-    }
-
-    delete unk1C;
-
-    if (g_field_allocation_heap != 0)
-    {
-        void* heap = resident_exchange_allocation_heap(g_field_allocation_heap);
-        unk1C = new (0) FieldGridBitset(rows);
-
-        if (unk1C == 0)
-        {
-            delete[] unk18;
-            unk18 = 0;
-            resident_exchange_allocation_heap(heap);
-            return;
-        }
-
-        if (unk1C->unk08 == 0)
-        {
-            delete[] unk18;
-            unk18 = 0;
-            delete unk1C;
-            unk1C = 0;
-            resident_exchange_allocation_heap(heap);
-            return;
-        }
-
-        resident_exchange_allocation_heap(heap);
-    }
-    else
-    {
-        unk1C = new (0) FieldGridBitset(rows);
-
-        if (unk1C == 0)
-        {
-            delete[] unk18;
-            unk18 = 0;
-            return;
-        }
-
-        if (unk1C->unk08 == 0)
-        {
-            delete[] unk18;
-            unk18 = 0;
-            delete unk1C;
-            unk1C = 0;
-            return;
-        }
-    }
-
-    if (columns > 1)
-    {
-        delete[] unk24;
-        unk24 = new (0) FieldGridSubElement[rows * (columns - 1) + 2];
-
-        if (unk24 == 0)
-        {
-            delete[] unk18;
-            unk18 = 0;
-            delete unk1C;
-            unk1C = 0;
-            return;
-        }
-    }
-    else
-    {
-        delete[] unk24;
-        unk24 = 0;
-    }
-
-    if (unk18 != 0)
-    {
-        unk14 = (u8*)(unk18 + 1);
-    }
-
-    if (unk24 != 0)
-    {
-        unk20 = (u8*)(unk24 + 1);
-    }
-
-    unk0C = rows;
-    unk10 = columns;
-    unk1C->clear();
+    resize_particle_grid<FieldFootstepDustParticle>(this, rows, columns);
 }
 
-FieldClass159E40::FieldClass159E40()
+FieldFootstepDustParticle::FieldFootstepDustParticle()
 {
 }
 
-FieldClass159E40::~FieldClass159E40()
+FieldFootstepDustParticle::~FieldFootstepDustParticle()
 {
 }
 
-FieldClass159E50::~FieldClass159E50()
+FieldFootstepDustParticleArray::~FieldFootstepDustParticleArray()
 {
-    delete[] unk18;
-    delete unk1C;
-    delete[] unk24;
+    delete[] cell_storage;
+    delete live_cells;
+    delete[] sub_element_storage;
 }
 
-float func_002BFE60(void* object)
+float footstep_dust_array_bounds_padding(void* object)
 {
     return 1.0f;
 }

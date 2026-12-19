@@ -11,11 +11,11 @@ struct LibTextWidget;
 /** Partial receiver containing its signed iteration count. */
 typedef struct FieldObject156B70
 {
-    u32 func_00288220();
+    u32 feature_mask();
 
-    void func_00288230(FieldFloatSourceAF0* actor);
+    void reset_cursor(FieldScaledImageModelView* actor);
 
-    float func_00288240();
+    float bounds_padding();
 
     u8 unk00[0x28];
     s32 unk28;
@@ -33,13 +33,13 @@ s32 func_00287600(void* object);
  * @param object Receiver or first argument; unused.
  * @return Always 1.
  */
-s32 func_00288260(void* object);
+s32 spark_cells_changed(void* object);
 
 /**
  * @brief Perform no work.
  * @param object Receiver or first argument; unused.
  */
-void func_00288450(void* object);
+void spark_skip_second_stream(void* object);
 
 /** FieldSound variant with vtable D_156B20 in main data, created by a script command. */
 class FieldScriptSound : public FieldSound
@@ -61,17 +61,17 @@ public:
     /** @brief Set state bit 5. */
     FieldScriptSound()
     {
-        unk4c_5 = 1;
+        keep_on_stop = 1;
     }
 
     virtual ~FieldScriptSound();
 };
 
-/** Partial FieldClass155FB0 with vtable D_156B70 in main data. */
-class FieldClass156B70 : public FieldClass155FB0
+/** Partial FieldAnimatedSparkParticleBatch with vtable D_156B70 in main data. */
+class FieldSparkParticles : public FieldAnimatedSparkParticleBatch
 {
 public:
-    virtual ~FieldClass156B70();
+    virtual ~FieldSparkParticles();
 
     // FieldGrid slot overrides; their bodies are still free functions at the slot addresses.
     virtual void func_slot0c();
@@ -141,13 +141,13 @@ public:
     LibTextWidget* lines[2];
     s32 resource_slot;
     float saved_time_scale;
-    float unk30;
-    u8 unk34_0 : 1;
-    u8 unk34_1 : 1;
+    float show_delay;
+    u8 read_notice_shown : 1;
+    u8 flag_notice_shown : 1;
     u8 unk34_2 : 1;
     u8 unk34_3 : 1;
-    u8 unk34_4 : 1;
-    u8 unk34_5 : 1;
+    u8 hidden : 1;
+    u8 suppressed : 1;
     u8 unk34_6_7 : 2;
     u8 unk35[3];
 };

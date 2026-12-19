@@ -13,33 +13,33 @@ struct CmcSystemRecord
 
 extern FieldWindowRuntime* D_001B643C;
 
-void func_002F2890(FieldSaveData* object);
+void clear_save_headers(FieldSaveData* object);
 
-u8 func_002EFFF0(FieldSaveData* object);
+u8 request_selected_save(FieldSaveData* object);
 
-LibCardFileRequest* func_002EF000(FieldSaveData* object);
+LibCardFileRequest* get_file_request(FieldSaveData* object);
 
-u8 func_002EF6B0(FieldSaveData* object);
+u8 load_save_data(FieldSaveData* object);
 
-u8 func_002F1E60(FieldSaveData* object);
+u8 pack_save_with_icons(FieldSaveData* object);
 
-u8 func_002F1B20(FieldSaveData* object);
+u8 request_header_write(FieldSaveData* object);
 
-void func_002EEE00(FieldSaveData* object, CmcRowRecord* entry);
+void append_save_header(FieldSaveData* object, CmcRowRecord* entry);
 
-u8 func_002EEE90(FieldSaveData* object, s16 index);
+u8 request_save_header(FieldSaveData* object, s16 index);
 
-void func_002F23E0(FieldSaveData* object, const char* game, const char* suffix);
+void set_save_name(FieldSaveData* object, const char* game, const char* suffix);
 
-void func_002EF010(FieldSaveData* object, s16 value);
+void set_directory_count(FieldSaveData* object, s16 value);
 
-u8 func_002EF520(FieldSaveData* object);
+u8 validate_file_header(FieldSaveData* object);
 
-u8 func_002EEC90(FieldSaveData* object);
+u8 request_trophy_file(FieldSaveData* object);
 
-s32 func_002EEB30(FieldSaveData* object);
+s32 check_loaded_trophies(FieldSaveData* object);
 
-void func_002EE9E0(FieldSaveData* object);
+void restore_trophy_flags(FieldSaveData* object);
 
 void func_431770(LibMemoryCard* card, s32 value);
 
@@ -48,7 +48,7 @@ extern const char g_cmc_trophy_directory_suffix[];
 
 extern const char g_cmc_product_code[];
 
-u8 func_002F2470(FieldSaveData* object, s32 mode);
+u8 setup_save_buffers(FieldSaveData* object, s32 mode);
 
 extern LibUpdateList* g_update_list;
 
@@ -121,7 +121,7 @@ void CardTask::func_00359970(s32 skip)
     {
         CmcRowRecord* entry = static_cast<CmcRowRecord*>(operator new(0x80, 0));
         memset_guess(entry, 0, 0x80);
-        s32 value = cmc_parse_hex5(unk18->unk100b, strlen(g_cmc_product_code) + 1);
+        s32 value = cmc_parse_hex5(unk18->save_name, strlen(g_cmc_product_code) + 1);
 
         if (0 < value && value < 0x2E)
         {
@@ -132,14 +132,14 @@ void CardTask::func_00359970(s32 skip)
             entry->slot = 0;
         }
 
-        func_002EEE00(unk18, entry);
+        append_save_header(unk18, entry);
     }
 
     card->func_00431730();
     card->func_004317B0(3);
     unk36++;
 
-    if (unk36 == unk18->unk105a)
+    if (unk36 == unk18->directory_count)
     {
         unk22 = unk36;
         unk1e = 0;
@@ -156,7 +156,7 @@ void CardTask::func_00359970(s32 skip)
     unk34 = 0;
     unk30 = -1;
 
-    if (func_002EEE90(unk18, unk36) == 0)
+    if (request_save_header(unk18, unk36) == 0)
     {
         unk22 = -1;
         unk1e = 0;
@@ -166,7 +166,7 @@ void CardTask::func_00359970(s32 skip)
         return;
     }
 
-    if (card->start_transfer(selected, func_002EF000(unk18)) == 0)
+    if (card->start_transfer(selected, get_file_request(unk18)) == 0)
     {
         unk20 = 0;
         unk1e = 4;
@@ -199,7 +199,7 @@ u8 CardTask::func_00359C10()
  */
 s32 CardTask::func_00359C20()
 {
-    s32 value = unk18->unk1250;
+    s32 value = unk18->written_size;
 
     if (value > 0)
     {
@@ -220,9 +220,9 @@ s32 CardTask::func_00359C50()
     switch (unk20)
     {
     case 0:
-        if (unk18->unk1009 == 0)
+        if (unk18->load_requested == 0)
         {
-            result = func_002EFFF0(unk18);
+            result = request_selected_save(unk18);
         }
 
         if (result == 0)
@@ -230,7 +230,7 @@ s32 CardTask::func_00359C50()
             return -1;
         }
 
-        result = card->start_transfer(selected, func_002EF000(unk18));
+        result = card->start_transfer(selected, get_file_request(unk18));
 
         if (result == 0)
         {
@@ -248,7 +248,7 @@ s32 CardTask::func_00359C50()
 
             if (unk30 >= 0)
             {
-                if (func_002EF6B0(unk18) == 0)
+                if (load_save_data(unk18) == 0)
                 {
                     unk30 = -1;
                     unk58 = -1;
@@ -284,20 +284,20 @@ s32 CardTask::func_00359DA0()
     switch (unk20)
     {
     case 0:
-        if (unk18->unk1008 == 0)
+        if (unk18->save_packed == 0)
         {
             if (unk48 != 0)
             {
                 card->func_00432710(0x202);
-                unk18->unk1244 = 1;
+                unk18->create_file = 1;
             }
             else
             {
                 card->func_00432710(2);
-                unk18->unk1244 = 0;
+                unk18->create_file = 0;
             }
 
-            result = func_002F1E60(unk18);
+            result = pack_save_with_icons(unk18);
         }
 
         if (result == 0)
@@ -306,7 +306,7 @@ s32 CardTask::func_00359DA0()
         }
 
         card->unk28 = 0;
-        result = card->func_004324D0(selected, func_002EF000(unk18));
+        result = card->func_004324D0(selected, get_file_request(unk18));
 
         if (result == 0)
         {
@@ -344,12 +344,12 @@ s32 CardTask::func_00359DA0()
     case 2:
         if (unk48 != 0)
         {
-            if (func_002F1B20(unk18) == 0)
+            if (request_header_write(unk18) == 0)
             {
                 return -1;
             }
 
-            result = card->func_004324D0(selected, func_002EF000(unk18));
+            result = card->func_004324D0(selected, get_file_request(unk18));
 
             if (result == 0)
             {
@@ -384,7 +384,7 @@ void CardTask::update()
         return;
     }
 
-    if (func_002F2880(unk18) == 0)
+    if (save_buffers_attached(unk18) == 0)
     {
         return;
     }
@@ -466,11 +466,11 @@ void CardTask::update()
         unk39 = 0;
         break;
     case 2:
-        func_002F23E0(unk18, g_cmc_product_code, g_cmc_save_directory_wildcard);
+        set_save_name(unk18, g_cmc_product_code, g_cmc_save_directory_wildcard);
 
-        if (card->probe_file(selected, unk18->unk100b, 0, 0x32, unk18->unkF7C) != -1)
+        if (card->probe_file(selected, unk18->save_name, 0, 0x32, unk18->directory) != -1)
         {
-            func_002F2890(unk18);
+            clear_save_headers(unk18);
             unk1e = 3;
         }
 
@@ -486,12 +486,12 @@ void CardTask::update()
 
         if (result > 0)
         {
-            func_002EF010(unk18, result);
+            set_directory_count(unk18, result);
             unk36 = 0;
             unk54 = 0;
             unk50 = 0;
             unk69 = 0;
-            func_002F2890(unk18);
+            clear_save_headers(unk18);
             card->func_00431730();
             card->func_004317B0(3);
         }
@@ -511,13 +511,13 @@ void CardTask::update()
             unk34 = 0;
             unk30 = -1;
 
-            if (func_002EEE90(unk18, unk36) == 0)
+            if (request_save_header(unk18, unk36) == 0)
             {
                 unk22 = -1;
                 stop(0);
                 unk1e = 0;
             }
-            else if (card->start_transfer(selected, func_002EF000(unk18)) == 0)
+            else if (card->start_transfer(selected, get_file_request(unk18)) == 0)
             {
                 unk20 = 0;
                 unk1e = 4;
@@ -560,14 +560,14 @@ void CardTask::update()
         {
             unk46 = selected;
 
-            if (func_002EF520(unk18) != 0)
+            if (validate_file_header(unk18) != 0)
             {
                 unk40 = 1;
             }
 
             CmcRowRecord* copy = new (0) CmcRowRecord;
             memset_guess(copy, 0, 0x80);
-            memcpy_guess(copy, unk18->unkF88[0].data, 0x80);
+            memcpy_guess(copy, unk18->files[0].data, 0x80);
 
             if (unk50 < copy->unk3c && unk69 == 0 && 0 < static_cast<u16>(copy->slot) && static_cast<u16>(copy->slot) < 0x2E)
             {
@@ -585,7 +585,7 @@ void CardTask::update()
             }
 
             func_431770(card, 3);
-            s32 value = cmc_parse_hex5(unk18->unk100b, strlen(g_cmc_product_code) + 1);
+            s32 value = cmc_parse_hex5(unk18->save_name, strlen(g_cmc_product_code) + 1);
 
             if (0 < value && value < 0x2E)
             {
@@ -596,7 +596,7 @@ void CardTask::update()
                 copy->slot = 0;
             }
 
-            func_002EEE00(unk18, copy);
+            append_save_header(unk18, copy);
             func_00359970(1);
         }
         else if (result < -10)
@@ -633,9 +633,9 @@ void CardTask::update()
     case 6:
         if (unk42[selected] != 0x81)
         {
-            func_002F23E0(unk18, g_cmc_product_code, g_cmc_trophy_directory_suffix);
+            set_save_name(unk18, g_cmc_product_code, g_cmc_trophy_directory_suffix);
 
-            if (card->probe_file(selected, unk18->unk100b, 0, 1, unk18->unkF7C) != -1)
+            if (card->probe_file(selected, unk18->save_name, 0, 1, unk18->directory) != -1)
             {
                 unk1e = 7;
             }
@@ -745,9 +745,9 @@ void CardTask::update()
         unk1e = 0xA;
         break;
     case 0xA:
-        func_002F23E0(unk18, g_cmc_product_code, g_cmc_trophy_directory_suffix);
+        set_save_name(unk18, g_cmc_product_code, g_cmc_trophy_directory_suffix);
 
-        if (card->probe_file(selected, unk18->unk100b, 0, 1, unk18->unkF7C) != -1)
+        if (card->probe_file(selected, unk18->save_name, 0, 1, unk18->directory) != -1)
         {
             unk1e = 0xB;
         }
@@ -776,9 +776,9 @@ void CardTask::update()
             {
                 unk30 = result;
 
-                if (func_002EED90(unk18) == 0)
+                if (is_trophy_requested(unk18) == 0)
                 {
-                    status = func_002EEC90(unk18);
+                    status = request_trophy_file(unk18);
                 }
 
                 if (status == 0)
@@ -789,7 +789,7 @@ void CardTask::update()
                     break;
                 }
 
-                if (card->start_transfer(selected, func_002EF000(unk18)) == 0)
+                if (card->start_transfer(selected, get_file_request(unk18)) == 0)
                 {
                     unk1e = 0xC;
                 }
@@ -835,9 +835,9 @@ void CardTask::update()
         {
             if (unk30 >= 0)
             {
-                if (func_002EEB30(unk18) != 0)
+                if (check_loaded_trophies(unk18) != 0)
                 {
-                    func_002EE9E0(unk18);
+                    restore_trophy_flags(unk18);
                     unk4c = 0;
                     stop(0);
                     unk1e = 0;
@@ -960,7 +960,7 @@ void CardTask::func_0035ADD0(s16 index, u8 mode)
 
     if (unk18 != 0)
     {
-        func_002F2890(unk18);
+        clear_save_headers(unk18);
     }
 
     unk64 = 4;
@@ -1092,7 +1092,7 @@ u8 CardTask::func_0035AFF0()
         return 0;
     }
 
-    if (func_002F2470(unk18, 0) == 0)
+    if (setup_save_buffers(unk18, 0) == 0)
     {
         return 0;
     }

@@ -12,61 +12,61 @@
 
 class FieldSaveData;
 class FieldSaveLoadTask;
-struct FieldOuter14;
+struct FieldMemoryCardOwner;
 struct FieldSaveHeader;
 struct FieldVec4A;
 
-/** Save header copy in FieldSaveData's pointer list at 0x104C. */
+/** Save header copy in FieldSaveData's header list. */
 typedef FieldSaveHeader FieldClass15B9C0Entry;
 
 /**
- * @brief Read the entry count of the pointer list at 0x104C.
- * @param object List owner.
- * @return Entry count.
+ * @brief Count the save headers read from the card.
+ * @param object Save state.
+ * @return Number of headers in the header list.
  */
-u16 func_002EE9B0(const FieldSaveData* object);
+u16 get_header_count(const FieldSaveData* object);
 
 /**
- * @brief Store a nonnull pointer in the receiver.
- * @param object Receiver containing the pointer field at offset 0x1254.
- * @param value Pointer to store.
- * @return One if stored, or zero when value is null.
+ * @brief Set the object that owns the save state (the card menu); loading checks its byte at 0x50.
+ * @param object Save state.
+ * @param owner Owner, ignored when null.
+ * @return One if stored, or zero when owner is null.
  */
-s32 func_002EE9C0(FieldSaveData* object, void* value);
+s32 set_owner(FieldSaveData* object, void* owner);
 
 /**
- * @brief Report which of two attached status words equal two.
- * @param object Receiver with the nested status object.
- * @return Bit 0 for the first word and bit 1 for the second, or zero when inactive.
+ * @brief Report which memory card slots hold a ready card.
+ * @param object Owner of the memory card.
+ * @return LIB_CARD_SLOT_1 and LIB_CARD_SLOT_2 bits for the ready slots, or zero while the card object isn't ready.
  */
-u16 get_ready_slots(const FieldOuter14* object);
+u16 get_ready_slots(const FieldMemoryCardOwner* object);
 
 /**
- * @brief Read the receiver's byte at offset 0x121E.
- * @param object Receiver containing the byte.
- * @return Stored byte.
+ * @brief Report whether the trophy file request has been set up.
+ * @param object Save state.
+ * @return Nonzero once request_trophy_file set up the request.
  */
-u8 func_002EED90(const FieldSaveData* object);
+u8 is_trophy_requested(const FieldSaveData* object);
 
 /**
- * @brief Store the halfword and byte state values.
- * @param object State receiver.
- * @param value Value to store in unk105e.
- * @param flag Value to store in unk1060.
+ * @brief Set the number of the save to write, shown in the icon title and the save directory name.
+ * @param object Save state.
+ * @param save_number Save number.
+ * @param kind Kind of save the card menu writes.
  */
-void func_002EEE20(FieldSaveData* object, s16 value, u8 flag);
+void set_save_number(FieldSaveData* object, s16 save_number, u8 kind);
 
 /**
- * @brief Store the selection limit without clamping it.
- * @param object State receiver.
- * @param value New selection limit.
+ * @brief Set how many saves the card directory listing holds; the SAVE_MAX_FILES clamp is overwritten right away.
+ * @param object Save state.
+ * @param count Number of listed saves.
  */
-void func_002EF010(FieldSaveData* object, s16 value);
+void set_directory_count(FieldSaveData* object, s16 count);
 
 /**
- * @brief Select an index within the stored inclusive limit.
- * @param object State receiver.
- * @param index Requested index.
+ * @brief Select a save of the card directory listing to load.
+ * @param object Save state.
+ * @param index Index of the save in the listing; the listed count itself is accepted too.
  * @return One if selected, or zero if outside the range.
  */
 s32 select_within_limit(FieldSaveData* object, s16 index);
@@ -75,51 +75,54 @@ s32 select_within_limit(FieldSaveData* object, s16 index);
  * @brief Follow count list links from the object's first node.
  * @return The node reached, or null if traversal ends early.
  */
-void* func_002F3250(void* object, s32 count);
+void* counted_list_node_at(void* object, s32 count);
 
 /**
- * @brief Read a byte from the current global target.
- * @param object Field object; unused.
- * @return The target byte at offset 0x140.
+ * @brief Report whether the menu's buffer slots, which hold the save icon, have their buffers attached.
+ * @param object Unused.
+ * @return Nonzero once the buffers are attached.
  */
-u8 func_002F2880(void* object);
+u8 save_buffers_attached(void* object);
 
 /**
- * @brief Delete every entry of the object's pointer list and empty it.
- * @param object Object owning the list.
+ * @brief Delete every save header read from the card and empty the header list.
+ * @param object Save state.
  */
-void func_002F2890(FieldSaveData* object);
+void clear_save_headers(FieldSaveData* object);
 
 /**
- * @brief Get the object's memory card request.
- * @param object Field object.
- * @return Address of the request.
+ * @brief Get the memory card request the save state has set up.
+ * @param object Save state.
+ * @return The request.
  */
-LibCardFileRequest* func_002EF000(FieldSaveData* object);
+LibCardFileRequest* get_file_request(FieldSaveData* object);
 
 /**
- * @brief Load step run before a card transfer.
- * @param object Field object.
+ * @brief Set up the request that reads the selected save's header and data.
+ * @param object Save state.
  * @return Nonzero when the transfer can start.
  */
-u8 func_002EFFF0(FieldSaveData* object);
+u8 request_selected_save(FieldSaveData* object);
 
-/** Pointer list with vtable D_15B9F8 in main data. */
-class FieldClass15B9F8 : public FieldCountedList
+/** List of save headers, with vtable D_15B9F8 in main data. */
+class FieldSaveHeaderList : public FieldCountedList
 {
 public:
     /** @brief Allocate the head node and initialize the empty list. */
-    FieldClass15B9F8();
+    FieldSaveHeaderList();
 
     /** @brief Release the list nodes and head node storage. */
-    virtual ~FieldClass15B9F8();
+    virtual ~FieldSaveHeaderList();
 };
 
-/** Listed field object that owns a FieldSaveData, with vtable D_15B9A0 in main data. */
+/**
+ * Listed field object that checks both memory cards for saves and can load the one matching the current game, with
+ * vtable D_15B9A0 in main data.
+ */
 class FieldSaveLoadTask : public FieldListObject
 {
 public:
-    /** @brief Reset the slots and state, and read the system settings entry. */
+    /** @brief Reset the slots and state, and read the save ID from the system settings. */
     FieldSaveLoadTask();
 
     virtual ~FieldSaveLoadTask();
@@ -130,29 +133,30 @@ public:
      */
     virtual s32 get_default_list_kind();
 
-    /** @brief Delete the owned object, destroy the child object and queue this object for release. */
+    /** @brief Delete the save data, destroy the memory card object and queue this object for release. */
     virtual void release();
 
+    /** @brief Run the card state machine: probe the card, read every save header, then load the matching save. */
     virtual void update();
 
     /**
-     * @brief Read the receiver's state byte.
-     * @return Value stored in unk68.
+     * @brief Report whether both slots have reported.
+     * @return Nonzero once finished.
      */
-    u8 func_002ECF80();
+    u8 is_finished();
 
     /**
-     * @brief Read one of the receiver's two signed halfword values.
-     * @param index Element index; no bounds check is performed.
-     * @return Selected signed halfword.
+     * @brief Get a slot's result.
+     * @param slot Memory card slot; no bounds check is performed.
+     * @return 1 when saves were found (or loaded), -1 before the slot reported, otherwise a negative error.
      */
-    s32 func_002ECF90(s32 index);
+    s32 get_slot_result(s32 slot);
 
     /**
-     * @brief Select a halfword slot and clear the receiver's related state.
-     * @param index Slot to select.
+     * @brief Start over on one memory card slot.
+     * @param slot Slot to use.
      */
-    void func_002ECFA0(s16 index);
+    void select_slot(s16 slot);
 
     /**
      * @brief Advance the load: run the load step, start the card transfer, then wait for its result.
@@ -168,44 +172,44 @@ public:
 
     /**
      * @brief Record a slot's result and pick the slot to use next.
-     * @param index Slot that reported.
-     * @param value Slot result.
+     * @param slot Slot that reported.
+     * @param result Slot result.
      */
-    void record_slot_result(s32 index, s16 value);
+    void record_slot_result(s32 slot, s16 result);
 
     /**
-     * @brief Create the memory card object and the save data object, and set the directory name.
-     * @param mode 1 to also allocate the second data buffer.
+     * @brief Create the memory card object and the save data object, and set the directory pattern.
+     * @param mode 1 to also load the matching save (and allocate the loaded data buffer), 0 to only look for saves.
      * @return 1 once set up, 0 when an allocation failed.
      */
     u8 create_card_objects(u8 mode);
 
-    LibMemoryCard* unk14;
-    s16 unk18;
-    s16 unk1a;
-    char unk1c[0x40];
-    u8 unk5C[2];
-    s16 unk5E[2];
-    u8 unk62;
+    LibMemoryCard* card;
+    s16 step;
+    s16 card_state;
+    char directory_pattern[0x40];
+    u8 slot_done[2];
+    s16 slot_results[2];
+    u8 load_mode;
     u8 unk63;
-    s16 unk64;
-    s16 unk66;
-    u8 unk68;
+    s16 slot;
+    s16 loaded_slot;
+    u8 finished;
     u8 unk69[3];
-    s32 unk6c;
-    s32 unk70;
+    s32 retry_count;
+    s32 transfer_step;
     u8 unk74;
     u8 unk75[3];
-    LibSystemSettings* unk78;
-    u32 unk7c;
-    s32 unk80;
-    s32 unk84;
-    FieldSaveData* unk88;
-    u8 unk8c;
+    LibSystemSettings* settings;
+    u32 save_id;
+    s32 header_index;
+    s32 header_count;
+    FieldSaveData* save_data;
+    u8 found_save;
     u8 unk8d[3];
-    s32 unk90;
-    s32 unk94;
-    s32 unk98;
+    s32 found_save_number;
+    s32 found_index;
+    s32 transfer_result;
 };
 
 /** 0x80-byte save header, with CRC-32s of itself and of the data that follows it. */
@@ -215,22 +219,22 @@ struct FieldSaveHeader
     char name[0x18];
     u32 header_crc;
     u32 header_size;
-    s32 unk30;
-    u32 unk34;
-    u32 unk38;
-    u32 unk3c;
-    s32 unk40;
-    u32 unk44;
-    u32 unk48;
-    s32 unk4c;
-    s32 unk50;
+    s32 body_size;
+    u32 save_number;
+    u32 play_seconds;
+    u32 save_count;
+    s32 map_index;
+    u32 icon_sys_crc;
+    u32 icon_crc;
+    s32 valid_mark;
+    s32 scramble_seed;
     u32 data_crc;
-    s32 unk58;
+    s32 save_id;
     s32 data_size;
-    u8 unk60[8];
+    u8 party_codes[8];
     u8 unk68[0x14];
-    u8 unk7c;
-    u8 unk7d;
+    u8 packed;
+    u8 sealed_flag;
     u8 unk7e[2];
 };
 
@@ -242,8 +246,9 @@ struct FieldRandomTable
 };
 
 /**
- * Partial 0x1280-byte Field object, with vtable D_15B9C0 in main data. It names characters for the
- * message code through its FieldCharacterNames base.
+ * Partial 0x1280-byte save state, with vtable D_15B9C0 in main data: it builds, scrambles and checks the save data
+ * and its headers, keeps the headers read from the card and sets up the memory card requests. It names characters for
+ * the message code through its FieldCharacterNames base.
  */
 class FieldSaveData : public FieldCharacterNames, public FieldCallback
 {
@@ -325,18 +330,18 @@ public:
     s32 write_save(u8* data);
 
     /**
-     * @brief Pack the object's data for saving: header with CRCs, a header copy, the save name and the write segments.
+     * @brief Pack the save data and set up its write: the pending header, the data, and the save header last.
      * @return Always 1.
      */
     u8 pack_save_data();
 
     /**
-     * @brief Reset the list cursor and find the largest value at 0x3C among the list entries.
+     * @brief Find the largest save count among the listed save headers.
      */
-    void find_largest_value();
+    void find_largest_save_count();
 
     /**
-     * @brief Look up the resident entries and game state the object works with.
+     * @brief Look up the resident entries and game state that make up the save data.
      * @return One when every entry was found, otherwise zero.
      */
     s32 look_up_resident_entries();
@@ -347,53 +352,53 @@ public:
     void clear_file_header();
 
     u8 unk08[0x78];
-    FieldSaveHeader unk80;
-    FieldSaveHeader unk100;
+    FieldSaveHeader save_header;
+    FieldSaveHeader loaded_header;
     FieldSaveHeader* file_header;
     u8 unk184[0x7C];
-    FieldSaveHeader unk200;
-    LibSystemSettings* unk280;
-    LibCharacterRecord* unk284;
-    u32 unk288;
-    u32 unk28c;
-    u32 unk290;
-    u32 unk294;
-    void* unk298;
-    u32 unk29c;
-    s32 unk2a0;
-    s32 unk2a4;
-    u8* unk2a8;
-    u8* unk2ac;
-    u8* unk2b0;
-    u8* unk2b4;
-    u8* unk2b8;
-    u8 unk2bc[0xCC0];
-    u8* unkF7C;
-    LibIconSys* unkF80;
-    u8* unkF84;
-    LibCardFileBuffer unkF88[7];
-    LibCardFileRequest unkFF8;
-    u8 unk1008;
-    u8 unk1009;
+    FieldSaveHeader pending_header;
+    LibSystemSettings* settings;
+    LibCharacterRecord* characters;
+    u32 resident_entry3;
+    u32 resident_entry4;
+    u32 resident_entry6;
+    u32 resident_entry_9525090;
+    void* game_state;
+    u32 resident_entry_76505730;
+    s32 settings_size;
+    s32 data_size;
+    u8* data_buffer;
+    u8* write_data;
+    u8* read_data;
+    u8* loaded_buffer;
+    u8* loaded_data;
+    u8 directory_storage[0xCC0];
+    u8* directory;
+    LibIconSys* icon_sys;
+    u8* icon_sys_copy;
+    LibCardFileBuffer files[7];
+    LibCardFileRequest request;
+    u8 save_packed;
+    u8 load_requested;
     u8 unk100a;
-    char unk100b[0x40];
+    char save_name[0x40];
     u8 unk104b;
-    FieldClass15B9F8 unk104c;
-    s16 unk1058;
-    s16 unk105a;
+    FieldSaveHeaderList headers;
+    s16 selected_index;
+    s16 directory_count;
     s16 unk105c;
-    s16 unk105e;
-    u8 unk1060;
+    s16 save_number;
+    u8 save_kind;
     u8 unk1061[3];
-    u32 unk1064;
-    u32 unk1068;
+    u32 written_save_number;
+    u32 save_count;
     u8 unk106c[4];
-    s32 unk1070;
+    s32 loaded_map_index;
     u8 unk1074[0xC];
-    FieldVec4A unk1080;
-    float unk1090;
-    float unk1094;
-    s32 unk1098;
+    FieldVec4A loaded_position;
+    float loaded_camera_angle;
+    float loaded_heading;
+    s32 loaded_map_flags;
     u8 unk109c[4];
     u8 unk10a0;
     u8* unk10a4;
@@ -407,24 +412,24 @@ public:
     u8 unk1114;
     u8* unk1118;
     u8* unk111c;
-    void* unk1120;
-    s32 unk1124;
-    FieldRandomTable unk1128;
-    s32 unk120c;
-    u8 unk1210;
+    void* icon_data;
+    s32 icon_size;
+    FieldRandomTable random;
+    s32 scramble_seed;
+    u8 header_requested;
     u32 unk1214;
     u8 unk1218;
     u8 unk1219[5];
-    u8 unk121e;
-    u8* unk1220;
-    LibTrophyFlags unk1224;
-    u8 unk1244;
-    u32 unk1248;
-    u8 unk124c;
-    u8 unk124d;
-    s32 unk1250;
-    void* unk1254;
-    u8 unk1258[8];
+    u8 trophy_requested;
+    u8* trophy_data;
+    LibTrophyFlags trophy_flags;
+    u8 create_file;
+    u32 load_size;
+    u8 restore_loaded;
+    u8 record_only;
+    s32 written_size;
+    void* owner;
+    u8 bit_masks[8];
     u8 unk1260[0x20];
 };
 
@@ -434,38 +439,38 @@ public:
  */
 static inline void field_save_clear_files(FieldSaveData* object)
 {
-    object->unkF88[0].name = 0;
-    object->unkF88[0].data = 0;
-    object->unkF88[0].size = 0;
-    object->unkF88[0].offset = 0;
-    object->unkF88[1].name = 0;
-    object->unkF88[1].data = 0;
-    object->unkF88[1].size = 0;
-    object->unkF88[1].offset = 0;
-    object->unkF88[2].name = 0;
-    object->unkF88[2].data = 0;
-    object->unkF88[2].size = 0;
-    object->unkF88[2].offset = 0;
-    object->unkF88[3].name = 0;
-    object->unkF88[3].data = 0;
-    object->unkF88[3].size = 0;
-    object->unkF88[3].offset = 0;
-    object->unkF88[4].name = 0;
-    object->unkF88[4].data = 0;
-    object->unkF88[4].size = 0;
-    object->unkF88[4].offset = 0;
-    object->unkF88[5].name = 0;
-    object->unkF88[5].data = 0;
-    object->unkF88[5].size = 0;
-    object->unkF88[5].offset = 0;
-    object->unkF88[6].name = 0;
-    object->unkF88[6].data = 0;
-    object->unkF88[6].size = 0;
-    object->unkF88[6].offset = 0;
-    object->unkFF8.directory = 0;
-    object->unkFF8.file_count = 0;
-    object->unkFF8.unk08 = 0;
-    object->unkFF8.files = 0;
+    object->files[0].name = 0;
+    object->files[0].data = 0;
+    object->files[0].size = 0;
+    object->files[0].offset = 0;
+    object->files[1].name = 0;
+    object->files[1].data = 0;
+    object->files[1].size = 0;
+    object->files[1].offset = 0;
+    object->files[2].name = 0;
+    object->files[2].data = 0;
+    object->files[2].size = 0;
+    object->files[2].offset = 0;
+    object->files[3].name = 0;
+    object->files[3].data = 0;
+    object->files[3].size = 0;
+    object->files[3].offset = 0;
+    object->files[4].name = 0;
+    object->files[4].data = 0;
+    object->files[4].size = 0;
+    object->files[4].offset = 0;
+    object->files[5].name = 0;
+    object->files[5].data = 0;
+    object->files[5].size = 0;
+    object->files[5].offset = 0;
+    object->files[6].name = 0;
+    object->files[6].data = 0;
+    object->files[6].size = 0;
+    object->files[6].offset = 0;
+    object->request.directory = 0;
+    object->request.file_count = 0;
+    object->request.unk08 = 0;
+    object->request.files = 0;
 }
 
 /**
@@ -476,14 +481,14 @@ static inline void field_save_clear_files(FieldSaveData* object)
  */
 static inline void field_save_set_name(FieldSaveData* object, const char* name, const char* suffix)
 {
-    if (strlen(name) + 1 <= sizeof(object->unk100b) && name)
+    if (strlen(name) + 1 <= sizeof(object->save_name) && name)
     {
-        memset_guess(object->unk100b, 0, sizeof(object->unk100b));
-        strcpy_guess(object->unk100b, name);
+        memset_guess(object->save_name, 0, sizeof(object->save_name));
+        strcpy_guess(object->save_name, name);
 
         if (suffix)
         {
-            strcat(object->unk100b, suffix);
+            strcat(object->save_name, suffix);
         }
     }
 }

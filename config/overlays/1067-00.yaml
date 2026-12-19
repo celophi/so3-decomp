@@ -195,7 +195,7 @@ segments:
         name: script_field_commands
         linker_section: .rodata.0031A7F0
         rodata_anchors:
-          - {function: func_001FC020__FP16FieldClass150C10, offset: 0x0, size: 0x1C}
+          - {function: update_map_change__FP14FieldMapChange, offset: 0x0, size: 0x1C}
         linker_section_order: .rodata
       - [0x13D48C, rodatabin, rodata_31A80C]
       - [0x13D4C0, .rodata, map_shapes]
@@ -231,7 +231,7 @@ segments:
         name: event_actor
         linker_section: .rodata.0031AA80
         rodata_anchors:
-          - {function: update__15FieldEventActorFv, offset: 0x0, size: 0x28}
+          - {function: update__18FieldTreasureChestFv, offset: 0x0, size: 0x28}
         linker_section_order: .rodata
       - [0x13D728, rodatabin, rodata_31AAA8]
       - start: 0x13D750
@@ -257,9 +257,9 @@ segments:
         name: menu_windows
         linker_section: .rodata.0031AC80
         rodata_anchors:
-          - {function: func_slotf4__16FieldClass1547D0FUi, offset: 0x0, size: 0x18}
-          - {function: func_slotb0__16FieldClass1548D0Fv, offset: 0x20, size: 0x24}
-          - {function: create_row_display__16FieldClass1548D0Fsff, offset: 0x50, size: 0x28}
+          - {function: func_slotf4__24FieldMainMenuPartyWindowFUi, offset: 0x0, size: 0x18}
+          - {function: func_slotb0__26FieldMainMenuCommandWindowFv, offset: 0x20, size: 0x24}
+          - {function: create_row_display__26FieldMainMenuCommandWindowFsff, offset: 0x50, size: 0x28}
         linker_section_order: .rodata
       - [0x13D978, rodatabin, rodata_31ACF8]
       - start: 0x13D9E0
@@ -267,7 +267,7 @@ segments:
         name: door_state
         linker_section: .rodata.0031AD60
         rodata_anchors:
-          - {function: func_0028A970__FP20FieldFadeState289EF0, offset: 0x0, size: 0x28}
+          - {function: step_door_state__FP14FieldDoorState, offset: 0x0, size: 0x28}
         linker_section_order: .rodata
       - [0x13DA08, rodatabin, rodata_31AD88]
       - start: 0x13DA50
@@ -275,7 +275,7 @@ segments:
         name: movie_player
         linker_section: .rodata.0031ADD0
         rodata_anchors:
-          - {function: create_heaps__16FieldClass157040Fv, offset: 0x0, size: 0x18}
+          - {function: create_heaps__16FieldChangeMovieFv, offset: 0x0, size: 0x18}
         linker_section_order: .rodata
       - [0x13DA68, rodatabin, rodata_31ADE8]
       - start: 0x13DAA0
@@ -283,10 +283,10 @@ segments:
         name: scene_particles
         linker_section: .rodata.0031AE20
         rodata_anchors:
-          - {function: func_0046C540__16FieldClass158820FPv, table: 3, offset: 0x0, size: 0x18}
-          - {function: func_0046C540__16FieldClass158820FPv, table: 2, offset: 0x20, size: 0x18}
-          - {function: func_0046C540__16FieldClass158820FPv, table: 1, offset: 0x40, size: 0x18}
-          - {function: func_0046C540__16FieldClass158820FPv, table: 0, offset: 0x60, size: 0x18}
+          - {function: func_0046C540__10FieldSceneFPv, table: 3, offset: 0x0, size: 0x18}
+          - {function: func_0046C540__10FieldSceneFPv, table: 2, offset: 0x20, size: 0x18}
+          - {function: func_0046C540__10FieldSceneFPv, table: 1, offset: 0x40, size: 0x18}
+          - {function: func_0046C540__10FieldSceneFPv, table: 0, offset: 0x60, size: 0x18}
         linker_section_order: .rodata
       - [0x13DB18, pad, particle_table_align]
       - start: 0x13DB20
@@ -294,8 +294,8 @@ segments:
         name: scene_particles
         linker_section: .rodata.0031AEA0
         rodata_anchors:
-          - {function: func_002ABF90__FP14LibClass174120iP23LibGridParticleOutput20, table: 1, offset: 0x0, size: 0x28}
-          - {function: func_002ABF90__FP14LibClass174120iP23LibGridParticleOutput20, table: 0, offset: 0x30, size: 0xA8}
+          - {function: step_scripted_particles__FP14LibClass174120iP23LibGridParticleOutput20, table: 1, offset: 0x0, size: 0x28}
+          - {function: step_scripted_particles__FP14LibClass174120iP23LibGridParticleOutput20, table: 0, offset: 0x30, size: 0xA8}
         linker_section_order: .rodata
       - [0x13DBF8, rodatabin, rodata_31AF78]
       - start: 0x13DC70
@@ -303,9 +303,9 @@ segments:
         name: paired_actors
         linker_section: .rodata.0031AFF0
         rodata_anchors:
-          - {function: update__16FieldClass15AAB0Fv, table: 1, offset: 0x0, size: 0x18}
-          - {function: update__16FieldClass15AAB0Fv, table: 0, offset: 0x20, size: 0x1C}
-          - {function: update__16FieldClass15AAF0Fv, offset: 0x40, size: 0x18}
+          - {function: update__15FieldBoardPieceFv, table: 1, offset: 0x0, size: 0x18}
+          - {function: update__15FieldBoardPieceFv, table: 0, offset: 0x20, size: 0x1C}
+          - {function: update__14FieldBoardGameFv, offset: 0x40, size: 0x18}
         linker_section_order: .rodata
       - [0x13DCC8, rodatabin, rodata_31B048]
       - [0x13DCD0, .rodata, menu_manager]

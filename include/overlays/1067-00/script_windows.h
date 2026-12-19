@@ -9,18 +9,19 @@ class FieldScript;
 class ItemCreationClass1746A0;
 
 /**
- * @brief Return whether the current field context has a nonzero word at offset 0x50.
- * @param object Receiver or first argument; unused.
- * @return Nonzero if the context word is nonzero.
+ * @brief Report whether the field context has a display blend node; the window commands then clear the area behind a
+ *        new window on interlaced output.
+ * @param object Receiver; unused.
+ * @return Nonzero when the context has a display blend node.
  */
-s32 func_0020E4C0(void* object);
+s32 has_display_blend_node(void* object);
 
-/** One choice of a FieldClass151B40 list. */
-struct FieldListChoice151B40
+/** One choice of a script choice window: the packet and script offset it jumps to, and its text key. */
+struct FieldScriptChoice
 {
-    u32 unk00;
-    u32 unk04;
-    u32 unk08;
+    u32 packet;
+    u32 offset;
+    u32 text;
 };
 
 /** Script link a field window adds after its Lib window base: the owning script and the window's key and flags. */
@@ -31,27 +32,27 @@ struct FieldScriptWindow
     {
         needs_placement = false;
         closed = false;
-        unk0c_2 = false;
+        cut_requested = false;
         key = -1;
-        unk08 = 0;
+        text_printing = 0;
     }
 
     FieldScript* script;
     s32 key;
-    s32 unk08;
+    s32 text_printing;
     u8 needs_placement : 1;
     u8 closed : 1;
-    u8 unk0c_2 : 1;
+    u8 cut_requested : 1;
 };
 
-/** Field list window over LibClass174F70, with vtables D_151B40, D_151B5C and D_151BD0 in main data. */
-class FieldClass151B40 : public LibClass174F70, public FieldScriptWindow
+/** Script choice window over LibClass174F70, with vtables D_151B40, D_151B5C and D_151BD0 in main data. */
+class FieldScriptChoiceWindow : public LibClass174F70, public FieldScriptWindow
 {
 public:
     /** @brief Initialize the list window with no owner choice selected. */
-    FieldClass151B40();
+    FieldScriptChoiceWindow();
 
-    virtual ~FieldClass151B40();
+    virtual ~FieldScriptChoiceWindow();
 
     /**
      * @brief Place the list next to its owner's object once, then build the container packet.
@@ -82,31 +83,31 @@ public:
      * @brief Store a choice, and for a list item also add its text line.
      * @param index Item number, or -1 for the cancel choice.
      * @param slot Resource slot of the text.
-     * @param first First choice word.
-     * @param second Second choice word.
+     * @param first Packet the choice selects (shifted left by 8 when used).
+     * @param second Script offset the choice jumps to, or zero for none.
      * @param text Key of the text in the slot.
      */
     void set_choice(s32 index, s32 slot, u32 first, u32 second, u32 text)
     {
         if (index < 16)
         {
-            FieldListChoice151B40* choice = index < 0 ? &cancel_choice : &choices[index];
-            choice->unk00 = first;
-            choice->unk04 = second;
-            choice->unk08 = text;
+            FieldScriptChoice* choice = index < 0 ? &cancel_choice : &choices[index];
+            choice->packet = first;
+            choice->offset = second;
+            choice->text = text;
 
             if (index >= 0)
             {
                 add_item(slot, text);
-                unk14ec++;
+                choice_count++;
             }
         }
     }
 
-    FieldListChoice151B40 cancel_choice;
-    FieldListChoice151B40 choices[16];
-    u32 unk14ec;
-    u8 unk14f0_0 : 1;
+    FieldScriptChoice cancel_choice;
+    FieldScriptChoice choices[16];
+    u32 choice_count;
+    u8 redrawn : 1;
 };
 
 /** Text events a field message window has seen, for its script to wait on. */
@@ -120,15 +121,15 @@ struct FieldMessageEvents
     u8 code_pending : 1;
 };
 
-/** Field message window over LibMessageWindow, with vtables D_151C60, D_151C7C and D_151CF0 in main data. */
-class FieldClass151C60 : public LibMessageWindow, public FieldScriptWindow
+/** Script message window over LibMessageWindow, with vtables D_151C60, D_151C7C and D_151CF0 in main data. */
+class FieldScriptMessageWindow : public LibMessageWindow, public FieldScriptWindow
 {
 public:
     /** @brief Initialize the message window with no script request running. */
-    FieldClass151C60();
+    FieldScriptMessageWindow();
 
     /** @brief Detach the window from its script, end its request and voice, then redraw if nothing else shows. */
-    virtual ~FieldClass151C60();
+    virtual ~FieldScriptMessageWindow();
 
     /**
      * @brief Place the window next to its script's object once, then build the container packet.
@@ -140,16 +141,16 @@ public:
     /** @brief Render the container. */
     virtual void render();
 
-    /** @brief Run the window's states and its script request. */
+    /** @brief Run the window's states and its voice line. */
     virtual void func_00412C40();
 
     /**
-     * @brief Start the script request a text code asks for.
-     * @param first First code value.
-     * @param second Second code value.
-     * @param third Code word.
+     * @brief Start the voice line a text code asks for.
+     * @param music Music number whose bank holds the voice; negative waits that many frames instead.
+     * @param voice Voice number, or -1 for the one after the last; negative waits instead.
+     * @param text_length Length of the text the voice speaks.
      */
-    virtual void func_00461980(s16 first, s16 second, u32 third);
+    virtual void func_00461980(s16 music, s16 voice, u32 text_length);
 
     /** @brief Mark the window as closed. */
     virtual void func_00461990();
@@ -182,14 +183,14 @@ public:
     void cut_text_short();
 
     s16 slot;
-    float unk1084;
+    float mouth_amount;
     float mouth_timer;
-    float unk108c;
+    float wait_timer;
     float text_delay;
-    u32 unk1094;
-    s16 unk1098;
-    s16 unk109a;
-    s8 request;
+    u32 pending_text_length;
+    s16 pending_music;
+    s16 pending_voice;
+    s8 voice_slot;
     u16 flags;
     u8 mouth_shape;
     FieldMessageEvents events;
@@ -224,20 +225,20 @@ public:
     FieldScript()
     {
         script_data = 0;
-        unk550 = 0;
+        resource_slot = 0;
 
         for (s32 i = 0; i < 16; i++)
         {
-            attachments[i] = 0;
+            windows[i] = 0;
         }
 
-        special = 0;
-        unk54c = 0;
+        choice_window = 0;
+        fallback_resources = 0;
         unk59c = 0;
-        unk59d_0 = false;
+        halted = false;
         unk59d_1 = false;
         unk59d_2 = false;
-        unk59d_3 = false;
+        use_fallback_resources = false;
         fill_command_tables();
     }
 
@@ -248,13 +249,13 @@ public:
     virtual void update();
 
     /**
-     * @brief Reset the script to new data: release its resource slot and attachments, take the data and load its
+     * @brief Reset the script to new data: release its resource slot and windows, take the data and load its
      *        resource slot, and unless kept, clear the script state.
-     * @param first_data Script data; its second word is the offset of its resource data, zero for none.
-     * @param second_data Fallback resource data.
-     * @param mode Nonzero keeps the instruction index, the number and the stack.
+     * @param data Script data; its second word is the offset of its resource data, zero for none.
+     * @param fallback_resources Resource data loaded when the script data has none.
+     * @param keep_state Nonzero keeps the instruction index, the delay and the stack.
      */
-    virtual void func_00217AD0(void* first_data, void* second_data, s32 mode);
+    virtual void load_script(void* data, void* fallback_resources, s32 keep_state);
 
     /**
      * @brief Select a command and event packet.
@@ -279,40 +280,40 @@ public:
      * @param key Field object key.
      * @param amount Value forwarded to the object.
      */
-    virtual void set_field_object_value(u8 value, u32 key, float amount) = 0;
+    virtual void send_object_face_event(u8 value, u32 key, float amount) = 0;
 
     /**
-     * @brief Queue a field request with an optional keyed attachment.
-     * @param first First request value.
-     * @param second Second request value.
-     * @param third Third request value.
-     * @param fourth Fourth request value.
-     * @param key Optional attachment key, or -1.
-     * @param enabled Whether to resolve and attach the keyed object.
-     * @return Request slot, or -1 if the request could not be queued.
+     * @brief Queue a voice line, played from the keyed object when positional.
+     * @param music Music number whose bank holds the voice.
+     * @param voice Voice in the bank.
+     * @param text_length Length of the text the voice speaks.
+     * @param window Message window slot showing the text.
+     * @param key Key of the speaking object, or -1.
+     * @param positional Whether to play the voice from the keyed object.
+     * @return Voice slot, or -1 if the voice could not be queued.
      */
-    virtual s32 queue_field_request(s32 first, s32 second, s32 third, s32 fourth, s32 key, u32 enabled) = 0;
+    virtual s32 queue_voice_line(s32 music, s32 voice, s32 text_length, s32 window, s32 key, u32 positional) = 0;
 
     /**
      * @brief Clear one or all field requests and optionally release their attachments.
      * @param index Request slot, or -1 for all slots.
      * @param release Whether to release attached objects.
      */
-    virtual void clear_field_requests(s8 index, u32 release) = 0;
+    virtual void stop_voices(s8 index, u32 release) = 0;
 
     /**
      * @brief Get the interpolated progress value for a request slot.
      * @param index Request slot.
      * @return Progress value, or -1 for a negative slot.
      */
-    virtual s32 get_field_request_progress(s8 index) = 0;
+    virtual s32 get_voice_state(s8 index) = 0;
 
     /**
      * @brief Get the state code for a request slot.
      * @param index Request slot.
      * @return Request state, or -1 for a negative slot.
      */
-    virtual s32 get_field_request_state(s8 index) = 0;
+    virtual s32 is_voice_playing(s8 index) = 0;
 
     /**
      * @brief Test whether no field work is pending.
@@ -330,7 +331,7 @@ public:
      */
     virtual void pass_voice(s32 slot, u32 key) = 0;
 
-    virtual s32 func_0020E4C0() = 0;
+    virtual s32 has_display_blend_node() = 0;
 
     virtual s32 func_slot090(u32 count);
 
@@ -718,15 +719,15 @@ public:
 
     virtual s32 func_slot390(u32 count);
 
-    virtual s32 func_slot394(u32 count);
+    virtual s32 show_message(u32 count);
 
-    virtual s32 func_slot398(u32 count);
+    virtual s32 cut_message_short(u32 count);
 
     virtual s32 func_slot39C(u32 count);
 
-    virtual s32 func_slot3A0(u32 count);
+    virtual s32 wait_message_event(u32 count);
 
-    virtual s32 func_slot3A4(u32 count);
+    virtual s32 show_choices(u32 count);
 
     virtual s32 func_slot3A8(u32 count);
 
@@ -736,7 +737,7 @@ public:
 
     virtual s32 func_slot3B4(u32 count);
 
-    virtual s32 func_slot3B8(u32 count);
+    virtual s32 set_event_camera(u32 count);
 
     virtual s32 func_slot3BC(u32 count);
 
@@ -851,11 +852,10 @@ public:
     void fill_command_tables();
 
     /**
-     * @brief Script command: find or create the script's key-0x39 object, then start it with the next word and the
-     * argument count.
+     * @brief Script command: tint the map toward a colour over a duration, reusing the script's tint if it has one.
      * @return 1.
      */
-    s32 start_key39_object();
+    s32 tint_map();
 
     /**
      * @brief Destroy the script's attachments and its special attachment.
@@ -871,16 +871,16 @@ public:
 
     void* script_data;
     const u32* current;
-    void* unk54c;
-    u32 unk550;
-    void* attachments[16];
-    void* special;
+    void* fallback_resources;
+    u32 resource_slot;
+    void* windows[16];
+    void* choice_window;
     u32 previous_instruction_index;
     u8 unk59c;
-    u8 unk59d_0 : 1;
+    u8 halted : 1;
     u8 unk59d_1 : 1;
     u8 unk59d_2 : 1;
-    u8 unk59d_3 : 1;
+    u8 use_fallback_resources : 1;
     u8 unk59d_4_7 : 4;
     u8 unk59e[2];
 };

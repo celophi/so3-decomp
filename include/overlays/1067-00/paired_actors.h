@@ -5,17 +5,17 @@
 #include "overlays/1067-00/field_object.h"
 #include "overlays/1067-00/arc_effect.h"
 
-class FieldClass15A6B0;
-class FieldClass15AAB0;
+class FieldPieceFragment;
+class FieldBoardPiece;
 struct FieldFloat48;
 struct FieldGrid20;
-struct FieldList;
-struct FieldMotion;
-struct FieldPair;
+struct FieldBoardGameView;
+struct FieldBoardPieceMoveView;
+struct FieldPieceClashView;
 struct FieldSelector;
 struct FieldState28;
 struct FieldTable14;
-struct FieldThing;
+struct FieldClashPieceView;
 struct FieldVec4A;
 
 /** A 16-byte script-resource record with a signed key and opaque payload. */
@@ -34,28 +34,28 @@ typedef struct FieldScriptRecord
 void decrease_by_time_step(FieldFloat48* object);
 
 /**
- * @brief Set the motion selector, rate and flag.
- * @param object Motion state to update.
- * @param value Byte value to store.
- * @param index Selector, or -1 to reuse the current selector.
- * @param rate New rate.
+ * @brief Start a piece moving to another square.
+ * @param object Board piece.
+ * @param square Square to move to.
+ * @param heading_offset Heading offset to turn to, or -1 to keep the current one.
+ * @param time Timer to start the move with.
  */
-void set_motion_selector(FieldMotion* object, u8 value, s16 index, float rate);
+void start_piece_move(FieldBoardPieceMoveView* object, u8 square, s16 heading_offset, float time);
 
 /**
- * @brief Start a motion when its flags permit it.
- * @param object Motion state to update.
- * @param value New word value.
- * @param mode New mode bit.
- * @param rate New rate.
+ * @brief Start a piece clashing with an opponent, unless it is captured or already clashing.
+ * @param object Board piece.
+ * @param opponent Opposing piece.
+ * @param counter Nonzero when this piece answers the other's clash.
+ * @param time Timer to start the clash with.
  */
-void func_002C5A10(FieldMotion* object, s32 value, s32 mode, float rate);
+void start_piece_clash(FieldBoardPieceMoveView* object, s32 opponent, s32 counter, float time);
 
 /**
  * @brief Mark matching linked-list nodes and clear the owner state.
  * @param object List owner to update.
  */
-void mark_matching_nodes(FieldList* object);
+void mark_matching_nodes(FieldBoardGameView* object);
 
 /**
  * @brief Return the fixed value 3.
@@ -331,35 +331,35 @@ int func_002CA450(void* object);
  */
 float func_002CABA0(void* object);
 
-/** Partial 0x40-byte grid element with vtable D_15AB58 in main data. */
-class FieldClass15AB58 : public FieldGridElement
+/** 0x40-byte capture smoke particle, a grid element with vtable D_15AB58 in main data. */
+class FieldCaptureSmokeParticle : public FieldGridElement
 {
 public:
     /** @brief Start with a 60.0 extent. */
-    FieldClass15AB58();
+    FieldCaptureSmokeParticle();
 
-    virtual ~FieldClass15AB58();
+    virtual ~FieldCaptureSmokeParticle();
 
     u8 unk04[0x2C];
     float unk30;
     u8 unk34[0xC];
 };
 
-/** Partial grid of FieldClass15AB58 cells with vtable D_15AB70 in main data. */
-class FieldClass15AB70 : public FieldGrid
+/** Grid of FieldCaptureSmokeParticle capture smoke particles with vtable D_15AB70 in main data. */
+class FieldCaptureSmokeParticleArray : public FieldGrid
 {
 public:
     /** @brief Start with no storage. */
-    FieldClass15AB70();
+    FieldCaptureSmokeParticleArray();
 
     /** @brief Release the cells, the bit set and the secondary elements. */
-    virtual ~FieldClass15AB70();
+    virtual ~FieldCaptureSmokeParticleArray();
 
     /**
      * @brief Copy another grid's size and reallocate this grid to match.
      * @param other Grid whose size is copied.
      */
-    void copy_settings(const FieldClass15AB70* other);
+    void copy_settings(const FieldCaptureSmokeParticleArray* other);
 
     /**
      * @brief Reallocate the cells, the bit set and the secondary elements for a new size.
@@ -368,43 +368,43 @@ public:
      */
     void resize(s32 rows, s32 columns);
 
-    u8* unk14;
-    FieldClass15AB58* unk18;
-    FieldGridBitset* unk1C;
-    u8* unk20;
-    FieldGridSubElement* unk24;
+    u8* cells;
+    FieldCaptureSmokeParticle* cell_storage;
+    FieldGridBitset* live_cells;
+    u8* sub_elements;
+    FieldGridSubElement* sub_element_storage;
 };
 
-/** Partial FieldClass15AB70 with vtable D_15A8D0 in main data. */
-class FieldClass15A8D0 : public FieldClass15AB70
+/** FieldCaptureSmokeParticleArray that walks its live cells with a cursor, with vtable D_15A8D0 in main data. */
+class FieldCaptureSmokeParticleBatch : public FieldCaptureSmokeParticleArray
 {
 public:
-    /** @brief Clear the iteration count. */
-    FieldClass15A8D0()
+    /** @brief Start the cursor at the first cell. */
+    FieldCaptureSmokeParticleBatch()
     {
-        unk28 = 0;
+        cursor = 0;
     }
 
-    virtual ~FieldClass15A8D0()
+    virtual ~FieldCaptureSmokeParticleBatch()
     {
     }
 
-    s32 unk28;
+    s32 cursor;
 };
 
-/** Partial FieldClass15A8D0 with vtable D_15A9A0 in main data. */
-class FieldClass15A9A0 : public FieldClass15A8D0
+/** FieldCaptureSmokeParticleBatch that plays frame records into its cells, with vtable D_15A9A0 in main data. */
+class FieldAnimatedCaptureSmokeParticleBatch : public FieldCaptureSmokeParticleBatch
 {
 public:
-    /** @brief Clear the two words and the flag. */
-    FieldClass15A9A0()
+    /** @brief Start with no frame header or records, and frame playback on. */
+    FieldAnimatedCaptureSmokeParticleBatch()
     {
         frame_header = 0;
         frame_records = 0;
         skip_frame_playback = 0;
     }
 
-    virtual ~FieldClass15A9A0();
+    virtual ~FieldAnimatedCaptureSmokeParticleBatch();
 
     /**
      * @brief Advance the active cells' frame vectors and playback state into an output batch.
@@ -419,15 +419,15 @@ public:
     u8 skip_frame_playback;
 };
 
-inline FieldClass15A9A0::~FieldClass15A9A0()
+inline FieldAnimatedCaptureSmokeParticleBatch::~FieldAnimatedCaptureSmokeParticleBatch()
 {
 }
 
-/** Partial FieldClass15A9A0 with vtable D_15A800 in main data. */
-class FieldClass15A800 : public FieldClass15A9A0
+/** Partial FieldAnimatedCaptureSmokeParticleBatch with vtable D_15A800 in main data. */
+class FieldCaptureSmokeGrid : public FieldAnimatedCaptureSmokeParticleBatch
 {
 public:
-    virtual ~FieldClass15A800();
+    virtual ~FieldCaptureSmokeGrid();
 
     // FieldGrid slot overrides; their bodies are still free functions at the slot addresses.
     virtual void func_slot0c();
@@ -465,8 +465,8 @@ public:
     virtual void resize(s32 rows, s32 columns);
 };
 
-/** Partial FieldListObject subclass with vtable D_15A760 in main data. */
-class FieldClass15A760 : public FieldListObject
+/** Base of the board game's listed objects: an actor, a kind and a square; vtable D_15A760 in main data. */
+class FieldBoardObject : public FieldListObject
 {
 public:
     /**
@@ -476,16 +476,16 @@ public:
      */
     static void* operator new(u32 size);
 
-    /** @brief Start with no actor, kind or key. */
-    FieldClass15A760()
+    /** @brief Start with no actor, kind or square. */
+    FieldBoardObject()
     {
-        unk18 = 0;
-        unk1c = 0;
-        unk20 = 0;
+        actor = 0;
+        kind = 0;
+        key = 0;
         unk21 = 0;
     }
 
-    virtual ~FieldClass15A760()
+    virtual ~FieldBoardObject()
     {
     }
 
@@ -496,30 +496,30 @@ public:
     static void operator delete(void* object);
 
     u8 unk14[4];
-    void* unk18;
-    u32 unk1c;
-    s8 unk20;
+    void* actor;
+    u32 kind;
+    s8 key;
     u8 unk21;
     u8 unk22[2];
 };
 
-/** Partial FieldClass15A760 object with vtable D_15A690 in main data. */
-class FieldClass15A690 : public FieldClass15A760
+/** Shatters a captured piece into its model parts and removes it; vtable D_15A690 in main data. */
+class FieldPieceShatter : public FieldBoardObject
 {
 public:
     /** @brief Start with no anchor, key or timer and the flag clear. */
-    FieldClass15A690()
+    FieldPieceShatter()
     {
         parts[0] = 0;
         parts[1] = 0;
         parts[2] = 0;
         parts[3] = 0;
         parts[4] = 0;
-        unk5e_0 = false;
-        unk58 = 0;
+        parts_bound = false;
+        timer = 0;
     }
 
-    virtual ~FieldClass15A690();
+    virtual ~FieldPieceShatter();
 
     /**
      * @brief Once the timer runs out, bind up to five named parts of the actor's model, then on later timeouts send
@@ -528,97 +528,97 @@ public:
     virtual void update();
 
     u8 unk24[0xC];
-    FieldVec4A unk30;
-    FieldClass15A6B0* parts[5];
-    FieldObject* unk54;
-    float unk58;
-    s8 unk5c;
-    u8 unk5d;
-    u8 unk5e_0 : 1;
+    FieldVec4A burst_centre;
+    FieldPieceFragment* parts[5];
+    FieldObject* source;
+    float timer;
+    s8 piece_type;
+    u8 step;
+    u8 parts_bound : 1;
     u8 unk5e_1_7 : 7;
     u8 unk5f;
 };
 
-/** Partial FieldClass15A760 object with vtable D_15A7E0 in main data. */
-class FieldClass15A7E0 : public FieldClass15A760
+/** Clash between an attacking and a defending piece; vtable D_15A7E0 in main data. */
+class FieldPieceClash : public FieldBoardObject
 {
 public:
     /** @brief Start with no state. */
-    FieldClass15A7E0()
+    FieldPieceClash()
     {
-        unk4c = 0;
-        unk48 = 0;
+        step = 0;
+        timer = 0;
     }
 
-    virtual ~FieldClass15A7E0()
+    virtual ~FieldPieceClash()
     {
     }
 
     /**
-     * @brief Attach the effect to a node and its partner.
-     * @param node Node the effect starts from.
-     * @param partner The node's partner.
+     * @brief Attach the clash to its pieces and note whether the attacker's type beats the defender's.
+     * @param node Attacking piece.
+     * @param partner Defending piece.
      */
-    virtual void link(FieldClass15AAB0* node, FieldClass15AAB0* partner);
+    virtual void link(FieldBoardPiece* node, FieldBoardPiece* partner);
 
     u8 unk24[0x1C];
-    FieldClass15AAB0* unk40;
-    FieldClass15AAB0* unk44;
-    u32 unk48;
-    u8 unk4c;
-    u8 unk4d_0 : 1;
+    FieldBoardPiece* attacker;
+    FieldBoardPiece* defender;
+    u32 timer;
+    u8 step;
+    u8 captures : 1;
     u8 unk4d_1_7 : 7;
     u8 unk4e[2];
 };
 
-/** Partial FieldClass15A7E0 object with vtable D_15A780 in main data. */
-class FieldClass15A780 : public FieldClass15A7E0
+/** Clash of piece types 2 and 5; vtable D_15A780 in main data. */
+class FieldPieceClash2 : public FieldPieceClash
 {
 public:
     /** @brief Set the effect kind. */
-    FieldClass15A780()
+    FieldPieceClash2()
     {
-        unk1c = 0x40014;
+        kind = 0x40014;
     }
 
-    virtual ~FieldClass15A780();
+    virtual ~FieldPieceClash2();
 };
 
-/** Partial FieldClass15A7E0 object with vtable D_15A7A0 in main data. */
-class FieldClass15A7A0 : public FieldClass15A7E0
+/** Clash of piece types 1 and 4; vtable D_15A7A0 in main data. */
+class FieldPieceClash1 : public FieldPieceClash
 {
 public:
     /** @brief Set the effect kind. */
-    FieldClass15A7A0()
+    FieldPieceClash1()
     {
-        unk1c = 0x40012;
+        kind = 0x40012;
     }
 
-    virtual ~FieldClass15A7A0();
+    virtual ~FieldPieceClash1();
 };
 
-/** Partial FieldClass15A7E0 object with vtable D_15A7C0 in main data. */
-class FieldClass15A7C0 : public FieldClass15A7E0
+/** Clash of piece types 0 and 3; vtable D_15A7C0 in main data. */
+class FieldPieceClash0 : public FieldPieceClash
 {
 public:
     /** @brief Set the effect kind. */
-    FieldClass15A7C0()
+    FieldPieceClash0()
     {
-        unk1c = 0x40011;
+        kind = 0x40011;
     }
 
-    virtual ~FieldClass15A7C0();
+    virtual ~FieldPieceClash0();
 };
 
-/** Partial FieldClass15A760 object with vtable D_15AAD0 in main data. */
-class FieldClass15AAD0 : public FieldClass15A760
+/** A square of the game board; vtable D_15AAD0 in main data. */
+class FieldBoardSquare : public FieldBoardObject
 {
 public:
     /** @brief Start with the flags clear, no values and a negative timer. */
-    FieldClass15AAD0()
+    FieldBoardSquare()
     {
         set_flags(0);
-        unk64 = 0;
+        marked = 0;
         unk50 = 0;
         unk54 = 0;
         unk58 = 0;
@@ -638,17 +638,17 @@ public:
         unk65_2 = value;
     }
 
-    virtual ~FieldClass15AAD0();
+    virtual ~FieldBoardSquare();
 
     u8 unk24[0xC];
-    FieldVec4A unk30;
+    FieldVec4A position;
     u8 unk40[0x10];
     u32 unk50;
     u32 unk54;
     u32 unk58;
     u32 unk5c;
     float unk60;
-    u8 unk64;
+    u8 marked;
     u8 unk65_0 : 1;
     u8 unk65_1 : 1;
     u8 unk65_2 : 1;
@@ -657,64 +657,64 @@ public:
     u8 unk66[0xA];
 };
 
-/** Partial Field object with vtable D_15AAB0 in main data and an owned child at offset 0x2C. */
-class FieldClass15AAB0 : public FieldClass15A760
+/** A piece on the game board; vtable D_15AAB0 in main data. */
+class FieldBoardPiece : public FieldBoardObject
 {
 public:
-    /** @brief Start with no target or child and the flags clear. */
-    FieldClass15AAB0()
+    /** @brief Start with no square, opponent or attachment, and every state bit clear. */
+    FieldBoardPiece()
     {
-        unk24 = 0;
-        unk28 = 0;
-        unk2C = 0;
+        square = 0;
+        opponent = 0;
+        attachment = 0;
         set_flags(0);
-        unk38 = 0;
+        appear_delay = 0;
     }
 
     /**
-     * @brief Set the six single-bit flags at offset 0x47 to one value.
+     * @brief Set the piece's six state bits to one value.
      * @param value Value for each flag.
      */
     void set_flags(s32 value)
     {
-        unk47_0 = value;
-        unk47_2 = value;
-        unk47_4 = value;
-        unk47_5 = value;
-        unk47_6 = value;
+        clashing = value;
+        captured = value;
+        moving = value;
+        leaving = value;
+        appearing = value;
         unk47_7 = value;
     }
 
-    virtual ~FieldClass15AAB0();
+    virtual ~FieldBoardPiece();
 
-    /** @brief Delete the child, then detach this object and queue it for release. */
+    /** @brief Release the attachment, then detach the piece and queue it for release. */
     virtual void release();
 
-    /** @brief Run the node's turn, swap, lift, drop and return steps, then count its timer down. */
+    /** @brief Run the piece's clash, move, capture, leave and appear steps, then count its timer down. */
     virtual void update();
 
-    FieldClass15AAD0* unk24;
-    FieldClass15AAB0* unk28;
-    FieldListObject* unk2C;
-    float unk30;
-    float unk34;
-    float unk38;
-    s16 unk3c;
-    s16 unk3e;
-    s8 unk40;
-    s8 unk41;
-    s8 unk42;
-    s8 unk43;
-    s8 unk44;
-    s8 unk45;
-    s8 unk46;
-    u8 unk47_0 : 1;
-    u8 unk47_1 : 1;
-    u8 unk47_2 : 1;
-    u8 unk47_3 : 1;
-    u8 unk47_4 : 1;
-    u8 unk47_5 : 1;
-    u8 unk47_6 : 1;
+    FieldBoardSquare* square;
+    FieldBoardPiece* opponent;
+    FieldListObject* attachment;
+    float timer;
+    float leave_delay;
+    float appear_delay;
+    s16 heading_offset;
+    s16 next_heading_offset;
+    s8 clash_step;
+    s8 move_step;
+    s8 capture_step;
+    s8 leave_step;
+    s8 appear_step;
+    s8 piece_type;
+    s8 next_square;
+    u8 clashing : 1;
+    u8 counter_clash : 1;
+    u8 captured : 1;
+    u8 impact_reached : 1;
+    u8 moving : 1;
+    u8 leaving : 1;
+    u8 appearing : 1;
     u8 unk47_7 : 1;
 };
 

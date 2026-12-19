@@ -712,7 +712,7 @@ public:
     /** @brief Construct the object with its state cleared. */
     FieldQuaternionHistoryState();
 
-    /** @brief Clear the halfwords at offsets 0x10 and 0x12 and the words at 0x14 and 0x18. */
+    /** @brief Forget the stored samples. */
     void clear_samples();
 
     /** @brief Default handler that performs no work. */
@@ -731,7 +731,7 @@ public:
      * @param key Evaluation key.
      * @return Blended quaternion.
      */
-    virtual FieldVec4B func_slot0c(float key) = 0;
+    virtual FieldVec4B sample(float key) = 0;
 
     /**
      * @brief Store a value and key in the two-entry history and count it, up to two.
@@ -760,7 +760,7 @@ public:
      * @param key Evaluation key.
      * @return Interpolated quaternion.
      */
-    virtual FieldVec4B func_slot0c(float key);
+    virtual FieldVec4B sample(float key);
 
     /**
      * @brief Lib's copy of the history store.
@@ -775,7 +775,7 @@ public:
      * @param blend Receives the blend factor when not null.
      * @return Interpolated quaternion.
      */
-    virtual FieldVec4B func_slot14(float key, float* blend);
+    virtual FieldVec4B sample_with_blend(float key, float* blend);
 };
 
 /** Partial object with vtable D_159940 in main data; its vtable pointer follows its data at offset 0x1C. */
@@ -791,7 +791,7 @@ public:
     /** @brief Construct the object with its state cleared. */
     FieldVectorHistoryState();
 
-    /** @brief Clear the halfwords at offsets 0x10 and 0x12 and the words at 0x14 and 0x18. */
+    /** @brief Forget the stored samples. */
     void clear_samples();
 
     /** @brief Default handler that performs no work. */
@@ -810,7 +810,7 @@ public:
      * @param key Evaluation key.
      * @return Blended vector.
      */
-    virtual FieldVec4B func_slot0c(float key) = 0;
+    virtual FieldVec4B sample(float key) = 0;
 
     /**
      * @brief Store a value and key in the two-entry history and count it, up to two.
@@ -839,7 +839,7 @@ public:
      * @param key Evaluation key.
      * @return Blended vector.
      */
-    virtual FieldVec4B func_slot0c(float key);
+    virtual FieldVec4B sample(float key);
 };
 
 /** Partial object with vtable D_159930 in main data; its vtable pointer follows its data at offset 0x10. */
@@ -855,7 +855,7 @@ public:
     /** @brief Construct the object with its state cleared. */
     FieldScalarHistoryState();
 
-    /** @brief Clear the halfwords at offsets 4 and 6 and the words at 8 and 0xC. */
+    /** @brief Forget the stored samples. */
     void clear_samples();
 
     /** @brief Default handler that performs no work. */
@@ -874,7 +874,7 @@ public:
      * @param key Evaluation key.
      * @return Blended value.
      */
-    virtual float func_slot0c(float key) const = 0;
+    virtual float sample(float key) const = 0;
 
     /**
      * @brief Store a value and key in the two-entry history and count it, up to two.
@@ -903,14 +903,14 @@ public:
      * @param key Evaluation key.
      * @return Blended value.
      */
-    virtual float func_slot0c(float key) const;
+    virtual float sample(float key) const;
 
     /**
      * @brief Store a key and value in the history.
      * @param key Key to store.
      * @param value Value to store.
      */
-    virtual void func_slot14(float key, float value);
+    virtual void push_sample(float key, float value);
 };
 
 /** FieldHermiteVectorSegment with vtable D_159080 in main data that evaluates through lib's segment interpolation. */
@@ -926,7 +926,7 @@ public:
      * @param key Evaluation key.
      * @return Evaluated vector.
      */
-    virtual FieldVec4B func_slot0c(float key);
+    virtual FieldVec4B evaluate_segment(float key);
 };
 
 /** Partial vector-keyframe base with root table D_1595D0, derived directly from FieldTrackRoot. */
@@ -967,8 +967,8 @@ public:
     virtual void set_after_mode(s32 mode);
 
     /**
-     * @brief Return the stored word at offset 0x40.
-     * @return Stored word.
+     * @brief Report how many whole key spans the last evaluated key was past the first key.
+     * @return Cycle count, negative before the first key.
      */
     virtual s32 get_cycle_count() const;
 
@@ -1270,7 +1270,7 @@ public:
     /** @brief Reset to a single zero keyframe at key zero. */
     virtual void add_zero_key();
 
-    /** @brief Clear the cached vector at offset 0xB0 and reset the sequence. */
+    /** @brief Clear the cached value and reset the key cursor. */
     virtual void reset();
 
     /**
@@ -1312,8 +1312,8 @@ public:
     virtual void get_total_change(FieldVec4B* output) const;
 
     /**
-     * @brief Return the cached vector at offset 0xC0.
-     * @param output Receives the vector.
+     * @brief Report the value\'s change per second at the last evaluated key.
+     * @param output Receives the rate.
      */
     virtual void get_rate(FieldVec4B* output) const;
 
@@ -1334,7 +1334,7 @@ public:
     virtual void add_tangent_key(const FieldVec4A* value, const FieldVec4A* first, const FieldVec4A* second, float key);
 
     /** @brief Return the track to its pool. */
-    virtual void func_slot94() = 0;
+    virtual void return_to_pool() = 0;
 
     FieldHermiteVectorEvaluator segment;
     FieldVec4B last_value;
@@ -1353,7 +1353,7 @@ public:
     virtual void release_track();
 
     /** @brief Release the keyframe storage and free this track's pool slot. */
-    virtual void func_slot94();
+    virtual void return_to_pool();
 };
 
 /**
@@ -1397,8 +1397,8 @@ public:
     virtual void set_after_mode(s32 mode);
 
     /**
-     * @brief Return the stored word at offset 0x20.
-     * @return Stored word.
+     * @brief Report how many whole key spans the last evaluated key was past the first key.
+     * @return Cycle count, negative before the first key.
      */
     virtual s32 get_cycle_count() const;
 
@@ -1556,7 +1556,7 @@ public:
     virtual FieldVec4A evaluate(float key) = 0;
 
     /** @brief Return the track to its pool. */
-    virtual void func_slot84() = 0;
+    virtual void return_to_pool() = 0;
 
     /**
      * @brief Wrap a key into the key span and record how many spans it was past the first key.
@@ -1670,12 +1670,12 @@ public:
      */
     virtual void get_total_change(FieldVec4B* output) const;
 
-    /** @brief Clear the cached vector at offset 0x90 and reset the sequence. */
+    /** @brief Clear the cached value and reset the key cursor. */
     virtual void reset();
 
     /**
-     * @brief Return the cached vector at offset 0xA0.
-     * @param output Receives the vector.
+     * @brief Report the value\'s change per second at the last evaluated key.
+     * @param output Receives the rate.
      */
     virtual void get_rate(FieldVec4B* output) const;
 
@@ -1703,7 +1703,7 @@ public:
     virtual void release_track();
 
     /** @brief Release the keyframe storage and free this track's pool slot. */
-    virtual void func_slot84();
+    virtual void return_to_pool();
 };
 
 /**
@@ -1747,8 +1747,8 @@ public:
     virtual void set_after_mode(s32 mode);
 
     /**
-     * @brief Return the stored word at offset 0x30.
-     * @return Stored word.
+     * @brief Report how many whole key spans the last evaluated key was past the first key.
+     * @return Cycle count, negative before the first key.
      */
     virtual s32 get_cycle_count() const;
 
@@ -1905,7 +1905,7 @@ public:
     virtual FieldVec4A evaluate(float key) const = 0;
 
     // Pure virtual slot 0x84; only its position is known.
-    virtual void func_slot84() = 0;
+    virtual void return_to_pool() = 0;
 
     /** @brief Forward a vector set with a key to slot 0x74. */
     void field_quaternion_track_add_key(const FieldVec4A* value, float key);
@@ -2024,8 +2024,8 @@ public:
     virtual void set_after_mode(s32 mode);
 
     /**
-     * @brief Return the stored word at offset 0x40.
-     * @return Stored word.
+     * @brief Report how many whole key spans the last evaluated key was past the first key.
+     * @return Cycle count, negative before the first key.
      */
     virtual s32 get_cycle_count() const;
 
@@ -2190,7 +2190,7 @@ public:
     virtual FieldVec4A evaluate(float key) const = 0;
 
     // Pure virtual slot 0x84; only its position is known.
-    virtual void func_slot84() = 0;
+    virtual void return_to_pool() = 0;
 
     /**
      * @brief Release owned keyframe storage and clear the keyframe pointer.
@@ -2256,8 +2256,8 @@ public:
     virtual void set_after_mode(s32 mode);
 
     /**
-     * @brief Return the stored word at offset 0x10.
-     * @return Stored word.
+     * @brief Report how many whole key spans the last evaluated key was past the first key.
+     * @return Cycle count, negative before the first key.
      */
     virtual s32 get_cycle_count() const;
 
@@ -2422,7 +2422,7 @@ public:
     virtual FieldVec4A evaluate(float key) const = 0;
 
     // Pure virtual slot 0x84; only its position is known.
-    virtual void func_slot84() = 0;
+    virtual void return_to_pool() = 0;
 
     /**
      * @brief Release owned keyframe storage and clear the keyframe pointer.
@@ -2487,8 +2487,8 @@ public:
     virtual void set_after_mode(s32 mode);
 
     /**
-     * @brief Return the stored word at offset 0x30.
-     * @return Stored word.
+     * @brief Report how many whole key spans the last evaluated key was past the first key.
+     * @return Cycle count, negative before the first key.
      */
     virtual s32 get_cycle_count() const;
 
@@ -2653,7 +2653,7 @@ public:
     virtual FieldVec4A evaluate(float key) const = 0;
 
     // Pure virtual slot 0x84; only its position is known.
-    virtual void func_slot84() = 0;
+    virtual void return_to_pool() = 0;
 
     /**
      * @brief Release owned keyframe storage and clear the keyframe pointer.
@@ -2736,8 +2736,8 @@ public:
     virtual void set_after_mode(s32 mode);
 
     /**
-     * @brief Return the stored word at offset 0x10.
-     * @return Stored word.
+     * @brief Report how many whole key spans the last evaluated key was past the first key.
+     * @return Cycle count, negative before the first key.
      */
     virtual s32 get_cycle_count() const;
 
@@ -2889,7 +2889,7 @@ public:
     virtual float evaluate(float key) = 0;
 
     // Pure virtual slot 0x84; only its position is known.
-    virtual void func_slot84() = 0;
+    virtual void return_to_pool() = 0;
 
     /**
      * @brief Wrap a key into the key span and record how many spans it was past the first key.
@@ -3032,7 +3032,7 @@ public:
     virtual ~FieldPooledScalarTrack();
 
     // Slots implemented by Lib functions; only their positions are known.
-    virtual void func_slot84();
+    virtual void return_to_pool();
 };
 
 /** Partial FieldStoredQuaternionTrack with vtable D_177EE0 in main data; its other slots are Lib functions. */
@@ -3050,7 +3050,7 @@ public:
 
     virtual FieldVec4A evaluate(float key) const;
 
-    virtual void func_slot84();
+    virtual void return_to_pool();
 
     FieldSlerpHistory history;
     u8 unkA0[0x20];
@@ -3071,7 +3071,7 @@ public:
 
     virtual FieldVec4A evaluate(float key) const;
 
-    virtual void func_slot84();
+    virtual void return_to_pool();
 
     u8 unk54[0x3C];
 };
@@ -3091,7 +3091,7 @@ public:
 
     virtual FieldVec4A evaluate(float key) const;
 
-    virtual void func_slot84();
+    virtual void return_to_pool();
 
     u8 unk24[8];
 };
@@ -3111,7 +3111,7 @@ public:
 
     virtual FieldVec4A evaluate(float key) const;
 
-    virtual void func_slot84();
+    virtual void return_to_pool();
 
     u8 unk44[0x3C];
 };

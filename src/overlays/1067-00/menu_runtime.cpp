@@ -32,14 +32,14 @@ class FieldMenuManager : public FieldListObject
 public:
     FieldMenuManager();
 
-    FieldClass153E30* state;
+    FieldMenuController* state;
     u8 unk18[4];
     FieldMenuOwner* owner;
     FieldResourceRequestHandler* request;
     u8 unk24[8];
     u8 skip_transition;
     u8 unk2d[0x34];
-    u8 unk61;
+    u8 closed;
     u8 unk62[0x2A];
 };
 
@@ -94,39 +94,64 @@ extern ResidentObject1B64F8* g_game_state;
 /** @brief Set each party member's aura bits from story flags 0x1C6 through 0x1CB. */
 void func_408090();
 
-struct FieldObject261810
+/** The fields of FieldMenuOwner that field_set_menu_callback sets. */
+struct FieldMenuCallbackView
 {
     u8 unk00[0x24];
-    void* unk24;
+    void* callback;
     void* unk28;
 };
 
-/** Field camera that eases towards target positions and orientations, with vtables D_153D50 and D_153DD8 in main data. */
-class FieldClass153D50 : public LibCamera
+/** FieldMenuDisplayCamera::move: the camera move update runs each frame. */
+enum FieldMenuCameraMove
+{
+    MENU_CAMERA_MOVE_NONE = 0,
+    MENU_CAMERA_MOVE_GLIDE = 1,
+    MENU_CAMERA_MOVE_ORBIT = 2,
+    MENU_CAMERA_MOVE_TURN = 3
+};
+
+/** FieldMenuDisplayCamera::view_angle_fade: raise or lower the orbit tilt by one step this frame, then go idle. */
+enum FieldMenuViewAngleFade
+{
+    MENU_VIEW_ANGLE_INCREASE = 0,
+    MENU_VIEW_ANGLE_DECREASE = 1,
+    MENU_VIEW_ANGLE_IDLE = 0x80
+};
+
+static const float MENU_VIEW_ANGLE_STEP = 0.0043633231f;
+
+static const float MENU_VIEW_ANGLE_MAX = 0.6981317f;
+
+/**
+ * Menu camera that eases towards target positions and orientations: moves glide to a position, orbit the look-at point
+ * or turn around it by a set of angles.
+ */
+class FieldMenuDisplayCamera : public LibCamera
 {
 public:
     /**
      * @brief Create the camera with no move, no target orientation and the view angle fade idle.
      * @param context Display context.
      */
-    FieldClass153D50(void* context) : LibCamera(context)
+    FieldMenuDisplayCamera(void* context) : LibCamera(context)
     {
         target_orientation = FieldVec4C(0.0f);
         target_translation.clear();
         look_at_point.clear();
-        unk8b0.clear();
-        move = 0;
-        unk8e4 = 0.0f;
+        orbit_start.clear();
+        move = MENU_CAMERA_MOVE_NONE;
+        move_elapsed = 0.0f;
         move_time = 0.0f;
-        unk8d0.clear();
+        turn_angles.clear();
         unk8ec = 0.0f;
         unk8e8 = 0.0f;
-        view_angle_fade = 0x80;
+        view_angle_fade = MENU_VIEW_ANGLE_IDLE;
         view_angle = 0.0f;
     }
 
     /** @brief Destroy the camera. */
-    virtual ~FieldClass153D50();
+    virtual ~FieldMenuDisplayCamera();
 
     /** @brief Fade the view angle, run the current camera move, face the look-at point and update the camera. */
     virtual void update();
@@ -164,14 +189,14 @@ public:
     /** @brief Keep a copy of the screen bounds. */
     void save_screen_bounds();
 
-    /** @brief Step the move of kind 1. */
-    void step_move_1();
+    /** @brief Glide the position towards the target position. */
+    void step_glide();
 
-    /** @brief Step the move of kind 2. */
-    void step_move_2();
+    /** @brief Orbit the look-at point, spinning by the shared orbit angle and tilted by the view angle. */
+    void step_orbit();
 
-    /** @brief Step the move of kind 3. */
-    void step_move_3();
+    /** @brief Turn around the look-at point by a share of the turn angles each frame, easing the position towards the result. */
+    void step_turn();
 
     /**
      * @brief Turn the camera to face a point.
@@ -193,12 +218,12 @@ public:
     FieldVec4C target_orientation;
     FieldVec4B target_translation;
     FieldVec4B look_at_point;
-    FieldVec4B unk8b0;
+    FieldVec4B orbit_start;
     u8 move;
     u8 unk8c1[0xF];
-    FieldVec4B unk8d0;
+    FieldVec4B turn_angles;
     float move_time;
-    float unk8e4;
+    float move_elapsed;
     float unk8e8;
     float unk8ec;
     FieldVec4B saved_screen_min;
@@ -208,12 +233,12 @@ public:
     u8 unk915[0x2B];
 };
 
-/** Partial LibListObject subclass with vtable D_153D20 in main data. */
-class FieldClass153D20 : public LibListObject
+/** Makes a display current a few frames after it was created, then releases itself. */
+class FieldDelayedDisplaySwitch : public LibListObject
 {
 public:
     /** @brief Destroy the object. */
-    virtual ~FieldClass153D20();
+    virtual ~FieldDelayedDisplaySwitch();
 
     /**
      * @brief Report this object's default list kind.
@@ -228,7 +253,7 @@ public:
      * @brief Create the object for a display.
      * @param display Display to make current.
      */
-    FieldClass153D20(LibListObject* display) : display(display), frames(0)
+    FieldDelayedDisplaySwitch(LibListObject* display) : display(display), frames(0)
     {
     }
 
@@ -237,7 +262,7 @@ public:
 };
 
 /** @brief Destroy the object. */
-FieldClass153D20::~FieldClass153D20()
+FieldDelayedDisplaySwitch::~FieldDelayedDisplaySwitch()
 {
 }
 
@@ -245,13 +270,13 @@ FieldClass153D20::~FieldClass153D20()
  * @brief Report this object's default list kind.
  * @return Always 2.
  */
-s32 FieldClass153D20::get_default_list_kind()
+s32 FieldDelayedDisplaySwitch::get_default_list_kind()
 {
     return 2;
 }
 
 /** @brief Count frames; on the fourth, make the stored display current and queue this object for release. */
-void FieldClass153D20::update()
+void FieldDelayedDisplaySwitch::update()
 {
     if (3 < ++frames)
     {
@@ -291,7 +316,7 @@ static inline FieldVec4B translate(const FieldVec4A& value, const FieldVec4B& po
 }
 
 /** @brief Fade the view angle, run the current camera move, face the look-at point and update the camera. */
-void FieldClass153D50::update()
+void FieldMenuDisplayCamera::update()
 {
     if (g_frame_seconds <= 0.0f)
     {
@@ -300,17 +325,17 @@ void FieldClass153D50::update()
 
     switch (view_angle_fade)
     {
-    case 0:
-        view_angle += 0.0043633231f;
+    case MENU_VIEW_ANGLE_INCREASE:
+        view_angle += MENU_VIEW_ANGLE_STEP;
 
-        if (view_angle >= 0.6981317f)
+        if (view_angle >= MENU_VIEW_ANGLE_MAX)
         {
-            view_angle = 0.6981317f;
+            view_angle = MENU_VIEW_ANGLE_MAX;
         }
 
         break;
-    case 1:
-        view_angle -= 0.0043633231f;
+    case MENU_VIEW_ANGLE_DECREASE:
+        view_angle -= MENU_VIEW_ANGLE_STEP;
 
         if (view_angle <= 0.0f)
         {
@@ -322,25 +347,25 @@ void FieldClass153D50::update()
 
     switch (move)
     {
-    case 1:
-        step_move_1();
+    case MENU_CAMERA_MOVE_GLIDE:
+        step_glide();
         break;
-    case 2:
-        step_move_2();
+    case MENU_CAMERA_MOVE_ORBIT:
+        step_orbit();
         break;
-    case 3:
-        step_move_3();
+    case MENU_CAMERA_MOVE_TURN:
+        step_turn();
         break;
     }
 
-    view_angle_fade = 0x80;
+    view_angle_fade = MENU_VIEW_ANGLE_IDLE;
     look_at(&look_at_point, 0.0f, 1);
     look_at_target = 0;
     LibCamera::update();
 }
 
-/** @brief Step the move of kind 1. */
-void FieldClass153D50::step_move_1()
+/** @brief Glide the position towards the target position. */
+void FieldMenuDisplayCamera::step_glide()
 {
     LibVector4 position;
     copy_vector(&position, &translation);
@@ -351,21 +376,21 @@ void FieldClass153D50::step_move_1()
     copy_vector(&translation, &position);
 }
 
-/** @brief Step the move of kind 2. */
-void FieldClass153D50::step_move_2()
+/** @brief Orbit the look-at point, spinning by the shared orbit angle and tilted by the view angle. */
+void FieldMenuDisplayCamera::step_orbit()
 {
     if (move_time <= 0.0f)
     {
         return;
     }
 
-    if (move_time <= unk8e4)
+    if (move_time <= move_elapsed)
     {
-        move = 0;
+        move = MENU_CAMERA_MOVE_NONE;
         return;
     }
 
-    FieldVec4B offset = unk8b0 - look_at_point;
+    FieldVec4B offset = orbit_start - look_at_point;
     FieldVec4B rotation;
     FieldVec4B tilt;
     FieldVec4B spin;
@@ -389,24 +414,24 @@ void FieldClass153D50::step_move_2()
     }
 }
 
-/** @brief Step the move of kind 3. */
-void FieldClass153D50::step_move_3()
+/** @brief Turn around the look-at point by a share of the turn angles each frame, easing the position towards the result. */
+void FieldMenuDisplayCamera::step_turn()
 {
     if (move_time <= 0.0f)
     {
         return;
     }
 
-    if (move_time <= unk8e4)
+    if (move_time <= this->move_elapsed)
     {
-        move = 0;
+        move = MENU_CAMERA_MOVE_NONE;
         return;
     }
 
-    FieldVec4B offset = unk8b0 - look_at_point;
-    FieldVec4B angles = unk8d0 * (1.0f / move_time) * unk8e4;
+    FieldVec4B offset = orbit_start - look_at_point;
+    FieldVec4B angles = turn_angles * (1.0f / move_time) * move_elapsed;
     FieldVec4B rotation;
-    unk8e4 += 1.0f;
+    move_elapsed += 1.0f;
     lib_quaternion_from_euler(&rotation, &angles.x);
     LibMatrix44Value matrix = func_004CE980(rotation);
     func_004CECD0(matrix);
@@ -424,7 +449,7 @@ void FieldClass153D50::step_move_3()
 }
 
 /** @brief Keep a copy of the screen bounds. */
-void FieldClass153D50::save_screen_bounds()
+void FieldMenuDisplayCamera::save_screen_bounds()
 {
     saved_screen_min = screen_min;
     saved_screen_max = screen_max;
@@ -436,7 +461,7 @@ void FieldClass153D50::save_screen_bounds()
  * @param roll Roll angle in radians.
  * @param apply Nonzero to turn the camera now; zero only sets the target orientation.
  */
-void FieldClass153D50::look_at(const FieldVec4B* point, float roll, s32 apply)
+void FieldMenuDisplayCamera::look_at(const FieldVec4B* point, float roll, s32 apply)
 {
     FieldVec4B position(*reinterpret_cast<const FieldVec4B*>(&translation));
     FieldVec4B direction = *point - position;
@@ -464,7 +489,7 @@ void FieldClass153D50::look_at(const FieldVec4B* point, float roll, s32 apply)
  * @param snap Distance per second under which the value jumps to the target.
  * @return One while the value is still moving, otherwise zero.
  */
-s32 FieldClass153D50::approach(float* value, const float* target, float snap)
+s32 FieldMenuDisplayCamera::approach(float* value, const float* target, float snap)
 {
     float delta;
     float size;
@@ -502,53 +527,53 @@ void FieldMenuOwner::func_slot1c()
 }
 
 /**
- * @brief Set the active menu window's state to 0xFF with flags 0x40.
+ * @brief Ask the active menu window to close without fading the field back in.
  * @param object Unused.
- * @return Zero when there is no menu runtime, one otherwise.
+ * @return Zero when no menu is open, one otherwise.
  */
-s32 func_002610E0(void* object)
+s32 field_close_menu_without_fade(void* object)
 {
     if (!D_001B643C)
     {
         return 0;
     }
 
-    static_cast<FieldClass15AE70*>(D_001B643C->manager->state->func_00261150())->set_state(0xFF, 0x40);
+    static_cast<FieldMenuWindow*>(D_001B643C->manager->state->get_focus_window())->set_state(FIELD_MENU_CLOSE, FIELD_MENU_CLOSE_WITHOUT_FADE);
     return 1;
 }
 
 /**
- * @brief Read the stored pointer at offset 0x20.
- * @return Stored pointer.
+ * @brief Return the controller's focus window.
+ * @return The FieldMenuWindow that has the input focus.
  */
-void* FieldClass153E30::func_00261150()
+void* FieldMenuController::get_focus_window()
 {
-    return unk20;
+    return focus;
 }
 
 /**
- * @brief Select the resources for a menu.
- * @param menu Menu to open.
- * @param argument Menu argument.
- * @return The menu's keyed resource, or -1 when it has none.
+ * @brief Pick the menu's module resource and its text resource for the game's language.
+ * @param menu FieldMenuId to open.
+ * @param argument Menu argument; unused.
+ * @return The menu's module resource key, or -1 for the main menu, which has no module.
  */
 s32 FieldMenuOwner::select_menu_resources(s32 menu, s32 argument)
 {
-    s8 kind = g_field_context_ref->context->language;
-    unk30 = -1;
+    s8 language = g_field_context_ref->context->language;
+    module_key = -1;
 
     switch (menu)
     {
-    case 1:
-        unk30 = -1;
+    case FIELD_MENU_MAIN:
+        module_key = -1;
 
-        switch (kind)
+        switch (language)
         {
         case 0:
-            if (unka7)
+            if (first_selection)
             {
                 menu_resource_key = 0x8C9;
-                unka7 = 0;
+                first_selection = 0;
             }
             else
             {
@@ -557,10 +582,10 @@ s32 FieldMenuOwner::select_menu_resources(s32 menu, s32 argument)
 
             break;
         case 1:
-            if (unka7)
+            if (first_selection)
             {
                 menu_resource_key = 0x8CA;
-                unka7 = 0;
+                first_selection = 0;
             }
             else
             {
@@ -569,10 +594,10 @@ s32 FieldMenuOwner::select_menu_resources(s32 menu, s32 argument)
 
             break;
         case 2:
-            if (unka7)
+            if (first_selection)
             {
                 menu_resource_key = 0x8CB;
-                unka7 = 0;
+                first_selection = 0;
             }
             else
             {
@@ -581,10 +606,10 @@ s32 FieldMenuOwner::select_menu_resources(s32 menu, s32 argument)
 
             break;
         case 3:
-            if (unka7)
+            if (first_selection)
             {
                 menu_resource_key = 0x8CC;
-                unka7 = 0;
+                first_selection = 0;
             }
             else
             {
@@ -593,10 +618,10 @@ s32 FieldMenuOwner::select_menu_resources(s32 menu, s32 argument)
 
             break;
         case 4:
-            if (unka7)
+            if (first_selection)
             {
                 menu_resource_key = 0x8CD;
-                unka7 = 0;
+                first_selection = 0;
             }
             else
             {
@@ -605,10 +630,10 @@ s32 FieldMenuOwner::select_menu_resources(s32 menu, s32 argument)
 
             break;
         case 5:
-            if (unka7)
+            if (first_selection)
             {
                 menu_resource_key = 0x8CE;
-                unka7 = 0;
+                first_selection = 0;
             }
             else
             {
@@ -619,10 +644,10 @@ s32 FieldMenuOwner::select_menu_resources(s32 menu, s32 argument)
         }
 
         break;
-    case 2:
-        unk30 = 0x43;
+    case FIELD_MENU_EQUIP:
+        module_key = 0x43;
 
-        switch (kind)
+        switch (language)
         {
         case 0:
             menu_resource_key = 0x4D;
@@ -645,10 +670,10 @@ s32 FieldMenuOwner::select_menu_resources(s32 menu, s32 argument)
         }
 
         break;
-    case 3:
-        unk30 = 0x44;
+    case FIELD_MENU_STATUS:
+        module_key = 0x44;
 
-        switch (kind)
+        switch (language)
         {
         case 0:
             menu_resource_key = 0x4E;
@@ -671,10 +696,10 @@ s32 FieldMenuOwner::select_menu_resources(s32 menu, s32 argument)
         }
 
         break;
-    case 4:
-        unk30 = 0x45;
+    case FIELD_MENU_SKILL:
+        module_key = 0x45;
 
-        switch (kind)
+        switch (language)
         {
         case 0:
             menu_resource_key = 0x4F;
@@ -697,10 +722,10 @@ s32 FieldMenuOwner::select_menu_resources(s32 menu, s32 argument)
         }
 
         break;
-    case 5:
-        unk30 = 0x46;
+    case FIELD_MENU_ITEM:
+        module_key = 0x46;
 
-        switch (kind)
+        switch (language)
         {
         case 0:
             menu_resource_key = 0x50;
@@ -723,10 +748,10 @@ s32 FieldMenuOwner::select_menu_resources(s32 menu, s32 argument)
         }
 
         break;
-    case 6:
-        unk30 = 0x47;
+    case FIELD_MENU_CONFIG:
+        module_key = 0x47;
 
-        switch (kind)
+        switch (language)
         {
         case 0:
             menu_resource_key = 0x51;
@@ -749,10 +774,10 @@ s32 FieldMenuOwner::select_menu_resources(s32 menu, s32 argument)
         }
 
         break;
-    case 7:
-        unk30 = 0x48;
+    case FIELD_MENU_CARD:
+        module_key = 0x48;
 
-        switch (kind)
+        switch (language)
         {
         case 0:
             menu_resource_key = 0x52;
@@ -775,10 +800,10 @@ s32 FieldMenuOwner::select_menu_resources(s32 menu, s32 argument)
         }
 
         break;
-    case 8:
-        unk30 = 0x49;
+    case FIELD_MENU_TACTICS:
+        module_key = 0x49;
 
-        switch (kind)
+        switch (language)
         {
         case 0:
             menu_resource_key = 0x53;
@@ -801,10 +826,10 @@ s32 FieldMenuOwner::select_menu_resources(s32 menu, s32 argument)
         }
 
         break;
-    case 11:
-        unk30 = 0x4A;
+    case FIELD_MENU_SHOP:
+        module_key = 0x4A;
 
-        switch (kind)
+        switch (language)
         {
         case 0:
             menu_resource_key = 0x54;
@@ -827,10 +852,10 @@ s32 FieldMenuOwner::select_menu_resources(s32 menu, s32 argument)
         }
 
         break;
-    case 12:
-        unk30 = 0x4B;
+    case FIELD_MENU_ITEM_CREATION:
+        module_key = 0x4B;
 
-        switch (kind)
+        switch (language)
         {
         case 0:
             menu_resource_key = 0x55;
@@ -855,41 +880,41 @@ s32 FieldMenuOwner::select_menu_resources(s32 menu, s32 argument)
         break;
     }
 
-    return unk30;
+    return module_key;
 }
 
 /**
- * @brief Store two pointers on an object.
- * @param object Object to update.
- * @param first Pointer to store at offset 0x24.
- * @param second Pointer to store at offset 0x28.
+ * @brief Set the callback a menu owner notifies with its result flags when the menu is gone, and a second value.
+ * @param owner Menu owner.
+ * @param callback FieldCallback to notify.
+ * @param second Value stored next to it.
  */
-void func_00261810(FieldObject261810* object, void* first, void* second)
+void field_set_menu_callback(FieldMenuCallbackView* owner, void* callback, void* second)
 {
-    object->unk24 = first;
-    object->unk28 = second;
+    owner->callback = callback;
+    owner->unk28 = second;
 }
 
 /**
- * @brief Create the display owner unless one exists.
+ * @brief Create the menu display unless one exists.
  * @return True when it was created.
  */
-u8 FieldMenuOwner::create_display_owner()
+u8 FieldMenuOwner::create_menu_display()
 {
-    if (unk3c)
+    if (menu_display)
     {
         return false;
     }
 
-    unk3c = new (0) FieldMenuDisplay;
+    menu_display = new (0) FieldMenuDisplay;
 
-    if (!unk3c)
+    if (!menu_display)
     {
         return false;
     }
 
-    unk3c->unk0c = unk58;
-    unk3c->unk04 = static_cast<FieldContextScene*>(g_field_context_ref->context->camera)->unk308;
+    menu_display->saved_heap = saved_heap;
+    menu_display->field_camera = static_cast<FieldContextScene*>(g_field_context_ref->context->camera)->unk308;
     return true;
 }
 
@@ -909,11 +934,39 @@ struct FieldContextObject20
     u8 unk34_5_7 : 3;
 };
 
-u8 func_00261D30(void* owner);
+u8 field_free_preloads_for_menu(void* owner);
 
-s32 func_00261E60(void* owner);
+s32 field_menu_heap_has_room(void* owner);
 
-s32 func_0022A160(void* object);
+s32 is_transition_running(void* object);
+
+/** Steps of FieldMenuOwner::heap_step: make room on the heap before creating the menu systems. */
+enum FieldMenuHeapStep
+{
+    MENU_HEAP_FREE_PRELOADS = 0,
+    MENU_HEAP_UNLOAD_CHARACTERS = 1,
+    MENU_HEAP_WAIT = 2,
+    MENU_HEAP_CREATE_SYSTEMS = 3
+};
+
+static const s32 MENU_HEAP_WAIT_FRAMES = 10;
+
+/** FieldMenuOwner::step once the menu systems exist: open the menu display, run the menu, then give the field back. */
+enum FieldMenuOwnerStep
+{
+    MENU_OWNER_WAIT_TRANSITION = 0,
+    MENU_OWNER_START_DISPLAY = 1,
+    MENU_OWNER_WAIT_DISPLAY = 2,
+    MENU_OWNER_ENABLE_OUTPUT = 3,
+    MENU_OWNER_WAIT_WINDOW = 4,
+    MENU_OWNER_WAIT_MANAGER = 5,
+    MENU_OWNER_CLOSE_DELAY = 6,
+    MENU_OWNER_LEAVE_DISPLAY = 7,
+    MENU_OWNER_WAIT_LEAVE = 8,
+    MENU_OWNER_RESTORE_OUTPUT = 9,
+    MENU_OWNER_DELETE_DISPLAY = 10,
+    MENU_OWNER_FINISH = 11
+};
 
 /**
  * @brief Step the menu owner: wait until the heap has room and create the menu systems, then run the menu's open,
@@ -926,161 +979,161 @@ void FieldMenuOwner::step_menu_owner()
         return;
     }
 
-    if (!unka6)
+    if (!systems_created)
     {
-        if (unka4 == 0 && func_00261E60(this))
+        if (heap_step == MENU_HEAP_FREE_PRELOADS && field_menu_heap_has_room(this))
         {
-            unka4 = 3;
+            heap_step = MENU_HEAP_CREATE_SYSTEMS;
         }
 
-        switch (unka4)
+        switch (heap_step)
         {
-        case 0:
-            if (func_00261D30(this))
+        case MENU_HEAP_FREE_PRELOADS:
+            if (field_free_preloads_for_menu(this))
             {
-                unka4++;
+                heap_step++;
             }
 
-            unka0++;
+            heap_wait_frames++;
             break;
-        case 1:
-            if (func_00261E60(this))
+        case MENU_HEAP_UNLOAD_CHARACTERS:
+            if (field_menu_heap_has_room(this))
             {
-                unka4 = 3;
+                heap_step = MENU_HEAP_CREATE_SYSTEMS;
                 break;
             }
 
             static_cast<FieldObjectManager*>(g_field_context_ref->context->object_manager)->request_character_unloads();
-            unka4++;
-            unka0 = 0;
+            heap_step++;
+            heap_wait_frames = 0;
             break;
-        case 2:
-            if (func_00261E60(this))
+        case MENU_HEAP_WAIT:
+            if (field_menu_heap_has_room(this))
             {
-                unka4 = 3;
+                heap_step = MENU_HEAP_CREATE_SYSTEMS;
                 break;
             }
 
-            func_00261D30(this);
+            field_free_preloads_for_menu(this);
 
-            if (++unka0 >= 10)
+            if (++heap_wait_frames >= MENU_HEAP_WAIT_FRAMES)
             {
-                unka4 = 3;
+                heap_step = MENU_HEAP_CREATE_SYSTEMS;
             }
 
             break;
-        case 3:
+        case MENU_HEAP_CREATE_SYSTEMS:
             create_systems();
-            unka6 = 1;
+            systems_created = 1;
             break;
         }
 
         return;
     }
 
-    if (!unk6c)
+    if (!started)
     {
-        unk6c = 1;
+        started = 1;
     }
 
-    switch (unk38)
+    switch (step)
     {
-    case 0:
+    case MENU_OWNER_WAIT_TRANSITION:
     {
         void* timer = reinterpret_cast<FieldContextObject38*>(g_field_context_ref->context->script)->timer;
 
         if (!timer)
         {
-            unk38 = 1;
+            step = MENU_OWNER_START_DISPLAY;
             break;
         }
 
-        if (!(u8)func_0022A160(timer))
+        if (!(u8)is_transition_running(timer))
         {
-            unk38 = 1;
+            step = MENU_OWNER_START_DISPLAY;
         }
 
         break;
     }
-    case 1:
+    case MENU_OWNER_START_DISPLAY:
         start_display_owner(0);
-        unk38 = 2;
-    case 2:
-        if (unka8 > 0.0f)
+        step = MENU_OWNER_WAIT_DISPLAY;
+    case MENU_OWNER_WAIT_DISPLAY:
+        if (open_delay > 0.0f)
         {
-            unka8 -= 1.0f;
+            open_delay -= 1.0f;
             break;
         }
 
-        if (unk3c->unk08 != 1)
+        if (menu_display->mode_done != 1)
         {
             break;
         }
 
-        unk44 = 0;
-        unk3c->unk08 = 0;
-        unk38 = 3;
-    case 3:
-        func_002BC610(unk3c, 1);
-        unk38 = 4;
-    case 4:
+        display_owner = 0;
+        menu_display->mode_done = 0;
+        step = MENU_OWNER_ENABLE_OUTPUT;
+    case MENU_OWNER_ENABLE_OUTPUT:
+        set_display_output(menu_display, 1);
+        step = MENU_OWNER_WAIT_WINDOW;
+    case MENU_OWNER_WAIT_WINDOW:
         if (menu_manager->state && menu_manager->state->windows_ready() != 0 && is_window_closed() == 1)
         {
-            unk38 = 5;
+            step = MENU_OWNER_WAIT_MANAGER;
         }
 
         break;
-    case 5:
-        if (menu_manager->unk61)
+    case MENU_OWNER_WAIT_MANAGER:
+        if (menu_manager->closed)
         {
-            unk48 = 2.0f;
-            unk38 = 6;
+            close_delay = 2.0f;
+            step = MENU_OWNER_CLOSE_DELAY;
             static_cast<FieldContextObject20*>(g_field_context_ref->context->disc_notice)->unk34_4 = 1;
         }
 
         break;
-    case 6:
-        unk48 -= 1.0f;
+    case MENU_OWNER_CLOSE_DELAY:
+        close_delay -= 1.0f;
 
-        if (unk48 <= 0.0f)
+        if (close_delay <= 0.0f)
         {
             release_systems();
-            unk38 = 7;
+            step = MENU_OWNER_LEAVE_DISPLAY;
         }
 
         break;
-    case 7:
+    case MENU_OWNER_LEAVE_DISPLAY:
         start_display_owner(1);
-        func_002BC610(unk3c, 0);
-        unk38 = 8;
+        set_display_output(menu_display, 0);
+        step = MENU_OWNER_WAIT_LEAVE;
         break;
-    case 8:
-        if (unk3c->unk08 == 1)
+    case MENU_OWNER_WAIT_LEAVE:
+        if (menu_display->mode_done == 1)
         {
-            unk38 = 9;
+            step = MENU_OWNER_RESTORE_OUTPUT;
         }
 
         break;
-    case 9:
-        func_002BC610(unk3c, 1);
-        unk38 = 10;
+    case MENU_OWNER_RESTORE_OUTPUT:
+        set_display_output(menu_display, 1);
+        step = MENU_OWNER_DELETE_DISPLAY;
         break;
-    case 10:
-        if (unk3c)
+    case MENU_OWNER_DELETE_DISPLAY:
+        if (menu_display)
         {
-            delete unk3c;
-            unk3c = 0;
+            delete menu_display;
+            menu_display = 0;
         }
 
-        unk38 = 11;
+        step = MENU_OWNER_FINISH;
         break;
-    case 11:
-        if (unk58)
+    case MENU_OWNER_FINISH:
+        if (saved_heap)
         {
-            resident_exchange_allocation_heap(reinterpret_cast<void*>(unk58));
+            resident_exchange_allocation_heap(reinterpret_cast<void*>(saved_heap));
         }
 
-        if (unk24)
+        if (result_callback)
         {
             u32 flags = 0;
 
@@ -1104,7 +1157,7 @@ void FieldMenuOwner::step_menu_owner()
                 flags |= 8;
             }
 
-            reinterpret_cast<FieldCallback*>(unk24)->on_notify(reinterpret_cast<void*>(flags));
+            reinterpret_cast<FieldCallback*>(result_callback)->on_notify(reinterpret_cast<void*>(flags));
         }
 
         func_slot1c();
@@ -1126,10 +1179,10 @@ s32 func_00261D20(void* object)
 /**
  * @brief Report whether every preloader and scene loader has finished, freeing preload buffers for the owner while it
  * still needs room.
- * @param owner Owner passed to func_00261E60.
+ * @param owner Owner passed to field_menu_heap_has_room.
  * @return 1 when the loaders are done or the owner was satisfied, 0 while one is still busy.
  */
-u8 func_00261D30(void* owner)
+u8 field_free_preloads_for_menu(void* owner)
 {
     FieldResourceLoaderList* manager = static_cast<FieldResourceLoaderList*>(g_field_context_ref->context->loader_list);
     FieldListLinks* node = reinterpret_cast<FieldListLinks*>(&static_cast<LibUpdateList&>(*manager));
@@ -1146,9 +1199,9 @@ u8 func_00261D30(void* owner)
 
         FieldResourceLoadTask* task = static_cast<FieldResourceLoadTask*>(node);
 
-        if (task->get_load_kind() == 1 || task->get_load_kind() == 2)
+        if (task->get_load_kind() == FIELD_LOAD_KIND_CONTEXT || task->get_load_kind() == FIELD_LOAD_KIND_BATTLE)
         {
-            if (task->get_load_kind() == 2)
+            if (task->get_load_kind() == FIELD_LOAD_KIND_BATTLE)
             {
                 while (true)
                 {
@@ -1157,7 +1210,7 @@ u8 func_00261D30(void* owner)
                         break;
                     }
 
-                    if (func_00261E60(owner))
+                    if (field_menu_heap_has_room(owner))
                     {
                         return 1;
                     }
@@ -1178,18 +1231,20 @@ u8 func_00261D30(void* owner)
     return done;
 }
 
+static const s32 MENU_HEAP_PROBE_SIZE = 2000 * 1024;
+
 /**
  * @brief Report whether the heap has room: one 4000 KiB block, two 2000 KiB blocks, or one 2000 KiB block and two
  * thirds of 2000 KiB twice. Every probe block is freed again.
  * @param owner Unused.
  * @return 1 when one of the layouts fits.
  */
-s32 func_00261E60(void* owner)
+s32 field_menu_heap_has_room(void* owner)
 {
     void* third;
     void* second;
     void* first;
-    void* whole = malloc_guess(0x3E8000);
+    void* whole = malloc_guess(2 * MENU_HEAP_PROBE_SIZE);
 
     if (whole)
     {
@@ -1197,8 +1252,8 @@ s32 func_00261E60(void* owner)
         return 1;
     }
 
-    first = malloc_guess(0x1F4000);
-    second = malloc_guess(0x1F4000);
+    first = malloc_guess(MENU_HEAP_PROBE_SIZE);
+    second = malloc_guess(MENU_HEAP_PROBE_SIZE);
 
     if (first && second)
     {
@@ -1217,9 +1272,9 @@ s32 func_00261E60(void* owner)
         free_guess(second);
     }
 
-    first = malloc_guess(0x1F4000);
-    second = malloc_guess(0x14D555);
-    third = malloc_guess(0x14D555);
+    first = malloc_guess(MENU_HEAP_PROBE_SIZE);
+    second = malloc_guess(MENU_HEAP_PROBE_SIZE * 2 / 3);
+    third = malloc_guess(MENU_HEAP_PROBE_SIZE * 2 / 3);
 
     if (first && second && third)
     {
@@ -1303,7 +1358,7 @@ void FieldMenuOwner::create_display()
         return;
     }
 
-    this->display = new (0) FieldClass153D50(context);
+    this->display = new (0) FieldMenuDisplayCamera(context);
     look_at = new (0) LibTransform;
     this->display->look_at_target = look_at;
     FieldVec4B position(400.0f, -400.0f, 500.0f, 1.0f);
@@ -1313,7 +1368,7 @@ void FieldMenuOwner::create_display()
     look_at->set_translation_vector(reinterpret_cast<LibVector4*>(&position));
     s32 half_height = context->display_area.height / 2;
     s32 half_width = context->display_area.width / 2;
-    FieldClass153D50* camera = this->display;
+    FieldMenuDisplayCamera* camera = this->display;
     camera->screen_min.x = GS_COORDINATE_CENTRE - half_width;
     camera->screen_min.y = GS_COORDINATE_CENTRE - half_height;
     camera->screen_min.z = 10.0f;
@@ -1340,7 +1395,7 @@ void FieldMenuOwner::create_display()
         D_001B643C->camera = this->display;
     }
 
-    this->display_switch = new (0) FieldClass153D20(this->display);
+    this->display_switch = new (0) FieldDelayedDisplaySwitch(this->display);
     g_update_list->append_node(this->display_switch, -1);
 }
 #pragma pop
@@ -1349,7 +1404,7 @@ void FieldMenuOwner::create_display()
  * @brief Move the camera and its target position.
  * @param value New position.
  */
-void FieldClass153D50::set_translation_vector(const LibVector4* value)
+void FieldMenuDisplayCamera::set_translation_vector(const LibVector4* value)
 {
     target_translation.set(*reinterpret_cast<const FieldVec4B*>(value));
     transform_dirty = 1;
@@ -1549,24 +1604,24 @@ LibLookAtTransform::LibLookAtTransform()
  */
 void FieldMenuOwner::start_display_owner(u16 mode)
 {
-    if (unk44)
+    if (display_owner)
     {
         return;
     }
 
-    unk44 = new (0) FieldClass159A80;
+    display_owner = new (0) FieldDisplayModeRequest;
 
-    if (unk44)
+    if (display_owner)
     {
-        FieldClass159A80* display = unk44;
+        FieldDisplayModeRequest* display = display_owner;
 
-        if (!display->unk14)
+        if (!display->menu_display)
         {
-            display->unk14 = unk3c;
+            display->menu_display = menu_display;
         }
 
-        unk44->unk18 = mode;
-        g_update_list->append_node(unk44, -1);
+        display_owner->mode = mode;
+        g_update_list->append_node(display_owner, -1);
 
         if (mode == 0)
         {
@@ -1595,26 +1650,26 @@ void FieldMenuOwner::start_display_owner(u16 mode)
  */
 u8 FieldMenuOwner::is_window_closed()
 {
-    u8 state = static_cast<FieldClass15AE70*>(this->menu_manager->state->func_00261150())->func_slot30();
+    u8 state = static_cast<FieldMenuWindow*>(this->menu_manager->state->get_focus_window())->func_slot30();
 
-    if (state != 0xFF)
+    if (state != FIELD_MENU_CLOSE)
     {
         return 0;
     }
 
     // TODO: This second test can never fail, but the game tests the state twice and dropping it changes the
     // branches.
-    if (state == 0xFF)
+    if (state == FIELD_MENU_CLOSE)
     {
-        u8 flags = static_cast<FieldClass15AE70*>(this->menu_manager->state->func_00261150())->func_slot38();
+        u8 flags = static_cast<FieldMenuWindow*>(this->menu_manager->state->get_focus_window())->func_slot38();
 
-        if (!(flags & 0x40))
+        if (!(flags & FIELD_MENU_CLOSE_WITHOUT_FADE))
         {
-            func_0020F230(reinterpret_cast<FieldDisplayScript*>(g_field_context_ref->context->script), 0, 0, 0x80000000, 0, 0, 0, 8.0f, 0.0f, 0.0f);
+            start_screen_transition(reinterpret_cast<FieldDisplayScript*>(g_field_context_ref->context->script), 0, 0, 0x80000000, 0, 0, 0, 8.0f, 0.0f, 0.0f);
             FieldScreenTransition* transition;
             (transition = reinterpret_cast<FieldDisplayScript*>(g_field_context_ref->context->script)->effects.transition)->depth = D_001B6694;
             transition->unkf0 = 10;
-            this->unk48 = 8.0f;
+            this->close_delay = 8.0f;
         }
     }
 
@@ -1625,18 +1680,18 @@ u8 FieldMenuOwner::is_window_closed()
  * @brief Read the halfword state flags.
  * @return Stored value.
  */
-u16 FieldClass15AE70::func_slot38()
+u16 FieldMenuWindow::func_slot38()
 {
-    return unk0a;
+    return menu_argument;
 }
 
 /**
  * @brief Read the byte state code.
  * @return Stored value.
  */
-u8 FieldClass15AE70::func_slot30()
+u8 FieldMenuWindow::func_slot30()
 {
-    return unk08;
+    return next_menu;
 }
 
 /**
@@ -1647,7 +1702,7 @@ void FieldMenuOwner::close_menu()
 {
     func_408090();
 
-    if (unk9a)
+    if (clear_new_items)
     {
         ResidentObject1B64F8* state = g_game_state;
         ItemCreationAllocationRecord* allocation = reinterpret_cast<ItemCreationAllocationRecord*>(state);
@@ -1667,10 +1722,10 @@ void FieldMenuOwner::close_menu()
         }
     }
 
-    if (unk94)
+    if (buffer)
     {
-        delete[] reinterpret_cast<u8*>(unk94);
-        unk94 = 0;
+        delete[] reinterpret_cast<u8*>(buffer);
+        buffer = 0;
     }
 
     if (display)
@@ -1692,12 +1747,12 @@ void FieldMenuOwner::close_menu()
 
     resident_enqueue_object(g_resident_release_queues, this);
     ResidentContext* context = g_field_context_ref->context;
-    context->unkdf_0 = unk60;
+    context->unkdf_0 = saved_menu_flag;
     D_001B65A0 = context->unkdf_0 != 0;
 }
 
 /** @brief Destroy the camera. */
-FieldClass153D50::~FieldClass153D50()
+FieldMenuDisplayCamera::~FieldMenuDisplayCamera()
 {
 }
 
@@ -1829,7 +1884,7 @@ u8 FieldMenuOwner::create_menu_manager()
         return false;
     }
 
-    func_002D1440(menu_manager, static_cast<u8>(menu), static_cast<u16>(menu_argument));
+    field_select_menu(menu_manager, static_cast<u8>(menu), static_cast<u16>(menu_argument));
     menu_manager->skip_transition = 1;
     menu_manager->owner = this;
     menu_manager->request = request_handler;
@@ -1860,53 +1915,54 @@ FieldMenuOwner::~FieldMenuOwner()
 }
 
 /**
- * @brief Prepare a menu owner.
- * @param mode Owner mode.
- * @param flags Owner flags.
+ * @brief Reset the owner for a menu: save the allocation heap and the context's menu flag, then create the menu
+ *        display.
+ * @param requested_menu FieldMenuId to open.
+ * @param argument Menu argument.
  */
-void FieldMenuOwner::prepare(s32 mode, u32 flags)
+void FieldMenuOwner::prepare(s32 requested_menu, u32 argument)
 {
-    unka7 = 1;
+    first_selection = 1;
     func_408090();
-    unk58 = 0;
-    unk58 = reinterpret_cast<u32>(resident_exchange_allocation_heap(0));
+    saved_heap = 0;
+    saved_heap = reinterpret_cast<u32>(resident_exchange_allocation_heap(0));
     request_handler = 0;
     menu_manager = 0;
-    menu = mode;
-    menu_argument = flags;
-    unk24 = 0;
+    menu = requested_menu;
+    menu_argument = argument;
+    result_callback = 0;
     unk28 = 0;
     unk2c = 1;
-    unk2e = 0;
-    unk30 = -1;
+    field_hidden = 0;
+    module_key = -1;
     menu_resource_key = -1;
-    unk38 = 0;
-    unk3c = 0;
+    step = MENU_OWNER_WAIT_TRANSITION;
+    menu_display = 0;
     unk40 = 0;
-    unk44 = 0;
-    unk48 = 0;
+    display_owner = 0;
+    close_delay = 0;
     look_at = 0;
     display = 0;
     display_switch = 0;
     previous_lights = 0;
     lights = 0;
     light = 0;
-    unk60 = g_field_context_ref->context->unkdf_0 != 0;
+    saved_menu_flag = g_field_context_ref->context->unkdf_0 != 0;
     ResidentContext* context = g_field_context_ref->context;
     context->unkdf_0 = 1;
     D_001B65A0 = context->unkdf_0 != 0;
     unk6d = 0;
-    unk6c = 0;
+    started = 0;
     unk6e = 0;
     unk7c = 0;
     unk80 = 0;
     unk84 = 0;
     unk74 = 0;
     unk78 = -1;
-    unka6 = 0;
-    unka4 = 0;
-    unka0 = 0;
-    unk9a = 0;
+    systems_created = 0;
+    heap_step = MENU_HEAP_FREE_PRELOADS;
+    heap_wait_frames = 0;
+    clear_new_items = 0;
     unk9b = 0;
     unk9c = 0;
     unk9d = 0;
@@ -1915,43 +1971,43 @@ void FieldMenuOwner::prepare(s32 mode, u32 flags)
     unk8c = 0;
     unk90 = 0;
     unk92 = 0;
-    unk94 = 0;
-    unka8 = 0.0f;
+    buffer = 0;
+    open_delay = 0.0f;
 
     if (resident_get_system()->progressive)
     {
-        unka8 = 2.0f;
+        open_delay = 2.0f;
     }
 
-    create_display_owner();
+    create_menu_display();
 }
 
 /**
- * @brief Look up the resident entry table, note whether this is mode 1, then prepare the owner.
- * @param mode Owner mode.
- * @param flags Owner flags.
+ * @brief Look up the resident save section, note whether this is the main menu, then prepare the owner.
+ * @param requested_menu FieldMenuId to open; FIELD_MENU_MAIN sets is_main_menu.
+ * @param argument Menu argument.
  */
-FieldMenuOwner::FieldMenuOwner(s32 mode, u32 flags)
+FieldMenuOwner::FieldMenuOwner(s32 requested_menu, u32 argument)
 {
     resident_find_entry(resident_get_entry_table(resident_get_system()), 4);
 
-    if (mode == 1)
+    if (requested_menu == FIELD_MENU_MAIN)
     {
-        unk2d = 1;
+        is_main_menu = 1;
     }
     else
     {
-        unk2d = 0;
+        is_main_menu = 0;
     }
 
-    prepare(mode, flags);
+    prepare(requested_menu, argument);
 }
 
 /**
  * @brief Report the camera kind.
  * @return Always 2.
  */
-s32 FieldClass153D50::get_camera_kind()
+s32 FieldMenuDisplayCamera::get_camera_kind()
 {
     return 2;
 }
@@ -1960,7 +2016,7 @@ s32 FieldClass153D50::get_camera_kind()
  * @brief Turn the camera and its target orientation.
  * @param value New orientation.
  */
-void FieldClass153D50::copy_orientation(const LibVector4* value)
+void FieldMenuDisplayCamera::copy_orientation(const LibVector4* value)
 {
     target_orientation.set(*reinterpret_cast<const FieldVec4B*>(value));
     transform_dirty = 1;
@@ -1971,7 +2027,7 @@ void FieldClass153D50::copy_orientation(const LibVector4* value)
  * @brief Turn the camera and its target orientation.
  * @param value New orientation.
  */
-void FieldClass153D50::set_orientation(const LibVector4* value)
+void FieldMenuDisplayCamera::set_orientation(const LibVector4* value)
 {
     target_orientation.set(*reinterpret_cast<const FieldVec4B*>(value));
     transform_dirty = 1;
@@ -1982,7 +2038,7 @@ void FieldClass153D50::set_orientation(const LibVector4* value)
  * @brief Move the camera and its target position.
  * @param value New position.
  */
-void FieldClass153D50::copy_translation(const LibVector4* value)
+void FieldMenuDisplayCamera::copy_translation(const LibVector4* value)
 {
     target_translation.set(*reinterpret_cast<const FieldVec4B*>(value));
     transform_dirty = 1;

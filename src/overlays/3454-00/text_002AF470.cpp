@@ -95,7 +95,7 @@ INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_002AF470", func_002AF5
 
 INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_002AF470", func_002AF5E0);
 
-INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_002AF470", __dt__16FieldClass150320Fv);
+INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_002AF470", __dt__16FieldMotionBlendFv);
 
 INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_002AF470", func_002AF710);
 

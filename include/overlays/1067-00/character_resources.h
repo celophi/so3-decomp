@@ -7,7 +7,7 @@
 #include "overlays/1067-00/resource_list.h"
 #include "overlays/1067-00/script_field_commands.h"
 
-class FieldClass152270;
+class FieldRangeLoader;
 class FieldLoaderManager;
 struct FieldLateNodes;
 class FieldSceneResourceRequest;
@@ -16,49 +16,50 @@ class FieldSceneResourceRequest;
 typedef struct FieldResourceDescriptor
 {
     u32 byte_count;
-    u32 unk04;
-    u32 unk08;
+    u32 first_map_cell;
+    u32 map_cell_count;
     s16 file_key;
     s16 first_range;
-    s8 unk10;
+    s8 map_variant;
     u8 auxiliary_file_offset;
     u8 range_count;
-    s8 unk13;
+    s8 map_area;
 } FieldResourceDescriptor;
 
 /**
- * @brief Point a scene-resource loader at one file range of the current field's resource.
+ * @brief Point a loader at one file range of the current field's resource file, with a fresh request record.
  * @param loader Loader to set up.
- * @param key Range index, also kept as the loader's key.
+ * @param key Range index within the field's ranges, also kept as the loader's key; an index past them leaves the
+ *        loader without a range.
  * @return Always 1.
  */
-s32 point_loader_at_file(FieldClass152270* loader, s32 key);
+s32 point_loader_at_file(FieldRangeLoader* loader, s32 key);
 
 /**
- * @brief Find a node by key and invoke its release handler.
- * @param manager Node-list manager.
- * @param key Key to search.
- * @param unused Unused third argument.
- */
-void release_node_by_key(void* manager, u32 key, u32 unused);
-
-/**
- * @brief Report the state byte of the callback registered for a key.
- * @param manager Callback manager.
- * @param key Callback key.
+ * @brief Ask the loader with a key to remove itself.
+ * @param manager The field's loader manager.
+ * @param key Loader key.
  * @param unused Unused.
- * @return The callback's state byte at offset 0x15, or 0xFE when no callback has the key.
  */
-u8 callback_state_for_key(void* manager, u32 key, u32 unused);
+void remove_loader_by_key(void* manager, u32 key, u32 unused);
 
-extern FieldResourceDescriptor D_303CB0[];
+/**
+ * @brief Report the request state of the loader with a key.
+ * @param manager The field's loader manager.
+ * @param key Loader key.
+ * @param unused Unused.
+ * @return The loader's request state, or 0xFE when no loader has the key.
+ */
+u8 loader_state_for_key(void* manager, u32 key, u32 unused);
+
+extern FieldResourceDescriptor g_field_resources[];
 
 /**
  * @brief Compute a scaled value from the resident word, with a minimum of 0x400.
  * @param object Holder of the field context; unused.
  * @return Scaled value, or 0x400 when the calculation is smaller.
  */
-s32 func_002910D0(const ResidentContextRef* object);
+s32 stream_decode_budget(const ResidentContextRef* object);
 
 struct FieldLateNodePrefix
 {
@@ -104,7 +105,10 @@ struct FieldLateNodes
     s32 count;
 };
 
-/** 0x94-byte field list with its secondary list base at offset 0x14. */
+/**
+ * 0x94-byte list of the field's loaders that are still reading; it notifies its callback once every loader has
+ * finished.
+ */
 class FieldLoaderManager : public FieldListObject, public FieldUpdateList
 {
 public:
@@ -127,7 +131,7 @@ public:
     /** @brief Initialize the inherited node and list. */
     FieldLoaderManager()
     {
-        unk90 = 0;
+        finished_callback = 0;
     }
 
     virtual ~FieldLoaderManager();
@@ -149,7 +153,7 @@ public:
      * @param key Loader key.
      * @return The loader, or null when none has the key.
      */
-    FieldClass152270* find_loader(u32 key);
+    FieldRangeLoader* find_loader(u32 key);
 
     /**
      * @brief Release the requests of every loader in the manager's list.
@@ -162,7 +166,7 @@ public:
     void retire_loaders();
 
     u8 unk8c[4];
-    FieldCallback* unk90;
+    FieldCallback* finished_callback;
 };
 
 /** Scene-loader record whose native array stride is 32 bytes. */
@@ -180,15 +184,15 @@ public:
     u8 unk1c[4];
 };
 
-/** Resource loader whose 0x3C word is initialized by its native constructor. */
-class FieldClass152270 : public FieldHeapSceneResourceLoader
+/** Loader of one keyed file range of the field's resource file (see point_loader_at_file). */
+class FieldRangeLoader : public FieldHeapSceneResourceLoader
 {
 public:
     /** @brief Initialize the scene-resource loader. */
-    FieldClass152270();
+    FieldRangeLoader();
 
     /** @brief Release the scene-resource loader. */
-    virtual ~FieldClass152270();
+    virtual ~FieldRangeLoader();
 
     /**
      * @brief Report this object's default list kind.
@@ -212,8 +216,8 @@ public:
     virtual void release_requests();
 
     u8 unk34[4];
-    s32 unk38;
-    void* unk3c;
+    s32 key;
+    void* range;
 };
 
 /**
@@ -221,7 +225,7 @@ public:
  * @param key Loader key.
  * @return The loader, or null when none has the key.
  */
-inline FieldClass152270* FieldLoaderManager::find_loader(u32 key)
+inline FieldRangeLoader* FieldLoaderManager::find_loader(u32 key)
 {
     FieldListLinks* node = reinterpret_cast<FieldListLinks*>(&sentinel);
 
@@ -234,17 +238,20 @@ inline FieldClass152270* FieldLoaderManager::find_loader(u32 key)
             break;
         }
 
-        if (key == static_cast<FieldClass152270*>(node)->unk38)
+        if (key == static_cast<FieldRangeLoader*>(node)->key)
         {
-            return static_cast<FieldClass152270*>(node);
+            return static_cast<FieldRangeLoader*>(node);
         }
     }
 
     return 0;
 }
 
-/** 0x64-byte loader created by the script command at 0x1F2B00. */
-class FieldScriptResourceLoader : public FieldClass152270
+/**
+ * 0x64-byte script loader that reads a bundle and adds a 'CHAR' block loader for each of its blocks, stream-decoding
+ * the ones not flagged for a copy.
+ */
+class FieldScriptResourceLoader : public FieldRangeLoader
 {
 public:
     /** @brief Initialize the byte-buffer loader. */
@@ -268,22 +275,25 @@ public:
      */
     void add_char_block_loader(void* data, s32 streamed);
 
-    u8* unk40;
-    s32 unk44;
-    ResidentDecodeStream unk48;
+    u8* decode_buffer;
+    s32 block_index;
+    ResidentDecodeStream decode_stream;
 };
 
-/** Scene-resource loader with vtable D_1521C0 in main data. */
-class FieldClass1521C0 : public FieldClass152270
+/**
+ * Loader the script's create_scene_loader command makes: it reads a bundle and adds a 'CHAR' block loader for a copy
+ * of its first block. Vtable D_1521C0 in main data.
+ */
+class FieldSingleBlockLoader : public FieldRangeLoader
 {
 public:
     /** @brief Initialize the loader. */
-    FieldClass1521C0()
+    FieldSingleBlockLoader()
     {
         load_kind = 3;
     }
 
-    virtual ~FieldClass1521C0();
+    virtual ~FieldSingleBlockLoader();
 
     /**
      * @brief Advance the loader or handle a cancellation request.

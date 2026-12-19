@@ -11,7 +11,6 @@
 #include "overlays/lib/item_allocation.h"
 #include "overlays/lib/character.h"
 
-extern ResidentObject1B64F8* g_game_state;
 
 /**
  * @brief Find an item type's category record by its one-based item type.
@@ -32,56 +31,43 @@ static inline ItemCreationCategoryRecord* script_item_type_record(ResidentObject
 }
 
 /**
- * @brief Set an inventor's state byte and re-rank the inventors.
- * @param inventor_id One-based inventor ID.
- * @param value New state byte.
- */
-static inline void script_set_inventor_state(u8 inventor_id, u8 value)
-{
-    LibGameState* state = reinterpret_cast<LibGameState*>(g_game_state);
-    u8 valid = inventor_id > 0 && inventor_id < 39;
-
-    if (valid)
-    {
-        LibGameStateRecord0C* record = &state->unk10d88[inventor_id - 1];
-        record->unk08 = value;
-        func_0040C690(state);
-    }
-}
-
-/**
  * @brief Store the catalog price of the item type in the next script word as the script result.
  * @param count Number of command operand words.
  * @return Always 1.
  */
 s32 FieldScriptCommandState::store_item_price(u32 count)
 {
-    ItemCreationCategoryRecord* record = script_item_type_record(g_game_state, *unk548);
+    ItemCreationCategoryRecord* record = script_item_type_record(g_game_state, *current);
 
     if (record)
     {
-        unk424 = func_00414130(record);
+        result = func_00414130(record);
     }
     else
     {
-        unk424 = 0;
+        result = 0;
     }
 
-    return 1;
-}
-
-s32 FieldScriptCommandState::func_00218190(u32 count)
-{
-    unk424 = 0;
     return 1;
 }
 
 /**
- * @brief Store the number of party characters with the first limit type as the script result.
+ * @brief Store zero as the script result.
  * @param count Number of command operand words.
  * @return Always 1.
  */
-s32 FieldScriptCommandState::func_002181A0(u32 count)
+s32 FieldScriptCommandState::store_zero_result(u32 count)
+{
+    result = 0;
+    return 1;
+}
+
+/**
+ * @brief Store the number of characters in the party as the script result.
+ * @param count Number of command operand words.
+ * @return Always 1.
+ */
+s32 FieldScriptCommandState::store_party_size(u32 count)
 {
     s32 total = 0;
     LibCharacterRecord* record = (LibCharacterRecord*)resident_find_entry(resident_get_entry_table(resident_get_system()), 2);
@@ -94,7 +80,7 @@ s32 FieldScriptCommandState::func_002181A0(u32 count)
         }
     }
 
-    unk424 = total;
+    result = total;
     return 1;
 }
 
@@ -195,16 +181,16 @@ static inline s32 script_slot_limit(const LibCharacterEquipment* equipment)
 s32 FieldScriptCommandState::equip_item(u32 count)
 {
     u32 flags = 0;
-    s32 character = *unk548++;
-    s32 slot = *unk548++;
-    s32 item = *unk548++;
+    s32 character = *current++;
+    s32 slot = *current++;
+    s32 item = *current++;
 
     if (count > 3)
     {
-        flags = *unk548;
+        flags = *current;
     }
 
-    unk424 = 0;
+    result = 0;
     void* table = resident_get_entry_table(resident_get_system());
     LibCharacterRecord* records = (LibCharacterRecord*)resident_find_entry(table, 2);
     s32 index = 0;
@@ -229,7 +215,7 @@ s32 FieldScriptCommandState::equip_item(u32 count)
 
     if (flags & 1)
     {
-        unk424 = 0;
+        result = 0;
 
         if (slot < 0)
         {
@@ -247,12 +233,12 @@ s32 FieldScriptCommandState::equip_item(u32 count)
 
                             if (allocation && item == (u16)(allocation->definition_index() + 1))
                             {
-                                unk424 = 1;
+                                result = 1;
                                 break;
                             }
                         }
 
-                        if (unk424)
+                        if (result)
                         {
                             break;
                         }
@@ -269,7 +255,7 @@ s32 FieldScriptCommandState::equip_item(u32 count)
 
                     if (allocation && item == (u16)(allocation->definition_index() + 1))
                     {
-                        unk424 = 1;
+                        result = 1;
                         break;
                     }
                 }
@@ -287,7 +273,7 @@ s32 FieldScriptCommandState::equip_item(u32 count)
 
                         if (allocation && item == (u16)(allocation->definition_index() + 1))
                         {
-                            unk424 = 1;
+                            result = 1;
                             break;
                         }
                     }
@@ -299,7 +285,7 @@ s32 FieldScriptCommandState::equip_item(u32 count)
 
                 if (item == (u16)(allocation->definition_index() + 1))
                 {
-                    unk424 = 1;
+                    result = 1;
                 }
             }
         }
@@ -349,13 +335,18 @@ s32 FieldScriptCommandState::equip_item(u32 count)
  */
 s32 FieldScriptCommandState::check_resident_flag(u32 count)
 {
-    unk424 = game_flag_command(unk548[0], unk548[1]);
+    result = game_flag_command(current[0], current[1]);
     return 1;
 }
 
-s32 FieldScriptCommandState::func_00218D70(u32 count)
+/**
+ * @brief Store one as the script result.
+ * @param count Number of command operand words.
+ * @return Always 1.
+ */
+s32 FieldScriptCommandState::store_one_result(u32 count)
 {
-    unk424 = 1;
+    result = 1;
     return 1;
 }
 
@@ -371,8 +362,19 @@ static inline s32 character_flags(LibCharacterRecord* record)
         return 5;
     }
 
-    return record->encoded_flags ^ 0x7DE3F7E3;
+    return record->encoded_flags ^ LIB_CHARACTER_XOR_WORD;
 }
+
+/** Recovery bits of the party recovery command; the bits from 0x8 to 0x80 clear status flags. */
+enum
+{
+    PARTY_RECOVER_HP = 0x1,
+    PARTY_RECOVER_MP = 0x2,
+    PARTY_RECOVER_FURY = 0x4,
+    PARTY_RECOVER_HP_PERCENT = 0x100,
+    PARTY_RECOVER_MP_PERCENT = 0x200,
+    PARTY_RECOVER_CHECK = 0x80000000
+};
 
 /**
  * @brief Check or restore the regular party characters' HP, MP, fury and status.
@@ -382,7 +384,7 @@ static inline s32 character_flags(LibCharacterRecord* record)
  * @param word Recovery bits.
  * @param value Amount or percentage for HP and MP; zero means all of it.
  */
-void func_00218D80(FieldScriptCommandState* object, u32 word, float value)
+void recover_party(FieldScriptCommandState* object, u32 word, float value)
 {
     LibCharacterRecord* records = (LibCharacterRecord*)resident_find_entry(resident_get_entry_table(resident_get_system()), 2);
     bool missing = false;
@@ -391,9 +393,9 @@ void func_00218D80(FieldScriptCommandState* object, u32 word, float value)
     {
         if (records[i].stat_limit_type == 0 && records[i].character_id != 0)
         {
-            if (word & 1)
+            if (word & PARTY_RECOVER_HP)
             {
-                if (word & 0x80000000)
+                if (word & PARTY_RECOVER_CHECK)
                 {
                     if (character_hp(&records[i]) < character_max_hp(&records[i]))
                     {
@@ -406,9 +408,9 @@ void func_00218D80(FieldScriptCommandState* object, u32 word, float value)
                 }
             }
 
-            if (word & 2)
+            if (word & PARTY_RECOVER_MP)
             {
-                if (word & 0x80000000)
+                if (word & PARTY_RECOVER_CHECK)
                 {
                     if (character_mp(&records[i]) < character_max_mp(&records[i]))
                     {
@@ -421,9 +423,9 @@ void func_00218D80(FieldScriptCommandState* object, u32 word, float value)
                 }
             }
 
-            if (word & 4)
+            if (word & PARTY_RECOVER_FURY)
             {
-                if (word & 0x80000000)
+                if (word & PARTY_RECOVER_CHECK)
                 {
                     if (character_fury(&records[i]) < character_max_fury(&records[i]))
                     {
@@ -438,7 +440,7 @@ void func_00218D80(FieldScriptCommandState* object, u32 word, float value)
 
             if (word & 0x18)
             {
-                if (word & 0x80000000)
+                if (word & PARTY_RECOVER_CHECK)
                 {
                     if (character_flags(&records[i]) & 1)
                     {
@@ -463,7 +465,7 @@ void func_00218D80(FieldScriptCommandState* object, u32 word, float value)
 
             if (word & 0x10)
             {
-                if (word & 0x80000000)
+                if (word & PARTY_RECOVER_CHECK)
                 {
                     if (character_flags(&records[i]))
                     {
@@ -488,7 +490,7 @@ void func_00218D80(FieldScriptCommandState* object, u32 word, float value)
 
             if (word & 0x20)
             {
-                if (word & 0x80000000)
+                if (word & PARTY_RECOVER_CHECK)
                 {
                     if (character_flags(&records[i]) & 2)
                     {
@@ -508,7 +510,7 @@ void func_00218D80(FieldScriptCommandState* object, u32 word, float value)
 
             if (word & 0x40)
             {
-                if (word & 0x80000000)
+                if (word & PARTY_RECOVER_CHECK)
                 {
                     if (character_flags(&records[i]) & 4)
                     {
@@ -533,7 +535,7 @@ void func_00218D80(FieldScriptCommandState* object, u32 word, float value)
 
             if (word & 0x80)
             {
-                if (word & 0x80000000)
+                if (word & PARTY_RECOVER_CHECK)
                 {
                     if (character_flags(&records[i]) & 8)
                     {
@@ -546,12 +548,12 @@ void func_00218D80(FieldScriptCommandState* object, u32 word, float value)
                 }
             }
 
-            if (word & 0x80000000)
+            if (word & PARTY_RECOVER_CHECK)
             {
                 continue;
             }
 
-            if ((word & 0x100) && !(character_flags(&records[i]) & 0x61))
+            if ((word & PARTY_RECOVER_HP_PERCENT) && !(character_flags(&records[i]) & 0x61))
             {
                 if (value == 0.0f)
                 {
@@ -580,7 +582,7 @@ void func_00218D80(FieldScriptCommandState* object, u32 word, float value)
                 lower_hp(&records[i], total);
             }
 
-            if (word & 0x200)
+            if (word & PARTY_RECOVER_MP_PERCENT)
             {
                 if (value == 0.0f)
                 {
@@ -609,7 +611,7 @@ void func_00218D80(FieldScriptCommandState* object, u32 word, float value)
                 lower_mp(&records[i], total);
             }
 
-            if (word & 1)
+            if (word & PARTY_RECOVER_HP)
             {
                 s32 amount;
 
@@ -630,7 +632,7 @@ void func_00218D80(FieldScriptCommandState* object, u32 word, float value)
                 lower_hp(&records[i], amount + character_hp(&records[i]));
             }
 
-            if (word & 2)
+            if (word & PARTY_RECOVER_MP)
             {
                 s32 amount;
 
@@ -653,7 +655,7 @@ void func_00218D80(FieldScriptCommandState* object, u32 word, float value)
         }
     }
 
-    object->unk424 = missing;
+    object->result = missing;
 }
 
 /**
@@ -681,9 +683,9 @@ u32 lib_character_mask_flags(LibCharacterRecord* record, u32 bits)
     }
 
     u32 value = record->encoded_flags;
-    record->encoded_flags = ((value ^ 0x7DE3F7E3) & bits) ^ 0x7DE3F7E3;
+    record->encoded_flags = ((value ^ LIB_CHARACTER_XOR_WORD) & bits) ^ LIB_CHARACTER_XOR_WORD;
     record->flags_experience_checksum = ((record->encoded_flags + record->checksum_salt) ^ record->encoded_experience) ^ record->checksum_salt;
-    return record->encoded_flags ^ 0x7DE3F7E3;
+    return record->encoded_flags ^ LIB_CHARACTER_XOR_WORD;
 }
 
 /**
@@ -711,46 +713,46 @@ u32 lib_character_add_flags(LibCharacterRecord* record, u32 bits)
     }
 
     u32 value = record->encoded_flags;
-    record->encoded_flags = ((value ^ 0x7DE3F7E3) | bits) ^ 0x7DE3F7E3;
+    record->encoded_flags = ((value ^ LIB_CHARACTER_XOR_WORD) | bits) ^ LIB_CHARACTER_XOR_WORD;
     record->flags_experience_checksum = ((record->encoded_flags + record->checksum_salt) ^ record->encoded_experience) ^ record->checksum_salt;
-    return record->encoded_flags ^ 0x7DE3F7E3;
+    return record->encoded_flags ^ LIB_CHARACTER_XOR_WORD;
 }
 
 /**
- * @brief Run func_00218D80 with the next script word and, when a second word follows, its value as a float.
+ * @brief Recover or check the party with the next script word's bits and, when a second word follows, its amount.
  * @param count Number of command operand words.
  * @return Always 1.
  */
-s32 FieldScriptCommandState::func_0021B740(u32 count)
+s32 FieldScriptCommandState::recover_party_command(u32 count)
 {
     float value = 0.0f;
-    u32 word = *unk548++;
+    u32 word = *current++;
 
     if (count > 1)
     {
-        value = (s32)*unk548;
+        value = (s32)*current;
     }
 
-    func_00218D80(this, word, value);
+    recover_party(this, word, value);
     return 1;
 }
 
 /**
- * @brief Undo func_0021B910: run func_0021B9F0 for each stored character, re-equip the party characters without one,
- * restore the settings byte unk21 and run func_0021BD60.
+ * @brief Undo save_party: move each saved character back into its party slot, re-equip the party characters without
+ * one, restore the settings byte unk21 and revive the party.
  * @param count Number of command operand words.
  * @return Always 1.
  */
 s32 FieldScriptCommandState::restore_party(u32 count)
 {
-    if (!unk4C8_1)
+    if (!party_saved)
     {
         return 1;
     }
 
     for (s32 i = 0; i < 8; i++)
     {
-        if (unk428[32 + i] && swap_party_slot(i, unk428[32 + i]))
+        if (this->variables[32 + i] && swap_party_slot(i, this->variables[32 + i]))
         {
             reinterpret_cast<FieldScript*>(this)->refresh_field_character_state();
         }
@@ -762,7 +764,7 @@ s32 FieldScriptCommandState::restore_party(u32 count)
 
     for (s32 i = 0; i < 8; i++)
     {
-        if (records[i].stat_limit_type == 0 && records[i].character_id != 0 && unk428[32 + i] == 0)
+        if (records[i].stat_limit_type == 0 && records[i].character_id != 0 && variables[32 + i] == 0)
         {
             func_004076D0(&records[i], &equipment[i], 0);
         }
@@ -771,7 +773,7 @@ s32 FieldScriptCommandState::restore_party(u32 count)
     LibSystemSettings* settings = (LibSystemSettings*)resident_find_entry(table, LIB_ENTRY_SYSTEM_SETTINGS);
     settings->unk21 = reinterpret_cast<FieldScript*>(this)->unk59c;
     revive_party();
-    unk4C8_1 = 0;
+    party_saved = 0;
     return 1;
 }
 
@@ -782,7 +784,7 @@ s32 FieldScriptCommandState::restore_party(u32 count)
  */
 s32 FieldScriptCommandState::save_party(u32 count)
 {
-    if (unk4C8_1)
+    if (party_saved)
     {
         return 1;
     }
@@ -792,11 +794,11 @@ s32 FieldScriptCommandState::save_party(u32 count)
 
     for (s32 i = 0; i < 8; i++)
     {
-        unk428[32 + i] = records[i].character_id;
+        variables[32 + i] = records[i].character_id;
     }
 
     reinterpret_cast<FieldScript*>(this)->unk59c = ((LibSystemSettings*)resident_find_entry(table, LIB_ENTRY_SYSTEM_SETTINGS))->unk21;
-    unk4C8_1 = 1;
+    party_saved = 1;
     return 1;
 }
 
@@ -863,15 +865,16 @@ s32 FieldScriptCommandState::swap_party_slot(s32 slot, s32 character_id)
 }
 
 /**
- * @brief Run func_0021B9F0 with the next two script words and refresh the character state when it succeeds.
+ * @brief Move the character in the second script word into the party slot in the first, refreshing the character
+ *        state when they swapped.
  * @param count Number of command operand words.
  * @return Always 1.
  */
 s32 FieldScriptCommandState::swap_party_character(u32 count)
 {
-    s32 first = *unk548++;
+    s32 first = *current++;
 
-    if (swap_party_slot(first, *unk548))
+    if (swap_party_slot(first, *current))
     {
         reinterpret_cast<FieldScript*>(this)->refresh_field_character_state();
     }
@@ -918,11 +921,11 @@ void FieldScriptCommandState::revive_party()
  * @brief Take the character out of the party: reset its stored inventor copies, store it in the first free inventor
  * slot, then, if no active character is left in the first three slots, move character 1 (or the first other active
  * one) into slot 0 and refresh the character state.
- * @param slot Character ID to remove.
+ * @param character_id Character to remove.
  */
-void FieldScriptCommandState::remove_from_party(s32 slot)
+void FieldScriptCommandState::remove_from_party(s32 character_id)
 {
-    if (!slot)
+    if (!character_id)
     {
         return;
     }
@@ -933,7 +936,7 @@ void FieldScriptCommandState::remove_from_party(s32 slot)
 
     for (s32 i = 0; i < 8; i++)
     {
-        if (records[i].stat_limit_type == 0 && records[i].character_id == slot)
+        if (records[i].stat_limit_type == 0 && records[i].character_id == character_id)
         {
             revive_party();
             FieldInventorStore* inventors = (FieldInventorStore*)resident_find_entry(table, 4);
@@ -943,7 +946,7 @@ void FieldScriptCommandState::remove_from_party(s32 slot)
 
             for (s32 j = 0; j < 10; j++)
             {
-                if (saved_records[j].character_id == slot && saved_records[j].stat_limit_type == 0)
+                if (saved_records[j].character_id == character_id && saved_records[j].stat_limit_type == 0)
                 {
                     func_004076D0(&saved_records[j], &saved_equipment[j], 0);
                 }
@@ -1008,20 +1011,20 @@ void FieldScriptCommandState::remove_from_party(s32 slot)
 }
 
 /**
- * @brief Run func_0021C140 for the inventor slot in the next script word and clear its inventor state.
+ * @brief Take the character in the next script word (1 to 10) out of the party and clear its inventor state.
  * @param count Number of command operand words.
  * @return Always 1.
  */
-s32 FieldScriptCommandState::release_inventor(u32 count)
+s32 FieldScriptCommandState::remove_character_from_party(u32 count)
 {
-    s32 slot = *unk548;
+    s32 character_id = *current;
 
-    if (slot <= 0 || slot > 10)
+    if (character_id <= 0 || character_id > 10)
     {
         return 1;
     }
 
-    remove_from_party(slot);
-    script_set_inventor_state(slot + 28, 0);
+    remove_from_party(character_id);
+    script_set_inventor_state(party_inventor_id(character_id), 0);
     return 1;
 }

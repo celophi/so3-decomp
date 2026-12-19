@@ -3,22 +3,6 @@
 #include "overlays/1067-00/buffer_slots.h"
 #include "overlays/1067-00/field_change.h"
 
-/** Partial nested state containing three adjacent words. */
-typedef struct FieldState5CC
-{
-    u8 unk00[0x5CC];
-    u32 unk5CC;
-    u32 unk5D0;
-    u32 unk5D4;
-} FieldState5CC;
-
-/** Partial field context with a nested state pointer at offset 0x38. */
-typedef struct FieldContext38
-{
-    u8 unk00[0x38];
-    FieldState5CC* state;
-} FieldContext38;
-
 /** Partial resident state containing a signed word at offset 0x14. */
 typedef struct FieldState6648
 {
@@ -28,18 +12,23 @@ typedef struct FieldState6648
 
 extern FieldState6648* D_001B6648;
 
-s32 func_00291080(const ResidentContextRef* object)
+/**
+ * @brief Test whether the field script is playing a movie.
+ * @param object Field context reference.
+ * @return One when the script has a movie player or a movie slot, otherwise zero.
+ */
+s32 field_movie_active(const ResidentContextRef* object)
 {
-    FieldState5CC* state = ((FieldContext38*)object->context)->state;
+    ResidentContextScript* script = object->context->script;
 
-    if (state != 0)
+    if (script != 0)
     {
-        if (state->unk5CC != 0)
+        if (script->movie_player != 0)
         {
             return 1;
         }
 
-        if (state->unk5D0 != 0)
+        if (script->movie_slot != 0)
         {
             return 1;
         }
@@ -48,7 +37,12 @@ s32 func_00291080(const ResidentContextRef* object)
     return 0;
 }
 
-s32 func_002910D0(const ResidentContextRef* object)
+/**
+ * @brief Return how many bytes a resource stream may decode this frame.
+ * @param object Unused.
+ * @return (242 - counter % 262) * 1024 from a resident counter, at least 1024.
+ */
+s32 stream_decode_budget(const ResidentContextRef* object)
 {
     s32 result = (0xF2 - D_001B6648->unk14 % 0x106) * 1024;
 
@@ -60,9 +54,14 @@ s32 func_002910D0(const ResidentContextRef* object)
     return result;
 }
 
-s32 func_00291110(void* object)
+/**
+ * @brief Test whether a script list window is open.
+ * @param object Unused.
+ * @return One when the field script has a list opener, otherwise zero.
+ */
+s32 field_list_window_open(void* object)
 {
-    return ((FieldContext38*)g_field_context_ref->context)->state->unk5D4 != 0;
+    return g_field_context_ref->context->script->list_opener != 0;
 }
 
 /** Partial state object with a flag halfword. */
@@ -94,11 +93,11 @@ struct FieldOwner291130
 };
 
 /**
- * @brief Test the first flag of the owner's held target.
- * @param object Receiver whose first word is the owner.
- * @return One when the target exists and its state's first flag is set.
+ * @brief Test whether the current map's image keeps explored cells.
+ * @param object Field context reference; its loader holds the map window, whose map image holds the flags.
+ * @return One when the map window exists and its image has the explored-cells flag.
  */
-s32 func_00291130(FieldOwner291130** object)
+s32 field_map_keeps_explored_cells(FieldOwner291130** object)
 {
     FieldTarget291130* target = (*object)->holder->target;
 
@@ -120,17 +119,17 @@ FieldTrackActor::~FieldTrackActor()
 }
 
 /**
- * @brief Start moving along the scalar track.
+ * @brief Start moving along the motion track.
  * @param setting Unused.
  * @param value Unused.
  */
 void FieldTrackActor::set_motion_state(u8 setting, float value)
 {
-    unk2f0 = 1;
+    moving_on_track = 1;
 }
 
 /**
- * @brief Create the scalar track if it is missing and clear the two low flags at offset 0x8C, without loading.
+ * @brief Create the motion track if it is missing and mark the actor loaded, without loading anything.
  * @return Always one.
  */
 s32 FieldTrackActor::reload()
@@ -145,21 +144,21 @@ s32 FieldTrackActor::reload()
     return 1;
 }
 
-/** @brief Save the position and, while moving, take the scalar track's next step as the velocity. */
+/** @brief Save the position and, while moving, take the motion track's next step as the correction. */
 void FieldTrackActor::step_motion()
 {
     begin_motion_frame();
 
-    if (unk2f0)
+    if (moving_on_track)
     {
         FieldVec4B step(position);
 
-        bool finished = motion_track->advance(&step, has_actor_flags(2));
+        bool finished = motion_track->advance(&step, has_actor_flags(ACTOR_FLAG_FLYING));
 
         if (finished)
         {
             step.set(FieldVec4B(0.0f, 0.0f, 0.0f, 1.0f));
-            unk2f0 = 0;
+            moving_on_track = 0;
             motion_track->clear();
         }
 

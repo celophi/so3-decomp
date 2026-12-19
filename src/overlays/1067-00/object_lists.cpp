@@ -12,6 +12,7 @@
 #include "sdk/main/libc_guess_00137290.h"
 #include "overlays/lib/heap_probe.h"
 #include "overlays/lib/tracks.h"
+#include "overlays/lib/quaternion_track.h"
 #include "overlays/1067-00/object_lists.h"
 
 /** @brief Report whether node is the list head, ending a circular walk. */
@@ -25,14 +26,14 @@ static inline bool is_list_head(const void* head, const void* node)
     return false;
 }
 
-/** @brief Report whether area equals the item's area word, or the context default when it is -1. */
+/** @brief Report whether area equals the item's battle area, or the context's when the item has none (-1). */
 static inline bool same_area(s32 area, const FieldEnemyActor* item)
 {
     s32 item_area = item->battle_area == -1 ? g_field_context_ref->context->battle_area : item->battle_area;
     return item_area == area;
 }
 
-/** @brief Report whether kind equals the item's kind byte at offset 0x69C. */
+/** @brief Report whether kind equals the item's battle kind. */
 static inline bool same_kind(u8 kind, const FieldEnemyActor* item)
 {
     return item->battle_kind == kind;
@@ -77,16 +78,22 @@ void FieldObjectManager::request_character_unloads()
 
         FieldObject* object = static_cast<FieldObject*>(node);
 
-        if (object->type_flags & 8)
+        if (object->type_flags & FIELD_TYPE_CHARACTER)
         {
             field_character_request_unload(static_cast<FieldCharacterActor*>(object), 1);
         }
     }
 }
 
+/**
+ * @brief Pass the renderable entries of each listed character's scene to the g_renderer manager.
+ *
+ * Inactive characters and characters without a scene are skipped. At most 32
+ * entries are collected per character.
+ */
 void FieldListLinks::field_submit_character_entries()
 {
-    void* entries[0x20];
+    void* entries[32];
     FieldListLinks* link = this;
 
     for (;;)
@@ -100,7 +107,7 @@ void FieldListLinks::field_submit_character_entries()
 
         FieldObject* object = static_cast<FieldObject*>(link);
 
-        if ((object->type_flags & 0x8) && object->is_active())
+        if ((object->type_flags & FIELD_TYPE_CHARACTER) && object->is_active())
         {
             LibEntryManager* table = (LibEntryManager*)object->scene;
 
@@ -109,7 +116,7 @@ void FieldListLinks::field_submit_character_entries()
                 s32 count = 0;
                 void* entry = lib_find_renderable_entry(table, 0);
 
-                while (entry && count < 0x20)
+                while (entry && count < 32)
                 {
                     entries[count++] = entry;
                     entry = lib_find_next_renderable_entry(table, entry);
@@ -140,7 +147,7 @@ void FieldObjectManager::clear_actor_tint_flags()
 
         FieldObject* object = static_cast<FieldObject*>(node);
 
-        if (object->type_flags & 2)
+        if (object->type_flags & FIELD_TYPE_ACTOR)
         {
             static_cast<FieldActor*>(object)->tint_flags = 0;
         }
@@ -174,6 +181,14 @@ void FieldListObject::release()
     delete this;
 }
 
+/**
+ * @brief Put each listed object back in its initial state.
+ *
+ * Rigid bodies return to their initial pose, type-0x20000 objects are
+ * detached and released, and enemies without a parent go back to their
+ * spawn position. Afterwards the shared camera image, if any, is destroyed
+ * and its user count cleared.
+ */
 void FieldListLinks::field_reset_object_states()
 {
     FieldObject* current;
@@ -190,16 +205,16 @@ void FieldListLinks::field_reset_object_states()
 
         node = node->next;
 
-        if (current->type_flags & 0x400)
+        if (current->type_flags & FIELD_TYPE_RIGID_BODY)
         {
-            static_cast<FieldRigidBody*>(current)->func_0023DE90(1);
+            static_cast<FieldRigidBody*>(current)->reset_to_initial_pose(1);
         }
-        else if (current->type_flags & 0x20000)
+        else if (current->type_flags & FIELD_TYPE_ITEM_DROP)
         {
             lib_object_detach_owner(current);
             current->release();
         }
-        else if (current->type_flags & 0x20)
+        else if (current->type_flags & FIELD_TYPE_ENEMY)
         {
             FieldEnemyActor* actor = static_cast<FieldEnemyActor*>(current);
 
@@ -210,12 +225,12 @@ void FieldListLinks::field_reset_object_states()
         }
     }
 
-    FieldHeldObject20* holder = D_001B645C;
+    FieldSharedCameraImageRef* holder = D_001B645C;
 
     if (holder)
     {
         holder->field_held_object_release();
-        holder->unk250 = 0;
+        holder->users = 0;
     }
 }
 
@@ -225,6 +240,15 @@ void FieldCharacterActor::set_position(const FieldVec4A* value)
     home_position = *value;
 }
 
+/**
+ * @brief Show or hide the listed actors and type-0x20000 objects.
+ *
+ * Suspended objects are skipped. With mode 2 or more, each object's own
+ * is_hidden and models_hidden flags are restored and the player's outline is
+ * re-armed; otherwise mode and arg are passed to set_visible.
+ * @param mode Visibility passed to set_visible, or 2 or more to restore each object's own settings.
+ * @param arg Second set_visible argument when mode is below 2.
+ */
 void FieldListLinks::field_set_actors_visible(s8 mode, s32 arg)
 {
     FieldListLinks* link = this;
@@ -242,15 +266,15 @@ void FieldListLinks::field_set_actors_visible(s8 mode, s32 arg)
 
             FieldObject* object = static_cast<FieldObject*>(link);
 
-            if ((object->type_flags & 0x20002) && !object->has_id_flags(0x80000000))
+            if ((object->type_flags & (FIELD_TYPE_ACTOR | FIELD_TYPE_ITEM_DROP)) && !object->has_id_flags(FIELD_OBJECT_ID_SUSPENDED))
             {
                 object->set_visible(!object->is_hidden, 0);
                 object->set_models_visible(!object->models_hidden);
 
-                if (object->type_flags & 0x10)
+                if (object->type_flags & FIELD_TYPE_PLAYER)
                 {
                     FieldPlayerActor* actor = static_cast<FieldPlayerActor*>(object);
-                    func_00220150(actor, actor->outline_enabled);
+                    arm_outline(actor, actor->outline_enabled);
                 }
             }
         }
@@ -268,7 +292,7 @@ void FieldListLinks::field_set_actors_visible(s8 mode, s32 arg)
 
             FieldObject* object = static_cast<FieldObject*>(link);
 
-            if ((object->type_flags & 0x20002) && !object->has_id_flags(0x80000000))
+            if ((object->type_flags & (FIELD_TYPE_ACTOR | FIELD_TYPE_ITEM_DROP)) && !object->has_id_flags(FIELD_OBJECT_ID_SUSPENDED))
             {
                 object->set_visible(mode, arg);
             }
@@ -276,6 +300,10 @@ void FieldListLinks::field_set_actors_visible(s8 mode, s32 arg)
     }
 }
 
+/**
+ * @brief Call field_object_reload_resource for each listed actor.
+ * @param arg Unused interface argument.
+ */
 void FieldObjectManager::on_notify(void* arg)
 {
     FieldListLinks* node = reinterpret_cast<FieldListLinks*>(&sentinel);
@@ -291,7 +319,7 @@ void FieldObjectManager::on_notify(void* arg)
 
         FieldObject* object = static_cast<FieldObject*>(node);
 
-        if (object->type_flags & 2)
+        if (object->type_flags & FIELD_TYPE_ACTOR)
         {
             field_object_reload_resource(object);
         }
@@ -299,18 +327,18 @@ void FieldObjectManager::on_notify(void* arg)
 }
 
 /**
- * @brief Test the listed type-0x1 objects other than self with func_0045BD20.
+ * @brief Test the listed shaped objects other than self with func_0045BD20.
  *
- * Objects with type bit 0x10000 but not 0x200, failing is_active, with bit 3
- * at offset 0x204 set, or without an object at offset 0xA8 are skipped.
- * @param self Object to skip; nothing is tested when bit 22 at its offset 0x204 is set.
+ * Named actor bases without type bit 0x200, inactive actors, actors without
+ * collision and actors without a shape channel are skipped.
+ * @param self Object to skip; nothing is tested while it is invincible.
  * @param arg0 First argument passed to func_0045BD20.
  * @param arg1 Second argument passed to func_0045BD20.
  * @return 1 when a test succeeds, otherwise 0.
  */
 s32 FieldListLinks::field_test_listed_shapes(FieldActor* self, void* arg0, void* arg1)
 {
-    if (self->has_actor_flags(0x400000))
+    if (self->has_actor_flags(ACTOR_FLAG_INVINCIBLE))
     {
         return 0;
     }
@@ -335,12 +363,12 @@ s32 FieldListLinks::field_test_listed_shapes(FieldActor* self, void* arg0, void*
         FieldObject* object = static_cast<FieldObject*>(link);
         u32 flags = object->type_flags;
 
-        if (!(flags & 0x1))
+        if (!(flags & FIELD_TYPE_SHAPED))
         {
             continue;
         }
 
-        if ((flags & 0x10000) && !(flags & 0x200))
+        if ((flags & FIELD_TYPE_NAMED_ACTOR_BASE) && !(flags & 0x200))
         {
             continue;
         }
@@ -352,7 +380,7 @@ s32 FieldListLinks::field_test_listed_shapes(FieldActor* self, void* arg0, void*
             continue;
         }
 
-        if (body->has_actor_flags(0x8))
+        if (body->has_actor_flags(ACTOR_FLAG_NO_COLLISION))
         {
             continue;
         }
@@ -368,7 +396,7 @@ s32 FieldListLinks::field_test_listed_shapes(FieldActor* self, void* arg0, void*
     return 0;
 }
 
-FieldClass1515D0* FieldShapeChannel::get_shape()
+FieldShapeResource* FieldShapeChannel::get_shape()
 {
     return this;
 }
@@ -388,28 +416,26 @@ bool FieldActor::is_active()
 }
 
 /**
- * @brief Find the first listed type-0x1 object whose shape passes func_0045F5A0 against the target's shape.
+ * @brief Find the first listed shaped object whose shape overlaps the target's shape (func_0045F5A0).
  *
- * Objects equal to the target, with type bit 0x10000 but not 0x200, type-0x10
- * objects with a positive float at offset 0x638, objects failing
- * is_active, with bit 3 at offset 0x204 set, or without an object at offset
- * 0xA8 are skipped. When the target is a type-0x20 object with bit 0 at offset
- * 0x69F set, type-0x10 objects are skipped; type-0x20 objects are skipped when
- * their own bit 0 at offset 0x69F is set or the target is a type-0x10 object
- * with a positive float at offset 0x638.
- * @param target In: object whose shape is tested; nothing is tested when bit 22 at its offset 0x204 is set. Out: the object found.
- * @return True when an object is found; it is also stored at the list's offset 0x94.
+ * The target itself, named actor bases without type bit 0x200, players still
+ * repelling, inactive actors, actors without collision and actors without a
+ * shape channel are skipped. When the target is an enemy that ignores player
+ * contact, players are skipped; enemies are skipped when they ignore player
+ * contact themselves or the target is a player still repelling.
+ * @param target In: object whose shape is tested; nothing is tested while it is invincible. Out: the object found.
+ * @return True when an object is found; it is also stored in last_match.
  */
-bool FieldListOwner94::field_find_overlapping_object(FieldActor** target)
+bool FieldObjectManagerView::field_find_overlapping_object(FieldActor** target)
 {
-    if ((*target)->has_actor_flags(0x400000))
+    if ((*target)->has_actor_flags(ACTOR_FLAG_INVINCIBLE))
     {
         return false;
     }
 
     bool active = false;
 
-    if (((*target)->type_flags & 0x10) && static_cast<FieldPlayerActor*>(*target)->repel_time > 0.0f)
+    if (((*target)->type_flags & FIELD_TYPE_PLAYER) && static_cast<FieldPlayerActor*>(*target)->repel_time > 0.0f)
     {
         active = true;
     }
@@ -434,17 +460,17 @@ bool FieldListOwner94::field_find_overlapping_object(FieldActor** target)
         FieldObject* object = static_cast<FieldObject*>(link);
         u32 flags = object->type_flags;
 
-        if (!(flags & 0x1))
+        if (!(flags & FIELD_TYPE_SHAPED))
         {
             continue;
         }
 
-        if ((flags & 0x10000) && !(flags & 0x200))
+        if ((flags & FIELD_TYPE_NAMED_ACTOR_BASE) && !(flags & 0x200))
         {
             continue;
         }
 
-        if ((flags & 0x10) && static_cast<FieldPlayerActor*>(object)->repel_time > 0.0f)
+        if ((flags & FIELD_TYPE_PLAYER) && static_cast<FieldPlayerActor*>(object)->repel_time > 0.0f)
         {
             continue;
         }
@@ -456,17 +482,17 @@ bool FieldListOwner94::field_find_overlapping_object(FieldActor** target)
             continue;
         }
 
-        if (body->has_actor_flags(0x8))
+        if (body->has_actor_flags(ACTOR_FLAG_NO_COLLISION))
         {
             continue;
         }
 
-        if (((*target)->type_flags & 0x20) && static_cast<FieldEnemyActor*>(*target)->ignores_player_contact && (body->type_flags & 0x10))
+        if (((*target)->type_flags & FIELD_TYPE_ENEMY) && static_cast<FieldEnemyActor*>(*target)->ignores_player_contact && (body->type_flags & FIELD_TYPE_PLAYER))
         {
             continue;
         }
 
-        if ((body->type_flags & 0x20) && (static_cast<FieldEnemyActor*>(body)->ignores_player_contact || active))
+        if ((body->type_flags & FIELD_TYPE_ENEMY) && (static_cast<FieldEnemyActor*>(body)->ignores_player_contact || active))
         {
             continue;
         }
@@ -484,9 +510,9 @@ bool FieldListOwner94::field_find_overlapping_object(FieldActor** target)
     return false;
 }
 
-FieldClass1515D0* FieldBoundShapeChannel::get_shape()
+FieldShapeResource* FieldBoundShapeChannel::get_shape()
 {
-    return &unk80;
+    return &body_shape;
 }
 
 /**
@@ -521,8 +547,8 @@ FieldObject* FieldObjectManager::find_loaded_object_by_resource(s32 key)
 /**
  * @brief Sort field nodes by height and run their update handlers.
  *
- * Keep snapshot entry zero in place. Skip detached nodes and nodes whose
- * 0x80000000 flag is set, then release the snapshot after all passes.
+ * Keep snapshot entry zero in place. Skip detached and
+ * suspended nodes, then release the snapshot after all passes.
  */
 void FieldObjectManager::update_nodes()
 {
@@ -543,8 +569,8 @@ void FieldObjectManager::update_nodes()
         {
             FieldObject* first = static_cast<FieldObject*>(active_node_buffer[i]);
             FieldObject* second = static_cast<FieldObject*>(active_node_buffer[i + 1]);
-            float first_key = (first->type_flags & 0x400) ? static_cast<FieldRigidBody*>(first)->unk464 : first->position.y;
-            float second_key = (second->type_flags & 0x400) ? static_cast<FieldRigidBody*>(second)->unk464 : second->position.y;
+            float first_key = (first->type_flags & FIELD_TYPE_RIGID_BODY) ? static_cast<FieldRigidBody*>(first)->centre_height : first->position.y;
+            float second_key = (second->type_flags & FIELD_TYPE_RIGID_BODY) ? static_cast<FieldRigidBody*>(second)->centre_height : second->position.y;
 
             if (first_key > second_key)
             {
@@ -564,7 +590,7 @@ void FieldObjectManager::update_nodes()
         {
             FieldObject* object = static_cast<FieldObject*>(active_node_buffer[active_node_index]);
 
-            if (object && object->is_listed && !object->has_id_flags(0x80000000))
+            if (object && object->is_listed && !object->has_id_flags(FIELD_OBJECT_ID_SUSPENDED))
             {
                 lib_update_list_update_node(this, object);
             }
@@ -574,7 +600,7 @@ void FieldObjectManager::update_nodes()
         {
             FieldObject* object = static_cast<FieldObject*>(active_node_buffer[i]);
 
-            if (object && object->is_listed && !object->has_id_flags(0x80000000) && (object->type_flags & 0x2))
+            if (object && object->is_listed && !object->has_id_flags(FIELD_OBJECT_ID_SUSPENDED) && (object->type_flags & FIELD_TYPE_ACTOR))
             {
                 static_cast<FieldActor*>(object)->step_motion();
             }
@@ -584,7 +610,7 @@ void FieldObjectManager::update_nodes()
         {
             FieldObject* object = static_cast<FieldObject*>(active_node_buffer[i]);
 
-            if (object && object->is_listed && !object->has_id_flags(0x80000000) && (object->type_flags & 0x2)
+            if (object && object->is_listed && !object->has_id_flags(FIELD_OBJECT_ID_SUSPENDED) && (object->type_flags & FIELD_TYPE_ACTOR)
                 && object->is_active())
             {
                 static_cast<FieldActor*>(object)->resolve_collisions();
@@ -595,7 +621,7 @@ void FieldObjectManager::update_nodes()
         {
             FieldObject* object = static_cast<FieldObject*>(active_node_buffer[i]);
 
-            if (object && object->is_listed && !object->has_id_flags(0x80000000) && (object->type_flags & 0x2)
+            if (object && object->is_listed && !object->has_id_flags(FIELD_OBJECT_ID_SUSPENDED) && (object->type_flags & FIELD_TYPE_ACTOR)
                 && object->is_active())
             {
                 static_cast<FieldActor*>(object)->step_physics();
@@ -607,7 +633,7 @@ void FieldObjectManager::update_nodes()
     {
         FieldObject* object = static_cast<FieldObject*>(active_node_buffer[j]);
 
-        if (object && object->is_listed && !object->has_id_flags(0x80000000))
+        if (object && object->is_listed && !object->has_id_flags(FIELD_OBJECT_ID_SUSPENDED))
         {
             object->apply_motion();
         }
@@ -686,19 +712,19 @@ void FieldObjectManager::queue_object_releases(s32 only_keyed)
 }
 
 /**
- * @brief Point the context's FieldBattleResourcePreloader at the nearest live type-0x20 list item.
+ * @brief Update the listed objects, then point the context's FieldBattleResourcePreloader at the nearest enemy.
  *
  * Skipped while context flags or the focus object block it. Otherwise runs
- * the per-frame list handler, then finds the type-0x20 item nearest to the
- * context object at offset 0x18 among those with a valid word at offset
- * 0x690. The context's FieldBattleResourcePreloader, created on first use, is updated
- * through set_resource_selection when its settings differ from that item's.
+ * update_nodes, then finds the enemy with a battle group nearest to the
+ * player. The context's FieldBattleResourcePreloader, created on first use,
+ * is updated through set_resource_selection when its battle differs from
+ * that enemy's.
  */
 void FieldObjectManager::update()
 {
     ResidentContext* ctx = g_field_context_ref->context;
 
-    if (ctx->state_flags.battle_starting || ((FieldStateTargetOwner*)ctx)->field_is_state_target_active() || g_field_context_ref->context->is_suspended
+    if (ctx->state_flags.battle_starting || ((FieldDiscNoticeContext*)ctx)->field_is_disc_notice_shown() || g_field_context_ref->context->is_suspended
         || g_field_context_ref->context->state_flags.exit_pending || !g_field_context_ref->context->loader->current_object)
     {
         return;
@@ -748,7 +774,7 @@ void FieldObjectManager::update()
 
         FieldEnemyActor* item = static_cast<FieldEnemyActor*>(node);
 
-        if (!(item->type_flags & 0x20) || item->has_id_flags(0x80000000) || item->battle_group == -1)
+        if (!(item->type_flags & FIELD_TYPE_ENEMY) || item->has_id_flags(FIELD_OBJECT_ID_SUSPENDED) || item->battle_group == -1)
         {
             continue;
         }
@@ -778,9 +804,9 @@ void FieldObjectManager::update()
         static_cast<FieldResourceLoaderList*>(g_field_context_ref->context->loader_list)->insert(preloader);
     }
 
-    s32 current_id = preloader->unk7c8;
+    s32 current_id = preloader->battle_id;
 
-    if (nearest->battle_group != current_id || !same_area(preloader->unk7cc, nearest) || !same_kind(preloader->unk7d4, nearest))
+    if (nearest->battle_group != current_id || !same_area(preloader->battle_level, nearest) || !same_kind(preloader->battle_formation, nearest))
     {
         s32 id = nearest->battle_group;
         u8 kind = nearest->battle_kind;
@@ -842,7 +868,7 @@ void FieldResourcePreloader::reset_requests()
         }
     }
 
-    unk20 = 0;
+    completion_callback = 0;
     unk2f = 0;
     request_count = 0;
     current_request = 0;
@@ -852,7 +878,7 @@ FieldResourcePreloader::FieldResourcePreloader()
 {
     unk2c = 0x80;
     request_capacity = 0;
-    request_priority = 0x34BC0;
+    request_priority = FIELD_RESOURCE_PRIORITY;
     requests = 0;
     callback_ready = 0;
     uses_current_heap = 0;
@@ -928,7 +954,7 @@ void FieldObjectManager::create_character_shadows()
 
         FieldObject* object = static_cast<FieldObject*>(node);
 
-        if (object->type_flags & 8)
+        if (object->type_flags & FIELD_TYPE_CHARACTER)
         {
             field_character_create_shadow(object);
         }
@@ -951,7 +977,7 @@ void FieldObjectManager::release_character_shadows()
 
         FieldObject* object = static_cast<FieldObject*>(node);
 
-        if (object->type_flags & 8)
+        if (object->type_flags & FIELD_TYPE_CHARACTER)
         {
             field_character_release_shadow(object);
         }
@@ -1008,7 +1034,7 @@ FieldPooledHermiteTrack::~FieldPooledHermiteTrack()
 }
 
 /** @brief Build the bases, flag the list object and register the transform with the update list. */
-FieldObjectManager::FieldObjectManager() : unk94(0)
+FieldObjectManager::FieldObjectManager() : last_match(0)
 {
     list_flags |= 4;
     g_update_list->append_node(&root_transform, -1);
@@ -1105,11 +1131,11 @@ void FieldResourcePreloader::start_current_read()
     {
         FieldCallback* owner = this;
         u32 submitted_byte_count = record->byte_capacity;
-        resident_queue_resource_request(g_resource_queue, record->file_key, (void*)record->buffer_address(), 0x80000000, request_priority, owner, submitted_byte_count, 0, 1);
+        resident_queue_resource_request(g_resource_queue, record->file_key, (void*)record->buffer_address(), FIELD_RESOURCE_READ_TAG, request_priority, owner, submitted_byte_count, 0, 1);
         u32 byte_count = record->byte_capacity;
         u32 buffer_address = record->buffer_address();
-        record->request_address = resident_find_resource_request(g_resource_queue, record->file_key, buffer_address, 0x80000000, byte_count, 0);
-        request_state = 1;
+        record->request_address = resident_find_resource_request(g_resource_queue, record->file_key, buffer_address, FIELD_RESOURCE_READ_TAG, byte_count, 0);
+        request_state = FIELD_REQUEST_READING;
         callback_ready = 0;
     }
 }
@@ -1128,7 +1154,7 @@ s32 FieldResourcePreloader::request_removal()
 {
     switch (request_state)
     {
-    case 1:
+    case FIELD_REQUEST_READING:
     {
         FieldPreloadRequest* record = requests;
 
@@ -1140,18 +1166,18 @@ s32 FieldResourcePreloader::request_removal()
             {
                 u32 byte_count = entry->byte_capacity;
                 u32 buffer_address = entry->buffer_address();
-                resident_cancel_resource_requests(g_resource_queue, entry->file_key, buffer_address, 0x80000000, byte_count, 0);
+                resident_cancel_resource_requests(g_resource_queue, entry->file_key, buffer_address, FIELD_RESOURCE_READ_TAG, byte_count, 0);
             }
         }
 
-        request_state = 7;
+        request_state = FIELD_REQUEST_REMOVING;
         break;
     }
-    case 9:
-    case 10:
-        request_state = 7;
+    case FIELD_REQUEST_CANCELLED:
+    case FIELD_REQUEST_RECLAIMING:
+        request_state = FIELD_REQUEST_REMOVING;
         break;
-    case 7:
+    case FIELD_REQUEST_REMOVING:
         break;
     default:
         release();
@@ -1292,13 +1318,13 @@ void FieldHermiteTrackBase::allocate_keys(s32 count)
 void FieldHermiteTrackBase::set_before_mode(s32 value)
 {
     before_mode = value;
-    extends_segment = before_mode == 4 || after_mode == 4;
+    extends_segment = before_mode == LIB_TRACK_END_EXTEND_SEGMENT || after_mode == LIB_TRACK_END_EXTEND_SEGMENT;
 }
 
 void FieldHermiteTrackBase::set_after_mode(s32 value)
 {
     after_mode = value;
-    extends_segment = before_mode == 4 || after_mode == 4;
+    extends_segment = before_mode == LIB_TRACK_END_EXTEND_SEGMENT || after_mode == LIB_TRACK_END_EXTEND_SEGMENT;
 }
 
 s32 FieldHermiteTrackBase::get_cycle_count() const
@@ -1603,7 +1629,7 @@ float FieldHermiteTrack::evaluate(float key)
 
     extrapolate = 0;
 
-    if (key < keys[0].key && this->before_mode == 6)
+    if (key < keys[0].key && this->before_mode == LIB_TRACK_END_USE_PRE_START_KEY)
     {
         upper = 0;
         wrapped_key = key;
@@ -1615,12 +1641,12 @@ float FieldHermiteTrack::evaluate(float key)
 
         if (this->cycle_count)
         {
-            if (this->before_mode == 0 && this->cycle_count < 0)
+            if (this->before_mode == LIB_TRACK_END_HOLD && this->cycle_count < 0)
             {
                 return keys[0].value;
             }
 
-            if (this->after_mode == 0 && this->cycle_count > 0)
+            if (this->after_mode == LIB_TRACK_END_HOLD && this->cycle_count > 0)
             {
                 return keys[key_count - 1].value;
             }
@@ -1643,8 +1669,8 @@ float FieldHermiteTrack::evaluate(float key)
             FieldHermiteKey* first = lower >= 0 ? keys + lower : &single_key;
             s32 last = key_count - 1;
 
-            if (upper == last && ((!(key < keys[0].key) && after_mode == 2) ||
-                                (key < keys[0].key && before_mode == 2)))
+            if (upper == last && ((!(key < keys[0].key) && after_mode == LIB_TRACK_END_CYCLE_TO_FIRST) ||
+                                (key < keys[0].key && before_mode == LIB_TRACK_END_CYCLE_TO_FIRST)))
             {
                 FieldHermiteKey* entries = keys;
                 segment.set_segment(&first->value, &first->out_tangent, &entries[0].value, &entries[0].in_tangent,
@@ -1664,7 +1690,7 @@ float FieldHermiteTrack::evaluate(float key)
 
         result = func_4B16C0(&segment, wrapped_key);
 
-        if (this->cycle_count && ((before_mode == 5 && this->cycle_count < 0) || (after_mode == 5 && this->cycle_count > 0)))
+        if (this->cycle_count && ((before_mode == LIB_TRACK_END_OFFSET_CYCLE && this->cycle_count < 0) || (after_mode == LIB_TRACK_END_OFFSET_CYCLE && this->cycle_count > 0)))
         {
             float delta = keys[key_count - 1].value - keys[0].value;
             result += delta * cycle_count;
@@ -1704,7 +1730,7 @@ s32 FieldResourcePreloader::poll_request_release()
 
     switch (request_state)
     {
-    case 1:
+    case FIELD_REQUEST_READING:
     {
         for (s32 i = 0; i < request_count; i++)
         {
@@ -1714,16 +1740,16 @@ s32 FieldResourcePreloader::poll_request_release()
             {
                 u32 byte_count = record->byte_capacity;
                 u32 buffer_address = record->buffer_address();
-                resident_cancel_resource_requests(g_resource_queue, record->file_key, buffer_address, 0x80000000, byte_count, 0);
+                resident_cancel_resource_requests(g_resource_queue, record->file_key, buffer_address, FIELD_RESOURCE_READ_TAG, byte_count, 0);
             }
         }
 
-        request_state = 10;
+        request_state = FIELD_REQUEST_RECLAIMING;
         break;
     }
-    case 10:
+    case FIELD_REQUEST_RECLAIMING:
         break;
-    case 9:
+    case FIELD_REQUEST_CANCELLED:
         if (field_records_blocked())
         {
             break;
@@ -1746,7 +1772,7 @@ s32 FieldResourcePreloader::poll_request_release()
             records[i].release_buffer();
         }
 
-        request_state = 0;
+        request_state = FIELD_REQUEST_IDLE;
         current_request = 0;
         break;
     }
@@ -1773,7 +1799,7 @@ void FieldResourcePreloader::update_requests(s32 flag)
 {
     switch (request_state)
     {
-    case 0:
+    case FIELD_REQUEST_IDLE:
         if (!flag && requests)
         {
             FlushCache(0);
@@ -1789,7 +1815,7 @@ void FieldResourcePreloader::update_requests(s32 flag)
         }
 
         break;
-    case 1:
+    case FIELD_REQUEST_READING:
         if (flag == 1)
         {
             for (s32 i = 0; i < request_count; i++)
@@ -1797,10 +1823,10 @@ void FieldResourcePreloader::update_requests(s32 flag)
                 FieldPreloadRequest* record = &requests[i];
                 u32 byte_count = record->byte_capacity;
                 u32 buffer_address = record->buffer_address();
-                resident_cancel_resource_requests(g_resource_queue, record->file_key, buffer_address, 0x80000000, byte_count, 0);
+                resident_cancel_resource_requests(g_resource_queue, record->file_key, buffer_address, FIELD_RESOURCE_READ_TAG, byte_count, 0);
             }
 
-            request_state = 9;
+            request_state = FIELD_REQUEST_CANCELLED;
         }
         else
         {
@@ -1808,21 +1834,21 @@ void FieldResourcePreloader::update_requests(s32 flag)
             u32 byte_count = record->byte_capacity;
             u32 buffer_address = record->buffer_address();
 
-            if (!resident_find_resource_request(g_resource_queue, record->file_key, buffer_address, 0x80000000, byte_count, 0) && !field_records_blocked())
+            if (!resident_find_resource_request(g_resource_queue, record->file_key, buffer_address, FIELD_RESOURCE_READ_TAG, byte_count, 0) && !field_records_blocked())
             {
                 on_notify(0);
             }
         }
 
         break;
-    case 9:
+    case FIELD_REQUEST_CANCELLED:
         if (!flag)
         {
             start_current_read();
         }
 
         break;
-    case 10:
+    case FIELD_REQUEST_RECLAIMING:
     {
         bool done = true;
         FieldPreloadRequest* records = requests;
@@ -1832,7 +1858,7 @@ void FieldResourcePreloader::update_requests(s32 flag)
             FieldPreloadRequest* record = &records[i];
             u32 byte_count = record->byte_capacity;
             u32 buffer_address = record->buffer_address();
-            record->request_address = resident_find_resource_request(g_resource_queue, record->file_key, buffer_address, 0x80000000, byte_count, 0);
+            record->request_address = resident_find_resource_request(g_resource_queue, record->file_key, buffer_address, FIELD_RESOURCE_READ_TAG, byte_count, 0);
 
             if (record->request_address)
             {
@@ -1853,12 +1879,12 @@ void FieldResourcePreloader::update_requests(s32 flag)
             }
 
             current_request = 0;
-            request_state = 0;
+            request_state = FIELD_REQUEST_IDLE;
         }
 
         break;
     }
-    case 7:
+    case FIELD_REQUEST_REMOVING:
     {
         bool done = true;
         FieldPreloadRequest* record = requests;
@@ -1867,7 +1893,7 @@ void FieldResourcePreloader::update_requests(s32 flag)
         {
             u32 byte_count = record->byte_capacity;
             u32 buffer_address = record->buffer_address();
-            record->request_address = resident_find_resource_request(g_resource_queue, record->file_key, buffer_address, 0x80000000, byte_count, 0);
+            record->request_address = resident_find_resource_request(g_resource_queue, record->file_key, buffer_address, FIELD_RESOURCE_READ_TAG, byte_count, 0);
 
             if (record->request_address)
             {
@@ -1899,7 +1925,7 @@ void FieldResourcePreloader::advance_requests()
         return;
     }
 
-    if (request_state == 1)
+    if (request_state == FIELD_REQUEST_READING)
     {
         if (field_records_blocked())
         {
@@ -1910,7 +1936,7 @@ void FieldResourcePreloader::advance_requests()
         u32 byte_count = record->byte_capacity;
         u32 buffer_address = record->buffer_address();
 
-        if (resident_find_resource_request(g_resource_queue, record->file_key, buffer_address, 0x80000000, byte_count, 0))
+        if (resident_find_resource_request(g_resource_queue, record->file_key, buffer_address, FIELD_RESOURCE_READ_TAG, byte_count, 0))
         {
             return;
         }
@@ -1927,11 +1953,11 @@ void FieldResourcePreloader::advance_requests()
 
         if (current_request >= request_count)
         {
-            request_state = 5;
+            request_state = FIELD_REQUEST_COMPLETE;
         }
         else
         {
-            request_state = 0;
+            request_state = FIELD_REQUEST_IDLE;
         }
     }
 
@@ -1948,7 +1974,7 @@ void* FieldListObject::field_allocate_preload_buffer(u32 size, s32 mode)
 {
     FieldResourceLoaderList* manager = static_cast<FieldResourceLoaderList*>(owner);
 
-    for (s32 attempt = 0; attempt < 8; attempt++)
+    for (s32 attempt = 0; attempt < FIELD_ALLOCATION_ATTEMPTS; attempt++)
     {
         void* result;
 
@@ -1976,14 +2002,24 @@ void* FieldListObject::field_allocate_preload_buffer(u32 size, s32 mode)
     return 0;
 }
 
-void FieldHermiteSegment::set_segment(const float* a, const float* b, const float* c, const float* d, float start, float end)
+/**
+ * @brief Copy the segment's end values and tangents and cache its key range, using 1.0f when the range is empty.
+ * @param from_value Start value.
+ * @param from_tangent Start tangent.
+ * @param to_value End value.
+ * @param to_tangent End tangent.
+ * @param start Start key.
+ * @param end End key.
+ */
+void FieldHermiteSegment::set_segment(const float* from_value, const float* from_tangent, const float* to_value,
+                                      const float* to_tangent, float start, float end)
 {
-    start_value = *a;
+    start_value = *from_value;
     start_key = start;
-    start_tangent = *b;
-    end_value = *c;
+    start_tangent = *from_tangent;
+    end_value = *to_value;
     end_key = end;
-    end_tangent = *d;
+    end_tangent = *to_tangent;
     key_span = end - start;
 
     if (key_span == 0.0f)
@@ -2008,7 +2044,7 @@ float FieldHermiteTrackData::field_hermite_track_fold_key(float key)
     {
         float result = key - cycle_count * span;
 
-        if ((before_mode == 3 && cycle_count < 0) || (after_mode == 3 && cycle_count > 0))
+        if ((before_mode == LIB_TRACK_END_PING_PONG && cycle_count < 0) || (after_mode == LIB_TRACK_END_PING_PONG && cycle_count > 0))
         {
             s32 index = key_count - 1;
             float last = keys[index].key;
@@ -2040,7 +2076,7 @@ u8 FieldHermiteTrackData::field_hermite_track_find_segment(float key, s32* lower
 
     if (extends_segment)
     {
-        if (before_mode == 4 && cycle_count < 0)
+        if (before_mode == LIB_TRACK_END_EXTEND_SEGMENT && cycle_count < 0)
         {
             *lower = 0;
             *upper = 1;
@@ -2048,7 +2084,7 @@ u8 FieldHermiteTrackData::field_hermite_track_find_segment(float key, s32* lower
             return 1;
         }
 
-        if (after_mode == 4 && cycle_count > 0)
+        if (after_mode == LIB_TRACK_END_EXTEND_SEGMENT && cycle_count > 0)
         {
             *lower = key_count - 2;
             *upper = key_count - 1;

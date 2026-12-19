@@ -5,101 +5,104 @@
 
 struct ItemCreationAllocationRecord;
 
-/** Partial target with an unsigned byte state. */
-typedef struct FieldByteState0A
+/** Partial resident inventor record. */
+typedef struct FieldInventorRecord
 {
     u32 unk00;
     u8 unk04[2];
     u8 inventor_id;
     u8 unk07[3];
-    u8 unk0a;
-} FieldByteState0A;
+    u8 work_state;
+} FieldInventorRecord;
 
-/** A 32-byte record containing a state target. */
-typedef struct FieldStateTargetEntry
+/** One inventor taking part in a line's development, with the values read from the inventor tables. */
+typedef struct FieldLineInventor
 {
-    FieldByteState0A* target;
+    FieldInventorRecord* inventor;
     const u16* recipes;
-    s32 unk08;
+    s32 talent;
     s32 unk0c;
-    s32 unk10;
+    s32 cost_percent;
     s32 unk14;
-    u32 unk18;
-    u8 unk1c;
-    u8 unk1d;
-    u8 unk1e;
-    u8 unk1f;
-} FieldStateTargetEntry;
+    u32 difficulty_share;
+    u8 column;
+    u8 recipe_count;
+    u8 pick_count;
+    u8 state;
+} FieldLineInventor;
 
-/** Partial receiver containing three target entries and their populated count. */
-typedef struct FieldStateTargets
+/** Development on one workshop line: up to three inventors, their summed values and the Fol cost. */
+typedef struct FieldLineTargets
 {
     /**
-     * @brief Forward the object to func_002FB840.
+     * @brief Release the new-item target's inventors.
      */
-    void func_002FAE00();
+    void release_new_item_target();
 
     /**
-     * @brief Finish every target that is not in state three, crediting each target's amount on success.
+     * @brief Give every inventor still taking part the step's result, crediting each one's difficulty share on success.
      * @param succeeded Whether the step succeeded.
      */
     void finish_targets(bool succeeded);
 
     /**
-     * @brief Randomly reduce the targets' remaining amount at 0x68 by up to a fifth of the per-target amount at 0x6C.
+     * @brief When a roll below 200 beats the inventors' average unk6c, take one to a fifth of that average off the
+     * talent.
      */
     void reduce_remaining_amounts();
 
     /**
-     * @brief Clear every populated target's byte at 0xA, then run the game state update.
+     * @brief Clear every inventor's work state, then run the game state update.
      */
     void clear_and_update();
 
     /**
-     * @brief Set every populated target state to two.
+     * @brief Set every inventor's work state to working.
      */
-    void func_002FB8A0();
+    void set_inventors_working();
 
     /**
-     * @brief Store the receiver's value at 0x70 and derive its Fol cost from it with a random markup.
+     * @brief Store the development's value and derive its Fol cost from it: the inventors' cost percentage plus a
+     * random 95 to 105 percent.
      * @param value Value to store.
      */
     void set_value_and_cost(u32 value);
 
     /**
-     * @brief Total the active targets' amounts and store them in the receiver's totals.
+     * @brief Total the talents and other values of the inventors still taking part; owning the skill's item adds 20
+     * talent.
      */
     void total_amounts();
 
     /**
-     * @brief Forward the object to func_002FB840.
+     * @brief Release the refinement target's inventors.
      */
-    void func_002FBFC0();
+    void release_refinement_target();
 
     /**
-     * @brief Forward the object to func_002FB840.
+     * @brief Release the upgrade target's inventors.
      */
-    void func_002FC9D0();
+    void release_upgrade_target();
 
-    FieldStateTargetEntry entries[3];
-    s32 unk60;
-    u32 unk64;
-    u32 unk68;
+    FieldLineInventor entries[3];
+    s32 step_count;
+    u32 base_talent;
+    u32 talent;
     u32 unk6c;
-    u32 unk70;
-    s32 unk74;
-    s32 unk78;
+    u32 value;
+    s32 cost_percent;
+    s32 cost;
     s32 unk7c;
-    u8 unk80[3];
-    u8 unk83;
-    u8 unk84;
-    u8 unk85;
-    u8 unk86;
-    u8 unk87;
-} FieldStateTargets;
+    u8 inventor_ids[3];
+    u8 kind;
+    u8 workshop;
+    u8 line;
+    u8 skill;
+    u8 inventor_count;
+} FieldLineTargets;
 
-/** Common data prefix preceding the target callback table at offset 0x8C. */
-struct ItemCreationTargetPrefix : public FieldStateTargets
+/** Line development data and status bytes that the development targets' vtable pointer follows. */
+struct ItemCreationTargetPrefix : public FieldLineTargets
 {
     /**
      * @brief Pay the receiver's Fol cost when the saved Fol covers it, otherwise flag the shortage.
@@ -120,24 +123,24 @@ struct ItemCreationTargetPrefix : public FieldStateTargets
      */
     u8 setup_workshop(u8 kind, u8 workshop, u8 line, u8 first, u8 second, u8 third, u8 skill);
 
-    u8 unk88[4];
+    u8 status[4];
 };
 
-/** @brief Partial callback interface for a development-line target. */
-class ItemCreationClass184EF0 : public ItemCreationTargetPrefix
+/** Development target of one workshop line, with vtable D_184EF0 in main data. */
+class FieldDevelopmentTarget : public ItemCreationTargetPrefix
 {
 public:
     /**
      * @brief Run the target status callback.
      * @return Callback status.
      */
-    virtual s32 func_slot08();
+    virtual s32 advance();
 
     /** @brief Run the target update callback. */
-    virtual void func_slot0c();
+    virtual void finish();
 
     /** @brief Run the additional target callback. */
-    virtual void func_slot10();
+    virtual void stop();
 };
 
 /** Item type drawn for a new-item development target and the target entry that proposed it. */
@@ -148,21 +151,21 @@ struct FieldNewItemPick
     u8 unk03;
 };
 
-/** Partial category-one target selected by native MAIN15BB30. */
-class FieldNewItemTarget : public ItemCreationClass184EF0
+/** Development target that invents a new item, with vtable D_15BB30 in main data. */
+class FieldNewItemTarget : public FieldDevelopmentTarget
 {
 public:
     /**
      * @brief Advance this development target.
      * @return Zero or one.
      */
-    virtual s32 func_slot08();
+    virtual s32 advance();
 
     /** @brief Apply the target result and clear active inventor flags. */
-    virtual void func_slot0c();
+    virtual void finish();
 
     /** @brief Clear the target's active inventor flags. */
-    virtual void func_slot10();
+    virtual void stop();
 
     /**
      * @brief Create the target's finished items, then release the targets.
@@ -175,31 +178,31 @@ public:
      */
     s32 advance_step();
 
-    FieldNewItemPick unk90[200];
-    s32 unk3b0;
-    s32 unk3b4;
-    s32 unk3b8;
-    s32 unk3bc;
-    s32 unk3c0;
-    s32 unk3c4;
-    u16 unk3c8;
+    FieldNewItemPick picks[200];
+    s32 made_count;
+    s32 pick_count;
+    s32 chosen_pick;
+    s32 difficulty;
+    s32 base_difficulty;
+    s32 lead_entry;
+    u16 item_type;
 };
 
-/** Development target with an allocation index at offset 0x94. */
-class FieldRefinementTarget : public ItemCreationClass184EF0
+/** Development target that changes an existing item's factors, with vtable D_15BB50 in main data. */
+class FieldRefinementTarget : public FieldDevelopmentTarget
 {
 public:
     /**
      * @brief Advance this development target.
      * @return Target status from zero through two.
      */
-    virtual s32 func_slot08();
+    virtual s32 advance();
 
     /** @brief Apply the target result and clear active inventor flags. */
-    virtual void func_slot0c();
+    virtual void finish();
 
     /** @brief Clear the target's active inventor flags. */
-    virtual void func_slot10();
+    virtual void stop();
 
     /**
      * @brief Apply the refinement target's factor changes to its allocation, then release the targets.
@@ -212,39 +215,39 @@ public:
      */
     s32 advance_step();
 
-    ItemCreationAllocationRecord* unk90;
-    s16 unk94;
-    u16 unk96[8];
+    ItemCreationAllocationRecord* item;
+    s16 item_id;
+    u16 factors[8];
     u8 unka6[2];
-    s32 unka8;
-    u8 unkac[4];
-    s32 unkb0;
-    s32 unkb4;
+    s32 factor_count;
+    u8 change_slots[4];
+    s32 change_count;
+    s32 changes_done;
 };
 
 /** Partial eight-byte step record of FieldUpgradeTarget. */
 struct FieldUpgradeStep
 {
-    u32 unk00;
-    u16 unk04;
+    u32 price;
+    u16 factor;
     u8 unk06[2];
 };
 
-/** Development target with an allocation index at offset 0xE0. */
-class FieldUpgradeTarget : public ItemCreationClass184EF0
+/** Development target that adds a material's factors to a base item, with vtable D_15BB70 in main data. */
+class FieldUpgradeTarget : public FieldDevelopmentTarget
 {
 public:
     /**
      * @brief Advance this development target.
      * @return Target status from zero through two.
      */
-    virtual s32 func_slot08();
+    virtual s32 advance();
 
     /** @brief Apply the target result and clear active inventor flags. */
-    virtual void func_slot0c();
+    virtual void finish();
 
     /** @brief Clear the target's active inventor flags. */
-    virtual void func_slot10();
+    virtual void stop();
 
     /**
      * @brief Apply the upgrade target's factors to its allocation, consume its material, then release the targets.
@@ -257,19 +260,19 @@ public:
      */
     s32 advance_step();
 
-    ItemCreationAllocationRecord* unk90;
-    s16 unk94;
+    ItemCreationAllocationRecord* material;
+    s16 material_id;
     u8 unk96[2];
-    FieldUpgradeStep unk98[8];
-    s32 unkd8;
-    ItemCreationAllocationRecord* unkdc;
-    s16 unke0;
-    u8 unke2[8];
+    FieldUpgradeStep steps[8];
+    s32 upgrade_step_count;
+    ItemCreationAllocationRecord* base;
+    s16 base_id;
+    u8 empty_slots[8];
     u8 unkea[2];
-    s32 unkec;
-    u16 unkf0[8];
-    s32 unk100;
-    s32 unk104;
+    s32 empty_count;
+    u16 factors[8];
+    s32 steps_done;
+    s32 factors_added;
 };
 
 #endif

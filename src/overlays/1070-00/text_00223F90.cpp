@@ -572,21 +572,7 @@ bool LibFloatCurveTrack::append_curve_key(const float* value, const float* in_ta
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00223F90", func_00224630);
 
-void FieldHermiteSegment::set_segment(const float* a, const float* b, const float* c, const float* d, float start, float end)
-{
-    start_value = *a;
-    start_key = start;
-    start_tangent = *b;
-    end_value = *c;
-    end_key = end;
-    end_tangent = *d;
-    key_span = end - start;
-
-    if (key_span == 0.0f)
-    {
-        key_span = 1.0f;
-    }
-}
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00223F90", func_00224A50);
 
 /**
  * @brief Normalize a key across the cached span and store its signed period count.
@@ -966,7 +952,7 @@ s32 func_0022D6C0(void* object)
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00223F90", func_0022D6D0);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00223F90", __ct__16FieldClass1550E8Fv);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00223F90", __ct__22FieldPrecipitationCellFv);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00223F90", func_0022DB20);
 
@@ -995,7 +981,7 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00223F90", func_0022EF
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00223F90", func_0022F050);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00223F90", __dt__16FieldClass155000Fv);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00223F90", __dt__21FieldScaledImageModelFv);
 
 s32 func_0022F140(void* object)
 {
@@ -1024,7 +1010,7 @@ void* func_0022F170(const void* object)
     return 0;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00223F90", __dt__16FieldClass1552A0Fv);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00223F90", __dt__24FieldPrecipitationEffectFv);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00223F90", func_0022F270);
 

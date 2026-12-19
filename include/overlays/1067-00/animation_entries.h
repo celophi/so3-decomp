@@ -8,8 +8,8 @@
 struct LibAnimation;
 
 /**
- * Keyed animation entry with vtable D_151240 in main data. It loads its
- * animation once the current object's unk90 has run out, then plays it.
+ * Keyed animation entry with vtable D_151240 in main data. It loads its animation once the current object's
+ * activation delay has run out, then plays it.
  */
 class FieldKeyedAnimationEntry : public FieldListObject
 {
@@ -37,19 +37,19 @@ public:
     u8 pending : 1;
 };
 
-/** Field list object that owns a node list and plays one animation, with vtable D_151260 in main data. */
-class FieldClass151260 : public FieldListObject, public FieldUpdateList
+/** A map object's animation list: plays the map's own animation and keeps its keyed entries, vtable D_151260. */
+class FieldMapAnimationList : public FieldListObject, public FieldUpdateList
 {
 public:
     /** @brief Start with no animation, at frame zero. */
-    FieldClass151260()
+    FieldMapAnimationList()
     {
         animation = 0;
         frame = 0.0f;
     }
 
     /** @brief Stop and destroy the animation, then release the listed nodes. */
-    virtual ~FieldClass151260();
+    virtual ~FieldMapAnimationList();
 
     /**
      * @brief Report this object's default list kind.

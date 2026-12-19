@@ -23,7 +23,7 @@ void FieldListLinks::remove_commands_with_code(u32 code)
 
         node = node->next;
 
-        if (code == static_cast<FieldCommandNode*>(current)->unk18)
+        if (code == static_cast<FieldCommandNode*>(current)->code)
         {
             lib_object_detach_owner(current);
             static_cast<FieldCommandNode*>(current)->release();
@@ -31,6 +31,7 @@ void FieldListLinks::remove_commands_with_code(u32 code)
     }
 }
 
+/** @brief Wait out the delay, then run the queued commands in order, removing each one that finishes. */
 void FieldCommandList::update_nodes()
 {
     FieldListLinks* list = reinterpret_cast<FieldListLinks*>(&sentinel);
@@ -39,9 +40,9 @@ void FieldCommandList::update_nodes()
 
     for (;;)
     {
-        if (unk78 > 0.0f)
+        if (delay > 0.0f)
         {
-            unk78 -= g_frame_ticks;
+            delay -= g_frame_ticks;
             break;
         }
 
@@ -62,9 +63,13 @@ void FieldCommandList::update_nodes()
     }
 }
 
+/**
+ * @brief Test the timer and remaining node count.
+ * @return One when the timer is active or nodes remain.
+ */
 s32 FieldCommandList::is_finished()
 {
-    if (unk78 > 0.0f)
+    if (delay > 0.0f)
     {
         return 1;
     }
@@ -72,6 +77,7 @@ s32 FieldCommandList::is_finished()
     return node_count != 0;
 }
 
+/** @brief Destroy the command list. */
 FieldCommandList::~FieldCommandList()
 {
     release_nodes();

@@ -51,18 +51,18 @@ public:
 class FieldPacketBuilder
 {
 public:
-    u32 unk00;
-    LibContainer* unk04;
-    FieldGsPacket* unk08;
+    u32 draw_depth;
+    LibContainer* parent_container;
+    FieldGsPacket* gs_packet;
     float unk0c;
     float unk10;
     s16 unk14;
     s16 unk16;
     s16 unk18;
-    s32 unk1c;
-    s32 unk20;
-    s32 unk24;
-    s32 unk28;
+    s32 screen_left;
+    s32 screen_top;
+    s32 screen_right;
+    s32 screen_bottom;
 
     /** @brief Start with no packet, a 96.0 width and a 5.0 height. */
     FieldPacketBuilder();

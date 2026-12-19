@@ -4,13 +4,13 @@
 #include "overlays/1067-00/field_sounds.h"
 
 // TODO: The game calls these from some units and inlines them in others. This header is for the ones that inline.
-/** @brief Point offset 0x50 at the embedded Lib object. */
-inline FieldClass152740::FieldClass152740()
+/** @brief Use the sound's own transform as its emitter. */
+inline FieldPlacedSound::FieldPlacedSound()
 {
-    unk50 = &unk60;
+    emitter = &transform;
 }
 
-inline FieldClass152740::~FieldClass152740()
+inline FieldPlacedSound::~FieldPlacedSound()
 {
 }
 

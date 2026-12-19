@@ -119,14 +119,14 @@ void lib_panel_detach(LibPanel* object)
 #pragma pop
 
 /** Panel transform with its callback interface at 0x90. */
-class FieldClass15BA90 : public LibTransformOwner, public LibDmaCallbacks
+class FieldPanelTransform : public LibTransformOwner, public LibDmaCallbacks
 {
 public:
     /** @brief Initialize the panel transform and its callback interface. */
-    FieldClass15BA90();
+    FieldPanelTransform();
 
     /** @brief Release the association and destroy the transform. */
-    virtual ~FieldClass15BA90();
+    virtual ~FieldPanelTransform();
 
     /**
      * @brief Set the transform translation.
@@ -143,20 +143,20 @@ public:
     u8 unka1[0xF];
 };
 
-s32 attach_panel(FieldClass15BA90* object, LibPanel* panel);
+s32 attach_panel(FieldPanelTransform* object, LibPanel* panel);
 
 s32 lib_panel_init_transform(LibPanel* object, float z)
 {
-    object->unk60 = new (0) FieldClass15BA90;
+    object->unk60 = new (0) FieldPanelTransform;
     if (object->unk60 == 0)
         return 0;
-    if (attach_panel((FieldClass15BA90*)object->unk60, object) == 0)
+    if (attach_panel((FieldPanelTransform*)object->unk60, object) == 0)
         return 0;
-    ((FieldClass15BA90*)object->unk60)->set_translation(0.0f, 0.0f, z);
+    ((FieldPanelTransform*)object->unk60)->set_translation(0.0f, 0.0f, z);
 
     if (object->unk8c != 0)
     {
-        ((FieldClass15BA90*)object->unk60)->pending = 1;
+        ((FieldPanelTransform*)object->unk60)->pending = 1;
         object->unk8c = 0;
     }
 
@@ -417,7 +417,7 @@ void LibPanel::func_00413D20()
 
             if (unk60)
             {
-                static_cast<FieldClass15BA90*>(unk60)->pending = 1;
+                static_cast<FieldPanelTransform*>(unk60)->pending = 1;
             }
         }
 
@@ -425,7 +425,7 @@ void LibPanel::func_00413D20()
     case 5:
         if (unk60)
         {
-            static_cast<FieldClass15BA90*>(unk60)->pending = 0;
+            static_cast<FieldPanelTransform*>(unk60)->pending = 0;
         }
 
         centre_x = unk18.unk08 / 2.0f + unk18.unk00;

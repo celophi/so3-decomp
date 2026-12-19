@@ -15,38 +15,60 @@
 #include "sdk/main/libc_0013C6D0.h"
 #include "sdk/main/libc_0013CA60.h"
 
-extern const char D_30ED00[];
-extern u8 D_30ED80[];
-extern const char D_31B118[];
-extern char D_30ED40[];
-extern const char D_31B588[];
-extern const char D_30EDC0[];
-extern const char D_31B590[];
-extern const char D_31B598[];
-extern const char D_30EF70[][36];
-extern const s32 D_30EEC0[4][4];
-extern const float D_30EF00[3][4];
-extern const float D_30EF30[3][4];
-extern const float D_30EF60[4];
-extern const char D_30EE40[];
+extern const char g_save_directory_prefix[];
+extern u8 g_save_signature[];
+extern const char g_save_directory_wildcard[];
+extern char g_save_directory_name[];
+extern const char g_trophy_file_suffix[];
+extern const char g_icon_sys_title[];
+extern const char g_icon_sys_number_format[];
+extern const char g_icon_sys_time_format[];
+extern const char g_icon_sys_area_names[][36];
+extern const s32 g_icon_sys_background_colors[4][4];
+extern const float g_icon_sys_light_directions[3][4];
+extern const float g_icon_sys_light_colors[3][4];
+extern const float g_icon_sys_ambient_color[4];
+extern const char g_save_icon_file_name[];
 
 s32 func_004339F0();
 
-/**
- * @brief Get an entry of the object's pointer list.
- * @param object List owner.
- * @param index Zero-based entry index.
- * @return The entry, or null when the index is negative or past the count.
- */
-void* func_002EEDA0(FieldSaveData* object, s16 index);
+/** Sizes of the blocks that make up the save data, in the order they're saved. */
+enum
+{
+    SAVE_SETTINGS_SIZE = 0x1A8,
+    SAVE_CHARACTER_COUNT = 8,
+    SAVE_CHARACTER_SIZE = 0xC4,
+    SAVE_ENTRY3_RECORD_SIZE = 0x114,
+    SAVE_ENTRY4_SIZE = 0xDAE0,
+    SAVE_ENTRY6_SIZE = 0x17F0,
+    SAVE_ENTRY_9525090_SIZE = 0x5C,
+    SAVE_GAME_STATE_SIZE = 0x117C4,
+    SAVE_ENTRY_76505730_SIZE = 0xA0
+};
+
+enum
+{
+    SAVE_MAX_FILES = 50,
+    SAVE_HEADER_VALID_MARK = 0x65,
+    SAVE_TROPHY_FILE_SIZE = 0x4E2,
+    SAVE_TROPHY_BITS_OFFSET = 0x4B4
+};
 
 /**
- * @brief Set up a one-file request that reads a listed save's 0x80-byte header.
- * @param object Field object.
- * @param index Index of the save in the directory list at unkF7C.
+ * @brief Get a save header from the header list.
+ * @param object Save state.
+ * @param index Zero-based header index.
+ * @return The header, or null when the index is negative or past the count.
+ */
+void* get_save_header(FieldSaveData* object, s16 index);
+
+/**
+ * @brief Set up a one-file request that reads a listed save's header into the file header.
+ * @param object Save state.
+ * @param index Index of the save in the card directory listing.
  * @return 1 once set up, 0 when the index is out of range.
  */
-u8 func_002EEE90(FieldSaveData* object, s16 index);
+u8 request_save_header(FieldSaveData* object, s16 index);
 
 /**
  * @brief Check a save header's signature and CRC.
@@ -54,42 +76,82 @@ u8 func_002EEE90(FieldSaveData* object, s16 index);
  * @param record Header to check.
  * @return Whether both hold.
  */
-bool func_002F0D90(FieldSaveData* object, FieldSaveHeader* record);
+bool is_header_valid(FieldSaveData* object, FieldSaveHeader* record);
 
 /**
- * @brief Append a value to the object's pointer list at 0x104C.
- * @param object List owner.
- * @param value Value to append.
+ * @brief Append a save header to the header list.
+ * @param object Save state.
+ * @param value Header to append.
  */
-void func_002EEE00(FieldSaveData* object, void* value);
+void append_save_header(FieldSaveData* object, void* value);
 
-extern u8 func_002F2470(FieldSaveData* object, u8 mode);
+extern u8 setup_save_buffers(FieldSaveData* object, u8 mode);
 
-/** Partial attached state with two status words. */
-typedef struct FieldAttached148
+/** Steps of FieldSaveLoadTask::update. */
+enum
 {
-    u8 pad[0x48];
-    u32 value48;
-    u8 pad4C[0xFC];
-    u32 value148;
-} FieldAttached148;
-
-/** Partial active holder of the attached state. */
-typedef struct FieldInner20
-{
-    u8 pad[0x14];
-    FieldAttached148* attached;
-    u8 pad18[8];
-    u8 active20;
-} FieldInner20;
-
-struct FieldOuter14
-{
-    u8 pad[0x14];
-    FieldInner20* inner;
+    SAVE_TASK_IDLE,
+    SAVE_TASK_PROBE,
+    SAVE_TASK_LIST,
+    SAVE_TASK_READ_HEADERS,
+    SAVE_TASK_WRITE,
+    SAVE_TASK_READ
 };
 
-// Large dispatcher; needs callback and runtime-record interfaces.
+/** Results FieldSaveLoadTask records for a memory card slot. */
+enum
+{
+    SAVE_RESULT_DONE = 1,
+    SAVE_RESULT_FAILED = -1,
+    SAVE_RESULT_UNFORMATTED = -2,
+    SAVE_RESULT_NO_MATCH = -7,
+    SAVE_RESULT_BAD_MATCH = -8,
+    SAVE_RESULT_NO_CARD = -10,
+    SAVE_RESULT_NO_SAVES = -12
+};
+
+/** Object that keeps its memory card at 0x14. */
+struct FieldMemoryCardOwner
+{
+    u8 unk00[0x14];
+    LibMemoryCard* card;
+};
+
+/**
+ * @brief Get a header from the object's header list, without a range check.
+ * @param object List owner.
+ * @param index Zero-based header index.
+ * @return The header.
+ */
+static inline FieldSaveHeader* listed_header(FieldSaveData* object, s32 index)
+{
+    return *(FieldSaveHeader**)counted_list_node_at(&object->headers, index);
+}
+
+/**
+ * @brief Get the name of a save in the card directory listing.
+ * @param object Save state holding the listing.
+ * @param index Index of the save in the listing.
+ * @return Save directory name.
+ */
+static inline const char* listed_save_name(const FieldSaveData* object, s16 index)
+{
+    return reinterpret_cast<const LibCardDirectoryEntry*>(object->directory)[index].name;
+}
+
+/**
+ * @brief Point the memory card request at the first files of the object's file list, in its save directory.
+ * @param object Save state.
+ * @param file_count Number of files.
+ */
+static inline void set_card_request(FieldSaveData* object, s32 file_count)
+{
+    object->request.directory = object->save_name;
+    object->request.file_count = file_count;
+    object->request.unk08 = 0;
+    object->request.files = object->files;
+}
+
 /**
  * @brief Decode a character's flags after validating the flags/experience checksum.
  * @param record Character record.
@@ -115,67 +177,67 @@ s32 FieldSaveLoadTask::get_default_list_kind()
 }
 
 /**
- * @brief Read the receiver's state byte.
- * @return Value stored in unk68.
+ * @brief Report whether both slots have reported.
+ * @return Nonzero once finished.
  */
-u8 FieldSaveLoadTask::func_002ECF80()
+u8 FieldSaveLoadTask::is_finished()
 {
-    return unk68;
+    return finished;
 }
 
 /**
- * @brief Read one of the receiver's two signed halfword values.
- * @param index Element index; no bounds check is performed.
- * @return Selected signed halfword.
+ * @brief Get a slot's result.
+ * @param slot Memory card slot; no bounds check is performed.
+ * @return 1 when saves were found (or loaded), -1 before the slot reported, otherwise a negative error.
  */
-s32 FieldSaveLoadTask::func_002ECF90(s32 index)
+s32 FieldSaveLoadTask::get_slot_result(s32 slot)
 {
-    return unk5E[index];
+    return slot_results[slot];
 }
 
 /**
- * @brief Select a halfword slot and clear the receiver's related state.
- * @param index Slot to select.
+ * @brief Start over on one memory card slot.
+ * @param slot Slot to use.
  */
-void FieldSaveLoadTask::func_002ECFA0(s16 index)
+void FieldSaveLoadTask::select_slot(s16 slot)
 {
-    unk64 = index;
-    unk5E[unk64] = -1;
-    unk5C[unk64] = 0;
-    unk80 = 0;
-    unk84 = 0;
-    unk68 = 0;
+    this->slot = slot;
+    slot_results[this->slot] = -1;
+    slot_done[this->slot] = 0;
+    header_index = 0;
+    header_count = 0;
+    finished = 0;
 }
 
 /**
- * @brief Report which of two attached status words equal two.
- * @param object Receiver with the nested status object.
- * @return Bit 0 for the first word and bit 1 for the second, or zero when inactive.
+ * @brief Report which memory card slots hold a ready card.
+ * @param object Owner of the memory card.
+ * @return LIB_CARD_SLOT_1 and LIB_CARD_SLOT_2 bits for the ready slots, or zero while the card object isn't ready.
  */
-u16 get_ready_slots(const FieldOuter14* object)
+u16 get_ready_slots(const FieldMemoryCardOwner* object)
 {
-    FieldAttached148* attached;
-    u16 flags;
+    LibMemoryCardSlot* slots;
+    u16 mask;
 
-    if (!object->inner->active20)
+    if (!object->card->ready)
     {
         return 0;
     }
 
-    attached = object->inner->attached;
-    flags = 0;
+    slots = object->card->slots;
+    mask = 0;
 
-    if (attached->value48 == 2)
+    if (slots[0].card_state == LIB_MEMORY_CARD_STATE_READY)
     {
-        flags |= 1;
+        mask |= LIB_CARD_SLOT_1;
     }
 
-    if (attached->value148 == 2)
+    if (slots[1].card_state == LIB_MEMORY_CARD_STATE_READY)
     {
-        flags |= 2;
+        mask |= LIB_CARD_SLOT_2;
     }
 
-    return flags;
+    return mask;
 }
 
 /**
@@ -186,12 +248,12 @@ s32 FieldSaveLoadTask::advance_load()
 {
     s32 result = 0;
 
-    switch (unk70)
+    switch (transfer_step)
     {
     case 0:
-        if (!unk88->unk1009)
+        if (!save_data->load_requested)
         {
-            result = func_002EFFF0(unk88);
+            result = request_selected_save(save_data);
         }
 
         if (!result)
@@ -199,18 +261,18 @@ s32 FieldSaveLoadTask::advance_load()
             return -1;
         }
 
-        result = unk14->start_transfer(unk64, func_002EF000(unk88));
+        result = card->start_transfer(slot, get_file_request(save_data));
 
         if (result == 0)
         {
-            unk70++;
+            transfer_step++;
         }
 
         break;
     case 1:
-        if (unk14->get_result(unk64, &unk98))
+        if (card->get_result(slot, &transfer_result))
         {
-            unk70++;
+            transfer_step++;
             result = 1;
         }
 
@@ -230,14 +292,14 @@ s32 FieldSaveLoadTask::advance_save()
 {
     s32 result = 0;
 
-    switch (unk70)
+    switch (transfer_step)
     {
     case 0:
-        if (!unk88->unk1008)
+        if (!save_data->save_packed)
         {
-            unk14->func_00432710(2);
-            unk88->unk1244 = 0;
-            result = unk88->pack_save_data();
+            card->func_00432710(2);
+            save_data->create_file = 0;
+            result = save_data->pack_save_data();
         }
 
         if (!result)
@@ -245,21 +307,21 @@ s32 FieldSaveLoadTask::advance_save()
             return -1;
         }
 
-        result = unk14->func_004324D0(unk64, func_002EF000(unk88));
+        result = card->func_004324D0(slot, get_file_request(save_data));
 
         if (result == 0)
         {
-            unk70++;
+            transfer_step++;
         }
 
         break;
     case 1:
-        result = unk14->get_result(unk64, &unk98);
+        result = card->get_result(slot, &transfer_result);
 
         if (result && result == 1)
         {
-            unk70++;
-            unk14->func_00432710(0x202);
+            transfer_step++;
+            card->func_00432710(0x202);
         }
 
         break;
@@ -268,55 +330,55 @@ s32 FieldSaveLoadTask::advance_save()
     return result;
 }
 
-/** @brief Run the card load state machine: probe the card, read every save header, then load the chosen save. */
+/** @brief Run the card state machine: probe the card, read every save header, then load the matching save. */
 void FieldSaveLoadTask::update()
 {
-    if (unk14 && unk14->ready && unk64 != -1)
+    if (card && card->ready && slot != -1)
     {
-        s32 card_state = unk1a;
+        s32 card_state = this->card_state;
 
-        if (unk68 != 1)
+        if (finished != 1)
         {
             s32 previous = card_state;
-            card_state = unk14->slots[unk64].card_state;
+            card_state = card->slots[slot].card_state;
 
             if (card_state != (s16)previous)
             {
-                unk1a = card_state;
-                unk18 = 1;
+                this->card_state = card_state;
+                step = SAVE_TASK_PROBE;
             }
         }
 
         s32 result = 0;
 
-        switch ((u16)unk18)
+        switch ((u16)step)
         {
-        case 0:
+        case SAVE_TASK_IDLE:
             break;
 
-        case 1:
-            if (card_state != 2)
+        case SAVE_TASK_PROBE:
+            if (card_state != LIB_MEMORY_CARD_STATE_READY)
             {
-                record_slot_result(unk64, -10);
+                record_slot_result(slot, SAVE_RESULT_NO_CARD);
                 break;
             }
 
-            if (!unk14->slots[unk64].formatted)
+            if (!card->slots[slot].formatted)
             {
-                record_slot_result(unk64, -2);
+                record_slot_result(slot, SAVE_RESULT_UNFORMATTED);
                 break;
             }
 
-            if (unk14->probe_file(unk64, unk1c, 0, 50, unk88->unkF7C) != -1)
+            if (card->probe_file(slot, directory_pattern, 0, SAVE_MAX_FILES, save_data->directory) != -1)
             {
-                unk18 = 2;
+                step = SAVE_TASK_LIST;
             }
 
             break;
 
-        case 2:
+        case SAVE_TASK_LIST:
         {
-            s32 status = unk14->get_result(unk64, &result);
+            s32 status = card->get_result(slot, &result);
 
             if (status == 0 || status != 1)
             {
@@ -325,46 +387,46 @@ void FieldSaveLoadTask::update()
 
             if (result == 0)
             {
-                record_slot_result(unk64, -12);
+                record_slot_result(slot, SAVE_RESULT_NO_SAVES);
                 break;
             }
 
             if (result > 0)
             {
-                if (!unk62)
+                if (!load_mode)
                 {
-                    record_slot_result(unk64, 1);
+                    record_slot_result(slot, SAVE_RESULT_DONE);
                     break;
                 }
 
-                unk84 = result;
-                unk80 = 0;
-                unk8c = 0;
-                func_002EF010(unk88, unk84);
-                func_002F2890(unk88);
+                header_count = result;
+                header_index = 0;
+                found_save = 0;
+                set_directory_count(save_data, header_count);
+                clear_save_headers(save_data);
 
-                if (func_002EEE90(unk88, unk80) == 0)
+                if (request_save_header(save_data, header_index) == 0)
                 {
-                    record_slot_result(unk64, -1);
+                    record_slot_result(slot, SAVE_RESULT_FAILED);
                     break;
                 }
 
-                if (unk14->start_transfer(unk64, func_002EF000(unk88)) == 0)
+                if (card->start_transfer(slot, get_file_request(save_data)) == 0)
                 {
-                    unk18 = 3;
+                    step = SAVE_TASK_READ_HEADERS;
                     break;
                 }
 
-                record_slot_result(unk64, -1);
+                record_slot_result(slot, SAVE_RESULT_FAILED);
                 break;
             }
 
-            record_slot_result(unk64, -1);
+            record_slot_result(slot, SAVE_RESULT_FAILED);
             break;
         }
 
-        case 3:
-            if (unk14->get_result(unk64, &result) == 0)
+        case SAVE_TASK_READ_HEADERS:
+            if (card->get_result(slot, &result) == 0)
             {
                 return;
             }
@@ -373,57 +435,57 @@ void FieldSaveLoadTask::update()
             {
                 FieldSaveHeader* header = new (0) FieldSaveHeader;
                 memset_guess(header, 0, sizeof(*header));
-                memcpy_guess(header, unk88->unkF88[0].data, sizeof(*header));
-                func_002EEE00(unk88, header);
+                memcpy_guess(header, save_data->files[0].data, sizeof(*header));
+                append_save_header(save_data, header);
 
-                if (unk7c == header->unk58)
+                if (save_id == header->save_id)
                 {
-                    unk8c = 1;
-                    unk90 = header->unk34;
-                    unk94 = unk80;
+                    found_save = 1;
+                    found_save_number = header->save_number;
+                    found_index = header_index;
                 }
 
-                unk80++;
+                header_index++;
 
-                if (unk80 < unk84)
+                if (header_index < header_count)
                 {
-                    if (func_002EEE90(unk88, unk80) == 0)
+                    if (request_save_header(save_data, header_index) == 0)
                     {
-                        record_slot_result(unk64, -1);
+                        record_slot_result(slot, SAVE_RESULT_FAILED);
                         return;
                     }
 
-                    if (unk14->start_transfer(unk64, func_002EF000(unk88)) == 0)
+                    if (card->start_transfer(slot, get_file_request(save_data)) == 0)
                     {
-                        unk18 = 3;
+                        step = SAVE_TASK_READ_HEADERS;
                     }
                     else
                     {
-                        record_slot_result(unk64, -1);
+                        record_slot_result(slot, SAVE_RESULT_FAILED);
                         return;
                     }
 
                     return;
                 }
 
-                if (unk80 == unk84)
+                if (header_index == header_count)
                 {
-                    if (unk8c)
+                    if (found_save)
                     {
-                        if (func_002F0D90(unk88, (FieldSaveHeader*)func_002EEDA0(unk88, unk94)) != 0)
+                        if (is_header_valid(save_data, (FieldSaveHeader*)get_save_header(save_data, found_index)) != 0)
                         {
-                            select_within_limit(unk88, unk94);
-                            unk88->unk1009 = 0;
-                            unk70 = 0;
-                            unk18 = 5;
+                            select_within_limit(save_data, found_index);
+                            save_data->load_requested = 0;
+                            transfer_step = 0;
+                            step = SAVE_TASK_READ;
                             return;
                         }
 
-                        record_slot_result(unk64, -8);
+                        record_slot_result(slot, SAVE_RESULT_BAD_MATCH);
                         return;
                     }
 
-                    record_slot_result(unk64, -7);
+                    record_slot_result(slot, SAVE_RESULT_NO_MATCH);
                     return;
                 }
 
@@ -434,97 +496,97 @@ void FieldSaveLoadTask::update()
             {
                 FieldSaveHeader* header = new (0) FieldSaveHeader;
                 memset_guess(header, 0, sizeof(*header));
-                func_002EEE00(unk88, header);
-                unk80++;
+                append_save_header(save_data, header);
+                header_index++;
 
-                if (unk80 < unk84)
+                if (header_index < header_count)
                 {
-                    if (func_002EEE90(unk88, unk80) == 0)
+                    if (request_save_header(save_data, header_index) == 0)
                     {
-                        record_slot_result(unk64, -1);
+                        record_slot_result(slot, SAVE_RESULT_FAILED);
                         return;
                     }
 
-                    if (unk14->start_transfer(unk64, func_002EF000(unk88)) == 0)
+                    if (card->start_transfer(slot, get_file_request(save_data)) == 0)
                     {
-                        unk18 = 3;
+                        step = SAVE_TASK_READ_HEADERS;
                     }
                     else
                     {
-                        record_slot_result(unk64, -1);
+                        record_slot_result(slot, SAVE_RESULT_FAILED);
                         return;
                     }
 
                     return;
                 }
 
-                if (unk80 == unk84)
+                if (header_index == header_count)
                 {
-                    if (unk8c)
+                    if (found_save)
                     {
-                        if (func_002F0D90(unk88, (FieldSaveHeader*)func_002EEDA0(unk88, unk94)) != 0)
+                        if (is_header_valid(save_data, (FieldSaveHeader*)get_save_header(save_data, found_index)) != 0)
                         {
-                            select_within_limit(unk88, unk94);
-                            unk88->unk1009 = 0;
-                            unk70 = 0;
-                            unk18 = 5;
+                            select_within_limit(save_data, found_index);
+                            save_data->load_requested = 0;
+                            transfer_step = 0;
+                            step = SAVE_TASK_READ;
                             return;
                         }
 
-                        record_slot_result(unk64, -8);
+                        record_slot_result(slot, SAVE_RESULT_BAD_MATCH);
                         return;
                     }
 
-                    record_slot_result(unk64, -7);
+                    record_slot_result(slot, SAVE_RESULT_NO_MATCH);
                     return;
                 }
 
-                record_slot_result(unk64, -1);
+                record_slot_result(slot, SAVE_RESULT_FAILED);
                 return;
             }
 
-            record_slot_result(unk64, -1);
+            record_slot_result(slot, SAVE_RESULT_FAILED);
             return;
 
-        case 4:
+        case SAVE_TASK_WRITE:
             if (!advance_save())
             {
                 break;
             }
 
-            if (unk98 >= 0)
+            if (transfer_result >= 0)
             {
-                record_slot_result(unk64, 1);
+                record_slot_result(slot, SAVE_RESULT_DONE);
                 break;
             }
 
-            record_slot_result(unk64, -1);
+            record_slot_result(slot, SAVE_RESULT_FAILED);
             break;
 
-        case 5:
+        case SAVE_TASK_READ:
             if (!advance_load())
             {
                 break;
             }
 
-            if (unk98 >= 0)
+            if (transfer_result >= 0)
             {
-                if (unk88->validate_and_decode() != 0)
+                if (save_data->validate_and_decode() != 0)
                 {
-                    unk88->unk1008 = 0;
-                    unk88->unk124c = 1;
-                    func_002EEE20(unk88, unk90, 0);
-                    unk70 = 0;
-                    unk18 = 4;
-                    unk66 = unk64;
+                    save_data->save_packed = 0;
+                    save_data->restore_loaded = 1;
+                    set_save_number(save_data, found_save_number, 0);
+                    transfer_step = 0;
+                    step = SAVE_TASK_WRITE;
+                    loaded_slot = slot;
                     break;
                 }
 
-                record_slot_result(unk64, -1);
+                record_slot_result(slot, SAVE_RESULT_FAILED);
                 break;
             }
 
-            record_slot_result(unk64, -1);
+            record_slot_result(slot, SAVE_RESULT_FAILED);
             return;
         }
     }
@@ -532,154 +594,154 @@ void FieldSaveLoadTask::update()
 
 /**
  * @brief Pick the slot to use after a slot reported its result, or start another round of checks.
- * @param object Card access object.
- * @param index Slot that reported.
+ * @param object Card task.
+ * @param slot Slot that reported.
  */
-static inline void check_slot_results(FieldSaveLoadTask* object, s32 index)
+static inline void check_slot_results(FieldSaveLoadTask* object, s32 slot)
 {
-    if (index == 1)
+    if (slot == 1)
     {
-        if (object->unk5E[1] < 0)
+        if (object->slot_results[1] < 0)
         {
-            object->unk64 = 0;
-            object->unk1a = -1;
+            object->slot = 0;
+            object->card_state = -1;
         }
         else
         {
-            object->unk68 = 1;
-            object->unk18 = 0;
+            object->finished = 1;
+            object->step = SAVE_TASK_IDLE;
             return;
         }
     }
 
-    if (index == 0)
+    if (slot == 0)
     {
-        if (object->unk5E[0] < 0)
+        if (object->slot_results[0] < 0)
         {
-            object->unk64 = 1;
-            object->unk1a = -1;
+            object->slot = 1;
+            object->card_state = -1;
         }
         else
         {
-            object->unk68 = 1;
-            object->unk18 = 0;
+            object->finished = 1;
+            object->step = SAVE_TASK_IDLE;
             return;
         }
     }
 
-    if (object->unk6c < 2)
+    if (object->retry_count < 2)
     {
-        if (object->unk5E[0] < 0 && object->unk5E[1] < 0 && object->unk5C[0] == 1 && object->unk5C[1] == 1)
+        if (object->slot_results[0] < 0 && object->slot_results[1] < 0 && object->slot_done[0] == 1 && object->slot_done[1] == 1)
         {
-            object->unk5E[0] = -1;
-            object->unk5C[0] = 0;
-            object->unk5E[1] = -1;
-            object->unk5C[1] = 0;
-            object->unk64 = 0;
-            object->unk1a = -1;
-            object->unk6c++;
+            object->slot_results[0] = -1;
+            object->slot_done[0] = 0;
+            object->slot_results[1] = -1;
+            object->slot_done[1] = 0;
+            object->slot = 0;
+            object->card_state = -1;
+            object->retry_count++;
         }
     }
-    else if (object->unk5C[0] && object->unk5C[1])
+    else if (object->slot_done[0] && object->slot_done[1])
     {
-        object->unk68 = 1;
-        object->unk18 = 0;
+        object->finished = 1;
+        object->step = SAVE_TASK_IDLE;
     }
 }
 
 /**
  * @brief Record a slot's result and pick the slot to use next.
- * @param index Slot that reported.
- * @param value Slot result.
+ * @param slot Slot that reported.
+ * @param result Slot result.
  */
-void FieldSaveLoadTask::record_slot_result(s32 index, s16 value)
+void FieldSaveLoadTask::record_slot_result(s32 slot, s16 result)
 {
-    unk5E[index] = value;
-    unk5C[index] = 1;
+    slot_results[slot] = result;
+    slot_done[slot] = 1;
 
-    if (!unk62)
+    if (!load_mode)
     {
-        check_slot_results(this, index);
+        check_slot_results(this, slot);
     }
     else if (!unk74)
     {
-        check_slot_results(this, index);
+        check_slot_results(this, slot);
     }
     else
     {
-        unk18 = 0;
-        unk68 = 1;
+        step = SAVE_TASK_IDLE;
+        finished = 1;
     }
 }
 
 /**
- * @brief Create the memory card object and the save data object, and set the directory name.
- * @param mode 1 to also allocate the second data buffer.
+ * @brief Create the memory card object and the save data object, and set the directory pattern.
+ * @param mode 1 to also load the matching save (and allocate the loaded data buffer), 0 to only look for saves.
  * @return 1 once set up, 0 when an allocation failed.
  */
 u8 FieldSaveLoadTask::create_card_objects(u8 mode)
 {
-    unk14 = new (0) LibMemoryCard;
+    card = new (0) LibMemoryCard;
 
-    if (!unk14)
+    if (!card)
     {
         return 0;
     }
 
-    unk14->init(g_update_list);
-    unk14->open_slot(0, 0, 0);
-    unk14->open_slot(1, 1, 0);
-    unk88 = new (0) FieldSaveData;
+    card->init(g_update_list);
+    card->open_slot(0, 0, 0);
+    card->open_slot(1, 1, 0);
+    save_data = new (0) FieldSaveData;
 
-    if (!unk88)
+    if (!save_data)
     {
         return 0;
     }
 
-    u8 second = 0;
+    u8 load = 0;
 
     if (mode == 1)
     {
-        second = 1;
+        load = 1;
     }
 
-    s32 ok = func_002F2470(unk88, second);
+    s32 ok = setup_save_buffers(save_data, load);
 
     if (!ok)
     {
         return 0;
     }
 
-    unk18 = 0;
-    unk62 = mode;
+    step = SAVE_TASK_IDLE;
+    load_mode = mode;
 
     for (s32 i = 0; i < 0x40; i++)
     {
-        unk1c[i] = 0;
+        directory_pattern[i] = 0;
     }
 
-    strcpy_guess(unk1c, D_30ED00);
-    strcat(unk1c, D_31B118);
-    unk64 = 0;
+    strcpy_guess(directory_pattern, g_save_directory_prefix);
+    strcat(directory_pattern, g_save_directory_wildcard);
+    slot = 0;
     return 1;
 }
 
-/** @brief Delete the owned object, destroy the child object and queue this object for release. */
+/** @brief Delete the save data, destroy the memory card object and queue this object for release. */
 void FieldSaveLoadTask::release()
 {
-    if (unk88)
+    if (save_data)
     {
-        if (unk88)
+        if (save_data)
         {
-            delete unk88;
-            unk88 = 0;
+            delete save_data;
+            save_data = 0;
         }
     }
 
-    if (unk14)
+    if (card)
     {
-        lib_object_detach_owner(unk14);
-        unk14->destroy();
+        lib_object_detach_owner(card);
+        card->destroy();
     }
 
     resident_enqueue_object(g_resident_release_queues, this);
@@ -689,51 +751,51 @@ FieldSaveLoadTask::~FieldSaveLoadTask()
 {
 }
 
-/** @brief Reset the slots and state, and read the system settings entry. */
+/** @brief Reset the slots and state, and read the save ID from the system settings. */
 FieldSaveLoadTask::FieldSaveLoadTask()
 {
-    unk14 = 0;
-    unk18 = 0;
-    unk64 = 0;
-    unk1a = -1;
-    memset_guess(unk1c, 0, sizeof(unk1c));
-    unk62 = 0;
-    unk64 = -1;
-    unk5E[0] = -1;
-    unk5C[0] = 0;
-    unk5E[1] = -1;
-    unk5C[1] = 0;
-    unk68 = 0;
-    unk6c = 0;
-    unk80 = 0;
-    unk84 = 0;
-    unk70 = -1;
+    card = 0;
+    step = SAVE_TASK_IDLE;
+    slot = 0;
+    card_state = -1;
+    memset_guess(directory_pattern, 0, sizeof(directory_pattern));
+    load_mode = 0;
+    slot = -1;
+    slot_results[0] = -1;
+    slot_done[0] = 0;
+    slot_results[1] = -1;
+    slot_done[1] = 0;
+    finished = 0;
+    retry_count = 0;
+    header_index = 0;
+    header_count = 0;
+    transfer_step = -1;
     unk74 = 0;
-    unk78 = (LibSystemSettings*)resident_find_entry(resident_get_entry_table(resident_get_system()), LIB_ENTRY_SYSTEM_SETTINGS);
-    unk7c = unk78->unk188;
-    unk80 = 0;
-    unk8c = 0;
-    unk98 = -1;
-    unk90 = -1;
-    unk94 = -1;
-    unk66 = -1;
+    settings = (LibSystemSettings*)resident_find_entry(resident_get_entry_table(resident_get_system()), LIB_ENTRY_SYSTEM_SETTINGS);
+    save_id = settings->save_id;
+    header_index = 0;
+    found_save = 0;
+    transfer_result = -1;
+    found_save_number = -1;
+    found_index = -1;
+    loaded_slot = -1;
 }
 
 /**
- * @brief Add an entry to the object's list, replacing the last entry with the same key at 0x34.
- * @param object List owner.
- * @param entry Entry to add.
+ * @brief Add a save header to the header list, replacing the last one with the same save number.
+ * @param object Save state.
+ * @param entry Header to add.
  */
-void func_002EDEC0(FieldSaveData* object, FieldClass15B9C0Entry* entry)
+void add_save_header(FieldSaveData* object, FieldSaveHeader* entry)
 {
     s32 found = -1;
-    u16 count = object->unk104c.count;
+    u16 count = object->headers.count;
 
     for (s32 i = 0; i < count; i++)
     {
-        FieldClass15B9C0Entry* other = *(FieldClass15B9C0Entry**)func_002F3250(&object->unk104c, i);
+        FieldSaveHeader* other = listed_header(object, i);
 
-        if (other && other->unk34 == entry->unk34)
+        if (other && other->save_number == entry->save_number)
         {
             found = i;
         }
@@ -741,17 +803,17 @@ void func_002EDEC0(FieldSaveData* object, FieldClass15B9C0Entry* entry)
 
     if (found != -1)
     {
-        FieldClass15B9C0Entry* replaced = *(FieldClass15B9C0Entry**)func_002F3250(&object->unk104c, found);
+        FieldSaveHeader* replaced = listed_header(object, found);
 
         if (replaced)
         {
             delete replaced;
         }
 
-        object->unk104c.func_002F3130(found);
+        object->headers.remove_save_header_node(found);
     }
 
-    object->unk104c.func_002F30A0(entry);
+    object->headers.append_save_header_node(entry);
 }
 
 /**
@@ -1277,29 +1339,29 @@ s32 FieldSaveData::ascii_to_full_width(char* text)
 }
 
 /**
- * @brief Return the receiver's unsigned halfword at offset 0x1050.
- * @param object Receiver containing the halfword.
- * @return Stored halfword.
+ * @brief Count the save headers read from the card.
+ * @param object Save state.
+ * @return Number of headers in the header list.
  */
-u16 func_002EE9B0(const FieldSaveData* object)
+u16 get_header_count(const FieldSaveData* object)
 {
-    return object->unk104c.count;
+    return object->headers.count;
 }
 
 /**
- * @brief Store a nonnull pointer in the receiver.
- * @param object Receiver containing the pointer field at offset 0x1254.
- * @param value Pointer to store.
- * @return One if stored, or zero when value is null.
+ * @brief Set the object that owns the save state (the card menu); loading checks its byte at 0x50.
+ * @param object Save state.
+ * @param owner Owner, ignored when null.
+ * @return One if stored, or zero when owner is null.
  */
-s32 func_002EE9C0(FieldSaveData* object, void* value)
+s32 set_owner(FieldSaveData* object, void* owner)
 {
-    if (value == 0)
+    if (owner == 0)
     {
         return 0;
     }
 
-    object->unk1254 = value;
+    object->owner = owner;
     return 1;
 }
 
@@ -1329,28 +1391,28 @@ static inline void set_trophy_flag(LibTrophyFlags* flags, u32 index, s32 enabled
 
 /**
  * @brief Copy the trophy flags read from the card into the system settings.
- * @param object Field object holding the loaded trophy data at unk1220.
+ * @param object Save state holding the loaded trophy file.
  */
-void func_002EE9E0(FieldSaveData* object)
+void restore_trophy_flags(FieldSaveData* object)
 {
-    if (object->unk1220)
+    if (object->trophy_data)
     {
-        u8* source = object->unk1220 + 0x4B4;
-        LibTrophyFlags* flags = &object->unk280->trophy_flags;
+        u8* source = object->trophy_data + SAVE_TROPHY_BITS_OFFSET;
+        LibTrophyFlags* flags = &object->settings->trophy_flags;
         u8 bits[0x26];
 
         memset_guess(bits, 0, sizeof(bits));
         memcpy_guess(bits, source, sizeof(bits));
 
-        for (s32 i = 0; i < 300; i++)
+        for (s32 i = 0; i < LIB_TROPHY_COUNT; i++)
         {
             set_trophy_flag(flags, i, bits[i / 8] & (1 << (i % 8)));
         }
 
-        flags->trophy_key = *(s32*)object->unk1220;
+        flags->trophy_key = *(s32*)object->trophy_data;
         memcpy_guess(&flags->checksum_seed, source + sizeof(bits), 8);
-        object->unk280->unk25_bit6 = 1;
-        object->unk280->unk18D = 1;
+        object->settings->unk25_bit6 = 1;
+        object->settings->unk18D = 1;
     }
 }
 
@@ -1358,38 +1420,38 @@ void func_002EE9E0(FieldSaveData* object)
 #pragma push
 #pragma opt_rebuildconditionals off
 /**
- * @brief Check whether the trophy data read from the card holds a valid trophy checksum.
- * @param object Field object holding the loaded trophy data at unk1220.
+ * @brief Copy the trophy flags read from the card into the save state's own trophy flags and check their checksum.
+ * @param object Save state holding the loaded trophy file.
  * @return One when the loaded flags pass their checksum, otherwise zero.
  */
-s32 func_002EEB30(FieldSaveData* object)
+s32 check_loaded_trophies(FieldSaveData* object)
 {
-    if (*(s32*)object->unk1220 == 0)
+    if (*(s32*)object->trophy_data == 0)
     {
         return 0;
     }
 
-    u8* source = object->unk1220 + 0x4B4;
+    u8* source = object->trophy_data + SAVE_TROPHY_BITS_OFFSET;
     u8 bits[0x26];
 
     memset_guess(bits, 0, sizeof(bits));
     memcpy_guess(bits, source, sizeof(bits));
 
-    LibTrophyFlags* flags = &object->unk1224;
+    LibTrophyFlags* flags = &object->trophy_flags;
 
-    for (s32 i = 0; i < 300; i++)
+    for (s32 i = 0; i < LIB_TROPHY_COUNT; i++)
     {
         set_trophy_flag(flags, i, bits[i / 8] & (1 << (i % 8)));
     }
 
-    object->unk1224.trophy_key = *(s32*)object->unk1220;
-    memcpy_guess(&object->unk1224.checksum_seed, source + sizeof(bits), 8);
+    object->trophy_flags.trophy_key = *(s32*)object->trophy_data;
+    memcpy_guess(&object->trophy_flags.checksum_seed, source + sizeof(bits), 8);
 
-    u32 seed = object->unk1224.checksum_seed;
+    u32 seed = object->trophy_flags.checksum_seed;
     u32 checksum;
-    lib_trophy_flags_checksum(&object->unk1224, &seed, &checksum);
+    lib_trophy_flags_checksum(&object->trophy_flags, &seed, &checksum);
 
-    if (object->unk1224.checksum == checksum)
+    if (object->trophy_flags.checksum == checksum)
     {
         return 1;
     }
@@ -1399,85 +1461,82 @@ s32 func_002EEB30(FieldSaveData* object)
 #pragma pop
 
 /**
- * @brief Set the trophy file name and set up a one-file request for the 0x4E2-byte trophy buffer.
- * @param object Field object.
+ * @brief Name the save after the trophy file and set up a one-file request that reads it.
+ * @param object Save state.
  * @return 1 once set up, 0 when the buffer can't be allocated.
  */
-u8 func_002EEC90(FieldSaveData* object)
+u8 request_trophy_file(FieldSaveData* object)
 {
-    field_save_set_name(object, D_30ED40, D_31B588);
+    field_save_set_name(object, g_save_directory_name, g_trophy_file_suffix);
 
-    if (object->unk1220 == 0)
+    if (object->trophy_data == 0)
     {
-        object->unk1220 = new (0) u8[0x4E2];
+        object->trophy_data = new (0) u8[SAVE_TROPHY_FILE_SIZE];
 
-        if (object->unk1220 == 0)
+        if (object->trophy_data == 0)
         {
             return 0;
         }
     }
 
-    memset_guess(object->unk1220, 0, 0x4E2);
-    object->unkF88[0].name = object->unk100b;
-    object->unkF88[0].data = object->unk1220;
-    object->unkF88[0].size = 0x4E2;
-    object->unkF88[0].offset = 0;
-    object->unkFF8.directory = object->unk100b;
-    object->unkFF8.file_count = 1;
-    object->unkFF8.unk08 = 0;
-    object->unkFF8.files = object->unkF88;
-    object->unk121e = 1;
+    memset_guess(object->trophy_data, 0, SAVE_TROPHY_FILE_SIZE);
+    object->files[0].name = object->save_name;
+    object->files[0].data = object->trophy_data;
+    object->files[0].size = SAVE_TROPHY_FILE_SIZE;
+    object->files[0].offset = 0;
+    set_card_request(object, 1);
+    object->trophy_requested = 1;
     return 1;
 }
 
 /**
- * @brief Read the receiver's byte at offset 0x121E.
- * @param object Receiver containing the byte.
- * @return Stored byte.
+ * @brief Report whether the trophy file request has been set up.
+ * @param object Save state.
+ * @return Nonzero once request_trophy_file set up the request.
  */
-u8 func_002EED90(const FieldSaveData* object)
+u8 is_trophy_requested(const FieldSaveData* object)
 {
-    return object->unk121e;
+    return object->trophy_requested;
 }
 
 /**
- * @brief Get an entry of the object's pointer list.
- * @param object List owner.
- * @param index Zero-based entry index.
- * @return The entry, or null when the index is negative or past the count.
+ * @brief Get a save header from the header list.
+ * @param object Save state.
+ * @param index Zero-based header index.
+ * @return The header, or null when the index is negative or past the count.
  */
-void* func_002EEDA0(FieldSaveData* object, s16 index)
+void* get_save_header(FieldSaveData* object, s16 index)
 {
-    s32 count = object->unk104c.count;
+    s32 count = object->headers.count;
 
     if (index < 0 || index > count)
     {
         return 0;
     }
 
-    return *(void**)func_002F3250(&object->unk104c, index);
+    return *(void**)counted_list_node_at(&object->headers, index);
 }
 
 /**
- * @brief Append a value to the object's pointer list at 0x104C.
- * @param object List owner.
- * @param value Value to append.
+ * @brief Append a save header to the header list.
+ * @param object Save state.
+ * @param header Header to append.
  */
-void func_002EEE00(FieldSaveData* object, void* value)
+void append_save_header(FieldSaveData* object, void* header)
 {
-    object->unk104c.func_002F30A0(value);
+    object->headers.append_save_header_node(header);
 }
 
 /**
- * @brief Store the halfword and byte state values.
- * @param object State receiver.
- * @param value Value to store in unk105e.
- * @param flag Value to store in unk1060.
+ * @brief Set the number of the save to write, shown in the icon title and the save directory name.
+ * @param object Save state.
+ * @param save_number Save number.
+ * @param kind Kind of save the card menu writes.
  */
-void func_002EEE20(FieldSaveData* object, s16 value, u8 flag)
+void set_save_number(FieldSaveData* object, s16 save_number, u8 kind)
 {
-    object->unk105e = value;
-    object->unk1060 = flag;
+    object->save_number = save_number;
+    object->save_kind = kind;
 }
 
 /**
@@ -1497,73 +1556,70 @@ char* FieldSaveData::get_character_name(s32 index)
 }
 
 /**
- * @brief Set up a one-file request that reads a listed save's 0x80-byte header.
- * @param object Field object.
- * @param index Index of the save in the directory list at unkF7C.
+ * @brief Set up a one-file request that reads a listed save's header into the file header.
+ * @param object Save state.
+ * @param index Index of the save in the card directory listing.
  * @return 1 once set up, 0 when the index is out of range.
  */
-u8 func_002EEE90(FieldSaveData* object, s16 index)
+u8 request_save_header(FieldSaveData* object, s16 index)
 {
-    if (index < 0 || index > object->unk105a)
+    if (index < 0 || index > object->directory_count)
     {
         return 0;
     }
 
-    memset_guess(object->unk100b, 0, sizeof(object->unk100b));
-    field_save_set_name(object, (const char*)(object->unkF7C + index * 0x40 + 0x20), 0);
+    memset_guess(object->save_name, 0, sizeof(object->save_name));
+    field_save_set_name(object, listed_save_name(object, index), 0);
     field_save_clear_files(object);
     memset_guess(object->file_header, 0, sizeof(FieldSaveHeader));
-    object->unkF88[0].name = object->unk100b;
-    object->unkF88[0].data = object->file_header;
-    object->unkF88[0].size = sizeof(FieldSaveHeader);
-    object->unkF88[0].offset = 0;
-    object->unkFF8.directory = object->unk100b;
-    object->unkFF8.file_count = 1;
-    object->unkFF8.unk08 = 0;
-    object->unkFF8.files = object->unkF88;
-    object->unk1210 = 1;
+    object->files[0].name = object->save_name;
+    object->files[0].data = object->file_header;
+    object->files[0].size = sizeof(FieldSaveHeader);
+    object->files[0].offset = 0;
+    set_card_request(object, 1);
+    object->header_requested = 1;
     return 1;
 }
 
 /**
- * @brief Get the object's memory card request.
- * @param object Field object.
- * @return Address of the request.
+ * @brief Get the memory card request the save state has set up.
+ * @param object Save state.
+ * @return The request.
  */
-LibCardFileRequest* func_002EF000(FieldSaveData* object)
+LibCardFileRequest* get_file_request(FieldSaveData* object)
 {
-    return &object->unkFF8;
+    return &object->request;
 }
 
 /**
- * @brief Store the selection limit without clamping it.
- * @param object State receiver.
- * @param value New selection limit.
+ * @brief Set how many saves the card directory listing holds; the SAVE_MAX_FILES clamp is overwritten right away.
+ * @param object Save state.
+ * @param count Number of listed saves.
  */
-void func_002EF010(FieldSaveData* object, s16 value)
+void set_directory_count(FieldSaveData* object, s16 count)
 {
-    if (value > 50)
+    if (count > SAVE_MAX_FILES)
     {
-        object->unk105a = 50;
+        object->directory_count = SAVE_MAX_FILES;
     }
 
-    object->unk105a = value;
+    object->directory_count = count;
 }
 
 /**
- * @brief Select an index within the stored inclusive limit.
- * @param object State receiver.
- * @param index Requested index.
+ * @brief Select a save of the card directory listing to load.
+ * @param object Save state.
+ * @param index Index of the save in the listing; the listed count itself is accepted too.
  * @return One if selected, or zero if outside the range.
  */
 s32 select_within_limit(FieldSaveData* object, s16 index)
 {
-    if (index < 0 || index > object->unk105a)
+    if (index < 0 || index > object->directory_count)
     {
         return 0;
     }
 
-    object->unk1058 = index;
+    object->selected_index = index;
     return 1;
 }
 
@@ -1601,13 +1657,13 @@ static inline bool header_valid(FieldSaveHeader* header)
 {
     bool ok = false;
 
-    if (header_compare((const char*)D_30ED80, (const char*)header, strlen((const char*)D_30ED80)) == 0)
+    if (header_compare((const char*)g_save_signature, (const char*)header, strlen((const char*)g_save_signature)) == 0)
     {
         u32 crc = header->header_crc;
 
-        if (header->unk4c == 0x65)
+        if (header->valid_mark == SAVE_HEADER_VALID_MARK)
         {
-            header->unk4c = 0;
+            header->valid_mark = 0;
         }
 
         header->header_crc = 0;
@@ -1616,7 +1672,7 @@ static inline bool header_valid(FieldSaveHeader* header)
         {
             header->header_crc = crc;
             ok = true;
-            header->unk4c = 0x65;
+            header->valid_mark = SAVE_HEADER_VALID_MARK;
         }
         else
         {
@@ -1633,22 +1689,22 @@ static inline bool header_valid(FieldSaveHeader* header)
  */
 u8 FieldSaveData::validate_and_decode()
 {
-    if (header_valid(&unk100) == 0)
+    if (header_valid(&loaded_header) == 0)
     {
         return 0;
     }
 
-    u32 crc = unk100.data_crc;
-    u32 actual = save_crc32(unk2b8, unk100.data_size);
+    u32 crc = loaded_header.data_crc;
+    u32 actual = save_crc32(loaded_data, loaded_header.data_size);
 
     if (actual != crc)
     {
         return 0;
     }
 
-    unk120c = unk100.unk50;
-    s32 size = scramble_save_data(unk2b8, unk2a4, 0);
-    return size == unk2a4;
+    scramble_seed = loaded_header.scramble_seed;
+    s32 size = scramble_save_data(loaded_data, data_size, 0);
+    return size == data_size;
 }
 
 /**
@@ -1658,35 +1714,35 @@ u8 FieldSaveData::validate_and_decode()
  */
 u8 FieldSaveData::validate_and_decode_second(s32 mode)
 {
-    if (header_valid(&unk100) == 0)
+    if (header_valid(&loaded_header) == 0)
     {
         return 0;
     }
 
-    u32 crc = unk100.data_crc;
-    u32 actual = save_crc32(unk2b0, unk100.data_size);
+    u32 crc = loaded_header.data_crc;
+    u32 actual = save_crc32(read_data, loaded_header.data_size);
 
     if (actual != crc)
     {
-        if (unk2b0)
+        if (read_data)
         {
-            delete[] unk2b0;
-            unk2b0 = 0;
+            delete[] read_data;
+            read_data = 0;
         }
 
         return 0;
     }
 
-    unk120c = unk100.unk50;
+    scramble_seed = loaded_header.scramble_seed;
 
-    s32 size = scramble_save_data(unk2b0, unk2a4, 0);
+    s32 size = scramble_save_data(read_data, data_size, 0);
 
-    if (size != unk2a4)
+    if (size != data_size)
     {
-        if (unk2b0)
+        if (read_data)
         {
-            delete[] unk2b0;
-            unk2b0 = 0;
+            delete[] read_data;
+            read_data = 0;
         }
 
         return 0;
@@ -1696,18 +1752,18 @@ u8 FieldSaveData::validate_and_decode_second(s32 mode)
 }
 
 /**
- * @brief Validate the kept header copy and mark it valid (0x65 at 0x4C) when it passes.
+ * @brief Validate the file header and mark it valid when it passes.
  * @param object Save state.
  * @return One when the header is valid, zero otherwise.
  */
-u8 func_002EF520(FieldSaveData* object)
+u8 validate_file_header(FieldSaveData* object)
 {
     if (header_valid(object->file_header) == 0)
     {
         return 0;
     }
 
-    object->file_header->unk4c = 0x65;
+    object->file_header->valid_mark = SAVE_HEADER_VALID_MARK;
     return 1;
 }
 
@@ -1751,15 +1807,15 @@ struct FieldSaveEntry6
     u8 unk17e5[0xB];
 };
 
-/** The saved field block as the loader reads it back: where the player stood. */
+/** The saved field block as the loader reads it back: where the player stood and how the camera looked. */
 struct FieldSaveWorld
 {
     u8 unk0000[0xC7A4];
-    s32 unkC7A4;
-    float unkC7A8;
+    s32 map_flags;
+    float camera_angle;
     u8 unkC7AC[4];
     float position[3];
-    float unkC7BC;
+    float heading;
     u8 unkC7C0[0x1320];
 };
 
@@ -1804,7 +1860,7 @@ static inline void reseal_record(LibSealedRecord* record)
         record->sealed = LIB_RECORD_SEALED;
         record->unk00 ^= LIB_RECORD_XOR_BYTE;
         record->unk02 ^= LIB_RECORD_XOR_HALFWORD;
-        record->unk04 ^= LIB_RECORD_XOR_WORD;
+        record->encoded_encounters ^= LIB_RECORD_XOR_WORD;
         record->unk08 ^= LIB_RECORD_XOR_WORD;
         record->unk0C ^= LIB_RECORD_XOR_WORD;
         record->unk10 ^= LIB_RECORD_XOR_WORD;
@@ -1872,7 +1928,7 @@ static inline u32 checked_seconds(LibSystemSettings* settings)
         return 0;
     }
 
-    return settings->unk2C ^ LIB_RECORD_XOR_WORD;
+    return settings->encoded_play_time ^ LIB_RECORD_XOR_WORD;
 }
 
 /**
@@ -1881,13 +1937,13 @@ static inline u32 checked_seconds(LibSystemSettings* settings)
  */
 static inline void restore_positions(FieldSaveData* object)
 {
-    ((FieldSaveEntry6*)object->unk290)->reset();
-    FieldSaveEntry6* saved = (FieldSaveEntry6*)object->unk2b0;
+    ((FieldSaveEntry6*)object->resident_entry6)->reset();
+    FieldSaveEntry6* saved = (FieldSaveEntry6*)object->read_data;
     u8 count = saved->position_count;
 
     for (s32 i = 0; i < count; i++)
     {
-        ((FieldSaveEntry6*)object->unk290)->add_position(saved->positions[i]);
+        ((FieldSaveEntry6*)object->resident_entry6)->add_position(saved->positions[i]);
     }
 }
 
@@ -1897,7 +1953,7 @@ static inline void restore_positions(FieldSaveData* object)
  * @param object Save state.
  * @return One when the data was loaded, zero when it failed to decode.
  */
-u8 func_002EF6B0(FieldSaveData* object)
+u8 load_save_data(FieldSaveData* object)
 {
     s32 i;
     LibSealedRecord* record;
@@ -1914,13 +1970,13 @@ u8 func_002EF6B0(FieldSaveData* object)
         return 0;
     }
 
-    u8* data = object->unk2b0;
+    u8* data = object->read_data;
 
-    if (object->unk124d)
+    if (object->record_only)
     {
-        object->unk2b0 += 0xD4;
-        record = &object->unk280->sealed_record;
-        memcpy_guess(record, object->unk2b0, sizeof(LibSealedRecord));
+        object->read_data += 0xD4;
+        record = &object->settings->sealed_record;
+        memcpy_guess(record, object->read_data, sizeof(LibSealedRecord));
         reseal_record(record);
         u16 checksum = record->checksum;
         s32 length = (u8*)&record->checksum - (u8*)record;
@@ -1934,52 +1990,52 @@ u8 func_002EF6B0(FieldSaveData* object)
     }
     else
     {
-        level = checked_color_unlock_level(object->unk280);
-        memcpy_guess(object->unk280, data, 0x1A8);
-        record = &object->unk280->sealed_record;
+        level = checked_color_unlock_level(object->settings);
+        memcpy_guess(object->settings, data, SAVE_SETTINGS_SIZE);
+        record = &object->settings->sealed_record;
         reseal_record(record);
         resident_input_set_seconds(g_input_system, checked_seconds((LibSystemSettings*)data));
-        object->unk2b0 += 0x1A8;
+        object->read_data += SAVE_SETTINGS_SIZE;
 
-        for (i = 0, record_offset = 0; i < 8; i++, record_offset += 0xC4)
+        for (i = 0, record_offset = 0; i < SAVE_CHARACTER_COUNT; i++, record_offset += SAVE_CHARACTER_SIZE)
         {
-            memcpy_guess((u8*)object->unk284 + record_offset, object->unk2b0, 0xC4);
-            object->unk2b0 += 0xC4;
+            memcpy_guess((u8*)object->characters + record_offset, object->read_data, SAVE_CHARACTER_SIZE);
+            object->read_data += SAVE_CHARACTER_SIZE;
         }
 
-        for (j = 0, party_offset = 0; j < 8; j++, party_offset += 0x114)
+        for (j = 0, party_offset = 0; j < SAVE_CHARACTER_COUNT; j++, party_offset += SAVE_ENTRY3_RECORD_SIZE)
         {
-            memcpy_guess((u8*)object->unk288 + party_offset, object->unk2b0, 0x114);
-            object->unk2b0 += 0x114;
+            memcpy_guess((u8*)object->resident_entry3 + party_offset, object->read_data, SAVE_ENTRY3_RECORD_SIZE);
+            object->read_data += SAVE_ENTRY3_RECORD_SIZE;
         }
 
-        FieldSaveWorld* world = (FieldSaveWorld*)object->unk2b0;
-        memcpy_guess((void*)object->unk28c, world, sizeof(FieldSaveWorld));
-        object->unk2b0 += sizeof(FieldSaveWorld);
-        object->unk1070 = object->unk100.unk40;
+        FieldSaveWorld* world = (FieldSaveWorld*)object->read_data;
+        memcpy_guess((void*)object->resident_entry4, world, sizeof(FieldSaveWorld));
+        object->read_data += sizeof(FieldSaveWorld);
+        object->loaded_map_index = object->loaded_header.map_index;
         float* position = world->position;
-        object->unk1080.x = position[0];
-        object->unk1080.y = position[1];
-        object->unk1080.z = position[2];
-        object->unk1080.w = 1.0f;
-        object->unk1090 = world->unkC7A8;
-        object->unk1094 = world->unkC7BC;
-        object->unk1098 = world->unkC7A4;
+        object->loaded_position.x = position[0];
+        object->loaded_position.y = position[1];
+        object->loaded_position.z = position[2];
+        object->loaded_position.w = 1.0f;
+        object->loaded_camera_angle = world->camera_angle;
+        object->loaded_heading = world->heading;
+        object->loaded_map_flags = world->map_flags;
         restore_positions(object);
 
-        object->unk2b0 += 0x17F0;
-        memcpy_guess((void*)object->unk294, object->unk2b0, 0x5C);
-        object->unk2b0 += 0x5C;
-        memcpy_guess(object->unk298, object->unk2b0, 0x117C4);
-        object->unk2b0 += 0x117C4;
-        memcpy_guess((void*)object->unk29c, object->unk2b0, 0xA0);
-        object->unk2b0 += 0xA0;
+        object->read_data += SAVE_ENTRY6_SIZE;
+        memcpy_guess((void*)object->resident_entry_9525090, object->read_data, SAVE_ENTRY_9525090_SIZE);
+        object->read_data += SAVE_ENTRY_9525090_SIZE;
+        memcpy_guess(object->game_state, object->read_data, SAVE_GAME_STATE_SIZE);
+        object->read_data += SAVE_GAME_STATE_SIZE;
+        memcpy_guess((void*)object->resident_entry_76505730, object->read_data, SAVE_ENTRY_76505730_SIZE);
+        object->read_data += SAVE_ENTRY_76505730_SIZE;
 
-        if (D_001B643C->menu && D_001B643C->menu->busy() == false && !((u8*)object->unk1254)[0x50])
+        if (D_001B643C->menu && D_001B643C->menu->busy() == false && !((u8*)object->owner)[0x50])
         {
-            if (checked_color_unlock_level(object->unk280) < level && !(0 > level || level >= 4))
+            if (checked_color_unlock_level(object->settings) < level && !(0 > level || level >= 4))
             {
-                settings = object->unk280;
+                settings = object->settings;
                 start = &settings->extra_checksum_start;
                 size = (u8*)&settings->extra_checksum - start;
 
@@ -1993,67 +2049,70 @@ u8 func_002EF6B0(FieldSaveData* object)
         }
     }
 
-    object->unk280->unk188 = object->unk100.unk58;
-    func_004587C0(object->unk280);
+    object->settings->save_id = object->loaded_header.save_id;
+    func_004587C0(object->settings);
     return 1;
 }
 
 /**
- * @brief Load step run before a card transfer: name the selected slot and request its header and data files.
- * @param object Field object.
+ * @brief Set up the request that reads the selected save's header and data.
+ * @param object Save state.
  * @return Nonzero when the transfer can start.
  */
-u8 func_002EFFF0(FieldSaveData* object)
+u8 request_selected_save(FieldSaveData* object)
 {
-    if (object->unk1058 < 0 || object->unk1058 > 48)
+    if (object->selected_index < 0 || object->selected_index > 48)
     {
         return 0;
     }
 
-    FieldClass15B9C0Entry* entry = *(FieldClass15B9C0Entry**)func_002F3250(&object->unk104c, object->unk1058);
+    FieldSaveHeader* entry = listed_header(object, object->selected_index);
 
     if (entry == 0)
     {
         return 0;
     }
 
-    object->unk1248 = entry->data_size;
-    memset_guess(object->unk100b, 0, sizeof(object->unk100b));
-    field_save_set_name(object, (const char*)(object->unkF7C + object->unk1058 * 0x40 + 0x20), 0);
-    memset_guess(&object->unk100, 0, sizeof(object->unk100));
-    memset_guess(object->unkF84, 0, 0x3C4);
-    memset_guess(object->unk2b0, 0, object->unk2a4);
+    object->load_size = entry->data_size;
+    memset_guess(object->save_name, 0, sizeof(object->save_name));
+    field_save_set_name(object, listed_save_name(object, object->selected_index), 0);
+    memset_guess(&object->loaded_header, 0, sizeof(object->loaded_header));
+    memset_guess(object->icon_sys_copy, 0, sizeof(LibIconSys));
+    memset_guess(object->read_data, 0, object->data_size);
 
-    if (object->unk124c)
+    if (object->restore_loaded)
     {
-        memset_guess(object->unk2b4, 0, object->unk2a4);
-        object->unk2b8 = object->unk2b4;
+        memset_guess(object->loaded_buffer, 0, object->data_size);
+        object->loaded_data = object->loaded_buffer;
     }
 
-    object->unkF88[0].name = object->unk100b;
-    object->unkF88[0].data = &object->unk100;
-    object->unkF88[0].size = sizeof(object->unk100);
-    object->unkF88[0].offset = 0;
-    object->unkF88[1].name = object->unk100b;
+    object->files[0].name = object->save_name;
+    object->files[0].data = &object->loaded_header;
+    object->files[0].size = sizeof(object->loaded_header);
+    object->files[0].offset = 0;
+    object->files[1].name = object->save_name;
 
-    if (object->unk124c)
+    if (object->restore_loaded)
     {
-        object->unkF88[1].data = object->unk2b8;
+        object->files[1].data = object->loaded_data;
     }
     else
     {
-        object->unkF88[1].data = object->unk2b0;
+        object->files[1].data = object->read_data;
     }
 
-    object->unkF88[1].size = object->unk1248;
-    object->unkF88[1].offset = sizeof(object->unk100);
-    object->unkFF8.directory = object->unk100b;
-    object->unkFF8.file_count = 2;
-    object->unkFF8.unk08 = 0;
-    object->unkFF8.files = object->unkF88;
-    object->unk1009 = 1;
+    object->files[1].size = object->load_size;
+    object->files[1].offset = sizeof(object->loaded_header);
+    set_card_request(object, 2);
+    object->load_requested = 1;
     return 1;
 }
+
+/** Words in a subtractive random table, numbered from 1. */
+enum
+{
+    RANDOM_WORDS = 55
+};
 
 /**
  * @brief Regenerate the 55 words of a subtractive random table.
@@ -2066,7 +2125,7 @@ static inline void refresh_random_table(FieldRandomTable* random)
         random->table[i] -= random->table[i + 31];
     }
 
-    for (s32 i = 25; i <= 55; i++)
+    for (s32 i = 25; i <= RANDOM_WORDS; i++)
     {
         random->table[i] -= random->table[i - 24];
     }
@@ -2078,21 +2137,21 @@ static inline void refresh_random_table(FieldRandomTable* random)
  */
 void FieldSaveData::seed_random(u32 seed)
 {
-    unk1128.table[55] = seed;
+    random.table[RANDOM_WORDS] = seed;
     u32 value = 1;
 
-    for (s32 i = 1; i <= 54; i++)
+    for (s32 i = 1; i <= RANDOM_WORDS - 1; i++)
     {
-        s32 index = (21 * i) % 55;
-        unk1128.table[index] = value;
+        s32 index = (21 * i) % RANDOM_WORDS;
+        random.table[index] = value;
         value = seed - value;
-        seed = unk1128.table[index];
+        seed = random.table[index];
     }
 
-    refresh_random_table(&unk1128);
-    refresh_random_table(&unk1128);
-    refresh_random_table(&unk1128);
-    unk1128.index = 55;
+    refresh_random_table(&random);
+    refresh_random_table(&random);
+    refresh_random_table(&random);
+    random.index = RANDOM_WORDS;
 }
 
 /**
@@ -2102,7 +2161,7 @@ void FieldSaveData::seed_random(u32 seed)
  */
 static inline u32 next_random_word(FieldRandomTable* random)
 {
-    if (++random->index > 55)
+    if (++random->index > RANDOM_WORDS)
     {
         refresh_random_table(random);
         random->index = 1;
@@ -2136,22 +2195,22 @@ s32 FieldSaveData::scramble_save_data(u8* data, u32 length, u8 encode)
 
     if (encode == 1)
     {
-        unk120c = resident_next_random_word();
-        seed_random(unk120c);
+        scramble_seed = resident_next_random_word();
+        seed_random(scramble_seed);
     }
     else
     {
-        seed_random(unk120c);
+        seed_random(scramble_seed);
     }
 
-    u8* buffer = new (0) u8[unk2a4];
+    u8* buffer = new (0) u8[data_size];
 
     if (buffer == 0)
     {
         return -1;
     }
 
-    memset_guess(buffer, 0, unk2a4);
+    memset_guess(buffer, 0, data_size);
     s32 count = 0;
     s32 size = length;
 
@@ -2222,19 +2281,19 @@ s32 FieldSaveData::scramble_save_data(u8* data, u32 length, u8 encode)
 
         for (s32 i = 0; i < size; i++)
         {
-            u8 mask = next_scramble_byte(&unk1128);
+            u8 mask = next_scramble_byte(&random);
             data[i] = mask ^ buffer[i];
         }
 
-        unk80.unk7c = packed;
+        save_header.packed = packed;
     }
     else
     {
-        bool packed = unk100.unk7c != 0;
+        bool packed = loaded_header.packed != 0;
 
         for (s32 i = 0; i < size; i++)
         {
-            u8 mask = next_scramble_byte(&unk1128);
+            u8 mask = next_scramble_byte(&random);
             buffer[i] = mask ^ data[i];
         }
 
@@ -2289,7 +2348,7 @@ s32 FieldSaveData::scramble_save_data(u8* data, u32 length, u8 encode)
  * @param record Header to check.
  * @return Whether both hold.
  */
-bool func_002F0D90(FieldSaveData* object, FieldSaveHeader* record)
+bool is_header_valid(FieldSaveData* object, FieldSaveHeader* record)
 {
     return header_valid(record);
 }
@@ -2300,51 +2359,51 @@ bool func_002F0D90(FieldSaveData* object, FieldSaveHeader* record)
  */
 s32 FieldSaveData::fill_icon_sys()
 {
-    memset_guess(unkF80, 0, sizeof(LibIconSys));
-    unkF80->magic[0] = 'P';
-    unkF80->magic[1] = 'S';
-    unkF80->magic[2] = '2';
-    unkF80->magic[3] = 'D';
-    char title[sizeof(unkF80->title)];
-    char text[sizeof(unkF80->title)];
+    memset_guess(icon_sys, 0, sizeof(LibIconSys));
+    icon_sys->magic[0] = 'P';
+    icon_sys->magic[1] = 'S';
+    icon_sys->magic[2] = '2';
+    icon_sys->magic[3] = 'D';
+    char title[sizeof(icon_sys->title)];
+    char text[sizeof(icon_sys->title)];
     memset_guess(title, 0, sizeof(title));
     memset_guess(text, 0, sizeof(text));
-    strcpy_guess(title, D_30EDC0);
+    strcpy_guess(title, g_icon_sys_title);
     memset_guess(text, 0, sizeof(text));
-    sprintf_guess(text, D_31B590, unk105e);
+    sprintf_guess(text, g_icon_sys_number_format, save_number);
     ascii_to_full_width(text);
     strcat(title, text);
     memset_guess(text, 0, sizeof(text));
     FieldDuration duration;
     u32 seconds = resident_input_get_seconds(g_input_system);
     duration.set_seconds(seconds);
-    LibSystemSettings* settings = unk280;
+    LibSystemSettings* settings = this->settings;
     u16 checksum = settings->checksum;
     s32 size = (u8*)&settings->checksum - &settings->checksum_start;
 
     if (checksum == lib_compute_checksum(settings->key, &settings->checksum_start, size))
     {
-        settings->unk2C = seconds ^ LIB_RECORD_XOR_WORD;
+        settings->encoded_play_time = seconds ^ LIB_RECORD_XOR_WORD;
         settings->key = resident_next_random_word();
         settings->checksum = lib_compute_checksum(settings->key, &settings->checksum_start, size);
     }
 
     s16 hours = duration.hour_digit(0);
     s16 minutes = duration.minute_digit(0);
-    sprintf_guess(text, D_31B598, hours, minutes);
+    sprintf_guess(text, g_icon_sys_time_format, hours, minutes);
     ascii_to_full_width(text);
     strcat(title, text);
-    strcat(title, D_30EF70[(s16)g_field_context_ref->context->loader->map_index]);
-    strcpy_guess(unkF80->title, title);
-    unkF80->title_line_offset = 0x1E;
-    unkF80->background_alpha = 0x40;
-    memcpy_guess(unkF80->background_colors, D_30EEC0, sizeof(unkF80->background_colors));
-    memcpy_guess(unkF80->light_directions, D_30EF00, sizeof(unkF80->light_directions));
-    memcpy_guess(unkF80->light_colors, D_30EF30, sizeof(unkF80->light_colors));
-    memcpy_guess(unkF80->ambient_color, D_30EF60, sizeof(unkF80->ambient_color));
-    memcpy_guess(unkF80->list_icon, D_30EE40, strlen(D_30EE40));
-    memcpy_guess(unkF80->copy_icon, D_30EE40, strlen(D_30EE40));
-    memcpy_guess(unkF80->delete_icon, D_30EE40, strlen(D_30EE40));
+    strcat(title, g_icon_sys_area_names[(s16)g_field_context_ref->context->loader->map_index]);
+    strcpy_guess(icon_sys->title, title);
+    icon_sys->title_line_offset = 0x1E;
+    icon_sys->background_alpha = 0x40;
+    memcpy_guess(icon_sys->background_colors, g_icon_sys_background_colors, sizeof(icon_sys->background_colors));
+    memcpy_guess(icon_sys->light_directions, g_icon_sys_light_directions, sizeof(icon_sys->light_directions));
+    memcpy_guess(icon_sys->light_colors, g_icon_sys_light_colors, sizeof(icon_sys->light_colors));
+    memcpy_guess(icon_sys->ambient_color, g_icon_sys_ambient_color, sizeof(icon_sys->ambient_color));
+    memcpy_guess(icon_sys->list_icon, g_save_icon_file_name, strlen(g_save_icon_file_name));
+    memcpy_guess(icon_sys->copy_icon, g_save_icon_file_name, strlen(g_save_icon_file_name));
+    memcpy_guess(icon_sys->delete_icon, g_save_icon_file_name, strlen(g_save_icon_file_name));
     return 1;
 }
 
@@ -2407,7 +2466,7 @@ static inline u32 save_settings_seconds(LibSystemSettings* settings)
         return 0;
     }
 
-    return settings->unk2C ^ LIB_RECORD_XOR_WORD;
+    return settings->encoded_play_time ^ LIB_RECORD_XOR_WORD;
 }
 
 /**
@@ -2416,13 +2475,13 @@ static inline u32 save_settings_seconds(LibSystemSettings* settings)
  */
 static inline void restore_saved_positions(FieldSaveData* object)
 {
-    ((FieldSaveEntry6*)object->unk290)->reset();
-    FieldSaveEntry6* saved = (FieldSaveEntry6*)object->unk2b8;
+    ((FieldSaveEntry6*)object->resident_entry6)->reset();
+    FieldSaveEntry6* saved = (FieldSaveEntry6*)object->loaded_data;
     u8 count = saved->position_count;
 
     for (s32 i = 0; i < count; i++)
     {
-        ((FieldSaveEntry6*)object->unk290)->add_position(saved->positions[i]);
+        ((FieldSaveEntry6*)object->resident_entry6)->add_position(saved->positions[i]);
     }
 }
 
@@ -2451,7 +2510,7 @@ s32 FieldSaveData::write_save_body(u8* data)
         ((FieldSaveEntry4*)cursor)->flags = (((FieldSaveEntry4*)cursor)->flags & ~8) | 8;
     }
 
-    void* block = new (0) u8[this->unk2a4];
+    void* block = new (0) u8[this->data_size];
     buffer = static_cast<u8*>(block);
 
     if (!buffer)
@@ -2459,49 +2518,49 @@ s32 FieldSaveData::write_save_body(u8* data)
         return -1;
     }
 
-    memset_guess(block, 0, this->unk2a4);
+    memset_guess(block, 0, this->data_size);
     cursor = data;
 
-    if (this->unk124c && this->unk2b8)
+    if (this->restore_loaded && this->loaded_data)
     {
-        sealed = save_sealed_halfword(&this->unk280->sealed_record);
-        LibSystemSettings* loaded = (LibSystemSettings*)this->unk2b8;
-        memcpy_guess(this->unk280, loaded, 0x1A8);
+        sealed = save_sealed_halfword(&this->settings->sealed_record);
+        LibSystemSettings* loaded = (LibSystemSettings*)this->loaded_data;
+        memcpy_guess(this->settings, loaded, SAVE_SETTINGS_SIZE);
         resident_input_set_seconds(g_input_system, save_settings_seconds(loaded));
-        this->unk2b8 += 0x1A8;
+        this->loaded_data += SAVE_SETTINGS_SIZE;
 
-        for (s32 i = 0; i < 8; i++)
+        for (s32 i = 0; i < SAVE_CHARACTER_COUNT; i++)
         {
-            memcpy_guess(&this->unk284[i], this->unk2b8, 0xC4);
-            this->unk2b8 += 0xC4;
+            memcpy_guess(&this->characters[i], this->loaded_data, SAVE_CHARACTER_SIZE);
+            this->loaded_data += SAVE_CHARACTER_SIZE;
         }
 
-        for (s32 i = 0; i < 8; i++)
+        for (s32 i = 0; i < SAVE_CHARACTER_COUNT; i++)
         {
-            memcpy_guess((u8*)this->unk288 + i * 0x114, this->unk2b8, 0x114);
-            this->unk2b8 += 0x114;
+            memcpy_guess((u8*)this->resident_entry3 + i * SAVE_ENTRY3_RECORD_SIZE, this->loaded_data, SAVE_ENTRY3_RECORD_SIZE);
+            this->loaded_data += SAVE_ENTRY3_RECORD_SIZE;
         }
 
-        memcpy_guess((void*)this->unk28c, this->unk2b8, 0xDAE0);
-        this->unk2b8 += 0xDAE0;
+        memcpy_guess((void*)this->resident_entry4, this->loaded_data, SAVE_ENTRY4_SIZE);
+        this->loaded_data += SAVE_ENTRY4_SIZE;
         restore_saved_positions(this);
-        this->unk2b8 += 0x17F0;
-        memcpy_guess((void*)this->unk294, this->unk2b8, 0x5C);
-        this->unk2b8 += 0x5C;
-        memcpy_guess(this->unk298, this->unk2b8, 0x117C4);
-        this->unk2b8 += 0x117C4;
-        memcpy_guess((void*)this->unk29c, this->unk2b8, 0xA0);
-        this->unk2b8 += 0xA0;
+        this->loaded_data += SAVE_ENTRY6_SIZE;
+        memcpy_guess((void*)this->resident_entry_9525090, this->loaded_data, SAVE_ENTRY_9525090_SIZE);
+        this->loaded_data += SAVE_ENTRY_9525090_SIZE;
+        memcpy_guess(this->game_state, this->loaded_data, SAVE_GAME_STATE_SIZE);
+        this->loaded_data += SAVE_GAME_STATE_SIZE;
+        memcpy_guess((void*)this->resident_entry_76505730, this->loaded_data, SAVE_ENTRY_76505730_SIZE);
+        this->loaded_data += SAVE_ENTRY_76505730_SIZE;
     }
 
-    if (!this->unk2a0)
+    if (!this->settings_size)
     {
-        this->unk2a0 = 0x1A8;
+        this->settings_size = SAVE_SETTINGS_SIZE;
     }
 
-    if (this->unk124c)
+    if (this->restore_loaded)
     {
-        settings = this->unk280;
+        settings = this->settings;
 
         if (settings->sealed_record.checksum == lib_compute_checksum(settings->sealed_record.key * LIB_RECORD_CHECKSUM_KEY_FACTOR, &settings->sealed_record,
                                                                      (u8*)&settings->sealed_record.checksum - (u8*)&settings->sealed_record))
@@ -2512,7 +2571,7 @@ s32 FieldSaveData::write_save_body(u8* data)
                                                                     (u8*)&settings->sealed_record.checksum - (u8*)&settings->sealed_record);
         }
 
-        record = &this->unk280->sealed_record;
+        record = &this->settings->sealed_record;
 
         if (record->checksum == lib_compute_checksum(record->key * LIB_RECORD_CHECKSUM_KEY_FACTOR, record, (u8*)&record->checksum - (u8*)record))
         {
@@ -2523,42 +2582,42 @@ s32 FieldSaveData::write_save_body(u8* data)
     }
 
     seconds = resident_input_get_seconds(g_input_system);
-    current = this->unk280;
+    current = this->settings;
     u16 checksum = current->checksum;
     size = (u8*)&current->checksum - &current->checksum_start;
 
     if (checksum == lib_compute_checksum(current->key, &current->checksum_start, size))
     {
-        current->unk2C = seconds ^ LIB_RECORD_XOR_WORD;
+        current->encoded_play_time = seconds ^ LIB_RECORD_XOR_WORD;
         current->key = resident_next_random_word();
         current->checksum = lib_compute_checksum(current->key, &current->checksum_start, size);
     }
 
-    memcpy_guess(cursor, this->unk280, this->unk2a0);
-    cursor += this->unk2a0;
+    memcpy_guess(cursor, this->settings, this->settings_size);
+    cursor += this->settings_size;
 
-    for (s32 i = 0; i < 8; i++)
+    for (s32 i = 0; i < SAVE_CHARACTER_COUNT; i++)
     {
-        memcpy_guess(cursor, &this->unk284[i], 0xC4);
-        cursor += 0xC4;
+        memcpy_guess(cursor, &this->characters[i], SAVE_CHARACTER_SIZE);
+        cursor += SAVE_CHARACTER_SIZE;
     }
 
-    for (s32 i = 0; i < 8; i++)
+    for (s32 i = 0; i < SAVE_CHARACTER_COUNT; i++)
     {
-        memcpy_guess(cursor, (u8*)this->unk288 + i * 0x114, 0x114);
-        cursor += 0x114;
+        memcpy_guess(cursor, (u8*)this->resident_entry3 + i * SAVE_ENTRY3_RECORD_SIZE, SAVE_ENTRY3_RECORD_SIZE);
+        cursor += SAVE_ENTRY3_RECORD_SIZE;
     }
 
-    memcpy_guess(cursor, (void*)this->unk28c, 0xDAE0);
-    cursor += 0xDAE0;
-    memcpy_guess(cursor, (void*)this->unk290, 0x17F0);
-    cursor += 0x17F0;
-    memcpy_guess(cursor, (void*)this->unk294, 0x5C);
-    cursor += 0x5C;
-    memcpy_guess(cursor, this->unk298, 0x117C4);
-    cursor += 0x117C4;
-    memcpy_guess(cursor, (void*)this->unk29c, 0xA0);
-    cursor += 0xA0;
+    memcpy_guess(cursor, (void*)this->resident_entry4, SAVE_ENTRY4_SIZE);
+    cursor += SAVE_ENTRY4_SIZE;
+    memcpy_guess(cursor, (void*)this->resident_entry6, SAVE_ENTRY6_SIZE);
+    cursor += SAVE_ENTRY6_SIZE;
+    memcpy_guess(cursor, (void*)this->resident_entry_9525090, SAVE_ENTRY_9525090_SIZE);
+    cursor += SAVE_ENTRY_9525090_SIZE;
+    memcpy_guess(cursor, this->game_state, SAVE_GAME_STATE_SIZE);
+    cursor += SAVE_GAME_STATE_SIZE;
+    memcpy_guess(cursor, (void*)this->resident_entry_76505730, SAVE_ENTRY_76505730_SIZE);
+    cursor += SAVE_ENTRY_76505730_SIZE;
     s32 written = cursor - data;
 
     if (buffer)
@@ -2579,11 +2638,11 @@ s32 FieldSaveData::write_save(u8* data)
 {
     FieldDuration duration;
     duration.load_play_time();
-    strcpy_guess(unk80.signature, (const char*)D_30ED80);
-    strcpy_guess(unk80.name, get_character_name(1));
-    unk80.header_crc = 0;
-    unk80.data_crc = 0;
-    unk80.unk30 = 0;
+    strcpy_guess(save_header.signature, (const char*)g_save_signature);
+    strcpy_guess(save_header.name, get_character_name(1));
+    save_header.header_crc = 0;
+    save_header.data_crc = 0;
+    save_header.body_size = 0;
     u32 seed;
     u8 code;
 
@@ -2592,20 +2651,20 @@ s32 FieldSaveData::write_save(u8* data)
         seed = resident_next_random_word();
     } while (seed == 0);
 
-    unk280->unk188 = seed;
-    unk80.unk58 = seed;
-    unk80.unk34 = unk105e;
-    unk1064 = unk80.unk34;
-    unk80.unk38 = duration.get_seconds();
-    unk80.unk3c = unk1068;
+    settings->save_id = seed;
+    save_header.save_id = seed;
+    save_header.save_number = save_number;
+    written_save_number = save_header.save_number;
+    save_header.play_seconds = duration.get_seconds();
+    save_header.save_count = save_count;
 
-    if (!unk124c)
+    if (!restore_loaded)
     {
-        unk80.unk40 = g_field_context_ref->context->loader->map_index;
+        save_header.map_index = g_field_context_ref->context->loader->map_index;
 
-        for (s32 i = 0; i < 8; i++)
+        for (s32 i = 0; i < SAVE_CHARACTER_COUNT; i++)
         {
-            LibCharacterRecord* record = &unk284[i];
+            LibCharacterRecord* record = &characters[i];
             s32 id = record->character_id;
 
             if (record->stat_limit_type == 0 && id != 0)
@@ -2622,55 +2681,55 @@ s32 FieldSaveData::write_save(u8* data)
                 code += 0x10;
             }
 
-            unk80.unk60[i] = code;
+            save_header.party_codes[i] = code;
         }
     }
     else
     {
-        unk80.unk40 = unk100.unk40;
-        unk80.unk38 = unk100.unk38;
-        memcpy_guess(unk80.name, unk100.name, sizeof(unk80.name));
+        save_header.map_index = loaded_header.map_index;
+        save_header.play_seconds = loaded_header.play_seconds;
+        memcpy_guess(save_header.name, loaded_header.name, sizeof(save_header.name));
 
-        for (s32 i = 0; i < 8; i++)
+        for (s32 i = 0; i < SAVE_CHARACTER_COUNT; i++)
         {
-            unk80.unk60[i] = unk100.unk60[i];
+            save_header.party_codes[i] = loaded_header.party_codes[i];
         }
     }
 
-    unk80.header_size = sizeof(unk80);
+    save_header.header_size = sizeof(save_header);
     u8* cursor = data;
     s32 size = write_save_body(cursor);
-    unk80.unk30 = size;
+    save_header.body_size = size;
     cursor += size;
     s32 written = cursor - data;
 
-    if (!unk124c)
+    if (!restore_loaded)
     {
-        unk80.unk44 = save_crc32((u8*)unkF84, 0x3C4);
-        unk80.unk48 = save_crc32((u8*)unk1120, unk1124);
+        save_header.icon_sys_crc = save_crc32((u8*)icon_sys_copy, sizeof(LibIconSys));
+        save_header.icon_crc = save_crc32((u8*)icon_data, icon_size);
     }
 
     return written;
 }
 
 /**
- * @brief Delete every entry of the object's pointer list and empty it.
- * @param object Object owning the list.
+ * @brief Delete every save header read from the card and empty the header list.
+ * @param object Save state.
  */
 static inline void delete_entries(FieldSaveData* object)
 {
     void* entry = 0;
 
-    while (object->unk104c.func_002F3290(&entry))
+    while (object->headers.pop_save_header_node(&entry))
     {
         if (entry)
         {
-            delete (FieldClass15B9C0Entry*)entry;
+            delete (FieldSaveHeader*)entry;
             entry = 0;
         }
     }
 
-    object->unk104c.func_002F31D0();
+    object->headers.clear_save_header_nodes();
 }
 
 /**
@@ -2692,236 +2751,220 @@ static inline u8 settings_sealed_flag(LibSystemSettings* settings)
 }
 
 extern void* g_game_state;
-extern const char D_31B5B0[];
-extern const char D_31B5A8[];
-extern char D_30EE80[];
+extern const char g_save_name_wildcard[];
+extern const char g_save_number_format[];
+extern char g_icon_sys_file_name[];
 
 /**
- * @brief Set up a one-segment write of the save header under the object's save name.
- * @param object Field object to save.
+ * @brief Set up a one-file write of the save header under the save name.
+ * @param object Save state.
  * @return Always 1.
  */
-u8 func_002F1B20(FieldSaveData* object)
+u8 request_header_write(FieldSaveData* object)
 {
-    object->unkF88[0].name = object->unk100b;
-    object->unkF88[0].data = &object->unk80;
-    object->unkF88[0].size = sizeof(object->unk80);
-    object->unkF88[0].offset = 0;
-    object->unkFF8.directory = object->unk100b;
-    object->unkFF8.file_count = 1;
-    object->unkFF8.unk08 = 0;
-    object->unkFF8.files = object->unkF88;
+    object->files[0].name = object->save_name;
+    object->files[0].data = &object->save_header;
+    object->files[0].size = sizeof(object->save_header);
+    object->files[0].offset = 0;
+    set_card_request(object, 1);
     return 1;
 }
 
 /**
- * @brief Pack the object's data for saving: header with CRCs, a header copy, the save name and the write segments.
+ * @brief Pack the save data and set up its write: the pending header, the data, and the save header last.
  * @return Always 1.
  */
 u8 FieldSaveData::pack_save_data()
 {
-    find_largest_value();
-    unk1064++;
-    unk1068++;
-    memset_guess(&unk80, 0, sizeof(unk80));
-    write_save(unk2ac);
-    s32 size = scramble_save_data(unk2ac, unk2a4, 1);
-    unk80.data_size = size;
-    unk80.unk50 = unk120c;
-    unk80.unk7d = 1;
-    unk80.data_crc = save_crc32(unk2ac, size);
-    unk80.header_crc = save_crc32((u8*)&unk80, sizeof(unk80));
-    memcpy_guess(&unk200, &unk80, sizeof(unk80));
-    unk200.unk58 = 0;
-    unk200.header_crc = 0;
-    unk200.unk7d = 0;
+    find_largest_save_count();
+    written_save_number++;
+    save_count++;
+    memset_guess(&save_header, 0, sizeof(save_header));
+    write_save(write_data);
+    s32 size = scramble_save_data(write_data, data_size, 1);
+    save_header.data_size = size;
+    save_header.scramble_seed = scramble_seed;
+    save_header.sealed_flag = 1;
+    save_header.data_crc = save_crc32(write_data, size);
+    save_header.header_crc = save_crc32((u8*)&save_header, sizeof(save_header));
+    memcpy_guess(&pending_header, &save_header, sizeof(save_header));
+    pending_header.save_id = 0;
+    pending_header.header_crc = 0;
+    pending_header.sealed_flag = 0;
 
     u8 suffix[0x40];
     memset_guess(suffix, 0, sizeof(suffix));
     suffix[0] = '-';
-    sprintf_guess((char*)suffix + 1, D_31B5A8, unk105e);
-    field_save_set_name(this, D_30ED40, (const char*)suffix);
+    sprintf_guess((char*)suffix + 1, g_save_number_format, save_number);
+    field_save_set_name(this, g_save_directory_name, (const char*)suffix);
 
-    unkF88[0].name = unk100b;
-    unkF88[0].data = &unk200;
-    unkF88[0].size = sizeof(unk200);
-    unkF88[0].offset = 0;
+    files[0].name = save_name;
+    files[0].data = &pending_header;
+    files[0].size = sizeof(pending_header);
+    files[0].offset = 0;
 
-    if (size < unk2a4)
+    if (size < data_size)
     {
-        unkF88[1].name = unk100b;
-        unkF88[1].data = unk2ac;
-        unkF88[1].size = size;
-        unkF88[1].offset = sizeof(unk200);
-        unkF88[2].name = unk100b;
-        unkF88[2].data = 0;
-        unkF88[2].size = unk2a4 - size;
-        unkF88[2].offset = size + sizeof(unk200);
-        unkF88[3].name = unk100b;
-        unkF88[3].data = &unk80;
-        unkF88[3].size = sizeof(unk80);
-        unkF88[3].offset = 0;
-        unkFF8.directory = unk100b;
-        unkFF8.file_count = 4;
-        unkFF8.unk08 = 0;
-        unkFF8.files = unkF88;
+        files[1].name = save_name;
+        files[1].data = write_data;
+        files[1].size = size;
+        files[1].offset = sizeof(pending_header);
+        files[2].name = save_name;
+        files[2].data = 0;
+        files[2].size = data_size - size;
+        files[2].offset = size + sizeof(pending_header);
+        files[3].name = save_name;
+        files[3].data = &save_header;
+        files[3].size = sizeof(save_header);
+        files[3].offset = 0;
+        set_card_request(this, 4);
     }
     else
     {
-        unkF88[1].name = unk100b;
-        unkF88[1].data = unk2ac;
-        unkF88[1].size = unk2a4;
-        unkF88[1].offset = sizeof(unk200);
-        unkF88[2].name = unk100b;
-        unkF88[2].data = &unk80;
-        unkF88[2].size = sizeof(unk80);
-        unkF88[2].offset = 0;
-        unkFF8.directory = unk100b;
-        unkFF8.file_count = 3;
-        unkFF8.unk08 = 0;
-        unkFF8.files = unkF88;
+        files[1].name = save_name;
+        files[1].data = write_data;
+        files[1].size = data_size;
+        files[1].offset = sizeof(pending_header);
+        files[2].name = save_name;
+        files[2].data = &save_header;
+        files[2].size = sizeof(save_header);
+        files[2].offset = 0;
+        set_card_request(this, 3);
     }
 
     return 1;
 }
 
 /**
- * @brief Pack the object's data for saving with the field buffer and the 0x3C4-byte state as extra files.
- * @param object Field object to save.
+ * @brief Pack the save data and set up its write together with the icon file and the icon.sys copy: the pending
+ * header, the data (all of it, and no save header, when a new file is created), the icon files, and the save header
+ * last.
+ * @param object Save state.
  * @return Always 1.
  */
-u8 func_002F1E60(FieldSaveData* object)
+u8 pack_save_with_icons(FieldSaveData* object)
 {
-    object->unk1250 = 0;
+    object->written_size = 0;
     object->fill_icon_sys();
-    memcpy_guess(object->unkF84, object->unkF80, 0x3C4);
-    object->unk1120 = D_001B643C->buffer_slots->field_get_aligned_buffer_slot(0);
-    object->unk1124 = D_001B643C->buffer_slots->field_get_buffer_slot_size(0);
-    object->find_largest_value();
-    object->unk1064++;
-    object->unk1068++;
+    memcpy_guess(object->icon_sys_copy, object->icon_sys, sizeof(LibIconSys));
+    object->icon_data = D_001B643C->buffer_slots->field_get_aligned_buffer_slot(0);
+    object->icon_size = D_001B643C->buffer_slots->field_get_buffer_slot_size(0);
+    object->find_largest_save_count();
+    object->written_save_number++;
+    object->save_count++;
     memset_guess(object->file_header, 0, sizeof(FieldSaveHeader));
-    memset_guess(&object->unk80, 0, sizeof(object->unk80));
-    object->write_save(object->unk2ac);
-    s32 size = object->scramble_save_data(object->unk2ac, object->unk2a4, 1);
-    object->unk80.data_size = size;
-    object->unk80.unk50 = object->unk120c;
-    object->unk80.unk7d = settings_sealed_flag(object->unk280);
-    object->unk80.data_crc = save_crc32(object->unk2ac, size);
-    object->unk80.header_crc = save_crc32((u8*)&object->unk80, sizeof(object->unk80));
-    memcpy_guess(object->file_header, &object->unk80, sizeof(object->unk80));
+    memset_guess(&object->save_header, 0, sizeof(object->save_header));
+    object->write_save(object->write_data);
+    s32 size = object->scramble_save_data(object->write_data, object->data_size, 1);
+    object->save_header.data_size = size;
+    object->save_header.scramble_seed = object->scramble_seed;
+    object->save_header.sealed_flag = settings_sealed_flag(object->settings);
+    object->save_header.data_crc = save_crc32(object->write_data, size);
+    object->save_header.header_crc = save_crc32((u8*)&object->save_header, sizeof(object->save_header));
+    memcpy_guess(object->file_header, &object->save_header, sizeof(object->save_header));
 
     u8 suffix[0x40];
     memset_guess(suffix, 0, sizeof(suffix));
     suffix[0] = '-';
-    sprintf_guess((char*)suffix + 1, D_31B5A8, object->unk105e);
-    field_save_set_name(object, D_30ED40, (const char*)suffix);
+    sprintf_guess((char*)suffix + 1, g_save_number_format, object->save_number);
+    field_save_set_name(object, g_save_directory_name, (const char*)suffix);
 
-    memcpy_guess(&object->unk200, &object->unk80, sizeof(object->unk80));
-    object->unk200.unk58 = 0;
-    object->unk200.header_crc = 0;
-    object->unk200.unk7d = 0;
-    object->unkF88[0].name = object->unk100b;
-    object->unkF88[0].data = &object->unk200;
-    object->unkF88[0].size = sizeof(object->unk200);
-    object->unkF88[0].offset = 0;
+    memcpy_guess(&object->pending_header, &object->save_header, sizeof(object->save_header));
+    object->pending_header.save_id = 0;
+    object->pending_header.header_crc = 0;
+    object->pending_header.sealed_flag = 0;
+    object->files[0].name = object->save_name;
+    object->files[0].data = &object->pending_header;
+    object->files[0].size = sizeof(object->pending_header);
+    object->files[0].offset = 0;
 
-    if (object->unk1244)
+    if (object->create_file)
     {
-        object->unkF88[1].name = object->unk100b;
-        object->unkF88[1].data = object->unk2ac;
-        object->unkF88[1].size = object->unk2a4;
-        object->unkF88[1].offset = sizeof(object->unk200);
-        object->unkF88[2].name = const_cast<char*>(D_30EE40);
-        object->unkF88[2].data = object->unk1120;
-        object->unkF88[2].size = object->unk1124;
-        object->unkF88[2].offset = 0;
-        object->unkF88[3].name = D_30EE80;
-        object->unkF88[3].data = object->unkF84;
-        object->unkF88[3].size = 0x3C4;
-        object->unkF88[3].offset = 0;
-        object->unkFF8.directory = object->unk100b;
-        object->unkFF8.file_count = 4;
-        object->unkFF8.unk08 = 0;
-        object->unkFF8.files = object->unkF88;
-        object->unk1250 = object->unk2a4;
+        object->files[1].name = object->save_name;
+        object->files[1].data = object->write_data;
+        object->files[1].size = object->data_size;
+        object->files[1].offset = sizeof(object->pending_header);
+        object->files[2].name = const_cast<char*>(g_save_icon_file_name);
+        object->files[2].data = object->icon_data;
+        object->files[2].size = object->icon_size;
+        object->files[2].offset = 0;
+        object->files[3].name = g_icon_sys_file_name;
+        object->files[3].data = object->icon_sys_copy;
+        object->files[3].size = sizeof(LibIconSys);
+        object->files[3].offset = 0;
+        set_card_request(object, 4);
+        object->written_size = object->data_size;
     }
-    else if (size < object->unk2a4)
+    else if (size < object->data_size)
     {
-        object->unkF88[1].name = object->unk100b;
-        object->unkF88[1].data = object->unk2ac;
-        object->unkF88[1].size = size;
-        object->unkF88[1].offset = sizeof(object->unk200);
-        object->unkF88[2].name = object->unk100b;
-        object->unkF88[2].data = 0;
-        object->unkF88[2].size = object->unk2a4 - size;
-        object->unkF88[2].offset = size + sizeof(object->unk200);
-        object->unkF88[3].name = const_cast<char*>(D_30EE40);
-        object->unkF88[3].data = object->unk1120;
-        object->unkF88[3].size = object->unk1124;
-        object->unkF88[3].offset = 0;
-        object->unkF88[4].name = D_30EE80;
-        object->unkF88[4].data = object->unkF84;
-        object->unkF88[4].size = 0x3C4;
-        object->unkF88[4].offset = 0;
-        object->unkF88[5].name = object->unk100b;
-        object->unkF88[5].data = &object->unk80;
-        object->unkF88[5].size = sizeof(object->unk80);
-        object->unkF88[5].offset = 0;
-        object->unkFF8.directory = object->unk100b;
-        object->unkFF8.file_count = 6;
-        object->unkFF8.unk08 = 0;
-        object->unkFF8.files = object->unkF88;
-        object->unk1250 = size;
+        object->files[1].name = object->save_name;
+        object->files[1].data = object->write_data;
+        object->files[1].size = size;
+        object->files[1].offset = sizeof(object->pending_header);
+        object->files[2].name = object->save_name;
+        object->files[2].data = 0;
+        object->files[2].size = object->data_size - size;
+        object->files[2].offset = size + sizeof(object->pending_header);
+        object->files[3].name = const_cast<char*>(g_save_icon_file_name);
+        object->files[3].data = object->icon_data;
+        object->files[3].size = object->icon_size;
+        object->files[3].offset = 0;
+        object->files[4].name = g_icon_sys_file_name;
+        object->files[4].data = object->icon_sys_copy;
+        object->files[4].size = sizeof(LibIconSys);
+        object->files[4].offset = 0;
+        object->files[5].name = object->save_name;
+        object->files[5].data = &object->save_header;
+        object->files[5].size = sizeof(object->save_header);
+        object->files[5].offset = 0;
+        set_card_request(object, 6);
+        object->written_size = size;
     }
     else
     {
-        object->unkF88[1].name = object->unk100b;
-        object->unkF88[1].data = object->unk2ac;
-        object->unkF88[1].size = object->unk2a4;
-        object->unkF88[1].offset = sizeof(object->unk200);
-        object->unkF88[2].name = const_cast<char*>(D_30EE40);
-        object->unkF88[2].data = object->unk1120;
-        object->unkF88[2].size = object->unk1124;
-        object->unkF88[2].offset = 0;
-        object->unkF88[3].name = D_30EE80;
-        object->unkF88[3].data = object->unkF84;
-        object->unkF88[3].size = 0x3C4;
-        object->unkF88[3].offset = 0;
-        object->unkF88[4].name = object->unk100b;
-        object->unkF88[4].data = &object->unk80;
-        object->unkF88[4].size = sizeof(object->unk80);
-        object->unkF88[4].offset = 0;
-        object->unkFF8.directory = object->unk100b;
-        object->unkFF8.file_count = 5;
-        object->unkFF8.unk08 = 0;
-        object->unkFF8.files = object->unkF88;
-        object->unk1250 = object->unk2a4;
+        object->files[1].name = object->save_name;
+        object->files[1].data = object->write_data;
+        object->files[1].size = object->data_size;
+        object->files[1].offset = sizeof(object->pending_header);
+        object->files[2].name = const_cast<char*>(g_save_icon_file_name);
+        object->files[2].data = object->icon_data;
+        object->files[2].size = object->icon_size;
+        object->files[2].offset = 0;
+        object->files[3].name = g_icon_sys_file_name;
+        object->files[3].data = object->icon_sys_copy;
+        object->files[3].size = sizeof(LibIconSys);
+        object->files[3].offset = 0;
+        object->files[4].name = object->save_name;
+        object->files[4].data = &object->save_header;
+        object->files[4].size = sizeof(object->save_header);
+        object->files[4].offset = 0;
+        set_card_request(object, 5);
+        object->written_size = object->data_size;
     }
 
-    object->unk1008 = 1;
+    object->save_packed = 1;
     return 1;
 }
 
 /**
- * @brief Reset the list cursor and find the largest value at 0x3C among the list entries.
+ * @brief Find the largest save count among the listed save headers.
  */
-void FieldSaveData::find_largest_value()
+void FieldSaveData::find_largest_save_count()
 {
     unk105c = -1;
-    unk1064 = 0;
-    unk1068 = 0;
-    s32 count = unk104c.count;
+    written_save_number = 0;
+    this->save_count = 0;
+    s32 count = headers.count;
 
     if (count)
     {
         for (s32 index = 0; index < count; index++)
         {
-            FieldClass15B9C0Entry* entry = *(FieldClass15B9C0Entry**)func_002F3250(&unk104c, index);
+            FieldSaveHeader* entry = listed_header(this, index);
 
-            if (entry && entry->unk3c > unk1068)
+            if (entry && entry->save_count > save_count)
             {
-                unk1068 = entry->unk3c;
+                save_count = entry->save_count;
             }
         }
     }
@@ -2933,7 +2976,7 @@ void FieldSaveData::find_largest_value()
  * @param name Name to copy; ignored when null or too long.
  * @param suffix Text appended after the name, or null.
  */
-void func_002F23E0(FieldSaveData* object, const char* name, const char* suffix)
+void set_save_name(FieldSaveData* object, const char* name, const char* suffix)
 {
     field_save_set_name(object, name, suffix);
 }
@@ -2947,75 +2990,75 @@ void FieldSaveData::on_notify(void* arg)
 }
 
 /**
- * @brief Size and allocate the object's buffers, empty its list and set its save name.
- * @param object Field object to set up.
- * @param mode Nonzero to also allocate the second data buffer.
+ * @brief Size and allocate the save data buffers, empty the header list and set the save name pattern.
+ * @param object Save state.
+ * @param mode Nonzero to also allocate the loaded data buffer, for saving over a loaded game.
  * @return One when the resident entries were found, otherwise zero.
  */
-u8 func_002F2470(FieldSaveData* object, u8 mode)
+u8 setup_save_buffers(FieldSaveData* object, u8 mode)
 {
     u8 found = object->look_up_resident_entries();
 
-    object->unk2a4 = 0;
-    object->unk2a0 = 0;
-    object->unk2a0 = 0x1A8;
-    object->unk2a4 += object->unk2a0;
-    object->unk2a4 += 0x620;
-    object->unk2a4 += 0x8A0;
-    object->unk2a4 += 0xDAE0;
-    object->unk2a4 += 0x17F0;
-    object->unk2a4 += 0x5C;
-    object->unk2a4 += 0x117C4;
-    object->unk2a4 += 0xA0;
+    object->data_size = 0;
+    object->settings_size = 0;
+    object->settings_size = SAVE_SETTINGS_SIZE;
+    object->data_size += object->settings_size;
+    object->data_size += SAVE_CHARACTER_COUNT * SAVE_CHARACTER_SIZE;
+    object->data_size += SAVE_CHARACTER_COUNT * SAVE_ENTRY3_RECORD_SIZE;
+    object->data_size += SAVE_ENTRY4_SIZE;
+    object->data_size += SAVE_ENTRY6_SIZE;
+    object->data_size += SAVE_ENTRY_9525090_SIZE;
+    object->data_size += SAVE_GAME_STATE_SIZE;
+    object->data_size += SAVE_ENTRY_76505730_SIZE;
 
     if (!found)
     {
         return 0;
     }
 
-    object->unkF80 = new (0) LibIconSys;
-    object->unkF84 = new (0) u8[0x3C4];
-    object->unk2a8 = new (0) u8[object->unk2a4];
+    object->icon_sys = new (0) LibIconSys;
+    object->icon_sys_copy = new (0) u8[sizeof(LibIconSys)];
+    object->data_buffer = new (0) u8[object->data_size];
     object->file_header = new (0) FieldSaveHeader;
 
     if (mode)
     {
-        object->unk124c = 1;
-        object->unk2b4 = new (0) u8[object->unk2a4];
-        memset_guess(object->unk2b4, 0, object->unk2a4);
-        object->unk2b8 = object->unk2b4;
+        object->restore_loaded = 1;
+        object->loaded_buffer = new (0) u8[object->data_size];
+        memset_guess(object->loaded_buffer, 0, object->data_size);
+        object->loaded_data = object->loaded_buffer;
     }
 
-    memset_guess(object->unkF80, 0, 0x3C4);
-    memset_guess(object->unkF84, 0, 0x3C4);
-    memset_guess(object->unk2a8, 0, object->unk2a4);
-    object->unk2ac = object->unk2b0 = object->unk2a8;
+    memset_guess(object->icon_sys, 0, sizeof(LibIconSys));
+    memset_guess(object->icon_sys_copy, 0, sizeof(LibIconSys));
+    memset_guess(object->data_buffer, 0, object->data_size);
+    object->write_data = object->read_data = object->data_buffer;
     field_save_clear_files(object);
     delete_entries(object);
-    field_save_set_name(object, D_30ED40, D_31B5B0);
+    field_save_set_name(object, g_save_directory_name, g_save_name_wildcard);
     memset_guess(object->file_header, 0, sizeof(FieldSaveHeader));
     return 1;
 }
 
 /**
- * @brief Look up the resident entries and game state the object works with.
+ * @brief Look up the resident entries and game state that make up the save data.
  * @return One when every entry was found, otherwise zero.
  */
 s32 FieldSaveData::look_up_resident_entries()
 {
     ResidentEntryTable* table = resident_get_entry_table(resident_get_system());
 
-    unk280 = (LibSystemSettings*)resident_find_entry(table, LIB_ENTRY_SYSTEM_SETTINGS);
-    unk284 = (LibCharacterRecord*)resident_find_entry(table, 2);
-    unk288 = resident_find_entry(table, 3);
-    unk28c = resident_find_entry(table, 4);
-    unk290 = resident_find_entry(table, 6);
-    unk294 = resident_find_entry(table, 0x9525090);
-    unk298 = g_game_state;
-    unk29c = resident_find_entry(resident_get_entry_table(resident_get_system()), 0x76505730);
+    settings = (LibSystemSettings*)resident_find_entry(table, LIB_ENTRY_SYSTEM_SETTINGS);
+    characters = (LibCharacterRecord*)resident_find_entry(table, 2);
+    resident_entry3 = resident_find_entry(table, 3);
+    resident_entry4 = resident_find_entry(table, 4);
+    resident_entry6 = resident_find_entry(table, 6);
+    resident_entry_9525090 = resident_find_entry(table, 0x9525090);
+    game_state = g_game_state;
+    resident_entry_76505730 = resident_find_entry(resident_get_entry_table(resident_get_system()), 0x76505730);
 
-    if (unk280 == 0 || unk284 == 0 || unk288 == 0 || unk28c == 0 ||
-        unk290 == 0 || unk294 == 0 || unk298 == 0 || unk29c == 0)
+    if (settings == 0 || characters == 0 || resident_entry3 == 0 || resident_entry4 == 0 ||
+        resident_entry6 == 0 || resident_entry_9525090 == 0 || game_state == 0 || resident_entry_76505730 == 0)
     {
         return 0;
     }
@@ -3023,16 +3066,21 @@ s32 FieldSaveData::look_up_resident_entries()
     return 1;
 }
 
-u8 func_002F2880(void* object)
+/**
+ * @brief Report whether the menu's buffer slots, which hold the save icon, have their buffers attached.
+ * @param object Unused.
+ * @return Nonzero once the buffers are attached.
+ */
+u8 save_buffers_attached(void* object)
 {
-    return D_001B643C->buffer_slots->unk140;
+    return D_001B643C->buffer_slots->buffers_attached;
 }
 
 /**
- * @brief Delete every entry of the object's pointer list and empty it.
- * @param object Object owning the list.
+ * @brief Delete every save header read from the card and empty the header list.
+ * @param object Save state.
  */
-void func_002F2890(FieldSaveData* object)
+void clear_save_headers(FieldSaveData* object)
 {
     delete_entries(object);
 }
@@ -3040,39 +3088,39 @@ void func_002F2890(FieldSaveData* object)
 /** @brief Free the buffers and the list entries. */
 FieldSaveData::~FieldSaveData()
 {
-    if (unkF80)
+    if (icon_sys)
     {
-        if (unkF80)
+        if (icon_sys)
         {
-            delete unkF80;
-            unkF80 = 0;
+            delete icon_sys;
+            icon_sys = 0;
         }
     }
 
-    if (unkF84)
+    if (icon_sys_copy)
     {
-        if (unkF84)
+        if (icon_sys_copy)
         {
-            delete[] unkF84;
-            unkF84 = 0;
+            delete[] icon_sys_copy;
+            icon_sys_copy = 0;
         }
     }
 
-    if (unk2a8)
+    if (data_buffer)
     {
-        if (unk2a8)
+        if (data_buffer)
         {
-            delete[] unk2a8;
-            unk2a8 = 0;
+            delete[] data_buffer;
+            data_buffer = 0;
         }
     }
 
-    if (unk2b4)
+    if (loaded_buffer)
     {
-        if (unk2b4)
+        if (loaded_buffer)
         {
-            delete[] unk2b4;
-            unk2b4 = 0;
+            delete[] loaded_buffer;
+            loaded_buffer = 0;
         }
     }
 
@@ -3114,61 +3162,61 @@ FieldSaveData::~FieldSaveData()
         }
     }
 
-    if (unk1220)
+    if (trophy_data)
     {
-        if (unk1220)
+        if (trophy_data)
         {
-            delete unk1220;
-            unk1220 = 0;
+            delete trophy_data;
+            trophy_data = 0;
         }
     }
 }
 
-/** @brief Clear the buffers and state, and allocate the 300-bit trophy flags. */
+/** @brief Clear the buffers and state, and allocate the trophy flags. */
 FieldSaveData::FieldSaveData()
 {
-    memset_guess(&unk80, 0, sizeof(unk80));
-    unk280 = 0;
-    unk284 = 0;
-    unk288 = 0;
-    unk28c = 0;
-    unk290 = 0;
-    unk294 = 0;
-    unk298 = 0;
-    unk2a0 = 0;
-    unk2a4 = 0;
-    unk2a8 = 0;
-    unk2ac = 0;
-    unk2b0 = 0;
-    memset_guess(unk2bc, 0, sizeof(unk2bc));
-    unkF7C = (u8*)(((u32)unk2bc + 0x3F) & ~0x3F);
-    unkF80 = 0;
-    unkF84 = 0;
+    memset_guess(&save_header, 0, sizeof(save_header));
+    settings = 0;
+    characters = 0;
+    resident_entry3 = 0;
+    resident_entry4 = 0;
+    resident_entry6 = 0;
+    resident_entry_9525090 = 0;
+    game_state = 0;
+    settings_size = 0;
+    data_size = 0;
+    data_buffer = 0;
+    write_data = 0;
+    read_data = 0;
+    memset_guess(directory_storage, 0, sizeof(directory_storage));
+    directory = (u8*)(((u32)directory_storage + 0x3F) & ~0x3F);
+    icon_sys = 0;
+    icon_sys_copy = 0;
     field_save_clear_files(this);
 
-    unk1008 = 0;
-    unk1009 = 0;
+    save_packed = 0;
+    load_requested = 0;
     unk100a = 0;
-    memset_guess(unk100b, 0, sizeof(unk100b));
-    unk1058 = -1;
-    unk105a = 0;
+    memset_guess(save_name, 0, sizeof(save_name));
+    selected_index = -1;
+    directory_count = 0;
     unk105c = -1;
-    unk105e = -1;
-    unk1064 = 0;
-    unk1068 = 0;
-    unk1070 = 0;
-    *(unsigned __int128*)&unk1080 = 0;
-    unk1090 = 0.0f;
-    unk1094 = 0.0f;
-    unk1098 = 0;
-    unk1258[0] = 1;
-    unk1258[1] = 2;
-    unk1258[2] = 4;
-    unk1258[3] = 8;
-    unk1258[4] = 0x10;
-    unk1258[5] = 0x20;
-    unk1258[6] = 0x40;
-    unk1258[7] = 0x80;
+    save_number = -1;
+    written_save_number = 0;
+    save_count = 0;
+    loaded_map_index = 0;
+    *(unsigned __int128*)&loaded_position = 0;
+    loaded_camera_angle = 0.0f;
+    loaded_heading = 0.0f;
+    loaded_map_flags = 0;
+    bit_masks[0] = 1;
+    bit_masks[1] = 2;
+    bit_masks[2] = 4;
+    bit_masks[3] = 8;
+    bit_masks[4] = 0x10;
+    bit_masks[5] = 0x20;
+    bit_masks[6] = 0x40;
+    bit_masks[7] = 0x80;
     unk10a0 = 0;
     unk10a4 = 0;
     memset_guess(unk10a8, 0, sizeof(unk10a8));
@@ -3181,31 +3229,31 @@ FieldSaveData::FieldSaveData()
     unk1114 = 0;
     unk1118 = 0;
     unk111c = 0;
-    unk1120 = 0;
-    unk1124 = 0;
+    icon_data = 0;
+    icon_size = 0;
     file_header = 0;
-    unk1210 = 0;
+    header_requested = 0;
     unk1214 = 0;
     unk1218 = 0;
-    memset_guess(&unk100, 0, sizeof(unk100));
-    unk121e = 0;
-    unk1220 = 0;
-    unk1224.flags.resize(300);
-    unk1224.flags.clear();
-    lib_trophy_flags_update_checksum(&unk1224);
-    unk1244 = 0;
-    unk1248 = 0;
-    unk124d = 1;
-    memset_guess(&unk200, 0, sizeof(unk200));
-    unk2b4 = 0;
-    unk2b8 = 0;
-    unk124c = 0;
-    unk1250 = 0;
-    unk1254 = 0;
+    memset_guess(&loaded_header, 0, sizeof(loaded_header));
+    trophy_requested = 0;
+    trophy_data = 0;
+    trophy_flags.flags.resize(LIB_TROPHY_COUNT);
+    trophy_flags.flags.clear();
+    lib_trophy_flags_update_checksum(&trophy_flags);
+    create_file = 0;
+    load_size = 0;
+    record_only = 1;
+    memset_guess(&pending_header, 0, sizeof(pending_header));
+    loaded_buffer = 0;
+    loaded_data = 0;
+    restore_loaded = 0;
+    written_size = 0;
+    owner = 0;
 }
 
 /** @brief Allocate the head node and initialize the empty list. */
-FieldClass15B9F8::FieldClass15B9F8()
+FieldSaveHeaderList::FieldSaveHeaderList()
 {
     head = new (0) FieldListNode;
 
@@ -3219,9 +3267,9 @@ FieldClass15B9F8::FieldClass15B9F8()
 }
 
 /** @brief Release the list nodes and head node storage. */
-FieldClass15B9F8::~FieldClass15B9F8()
+FieldSaveHeaderList::~FieldSaveHeaderList()
 {
-    func_002F31D0();
+    clear_save_header_nodes();
 
     if (head != 0)
     {
@@ -3234,7 +3282,7 @@ FieldClass15B9F8::~FieldClass15B9F8()
  * @brief Append a value at the tail of the list.
  * @param value Value to append.
  */
-void FieldCountedList::func_002F30A0(void* value)
+void FieldCountedList::append_save_header_node(void* value)
 {
     FieldListNode* node = new (0) FieldListNode;
 
@@ -3260,7 +3308,7 @@ void FieldCountedList::func_002F30A0(void* value)
  * @param index Zero-based node index.
  * @return One when the node existed, otherwise zero.
  */
-s32 FieldCountedList::func_002F3130(s32 index)
+s32 FieldCountedList::remove_save_header_node(s32 index)
 {
     FieldListNode* previous = head;
     FieldListNode* node = previous->next;
@@ -3290,7 +3338,7 @@ s32 FieldCountedList::func_002F3130(s32 index)
 /**
  * @brief Delete every node after the head node and reset the count.
  */
-void FieldCountedList::func_002F31D0()
+void FieldCountedList::clear_save_header_nodes()
 {
     FieldListNode* node = head->next;
 
@@ -3310,7 +3358,7 @@ void FieldCountedList::func_002F31D0()
     count = 0;
 }
 
-void* func_002F3250(void* object, s32 count)
+void* counted_list_node_at(void* object, s32 count)
 {
     void* node;
     s32 traversed;
@@ -3336,7 +3384,7 @@ void* func_002F3250(void* object, s32 count)
  * @param value Receives the removed value.
  * @return One when a value was removed, otherwise zero.
  */
-s32 FieldCountedList::func_002F3290(void** value)
+s32 FieldCountedList::pop_save_header_node(void** value)
 {
     FieldListNode* node = head->next;
 

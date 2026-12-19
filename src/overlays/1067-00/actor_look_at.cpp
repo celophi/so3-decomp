@@ -11,6 +11,30 @@
 #include "sdk/main/libm_guess_0013F3E0.h"
 #include "overlays/lib/animation_channels.h"
 
+enum LookAtFlags
+{
+    LOOK_AT_USE_SPINE = 0x1,
+    LOOK_AT_CAMERA = 0x2,
+    LOOK_AT_OBJECT = 0x4
+};
+
+enum LookAtModes
+{
+    LOOK_AT_OFF = 0,
+    LOOK_AT_KIND_MASK = 0xF
+};
+
+enum LookAtGestures
+{
+    LOOK_GESTURE_SHAKE = 1,
+    LOOK_GESTURE_NOD = 2
+};
+
+enum
+{
+    EYE_CELLS_PER_ROW = 3
+};
+
 /**
  * @brief Measure the vector's xyz length.
  * @param v Displacement vector.
@@ -76,7 +100,7 @@ static inline void field_mark_moved(LibTransform* transform)
 /**
  * @brief Turn the actor's head (and spine) toward the look-at target, adding any nod or shake gesture.
  */
-void FieldLookAt588::turn_head()
+void FieldLookAtState::turn_head()
 {
     if (!this->head)
     {
@@ -94,20 +118,20 @@ void FieldLookAt588::turn_head()
     }
 
     bool active = 1;
-    u8 kind = mode & 0xF;
+    u8 kind = mode & LOOK_AT_KIND_MASK;
     u8 gesture = mode >> 4 & 0xF;
     FieldVec4B target;
 
-    if (kind == 0)
+    if (kind == LOOK_AT_OFF)
     {
         active = 0;
     }
-    else if ((this->flags & 4) && unk40)
+    else if ((this->flags & LOOK_AT_OBJECT) && target_object)
     {
-        target.set(unk40->position);
-        target.y += unk68;
+        target.set(target_object->position);
+        target.y += target_height;
     }
-    else if (this->flags & 2)
+    else if (this->flags & LOOK_AT_CAMERA)
     {
         FieldCameraVectors* camera = static_cast<FieldCameraVectors*>(g_field_context_ref->context->camera);
 
@@ -129,17 +153,17 @@ void FieldLookAt588::turn_head()
         {
             active = 0;
         }
-        else if (object->type_flags & 8)
+        else if (object->type_flags & FIELD_TYPE_CHARACTER)
         {
-            FieldClass15B270* other = reinterpret_cast<FieldClass15B270*>(object);
+            FieldExtraMatrixTransform* other = reinterpret_cast<FieldExtraMatrixTransform*>(object);
 
-            if (!get_attached_target(reinterpret_cast<FieldObject32710*>(other)))
+            if (!get_look_at_head(reinterpret_cast<FieldCharacterLookAtView*>(other)))
             {
                 active = 0;
             }
             else
             {
-                other = reinterpret_cast<FieldClass15B270*>(get_attached_target(reinterpret_cast<FieldObject32710*>(other)));
+                other = reinterpret_cast<FieldExtraMatrixTransform*>(get_look_at_head(reinterpret_cast<FieldCharacterLookAtView*>(other)));
 
                 if (other->matrix_ready)
                 {
@@ -156,70 +180,70 @@ void FieldLookAt588::turn_head()
     }
 
     FieldVec4B offset(0.0f, 0.0f, 0.0f, 1.0f);
-    float step = unk64 * field_ticks();
+    float step = gesture_speed * field_ticks();
 
     switch (gesture)
     {
-    case 1:
-        if (unk58 < 50.0f)
+    case LOOK_GESTURE_SHAKE:
+        if (gesture_time < 50.0f)
         {
-            unk58 += step;
+            gesture_time += step;
         }
 
-        if (unk58 < 10.0f)
+        if (gesture_time < 10.0f)
         {
-            unk5c += step;
+            gesture_angle += step;
         }
-        else if (unk58 < 25.0f)
+        else if (gesture_time < 25.0f)
         {
-            unk5c -= 3.1f * step;
+            gesture_angle -= 3.1f * step;
         }
-        else if (unk58 < 40.0f)
+        else if (gesture_time < 40.0f)
         {
-            unk5c += 2.733f * step;
+            gesture_angle += 2.733f * step;
         }
         else
         {
-            unk5c = 0.0f;
-            mode &= 0xF;
+            gesture_angle = 0.0f;
+            mode &= LOOK_AT_KIND_MASK;
         }
 
-        offset.y += unk5c * field_ticks();
+        offset.y += gesture_angle * field_ticks();
         break;
 
-    case 2:
-        if (unk58 < 60.0f)
+    case LOOK_GESTURE_NOD:
+        if (gesture_time < 60.0f)
         {
-            unk58 += step;
+            gesture_time += step;
         }
 
-        if (unk58 < 10.0f || (unk58 >= 30.0f && unk58 < 50.0f))
+        if (gesture_time < 10.0f || (gesture_time >= 30.0f && gesture_time < 50.0f))
         {
-            if (!unk6e_1)
+            if (!nod_rising)
             {
-                unk6e_1 = 1;
-                unk6e_2 = 0;
+                nod_rising = 1;
+                nod_falling = 0;
             }
 
-            unk5c += 5.0f * step;
+            gesture_angle += 5.0f * step;
         }
-        else if (unk58 < 60.0f)
+        else if (gesture_time < 60.0f)
         {
-            if (!unk6e_2)
+            if (!nod_falling)
             {
-                unk6e_2 = 1;
-                unk6e_1 = 0;
+                nod_falling = 1;
+                nod_rising = 0;
             }
 
-            unk5c -= 5.0f * step;
+            gesture_angle -= 5.0f * step;
         }
         else
         {
-            unk5c = 0.0f;
-            mode &= 0xF;
+            gesture_angle = 0.0f;
+            mode &= LOOK_AT_KIND_MASK;
         }
 
-        offset.x += unk5c * field_ticks();
+        offset.x += gesture_angle * field_ticks();
         break;
     }
 
@@ -249,7 +273,7 @@ void FieldLookAt588::turn_head()
         target -= work;
         float distance = field_length(target);
 
-        if (!(distance <= unk50) || distance < 20.0f)
+        if (!(distance <= max_distance) || distance < 20.0f)
         {
             goal.z += 100.0f;
         }
@@ -263,7 +287,7 @@ void FieldLookAt588::turn_head()
 
             if (target.z <= 0.0f)
             {
-                if (this->unk6e_0)
+                if (this->tracking)
                 {
                     // TODO: Taking the abs in place is the only form that keeps abs.s on the angle's own register;
                     // check whether this was a separate helper.
@@ -272,22 +296,22 @@ void FieldLookAt588::turn_head()
 
                     if (angle > 0.15f)
                     {
-                        this->unk6e_0 = 0;
+                        this->tracking = 0;
                     }
                 }
             }
-            else if (!this->unk6e_0)
+            else if (!this->tracking)
             {
                 float angle = field_side_angle(target);
                 angle = __s_abs(angle);
 
                 if (angle > 0.15f)
                 {
-                    this->unk6e_0 = 1;
+                    this->tracking = 1;
                 }
             }
 
-            if (this->unk6e_0)
+            if (this->tracking)
             {
                 if (kind == 2)
                 {
@@ -319,65 +343,66 @@ void FieldLookAt588::turn_head()
     else
     {
         goal.z += 100.0f;
-        this->unk6e_0 = 0;
+        this->tracking = 0;
     }
 
     FieldVec4B angles(goal);
     func_004CF640(&goal.x);
-    work = goal - this->unk20;
-    work *= this->unk60 * (0.1f / field_length(work));
-    goal = this->unk20 + work;
+    work = goal - this->look_angles;
+    work *= this->turn_speed * (0.1f / field_length(work));
+    goal = this->look_angles + work;
     this->unk30.set(goal);
     goal.z = 0.0f;
-    this->unk20.set(goal);
+    this->look_angles.set(goal);
     func_004CF640(&angles.x);
     angles *= 50.0f;
     angles += offset;
     func_004CF640(&angles.x);
-    work = angles - this->unk10;
-    work *= this->unk60 * (0.1f / field_length(work));
-    angles = this->unk10 + work;
+    work = angles - this->head_angles;
+    work *= this->turn_speed * (0.1f / field_length(work));
+    angles = this->head_angles + work;
     angles.z = 0.0f;
-    this->unk10.set(angles);
+    this->head_angles.set(angles);
 
-    if (!(this->flags & 1) || !this->spine)
+    if (!(this->flags & LOOK_AT_USE_SPINE) || !this->spine)
     {
-        this->head->func_002D68F0(&angles.x);
+        this->head->set_look_rotation(&angles.x);
 
         if (this->spine)
         {
-            this->spine->func_002D68F0(&FieldVec4B(0.0f, 0.0f, 0.0f, 0.0f).x);
+            this->spine->set_look_rotation(&FieldVec4B(0.0f, 0.0f, 0.0f, 0.0f).x);
         }
     }
     else
     {
         FieldVec4B turn(angles);
         turn.x *= 0.9f;
-        this->head->func_002D68F0(&turn.x);
+        this->head->set_look_rotation(&turn.x);
         turn.set(goal);
         turn.y = 0.0f;
         turn.x *= 0.4f;
-        this->spine->func_002D68F0(&turn.x);
+        this->spine->set_look_rotation(&turn.x);
     }
 }
 
 /**
- * @brief Apply a packed mode, flags, and three floats to the look-at helper.
- * @param index Selected index, or -1.
- * @param mode Mode byte; a low nibble of 0xF only replaces the high nibble.
- * @param flags Flag byte; a change in bit 0 clears the vector at offset 0x20.
- * @param x First float.
- * @param y Second float.
- * @param z Third float.
+ * @brief Set what the actor looks at and how: the target, the look kind and gesture, and the speeds.
+ * @param index Object ID to look at, or the camera position to use with the camera flag; -1 keeps the current one.
+ * @param mode Look kind in the low nibble and gesture in the high nibble; a kind of 0xF only starts the gesture.
+ * @param flags Look-at flags; switching the spine on or off resets the look angles.
+ * @param reach Farthest distance the actor turns to its target from.
+ * @param turn_rate Speed the head turns at.
+ * @param gesture_rate Speed of the nod or shake gesture.
  */
-void FieldLookAt588::apply_look_at_settings(s32 index, u8 mode, u8 flags, float x, float y, float z)
+void FieldLookAtState::apply_look_at_settings(s32 index, u8 mode, u8 flags, float reach, float turn_rate,
+                                            float gesture_rate)
 {
-    if ((this->flags & 1) != (flags & 1))
+    if ((this->flags & LOOK_AT_USE_SPINE) != (flags & LOOK_AT_USE_SPINE))
     {
-        unk20.set(FieldVec4A(0.0f, 0.0f, 0.0f, 0.0f));
+        look_angles.set(FieldVec4A(0.0f, 0.0f, 0.0f, 0.0f));
     }
 
-    if ((mode & 0xF) != 0xF)
+    if ((mode & LOOK_AT_KIND_MASK) != LOOK_AT_KIND_MASK)
     {
         this->mode = mode;
 
@@ -388,18 +413,18 @@ void FieldLookAt588::apply_look_at_settings(s32 index, u8 mode, u8 flags, float 
     }
     else
     {
-        this->mode = (this->mode & 0xF) | (mode & 0xF0);
+        this->mode = (this->mode & LOOK_AT_KIND_MASK) | (mode & 0xF0);
     }
 
     this->flags = flags;
-    unk50 = x;
-    unk58 = 0;
-    unk5c = 0;
-    unk60 = y;
-    unk64 = z;
-    unk6e_0 = 0;
-    unk6e_1 = 0;
-    unk6e_2 = 0;
+    max_distance = reach;
+    gesture_time = 0;
+    gesture_angle = 0;
+    turn_speed = turn_rate;
+    gesture_speed = gesture_rate;
+    tracking = 0;
+    nod_rising = 0;
+    nod_falling = 0;
 }
 
 extern const char D_31ADE8[];
@@ -410,17 +435,17 @@ extern const char D_31AE08[];
  * @brief Bind the look-at helper to an actor and find the actor's head and spine entries.
  * @param actor Actor whose entries to find; falls back to the neck when there is no spine entry.
  */
-void FieldLookAt588::bind_to_actor(FieldAnimatedActor* actor)
+void FieldLookAtState::bind_to_actor(FieldAnimatedActor* actor)
 {
-    unk40 = 0;
+    target_object = 0;
     this->actor = actor;
     LibEntryManager* entries = static_cast<LibEntryManager*>(this->actor->scene);
-    head = static_cast<FieldClass15B270*>(lib_find_named_entry(entries, D_31ADE8));
-    spine = static_cast<FieldClass15B270*>(lib_find_named_entry(entries, D_31ADF8));
+    head = static_cast<FieldExtraMatrixTransform*>(lib_find_named_entry(entries, D_31ADE8));
+    spine = static_cast<FieldExtraMatrixTransform*>(lib_find_named_entry(entries, D_31ADF8));
 
     if (!spine)
     {
-        spine = static_cast<FieldClass15B270*>(lib_find_named_entry(entries, D_31AE08));
+        spine = static_cast<FieldExtraMatrixTransform*>(lib_find_named_entry(entries, D_31AE08));
     }
 }
 
@@ -434,25 +459,25 @@ void FieldLookAt588::bind_to_actor(FieldAnimatedActor* actor)
  */
 void FieldFaceBlendState::move_coordinates(float second_x, float second_y, float first_x, float first_y, float frames)
 {
-    unk40[1].w = frames;
-    unk40[0].w = frames;
-    unk60[0].z = first_x;
-    unk60[0].w = first_y;
-    unk60[1].z = second_x;
-    unk60[1].w = second_y;
+    coordinates[1].w = frames;
+    coordinates[0].w = frames;
+    coordinate_rates[0].z = first_x;
+    coordinate_rates[0].w = first_y;
+    coordinate_rates[1].z = second_x;
+    coordinate_rates[1].w = second_y;
 
     if (frames == 0.0f)
     {
-        unk40[0].x = first_x;
-        unk40[0].y = first_y;
-        unk40[1].x = second_x;
-        unk40[1].y = second_y;
+        coordinates[0].x = first_x;
+        coordinates[0].y = first_y;
+        coordinates[1].x = second_x;
+        coordinates[1].y = second_y;
 
         if (this->model)
         {
             for (s32 i = 0; i < 2; i++)
             {
-                float x = unk40[i].x;
+                float x = coordinates[i].x;
                 LibModel* model = this->model;
 
                 if (i)
@@ -464,7 +489,7 @@ void FieldFaceBlendState::move_coordinates(float second_x, float second_y, float
                     *reinterpret_cast<float*>(&model->unk7c8[2]) = x;
                 }
 
-                float y = unk40[i].y;
+                float y = coordinates[i].y;
                 model = this->model;
 
                 if (i)
@@ -480,7 +505,7 @@ void FieldFaceBlendState::move_coordinates(float second_x, float second_y, float
         else if (unk10)
         {
             FieldBlendTarget28F710* target = unk10;
-            target->unk40 = unk40[0];
+            target->unk40 = coordinates[0];
 
             if (target->unk40.x != 0.0f || target->unk40.y != 0.0f)
             {
@@ -521,34 +546,34 @@ void FieldFaceBlendState::move_coordinates(float second_x, float second_y, float
     }
     else
     {
-        unk60[0].x = (first_x - unk40[0].x) / frames;
-        unk60[0].y = (first_y - unk40[0].y) / frames;
-        unk60[1].x = (second_x - unk40[1].x) / frames;
-        unk60[1].y = (second_y - unk40[1].y) / frames;
+        coordinate_rates[0].x = (first_x - coordinates[0].x) / frames;
+        coordinate_rates[0].y = (first_y - coordinates[0].y) / frames;
+        coordinate_rates[1].x = (second_x - coordinates[1].x) / frames;
+        coordinate_rates[1].y = (second_y - coordinates[1].y) / frames;
     }
 }
 
 /**
- * @brief Set the state's mode and rates.
- * @param rate Rate, or zero for one.
- * @param target Target value.
- * @param mode New mode byte.
+ * @brief Set the eye mode: open, closed, held at a weight, or blinking (modes 1 to 7, more often the higher).
+ * @param rate Speed the eyelid moves at, or zero for one.
+ * @param target Eyelid weight (and cell) the manual mode holds.
+ * @param mode New eye mode.
  */
 void FieldFaceBlendState::set_mode_and_rates(float rate, float target, s32 mode)
 {
-    unk28 = rate == 0.0f ? 1.0f : rate;
-    unk2c = target;
+    blink_rate = rate == 0.0f ? 1.0f : rate;
+    eyelid_goal = target;
 
-    if (this->mode == 9)
+    if (this->mode == EYE_MODE_MANUAL)
     {
-        unk24 = -unk30;
+        blink_timer = -eyelid_weight;
     }
 
-    if (this->mode != 9 || mode != 8)
+    if (this->mode != EYE_MODE_MANUAL || mode != EYE_MODE_CLOSED)
     {
-        if (mode == 0 || mode >= 8)
+        if (mode == EYE_MODE_OPEN || mode >= EYE_MODE_CLOSED)
         {
-            unk24 = 0.0f;
+            blink_timer = 0.0f;
         }
     }
 
@@ -575,31 +600,31 @@ void FieldFaceBlendState::advance_frame()
 {
     for (s32 i = 0; i < 2; i++)
     {
-        if (unk40[i].w > 0.0f)
+        if (coordinates[i].w > 0.0f)
         {
-            unk40[i].w -= g_frame_ticks;
+            coordinates[i].w -= g_frame_ticks;
 
-            if (unk40[i].w <= 0.0f)
+            if (coordinates[i].w <= 0.0f)
             {
-                unk40[i].w = 0.0f;
-                unk40[i].x = unk60[i].z;
-                unk40[i].y = unk60[i].w;
+                coordinates[i].w = 0.0f;
+                coordinates[i].x = coordinate_rates[i].z;
+                coordinates[i].y = coordinate_rates[i].w;
             }
             else
             {
-                unk40[i].x += unk60[i].x * g_frame_ticks;
-                unk40[i].y += unk60[i].y * g_frame_ticks;
+                coordinates[i].x += coordinate_rates[i].x * g_frame_ticks;
+                coordinates[i].y += coordinate_rates[i].y * g_frame_ticks;
             }
         }
 
-        if (unk40[i].x == 0.0f && unk40[i].y == 0.0f)
+        if (coordinates[i].x == 0.0f && coordinates[i].y == 0.0f)
         {
             continue;
         }
 
         if (this->model)
         {
-            float x = unk40[i].x;
+            float x = coordinates[i].x;
             LibModel* model = this->model;
 
             if (i)
@@ -611,7 +636,7 @@ void FieldFaceBlendState::advance_frame()
                 *reinterpret_cast<float*>(&model->unk7c8[2]) = x;
             }
 
-            float y = unk40[i].y;
+            float y = coordinates[i].y;
             model = this->model;
 
             if (i)
@@ -628,7 +653,7 @@ void FieldFaceBlendState::advance_frame()
             if (i == 0)
             {
                 FieldBlendTarget28F710* target = unk10;
-                target->unk40 = unk40[i];
+                target->unk40 = coordinates[i];
 
                 if (target->unk40.x != 0.0f || target->unk40.y != 0.0f)
                 {
@@ -653,12 +678,12 @@ void FieldFaceBlendState::advance_frame()
         {
             if (unk14 && i == 0)
             {
-                field_set_offset(unk14, unk40[i].x, unk40[i].y);
+                field_set_offset(unk14, coordinates[i].x, coordinates[i].y);
             }
 
             if (unk18 && i == 1)
             {
-                field_set_offset(unk18, unk40[i].x, unk40[i].y);
+                field_set_offset(unk18, coordinates[i].x, coordinates[i].y);
             }
         }
     }
@@ -672,77 +697,77 @@ void FieldFaceBlendState::advance_frame()
 
     if (morph && mode != 10)
     {
-        if (unk24 < 0.0f)
+        if (blink_timer < 0.0f)
         {
             float weight;
-            unk24 -= unk28 * (20.0f * g_frame_ticks);
+            blink_timer -= blink_rate * (20.0f * g_frame_ticks);
 
-            if (unk24 <= -200.0f)
+            if (blink_timer <= -200.0f)
             {
                 lib_morph_target_set_weight(morph, 0.0f);
-                unk24 = resident_random_range((8 - mode) * 10 + 5, (mode - 8) * 200 + 60);
+                blink_timer = resident_random_range((8 - mode) * 10 + 5, (mode - 8) * 200 + 60);
             }
             else
             {
-                if (mode == 9)
+                if (mode == EYE_MODE_MANUAL)
                 {
-                    unk24 = -100.0f;
-                    weight = unk30;
+                    blink_timer = -100.0f;
+                    weight = eyelid_weight;
 
-                    if (weight < unk2c)
+                    if (weight < eyelid_goal)
                     {
-                        weight += unk28 * (20.0f * g_frame_ticks);
+                        weight += blink_rate * (20.0f * g_frame_ticks);
 
-                        if (weight > unk2c)
+                        if (weight > eyelid_goal)
                         {
-                            weight = unk2c;
+                            weight = eyelid_goal;
                         }
                     }
-                    else if (weight > unk2c)
+                    else if (weight > eyelid_goal)
                     {
-                        weight -= unk28 * (20.0f * g_frame_ticks);
+                        weight -= blink_rate * (20.0f * g_frame_ticks);
 
-                        if (weight < unk2c)
+                        if (weight < eyelid_goal)
                         {
-                            weight = unk2c;
+                            weight = eyelid_goal;
                         }
                     }
                 }
-                else if (unk24 > -100.0f)
+                else if (blink_timer > -100.0f)
                 {
-                    if (mode == 0)
+                    if (mode == EYE_MODE_OPEN)
                     {
-                        weight = 100.0f - -1.0f * unk24;
+                        weight = 100.0f - -1.0f * blink_timer;
                     }
                     else
                     {
-                        weight = -1.0f * unk24;
+                        weight = -1.0f * blink_timer;
                     }
                 }
                 else
                 {
-                    if (mode == 8 || mode == 0)
+                    if (mode == EYE_MODE_CLOSED || mode == EYE_MODE_OPEN)
                     {
-                        unk24 = -100.0f;
+                        blink_timer = -100.0f;
                     }
 
-                    if (mode == 0)
+                    if (mode == EYE_MODE_OPEN)
                     {
                         weight = 0.0f;
                     }
                     else
                     {
-                        weight = 200.0f + unk24;
+                        weight = 200.0f + blink_timer;
                     }
                 }
 
                 lib_morph_target_set_weight(morph, weight);
-                unk30 = weight;
+                eyelid_weight = weight;
             }
         }
         else
         {
-            unk24 -= g_frame_ticks;
+            blink_timer -= g_frame_ticks;
         }
     }
 
@@ -753,16 +778,16 @@ void FieldFaceBlendState::advance_frame()
 
         switch (mode)
         {
-        case 0:
-            cell = unk37 * 3;
+        case EYE_MODE_OPEN:
+            cell = eye_row * EYE_CELLS_PER_ROW;
             break;
 
-        case 8:
-            cell = unk37 * 3 + 2;
+        case EYE_MODE_CLOSED:
+            cell = eye_row * EYE_CELLS_PER_ROW + 2;
             break;
 
-        case 9:
-            cell = unk2c;
+        case EYE_MODE_MANUAL:
+            cell = eyelid_goal;
 
             if (cell >= 3)
             {
@@ -772,25 +797,25 @@ void FieldFaceBlendState::advance_frame()
             break;
 
         default:
-            if (unk24 > 0.0f)
+            if (blink_timer > 0.0f)
             {
-                unk24 -= g_frame_ticks;
+                blink_timer -= g_frame_ticks;
 
-                if (unk24 <= 0.0f)
+                if (blink_timer <= 0.0f)
                 {
-                    unk24 = 0.0f;
+                    blink_timer = 0.0f;
                 }
 
                 unk35[0] = 0;
             }
-            else if (unk24 > -100.0f)
+            else if (blink_timer > -100.0f)
             {
                 unk35[0]++;
 
                 if (unk35[0] >= 3)
                 {
                     unk35[0]--;
-                    unk24 = -100.0f;
+                    blink_timer = -100.0f;
                 }
             }
             else
@@ -799,11 +824,11 @@ void FieldFaceBlendState::advance_frame()
 
                 if (unk35[0] == 0)
                 {
-                    unk24 = resident_random_range((8 - mode) * 10 + 5, (8 - mode) * 200 + 60);
+                    blink_timer = resident_random_range((8 - mode) * 10 + 5, (8 - mode) * 200 + 60);
                 }
             }
 
-            cell = unk37 * 3 + unk35[0];
+            cell = eye_row * EYE_CELLS_PER_ROW + unk35[0];
 
             if (cell >= *limit)
             {
@@ -832,18 +857,18 @@ FieldFaceBlendState* FieldFaceBlendState::init_for_actor(FieldAnimatedActor* act
     unk14 = 0;
     unk18 = 0;
     child = 0;
-    unk28 = 1.0f;
-    unk24 = -200.0f;
-    unk2c = 0.0f;
+    blink_rate = 1.0f;
+    blink_timer = -200.0f;
+    eyelid_goal = 0.0f;
     mode = 4;
     unk35[0] = 0;
     unk35[1] = 0;
-    unk37 = 0;
+    eye_row = 0;
 
     for (s32 i = 0; i < 2; i++)
     {
-        unk40[i] = FieldVec4A(0.0f, 0.0f, 0.0f, 0.0f);
-        unk60[i] = FieldVec4A(0.0f, 0.0f, 0.0f, 0.0f);
+        coordinates[i] = FieldVec4A(0.0f, 0.0f, 0.0f, 0.0f);
+        coordinate_rates[i] = FieldVec4A(0.0f, 0.0f, 0.0f, 0.0f);
     }
 
     return this;

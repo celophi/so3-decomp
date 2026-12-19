@@ -5,15 +5,15 @@
 #include "overlays/1067-00/character_resources.h"
 #include "overlays/1067-00/resource_requests.h"
 
-class FieldClass152740;
+class FieldPlacedSound;
 class FieldSoundList;
-struct FieldLookupList2BF70;
-struct FieldLookupNode2BF70;
-struct FieldQword27A9A0;
-struct FieldState27A9A0;
-struct FieldState27B2A0;
-struct FieldState2A550;
-struct FieldState2BAF0;
+struct FieldSoundIdList;
+struct FieldSoundIdNode;
+struct FieldSegmentPoint;
+struct FieldSegmentSoundView;
+struct FieldPlainSoundView;
+struct FieldEntrySoundView;
+struct FieldSoundUploadView;
 struct FieldVec4A;
 struct FieldVec4B;
 class LibTransform;
@@ -28,158 +28,172 @@ typedef struct FieldNameSection
     s32 variables[256];
     u8 bit_flags[0xC000];
     u8 event_flags[0x100];
-    s16 recent_keys[20];
+    s16 new_terms[20];
     char names[10][24];
     u8 unkC7A0[0x10];
     FieldVec4A unkC7B0;
     u8 unkC7C0[0x20];
-    s16 unkC7E0;
-    s16 unkC7E2;
-    s16 unkC7E4;
-    u8 unkC7E6;
+    s16 music_volume;
+    s16 sound_volume;
+    s16 voice_volume;
+    u8 map_layout;
 } FieldNameSection;
 
 /**
- * @brief Store caller values, copy or clear 16 bytes, and reset two flags.
- * @param object Receiver to initialize.
- * @param value14 Word stored at offset 0x14.
- * @param value50 Word stored at offset 0x50.
- * @param data Optional 16-byte source; null clears the destination.
- * @param value18 Word stored at offset 0x18.
- * @param value28 Word stored at offset 0x28.
- * @param value2c Word stored at offset 0x2C.
- * @param value30 Word stored at offset 0x30.
+ * @brief Set up a scene-entry sound: its id, sound and play values, and the emitter or the name of the scene entry
+ * to play it from.
+ * @param object Sound to set up.
+ * @param id Sound id, for the commands that change or stop it.
+ * @param emitter Emitter to play from, or zero to look up the named entry.
+ * @param name Name of the scene entry, 16 characters, or null for none.
+ * @param sound Sound number, with the bank kind in the top byte.
+ * @param volume Volume before the sound volume setting.
+ * @param low Value passed as the low half of the play request.
+ * @param value Value passed with the play request.
  */
-void func_0027A6F0(FieldState2A550* object, u32 value14, u32 value50,
-                   const void* data, u32 value18, u32 value28, u32 value2c, u32 value30);
+void setup_scene_entry_sound(FieldEntrySoundView* object, u32 id, u32 emitter, const void* name, u32 sound, u32 volume, u32 low,
+                   u32 value);
 
 /**
- * @brief Store five words and two aligned 16-byte values.
- * @param object Receiver to update.
- * @param value14 Word stored at offset 0x14.
- * @param first First aligned value.
- * @param second Second aligned value.
- * @param value18 Word stored at offset 0x18.
- * @param value28 Word stored at offset 0x28.
- * @param value2c Word stored at offset 0x2C.
- * @param value30 Word stored at offset 0x30.
+ * @brief Set up a segment sound: its id, sound, play values and the segment it slides along.
+ * @param object Sound to set up.
+ * @param id Sound id, for the commands that change or stop it.
+ * @param start Start of the segment.
+ * @param end End of the segment.
+ * @param sound Sound number, with the bank kind in the top byte.
+ * @param volume Volume before the sound volume setting.
+ * @param low Value passed as the low half of the play request.
+ * @param value Value passed with the play request.
  */
-void func_0027A9A0(FieldState27A9A0* object, u32 value14,
-                   const FieldQword27A9A0* first, const FieldQword27A9A0* second,
-                   u32 value18, u32 value28, u32 value2c, u32 value30);
+void setup_segment_sound(FieldSegmentSoundView* object, u32 id, const FieldSegmentPoint* start, const FieldSegmentPoint* end,
+                   u32 sound, u32 volume, u32 low, u32 value);
 
 /**
- * @brief Store six words in the receiver.
- * @param object Receiver to update.
- * @param value14 Word stored at offset 0x14.
- * @param value18 Word stored at offset 0x18.
- * @param value28 Word stored at offset 0x28.
- * @param value34 Word stored at offset 0x34.
- * @param value2c Word stored at offset 0x2C.
- * @param value30 Word stored at offset 0x30.
+ * @brief Set up a plain sound: its id, sound, volume, pan and play values.
+ * @param object Sound to set up.
+ * @param id Sound id, for the commands that change or stop it.
+ * @param sound Sound number, with the bank kind in the top byte.
+ * @param volume Volume before the sound volume setting.
+ * @param pan Pan.
+ * @param low Value passed as the low half of the play request.
+ * @param value Value passed with the play request.
  */
-void func_0027B2A0(FieldState27B2A0* object, u32 value14, u32 value18,
-                   u32 value28, u32 value34, u32 value2c, u32 value30);
+void setup_sound(FieldPlainSoundView* object, u32 id, u32 sound, u32 volume, u32 pan, u32 low, u32 value);
 
 /**
- * @brief Update a stored word and set its change flag when needed.
- * @param object Receiver to update.
- * @param value Word to store.
- * @param force Also update when the stored word already equals value.
+ * @brief Set the reverb mode, flagging it for the next update when it changes.
+ * @param object Field sound list.
+ * @param mode Reverb mode.
+ * @param force Nonzero to flag it even when unchanged.
  */
-void func_0027B390(ResidentContextSounds* object, u32 value, s32 force);
+void set_reverb_mode(ResidentContextSounds* object, u32 mode, s32 force);
 
 /**
- * @brief Test the state byte of the receiver's attached object.
- * @param object Field-context object to inspect.
- * @return One when the attachment exists and its byte at +0x15 is 5.
+ * @brief Report whether the music loader has finished loading.
+ * @param object Field sound list.
+ * @return One when there is a music loader in FIELD_REQUEST_COMPLETE, otherwise zero.
  */
-s32 func_0027B710(ResidentContextSounds* object);
+s32 is_music_loaded(ResidentContextSounds* object);
 
 /**
- * @brief Store a word and mark the receiver ready.
- * @param object Receiver to update.
- * @param value Word to store.
- * @param unused Third argument; unused.
+ * @brief Hand a sound file to the sound list for upload in its next updates; the list deletes it afterwards.
+ * @param object Field sound list.
+ * @param data Sound file buffer.
+ * @param unused Unused.
  */
-void func_0027BAF0(FieldState2BAF0* object, u32 value, s32 unused);
+void upload_sound_file(FieldSoundUploadView* object, u32 data, s32 unused);
 
 /**
- * @brief Find a list node by its stored key.
- * @param object Receiver holding the sentinel list.
- * @param key Word compared with each node's value at offset 0x14.
- * @return Matching node, or null when the list ends.
+ * @brief Find a sound by its id.
+ * @param object Field sound list.
+ * @param key Sound id.
+ * @return Matching sound, or null when the list ends.
  */
-FieldLookupNode2BF70* find_node_by_key(FieldLookupList2BF70* object, u32 key);
+FieldSoundIdNode* find_node_by_key(FieldSoundIdList* object, u32 key);
 
 /**
- * @brief Switch to another music track, releasing the current loader unless the track is -2.
+ * @brief Switch to another music track, releasing the current loader unless the track is FIELD_MUSIC_LOADED_FILE.
  * @param list Sound list holding the current track.
- * @param identifier New track.
- * @param first First transition value.
- * @param second Second transition value.
+ * @param track New track.
+ * @param fade_out_frames Fade-out frames for the track that is playing.
+ * @param start_value Value passed when starting the new track.
  * @return Zero when the track is unchanged, otherwise 1.
  */
-s32 switch_music_track(FieldSoundList* list, s32 identifier, s32 first, s32 second);
+s32 switch_music_track(FieldSoundList* list, s32 track, s32 fade_out_frames, s32 start_value);
 
 /**
- * @brief Apply the stored context identifier using the supplied transition value.
- * @param object Field-context object containing the identifier.
- * @param value Second transition value.
+ * @brief Switch back to the previous music track, without a fade-out.
+ * @param object Field sound list.
+ * @param value Value passed when starting the track.
  */
-void func_0027CB20(ResidentContextSounds* object, s32 value);
+void restore_previous_music(ResidentContextSounds* object, s32 value);
 
 s32 func_465100(FieldRuntime* runtime, u32 slot, s32 key, u8* arguments);
 
+/** Kinds a FieldSound is, by the classes that construct it. */
+enum FieldSoundKindFlags
+{
+    SOUND_KIND_BASE = 0x1,
+    SOUND_KIND_OBJECT = 0x2,
+    SOUND_KIND_EMITTER = 0x4,
+    SOUND_KIND_OWNED = 0x8
+};
+
+/** FieldSound handle values that are not a playing sound. */
+enum FieldSoundHandle
+{
+    SOUND_HANDLE_NONE = -1,
+    SOUND_HANDLE_RESUME = -3
+};
+
 /**
- * Partial Field object with vtable D_155780 in main data. Its destructor
- * releases the resource handle at offset 0x24. It adds the vtable slots at
- * 0x1C, 0x20 and 0x24.
+ * Field sound with vtable D_155780 in main data, kept in the field's FieldSoundList: plays a sound after a delay, can
+ * be suspended and resumed, and releases itself once stopped or finished.
  */
 class FieldSound : public FieldListObject
 {
 public:
-    /** @brief Clear the handle, state bits and word at offset 0x20, and set flag bit 0. */
+    /** @brief Start with no handle, no delay and every state flag clear. */
     FieldSound()
     {
-        unk24 = -1;
-        unk1c = 1;
-        unk4c_0 = 0;
-        unk4c_1 = 0;
-        unk4c_3 = 0;
-        unk4c_4 = 0;
-        unk4c_2 = 0;
-        unk4c_5 = 0;
-        unk20 = 0;
+        handle = SOUND_HANDLE_NONE;
+        kind_flags = SOUND_KIND_BASE;
+        stopping = 0;
+        stop_sent = 0;
+        suspended = 0;
+        started = 0;
+        changes_pending = 0;
+        keep_on_stop = 0;
+        delay = 0;
     }
 
-    /** @brief Release the handle at offset 0x24, then destroy the object. */
+    /** @brief Stop the sound if it is still playing, then destroy the object. */
     virtual ~FieldSound()
     {
-        if (unk24 != -1 && resident_sound_is_active(g_sound, unk24))
+        if (handle != SOUND_HANDLE_NONE && resident_sound_is_active(g_sound, handle))
         {
-            resident_sound_stop(g_sound, unk24, 0);
-            unk24 = -1;
+            resident_sound_stop(g_sound, handle, 0);
+            handle = SOUND_HANDLE_NONE;
         }
     }
 
-    // Placeholder virtuals in their vtable order (byte offset in the name); only
-    // their positions are known.
     /**
-     * @brief Start the sound selected by offset 0x18 at the volume at offset 0x28.
-     * @return True when a sound was started.
+     * @brief Start the sound at its volume scaled by the sound volume setting.
+     * @return False when the sound can't be played yet, otherwise true.
      */
-    virtual bool func_slot1c();
+    virtual bool start_playback();
 
-    virtual void func_slot20();
+    /** @brief Stop and release the sound, or suspend it when it asks to be kept. */
+    virtual void stop_or_suspend();
 
-    virtual void func_slot24();
+    /** @brief Resume a suspended sound: it starts again on the next update. */
+    virtual void resume();
 
-    /** @brief Update the object's sound. */
+    /** @brief Stop, start or finish the sound as its state flags ask, and apply pending voice changes. */
     virtual void update();
 
     /**
-     * @brief Split offset 0x18 into a sound kind and number, and find the field's data for kind other than 1.
+     * @brief Split the sound into a bank kind and number, and find the field's sound data for kinds other than 1.
      * @param kind Receives the kind from the top byte.
      * @param number Receives the number from the low 24 bits, then the found entry's index.
      * @param data Receives the found entry's sound data.
@@ -187,127 +201,148 @@ public:
      */
     s32 find_sound_data(s32* kind, s32* number, u8** data);
 
-    u32 unk14;
-    u32 unk18;
-    u32 unk1c;
-    float unk20;
-    s32 unk24;
-    s32 unk28;
-    s32 unk2c;
-    s32 unk30;
-    s32 unk34;
-    s32 unk38;
-    s32 unk3c;
-    s32 unk40;
-    s32 unk44;
-    s32 unk48;
-    u8 unk4c_0 : 1;
-    u8 unk4c_1 : 1;
-    u8 unk4c_2 : 1;
-    u8 unk4c_3 : 1;
-    u8 unk4c_4 : 1;
-    u8 unk4c_5 : 1;
+    u32 id;
+    u32 sound;
+    u32 kind_flags;
+    float delay;
+    s32 handle;
+    s32 volume;
+    s32 play_low;
+    s32 play_value;
+    s32 pan;
+    s32 pending_volume;
+    s32 pending_command5;
+    s32 pending_argument;
+    s32 pending_command1;
+    s32 pending_delay;
+    u8 stopping : 1;
+    u8 stop_sent : 1;
+    u8 changes_pending : 1;
+    u8 suspended : 1;
+    u8 started : 1;
+    u8 keep_on_stop : 1;
     u8 unk4c_6_7 : 2;
     u8 unk4d[3];
-    void* unk50;
+    void* emitter;
 };
 
-/** Partial Field object with vtable D_155750 in main data. */
-class FieldClass155750 : public FieldSound
+/** Field sound played from an emitter, with vtable D_155750 in main data. */
+class FieldEmitterSound : public FieldSound
 {
 public:
-    /** @brief Clear the object at offset 0x50 and set flag bit 2. */
-    FieldClass155750()
+    /** @brief Start with no emitter. */
+    FieldEmitterSound()
     {
-        unk50 = 0;
-        unk1c |= 4;
+        emitter = 0;
+        kind_flags |= SOUND_KIND_EMITTER;
     }
 
-    /** @brief Call slot 0x20, then destroy the object. */
-    virtual ~FieldClass155750()
+    /** @brief Stop or suspend the sound, then destroy the object. */
+    virtual ~FieldEmitterSound()
     {
-        func_slot20();
+        stop_or_suspend();
     }
 
-    /** @brief Release the object at offset 0x50 and update the state bits at offset 0x4C. */
-    virtual void func_slot20();
+    /** @brief Detach the sound from its emitter, then stop and release it or suspend it. */
+    virtual void stop_or_suspend();
 
     /**
-     * @brief Start the sound selected by offset 0x18 on the object at offset 0x50.
-     * @return True when a sound was started.
+     * @brief Start the sound at the emitter.
+     * @return False when the sound can't be played yet, otherwise true.
      */
-    virtual bool func_slot1c();
+    virtual bool start_playback();
 
-    u32 unk54;
+    u32 object_id;
 };
 
-/** Partial Field object with vtable D_152740 in main data and an embedded Lib object. */
-class FieldClass152740 : public FieldClass155750
+/** Field sound played from its own transform at a fixed place, with vtable D_152740 in main data. */
+class FieldPlacedSound : public FieldEmitterSound
 {
 public:
-    /** @brief Point offset 0x50 at the embedded Lib object. */
-    FieldClass152740();
+    /** @brief Use the sound's own transform as its emitter. */
+    FieldPlacedSound();
 
-    virtual ~FieldClass152740();
+    virtual ~FieldPlacedSound();
 
-    /** @brief Run the base handler, then point offset 0x50 at the embedded Lib object. */
-    virtual void func_slot20()
+    /** @brief Stop or suspend the sound, then use its own transform as the emitter again. */
+    virtual void stop_or_suspend()
     {
-        FieldClass155750::func_slot20();
-        unk50 = &unk60;
+        FieldEmitterSound::stop_or_suspend();
+        emitter = &transform;
     }
 
-    /** @brief Point offset 0x50 at the embedded Lib object, clear state bit 3 and set the handle to -3. */
-    virtual void func_slot24();
+    /** @brief Use the sound's own transform as its emitter and resume the sound. */
+    virtual void resume();
 
     /**
-     * @brief Place the sound object's transform and store its operand words.
-     * @param value14 Word stored at offset 0x14.
-     * @param position Position passed to the embedded transform.
-     * @param value18 Word stored at offset 0x18.
-     * @param value28 Word stored at offset 0x28.
-     * @param value2c Word stored at offset 0x2C.
-     * @param value30 Word stored at offset 0x30.
+     * @brief Place the sound and set its id, sound and play values.
+     * @param id Sound id, for the commands that change or stop it.
+     * @param position Where the sound plays from.
+     * @param sound Sound number, with the bank kind in the top byte.
+     * @param volume Volume before the sound volume setting.
+     * @param low Value passed as the low half of the play request.
+     * @param value Value passed with the play request.
      */
-    void place_sound(u32 value14, const FieldVec4A* position, u32 value18, u32 value28, u32 value2c, u32 value30);
+    void place_sound(u32 id, const FieldVec4A* position, u32 sound, u32 volume, u32 low, u32 value);
 
-    LibTransform unk60;
+    LibTransform transform;
 };
 
-/** Sound object with vtable D_155690. */
-class FieldSoundObject : public FieldClass155750
+/** Field sound played from an object's transform or one of its named scene entries, with vtable D_155690. */
+class FieldSoundObject : public FieldEmitterSound
 {
 public:
-    /** @brief Clear the object at offset 0x50 and the state bits, and set flag bit 1. */
+    /** @brief Start with no emitter, not attached. */
     FieldSoundObject()
     {
-        unk50 = 0;
+        emitter = 0;
         unk69_0 = 0;
-        unk69_1 = 0;
-        unk1c |= 2;
+        attached = 0;
+        kind_flags |= SOUND_KIND_OBJECT;
     }
 
     virtual ~FieldSoundObject();
 
-    /** @brief Update the object's sound. */
+    /** @brief Attach to the object once it is active, releasing the sound when the object is gone, then update. */
     virtual void update();
 
-    /** @brief Clear state bit 3 and the bit at offset 0x69, and set the handle to -3. */
-    virtual void func_slot24();
+    /** @brief Resume the sound and attach to the object again. */
+    virtual void resume();
 
-    char unk58[0x10];
-    u8 unk68;
+    char entry_name[0x10];
+    u8 entry_name_end;
     u8 unk69_0 : 1;
-    u8 unk69_1 : 1;
+    u8 attached : 1;
     u8 unk69_2_7 : 6;
     u8 unk6a[2];
 };
 
-/** Arguments of a 0x401E text code: a music number and a second value. */
+/** Music track values that are not a music number. */
+enum FieldMusicTrack
+{
+    FIELD_MUSIC_NONE = -1,
+    FIELD_MUSIC_LOADED_FILE = -2
+};
+
+/** FieldSoundList::upload_state values. */
+enum FieldSoundUploadState
+{
+    SOUND_UPLOAD_IDLE = 0,
+    SOUND_UPLOAD_PENDING = 1,
+    SOUND_UPLOAD_TRANSFERRING = 2
+};
+
+/** Size of FieldSoundList's voice request ring and its text cue list. */
+enum
+{
+    FIELD_VOICE_REQUEST_COUNT = 8
+};
+
+/** Arguments of a 0x401E text code: a music number and a voice to read ahead. */
 struct FieldTextMusicCue
 {
     s16 music;
-    s16 second;
+    s16 voice;
 };
 
 /** Queued voice request in FieldSoundList's ring of eight. */
@@ -315,24 +350,24 @@ struct FieldVoiceRequest
 {
     FieldVoiceRequest()
     {
-        unk1c_0 = 0;
-        unk1c_2 = 0;
+        queued = 0;
+        playing = 0;
         voice = -1;
-        unk18 = 0;
-        unk14 = 0x40;
+        age = 0;
+        pan = RESIDENT_SOUND_PAN_CENTRE;
     }
 
-    void* attachment;
+    void* emitter;
     s32 voice;
     s32 number;
-    s32 unk0c;
-    s32 unk10;
-    s32 unk14;
-    s16 unk18;
-    s16 unk1a;
-    u8 unk1c_0 : 1;
-    u8 unk1c_1 : 1;
-    u8 unk1c_2 : 1;
+    s32 voice_number;
+    s32 text_length;
+    s32 pan;
+    s16 age;
+    s16 window;
+    u8 queued : 1;
+    u8 positional : 1;
+    u8 playing : 1;
     u8 unk1c_3_7 : 5;
     u8 unk1d[3];
 };
@@ -351,7 +386,7 @@ public:
 
     FieldSoundList();
 
-    /** @brief Delete the listed objects, release the music loader and free the decode buffer. */
+    /** @brief Delete the listed sounds, release the music loader and free the upload buffer. */
     virtual ~FieldSoundList();
 
     /**
@@ -363,10 +398,14 @@ public:
     /** @brief Delete this object. */
     virtual void release();
 
+    /**
+     * @brief Apply a reverb change, switch the music, start queued voices and pace their text, upload a sound file,
+     * move the music level, then update the listed sounds.
+     */
     virtual void update();
 
     /**
-     * @brief Give the object the next order after the last listed object with the same key, then append it.
+     * @brief Append a sound, delaying it one tick after the last waiting sound with the same sound number.
      * @param object Object to append.
      * @param kind List kind, or DEFAULT_NODE_KIND to use the node's virtual kind.
      */
@@ -375,9 +414,9 @@ public:
     /**
      * @brief Request a music track and switch to the sound bank the track needs.
      * @param music Music number; negative values are ignored.
-     * @param second Second request value; negative values are ignored.
+     * @param voice Voice to read ahead once the bank is switched; negative values are ignored.
      */
-    void request_music(s32 music, s32 second);
+    void request_music(s32 music, s32 voice);
 
     /**
      * @brief Read a text's music cues and switch to the sound bank of the first valid one.
@@ -419,15 +458,15 @@ public:
 
     /**
      * @brief Queue a voice request in the next slot of the ring and switch to its sound bank.
-     * @param number Sound number, also the music number whose bank is needed.
-     * @param second Value stored at offset 0x0C.
-     * @param third Value stored at offset 0x10.
-     * @param fourth Value stored at offset 0x1A.
-     * @param attachment Attached object, or null.
-     * @param flag Nonzero to set bit 1 of the request flags.
+     * @param number Music number whose bank holds the voice.
+     * @param voice_number Voice in the bank.
+     * @param text_length Length of the text the voice speaks, used to pace the window's text to the voice.
+     * @param window Message window showing the text, or -1 for none.
+     * @param emitter Object to play the voice from, or null.
+     * @param positional Nonzero to play the voice from the emitter.
      * @return The request slot, or -1 when the number has no sound bank.
      */
-    s32 queue_voice(s32 number, s32 second, s32 third, s32 fourth, void* attachment, u32 flag);
+    s32 queue_voice(s32 number, s32 voice_number, s32 text_length, s32 window, void* emitter, u32 positional);
 
     /** @brief Resume every suspended sound. */
     void resume_sounds();
@@ -474,8 +513,8 @@ public:
     }
 
     /**
-     * @brief Check the byte at offset 0x1E8.
-     * @return True when it is set.
+     * @brief Report whether the music loader has finished loading.
+     * @return True when there is a music loader in FIELD_REQUEST_COMPLETE.
      */
     bool music_loaded()
     {
@@ -484,7 +523,7 @@ public:
             return false;
         }
 
-        if (music_loader->request_state != 5)
+        if (music_loader->request_state != FIELD_REQUEST_COMPLETE)
         {
             return false;
         }
@@ -492,9 +531,13 @@ public:
         return true;
     }
 
-    bool test_unk1e8()
+    /**
+     * @brief Report whether a sound file upload is in progress.
+     * @return True while uploading.
+     */
+    bool is_uploading()
     {
-        if (unk1e8)
+        if (upload_state)
         {
             return true;
         }
@@ -503,39 +546,39 @@ public:
     }
 
     u8 unk8c[4];
-    FieldTextMusicCue cues[8];
-    FieldVoiceRequest requests[8];
+    FieldTextMusicCue cues[FIELD_VOICE_REQUEST_COUNT];
+    FieldVoiceRequest requests[FIELD_VOICE_REQUEST_COUNT];
     s32 cue_count;
     s32 music;
-    s32 unk1b8;
+    s32 pending_music;
     s32 previous_music;
-    s32 unk1c0;
-    s32 unk1c4;
+    s32 fade_out_frames;
+    s32 music_start_value;
     FieldResourceLoader* music_loader;
-    u8* unk1cc;
-    float unk1d0;
-    float unk1d4;
-    float unk1d8;
-    float unk1dc;
-    float unk1e0;
-    s32 unk1e4;
-    s8 unk1e8;
+    u8* upload_data;
+    float music_level;
+    float music_level_rate;
+    float music_level_duration;
+    float music_level_target;
+    float music_delay;
+    s32 reverb_mode;
+    s8 upload_state;
     s8 next_request;
-    u8 unk1ea_0 : 1;
+    u8 music_switch_pending : 1;
     u8 music_stopped : 1;
-    u8 unk1ea_2 : 1;
+    u8 fade_queued : 1;
     u8 music_playing : 1;
-    u8 unk1ea_4 : 1;
-    u8 unk1ea_5 : 1;
+    u8 reverb_changed : 1;
+    u8 bank_switch_pending : 1;
     u8 unk1ea_6_7 : 2;
     u8 unk1eb;
 };
 
-/** Listed object view used to order objects that share a key. */
-struct FieldOrderedNode1557B0
+/** Listed sound view used to delay sounds that share a sound number. */
+struct FieldSoundOrderView
 {
     u8 unk00[8];
-    FieldOrderedNode1557B0* next;
+    FieldSoundOrderView* next;
     u8 unk0c[0xC];
     void* key;
     u8 unk1c[4];
@@ -543,8 +586,8 @@ struct FieldOrderedNode1557B0
     s32 unk24;
 };
 
-/** FieldClass155750 variant with vtable D_1556C0, allocated from the Lib heap. */
-class FieldClass1556C0 : public FieldClass155750
+/** Field sound played from a named entry of the current map's scene, with vtable D_1556C0. */
+class FieldSceneEntrySound : public FieldEmitterSound
 {
 public:
     /**
@@ -560,31 +603,31 @@ public:
      */
     static void operator delete(void* object);
 
-    /** @brief Clear the two lookup flags and set state bit 5. */
-    FieldClass1556C0()
+    /** @brief Start without the entry looked up; the sound is suspended rather than stopped. */
+    FieldSceneEntrySound()
     {
         unk69_0 = 0;
-        unk69_1 = 0;
-        unk4c_5 = 1;
+        entry_found = 0;
+        keep_on_stop = 1;
     }
 
-    virtual ~FieldClass1556C0();
+    virtual ~FieldSceneEntrySound();
 
-    /** @brief Look up the named entry once the scene has a model, then run the base update. */
+    /** @brief Look up the named entry once the map has a scene, releasing the sound when it has none, then update. */
     virtual void update();
 
-    /** @brief Stop the sound: clear bit 3 at 0x4C, set the state to -3 and clear the lookup flag. */
-    virtual void func_slot24();
+    /** @brief Resume the sound and look up the entry again. */
+    virtual void resume();
 
-    char unk58[0x10];
-    u8 unk68;
+    char entry_name[0x10];
+    u8 entry_name_end;
     u8 unk69_0 : 1;
-    u8 unk69_1 : 1;
+    u8 entry_found : 1;
     u8 unk69_2_7 : 6;
 };
 
-/** FieldClass152740 variant with vtable D_155720, allocated from the Lib heap. */
-class FieldClass155720 : public FieldClass152740
+/** Placed field sound created by a script command, with vtable D_155720; suspended rather than stopped. */
+class FieldScriptPlacedSound : public FieldPlacedSound
 {
 public:
     /**
@@ -600,24 +643,24 @@ public:
      */
     static void operator delete(void* object);
 
-    /** @brief Set state bit 5. */
-    FieldClass155720();
+    /** @brief Make the sound suspend rather than stop. */
+    FieldScriptPlacedSound();
 
-    virtual ~FieldClass155720();
+    virtual ~FieldScriptPlacedSound();
 
     u8 unk270[0x10];
 };
 
-/** FieldClass155720 variant with vtable D_1556F0. */
-class FieldClass1556F0 : public FieldClass155720
+/** Placed field sound that slides along a segment to stay nearest the camera, with vtable D_1556F0. */
+class FieldSegmentSound : public FieldScriptPlacedSound
 {
 public:
-    virtual ~FieldClass1556F0();
+    virtual ~FieldSegmentSound();
 
-    /** @brief Update the object's sound from the camera's distance to the segment at offset 0x280. */
+    /** @brief Move to the point of the segment nearest the camera's focus, at most 300 units from the camera. */
     virtual void update();
 
-    FieldVec4B unk280[2];
+    FieldVec4B segment[2];
 };
 
 /**

@@ -7,20 +7,31 @@
 #include "overlays/1067-00/selection_widgets.h"
 
 class FieldGsPacket;
-class FieldClass152600;
+class FieldColorTransition;
 class LibCameraContext;
 class LibImageCapture;
 
-    /**
-     * @brief Report whether the timed object is still running: modes 1 and 2 run until their flag is set, others
-     * until the elapsed time reaches the limit.
-     * @param object Timed object.
-     * @return One while running, zero otherwise.
-     */
-    s32 func_0022A160(void* object);
+/**
+ * @brief Report whether a screen transition is still running: strip and fan transitions run until their second
+ * half is done, others until the elapsed time reaches the duration.
+ * @param object Screen transition.
+ * @return One while running, zero otherwise.
+ */
+s32 is_transition_running(void* object);
 
 /* Lib.bin data, not owned by this overlay: GS register values passed to resident_packet_set_alpha_2. */
 extern u64 D_4ED330[];
+
+/**
+ * Transition shapes: a full-screen rectangle, a rotated strip over the corner points, or a fan out of the centre.
+ * Strip and fan transitions run twice, in and then out.
+ */
+enum
+{
+    TRANSITION_FULL_SCREEN = 0,
+    TRANSITION_STRIP = 1,
+    TRANSITION_FAN = 2
+};
 
 /** Corner point of a transition in screen pixels. */
 struct FieldTransitionCorner
@@ -36,11 +47,11 @@ struct FieldTransitionCorner
 };
 
 /** Screen transition with vtable D_152600 in main data; it draws through a packet of its own. */
-class FieldClass152600 : public LibTransformOwner, public FieldCallback
+class FieldColorTransition : public LibTransformOwner, public FieldCallback
 {
 public:
     /** @brief Clear the rectangle and corner points, reset the transition and place it at the screen depth. */
-    FieldClass152600();
+    FieldColorTransition();
 
     /**
      * @brief Allocate storage from the field heap.
@@ -56,7 +67,7 @@ public:
     static void operator delete(void* object);
 
     /** @brief Destroy the packet. */
-    virtual ~FieldClass152600();
+    virtual ~FieldColorTransition();
 
     /**
      * @brief Return the list kind the transition is added to.
@@ -97,16 +108,16 @@ public:
 
     /**
      * @brief Start the transition.
-     * @param first Start colour.
-     * @param second End colour.
+     * @param from_color Start colour.
+     * @param to_color End colour; an alpha of 0x80 keeps the transition on screen once it is over.
      * @param duration Time the transition runs for.
-     * @param mode Transition mode.
-     * @param flag Byte kept at 0xF4.
-     * @param angle Start angle of the corner points.
-     * @param third Value kept at 0xCC.
+     * @param mode TRANSITION_* shape.
+     * @param blend Blend mode index (0 to 2 pick ALPHA_2 entries 2, 7 and 1).
+     * @param angle Strip rotation, or the fan centre's horizontal offset.
+     * @param offset_y The fan centre's vertical offset.
      * @return Always 1.
      */
-    virtual s32 start(u32 first, u32 second, float duration, s8 mode, u32 flag, float angle, float third);
+    virtual s32 start(u32 from_color, u32 to_color, float duration, s8 mode, u32 blend, float angle, float offset_y);
 
     /** @brief Clear the field object's link to this transition. */
     virtual void unlink();
@@ -123,19 +134,19 @@ public:
     u32 color;
     float elapsed;
     float duration;
-    float unkac;
+    float start_delay;
     LibScreenRect rect;
     s32 depth;
     FieldGsPacket* packet;
     float angle;
-    float unkcc;
+    float offset_y;
     FieldTransitionCorner corners[4];
     u8 draw_bucket_default;
     u8 index;
     s8 done;
     s8 mode;
-    u8 unkf4;
-    u8 unkf5_0 : 1;
+    u8 blend_mode;
+    u8 fixed_step : 1;
     u8 unkf5_1_7 : 7;
     u8 unkf6[0xA];
 };
@@ -148,7 +159,7 @@ struct FieldTransitionChunk
 };
 
 /** Screen transition with vtable D_1524C0 in main data, using a 0x40-sized texture and 16 attached objects. */
-class FieldTextureTransition : public FieldClass152600
+class FieldTextureTransition : public FieldColorTransition
 {
 public:
     /** @brief Clear the attached objects and the buffer. */
@@ -187,16 +198,16 @@ public:
 
     /**
      * @brief Start the transition.
-     * @param first Starting colour.
-     * @param second Unused.
+     * @param from_color Starting colour.
+     * @param to_color Unused.
      * @param duration Time the transition runs for.
-     * @param mode Transition mode.
-     * @param flag Unused.
-     * @param angle Start angle.
-     * @param third Third start value.
+     * @param mode TRANSITION_* shape.
+     * @param blend Unused.
+     * @param angle Strip rotation, or the fan centre's horizontal offset.
+     * @param offset_y The fan centre's vertical offset.
      * @return Nonzero when the transition started.
      */
-    virtual s32 start(u32 first, u32 second, float duration, s8 mode, u32 flag, float angle, float third);
+    virtual s32 start(u32 from_color, u32 to_color, float duration, s8 mode, u32 blend, float angle, float offset_y);
 
     /** @brief Clear the field object's link to this transition. */
     virtual void unlink();
@@ -206,12 +217,12 @@ public:
     u64* chain_cursor;
     LibImageCapture* captures[16];
     void* buffer;
-    u32 unk9c8;
-    s32 unk9cc;
+    u32 strip_size;
+    s32 strip_count;
     s32 capture_frame;
-    u32 unk9d4;
+    u32 texture_address;
     s8 capture_state;
-    u8 unk9d9;
+    u8 capture_draw_bucket;
     u8 unk9da[2];
     FieldTransitionChunk chunks[16];
     u32 extra_packets[16];

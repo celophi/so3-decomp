@@ -6,41 +6,44 @@
 class FieldComponentCurve;
 struct FieldVec4B;
 
-/** Twelve-byte owner of a counted vector array, with table D_1514F8. */
+/**
+ * Natural cubic spline through points added in increasing position order, with vtable D_1514F8 in main data. Each
+ * point holds its position in x, its value in y and, once built, its spline coefficient in z.
+ */
 class FieldComponentCurve
 {
 public:
     /**
-     * @brief Compute coefficients for the owner's component curve.
+     * @brief Solve the spline coefficients of the added points; needs at least three.
      */
-    void field_component_curve_build();
+    void build_spline();
 
     /**
-     * @brief Evaluate the curve at a floating-point position.
-     * @param position Input position.
+     * @brief Evaluate the spline.
+     * @param position Position to evaluate at.
      * @return Interpolated value, or zero when the curve has fewer than two points.
      */
-    float field_component_curve_evaluate(float position);
+    float evaluate(float position);
 
     /**
-     * @brief Append a pair of components to the owner's vector array.
-     * @param first First component.
-     * @param second Second component.
-     * @return Index of the appended pair.
+     * @brief Add a point to the preallocated point array.
+     * @param first Position of the point, after every point added so far.
+     * @param second Value at that position.
+     * @return Index of the new point.
      */
-    s32 field_component_curve_append(float first, float second);
+    s32 add_point(float first, float second);
 
     s32 count;
     FieldVec4B* points;
 
-    /** @brief Initialize an empty vector array. */
+    /** @brief Start with no points. */
     FieldComponentCurve()
     {
         points = 0;
         count = 0;
     }
 
-    /** @brief Release the owned vector array. */
+    /** @brief Release the point array. */
     virtual ~FieldComponentCurve()
     {
         if (points)

@@ -321,7 +321,7 @@ static inline void vu0_multiply_matrix_output_first(void* output, const void* le
 /**
  * @brief Multiply an aligned 4x4 matrix in place by the right factor a previous multiply left in vf5-vf8.
  * @param matrix Matrix to multiply; receives the product.
- * @see vu0_multiply_matrix; FieldClass15B270::update_transform_matrix (0x2D66C0) in 1067-00.
+ * @see vu0_multiply_matrix; FieldExtraMatrixTransform::update_transform_matrix (0x2D66C0) in 1067-00.
  */
 static inline void vu0_multiply_matrix_vf5_vf8(void* matrix)
 {

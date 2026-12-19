@@ -18,16 +18,15 @@ struct FieldSavedChannelEntry
 };
 
 /**
- * Partial class with its vtable pointer at offset 0xC, after its data, with
- * vtable D_150320 in main data. It owns an array of 12-byte entries at offset 4
- * with the count at offset 8.
+ * Blend from a FieldMotionList's previous animation, with vtable D_150320 in main data: it swaps the new animation's
+ * type-6 channels for pooled one-key slerp tracks and saves the originals so it can put them back.
  */
-class FieldClass150320
+class FieldMotionBlend
 {
 public:
-    LibAnimation* unk00;
-    FieldSavedChannelEntry* unk04;
-    s32 unk08;
+    LibAnimation* animation;
+    FieldSavedChannelEntry* saved_entries;
+    s32 saved_count;
 
     /**
      * @brief Save animation entries and substitute channels from the shared pool.
@@ -35,10 +34,10 @@ public:
      * @param owner Owner argument; unused.
      * @param duration Duration argument; unused.
      */
-    FieldClass150320(LibAnimation* animation, void* owner, float duration);
+    FieldMotionBlend(LibAnimation* animation, void* owner, float duration);
 
-    /** @brief Release the entries, then destroy the object. */
-    virtual ~FieldClass150320();
+    /** @brief Restore the saved entries, then destroy the object. */
+    virtual ~FieldMotionBlend();
 
     /** @brief Release replacement channels, restore the saved animation entries, then delete the saved entry array. */
     void restore_saved_entries();

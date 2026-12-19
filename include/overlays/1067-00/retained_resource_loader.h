@@ -4,15 +4,18 @@
 #include "types.h"
 #include "overlays/1067-00/context_resource_loader.h"
 
-/** Context resource loader with vtable D_157240 in main data, created by FieldClass15B830. */
-class FieldClass157240 : public FieldContextResourceLoader
+/**
+ * Context resource loader for the invention info scene, with vtable D_157240 in main data, created by
+ * FieldInventionInfoEnter. It pauses the field's preloading and reads only while the music is settled.
+ */
+class FieldInventionInfoLoader : public FieldContextResourceLoader
 {
 public:
-    FieldClass157240()
+    FieldInventionInfoLoader()
     {
     }
 
-    virtual ~FieldClass157240();
+    virtual ~FieldInventionInfoLoader();
 
     /**
      * @brief Advance the loader's requests.
@@ -20,7 +23,7 @@ public:
      */
     virtual void update_requests(s32 cancel_request);
 
-    u8 unk4c;
+    u8 paused_preload;
 };
 
 #endif

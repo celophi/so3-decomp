@@ -10,33 +10,60 @@ class FieldMaskedRectShape;
 class FieldEventShape;
 class FieldEventShapeList;
 class FieldCharacterActor;
-struct FieldCondition16;
+struct FieldButtonCondition;
 struct FieldScriptCursorU32;
 struct FieldVec4A;
 struct FieldVec4B;
 struct LibUpdateList;
 struct ResidentContextScript;
 
-/** Mask selection and angular interval used by shape evaluators. */
-typedef struct FieldCondition16
+/** Bits of FieldEventShape::unk1c. */
+enum
 {
-    u32 unk00;
-    float unk04;
-    float unk08;
-    u8 unk0c;
+    /** Fires on a button press inside the shape (FieldMaskedRectShape, FieldMaskedCylinderShape). */
+    EVENT_SHAPE_CONDITIONAL = 0x1,
+    EVENT_SHAPE_RECT = 0x2
+};
+
+/** Trigger flags of FieldScriptRectShape and FieldScriptCylinderShape: which actor kinds set the shape off. */
+enum
+{
+    EVENT_TRIGGER_PLAYER = 0x2,
+    EVENT_TRIGGER_CHARACTER = 0x4,
+    EVENT_TRIGGER_ENEMY = 0x8,
+    EVENT_TRIGGER_ACTORS = EVENT_TRIGGER_PLAYER | EVENT_TRIGGER_CHARACTER | EVENT_TRIGGER_ENEMY,
+    EVENT_TRIGGER_SCRIPT_POSITION = 0x10
+};
+
+/** Bits of FieldButtonCondition::unk0c. */
+enum
+{
+    /** Push the actor a little toward the shape's centre when it fires. */
+    CONDITION_PUSH_BACK = 0x1,
+    /** Test the actor's facing against the direction to the shape's centre instead of a fixed angle. */
+    CONDITION_FACING_CENTRE = 0x2
+};
+
+/** Button condition and facing range of a button-press shape. */
+typedef struct FieldButtonCondition
+{
+    u32 buttons;
+    float facing;
+    float facing_range;
+    u8 flags;
     u8 unk0d[3];
-} FieldCondition16;
+} FieldButtonCondition;
 
 /**
  * @brief Test listed script shapes and dispatch their events.
  * @param list Circular shape list.
  * @param actor Query receiver.
- * @param kind Shape flag selector.
+ * @param kind Actor kind of the actor testing the shapes (0 player, 1 character, 2 enemy).
  * @return Whether an event was dispatched.
  */
 bool test_script_shapes(struct LibUpdateList* list, struct FieldActor* actor, u8 kind);
 
-s32 func_001EF6C0(FieldScriptCursorU32* cursor);
+s32 remove_owner_shapes(FieldScriptCursorU32* cursor);
 
 /**
  * @brief Create a rectangular script shape and append it to the script shape list.
@@ -63,7 +90,7 @@ s32 create_cylinder_script_shape(FieldScriptCursorU32* cursor);
  * @brief Test the shape condition and its expanded rectangular bounds.
  * @param object Conditional rectangular shape.
  * @param input Position and radius to test.
- * @param mask Selected condition bits.
+ * @param mask Buttons pressed.
  * @param direction Direction used by the angle condition.
  * @param tolerance Vertical overlap allowance.
  * @return Whether both tests succeed.
@@ -71,26 +98,26 @@ s32 create_cylinder_script_shape(FieldScriptCursorU32* cursor);
 bool test_rect_bounds(struct FieldMaskedRectShape* object, const struct FieldVec4B* input, u32 mask, float direction, float tolerance);
 
 /**
- * @brief Test a selected mask and angular interval.
- * @param condition Mask selector and angle range.
- * @param mask Selected condition bits.
+ * @brief Test a shape condition's buttons and facing range.
+ * @param condition Buttons and facing range.
+ * @param mask Buttons pressed.
  * @param position Position used by relative angle conditions.
  * @param center Center used by relative angle conditions.
  * @param direction Direction in radians.
  * @return One when the condition succeeds, otherwise zero.
  */
-s32 test_angular_interval(FieldCondition16* condition, u32 mask, const struct FieldVec4B* position, const struct FieldVec4B* center, float direction);
+s32 test_angular_interval(FieldButtonCondition* condition, u32 mask, const struct FieldVec4B* position, const struct FieldVec4B* center, float direction);
 
 /**
- * @brief Return three for this receiver.
- * @param object Receiver of the call.
+ * @brief Report an event shape's list kind.
+ * @param object Unused.
  * @return Three.
  */
 s32 func_001EE260(void* object);
 
 /**
- * @brief Clean up the receiver and add it to the resident queue.
- * @param object Receiver to clean up and queue.
+ * @brief Detach a shape and queue it for release.
+ * @param object Shape to release.
  */
 void release_shape(void* object);
 
@@ -105,18 +132,21 @@ void release_shape(void* object);
  */
 s32 find_script_coordinates(struct ResidentContextScript* state, u32 offset, float* position, u32* word, u32* packed);
 
-/** Partial 0x40-byte field object with vtable D_1505B0, derived from the node base. */
+/**
+ * Map area that sends a script event when an actor walks into it (or, for the conditional kinds, presses a button in
+ * it), with vtable D_1505B0. Shapes live in the field context's event_shapes list.
+ */
 class FieldEventShape : public FieldListObject
 {
 public:
     u8 unk14[4];
-    void* unk18;
-    u8 unk1c;
+    void* owner_key;
+    u8 shape_kind;
     u8 unk1d[3];
-    FieldVec4B unk20;
-    float unk30;
-    u32 unk34;
-    u32 unk38;
+    FieldVec4B centre;
+    float height;
+    u32 script_offset;
+    u32 event_arg;
     u8 unk3c[4];
 
     virtual ~FieldEventShape()
@@ -134,7 +164,7 @@ public:
     static void operator delete(void* object);
 };
 
-/** Partial rectangular shape base with dimensions and a rotation matrix. */
+/** Rotated box shape: width, depth, rotation angle and the matrix into the box's frame. */
 class FieldRectShapeBase : public FieldEventShape
 {
 public:
@@ -142,14 +172,14 @@ public:
     {
     }
 
-    float unk40;
-    float unk44;
-    float unk48;
+    float width;
+    float depth;
+    float angle;
     u8 unk4c[4];
-    LibMatrix44Value unk50;
+    LibMatrix44Value frame_matrix;
 };
 
-/** Partial rectangular shape with an additional mask and angle condition. */
+/** Box that fires on a button press while the actor faces the right way. */
 class FieldMaskedRectShape : public FieldRectShapeBase
 {
 public:
@@ -159,19 +189,19 @@ public:
      * @param position Shape position.
      * @param dimensions Width, depth, height and rotation angle.
      * @param angles Angle center and range in the first two components.
-     * @param word38 Word stored at offset 0x38.
-     * @param word34 Word stored at offset 0x34.
-     * @param mask Condition mask.
-     * @param flags Condition flags.
+     * @param arg Argument packed into the event the shape sends.
+     * @param offset Script offset of the event.
+     * @param mask Button bits, or a configured-button selector in the high halfword.
+     * @param flags CONDITION_ bits.
      */
-    FieldMaskedRectShape(void* owner, FieldVec4A position, FieldVec4A dimensions, FieldVec4A angles, u32 word38, u32 word34, u32 mask, u8 flags);
+    FieldMaskedRectShape(void* owner, FieldVec4A position, FieldVec4A dimensions, FieldVec4A angles, u32 arg, u32 offset, u32 mask, u8 flags);
 
     virtual ~FieldMaskedRectShape();
 
-    FieldCondition16 unk90;
+    FieldButtonCondition condition;
 };
 
-/** Rectangular shape with an optional script-derived position and condition. */
+/** Box that fires when an actor of a trigger kind walks in, optionally placed by script coordinates. */
 class FieldScriptRectShape : public FieldRectShapeBase
 {
 public:
@@ -180,32 +210,32 @@ public:
      * @param owner Associated owner.
      * @param position Shape position.
      * @param dimensions Width, depth, height and rotation angle.
-     * @param flags Shape and script condition flags.
-     * @param word38 Word stored at offset 0x38.
-     * @param word34 Word stored at offset 0x34, also used as the script offset.
+     * @param flags EVENT_TRIGGER_ bits.
+     * @param arg Argument packed into the event the shape sends.
+     * @param offset Script offset of the event, also where script coordinates are looked up.
      */
-    FieldScriptRectShape(void* owner, FieldVec4A position, FieldVec4A dimensions, u8 flags, u32 word38, u32 word34);
+    FieldScriptRectShape(void* owner, FieldVec4A position, FieldVec4A dimensions, u8 flags, u32 arg, u32 offset);
 
     virtual ~FieldScriptRectShape();
 
     /**
      * @brief Test the selected shape flag and its expanded rectangular bounds.
      * @param input Position and radius to test.
-     * @param kind Flag selector.
+     * @param kind Actor kind (0 player, 1 character, 2 enemy).
      * @param tolerance Vertical overlap allowance.
      * @return Whether the flag and geometry tests succeed.
      */
     bool test_rect_shape(const FieldVec4B* input, u8 kind, float tolerance);
 
-    u8 unk90;
-    u8 unk91;
-    FieldVec4A unka0;
-    u32 unkb0;
+    u8 triggers;
+    u8 script_flags;
+    FieldVec4A script_position;
+    u32 script_word;
     u8 unkb4_0 : 1;
     u8 unkb4_1_7 : 7;
 };
 
-/** Cylindrical shape base with its radius at offset 0x40. */
+/** Vertical cylinder shape with its radius. */
 class FieldCylinderShapeBase : public FieldEventShape
 {
 public:
@@ -213,10 +243,10 @@ public:
     {
     }
 
-    float unk40;
+    float radius;
 };
 
-/** Cylindrical shape with an optional script-derived position and condition. */
+/** Cylinder that fires when an actor of a trigger kind walks in, optionally placed by script coordinates. */
 class FieldScriptCylinderShape : public FieldCylinderShapeBase
 {
 public:
@@ -225,32 +255,32 @@ public:
      * @param owner Associated owner.
      * @param position Shape position.
      * @param dimensions Radius and height in the first two components.
-     * @param flags Shape options; bit 4 requests coordinates from the script.
-     * @param word38 Word stored at offset 0x38.
-     * @param word34 Word stored at offset 0x34, also used as the script byte offset.
+     * @param flags EVENT_TRIGGER_ bits.
+     * @param arg Argument packed into the event the shape sends.
+     * @param offset Script offset of the event, also where script coordinates are looked up.
      */
-    FieldScriptCylinderShape(void* owner, FieldVec4A position, FieldVec4A dimensions, u8 flags, u32 word38, u32 word34);
+    FieldScriptCylinderShape(void* owner, FieldVec4A position, FieldVec4A dimensions, u8 flags, u32 arg, u32 offset);
 
     virtual ~FieldScriptCylinderShape();
 
     /**
      * @brief Test the selected shape flag, vertical overlap and xyz radius bound.
      * @param input Position and radius to test.
-     * @param kind Flag selector.
+     * @param kind Actor kind (0 player, 1 character, 2 enemy).
      * @param tolerance Vertical overlap allowance.
      * @return Whether the flag and geometry tests succeed.
      */
     bool test_cylinder_shape(const FieldVec4B* input, u8 kind, float tolerance);
 
-    u8 unk50;
-    u8 unk51;
-    FieldVec4A unk60;
-    u32 unk70;
+    u8 triggers;
+    u8 script_flags;
+    FieldVec4A script_position;
+    u32 script_word;
     u8 unk74_0 : 1;
     u8 unk74_1_7 : 7;
 };
 
-/** Cylindrical shape with a selected mask and angular interval. */
+/** Cylinder that fires on a button press while the actor faces the right way. */
 class FieldMaskedCylinderShape : public FieldCylinderShapeBase
 {
 public:
@@ -259,16 +289,16 @@ public:
      * @param owner Associated owner.
      * @param position Shape position.
      * @param dimensions Radius, height, angle center and angle width.
-     * @param word38 Word stored at offset 0x38.
-     * @param word34 Word stored at offset 0x34.
-     * @param mask Condition mask.
-     * @param flags Condition flags.
+     * @param arg Argument packed into the event the shape sends.
+     * @param offset Script offset of the event.
+     * @param mask Button bits, or a configured-button selector in the high halfword.
+     * @param flags CONDITION_ bits.
      */
-    FieldMaskedCylinderShape(void* owner, FieldVec4A position, FieldVec4A dimensions, u32 word38, u32 word34, u32 mask, u8 flags);
+    FieldMaskedCylinderShape(void* owner, FieldVec4A position, FieldVec4A dimensions, u32 arg, u32 offset, u32 mask, u8 flags);
 
     virtual ~FieldMaskedCylinderShape();
 
-    FieldCondition16 unk50;
+    FieldButtonCondition condition;
 };
 
 /** 0x7C-byte shape list whose destructor releases the inherited entries. */

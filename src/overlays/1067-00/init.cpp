@@ -7,6 +7,6 @@ void func_0032A880(void)
 
 void register_module(void)
 {
-    resident_program_construct(&D_32B6B0.registered);
-    D_32B6B0.registered.dispatch = &g_field_program_vtable;
+    resident_program_construct(&g_field_module.registered);
+    g_field_module.registered.dispatch = &g_field_program_vtable;
 }

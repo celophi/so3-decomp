@@ -29,16 +29,16 @@ void FieldCameraShake::apply_offset()
 {
     ResidentContext*& root = g_field_context_ref->context;
     FieldCamera* camera = static_cast<FieldCamera*>(root->camera);
-    FieldFollowMotion* follow = &camera->unk250;
+    FieldFollowMotion* follow = &camera->focus;
     FieldVec4B value;
     FieldVec4B light;
     value = reinterpret_cast<const FieldVec4B&>(offset) * 0.2f;
-    camera->unk30.unk40 = reinterpret_cast<FieldVec4A&>(value);
-    const FieldVec4B& follow_position = reinterpret_cast<const FieldVec4B&>(follow->unk30);
-    value = reinterpret_cast<const FieldVec4B&>(camera->unk30.unk30) - follow_position;
+    camera->motion.shake_offset = reinterpret_cast<FieldVec4A&>(value);
+    const FieldVec4B& follow_position = reinterpret_cast<const FieldVec4B&>(follow->target_position);
+    value = reinterpret_cast<const FieldVec4B&>(camera->motion.target_position) - follow_position;
     value = reinterpret_cast<const FieldVec4B&>(offset) * 0.4f *
             (40.0f + field_vector_length(reinterpret_cast<const FieldVec4A&>(value))) / 40.0f;
-    follow->unk40 = reinterpret_cast<FieldVec4A&>(value);
+    follow->shake_offset = reinterpret_cast<FieldVec4A&>(value);
     light = reinterpret_cast<const FieldVec4B&>(offset) * -0.2f;
     ResidentContext*& context = g_field_context_ref->context;
 
@@ -150,6 +150,6 @@ FieldCameraShake::~FieldCameraShake()
 /** @brief Clear the queued object's state. */
 FieldCameraShake::FieldCameraShake()
 {
-    unk18 = 5;
+    key = 5;
     reset();
 }

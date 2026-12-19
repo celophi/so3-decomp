@@ -494,9 +494,7 @@ void func_004577A0(LibSystemSettings* settings, s32 row, s32 column, s32 value)
         return;
     }
 
-    value += 40597;
-    value = clamp(value, 40597, 40667);
-    value -= 40597;
+    value = clamp_biased(value, 70);
     settings->unk40[row - 1][column - 1] = value ^ LIB_RECORD_XOR_BYTE;
     settings->key = resident_next_random_word();
     settings->checksum = lib_inline_checksum(settings->key, &settings->checksum_start, (u8*)&settings->checksum - &settings->checksum_start);
@@ -740,7 +738,7 @@ static inline void settings_set_unk2C(LibSystemSettings* settings, u32 value)
 {
     if (settings->checksum == lib_inline_checksum(settings->key, &settings->checksum_start, (u8*)&settings->checksum - &settings->checksum_start))
     {
-        settings->unk2C = value ^ LIB_RECORD_XOR_WORD;
+        settings->encoded_play_time = value ^ LIB_RECORD_XOR_WORD;
         settings_reseal(settings);
     }
 }
@@ -757,9 +755,7 @@ static inline void settings_set_encoded(LibSystemSettings* settings, u32* field,
 {
     if (settings->checksum == lib_compute_checksum(settings->key, &settings->checksum_start, (u8*)&settings->checksum - &settings->checksum_start))
     {
-        value += 40597;
-        value = clamp(value, 40597, maximum + 40597);
-        value -= 40597;
+        value = clamp_biased(value, maximum);
         *field = value ^ LIB_RECORD_XOR_WORD;
         settings->key = resident_next_random_word();
         settings->checksum = lib_compute_checksum(settings->key, &settings->checksum_start, (u8*)&settings->checksum - &settings->checksum_start);
@@ -804,12 +800,12 @@ void LibSystemSettings::func_004588E0()
 {
     memset_guess(this, 0, 4);
     settings_reseal(this);
-    memset_guess(&unk188, 0, 0x20);
+    memset_guess(&save_id, 0, 0x20);
     settings_reseal_extra(this);
-    lib_options_set_unk18(&unk188, 0);
-    lib_options_set_universe_unlocked(&unk188, 0);
-    lib_options_set_fourth_dimension_unlocked(&unk188, 0);
-    lib_options_set_color_unlock_level(&unk188, 0);
+    lib_options_set_unk18(&save_id, 0);
+    lib_options_set_universe_unlocked(&save_id, 0);
+    lib_options_set_fourth_dimension_unlocked(&save_id, 0);
+    lib_options_set_color_unlock_level(&save_id, 0);
     memset_guess(&sealed_record, 0, sizeof(LibSealedRecord));
     sealed_record.lib_seal_record();
     confirm_buttons = 0x4000;
@@ -829,12 +825,12 @@ void LibSystemSettings::func_004588E0()
     trophy_flags.flags.resize(LIB_TROPHY_COUNT);
     trophy_flags.flags.clear();
     trophy_flags_update_checksum(&trophy_flags);
-    unk188 = resident_next_random_word();
+    save_id = resident_next_random_word();
     unk24_bit4 = 1;
     settings_set_unk27(this, 0);
     settings_set_checksum_start(this, 1);
     settings_set_difficulty(this, LIB_DIFFICULTY_GALAXY);
-    settings_set_encoded(this, &unk30, 0, 99999);
+    settings_set_encoded(this, &encoded_encounters, 0, 99999);
     settings_set_encoded(this, &encoded_fol, 0, 99999999);
     settings_set_encoded(this, &unk38, 0, 99999);
     settings_set_encoded(this, &unk3C, 0, 9999);
@@ -911,7 +907,7 @@ void LibSealedRecord::lib_seal_record()
         sealed = LIB_RECORD_SEALED;
         unk00 ^= LIB_RECORD_XOR_BYTE;
         unk02 ^= LIB_RECORD_XOR_HALFWORD;
-        unk04 ^= LIB_RECORD_XOR_WORD;
+        encoded_encounters ^= LIB_RECORD_XOR_WORD;
         unk08 ^= LIB_RECORD_XOR_WORD;
         unk0C ^= LIB_RECORD_XOR_WORD;
         unk10 ^= LIB_RECORD_XOR_WORD;

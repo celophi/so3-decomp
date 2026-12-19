@@ -6,7 +6,7 @@
 #include "overlays/1067-00/field_packet.h"
 #include "overlays/1067-00/selection_widgets.h"
 
-class FieldClass15BA90;
+class FieldPanelTransform;
 class ItemCreationClass1746A0;
 class LibCameraContext;
 class LibContainer;
@@ -17,6 +17,12 @@ class LibMoviePlayer;
 struct LibPanel;
 struct LibTextWidget;
 struct ResidentHeap;
+
+enum
+{
+    FIELD_CREDITS_LINE_COUNT = 200,
+    FIELD_CREDITS_MODEL_COUNT = 10
+};
 
 /** One line's fade: alpha, time left, fade time, drift, home position and step. */
 typedef struct FieldCreditsLineFade
@@ -34,7 +40,7 @@ typedef struct FieldCreditsLineFade
  * @brief Initialize the settings record to its default values.
  * @param settings Settings record to initialize.
  */
-void func_002BE0A0(struct LibDrawSettings* settings);
+void reset_draw_settings(struct LibDrawSettings* settings);
 
 /**
  * @brief Attach the panel and allocate the transform's packet.
@@ -42,35 +48,38 @@ void func_002BE0A0(struct LibDrawSettings* settings);
  * @param panel Owning panel.
  * @return 1 when the packet was allocated, else 0.
  */
-s32 attach_panel(FieldClass15BA90* object, LibPanel* panel);
+s32 attach_panel(FieldPanelTransform* object, LibPanel* panel);
 
-/** Partial Field object with vtable D_15BA10 in main data and an owned child at offset 0x14. */
-
-class FieldClass15BA10 : public FieldListObject
+/**
+ * Field object with vtable D_15BA10 in main data: it checks both memory cards for saves, then runs the script's
+ * prompt packets and opens the menu the answer asks for.
+ */
+class FieldSavePrompt : public FieldListObject
 {
 public:
-    /** @brief Clear the child and the state byte, and script variable 0. */
-    FieldClass15BA10();
+    /** @brief Clear the card task and the step, and script variable 0. */
+    FieldSavePrompt();
 
-    virtual ~FieldClass15BA10();
+    virtual ~FieldSavePrompt();
 
-    /** @brief Detach and delete the child, then delete this object. */
+    /** @brief Detach and release the card task, then delete this object. */
     virtual void release();
 
+    /** @brief Run the memory card check, then the script packets chosen by the script's answer variable. */
     virtual void update();
 
-    FieldListObject* unk14;
-    s8 unk18;
+    FieldListObject* card_task;
+    s8 step;
 };
 
-/** Partial FieldListObject subclass with vtable D_15BA30 in main data. */
-class FieldClass15BA30 : public FieldListObject
+/** Credits scene switch with vtable D_15BA30 in main data: hides the field, runs FieldCredits, then restores the field. */
+class FieldCreditsScene : public FieldListObject
 {
 public:
-    /** @brief Clear the child and the state, clear script variable 0 and set context flag 0xDD bit 0. */
-    FieldClass15BA30();
+    /** @brief Clear the credits object and the step, clear script variable 0 and mark the credits active. */
+    FieldCreditsScene();
 
-    virtual ~FieldClass15BA30();
+    virtual ~FieldCreditsScene();
 
     /**
      * @brief Report this object's default list kind.
@@ -78,10 +87,11 @@ public:
      */
     virtual s32 get_default_list_kind();
 
+    /** @brief Step through the scene switch: hide the field, run the FieldCredits object, then restore the field. */
     virtual void update();
 
-    LibListObject* unk14;
-    s8 unk18;
+    LibListObject* credits;
+    s8 step;
 };
 
 /** Field image with vtable D_15BA50 in main data: a textured quad drawn through its own draw buffer and model. */
@@ -91,10 +101,10 @@ public:
     /** @brief Start with no draw buffer or model, uncentred. */
     inline FieldImageQuad();
 
-    /** @brief Destroy the object. */
+    /** @brief Destroy the model. */
     virtual ~FieldImageQuad();
 
-    /** @brief Detach this object, delete the child when present, then delete this object. */
+    /** @brief Detach this object, destroy its model and delete this object. */
     virtual void release();
 
     /**
@@ -125,7 +135,7 @@ public:
     u8 has_palette;
 };
 
-/** Field object with vtable D_15BA70 in main data, created by FieldClass15BA30 with the display context. */
+/** Field object with vtable D_15BA70 in main data, created by FieldCreditsScene with the display context. */
 class FieldCredits : public LibListObject
 {
 public:
@@ -147,7 +157,7 @@ public:
      */
     s32 claim_line()
     {
-        for (s32 i = 0; i < 200; i++)
+        for (s32 i = 0; i < FIELD_CREDITS_LINE_COUNT; i++)
         {
             if (lines[i] == 0)
             {
@@ -165,7 +175,7 @@ public:
      */
     s32 claim_model()
     {
-        for (s32 i = 0; i < 10; i++)
+        for (s32 i = 0; i < FIELD_CREDITS_MODEL_COUNT; i++)
         {
             if (models[i] == 0)
             {
@@ -230,58 +240,58 @@ public:
      */
     float measure_script(const float* command, float duration);
 
-    LibContainer* unk14;
-    LibContainer* unk18;
-    LibContainer* unk1c;
-    LibContainer* unk20;
-    LibTextWidget* lines[200];
-    ItemCreationClass1746A0* unk344;
-    ItemCreationClass1746A0* unk348;
-    FieldImageQuad* models[10];
-    LibClipRegion* unk374[10];
-    LibClipRegion* unk39c[10];
+    LibContainer* area_container;
+    LibContainer* line_container;
+    LibContainer* music_line_container;
+    LibContainer* area_back_container;
+    LibTextWidget* lines[FIELD_CREDITS_LINE_COUNT];
+    ItemCreationClass1746A0* area_clip_widget;
+    ItemCreationClass1746A0* clip_restore_widget;
+    FieldImageQuad* models[FIELD_CREDITS_MODEL_COUNT];
+    LibClipRegion* area_clips[FIELD_CREDITS_MODEL_COUNT];
+    LibClipRegion* screen_clips[FIELD_CREDITS_MODEL_COUNT];
     ResidentHeap* movie_heap;
     LibMoviePlayer* movie;
-    FieldCreditsLineFade fades[200];
-    float line_y[200];
-    float model_y[10];
-    float unk1cf4;
+    FieldCreditsLineFade fades[FIELD_CREDITS_LINE_COUNT];
+    float line_y[FIELD_CREDITS_LINE_COUNT];
+    float model_y[FIELD_CREDITS_MODEL_COUNT];
+    float time_left;
     s32 state;
-    u8 unk1cfc;
+    u8 music_version;
     u8 unk1cfd[3];
     LibSystemSettings* settings;
     LibCameraContext* display;
-    ResidentResourceHeader* unk1d08;
-    u8* unk1d0c;
-    u8* unk1d10;
-    const float* unk1d14;
-    s32 unk1d18;
-    s32 unk1d1c;
-    float unk1d20;
-    float unk1d24;
-    float unk1d28;
-    float unk1d2c;
-    float unk1d30;
-    float unk1d34;
-    u8 unk1d38;
+    ResidentResourceHeader* resource;
+    u8* text_buffer;
+    u8* texture_buffer;
+    const float* script;
+    s32 message_slot;
+    s32 start_delay;
+    float wait;
+    float pause_rate;
+    float zoom;
+    float x_scale;
+    float base_scale;
+    float center_x;
+    u8 widescreen;
     u8 unk1d39[3];
-    float unk1d3c;
+    float scroll_rate;
     float speed;
-    u8 unk1d44;
-    u8 unk1d45;
-    u8 unk1d46;
+    u8 finished;
+    u8 double_step;
+    u8 stepped;
     u8 unk1d47;
     s32 unk1d48;
 };
 
 /** A lib panel's transform: draws the panel's packet on VIF1 and destroys itself once the panel lets go. */
-class FieldClass15BA90 : public LibTransformOwner, public DmaSubmission
+class FieldPanelTransform : public LibTransformOwner, public DmaSubmission
 {
 public:
-    FieldClass15BA90();
+    FieldPanelTransform();
 
     /** @brief Free the packet buffer. */
-    virtual ~FieldClass15BA90();
+    virtual ~FieldPanelTransform();
 
     /** @brief Destroy the transform once the panel has let go of it. */
     virtual void update();

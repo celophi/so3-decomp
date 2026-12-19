@@ -4,94 +4,110 @@
 #include "types.h"
 #include "overlays/1067-00/particle_effects.h"
 
-class FieldClass156E60;
-class FieldClass156E90;
-struct FieldObject156D50;
+class FieldGlowBurst;
+class FieldGlowParticleArray;
+struct FieldGlowParticleBatchView;
 struct FieldVec4A;
 
-/** Partial receiver containing its signed iteration count. */
-typedef struct FieldObject156C80
+/** Slot view of a particle batch, holding its cursor. */
+typedef struct FieldGlowParticlesView
 {
-    u32 func_00288640();
+    /**
+     * @brief Report the cell features the emitters may fill in.
+     * @return The mask 3.
+     */
+    u32 feature_mask();
 
-    void func_00288650(FieldFloatSourceAF0* actor);
+    /**
+     * @brief Restart the batch at the first row.
+     * @param model Image model starting the pass; unused.
+     */
+    void reset_cursor(FieldScaledImageModelView* model);
 
-    float func_00288660();
+    /**
+     * @brief Report how far the cells reach past their positions; image models add it to their bounds.
+     * @return Always 2500.
+     */
+    float bounds_padding();
 
-    s32 func_00288680();
+    /**
+     * @brief Report whether the cells changed since the last pass.
+     * @return Always one.
+     */
+    s32 cells_changed();
 
     u8 unk00[0x28];
-    s32 unk28;
-} FieldObject156C80;
+    s32 cursor;
+} FieldGlowParticlesView;
 
 /**
- * @brief Perform the default callback without changing the receiver.
+ * @brief Do nothing when an image model finishes a draw pass.
  * @param object Callback receiver.
  */
-void func_00289450(FieldObject156D50* object);
+void glow_finish_pass(FieldGlowParticleBatchView* object);
 
 /**
- * @brief Return the default floating-point limit.
+ * @brief Report how far the cells reach past their positions; image models add it to their bounds.
  * @param object Callback receiver.
- * @return Always 100.0f.
+ * @return Always 100.
  */
-float func_00289460(FieldObject156D50* object);
+float glow_batch_bounds_padding(FieldGlowParticleBatchView* object);
 
 /**
  * @brief Leave the callback receiver unchanged.
  * @param object Callback receiver.
  */
-void func_00289470(FieldObject156D50* object);
+void func_00289470(FieldGlowParticleBatchView* object);
 
 /**
- * @brief Handle the resource callback without changing the receiver.
+ * @brief Take a frame header and records without keeping them.
  * @param object Callback receiver.
- * @param resource Resource descriptor supplied by the dispatcher.
- * @param records Resource records supplied by the dispatcher.
+ * @param header Frame header supplied by the caller.
+ * @param records Frame records supplied by the caller.
  */
-void func_00289480(FieldObject156D50* object, FieldGridFrameHeader* resource, FieldGridFrameRecord* records);
+void glow_ignore_frames(FieldGlowParticleBatchView* object, FieldGridFrameHeader* header, FieldGridFrameRecord* records);
 
 /**
  * @brief Get the first default element count.
  * @param object Callback receiver.
  * @return Always zero.
  */
-s32 func_002894D0(FieldObject156D50* object);
+s32 func_002894D0(FieldGlowParticleBatchView* object);
 
 /**
  * @brief Get the second default element count.
  * @param object Callback receiver.
  * @return Always zero.
  */
-s32 func_00289510(FieldObject156D50* object);
+s32 func_00289510(FieldGlowParticleBatchView* object);
 
 /**
  * @brief Handle the floating-point callback without changing the receiver.
  * @param object Callback receiver.
  * @param value Floating-point value supplied by the dispatcher.
  */
-void func_002895A0(FieldObject156D50* object, float value);
+void func_002895A0(FieldGlowParticleBatchView* object, float value);
 
 /**
  * @brief Return the default floating-point value.
  * @param object Callback receiver.
- * @return Always 0.0f.
+ * @return Always 0.
  */
-float func_002895B0(FieldObject156D50* object);
+float func_002895B0(FieldGlowParticleBatchView* object);
 
 /**
  * @brief Return the default floating-point value.
  * @param object Callback receiver.
- * @return Always 0.0f.
+ * @return Always 0.
  */
-float func_00289620(FieldObject156D50* object);
+float func_00289620(FieldGlowParticleBatchView* object);
 
 /**
  * @brief Get the default byte mode.
  * @param object Callback receiver.
  * @return Always zero.
  */
-u8 func_002895E0(FieldObject156D50* object);
+u8 func_002895E0(FieldGlowParticleBatchView* object);
 
 /**
  * @brief Perform no work.
@@ -107,11 +123,11 @@ void func_002892C0(void* object);
 s32 func_00289430(void* object);
 
 /**
- * @brief Return the fixed value 0.
+ * @brief Report the value handed back with a claimed cell.
  * @param object Receiver or first argument; unused.
- * @return Always 0.
+ * @return Always zero.
  */
-s32 func_00289440(void* object);
+s32 glow_cell_value(void* object);
 
 /**
  * @brief Perform no work.
@@ -237,59 +253,79 @@ s32 func_00289600(void* object);
 void func_00289610(void* object);
 
 /**
- * @brief Perform no work.
+ * @brief Do nothing when the image model clears its image.
  * @param object Receiver or first argument; unused.
  */
-void func_00289630(void* object);
+void glow_on_image_cleared(void* object);
 
 /** Partial 112-byte grid element with vtable D_156E80 in main data. */
-class FieldClass156E80 : public FieldGridElement
+class FieldGlowParticle : public FieldGridElement
 {
 public:
-    /** @brief Start with 15.0 extents and both flags clear. */
-    FieldClass156E80();
+    /** @brief Start with a 15-tick timer and duration, neither trailing nor floating. */
+    FieldGlowParticle();
 
-    virtual ~FieldClass156E80();
+    virtual ~FieldGlowParticle();
 
     u8 unk04[0x5C];
-    float unk60;
-    float unk64;
+    float timer;
+    float duration;
     u8 unk68[4];
-    u8 unk6C_0 : 1;
-    u8 unk6C_1 : 1;
+    u8 trailing : 1;
+    u8 floating : 1;
     u8 unk6C_2_7 : 6;
     u8 unk6D[3];
 };
 
-/** Partial grid of FieldClass156E80 cells with vtable D_156E90 in main data. */
-class FieldClass156E90 : public FieldGrid
+/** Partial grid of FieldGlowParticle cells with vtable D_156E90 in main data. */
+class FieldGlowParticleArray : public FieldGrid
 {
 public:
     /** @brief Start with no storage. */
-    FieldClass156E90();
+    FieldGlowParticleArray();
 
     /** @brief Release the cells, the bit set and the secondary elements. */
-    virtual ~FieldClass156E90();
+    virtual ~FieldGlowParticleArray();
 
     void* row_at(s32 index);
 
     void* cell_at(s32 row, s32 column);
 
-    FieldGridBitset* func_002896E0();
+    /**
+     * @brief Get the live-cell bit set.
+     * @return The bit set.
+     */
+    FieldGridBitset* get_live_cells();
 
-    s32 func_002896F0();
+    /**
+     * @brief Get the row count.
+     * @return Rows allocated.
+     */
+    s32 get_cell_count();
 
-    s32 func_00289700();
+    /**
+     * @brief Get the column count.
+     * @return Secondary elements per cell plus one.
+     */
+    s32 get_columns();
 
-    u32 func_00289710();
+    /**
+     * @brief Report the cell features the emitters may fill in.
+     * @return The mask 1.
+     */
+    u32 feature_mask();
 
-    s32 func_00289720();
+    /**
+     * @brief Report whether the cells are allocated.
+     * @return Nonzero once the cells exist.
+     */
+    s32 has_storage();
 
     /**
      * @brief Copy another grid's size and reallocate this grid to match.
      * @param other Grid whose size is copied.
      */
-    void copy_settings(const FieldClass156E90* other);
+    void copy_settings(const FieldGlowParticleArray* other);
 
     /**
      * @brief Reallocate the cells, the bit set and the secondary elements for a new size.
@@ -298,37 +334,41 @@ public:
      */
     void resize(s32 rows, s32 columns);
 
-    float func_00289EB0();
+    /**
+     * @brief Report how far the cells reach past their positions; image models add it to their bounds.
+     * @return Always one.
+     */
+    float bounds_padding();
 
-    u8* base14;
-    FieldClass156E80* unk18;
-    FieldGridBitset* unk1C;
-    u8* base20;
-    FieldGridSubElement* unk24;
+    u8* cells;
+    FieldGlowParticle* cell_storage;
+    FieldGridBitset* live_cells;
+    u8* sub_elements;
+    FieldGridSubElement* sub_element_storage;
 };
 
-/** Partial FieldClass156E90 with vtable D_156D50 in main data. */
-class FieldClass156D50 : public FieldClass156E90
+/** Partial FieldGlowParticleArray with vtable D_156D50 in main data. */
+class FieldGlowParticleBatch : public FieldGlowParticleArray
 {
 public:
-    /** @brief Clear the iteration count. */
-    FieldClass156D50()
+    /** @brief Start the cursor at the first row. */
+    FieldGlowParticleBatch()
     {
-        unk28 = 0;
+        cursor = 0;
     }
 
-    virtual ~FieldClass156D50()
+    virtual ~FieldGlowParticleBatch()
     {
     }
 
-    s32 unk28;
+    s32 cursor;
 };
 
-/** Partial FieldClass156D50 with vtable D_156C80 in main data. */
-class FieldClass156C80 : public FieldClass156D50
+/** Partial FieldGlowParticleBatch with vtable D_156C80 in main data. */
+class FieldGlowParticles : public FieldGlowParticleBatch
 {
 public:
-    virtual ~FieldClass156C80();
+    virtual ~FieldGlowParticles();
 
     // FieldGrid slot overrides; their bodies are still free functions at the slot addresses.
     virtual void func_slot0c();
@@ -366,28 +406,34 @@ public:
     virtual void resize(s32 rows, s32 columns);
 };
 
-/** Partial Field object with vtable D_156E60 in main data and an owned child at offset 0x40. */
-class FieldClass156E60 : public FieldListObject
+/**
+ * Glow burst at a position: a sound and a white screen fade, then a ring of glows thrown from its FieldGlowEffect
+ * child (vtable D_156E60 in main data).
+ */
+class FieldGlowBurst : public FieldListObject
 {
 public:
-    /** @brief Create the child and add it to the context's object list. */
-    FieldClass156E60();
+    /** @brief Create the glow effect child and add it to the context's effect list. */
+    FieldGlowBurst();
 
-    virtual ~FieldClass156E60();
+    virtual ~FieldGlowBurst();
 
     /** @brief Detach and delete the child, then detach this object and queue it for release. */
     virtual void release();
 
-    /** @brief Release the object once the field exits; otherwise start the sound and fade, then follow the grid. */
+    /**
+     * @brief Release the object once the field is suspended; otherwise start the sound and fade, burst the glows once
+     *        the child is live, and release the object when its glows are gone.
+     */
     virtual void update();
 
     u8 unk14[0xC];
-    FieldVec4A unk20;
-    FieldVec4A unk30;
-    FieldListObject* unk40;
-    u8 unk44;
-    u8 unk45_0 : 1;
-    u8 unk45_1 : 1;
+    FieldVec4A position;
+    FieldVec4A angles;
+    FieldListObject* glow_effect;
+    u8 step;
+    u8 release_when_done : 1;
+    u8 silent : 1;
     u8 unk45_2_7 : 6;
     u8 unk46[2];
 };

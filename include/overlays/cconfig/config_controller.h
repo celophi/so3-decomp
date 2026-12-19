@@ -8,7 +8,7 @@ struct ConfigFrameWindow;
 struct ConfigPreviewWindow;
 
 /** Configuration menu controller. Partial: its overrides are still written as free functions. */
-class ConfigController : public FieldClass153E30
+class ConfigController : public FieldMenuController
 {
     public:
         /** @brief Initialize the Field receiver base and clear the controller state. */

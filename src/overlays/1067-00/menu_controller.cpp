@@ -4,29 +4,29 @@
 #include "overlays/1067-00/grid_marker.h"
 #include "overlays/1067-00/menu_controller.h"
 
-void FieldObject153E20::func_00263C70(void* value)
+void FieldObject153E20::set_focus_window(void* value)
 {
-    unk20 = value;
+    focus = value;
 }
 
-void FieldObject153E20::func_00263C80(void* value)
+void FieldObject153E20::set_help_window(void* value)
 {
-    unk24 = value;
+    help = value;
 }
 
-void* FieldObject153E20::func_00263C90() const
+void* FieldObject153E20::get_help_window() const
 {
-    return unk24;
+    return help;
 }
 
 void FieldObject153E20::func_00263CA0(s8 value)
 {
-    unk28 = value;
+    menu_argument = value;
 }
 
 s8 FieldObject153E20::func_00263CB0() const
 {
-    return unk28;
+    return menu_argument;
 }
 
 s32 func_00263CC0(void* object)
@@ -85,31 +85,36 @@ s32 func_00263D70(void* object)
     return 0;
 }
 
-void FieldClass153E30::func_slot5c()
+/** @brief Destroy the cursor grid, release the cursor parker and destroy every window. */
+void FieldMenuController::func_slot5c()
 {
-    if (unk2c != 0)
+    if (cursor_grid != 0)
     {
-        static_cast<FieldGridSelector*>(unk2c)->destroy();
+        static_cast<FieldGridSelector*>(cursor_grid)->destroy();
     }
 
-    if (unk30 != 0)
+    if (cursor_parker != 0)
     {
-        unk30->release();
+        cursor_parker->release();
     }
 
     void* child = 0;
 
-    while (unk14.func_00264650(&child))
+    while (windows.func_00264650(&child))
     {
-        static_cast<FieldClass15AE70*>(child)->func_slot0c();
+        static_cast<FieldMenuWindow*>(child)->func_slot0c();
     }
 }
 
-void FieldClass153E30::func_00263E20(u32 flag)
+/**
+ * @brief Show or hide every widget of every window.
+ * @param flag Visibility flag.
+ */
+void FieldMenuController::func_00263E20(u32 flag)
 {
-    for (FieldListNode* node = unk14.head->next; node != 0; node = node->next)
+    for (FieldListNode* node = windows.head->next; node != 0; node = node->next)
     {
-        static_cast<FieldClass15AE70*>(node->value)->func_slot18(flag, 0x7F);
+        static_cast<FieldMenuWindow*>(node->value)->func_slot18(flag, WINDOW_LIST_ALL);
     }
 }
 
@@ -117,82 +122,101 @@ void func_00263E80(void* object)
 {
 }
 
-void FieldClass153E30::func_00263E90()
+/** @brief Park the cursor once it stops moving, then update every window once they are ready. */
+void FieldMenuController::func_00263E90()
 {
-    if (unk29 == 1)
+    if (park_cursor == 1)
     {
-        FieldGridSelector* grid = static_cast<FieldGridSelector*>(unk2c);
+        FieldGridSelector* grid = static_cast<FieldGridSelector*>(cursor_grid);
 
         if (grid->is_moving() == false)
         {
-            grid->position.x = -128.0f;
-            grid->position.y = -128.0f;
+            grid->position.x = CURSOR_PARK_POSITION;
+            grid->position.y = CURSOR_PARK_POSITION;
             grid->arrived = 1;
             grid->geometry_dirty = 1;
-            unk29 = 0;
+            park_cursor = 0;
         }
     }
 
     if (windows_ready() != false)
     {
-        for (FieldListNode* node = unk14.head->next; node != 0; node = node->next)
+        for (FieldListNode* node = windows.head->next; node != 0; node = node->next)
         {
-            static_cast<FieldClass15AE70*>(node->value)->func_slot5c();
+            static_cast<FieldMenuWindow*>(node->value)->func_slot5c();
         }
     }
 }
 
 /** @brief Perform the default window hook at slot 0x5C. */
-void FieldClass15AE70::func_slot5c()
+void FieldMenuWindow::func_slot5c()
 {
 }
 
-s32 FieldClass153E30::remove_child(void* value)
+/**
+ * @brief Remove a window from the menu and destroy it.
+ * @param value Window to remove.
+ * @return Zero for a null window, otherwise one.
+ */
+s32 FieldMenuController::remove_child(void* value)
 {
     if (value == 0)
     {
         return 0;
     }
 
-    FieldListNode* node = unk14.func_00264600(value, 0);
+    FieldListNode* node = windows.func_00264600(value, 0);
 
     if (node != 0)
     {
-        unk14.func_002644F0(node);
-        static_cast<FieldClass15AE70*>(value)->func_slot0c();
+        windows.func_002644F0(node);
+        static_cast<FieldMenuWindow*>(value)->func_slot0c();
     }
 
     return 1;
 }
 
-s32 FieldClass153E30::add_child(void* value)
+/**
+ * @brief Add a window to the menu.
+ * @param value Window to add.
+ * @return One when a window was supplied, otherwise zero.
+ */
+s32 FieldMenuController::add_child(void* value)
 {
     if (value == 0)
     {
         return 0;
     }
 
-    unk14.func_00264460(value);
+    windows.func_00264460(value);
     return 1;
 }
 
-s32 FieldClass153E30::release_children()
+/**
+ * @brief Destroy every window of the menu.
+ * @return Always one.
+ */
+s32 FieldMenuController::release_children()
 {
     void* child = 0;
 
-    while (unk14.func_00264650(&child))
+    while (windows.func_00264650(&child))
     {
-        static_cast<FieldClass15AE70*>(child)->func_slot0c();
+        static_cast<FieldMenuWindow*>(child)->func_slot0c();
     }
 
     return 1;
 }
 
-s32 FieldClass153E30::func_00264080()
+/**
+ * @brief Delete every window of the menu.
+ * @return Always one.
+ */
+s32 FieldMenuController::func_00264080()
 {
-    FieldClass15AE70* child = 0;
+    FieldMenuWindow* child = 0;
 
-    while (unk14.func_00264650(reinterpret_cast<void**>(&child)))
+    while (windows.func_00264650(reinterpret_cast<void**>(&child)))
     {
         if (child != 0)
         {
@@ -208,56 +232,56 @@ s32 FieldClass153E30::func_00264080()
  * @brief Create the shared cursor grid and the cursor parker, and queue the parker for updates.
  * @return One on success, or zero when an allocation or the parker's cursor fails.
  */
-u8 FieldClass153E30::func_00264110()
+u8 FieldMenuController::func_00264110()
 {
-    unk2c = new (0) FieldGridSelector;
+    cursor_grid = new (0) FieldGridSelector;
 
-    if (unk2c == 0)
+    if (cursor_grid == 0)
     {
         return 0;
     }
 
-    func_0023CEB0(static_cast<FieldObject23CEB0*>(unk2c), -128.0f, -128.0f);
-    FieldGridSelector* grid = static_cast<FieldGridSelector*>(unk2c);
+    snap_grid_to(static_cast<FieldGridSelectorView*>(cursor_grid), CURSOR_PARK_POSITION, CURSOR_PARK_POSITION);
+    FieldGridSelector* grid = static_cast<FieldGridSelector*>(cursor_grid);
     grid->alpha = 64.0f;
     grid->geometry_dirty = 1;
-    unk30 = new (0) FieldClass153270;
+    cursor_parker = new (0) FieldCursorParker;
 
-    if (unk30 == 0)
+    if (cursor_parker == 0)
     {
         return 0;
     }
 
-    if (!(u8)unk30->create_cursor())
+    if (!(u8)cursor_parker->create_cursor())
     {
         return 0;
     }
 
-    g_update_list->append_node(unk30, -1);
+    g_update_list->append_node(cursor_parker, -1);
     return 1;
 }
 
-/** @brief Release the callback receiver through its slot 0x5C handler. */
-void FieldClass153E30::release()
+/** @brief Release the cursor and every window (through func_slot5c). */
+void FieldMenuController::release()
 {
     func_slot5c();
 }
 
-FieldClass153E30::~FieldClass153E30()
+FieldMenuController::~FieldMenuController()
 {
 }
 
-FieldClass153E30::FieldClass153E30()
+FieldMenuController::FieldMenuController()
 {
-    unk20 = 0;
-    unk28 = -128;
-    unk24 = 0;
-    unk2c = 0;
-    unk29 = 0;
-    unk30 = 0;
+    focus = 0;
+    menu_argument = -128;
+    help = 0;
+    cursor_grid = 0;
+    park_cursor = 0;
+    cursor_parker = 0;
 }
 
-FieldClass153EC0::FieldClass153EC0()
+FieldMenuWindowList::FieldMenuWindowList()
 {
     head = new (0) FieldListNode;
 
@@ -270,7 +294,7 @@ FieldClass153EC0::FieldClass153EC0()
     count = 0;
 }
 
-FieldClass153EC0::~FieldClass153EC0()
+FieldMenuWindowList::~FieldMenuWindowList()
 {
     func_00264580();
 

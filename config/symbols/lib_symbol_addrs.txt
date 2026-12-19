@@ -295,14 +295,14 @@ resident_sound_play = 0x00112400; // type:func absolute:True allow_duplicated:Tr
 _dpfgt = 0x001143E0; // type:func absolute:True allow_duplicated:True
 
 __nw__FUii = 0x00100AC0; // type:func
-__ct__16FieldClass15BA90Fv = 0x002F9BB0; // type:func
+__ct__19FieldPanelTransformFv = 0x002F9BB0; // type:func
 
 lib_panel_init_transform__FP8LibPanelf = 0x004C4AB0; // type:func size:0xD4
 func_004C4AB0 = 0x004C4AB0; // type:func absolute:True allow_duplicated:True
 func_4C4AB0 = 0x004C4AB0; // type:func absolute:True allow_duplicated:True
 
 func_004D74F0__13LibUpdateListFPvi = 0x004D74F0; // type:func absolute:True allow_duplicated:True
-__dt__16FieldClass15BA90Fv = 0x002F9A80; // type:func absolute:True allow_duplicated:True
+__dt__19FieldPanelTransformFv = 0x002F9A80; // type:func absolute:True allow_duplicated:True
 
 lib_load_resource_slot__FP12FieldRuntimePv = 0x004656B0; // type:func size:0x2F4
 func_004656B0 = 0x004656B0; // type:func absolute:True allow_duplicated:True
@@ -2967,7 +2967,6 @@ __sinit_init_005074A0.cpp = 0x005074A0; // type:func size:0xB4
 __sinit_init_005074A0.cpp_destructor_chain = 0x005081C0; // size:0xC
 __ct__18LibClass173070LinkFv = 0x0046C080; // type:func size:0x8
 
-// Methods converted from extern "C" functions.
 func_003EF860__Fv = 0x003EF860; // type:func
 func_003EF8A0__Fv = 0x003EF8A0; // type:func
 func_003F1160__14LibClass172120FUcff = 0x003F1160; // type:func
@@ -3358,11 +3357,11 @@ func_00457B20__18LibCharacterRecordFP21LibCharacterEquipment = 0x00457B20; // ty
 func_00458110__18LibCharacterRecordFP21LibCharacterEquipment = 0x00458110; // type:func
 func_00458700__19LibResourceRecordC4FP20LibResourceRecord114i = 0x00458700; // type:func
 func_004588E0__17LibSystemSettingsFv = 0x004588E0; // type:func
-func_0045AE10__16FieldClass1515D0FPCci = 0x0045AE10; // type:func
-func_0045AF10__16FieldClass1515D0FP17FieldShapeOwner18Usi = 0x0045AF10; // type:func
-func_0045B0E0__16FieldClass1515D0Fii = 0x0045B0E0; // type:func
-func_0045B110__FP16FieldClass1515D0P8LibScene = 0x0045B110; // type:func
-func_0045B210__FP16FieldClass1515D0Pv = 0x0045B210; // type:func
+func_0045AE10__18FieldShapeResourceFPCci = 0x0045AE10; // type:func
+func_0045AF10__18FieldShapeResourceFP17FieldShapeOwner18Usi = 0x0045AF10; // type:func
+func_0045B0E0__18FieldShapeResourceFii = 0x0045B0E0; // type:func
+func_0045B110__FP18FieldShapeResourceP8LibScene = 0x0045B110; // type:func
+func_0045B210__FP18FieldShapeResourcePv = 0x0045B210; // type:func
 func_0045B2B0__FP17FieldShapeOwner18i = 0x0045B2B0; // type:func
 func_0045B320__FP17FieldShapeOwner18 = 0x0045B320; // type:func
 func_0045B360__10LibVector4CFPCvPC10LibVector4PC10LibVector4 = 0x0045B360; // type:func
@@ -4033,7 +4032,7 @@ func_004E7250__FP14LibClass175530PC10LibVector4 = 0x004E7250; // type:func
 func_004E7AA0__12LibLightListFP10LibVector4P10LibVector4P10FieldVec4BUiP18LibShadowLightList = 0x004E7AA0; // type:func
 func_004E8510__12LibLightListFP10LibVector4P10FieldVec4BUiP18LibShadowLightList = 0x004E8510; // type:func
 func_004E9290__12LibLightListFv = 0x004E9290; // type:func
-attach_panel__FP16FieldClass15BA90P8LibPanel = 0x002F99F0; // type:func absolute:True
+attach_panel__FP19FieldPanelTransformP8LibPanel = 0x002F99F0; // type:func absolute:True
 g_game_state = 0x001B64F8; // size:0x4 absolute:True
 g_random_seed = 0x001B65B8; // size:0x4 absolute:True
 g_grid_collider = 0x001B6540; // size:0x4 absolute:True

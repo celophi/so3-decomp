@@ -16,12 +16,12 @@ struct FieldState79C;
 struct FieldVec4A;
 struct FieldVec4B;
 
-/** Partial circular-list node keyed by the word at offset 0x54. */
+/** Partial circular-list node with a key, used to search a motion list's nodes by animation key. */
 typedef struct FieldKeyedListNode54
 {
     /**
-     * @brief Find a node whose word at offset 0x54 matches the key, stopping on return to the list head.
-     * @param key Value compared with the word at offset 0x54.
+     * @brief Find a node whose key matches, stopping on return to the list head.
+     * @param key Key to find.
      * @return The first matching node, or null if none matches.
      */
     FieldKeyedListNode54* find_by_key(u32 key);
@@ -29,13 +29,18 @@ typedef struct FieldKeyedListNode54
     u8 unk00[8];
     struct FieldKeyedListNode54* next;
     u8 unk0c[0x48];
-    u32 unk54;
+    u32 key;
 } FieldKeyedListNode54;
 
-/** Partial receiver supplying three components of a packed resource key. */
+/** FieldMotionKeyCallback as its two overrides see it: the actor, the key table, the blend time and the state. */
 typedef struct FieldPackedKeySource
 {
-    u32 func_00202240() const;
+    /**
+     * @brief Pack the key of the animation the callback plays: the state from bit 19, the table's animation id from bit
+     *        16 and the actor's motion set below.
+     * @return Animation key.
+     */
+    u32 animation_key() const;
 
     /**
      * @brief Start the actor's keyed animation from an optional start time, then store the key's parts on the actor.
@@ -44,52 +49,69 @@ typedef struct FieldPackedKeySource
     void on_notify(const float* start);
 
     u8 unk00[8];
-    FieldAnimatedActor* unk08;
-    u16* unk0c;
-    float unk10;
-    u32 unk14;
+    FieldAnimatedActor* actor;
+    u16* next_table;
+    float blend_time;
+    u32 move_state;
 } FieldPackedKeySource;
 
-/** Partial transform receiver with two aligned vectors. */
-typedef struct FieldTransform
+/** FieldAnimatedActor as its stop_motion override sees it: the facing, the velocity and the two speeds. */
+typedef struct FieldAnimatedActorStopView
 {
-    /**
-     * @brief Initialize two aligned vectors and clear related fields.
-     */
-    void init_vectors();
+    /** @brief Stop the actor through FieldActor, then reset the facing and velocity and zero both speeds. */
+    void stop_motion();
 
     u8 unk00[0x1A0];
-    unsigned __int128 unk1a0;
+    unsigned __int128 facing;
     u8 unk1b0[0x10];
-    unsigned __int128 unk1c0;
+    unsigned __int128 velocity;
     u8 unk1d0[0x1D4];
-    u32 unk3a4;
-    u32 unk3a8;
-} FieldTransform;
+    u32 speed;
+    u32 coast_speed;
+} FieldAnimatedActorStopView;
 
-/** Partial state with two adjacent byte flags. */
-typedef struct FieldState3BA
+/** FieldAnimatedActor's animation loading state as the out-of-line start sees it. */
+typedef struct FieldAnimatedActorStartView
 {
     /**
-     * @brief Set the receiver flag after a successful helper call.
-     * @return True if the helper succeeds.
+     * @brief Run the base start, then mark the actor started with its reload state cleared.
+     * @return False when the base start fails.
      */
-    bool func_00203930();
+    bool start();
 
     u8 unk00[0x3BA];
-    u8 unk3ba;
-    u8 unk3bb_0 : 1;
+    u8 next_load_index;
+    u8 motions_pending : 1;
     u8 unk3bb_1_7 : 7;
-} FieldState3BA;
+} FieldAnimatedActorStartView;
 
 typedef unsigned __int128 FieldLocalQword;
 
-/** Sentinel-terminated animation key families. */
-extern const s16 D_301100[];
+/** FieldAnimatedActor::move_state values beyond the walk and run levels. */
+enum FieldMoveState
+{
+    MOVE_STATE_SCRIPTED = 0xFF,
+    MOVE_STATE_REACTION = 0x10000
+};
 
-extern u8 D_3014A0[];
+/** Bits of FieldAnimatedActor::motion_options. */
+enum
+{
+    /** Move a scripted actor by its animation's root step, turned by the actor's rotation. */
+    MOTION_OPTION_ROOT_MOTION = 0x2
+};
 
-extern u8 D_3013A0[];
+/** Animation id (motion key bits 16 and up) of the alternate idle, played when uses_alternate_idle is set. */
+static const u32 MOTION_ALTERNATE_IDLE = 0x20;
+
+/** -2-terminated animation ids every animated actor loads. */
+extern const s16 g_motion_families[];
+
+/** Key table used instead of g_default_key_table when the actor has the alternate idle. */
+extern u8 g_alternate_key_table[];
+
+/** Default key table of a walking actor. */
+extern u8 g_default_key_table[];
 
 /** FieldCallback part with vtable D_150E90 in main data: adds one pure slot and a word. */
 class FieldIdleCallback : public FieldCallback
@@ -97,43 +119,46 @@ class FieldIdleCallback : public FieldCallback
 public:
     FieldIdleCallback()
     {
-        unk04 = 0;
+        move_flags = 0;
     }
 
     /**
-     * @brief Report the implementer's value.
-     * @return A value whose meaning is not yet known.
+     * @brief Report the key of the animation the callback plays.
+     * @return Animation key.
      */
-    virtual u32 func_002006E0() = 0;
+    virtual u32 animation_key() = 0;
 
-    u32 unk04;
+    u32 move_flags;
 };
 
-/** FieldIdleCallback part with vtable D_150E70 in main data: the actor's packed animation key. */
+/**
+ * FieldIdleCallback part with vtable D_150E70 in main data: starts the actor's next walking animation, packed from the
+ * movement state, the key table's animation id and the motion set.
+ */
 class FieldMotionKeyCallback : public FieldIdleCallback
 {
 public:
-    /** @brief Start with no actor and no key word. */
+    /** @brief Start with no actor and no key table. */
     FieldMotionKeyCallback()
     {
         actor = 0;
-        unk0c = 0;
+        next_table = 0;
     }
 
     // Overrides whose bodies are still free functions at the slot addresses (func_00202270, func_00202240).
     virtual void on_notify(void* arg);
 
-    virtual u32 func_002006E0();
+    virtual u32 animation_key();
 
     FieldAnimatedActor* actor;
-    u16* unk0c;
-    float unk10;
-    u32 unk14;
+    u16* next_table;
+    float blend_time;
+    u32 move_state;
 };
 
 /**
- * Partial FieldActor with four more virtual slots, with vtable D_150EB0
- * in main data. Its constructor sets type bit 0x4 in unk78.
+ * FieldActor that plays keyed animations through a motion list and walks with key tables, with vtable D_150EB0 in main
+ * data. Its constructor sets FIELD_TYPE_ANIMATED.
  */
 class FieldAnimatedActor : public FieldActor
 {
@@ -144,7 +169,7 @@ public:
      */
     static void operator delete(void* object);
 
-    /** @brief Set type bit 0x4. */
+    /** @brief Start with no motion list and set FIELD_TYPE_ANIMATED. */
     FieldAnimatedActor();
 
     /** @brief Destroy the object. */
@@ -192,10 +217,10 @@ public:
     virtual void play_idle_motion();
 
     /**
-     * @brief Store the word at offset 0x3B4.
-     * @param value Word to store.
+     * @brief Set the movement state.
+     * @param value Movement state (MOVE_STATE_SCRIPTED hands the actor to its current animation).
      */
-    virtual void func_00200110(u32 value);
+    virtual void set_move_state(u32 value);
 
     /**
      * @brief Look a key up in the actor's current key table.
@@ -208,9 +233,10 @@ public:
     void* find_key(s32 key, u16* value, s32 unused, s32 fallback);
 
     /**
-     * @brief Clear the actor's 0x200 and 0x200000 flags, mark its linked object and enable it.
+     * @brief Take the player off the edge: clear ACTOR_FLAG_ON_EDGE and ACTOR_FLAG_EDGE_CLIMBING, set bit 1 of the edge
+     *        shape's flags and show the models again.
      */
-    void enable_linked_object();
+    void leave_edge();
 
     /**
      * @brief Run the base start, then mark the actor started with its reload state cleared.
@@ -266,26 +292,26 @@ public:
  */
 static inline void bind_motion_target(FieldMotionList* motion, u32 target)
 {
-    motion->unk8c = target;
-    motion->unkb4 |= 0x100;
+    motion->channel_key = target;
+    motion->flags |= MOTION_FLAG_100;
 
-    FieldMotionNode* node = motion->unk7c;
+    FieldMotionNode* node = motion->current;
 
-    if (node && motion->unk8c)
+    if (node && motion->channel_key)
     {
-        if (node->unk14 && motion->unk8c)
+        if (node->animation && motion->channel_key)
         {
-            node->unk28 = lib_animation_find_channel(node->unk14, reinterpret_cast<const void*>(motion->unk8c), 10, 0);
+            node->channel = lib_animation_find_channel(node->animation, reinterpret_cast<const void*>(motion->channel_key), 10, 0);
         }
         else
         {
-            node->unk28 = 0;
+            node->channel = 0;
         }
     }
 }
 
 /**
- * @brief Test bits of an actor's word at offset 0x204.
+ * @brief Test an actor's actor_flags.
  * @param actor Actor to test.
  * @param mask Bits to test.
  * @return One when any bit in mask is set.

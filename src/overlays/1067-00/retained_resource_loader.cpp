@@ -9,7 +9,7 @@
 #include "main/utility.h"
 #include "overlays/lib/heap_probe.h"
 
-/** 0x5C-byte zeroed record stored in the resident entry table under key 0x9525090. */
+/** 0x5C-byte zeroed record stored in the resident entry table under key 0x9525090, which lib frees again. */
 struct FieldEntry291B80
 {
     u8 unk00[0x5C];
@@ -19,7 +19,7 @@ struct FieldEntry291B80
  * @brief Allocate a zeroed record and store it in the resident entry table.
  * @return The entry table's store result.
  */
-u32 func_00291B80()
+u32 create_field_block_entry()
 {
     FieldEntry291B80* entry = ::new (0) FieldEntry291B80;
     memset_guess(entry, 0, sizeof(FieldEntry291B80));
@@ -33,7 +33,7 @@ inline FieldContextResourceLoader::~FieldContextResourceLoader()
 }
 
 /** @brief Destroy the loader. */
-FieldClass157240::~FieldClass157240()
+FieldInventionInfoLoader::~FieldInventionInfoLoader()
 {
 }
 
@@ -41,17 +41,17 @@ FieldClass157240::~FieldClass157240()
  * @brief Mark the field context busy once, then start reads only while the field is idle.
  * @param cancel_request One requests cancellation; zero advances loading.
  */
-void FieldClass157240::update_requests(s32 cancel_request)
+void FieldInventionInfoLoader::update_requests(s32 cancel_request)
 {
-    if (!unk4c)
+    if (!paused_preload)
     {
-        g_field_context_ref->context->loader->policy_pending = 1;
-        unk4c = 1;
+        g_field_context_ref->context->loader->preload_paused = 1;
+        paused_preload = 1;
     }
 
     switch (request_state)
     {
-    case 0:
+    case FIELD_REQUEST_IDLE:
     {
         if (cancel_request)
         {
@@ -87,12 +87,12 @@ void FieldClass157240::update_requests(s32 cancel_request)
     }
 
     case 2:
-        request_state = 5;
+        request_state = FIELD_REQUEST_COMPLETE;
         break;
     default:
         FieldSceneResourceLoader::update_requests(cancel_request);
         break;
-    case 5:
+    case FIELD_REQUEST_COMPLETE:
         break;
     }
 }
@@ -109,12 +109,12 @@ void FieldSceneResourceLoader::func_00291E60()
     {
         FieldCallback* owner = this;
         u32 submitted_byte_count = record->byte_capacity;
-        resident_queue_resource_request(g_resource_queue, record->file_key, (void*)record->buffer_address(), 0x80000000, unk28, owner, submitted_byte_count, 0,
+        resident_queue_resource_request(g_resource_queue, record->file_key, (void*)record->buffer_address(), FIELD_RESOURCE_READ_TAG, unk28, owner, submitted_byte_count, 0,
                                         1);
         u32 byte_count = record->byte_capacity;
         u32 buffer_address = record->buffer_address();
-        record->request_address = resident_find_resource_request(g_resource_queue, record->file_key, buffer_address, 0x80000000, byte_count, 0);
-        request_state = 1;
+        record->request_address = resident_find_resource_request(g_resource_queue, record->file_key, buffer_address, FIELD_RESOURCE_READ_TAG, byte_count, 0);
+        request_state = FIELD_REQUEST_READING;
         callback_ready = 0;
     }
 }
@@ -130,7 +130,7 @@ void FieldSceneResourceLoader::func_00291FD0()
         return;
     }
 
-    if (request_state == 1)
+    if (request_state == FIELD_REQUEST_READING)
     {
         if (field_records_blocked())
         {
@@ -141,7 +141,7 @@ void FieldSceneResourceLoader::func_00291FD0()
         u32 byte_count = record->byte_capacity;
         u32 buffer_address = record->buffer_address();
 
-        if (resident_find_resource_request(g_resource_queue, record->file_key, buffer_address, 0x80000000, byte_count, 0))
+        if (resident_find_resource_request(g_resource_queue, record->file_key, buffer_address, FIELD_RESOURCE_READ_TAG, byte_count, 0))
         {
             return;
         }
@@ -158,11 +158,11 @@ void FieldSceneResourceLoader::func_00291FD0()
 
         if (current_request >= request_count)
         {
-            request_state = 5;
+            request_state = FIELD_REQUEST_COMPLETE;
         }
         else
         {
-            request_state = 0;
+            request_state = FIELD_REQUEST_IDLE;
         }
     }
 
@@ -212,7 +212,7 @@ void FieldSceneResourceLoader::func_00292260(s32 cancel_request)
 {
     switch (request_state)
     {
-    case 0:
+    case FIELD_REQUEST_IDLE:
         if (!cancel_request && requests)
         {
             FlushCache(0);
@@ -228,7 +228,7 @@ void FieldSceneResourceLoader::func_00292260(s32 cancel_request)
         }
 
         break;
-    case 1:
+    case FIELD_REQUEST_READING:
         if (cancel_request == 1)
         {
             for (s32 i = 0; i < request_count; i++)
@@ -236,10 +236,10 @@ void FieldSceneResourceLoader::func_00292260(s32 cancel_request)
                 FieldSceneResourceRequest* record = &requests[i];
                 u32 byte_count = record->byte_capacity;
                 u32 buffer_address = record->buffer_address();
-                resident_cancel_resource_requests(g_resource_queue, record->file_key, buffer_address, 0x80000000, byte_count, 0);
+                resident_cancel_resource_requests(g_resource_queue, record->file_key, buffer_address, FIELD_RESOURCE_READ_TAG, byte_count, 0);
             }
 
-            request_state = 9;
+            request_state = FIELD_REQUEST_CANCELLED;
         }
         else
         {
@@ -247,21 +247,21 @@ void FieldSceneResourceLoader::func_00292260(s32 cancel_request)
             u32 byte_count = record->byte_capacity;
             u32 buffer_address = record->buffer_address();
 
-            if (!resident_find_resource_request(g_resource_queue, record->file_key, buffer_address, 0x80000000, byte_count, 0) && !field_records_blocked())
+            if (!resident_find_resource_request(g_resource_queue, record->file_key, buffer_address, FIELD_RESOURCE_READ_TAG, byte_count, 0) && !field_records_blocked())
             {
                 on_notify(0);
             }
         }
 
         break;
-    case 9:
+    case FIELD_REQUEST_CANCELLED:
         if (!cancel_request)
         {
             start_current_read();
         }
 
         break;
-    case 10:
+    case FIELD_REQUEST_RECLAIMING:
     {
         bool done = true;
         FieldSceneResourceRequest* records = requests;
@@ -271,7 +271,7 @@ void FieldSceneResourceLoader::func_00292260(s32 cancel_request)
             FieldSceneResourceRequest* record = &records[i];
             u32 byte_count = record->byte_capacity;
             u32 buffer_address = record->buffer_address();
-            record->request_address = resident_find_resource_request(g_resource_queue, record->file_key, buffer_address, 0x80000000, byte_count, 0);
+            record->request_address = resident_find_resource_request(g_resource_queue, record->file_key, buffer_address, FIELD_RESOURCE_READ_TAG, byte_count, 0);
 
             if (record->request_address)
             {
@@ -292,13 +292,13 @@ void FieldSceneResourceLoader::func_00292260(s32 cancel_request)
             }
 
             current_request = 0;
-            request_state = 0;
+            request_state = FIELD_REQUEST_IDLE;
         }
 
         break;
     }
 
-    case 7:
+    case FIELD_REQUEST_REMOVING:
     {
         bool done = true;
         FieldSceneResourceRequest* record = requests;
@@ -307,7 +307,7 @@ void FieldSceneResourceLoader::func_00292260(s32 cancel_request)
         {
             u32 byte_count = record->byte_capacity;
             u32 buffer_address = record->buffer_address();
-            record->request_address = resident_find_resource_request(g_resource_queue, record->file_key, buffer_address, 0x80000000, byte_count, 0);
+            record->request_address = resident_find_resource_request(g_resource_queue, record->file_key, buffer_address, FIELD_RESOURCE_READ_TAG, byte_count, 0);
 
             if (record->request_address)
             {
@@ -344,7 +344,7 @@ s32 FieldSceneResourceLoader::func_00292770()
 
     switch (request_state)
     {
-    case 1:
+    case FIELD_REQUEST_READING:
     {
         for (s32 i = 0; i < request_count; i++)
         {
@@ -354,17 +354,17 @@ s32 FieldSceneResourceLoader::func_00292770()
             {
                 u32 byte_count = record->byte_capacity;
                 u32 buffer_address = record->buffer_address();
-                resident_cancel_resource_requests(g_resource_queue, record->file_key, buffer_address, 0x80000000, byte_count, 0);
+                resident_cancel_resource_requests(g_resource_queue, record->file_key, buffer_address, FIELD_RESOURCE_READ_TAG, byte_count, 0);
             }
         }
 
-        request_state = 10;
+        request_state = FIELD_REQUEST_RECLAIMING;
         break;
     }
 
-    case 10:
+    case FIELD_REQUEST_RECLAIMING:
         break;
-    case 9:
+    case FIELD_REQUEST_CANCELLED:
         if (field_records_blocked())
         {
             break;
@@ -387,7 +387,7 @@ s32 FieldSceneResourceLoader::func_00292770()
             records[i].release_buffer();
         }
 
-        request_state = 0;
+        request_state = FIELD_REQUEST_IDLE;
         current_request = 0;
         break;
     }
@@ -424,7 +424,7 @@ s32 FieldSceneResourceLoader::func_00292A20()
 {
     switch (request_state)
     {
-    case 1:
+    case FIELD_REQUEST_READING:
     {
         FieldSceneResourceRequest* record = requests;
 
@@ -436,18 +436,18 @@ s32 FieldSceneResourceLoader::func_00292A20()
             {
                 u32 byte_count = entry->byte_capacity;
                 u32 buffer_address = entry->buffer_address();
-                resident_cancel_resource_requests(g_resource_queue, entry->file_key, buffer_address, 0x80000000, byte_count, 0);
+                resident_cancel_resource_requests(g_resource_queue, entry->file_key, buffer_address, FIELD_RESOURCE_READ_TAG, byte_count, 0);
             }
         }
 
-        request_state = 7;
+        request_state = FIELD_REQUEST_REMOVING;
         break;
     }
-    case 9:
-    case 10:
-        request_state = 7;
+    case FIELD_REQUEST_CANCELLED:
+    case FIELD_REQUEST_RECLAIMING:
+        request_state = FIELD_REQUEST_REMOVING;
         break;
-    case 7:
+    case FIELD_REQUEST_REMOVING:
         break;
     default:
         release();
@@ -489,7 +489,7 @@ void FieldLateFlag30::func_00292BE0()
  * @param mode Nonzero for the library allocator, zero for the resident allocator.
  * @return Allocated buffer, or null when allocation or recovery fails after at most eight attempts.
  */
-void* FieldListObject::func_00292C30(u32 size, s32 mode)
+void* FieldListObject::allocate_loader_buffer(u32 size, s32 mode)
 {
     FieldResourceLoaderList* manager = static_cast<FieldResourceLoaderList*>(owner);
 

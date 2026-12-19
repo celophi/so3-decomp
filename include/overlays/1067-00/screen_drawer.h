@@ -6,15 +6,15 @@
 class FieldMenuDisplay;
 class LibCameraContext;
 
-/** Owner of a display context whose byte at 0x09 reports readiness, with vtable D_159AA0 in main data. */
+/** The 640x224 display the field menus draw on, plus what the field had before it was swapped in. */
 class FieldMenuDisplay
 {
 public:
     LibCameraContext* display;
-    u32 unk04;
-    u8 unk08;
-    u8 unk09;
-    u32 unk0c;
+    u32 field_camera;
+    u8 mode_done;
+    u8 menu_display_ready;
+    u32 saved_heap;
 
     /** @brief Start with no display and every state clear. */
     FieldMenuDisplay();

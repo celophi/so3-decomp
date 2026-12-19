@@ -12,6 +12,20 @@ class LibTransform;
 
 typedef FieldStatusModelWindow FieldStatus14;
 
+/** FieldStatusModelWindow::status: the steps from requesting the model resources to releasing the model. */
+enum FieldModelWindowStatus
+{
+    MODEL_WINDOW_IDLE = 0,
+    MODEL_WINDOW_LOADING = 1,
+    MODEL_WINDOW_DECODING = 2,
+    MODEL_WINDOW_BUILDING = 3,
+    MODEL_WINDOW_READY = 4,
+    MODEL_WINDOW_RELEASING = 5,
+    MODEL_WINDOW_RELEASED = 6,
+    MODEL_WINDOW_FAILED = 7,
+    MODEL_WINDOW_CANCELLING = 8
+};
+
 /**
  * @brief Orbit the preview camera around the window's model and aim it at an offset point.
  * @param object Model window containing the camera and its look-at transform.
@@ -21,7 +35,7 @@ typedef FieldStatusModelWindow FieldStatus14;
  * @param side Sideways offset of the look-at point.
  * @param height Vertical offset of the look-at point, inverted before use.
  */
-void func_002FD2E0(FieldStatus14* object, float distance, float pitch, float yaw, float side, float height);
+void orbit_model_camera(FieldStatus14* object, float distance, float pitch, float yaw, float side, float height);
 
 /**
  * @brief Build the window's model scenes and animations from the loaded resources.
@@ -36,7 +50,10 @@ s32 build_model_scenes(FieldStatus14* object);
  */
 void decode_next_block(FieldStatus14* object);
 
-/** Status window with an owned transform/display object. */
+/**
+ * Model preview window: loads a model and up to four animations from one or two resources, builds their scenes and
+ * shows them through its own camera orbiting the model.
+ */
 class FieldStatusModelWindow : public FieldListObject
 {
 public:
@@ -70,38 +87,38 @@ public:
     void release_model();
 
     s16 status;
-    u8 unk16;
-    u8 unk17;
+    u8 decode_stage;
+    u8 decode_block;
     u8 unk18[4];
-    u32 unk1c;
-    u32 unk20;
-    u8* unk24;
-    u8* unk28;
-    u8* unk2c[4];
-    LibScene* unk3c;
-    LibScene* unk40;
-    LibAnimation* unk44[4];
-    LibTransformOwner* unk54;
-    u8 unk58;
-    s8 unk59;
-    s8 unk5a;
-    u8 unk5b;
-    u8 unk5c;
+    u32 first_buffer_address;
+    u32 second_buffer_address;
+    u8* scene_data;
+    u8* linked_scene_data;
+    u8* animation_data[4];
+    LibScene* scene;
+    LibScene* linked_scene;
+    LibAnimation* animations[4];
+    LibTransformOwner* root_transform;
+    u8 second_animations;
+    s8 scene_count;
+    s8 animation_count;
+    u8 animating;
+    u8 orbiting;
     u8 display_attached;
     u8 unk5e[2];
     float rotation;
-    float values[5];
-    float unk78;
+    float orbit[5];
+    float animation_length;
     u8 unk7c[4];
-    LibVector4 unk80;
-    LibVector4 unk90;
+    LibVector4 model_position;
+    LibVector4 model_orientation;
     LibListObject* display;
     LibListObject* previous_display;
     u8 unka8[8];
-    LibTransform member;
-    u8 unk2c0;
+    LibTransform look_at_target;
+    u8 animation_set;
     u8 unk2c1[3];
-    float unk2c4;
+    float animation_frame;
     u8 unk2c8[8];
 };
 

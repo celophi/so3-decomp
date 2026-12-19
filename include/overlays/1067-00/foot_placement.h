@@ -22,25 +22,25 @@ public:
     FieldFootPlacement(FieldCharacterActor* owner, const char* foot_name, const char* toe_name, const char* step_name);
 
     /**
-     * @brief Track the foot against the ground and, while planted, hold the foot and toe where the step marker's
-     * channel says.
-     * @param planted Nonzero to probe the ground under the foot; zero to follow the step marker.
+     * @brief Track whether the foot has lifted off or landed, then either probe the ground under it and keep the
+     * planted point, or hold the foot and toe where they were while the step marker's channel says the foot is down.
+     * @param probe_ground Nonzero to probe the ground under the foot; zero to follow the step marker.
      * @return One when the foot was pulled up onto a slope, otherwise zero.
      */
-    s32 update(s32 planted);
+    s32 update(s32 probe_ground);
 
-    /** @brief Move both targets back to the origin and clear the first flag. */
+    /** @brief Move the planted point and the second target back to the origin and forget the planted point. */
     void reset_targets()
     {
-        unk00 = FieldVec4B(0.0f, 0.0f, 0.0f, 1.0f);
+        planted_point = FieldVec4B(0.0f, 0.0f, 0.0f, 1.0f);
         unk10 = FieldVec4B(0.0f, 0.0f, 0.0f, 1.0f);
-        unk30_0 = 0;
+        planted_point_valid = 0;
     }
 
-    FieldVec4B unk00;
+    FieldVec4B planted_point;
     FieldVec4B unk10;
     FieldVec4B unk20;
-    u8 unk30_0 : 1;
+    u8 planted_point_valid : 1;
     u8 unk30_1_7 : 7;
     u8 unk31[0xF];
     FieldCharacterActor* actor;
@@ -56,15 +56,15 @@ public:
     float unk90;
     float ground_height;
     float step_distance;
-    float unk9c;
-    float unka0;
-    float unka4;
+    float lift_hold;
+    float land_hold;
+    float height_offset;
     u32 unka8;
-    u8 unkac_0 : 1;
-    u8 unkac_1 : 1;
-    u8 unkac_2 : 1;
-    u8 unkac_3 : 1;
-    u8 unkac_4 : 1;
+    u8 just_lifted : 1;
+    u8 lifted : 1;
+    u8 just_landed : 1;
+    u8 landed : 1;
+    u8 holding_step : 1;
     u8 unkac_5_7 : 3;
     u8 unkad[3];
 };

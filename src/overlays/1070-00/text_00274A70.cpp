@@ -314,7 +314,7 @@ void func_002757F0(void* object, const void* source)
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00274A70", func_00275830);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00274A70", __ct__16FieldClass156E80Fv);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00274A70", __ct__17FieldGlowParticleFv);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00274A70", func_00275E20);
 

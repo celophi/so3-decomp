@@ -31,9 +31,9 @@ public:
     /** @brief Destroy the inherited actor. */
     virtual ~FieldNamedActorBase();
 
-    u32 unk4c0;
-    char unk4c4[17];
-    u8 unk4d5;
+    u32 settings;
+    char name[17];
+    u8 hit_sound_count;
 };
 
 /** Actor created by the native 0x0024C0B0 constructor. */
@@ -67,10 +67,10 @@ public:
      * @param duration Duration setting.
      * @return One when found, zero otherwise.
      */
-    s32 bind_resident_object(const char* name, float first, u32 mask, float duration);
+    s32 bind_scene_entry(const char* name, float first, u32 mask, float duration);
 
-    u8 unk4e0[0xB2];
-    u8 unk592;
+    u8 fade_start_color[0xB2];
+    u8 saved_mesh_flag;
 };
 
 /** Partial owner of two deferred-release queues. */
@@ -121,7 +121,7 @@ struct FieldDeferredQueues
 struct FieldContextResourceManagers
 {
     u8 unk00[0x2C];
-    FieldResourceList14* resources;
+    FieldArchiveListView* resources;
     void* unk30;
     void* callbacks;
 };
@@ -164,252 +164,256 @@ struct FieldResidentTimer90
 struct FieldScriptCursorS8 { u8 pad[0x548]; s8* current; };
 struct FieldScriptCursorU32
 {
-    s32 func_001F2420();
-
     /**
-     * @brief Queue a FieldClass1527B0 command with the operand word on the selected object.
+     * @brief Turn the player's outline on or off in five seconds, as the operand's bit 0 says.
      * @return Always one.
      */
-    s32 func_001F2750();
+    s32 arm_player_outline();
 
     /**
-     * @brief Wait while the selected callback or a matching byte-buffer loader requires suspension.
+     * @brief Queue a draw-layer change on the selected actor.
+     * @return Always one.
+     */
+    s32 queue_set_draw_layers();
+
+    /**
+     * @brief Wait until the resource loader with the operand key has finished.
      * @return Zero while waiting, otherwise one.
      */
-    s32 func_001F29A0();
+    s32 wait_for_resource_loader();
 
     /**
-     * @brief Queue a FieldClass1527D0 command with the operand word on the selected object.
+     * @brief Queue a change of the selected actor's current model node.
      * @return Always one.
      */
-    s32 func_001F2F30();
+    s32 queue_select_model_node();
 
     /**
      * @brief Move the selected actor to a keyed object's position and heading, optionally syncing their animation frames.
      * @return Always one.
      */
-    s32 func_001F3020();
+    s32 snap_to_object();
 
     /**
      * @brief Queue a packed byte command on the selected object.
      * @param count Number of operand words; the mask defaults to 3 without a second word.
      * @return Always one.
      */
-    s32 func_001F31D0(u32 count);
+    s32 queue_packed_bytes(u32 count);
 
     /**
-     * @brief Queue a FieldClass152830 command with the operand word on the selected object.
+     * @brief Queue giving the selected named actor the operand break flag.
      * @return Always one.
      */
-    s32 func_001F32F0();
+    s32 queue_set_break_flag();
 
     /**
      * @brief Queue a transform restore on the selected object's command list.
      * @return Always one.
      */
-    s32 func_001F3AD0();
+    s32 queue_restore_transform();
 
     /**
-     * @brief Queue a FieldClass152870 command with the operand word on the selected object.
+     * @brief Queue a change of the cell the selected actor's eye blend shows.
      * @return Always one.
      */
-    s32 func_001F3BA0();
+    s32 queue_set_face_cell();
 
     /**
-     * @brief Queue a FieldClass152890 command with four scalars and a converted word on the selected object.
+     * @brief Queue an eye blend coordinate move with four goals and a frame count on the selected actor.
      * @return Always one.
      */
-    s32 func_001F3C70();
+    s32 queue_move_face_coordinates();
 
     /**
      * @brief Queue an attach-to-keyed-object command on the selected object.
      * @param count Number of operand words; without a name the name is cleared.
      * @return Always one.
      */
-    s32 func_001F3DE0(u32 count);
+    s32 queue_attach_actor(u32 count);
 
     /**
-     * @brief Queue a FieldClass1528D0 command with the operand word on the selected object.
+     * @brief Queue storing the operand word as the selected character's right foot.
      * @return Always one.
      */
-    s32 func_001F3F20();
+    s32 queue_set_right_foot();
 
     /**
-     * @brief Queue a FieldClass1528F0 command with the operand word on the selected object.
+     * @brief Queue storing the operand word as the selected character's left foot.
      * @return Always one.
      */
-    s32 func_001F3FF0();
+    s32 queue_set_left_foot();
 
     /**
      * @brief Clear the selected actor's animation key and second command list, then reset its state.
      * @return Always one.
      */
-    s32 func_001F40C0();
+    s32 restart_idle_motion();
 
     /**
-     * @brief Queue a FieldClass152910 command on the selected object.
+     * @brief Queue the selected actor's idle animation.
      * @return Always one.
      */
-    s32 func_001F4120();
+    s32 queue_idle_animation_command();
 
     /**
      * @brief Queue a FieldWaitThenReactCommand reaction command on the selected object.
      * @return Always one.
      */
-    s32 func_001F41D0();
+    s32 queue_wait_then_react();
 
     /**
-     * @brief Queue a FieldClass152950 command with four operand words on the selected object.
+     * @brief Queue a volume and voice change of the sound with an id on the selected actor.
      * @return Always one.
      */
-    s32 func_001F4280();
+    s32 queue_change_sound();
 
     /**
-     * @brief Queue a FieldClass152970 command with two operand words on the selected object.
+     * @brief Queue stopping the sound with an id on the selected actor.
      * @return Always one.
      */
-    s32 func_001F43B0();
+    s32 queue_stop_sound();
 
     /**
-     * @brief Queue a FieldClass152990 command with five operand words and an optional name on the selected object.
+     * @brief Queue a sound with five operand words and an optional name on the selected actor.
      * @param count Number of operand words.
      * @return Always one.
      */
-    s32 func_001F44A0(u32 count);
+    s32 queue_play_sound(u32 count);
 
     /**
-     * @brief Queue a FieldClass1529B0 rate command on the selected object.
+     * @brief Queue an eye blend mode and rate change on the selected actor.
      * @param count Number of operand words.
      * @return Always one.
      */
-    s32 func_001F4640(u32 count);
+    s32 queue_set_eye_blend_mode(u32 count);
 
     /**
-     * @brief Set the selected actor's word at offset 0x5C0, or reset it and set its two bytes.
+     * @brief Set the selected character's step sound, or clear it and set its ground kind and sound bank.
      * @param count Number of operand words.
      * @return Always one.
      */
-    s32 func_001F4770(u32 count);
+    s32 set_step_sound(u32 count);
 
     /**
-     * @brief Queue a FieldClass1529D0 command with a word and two scalars on the selected object.
+     * @brief Queue two scalars for one of the selected actor's face morphs.
      * @return Always one.
      */
-    s32 func_001F4880();
+    s32 queue_set_face_morph();
 
     /**
-     * @brief Queue a FieldClass1529F0 command with a word and a vector on the selected object.
+     * @brief Queue a follow of the object with a key, at an offset, on the selected actor.
      * @return Always one.
      */
-    s32 func_001F4A40();
+    s32 queue_follow_object();
 
     /**
-     * @brief Queue a FieldClass152A10 command on the selected object, defaulting its scalar to the object's.
+     * @brief Queue an intensity fade on the selected light actor, defaulting the target to its initial intensity.
      * @param count Number of operand words.
      * @return Always one.
      */
-    s32 func_001F4B60(u32 count);
+    s32 queue_fade_light_intensity(u32 count);
 
     /**
-     * @brief Queue a FieldFlagPushCommand push command on the selected object.
+     * @brief Queue holding the selected rigid body asleep, or letting it go with an optional push.
      * @param count Number of operand words.
      * @return Always one.
      */
-    s32 func_001F4CF0(u32 count);
+    s32 queue_hold_body(u32 count);
 
     /**
-     * @brief Queue a FieldResetMotionCommand command with the operand flags on the selected object.
+     * @brief Queue breaking the selected named actor, or resetting its pose, as the operand flags say.
      * @return Always one.
      */
-    s32 func_001F4E60();
+    s32 queue_break_named_actor();
 
     /**
-     * @brief Queue a FieldClass152A70 command with the operand word on the selected object.
+     * @brief Queue a motion set change on the selected actor.
      * @return Always one.
      */
-    s32 func_001F4F30();
+    s32 queue_select_motion_set();
 
     /**
-     * @brief Queue a FieldClass152A90 command on the selected object; a zero duration becomes effectively endless.
+     * @brief Queue look-at settings on the selected actor; a zero reach becomes effectively endless.
      * @param count Number of operand words.
      * @return Always one.
      */
-    s32 func_001F5000(u32 count);
+    s32 queue_look_at(u32 count);
 
     /**
-     * @brief Queue a FieldClass152AD0 command on the selected object.
+     * @brief Queue a wait for the selected actor's colour fade.
      * @return Always one.
      */
-    s32 func_001F51B0();
+    s32 queue_wait_color_fade();
 
     /**
-     * @brief Queue a FieldClass152AF0 colour fade on the selected object.
+     * @brief Queue a colour fade on the selected actor.
      * @param count Number of operand words; fewer than three starts from the object's colour.
      * @return Always one.
      */
-    s32 func_001F5260(u32 count);
+    s32 queue_color_fade(u32 count);
 
     /**
-     * @brief Queue a FieldClass152B50 command with the optional operand word on the selected object.
+     * @brief Queue closing the first door the selected actor drives near it, with an optional close sound.
      * @param count Number of operand words.
      * @return Always one.
      */
-    s32 func_001F5650(u32 count);
+    s32 queue_close_nearby_door(u32 count);
 
     /**
-     * @brief Queue a FieldClass152B70 command on the selected object.
+     * @brief Queue a wait while the selected actor is still going through a door.
      * @return Always one.
      */
-    s32 func_001F5730();
+    s32 queue_wait_door();
 
     /**
-     * @brief Queue a FieldClass152B90 command with the optional operand word on the selected object.
+     * @brief Queue having the selected actor drive the nearest free door.
      * @param count Number of operand words.
      * @return Always one.
      */
-    s32 func_001F57E0(u32 count);
+    s32 queue_drive_nearest_door(u32 count);
 
     /**
-     * @brief Queue a FieldClass152BB0 command with the operand word on the selected object.
+     * @brief Queue a touch script change on the selected actor.
      * @return Always one.
      */
-    s32 func_001F58C0();
+    s32 queue_set_touch_script();
 
     /**
-     * @brief Queue a FieldClass152BD0 command with the operand word on the selected object.
+     * @brief Queue a talk script change on the selected actor.
      * @return Always one.
      */
-    s32 func_001F5990();
+    s32 queue_set_talk_script();
 
     /**
-     * @brief Queue a FieldClass152B10 command on the selected object.
+     * @brief Queue a wait for the selected actor to land.
      * @return Always one.
      */
-    s32 func_001F5A60();
+    s32 queue_wait_landing();
 
     /**
-     * @brief Queue a FieldClass152B30 command with an angle in degrees and two scalars on the selected object.
+     * @brief Queue a jump with a heading in degrees, a fall speed and a forward speed on the selected actor.
      * @return Always one.
      */
-    s32 func_001F5B10();
+    s32 queue_jump();
 
     /**
-     * @brief Queue a FieldClass152BF0 command on the selected object.
+     * @brief Queue a restart of the selected actor's idle command list.
      * @return Always one.
      */
-    s32 func_001F5C70();
+    s32 queue_restart_idle_commands();
 
     /**
-     * @brief Queue a FieldSetTimerCommand timer command on the selected object's second command list.
+     * @brief Queue a delay on the selected actor's idle command list.
      * @return Always one.
      */
-    s32 func_001F5D20();
+    s32 queue_idle_delay();
 
     /**
-     * @brief Queue a FieldClass152C10 command on the selected object.
+     * @brief Queue a wait for the selected actor's idle command list.
      * @return Always one.
      */
-    s32 func_001F5E20();
+    s32 queue_wait_idle_commands();
 
     /**
      * @brief Clear the selected actor's second list, then queue one command per five operand words that adds an
@@ -417,91 +421,91 @@ struct FieldScriptCursorU32
      * @param count Number of operand words.
      * @return Zero while the actor is busy or has no animation list, otherwise one.
      */
-    s32 func_001F5FB0(u32 count);
+    s32 queue_start_animation(u32 count);
 
     /**
-     * @brief Queue a FieldClass152AB0 command with a word, a flag and an optional scalar on the selected object.
+     * @brief Queue setting or clearing actor features with a mask, a flag and an optional scalar on the selected actor.
      * @param count Number of operand words.
      * @return Always one.
      */
-    s32 func_001F6270(u32 count);
+    s32 queue_set_actor_features(u32 count);
 
     /**
-     * @brief Queue a FieldClass152CB0 command with optional scalars and point list on the selected object.
+     * @brief Queue an enemy behavior with optional scalars and point list on the selected actor.
      * @param count Number of operand words.
      * @return Always one.
      */
-    s32 func_001F63A0(u32 count);
+    s32 queue_enemy_behavior(u32 count);
 
     /**
-     * @brief Queue a FieldClass152CD0 move-to-point command on the selected object.
+     * @brief Queue a scale change over a duration on the selected actor.
      * @return Always one.
      */
-    s32 func_001F65A0();
+    s32 queue_scale();
 
     /**
-     * @brief Queue a FieldClass152CF0 command with a word, a duration and an optional vector on the selected object.
+     * @brief Queue a turn toward the object with a key, with a duration and an optional offset, on the selected actor.
      * @param count Number of operand words.
      * @return Always one.
      */
-    s32 func_001F66D0(u32 count);
+    s32 queue_face_object(u32 count);
 
     /**
      * @brief Queue a FieldTurnCommand turn towards a heading or a direction on the selected object.
      * @param count Number of operand words; two selects the heading form.
      * @return Always one.
      */
-    s32 func_001F6870(u32 count);
+    s32 queue_turn(u32 count);
 
     /**
-     * @brief Queue a FieldClass152D30 timed command on the selected object.
+     * @brief Queue a move speed change on the selected actor; the operand is per hour and is converted to per frame.
      * @return Always one.
      */
-    s32 func_001F6B30();
+    s32 queue_set_move_speed();
 
     /**
-     * @brief Queue a FieldSetVectorCommand command with three integer components on the selected object.
+     * @brief Queue a move to a position with three integer components on the selected actor.
      * @return Always one.
      */
-    s32 func_001F6C50();
+    s32 queue_set_position();
 
     /**
      * @brief Queue a FieldSelectEventCommand command with the operand offset on the selected object.
      * @return Always one.
      */
-    s32 func_001F6D40();
+    s32 queue_select_event();
 
     /**
      * @brief Queue a FieldMovementModeCommand mode command with the parameters its mode uses on the selected object.
      * @param count Number of operand words.
      * @return Always one.
      */
-    s32 func_001F6E10(u32 count);
+    s32 queue_movement_mode(u32 count);
 
     /**
      * @brief Queue a FieldWaitMovementCommand command with the optional operand flags on the selected object.
      * @param count Number of operand words.
      * @return Always one.
      */
-    s32 func_001F72A0(u32 count);
+    s32 queue_wait_movement(u32 count);
 
     /**
-     * @brief Queue a FieldClass152C50 command with the operand byte on the selected object.
+     * @brief Queue setting the repeat mode of the selected actor's motion track.
      * @return Always one.
      */
-    s32 func_001F73A0();
+    s32 queue_set_track_repeat_mode();
 
     /**
      * @brief Create a FieldEnemyActor actor unless its event flag is set or a previously selected actor is waiting.
      * @param count Number of operands supplied; a ninth operand selects the event flag.
      * @return Zero while the previous actor is waiting, otherwise one.
      */
-    s32 func_001F87F0(u32 count);
+    s32 create_enemy_actor(u32 count);
 
     u8 unk00[0x14];
-    float unk14;
+    float delay;
     u8 unk18[0x408];
-    u32 unk420;
+    u32 active_packet;
     u8 unk424[0x124];
     u32* current;
 };
@@ -510,43 +514,43 @@ struct FieldScriptCursorU32
 struct FieldActorCommandState
 {
     u8 unk00[0x60];
-    FieldVec4A unk60;
+    FieldVec4A initial_color;
     u8 unk70[0x1D];
-    u8 unk8d_0 : 1;
-    u8 unk8d_1 : 1;
+    u8 transform_locked : 1;
+    u8 keep_unloaded : 1;
     u8 unk8d_2_7 : 6;
     u8 unk8e[0x36];
     FieldCommandList commands;
     u8 unk140[0x244];
-    FieldUpdateList* unk384;
+    FieldUpdateList* idle_commands;
     u8 unk388[8];
-    float unk390;
+    float initial_intensity;
     u8 unk394[0x16C];
     FieldObject* unk500[24];
     u8 unk560[0x30];
     u8 unk590_0_6 : 7;
     u8 unk590_7 : 1;
     u8 unk591[0x33];
-    u8 unk5c4;
+    u8 move_mode;
     u8 unk5c5[8];
-    u8 unk5cd_0 : 1;
-    u8 unk5cd_1 : 1;
-    u8 unk5cd_2 : 1;
-    u8 unk5cd_3 : 1;
+    u8 follows_track : 1;
+    u8 steer_blocked : 1;
+    u8 is_streamed : 1;
+    u8 load_requested : 1;
     u8 unk5cd_4_7 : 4;
 
     /**
-     * @brief Test the command-wait flags.
-     * @return True when bit two is clear or bit three is set.
+     * @brief Test whether the actor counts as present: it isn't streamed, or its load was requested.
+     * @return True when the actor isn't streamed or its load was requested.
      */
-    bool test_unk5cd() const
+    bool is_resident() const
     {
-        if (!unk5cd_2)
+        if (!is_streamed)
         {
             return true;
         }
 
-        if (unk5cd_3)
+        if (load_requested)
         {
             return true;
         }
@@ -555,14 +559,10 @@ struct FieldActorCommandState
     }
 };
 
-struct FieldContext18F2420 { u8 unk00[0x18]; void* target; };
-struct FieldFloatA4 { u8 pad[0xA4]; float value; };
-struct FieldPair57C { u8 pad[0x57C]; FieldFloatA4* first; FieldFloatA4* second; };
-struct FieldFloat1F8 { u8 pad[0x1F8]; float value; };
-struct FieldByte5C8 { u8 pad[0x5C8]; u8 value; };
-struct FieldFlags208 { u8 pad[0x208]; u32 flags; };
+struct FieldFootValue { u8 pad[0xA4]; float value; };
+struct FieldActorFeet { u8 pad[0x57C]; FieldFootValue* left; FieldFootValue* right; };
 struct FieldScriptVec { u8 pad[0x428]; float x; float y; float z; u32 flags; };
-struct FieldSourceVec { u8 pad[0x20]; float x; float y; float z; u8 rest[0x44]; u32 flags; };
+struct FieldSourceVec { u8 pad[0x20]; float x; float y; float z; u8 rest[0x44]; u32 object_id; };
 struct FieldRecord20 {
     u32 unk0;
     u32 value4;
@@ -611,11 +611,11 @@ static inline bool field_actor_commands_pending()
 
         FieldObject* actor = static_cast<FieldObject*>(node);
 
-        if (actor->type_flags & 8)
+        if (actor->type_flags & FIELD_TYPE_CHARACTER)
         {
             FieldActorCommandState* state = (FieldActorCommandState*)actor;
 
-            if (state->test_unk5cd() && state->commands.is_finished())
+            if (state->is_resident() && state->commands.is_finished())
             {
                 return true;
             }
@@ -641,14 +641,14 @@ static inline u32 field_record_buffer_address(FieldRecord20* record)
 }
 
 /** @brief Destroy the callback object. */
-FieldClass150630::~FieldClass150630()
+FieldDisplayEffectRequest::~FieldDisplayEffectRequest()
 {
 }
 
 /** @brief Apply the packed callback fields, then unlink and release this object. */
-void FieldClass150630::update()
+void FieldDisplayEffectRequest::update()
 {
-    g_display_manager->set_display_effect(g_display, unk18 != 0, unk19 != 0, unk1a != 0, unk1c, 0xFFFFFF);
+    g_display_manager->set_display_effect(g_display, enabled != 0, unk19 != 0, unk1a != 0, level, 0xFFFFFF);
     lib_object_detach_owner(this);
     release();
 }
@@ -657,45 +657,50 @@ void FieldClass150630::update()
  * @brief Report this object's default list kind.
  * @return Always 16.
  */
-s32 FieldClass150630::get_default_list_kind()
+s32 FieldDisplayEffectRequest::get_default_list_kind()
 {
     return 16;
 }
 
 /** @brief Unlink the callback and add it to the resident queue. */
-void FieldClass150630::release()
+void FieldDisplayEffectRequest::release()
 {
     lib_object_detach_owner(this);
     resident_enqueue_object(g_resident_release_queues, this);
 }
 
 /** @brief Destroy the queue object. */
-FieldClass150650::~FieldClass150650()
+FieldWaitActorCommandsTask::~FieldWaitActorCommandsTask()
 {
 }
 
 /** @brief Unlink and add this object to the resident queue. */
-void FieldClass150650::release()
+void FieldWaitActorCommandsTask::release()
 {
     lib_object_detach_owner(this);
     resident_enqueue_object(g_resident_release_queues, this);
 }
 
-s32 func_001F2070(FieldScriptCursorF32* cursor)
+/**
+ * @brief Store the script float in both of the selected actor's foot placements.
+ * @param cursor Script operands.
+ * @return Always one.
+ */
+s32 set_foot_value(FieldScriptCursorF32* cursor)
 {
-    FieldPair57C* pair = (FieldPair57C*)reinterpret_cast<FieldScriptContext*>(cursor)->find_owner();
+    FieldActorFeet* feet = (FieldActorFeet*)reinterpret_cast<FieldScriptContext*>(cursor)->find_owner();
     float value = *cursor->current;
-    pair->first->value = value;
-    pair->second->value = value;
+    feet->left->value = value;
+    feet->right->value = value;
     return 1;
 }
 
 /**
- * @brief Apply the script setting to each listed object with type bit 0x20.
+ * @brief Show or hide the models of every enemy actor, as the operand's bit 0 says.
  * @param cursor Script operands.
  * @return Always one.
  */
-s32 apply_flag_to_selected(FieldScriptCursorU32* cursor)
+s32 set_enemy_models_visible(FieldScriptCursorU32* cursor)
 {
     FieldListLinks* head = (FieldListLinks*)g_field_context_ref->context->object_manager;
     FieldListLinks* current = head;
@@ -711,7 +716,7 @@ s32 apply_flag_to_selected(FieldScriptCursorU32* cursor)
 
         FieldObject* object = static_cast<FieldObject*>(current);
 
-        if (object->type_flags & 0x20)
+        if (object->type_flags & FIELD_TYPE_ENEMY)
         {
             object->set_models_visible((*cursor->current & 1) != 0);
         }
@@ -725,32 +730,32 @@ s32 apply_flag_to_selected(FieldScriptCursorU32* cursor)
  * @param cursor Script operands and channel selection.
  * @return Always one.
  */
-s32 queue_selected_channel(FieldScriptCursorU32* cursor)
+s32 queue_entry_fast_forward(FieldScriptCursorU32* cursor)
 {
     reinterpret_cast<FieldScriptContext*>(cursor)->find_owner();
     float value = *(float*)cursor->current++;
     u32 flags = *cursor->current;
-    FieldClass150F50* object = new(0) FieldClass150F50;
+    FieldEntryFastForwardRequest* object = new(0) FieldEntryFastForwardRequest;
 
     if (object == 0)
     {
-        cursor->unk14 = 1.0f;
+        cursor->delay = 1.0f;
         return 1;
     }
 
-    object->unk14 = (cursor->unk420 >> 16) & 0xFFFF;
-    object->unk18 = value;
-    object->unk1c = flags;
+    object->object_id = (cursor->active_packet >> 16) & 0xFFFF;
+    object->ticks = value;
+    object->flags = flags;
     g_update_list->append_node(object, -1);
     return 1;
 }
 
 /**
- * @brief Apply and store the script setting for each listed object with type bit 0x20.
+ * @brief Show or hide every enemy actor, as the operand's bit 0 says.
  * @param cursor Script operands.
  * @return Always one.
  */
-s32 apply_flag_to_each_selected(FieldScriptCursorU32* cursor)
+s32 set_enemies_visible(FieldScriptCursorU32* cursor)
 {
     FieldListLinks* head = (FieldListLinks*)g_field_context_ref->context->object_manager;
     FieldListLinks* current = head;
@@ -766,7 +771,7 @@ s32 apply_flag_to_each_selected(FieldScriptCursorU32* cursor)
 
         FieldObject* object = static_cast<FieldObject*>(current);
 
-        if (object->type_flags & 0x20)
+        if (object->type_flags & FIELD_TYPE_ENEMY)
         {
             object->set_visible((*cursor->current & 1) != 0, 1);
         }
@@ -776,18 +781,18 @@ s32 apply_flag_to_each_selected(FieldScriptCursorU32* cursor)
 }
 
 /**
- * @brief Queue the resource-key setting on the selected object's command list.
+ * @brief Queue enabling or disabling a named scene entry of the selected actor.
  * @param cursor Script operands and object selection.
  * @return Always one.
  */
-s32 queue_resource_key(FieldScriptCursorU32* cursor)
+s32 queue_enable_scene_entry(FieldScriptCursorU32* cursor)
 {
     FieldActorCommandState* owner = (FieldActorCommandState*)reinterpret_cast<FieldScriptContext*>(cursor)->find_owner();
-    FieldResourceKeyCommand* object = new FieldResourceKeyCommand((*cursor->current & 1) != 0, cursor->current + 1);
+    FieldEnableSceneEntryCommand* object = new FieldEnableSceneEntryCommand((*cursor->current & 1) != 0, cursor->current + 1);
 
     if (object == 0)
     {
-        cursor->unk14 = 1.0f;
+        cursor->delay = 1.0f;
         return 1;
     }
 
@@ -795,38 +800,47 @@ s32 queue_resource_key(FieldScriptCursorU32* cursor)
     return 1;
 }
 
-s32 func_001F23E0(FieldScriptCursorF32* cursor)
+/**
+ * @brief Set the selected actor's turn duration scale.
+ * @param cursor Script operands.
+ * @return Always one.
+ */
+s32 set_turn_duration_scale(FieldScriptCursorF32* cursor)
 {
-    FieldFloat1F8* state = (FieldFloat1F8*)reinterpret_cast<FieldScriptContext*>(cursor)->find_owner();
-    state->value = *cursor->current;
+    FieldActor* actor = (FieldActor*)reinterpret_cast<FieldScriptContext*>(cursor)->find_owner();
+    actor->turn_duration_scale = *cursor->current;
     return 1;
 }
 
-s32 FieldScriptCursorU32::func_001F2420()
+/**
+ * @brief Turn the player's outline on or off in five seconds, as the operand's bit 0 says.
+ * @return Always one.
+ */
+s32 FieldScriptCursorU32::arm_player_outline()
 {
-    FieldContext18F2420* context = (FieldContext18F2420*)g_field_context_ref->context;
+    void* player = g_field_context_ref->context->player;
 
-    if (context->target != 0)
+    if (player != 0)
     {
-        func_00220150(context->target, (*current & 1) != 0);
+        arm_outline(player, (*current & 1) != 0);
     }
 
     return 1;
 }
 
 /**
- * @brief Queue the target word on the selected object's command list.
+ * @brief Queue a light mask change on the selected actor.
  * @param cursor Script operands and object selection.
  * @return Always one.
  */
-s32 queue_script_word(FieldScriptCursorU32* cursor)
+s32 queue_set_light_mask(FieldScriptCursorU32* cursor)
 {
     FieldActorCommandState* owner = (FieldActorCommandState*)reinterpret_cast<FieldScriptContext*>(cursor)->find_owner();
-    FieldStoreWordCommand* object = new FieldStoreWordCommand(*cursor->current);
+    FieldSetLightMaskCommand* object = new FieldSetLightMaskCommand(*cursor->current);
 
     if (object == 0)
     {
-        cursor->unk14 = 1.0f;
+        cursor->delay = 1.0f;
         return 1;
     }
 
@@ -846,7 +860,7 @@ s32 queue_script_float(FieldScriptCursorU32* cursor)
 
     if (object == 0)
     {
-        cursor->unk14 = 1.0f;
+        cursor->delay = 1.0f;
         return 1;
     }
 
@@ -887,17 +901,17 @@ s32 fill_actor_resource_slots(FieldScriptCursorU32* cursor, u32 count)
 }
 
 /**
- * @brief Queue a FieldClass1527B0 command with the operand word on the selected object.
+ * @brief Queue a draw-layer change on the selected actor.
  * @return Always one.
  */
-s32 FieldScriptCursorU32::func_001F2750()
+s32 FieldScriptCursorU32::queue_set_draw_layers()
 {
     FieldActorCommandState* owner = (FieldActorCommandState*)reinterpret_cast<FieldScriptContext*>(this)->find_owner();
-    FieldClass1527B0* command = new FieldClass1527B0(*current);
+    FieldSetDrawLayersCommand* command = new FieldSetDrawLayersCommand(*current);
 
     if (command == 0)
     {
-        unk14 = 1.0f;
+        delay = 1.0f;
         return 1;
     }
 
@@ -917,13 +931,13 @@ s32 remove_resource_entries(FieldScriptCursorU32* cursor, u32 count)
 
     if (queues->has_pending())
     {
-        cursor->unk14 = 1.0f;
+        cursor->delay = 1.0f;
         return 0;
     }
 
     u32 key = *cursor->current++;
     FieldContextResourceManagers* context = (FieldContextResourceManagers*)g_field_context_ref->context;
-    FieldResourceList14* resources = context->resources;
+    FieldArchiveListView* resources = context->resources;
 
     if (count > 1)
     {
@@ -939,21 +953,21 @@ s32 remove_resource_entries(FieldScriptCursorU32* cursor, u32 count)
     }
     else if (key != 0xFFFFFFFF)
     {
-        release_node_by_key(context->callbacks, key, 0);
+        remove_loader_by_key(context->callbacks, key, 0);
     }
 
     return 1;
 }
 
 /**
- * @brief Wait while the selected callback or a matching byte-buffer loader requires suspension.
+ * @brief Wait until the resource loader with the operand key has finished.
  * @return Zero while waiting, otherwise one.
  */
-s32 FieldScriptCursorU32::func_001F29A0()
+s32 FieldScriptCursorU32::wait_for_resource_loader()
 {
     u32 key = *current;
     FieldContextResourceManagers* context = (FieldContextResourceManagers*)g_field_context_ref->context;
-    u8 status = callback_state_for_key(context->callbacks, key, 0);
+    u8 status = loader_state_for_key(context->callbacks, key, 0);
 
     switch (status)
     {
@@ -971,12 +985,12 @@ s32 FieldScriptCursorU32::func_001F29A0()
                 break;
             }
 
-            FieldClass152270* loader = static_cast<FieldClass152270*>(node);
+            FieldRangeLoader* loader = static_cast<FieldRangeLoader*>(node);
             u8 kind = loader->get_load_kind();
 
-            if (!kind && key == loader->unk38)
+            if (!kind && key == loader->key)
             {
-                unk14 = 1.0f;
+                delay = 1.0f;
                 return 0;
             }
         }
@@ -999,12 +1013,12 @@ s32 FieldScriptCursorU32::func_001F29A0()
                 break;
             }
 
-            FieldClass152270* loader = static_cast<FieldClass152270*>(node);
+            FieldRangeLoader* loader = static_cast<FieldRangeLoader*>(node);
             u8 kind = loader->get_load_kind();
 
-            if (!kind && key == loader->unk38)
+            if (!kind && key == loader->key)
             {
-                unk14 = 1.0f;
+                delay = 1.0f;
                 return 0;
             }
         }
@@ -1012,7 +1026,7 @@ s32 FieldScriptCursorU32::func_001F29A0()
 
         break;
     default:
-        unk14 = 1.0f;
+        delay = 1.0f;
         return 0;
     }
 
@@ -1036,15 +1050,15 @@ s32 create_resource_loader(FieldScriptCursorU32* cursor)
 }
 
 /** @brief Release the scene-resource records and destroy the inherited loader. */
-FieldClass152270::~FieldClass152270()
+FieldRangeLoader::~FieldRangeLoader()
 {
     release_requests();
 }
 
 /** @brief Construct the common resource-loader state and clear its scene descriptor. */
-FieldClass152270::FieldClass152270()
+FieldRangeLoader::FieldRangeLoader()
 {
-    unk3c = 0;
+    range = 0;
     load_kind = 4;
 }
 
@@ -1085,27 +1099,27 @@ s32 func_001F2EB0(FieldScriptCursorU32* cursor, u32 count)
     return 1;
 }
 
-s32 func_001F2EE0(void* object) { return 1; }
+s32 ignore_script_command(void* object) { return 1; }
 
-s32 func_001F2EF0(FieldScriptCursorS8* cursor)
+s32 set_actor_dangling_slots(FieldScriptCursorS8* cursor)
 {
     void* state = reinterpret_cast<FieldScriptContext*>(cursor)->find_owner();
-    func_00232090((FieldObject232090*)state, *cursor->current);
+    set_dangling_slot_count((FieldCharacterSlotsView*)state, *cursor->current);
     return 1;
 }
 
 /**
- * @brief Queue a FieldClass1527D0 command with the operand word on the selected object.
+ * @brief Queue a change of the selected actor's current model node.
  * @return Always one.
  */
-s32 FieldScriptCursorU32::func_001F2F30()
+s32 FieldScriptCursorU32::queue_select_model_node()
 {
     FieldActorCommandState* owner = (FieldActorCommandState*)reinterpret_cast<FieldScriptContext*>(this)->find_owner();
-    FieldClass1527D0* command = new FieldClass1527D0(*current);
+    FieldSelectModelNodeCommand* command = new FieldSelectModelNodeCommand(*current);
 
     if (command == 0)
     {
-        unk14 = 1.0f;
+        delay = 1.0f;
         return 1;
     }
 
@@ -1117,7 +1131,7 @@ s32 FieldScriptCursorU32::func_001F2F30()
  * @brief Move the selected actor to a keyed object's position and heading, optionally syncing their animation frames.
  * @return Always one.
  */
-s32 FieldScriptCursorU32::func_001F3020()
+s32 FieldScriptCursorU32::snap_to_object()
 {
     FieldAnimatedActor* actor = (FieldAnimatedActor*)reinterpret_cast<FieldScriptContext*>(this)->find_owner();
     u32 key = *current++;
@@ -1128,27 +1142,38 @@ s32 FieldScriptCursorU32::func_001F3020()
     actor->set_position(&other->position);
     set_rotation_and_facing(actor, &other->rotation, 0.0f);
 
-    if ((flags & 1) && (actor->type_flags & 8) && (other->type_flags & 8))
+    if ((flags & 1) && (actor->type_flags & FIELD_TYPE_CHARACTER) && (other->type_flags & FIELD_TYPE_CHARACTER))
     {
-        FieldMotionNode* source = other->motion_list->unk7c;
-        FieldMotionNode* target = actor->motion_list->unk7c;
-        float length = source->unk14->unk64;
-        target->unk2c = field_wrap(source->unk2c, length);
+        FieldMotionNode* source = other->motion_list->current;
+        FieldMotionNode* target = actor->motion_list->current;
+        float length = source->animation->unk64;
+        target->frame = field_wrap(source->frame, length);
     }
 
     return 1;
 }
 
-s32 func_001F3120(FieldScriptCursorS32* cursor, u32 count)
+/**
+ * @brief Load an alternative model for each operand on the selected character, or release its attached resources
+ * when the first operand is -1.
+ * @param cursor Script operands.
+ * @param count Number of operand words.
+ * @return Always one.
+ */
+s32 load_alternative_models(FieldScriptCursorS32* cursor, u32 count)
 {
-    void* state = reinterpret_cast<FieldScriptContext*>(cursor)->find_owner();
+    void* actor = reinterpret_cast<FieldScriptContext*>(cursor)->find_owner();
 
-    if (*cursor->current == -1) {
-        release_attached_resources(static_cast<FieldCharacterActor*>(state));
-    } else {
-        for (u32 i = 0; i < count; ++i) {
-            s32 value = *cursor->current++;
-            load_alternative_model(static_cast<FieldCharacterActor*>(state), value);
+    if (*cursor->current == -1)
+    {
+        release_attached_resources(static_cast<FieldCharacterActor*>(actor));
+    }
+    else
+    {
+        for (u32 i = 0; i < count; ++i)
+        {
+            s32 model = *cursor->current++;
+            load_alternative_model(static_cast<FieldCharacterActor*>(actor), model);
         }
     }
 
@@ -1160,7 +1185,7 @@ s32 func_001F3120(FieldScriptCursorS32* cursor, u32 count)
  * @param count Number of operand words; the mask defaults to 3 without a second word.
  * @return Always one.
  */
-s32 FieldScriptCursorU32::func_001F31D0(u32 count)
+s32 FieldScriptCursorU32::queue_packed_bytes(u32 count)
 {
     FieldActorCommandState* owner = (FieldActorCommandState*)reinterpret_cast<FieldScriptContext*>(this)->find_owner();
     u32 value = *current++;
@@ -1175,7 +1200,7 @@ s32 FieldScriptCursorU32::func_001F31D0(u32 count)
 
     if (command == 0)
     {
-        unk14 = 1.0f;
+        delay = 1.0f;
         return 1;
     }
 
@@ -1184,17 +1209,17 @@ s32 FieldScriptCursorU32::func_001F31D0(u32 count)
 }
 
 /**
- * @brief Queue a FieldClass152830 command with the operand word on the selected object.
+ * @brief Queue giving the selected named actor the operand break flag.
  * @return Always one.
  */
-s32 FieldScriptCursorU32::func_001F32F0()
+s32 FieldScriptCursorU32::queue_set_break_flag()
 {
     FieldActorCommandState* owner = (FieldActorCommandState*)reinterpret_cast<FieldScriptContext*>(this)->find_owner();
-    FieldClass152830* command = new FieldClass152830(*current);
+    FieldSetBreakFlagCommand* command = new FieldSetBreakFlagCommand(*current);
 
     if (command == 0)
     {
-        unk14 = 1.0f;
+        delay = 1.0f;
         return 1;
     }
 
@@ -1206,10 +1231,10 @@ s32 FieldScriptCursorU32::func_001F32F0()
  * Light with vtable D_150670 in main data, created by the script command at 0x1F33E0. Its transform slots point at
  * this overlay's copies.
  */
-class FieldClass150670 : public LibLight
+class FieldScriptLight : public LibLight
 {
 public:
-    virtual ~FieldClass150670();
+    virtual ~FieldScriptLight();
 
     /**
      * @brief Allocate through the Lib heap.
@@ -1393,31 +1418,31 @@ public:
  */
 s32 FieldScriptCommandState::create_light_actor()
 {
-    FieldAttachedActor* actor = new FieldAttachedActor;
+    FieldLightActor* actor = new FieldLightActor;
 
     if (!actor)
     {
         return 1;
     }
 
-    LibLight* light = new FieldClass150670;
+    LibLight* light = new FieldScriptLight;
 
     if (!light)
     {
         return 1;
     }
 
-    actor->object_id = *unk548++;
+    actor->object_id = *current++;
     LibVector4 position;
-    position.x = (float)(s32)*unk548++;
-    position.y = (float)(s32)*unk548++;
-    position.z = (float)(s32)*unk548++;
+    position.x = (float)(s32)*current++;
+    position.y = (float)(s32)*current++;
+    position.z = (float)(s32)*current++;
     light->set_translation_vector(&position);
-    light->kind = *(const u8*)unk548;
-    light->unk28b = *unk548++ >> 8;
+    light->kind = *(const u8*)current;
+    light->unk28b = *current++ >> 8;
     field_light_update_attenuation(light);
-    light->mask = *unk548++;
-    u32 flags = *unk548++;
+    light->mask = *current++;
+    u32 flags = *current++;
 
     if (flags & 0x1)
     {
@@ -1482,25 +1507,25 @@ s32 FieldScriptCommandState::create_light_actor()
         light->unk28c = 0;
     }
 
-    light->color.w = *(const float*)unk548++;
-    u32 color = *unk548++;
+    light->color.w = *(const float*)current++;
+    u32 color = *current++;
     light->color.x = (float)(color & 0xFF) / 255.0f;
     light->color.y = (float)((color >> 8) & 0xFF) / 255.0f;
     light->color.z = (float)((color >> 16) & 0xFF) / 255.0f;
-    float near = *(const float*)unk548++;
-    light->unk268 = *(const float*)unk548++;
+    float near = *(const float*)current++;
+    light->unk268 = *(const float*)current++;
     field_light_update_attenuation(light);
-    float range = *(const float*)unk548++;
-    light->unk284 = *(const float*)unk548++;
-    light->cone_angle = *(const float*)unk548++;
+    float range = *(const float*)current++;
+    light->unk284 = *(const float*)current++;
+    light->cone_angle = *(const float*)current++;
     func_004C9BA0(light);
-    light->unk278 = *(const float*)unk548++;
+    light->unk278 = *(const float*)current++;
     func_004C9BA0(light);
     light->unk274 = near;
     light->unk27c = range;
     field_light_update_attenuation(light);
     g_light_list->append_node(light, -1);
-    actor->unk3a0 = light;
+    actor->light = light;
     actor->bind_transform(light);
     ((LibUpdateList*)g_field_context_ref->context->object_manager)->append_node(actor, -1);
     return 1;
@@ -1584,7 +1609,7 @@ inline LibLookAtTransform::~LibLookAtTransform()
  * @brief Queue a transform restore on the selected object's command list.
  * @return Always one.
  */
-s32 FieldScriptCursorU32::func_001F3AD0()
+s32 FieldScriptCursorU32::queue_restore_transform()
 {
     FieldActorCommandState* owner = (FieldActorCommandState*)reinterpret_cast<FieldScriptContext*>(this)->find_owner();
     FieldRestoreTransformCommand* command = new FieldRestoreTransformCommand(*current);
@@ -1593,30 +1618,31 @@ s32 FieldScriptCursorU32::func_001F3AD0()
 }
 
 /**
- * @brief Queue a FieldClass152870 command with the operand word on the selected object.
+ * @brief Queue a change of the cell the selected actor's eye blend shows.
  * @return Always one.
  */
-s32 FieldScriptCursorU32::func_001F3BA0()
+s32 FieldScriptCursorU32::queue_set_face_cell()
 {
     FieldActorCommandState* owner = (FieldActorCommandState*)reinterpret_cast<FieldScriptContext*>(this)->find_owner();
-    FieldClass152870* command = new FieldClass152870(*current);
+    FieldSetFaceCellCommand* command = new FieldSetFaceCellCommand(*current);
     owner->commands.append_node(command, -1);
     return 1;
 }
 
 /**
- * @brief Queue a FieldClass152890 command with four scalars and a converted word on the selected object.
+ * @brief Queue an eye blend coordinate move with four goals and a frame count on the selected actor.
  * @return Always one.
  */
-s32 FieldScriptCursorU32::func_001F3C70()
+s32 FieldScriptCursorU32::queue_move_face_coordinates()
 {
     FieldActorCommandState* owner = (FieldActorCommandState*)reinterpret_cast<FieldScriptContext*>(this)->find_owner();
-    float first = *(float*)current++;
-    float second = *(float*)current++;
-    float third = *(float*)current++;
-    float fourth = *(float*)current++;
-    float fifth = *current;
-    FieldClass152890* command = new FieldClass152890(first, second, third, fourth, fifth);
+    float second_x = *(float*)current++;
+    float second_y = *(float*)current++;
+    float first_x = *(float*)current++;
+    float first_y = *(float*)current++;
+    float frames = *current;
+    FieldMoveFaceCoordinatesCommand* command =
+        new FieldMoveFaceCoordinatesCommand(second_x, second_y, first_x, first_y, frames);
     owner->commands.append_node(command, -1);
     return 1;
 }
@@ -1626,12 +1652,12 @@ s32 FieldScriptCursorU32::func_001F3C70()
  * @param count Number of operand words; without a name the name is cleared.
  * @return Always one.
  */
-s32 FieldScriptCursorU32::func_001F3DE0(u32 count)
+s32 FieldScriptCursorU32::queue_attach_actor(u32 count)
 {
     FieldObject* owner = (FieldObject*)reinterpret_cast<FieldScriptContext*>(this)->find_owner();
     u32 key = *current++;
 
-    if (owner->type_flags & 0x2000)
+    if (owner->type_flags & FIELD_TYPE_TRACK)
     {
         key |= 0x80000000;
     }
@@ -1642,25 +1668,25 @@ s32 FieldScriptCursorU32::func_001F3DE0(u32 count)
 }
 
 /**
- * @brief Queue a FieldClass1528D0 command with the operand word on the selected object.
+ * @brief Queue storing the operand word as the selected character's right foot.
  * @return Always one.
  */
-s32 FieldScriptCursorU32::func_001F3F20()
+s32 FieldScriptCursorU32::queue_set_right_foot()
 {
     FieldActorCommandState* owner = (FieldActorCommandState*)reinterpret_cast<FieldScriptContext*>(this)->find_owner();
-    FieldClass1528D0* command = new FieldClass1528D0(*current);
+    FieldSetRightFootCommand* command = new FieldSetRightFootCommand(*current);
     owner->commands.append_node(command, -1);
     return 1;
 }
 
 /**
- * @brief Queue a FieldClass1528F0 command with the operand word on the selected object.
+ * @brief Queue storing the operand word as the selected character's left foot.
  * @return Always one.
  */
-s32 FieldScriptCursorU32::func_001F3FF0()
+s32 FieldScriptCursorU32::queue_set_left_foot()
 {
     FieldActorCommandState* owner = (FieldActorCommandState*)reinterpret_cast<FieldScriptContext*>(this)->find_owner();
-    FieldClass1528F0* command = new FieldClass1528F0(*current);
+    FieldSetLeftFootCommand* command = new FieldSetLeftFootCommand(*current);
     owner->commands.append_node(command, -1);
     return 1;
 }
@@ -1669,10 +1695,10 @@ s32 FieldScriptCursorU32::func_001F3FF0()
  * @brief Clear the selected actor's animation key and second command list, then reset its state.
  * @return Always one.
  */
-s32 FieldScriptCursorU32::func_001F40C0()
+s32 FieldScriptCursorU32::restart_idle_motion()
 {
     FieldCharacterActor* actor = (FieldCharacterActor*)reinterpret_cast<FieldScriptContext*>(this)->find_owner();
-    actor->saved_motion.unk54 = -1;
+    actor->saved_motion.key = -1;
 
     if (actor->idle_commands != 0)
     {
@@ -1684,13 +1710,13 @@ s32 FieldScriptCursorU32::func_001F40C0()
 }
 
 /**
- * @brief Queue a FieldClass152910 command on the selected object.
+ * @brief Queue the selected actor's idle animation.
  * @return Always one.
  */
-s32 FieldScriptCursorU32::func_001F4120()
+s32 FieldScriptCursorU32::queue_idle_animation_command()
 {
     FieldActorCommandState* owner = (FieldActorCommandState*)reinterpret_cast<FieldScriptContext*>(this)->find_owner();
-    FieldClass152910* command = new FieldClass152910;
+    FieldQueueIdleAnimationCommand* command = new FieldQueueIdleAnimationCommand;
     owner->commands.append_node(command, -1);
     return 1;
 }
@@ -1699,7 +1725,7 @@ s32 FieldScriptCursorU32::func_001F4120()
  * @brief Queue a FieldWaitThenReactCommand reaction command on the selected object.
  * @return Always one.
  */
-s32 FieldScriptCursorU32::func_001F41D0()
+s32 FieldScriptCursorU32::queue_wait_then_react()
 {
     FieldActorCommandState* owner = (FieldActorCommandState*)reinterpret_cast<FieldScriptContext*>(this)->find_owner();
     FieldWaitThenReactCommand* command = new FieldWaitThenReactCommand;
@@ -1708,48 +1734,48 @@ s32 FieldScriptCursorU32::func_001F41D0()
 }
 
 /**
- * @brief Queue a FieldClass152950 command with four operand words on the selected object.
+ * @brief Queue a volume and voice change of the sound with an id on the selected actor.
  * @return Always one.
  */
-s32 FieldScriptCursorU32::func_001F4280()
+s32 FieldScriptCursorU32::queue_change_sound()
 {
     FieldActorCommandState* owner = (FieldActorCommandState*)reinterpret_cast<FieldScriptContext*>(this)->find_owner();
-    u32 first = *current++;
-    u32 second = *current++;
-    u32 third = *current++;
-    u32 fourth = *current++;
-    FieldClass152950* command = new FieldClass152950(first, second, third, fourth);
+    u32 id = *current++;
+    u32 volume = *current++;
+    u32 command5 = *current++;
+    u32 argument = *current++;
+    FieldChangeSoundCommand* command = new FieldChangeSoundCommand(id, volume, command5, argument);
     owner->commands.append_node(command, -1);
     return 1;
 }
 
 /**
- * @brief Queue a FieldClass152970 command with two operand words on the selected object.
+ * @brief Queue stopping the sound with an id on the selected actor.
  * @return Always one.
  */
-s32 FieldScriptCursorU32::func_001F43B0()
+s32 FieldScriptCursorU32::queue_stop_sound()
 {
     FieldActorCommandState* owner = (FieldActorCommandState*)reinterpret_cast<FieldScriptContext*>(this)->find_owner();
-    u32 first = *current++;
-    u32 second = *current++;
-    FieldClass152970* command = new FieldClass152970(first, second);
+    u32 id = *current++;
+    u32 mode = *current++;
+    FieldStopSoundCommand* command = new FieldStopSoundCommand(id, mode);
     owner->commands.append_node(command, -1);
     return 1;
 }
 
 /**
- * @brief Queue a FieldClass152990 command with five operand words and an optional name on the selected object.
+ * @brief Queue a sound with five operand words and an optional name on the selected actor.
  * @param count Number of operand words.
  * @return Always one.
  */
-s32 FieldScriptCursorU32::func_001F44A0(u32 count)
+s32 FieldScriptCursorU32::queue_play_sound(u32 count)
 {
     FieldActorCommandState* owner = (FieldActorCommandState*)reinterpret_cast<FieldScriptContext*>(this)->find_owner();
-    u32 first = *current++;
-    u32 second = *current++;
-    u32 third = *current++;
-    u32 fourth = *current++;
-    u32 fifth = *current++;
+    u32 id = *current++;
+    u32 sound = *current++;
+    u32 volume = *current++;
+    u32 low = *current++;
+    u32 value = *current++;
     const char* name = 0;
 
     if (count > 5)
@@ -1757,163 +1783,182 @@ s32 FieldScriptCursorU32::func_001F44A0(u32 count)
         name = (const char*)current;
     }
 
-    FieldClass152990* command = new FieldClass152990(first, second, third, fourth, fifth, name);
+    FieldPlaySoundCommand* command = new FieldPlaySoundCommand(id, sound, volume, low, value, name);
     owner->commands.append_node(command, -1);
     return 1;
 }
 
 /**
- * @brief Queue a FieldClass1529B0 rate command on the selected object.
+ * @brief Queue an eye blend mode and rate change on the selected actor.
  * @param count Number of operand words.
  * @return Always one.
  */
-s32 FieldScriptCursorU32::func_001F4640(u32 count)
+s32 FieldScriptCursorU32::queue_set_eye_blend_mode(u32 count)
 {
     FieldActorCommandState* owner = (FieldActorCommandState*)reinterpret_cast<FieldScriptContext*>(this)->find_owner();
     float rate = *(float*)current++;
     s32 mode = *current++;
     float target = count > 2 ? *(float*)current : 0.0f;
-    FieldClass1529B0* command = new FieldClass1529B0(rate, mode, target);
+    FieldSetEyeBlendModeCommand* command = new FieldSetEyeBlendModeCommand(rate, mode, target);
     owner->commands.append_node(command, -1);
     return 1;
 }
 
 /**
- * @brief Set the selected actor's word at offset 0x5C0, or reset it and set its two bytes.
+ * @brief Set the selected character's step sound, or clear it and set its ground kind and sound bank.
  * @param count Number of operand words.
  * @return Always one.
  */
-s32 FieldScriptCursorU32::func_001F4770(u32 count)
+s32 FieldScriptCursorU32::set_step_sound(u32 count)
 {
     FieldCharacterActor* actor = (FieldCharacterActor*)reinterpret_cast<FieldScriptContext*>(this)->find_owner();
 
-    if (actor == 0 || !(actor->type_flags & 8))
+    if (actor == 0 || !(actor->type_flags & FIELD_TYPE_CHARACTER))
     {
         return 1;
     }
 
-    s32 first = *current++;
-    s32 second = *current++;
-    s32 word = -1;
+    s32 ground_kind = *current++;
+    s32 sound_bank = *current++;
+    s32 sound = -1;
 
     if (count > 2)
     {
-        word = *current;
+        sound = *current;
     }
 
-    if (word != -1)
+    if (sound != -1)
     {
-        actor->step_sound = word;
+        actor->step_sound = sound;
     }
     else
     {
         actor->step_sound = -1;
 
-        if (first >= 0)
+        if (ground_kind >= 0)
         {
-            actor->step_ground_kind = first;
+            actor->step_ground_kind = ground_kind;
         }
 
-        if (second >= 0)
+        if (sound_bank >= 0)
         {
-            actor->step_sound_bank = second;
+            actor->step_sound_bank = sound_bank;
         }
     }
 
     return 1;
 }
 
-s32 func_001F4840(FieldScriptCursorS32* cursor)
+/**
+ * @brief Set the selected character's step sound kind.
+ * @param cursor Script operands.
+ * @return Always one.
+ */
+s32 set_step_sound_kind(FieldScriptCursorS32* cursor)
 {
-    FieldByte5C8* state = (FieldByte5C8*)reinterpret_cast<FieldScriptContext*>(cursor)->find_owner();
-    state->value = *cursor->current;
+    FieldCharacterActor* actor = (FieldCharacterActor*)reinterpret_cast<FieldScriptContext*>(cursor)->find_owner();
+    actor->step_sound_kind = *cursor->current;
     return 1;
 }
 
 /**
- * @brief Queue a FieldClass1529D0 command with a word and two scalars on the selected object.
+ * @brief Queue two scalars for one of the selected actor's face morphs.
  * @return Always one.
  */
-s32 FieldScriptCursorU32::func_001F4880()
+s32 FieldScriptCursorU32::queue_set_face_morph()
 {
     FieldActorCommandState* owner = (FieldActorCommandState*)reinterpret_cast<FieldScriptContext*>(this)->find_owner();
-    u32 value = *current++;
-    float first = *(float*)current++;
-    float second = *current;
-    FieldClass1529D0* command = new FieldClass1529D0(value, first, second);
+    u32 slot = *current++;
+    float goal_weight = *(float*)current++;
+    float frames = *current;
+    FieldSetFaceMorphCommand* command = new FieldSetFaceMorphCommand(slot, goal_weight, frames);
     owner->commands.append_node(command, -1);
     return 1;
 }
 
-s32 func_001F49C0(FieldScriptCursorU32* cursor)
+/**
+ * @brief Set or clear the mask in the selected actor's tint flags, as the second operand's bit 0 says.
+ * @param cursor Script operands.
+ * @return Always one.
+ */
+s32 set_tint_flags(FieldScriptCursorU32* cursor)
 {
-    FieldFlags208* state = (FieldFlags208*)reinterpret_cast<FieldScriptContext*>(cursor)->find_owner();
+    FieldActor* actor = (FieldActor*)reinterpret_cast<FieldScriptContext*>(cursor)->find_owner();
 
-    if (state == 0) {
+    if (actor == 0)
+    {
         return 1;
     }
 
     u32* operand = cursor->current++;
     u32 mask = *operand;
 
-    if (*cursor->current & 1) {
-        state->flags |= mask;
-    } else {
-        state->flags &= ~mask;
-    }
-
-    return 1;
-}
-
-/**
- * @brief Queue a FieldClass1529F0 command with a word and a vector on the selected object.
- * @return Always one.
- */
-s32 FieldScriptCursorU32::func_001F4A40()
-{
-    FieldActorCommandState* owner = (FieldActorCommandState*)reinterpret_cast<FieldScriptContext*>(this)->find_owner();
-    u32 value = *current++;
-    FieldVec4A vector;
-    vector.x = *(float*)current++;
-    vector.y = *(float*)current++;
-    vector.z = *(float*)current;
-    FieldClass1529F0* command = new FieldClass1529F0(value, vector);
-    owner->commands.append_node(command, -1);
-    return 1;
-}
-
-/**
- * @brief Queue a FieldClass152A10 command on the selected object, defaulting its scalar to the object's.
- * @param count Number of operand words.
- * @return Always one.
- */
-s32 FieldScriptCursorU32::func_001F4B60(u32 count)
-{
-    FieldActorCommandState* owner = (FieldActorCommandState*)reinterpret_cast<FieldScriptContext*>(this)->find_owner();
-    float second = *current++;
-    float first;
-
-    if (count > 1)
+    if (*cursor->current & 1)
     {
-        first = *(float*)current++;
+        actor->tint_flags |= mask;
     }
     else
     {
-        first = owner->unk390;
+        actor->tint_flags &= ~mask;
     }
 
-    FieldClass152A10* command = new FieldClass152A10(first, second);
+    return 1;
+}
+
+/**
+ * @brief Queue a follow of the object with a key, at an offset, on the selected actor.
+ * @return Always one.
+ */
+s32 FieldScriptCursorU32::queue_follow_object()
+{
+    FieldActorCommandState* owner = (FieldActorCommandState*)reinterpret_cast<FieldScriptContext*>(this)->find_owner();
+    u32 key = *current++;
+    FieldVec4A offset;
+    offset.x = *(float*)current++;
+    offset.y = *(float*)current++;
+    offset.z = *(float*)current;
+    FieldFollowObjectCommand* command = new FieldFollowObjectCommand(key, offset);
     owner->commands.append_node(command, -1);
     return 1;
 }
 
-s32 func_001F4CA0(FieldScriptVec* cursor)
+/**
+ * @brief Queue an intensity fade on the selected light actor, defaulting the target to its initial intensity.
+ * @param count Number of operand words.
+ * @return Always one.
+ */
+s32 FieldScriptCursorU32::queue_fade_light_intensity(u32 count)
 {
-    FieldSourceVec* state = (FieldSourceVec*)reinterpret_cast<FieldScriptContext*>(cursor)->find_owner();
-    cursor->x = state->x;
-    cursor->y = state->y;
-    cursor->z = state->z;
-    cursor->flags = state->flags;
+    FieldActorCommandState* owner = (FieldActorCommandState*)reinterpret_cast<FieldScriptContext*>(this)->find_owner();
+    float duration = *current++;
+    float target;
+
+    if (count > 1)
+    {
+        target = *(float*)current++;
+    }
+    else
+    {
+        target = owner->initial_intensity;
+    }
+
+    FieldFadeLightIntensityCommand* command = new FieldFadeLightIntensityCommand(target, duration);
+    owner->commands.append_node(command, -1);
+    return 1;
+}
+
+/**
+ * @brief Store the selected object's position and object id in the script's vector result.
+ * @param cursor Script state receiving the vector.
+ * @return Always one.
+ */
+s32 store_selected_position(FieldScriptVec* cursor)
+{
+    FieldSourceVec* object = (FieldSourceVec*)reinterpret_cast<FieldScriptContext*>(cursor)->find_owner();
+    cursor->x = object->x;
+    cursor->y = object->y;
+    cursor->z = object->z;
+    cursor->flags = object->object_id;
     return 1;
 }
 
@@ -1923,10 +1968,10 @@ s32 func_001F4CA0(FieldScriptVec* cursor)
  * @param amount Push amount.
  * @param direction Push direction.
  */
-inline FieldFlagPushCommand::FieldFlagPushCommand(bool flag, float amount, const FieldVec4A& direction)
+inline FieldHoldBodyCommand::FieldHoldBodyCommand(bool flag, float amount, const FieldVec4A& direction)
 {
-    unk18 = 0x100A6;
-    this->flag = flag;
+    code = 0x100A6;
+    this->hold = flag;
     this->amount = amount;
     this->direction = direction;
     this->direction.w = 1.0f;
@@ -1934,11 +1979,11 @@ inline FieldFlagPushCommand::FieldFlagPushCommand(bool flag, float amount, const
 }
 
 /**
- * @brief Queue a FieldFlagPushCommand push command on the selected object.
+ * @brief Queue holding the selected rigid body asleep, or letting it go with an optional push.
  * @param count Number of operand words.
  * @return Always one.
  */
-s32 FieldScriptCursorU32::func_001F4CF0(u32 count)
+s32 FieldScriptCursorU32::queue_hold_body(u32 count)
 {
     FieldActorCommandState* owner = (FieldActorCommandState*)reinterpret_cast<FieldScriptContext*>(this)->find_owner();
     bool flag = *current++ != 0;
@@ -1954,81 +1999,81 @@ s32 FieldScriptCursorU32::func_001F4CF0(u32 count)
         direction.z = operands[3];
     }
 
-    FieldFlagPushCommand* command = new FieldFlagPushCommand(flag, amount, direction);
+    FieldHoldBodyCommand* command = new FieldHoldBodyCommand(flag, amount, direction);
     owner->commands.append_node(command, -1);
     return 1;
 }
 
 /**
- * @brief Queue a FieldResetMotionCommand command with the operand flags on the selected object.
+ * @brief Queue breaking the selected named actor, or resetting its pose, as the operand flags say.
  * @return Always one.
  */
-s32 FieldScriptCursorU32::func_001F4E60()
+s32 FieldScriptCursorU32::queue_break_named_actor()
 {
     FieldActorCommandState* owner = (FieldActorCommandState*)reinterpret_cast<FieldScriptContext*>(this)->find_owner();
-    FieldResetMotionCommand* command = new FieldResetMotionCommand(*current);
+    FieldBreakNamedActorCommand* command = new FieldBreakNamedActorCommand(*current);
     owner->commands.append_node(command, -1);
     return 1;
 }
 
 /**
- * @brief Queue a FieldClass152A70 command with the operand word on the selected object.
+ * @brief Queue a motion set change on the selected actor.
  * @return Always one.
  */
-s32 FieldScriptCursorU32::func_001F4F30()
+s32 FieldScriptCursorU32::queue_select_motion_set()
 {
     FieldActorCommandState* owner = (FieldActorCommandState*)reinterpret_cast<FieldScriptContext*>(this)->find_owner();
-    FieldClass152A70* command = new FieldClass152A70(*current);
+    FieldSelectMotionSetCommand* command = new FieldSelectMotionSetCommand(*current);
     owner->commands.append_node(command, -1);
     return 1;
 }
 
 /**
- * @brief Queue a FieldClass152A90 command on the selected object; a zero duration becomes effectively endless.
+ * @brief Queue look-at settings on the selected actor; a zero reach becomes effectively endless.
  * @param count Number of operand words.
  * @return Always one.
  */
-s32 FieldScriptCursorU32::func_001F5000(u32 count)
+s32 FieldScriptCursorU32::queue_look_at(u32 count)
 {
     FieldActorCommandState* owner = (FieldActorCommandState*)reinterpret_cast<FieldScriptContext*>(this)->find_owner();
-    u32 value = *current++;
-    float duration = 500.0f;
-    float first = 1.0f;
-    float second = first;
+    u32 packed = *current++;
+    float reach = 500.0f;
+    float turn_rate = 1.0f;
+    float gesture_rate = turn_rate;
 
     if (count > 1)
     {
-        duration = *current++;
+        reach = *current++;
 
-        if (duration == 0.0f)
+        if (reach == 0.0f)
         {
-            duration = 9999999.0f;
+            reach = 9999999.0f;
         }
 
         if (count > 2)
         {
-            first = *(float*)current++;
+            turn_rate = *(float*)current++;
 
             if (count > 3)
             {
-                second = *(float*)current;
+                gesture_rate = *(float*)current;
             }
         }
     }
 
-    FieldClass152A90* command = new FieldClass152A90(value, duration, first, second);
+    FieldLookAtCommand* command = new FieldLookAtCommand(packed, reach, turn_rate, gesture_rate);
     owner->commands.append_node(command, -1);
     return 1;
 }
 
 /**
- * @brief Queue a FieldClass152AD0 command on the selected object.
+ * @brief Queue a wait for the selected actor's colour fade.
  * @return Always one.
  */
-s32 FieldScriptCursorU32::func_001F51B0()
+s32 FieldScriptCursorU32::queue_wait_color_fade()
 {
     FieldActorCommandState* owner = (FieldActorCommandState*)reinterpret_cast<FieldScriptContext*>(this)->find_owner();
-    FieldClass152AD0* command = new FieldClass152AD0;
+    FieldWaitColorFadeCommand* command = new FieldWaitColorFadeCommand;
     owner->commands.append_node(command, -1);
     return 1;
 }
@@ -2051,11 +2096,11 @@ static inline void read_packed_color(FieldScriptCursorU32* cursor, FieldVec4A& v
 #pragma push
 #pragma inline_depth(1)
 /**
- * @brief Queue a FieldClass152AF0 colour fade on the selected object.
+ * @brief Queue a colour fade on the selected actor.
  * @param count Number of operand words; fewer than three starts from the object's colour.
  * @return Always one.
  */
-s32 FieldScriptCursorU32::func_001F5260(u32 count)
+s32 FieldScriptCursorU32::queue_color_fade(u32 count)
 {
     FieldActorCommandState* owner = (FieldActorCommandState*)reinterpret_cast<FieldScriptContext*>(this)->find_owner();
     FieldVec4A from;
@@ -2067,23 +2112,55 @@ s32 FieldScriptCursorU32::func_001F5260(u32 count)
     }
     else
     {
-        from = owner->unk60;
+        from = owner->initial_color;
     }
 
     read_packed_color(this, to);
     float duration = *current;
-    FieldClass152AF0* command = new FieldClass152AF0(from, to, duration);
+    FieldColorFadeCommand* command = new FieldColorFadeCommand(from, to, duration);
     owner->commands.append_node(command, -1);
     return 1;
 }
 #pragma pop
 
 /**
- * @brief Queue a FieldClass152B50 command with the optional operand word on the selected object.
+ * @brief Queue closing the first door the selected actor drives near it, with an optional close sound.
  * @param count Number of operand words.
  * @return Always one.
  */
-s32 FieldScriptCursorU32::func_001F5650(u32 count)
+s32 FieldScriptCursorU32::queue_close_nearby_door(u32 count)
+{
+    FieldActorCommandState* owner = (FieldActorCommandState*)reinterpret_cast<FieldScriptContext*>(this)->find_owner();
+    u32 close_sound = 0;
+
+    if (count)
+    {
+        close_sound = *current;
+    }
+
+    FieldCloseNearbyDoorCommand* command = new FieldCloseNearbyDoorCommand(close_sound);
+    owner->commands.append_node(command, -1);
+    return 1;
+}
+
+/**
+ * @brief Queue a wait while the selected actor is still going through a door.
+ * @return Always one.
+ */
+s32 FieldScriptCursorU32::queue_wait_door()
+{
+    FieldActorCommandState* owner = (FieldActorCommandState*)reinterpret_cast<FieldScriptContext*>(this)->find_owner();
+    FieldWaitDoorCommand* command = new FieldWaitDoorCommand;
+    owner->commands.append_node(command, -1);
+    return 1;
+}
+
+/**
+ * @brief Queue having the selected actor drive the nearest free door.
+ * @param count Number of operand words.
+ * @return Always one.
+ */
+s32 FieldScriptCursorU32::queue_drive_nearest_door(u32 count)
 {
     FieldActorCommandState* owner = (FieldActorCommandState*)reinterpret_cast<FieldScriptContext*>(this)->find_owner();
     u32 value = 0;
@@ -2093,137 +2170,105 @@ s32 FieldScriptCursorU32::func_001F5650(u32 count)
         value = *current;
     }
 
-    FieldClass152B50* command = new FieldClass152B50(value);
+    FieldDriveNearestDoorCommand* command = new FieldDriveNearestDoorCommand(value);
     owner->commands.append_node(command, -1);
     return 1;
 }
 
 /**
- * @brief Queue a FieldClass152B70 command on the selected object.
+ * @brief Queue a touch script change on the selected actor.
  * @return Always one.
  */
-s32 FieldScriptCursorU32::func_001F5730()
+s32 FieldScriptCursorU32::queue_set_touch_script()
 {
     FieldActorCommandState* owner = (FieldActorCommandState*)reinterpret_cast<FieldScriptContext*>(this)->find_owner();
-    FieldClass152B70* command = new FieldClass152B70;
+    FieldSetTouchScriptCommand* command = new FieldSetTouchScriptCommand(*current);
     owner->commands.append_node(command, -1);
     return 1;
 }
 
 /**
- * @brief Queue a FieldClass152B90 command with the optional operand word on the selected object.
- * @param count Number of operand words.
+ * @brief Queue a talk script change on the selected actor.
  * @return Always one.
  */
-s32 FieldScriptCursorU32::func_001F57E0(u32 count)
+s32 FieldScriptCursorU32::queue_set_talk_script()
 {
     FieldActorCommandState* owner = (FieldActorCommandState*)reinterpret_cast<FieldScriptContext*>(this)->find_owner();
-    u32 value = 0;
-
-    if (count)
-    {
-        value = *current;
-    }
-
-    FieldClass152B90* command = new FieldClass152B90(value);
+    FieldSetTalkScriptCommand* command = new FieldSetTalkScriptCommand(*current);
     owner->commands.append_node(command, -1);
     return 1;
 }
 
 /**
- * @brief Queue a FieldClass152BB0 command with the operand word on the selected object.
+ * @brief Queue a wait for the selected actor to land.
  * @return Always one.
  */
-s32 FieldScriptCursorU32::func_001F58C0()
+s32 FieldScriptCursorU32::queue_wait_landing()
 {
     FieldActorCommandState* owner = (FieldActorCommandState*)reinterpret_cast<FieldScriptContext*>(this)->find_owner();
-    FieldClass152BB0* command = new FieldClass152BB0(*current);
+    FieldWaitLandingCommand* command = new FieldWaitLandingCommand;
     owner->commands.append_node(command, -1);
     return 1;
 }
 
 /**
- * @brief Queue a FieldClass152BD0 command with the operand word on the selected object.
+ * @brief Queue a jump with a heading in degrees, a fall speed and a forward speed on the selected actor.
  * @return Always one.
  */
-s32 FieldScriptCursorU32::func_001F5990()
-{
-    FieldActorCommandState* owner = (FieldActorCommandState*)reinterpret_cast<FieldScriptContext*>(this)->find_owner();
-    FieldClass152BD0* command = new FieldClass152BD0(*current);
-    owner->commands.append_node(command, -1);
-    return 1;
-}
-
-/**
- * @brief Queue a FieldClass152B10 command on the selected object.
- * @return Always one.
- */
-s32 FieldScriptCursorU32::func_001F5A60()
-{
-    FieldActorCommandState* owner = (FieldActorCommandState*)reinterpret_cast<FieldScriptContext*>(this)->find_owner();
-    FieldClass152B10* command = new FieldClass152B10;
-    owner->commands.append_node(command, -1);
-    return 1;
-}
-
-/**
- * @brief Queue a FieldClass152B30 command with an angle in degrees and two scalars on the selected object.
- * @return Always one.
- */
-s32 FieldScriptCursorU32::func_001F5B10()
+s32 FieldScriptCursorU32::queue_jump()
 {
     FieldActorCommandState* owner = (FieldActorCommandState*)reinterpret_cast<FieldScriptContext*>(this)->find_owner();
     float angle = *current++ * 6.2831855f / 360.0f;
     float first = *(float*)current++;
     float second = *(float*)current;
-    FieldClass152B30* command = new FieldClass152B30(angle, first, second);
+    FieldJumpCommand* command = new FieldJumpCommand(angle, first, second);
     owner->commands.append_node(command, -1);
     return 1;
 }
 
 /**
- * @brief Queue a FieldClass152BF0 command on the selected object.
+ * @brief Queue a restart of the selected actor's idle command list.
  * @return Always one.
  */
-s32 FieldScriptCursorU32::func_001F5C70()
+s32 FieldScriptCursorU32::queue_restart_idle_commands()
 {
     FieldActorCommandState* owner = (FieldActorCommandState*)reinterpret_cast<FieldScriptContext*>(this)->find_owner();
-    FieldClass152BF0* command = new FieldClass152BF0;
+    FieldRestartIdleCommandsCommand* command = new FieldRestartIdleCommandsCommand;
     owner->commands.append_node(command, -1);
     return 1;
 }
 
 /**
- * @brief Queue a FieldSetTimerCommand timer command on the selected object's second command list.
+ * @brief Queue a delay on the selected actor's idle command list.
  * @return Always one.
  */
-s32 FieldScriptCursorU32::func_001F5D20()
+s32 FieldScriptCursorU32::queue_idle_delay()
 {
     FieldActorCommandState* owner = (FieldActorCommandState*)reinterpret_cast<FieldScriptContext*>(this)->find_owner();
     FieldSetTimerCommand* command = new FieldSetTimerCommand(*current);
-    owner->unk384->append_node(command, -1);
+    owner->idle_commands->append_node(command, -1);
     return 1;
 }
 
 /**
- * @brief Queue a FieldClass152C10 command on the selected object.
+ * @brief Queue a wait for the selected actor's idle command list.
  * @return Always one.
  */
-s32 FieldScriptCursorU32::func_001F5E20()
+s32 FieldScriptCursorU32::queue_wait_idle_commands()
 {
     FieldActorCommandState* owner = (FieldActorCommandState*)reinterpret_cast<FieldScriptContext*>(this)->find_owner();
-    FieldClass152C10* command = new FieldClass152C10;
+    FieldWaitIdleCommandsCommand* command = new FieldWaitIdleCommandsCommand;
     owner->commands.append_node(command, -1);
     return 1;
 }
 
 /**
- * @brief Queue a FieldClass152C30 command with the optional operand word on the selected object.
+ * @brief Queue starting the selected actor's queued idle commands with the optional options word.
  * @param cursor Operands and object selection.
  * @param count Number of operand words.
  * @return Always one.
  */
-s32 func_001F5ED0(FieldScriptCursorU32* cursor, u32 count)
+s32 queue_start_idle_commands(FieldScriptCursorU32* cursor, u32 count)
 {
     FieldActorCommandState* owner = (FieldActorCommandState*)reinterpret_cast<FieldScriptContext*>(cursor)->find_owner();
     u32 value = 0;
@@ -2233,7 +2278,7 @@ s32 func_001F5ED0(FieldScriptCursorU32* cursor, u32 count)
         value = *cursor->current;
     }
 
-    FieldClass152C30* command = new FieldClass152C30(value);
+    FieldStartIdleCommandsCommand* command = new FieldStartIdleCommandsCommand(value);
     owner->commands.append_node(command, -1);
     return 1;
 }
@@ -2244,19 +2289,19 @@ s32 func_001F5ED0(FieldScriptCursorU32* cursor, u32 count)
  * @param count Number of operand words.
  * @return Zero while the actor is busy or has no animation list, otherwise one.
  */
-s32 FieldScriptCursorU32::func_001F5FB0(u32 count)
+s32 FieldScriptCursorU32::queue_start_animation(u32 count)
 {
     FieldCharacterActor* owner = (FieldCharacterActor*)reinterpret_cast<FieldScriptContext*>(this)->find_owner();
 
     if (!owner->is_active() && !owner->is_streamed)
     {
-        unk14 = 1.0f;
+        delay = 1.0f;
         return 0;
     }
 
     if (!owner->idle_commands)
     {
-        unk14 = 1.0f;
+        delay = 1.0f;
         return 0;
     }
 
@@ -2285,15 +2330,15 @@ s32 FieldScriptCursorU32::func_001F5FB0(u32 count)
 }
 
 /**
- * @brief Queue a FieldClass152AB0 command with a word, a flag and an optional scalar on the selected object.
+ * @brief Queue setting or clearing actor features with a mask, a flag and an optional scalar on the selected actor.
  * @param count Number of operand words.
  * @return Always one.
  */
-s32 FieldScriptCursorU32::func_001F6270(u32 count)
+s32 FieldScriptCursorU32::queue_set_actor_features(u32 count)
 {
     FieldActorCommandState* owner = (FieldActorCommandState*)reinterpret_cast<FieldScriptContext*>(this)->find_owner();
-    u32 value = *current++;
-    bool flag = *current++ != 0;
+    u32 features = *current++;
+    bool enable = *current++ != 0;
     float scalar = 0.0f;
 
     if (count > 2)
@@ -2301,31 +2346,31 @@ s32 FieldScriptCursorU32::func_001F6270(u32 count)
         scalar = *(float*)current++;
     }
 
-    FieldClass152AB0* command = new FieldClass152AB0(value, scalar, flag);
+    FieldSetActorFeaturesCommand* command = new FieldSetActorFeaturesCommand(features, scalar, enable);
     owner->commands.append_node(command, -1);
     return 1;
 }
 
 /**
- * @brief Queue a FieldClass152CB0 command with optional scalars and point list on the selected object.
+ * @brief Queue an enemy behavior with optional scalars and point list on the selected actor.
  * @param count Number of operand words.
  * @return Always one.
  */
-s32 FieldScriptCursorU32::func_001F63A0(u32 count)
+s32 FieldScriptCursorU32::queue_enemy_behavior(u32 count)
 {
     FieldActorCommandState* owner = (FieldActorCommandState*)reinterpret_cast<FieldScriptContext*>(this)->find_owner();
-    u32 value = *current++;
-    float first = 0.0f;
-    float second = first;
-    float third = first;
+    u32 behavior = *current++;
+    float sight_range = 0.0f;
+    float chase_speed = sight_range;
+    float chase_interval = sight_range;
     u32 point_count = 0;
     u32* points = 0;
 
     if (count > 1)
     {
-        first = *current++;
-        second = *(float*)current++;
-        third = *current++;
+        sight_range = *current++;
+        chase_speed = *(float*)current++;
+        chase_interval = *current++;
 
         if (count > 4)
         {
@@ -2334,45 +2379,45 @@ s32 FieldScriptCursorU32::func_001F63A0(u32 count)
         }
     }
 
-    FieldClass152CB0* command = new FieldClass152CB0(value, first, second, third, point_count, points);
+    FieldSetEnemyBehaviorCommand* command = new FieldSetEnemyBehaviorCommand(behavior, sight_range, chase_speed, chase_interval, point_count, points);
     owner->commands.append_node(command, -1);
     return 1;
 }
 
 /**
- * @brief Queue a FieldClass152CD0 move-to-point command on the selected object.
+ * @brief Queue a scale change over a duration on the selected actor.
  * @return Always one.
  */
-s32 FieldScriptCursorU32::func_001F65A0()
+s32 FieldScriptCursorU32::queue_scale()
 {
     FieldActorCommandState* owner = (FieldActorCommandState*)reinterpret_cast<FieldScriptContext*>(this)->find_owner();
     float* operands = (float*)current;
     float duration = ((u32*)operands)[3];
-    FieldClass152CD0* command = new FieldClass152CD0(operands[0], operands[1], operands[2], duration);
+    FieldScaleCommand* command = new FieldScaleCommand(operands[0], operands[1], operands[2], duration);
     owner->commands.append_node(command, -1);
     return 1;
 }
 
 /**
- * @brief Queue a FieldClass152CF0 command with a word, a duration and an optional vector on the selected object.
+ * @brief Queue a turn toward the object with a key, with a duration and an optional offset, on the selected actor.
  * @param count Number of operand words.
  * @return Always one.
  */
-s32 FieldScriptCursorU32::func_001F66D0(u32 count)
+s32 FieldScriptCursorU32::queue_face_object(u32 count)
 {
     FieldActorCommandState* owner = (FieldActorCommandState*)reinterpret_cast<FieldScriptContext*>(this)->find_owner();
-    u32 value = *current++;
+    u32 key = *current++;
     float duration = *current++ / 60.0f;
-    FieldVec4A vector(0.0f, 0.0f, 0.0f, 0.0f);
+    FieldVec4A offset(0.0f, 0.0f, 0.0f, 0.0f);
 
     if (count > 2)
     {
-        vector.x = *(float*)current++;
-        vector.y = *(float*)current++;
-        vector.z = *(float*)current;
+        offset.x = *(float*)current++;
+        offset.y = *(float*)current++;
+        offset.z = *(float*)current;
     }
 
-    FieldClass152CF0* command = new FieldClass152CF0(value, duration, vector);
+    FieldFaceObjectCommand* command = new FieldFaceObjectCommand(key, duration, offset);
     owner->commands.append_node(command, -1);
     return 1;
 }
@@ -2382,7 +2427,7 @@ s32 FieldScriptCursorU32::func_001F66D0(u32 count)
  * @param count Number of operand words; two selects the heading form.
  * @return Always one.
  */
-s32 FieldScriptCursorU32::func_001F6870(u32 count)
+s32 FieldScriptCursorU32::queue_turn(u32 count)
 {
     FieldActorCommandState* owner = (FieldActorCommandState*)reinterpret_cast<FieldScriptContext*>(this)->find_owner();
     FieldTurnCommand* command;
@@ -2425,25 +2470,25 @@ static inline float frame_seconds_at(const float* step)
 }
 
 /**
- * @brief Queue a FieldClass152D30 timed command on the selected object.
+ * @brief Queue a move speed change on the selected actor; the operand is per hour and is converted to per frame.
  * @return Always one.
  */
-s32 FieldScriptCursorU32::func_001F6B30()
+s32 FieldScriptCursorU32::queue_set_move_speed()
 {
     FieldActorCommandState* owner = (FieldActorCommandState*)reinterpret_cast<FieldScriptContext*>(this)->find_owner();
-    FieldClass152D30* command = new FieldClass152D30((*current * 100) / 3600.0f * frame_seconds_at(&g_frame_seconds));
+    FieldSetMoveSpeedCommand* command = new FieldSetMoveSpeedCommand((*current * 100) / 3600.0f * frame_seconds_at(&g_frame_seconds));
     owner->commands.append_node(command, -1);
     return 1;
 }
 
 /**
- * @brief Queue a FieldSetVectorCommand command with three integer components on the selected object.
+ * @brief Queue a move to a position with three integer components on the selected actor.
  * @return Always one.
  */
-s32 FieldScriptCursorU32::func_001F6C50()
+s32 FieldScriptCursorU32::queue_set_position()
 {
     FieldActorCommandState* owner = (FieldActorCommandState*)reinterpret_cast<FieldScriptContext*>(this)->find_owner();
-    FieldSetVectorCommand* command = new FieldSetVectorCommand(((s32*)current)[0], ((s32*)current)[1], ((s32*)current)[2]);
+    FieldSetPositionCommand* command = new FieldSetPositionCommand(((s32*)current)[0], ((s32*)current)[1], ((s32*)current)[2]);
     owner->commands.append_node(command, -1);
     return 1;
 }
@@ -2452,7 +2497,7 @@ s32 FieldScriptCursorU32::func_001F6C50()
  * @brief Queue a FieldSelectEventCommand command with the operand offset on the selected object.
  * @return Always one.
  */
-s32 FieldScriptCursorU32::func_001F6D40()
+s32 FieldScriptCursorU32::queue_select_event()
 {
     FieldActorCommandState* owner = (FieldActorCommandState*)reinterpret_cast<FieldScriptContext*>(this)->find_owner();
     FieldSelectEventCommand* command = new FieldSelectEventCommand(*current);
@@ -2465,7 +2510,7 @@ s32 FieldScriptCursorU32::func_001F6D40()
  * @param count Number of operand words.
  * @return Always one.
  */
-s32 FieldScriptCursorU32::func_001F6E10(u32 count)
+s32 FieldScriptCursorU32::queue_movement_mode(u32 count)
 {
     FieldActorCommandState* owner = (FieldActorCommandState*)reinterpret_cast<FieldScriptContext*>(this)->find_owner();
     FieldMovementModeCommand* command;
@@ -2473,53 +2518,53 @@ s32 FieldScriptCursorU32::func_001F6E10(u32 count)
 
     switch (mode)
     {
-    case 0:
+    case MOVE_MODE_NONE:
         command = new FieldMovementModeCommand(mode);
         break;
-    case 1:
+    case MOVE_MODE_WANDER:
     {
-        float scalar = *(float*)current++;
+        float speed = *(float*)current++;
         float x = *(s32*)current++;
         float y = *(s32*)current++;
         float z = *(s32*)current++;
         float w = *current++;
-        float first = 0.0f;
-        float second = -30.0f;
+        float drop = 0.0f;
+        float ground_offset = -30.0f;
 
         if (count > 6)
         {
-            first = *current++;
+            drop = *current++;
 
             if (count > 7)
             {
-                second = *(s32*)current;
+                ground_offset = *(s32*)current;
             }
         }
 
-        command = new FieldMovementModeCommand(mode, scalar, x, y, z, w, first, second);
+        command = new FieldMovementModeCommand(mode, speed, x, y, z, w, drop, ground_offset);
         break;
     }
-    case 2:
+    case MOVE_MODE_FOLLOW:
     {
-        float scalar = *(float*)current++;
-        u32 word = *current++;
-        float first = *current++;
-        FieldVec4A vector(0.0f, 0.0f, 0.0f, 0.0f);
-        float second = 3.4028235e+38f;
+        float speed = *(float*)current++;
+        u32 target_id = *current++;
+        float min_distance = *current++;
+        FieldVec4A rotation(0.0f, 0.0f, 0.0f, 0.0f);
+        float max_distance = 3.4028235e+38f;
 
         if (count > 4)
         {
-            second = *current++;
+            max_distance = *current++;
 
             if (count > 5)
             {
-                vector.x = *(float*)current++;
-                vector.y = *(float*)current++;
-                vector.z = *(float*)current++;
+                rotation.x = *(float*)current++;
+                rotation.y = *(float*)current++;
+                rotation.z = *(float*)current++;
             }
         }
 
-        command = new FieldMovementModeCommand(mode, scalar, word, first, second, vector);
+        command = new FieldMovementModeCommand(mode, speed, target_id, min_distance, max_distance, rotation);
         break;
     }
     }
@@ -2533,7 +2578,7 @@ s32 FieldScriptCursorU32::func_001F6E10(u32 count)
  * @param count Number of operand words.
  * @return Always one.
  */
-s32 FieldScriptCursorU32::func_001F72A0(u32 count)
+s32 FieldScriptCursorU32::queue_wait_movement(u32 count)
 {
     FieldActorCommandState* owner = (FieldActorCommandState*)reinterpret_cast<FieldScriptContext*>(this)->find_owner();
     u32 flags;
@@ -2553,35 +2598,35 @@ s32 FieldScriptCursorU32::func_001F72A0(u32 count)
 }
 
 /**
- * @brief Queue a FieldClass152C50 command with the operand byte on the selected object.
+ * @brief Queue setting the repeat mode of the selected actor's motion track.
  * @return Always one.
  */
-s32 FieldScriptCursorU32::func_001F73A0()
+s32 FieldScriptCursorU32::queue_set_track_repeat_mode()
 {
     FieldActorCommandState* owner = (FieldActorCommandState*)reinterpret_cast<FieldScriptContext*>(this)->find_owner();
-    FieldClass152C50* command = new FieldClass152C50(*current);
+    FieldSetTrackRepeatModeCommand* command = new FieldSetTrackRepeatModeCommand(*current);
     owner->commands.append_node(command, -1);
     return 1;
 }
 
 /**
- * @brief Copy scripted records into a command attached to the selected actor.
+ * @brief Queue appending the operand track keys (ten words each) to the selected actor's motion track.
  * @param cursor Script cursor and actor-selection state.
  * @param word_count Number of record words to copy.
  * @return Always one.
  */
-s32 append_command(FieldScriptCursorU32* cursor, s32 word_count)
+s32 queue_append_track_keys(FieldScriptCursorU32* cursor, s32 word_count)
 {
     FieldActorCommandState* actor = (FieldActorCommandState*)reinterpret_cast<FieldScriptContext*>(cursor)->find_owner();
-    FieldRecordBufferCommand* command = new FieldRecordBufferCommand;
+    FieldAppendTrackKeysCommand* command = new FieldAppendTrackKeysCommand;
     u32* source = cursor->current;
     s32 byte_count = word_count * 4;
-    command->unk1c = resident_heap_allocate(g_field_context_ref->context->field_heap, byte_count);
+    command->records = resident_heap_allocate(g_field_context_ref->context->field_heap, byte_count);
 
-    if (command->unk1c != 0)
+    if (command->records != 0)
     {
-        memcpy_guess(command->unk1c, source, byte_count);
-        command->unk20 = word_count / 10;
+        memcpy_guess(command->records, source, byte_count);
+        command->record_count = word_count / 10;
     }
 
     actor->commands.append_node(command, -1);
@@ -2589,12 +2634,12 @@ s32 append_command(FieldScriptCursorU32* cursor, s32 word_count)
 }
 
 /**
- * @brief Queue an actor command with optional byte and scalar settings.
+ * @brief Queue a restart of the selected actor's motion track with an optional setting byte and scalar.
  * @param cursor Script cursor supplying the optional settings.
  * @param count Number of supplied operands.
  * @return Always one.
  */
-s32 queue_actor_command(FieldScriptCursorU32* cursor, u32 count)
+s32 queue_start_track(FieldScriptCursorU32* cursor, u32 count)
 {
     FieldActorCommandState* actor = (FieldActorCommandState*)reinterpret_cast<FieldScriptContext*>(cursor)->find_owner();
     u8 setting = 0;
@@ -2610,7 +2655,7 @@ s32 queue_actor_command(FieldScriptCursorU32* cursor, u32 count)
         value = *(float*)cursor->current++;
     }
 
-    FieldByteSettingCommand* command = new FieldByteSettingCommand(setting, value);
+    FieldStartTrackCommand* command = new FieldStartTrackCommand(setting, value);
     actor->commands.append_node(command, -1);
     return 1;
 }
@@ -2640,20 +2685,20 @@ s32 reset_actor_command_queue(FieldScriptCursorU32* cursor)
 void clear_actor_command_queue(FieldActorCommandState* actor)
 {
     actor->commands.release_nodes();
-    actor->commands.unk78 = 0;
+    actor->commands.delay = 0;
 
-    if (actor->unk5c4 == 3)
+    if (actor->move_mode == MOVE_MODE_TRACK)
     {
-        actor->unk5cd_0 = 1;
+        actor->follows_track = 1;
     }
 }
 
 /** @brief Keep the resident script waiting until actor commands finish, then unlink and queue this object. */
-void FieldClass150650::update()
+void FieldWaitActorCommandsTask::update()
 {
     if (field_actor_commands_pending())
     {
-        ((FieldScriptCursorU32*)g_field_context_ref->context->script)->unk14 = 1.0f;
+        ((FieldScriptCursorU32*)g_field_context_ref->context->script)->delay = 1.0f;
     }
     else
     {
@@ -2667,15 +2712,15 @@ void FieldClass150650::update()
  * @param cursor Script cursor supplying the callback scalar and receiving the wait value.
  * @return Always one.
  */
-s32 queue_callback_while_pending(FieldScriptCursorU32* cursor)
+s32 wait_for_actor_commands(FieldScriptCursorU32* cursor)
 {
-    FieldClass150650* command = new FieldClass150650;
+    FieldWaitActorCommandsTask* command = new FieldWaitActorCommandsTask;
     command->unk1c = (float)*cursor->current;
 
     if (field_actor_commands_pending())
     {
         ((FieldScript*)cursor)->append_node(command, -1);
-        cursor->unk14 = 1.0f;
+        cursor->delay = 1.0f;
     }
     else
     {
@@ -2699,16 +2744,21 @@ s32 wait_for_actor(FieldScriptCursorU32* cursor)
         return 1;
     }
 
-    if (actor->test_unk5cd() && actor->commands.is_finished())
+    if (actor->is_resident() && actor->commands.is_finished())
     {
-        cursor->unk14 = 1.0f;
+        cursor->delay = 1.0f;
         return 0;
     }
 
     return 1;
 }
 
-s32 func_001F7B40(void* cursor)
+/**
+ * @brief Detach the selected object from the object manager and release it.
+ * @param cursor Script cursor selecting the object.
+ * @return Always one.
+ */
+s32 remove_selected_object(void* cursor)
 {
     void* object = static_cast<FieldScriptContext*>(cursor)->find_owner();
     field_detach_and_release(g_field_context_ref->context->object_manager, object);
@@ -2716,54 +2766,54 @@ s32 func_001F7B40(void* cursor)
 }
 
 /**
- * @brief Queue a command waiting for the selected actor's state bit.
+ * @brief Queue a wait for the selected actor's alpha fade.
  * @param cursor Script cursor selecting the actor.
  * @return Always one.
  */
-s32 queue_wait(FieldScriptCursorU32* cursor)
+s32 queue_wait_alpha_fade(FieldScriptCursorU32* cursor)
 {
     FieldActorCommandState* actor = (FieldActorCommandState*)reinterpret_cast<FieldScriptContext*>(cursor)->find_owner();
-    FieldWaitStateBitCommand* command = new FieldWaitStateBitCommand;
+    FieldWaitAlphaFadeCommand* command = new FieldWaitAlphaFadeCommand;
     actor->commands.append_node(command, -1);
     return 1;
 }
 
 /**
- * @brief Queue a scalar interpolation command for the selected actor.
+ * @brief Queue an alpha fade for the selected actor.
  * @param cursor Script cursor selecting the actor and supplying the command words.
  * @return Always one.
  */
-s32 queue_scalar_interpolation(FieldScriptCursorU32* cursor)
+s32 queue_alpha_fade(FieldScriptCursorU32* cursor)
 {
     FieldActorCommandState* actor = (FieldActorCommandState*)reinterpret_cast<FieldScriptContext*>(cursor)->find_owner();
-    float value = *(float*)cursor->current++;
-    u32 word = *cursor->current++;
+    float alpha = *(float*)cursor->current++;
+    u32 blend_arg = *cursor->current++;
     float duration = *cursor->current;
-    FieldScalarInterpolateCommand* command = new FieldScalarInterpolateCommand(value, word, duration);
+    FieldAlphaFadeCommand* command = new FieldAlphaFadeCommand(alpha, blend_arg, duration);
     actor->commands.append_node(command, -1);
     return 1;
 }
 
 /**
- * @brief Queue removal of the selected actor and set its request flag.
+ * @brief Queue removal of the selected actor and keep it unloaded meanwhile.
  * @param cursor Script cursor selecting the actor.
  * @return Always one.
  */
-s32 queue_actor_removal(FieldScriptCursorU32* cursor)
+s32 queue_remove_actor(FieldScriptCursorU32* cursor)
 {
     FieldActorCommandState* actor = (FieldActorCommandState*)reinterpret_cast<FieldScriptContext*>(cursor)->find_owner();
     FieldRemoveActorCommand* command = new FieldRemoveActorCommand;
     actor->commands.append_node(command, -1);
-    actor->unk8d_1 = 1;
+    actor->keep_unloaded = 1;
     return 1;
 }
 
 /**
- * @brief Queue a timer update for the selected actor's command list.
+ * @brief Queue a delay on the selected actor's command list.
  * @param cursor Script cursor selecting the actor and supplying the timer word.
  * @return Always one.
  */
-s32 queue_timer(FieldScriptCursorU32* cursor)
+s32 queue_delay(FieldScriptCursorU32* cursor)
 {
     FieldActorCommandState* actor = (FieldActorCommandState*)reinterpret_cast<FieldScriptContext*>(cursor)->find_owner();
     FieldSetTimerCommand* command = new FieldSetTimerCommand((float)*cursor->current);
@@ -2830,14 +2880,14 @@ s32 create_named_actor_when_timer_allows(FieldScriptCursorU32* cursor)
         char name[17];
         strncpy_guess(name, (const char*)cursor->current, 16);
         name[16] = 0;
-        FieldAttachedActor* actor = new FieldAttachedActor;
+        FieldLightActor* actor = new FieldLightActor;
         actor->object_id = key;
-        actor->func_0024D1C0(name);
+        actor->bind_named_node(name);
         ((LibUpdateList*)g_field_context_ref->context->object_manager)->append_node(actor, -1);
         return 1;
     }
 
-    cursor->unk14 = 1.0f;
+    cursor->delay = 1.0f;
     return 0;
 }
 
@@ -2852,7 +2902,7 @@ s32 create_actor_when_focused(FieldScriptCursorU32* cursor)
 
     if (!focus || !focus->is_active())
     {
-        cursor->unk14 = 1.0f;
+        cursor->delay = 1.0f;
         return 0;
     }
 
@@ -2864,11 +2914,11 @@ s32 create_actor_when_focused(FieldScriptCursorU32* cursor)
     FieldNamedActor* actor = new FieldNamedActor;
     actor->object_id = key;
 
-    if (actor->bind_resident_object(name, first, mask, duration))
+    if (actor->bind_scene_entry(name, first, mask, duration))
     {
         if (!create_singleton_effects())
         {
-            cursor->unk14 = 1.0f;
+            cursor->delay = 1.0f;
             return 1;
         }
 
@@ -2907,19 +2957,19 @@ s32 create_actor_when_timer_allows(FieldScriptCursorU32* cursor, u32 count)
         }
 
         FieldProxyActor* actor = new FieldProxyActor;
-        actor->func_0024D1C0(name);
+        actor->bind_named_node(name);
         actor->object_id = key;
 
         if (flags & 0x1)
         {
-            actor->unk334_2 = 1;
+            actor->shown_on_map = 1;
         }
 
         ((LibUpdateList*)g_field_context_ref->context->object_manager)->append_node(actor, -1);
         return 1;
     }
 
-    cursor->unk14 = 1.0f;
+    cursor->delay = 1.0f;
     return 0;
 }
 
@@ -3018,7 +3068,7 @@ s32 init_actor_from_script(FieldScriptCursorU32* cursor, FieldCharacterActor* ac
  * @param count Number of operands supplied; a ninth operand selects the event flag.
  * @return Zero while the previous actor is waiting, otherwise one.
  */
-s32 FieldScriptCursorU32::func_001F87F0(u32 count)
+s32 FieldScriptCursorU32::create_enemy_actor(u32 count)
 {
     s32 flag = -1;
 
@@ -3044,7 +3094,7 @@ s32 FieldScriptCursorU32::func_001F87F0(u32 count)
 
     if (previous && !(previous->activation_delay <= 0.0f))
     {
-        unk14 = 1.0f;
+        delay = 1.0f;
         return 0;
     }
 
@@ -3055,7 +3105,7 @@ s32 FieldScriptCursorU32::func_001F87F0(u32 count)
         actor->release();
     }
 
-    actor->actor_flags |= 0x80;
+    actor->actor_flags |= ACTOR_FLAG_SNAP_TO_GROUND;
     actor->battle_flag = flag;
     actor->spawn_position.set(actor->position);
     return 1;
@@ -3075,7 +3125,7 @@ s32 create_actor_after_previous(FieldScriptCursorU32* cursor, u32 count)
 
     if (previous && !(previous->activation_delay <= 0.0f))
     {
-        cursor->unk14 = 1.0f;
+        cursor->delay = 1.0f;
         return 0;
     }
 
@@ -3095,33 +3145,33 @@ inline LibLight::~LibLight()
 }
 
 /** @brief Destroy the light. */
-FieldClass150670::~FieldClass150670()
+FieldScriptLight::~FieldScriptLight()
 {
 }
 
-void func_001F8C40(FieldWordAt210* destination, const FieldWordAt210* source)
+void copy_look_at_transform_state(FieldWordAt210* destination, const FieldWordAt210* source)
 {
     destination->value = source->value;
     func_4D9F40(destination, source);
 }
 
-void* func_001F8C60(void* object)
+void* transform_offset_translation(void* object)
 {
     return (u8*)object + 0x1D0;
 }
 
-void* func_001F8C70(void* object)
+void* transform_offset_rotation(void* object)
 {
     return (u8*)object + 0x1E0;
 }
 
-void* func_001F8C80(void* object)
+void* transform_offset_scale(void* object)
 {
     return (char*)object + 0x1F0;
 }
 
 /** @brief Add this object to the resident queue. */
-void FieldClass1507A0::release()
+void FieldScriptAttachment::release()
 {
     resident_enqueue_object(g_resident_release_queues, this);
 }

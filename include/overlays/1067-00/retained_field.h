@@ -18,7 +18,7 @@ struct ResidentHeap;
  * @param object Source shape list owner.
  * @param destination Destination list.
  */
-void func_0020DF80(struct FieldMapShapeChannel* object, struct LibUpdateList* destination);
+void move_shape_entries(struct FieldMapShapeChannel* object, struct LibUpdateList* destination);
 
 /** Registered field object list. */
 class FieldArchiveList : public FieldListObject, public LibUpdateList
@@ -87,12 +87,12 @@ public:
         is_listed = other.is_listed;
         list_flags = other.list_flags;
         owner = other.owner;
-        number = other.number;
+        delay = other.delay;
         instruction_index = other.instruction_index;
         stack_depth = other.stack_depth;
         *reinterpret_cast<FieldScriptStack*>(stack) = *reinterpret_cast<const FieldScriptStack*>(other.stack);
-        unk420 = other.unk420;
-        unk424 = other.unk424;
+        active_packet = other.active_packet;
+        result = other.result;
         *reinterpret_cast<FieldScriptVariables*>(variables) = *reinterpret_cast<const FieldScriptVariables*>(other.variables);
         *reinterpret_cast<FieldScriptVector*>(unk4a8) = *reinterpret_cast<const FieldScriptVector*>(other.unk4a8);
         *reinterpret_cast<FieldScriptVector*>(unk4b8) = *reinterpret_cast<const FieldScriptVector*>(other.unk4b8);
@@ -117,7 +117,7 @@ public:
      * @brief Return the context's fixed state value.
      * @return Always one.
      */
-    virtual s32 func_00201520();
+    virtual s32 can_run_scripts();
 
     /**
      * @brief Return the current context scale.
@@ -131,17 +131,17 @@ public:
      */
     FieldObject* find_owner();
 
-    float number;
+    float delay;
     u32 instruction_index;
     s32 stack_depth;
     FieldScriptStackWord stack[256];
-    u32 unk420;
-    u32 unk424;
+    u32 active_packet;
+    u32 result;
     u32 variables[32];
     float unk4a8[4];
     float unk4b8[4];
-    u8 unk4c8_0 : 1;
-    u8 unk4c8_1 : 1;
+    u8 event_mode : 1;
+    u8 party_saved : 1;
     u8 unk4c8_2_7 : 6;
 };
 
@@ -200,57 +200,57 @@ public:
     FieldUpdateList list3;
     FieldUpdateList list4;
     FieldUpdateList list5;
-    FieldVec4A unk7b0;
-    FieldVec4A unk7c0;
+    FieldVec4A player_color_modulation;
+    FieldVec4A return_position;
     FieldVec4A unk7d0;
     FieldVec4A unk7e0;
-    FieldVec4A unk7f0;
+    FieldVec4A player_position;
     FieldVec4A unk800;
     FieldVec4A unk810;
-    FieldVec4A unk820;
-    u8 unk830[0x40];
-    float unk870;
+    FieldVec4A return_rotation;
+    u8 player_shape_contacts[0x40];
+    float return_camera_heading;
     s32 resource_index;
     void* context14;
     FieldObjectManager* context04;
     ResidentHeap* context6c;
     FieldLoaderManager* context34;
     FieldEventShapeList* context3c;
-    FieldContextLoaderList* context4c;
+    FieldControllerList* context4c;
     FieldEffectList* context54;
     void* context58;
     FieldObjectSlotOwner* object_slots;
     ResidentContextItemPanel* context64;
-    FieldSavedMarker* unk8a0;
+    FieldSavedMarker* saved_markers;
     void* context24;
     FieldOccluderList* context68;
     void* context28;
-    void* unk8b0;
+    void* transition_callback;
     ResidentHeap* context74;
     u32 unk8b8;
     s32 unk8bc;
-    s32 unk8c0;
-    s32 unk8c4;
+    s32 map_caption_key;
+    s32 player_map_flags;
     u32 unk8c8;
     s32 unk8cc;
     s32 unk8d0;
-    s16 unk8d4;
-    s16 unk8d6;
+    s16 battle_music;
+    s16 battle_area;
     char camera_name[0x11];
-    s8 unk8e9;
-    u8 unk8ea;
-    u8 unk8eb;
+    s8 camera_mode;
+    u8 step_ground_kind;
+    u8 step_sound_bank;
     u8 unk8ec;
-    u8 unk8ed_0 : 1;
+    u8 fixed_frame_step : 1;
     u8 unk8ed_1 : 1;
     u8 unk8ed_2 : 1;
-    u8 unk8ed_3 : 1;
-    u8 unk8ed_4 : 1;
-    u8 unk8ed_5 : 1;
-    u8 unk8ed_6 : 1;
+    u8 battle_starting : 1;
+    u8 menu_open : 1;
+    u8 action_prompt_disabled : 1;
+    u8 uses_scene_clear_color : 1;
     u8 unk8ed_7 : 1;
-    u8 unk8ee_0 : 1;
-    u8 unk8ee_1 : 1;
+    u8 action_prompt_active : 1;
+    u8 shape_heights : 1;
     u8 unk8ee_2 : 1;
     u8 unk8ee_3 : 1;
     u8 unk8ee_4_7 : 4;

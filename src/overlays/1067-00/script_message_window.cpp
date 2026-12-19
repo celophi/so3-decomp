@@ -7,71 +7,70 @@
 #include "overlays/lib/renderer.h"
 #include "overlays/1067-00/field_message_windows.h"
 
-/** Partial receiver with a float at 0x14 and a state bit at 0x604. */
-struct FieldStateCD390
+/** FieldDisplayScript as the rising-message wait command sees it. */
+struct FieldRisingMessageWaitScript
 {
     /**
-     * @brief Set the float at offset 0x14 to one when the state bit is set.
-     * @return Zero when the bit was set; one otherwise.
+     * @brief Wait a frame while a rising message window is open.
+     * @return Zero while the window is open, otherwise one.
      */
-    s32 func_002CD390();
+    s32 wait_for_rising_message();
 
     u8 pad00[0x14];
-    float value;
+    float delay;
     u8 pad18[0x5EC];
-    u8 enabled : 1;
+    u8 rising_message_open : 1;
     u8 other : 7;
 };
 
-s32 FieldStateCD390::func_002CD390()
+s32 FieldRisingMessageWaitScript::wait_for_rising_message()
 {
-    if (enabled)
+    if (rising_message_open)
     {
-        value = 1.0f;
+        delay = 1.0f;
         return 0;
     }
 
     return 1;
 }
 
-/** One-shot callback that clears the script flags at 0x4C8 (when it set it) and 0x604, then deletes itself. */
-class FieldClass15AD30 : public FieldCallback
+/**
+ * One-shot callback of a rising message window: holds the script's event mode (when it was off) and marks the rising
+ * message open until the window closes, then deletes itself.
+ */
+class FieldRisingMessageHold : public FieldCallback
 {
 public:
-    /**
-     * @brief Clear the flags set when the object was created, then delete this object.
-     * @param arg Unused.
-     */
-    /** @brief Take the script's message flags, remembering whether the hold flag at 0x4C8 was free. */
-    FieldClass15AD30()
+    /** @brief Mark the rising message open and turn event mode on, remembering whether it was off. */
+    FieldRisingMessageHold()
     {
-        restore = !reinterpret_cast<FieldDisplayScript*>(g_field_context_ref->context->script)->unk4c8_0;
+        restore_event_mode = !reinterpret_cast<FieldDisplayScript*>(g_field_context_ref->context->script)->event_mode;
 
-        if (restore)
+        if (restore_event_mode)
         {
-            reinterpret_cast<FieldDisplayScript*>(g_field_context_ref->context->script)->unk4c8_0 = 1;
+            reinterpret_cast<FieldDisplayScript*>(g_field_context_ref->context->script)->event_mode = 1;
         }
 
-        reinterpret_cast<FieldDisplayScript*>(g_field_context_ref->context->script)->unk604_0 = 1;
+        reinterpret_cast<FieldDisplayScript*>(g_field_context_ref->context->script)->rising_message_open = 1;
     }
 
     virtual void on_notify(void* arg);
 
-    u8 restore : 1;
+    u8 restore_event_mode : 1;
 };
 
 /**
- * @brief Clear the flags set when the object was created, then delete this object.
+ * @brief Clear the rising-message mark and the event mode it turned on, then delete this object.
  * @param arg Unused.
  */
-void FieldClass15AD30::on_notify(void* arg)
+void FieldRisingMessageHold::on_notify(void* arg)
 {
-    if (restore)
+    if (restore_event_mode)
     {
-        reinterpret_cast<FieldDisplayScript*>(g_field_context_ref->context->script)->unk4c8_0 = 0;
+        reinterpret_cast<FieldDisplayScript*>(g_field_context_ref->context->script)->event_mode = 0;
     }
 
-    reinterpret_cast<FieldDisplayScript*>(g_field_context_ref->context->script)->unk604_0 = 0;
+    reinterpret_cast<FieldDisplayScript*>(g_field_context_ref->context->script)->rising_message_open = 0;
     delete this;
 }
 
@@ -81,7 +80,7 @@ void FieldClass15AD30::on_notify(void* arg)
  */
 static inline void load_text_slot(FieldDisplayScript* script)
 {
-    if ((s32)script->unk550 > 0)
+    if ((s32)script->resource_slot > 0)
     {
         return;
     }
@@ -89,11 +88,11 @@ static inline void load_text_slot(FieldDisplayScript* script)
     if (static_cast<u32*>(script->script_data)[1])
     {
         u8* data = static_cast<u8*>(script->script_data);
-        script->unk550 = lib_load_resource_slot(g_field_runtime, data + static_cast<u32*>(script->script_data)[1]);
+        script->resource_slot = lib_load_resource_slot(g_field_runtime, data + static_cast<u32*>(script->script_data)[1]);
     }
-    else if (script->unk59d_3 && script->unk54c)
+    else if (script->use_fallback_resources && script->fallback_resources)
     {
-        script->unk550 = lib_load_resource_slot(g_field_runtime, script->unk54c);
+        script->resource_slot = lib_load_resource_slot(g_field_runtime, script->fallback_resources);
     }
 }
 
@@ -115,12 +114,12 @@ static inline u32 field_script_text_source()
 {
     FieldDisplayScript* script = reinterpret_cast<FieldDisplayScript*>(g_field_context_ref->context->script);
 
-    if ((s32)script->unk550 <= 0 && script->script_data)
+    if ((s32)script->resource_slot <= 0 && script->script_data)
     {
         load_text_slot(script);
     }
 
-    return script->unk550;
+    return script->resource_slot;
 }
 
 /**
@@ -132,30 +131,30 @@ s32 FieldScriptCommandState::open_rising_message(u32 count)
 {
     if (check_resident_flag(count))
     {
-        u32 flags = unk548[2];
-        s32 lines = unk548[1];
+        u32 flags = current[2];
+        s32 line_count = current[1];
 
-        if (!(flags & 2) && lines > 0)
+        if (!(flags & 2) && line_count > 0)
         {
             s32 key = 0;
 
             if (count > 3)
             {
-                key = unk548[3];
+                key = current[3];
             }
 
             FieldRisingMessageWindow* window = create_window();
-            FieldClass15AD30* callback = new (0) FieldClass15AD30;
+            FieldRisingMessageHold* callback = new (0) FieldRisingMessageHold;
 
             if (!window || !callback)
             {
                 return 1;
             }
 
-            s8 sound_type = (unk548[0] & 0x80000000) ? 0x7F : (s8)(flags >> 24);
+            s8 sound_type = (current[0] & 0x80000000) ? 0x7F : (s8)(flags >> 24);
             window->init(callback, field_script_text_source(), key, 1, sound_type, 1);
             static_cast<LibRenderer*>(g_renderer)->append_node(static_cast<LibCallbackTransform*>(window), -1);
-            unk14 = 1.0f;
+            delay = 1.0f;
         }
 
         return 1;
@@ -171,7 +170,7 @@ s32 FieldScriptCommandState::open_rising_message(u32 count)
  */
 s32 func_002CD740(void* object)
 {
-    func_00254230(g_field_context_ref->context->menu_camera, 8, 2, 0.0f);
+    open_field_menu(g_field_context_ref->context->menu_camera, 8, 2, 0.0f);
     return 1;
 }
 

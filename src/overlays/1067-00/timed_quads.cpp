@@ -1,5 +1,6 @@
 #include "include_asm.h"
 #include "overlays/lib/model_entries.h"
+#include "overlays/lib/image_model.h"
 #include "main/resident_data.h"
 #include "overlays/1067-00/timed_quads.h"
 #include "overlays/1067-00/foot_placement.h"
@@ -108,13 +109,13 @@ void FieldTimedQuadController::clear_attached_flag()
 }
 
 /**
- * @brief Test whether an object is hidden from foot shadows.
- * @param object Object to test.
- * @return 1 when either hide bit is set, otherwise 0.
+ * @brief Test whether an actor leaves no footprints.
+ * @param object Actor to test.
+ * @return 1 when it is on an edge or has its foot effects off, otherwise 0.
  */
 static inline s32 is_hidden(const FieldActor* object)
 {
-    if (object->actor_flags & 0x80200)
+    if (object->actor_flags & (ACTOR_FLAG_ON_EDGE | ACTOR_FLAG_NO_FOOT_EFFECTS))
     {
         return 1;
     }
@@ -158,13 +159,13 @@ static inline FieldVec4B offset_point(const FieldVec4B& point, const FieldVec4A&
 }
 
 /**
- * @brief Add a shadow quad under the first planted foot of an actor.
- * @param object Actor casting the shadow.
+ * @brief Add a footprint quad under the first foot an actor has just lifted, faded by the actor's tint alpha.
+ * @param object Actor leaving the footprint.
  * @param height Height added to each corner.
  */
-void FieldTimedQuadController::func_002AFDD0(FieldActor* object, float height)
+void FieldTimedQuadController::add_footprint(FieldActor* object, float height)
 {
-    if (!unk1C_0 || !(object->type_flags & 8))
+    if (!unk1C_0 || !(object->type_flags & FIELD_TYPE_CHARACTER))
     {
         return;
     }
@@ -182,7 +183,7 @@ void FieldTimedQuadController::func_002AFDD0(FieldActor* object, float height)
     {
         FieldFootPlacement* foot = static_cast<FieldFootPlacement*>(side == 0 ? actor->left_foot : actor->right_foot);
 
-        if (!foot || !foot->unkac_0)
+        if (!foot || !foot->just_lifted)
         {
             continue;
         }
@@ -285,10 +286,10 @@ void FieldTimedQuadController::add_quad(const FieldVector4* vertices, u8 side, u
 }
 
 /** Model drawn in bucket 4, with vtables D_158EF0 and D_158FA4 in main data. */
-class FieldClass158EF0 : public LibModel
+class FieldFootprintModel : public LibModel
 {
 public:
-    virtual ~FieldClass158EF0();
+    virtual ~FieldFootprintModel();
 
     /** @brief Draw in bucket 4. */
     virtual void set_default_draw_bucket();
@@ -301,7 +302,7 @@ struct FieldQuadTexcoords
     u32 second;
 };
 
-extern const u32 D_30E9B4[];
+extern const u32 g_footprint_texcoords[];
 
 /**
  * @brief Fill draw settings with the defaults for a triangle strip.
@@ -405,14 +406,14 @@ void FieldTimedQuadController::update()
 
         if (renderer && renderer->allocate_storage(2, 0x88B8, 8, 8))
         {
-            void* data = g_field_context_ref->context->archives->find_entry_data(0x50534946, 3, 0);
+            void* data = g_field_context_ref->context->archives->find_entry_data(LIB_IMAGE_SET_CHUNK_MAGIC, 3, 0);
 
             if (data)
             {
                 texture_index = lib_draw_buffer_add_texture(renderer, reinterpret_cast<LibImageResource*>(((u32)data + 0x7F) & ~0x7F));
             }
 
-            attached_object = new (0) FieldClass158EF0;
+            attached_object = new (0) FieldFootprintModel;
 
             if (attached_object)
             {
@@ -462,7 +463,7 @@ void FieldTimedQuadController::update()
     settings.unk19 = 0x20;
     settings.texture_index = texture_index;
     lib_draw_buffer_apply_settings(buffer, &settings);
-    const FieldQuadTexcoords* texcoords = reinterpret_cast<const FieldQuadTexcoords*>(D_30E9B4);
+    const FieldQuadTexcoords* texcoords = reinterpret_cast<const FieldQuadTexcoords*>(g_footprint_texcoords);
     u32 first = texcoords->first;
     u32 second = texcoords->second;
 
@@ -551,12 +552,12 @@ FieldTimedQuadController::FieldTimedQuadController()
 }
 
 /** @brief Destroy the model. */
-FieldClass158EF0::~FieldClass158EF0()
+FieldFootprintModel::~FieldFootprintModel()
 {
 }
 
 /** @brief Draw in bucket 4. */
-void FieldClass158EF0::set_default_draw_bucket()
+void FieldFootprintModel::set_default_draw_bucket()
 {
     draw_bucket = 4;
 }

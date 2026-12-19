@@ -16,9 +16,14 @@ union FieldLocalVector4
     FieldLocalQword packed;
 };
 
-u32 FieldPackedKeySource::func_00202240() const
+/**
+ * @brief Pack the key of the animation the callback plays: the state from bit 19, the table's animation id from bit
+ *        16 and the actor's motion set below.
+ * @return Animation key.
+ */
+u32 FieldPackedKeySource::animation_key() const
 {
-    return (unk14 << 19) | (((u32)*unk0c << 16) | unk08->motion_set);
+    return (move_state << 19) | (((u32)*next_table << 16) | actor->motion_set);
 }
 
 /**
@@ -34,13 +39,39 @@ void FieldPackedKeySource::on_notify(const float* start)
         time = *start;
     }
 
-    unk08->motion_list->set_parameters((unk14 << 19) | (((u32)*unk0c << 16) | unk08->motion_set), 4,
-                                         0.0f, time, unk10, 1.0f, -1.0f);
-    unk08->key_table = unk0c;
-    unk08->func_00200110(unk14);
+    actor->motion_list->set_parameters((move_state << 19) | (((u32)*next_table << 16) | actor->motion_set), 4,
+                                         0.0f, time, blend_time, 1.0f, -1.0f);
+    actor->key_table = next_table;
+    actor->set_move_state(move_state);
 }
 
-extern const char D_31A820[];
+extern const char g_motion_root_name[];
+
+/**
+ * @brief Restart the animation node kept by unload once its 'ANIM' resource is loaded.
+ * @param actor Actor to update.
+ * @param key Key of the kept animation.
+ */
+static inline void resume_saved_motion(FieldAnimatedActor* actor, s32 key)
+{
+    void* resource = g_field_context_ref->context->archives->find_entry_data('ANIM', key, 0);
+    u16 flags = actor->saved_motion_flags & ~0xC;
+    flags |= (u16)((actor->saved_motion.flags.repeat ? 4 : 0) | (actor->saved_motion.flags.bit4 ? 8 : 0));
+
+    if (resource)
+    {
+        actor->saved_motion.key = -1;
+        actor->motion_list->set_parameters(key, flags, actor->saved_motion.start_frame, actor->saved_motion.frame, 0.0f,
+                                           actor->saved_motion.speed, actor->saved_motion.end_frame);
+
+        if (!actor->saved_motion.callback)
+        {
+            FieldMotionList* list = actor->motion_list;
+            list->loop_count = actor->saved_motion.loop_count;
+            list->callback = 0;
+        }
+    }
+}
 
 /**
  * @brief Load the actor's next batch of up to four animations from the -2-terminated key table, then, once the table
@@ -56,7 +87,7 @@ s32 FieldAnimatedActor::load_next_animations()
 
     s32 index = next_load_index;
     s32 count = 0;
-    const s16* entry = &D_301100[index];
+    const s16* entry = &g_motion_families[index];
 
     for (; *entry != -2 && count < 4; entry++, index++)
     {
@@ -68,48 +99,55 @@ s32 FieldAnimatedActor::load_next_animations()
 
     next_load_index = index;
 
-    if (D_301100[index] == -2)
+    if (g_motion_families[index] == -2)
     {
         motions_pending = 0;
         base_motions_loaded = 1;
-        s32 key = saved_motion.unk54;
+        s32 key = saved_motion.key;
 
         if (key == -1)
         {
-            if (reinterpret_cast<FieldKeyedListNode54*>(motion_list)->find_by_key(motion_set | 0x200000))
+            if (reinterpret_cast<FieldKeyedListNode54*>(motion_list)->find_by_key(motion_set | (MOTION_ALTERNATE_IDLE << 16)))
             {
                 uses_alternate_idle = 1;
-                key_table = D_3014A0;
+                key_table = g_alternate_key_table;
             }
 
-            motion_list->set_parameters(motion_set | ((uses_alternate_idle ? 0x20 : 0) << 16), 4, 0.0f, 0.0f, 0.0f,
+            motion_list->set_parameters(motion_set | ((uses_alternate_idle ? MOTION_ALTERNATE_IDLE : 0) << 16), 4, 0.0f, 0.0f, 0.0f,
                                          1.0f, -1.0f);
         }
         else if (key != -1)
         {
-            void* resource = g_field_context_ref->context->archives->find_entry_data(0x414E494D, key, 0);
-            u16 flags = saved_motion_flags & ~0xC;
-            flags |= (u16)((saved_motion.flags.bit0 ? 4 : 0) | (saved_motion.flags.bit4 ? 8 : 0));
-
-            if (resource)
-            {
-                saved_motion.unk54 = -1;
-                motion_list->set_parameters(key, flags, saved_motion.unk30, saved_motion.unk2c, 0.0f,
-                                             saved_motion.unk60, saved_motion.unk34);
-
-                if (!saved_motion.unk50)
-                {
-                    FieldMotionList* list = motion_list;
-                    list->unk94 = saved_motion.unk5c;
-                    list->unk88 = 0;
-                }
-            }
+            resume_saved_motion(this, key);
         }
 
         return 1;
     }
 
     return 0;
+}
+
+/**
+ * @brief Make sure the actor has its motion and command lists, and bind the motion to the 'POS' entry.
+ * @param actor Actor to set up.
+ */
+static inline void attach_motion_lists(FieldAnimatedActor* actor)
+{
+    if (!actor->motion_list)
+    {
+        actor->motion_list = new (0) FieldMotionList;
+    }
+
+    actor->motion_list->actor = actor;
+    actor->root_entry = reinterpret_cast<u32>(lib_find_named_entry(static_cast<LibEntryManager*>(actor->scene), g_motion_root_name));
+    bind_motion_target(actor->motion_list, actor->root_entry);
+    actor->motion_list->flags = actor->saved_motion_flags;
+
+    if (!actor->idle_commands)
+    {
+        actor->idle_commands = new (0) FieldIdleCommandList;
+        static_cast<FieldIdleCommandList*>(actor->idle_commands)->actor = actor;
+    }
 }
 
 /** @brief Reset actor state using its selected resource key. */
@@ -119,11 +157,11 @@ void FieldAnimatedActor::play_idle_motion()
 
     if (motion_list)
     {
-        motion_list->set_parameters(motion_set | ((uses_alternate_idle ? 0x20 : 0) << 16), 4, 0.0f, 0.0f, 0.0f, 1.0f, -1.0f);
+        motion_list->set_parameters(motion_set | ((uses_alternate_idle ? MOTION_ALTERNATE_IDLE : 0) << 16), 4, 0.0f, 0.0f, 0.0f, 1.0f, -1.0f);
         FieldMotionList* list = motion_list;
-        list->unk94 = -1;
-        list->unk88 = 0;
-        motion_list->unkb4 |= 0x100;
+        list->loop_count = -1;
+        list->callback = 0;
+        motion_list->flags |= MOTION_FLAG_100;
     }
 }
 
@@ -139,22 +177,7 @@ s32 FieldAnimatedActor::copy_from(void* other)
         return 0;
     }
 
-    if (!motion_list)
-    {
-        motion_list = new (0) FieldMotionList;
-    }
-
-    motion_list->unk78 = this;
-    root_entry = reinterpret_cast<u32>(lib_find_named_entry(static_cast<LibEntryManager*>(scene), D_31A820));
-    bind_motion_target(motion_list, root_entry);
-    motion_list->unkb4 = saved_motion_flags;
-
-    if (!idle_commands)
-    {
-        idle_commands = new (0) FieldIdleCommandList;
-        static_cast<FieldIdleCommandList*>(idle_commands)->unk84 = this;
-    }
-
+    attach_motion_lists(this);
     return 1;
 }
 
@@ -172,8 +195,8 @@ void FieldAnimatedActor::unload(s32 value)
 
     if (motion_list)
     {
-        saved_motion_flags = motion_list->unkb4;
-        FieldMotionNode* node = motion_list->unk7c;
+        saved_motion_flags = motion_list->flags;
+        FieldMotionNode* node = motion_list->current;
 
         if (node)
         {
@@ -182,7 +205,7 @@ void FieldAnimatedActor::unload(s32 value)
         }
         else
         {
-            saved_motion.unk54 = -1;
+            saved_motion.key = -1;
         }
     }
 
@@ -207,42 +230,28 @@ s32 FieldAnimatedActor::load_resource(s32 key)
         return 0;
     }
 
-    if (!motion_list)
-    {
-        motion_list = new (0) FieldMotionList;
-    }
-
-    motion_list->unk78 = this;
-    root_entry = reinterpret_cast<u32>(lib_find_named_entry(static_cast<LibEntryManager*>(scene), D_31A820));
-    bind_motion_target(motion_list, root_entry);
-    motion_list->unkb4 = saved_motion_flags;
-
-    if (!idle_commands)
-    {
-        idle_commands = new (0) FieldIdleCommandList;
-        static_cast<FieldIdleCommandList*>(idle_commands)->unk84 = this;
-    }
-
+    attach_motion_lists(this);
     return 1;
 }
 
-void FieldTransform::init_vectors()
+/** @brief Stop the actor through FieldActor, then reset the facing and velocity and zero both speeds. */
+void FieldAnimatedActorStopView::stop_motion()
 {
     reinterpret_cast<FieldActor*>(this)->FieldActor::stop_motion();
-    FieldLocalVector4 first;
-    first.words[0] = 0;
-    first.words[1] = 0;
-    first.words[2] = 0;
-    first.words[3] = 0x3F800000;
-    unk1a0 = first.packed;
-    FieldLocalVector4 second;
-    second.words[0] = 0;
-    second.words[1] = 0;
-    second.words[2] = 0;
-    second.words[3] = 0x3F800000;
-    unk1c0 = second.packed;
-    unk3a8 = 0;
-    unk3a4 = 0;
+    FieldLocalVector4 facing_value;
+    facing_value.words[0] = 0;
+    facing_value.words[1] = 0;
+    facing_value.words[2] = 0;
+    facing_value.words[3] = 0x3F800000;
+    facing = facing_value.packed;
+    FieldLocalVector4 velocity_value;
+    velocity_value.words[0] = 0;
+    velocity_value.words[1] = 0;
+    velocity_value.words[2] = 0;
+    velocity_value.words[3] = 0x3F800000;
+    velocity = velocity_value.packed;
+    coast_speed = 0;
+    speed = 0;
 }
 
 /** Entry of an actor's key table: a key, its value and the table it leads to. */
@@ -322,10 +331,10 @@ static inline bool component_differs(const float& value, float zero)
 static inline void set_key(FieldMotionKeyCallback& key, FieldAnimatedActor* actor, u16* table, u32 flags, float turn, s32 state)
 {
     key.actor = actor;
-    key.unk0c = table;
-    key.unk04 = flags;
-    key.unk10 = turn;
-    key.unk14 = state;
+    key.next_table = table;
+    key.move_flags = flags;
+    key.blend_time = turn;
+    key.move_state = state;
 }
 
 /**
@@ -368,15 +377,15 @@ FieldVec4B FieldAnimatedActor::move_by_velocity(const FieldVec4B& velocity, s32 
 
     if (component_differs(velocity.x, 0.0f) || component_differs(velocity.y, 0.0f) || component_differs(velocity.z, 0.0f))
     {
-        func_002276F0(this, &velocity, reinterpret_cast<float*>(&root_rotation), 0.0f);
+        rotation_facing_direction(this, &velocity, reinterpret_cast<float*>(&root_rotation), 0.0f);
     }
 
-    if (move_state == 0xFF)
+    if (move_state == MOVE_STATE_SCRIPTED)
     {
         FieldVec4B step = motion_list->advance_selected(0, 1.0f);
         FieldVec4B moved(0.0f, 0.0f, 0.0f, 0.0f);
 
-        if (motion_options & 2)
+        if (motion_options & MOTION_OPTION_ROOT_MOTION)
         {
             LibMatrix44Value rotation_matrix = func_004CE930(reinterpret_cast<FieldVec4B&>(rotation));
             func_00433730(&rotation_matrix, &step, &moved);
@@ -390,13 +399,13 @@ FieldVec4B FieldAnimatedActor::move_by_velocity(const FieldVec4B& velocity, s32 
     state = move_state;
     void* home_next = static_cast<FieldKeyTableEntry*>(key_table)->next;
     bool turned = false;
-    u8* home = uses_alternate_idle ? D_3014A0 : D_3013A0;
+    u8* home = uses_alternate_idle ? g_alternate_key_table : g_default_key_table;
 
-    if (move_state != 0x10000)
+    if (move_state != MOVE_STATE_REACTION)
     {
         if (target_speed == 0.0f)
         {
-            if (!actor_flags_set(this, 0x100000) && turn_duration != 0.0f && !g_field_context_ref->context->transition_active)
+            if (!actor_flags_set(this, ACTOR_FLAG_NO_TURN_IN_PLACE) && turn_duration != 0.0f && !g_field_context_ref->context->transition_active)
             {
                 LibMatrix44Value rotation_matrix = func_004CE930(reinterpret_cast<FieldVec4B&>(rotation));
                 LibMatrix44Value target_rotation = func_004CE930(reinterpret_cast<FieldVec4B&>(turn_target));
@@ -450,7 +459,7 @@ FieldVec4B FieldAnimatedActor::move_by_velocity(const FieldVec4B& velocity, s32 
     }
     else
     {
-        state = 0x10000;
+        state = MOVE_STATE_REACTION;
 
         if (resident_random_range(0, 0xFFF6) & 1)
         {
@@ -467,14 +476,14 @@ FieldVec4B FieldAnimatedActor::move_by_velocity(const FieldVec4B& velocity, s32 
         flags |= 0x4000;
     }
 
-    FieldIdleCallback* animation = motion_list->unk7c ? static_cast<FieldIdleCallback*>(motion_list->unk7c->unk50) : 0;
+    FieldIdleCallback* animation = motion_list->current ? static_cast<FieldIdleCallback*>(motion_list->current->callback) : 0;
     u32 current = 0xFFFF;
     u16 animation_flags;
 
     if (animation)
     {
-        current = animation->func_002006E0();
-        animation_flags = animation->unk04;
+        current = animation->animation_key();
+        animation_flags = animation->move_flags;
     }
 
     if (transform && (!home_next || !animation || (animation_flags & 0x4001)))
@@ -487,17 +496,17 @@ FieldVec4B FieldAnimatedActor::move_by_velocity(const FieldVec4B& velocity, s32 
 
             if (key != current)
             {
-                if (motion_list->unk7c)
+                if (motion_list->current)
                 {
-                    motion_list->unk7c->flags.bit0 = 0;
+                    motion_list->current->flags.repeat = 0;
                 }
 
                 turn = 0.0f;
 
                 // TODO: The target tests unk2e0 twice in a row, which is what this redundant form compiles to.
                 if ((value & 2) || turned ||
-                    (*static_cast<u16*>(home_next) && move_state != state && (actor_kind || !(actor_kind || field_display()->unk4c8_0)) &&
-                     !(actor_flags & 0x40000000)) ||
+                    (*static_cast<u16*>(home_next) && move_state != state && (actor_kind || !(actor_kind || field_display()->event_mode)) &&
+                     !(actor_flags & ACTOR_FLAG_INSTANT_STATE_CHANGE)) ||
                     ((static_cast<FieldKeyTableEntry*>(key_table)->value & 4) && !(next[1] & 4)))
                 {
                     turn = 8.0f;
@@ -518,12 +527,12 @@ FieldVec4B FieldAnimatedActor::move_by_velocity(const FieldVec4B& velocity, s32 
                     turn = -turn;
                     key_callback.on_notify(amount);
 
-                    FieldMotionNode* node = motion_list->unk7c;
+                    FieldMotionNode* node = motion_list->current;
 
                     if (node)
                     {
-                        node->unk5c = 1;
-                        node->unk50 = 0;
+                        node->loop_count = 1;
+                        node->callback = 0;
                     }
                 }
                 else
@@ -535,12 +544,12 @@ FieldVec4B FieldAnimatedActor::move_by_velocity(const FieldVec4B& velocity, s32 
                         delay = resident_random_range(4, 10);
                     }
 
-                    FieldMotionNode* node = motion_list->unk7c;
+                    FieldMotionNode* node = motion_list->current;
 
                     if (node)
                     {
-                        node->unk5c = delay;
-                        node->unk50 = &key_callback;
+                        node->loop_count = delay;
+                        node->callback = &key_callback;
                     }
                 }
             }
@@ -560,7 +569,7 @@ FieldVec4B FieldAnimatedActor::move_by_velocity(const FieldVec4B& velocity, s32 
     }
     else
     {
-        s32 motion_key = motion_list->unk7c ? motion_list->unk7c->unk54 : -1;
+        s32 motion_key = motion_list->current ? motion_list->current->key : -1;
         u8 kind = (u32)motion_key >> 16;
 
         if (kind != 0xFF && (kind & 8))
@@ -636,26 +645,11 @@ void FieldAnimatedActor::update()
         motion_list->select_animation();
     }
 
-    s32 key = saved_motion.unk54;
+    s32 key = saved_motion.key;
 
     if (key != -1)
     {
-        void* resource = g_field_context_ref->context->archives->find_entry_data(0x414E494D, key, 0);
-        u16 flags = saved_motion_flags & ~0xC;
-        flags |= (u16)((saved_motion.flags.bit0 ? 4 : 0) | (saved_motion.flags.bit4 ? 8 : 0));
-
-        if (resource)
-        {
-            saved_motion.unk54 = -1;
-            motion_list->set_parameters(key, flags, saved_motion.unk30, saved_motion.unk2c, 0.0f, saved_motion.unk60, saved_motion.unk34);
-
-            if (!saved_motion.unk50)
-            {
-                FieldMotionList* list = motion_list;
-                list->unk94 = saved_motion.unk5c;
-                list->unk88 = 0;
-            }
-        }
+        resume_saved_motion(this, key);
     }
 }
 
@@ -667,7 +661,7 @@ FieldAnimatedActor::~FieldAnimatedActor()
     motion_list = 0;
 }
 
-/** @brief Set type bit 0x4. */
+/** @brief Start with no motion list and set FIELD_TYPE_ANIMATED. */
 FieldAnimatedActor::FieldAnimatedActor()
 {
     motion_list = 0;
@@ -675,7 +669,7 @@ FieldAnimatedActor::FieldAnimatedActor()
     speed = 0.0f;
     coast_speed = 0;
     root_rotation = FieldVec4B(0.0f, 0.0f, 0.0f, 1.0f);
-    key_table = D_3013A0;
+    key_table = g_default_key_table;
     move_state = 0;
     root_entry = 0;
     uses_alternate_idle = 0;
@@ -688,21 +682,29 @@ FieldAnimatedActor::FieldAnimatedActor()
     if (!idle_commands)
     {
         idle_commands = new (0) FieldIdleCommandList;
-        static_cast<FieldIdleCommandList*>(idle_commands)->unk84 = this;
+        static_cast<FieldIdleCommandList*>(idle_commands)->actor = this;
     }
 
-    set_type_bits(4);
+    set_type_bits(FIELD_TYPE_ANIMATED);
 }
 
-bool FieldState3BA::func_00203930()
+/**
+ * @brief Run the base start, then mark the actor started with its reload state cleared.
+ * @return False when the base start fails.
+ */
+bool FieldAnimatedActorStartView::start()
 {
     if (!reinterpret_cast<FieldActor*>(this)->FieldActor::reload()) { return false; }
 
-    unk3bb_0 = 1;
-    unk3ba = 0;
+    motions_pending = 1;
+    next_load_index = 0;
     return true;
 }
 
+/**
+ * @brief Default contact handler.
+ * @return Always zero.
+ */
 s32 FieldActor::run_contact_handler()
 {
     return 0;
@@ -718,17 +720,26 @@ s32 FieldActor::run_contact_handler()
  * @param target Receives null.
  * @return Always zero.
  */
-s32 FieldActor::query_move(FieldShapeChannel* channel, FieldClass1515D0* other, const FieldVec4A* position,
+s32 FieldActor::query_move(FieldShapeChannel* channel, FieldShapeResource* other, const FieldVec4A* position,
                                     const FieldVec4A* offset, FieldVec4A* out, FieldActor** target)
 {
     *target = 0;
     return 0;
 }
 
+/**
+ * @brief Default scalar-setting handler.
+ * @param setting Setting to ignore.
+ * @param value Scalar to ignore.
+ */
 void FieldActor::set_motion_state(u8 setting, float value)
 {
 }
 
+/**
+ * @brief Test whether the actor is moving.
+ * @return True when the displacement is nonzero.
+ */
 bool FieldActor::is_moving() const
 {
     return displacement.x != 0.0f || displacement.y != 0.0f || displacement.z != 0.0f;
@@ -740,5 +751,5 @@ bool FieldActor::is_moving() const
 void FieldActor::clear_commands()
 {
     reinterpret_cast<FieldUpdateList*>(&commands)->release_nodes();
-    commands.unk78 = 0;
+    commands.delay = 0;
 }

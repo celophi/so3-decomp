@@ -11,7 +11,7 @@
  * @param first Aligned first vertex.
  * @param second Aligned second vertex.
  * @param third Aligned third vertex.
- * @see vopmula and vopmsub in Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); func_00243B30 in
+ * @see vopmula and vopmsub in Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); triangles_overlap in
  *      1067-00.
  */
 static inline void vu0_triangle_a_setup(const FieldVec4A* const* vertices)
@@ -37,7 +37,7 @@ static inline void vu0_triangle_a_setup(const FieldVec4A* const* vertices)
  * @brief Store triangle a's plane distance (x of vf30) and normal (vf14).
  * @param distance Aligned destination for vf30.
  * @param normal Aligned destination for vf14.
- * @see vu0_triangle_a_setup; Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); func_00243B30 in
+ * @see vu0_triangle_a_setup; Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); triangles_overlap in
  *      1067-00.
  */
 static inline void vu0_store_triangle_a_plane(void* distance, void* normal)
@@ -59,7 +59,7 @@ static inline void vu0_store_triangle_a_plane(void* distance, void* normal)
  * @param third Aligned third vertex.
  * @param normal Aligned destination for b's normal.
  * @see vu0_triangle_a_setup, which leaves a's normal in vf14; Sony's EE/VU manual
- *      (https://docs.alexrp.com/mips/ee_vu.pdf); func_00243B30 in 1067-00.
+ *      (https://docs.alexrp.com/mips/ee_vu.pdf); triangles_overlap in 1067-00.
  */
 static inline void vu0_triangle_b_setup(const FieldVec4A* const* vertices, void* normal)
 {
@@ -93,7 +93,7 @@ static inline void vu0_triangle_b_setup(const FieldVec4A* const* vertices, void*
 /**
  * @brief Store b's plane distance, the dot product of its normal (vf15) and first vertex (vf7), in x.
  * @param distance Aligned destination.
- * @see vu0_triangle_b_setup; Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); func_00243B30 in
+ * @see vu0_triangle_b_setup; Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); triangles_overlap in
  *      1067-00.
  */
 static inline void vu0_triangle_b_distance(void* distance)
@@ -111,7 +111,7 @@ static inline void vu0_triangle_b_distance(void* distance)
 /**
  * @brief Copy one of b's edges (vf10-vf12) into vf28.
  * @param index Edge index, 0 to 2.
- * @see Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); func_00243B30 in 1067-00.
+ * @see Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); triangles_overlap in 1067-00.
  */
 static inline void vu0_select_b_edge_vf28(s32 index)
 {
@@ -132,7 +132,7 @@ static inline void vu0_select_b_edge_vf28(s32 index)
 /**
  * @brief Copy one of a's edges (vf1-vf3) into vf30.
  * @param index Edge index, 0 to 2.
- * @see Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); func_00243B30 in 1067-00.
+ * @see Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); triangles_overlap in 1067-00.
  */
 static inline void vu0_select_a_edge_vf30(s32 index)
 {
@@ -153,7 +153,7 @@ static inline void vu0_select_a_edge_vf30(s32 index)
 /**
  * @brief Copy one of b's edges (vf10-vf12) into vf30.
  * @param index Edge index, 0 to 2.
- * @see Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); func_00243B30 in 1067-00.
+ * @see Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); triangles_overlap in 1067-00.
  */
 static inline void vu0_select_b_edge_vf30(s32 index)
 {
@@ -174,7 +174,7 @@ static inline void vu0_select_b_edge_vf30(s32 index)
 /**
  * @brief Store the cross product of the selected edges, vf30 x vf28.
  * @param axis Aligned destination.
- * @see Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); func_00243B30 in 1067-00.
+ * @see Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); triangles_overlap in 1067-00.
  */
 static inline void vu0_store_edge_cross(void* axis)
 {
@@ -190,7 +190,7 @@ static inline void vu0_store_edge_cross(void* axis)
 /**
  * @brief Store the cross product of a's normal and the selected edge, vf14 x vf30.
  * @param axis Aligned destination.
- * @see Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); func_00243B30 in 1067-00.
+ * @see Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); triangles_overlap in 1067-00.
  */
 static inline void vu0_store_a_normal_cross(void* axis)
 {
@@ -206,7 +206,7 @@ static inline void vu0_store_a_normal_cross(void* axis)
 /**
  * @brief Store the cross product of b's normal and the selected edge, vf15 x vf30.
  * @param axis Aligned destination.
- * @see Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); func_00243B30 in 1067-00.
+ * @see Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); triangles_overlap in 1067-00.
  */
 static inline void vu0_store_b_normal_cross(void* axis)
 {

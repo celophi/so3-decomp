@@ -5,10 +5,11 @@
 #include "overlays/1067-00/field_list.h"
 #include "overlays/1067-00/curve.h"
 #include "overlays/1067-00/curve_tracks.h"
+#include "overlays/lib/quaternion_track.h"
 
 class FieldCameraMotionTrack;
 class FieldMotionTrack;
-struct FieldFloatPair8;
+struct FieldTimingPoint;
 struct FieldCameraTrackTiming;
 struct FieldHermiteVectorTrackCursor;
 struct FieldHermiteTrackCursor;
@@ -16,32 +17,32 @@ struct FieldVec4A;
 struct FieldVec4B;
 
 /**
- * @brief Clear the state at offsets 0x40 through 0x50.
- * @param object State to reset.
+ * @brief Reset a vector track's key cursor.
+ * @param object Track to reset.
  */
 void field_hermite_vector_track_reset_cursor(FieldHermiteVectorTrackCursor* object);
 
 /**
- * @brief Clear the state at offsets 0x18 through 0x28.
- * @param object State to reset.
+ * @brief Reset a float track's key cursor.
+ * @param object Track to reset.
  */
 void field_hermite_track_reset_cursor(FieldHermiteTrackCursor* object);
 
 /**
- * @brief Store a float divisor and ratio, then clear two state words.
- * @param object State to update.
- * @param value_a0 Pointer stored at offset 0xA0.
- * @param value_a4 Value stored at offset 0xA4.
- * @param value_90 Divisor stored at offset 0x90.
- * @param value_98 Numerator used to derive the value at offset 0x98.
+ * @brief Give a camera track its timing curve points, duration and length, and start it from the beginning.
+ * @param object Camera track to set up.
+ * @param pairs Timing curve points between (0, 0) and (1, 1), kept by reference.
+ * @param count Number of points.
+ * @param duration Time the motion takes.
+ * @param length Track length covered over the duration.
  */
-void field_camera_track_set_timing(FieldCameraTrackTiming* object, void* value_a0, s32 value_a4, float value_90, float value_98);
+void field_camera_track_set_timing(FieldCameraTrackTiming* object, void* pairs, s32 count, float duration, float length);
 
-/** Pair of components in the optional allocation owned by FieldCameraMotionTrack. */
-struct FieldFloatPair8
+/** Point of a timing curve: how far along the motion's time and how far along its track. */
+struct FieldTimingPoint
 {
-    float unk00;
-    float unk04;
+    float position;
+    float value;
 };
 
 /** One saved key of FieldActorMotionTrack's vector and scalar tracks. */
@@ -64,11 +65,11 @@ public:
 class FieldMotionTrack : public FieldUpdateList
 {
 public:
-    /** @brief Clear the owned track and set the component count. */
+    /** @brief Start with no track, finishing at the track's end. */
     FieldMotionTrack()
     {
         track = 0;
-        repeat_mode = 4;
+        repeat_mode = LIB_TRACK_END_EXTEND_SEGMENT;
     }
 
     /** @brief Release the owned track, then destroy the list. */
@@ -132,7 +133,7 @@ public:
     float track_key;
     float length_scale;
     float travelled;
-    FieldFloatPair8* timing_pairs;
+    FieldTimingPoint* timing_pairs;
     s32 timing_count;
     float approach_steps;
     float approach_step_length;

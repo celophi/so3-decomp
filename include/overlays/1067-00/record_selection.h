@@ -5,11 +5,11 @@
 
 struct FieldRecordSelection;
 
-/** Partial 0xC4-byte Field record with two signed identifying values. */
+/** Partial view of a 0xC4-byte LibCharacterRecord. */
 typedef struct FieldRecord
 {
-    s16 unk00;
-    s16 unk02;
+    s16 character_id;
+    s16 stat_limit_type;
     u8 pad[0xC0];
 } FieldRecord;
 
@@ -21,25 +21,29 @@ typedef struct FieldRecord
 void advance_selection(FieldRecordSelection* selection, s32 forward);
 
 /**
- * @brief Select entries with a nonzero value and clear state from the current field table.
- * @param selection Destination for table links, selected bytes, and a count.
- * @return Zero when either table link is missing; otherwise one.
+ * @brief Take the menu's character and equipment records, fill a slot with each party character's id, and start on
+ * the menu's selected slot.
+ * @param selection Selection to fill.
+ * @return Zero when either record table is missing; otherwise one.
  */
 s32 select_nonzero_entries(FieldRecordSelection* selection);
 
 /**
- * @brief Find a record whose first value matches the given byte.
- * @param selection Selection with the record table to search.
- * @param value Signed byte value to find.
+ * @brief Find the character record with a character id.
+ * @param selection Selection with the character records to search.
+ * @param value Character id to find.
  * @return Record index, or -1 if no record matches.
  */
 s32 find_record_by_byte(FieldRecordSelection* selection, s8 value);
 
-/** Record selection links, eight signed slots, and a late virtual destructor. */
+/**
+ * Party character selection over the menu's character records: eight slots holding the character id of each party
+ * member (zero for none), the slot moved to and whether a move is pending.
+ */
 struct FieldRecordSelection
 {
     FieldRecord* records;
-    void* unk04;
+    void* equipment;
     s8 slots[8];
     s8 count;
     s8 current;

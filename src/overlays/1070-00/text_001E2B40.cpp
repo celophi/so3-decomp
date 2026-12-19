@@ -599,7 +599,7 @@ void func_001E4A00(unsigned __int128* first, unsigned __int128* second, const un
     *first = value;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", __as__13FieldBounds40FRC13FieldBounds40);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", __as__14FieldBoxBoundsFRC14FieldBoxBounds);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001E4A50);
 
@@ -607,7 +607,7 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001E4D
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001E4EB0);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", __dt__16FieldClass1515D0Fv);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", __dt__18FieldShapeResourceFv);
 
 /**
  * @brief Copy an aligned 16-byte value to offset 0x20.
@@ -761,7 +761,7 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001E71
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001E7190);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", __dt__16FieldClass151260Fv);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", __dt__21FieldMapAnimationListFv);
 
 s32 func_001E73D0(void* object)
 {
@@ -982,7 +982,7 @@ void func_001E7AA0(FieldFloatUpdate7AA0* object, float first, float second, floa
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001E7AC0);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", build_packet__16FieldClass150FE0FPCvPv);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", build_packet__26FieldReflectionShadowModelFPCvPv);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001E82C0);
 
@@ -1002,7 +1002,7 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001E8E
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001E95E0);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", build_packet__16FieldClass1510F0FPCvPv);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", build_packet__20FieldReflectionModelFPCvPv);
 
 s32 func_001E96B0(void* object)
 {
@@ -1165,13 +1165,13 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001EC7
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001EC820);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", update__16FieldClass153270Fv);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", update__17FieldCursorParkerFv);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001EC980);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001ECAA0);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", __ct__16FieldClass153270Fv);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", __ct__17FieldCursorParkerFv);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001ECB90);
 
@@ -1523,9 +1523,9 @@ void func_001EE7D0(void* object)
     ((FieldCallbackDispatch5C*)object)->callback();
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", __dt__16FieldClass153E30Fv);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", __dt__19FieldMenuControllerFv);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", __ct__16FieldClass153E30Fv);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", __ct__19FieldMenuControllerFv);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001EE930);
 
@@ -1870,7 +1870,7 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001F0C
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001F1220);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", __ct__16FieldClass1541B0FP16FieldClass154AD0);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", __ct__25FieldDictionaryListWindowFP13FieldMainMenu);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001F1380);
 

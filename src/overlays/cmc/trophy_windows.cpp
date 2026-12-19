@@ -10,9 +10,9 @@ void func_420D20(ItemCreationClass172870* object, u32 color);
  * @brief Return the stored resource source word.
  * @return Stored word.
  */
-u32 FieldClass15AE70::func_slot54()
+u32 FieldMenuWindow::func_slot54()
 {
-    return unk04;
+    return resource_slot;
 }
 
 /**
@@ -44,13 +44,13 @@ u8 TrophyNoDataWindow::func_slotb0()
  */
 s32 TrophyNoDataWindow::func_slotf4(u32 associated)
 {
-    FieldClass15AE70::func_slot10(associated, 56.0f, 200.0f, 13);
+    FieldMenuWindow::func_slot10(associated, 56.0f, 200.0f, 13);
     LibPanel* panel = new (0) LibPanel;
     unkac = new (0) LibTextWidget;
     lib_panel_init_rectangle(panel, 0, 0.0f, 0.0f, 528.0f, 128.0f, 88.0f);
-    lib_container_attach_widget(unk10, panel);
+    lib_container_attach_widget(window_container, panel);
     lib_text_init_resource_rectangle(unkac, static_cast<s32>(associated), 0x234A, 0, 16.0f, 16.0f, 0.0f, 0.0f);
-    lib_container_attach_widget(unk10, unkac);
+    lib_container_attach_widget(window_container, unkac);
     return 1;
 }
 
@@ -78,10 +78,10 @@ u8 TrophySkipConfirmWindow::func_slotb4()
     }
 
     func_slot20(0);
-    selector->func_0023B280(1);
+    selector->set_selection(1);
     unkb0->set_tint(0x808080);
     unkb4->set_tint(0x288080);
-    marker->func_0023B7E0(unkb4);
+    marker->set_underline_target(unkb4);
     return 2;
 }
 
@@ -96,7 +96,7 @@ u8 TrophySkipConfirmWindow::func_slotb0()
         return 0;
     }
 
-    if (selector->func_0023B3A0() == 0)
+    if (selector->get_selection() == 0)
     {
         func_slot24(1);
         set_state(0xFF, 0x40);
@@ -126,10 +126,10 @@ u8 TrophySkipConfirmWindow::func_slotb0()
     }
 
     func_slot20(0);
-    selector->func_0023B280(1);
+    selector->set_selection(1);
     unkb0->set_tint(0x808080);
     unkb4->set_tint(0x288080);
-    marker->func_0023B7E0(unkb4);
+    marker->set_underline_target(unkb4);
     return 1;
 }
 
@@ -137,9 +137,9 @@ u8 TrophySkipConfirmWindow::func_slotb0()
  * @brief Store the window control byte.
  * @param value Control value.
  */
-void FieldClass15AE70::func_slot24(u8 value)
+void FieldMenuWindow::func_slot24(u8 value)
 {
-    unk0c = value;
+    input_locked = value;
 }
 
 /** @brief Move the selector in direction two and recolour the choices. */
@@ -147,16 +147,16 @@ void TrophySkipConfirmWindow::func_slot74()
 {
     if (selector->move_selection(2) != 1)
     {
-        u16 selected = selector->func_0023B3A0();
+        u16 selected = selector->get_selection();
 
         for (s32 index = 0; index < 2; index++)
         {
-            LibTextWidget* text = static_cast<LibTextWidget*>(unk2c.at(index)->value);
+            LibTextWidget* text = static_cast<LibTextWidget*>(texts.at(index)->value);
 
             if (index == selected)
             {
                 text->set_tint(0x288080);
-                marker->func_0023B7E0(text);
+                marker->set_underline_target(text);
             }
             else
             {
@@ -171,16 +171,16 @@ void TrophySkipConfirmWindow::func_slot70()
 {
     if (selector->move_selection(3) != 1)
     {
-        u16 selected = selector->func_0023B3A0();
+        u16 selected = selector->get_selection();
 
         for (s32 index = 0; index < 2; index++)
         {
-            LibTextWidget* text = static_cast<LibTextWidget*>(unk2c.at(index)->value);
+            LibTextWidget* text = static_cast<LibTextWidget*>(texts.at(index)->value);
 
             if (index == selected)
             {
                 text->set_tint(0x288080);
-                marker->func_0023B7E0(text);
+                marker->set_underline_target(text);
             }
             else
             {
@@ -197,30 +197,30 @@ void TrophySkipConfirmWindow::func_slot70()
  */
 s32 TrophySkipConfirmWindow::func_slotf4(u32 associated)
 {
-    FieldClass15AE70::func_slot10(associated, 20.0f, 180.0f, 13);
+    FieldMenuWindow::func_slot10(associated, 20.0f, 180.0f, 13);
     LibPanel* panel = new (0) LibPanel;
     unkac = new (0) LibTextWidget;
     unkb0 = new (0) LibTextWidget;
     unkb4 = new (0) LibTextWidget;
     selector = new (0) FieldSelectionWidget;
-    marker = new (0) FieldClass153170;
+    marker = new (0) FieldTextUnderline;
     lib_panel_init_rectangle(panel, 0, 0.0f, 0.0f, 600.0f, 164.0f, 88.0f);
-    lib_container_attach_widget(unk10, panel);
+    lib_container_attach_widget(window_container, panel);
     lib_text_init_resource_rectangle(unkac, static_cast<s32>(associated), 0x2349, 0, 16.0f, 16.0f, 568.0f, 120.0f);
     lib_text_init_resource_rectangle(unkb0, static_cast<s32>(associated), 0x7E8, 0, 188.0f, 128.0f, 0.0f, 0.0f);
     lib_text_init_resource_rectangle(unkb4, static_cast<s32>(associated), 0x7E9, 0, 328.0f, 128.0f, 0.0f, 0.0f);
     unkac->set_horizontal_align(1);
-    lib_container_attach_widget(unk10, unkac);
-    lib_container_attach_widget(unk10, unkb0);
-    lib_container_attach_widget(unk10, unkb4);
-    unk2c.append(unkb0);
-    unk2c.append(unkb4);
-    selector->func_0023B530(2, 1, 1, 1, 1, 188.0f, 140.0f, 140.0f, 0.0f);
-    lib_container_attach_widget(unk10, selector);
-    marker->func_0023B850(unkb4, 0x288080);
-    lib_container_attach_widget(unk10, marker);
+    lib_container_attach_widget(window_container, unkac);
+    lib_container_attach_widget(window_container, unkb0);
+    lib_container_attach_widget(window_container, unkb4);
+    texts.append(unkb0);
+    texts.append(unkb4);
+    selector->setup_selection_grid(2, 1, 1, 1, 1, 188.0f, 140.0f, 140.0f, 0.0f);
+    lib_container_attach_widget(window_container, selector);
+    marker->init_text_underline(unkb4, 0x288080);
+    lib_container_attach_widget(window_container, marker);
     unkb4->set_tint(0x288080);
-    marker->func_0023B7E0(unkb4);
+    marker->set_underline_target(unkb4);
     return 1;
 }
 
@@ -232,7 +232,7 @@ TrophySkipConfirmWindow::~TrophySkipConfirmWindow()
 /** @brief While this is the focused window, colour each choice by its record state and move the marker. */
 void TrophySlotSelectWindow::func_slot5c()
 {
-    if (D_001B643C->unk10->unk14->func_00261150() != this)
+    if (D_001B643C->unk10->unk14->get_focus_window() != this)
     {
         return;
     }
@@ -242,7 +242,7 @@ void TrophySlotSelectWindow::func_slot5c()
         return;
     }
 
-    u16 selected = selector->func_0023B3A0();
+    u16 selected = selector->get_selection();
 
     if (linked->func_0035AFD0(0) == 2)
     {
@@ -250,7 +250,7 @@ void TrophySlotSelectWindow::func_slot5c()
 
         if (marker != 0 && selected == 0)
         {
-            marker->func_0023B7E0(first_text);
+            marker->set_underline_target(first_text);
             func_420D20(marker, 0x288080);
         }
     }
@@ -260,7 +260,7 @@ void TrophySlotSelectWindow::func_slot5c()
 
         if (marker != 0 && selected == 0)
         {
-            marker->func_0023B7E0(first_text);
+            marker->set_underline_target(first_text);
             func_420D20(marker, 0x505050);
         }
     }
@@ -271,7 +271,7 @@ void TrophySlotSelectWindow::func_slot5c()
 
         if (marker != 0 && selected == 1)
         {
-            marker->func_0023B7E0(second_text);
+            marker->set_underline_target(second_text);
             func_420D20(marker, 0x288080);
         }
     }
@@ -281,7 +281,7 @@ void TrophySlotSelectWindow::func_slot5c()
 
         if (marker != 0 && selected == 1)
         {
-            marker->func_0023B7E0(second_text);
+            marker->set_underline_target(second_text);
             func_420D20(marker, 0x505050);
         }
     }
@@ -291,14 +291,14 @@ void TrophySlotSelectWindow::func_slot5c()
  * @brief Read the window control byte.
  * @return Control value.
  */
-u8 FieldClass15AE70::func_slot28()
+u8 FieldMenuWindow::func_slot28()
 {
-    return unk0c;
+    return input_locked;
 }
 
-void* FieldClass153E30::func_00261150()
+void* FieldMenuController::get_focus_window()
 {
-    return unk20;
+    return focus;
 }
 
 /** @brief Move the child selector forward. */
@@ -346,7 +346,7 @@ u8 TrophySlotSelectWindow::func_slotb0()
         return 0;
     }
 
-    u16 selected = selector->func_0023B3A0();
+    u16 selected = selector->get_selection();
     u16 state = linked->func_0035AFD0(selected);
     g_field_runtime->message_arguments[1] = static_cast<s16>(selected + 1);
 
@@ -385,23 +385,23 @@ s32 TrophySlotSelectWindow::func_slotf4(u32 associated)
         return 0;
     }
 
-    FieldClass15AE70::func_slot10(associated, 140.0f, 212.0f, 16);
+    FieldMenuWindow::func_slot10(associated, 140.0f, 212.0f, 16);
     LibPanel* panel = new (0) LibPanel;
     first_text = new (0) LibTextWidget;
     second_text = new (0) LibTextWidget;
     selector = new (0) FieldSelectionWidget;
     lib_panel_init_rectangle(panel, 0, 0.0f, 0.0f, 360.0f, 112.0f, 88.0f);
-    lib_container_attach_widget(unk10, panel);
-    unk14.append(panel);
+    lib_container_attach_widget(window_container, panel);
+    panels.append(panel);
     lib_text_init_resource_rectangle(first_text, static_cast<s32>(associated), 0x513, 0, 70.0f, 24.0f, 0.0f, 0.0f);
     lib_text_init_resource_rectangle(second_text, static_cast<s32>(associated), 0x514, 0, 70.0f, 64.0f, 0.0f, 0.0f);
-    lib_container_attach_widget(unk10, first_text);
-    lib_container_attach_widget(unk10, second_text);
-    selector->func_0023B530(1, 2, 1, 0, 1, 70.0f, 36.0f, 0.0f, 40.0f);
-    lib_container_attach_widget(unk10, selector);
-    marker = new (0) FieldClass153170;
-    marker->func_0023B850(first_text, 0x288080);
-    lib_container_attach_widget(unk10, marker);
+    lib_container_attach_widget(window_container, first_text);
+    lib_container_attach_widget(window_container, second_text);
+    selector->setup_selection_grid(1, 2, 1, 0, 1, 70.0f, 36.0f, 0.0f, 40.0f);
+    lib_container_attach_widget(window_container, selector);
+    marker = new (0) FieldTextUnderline;
+    marker->init_text_underline(first_text, 0x288080);
+    lib_container_attach_widget(window_container, marker);
     return 1;
 }
 
@@ -448,13 +448,13 @@ u8 TrophyCorruptWindow::func_slotb0()
  */
 s32 TrophyCorruptWindow::func_slotf4(u32 associated)
 {
-    FieldClass15AE70::func_slot10(associated, 78.0f, 180.0f, 13);
+    FieldMenuWindow::func_slot10(associated, 78.0f, 180.0f, 13);
     LibPanel* panel = new (0) LibPanel;
     unkac = new (0) LibTextWidget;
     lib_panel_init_rectangle(panel, 0, 0.0f, 0.0f, 486.0f, 164.0f, 88.0f);
-    lib_container_attach_widget(unk10, panel);
+    lib_container_attach_widget(window_container, panel);
     lib_text_init_resource_rectangle(unkac, static_cast<s32>(associated), 0x2348, 0, 16.0f, 16.0f, 454.0f, 120.0f);
-    lib_container_attach_widget(unk10, unkac);
+    lib_container_attach_widget(window_container, unkac);
     return 1;
 }
 
@@ -497,7 +497,7 @@ u8 TrophyNoDataConfirmWindow::func_slotb0()
         return 0;
     }
 
-    if (selector->func_0023B3A0() == 0)
+    if (selector->get_selection() == 0)
     {
         func_slot24(1);
         set_state(0xFF, 0x40);
@@ -531,16 +531,16 @@ void TrophyNoDataConfirmWindow::func_slot74()
 {
     if (selector->move_selection(2) != 1)
     {
-        u16 selected = selector->func_0023B3A0();
+        u16 selected = selector->get_selection();
 
         for (s32 index = 0; index < 2; index++)
         {
-            LibTextWidget* text = static_cast<LibTextWidget*>(unk2c.at(index)->value);
+            LibTextWidget* text = static_cast<LibTextWidget*>(texts.at(index)->value);
 
             if (index == selected)
             {
                 text->set_tint(0x288080);
-                marker->func_0023B7E0(text);
+                marker->set_underline_target(text);
             }
             else
             {
@@ -555,16 +555,16 @@ void TrophyNoDataConfirmWindow::func_slot70()
 {
     if (selector->move_selection(3) != 1)
     {
-        u16 selected = selector->func_0023B3A0();
+        u16 selected = selector->get_selection();
 
         for (s32 index = 0; index < 2; index++)
         {
-            LibTextWidget* text = static_cast<LibTextWidget*>(unk2c.at(index)->value);
+            LibTextWidget* text = static_cast<LibTextWidget*>(texts.at(index)->value);
 
             if (index == selected)
             {
                 text->set_tint(0x288080);
-                marker->func_0023B7E0(text);
+                marker->set_underline_target(text);
             }
             else
             {
@@ -581,32 +581,32 @@ void TrophyNoDataConfirmWindow::func_slot70()
  */
 s32 TrophyNoDataConfirmWindow::func_slotf4(u32 associated)
 {
-    FieldClass15AE70::func_slot10(associated, 52.0f, 158.0f, 13);
+    FieldMenuWindow::func_slot10(associated, 52.0f, 158.0f, 13);
     LibPanel* panel = new (0) LibPanel;
     unkac = new (0) LibTextWidget;
     unkb0 = new (0) LibTextWidget;
     unkb4 = new (0) LibTextWidget;
     selector = new (0) FieldSelectionWidget;
-    marker = new (0) FieldClass153170;
+    marker = new (0) FieldTextUnderline;
     lib_panel_init_rectangle(panel, 0, 0.0f, 0.0f, 520.0f, 232.0f, 88.0f);
-    lib_container_attach_widget(unk10, panel);
+    lib_container_attach_widget(window_container, panel);
     lib_text_init_resource_rectangle(unkac, static_cast<s32>(associated), 0x2345, 0, 16.0f, 40.0f, 488.0f, 120.0f);
     lib_text_init_resource_rectangle(unkb0, static_cast<s32>(associated), 0x7E8, 0, 168.0f, 196.0f, 0.0f, 0.0f);
     lib_text_init_resource_rectangle(unkb4, static_cast<s32>(associated), 0x7E9, 0, 288.0f, 196.0f, 0.0f, 0.0f);
     unkac->set_horizontal_align(1);
     unkac->set_vertical_align(1);
-    lib_container_attach_widget(unk10, unkac);
-    lib_container_attach_widget(unk10, unkb0);
-    lib_container_attach_widget(unk10, unkb4);
-    unk2c.append(unkb0);
-    unk2c.append(unkb4);
-    selector->func_0023B530(2, 1, 1, 1, 1, 168.0f, 208.0f, 120.0f, 0.0f);
-    lib_container_attach_widget(unk10, selector);
-    marker->func_0023B850(unkb4, 0x288080);
-    lib_container_attach_widget(unk10, marker);
+    lib_container_attach_widget(window_container, unkac);
+    lib_container_attach_widget(window_container, unkb0);
+    lib_container_attach_widget(window_container, unkb4);
+    texts.append(unkb0);
+    texts.append(unkb4);
+    selector->setup_selection_grid(2, 1, 1, 1, 1, 168.0f, 208.0f, 120.0f, 0.0f);
+    lib_container_attach_widget(window_container, selector);
+    marker->init_text_underline(unkb4, 0x288080);
+    lib_container_attach_widget(window_container, marker);
     unkb4->set_tint(0x288080);
-    marker->func_0023B7E0(unkb4);
-    marker->unk5c = 1;
+    marker->set_underline_target(unkb4);
+    marker->tracking = 1;
     return 1;
 }
 
@@ -644,13 +644,13 @@ u8 TrophyLoadFailedWindow::func_slotb0()
  */
 s32 TrophyLoadFailedWindow::func_slotf4(u32 associated)
 {
-    FieldClass15AE70::func_slot10(associated, 98.0f, 208.0f, 13);
+    FieldMenuWindow::func_slot10(associated, 98.0f, 208.0f, 13);
     LibPanel* panel = new (0) LibPanel;
     unkac = new (0) LibTextWidget;
     lib_panel_init_rectangle(panel, 0, 0.0f, 0.0f, 444.0f, 112.0f, 88.0f);
-    lib_container_attach_widget(unk10, panel);
+    lib_container_attach_widget(window_container, panel);
     lib_text_init_resource_rectangle(unkac, static_cast<s32>(associated), 0x2344, 0, 16.0f, 16.0f, 412.0f, 120.0f);
-    lib_container_attach_widget(unk10, unkac);
+    lib_container_attach_widget(window_container, unkac);
     return 1;
 }
 
@@ -687,13 +687,13 @@ u8 TrophyLoadedWindow::func_slotb0()
  */
 s32 TrophyLoadedWindow::func_slotf4(u32 associated)
 {
-    FieldClass15AE70::func_slot10(associated, 98.0f, 208.0f, 13);
+    FieldMenuWindow::func_slot10(associated, 98.0f, 208.0f, 13);
     LibPanel* panel = new (0) LibPanel;
     unkac = new (0) LibTextWidget;
     lib_panel_init_rectangle(panel, 0, 0.0f, 0.0f, 444.0f, 112.0f, 88.0f);
-    lib_container_attach_widget(unk10, panel);
+    lib_container_attach_widget(window_container, panel);
     lib_text_init_resource_rectangle(unkac, static_cast<s32>(associated), 0x2343, 0, 16.0f, 16.0f, 412.0f, 120.0f);
-    lib_container_attach_widget(unk10, unkac);
+    lib_container_attach_widget(window_container, unkac);
     return 1;
 }
 
@@ -705,7 +705,7 @@ TrophyLoadedWindow::~TrophyLoadedWindow()
 /** @brief Once this is the focused window and the linked object has finished, hide the window and request the follow-up window its result codes select. */
 void TrophyCheckingWindow::func_slot5c()
 {
-    if (D_001B643C->unk10->unk14->func_00261150() == this)
+    if (D_001B643C->unk10->unk14->get_focus_window() == this)
     {
         CardTask* result = unkac;
 
@@ -766,13 +766,13 @@ s32 TrophyCheckingWindow::func_slotf4(u32 associated)
         return 0;
     }
 
-    FieldClass15AE70::func_slot10(associated, 100.0f, 202.0f, 13);
+    FieldMenuWindow::func_slot10(associated, 100.0f, 202.0f, 13);
     LibPanel* panel = new (0) LibPanel;
     unkb0 = new (0) LibTextWidget;
     lib_panel_init_rectangle(panel, 0, 0.0f, 0.0f, 440.0f, 164.0f, 88.0f);
-    lib_container_attach_widget(unk10, panel);
+    lib_container_attach_widget(window_container, panel);
     lib_text_init_resource_rectangle(unkb0, static_cast<s32>(associated), 0x2342, 0, 16.0f, 16.0f, 408.0f, 120.0f);
-    lib_container_attach_widget(unk10, unkb0);
+    lib_container_attach_widget(window_container, unkb0);
     return 1;
 }
 
@@ -832,7 +832,7 @@ u8 TrophyNoCardWindow::func_slotb0()
  */
 s32 TrophyNoCardWindow::func_slotf4(u32 associated)
 {
-    FieldClass15AE70::func_slot10(associated, 52.0f, 208.0f, 14);
+    FieldMenuWindow::func_slot10(associated, 52.0f, 208.0f, 14);
     LibPanel* panel = new (0) LibPanel;
     unkac = new (0) LibTextWidget;
 
@@ -842,9 +842,9 @@ s32 TrophyNoCardWindow::func_slotf4(u32 associated)
     }
 
     lib_panel_init_rectangle(panel, 0, 0.0f, 0.0f, 540.0f, 120.0f, 88.0f);
-    lib_container_attach_widget(unk10, panel);
+    lib_container_attach_widget(window_container, panel);
     lib_text_init_resource_rectangle(unkac, static_cast<s32>(associated), 0x519, 0, 24.0f, 24.0f, 0.0f, 0.0f);
-    lib_container_attach_widget(unk10, unkac);
+    lib_container_attach_widget(window_container, unkac);
     return 1;
 }
 
@@ -853,16 +853,16 @@ TrophyNoCardWindow::~TrophyNoCardWindow()
 {
 }
 
-void FieldClass15AE70::func_slot60(s32 text_key)
+void FieldMenuWindow::func_slot60(s32 text_key)
 {
 }
 
-void* FieldClass153E30::func_00263C90()
+void* FieldMenuController::get_help_window()
 {
-    return unk24;
+    return help;
 }
 
-void FieldClass153E30::func_00263C70(void* value)
+void FieldMenuController::set_focus_window(void* value)
 {
-    unk20 = value;
+    focus = value;
 }

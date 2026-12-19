@@ -10,29 +10,29 @@
 #include "gs.h"
 
 /**
- * @brief Store two floats and mark the attached state updated when present.
- * @param object Owner of the optional state.
- * @param first First float to store.
- * @param second Second float to store.
+ * @brief Resize the panel's fill quad, if it has one, and mark it for redraw.
+ * @param object Panel to resize.
+ * @param width New fill width.
+ * @param height New fill height.
  */
-void func_002D5260(FieldClass15B200* object, float first, float second)
+void set_bevel_panel_fill_size(FieldBevelPanel* object, float width, float height)
 {
-    LibWidget* state = object->unk30;
+    LibWidget* fill = object->fill;
 
-    if (state != 0)
+    if (fill != 0)
     {
-        state->unk18.unk08 = first;
-        state->unk18.unk0c = second;
-        state->needs_redraw = 1;
+        fill->unk18.unk08 = width;
+        fill->unk18.unk0c = height;
+        fill->needs_redraw = 1;
     }
 }
 
 /** Partial LibWidget widget with vtable D_15B210 in main data. */
-class FieldClass15B210 : public LibWidget
+class FieldColourQuad : public LibWidget
 {
 public:
     /** @brief Release the widget storage and destroy its base. */
-    virtual ~FieldClass15B210();
+    virtual ~FieldColourQuad();
 
     /** @brief Mark the widget for redraw. */
     virtual void func_00413D20();
@@ -40,7 +40,7 @@ public:
     /** @brief Write the four-colour quad into the drawing packet once. */
     virtual void draw();
 
-    LibStorageBlock0C unk40;
+    LibStorageBlock0C storage;
     u8 unk4c[4];
     u32 colors[4];
     float unk60;
@@ -53,14 +53,14 @@ union FieldQuadColors
     LibWidgetColors4C5590 colors;
 } __attribute__((aligned(16)));
 
-extern const FieldQuadColors D_30EC40;
+extern const FieldQuadColors g_default_quad_colours;
 
 /**
  * @brief Set the quad's four colors from their low 24 bits and mark it for redraw.
  * @param quad Quad to color.
  * @param colors Packed colors.
  */
-static inline void set_quad_colors(FieldClass15B210* quad, const LibWidgetColors4C5590* colors)
+static inline void set_quad_colors(FieldColourQuad* quad, const LibWidgetColors4C5590* colors)
 {
     quad->colors[0] = colors->values[0] & 0xFFFFFF;
     quad->colors[1] = colors->values[1] & 0xFFFFFF;
@@ -78,20 +78,20 @@ static inline void set_quad_colors(FieldClass15B210* quad, const LibWidgetColors
  * @param height Rectangle height.
  * @return One on success, or zero when the storage can't be allocated.
  */
-static inline s32 init_quad(FieldClass15B210* quad, float x, float y, float width, float height)
+static inline s32 init_quad(FieldColourQuad* quad, float x, float y, float width, float height)
 {
     quad->unk60 = 128.0f;
     FieldQuadColors colors;
     // TODO: copying the defaults through a pointer keeps the copy addressed from a register, as the game has it.
     FieldQuadColors* defaults = &colors;
-    *defaults = D_30EC40;
+    *defaults = g_default_quad_colours;
     set_quad_colors(quad, &defaults->colors);
     quad->unk18.unk00 = x;
     quad->unk18.unk04 = y;
     quad->unk18.unk08 = width;
     quad->unk18.unk0c = height;
 
-    if (!lib_allocate_drawing_storage(&quad->unk40, 22))
+    if (!lib_allocate_drawing_storage(&quad->storage, 22))
     {
         return 0;
     }
@@ -100,6 +100,18 @@ static inline s32 init_quad(FieldClass15B210* quad, float x, float y, float widt
     quad->unk39 = 1;
     return 1;
 }
+
+static const float BEVEL_EDGE_WIDTH = 2.0f;
+
+/** Edges of a bevelled panel, in the order they are created; the bottom and right ones use the dark level. */
+enum FieldBevelEdge
+{
+    BEVEL_EDGE_BOTTOM = 0,
+    BEVEL_EDGE_TOP = 1,
+    BEVEL_EDGE_RIGHT = 2,
+    BEVEL_EDGE_LEFT = 3,
+    BEVEL_EDGE_COUNT = 4
+};
 
 /**
  * @brief Pack one grey level into all three colour channels.
@@ -112,120 +124,120 @@ static inline u32 gray(u8 level)
 }
 
 /**
- * @brief Store the owner's bounds and flags, then create its colored child panel.
- * @param object Resource owner; nothing is created when it has no parent.
- * @param first Byte stored at offset 0x14.
- * @param second Byte stored at offset 0x15.
- * @param colors Four packed panel colors.
+ * @brief Store the panel's rectangle and edge levels, create its fill quad and, when bevelled, its four edges.
+ * @param object Panel; nothing is created without a container.
+ * @param light_level Grey level of the top and left edges.
+ * @param dark_level Grey level of the bottom and right edges.
+ * @param colors Four packed fill colours.
  * @param x Horizontal position.
  * @param y Vertical position.
  * @param width Panel width.
  * @param height Panel height.
- * @return One once the panel is set up, or zero without a parent.
+ * @return One once the panel is set up, or zero without a container.
  */
-s32 create_coloured_panel(FieldClass15B200* object, u8 first, u8 second, const LibWidgetColors4C5590* colors,
+s32 create_coloured_panel(FieldBevelPanel* object, u8 light_level, u8 dark_level, const LibWidgetColors4C5590* colors,
                              float x, float y, float width, float height)
 {
-    if (object->unk00 == 0)
+    if (object->container == 0)
     {
         return 0;
     }
 
-    object->unk04 = x;
-    object->unk08 = y;
-    object->unk0c = width;
-    object->unk10 = height;
-    object->unk14 = first;
-    object->unk15 = second;
-    object->unk30 = new (0) FieldClass15B210;
-    init_quad(static_cast<FieldClass15B210*>(object->unk30), x, y, width, height);
-    set_quad_colors(static_cast<FieldClass15B210*>(object->unk30), colors);
-    lib_container_attach_widget(object->unk00, object->unk30);
+    object->x = x;
+    object->y = y;
+    object->width = width;
+    object->height = height;
+    object->light_level = light_level;
+    object->dark_level = dark_level;
+    object->fill = new (0) FieldColourQuad;
+    init_quad(static_cast<FieldColourQuad*>(object->fill), x, y, width, height);
+    set_quad_colors(static_cast<FieldColourQuad*>(object->fill), colors);
+    lib_container_attach_widget(object->container, object->fill);
 
-    if (object->unk28)
+    if (object->bevelled)
     {
-        for (s32 i = 0; i < 4; i++)
+        for (s32 i = 0; i < BEVEL_EDGE_COUNT; i++)
         {
-            FieldClass15B210* edge = new (0) FieldClass15B210;
+            FieldColourQuad* edge = new (0) FieldColourQuad;
 
             switch (i)
             {
-            case 0:
-                object->edge_colors.values[0] = gray(object->unk15);
-                object->edge_colors.values[1] = gray(object->unk15);
-                object->edge_colors.values[2] = gray(object->unk15);
-                object->edge_colors.values[3] = gray(object->unk15);
-                init_quad(edge, x, y + height - 2.0f, width, 2.0f);
+            case BEVEL_EDGE_BOTTOM:
+                object->edge_colors.values[0] = gray(object->dark_level);
+                object->edge_colors.values[1] = gray(object->dark_level);
+                object->edge_colors.values[2] = gray(object->dark_level);
+                object->edge_colors.values[3] = gray(object->dark_level);
+                init_quad(edge, x, y + height - BEVEL_EDGE_WIDTH, width, BEVEL_EDGE_WIDTH);
                 break;
-            case 1:
-                object->edge_colors.values[0] = gray(object->unk14);
-                object->edge_colors.values[1] = gray(object->unk14);
-                object->edge_colors.values[2] = gray(object->unk14);
-                object->edge_colors.values[3] = gray(object->unk14);
-                init_quad(edge, x, y, width - 1.0f, 2.0f);
+            case BEVEL_EDGE_TOP:
+                object->edge_colors.values[0] = gray(object->light_level);
+                object->edge_colors.values[1] = gray(object->light_level);
+                object->edge_colors.values[2] = gray(object->light_level);
+                object->edge_colors.values[3] = gray(object->light_level);
+                init_quad(edge, x, y, width - 1.0f, BEVEL_EDGE_WIDTH);
                 break;
-            case 2:
-                object->edge_colors.values[0] = gray(object->unk15);
-                object->edge_colors.values[1] = gray(object->unk15);
-                object->edge_colors.values[2] = gray(object->unk15);
-                object->edge_colors.values[3] = gray(object->unk15);
+            case BEVEL_EDGE_RIGHT:
+                object->edge_colors.values[0] = gray(object->dark_level);
+                object->edge_colors.values[1] = gray(object->dark_level);
+                object->edge_colors.values[2] = gray(object->dark_level);
+                object->edge_colors.values[3] = gray(object->dark_level);
                 // TODO: two steps and a no-op cast keep the right edge's x out of the loop's hoisted values and
                 // in the game's operand order.
-                float left = width - 2.0f;
+                float left = width - BEVEL_EDGE_WIDTH;
                 left = x + (float)left;
-                init_quad(edge, left, y, 2.0f, height - 2.0f);
+                init_quad(edge, left, y, BEVEL_EDGE_WIDTH, height - BEVEL_EDGE_WIDTH);
                 break;
-            case 3:
-                object->edge_colors.values[0] = gray(object->unk14);
-                object->edge_colors.values[1] = gray(object->unk14);
-                object->edge_colors.values[2] = gray(object->unk14);
-                object->edge_colors.values[3] = gray(object->unk14);
-                init_quad(edge, x, 2.0f + y, 2.0f, height - 2.0f);
+            case BEVEL_EDGE_LEFT:
+                object->edge_colors.values[0] = gray(object->light_level);
+                object->edge_colors.values[1] = gray(object->light_level);
+                object->edge_colors.values[2] = gray(object->light_level);
+                object->edge_colors.values[3] = gray(object->light_level);
+                init_quad(edge, x, BEVEL_EDGE_WIDTH + y, BEVEL_EDGE_WIDTH, height - BEVEL_EDGE_WIDTH);
                 break;
             }
 
             set_quad_colors(edge, &object->edge_colors);
-            edge->draw_alpha = object->unk2c;
+            edge->draw_alpha = object->edge_alpha;
             edge->needs_redraw = 1;
-            lib_container_attach_widget(object->unk00, edge);
+            lib_container_attach_widget(object->container, edge);
         }
     }
 
     return 1;
 }
 
-/** @brief Destroy the resource owner. */
-FieldClass15B200::~FieldClass15B200()
+/** @brief Destroy the panel. */
+FieldBevelPanel::~FieldBevelPanel()
 {
 }
 
 /**
- * @brief Initialize the resource owner.
- * @param parent Associated owner.
- * @param flag Initial resource flag.
+ * @brief Start the panel empty in a container.
+ * @param parent Container the panel draws in.
+ * @param with_bevel Nonzero to draw the bevel edges.
  */
-FieldClass15B200::FieldClass15B200(LibContainer* parent, u8 flag)
+FieldBevelPanel::FieldBevelPanel(LibContainer* parent, u8 with_bevel)
 {
-    unk10 = 0;
-    unk0c = 0;
-    unk08 = 0;
-    unk04 = 0;
-    // TODO: The owner is cleared before it is set; maybe the first five words were a cleared block of their own.
-    unk00 = 0;
-    unk00 = parent;
-    unk30 = 0;
-    unk14 = 0;
-    unk15 = 0;
+    height = 0;
+    width = 0;
+    y = 0;
+    x = 0;
+    // TODO: The container is cleared before it is set; maybe the first five words were a cleared block of their own.
+    container = 0;
+    container = parent;
+    fill = 0;
+    light_level = 0;
+    dark_level = 0;
     edge_colors.values[0] = 0;
     edge_colors.values[1] = 0;
     edge_colors.values[2] = 0;
     edge_colors.values[3] = 0;
-    unk28 = flag;
-    unk2c = 40.0f;
+    bevelled = with_bevel;
+    edge_alpha = 40.0f;
 }
 
 /** @brief Write the four-colour quad into the drawing packet once. */
-void FieldClass15B210::draw()
+void FieldColourQuad::draw()
 {
     if (!unk3b)
     {
@@ -247,7 +259,7 @@ void FieldClass15B210::draw()
             tints[i] = colors[i] | shifted;
         }
 
-        u64* cursor = reinterpret_cast<u64*>(unk40.dma_address);
+        u64* cursor = reinterpret_cast<u64*>(storage.dma_address);
         packet_tag = cursor;
         packet = cursor;
         cursor[2] = GIF_TAG_NREG(10) | GIF_TAG_FLG_REGLIST | 1;
@@ -268,41 +280,30 @@ void FieldClass15B210::draw()
 }
 
 /** @brief Mark the widget for redraw. */
-void FieldClass15B210::func_00413D20()
+void FieldColourQuad::func_00413D20()
 {
     needs_redraw = 1;
 }
 
-/** Eight-byte resource descriptor copied by the resource drawing widget. */
-struct FieldResourceDescriptor8
-{
-    u16 unk00;
-    u16 unk02;
-    u8 unk04;
-    u8 unk05;
-    u8 unk06;
-    u8 unk07;
-};
-
 /**
- * @brief Set the resource record and optional descriptor, then request a refresh.
+ * @brief Set the resource record and optionally its texture layout, then request a refresh.
  * @param object Resource drawing widget.
  * @param record Resource record to store.
- * @param descriptor Descriptor to copy, or null to retain the existing descriptor.
+ * @param format Texture layout to copy, or null to keep the current one.
  */
 static inline void set_resource_record(ItemCreationClass175110* object, FieldResourceRecord* record,
-                                      const FieldResourceDescriptor8* descriptor)
+                                      const LibImageFormat* format)
 {
     object->unkb4 = record;
 
-    if (descriptor != 0)
+    if (format != 0)
     {
-        object->unkb8.unk00 = descriptor->unk00;
-        object->unkb8.unk02 = descriptor->unk02;
-        object->unkb8.unk04 = descriptor->unk04;
-        object->unkb8.unk05 = descriptor->unk05;
-        object->unkb8.unk06 = descriptor->unk06;
-        object->unkb8.unk07 = descriptor->unk07;
+        object->unkb8.unk00 = format->unk00;
+        object->unkb8.unk02 = format->unk02;
+        object->unkb8.unk04 = format->unk04;
+        object->unkb8.unk05 = format->unk05;
+        object->unkb8.unk06 = format->unk06;
+        object->unkb8.unk07 = format->unk07;
     }
 
     object->unkc4 = 0;
@@ -311,44 +312,44 @@ static inline void set_resource_record(ItemCreationClass175110* object, FieldRes
 }
 
 /**
- * @brief Replace non-null resource pointers and a nonzero resource index, then request an update.
- * @param allocation Allocation pointer, or null to keep the current pointer.
- * @param record Resource record, or null to keep the current record.
- * @param index Nonzero full word whose low byte replaces the resource index.
+ * @brief Replace the image, record and slot that are given, then flag the image as changed.
+ * @param image Image allocation, or null to keep the current one.
+ * @param record Resource record, or null to keep the current one.
+ * @param slot Allocation slot, or zero to keep the current one.
  */
-void ItemCreationOptionResourceDisplay::func_002D5CF0(void* allocation, FieldResourceRecord* record, u32 index)
+void ItemCreationOptionResourceDisplay::replace_image(void* image, FieldResourceRecord* record, u32 slot)
 {
-    if (allocation != 0)
+    if (image != 0)
     {
-        unkcc = allocation;
+        image_buffer = image;
     }
 
     if (record != 0)
     {
-        unk108 = record;
+        resource_record = record;
     }
 
-    if (index != 0)
+    if (slot != 0)
     {
-        unkd0 = index;
+        image_slot = slot;
     }
 
-    if (unkcc != 0 && record != 0)
+    if (image_buffer != 0 && record != 0)
     {
-        set_resource_record(this, unk108, reinterpret_cast<const FieldResourceDescriptor8*>(&unk10c));
+        set_resource_record(this, resource_record, reinterpret_cast<const LibImageFormat*>(&texture_base));
     }
 
-    unk114 = 1;
+    image_changed = 1;
 }
 
 /** @brief Load the resource image's texture and palette, then draw the animation frame from them once. */
 void ItemCreationOptionResourceDisplay::draw()
 {
-    if (unkcc != 0 && !unk3b)
+    if (image_buffer != 0 && !unk3b)
     {
         unk50.set_position(unk18.unk00, unk18.unk04);
         unk50.unk50 = draw_alpha;
-        LibImageHeader* header = reinterpret_cast<LibImageHeader*>(reinterpret_cast<u8*>(unkcc) + 0x10);
+        LibImageHeader* header = reinterpret_cast<LibImageHeader*>(reinterpret_cast<u8*>(image_buffer) + 0x10);
         LibImageInfo* image = reinterpret_cast<LibImageInfo*>(reinterpret_cast<u8*>(header) + header->image_offset);
 
         if (g_texture_cache->find_texture(reinterpret_cast<LibTextureRequest*>(image),
@@ -373,21 +374,21 @@ void ItemCreationOptionResourceDisplay::draw()
         LibTextureCache* cache = g_texture_cache;
         u64 tex0 = cache->entries[cache->slot_entries[0]].tex0;
         u64 clut = cache->cluts[cache->clut_slot_entries[0]].tex0;
-        unk110 = (tex0 >> 14) & 0x3F;
-        unk111 = (tex0 >> 20) & 0x3F;
-        unk112 = (tex0 >> 26) & 0xF;
-        unk113 = (tex0 >> 30) & 0xF;
-        unk10c = tex0 & 0x3FFF;
-        unk10e = (clut >> 37) & 0x3FFF;
-        u16 texture_base = unk10c;
-        u16 clut_base = unk10e;
+        buffer_width = (tex0 >> 14) & 0x3F;
+        pixel_format = (tex0 >> 20) & 0x3F;
+        width_log2 = (tex0 >> 26) & 0xF;
+        height_log2 = (tex0 >> 30) & 0xF;
+        texture_base = tex0 & 0x3FFF;
+        clut_base = (clut >> 37) & 0x3FFF;
+        u16 texture_address = texture_base;
+        u16 clut_address = clut_base;
 
-        if (unk114)
+        if (image_changed)
         {
-            unk114 = 0;
+            image_changed = 0;
         }
 
-        unk50.set_resource(unk108, reinterpret_cast<const LibImageFormat*>(&unk10c));
+        unk50.set_resource(resource_record, reinterpret_cast<const LibImageFormat*>(&texture_base));
         LibImagePalette* palette =
             reinterpret_cast<LibImagePalette*>(reinterpret_cast<u8*>(header) + header->palette_offset);
         s32 palette_blocks = (header->palette_size + 15) / 16;
@@ -401,7 +402,7 @@ void ItemCreationOptionResourceDisplay::draw()
         *cursor = GIF_REGISTER_AD;
         cursor++;
         *cursor = ((u64)header->palette_format << 56) |
-                  (((u64)clut_base << 32) | (((palette->bitbltbuf >> 48) & 0x3F) << 48));
+                  (((u64)clut_address << 32) | (((palette->bitbltbuf >> 48) & 0x3F) << 48));
         cursor++;
         *cursor = GS_REGISTER_BITBLTBUF;
         cursor++;
@@ -436,7 +437,7 @@ void ItemCreationOptionResourceDisplay::draw()
         *cursor = GIF_REGISTER_AD;
         cursor++;
         s32 code = (header->flags & LIB_IMAGE_SWIZZLED) ? 0 : image->texture_code;
-        u64 buffer = ((u64)texture_base << 32) | (((pixels->bitbltbuf >> 48) & 0x3F) << 48);
+        u64 buffer = ((u64)texture_address << 32) | (((pixels->bitbltbuf >> 48) & 0x3F) << 48);
         *cursor = buffer | ((s64)code << 56);
         cursor++;
         *cursor = GS_REGISTER_BITBLTBUF;
@@ -480,26 +481,26 @@ void ItemCreationOptionResourceDisplay::draw()
     }
 }
 
-/** @brief Mark the resource widget updated and refresh its base drawing state. */
+/** @brief Mark the widget for redraw and refresh its base drawing state. */
 void ItemCreationOptionResourceDisplay::func_00413D20()
 {
     needs_redraw = 1;
     ItemCreationClass175110::func_00413D20();
 }
 
-/** @brief Clear the resource pointers, indices and trailing update flags. */
+/** @brief Clear the image, record, slot and texture layout. */
 void ItemCreationOptionResourceDisplay::clear_resources()
 {
-    unkcc = 0;
-    unkd0 = 0;
-    unk108 = 0;
-    unk10c = 0;
-    unk10e = 0;
-    unk110 = 0;
-    unk111 = 0;
-    unk112 = 0;
-    unk113 = 0;
-    unk114 = 0;
+    image_buffer = 0;
+    image_slot = 0;
+    resource_record = 0;
+    texture_base = 0;
+    clut_base = 0;
+    buffer_width = 0;
+    pixel_format = 0;
+    width_log2 = 0;
+    height_log2 = 0;
+    image_changed = 0;
 }
 
 /**
@@ -509,7 +510,7 @@ void ItemCreationOptionResourceDisplay::clear_resources()
  * @param record Resource record to display.
  * @return One on success, or zero if the drawing storage cannot be initialized.
  */
-s32 ItemCreationOptionResourceDisplay::func_002D6440(float x, float y, FieldResourceRecord* record)
+s32 ItemCreationOptionResourceDisplay::init_image_display(float x, float y, FieldResourceRecord* record)
 {
     unk18.unk00 = x;
     unk18.unk04 = y;
@@ -520,25 +521,25 @@ s32 ItemCreationOptionResourceDisplay::func_002D6440(float x, float y, FieldReso
     }
 
     unkc0 = 0;
-    unk108 = record;
+    resource_record = record;
     unkb4 = record;
-    unkb8.unk00 = unk10c;
-    unkb8.unk02 = unk10e;
-    unkb8.unk04 = unk110;
-    unkb8.unk05 = unk111;
-    unkb8.unk06 = unk112;
-    unkb8.unk07 = unk113;
+    unkb8.unk00 = texture_base;
+    unkb8.unk02 = clut_base;
+    unkb8.unk04 = buffer_width;
+    unkb8.unk05 = pixel_format;
+    unkb8.unk06 = width_log2;
+    unkb8.unk07 = height_log2;
     unkc9 = 1;
     unk34 = 6;
     unk39 = 1;
 
-    if (unkcc == 0 && record == 0)
+    if (image_buffer == 0 && record == 0)
     {
         unk3b = 0;
     }
     else
     {
-        set_resource_record(this, unk108, reinterpret_cast<const FieldResourceDescriptor8*>(&unk10c));
+        set_resource_record(this, resource_record, reinterpret_cast<const LibImageFormat*>(&texture_base));
         unk3b = 1;
     }
 
@@ -546,7 +547,7 @@ s32 ItemCreationOptionResourceDisplay::func_002D6440(float x, float y, FieldReso
 }
 
 /** @brief Release the widget storage and destroy its base. */
-FieldClass15B210::~FieldClass15B210()
+FieldColourQuad::~FieldColourQuad()
 {
 }
 

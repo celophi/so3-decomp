@@ -529,7 +529,7 @@ static inline void vu0_store_vf8_vf11(void* matrix)
  * @see Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf, 5.4.6).
  * @see func_004D3780, func_004D4010, LibClass178F30::update (0x4DB190), func_0044A5F0, func_004D5870, func_004E1670 and
  *      LibCamera::update_projection in Lib, func_0020E9B0, resolve_field_object_display_position and
- *      func_0028BD20 in 1067-00, and func_00230A20 and func_00288830 in 1070-00.
+ *      build_movie_frame_packet in 1067-00, and func_00230A20 and func_00288830 in 1070-00.
  */
 static inline void vu0_start_microprogram_1f0_vf5_vf8(const void* matrix)
 {
@@ -656,7 +656,7 @@ static inline void vu0_wait_microprogram(void)
  * with one to tell an unscaled matrix from a scaled one.
  * @param matrix 16-byte aligned matrix.
  * @see Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf, 5.4.6). Lib starts it the same way in
- *      func_004D9E70 and func_0045F2B0, and 1067-00 in func_00222D20.
+ *      func_004D9E70 and func_0045F2B0, and 1067-00 in sphere_touches_record.
  */
 static inline void vu0_start_microprogram_7f0_rows(const void* matrix)
 {
@@ -699,7 +699,7 @@ static inline void vu0_store_vf12(void* output)
  * @brief Store vf30.
  * @param output Aligned destination.
  * @see Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf). Lib's box point test (vu0_box_point_local in
- *      0x45E240) and 1067-00's triangle overlap test (func_00243B30) store their results this way.
+ *      0x45E240) and 1067-00's triangle overlap test (triangles_overlap) store their results this way.
  */
 static inline void vu0_store_vf30(void* output)
 {

@@ -10,7 +10,7 @@
  * @param b0 Aligned first point of segment b.
  * @param b1 Aligned second point of segment b.
  * @param determinant Aligned destination.
- * @see Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); func_0023E1B0 in 1067-00.
+ * @see Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); closest_segment_points in 1067-00.
  */
 static inline void vu0_segment_closest_setup(const void* a0, const void* a1, const void* b0, const void* b1,
                                              void* determinant)

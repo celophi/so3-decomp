@@ -82,11 +82,11 @@ public:
     void add_quad(const FieldVector4* vertices, u8 side, u8 alpha);
 
     /**
-     * @brief Add a shadow quad under the first planted foot of an actor.
-     * @param object Actor casting the shadow.
+     * @brief Add a footprint quad under the first foot an actor has just lifted, faded by the actor's tint alpha.
+     * @param object Actor leaving the footprint.
      * @param height Height added to each corner.
      */
-    void func_002AFDD0(FieldActor* object, float height);
+    void add_footprint(FieldActor* object, float height);
 
     FieldTimedQuad* records[RECORD_COUNT];
     LibDrawBuffer* renderer;

@@ -21,7 +21,7 @@ class AbortDevelopmentDialog;
 class ItemSubmissionDialog;
 /** Resource window with native primary vtable at 0x186770 and extent 0x1C4. */
 typedef struct ItemCreationClass186770
-    : public FieldClass15AE70
+    : public FieldMenuWindow
 {
     /** @brief Initialize the resource window and its owned arrays. */
     ItemCreationClass186770();
@@ -64,7 +64,7 @@ typedef struct ItemCreationClass186770
     virtual s32 func_slotf4(u32 associated);
 
     ItemCreationSelectedDisplayState* unka8;
-    struct FieldClass15B200* unkac[12];
+    struct FieldBevelPanel* unkac[12];
     struct ItemCreationOptionResourceDisplay* unkdc[9];
     u8 unk100[9];
     s8 unk109;
@@ -73,8 +73,8 @@ typedef struct ItemCreationClass186770
     struct ItemSubmissionDialog* unk110;
     struct ItemDetailsWindow* unk114;
     struct InadequateLineDialog* unk118;
-    struct FieldClass15B200* unk11c[3];
-    struct FieldClass15B200* unk128[3];
+    struct FieldBevelPanel* unk11c[3];
+    struct FieldBevelPanel* unk128[3];
     struct LibTextWidget* unk134[3];
     struct LibTextWidget* unk140[3];
     struct LibTextWidget* unk14c[3];
@@ -90,7 +90,7 @@ typedef struct ItemCreationClass186770
 class InventorTransferWindow;
 
 /** @brief Workshop-map window base with twelve selectable workshop positions. */
-class ItemCreationClass185A60 : public FieldClass15AE70
+class ItemCreationClass185A60 : public FieldMenuWindow
 {
 public:
     /** @brief Initialize the selection and display pointers. */
@@ -139,7 +139,7 @@ public:
 };
 
 /** @brief Base window for a six-inventor transfer strip. */
-class TransferInventorStrip : public FieldClass15AE70
+class TransferInventorStrip : public FieldMenuWindow
 {
 public:
     /** @brief Initialize the window storage through its Field base. */
@@ -384,7 +384,7 @@ public:
 };
 
 /** @brief Warning dialog shown when a workshop has no room for another inventor. */
-class WorkshopFullDialog : public FieldClass15AE70
+class WorkshopFullDialog : public FieldMenuWindow
 {
 public:
     WorkshopFullDialog()
@@ -414,7 +414,7 @@ public:
 };
 
 /** @brief Confirmation dialog for assigning an inventor to a workshop. */
-class AssignInventorDialog : public FieldClass15AE70
+class AssignInventorDialog : public FieldMenuWindow
 {
 public:
     /** @brief Initialize the window storage through its Field base. */
@@ -462,7 +462,7 @@ public:
 };
 
 /** @brief Summary of the unassigned inventor pending workshop assignment. */
-class PendingInventorSummary : public FieldClass15AE70
+class PendingInventorSummary : public FieldMenuWindow
 {
 public:
     /** @brief Initialize the window storage through its Field base. */
@@ -490,7 +490,7 @@ public:
 };
 
 /** @brief Selectable portrait strip for a workshop's assigned NPC inventors. */
-class WorkshopInventorStrip : public FieldClass15AE70
+class WorkshopInventorStrip : public FieldMenuWindow
 {
 public:
     /** @brief Initialize the window storage through its Field base. */
@@ -548,7 +548,7 @@ public:
 };
 
 /** @brief Inventor name and eight creation-skill talent displays. */
-class InventorTalentsWindow : public FieldClass15AE70
+class InventorTalentsWindow : public FieldMenuWindow
 {
 public:
     /** @brief Initialize the window storage through its Field base. */
@@ -581,7 +581,7 @@ public:
 };
 
 /** @brief Warning dialog for an inadequate development line. */
-class InadequateLineDialog : public FieldClass15AE70
+class InadequateLineDialog : public FieldMenuWindow
 {
 public:
     /**
@@ -624,7 +624,7 @@ public:
 };
 
 /** @brief Warning dialog for insufficient Fol to begin development. */
-class InsufficientFolDialog : public FieldClass15AE70
+class InsufficientFolDialog : public FieldMenuWindow
 {
 public:
     InsufficientFolDialog()
@@ -654,7 +654,7 @@ public:
 };
 
 /** @brief Completion dialog shown after all development lines have finished. */
-class DevelopmentCompleteDialog : public FieldClass15AE70
+class DevelopmentCompleteDialog : public FieldMenuWindow
 {
 public:
     DevelopmentCompleteDialog()
@@ -719,7 +719,7 @@ struct LibObject172440;
 class ItemCreationClass172870;
 
 /** @brief Item detail window showing its name, description, quantity and factors. */
-class ItemDetailsWindow : public FieldClass15AE70
+class ItemDetailsWindow : public FieldMenuWindow
 {
 public:
     /** @brief Release the container and base window contents. */
@@ -803,7 +803,7 @@ public:
 };
 
 /** @brief Failure dialog for a line that created no items. */
-class LineFailureDialog : public FieldClass15AE70
+class LineFailureDialog : public FieldMenuWindow
 {
 public:
     LineFailureDialog()
@@ -865,7 +865,7 @@ public:
 };
 
 /** @brief Success dialog for an invented item. */
-class InventionSuccessDialog : public FieldClass15AE70
+class InventionSuccessDialog : public FieldMenuWindow
 {
 public:
     virtual ~InventionSuccessDialog();
@@ -923,7 +923,7 @@ public:
 };
 
 /** @brief Framed background panel for the development controls. */
-class DevelopmentControlPanel : public FieldClass15AE70
+class DevelopmentControlPanel : public FieldMenuWindow
 {
 public:
     /** @brief Initialize the window storage through its Field base. */
@@ -944,7 +944,7 @@ public:
 };
 
 /** @brief Development-abort confirmation with all-line and current-line choices. */
-class AbortDevelopmentDialog : public FieldClass15AE70
+class AbortDevelopmentDialog : public FieldMenuWindow
 {
 public:
     /** @brief Initialize the window storage through its Field base. */
@@ -981,7 +981,7 @@ public:
 
     ItemCreationSelectedDisplayState* selection_state;
     FieldSelectionWidget* choice_selector;
-    FieldClass153170* selection_marker;
+    FieldTextUnderline* selection_marker;
 };
 
 class InventorStatusList;
@@ -996,7 +996,7 @@ class InventorStatusList;
 s32 func_00352020(InventorStatusList* object, u32 associated, s32 count);
 
 /** @brief Inventor status window showing contract, skill and work state. */
-class InventorStatusWindow : public FieldClass15AE70
+class InventorStatusWindow : public FieldMenuWindow
 {
 public:
     /** @brief Initialize the window storage through its Field base. */
@@ -1032,7 +1032,7 @@ public:
 };
 
 /** @brief Confirmation dialog for requesting item submission. */
-class ItemSubmissionDialog : public FieldClass15AE70
+class ItemSubmissionDialog : public FieldMenuWindow
 {
 public:
     /** @brief Initialize the window storage through its Field base. */
@@ -1069,7 +1069,7 @@ public:
 
     ItemCreationSelectedDisplayState* selection_state;
     FieldSelectionWidget* choice_selector;
-    FieldClass153170* selection_marker;
+    FieldTextUnderline* selection_marker;
     LibTextWidget* line_label;
 };
 
@@ -1211,7 +1211,7 @@ public:
 };
 
 /** @brief Warning dialog for missing modification materials. */
-class MissingMaterialsDialog : public FieldClass15AE70
+class MissingMaterialsDialog : public FieldMenuWindow
 {
 public:
     MissingMaterialsDialog()

@@ -62,7 +62,7 @@ class EquipItemTypeList
 };
 
 /** Help bar with the "Equipment" title and label and a scrolling help line. */
-class EquipHelpWindow : public FieldClass15AE70
+class EquipHelpWindow : public FieldMenuWindow
 {
     public:
         /** @brief Initialize the text display, timer, and scrolling bounds. */
@@ -110,7 +110,7 @@ class EquipHelpWindow : public FieldClass15AE70
 };
 
 /** Yes/No window that asks "Finish equipping characters?" before leaving the menu. */
-class EquipExitConfirmWindow : public FieldClass15AE70
+class EquipExitConfirmWindow : public FieldMenuWindow
 {
     public:
         /** @brief Initialize the selection grid pointer and signed selection index. */
@@ -164,7 +164,7 @@ class EquipExitConfirmWindow : public FieldClass15AE70
 };
 
 /** Selected character panel: name, level, portrait, Optimize/Switch prompts, and arrows when there are several characters. */
-class EquipCharacterWindow : public FieldClass15AE70
+class EquipCharacterWindow : public FieldMenuWindow
 {
     public:
         /** @brief Initialize the window displays and acquire the active record selection. */
@@ -200,7 +200,7 @@ class EquipCharacterWindow : public FieldClass15AE70
 };
 
 /** Background window owning three displays of resource 11. */
-class EquipResourceWindow : public FieldClass15AE70
+class EquipResourceWindow : public FieldMenuWindow
 {
     public:
         /** @brief Initialize the three option display pointers. */
@@ -226,7 +226,7 @@ class EquipResourceWindow : public FieldClass15AE70
 };
 
 /** Background panel behind the item lists. */
-class EquipItemListPanel : public FieldClass15AE70
+class EquipItemListPanel : public FieldMenuWindow
 {
     public:
         EquipItemListPanel()
@@ -536,7 +536,7 @@ class EquipCharacterEquipment
 };
 
 /** Slot name, item icon, and ATK/DEF/AGL/HIT/INT rows comparing the current value with the selected item's. */
-class EquipStatComparisonWindow : public FieldClass15AE70
+class EquipStatComparisonWindow : public FieldMenuWindow
 {
     public:
         /**
@@ -580,7 +580,7 @@ class EquipStatComparisonWindow : public FieldClass15AE70
 };
 
 /** Background panel behind the equipment slot window. */
-class EquipSlotPanel : public FieldClass15AE70
+class EquipSlotPanel : public FieldMenuWindow
 {
     public:
         EquipSlotPanel()
@@ -598,7 +598,7 @@ class EquipSlotPanel : public FieldClass15AE70
 };
 
 /** Equipment menu controller: loads the menu resource and builds its windows. */
-class EquipController : public FieldClass153E30
+class EquipController : public FieldMenuController
 {
     public:
         /** @brief Initialize the equipment State and its resource table entries. */
@@ -676,7 +676,7 @@ class EquipController : public FieldClass153E30
 };
 
 /** Selected item's description, or its "Parameter Changes" (ATK, HIT, DEF, AGL, INT bonuses) while toggled on. */
-class EquipParameterWindow : public FieldClass15AE70
+class EquipParameterWindow : public FieldMenuWindow
 {
     public:
         /** @brief Initialize the category detail state, labels, and numeric displays. */
@@ -714,7 +714,7 @@ class EquipParameterWindow : public FieldClass15AE70
 };
 
 /** Weapon, Armor, and Accessory slots with the equipped item or "(None)" in each, and the slot cursor. */
-class EquipSlotWindow : public FieldClass15AE70
+class EquipSlotWindow : public FieldMenuWindow
 {
     public:
         /**
@@ -793,13 +793,13 @@ class EquipSlotWindow : public FieldClass15AE70
         void* unkf4;
         void* parameter_window;
         FieldSelectionWidget* equipment_slot_selector;
-        FieldClass15AE70* comparison_window;
-        FieldClass15AD40* item_list;
+        FieldMenuWindow* comparison_window;
+        FieldMenuListWindow* item_list;
         u16 active_slot;
 };
 
 /** List of the unequipped items of the selected type, with their icons and modification marks. */
-class EquipItemInstanceListWindow : public FieldClass15AD40
+class EquipItemInstanceListWindow : public FieldMenuListWindow
 {
     public:
         /**
@@ -876,7 +876,7 @@ class EquipItemInstanceListWindow : public FieldClass15AD40
 };
 
 /** Item types that fit the selected slot, with how many of each are available; types holding a new item are tinted green. */
-class EquipItemListWindow : public FieldClass15AD40
+class EquipItemListWindow : public FieldMenuListWindow
 {
     public:
         /**
@@ -947,7 +947,7 @@ class EquipItemListWindow : public FieldClass15AD40
         EquipItemTypeList item_types;
         s16 unk194;
         EquipNewItemTypeList new_item_types;
-        FieldClass15AE70* comparison_window;
+        FieldMenuWindow* comparison_window;
 };
 
 /**

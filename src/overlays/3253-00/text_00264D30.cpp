@@ -107,10 +107,7 @@ s32 func_00267690(void* object)
     return 0;
 }
 
-/** @brief Destroy the link list. */
-FieldClass157400::~FieldClass157400()
-{
-}
+INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_00264D30", __dt__20FieldDelayedLinkListFv);
 
 INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_00264D30", func_00267760);
 
@@ -560,7 +557,7 @@ void func_0026A8F0(void* object)
 {
 }
 
-INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_00264D30", __dt__16FieldClass1515D0Fv);
+INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_00264D30", __dt__18FieldShapeResourceFv);
 
 void func_0026A970(void* object)
 {

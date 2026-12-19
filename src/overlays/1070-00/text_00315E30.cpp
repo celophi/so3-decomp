@@ -132,14 +132,14 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00315E30", __ct__20Fie
 
 void func_003169A0(FieldByteState60* object)
 {
-    object->unk60 = 2;
+    object->draw_bucket = 2;
 }
 
 /**
  * @brief Send the packet to channel 1 (VIF1) in normal mode.
  * @param channel DMA channel; unused.
  */
-void FieldClass15BA90::submit_dma(u32 channel)
+void FieldPanelTransform::submit_dma(u32 channel)
 {
     dma_pending = 1;
     *D1_QWC = quadwords;
@@ -237,17 +237,17 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00315E30", func_00317F
  */
 s32 FieldNewItemTarget::advance_step()
 {
-    func_002FB8A0();
+    set_inventors_working();
     s32 result = 0;
 
     if (pay_cost())
     {
         s32 roll = resident_random_below(100);
-        s32 chance = unk68 - unk3bc;
+        s32 chance = talent - difficulty;
 
         if (roll < chance)
         {
-            unk3b0++;
+            made_count++;
             result = 1;
         }
 
@@ -255,24 +255,24 @@ s32 FieldNewItemTarget::advance_step()
     }
 
     finish_targets(result != 0);
-    unk60++;
-    unk88[1] = result;
+    step_count++;
+    status[1] = result;
     return result;
 }
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00315E30", func_00318100);
 
-u8 func_003186B0(const FieldStateTargets* object, u8 key)
+u8 func_003186B0(const FieldLineTargets* object, u8 key)
 {
-    const u8 count = object->unk87;
+    const u8 count = object->inventor_count;
     u8 result = 0;
-    const FieldStateTargetEntry* entry = object->entries;
+    const FieldLineInventor* entry = object->entries;
 
     for (s32 i = 0; i < count; i++, entry++)
     {
-        if (key == entry->unk1c)
+        if (key == entry->column)
         {
-            result = entry->unk1f;
+            result = entry->state;
             break;
         }
     }
@@ -290,13 +290,13 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00315E30", func_003188
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00315E30", func_003189D0);
 
-void func_00318A30(FieldStateTargets* object)
+void func_00318A30(FieldLineTargets* object)
 {
-    FieldStateTargetEntry* entry = object->entries;
+    FieldLineInventor* entry = object->entries;
 
-    for (s32 index = 0; index < object->unk87; index++)
+    for (s32 index = 0; index < object->inventor_count; index++)
     {
-        entry->target->unk0a = 2;
+        entry->inventor->work_state = 2;
         entry++;
     }
 }
@@ -305,16 +305,16 @@ void func_00318A30(FieldStateTargets* object)
  * @brief Store the receiver's value at 0x70 and derive its Fol cost from it with a random markup.
  * @param value Value to store.
  */
-void FieldStateTargets::set_value_and_cost(u32 value)
+void FieldLineTargets::set_value_and_cost(u32 value)
 {
-    unk70 = value;
+    this->value = value;
     u32 base;
     s32 total;
-    total = unk74;
-    base = unk70;
+    total = cost_percent;
+    base = this->value;
     s32 percent = total + (resident_random_below(11) + 95);
     s32 cost = 0.5f + base * (float)percent / 100.0f;
-    unk78 = cost > 0 ? cost : 1;
+    this->cost = cost > 0 ? cost : 1;
 }
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00315E30", func_00318B40);
@@ -411,13 +411,13 @@ void func_0031A8C0(FieldStatus14* object, float distance, float pitch, float yaw
         float offset_x = side * lib_sine(yaw) - lift * lib_cosine(yaw);
         float offset_z = side * -lib_cosine(yaw) - lift * lib_sine(yaw);
         LibVector4 position;
-        position.x = offset_x + (object->unk80.x + forward_x * distance);
-        position.y = offset_y + (object->unk80.y + forward_y * distance);
-        position.z = offset_z + (object->unk80.z + forward_z * distance);
-        object->member.set_translation(offset_x, offset_y, offset_z);
-        object->member.transform_dirty = 1;
-        object->member.matrix_ready = 0;
-        object->member.unk51 = 0;
+        position.x = offset_x + (object->model_position.x + forward_x * distance);
+        position.y = offset_y + (object->model_position.y + forward_y * distance);
+        position.z = offset_z + (object->model_position.z + forward_z * distance);
+        object->look_at_target.set_translation(offset_x, offset_y, offset_z);
+        object->look_at_target.transform_dirty = 1;
+        object->look_at_target.matrix_ready = 0;
+        object->look_at_target.unk51 = 0;
         ((LibCamera*)object->display)->set_translation_vector(&position);
     }
 }

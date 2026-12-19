@@ -12,17 +12,20 @@ class LibClass1745F0;
 class LibTransform;
 
 /**
- * @brief Copy a 17-byte operand record and select the resident receiver.
- * @param object Receiver selected by the resident state.
- * @param source Packed operand record to retain.
- * @param flags Flags retained with the record.
+ * @brief Queue a switch to the current scene's camera with a name.
+ * @param object Field camera.
+ * @param source Camera name, up to 16 characters.
+ * @param flags Switch options.
  * @return Always one.
  */
-s32 func_00225790(void* object, const void* source, u32 flags);
+s32 queue_named_camera_switch(void* object, const void* source, u32 flags);
 
 class FieldVec4B;
 
-/** Field context owner with an owned child and an initial position. */
+/**
+ * The field's camera controller (the field context's camera): its own LibCamera and look-at transform, the camera
+ * motion and the focus motion it looks at, the scene camera it currently shows and a queued switch to another one.
+ */
 class FieldCamera : public FieldListObject
 {
 public:
@@ -83,7 +86,7 @@ public:
     void switch_to_queued_camera();
 
     /**
-     * @brief Set bit 4 at offset 0x370 and reattach both motion states to the camera.
+     * @brief Reinstall the own camera on the next update and reattach both motions to it.
      */
     void reattach_motion_states();
 
@@ -104,17 +107,17 @@ public:
     /**
      * @brief Reset the camera owner to the default camera: restart both motions, rebind them to the camera, queue a
      *        mode-two callback and drop the depth of field.
-     * @param flag Value for bit 1 at offset 0x370.
+     * @param flag Nonzero when the view direction is already set, so the next switch keeps it.
      */
     void reset_to_default(s32 flag);
 
     u8 unk14[0xC];
-    FieldVec4A unk20;
-    FieldCameraMotion unk30;
-    FieldFollowMotion unk250;
+    FieldVec4A view_direction;
+    FieldCameraMotion motion;
+    FieldFollowMotion focus;
     LibClass1745F0* depth_of_field;
-    float unk304;
-    LibCamera* unk308;
+    float focus_distance;
+    LibCamera* active_camera;
     LibCamera* camera;
     LibTransform* transform;
     LibCamera* next_camera;
@@ -125,17 +128,17 @@ public:
     float unk338;
     float unk33c;
     float unk340;
-    float unk344;
-    float unk348;
-    char unk34c[0x11];
+    float near_depth;
+    float far_depth;
+    char depth_camera_name[0x11];
     char camera_name[0x11];
     s8 mode;
     s8 saved_mode;
     u8 unk370_0 : 1;
-    u8 unk370_1 : 1;
-    u8 unk370_2 : 1;
-    u8 unk370_3 : 1;
-    u8 unk370_4 : 1;
+    u8 view_direction_set : 1;
+    u8 view_dirty : 1;
+    u8 screen_bounds_locked : 1;
+    u8 install_pending : 1;
     u8 unk370_5_7 : 3;
     u8 unk371[0xF];
 };

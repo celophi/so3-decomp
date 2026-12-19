@@ -4,9 +4,10 @@
 #include "overlays/1067-00/field_random.h"
 
 /**
- * @brief Store the cell the face state's mode, row, expression and blink stage select into its target.
+ * @brief Pick the face's cell from its row and expression and store it into the target: mode 5 flaps between two
+ * cells while the expression is set, mode 6 steps toward the expression a few frames at a time and back.
  */
-void FieldState5A0::apply_face_cell()
+void FieldFaceCells::apply_face_cell()
 {
     if (target == 0)
     {
@@ -17,7 +18,7 @@ void FieldState5A0::apply_face_cell()
 
     if (mode == 5)
     {
-        if (unk0a > 0)
+        if (expression > 0)
         {
             cell = (g_field_context_ref->context->update_count & 0x1F) / 16;
         }
@@ -34,7 +35,7 @@ void FieldState5A0::apply_face_cell()
         switch (mode)
         {
         case 3:
-            column = unk0a;
+            column = expression;
 
             if (column >= 4)
             {
@@ -45,14 +46,14 @@ void FieldState5A0::apply_face_cell()
             break;
 
         case 7:
-            column = unk0a;
+            column = expression;
             columns = 5;
             break;
 
         case 6:
-            if ((unk0a == 0 && stage == 0) || unk0c != unk0a)
+            if ((expression == 0 && stage == 0) || shown_expression != expression)
             {
-                unk0d_0 = 0;
+                holding = 0;
                 timer = 0.0f;
             }
 
@@ -65,9 +66,9 @@ void FieldState5A0::apply_face_cell()
             {
                 timer = 0.0f;
 
-                if (unk0a == 0)
+                if (expression == 0)
                 {
-                    unk0d_0 = 0;
+                    holding = 0;
 
                     if (stage > 0)
                     {
@@ -75,33 +76,33 @@ void FieldState5A0::apply_face_cell()
                     }
 
                     timer = 4.0f;
-                    unk0c = 0;
+                    shown_expression = 0;
                 }
-                else if (unk0d_0 && unk0c == unk0a)
+                else if (holding && shown_expression == expression)
                 {
                     stage--;
                     s8 last = 1;
 
-                    if (unk0d_1)
+                    if (close_fully)
                     {
                         last = 0;
                     }
 
                     if (stage <= last)
                     {
-                        unk0d_0 = 0;
-                        unk0d_1 = (field_random() & 1) != 0;
+                        holding = 0;
+                        close_fully = (field_random() & 1) != 0;
                     }
 
                     timer = 4.0f;
                 }
                 else
                 {
-                    unk0c = unk0a;
+                    shown_expression = expression;
                     stage++;
                     s8 limit = 3;
 
-                    if (unk0a == 1 || unk0a == 2)
+                    if (expression == 1 || expression == 2)
                     {
                         limit = 2;
                     }
@@ -110,7 +111,7 @@ void FieldState5A0::apply_face_cell()
                     {
                         stage = limit;
                         timer = 6.0f;
-                        unk0d_0 = 1;
+                        holding = 1;
                     }
                 }
 
@@ -121,7 +122,7 @@ void FieldState5A0::apply_face_cell()
             break;
         }
 
-        cell = column + columns * unk09;
+        cell = column + columns * row;
     }
 
     target->cell = cell;

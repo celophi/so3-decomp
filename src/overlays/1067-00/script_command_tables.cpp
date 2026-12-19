@@ -23,49 +23,50 @@
 #include "overlays/lib/item_allocation.h"
 #include "overlays/1067-00/retained_field.h"
 
-typedef struct FieldFlagState271B0
+typedef struct FieldVariableCommandScript
 {
-    s32 func_00276BE0();
+    s32 store_language();
 
     /**
-     * @brief Create a FieldMarkerOverlay in the renderer's list and reset the script's scale.
+     * @brief Create a FieldDiscChangeScreen in the renderer's list and reset the script's scale.
      * @return Always 1.
      */
-    s32 func_00276E20();
+    s32 add_marker_overlay();
 
     s32 func_002771B0();
 
-    s32 func_00277610();
+    s32 set_fixed_frame_step();
 
     /**
-     * @brief Set the selected actor's bit 3 at 0x4A5 from the first variable and set bit 4.
-     * @return One, or zero with the wait value set when the actor has no model.
+     * @brief Light or unlight the script's owner actor as the first variable says, and have its lights refreshed.
+     * @return One, or zero (waiting a frame) while the actor has no scene.
      */
-    s32 func_002779C0();
+    s32 set_owner_lit();
 
     u8 unk00[0x14];
-    float unk14;
+    float delay;
     u8 unk18[0x410];
-    s32 unk428;
+    s32 first_variable;
     u8 unk42c[0x171];
     u8 unk59d_0 : 1;
     u8 unk59d_1 : 1;
     u8 unk59d_2_7 : 6;
-} FieldFlagState271B0;
+} FieldVariableCommandScript;
 
-/** Script state holding the active party's character ids. */
-typedef struct FieldPartyState276F0
+/** Script as the party-id command sees it: the result word, then the first three variables. */
+typedef struct FieldPartyIdsScript
 {
     /**
-     * @brief Collect the ids of the party's present characters.
+     * @brief Store the ids of the characters in the first three party slots in the first three variables (-1 for an
+     *        empty one) and their number as the script result.
      * @return Always 1.
      */
-    s32 func_002776F0();
+    s32 store_party_ids();
 
     u8 unk00[0x424];
     s32 count;
     s32 ids[3];
-} FieldPartyState276F0;
+} FieldPartyIdsScript;
 
 /** Table record naming a run of bit flags. */
 struct FieldFlagRun
@@ -130,9 +131,13 @@ void FieldDisplayScript::fill_command_tables()
     g_field_script_commands[32] = D_30DCF0[32].command;
 }
 
-s32 FieldFlagState271B0::func_00276BE0()
+/**
+ * @brief Store the game's language in the first variable.
+ * @return Always 1.
+ */
+s32 FieldVariableCommandScript::store_language()
 {
-    unk428 = g_field_context_ref->context->language;
+    first_variable = g_field_context_ref->context->language;
     return 1;
 }
 
@@ -164,11 +169,11 @@ s32 FieldScriptCommandState::load_sealed_variables()
     {
         if (bits & (1 << i))
         {
-            unk428[i] = 1;
+            variables[i] = 1;
         }
         else
         {
-            unk428[i] = 0;
+            variables[i] = 0;
         }
     }
 
@@ -186,7 +191,7 @@ s32 FieldScriptCommandState::store_sealed_variables()
 
     for (s32 i = 0; i < 10; i++)
     {
-        if (unk428[i])
+        if (variables[i])
         {
             bits |= 1 << i;
         }
@@ -205,6 +210,11 @@ s32 FieldScriptCommandState::store_sealed_variables()
     return 1;
 }
 
+/**
+ * @brief Set the first flag of the field's menu camera.
+ * @param object Script state; unused.
+ * @return Always 1.
+ */
 s32 func_00276DF0(void* object)
 {
     g_field_context_ref->context->menu_camera->unk52_0 = 1;
@@ -212,13 +222,13 @@ s32 func_00276DF0(void* object)
 }
 
 /**
- * @brief Create a FieldMarkerOverlay in the renderer's list and reset the script's scale.
+ * @brief Create a FieldDiscChangeScreen in the renderer's list and reset the script's scale.
  * @return Always 1.
  */
-s32 FieldFlagState271B0::func_00276E20()
+s32 FieldVariableCommandScript::add_marker_overlay()
 {
-    static_cast<LibRenderer*>(g_renderer)->append_node(new (0) FieldMarkerOverlay, -1);
-    unk14 = 1.0f;
+    static_cast<LibRenderer*>(g_renderer)->append_node(new (0) FieldDiscChangeScreen, -1);
+    delay = 1.0f;
     return 1;
 }
 
@@ -246,7 +256,7 @@ static inline ItemCreationAllocationRecord* inventory_allocation(ResidentObject1
  */
 s32 FieldScriptCommandState::has_factor_item_equipped()
 {
-    unk424 = 0;
+    result = 0;
     void* table = resident_get_entry_table(resident_get_system());
     LibCharacterRecord* record = reinterpret_cast<LibCharacterRecord*>(resident_find_entry(table, 2));
     LibCharacterEquipment* equipment = reinterpret_cast<LibCharacterEquipment*>(resident_find_entry(table, 3));
@@ -280,13 +290,13 @@ s32 FieldScriptCommandState::has_factor_item_equipped()
             {
                 if (func_0040D930(item, factor) == 0xA2)
                 {
-                    unk424 = 2;
+                    result = 2;
                     return 1;
                 }
 
                 if (func_0040D930(item, factor) == 0xA1)
                 {
-                    unk424 = 1;
+                    result = 1;
                 }
             }
         }
@@ -296,30 +306,35 @@ s32 FieldScriptCommandState::has_factor_item_equipped()
 }
 
 /**
- * @brief Create a FieldClass15BA30 and add it to the update list.
+ * @brief Create a FieldCreditsScene and add it to the update list.
  * @param object Script state; unused.
  * @return Always 1.
  */
-s32 func_00277110(void* object)
+s32 start_credits(void* object)
 {
-    g_update_list->append_node(new (0) FieldClass15BA30, -1);
+    g_update_list->append_node(new (0) FieldCreditsScene, -1);
     return 1;
 }
 
 /**
- * @brief Create a FieldClass15BA10 and add it to the update list.
+ * @brief Create a FieldSavePrompt and add it to the update list.
  * @param object Script state; unused.
  * @return Always 1.
  */
-s32 func_00277160(void* object)
+s32 open_save_prompt(void* object)
 {
-    g_update_list->append_node(new (0) FieldClass15BA10, -1);
+    g_update_list->append_node(new (0) FieldSavePrompt, -1);
     return 1;
 }
 
-s32 FieldFlagState271B0::func_002771B0()
+/**
+ * @brief Set the script's message flag that show_message turns into message window flag 0x8000 from the first
+ *        variable.
+ * @return Always 1.
+ */
+s32 FieldVariableCommandScript::func_002771B0()
 {
-    unk59d_1 = unk428 != 0;
+    unk59d_1 = first_variable != 0;
     return 1;
 }
 
@@ -386,7 +401,7 @@ static inline void set_checked_difficulty(LibSystemSettings* settings, u8 diffic
  */
 s32 FieldScriptCommandState::change_difficulty()
 {
-    s32 value = unk428[0];
+    s32 value = variables[0];
     FieldNameSection* section = (FieldNameSection*)resident_find_entry(resident_get_entry_table(resident_get_system()), 4);
     LibSystemSettings* settings = reinterpret_cast<LibSystemSettings*>(
         resident_find_entry(resident_get_entry_table(resident_get_system()), LIB_ENTRY_SYSTEM_SETTINGS));
@@ -410,7 +425,7 @@ s32 FieldScriptCommandState::change_difficulty()
     }
     else
     {
-        unk424 = checked_difficulty(settings);
+        result = checked_difficulty(settings);
     }
 
     return 1;
@@ -423,7 +438,7 @@ s32 FieldScriptCommandState::change_difficulty()
  */
 s32 FieldScriptCommandState::assign_party_slots()
 {
-    u32* slots = unk428;
+    u32* slots = variables;
     LibCharacterRecord* records = (LibCharacterRecord*)resident_find_entry(resident_get_entry_table(resident_get_system()), 2);
 
     for (s32 i = 0; i < 3; i++)
@@ -443,19 +458,23 @@ s32 FieldScriptCommandState::assign_party_slots()
 }
 
 /**
- * @brief Create a FieldClass15B1D0 and add it to the update list.
+ * @brief Create a FieldProgramExit and add it to the update list.
  * @param object Script state; unused.
  * @return Always 1.
  */
 s32 func_002775C0(void* object)
 {
-    g_update_list->append_node(new (0) FieldClass15B1D0, -1);
+    g_update_list->append_node(new (0) FieldProgramExit, -1);
     return 1;
 }
 
-s32 FieldFlagState271B0::func_00277610()
+/**
+ * @brief Turn the fixed frame step on or off with bit 0 of the first variable.
+ * @return Always 1.
+ */
+s32 FieldVariableCommandScript::set_fixed_frame_step()
 {
-    g_fixed_frame_step = (unk428 & 1) != 0;
+    g_fixed_frame_step = (first_variable & 1) != 0;
     return 1;
 }
 
@@ -470,25 +489,25 @@ s32 func_00277640(void* object)
 }
 
 /** Script state whose first six variables are floats. */
-struct FieldFloatVariables277650
+struct FieldGlowBurstVariables
 {
     /**
-     * @brief Create a FieldClass156E60 at the position in the first three variables, facing the next three, and add it
+     * @brief Create a FieldGlowBurst at the position in the first three variables, facing the next three, and add it
      *        to the update list.
      * @return Always 1.
      */
-    s32 func_00277650();
+    s32 add_glow_burst();
 
     u8 unk00[0x428];
     float values[6];
 };
 
 /**
- * @brief Create a FieldClass156E60 at the position in the first three variables, facing the next three, and add it
+ * @brief Create a FieldGlowBurst at the position in the first three variables, facing the next three, and add it
  *        to the update list.
  * @return Always 1.
  */
-s32 FieldFloatVariables277650::func_00277650()
+s32 FieldGlowBurstVariables::add_glow_burst()
 {
     FieldVec4A position;
     position.x = values[0];
@@ -500,18 +519,19 @@ s32 FieldFloatVariables277650::func_00277650()
     direction.y = values[4];
     direction.z = values[5];
     direction.w = 1.0f;
-    FieldClass156E60* effect = new (0) FieldClass156E60;
-    effect->unk30 = direction;
-    effect->unk20 = position;
+    FieldGlowBurst* effect = new (0) FieldGlowBurst;
+    effect->angles = direction;
+    effect->position = position;
     g_update_list->append_node(effect, -1);
     return 1;
 }
 
 /**
- * @brief Collect the ids of the party's present characters.
+ * @brief Store the ids of the characters in the first three party slots in the first three variables (-1 for an empty
+ *        one) and their number as the script result.
  * @return Always 1.
  */
-s32 FieldPartyState276F0::func_002776F0()
+s32 FieldPartyIdsScript::store_party_ids()
 {
     LibCharacterRecord* records = (LibCharacterRecord*)resident_find_entry(resident_get_entry_table(resident_get_system()), 2);
     s32 count;
@@ -535,30 +555,30 @@ s32 FieldPartyState276F0::func_002776F0()
 }
 
 /**
- * @brief View one row of a FieldClass15A570's rotation matrix.
+ * @brief View one row of a FieldFountainEffect's rotation matrix.
  * @param effect Effect holding the matrix.
  * @param row Row index.
  * @return The row.
  */
-static inline FieldVec4A& effect_matrix_row(FieldClass15A570* effect, s32 row)
+static inline FieldVec4A& effect_matrix_row(FieldFountainEffect* effect, s32 row)
 {
-    return matrix_row_vector(*reinterpret_cast<LibMatrix44Value*>(&effect->unk30), row);
+    return matrix_row_vector(*reinterpret_cast<LibMatrix44Value*>(&effect->rotation_row0), row);
 }
 
 /**
- * @brief Add a FieldClass15A570 effect placed, rotated and set up from the script's float arguments.
+ * @brief Add a FieldFountainEffect effect placed, rotated and set up from the script's float arguments.
  * @return Always 1.
  */
 s32 FieldScriptCommandState::add_rotated_effect()
 {
-    FieldClass15A570* effect = new FieldClass15A570;
+    FieldFountainEffect* effect = new FieldFountainEffect;
 
     if (!effect)
     {
         return 1;
     }
 
-    FieldScriptStackWord* args = reinterpret_cast<FieldScriptStackWord*>(unk428);
+    FieldScriptStackWord* args = reinterpret_cast<FieldScriptStackWord*>(variables);
     FieldVec4A position;
     position.x = args[0].number;
     position.y = args[1].number;
@@ -569,19 +589,19 @@ s32 FieldScriptCommandState::add_rotated_effect()
     rotation.y = args[4].number;
     rotation.z = args[5].number;
     rotation.w = args[6].number;
-    FieldEffectSettings15A570 settings;
-    settings.unk00 = args[7].number;
-    settings.unk04 = args[8].number;
-    settings.unk08 = args[9].number;
-    settings.unk10 = args[10].number;
-    settings.unk14 = args[11].number;
-    settings.unk18 = args[12].number;
-    settings.unk1c = args[13].number;
-    settings.unk28 = args[14].word;
-    settings.unk0c = args[15].number;
-    settings.unk2c = args[16].word;
-    settings.unk20 = args[17].number;
-    settings.unk24 = args[18].number;
+    FieldFountainSettings settings;
+    settings.emit_interval = args[7].number;
+    settings.lifetime = args[8].number;
+    settings.fade_delay = args[9].number;
+    settings.speed = args[10].number;
+    settings.acceleration = args[11].number;
+    settings.size = args[12].number;
+    settings.growth = args[13].number;
+    settings.color = args[14].word;
+    settings.fade_time = args[15].number;
+    settings.image_kind = args[16].word;
+    settings.rise_speed = args[17].number;
+    settings.rise_acceleration = args[18].number;
     effect->position = position;
     effect->rotation = rotation;
     vu0_start_microprogram_720_vf5(&effect->rotation);
@@ -590,67 +610,67 @@ s32 FieldScriptCommandState::add_rotated_effect()
     effect_matrix_row(effect, 3).z = 0.0f;
     effect_matrix_row(effect, 3).w = 1.0f;
     vu0_wait_microprogram();
-    vu0_store_rows_vf8_vf10(&effect->unk30);
+    vu0_store_rows_vf8_vf10(&effect->rotation_row0);
     effect->settings = settings;
     static_cast<FieldEffectList*>(g_field_context_ref->context->effects)->append_node(effect, -1);
     return 1;
 }
 
 /**
- * @brief Set the selected actor's bit 3 at 0x4A5 from the first variable and set bit 4.
- * @return One, or zero with the wait value set when the actor has no model.
+ * @brief Light or unlight the script's owner actor as the first variable says, and have its lights refreshed.
+ * @return One, or zero (waiting a frame) while the actor has no scene.
  */
-s32 FieldFlagState271B0::func_002779C0()
+s32 FieldVariableCommandScript::set_owner_lit()
 {
     FieldCharacterActor* actor = reinterpret_cast<FieldCharacterActor*>(reinterpret_cast<FieldScriptContext*>(this)->find_owner());
 
     if (!actor->scene)
     {
-        unk14 = 1.0f;
+        delay = 1.0f;
         return 0;
     }
 
-    actor->is_lit = unk428 != 0;
+    actor->is_lit = first_variable != 0;
     actor->light_refresh = 1;
     return 1;
 }
 
 /** Script state holding a panel's placement, count, position, angle and colour in its variables. */
-struct FieldPanelVariables277A40
+struct FieldStreamVariables
 {
     /**
-     * @brief Create a FieldClass15A1E0 from the script variables and add it to the context's list at 0x54.
+     * @brief Create a FieldStreamEffect from the script variables and add it to the context's list at 0x54.
      * @return Always 1.
      */
-    s32 func_00277A40();
+    s32 add_stream();
 
     u8 unk00[0x428];
-    float x;
-    float y;
-    u32 count;
-    float z;
+    float length;
+    float radius;
+    u32 spawn_interval;
+    float speed;
     float position[3];
     float angle;
     u32 color;
 };
 
 /**
- * @brief Create a FieldClass15A1E0 from the script variables and add it to the context's list at 0x54.
+ * @brief Create a FieldStreamEffect from the script variables and add it to the context's list at 0x54.
  * @return Always 1.
  */
-s32 FieldPanelVariables277A40::func_00277A40()
+s32 FieldStreamVariables::add_stream()
 {
-    FieldClass15A1E0* panel = new FieldClass15A1E0;
+    FieldStreamEffect* panel = new FieldStreamEffect;
 
     if (!panel)
     {
         return 1;
     }
 
-    float x = this->x;
-    float y = this->y;
-    u32 count = this->count;
-    float z = this->z;
+    float x = this->length;
+    float y = this->radius;
+    u32 count = this->spawn_interval;
+    float z = this->speed;
     FieldVec4A position;
     position.x = this->position[0];
     position.y = this->position[1];
@@ -661,20 +681,20 @@ s32 FieldPanelVariables277A40::func_00277A40()
 }
 
 /**
- * @brief Create a FieldClass159E10 and add it to the context's object list.
+ * @brief Create a FieldFootstepDustController and add it to the context's object list.
  * @param object Script state; unused.
  * @return Always 1.
  */
-s32 func_00277B40(void* object)
+s32 add_footstep_dust(void* object)
 {
-    FieldClass159E10* controller = new FieldClass159E10;
+    FieldFootstepDustController* controller = new FieldFootstepDustController;
 
     if (!controller)
     {
         return 1;
     }
 
-    g_field_context_ref->context->context_loaders->append_node(controller, -1);
+    g_field_context_ref->context->controllers->append_node(controller, -1);
     return 1;
 }
 
@@ -684,13 +704,13 @@ s32 func_00277CA0(void* object)
 }
 
 /**
- * @brief Create a FieldClass155610 and add it to the context's object list.
+ * @brief Create a FieldFootprintController and add it to the context's object list.
  * @param object Script state; unused.
  * @return Always 1.
  */
 s32 create_effect_155610(void* object)
 {
-    g_field_context_ref->context->context_loaders->append_node(new FieldClass155610, -1);
+    g_field_context_ref->context->controllers->append_node(new FieldFootprintController, -1);
     return 1;
 }
 
@@ -706,31 +726,31 @@ s32 create_effect_155610(void* object)
  * @param second Value for bit 1 of the flags at 0x68.
  * @param position New position, or null to keep the current one.
  */
-static inline void start_list_effect(FieldClass1552A0* effect, s32 count, float primitive, float start, float speed, float size,
+static inline void start_list_effect(FieldPrecipitationEffect* effect, s32 count, float primitive, float start, float speed, float size,
                                      float angle, bool second, const FieldVec4A* position)
 {
-    effect->unk28 = count;
-    effect->unk2c = primitive;
-    effect->unk30.x = start;
-    effect->unk30.w = (100.0f * speed) / 60.0;
-    effect->unk40 = (2.0f * (3.1415927f * angle)) / 360.0f;
-    effect->unk68_1 = second;
-    effect->unk44 = size;
+    effect->spawn_count = count;
+    effect->primitive_scale = primitive;
+    effect->ramp_and_wind.x = start;
+    effect->ramp_and_wind.w = (100.0f * speed) / 60.0;
+    effect->wind_heading = (2.0f * (3.1415927f * angle)) / 360.0f;
+    effect->land_on_ground = second;
+    effect->floor_height = size;
 
     if (position)
     {
-        effect->unk68_0 = 1;
-        effect->unk50 = *position;
+        effect->use_fixed_centre = 1;
+        effect->fixed_centre = *position;
     }
     else
     {
-        effect->unk68_0 = 0;
+        effect->use_fixed_centre = 0;
     }
 
-    if (effect->unk30.x == 0.0f)
+    if (effect->ramp_and_wind.x == 0.0f)
     {
-        effect->unk20_0 = 1;
-        effect->unk20_1 = 1;
+        effect->prewarm_pending = 1;
+        effect->prewarm = 1;
     }
 }
 
@@ -740,24 +760,24 @@ static inline void start_list_effect(FieldClass1552A0* effect, s32 count, float 
  */
 s32 FieldScriptCommandState::restart_grid_effect()
 {
-    FieldClass1552A0* effect =
-        static_cast<FieldClass1552A0*>(static_cast<FieldEffectList*>(g_field_context_ref->context->effects)->find_object(0, 0));
+    FieldPrecipitationEffect* effect =
+        static_cast<FieldPrecipitationEffect*>(static_cast<FieldEffectList*>(g_field_context_ref->context->effects)->find_object(0, 0));
 
     if (effect)
     {
-        FieldClass154F30* leaf = static_cast<FieldClass154F30*>(effect->unk1c);
+        FieldPrecipitationGrid* leaf = static_cast<FieldPrecipitationGrid*>(effect->particle_grid);
 
         if (!leaf)
         {
-            unk14 = 1.0f;
+            delay = 1.0f;
             return 0;
         }
 
-        FieldScriptStackWord* args = reinterpret_cast<FieldScriptStackWord*>(unk428);
+        FieldScriptStackWord* args = reinterpret_cast<FieldScriptStackWord*>(variables);
         FieldVec4A position(args[5].number, args[6].number, args[7].number, args[8].number);
         const FieldVec4A* target;
 
-        if (unk428[4] & 1)
+        if (variables[4] & 1)
         {
             target = &position;
         }
@@ -767,8 +787,8 @@ s32 FieldScriptCommandState::restart_grid_effect()
         }
 
         start_list_effect(effect, args[0].number, 0.0f, 1.0f, args[9].number, args[3].number, args[10].number,
-                          (unk428[4] & 2) != 0, target);
-        leaf->unk38 = args[3].number;
+                          (variables[4] & 2) != 0, target);
+        leaf->default_height = args[3].number;
     }
 
     return 1;
@@ -780,12 +800,12 @@ s32 FieldScriptCommandState::restart_grid_effect()
  */
 s32 FieldScriptCommandState::add_grid_effects()
 {
-    FieldScriptStackWord* args = reinterpret_cast<FieldScriptStackWord*>(unk428);
+    FieldScriptStackWord* args = reinterpret_cast<FieldScriptStackWord*>(variables);
     s32 total = static_cast<s32>(args[0].number) * 4;
 
     for (s32 i = 0; i < total; i++)
     {
-        FieldClass1552A0* effect = new FieldClass1552A0;
+        FieldPrecipitationEffect* effect = new FieldPrecipitationEffect;
 
         if (!effect)
         {
@@ -795,7 +815,7 @@ s32 FieldScriptCommandState::add_grid_effects()
         FieldVec4A position(args[5].number, args[6].number, args[7].number, args[8].number);
         const FieldVec4A* target;
 
-        if (unk428[4] & 1)
+        if (variables[4] & 1)
         {
             target = &position;
         }
@@ -805,8 +825,8 @@ s32 FieldScriptCommandState::add_grid_effects()
         }
 
         start_list_effect(effect, 1, args[1].number, args[2].number, args[9].number, args[3].number, args[10].number,
-                          (unk428[4] & 2) != 0, target);
-        effect->unk48 = 30.0f * i;
+                          (variables[4] & 2) != 0, target);
+        effect->start_delay = 30.0f * i;
         static_cast<FieldEffectList*>(g_field_context_ref->context->effects)->append_node(effect, -1);
     }
 

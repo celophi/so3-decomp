@@ -7,16 +7,17 @@
 #include "overlays/1067-00/script_camera_commands.h"
 #include "overlays/1067-00/character_actor.h"
 #include "overlays/1067-00/field_camera.h"
+#include "overlays/lib/depth_of_field.h"
 
 /** Script callback view over the current packed operand bytes. */
 struct FieldScriptCursorBytes
 {
     /**
-     * @brief Retain the operand record and its optional trailing flag.
+     * @brief Queue a switch to the named scene camera; a fifth operand word sets switch option 1.
      * @param count Operand count supplied by the dispatcher.
      * @return Always one.
      */
-    s32 func_001F1E10(u32 count);
+    s32 switch_named_camera(u32 count);
 
     u8 unk00[0x548];
     u8* current;
@@ -27,30 +28,31 @@ struct FieldScriptCursorU32
     s32 func_001F0B40();
 
     /**
-     * @brief Queue a command borrowing pairs from the script.
+     * @brief Queue a zoom along a curve whose points stay in the script.
      * @param count Operand count.
      * @return Always one.
      */
-    s32 func_001F0360(u32 count);
+    s32 queue_zoom_curve(u32 count);
 
     /**
-     * @brief Queue a command with a float value and duration.
+     * @brief Queue a near fog change.
      * @return Always one.
      */
-    s32 func_001F04D0();
+    s32 queue_near_fog();
 
     /**
-     * @brief Set the camera motion's two-bit mode; going from a nonzero mode to zero eases its angle to zero.
+     * @brief Set the camera's lean mode; turning leaning off eases the roll back to zero.
      * @return Always one.
      */
-    s32 func_001F0670();
+    s32 set_camera_lean();
 
     /**
-     * @brief Select a range mode and update its transition.
+     * @brief Set the camera range: none (mode 0), the distance to an object plus a height (mode 1), or depth of field
+     * (mode 2).
      * @param count Operand count.
      * @return One.
      */
-    s32 func_001F06E0(u32 count);
+    s32 set_camera_range(u32 count);
 
     /**
      * @brief Allocate a packed-field callback and append it to the object list.
@@ -59,102 +61,103 @@ struct FieldScriptCursorU32
     s32 func_001F09C0();
 
     /**
-     * @brief Set the current bound or its transition rate.
+     * @brief Set the view setting FieldCamera eases on the active camera (clamped to 1..44) at once, or over a number
+     * of frames.
      * @param count Operand count.
      * @return One.
      */
     s32 func_001F0A80(u32 count);
 
     /**
-     * @brief Wait while the selected command list is pending.
+     * @brief Wait until the selected motion's command list is done.
      * @return Zero while waiting, otherwise one.
      */
-    s32 func_001F0B80();
+    s32 wait_camera_commands();
 
     /**
-     * @brief Queue a target and duration command.
+     * @brief Queue a zoom change on the selected motion's list.
      * @return One.
      */
-    s32 func_001F0C00();
+    s32 queue_camera_zoom();
 
     /**
-     * @brief Queue planar movement from the script duration and magnitude.
+     * @brief Queue a change of the camera offset's length.
      * @return One.
      */
-    s32 func_001F0D20();
+    s32 queue_camera_offset_length();
 
     /**
-     * @brief Test the default camera name and save motion state for other names.
+     * @brief Save the camera view and the focus position, waiting while the default camera is shown.
      * @return Zero for the default name, otherwise one.
      */
-    s32 func_001F0E80();
+    s32 save_camera_view();
 
     /**
-     * @brief Clear the selected command list and motion track.
+     * @brief Drop the selected motion's queued commands and its track.
      * @return One.
      */
-    s32 func_001F0F00();
+    s32 clear_camera_commands();
 
     /**
-     * @brief Queue a command waiting to set the selected owner timer.
+     * @brief Queue a delay that starts once an event runs.
      * @return One.
      */
-    s32 func_001F0FC0();
+    s32 queue_camera_delay();
 
     /**
-     * @brief Queue a command that waits for the owning motion.
+     * @brief Queue a wait until the selected motion stops moving.
      * @return One.
      */
-    s32 func_001F10B0();
+    s32 queue_wait_camera_motion();
 
     /**
-     * @brief Script command: set what the camera follows and how.
+     * @brief Set the object the focus follows and the camera mode (default, 1, or 3 with offsets behind the object).
      * @param count Operand count.
      * @return Always one.
      */
-    s32 func_001F1190(u32 count);
+    s32 set_camera_follow_target(u32 count);
 
     /**
-     * @brief Queue a motion callback after resident readiness.
+     * @brief Queue the start of the selected motion's track, once an event runs.
      * @return One.
      */
-    s32 func_001F1410();
+    s32 queue_start_camera_track();
 
     /**
-     * @brief Queue a planar target and duration.
+     * @brief Queue a ground distance change on the selected motion's list.
      * @return One.
      */
-    s32 func_001F14F0();
+    s32 queue_camera_distance();
 
     /**
-     * @brief Queue a motion target on the selected owner.
+     * @brief Queue a height change for the selected motion.
      * @return One.
      */
-    s32 func_001F1610();
+    s32 queue_camera_height();
 
     /**
-     * @brief Queue an angular target converted from script degrees.
+     * @brief Queue a roll change, converted from script degrees.
      * @return One.
      */
-    s32 func_001F1730();
+    s32 queue_camera_roll();
 
     /**
-     * @brief Queue rotation from the script duration and target.
+     * @brief Queue a yaw turn, converted from script degrees.
      * @return One.
      */
-    s32 func_001F1880();
+    s32 queue_camera_turn();
 
     /**
-     * @brief Copy scripted record and pair buffers into a queued command.
+     * @brief Queue a new track for the selected motion, copying its keys and optional timing pairs from the script.
      * @return Always one.
      */
-    s32 func_001F19D0();
+    s32 queue_camera_track();
 
     /**
-     * @brief Queue a motion vector and its command flags.
+     * @brief Queue a target position for the selected motion; option bit 0 eases toward it instead of jumping.
      * @return One.
      */
-    s32 func_001F1CD0();
+    s32 queue_camera_position();
 
     u8 unk00[0x14];
     float unk14;
@@ -164,79 +167,21 @@ struct FieldScriptCursorU32
     u32* current;
 };
 
-/** Partial command holder and its containing context object. */
-struct FieldCommandList8
-{
-    u8 unk00[4];
-    LibUpdateList* list;
-};
-
-struct FieldContext14Commands
-{
-    u8 unk00[0x30];
-    FieldCommandList8 unk30;
-    u8 unk38[0x218];
-    FieldCommandList8 unk250;
-};
-
-struct FieldState3D3
-{
-    u8 unk00[0x24C];
-    float unk24c;
-    u8 unk250[0x183];
-    u8 unk3d3;
-};
-
 struct FieldPosition30 { u8 unk00[0x20]; FieldVec4A position; };
-struct FieldRangeContext371
-{
-    u8 unk00[0x30];
-    FieldMotionRange motion;
-    u8 unk1d0[0x130];
-    FieldListObject* unk300;
-    u8 unk304[4];
-    FieldState3D3* unk308;
-    u8 unk30c[0x28];
-    float current;
-    float target;
-    float change;
-    float duration;
-    u8 unk344[0x2C];
-    u8 unk370_0 : 1;
-    u8 unk370_1_7 : 7;
-};
-
 extern const char D_31A7E0[];
 
-struct FieldContextMotionChannels
-{
-    u8 unk00[0x30];
-    FieldTransformMotion unk30;
-    u8 unkC0[0x190];
-    FieldTransformMotion unk250;
-};
-
-struct FieldContext14F0E40 { u8 unk00[0x14]; u8* object; };
-struct FieldObjectBit240
-{
-    u8 pad[0x240];
-    u8 unk240_0_1 : 2;
-    u8 unk240_2 : 1;
-    u8 unk240_3_7 : 5;
-};
-
 /**
- * @brief Update the context flag and its linked receiver.
+ * @brief Set the camera's range flag and copy it to the active scene camera.
  * @param object Context receiver.
  * @param value New flag value.
  */
-static inline void field_range_flag(FieldRangeContext371* object, u8 value)
+static inline void field_range_flag(FieldCamera* object, u8 value)
 {
     object->unk370_0 = value;
 
-    if (object->unk308)
+    if (object->active_camera)
     {
-        object->unk308->unk3d3 = value;
+        object->active_camera->unk3d3 = value;
     }
 }
 
@@ -257,12 +202,44 @@ static inline FieldVec4B field_subtract(FieldVec4B& value, const FieldVec4A& oth
 }
 
 /**
- * @brief Set two float bounds for the context object, optionally selecting a named entry.
+ * @brief Return the motion a script camera command acts on.
+ * @param command_word The script command word; a zero high half selects the camera motion, otherwise its focus.
+ * @return The selected motion.
+ */
+static inline FieldTransformMotion* selected_motion(u32 command_word)
+{
+    FieldCamera* camera = static_cast<FieldCamera*>(g_field_context_ref->context->camera);
+    FieldTransformMotion* motion;
+
+    if (((command_word >> 16) & 0xFFFF) == 0)
+    {
+        motion = &camera->motion;
+    }
+    else
+    {
+        motion = &camera->focus;
+    }
+
+    return motion;
+}
+
+/**
+ * @brief Return the command list a script camera command queues on.
+ * @param command_word The script command word; a zero high half selects the camera motion, otherwise its focus.
+ * @return The selected motion's command list.
+ */
+static inline FieldMotionCommandList* selected_commands(u32 command_word)
+{
+    return selected_motion(command_word)->commands;
+}
+
+/**
+ * @brief Set the depth range of the active camera, or of a named scene camera.
  * @param cursor Float operand cursor followed by the optional entry name.
  * @param count Number of command operands; the second bound defaults to one million.
  * @return Always one.
  */
-s32 set_context_bounds(FieldScriptCursorF32* cursor, u32 count)
+s32 set_camera_depth_range(FieldScriptCursorF32* cursor, u32 count)
 {
     float first = *cursor->current++;
     float second = 1000000.0f;
@@ -283,11 +260,11 @@ s32 set_context_bounds(FieldScriptCursorF32* cursor, u32 count)
 }
 
 /**
- * @brief Queue a curve command borrowing the remaining pairs from the script.
+ * @brief Queue a zoom along a curve whose points stay in the script.
  * @param count Number of operand words.
  * @return Always one.
  */
-s32 FieldScriptCursorU32::func_001F0360(u32 count)
+s32 FieldScriptCursorU32::queue_zoom_curve(u32 count)
 {
     u32 pair_count = (count - 2) >> 1;
 
@@ -296,7 +273,7 @@ s32 FieldScriptCursorU32::func_001F0360(u32 count)
         return 1;
     }
 
-    FieldFloatPairsCommand* command = new FieldFloatPairsCommand;
+    FieldZoomCurveCommand* command = new FieldZoomCurveCommand;
 
     if (command == 0)
     {
@@ -306,36 +283,24 @@ s32 FieldScriptCursorU32::func_001F0360(u32 count)
 
     float first = *(float*)current++;
     float second = (float)*current++;
-    FieldFloatPair8* pairs = (FieldFloatPair8*)current;
-    command->unk1c = pair_count;
-    command->unk20 = first;
-    command->unk24 = second;
-    command->unk28 = pairs;
-    FieldContext14Commands* object = (FieldContext14Commands*)g_field_context_ref->context->camera;
-    FieldCommandList8* channel;
-
-    if (((unk420 >> 16) & 0xFFFF) == 0)
-    {
-        channel = &object->unk30;
-    }
-    else
-    {
-        channel = &object->unk250;
-    }
-
-    channel->list->append_node(command, -1);
+    FieldTimingPoint* pairs = (FieldTimingPoint*)current;
+    command->point_count = pair_count;
+    command->zoom = first;
+    command->duration = second;
+    command->points = pairs;
+    selected_commands(unk420)->append_node(command, -1);
     return 1;
 }
 
 /**
- * @brief Queue a command with a float value and an unsigned duration.
+ * @brief Queue a near fog change.
  * @return Always one; allocation failure sets the cursor wait value to one.
  */
-s32 FieldScriptCursorU32::func_001F04D0()
+s32 FieldScriptCursorU32::queue_near_fog()
 {
     float first = *(float*)current++;
     float second = (float)*current;
-    FieldFloatDurationCommand* command = new FieldFloatDurationCommand(first, second);
+    FieldSetNearFogCommand* command = new FieldSetNearFogCommand(first, second);
 
     if (command == 0)
     {
@@ -343,42 +308,29 @@ s32 FieldScriptCursorU32::func_001F04D0()
         return 1;
     }
 
-    FieldContext14Commands* object = (FieldContext14Commands*)g_field_context_ref->context->camera;
-    FieldCommandList8* channel;
-
-    if (((unk420 >> 16) & 0xFFFF) == 0)
-    {
-        channel = &object->unk30;
-    }
-    else
-    {
-        channel = &object->unk250;
-    }
-
-    channel->list->append_node(command, -1);
+    selected_commands(unk420)->append_node(command, -1);
     return 1;
 }
 
-s32 func_001F0620(FieldScriptCursorF32* cursor)
+s32 set_camera_sway(FieldScriptCursorF32* cursor)
 {
     float first = *cursor->current++;
     float second = *cursor->current;
-    FieldContext14F0E40* context = (FieldContext14F0E40*)g_field_context_ref->context;
-    start_screen_offset(reinterpret_cast<FieldCameraMotion*>(context->object + 0x30), first, second);
+    start_screen_offset(&static_cast<FieldCamera*>(g_field_context_ref->context->camera)->motion, first, second);
     return 1;
 }
 
 /**
- * @brief Set the camera motion's two-bit mode; going from a nonzero mode to zero eases its angle to zero.
+ * @brief Set the camera's lean mode; turning leaning off eases the roll back to zero.
  * @return Always one.
  */
-s32 FieldScriptCursorU32::func_001F0670()
+s32 FieldScriptCursorU32::set_camera_lean()
 {
     u8 mode = *current;
-    FieldCameraMotion* motion = &static_cast<FieldCamera*>(g_field_context_ref->context->camera)->unk30;
-    u8 previous = motion->unk210_0_1;
+    FieldCameraMotion* motion = &static_cast<FieldCamera*>(g_field_context_ref->context->camera)->motion;
+    u8 previous = motion->lean_mode;
 
-    motion->unk210_0_1 = mode;
+    motion->lean_mode = mode;
 
     if (previous != 0 && mode == 0)
     {
@@ -389,23 +341,24 @@ s32 FieldScriptCursorU32::func_001F0670()
 }
 
 /**
- * @brief Select a range mode and update its transition.
+ * @brief Set the camera range: none (mode 0), the distance to an object plus a height (mode 1), or depth of field
+ * (mode 2).
  * @param count Operand count.
  * @return Always one.
  */
-s32 FieldScriptCursorU32::func_001F06E0(u32 count)
+s32 FieldScriptCursorU32::set_camera_range(u32 count)
 {
     float duration = 0.0f;
-    FieldRangeContext371* object = (FieldRangeContext371*)g_field_context_ref->context->camera;
+    FieldCamera* object = static_cast<FieldCamera*>(g_field_context_ref->context->camera);
     FieldMotionRange* motion;
     u32 mode = *current++;
-    motion = &object->motion;
+    motion = reinterpret_cast<FieldMotionRange*>(&object->motion);
 
-    if (mode != 2 && object->unk300)
+    if (mode != 2 && object->depth_of_field)
     {
-        lib_object_detach_owner(object->unk300);
-        object->unk300->release();
-        object->unk300 = 0;
+        lib_object_detach_owner(object->depth_of_field);
+        object->depth_of_field->destroy();
+        object->depth_of_field = 0;
     }
 
     switch (mode)
@@ -435,7 +388,7 @@ s32 FieldScriptCursorU32::func_001F06E0(u32 count)
         {
             FieldVec4B position = ((FieldPosition30*)found)->position;
             position.y += height;
-            field_subtract(position, object->motion.position);
+            field_subtract(position, reinterpret_cast<FieldMotionRange*>(&object->motion)->position);
             field_range_flag(object, 0);
             motion->set_range_target(field_length_xyz(position), duration);
         }
@@ -446,7 +399,7 @@ s32 FieldScriptCursorU32::func_001F06E0(u32 count)
     {
         float first = *(float*)current++;
         u32 value = *current;
-        reinterpret_cast<FieldCamera*>(object)->setup_depth_of_field(value, first);
+        object->setup_depth_of_field(value, first);
         break;
     }
     default:
@@ -472,17 +425,18 @@ s32 FieldScriptCursorU32::func_001F09C0()
     u32 operand = *current;
     u32 value = operand & 0xFF;
     bool mode = (operand & 0x100) != 0;
-    FieldClass150630* command = new FieldClass150630;
-    command->unk18 = 1;
+    FieldDisplayEffectRequest* command = new FieldDisplayEffectRequest;
+    command->enabled = 1;
     command->unk19 = 1;
     command->unk1a = mode;
-    command->unk1c = value;
+    command->level = value;
     g_update_list->append_node(command, -1);
     return 1;
 }
 
 /**
- * @brief Set a range bound or its transition rate.
+ * @brief Set the view setting FieldCamera eases on the active camera (clamped to 1..44) at once, or over a number of
+ * frames.
  * @param count Operand count.
  * @return One.
  */
@@ -496,15 +450,15 @@ s32 FieldScriptCursorU32::func_001F0A80(u32 count)
         steps = (s32)*current;
     }
 
-    FieldRangeContext371* object = (FieldRangeContext371*)g_field_context_ref->context->camera;
+    FieldCamera* object = static_cast<FieldCamera*>(g_field_context_ref->context->camera);
 
     if ((float)steps == 0.0f)
     {
-        object->current = target;
+        object->unk334 = target;
 
-        if (object->unk308)
+        if (object->active_camera)
         {
-            float value = object->current;
+            float value = object->unk334;
 
             if (value < 1.0f)
             {
@@ -516,14 +470,14 @@ s32 FieldScriptCursorU32::func_001F0A80(u32 count)
                 value = 44.0f;
             }
 
-            object->unk308->unk24c = value;
+            object->active_camera->unk24c = value;
         }
     }
     else
     {
-        object->target = target;
-        object->change = (target - object->current) / (float)steps;
-        object->duration = (float)steps;
+        object->unk338 = target;
+        object->unk33c = (target - object->unk334) / (float)steps;
+        object->unk340 = (float)steps;
     }
 
     return 1;
@@ -531,31 +485,17 @@ s32 FieldScriptCursorU32::func_001F0A80(u32 count)
 
 s32 FieldScriptCursorU32::func_001F0B40()
 {
-    FieldContext14F0E40* context = (FieldContext14F0E40*)g_field_context_ref->context;
-    FieldObjectBit240* object = (FieldObjectBit240*)context->object;
-    object->unk240_2 = (*current & 1) != 0;
+    static_cast<FieldCamera*>(g_field_context_ref->context->camera)->motion.unk210_2 = (*current & 1) != 0;
     return 1;
 }
 
 /**
- * @brief Wait while the selected command list has a timer or queued nodes.
+ * @brief Wait until the selected motion's command list is done.
  * @return Zero while waiting, otherwise one.
  */
-s32 FieldScriptCursorU32::func_001F0B80()
+s32 FieldScriptCursorU32::wait_camera_commands()
 {
-    FieldContext14Commands* object = (FieldContext14Commands*)g_field_context_ref->context->camera;
-    FieldCommandList8* channel;
-
-    if (((unk420 >> 16) & 0xFFFF) == 0)
-    {
-        channel = &object->unk30;
-    }
-    else
-    {
-        channel = &object->unk250;
-    }
-
-    if (static_cast<FieldMotionCommandList*>(channel->list)->is_finished())
+    if (selected_commands(unk420)->is_finished())
     {
         unk14 = 1.0f;
         return 0;
@@ -565,67 +505,42 @@ s32 FieldScriptCursorU32::func_001F0B80()
 }
 
 /**
- * @brief Queue a motion target with the script duration.
+ * @brief Queue a zoom change on the selected motion's list.
  * @return Always one.
  */
-s32 FieldScriptCursorU32::func_001F0C00()
+s32 FieldScriptCursorU32::queue_camera_zoom()
 {
     float target = ((float*)current)[1];
-    FieldTargetDurationCommand* command = new FieldTargetDurationCommand((float)*current, target);
-    FieldContext14Commands* object = (FieldContext14Commands*)g_field_context_ref->context->camera;
-    FieldCommandList8* channel;
-
-    if (((unk420 >> 16) & 0xFFFF) == 0)
-    {
-        channel = &object->unk30;
-    }
-    else
-    {
-        channel = &object->unk250;
-    }
-
-    channel->list->append_node(command, -1);
+    FieldSetZoomCommand* command = new FieldSetZoomCommand((float)*current, target);
+    selected_commands(unk420)->append_node(command, -1);
     return 1;
 }
 
 /**
- * @brief Queue planar movement from the script duration and magnitude.
+ * @brief Queue a change of the camera offset's length.
  * @return Always one.
  */
-s32 FieldScriptCursorU32::func_001F0D20()
+s32 FieldScriptCursorU32::queue_camera_offset_length()
 {
     float magnitude = ((float*)current)[1];
-    FieldPlanarMagnitudeCommand* command = new FieldPlanarMagnitudeCommand((float)*current, magnitude);
-    FieldContext14Commands* object = (FieldContext14Commands*)g_field_context_ref->context->camera;
-    FieldCommandList8* channel;
-
-    if (((unk420 >> 16) & 0xFFFF) == 0)
-    {
-        channel = &object->unk30;
-    }
-    else
-    {
-        channel = &object->unk250;
-    }
-
-    channel->list->append_node(command, -1);
+    FieldSetOffsetLengthCommand* command = new FieldSetOffsetLengthCommand((float)*current, magnitude);
+    selected_commands(unk420)->append_node(command, -1);
     return 1;
 }
 
-s32 func_001F0E40(void* unused)
+s32 restore_camera_view(void* unused)
 {
-    FieldContext14F0E40* context = (FieldContext14F0E40*)g_field_context_ref->context;
-    FieldCamera* camera = reinterpret_cast<FieldCamera*>(context->object);
-    camera->unk250.restore_saved_position();
-    camera->unk30.restore_saved_view();
+    FieldCamera* camera = static_cast<FieldCamera*>(g_field_context_ref->context->camera);
+    camera->focus.restore_saved_position();
+    camera->motion.restore_saved_view();
     return 1;
 }
 
 /**
- * @brief Test the default camera name and save motion state for other names.
+ * @brief Save the camera view and the focus position, waiting while the default camera is shown.
  * @return Zero when the default name is active, otherwise one.
  */
-s32 FieldScriptCursorU32::func_001F0E80()
+s32 FieldScriptCursorU32::save_camera_view()
 {
     FieldCamera* camera = static_cast<FieldCamera*>(g_field_context_ref->context->camera);
 
@@ -635,33 +550,22 @@ s32 FieldScriptCursorU32::func_001F0E80()
         return 0;
     }
 
-    camera->unk30.save_view();
-    camera->unk250.save_position();
+    camera->motion.save_view();
+    camera->focus.save_position();
     return 1;
 }
 
 /**
- * @brief Clear the selected command list and motion track.
+ * @brief Drop the selected motion's queued commands and its track.
  * @return One.
  */
-s32 FieldScriptCursorU32::func_001F0F00()
+s32 FieldScriptCursorU32::clear_camera_commands()
 {
-    FieldContextMotionChannels* context = (FieldContextMotionChannels*)g_field_context_ref->context->camera;
-    FieldTransformMotion* channel;
-
-    if (((unk420 >> 16) & 0xFFFF) == 0)
-    {
-        channel = &context->unk30;
-    }
-    else
-    {
-        channel = &context->unk250;
-    }
-
-    channel->unk04->release_nodes();
-    channel->unk04->unk78 = 0.0f;
-    channel->unk81_0 = 0;
-    channel->unk08->clear();
+    FieldTransformMotion* motion = selected_motion(unk420);
+    motion->commands->release_nodes();
+    motion->commands->delay = 0.0f;
+    motion->interpolating = 0;
+    motion->track->clear();
     return 1;
 }
 
@@ -672,63 +576,39 @@ void FieldCameraMotionTrack::clear()
 }
 
 /**
- * @brief Queue a command waiting to set the selected owner timer.
+ * @brief Queue a delay that starts once an event runs.
  * @return One.
  */
-s32 FieldScriptCursorU32::func_001F0FC0()
+s32 FieldScriptCursorU32::queue_camera_delay()
 {
-    FieldReadyTimerCommand* command = new FieldReadyTimerCommand(*current);
-    FieldContext14Commands* object = (FieldContext14Commands*)g_field_context_ref->context->camera;
-    FieldCommandList8* channel;
-
-    if (((unk420 >> 16) & 0xFFFF) == 0)
-    {
-        channel = &object->unk30;
-    }
-    else
-    {
-        channel = &object->unk250;
-    }
-
-    channel->list->append_node(command, -1);
+    FieldEventDelayCommand* command = new FieldEventDelayCommand(*current);
+    selected_commands(unk420)->append_node(command, -1);
     return 1;
 }
 
 /**
- * @brief Queue a command waiting for the selected motion receiver.
+ * @brief Queue a wait until the selected motion stops moving.
  * @return Always one.
  */
-s32 FieldScriptCursorU32::func_001F10B0()
+s32 FieldScriptCursorU32::queue_wait_camera_motion()
 {
     FieldWaitMotionCommand* command = new FieldWaitMotionCommand;
-    FieldContext14Commands* object = (FieldContext14Commands*)g_field_context_ref->context->camera;
-    FieldCommandList8* channel;
-
-    if (((unk420 >> 16) & 0xFFFF) == 0)
-    {
-        channel = &object->unk30;
-    }
-    else
-    {
-        channel = &object->unk250;
-    }
-
-    channel->list->append_node(command, -1);
+    selected_commands(unk420)->append_node(command, -1);
     return 1;
 }
 
 /**
- * @brief Script command: set what the camera follows and how.
+ * @brief Set the object the focus follows and the camera mode (default, 1, or 3 with offsets behind the object).
  * @param count Operand count.
  * @return Always one.
  */
-s32 FieldScriptCursorU32::func_001F1190(u32 count)
+s32 FieldScriptCursorU32::set_camera_follow_target(u32 count)
 {
     u32 key = *current++;
     u32 flags = *current++;
     FieldCamera* camera = static_cast<FieldCamera*>(g_field_context_ref->context->camera);
-    FieldCameraMotion* motion = &camera->unk30;
-    FieldFollowMotion* follow = &camera->unk250;
+    FieldCameraMotion* motion = &camera->motion;
+    FieldFollowMotion* follow = &camera->focus;
     u32 snap = flags & 2;
 
     follow->select_target(key, snap != 0);
@@ -754,30 +634,30 @@ s32 FieldScriptCursorU32::func_001F1190(u32 count)
             follow_offset.z = (float)(s32)*current++;
         }
 
-        motion->unk50 = motion_offset;
-        follow->unk50 = follow_offset;
+        motion->target_offset = motion_offset;
+        follow->target_offset = follow_offset;
 
         if (snap)
         {
-            FieldActor* target = follow->unka0;
+            FieldActor* target = follow->followed_actor;
             FieldVec4B position;
             follow->get_followed_position(target, &position);
             follow->add_rotated_offset(target, &position);
-            follow->unk30 = reinterpret_cast<const FieldVec4A&>(position);
-            follow->unk10 = reinterpret_cast<const FieldVec4A&>(position);
+            follow->target_position = reinterpret_cast<const FieldVec4A&>(position);
+            follow->current_position = reinterpret_cast<const FieldVec4A&>(position);
             motion->move_behind_target(target, &position);
-            motion->unk30 = reinterpret_cast<const FieldVec4A&>(position);
-            motion->unk10 = reinterpret_cast<const FieldVec4A&>(position);
-            const FieldVec4B* base = reinterpret_cast<const FieldVec4B*>(&follow->unk10);
-            FieldVec4B offset = reinterpret_cast<const FieldVec4B&>(motion->unk10) - *base;
-            resident_sound_set_listener(g_sound, camera->unk308, 300.0f, 1000.0f);
+            motion->target_position = reinterpret_cast<const FieldVec4A&>(position);
+            motion->current_position = reinterpret_cast<const FieldVec4A&>(position);
+            const FieldVec4B* base = reinterpret_cast<const FieldVec4B*>(&follow->current_position);
+            FieldVec4B offset = reinterpret_cast<const FieldVec4B&>(motion->current_position) - *base;
+            resident_sound_set_listener(g_sound, camera->active_camera, 300.0f, 1000.0f);
         }
 
         break;
     }
     default:
         camera->mode = 0;
-        resident_sound_set_listener(g_sound, motion->unk00, 300.0f, 1000.0f);
+        resident_sound_set_listener(g_sound, motion->attached_transform, 300.0f, 1000.0f);
         break;
     }
 
@@ -785,140 +665,80 @@ s32 FieldScriptCursorU32::func_001F1190(u32 count)
 }
 
 /**
- * @brief Queue a command waiting to invoke the selected motion callback.
+ * @brief Queue the start of the selected motion's track, once an event runs.
  * @return Always one.
  */
-s32 FieldScriptCursorU32::func_001F1410()
+s32 FieldScriptCursorU32::queue_start_camera_track()
 {
-    FieldReadyInvokeCommand* command = new FieldReadyInvokeCommand;
-    FieldContext14Commands* object = (FieldContext14Commands*)g_field_context_ref->context->camera;
-    FieldCommandList8* channel;
-
-    if (((unk420 >> 16) & 0xFFFF) == 0)
-    {
-        channel = &object->unk30;
-    }
-    else
-    {
-        channel = &object->unk250;
-    }
-
-    channel->list->append_node(command, -1);
+    FieldStartMotionTrackCommand* command = new FieldStartMotionTrackCommand;
+    selected_commands(unk420)->append_node(command, -1);
     return 1;
 }
 
 /**
- * @brief Queue scalar motion from the script duration and target.
+ * @brief Queue a ground distance change on the selected motion's list.
  * @return Always one.
  */
-s32 FieldScriptCursorU32::func_001F14F0()
+s32 FieldScriptCursorU32::queue_camera_distance()
 {
     float target = ((float*)current)[1];
-    FieldClass151360* command = new FieldClass151360((float)*current, target);
-    FieldContext14Commands* object = (FieldContext14Commands*)g_field_context_ref->context->camera;
-    FieldCommandList8* channel;
-
-    if (((unk420 >> 16) & 0xFFFF) == 0)
-    {
-        channel = &object->unk30;
-    }
-    else
-    {
-        channel = &object->unk250;
-    }
-
-    channel->list->append_node(command, -1);
+    FieldSetDistanceCommand* command = new FieldSetDistanceCommand((float)*current, target);
+    selected_commands(unk420)->append_node(command, -1);
     return 1;
 }
 
 /**
- * @brief Queue scalar motion from the script duration and target.
+ * @brief Queue a height change for the selected motion.
  * @return Always one.
  */
-s32 FieldScriptCursorU32::func_001F1610()
+s32 FieldScriptCursorU32::queue_camera_height()
 {
     float target = ((float*)current)[1];
-    FieldClass151380* command = new FieldClass151380((float)*current, target);
-    FieldContext14Commands* object = (FieldContext14Commands*)g_field_context_ref->context->camera;
-    FieldCommandList8* channel;
-
-    if (((unk420 >> 16) & 0xFFFF) == 0)
-    {
-        channel = &object->unk30;
-    }
-    else
-    {
-        channel = &object->unk250;
-    }
-
-    channel->list->append_node(command, -1);
+    FieldSetHeightCommand* command = new FieldSetHeightCommand((float)*current, target);
+    selected_commands(unk420)->append_node(command, -1);
     return 1;
 }
 
 /**
- * @brief Queue angular motion from the script duration and target.
+ * @brief Queue a roll change, converted from script degrees.
  * @return Always one.
  */
-s32 FieldScriptCursorU32::func_001F1730()
+s32 FieldScriptCursorU32::queue_camera_roll()
 {
     float target = 6.2831854820251465f * ((float)(s32)current[1] / 360.0f);
-    FieldClass1513A0* command = new FieldClass1513A0((float)*current, target);
-    FieldContext14Commands* object = (FieldContext14Commands*)g_field_context_ref->context->camera;
-    FieldCommandList8* channel;
-
-    if (((unk420 >> 16) & 0xFFFF) == 0)
-    {
-        channel = &object->unk30;
-    }
-    else
-    {
-        channel = &object->unk250;
-    }
-
-    channel->list->append_node(command, -1);
+    FieldSetRollCommand* command = new FieldSetRollCommand((float)*current, target);
+    selected_commands(unk420)->append_node(command, -1);
     return 1;
 }
 
 /**
- * @brief Queue rotation from the script duration and target.
+ * @brief Queue a yaw turn, converted from script degrees.
  * @return Always one.
  */
-s32 FieldScriptCursorU32::func_001F1880()
+s32 FieldScriptCursorU32::queue_camera_turn()
 {
     float target = 6.2831854820251465f * ((float)(s32)current[1] / 360.0f);
-    FieldClass1513C0* command = new FieldClass1513C0((float)*current, target);
-    FieldContext14Commands* object = (FieldContext14Commands*)g_field_context_ref->context->camera;
-    FieldCommandList8* channel;
-
-    if (((unk420 >> 16) & 0xFFFF) == 0)
-    {
-        channel = &object->unk30;
-    }
-    else
-    {
-        channel = &object->unk250;
-    }
-
-    channel->list->append_node(command, -1);
+    FieldTurnYawCommand* command = new FieldTurnYawCommand((float)*current, target);
+    selected_commands(unk420)->append_node(command, -1);
     return 1;
 }
 
 /**
- * @brief Copy scripted record and pair buffers into a queued command.
+ * @brief Queue a new track for the selected motion, copying its keys and optional timing pairs from the script.
  * @return Always one.
  */
-s32 FieldScriptCursorU32::func_001F19D0()
+s32 FieldScriptCursorU32::queue_camera_track()
 {
-    FieldSecondBufferCommand* command = new FieldSecondBufferCommand;
+    FieldSetMotionTrackCommand* command = new FieldSetMotionTrackCommand;
     s32 word_count = (s32)*current++;
     u32* source = current;
     s32 byte_count = word_count * sizeof(u32);
-    command->unk1c = resident_heap_allocate(g_field_context_ref->context->field_heap, byte_count);
+    command->records = resident_heap_allocate(g_field_context_ref->context->field_heap, byte_count);
 
-    if (command->unk1c != 0)
+    if (command->records != 0)
     {
-        memcpy_guess(command->unk1c, source, byte_count);
-        command->unk20 = word_count / 10;
+        memcpy_guess(command->records, source, byte_count);
+        command->record_count = word_count / 10;
     }
 
     current += word_count;
@@ -932,67 +752,43 @@ s32 FieldScriptCursorU32::func_001F19D0()
         float first = *(float*)current++;
         float second = *(float*)current++;
         pairs = current;
-        command->unk24 = resident_heap_allocate(g_field_context_ref->context->field_heap, pair_byte_count);
+        command->timing_pairs = resident_heap_allocate(g_field_context_ref->context->field_heap, pair_byte_count);
 
-        if (command->unk24 != 0)
+        if (command->timing_pairs != 0)
         {
-            memcpy_guess(command->unk24, pairs, pair_byte_count);
-            command->unk30 = pair_word_count / 2;
-            command->unk28 = first;
-            command->unk2c = second;
+            memcpy_guess(command->timing_pairs, pairs, pair_byte_count);
+            command->timing_pair_count = pair_word_count / 2;
+            command->timing_first = first;
+            command->timing_second = second;
         }
     }
 
-    FieldContext14Commands* object = (FieldContext14Commands*)g_field_context_ref->context->camera;
-    FieldCommandList8* channel;
-
-    if (((unk420 >> 16) & 0xFFFF) == 0)
-    {
-        channel = &object->unk30;
-    }
-    else
-    {
-        channel = &object->unk250;
-    }
-
-    channel->list->append_node(command, -1);
+    selected_commands(unk420)->append_node(command, -1);
     return 1;
 }
 
 /**
- * @brief Queue a motion vector and its command flags.
+ * @brief Queue a target position for the selected motion; option bit 0 eases toward it instead of jumping.
  * @return Always one.
  */
-s32 FieldScriptCursorU32::func_001F1CD0()
+s32 FieldScriptCursorU32::queue_camera_position()
 {
     u8 flags = *(u8*)current++;
     FieldVec4A value;
     value.x = (float)*(s32*)current++;
     value.y = (float)*(s32*)current++;
     value.z = (float)*(s32*)current;
-    FieldMotionVectorCommand* command = new FieldMotionVectorCommand(flags, value);
-    FieldContext14Commands* object = (FieldContext14Commands*)g_field_context_ref->context->camera;
-    FieldCommandList8* channel;
-
-    if (((unk420 >> 16) & 0xFFFF) == 0)
-    {
-        channel = &object->unk30;
-    }
-    else
-    {
-        channel = &object->unk250;
-    }
-
-    channel->list->append_node(command, -1);
+    FieldSetTargetPositionCommand* command = new FieldSetTargetPositionCommand(flags, value);
+    selected_commands(unk420)->append_node(command, -1);
     return 1;
 }
 
 /**
- * @brief Retain the operand record and its optional trailing flag.
+ * @brief Queue a switch to the named scene camera; a fifth operand word sets switch option 1.
  * @param count Operand count supplied by the dispatcher.
  * @return Always one.
  */
-s32 FieldScriptCursorBytes::func_001F1E10(u32 count)
+s32 FieldScriptCursorBytes::switch_named_camera(u32 count)
 {
     u32 value = 0;
 
@@ -1002,6 +798,6 @@ s32 FieldScriptCursorBytes::func_001F1E10(u32 count)
     }
 
     u32 flags = (value != 0) | 0x2;
-    func_00225790(g_field_context_ref->context->camera, current, flags);
+    queue_named_camera_switch(g_field_context_ref->context->camera, current, flags);
     return 1;
 }

@@ -5,37 +5,37 @@
 #include "overlays/lib/model_base.h"
 #include "overlays/1067-00/object_lists.h"
 
-class FieldClass15B300;
-class FieldClass15B670;
-class FieldClass15B770;
-class FieldScalarTransition2D6AF0;
+class FieldFadingRowContainer;
+class FieldTextBanner;
+class FieldImageUploadBatch;
+class FieldAlphaFade;
 
-/** Packed source fields in a 0x18-byte table entry, with the image file they came from. */
-typedef struct FieldPackedEntry2D79D0
+/** One image of an upload batch: its file, its hook, and the TEX0 words of its texture and palette once loaded. */
+typedef struct FieldImageBatchEntry
 {
     /** @brief Start empty. */
-    FieldPackedEntry2D79D0()
+    FieldImageBatchEntry()
     {
         image_buffer = 0;
-        unk14 = 0;
+        hook = 0;
     }
 
-    u64 unk00;
-    u64 unk08;
+    u64 tex0;
+    u64 clut_tex0;
     void* image_buffer;
-    void* unk14;
-} FieldPackedEntry2D79D0;
+    void* hook;
+} FieldImageBatchEntry;
 
-/** Unpacked eight-byte record written by func_002D79D0. */
-typedef struct FieldPackedValues2D79D0
+/** TEX0 layout of an uploaded image, as unpack_entry reads it back. */
+typedef struct FieldTextureLayout
 {
-    u16 unk00;
-    u16 unk02;
-    u8 unk04;
-    u8 unk05;
-    u8 unk06;
-    u8 unk07;
-} FieldPackedValues2D79D0;
+    u16 texture_base;
+    u16 clut_base;
+    u8 buffer_width;
+    u8 pixel_format;
+    u8 width_log2;
+    u8 height_log2;
+} FieldTextureLayout;
 
 /** Start of an image file in a batch entry's buffer: a 16-byte block, then the image header. */
 typedef struct FieldImageFile15B770
@@ -70,27 +70,27 @@ void func_002D7FF0(void* object);
 void func_002D8010(void* object);
 
 /** Optional hook of a batch entry; build_packet calls it once the entry's uploads are in the batch. */
-class FieldBatchHook15B770
+class FieldImageBatchHook
 {
 public:
-    virtual ~FieldBatchHook15B770();
+    virtual ~FieldImageBatchHook();
 
     /**
      * @brief Add to the batch after the entry's uploads.
      * @param batch Batch being built.
      */
-    virtual void build(FieldClass15B770* batch);
+    virtual void build(FieldImageUploadBatch* batch);
 };
 
-/** Packet batch that hands its prepared packets to the packet queue, with its completion callback at 0x90. */
-class FieldClass15B770 : public LibClass172000, public FieldCallback
+/** Uploads the textures and palettes of up to 32 image files in one DMA batch and reports where they went. */
+class FieldImageUploadBatch : public LibClass172000, public FieldCallback
 {
 public:
     /** @brief Start with an empty table at the screen depth, stamping the textures it loads. */
-    inline FieldClass15B770();
+    inline FieldImageUploadBatch();
 
     /** @brief Release the textures of the loaded images. */
-    virtual ~FieldClass15B770();
+    virtual ~FieldImageUploadBatch();
 
     /**
      * @brief Report this object's default list kind.
@@ -113,20 +113,20 @@ public:
     virtual void on_notify(void* argument);
 
     /**
-     * @brief Unpack one table entry once the batch has been drawn.
-     * @param index Entry index to read.
-     * @param output Eight-byte destination for the unpacked fields.
-     * @return One when data is available, otherwise zero.
+     * @brief Read back an image's texture layout once the batch has been drawn.
+     * @param index Image slot.
+     * @param output Receives the texture layout.
+     * @return One when the batch has been drawn, otherwise zero.
      */
-    s32 unpack_entry(s32 index, FieldPackedValues2D79D0* output);
+    s32 unpack_entry(s32 index, FieldTextureLayout* output);
 
     /**
-     * @brief Store two pointers in the first empty slot.
-     * @param first First pointer to store.
-     * @param second Second pointer to store.
+     * @brief Add an image file to the first empty slot.
+     * @param image_buffer Image file buffer.
+     * @param hook Optional FieldImageBatchHook called after the image's uploads, or null.
      * @return Slot index, or -1 when the table is full.
      */
-    s32 store_in_empty_slot(void* first, void* second);
+    s32 store_in_empty_slot(void* image_buffer, void* hook);
 
     /**
      * @brief Release the texture of the entry's image and empty the entry.
@@ -146,12 +146,12 @@ public:
     u8 packet_buffer[0x1000];
     u64* packet_cursor;
     u8 unk10a4[4];
-    FieldPackedEntry2D79D0 entries[32];
+    FieldImageBatchEntry entries[32];
     u32 packet_addresses[64];
     s32 packet_count;
     u8 drawn : 1;
-    u8 unk14ac_1 : 1;
-    u8 unk14ac_2 : 1;
+    u8 stamp_textures_1 : 1;
+    u8 stamp_textures_2 : 1;
     u8 unk14ac_3_7 : 5;
     u8 unk14ad[3];
 };

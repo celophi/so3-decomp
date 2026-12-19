@@ -369,14 +369,14 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00305890", func_0030E5
  */
 u8 func_0030E8C0(FieldSaveData* object)
 {
-    object->unkF88[0].name = object->unk100b;
-    object->unkF88[0].data = &object->unk80;
-    object->unkF88[0].size = sizeof(object->unk80);
-    object->unkF88[0].offset = 0;
-    object->unkFF8.directory = object->unk100b;
-    object->unkFF8.file_count = 1;
-    object->unkFF8.unk08 = 0;
-    object->unkFF8.files = object->unkF88;
+    object->files[0].name = object->save_name;
+    object->files[0].data = &object->save_header;
+    object->files[0].size = sizeof(object->save_header);
+    object->files[0].offset = 0;
+    object->request.directory = object->save_name;
+    object->request.file_count = 1;
+    object->request.unk08 = 0;
+    object->request.files = object->files;
     return 1;
 }
 
@@ -387,22 +387,22 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00305890", func_0030EC
 /**
  * @brief Reset the list cursor and find the largest value at 0x3C among the list entries.
  */
-void FieldSaveData::find_largest_value()
+void FieldSaveData::find_largest_save_count()
 {
     unk105c = -1;
-    unk1064 = 0;
-    unk1068 = 0;
-    s32 count = unk104c.count;
+    written_save_number = 0;
+    this->save_count = 0;
+    s32 count = headers.count;
 
     if (count)
     {
         for (s32 index = 0; index < count; index++)
         {
-            FieldClass15B9C0Entry* entry = *(FieldClass15B9C0Entry**)func_002F3250(&unk104c, index);
+            FieldClass15B9C0Entry* entry = *(FieldClass15B9C0Entry**)counted_list_node_at(&headers, index);
 
-            if (entry && entry->unk3c > unk1068)
+            if (entry && entry->save_count > save_count)
             {
-                unk1068 = entry->unk3c;
+                save_count = entry->save_count;
             }
         }
     }
@@ -453,7 +453,7 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00305890", func_0030FE
  * @param index Zero-based node index.
  * @return One when the node existed, otherwise zero.
  */
-s32 FieldCountedList::func_002F3130(s32 index)
+s32 FieldCountedList::remove_save_header_node(s32 index)
 {
     FieldListNode* previous = head;
     FieldListNode* node = previous->next;

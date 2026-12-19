@@ -7,25 +7,29 @@ FieldBoundingSphere::~FieldBoundingSphere()
 {
 }
 
-void FieldBoundingShape::set_source_record(FieldRecord150220* source)
+void FieldBoundingShape::set_source_record(FieldShapeExtentRecord* source)
 {
-    unk18 = source;
+    source_record = source;
 }
 
 void FieldBoundingShape::clear_transformed_flag()
 {
-    unk20_0 = 0;
+    transformed = 0;
 }
 
-void FieldBoundingSphere::func_001E73D0(const FieldMatrix44* matrix)
+/**
+ * @brief Transform the centre into world space unless that's already done.
+ * @param matrix Body-to-world matrix.
+ */
+void FieldBoundingSphere::apply_transform(const FieldMatrix44* matrix)
 {
-    if (unk20_0)
+    if (transformed)
     {
         return;
     }
 
-    func_00433730(matrix, &unk1c0, &unk1d0);
-    unk20_0 = 1;
+    func_00433730(matrix, &center, &world_center);
+    transformed = 1;
 }
 
 // The pole copy leaves no dead stack store but the ring copies do; vector member types unresolved.
@@ -43,7 +47,7 @@ static inline FieldVec4B reset_ring_point(FieldBoundingSphere* object, s32& n, s
 {
     FieldVec4A origin(0.0f, 0.0f, 0.0f, 1.0f);
     n = ring * 8 + i + 1;
-    return object->unk30[n] = origin;
+    return object->dome_points[n] = origin;
 }
 
 /**
@@ -57,24 +61,23 @@ static inline void add_center(FieldVec4B& center, const FieldVec4A& offset)
 }
 
 /**
- * @brief Store the scaled source radius at offset 0x1E0 and, with a matrix, build a pole and three rings of eight
- * points at offset 0x30 on a dome of that radius; set the vector at offset 0x1C0 from the matrix translation (or
- * from the source centre without one) plus the source centre.
- * @param source Source record, stored at offset 0x18; its first float is the radius.
- * @param matrix Optional 4x4 matrix.
- * @param scale Scale applied to the radius stored at offset 0x1E0.
+ * @brief Store the scaled radius and, with a matrix, build the dome points and put the centre at the matrix
+ * translation plus the record's centre; without one, use the record's centre.
+ * @param source Shape record; its first extent is the radius.
+ * @param matrix Optional placement matrix.
+ * @param scale Radius scale.
  */
-void FieldBoundingSphere::build_from_record(FieldRecord150220* source, const FieldMatrix44* matrix, float scale)
+void FieldBoundingSphere::build_from_record(FieldShapeExtentRecord* source, const FieldMatrix44* matrix, float scale)
 {
-    unk18 = source;
-    unk1e0 = scale * source->unk00;
+    source_record = source;
+    radius = scale * source->extent_x;
 
     if (matrix)
     {
-        float radius = source->unk00;
+        float radius = source->extent_x;
         float pitch = 0.3926991f;
-        unk30[0].set(FieldVec4A(0.0f, 0.0f, 0.0f, 0.0f));
-        unk30[0].y += radius;
+        dome_points[0].set(FieldVec4A(0.0f, 0.0f, 0.0f, 0.0f));
+        dome_points[0].y += radius;
 
         for (s32 ring = 0; ring < 3; ring++, pitch += 0.3926991f)
         {
@@ -87,78 +90,87 @@ void FieldBoundingSphere::build_from_record(FieldRecord150220* source, const Fie
                 s32 n;
 
                 reset_ring_point(this, n, ring, i);
-                unk30[n].y += height;
-                unk30[n].x += width * lib_cosine(yaw);
-                unk30[n].z += width * lib_sine_degree9(yaw);
+                dome_points[n].y += height;
+                dome_points[n].x += width * lib_cosine(yaw);
+                dome_points[n].z += width * lib_sine_degree9(yaw);
                 yaw += 0.7853982f;
             }
         }
 
-        unk1c0.x = matrix->m[0][3];
-        unk1c0.y = matrix->m[1][3];
-        unk1c0.z = matrix->m[2][3];
-        unk1c0.w = 1.0f;
-        const FieldVec4A* offset = &source->unk10;
-        add_center(unk1c0, *offset);
+        center.x = matrix->m[0][3];
+        center.y = matrix->m[1][3];
+        center.z = matrix->m[2][3];
+        center.w = 1.0f;
+        const FieldVec4A* offset = &source->center;
+        add_center(center, *offset);
     }
     else
     {
-        unk1c0.set(source->unk10);
-        unk1c0.w = 1.0f;
+        center.set(source->center);
+        center.w = 1.0f;
     }
 }
 
-FieldVec4A* FieldBoundingBox::func_001E6FC0(s32 face)
+/**
+ * @brief Return the plane of one face, building it from three world corners when it is stale.
+ * @param face Face index, 0 to 5.
+ * @return The face's plane.
+ */
+FieldVec4A* FieldBoundingBox::face_plane(s32 face)
 {
-    if (unk130[face].w == 0.0f)
+    if (face_planes[face].w == 0.0f)
     {
         FieldVec4A points[3];
 
         switch (face)
         {
         case 0:
-            points[0] = unkb0[0];
-            points[1] = unkb0[4];
-            points[2] = unkb0[5];
+            points[0] = world_corners[0];
+            points[1] = world_corners[4];
+            points[2] = world_corners[5];
             break;
         case 1:
-            points[0] = unkb0[0];
-            points[1] = unkb0[1];
-            points[2] = unkb0[3];
+            points[0] = world_corners[0];
+            points[1] = world_corners[1];
+            points[2] = world_corners[3];
             break;
         case 2:
-            points[0] = unkb0[5];
-            points[1] = unkb0[4];
-            points[2] = unkb0[6];
+            points[0] = world_corners[5];
+            points[1] = world_corners[4];
+            points[2] = world_corners[6];
             break;
         case 3:
-            points[0] = unkb0[0];
-            points[1] = unkb0[2];
-            points[2] = unkb0[6];
+            points[0] = world_corners[0];
+            points[1] = world_corners[2];
+            points[2] = world_corners[6];
             break;
         case 4:
-            points[0] = unkb0[1];
-            points[1] = unkb0[5];
-            points[2] = unkb0[7];
+            points[0] = world_corners[1];
+            points[1] = world_corners[5];
+            points[2] = world_corners[7];
             break;
         case 5:
-            points[0] = unkb0[2];
-            points[1] = unkb0[3];
-            points[2] = unkb0[7];
+            points[0] = world_corners[2];
+            points[1] = world_corners[3];
+            points[2] = world_corners[7];
             break;
         }
 
-        triangle_plane(points, &unk130[face]);
+        triangle_plane(points, &face_planes[face]);
     }
 
-    return &unk130[face];
+    return &face_planes[face];
 }
 
-void FieldBoundingBox::func_001E73D0(const FieldMatrix44* matrix)
+/**
+ * @brief Transform the corners and centre into world space unless that's already done.
+ * @param matrix Body-to-world matrix.
+ */
+void FieldBoundingBox::apply_transform(const FieldMatrix44* matrix)
 {
     s32 i;
 
-    if (unk20_0)
+    if (transformed)
     {
         return;
     }
@@ -167,49 +179,55 @@ void FieldBoundingBox::func_001E73D0(const FieldMatrix44* matrix)
 
     for (i = 0; i < 8; i++)
     {
-        func_004336E0(&unk30[i], &unkb0[i]);
+        func_004336E0(&corners[i], &world_corners[i]);
     }
 
-    func_004336E0(&unk190, &unk1a0);
-    unk20_0 = 1;
+    func_004336E0(&center, &world_center);
+    transformed = 1;
 }
 
-void FieldBoundingBox::build_from_record(FieldRecord150220* source, const FieldMatrix44* matrix, float scale)
+/**
+ * @brief Build the eight corners from the record's centre and extents, optionally placed by a matrix.
+ * @param source Shape record.
+ * @param matrix Optional placement matrix.
+ * @param scale Unused by this class.
+ */
+void FieldBoundingBox::build_from_record(FieldShapeExtentRecord* source, const FieldMatrix44* matrix, float scale)
 {
-    const FieldVec4A* center = &source->unk10;
-    unk18 = source;
+    const FieldVec4A* record_center = &source->center;
+    source_record = source;
 
     for (s32 i = 0; i < 8; i++)
     {
-        unk30[i] = *center;
-        unk30[i].w = 1.0f;
+        corners[i] = *record_center;
+        corners[i].w = 1.0f;
     }
 
-    unk30[0].x += source->unk00;
-    unk30[0].y -= source->unk04;
-    unk30[0].z += source->unk08;
-    unk30[1].x += source->unk00;
-    unk30[1].y -= source->unk04;
-    unk30[1].z -= source->unk08;
-    unk30[2].x += source->unk00;
-    unk30[2].y += source->unk04;
-    unk30[2].z += source->unk08;
-    unk30[3].x += source->unk00;
-    unk30[3].y += source->unk04;
-    unk30[3].z -= source->unk08;
-    unk30[4].x -= source->unk00;
-    unk30[4].y -= source->unk04;
-    unk30[4].z += source->unk08;
-    unk30[5].x -= source->unk00;
-    unk30[5].y -= source->unk04;
-    unk30[5].z -= source->unk08;
-    unk30[6].x -= source->unk00;
-    unk30[6].y += source->unk04;
-    unk30[6].z += source->unk08;
-    unk30[7].x -= source->unk00;
-    unk30[7].y += source->unk04;
-    unk30[7].z -= source->unk08;
-    unk190 = *center;
+    corners[0].x += source->extent_x;
+    corners[0].y -= source->extent_y;
+    corners[0].z += source->extent_z;
+    corners[1].x += source->extent_x;
+    corners[1].y -= source->extent_y;
+    corners[1].z -= source->extent_z;
+    corners[2].x += source->extent_x;
+    corners[2].y += source->extent_y;
+    corners[2].z += source->extent_z;
+    corners[3].x += source->extent_x;
+    corners[3].y += source->extent_y;
+    corners[3].z -= source->extent_z;
+    corners[4].x -= source->extent_x;
+    corners[4].y -= source->extent_y;
+    corners[4].z += source->extent_z;
+    corners[5].x -= source->extent_x;
+    corners[5].y -= source->extent_y;
+    corners[5].z -= source->extent_z;
+    corners[6].x -= source->extent_x;
+    corners[6].y += source->extent_y;
+    corners[6].z += source->extent_z;
+    corners[7].x -= source->extent_x;
+    corners[7].y += source->extent_y;
+    corners[7].z -= source->extent_z;
+    center = *record_center;
 
     if (matrix)
     {
@@ -217,14 +235,14 @@ void FieldBoundingBox::build_from_record(FieldRecord150220* source, const FieldM
 
         for (s32 i = 0; i < 8; i++)
         {
-            func_004336E0(&unk30[i], &unk30[i]);
+            func_004336E0(&corners[i], &corners[i]);
         }
     }
 }
 
-void FieldBoundingShape::func_001E73D0(const FieldMatrix44* matrix)
+void FieldBoundingShape::apply_transform(const FieldMatrix44* matrix)
 {
-    unk20_0 = 1;
+    transformed = 1;
 }
 
 FieldBoundingBox::~FieldBoundingBox()
@@ -234,10 +252,10 @@ FieldBoundingBox::~FieldBoundingBox()
 void FieldBoundingBox::clear_transformed_flag()
 {
     s32 i;
-    unk20_0 = 0;
+    transformed = 0;
 
     for (i = 0; i < 6; i++)
     {
-        unk130[i].w = 0.0f;
+        face_planes[i].w = 0.0f;
     }
 }

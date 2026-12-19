@@ -119,7 +119,7 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00202FB0", func_002034
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00202FB0", func_002034D0);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00202FB0", __dt__15FieldEventActorFv);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00202FB0", __dt__18FieldTreasureChestFv);
 
 void func_00203690(void* object)
 {
@@ -308,7 +308,7 @@ void FieldLoaderManager::release_all_requests()
             break;
         }
 
-        static_cast<FieldClass152270*>(node)->release_requests();
+        static_cast<FieldRangeLoader*>(node)->release_requests();
     }
 }
 
@@ -317,7 +317,7 @@ void FieldLoaderManager::update()
 {
     update_nodes();
 
-    if (unk90 != 0)
+    if (finished_callback != 0)
     {
         bool finished = true;
         FieldListLinks* node = reinterpret_cast<FieldListLinks*>(&sentinel);
@@ -331,7 +331,7 @@ void FieldLoaderManager::update()
                 break;
             }
 
-            if (static_cast<FieldClass152270*>(node)->request_state < 5)
+            if (static_cast<FieldRangeLoader*>(node)->request_state < 5)
             {
                 finished = false;
             }
@@ -339,8 +339,8 @@ void FieldLoaderManager::update()
 
         if (finished)
         {
-            unk90->on_notify(0);
-            unk90 = 0;
+            finished_callback->on_notify(0);
+            finished_callback = 0;
         }
     }
 }
@@ -375,7 +375,7 @@ s32 func_002059A0(void* object)
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00202FB0", func_002059B0);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00202FB0", __dt__16FieldClass152270Fv);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00202FB0", __dt__16FieldRangeLoaderFv);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00202FB0", func_00205B10);
 
@@ -563,14 +563,14 @@ void func_002085D0(FieldFlagVectorElement* object, u32 value14,
  * @param value2c Word stored at offset 0x2C.
  * @param value30 Word stored at offset 0x30.
  */
-void FieldClass152740::place_sound(u32 value14, const FieldVec4A* position, u32 value18, u32 value28, u32 value2c, u32 value30)
+void FieldPlacedSound::place_sound(u32 value14, const FieldVec4A* position, u32 value18, u32 value28, u32 value2c, u32 value30)
 {
-    unk60.set_translation_vector(reinterpret_cast<const LibVector4*>(position));
-    unk28 = value28;
-    unk2c = value2c;
-    unk30 = value30;
-    unk14 = value14;
-    unk18 = value18;
+    transform.set_translation_vector(reinterpret_cast<const LibVector4*>(position));
+    volume = value28;
+    play_low = value2c;
+    play_value = value30;
+    id = value14;
+    sound = value18;
 }
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00202FB0", func_00208690);
@@ -608,7 +608,7 @@ void FieldSoundList::resume_sounds()
             break;
         }
 
-        static_cast<FieldSound*>(node)->func_slot24();
+        static_cast<FieldSound*>(node)->resume();
     }
 }
 
@@ -856,7 +856,7 @@ void FieldSoundList::restart_sounds()
         }
 
         node = node->next;
-        static_cast<FieldSound*>(current)->func_slot24();
+        static_cast<FieldSound*>(current)->resume();
     }
 }
 
@@ -880,7 +880,7 @@ void FieldSoundList::stop_or_suspend_sounds()
         }
 
         node = node->next;
-        static_cast<FieldSound*>(current)->func_slot20();
+        static_cast<FieldSound*>(current)->stop_or_suspend();
     }
 }
 
@@ -935,15 +935,15 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00202FB0", func_0020A0
  */
 void FieldSoundList::append_node(void* object, s32 kind)
 {
-    FieldOrderedNode1557B0* added = static_cast<FieldOrderedNode1557B0*>(object);
+    FieldSoundOrderView* added = static_cast<FieldSoundOrderView*>(object);
     float last = -1.0f;
-    FieldOrderedNode1557B0* node = reinterpret_cast<FieldOrderedNode1557B0*>(&sentinel);
+    FieldSoundOrderView* node = reinterpret_cast<FieldSoundOrderView*>(&sentinel);
 
     for (;;)
     {
         node = node->next;
 
-        if (reinterpret_cast<FieldOrderedNode1557B0*>(&sentinel) == node)
+        if (reinterpret_cast<FieldSoundOrderView*>(&sentinel) == node)
         {
             break;
         }

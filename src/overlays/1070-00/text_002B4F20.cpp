@@ -206,13 +206,13 @@ void func_002B5CD0(void)
 }
 
 /** @brief Mark the window pending and submit its packet for DMA notification. */
-void FieldClass159AB0::render()
+void FieldStatusGauges::render()
 {
     dma_pending = 1;
 
-    if (FieldScissorPacketBuilder::unk08 != 0)
+    if (FieldStatusGaugeBuilder::gs_packet != 0)
     {
-        resident_packet_submit(FieldScissorPacketBuilder::unk08, static_cast<LibDmaCallbacks*>(this));
+        resident_packet_submit(FieldStatusGaugeBuilder::gs_packet, static_cast<LibDmaCallbacks*>(this));
     }
 }
 
@@ -616,17 +616,17 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002B4F20", func_002B9A
  * @param angle Angle in radians; its negated cosine and sine are stored too.
  * @param color Packed colour, one byte per channel.
  */
-void FieldClass15A1E0::setup_placement(float x, float y, u32 count, float z, const FieldVec4A* position, float angle, u32 color)
+void FieldStreamEffect::setup_placement(float x, float y, u32 count, float z, const FieldVec4A* position, float angle, u32 color)
 {
-    unk80 = x;
-    unk84 = y;
-    unk90 = count;
-    unk88 = z;
-    unk30 = *position;
-    unk8c = angle;
-    unka0 = color;
-    unk98 = -lib_cosine_degree9(angle);
-    unk9c = lib_sine_degree9(angle);
+    length = x;
+    radius = y;
+    spawn_interval = count;
+    speed = z;
+    centre = *position;
+    this->angle = angle;
+    this->color = color;
+    direction_z = -lib_cosine_degree9(angle);
+    direction_x = lib_sine_degree9(angle);
 }
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002B4F20", func_002B9EB0);
@@ -956,86 +956,9 @@ void func_002BEF40(void* receiver, u32 enabled)
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002B4F20", func_002BEF60);
 
-/**
- * @brief Report whether a row holds at least two values of a reference triple before its first 0xFF.
- * @param set Reference triple index.
- * @param row Row index.
- * @return One when at least two matches are found, otherwise zero.
- */
-s32 FieldRows66::row_has_triple(s32 set, s32 row)
-{
-    s32 count = 0;
-    s32 i;
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002B4F20", func_002BF0F0);
 
-    for (i = 0; i < 6; i++)
-    {
-        s8 value = rows[row][i];
-
-        if (value == 0xFF)
-        {
-            break;
-        }
-
-        if (value == D_3025B0[set][0])
-        {
-            count++;
-        }
-
-        if (value == D_3025B0[set][1])
-        {
-            count++;
-        }
-
-        if (value == D_3025B0[set][2])
-        {
-            count++;
-        }
-
-        if (count >= 2)
-        {
-            return 1;
-        }
-    }
-
-    return 0;
-}
-
-/**
- * @brief Report whether two rows together hold at least four values of a reference pair before their first 0xFF.
- * @param rows Index of the pair of rows to search.
- * @param pair Index of the reference pair.
- * @return True when at least four matches are found.
- */
-bool FieldRows66::rows_have_pair(s32 rows, s32 pair)
-{
-    s8 count = 0;
-    s8 first = D_302570[pair][0];
-    s8 second = D_302570[pair][1];
-
-    for (s32 i = 0; i < 2; i++)
-    {
-        for (s32 j = 0; j < 6; j++)
-        {
-            s8 value = this->rows[D_302570[rows][i]][j];
-
-            if (value == 0xFF)
-            {
-                break;
-            }
-
-            if (first == value)
-            {
-                count++;
-            }
-            else if (second == value)
-            {
-                count++;
-            }
-        }
-    }
-
-    return count >= 4;
-}
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002B4F20", func_002BF1A0);
 
 /**
  * @brief Set each corner flag whose three adjoining face flags are all set; clear flags are left as they are.

@@ -34,7 +34,7 @@ void FieldInputState::release()
  * @param button Single button bit.
  * @return The button's pressure, 0 for no button or an unpressurised one, or -1 when the pad is not analog.
  */
-s32 func_00224D10(void* object, s32 slot, u32 button)
+s32 read_button_pressure(void* object, s32 slot, u32 button)
 {
     u8 pressures[12];
 

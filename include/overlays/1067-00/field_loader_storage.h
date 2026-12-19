@@ -5,11 +5,14 @@
 #include "overlays/lib/battle_setup.h"
 #include "overlays/lib/vector.h"
 
-/** Partial resident entry 6: the retained loader commands and the object positions. */
+/**
+ * Resident entry 6, the same block as FieldLoaderState with its command and position arrays typed: the retained loader
+ * commands, the battle setup and the positions recorded for it.
+ */
 struct FieldLoaderStorage
 {
     u32 unk00;
-    LibClass3F5B80 buffer;
+    LibClass3F5B80 battle_setup;
     class LibClass172120* transition;
     u8 commands[0x40];
     u8 unk7dc[4];
@@ -17,7 +20,7 @@ struct FieldLoaderStorage
     s16 position_count;
     u8 command_count;
     u8 state;
-    u8 unk17e4;
+    u8 battle_result;
 };
 
 #endif

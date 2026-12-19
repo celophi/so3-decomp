@@ -33,7 +33,10 @@ struct FieldArchive
     }
 };
 
-/** Stream loader with vtable D_150DF0 in main data, decoded a part per update. */
+/**
+ * Loader of one archive block, listed in FieldArchiveList, with vtable D_150DF0 in main data; a streamed block is
+ * decoded a part per update.
+ */
 class FieldArchiveLoader : public FieldListObject
 {
 public:
@@ -43,12 +46,12 @@ public:
         allocation = 0;
         buffer = 0;
         kind = 'CHAR';
-        unk49_0 = false;
+        persistent = false;
         started = false;
         ready = false;
         decoded = false;
         handed_over = false;
-        unk40 = 0;
+        ref_count = 0;
         key = -1;
         unk48 = 0;
     }
@@ -76,10 +79,10 @@ public:
     u32 kind;
     u32 resource_key;
     ResidentDecodeStream stream;
-    s32 unk40;
+    s32 ref_count;
     s32 key;
     u8 unk48;
-    u8 unk49_0 : 1;
+    u8 persistent : 1;
     u8 started : 1;
     u8 ready : 1;
     u8 decoded : 1;

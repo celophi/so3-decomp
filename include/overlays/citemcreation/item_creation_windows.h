@@ -20,7 +20,7 @@
 typedef struct ItemCreationCategoryRecord ItemCreationCategoryRecord;
 struct ItemCreationAllocationRecord;
 struct LibContainer;
-struct FieldObject23BE00;
+struct FieldGridUnderline;
 
 typedef struct WorkshopExpansionWindow WorkshopExpansionWindow;
 
@@ -30,7 +30,7 @@ typedef struct AssignedInventorGrid AssignedInventorGrid;
 typedef struct AvailableInventorGrid AvailableInventorGrid;
 
 /** @brief List of individual inventory items of a selected catalog type. */
-class InventoryItemInstanceList : public FieldClass15AD40
+class InventoryItemInstanceList : public FieldMenuListWindow
 {
 public:
     /** @brief Clear the row displays and preview mode. */
@@ -42,7 +42,7 @@ public:
         }
 
         preview_mode = 0;
-        FieldClass15AD40();
+        FieldMenuListWindow();
     }
 
     /** @brief Release the optional panel and destroy the Field list window. */
@@ -121,10 +121,10 @@ public:
 };
 
 class FieldSelectionWidget;
-class FieldClass153170;
+class FieldTextUnderline;
 
 /** @brief Confirmation dialog for starting invention. */
-class StartInventingDialog : public FieldClass15AE70
+class StartInventingDialog : public FieldMenuWindow
 {
 public:
     /**
@@ -203,7 +203,7 @@ public:
     LibTextWidget* yes_label;
     LibTextWidget* no_label;
     FieldSelectionWidget* choice_selector;
-    FieldClass153170* selection_marker;
+    FieldTextUnderline* selection_marker;
     bool line_development_requests[3];
 };
 
@@ -211,7 +211,7 @@ struct LibStringLabel;
 struct ItemCreationOptionResourceDisplay;
 
 /** @brief Inventor information window showing eight creation-skill talents. */
-class InventorInformationWindow : public FieldClass15AE70
+class InventorInformationWindow : public FieldMenuWindow
 {
 public:
     /** @brief Construct the detail window with its displays cleared. */
@@ -281,7 +281,7 @@ struct LibObject174F20;
 struct ItemCreationOptionResourceDisplay;
 
 /** @brief Control-help window for item creation and active development. */
-class ItemCreationControlHelp : public FieldClass15AE70
+class ItemCreationControlHelp : public FieldMenuWindow
 {
 public:
     /** Construct the window with its sixteen words cleared. */
@@ -369,7 +369,7 @@ public:
 class ItemCreationClass1746A0;
 
 /** @brief Item-creation title and scrolling status-message banner. */
-class ItemCreationStatusBanner : public FieldClass15AE70
+class ItemCreationStatusBanner : public FieldMenuWindow
 {
 public:
     /** @brief Initialize the window storage through its Field base. */
@@ -414,7 +414,7 @@ public:
 struct ItemCreationOptionResourceDisplay;
 
 /** @brief Background image window for item creation. */
-class ItemCreationBackground : public FieldClass15AE70
+class ItemCreationBackground : public FieldMenuWindow
 {
 public:
     /** @brief Initialize the window storage through its Field base. */
@@ -437,10 +437,10 @@ public:
 };
 
 struct FieldGridSelector;
-struct FieldObject23BE00;
+struct FieldGridUnderline;
 
 /** @brief Main menu for inventing, facility expansion and inventor transfer. */
-class ItemCreationMainMenu : public FieldClass15AE70
+class ItemCreationMainMenu : public FieldMenuWindow
 {
 public:
     /**
@@ -484,13 +484,13 @@ public:
 
     ItemCreationSelectedDisplayState* selection_state;
     FieldGridSelector* choice_selector;
-    FieldObject23BE00* selection_marker;
+    FieldGridUnderline* selection_marker;
     u8 transfer_available;
     u8 unkb5[3];
 };
 
 /** @brief Inventory catalog-type list showing item names and available counts. */
-class InventoryItemTypeList : public FieldClass15AD40
+class InventoryItemTypeList : public FieldMenuListWindow
 {
 public:
     /**
@@ -565,10 +565,10 @@ public:
 };
 
 class FieldSelectionWidget;
-class FieldClass153170;
+class FieldTextUnderline;
 
 /** @brief Item-group selection window used while specifying a development plan. */
-class PlanItemGroupWindow : public FieldClass15AE70
+class PlanItemGroupWindow : public FieldMenuWindow
 {
 public:
     /**
@@ -609,7 +609,7 @@ public:
 
     ItemCreationSelectedDisplayState* unka8;
     FieldSelectionWidget* unkac;
-    FieldClass153170* unkb0;
+    FieldTextUnderline* unkb0;
     u16 unkb4;
     u8 unkb6[2];
     u32 unkb8;
@@ -632,7 +632,7 @@ public:
 };
 
 /** @brief Choice between original invention and a specified plan. */
-class InventionPolicyWindow : public FieldClass15AE70
+class InventionPolicyWindow : public FieldMenuWindow
 {
 public:
     /**
@@ -676,16 +676,16 @@ public:
     float unkbc;
     float unkc0[3];
     FieldSelectionWidget* unkcc;
-    FieldClass153170* unkd0;
+    FieldTextUnderline* unkd0;
     u8 unkd4;
     u8 unkd5[0x3];
     ItemCreationSelectedDisplayState* selection_state;
     PlanItemGroupWindow* unkdc;
-    FieldClass15AE70* unke0;
+    FieldMenuWindow* unke0;
 };
 
 /** @brief Creation-skill selector filtered by installed workshop facilities. */
-class CreationSkillWindow : public FieldClass15AE70
+class CreationSkillWindow : public FieldMenuWindow
 {
 public:
     /**
@@ -726,7 +726,7 @@ public:
     LibPanel* panel;
     LibTextWidget* skill_labels[8];
     FieldSelectionWidget* skill_selector;
-    FieldClass153170* skill_marker;
+    FieldTextUnderline* skill_marker;
     u8 unkdc;
     u8 unkdd[3];
     PlanItemGroupWindow* unke0;
@@ -735,7 +735,7 @@ public:
 };
 
 /** @brief Display of a workshop's installed creation facilities. */
-class WorkshopFacilitiesWindow : public FieldClass15AE70
+class WorkshopFacilitiesWindow : public FieldMenuWindow
 {
 public:
     /** @brief Initialize the window storage through its Field base. */
@@ -758,7 +758,7 @@ public:
 };
 
 /** @brief Display of the current workshop name. */
-class WorkshopNameWindow : public FieldClass15AE70
+class WorkshopNameWindow : public FieldMenuWindow
 {
 public:
     /**
@@ -783,7 +783,7 @@ public:
 };
 
 /** @brief Nine-inventor grid for the three development teams. */
-class AssignedInventorGrid : public FieldClass15AE70
+class AssignedInventorGrid : public FieldMenuWindow
 {
 public:
     /** @brief Initialize the assigned-inventor selection window. */
@@ -858,7 +858,7 @@ public:
     ItemCreationOptionResourceDisplay* unkdc[12];
     ItemCreationOptionResourceDisplay* unk10c[12];
     ItemCreationOptionResourceDisplay* unk13c[9];
-    FieldClass15B200* unk160[12];
+    FieldBevelPanel* unk160[12];
     u8 unk190;
     u8 unk191[3];
     LibTextWidget* unk194[3];
@@ -883,7 +883,7 @@ public:
 };
 
 /** @brief Workshop facility and development-line expansion menu. */
-class WorkshopExpansionWindow : public FieldClass15AE70
+class WorkshopExpansionWindow : public FieldMenuWindow
 {
 public:
     /** Construct the window with its fields and arrays cleared. */
@@ -933,7 +933,7 @@ public:
     u16 unkd8;
     u8 unkda[2];
     FieldGridSelector* unkdc;
-    FieldObject23BE00* unke0;
+    FieldGridUnderline* unke0;
     LibObject174F20* unke4;
     LibTextWidget* unke8[9];
     u8 unk10c;
@@ -945,7 +945,7 @@ public:
 };
 
 /** @brief Overview of development teams and available inventors. */
-class DevelopmentTeamsWindow : public FieldClass15AE70
+class DevelopmentTeamsWindow : public FieldMenuWindow
 {
 public:
     /** Construct the window with its arrays and records cleared. */
@@ -966,7 +966,7 @@ public:
 
     struct ItemCreationOptionResourceDisplay* unka8[9];
     struct ItemCreationOptionResourceDisplay* unkcc[14];
-    FieldClass15B200* unk104[7];
+    FieldBevelPanel* unk104[7];
     ItemCreationSelectedDisplayState* unk120;
     u8 unk124;
     u8 unk125;
@@ -977,7 +977,7 @@ public:
 };
 
 /** @brief Fourteen-inventor selection grid for available team members. */
-class AvailableInventorGrid : public FieldClass15AE70
+class AvailableInventorGrid : public FieldMenuWindow
 {
 public:
     /** @brief Initialize the window storage through its Field base. */
@@ -1042,7 +1042,7 @@ public:
     FieldGridSelector* unkb4;
     ItemCreationOptionResourceDisplay* unkb8[14];
     ItemCreationOptionResourceDisplay* unkf0[14];
-    FieldClass15B200* unk128;
+    FieldBevelPanel* unk128;
 };
 
 /**

@@ -28,7 +28,7 @@ u16 catalog_index(struct ItemCreationAllocationRecord* record);
  * @param count Number of bytes.
  * @return Checksum.
  */
-u32 func_002E18E0(void* object, const u8* data, s32 count);
+u32 checksum_bytes(void* object, const u8* data, s32 count);
 
 /**
  * @brief Apply a usable item to a party member.

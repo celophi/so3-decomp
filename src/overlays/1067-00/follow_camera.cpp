@@ -26,15 +26,15 @@ FieldFollowMotion::~FieldFollowMotion()
 {
 }
 
-/** @brief Start the interpolation and clear the pending-index flag. */
+/** @brief Start moving along the track and stop following the object. */
 void FieldFollowMotion::start_interpolation()
 {
     FieldTransformMotion::start_interpolation();
-    unk70 &= ~0x10u;
+    motion_flags &= ~CAMERA_FOLLOWING_TARGET;
 }
 
 /**
- * @brief Follow a new transform; unless flag 8 is set, also save the position and the pending index.
+ * @brief Follow a new transform; unless flag 8 is set, also save the position and the followed object's key.
  * @param source Transform to follow, or null.
  * @param flags Update options.
  */
@@ -44,15 +44,15 @@ void FieldFollowMotion::follow_transform(void* source, u32 flags)
 
     if (!(flags & 8))
     {
-        *reinterpret_cast<FieldLocalQword*>(&unk90) = *reinterpret_cast<const FieldLocalQword*>(&unk10);
+        *reinterpret_cast<FieldLocalQword*>(&saved_position) = *reinterpret_cast<const FieldLocalQword*>(&current_position);
 
-        if (unk70 & 0x10)
+        if (motion_flags & CAMERA_FOLLOWING_TARGET)
         {
-            unka8 = unka4;
+            saved_key = followed_key;
         }
         else
         {
-            unka8 = -1;
+            saved_key = -1;
         }
     }
 }
@@ -67,30 +67,30 @@ void FieldFollowMotion::reset_motion()
 /** @brief Return to the saved position and reselect the saved object, if any. */
 void FieldFollowMotion::restore_saved_position()
 {
-    reinterpret_cast<FieldLocalQword&>(unk10) = reinterpret_cast<FieldLocalQword&>(unk90);
-    reinterpret_cast<FieldLocalQword&>(unk30) = reinterpret_cast<FieldLocalQword&>(unk90);
-    s32 next = unka8;
+    reinterpret_cast<FieldLocalQword&>(current_position) = reinterpret_cast<FieldLocalQword&>(saved_position);
+    reinterpret_cast<FieldLocalQword&>(target_position) = reinterpret_cast<FieldLocalQword&>(saved_position);
+    s32 next = saved_key;
 
     if (next >= 0)
     {
-        unka4 = next;
-        select_target(unka4, 1);
-        unk70 |= 0x10;
+        followed_key = next;
+        select_target(followed_key, 1);
+        motion_flags |= CAMERA_FOLLOWING_TARGET;
     }
 }
 
 /** @brief Save the position and, while following, the followed object's key. */
 void FieldFollowMotion::save_position()
 {
-    reinterpret_cast<FieldLocalQword&>(unk90) = reinterpret_cast<FieldLocalQword&>(unk10);
+    reinterpret_cast<FieldLocalQword&>(saved_position) = reinterpret_cast<FieldLocalQword&>(current_position);
 
-    if (unk70 & 0x10)
+    if (motion_flags & CAMERA_FOLLOWING_TARGET)
     {
-        unka8 = unka4;
+        saved_key = followed_key;
     }
     else
     {
-        unka8 = -1;
+        saved_key = -1;
     }
 }
 
@@ -100,21 +100,21 @@ void FieldFollowMotion::save_position()
  */
 void FieldFollowMotion::release_target(void* target)
 {
-    if ((unk70 & 0x10) && unka0 == target)
+    if ((motion_flags & CAMERA_FOLLOWING_TARGET) && followed_actor == target)
     {
-        unka0 = 0;
+        followed_actor = 0;
     }
 }
 
 /**
  * @brief Report whether the motion is busy.
- * @return True while interpolating, while flag 4 is set, or while the byte at 0xAC is set.
+ * @return True while moving along the track, while the height eases, or while the position is short of its target.
  */
 bool FieldFollowMotion::is_busy() const
 {
     if (FieldTransformMotion::is_busy()) return true;
-    if (unk70 & 4) return true;
-    return unkAC;
+    if (motion_flags & CAMERA_HEIGHT_EASING) return true;
+    return moving;
 }
 
 /**
@@ -124,17 +124,17 @@ bool FieldFollowMotion::is_busy() const
  */
 void FieldFollowMotion::set_target(void* target, u32 option)
 {
-    unka0 = static_cast<FieldActor*>(target);
-    unk81_0 = 0;
+    followed_actor = static_cast<FieldActor*>(target);
+    interpolating = 0;
 
     if (target == 0)
     {
-        unk70 &= ~0x10u;
-        unka4 = -1;
+        motion_flags &= ~CAMERA_FOLLOWING_TARGET;
+        followed_key = -1;
     }
     else
     {
-        unk70 |= 0x10;
+        motion_flags |= CAMERA_FOLLOWING_TARGET;
         move_to_target(option);
     }
 }
@@ -156,19 +156,26 @@ void FieldFollowMotion::select_target(s32 key, u32 option)
 
     if (found != 0)
     {
-        unka4 = key;
+        followed_key = key;
         set_target(found, option);
     }
 }
 
-void set_float_target(u8* object, float first, float second)
+/**
+ * @brief FieldFollowMotion's height target handler: stop following the object and ease the target height to a value.
+ * @param object Follow motion.
+ * @param target Height to reach.
+ * @param duration Frames the change takes.
+ */
+void set_focus_height_target(u8* object, float target, float duration)
 {
-    *(float*)(object + 0x78) = first - *(float*)(object + 0x34);
+    FieldFollowMotion* motion = reinterpret_cast<FieldFollowMotion*>(object);
+    motion->height_rate = target - motion->target_position.y;
     float zero = 0.0f;
-    if (second != zero) *(float*)(object + 0x78) = *(float*)(object + 0x78) / second;
-    *(float*)(object + 0x7C) = first;
-    *(float*)(object + 0x74) = second;
-    *(u32*)(object + 0x70) = (*(u32*)(object + 0x70) & ~0x10u) | 4;
+    if (duration != zero) motion->height_rate = motion->height_rate / duration;
+    motion->height_end = target;
+    motion->height_time = duration;
+    motion->motion_flags = (motion->motion_flags & ~CAMERA_FOLLOWING_TARGET) | CAMERA_HEIGHT_EASING;
 }
 
 /**
@@ -234,7 +241,7 @@ static inline void field_add_target_offset(const void* offset, FieldActor* targe
  */
 void FieldFollowMotion::add_rotated_offset(FieldActor* target, FieldVec4B* position)
 {
-    field_add_target_offset(&unk50, target, position);
+    field_add_target_offset(&target_offset, target, position);
 }
 
 /**
@@ -251,13 +258,13 @@ void FieldFollowMotion::get_followed_position(FieldActor* target, FieldVec4B* po
 }
 
 /**
- * @brief Move to the followed object's position, or its offset point in camera mode 3.
- * @param snap Nonzero to also move the base position.
+ * @brief Target the followed object's position (lowered for characters), or its offset point in camera mode 3.
+ * @param snap Nonzero to also jump there at once.
  */
 void FieldFollowMotion::move_to_target(u32 snap)
 {
     FieldVec4B position;
-    FieldActor* target = unka0;
+    FieldActor* target = followed_actor;
 
     if (target)
     {
@@ -266,67 +273,67 @@ void FieldFollowMotion::move_to_target(u32 snap)
 
     if ((u8)static_cast<FieldCamera*>(g_field_context_ref->context->camera)->mode == 3)
     {
-        field_add_target_offset(&unk50, unka0, &position);
+        field_add_target_offset(&target_offset, followed_actor, &position);
     }
-    else if (unka0->type_flags & 8)
+    else if (followed_actor->type_flags & FIELD_TYPE_CHARACTER)
     {
-        float height = unka0->height;
+        float height = followed_actor->height;
         position.y -= 0.8f * height;
     }
 
     // TODO: The game builds this difference and never reads it; it may be left over from a removed distance check.
     FieldVec4B difference;
-    difference = reinterpret_cast<const FieldVec4B&>(unk30) - position;
-    reinterpret_cast<FieldVec4B&>(unk30) = position;
+    difference = reinterpret_cast<const FieldVec4B&>(target_position) - position;
+    reinterpret_cast<FieldVec4B&>(target_position) = position;
 
     if (snap)
     {
-        unk10 = unk30;
+        current_position = target_position;
     }
 }
 
-/** @brief Advance the timed height change and the selection, update the base motion, then move the transform. */
+/** @brief Ease the height, follow the object, update the base motion, then move the attached transform there. */
 void FieldFollowMotion::update_motion()
 {
-    if (!func_00291110(g_field_context_ref) && unk00 && !unk81_2)
+    if (!field_list_window_open(g_field_context_ref) && attached_transform && !unk81_2)
     {
-        if (unk70 & 0x4)
+        if (motion_flags & CAMERA_HEIGHT_EASING)
         {
-            unk74 -= field_frame_ticks();
+            height_time -= field_frame_ticks();
 
-            if (unk74 <= 0.0f)
+            if (height_time <= 0.0f)
             {
-                unk30.y = unk7c;
-                unk70 &= ~0x4u;
+                target_position.y = height_end;
+                motion_flags &= ~CAMERA_HEIGHT_EASING;
             }
             else
             {
-                unk30.y += unk78 * field_frame_ticks();
+                target_position.y += height_rate * field_frame_ticks();
             }
         }
 
-        if ((unk70 & 0x10) && unka0)
+        if ((motion_flags & CAMERA_FOLLOWING_TARGET) && followed_actor)
         {
             move_to_target(0);
         }
 
         FieldTransformMotion::update_motion();
         FieldVec4B difference;
-        difference = reinterpret_cast<const FieldVec4B&>(unk30) - reinterpret_cast<const FieldVec4B&>(unk10);
+        difference = reinterpret_cast<const FieldVec4B&>(target_position) - reinterpret_cast<const FieldVec4B&>(current_position);
 
         if (field_length(difference) > 0.0f)
         {
-            unkAC = true;
+            moving = true;
         }
         else
         {
-            unkAC = false;
+            moving = false;
         }
 
-        if (g_field_context_ref->context->loader->current_object && unk00)
+        if (g_field_context_ref->context->loader->current_object && attached_transform)
         {
-            FieldVec4B position = reinterpret_cast<const FieldVec4B&>(unk10) + reinterpret_cast<const FieldVec4B&>(unk20);
-            unk00->set_translation_vector(reinterpret_cast<const LibVector4*>(&position));
+            FieldVec4B position = reinterpret_cast<const FieldVec4B&>(current_position) + reinterpret_cast<const FieldVec4B&>(sway_offset);
+            attached_transform->set_translation_vector(reinterpret_cast<const LibVector4*>(&position));
         }
     }
 }

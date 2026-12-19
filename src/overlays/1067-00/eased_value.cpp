@@ -2,7 +2,7 @@
 #include "overlays/1067-00/eased_value.h"
 
 /** @brief Delete the object through its virtual destructor. */
-void FieldObject1573D0::release()
+void FieldEasedValue::release()
 {
     delete this;
 }
@@ -11,7 +11,7 @@ void FieldObject1573D0::release()
  * @brief Report the list kind this object goes in.
  * @return Always 4.
  */
-s32 FieldObject1573D0::get_default_list_kind()
+s32 FieldEasedValue::get_default_list_kind()
 {
     return 4;
 }
@@ -22,7 +22,7 @@ s32 FieldObject1573D0::get_default_list_kind()
  * @param target Value at the end of the transition.
  * @param duration Transition length in frame ticks.
  */
-void FieldObject1573D0::start(float start, float target, float duration)
+void FieldEasedValue::start(float start, float target, float duration)
 {
     this->target = target;
     origin = start;
@@ -35,7 +35,7 @@ void FieldObject1573D0::start(float start, float target, float duration)
 }
 
 /** @brief Advance the transition while it runs, easing the value along the curve. */
-void FieldObject1573D0::update()
+void FieldEasedValue::update()
 {
     if (running && !finished)
     {
@@ -48,7 +48,7 @@ void FieldObject1573D0::update()
         }
         else
         {
-            value = origin + range * (&curve())->field_component_curve_evaluate(elapsed / duration);
+            value = origin + range * (&curve())->evaluate(elapsed / duration);
         }
     }
 }

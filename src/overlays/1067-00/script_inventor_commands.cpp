@@ -9,7 +9,6 @@
 #include "overlays/lib/sound_effects.h"
 #include "overlays/lib/system_settings.h"
 
-extern ResidentObject1B64F8* g_game_state;
 
 /**
  * @brief Read whether the settings' sealed record has its first byte set, when the record passes its checksum.
@@ -59,9 +58,7 @@ static inline void script_set_settings_fol(LibSystemSettings* settings, s32 valu
 
     if (checksum == lib_compute_checksum(settings->key, &settings->checksum_start, (u8*)&settings->checksum - &settings->checksum_start))
     {
-        value += 40597;
-        value = clamp(value, 40597, 100040596);
-        value -= 40597;
+        value = clamp_biased(value, 99999999);
         settings->encoded_fol = value ^ LIB_RECORD_XOR_WORD;
         settings->key = resident_next_random_word();
         settings->checksum = lib_compute_checksum(settings->key, &settings->checksum_start, (u8*)&settings->checksum - &settings->checksum_start);
@@ -77,7 +74,7 @@ static inline void script_add_recent_key(FieldNameSection* section, s16 key)
 {
     for (s32 i = 0; i < 20; i++)
     {
-        if (section->recent_keys[i] == key)
+        if (section->new_terms[i] == key)
         {
             return;
         }
@@ -85,36 +82,18 @@ static inline void script_add_recent_key(FieldNameSection* section, s16 key)
 
     for (s32 i = 19; i > 0; i--)
     {
-        section->recent_keys[i] = section->recent_keys[i - 1];
+        section->new_terms[i] = section->new_terms[i - 1];
     }
 
-    section->recent_keys[0] = key;
-}
-
-/**
- * @brief Set an inventor's state byte and re-rank the inventors.
- * @param inventor_id One-based inventor ID.
- * @param value New state byte.
- */
-static inline void script_set_inventor_state(u8 inventor_id, u8 value)
-{
-    LibGameState* state = reinterpret_cast<LibGameState*>(g_game_state);
-    u8 valid = inventor_id > 0 && inventor_id < 39;
-
-    if (valid)
-    {
-        LibGameStateRecord0C* record = &state->unk10d88[inventor_id - 1];
-        record->unk08 = value;
-        func_0040C690(state);
-    }
+    section->new_terms[0] = key;
 }
 
 /**
  * @brief Add the character to the first free party slot, restoring its stored inventor record when there is one or
  * setting it up fresh otherwise, then refresh the character state if the first three slots changed.
- * @param slot Character ID to add.
+ * @param character_id Character to add.
  */
-void FieldScriptCommandState::add_to_party(s32 slot)
+void FieldScriptCommandState::add_to_party(s32 character_id)
 {
     LibCharacterRecord* records;
     s32 free_index;
@@ -133,7 +112,7 @@ void FieldScriptCommandState::add_to_party(s32 slot)
 
     for (s32 index = 0; index < 8; index++)
     {
-        if (records[index].stat_limit_type == 0 && records[index].character_id == slot)
+        if (records[index].stat_limit_type == 0 && records[index].character_id == character_id)
         {
             return;
         }
@@ -159,7 +138,7 @@ void FieldScriptCommandState::add_to_party(s32 slot)
 
     for (i = 0; i < 10; i++)
     {
-        if (saved_records[i].character_id == slot && saved_records[i].stat_limit_type == 0)
+        if (saved_records[i].character_id == character_id && saved_records[i].stat_limit_type == 0)
         {
             LibCharacterRecord* record = &saved_records[i];
             memcpy_guess(&records[free_index], record, sizeof(LibCharacterRecord));
@@ -170,9 +149,9 @@ void FieldScriptCommandState::add_to_party(s32 slot)
         }
     }
 
-    if (records[free_index].character_id != slot)
+    if (records[free_index].character_id != character_id)
     {
-        func_004076D0(&records[free_index], &equipment[free_index], slot);
+        func_004076D0(&records[free_index], &equipment[free_index], character_id);
     }
 
     changed = false;
@@ -194,21 +173,21 @@ void FieldScriptCommandState::add_to_party(s32 slot)
 }
 
 /**
- * @brief Run func_0021C570 for the inventor slot in the next script word and set its inventor state to three.
+ * @brief Add the character in the next script word (1 to 10) to the party and set its inventor state to three.
  * @param count Number of command operand words.
  * @return Always 1.
  */
-s32 FieldScriptCommandState::func_0021C800(u32 count)
+s32 FieldScriptCommandState::add_character_to_party(u32 count)
 {
-    s32 slot = *unk548;
+    s32 character_id = *current;
 
-    if (slot <= 0 || slot > 10)
+    if (character_id <= 0 || character_id > 10)
     {
         return 1;
     }
 
-    add_to_party(slot);
-    script_set_inventor_state(slot + 28, 3);
+    add_to_party(character_id);
+    script_set_inventor_state(party_inventor_id(character_id), 3);
     return 1;
 }
 
@@ -220,18 +199,18 @@ s32 FieldScriptCommandState::func_0021C800(u32 count)
  */
 s32 FieldScriptCommandState::add_fol(u32 count)
 {
-    s32 amount = *unk548++;
+    s32 amount = *current++;
 
-    if (count > 1 && (*unk548 & 1))
+    if (count > 1 && (*current & 1))
     {
-        amount = unk428[0];
+        amount = variables[0];
     }
 
     LibSystemSettings* settings = (LibSystemSettings*)resident_find_entry(resident_get_entry_table(resident_get_system()), LIB_ENTRY_SYSTEM_SETTINGS);
 
     amount += script_settings_fol(settings);
     script_set_settings_fol(settings, amount);
-    unk424 = amount;
+    result = amount;
     return 1;
 }
 
@@ -242,16 +221,16 @@ s32 FieldScriptCommandState::add_fol(u32 count)
  */
 s32 FieldScriptCommandState::is_character_in_party(u32 count)
 {
-    s32 character_id = *unk548;
+    s32 character_id = *current;
     LibCharacterRecord* record = (LibCharacterRecord*)resident_find_entry(resident_get_entry_table(resident_get_system()), 2);
 
-    unk424 = 0;
+    result = 0;
 
     for (s32 i = 0; i < 8; i++, record++)
     {
         if (record->stat_limit_type == 0 && character_id == record->character_id)
         {
-            unk424 = 1;
+            result = 1;
             break;
         }
     }
@@ -267,23 +246,23 @@ s32 FieldScriptCommandState::is_character_in_party(u32 count)
  * @param count Number of command operand words.
  * @return One, or zero when the settings are missing.
  */
-s32 FieldScriptCommandState::func_0021CAB0(u32 count)
+s32 FieldScriptCommandState::add_relationship_value(u32 count)
 {
     LibSystemSettings* settings = (LibSystemSettings*)resident_find_entry(resident_get_entry_table(resident_get_system()), LIB_ENTRY_SYSTEM_SETTINGS);
 
     if (!settings)
     {
-        unk14 = 1.0f;
+        delay = 1.0f;
         return 0;
     }
 
-    u8 column = *unk548;
-    u32 word = *unk548++;
+    u8 column = *current;
+    u32 word = *current++;
     u8 row = word >> 8;
-    s32 amount = (s8)*(float*)unk548;
+    s32 amount = (s8)*(float*)current;
 
     func_004577A0(settings, row, column, func_00457980(settings, row, column) + amount);
-    unk424 = func_00457980(settings, row, column);
+    result = func_00457980(settings, row, column);
     return 1;
 }
 
@@ -334,7 +313,7 @@ s32 FieldScriptCommandState::func_0021CC10(u32 count)
  */
 s32 FieldScriptCommandState::set_inventor_state_two(u32 count)
 {
-    script_set_inventor_state(*unk548, 2);
+    script_set_inventor_state(*current, 2);
     return 1;
 }
 
@@ -348,12 +327,12 @@ s32 FieldScriptCommandState::store_sealed_flag(u32 count)
 {
     LibSystemSettings* settings = (LibSystemSettings*)resident_find_entry(resident_get_entry_table(resident_get_system()), LIB_ENTRY_SYSTEM_SETTINGS);
 
-    unk424 = script_settings_sealed_flag(settings);
-    unk424 |= settings->widescreen ? 2 : 0;
+    result = script_settings_sealed_flag(settings);
+    result |= settings->widescreen ? 2 : 0;
 
     if (count)
     {
-        unk424 &= *unk548;
+        result &= *current;
     }
 
     return 1;
@@ -366,12 +345,12 @@ s32 FieldScriptCommandState::store_sealed_flag(u32 count)
  */
 s32 FieldScriptCommandState::add_recent_keys(u32 count)
 {
-    for (u32 i = 0; i < count; i++, unk548++)
+    for (u32 i = 0; i < count; i++, current++)
     {
-        if (!func_00217600((ResidentContextScript*)this, *unk548))
+        if (!test_script_flag((ResidentContextScript*)this, *current))
         {
             FieldNameSection* section = (FieldNameSection*)resident_find_entry(resident_get_entry_table(resident_get_system()), 4);
-            script_add_recent_key(section, *unk548);
+            script_add_recent_key(section, *current);
         }
     }
 

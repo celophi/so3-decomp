@@ -8,23 +8,30 @@ class FieldEnemyActor;
 struct FieldVec4A;
 struct FieldVec4B;
 
+/** FieldEnemyActor::behavior values. */
+enum FieldEnemyBehavior
+{
+    ENEMY_BEHAVIOR_NONE = 0,
+    ENEMY_BEHAVIOR_CHASE = 1,
+    ENEMY_BEHAVIOR_FLEE = 2
+};
+
 /**
- * @brief Run the field update and report whether it succeeds.
- * @param object Receiver to update.
- * @param key Load key passed through to the base load.
- * @return 1 when the update succeeds; otherwise 0.
+ * @brief Load the object's alternative models.
+ * @param object Object to load for.
+ * @param key Resource key.
+ * @return 1 when they load; otherwise 0.
  */
 s32 func_00239B80(void* object, s32 key);
 
 /**
- * Partial 0x6A0-byte FieldCharacterActor with vtable D_152FE0 in main data. Its
- * constructor sets type bit 0x20. Overrides and new virtual slots are not
- * declared yet.
+ * Field enemy, with vtable D_152FE0 in main data: a character that chases the player around its home or flees to
+ * its patrol points while the player is in sight, and starts a battle on contact.
  */
 class FieldEnemyActor : public FieldCharacterActor
 {
 public:
-    /** @brief Clear the vectors and state, and set type bit 0x20. */
+    /** @brief Start with no behavior, an unlimited sight range, no battle and the enemy type set. */
     FieldEnemyActor()
     {
         behavior = 0;
@@ -40,11 +47,11 @@ public:
         battle_kind = 0;
         ignores_player_contact = 0;
         battle_set = 0;
-        reload_started = 0;
-        set_type_bits(0x20);
+        record_write_pending = 0;
+        set_type_bits(FIELD_TYPE_ENEMY);
     }
 
-    /** @brief Destroy the object, clearing the list at unk5d0 first. */
+    /** @brief Release the patrol points, then destroy the enemy. */
     virtual ~FieldEnemyActor();
 
     /**
@@ -54,8 +61,8 @@ public:
     virtual void update();
 
     /**
-     * @brief Mark the actor's third flag, then run the base slot 0x24 handler.
-     * @param mode Mode passed through to the base handler.
+     * @brief Mark the enemy's script record for writing back, then unload through the base.
+     * @param mode Release mode; the release ring passes zero.
      */
     void func_00239940(s32 mode);
 
@@ -64,7 +71,7 @@ public:
      */
     void chase_or_flee();
 
-    FieldUpdateList patrol_points;
+    FieldUpdateList flee_points;
     u8 unk648[8];
     FieldVec4B home;
     FieldVec4B last_player_position;
@@ -81,7 +88,7 @@ public:
     u8 idle_move_mode;
     u8 ignores_player_contact : 1;
     u8 battle_set : 1;
-    u8 reload_started : 1;
+    u8 record_write_pending : 1;
     u8 unk69f_3_7 : 5;
 };
 

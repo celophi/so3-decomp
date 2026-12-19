@@ -2733,7 +2733,7 @@ s32 func_002E3220(void* object)
     return 4;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002D55D0", __dt__16FieldClass15AAF0Fv);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002D55D0", __dt__14FieldBoardGameFv);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002D55D0", func_002E3340);
 
@@ -2939,7 +2939,7 @@ void func_002E3C70(void* object, const void* source)
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002D55D0", func_002E3CB0);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002D55D0", __ct__16FieldClass15AB58Fv);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002D55D0", __ct__25FieldCaptureSmokeParticleFv);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002D55D0", func_002E4250);
 

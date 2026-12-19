@@ -5,7 +5,12 @@
 #include "overlays/1067-00/resource_loader_list.h"
 #include "sdk/main/libkernl_00121940.h"
 
-void FieldClass15B040::update_requests(s32 cancel_request)
+/**
+ * @brief Allocate the next record's buffer and start its read once the field is idle, asking the context and battle
+ * loaders to give storage back when the allocation fails.
+ * @param cancel_request Nonzero skips the start while the loader is idle.
+ */
+void FieldMusicLoader::update_requests(s32 cancel_request)
 {
     ResidentContext* context = g_field_context_ref->context;
 
@@ -14,7 +19,7 @@ void FieldClass15B040::update_requests(s32 cancel_request)
         return;
     }
 
-    if (request_state == 0)
+    if (request_state == FIELD_REQUEST_IDLE)
     {
         if (cancel_request != 0)
         {
@@ -63,7 +68,7 @@ void FieldClass15B040::update_requests(s32 cancel_request)
 
                 FieldResourceLoadTask* loader = static_cast<FieldResourceLoadTask*>(node);
 
-                if ((loader->get_load_kind() == 1 || loader->get_load_kind() == 2) && this != loader && loader->poll_request_release() == 1)
+                if ((loader->get_load_kind() == FIELD_LOAD_KIND_CONTEXT || loader->get_load_kind() == FIELD_LOAD_KIND_BATTLE) && this != loader && loader->poll_request_release() == 1)
                 {
                     busy = 1;
                 }
@@ -96,9 +101,10 @@ void FieldClass15B040::update_requests(s32 cancel_request)
     }
 }
 
-FieldClass15B040::~FieldClass15B040()
+/** @brief Clear the sound list's pointer to this loader unless a newer loader replaced it. */
+FieldMusicLoader::~FieldMusicLoader()
 {
-    if (!unk34_0)
+    if (!replaced)
     {
         g_field_context_ref->context->sounds->music_loader = 0;
     }

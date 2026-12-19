@@ -15,9 +15,9 @@ typedef struct FieldRuntimeValues
     void field_clear_flags_5000();
 
     u8 unk00[4];
-    u8 unk04[0x180];
+    u8 flags[0x180];
     u8 flags_5000[4];
-    u32 unk188[];
+    u32 global_variables[];
 } FieldRuntimeValues;
 
 #endif

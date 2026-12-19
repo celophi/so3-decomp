@@ -6,6 +6,10 @@
 #include "overlays/1067-00/field_list.h"
 #include "overlays/1067-00/object_lists.h"
 #include "overlays/1067-00/field_vector4.h"
+#include "overlays/1067-00/grid_frame.h"
+#include "overlays/lib/grid_frame_vu0.h"
+#include "ee.h"
+#include "main/utility.h"
 
 struct FieldGridBitset;
 class FieldGrid;
@@ -14,14 +18,14 @@ class FieldEffectList;
 class FieldEffect;
 
 /** Partial FieldObjectRoot with vtable D_154D40 in main data; its only virtual is the destructor. */
-class FieldClass154D40 : public FieldObjectRoot
+class FieldGridObject : public FieldObjectRoot
 {
 public:
-    FieldClass154D40()
+    FieldGridObject()
     {
     }
 
-    virtual ~FieldClass154D40()
+    virtual ~FieldGridObject()
     {
     }
 
@@ -68,8 +72,32 @@ public:
     static void operator delete[](void* object, s32 heap);
 };
 
-/** Partial FieldClass154D40 with vtable D_154E70 in main data; its only virtual is the destructor. */
-class FieldGridElement : public FieldClass154D40
+/** Bounds padding the particle grids report through vtable slot 0x48, at the particles and the batch level. */
+static const float FIELD_PARTICLE_BOUNDS_PADDING = 2500.0f;
+static const float FIELD_PARTICLE_BATCH_BOUNDS_PADDING = 100.0f;
+
+/**
+ * @brief Draw a random value in hundredths, the way the effects randomise angles and scales.
+ * @param low Lowest value, in hundredths.
+ * @param high Highest value, in hundredths.
+ * @return The value divided by 100.
+ */
+static inline float random_hundredths(s32 low, s32 high)
+{
+    return 0.01f * resident_random_range(low, high);
+}
+
+/**
+ * @brief Draw a random angle between -3.14 and 3.14 radians.
+ * @return The angle.
+ */
+static inline float random_angle()
+{
+    return random_hundredths(-314, 314);
+}
+
+/** Partial FieldGridObject with vtable D_154E70 in main data; its only virtual is the destructor. */
+class FieldGridElement : public FieldGridObject
 {
 public:
     FieldGridElement()
@@ -90,9 +118,9 @@ public:
     virtual ~FieldGridSubElement();
 
     u8 unk04[0xC];
-    FieldVector4 unk10;
-    FieldVector4 unk20;
-    FieldVector4 unk30;
+    FieldVector4 position;
+    FieldVector4 color;
+    FieldVector4 frame_vector;
 };
 
 /** Bit set with vtable D_154E80 in main data; its data comes before the vptr. */
@@ -104,8 +132,8 @@ struct FieldGridBitset
      */
     FieldGridBitset(u32 count)
     {
-        unk08 = 0;
-        unk0C = 0;
+        bits = 0;
+        borrowed = 0;
         resize(count);
     }
 
@@ -115,15 +143,15 @@ struct FieldGridBitset
      */
     void resize(u32 count)
     {
-        if (!unk0C)
+        if (!borrowed)
         {
-            delete[] unk08;
+            delete[] bits;
         }
 
-        unk00 = count;
-        unk04 = (count + 63) >> 6;
-        unk08 = new (0) u64[unk04];
-        unk0C = 0;
+        this->count = count;
+        words = (count + 63) >> 6;
+        bits = new (0) u64[words];
+        borrowed = 0;
     }
 
     /**
@@ -134,7 +162,7 @@ struct FieldGridBitset
     bool test(u32 index) const
     {
         u32 bit = index & 63;
-        return (unk08[index >> 6] >> bit) & 1;
+        return (bits[index >> 6] >> bit) & 1;
     }
 
     /**
@@ -144,37 +172,37 @@ struct FieldGridBitset
     void reset(u32 index)
     {
         u32 word = index >> 6;
-        unk08[word] &= ~((u64)1 << (index & 63));
+        bits[word] &= ~((u64)1 << (index & 63));
     }
 
     /** @brief Clear every word. */
     void clear()
     {
-        s32 words = unk04;
+        s32 words = this->words;
 
         for (s32 i = 0; i < words; i++)
         {
-            unk08[i] = 0;
+            bits[i] = 0;
         }
     }
 
-    s32 unk00;
-    s32 unk04;
-    u64* unk08;
-    bool unk0C;
+    s32 count;
+    s32 words;
+    u64* bits;
+    bool borrowed;
 
     /** @brief Release the word storage unless it is borrowed. */
     virtual ~FieldGridBitset();
 };
 
 /** Partial grid base with vtable D_154D50 in main data; its only virtual is the destructor. */
-class FieldGrid : public FieldClass154D40
+class FieldGrid : public FieldGridObject
 {
 public:
-    /** @brief Clear the borrowed-storage word. */
+    /** @brief Start with storage of its own. */
     FieldGrid()
     {
-        unk08 = 0;
+        borrowed = 0;
     }
 
     virtual ~FieldGrid()
@@ -260,17 +288,389 @@ public:
      */
     virtual void resize(s32 rows, s32 columns) = 0;
 
-    u8 unk04;
-    s32 unk08;
-    s32 unk0C;
-    s32 unk10;
+    u8 track_bounds;
+    s32 borrowed;
+    s32 cell_count;
+    s32 columns;
 };
+
+/**
+ * @brief Reallocate a particle grid's cells, live-cell bit set and secondary elements for a new size. The bit set comes
+ *        from the field allocation heap when one is set; any failed allocation releases what was made so far.
+ * @param grid Grid whose cells, cell_storage, live_cells, sub_elements and sub_element_storage are replaced.
+ * @param rows Cell count.
+ * @param columns Secondary elements per cell plus one.
+ */
+template <class Cell, class Grid>
+static inline void resize_particle_grid(Grid* grid, s32 rows, s32 columns)
+{
+    grid->cells = 0;
+    grid->sub_elements = 0;
+    delete[] grid->cell_storage;
+    grid->cell_storage = new (0) Cell[rows + 2];
+
+    if (grid->cell_storage == 0)
+    {
+        return;
+    }
+
+    delete grid->live_cells;
+
+    if (g_field_allocation_heap != 0)
+    {
+        void* heap = resident_exchange_allocation_heap(g_field_allocation_heap);
+        grid->live_cells = new (0) FieldGridBitset(rows);
+
+        if (grid->live_cells == 0)
+        {
+            delete[] grid->cell_storage;
+            grid->cell_storage = 0;
+            resident_exchange_allocation_heap(heap);
+            return;
+        }
+
+        if (grid->live_cells->bits == 0)
+        {
+            delete[] grid->cell_storage;
+            grid->cell_storage = 0;
+            delete grid->live_cells;
+            grid->live_cells = 0;
+            resident_exchange_allocation_heap(heap);
+            return;
+        }
+
+        resident_exchange_allocation_heap(heap);
+    }
+    else
+    {
+        grid->live_cells = new (0) FieldGridBitset(rows);
+
+        if (grid->live_cells == 0)
+        {
+            delete[] grid->cell_storage;
+            grid->cell_storage = 0;
+            return;
+        }
+
+        if (grid->live_cells->bits == 0)
+        {
+            delete[] grid->cell_storage;
+            grid->cell_storage = 0;
+            delete grid->live_cells;
+            grid->live_cells = 0;
+            return;
+        }
+    }
+
+    if (columns > 1)
+    {
+        delete[] grid->sub_element_storage;
+        grid->sub_element_storage = new (0) FieldGridSubElement[rows * (columns - 1) + 2];
+
+        if (grid->sub_element_storage == 0)
+        {
+            delete[] grid->cell_storage;
+            grid->cell_storage = 0;
+            delete grid->live_cells;
+            grid->live_cells = 0;
+            return;
+        }
+    }
+    else
+    {
+        delete[] grid->sub_element_storage;
+        grid->sub_element_storage = 0;
+    }
+
+    if (grid->cell_storage != 0)
+    {
+        grid->cells = (u8*)(grid->cell_storage + 1);
+    }
+
+    if (grid->sub_element_storage != 0)
+    {
+        grid->sub_elements = (u8*)(grid->sub_element_storage + 1);
+    }
+
+    grid->cell_count = rows;
+    grid->columns = columns;
+    grid->live_cells->clear();
+}
+
+/**
+ * @brief Advance the live cells' frame vectors into an output batch, stepping their frame playback unless the batch
+ *        skips it, and copy each row's previous vector into its first secondary element.
+ * @param batch Animated batch whose cells, live_cells, cursor, frame_header, frame_records, skip_frame_playback and
+ *        sub_elements are used.
+ * @param capacity Output budget, counted in steps of the column count.
+ * @param output FieldGridOutputRecord records, each cell written at the start of its row.
+ * @param preserve_row_vector Nonzero to keep the first secondary element's vector.
+ */
+template <class Cell, class Batch>
+static inline void advance_frame_batch(Batch* batch, s32 capacity, void* output, s32 preserve_row_vector)
+{
+    if (batch->frame_header == 0)
+    {
+        return;
+    }
+
+    FieldGridOutputRecord* record = static_cast<FieldGridOutputRecord*>(output);
+    s32 columns = batch->columns;
+    s32 index = batch->cursor;
+    s32 cell_count = batch->cell_count;
+    u64* words = batch->live_cells->bits;
+    u64 mask = (u64)1 << (index & 63);
+    s32 word_index = index / 64;
+    u64 active_word = words[word_index++];
+
+    if (batch->skip_frame_playback != 0)
+    {
+        s32 consumed = 0;
+        vu0_set_grid_frame_delta(g_frame_seconds);
+
+        if (columns == 1)
+        {
+            while (consumed < capacity && index < cell_count)
+            {
+                u64 active = active_word & mask;
+                mask <<= 1;
+
+                if (mask == 0)
+                {
+                    mask = 1;
+                    active_word = words[word_index++];
+                }
+
+                if (active == 0)
+                {
+                    index++;
+                    continue;
+                }
+
+                FieldGridFrameMotion* state = &reinterpret_cast<Cell*>(batch->cells)[index];
+                vu0_load_grid_frame_vectors(&state->value, &state->rate);
+                index++;
+                ee_prefetch(&reinterpret_cast<Cell*>(batch->cells)[index]);
+                vu0_advance_grid_frame_vector();
+                consumed += columns;
+                vu0_store_grid_frame_vector(&record->frame_vector);
+                vu0_store_grid_frame_vector(&state->value);
+                record += columns;
+            }
+        }
+        else
+        {
+            while (consumed < capacity && index < cell_count)
+            {
+                u64 active = active_word & mask;
+                mask <<= 1;
+
+                if (mask == 0)
+                {
+                    mask = 1;
+                    active_word = words[word_index++];
+                }
+
+                if (active == 0)
+                {
+                    index++;
+                    continue;
+                }
+
+                FieldGridFrameMotion* state = &reinterpret_cast<Cell*>(batch->cells)[index];
+
+                if (batch->sub_elements != 0)
+                {
+                    FieldGridFrameVector* previous = &reinterpret_cast<FieldGridSubElementData*>(batch->sub_elements)[index * (columns - 1)].frame_vector;
+
+                    if (preserve_row_vector == 0)
+                    {
+                        previous->packed = state->value.packed;
+                    }
+
+                    previous->components.frame_index = 0;
+                }
+
+                vu0_load_grid_frame_vectors(&state->value, &state->rate);
+                index++;
+                ee_prefetch(&reinterpret_cast<Cell*>(batch->cells)[index]);
+                vu0_advance_grid_frame_vector();
+                consumed += columns;
+                vu0_store_grid_frame_vector(&record->frame_vector);
+                vu0_store_grid_frame_vector(&state->value);
+                record += columns;
+            }
+        }
+    }
+    else
+    {
+        s32 consumed = 0;
+        s32 frame_count = batch->frame_header->frame_count;
+        s32 loop_mode = batch->frame_header->loop_mode;
+        float frame_seconds = 1.0f / 60.0f;
+        vu0_set_grid_frame_delta(g_frame_seconds);
+
+        if (columns == 1)
+        {
+            while (consumed < capacity && index < cell_count)
+            {
+                u64 active = active_word & mask;
+                mask <<= 1;
+
+                if (mask == 0)
+                {
+                    mask = 1;
+                    active_word = words[word_index++];
+                }
+
+                if (active == 0)
+                {
+                    index++;
+                    continue;
+                }
+
+                FieldGridFrameMotion* state = &reinterpret_cast<Cell*>(batch->cells)[index];
+                FieldGridFrameState* frame = &state->frame;
+                frame->remaining_time -= g_frame_seconds;
+                s32 frame_index = frame->frame_index;
+                vu0_load_grid_frame_vectors(&state->value, &state->rate);
+
+                while (frame->remaining_time <= 0.0f)
+                {
+                    frame_index += frame->reverse != 0 ? -1 : 1;
+
+                    if (frame_index >= frame_count)
+                    {
+                        switch (loop_mode)
+                        {
+                        case FIELD_GRID_FRAME_WRAP:
+                            frame_index = 0;
+                            break;
+
+                        case FIELD_GRID_FRAME_PING_PONG:
+                            frame->reverse = 1;
+                            frame_index--;
+                            break;
+
+                        case FIELD_GRID_FRAME_HOLD_LAST:
+                            frame_index--;
+                            break;
+                        }
+
+                        frame->boundary_count++;
+                    }
+                    else if (frame_index < 0)
+                    {
+                        frame->reverse = 0;
+                        frame_index = 0;
+                        frame->boundary_count++;
+                    }
+
+                    frame->frame_index = frame_index;
+                    frame->remaining_time += frame_seconds * batch->frame_records[frame_index].duration_frames;
+                }
+
+                index++;
+                ee_prefetch(&reinterpret_cast<Cell*>(batch->cells)[index]);
+                vu0_advance_grid_frame_vector();
+                consumed += columns;
+                vu0_store_grid_frame_vector(&record->frame_vector);
+                record->frame_vector.components.frame_index = frame_index;
+                vu0_store_grid_frame_vector(&state->value);
+                record += columns;
+            }
+        }
+        else
+        {
+            while (consumed < capacity && index < cell_count)
+            {
+                u64 active = active_word & mask;
+                mask <<= 1;
+
+                if (mask == 0)
+                {
+                    mask = 1;
+                    active_word = words[word_index++];
+                }
+
+                if (active == 0)
+                {
+                    index++;
+                    continue;
+                }
+
+                FieldGridFrameMotion* state = &reinterpret_cast<Cell*>(batch->cells)[index];
+                FieldGridFrameState* frame = &state->frame;
+                frame->remaining_time -= g_frame_seconds;
+                s32 frame_index = frame->frame_index;
+
+                if (batch->sub_elements != 0)
+                {
+                    FieldGridFrameVector* previous = &reinterpret_cast<FieldGridSubElementData*>(batch->sub_elements)[index * (columns - 1)].frame_vector;
+
+                    if (preserve_row_vector == 0)
+                    {
+                        previous->packed = state->value.packed;
+                    }
+
+                    previous->components.frame_index = frame_index;
+                }
+
+                vu0_load_grid_frame_vectors(&state->value, &state->rate);
+
+                while (frame->remaining_time <= 0.0f)
+                {
+                    frame_index += frame->reverse != 0 ? -1 : 1;
+
+                    if (frame_index >= frame_count)
+                    {
+                        switch (loop_mode)
+                        {
+                        case FIELD_GRID_FRAME_WRAP:
+                            frame_index = 0;
+                            break;
+
+                        case FIELD_GRID_FRAME_PING_PONG:
+                            frame->reverse = 1;
+                            frame_index--;
+                            break;
+
+                        case FIELD_GRID_FRAME_HOLD_LAST:
+                            frame_index--;
+                            break;
+                        }
+
+                        frame->boundary_count++;
+                    }
+                    else if (frame_index < 0)
+                    {
+                        frame->reverse = 0;
+                        frame_index = 0;
+                        frame->boundary_count++;
+                    }
+
+                    frame->frame_index = frame_index;
+                    frame->remaining_time += frame_seconds * batch->frame_records[frame_index].duration_frames;
+                }
+
+                index++;
+                ee_prefetch(&reinterpret_cast<Cell*>(batch->cells)[index]);
+                vu0_advance_grid_frame_vector();
+                consumed += columns;
+                vu0_store_grid_frame_vector(&record->frame_vector);
+                record->frame_vector.components.frame_index = frame_index;
+                vu0_store_grid_frame_vector(&state->value);
+                record += columns;
+            }
+        }
+    }
+}
 
 class FieldVec4A;
 
 /**
- * Partial Field object with vtable D_154EF0 in main data. Its destructor calls
- * slot 0x28 before the FieldListObject chain; it adds the slots from 0x1C.
+ * Base of the field's particle effects, kept in the context's effect list. On its first update with a current field
+ * object it creates its grid and a Lib image model drawing it; its destructor releases both.
  */
 class FieldEffect : public FieldListObject
 {
@@ -278,7 +678,7 @@ public:
     /** @brief Initialize the list object and its state. */
     FieldEffect();
 
-    /** @brief Call slot 0x28, then destroy the object. */
+    /** @brief Release the model and the grid, then destroy the object. */
     virtual ~FieldEffect();
 
     /**
@@ -287,55 +687,55 @@ public:
      */
     virtual s32 get_default_list_kind();
 
-    /** @brief Detach, release owned objects and queue this object once. */
+    /** @brief Detach, release the model and the grid, and queue this object for release once. */
     virtual void release();
 
-    /** @brief Update the object for the current frame. */
+    /** @brief Create the model once a field object is current, then run the prewarm steps if they are pending. */
     virtual void update();
 
     // Unnamed virtual handlers retain their slot offsets in the names.
     /**
-     * @brief Do nothing with the linked object.
-     * @param target Linked object; unused.
+     * @brief Set up the image model after it is created; nothing to do here.
+     * @param target The new image model; unused.
      */
-    virtual void func_slot1c(LibObject1751A0* target);
+    virtual void setup_model(LibObject1751A0* target);
 
-    /** @brief Do nothing. */
-    virtual void func_slot20();
+    /** @brief Run one emission step; nothing to do here. */
+    virtual void emit_step();
 
     /**
-     * @brief Report the fixed value.
+     * @brief Report how many emission steps the prewarm runs.
      * @return Always 300.
      */
-    virtual s32 func_slot24();
+    virtual s32 prewarm_step_count();
 
-    /** @brief Release the linked object and any unborrowed grid. */
-    virtual void func_slot28();
+    /** @brief Release the image model and the grid unless the grid is borrowed. */
+    virtual void release_model_and_grid();
 
-    /** @brief Clear bit 2 and copy bit 1 to bit 0. */
-    virtual void func_slot2c();
+    /** @brief Make the next update create the model again, with the prewarm pending again if it is enabled. */
+    virtual void restart();
 
     /** @brief Create the grid for this object. */
-    virtual void func_slot30() = 0;
+    virtual void create_grid() = 0;
 
     /**
-     * @brief Create and attach the linked Lib object.
-     * @return The linked object.
+     * @brief Create the grid and an image model drawing it, add the model to the renderer and set it up.
+     * @return The image model.
      */
-    virtual LibObject1751A0* func_slot34();
+    virtual LibObject1751A0* create_model();
 
-    /** @brief Clear every word of the grid bit set. */
-    virtual void func_slot38();
+    /** @brief Retire every grid cell. */
+    virtual void clear_cells();
 
     /**
-     * @brief Set or clear bit 0 of the linked object flags.
-     * @param enabled Nonzero to set the flag.
+     * @brief Hide or show the image model.
+     * @param hidden Nonzero to hide the model.
      */
-    virtual void func_slot3c(s32 enabled);
+    virtual void set_hidden(s32 hidden);
 
     /**
-     * @brief Report whether any bit of the attached shape's bitset is set.
-     * @return One when a bit is set, otherwise zero.
+     * @brief Report whether any grid cell is live.
+     * @return One when a cell is live, otherwise zero.
      */
     s32 has_set_bits();
 
@@ -362,13 +762,13 @@ public:
     void kick_up_dust();
 
     u32 key;
-    LibObject1751A0* unk18;
-    FieldGrid* unk1c;
-    u8 unk20_0 : 1;
-    u8 unk20_1 : 1;
-    u8 unk20_2 : 1;
-    u8 unk20_3 : 1;
-    u8 unk20_4 : 1;
+    LibObject1751A0* image_model;
+    FieldGrid* particle_grid;
+    u8 prewarm_pending : 1;
+    u8 prewarm : 1;
+    u8 model_created : 1;
+    u8 released : 1;
+    u8 keep_on_release : 1;
     u8 unk20_5_7 : 3;
     u8 unk21[7];
 };
@@ -379,10 +779,10 @@ struct LibVector4;
 class FieldParticleEffect : public FieldEffect
 {
 public:
-    /** @brief Set state bit 4. */
+    /** @brief Keep the effect in its list when the list is released. */
     FieldParticleEffect()
     {
-        unk20_4 = 1;
+        keep_on_release = 1;
     }
 
     virtual ~FieldParticleEffect();
@@ -467,20 +867,22 @@ public:
     /** @brief Advance the list's objects when their update conditions hold. */
     virtual void update();
 
-    /** @brief Run every listed object's slot 0x2C handler. */
+    /** @brief Make every listed effect create its model again on its next update. */
     void reset_objects();
 
-    /** @brief Run every listed object's slot 0x38 handler. */
+    /** @brief Retire every listed effect's grid cells. */
     void clear_objects();
 
-    /** @brief Release every listed object: flagged ones through slot 0x28, the rest through their release handler. */
+    /**
+     * @brief Release every listed effect: those kept on release only drop their model and grid, the rest are released.
+     */
     void release_objects();
 
     /**
-     * @brief Pass a flag to every listed object's slot 0x3C handler.
-     * @param enabled Flag to pass.
+     * @brief Hide or show every listed effect's image model.
+     * @param hidden Nonzero to hide the models.
      */
-    void enable_objects(s32 enabled);
+    void set_objects_hidden(s32 hidden);
 
     /**
      * @brief Find the next listed object with a key.

@@ -7,7 +7,7 @@
 struct FieldVec4A;
 
 /** Field camera shake (vtable D_152E90 in main data), attached to the field script as its kind 5 object. */
-class FieldCameraShake : public FieldClass1507A0
+class FieldCameraShake : public FieldScriptAttachment
 {
 public:
     /** @brief Clear the queued object's state. */

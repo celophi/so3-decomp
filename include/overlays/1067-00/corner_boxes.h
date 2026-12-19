@@ -8,17 +8,16 @@ struct FieldVec4A;
 struct FieldVec4B;
 
 /**
- * Partial class derived from FieldListObject, with vtable D_150220 in main
- * data. Holds a source record pointer at offset 0x18 and a done flag at bit 0
- * of offset 0x20; slot 8 is pure virtual.
+ * Collision shape of a rigid body, built from a shape record; unk14[0] is 0 for a box and 1 for a sphere. The world
+ * copies are cached until the transformed flag is cleared.
  */
 class FieldBoundingShape : public FieldListObject
 {
 public:
-    /** @brief Start with the done flag clear. */
+    /** @brief Start with no world copy. */
     FieldBoundingShape()
     {
-        unk20_0 = 0;
+        transformed = 0;
     }
 
     virtual ~FieldBoundingShape()
@@ -26,37 +25,37 @@ public:
     }
 
     /**
-     * @brief Store the source record pointer at offset 0x18.
-     * @param source Record to store.
+     * @brief Store the shape record.
+     * @param source Shape record.
      */
-    virtual void set_source_record(FieldRecord150220* source);
+    virtual void set_source_record(FieldShapeExtentRecord* source);
 
     /**
-     * @brief Set flag bit 0 at offset 0x20.
-     * @param matrix 4x4 matrix used by the overrides; ignored here.
+     * @brief Mark the world copy as built.
+     * @param matrix Body-to-world matrix used by the overrides; ignored here.
      */
-    virtual void func_001E73D0(const FieldMatrix44* matrix);
+    virtual void apply_transform(const FieldMatrix44* matrix);
 
-    /** @brief Clear flag bit 0 at offset 0x20. */
+    /** @brief Mark the world copy as stale. */
     virtual void clear_transformed_flag();
 
     /**
-     * @brief Build the object's state from a source record and an optional matrix.
-     * @param source Source record, stored at offset 0x18.
-     * @param matrix Optional 4x4 matrix.
-     * @param scale Scale factor; ignored by FieldBoundingBox.
+     * @brief Build the shape from its record, optionally placed by a matrix.
+     * @param source Shape record.
+     * @param matrix Optional placement matrix.
+     * @param scale Radius scale; ignored by FieldBoundingBox.
      */
-    virtual void build_from_record(FieldRecord150220* source, const FieldMatrix44* matrix, float scale) = 0;
+    virtual void build_from_record(FieldShapeExtentRecord* source, const FieldMatrix44* matrix, float scale) = 0;
 
     u8 unk14[4];
-    FieldRecord150220* unk18;
-    float unk1c;
-    u8 unk20_0 : 1;
+    FieldShapeExtentRecord* source_record;
+    float mass;
+    u8 transformed : 1;
     u8 unk20_1 : 1;
     u8 unk20_2_7 : 6;
 };
 
-/** Partial class derived from FieldBoundingShape, with vtable D_1501F0 in main data. */
+/** Bounding sphere with a dome of points (a pole and three rings of eight) for contact tests. */
 class FieldBoundingSphere : public FieldBoundingShape
 {
 public:
@@ -69,80 +68,74 @@ public:
     virtual ~FieldBoundingSphere();
 
     /**
-     * @brief Unless flag bit 0 at offset 0x20 is set, pass the matrix and transform the vector at offset 0x1C0 into 0x1D0 with func_00433730, then set the flag.
-     * @param matrix 4x4 matrix.
+     * @brief Transform the centre into world space unless that's already done.
+     * @param matrix Body-to-world matrix.
      */
-    virtual void func_001E73D0(const FieldMatrix44* matrix);
+    virtual void apply_transform(const FieldMatrix44* matrix);
 
     /**
-     * @brief Store the scaled source radius at offset 0x1E0 and, with a matrix, build a pole and three rings
-     * of eight points at offset 0x30 on a dome of that radius; set the vector at offset 0x1C0 from the
-     * matrix translation (or from the source centre without one) plus the source centre.
-     * @param source Source record, stored at offset 0x18; its first float is the radius.
-     * @param matrix Optional 4x4 matrix.
-     * @param scale Scale applied to the radius stored at offset 0x1E0.
+     * @brief Store the scaled radius and, with a matrix, build the dome points and put the centre at the matrix
+     * translation plus the record's centre; without one, use the record's centre.
+     * @param source Shape record; its first extent is the radius.
+     * @param matrix Optional placement matrix.
+     * @param scale Radius scale.
      */
-    virtual void build_from_record(FieldRecord150220* source, const FieldMatrix44* matrix, float scale);
+    virtual void build_from_record(FieldShapeExtentRecord* source, const FieldMatrix44* matrix, float scale);
 
     u8 unk24[0xC];
-    FieldVec4B unk30[25];
-    FieldVec4B unk1c0;
-    FieldVec4A unk1d0;
-    float unk1e0;
+    FieldVec4B dome_points[25];
+    FieldVec4B center;
+    FieldVec4A world_center;
+    float radius;
 };
 
-/**
- * Partial class derived from FieldBoundingShape, with vtable D_150250 in main
- * data. Holds eight corner vectors at offset 0x30, their transformed copies at
- * 0xB0, six vectors at 0x130 built from them, and a centre vector at 0x190
- * with its transformed copy at 0x1A0.
- */
+/** Oriented bounding box: eight corners and a centre, their world copies, and lazily built face planes. */
 class FieldBoundingBox : public FieldBoundingShape
 {
 public:
-    /** @brief Start as a box shape with none of its face vectors built. */
+    /** @brief Start as a box shape with none of its face planes built. */
     FieldBoundingBox()
     {
         unk14[0] = 0;
 
         for (s32 i = 0; i < 6; i++)
         {
-            unk130[i].w = 0.0f;
+            face_planes[i].w = 0.0f;
         }
     }
 
     virtual ~FieldBoundingBox();
 
     /**
-     * @brief Unless flag bit 0 at offset 0x20 is set, transform the eight vectors at offset 0x30 and the vector at offset 0x190 by the matrix, then set the flag.
-     * @param matrix 4x4 matrix.
+     * @brief Transform the corners and centre into world space unless that's already done.
+     * @param matrix Body-to-world matrix.
      */
-    virtual void func_001E73D0(const FieldMatrix44* matrix);
+    virtual void apply_transform(const FieldMatrix44* matrix);
 
-    /** @brief Clear flag bit 0 at offset 0x20 and the w component of each vector at offset 0x130. */
+    /** @brief Mark the world copy and every face plane as stale. */
     virtual void clear_transformed_flag();
 
     /**
-     * @brief Return the vector of one face, building it from three transformed corners when its w is zero.
+     * @brief Return the plane of one face, building it from three world corners when it is stale.
      * @param face Face index, 0 to 5.
-     * @return The face's vector at offset 0x130.
+     * @return The face's plane.
      */
-    FieldVec4A* func_001E6FC0(s32 face);
+    FieldVec4A* face_plane(s32 face);
 
     /**
-     * @brief Build the eight corner vectors at offset 0x30 from a source record, optionally transformed by a matrix.
-     * @param source Source record, stored at offset 0x18.
-     * @param matrix Optional 4x4 matrix.
+     * @brief Build the eight corners from the record's centre and extents, optionally placed by a matrix.
+     * @param source Shape record.
+     * @param matrix Optional placement matrix.
      * @param scale Unused by this class.
      */
-    virtual void build_from_record(FieldRecord150220* source, const FieldMatrix44* matrix, float scale);
+    virtual void build_from_record(FieldShapeExtentRecord* source, const FieldMatrix44* matrix, float scale);
 
     u8 unk24[0xC];
-    FieldVec4A unk30[8];
-    FieldVec4A unkb0[8];
-    FieldVec4A unk130[6];
-    FieldVec4A unk190;
-    FieldVec4A unk1a0;
+    FieldVec4A corners[8];
+    FieldVec4A world_corners[8];
+    FieldVec4A face_planes[6];
+    FieldVec4A center;
+    FieldVec4A world_center;
 };
 
 #endif

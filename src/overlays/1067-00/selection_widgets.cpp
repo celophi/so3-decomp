@@ -16,7 +16,13 @@ s32 field_play_menu_sound(struct FieldMenuManager* manager, s16 sound);
 
 void func_421170(ItemCreationClass172870* object, float x, float y, float width, float height);
 
-struct FieldTarget23B850
+static const float CURSOR_GLIDE_SECONDS = 0.05f;
+
+static const float UNDERLINE_HEIGHT = 2.2f;
+
+static const float GLYPH_HEIGHT = 24.0f;
+
+struct FieldTextBoundsView
 {
     u8 unk00[0xE8];
     float x;
@@ -24,97 +30,97 @@ struct FieldTarget23B850
     float z;
 };
 
-struct FieldObject23B850
+struct FieldUnderlineInitView
 {
     u8 unk00[0x58];
-    FieldTarget23B850* target;
+    FieldTextBoundsView* target;
 };
 
-struct FieldObject23D020
+struct FieldGridLayoutView
 {
     u8 unk00[0xF0];
-    u8 unkF0;
-    u8 unkF1;
-    u8 unkF2;
-    u8 unkF3;
-    float unkF4;
-    float unkF8;
-    u32 unkFC;
-    u32 unk100;
+    u8 width;
+    u8 height;
+    u8 layout;
+    u8 move_result;
+    float origin_x;
+    float origin_y;
+    u32 x_spacing;
+    u32 y_spacing;
     u8 unk104[8];
-    s16 unk10C;
+    s16 last_index;
     s16 unk10E;
-    s16 unk110;
-    s16 unk112;
-    s16 unk114;
-    s16 unk116;
+    s16 row_count;
+    s16 index;
+    s16 selected;
+    s16 max_scroll;
     u8 unk118;
-    u8 unk119;
-    u8 unk11A;
+    u8 wrap;
+    u8 short_last_row;
     u8 unk11B[9];
-    s16 unk124;
-    s16 unk126;
-    u32 unk128;
-    u32 unk12C;
+    s16 saved_columns;
+    s16 saved_rows;
+    u32 saved_x_spacing;
+    u32 saved_y_spacing;
 };
 
-struct FieldObject23BAB0
+struct FieldUnderlineRectView
 {
     u8 unk00[0x18];
     float x;
     float y;
-    float z;
-    float unk24;
+    float width;
+    float height;
     u8 unk28[0x14];
-    u8 unk3C;
+    u8 needs_redraw;
     u8 unk3D[0x1B];
     void* target;
     u8 unk5C[8];
     float unk64;
 };
 
-struct FieldObject23B280
+struct FieldSelectionWidgetView
 {
     /**
-     * @brief Clear the item count and place the object at the first slot.
+     * @brief Clear the item selected and place the object at the first slot.
      */
     void reset_selection();
 
     u8 unk00[0x3C];
-    u8 flag3C;
+    u8 needs_redraw;
     u8 unk3D[0x13];
     float x;
     float y;
     u8 unk58[0x1D];
-    u8 flag75;
+    u8 arrived;
     u8 unk76[6];
-    u8 width;
+    u8 columns;
     u8 unk7D[3];
     float x_step;
     float y_step;
-    float x_base;
-    float y_base;
-    u16 count;
+    float x_origin;
+    float y_origin;
+    u16 selected;
 };
 
-struct FieldGlobal643C
+struct FieldMenuRuntimeView
 {
     u8 unk00[0x10];
     struct FieldMenuManager* menu_manager;
 };
 
-extern struct FieldGlobal643C* D_001B643C;
+extern struct FieldMenuRuntimeView* D_001B643C;
 
 /**
- * @brief Look up a node by index and act on it.
+ * @brief Select a coordinate node: jump to it, or glide to it with the menu sound.
  * @param object Owner of the node list.
  * @param index Node index.
- * @param direct Nonzero to act on the node directly.
- * @return Zero when there is no such node.
+ * @param direct Nonzero to jump straight to the node's position.
+ * @return One when the node exists, otherwise zero.
  */
-s32 func_0023B1D0(FieldCoordinateSelection* object, s32 index, s32 direct)
+s32 select_coordinate_node(FieldCoordinateSelection* object, s32 index, s32 direct)
 {
-    FieldCoordinateNode* node = object->nodes.func_0023D310(index);
+    FieldCoordinateNode* node = object->nodes.node_at(index);
 
     if (node == 0)
     {
@@ -132,8 +138,8 @@ s32 func_0023B1D0(FieldCoordinateSelection* object, s32 index, s32 direct)
     }
     else
     {
-        func_466E40(object->point40, node->x, node->y, 0.05f);
-        field_play_menu_sound(D_001B643C->menu_manager, 0);
+        func_466E40(object->point40, node->x, node->y, CURSOR_GLIDE_SECONDS);
+        field_play_menu_sound(D_001B643C->menu_manager, MENU_SOUND_CURSOR);
     }
 
     object->selected = index;
@@ -141,51 +147,51 @@ s32 func_0023B1D0(FieldCoordinateSelection* object, s32 index, s32 direct)
 }
 
 /**
- * @brief Set the item count and place the object for it.
- * @param object Object to place.
- * @param count Item count.
+ * @brief Select an entry and jump the selection widget onto it.
+ * @param object Selection widget.
+ * @param index Entry to select.
  */
-void func_0023B280(FieldObject23B280* object, u16 count)
+void set_selection(FieldSelectionWidgetView* object, u16 index)
 {
     u16 current;
     float x;
     float y;
-    object->count = count;
-    current = object->count;
-    y = object->y_base + (float)current * object->y_step;
-    x = object->x_base + object->x_step * (float)(current % object->width);
+    object->selected = index;
+    current = object->selected;
+    y = object->y_origin + (float)current * object->y_step;
+    x = object->x_origin + object->x_step * (float)(current % object->columns);
     object->x = x;
     object->y = y;
-    object->flag75 = 1;
-    object->flag3C = 1;
+    object->arrived = 1;
+    object->needs_redraw = 1;
 }
 
 /**
- * @brief Clear the item count and place the object at the first slot.
+ * @brief Select the first entry and jump onto it.
  */
-void FieldObject23B280::reset_selection()
+void FieldSelectionWidgetView::reset_selection()
 {
     u16 current;
     float x;
     float y;
-    count = 0;
-    current = count;
-    y = y_base + (float)current * y_step;
-    x = x_base + x_step * (float)(current % width);
+    selected = 0;
+    current = selected;
+    y = y_origin + (float)current * y_step;
+    x = x_origin + x_step * (float)(current % columns);
     this->x = x;
     this->y = y;
-    flag75 = 1;
-    flag3C = 1;
+    arrived = 1;
+    needs_redraw = 1;
 }
 
 /**
- * @brief Read the object's word at 0x90.
- * @param object Object to read.
- * @return The value.
+ * @brief Read the selection widget's selected entry.
+ * @param object Selection widget.
+ * @return Selected entry.
  */
-u16 func_0023B3A0(FieldState23B3A0* object)
+u16 get_selection(FieldSelectionIndexView* object)
 {
-    return object->unk90;
+    return object->selected;
 }
 
 /**
@@ -206,15 +212,15 @@ u8 FieldSelectionWidget::move_selection(u16 direction)
 
     switch (direction)
     {
-    case 0:
-    case 3:
-        if (unk90 > 0)
+    case SELECTION_UP:
+    case SELECTION_LEFT:
+        if (selected > 0)
         {
-            unk90--;
+            selected--;
         }
-        else if (unk92)
+        else if (wrap)
         {
-            unk90 = unk94;
+            selected = last_index;
         }
         else
         {
@@ -222,15 +228,15 @@ u8 FieldSelectionWidget::move_selection(u16 direction)
         }
 
         break;
-    case 1:
-    case 2:
-        if (unk90 < unk94)
+    case SELECTION_DOWN:
+    case SELECTION_RIGHT:
+        if (selected < last_index)
         {
-            unk90++;
+            selected++;
         }
-        else if (unk92)
+        else if (wrap)
         {
-            unk90 = 0;
+            selected = 0;
         }
         else
         {
@@ -242,11 +248,11 @@ u8 FieldSelectionWidget::move_selection(u16 direction)
         return 1;
     }
 
-    current = unk90;
-    px = unk88 + unk80 * (float)(current % unk7c);
-    py = unk8c + (float)(u32)current * unk84;
-    func_466E40(&this->LibMovementState::unk00, px, py, 0.05f);
-    field_play_menu_sound(D_001B643C->menu_manager, 0);
+    current = selected;
+    px = x_origin + x_step * (float)(current % columns);
+    py = y_origin + (float)(u32)current * y_step;
+    func_466E40(&this->LibMovementState::unk00, px, py, CURSOR_GLIDE_SECONDS);
+    field_play_menu_sound(D_001B643C->menu_manager, MENU_SOUND_CURSOR);
     return 0;
 }
 
@@ -264,27 +270,27 @@ u8 FieldSelectionWidget::move_selection(u16 direction)
  * @param y_step Vertical spacing.
  * @return One when the position was set up.
  */
-s32 func_0023B530(FieldSelectionWidget* selector, u8 columns, u8 rows, u8 snap, u16 value, u8 wrap, float x, float y,
+s32 setup_selection_grid(FieldSelectionWidget* selector, u8 columns, u8 rows, u8 snap, u16 value, u8 wrap, float x, float y,
                              float x_step, float y_step)
 {
     u16 current;
     float px;
     float py;
-    selector->unk88 = x;
-    selector->unk8c = y;
-    selector->unk7c = columns;
-    selector->unk7d = rows;
-    selector->unk80 = x_step;
-    selector->unk84 = y_step;
-    selector->unk90 = value;
-    selector->unk92 = wrap;
-    selector->unk93 = snap;
-    selector->unk94 = columns * rows - 1;
-    current = selector->unk90;
-    px = selector->unk88 + selector->unk80 * (float)(current % selector->unk7c);
-    py = selector->unk8c + (float)(u32)current * selector->unk84;
+    selector->x_origin = x;
+    selector->y_origin = y;
+    selector->columns = columns;
+    selector->rows = rows;
+    selector->x_step = x_step;
+    selector->y_step = y_step;
+    selector->selected = value;
+    selector->wrap = wrap;
+    selector->snap = snap;
+    selector->last_index = columns * rows - 1;
+    current = selector->selected;
+    px = selector->x_origin + selector->x_step * (float)(current % selector->columns);
+    py = selector->y_origin + (float)(u32)current * selector->y_step;
 
-    switch (selector->unk93)
+    switch (selector->snap)
     {
     case 1:
         selector->position.x = px;
@@ -305,29 +311,29 @@ FieldSelectionWidget::~FieldSelectionWidget()
 /** @brief Start the selector with every counter and field cleared. */
 FieldSelectionWidget::FieldSelectionWidget()
 {
-    unk7c = 0;
-    unk7d = 0;
-    unk80 = 0;
-    unk84 = 0;
-    unk88 = 0;
-    unk8c = 0;
-    unk90 = 0;
-    unk92 = 0;
-    unk93 = 0;
-    unk94 = 0;
+    columns = 0;
+    rows = 0;
+    x_step = 0;
+    y_step = 0;
+    x_origin = 0;
+    y_origin = 0;
+    selected = 0;
+    wrap = 0;
+    snap = 0;
+    last_index = 0;
 }
 
 /**
  * @brief Move the marker over its target text.
  * @param marker Marker to move.
  */
-static inline void follow_target(FieldClass153170* marker)
+static inline void follow_target(FieldTextUnderline* marker)
 {
-    LibTextWidget* text = static_cast<LibTextWidget*>(marker->unk58);
+    LibTextWidget* text = static_cast<LibTextWidget*>(marker->target);
 
     if (text != 0)
     {
-        marker->set_rect(text->unk18.unk00, text->draw_scale_y + (text->unk18.unk04 + 24.0f * text->draw_scale_y), text->extent.width, 2.2f);
+        marker->set_rect(text->unk18.unk00, text->draw_scale_y + (text->unk18.unk04 + GLYPH_HEIGHT * text->draw_scale_y), text->extent.width, UNDERLINE_HEIGHT);
     }
 }
 
@@ -335,9 +341,9 @@ static inline void follow_target(FieldClass153170* marker)
  * @brief Move the marker over its target text.
  * @param object Marker to move.
  */
-void func_0023B780(FieldObject23B950* object)
+void update_text_underline(FieldTextUnderlineView* object)
 {
-    follow_target(reinterpret_cast<FieldClass153170*>(object));
+    follow_target(reinterpret_cast<FieldTextUnderline*>(object));
 }
 
 /**
@@ -345,12 +351,12 @@ void func_0023B780(FieldObject23B950* object)
  * @param object Marker to update.
  * @param target Text to follow, or null.
  */
-void func_0023B7E0(FieldObject23B950* object, FieldTarget23B850* target)
+void set_underline_target(FieldTextUnderlineView* object, FieldTextBoundsView* target)
 {
-    FieldClass153170* marker = reinterpret_cast<FieldClass153170*>(object);
-    marker->unk58 = target;
+    FieldTextUnderline* marker = reinterpret_cast<FieldTextUnderline*>(object);
+    marker->target = target;
 
-    if (marker->unk58 != 0)
+    if (marker->target != 0)
     {
         follow_target(marker);
     }
@@ -362,13 +368,13 @@ void func_0023B7E0(FieldObject23B950* object, FieldTarget23B850* target)
  * @param target Target to follow, or null.
  * @param color Unused colour value.
  */
-void func_0023B850(FieldObject23B850* object, FieldTarget23B850* target, u32 color)
+void init_text_underline(FieldUnderlineInitView* object, FieldTextBoundsView* target, u32 color)
 {
     object->target = target;
 
     if (object->target != 0)
     {
-        func_421170(reinterpret_cast<ItemCreationClass172870*>(object), target->x, target->y, target->z, 2.2f);
+        func_421170(reinterpret_cast<ItemCreationClass172870*>(object), target->x, target->y, target->z, UNDERLINE_HEIGHT);
     }
     else
     {
@@ -384,7 +390,7 @@ inline ItemCreationClass172870::~ItemCreationClass172870()
 }
 
 /** @brief Destroy the Field target marker. */
-FieldClass153170::~FieldClass153170()
+FieldTextUnderline::~FieldTextUnderline()
 {
 }
 
@@ -395,8 +401,8 @@ inline ItemCreationClass172870::ItemCreationClass172870()
 }
 
 /** @brief Start the marker with no target and tracking off. */
-FieldClass153170::FieldClass153170()
-    : unk58(0), unk5c(0)
+FieldTextUnderline::FieldTextUnderline()
+    : target(0), tracking(0)
 {
 }
 
@@ -408,8 +414,8 @@ FieldClass153170::FieldClass153170()
  */
 static inline void save_cells(FieldGridSelector* grid, s16 columns, s16 rows)
 {
-    grid->unk124 = columns;
-    grid->unk126 = rows;
+    grid->saved_columns = columns;
+    grid->saved_rows = rows;
 }
 
 /**
@@ -420,8 +426,8 @@ static inline void save_cells(FieldGridSelector* grid, s16 columns, s16 rows)
  */
 static inline void save_spacing(FieldGridSelector* grid, float x, float y)
 {
-    grid->unk128 = x;
-    grid->unk12c = y;
+    grid->saved_x_spacing = x;
+    grid->saved_y_spacing = y;
 }
 
 /**
@@ -431,7 +437,7 @@ static inline void save_spacing(FieldGridSelector* grid, float x, float y)
  * @param size Positive entry width.
  * @return One when moved, zero for no grid, a nonpositive size or a negative index.
  */
-s32 func_0023B9B0(FieldObject23BE00* object, s16 index, float size)
+s32 move_grid_underline(FieldGridUnderline* object, s16 index, float size)
 {
     FieldGridSelector* grid;
 
@@ -447,41 +453,41 @@ s32 func_0023B9B0(FieldObject23BE00* object, s16 index, float size)
 
     object->entry_width = size;
     grid = object->grid;
-    save_cells(grid, grid->width, grid->unkF1);
+    save_cells(grid, grid->width, grid->height);
     FieldGridSelector* spacing = object->grid;
-    save_spacing(spacing, spacing->unkFC, spacing->unk100);
-    object->set_rect(object->origin_x + spacing->unk128 * (float)(index % grid->unk124),
-                     object->vertical_scale + (object->origin_y + spacing->unk12c * (float)(index / grid->unk124) + 24.0f * object->vertical_scale),
-                     object->entry_width, 2.2f);
+    save_spacing(spacing, spacing->x_spacing, spacing->y_spacing);
+    object->set_rect(object->origin_x + spacing->saved_x_spacing * (float)(index % grid->saved_columns),
+                     object->vertical_scale + (object->origin_y + spacing->saved_y_spacing * (float)(index / grid->saved_columns) + GLYPH_HEIGHT * object->vertical_scale),
+                     object->entry_width, UNDERLINE_HEIGHT);
     return 1;
 }
 
 /**
- * @brief Move the marker to a point next to its target.
- * @param object Marker to move.
- * @param x X position.
- * @param y Y position.
- * @param z Z position; zero places it without depth.
- * @return Zero when there is no target.
+ * @brief Place the underline at a position with a width, when it has a target.
+ * @param object Underline to place.
+ * @param x Horizontal position.
+ * @param y Vertical position.
+ * @param width Underline width; zero leaves it alone.
+ * @return One when placed, otherwise zero.
  */
-s32 func_0023BAB0(FieldObject23BAB0* object, float x, float y, float z)
+s32 place_underline(FieldUnderlineRectView* object, float x, float y, float width)
 {
     if (object->target == 0)
     {
         return 0;
     }
 
-    if (z == 0.0f)
+    if (width == 0.0f)
     {
         return 0;
     }
 
-    object->unk64 = z;
+    object->unk64 = width;
     object->x = x;
     object->y = y;
-    object->z = z;
-    object->unk24 = 2.2f;
-    object->unk3C = 1;
+    object->width = width;
+    object->height = UNDERLINE_HEIGHT;
+    object->needs_redraw = 1;
     return 1;
 }
 
@@ -490,11 +496,11 @@ s32 func_0023BAB0(FieldObject23BAB0* object, float x, float y, float z)
 /** @brief Clear the saved layout and set the grid up at the origin. */
 FieldGridSelector::FieldGridSelector()
 {
-    unk126 = 0;
-    unk124 = 0;
-    unk12c = 0;
-    unk128 = 0;
-    func_0023D020(reinterpret_cast<FieldObject23D020*>(this), 0.0f, 0.0f);
+    saved_rows = 0;
+    saved_columns = 0;
+    saved_y_spacing = 0;
+    saved_x_spacing = 0;
+    init_grid_selector(reinterpret_cast<FieldGridLayoutView*>(this), 0.0f, 0.0f);
 }
 #pragma pop
 
@@ -509,7 +515,7 @@ FieldGridSelector::FieldGridSelector()
  * @param scale Vertical scale.
  * @return Zero for a nonpositive width, otherwise one.
  */
-s32 func_0023BB20(FieldObject23BE00* object, FieldObject23CEB0* target, u32 color, float x, float y, float width, float scale)
+s32 init_grid_underline(FieldGridUnderline* object, FieldGridSelectorView* target, u32 color, float x, float y, float width, float scale)
 {
     if (width <= 0.0f)
     {
@@ -528,7 +534,7 @@ s32 func_0023BB20(FieldObject23BE00* object, FieldObject23CEB0* target, u32 colo
     object->origin_x = x;
     object->origin_y = y;
     object->vertical_scale = scale;
-    func_421170(object, object->origin_x, scale + (object->origin_y + 24.0f * scale), width, 2.2f);
+    func_421170(object, object->origin_x, scale + (object->origin_y + GLYPH_HEIGHT * scale), width, UNDERLINE_HEIGHT);
     static_cast<ItemCreationClass172870*>(object)->set_bright_color(color);
     object->entry_width = width;
     return 1;
@@ -552,13 +558,13 @@ LibSelectionCursor::~LibSelectionCursor()
 #pragma pop
 
 /** @brief Destroy the grid marker. */
-FieldObject23BE00::~FieldObject23BE00()
+FieldGridUnderline::~FieldGridUnderline()
 {
 }
 
 // TODO: The game clears the origin and grid, then the whole rectangle again; I don't know what the original wrote.
 /** @brief Construct the marker with no grid and unit vertical scale. */
-FieldObject23BE00::FieldObject23BE00()
+FieldGridUnderline::FieldGridUnderline()
 {
     origin_x = origin_y = 0.0f;
     grid = 0;
@@ -576,7 +582,7 @@ FieldObject23BE00::FieldObject23BE00()
  * @param y Vertical offset from the cursor.
  * @return Always one.
  */
-s32 FieldSteppedGridSelector::func_0023BE70(s16 value, s8 limit, float x, float y)
+s32 FieldSteppedGridSelector::configure_stepper(s16 value, s8 limit, float x, float y)
 {
     s32 width;
     s32 count;
@@ -584,21 +590,21 @@ s32 FieldSteppedGridSelector::func_0023BE70(s16 value, s8 limit, float x, float 
     float first;
     this->value = value;
     this->limit = limit - 1;
-    unk104 = x;
-    unk108 = y;
-    unkF4 = x + position.x;
-    unkF8 = 16.0f + (y + position.y);
+    offset_x = x;
+    offset_y = y;
+    origin_x = x + position.x;
+    origin_y = 16.0f + (y + position.y);
 
     if (value > 0)
     {
         index = value;
-        unk114 = index + row_count * this->width;
+        selected = index + row_count * this->width;
     }
 
     width = this->width;
     count = index;
-    second = unkF8 + unk100 * (float)(count / width);
-    first = unkF4 + unkFC * (float)(count % width);
+    second = origin_y + y_spacing * (float)(count / width);
+    first = origin_x + x_spacing * (float)(count % width);
     position.x = first;
     position.y = second;
     arrived = 1;
@@ -607,31 +613,31 @@ s32 FieldSteppedGridSelector::func_0023BE70(s16 value, s8 limit, float x, float 
 }
 
 /** @brief Run the cursor owner's states. */
-void FieldClass153270::update()
+void FieldCursorParker::update()
 {
     LibSelectionCursor* current;
 
     switch (state)
     {
-    case 0:
+    case CURSOR_PARKER_IDLE:
         break;
-    case 1:
+    case CURSOR_PARKER_PARK:
         current = cursor;
 
         if (current->arrived)
         {
-            current->position.x = -128.0f;
-            current->position.y = -128.0f;
+            current->position.x = CURSOR_PARK_POSITION;
+            current->position.y = CURSOR_PARK_POSITION;
             current->arrived = 1;
             current->geometry_dirty = 1;
             cursor->unkad = 0;
-            state = 2;
+            state = CURSOR_PARKER_PARKED;
         }
 
         break;
-    case 2:
+    case CURSOR_PARKER_PARKED:
         break;
-    case 3:
+    case CURSOR_PARKER_READY:
         break;
     case 4:
         break;
@@ -642,7 +648,7 @@ void FieldClass153270::update()
  * @brief Create the cursor.
  * @return Zero when it could not be created.
  */
-s32 FieldClass153270::create_cursor()
+s32 FieldCursorParker::create_cursor()
 {
     cursor = new (0) LibSelectionCursor;
 
@@ -652,19 +658,19 @@ s32 FieldClass153270::create_cursor()
     }
 
     lib_queue_display_object(g_field_runtime, cursor);
-    cursor->init(1, 0, 0, -128.0f, -128.0f, 0.0f);
+    cursor->init(1, 0, 0, CURSOR_PARK_POSITION, CURSOR_PARK_POSITION, 0.0f);
     cursor->unkad = 0;
-    state = 3;
+    state = CURSOR_PARKER_READY;
     return 1;
 }
 
 /** @brief Destroy the cursor owner. */
-FieldClass153270::~FieldClass153270()
+FieldCursorParker::~FieldCursorParker()
 {
 }
 
 /** @brief Start without a cursor. */
-FieldClass153270::FieldClass153270()
+FieldCursorParker::FieldCursorParker()
     : cursor(0), state(0)
 {
 }
@@ -674,35 +680,35 @@ FieldClass153270::FieldClass153270()
  * @param object Grid to update.
  * @param value Entry index.
  */
-void func_0023C550(FieldGridSelector* object, u8 value)
+void select_grid_cell(FieldGridSelector* object, u8 value)
 {
     s32 index;
     s32 width;
     float y;
     float x;
-    object->unk114 = value;
+    object->selected = value;
     object->row_count = 0;
     object->index = value;
 
-    switch (object->unkF2)
+    switch (object->layout)
     {
-    case 0:
+    case GRID_LAYOUT_LIST:
         index = object->index;
-        y = object->unkF8 + (float)index * object->unk100;
-        x = object->unkF4 + object->unkFC * (float)(index % object->width);
+        y = object->origin_y + (float)index * object->y_spacing;
+        x = object->origin_x + object->x_spacing * (float)(index % object->width);
         object->position.x = x;
         object->position.y = y;
         object->arrived = 1;
         object->geometry_dirty = 1;
         break;
-    case 1:
+    case GRID_LAYOUT_TWO_ROWS:
         width = object->width;
         index = object->index;
 
         if (index < width)
         {
-            y = object->unkF8;
-            x = object->unkF4 + (float)index * object->unkFC;
+            y = object->origin_y;
+            x = object->origin_x + (float)index * object->x_spacing;
             object->position.x = x;
             object->position.y = y;
             object->arrived = 1;
@@ -710,26 +716,26 @@ void func_0023C550(FieldGridSelector* object, u8 value)
         }
         else
         {
-            y = object->unkF8 + object->unk100;
-            x = object->unkF4 + object->unkFC * (float)(index - width);
+            y = object->origin_y + object->y_spacing;
+            x = object->origin_x + object->x_spacing * (float)(index - width);
             object->position.x = x;
             object->position.y = y;
             object->arrived = 1;
             object->geometry_dirty = 1;
         }
 
-        object->unk114 = object->index + object->row_count * object->width;
+        object->selected = object->index + object->row_count * object->width;
         break;
-    case 2:
+    case GRID_LAYOUT_GRID:
         width = object->width;
         index = object->index;
-        y = object->unkF8 + object->unk100 * (float)(index / width);
-        x = object->unkF4 + object->unkFC * (float)(index % width);
+        y = object->origin_y + object->y_spacing * (float)(index / width);
+        x = object->origin_x + object->x_spacing * (float)(index % width);
         object->position.x = x;
         object->position.y = y;
         object->arrived = 1;
         object->geometry_dirty = 1;
-        object->unk114 = object->index + object->row_count * object->width;
+        object->selected = object->index + object->row_count * object->width;
         break;
     }
 }
@@ -738,21 +744,21 @@ void func_0023C550(FieldGridSelector* object, u8 value)
  * @brief Select the first grid entry and move the cursor onto it.
  * @param object Grid to reset.
  */
-void func_0023C710(FieldGridSelector* object)
+void reset_grid_selection(FieldGridSelector* object)
 {
     s32 index;
     float y;
     float x;
-    object->unk114 = 0;
+    object->selected = 0;
     object->row_count = 0;
     object->index = 0;
 
-    switch (object->unkF2)
+    switch (object->layout)
     {
-    case 0:
+    case GRID_LAYOUT_LIST:
         index = object->index;
-        y = object->unkF8 + object->unk100 * (float)(index / object->unkF1);
-        x = object->unkF4 + object->unkFC * (float)(index % object->width);
+        y = object->origin_y + object->y_spacing * (float)(index / object->height);
+        x = object->origin_x + object->x_spacing * (float)(index % object->width);
         object->position.x = x;
         object->position.y = y;
         object->arrived = 1;
@@ -765,12 +771,12 @@ void func_0023C710(FieldGridSelector* object)
  * @brief Glide the cursor to the selected grid entry.
  * @param object Grid to update.
  */
-void func_0023C7B0(FieldGridSelector* object)
+void glide_to_grid_cell(FieldGridSelector* object)
 {
     s32 width = object->width;
     s32 index = object->index;
-    func_466E40(&object->LibMovementState::unk00, object->unkF4 + object->unkFC * (float)(index % width),
-                object->unkF8 + object->unk100 * (float)(index / width), 0.05f);
+    func_466E40(&object->LibMovementState::unk00, object->origin_x + object->x_spacing * (float)(index % width),
+                object->origin_y + object->y_spacing * (float)(index / width), CURSOR_GLIDE_SECONDS);
 }
 
 /**
@@ -785,37 +791,37 @@ u8 FieldGridSelector::move_selection(s16 direction)
     u8 width;
     s16 count;
 
-    if (unk11a)
+    if (short_last_row)
     {
         width = this->width;
-        count = width * unkF1 - width;
+        count = width * this->height - width;
     }
     else
     {
         width = this->width;
-        count = width * unkF1;
+        count = width * height;
     }
 
     switch (direction)
     {
-    case 0:
+    case SELECTION_UP:
         if (index < width)
         {
-            if (unk119)
+            if (wrap)
             {
                 next = count - 1;
             }
             else
             {
                 row_count -= width;
-                unkF3 = 2;
+                move_result = GRID_MOVE_SCROLLED_BACK;
 
                 if (row_count <= 0)
                 {
                     row_count = 0;
                 }
 
-                unk114 = this->index + row_count * this->width;
+                selected = this->index + row_count * this->width;
             }
         }
         else
@@ -824,24 +830,24 @@ u8 FieldGridSelector::move_selection(s16 direction)
         }
 
         break;
-    case 1:
+    case SELECTION_DOWN:
         if (index >= count - width)
         {
-            if (unk119)
+            if (wrap)
             {
                 next = 0;
             }
             else
             {
                 row_count += width;
-                unkF3 = 3;
+                move_result = GRID_MOVE_SCROLLED_FORWARD;
 
-                if (row_count > unk116)
+                if (row_count > max_scroll)
                 {
-                    row_count = unk116;
+                    row_count = max_scroll;
                 }
 
-                unk114 = this->index + row_count * this->width;
+                selected = this->index + row_count * this->width;
             }
         }
         else
@@ -850,11 +856,11 @@ u8 FieldGridSelector::move_selection(s16 direction)
         }
 
         break;
-    case 3:
+    case SELECTION_LEFT:
         if (index == 0)
         {
             next = width - 1;
-            unkF3 = 2;
+            move_result = GRID_MOVE_SCROLLED_BACK;
         }
         else
         {
@@ -862,17 +868,17 @@ u8 FieldGridSelector::move_selection(s16 direction)
         }
 
         break;
-    case 2:
+    case SELECTION_RIGHT:
         if (index == count - 1)
         {
-            if (unk119)
+            if (wrap)
             {
                 next = 0;
             }
             else
             {
                 next = count - width;
-                unkF3 = 3;
+                move_result = GRID_MOVE_SCROLLED_FORWARD;
             }
         }
         else
@@ -887,24 +893,24 @@ u8 FieldGridSelector::move_selection(s16 direction)
     {
         this->index = next;
         width = this->width;
-        func_466E40(&this->LibMovementState::unk00, unkF4 + unkFC * (float)(next % width),
-                    unkF8 + unk100 * (float)(next / width), 0.05f);
-        unk114 = this->index + row_count * this->width;
+        func_466E40(&this->LibMovementState::unk00, origin_x + x_spacing * (float)(next % width),
+                    origin_y + y_spacing * (float)(next / width), CURSOR_GLIDE_SECONDS);
+        selected = this->index + row_count * this->width;
     }
 
-    return unkF3;
+    return move_result;
 }
 
 /**
  * @brief Store the grid's current cell number.
  * @param object Grid to update.
  */
-void func_0023CB30(FieldObject23CB30* object)
+void sync_grid_selection(FieldGridSelector* object)
 {
     s32 row_count = object->row_count;
     s32 width = object->width;
     s32 index = object->index;
-    object->unk114 = index + row_count * width;
+    object->selected = index + row_count * width;
 }
 
 /**
@@ -922,23 +928,23 @@ u8 FieldGridSelector::move_two_row_selection(s16 direction)
 
     next = index;
 
-    if (unk11a)
+    if (short_last_row)
     {
         width = this->width;
-        count = width * unkF1 - width;
+        count = width * this->height - width;
     }
     else
     {
         width = this->width;
-        count = width * unkF1;
+        count = width * height;
     }
 
     last = count - 1;
 
     switch (direction)
     {
-    case 0:
-    case 1:
+    case SELECTION_UP:
+    case SELECTION_DOWN:
         if (index < width)
         {
             next += width;
@@ -949,15 +955,15 @@ u8 FieldGridSelector::move_two_row_selection(s16 direction)
         }
 
         break;
-    case 3:
+    case SELECTION_LEFT:
         next--;
         break;
-    case 2:
+    case SELECTION_RIGHT:
         next++;
         break;
     }
 
-    if (unk119 == 1)
+    if (wrap == 1)
     {
         if (next > last)
         {
@@ -988,15 +994,15 @@ u8 FieldGridSelector::move_two_row_selection(s16 direction)
 
         if (this->index < this->width)
         {
-            func_466E40(&this->LibMovementState::unk00, unkF4 + (float)this->index * unkFC, unkF8, 0.05f);
+            func_466E40(&this->LibMovementState::unk00, origin_x + (float)this->index * x_spacing, origin_y, CURSOR_GLIDE_SECONDS);
         }
         else
         {
-            func_466E40(&this->LibMovementState::unk00, unkF4 + unkFC * (float)(this->index - this->width),
-                        unkF8 + unk100, 0.05f);
+            func_466E40(&this->LibMovementState::unk00, origin_x + x_spacing * (float)(this->index - this->width),
+                        origin_y + y_spacing, CURSOR_GLIDE_SECONDS);
         }
 
-        unk114 = this->index + row_count * this->width;
+        selected = this->index + row_count * this->width;
     }
 
     return 0;
@@ -1018,50 +1024,50 @@ s16 FieldGridSelector::process_direction(s16 direction)
         return 1;
     }
 
-    unkF3 = 0;
+    move_result = GRID_MOVE_DONE;
 
-    switch (unkF2)
+    switch (layout)
     {
-    case 0:
-    case 2:
-        unkF3 = move_selection(direction);
+    case GRID_LAYOUT_LIST:
+    case GRID_LAYOUT_GRID:
+        move_result = move_selection(direction);
         break;
-    case 1:
-        unkF3 = move_two_row_selection(direction);
+    case GRID_LAYOUT_TWO_ROWS:
+        move_result = move_two_row_selection(direction);
         break;
     }
 
-    if (unkF3 != 1)
+    if (move_result != 1)
     {
-        field_play_menu_sound(D_001B643C->menu_manager, 0);
+        field_play_menu_sound(D_001B643C->menu_manager, MENU_SOUND_CURSOR);
     }
 
-    return unkF3;
+    return move_result;
 }
 #pragma pop
 
 /**
  * @brief Set the grid's cell spacing.
  * @param object Grid to update.
- * @param first Horizontal spacing.
- * @param second Vertical spacing.
+ * @param x Horizontal spacing.
+ * @param y Vertical spacing.
  */
-void func_0023CE60(FieldObject23CE80* object, float first, float second)
+void set_grid_spacing(FieldGridSizeView* object, float x, float y)
 {
-    object->unkFC = first;
-    object->unk100 = second;
+    object->x_spacing = x;
+    object->y_spacing = y;
 }
 
 /**
  * @brief Set the grid's origin.
  * @param object Grid to update.
- * @param first Origin x.
- * @param second Origin y.
+ * @param x Origin x.
+ * @param y Origin y.
  */
-void func_0023CE70(FieldObject23CEB0* object, float first, float second)
+void set_grid_origin(FieldGridSelectorView* object, float x, float y)
 {
-    object->unkF4 = first;
-    object->unkF8 = second;
+    object->origin_x = x;
+    object->origin_y = y;
 }
 
 /**
@@ -1070,36 +1076,36 @@ void func_0023CE70(FieldObject23CEB0* object, float first, float second)
  * @param width Column count.
  * @param height Row count.
  */
-void func_0023CE80(FieldObject23CE80* object, u8 width, u8 height)
+void set_grid_dimensions(FieldGridSizeView* object, u8 width, u8 height)
 {
     object->width = width;
     object->height = height;
-    object->count = object->width * object->height - 1;
+    object->last_index = object->width * object->height - 1;
 }
 
 /**
- * @brief Set the grid's byte at 0xAD.
+ * @brief Show or hide the grid's cursor.
  * @param object Grid to update.
- * @param value New value.
+ * @param visible Nonzero to show it.
  */
-void func_0023CEA0(FieldGridSelector* object, u32 value)
+void set_grid_visible(FieldGridSelector* object, u32 visible)
 {
-    object->unkad = value;
+    object->unkad = visible;
 }
 
 /**
  * @brief Set the grid's origin and jump to it.
  * @param object Grid to update.
- * @param first Origin x.
- * @param second Origin y.
- * @return The jump's result.
+ * @param x Horizontal origin.
+ * @param y Vertical origin.
+ * @return Always 1.
  */
-s32 func_0023CEB0(FieldObject23CEB0* object, float first, float second)
+s32 snap_grid_to(FieldGridSelectorView* object, float x, float y)
 {
-    object->unkF4 = first;
-    object->unkF8 = second;
-    object->unkC0 = object->unkF4;
-    object->unkC4 = second;
+    object->origin_x = x;
+    object->origin_y = y;
+    object->cursor_x = object->origin_x;
+    object->cursor_y = y;
     object->unkE5 = 1;
     object->unkAE = 1;
     return 1;
@@ -1108,87 +1114,87 @@ s32 func_0023CEB0(FieldObject23CEB0* object, float first, float second)
 /**
  * @brief Jump to the current cell's position.
  * @param object Grid to update.
- * @return The jump's result.
+ * @return Always 1.
  */
-s32 func_0023CEE0(FieldObject23CEB0* object)
+s32 snap_grid_to_cell(FieldGridSelectorView* object)
 {
     s32 width = object->width;
-    s32 count = object->count;
-    float second = object->unkF8 + object->unk100 * (float)(count / width);
-    float first = object->unkF4 + object->unkFC * (float)(count % width);
-    object->unkC0 = first;
-    object->unkC4 = second;
+    s32 count = object->index;
+    float second = object->origin_y + object->y_spacing * (float)(count / width);
+    float first = object->origin_x + object->x_spacing * (float)(count % width);
+    object->cursor_x = first;
+    object->cursor_y = second;
     object->unkE5 = 1;
     object->unkAE = 1;
     return 1;
 }
 
 /**
- * @brief Set the movement step, select a cell and move to it.
+ * @brief Place the grid's origin at an offset from the cursor, select a cell when positive, and jump to it.
  * @param object Grid to update.
- * @param value Cell to select.
- * @param first_delta Horizontal step.
- * @param second_delta Vertical step.
- * @return The move's result.
+ * @param index Cell to select; zero or less keeps the current one.
+ * @param offset_x Horizontal offset from the cursor.
+ * @param offset_y Vertical offset from the cursor.
+ * @return Always 1.
  */
-s32 func_0023CF50(FieldObject23CEB0* object, s16 value, float first_delta, float second_delta)
+s32 position_grid(FieldGridSelectorView* object, s16 index, float offset_x, float offset_y)
 {
     s32 width;
     s32 count;
     float second;
     float first;
-    object->unk104 = first_delta;
-    object->unk108 = second_delta;
-    object->unkF4 = first_delta + object->unkC0;
-    object->unkF8 = 16.0f + (second_delta + object->unkC4);
+    object->offset_x = offset_x;
+    object->offset_y = offset_y;
+    object->origin_x = offset_x + object->cursor_x;
+    object->origin_y = 16.0f + (offset_y + object->cursor_y);
 
-    if (value > 0)
+    if (index > 0)
     {
-        object->count = value;
-        object->unk114 = object->count + object->unk110 * object->width;
+        object->index = index;
+        object->selected = object->index + object->row_count * object->width;
     }
 
     width = object->width;
-    count = object->count;
-    second = object->unkF8 + object->unk100 * (float)(count / width);
-    first = object->unkF4 + object->unkFC * (float)(count % width);
-    object->unkC0 = first;
-    object->unkC4 = second;
+    count = object->index;
+    second = object->origin_y + object->y_spacing * (float)(count / width);
+    first = object->origin_x + object->x_spacing * (float)(count % width);
+    object->cursor_x = first;
+    object->cursor_y = second;
     object->unkE5 = 1;
     object->unkAE = 1;
     return 1;
 }
 
 /**
- * @brief Reset the grid's state and positions.
- * @param object Grid to reset.
- * @param first_float First position value.
- * @param second_float Second position value.
+ * @brief Clear the grid layout, start the cursor at a position and queue it for display.
+ * @param object Grid to initialize.
+ * @param x Cursor's horizontal position.
+ * @param y Cursor's vertical position.
  */
-void func_0023D020(FieldObject23D020* object, float first_float, float second_float)
+void init_grid_selector(FieldGridLayoutView* object, float x, float y)
 {
-    object->unkF0 = 0;
-    object->unkF1 = 0;
-    object->unkF2 = 0;
-    object->unkF3 = 0;
-    object->unkF4 = -128.0f;
-    object->unkF8 = -128.0f;
-    object->unkFC = 0;
-    object->unk100 = 0;
-    object->unk10C = 0;
+    object->width = 0;
+    object->height = 0;
+    object->layout = GRID_LAYOUT_LIST;
+    object->move_result = GRID_MOVE_DONE;
+    object->origin_x = CURSOR_PARK_POSITION;
+    object->origin_y = CURSOR_PARK_POSITION;
+    object->x_spacing = 0;
+    object->y_spacing = 0;
+    object->last_index = 0;
     object->unk10E = 0;
-    object->unk110 = 0;
-    object->unk112 = 0;
-    object->unk114 = 0;
-    object->unk116 = 0;
+    object->row_count = 0;
+    object->index = 0;
+    object->selected = 0;
+    object->max_scroll = 0;
     object->unk118 = 1;
-    object->unk119 = 1;
-    object->unk11A = 0;
-    object->unk126 = 0;
-    object->unk124 = 0;
-    object->unk12C = 0;
-    object->unk128 = 0;
-    reinterpret_cast<LibSelectionCursor*>(object)->init(1, 0, 0, first_float, second_float, 0.0f);
+    object->wrap = 1;
+    object->short_last_row = 0;
+    object->saved_rows = 0;
+    object->saved_columns = 0;
+    object->saved_y_spacing = 0;
+    object->saved_x_spacing = 0;
+    reinterpret_cast<LibSelectionCursor*>(object)->init(1, 0, 0, x, y, 0.0f);
     lib_queue_display_object(g_field_runtime, (LibTransformOwner*)object);
 }
 
@@ -1207,16 +1213,16 @@ FieldGridSelector::~FieldGridSelector()
 #pragma pop
 
 /** @brief Follow the target text while tracking is enabled. */
-void FieldClass153170::func_00413D20()
+void FieldTextUnderline::func_00413D20()
 {
-    if (unk5c)
+    if (tracking)
     {
         follow_target(this);
     }
 }
 
 /** @brief Do nothing; the grid marker only moves when told to. */
-void FieldObject23BE00::func_00413D20()
+void FieldGridUnderline::func_00413D20()
 {
 }
 
@@ -1224,13 +1230,13 @@ void FieldObject23BE00::func_00413D20()
  * @brief Report this object's default list kind.
  * @return Always 4.
  */
-s32 FieldClass153270::get_default_list_kind()
+s32 FieldCursorParker::get_default_list_kind()
 {
     return 4;
 }
 
 /** @brief Destroy the cursor, detach this object and add it to the resident release queue. */
-void FieldClass153270::release()
+void FieldCursorParker::release()
 {
     cursor->destroy();
     lib_object_detach_owner(this);
@@ -1242,7 +1248,7 @@ void FieldClass153270::release()
  * @param count Number of nodes to skip.
  * @return The node, or null past the end.
  */
-FieldCoordinateNode* FieldCoordinateNodes::func_0023D310(s32 count)
+FieldCoordinateNode* FieldCoordinateNodes::node_at(s32 count)
 {
     FieldCoordinateNode* node = first->next;
     s32 i;
@@ -1268,9 +1274,10 @@ void FieldSteppedGridSelector::destroy()
 }
 
 /**
- * @brief Step the value in a direction, within its limit.
- * @param direction Direction to step in.
- * @return The step's result.
+ * @brief Move the grid selection, then step the value down on an up move or a scroll back, and up on a down move or a
+ * scroll forward, within its limit.
+ * @param direction FieldSelectionDirection to move in.
+ * @return The grid's FieldGridMoveResult, or GRID_MOVE_BLOCKED when the value is already at its limit.
  */
 s16 FieldSteppedGridSelector::process_direction(s16 direction)
 {
@@ -1279,17 +1286,17 @@ s16 FieldSteppedGridSelector::process_direction(s16 direction)
 
     switch (direction)
     {
-    case 0:
+    case SELECTION_UP:
         if (current == 0)
         {
-            return 1;
+            return GRID_MOVE_BLOCKED;
         }
 
         break;
-    case 1:
+    case SELECTION_DOWN:
         if (limit == current)
         {
-            return 1;
+            return GRID_MOVE_BLOCKED;
         }
 
         break;
@@ -1299,31 +1306,31 @@ s16 FieldSteppedGridSelector::process_direction(s16 direction)
 
     switch (result)
     {
-    case 2:
+    case GRID_MOVE_SCROLLED_BACK:
         if (value > 0)
         {
             value -= step;
         }
 
         break;
-    case 3:
+    case GRID_MOVE_SCROLLED_FORWARD:
         if (value <= limit)
         {
             value += step;
         }
 
         break;
-    case 0:
+    case GRID_MOVE_DONE:
         switch (direction)
         {
-        case 0:
+        case SELECTION_UP:
             if (value > 0)
             {
                 value -= step;
             }
 
             break;
-        case 1:
+        case SELECTION_DOWN:
             if (value <= limit)
             {
                 value += step;
@@ -1333,7 +1340,7 @@ s16 FieldSteppedGridSelector::process_direction(s16 direction)
         }
 
         break;
-    case 1:
+    case GRID_MOVE_BLOCKED:
         break;
     }
 

@@ -13,7 +13,10 @@ struct LibObject174F20;
 
 extern LibDisplayManager* g_scene_display_manager;
 
-/** Retained field attachment with a context callback; it owns a level table and its display objects. */
+/**
+ * Drop chain panel: counts item drops while a chain timer runs, shows the count and the remaining time, and gives a
+ * reward from the 'ITEM' table when the chain ends.
+ */
 class FieldItemPanel : public FieldListObject, public FieldCallback
 {
     public:
@@ -41,7 +44,7 @@ class FieldItemPanel : public FieldListObject, public FieldCallback
         virtual void update();
 
         /**
-         * @brief Clear the display object at offset 0x20.
+         * @brief Forget the reward message window once it closes.
          * @param arg Unused.
          */
         virtual void on_notify(void* arg);
@@ -50,62 +53,62 @@ class FieldItemPanel : public FieldListObject, public FieldCallback
         void release_lib_container();
 
         /**
-         * @brief Pick a random entry pair from the level table.
-         * @param first Receives the entry's first value.
-         * @param second Receives the entry's second value.
-         * @param level Level to look up; the first group above it is used, or the last group.
-         * @return One when an entry was picked; zero without a table.
+         * @brief Pick a random reward for a chain length from the reward table.
+         * @param flag Receives the reward's game flag.
+         * @param message Receives the reward's text key.
+         * @param level Chain length; the first group whose threshold is above it is used, or the last group.
+         * @return One when a reward was picked; zero without a table.
          */
-        s32 func_002D1DE0(u32* first, s32* second, s32 level);
+        s32 pick_reward(u32* flag, s32* message, s32 level);
 
-        /** @brief Load the level table resource. */
+        /** @brief Load the reward table resource. */
         void load_level_table();
 
-        /** @brief Set flag 3 on the attached field object. */
-        void func_002D2020();
+        /** @brief Make the action prompt skip its effect. */
+        void skip_prompt_effect();
 
-        /** @brief Release the retained objects and reset the timer. */
+        /** @brief Release the model and draw buffer and delay the next update. */
         void release_retained_objects();
 
         /**
-         * @brief Record the flag and the context's current value, and reset the timer.
-         * @param flag New value of flag 0.
+         * @brief Note a map load: end the chain when the flag turns on, remember the map and delay the next update.
+         * @param flag Load option 0x40 of the new map.
          */
-        void func_002D2210(s32 flag);
+        void on_map_load(s32 flag);
 
         /**
-         * @brief Create and register a FieldItemDrop at a position.
-         * @param position Position for the new object.
+         * @brief Drop an item at a position, count it and restart the chain timer.
+         * @param position Position for the dropped item.
          * @return One when it was created; zero without a table or on allocation failure.
          */
         s32 spawn_item_drop(const FieldVec4A* position);
 
-        /** @brief Step the resident entry's timer down by three, to no less than one. */
+        /** @brief Step the chain timer down by three, to no less than one. */
         void step_timer();
 
-        /** @brief Clear the resident entry's timer state and reset the angle. */
+        /** @brief End the drop chain and hide the panel. */
         void reset_timer();
 
         u32 unk18;
         u16* table;
-        FieldRisingMessageWindow* unk20;
-        float unk24;
-        float unk28;
-        float unk2c;
+        FieldRisingMessageWindow* reward_window;
+        float resume_delay;
+        float slide_x;
+        float linger_time;
         s32 texture_index;
-        s32 unk34;
-        s32 unk38;
+        s32 map_index;
+        s32 previous_map_index;
         s32 shown_count;
         LibDrawBuffer* draw_buffer;
         LibModel* model;
-        FieldActionPrompt* unk48;
+        FieldActionPrompt* action_prompt;
         LibContainer* container;
         LibObject174F20* number;
-        s8 unk54;
+        s8 map_area;
         u8 unk55_0 : 1;
-        u8 unk55_1 : 1;
-        u8 unk55_2 : 1;
-        u8 unk55_3 : 1;
+        u8 buffer_attached : 1;
+        u8 model_hidden : 1;
+        u8 widgets_created : 1;
         u8 unk55_4_7 : 4;
 };
 

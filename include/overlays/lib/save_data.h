@@ -65,7 +65,7 @@ typedef struct LibSealedRecord
 
     u8 unk00;
     u16 unk02;
-    u32 unk04;
+    u32 encoded_encounters;
     u32 unk08;
     u32 unk0C;
     u32 unk10;
@@ -333,8 +333,8 @@ struct LibSystemSettings
     u8 unk27;
     u8 difficulty;
     u8 unk29[3];
-    u32 unk2C;
-    u32 unk30;
+    u32 encoded_play_time;
+    u32 encoded_encounters;
     u32 encoded_fol;
     u32 unk38;
     u32 unk3C;
@@ -343,7 +343,7 @@ struct LibSystemSettings
     u16 key;
     LibFactorCounts factor_counts;
     LibSealedRecord sealed_record;
-    u32 unk188;
+    u32 save_id;
     u8 widescreen;
     u8 unk18D;
     u8 sound_output;

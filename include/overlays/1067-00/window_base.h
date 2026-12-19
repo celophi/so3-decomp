@@ -4,194 +4,210 @@
 #include "types.h"
 #include "overlays/1067-00/menu_manager.h"
 
+/** Widget lists picked by a window's show/hide mask. */
+enum
+{
+    WINDOW_LIST_PANELS = 0x1,
+    WINDOW_LIST_TEXTS = 0x2,
+    WINDOW_LIST_GRIDS = 0x4,
+    WINDOW_LIST_NUMBERS = 0x8,
+    WINDOW_LIST_LABELS = 0x10,
+    WINDOW_LIST_MARKERS = 0x20,
+    WINDOW_LIST_IMAGES = 0x40,
+    WINDOW_LIST_ALL = 0x7F
+};
+
 struct FieldBytePtr10;
-class FieldClass15AE70;
+class FieldMenuWindow;
 struct FieldObjectCE8D0;
 class LibContainer;
 
 /**
- * @brief Store a byte in the selected object when present.
- * @param object Receiver containing the selected object.
- * @param value Value whose low byte is stored.
+ * @brief Show or hide the window's container (the window's slot 0x20 implementation).
+ * @param object Window whose container is updated.
+ * @param value Visibility flag; its low byte is stored.
  */
 void func_002CE510(FieldBytePtr10* object, u32 value);
 
 /**
- * @brief Create and configure the window's nested display container.
- * @param object Field window receiver.
- * @param associated Full resource source word.
- * @param first First container configuration value.
- * @param second Second container configuration value.
- * @param third Third container configuration value.
- * @param x Horizontal coordinate.
- * @param y Vertical coordinate.
- * @param z Third coordinate.
- * @return One when the container is present and the source word is nonzero, otherwise zero.
+ * @brief Create the window's container with the given settings (direct call to the slot 0x14 implementation).
+ * @param object Window receiving the container.
+ * @param associated Resource slot the window's widgets are created from.
+ * @param first Container transform code.
+ * @param second Container byte setting.
+ * @param third Container word setting.
+ * @param x Horizontal position.
+ * @param y Vertical position.
+ * @param z Depth.
+ * @return One when the container exists and the slot is nonzero, otherwise zero.
  */
-s32 func_002CE760(FieldClass15AE70* object, u32 associated, s32 first, s32 second, s32 third, float x, float y, float z);
+s32 func_002CE760(FieldMenuWindow* object, u32 associated, s32 first, s32 second, s32 third, float x, float y, float z);
 
 /**
- * @brief Create a nested display and initialize it with the resource source word and coordinates.
- * @param object Receiver that owns the nested display.
- * @param associated Full resource source word.
- * @param x Horizontal coordinate.
- * @param y Vertical coordinate.
- * @param code Value forwarded to the nested display initializer.
- * @return One when the nested display is present and the source word is nonzero, or zero otherwise.
+ * @brief Create the window's container with default settings (direct call to the slot 0x10 implementation).
+ * @param object Window receiving the container.
+ * @param associated Resource slot the window's widgets are created from.
+ * @param x Horizontal position.
+ * @param y Vertical position.
+ * @param code Container transform code.
+ * @return One when the container exists and the slot is nonzero, otherwise zero.
  */
 s32 func_002CE8D0(FieldObjectCE8D0* object, u32 associated, float x, float y, s32 code);
 
-/** Partial interface of Field's window base, primary vtable 0x15AE70 (destructor in Field). */
-class FieldClass15AE70 : public FieldObjectRoot
+/**
+ * Base of the menu windows: a container of widgets created from a resource slot, the widget lists that own them, and
+ * the hooks the menu manager calls for each button.
+ */
+class FieldMenuWindow : public FieldObjectRoot
 {
 public:
     /** Construct the window base and its members (out of line in Field). */
-    FieldClass15AE70();
+    FieldMenuWindow();
 
-    virtual ~FieldClass15AE70();
+    virtual ~FieldMenuWindow();
 
     // Placeholder virtuals in their vtable order (byte offset in the name); only
     // their positions are known.
-    /** @brief Release the grid displays and container, then queue the window for removal. */
+    /** @brief Destroy the window's grids, steppers and container, then queue the window for release. */
     virtual void func_slot0c();
 
     /**
-     * @brief Create the nested display at the supplied coordinates.
-     * @param associated Full resource source word.
-     * @param x Horizontal coordinate.
-     * @param y Vertical coordinate.
-     * @param code Nested display initializer code.
-     * @return One when the nested display is present and the source word is nonzero, or zero otherwise.
+     * @brief Create the window's container with default settings and remember the resource slot.
+     * @param associated Resource slot the window's widgets are created from.
+     * @param x Horizontal position.
+     * @param y Vertical position.
+     * @param code Container transform code.
+     * @return One when the container exists and the slot is nonzero, otherwise zero.
      */
     virtual s32 func_slot10(u32 associated, float x, float y, s32 code);
 
     /**
-     * @brief Create the nested container with the supplied modes and coordinates.
-     * @param associated Full resource source word.
-     * @param first First container mode.
-     * @param second Second container mode.
-     * @param third Third container mode.
-     * @param x Horizontal coordinate.
-     * @param y Vertical coordinate.
-     * @param z Third transform coordinate.
-     * @return One when the container is present and the source word is nonzero, or zero otherwise.
+     * @brief Create the window's container with the given settings and remember the resource slot.
+     * @param associated Resource slot the window's widgets are created from.
+     * @param first Container transform code.
+     * @param second Container byte setting.
+     * @param third Container word setting.
+     * @param x Horizontal position.
+     * @param y Vertical position.
+     * @param z Depth.
+     * @return One when the container exists and the slot is nonzero, otherwise zero.
      */
     virtual s32 func_slot14(u32 associated, s32 first, s32 second, s32 third, float x, float y, float z);
 
     /**
-     * @brief Set display flags on the selected window lists.
-     * @param flag Flag word forwarded to grids; its low byte updates other displays.
-     * @param list_mask List groups selected by bits 0 through 6.
+     * @brief Show or hide the widgets in the selected widget lists.
+     * @param flag Visibility flag; grids get the full word, the other widgets its low byte.
+     * @param list_mask WINDOW_LIST_* bits selecting the lists.
      */
     virtual void func_slot18(u32 flag, u32 list_mask);
 
     /**
-     * @brief Store the byte state and halfword flags.
-     * @param code Byte state code.
-     * @param flags Halfword state flags.
+     * @brief Lock the window's input and ask the menu manager to switch menus.
+     * @param code Menu to switch to (a FieldMenuId).
+     * @param flags Argument for the new menu, or a FieldMenuArgument value.
      */
     virtual void set_state(u8 code, u16 flags);
 
     /**
-     * @brief Set the nested display byte flag.
-     * @param flag Flag value.
+     * @brief Show or hide the window's container.
+     * @param flag Visibility flag.
      */
     virtual void func_slot20(u32 flag);
 
     /**
-     * @brief Store the window control byte.
-     * @param value Control value.
+     * @brief Lock or unlock the window's input.
+     * @param value Nonzero to lock.
      */
     virtual void func_slot24(u8 value);
 
     /**
-     * @brief Read the window control byte.
-     * @return Control value.
+     * @brief Return whether the window's input is locked.
+     * @return Nonzero while locked (a menu switch is pending).
      */
     virtual u8 func_slot28();
 
     /**
-     * @brief Store the byte state code.
-     * @param value State code.
+     * @brief Store the menu to switch to.
+     * @param value FieldMenuId, or zero for none.
      */
     virtual void func_slot2c(u8 value);
 
     /**
-     * @brief Read the byte state code.
-     * @return State code.
+     * @brief Return the menu the window asks to switch to.
+     * @return FieldMenuId, or zero for none.
      */
     virtual u8 func_slot30();
 
     /**
-     * @brief Store the halfword state flags.
-     * @param value State flags.
+     * @brief Store the argument for the next menu.
+     * @param value Menu argument.
      */
     virtual void func_slot34(u16 value);
 
     /**
-     * @brief Read the halfword state flags.
-     * @return State flags.
+     * @brief Return the argument for the next menu.
+     * @return Menu argument, or a FieldMenuArgument value.
      */
     virtual u16 func_slot38();
 
     /**
-     * @brief Return the final window in the associated-window chain.
-     * @return Last window, including this window when it has no association.
+     * @brief Follow the parent-window chain to its root.
+     * @return Outermost parent, or this window when it has no parent.
      */
     virtual void* func_slot3c();
 
     /**
-     * @brief Store the associated window pointer.
-     * @param associated Pointer to store.
+     * @brief Store the parent window.
+     * @param associated Parent window.
      */
     virtual void func_slot40(void* associated)
     {
-        unk98 = associated;
+        parent_window = associated;
     }
 
     /**
-     * @brief Return the associated window pointer.
-     * @return Stored pointer.
+     * @brief Return the parent window.
+     * @return Parent window, or null.
      */
     virtual void* func_slot44()
     {
-        return unk98;
+        return parent_window;
     }
 
     /**
-     * @brief Store the alternate window pointer.
-     * @param associated Pointer to store.
+     * @brief Store the next window.
+     * @param associated Next window.
      */
     virtual void func_slot48(void* associated);
 
     /**
-     * @brief Return the alternate associated window.
-     * @return Stored pointer.
+     * @brief Return the next window.
+     * @return Next window, or null.
      */
     virtual void* func_slot4c();
 
     /**
-     * @brief Store the opaque source word.
-     * @param value Word to store.
+     * @brief Store the resource slot the window's widgets are created from.
+     * @param value Resource slot.
      */
     virtual void func_slot50(u32 value);
 
     /**
-     * @brief Return the stored resource source word.
-     * @return Stored word.
+     * @brief Return the resource slot the window's widgets are created from.
+     * @return Resource slot.
      */
     virtual u32 func_slot54();
 
     /**
-     * @brief Return the nested display container.
-     * @return Stored container.
+     * @brief Return the window's container.
+     * @return Container holding the window's widgets.
      */
     virtual LibContainer* func_slot58();
 
     virtual void func_slot5c();
 
     /**
-     * @brief Set the window message by signed text key.
+     * @brief Show a help line.
      * @param text_key Message key or relative index.
      */
     virtual void func_slot60(s32 text_key);
@@ -268,29 +284,29 @@ public:
 
     virtual void func_slotf0();
 
-    u32 unk04;
-    u8 unk08;
+    u32 resource_slot;
+    u8 next_menu;
     u8 unk09;
-    u16 unk0a;
-    u8 unk0c;
-    u8 unk0d;
+    u16 menu_argument;
+    u8 input_locked;
+    u8 direction_presses;
     u8 unk0e[2];
-    LibContainer* unk10;
-    FieldClass15AF68 unk14;
-    FieldClass15AF78 unk20;
-    FieldClass15AF88 unk2c;
-    FieldClass15AF98 unk38;
-    FieldClass15AFA8 unk44;
+    LibContainer* window_container;
+    FieldWindowPanelList panels;
+    FieldWindowScissorList scissors;
+    FieldWindowTextList texts;
+    FieldWindowNumberList numbers;
+    FieldWindowLabelList string_labels;
     FieldClass15AFB8 unk50;
-    FieldClass15AFC8 unk5c;
+    FieldWindowImageList images;
     FieldClass15AFD8 unk68;
-    FieldClass15AFE8 unk74;
-    FieldClass15AFF8 unk80;
-    FieldClass15B008 unk8c;
-    void* unk98;
-    void* unk9c;
-    float unka0;
-    float unka4;
+    FieldWindowGridList grids;
+    FieldWindowStepperList steppers;
+    FieldWindowMarkerList markers;
+    void* parent_window;
+    void* next_window;
+    float container_x;
+    float container_y;
 };
 
 #endif

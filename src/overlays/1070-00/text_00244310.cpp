@@ -9,7 +9,7 @@ void func_4F87D0(void);
 
 void func_0025A770(void* target, u16 value);
 
-void field_context_apply_entry_value(void* target, u32 key, s32 value);
+void start_map_animation(void* target, u32 key, s32 value);
 
 s32 func_0025C620(void* object);
 
@@ -978,7 +978,7 @@ void FieldScriptCommandState::write_script_variable(s32 key, u32 value)
 
     if (key == 0xFFFF)
     {
-        unk424 = value;
+        result = value;
         return;
     }
 
@@ -987,16 +987,16 @@ void FieldScriptCommandState::write_script_variable(s32 key, u32 value)
     switch (key & 0xF000)
     {
     case 0:
-        unk428[key & 0xFFF] = value;
+        variables[key & 0xFFF] = value;
         break;
     case 0x1000:
-        values->unk188[key & 0xFFF] = value;
+        values->global_variables[key & 0xFFF] = value;
         break;
     case 0x2000:
     case 0x3000:
     case 0x4000:
         index = (key & 0xFFFF) - 0x2000;
-        values->unk04[index / 8] = (values->unk04[index / 8] & ~(1 << (index % 8))) | ((value != 0) << (index % 8));
+        values->flags[index / 8] = (values->flags[index / 8] & ~(1 << (index % 8))) | ((value != 0) << (index % 8));
         break;
     case 0x5000:
         flag = key & 0xFFF;
@@ -1179,7 +1179,7 @@ s32 func_0024C130(void* object)
     u32 key = current[0];
     s32 value = (*cursor)[0];
     void* target = *(void**)((u8*)D_001B64B0->context->unk08 + 0xDC);
-    field_context_apply_entry_value(target, key, value);
+    start_map_animation(target, key, value);
     return 1;
 }
 
@@ -1290,7 +1290,7 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00244310", func_0024DB
  */
 s32 FieldScriptCommandState::assign_party_slots()
 {
-    u32* slots = unk428;
+    u32* slots = variables;
     LibCharacterRecord* records = (LibCharacterRecord*)resident_find_entry(resident_get_entry_table(resident_get_system()), 2);
 
     for (s32 i = 0; i < 3; i++)
@@ -1488,13 +1488,13 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00244310", func_002514
 /**
  * @brief Read the loader's buffers through its record handler, then free the buffer table.
  * @param record Request whose buffer is read.
- * @param unused Second argument for func_00259700.
- * @param flag Flag argument for func_00259700.
+ * @param unused Second argument for install_archive_blocks.
+ * @param flag Flag argument for install_archive_blocks.
  */
 void FieldLoader::read_buffers(FieldSceneResourceRequest* record, u32 unused, u8 flag)
 {
     read_record_buffers(record, 0, 1);
-    func_00259700((void*)record->buffer_address(), unused, flag, 0);
+    install_archive_blocks((void*)record->buffer_address(), unused, flag, 0);
     delete[] buffers;
     buffers = 0;
 }

@@ -30,7 +30,7 @@ public:
      */
     virtual const LibVector4* get_bounding_sphere();
 
-    LibVector4 unk120;
+    LibVector4 bounding_sphere;
 };
 
 #endif

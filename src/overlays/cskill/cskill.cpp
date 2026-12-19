@@ -205,7 +205,7 @@ typedef struct SkillVector4
 struct SkillCharacterEquipment;
 
 /** Selected spell description, mastery, and MP expenditure. */
-struct SkillSymbologyHelpWindow : public FieldClass15AE70
+struct SkillSymbologyHelpWindow : public FieldMenuWindow
 {
     /** @brief Initialize the window links and display state. */
     SkillSymbologyHelpWindow();
@@ -229,7 +229,7 @@ struct SkillSymbologyHelpWindow : public FieldClass15AE70
 };
 
 /** Partial symbology character display with name, MP, and character navigation. */
-struct SkillSymbologyCharacterWindow : public FieldClass15AE70
+struct SkillSymbologyCharacterWindow : public FieldMenuWindow
 {
     /** @brief Initialize the window links and display state. */
     SkillSymbologyCharacterWindow();
@@ -268,7 +268,7 @@ struct SkillSymbologyCharacterWindow : public FieldClass15AE70
 };
 
 /** Resource window owning the paired resource displays. */
-struct SkillResourceWindow : FieldClass15AE70
+struct SkillResourceWindow : FieldMenuWindow
 {
     /** @brief Initialize the window and clear its initial state. */
     SkillResourceWindow()
@@ -293,7 +293,7 @@ struct SkillResourceWindow : FieldClass15AE70
 };
 
 /** Message window associated with the status display. */
-struct SkillStatusMessageWindow : FieldClass15AE70
+struct SkillStatusMessageWindow : FieldMenuWindow
 {
     /** @brief Initialize the window and clear its initial state. */
     SkillStatusMessageWindow()
@@ -318,7 +318,7 @@ struct SkillStatusMessageWindow : FieldClass15AE70
 };
 
 /** Message window associated with the mode display. */
-struct SkillModeMessageWindow : FieldClass15AE70
+struct SkillModeMessageWindow : FieldMenuWindow
 {
     /** @brief Initialize the window and clear its initial state. */
     SkillModeMessageWindow()
@@ -345,7 +345,7 @@ struct SkillModeMessageWindow : FieldClass15AE70
 struct SkillStatusAttachment;
 
 /** Detailed tactical settings with Aura and Damage Conversion grids. */
-struct SkillTacticalDetailWindow : public FieldClass15AE70
+struct SkillTacticalDetailWindow : public FieldMenuWindow
 {
     /** @brief Initialize both detail grids, the conversion labels and empty selection state. */
     SkillTacticalDetailWindow();
@@ -395,8 +395,8 @@ struct SkillTacticalDetailWindow : public FieldClass15AE70
 
     FieldGridSelector* aura_grid;
     FieldGridSelector* conversion_grid;
-    FieldObject23BE00* aura_cursor;
-    FieldObject23BE00* conversion_cursor;
+    FieldGridUnderline* aura_cursor;
+    FieldGridUnderline* conversion_cursor;
     s16 mode;
     u8 unkba[2];
     FieldRecordSelection* records;
@@ -418,7 +418,7 @@ struct SkillTacticalDetailWindow : public FieldClass15AE70
 };
 
 /** Mode window with its selection, positions, display lists, and row values. */
-struct SkillModeSelection : public FieldClass15AE70
+struct SkillModeSelection : public FieldMenuWindow
 {
     /**
      * @brief Initialize the mode rows, owned list, and controller link.
@@ -495,7 +495,7 @@ struct SkillModeSelection : public FieldClass15AE70
     FieldGridSelector* selection;
     SkillVector4 name_column_position;
     SkillVector4 cp_column_position;
-    FieldObject23B950* selection_marker;
+    FieldTextUnderlineView* selection_marker;
     FieldRecordSelection* record_selection;
     u32 unke0;
     s16 mode;
@@ -520,7 +520,7 @@ struct SkillModeSelection : public FieldClass15AE70
     SkillController* owner;
 };
 /** Partial window with a grid-choice callback after its Field virtual interface. */
-struct SkillGridChoice : public FieldClass15AE70
+struct SkillGridChoice : public FieldMenuWindow
 {
     /** @brief Initialize an empty grid choice with no selected entry. */
     SkillGridChoice();
@@ -575,7 +575,7 @@ struct SkillGridChoice : public FieldClass15AE70
     s16 selected;
 };
 
-struct SkillSecondarySelection : FieldClass15AE70
+struct SkillSecondarySelection : FieldMenuWindow
 {
     /** @brief Initialize the window and clear its initial state. */
     SkillSecondarySelection()
@@ -652,14 +652,14 @@ struct SkillSecondarySelection : FieldClass15AE70
     u8 state;
     u8 unkb7;
     SkillCharacterWindow* status;
-    FieldObject23BE00* cursor;
+    FieldGridUnderline* cursor;
     SkillStatusSkillWindow* status_skills;
     SkillBattleSetupWindow* status_rows;
     SkillTacticalWindow* mode_query;
 };
 
 /** HP, MP, Attack, and Defense skill levels and next-level SP costs. */
-struct SkillStatusSkillWindow : public FieldClass15AE70
+struct SkillStatusSkillWindow : public FieldMenuWindow
 {
     /** @brief Initialize the window links and display state. */
     SkillStatusSkillWindow();
@@ -710,14 +710,14 @@ struct SkillStatusSkillWindow : public FieldClass15AE70
 
     FieldRecordSelection* records;
     FieldGridSelector* selection;
-    FieldClass15AE70* message;
+    FieldMenuWindow* message;
     SkillCharacterWindow* status;
     float row_spacing;
     float first_row_y;
     LibTextWidget* level_heading;
     LibTextWidget* next_level_heading;
     LibClass172870* heading_separator;
-    FieldObject23BE00* cursor;
+    FieldGridUnderline* cursor;
     LibObject174F20* skill_levels[4];
     LibObject174F20* next_level_costs[4];
     LibTextWidget* max_level_labels[4];
@@ -728,7 +728,7 @@ struct SkillStatusSkillWindow : public FieldClass15AE70
 struct SkillRuntimeCallbacks
 {
     u8 unk00[0x14];
-    FieldClass153E30* controller;
+    FieldMenuController* controller;
     u8 unk18[2];
     u16 menu_kind;
 };
@@ -765,7 +765,7 @@ typedef struct SkillPairListNode
     }
 } SkillPairListNode;
 
-typedef struct SkillCharacterWindow : public FieldClass15AE70
+typedef struct SkillCharacterWindow : public FieldMenuWindow
 {
     /**
      * @brief Initialize the status display and controller link.
@@ -893,7 +893,7 @@ struct SkillCoordinateSelector : public LibClass175030
 };
 
 /** Options window with a selector and its owned display list. */
-struct SkillOptionsWindow : public FieldClass15AE70
+struct SkillOptionsWindow : public FieldMenuWindow
 {
     /** @brief Initialize an empty options window and its display list. */
     SkillOptionsWindow();
@@ -1009,7 +1009,7 @@ struct SkillHpMpGaugeDrawer : public FieldPacketBuilder
 };
 
 /** Tactical skill selection with character links, row modes, and saved character rows. */
-typedef struct SkillTacticalWindow : public FieldClass15AE70
+typedef struct SkillTacticalWindow : public FieldMenuWindow
 {
     /** @brief Initialize tactical row positions, character links, and selection state. */
     SkillTacticalWindow();
@@ -1082,7 +1082,7 @@ typedef struct SkillTacticalWindow : public FieldClass15AE70
     float row_spacing;
     FieldRecordSelection* records;
     SkillTacticalPromptWindow* attachment;
-    FieldObject23BE00* cursor;
+    FieldGridUnderline* cursor;
     u8 active;
     u8 unkd1[3];
     s32 character_rows[12];
@@ -1163,7 +1163,7 @@ typedef struct ListItem0035CCE0
 } ListItem0035CCE0;
 
 /** Spell selection grid with two columns and 30 scrolling spell entries. */
-typedef struct SkillSymbologyWindow : public FieldClass15AE70
+typedef struct SkillSymbologyWindow : public FieldMenuWindow
 {
     /** @brief Initialize the window links and display state. */
     SkillSymbologyWindow();
@@ -1243,7 +1243,7 @@ typedef struct SkillSymbologyWindow : public FieldClass15AE70
     LibListIndicator* scroll_indicator;
     ItemCreationOptionResourceDisplay* spell_icons[30];
     LibTextWidget* spell_labels[30];
-    FieldClass153170* cursor;
+    FieldTextUnderline* cursor;
     s32 selected;
     s32 position;
     s32 shift;
@@ -1256,7 +1256,7 @@ typedef struct ListNode0035CCE0
 } ListNode0035CCE0;
 
 /** Six battle skill slots with paired labels, CP values, and selection state. */
-typedef struct SkillBattleSetupWindow : public FieldClass15AE70
+typedef struct SkillBattleSetupWindow : public FieldMenuWindow
 {
     /**
      * @brief Initialize both display lists, the value tables and controller link.
@@ -1318,7 +1318,7 @@ typedef struct SkillBattleSetupWindow : public FieldClass15AE70
 
     SkillStatusAttachment* attachment;
     FieldGridSelector* selection;
-    FieldObject23BAB0* display;
+    FieldUnderlineRectView* display;
     float row_x;
     float row_y;
     float row_spacing;
@@ -1344,7 +1344,7 @@ typedef struct SkillBattleSetupWindow : public FieldClass15AE70
 } SkillBattleSetupWindow;
 
 /** Menu heading and help text with a delayed horizontal scroll. */
-typedef struct SkillHelpWindow : public FieldClass15AE70
+typedef struct SkillHelpWindow : public FieldMenuWindow
 {
     /** @brief Initialize the window links and help_text state. */
     SkillHelpWindow();
@@ -1388,11 +1388,11 @@ typedef struct SkillHelpWindow : public FieldClass15AE70
 } SkillHelpWindow;
 
 /** Partial storage widget embedded in the battle setup display. */
-class FieldClass159FE0 : public LibWidget
+class SkillStatusPanel : public LibWidget
 {
 public:
     /** @brief Release the widget storage and destroy its base. */
-    virtual ~FieldClass159FE0();
+    virtual ~SkillStatusPanel();
 
     /**
      * @brief Report the intrusive widget kind.
@@ -1416,10 +1416,10 @@ public:
 };
 
 /** Text widget embedded in the battle status attachment. */
-struct FieldClass15A010 : public LibTextWidget
+struct SkillStatusText : public LibTextWidget
 {
     /** @brief Release the text drawing storage and widget base. */
-    virtual ~FieldClass15A010();
+    virtual ~SkillStatusText();
 
     /** @brief Draw the text widget. */
     virtual void draw();
@@ -1454,14 +1454,14 @@ struct SkillStatusAttachment : public LibContainer
     }
 
     u32 resource_source;
-    FieldClass159FE0 panel;
+    SkillStatusPanel panel;
     u8 unk140[4];
-    FieldClass15A010 text;
+    SkillStatusText text;
     u16 fade_state;
 };
 
 /** Skill CP, Fury and HP/MP costs, with the attack damage multiplier. */
-struct SkillCostWindow : FieldClass15AE70
+struct SkillCostWindow : FieldMenuWindow
 {
     /**
      * @brief Initialize the skill cost displays and controller link.
@@ -1503,7 +1503,7 @@ struct SkillCostWindow : FieldClass15AE70
 };
 
 /** Tactical skill prompt with Yes/No state and control hints. */
-struct SkillTacticalPromptWindow : FieldClass15AE70
+struct SkillTacticalPromptWindow : FieldMenuWindow
 {
     /** @brief Initialize the window and clear its initial state. */
     SkillTacticalPromptWindow()
@@ -1601,7 +1601,7 @@ extern LibCameraContext* g_display;
  * @param flag Flag value.
  * @param lists List-selection bit mask.
  */
-void func_002CE530(FieldClass15AE70* object, u32 flag, u32 lists);
+void func_002CE530(FieldMenuWindow* object, u32 flag, u32 lists);
 
 extern u64 D_4ED330[];
 
@@ -1697,7 +1697,7 @@ static inline void refresh_owner_message(SkillController* owner)
 {
     if (owner->menu_kind == 2)
     {
-        FieldClass15AE70* window = owner->window;
+        FieldMenuWindow* window = owner->window;
 
         if (window != 0)
         {
@@ -1765,10 +1765,10 @@ static inline void set_row_message(SkillController* owner, s16 row, s32 key)
  * @param selection Grid containing the current entry index.
  * @param first_key Resource key for entry zero.
  */
-static inline void show_grid_message(FieldClass153E30* controller, FieldGridSelector* selection, s32 first_key)
+static inline void show_grid_message(FieldMenuController* controller, FieldGridSelector* selection, s32 first_key)
 {
     SkillController* owner = static_cast<SkillController*>(controller);
-    owner->window->func_slot60(selection->unk114 + first_key);
+    owner->window->func_slot60(selection->selected + first_key);
 }
 
 /**
@@ -1925,7 +1925,7 @@ static inline void set_cost_value(LibObject174F20* image, s32 value)
  */
 static inline void refresh_mode_message(SkillModeSelection* object)
 {
-    s16 selected = object->selection->unk114;
+    s16 selected = object->selection->selected;
     SkillController* owner = static_cast<SkillController*>(D_001B643C->callbacks->controller);
 
     if (owner != 0)
@@ -2249,7 +2249,7 @@ static inline s32 selection_current(FieldRecordSelection* selection)
  */
 static inline SkillCharacterEquipment* selection_equipment(FieldRecordSelection* selection)
 {
-    return static_cast<SkillCharacterEquipment*>(selection->unk04);
+    return static_cast<SkillCharacterEquipment*>(selection->equipment);
 }
 
 /**
@@ -2259,7 +2259,7 @@ static inline SkillCharacterEquipment* selection_equipment(FieldRecordSelection*
  */
 static inline SkillCharacterEquipment* selected_equipment(FieldRecordSelection* selection)
 {
-    return &static_cast<SkillCharacterEquipment*>(selection->unk04)[selection->current];
+    return &static_cast<SkillCharacterEquipment*>(selection->equipment)[selection->current];
 }
 
 /**
@@ -2666,7 +2666,7 @@ static inline void collect_tactical_rows(SkillTacticalWindow* window)
 
     for (s32 skill = 0; skill < 5; skill++)
     {
-        SkillCharacterEquipment* record = &static_cast<SkillCharacterEquipment*>(window->records->unk04)[window->records->current];
+        SkillCharacterEquipment* record = &static_cast<SkillCharacterEquipment*>(window->records->equipment)[window->records->current];
 
         if (tactical_menu_state(record, skill) != 0)
         {
@@ -2677,23 +2677,23 @@ static inline void collect_tactical_rows(SkillTacticalWindow* window)
 
     if (window->row_count != 0)
     {
-        window->selection->func_0023CE80(1, window->row_count);
+        window->selection->set_grid_dimensions(1, window->row_count);
     }
     else
     {
-        window->selection->func_0023CE80(1, 1);
+        window->selection->set_grid_dimensions(1, 1);
     }
 
     for (s32 row = 0; row < 5; row++)
     {
-        LibTextWidget* label = static_cast<LibTextWidget*>(func_0035CAE0(reinterpret_cast<SkillList*>(&window->unk2c), row)->value);
+        LibTextWidget* label = static_cast<LibTextWidget*>(func_0035CAE0(reinterpret_cast<SkillList*>(&window->texts), row)->value);
         label->visible = 0;
     }
 
     FieldGridSelector* selection = window->selection;
     selection->index = window->character_rows[character];
-    func_0023CB30(selection);
-    func_0023CEE0(reinterpret_cast<FieldObject23CEB0*>(window->selection));
+    sync_grid_selection(selection);
+    snap_grid_to_cell(reinterpret_cast<FieldGridSelectorView*>(window->selection));
 }
 
 /**
@@ -2716,7 +2716,7 @@ static inline void clear_tactical_choices(SkillTacticalWindow* window)
  */
 static inline void refresh_query_cursor(SkillTacticalWindow* object)
 {
-    if (D_001B643C->callbacks->controller->func_00261150() == object)
+    if (D_001B643C->callbacks->controller->get_focus_window() == object)
     {
         s32 opacity = object->row_count ? 128 : 0;
         LibWidget* cursor = object->cursor;
@@ -2858,198 +2858,198 @@ static inline u32 character_flags(SkillCharacterStats* record)
  * @brief Write the 8-bit field at offset 0xC.
  * @param value Value to store.
  */
-void FieldClass15AE70::func_slot24(u8 value)
+void FieldMenuWindow::func_slot24(u8 value)
 {
-    unk0c = value;
+    input_locked = value;
 }
 
 /**
  * @brief Read the 8-bit field at offset 0xC.
  * @return Field value.
  */
-u8 FieldClass15AE70::func_slot28()
+u8 FieldMenuWindow::func_slot28()
 {
-    return unk0c;
+    return input_locked;
 }
 
 /**
  * @brief Write the 8-bit field at offset 0x8.
  * @param value Value to store.
  */
-void FieldClass15AE70::func_slot2c(u8 value)
+void FieldMenuWindow::func_slot2c(u8 value)
 {
-    unk08 = value;
+    next_menu = value;
 }
 
 /**
  * @brief Read the 8-bit field at offset 0x8.
  * @return Field value.
  */
-u8 FieldClass15AE70::func_slot30()
+u8 FieldMenuWindow::func_slot30()
 {
-    return unk08;
+    return next_menu;
 }
 
 /**
  * @brief Write the 16-bit field at offset 0xA.
  * @param value Value to store.
  */
-void FieldClass15AE70::func_slot34(u16 value)
+void FieldMenuWindow::func_slot34(u16 value)
 {
-    unk0a = value;
+    menu_argument = value;
 }
 
 /**
  * @brief Read the 16-bit field at offset 0xA.
  * @return Field value.
  */
-u16 FieldClass15AE70::func_slot38()
+u16 FieldMenuWindow::func_slot38()
 {
-    return unk0a;
+    return menu_argument;
 }
 
 /**
  * @brief Store the alternate associated pointer.
  * @param value Pointer to store.
  */
-void FieldClass15AE70::func_slot48(void* value)
+void FieldMenuWindow::func_slot48(void* value)
 {
-    unk9c = value;
+    next_window = value;
 }
 
 /**
  * @brief Return the alternate associated pointer.
  * @return Stored pointer.
  */
-void* FieldClass15AE70::func_slot4c()
+void* FieldMenuWindow::func_slot4c()
 {
-    return unk9c;
+    return next_window;
 }
 
 /**
  * @brief Write the 32-bit field at offset 0x4.
  * @param value Value to store.
  */
-void FieldClass15AE70::func_slot50(u32 value)
+void FieldMenuWindow::func_slot50(u32 value)
 {
-    unk04 = value;
+    resource_slot = value;
 }
 
 /**
  * @brief Read the 32-bit field at offset 0x4.
  * @return Field value.
  */
-u32 FieldClass15AE70::func_slot54()
+u32 FieldMenuWindow::func_slot54()
 {
-    return unk04;
+    return resource_slot;
 }
 
 /**
  * @brief Return the nested display container.
  * @return Stored container pointer.
  */
-LibContainer* FieldClass15AE70::func_slot58()
+LibContainer* FieldMenuWindow::func_slot58()
 {
-    return unk10;
+    return window_container;
 }
 
 /** @brief Leave the default window callback unhandled. */
-void FieldClass15AE70::func_slot5c()
-{
-}
-
-/** @brief Leave the default window callback unhandled. */
-void FieldClass15AE70::func_slot64()
+void FieldMenuWindow::func_slot5c()
 {
 }
 
 /** @brief Leave the default window callback unhandled. */
-void FieldClass15AE70::func_slot68()
+void FieldMenuWindow::func_slot64()
 {
 }
 
 /** @brief Leave the default window callback unhandled. */
-void FieldClass15AE70::func_slot6c()
+void FieldMenuWindow::func_slot68()
 {
 }
 
 /** @brief Leave the default window callback unhandled. */
-void FieldClass15AE70::func_slot70()
+void FieldMenuWindow::func_slot6c()
 {
 }
 
 /** @brief Leave the default window callback unhandled. */
-void FieldClass15AE70::func_slot74()
+void FieldMenuWindow::func_slot70()
 {
 }
 
 /** @brief Leave the default window callback unhandled. */
-void FieldClass15AE70::func_slot78()
+void FieldMenuWindow::func_slot74()
 {
 }
 
 /** @brief Leave the default window callback unhandled. */
-void FieldClass15AE70::func_slot7c()
+void FieldMenuWindow::func_slot78()
 {
 }
 
 /** @brief Leave the default window callback unhandled. */
-void FieldClass15AE70::func_slot80()
+void FieldMenuWindow::func_slot7c()
 {
 }
 
 /** @brief Leave the default window callback unhandled. */
-void FieldClass15AE70::func_slot84()
+void FieldMenuWindow::func_slot80()
 {
 }
 
 /** @brief Leave the default window callback unhandled. */
-void FieldClass15AE70::func_slot88()
+void FieldMenuWindow::func_slot84()
 {
 }
 
 /** @brief Leave the default window callback unhandled. */
-void FieldClass15AE70::func_slot8c()
+void FieldMenuWindow::func_slot88()
 {
 }
 
 /** @brief Leave the default window callback unhandled. */
-void FieldClass15AE70::func_slot90()
+void FieldMenuWindow::func_slot8c()
 {
 }
 
 /** @brief Leave the default window callback unhandled. */
-void FieldClass15AE70::func_slot94()
+void FieldMenuWindow::func_slot90()
 {
 }
 
 /** @brief Leave the default window callback unhandled. */
-void FieldClass15AE70::func_slot98()
+void FieldMenuWindow::func_slot94()
 {
 }
 
 /** @brief Leave the default window callback unhandled. */
-void FieldClass15AE70::func_slot9c()
+void FieldMenuWindow::func_slot98()
 {
 }
 
 /** @brief Leave the default window callback unhandled. */
-void FieldClass15AE70::func_slota0()
+void FieldMenuWindow::func_slot9c()
 {
 }
 
 /** @brief Leave the default window callback unhandled. */
-void FieldClass15AE70::func_slota4()
+void FieldMenuWindow::func_slota0()
 {
 }
 
 /** @brief Leave the default window callback unhandled. */
-void FieldClass15AE70::func_slota8()
+void FieldMenuWindow::func_slota4()
 {
 }
 
 /** @brief Leave the default window callback unhandled. */
-void FieldClass15AE70::func_slotac()
+void FieldMenuWindow::func_slota8()
+{
+}
+
+/** @brief Leave the default window callback unhandled. */
+void FieldMenuWindow::func_slotac()
 {
 }
 
@@ -3057,7 +3057,7 @@ void FieldClass15AE70::func_slotac()
  * @brief Return the default window action result.
  * @return Zero.
  */
-u8 FieldClass15AE70::func_slotb0()
+u8 FieldMenuWindow::func_slotb0()
 {
     return 0;
 }
@@ -3066,7 +3066,7 @@ u8 FieldClass15AE70::func_slotb0()
  * @brief Return the default window action result.
  * @return Zero.
  */
-u8 FieldClass15AE70::func_slotb4()
+u8 FieldMenuWindow::func_slotb4()
 {
     return 0;
 }
@@ -3075,7 +3075,7 @@ u8 FieldClass15AE70::func_slotb4()
  * @brief Return the default window action result.
  * @return Zero.
  */
-u8 FieldClass15AE70::func_slotb8()
+u8 FieldMenuWindow::func_slotb8()
 {
     return 0;
 }
@@ -3084,7 +3084,7 @@ u8 FieldClass15AE70::func_slotb8()
  * @brief Return the default window action result.
  * @return Zero.
  */
-u8 FieldClass15AE70::func_slotbc()
+u8 FieldMenuWindow::func_slotbc()
 {
     return 0;
 }
@@ -3093,7 +3093,7 @@ u8 FieldClass15AE70::func_slotbc()
  * @brief Return the default window action result.
  * @return Zero.
  */
-s32 FieldClass15AE70::func_slotc0()
+s32 FieldMenuWindow::func_slotc0()
 {
     return 0;
 }
@@ -3102,7 +3102,7 @@ s32 FieldClass15AE70::func_slotc0()
  * @brief Return the default window action result.
  * @return Zero.
  */
-s32 FieldClass15AE70::func_slotc4()
+s32 FieldMenuWindow::func_slotc4()
 {
     return 0;
 }
@@ -3111,7 +3111,7 @@ s32 FieldClass15AE70::func_slotc4()
  * @brief Return the default window action result.
  * @return Zero.
  */
-s32 FieldClass15AE70::func_slotc8()
+s32 FieldMenuWindow::func_slotc8()
 {
     return 0;
 }
@@ -3120,7 +3120,7 @@ s32 FieldClass15AE70::func_slotc8()
  * @brief Return the default window action result.
  * @return Zero.
  */
-s32 FieldClass15AE70::func_slotcc()
+s32 FieldMenuWindow::func_slotcc()
 {
     return 0;
 }
@@ -3129,7 +3129,7 @@ s32 FieldClass15AE70::func_slotcc()
  * @brief Return the default window action result.
  * @return Zero.
  */
-s32 FieldClass15AE70::func_slotd0()
+s32 FieldMenuWindow::func_slotd0()
 {
     return 0;
 }
@@ -3138,7 +3138,7 @@ s32 FieldClass15AE70::func_slotd0()
  * @brief Return the default window action result.
  * @return Zero.
  */
-s32 FieldClass15AE70::func_slotd4()
+s32 FieldMenuWindow::func_slotd4()
 {
     return 0;
 }
@@ -3147,7 +3147,7 @@ s32 FieldClass15AE70::func_slotd4()
  * @brief Return the default window action result.
  * @return Zero.
  */
-s32 FieldClass15AE70::func_slotd8()
+s32 FieldMenuWindow::func_slotd8()
 {
     return 0;
 }
@@ -3156,18 +3156,18 @@ s32 FieldClass15AE70::func_slotd8()
  * @brief Return the default window action result.
  * @return Zero.
  */
-s32 FieldClass15AE70::func_slotdc()
+s32 FieldMenuWindow::func_slotdc()
 {
     return 0;
 }
 
 /** @brief Leave the default window callback unhandled. */
-void FieldClass15AE70::func_slote0()
+void FieldMenuWindow::func_slote0()
 {
 }
 
 /** @brief Leave the default window callback unhandled. */
-void FieldClass15AE70::func_slote4()
+void FieldMenuWindow::func_slote4()
 {
 }
 
@@ -3175,26 +3175,26 @@ void FieldClass15AE70::func_slote4()
  * @brief Read the 8-bit field at offset 0xD.
  * @return Field value.
  */
-u8 FieldClass15AE70::func_slote8()
+u8 FieldMenuWindow::func_slote8()
 {
-    return unk0d;
+    return direction_presses;
 }
 
 /**
  * @brief Write the 8-bit field at offset 0xD.
  * @param value Value to store.
  */
-void FieldClass15AE70::func_slotec(u8 value)
+void FieldMenuWindow::func_slotec(u8 value)
 {
-    unk0d = value;
+    direction_presses = value;
 }
 
 /** @brief Leave the default window callback unhandled. */
-void FieldClass15AE70::func_slotf0()
+void FieldMenuWindow::func_slotf0()
 {
 }
 
-void skill_refresh_costs(FieldClass15AE70* receiver)
+void skill_refresh_costs(FieldMenuWindow* receiver)
 {
     SkillCostWindow* object = static_cast<SkillCostWindow*>(receiver);
 
@@ -3312,7 +3312,7 @@ s32 SkillCostWindow::func_slotf4(u32 associated)
         return 0;
     }
 
-    FieldClass15AE70::func_slot10(associated, 16.0f, 384.0f, 16);
+    FieldMenuWindow::func_slot10(associated, 16.0f, 384.0f, 16);
     LibPanel* frame = new (0) LibPanel;
     this->title = new (0) LibTextWidget;
     this->multiplier_label = new (0) LibTextWidget;
@@ -3328,12 +3328,12 @@ s32 SkillCostWindow::func_slotf4(u32 associated)
     this->hp_mp_label = new (0) LibTextWidget;
     this->hp_mp_value = new (0) LibObject174F20;
     lib_panel_init_rectangle(frame, 0, 0.0f, 0.0f, 608.0f, 80.0f, 88.0f);
-    lib_container_attach_widget(this->unk10, frame);
+    lib_container_attach_widget(this->window_container, frame);
     this->title->init_resource_rectangle(16.0f, 16.0f, 0.0f, 0.0f, associated, SKILL_MSG_BLANK, 0);
     LibTextWidget* heading = this->title;
     heading->unk88 = -1.0f;
     heading->needs_redraw = 1;
-    lib_container_attach_widget(this->unk10, this->title);
+    lib_container_attach_widget(this->window_container, this->title);
     this->damage_label->init_resource_rectangle(442.0f, 18.0f, 0.0f, 0.0f, associated, 0x17C1, 1);
     this->damage_label->set_tint(0x248CFA);
     this->damage_label->set_scale(0.7f, 0.7f);
@@ -3341,7 +3341,7 @@ s32 SkillCostWindow::func_slotf4(u32 associated)
     damage->unk88 = 2.0f;
     damage->needs_redraw = 1;
     this->damage_label->visible = 0;
-    lib_container_attach_widget(this->unk10, this->damage_label);
+    lib_container_attach_widget(this->window_container, this->damage_label);
     this->multiplier_label->init_resource_rectangle(423.0f, 46.0f, 0.0f, 0.0f, associated, 0x17C0, 1);
     this->multiplier_label->set_tint(0x248CFA);
     this->multiplier_label->set_scale(0.7f, 0.7f);
@@ -3349,14 +3349,14 @@ s32 SkillCostWindow::func_slotf4(u32 associated)
     multiplier->unk88 = 2.0f;
     multiplier->needs_redraw = 1;
     this->multiplier_label->visible = 0;
-    lib_container_attach_widget(this->unk10, this->multiplier_label);
+    lib_container_attach_widget(this->window_container, this->multiplier_label);
     lib_numeric_widget_init_rectangle(this->multiplier_units, 9, associated, 1, 436.0f, 42.0f, 12.0f, 20.0f);
     this->multiplier_units->set_scale(0.85f, 0.85f);
     this->multiplier_units->set_tint(0x288080);
     this->multiplier_units->set_horizontal_align(1);
     this->multiplier_units->set_vertical_align(1);
     this->multiplier_units->visible = 0;
-    lib_container_attach_widget(this->unk10, this->multiplier_units);
+    lib_container_attach_widget(this->window_container, this->multiplier_units);
     this->decimal_point->init_resource_rectangle(448.0f, 45.0f, 0.0f, 0.0f, associated, 0x17C5, 1);
     this->decimal_point->set_tint(0x248CFA);
     this->decimal_point->set_scale(0.7f, 0.7f);
@@ -3364,21 +3364,21 @@ s32 SkillCostWindow::func_slotf4(u32 associated)
     point->unk88 = 2.0f;
     point->needs_redraw = 1;
     this->decimal_point->visible = 0;
-    lib_container_attach_widget(this->unk10, this->decimal_point);
+    lib_container_attach_widget(this->window_container, this->decimal_point);
     lib_numeric_widget_init_rectangle(this->multiplier_tenths, 8, associated, 1, 454.0f, 42.0f, 12.0f, 20.0f);
     this->multiplier_tenths->set_scale(0.85f, 0.85f);
     this->multiplier_tenths->set_tint(0x288080);
     this->multiplier_tenths->set_horizontal_align(1);
     this->multiplier_tenths->set_vertical_align(1);
     this->multiplier_tenths->visible = 0;
-    lib_container_attach_widget(this->unk10, this->multiplier_tenths);
+    lib_container_attach_widget(this->window_container, this->multiplier_tenths);
     lib_numeric_widget_init_rectangle(this->multiplier_hundredths, 7, associated, 1, 466.0f, 42.0f, 12.0f, 20.0f);
     this->multiplier_hundredths->set_scale(0.85f, 0.85f);
     this->multiplier_hundredths->set_tint(0x288080);
     this->multiplier_hundredths->set_horizontal_align(1);
     this->multiplier_hundredths->set_vertical_align(1);
     this->multiplier_hundredths->visible = 0;
-    lib_container_attach_widget(this->unk10, this->multiplier_hundredths);
+    lib_container_attach_widget(this->window_container, this->multiplier_hundredths);
     this->cp_label->init_resource_rectangle(572.0f, 18.0f, 0.0f, 0.0f, associated, SKILL_MSG_CP, 1);
     this->cp_label->set_tint(0x248CFA);
     this->cp_label->set_scale(0.7f, 0.7f);
@@ -3386,7 +3386,7 @@ s32 SkillCostWindow::func_slotf4(u32 associated)
     cp->unk88 = 2.0f;
     cp->needs_redraw = 1;
     this->cp_label->visible = 0;
-    lib_container_attach_widget(this->unk10, this->cp_label);
+    lib_container_attach_widget(this->window_container, this->cp_label);
     this->fury_label->init_resource_rectangle(532.0f, 18.0f, 0.0f, 0.0f, associated, 0x17C2, 1);
     this->fury_label->set_tint(0x248CFA);
     this->fury_label->set_scale(0.7f, 0.7f);
@@ -3394,7 +3394,7 @@ s32 SkillCostWindow::func_slotf4(u32 associated)
     fury->unk88 = 2.0f;
     fury->needs_redraw = 1;
     this->fury_label->visible = 0;
-    lib_container_attach_widget(this->unk10, this->fury_label);
+    lib_container_attach_widget(this->window_container, this->fury_label);
     this->hp_mp_label->init_resource_rectangle(498.0f, 18.0f, 0.0f, 0.0f, associated, SKILL_MSG_HP_COST, 1);
     this->hp_mp_label->set_tint(0x248CFA);
     this->hp_mp_label->set_scale(0.7f, 0.7f);
@@ -3402,7 +3402,7 @@ s32 SkillCostWindow::func_slotf4(u32 associated)
     hp_mp->unk88 = 2.0f;
     hp_mp->needs_redraw = 1;
     this->hp_mp_label->visible = 0;
-    lib_container_attach_widget(this->unk10, this->hp_mp_label);
+    lib_container_attach_widget(this->window_container, this->hp_mp_label);
     lib_text_measure_bounds(this->damage_label);
     float cp_width = lib_text_measure_bounds(this->cp_label)->width;
     lib_numeric_widget_init_rectangle(this->cp_value, 0x58, associated, 1, 572.0f, 42.0f, cp_width, 20.0f);
@@ -3411,7 +3411,7 @@ s32 SkillCostWindow::func_slotf4(u32 associated)
     this->cp_value->set_horizontal_align(1);
     this->cp_value->set_vertical_align(1);
     this->cp_value->visible = 0;
-    lib_container_attach_widget(this->unk10, this->cp_value);
+    lib_container_attach_widget(this->window_container, this->cp_value);
     float fury_width = lib_text_measure_bounds(this->fury_label)->width;
     lib_numeric_widget_init_rectangle(this->fury_value, 0x58, associated, 1, 540.0f, 42.0f, fury_width, 20.0f);
     this->fury_value->set_scale(0.85f, 0.85f);
@@ -3419,7 +3419,7 @@ s32 SkillCostWindow::func_slotf4(u32 associated)
     this->fury_value->set_horizontal_align(1);
     this->fury_value->set_vertical_align(1);
     this->fury_value->visible = 0;
-    lib_container_attach_widget(this->unk10, this->fury_value);
+    lib_container_attach_widget(this->window_container, this->fury_value);
     float hp_mp_width = lib_text_measure_bounds(this->hp_mp_label)->width;
     lib_numeric_widget_init_rectangle(this->hp_mp_value, 0x22B8, associated, 1, 498.0f, 42.0f, hp_mp_width, 20.0f);
     this->hp_mp_value->set_scale(0.85f, 0.85f);
@@ -3427,7 +3427,7 @@ s32 SkillCostWindow::func_slotf4(u32 associated)
     this->hp_mp_value->set_horizontal_align(1);
     this->hp_mp_value->set_vertical_align(1);
     this->hp_mp_value->visible = 0;
-    lib_container_attach_widget(this->unk10, this->hp_mp_value);
+    lib_container_attach_widget(this->window_container, this->hp_mp_value);
     return 1;
 }
 
@@ -3481,7 +3481,7 @@ void skill_set_tactical_prompt_state(SkillTacticalPromptWindow* object, s32 stat
 
 s32 SkillTacticalPromptWindow::func_slotf4(u32 associated)
 {
-    this->FieldClass15AE70::func_slot10(associated, 320.0f, 176.0f, 15);
+    this->FieldMenuWindow::func_slot10(associated, 320.0f, 176.0f, 15);
     this->initiate_label = new (0) LibTextWidget;
     this->yes_label = new (0) LibTextWidget;
     this->no_label = new (0) LibTextWidget;
@@ -3498,13 +3498,13 @@ s32 SkillTacticalPromptWindow::func_slotf4(u32 associated)
     this->toggle_hint->init_resource_rectangle(100.0f, 90.0f, 0.0f, 0.0f, (s32)associated, SKILL_MSG_SWITCH_ON_OFF, 0);
     lib_indexed_resource_init(this->details_icon, 64.0f, 122.0f, 32);
     this->details_hint->init_resource_rectangle(100.0f, 126.0f, 0.0f, 0.0f, (s32)associated, SKILL_MSG_DETAILED_SETUP, 0);
-    lib_container_attach_widget(this->unk10, this->initiate_label);
-    lib_container_attach_widget(this->unk10, this->yes_label);
-    lib_container_attach_widget(this->unk10, this->no_label);
-    lib_container_attach_widget(this->unk10, this->toggle_icon);
-    lib_container_attach_widget(this->unk10, this->toggle_hint);
-    lib_container_attach_widget(this->unk10, this->details_icon);
-    lib_container_attach_widget(this->unk10, this->details_hint);
+    lib_container_attach_widget(this->window_container, this->initiate_label);
+    lib_container_attach_widget(this->window_container, this->yes_label);
+    lib_container_attach_widget(this->window_container, this->no_label);
+    lib_container_attach_widget(this->window_container, this->toggle_icon);
+    lib_container_attach_widget(this->window_container, this->toggle_hint);
+    lib_container_attach_widget(this->window_container, this->details_icon);
+    lib_container_attach_widget(this->window_container, this->details_hint);
     return 1;
 }
 
@@ -3523,7 +3523,7 @@ void skill_refresh_tactical_detail_help(SkillTacticalDetailWindow* object)
     {
         FieldGridSelector* selection = object->aura_grid;
         SkillController* owner = static_cast<SkillController*>(D_001B643C->callbacks->controller);
-        owner->window->func_slot60(object->aura_indices[selection->unk114] + SKILL_MSG_AURA_HELP_BASE);
+        owner->window->func_slot60(object->aura_indices[selection->selected] + SKILL_MSG_AURA_HELP_BASE);
     }
     else if (object->mode == SKILL_TACTICAL_DETAILS_CONVERSION)
     {
@@ -3537,15 +3537,15 @@ void skill_select_tactical_detail_mode(SkillTacticalDetailWindow* object, s16 mo
 
     if (object->mode == SKILL_TACTICAL_DETAILS_AURA)
     {
-        FieldObject23BE00* aura_cursor = object->aura_cursor;
+        FieldGridUnderline* aura_cursor = object->aura_cursor;
         aura_cursor->draw_alpha = 128.0f;
         aura_cursor->needs_redraw = 1;
-        func_0023CEA0(object->aura_grid, 1);
+        set_grid_visible(object->aura_grid, 1);
         object->func_slot18(1, 2);
-        FieldObject23BE00* conversion_cursor = object->conversion_cursor;
+        FieldGridUnderline* conversion_cursor = object->conversion_cursor;
         conversion_cursor->draw_alpha = 0.0f;
         conversion_cursor->needs_redraw = 1;
-        func_0023CEA0(object->conversion_grid, 0);
+        set_grid_visible(object->conversion_grid, 0);
 
         for (s32 row = 0; row < 2; row++)
         {
@@ -3559,10 +3559,10 @@ void skill_select_tactical_detail_mode(SkillTacticalDetailWindow* object, s16 mo
     }
     else if (object->mode == SKILL_TACTICAL_DETAILS_CONVERSION)
     {
-        FieldObject23BE00* conversion_cursor = object->conversion_cursor;
+        FieldGridUnderline* conversion_cursor = object->conversion_cursor;
         conversion_cursor->draw_alpha = 128.0f;
         conversion_cursor->needs_redraw = 1;
-        func_0023CEA0(object->conversion_grid, 1);
+        set_grid_visible(object->conversion_grid, 1);
 
         for (s32 row = 0; row < 2; row++)
         {
@@ -3571,26 +3571,26 @@ void skill_select_tactical_detail_mode(SkillTacticalDetailWindow* object, s16 mo
             label->visible = 1;
         }
 
-        FieldObject23BE00* aura_cursor = object->aura_cursor;
+        FieldGridUnderline* aura_cursor = object->aura_cursor;
         aura_cursor->draw_alpha = 0.0f;
         aura_cursor->needs_redraw = 1;
-        func_0023CEA0(object->aura_grid, 0);
+        set_grid_visible(object->aura_grid, 0);
         object->func_slot18(0, 2);
         skill_refresh_damage_conversion_rows(object, 1);
         skill_refresh_tactical_detail_help(object);
     }
     else if (object->mode == SKILL_TACTICAL_DETAILS_HIDDEN)
     {
-        FieldObject23BE00* aura_cursor = object->aura_cursor;
+        FieldGridUnderline* aura_cursor = object->aura_cursor;
         aura_cursor->draw_alpha = 0.0f;
         aura_cursor->needs_redraw = 1;
-        func_0023CEA0(object->aura_grid, 0);
+        set_grid_visible(object->aura_grid, 0);
         object->func_slot18(0, 2);
         object->aura_selection_marker->unk3d = 0;
-        FieldObject23BE00* conversion_cursor = object->conversion_cursor;
+        FieldGridUnderline* conversion_cursor = object->conversion_cursor;
         conversion_cursor->draw_alpha = 0.0f;
         conversion_cursor->needs_redraw = 1;
-        func_0023CEA0(object->conversion_grid, 0);
+        set_grid_visible(object->conversion_grid, 0);
 
         for (s32 row = 0; row < 2; row++)
         {
@@ -3633,8 +3633,8 @@ void skill_refresh_damage_conversion_rows(SkillTacticalDetailWindow* object, s32
                 {
                     FieldGridSelector* grid = object->conversion_grid;
                     grid->index = row;
-                    func_0023CB30(grid);
-                    func_0023CEE0(reinterpret_cast<FieldObject23CEB0*>(object->conversion_grid));
+                    sync_grid_selection(grid);
+                    snap_grid_to_cell(reinterpret_cast<FieldGridSelectorView*>(object->conversion_grid));
                 }
             }
             else
@@ -3643,11 +3643,11 @@ void skill_refresh_damage_conversion_rows(SkillTacticalDetailWindow* object, s32
                 label->needs_redraw = 1;
             }
 
-            if (row == object->conversion_grid->unk114)
+            if (row == object->conversion_grid->selected)
             {
                 LibTextExtent* bounds = lib_text_measure_bounds(label);
                 lib_marker_set_bright_color(object->conversion_cursor, static_cast<s32>(selected ? 0x808080 : 0x505050));
-                func_0023B9B0(object->conversion_cursor, row, bounds->width);
+                move_grid_underline(object->conversion_cursor, row, bounds->width);
             }
         }
     }
@@ -3659,18 +3659,18 @@ void skill_refresh_aura_rows(SkillTacticalDetailWindow* object, s32 reset)
     {
         for (s32 row = 0; row < 7; row++)
         {
-            SkillListNode* node = func_0035CAE0(reinterpret_cast<SkillList*>(&object->unk2c), row);
+            SkillListNode* node = func_0035CAE0(reinterpret_cast<SkillList*>(&object->texts), row);
             LibTextWidget* label = static_cast<LibTextWidget*>(node->value);
             label->visible = 0;
         }
 
-        SkillCharacterEquipment* record = &static_cast<SkillCharacterEquipment*>(object->records->unk04)[object->records->current];
+        SkillCharacterEquipment* record = &static_cast<SkillCharacterEquipment*>(object->records->equipment)[object->records->current];
         s32 state = saved_tactical_state(record, SKILL_TACTICAL_ANTI_ATTACK_AURA);
 
         for (s32 row = 0; row < 7; row++)
         {
             s32 aura;
-            SkillListNode* node = func_0035CAE0(reinterpret_cast<SkillList*>(&object->unk2c), row);
+            SkillListNode* node = func_0035CAE0(reinterpret_cast<SkillList*>(&object->texts), row);
             LibTextWidget* label = static_cast<LibTextWidget*>(node->value);
             u8 value = object->aura_indices[row];
             aura = -1;
@@ -3704,16 +3704,16 @@ void skill_refresh_aura_rows(SkillTacticalDetailWindow* object, s32 reset)
                     {
                         FieldGridSelector* grid = object->aura_grid;
                         grid->index = row;
-                        func_0023CB30(grid);
-                        func_0023CEE0(reinterpret_cast<FieldObject23CEB0*>(object->aura_grid));
+                        sync_grid_selection(grid);
+                        snap_grid_to_cell(reinterpret_cast<FieldGridSelectorView*>(object->aura_grid));
                     }
                 }
             }
 
-            if (row == object->aura_grid->unk114)
+            if (row == object->aura_grid->selected)
             {
                 LibTextExtent* bounds = lib_text_measure_bounds(label);
-                func_0023B9B0(object->aura_cursor, static_cast<s16>(row), bounds->width);
+                move_grid_underline(object->aura_cursor, static_cast<s16>(row), bounds->width);
                 s32 color = (state == aura || state == -aura) ? 0x808080 : 0x505050;
                 lib_marker_set_bright_color(object->aura_cursor, color);
             }
@@ -3733,7 +3733,7 @@ s32 SkillTacticalDetailWindow::func_slotd8()
 
 u8 SkillTacticalDetailWindow::func_slotb4()
 {
-    FieldClass15AE70* window = static_cast<FieldClass15AE70*>(this->func_slot44());
+    FieldMenuWindow* window = static_cast<FieldMenuWindow*>(this->func_slot44());
 
     if (window == 0)
     {
@@ -3756,7 +3756,7 @@ u8 SkillTacticalDetailWindow::func_slotb4()
 
     skill_select_tactical_detail_mode(this, SKILL_TACTICAL_DETAILS_HIDDEN);
     window->func_slot64();
-    D_001B643C->callbacks->controller->func_00263C70(window);
+    D_001B643C->callbacks->controller->set_focus_window(window);
     return 2;
 }
 
@@ -3764,9 +3764,9 @@ u8 SkillTacticalDetailWindow::func_slotb4()
  * @brief Store the associated object.
  * @param value Object to store.
  */
-void FieldClass153E30::func_00263C70(void* value)
+void FieldMenuController::set_focus_window(void* value)
 {
-    unk20 = value;
+    focus = value;
 }
 
 u8 SkillTacticalDetailWindow::func_slotb0()
@@ -3781,14 +3781,14 @@ u8 SkillTacticalDetailWindow::func_slotb0()
             return 0;
         }
 
-        s32 aura = this->aura_indices[grid->unk114];
+        s32 aura = this->aura_indices[grid->selected];
 
-        if (saved_tactical_state(&static_cast<SkillCharacterEquipment*>(this->records->unk04)[this->records->current], SKILL_TACTICAL_ANTI_ATTACK_AURA) < 0)
+        if (saved_tactical_state(&static_cast<SkillCharacterEquipment*>(this->records->equipment)[this->records->current], SKILL_TACTICAL_ANTI_ATTACK_AURA) < 0)
         {
             aura = -aura;
         }
 
-        set_tactical_state(&static_cast<SkillCharacterEquipment*>(this->records->unk04)[this->records->current], SKILL_TACTICAL_ANTI_ATTACK_AURA, aura);
+        set_tactical_state(&static_cast<SkillCharacterEquipment*>(this->records->equipment)[this->records->current], SKILL_TACTICAL_ANTI_ATTACK_AURA, aura);
     }
     else if (this->mode == SKILL_TACTICAL_DETAILS_CONVERSION)
     {
@@ -3800,29 +3800,29 @@ u8 SkillTacticalDetailWindow::func_slotb0()
             return 0;
         }
 
-        switch (grid->unk114)
+        switch (grid->selected)
         {
         case 0:
         {
-                if (saved_tactical_state(&static_cast<SkillCharacterEquipment*>(this->records->unk04)[this->records->current], SKILL_TACTICAL_DAMAGE_CONVERSION) < 0)
+                if (saved_tactical_state(&static_cast<SkillCharacterEquipment*>(this->records->equipment)[this->records->current], SKILL_TACTICAL_DAMAGE_CONVERSION) < 0)
             {
-                set_tactical_state(&static_cast<SkillCharacterEquipment*>(this->records->unk04)[this->records->current], SKILL_TACTICAL_DAMAGE_CONVERSION, -SKILL_DAMAGE_CONVERSION_PRESERVE_HP);
+                set_tactical_state(&static_cast<SkillCharacterEquipment*>(this->records->equipment)[this->records->current], SKILL_TACTICAL_DAMAGE_CONVERSION, -SKILL_DAMAGE_CONVERSION_PRESERVE_HP);
             }
             else
             {
-                set_tactical_state(&static_cast<SkillCharacterEquipment*>(this->records->unk04)[this->records->current], SKILL_TACTICAL_DAMAGE_CONVERSION, SKILL_DAMAGE_CONVERSION_PRESERVE_HP);
+                set_tactical_state(&static_cast<SkillCharacterEquipment*>(this->records->equipment)[this->records->current], SKILL_TACTICAL_DAMAGE_CONVERSION, SKILL_DAMAGE_CONVERSION_PRESERVE_HP);
             }
             break;
         }
         case 1:
         {
-                if (saved_tactical_state(&static_cast<SkillCharacterEquipment*>(this->records->unk04)[this->records->current], SKILL_TACTICAL_DAMAGE_CONVERSION) < 0)
+                if (saved_tactical_state(&static_cast<SkillCharacterEquipment*>(this->records->equipment)[this->records->current], SKILL_TACTICAL_DAMAGE_CONVERSION) < 0)
             {
-                set_tactical_state(&static_cast<SkillCharacterEquipment*>(this->records->unk04)[this->records->current], SKILL_TACTICAL_DAMAGE_CONVERSION, -SKILL_DAMAGE_CONVERSION_PRESERVE_MP);
+                set_tactical_state(&static_cast<SkillCharacterEquipment*>(this->records->equipment)[this->records->current], SKILL_TACTICAL_DAMAGE_CONVERSION, -SKILL_DAMAGE_CONVERSION_PRESERVE_MP);
             }
             else
             {
-                set_tactical_state(&static_cast<SkillCharacterEquipment*>(this->records->unk04)[this->records->current], SKILL_TACTICAL_DAMAGE_CONVERSION, SKILL_DAMAGE_CONVERSION_PRESERVE_MP);
+                set_tactical_state(&static_cast<SkillCharacterEquipment*>(this->records->equipment)[this->records->current], SKILL_TACTICAL_DAMAGE_CONVERSION, SKILL_DAMAGE_CONVERSION_PRESERVE_MP);
             }
             break;
         }
@@ -3954,19 +3954,19 @@ s32 skill_initialize_damage_conversion_grid(SkillTacticalDetailWindow* record)
         return 0;
     }
 
-    x = record->unk10->translation.x + record->conversion_x;
-    y = record->unk10->translation.y + record->conversion_y;
-    record->conversion_cursor = new (0) FieldObject23BE00;
-    record->conversion_cursor->func_0023BB20(record->conversion_x, record->conversion_y, 96.0f, 1.0f, record->conversion_grid, 0x808080);
-    lib_container_attach_widget(record->unk10, record->conversion_cursor);
-    func_0035C440(reinterpret_cast<SkillList*>(&record->unk8c), record->conversion_cursor);
-    record->conversion_grid->func_0023CE80(1, 2);
-    record->conversion_grid->func_0023CE60(0.0f, record->conversion_row_spacing);
-    record->conversion_grid->unkF2 = 0;
-    record->conversion_grid->unk119 = 1;
-    record->conversion_grid->func_0023CF50(0, x, y);
-    func_0023CEA0(record->conversion_grid, 0);
-    func_0035C4D0(reinterpret_cast<SkillList*>(&record->unk74), record->conversion_grid);
+    x = record->window_container->translation.x + record->conversion_x;
+    y = record->window_container->translation.y + record->conversion_y;
+    record->conversion_cursor = new (0) FieldGridUnderline;
+    record->conversion_cursor->init_grid_underline(record->conversion_x, record->conversion_y, 96.0f, 1.0f, record->conversion_grid, 0x808080);
+    lib_container_attach_widget(record->window_container, record->conversion_cursor);
+    func_0035C440(reinterpret_cast<SkillList*>(&record->markers), record->conversion_cursor);
+    record->conversion_grid->set_grid_dimensions(1, 2);
+    record->conversion_grid->set_grid_spacing(0.0f, record->conversion_row_spacing);
+    record->conversion_grid->layout = 0;
+    record->conversion_grid->wrap = 1;
+    record->conversion_grid->position_grid(0, x, y);
+    set_grid_visible(record->conversion_grid, 0);
+    func_0035C4D0(reinterpret_cast<SkillList*>(&record->grids), record->conversion_grid);
     return 1;
 }
 
@@ -3985,19 +3985,19 @@ s32 skill_initialize_aura_grid(SkillTacticalDetailWindow* record)
         return 0;
     }
 
-    x = record->unk10->translation.x + record->aura_x;
-    y = record->unk10->translation.y + record->aura_y;
-    record->aura_cursor = new (0) FieldObject23BE00;
-    record->aura_cursor->func_0023BB20(record->aura_x, record->aura_y, 48.0f, 1.0f, record->aura_grid, 0x808080);
-    lib_container_attach_widget(record->unk10, record->aura_cursor);
-    func_0035C440(reinterpret_cast<SkillList*>(&record->unk8c), record->aura_cursor);
-    record->aura_grid->func_0023CE80(1, 7);
-    record->aura_grid->func_0023CE60(0.0f, record->aura_row_spacing);
-    record->aura_grid->unkF2 = 0;
-    record->aura_grid->unk119 = 1;
-    record->aura_grid->func_0023CF50(0, x, y);
-    func_0023CEA0(record->aura_grid, 0);
-    func_0035C4D0(reinterpret_cast<SkillList*>(&record->unk74), record->aura_grid);
+    x = record->window_container->translation.x + record->aura_x;
+    y = record->window_container->translation.y + record->aura_y;
+    record->aura_cursor = new (0) FieldGridUnderline;
+    record->aura_cursor->init_grid_underline(record->aura_x, record->aura_y, 48.0f, 1.0f, record->aura_grid, 0x808080);
+    lib_container_attach_widget(record->window_container, record->aura_cursor);
+    func_0035C440(reinterpret_cast<SkillList*>(&record->markers), record->aura_cursor);
+    record->aura_grid->set_grid_dimensions(1, 7);
+    record->aura_grid->set_grid_spacing(0.0f, record->aura_row_spacing);
+    record->aura_grid->layout = 0;
+    record->aura_grid->wrap = 1;
+    record->aura_grid->position_grid(0, x, y);
+    set_grid_visible(record->aura_grid, 0);
+    func_0035C4D0(reinterpret_cast<SkillList*>(&record->grids), record->aura_grid);
     return 1;
 }
 
@@ -4011,7 +4011,7 @@ void skill_refresh_tactical_detail_choices(SkillTacticalDetailWindow* object)
 
         if (prompt != 0)
         {
-            LibContainer* container = prompt->unk10;
+            LibContainer* container = prompt->window_container;
 
             if (container != 0)
             {
@@ -4034,7 +4034,7 @@ void skill_refresh_tactical_detail_choices(SkillTacticalDetailWindow* object)
     if (object->records != 0)
     {
         object->aura_row_count = 0;
-        SkillCharacterEquipment* record = &static_cast<SkillCharacterEquipment*>(object->records->unk04)[object->records->current];
+        SkillCharacterEquipment* record = &static_cast<SkillCharacterEquipment*>(object->records->equipment)[object->records->current];
         u8 available = record->encoded_anti_attack_aura_mask ^ SKILL_TACTICAL_STATE_XOR_KEY;
         append_available_aura(object, available, SKILL_AURA_STANDARD);
         append_available_aura(object, available, SKILL_AURA_TWO_WAY);
@@ -4049,8 +4049,8 @@ void skill_refresh_tactical_detail_choices(SkillTacticalDetailWindow* object)
             object->aura_row_count = 1;
         }
 
-        object->aura_grid->func_0023CE80(1, object->aura_row_count);
-        SkillCharacterEquipment* conversion_record = &static_cast<SkillCharacterEquipment*>(object->records->unk04)[object->records->current];
+        object->aura_grid->set_grid_dimensions(1, object->aura_row_count);
+        SkillCharacterEquipment* conversion_record = &static_cast<SkillCharacterEquipment*>(object->records->equipment)[object->records->current];
         s32 state = saved_tactical_state(conversion_record, SKILL_TACTICAL_DAMAGE_CONVERSION);
 
         if (state == SKILL_DAMAGE_CONVERSION_PRESERVE_HP || state == -SKILL_DAMAGE_CONVERSION_PRESERVE_HP)
@@ -4092,14 +4092,14 @@ u8 skill_initialize_tactical_detail_labels(SkillTacticalDetailWindow* object)
         lib_text_init_resource_rectangle(item, slot, index + SKILL_MSG_AURA_NAME_BASE, 0, object->aura_x, object->aura_y + object->aura_row_spacing * (float)index, 0.0f, 0.0f);
         item->unk88 = -1.0f;
         item->needs_redraw = 1;
-        lib_container_attach_widget(object->unk10, item);
-        func_0035C9D0(reinterpret_cast<SkillList*>(&object->unk2c), item);
+        lib_container_attach_widget(object->window_container, item);
+        func_0035C9D0(reinterpret_cast<SkillList*>(&object->texts), item);
     }
 
     object->aura_selection_marker = new (0) LibClass172600;
     func_0041AD10(object->aura_selection_marker, object->aura_x, object->aura_y, 72.0f, 24.0f);
     object->aura_selection_marker->unk3d = 0;
-    lib_container_attach_widget(object->unk10, object->aura_selection_marker);
+    lib_container_attach_widget(object->window_container, object->aura_selection_marker);
     object->conversion_row_spacing = 48.0f;
     object->conversion_x = 116.0f;
     object->conversion_y = 8.0f + (104.0f - object->conversion_row_spacing);
@@ -4117,20 +4117,20 @@ u8 skill_initialize_tactical_detail_labels(SkillTacticalDetailWindow* object)
         lib_text_init_resource_rectangle(item, slot, index + SKILL_MSG_DAMAGE_CONVERSION_NAME_BASE, 0, object->conversion_x, object->conversion_y + object->conversion_row_spacing * (float)index, 0.0f, 0.0f);
         item->unk88 = -1.0f;
         item->needs_redraw = 1;
-        lib_container_attach_widget(object->unk10, item);
+        lib_container_attach_widget(object->window_container, item);
         func_0035C9D0(reinterpret_cast<SkillList*>(&object->conversion_labels), item);
     }
 
     object->conversion_selection_marker = new (0) LibClass172600;
     func_0041AD10(object->conversion_selection_marker, object->conversion_x, object->conversion_y, 96.0f, 24.0f);
     object->conversion_selection_marker->unk3d = 0;
-    lib_container_attach_widget(object->unk10, object->conversion_selection_marker);
+    lib_container_attach_widget(object->window_container, object->conversion_selection_marker);
     return 1;
 }
 
 s32 SkillTacticalDetailWindow::func_slotf4(u32 associated)
 {
-    this->FieldClass15AE70::func_slot10(associated, 320.0f, 176.0f, 15);
+    this->FieldMenuWindow::func_slot10(associated, 320.0f, 176.0f, 15);
     LibClass1746A0* first = new (0) LibClass1746A0;
     LibClass1746A0* second = new (0) LibClass1746A0;
     this->aura_grid = new (0) FieldGridSelector;
@@ -4142,8 +4142,8 @@ s32 SkillTacticalDetailWindow::func_slotf4(u32 associated)
     }
 
     lib_scissor_init_rectangle(first, 14.0f, 14.0f, 278.0f, 182.0f);
-    lib_container_attach_widget(this->unk10, first);
-    func_0035CB20(reinterpret_cast<SkillList*>(&this->unk20), first);
+    lib_container_attach_widget(this->window_container, first);
+    func_0035CB20(reinterpret_cast<SkillList*>(&this->scissors), first);
 
     if ((u8)skill_initialize_tactical_detail_labels(this) == 0)
     {
@@ -4151,8 +4151,8 @@ s32 SkillTacticalDetailWindow::func_slotf4(u32 associated)
     }
 
     lib_scissor_init_reset(second, 1);
-    lib_container_attach_widget(this->unk10, second);
-    func_0035CB20(reinterpret_cast<SkillList*>(&this->unk20), second);
+    lib_container_attach_widget(this->window_container, second);
+    func_0035CB20(reinterpret_cast<SkillList*>(&this->scissors), second);
 
     if ((u8)skill_initialize_aura_grid(this) == 0 ||
         (u8)skill_initialize_damage_conversion_grid(this) == 0)
@@ -4231,7 +4231,7 @@ void func_0034BD30(SkillModeSelection* object, s32 index)
     }
 
     FieldRecordSelection* selection = object->record_selection;
-    SkillCharacterEquipment* detail = &static_cast<SkillCharacterEquipment*>(selection->unk04)[selection->current];
+    SkillCharacterEquipment* detail = &static_cast<SkillCharacterEquipment*>(selection->equipment)[selection->current];
     character = selection->slots[selection->current];
     s32 kind = -1;
     s32 value = -1;
@@ -4259,7 +4259,7 @@ void skill_refresh_selection_rows(SkillModeSelection* record)
 
     for (index = 0; index < 42; index++)
     {
-        ListItem0035CCE0* name_label = (ListItem0035CCE0*)func_0035CAE0(reinterpret_cast<SkillList*>(&record->unk2c), index)->value;
+        ListItem0035CCE0* name_label = (ListItem0035CCE0*)func_0035CAE0(reinterpret_cast<SkillList*>(&record->texts), index)->value;
         ListItem0035CCE0* cp_label = (ListItem0035CCE0*)func_0035C890(reinterpret_cast<SkillList*>(&record->cp_rows), index)->value;
 
         if (record->skill_name_keys[index] == 0 && index > 0)
@@ -4267,7 +4267,7 @@ void skill_refresh_selection_rows(SkillModeSelection* record)
             name_label->unk3f = 0;
             cp_label->unk3f = 0;
         }
-        else if (index == record->selection->unk114)
+        else if (index == record->selection->selected)
         {
             if (record->row_enabled[index] != 0)
             {
@@ -4327,7 +4327,7 @@ static inline void scroll_row(SkillModeSelection* object, SkillListNode* node)
 
 float skill_step_mode_scroll(SkillModeSelection* object)
 {
-    SkillListNode* name = reinterpret_cast<SkillListNode*>(object->unk2c.head->next);
+    SkillListNode* name = reinterpret_cast<SkillListNode*>(object->texts.head->next);
     SkillListNode* cp = object->cp_rows.head->next;
 
     while (name != 0)
@@ -4353,7 +4353,7 @@ float skill_step_mode_scroll(SkillModeSelection* object)
 void skill_position_selection_rows(SkillModeSelection* record, float scroll_offset)
 {
     s32 index = 0;
-    ListNode0035CCE0* name_node = reinterpret_cast<ListNode0035CCE0*>(record->unk2c.head)->next;
+    ListNode0035CCE0* name_node = reinterpret_cast<ListNode0035CCE0*>(record->texts.head)->next;
     ListNode0035CCE0* cp_node = reinterpret_cast<ListNode0035CCE0*>(record->cp_rows.head)->next;
 
     while (name_node != 0)
@@ -4415,7 +4415,7 @@ void skill_position_selection_rows(SkillModeSelection* record, float scroll_offs
  */
 void skill_refresh_selection_marker(SkillModeSelection* record)
 {
-    SkillListNode* node = func_0035CAE0(reinterpret_cast<SkillList*>(&record->unk2c), record->selection->unk114);
+    SkillListNode* node = func_0035CAE0(reinterpret_cast<SkillList*>(&record->texts), record->selection->selected);
 
     if (record->selection_marker != 0)
     {
@@ -4433,14 +4433,14 @@ void skill_refresh_selection_marker(SkillModeSelection* record)
     {
         if (record->selection_marker == 0)
         {
-            record->selection_marker = (FieldObject23B950*)new (0) FieldClass153170;
-            func_0023B850((FieldObject23B850*)record->selection_marker, (FieldTarget23B850*)node->value, 0x288080);
-            lib_container_attach_widget(record->unk10, reinterpret_cast<LibWidget*>(record->selection_marker));
+            record->selection_marker = (FieldTextUnderlineView*)new (0) FieldTextUnderline;
+            init_text_underline((FieldUnderlineInitView*)record->selection_marker, (FieldTextBoundsView*)node->value, 0x288080);
+            lib_container_attach_widget(record->window_container, reinterpret_cast<LibWidget*>(record->selection_marker));
         }
 
-        func_0023B7E0(record->selection_marker, (FieldTarget23B850*)node->value);
+        set_underline_target(record->selection_marker, (FieldTextBoundsView*)node->value);
 
-        if (record->row_enabled[record->selection->unk114] != 0)
+        if (record->row_enabled[record->selection->selected] != 0)
         {
             lib_marker_set_bright_color(reinterpret_cast<ItemCreationClass172870*>(record->selection_marker), 0x288080);
         }
@@ -4449,7 +4449,7 @@ void skill_refresh_selection_marker(SkillModeSelection* record)
             lib_marker_set_bright_color(reinterpret_cast<ItemCreationClass172870*>(record->selection_marker), 0x505050);
         }
 
-        func_0023B780(record->selection_marker);
+        update_text_underline(record->selection_marker);
     }
 }
 
@@ -4458,7 +4458,7 @@ void skill_refresh_selection_marker(SkillModeSelection* record)
  */
 void SkillModeSelection::func_slot5c()
 {
-    if (D_001B643C->callbacks->controller->func_00261150() != this)
+    if (D_001B643C->callbacks->controller->get_focus_window() != this)
     {
         return;
     }
@@ -4467,7 +4467,7 @@ void SkillModeSelection::func_slot5c()
     {
     case 0:
     {
-        s32 key = this->skill_name_keys[this->selection->unk114];
+        s32 key = this->skill_name_keys[this->selection->selected];
 
         if (key == 0)
         {
@@ -4538,9 +4538,9 @@ void SkillModeSelection::func_slot5c()
  * @brief Return the associated object.
  * @return Stored object.
  */
-void* FieldClass153E30::func_00261150()
+void* FieldMenuController::get_focus_window()
 {
-    return unk20;
+    return focus;
 }
 
 s32 SkillModeSelection::func_slotdc()
@@ -4588,12 +4588,12 @@ u8 SkillModeSelection::func_slotb4()
 
     if (this->selection != 0)
     {
-        func_0023C710(this->selection);
+        reset_grid_selection(this->selection);
     }
 
     if (this->selection != 0)
     {
-        FieldObject23B950* marker = this->selection_marker;
+        FieldTextUnderlineView* marker = this->selection_marker;
 
         if (marker != 0)
         {
@@ -4601,12 +4601,12 @@ u8 SkillModeSelection::func_slotb4()
             marker->flag3C = 1;
         }
 
-        func_0023CEA0(this->selection, 0);
+        set_grid_visible(this->selection, 0);
     }
 
-    FieldClass15AE70* associated = static_cast<FieldClass15AE70*>(this->func_slot44());
+    FieldMenuWindow* associated = static_cast<FieldMenuWindow*>(this->func_slot44());
     associated->func_slot64();
-    D_001B643C->callbacks->controller->func_00263C70(associated);
+    D_001B643C->callbacks->controller->set_focus_window(associated);
     SkillController* owner = this->owner;
 
     if (owner != 0)
@@ -4615,7 +4615,7 @@ u8 SkillModeSelection::func_slotb4()
         refresh_owner_message(owner);
     }
 
-    ListItem0035CCE0* label = static_cast<ListItem0035CCE0*>(func_0035CAE0(reinterpret_cast<SkillList*>(&this->unk2c), this->selection->unk114)->value);
+    ListItem0035CCE0* label = static_cast<ListItem0035CCE0*>(func_0035CAE0(reinterpret_cast<SkillList*>(&this->texts), this->selection->selected)->value);
 
     if (label != 0)
     {
@@ -4687,7 +4687,7 @@ u8 SkillModeSelection::func_slotb0()
         return 0;
     }
 
-    s16 row = grid->unk114;
+    s16 row = grid->selected;
     s32 key = this->skill_name_keys[row];
 
     if (key == 0)
@@ -4725,7 +4725,7 @@ u8 SkillModeSelection::func_slotb0()
     }
 
     assigned = skill_refresh_battle_cp_displays(battle, 1) - assigned;
-    SkillCharacterEquipment* record = &static_cast<SkillCharacterEquipment*>(this->record_selection->unk04)[this->record_selection->current];
+    SkillCharacterEquipment* record = &static_cast<SkillCharacterEquipment*>(this->record_selection->equipment)[this->record_selection->current];
 
     if (cp_cost + assigned > character_cp(record))
     {
@@ -4782,22 +4782,22 @@ u8 SkillModeSelection::func_slotb0()
         switch (this->mode)
         {
         case 0:
-            set_battle_skill_index(&static_cast<SkillCharacterEquipment*>(this->record_selection->unk04)[this->record_selection->current], 0, 0);
+            set_battle_skill_index(&static_cast<SkillCharacterEquipment*>(this->record_selection->equipment)[this->record_selection->current], 0, 0);
             break;
         case 1:
-            set_battle_skill_index(&static_cast<SkillCharacterEquipment*>(this->record_selection->unk04)[this->record_selection->current], 1, 0);
+            set_battle_skill_index(&static_cast<SkillCharacterEquipment*>(this->record_selection->equipment)[this->record_selection->current], 1, 0);
             break;
         case 2:
-            set_battle_skill_index(&static_cast<SkillCharacterEquipment*>(this->record_selection->unk04)[this->record_selection->current], 2, 0);
+            set_battle_skill_index(&static_cast<SkillCharacterEquipment*>(this->record_selection->equipment)[this->record_selection->current], 2, 0);
             break;
         case 3:
-            set_battle_skill_index(&static_cast<SkillCharacterEquipment*>(this->record_selection->unk04)[this->record_selection->current], 3, 0);
+            set_battle_skill_index(&static_cast<SkillCharacterEquipment*>(this->record_selection->equipment)[this->record_selection->current], 3, 0);
             break;
         case 4:
-            set_battle_skill_index(&static_cast<SkillCharacterEquipment*>(this->record_selection->unk04)[this->record_selection->current], 4, 0);
+            set_battle_skill_index(&static_cast<SkillCharacterEquipment*>(this->record_selection->equipment)[this->record_selection->current], 4, 0);
             break;
         case 5:
-            set_battle_skill_index(&static_cast<SkillCharacterEquipment*>(this->record_selection->unk04)[this->record_selection->current], 5, 0);
+            set_battle_skill_index(&static_cast<SkillCharacterEquipment*>(this->record_selection->equipment)[this->record_selection->current], 5, 0);
             break;
         }
     }
@@ -4808,7 +4808,7 @@ u8 SkillModeSelection::func_slotb0()
         FieldRecordSelection* selection = this->record_selection;
         s8 index = selection->current;
         lib_character_recalculate_stats(reinterpret_cast<LibCharacterRecord*>(&selection->records[index]),
-                                        reinterpret_cast<LibCharacterEquipment*>(&static_cast<SkillCharacterEquipment*>(selection->unk04)[index]), 0, -1);
+                                        reinterpret_cast<LibCharacterEquipment*>(&static_cast<SkillCharacterEquipment*>(selection->equipment)[index]), 0, -1);
     }
 
     skill_refresh_battle_skill_rows(battle);
@@ -4837,7 +4837,7 @@ u8 SkillModeSelection::func_slotb0()
 
         if (selection != 0)
         {
-            SkillCharacterEquipment* record = &static_cast<SkillCharacterEquipment*>(selection->unk04)[selection->current];
+            SkillCharacterEquipment* record = &static_cast<SkillCharacterEquipment*>(selection->equipment)[selection->current];
 
             if (record != 0)
             {
@@ -4855,12 +4855,12 @@ u8 SkillModeSelection::func_slotb0()
 
     if (this->selection != 0)
     {
-        func_0023C710(this->selection);
+        reset_grid_selection(this->selection);
     }
 
     if (this->selection != 0)
     {
-        FieldObject23B950* marker = this->selection_marker;
+        FieldTextUnderlineView* marker = this->selection_marker;
 
         if (marker != 0)
         {
@@ -4868,13 +4868,13 @@ u8 SkillModeSelection::func_slotb0()
             marker->flag3C = 1;
         }
 
-        func_0023CEA0(this->selection, 0);
+        set_grid_visible(this->selection, 0);
     }
 
-    FieldClass15AE70* associated = static_cast<FieldClass15AE70*>(this->func_slot44());
+    FieldMenuWindow* associated = static_cast<FieldMenuWindow*>(this->func_slot44());
     associated->func_slot64();
-    D_001B643C->callbacks->controller->func_00263C70(associated);
-    ListItem0035CCE0* label = static_cast<ListItem0035CCE0*>(func_0035CAE0(reinterpret_cast<SkillList*>(&this->unk2c), this->selection->unk114)->value);
+    D_001B643C->callbacks->controller->set_focus_window(associated);
+    ListItem0035CCE0* label = static_cast<ListItem0035CCE0*>(func_0035CAE0(reinterpret_cast<SkillList*>(&this->texts), this->selection->selected)->value);
 
     if (label != 0)
     {
@@ -4886,7 +4886,7 @@ u8 SkillModeSelection::func_slotb0()
 
     if (controller != 0)
     {
-        FieldClass15AE70* window = controller->window;
+        FieldMenuWindow* window = controller->window;
 
         if (window != 0)
         {
@@ -4921,7 +4921,7 @@ s32 SkillModeSelection::func_slotd4()
     }
 
     s16 first = selection->row_count;
-    s16 selected = selection->unk114;
+    s16 selected = selection->selected;
     s32 count = this->item_count;
     s32 first_index;
     s32 last_index = count - 1;
@@ -4967,8 +4967,8 @@ s32 SkillModeSelection::func_slotd4()
     this->selection->row_count = first_index;
     selection = this->selection;
     selection->index = visible_index;
-    func_0023CB30(selection);
-    func_0023CEE0(reinterpret_cast<FieldObject23CEB0*>(this->selection));
+    sync_grid_selection(selection);
+    snap_grid_to_cell(reinterpret_cast<FieldGridSelectorView*>(this->selection));
     skill_refresh_selection_rows(this);
     skill_refresh_selection_marker(this);
     refresh_mode_message(this);
@@ -4993,7 +4993,7 @@ s32 SkillModeSelection::func_slotd0()
     }
 
     s16 first = this->selection->row_count;
-    s16 selected = this->selection->unk114;
+    s16 selected = this->selection->selected;
 
     if (selected <= 0 && first <= 0)
     {
@@ -5020,8 +5020,8 @@ s32 SkillModeSelection::func_slotd0()
     this->selection->row_count = first_index;
     FieldGridSelector* selection = this->selection;
     selection->index = visible_index;
-    func_0023CB30(selection);
-    func_0023CEE0(reinterpret_cast<FieldObject23CEB0*>(this->selection));
+    sync_grid_selection(selection);
+    snap_grid_to_cell(reinterpret_cast<FieldGridSelectorView*>(this->selection));
     skill_refresh_selection_rows(this);
     skill_refresh_selection_marker(this);
     refresh_mode_message(this);
@@ -5046,7 +5046,7 @@ void SkillModeSelection::func_slot6c()
         return;
     }
 
-    if (selection->unk114 + 1 >= this->item_count)
+    if (selection->selected + 1 >= this->item_count)
     {
         return;
     }
@@ -5087,7 +5087,7 @@ void SkillModeSelection::func_slot68()
         return;
     }
 
-    s16 selected = selection->unk114;
+    s16 selected = selection->selected;
 
     if (selection->row_count == 0 && selected == 0)
     {
@@ -5131,24 +5131,24 @@ s32 skill_initialize_selection_grid(SkillModeSelection* record, s16 row_count)
         return 1;
     }
 
-    if (record->unk10 == 0)
+    if (record->window_container == 0)
     {
         return 0;
     }
 
-    x = record->unk10->translation.x + record->list_x;
-    y = 16.0f + record->unk10->translation.y;
-    func_0023CE80((FieldObject23CE80*)record->selection, 1, row_count);
-    func_0023CE60((FieldObject23CE80*)record->selection, 0.0f, record->row_spacing);
-    record->selection->unkF2 = 0;
-    record->selection->unk119 = 0;
-    reinterpret_cast<FieldObject23CEB0*>(record->selection)->unk116 = 36;
-    func_0023CF50(reinterpret_cast<FieldObject23CEB0*>(record->selection), 0, x, y);
-    func_0035C4D0(reinterpret_cast<SkillList*>(&record->unk74), record->selection);
+    x = record->window_container->translation.x + record->list_x;
+    y = 16.0f + record->window_container->translation.y;
+    set_grid_dimensions((FieldGridSizeView*)record->selection, 1, row_count);
+    set_grid_spacing((FieldGridSizeView*)record->selection, 0.0f, record->row_spacing);
+    record->selection->layout = 0;
+    record->selection->wrap = 0;
+    reinterpret_cast<FieldGridSelectorView*>(record->selection)->max_scroll = 36;
+    position_grid(reinterpret_cast<FieldGridSelectorView*>(record->selection), 0, x, y);
+    func_0035C4D0(reinterpret_cast<SkillList*>(&record->grids), record->selection);
 
     if (record->selection != 0)
     {
-        FieldObject23B950* recipient = record->selection_marker;
+        FieldTextUnderlineView* recipient = record->selection_marker;
 
         if (recipient != 0)
         {
@@ -5156,7 +5156,7 @@ s32 skill_initialize_selection_grid(SkillModeSelection* record, s16 row_count)
             recipient->flag3C = 1;
         }
 
-        func_0023CEA0((FieldGridSelector*)record->selection, 0);
+        set_grid_visible((FieldGridSelector*)record->selection, 0);
     }
 
     return 1;
@@ -5662,9 +5662,9 @@ void skill_build_mode_candidates(SkillModeSelection* object, s32 mode, s16 kind)
  * @param list Selection list.
  * @param rows Row count.
  */
-static inline void set_visible_rows(FieldObject23CEB0* list, s32 rows)
+static inline void set_visible_rows(FieldGridSelectorView* list, s32 rows)
 {
-    list->unk116 = rows;
+    list->max_scroll = rows;
 }
 
 /**
@@ -5686,7 +5686,7 @@ s32 func_00350890(SkillModeSelection* object, s16 mode)
 
     if (object->selection != 0)
     {
-        func_0023C710(object->selection);
+        reset_grid_selection(object->selection);
     }
 
     SkillCharacterEquipment* record = selected_equipment(object->record_selection);
@@ -5701,7 +5701,7 @@ s32 func_00350890(SkillModeSelection* object, s16 mode)
 
     for (count = 0; count < 42; count++)
     {
-        label = static_cast<LibTextWidget*>(func_0035CAE0(reinterpret_cast<SkillList*>(&object->unk2c), count)->value);
+        label = static_cast<LibTextWidget*>(func_0035CAE0(reinterpret_cast<SkillList*>(&object->texts), count)->value);
         label->visible = 0;
         cp_row = static_cast<LibObject174F20*>(func_0035C890(reinterpret_cast<SkillList*>(&object->cp_rows), count)->value);
         cp_row->visible = 0;
@@ -5709,7 +5709,7 @@ s32 func_00350890(SkillModeSelection* object, s16 mode)
 
     object->scroll_range = 0.0f;
     count = 0;
-    label = static_cast<LibTextWidget*>(func_0035CAE0(reinterpret_cast<SkillList*>(&object->unk2c), count)->value);
+    label = static_cast<LibTextWidget*>(func_0035CAE0(reinterpret_cast<SkillList*>(&object->texts), count)->value);
     label->visible = object->visible;
     object->skill_name_keys[count] = SKILL_MSG_NONE;
     object->row_cp_costs[count] = 0;
@@ -5754,7 +5754,7 @@ s32 func_00350890(SkillModeSelection* object, s16 mode)
         }
 
         func_4095C0(skill_id, entry, detail, &minor_mp, &minor_hp, &cp_cost, &minor_fury, &major_damage_scale, 0, 0, 0);
-        label = static_cast<LibTextWidget*>(func_0035CAE0(reinterpret_cast<SkillList*>(&object->unk2c), count)->value);
+        label = static_cast<LibTextWidget*>(func_0035CAE0(reinterpret_cast<SkillList*>(&object->texts), count)->value);
         row_cost = static_cast<LibObject174F20*>(func_0035C890(reinterpret_cast<SkillList*>(&object->cp_rows), count)->value);
         label->visible = object->visible;
 
@@ -5806,7 +5806,7 @@ s32 func_00350890(SkillModeSelection* object, s16 mode)
 
     for (s32 row = 1; row < count; row++)
     {
-        label = static_cast<LibTextWidget*>(func_0035CAE0(reinterpret_cast<SkillList*>(&object->unk2c), row)->value);
+        label = static_cast<LibTextWidget*>(func_0035CAE0(reinterpret_cast<SkillList*>(&object->texts), row)->value);
         row_cost = static_cast<LibObject174F20*>(func_0035C890(reinterpret_cast<SkillList*>(&object->cp_rows), row)->value);
 
         if (available < base + object->row_cp_costs[row])
@@ -5831,8 +5831,8 @@ s32 func_00350890(SkillModeSelection* object, s16 mode)
             selection->row_count = selected_row - 3;
             selection = object->selection;
             selection->index = 3;
-            func_0023CB30(selection);
-            func_0023CEE0(reinterpret_cast<FieldObject23CEB0*>(object->selection));
+            sync_grid_selection(selection);
+            snap_grid_to_cell(reinterpret_cast<FieldGridSelectorView*>(object->selection));
         }
         else
         {
@@ -5840,16 +5840,16 @@ s32 func_00350890(SkillModeSelection* object, s16 mode)
             selection->row_count = count - 6;
             selection = object->selection;
             selection->index = selected_row - count + 6;
-            func_0023CB30(selection);
-            func_0023CEE0(reinterpret_cast<FieldObject23CEB0*>(object->selection));
+            sync_grid_selection(selection);
+            snap_grid_to_cell(reinterpret_cast<FieldGridSelectorView*>(object->selection));
         }
     }
     else
     {
         selection = object->selection;
         selection->index = selected_row;
-        func_0023CB30(selection);
-        func_0023CEE0(reinterpret_cast<FieldObject23CEB0*>(object->selection));
+        sync_grid_selection(selection);
+        snap_grid_to_cell(reinterpret_cast<FieldGridSelectorView*>(object->selection));
     }
 
     if (count != 0)
@@ -5863,7 +5863,7 @@ s32 func_00350890(SkillModeSelection* object, s16 mode)
             object->count = count - 6;
         }
 
-        set_visible_rows(reinterpret_cast<FieldObject23CEB0*>(object->selection), object->count);
+        set_visible_rows(reinterpret_cast<FieldGridSelectorView*>(object->selection), object->count);
     }
 
     skill_position_selection_rows(object, object->row_spacing * (float)object->selection->row_count);
@@ -5889,8 +5889,8 @@ s32 skill_create_mode_rows(SkillModeSelection* object)
         text->unk88 = -1.0f;
         text->needs_redraw = 1;
         text->set_scale(0.92f, 0.92f);
-        lib_container_attach_widget(object->unk10, text);
-        func_0035C9D0(reinterpret_cast<SkillList*>(&object->unk2c), text);
+        lib_container_attach_widget(object->window_container, text);
+        func_0035C9D0(reinterpret_cast<SkillList*>(&object->texts), text);
         LibObject174F20* cost = new (0) LibObject174F20;
 
         if (cost == 0)
@@ -5905,11 +5905,11 @@ s32 skill_create_mode_rows(SkillModeSelection* object)
         cost->set_horizontal_align(1);
         cost->set_vertical_align(1);
         cost->visible = 0;
-        lib_container_attach_widget(object->unk10, cost);
+        lib_container_attach_widget(object->window_container, cost);
         func_0035C780(reinterpret_cast<SkillList*>(&object->cp_rows), cost);
     }
 
-    SkillListNode* node = reinterpret_cast<SkillListNode*>(object->unk2c.head->next);
+    SkillListNode* node = reinterpret_cast<SkillListNode*>(object->texts.head->next);
     const LibUiRect16* position = &static_cast<LibWidget*>(node->value)->unk18;
 
     if (node == 0 || position == 0)
@@ -5973,7 +5973,7 @@ void skill_set_selection_visibility(SkillModeSelection* object, u32 flag, s32 ac
             }
         }
 
-        func_0023CEA0(object->selection, active);
+        set_grid_visible(object->selection, active);
     }
 
     SkillListNode* node = object->cp_rows.head->next;
@@ -6008,10 +6008,10 @@ void skill_set_selection_visibility(SkillModeSelection* object, u32 flag, s32 ac
 
 s32 SkillModeSelection::func_slotf4(u32 associated)
 {
-    this->FieldClass15AE70::func_slot10(associated, 320.0f, 176.0f, 15);
+    this->FieldMenuWindow::func_slot10(associated, 320.0f, 176.0f, 15);
     this->cp_heading = new (0) LibTextWidget;
     this->cp_heading->init_resource_rectangle(248.0f, 9.0f, 0.0f, 0.0f, static_cast<s32>(associated), SKILL_MSG_CP, 1);
-    lib_container_attach_widget(this->unk10, this->cp_heading);
+    lib_container_attach_widget(this->window_container, this->cp_heading);
     this->cp_heading->set_tint(0x288CFF);
     this->cp_heading->set_scale(0.6f, 0.6f);
 
@@ -6032,8 +6032,8 @@ s32 SkillModeSelection::func_slotf4(u32 associated)
     }
 
     lib_scissor_init_rectangle(first, 14.0f, 20.0f, 278.0f, 176.0f);
-    lib_container_attach_widget(this->unk10, first);
-    func_0035CB20(reinterpret_cast<SkillList*>(&this->unk20), first);
+    lib_container_attach_widget(this->window_container, first);
+    func_0035CB20(reinterpret_cast<SkillList*>(&this->scissors), first);
 
     if ((u8)skill_create_mode_rows(this) == 0)
     {
@@ -6042,11 +6042,11 @@ s32 SkillModeSelection::func_slotf4(u32 associated)
 
     this->scroll_indicator = new (0) LibClass1725D0;
     lib_list_indicator_init(this->scroll_indicator, 280.0f, 18.0f, 178.0f, 100.0f, 0.0f);
-    lib_container_attach_widget(this->unk10, this->scroll_indicator);
+    lib_container_attach_widget(this->window_container, this->scroll_indicator);
     this->scroll_indicator->visible = 0;
     lib_scissor_init_reset(second, 1);
-    lib_container_attach_widget(this->unk10, second);
-    func_0035CB20(reinterpret_cast<SkillList*>(&this->unk20), second);
+    lib_container_attach_widget(this->window_container, second);
+    func_0035CB20(reinterpret_cast<SkillList*>(&this->scissors), second);
 
     if ((u8)skill_initialize_selection_grid(this, 6) == 0)
     {
@@ -6078,7 +6078,7 @@ SkillModeSelection::SkillModeSelection(SkillController* controller)
 
     if (selection != 0)
     {
-        func_0023C710(selection);
+        reset_grid_selection(selection);
     }
 
     scroll_indicator = 0;
@@ -6100,7 +6100,7 @@ s32 SkillModeMessageWindow::func_slotf4(u32 associated)
     }
 
     lib_panel_init_rectangle(widget, 0, 0.0f, 0.0f, 304.0f, 208.0f, 88.0f);
-    lib_container_attach_widget(this->unk10, widget);
+    lib_container_attach_widget(this->window_container, widget);
     return 1;
 }
 
@@ -6112,9 +6112,9 @@ void SkillTacticalWindow::func_slot5c()
 {
     func_00351BE0(this);
 
-    if (D_001B643C->callbacks->controller->func_00261150() == this)
+    if (D_001B643C->callbacks->controller->get_focus_window() == this)
     {
-        FieldClass15AE70* window = static_cast<FieldClass15AE70*>(this->func_slot4c());
+        FieldMenuWindow* window = static_cast<FieldMenuWindow*>(this->func_slot4c());
         window->func_slot18(0, 4);
     }
 }
@@ -6124,7 +6124,7 @@ void SkillTacticalWindow::func_slot64()
     FieldGridSelector* selection = this->selection;
     selection->LibMovementState::alpha = 128.0f;
     selection->geometry_dirty = 1;
-    LibContainer* display = this->attachment->unk10;
+    LibContainer* display = this->attachment->window_container;
 
     if (display != 0)
     {
@@ -6132,11 +6132,11 @@ void SkillTacticalWindow::func_slot64()
     }
 
     SkillController* owner = static_cast<SkillController*>(D_001B643C->callbacks->controller);
-    FieldClass15AE70* window = owner->window;
+    FieldMenuWindow* window = owner->window;
 
     if (this->row_count > 0)
     {
-        window->func_slot60(this->row_modes[this->selection->unk114] + SKILL_MSG_TACTICAL_HELP_BASE);
+        window->func_slot60(this->row_modes[this->selection->selected] + SKILL_MSG_TACTICAL_HELP_BASE);
     }
     else
     {
@@ -6173,14 +6173,14 @@ static inline void show_tactical_prompt(SkillTacticalPromptWindow* prompt, s32 s
  */
 static inline LibTextWidget* tactical_row_label(SkillTacticalWindow* object, s32 index)
 {
-    return static_cast<LibTextWidget*>(func_0035CAE0(reinterpret_cast<SkillList*>(&object->unk2c), index)->value);
+    return static_cast<LibTextWidget*>(func_0035CAE0(reinterpret_cast<SkillList*>(&object->texts), index)->value);
 }
 
 void func_00351BE0(SkillTacticalWindow* object)
 {
     for (s32 index = 0; index < 5; index++)
     {
-        static_cast<LibWidget*>(func_0035CAE0(reinterpret_cast<SkillList*>(&object->unk2c), index)->value)->visible = 0;
+        static_cast<LibWidget*>(func_0035CAE0(reinterpret_cast<SkillList*>(&object->texts), index)->value)->visible = 0;
     }
 
     if (object->row_count > 0)
@@ -6191,7 +6191,7 @@ void func_00351BE0(SkillTacticalWindow* object)
         {
             LibTextWidget* text = tactical_row_label(object, index);
             text->visible = object->active;
-            s32 value = tactical_mode_state(&static_cast<SkillCharacterEquipment*>(object->records->unk04)[object->records->current], object->row_modes[index]);
+            s32 value = tactical_mode_state(&static_cast<SkillCharacterEquipment*>(object->records->equipment)[object->records->current], object->row_modes[index]);
 
             if (value > 0)
             {
@@ -6202,9 +6202,9 @@ void func_00351BE0(SkillTacticalWindow* object)
                 text->set_tint(0x505050);
             }
 
-            if (index == object->selection->unk114)
+            if (index == object->selection->selected)
             {
-                if (object == D_001B643C->callbacks->controller->func_00261150())
+                if (object == D_001B643C->callbacks->controller->get_focus_window())
                 {
                     if (value > 0)
                     {
@@ -6216,18 +6216,18 @@ void func_00351BE0(SkillTacticalWindow* object)
                         lib_marker_set_bright_color(object->cursor, 0x505050);
                     }
 
-                    func_0023B9B0(object->cursor, (s16)index, lib_text_measure_bounds(text)->width);
+                    move_grid_underline(object->cursor, (s16)index, lib_text_measure_bounds(text)->width);
                 }
             }
 
-            if (object == D_001B643C->callbacks->controller->func_00261150())
+            if (object == D_001B643C->callbacks->controller->get_focus_window())
             {
                 SkillController* owner = static_cast<SkillController*>(D_001B643C->callbacks->controller);
-                FieldClass15AE70* window = owner->window;
+                FieldMenuWindow* window = owner->window;
 
                 if (object->row_count > 0)
                 {
-                    window->func_slot60(object->row_modes[object->selection->unk114] + SKILL_MSG_TACTICAL_HELP_BASE);
+                    window->func_slot60(object->row_modes[object->selection->selected] + SKILL_MSG_TACTICAL_HELP_BASE);
                 }
                 else
                 {
@@ -6236,10 +6236,10 @@ void func_00351BE0(SkillTacticalWindow* object)
             }
         }
 
-        s32 mode = object->row_modes[object->selection->unk114];
-        s32 value = tactical_mode_state(&static_cast<SkillCharacterEquipment*>(object->records->unk04)[object->records->current], mode);
+        s32 mode = object->row_modes[object->selection->selected];
+        s32 value = tactical_mode_state(&static_cast<SkillCharacterEquipment*>(object->records->equipment)[object->records->current], mode);
 
-        if (object == D_001B643C->callbacks->controller->func_00261150())
+        if (object == D_001B643C->callbacks->controller->get_focus_window())
         {
             if (mode == SKILL_TACTICAL_CURE_CONDITION || mode == SKILL_TACTICAL_BERSERK || mode == SKILL_TACTICAL_COMBAT_TRAINING)
             {
@@ -6275,7 +6275,7 @@ void func_00351BE0(SkillTacticalWindow* object)
         }
         else
         {
-            if (object == D_001B643C->callbacks->controller->func_00261150())
+            if (object == D_001B643C->callbacks->controller->get_focus_window())
             {
                 skill_set_tactical_prompt_state(object->attachment, value);
             }
@@ -6333,7 +6333,7 @@ void skill_open_tactical_details(SkillTacticalWindow* object)
 {
     u8 mode;
 
-    switch (object->row_modes[object->selection->unk114])
+    switch (object->row_modes[object->selection->selected])
     {
     case SKILL_TACTICAL_ANTI_ATTACK_AURA:
         mode = SKILL_TACTICAL_DETAILS_AURA;
@@ -6350,14 +6350,14 @@ void skill_open_tactical_details(SkillTacticalWindow* object)
     FieldGridSelector* selection = object->selection;
     selection->LibMovementState::alpha = 64.0f;
     selection->geometry_dirty = 1;
-    LibContainer* display = object->attachment->unk10;
+    LibContainer* display = object->attachment->window_container;
 
     if (display != 0)
     {
         display->unkab = 0;
     }
 
-    D_001B643C->callbacks->controller->func_00263C70(window);
+    D_001B643C->callbacks->controller->set_focus_window(window);
 }
 
 /**
@@ -6431,7 +6431,7 @@ static inline void set_tactical_skill_state(u8* states, u32& stored_checksum, s3
 
 u8 func_003523A0(SkillTacticalWindow* object)
 {
-    s32 mode = object->row_modes[object->selection->unk114];
+    s32 mode = object->row_modes[object->selection->selected];
     SkillCharacterEquipment* record = current_equipment(object->records);
     s32 state = tactical_skill_state(record->encoded_tactical_skill_states, record->tactical_skill_states_checksum, mode);
 
@@ -6506,20 +6506,20 @@ u8 SkillTacticalWindow::func_slotb4()
 
     this->character_rows[(u8)this->records->slots[this->records->current]] = this->selection->index;
     clear_tactical_choices(this);
-    LibContainer* display = this->attachment->unk10;
+    LibContainer* display = this->attachment->window_container;
 
     if (display != 0)
     {
         display->unkab = 0;
     }
 
-    FieldClass15AE70* associated = static_cast<FieldClass15AE70*>(this->func_slot44());
+    FieldMenuWindow* associated = static_cast<FieldMenuWindow*>(this->func_slot44());
     associated->func_slot64();
-    D_001B643C->callbacks->controller->func_00263C70(associated);
+    D_001B643C->callbacks->controller->set_focus_window(associated);
     this->active = 1;
     func_00351BE0(this);
 
-    if (D_001B643C->callbacks->controller->func_00261150() == this)
+    if (D_001B643C->callbacks->controller->get_focus_window() == this)
     {
         s32 opacity = this->row_count ? 128 : 0;
         LibWidget* cursor = this->cursor;
@@ -6533,7 +6533,7 @@ u8 SkillTacticalWindow::func_slotb4()
         cursor->needs_redraw = 1;
     }
 
-    func_0023CEA0(this->selection, 0);
+    set_grid_visible(this->selection, 0);
     return 2;
 }
 
@@ -6575,7 +6575,7 @@ u8 SkillTacticalWindow::func_slotb0()
         return 0;
     }
 
-    index = selection->unk114;
+    index = selection->selected;
 
     if (this->row_count == 0)
     {
@@ -6627,7 +6627,7 @@ void skill_refresh_tactical_rows(SkillTacticalWindow* object)
     {
         for (s32 row = 0; row < object->row_count; row++)
         {
-            LibTextWidget* label = static_cast<LibTextWidget*>(func_0035CAE0(reinterpret_cast<SkillList*>(&object->unk2c), row)->value);
+            LibTextWidget* label = static_cast<LibTextWidget*>(func_0035CAE0(reinterpret_cast<SkillList*>(&object->texts), row)->value);
             u32 source = object->func_slot54();
             lib_text_set_resource(label, source, object->row_modes[row] + SKILL_MSG_TACTICAL_NAME_BASE, 0);
             label->visible = object->active;
@@ -6635,7 +6635,7 @@ void skill_refresh_tactical_rows(SkillTacticalWindow* object)
 
         if (object->active != 0)
         {
-            if (D_001B643C->callbacks->controller->func_00261150() == object)
+            if (D_001B643C->callbacks->controller->get_focus_window() == object)
             {
                 if (object->parent->tactical_details != 0)
                 {
@@ -6646,7 +6646,7 @@ void skill_refresh_tactical_rows(SkillTacticalWindow* object)
                 {
                     if (object->row_count != 0)
                     {
-                        LibContainer* display = object->attachment->unk10;
+                        LibContainer* display = object->attachment->window_container;
 
                         if (display != 0)
                         {
@@ -6655,7 +6655,7 @@ void skill_refresh_tactical_rows(SkillTacticalWindow* object)
                     }
                     else
                     {
-                        LibContainer* display = object->attachment->unk10;
+                        LibContainer* display = object->attachment->window_container;
 
                         if (display != 0)
                         {
@@ -6682,11 +6682,11 @@ void skill_refresh_tactical_rows(SkillTacticalWindow* object)
         skill_set_tactical_prompt_state(object->attachment, 0);
         object->cursor->visible = 0;
         SkillController* owner = static_cast<SkillController*>(D_001B643C->callbacks->controller);
-        FieldClass15AE70* window = owner->window;
+        FieldMenuWindow* window = owner->window;
 
         if (object->row_count > 0)
         {
-            window->func_slot60(object->row_modes[object->selection->unk114] + SKILL_MSG_TACTICAL_HELP_BASE);
+            window->func_slot60(object->row_modes[object->selection->selected] + SKILL_MSG_TACTICAL_HELP_BASE);
         }
         else
         {
@@ -6710,14 +6710,14 @@ static inline void create_tactical_labels(SkillTacticalWindow* window)
         label->init_resource_rectangle(window->row_x, window->row_y + window->row_spacing * (float)row,
             0.0f, 0.0f, source, row + 0x1A9E, 0);
         label->visible = 0;
-        lib_container_attach_widget(window->unk10, label);
-        func_0035C9D0(reinterpret_cast<SkillList*>(&window->unk2c), label);
+        lib_container_attach_widget(window->window_container, label);
+        func_0035C9D0(reinterpret_cast<SkillList*>(&window->texts), label);
     }
 }
 
 s32 SkillTacticalWindow::func_slotf4(u32 associated)
 {
-    FieldClass15AE70::func_slot10(associated, 16.0f, 176.0f, 15);
+    FieldMenuWindow::func_slot10(associated, 16.0f, 176.0f, 15);
     LibClass1746A0* clip = new (0) LibClass1746A0;
     LibClass1746A0* reset = new (0) LibClass1746A0;
     selection = new (0) FieldGridSelector;
@@ -6728,26 +6728,26 @@ s32 SkillTacticalWindow::func_slotf4(u32 associated)
     }
 
     lib_scissor_init_rectangle(clip, 8.0f, 8.0f, 288.0f, 192.0f);
-    lib_container_attach_widget(unk10, clip);
-    func_0035CB20(reinterpret_cast<SkillList*>(&unk20), clip);
+    lib_container_attach_widget(window_container, clip);
+    func_0035CB20(reinterpret_cast<SkillList*>(&scissors), clip);
     create_tactical_labels(this);
     lib_scissor_init_reset(reset, 1);
-    lib_container_attach_widget(unk10, reset);
-    func_0035CB20(reinterpret_cast<SkillList*>(&unk20), reset);
-    cursor = new (0) FieldObject23BE00;
-    cursor->func_0023BB20(row_x, row_y, 144.0f, 1.0f, selection, 0x288080);
-    lib_container_attach_widget(unk10, cursor);
-    func_0035C440(reinterpret_cast<SkillList*>(&unk8c), cursor);
-    const float* position = &unk10->translation.x;
+    lib_container_attach_widget(window_container, reset);
+    func_0035CB20(reinterpret_cast<SkillList*>(&scissors), reset);
+    cursor = new (0) FieldGridUnderline;
+    cursor->init_grid_underline(row_x, row_y, 144.0f, 1.0f, selection, 0x288080);
+    lib_container_attach_widget(window_container, cursor);
+    func_0035C440(reinterpret_cast<SkillList*>(&markers), cursor);
+    const float* position = &window_container->translation.x;
     float grid_x = 24.0f + position[0];
     float grid_y = position[1] + row_y;
-    selection->func_0023CE80(1, 5);
-    selection->func_0023CE60(0.0f, row_spacing);
-    selection->unkF2 = 0;
-    selection->unk119 = 1;
-    selection->func_0023CF50(0, grid_x, grid_y);
-    func_0023CEA0(selection, 0);
-    func_0035C4D0(reinterpret_cast<SkillList*>(&unk74), selection);
+    selection->set_grid_dimensions(1, 5);
+    selection->set_grid_spacing(0.0f, row_spacing);
+    selection->layout = 0;
+    selection->wrap = 1;
+    selection->position_grid(0, grid_x, grid_y);
+    set_grid_visible(selection, 0);
+    func_0035C4D0(reinterpret_cast<SkillList*>(&grids), selection);
     skill_refresh_tactical_rows(this);
     return 1;
 }
@@ -6855,7 +6855,7 @@ void skill_set_battle_setup_visibility(SkillBattleSetupWindow* object, u32 flag,
         display->needs_redraw = 1;
     }
 
-    func_0023CEA0(object->selection, active);
+    set_grid_visible(object->selection, active);
     skill_refresh_battle_cp_displays(object, flag);
 }
 
@@ -6870,7 +6870,7 @@ void SkillBattleSetupWindow::func_slot64()
 
     if (owner != 0 && status != 0)
     {
-        s32 index = this->selection->unk114;
+        s32 index = this->selection->selected;
 
         if (this->skill_name_keys[index] == SKILL_MSG_NONE)
         {
@@ -6891,14 +6891,14 @@ void skill_refresh_battle_message(SkillBattleSetupWindow* object)
 {
     SkillController* owner = static_cast<SkillController*>(D_001B643C->callbacks->controller);
     FieldGridSelector* selection = object->selection;
-    FieldClass15AE70* window = owner->window;
+    FieldMenuWindow* window = owner->window;
 
     if (selection == 0 || owner == 0 || window == 0)
     {
         return;
     }
 
-    s16 row = selection->unk114;
+    s16 row = selection->selected;
     s32 key = object->skill_name_keys[row];
 
     if (key == SKILL_MSG_NONE)
@@ -6925,7 +6925,7 @@ void skill_refresh_battle_message(SkillBattleSetupWindow* object)
 
 void SkillBattleSetupWindow::func_slot5c()
 {
-    if (D_001B643C->callbacks->controller->func_00261150() == this)
+    if (D_001B643C->callbacks->controller->get_focus_window() == this)
     {
         skill_refresh_battle_message(this);
     }
@@ -6941,10 +6941,10 @@ void skill_refresh_battle_selection(SkillBattleSetupWindow* record)
 
     for (index = 0; index < 6; index++)
     {
-        ListItem0035CCE0* slot_label = (ListItem0035CCE0*)func_0035CAE0(reinterpret_cast<SkillList*>(&record->unk2c), index)->value;
+        ListItem0035CCE0* slot_label = (ListItem0035CCE0*)func_0035CAE0(reinterpret_cast<SkillList*>(&record->texts), index)->value;
         ListItem0035CCE0* separator = (ListItem0035CCE0*)func_0035CAE0(reinterpret_cast<SkillList*>(&record->slot_separators), index)->value;
 
-        if (index == record->selection->unk114)
+        if (index == record->selection->selected)
         {
             LibTextExtent* metrics;
             slot_label->unk94 = 0x288080;
@@ -6952,7 +6952,7 @@ void skill_refresh_battle_selection(SkillBattleSetupWindow* record)
             separator->unk94 = 0x288080;
             separator->unk3c = 1;
             metrics = lib_text_measure_bounds(reinterpret_cast<LibTextWidget*>(slot_label));
-            func_0023BAB0(record->display, slot_label->position.x,
+            place_underline(record->display, slot_label->position.x,
                          1.0f + (24.0f + slot_label->position.y), 16.0f + metrics->width);
         }
         else
@@ -7015,9 +7015,9 @@ void SkillBattleSetupWindow::func_slot6c()
         return;
     }
 
-    if (selection != 0 && selection->unk114 == 3)
+    if (selection != 0 && selection->selected == 3)
     {
-        func_0023CE70(reinterpret_cast<FieldObject23CEB0*>(selection), this->selection_x, this->selection_y + this->support_row_gap);
+        set_grid_origin(reinterpret_cast<FieldGridSelectorView*>(selection), this->selection_x, this->selection_y + this->support_row_gap);
     }
 
     if (this->selection->process_direction(1) == 1)
@@ -7038,7 +7038,7 @@ void SkillBattleSetupWindow::func_slot6c()
     {
         if (status != 0)
         {
-            s32 index = this->selection->unk114;
+            s32 index = this->selection->selected;
 
             if (this->skill_name_keys[index] == SKILL_MSG_NONE)
             {
@@ -7062,9 +7062,9 @@ void SkillBattleSetupWindow::func_slot68()
         return;
     }
 
-    if (selection != 0 && selection->unk114 == 4)
+    if (selection != 0 && selection->selected == 4)
     {
-        func_0023CE70(reinterpret_cast<FieldObject23CEB0*>(selection), this->selection_x, this->selection_y);
+        set_grid_origin(reinterpret_cast<FieldGridSelectorView*>(selection), this->selection_x, this->selection_y);
     }
 
     if (this->selection->process_direction(0) == 1)
@@ -7085,7 +7085,7 @@ void SkillBattleSetupWindow::func_slot68()
     {
         if (status != 0)
         {
-            s32 index = this->selection->unk114;
+            s32 index = this->selection->selected;
 
             if (this->skill_name_keys[index] == SKILL_MSG_NONE)
             {
@@ -7118,7 +7118,7 @@ u8 SkillBattleSetupWindow::func_slotb4()
 
     for (s32 index = 0; index < 6; index++)
     {
-        ListItem0035CCE0* slot_label = static_cast<ListItem0035CCE0*>(func_0035CAE0(reinterpret_cast<SkillList*>(&this->unk2c), index)->value);
+        ListItem0035CCE0* slot_label = static_cast<ListItem0035CCE0*>(func_0035CAE0(reinterpret_cast<SkillList*>(&this->texts), index)->value);
 
         if (slot_label != 0)
         {
@@ -7143,9 +7143,9 @@ u8 SkillBattleSetupWindow::func_slotb4()
     }
 
     skill_set_battle_setup_visibility(this, 1, 0);
-    FieldClass15AE70* associated = static_cast<FieldClass15AE70*>(this->func_slot44());
+    FieldMenuWindow* associated = static_cast<FieldMenuWindow*>(this->func_slot44());
     associated->func_slot64();
-    D_001B643C->callbacks->controller->func_00263C70(associated);
+    D_001B643C->callbacks->controller->set_focus_window(associated);
     return 2;
 }
 
@@ -7165,15 +7165,15 @@ u8 SkillBattleSetupWindow::func_slotb0()
     if (mode != 0 && this->selection != 0)
     {
         skill_set_selection_visibility(mode, 1, 1);
-        func_00350890(mode, this->selection->unk114);
+        func_00350890(mode, this->selection->selected);
     }
 
-    FieldClass153E30* controller = D_001B643C->callbacks->controller;
-    controller->func_00263C70(static_cast<FieldClass15AE70*>(this->func_slot4c()));
-    FieldObject23CE80* grid = reinterpret_cast<FieldObject23CE80*>(this->selection);
+    FieldMenuController* controller = D_001B643C->callbacks->controller;
+    controller->set_focus_window(static_cast<FieldMenuWindow*>(this->func_slot4c()));
+    FieldGridSizeView* grid = reinterpret_cast<FieldGridSizeView*>(this->selection);
     grid->unkE0 = 64.0f;
     grid->unkAE = 1;
-    s16 row = this->selection->unk114;
+    s16 row = this->selection->selected;
     u8 row_mode = 0;
 
     if (this->owner != 0)
@@ -7292,7 +7292,7 @@ s32 skill_refresh_battle_skill_rows(SkillBattleSetupWindow* object)
 
             if (owner != 0 && owner_status != 0)
             {
-                s32 index = object->selection->unk114;
+                s32 index = object->selection->selected;
 
                 if (object->skill_name_keys[index] == SKILL_MSG_NONE)
                 {
@@ -7342,8 +7342,8 @@ s32 func_003547C0(SkillBattleSetupWindow* object)
             text->init_resource_rectangle(object->row_x - 30.0f, 4.0f + ((object->row_y + (object->support_row_gap + object->row_spacing * (float)index)) - 1.0f), 0.0f, 0.0f, source, index + 0x1780, 0);
         }
 
-        lib_container_attach_widget(object->unk10, text);
-        func_0035C9D0(reinterpret_cast<SkillList*>(&object->unk2c), text);
+        lib_container_attach_widget(object->window_container, text);
+        func_0035C9D0(reinterpret_cast<SkillList*>(&object->texts), text);
     }
 
     for (s32 index = 0; index < 6; index++)
@@ -7361,7 +7361,7 @@ s32 func_003547C0(SkillBattleSetupWindow* object)
             text->init_resource_rectangle(shifted_position(object->row_x, 21.0f), -4.0f + (object->row_y + (object->support_row_gap + object->row_spacing * (float)index)), 0.0f, 0.0f, source, 0x1796, 0);
         }
 
-        lib_container_attach_widget(object->unk10, text);
+        lib_container_attach_widget(object->window_container, text);
         func_0035C9D0(reinterpret_cast<SkillList*>(&object->slot_separators), text);
         text->visible = 0;
     }
@@ -7378,8 +7378,8 @@ s32 func_003547C0(SkillBattleSetupWindow* object)
         ItemCreationClass174C40* image = new (0) ItemCreationClass174C40;
         lib_indexed_resource_init(image, object->row_x - 32.0f, (object->row_y + (float)index * object->row_spacing) - 4.0f, resource + 32);
         image->set_scale(0.9f, 0.9f);
-        lib_container_attach_widget(object->unk10, image);
-        func_0035C560(reinterpret_cast<SkillList*>(&object->unk5c), image);
+        lib_container_attach_widget(object->window_container, image);
+        func_0035C560(reinterpret_cast<SkillList*>(&object->images), image);
     }
 
     for (s32 index = 0; index < 6; index++)
@@ -7415,7 +7415,7 @@ s32 func_003547C0(SkillBattleSetupWindow* object)
         text->unk88 = -1.0f;
         text->needs_redraw = 1;
         text->set_scale(0.9f, 0.9f);
-        lib_container_attach_widget(object->unk10, text);
+        lib_container_attach_widget(object->window_container, text);
         func_0035C9D0(reinterpret_cast<SkillList*>(&object->skill_name_labels), text);
     }
 
@@ -7434,7 +7434,7 @@ s32 SkillBattleSetupWindow::func_slotf4(u32 associated)
         return 0;
     }
 
-    this->FieldClass15AE70::func_slot10(associated, 16.0f, 176.0f, 16);
+    this->FieldMenuWindow::func_slot10(associated, 16.0f, 176.0f, 16);
     ItemCreationClass1746A0* clip = new (0) ItemCreationClass1746A0;
     ItemCreationClass1746A0* reset_clip = new (0) ItemCreationClass1746A0;
     this->selection = new (0) FieldGridSelector;
@@ -7460,7 +7460,7 @@ s32 SkillBattleSetupWindow::func_slotf4(u32 associated)
     heading = this->cp_heading;
     heading->unk88 = 2.0f;
     heading->needs_redraw = 1;
-    lib_container_attach_widget(this->unk10, this->cp_heading);
+    lib_container_attach_widget(this->window_container, this->cp_heading);
     LibTextExtent* bounds = lib_text_measure_bounds(this->cp_heading);
 
     for (s32 row = 0; row < 6; row++)
@@ -7491,12 +7491,12 @@ s32 SkillBattleSetupWindow::func_slotf4(u32 associated)
         value = this->cp_values[row];
         value->vertical_align = 1;
         value->needs_redraw = 1;
-        lib_container_attach_widget(this->unk10, this->cp_values[row]);
+        lib_container_attach_widget(this->window_container, this->cp_values[row]);
     }
 
     lib_scissor_init_rectangle(clip, 8.0f, 8.0f, this->clip_width, 192.0f);
-    lib_container_attach_widget(this->unk10, clip);
-    func_0035CB20(reinterpret_cast<SkillList*>(&this->unk20), clip);
+    lib_container_attach_widget(this->window_container, clip);
+    func_0035CB20(reinterpret_cast<SkillList*>(&this->scissors), clip);
 
     if ((u8)func_003547C0(this) == 0)
     {
@@ -7504,14 +7504,14 @@ s32 SkillBattleSetupWindow::func_slotf4(u32 associated)
     }
 
     lib_scissor_init_reset(reset_clip, 1);
-    lib_container_attach_widget(this->unk10, reset_clip);
-    func_0035CB20(reinterpret_cast<SkillList*>(&this->unk20), reset_clip);
-    FieldObject23BE00* display = new (0) FieldObject23BE00;
-    this->display = reinterpret_cast<FieldObject23BAB0*>(display);
-    display = reinterpret_cast<FieldObject23BE00*>(this->display);
-    display->func_0023BB20(this->row_x, this->row_y, 144.0f, 1.0f, this->selection, 0x288080);
-    lib_container_attach_widget(this->unk10, reinterpret_cast<FieldObject23BE00*>(this->display));
-    func_0035C440(reinterpret_cast<SkillList*>(&this->unk8c), this->display);
+    lib_container_attach_widget(this->window_container, reset_clip);
+    func_0035CB20(reinterpret_cast<SkillList*>(&this->scissors), reset_clip);
+    FieldGridUnderline* display = new (0) FieldGridUnderline;
+    this->display = reinterpret_cast<FieldUnderlineRectView*>(display);
+    display = reinterpret_cast<FieldGridUnderline*>(this->display);
+    display->init_grid_underline(this->row_x, this->row_y, 144.0f, 1.0f, this->selection, 0x288080);
+    lib_container_attach_widget(this->window_container, reinterpret_cast<FieldGridUnderline*>(this->display));
+    func_0035C440(reinterpret_cast<SkillList*>(&this->markers), this->display);
     SkillStatusAttachment* attachment = new (0) SkillStatusAttachment;
     this->attachment = attachment;
     attachment = this->attachment;
@@ -7526,26 +7526,26 @@ s32 SkillBattleSetupWindow::func_slotf4(u32 associated)
         return 0;
     }
 
-    this->attachment->set_codes_and_z(0, 9, 0.0f, this->unk10->unka4 + 0x20, 0);
+    this->attachment->set_codes_and_z(0, 9, 0.0f, this->window_container->unka4 + 0x20, 0);
     this->attachment->resource_source = associated;
     lib_queue_display_object(g_field_runtime, static_cast<LibCallbackTransform*>(this->attachment));
     SkillController* controller = static_cast<SkillController*>(D_001B643C->callbacks->controller);
     controller->status_attachment = this->attachment;
-    const float* position = &this->unk10->translation.x;
-    this->selection->func_0023CE80(1, 6);
-    this->selection->func_0023CE60(0.0f, this->row_spacing);
-    this->selection->unkF2 = 0;
+    const float* position = &this->window_container->translation.x;
+    this->selection->set_grid_dimensions(1, 6);
+    this->selection->set_grid_spacing(0.0f, this->row_spacing);
+    this->selection->layout = 0;
     this->selection_x = (position[0] + this->row_x) - 6.0f;
     float row_y = this->row_y;
     float selection_y = row_y + (position[1] + row_y);
     this->selection_y = selection_y;
-    this->selection->func_0023CF50(0, this->selection_x, selection_y - 14.0f);
-    func_0023CEA0(this->selection, 0);
-    func_0035C4D0(reinterpret_cast<SkillList*>(&this->unk74), this->selection);
+    this->selection->position_grid(0, this->selection_x, selection_y - 14.0f);
+    set_grid_visible(this->selection, 0);
+    func_0035C4D0(reinterpret_cast<SkillList*>(&this->grids), this->selection);
     return 1;
 }
 
-FieldClass159FE0::~FieldClass159FE0()
+SkillStatusPanel::~SkillStatusPanel()
 {
 }
 
@@ -7593,12 +7593,12 @@ void SkillStatusSkillWindow::func_slot5c()
 {
     SkillController* controller = static_cast<SkillController*>(D_001B643C->callbacks->controller);
 
-    if (controller != 0 && controller->func_00261150() != this)
+    if (controller != 0 && controller->get_focus_window() != this)
     {
         return;
     }
 
-    s32 row = this->selection->unk114;
+    s32 row = this->selection->selected;
 
     if (row == 2 || row == 3)
     {
@@ -7606,7 +7606,7 @@ void SkillStatusSkillWindow::func_slot5c()
         return;
     }
 
-    s32 level = status_skill_level(&static_cast<SkillCharacterEquipment*>(this->records->unk04)[this->records->current], row);
+    s32 level = status_skill_level(&static_cast<SkillCharacterEquipment*>(this->records->equipment)[this->records->current], row);
 
     if (level == 10)
     {
@@ -7615,7 +7615,7 @@ void SkillStatusSkillWindow::func_slot5c()
     }
     else
     {
-        SkillCharacterEquipment* record = &static_cast<SkillCharacterEquipment*>(this->records->unk04)[this->records->current];
+        SkillCharacterEquipment* record = &static_cast<SkillCharacterEquipment*>(this->records->equipment)[this->records->current];
         s32 increase = 0;
 
         switch (row)
@@ -7629,7 +7629,7 @@ void SkillStatusSkillWindow::func_slot5c()
         }
 
         g_field_runtime->message_arguments[0] = increase;
-        this->message->func_slot60(this->selection->unk114 + SKILL_MSG_STATUS_HELP_BASE);
+        this->message->func_slot60(this->selection->selected + SKILL_MSG_STATUS_HELP_BASE);
     }
 }
 
@@ -7661,11 +7661,11 @@ void skill_set_status_skill_visibility(SkillStatusSkillWindow* object, u32 flag,
         cursor->needs_redraw = 1;
     }
 
-    func_0023CEA0(object->selection, active);
+    set_grid_visible(object->selection, active);
 
     if (active != 0)
     {
-        object->message->func_slot60(SKILL_MSG_STATUS_HELP_BASE + object->selection->unk114);
+        object->message->func_slot60(SKILL_MSG_STATUS_HELP_BASE + object->selection->selected);
     }
 
     if ((u8)flag == 0)
@@ -7733,14 +7733,14 @@ void SkillStatusSkillWindow::func_slot6c()
 
     for (s32 index = 0; index < 4; index++)
     {
-        LibTextWidget* item = static_cast<LibTextWidget*>(func_0035CAE0(reinterpret_cast<SkillList*>(&this->unk2c), index)->value);
+        LibTextWidget* item = static_cast<LibTextWidget*>(func_0035CAE0(reinterpret_cast<SkillList*>(&this->texts), index)->value);
 
-        if (index == this->selection->unk114)
+        if (index == this->selection->selected)
         {
             item->tint = 0x288080;
             item->needs_redraw = 1;
             LibTextExtent* metrics = lib_text_measure_bounds(item);
-            func_0023B9B0(this->cursor, (s16)index, metrics->width);
+            move_grid_underline(this->cursor, (s16)index, metrics->width);
         }
         else
         {
@@ -7767,14 +7767,14 @@ void SkillStatusSkillWindow::func_slot68()
 
     for (s32 index = 0; index < 4; index++)
     {
-        LibTextWidget* item = static_cast<LibTextWidget*>(func_0035CAE0(reinterpret_cast<SkillList*>(&this->unk2c), index)->value);
+        LibTextWidget* item = static_cast<LibTextWidget*>(func_0035CAE0(reinterpret_cast<SkillList*>(&this->texts), index)->value);
 
-        if (index == this->selection->unk114)
+        if (index == this->selection->selected)
         {
             item->tint = 0x288080;
             item->needs_redraw = 1;
             LibTextExtent* metrics = lib_text_measure_bounds(item);
-            func_0023B9B0(this->cursor, (s16)index, metrics->width);
+            move_grid_underline(this->cursor, (s16)index, metrics->width);
         }
         else
         {
@@ -7835,15 +7835,15 @@ u8 SkillStatusSkillWindow::func_slotb4()
 
     for (s32 index = 0; index < 4; index++)
     {
-        LibTextWidget* item = static_cast<LibTextWidget*>(func_0035CAE0(reinterpret_cast<SkillList*>(&this->unk2c), index)->value);
+        LibTextWidget* item = static_cast<LibTextWidget*>(func_0035CAE0(reinterpret_cast<SkillList*>(&this->texts), index)->value);
         item->tint = 0x808080;
         item->needs_redraw = 1;
     }
 
     skill_set_status_skill_visibility(this, 1, 0);
-    static_cast<FieldClass15AE70*>(this->func_slot44())->func_slot64();
-    FieldClass153E30* controller = D_001B643C->callbacks->controller;
-    controller->func_00263C70(this->func_slot44());
+    static_cast<FieldMenuWindow*>(this->func_slot44())->func_slot64();
+    FieldMenuController* controller = D_001B643C->callbacks->controller;
+    controller->set_focus_window(this->func_slot44());
     return 2;
 }
 
@@ -7856,8 +7856,8 @@ u8 SkillStatusSkillWindow::func_slotb0()
         return 0;
     }
 
-    s16 row = this->selection->unk114;
-    s32 level = status_skill_level(&static_cast<SkillCharacterEquipment*>(this->records->unk04)[this->records->current], row);
+    s16 row = this->selection->selected;
+    s32 level = status_skill_level(&static_cast<SkillCharacterEquipment*>(this->records->equipment)[this->records->current], row);
     s32 cost = func_4087A0(row + 1, level, 0);
     s32 sp = character_sp(selected_equipment(this->records));
 
@@ -8048,13 +8048,13 @@ s32 skill_create_status_skill_rows(SkillStatusSkillWindow* object)
         case 0x177E:
             s32 source = (s32)object->func_slot54();
             text->init_resource_rectangle(32.0f, object->first_row_y + 32.0f * (float)(key - 0x177B), 0.0f, 0.0f, source, key, 0);
-            func_0035C9D0(reinterpret_cast<SkillList*>(&object->unk2c), text);
+            func_0035C9D0(reinterpret_cast<SkillList*>(&object->texts), text);
             break;
         default:
             return 0;
         }
 
-        lib_container_attach_widget(object->unk10, text);
+        lib_container_attach_widget(object->window_container, text);
     }
 
     object->heading_separator = new (0) LibClass172870;
@@ -8065,28 +8065,28 @@ s32 skill_create_status_skill_rows(SkillStatusSkillWindow* object)
     }
 
     lib_marker_init_rectangle(object->heading_separator, 16.0f, 42.0f, 272.0f, 3.25f);
-    lib_container_attach_widget(object->unk10, object->heading_separator);
+    lib_container_attach_widget(object->window_container, object->heading_separator);
     skill_ensure_status_skill_levels(object);
 
     for (s32 index = 0; index < 4; index++)
     {
         LibObject174F20* level = new (0) LibObject174F20;
-        lib_numeric_widget_init_rectangle(level, status_skill_level(&static_cast<SkillCharacterEquipment*>(object->records->unk04)[object->records->current], index), 0, 0, 120.0f, object->first_row_y + 32.0f * (float)index, 64.0f, 24.0f);
-        lib_container_attach_widget(object->unk10, level);
+        lib_numeric_widget_init_rectangle(level, status_skill_level(&static_cast<SkillCharacterEquipment*>(object->records->equipment)[object->records->current], index), 0, 0, 120.0f, object->first_row_y + 32.0f * (float)index, 64.0f, 24.0f);
+        lib_container_attach_widget(object->window_container, level);
         object->skill_levels[index] = level;
     }
 
     for (s32 index = 0; index < 4; index++)
     {
         LibObject174F20* cost = new (0) LibObject174F20;
-        s32 value = func_4087A0(index + 1, status_skill_level(&static_cast<SkillCharacterEquipment*>(object->records->unk04)[object->records->current], index), 0);
+        s32 value = func_4087A0(index + 1, status_skill_level(&static_cast<SkillCharacterEquipment*>(object->records->equipment)[object->records->current], index), 0);
         lib_numeric_widget_init_rectangle(cost, value, 0, 0, 208.0f, object->first_row_y + 32.0f * (float)index, 64.0f, 24.0f);
-        lib_container_attach_widget(object->unk10, cost);
+        lib_container_attach_widget(object->window_container, cost);
         object->next_level_costs[index] = cost;
         object->max_level_labels[index] = new (0) LibTextWidget;
         object->max_level_labels[index]->init_resource_rectangle(224.0f, object->first_row_y + 32.0f * (float)index, 0.0f, 0.0f, (s32)object->func_slot54(), 0x17C6, 0);
         object->max_level_labels[index]->set_tint(0x508050);
-        lib_container_attach_widget(object->unk10, object->max_level_labels[index]);
+        lib_container_attach_widget(object->window_container, object->max_level_labels[index]);
         object->max_level_labels[index]->visible = 0;
 
         if (value == -1)
@@ -8102,7 +8102,7 @@ s32 skill_create_status_skill_rows(SkillStatusSkillWindow* object)
 s32 SkillStatusSkillWindow::func_slotf4(u32 associated)
 {
     this->records = D_001B643C->callbacks->controller->selected_records();
-    this->FieldClass15AE70::func_slot10(associated, 16.0f, 176.0f, 16);
+    this->FieldMenuWindow::func_slot10(associated, 16.0f, 176.0f, 16);
     ItemCreationClass1746A0* clip = new (0) ItemCreationClass1746A0;
     ItemCreationClass1746A0* reset_clip = new (0) ItemCreationClass1746A0;
     this->selection = new (0) FieldGridSelector;
@@ -8113,8 +8113,8 @@ s32 SkillStatusSkillWindow::func_slotf4(u32 associated)
     }
 
     lib_scissor_init_rectangle(clip, 8.0f, 8.0f, 288.0f, 192.0f);
-    lib_container_attach_widget(this->unk10, clip);
-    func_0035CB20(reinterpret_cast<SkillList*>(&this->unk20), clip);
+    lib_container_attach_widget(this->window_container, clip);
+    func_0035CB20(reinterpret_cast<SkillList*>(&this->scissors), clip);
 
     if ((u8)skill_create_status_skill_rows(this) == 0)
     {
@@ -8122,19 +8122,19 @@ s32 SkillStatusSkillWindow::func_slotf4(u32 associated)
     }
 
     lib_scissor_init_reset(reset_clip, 1);
-    lib_container_attach_widget(this->unk10, reset_clip);
-    func_0035CB20(reinterpret_cast<SkillList*>(&this->unk20), reset_clip);
-    this->cursor = new (0) FieldObject23BE00;
-    func_0023BB20(this->cursor, reinterpret_cast<FieldObject23CEB0*>(this->selection), 0x288080, 32.0f, this->first_row_y, 144.0f, 1.0f);
-    lib_container_attach_widget(this->unk10, this->cursor);
-    func_0035C440(reinterpret_cast<SkillList*>(&this->unk8c), this->cursor);
-    const float* position = &this->unk10->translation.x;
-    this->selection->func_0023CE80(1, 4);
-    this->selection->func_0023CE60(0.0f, this->row_spacing);
-    this->selection->unkF2 = 0;
-    this->selection->func_0023CF50(0, 32.0f + position[0], position[1] + this->first_row_y);
-    func_0023CEA0(this->selection, 1);
-    func_0035C4D0(reinterpret_cast<SkillList*>(&this->unk74), this->selection);
+    lib_container_attach_widget(this->window_container, reset_clip);
+    func_0035CB20(reinterpret_cast<SkillList*>(&this->scissors), reset_clip);
+    this->cursor = new (0) FieldGridUnderline;
+    init_grid_underline(this->cursor, reinterpret_cast<FieldGridSelectorView*>(this->selection), 0x288080, 32.0f, this->first_row_y, 144.0f, 1.0f);
+    lib_container_attach_widget(this->window_container, this->cursor);
+    func_0035C440(reinterpret_cast<SkillList*>(&this->markers), this->cursor);
+    const float* position = &this->window_container->translation.x;
+    this->selection->set_grid_dimensions(1, 4);
+    this->selection->set_grid_spacing(0.0f, this->row_spacing);
+    this->selection->layout = 0;
+    this->selection->position_grid(0, 32.0f + position[0], position[1] + this->first_row_y);
+    set_grid_visible(this->selection, 1);
+    func_0035C4D0(reinterpret_cast<SkillList*>(&this->grids), this->selection);
     return 1;
 }
 
@@ -8175,8 +8175,8 @@ s32 SkillStatusMessageWindow::func_slotf4(u32 associated)
     }
 
     lib_panel_init_rectangle(widget, 0, 0.0f, 0.0f, 304.0f, 208.0f, 88.0f);
-    func_0035CBB0(reinterpret_cast<SkillList*>(&this->unk14), widget);
-    lib_container_attach_widget(this->unk10, widget);
+    func_0035CBB0(reinterpret_cast<SkillList*>(&this->panels), widget);
+    lib_container_attach_widget(this->window_container, widget);
     return 1;
 }
 
@@ -8260,9 +8260,9 @@ void func_00358200(SkillCharacterWindow* record)
     LibObject174F20* item;
 
     name_display = record->character_name;
-    name_display->text = static_cast<SkillCharacterEquipment*>(record->selection->unk04)[record->selection->current].character_name;
+    name_display->text = static_cast<SkillCharacterEquipment*>(record->selection->equipment)[record->selection->current].character_name;
     name_display->needs_redraw = 1;
-    detail = &static_cast<SkillCharacterEquipment*>(record->selection->unk04)[record->selection->current];
+    detail = &static_cast<SkillCharacterEquipment*>(record->selection->equipment)[record->selection->current];
     key = detail->checksum_salt;
     value = (detail->sp_cp_checksum != (((detail->encoded_cp + key) ^ detail->encoded_sp) ^ key)) ? 0 : (detail->encoded_sp ^ 0x7E93);
     item = record->sp_value;
@@ -8271,7 +8271,7 @@ void func_00358200(SkillCharacterWindow* record)
 
     if (record->selection != 0)
     {
-        detail = &static_cast<SkillCharacterEquipment*>(record->selection->unk04)[record->selection->current];
+        detail = &static_cast<SkillCharacterEquipment*>(record->selection->equipment)[record->selection->current];
 
         if (detail != 0)
         {
@@ -8324,7 +8324,7 @@ void func_00358310(SkillCharacterWindow* object)
         {
             FieldRecordSelection* selection = object->selection;
             s8 index = selection->current;
-            SkillCharacterEquipment* detail = &static_cast<SkillCharacterEquipment*>(selection->unk04)[index];
+            SkillCharacterEquipment* detail = &static_cast<SkillCharacterEquipment*>(selection->equipment)[index];
             FieldRecord* entry = &selection->records[index];
             record->entry = entry;
             record->detail = detail;
@@ -8362,7 +8362,7 @@ static inline void init_numeric_display(LibObject174F20* display, float x, float
 s32 SkillCharacterWindow::func_slotf4(u32 associated)
 {
     this->selection = D_001B643C->callbacks->controller->selected_records();
-    FieldClass15AE70::func_slot10(associated, 216.0f, 72.0f, 16);
+    FieldMenuWindow::func_slot10(associated, 216.0f, 72.0f, 16);
     LibPanel* panel = new (0) LibPanel;
     this->character_name = new (0) LibStringLabel;
     this->sp_label = new (0) LibTextWidget;
@@ -8379,73 +8379,73 @@ s32 SkillCharacterWindow::func_slotf4(u32 associated)
     this->cp_separator = new (0) LibTextWidget;
     this->available_cp_value = new (0) LibObject174F20;
     lib_panel_init_rectangle(panel, 0, 0.0f, 0.0f, 408.0f, 104.0f, 88.0f);
-    func_0035CBB0(reinterpret_cast<SkillList*>(&this->unk14), panel);
-    lib_container_attach_widget(this->unk10, panel);
+    func_0035CBB0(reinterpret_cast<SkillList*>(&this->panels), panel);
+    lib_container_attach_widget(this->window_container, panel);
     this->character_name->init_text_rectangle(152.0f, 18.0f, 0.0f, 0.0f,
-                                              static_cast<SkillCharacterEquipment*>(this->selection->unk04)[this->selection->current].character_name, 0);
-    func_0035C5F0(reinterpret_cast<SkillList*>(&this->unk44), this->character_name);
-    lib_container_attach_widget(this->unk10, this->character_name);
+                                              static_cast<SkillCharacterEquipment*>(this->selection->equipment)[this->selection->current].character_name, 0);
+    func_0035C5F0(reinterpret_cast<SkillList*>(&this->string_labels), this->character_name);
+    lib_container_attach_widget(this->window_container, this->character_name);
     this->sp_label->init_resource_rectangle(236.0f, 72.0f, 0.0f, 0.0f, associated, 0x178B, 1);
     LibTextWidget* label = this->sp_label;
     label->tint = 0x806080;
     label->needs_redraw = 1;
-    lib_container_attach_widget(this->unk10, this->sp_label);
-    this->cached_sp = character_sp(&static_cast<SkillCharacterEquipment*>(this->selection->unk04)[this->selection->current]);
-    init_numeric_display(this->sp_value, 308.0f, 72.0f, 72.0f, 24.0f, character_sp(&static_cast<SkillCharacterEquipment*>(this->selection->unk04)[this->selection->current]), associated);
-    lib_container_attach_widget(this->unk10, this->sp_value);
+    lib_container_attach_widget(this->window_container, this->sp_label);
+    this->cached_sp = character_sp(&static_cast<SkillCharacterEquipment*>(this->selection->equipment)[this->selection->current]);
+    init_numeric_display(this->sp_value, 308.0f, 72.0f, 72.0f, 24.0f, character_sp(&static_cast<SkillCharacterEquipment*>(this->selection->equipment)[this->selection->current]), associated);
+    lib_container_attach_widget(this->window_container, this->sp_value);
     this->mastery_label->init_resource_rectangle(235.0f, 48.0f, 0.0f, 0.0f, associated, 0x178E, 1);
     label = this->mastery_label;
     label->tint = 0x806080;
     label->needs_redraw = 1;
     this->mastery_label->visible = 0;
-    lib_container_attach_widget(this->unk10, this->mastery_label);
+    lib_container_attach_widget(this->window_container, this->mastery_label);
     this->level_label->init_resource_rectangle(104.0f, 72.0f, 0.0f, 0.0f, associated, 0x178C, 1);
     label = this->level_label;
     label->tint = 0x806080;
     label->needs_redraw = 1;
     this->level_label->visible = 0;
-    lib_container_attach_widget(this->unk10, this->level_label);
+    lib_container_attach_widget(this->window_container, this->level_label);
     this->next_level_label->init_resource_rectangle(236.0f, 72.0f, 0.0f, 0.0f, associated, 0x178D, 1);
     label = this->next_level_label;
     label->tint = 0x806080;
     label->needs_redraw = 1;
     this->next_level_label->visible = 0;
-    lib_container_attach_widget(this->unk10, this->next_level_label);
+    lib_container_attach_widget(this->window_container, this->next_level_label);
     this->mastery_values[0]->init_numeric_resource_rectangle(152.0f, 72.0f, 72.0f, 24.0f, 1, associated, 0);
-    lib_container_attach_widget(this->unk10, this->mastery_values[0]);
+    lib_container_attach_widget(this->window_container, this->mastery_values[0]);
     this->mastery_values[0]->visible = 0;
     this->mastery_values[1]->init_numeric_resource_rectangle(308.0f, 48.0f, 72.0f, 24.0f, 1, associated, 0);
-    lib_container_attach_widget(this->unk10, this->mastery_values[1]);
+    lib_container_attach_widget(this->window_container, this->mastery_values[1]);
     this->mastery_values[1]->visible = 0;
     this->mastery_values[2]->init_numeric_resource_rectangle(308.0f, 72.0f, 72.0f, 24.0f, 10, associated, 0);
-    lib_container_attach_widget(this->unk10, this->mastery_values[2]);
+    lib_container_attach_widget(this->window_container, this->mastery_values[2]);
     this->mastery_values[2]->visible = 0;
     this->max_level_label->init_resource_rectangle(332.0f, 72.0f, 72.0f, 24.0f, associated, 0x17C6, 1);
-    lib_container_attach_widget(this->unk10, this->max_level_label);
+    lib_container_attach_widget(this->window_container, this->max_level_label);
     this->max_level_label->visible = 0;
     label = this->max_level_label;
     label->tint = 0x508050;
     label->needs_redraw = 1;
     this->cp_label->init_resource_rectangle(104.0f, 48.0f, 0.0f, 0.0f, associated, 0x1788, 1);
-    lib_container_attach_widget(this->unk10, this->cp_label);
+    lib_container_attach_widget(this->window_container, this->cp_label);
     label = this->cp_label;
     label->tint = 0x806080;
     label->needs_redraw = 1;
     this->cp_label->visible = 0;
     this->assigned_cp_value->init_numeric_resource_rectangle(154.0f, 48.0f, 72.0f, 24.0f, 0, associated, 0);
-    lib_container_attach_widget(this->unk10, this->assigned_cp_value);
+    lib_container_attach_widget(this->window_container, this->assigned_cp_value);
     LibObject174F20* value = this->assigned_cp_value;
     value->horizontal_align = 0;
     value->needs_redraw = 1;
     this->assigned_cp_value->visible = 0;
     this->cp_separator->init_resource_rectangle(152.0f, 48.0f, 72.0f, 24.0f, associated, 0x1789, 1);
-    lib_container_attach_widget(this->unk10, this->cp_separator);
+    lib_container_attach_widget(this->window_container, this->cp_separator);
     label = this->cp_separator;
     label->horizontal_align = 1;
     label->needs_redraw = 1;
     this->cp_separator->visible = 0;
-    this->available_cp_value->init_numeric_resource_rectangle(152.0f, 48.0f, 72.0f, 24.0f, character_cp(&static_cast<SkillCharacterEquipment*>(this->selection->unk04)[this->selection->current]), associated, 0);
-    lib_container_attach_widget(this->unk10, this->available_cp_value);
+    this->available_cp_value->init_numeric_resource_rectangle(152.0f, 48.0f, 72.0f, 24.0f, character_cp(&static_cast<SkillCharacterEquipment*>(this->selection->equipment)[this->selection->current]), associated, 0);
+    lib_container_attach_widget(this->window_container, this->available_cp_value);
     value = this->available_cp_value;
     value->horizontal_align = 2;
     value->needs_redraw = 1;
@@ -8465,8 +8465,8 @@ s32 SkillCharacterWindow::func_slotf4(u32 associated)
         lib_indexed_resource_init(right, 360.0f, 8.0f, 11);
         left->set_scale(1.0f, 1.0f);
         right->set_scale(1.0f, 1.0f);
-        lib_container_attach_widget(this->unk10, left);
-        lib_container_attach_widget(this->unk10, right);
+        lib_container_attach_widget(this->window_container, left);
+        lib_container_attach_widget(this->window_container, right);
         this->first_display = left;
         this->second_display = right;
     }
@@ -8483,9 +8483,9 @@ s32 SkillCharacterWindow::func_slotf4(u32 associated)
             this->icons[index] = new (0) ItemCreationOptionResourceDisplay;
             void* resource = field_get_aligned_allocation(D_001B643C->resources, code & 0xFF);
             FieldResourceRecord* record = field_find_resource_record(D_001B643C->resources, 4);
-            this->icons[index]->unkcc = resource;
-            this->icons[index]->unkd0 = code;
-            this->icons[index]->func_002D6440(20.0f, 14.0f, record);
+            this->icons[index]->image_buffer = resource;
+            this->icons[index]->image_slot = code;
+            this->icons[index]->init_image_display(20.0f, 14.0f, record);
 
             if (hidden)
             {
@@ -8497,7 +8497,7 @@ s32 SkillCharacterWindow::func_slotf4(u32 associated)
                 this->icons[index]->visible = 1;
             }
 
-            lib_container_attach_widget(this->unk10, this->icons[index]);
+            lib_container_attach_widget(this->window_container, this->icons[index]);
         }
     }
 
@@ -8510,7 +8510,7 @@ s32 SkillCharacterWindow::func_slotf4(u32 associated)
         s32 current = selection->current;
         FieldRecord* entry = &selection->records[current];
         u8 code = selection->slots[current];
-        SkillCharacterEquipment* detail = &static_cast<SkillCharacterEquipment*>(selection->unk04)[current];
+        SkillCharacterEquipment* detail = &static_cast<SkillCharacterEquipment*>(selection->equipment)[current];
         owner->entry = entry;
         owner->detail = detail;
         owner->code = code;
@@ -8585,7 +8585,7 @@ void SkillSecondarySelection::func_slot64()
 
 void SkillSecondarySelection::func_slot5c()
 {
-    if (D_001B643C->callbacks->controller->func_00261150() != this)
+    if (D_001B643C->callbacks->controller->get_focus_window() != this)
     {
         return;
     }
@@ -8603,20 +8603,20 @@ void SkillSecondarySelection::func_slot5c()
     }
 
     s32 key = this->code + SKILL_MSG_BATTLE_SETUP_HELP;
-    FieldClass15AE70* window = static_cast<FieldClass15AE70*>(D_001B643C->callbacks->controller->func_00263C90());
+    FieldMenuWindow* window = static_cast<FieldMenuWindow*>(D_001B643C->callbacks->controller->get_help_window());
     window->func_slot60(key);
     s16 selected = this->code;
 
     for (s32 index = 0; index <= 2; index++)
     {
-        ListItem0035CCE0* item = static_cast<ListItem0035CCE0*>(func_0035CAE0(reinterpret_cast<SkillList*>(&this->unk2c), index)->value);
+        ListItem0035CCE0* item = static_cast<ListItem0035CCE0*>(func_0035CAE0(reinterpret_cast<SkillList*>(&this->texts), index)->value);
 
         if (index == selected)
         {
             item->unk94 = 0x288080;
             item->unk3c = 1;
             LibTextExtent* metrics = lib_text_measure_bounds(reinterpret_cast<LibTextWidget*>(item));
-            func_0023B9B0(this->cursor, (s16)index, metrics->width);
+            move_grid_underline(this->cursor, (s16)index, metrics->width);
         }
         else
         {
@@ -8628,7 +8628,7 @@ void SkillSecondarySelection::func_slot5c()
     this->state = 0;
 }
 
-void FieldClass15AE70::func_slot60(s32 key)
+void FieldMenuWindow::func_slot60(s32 key)
 {
 }
 
@@ -8636,9 +8636,9 @@ void FieldClass15AE70::func_slot60(s32 key)
  * @brief Return the alternate associated object.
  * @return Stored object.
  */
-void* FieldClass153E30::func_00263C90()
+void* FieldMenuController::get_help_window()
 {
-    return unk24;
+    return help;
 }
 
 s32 SkillSecondarySelection::func_slotdc()
@@ -8702,7 +8702,7 @@ u8 SkillSecondarySelection::func_slotb4()
         choice->func_slot10(this->func_slot54(), 192.0f, 160.0f, 5);
         choice->func_slot40(this);
         D_001B643C->callbacks->controller->add_child(choice);
-        D_001B643C->callbacks->controller->func_00263C70(choice);
+        D_001B643C->callbacks->controller->set_focus_window(choice);
     }
 
     return 2;
@@ -8717,7 +8717,7 @@ u8 SkillSecondarySelection::func_slotb0()
         return 0;
     }
 
-    u16 code = this->selection->unk114;
+    u16 code = this->selection->selected;
     SkillController* selected_owner = this->owner;
     selected_owner->selected = code;
     func_0035AF00(selected_owner, selected_owner->selected, 1);
@@ -8731,14 +8731,14 @@ u8 SkillSecondarySelection::func_slotb0()
 
         for (s32 index = 0; index < 4; index++)
         {
-            LibDrawWidget* item = static_cast<LibDrawWidget*>(func_0035CAE0(reinterpret_cast<SkillList*>(&window->unk2c), index)->value);
+            LibDrawWidget* item = static_cast<LibDrawWidget*>(func_0035CAE0(reinterpret_cast<SkillList*>(&window->texts), index)->value);
 
-            if (index == window->selection->unk114)
+            if (index == window->selection->selected)
             {
                 item->tint = 0x288080;
                 item->needs_redraw = 1;
                 LibTextExtent* metrics = lib_text_measure_bounds(reinterpret_cast<LibTextWidget*>(item));
-                func_0023B9B0(window->cursor, (s16)index, metrics->width);
+                move_grid_underline(window->cursor, (s16)index, metrics->width);
             }
             else
             {
@@ -8754,8 +8754,8 @@ u8 SkillSecondarySelection::func_slotb0()
         query->func_slot18(0, 2);
         skill_set_tactical_prompt_state(query->attachment, 0);
         refresh_query_cursor(query);
-        func_0023CEA0(query->selection, 0);
-        this->owner->func_00263C70(this->status_skills);
+        set_grid_visible(query->selection, 0);
+        this->owner->set_focus_window(this->status_skills);
         break;
     }
     case 0:
@@ -8763,14 +8763,14 @@ u8 SkillSecondarySelection::func_slotb0()
         skill_refresh_battle_skill_rows(this->status_rows);
         skill_refresh_battle_selection(this->status_rows);
         skill_refresh_battle_message(this->status_rows);
-        FieldClass153E30* controller = D_001B643C->callbacks->controller;
+        FieldMenuController* controller = D_001B643C->callbacks->controller;
         SkillBattleSetupWindow* window = this->status_rows;
         SkillController* owner = static_cast<SkillController*>(controller);
         SkillCharacterWindow* status = owner->status;
 
         if (owner != 0 && status != 0)
         {
-            s32 index = window->selection->unk114;
+            s32 index = window->selection->selected;
 
             if (window->skill_name_keys[index] == SKILL_MSG_NONE)
             {
@@ -8789,13 +8789,13 @@ u8 SkillSecondarySelection::func_slotb0()
         query->func_slot18(0, 2);
         skill_set_tactical_prompt_state(query->attachment, 0);
         refresh_query_cursor(query);
-        func_0023CEA0(query->selection, 0);
-        this->owner->func_00263C70(this->status_rows);
+        set_grid_visible(query->selection, 0);
+        this->owner->set_focus_window(this->status_rows);
         break;
     }
     case 2:
     {
-        this->owner->func_00263C70(this->mode_query);
+        this->owner->set_focus_window(this->mode_query);
         skill_refresh_tactical_rows(this->mode_query);
 
         if (this->owner->tactical_details != 0)
@@ -8810,7 +8810,7 @@ u8 SkillSecondarySelection::func_slotb0()
         {
             if (query->row_count != 0)
             {
-                LibContainer* display = query->attachment->unk10;
+                LibContainer* display = query->attachment->window_container;
 
                 if (display != 0)
                 {
@@ -8819,7 +8819,7 @@ u8 SkillSecondarySelection::func_slotb0()
             }
             else
             {
-                LibContainer* display = query->attachment->unk10;
+                LibContainer* display = query->attachment->window_container;
 
                 if (display != 0)
                 {
@@ -8832,17 +8832,17 @@ u8 SkillSecondarySelection::func_slotb0()
         query->active = 1;
         func_00351BE0(query);
         refresh_query_cursor(query);
-        func_0023CEA0(query->selection, 1);
+        set_grid_visible(query->selection, 1);
         skill_set_battle_setup_visibility(this->status_rows, 0, 0);
         skill_set_status_skill_visibility(this->status_skills, 0, 0);
-        FieldClass153E30* controller = D_001B643C->callbacks->controller;
+        FieldMenuController* controller = D_001B643C->callbacks->controller;
         query = this->mode_query;
         SkillController* owner = static_cast<SkillController*>(controller);
-        FieldClass15AE70* window = owner->window;
+        FieldMenuWindow* window = owner->window;
 
         if (query->row_count > 0)
         {
-            window->func_slot60(query->row_modes[query->selection->unk114] + SKILL_MSG_TACTICAL_HELP_BASE);
+            window->func_slot60(query->row_modes[query->selection->selected] + SKILL_MSG_TACTICAL_HELP_BASE);
         }
         else
         {
@@ -8853,7 +8853,7 @@ u8 SkillSecondarySelection::func_slotb0()
     }
     }
 
-    FieldObject23CE80* selection = reinterpret_cast<FieldObject23CE80*>(this->selection);
+    FieldGridSizeView* selection = reinterpret_cast<FieldGridSizeView*>(this->selection);
     selection->unkE0 = 64.0f;
     selection->unkAE = 1;
     return 1;
@@ -8872,7 +8872,7 @@ void SkillSecondarySelection::func_slot6c()
     }
 
     this->previous = this->code;
-    this->code = this->selection->unk114;
+    this->code = this->selection->selected;
 
     if (this->previous == this->code)
     {
@@ -8898,7 +8898,7 @@ void SkillSecondarySelection::func_slot68()
     }
 
     this->previous = this->code;
-    this->code = this->selection->unk114;
+    this->code = this->selection->selected;
 
     if (this->previous == this->code)
     {
@@ -8913,7 +8913,7 @@ void SkillSecondarySelection::func_slot68()
 
 s32 SkillSecondarySelection::func_slotf4(u32 associated)
 {
-    this->FieldClass15AE70::func_slot10(associated, 16.0f, 72.0f, 8);
+    this->FieldMenuWindow::func_slot10(associated, 16.0f, 72.0f, 8);
     this->owner = static_cast<SkillController*>(D_001B643C->callbacks->controller);
     LibPanel* panel = new (0) LibPanel;
     LibTextWidget* first = new (0) LibTextWidget;
@@ -8927,46 +8927,46 @@ s32 SkillSecondarySelection::func_slotf4(u32 associated)
     }
 
     lib_panel_init_rectangle(panel, 0, 0.0f, 0.0f, 200.0f, 104.0f, 88.0f);
-    func_0035CBB0(reinterpret_cast<SkillList*>(&this->unk14), panel);
-    lib_container_attach_widget(this->unk10, panel);
+    func_0035CBB0(reinterpret_cast<SkillList*>(&this->panels), panel);
+    lib_container_attach_widget(this->window_container, panel);
     second->init_resource_rectangle(70.0f, 13.0f, 0.0f, 0.0f, (s32)associated, SKILL_MSG_BATTLE, 0);
     first->init_resource_rectangle(70.0f, 40.0f, 0.0f, 0.0f, (s32)associated, SKILL_MSG_STATUS, 0);
     third->init_resource_rectangle(70.0f, 67.0f, 0.0f, 0.0f, (s32)associated, SKILL_MSG_TACTICAL, 0);
-    lib_container_attach_widget(this->unk10, second);
-    func_0035C9D0(reinterpret_cast<SkillList*>(&this->unk2c), second);
-    lib_container_attach_widget(this->unk10, first);
-    func_0035C9D0(reinterpret_cast<SkillList*>(&this->unk2c), first);
-    lib_container_attach_widget(this->unk10, third);
-    func_0035C9D0(reinterpret_cast<SkillList*>(&this->unk2c), third);
+    lib_container_attach_widget(this->window_container, second);
+    func_0035C9D0(reinterpret_cast<SkillList*>(&this->texts), second);
+    lib_container_attach_widget(this->window_container, first);
+    func_0035C9D0(reinterpret_cast<SkillList*>(&this->texts), first);
+    lib_container_attach_widget(this->window_container, third);
+    func_0035C9D0(reinterpret_cast<SkillList*>(&this->texts), third);
     second->tint = 0x288080;
     second->needs_redraw = 1;
     ItemCreationOptionResourceDisplay* icon_first = new (0) ItemCreationOptionResourceDisplay;
     ItemCreationOptionResourceDisplay* icon_second = new (0) ItemCreationOptionResourceDisplay;
     ItemCreationOptionResourceDisplay* icon_third = new (0) ItemCreationOptionResourceDisplay;
     void* resource = field_get_aligned_allocation(D_001B643C->resources, 0);
-    icon_first->unkcc = resource;
-    icon_second->unkcc = resource;
-    icon_third->unkcc = resource;
-    icon_first->unkd0 = 0;
-    icon_second->unkd0 = 0;
-    icon_third->unkd0 = 0;
-    icon_second->func_002D6440(32.0f, 11.0f, field_find_resource_record(D_001B643C->resources, 0x12));
-    icon_first->func_002D6440(32.0f, 38.0f, field_find_resource_record(D_001B643C->resources, 0x14));
-    icon_third->func_002D6440(32.0f, 65.0f, field_find_resource_record(D_001B643C->resources, 0x15));
-    lib_container_attach_widget(this->unk10, icon_first);
-    lib_container_attach_widget(this->unk10, icon_second);
-    lib_container_attach_widget(this->unk10, icon_third);
+    icon_first->image_buffer = resource;
+    icon_second->image_buffer = resource;
+    icon_third->image_buffer = resource;
+    icon_first->image_slot = 0;
+    icon_second->image_slot = 0;
+    icon_third->image_slot = 0;
+    icon_second->init_image_display(32.0f, 11.0f, field_find_resource_record(D_001B643C->resources, 0x12));
+    icon_first->init_image_display(32.0f, 38.0f, field_find_resource_record(D_001B643C->resources, 0x14));
+    icon_third->init_image_display(32.0f, 65.0f, field_find_resource_record(D_001B643C->resources, 0x15));
+    lib_container_attach_widget(this->window_container, icon_first);
+    lib_container_attach_widget(this->window_container, icon_second);
+    lib_container_attach_widget(this->window_container, icon_third);
     LibTextExtent* metrics = lib_text_measure_bounds(first);
-    this->cursor = new (0) FieldObject23BE00;
-    this->cursor->func_0023BB20(70.0f, 13.0f, metrics->width, 1.0f, this->selection, 0x288080);
-    lib_container_attach_widget(this->unk10, this->cursor);
-    func_0035C440(reinterpret_cast<SkillList*>(&this->unk8c), this->cursor);
-    this->selection->func_0023CE80(1, 3);
-    this->selection->func_0023CE60(0.0f, 27.0f);
-    this->selection->unkF2 = 0;
-    this->selection->unk119 = 1;
-    this->selection->func_0023CF50(0, 56.0f, 85.0f);
-    func_0035C4D0(reinterpret_cast<SkillList*>(&this->unk74), this->selection);
+    this->cursor = new (0) FieldGridUnderline;
+    this->cursor->init_grid_underline(70.0f, 13.0f, metrics->width, 1.0f, this->selection, 0x288080);
+    lib_container_attach_widget(this->window_container, this->cursor);
+    func_0035C440(reinterpret_cast<SkillList*>(&this->markers), this->cursor);
+    this->selection->set_grid_dimensions(1, 3);
+    this->selection->set_grid_spacing(0.0f, 27.0f);
+    this->selection->layout = 0;
+    this->selection->wrap = 1;
+    this->selection->position_grid(0, 56.0f, 85.0f);
+    func_0035C4D0(reinterpret_cast<SkillList*>(&this->grids), this->selection);
     return 1;
 }
 
@@ -9032,7 +9032,7 @@ void SkillHelpWindow::func_slot60(s32 key)
 
 s32 SkillHelpWindow::func_slotf4(u32 associated)
 {
-    this->FieldClass15AE70::func_slot10(associated, 16.0f, 16.0f, 19);
+    this->FieldMenuWindow::func_slot10(associated, 16.0f, 16.0f, 19);
     LibTextWidget* first = new (0) LibTextWidget;
     LibTextWidget* second = new (0) LibTextWidget;
     s32 menu_kind = this->menu_kind;
@@ -9054,11 +9054,11 @@ s32 SkillHelpWindow::func_slotf4(u32 associated)
         second->init_resource_rectangle(36.0f, 40.0f, 0.0f, 0.0f, (s32)associated, SKILL_MSG_SKILL, 0);
     }
 
-    lib_container_attach_widget(this->unk10, first);
-    func_0035C9D0(reinterpret_cast<SkillList*>(&this->unk2c), first);
+    lib_container_attach_widget(this->window_container, first);
+    func_0035C9D0(reinterpret_cast<SkillList*>(&this->texts), first);
     second->set_scale(0.65f, 0.65f);
-    lib_container_attach_widget(this->unk10, second);
-    func_0035C9D0(reinterpret_cast<SkillList*>(&this->unk2c), second);
+    lib_container_attach_widget(this->window_container, second);
+    func_0035C9D0(reinterpret_cast<SkillList*>(&this->texts), second);
     this->help_text = new (0) LibTextWidget;
     ItemCreationClass1746A0* first_frame = new (0) ItemCreationClass1746A0;
     ItemCreationClass1746A0* second_frame = new (0) ItemCreationClass1746A0;
@@ -9073,14 +9073,14 @@ s32 SkillHelpWindow::func_slotf4(u32 associated)
     this->clip_width = 640.0f - (16.0f + shifted_position(this->clip_left, 32.0f));
     this->text_start_x = 24.0f + this->title_width;
     lib_scissor_init_rectangle(first_frame, this->clip_left, 0.0f, this->clip_width, 56.0f);
-    lib_container_attach_widget(this->unk10, first_frame);
-    func_0035CB20(reinterpret_cast<SkillList*>(&this->unk20), first_frame);
+    lib_container_attach_widget(this->window_container, first_frame);
+    func_0035CB20(reinterpret_cast<SkillList*>(&this->scissors), first_frame);
     this->help_text->init_resource_rectangle(this->text_start_x, 6.0f, 0.0f, 0.0f, (s32)associated, SKILL_MSG_BATTLE_SETUP_HELP, 0);
-    lib_container_attach_widget(this->unk10, this->help_text);
-    func_0035C9D0(reinterpret_cast<SkillList*>(&this->unk2c), this->help_text);
+    lib_container_attach_widget(this->window_container, this->help_text);
+    func_0035C9D0(reinterpret_cast<SkillList*>(&this->texts), this->help_text);
     lib_scissor_init_reset(second_frame, 1);
-    lib_container_attach_widget(this->unk10, second_frame);
-    func_0035CB20(reinterpret_cast<SkillList*>(&this->unk20), second_frame);
+    lib_container_attach_widget(this->window_container, second_frame);
+    func_0035CB20(reinterpret_cast<SkillList*>(&this->scissors), second_frame);
     this->func_slot60(SKILL_MSG_BATTLE_SETUP_HELP);
     return 1;
 }
@@ -9112,23 +9112,23 @@ void SkillResourceWindow::func_slot5c()
 
 s32 SkillResourceWindow::func_slotf4(u32 associated)
 {
-    this->FieldClass15AE70::func_slot10(associated, 16.0f, 16.0f, 20);
+    this->FieldMenuWindow::func_slot10(associated, 16.0f, 16.0f, 20);
     ItemCreationOptionResourceDisplay* first = new (0) ItemCreationOptionResourceDisplay;
     ItemCreationOptionResourceDisplay* second = new (0) ItemCreationOptionResourceDisplay;
     ItemCreationOptionResourceDisplay* third = new (0) ItemCreationOptionResourceDisplay;
     void* resource = field_get_aligned_allocation(D_001B643C->resources, 11);
-    first->unkcc = resource;
-    second->unkcc = resource;
-    third->unkcc = resource;
-    first->unkd0 = 11;
-    second->unkd0 = 11;
-    third->unkd0 = 11;
-    first->func_002D6440(0.0f, 0.0f, field_find_resource_record(D_001B643C->resources, 5));
-    second->func_002D6440(256.0f, 0.0f, field_find_resource_record(D_001B643C->resources, 6));
-    third->func_002D6440(512.0f, 0.0f, field_find_resource_record(D_001B643C->resources, 7));
-    lib_container_attach_widget(this->unk10, first);
-    lib_container_attach_widget(this->unk10, second);
-    lib_container_attach_widget(this->unk10, third);
+    first->image_buffer = resource;
+    second->image_buffer = resource;
+    third->image_buffer = resource;
+    first->image_slot = 11;
+    second->image_slot = 11;
+    third->image_slot = 11;
+    first->init_image_display(0.0f, 0.0f, field_find_resource_record(D_001B643C->resources, 5));
+    second->init_image_display(256.0f, 0.0f, field_find_resource_record(D_001B643C->resources, 6));
+    third->init_image_display(512.0f, 0.0f, field_find_resource_record(D_001B643C->resources, 7));
+    lib_container_attach_widget(this->window_container, first);
+    lib_container_attach_widget(this->window_container, second);
+    lib_container_attach_widget(this->window_container, third);
     return 1;
 }
 
@@ -9145,7 +9145,7 @@ void func_0035AF00(SkillController* owner, s32 code, u8 enabled)
         SkillCharacterWindow* status = owner->status;
         status_primary_group(status, 1);
         FieldRecordSelection* selection = status->selection;
-        SkillCharacterEquipment* detail = &static_cast<SkillCharacterEquipment*>(selection->unk04)[selection->current];
+        SkillCharacterEquipment* detail = &static_cast<SkillCharacterEquipment*>(selection->equipment)[selection->current];
         u32 key = detail->checksum_salt;
         s32 value = (detail->sp_cp_checksum != (((detail->encoded_cp + key) ^ detail->encoded_sp) ^ key)) ? 0 : (detail->encoded_sp ^ 0x7E93);
         LibObject174F20* item = status->sp_value;
@@ -9157,7 +9157,7 @@ void func_0035AF00(SkillController* owner, s32 code, u8 enabled)
         query->func_slot18(0, 2);
         skill_set_tactical_prompt_state(query->attachment, 0);
         refresh_query_cursor(query);
-        func_0023CEA0(query->selection, 0);
+        set_grid_visible(query->selection, 0);
         skill_set_battle_setup_visibility(owner->status_rows, 0, 0);
         skill_set_status_skill_visibility(owner->status_skills, 1, 0);
         func_003559F0(owner->status_skills);
@@ -9184,7 +9184,7 @@ void func_0035AF00(SkillController* owner, s32 code, u8 enabled)
 
         if (selection != 0)
         {
-            SkillCharacterEquipment* detail = &static_cast<SkillCharacterEquipment*>(selection->unk04)[selection->current];
+            SkillCharacterEquipment* detail = &static_cast<SkillCharacterEquipment*>(selection->equipment)[selection->current];
 
             if (detail != 0)
             {
@@ -9213,7 +9213,7 @@ void func_0035AF00(SkillController* owner, s32 code, u8 enabled)
         query->func_slot18(0, 2);
         skill_set_tactical_prompt_state(query->attachment, 0);
         refresh_query_cursor(query);
-        func_0023CEA0(query->selection, 0);
+        set_grid_visible(query->selection, 0);
         skill_set_status_skill_visibility(owner->status_skills, 0, 0);
         skill_set_battle_setup_visibility(owner->status_rows, 1, 0);
         break;
@@ -9228,7 +9228,7 @@ void func_0035AF00(SkillController* owner, s32 code, u8 enabled)
         query->active = 1;
         func_00351BE0(query);
         refresh_query_cursor(query);
-        func_0023CEA0(query->selection, 0);
+        set_grid_visible(query->selection, 0);
         skill_refresh_tactical_rows(owner->mode_query);
         break;
     }
@@ -9236,7 +9236,7 @@ void func_0035AF00(SkillController* owner, s32 code, u8 enabled)
 
     if (enabled == 1)
     {
-        FieldClass15AE70* window = owner->window;
+        FieldMenuWindow* window = owner->window;
 
         if (window != 0)
         {
@@ -9264,14 +9264,14 @@ void SkillController::func_slot5c()
         lib_release_resource_slot(g_field_runtime, resource);
     }
 
-    lib_object_detach_owner(&static_cast<FieldClass153E30&>(*this));
+    lib_object_detach_owner(&static_cast<FieldMenuController&>(*this));
     this->release();
 }
 
 /** @brief Submit the Field receiver to the resident object queue. */
 void SkillController::release()
 {
-    FieldClass153E30* entry = this;
+    FieldMenuController* entry = this;
     resident_enqueue_object(g_resident_release_queues, entry);
 }
 
@@ -9284,12 +9284,12 @@ s32 SkillController::init_windows()
     SkillResourceWindow* resource = new (0) SkillResourceWindow;
     SkillHelpWindow* message = new (0) SkillHelpWindow;
     resource->func_slotf4(resource_slot);
-    FieldClass153E30::add_child(resource);
+    FieldMenuController::add_child(resource);
     resource->func_slot40(0);
     message->menu_kind = menu_kind;
     message->func_slotf4(resource_slot);
-    FieldClass153E30::add_child(message);
-    unk24 = message;
+    FieldMenuController::add_child(message);
+    help = message;
     message->func_slot40(resource);
 
     if (menu_kind == 1)
@@ -9302,20 +9302,20 @@ s32 SkillController::init_windows()
         symbology_spells = rows;
         options = new (0) SkillOptionsWindow;
         symbology_character->func_slotf4(resource_slot);
-        FieldClass153E30::add_child(symbology_character);
+        FieldMenuController::add_child(symbology_character);
         symbology_character->func_slot40(symbology_help);
         symbology_help->func_slotf4(resource_slot);
-        FieldClass153E30::add_child(symbology_help);
+        FieldMenuController::add_child(symbology_help);
         symbology_help->func_slot40(symbology_spells);
         symbology_spells->func_slot40(symbology_character);
         symbology_spells->func_slot48(options);
         symbology_spells->func_slotf4(resource_slot);
-        FieldClass153E30::add_child(symbology_spells);
+        FieldMenuController::add_child(symbology_spells);
         options->func_slotf4(resource_slot);
-        FieldClass153E30::add_child(options);
+        FieldMenuController::add_child(options);
         options->func_slot40(symbology_spells);
         message->func_slot60(SKILL_MSG_SYMBOLOGY_ENABLE_HELP);
-        unk20 = symbology_spells;
+        focus = symbology_spells;
     }
     else if (menu_kind == 2)
     {
@@ -9334,14 +9334,14 @@ s32 SkillController::init_windows()
         mode_query->parent = this;
         tactical_details->owner = this;
         secondary->func_slotf4(resource_slot);
-        FieldClass153E30::add_child(secondary);
+        FieldMenuController::add_child(secondary);
         secondary->func_slot40(message);
         secondary->status = status;
         secondary->status_skills = status_skills;
         secondary->status_rows = status_rows;
         secondary->mode_query = mode_query;
         status->func_slotf4(resource_slot);
-        FieldClass153E30::add_child(status);
+        FieldMenuController::add_child(status);
         status->func_slot40(secondary);
         status->status_skills = status_skills;
         status->status_rows = status_rows;
@@ -9349,22 +9349,22 @@ s32 SkillController::init_windows()
         status->mode_window = mode_window;
         status->tactical_details = tactical_details;
         status_skills->func_slotf4(resource_slot);
-        FieldClass153E30::add_child(status_skills);
+        FieldMenuController::add_child(status_skills);
         status_skills->func_slot40(secondary);
         status_skills->message = window;
         status_skills->status = status;
         status_rows->record_selection = record_selection;
         status_rows->func_slotf4(resource_slot);
-        FieldClass153E30::add_child(status_rows);
+        FieldMenuController::add_child(status_rows);
         status_rows->func_slot40(secondary);
         status_rows->func_slot48(mode_window);
         reinterpret_cast<SkillCostWindow*>(window)->func_slotf4(resource_slot);
-        FieldClass153E30::add_child(window);
+        FieldMenuController::add_child(window);
         window->func_slot40(status_message);
         tactical_prompt->func_slotf4(resource_slot);
-        FieldClass153E30::add_child(tactical_prompt);
+        FieldMenuController::add_child(tactical_prompt);
         tactical_prompt->func_slot40(mode_query);
-        LibContainer* attachment = tactical_prompt->unk10;
+        LibContainer* attachment = tactical_prompt->window_container;
 
         if (attachment != 0)
         {
@@ -9375,20 +9375,20 @@ s32 SkillController::init_windows()
         mode_query->func_slot48(tactical_details);
         mode_query->attachment = tactical_prompt;
         mode_query->func_slotf4(resource_slot);
-        FieldClass153E30::add_child(mode_query);
+        FieldMenuController::add_child(mode_query);
         status_message->func_slotf4(resource_slot);
-        FieldClass153E30::add_child(status_message);
+        FieldMenuController::add_child(status_message);
         status_message->func_slot40(status);
         mode_message->func_slotf4(resource_slot);
-        FieldClass153E30::add_child(mode_message);
+        FieldMenuController::add_child(mode_message);
         mode_message->func_slot40(mode_window);
         mode_window->record_selection = record_selection;
         mode_window->func_slotf4(resource_slot);
-        FieldClass153E30::add_child(mode_window);
+        FieldMenuController::add_child(mode_window);
         mode_window->func_slot40(status_rows);
         mode_window->func_slot48(status);
         tactical_details->func_slotf4(resource_slot);
-        FieldClass153E30::add_child(tactical_details);
+        FieldMenuController::add_child(tactical_details);
         tactical_details->func_slot40(mode_query);
         skill_set_battle_setup_visibility(status_rows, 1, 0);
         skill_refresh_battle_skill_rows(status_rows);
@@ -9397,11 +9397,11 @@ s32 SkillController::init_windows()
         query_window->func_slot18(0, 2);
         skill_set_tactical_prompt_state(query_window->attachment, 0);
         refresh_query_cursor(query_window);
-        func_0023CEA0(query_window->selection, 0);
+        set_grid_visible(query_window->selection, 0);
         skill_set_status_skill_visibility(status_skills, 0, 0);
         skill_set_selection_visibility(mode_window, 0, 0);
         skill_select_tactical_detail_mode(tactical_details, SKILL_TACTICAL_DETAILS_HIDDEN);
-        unk20 = secondary;
+        focus = secondary;
     }
 
     state = 6;
@@ -9716,34 +9716,34 @@ void LibTransformOwner::release_clone()
  * @brief Store the alternate associated object.
  * @param value Object to store.
  */
-void FieldClass153E30::func_00263C80(void* value)
+void FieldMenuController::set_help_window(void* value)
 {
-    unk24 = value;
+    help = value;
 }
 
 /**
  * @brief Store the receiver state byte.
  * @param value State byte.
  */
-void FieldClass153E30::func_00263CA0(s8 value)
+void FieldMenuController::func_00263CA0(s8 value)
 {
-    unk28 = value;
+    menu_argument = value;
 }
 
 /**
  * @brief Return the receiver state byte.
  * @return State byte.
  */
-s8 FieldClass153E30::func_00263CB0()
+s8 FieldMenuController::func_00263CB0()
 {
-    return unk28;
+    return menu_argument;
 }
 
 /**
  * @brief Return the default receiver result.
  * @return Zero.
  */
-s32 FieldClass153E30::func_slot60()
+s32 FieldMenuController::func_slot60()
 {
     return 0;
 }
@@ -9752,28 +9752,28 @@ s32 FieldClass153E30::func_slot60()
  * @brief Return the default receiver result.
  * @return Zero.
  */
-s32 FieldClass153E30::func_slot64()
+s32 FieldMenuController::func_slot64()
 {
     return 0;
 }
 
 /** @brief Run the empty receiver hook. */
-void FieldClass153E30::func_slot68()
+void FieldMenuController::func_slot68()
 {
 }
 
 /** @brief Run the empty receiver hook. */
-void FieldClass153E30::func_slot70()
+void FieldMenuController::func_slot70()
 {
 }
 
 /** @brief Run the empty receiver hook. */
-void FieldClass153E30::func_slot74()
+void FieldMenuController::func_slot74()
 {
 }
 
 /** @brief Run the empty receiver hook. */
-void FieldClass153E30::func_slot78()
+void FieldMenuController::func_slot78()
 {
 }
 
@@ -9781,16 +9781,7 @@ void FieldClass153E30::func_slot78()
  * @brief Return the default receiver result.
  * @return Zero.
  */
-s32 FieldClass153E30::func_slot7c()
-{
-    return 0;
-}
-
-/**
- * @brief Return the default receiver result.
- * @return Zero.
- */
-s32 FieldClass153E30::func_slot80()
+s32 FieldMenuController::func_slot7c()
 {
     return 0;
 }
@@ -9799,7 +9790,16 @@ s32 FieldClass153E30::func_slot80()
  * @brief Return the default receiver result.
  * @return Zero.
  */
-s32 FieldClass153E30::func_slot84()
+s32 FieldMenuController::func_slot80()
+{
+    return 0;
+}
+
+/**
+ * @brief Return the default receiver result.
+ * @return Zero.
+ */
+s32 FieldMenuController::func_slot84()
 {
     return 0;
 }
@@ -10150,7 +10150,7 @@ void func_0035CBB0(SkillList* list, void* value)
 void SkillGridChoice::func_slotf4(s16 selected)
 {
     s32 index = 0;
-    SkillListNode* node = reinterpret_cast<SkillListNode*>(unk2c.head->next);
+    SkillListNode* node = reinterpret_cast<SkillListNode*>(texts.head->next);
 
     while (node != 0)
     {
@@ -10174,9 +10174,9 @@ void SkillGridChoice::func_slotf4(s16 selected)
 
 void SkillGridChoice::func_slot5c()
 {
-    if (D_001B643C->callbacks->controller->func_00261150() == this)
+    if (D_001B643C->callbacks->controller->get_focus_window() == this)
     {
-        this->func_slotf4(this->selection->unk114);
+        this->func_slotf4(this->selection->selected);
     }
 }
 
@@ -10199,8 +10199,8 @@ void SkillGridChoice::func_slot68()
 u8 SkillGridChoice::func_slotb4()
 {
     func_002CE530(this, 0, 0x7F);
-    FieldClass153E30* controller = D_001B643C->callbacks->controller;
-    controller->func_00263C70(this->func_slot44());
+    FieldMenuController* controller = D_001B643C->callbacks->controller;
+    controller->set_focus_window(this->func_slot44());
     field_queue_window_removal(reinterpret_cast<FieldWindowRemovalContext*>(D_001B643C->callbacks), this);
     return 2;
 }
@@ -10208,7 +10208,7 @@ u8 SkillGridChoice::func_slotb4()
 u8 SkillGridChoice::func_slotb0()
 {
     u8 result = 0;
-    this->selected = this->selection->unk114;
+    this->selected = this->selection->selected;
 
     if (this->selected == 0)
     {
@@ -10235,7 +10235,7 @@ u8 SkillGridChoice::func_slotb0()
 
 s32 SkillGridChoice::func_slot10(u32 associated, float x, float y, s32 code)
 {
-    FieldClass15AE70::func_slot10(associated, x, y, code);
+    FieldMenuWindow::func_slot10(associated, x, y, code);
     LibPanel* panel = new (0) LibPanel;
 
     if (panel == 0)
@@ -10244,8 +10244,8 @@ s32 SkillGridChoice::func_slot10(u32 associated, float x, float y, s32 code)
     }
 
     lib_panel_init_rectangle(panel, 1, 0.0f, 0.0f, 256.0f, 160.0f, 88.0f);
-    lib_container_attach_widget(unk10, panel);
-    func_0035CBB0(reinterpret_cast<SkillList*>(&unk14), panel);
+    lib_container_attach_widget(window_container, panel);
+    func_0035CBB0(reinterpret_cast<SkillList*>(&panels), panel);
     LibTextWidget* first = new (0) LibTextWidget;
     LibTextWidget* second = new (0) LibTextWidget;
     LibTextWidget* title = new (0) LibTextWidget;
@@ -10258,12 +10258,12 @@ s32 SkillGridChoice::func_slot10(u32 associated, float x, float y, s32 code)
     lib_text_init_resource_rectangle(first, static_cast<s32>(associated), 0x7E8, 0, 92.0f, 84.0f, 0.0f, 0.0f);
     lib_text_init_resource_rectangle(second, static_cast<s32>(associated), 0x7E9, 0, 92.0f, 120.0f, 0.0f, 0.0f);
     lib_text_init_resource_rectangle(title, static_cast<s32>(associated), SKILL_MSG_CONFIRM_END_SETUP, 0, 16.0f, 16.0f, 0.0f, 0.0f);
-    lib_container_attach_widget(unk10, first);
-    lib_container_attach_widget(unk10, second);
-    lib_container_attach_widget(unk10, title);
-    func_0035C9D0(reinterpret_cast<SkillList*>(&unk2c), first);
-    func_0035C9D0(reinterpret_cast<SkillList*>(&unk2c), second);
-    func_0035C9D0(reinterpret_cast<SkillList*>(&unk2c), title);
+    lib_container_attach_widget(window_container, first);
+    lib_container_attach_widget(window_container, second);
+    lib_container_attach_widget(window_container, title);
+    func_0035C9D0(reinterpret_cast<SkillList*>(&texts), first);
+    func_0035C9D0(reinterpret_cast<SkillList*>(&texts), second);
+    func_0035C9D0(reinterpret_cast<SkillList*>(&texts), title);
     selection = new (0) FieldGridSelector;
 
     if (selection == 0)
@@ -10271,11 +10271,11 @@ s32 SkillGridChoice::func_slot10(u32 associated, float x, float y, s32 code)
         return 0;
     }
 
-    selection->func_0023CE80(1, 2);
-    selection->func_0023CE60(0.0f, 36.0f);
-    selection->unkF2 = 0;
-    selection->func_0023CF50(1, x + 92.0f, 16.0f + (y + 84.0f));
-    func_0035C4D0(reinterpret_cast<SkillList*>(&unk74), selection);
+    selection->set_grid_dimensions(1, 2);
+    selection->set_grid_spacing(0.0f, 36.0f);
+    selection->layout = 0;
+    selection->position_grid(1, x + 92.0f, 16.0f + (y + 84.0f));
+    func_0035C4D0(reinterpret_cast<SkillList*>(&grids), selection);
     return 1;
 }
 
@@ -10315,8 +10315,8 @@ void SkillHpMpGauge::func_0044B100(bool first, bool second, bool third)
 
     if (geometry_dirty != 0)
     {
-        SkillHpMpGaugeDrawer::unk00 = 0xFFFFFE - (SkillHpMpGaugeDrawer::unk04->unka0 << 4);
-        draw_packet(0, SkillHpMpGaugeDrawer::unk00, 128.0f);
+        SkillHpMpGaugeDrawer::draw_depth = 0xFFFFFE - (SkillHpMpGaugeDrawer::parent_container->unka0 << 4);
+        draw_packet(0, SkillHpMpGaugeDrawer::draw_depth, 128.0f);
     }
 
     unk63 = 1;
@@ -10344,9 +10344,9 @@ void SkillHpMpGauge::render()
 {
     dma_pending = 1;
 
-    if (unk08 != 0)
+    if (gs_packet != 0)
     {
-        resident_packet_submit(unk08, static_cast<LibDmaCallbacks*>(this));
+        resident_packet_submit(gs_packet, static_cast<LibDmaCallbacks*>(this));
     }
 }
 
@@ -10377,16 +10377,16 @@ static inline u64 skill_gs_xyz(s32 x, u64 y, s32 z)
 /** @brief Build the paired HP and MP gauge drawing packet. */
 void SkillHpMpGaugeDrawer::build_packet()
 {
-    ResidentPacket* packet = unk08;
+    ResidentPacket* packet = gs_packet;
 
     if (packet != 0)
     {
         for (s32 row = 0; row < 2; ++row)
         {
             float y = origin.y + row_spacing * row;
-            s32 left = (s32)(origin.x + unk04->translation.x);
-            s32 top = (s32)(unk04->translation.y + y);
-            s32 depth = unk00 + 4;
+            s32 left = (s32)(origin.x + parent_container->translation.x);
+            s32 top = (s32)(parent_container->translation.y + y);
+            s32 depth = draw_depth + 4;
             s32 width = (s32)unk0c;
             s32 height = (s32)unk10;
             FieldRuntime* runtime = g_field_runtime;
@@ -10522,7 +10522,7 @@ void SkillHpMpGaugeDrawer::build_packet()
 
 void SkillHpMpGaugeDrawer::draw_packet(u32 first, u32 depth, float value)
 {
-    ResidentPacket* packet = unk08;
+    ResidentPacket* packet = gs_packet;
 
     if (packet != 0)
     {
@@ -10610,7 +10610,7 @@ void SkillOptionsWindow::func_slot70()
             index = 7;
         }
 
-        func_0023B1D0(reinterpret_cast<FieldCoordinateSelection*>(child), index, 0);
+        select_coordinate_node(reinterpret_cast<FieldCoordinateSelection*>(child), index, 0);
     }
 }
 
@@ -10628,7 +10628,7 @@ void SkillOptionsWindow::func_slot74()
             index = 0;
         }
 
-        func_0023B1D0(reinterpret_cast<FieldCoordinateSelection*>(child), index, 0);
+        select_coordinate_node(reinterpret_cast<FieldCoordinateSelection*>(child), index, 0);
     }
 }
 
@@ -10656,7 +10656,7 @@ void SkillOptionsWindow::func_slot6c()
             return;
         }
 
-        func_0023B1D0(reinterpret_cast<FieldCoordinateSelection*>(child), index, 0);
+        select_coordinate_node(reinterpret_cast<FieldCoordinateSelection*>(child), index, 0);
     }
 }
 
@@ -10690,7 +10690,7 @@ void SkillOptionsWindow::func_slot68()
             return;
         }
 
-        func_0023B1D0(reinterpret_cast<FieldCoordinateSelection*>(child), index, 0);
+        select_coordinate_node(reinterpret_cast<FieldCoordinateSelection*>(child), index, 0);
     }
 }
 
@@ -10701,7 +10701,7 @@ void SkillOptionsWindow::func_slot68()
 u8 SkillOptionsWindow::func_slotb4()
 {
     this->child->visible = 0;
-    this->unk10->LibCallbackTransform::unkab = 0;
+    this->window_container->LibCallbackTransform::unkab = 0;
     SkillListNode* node = this->nested.head->next;
 
     while (node != 0)
@@ -10718,9 +10718,9 @@ u8 SkillOptionsWindow::func_slotb4()
         node = node->next;
     }
 
-    FieldClass15AE70* window = static_cast<FieldClass15AE70*>(this->func_slot44());
+    FieldMenuWindow* window = static_cast<FieldMenuWindow*>(this->func_slot44());
     window->func_slot64();
-    D_001B643C->callbacks->controller->func_00263C70(window);
+    D_001B643C->callbacks->controller->set_focus_window(window);
     SkillSymbologyCharacterWindow* symbology_character = static_cast<SkillController*>(D_001B643C->callbacks->controller)->symbology_character;
 
     if (symbology_character->left_character_icon != 0)
@@ -10733,7 +10733,7 @@ u8 SkillOptionsWindow::func_slotb4()
         symbology_character->right_character_icon->visible = 1;
     }
 
-    static_cast<FieldClass15AE70*>(D_001B643C->callbacks->controller->func_00263C90())->func_slot60(SKILL_MSG_SYMBOLOGY_ENABLE_HELP);
+    static_cast<FieldMenuWindow*>(D_001B643C->callbacks->controller->get_help_window())->func_slot60(SKILL_MSG_SYMBOLOGY_ENABLE_HELP);
     return 2;
 }
 
@@ -11038,7 +11038,7 @@ s32 SkillOptionsWindow::func_slotf4(u32 associated)
     this->records = static_cast<SkillController*>(D_001B643C->callbacks->controller)->selected_records();
     this->x = 16.0f;
     this->y = 216.0f;
-    FieldClass15AE70::func_slot10(source, this->x, this->y, 15);
+    FieldMenuWindow::func_slot10(source, this->x, this->y, 15);
     this->child = new (0) SkillCoordinateSelector;
 
     if (this->child == 0)
@@ -11047,7 +11047,7 @@ s32 SkillOptionsWindow::func_slotf4(u32 associated)
     }
 
     lib_moving_widget_init_position(this->child, 0.0f, 0.0f);
-    lib_container_attach_widget(this->unk10, this->child);
+    lib_container_attach_widget(this->window_container, this->child);
     this->row_height = 128.0f;
 
     for (s32 row = 0; row < 8; row++)
@@ -11081,7 +11081,7 @@ s32 SkillOptionsWindow::func_slotf4(u32 associated)
         LibPanel* panel = new (0) LibPanel;
         panel_x = 8.0f + column_width * (float)column;
         lib_panel_init_rectangle(panel, 1, panel_x, panel_y, 3.0f + column_width, 2.0f + this->row_height, 88.0f);
-        lib_container_attach_widget(this->unk10, panel);
+        lib_container_attach_widget(this->window_container, panel);
         hp_row_y = 50.0f + panel_y;
         mp_row_y = 78.0f + panel_y;
 
@@ -11107,9 +11107,9 @@ s32 SkillOptionsWindow::func_slotf4(u32 associated)
             {
                 this->labels[row] = new (0) LibStringLabel;
                 this->labels[row]->init_text_rectangle(16.0f + panel_x, 10.0f + panel_y, 0.0f, 0.0f,
-                                                       slot > 0 ? static_cast<SkillCharacterEquipment*>(this->records->unk04)[index].character_name : D_364EF8,
+                                                       slot > 0 ? static_cast<SkillCharacterEquipment*>(this->records->equipment)[index].character_name : D_364EF8,
                                                        0);
-                lib_container_attach_widget(this->unk10, this->labels[row]);
+                lib_container_attach_widget(this->window_container, this->labels[row]);
                 this->labels[row]->set_scale(0.8f, 0.8f);
 
                 if (reinterpret_cast<SkillCharacterStats*>(this->records->records)[index].get_flags() & 5)
@@ -11141,19 +11141,19 @@ s32 SkillOptionsWindow::func_slotf4(u32 associated)
 
             this->hp_values[row]->set_scale(0.8f, 0.8f);
             set_cost_value(this->hp_values[row], character_hp(&reinterpret_cast<SkillCharacterStats*>(this->records->records)[index]));
-            lib_container_attach_widget(this->unk10, this->hp_values[row]);
+            lib_container_attach_widget(this->window_container, this->hp_values[row]);
 
             if (row < 3)
             {
                 LibTextWidget* separator = new (0) LibTextWidget;
                 separator->init_resource_rectangle(60.0f + value_x, hp_y, 0.0f, 0.0f, source, 0x17A2, 0);
                 separator->set_scale(0.8f, 0.8f);
-                lib_container_attach_widget(this->unk10, separator);
+                lib_container_attach_widget(this->window_container, separator);
                 this->max_hp_values[row] = new (0) LibObject174F20;
                 this->max_hp_values[row]->init_numeric_resource_rectangle(61.0f + value_x, hp_y, column_width, value_height, 0, 1, 0);
                 this->max_hp_values[row]->set_scale(0.8f, 0.8f);
                 set_cost_value(this->max_hp_values[row], character_max_hp(&reinterpret_cast<SkillCharacterStats*>(this->records->records)[index]));
-                lib_container_attach_widget(this->unk10, this->max_hp_values[row]);
+                lib_container_attach_widget(this->window_container, this->max_hp_values[row]);
             }
 
             this->mp_values[row] = new (0) LibObject174F20;
@@ -11171,32 +11171,32 @@ s32 SkillOptionsWindow::func_slotf4(u32 associated)
 
             this->mp_values[row]->set_scale(0.8f, 0.8f);
             set_cost_value(this->mp_values[row], character_mp(&reinterpret_cast<SkillCharacterStats*>(this->records->records)[index]));
-            lib_container_attach_widget(this->unk10, this->mp_values[row]);
+            lib_container_attach_widget(this->window_container, this->mp_values[row]);
 
             if (row < 3)
             {
                 LibTextWidget* separator = new (0) LibTextWidget;
                 separator->init_resource_rectangle(60.0f + value_x, value_height, 0.0f, 0.0f, source, 0x17A2, 0);
                 separator->set_scale(0.8f, 0.8f);
-                lib_container_attach_widget(this->unk10, separator);
+                lib_container_attach_widget(this->window_container, separator);
                 this->max_mp_values[row] = new (0) LibObject174F20;
                 this->max_mp_values[row]->init_numeric_resource_rectangle(61.0f + value_x, value_height, column_width, 0.0f, 1, 0, 0);
                 this->max_mp_values[row]->set_scale(0.8f, 0.8f);
                 set_cost_value(this->max_mp_values[row], character_max_mp(&reinterpret_cast<SkillCharacterStats*>(this->records->records)[index]));
-                lib_container_attach_widget(this->unk10, this->max_mp_values[row]);
+                lib_container_attach_widget(this->window_container, this->max_mp_values[row]);
             }
 
             this->indicators[row] = new (0) ItemCreationOptionResourceDisplay;
             u8 character = slot;
             void* resource = field_get_aligned_allocation(D_001B643C->resources, character);
             FieldResourceRecord* record = field_find_resource_record(D_001B643C->resources, 4);
-            this->indicators[row]->unkcc = resource;
-            this->indicators[row]->unkd0 = character;
+            this->indicators[row]->image_buffer = resource;
+            this->indicators[row]->image_slot = character;
 
             if (row < 3)
             {
                 indicator_x = 14.0f + panel_x;
-                this->indicators[row]->func_002D6440(indicator_x, 48.0f + panel_y, record);
+                this->indicators[row]->init_image_display(indicator_x, 48.0f + panel_y, record);
                 ItemCreationOptionResourceDisplay* indicator = this->indicators[row];
                 indicator->unk50.unk34 = 0.8f;
                 indicator->unk50.unk30 = 0.8f;
@@ -11205,7 +11205,7 @@ s32 SkillOptionsWindow::func_slotf4(u32 associated)
             else
             {
                 indicator_x = 14.0f + panel_x;
-                this->indicators[row]->func_002D6440(indicator_x, 12.0f + panel_y, record);
+                this->indicators[row]->init_image_display(indicator_x, 12.0f + panel_y, record);
                 ItemCreationOptionResourceDisplay* indicator = this->indicators[row];
                 indicator->unk50.unk34 = 0.65f;
                 indicator->unk50.unk30 = 0.65f;
@@ -11213,23 +11213,23 @@ s32 SkillOptionsWindow::func_slotf4(u32 associated)
             }
 
             this->indicators[row]->visible = 0;
-            lib_container_attach_widget(this->unk10, this->indicators[row]);
+            lib_container_attach_widget(this->window_container, this->indicators[row]);
             resource = field_get_aligned_allocation(D_001B643C->resources, 0);
             record = field_find_resource_record(D_001B643C->resources, 40);
             this->badges[row][0] = new (0) ItemCreationOptionResourceDisplay;
-            this->badges[row][0]->unkcc = resource;
-            this->badges[row][0]->unkd0 = 0;
+            this->badges[row][0]->image_buffer = resource;
+            this->badges[row][0]->image_slot = 0;
             ItemCreationOptionResourceDisplay* badge = this->badges[row][0];
             badge->unk50.unk34 = 0.8f;
             badge->unk50.unk30 = 0.8f;
             badge->needs_redraw = 1;
-            this->badges[row][0]->func_002D6440(badge_x, badge_y, record);
+            this->badges[row][0]->init_image_display(badge_x, badge_y, record);
             this->badges[row][0]->visible = 0;
-            lib_container_attach_widget(this->unk10, this->badges[row][0]);
+            lib_container_attach_widget(this->window_container, this->badges[row][0]);
             record = field_find_resource_record(D_001B643C->resources, 39);
             this->badges[row][1] = new (0) ItemCreationOptionResourceDisplay;
-            this->badges[row][1]->unkcc = resource;
-            this->badges[row][1]->unkd0 = 0;
+            this->badges[row][1]->image_buffer = resource;
+            this->badges[row][1]->image_slot = 0;
             badge = this->badges[row][1];
             badge->unk50.unk34 = 0.8f;
             badge->unk50.unk30 = 0.8f;
@@ -11237,19 +11237,19 @@ s32 SkillOptionsWindow::func_slotf4(u32 associated)
 
             if (row < 3)
             {
-                this->badges[row][1]->func_002D6440(35.0f + badge_x, badge_y, record);
+                this->badges[row][1]->init_image_display(35.0f + badge_x, badge_y, record);
             }
             else
             {
-                this->badges[row][1]->func_002D6440(25.0f + badge_x, badge_y, record);
+                this->badges[row][1]->init_image_display(25.0f + badge_x, badge_y, record);
             }
 
             this->badges[row][1]->visible = 0;
-            lib_container_attach_widget(this->unk10, this->badges[row][1]);
+            lib_container_attach_widget(this->window_container, this->badges[row][1]);
             record = field_find_resource_record(D_001B643C->resources, 38);
             this->badges[row][2] = new (0) ItemCreationOptionResourceDisplay;
-            this->badges[row][2]->unkcc = resource;
-            this->badges[row][2]->unkd0 = 0;
+            this->badges[row][2]->image_buffer = resource;
+            this->badges[row][2]->image_slot = 0;
             badge = this->badges[row][2];
             badge->unk50.unk34 = 0.8f;
             badge->unk50.unk30 = 0.8f;
@@ -11257,24 +11257,24 @@ s32 SkillOptionsWindow::func_slotf4(u32 associated)
 
             if (row < 3)
             {
-                this->badges[row][2]->func_002D6440(70.0f + badge_x, badge_y, record);
+                this->badges[row][2]->init_image_display(70.0f + badge_x, badge_y, record);
             }
             else
             {
-                this->badges[row][2]->func_002D6440(25.0f + badge_x, 30.0f + badge_y, record);
+                this->badges[row][2]->init_image_display(25.0f + badge_x, 30.0f + badge_y, record);
             }
 
             this->badges[row][2]->visible = 0;
-            lib_container_attach_widget(this->unk10, this->badges[row][2]);
+            lib_container_attach_widget(this->window_container, this->badges[row][2]);
             resource = field_get_aligned_allocation(D_001B643C->resources, (u8)(slot + 0x30));
             record = field_find_resource_record(D_001B643C->resources, 4);
             this->badges[row][3] = new (0) ItemCreationOptionResourceDisplay;
-            this->badges[row][3]->unkcc = resource;
-            this->badges[row][3]->unkd0 = 0;
+            this->badges[row][3]->image_buffer = resource;
+            this->badges[row][3]->image_slot = 0;
 
             if (row < 3)
             {
-                this->badges[row][3]->func_002D6440(indicator_x, 48.0f + panel_y, record);
+                this->badges[row][3]->init_image_display(indicator_x, 48.0f + panel_y, record);
                 badge = this->badges[row][3];
                 badge->unk50.unk34 = 0.8f;
                 badge->unk50.unk30 = 0.8f;
@@ -11282,7 +11282,7 @@ s32 SkillOptionsWindow::func_slotf4(u32 associated)
             }
             else
             {
-                this->badges[row][3]->func_002D6440(indicator_x, 12.0f + panel_y, record);
+                this->badges[row][3]->init_image_display(indicator_x, 12.0f + panel_y, record);
                 badge = this->badges[row][3];
                 badge->unk50.unk34 = 0.65f;
                 badge->unk50.unk30 = 0.65f;
@@ -11290,15 +11290,15 @@ s32 SkillOptionsWindow::func_slotf4(u32 associated)
             }
 
             this->badges[row][3]->visible = reinterpret_cast<SkillCharacterStats*>(this->records->records)[index].get_flags() & 5;
-            lib_container_attach_widget(this->unk10, this->badges[row][3]);
+            lib_container_attach_widget(this->window_container, this->badges[row][3]);
             SkillHpMpGauge* gauge = new (0) SkillHpMpGauge;
             gauge->character_id = slot;
             gauge->characters = D_001B643C->characters;
             LibCameraContext* context = g_display;
-            gauge->FieldPacketBuilder::unk1c = 0x800 - context->display_area.width / 2;
-            gauge->FieldPacketBuilder::unk20 = 0x800 - context->display_area.height / 2;
-            gauge->FieldPacketBuilder::unk24 = 0x800 + context->display_area.width / 2;
-            gauge->FieldPacketBuilder::unk28 = 0x800 + context->display_area.height / 2;
+            gauge->FieldPacketBuilder::screen_left = 0x800 - context->display_area.width / 2;
+            gauge->FieldPacketBuilder::screen_top = 0x800 - context->display_area.height / 2;
+            gauge->FieldPacketBuilder::screen_right = 0x800 + context->display_area.width / 2;
+            gauge->FieldPacketBuilder::screen_bottom = 0x800 + context->display_area.height / 2;
             gauge->initialize(1, 0, 0, 0.0f, 0.0f, 0.0f);
 
             if (row < 3)
@@ -11317,7 +11317,7 @@ s32 SkillOptionsWindow::func_slotf4(u32 associated)
             }
 
             gauge->allocate_packet(0x80);
-            gauge->FieldPacketBuilder::unk04 = this->unk10;
+            gauge->FieldPacketBuilder::parent_container = this->window_container;
             lib_queue_display_object(g_field_runtime, gauge);
             func_003649E0(reinterpret_cast<SkillList*>(&this->nested), gauge);
             gauge->LibCallbackTransform::unkab = 0;
@@ -11339,7 +11339,7 @@ s32 SkillOptionsWindow::func_slotf4(u32 associated)
             }
 
             empty->visible = 1;
-            lib_container_attach_widget(this->unk10, empty);
+            lib_container_attach_widget(this->window_container, empty);
         }
 
         if (row < 3)
@@ -11352,9 +11352,9 @@ s32 SkillOptionsWindow::func_slotf4(u32 associated)
         }
     }
 
-    func_0023B1D0(reinterpret_cast<FieldCoordinateSelection*>(this->child), 0, 1);
+    select_coordinate_node(reinterpret_cast<FieldCoordinateSelection*>(this->child), 0, 1);
     this->child->visible = 0;
-    this->unk10->LibCallbackTransform::unkab = 0;
+    this->window_container->LibCallbackTransform::unkab = 0;
     SkillListNode* node = this->nested.head->next;
 
     while (node != 0)
@@ -11390,7 +11390,7 @@ void SkillOptionsWindow::func_slot0c()
         node = node->next;
     }
 
-    this->FieldClass15AE70::func_slot0c();
+    this->FieldMenuWindow::func_slot0c();
 }
 
 void SkillHpMpGauge::destroy()
@@ -11461,7 +11461,7 @@ void SkillSymbologyWindow::func_slot5c()
     indicator->needs_redraw = 1;
     FieldRecordSelection* current = records;
     SkillCharacterStats* stats = &reinterpret_cast<SkillCharacterStats*>(current->records)[current->current];
-    SkillCharacterEquipment* equipment = &static_cast<SkillCharacterEquipment*>(current->unk04)[current->current];
+    SkillCharacterEquipment* equipment = &static_cast<SkillCharacterEquipment*>(current->equipment)[current->current];
 
     for (s32 entry = 0; entry < 30; entry++)
     {
@@ -11525,7 +11525,7 @@ void SkillSymbologyWindow::func_slot5c()
 
                 if (shift == 0)
                 {
-                    cursor->func_0023B7E0(spell_labels[entry]);
+                    cursor->set_underline_target(spell_labels[entry]);
                     // TODO: This is my guess at the shape. The original seems to read the label in two separate
                     // blocks here, and this always-true check is the only way I found to get that.
                     s32 colour = 0;
@@ -11536,7 +11536,7 @@ void SkillSymbologyWindow::func_slot5c()
                     }
 
                     lib_marker_set_bright_color(cursor, colour);
-                    func_0023B780(reinterpret_cast<FieldObject23B950*>(cursor));
+                    update_text_underline(reinterpret_cast<FieldTextUnderlineView*>(cursor));
                 }
             }
         }
@@ -11547,12 +11547,12 @@ void SkillSymbologyWindow::func_slot5c()
         cursor->unk3d = 0;
     }
 
-    FieldClass153E30* controller = D_001B643C->callbacks->controller;
+    FieldMenuController* controller = D_001B643C->callbacks->controller;
     SkillController* owner = static_cast<SkillController*>(controller);
     s32 entry = position + selected;
     SkillSymbologyCharacterWindow* character = owner->symbology_character;
     FieldRecordSelection* current_records = static_cast<SkillController*>(controller)->selected_records();
-    SkillCharacterEquipment* detail = &static_cast<SkillCharacterEquipment*>(current_records->unk04)[current_records->current];
+    SkillCharacterEquipment* detail = &static_cast<SkillCharacterEquipment*>(current_records->equipment)[current_records->current];
     s32 selected_skill, selected_mastery, symbology_level, selected_remainder;
 
     if (func_408EA0(detail, character->selection->slots[character->selection->current], entry,
@@ -11852,7 +11852,7 @@ s32 SkillSymbologyWindow::func_slotd8()
  */
 void SkillSymbologyWindow::func_slot64()
 {
-    func_0023CEA0(this->selection, 1);
+    set_grid_visible(this->selection, 1);
 }
 
 /**
@@ -11900,7 +11900,7 @@ u8 SkillSymbologyWindow::func_slotbc()
     s32 skill_id, mastery, result_index, remaining;
     FieldRecordSelection* records = this->records;
     s32 current = records->current;
-    SkillCharacterEquipment* equipment = &static_cast<SkillCharacterEquipment*>(records->unk04)[current];
+    SkillCharacterEquipment* equipment = &static_cast<SkillCharacterEquipment*>(records->equipment)[current];
     s32 selected = this->position + this->selected;
     s32 enabled = func_408EA0(equipment, records->slots[records->current], selected, &skill_id, &mastery, &result_index, &remaining, 1);
 
@@ -11953,7 +11953,7 @@ u8 SkillSymbologyWindow::func_slotb4()
         choice->func_slot10(this->func_slot54(), 192.0f, 160.0f, 5);
         choice->func_slot40(this);
         D_001B643C->callbacks->controller->add_child(choice);
-        D_001B643C->callbacks->controller->func_00263C70(choice);
+        D_001B643C->callbacks->controller->set_focus_window(choice);
     }
 
     return 2;
@@ -11977,7 +11977,7 @@ u8 SkillSymbologyWindow::func_slotb0()
     s32 current = records->current;
     s32 selected = this->position + this->selected;
     SkillCharacterStats* stats = &reinterpret_cast<SkillCharacterStats*>(records->records)[current];
-    SkillCharacterEquipment* equipment = &static_cast<SkillCharacterEquipment*>(records->unk04)[current];
+    SkillCharacterEquipment* equipment = &static_cast<SkillCharacterEquipment*>(records->equipment)[current];
 
     if (func_408EA0(equipment, records->slots[records->current], selected, &skill_id, &mastery, &result_index, &remaining, 1) == 0 || selected == 29)
     {
@@ -12004,7 +12004,7 @@ u8 SkillSymbologyWindow::func_slotb0()
         return 3;
     }
 
-    func_0023CEA0(this->selection, 0);
+    set_grid_visible(this->selection, 0);
     SkillSymbologyCharacterWindow* symbology_character = static_cast<SkillController*>(D_001B643C->callbacks->controller)->symbology_character;
 
     if (symbology_character->left_character_icon != 0)
@@ -12019,7 +12019,7 @@ u8 SkillSymbologyWindow::func_slotb0()
 
     SkillOptionsWindow* options = static_cast<SkillOptionsWindow*>(this->func_slot4c());
     options->child->visible = 1;
-    options->unk10->LibCallbackTransform::unkab = 1;
+    options->window_container->LibCallbackTransform::unkab = 1;
     SkillListNode* node = options->nested.head->next;
 
     while (node != 0)
@@ -12039,8 +12039,8 @@ u8 SkillSymbologyWindow::func_slotb0()
     s32 option_index = result_index;
     options->selected_kind = skill_id;
     options->selected_index = option_index;
-    D_001B643C->callbacks->controller->func_00263C70(options);
-    static_cast<FieldClass15AE70*>(D_001B643C->callbacks->controller->func_00263C90())->func_slot60(SKILL_MSG_SYMBOLOGY_TARGET_HELP);
+    D_001B643C->callbacks->controller->set_focus_window(options);
+    static_cast<FieldMenuWindow*>(D_001B643C->callbacks->controller->get_help_window())->func_slot60(SKILL_MSG_SYMBOLOGY_TARGET_HELP);
     return 1;
 }
 
@@ -12060,14 +12060,14 @@ s32 SkillSymbologyWindow::func_slotf4(u32 associated)
         return 0;
     }
 
-    FieldClass15AE70::func_slot10(associated, 16.0f, 216.0f, 16);
+    FieldMenuWindow::func_slot10(associated, 16.0f, 216.0f, 16);
     LibPanel* panel = new (0) LibPanel;
     lib_panel_init_rectangle(panel, 0, 0.0f, 0.0f, 608.0f, 264.0f, 88.0f);
-    lib_container_attach_widget(unk10, panel);
+    lib_container_attach_widget(window_container, panel);
     ItemCreationClass1746A0* clip_begin = new (0) ItemCreationClass1746A0;
     ItemCreationClass1746A0* clip_end = new (0) ItemCreationClass1746A0;
     lib_scissor_init_rectangle(clip_begin, 16.0f, 16.0f, 580.0f, 230.0f);
-    lib_container_attach_widget(unk10, clip_begin);
+    lib_container_attach_widget(window_container, clip_begin);
     FieldBufferSlots* resources = D_001B643C->resources;
     void* icon_resource = field_get_aligned_allocation(resources, 0);
 
@@ -12081,21 +12081,21 @@ s32 SkillSymbologyWindow::func_slotf4(u32 associated)
         label->unk88 = -1.0f;
         label->needs_redraw = 1;
         spell_labels[entry]->visible = 0;
-        lib_container_attach_widget(unk10, spell_labels[entry]);
+        lib_container_attach_widget(window_container, spell_labels[entry]);
         spell_icons[entry] = new (0) ItemCreationOptionResourceDisplay;
-        spell_icons[entry]->unkcc = icon_resource;
-        spell_icons[entry]->unkd0 = 0;
-        spell_icons[entry]->func_002D6440(x - 32.0f, y, field_find_resource_record(resources, 22));
+        spell_icons[entry]->image_buffer = icon_resource;
+        spell_icons[entry]->image_slot = 0;
+        spell_icons[entry]->init_image_display(x - 32.0f, y, field_find_resource_record(resources, 22));
         ItemCreationOptionResourceDisplay* icon = spell_icons[entry];
         icon->unk50.unk34 = 0.85f;
         icon->unk50.unk30 = 0.85f;
         icon->needs_redraw = 1;
         spell_icons[entry]->visible = 0;
-        lib_container_attach_widget(unk10, spell_icons[entry]);
+        lib_container_attach_widget(window_container, spell_icons[entry]);
     }
 
     lib_scissor_init_reset(clip_end, 1);
-    lib_container_attach_widget(unk10, clip_end);
+    lib_container_attach_widget(window_container, clip_end);
     selection = new (0) FieldGridSelector;
 
     if (selection == 0)
@@ -12103,18 +12103,18 @@ s32 SkillSymbologyWindow::func_slotf4(u32 associated)
         return 0;
     }
 
-    selection->func_0023CE80(2, 7);
-    selection->func_0023CE60(256.0f, 33.0f);
-    selection->unkF2 = 2;
-    selection->func_0023CF50(0, 62.0f, 238.0f);
-    func_0035C4D0(reinterpret_cast<SkillList*>(&unk74), selection);
+    selection->set_grid_dimensions(2, 7);
+    selection->set_grid_spacing(256.0f, 33.0f);
+    selection->layout = 2;
+    selection->position_grid(0, 62.0f, 238.0f);
+    func_0035C4D0(reinterpret_cast<SkillList*>(&grids), selection);
     scroll_indicator = new (0) LibListIndicator;
     lib_list_indicator_init(scroll_indicator, 580.0f, 14.0f, 230.0f, 10.0f, 0.0f);
-    lib_container_attach_widget(unk10, scroll_indicator);
-    cursor = new (0) FieldClass153170;
-    cursor->func_0023B850(spell_labels[0], 0x288080);
+    lib_container_attach_widget(window_container, scroll_indicator);
+    cursor = new (0) FieldTextUnderline;
+    cursor->init_text_underline(spell_labels[0], 0x288080);
     cursor->unk3d = 0;
-    lib_container_attach_widget(unk10, cursor);
+    lib_container_attach_widget(window_container, cursor);
     position = 0;
     selected = 0;
     shift = 0;
@@ -12140,7 +12140,7 @@ void skill_refresh_symbology_help(SkillSymbologyHelpWindow* object, s32 selected
     FieldRecordSelection* records = owner->selected_records();
     FieldRecord* record = &records->records[records->current];
     records = owner->selected_records();
-    SkillCharacterEquipment* equipment = &static_cast<SkillCharacterEquipment*>(records->unk04)[records->current];
+    SkillCharacterEquipment* equipment = &static_cast<SkillCharacterEquipment*>(records->equipment)[records->current];
     s32 skill_id, mastery, result_index, remainder;
 
     if (func_408EA0(equipment, object->selection->slots[object->selection->current], selected_index,
@@ -12176,7 +12176,7 @@ s32 SkillSymbologyHelpWindow::func_slotf4(u32 associated)
 {
     SkillController* owner = static_cast<SkillController*>(D_001B643C->callbacks->controller);
     selection = owner->selected_records();
-    FieldClass15AE70::func_slot10(associated, 232.0f, 88.0f, 17);
+    FieldMenuWindow::func_slot10(associated, 232.0f, 88.0f, 17);
     description = new (0) LibObject174D90;
     mastery_label = new (0) LibTextWidget;
     mastery_value = new (0) LibObject174F20;
@@ -12184,7 +12184,7 @@ s32 SkillSymbologyHelpWindow::func_slotf4(u32 associated)
     mp_cost_value = new (0) LibObject174F20;
     LibPanel* panel = new (0) LibPanel;
     lib_panel_init_rectangle(panel, 0, 0.0f, 0.0f, 392.0f, 128.0f, 88.0f);
-    lib_container_attach_widget(unk10, panel);
+    lib_container_attach_widget(window_container, panel);
     lib_multiline_text_init_resource_rectangle(description, 50.0f, 16.0f, 330.0f, 80.0f, static_cast<s32>(associated), SKILL_MSG_BLANK, 0, 0);
     LibObject174D90* text = description;
     text->unk52c = 0.0f;
@@ -12199,11 +12199,11 @@ s32 SkillSymbologyHelpWindow::func_slotf4(u32 associated)
     label->set_tint(0x806080);
     label = mp_cost_label;
     label->set_tint(0x806080);
-    lib_container_attach_widget(unk10, description);
-    lib_container_attach_widget(unk10, mastery_label);
-    lib_container_attach_widget(unk10, mastery_value);
-    lib_container_attach_widget(unk10, mp_cost_label);
-    lib_container_attach_widget(unk10, mp_cost_value);
+    lib_container_attach_widget(window_container, description);
+    lib_container_attach_widget(window_container, mastery_label);
+    lib_container_attach_widget(window_container, mastery_value);
+    lib_container_attach_widget(window_container, mp_cost_label);
+    lib_container_attach_widget(window_container, mp_cost_value);
     return 1;
 }
 
@@ -12241,7 +12241,7 @@ s32 skill_cycle_symbology_character(SkillSymbologyCharacterWindow* object, s32 f
     object->selection->active = 0;
     advance_selection(object->selection, forward);
     LibStringLabel* text = object->character_name;
-    text->text = static_cast<SkillCharacterEquipment*>(object->selection->unk04)[object->selection->current].character_name;
+    text->text = static_cast<SkillCharacterEquipment*>(object->selection->equipment)[object->selection->current].character_name;
     text->needs_redraw = 1;
     SkillCharacterStats* record = &reinterpret_cast<SkillCharacterStats*>(object->selection->records)[object->selection->current];
     u32 value = character_mp(record);
@@ -12318,42 +12318,42 @@ s32 SkillSymbologyCharacterWindow::func_slotf4(u32 associated)
         return 0;
     }
 
-    FieldClass15AE70::func_slot10(associated, 16.0f, 72.0f, 16);
+    FieldMenuWindow::func_slot10(associated, 16.0f, 72.0f, 16);
     LibPanel* panel = new (0) LibPanel;
     lib_panel_init_rectangle(panel, 0, 0.0f, 0.0f, 256.0f, 136.0f, 88.0f);
-    lib_container_attach_widget(unk10, panel);
-    func_0035CBB0(reinterpret_cast<SkillList*>(&unk14), panel);
+    lib_container_attach_widget(window_container, panel);
+    func_0035CBB0(reinterpret_cast<SkillList*>(&panels), panel);
 
     character_name = new (0) LibStringLabel;
-    character_name->init_text_rectangle(36.0f, 20.0f, 0.0f, 0.0f, static_cast<SkillCharacterEquipment*>(selection->unk04)[selection->current].character_name,
+    character_name->init_text_rectangle(36.0f, 20.0f, 0.0f, 0.0f, static_cast<SkillCharacterEquipment*>(selection->equipment)[selection->current].character_name,
                                         0);
     character_name->set_scale(0.9f, 0.9f);
-    lib_container_attach_widget(unk10, character_name);
+    lib_container_attach_widget(window_container, character_name);
 
     symbology_level_label = new (0) LibTextWidget;
     symbology_level_label->init_resource_rectangle(125.0f, 70.0f, 0.0f, 0.0f, static_cast<s32>(associated), SKILL_MSG_SYMBOLOGY_LEVEL, 0);
     symbology_level_label->set_scale(1.0f, 1.0f);
     symbology_level_label->set_tint(0x806080);
-    lib_container_attach_widget(unk10, symbology_level_label);
+    lib_container_attach_widget(window_container, symbology_level_label);
 
     symbology_level_value = new (0) LibObject174F20;
     lib_numeric_widget_init_rectangle(symbology_level_value, 0, 0, 0, 156.0f, 70.0f, 70.0f, 24.0f);
     symbology_level_value->set_scale(1.0f, 1.0f);
     symbology_level_value->visible = 0;
-    lib_container_attach_widget(unk10, symbology_level_value);
+    lib_container_attach_widget(window_container, symbology_level_value);
 
     mp_label = new (0) LibTextWidget;
     mp_label->init_resource_rectangle(125.0f, 100.0f, 0.0f, 0.0f, static_cast<s32>(associated), SKILL_MSG_MP, 0);
     mp_label->set_scale(1.0f, 1.0f);
     mp_label->set_tint(0x806080);
-    lib_container_attach_widget(unk10, mp_label);
+    lib_container_attach_widget(window_container, mp_label);
 
     mp_value = new (0) LibObject174F20;
     SkillCharacterStats* record = &reinterpret_cast<SkillCharacterStats*>(selection->records)[selection->current];
     lib_numeric_widget_init_rectangle(mp_value, character_mp(record), 0, 0, 156.0f, 100.0f, 70.0f, 24.0f);
     mp_value->set_scale(1.0f, 1.0f);
     mp_value->visible = 0;
-    lib_container_attach_widget(unk10, mp_value);
+    lib_container_attach_widget(window_container, mp_value);
 
     void* marker_resource;
     FieldResourceRecord* marker_record;
@@ -12369,20 +12369,20 @@ s32 SkillSymbologyCharacterWindow::func_slotf4(u32 associated)
             character_markers[slot].available = new (0) ItemCreationOptionResourceDisplay;
             marker_resource = field_get_aligned_allocation(D_001B643C->resources, static_cast<u8>(character));
             marker_record = field_find_resource_record(D_001B643C->resources, 4);
-            character_markers[slot].available->unkcc = marker_resource;
-            character_markers[slot].available->unkd0 = character;
-            character_markers[slot].available->func_002D6440(36.0f, 46.0f, marker_record);
+            character_markers[slot].available->image_buffer = marker_resource;
+            character_markers[slot].available->image_slot = character;
+            character_markers[slot].available->init_image_display(36.0f, 46.0f, marker_record);
             character_markers[slot].available->visible = 0;
-            lib_container_attach_widget(unk10, character_markers[slot].available);
+            lib_container_attach_widget(window_container, character_markers[slot].available);
 
             marker_resource = field_get_aligned_allocation(D_001B643C->resources, static_cast<u8>(character + 48));
             marker_record = field_find_resource_record(D_001B643C->resources, 4);
             character_markers[slot].unavailable = new (0) ItemCreationOptionResourceDisplay;
-            character_markers[slot].unavailable->unkcc = marker_resource;
-            character_markers[slot].unavailable->unkd0 = 0;
-            character_markers[slot].unavailable->func_002D6440(36.0f, 46.0f, marker_record);
+            character_markers[slot].unavailable->image_buffer = marker_resource;
+            character_markers[slot].unavailable->image_slot = 0;
+            character_markers[slot].unavailable->init_image_display(36.0f, 46.0f, marker_record);
             character_markers[slot].unavailable->visible = 0;
-            lib_container_attach_widget(unk10, character_markers[slot].unavailable);
+            lib_container_attach_widget(window_container, character_markers[slot].unavailable);
 
             if (first_character)
             {
@@ -12401,39 +12401,39 @@ s32 SkillSymbologyCharacterWindow::func_slotf4(u32 associated)
     void* resource = field_get_aligned_allocation(D_001B643C->resources, 0);
     FieldResourceRecord* condition_record = field_find_resource_record(D_001B643C->resources, 40);
     condition_markers[0] = new (0) ItemCreationOptionResourceDisplay;
-    condition_markers[0]->unkcc = resource;
-    condition_markers[0]->unkd0 = 0;
+    condition_markers[0]->image_buffer = resource;
+    condition_markers[0]->image_slot = 0;
     ItemCreationOptionResourceDisplay* marker0 = condition_markers[0];
     marker0->unk50.unk34 = 0.8f;
     marker0->unk50.unk30 = 0.8f;
     marker0->needs_redraw = 1;
-    condition_markers[0]->func_002D6440(125.0f, 42.0f, condition_record);
+    condition_markers[0]->init_image_display(125.0f, 42.0f, condition_record);
     condition_markers[0]->visible = 0;
-    lib_container_attach_widget(unk10, condition_markers[0]);
+    lib_container_attach_widget(window_container, condition_markers[0]);
 
     condition_record = field_find_resource_record(D_001B643C->resources, 39);
     condition_markers[1] = new (0) ItemCreationOptionResourceDisplay;
-    condition_markers[1]->unkcc = resource;
-    condition_markers[1]->unkd0 = 0;
+    condition_markers[1]->image_buffer = resource;
+    condition_markers[1]->image_slot = 0;
     ItemCreationOptionResourceDisplay* marker1 = condition_markers[1];
     marker1->unk50.unk34 = 0.8f;
     marker1->unk50.unk30 = 0.8f;
     marker1->needs_redraw = 1;
-    condition_markers[1]->func_002D6440(157.0f, 42.0f, condition_record);
+    condition_markers[1]->init_image_display(157.0f, 42.0f, condition_record);
     condition_markers[1]->visible = 0;
-    lib_container_attach_widget(unk10, condition_markers[1]);
+    lib_container_attach_widget(window_container, condition_markers[1]);
 
     condition_record = field_find_resource_record(D_001B643C->resources, 38);
     condition_markers[2] = new (0) ItemCreationOptionResourceDisplay;
-    condition_markers[2]->unkcc = resource;
-    condition_markers[2]->unkd0 = 0;
+    condition_markers[2]->image_buffer = resource;
+    condition_markers[2]->image_slot = 0;
     ItemCreationOptionResourceDisplay* marker2 = condition_markers[2];
     marker2->unk50.unk34 = 0.8f;
     marker2->unk50.unk30 = 0.8f;
     marker2->needs_redraw = 1;
-    condition_markers[2]->func_002D6440(189.0f, 42.0f, condition_record);
+    condition_markers[2]->init_image_display(189.0f, 42.0f, condition_record);
     condition_markers[2]->visible = 0;
-    lib_container_attach_widget(unk10, condition_markers[2]);
+    lib_container_attach_widget(window_container, condition_markers[2]);
 
     if (selection->count > 1)
     {
@@ -12443,8 +12443,8 @@ s32 SkillSymbologyCharacterWindow::func_slotf4(u32 associated)
         lib_indexed_resource_init(right_character_icon, 216.0f, 8.0f, 11);
         left_character_icon->set_scale(0.9f, 0.9f);
         right_character_icon->set_scale(0.9f, 0.9f);
-        lib_container_attach_widget(unk10, left_character_icon);
-        lib_container_attach_widget(unk10, right_character_icon);
+        lib_container_attach_widget(window_container, left_character_icon);
+        lib_container_attach_widget(window_container, right_character_icon);
     }
 
     show_party = 1;

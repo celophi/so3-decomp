@@ -27,7 +27,7 @@ class ItemCreationClass172870;
 class ItemCreationOptionResourceDisplay;
 
 /** Owned instances of the selected item, with sale prices and factors. */
-struct ShopSaleItemWindow : public FieldClass15AD40
+struct ShopSaleItemWindow : public FieldMenuListWindow
 {
     LibObject172410* item_names[5];
     LibObject174F20* sale_prices[5];
@@ -44,7 +44,7 @@ struct ShopSaleItemWindow : public FieldClass15AD40
             sale_prices[i] = 0;
         }
 
-        FieldClass15AD40();
+        FieldMenuListWindow();
     }
 
     virtual ~ShopSaleItemWindow();
@@ -98,7 +98,7 @@ struct ShopSaleItemWindow : public FieldClass15AD40
 };
 
 /** Sellable items grouped by category. */
-struct ShopSellListWindow : public FieldClass15AD40
+struct ShopSellListWindow : public FieldMenuListWindow
 {
     /** @brief Initialize the sell list window. */
     ShopSellListWindow()
@@ -109,7 +109,7 @@ struct ShopSellListWindow : public FieldClass15AD40
             item_counts[i] = 0;
         }
 
-        FieldClass15AD40();
+        FieldMenuListWindow();
     }
 
     LibObject172410* item_names[6];
@@ -179,7 +179,7 @@ struct ShopSellListWindow : public FieldClass15AD40
     virtual void func_slot10c(u32 visible, u32 selected);
 };
 /** Shop inventory with prices and purchase quantities. */
-struct ShopBuyListWindow : public FieldClass15AD40
+struct ShopBuyListWindow : public FieldMenuListWindow
 {
     LibObject172410* item_names[6];
     LibObject174F20* price_displays[6];
@@ -268,7 +268,7 @@ struct ShopBuyListWindow : public FieldClass15AD40
 };
 
 /** Item category, description, factors and model. */
-struct ShopItemDetailWindow : public FieldClass15AE70
+struct ShopItemDetailWindow : public FieldMenuWindow
 {
     /** @brief Destroy the Field window base. */
     virtual ~ShopItemDetailWindow();
@@ -308,7 +308,7 @@ struct ShopItemDetailWindow : public FieldClass15AE70
 };
 
 /** Current fol, transaction total and remaining fol. */
-struct ShopFolWindow : public FieldClass15AE70
+struct ShopFolWindow : public FieldMenuWindow
 {
     /** @brief Clear the three numeric display pointers. */
     ShopFolWindow() : current_fol(0), transaction_total(0), remaining_fol(0)
@@ -333,7 +333,7 @@ struct ShopFolWindow : public FieldClass15AE70
 };
 
 /** Buy and sell actions with the current item category. */
-struct ShopActionWindow : public FieldClass15AE70
+struct ShopActionWindow : public FieldMenuWindow
 {
     /** @brief Clear the choice display pointer. */
     ShopActionWindow() : choice(0)
@@ -379,7 +379,7 @@ struct ShopActionWindow : public FieldClass15AE70
 };
 
 /** Item description and base parameters. */
-struct ShopDescriptionWindow : public FieldClass15AE70
+struct ShopDescriptionWindow : public FieldMenuWindow
 {
     LibObject174D90* description;
     LibTextWidget* help_text;
@@ -410,7 +410,7 @@ struct ShopDescriptionWindow : public FieldClass15AE70
 };
 
 /** Party equipment compatibility and parameter comparisons. */
-struct ShopEquipmentPreviewWindow : public FieldClass15AE70
+struct ShopEquipmentPreviewWindow : public FieldMenuWindow
 {
     void* unka8;
     ItemCreationOptionResourceDisplay* character_displays[8];
@@ -437,7 +437,7 @@ struct ShopEquipmentPreviewWindow : public FieldClass15AE70
 };
 
 /** Shop name and scrolling help for the selected action. */
-struct ShopHelpWindow : public FieldClass15AE70
+struct ShopHelpWindow : public FieldMenuWindow
 {
     /** @brief Clear the message display and scroll state. */
     ShopHelpWindow()
@@ -484,7 +484,7 @@ struct ShopHelpWindow : public FieldClass15AE70
 };
 
 /** Background assembled from three resource images. */
-struct ShopBackgroundWindow : public FieldClass15AE70
+struct ShopBackgroundWindow : public FieldMenuWindow
 {
     virtual ~ShopBackgroundWindow();
 
@@ -497,7 +497,7 @@ struct ShopBackgroundWindow : public FieldClass15AE70
 };
 
 /** Confirmation for selling all instances of the selected item. */
-struct ShopSellAllConfirmWindow : public FieldClass15AE70
+struct ShopSellAllConfirmWindow : public FieldMenuWindow
 {
     /** @brief Clear the choice and paired display pointers. */
     ShopSellAllConfirmWindow()
@@ -540,7 +540,7 @@ struct ShopSellAllConfirmWindow : public FieldClass15AE70
 };
 
 /** Confirmation for purchasing the selected items. */
-struct ShopBuyConfirmWindow : public FieldClass15AE70
+struct ShopBuyConfirmWindow : public FieldMenuWindow
 {
     /** @brief Clear the choice and paired display pointers. */
     ShopBuyConfirmWindow()
@@ -586,7 +586,7 @@ struct ShopBuyConfirmWindow : public FieldClass15AE70
 };
 
 /** Confirmation for selling the selected item instance. */
-struct ShopSellConfirmWindow : public FieldClass15AE70
+struct ShopSellConfirmWindow : public FieldMenuWindow
 {
     /** @brief Clear the choice and paired display pointers. */
     ShopSellConfirmWindow()
@@ -637,7 +637,7 @@ typedef LibLink ShopClass187B68;
 typedef LibListSentinel ShopClass187B78;
 
 /** Shop resources, windows, selected items and transaction state. */
-struct ShopState : FieldClass153E30
+struct ShopState : FieldMenuController
 {
     /** @brief Initialize the shop controller and its record selection. */
     ShopState();
@@ -666,16 +666,16 @@ struct ShopState : FieldClass153E30
     virtual u8 func_00264110();
 
     /** @brief Store the active window at offset 0x20. */
-    virtual void func_00263C70(void* value);
+    virtual void set_focus_window(void* value);
 
     /** @brief Return the active window at offset 0x20. */
-    virtual void* func_00261150();
+    virtual void* get_focus_window();
 
     /** @brief Store the help window at offset 0x24. */
-    virtual void func_00263C80(void* value);
+    virtual void set_help_window(void* value);
 
     /** @brief Return the help window at offset 0x24. */
-    virtual void* func_00263C90();
+    virtual void* get_help_window();
 
     /** @brief Store the byte at offset 0x28. */
     virtual void func_00263CA0(s8 value);

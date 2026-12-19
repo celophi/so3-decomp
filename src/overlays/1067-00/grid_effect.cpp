@@ -26,36 +26,36 @@ void FieldEffect::release()
 {
     lib_object_detach_owner(this);
 
-    if (!unk20_3)
+    if (!released)
     {
-        func_slot28();
+        release_model_and_grid();
         resident_enqueue_object(g_resident_release_queues, this);
-        unk20_3 = 1;
+        released = 1;
     }
 }
 
-s32 FieldEffect::func_slot24()
+s32 FieldEffect::prewarm_step_count()
 {
     return 300;
 }
 
-void FieldEffect::func_slot28()
+void FieldEffect::release_model_and_grid()
 {
-    if (unk18 != 0)
+    if (image_model != 0)
     {
-        func_0046B3F0(unk18);
+        func_0046B3F0(image_model);
 
-        if (unk18 != 0)
+        if (image_model != 0)
         {
-            unk18->destroy();
-            unk18 = 0;
+            image_model->destroy();
+            image_model = 0;
         }
     }
 
-    if (unk1c != 0 && unk1c->unk08 == 0)
+    if (particle_grid != 0 && particle_grid->borrowed == 0)
     {
-        delete unk1c;
-        unk1c = 0;
+        delete particle_grid;
+        particle_grid = 0;
     }
 }
 
@@ -66,31 +66,31 @@ void LibObject1751A0::destroy()
     LibColorModel::destroy();
 }
 
-void FieldEffect::func_slot2c()
+void FieldEffect::restart()
 {
-    unk20_2 = 0;
-    unk20_0 = unk20_1;
+    model_created = 0;
+    prewarm_pending = prewarm;
 }
 
-void FieldEffect::func_slot38()
+void FieldEffect::clear_cells()
 {
-    if (unk1c != 0)
+    if (particle_grid != 0)
     {
-        unk1c->func_slot30()->clear();
+        particle_grid->func_slot30()->clear();
     }
 }
 
-void FieldEffect::func_slot3c(s32 enabled)
+void FieldEffect::set_hidden(s32 hidden)
 {
-    if (unk18 != 0)
+    if (image_model != 0)
     {
-        if (enabled)
+        if (hidden)
         {
-            unk18->draw_flags |= 1;
+            image_model->draw_flags |= LIB_DRAW_HIDDEN;
         }
         else
         {
-            unk18->draw_flags = unk18->draw_flags & ~1;
+            image_model->draw_flags = image_model->draw_flags & ~LIB_DRAW_HIDDEN;
         }
     }
 }
@@ -105,11 +105,11 @@ FieldParticleEffect::~FieldParticleEffect()
 {
 }
 
-void FieldEffect::func_slot1c(LibObject1751A0* target)
+void FieldEffect::setup_model(LibObject1751A0* target)
 {
 }
 
-void FieldEffect::func_slot20()
+void FieldEffect::emit_step()
 {
 }
 
@@ -123,9 +123,9 @@ FieldGridSubElement::~FieldGridSubElement()
 
 FieldGridBitset::~FieldGridBitset()
 {
-    if (!unk0C)
+    if (!borrowed)
     {
-        delete[] unk08;
+        delete[] bits;
     }
 }
 
@@ -151,7 +151,7 @@ FieldEffectList::~FieldEffectList()
 {
 }
 
-/** @brief Run every listed object's slot 0x2C handler. */
+/** @brief Make every listed effect create its model again on its next update. */
 void FieldEffectList::reset_objects()
 {
     FieldListLinks* node = reinterpret_cast<FieldListLinks*>(&sentinel);
@@ -165,11 +165,11 @@ void FieldEffectList::reset_objects()
             break;
         }
 
-        static_cast<FieldEffect*>(node)->func_slot2c();
+        static_cast<FieldEffect*>(node)->restart();
     }
 }
 
-/** @brief Run every listed object's slot 0x38 handler. */
+/** @brief Retire every listed effect's grid cells. */
 void FieldEffectList::clear_objects()
 {
     FieldListLinks* node = reinterpret_cast<FieldListLinks*>(&sentinel);
@@ -183,11 +183,13 @@ void FieldEffectList::clear_objects()
             break;
         }
 
-        static_cast<FieldEffect*>(node)->func_slot38();
+        static_cast<FieldEffect*>(node)->clear_cells();
     }
 }
 
-/** @brief Release every listed object: flagged ones through slot 0x28, the rest through their release handler. */
+/**
+ * @brief Release every listed effect: those kept on release only drop their model and grid, the rest are released.
+ */
 void FieldEffectList::release_objects()
 {
     FieldListLinks* node = reinterpret_cast<FieldListLinks*>(&sentinel)->next;
@@ -202,9 +204,9 @@ void FieldEffectList::release_objects()
         FieldEffect* object = static_cast<FieldEffect*>(node);
         node = node->next;
 
-        if (object->unk20_4)
+        if (object->keep_on_release)
         {
-            object->func_slot28();
+            object->release_model_and_grid();
         }
         else
         {
@@ -214,10 +216,10 @@ void FieldEffectList::release_objects()
 }
 
 /**
- * @brief Pass a flag to every listed object's slot 0x3C handler.
- * @param enabled Flag to pass.
+ * @brief Hide or show every listed effect's image model.
+ * @param hidden Nonzero to hide the models.
  */
-void FieldEffectList::enable_objects(s32 enabled)
+void FieldEffectList::set_objects_hidden(s32 hidden)
 {
     FieldListLinks* node = reinterpret_cast<FieldListLinks*>(&sentinel);
 
@@ -230,7 +232,7 @@ void FieldEffectList::enable_objects(s32 enabled)
             break;
         }
 
-        static_cast<FieldEffect*>(node)->func_slot3c(enabled);
+        static_cast<FieldEffect*>(node)->set_hidden(hidden);
     }
 }
 
@@ -285,16 +287,16 @@ void FieldEffectList::update()
 }
 
 /**
- * @brief Report whether any bit of the attached shape's bitset is set.
- * @return One when a bit is set, otherwise zero.
+ * @brief Report whether any grid cell is live.
+ * @return One when a cell is live, otherwise zero.
  */
 s32 FieldEffect::has_set_bits()
 {
-    if (unk1c != 0)
+    if (particle_grid != 0)
     {
-        FieldGridBitset* bits = unk1c->func_slot30();
-        s32 words = bits->unk04;
-        u64* word = bits->unk08;
+        FieldGridBitset* live_cells = particle_grid->func_slot30();
+        s32 words = live_cells->words;
+        u64* word = live_cells->bits;
 
         for (s32 i = 0; i < words; i++, word++)
         {
@@ -310,63 +312,63 @@ s32 FieldEffect::has_set_bits()
     return 0;
 }
 
-/** @brief Create the linked object once the field has a current object, then run the queued steps. */
+/** @brief Create the model once a field object is current, then run the prewarm steps if they are pending. */
 void FieldEffect::update()
 {
-    if (!unk20_2)
+    if (!model_created)
     {
         if (!g_field_context_ref->context->loader->current_object)
         {
             return;
         }
 
-        func_slot34();
-        unk20_2 = 1;
+        create_model();
+        model_created = 1;
     }
 
-    if (unk20_0)
+    if (prewarm_pending)
     {
-        for (s32 i = 0; i < func_slot24(); i++)
+        for (s32 i = 0; i < prewarm_step_count(); i++)
         {
-            func_slot20();
+            emit_step();
 
-            if (unk18 != 0)
+            if (image_model != 0)
             {
-                unk18->update();
+                image_model->update();
             }
         }
 
-        unk20_0 = 0;
+        prewarm_pending = 0;
     }
 }
 
 /**
- * @brief Create the grid, then a Lib image model on it, add the model to the renderer and set it up.
- * @return The linked object.
+ * @brief Create the grid and an image model drawing it, add the model to the renderer and set it up.
+ * @return The image model.
  */
-LibObject1751A0* FieldEffect::func_slot34()
+LibObject1751A0* FieldEffect::create_model()
 {
-    func_slot30();
-    unk18 = new (0) LibObject1751A0;
-    func_0046B480(unk18, reinterpret_cast<LibGridBase*>(unk1c));
-    static_cast<LibRenderer*>(g_renderer)->append_node(unk18, -1);
-    func_slot1c(unk18);
-    return unk18;
+    create_grid();
+    image_model = new (0) LibObject1751A0;
+    func_0046B480(image_model, reinterpret_cast<LibGridBase*>(particle_grid));
+    static_cast<LibRenderer*>(g_renderer)->append_node(image_model, -1);
+    setup_model(image_model);
+    return image_model;
 }
 
 FieldEffect::~FieldEffect()
 {
-    func_slot28();
+    release_model_and_grid();
 }
 
-/** @brief Start with no target or owner and every state bit clear. */
+/** @brief Start with no model or grid and every state bit clear. */
 FieldEffect::FieldEffect()
 {
-    unk18 = 0;
-    unk1c = 0;
-    unk20_0 = 0;
-    unk20_1 = 0;
-    unk20_2 = 0;
-    unk20_3 = 0;
-    unk20_4 = 0;
+    image_model = 0;
+    particle_grid = 0;
+    prewarm_pending = 0;
+    prewarm = 0;
+    model_created = 0;
+    released = 0;
+    keep_on_release = 0;
 }

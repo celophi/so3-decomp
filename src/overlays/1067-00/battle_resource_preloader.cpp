@@ -28,10 +28,10 @@ s32 func_004339F0();
 
 s32 func_433880(void*, s32);
 
-/** @brief Hand every shown, flagged actor in the context's object list to the controller. */
-void FieldClass155610::update()
+/** @brief Have the quad controller put a footprint under every flagged actor on the ground. */
+void FieldFootprintController::update()
 {
-    if (!unk20)
+    if (!quads)
     {
         return;
     }
@@ -51,7 +51,7 @@ void FieldClass155610::update()
         FieldActor* object = static_cast<FieldActor*>(current);
 
         // TODO: the game tests (!unk78) & 8, which is never set; I think it meant !(unk78 & 8).
-        if (!object->type_flags & 8)
+        if (!object->type_flags & FIELD_TYPE_CHARACTER)
         {
             continue;
         }
@@ -61,27 +61,28 @@ void FieldClass155610::update()
             continue;
         }
 
-        if (object->has_actor_flags(2))
+        if (object->has_actor_flags(ACTOR_FLAG_FLYING))
         {
             continue;
         }
 
-        unk20->func_002AFDD0(object, 0.0f);
+        quads->add_footprint(object, 0.0f);
     }
 }
 
 /** @brief Destroy the object. */
-FieldClass155610::~FieldClass155610()
+FieldFootprintController::~FieldFootprintController()
 {
 }
 
 /** @brief Create the timed quad controller and add it to the context's object list. */
-FieldClass155610::FieldClass155610()
+FieldFootprintController::FieldFootprintController()
 {
-    unk20 = new FieldTimedQuadController;
-    g_field_context_ref->context->context_loaders->append_node(unk20, -1);
+    quads = new FieldTimedQuadController;
+    g_field_context_ref->context->controllers->append_node(quads, -1);
 }
 
+/** @brief Clear the field context's pointer to this object, then destroy it. */
 FieldBattleResourcePreloader::~FieldBattleResourcePreloader()
 {
     ResidentContext* context = g_field_context_ref->context;
@@ -92,11 +93,15 @@ FieldBattleResourcePreloader::~FieldBattleResourcePreloader()
     }
 }
 
-void func_002793F0(FieldEntryOwner293F0* object)
+/**
+ * @brief Forget the finished reads of the preloader's requests that have no buffer any more.
+ * @param object Battle preloader.
+ */
+void forget_unbuffered_reads(FieldEntryOwner293F0* object)
 {
     s32 index;
 
-    for (index = 0; index < 26; index++)
+    for (index = 0; index < BATTLE_PRELOAD_REQUEST_COUNT; index++)
     {
         if (object->entries[index].unk04 == 0)
         {
@@ -146,6 +151,12 @@ static inline u8 settings_option_flags()
     return bits;
 }
 
+/**
+ * @brief Mark the current read complete and advance to the next pending request.
+ *
+ * Waits for callback_ready and any field resource block to clear. A pending cancellation clears the request's
+ * completion flag. A pending refresh reconciles the records against the new selection before advancing.
+ */
 void FieldBattleResourcePreloader::advance_requests()
 {
     if (!callback_ready)
@@ -153,7 +164,7 @@ void FieldBattleResourcePreloader::advance_requests()
         return;
     }
 
-    if (request_state == 1)
+    if (request_state == FIELD_REQUEST_READING)
     {
         if (field_records_blocked())
         {
@@ -177,10 +188,10 @@ void FieldBattleResourcePreloader::advance_requests()
             refresh_pending = 0;
             u8 flags = settings_option_flags();
             LibClass3F5B80 source;
-            source.func_003F4EB0(unk7c8, unk7d4, unk7cc, flags);
+            source.func_003F4EB0(battle_id, battle_formation, battle_level, flags);
             reconcile_requests(&source);
             resource_plan.func_003F5AC0();
-            resource_plan.func_003F4EB0(unk7c8, unk7d4, unk7cc, flags);
+            resource_plan.func_003F4EB0(battle_id, battle_formation, battle_level, flags);
         }
 
         for (; current_request < request_count; current_request++)
@@ -195,26 +206,30 @@ void FieldBattleResourcePreloader::advance_requests()
 
         if (current_request >= request_count)
         {
-            request_state = 5;
+            request_state = FIELD_REQUEST_COMPLETE;
         }
         else
         {
-            request_state = 0;
+            request_state = FIELD_REQUEST_IDLE;
         }
     }
 
     callback_ready = 0;
 }
 
+/**
+ * @brief Reconcile request records with the supplied resource plan.
+ * @param source Plan whose file keys replace the current selection.
+ */
 void FieldBattleResourcePreloader::reconcile_requests(LibClass3F5B80* source)
 {
-    for (s32 i = 0; i < 0x1A; i++)
+    for (s32 i = 0; i < BATTLE_PRELOAD_REQUEST_COUNT; i++)
     {
         FieldPreloadRequest* record = &requests[i];
 
         if (i == 0)
         {
-            record->file_key = 0xD7E;
+            record->file_key = FIELD_BATTLE_RESOURCE_MAIN;
             record->byte_capacity = (sum_aligned_resource_sizes() + 0x7FF) & ~0x7FF;
             record->slot_index = i;
             record->kind = 3;
@@ -280,15 +295,15 @@ void FieldBattleResourcePreloader::rebuild_requests()
     start_delay = 0x1E;
     LibClass3F5B80 source;
     u8 flags = settings_option_flags();
-    source.func_003F4EB0(unk7c8, unk7d4, unk7cc, flags);
-    request_count = request_capacity = 0x1A;
+    source.func_003F4EB0(battle_id, battle_formation, battle_level, flags);
+    request_count = request_capacity = BATTLE_PRELOAD_REQUEST_COUNT;
 
-    if (request_state == 1)
+    if (request_state == FIELD_REQUEST_READING)
     {
         refresh_pending = 1;
         callback_ready = 1;
 
-        for (s32 i = 1; i < 0x1A; i++)
+        for (s32 i = 1; i < BATTLE_PRELOAD_REQUEST_COUNT; i++)
         {
             FieldPreloadRequest* record = &requests[i];
 
@@ -317,7 +332,7 @@ void FieldBattleResourcePreloader::rebuild_requests()
     {
         reconcile_requests(&source);
         resource_plan.func_003F5AC0();
-        resource_plan.func_003F4EB0(unk7c8, unk7d4, unk7cc, flags);
+        resource_plan.func_003F4EB0(battle_id, battle_formation, battle_level, flags);
 
         for (; current_request < request_count; current_request++)
         {
@@ -331,25 +346,37 @@ void FieldBattleResourcePreloader::rebuild_requests()
 
         if (current_request >= request_count)
         {
-            request_state = 5;
+            request_state = FIELD_REQUEST_COMPLETE;
         }
         else
         {
-            request_state = 0;
+            request_state = FIELD_REQUEST_IDLE;
         }
     }
 }
 
-void FieldBattleResourcePreloader::set_resource_selection(s32 id, s32 area, u8 kind, s8 mode, bool flag)
+/**
+ * @brief Select the battle to preload and rebuild the requests for it.
+ * @param id Battle id.
+ * @param level Battle level.
+ * @param formation Enemy formation.
+ * @param mode Battle mode, or -1 for none.
+ * @param include_optional Whether to load the optional resource in slot 2.
+ */
+void FieldBattleResourcePreloader::set_resource_selection(s32 id, s32 level, u8 formation, s8 mode, bool include_optional)
 {
-    unk7c8 = id;
-    unk7cc = area;
-    unk7d4 = kind;
-    include_optional_resource = flag;
-    unk7d5 = mode;
+    battle_id = id;
+    battle_level = level;
+    battle_formation = formation;
+    include_optional_resource = include_optional;
+    battle_mode = mode;
     rebuild_requests();
 }
 
+/**
+ * @brief Start pending battle reads when the field state and available memory permit.
+ * @param flag One to request cancellation, zero to continue loading.
+ */
 void FieldBattleResourcePreloader::update_requests(s32 flag)
 {
     ResidentContext* context = g_field_context_ref->context;
@@ -357,11 +384,11 @@ void FieldBattleResourcePreloader::update_requests(s32 flag)
 
     if (flags->battle_starting && current_request > 0)
     {
-        if (request_state == 0)
+        if (request_state == FIELD_REQUEST_IDLE)
         {
             if (!field_records_blocked())
             {
-                request_state = 5;
+                request_state = FIELD_REQUEST_COMPLETE;
             }
         }
         else
@@ -374,13 +401,13 @@ void FieldBattleResourcePreloader::update_requests(s32 flag)
 
     if (flags->menu_open)
     {
-        if (request_state == 10 || request_state == 7)
+        if (request_state == FIELD_REQUEST_RECLAIMING || request_state == FIELD_REQUEST_REMOVING)
         {
             FieldResourcePreloader::update_requests(flag);
             return;
         }
 
-        if (request_state == 1)
+        if (request_state == FIELD_REQUEST_READING)
         {
             flag = 1;
         }
@@ -390,7 +417,7 @@ void FieldBattleResourcePreloader::update_requests(s32 flag)
         }
     }
 
-    if (request_state == 0 && flag == 0)
+    if (request_state == FIELD_REQUEST_IDLE && flag == 0)
     {
         if (callback_ready)
         {
@@ -435,7 +462,7 @@ void FieldBattleResourcePreloader::update_requests(s32 flag)
 
                 FieldResourceLoadTask* item = static_cast<FieldResourceLoadTask*>(link);
 
-                if (item->get_load_kind() == 1 && this != item && item->poll_request_release() == 2)
+                if (item->get_load_kind() == FIELD_LOAD_KIND_CONTEXT && this != item && item->poll_request_release() == 2)
                 {
                     busy = true;
                 }
@@ -466,12 +493,12 @@ void FieldBattleResourcePreloader::update_requests(s32 flag)
 
         if (current_request >= request_count)
         {
-            request_state = 5;
+            request_state = FIELD_REQUEST_COMPLETE;
             finished = true;
         }
         else
         {
-            request_state = 0;
+            request_state = FIELD_REQUEST_IDLE;
             finished = false;
         }
 
@@ -502,7 +529,7 @@ void FieldBattleResourcePreloader::update_requests(s32 flag)
         return;
     }
 
-    if (request_state == 1 && flag == 1)
+    if (request_state == FIELD_REQUEST_READING && flag == 1)
     {
         for (s32 i = 0; i < request_count; i++)
         {
@@ -515,7 +542,7 @@ void FieldBattleResourcePreloader::update_requests(s32 flag)
         }
 
         current_request = 0;
-        request_state = 9;
+        request_state = FIELD_REQUEST_CANCELLED;
         return;
     }
 

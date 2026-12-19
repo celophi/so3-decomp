@@ -7,23 +7,26 @@
 #include "overlays/lib/heap_probe.h"
 #include "main/utility.h"
 #include "overlays/1067-00/resource_requests.h"
+#include "overlays/1067-00/menu_runtime.h"
 
-struct FieldGlobal643CState
+/** Prefix of the menu manager: the running menu controller, the menu id and its argument. */
+struct FieldMenuManager
 {
     u8 unk00[0x14];
-    FieldClass153E30* unk14;
-    u8 unk18;
+    FieldMenuController* state;
+    u8 menu;
     u8 unk19;
-    u16 unk1a;
+    u16 argument;
 };
 
-struct FieldGlobal643CRequest
+/** Prefix of the resident menu runtime, holding the menu manager. */
+struct FieldMenuRuntime
 {
     u8 unk00[0x10];
-    FieldGlobal643CState* unk10;
+    FieldMenuManager* manager;
 };
 
-extern FieldGlobal643CRequest* D_001B643C;
+extern FieldMenuRuntime* D_001B643C;
 
 extern void* D_001B5FC0[];
 
@@ -42,27 +45,28 @@ void FieldResourceRequestHandler::release()
 }
 
 /**
- * @brief Cancel listed kind-eight loaders, initialize the request, and append its new loader.
+ * @brief Cancel the listed keyed loaders, initialize the request, and append its new loader.
  * @param file_key File key to request.
- * @param mode One decodes into the shared buffer first; other values retain the completed loader.
+ * @param mode FIELD_REQUEST_MODE_OVERLAY decodes the file into the overlay area and starts it; other values
+ *        retain the completed loader for the menu.
  * @return Created loader, or null when allocation fails.
  */
 FieldKeyedResourceLoader* FieldResourceRequestHandler::field_start_keyed_resource_request(s32 file_key, u8 mode)
 {
-    static_cast<FieldResourceLoaderList*>(g_field_context_ref->context->loader_list)->field_request_loader_removal(8);
+    static_cast<FieldResourceLoaderList*>(g_field_context_ref->context->loader_list)->field_request_loader_removal(FIELD_LOAD_KIND_KEYED);
     notification_pending = 1;
     this->file_key = file_key;
-    unk1c = 0;
+    request_completed = 0;
     request_mode = mode;
 
-    if (mode == 1)
+    if (mode == FIELD_REQUEST_MODE_OVERLAY)
     {
-        unk1e = 0;
+        overlay_ready = 0;
     }
     else
     {
-        unk1e = 1;
-        unk20 = 1;
+        overlay_ready = 1;
+        overlay_was_ready = 1;
     }
 
     request_loader = new(0) FieldKeyedResourceLoader(this->file_key);
@@ -78,7 +82,7 @@ FieldKeyedResourceLoader* FieldResourceRequestHandler::field_start_keyed_resourc
 }
 
 /**
- * @brief Reuse a listed type-8 loader for the stored key, or create and insert one when absent.
+ * @brief Reinsert a listed keyed loader for the stored key, or create and insert one when absent.
  */
 void FieldResourceRequestHandler::update()
 {
@@ -86,7 +90,7 @@ void FieldResourceRequestHandler::update()
     FieldListLinks* node = reinterpret_cast<FieldListLinks*>(&static_cast<LibUpdateList&>(*manager));
     bool found = false;
 
-    if (unk1c != 1 && (unk1c != 0 || request_mode != 1 || unk1e != 1))
+    if (request_completed != 1 && (request_completed != 0 || request_mode != FIELD_REQUEST_MODE_OVERLAY || overlay_ready != 1))
     {
         s32 key = file_key;
 
@@ -103,7 +107,7 @@ void FieldResourceRequestHandler::update()
 
                 FieldKeyedResourceLoader* loader = static_cast<FieldKeyedResourceLoader*>(node);
 
-                if (loader->get_load_kind() == 8 && key == loader->file_key)
+                if (loader->get_load_kind() == FIELD_LOAD_KIND_KEYED && key == loader->file_key)
                 {
                     lib_object_detach_owner(loader);
                     manager->insert(loader);
@@ -114,11 +118,11 @@ void FieldResourceRequestHandler::update()
 
             if (found == false)
             {
-                unk9c = new(0) FieldKeyedResourceLoader(key);
+                prefetch_loader = new(0) FieldKeyedResourceLoader(key);
 
-                if (unk9c)
+                if (prefetch_loader)
                 {
-                    manager->insert(unk9c);
+                    manager->insert(prefetch_loader);
                 }
             }
         }
@@ -130,7 +134,7 @@ void FieldResourceRequestHandler::update()
  * @param buffer Completed buffer; unused.
  * @return Always zero.
  */
-s32 FieldClass153E30::on_resource_loaded(void* buffer)
+s32 FieldMenuController::on_resource_loaded(void* buffer)
 {
     return 0;
 }
@@ -200,7 +204,7 @@ static inline s32 field_resource_size(FieldResourceRecord*& source, s32 index)
         return 0;
     }
 
-    return source->unk08;
+    return source->size;
 }
 
 /**
@@ -217,7 +221,7 @@ static inline s32 field_decode_resource(FieldResourceLoader* loader, u8* allocat
 }
 
 /**
- * @brief Fill missing resource slots, retrying allocations on the alternate heap.
+ * @brief Fill the main and shop menus' missing resource slots, retrying allocations on the alternate heap.
  * @param loader Completed record loader.
  * @return 1 when loading completes, or 0 when the loader or decoding fails.
  */
@@ -402,7 +406,7 @@ s32 FieldResourceRequestHandler::attach_resource_group(FieldResourceLoader* load
             return 0;
         }
 
-        s32 size = source->unk08;
+        s32 size = source->size;
         u8* allocation = resident_allocate_decode_buffer(g_resident_resource_decoder,
             reinterpret_cast<ResidentResourceHeader*>(record->buffer_address()), 12, 1);
 
@@ -483,7 +487,7 @@ s32 FieldResourceRequestHandler::attach_resource_group(FieldResourceLoader* load
         }
     }
 
-    buffer_slots->unk140 = 1;
+    buffer_slots->buffers_attached = 1;
     s32 index;
     u8* allocation;
     void* previous_heap;
@@ -613,7 +617,7 @@ s32 FieldResourceRequestHandler::attach_resource_group(FieldResourceLoader* load
 }
 
 /**
- * @brief Decode and attach the resource buffers assigned to this loader kind.
+ * @brief Decode and attach the item creation menu's resource buffers.
  * @param loader Completed record loader.
  * @return One when the required resources have been processed, otherwise zero.
  */
@@ -731,7 +735,7 @@ s32 FieldResourceRequestHandler::attach_resource_buffers(FieldResourceLoader* lo
             return 0;
         }
 
-        s32 size = source->unk08;
+        s32 size = source->size;
         u8* allocation = resident_allocate_decode_buffer(g_resident_resource_decoder,
             reinterpret_cast<ResidentResourceHeader*>(record->buffer_address()), 4, 1);
         ResidentResourceHeader* decoded_source = reinterpret_cast<ResidentResourceHeader*>(loader->requests->buffer_address());
@@ -810,7 +814,7 @@ s32 FieldResourceRequestHandler::attach_resource_buffers(FieldResourceLoader* lo
 }
 
 /**
- * @brief Attach decoded resources to the remaining allocation slots.
+ * @brief Attach the status menu's decoded resources to the remaining allocation slots.
  * @param loader Completed record loader.
  * @return 1 when loading completes, or 0 when the loader or decoding fails.
  */
@@ -921,7 +925,7 @@ s32 FieldResourceRequestHandler::attach_additional_resources(FieldResourceLoader
 }
 
 /**
- * @brief Decode missing resource allocations into the owner's buffer slots.
+ * @brief Decode the card menu's missing resource allocations into the owner's buffer slots.
  * @param loader Completed record loader.
  * @return One after processing the resource slots, or zero on decode failure.
  */
@@ -1049,7 +1053,7 @@ s32 FieldResourceRequestHandler::fill_aligned_slots(FieldResourceLoader* loader)
         }
     }
 
-    buffer_slots->unk140 = 1;
+    buffer_slots->buffers_attached = 1;
 
     for (s32 slot = 0; slot < 2; slot++)
     {
@@ -1111,7 +1115,7 @@ s32 FieldResourceRequestHandler::fill_aligned_slots(FieldResourceLoader* loader)
 }
 
 /**
- * @brief Decode and attach missing resource buffers from a completed record loader.
+ * @brief Decode and attach the tactics menu's missing resource buffers from a completed record loader.
  * @param loader Completed record loader.
  * @return One when the required buffers are available, otherwise zero.
  */
@@ -1226,7 +1230,7 @@ s32 FieldResourceRequestHandler::attach_decoded_resources(FieldResourceLoader* l
             return 0;
         }
 
-        s32 size = source->unk08;
+        s32 size = source->size;
         u8* allocation = resident_allocate_decode_buffer(g_resident_resource_decoder,
             reinterpret_cast<ResidentResourceHeader*>(record->buffer_address()), 11, 1);
         ResidentResourceHeader* decoded_source = reinterpret_cast<ResidentResourceHeader*>(loader->requests->buffer_address());
@@ -1324,51 +1328,51 @@ static inline u8 field_load_block_chain(FieldResourceRequestHandler* handler, Fi
 }
 
 /**
- * @brief Load the extra resources a request mode needs after its main resource is decoded.
+ * @brief Load the extra resources a menu needs after its main resource is decoded.
  * @param handler Request owner.
- * @param mode Request mode.
+ * @param menu Menu id.
  * @param loader Completed record loader.
- * @return 1 when the mode's resources are loaded, 0 when a step fails or the mode is unknown.
+ * @return 1 when the menu's resources are loaded, 0 when a step fails or the menu is unknown.
  */
-static inline s32 field_load_mode_resources(FieldResourceRequestHandler* handler, u32 mode, FieldResourceLoader* loader)
+static inline s32 field_load_menu_resources(FieldResourceRequestHandler* handler, u32 menu, FieldResourceLoader* loader)
 {
     u8 loaded = 1;
 
-    switch (mode)
+    switch (menu)
     {
-        case 1:
+        case FIELD_MENU_MAIN:
             if (static_cast<FieldKeyedResourceLoader*>(loader)->file_key != 0x4C)
             {
                 loaded = handler->attach_resource_group(loader);
             }
 
             break;
-        case 2:
+        case FIELD_MENU_EQUIP:
             loaded = field_load_block_chain(handler, loader);
             break;
-        case 3:
+        case FIELD_MENU_STATUS:
             loaded = handler->attach_additional_resources(loader);
             break;
-        case 4:
+        case FIELD_MENU_SKILL:
         case 9:
         case 10:
             break;
-        case 5:
+        case FIELD_MENU_ITEM:
             loaded = field_load_block_chain(handler, loader);
             break;
-        case 6:
+        case FIELD_MENU_CONFIG:
             loaded = 1;
             break;
-        case 7:
+        case FIELD_MENU_CARD:
             loaded = handler->fill_aligned_slots(loader);
             break;
-        case 8:
+        case FIELD_MENU_TACTICS:
             loaded = handler->attach_decoded_resources(loader);
             break;
-        case 11:
+        case FIELD_MENU_SHOP:
             loaded = handler->attach_resource_group(loader);
             break;
-        case 12:
+        case FIELD_MENU_ITEM_CREATION:
             loaded = handler->attach_resource_buffers(loader);
             break;
         default:
@@ -1380,8 +1384,8 @@ static inline s32 field_load_mode_resources(FieldResourceRequestHandler* handler
 }
 
 /**
- * @brief Decode the completed loader's resource for the request mode, reclaiming other loaders' buffers when the
- *        first allocation fails, then load the mode's extra resources.
+ * @brief Decode the completed loader's resource for the menu being launched, reclaiming other loaders' buffers when
+ *        the first allocation fails, then load the menu's extra resources.
  * @param loader Completed record loader.
  * @return The decoded buffer, or null when there is no receiver or a step fails.
  */
@@ -1390,7 +1394,7 @@ u8* FieldResourceRequestHandler::decode_request_resources(FieldResourceLoader* l
     s32 index;
     ResidentResourceHeader* source;
     FieldListLinks* node;
-    u32 mode;
+    u32 menu_id;
     u8* allocation;
 
     if (!D_001B643C)
@@ -1398,16 +1402,16 @@ u8* FieldResourceRequestHandler::decode_request_resources(FieldResourceLoader* l
         return 0;
     }
 
-    receiver = D_001B643C->unk10->unk14;
+    receiver = D_001B643C->manager->state;
 
     if (!unk24 || !receiver)
     {
         return 0;
     }
 
-    mode = unk28;
+    menu_id = menu;
 
-    if (!mode)
+    if (!menu_id)
     {
         return 0;
     }
@@ -1416,7 +1420,7 @@ u8* FieldResourceRequestHandler::decode_request_resources(FieldResourceLoader* l
     request_mode = 0;
     index = 0;
 
-    if (mode == 12 && D_001B643C->unk10->unk1a == 1)
+    if (menu_id == FIELD_MENU_ITEM_CREATION && D_001B643C->manager->argument == 1)
     {
         index = 44;
     }
@@ -1445,7 +1449,7 @@ u8* FieldResourceRequestHandler::decode_request_resources(FieldResourceLoader* l
 
             FieldResourceLoadTask* task = static_cast<FieldResourceLoadTask*>(node);
 
-            if (task->get_load_kind() == 1 || task->get_load_kind() == 2)
+            if (task->get_load_kind() == FIELD_LOAD_KIND_CONTEXT || task->get_load_kind() == FIELD_LOAD_KIND_BATTLE)
             {
                 task->poll_request_release();
             }
@@ -1469,7 +1473,7 @@ u8* FieldResourceRequestHandler::decode_request_resources(FieldResourceLoader* l
         return 0;
     }
 
-    u8 loaded = field_load_mode_resources(this, mode, loader);
+    u8 loaded = field_load_menu_resources(this, menu_id, loader);
 
     if (!loaded)
     {
@@ -1488,7 +1492,7 @@ static inline void notify_request_buffer(FieldResourceRequestHandler* object, u8
 {
     if (buffer)
     {
-        FieldClass153E30* receiver = object->receiver;
+        FieldMenuController* receiver = object->receiver;
         receiver->on_resource_loaded(buffer);
         object->notification_pending = 0;
     }
@@ -1518,12 +1522,12 @@ void FieldResourceRequestHandler::deliver_completed_request()
 }
 
 /**
- * @brief Dispatch a completed request buffer or retain its loader for later processing.
+ * @brief Decode an overlay request into the overlay area and start it, or retain the loader for the menu.
  * @param arg Completed record loader.
  */
 void FieldResourceRequestHandler::on_notify(void* arg)
 {
-    if (request_mode == 1)
+    if (request_mode == FIELD_REQUEST_MODE_OVERLAY)
     {
         FieldResourceLoader* loader = static_cast<FieldResourceLoader*>(arg);
         ResidentResourceHeader* source = reinterpret_cast<ResidentResourceHeader*>(loader->requests->buffer_address());
@@ -1544,8 +1548,8 @@ void FieldResourceRequestHandler::on_notify(void* arg)
             loader->release();
         }
 
-        unk20 = 1;
-        unk1e = 1;
+        overlay_was_ready = 1;
+        overlay_ready = 1;
 
         if (next_file_key)
         {
@@ -1555,12 +1559,12 @@ void FieldResourceRequestHandler::on_notify(void* arg)
     else
     {
         completed_loader = static_cast<FieldResourceLoader*>(arg);
-        unk1c = 1;
+        request_completed = 1;
     }
 }
 
 /**
- * @brief Store the file key and mode for the request that follows direct-buffer decoding.
+ * @brief Store the file key and mode for the request that follows the overlay request.
  * @param file_key Next file key; zero leaves no request queued.
  * @param mode Mode passed to the next keyed request.
  */
@@ -1575,7 +1579,7 @@ FieldResourceRequestHandler::~FieldResourceRequestHandler()
 {
     s32 i;
 
-    for (i = 0; i < 10; i++)
+    for (i = 0; i < FIELD_OWNED_BUFFER_COUNT; i++)
     {
         if (owned_buffers[i])
         {
@@ -1592,12 +1596,12 @@ FieldResourceRequestHandler::FieldResourceRequestHandler()
 {
     file_key = -1;
     request_mode = 0;
-    unk1c = 0;
-    unk1e = 0;
+    request_completed = 0;
+    overlay_ready = 0;
     notification_pending = 0;
-    unk20 = 0;
+    overlay_was_ready = 0;
     unk24 = 0;
-    unk28 = 0;
+    menu = 0;
     receiver = 0;
     unk38 = 0;
     completed_loader = 0;
@@ -1605,7 +1609,7 @@ FieldResourceRequestHandler::FieldResourceRequestHandler()
     next_request_mode = 0;
     unk40 = 0;
 
-    for (s32 index = 0; index < 10; index++)
+    for (s32 index = 0; index < FIELD_OWNED_BUFFER_COUNT; index++)
     {
         owned_buffers[index] = 0;
         unk6c[index] = 0;
@@ -1613,7 +1617,7 @@ FieldResourceRequestHandler::FieldResourceRequestHandler()
 
     buffer_slots = 0;
     request_loader = 0;
-    unk9c = 0;
+    prefetch_loader = 0;
 }
 
 /**
@@ -1632,7 +1636,7 @@ void FieldKeyedResourceLoader::update_requests(s32 cancel_request)
 {
     advance_requests();
 
-    if (request_state == 0)
+    if (request_state == FIELD_REQUEST_IDLE)
     {
         if (cancel_request == 0 && !field_records_blocked())
         {
@@ -1644,9 +1648,9 @@ void FieldKeyedResourceLoader::update_requests(s32 cancel_request)
                     return;
                 }
 
-                u8 state = D_001B643C->unk10->unk18;
+                u8 menu = D_001B643C->manager->menu;
 
-                if (state == 12 || state == 7)
+                if (menu == FIELD_MENU_ITEM_CREATION || menu == FIELD_MENU_CARD)
                 {
                     FieldResourceLoaderList* manager = static_cast<FieldResourceLoaderList*>(g_field_context_ref->context->loader_list);
                     FieldListLinks* node = reinterpret_cast<FieldListLinks*>(&manager->sentinel);
@@ -1663,7 +1667,7 @@ void FieldKeyedResourceLoader::update_requests(s32 cancel_request)
 
                         FieldResourceLoadTask* loader = static_cast<FieldResourceLoadTask*>(node);
 
-                        if (this != loader && (loader->get_load_kind() == 1 || loader->get_load_kind() == 2) && loader->poll_request_release() == 1)
+                        if (this != loader && (loader->get_load_kind() == FIELD_LOAD_KIND_CONTEXT || loader->get_load_kind() == FIELD_LOAD_KIND_BATTLE) && loader->poll_request_release() == 1)
                         {
                             busy = 1;
                         }
@@ -1701,7 +1705,7 @@ void FieldKeyedResourceLoader::update_requests(s32 cancel_request)
 
                     FieldResourceLoadTask* loader = static_cast<FieldResourceLoadTask*>(node);
 
-                    if (this != loader && (loader->get_load_kind() == 1 || loader->get_load_kind() == 2))
+                    if (this != loader && (loader->get_load_kind() == FIELD_LOAD_KIND_CONTEXT || loader->get_load_kind() == FIELD_LOAD_KIND_BATTLE))
                     {
                         if (loader->poll_request_release() == 1)
                         {
@@ -1738,7 +1742,7 @@ void FieldKeyedResourceLoader::advance_requests()
         return;
     }
 
-    if (request_state == 1)
+    if (request_state == FIELD_REQUEST_READING)
     {
         if (field_records_blocked())
         {
@@ -1757,7 +1761,7 @@ void FieldKeyedResourceLoader::advance_requests()
 
         if (current_request >= request_count)
         {
-            request_state = 5;
+            request_state = FIELD_REQUEST_COMPLETE;
 
             if (completion_callback)
             {
@@ -1766,7 +1770,7 @@ void FieldKeyedResourceLoader::advance_requests()
         }
         else
         {
-            request_state = 0;
+            request_state = FIELD_REQUEST_IDLE;
         }
     }
 
@@ -1815,7 +1819,7 @@ void FieldKeyedResourceLoader::reset_requests()
     unk2f = 0;
     request_count = 0;
     current_request = 0;
-    load_kind = 8;
+    load_kind = FIELD_LOAD_KIND_KEYED;
     unk2f = 0;
     start_delay = 2;
     initial_request_slot = -1;
@@ -1837,14 +1841,14 @@ FieldKeyedResourceLoader::FieldKeyedResourceLoader(s32 key)
 {
     reset_requests();
 
-    if (unk30_0)
+    if (uses_current_heap)
     {
         if (requests)
         {
             delete[] requests;
         }
 
-        requests = new(0) FieldResourceRequest[50];
+        requests = new(0) FieldResourceRequest[FIELD_KEYED_REQUEST_CAPACITY];
     }
     else
     {
@@ -1855,11 +1859,11 @@ FieldKeyedResourceLoader::FieldKeyedResourceLoader(s32 key)
             delete[] requests;
         }
 
-        requests = new(0) FieldResourceRequest[50];
+        requests = new(0) FieldResourceRequest[FIELD_KEYED_REQUEST_CAPACITY];
         resident_exchange_allocation_heap(heap);
     }
 
-    request_capacity = 50;
+    request_capacity = FIELD_KEYED_REQUEST_CAPACITY;
     file_key = key;
     FieldResourceRequest* record = field_append_resource_request(file_key, 0);
     initial_request_slot = record->slot_index;
@@ -1910,11 +1914,11 @@ void FieldResourceLoader::start_current_read()
     {
         FieldCallback* owner = this;
         u32 submitted_byte_count = record->byte_capacity;
-        resident_queue_resource_request(g_resource_queue, record->file_key, (void*)record->buffer_address(), 0x80000000, request_priority, owner, submitted_byte_count, 0, 1);
+        resident_queue_resource_request(g_resource_queue, record->file_key, (void*)record->buffer_address(), FIELD_RESOURCE_READ_TAG, request_priority, owner, submitted_byte_count, 0, 1);
         u32 byte_count = record->byte_capacity;
         u32 buffer_address = record->buffer_address();
-        record->request_address = resident_find_resource_request(g_resource_queue, record->file_key, buffer_address, 0x80000000, byte_count, 0);
-        request_state = 1;
+        record->request_address = resident_find_resource_request(g_resource_queue, record->file_key, buffer_address, FIELD_RESOURCE_READ_TAG, byte_count, 0);
+        request_state = FIELD_REQUEST_READING;
         callback_ready = 0;
     }
 }
@@ -1929,7 +1933,7 @@ void FieldResourceLoader::advance_requests()
         return;
     }
 
-    if (request_state == 1)
+    if (request_state == FIELD_REQUEST_READING)
     {
         if (field_records_blocked())
         {
@@ -1940,7 +1944,7 @@ void FieldResourceLoader::advance_requests()
         u32 byte_count = record->byte_capacity;
         u32 buffer_address = record->buffer_address();
 
-        if (resident_find_resource_request(g_resource_queue, record->file_key, buffer_address, 0x80000000, byte_count, 0))
+        if (resident_find_resource_request(g_resource_queue, record->file_key, buffer_address, FIELD_RESOURCE_READ_TAG, byte_count, 0))
         {
             return;
         }
@@ -1957,11 +1961,11 @@ void FieldResourceLoader::advance_requests()
 
         if (current_request >= request_count)
         {
-            request_state = 5;
+            request_state = FIELD_REQUEST_COMPLETE;
         }
         else
         {
-            request_state = 0;
+            request_state = FIELD_REQUEST_IDLE;
         }
     }
 
@@ -1989,7 +1993,7 @@ void FieldResourceLoader::update_requests(s32 cancel_request)
 {
     switch (request_state)
     {
-    case 0:
+    case FIELD_REQUEST_IDLE:
         if (!cancel_request && requests)
         {
             FlushCache(0);
@@ -2005,7 +2009,7 @@ void FieldResourceLoader::update_requests(s32 cancel_request)
         }
 
         break;
-    case 1:
+    case FIELD_REQUEST_READING:
         if (cancel_request == 1)
         {
             for (s32 i = 0; i < request_count; i++)
@@ -2013,10 +2017,10 @@ void FieldResourceLoader::update_requests(s32 cancel_request)
                 FieldResourceRequest* record = &requests[i];
                 u32 byte_count = record->byte_capacity;
                 u32 buffer_address = record->buffer_address();
-                resident_cancel_resource_requests(g_resource_queue, record->file_key, buffer_address, 0x80000000, byte_count, 0);
+                resident_cancel_resource_requests(g_resource_queue, record->file_key, buffer_address, FIELD_RESOURCE_READ_TAG, byte_count, 0);
             }
 
-            request_state = 9;
+            request_state = FIELD_REQUEST_CANCELLED;
         }
         else
         {
@@ -2024,21 +2028,21 @@ void FieldResourceLoader::update_requests(s32 cancel_request)
             u32 byte_count = record->byte_capacity;
             u32 buffer_address = record->buffer_address();
 
-            if (!resident_find_resource_request(g_resource_queue, record->file_key, buffer_address, 0x80000000, byte_count, 0) && !field_records_blocked())
+            if (!resident_find_resource_request(g_resource_queue, record->file_key, buffer_address, FIELD_RESOURCE_READ_TAG, byte_count, 0) && !field_records_blocked())
             {
                 on_notify(0);
             }
         }
 
         break;
-    case 9:
+    case FIELD_REQUEST_CANCELLED:
         if (!cancel_request)
         {
             start_current_read();
         }
 
         break;
-    case 10:
+    case FIELD_REQUEST_RECLAIMING:
     {
         bool done = true;
         FieldResourceRequest* records = requests;
@@ -2048,7 +2052,7 @@ void FieldResourceLoader::update_requests(s32 cancel_request)
             FieldResourceRequest* record = &records[i];
             u32 byte_count = record->byte_capacity;
             u32 buffer_address = record->buffer_address();
-            record->request_address = resident_find_resource_request(g_resource_queue, record->file_key, buffer_address, 0x80000000, byte_count, 0);
+            record->request_address = resident_find_resource_request(g_resource_queue, record->file_key, buffer_address, FIELD_RESOURCE_READ_TAG, byte_count, 0);
 
             if (record->request_address)
             {
@@ -2069,12 +2073,12 @@ void FieldResourceLoader::update_requests(s32 cancel_request)
             }
 
             current_request = 0;
-            request_state = 0;
+            request_state = FIELD_REQUEST_IDLE;
         }
 
         break;
     }
-    case 7:
+    case FIELD_REQUEST_REMOVING:
     {
         bool done = true;
         FieldResourceRequest* record = requests;
@@ -2083,7 +2087,7 @@ void FieldResourceLoader::update_requests(s32 cancel_request)
         {
             u32 byte_count = record->byte_capacity;
             u32 buffer_address = record->buffer_address();
-            record->request_address = resident_find_resource_request(g_resource_queue, record->file_key, buffer_address, 0x80000000, byte_count, 0);
+            record->request_address = resident_find_resource_request(g_resource_queue, record->file_key, buffer_address, FIELD_RESOURCE_READ_TAG, byte_count, 0);
 
             if (record->request_address)
             {
@@ -2119,7 +2123,7 @@ s32 FieldResourceLoader::poll_request_release()
 
     switch (request_state)
     {
-    case 1:
+    case FIELD_REQUEST_READING:
     {
         for (s32 i = 0; i < request_count; i++)
         {
@@ -2129,16 +2133,16 @@ s32 FieldResourceLoader::poll_request_release()
             {
                 u32 byte_count = record->byte_capacity;
                 u32 buffer_address = record->buffer_address();
-                resident_cancel_resource_requests(g_resource_queue, record->file_key, buffer_address, 0x80000000, byte_count, 0);
+                resident_cancel_resource_requests(g_resource_queue, record->file_key, buffer_address, FIELD_RESOURCE_READ_TAG, byte_count, 0);
             }
         }
 
-        request_state = 10;
+        request_state = FIELD_REQUEST_RECLAIMING;
         break;
     }
-    case 10:
+    case FIELD_REQUEST_RECLAIMING:
         break;
-    case 9:
+    case FIELD_REQUEST_CANCELLED:
         if (field_records_blocked())
         {
             break;
@@ -2161,7 +2165,7 @@ s32 FieldResourceLoader::poll_request_release()
             records[i].release_buffer();
         }
 
-        request_state = 0;
+        request_state = FIELD_REQUEST_IDLE;
         current_request = 0;
         break;
     }
@@ -2192,7 +2196,7 @@ s32 FieldResourceLoader::request_removal()
 {
     switch (request_state)
     {
-    case 1:
+    case FIELD_REQUEST_READING:
     {
         FieldResourceRequest* record = requests;
 
@@ -2204,18 +2208,18 @@ s32 FieldResourceLoader::request_removal()
             {
                 u32 byte_count = entry->byte_capacity;
                 u32 buffer_address = entry->buffer_address();
-                resident_cancel_resource_requests(g_resource_queue, entry->file_key, buffer_address, 0x80000000, byte_count, 0);
+                resident_cancel_resource_requests(g_resource_queue, entry->file_key, buffer_address, FIELD_RESOURCE_READ_TAG, byte_count, 0);
             }
         }
 
-        request_state = 7;
+        request_state = FIELD_REQUEST_REMOVING;
         break;
     }
-    case 9:
-    case 10:
-        request_state = 7;
+    case FIELD_REQUEST_CANCELLED:
+    case FIELD_REQUEST_RECLAIMING:
+        request_state = FIELD_REQUEST_REMOVING;
         break;
-    case 7:
+    case FIELD_REQUEST_REMOVING:
         break;
     default:
         release();
@@ -2290,7 +2294,7 @@ void* FieldListObject::field_allocate_request_buffer(u32 size, s32 mode)
 {
     FieldResourceLoaderList* manager = static_cast<FieldResourceLoaderList*>(owner);
 
-    for (s32 attempt = 0; attempt < 8; attempt++)
+    for (s32 attempt = 0; attempt < FIELD_ALLOCATION_ATTEMPTS; attempt++)
     {
         void* result;
 

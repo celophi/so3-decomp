@@ -3,33 +3,34 @@
 
 #include "types.h"
 #include "overlays/1067-00/camera_commands.h"
+#include "overlays/1067-00/camera_motion.h"
 
 struct FieldVec4A;
 
 /**
- * @brief Set a float target and its change rate.
- * @param object Receiver to update.
- * @param first Target value.
- * @param second Duration used for the rate.
+ * @brief FieldFollowMotion's height target handler: stop following the object and ease the target height to a value.
+ * @param object Follow motion.
+ * @param target Height to reach.
+ * @param duration Frames the change takes.
  */
-void set_float_target(u8* object, float first, float second);
+void set_focus_height_target(u8* object, float target, float duration);
 
 class FieldActor;
 class FieldVec4B;
 
-/** Partial FieldTransformMotion with vtable D_150D00 in main data. */
+/** The field camera's focus: the point it looks at, following an object or moved by script commands. */
 class FieldFollowMotion : public FieldTransformMotion
 {
 public:
     /** @brief Start with no target, no selection and nothing pending. */
     FieldFollowMotion()
     {
-        unk80 = 1;
-        unka0 = 0;
-        unk70 = 0x10;
-        unka4 = -1;
-        unka8 = -1;
-        unkAC = false;
+        kind = 1;
+        followed_actor = 0;
+        motion_flags = CAMERA_FOLLOWING_TARGET;
+        followed_key = -1;
+        saved_key = -1;
+        moving = false;
     }
 
     virtual ~FieldFollowMotion();
@@ -37,20 +38,20 @@ public:
     /** @brief Reset the base motion, then reselect entry zero. */
     virtual void reset_motion();
 
-    /** @brief Start the interpolation and clear the pending-index flag. */
+    /** @brief Start moving along the track and stop following the object. */
     virtual void start_interpolation();
 
     /**
      * @brief Report whether the motion is busy.
-     * @return True while interpolating, while flag 4 is set, or while the byte at 0xAC is set.
+     * @return True while moving along the track, while the height eases, or while the position is short of its target.
      */
     virtual bool is_busy() const;
 
-    /** @brief Advance the timed height change and the selection, update the base motion, then move the transform. */
+    /** @brief Ease the height, follow the object, update the base motion, then move the attached transform there. */
     virtual void update_motion();
 
     /**
-     * @brief Follow a new transform; unless flag 8 is set, also save the position and the pending index.
+     * @brief Follow a new transform; unless flag 8 is set, also save the position and the followed object's key.
      * @param source Transform to follow, or null.
      * @param flags Update options.
      */
@@ -71,8 +72,8 @@ public:
     void get_followed_position(FieldActor* target, FieldVec4B* position);
 
     /**
-     * @brief Move to the followed object's position, or its offset point in camera mode 3.
-     * @param snap Nonzero to also move the base position.
+     * @brief Target the followed object's position (lowered for characters), or its offset point in camera mode 3.
+     * @param snap Nonzero to also jump there at once.
      */
     void move_to_target(u32 snap);
 
@@ -102,11 +103,11 @@ public:
     /** @brief Save the position and, while following, the followed object's key. */
     void save_position();
 
-    FieldVec4A unk90;
-    FieldActor* unka0;
-    s32 unka4;
-    s32 unka8;
-    bool unkAC;
+    FieldVec4A saved_position;
+    FieldActor* followed_actor;
+    s32 followed_key;
+    s32 saved_key;
+    bool moving;
 };
 
 #endif

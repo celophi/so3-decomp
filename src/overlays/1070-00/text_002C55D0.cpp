@@ -169,25 +169,7 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002C55D0", func_002C72
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002C55D0", func_002C7460);
 
-/**
- * @brief Push the body with a surface grid: the cell value at its position, scaled by half the sampled height over
- * the body's rate, applied at the position's offset from the body.
- * @param position Position to sample.
- * @param grid Surface grid.
- */
-void FieldRigidBody::push_with_surface_grid(const FieldVec4A* position, LibClass174C20* grid)
-{
-    float depth;
-    FieldVec4B value;
-    FieldVec4B offset;
-    FieldVec4B force;
-    float height = func_00451E30(grid, reinterpret_cast<const LibVector4*>(position), &depth, &value);
-
-    offset = *reinterpret_cast<const FieldVec4B*>(position) - reinterpret_cast<const FieldVec4B&>(unk44c[0x14]);
-    force = value * (0.5f * height / unk4a4);
-
-    apply_force(&force, &offset, &value, 0.0f);
-}
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002C55D0", func_002C7620);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002C55D0", func_002C7720);
 
@@ -204,7 +186,7 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002C55D0", func_002C85
  * @param point Aligned point.
  * @param velocity Aligned vector receiving the velocity.
  */
-void FieldRigidBody246B50::point_velocity(const LibVector4* point, LibVector4* velocity) const
+void FieldRigidBodyVelocity::point_velocity(const LibVector4* point, LibVector4* velocity) const
 {
     vu0_point_velocity(velocity, point, &centre, &angular_velocity, &linear_velocity);
     velocity->w = 1.0f;
@@ -237,11 +219,11 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002C55D0", func_002CAF
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002C55D0", func_002CAFA0);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002C55D0", step_move_1__16FieldClass153D50Fv);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002C55D0", step_move_1__22FieldMenuDisplayCameraFv);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002C55D0", func_002CB160);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002C55D0", step_move_3__16FieldClass153D50Fv);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002C55D0", step_move_3__22FieldMenuDisplayCameraFv);
 
 void func_002CB620(void* object)
 {
@@ -250,7 +232,7 @@ void func_002CB620(void* object)
     *(FieldVec4B*)(bytes + 0x900) = *(const FieldVec4A*)(bytes + 0x2A0);
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002C55D0", look_at__16FieldClass153D50FPC10FieldVec4Bfi);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002C55D0", look_at__22FieldMenuDisplayCameraFPC10FieldVec4Bfi);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002C55D0", func_002CB710);
 
@@ -408,7 +390,7 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002C55D0", func_002CCD
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002C55D0", func_002CCE40);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002C55D0", __dt__16FieldClass153D50Fv);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002C55D0", __dt__22FieldMenuDisplayCameraFv);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002C55D0", func_002CD120);
 
@@ -505,9 +487,9 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002C55D0", func_002CDA
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002C55D0", func_002CDB10);
 
-bool FieldStateTargetOwner::field_is_state_target_active()
+bool FieldDiscNoticeContext::field_is_disc_notice_shown()
 {
-    FieldStateTarget* target = this->target;
+    FieldDiscNoticeFlags* target = this->disc_notice;
 
     if (target == 0)
     {

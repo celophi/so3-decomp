@@ -4,28 +4,28 @@
 #include "types.h"
 #include "overlays/lib/marker.h"
 
-struct FieldObject23B850;
-struct FieldObject23B950;
-struct FieldTarget23B850;
+struct FieldUnderlineInitView;
+struct FieldTextUnderlineView;
+struct FieldTextBoundsView;
 struct LibTextWidget;
 
 /**
- * @brief Store a target and refresh the display receiver's position.
- * @param object Display receiver to update.
- * @param target Target supplying the position, or null.
+ * @brief Set the marker's target text and move the marker over it.
+ * @param object Marker to update.
+ * @param target Text to follow, or null.
  */
-void func_0023B7E0(FieldObject23B950* object, FieldTarget23B850* target);
+void set_underline_target(FieldTextUnderlineView* object, FieldTextBoundsView* target);
 
 /**
- * @brief Set a target and pass its position to the field helper.
- * @param object Receiver that stores the target.
- * @param target Target with the position to pass, or null for zero values.
- * @param color Packed color passed to the final helper.
+ * @brief Attach the marker to a target text and place it there.
+ * @param object Marker to attach.
+ * @param target Text to follow, or null to place the marker at the origin with no size.
+ * @param color Packed marker color.
  */
-void func_0023B850(FieldObject23B850* object, FieldTarget23B850* target, u32 color);
+void init_text_underline(FieldUnderlineInitView* object, FieldTextBoundsView* target, u32 color);
 
-/** Partial storage for the field target display receiver. */
-struct FieldObject23B950
+/** Partial layout of FieldTextUnderline as the underline helpers see it. */
+struct FieldTextUnderlineView
 {
     void** table;
     u8 unk04[0x24];
@@ -39,35 +39,36 @@ struct FieldObject23B950
     u32 unk40;
     u8 unk44[0x14];
     void* target;
-    u8 unk5C;
+    u8 tracking;
 };
-/** Field text marker with primary vtable at 0x153170. */
-class FieldClass153170 : public ItemCreationClass172870
+
+/** Underline that follows a text widget, with vtable D_153170 in main data. */
+class FieldTextUnderline : public ItemCreationClass172870
 {
 public:
-    /** @brief Initialize the Field target marker. */
-    FieldClass153170();
+    /** @brief Start with no target and tracking off. */
+    FieldTextUnderline();
 
-    virtual ~FieldClass153170();
+    virtual ~FieldTextUnderline();
 
     /**
      * @brief Configure the marker for a text display.
      * @param target Text display used for the marker bounds.
      * @param color Packed marker color.
      */
-    void func_0023B850(LibTextWidget* target, u32 color);
+    void init_text_underline(LibTextWidget* target, u32 color);
 
     /**
      * @brief Update the marker bounds.
      * @param target Text display to follow.
      */
-    void func_0023B7E0(LibTextWidget* target);
+    void set_underline_target(LibTextWidget* target);
 
     /** @brief Refresh the marker bounds when target tracking is enabled. */
     virtual void func_00413D20();
 
-    void* unk58;
-    u8 unk5c;
+    void* target;
+    u8 tracking;
 };
 
 #endif

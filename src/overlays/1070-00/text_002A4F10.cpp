@@ -1044,26 +1044,26 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002A4F10", func_002B27
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002A4F10", func_002B28C0);
 
-s32 func_002B2950(FieldResourceList14* object, s32 first, s32 second)
+s32 func_002B2950(FieldArchiveListView* object, s32 first, s32 second)
 {
-    FieldResourceListNode* node = &object->unk14;
+    FieldResourceListNode* node = &object->sentinel;
     s32 count = 0;
 
     for (;;)
     {
         node = node->next;
 
-        if (&object->unk14 == node)
+        if (&object->sentinel == node)
         {
             break;
         }
 
         FieldResourceListEntry* entry = (FieldResourceListEntry*)node;
 
-        if (entry->unk49_1 &&
-            (((entry->unk1c == 0x43484152 || entry->unk1c == 0x41545243) &&
-              first == (u16)entry->unk20) ||
-             (entry->unk1c == 0x414E494D && second == (u16)entry->unk20)))
+        if (entry->started &&
+            (((entry->kind == 0x43484152 || entry->kind == 0x41545243) &&
+              first == (u16)entry->resource_key) ||
+             (entry->kind == 0x414E494D && second == (u16)entry->resource_key)))
         {
             count++;
         }
@@ -1072,54 +1072,54 @@ s32 func_002B2950(FieldResourceList14* object, s32 first, s32 second)
     return count;
 }
 
-void func_002B29F0(FieldResourceList14* object, s32 first, s32 second)
+void func_002B29F0(FieldArchiveListView* object, s32 first, s32 second)
 {
-    FieldResourceListNode* node = &object->unk14;
+    FieldResourceListNode* node = &object->sentinel;
 
     for (;;)
     {
         node = node->next;
 
-        if (&object->unk14 == node)
+        if (&object->sentinel == node)
         {
             break;
         }
 
         FieldResourceListEntry* entry = (FieldResourceListEntry*)node;
-        u8 enabled = entry->unk49_1;
+        u8 enabled = entry->started;
 
-        if (enabled && (enabled ? entry->unk49_3 : 1) &&
-            (((entry->unk1c == 0x43484152 || entry->unk1c == 0x41545243) &&
-              first == (u16)entry->unk20) ||
-             (entry->unk1c == 0x414E494D && second == (u16)entry->unk20)))
+        if (enabled && (enabled ? entry->decoded : 1) &&
+            (((entry->kind == 0x43484152 || entry->kind == 0x41545243) &&
+              first == (u16)entry->resource_key) ||
+             (entry->kind == 0x414E494D && second == (u16)entry->resource_key)))
         {
-            entry->unk40--;
+            entry->ref_count--;
         }
     }
 }
 
-void func_002B2AB0(FieldResourceList14* object, s32 first, s32 second)
+void func_002B2AB0(FieldArchiveListView* object, s32 first, s32 second)
 {
-    FieldResourceListNode* node = &object->unk14;
+    FieldResourceListNode* node = &object->sentinel;
 
     for (;;)
     {
         node = node->next;
 
-        if (&object->unk14 == node)
+        if (&object->sentinel == node)
         {
             break;
         }
 
         FieldResourceListEntry* entry = (FieldResourceListEntry*)node;
-        u8 enabled = entry->unk49_1;
+        u8 enabled = entry->started;
 
-        if (enabled && (enabled ? entry->unk49_3 : 1) &&
-            (((entry->unk1c == 0x43484152 || entry->unk1c == 0x41545243) &&
-              first == (u16)entry->unk20) ||
-             (entry->unk1c == 0x414E494D && second == (u16)entry->unk20)))
+        if (enabled && (enabled ? entry->decoded : 1) &&
+            (((entry->kind == 0x43484152 || entry->kind == 0x41545243) &&
+              first == (u16)entry->resource_key) ||
+             (entry->kind == 0x414E494D && second == (u16)entry->resource_key)))
         {
-            entry->unk40++;
+            entry->ref_count++;
         }
     }
 }
@@ -1132,9 +1132,9 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002A4F10", func_002B30
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002A4F10", func_002B3090);
 
-u32 func_002B3140(FieldResourceList14* object, u32 kind, u32 key)
+u32 func_002B3140(FieldArchiveListView* object, u32 kind, u32 key)
 {
-    FieldResourceListNode* node = &object->unk14;
+    FieldResourceListNode* node = &object->sentinel;
     FieldResourceListNode* sentinel = node;
 
     for (;;)
@@ -1148,9 +1148,9 @@ u32 func_002B3140(FieldResourceList14* object, u32 kind, u32 key)
 
         FieldResourceListEntry* entry = (FieldResourceListEntry*)node;
 
-        if (kind == entry->unk1c && key == entry->unk20)
+        if (kind == entry->kind && key == entry->resource_key)
         {
-            return entry->unk49_1 ? entry->unk18 : entry->unk14;
+            return entry->started ? entry->buffer : entry->allocation;
         }
     }
 

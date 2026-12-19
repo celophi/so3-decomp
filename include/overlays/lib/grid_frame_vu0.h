@@ -50,7 +50,7 @@ static inline void vu0_store_grid_frame_vector(void* output)
 /**
  * @brief Load a grid's per-frame force vector into vf9.
  * @param force Aligned force vector.
- * @see The grid emission setup slots in Lib (0x49E270, 0x49EB80) and Field (1067-00 func_002ABD90).
+ * @see The grid emission setup slots in Lib (0x49E270, 0x49EB80) and Field (1067-00 begin_kind4_pass).
  */
 static inline void vu0_load_grid_force(const void* force)
 {
@@ -59,7 +59,7 @@ static inline void vu0_load_grid_force(const void* force)
 
 /**
  * @brief Clear vf9's xyz when the grid has no force.
- * @see The grid emission setup slots in Lib (0x49E270, 0x49EB80) and Field (1067-00 func_002ABD90).
+ * @see The grid emission setup slots in Lib (0x49E270, 0x49EB80) and Field (1067-00 begin_kind4_pass).
  */
 static inline void vu0_clear_grid_force()
 {
@@ -68,7 +68,7 @@ static inline void vu0_clear_grid_force()
 
 /**
  * @brief Clear vf10's xyz.
- * @see The grid emission setup slots in Lib (0x49E270, 0x49EB80) and Field (1067-00 func_002ABD90).
+ * @see The grid emission setup slots in Lib (0x49E270, 0x49EB80) and Field (1067-00 begin_kind4_pass).
  */
 static inline void vu0_clear_grid_vf10()
 {
@@ -77,7 +77,7 @@ static inline void vu0_clear_grid_vf10()
 
 /**
  * @brief Clear vf30.
- * @see The grid emission setup slots in Lib (0x49E270, 0x49EB80) and Field (1067-00 func_002ABD90).
+ * @see The grid emission setup slots in Lib (0x49E270, 0x49EB80) and Field (1067-00 begin_kind4_pass).
  */
 static inline void vu0_clear_grid_vf30()
 {
@@ -87,7 +87,7 @@ static inline void vu0_clear_grid_vf30()
 /**
  * @brief Load the grid's color limit into vf29.
  * @param limit Aligned color limit.
- * @see The grid emission setup slots in Lib (0x49E270, 0x49EB80) and Field (1067-00 func_002ABD90).
+ * @see The grid emission setup slots in Lib (0x49E270, 0x49EB80) and Field (1067-00 begin_kind4_pass).
  */
 static inline void vu0_load_grid_color_limit(const void* limit)
 {

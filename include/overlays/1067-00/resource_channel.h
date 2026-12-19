@@ -10,7 +10,7 @@ class FieldBlobShapeChannel : public FieldShapeChannel
 public:
     FieldBlobShapeChannel()
     {
-        unk14 = 0;
+        blob_copy = 0;
     }
 
     /** @brief Free the resource copy, then destroy the inherited storage. */
@@ -32,8 +32,8 @@ public:
      */
     s32 bind_blob(u8* data);
 
-    u8* unk10;
-    u8* unk14;
+    u8* source_blob;
+    u8* blob_copy;
 };
 
 #endif

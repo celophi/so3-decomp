@@ -11,6 +11,14 @@ class FieldLoader;
 struct FieldVec4A;
 struct FieldVec4B;
 
+/** FieldLoader::load_options bits. */
+enum
+{
+    LOAD_OPTION_START_AT_CAMERA = 0x4000,
+    LOAD_OPTION_KEEP_STATE = 0x8000,
+    LOAD_OPTION_RESTORED = 0x4000000
+};
+
 /**
  * @brief Deactivate the object and release its batch entry.
  * @param object Object to deactivate.
@@ -56,14 +64,14 @@ public:
     virtual s32 test(const FieldVec4A* point, float* height, float* depth);
 
     float unk44;
-    u32 unk48;
+    u32 map_image;
 };
 
-/** Query the resource loader using a position and optional transform receiver. */
+/** Ground height query the field loader answers for actors. */
 class FieldGroundQuery
 {
 public:
-    virtual float func_00259270(const FieldVec4B* position, LibClass172000* object) = 0;
+    virtual float ground_height_at(const FieldVec4B* position, LibClass172000* object) = 0;
 };
 
 class FieldContextResourceLoader;
@@ -90,11 +98,29 @@ public:
     /** @brief Update the registered field context. */
     virtual void update();
 
+    /**
+     * @brief Start the scene of a completed context loader and mark the request complete.
+     * @param request Completed context resource loader.
+     */
     virtual void on_notify(void* request);
 
-    virtual s32 func_00259700(void* resource, u32 unused, u8 flag, u32 flags);
+    /**
+     * @brief Copy or decode every block of a loaded archive into the buffers set aside for it, and hand the blocks over.
+     * @param resource Loaded archive.
+     * @param unused Unused.
+     * @param flag Zero copies 'ATRC' blocks packed, to be decoded later.
+     * @param flags Scene load flags passed on with each map.
+     * @return One, or zero when a block could not be decoded.
+     */
+    virtual s32 install_archive_blocks(void* resource, u32 unused, u8 flag, u32 flags);
 
-    virtual float func_00259270(const FieldVec4B* position, LibClass172000* object);
+    /**
+     * @brief Return the ground height under a position, snapping toward a model's attachment point when one is given.
+     * @param position Point to test.
+     * @param object Model whose attachment decides the search, or null.
+     * @return The chosen height, or zero without a current object.
+     */
+    virtual float ground_height_at(const FieldVec4B* position, LibClass172000* object);
 
     /**
      * @brief Delete the loader's worker thread.
@@ -102,19 +128,19 @@ public:
     void delete_worker_thread();
 
     /**
-     * @brief Load the loader's record of kind 0 and store the result code.
+     * @brief Load the base file record and store the result code.
      */
-    void load_record_kind0();
+    void load_base_file();
 
     /**
-     * @brief Load the loader's record of kind 1 and store the result code.
+     * @brief Load the map file record and store the result code.
      */
-    void load_record_kind1();
+    void load_map_file();
 
     /**
-     * @brief Load the loader's record of kind 2 and store the result code.
+     * @brief Load the auxiliary file record and store the result code.
      */
-    void load_record_kind2();
+    void load_auxiliary_file();
 
     /**
      * @brief Replace the loader's packet batch with a new one drawing from an image file and register it for rendering.
@@ -151,7 +177,7 @@ public:
     bool ground_height_within_step(const FieldVec4A* position, float* height);
 
     /**
-     * @brief Add every listed 'AAM' resource to the current map object's animations, under its key.
+     * @brief Add every listed 'MAA' resource to the current map object's animations, under its key.
      */
     void register_aam_resources();
 
@@ -168,8 +194,8 @@ public:
     /**
      * @brief Read the loader's buffers through its record handler, then free the buffer table.
      * @param record Request whose buffer is read.
-     * @param unused Second argument for func_00259700.
-     * @param flag Flag argument for func_00259700.
+     * @param unused Second argument for install_archive_blocks.
+     * @param flag Flag argument for install_archive_blocks.
      */
     void read_buffers(FieldSceneResourceRequest* record, u32 unused, u8 flag);
 
@@ -209,17 +235,17 @@ public:
      * @param request Context resource loader for the scene.
      * @param position Start position, or null for the player's.
      * @param name Camera name, or null for the default.
-     * @param value Value kept at offset 0x50.
+     * @param heading Start heading.
      */
-    void start_scene(FieldContextResourceLoader* request, const FieldVec4A* position, const char* name, float value);
+    void start_scene(FieldContextResourceLoader* request, const FieldVec4A* position, const char* name, float heading);
 
-    char name[0x10];
+    char camera_name[0x10];
     u8 unk2c[4];
     FieldVec4A start_position;
     FieldMapGroundTest ground;
     u8** buffers;
     float start_heading;
-    float policy_delay;
+    float preload_pause_time;
     FieldLoaderThread* thread;
     s32 load_frames;
     u8 is_loading : 1;
@@ -241,25 +267,28 @@ public:
     FieldListObject* map_objects[4];
     FieldObject* current_object;
     FieldMapWindow* map_window;
-    u32 occluder_rows;
-    u8* ground_table;
-    u8* layer_table;
+    u32 map_variant_row;
+    u8* taken_script_data;
+    u8* taken_script_messages;
     u8 map_object_index;
     s8 map_object_count;
     s8 load_stage;
     u8 step_ground_kind;
     u8 step_sound_bank;
     u8 unkf5_0 : 1;
-    u8 policy_pending : 1;
+    u8 preload_paused : 1;
     u8 has_scripts : 1;
     u8 shapes_hold_objects : 1;
-    u8 unkf5_4 : 1;
+    u8 uses_scene_clear_color : 1;
     u8 map_ready : 1;
     u8 unkf5_6_7 : 2;
     u8 unkf6[0xA];
 };
 
-/** Partial listed field object with vtable D_153CB0 in main data. */
+/**
+ * Hold object appended after a scene load, with vtable D_153CB0 in main data: it waits, warms up the scene animation,
+ * then fades in and restores the script's event flag.
+ */
 class FieldLoaderStart : public FieldListObject
 {
 public:
@@ -279,11 +308,11 @@ public:
     /** @brief Advance the object. */
     virtual void update();
 
-    float unk14;
-    s32 unk18;
-    u8 unk1c_0 : 1;
-    u8 unk1c_1 : 1;
-    u8 unk1c_2 : 1;
+    float delay;
+    s32 warmup_frame;
+    u8 saved_event_active : 1;
+    u8 fade_in : 1;
+    u8 warmup_done : 1;
     u8 unk1c_3_7 : 5;
 };
 

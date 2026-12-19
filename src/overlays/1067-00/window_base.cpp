@@ -3,6 +3,7 @@
 #include "main/resident_data.h"
 #include "overlays/lib/field_runtime.h"
 #include "overlays/lib/panel.h"
+#include "overlays/1067-00/menu_runtime.h"
 
 struct FieldByteCB
 {
@@ -17,18 +18,18 @@ struct FieldBytePtr10
 };
 
 /**
- * @brief Find the final window in the associated-window chain.
- * @return Last window, including this window when it has no association.
+ * @brief Follow the parent-window chain to its root.
+ * @return Outermost parent, or this window when it has no parent.
  */
-void* FieldClass15AE70::func_slot3c()
+void* FieldMenuWindow::func_slot3c()
 {
-    FieldClass15AE70* window = this;
+    FieldMenuWindow* window = this;
 
     if (window->func_slot44())
     {
         do
         {
-            window = (FieldClass15AE70*)window->func_slot44();
+            window = (FieldMenuWindow*)window->func_slot44();
         } while (window->func_slot44());
     }
 
@@ -36,21 +37,21 @@ void* FieldClass15AE70::func_slot3c()
 }
 
 /**
- * @brief Enable window control and store the state code and flags.
- * @param code Byte state code.
- * @param flags Halfword state flags.
+ * @brief Lock the window's input and ask the menu manager to switch menus.
+ * @param code Menu to switch to (a FieldMenuId).
+ * @param flags Argument for the new menu, or a FieldMenuArgument value.
  */
-void FieldClass15AE70::set_state(u8 code, u16 flags)
+void FieldMenuWindow::set_state(u8 code, u16 flags)
 {
     func_slot24(1);
-    unk08 = code;
-    unk0a = flags;
+    next_menu = code;
+    menu_argument = flags;
 }
 
 /**
- * @brief Store the low byte of the activation value in the nested display.
- * @param object Receiver containing the display.
- * @param value Activation value.
+ * @brief Show or hide the window's container.
+ * @param object Window whose container is updated.
+ * @param value Visibility flag; its low byte is stored.
  */
 void func_002CE510(FieldBytePtr10* object, u32 value)
 {
@@ -61,15 +62,15 @@ void func_002CE510(FieldBytePtr10* object, u32 value)
 }
 
 /**
- * @brief Set display flags on the selected window lists.
- * @param flag Flag word forwarded to grids; its low byte updates other displays.
- * @param list_mask List groups selected by bits 0 through 6.
+ * @brief Show or hide the widgets in the selected widget lists.
+ * @param flag Visibility flag; grids get the full word, the other widgets its low byte.
+ * @param list_mask WINDOW_LIST_* bits selecting the lists.
  */
-void FieldClass15AE70::func_slot18(u32 flag, u32 list_mask)
+void FieldMenuWindow::func_slot18(u32 flag, u32 list_mask)
 {
-    if (list_mask & 1)
+    if (list_mask & WINDOW_LIST_PANELS)
     {
-        FieldListNode* node = unk14.head->next;
+        FieldListNode* node = panels.head->next;
         u8 value = flag;
 
         for (; node; node = node->next)
@@ -78,9 +79,9 @@ void FieldClass15AE70::func_slot18(u32 flag, u32 list_mask)
         }
     }
 
-    if (list_mask & 2)
+    if (list_mask & WINDOW_LIST_TEXTS)
     {
-        FieldListNode* node = unk2c.head->next;
+        FieldListNode* node = texts.head->next;
         u8 value = flag;
 
         for (; node; node = node->next)
@@ -89,14 +90,14 @@ void FieldClass15AE70::func_slot18(u32 flag, u32 list_mask)
         }
     }
 
-    if (list_mask & 4)
+    if (list_mask & WINDOW_LIST_GRIDS)
     {
-        for (FieldListNode* node = unk74.head->next; node; node = node->next)
+        for (FieldListNode* node = grids.head->next; node; node = node->next)
         {
-            func_0023CEA0(static_cast<FieldGridSelector*>(node->value), flag);
+            set_grid_visible(static_cast<FieldGridSelector*>(node->value), flag);
         }
 
-        FieldListNode* node = unk80.head->next;
+        FieldListNode* node = steppers.head->next;
         u8 value = flag;
 
         for (; node; node = node->next)
@@ -105,9 +106,9 @@ void FieldClass15AE70::func_slot18(u32 flag, u32 list_mask)
         }
     }
 
-    if (list_mask & 8)
+    if (list_mask & WINDOW_LIST_NUMBERS)
     {
-        FieldListNode* node = unk38.head->next;
+        FieldListNode* node = numbers.head->next;
         u8 value = flag;
 
         for (; node; node = node->next)
@@ -116,9 +117,9 @@ void FieldClass15AE70::func_slot18(u32 flag, u32 list_mask)
         }
     }
 
-    if (list_mask & 0x10)
+    if (list_mask & WINDOW_LIST_LABELS)
     {
-        FieldListNode* node = unk44.head->next;
+        FieldListNode* node = string_labels.head->next;
         u8 value = flag;
 
         for (; node; node = node->next)
@@ -127,9 +128,9 @@ void FieldClass15AE70::func_slot18(u32 flag, u32 list_mask)
         }
     }
 
-    if (list_mask & 0x20)
+    if (list_mask & WINDOW_LIST_MARKERS)
     {
-        FieldListNode* node = unk8c.head->next;
+        FieldListNode* node = markers.head->next;
         u8 value = flag;
 
         for (; node; node = node->next)
@@ -138,9 +139,9 @@ void FieldClass15AE70::func_slot18(u32 flag, u32 list_mask)
         }
     }
 
-    if (list_mask & 0x40)
+    if (list_mask & WINDOW_LIST_IMAGES)
     {
-        FieldListNode* node = unk5c.head->next;
+        FieldListNode* node = images.head->next;
         u8 value = flag;
 
         for (; node; node = node->next)
@@ -166,78 +167,96 @@ static inline u8 queue_container(LibContainer* container)
     return 1;
 }
 
-/** @brief Allocate and queue the container, configure its transform, and associate it with the window. */
-s32 FieldClass15AE70::func_slot14(u32 associated, s32 first, s32 second, s32 third, float x, float y, float z)
+/**
+ * @brief Create the window's container with the given draw settings and remember the resource slot.
+ * @param associated Resource slot the window's widgets are created from.
+ * @param first Container transform code.
+ * @param second Container byte setting.
+ * @param third Container word setting.
+ * @param x Horizontal position.
+ * @param y Vertical position.
+ * @param z Depth.
+ * @return One when the container exists and the slot is nonzero, otherwise zero.
+ */
+s32 FieldMenuWindow::func_slot14(u32 associated, s32 first, s32 second, s32 third, float x, float y, float z)
 {
-    unk10 = new (0) LibContainer;
+    window_container = new (0) LibContainer;
 
-    if (queue_container(unk10) == 0 || !associated)
+    if (queue_container(window_container) == 0 || !associated)
     {
         return 0;
     }
 
-    lib_container_init(unk10, first, x, y, second, z, third);
+    lib_container_init(window_container, first, x, y, second, z, third);
     func_slot50(associated);
-    unka0 = x;
-    unka4 = y;
+    container_x = x;
+    container_y = y;
     return 1;
 }
 
-/** @brief Allocate and queue the container with default mode words and zero depth. */
-s32 FieldClass15AE70::func_slot10(u32 associated, float x, float y, s32 code)
+/**
+ * @brief Create the window's container with default modes and zero depth and remember the resource slot.
+ * @param associated Resource slot the window's widgets are created from.
+ * @param x Horizontal position.
+ * @param y Vertical position.
+ * @param code Container transform code.
+ * @return One when the container exists and the slot is nonzero, otherwise zero.
+ */
+s32 FieldMenuWindow::func_slot10(u32 associated, float x, float y, s32 code)
 {
-    unk10 = new (0) LibContainer;
+    window_container = new (0) LibContainer;
 
-    if (queue_container(unk10) == 0 || !associated)
+    if (queue_container(window_container) == 0 || !associated)
     {
         return 0;
     }
 
-    lib_container_init(unk10, code, x, y, 0, 0.0f, 0);
+    lib_container_init(window_container, code, x, y, 0, 0.0f, 0);
     func_slot50(associated);
-    unka0 = x;
-    unka4 = y;
+    container_x = x;
+    container_y = y;
     return 1;
 }
 
-void FieldClass15AE70::func_slot0c()
+/** @brief Destroy the window's grids, steppers and container, then queue the window for release. */
+void FieldMenuWindow::func_slot0c()
 {
-    void* first = 0;
+    void* grid = 0;
 
-    while (unk74.func_002CF190(&first))
+    while (grids.pop_grid(&grid))
     {
-        ((LibListObject*)first)->destroy();
+        ((LibListObject*)grid)->destroy();
     }
 
-    void* second = 0;
+    void* stepper = 0;
 
-    while (unk80.func_002CEFA0(&second))
+    while (steppers.pop_stepper(&stepper))
     {
-        ((LibListObject*)second)->destroy();
+        ((LibListObject*)stepper)->destroy();
     }
 
-    if (unk10)
+    if (window_container)
     {
-        static_cast<LibCallbackTransform&>(*unk10).destroy();
+        static_cast<LibCallbackTransform&>(*window_container).destroy();
     }
 
     resident_enqueue_object(g_resident_release_queues, this);
 }
 
-FieldClass15AE70::~FieldClass15AE70()
+FieldMenuWindow::~FieldMenuWindow()
 {
 }
 
-FieldClass15AE70::FieldClass15AE70()
+FieldMenuWindow::FieldMenuWindow()
 {
-    unk04 = 0;
-    unk08 = 0;
-    unk0a = 0x80;
-    unk0c = 0;
-    unk10 = 0;
-    unk98 = 0;
-    unk9c = 0;
-    unk0d = 0;
-    unka4 = 0.0f;
-    unka0 = 0;
+    resource_slot = 0;
+    next_menu = 0;
+    menu_argument = FIELD_MENU_KEEP_ARGUMENT;
+    input_locked = 0;
+    window_container = 0;
+    parent_window = 0;
+    next_window = 0;
+    direction_presses = 0;
+    container_y = 0.0f;
+    container_x = 0;
 }

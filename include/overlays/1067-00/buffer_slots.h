@@ -6,20 +6,27 @@
 
 class FieldBufferSlots;
 
+enum
+{
+    FIELD_BUFFER_ALLOCATION_COUNT = 64,
+    FIELD_BUFFER_SLOT_COUNT = 3,
+    FIELD_BUFFER_EXTRA_ALLOCATION_COUNT = 4
+};
+
 /** Partial header of a resource record linked by a byte offset. */
 typedef struct FieldResourceRecord
 {
     u8 unk00[8];
-    u32 unk08;
+    u32 size;
     u32 next_offset;
 } FieldResourceRecord;
 
 /**
- * @brief Return whether the current field context's nested word at offset 0x5D4 is nonzero.
- * @param object Receiver or first argument; unused.
- * @return One if the nested word is nonzero, otherwise zero.
+ * @brief Test whether a script list window is open.
+ * @param object Unused.
+ * @return One when the field script has a list opener, otherwise zero.
  */
-s32 func_00291110(void* object);
+s32 field_list_window_open(void* object);
 
 /**
  * @brief Return the built-in DTT resource data.
@@ -53,23 +60,27 @@ void* field_get_aligned_allocation(const FieldBufferSlots* object, u32 raw_index
  */
 u8 field_queue_allocation_release(FieldBufferSlots* object, u8 index);
 
-/** Partial FieldAnimatedActor with vtable D_15B130 in main data; func_001FE010 builds it. */
-class FieldClass15B130 : public FieldAnimatedActor
+/**
+ * @brief Actor whose metal00, metal01 and DummyPitching models react to the player coming within 90 units.
+ *
+ * Vtable D_15B130 in main data; add_proximity_actor builds it from resource 0xF80C.
+ */
+class FieldProximityActor : public FieldAnimatedActor
 {
 public:
-    /** @brief Set type bit 0x40000 and clear the extra state, with 0.5 at offset 0x3D4. */
-    FieldClass15B130()
+    /** @brief Set type bit 0x40000 and start with no models found and the metal models half transparent. */
+    FieldProximityActor()
     {
-        type_flags |= 0x40000;
-        unk3c0 = 0;
-        unk3c8 = 0;
-        unk3c4 = 0;
-        unk3cc = 0;
-        unk3d0 = 0;
-        unk3d4 = 0.5f;
-        unk3dc = 0;
-        unk3d8 = 0;
-        unk3e0_0 = 0;
+        type_flags |= FIELD_TYPE_PROXIMITY_ACTOR;
+        pitching_model = 0;
+        metal01_model = 0;
+        metal00_model = 0;
+        bob_phase = 0;
+        animation_frame = 0;
+        metal_alpha = 0.5f;
+        metal_spread = 0;
+        pitching_offset = 0;
+        approach_sound_played = 0;
     }
 
     /**
@@ -85,10 +96,10 @@ public:
      */
     static void operator delete(void* object);
 
-    virtual ~FieldClass15B130();
+    virtual ~FieldProximityActor();
 
     /**
-     * @brief Run the base handler, then clear unk3c0, unk3c8 and unk3c4.
+     * @brief Run the base handler, then forget the three models looked up in the scene.
      * @param value Release mode; the release ring passes zero.
      */
     virtual void unload(s32 value);
@@ -99,15 +110,15 @@ public:
      */
     virtual void update();
 
-    LibColorModel* unk3c0;
-    LibColorModel* unk3c4;
-    LibColorModel* unk3c8;
-    float unk3cc;
-    float unk3d0;
-    float unk3d4;
-    float unk3d8;
-    float unk3dc;
-    u8 unk3e0_0 : 1;
+    LibColorModel* pitching_model;
+    LibColorModel* metal00_model;
+    LibColorModel* metal01_model;
+    float bob_phase;
+    float animation_frame;
+    float metal_alpha;
+    float pitching_offset;
+    float metal_spread;
+    u8 approach_sound_played : 1;
     u8 unk3e0_1_7 : 7;
     u8 unk3e1[0xF];
 };
@@ -174,14 +185,14 @@ public:
      */
     u8 field_attach_allocation(void* allocation, u8 index);
 
-    void* allocations[64];
+    void* allocations[FIELD_BUFFER_ALLOCATION_COUNT];
     void* block_chain_allocation;
     s32 block_chain_size;
-    void* buffer_allocations[3];
-    void* aligned_buffers[3];
-    s32 buffer_sizes[3];
-    u8 unk140;
-    void* unk144[4];
+    void* buffer_allocations[FIELD_BUFFER_SLOT_COUNT];
+    void* aligned_buffers[FIELD_BUFFER_SLOT_COUNT];
+    s32 buffer_sizes[FIELD_BUFFER_SLOT_COUNT];
+    u8 buffers_attached;
+    void* extra_allocations[FIELD_BUFFER_EXTRA_ALLOCATION_COUNT];
 };
 
 #endif

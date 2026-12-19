@@ -17,16 +17,22 @@
 #include "overlays/1067-00/script_field_commands_inlines.h"
 #include "overlays/1067-00/field_loader.h"
 
-FieldClass15B830::~FieldClass15B830()
+/** Scene resource the main menu's invention info item loads. */
+enum
+{
+    INVENTION_INFO_SCENE = 0x156
+};
+
+FieldInventionInfoEnter::~FieldInventionInfoEnter()
 {
 }
 
-s32 FieldClass15B830::get_default_list_kind()
+s32 FieldInventionInfoEnter::get_default_list_kind()
 {
     return 9;
 }
 
-void FieldClass15B830::release()
+void FieldInventionInfoEnter::release()
 {
     lib_object_detach_owner(this);
     resident_enqueue_object(g_resident_release_queues, this);
@@ -36,8 +42,11 @@ void FieldClass15B830::release()
 // gives; find the original setting.
 #pragma push
 #pragma inline_depth(2)
-/** @brief Step the shutdown: save the script and camera motion, release the field's objects, then load the menu scene. */
-void FieldClass15B830::update()
+/**
+ * @brief Step the hand-over: keep the field's state and camera motion, release the field's objects, then start the
+ * invention info scene and hand over to the object that waits to go back.
+ */
+void FieldInventionInfoEnter::update()
 {
     resident_get_entry_table(resident_get_system());
     FieldReleaseRings* rings;
@@ -104,7 +113,7 @@ void FieldClass15B830::update()
             void* previous_heap = resident_exchange_allocation_heap(g_field_context_ref->context->field_heap);
             D_001B6464 = new (0) FieldCameraMotion;
             resident_exchange_allocation_heap(previous_heap);
-            copy_motion(D_001B6464, &static_cast<FieldCamera*>(g_field_context_ref->context->camera)->unk30);
+            copy_motion(D_001B6464, &static_cast<FieldCamera*>(g_field_context_ref->context->camera)->motion);
             state_saved = true;
         }
         else
@@ -115,7 +124,7 @@ void FieldClass15B830::update()
         state++;
         break;
     case 1:
-        func_002721B0(context->context_loaders);
+        field_controllers_release_resources(context->controllers);
         state++;
         break;
     case 2:
@@ -125,7 +134,7 @@ void FieldClass15B830::update()
     case 3:
     {
         ResidentContextSounds* music = context->sounds;
-        unk28 = music->music_track;
+        music_track = music->music_track;
         switch_music_track(reinterpret_cast<FieldSoundList*>(music), -1, 60, 0);
         state++;
         break;
@@ -135,7 +144,7 @@ void FieldClass15B830::update()
         state++;
         break;
     case 6:
-        reinterpret_cast<FieldDisplayScript*>(context->script)->clear_field_requests(-1, 1);
+        reinterpret_cast<FieldDisplayScript*>(context->script)->stop_voices(-1, 1);
         state++;
         break;
     case 8:
@@ -162,12 +171,12 @@ void FieldClass15B830::update()
     }
     case 0xE:
     {
-        FieldHeldObject20* held = D_001B645C;
+        FieldSharedCameraImageRef* held = D_001B645C;
 
         if (held)
         {
             held->field_held_object_release();
-            held->unk250 = 0;
+            held->users = 0;
         }
 
         state++;
@@ -175,9 +184,11 @@ void FieldClass15B830::update()
     }
     case 0x10:
     {
-        FieldChangeRequest* next = new FieldChangeRequest(0x156, 0x36);
-        g_update_list->append_node(next, -1);
-        next->unk18 = this;
+        FieldChangeRequest* change =
+            new FieldChangeRequest(INVENTION_INFO_SCENE, FIELD_CHANGE_RELEASE_LOADER_NODES | FIELD_CHANGE_KEEP_FLAGGED_ARCHIVES |
+                                                             FIELD_CHANGE_KEEP_MENU | FIELD_CHANGE_SKIP_AUXILIARY);
+        g_update_list->append_node(change, -1);
+        change->done_callback = this;
         state++;
         break;
     }
@@ -209,7 +220,7 @@ void FieldClass15B830::update()
         state++;
         break;
     case 0x1A:
-        reinterpret_cast<FieldOccluder*>(context->occluders)->func_002D4A30();
+        reinterpret_cast<FieldOccluder*>(context->occluders)->release_occluders();
         state++;
         break;
     case 0x1C:
@@ -240,7 +251,7 @@ void FieldClass15B830::update()
         break;
     case 0x2A:
     {
-        if (!stop_requested)
+        if (!change_done)
         {
             break;
         }
@@ -260,19 +271,19 @@ void FieldClass15B830::update()
 
             if (object->object_id)
             {
-                object->object_id |= 0x80000000;
+                object->object_id |= FIELD_OBJECT_ID_SUSPENDED;
             }
         }
 
-        reinterpret_cast<FieldDisplayScript*>(g_field_context_ref->context->script)->func_00217AD0(0, 0, 0);
+        reinterpret_cast<FieldDisplayScript*>(g_field_context_ref->context->script)->load_script(0, 0, 0);
         static_cast<FieldPlayerActor*>(g_field_context_ref->context->player)->keep_outline = true;
-        ResidentContextMenuCamera* receiver = g_field_context_ref->context->menu_camera;
-        receiver->unk51_6 = false;
-        receiver->unk51_7 = true;
+        ResidentContextMenuCamera* menu_camera = g_field_context_ref->context->menu_camera;
+        menu_camera->keep_menu_active = false;
+        menu_camera->fog_cleared = true;
 
-        if (receiver->preview)
+        if (menu_camera->preview)
         {
-            func_002610E0(receiver->preview);
+            field_close_menu_without_fade(menu_camera->preview);
         }
 
         state++;
@@ -280,9 +291,9 @@ void FieldClass15B830::update()
     }
     case 0x2C:
         if (!reinterpret_cast<FieldDisplayScript*>(context->script)->effects.transition
-            || func_0022A160(reinterpret_cast<FieldDisplayScript*>(context->script)->effects.transition))
+            || is_transition_running(reinterpret_cast<FieldDisplayScript*>(context->script)->effects.transition))
         {
-            func_0020F230(reinterpret_cast<FieldDisplayScript*>(g_field_context_ref->context->script), 0, 0x80000000, 0x80000000, 0, 0, 0, 0.0f, 0.0f, 0.0f);
+            start_screen_transition(reinterpret_cast<FieldDisplayScript*>(g_field_context_ref->context->script), 0, 0x80000000, 0x80000000, 0, 0, 0, 0.0f, 0.0f, 0.0f);
         }
 
         if (g_field_context_ref->context->state_flags.menu_active)
@@ -305,10 +316,10 @@ void FieldClass15B830::update()
         }
 
         loader->request_removal();
-        FieldObject1573A0* next = new (0) FieldObject1573A0;
-        next->set_source(reinterpret_cast<FieldObject1573A0Source*>(D_001B6460));
-        next->unk24 = unk28;
-        g_update_list->append_node(next, -1);
+        FieldInventionInfoWait* wait = new (0) FieldInventionInfoWait;
+        wait->set_source(reinterpret_cast<FieldObject1573A0Source*>(D_001B6460));
+        wait->music_track = music_track;
+        g_update_list->append_node(wait, -1);
         g_field_context_ref->context->is_suspended = false;
         release();
         break;
@@ -320,24 +331,28 @@ void FieldClass15B830::update()
 }
 #pragma pop
 
-void FieldClass15B830::on_notify(void* arg)
+/**
+ * @brief Note that the change request finished.
+ * @param arg Unused.
+ */
+void FieldInventionInfoEnter::on_notify(void* arg)
 {
-    stop_requested = 1;
+    change_done = 1;
 }
 
-/** @brief Pause the field, drop pending loaders and queue a load of resource 0x156. */
-FieldClass15B830::FieldClass15B830()
+/** @brief Pause the field, drop the pending loaders and queue the invention info scene's load. */
+FieldInventionInfoEnter::FieldInventionInfoEnter()
 {
     void* previous_heap;
     FieldContextResourceLoader* created;
 
-    stop_requested = false;
+    change_done = false;
     state = 0;
-    unk24 = g_field_context_ref->context->loader->map_index;
+    map_index = g_field_context_ref->context->loader->map_index;
     static_cast<FieldObjectManager*>(g_field_context_ref->context->object_manager)->queue_object_releases(1);
     g_field_context_ref->context->is_suspended = 1;
     static_cast<FieldResourceLoaderList*>(g_field_context_ref->context->loader_list)->field_request_loader_removal(-1);
-    loader = new FieldClass157240;
+    loader = new FieldInventionInfoLoader;
     created = loader;
 
     if (created->unk30_0)
@@ -363,21 +378,21 @@ FieldClass15B830::FieldClass15B830()
     }
 
     created->request_capacity = 3;
-    loader->select_retain_policy(0x156, 2);
+    loader->queue_field_requests(INVENTION_INFO_SCENE, 2);
     static_cast<FieldResourceLoaderList*>(g_field_context_ref->context->loader_list)->insert(loader);
-    ResidentContextMenuCamera* state = g_field_context_ref->context->menu_camera;
-    state->unk51_6 = 1;
-    state->opened_from_save = 1;
+    ResidentContextMenuCamera* menu_camera = g_field_context_ref->context->menu_camera;
+    menu_camera->keep_menu_active = 1;
+    menu_camera->invention_info_open = 1;
 }
 
-// TODO: Defined after FieldClass15B830's constructor because the game calls this copy
+// TODO: Defined after FieldInventionInfoEnter's constructor because the game calls this copy
 // there instead of inlining it. Inlining it whole needs the unit's level 6.
 /** @brief Clear the retained resource selection and reset the loader. */
 inline FieldContextResourceLoader::FieldContextResourceLoader()
 {
     resource_index = 0;
 
-    unk40 = 0;
+    load_options = 0;
 
     load_kind = 1;
 

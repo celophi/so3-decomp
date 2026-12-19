@@ -181,7 +181,7 @@ void seal_record(LibSealedRecord* record)
         record->sealed = LIB_RECORD_SEALED;
         record->unk00 ^= LIB_RECORD_XOR_BYTE;
         record->unk02 ^= LIB_RECORD_XOR_HALFWORD;
-        record->unk04 ^= LIB_RECORD_XOR_WORD;
+        record->encoded_encounters ^= LIB_RECORD_XOR_WORD;
         record->unk08 ^= LIB_RECORD_XOR_WORD;
         record->unk0C ^= LIB_RECORD_XOR_WORD;
         record->unk10 ^= LIB_RECORD_XOR_WORD;

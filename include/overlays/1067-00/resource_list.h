@@ -3,29 +3,29 @@
 
 #include "types.h"
 
-/** Partial resource-list link; the complete node extent is unknown. */
+/** Link of a listed object, as the archive list walks it. */
 typedef struct FieldResourceListNode
 {
     u8 unk00[8];
     struct FieldResourceListNode* next;
 } FieldResourceListNode;
 
-/** Partial resource-list owner with an embedded sentinel. */
-typedef struct FieldResourceList14
+/** Partial view of FieldArchiveList through which its listed archive loaders are found, counted and released. */
+typedef struct FieldArchiveListView
 {
     /**
      * @brief Decrement counters for matching resource entries that pass their flag checks.
-     * @param first Low-halfword key for kinds 0x43484152 and 0x41545243.
-     * @param second Low-halfword key for kind 0x414E494D.
+     * @param character_key Low-halfword key of 'CHAR' and 'ATRC' resources.
+     * @param animation_key Low-halfword key of 'ANIM' resources.
      */
-    void decrement_counters(s32 first, u32 second);
+    void decrement_counters(s32 character_key, u32 animation_key);
 
     /**
      * @brief Increment counters for matching resource entries that pass their flag checks.
-     * @param first Low-halfword key for kinds 0x43484152 and 0x41545243.
-     * @param second Low-halfword key for kind 0x414E494D.
+     * @param character_key Low-halfword key of 'CHAR' and 'ATRC' resources.
+     * @param animation_key Low-halfword key of 'ANIM' resources.
      */
-    void increment_counters(s32 first, s32 second);
+    void increment_counters(s32 character_key, s32 animation_key);
 
     /**
      * @brief Release the selected character and animation resources.
@@ -58,31 +58,31 @@ typedef struct FieldResourceList14
     void* find_entry_data(u32 kind, u32 key, s8* result);
 
     /**
-     * @brief Destroy the listed objects, keeping the ones flagged to stay when asked to.
-     * @param keep_flagged Nonzero keeps the objects with the stay flag.
+     * @brief Destroy the listed objects, keeping the persistent ones when asked to.
+     * @param keep_flagged Nonzero keeps the blocks of a scene's first archive.
      */
     void destroy_listed(s32 keep_flagged);
 
     u8 unk00[0x14];
-    FieldResourceListNode unk14;
-} FieldResourceList14;
+    FieldResourceListNode sentinel;
+} FieldArchiveListView;
 
-/** Partial resource entry with size words, keys, a counter and flags. */
+/** Partial view of a listed FieldArchiveLoader. */
 typedef struct FieldResourceListEntry
 {
     FieldResourceListNode link;
     u8 unk0c[8];
-    u32 unk14;
-    u32 unk18;
-    u32 unk1c;
-    u32 unk20;
-    u8 unk24[0x1C];
-    s32 unk40;
+    u32 allocation;
+    u32 buffer;
+    u32 kind;
+    u32 resource_key;
+    u8 stream[0x1C];
+    s32 ref_count;
     u8 unk44[5];
-    u8 unk49_0 : 1;
-    u8 unk49_1 : 1;
-    u8 unk49_2 : 1;
-    u8 unk49_3 : 1;
+    u8 persistent : 1;
+    u8 started : 1;
+    u8 ready : 1;
+    u8 decoded : 1;
     u8 unk49_4_7 : 4;
 } FieldResourceListEntry;
 

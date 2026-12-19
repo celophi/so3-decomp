@@ -12,16 +12,16 @@
 #include "overlays/1067-00/field_loader.h"
 
 
-FieldClass15B860::~FieldClass15B860()
+FieldInventionInfoReturn::~FieldInventionInfoReturn()
 {
 }
 
-s32 FieldClass15B860::get_default_list_kind()
+s32 FieldInventionInfoReturn::get_default_list_kind()
 {
     return 5;
 }
 
-void FieldClass15B860::release()
+void FieldInventionInfoReturn::release()
 {
     lib_object_detach_owner(this);
     resident_enqueue_object(g_resident_release_queues, this);
@@ -41,8 +41,11 @@ static inline FieldLoaderState* loader_state(void* entries)
 // gives; find the original setting.
 #pragma push
 #pragma inline_depth(2)
-/** @brief Step the sequence: restore the saved script, wait for the loader, restore the camera motion, then finish. */
-void FieldClass15B860::update()
+/**
+ * @brief Step the return: put the player and the saved script back, load the field again, restore the camera motion,
+ * then notify the waiting object.
+ */
+void FieldInventionInfoReturn::update()
 {
     void* entries = resident_get_entry_table(resident_get_system());
 
@@ -61,14 +64,14 @@ void FieldClass15B860::update()
         s32 flags = section->unkbb;
         flags &= ~0x80;
         section->unkbb = flags;
-        g_field_context_ref->context->context_loaders->release_nodes();
+        g_field_context_ref->context->controllers->release_nodes();
         release_resource_buffers(reinterpret_cast<FieldLoader*>(g_field_context_ref->context->loader), 0, 0);
         loader_state(entries)->state = 6;
         FieldSavedState* saved = D_001B6460;
         resident_store_entry(entries, saved, 5);
         D_001B6460 = 0;
         FieldDisplayScript* script = reinterpret_cast<FieldDisplayScript*>(g_field_context_ref->context->script);
-        script->func_00217AD0(0, 0, 0);
+        script->load_script(0, 0, 0);
         lib_object_detach_owner(script);
         const FieldScriptContext* saved_script = &saved->script;
         static_cast<FieldScriptContext&>(*script) = *saved_script;
@@ -91,7 +94,7 @@ void FieldClass15B860::update()
         state++;
     }
     case 1:
-        if (!stop_requested)
+        if (!load_done)
         {
             break;
         }
@@ -129,31 +132,31 @@ void FieldClass15B860::update()
                     break;
                 }
 
-                static_cast<FieldObject*>(object)->object_id &= 0x7FFFFFFF;
+                static_cast<FieldObject*>(object)->object_id &= ~FIELD_OBJECT_ID_SUSPENDED;
 
-                if (static_cast<FieldObject*>(object)->type_flags & 4)
+                if (static_cast<FieldObject*>(object)->type_flags & FIELD_TYPE_ANIMATED)
                 {
-                    static_cast<FieldAnimatedActor*>(object)->saved_motion.unk50 = 0;
+                    static_cast<FieldAnimatedActor*>(object)->saved_motion.callback = 0;
                 }
             }
 
             FieldCameraMotion* saved = D_001B6464;
             FieldCamera* camera = static_cast<FieldCamera*>(g_field_context_ref->context->camera);
-            FieldCameraMotion* motion = &camera->unk30;
-            LibPositionTransform* source = motion->unk00;
+            FieldCameraMotion* motion = &camera->motion;
+            LibPositionTransform* source = motion->attached_transform;
             copy_motion(motion, saved);
-            motion->unk00 = source;
-            saved->unk90 = 0;
-            saved->unk00 = 0;
-            saved->unk04 = 0;
-            saved->unk08 = 0;
-            unk40 = saved->unk10;
+            motion->attached_transform = source;
+            saved->zoom_curve = 0;
+            saved->attached_transform = 0;
+            saved->commands = 0;
+            saved->track = 0;
+            camera_position = saved->current_position;
             delete saved;
-            motion->unk04->release_nodes();
-            motion->unk04->unk78 = 0.0f;
-            FieldFollowMotion* view = &camera->unk250;
-            view->unk04->release_nodes();
-            view->unk04->unk78 = 0.0f;
+            motion->commands->release_nodes();
+            motion->commands->delay = 0.0f;
+            FieldFollowMotion* view = &camera->focus;
+            view->commands->release_nodes();
+            view->commands->delay = 0.0f;
             loader->request_removal();
             state++;
             break;
@@ -168,14 +171,14 @@ void FieldClass15B860::update()
 
             if (motion)
             {
-                motion->unk7c = 0;
+                motion->current = 0;
 
                 for (i = 0; i < 2; i++)
                 {
-                    if (motion->unk80[i])
+                    if (motion->cache[i])
                     {
-                        motion->unk80[i]->release();
-                        motion->unk80[i] = 0;
+                        motion->cache[i]->release();
+                        motion->cache[i] = 0;
                     }
                 }
             }
@@ -184,7 +187,7 @@ void FieldClass15B860::update()
             loader = (reinterpret_cast<FieldLoader*>(g_field_context_ref->context->loader))->acquire_context_loader(resource_index, 1);
             loader->completion_callback = this;
             state = 1;
-            stop_requested = false;
+            load_done = false;
             loader_state(entries)->state = 6;
         }
 
@@ -200,17 +203,17 @@ void FieldClass15B860::update()
                 break;
             }
 
-            camera->unk30.unk10 = unk40;
-            camera->unk30.unk30 = unk40;
+            camera->motion.current_position = camera_position;
+            camera->motion.target_position = camera_position;
         }
 
         g_field_context_ref->context->is_suspended = false;
         release();
         resident_sound_stop_all(g_sound, 0);
 
-        if (unk54)
+        if (done_callback)
         {
-            unk54->on_notify(0);
+            done_callback->on_notify(0);
         }
 
         break;
@@ -219,17 +222,25 @@ void FieldClass15B860::update()
 }
 #pragma pop
 
-void FieldClass15B860::on_notify(void* arg)
+/**
+ * @brief Note that the context loader finished.
+ * @param arg Unused.
+ */
+void FieldInventionInfoReturn::on_notify(void* arg)
 {
-    stop_requested = 1;
+    load_done = 1;
 }
 
-FieldClass15B860::FieldClass15B860(s32 resource_index)
+/**
+ * @brief Store the field to go back to, reset the state and pause the field.
+ * @param resource_index Scene resource of the field to go back to.
+ */
+FieldInventionInfoReturn::FieldInventionInfoReturn(s32 resource_index)
 {
     this->resource_index = resource_index;
     state = 0;
-    stop_requested = 0;
-    unk54 = 0;
+    load_done = 0;
+    done_callback = 0;
     g_field_context_ref->context->is_suspended = 1;
-    g_field_context_ref->context->menu_camera->opened_from_save = 0;
+    g_field_context_ref->context->menu_camera->invention_info_open = 0;
 }

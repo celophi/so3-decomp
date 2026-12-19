@@ -306,12 +306,12 @@ s32 lib_character_set_intelligence(LibCharacterRecord* record, s32 intelligence)
 
     intelligence = limit_by_type(record, intelligence, 9999, 9999);
 
-    if (intelligence > (record->encoded_effective_intelligence ^ 0x7DE3F7E3))
+    if (intelligence > (record->encoded_effective_intelligence ^ LIB_CHARACTER_XOR_WORD))
     {
-        intelligence = record->encoded_effective_intelligence ^ 0x7DE3F7E3;
+        intelligence = record->encoded_effective_intelligence ^ LIB_CHARACTER_XOR_WORD;
     }
 
-    record->encoded_intelligence = intelligence ^ 0x7DE3F7E3;
+    record->encoded_intelligence = intelligence ^ LIB_CHARACTER_XOR_WORD;
     record->hit_checksum = hit_checksum(record);
     return intelligence;
 }
@@ -325,7 +325,7 @@ s32 lib_character_get_intelligence(const FieldCheckedState7C* object)
         return 0;
     }
 
-    return object->unk6c ^ 0x7DE3F7E3;
+    return object->unk6c ^ LIB_CHARACTER_XOR_WORD;
 }
 
 /**
@@ -354,12 +354,12 @@ s32 lib_character_set_hit(LibCharacterRecord* record, s32 hit)
 
     hit = limit_by_type(record, hit, 9999, 9999);
 
-    if (hit > (record->encoded_effective_hit ^ 0x7DE3F7E3))
+    if (hit > (record->encoded_effective_hit ^ LIB_CHARACTER_XOR_WORD))
     {
-        hit = record->encoded_effective_hit ^ 0x7DE3F7E3;
+        hit = record->encoded_effective_hit ^ LIB_CHARACTER_XOR_WORD;
     }
 
-    record->encoded_hit = hit ^ 0x7DE3F7E3;
+    record->encoded_hit = hit ^ LIB_CHARACTER_XOR_WORD;
     record->hit_checksum = hit_checksum(record);
     return hit;
 }
@@ -373,7 +373,7 @@ s32 func_00214650(const FieldCheckedState7C* object)
         return 0;
     }
 
-    return object->unk60 ^ 0x7DE3F7E3;
+    return object->unk60 ^ LIB_CHARACTER_XOR_WORD;
 }
 
 /**
@@ -404,7 +404,7 @@ s32 lib_character_set_effective_agility(LibCharacterRecord* record, s32 agility)
     }
 
     agility = limit_by_type(record, agility, 9999, 9999);
-    record->encoded_effective_agility = agility ^ 0x7DE3F7E3;
+    record->encoded_effective_agility = agility ^ LIB_CHARACTER_XOR_WORD;
     record->agility_checksum = agility_checksum(record);
 
     if (agility < character_effective_agility(record))
@@ -424,7 +424,7 @@ s32 lib_character_get_effective_agility(const FieldCheckedState7C* object)
         return 0;
     }
 
-    return object->unk50 ^ 0x7DE3F7E3;
+    return object->unk50 ^ LIB_CHARACTER_XOR_WORD;
 }
 
 /**
@@ -453,12 +453,12 @@ s32 lib_character_set_defense(LibCharacterRecord* record, s32 defense)
 
     defense = limit_by_type_above(record, defense, 9999, 9999, 99999, 99999);
 
-    if (defense > (record->encoded_effective_defense ^ 0x7DE3F7E3))
+    if (defense > (record->encoded_effective_defense ^ LIB_CHARACTER_XOR_WORD))
     {
-        defense = record->encoded_effective_defense ^ 0x7DE3F7E3;
+        defense = record->encoded_effective_defense ^ LIB_CHARACTER_XOR_WORD;
     }
 
-    record->encoded_defense = defense ^ 0x7DE3F7E3;
+    record->encoded_defense = defense ^ LIB_CHARACTER_XOR_WORD;
     record->defense_checksum = defense_checksum(record);
     return defense;
 }
@@ -472,7 +472,7 @@ s32 func_00214AA0(const FieldCheckedState7C* object)
         return 0;
     }
 
-    return object->unk48 ^ 0x7DE3F7E3;
+    return object->unk48 ^ LIB_CHARACTER_XOR_WORD;
 }
 
 /**
@@ -501,12 +501,12 @@ s32 lib_character_set_attack(LibCharacterRecord* record, s32 attack)
 
     attack = limit_by_type(record, attack, 9999, 99999);
 
-    if (attack > (record->encoded_effective_attack ^ 0x7DE3F7E3))
+    if (attack > (record->encoded_effective_attack ^ LIB_CHARACTER_XOR_WORD))
     {
-        attack = record->encoded_effective_attack ^ 0x7DE3F7E3;
+        attack = record->encoded_effective_attack ^ LIB_CHARACTER_XOR_WORD;
     }
 
-    record->encoded_attack = attack ^ 0x7DE3F7E3;
+    record->encoded_attack = attack ^ LIB_CHARACTER_XOR_WORD;
     record->attack_checksum = attack_checksum(record);
     return attack;
 }
@@ -520,7 +520,7 @@ s32 func_00214C70(const FieldCheckedState7C* object)
         return 0;
     }
 
-    return object->unk3c ^ 0x7DE3F7E3;
+    return object->unk3c ^ LIB_CHARACTER_XOR_WORD;
 }
 
 /**
@@ -579,12 +579,12 @@ s32 lib_character_set_mp(LibCharacterRecord* record, s32 mp)
         add_character_flags(record, 1);
     }
 
-    if (mp != 0 && (record->encoded_hp ^ 0x7DE3F7E3) != 0)
+    if (mp != 0 && (record->encoded_hp ^ LIB_CHARACTER_XOR_WORD) != 0)
     {
         remove_character_flags(record, 1);
     }
 
-    record->encoded_mp = mp ^ 0x7DE3F7E3;
+    record->encoded_mp = mp ^ LIB_CHARACTER_XOR_WORD;
     record->mp_checksum = record->checksum_salt ^ (record->encoded_mp ^ (record->encoded_base_mp + record->encoded_max_mp));
     return mp;
 }
@@ -609,7 +609,7 @@ u32 lib_character_get_mp(LibCharacterRecord* record)
 
         if (record->flags_experience_checksum == ((flags + key) ^ flag_salt ^ key))
         {
-            record->encoded_flags = ((flags ^ 0x7DE3F7E3) | 1) ^ 0x7DE3F7E3;
+            record->encoded_flags = ((flags ^ LIB_CHARACTER_XOR_WORD) | 1) ^ LIB_CHARACTER_XOR_WORD;
             s32 current_salt = record->encoded_experience;
             record->flags_experience_checksum = ((record->encoded_flags + record->checksum_salt) ^ current_salt) ^ record->checksum_salt;
         }
@@ -617,7 +617,7 @@ u32 lib_character_get_mp(LibCharacterRecord* record)
         return 0;
     }
 
-    return encoded ^ 0x7DE3F7E3;
+    return encoded ^ LIB_CHARACTER_XOR_WORD;
 }
 
 /**
@@ -645,9 +645,9 @@ u32 lib_character_mask_flags(LibCharacterRecord* record, u32 bits)
     }
 
     u32 value = record->encoded_flags;
-    record->encoded_flags = ((value ^ 0x7DE3F7E3) & bits) ^ 0x7DE3F7E3;
+    record->encoded_flags = ((value ^ LIB_CHARACTER_XOR_WORD) & bits) ^ LIB_CHARACTER_XOR_WORD;
     record->flags_experience_checksum = ((record->encoded_flags + record->checksum_salt) ^ record->encoded_experience) ^ record->checksum_salt;
-    return record->encoded_flags ^ 0x7DE3F7E3;
+    return record->encoded_flags ^ LIB_CHARACTER_XOR_WORD;
 }
 
 /**
@@ -678,12 +678,12 @@ s32 lib_character_set_hp(LibCharacterRecord* record, s32 hp)
         add_character_flags(record, 1);
     }
 
-    if (hp != 0 && (record->encoded_mp ^ 0x7DE3F7E3) != 0)
+    if (hp != 0 && (record->encoded_mp ^ LIB_CHARACTER_XOR_WORD) != 0)
     {
         remove_character_flags(record, 1);
     }
 
-    record->encoded_hp = hp ^ 0x7DE3F7E3;
+    record->encoded_hp = hp ^ LIB_CHARACTER_XOR_WORD;
     record->hp_checksum = record->checksum_salt ^ (record->encoded_hp ^ (record->encoded_base_hp + record->encoded_max_hp));
     return hp;
 }
@@ -708,7 +708,7 @@ u32 lib_character_get_hp(LibCharacterRecord* record)
 
         if (record->flags_experience_checksum == ((flags + key) ^ flag_salt ^ key))
         {
-            record->encoded_flags = ((flags ^ 0x7DE3F7E3) | 1) ^ 0x7DE3F7E3;
+            record->encoded_flags = ((flags ^ LIB_CHARACTER_XOR_WORD) | 1) ^ LIB_CHARACTER_XOR_WORD;
             s32 current_salt = record->encoded_experience;
             record->flags_experience_checksum = ((record->encoded_flags + record->checksum_salt) ^ current_salt) ^ record->checksum_salt;
         }
@@ -716,7 +716,7 @@ u32 lib_character_get_hp(LibCharacterRecord* record)
         return 0;
     }
 
-    return encoded ^ 0x7DE3F7E3;
+    return encoded ^ LIB_CHARACTER_XOR_WORD;
 }
 
 /**
@@ -744,9 +744,9 @@ u32 lib_character_add_flags(LibCharacterRecord* record, u32 bits)
     }
 
     u32 value = record->encoded_flags;
-    record->encoded_flags = ((value ^ 0x7DE3F7E3) | bits) ^ 0x7DE3F7E3;
+    record->encoded_flags = ((value ^ LIB_CHARACTER_XOR_WORD) | bits) ^ LIB_CHARACTER_XOR_WORD;
     record->flags_experience_checksum = ((record->encoded_flags + record->checksum_salt) ^ record->encoded_experience) ^ record->checksum_salt;
-    return record->encoded_flags ^ 0x7DE3F7E3;
+    return record->encoded_flags ^ LIB_CHARACTER_XOR_WORD;
 }
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00213F40", func_002155A0);
@@ -881,11 +881,11 @@ void func_00216A50(FieldFlagMirrorAt20* object)
     object->unk20_0 = object->unk20_1;
 }
 
-void FieldEffect::func_slot38()
+void FieldEffect::clear_cells()
 {
-    if (unk1c != 0)
+    if (particle_grid != 0)
     {
-        unk1c->func_slot30()->clear();
+        particle_grid->func_slot30()->clear();
     }
 }
 
@@ -934,12 +934,12 @@ void func_00216F00(void* object)
 /** @brief Update both matrices from the attached transform. */
 void FieldTransformAttachment::update()
 {
-    if (!unk14)
+    if (!shape_transform)
     {
         return;
     }
 
-    LibTransform* transform = static_cast<LibTransform*>(unk18);
+    LibTransform* transform = static_cast<LibTransform*>(animated_transform);
 
     if (!transform->matrix_ready)
     {
@@ -948,12 +948,12 @@ void FieldTransformAttachment::update()
 
     LibMatrix44Value parent = *lib_get_parent_matrix(transform);
     LibMatrix44Value local;
-    vu0_start_microprogram_2d0_vf1_vf4(&unk30);
+    vu0_start_microprogram_2d0_vf1_vf4(&previous_matrix);
     vu0_wait_microprogram();
     vu0_store_vf1_vf4(&local);
-    unk70.set(parent);
-    unk70 = func_004CF7C0(unk70, local);
-    unk30.set(parent);
+    motion_matrix.set(parent);
+    motion_matrix = func_004CF7C0(motion_matrix, local);
+    previous_matrix.set(parent);
 }
 
 /**
@@ -963,14 +963,14 @@ void FieldTransformAttachment::update()
  */
 s32 FieldShapeNode::test_node(FieldShapeOwner18* other)
 {
-    FieldShapeRecord20* records = unk14->unk0c;
-    FieldShapeRecord20* record = &records[unk1c];
+    FieldShapeRecord20* records = shape_data->records;
+    FieldShapeRecord20* record = &records[record_index];
 
     for (;;)
     {
-        record->unk0c.unk00_4 = 0;
+        record->info.every_third_frame = 0;
 
-        if (record->unk0c.unk00_5)
+        if (record->info.is_last)
         {
             break;
         }
@@ -978,14 +978,14 @@ s32 FieldShapeNode::test_node(FieldShapeOwner18* other)
         ++record;
     }
 
-    s32 result = func_0045EBD0(unk18, other) & 0xFF;
-    record = &records[unk1c];
+    s32 result = func_0045EBD0(descriptor, other) & 0xFF;
+    record = &records[record_index];
 
     for (;;)
     {
-        record->unk0c.unk00_4 = 1;
+        record->info.every_third_frame = 1;
 
-        if (record->unk0c.unk00_5)
+        if (record->info.is_last)
         {
             break;
         }
@@ -1339,28 +1339,28 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00213F40", func_0021CE
 
 void FieldWireframeShape::transform_vertices()
 {
-    if (!unk24 || !unk28 || !unk20)
+    if (!vertices || !world_vertices || !transform)
     {
         return;
     }
 
-    if (!unk3c_3_5 && !unk18)
+    if (!group && !shape_owner)
     {
         return;
     }
 
-    unk3c_0 = 1;
+    vertices_ready = 1;
 
-    if (!unk20->matrix_ready)
+    if (!transform->matrix_ready)
     {
-        unk20->update_transform_matrix();
+        transform->update_transform_matrix();
     }
 
-    const void* matrix = unk20->get_transform_matrix();
+    const void* matrix = transform->get_transform_matrix();
 
-    for (s32 index = 0; index < unk38; index++)
+    for (s32 index = 0; index < vertex_count; index++)
     {
-        func_00433730(matrix, &unk24[index], &unk28[index]);
+        func_00433730(matrix, &vertices[index], &world_vertices[index]);
     }
 }
 
@@ -1375,19 +1375,19 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00213F40", func_0021D7
 
 void FieldWireframeShape::setup_shape(FieldShapeOwner18* owner, FieldShapeRecord20* record, u32 color, s32 flag)
 {
-    unk3c_2 = flag;
-    unk18 = owner;
-    unk1c = record;
-    unk14 = color;
-    unk20 = unk18->unk04;
+    enlarged = flag;
+    shape_owner = owner;
+    this->record = record;
+    this->color = color;
+    transform = shape_owner->transform;
     FieldVec4B size = *(const FieldVec4B*)record;
 
-    if (unk3c_2)
+    if (enlarged)
     {
         size *= 1.05f;
     }
 
-    switch (record->unk0c.unk00_0_3)
+    switch (record->info.shape_type)
     {
     case 0:
     {
@@ -1398,7 +1398,7 @@ void FieldWireframeShape::setup_shape(FieldShapeOwner18* owner, FieldShapeRecord
         break;
     }
     case 1:
-        if (unk3c_2)
+        if (enlarged)
         {
             FieldVec4B low(FieldVec4A(size.x, size.x, size.x, 1.0f));
             FieldVec4B high(low);
@@ -1413,9 +1413,9 @@ void FieldWireframeShape::setup_shape(FieldShapeOwner18* owner, FieldShapeRecord
         break;
     }
 
-    for (s32 i = 0; i < unk38; i++)
+    for (s32 i = 0; i < vertex_count; i++)
     {
-        unk24[i] += unk1c->unk10;
+        vertices[i] += this->record->centre;
     }
 }
 
@@ -1425,13 +1425,13 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00213F40", __ct__19Fie
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00213F40", func_0021E020);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00213F40", update__16FieldClass1504C0Fv);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00213F40", update__17FieldWireframeSetFv);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00213F40", func_0021E300);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00213F40", func_0021E580);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00213F40", __dt__16FieldClass1504C0Fv);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00213F40", __dt__17FieldWireframeSetFv);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00213F40", func_0021E750);
 

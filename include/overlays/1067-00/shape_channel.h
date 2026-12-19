@@ -4,20 +4,20 @@
 #include "types.h"
 #include "overlays/1067-00/map_object.h"
 
-struct FieldBounds40;
-struct FieldClass1515D0;
+struct FieldBoxBounds;
+struct FieldShapeResource;
 struct FieldVec4A;
 struct FieldVec4B;
 
 /** Box with the sphere around it and its half size. */
-struct FieldBounds40
+struct FieldBoxBounds
 {
     /**
      * @brief Copy the corners, the sphere and the half size.
      * @param other Box to copy.
      * @return This box.
      */
-    FieldBounds40& operator=(const FieldBounds40& other);
+    FieldBoxBounds& operator=(const FieldBoxBounds& other);
 
     /**
      * @brief Set a box's corners, then derive the sphere around it and its half size.
@@ -49,18 +49,18 @@ struct FieldChannelVolume
         return *this;
     }
 
-    FieldBounds40 bounds;
+    FieldBoxBounds bounds;
     FieldVec4B spheres[3];
 };
 
 /**
- * Partial 0x140-byte FieldShapeChannel with vtable D_153570 in main data and a
- * FieldClass1515D0 member at offset 0x80. Its constructor is func_0024CB40.
+ * Shape channel with one built-in descriptor: three spheres stacked in the object's box, the collision body of a
+ * shaped object. Vtable D_153570 in main data.
  */
 class FieldBoundShapeChannel : public FieldShapeChannel
 {
 public:
-    /** @brief Set up the embedded single-shape data. */
+    /** @brief Point the built-in shape at its data: one descriptor with three sphere records. */
     FieldBoundShapeChannel();
 
     virtual ~FieldBoundShapeChannel();
@@ -75,30 +75,22 @@ public:
     virtual void copy_channel(FieldShapeChannel* other);
 
     /**
-     * @brief Store the channel context.
-     * @param context Context pointer.
+     * @brief Bind the built-in descriptor to the object's transform.
+     * @param transform Transform the spheres move with.
      */
-    virtual void bind_transform(void* context);
+    virtual void bind_transform(void* transform);
 
     /**
-     * @brief Return the FieldClass1515D0 member at offset 0x80.
-     * @return The member.
+     * @brief Return the built-in shape.
+     * @return The shape.
      */
-    virtual FieldClass1515D0* get_shape();
+    virtual FieldShapeResource* get_shape();
 
     FieldChannelVolume volume;
-    FieldClass1515D0 unk80;
-    FieldShapeData30 unk90;
-    u32 unkC0;
-    void* unkC4;
-    u8 unkC8;
-    u8 unkC9;
-    u8 unkCA;
-    u8 unkCB;
-    s16 unkCC;
-    s16 unkCE;
-    FieldVec4A unkD0;
-    FieldShapeRecord20 unke0[3];
+    FieldShapeResource body_shape;
+    FieldShapeData30 body_data;
+    FieldShapeOwner18 body_descriptor;
+    FieldShapeRecord20 body_records[3];
 };
 
 #endif

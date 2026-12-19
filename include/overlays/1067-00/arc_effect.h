@@ -4,10 +4,10 @@
 #include "types.h"
 #include "overlays/1067-00/dust_effect.h"
 
-class FieldClass15A1E0;
-struct FieldCollection50;
+class FieldStreamEffect;
+struct FieldStreamArrayView;
 struct FieldEntry50;
-struct FieldFloat2C;
+struct FieldStreamLengthView;
 struct FieldVec4A;
 struct FieldWord0C;
 struct FieldWord10;
@@ -16,25 +16,25 @@ struct FieldWord1C;
 struct FieldWord28;
 
 /**
- * @brief Return the fixed value 3.
+ * @brief Report the cell features the emitters may fill in.
  * @param object Receiver of the call.
- * @return The fixed value.
+ * @return The mask 3.
  */
-int func_002C0550(void* object);
+int stream_feature_mask(void* object);
 
 /**
- * @brief Read the float at offset 0x2C.
+ * @brief Report how far the cells reach past their positions; image models add it to their bounds.
  * @param self Receiver.
- * @return Stored float.
+ * @return Always self->value.
  */
-float func_002C0570(const FieldFloat2C* self);
+float stream_bounds_padding(const FieldStreamLengthView* self);
 
 /**
- * @brief Return the fixed value 1.
+ * @brief Report whether the cells changed since the last pass.
  * @param object Receiver of the call.
- * @return The fixed value.
+ * @return Always one.
  */
-int func_002C0580(void* object);
+int stream_cells_changed(void* object);
 
 /**
  * @brief Address an indexed 0x50-byte record.
@@ -42,7 +42,7 @@ int func_002C0580(void* object);
  * @param index Record index.
  * @return Indexed record.
  */
-FieldEntry50* func_002C05B0(FieldCollection50* self, s32 index);
+FieldEntry50* get_cell(FieldStreamArrayView* self, s32 index);
 
 /**
  * @brief Perform no action for this receiver.
@@ -51,24 +51,24 @@ FieldEntry50* func_002C05B0(FieldCollection50* self, s32 index);
 void func_002C1370(void* object);
 
 /**
- * @brief Return the fixed value 0.
+ * @brief Report the value handed back with a claimed cell.
  * @param object Receiver of the call.
- * @return The fixed value.
+ * @return Always zero.
  */
-int func_002C1580(void* object);
+int stream_cell_value(void* object);
 
 /**
- * @brief Perform no action for this receiver.
+ * @brief Do nothing when an image model finishes a draw pass.
  * @param object Receiver of the call.
  */
-void func_002C1590(void* object);
+void stream_finish_pass(void* object);
 
 /**
- * @brief Return the fixed float value 100.0f.
+ * @brief Report how far the cells reach past their positions; image models add it to their bounds.
  * @param object Receiver of the call.
- * @return The fixed float value.
+ * @return Always 100.
  */
-float func_002C15A0(void* object);
+float stream_batch_bounds_padding(void* object);
 
 /**
  * @brief Perform no action for this receiver.
@@ -77,10 +77,10 @@ float func_002C15A0(void* object);
 void func_002C15B0(void* object);
 
 /**
- * @brief Perform no action for this receiver.
+ * @brief Take a frame header and records without keeping them.
  * @param object Receiver of the call.
  */
-void func_002C15C0(void* object);
+void stream_ignore_frames(void* object);
 
 /**
  * @brief Perform no action for this receiver.
@@ -247,51 +247,51 @@ void func_002C1750(void* object);
 float func_002C1760(void* object);
 
 /**
- * @brief Perform no action for this receiver.
+ * @brief Do nothing when the image model clears its image.
  * @param object Receiver of the call.
  */
-void func_002C1770(void* object);
+void stream_on_image_cleared(void* object);
 
 /**
- * @brief Return the fixed value 1.
+ * @brief Report the cell features the emitters may fill in.
  * @param object Receiver of the call.
- * @return The fixed value.
+ * @return The mask 1.
  */
-int func_002C1810(void* object);
+int stream_array_feature_mask(void* object);
 
 /**
- * @brief Return the fixed float value 1.0f.
+ * @brief Report how far the cells reach past their positions; image models add it to their bounds.
  * @param object Receiver of the call.
- * @return The fixed float value.
+ * @return Always one.
  */
-float func_002C1F70(void* object);
+float stream_array_bounds_padding(void* object);
 
-/** Partial FieldGridElement with vtable D_15A220 in main data; its only virtual is the destructor. */
-class FieldClass15A220 : public FieldGridElement
+/** 80-byte stream cell with vtable D_15A220 in main data; its only virtual is the destructor. */
+class FieldStreamParticle : public FieldGridElement
 {
 public:
-    FieldClass15A220();
+    FieldStreamParticle();
 
-    virtual ~FieldClass15A220();
+    virtual ~FieldStreamParticle();
 
     u8 unk04[0x4C];
 };
 
-/** Partial grid of FieldClass15A220 cells with vtable D_15A230 in main data. */
-class FieldClass15A230 : public FieldGrid
+/** Grid of FieldStreamParticle stream cells with vtable D_15A230 in main data. */
+class FieldStreamParticleArray : public FieldGrid
 {
 public:
     /** @brief Start with no storage. */
-    FieldClass15A230();
+    FieldStreamParticleArray();
 
     /** @brief Release the cells, the bit set and the secondary elements. */
-    virtual ~FieldClass15A230();
+    virtual ~FieldStreamParticleArray();
 
     /**
      * @brief Copy another grid's size and reallocate this grid to match.
      * @param other Grid whose size is copied.
      */
-    void copy_settings(const FieldClass15A230* other);
+    void copy_settings(const FieldStreamParticleArray* other);
 
     /**
      * @brief Reallocate the cells, the bit set and the secondary elements for a new size.
@@ -300,53 +300,56 @@ public:
      */
     void resize(s32 rows, s32 columns);
 
-    u8* unk14;
-    FieldClass15A220* unk18;
-    FieldGridBitset* unk1C;
-    u8* unk20;
-    FieldGridSubElement* unk24;
+    u8* cells;
+    FieldStreamParticle* cell_storage;
+    FieldGridBitset* live_cells;
+    u8* sub_elements;
+    FieldGridSubElement* sub_element_storage;
 };
 
-/** Partial FieldClass15A230 with vtable D_15A110 in main data. */
-class FieldClass15A110 : public FieldClass15A230
+/**
+ * FieldStreamParticleArray with vtable D_15A110 in main data, adding the batch cursor and the stream's travel length, flow
+ * direction, speed scale, colour scale and boost flag.
+ */
+class FieldStreamParticleBatch : public FieldStreamParticleArray
 {
 public:
-    /** @brief Clear the word at 0x28. */
-    FieldClass15A110()
+    /** @brief Start the batch cursor at the first row. */
+    FieldStreamParticleBatch()
     {
-        unk28 = 0;
+        cursor = 0;
     }
 
-    virtual ~FieldClass15A110()
+    virtual ~FieldStreamParticleBatch()
     {
     }
 
-    s32 unk28;
-    float unk2c;
-    float unk30;
-    float unk34;
-    float unk38;
+    s32 cursor;
+    float length;
+    float direction_z;
+    float direction_x;
+    float speed_scale;
     u8 unk3c[4];
-    float unk40;
-    float unk44;
-    float unk48;
+    float red_scale;
+    float green_scale;
+    float blue_scale;
     u8 unk4c[4];
-    u8 unk50_0 : 1;
+    u8 boosted : 1;
     u8 unk51[0xF];
 };
 
-/** Partial FieldClass15A110 with vtable D_15A040 in main data. */
-class FieldClass15A040 : public FieldClass15A110
+/** Partial FieldStreamParticleBatch with vtable D_15A040 in main data. */
+class FieldStreamParticles : public FieldStreamParticleBatch
 {
 public:
     /** @brief Clear bit 0 at 0x50 and start the scale at one. */
-    FieldClass15A040()
+    FieldStreamParticles()
     {
-        unk50_0 = 0;
-        unk38 = 1.0f;
+        boosted = 0;
+        speed_scale = 1.0f;
     }
 
-    virtual ~FieldClass15A040();
+    virtual ~FieldStreamParticles();
 
     // FieldGrid slot overrides; their bodies are still free functions at the slot addresses.
     virtual void func_slot0c();
@@ -384,64 +387,73 @@ public:
     virtual void resize(s32 rows, s32 columns);
 };
 
-/** Partial FieldParticleEffect object with vtable D_15A1E0 in main data. */
-class FieldClass15A1E0 : public FieldParticleEffect
+/**
+ * Stream (key 11) with vtable D_15A1E0 in main data, placed by a script command: cells start on a ring at one end of
+ * a horizontal tube and flow along it, each drawn as a line stretching along the flow, then fade out once they have
+ * travelled its length. While the script's grid effect flag is set the lines lengthen and speed up.
+ */
+class FieldStreamEffect : public FieldParticleEffect
 {
 public:
-    /** @brief Start as kind 11 with the count and flag clear. */
-    FieldClass15A1E0()
+    /** @brief Use key 11 with the flags and the spawn timer clear. */
+    FieldStreamEffect()
     {
         key = 11;
-        unka4 = 0;
-        unk94 = 0;
+        flags = 0;
+        spawn_timer = 0;
     }
 
-    virtual ~FieldClass15A1E0();
+    virtual ~FieldStreamEffect();
 
-    /** @brief Update the base; spawn the first particles once, then on a timer, and fade the grid in or out. */
+    /**
+     * @brief Update the base; fill the whole tube with cells once, then start new cells at its entry on a timer, and
+     *        boost or calm the grid as the script's grid effect flag changes.
+     */
     virtual void update();
 
     /**
-     * @brief Set the linked model to primitive kind 2 without blending, and turn its fog off.
-     * @param target Linked model.
+     * @brief Set the image model to primitive kind 2 without blending, and turn its fog off.
+     * @param target The image model.
      */
-    virtual void func_slot1c(LibObject1751A0* target);
+    virtual void setup_model(LibObject1751A0* target);
 
-    /** @brief Create the grid for this object. */
-    virtual void func_slot30();
+    /** @brief Create a 3000-cell, two-column grid in the resident heap with the stream's length, direction and colour. */
+    virtual void create_grid();
 
     /**
-     * @brief Spawn the object's particles on a random arc around its position.
+     * @brief Start a batch of cells on random points of the ring at the tube's entry, one per unit of the grid's speed
+     *        scale.
      *
      * Stops early when the grid has no free cell.
      */
     void spawn_particles_on_arc();
 
     /**
-     * @brief Set up the object's placement, count, angle and colour.
-     * @param x Value stored at 0x80.
-     * @param y Value stored at 0x84.
-     * @param count Count stored as a float at 0x90.
-     * @param z Value stored at 0x88.
-     * @param position Position copied to 0x30.
-     * @param angle Angle in radians; its negated cosine and sine are stored too.
+     * @brief Set up the stream's tube, timing and colour.
+     * @param length Length of the tube.
+     * @param radius Radius of the tube.
+     * @param spawn_interval Ticks between batches of new cells.
+     * @param speed Flow speed.
+     * @param position Centre of the tube.
+     * @param angle Heading of the tube in radians.
      * @param color Packed colour, one byte per channel.
      */
-    void setup_placement(float x, float y, u32 count, float z, const FieldVec4A* position, float angle, u32 color);
+    void setup_placement(float length, float radius, u32 spawn_interval, float speed, const FieldVec4A* position, float angle,
+                         u32 color);
 
     u8 unk28[8];
-    FieldVec4A unk30;
+    FieldVec4A centre;
     u8 unk40[0x40];
-    float unk80;
-    float unk84;
-    float unk88;
-    float unk8c;
-    float unk90;
-    float unk94;
-    float unk98;
-    float unk9c;
-    u32 unka0;
-    u8 unka4;
+    float length;
+    float radius;
+    float speed;
+    float angle;
+    float spawn_interval;
+    float spawn_timer;
+    float direction_z;
+    float direction_x;
+    u32 color;
+    u8 flags;
 };
 
 struct FieldWord1C
@@ -450,13 +462,13 @@ struct FieldWord1C
      * @brief Read the word at offset 0x1C.
      * @return The stored word.
      */
-    u32 func_002C17E0() const;
+    u32 get_stream_live_cells() const;
 
     /**
      * @brief Read the word at offset 0x1C.
      * @return The stored word.
      */
-    u32 func_002CA420() const;
+    u32 get_capture_smoke_live_cells() const;
 
     u8 pad[0x1C];
     u32 value;
@@ -468,13 +480,13 @@ struct FieldWord0C
      * @brief Read the word at offset 0x0C.
      * @return The stored word.
      */
-    u32 func_002C17F0() const;
+    u32 get_stream_row_count() const;
 
     /**
      * @brief Read the word at offset 0xC.
      * @return The stored word.
      */
-    u32 func_002CA430() const;
+    u32 get_capture_smoke_row_count() const;
 
     u8 pad[0xC];
     u32 value;
@@ -486,13 +498,13 @@ struct FieldWord10
      * @brief Read the word at offset 0x10.
      * @return The stored word.
      */
-    u32 func_002C1800() const;
+    u32 get_stream_column_count() const;
 
     /**
      * @brief Read the word at offset 0x10.
      * @return The stored word.
      */
-    u32 func_002CA440() const;
+    u32 get_capture_smoke_column_count() const;
 
     u8 pad[0x10];
     u32 value;
@@ -504,13 +516,13 @@ struct FieldWord14
      * @brief Test the word at offset 0x14.
      * @return True when the word is nonzero.
      */
-    bool func_002C1820() const;
+    bool has_stream_storage() const;
 
     /**
      * @brief Test the word at offset 0x14.
      * @return True when the word is nonzero.
      */
-    bool func_002CA460() const;
+    bool has_capture_smoke_storage() const;
 
     u8 pad[0x14];
     u32 value;
@@ -521,15 +533,15 @@ struct FieldWord28
     /**
      * @brief Clear the word at offset 0x28.
      */
-    void func_002C0560();
+    void reset_stream_cursor();
 
     /**
      * @brief Clear the word at offset 0x28.
      */
-    void func_002C2010();
+    void reset_fountain_cursor();
 
     u8 pad[0x28];
-    u32 value;
+    u32 cursor;
 };
 
 #endif

@@ -6,7 +6,7 @@
 
 class FieldPlayerActor;
 struct FieldObject22CC0;
-struct FieldOwner24E860;
+struct FieldMapWindowTexts;
 struct FieldVec4A;
 struct FieldVec4B;
 class LibClass1788B0;
@@ -14,8 +14,8 @@ class LibListObject;
 class LibTransform;
 
 /**
- * @brief Initialize the receiver and poll it until the helper returns nonzero.
- * @param object Receiver to initialize and poll.
+ * @brief Reset the actor to its idle animation, then load its animations until they are all loaded.
+ * @param object Animated actor.
  */
 void poll_until_ready(void* object);
 
@@ -27,37 +27,36 @@ void poll_until_ready(void* object);
 s32 func_00224C30(void* object);
 
 /**
- * @brief Test the first flag of the target's state object.
- * @param owner Target receiver.
- * @return One when the state object exists and its first flag is set.
+ * @brief Test whether the map only shows the cells the player has explored.
+ * @param map Map window.
+ * @return One when the map image is loaded and flagged FIELD_MAP_IMAGE_EXPLORED_CELLS.
  */
-s32 func_0024E830(FieldOwner24E860* owner);
+s32 field_map_shows_explored_cells(FieldMapWindowTexts* map);
 
-/** Callback at vtable D_152340, embedded in FieldPlayerActor at offset 0x5D0. */
+/** Callback with vtable D_152340 that plays the next edge action animation, embedded in FieldPlayerActor. */
 class FieldPlayerMotionCallback : public FieldCallback
 {
 public:
     /**
-     * @brief Play the owner's stored motion at the given speed, then copy the motion index to the owner.
-     * @param arg Pointer to the playback speed.
+     * @brief Play the next edge step's animation from the given frame, then make it the owner's edge step.
+     * @param arg Pointer to the frame to start from.
      */
     virtual void on_notify(void* arg);
 
     FieldPlayerActor* owner;
     u16 motion_key;
-    s16 action_step;
+    s16 next_edge_step;
     u8 is_reversed : 1;
     u8 unk0c_1_7 : 7;
 };
 
 class FieldActor;
-class FieldClass1515D0;
+class FieldShapeResource;
 class FieldShapeChannel;
 
 /**
- * Partial FieldCharacterActor with vtable D_152350 in main data. Its constructor
- * (func_00224A00) sets type bit 0x10 in unk78. New virtual slots are not
- * declared yet.
+ * The player's FieldCharacterActor, with vtable D_152350 in main data: moved by the pad, with the edge action, the
+ * knockback and invincibility timers and the outline models. Its constructor sets FIELD_TYPE_PLAYER.
  */
 class FieldPlayerActor : public FieldCharacterActor
 {
@@ -79,13 +78,14 @@ public:
     virtual bool is_active();
 
     /**
-     * @brief Raise the movement state to 2 (from 0) or 3 once the speed reaches 0.3, unless the actor is held.
+     * @brief On a slope of 0.3 or more, raise the movement state to 2 (walking) or 3 (running), unless the actor uses
+     *        the alternate idle.
      * @param state Movement state word.
      */
     virtual void update_movement_state(s32* state);
 
     /**
-     * @brief Move the actor by a velocity for this frame, climbing while flag 0x200 is set.
+     * @brief Move the actor by a velocity for this frame, or along the edge while ACTOR_FLAG_ON_EDGE is set.
      * @param requested Requested velocity.
      * @param mode Movement mode; the player's input passes one.
      * @return The velocity actually applied.
@@ -143,7 +143,7 @@ public:
      * @param target In: actor to push. Out: actor touched, or null.
      * @return Zero when a move was found or the player is blocked, one when the move is free.
      */
-    s32 test_move(FieldShapeChannel* channel, FieldClass1515D0* other, const FieldVec4A* position, const FieldVec4A* offset, FieldVec4A* out,
+    s32 test_move(FieldShapeChannel* channel, FieldShapeResource* other, const FieldVec4A* position, const FieldVec4A* offset, FieldVec4A* out,
                   FieldActor** target);
 
     /**
@@ -164,10 +164,10 @@ public:
     void load_scene_with_outline();
 
     /**
-     * @brief Arm the effect for five seconds unless it is locked.
-     * @param flag Flag stored with the armed effect.
+     * @brief Turn the outline on or off in five seconds, unless keep_outline is set.
+     * @param flag Whether the outline is enabled when the delay runs out.
      */
-    void func_00220150(u8 flag)
+    void arm_outline(u8 flag)
     {
         if (!keep_outline)
         {
@@ -210,7 +210,7 @@ public:
     float record_timer;
     float input_delay;
     u8 unk644[0xC];
-    FieldShapeContact60 edge_contact;
+    FieldActorContact edge_contact;
     float edge_distance;
     u8 unk6b4[0xC];
     FieldVec4A edge_direction;

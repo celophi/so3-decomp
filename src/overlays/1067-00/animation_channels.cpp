@@ -4,15 +4,16 @@
 #include "sdk/main/libc_guess_0013A4C0.h"
 #include "overlays/lib/tracks.h"
 
-void FieldClass150320::restore_saved_entries()
+/** @brief Release the replacement channels, restore the saved animation entries, then delete the saved entry array. */
+void FieldMotionBlend::restore_saved_entries()
 {
-    FieldSavedChannelEntry* entry = unk04;
+    FieldSavedChannelEntry* entry = saved_entries;
 
     if (entry)
     {
-        for (s32 i = 0; i < unk08; i++, entry++)
+        for (s32 i = 0; i < saved_count; i++, entry++)
         {
-            LibClass173180* channel = lib_animation_channel_at(unk00, entry->index, 0);
+            LibClass173180* channel = lib_animation_channel_at(animation, entry->index, 0);
 
             if (channel)
             {
@@ -20,18 +21,24 @@ void FieldClass150320::restore_saved_entries()
                 channel->release();
             }
 
-            lib_animation_set_entry_channel(unk00, entry->index, entry->channel, entry->kind, entry->type, entry->flags);
+            lib_animation_set_entry_channel(animation, entry->index, entry->channel, entry->kind, entry->type, entry->flags);
         }
 
-        delete[] unk04;
-        unk04 = 0;
+        delete[] saved_entries;
+        saved_entries = 0;
     }
 }
 
-FieldClass150320::~FieldClass150320()
+/** @brief Restore the saved entries, then destroy the object. */
+FieldMotionBlend::~FieldMotionBlend()
 {
     restore_saved_entries();
 }
+
+enum
+{
+    MAX_SAVED_CHANNELS = 1024
+};
 
 /**
  * @brief Save type-6 animation entries and replace their channels with pooled channels.
@@ -39,11 +46,11 @@ FieldClass150320::~FieldClass150320()
  * @param owner Owner argument; unused.
  * @param duration Duration argument; unused.
  */
-FieldClass150320::FieldClass150320(LibAnimation* animation, void* owner, float duration)
+FieldMotionBlend::FieldMotionBlend(LibAnimation* animation, void* owner, float duration)
 {
-    unk00 = animation;
-    unk04 = 0;
-    FieldSavedChannelEntry* temporary = new(0) FieldSavedChannelEntry[1024];
+    this->animation = animation;
+    saved_entries = 0;
+    FieldSavedChannelEntry* temporary = new(0) FieldSavedChannelEntry[MAX_SAVED_CHANNELS];
     FieldSavedChannelEntry* saved = temporary;
     s32 count = 0;
     s32 total = animation->entry_count;
@@ -66,29 +73,29 @@ FieldClass150320::FieldClass150320(LibAnimation* animation, void* owner, float d
             LibVector4 value;
             original->evaluate(0.0f, &value);
             replacement->append_key(&value, 0, 0, 0.0f);
-            lib_animation_set_entry_channel(animation, index, replacement, 1, 4, entry->flags);
+            lib_animation_set_entry_channel(animation, index, replacement, LIB_ANIMATION_KIND_ROTATION, 4, entry->flags);
             count++;
             saved++;
 
-            if (count >= 1024)
+            if (count >= MAX_SAVED_CHANNELS)
             {
                 break;
             }
         }
     }
 
-    unk08 = count;
+    saved_count = count;
 
     if (count > 0)
     {
         void* heap = resident_exchange_allocation_heap(0);
         u32 size = count * sizeof(FieldSavedChannelEntry);
-        unk04 = new(0) FieldSavedChannelEntry[count];
+        saved_entries = new(0) FieldSavedChannelEntry[count];
         resident_exchange_allocation_heap(heap);
 
-        if (unk04)
+        if (saved_entries)
         {
-            memcpy_guess(unk04, temporary, size);
+            memcpy_guess(saved_entries, temporary, size);
         }
     }
 
@@ -134,8 +141,8 @@ LibPooledSlerpQuaternionTrack* allocate_pooled_channel(LibTrackPool<LibPooledSle
 void field_quaternion_track_reset(LibSlerpQuaternionTrackBase* object)
 {
     object->key_array = 0;
-    object->state.before_mode = 1;
-    object->state.after_mode = 1;
+    object->state.before_mode = LIB_TRACK_END_CYCLE;
+    object->state.after_mode = LIB_TRACK_END_CYCLE;
     object->state.key_capacity = 0;
     object->state.key_count = 0;
     object->state.search_index = -1;

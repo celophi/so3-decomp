@@ -13,7 +13,7 @@ struct ResidentContextLoader;
  * @param camera Camera controller; unused.
  * @return 8 if the bit is clear, otherwise zero.
  */
-s32 func_00254BD0(void* camera);
+s32 get_menu_flags(void* camera);
 
 /**
  * @brief Create the screen text drawer if the system font resource is loaded and none exists yet.
@@ -25,7 +25,7 @@ void create_screen_text_drawer(struct ResidentContextLoader* object);
  * @brief Clear bit 0 in inactive entries of a 26-entry array.
  * @param object Receiver holding the entry array.
  */
-void func_002793F0(FieldEntryOwner293F0* object);
+void forget_unbuffered_reads(FieldEntryOwner293F0* object);
 
 /** Camera controller retained by the field context. */
 class FieldMenuCamera : public FieldListObject, public FieldCallback
@@ -55,26 +55,26 @@ public:
 
     class LibClass1726C0* unk18;
     class LibClass172630* unk1c;
-    float unk20;
-    float unk24;
+    float button_delay;
+    float fade_timer;
     class FieldMenuOwner* menu;
-    s32 unk2c;
-    u32 unk30;
-    u32 unk34;
-    u8 unk38[4];
-    u32 unk3c;
-    u32 unk40;
-    s32 unk44[3];
-    s8 unk50;
-    u8 unk51_0 : 1;
-    u8 unk51_1 : 1;
-    u8 unk51_2 : 1;
+    s32 requested_menu;
+    u32 menu_argument;
+    u32 open_packet_offset;
+    u8 open_packet[4];
+    u32 close_packet_offset;
+    u32 close_packet;
+    s32 party_ids[3];
+    s8 saved_map_mode;
+    u8 menu_locked : 1;
+    u8 invention_info_open : 1;
+    u8 open_requested : 1;
     u8 unk51_3 : 1;
-    u8 unk51_4 : 1;
+    u8 fading : 1;
     u8 unk51_5 : 1;
-    u8 unk51_6 : 1;
-    u8 unk51_7 : 1;
-    u8 unk52_0 : 1;
+    u8 keep_menu_active : 1;
+    u8 fog_cleared : 1;
+    u8 map_mode_saved : 1;
     u8 unk52_1_7 : 7;
     u8 unk53;
 };

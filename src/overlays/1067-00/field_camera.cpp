@@ -13,8 +13,32 @@
 #include "overlays/lib/save_data.h"
 #include "overlays/1067-00/field_camera.h"
 
+static const float DEFAULT_NEAR_DEPTH = 40.0f;
+static const float DEFAULT_FAR_DEPTH = 1000000.0f;
+
 // TODO: The transitions inline all six Lib base destructors, and so does the unit's ~LibTransformOwner copy.
 #pragma inline_depth(6)
+
+/**
+ * @brief Fit a camera's screen bounds to the display area, centred on the GS coordinate centre, with a depth range.
+ * @param camera Camera to update.
+ * @param near_depth Near depth.
+ * @param far_depth Far depth.
+ */
+static inline void set_screen_bounds(LibCamera* camera, float near_depth, float far_depth)
+{
+    s32 half_width = g_display->display_area.width / 2;
+    s32 half_height = g_display->display_area.height / 2;
+    resident_find_entry(resident_get_entry_table(resident_get_system()), 1);
+    camera->screen_min.x = GS_COORDINATE_CENTRE - half_width;
+    camera->screen_min.y = GS_COORDINATE_CENTRE - half_height;
+    camera->screen_min.z = near_depth;
+    camera->screen_min.w = 1.0f;
+    camera->screen_max.x = GS_COORDINATE_CENTRE + half_width;
+    camera->screen_max.y = GS_COORDINATE_CENTRE + half_height;
+    camera->screen_max.z = far_depth;
+    camera->screen_max.w = 1.0f;
+}
 
 /**
  * @brief Report this object's default list kind.
@@ -41,31 +65,21 @@ void FieldCamera::release()
 /** @brief Fit the camera's screen bounds to the display, using this object's near and far depths. */
 void FieldCamera::fit_screen_bounds()
 {
-    LibCamera* camera = unk308;
+    LibCamera* camera = active_camera;
 
     if (camera == 0)
     {
         return;
     }
 
-    float near_depth;
-    float far_depth;
-    far_depth = unk348;
-    near_depth = unk344;
+    float screen_near;
+    float screen_far;
+    screen_far = far_depth;
+    screen_near = near_depth;
 
-    if (!unk370_3)
+    if (!screen_bounds_locked)
     {
-        s32 half_width = g_display->display_area.width / 2;
-        s32 half_height = g_display->display_area.height / 2;
-        resident_find_entry(resident_get_entry_table(resident_get_system()), 1);
-        camera->screen_min.x = GS_COORDINATE_CENTRE - half_width;
-        camera->screen_min.y = GS_COORDINATE_CENTRE - half_height;
-        camera->screen_min.z = near_depth;
-        camera->screen_min.w = 1.0f;
-        camera->screen_max.x = GS_COORDINATE_CENTRE + half_width;
-        camera->screen_max.y = GS_COORDINATE_CENTRE + half_height;
-        camera->screen_max.z = far_depth;
-        camera->screen_max.w = 1.0f;
+        set_screen_bounds(camera, screen_near, screen_far);
     }
 }
 
@@ -86,8 +100,8 @@ void set_depth_range(FieldCamera* owner, const char* name, float near_depth, flo
     }
 
     LibCamera* camera;
-    owner->unk344 = near_depth;
-    owner->unk348 = far_depth;
+    owner->near_depth = near_depth;
+    owner->far_depth = far_depth;
 
     if (name)
     {
@@ -101,24 +115,14 @@ void set_depth_range(FieldCamera* owner, const char* name, float near_depth, flo
     }
     else
     {
-        camera = owner->unk308;
+        camera = owner->active_camera;
     }
 
     if (camera)
     {
-        if (!owner->unk370_3)
+        if (!owner->screen_bounds_locked)
         {
-            s32 half_width = g_display->display_area.width / 2;
-            s32 half_height = g_display->display_area.height / 2;
-            resident_find_entry(resident_get_entry_table(resident_get_system()), 1);
-            camera->screen_min.x = GS_COORDINATE_CENTRE - half_width;
-            camera->screen_min.y = GS_COORDINATE_CENTRE - half_height;
-            camera->screen_min.z = near_depth;
-            camera->screen_min.w = 1.0f;
-            camera->screen_max.x = GS_COORDINATE_CENTRE + half_width;
-            camera->screen_max.y = GS_COORDINATE_CENTRE + half_height;
-            camera->screen_max.z = far_depth;
-            camera->screen_max.w = 1.0f;
+            set_screen_bounds(camera, near_depth, far_depth);
         }
 
         camera->unk3d2 = 0;
@@ -127,7 +131,7 @@ void set_depth_range(FieldCamera* owner, const char* name, float near_depth, flo
 
 extern LibCamera* g_scene_camera;
 
-// TODO: func_002263B0 has this inlined while other units call it, and a static inline wrapper moves its first copy;
+// TODO: install_default_camera has this inlined while other units call it, and a static inline wrapper moves its first copy;
 // a scoped auto_inline on the definition is the only way I've found to get both.
 #pragma push
 #pragma auto_inline on
@@ -140,7 +144,7 @@ void FieldCamera::set_pixel_aspect(LibCamera* camera)
 {
     if (!camera)
     {
-        camera = unk308;
+        camera = active_camera;
     }
 
     LibSystemSettings* settings =
@@ -171,40 +175,18 @@ void FieldCamera::set_pixel_aspect(LibCamera* camera)
  */
 void reset_depth_range(FieldCamera* owner)
 {
-    LibCamera* camera = owner->unk308;
+    LibCamera* camera = owner->active_camera;
 
-    if (!owner->unk370_3)
+    if (!owner->screen_bounds_locked)
     {
-        s32 half_width = g_display->display_area.width / 2;
-        s32 half_height = g_display->display_area.height / 2;
-        resident_find_entry(resident_get_entry_table(resident_get_system()), 1);
-        camera->screen_min.x = GS_COORDINATE_CENTRE - half_width;
-        camera->screen_min.y = GS_COORDINATE_CENTRE - half_height;
-        camera->screen_min.z = 40.0f;
-        camera->screen_min.w = 1.0f;
-        camera->screen_max.x = GS_COORDINATE_CENTRE + half_width;
-        camera->screen_max.y = GS_COORDINATE_CENTRE + half_height;
-        camera->screen_max.z = 1000000.0f;
-        camera->screen_max.w = 1.0f;
+        set_screen_bounds(camera, DEFAULT_NEAR_DEPTH, DEFAULT_FAR_DEPTH);
     }
 
-    owner->unk308->unk3d2 = 1;
-    owner->unk344 = 40.0f;
-    owner->unk348 = 1000000.0f;
-    memset_guess(owner->unk34c, 0, 0x11);
+    owner->active_camera->unk3d2 = 1;
+    owner->near_depth = DEFAULT_NEAR_DEPTH;
+    owner->far_depth = DEFAULT_FAR_DEPTH;
+    memset_guess(owner->depth_camera_name, 0, 0x11);
 }
-
-/** Partial receiver of a named operand record. */
-struct FieldObject225790
-{
-    u8 unk00[0x308];
-    void* excluded;
-    u8 unk30c[8];
-    void* resource;
-    char name[0x11];
-    u32 flags;
-    float scale;
-};
 
 /**
  * @brief Create the camera's depth-of-field effect if needed, then set its focus acceleration and capture count.
@@ -238,7 +220,7 @@ void FieldCamera::setup_depth_of_field(u32 count, float acceleration)
  */
 FieldVec4B FieldCamera::transform_direction(FieldVec4B direction)
 {
-    func_00433730(&unk30.unk1D0, &direction, &direction);
+    func_00433730(&motion.yaw_matrix, &direction, &direction);
     direction *= -1.0f;
 
     if (ee_abs(direction.x) == 0.0f)
@@ -261,44 +243,44 @@ FieldVec4B FieldCamera::transform_direction(FieldVec4B direction)
 }
 
 /**
- * @brief Bind an entry handle and copy its name, unless the handle is the one already excluded.
- * @param object Receiver.
- * @param handle Entry handle to bind.
- * @param flags Flags retained with the handle.
- * @param scale Scalar retained with the handle.
- * @return One when bound, zero when the handle is excluded.
+ * @brief Queue a switch to a scene camera, unless it is the active one, keeping its name for the switch.
+ * @param object Field camera.
+ * @param handle Scene camera to switch to.
+ * @param flags Switch options; 4 aims the camera motion at the new camera over the duration.
+ * @param duration Time the aim takes.
+ * @return One when queued, zero when the camera is already active.
  */
-s32 func_00225700(void* object, void* handle, u32 flags, float scale)
+s32 queue_camera_switch(void* object, void* handle, u32 flags, float duration)
 {
-    if (static_cast<FieldObject225790*>(object)->excluded == handle)
+    if (static_cast<FieldCamera*>(object)->active_camera == handle)
     {
         return 0;
     }
 
     lib_copy_handle_entry_name(
         static_cast<const LibEntryManager*>(g_field_context_ref->context->loader->current_object->scene), handle,
-        static_cast<FieldObject225790*>(object)->name);
-    static_cast<FieldObject225790*>(object)->resource = handle;
-    static_cast<FieldObject225790*>(object)->flags = flags;
-    static_cast<FieldObject225790*>(object)->scale = scale;
+        static_cast<FieldCamera*>(object)->next_camera_name);
+    static_cast<FieldCamera*>(object)->next_camera = static_cast<LibCamera*>(handle);
+    static_cast<FieldCamera*>(object)->next_flags = flags;
+    static_cast<FieldCamera*>(object)->next_duration = duration;
     return 1;
 }
 
-void* func_00258F30(struct FieldLoader* loader, const char* name);
+void* find_scene_camera_entry(struct FieldLoader* loader, const char* name);
 
 /**
- * @brief Copy a 17-byte operand record and select the resident receiver.
- * @param object Receiver selected by the resident state.
- * @param source Packed operand record to retain.
- * @param flags Flags retained with the record.
+ * @brief Queue a switch to the current scene's camera with a name.
+ * @param object Field camera.
+ * @param source Camera name, up to 16 characters.
+ * @param flags Switch options.
  * @return Always one.
  */
-s32 func_00225790(void* object, const void* source, u32 flags)
+s32 queue_named_camera_switch(void* object, const void* source, u32 flags)
 {
-    static_cast<FieldObject225790*>(object)->resource = func_00258F30(
-        reinterpret_cast<FieldLoader*>(g_field_context_ref->context->loader), static_cast<const char*>(source));
-    memcpy_guess(static_cast<FieldObject225790*>(object)->name, source, 0x11);
-    static_cast<FieldObject225790*>(object)->flags = flags;
+    static_cast<FieldCamera*>(object)->next_camera = static_cast<LibCamera*>(find_scene_camera_entry(
+        reinterpret_cast<FieldLoader*>(g_field_context_ref->context->loader), static_cast<const char*>(source)));
+    memcpy_guess(static_cast<FieldCamera*>(object)->next_camera_name, source, 0x11);
+    static_cast<FieldCamera*>(object)->next_flags = flags;
     return 1;
 }
 
@@ -336,7 +318,7 @@ static inline FieldVec4B vector_difference(const FieldVec4B& left, const FieldVe
  */
 void FieldCamera::switch_to_queued_camera()
 {
-    if (unk370_3)
+    if (screen_bounds_locked)
     {
         return;
     }
@@ -348,7 +330,7 @@ void FieldCamera::switch_to_queued_camera()
 
     LibTransform* target = next_camera->look_at_target;
 
-    if (!unk370_1)
+    if (!view_direction_set)
     {
         FieldObject* scene = g_field_context_ref->context->loader->current_object;
 
@@ -359,74 +341,64 @@ void FieldCamera::switch_to_queued_camera()
 
             if (named && named->look_at_target)
             {
-                unk370_1 = 1;
-                reinterpret_cast<FieldVec4B&>(unk20) =
+                view_direction_set = 1;
+                reinterpret_cast<FieldVec4B&>(view_direction) =
                     vector_difference(*reinterpret_cast<const FieldVec4B*>(&named->look_at_target->translation),
                                       *reinterpret_cast<const FieldVec4B*>(&named->translation));
 
-                if (unk20.x < 0.001f && unk20.x > -0.001f)
+                if (view_direction.x < 0.001f && view_direction.x > -0.001f)
                 {
-                    unk20.x = 0.0f;
+                    view_direction.x = 0.0f;
                 }
 
-                if (unk20.z < 0.001f && unk20.z > -0.001f)
+                if (view_direction.z < 0.001f && view_direction.z > -0.001f)
                 {
-                    unk20.z = 0.0f;
+                    view_direction.z = 0.0f;
                 }
 
-                unk20.y = 0.0f;
-                unk20.w = 1.0f;
-                func_004CF640(&unk20.x);
-                unk20.w = 1.0f;
+                view_direction.y = 0.0f;
+                view_direction.w = 1.0f;
+                func_004CF640(&view_direction.x);
+                view_direction.w = 1.0f;
             }
         }
     }
 
-    unk308 = next_camera;
+    active_camera = next_camera;
     next_camera = 0;
     memcpy_guess(camera_name, next_camera_name, 0x11);
     memset_guess(next_camera_name, 0, 0x11);
-    unk250.follow_transform(target, 0);
+    focus.follow_transform(target, 0);
 
     if (next_flags & 4)
     {
-        unk30.aim_controller(unk308, next_duration);
+        motion.aim_controller(active_camera, next_duration);
     }
     else
     {
-        unk30.follow_transform(unk308, next_flags);
+        motion.follow_transform(active_camera, next_flags);
     }
 
     if (target)
     {
-        set_pixel_aspect(unk308);
-        LibCamera* camera = unk308;
+        set_pixel_aspect(active_camera);
+        LibCamera* camera = active_camera;
 
         if (camera)
         {
-            float near_depth;
-            float far_depth;
-            far_depth = unk348;
-            near_depth = unk344;
+            float screen_near;
+            float screen_far;
+            screen_far = far_depth;
+            screen_near = near_depth;
 
-            if (!unk370_3)
+            if (!screen_bounds_locked)
             {
-                s32 half_width = g_display->display_area.width / 2;
-                s32 half_height = g_display->display_area.height / 2;
-                resident_find_entry(resident_get_entry_table(resident_get_system()), 1);
-                camera->screen_min.x = GS_COORDINATE_CENTRE - half_width;
-                camera->screen_min.y = GS_COORDINATE_CENTRE - half_height;
-                camera->screen_min.z = near_depth;
-                camera->screen_min.w = 1.0f;
-                camera->screen_max.x = GS_COORDINATE_CENTRE + half_width;
-                camera->screen_max.y = GS_COORDINATE_CENTRE + half_height;
-                camera->screen_max.z = far_depth;
-                camera->screen_max.w = 1.0f;
+                set_screen_bounds(camera, screen_near, screen_far);
             }
         }
 
         float fov = unk334;
-        LibCamera* view = unk308;
+        LibCamera* view = active_camera;
 
         if (fov < 1.0f)
         {
@@ -441,15 +413,15 @@ void FieldCamera::switch_to_queued_camera()
         view->unk24c = fov;
     }
 
-    set_depth_range(this, unk34c[0] ? unk34c : 0, unk344, unk348);
-    unk308->set_depth_range(10, 0xFFFFF0);
-    static_cast<FieldObjectManager*>(g_field_context_ref->context->object_manager)->set_scene_fog(unk308->fog_enabled);
-    show_display(g_display_manager, unk308);
-    this->camera->copy_view_and_fog(unk308);
-    this->camera->set_translation_vector(&unk308->translation);
-    this->camera->set_orientation(&unk308->orientation);
-    this->camera->set_scale_vector(&unk308->scale);
-    LibTransform* look_at = unk308->look_at_target;
+    set_depth_range(this, depth_camera_name[0] ? depth_camera_name : 0, near_depth, far_depth);
+    active_camera->set_depth_range(10, 0xFFFFF0);
+    static_cast<FieldObjectManager*>(g_field_context_ref->context->object_manager)->set_scene_fog(active_camera->fog_enabled);
+    show_display(g_display_manager, active_camera);
+    this->camera->copy_view_and_fog(active_camera);
+    this->camera->set_translation_vector(&active_camera->translation);
+    this->camera->set_orientation(&active_camera->orientation);
+    this->camera->set_scale_vector(&active_camera->scale);
+    LibTransform* look_at = active_camera->look_at_target;
     transform->set_translation_vector(&look_at->translation);
     transform->set_orientation(&look_at->orientation);
     transform->set_scale_vector(&look_at->scale);
@@ -461,31 +433,31 @@ void FieldCamera::switch_to_queued_camera()
  */
 void FieldCamera::update()
 {
-    if (unk370_4)
+    if (install_pending)
     {
         camera->fog_enabled = 0;
         LibVector4 position;
         set_vector(&position, 10000000.0f, 10000000.0f, 10000000.0f, 10000000.0f);
         camera->set_translation_vector(&position);
-        float roll = unk30.unk94;
+        float roll = motion.roll;
         LibCamera* view = camera;
         view->roll_angle = roll;
         copy_vector(&position, &LibClass173490Entry(0.0f, 0.0f, 10000000.0f, 1.0f));
         transform->set_translation_vector(&position);
         show_display(g_display_manager, camera);
-        unk308 = camera;
-        unk370_4 = false;
+        active_camera = camera;
+        install_pending = false;
     }
     else
     {
         switch_to_queued_camera();
     }
 
-    unk250.update_motion();
-    unk30.update_motion();
-    const FieldVec4A* focus = &unk250.unk10;
-    FieldDelta offset = field_delta(unk30.unk10, *focus);
-    unk304 = field_length(offset);
+    focus.update_motion();
+    motion.update_motion();
+    const FieldVec4A* focus_position = &focus.current_position;
+    FieldDelta offset = field_delta(motion.current_position, *focus_position);
+    focus_distance = field_length(offset);
 
     if (!(unk340 <= 0.0f))
     {
@@ -499,7 +471,7 @@ void FieldCamera::update()
             unk334 = unk338;
         }
 
-        LibCamera* view = unk308;
+        LibCamera* view = active_camera;
 
         if (view)
         {
@@ -519,11 +491,11 @@ void FieldCamera::update()
         }
     }
 
-    if (unk370_2)
+    if (view_dirty)
     {
-        unk370_2 = false;
+        view_dirty = false;
 
-        LibCamera* view = unk308;
+        LibCamera* view = active_camera;
 
         if (view)
         {
@@ -556,58 +528,52 @@ FieldCamera::~FieldCamera()
         transform = 0;
     }
 
-    reinterpret_cast<FieldMotionF0*>(&unk30)->delete_eased_value();
+    reinterpret_cast<FieldMotionF0*>(&motion)->delete_eased_value();
 }
 
 extern const char D_31A8C0[];
 
 /**
- * @brief Select one of a motion's entries.
- * @param motion Motion to update.
- * @param key Entry to select.
- * @param option Selection option.
- */
-/**
  * @brief Reset the camera owner to the default camera: restart both motions, rebind them to the camera, queue a
  *        mode-two callback and drop the depth of field.
- * @param flag Value for bit 1 at offset 0x370.
+ * @param flag Nonzero when the view direction is already set, so the next switch keeps it.
  */
 void FieldCamera::reset_to_default(s32 flag)
 {
-    unk30.unk70 &= ~0x81;
-    unk30.unk184 = 10.0f;
-    unk30.unk210_2 = 1;
-    u8 previous = unk30.unk210_0_1;
-    unk30.unk210_0_1 = false;
+    motion.motion_flags &= ~(CAMERA_TURN_EASING | CAMERA_AIM_TURN);
+    motion.turn_duration = 10.0f;
+    motion.unk210_2 = 1;
+    u8 previous = motion.lean_mode;
+    motion.lean_mode = false;
 
     if (previous)
     {
-        reinterpret_cast<FieldMotionAngle*>(&unk30)->set_angle_target(0.0f, 30.0f);
+        reinterpret_cast<FieldMotionAngle*>(&motion)->set_angle_target(0.0f, 30.0f);
     }
 
-    unk250.select_target(0, 0);
-    unk30.unk08->clear();
-    unk250.unk08->clear();
+    focus.select_target(0, 0);
+    motion.track->clear();
+    focus.track->clear();
     memcpy_guess(camera_name, D_31A8C0, 0x10);
     camera_name[0x10] = 0;
-    unk370_4 = 1;
-    unk30.follow_transform(camera, 0xB);
-    unk250.follow_transform(camera->look_at_target, 8);
+    install_pending = 1;
+    motion.follow_transform(camera, 0xB);
+    focus.follow_transform(camera->look_at_target, 8);
     mode = 0;
     unk334 = 22.4f;
-    FieldClass150630* command = new FieldClass150630;
+    FieldDisplayEffectRequest* command = new FieldDisplayEffectRequest;
 
     if (command)
     {
-        command->unk18 = 0;
+        command->enabled = 0;
         command->unk19 = 1;
         command->unk1a = 0;
-        command->unk1c = 2;
+        command->level = 2;
         g_update_list->append_node(command, -1);
     }
 
     unk370_0 = 1;
-    unk370_1 = flag;
+    view_direction_set = flag;
 
     if (depth_of_field != 0)
     {
@@ -618,19 +584,17 @@ void FieldCamera::reset_to_default(s32 flag)
 }
 
 /**
- * @brief Set bit 4 at offset 0x370 and reattach both motion states to the camera.
- * @param owner Field context owner.
+ * @brief Reinstall the own camera on the next update and reattach both motions to it.
+ * @param owner Field camera.
  */
 static inline void rebind_motions(FieldCamera* owner)
 {
-    owner->unk370_4 = 1;
-    owner->unk30.follow_transform(owner->camera, 0xB);
-    owner->unk250.follow_transform(owner->camera->look_at_target, 8);
+    owner->install_pending = 1;
+    owner->motion.follow_transform(owner->camera, 0xB);
+    owner->focus.follow_transform(owner->camera->look_at_target, 8);
 }
 
-/**
- * @brief Set bit 4 at offset 0x370 and reattach both motion states to the camera.
- */
+/** @brief Reinstall the own camera on the next update and reattach both motions to it. */
 void FieldCamera::reattach_motion_states()
 {
     rebind_motions(this);
@@ -641,12 +605,12 @@ void FieldCamera::reattach_motion_states()
  *        show the camera.
  * @param owner Camera controller.
  */
-void func_002263B0(FieldCamera* owner)
+void install_default_camera(FieldCamera* owner)
 {
-    owner->unk30.unk00 = 0;
-    reinterpret_cast<FieldMotionF0*>(&owner->unk30)->create_eased_value();
-    owner->unk30.unkB0 = 1.0f;
-    owner->unk250.unk00 = 0;
+    owner->motion.attached_transform = 0;
+    reinterpret_cast<FieldMotionF0*>(&owner->motion)->create_eased_value();
+    owner->motion.zoom = 1.0f;
+    owner->focus.attached_transform = 0;
 
     if (!owner->camera)
     {
@@ -664,7 +628,7 @@ void func_002263B0(FieldCamera* owner)
     LibVector4 position;
     set_vector(&position, 1000000.0f, 0.0f, 0.0f, 1.0f);
     owner->camera->set_translation_vector(&position);
-    owner->camera->roll_angle = owner->unk30.unk94;
+    owner->camera->roll_angle = owner->motion.roll;
     owner->camera->horizontal_fov = 1.5707964f;
     LibVector4 translation;
     set_vector(&translation, 0.0f, 0.0f, 0.0f, 0.0f);
@@ -677,19 +641,9 @@ void func_002263B0(FieldCamera* owner)
     owner->transform->set_scale_vector(&scale);
     LibCamera* camera = owner->camera;
 
-    if (!owner->unk370_3)
+    if (!owner->screen_bounds_locked)
     {
-        s32 half_width = g_display->display_area.width / 2;
-        s32 half_height = g_display->display_area.height / 2;
-        resident_find_entry(resident_get_entry_table(resident_get_system()), 1);
-        camera->screen_min.x = GS_COORDINATE_CENTRE - half_width;
-        camera->screen_min.y = GS_COORDINATE_CENTRE - half_height;
-        camera->screen_min.z = 40.0f;
-        camera->screen_min.w = 1.0f;
-        camera->screen_max.x = GS_COORDINATE_CENTRE + half_width;
-        camera->screen_max.y = GS_COORDINATE_CENTRE + half_height;
-        camera->screen_max.z = 1000000.0f;
-        camera->screen_max.w = 1.0f;
+        set_screen_bounds(camera, DEFAULT_NEAR_DEPTH, DEFAULT_FAR_DEPTH);
     }
 
     owner->camera->set_depth_range(10, 0xFFE3D0);
@@ -707,9 +661,9 @@ FieldCamera::FieldCamera()
 {
     memset_guess(camera_name, 0, sizeof(camera_name));
     memcpy_guess(camera_name, D_31A8C0, 0x10);
-    memset_guess(unk34c, 0, sizeof(unk34c));
+    memset_guess(depth_camera_name, 0, sizeof(depth_camera_name));
     next_camera = 0;
-    unk308 = 0;
+    active_camera = 0;
     camera = 0;
     transform = 0;
     depth_of_field = 0;
@@ -717,10 +671,10 @@ FieldCamera::FieldCamera()
     unk334 = 22.4f;
     unk340 = 0;
     unk370_0 = 1;
-    unk370_1 = false;
-    unk370_2 = false;
-    unk370_3 = false;
-    unk344 = 40.0f;
-    unk348 = 1000000.0f;
-    unk370_4 = false;
+    view_direction_set = false;
+    view_dirty = false;
+    screen_bounds_locked = false;
+    near_depth = DEFAULT_NEAR_DEPTH;
+    far_depth = DEFAULT_FAR_DEPTH;
+    install_pending = false;
 }

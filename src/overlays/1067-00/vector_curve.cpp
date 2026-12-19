@@ -2,6 +2,7 @@
 #include "clamp.h"
 #include "overlays/lib/renderer.h"
 #include "overlays/lib/vector_inlines.h"
+#include "overlays/lib/quaternion_track.h"
 #include "overlays/1067-00/character_actor.h"
 #include "overlays/1067-00/vector_curve.h"
 
@@ -90,14 +91,14 @@ FieldVec4A FieldHermiteVectorTrack::evaluate(float key)
         state.search_index = 0;
     }
 
-    if (state.key_count == 1 && (!(key < static_cast<FieldHermiteVectorKey*>(keys)[0].value.w) || state.before_mode != 6))
+    if (state.key_count == 1 && (!(key < static_cast<FieldHermiteVectorKey*>(keys)[0].value.w) || state.before_mode != LIB_TRACK_END_USE_PRE_START_KEY))
     {
         return *reinterpret_cast<FieldVec4A*>(&static_cast<FieldHermiteVectorKey*>(keys)[0].value);
     }
 
     extrapolate = 0;
 
-    if (key < static_cast<FieldHermiteVectorKey*>(keys)[0].value.w && state.before_mode == 6)
+    if (key < static_cast<FieldHermiteVectorKey*>(keys)[0].value.w && state.before_mode == LIB_TRACK_END_USE_PRE_START_KEY)
     {
         upper = 0;
         wrapped_key = key;
@@ -109,12 +110,12 @@ FieldVec4A FieldHermiteVectorTrack::evaluate(float key)
 
         if (state.cycle_count)
         {
-            if (state.before_mode == 0 && state.cycle_count < 0)
+            if (state.before_mode == LIB_TRACK_END_HOLD && state.cycle_count < 0)
             {
                 return *reinterpret_cast<FieldVec4A*>(&static_cast<FieldHermiteVectorKey*>(keys)[0].value);
             }
 
-            if (state.after_mode == 0 && state.cycle_count > 0)
+            if (state.after_mode == LIB_TRACK_END_HOLD && state.cycle_count > 0)
             {
                 return *reinterpret_cast<FieldVec4A*>(&static_cast<FieldHermiteVectorKey*>(keys)[state.key_count - 1].value);
             }
@@ -137,8 +138,8 @@ FieldVec4A FieldHermiteVectorTrack::evaluate(float key)
             FieldHermiteVectorKey* first = lower >= 0 ? static_cast<FieldHermiteVectorKey*>(keys) + lower : &single_key;
             s32 last = state.key_count - 1;
 
-            if (upper == last && ((!(key < static_cast<FieldHermiteVectorKey*>(keys)[0].value.w) && state.after_mode == 2) ||
-                                  (key < static_cast<FieldHermiteVectorKey*>(keys)[0].value.w && state.before_mode == 2)))
+            if (upper == last && ((!(key < static_cast<FieldHermiteVectorKey*>(keys)[0].value.w) && state.after_mode == LIB_TRACK_END_CYCLE_TO_FIRST) ||
+                                  (key < static_cast<FieldHermiteVectorKey*>(keys)[0].value.w && state.before_mode == LIB_TRACK_END_CYCLE_TO_FIRST)))
             {
                 FieldHermiteVectorKey* entries = static_cast<FieldHermiteVectorKey*>(keys);
                 FieldHermiteVectorKey* second = entries + upper;
@@ -164,8 +165,8 @@ FieldVec4A FieldHermiteVectorTrack::evaluate(float key)
 
         result = func_4B1640(&segment, wrapped_key);
 
-        if (state.cycle_count && ((state.before_mode == 5 && state.cycle_count < 0) ||
-            (state.after_mode == 5 && state.cycle_count > 0)))
+        if (state.cycle_count && ((state.before_mode == LIB_TRACK_END_OFFSET_CYCLE && state.cycle_count < 0) ||
+            (state.after_mode == LIB_TRACK_END_OFFSET_CYCLE && state.cycle_count > 0)))
         {
             FieldVec4B delta =
                 difference(static_cast<FieldHermiteVectorKey*>(keys)[state.key_count - 1].value, static_cast<FieldHermiteVectorKey*>(keys)[0].value);
@@ -242,7 +243,7 @@ float FieldHermiteVectorTrackBase::update_cycle_count(float key)
     {
         float result = key - (float)state.cycle_count * state.span;
 
-        if ((state.before_mode == 3 && state.cycle_count < 0) || (state.after_mode == 3 && state.cycle_count > 0))
+        if ((state.before_mode == LIB_TRACK_END_PING_PONG && state.cycle_count < 0) || (state.after_mode == LIB_TRACK_END_PING_PONG && state.cycle_count > 0))
         {
             s32 last_index = state.key_count - 1;
             FieldHermiteVectorKey* last_entry = static_cast<FieldHermiteVectorKey*>(keys) + last_index;
@@ -275,7 +276,7 @@ u8 FieldHermiteVectorTrackBase::find_surrounding_keys(float key, s32* lower, s32
 
     if (state.extends_segment)
     {
-        if (state.before_mode == 4 && state.cycle_count < 0)
+        if (state.before_mode == LIB_TRACK_END_EXTEND_SEGMENT && state.cycle_count < 0)
         {
             *lower = 0;
             *upper = 1;
@@ -283,7 +284,7 @@ u8 FieldHermiteVectorTrackBase::find_surrounding_keys(float key, s32* lower, s32
             return 1;
         }
 
-        if (state.after_mode == 4 && state.cycle_count > 0)
+        if (state.after_mode == LIB_TRACK_END_EXTEND_SEGMENT && state.cycle_count > 0)
         {
             *lower = state.key_count - 2;
             *upper = state.key_count - 1;

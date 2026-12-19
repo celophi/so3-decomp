@@ -18,6 +18,44 @@
 #include "overlays/1067-00/field_random.h"
 #include "overlays/lib/color_fade.h"
 
+/** Steps of FieldDiscChangeScreen::update: tear the field down, load the disc screen, ask for the disc and check it. */
+enum DiscChangeStage
+{
+    DISC_STAGE_START = 0,
+    DISC_STAGE_RELEASE_FIELD = 1,
+    DISC_STAGE_WAIT_RELEASE = 2,
+    DISC_STAGE_REQUEST_SCREEN = 3,
+    DISC_STAGE_WAIT_SCREEN = 4,
+    DISC_STAGE_DECODE_SCREEN = 5,
+    DISC_STAGE_SHOW_SCREEN = 6,
+    DISC_STAGE_PROMPT = 7,
+    DISC_STAGE_WAIT_FLAG_SET = 8,
+    DISC_STAGE_WAIT_FLAG_CLEAR = 9,
+    DISC_STAGE_SETTLE = 10,
+    DISC_STAGE_CHECK_DISC = 11,
+    DISC_STAGE_VERIFY_DISC = 12,
+    DISC_STAGE_FADE_OUT = 0x7D,
+    DISC_STAGE_WAIT_SUSPEND = 0x7E,
+    DISC_STAGE_FINISH = 0x7F
+};
+
+/** Marker kinds besides the disc prompt, whose kind is the disc index. */
+enum DiscChangeMarker
+{
+    DISC_MARKER_WRONG_DISC = 2,
+    DISC_MARKER_CHECKING = 3,
+    DISC_MARKER_NO_DISC = 4,
+    DISC_MARKER_5 = 5
+};
+
+/** sceCdGetDiskType results this screen tells apart. */
+enum CdDiskType
+{
+    SCECdNODISC = 0x00,
+    SCECdDETCT = 0x01,
+    SCECdPS2DVD = 0x14
+};
+
 /** GS A+D packet that flushes the texture cache and sets context 2's texture, blend and test state. */
 struct FieldTextureStatePacket
 {
@@ -29,19 +67,19 @@ struct FieldTextureStatePacket
  * @brief Report this object's default list kind.
  * @return Always 3.
  */
-s32 FieldMarkerOverlay::get_default_list_kind()
+s32 FieldDiscChangeScreen::get_default_list_kind()
 {
     return 3;
 }
 
 /** @brief Draw in bucket 9. */
-void FieldMarkerOverlay::set_default_draw_bucket()
+void FieldDiscChangeScreen::set_default_draw_bucket()
 {
     draw_bucket = 9;
 }
 
 /** @brief Detach the object and add it to the resident release queue. */
-void FieldMarkerOverlay::destroy()
+void FieldDiscChangeScreen::destroy()
 {
     lib_object_detach_owner(this);
     resident_enqueue_object(g_resident_release_queues, this);
@@ -119,7 +157,7 @@ void FieldScreenMarker::advance_timer()
  * @param kind Marker kind; picks the height.
  * @param pulsing Whether the marker pulses.
  */
-void FieldMarkerOverlay::show_marker(s8 kind, bool pulsing)
+void FieldDiscChangeScreen::show_marker(s8 kind, bool pulsing)
 {
     for (s32 i = 0; i < 4; i++)
     {
@@ -141,16 +179,16 @@ void FieldMarkerOverlay::show_marker(s8 kind, bool pulsing)
             markers[i].kind = kind;
             markers[i].pulsing = pulsing;
 
-            if (unk9c4 != 0x8D0)
+            if (screen_resource != 0x8D0)
             {
                 switch (kind)
                 {
-                case 2:
+                case DISC_MARKER_WRONG_DISC:
                     markers[i].x = 0x2C;
                     markers[i].y = 0x144;
                     return;
-                case 4:
-                case 5:
+                case DISC_MARKER_NO_DISC:
+                case DISC_MARKER_5:
                     markers[i].x = 0x2C;
                     markers[i].y = 0x124;
                     return;
@@ -164,11 +202,11 @@ void FieldMarkerOverlay::show_marker(s8 kind, bool pulsing)
             {
                 switch (kind)
                 {
-                case 2:
+                case DISC_MARKER_WRONG_DISC:
                     markers[i].x = 0x149;
                     markers[i].y = 0x144;
-                case 4:
-                case 5:
+                case DISC_MARKER_NO_DISC:
+                case DISC_MARKER_5:
                     markers[i].x = 0x149;
                     markers[i].y = 0x124;
                     return;
@@ -187,7 +225,7 @@ void FieldMarkerOverlay::show_marker(s8 kind, bool pulsing)
 /**
  * @brief Add the texture state packet to the object's packet: TEXFLUSH, TEXCLUT, TEX1_2, ALPHA_2, TEST_2 and TEXA.
  */
-void FieldMarkerOverlay::add_texture_state()
+void FieldDiscChangeScreen::add_texture_state()
 {
     FieldTextureStatePacket* state = reinterpret_cast<FieldTextureStatePacket*>(resident_packet_reserve(packet, 7));
 
@@ -218,7 +256,7 @@ void FieldMarkerOverlay::add_texture_state()
  * @brief Start the object's DMA chain on channel 1 (VIF1).
  * @param channel DMA channel; unused.
  */
-void FieldMarkerOverlay::submit_dma(u32 channel)
+void FieldDiscChangeScreen::submit_dma(u32 channel)
 {
     dma_pending = 1;
     *D1_QWC = 0;
@@ -231,13 +269,13 @@ void FieldMarkerOverlay::submit_dma(u32 channel)
  * @brief Finish the object's packet.
  * @param channel DMA channel; unused.
  */
-void FieldMarkerOverlay::complete_dma(u32 channel)
+void FieldDiscChangeScreen::complete_dma(u32 channel)
 {
     lib_finish_packet(this);
 }
 
 /** @brief Queue the object's DMA submission. */
-void FieldMarkerOverlay::render()
+void FieldDiscChangeScreen::render()
 {
     resident_dma_queue_push(g_vif1_dma_queue, this);
 }
@@ -323,12 +361,12 @@ static inline u32 find_prompt_texture(LibImageInfo* image, u32 name, s32 id, s32
  * @param matrix View matrix; unused.
  * @param context Packet building context; unused.
  */
-void FieldMarkerOverlay::build_packet(const void* matrix, void* context)
+void FieldDiscChangeScreen::build_packet(const void* matrix, void* context)
 {
     unk63 = 0;
     dma_pending = 0;
 
-    if (!unk9fd_1)
+    if (!screen_shown)
     {
         return;
     }
@@ -358,7 +396,7 @@ void FieldMarkerOverlay::build_packet(const void* matrix, void* context)
     cursor[3] = GS_REGISTER_TEX1_2;
     cursor[4] = 0x356;
     cursor[5] = GS_REGISTER_PRIM;
-    *reinterpret_cast<u32*>(cursor + 6) = grey_colour((u32)(128.0f * (unk9bc / 20.0f)));
+    *reinterpret_cast<u32*>(cursor + 6) = grey_colour((u32)(128.0f * (fade_timer / 20.0f)));
     cursor[7] = GS_REGISTER_RGBAQ;
     cursor[8] = 0x5000D;
     cursor[9] = GS_REGISTER_TEST_2;
@@ -369,7 +407,7 @@ void FieldMarkerOverlay::build_packet(const void* matrix, void* context)
     resident_packet_align_cursor(packet, reinterpret_cast<u8*>(cursor + 14));
     // TODO: only the byte-offset address keeps this separate from the other uses of chain, as the game has it.
     chain_cursor = reinterpret_cast<DmaSourceTag*>(reinterpret_cast<u32>(reinterpret_cast<u8*>(this) + 0x130) | UNCACHED_SEGMENT);
-    LibImageHeader* header = reinterpret_cast<LibImageHeader*>(((reinterpret_cast<u32>(unk980[0]) + 127) & ~127) + 0x10);
+    LibImageHeader* header = reinterpret_cast<LibImageHeader*>(((reinterpret_cast<u32>(screen_blocks[0]) + 127) & ~127) + 0x10);
     LibImageInfo* image = reinterpret_cast<LibImageInfo*>(reinterpret_cast<u8*>(header) + header->image_offset);
     g_texture_cache->stamp = 1;
     u32 address = find_prompt_texture(image, 0x4A6F686E, 0x3F, 0x3F, 0);
@@ -388,7 +426,7 @@ void FieldMarkerOverlay::build_packet(const void* matrix, void* context)
 
     for (s32 i = 0; i < 5; i++, column += 0x80)
     {
-        header = reinterpret_cast<LibImageHeader*>((((reinterpret_cast<u32>(unk980[i]) + 127) & ~127) + 0x10) | UNCACHED_SEGMENT);
+        header = reinterpret_cast<LibImageHeader*>((((reinterpret_cast<u32>(screen_blocks[i]) + 127) & ~127) + 0x10) | UNCACHED_SEGMENT);
         LibImageInfo* strip_image = reinterpret_cast<LibImageInfo*>(reinterpret_cast<u8*>(header) + header->image_offset);
 
         if ((((reinterpret_cast<u32>(chain_cursor) & 0x0FFFFFFF) - reinterpret_cast<u32>(chain)) >> 4) < 0x7E)
@@ -452,7 +490,7 @@ void FieldMarkerOverlay::build_packet(const void* matrix, void* context)
         }
     }
 
-    LibImageHeader* file = reinterpret_cast<LibImageHeader*>(((reinterpret_cast<u32>(unk980[5]) + 127) & ~127) + 0x10);
+    LibImageHeader* file = reinterpret_cast<LibImageHeader*>(((reinterpret_cast<u32>(screen_blocks[5]) + 127) & ~127) + 0x10);
     LibImageInfo* prompt = reinterpret_cast<LibImageInfo*>(reinterpret_cast<u8*>(file) + file->image_offset);
     g_texture_cache->stamp = 1;
     address = g_texture_cache->find_texture(reinterpret_cast<LibTextureRequest*>(prompt), *reinterpret_cast<u32*>(file->name), file->id, 1, 0, 1, 0);
@@ -480,7 +518,7 @@ void FieldMarkerOverlay::build_packet(const void* matrix, void* context)
         return;
     }
 
-    header = reinterpret_cast<LibImageHeader*>((((reinterpret_cast<u32>(unk980[5]) + 127) & ~127) + 0x10) | UNCACHED_SEGMENT);
+    header = reinterpret_cast<LibImageHeader*>((((reinterpret_cast<u32>(screen_blocks[5]) + 127) & ~127) + 0x10) | UNCACHED_SEGMENT);
 
     if (header->unk02)
     {
@@ -623,7 +661,7 @@ void FieldMarkerOverlay::build_packet(const void* matrix, void* context)
  * @param object Window that owns the markers.
  * @param kind Marker kind.
  */
-static inline void expire_markers(FieldMarkerOverlay* object, s8 kind)
+static inline void expire_markers(FieldDiscChangeScreen* object, s8 kind)
 {
     for (s32 i = 0; i < 4; i++)
     {
@@ -640,14 +678,14 @@ static inline void expire_markers(FieldMarkerOverlay* object, s8 kind)
  */
 static inline void release_motions(FieldMotionList* player)
 {
-    player->unk7c = 0;
+    player->current = 0;
 
     for (s32 i = 0; i < 2; i++)
     {
-        if (player->unk80[i])
+        if (player->cache[i])
         {
-            player->unk80[i]->release();
-            player->unk80[i] = 0;
+            player->cache[i]->release();
+            player->cache[i] = 0;
         }
     }
 }
@@ -656,7 +694,7 @@ static inline void release_motions(FieldMotionList* player)
  * @brief Run the disc change screen: free the field, decode the prompt images, wait for the other disc, then start the
  * scene load.
  */
-void FieldMarkerOverlay::update()
+void FieldDiscChangeScreen::update()
 {
     ResidentCheckedRecord* record = reinterpret_cast<ResidentCheckedRecord*>(resident_find_entry(resident_get_entry_table(resident_get_system()), 1));
 
@@ -665,32 +703,32 @@ void FieldMarkerOverlay::update()
         markers[i].advance_timer();
     }
 
-    if (unk9c8 > 6 && unk9c8 < 0x60 && unk9bc < 20.0f)
+    if (stage > DISC_STAGE_SHOW_SCREEN && stage < 0x60 && fade_timer < 20.0f)
     {
-        unk9bc += g_frame_ticks;
+        fade_timer += g_frame_ticks;
     }
 
-    switch (unk9c8)
+    switch (stage)
     {
-    case 0:
-        if (unk9c0 >= 0)
+    case DISC_STAGE_START:
+        if (map_index >= 0)
         {
             if (resident_archive_has_resource(g_resource_archive, record->map_mode + 1) == 1)
             {
-                unk9c8 = 0x7F;
+                stage = DISC_STAGE_FINISH;
             }
             else
             {
-                unk9c8 = 1;
+                stage = DISC_STAGE_RELEASE_FIELD;
             }
         }
         else
         {
-            unk9c8 = 1;
+            stage = DISC_STAGE_RELEASE_FIELD;
         }
 
         break;
-    case 1:
+    case DISC_STAGE_RELEASE_FIELD:
     {
         if (g_field_context_ref->context->state_flags.menu_open)
         {
@@ -705,40 +743,40 @@ void FieldMarkerOverlay::update()
             break;
         }
 
-        if (unk9ca < 0)
+        if (disc_index < 0)
         {
-            unk9ca = record->map_mode == 0;
+            disc_index = record->map_mode == 0;
         }
 
-        record->map_mode = unk9ca;
-        g_field_context_ref->context->context_loaders->release_nodes();
+        record->map_mode = disc_index;
+        g_field_context_ref->context->controllers->release_nodes();
         static_cast<FieldObjectManager*>(g_field_context_ref->context->object_manager)->release_character_shadows();
         reinterpret_cast<FieldListLinks*>(g_field_context_ref->context->object_manager)->field_release_objects(1);
         static_cast<FieldEffectList*>(g_field_context_ref->context->effects)->release_nodes();
-        change->unk18 = &receiver;
+        change->done_callback = &receiver;
         g_update_list->append_node(change, -1);
         (static_cast<FieldCamera*>(g_field_context_ref->context->camera))->reset_to_default(0);
         FieldSoundList* music = reinterpret_cast<FieldSoundList*>(g_field_context_ref->context->sounds);
         music->stop_sounds();
         music->release_nodes();
         switch_music_track(music, -1, 60, 0);
-        release_resource_buffers(reinterpret_cast<FieldLoader*>(g_field_context_ref->context->loader), 0, unk9c0 < 0);
+        release_resource_buffers(reinterpret_cast<FieldLoader*>(g_field_context_ref->context->loader), 0, map_index < 0);
         static_cast<FieldActor*>(g_field_context_ref->context->player)->set_visible(0, 1);
         static_cast<FieldEventShapeList*>(g_field_context_ref->context->event_shapes)->release_nodes();
-        func_001FEDF0(reinterpret_cast<FieldDisplayScript*>(g_field_context_ref->context->script));
+        release_script_label(reinterpret_cast<FieldDisplayScript*>(g_field_context_ref->context->script));
         reinterpret_cast<FieldItemPanel*>(g_field_context_ref->context->item_panel)->release_lib_container();
-        static_cast<FieldDiscNotice*>(g_field_context_ref->context->disc_notice)->unk34_4 = 1;
-        unk9c8 = 2;
+        static_cast<FieldDiscNotice*>(g_field_context_ref->context->disc_notice)->hidden = 1;
+        stage = DISC_STAGE_WAIT_RELEASE;
         g_field_context_ref->context->state_flags.movie_finished = 1;
 
-        if (unk9c0 >= 0 && unk9fd_0)
+        if (map_index >= 0 && after_movie)
         {
             static_cast<FieldResourceLoaderList*>(g_field_context_ref->context->loader_list)->field_request_loader_removal(1);
         }
 
         break;
     }
-    case 2:
+    case DISC_STAGE_WAIT_RELEASE:
     {
         if (!receiver.requested)
         {
@@ -755,68 +793,68 @@ void FieldMarkerOverlay::update()
         }
 
         g_field_context_ref->context->archives->destroy_listed(0);
-        unk9c4 = field_random_spread(3) + 0x8CF;
-        unk9c8 = 3;
+        screen_resource = field_random_spread(3) + 0x8CF;
+        stage = DISC_STAGE_REQUEST_SCREEN;
         break;
     }
-    case 3:
+    case DISC_STAGE_REQUEST_SCREEN:
     {
         func_00433AA0();
-        u32 size = resident_get_resource_size(g_resource_archive, unk9c4);
-        unk998 = reinterpret_cast<u32>(func_00433880(size, 0x40));
+        u32 size = resident_get_resource_size(g_resource_archive, screen_resource);
+        screen_file = reinterpret_cast<u32>(func_00433880(size, 0x40));
 
-        if (!unk998)
+        if (!screen_file)
         {
             break;
         }
 
         receiver.requested = 0;
-        resident_queue_resource_request(g_resource_queue, unk9c4, reinterpret_cast<void*>(unk998), 0x80000000, 0x34BC0, &receiver, size, 0, 1);
-        unk9c8 = 4;
+        resident_queue_resource_request(g_resource_queue, screen_resource, reinterpret_cast<void*>(screen_file), 0x80000000, 0x34BC0, &receiver, size, 0, 1);
+        stage = DISC_STAGE_WAIT_SCREEN;
         break;
     }
-    case 4:
+    case DISC_STAGE_WAIT_SCREEN:
     {
-        u32 size = resident_get_resource_size(g_resource_archive, unk9c4);
+        u32 size = resident_get_resource_size(g_resource_archive, screen_resource);
 
-        if (!resident_find_resource_request(g_resource_queue, unk9c4, unk998, 0x80000000, size, 0) || receiver.requested)
+        if (!resident_find_resource_request(g_resource_queue, screen_resource, screen_file, 0x80000000, size, 0) || receiver.requested)
         {
-            unk9c8 = 5;
+            stage = DISC_STAGE_DECODE_SCREEN;
         }
 
         break;
     }
-    case 5:
+    case DISC_STAGE_DECODE_SCREEN:
     {
-        s8 index = unk9c9;
+        s8 index = decoded_count;
 
         if (index == 5)
         {
             index += g_field_context_ref->context->language;
         }
 
-        unk980[unk9c9] = resident_allocate_decode_buffer(g_resident_resource_decoder, reinterpret_cast<ResidentResourceHeader*>(unk998), index, 1);
+        screen_blocks[decoded_count] = resident_allocate_decode_buffer(g_resident_resource_decoder, reinterpret_cast<ResidentResourceHeader*>(screen_file), index, 1);
 
-        if (!unk980[unk9c9])
+        if (!screen_blocks[decoded_count])
         {
             break;
         }
 
-        resident_decode_resource_block(g_resident_resource_decoder, reinterpret_cast<ResidentResourceHeader*>(unk998),
-                                       reinterpret_cast<void*>((reinterpret_cast<u32>(unk980[unk9c9]) + 127) & ~127), index);
-        unk9c9++;
+        resident_decode_resource_block(g_resident_resource_decoder, reinterpret_cast<ResidentResourceHeader*>(screen_file),
+                                       reinterpret_cast<void*>((reinterpret_cast<u32>(screen_blocks[decoded_count]) + 127) & ~127), index);
+        decoded_count++;
 
-        if (unk9c9 < 6)
+        if (decoded_count < 6)
         {
             break;
         }
 
-        delete[] reinterpret_cast<u8*>(unk998);
-        unk998 = 0;
-        unk9c8 = 6;
+        delete[] reinterpret_cast<u8*>(screen_file);
+        screen_file = 0;
+        stage = DISC_STAGE_SHOW_SCREEN;
         break;
     }
-    case 6:
+    case DISC_STAGE_SHOW_SCREEN:
     {
         packet = new (0) FieldGsPacket(0x400);
 
@@ -837,74 +875,74 @@ void FieldMarkerOverlay::update()
             }
         }
 
-        if (field->unk5c4)
+        if (field->texture_transition)
         {
-            field->unk5c4->release();
-            field->unk5c4 = 0;
+            field->texture_transition->release();
+            field->texture_transition = 0;
         }
 
-        if (unk9c0 >= 0)
+        if (map_index >= 0)
         {
-            reinterpret_cast<FieldDisplayScript*>(g_field_context_ref->context->script)->func_00217AD0(0, 0, 0);
+            reinterpret_cast<FieldDisplayScript*>(g_field_context_ref->context->script)->load_script(0, 0, 0);
         }
 
-        func_002B0D80(g_field_context_ref->context, 1, 0x7F000000);
+        rebuild_field_display(g_field_context_ref->context, 1, 0x7F000000);
         LibCameraContext* display = g_display;
         left = 2048 - display->display_area.width / 2;
         top = 2048 - display->display_area.height / 2;
         right = display->display_area.width / 2 + 2048;
         bottom = display->display_area.height / 2 + 2048;
-        unk9fd_1 = 1;
-        unk9c8 = 7;
+        screen_shown = 1;
+        stage = DISC_STAGE_PROMPT;
         resident_sound_play(g_sound, 8, 0, 0, 0x7F, 0x40, 0);
         break;
     }
-    case 7:
+    case DISC_STAGE_PROMPT:
         if (g_resource_archive->read_busy)
         {
             break;
         }
 
         show_marker(record->map_mode, false);
-        unk9c8 = 8;
+        stage = DISC_STAGE_WAIT_FLAG_SET;
         break;
-    case 8:
+    case DISC_STAGE_WAIT_FLAG_SET:
         if (!resident_archive_get_flag_cc(g_resource_archive))
         {
             break;
         }
 
-        unk9c8 = 9;
+        stage = DISC_STAGE_WAIT_FLAG_CLEAR;
         break;
-    case 9:
+    case DISC_STAGE_WAIT_FLAG_CLEAR:
         if (resident_archive_get_flag_cc(g_resource_archive))
         {
             break;
         }
 
-        unk9b8 = 120.0f;
-        unk9c8 = 10;
+        stage_timer = 120.0f;
+        stage = DISC_STAGE_SETTLE;
         break;
-    case 10:
-        unk9b8 -= g_frame_ticks;
+    case DISC_STAGE_SETTLE:
+        stage_timer -= g_frame_ticks;
 
-        if (unk9b8 <= 0.0f)
+        if (stage_timer <= 0.0f)
         {
             expire_markers(this, record->map_mode);
-            expire_markers(this, 2);
-            expire_markers(this, 4);
-            expire_markers(this, 5);
-            show_marker(3, false);
-            unk9c8 = 11;
-            unk9b8 = 40.0f;
+            expire_markers(this, DISC_MARKER_WRONG_DISC);
+            expire_markers(this, DISC_MARKER_NO_DISC);
+            expire_markers(this, DISC_MARKER_5);
+            show_marker(DISC_MARKER_CHECKING, false);
+            stage = DISC_STAGE_CHECK_DISC;
+            stage_timer = 40.0f;
         }
 
         break;
-    case 11:
+    case DISC_STAGE_CHECK_DISC:
     {
-        unk9b8 -= g_frame_ticks;
+        stage_timer -= g_frame_ticks;
 
-        if (!(unk9b8 <= 0.0f))
+        if (!(stage_timer <= 0.0f))
         {
             break;
         }
@@ -912,24 +950,24 @@ void FieldMarkerOverlay::update()
         sceCdDiskReady(0);
         s32 type = sceCdGetDiskType();
 
-        if (type == 1)
+        if (type == SCECdDETCT)
         {
             break;
         }
 
-        if (type != 0x14)
+        if (type != SCECdPS2DVD)
         {
-            unk9c8 = 7;
+            stage = DISC_STAGE_PROMPT;
             resident_sound_play(g_sound, 3, 0, 0, 0x7F, 0x40, 0);
-            expire_markers(this, 3);
+            expire_markers(this, DISC_MARKER_CHECKING);
 
-            if (type == 0)
+            if (type == SCECdNODISC)
             {
-                show_marker(4, true);
+                show_marker(DISC_MARKER_NO_DISC, true);
             }
             else
             {
-                show_marker(2, true);
+                show_marker(DISC_MARKER_WRONG_DISC, true);
             }
 
             break;
@@ -940,67 +978,67 @@ void FieldMarkerOverlay::update()
             break;
         }
 
-        expire_markers(this, 3);
-        unk9c8 = 12;
+        expire_markers(this, DISC_MARKER_CHECKING);
+        stage = DISC_STAGE_VERIFY_DISC;
     }
-    case 12:
+    case DISC_STAGE_VERIFY_DISC:
     {
         ResidentCheckedRecord* current = reinterpret_cast<ResidentCheckedRecord*>(resident_find_entry(resident_get_entry_table(resident_get_system()), 1));
 
         if (resident_archive_has_resource(g_resource_archive, current->map_mode + 1) == 1)
         {
-            unk9c8 = 0x7D;
+            stage = DISC_STAGE_FADE_OUT;
             resident_sound_play(g_sound, 4, 0, 0, 0x7F, 0x40, 0);
         }
         else
         {
-            unk9c8 = 7;
+            stage = DISC_STAGE_PROMPT;
             resident_sound_play(g_sound, 3, 0, 0, 0x7F, 0x40, 0);
-            show_marker(2, true);
+            show_marker(DISC_MARKER_WRONG_DISC, true);
         }
 
         break;
     }
-    case 0x7D:
-        unk9bc -= g_frame_ticks;
+    case DISC_STAGE_FADE_OUT:
+        fade_timer -= g_frame_ticks;
 
-        if (!(unk9bc <= 0.0f))
+        if (!(fade_timer <= 0.0f))
         {
             break;
         }
 
-        unk9c8 = 0x7F;
-    case 0x7F:
+        stage = DISC_STAGE_FINISH;
+    case DISC_STAGE_FINISH:
         if (g_field_context_ref->context->state_flags.menu_open)
         {
             break;
         }
 
-        if (unk9fd_1)
+        if (screen_shown)
         {
-            func_002B0D80(g_field_context_ref->context, 0, 0x7F000000);
+            rebuild_field_display(g_field_context_ref->context, 0, 0x7F000000);
         }
 
         g_field_context_ref->context->state_flags.exit_pending = 0;
         reinterpret_cast<FieldDisplayScript*>(g_field_context_ref->context->script)->refresh_field_character_state();
 
-        if (unk9c0 >= 0)
+        if (map_index >= 0)
         {
-            FieldClass150C10* callback = new FieldClass150C10;
+            FieldMapChange* callback = new FieldMapChange;
 
             if (!callback)
             {
                 break;
             }
 
-            callback->setup_update_callback(unk9c0, reinterpret_cast<const FieldVec4B*>(&unk9d0), unk9e0, unk9e4, unk9e8, name, unk9fd_0);
+            callback->start_map_change(map_index, reinterpret_cast<const FieldVec4B*>(&start_position), heading, scene_value, map_mode, camera_name, after_movie);
             field_set_update_callback(g_field_context_ref->context, callback);
         }
 
-        unk9fd_1 = 0;
-        unk9b8 = 15.0f;
-        unk9c8 = 0x7E;
-    case 0x7E:
+        screen_shown = 0;
+        stage_timer = 15.0f;
+        stage = DISC_STAGE_WAIT_SUSPEND;
+    case DISC_STAGE_WAIT_SUSPEND:
         if (!g_field_context_ref->context->is_suspended)
         {
             break;
@@ -1018,16 +1056,16 @@ void FieldMarkerOverlay::update()
 #pragma inline_depth(6)
 
 /** @brief Free the buffers and the packet buffer, and clear the context's camera flag. */
-FieldMarkerOverlay::~FieldMarkerOverlay()
+FieldDiscChangeScreen::~FieldDiscChangeScreen()
 {
     for (s32 i = 0; i < 6; i++)
     {
-        delete[] unk980[i];
-        unk980[i] = 0;
+        delete[] screen_blocks[i];
+        screen_blocks[i] = 0;
     }
 
-    delete[] reinterpret_cast<u8*>(unk998);
-    unk998 = 0;
+    delete[] reinterpret_cast<u8*>(screen_file);
+    screen_file = 0;
     delete packet;
     packet = 0;
     g_field_context_ref->context->state_flags.exit_pending = 0;
@@ -1035,25 +1073,25 @@ FieldMarkerOverlay::~FieldMarkerOverlay()
 #pragma pop
 
 /** @brief Set up the camera overlay with free marker slots, no buffers, and an origin translation. */
-FieldMarkerOverlay::FieldMarkerOverlay()
+FieldDiscChangeScreen::FieldDiscChangeScreen()
 {
-    unk9c8 = 0;
+    stage = DISC_STAGE_START;
 
     for (s32 i = 0; i < 6; i++)
     {
-        unk980[i] = 0;
+        screen_blocks[i] = 0;
     }
 
-    unk998 = 0;
-    unk9c9 = 0;
-    unk9fd_1 = 0;
+    screen_file = 0;
+    decoded_count = 0;
+    screen_shown = 0;
     packet = 0;
     texture = 0;
     unk9fd_2 = 0;
-    unk9c0 = -1;
-    memset_guess(name, 0, sizeof(name));
-    unk9bc = 0;
-    unk9ca = -1;
+    map_index = -1;
+    memset_guess(camera_name, 0, sizeof(camera_name));
+    fade_timer = 0;
+    disc_index = -1;
     unk65 = 0;
     set_draw_flags(LIB_DRAW_FLAG_0400);
     LibVector4 origin;
